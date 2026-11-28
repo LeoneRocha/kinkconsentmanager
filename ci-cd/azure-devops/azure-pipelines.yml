@@ -81,7 +81,7 @@ variables:
   - name: azureBackendStartupCommand
     value: ''
   - name: azureBackendDeploymentMethod
-    value: 'auto'
+    value: 'zipDeploy'
   - name: azureBackendWebAppUrl
     value: 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net'
   - name: dockerImageRepository
@@ -757,6 +757,23 @@ stages:
           - download: current
             artifact: 'drop-backend-api'
             displayName: 'Baixar pacote ZIP da API Backend'
+
+          - task: AzureCLI@2
+            displayName: 'Remover WEBSITE_RUN_FROM_PACKAGE quando usando zipDeploy'
+            condition: and(succeeded(), eq(lower(variables['azureBackendDeploymentMethod']), 'zipdeploy'))
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                RG=$(az webapp list --query "[?name=='$(azureBackendWebAppName)'].resourceGroup | [0]" -o tsv)
+                if [ -n "$RG" ]; then
+                  echo "Removendo WEBSITE_RUN_FROM_PACKAGE de $(azureBackendWebAppName) (RG: $RG)..."
+                  az webapp config appsettings delete \
+                    --resource-group "$RG" \
+                    --name "$(azureBackendWebAppName)" \
+                    --setting-names WEBSITE_RUN_FROM_PACKAGE >/dev/null 2>&1 || true
+                fi
 
           - task: AzureWebApp@1
             displayName: 'Deploy da API no Azure Web App ($(azureBackendWebAppName))'

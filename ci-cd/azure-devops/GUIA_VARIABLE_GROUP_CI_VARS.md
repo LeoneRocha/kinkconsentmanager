@@ -82,7 +82,7 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `azureBackendWebAppType` | `webApp` | Não *(Opcional)* | Tipo na task `AzureWebApp@1` (`webApp` para Windows; `webAppLinux` para Linux) |
 | `azureBackendRuntimeStack` | `''` *(vazio)* | Não *(Opcional)* | Runtime Stack (vazio em Windows/IIS; ex.: `DOTNETCORE\|10.0` em Linux) |
 | `azureBackendStartupCommand` | `''` *(vazio)* | Não *(Opcional)* | Startup command (vazio em Windows/IIS; ex.: `dotnet KinkConsentManager.API.dll` em Linux) |
-| `azureBackendDeploymentMethod` | `auto` | Não *(Opcional)* | Método de deploy da task `AzureWebApp@1` (`auto`, `zipDeploy`, etc.) |
+| `azureBackendDeploymentMethod` | `zipDeploy` | Não *(Opcional)* | Método de deploy da task `AzureWebApp@1` (`zipDeploy` extrai direto em `wwwroot` sem ativar `WEBSITE_RUN_FROM_PACKAGE=1`; também aceita `auto` ou `runFromPackage`) |
 | `azureBackendWebAppUrl` | `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net` | Não *(Opcional)* | URL padrão do Backend para o smoke test `/health` pós-deploy |
 | `AZURE_BACKEND_WEBAPP_URL` | *(fallback para `azureBackendWebAppUrl`)* | Não *(Opcional)* | Variável de ambiente lida prioritariamente no script de smoke test (`${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}`) |
 
