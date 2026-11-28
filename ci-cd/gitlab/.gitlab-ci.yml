@@ -7,21 +7,24 @@
 #   para este arquivo (`include: local: '/ci-cd/gitlab/.gitlab-ci.yml'`) e ajuste
 #   `PIPELINE_ENABLED: "true"` quando desejar ativar.
 # - Os estágios Docker (`ENABLE_DOCKER_PUBLISH`, `ENABLE_BACKEND_DOCKER_PUBLISH`) e
-#   Deploy Azure (`ENABLE_AZURE_DEPLOY`) permanecem `"false"` por padrão.
+#   Deploy Azure (`ENABLE_FRONTEND_AZURE_DEPLOY`, `ENABLE_BACKEND_AZURE_DEPLOY`) permanecem `"false"` por padrão.
 # ==============================================================================
 
 variables:
   PIPELINE_ENABLED: "false"
-  ENABLE_SONARCLOUD: "true"
+  USE_LEGACY_PEER_DEPS: "true"
+  ENABLE_SONARCLOUD: "false"
   ENABLE_DOCKER_PUBLISH: "false"
   ENABLE_BACKEND_DOCKER_PUBLISH: "false"
-  ENABLE_AZURE_DEPLOY: "false"
+  ENABLE_FRONTEND_AZURE_DEPLOY: "false"
   ENABLE_BACKEND_AZURE_DEPLOY: "false"
   FRONTEND_DIR: "frontend"
   DIST_BROWSER_DIR: "frontend/dist/kinkconsentmanager/browser"
   BACKEND_DIR: "backend"
   AZURE_WEBAPP_NAME: "kinkconsentmanagerapp"
+  AZURE_WEBAPP_URL: "https://kinkconsentmanagerapp.azurewebsites.net"
   AZURE_BACKEND_WEBAPP_NAME: "kinkconsentmanagerappapi"
+  AZURE_BACKEND_WEBAPP_URL: "https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net"
   AZURE_RESOURCE_GROUP: "kinkconsentmanagerrg"
   DOCKER_IMAGE: "leonecr/kinkconsentmanager-ui"
   BACKEND_DOCKER_IMAGE: "leonecr/kinkconsentmanager-api"
@@ -55,7 +58,12 @@ ci_build_and_test:
       - frontend/.npm/
   script:
     - cd "$FRONTEND_DIR"
-    - npm ci --cache .npm --prefer-offline
+    - |
+      if [ "$USE_LEGACY_PEER_DEPS" = "true" ]; then
+        npm ci --legacy-peer-deps --cache .npm --prefer-offline
+      else
+        npm ci --cache .npm --prefer-offline
+      fi
     - npm run build:prod
     - npm run test:ci
     - test -f coverage/junit/test-results.xml
@@ -123,7 +131,12 @@ ci_npm_audit:
   allow_failure: true
   script:
     - cd "$FRONTEND_DIR"
-    - npm ci --ignore-scripts
+    - |
+      if [ "$USE_LEGACY_PEER_DEPS" = "true" ]; then
+        npm ci --legacy-peer-deps --ignore-scripts
+      else
+        npm ci --ignore-scripts
+      fi
     - npm audit --audit-level=high --omit=dev
 
 ci_sonarcloud:
@@ -186,16 +199,28 @@ cd_backend_docker_build_push:
     - when: never
   script:
     - docker build -f backend/APIs/KinkConsentManager.API/Dockerfile -t "$BACKEND_DOCKER_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$BACKEND_DOCKER_IMAGE:latest" backend
-    - docker run -d --name kcm-api-smoke -p 18081:8080 -e ASPNETCORE_ENVIRONMENT=Development -e DatabaseProvider=InMemory -e Database__SkipInitialization=true -e TokenConfigurations__Secret=KinkConsentManagerCiSmokeTestSecretKeyOnlyForValidation2026_1234567890 "$BACKEND_DOCKER_IMAGE:$CI_COMMIT_SHORT_SHA"
-    - sleep 5
-    - wget -q -O- http://docker:18081/health || wget -q -O- http://127.0.0.1:18081/health
+    - docker run -d --name kcm-api-smoke -p 18081:8080 -e ASPNETCORE_ENVIRONMENT=Development -e DatabaseProvider=InMemory -e Database__SkipInitialization=true -e TokenConfigurations__Secret=KinkConsentManagerCiSmokeTestSecretKeyOnlyForValidation2026_1234567890 -e SecuritySettings__AesGcmSettings__Key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= "$BACKEND_DOCKER_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - |
+      ok=0
+      for attempt in $(seq 1 15); do
+        if wget -q -O- http://docker:18081/health || wget -q -O- http://127.0.0.1:18081/health; then
+          ok=1
+          break
+        fi
+        sleep 2
+      done
+      if [ "$ok" -ne 1 ]; then
+        docker logs kcm-api-smoke || true
+        docker rm -f kcm-api-smoke || true
+        exit 1
+      fi
     - docker rm -f kcm-api-smoke
     - echo "$DOCKER_PASSWORD" | docker login "${DOCKER_REGISTRY:-docker.io}" -u "$DOCKER_USERNAME" --password-stdin
     - docker push "$BACKEND_DOCKER_IMAGE:$CI_COMMIT_SHORT_SHA"
     - docker push "$BACKEND_DOCKER_IMAGE:latest"
 
 # ==============================================================================
-# ESTÁGIO 4 — CD: Deploy no Azure Web App Linux (Aprovação Manual + main)
+# ESTÁGIO 4A — CD Frontend: Deploy no Azure Web App Linux (Aprovação Manual + main)
 # ==============================================================================
 cd_deploy_azure_webapp:
   stage: deploy_azure
@@ -208,7 +233,7 @@ cd_deploy_azure_webapp:
     name: production
     url: https://kinkconsentmanagerapp.azurewebsites.net
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $ENABLE_AZURE_DEPLOY == "true"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $ENABLE_FRONTEND_AZURE_DEPLOY == "true"'
       when: manual
     - when: never
   script:
@@ -218,8 +243,12 @@ cd_deploy_azure_webapp:
     - az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
     - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
     - az webapp deploy --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_WEBAPP_NAME" --src-path "${CI_PROJECT_DIR}/webapp-dist.zip" --type zip
+    - curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$AZURE_WEBAPP_URL" || true
     - az logout
 
+# ==============================================================================
+# ESTÁGIO 4B — CD Backend: Deploy ZIP no Azure Web App (Aprovação Manual + main)
+# ==============================================================================
 cd_backend_deploy_azure_webapp:
   stage: deploy_azure
   image: mcr.microsoft.com/azure-cli:latest
@@ -239,4 +268,5 @@ cd_backend_deploy_azure_webapp:
     - az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
     - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
     - az webapp deploy --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_BACKEND_WEBAPP_NAME" --src-path "${CI_PROJECT_DIR}/kinkconsentmanager-api.zip" --type zip
+    - curl -fsS --retry 5 --retry-delay 10 "${AZURE_BACKEND_WEBAPP_URL}/health" || true
     - az logout

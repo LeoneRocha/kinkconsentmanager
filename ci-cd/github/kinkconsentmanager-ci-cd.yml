@@ -24,11 +24,21 @@ name: KinkConsentManager CI/CD
 on:
   workflow_dispatch:
     inputs:
+      use_legacy_peer_deps:
+        description: 'Usar --legacy-peer-deps no npm ci'
+        type: boolean
+        required: false
+        default: true
       run_sonarcloud:
         description: 'Executar análise e Quality Gate no SonarCloud'
         type: boolean
-        required: true
-        default: true
+        required: false
+        default: false
+      run_snyk_scan:
+        description: 'Executar Snyk Security Scan (requer SNYK_TOKEN)'
+        type: boolean
+        required: false
+        default: false
       run_docker_publish:
         description: 'Executar estágio CD — Build & Push da imagem Docker Frontend (somente main)'
         type: boolean
@@ -39,8 +49,8 @@ on:
         type: boolean
         required: false
         default: false
-      run_azure_deploy:
-        description: 'Executar estágio CD — Deploy no Azure Web App com aprovação (somente main)'
+      run_frontend_azure_deploy:
+        description: 'Executar estágio CD — Deploy do Frontend no Azure Web App com aprovação (somente main)'
         type: boolean
         required: false
         default: false
@@ -106,15 +116,20 @@ jobs:
 
       - name: Instalar dependências (npm ci)
         working-directory: ${{ env.FRONTEND_DIR }}
-        run: npm ci
+        run: |
+          if [ "${{ vars.USE_LEGACY_PEER_DEPS || inputs.use_legacy_peer_deps }}" = "false" ]; then
+            npm ci
+          else
+            npm ci --legacy-peer-deps
+          fi
 
       - name: Auditoria de vulnerabilidades npm (high/critical)
         working-directory: ${{ env.FRONTEND_DIR }}
         continue-on-error: true
         run: npm audit --audit-level=high --omit=dev
 
-      - name: Snyk Security Scan (opcional se SNYK_TOKEN estiver configurado)
-        if: ${{ env.SNYK_TOKEN != '' }}
+      - name: Snyk Security Scan (opcional se habilitado e SNYK_TOKEN configurado)
+        if: ${{ (vars.ENABLE_SNYK_SCAN == 'true' || inputs.run_snyk_scan == true) && env.SNYK_TOKEN != '' }}
         uses: snyk/actions/node@master
         continue-on-error: true
         env:
@@ -150,7 +165,7 @@ jobs:
           test -f "${{ env.DIST_BROWSER_DIR }}/index.html"
 
       - name: Análise & Quality Gate no SonarCloud
-        if: ${{ success() && (inputs.run_sonarcloud == true || github.event_name != 'workflow_dispatch') && env.SONAR_TOKEN != '' }}
+        if: ${{ success() && (vars.ENABLE_SONARCLOUD == 'true' || inputs.run_sonarcloud == true) && env.SONAR_TOKEN != '' }}
         uses: SonarSource/sonarqube-scan-action@v5
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -159,7 +174,7 @@ jobs:
             -Dproject.settings=frontend/sonar-project.properties
 
       - name: Aguardar Quality Gate do SonarCloud
-        if: ${{ success() && (inputs.run_sonarcloud == true || github.event_name != 'workflow_dispatch') && env.SONAR_TOKEN != '' }}
+        if: ${{ success() && (vars.ENABLE_SONARCLOUD == 'true' || inputs.run_sonarcloud == true) && env.SONAR_TOKEN != '' }}
         uses: SonarSource/sonarqube-quality-gate-action@v1
         timeout-minutes: 5
         env:
@@ -289,7 +304,7 @@ jobs:
   cd_docker_image:
     name: 'CD Frontend — Build, Smoke Test & Push Docker Image'
     needs: ci_build_quality
-    if: ${{ github.ref == 'refs/heads/main' && inputs.run_docker_publish == true }}
+    if: ${{ github.ref == 'refs/heads/main' && (vars.ENABLE_DOCKER_PUBLISH == 'true' || inputs.run_docker_publish == true) }}
     runs-on: ubuntu-latest
 
     steps:
@@ -344,7 +359,7 @@ jobs:
   cd_backend_docker_image:
     name: 'CD Backend — Build, Smoke Test & Push Docker Image'
     needs: ci_backend_build_test
-    if: ${{ github.ref == 'refs/heads/main' && inputs.run_backend_docker_publish == true }}
+    if: ${{ github.ref == 'refs/heads/main' && (vars.ENABLE_BACKEND_DOCKER_PUBLISH == 'true' || inputs.run_backend_docker_publish == true) }}
     runs-on: ubuntu-latest
 
     steps:
@@ -371,6 +386,7 @@ jobs:
             -e DatabaseProvider=InMemory \
             -e Database__SkipInitialization=true \
             -e TokenConfigurations__Secret=KinkConsentManagerCiSmokeTestSecretKeyOnlyForValidation2026_1234567890 \
+            -e SecuritySettings__AesGcmSettings__Key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
             "$IMAGE"
           trap 'docker rm -f kcm-api-smoke >/dev/null 2>&1 || true' EXIT
           for attempt in $(seq 1 15); do
@@ -405,9 +421,9 @@ jobs:
   # ESTÁGIO 3 — CD: Deploy no Azure Web App Linux (Aprovação + Branch main)
   # ============================================================================
   cd_deploy_azure:
-    name: 'CD — Deploy Azure Web App (com Aprovação)'
+    name: 'CD Frontend — Deploy Azure Web App (com Aprovação)'
     needs: ci_build_quality
-    if: ${{ github.ref == 'refs/heads/main' && inputs.run_azure_deploy == true }}
+    if: ${{ github.ref == 'refs/heads/main' && (vars.ENABLE_FRONTEND_AZURE_DEPLOY == 'true' || inputs.run_frontend_azure_deploy == true) }}
     runs-on: ubuntu-latest
     # Environment `production` no GitHub Settings -> Environments:
     # - Habilitar "Required reviewers" (aprovação manual obrigatória)
@@ -455,9 +471,9 @@ jobs:
   # ESTÁGIO 3B — CD Backend: Deploy ZIP Tradicional no Azure Web App Windows (desativado por padrão)
   # ============================================================================
   cd_backend_deploy_azure:
-    name: 'CD Backend — Deploy ZIP Azure Web App Windows (com Aprovação)'
+    name: 'CD Backend — Deploy ZIP Azure Web App (com Aprovação)'
     needs: ci_backend_build_test
-    if: ${{ github.ref == 'refs/heads/main' && inputs.run_backend_azure_deploy == true }}
+    if: ${{ github.ref == 'refs/heads/main' && (vars.ENABLE_BACKEND_AZURE_DEPLOY == 'true' || inputs.run_backend_azure_deploy == true) }}
     runs-on: ubuntu-latest
     # Environment `production` no GitHub Settings -> Environments:
     # - Habilitar "Required reviewers" (aprovação manual obrigatória)

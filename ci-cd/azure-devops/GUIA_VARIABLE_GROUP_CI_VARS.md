@@ -61,7 +61,7 @@ Existem **dois mecanismos** de precedência no [`azure-pipelines.yml`](./azure-p
 | `enableSnykScan` | `false` | Não *(Opcional)* | Habilita varredura de vulnerabilidades com `SnykSecurityScan@1` |
 | `enableDockerPublish` | `false` | Não *(Opcional)* | Habilita estágio `CD_Docker_Image` (Docker Frontend na branch `main`) |
 | `enableBackendDockerPublish` | `false` | Não *(Opcional)* | Habilita estágio `CD_Docker_Image_Backend` (Docker Backend na branch `main`) |
-| `enableAzureDeploy` | `false` | Não *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy SPA Frontend no Azure na branch `main`) |
+| `enableFrontendAzureDeploy` | `false` | Não *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy SPA Frontend no Azure na branch `main`) |
 | `enableBackendAzureDeploy` | `false` | Não *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Backend` (Deploy ZIP API Backend no Azure na branch `main`) |
 
 ### 3.3 App Service Frontend (`CD_Deploy_Azure`)
@@ -121,7 +121,7 @@ Calculadas pelo YAML após carregar `- group: kinkconsentmanager-ci-vars` e prop
 | `resolvedEnableSnykScan` | `$[ coalesce(variables['enableSnykScan'], '${{ parameters.enableSnykScan }}') ]` | `SnykSecurityScan@1` |
 | `resolvedEnableDockerPublish` | `$[ coalesce(variables['enableDockerPublish'], '${{ parameters.enableDockerPublish }}') ]` | `ResolveCdFlags` → Estágio `CD_Docker_Image` |
 | `resolvedEnableBackendDockerPublish` | `$[ coalesce(variables['enableBackendDockerPublish'], '${{ parameters.enableBackendDockerPublish }}') ]` | `ResolveBackendCdFlags` → Estágio `CD_Docker_Image_Backend` |
-| `resolvedEnableAzureDeploy` | `$[ coalesce(variables['enableAzureDeploy'], '${{ parameters.enableAzureDeploy }}') ]` | `ResolveCdFlags` → Estágio `CD_Deploy_Azure` |
+| `resolvedEnableAzureDeploy` | `$[ coalesce(variables['enableFrontendAzureDeploy'], '${{ parameters.enableFrontendAzureDeploy }}') ]` | `ResolveCdFlags` → Estágio `CD_Deploy_Azure` |
 | `resolvedEnableBackendAzureDeploy` | `$[ coalesce(variables['enableBackendAzureDeploy'], '${{ parameters.enableBackendAzureDeploy }}') ]` | `ResolveBackendCdFlags` → Estágio `CD_Deploy_Azure_Backend` |
 
 ---
@@ -142,7 +142,7 @@ Adicione ou ajuste no Variable Group (ou marque na tela *Run pipeline* apenas os
 - `azureBackendWebAppName` = `kinkconsentmanagerappapi` *(já é default)*
 - `azureBackendWebAppType` = `webApp` *(já é default — Windows)*
 - `azureBackendWebAppUrl` = `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net` *(já é default)*
-- `enableAzureDeploy` = `true` *(ou deixe fora do grupo para marcar no Run)*
+- `enableFrontendAzureDeploy` = `true` *(ou deixe fora do grupo para marcar no Run)*
 - `enableBackendAzureDeploy` = `true` *(ou deixe fora do grupo para marcar no Run)*
 
 ### Receita C — Se Migrar o App Service Backend de Windows para Linux no Futuro

@@ -64,7 +64,7 @@ Organizações novas do Azure DevOps vêm com **0 parallel jobs gratuitos** por 
                        ├──► 2. CD_Docker_Image (se branch == main E enableDockerPublish == true)
                        │       └── Docker Build -> Smoke Test (/health e /) -> Docker Push
                        │
-                       └──► 3. CD_Deploy_Azure (se branch == main E enableAzureDeploy == true)
+                       └──► 3. CD_Deploy_Azure (se branch == main E enableFrontendAzureDeploy == true)
                                ├── Gate: Environment `production` (Approvals + Branch control `refs/heads/main`)
                                ├── download: current (drop-webapp)
                                └── AzureWebApp@1 -> kinkconsentmanagerapp (NODE|24-lts + --spa)
@@ -200,7 +200,7 @@ O arquivo [`azure-pipelines.yml`](./azure-pipelines.yml) referencia explicitamen
 | Controle (Parâmetro) | `enableSnykScan` | Não *(Opcional)* | `false` | Não | Liga/desliga a task `SnykSecurityScan@1` (se cadastrada, prevalece) |
 | Controle (Parâmetro) | `enableDockerPublish` | Não *(Opcional)* | `false` | Não | Liga/desliga o estágio `CD_Docker_Image` (Frontend) na `main` (se cadastrada, prevalece) |
 | Controle (Parâmetro) | `enableBackendDockerPublish` | Não *(Opcional)* | `false` | Não | Liga/desliga o estágio `CD_Docker_Image_Backend` (Backend) na `main` (se cadastrada, prevalece) |
-| Controle (Parâmetro) | `enableAzureDeploy` | Não *(Opcional)* | `false` | Não | Liga/desliga o estágio `CD_Deploy_Azure` (Frontend) na `main` (se cadastrada, prevalece) |
+| Controle (Parâmetro) | `enableFrontendAzureDeploy` | Não *(Opcional)* | `false` | Não | Liga/desliga o estágio `CD_Deploy_Azure` (Frontend) na `main` (se cadastrada, prevalece) |
 | Controle (Parâmetro) | `enableBackendAzureDeploy` | Não *(Opcional)* | `false` | Não | Liga/desliga o estágio `CD_Deploy_Azure_Backend` (Backend) na `main` (se cadastrada, prevalece) |
 | App Service Frontend | `azureWebAppName` | Não *(Opcional)* | `kinkconsentmanagerapp` | Não | Nome do Web App Frontend no Azure (default no YAML) |
 | App Service Frontend | `azureWebAppType` | Não *(Opcional)* | `webAppLinux` | Não | Tipo do Web App Frontend (`webAppLinux` ou `webApp`) |
@@ -227,7 +227,7 @@ O arquivo [`azure-pipelines.yml`](./azure-pipelines.yml) referencia explicitamen
 | Caminho | `npmCacheFolder` | Não *(Opcional)* | `$(Pipeline.Workspace)/.npm` | Não | Pasta de cache do npm usada por `Cache@2` e `NPM_CONFIG_CACHE` (já possui default no YAML) |
 | Caminho | `nugetCacheFolder` | Não *(Opcional)* | `$(Pipeline.Workspace)/.nuget/packages` | Não | Pasta de cache do NuGet usada por `Cache@2` e `NUGET_PACKAGES` (já possui default no YAML) |
 
-> **Regra de precedência das 9 variáveis de Controle (`nodeVersion`, `dotnetVersion`, `useLegacyPeerDeps`, `enableSonarCloud`, `enableSnykScan`, `enableDockerPublish`, `enableBackendDockerPublish`, `enableAzureDeploy`, `enableBackendAzureDeploy`):**
+> **Regra de precedência das 9 variáveis de Controle (`nodeVersion`, `dotnetVersion`, `useLegacyPeerDeps`, `enableSonarCloud`, `enableSnykScan`, `enableDockerPublish`, `enableBackendDockerPublish`, `enableFrontendAzureDeploy`, `enableBackendAzureDeploy`):**
 > **1º Parâmetro no Run → 2º Default do parâmetro → 3º Variável em `kinkconsentmanager-ci-vars` / Pipeline UI (se cadastrada, a variável de ambiente sempre prevalece no nível final).**
 > Se você só quiser controlar essas flags manualmente na tela **Run pipeline**, **não** as cadastre no Variable Group.
 
@@ -244,7 +244,7 @@ Calculadas automaticamente no [`azure-pipelines.yml`](./azure-pipelines.yml) ap�
 | `resolvedEnableSnykScan` | `variables['enableSnykScan']` → `parameters.enableSnykScan` (default `'false'`) | Controla execução da task `SnykSecurityScan@1` |
 | `resolvedEnableDockerPublish` | `variables['enableDockerPublish']` → `parameters.enableDockerPublish` (default `'false'`) | Propagada via `ResolveCdFlags` para o estágio `CD_Docker_Image` |
 | `resolvedEnableBackendDockerPublish` | `variables['enableBackendDockerPublish']` → `parameters.enableBackendDockerPublish` (default `'false'`) | Propagada via `ResolveBackendCdFlags` para o estágio `CD_Docker_Image_Backend` |
-| `resolvedEnableAzureDeploy` | `variables['enableAzureDeploy']` → `parameters.enableAzureDeploy` (default `'false'`) | Propagada via `ResolveCdFlags` para o estágio `CD_Deploy_Azure` |
+| `resolvedEnableAzureDeploy` | `variables['enableFrontendAzureDeploy']` → `parameters.enableFrontendAzureDeploy` (default `'false'`) | Propagada via `ResolveCdFlags` para o estágio `CD_Deploy_Azure` |
 | `resolvedEnableBackendAzureDeploy` | `variables['enableBackendAzureDeploy']` → `parameters.enableBackendAzureDeploy` (default `'false'`) | Propagada via `ResolveBackendCdFlags` para o estágio `CD_Deploy_Azure_Backend` |
 
 4. Clique em **Save** no Variable Group `kinkconsentmanager-ci-vars`.
@@ -301,7 +301,7 @@ Como o repositório usa **branch única (`main`)**, o Environment `production` i
    - **Executar análise e Quality Gate no SonarCloud (`enableSonarCloud`):** desmarcado (`false`) *(padrão; pode ser ligado aqui ou pela variável `enableSonarCloud='true'`)*
    - **Executar Snyk Security Scan (`enableSnykScan`):** desmarcado (`false`) *(padrão; pode ser ligado aqui ou pela variável `enableSnykScan='true'`)*
    - **Executar estágio CD — Build & Push da imagem Docker (`enableDockerPublish`):** desmarcado (`false`)
-   - **Executar estágio CD — Deploy no Azure Web App (`enableAzureDeploy`):** desmarcado (`false`)
+   - **Executar estágio CD — Deploy no Azure Web App (`enableFrontendAzureDeploy`):** desmarcado (`false`)
 4. Clique em **Run**.
 5. Se aparecer o aviso **"This pipeline needs permission to access a resource before this run can continue"**, clique em **View → Permit** para autorizar o Variable Group `kinkconsentmanager-ci-vars` e as Service Connections declaradas no pipeline.
 6. Ao finalizar o estágio `CI_Build_Quality`, confira:
@@ -312,7 +312,7 @@ Como o repositório usa **branch única (`main`)**, o Environment `production` i
 
 ### 8.2 Segundo teste com Deploy Aprovado no Azure (e Docker opcional)
 1. Clique novamente em **Run pipeline** na branch **`main`** e marque:
-   - `enableAzureDeploy`: **marcado (`true`)**
+   - `enableFrontendAzureDeploy`: **marcado (`true`)**
    - `enableDockerPublish`: **marcado (`true`)** *(apenas se configurou `dockerRegistryServiceConnection`)*
 2. Quando o estágio `CI_Build_Quality` concluir com sucesso, o estágio `CD_Deploy_Azure` ficará pausado aguardando revisão (**1 check pending**).
 3. Clique em **Review** no banner do estágio `CD_Deploy_Azure`, revise as informações e clique em **Approve**.
