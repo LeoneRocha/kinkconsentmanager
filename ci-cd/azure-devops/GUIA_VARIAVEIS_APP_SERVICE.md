@@ -1,6 +1,8 @@
 # Guia Passo a Passo — Variáveis de Ambiente no Azure App Service (`KinkConsentManager.API`)
 
-Este documento descreve o passo a passo completo para configurar as variáveis de ambiente (**App Settings** e **Connection Strings**) da API **`KinkConsentManager.API`** (.NET 10) no **Azure App Service**, com base na estrutura oficial de [appsettings.json](../backend/APIs/KinkConsentManager.API/appsettings.json) e [appsettings.Development.json](../backend/APIs/KinkConsentManager.API/appsettings.Development.json).
+Este documento descreve o passo a passo completo para configurar as variáveis de ambiente (**App Settings** e **Connection Strings**) da API **`KinkConsentManager.API`** (.NET 10) no **Azure App Service**, com base na estrutura oficial de [appsettings.json](../../backend/APIs/KinkConsentManager.API/appsettings.json) e [appsettings.Development.json](../../backend/APIs/KinkConsentManager.API/appsettings.Development.json).
+
+> **Guia relacionado:** para consultar e baixar os arquivos de log em Windows ou Linux/Container, veja [GUIA_COLETA_LOGS_APP_SERVICE.md](../../docs/Backend/GUIA_COLETA_LOGS_APP_SERVICE.md).
 
 > [!CAUTION]
 > **Segurança e Governança:** todos os valores abaixo são **exemplos fictícios**. Nunca versione senhas, strings de conexão reais do Supabase, `TokenConfigurations__Secret` ou `SecuritySettings__AesGcmSettings__Key` no Git ou em arquivos Markdown. Em produção, prefira **Azure Key Vault References** (`@Microsoft.KeyVault(SecretUri=...)`).
@@ -93,7 +95,7 @@ Estas variáveis **precisam** ser definidas no App Service para a API subir, con
 
 ### 4.2. Proteção do Checklist (`SecuritySettings` e `ChecklistProtection`)
 
-Já vêm configuradas com os valores padrão recomendados no [appsettings.json](../backend/APIs/KinkConsentManager.API/appsettings.json) (**compressão Zstandard + criptografia AES-256-GCM ativadas**). Só é necessário cadastrá-las no App Service caso queira sobrescrever o padrão em runtime (por exemplo, desativar apenas compressão ou apenas criptografia):
+Já vêm configuradas com os valores padrão recomendados no [appsettings.json](../../backend/APIs/KinkConsentManager.API/appsettings.json) (**compressão Zstandard + criptografia AES-256-GCM ativadas**). Só é necessário cadastrá-las no App Service caso queira sobrescrever o padrão em runtime (por exemplo, desativar apenas compressão ou apenas criptografia):
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -146,7 +148,8 @@ Já vêm configuradas com os valores padrão recomendados no [appsettings.json](
 | `Serilog:MinimumLevel:Override:Microsoft` | `Serilog__MinimumLevel__Override__Microsoft` | `Serilog__MinimumLevel__Override__Microsoft` | `Warning` | Não | Nível mínimo de logs do namespace `Microsoft`. |
 | `Serilog:MinimumLevel:Override:System` | `Serilog__MinimumLevel__Override__System` | `Serilog__MinimumLevel__Override__System` | `Warning` | Não | Nível mínimo de logs do namespace `System`. |
 | `Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore` | `Error` | Não | Evita verbosidade excessiva de queries SQL no log de produção. |
-| `Serilog:WriteTo:1:Args:path` | `Serilog__WriteTo__1__Args__path` | `Serilog__WriteTo__1__Args__path` | `logs/KinkConsentManagerAPI_logs.txt` *(ou `D:\home\LogFiles\KinkConsentManagerAPI_logs.txt` no Windows / `/home/LogFiles/KinkConsentManagerAPI_logs.txt` no Linux)* | Não | Caminho do arquivo de log do Serilog. O padrão relativo `logs/KinkConsentManagerAPI_logs.txt` funciona em App Service clássico, Linux e Docker (`/app/logs`). |
+| `Serilog:WriteTo:1:Args:path` | `Serilog__WriteTo__1__Args__path` | `Serilog__WriteTo__1__Args__path` | `D:\home\LogFiles\KinkConsentManagerAPI_logs.txt` *(Windows)* / `/home/LogFiles/KinkConsentManagerAPI_logs.txt` *(Linux / Container)* | Recomendada | Redireciona os arquivos de log diários do Serilog para a pasta nativa `LogFiles` do Azure (disponível no Kudu e em `az webapp log download`). Sem esta variável, usa o padrão relativo `logs/KinkConsentManagerAPI_logs.txt`. |
+| `WEBSITES_ENABLE_APP_SERVICE_STORAGE` | `WEBSITES_ENABLE_APP_SERVICE_STORAGE` | `WEBSITES_ENABLE_APP_SERVICE_STORAGE` | `true` | Recomendada *(Container)* | Monta o volume persistente `/home` em Web App for Containers para manter `/home/LogFiles` e `/home/data-protection-keys` entre restarts. |
 | `AllowedHosts` | `AllowedHosts` | `AllowedHosts` | `api.seudominio.com` *(ou `*`)* | Não | Lista de hosts aceitos pelo `HostFilteringMiddleware` (em produção, restrinja ao domínio da API quando possível). |
 
 ---
@@ -175,6 +178,8 @@ az webapp config appsettings set \
     Cors__AllowedOrigins__0="https://app.seudominio.com" \
     DataProtection__KeysPath="/home/data-protection-keys" \
     DataProtection__ApplicationName="KinkConsentManager" \
+    Serilog__WriteTo__1__Args__path="/home/LogFiles/KinkConsentManagerAPI_logs.txt" \
+    WEBSITES_ENABLE_APP_SERVICE_STORAGE="true" \
     APPLICATIONINSIGHTS_CONNECTION_STRING="InstrumentationKey=<GUID>;IngestionEndpoint=https://<REGIAO>.in.applicationinsights.azure.com/"
 ```
 
