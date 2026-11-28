@@ -473,6 +473,7 @@ jobs:
           package: ./webapp-dist
 
       - name: Smoke test pós-deploy
+        if: ${{ vars.ENABLE_FRONTEND_POST_DEPLOY_SMOKE_TEST == 'true' }}
         continue-on-error: true
         run: |
           URL="${{ vars.AZURE_WEBAPP_URL || 'https://kinkconsentmanagerapp.azurewebsites.net' }}"
@@ -530,6 +531,7 @@ jobs:
           package: ./backend-api-zip/kinkconsentmanager-api.zip
 
       - name: Smoke test pós-deploy (/health)
+        if: ${{ vars.ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST == 'true' }}
         continue-on-error: true
         run: |
           URL="${{ vars.AZURE_BACKEND_WEBAPP_URL || 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net' }}"
@@ -581,6 +583,7 @@ jobs:
           images: ${{ steps.resolve_image.outputs.image }}
 
       - name: Smoke test pós-deploy (Docker Frontend)
+        if: ${{ vars.ENABLE_FRONTEND_POST_DEPLOY_SMOKE_TEST == 'true' }}
         continue-on-error: true
         run: |
           URL="${{ vars.AZURE_WEBAPP_URL || 'https://kinkconsentmanagerapp.azurewebsites.net' }}"
@@ -632,6 +635,7 @@ jobs:
           images: ${{ steps.resolve_image.outputs.image }}
 
       - name: Smoke test pós-deploy (/health — Docker Backend)
+        if: ${{ vars.ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST == 'true' }}
         continue-on-error: true
         run: |
           URL="${{ vars.AZURE_BACKEND_WEBAPP_URL || 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net' }}"

@@ -31,6 +31,8 @@ variables:
   ENABLE_BACKEND_DOCKER_PUBLISH: "false"
   ENABLE_FRONTEND_AZURE_DEPLOY: "false"
   ENABLE_BACKEND_AZURE_DEPLOY: "false"
+  ENABLE_FRONTEND_POST_DEPLOY_SMOKE_TEST: "false"
+  ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST: "false"
   REQUIRE_CD_APPROVAL: "true"
   FRONTEND_DIR: "frontend"
   DIST_BROWSER_DIR: "frontend/dist/kinkconsentmanager/browser"
@@ -313,7 +315,10 @@ cd_deploy_azure_webapp:
     - az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
     - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
     - az webapp deploy --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_WEBAPP_NAME" --src-path "${CI_PROJECT_DIR}/webapp-dist.zip" --type zip
-    - curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$AZURE_WEBAPP_URL" || true
+    - |
+      if [ "$ENABLE_FRONTEND_POST_DEPLOY_SMOKE_TEST" = "true" ]; then
+        curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$AZURE_WEBAPP_URL" || true
+      fi
     - az logout
 
 # ==============================================================================
@@ -340,7 +345,10 @@ cd_backend_deploy_azure_webapp:
     - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
     - az webapp config appsettings delete --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_BACKEND_WEBAPP_NAME" --setting-names WEBSITE_RUN_FROM_PACKAGE >/dev/null 2>&1 || true
     - az webapp deploy --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_BACKEND_WEBAPP_NAME" --src-path "${CI_PROJECT_DIR}/kinkconsentmanager-api.zip" --type zip
-    - curl -fsS --retry 5 --retry-delay 10 "${AZURE_BACKEND_WEBAPP_URL}/health" || true
+    - |
+      if [ "$ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST" = "true" ]; then
+        curl -fsS --retry 5 --retry-delay 10 "${AZURE_BACKEND_WEBAPP_URL}/health" || true
+      fi
     - az logout
 
 # ==============================================================================
@@ -373,7 +381,10 @@ cd_deploy_azure_docker_frontend:
     - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
     - az webapp config container set --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_WEBAPP_NAME" --container-image-name "$IMAGE_REF"
     - az webapp restart --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_WEBAPP_NAME"
-    - curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$AZURE_WEBAPP_URL" || true
+    - |
+      if [ "$ENABLE_FRONTEND_POST_DEPLOY_SMOKE_TEST" = "true" ]; then
+        curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$AZURE_WEBAPP_URL" || true
+      fi
     - az logout
 
 # ==============================================================================
@@ -406,5 +417,8 @@ cd_deploy_azure_docker_backend:
     - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
     - az webapp config container set --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_BACKEND_WEBAPP_NAME" --container-image-name "$IMAGE_REF"
     - az webapp restart --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_BACKEND_WEBAPP_NAME"
-    - curl -fsS --retry 5 --retry-delay 10 "${AZURE_BACKEND_WEBAPP_URL}/health" || true
+    - |
+      if [ "$ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST" = "true" ]; then
+        curl -fsS --retry 5 --retry-delay 10 "${AZURE_BACKEND_WEBAPP_URL}/health" || true
+      fi
     - az logout

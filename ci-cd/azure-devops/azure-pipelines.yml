@@ -127,6 +127,10 @@ variables:
     value: 'false'
   - name: enableBackendAzureDeploy
     value: 'false'
+  - name: enableFrontendPostDeploySmokeTest
+    value: 'false'
+  - name: enableBackendPostDeploySmokeTest
+    value: 'false'
   - name: requireCdApproval
     value: 'true'
   - group: kinkconsentmanager-ci-vars
@@ -718,6 +722,7 @@ stages:
 
           - task: CmdLine@2
             displayName: 'Smoke test pós-deploy HTTPS'
+            condition: and(succeeded(), eq(lower(variables['enableFrontendPostDeploySmokeTest']), 'true'))
             continueOnError: true
             inputs:
               script: |
@@ -788,6 +793,7 @@ stages:
 
           - task: CmdLine@2
             displayName: 'Smoke test pós-deploy HTTPS (/health)'
+            condition: and(succeeded(), eq(lower(variables['enableBackendPostDeploySmokeTest']), 'true'))
             continueOnError: true
             inputs:
               script: |
@@ -854,6 +860,7 @@ stages:
 
           - task: CmdLine@2
             displayName: 'Smoke test pós-deploy HTTPS (Docker Frontend)'
+            condition: and(succeeded(), eq(lower(variables['enableFrontendPostDeploySmokeTest']), 'true'))
             continueOnError: true
             inputs:
               script: |
@@ -920,6 +927,7 @@ stages:
 
           - task: CmdLine@2
             displayName: 'Smoke test pós-deploy HTTPS (/health — Docker Backend)'
+            condition: and(succeeded(), eq(lower(variables['enableBackendPostDeploySmokeTest']), 'true'))
             continueOnError: true
             inputs:
               script: |

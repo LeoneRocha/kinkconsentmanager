@@ -60,6 +60,8 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `enableBackendDockerPublish` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Docker_Backend` (Deploy do Backend no Azure Web App usando imagem Docker — sujeito a `requireCdApproval`) |
 | `enableFrontendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy ZIP SPA Frontend no Azure na branch `main` — sujeito a `requireCdApproval`) |
 | `enableBackendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Backend` (Deploy ZIP API Backend no Azure na branch `main` — sujeito a `requireCdApproval`) |
+| `enableFrontendPostDeploySmokeTest` | `false` | Variável *(Opcional)* | Habilita o step de *Smoke test pós-deploy HTTPS* no Frontend (ZIP e Docker) |
+| `enableBackendPostDeploySmokeTest` | `false` | Variável *(Opcional)* | Habilita o step de *Smoke test pós-deploy HTTPS (`/health`)* no Backend (ZIP e Docker) |
 | `requireCdApproval` | `true` | Variável *(Opcional)* | `true` exige aprovação única em `CD_Approval_Production` **apenas para deploys no Azure** (ZIP ou Docker); `false` pula a aprovação e faz deploy automático |
 
 ### 3.3 App Service Frontend (`CD_Deploy_Azure`)
