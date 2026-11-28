@@ -84,6 +84,7 @@ As versões vivas constam em [frontend/package.json](../frontend/package.json), 
 | Matriz de Progresso e Checklist de Implantação | [DOCUMENTO_PROGRESSO_BACKEND.md](./Backend/DOCUMENTO_PROGRESSO_BACKEND.md) |
 | Guia de Variáveis de Ambiente — Azure App Service | [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) |
 | Guia de Coleta de Logs — App Service (Windows e Linux / Container) | [GUIA_COLETA_LOGS_APP_SERVICE.md](./Backend/GUIA_COLETA_LOGS_APP_SERVICE.md) |
+| Guia de Limpeza de Disco (`C:\home`) — App Service em Lote | [GUIA_LIMPEZA_DISCO_APP_SERVICE.md](./Backend/GUIA_LIMPEZA_DISCO_APP_SERVICE.md) |
 | Visão Geral da Feature no Catálogo de Features | [BACKEND_AUTENTICACAO_E_RESPOSTAS.md](./Features/BACKEND_AUTENTICACAO_E_RESPOSTAS.md) |
 
 ### Feature Concluída — Salvamento Automático On-line (`UserKinkCheclists`)
