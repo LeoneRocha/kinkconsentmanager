@@ -146,6 +146,7 @@ Já vêm configuradas com os valores padrão recomendados no [appsettings.json](
 | `Serilog:MinimumLevel:Override:Microsoft` | `Serilog__MinimumLevel__Override__Microsoft` | `Serilog__MinimumLevel__Override__Microsoft` | `Warning` | Não | Nível mínimo de logs do namespace `Microsoft`. |
 | `Serilog:MinimumLevel:Override:System` | `Serilog__MinimumLevel__Override__System` | `Serilog__MinimumLevel__Override__System` | `Warning` | Não | Nível mínimo de logs do namespace `System`. |
 | `Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore` | `Error` | Não | Evita verbosidade excessiva de queries SQL no log de produção. |
+| `Serilog:WriteTo:1:Args:path` | `Serilog__WriteTo__1__Args__path` | `Serilog__WriteTo__1__Args__path` | `logs/KinkConsentManagerAPI_logs.txt` *(ou `D:\home\LogFiles\KinkConsentManagerAPI_logs.txt` no Windows / `/home/LogFiles/KinkConsentManagerAPI_logs.txt` no Linux)* | Não | Caminho do arquivo de log do Serilog. O padrão relativo `logs/KinkConsentManagerAPI_logs.txt` funciona em App Service clássico, Linux e Docker (`/app/logs`). |
 | `AllowedHosts` | `AllowedHosts` | `AllowedHosts` | `api.seudominio.com` *(ou `*`)* | Não | Lista de hosts aceitos pelo `HostFilteringMiddleware` (em produção, restrinja ao domínio da API quando possível). |
 
 ---
