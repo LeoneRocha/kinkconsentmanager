@@ -58,6 +58,7 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `enableBackendDockerPublish` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Docker_Image_Backend` (Docker Backend na branch `main`) |
 | `enableFrontendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy SPA Frontend no Azure na branch `main`) |
 | `enableBackendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Backend` (Deploy ZIP API Backend no Azure na branch `main`) |
+| `requireCdApproval` | `true` | Variável *(Opcional)* | `true` exige aprovação única no estágio `CD_Approval_Production` antes dos CDs; `false` pula a aprovação e executa os CDs habilitados automaticamente |
 
 ### 3.3 App Service Frontend (`CD_Deploy_Azure`)
 
@@ -118,6 +119,7 @@ Normalizados para minúsculas (`true`/`false`) e propagados via `##vso[task.setv
 | --- | --- | --- |
 | `ResolveCdFlags.enableDockerPublish` | `$(enableDockerPublish)` | Estágio `CD_Docker_Image` |
 | `ResolveCdFlags.enableFrontendAzureDeploy` | `$(enableFrontendAzureDeploy)` | Estágio `CD_Deploy_Azure` |
+| `ResolveCdFlags.requireCdApproval` | `$(requireCdApproval)` | Estágio `CD_Approval_Production` e todos os CDs |
 | `ResolveBackendCdFlags.enableBackendDockerPublish` | `$(enableBackendDockerPublish)` | Estágio `CD_Docker_Image_Backend` |
 | `ResolveBackendCdFlags.enableBackendAzureDeploy` | `$(enableBackendAzureDeploy)` | Estágio `CD_Deploy_Azure_Backend` |
 
@@ -126,23 +128,37 @@ Normalizados para minúsculas (`true`/`false`) e propagados via `##vso[task.setv
 ## 4. Receitas Prontas de Configuração
 
 ### Receita A — Mínimo Necessário para Rodar CI (Build + Testes + Artefatos)
-Cadastre apenas as Service Connections obrigatórias para validação do YAML (os 22 defaults de infraestrutura/caminhos vêm prontos do YAML e as flags ficam livres para marcar na tela *Run pipeline*):
+Cadastre apenas as Service Connections obrigatórias para validação do YAML (todos os defaults de infraestrutura, caminhos e flags de CD desativadas vêm prontos do YAML; na tela *Run pipeline* aparecem apenas `nodeVersion` e `dotnetVersion`):
 - `azureServiceConnection` = `<nome-da-sua-service-connection-azure>`
 - `sonarCloudServiceConnection` = `<nome-da-sua-service-connection-sonar>`
 - `snykServiceConnection` = `<nome-da-sua-service-connection-snyk>`
 
-### Receita B — Deploy Automático (com Aprovação) do Frontend + Backend Windows já Provisionados
-Adicione ou ajuste no Variable Group (ou marque na tela *Run pipeline* apenas os toggles):
+### Receita B — Deploy do Frontend + Backend no Azure (com Aprovação Única ou Automático)
+Adicione ou ajuste no Variable Group `kinkconsentmanager-ci-vars`:
 - `azureServiceConnection` = `<nome-da-sua-service-connection-azure>`
+- `enableFrontendAzureDeploy` = `true`
+- `enableBackendAzureDeploy` = `true`
+- `requireCdApproval` = `true` *(padrão — pede **1 única aprovação** em `CD_Approval_Production` para liberar Frontend + Backend em paralelo; altere para `false` se quiser deploy automático sem pausa de aprovação)*
 - `azureWebAppName` = `kinkconsentmanagerapp` *(já é default)*
 - `azureWebAppUrl` = `https://kinkconsentmanagerapp.azurewebsites.net` *(já é default)*
 - `azureBackendWebAppName` = `kinkconsentmanagerappapi` *(já é default)*
 - `azureBackendWebAppType` = `webApp` *(já é default — Windows)*
 - `azureBackendWebAppUrl` = `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net` *(já é default)*
-- `enableFrontendAzureDeploy` = `true` *(ou deixe fora do grupo para marcar no Run)*
-- `enableBackendAzureDeploy` = `true` *(ou deixe fora do grupo para marcar no Run)*
 
-### Receita C — Se Migrar o App Service Backend de Windows para Linux no Futuro
+### Receita C — Ativar Qualidade e Segurança (SonarCloud Frontend + Backend & Snyk)
+Adicione ou ajuste no Variable Group `kinkconsentmanager-ci-vars`:
+- `enableSonarCloud` = `true`
+- `sonarOrganization` = `lionscorp` *(já é default)*
+- `sonarFrontendProjectKey` = `lionscorp_kinkconsentmanager-ui` *(já é default)*
+- `sonarFrontendProjectName` = `kinkconsentmanager-ui` *(já é default)*
+- `sonarFrontendProjectVersion` = `1.0.0` *(já é default)*
+- `sonarBackendProjectKey` = `lionscorp_kinkconsentmanager-api` *(já é default)*
+- `sonarBackendProjectName` = `kinkconsentmanager-api` *(já é default)*
+- `sonarBackendProjectVersion` = `1.0.0` *(já é default)*
+- `enableSnykScan` = `true`
+- `snykFailOnIssues` = `false` *(mude para `true` se quiser interromper o build quando o Snyk encontrar vulnerabilidades)*
+
+### Receita D — Se Migrar o App Service Backend de Windows para Linux no Futuro
 Altere apenas estas variáveis no `kinkconsentmanager-ci-vars`, sem precisar editar [`azure-pipelines.yml`](./azure-pipelines.yml):
 - `azureBackendWebAppType` = `webAppLinux`
 - `azureBackendRuntimeStack` = `DOTNETCORE|10.0`

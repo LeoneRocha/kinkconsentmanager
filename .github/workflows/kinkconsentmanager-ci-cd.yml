@@ -299,12 +299,33 @@ jobs:
           retention-days: 14
 
   # ============================================================================
-  # ESTÁGIO 2A — CD Frontend: Build, Smoke Test e Push da Imagem Docker (desativado por padrão)
+  # ESTÁGIO 2 — CD: Aprovação Única de Produção (libera todos os CDs habilitados)
+  # ============================================================================
+  cd_approval_production:
+    name: 'CD — Aprovação Única de Produção'
+    needs:
+      - ci_build_quality
+      - ci_backend_build_test
+    if: ${{ github.ref == 'refs/heads/main' && vars.REQUIRE_CD_APPROVAL != 'false' && (vars.ENABLE_DOCKER_PUBLISH == 'true' || vars.ENABLE_BACKEND_DOCKER_PUBLISH == 'true' || vars.ENABLE_FRONTEND_AZURE_DEPLOY == 'true' || vars.ENABLE_BACKEND_AZURE_DEPLOY == 'true') }}
+    runs-on: ubuntu-latest
+    # Environment `production` no GitHub Settings -> Environments:
+    # - Habilitar "Required reviewers" (apenas 1 aprovação libera todos os CDs habilitados)
+    # - Habilitar "Deployment branches and tags" -> apenas `main`
+    environment:
+      name: production
+    steps:
+      - name: Registrar aprovação única de Produção
+        run: echo "Aprovação única concedida para ${GITHUB_REF} — Run ${GITHUB_RUN_NUMBER}."
+
+  # ============================================================================
+  # ESTÁGIO 3A — CD Frontend: Build, Smoke Test e Push da Imagem Docker
   # ============================================================================
   cd_docker_image:
     name: 'CD Frontend — Build, Smoke Test & Push Docker Image'
-    needs: ci_build_quality
-    if: ${{ github.ref == 'refs/heads/main' && vars.ENABLE_DOCKER_PUBLISH == 'true' }}
+    needs:
+      - ci_build_quality
+      - cd_approval_production
+    if: ${{ always() && !cancelled() && needs.ci_build_quality.result == 'success' && (needs.cd_approval_production.result == 'success' || (needs.cd_approval_production.result == 'skipped' && vars.REQUIRE_CD_APPROVAL == 'false')) && github.ref == 'refs/heads/main' && vars.ENABLE_DOCKER_PUBLISH == 'true' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -354,12 +375,14 @@ jobs:
           cache-to: type=gha,mode=max
 
   # ============================================================================
-  # ESTÁGIO 2B — CD Backend: Build, Smoke Test e Push da Imagem Docker (desativado por padrão)
+  # ESTÁGIO 3B — CD Backend: Build, Smoke Test e Push da Imagem Docker
   # ============================================================================
   cd_backend_docker_image:
     name: 'CD Backend — Build, Smoke Test & Push Docker Image'
-    needs: ci_backend_build_test
-    if: ${{ github.ref == 'refs/heads/main' && vars.ENABLE_BACKEND_DOCKER_PUBLISH == 'true' }}
+    needs:
+      - ci_backend_build_test
+      - cd_approval_production
+    if: ${{ always() && !cancelled() && needs.ci_backend_build_test.result == 'success' && (needs.cd_approval_production.result == 'success' || (needs.cd_approval_production.result == 'skipped' && vars.REQUIRE_CD_APPROVAL == 'false')) && github.ref == 'refs/heads/main' && vars.ENABLE_BACKEND_DOCKER_PUBLISH == 'true' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -418,19 +441,15 @@ jobs:
           cache-to: type=gha,mode=max
 
   # ============================================================================
-  # ESTÁGIO 3 — CD: Deploy no Azure Web App Linux (Aprovação + Branch main)
+  # ESTÁGIO 3C — CD Frontend: Deploy no Azure Web App Linux (após aprovação única)
   # ============================================================================
   cd_deploy_azure:
-    name: 'CD Frontend — Deploy Azure Web App (com Aprovação)'
-    needs: ci_build_quality
-    if: ${{ github.ref == 'refs/heads/main' && vars.ENABLE_FRONTEND_AZURE_DEPLOY == 'true' }}
+    name: 'CD Frontend — Deploy Azure Web App'
+    needs:
+      - ci_build_quality
+      - cd_approval_production
+    if: ${{ always() && !cancelled() && needs.ci_build_quality.result == 'success' && (needs.cd_approval_production.result == 'success' || (needs.cd_approval_production.result == 'skipped' && vars.REQUIRE_CD_APPROVAL == 'false')) && github.ref == 'refs/heads/main' && vars.ENABLE_FRONTEND_AZURE_DEPLOY == 'true' }}
     runs-on: ubuntu-latest
-    # Environment `production` no GitHub Settings -> Environments:
-    # - Habilitar "Required reviewers" (aprovação manual obrigatória)
-    # - Habilitar "Deployment branches and tags" -> apenas `main`
-    environment:
-      name: production
-      url: ${{ vars.AZURE_WEBAPP_URL || 'https://kinkconsentmanagerapp.azurewebsites.net' }}
 
     permissions:
       id-token: write
@@ -468,19 +487,15 @@ jobs:
         run: az logout || true
 
   # ============================================================================
-  # ESTÁGIO 3B — CD Backend: Deploy ZIP Tradicional no Azure Web App Windows (desativado por padrão)
+  # ESTÁGIO 3D — CD Backend: Deploy ZIP no Azure Web App (após aprovação única)
   # ============================================================================
   cd_backend_deploy_azure:
-    name: 'CD Backend — Deploy ZIP Azure Web App (com Aprovação)'
-    needs: ci_backend_build_test
-    if: ${{ github.ref == 'refs/heads/main' && vars.ENABLE_BACKEND_AZURE_DEPLOY == 'true' }}
+    name: 'CD Backend — Deploy ZIP Azure Web App'
+    needs:
+      - ci_backend_build_test
+      - cd_approval_production
+    if: ${{ always() && !cancelled() && needs.ci_backend_build_test.result == 'success' && (needs.cd_approval_production.result == 'success' || (needs.cd_approval_production.result == 'skipped' && vars.REQUIRE_CD_APPROVAL == 'false')) && github.ref == 'refs/heads/main' && vars.ENABLE_BACKEND_AZURE_DEPLOY == 'true' }}
     runs-on: ubuntu-latest
-    # Environment `production` no GitHub Settings -> Environments:
-    # - Habilitar "Required reviewers" (aprovação manual obrigatória)
-    # - Habilitar "Deployment branches and tags" -> apenas `main`
-    environment:
-      name: production
-      url: ${{ vars.AZURE_BACKEND_WEBAPP_URL || 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net' }}
 
     permissions:
       id-token: write
