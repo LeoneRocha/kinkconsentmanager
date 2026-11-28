@@ -14,6 +14,12 @@ variables:
   PIPELINE_ENABLED: "false"
   USE_LEGACY_PEER_DEPS: "true"
   ENABLE_SONARCLOUD: "false"
+  SONAR_ORGANIZATION: "lionscorp"
+  SONAR_PROJECT_KEY: "lionscorp_kinkconsentmanager-ui"
+  SONAR_PROJECT_NAME: "kinkconsentmanager-ui"
+  SONAR_PROJECT_VERSION: "1.0.0"
+  ENABLE_SNYK_SCAN: "false"
+  SNYK_FAIL_ON_ISSUES: "false"
   ENABLE_DOCKER_PUBLISH: "false"
   ENABLE_BACKEND_DOCKER_PUBLISH: "false"
   ENABLE_FRONTEND_AZURE_DEPLOY: "false"
@@ -139,6 +145,20 @@ ci_npm_audit:
       fi
     - npm audit --audit-level=high --omit=dev
 
+ci_snyk_scan:
+  stage: quality_security
+  image: snyk/snyk:node
+  needs: []
+  rules:
+    - if: '$ENABLE_SNYK_SCAN == "true" && $SNYK_TOKEN'
+  script:
+    - |
+      if [ "$SNYK_FAIL_ON_ISSUES" = "true" ]; then
+        snyk test --file="${FRONTEND_DIR}/package.json" --severity-threshold=high
+      else
+        snyk test --file="${FRONTEND_DIR}/package.json" --severity-threshold=high || true
+      fi
+
 ci_sonarcloud:
   stage: quality_security
   image:
@@ -155,7 +175,7 @@ ci_sonarcloud:
     paths:
       - .sonar/cache
   script:
-    - sonar-scanner -Dproject.settings=frontend/sonar-project.properties -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
+    - sonar-scanner -Dproject.settings=frontend/sonar-project.properties -Dsonar.organization="$SONAR_ORGANIZATION" -Dsonar.projectKey="$SONAR_PROJECT_KEY" -Dsonar.projectName="$SONAR_PROJECT_NAME" -Dsonar.projectVersion="$SONAR_PROJECT_VERSION" -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
 
 # ==============================================================================
 # ESTÁGIO 3A — CD Frontend: Build, Smoke Test & Push da Imagem Docker (desativado por padrão)

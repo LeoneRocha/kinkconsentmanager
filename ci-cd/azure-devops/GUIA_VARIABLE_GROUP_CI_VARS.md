@@ -22,17 +22,12 @@ O arquivo [`azure-pipelines.yml`](./azure-pipelines.yml) declara `- group: kinkc
 
 ## 2. Regras de Precedência (Como o YAML Resolve as Variáveis)
 
-Existem **dois mecanismos** de precedência no [`azure-pipelines.yml`](./azure-pipelines.yml):
+No [`azure-pipelines.yml`](./azure-pipelines.yml), todas as variáveis padrão (infraestrutura, App Service Frontend/Backend, Docker, SonarCloud, Snyk, caminhos e defaults derivados dos `parameters`) são declaradas **antes** de `- group: kinkconsentmanager-ci-vars`:
 
-1. **Defaults declarados antes de `- group: kinkconsentmanager-ci-vars`** *(Infraestrutura, App Service Frontend/Backend, Docker, SonarCloud e Caminhos)*:
-   - Todas as 22 variáveis padrão vêm declaradas no YAML **antes** de `- group: kinkconsentmanager-ci-vars`.
-   - Qualquer variável de mesmo nome cadastrada no `kinkconsentmanager-ci-vars` (ou nas variáveis da UI da Pipeline) **sobrescreve automaticamente** o default do YAML.
-   - Se você **não** cadastrá-la no Variable Group, o valor padrão do YAML é utilizado sem erro.
-
-2. **Variáveis de Controle / Flags (`resolved*`)**:
-   - Resolvidas via expressão `$[ coalesce(variables['<variavel>'], '${{ parameters.<variavel> }}') ]`.
-   - Ordem final: **Variável em `kinkconsentmanager-ci-vars` / Pipeline UI → Parâmetro escolhido na tela *Run pipeline* → Default do parâmetro**.
-   - **Dica:** Se quiser ligar/desligar deploys, Docker ou SonarCloud manualmente a cada execução pela tela **Run pipeline**, **não** cadastre essas flags no Variable Group (pois a variável cadastrada no grupo sempre prevalece sobre o checkbox do *Run pipeline*).
+- **Ordem final de precedência:** **Variável em `kinkconsentmanager-ci-vars` / Pipeline UI → Parâmetro escolhido na tela *Run pipeline* → Default do YAML**.
+- Qualquer variável de mesmo nome cadastrada no `kinkconsentmanager-ci-vars` **sobrescreve automaticamente** o default do YAML e o parâmetro do *Run*.
+- Se você **não** cadastrá-la no Variable Group, o valor do parâmetro (ou o default do YAML) é utilizado sem erro.
+- **Dica:** Se quiser ligar/desligar deploys, Docker, SonarCloud ou Snyk manualmente a cada execução pela tela **Run pipeline**, **não** cadastre essas flags no Variable Group.
 
 > **Atenção — Validação de Service Connections no início do Run:**
 > Mesmo quando `enableSonarCloud` e `enableSnykScan` estão em `false`, o Azure DevOps valida na inicialização do job se `sonarCloudServiceConnection` e `snykServiceConnection` apontam para Service Connections existentes. Mantenha ambas cadastradas com nomes válidos (ou substitua por conexões válidas do projeto).
@@ -54,11 +49,12 @@ Existem **dois mecanismos** de precedência no [`azure-pipelines.yml`](./azure-p
 
 | Nome da Variável | Default do Parâmetro | Obrigatória Cadastrar? | Finalidade |
 | --- | --- | --- | --- |
-| `nodeVersion` | `24.x` | Não *(Opcional)* | Versão do Node.js instalada por `NodeTool@0` no Frontend |
+| `nodeVersion` | `24.x` | Não *(Opcional)* | Versão do Node.js instalada por `UseNode@1` no Frontend |
 | `dotnetVersion` | `10.0.x` | Não *(Opcional)* | Versão do .NET SDK instalada por `UseDotNet@2` no Backend |
 | `useLegacyPeerDeps` | `true` | Não *(Opcional)* | `true` executa `npm ci --legacy-peer-deps`; `false` executa `npm ci` |
 | `enableSonarCloud` | `false` | Não *(Opcional)* | Habilita preparação, análise e Quality Gate no SonarCloud (`Frontend`) |
 | `enableSnykScan` | `false` | Não *(Opcional)* | Habilita varredura de vulnerabilidades com `SnykSecurityScan@1` |
+| `snykFailOnIssues` | `false` | Não *(Opcional)* | Controla *"Fail build if Snyk finds issues"*: `true` interrompe a pipeline ao encontrar vulnerabilidades; `false` apenas registra aviso |
 | `enableDockerPublish` | `false` | Não *(Opcional)* | Habilita estágio `CD_Docker_Image` (Docker Frontend na branch `main`) |
 | `enableBackendDockerPublish` | `false` | Não *(Opcional)* | Habilita estágio `CD_Docker_Image_Backend` (Docker Backend na branch `main`) |
 | `enableFrontendAzureDeploy` | `false` | Não *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy SPA Frontend no Azure na branch `main`) |
@@ -88,11 +84,15 @@ Existem **dois mecanismos** de precedência no [`azure-pipelines.yml`](./azure-p
 | `azureBackendWebAppUrl` | `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net` | Não *(Opcional)* | URL padrão do Backend para o smoke test `/health` pós-deploy |
 | `AZURE_BACKEND_WEBAPP_URL` | *(fallback para `azureBackendWebAppUrl`)* | Não *(Opcional)* | Variável de ambiente lida prioritariamente no script de smoke test (`${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}`) |
 
-### 3.5 SonarCloud & Imagens Docker
+### 3.5 SonarCloud, Snyk & Imagens Docker
 
 | Nome da Variável | Valor Padrão no YAML | Obrigatória Cadastrar? | Finalidade |
 | --- | --- | --- | --- |
 | `sonarOrganization` | `lionscorp` | Não *(Opcional)* | Organização do SonarCloud passada a `SonarCloudPrepare@3` |
+| `sonarProjectKey` | `lionscorp_kinkconsentmanager-ui` | Não *(Opcional)* | **Project Key** do SonarCloud (`sonar.projectKey`) — sobrescreve `sonar-project.properties` |
+| `sonarProjectName` | `kinkconsentmanager-ui` | Não *(Opcional)* | **Project Name** do SonarCloud (`sonar.projectName`) — sobrescreve `sonar-project.properties` |
+| `sonarProjectVersion` | `1.0.0` | Não *(Opcional)* | **Project Version** do SonarCloud (`sonar.projectVersion`) — sobrescreve `sonar-project.properties` |
+| `snykFailOnIssues` | `false` | Não *(Opcional)* | **Fail build if Snyk finds issues** (`failOnIssues` em `SnykSecurityScan@1`): `true` falha/para a pipeline se o Snyk detectar vulnerabilidades; `false` permite prosseguir |
 | `dockerImageRepository` | `leonecr/kinkconsentmanager-ui` | Não *(Opcional)* | Repositório da imagem Docker do Frontend em `CD_Docker_Image` |
 | `backendDockerImageRepository` | `leonecr/kinkconsentmanager-api` | Não *(Opcional)* | Repositório da imagem Docker do Backend em `CD_Docker_Image_Backend` |
 
@@ -108,21 +108,16 @@ Existem **dois mecanismos** de precedência no [`azure-pipelines.yml`](./azure-p
 | `npmCacheFolder` | `$(Pipeline.Workspace)/.npm` | Não *(Opcional)* | Pasta de cache do npm (`Cache@2` + `NPM_CONFIG_CACHE`) |
 | `nugetCacheFolder` | `$(Pipeline.Workspace)/.nuget/packages` | Não *(Opcional)* | Pasta de cache do NuGet (`Cache@2` + `NUGET_PACKAGES`) |
 
-### 3.7 Variáveis Internas Resolvidas em Runtime (**Não cadastrar**)
+### 3.7 Outputs Propagados para os Estágios de CD (**Não cadastrar**)
 
-Calculadas pelo YAML após carregar `- group: kinkconsentmanager-ci-vars` e propagadas via outputs dos jobs `ResolveCdFlags` e `ResolveBackendCdFlags` para os estágios de CD:
+Normalizados para minúsculas (`true`/`false`) e propagados via `##vso[task.setvariable ...;isOutput=true]` pelos steps `ResolveCdFlags` e `ResolveBackendCdFlags` para as condições dos estágios de CD:
 
-| Variável Interna | Expressão de Resolução | Consumidor |
+| Output Variable | Origem | Consumidor |
 | --- | --- | --- |
-| `resolvedNodeVersion` | `$[ coalesce(variables['nodeVersion'], '${{ parameters.nodeVersion }}') ]` | `NodeTool@0` (Frontend) |
-| `resolvedDotnetVersion` | `$[ coalesce(variables['dotnetVersion'], '${{ parameters.dotnetVersion }}') ]` | `UseDotNet@2` (Backend) |
-| `resolvedUseLegacyPeerDeps` | `$[ coalesce(variables['useLegacyPeerDeps'], '${{ parameters.useLegacyPeerDeps }}') ]` | `Npm@1` (`ci` vs `ci --legacy-peer-deps`) |
-| `resolvedEnableSonarCloud` | `$[ coalesce(variables['enableSonarCloud'], '${{ parameters.enableSonarCloud }}') ]` | `SonarCloudPrepare@3`, `SonarCloudAnalyze@3`, `SonarCloudPublish@3` |
-| `resolvedEnableSnykScan` | `$[ coalesce(variables['enableSnykScan'], '${{ parameters.enableSnykScan }}') ]` | `SnykSecurityScan@1` |
-| `resolvedEnableDockerPublish` | `$[ coalesce(variables['enableDockerPublish'], '${{ parameters.enableDockerPublish }}') ]` | `ResolveCdFlags` → Estágio `CD_Docker_Image` |
-| `resolvedEnableBackendDockerPublish` | `$[ coalesce(variables['enableBackendDockerPublish'], '${{ parameters.enableBackendDockerPublish }}') ]` | `ResolveBackendCdFlags` → Estágio `CD_Docker_Image_Backend` |
-| `resolvedEnableAzureDeploy` | `$[ coalesce(variables['enableFrontendAzureDeploy'], '${{ parameters.enableFrontendAzureDeploy }}') ]` | `ResolveCdFlags` → Estágio `CD_Deploy_Azure` |
-| `resolvedEnableBackendAzureDeploy` | `$[ coalesce(variables['enableBackendAzureDeploy'], '${{ parameters.enableBackendAzureDeploy }}') ]` | `ResolveBackendCdFlags` → Estágio `CD_Deploy_Azure_Backend` |
+| `ResolveCdFlags.enableDockerPublish` | `$(enableDockerPublish)` | Estágio `CD_Docker_Image` |
+| `ResolveCdFlags.enableFrontendAzureDeploy` | `$(enableFrontendAzureDeploy)` | Estágio `CD_Deploy_Azure` |
+| `ResolveBackendCdFlags.enableBackendDockerPublish` | `$(enableBackendDockerPublish)` | Estágio `CD_Docker_Image_Backend` |
+| `ResolveBackendCdFlags.enableBackendAzureDeploy` | `$(enableBackendAzureDeploy)` | Estágio `CD_Deploy_Azure_Backend` |
 
 ---
 

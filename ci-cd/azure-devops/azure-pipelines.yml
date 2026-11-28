@@ -59,6 +59,11 @@ parameters:
     type: boolean
     default: false
 
+  - name: snykFailOnIssues
+    displayName: 'Falhar build se o Snyk encontrar vulnerabilidades (Fail build if Snyk finds issues)'
+    type: boolean
+    default: false
+
   - name: enableDockerPublish
     displayName: 'Executar estágio CD — Build & Push da imagem Docker Frontend (somente main)'
     type: boolean
@@ -83,6 +88,12 @@ variables:
   # Defaults sobrescrevíveis via Variable Group `kinkconsentmanager-ci-vars` ou Variáveis da Pipeline:
   - name: sonarOrganization
     value: 'lionscorp'
+  - name: sonarProjectKey
+    value: 'lionscorp_kinkconsentmanager-ui'
+  - name: sonarProjectName
+    value: 'kinkconsentmanager-ui'
+  - name: sonarProjectVersion
+    value: '1.0.0'
   - name: azureWebAppName
     value: 'kinkconsentmanagerapp'
   - name: azureWebAppType
@@ -138,6 +149,8 @@ variables:
     value: '${{ parameters.enableSonarCloud }}'
   - name: enableSnykScan
     value: '${{ parameters.enableSnykScan }}'
+  - name: snykFailOnIssues
+    value: '${{ parameters.snykFailOnIssues }}'
   - name: enableDockerPublish
     value: '${{ parameters.enableDockerPublish }}'
   - name: enableBackendDockerPublish
@@ -215,7 +228,7 @@ stages:
               testType: 'app'
               targetFile: '$(frontendDir)/package.json'
               additionalArguments: '--severity-threshold=high'
-              failOnIssues: false
+              failOnIssues: $(snykFailOnIssues)
 
           - task: Npm@1
             displayName: 'Build de produção Angular (build:prod)'
@@ -310,6 +323,10 @@ stages:
               scannerMode: 'CLI'
               configMode: 'file'
               configFile: 'frontend/sonar-project.properties'
+              extraProperties: |
+                sonar.projectKey=$(sonarProjectKey)
+                sonar.projectName=$(sonarProjectName)
+                sonar.projectVersion=$(sonarProjectVersion)
 
           - task: SonarCloudAnalyze@3
             displayName: 'SonarCloud — Executar análise de código e cobertura'

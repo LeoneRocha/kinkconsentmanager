@@ -39,6 +39,11 @@ on:
         type: boolean
         required: false
         default: false
+      snyk_fail_on_issues:
+        description: 'Falhar build se o Snyk encontrar vulnerabilidades (Fail build if Snyk finds issues)'
+        type: boolean
+        required: false
+        default: false
       run_docker_publish:
         description: 'Executar estágio CD — Build & Push da imagem Docker Frontend (somente main)'
         type: boolean
@@ -131,7 +136,7 @@ jobs:
       - name: Snyk Security Scan (opcional se habilitado e SNYK_TOKEN configurado)
         if: ${{ (vars.ENABLE_SNYK_SCAN == 'true' || inputs.run_snyk_scan == true) && env.SNYK_TOKEN != '' }}
         uses: snyk/actions/node@master
-        continue-on-error: true
+        continue-on-error: ${{ !(vars.SNYK_FAIL_ON_ISSUES == 'true' || inputs.snyk_fail_on_issues == true) }}
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
@@ -172,6 +177,10 @@ jobs:
         with:
           args: >
             -Dproject.settings=frontend/sonar-project.properties
+            -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'lionscorp' }}
+            -Dsonar.projectKey=${{ vars.SONAR_PROJECT_KEY || 'lionscorp_kinkconsentmanager-ui' }}
+            -Dsonar.projectName=${{ vars.SONAR_PROJECT_NAME || 'kinkconsentmanager-ui' }}
+            -Dsonar.projectVersion=${{ vars.SONAR_PROJECT_VERSION || '1.0.0' }}
 
       - name: Aguardar Quality Gate do SonarCloud
         if: ${{ success() && (vars.ENABLE_SONARCLOUD == 'true' || inputs.run_sonarcloud == true) && env.SONAR_TOKEN != '' }}
