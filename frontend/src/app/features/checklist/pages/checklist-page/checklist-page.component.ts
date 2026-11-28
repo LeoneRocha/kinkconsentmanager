@@ -161,15 +161,15 @@ export class ChecklistPageComponent implements OnInit {
         'headerControlsSection',
         'Visualização, Filtros e Ações',
       ),
-      hideHeaderLabel: this.translateWithFallback('headerHide', 'Ocultar'),
-      showHeaderLabel: this.translateWithFallback('headerShow', 'Mostrar'),
+      hideHeaderLabel: this.translateWithFallback('headerHide', 'Ocultar detalhes'),
+      showHeaderLabel: this.translateWithFallback('headerShow', 'Expandir detalhes e opções'),
       hideHeaderAriaLabel: this.translateWithFallback(
         'headerHideAriaLabel',
-        'Ocultar cabeçalho do checklist',
+        'Ocultar detalhes e opções do checklist',
       ),
       showHeaderAriaLabel: this.translateWithFallback(
         'headerShowAriaLabel',
-        'Mostrar cabeçalho do checklist',
+        'Expandir detalhes e opções do checklist',
       ),
     };
   });
@@ -189,11 +189,11 @@ export class ChecklistPageComponent implements OnInit {
         : this.translateWithFallback('autosaveToggleLabel', 'Salvamento automático'),
       compactEnableLabel: this.translateWithFallback(
         'progressCompactEnable',
-        'Modo compacto (ocultar passos e legenda)',
+        'Ocultar detalhes do progresso',
       ),
       compactDisableLabel: this.translateWithFallback(
         'progressCompactDisable',
-        'Expandir progresso (mostrar passos e legenda)',
+        'Expandir detalhes do progresso',
       ),
     };
   });

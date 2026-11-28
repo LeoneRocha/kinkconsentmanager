@@ -23,7 +23,54 @@
   }
 
   &__actions {
-    gap: 0.5rem;
-    padding-top: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: auto;
+    margin: 0;
+    padding: 0.75rem 0 0;
+
+    &--split {
+      justify-content: space-between;
+    }
+  }
+
+  &__reject-btn,
+  &__accept-btn {
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.25;
+    text-align: center;
+  }
+
+  &__reject-btn {
+    margin-right: auto;
+  }
+
+  &__accept-btn {
+    margin-left: auto;
+  }
+
+  &__actions--split &__reject-btn {
+    margin-right: 0;
+  }
+
+  &__actions--split &__accept-btn {
+    margin-left: 0;
+  }
+}
+
+:host ::ng-deep {
+  .mat-mdc-dialog-actions.confirm-dialog__actions {
+    justify-content: flex-end;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .mat-mdc-dialog-actions.confirm-dialog__actions--split {
+    justify-content: space-between;
   }
 }

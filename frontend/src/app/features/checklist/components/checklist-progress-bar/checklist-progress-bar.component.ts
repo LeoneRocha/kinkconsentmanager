@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { ProgressIndicatorComponent } from '../../../../shared/components';
 
 export interface ChecklistProgressBarLabels {
@@ -20,8 +19,8 @@ export const DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS: ChecklistProgressBarLabels =
   saveNowTooltip: 'Salvar agora (criptografado)',
   exportButton: 'Exportar',
   autosaveToggleLabel: 'Salvamento automático',
-  compactEnableLabel: 'Modo compacto (ocultar passos e legenda)',
-  compactDisableLabel: 'Expandir progresso (mostrar passos e legenda)',
+  compactEnableLabel: 'Ocultar detalhes do progresso',
+  compactDisableLabel: 'Expandir detalhes do progresso',
 };
 
 /**
@@ -30,7 +29,7 @@ export const DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS: ChecklistProgressBarLabels =
  */
 @Component({
   selector: 'app-checklist-progress-bar',
-  imports: [MatButtonModule, MatSlideToggleModule, MatTooltipModule, ProgressIndicatorComponent],
+  imports: [MatButtonModule, MatSlideToggleModule, ProgressIndicatorComponent],
   templateUrl: './checklist-progress-bar.component.html',
   styleUrl: './checklist-progress-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,7 +49,7 @@ export class ChecklistProgressBarComponent {
   readonly goToExport = output<void>();
   readonly autosaveEnabledChange = output<boolean>();
 
-  protected readonly compactMode = signal<boolean>(false);
+  protected readonly compactMode = signal<boolean>(true);
 
   protected readonly isChecklistComplete = computed<boolean>(
     () => this.totalCount() > 0 && this.answeredCount() >= this.totalCount(),

@@ -1,33 +1,29 @@
 <header class="checklist-header" [class.checklist-header--collapsed]="!headerExpanded()">
-  <div class="checklist-header__top" (click)="toggleHeaderExpanded()">
+  <div class="checklist-header__top">
     <div class="checklist-header__brand">
       <h1 class="checklist-header__title" [attr.title]="labels().title">{{ labels().title }}</h1>
-      @if (headerExpanded()) {
-        <p class="checklist-header__subtitle" [attr.title]="labels().subtitle">
-          {{ labels().subtitle }}
-        </p>
-      }
-    </div>
 
-    <button
-      type="button"
-      class="checklist-header__toggle-btn"
-      [attr.aria-expanded]="headerExpanded()"
-      aria-controls="checklist-header-body"
-      [attr.aria-label]="toggleHeaderAriaLabel()"
-      [attr.title]="toggleHeaderLabel()"
-      [matTooltip]="toggleHeaderLabel()"
-      matTooltipPosition="left"
-      (click)="onToggleButtonClick($event)"
-    >
-      <i
-        class="fa-solid checklist-header__toggle-icon"
-        [class.fa-angles-up]="headerExpanded()"
-        [class.fa-angles-down]="!headerExpanded()"
-        [attr.title]="toggleHeaderLabel()"
-        aria-hidden="true"
-      ></i>
-    </button>
+      <button
+        type="button"
+        class="checklist-header__subtitle-toggle"
+        [attr.aria-expanded]="headerExpanded()"
+        aria-controls="checklist-header-body"
+        [attr.aria-label]="toggleHeaderAriaLabel()"
+        [attr.title]="labels().subtitle + ' — ' + toggleHeaderLabel()"
+        (click)="toggleHeaderExpanded()"
+      >
+        <span class="checklist-header__subtitle">{{ labels().subtitle }}</span>
+        <span class="checklist-header__expand-hint">
+          <span>{{ toggleHeaderLabel() }}</span>
+          <i
+            class="fa-solid checklist-header__toggle-icon"
+            [class.fa-angles-up]="headerExpanded()"
+            [class.fa-angles-down]="!headerExpanded()"
+            aria-hidden="true"
+          ></i>
+        </span>
+      </button>
+    </div>
   </div>
 
   @if (headerExpanded()) {

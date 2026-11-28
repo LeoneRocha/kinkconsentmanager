@@ -44,6 +44,11 @@ describe('ConfirmDialogComponent', () => {
       'Esta ação apaga suas marcações.',
     );
     expect(hostEl.querySelector('.fa-triangle-exclamation')).not.toBeNull();
+    expect(
+      hostEl.querySelector('.confirm-dialog__actions')?.classList.contains(
+        'confirm-dialog__actions--split',
+      ),
+    ).toBe(true);
 
     hostEl.querySelector<HTMLButtonElement>('.confirm-dialog__reject-btn')?.click();
     expect(closeMock).toHaveBeenCalledWith(false);

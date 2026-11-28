@@ -342,6 +342,19 @@ describe('ChecklistPageComponent', () => {
     expect(checklistState.answeredItemsCount()).toBe(1);
     expect(checklistState.progressPercentage()).toBe(50);
     expect(hostEl.querySelector('app-checklist-progress-bar')).not.toBeNull();
+
+    // Progress starts collapsed; expand to reveal save/export/rail/legend
+    const compactBtn = hostEl.querySelector<HTMLButtonElement>(
+      '.checklist-progress-bar__expand-hint',
+    )!;
+    const detailsSlot = hostEl.querySelector<HTMLElement>('.checklist-progress-bar__details')!;
+    expect(compactBtn.querySelector('i.fa-angles-down')).not.toBeNull();
+    expect(detailsSlot.hidden).toBe(true);
+
+    compactBtn.click();
+    await fixture.whenStable();
+    expect(detailsSlot.hidden).toBe(false);
+    expect(compactBtn.querySelector('i.fa-angles-up')).not.toBeNull();
     expect(hostEl.querySelector('.checklist-progress-bar__save-btn')).not.toBeNull();
     expect(hostEl.querySelector('.checklist-progress-bar__export-btn')).not.toBeNull();
 
@@ -358,24 +371,19 @@ describe('ChecklistPageComponent', () => {
       Boolean(actionsEl!.compareDocumentPosition(legendEl!) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);
 
-    // Compact mode toggle hides step rail & legend in stepper mode while keeping progress bar visible
-    const compactBtn = hostEl.querySelector<HTMLButtonElement>(
-      '.checklist-progress-bar__compact-btn',
-    )!;
-    const railSlot = hostEl.querySelector<HTMLElement>('.checklist-progress-bar__rail')!;
-    const legendSlot = hostEl.querySelector<HTMLElement>('.checklist-progress-bar__legend')!;
+    // Collapse again hides details while keeping progress indicator visible
     compactBtn.click();
     await fixture.whenStable();
-    expect(railSlot.hidden).toBe(true);
-    expect(legendSlot.hidden).toBe(true);
+    expect(detailsSlot.hidden).toBe(true);
     expect(hostEl.querySelector('app-progress-indicator')).not.toBeNull();
 
     compactBtn.click();
     await fixture.whenStable();
-    expect(railSlot.hidden).toBe(false);
-    expect(legendSlot.hidden).toBe(false);
+    expect(detailsSlot.hidden).toBe(false);
 
-    // Switch to classic view, full view, and quick_fill view
+    // Expand header via subtitle title to switch across classic, full, and quick_fill views
+    hostEl.querySelector<HTMLButtonElement>('.checklist-header__subtitle-toggle')?.click();
+    await fixture.whenStable();
     const modeButtons = hostEl.querySelectorAll<HTMLElement>(
       '.checklist-header__mode-select mat-button-toggle button',
     );
@@ -424,10 +432,11 @@ describe('ChecklistPageComponent', () => {
     expect(headerControlsPanel.querySelector('app-full-view-category-nav')).toBeNull();
     expect(hostEl.querySelector('app-checklist-progress-bar')).not.toBeNull();
 
-    // Collapse header controls -> progress bar and Save/Export/Autosave remain visible
-    hostEl.querySelector<HTMLButtonElement>('.checklist-header__toggle-btn')?.click();
+    // Collapse header via subtitle title -> subtitle stays; expanded progress details remain available
+    hostEl.querySelector<HTMLButtonElement>('.checklist-header__subtitle-toggle')?.click();
     await fixture.whenStable();
     expect(hostEl.querySelector('#checklist-header-body')).toBeNull();
+    expect(hostEl.querySelector('.checklist-header__subtitle')).not.toBeNull();
     expect(hostEl.querySelector('app-checklist-progress-bar')).not.toBeNull();
     expect(hostEl.querySelector('.checklist-progress-bar__save-btn')).not.toBeNull();
     expect(hostEl.querySelector('.checklist-progress-bar__export-btn')).not.toBeNull();
@@ -513,6 +522,10 @@ describe('ChecklistPageComponent', () => {
       .mockReturnValueOnce(of(true));
     const saveNowSpy = jest.spyOn(autosaveService, 'saveNow').mockResolvedValue(true);
     const clearAutosaveSpy = jest.spyOn(autosaveService, 'clearAutosave');
+
+    hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__expand-hint')?.click();
+    await fixture.whenStable();
+
     const saveBtn = hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__save-btn');
     expect(saveBtn?.textContent).toContain('Salvar');
     expect(hostEl.querySelector('.checklist-progress-bar__save-meta')?.textContent).toContain(
@@ -536,6 +549,8 @@ describe('ChecklistPageComponent', () => {
     await fixture.whenStable();
     expect(autosaveService.isEnabled()).toBe(true);
 
+    hostEl.querySelector<HTMLButtonElement>('.checklist-header__subtitle-toggle')?.click();
+    await fixture.whenStable();
     const clearBtn = hostEl.querySelector<HTMLButtonElement>('.checklist-header__clear-btn');
     expect(clearBtn?.disabled).toBe(false);
 
@@ -670,6 +685,9 @@ describe('ChecklistPageComponent', () => {
     getReq.flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
 
+    hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__expand-hint')?.click();
+    await fixture.whenStable();
+
     expect(hostEl.querySelectorAll('app-checklist-progress-bar mat-slide-toggle').length).toBe(1);
     expect(hostEl.querySelector('.checklist-progress-bar__autosave-toggle')?.textContent).toContain(
       'Salvamento automático (on-line)',
@@ -705,6 +723,8 @@ describe('ChecklistPageComponent', () => {
       'Salvo on-line às',
     );
 
+    hostEl.querySelector<HTMLButtonElement>('.checklist-header__subtitle-toggle')?.click();
+    await fixture.whenStable();
     jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
     hostEl.querySelector<HTMLButtonElement>('.checklist-header__clear-btn')!.click();
 

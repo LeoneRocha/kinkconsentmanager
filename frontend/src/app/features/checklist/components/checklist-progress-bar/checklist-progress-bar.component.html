@@ -14,105 +14,108 @@
 
     <button
       type="button"
-      class="checklist-progress-bar__compact-btn"
-      [class.checklist-progress-bar__compact-btn--active]="compactMode()"
+      class="checklist-progress-bar__expand-hint"
+      [class.checklist-progress-bar__expand-hint--active]="!compactMode()"
       [attr.aria-pressed]="compactMode()"
+      [attr.aria-expanded]="!compactMode()"
       [attr.aria-label]="compactToggleLabel()"
       [attr.title]="compactToggleLabel()"
-      [matTooltip]="compactToggleLabel()"
-      matTooltipPosition="below"
       (click)="toggleCompactMode()"
     >
+      <span>{{ compactToggleLabel() }}</span>
       <i
         class="fa-solid checklist-progress-bar__compact-icon"
         [class.fa-angles-up]="!compactMode()"
         [class.fa-angles-down]="compactMode()"
-        [attr.title]="compactToggleLabel()"
         aria-hidden="true"
       ></i>
     </button>
   </div>
 
-  <div class="checklist-progress-bar__rail" [hidden]="compactMode()">
-    <ng-content select="[progressRail]" />
-  </div>
+  <div class="checklist-progress-bar__details" [hidden]="compactMode()">
+    <div class="checklist-progress-bar__rail">
+      <ng-content select="[progressRail]" />
+    </div>
 
-  <div class="checklist-progress-bar__actions">
-    <div class="checklist-progress-bar__save-actions">
-      <button
-        mat-flat-button
-        type="button"
-        class="checklist-progress-bar__save-btn"
-        [class.checklist-progress-bar__save-btn--dirty]="hasUnsavedChanges()"
-        [disabled]="isAutosaving() || !hasUnsavedChanges()"
-        [attr.title]="labels().saveNowTooltip"
-        [attr.aria-label]="labels().saveNowTooltip"
-        [matTooltip]="labels().saveNowTooltip"
-        matTooltipPosition="below"
-        (click)="saveNow.emit()"
-      >
-        <i
-          class="fa-solid"
-          [class.fa-spin]="isAutosaving()"
-          [class.fa-spinner]="isAutosaving()"
-          [class.fa-floppy-disk]="!isAutosaving()"
+    <div class="checklist-progress-bar__actions">
+      <div class="checklist-progress-bar__save-actions">
+        <button
+          mat-flat-button
+          type="button"
+          class="checklist-progress-bar__save-btn"
+          [class.checklist-progress-bar__save-btn--dirty]="hasUnsavedChanges()"
+          [disabled]="isAutosaving() || !hasUnsavedChanges()"
           [attr.title]="labels().saveNowTooltip"
-          aria-hidden="true"
-        ></i>
-        <span>{{ labels().saveButton }}</span>
-      </button>
+          [attr.aria-label]="labels().saveNowTooltip"
+          [matTooltip]="labels().saveNowTooltip"
+          matTooltipPosition="below"
+          (click)="saveNow.emit()"
+        >
+          <i
+            class="fa-solid"
+            [class.fa-spin]="isAutosaving()"
+            [class.fa-spinner]="isAutosaving()"
+            [class.fa-floppy-disk]="!isAutosaving()"
+            [attr.title]="labels().saveNowTooltip"
+            aria-hidden="true"
+          ></i>
+          <span>{{ labels().saveButton }}</span>
+        </button>
 
-      <button
-        mat-flat-button
-        type="button"
-        class="checklist-progress-bar__export-btn"
-        [class.checklist-progress-bar__export-btn--ready]="isChecklistComplete()"
-        [disabled]="!isChecklistComplete()"
-        [attr.title]="labels().exportButton"
-        [attr.aria-label]="labels().exportButton"
-        (click)="goToExport.emit()"
-      >
-        <i
-          class="fa-solid fa-file-export"
+        <button
+          mat-flat-button
+          type="button"
+          class="checklist-progress-bar__export-btn"
+          [class.checklist-progress-bar__export-btn--ready]="isChecklistComplete()"
+          [disabled]="!isChecklistComplete()"
           [attr.title]="labels().exportButton"
-          aria-hidden="true"
-        ></i>
-        <span>{{ labels().exportButton }}</span>
-      </button>
-    </div>
+          [attr.aria-label]="labels().exportButton"
+          (click)="goToExport.emit()"
+        >
+          <i
+            class="fa-solid fa-file-export"
+            [attr.title]="labels().exportButton"
+            aria-hidden="true"
+          ></i>
+          <span>{{ labels().exportButton }}</span>
+        </button>
+      </div>
 
-    <div class="checklist-progress-bar__autosave-row">
-      <mat-slide-toggle
-        class="checklist-progress-bar__autosave-toggle"
-        [checked]="autosaveEnabled()"
-        [attr.title]="labels().autosaveToggleLabel"
-        [attr.aria-label]="labels().autosaveToggleLabel"
-        (change)="onAutosaveEnabledModelChange($event.checked)"
-      >
-        <span [attr.title]="labels().autosaveToggleLabel">{{ labels().autosaveToggleLabel }}</span>
-      </mat-slide-toggle>
+      <div class="checklist-progress-bar__autosave-row">
+        <mat-slide-toggle
+          class="checklist-progress-bar__autosave-toggle"
+          [checked]="autosaveEnabled()"
+          [attr.title]="labels().autosaveToggleLabel"
+          [attr.aria-label]="labels().autosaveToggleLabel"
+          (change)="onAutosaveEnabledModelChange($event.checked)"
+        >
+          <span [attr.title]="labels().autosaveToggleLabel">{{
+            labels().autosaveToggleLabel
+          }}</span>
+        </mat-slide-toggle>
 
-      <span class="checklist-progress-bar__sep" aria-hidden="true"></span>
+        <span class="checklist-progress-bar__sep" aria-hidden="true"></span>
 
-      <span
-        class="checklist-progress-bar__save-meta"
-        role="status"
-        aria-live="polite"
-        [attr.title]="autosaveText()"
-      >
-        <i
-          class="fa-solid"
-          [class.fa-cloud]="isOnlineAutosave()"
-          [class.fa-lock]="!isOnlineAutosave()"
+        <span
+          class="checklist-progress-bar__save-meta"
+          role="status"
+          aria-live="polite"
           [attr.title]="autosaveText()"
-          aria-hidden="true"
-        ></i>
-        <span>{{ autosaveText() }}</span>
-      </span>
+        >
+          <i
+            class="fa-solid"
+            [class.fa-cloud]="isOnlineAutosave()"
+            [class.fa-lock]="!isOnlineAutosave()"
+            [attr.title]="autosaveText()"
+            aria-hidden="true"
+          ></i>
+          <span>{{ autosaveText() }}</span>
+        </span>
+      </div>
     </div>
-  </div>
 
-  <div class="checklist-progress-bar__legend" [hidden]="compactMode()">
-    <ng-content select="[progressLegend]" />
+    <div class="checklist-progress-bar__legend">
+      <ng-content select="[progressLegend]" />
+    </div>
   </div>
 </section>

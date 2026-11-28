@@ -15,7 +15,10 @@
   <p class="confirm-dialog__message" [attr.title]="data.message">{{ data.message }}</p>
 </mat-dialog-content>
 
-<mat-dialog-actions align="end" class="confirm-dialog__actions">
+<mat-dialog-actions
+  class="confirm-dialog__actions"
+  [class.confirm-dialog__actions--split]="!!data.rejectLabel"
+>
   @if (data.rejectLabel) {
     <button
       mat-stroked-button

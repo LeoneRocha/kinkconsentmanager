@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { ChecklistViewMode, ScaleOption, SupportedLanguage } from '../../../../core/models';
 
 export interface ChecklistHeaderLabels {
@@ -41,10 +40,10 @@ export const DEFAULT_CHECKLIST_HEADER_LABELS: ChecklistHeaderLabels = {
   legendTitle: 'Legenda da Escala',
   clearSearch: 'Limpar busca',
   controlsSectionTitle: 'Visualização, Filtros e Ações',
-  hideHeaderLabel: 'Ocultar',
-  showHeaderLabel: 'Mostrar',
-  hideHeaderAriaLabel: 'Ocultar cabeçalho do checklist',
-  showHeaderAriaLabel: 'Mostrar cabeçalho do checklist',
+  hideHeaderLabel: 'Ocultar detalhes',
+  showHeaderLabel: 'Expandir detalhes e opções',
+  hideHeaderAriaLabel: 'Ocultar detalhes e opções do checklist',
+  showHeaderAriaLabel: 'Expandir detalhes e opções do checklist',
 };
 
 interface SelectOption<T> {
@@ -58,7 +57,7 @@ interface SelectOption<T> {
  */
 @Component({
   selector: 'app-checklist-header',
-  imports: [MatButtonModule, MatButtonToggleModule, MatSlideToggleModule, MatTooltipModule],
+  imports: [MatButtonModule, MatButtonToggleModule, MatSlideToggleModule],
   templateUrl: './checklist-header.component.html',
   styleUrl: './checklist-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,7 +77,7 @@ export class ChecklistHeaderComponent {
   readonly onlyUnansweredChange = output<boolean>();
   readonly clearAll = output<void>();
 
-  protected readonly headerExpanded = signal(true);
+  protected readonly headerExpanded = signal(false);
 
   protected readonly controlsSectionTitle = computed<string>(
     () =>
@@ -106,11 +105,6 @@ export class ChecklistHeaderComponent {
 
   protected toggleHeaderExpanded(): void {
     this.headerExpanded.update((expanded) => !expanded);
-  }
-
-  protected onToggleButtonClick(event: Event): void {
-    event.stopPropagation();
-    this.toggleHeaderExpanded();
   }
 
   protected onViewModeModelChange(value: ChecklistViewMode | null): void {

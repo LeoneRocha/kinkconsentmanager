@@ -9,12 +9,23 @@
 
   &__progress {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
     padding: 0.7rem 1.25rem;
 
     @include m.respond-md {
       padding: 0.7rem 1.5rem;
+    }
+  }
+
+  &__details {
+    display: flex;
+    flex-direction: column;
+
+    &[hidden] {
+      display: none;
     }
   }
 
@@ -62,40 +73,37 @@
     gap: 0.5rem;
   }
 
-  &__compact-btn {
+  &__expand-hint {
     flex: 0 0 auto;
-    width: 32px;
-    height: 32px;
-    border-radius: 9999px;
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
     padding: 0;
-    border: 1px solid v.$border-strong;
-    background-color: v.$surface-card;
-    color: v.$text-primary;
-    font-size: 0.78rem;
+    border: 0;
+    background: transparent;
+    color: v.$text-muted;
+    font-size: 0.8125rem;
+    font-weight: 600;
     cursor: pointer;
-    transition:
-      background-color 0.15s ease,
-      border-color 0.15s ease,
-      color 0.15s ease;
+    transition: color 0.15s ease;
 
     &:hover,
     &--active {
-      border-color: v.$accent-primary;
-      background-color: v.$accent-soft;
       color: v.$accent-text;
     }
 
     &:focus-visible {
       @include m.focus-ring(v.$accent-primary);
+      border-radius: v.$radius-sm;
     }
   }
 
   &__compact-icon {
-    font-size: 0.9rem;
+    font-size: 0.78rem;
     line-height: 1;
+    color: inherit;
   }
 
   &__autosave-row {

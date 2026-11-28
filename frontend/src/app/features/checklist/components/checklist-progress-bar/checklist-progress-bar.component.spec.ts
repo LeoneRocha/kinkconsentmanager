@@ -36,6 +36,12 @@ describe('ChecklistProgressBarComponent', () => {
     await fixture.whenStable();
   };
 
+  const expandProgress = async (): Promise<void> => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+    hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__expand-hint')?.click();
+    await fixture.whenStable();
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ChecklistProgressBarComponent],
@@ -46,8 +52,6 @@ describe('ChecklistProgressBarComponent', () => {
     await setBaseInputs();
   });
 
-  // Cenário: Renderização do indicador de progresso com valores iniciais.
-  // Objetivo: Garantir que app-progress-indicator exiba contagem, porcentagem e rótulo esperados.
   it('should render progress indicator with answeredCount, totalCount, percentage, and label', async () => {
     await setBaseInputs({ answeredCount: 5, totalCount: 20, progressPercentage: 25 });
 
@@ -58,9 +62,8 @@ describe('ChecklistProgressBarComponent', () => {
     expect(progress?.textContent).toContain('5 / 20 (25%)');
   });
 
-  // Cenário: Estados do botão Salvar (limpo, sujo e salvando).
-  // Objetivo: Validar desabilitação quando limpo, destaque verde e emissão de saveNow quando sujo, e spinner durante salvamento.
   it('should disable Save button when clean, enable green button when dirty, show spinner while saving, and emit saveNow', async () => {
+    await expandProgress();
     await setBaseInputs({
       autosaveText: 'Salvo às 21:28',
       hasUnsavedChanges: false,
@@ -95,9 +98,8 @@ describe('ChecklistProgressBarComponent', () => {
     expect(saveBtn.querySelector('i.fa-spinner.fa-spin')).not.toBeNull();
   });
 
-  // Cenário: Bloqueio e liberação do botão Exportar conforme conclusão do checklist.
-  // Objetivo: Garantir que Exportar fique desabilitado até answeredCount >= totalCount e emita goToExport quando concluído.
   it('should gate Export button until checklist is complete, turn green when ready, and emit goToExport', async () => {
+    await expandProgress();
     await setBaseInputs({ answeredCount: 1, totalCount: 2 });
     const exportSpy = jest.fn<void, []>();
     component.goToExport.subscribe(exportSpy);
@@ -118,9 +120,8 @@ describe('ChecklistProgressBarComponent', () => {
     expect(exportSpy).toHaveBeenCalledTimes(1);
   });
 
-  // Cenário: Alternância do switch de salvamento automático e leitura do texto de status.
-  // Objetivo: Garantir emissão de autosaveEnabledChange e exibição de autosaveText em .checklist-progress-bar__save-meta.
   it('should emit autosaveEnabledChange on toggle and display autosaveText in status pill', async () => {
+    await expandProgress();
     await setBaseInputs({ autosaveText: 'Salvo às 13:05', autosaveEnabled: true });
     const toggleSpy = jest.fn<void, [boolean]>();
     component.autosaveEnabledChange.subscribe(toggleSpy);
@@ -140,60 +141,44 @@ describe('ChecklistProgressBarComponent', () => {
     expect(toggleSpy).toHaveBeenCalledWith(false);
   });
 
-  // Cenário: Alternância do modo compacto pelo botão no topo direito ao lado da barra de progresso.
-  // Objetivo: Garantir posicionamento após app-progress-indicator e ocultação da trilha de passos e legenda quando ativo.
-  it('should toggle compact mode via button beside progress indicator at top-right, hiding rail and legend while keeping progress bar visible', async () => {
+  it('should start collapsed and expand details via right-aligned expand hint', async () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const sectionEl = hostEl.querySelector('section.checklist-progress-bar')!;
-    const progressRow = hostEl.querySelector<HTMLElement>('.checklist-progress-bar__progress')!;
-    const saveActionsRow = hostEl.querySelector<HTMLElement>(
-      '.checklist-progress-bar__save-actions',
+    const expandHint = hostEl.querySelector<HTMLButtonElement>(
+      '.checklist-progress-bar__expand-hint',
     )!;
-    const compactBtn = hostEl.querySelector<HTMLButtonElement>(
-      '.checklist-progress-bar__compact-btn',
-    )!;
-    const progressIndicator = hostEl.querySelector<HTMLElement>('app-progress-indicator')!;
-    const saveBtn = hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__save-btn')!;
-    const railContainer = hostEl.querySelector<HTMLElement>('.checklist-progress-bar__rail')!;
-    const legendContainer = hostEl.querySelector<HTMLElement>('.checklist-progress-bar__legend')!;
+    const details = hostEl.querySelector<HTMLElement>('.checklist-progress-bar__details')!;
 
-    expect(compactBtn).not.toBeNull();
-    expect(progressRow.contains(compactBtn)).toBe(true);
-    expect(saveActionsRow.contains(compactBtn)).toBe(false);
-    expect(
-      Boolean(
-        progressIndicator.compareDocumentPosition(compactBtn) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ),
-    ).toBe(true);
-    expect(compactBtn.getAttribute('aria-pressed')).toBe('false');
-    expect(compactBtn.querySelector('i.fa-angles-up')).not.toBeNull();
-    expect(railContainer.hidden).toBe(false);
-    expect(legendContainer.hidden).toBe(false);
-
-    compactBtn.click();
-    await fixture.whenStable();
-
-    expect(compactBtn.getAttribute('aria-pressed')).toBe('true');
-    expect(compactBtn.classList.contains('checklist-progress-bar__compact-btn--active')).toBe(true);
-    expect(compactBtn.querySelector('i.fa-angles-down')).not.toBeNull();
+    expect(expandHint).not.toBeNull();
+    expect(expandHint.textContent).toContain('Expandir detalhes do progresso');
+    expect(expandHint.getAttribute('aria-pressed')).toBe('true');
+    expect(expandHint.getAttribute('aria-expanded')).toBe('false');
+    expect(expandHint.querySelector('i.fa-angles-down')).not.toBeNull();
     expect(sectionEl.classList.contains('checklist-progress-bar--compact')).toBe(true);
-    expect(railContainer.hidden).toBe(true);
-    expect(legendContainer.hidden).toBe(true);
-    expect(hostEl.querySelector('app-progress-indicator')).not.toBeNull();
-    expect(saveBtn).not.toBeNull();
+    expect(details.hidden).toBe(true);
 
-    compactBtn.click();
+    expandHint.click();
     await fixture.whenStable();
 
-    expect(compactBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(expandHint.textContent).toContain('Ocultar detalhes do progresso');
+    expect(expandHint.getAttribute('aria-pressed')).toBe('false');
+    expect(expandHint.getAttribute('aria-expanded')).toBe('true');
+    expect(expandHint.querySelector('i.fa-angles-up')).not.toBeNull();
     expect(sectionEl.classList.contains('checklist-progress-bar--compact')).toBe(false);
-    expect(railContainer.hidden).toBe(false);
-    expect(legendContainer.hidden).toBe(false);
+    expect(details.hidden).toBe(false);
+    expect(hostEl.querySelector('.checklist-progress-bar__save-btn')).not.toBeNull();
+    expect(hostEl.querySelector('.checklist-progress-bar__legend')).not.toBeNull();
+
+    expandHint.click();
+    await fixture.whenStable();
+
+    expect(expandHint.getAttribute('aria-pressed')).toBe('true');
+    expect(expandHint.querySelector('i.fa-angles-down')).not.toBeNull();
+    expect(details.hidden).toBe(true);
   });
 
-  // Cenário: Modo on-line mantém apenas 1 switch e 1 botão Salvar, trocando apenas ícone e legenda.
-  // Objetivo: Garantir que não exista um segundo switch na barra e que fa-cloud substitua fa-lock quando online.
   it('should keep exactly one toggle switch and one Save button and show fa-cloud icon in online autosave mode', async () => {
+    await expandProgress();
     await setBaseInputs({
       isOnlineAutosave: true,
       autosaveText: 'Salvo on-line às 20:15',
