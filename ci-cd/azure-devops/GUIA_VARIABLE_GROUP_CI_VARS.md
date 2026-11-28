@@ -22,12 +22,11 @@ O arquivo [`azure-pipelines.yml`](./azure-pipelines.yml) declara `- group: kinkc
 
 ## 2. Regras de Precedência (Como o YAML Resolve as Variáveis)
 
-No [`azure-pipelines.yml`](./azure-pipelines.yml), todas as variáveis padrão (infraestrutura, App Service Frontend/Backend, Docker, SonarCloud, Snyk, caminhos e defaults derivados dos `parameters`) são declaradas **antes** de `- group: kinkconsentmanager-ci-vars`:
+A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion` e `dotnetVersion`). Todas as demais flags de controle, infraestrutura, App Service Frontend/Backend, Docker, SonarCloud, Snyk e caminhos são gerenciadas por variáveis declaradas **antes** de `- group: kinkconsentmanager-ci-vars`:
 
-- **Ordem final de precedência:** **Variável em `kinkconsentmanager-ci-vars` / Pipeline UI → Parâmetro escolhido na tela *Run pipeline* → Default do YAML**.
-- Qualquer variável de mesmo nome cadastrada no `kinkconsentmanager-ci-vars` **sobrescreve automaticamente** o default do YAML e o parâmetro do *Run*.
-- Se você **não** cadastrá-la no Variable Group, o valor do parâmetro (ou o default do YAML) é utilizado sem erro.
-- **Dica:** Se quiser ligar/desligar deploys, Docker, SonarCloud ou Snyk manualmente a cada execução pela tela **Run pipeline**, **não** cadastre essas flags no Variable Group.
+- **Ordem final de precedência:** **Variável em `kinkconsentmanager-ci-vars` / Pipeline UI → Parâmetro do *Run* (somente `nodeVersion`/`dotnetVersion`) → Default do YAML**.
+- Qualquer variável cadastrada no `kinkconsentmanager-ci-vars` **sobrescreve automaticamente** o default do YAML.
+- Se você **não** cadastrá-la no Variable Group, o valor padrão do YAML é utilizado sem erro.
 
 > **Atenção — Validação de Service Connections no início do Run:**
 > Mesmo quando `enableSonarCloud` e `enableSnykScan` estão em `false`, o Azure DevOps valida na inicialização do job se `sonarCloudServiceConnection` e `snykServiceConnection` apontam para Service Connections existentes. Mantenha ambas cadastradas com nomes válidos (ou substitua por conexões válidas do projeto).
@@ -45,20 +44,20 @@ No [`azure-pipelines.yml`](./azure-pipelines.yml), todas as variáveis padrão (
 | `snykServiceConnection` | **Sim** | `Snyk` | Não | Nome da Service Connection do Snyk usada por `SnykSecurityScan@1` |
 | `dockerRegistryServiceConnection` | Não *(só se publicar Docker)* | `dockerhub-leonecr` | Não | Service Connection Docker Hub / ACR usada em `Docker@2` (`push`) |
 
-### 3.2 Controle / Flags de Execução (Parâmetros Sobrescrevíveis)
+### 3.2 Versões (Parâmetros do Run) & Flags de Execução (`kinkconsentmanager-ci-vars`)
 
-| Nome da Variável | Default do Parâmetro | Obrigatória Cadastrar? | Finalidade |
+| Nome da Variável | Valor Padrão no YAML | Origem / Obrigatória? | Finalidade |
 | --- | --- | --- | --- |
-| `nodeVersion` | `24.x` | Não *(Opcional)* | Versão do Node.js instalada por `UseNode@1` no Frontend |
-| `dotnetVersion` | `10.0.x` | Não *(Opcional)* | Versão do .NET SDK instalada por `UseDotNet@2` no Backend |
-| `useLegacyPeerDeps` | `true` | Não *(Opcional)* | `true` executa `npm ci --legacy-peer-deps`; `false` executa `npm ci` |
-| `enableSonarCloud` | `false` | Não *(Opcional)* | Habilita preparação, análise e Quality Gate no SonarCloud (`Frontend`) |
-| `enableSnykScan` | `false` | Não *(Opcional)* | Habilita varredura de vulnerabilidades com `SnykSecurityScan@1` |
-| `snykFailOnIssues` | `false` | Não *(Opcional)* | Controla *"Fail build if Snyk finds issues"*: `true` interrompe a pipeline ao encontrar vulnerabilidades; `false` apenas registra aviso |
-| `enableDockerPublish` | `false` | Não *(Opcional)* | Habilita estágio `CD_Docker_Image` (Docker Frontend na branch `main`) |
-| `enableBackendDockerPublish` | `false` | Não *(Opcional)* | Habilita estágio `CD_Docker_Image_Backend` (Docker Backend na branch `main`) |
-| `enableFrontendAzureDeploy` | `false` | Não *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy SPA Frontend no Azure na branch `main`) |
-| `enableBackendAzureDeploy` | `false` | Não *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Backend` (Deploy ZIP API Backend no Azure na branch `main`) |
+| `nodeVersion` | `24.x` | Parâmetro do Run *(sobrescrevível no grupo)* | Versão do Node.js instalada por `UseNode@1` no Frontend |
+| `dotnetVersion` | `10.0.x` | Parâmetro do Run *(sobrescrevível no grupo)* | Versão do .NET SDK instalada por `UseDotNet@2` no Backend |
+| `useLegacyPeerDeps` | `true` | Variável *(Opcional)* | `true` executa `npm ci --legacy-peer-deps`; `false` executa `npm ci` |
+| `enableSonarCloud` | `false` | Variável *(Opcional)* | Habilita preparação, análise e Quality Gate no SonarCloud (Frontend e Backend) |
+| `enableSnykScan` | `false` | Variável *(Opcional)* | Habilita varredura de vulnerabilidades com `SnykSecurityScan@1` |
+| `snykFailOnIssues` | `false` | Variável *(Opcional)* | Controla *"Fail build if Snyk finds issues"*: `true` interrompe a pipeline ao encontrar vulnerabilidades; `false` apenas registra aviso |
+| `enableDockerPublish` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Docker_Image` (Docker Frontend na branch `main`) |
+| `enableBackendDockerPublish` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Docker_Image_Backend` (Docker Backend na branch `main`) |
+| `enableFrontendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy SPA Frontend no Azure na branch `main`) |
+| `enableBackendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Backend` (Deploy ZIP API Backend no Azure na branch `main`) |
 
 ### 3.3 App Service Frontend (`CD_Deploy_Azure`)
 

@@ -44,46 +44,6 @@ parameters:
     type: string
     default: '10.0.x'
 
-  - name: useLegacyPeerDeps
-    displayName: 'Usar --legacy-peer-deps no npm ci'
-    type: boolean
-    default: true
-
-  - name: enableSonarCloud
-    displayName: 'Executar análise e Quality Gate no SonarCloud'
-    type: boolean
-    default: false
-
-  - name: enableSnykScan
-    displayName: 'Executar Snyk Security Scan (requer extensão/conexão Snyk)'
-    type: boolean
-    default: false
-
-  - name: snykFailOnIssues
-    displayName: 'Falhar build se o Snyk encontrar vulnerabilidades (Fail build if Snyk finds issues)'
-    type: boolean
-    default: false
-
-  - name: enableDockerPublish
-    displayName: 'Executar estágio CD — Build & Push da imagem Docker Frontend (somente main)'
-    type: boolean
-    default: false
-
-  - name: enableBackendDockerPublish
-    displayName: 'Executar estágio CD — Build & Push da imagem Docker Backend (somente main)'
-    type: boolean
-    default: false
-
-  - name: enableFrontendAzureDeploy
-    displayName: 'Executar estágio CD — Deploy do Frontend no Azure Web App com aprovação (somente main)'
-    type: boolean
-    default: false
-
-  - name: enableBackendAzureDeploy
-    displayName: 'Executar estágio CD — Deploy ZIP da API Backend no Azure Web App com aprovação (somente main)'
-    type: boolean
-    default: false
-
 variables:
   # Defaults sobrescrevíveis via Variable Group `kinkconsentmanager-ci-vars` ou Variáveis da Pipeline:
   - name: sonarOrganization
@@ -142,29 +102,27 @@ variables:
     value: '$(Pipeline.Workspace)/.npm'
   - name: nugetCacheFolder
     value: '$(Pipeline.Workspace)/.nuget/packages'
-  # Defaults derivados dos parâmetros (declarados ANTES do Variable Group):
-  # Se a variável existir em `kinkconsentmanager-ci-vars` (ou nas variáveis da Pipeline UI),
-  # o valor do Variable Group prevalece automaticamente sobre o parâmetro.
+  # Defaults das versões (parâmetros do Run) e flags de controle (sobrescrevíveis via `kinkconsentmanager-ci-vars`):
   - name: nodeVersion
     value: '${{ parameters.nodeVersion }}'
   - name: dotnetVersion
     value: '${{ parameters.dotnetVersion }}'
   - name: useLegacyPeerDeps
-    value: '${{ parameters.useLegacyPeerDeps }}'
+    value: 'true'
   - name: enableSonarCloud
-    value: '${{ parameters.enableSonarCloud }}'
+    value: 'false'
   - name: enableSnykScan
-    value: '${{ parameters.enableSnykScan }}'
+    value: 'false'
   - name: snykFailOnIssues
-    value: '${{ parameters.snykFailOnIssues }}'
+    value: 'false'
   - name: enableDockerPublish
-    value: '${{ parameters.enableDockerPublish }}'
+    value: 'false'
   - name: enableBackendDockerPublish
-    value: '${{ parameters.enableBackendDockerPublish }}'
+    value: 'false'
   - name: enableFrontendAzureDeploy
-    value: '${{ parameters.enableFrontendAzureDeploy }}'
+    value: 'false'
   - name: enableBackendAzureDeploy
-    value: '${{ parameters.enableBackendAzureDeploy }}'
+    value: 'false'
   - group: kinkconsentmanager-ci-vars
 
 stages:

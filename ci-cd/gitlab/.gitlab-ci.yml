@@ -12,6 +12,8 @@
 
 variables:
   PIPELINE_ENABLED: "false"
+  NODE_VERSION: "24"
+  DOTNET_VERSION: "10.0"
   USE_LEGACY_PEER_DEPS: "true"
   ENABLE_SONARCLOUD: "false"
   SONAR_ORGANIZATION: "lionscorp"
@@ -58,7 +60,7 @@ stages:
 # ==============================================================================
 ci_build_and_test:
   stage: build_test
-  image: node:24-alpine
+  image: node:${NODE_VERSION}-alpine
   cache:
     key:
       files:
@@ -99,7 +101,7 @@ ci_build_and_test:
 # ==============================================================================
 ci_backend_build_and_test:
   stage: build_test
-  image: mcr.microsoft.com/dotnet/sdk:10.0
+  image: mcr.microsoft.com/dotnet/sdk:${DOTNET_VERSION}
   variables:
     NUGET_PACKAGES: "${CI_PROJECT_DIR}/backend/.nuget/packages"
   cache:
@@ -154,7 +156,7 @@ ci_backend_build_and_test:
 # ==============================================================================
 ci_npm_audit:
   stage: quality_security
-  image: node:24-alpine
+  image: node:${NODE_VERSION}-alpine
   needs: []
   allow_failure: true
   script:
