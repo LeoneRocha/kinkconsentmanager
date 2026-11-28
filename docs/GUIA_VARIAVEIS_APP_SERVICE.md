@@ -1,6 +1,6 @@
 # Guia Passo a Passo — Variáveis de Ambiente no Azure App Service (`KinkConsentManager.API`)
 
-Este documento descreve o passo a passo completo para configurar as variáveis de ambiente (**App Settings** e **Connection Strings**) da API **`KinkConsentManager.API`** (.NET 10) no **Azure App Service**, com base na estrutura oficial de [appsettings.json](../../backend/APIs/KinkConsentManager.API/appsettings.json) e [appsettings.Development.json](../../backend/APIs/KinkConsentManager.API/appsettings.Development.json).
+Este documento descreve o passo a passo completo para configurar as variáveis de ambiente (**App Settings** e **Connection Strings**) da API **`KinkConsentManager.API`** (.NET 10) no **Azure App Service**, com base na estrutura oficial de [appsettings.json](../backend/APIs/KinkConsentManager.API/appsettings.json) e [appsettings.Development.json](../backend/APIs/KinkConsentManager.API/appsettings.Development.json).
 
 > [!CAUTION]
 > **Segurança e Governança:** todos os valores abaixo são **exemplos fictícios**. Nunca versione senhas, strings de conexão reais do Supabase, `TokenConfigurations__Secret` ou `SecuritySettings__AesGcmSettings__Key` no Git ou em arquivos Markdown. Em produção, prefira **Azure Key Vault References** (`@Microsoft.KeyVault(SecretUri=...)`).
@@ -73,77 +73,80 @@ echo "SecuritySettings__AesGcmSettings__Key=$(openssl rand -base64 32 | tr -d '\
 
 ## 4. Tabelas de Variáveis de Ambiente
 
+> [!TIP]
+> No **App Service Windows**, o Azure aceita tanto dois pontos (`:`) quanto duplo underscore (`__`). No **App Service Linux / Container**, apenas `__` é aceito. A coluna **Nome Universal Recomendado** usa `__` porque funciona de forma idêntica em **Windows, Linux, Containers e Azure CLI**.
+
 ### 4.1. Obrigatórias para Produção (Sem valor padrão no `appsettings.json` ou exigem ajuste de ambiente)
 
 Estas variáveis **precisam** ser definidas no App Service para a API subir, conectar ao Supabase, emitir tokens JWT, criptografar os checklists e aceitar requisições do domínio real do frontend:
 
-| Nome da Variável | Valor de Exemplo | Obrigatória | Descrição |
-| --- | --- | --- | --- |
-| `ASPNETCORE_ENVIRONMENT` | `Production` | Sim | Define o ambiente ASP.NET Core ativo (desativa carregamento de `appsettings.Development.json`). |
-| `ConnectionStrings__DefaultConnection` | `Host=aws-0-sa-east-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<PROJECT_REF>;Password=<SENHA_FORTE_SUPABASE>;SSL Mode=Require;Trust Server Certificate=true` | Sim | String de conexão PostgreSQL/Supabase. Pode ser informada aqui ou na aba *Connection strings* com o nome `DefaultConnection`. |
-| `TokenConfigurations__Secret` | `<CHAVE_ALEATORIA_BASE64_COM_NO_MINIMO_64_BYTES>` | Sim | Segredo simétrico HS512 para assinatura JWT (**mínimo 64 bytes**; a API falha no startup se estiver ausente ou menor). |
-| `SecuritySettings__AesGcmSettings__Key` | `<CHAVE_AES256_32_BYTES_EM_BASE64>` | Sim* | Chave AES-256-GCM usada pelo `SmartCoreHub.Core.SDK` para criptografar `AnswersJson`. *Obrigatória quando `ChecklistProtection__EnableCryptography=true` (padrão).* |
-| `Cors__AllowedOrigins__0` | `https://app.seudominio.com` | Sim | Origem principal do frontend Angular em produção autorizada no CORS (sobrescreve `http://localhost:4200`). |
-| `Cors__AllowedOrigins__1` | `https://www.seudominio.com` | Não | Origem adicional opcional no CORS (adicione `__2`, `__3`, etc. conforme necessário). |
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `ASPNETCORE_ENVIRONMENT` | `ASPNETCORE_ENVIRONMENT` | `ASPNETCORE_ENVIRONMENT` | `Production` | Sim | Define o ambiente ASP.NET Core ativo (desativa carregamento de `appsettings.Development.json`). |
+| `ConnectionStrings:DefaultConnection` | `ConnectionStrings__DefaultConnection` | `ConnectionStrings__DefaultConnection` | `Host=aws-0-sa-east-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<PROJECT_REF>;Password=<SENHA_FORTE_SUPABASE>;SSL Mode=Require;Trust Server Certificate=true` | Sim | String de conexão PostgreSQL/Supabase. Pode ser informada aqui ou na aba *Connection strings* com o nome `DefaultConnection`. |
+| `TokenConfigurations:Secret` | `TokenConfigurations__Secret` | `TokenConfigurations__Secret` | `<CHAVE_ALEATORIA_BASE64_COM_NO_MINIMO_64_BYTES>` | Sim | Segredo simétrico HS512 para assinatura JWT (**mínimo 64 bytes**; a API falha no startup se estiver ausente ou menor). |
+| `SecuritySettings:AesGcmSettings:Key` | `SecuritySettings__AesGcmSettings__Key` | `SecuritySettings__AesGcmSettings__Key` | `<CHAVE_AES256_32_BYTES_EM_BASE64>` | Sim* | Chave AES-256-GCM usada pelo `SmartCoreHub.Core.SDK` para criptografar `AnswersJson`. *Obrigatória quando `EnableCryptography=true` (padrão).* |
+| `Cors:AllowedOrigins:0` | `Cors__AllowedOrigins__0` | `Cors__AllowedOrigins__0` | `https://app.seudominio.com` | Sim | Origem principal do frontend Angular em produção autorizada no CORS (sobrescreve `http://localhost:4200`). |
+| `Cors:AllowedOrigins:1` | `Cors__AllowedOrigins__1` | `Cors__AllowedOrigins__1` | `https://www.seudominio.com` | Não | Origem adicional opcional no CORS (adicione `:2`/`__2`, `:3`/`__3`, etc. conforme necessário). |
 
 ---
 
 ### 4.2. Proteção do Checklist (`SecuritySettings` e `ChecklistProtection`)
 
-Já vêm configuradas com os valores padrão recomendados no [appsettings.json](../../backend/APIs/KinkConsentManager.API/appsettings.json) (**compressão Zstandard + criptografia AES-256-GCM ativadas**). Só é necessário cadastrá-las no App Service caso queira sobrescrever o padrão em runtime (por exemplo, desativar apenas compressão ou apenas criptografia):
+Já vêm configuradas com os valores padrão recomendados no [appsettings.json](../backend/APIs/KinkConsentManager.API/appsettings.json) (**compressão Zstandard + criptografia AES-256-GCM ativadas**). Só é necessário cadastrá-las no App Service caso queira sobrescrever o padrão em runtime (por exemplo, desativar apenas compressão ou apenas criptografia):
 
-| Nome da Variável | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
-| --- | --- | --- | --- |
-| `SecuritySettings__CryptoType` | `AesGcm` | Não | Provedor padrão do `CryptoService` do `SmartCoreHub.Core.SDK` (`AesGcm`, `Aes`, `Rsa`, `Base64`, `None`). |
-| `ChecklistProtection__EnableCompress` | `true` | Não | Flag modular para habilitar/desabilitar a compressão do JSON antes do armazenamento. |
-| `ChecklistProtection__EnableCryptography` | `true` | Não | Flag modular para habilitar/desabilitar a criptografia do payload antes do armazenamento. |
-| `ChecklistProtection__CryptoAlgorithm` | `AesGcm` | Não | Algoritmo de criptografia aplicado ao checklist (`AesGcm` recomendado — AEAD com integridade e confidencialidade). |
-| `ChecklistProtection__CompressionAlgorithm` | `Zstd` | Não | Algoritmo de compressão aplicado antes da criptografia (`Zstd`, `Brotli`, `GZip`, `None`). |
-| `ChecklistProtection__CompressionLevel` | `Optimal` | Não | Nível de compressão (`Optimal`, `Fastest`, `SmallestSize`, `NoCompression`). |
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `SecuritySettings:CryptoType` | `SecuritySettings__CryptoType` | `SecuritySettings__CryptoType` | `AesGcm` | Não | Provedor padrão do `CryptoService` do `SmartCoreHub.Core.SDK` (`AesGcm`, `Aes`, `Rsa`, `Base64`, `None`). |
+| `ChecklistProtection:EnableCompress` | `ChecklistProtection__EnableCompress` | `ChecklistProtection__EnableCompress` | `true` | Não | Flag modular para habilitar/desabilitar a compressão do JSON antes do armazenamento. |
+| `ChecklistProtection:EnableCryptography` | `ChecklistProtection__EnableCryptography` | `ChecklistProtection__EnableCryptography` | `true` | Não | Flag modular para habilitar/desabilitar a criptografia do payload antes do armazenamento. |
+| `ChecklistProtection:CryptoAlgorithm` | `ChecklistProtection__CryptoAlgorithm` | `ChecklistProtection__CryptoAlgorithm` | `AesGcm` | Não | Algoritmo de criptografia aplicado ao checklist (`AesGcm` recomendado — AEAD com integridade e confidencialidade). |
+| `ChecklistProtection:CompressionAlgorithm` | `ChecklistProtection__CompressionAlgorithm` | `ChecklistProtection__CompressionAlgorithm` | `Zstd` | Não | Algoritmo de compressão aplicado antes da criptografia (`Zstd`, `Brotli`, `GZip`, `None`). |
+| `ChecklistProtection:CompressionLevel` | `ChecklistProtection__CompressionLevel` | `ChecklistProtection__CompressionLevel` | `Optimal` | Não | Nível de compressão (`Optimal`, `Fastest`, `SmallestSize`, `NoCompression`). |
 
 ---
 
 ### 4.3. Banco de Dados e Inicialização
 
-| Nome da Variável | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
-| --- | --- | --- | --- |
-| `DatabaseProvider` | `PostgreSQL` | Não | Provedor EF Core (`PostgreSQL` ou `INMEMORY`). |
-| `Database__SkipInitialization` | `false` | Não | Quando `false`, aplica migrações pendentes no startup. Defina como `true` se as migrations forem executadas exclusivamente via pipeline CI/CD. |
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `DatabaseProvider` | `DatabaseProvider` | `DatabaseProvider` | `PostgreSQL` | Não | Provedor EF Core (`PostgreSQL` ou `INMEMORY`). |
+| `Database:SkipInitialization` | `Database__SkipInitialization` | `Database__SkipInitialization` | `false` | Não | Quando `false`, aplica migrações pendentes no startup. Defina como `true` se as migrations forem executadas exclusivamente via pipeline CI/CD. |
 
 ---
 
 ### 4.4. Autenticação JWT (`TokenConfigurations`) — Ajustes Opcionais
 
-| Nome da Variável | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
-| --- | --- | --- | --- |
-| `TokenConfigurations__Issuer` | `KinkConsentManager.API` | Não | Emissor (`iss`) gravado e validado nos tokens JWT. |
-| `TokenConfigurations__Audience` | `KinkConsentManager.Client` | Não | Audiência (`aud`) validada nos tokens JWT. |
-| `TokenConfigurations__Minutes` | `60` | Não | Tempo de expiração do *Access Token* em minutos. |
-| `TokenConfigurations__DaysToExpiry` | `7` | Não | Tempo de expiração do *Refresh Token* em dias. |
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `TokenConfigurations:Issuer` | `TokenConfigurations__Issuer` | `TokenConfigurations__Issuer` | `KinkConsentManager.API` | Não | Emissor (`iss`) gravado e validado nos tokens JWT. |
+| `TokenConfigurations:Audience` | `TokenConfigurations__Audience` | `TokenConfigurations__Audience` | `KinkConsentManager.Client` | Não | Audiência (`aud`) validada nos tokens JWT. |
+| `TokenConfigurations:Minutes` | `TokenConfigurations__Minutes` | `TokenConfigurations__Minutes` | `60` | Não | Tempo de expiração do *Access Token* em minutos. |
+| `TokenConfigurations:DaysToExpiry` | `TokenConfigurations__DaysToExpiry` | `TokenConfigurations__DaysToExpiry` | `7` | Não | Tempo de expiração do *Refresh Token* em dias. |
 
 ---
 
 ### 4.5. Persistência de Chaves (`DataProtection`), Localização, Observabilidade e HTTP
 
-| Nome da Variável | Valor de Exemplo | Obrigatória | Descrição |
-| --- | --- | --- | --- |
-| `DataProtection__KeysPath` | `/home/data-protection-keys` *(Linux)* ou `D:\home\data-protection-keys` *(Windows)* | Recomendada | Diretório persistente no volume `/home` do App Service para manter o anel de chaves do ASP.NET Core Data Protection entre restarts e deploys. |
-| `DataProtection__ApplicationName` | `KinkConsentManager` | Não | Nome lógico da aplicação no isolamento de chaves do Data Protection. |
-| `APPLICATIONINSIGHTS_CONNECTION_STRING` | `InstrumentationKey=00000000-0000-0000-0000-000000000000;IngestionEndpoint=https://brazilsouth-1.in.applicationinsights.azure.com/` | Recomendada | Quando preenchida, habilita telemetria automática via `builder.AddApplicationInsightsIfConfigured()`. |
-| `Localization__FunctionalMessages__DefaultCulture` | `en-US` | Não | Cultura padrão das mensagens funcionais da API (`en-US` ou `pt-BR`). |
-| `Localization__FunctionalMessages__SupportedCultures__0` | `en-US` | Não | Primeira cultura suportada. |
-| `Localization__FunctionalMessages__SupportedCultures__1` | `pt-BR` | Não | Segunda cultura suportada. |
-| `Localization__FunctionalMessages__AllowQueryCulture` | `true` | Não | Permite informar cultura via query string (`?culture=pt-BR`) além de `Accept-Language`. |
-| `Localization__FunctionalMessages__MissingKeyBehavior` | `ReturnKey` | Não | Comportamento caso uma chave de tradução não seja encontrada. |
-| `OpenApiDocumentation__Title` | `KinkConsentManager API` | Não | Título exibido no OpenAPI/Swagger. |
-| `OpenApiDocumentation__Description` | `API de autenticação e sincronização em nuvem do KinkConsentManager.` | Não | Descrição exibida no OpenAPI/Swagger. |
-| `OpenApiDocumentation__ContactName` | `KinkConsentManager Team` | Não | Nome de contato da documentação OpenAPI. |
-| `OpenApiDocumentation__ContactEmail` | `support@seudominio.com` | Não | E-mail de contato da documentação OpenAPI. |
-| `Serilog__MinimumLevel__Default` | `Information` | Não | Nível mínimo global de logs (`Information`, `Warning`, `Error`). |
-| `Serilog__MinimumLevel__Override__Microsoft` | `Warning` | Não | Nível mínimo de logs do namespace `Microsoft`. |
-| `Serilog__MinimumLevel__Override__System` | `Warning` | Não | Nível mínimo de logs do namespace `System`. |
-| `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore` | `Error` | Não | Evita verbosidade excessiva de queries SQL no log de produção. |
-| `AllowedHosts` | `api.seudominio.com` *(ou `*`)* | Não | Lista de hosts aceitos pelo `HostFilteringMiddleware` (em produção, restrinja ao domínio da API quando possível). |
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `DataProtection:KeysPath` | `DataProtection__KeysPath` | `DataProtection__KeysPath` | `D:\home\data-protection-keys` *(Windows)* / `/home/data-protection-keys` *(Linux)* | Recomendada | Diretório persistente no volume `/home` do App Service para manter o anel de chaves do ASP.NET Core Data Protection entre restarts e deploys. |
+| `DataProtection:ApplicationName` | `DataProtection__ApplicationName` | `DataProtection__ApplicationName` | `KinkConsentManager` | Não | Nome lógico da aplicação no isolamento de chaves do Data Protection. |
+| `APPLICATIONINSIGHTS_CONNECTION_STRING` | `APPLICATIONINSIGHTS_CONNECTION_STRING` | `APPLICATIONINSIGHTS_CONNECTION_STRING` | `InstrumentationKey=00000000-0000-0000-0000-000000000000;IngestionEndpoint=https://brazilsouth-1.in.applicationinsights.azure.com/` | Recomendada | Quando preenchida, habilita telemetria automática via `builder.AddApplicationInsightsIfConfigured()`. |
+| `Localization:FunctionalMessages:DefaultCulture` | `Localization__FunctionalMessages__DefaultCulture` | `Localization__FunctionalMessages__DefaultCulture` | `en-US` | Não | Cultura padrão das mensagens funcionais da API (`en-US` ou `pt-BR`). |
+| `Localization:FunctionalMessages:SupportedCultures:0` | `Localization__FunctionalMessages__SupportedCultures__0` | `Localization__FunctionalMessages__SupportedCultures__0` | `en-US` | Não | Primeira cultura suportada. |
+| `Localization:FunctionalMessages:SupportedCultures:1` | `Localization__FunctionalMessages__SupportedCultures__1` | `Localization__FunctionalMessages__SupportedCultures__1` | `pt-BR` | Não | Segunda cultura suportada. |
+| `Localization:FunctionalMessages:AllowQueryCulture` | `Localization__FunctionalMessages__AllowQueryCulture` | `Localization__FunctionalMessages__AllowQueryCulture` | `true` | Não | Permite informar cultura via query string (`?culture=pt-BR`) além de `Accept-Language`. |
+| `Localization:FunctionalMessages:MissingKeyBehavior` | `Localization__FunctionalMessages__MissingKeyBehavior` | `Localization__FunctionalMessages__MissingKeyBehavior` | `ReturnKey` | Não | Comportamento caso uma chave de tradução não seja encontrada. |
+| `OpenApiDocumentation:Title` | `OpenApiDocumentation__Title` | `OpenApiDocumentation__Title` | `KinkConsentManager API` | Não | Título exibido no OpenAPI/Swagger. |
+| `OpenApiDocumentation:Description` | `OpenApiDocumentation__Description` | `OpenApiDocumentation__Description` | `API de autenticação e sincronização em nuvem do KinkConsentManager.` | Não | Descrição exibida no OpenAPI/Swagger. |
+| `OpenApiDocumentation:ContactName` | `OpenApiDocumentation__ContactName` | `OpenApiDocumentation__ContactName` | `KinkConsentManager Team` | Não | Nome de contato da documentação OpenAPI. |
+| `OpenApiDocumentation:ContactEmail` | `OpenApiDocumentation__ContactEmail` | `OpenApiDocumentation__ContactEmail` | `support@seudominio.com` | Não | E-mail de contato da documentação OpenAPI. |
+| `Serilog:MinimumLevel:Default` | `Serilog__MinimumLevel__Default` | `Serilog__MinimumLevel__Default` | `Information` | Não | Nível mínimo global de logs (`Information`, `Warning`, `Error`). |
+| `Serilog:MinimumLevel:Override:Microsoft` | `Serilog__MinimumLevel__Override__Microsoft` | `Serilog__MinimumLevel__Override__Microsoft` | `Warning` | Não | Nível mínimo de logs do namespace `Microsoft`. |
+| `Serilog:MinimumLevel:Override:System` | `Serilog__MinimumLevel__Override__System` | `Serilog__MinimumLevel__Override__System` | `Warning` | Não | Nível mínimo de logs do namespace `System`. |
+| `Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore` | `Error` | Não | Evita verbosidade excessiva de queries SQL no log de produção. |
+| `AllowedHosts` | `AllowedHosts` | `AllowedHosts` | `api.seudominio.com` *(ou `*`)* | Não | Lista de hosts aceitos pelo `HostFilteringMiddleware` (em produção, restrinja ao domínio da API quando possível). |
 
 ---
 
@@ -180,11 +183,11 @@ az webapp config appsettings set \
 2. No **Azure Key Vault**, conceda a permissão **Key Vault Secrets User** (RBAC) para a identidade do App Service.
 3. Cadastre os 3 segredos no Key Vault (`Kcm-DefaultConnection`, `Kcm-JwtSecret`, `Kcm-AesGcmKey`) e referencie-os no App Service:
 
-| Nome da Variável no App Service | Valor (Key Vault Reference) |
-| --- | --- |
-| `ConnectionStrings__DefaultConnection` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-DefaultConnection/)` |
-| `TokenConfigurations__Secret` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-JwtSecret/)` |
-| `SecuritySettings__AesGcmSettings__Key` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-AesGcmKey/)` |
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor (Key Vault Reference) |
+| --- | --- | --- | --- |
+| `ConnectionStrings:DefaultConnection` | `ConnectionStrings__DefaultConnection` | `ConnectionStrings__DefaultConnection` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-DefaultConnection/)` |
+| `TokenConfigurations:Secret` | `TokenConfigurations__Secret` | `TokenConfigurations__Secret` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-JwtSecret/)` |
+| `SecuritySettings:AesGcmSettings:Key` | `SecuritySettings__AesGcmSettings__Key` | `SecuritySettings__AesGcmSettings__Key` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-AesGcmKey/)` |
 
 ---
 
