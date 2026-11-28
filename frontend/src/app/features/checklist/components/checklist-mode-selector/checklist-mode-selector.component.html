@@ -41,14 +41,15 @@
     }
   </header>
 
-  <div class="mode-selector__grid">
-    @for (card of modeCards(); track card.mode) {
+  <app-card-carousel [items]="modeCards()" [labels]="carouselLabels()">
+    <ng-template cardCarouselSlide let-card let-isActive="isActive">
       <button
         type="button"
         class="mode-selector__card"
         [attr.data-start-mode]="card.mode"
         [attr.aria-label]="card.title + ' — ' + card.description"
         [attr.title]="card.title + ' (' + card.badge + ') — ' + card.description"
+        [attr.tabindex]="isActive ? 0 : -1"
         (click)="onSelectMode(card.mode)"
       >
         <div class="mode-selector__card-top">
@@ -56,12 +57,16 @@
             <i [class]="card.icon" [attr.title]="card.title"></i>
           </span>
           <div class="mode-selector__title-wrap">
-            <h2 class="mode-selector__card-title" [attr.title]="card.title">{{ card.title }}</h2>
+            <h2 class="mode-selector__card-title" [attr.title]="card.title">
+              {{ card.title }}
+            </h2>
             <span class="mode-selector__badge" [attr.title]="card.badge">{{ card.badge }}</span>
           </div>
         </div>
 
-        <p class="mode-selector__desc" [attr.title]="card.description">{{ card.description }}</p>
+        <p class="mode-selector__desc" [attr.title]="card.description">
+          {{ card.description }}
+        </p>
 
         <div class="mode-selector__howto">
           <span class="mode-selector__howto-label" [attr.title]="labels().howToFillLabel">
@@ -77,20 +82,17 @@
           </p>
         </div>
 
-        <span
-          class="mode-selector__cta"
-          [attr.title]="hasSavedProgress() ? labels().continueButton : labels().startButton"
-        >
-          <span>{{ hasSavedProgress() ? labels().continueButton : labels().startButton }}</span>
+        <span class="mode-selector__cta" [attr.title]="actionButtonLabel()">
+          <span>{{ actionButtonLabel() }}</span>
           <i
             class="fa-solid fa-arrow-right"
-            [attr.title]="hasSavedProgress() ? labels().continueButton : labels().startButton"
+            [attr.title]="actionButtonLabel()"
             aria-hidden="true"
           ></i>
         </span>
       </button>
-    }
-  </div>
+    </ng-template>
+  </app-card-carousel>
 
   <div class="mode-selector__import-card">
     <div class="mode-selector__import-copy">

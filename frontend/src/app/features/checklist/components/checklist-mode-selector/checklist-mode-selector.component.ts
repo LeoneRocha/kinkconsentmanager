@@ -9,50 +9,22 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ChecklistViewMode } from '../../../../core/models';
+import {
+  CardCarouselComponent,
+  CardCarouselLabels,
+  CardCarouselSlideDirective,
+} from '../../../../shared/components/card-carousel';
+import { buildChecklistModeOptions, ChecklistModeOption } from './checklist-mode-options';
+import { ChecklistModeSelectorLabels } from './checklist-mode-selector.models';
 
-export interface ChecklistModeSelectorLabels {
-  readonly pageTitle: string;
-  readonly pageSubtitle: string;
-  readonly howToFillLabel: string;
-  readonly startButton: string;
-  readonly continueButton: string;
-  readonly existingProgressLabel: string;
-  readonly stepperTitle: string;
-  readonly stepperBadge: string;
-  readonly stepperDesc: string;
-  readonly stepperHowToFill: string;
-  readonly classicTitle: string;
-  readonly classicBadge: string;
-  readonly classicDesc: string;
-  readonly classicHowToFill: string;
-  readonly fullTitle: string;
-  readonly fullBadge: string;
-  readonly fullDesc: string;
-  readonly fullHowToFill: string;
-  readonly quickFillTitle: string;
-  readonly quickFillBadge: string;
-  readonly quickFillDesc: string;
-  readonly quickFillHowToFill: string;
-  readonly importTitle: string;
-  readonly importDesc: string;
-  readonly importButton: string;
-}
-
-interface ModeOptionCard {
-  readonly mode: ChecklistViewMode;
-  readonly icon: string;
-  readonly title: string;
-  readonly badge: string;
-  readonly description: string;
-  readonly howToFill: string;
-}
+export type { ChecklistModeSelectorLabels } from './checklist-mode-selector.models';
 
 /**
  * Start screen for /checklist letting users pick a filling mode with instructions or import a JSON draft.
  */
 @Component({
   selector: 'app-checklist-mode-selector',
-  imports: [MatButtonModule],
+  imports: [MatButtonModule, CardCarouselComponent, CardCarouselSlideDirective],
   templateUrl: './checklist-mode-selector.component.html',
   styleUrl: './checklist-mode-selector.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,43 +43,23 @@ export class ChecklistModeSelectorComponent {
 
   protected readonly hasSavedProgress = computed<boolean>(() => this.answeredCount() > 0);
 
-  protected readonly modeCards = computed<readonly ModeOptionCard[]>(() => {
+  protected readonly modeCards = computed<readonly ChecklistModeOption[]>(() =>
+    buildChecklistModeOptions(this.labels()),
+  );
+
+  protected readonly carouselLabels = computed<CardCarouselLabels>(() => {
     const l = this.labels();
-    return [
-      {
-        mode: 'quick_fill',
-        icon: 'fa-solid fa-bolt',
-        title: l.quickFillTitle,
-        badge: l.quickFillBadge,
-        description: l.quickFillDesc,
-        howToFill: l.quickFillHowToFill,
-      },
-      {
-        mode: 'stepper',
-        icon: 'fa-solid fa-route',
-        title: l.stepperTitle,
-        badge: l.stepperBadge,
-        description: l.stepperDesc,
-        howToFill: l.stepperHowToFill,
-      },
-      {
-        mode: 'classic',
-        icon: 'fa-solid fa-grip',
-        title: l.classicTitle,
-        badge: l.classicBadge,
-        description: l.classicDesc,
-        howToFill: l.classicHowToFill,
-      },
-      {
-        mode: 'full',
-        icon: 'fa-solid fa-list-check',
-        title: l.fullTitle,
-        badge: l.fullBadge,
-        description: l.fullDesc,
-        howToFill: l.fullHowToFill,
-      },
-    ];
+    return {
+      regionLabel: l.carouselLabel,
+      previousLabel: l.previousModeLabel,
+      nextLabel: l.nextModeLabel,
+      goToItemLabel: l.goToModeLabel,
+    };
   });
+
+  protected readonly actionButtonLabel = computed(() =>
+    this.hasSavedProgress() ? this.labels().continueButton : this.labels().startButton,
+  );
 
   protected onSelectMode(mode: ChecklistViewMode): void {
     this.selectMode.emit(mode);

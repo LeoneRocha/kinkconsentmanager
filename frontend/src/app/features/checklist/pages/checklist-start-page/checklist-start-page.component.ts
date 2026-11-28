@@ -84,7 +84,7 @@ export class ChecklistStartPageComponent implements OnInit {
       ),
       pageSubtitle: this.translateWithFallback(
         'modePickerSubtitle',
-        'Escolha o formato mais confortável para o seu ritmo. Você poderá alternar de modo a qualquer momento sem perder suas respostas.',
+        'Escolha o formato mais confortável para o seu ritmo. Navegue pelos modos com as setas laterais ou pelos números abaixo; você pode alternar a qualquer momento sem perder suas respostas.',
       ),
       howToFillLabel: this.translateWithFallback('modePickerHowToFillLabel', 'Como preencher'),
       startButton: this.translateWithFallback('modePickerStartButton', 'Começar neste modo'),
@@ -147,6 +147,13 @@ export class ChecklistStartPageComponent implements OnInit {
         'Importe um arquivo .json exportado anteriormente para restaurar suas respostas e continuar editando ou exportar novamente.',
       ),
       importButton: this.translateWithFallback('modePickerImportButton', 'Importar JSON'),
+      carouselLabel: this.translateWithFallback(
+        'modePickerCarouselLabel',
+        'Galeria de modos de preenchimento',
+      ),
+      previousModeLabel: this.translateWithFallback('modePickerPreviousMode', 'Modo anterior'),
+      nextModeLabel: this.translateWithFallback('modePickerNextMode', 'Próximo modo'),
+      goToModeLabel: this.translateWithFallback('modePickerGoToMode', 'Ir para {title}'),
     };
   });
 

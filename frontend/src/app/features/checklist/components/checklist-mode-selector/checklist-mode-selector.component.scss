@@ -83,23 +83,16 @@
     color: v.$text-primary;
   }
 
-  &__grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1rem;
-
-    @include m.respond-md {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1.125rem;
-    }
-  }
-
   &__card {
-    @include m.card-surface;
     @extend %col;
     justify-content: space-between;
     gap: 1rem;
-    padding: 1.25rem 1.375rem;
+    width: 100%;
+    min-height: 16.5rem;
+    padding: 1.35rem 1.4rem;
+    border-radius: v.$radius-md;
+    border: 1px solid v.$border-color;
+    background-color: v.$surface-subtle;
     text-align: left;
     color: v.$text-primary;
     cursor: pointer;
@@ -107,6 +100,11 @@
       border-color 0.15s ease,
       transform 0.15s ease,
       box-shadow 0.15s ease;
+
+    @include m.respond-md {
+      min-height: 17.5rem;
+      padding: 1.5rem 1.6rem;
+    }
 
     &:hover {
       border-color: v.$accent-primary;
@@ -159,7 +157,7 @@
   &__badge {
     padding: 0.15rem 0.55rem;
     border-radius: 9999px;
-    background-color: v.$surface-subtle;
+    background-color: v.$surface-card;
     border: 1px solid v.$border-color;
     color: v.$text-secondary;
     font-size: 0.72rem;
@@ -179,7 +177,7 @@
     gap: 0.35rem;
     padding: 0.75rem 0.9rem;
     border-radius: v.$radius-sm;
-    background-color: v.$surface-subtle;
+    background-color: v.$surface-card;
     border: 1px solid v.$border-color;
   }
 
@@ -216,8 +214,8 @@
     font-weight: 700;
     transition:
       background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+      border-color 0.15s ease,
+      color 0.15s ease;
 
     .mode-selector__card:hover & {
       background-color: v.$accent-soft;

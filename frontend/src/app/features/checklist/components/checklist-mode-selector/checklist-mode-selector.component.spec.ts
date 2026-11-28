@@ -4,6 +4,7 @@ import {
   ChecklistModeSelectorComponent,
   ChecklistModeSelectorLabels,
 } from './checklist-mode-selector.component';
+import { buildChecklistModeOptions } from './checklist-mode-options';
 
 const MOCK_LABELS: ChecklistModeSelectorLabels = {
   pageTitle: 'Como você prefere preencher o checklist?',
@@ -31,7 +32,25 @@ const MOCK_LABELS: ChecklistModeSelectorLabels = {
   importTitle: 'Já tem um preenchimento salvo em JSON?',
   importDesc: 'Importe seu arquivo .json salvo anteriormente.',
   importButton: 'Importar JSON',
+  carouselLabel: 'Galeria de modos de preenchimento',
+  previousModeLabel: 'Modo anterior',
+  nextModeLabel: 'Próximo modo',
+  goToModeLabel: 'Ir para {title}',
 };
+
+describe('buildChecklistModeOptions', () => {
+  it('should build the four mode options in gallery order', () => {
+    const options = buildChecklistModeOptions(MOCK_LABELS);
+    expect(options.map((option) => option.mode)).toEqual([
+      'quick_fill',
+      'stepper',
+      'classic',
+      'full',
+    ]);
+    expect(options[0].icon).toBe('fa-solid fa-bolt');
+    expect(options[0].label).toBe('Preenchimento Rápido');
+  });
+});
 
 describe('ChecklistModeSelectorComponent', () => {
   let fixture: ComponentFixture<ChecklistModeSelectorComponent>;
@@ -48,13 +67,16 @@ describe('ChecklistModeSelectorComponent', () => {
     await fixture.whenStable();
   });
 
-  it('should render all 4 filling modes with descriptions and how-to-fill instructions and emit selectMode', () => {
+  it('should render all 4 filling modes via card carousel and emit selectMode', () => {
     const emitted: ChecklistViewMode[] = [];
     component.selectMode.subscribe((mode) => emitted.push(mode));
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const cards = hostEl.querySelectorAll<HTMLButtonElement>('button[data-start-mode]');
     expect(cards.length).toBe(4);
+    expect(hostEl.querySelector('app-card-carousel')).not.toBeNull();
+    expect(hostEl.querySelector('.card-carousel')).not.toBeNull();
+    expect(hostEl.querySelectorAll('.card-carousel__indicator').length).toBe(4);
     expect(hostEl.textContent).toContain('Responda todos os itens do passo atual');
     expect(hostEl.textContent).toContain('Clique nos círculos coloridos');
     expect(hostEl.textContent).toContain('Role livremente e responda');

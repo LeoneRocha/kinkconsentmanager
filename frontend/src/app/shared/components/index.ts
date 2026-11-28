@@ -11,3 +11,5 @@ export * from './app-icon';
 export * from './popup-host';
 export * from './import-loading-overlay';
 export * from './completion-banner';
+export * from './card-carousel';
+

@@ -1,0 +1,160 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.card-carousel {
+  position: relative;
+  @include m.card-surface;
+  background-color: v.$surface-card;
+  border-color: v.$border-color;
+  color: v.$text-primary;
+  padding: 0.75rem 0.5rem 1rem;
+  outline: none;
+
+  @include m.respond-md {
+    padding: 1rem 0.75rem 1.15rem;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring(v.$accent-primary);
+  }
+
+  &__viewport {
+    overflow: hidden;
+    width: 100%;
+    touch-action: pan-y;
+    cursor: grab;
+    border-radius: v.$radius-md;
+    background-color: transparent;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &__track {
+    display: flex;
+    width: 100%;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+
+  &__slide {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 0;
+    padding: 0.35rem 2.5rem 0.5rem;
+
+    @include m.respond-md {
+      padding: 0.5rem 3.25rem 0.65rem;
+    }
+  }
+
+  &__nav {
+    position: absolute;
+    top: calc(50% - 1.35rem);
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 9999px;
+    border: 1px solid v.$border-strong;
+    background-color: v.$surface-elevated;
+    color: v.$text-primary;
+    cursor: pointer;
+    box-shadow: v.$shadow-sm;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.15s ease;
+
+    &:hover {
+      border-color: v.$accent-primary;
+      background-color: v.$accent-soft;
+      color: v.$accent-text;
+      transform: scale(1.04);
+    }
+
+    &:focus-visible {
+      @include m.focus-ring(v.$accent-primary);
+    }
+
+    &--prev {
+      left: 0.35rem;
+    }
+
+    &--next {
+      right: 0.35rem;
+    }
+
+    @include m.respond-md {
+      width: 2.75rem;
+      height: 2.75rem;
+
+      &--prev {
+        left: 0.55rem;
+      }
+
+      &--next {
+        right: 0.55rem;
+      }
+    }
+  }
+
+  &__indicators {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    margin-top: 0.45rem;
+    padding-top: 0.2rem;
+  }
+
+  &__indicator {
+    @include m.touch-target(2.25rem);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border-radius: 9999px;
+    border: 1.5px solid v.$border-strong;
+    background-color: transparent;
+    color: v.$text-secondary;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease,
+      transform 0.15s ease;
+
+    &:hover:not(.is-active) {
+      border-color: v.$accent-primary;
+      color: v.$accent-text;
+      background-color: v.$accent-soft;
+    }
+
+    &.is-active {
+      border-color: v.$accent-primary;
+      color: v.$accent-text;
+      background-color: v.$accent-soft;
+      box-shadow: 0 0 0 1px v.$accent-primary;
+      transform: scale(1.05);
+    }
+
+    &:focus-visible {
+      @include m.focus-ring(v.$accent-primary);
+    }
+  }
+
+  &__indicator-number {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+  }
+}
