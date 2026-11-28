@@ -83,7 +83,7 @@ variables:
   - name: azureBackendDeploymentMethod
     value: 'zipDeploy'
   - name: azureBackendWebAppUrl
-    value: 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net'
+    value: 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net'
   - name: dockerImageRepository
     value: 'leonecr/kinkconsentmanager-ui'
   - name: backendDockerImageRepository

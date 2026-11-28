@@ -532,7 +532,7 @@ jobs:
       - name: Smoke test pós-deploy (/health)
         continue-on-error: true
         run: |
-          URL="${{ vars.AZURE_BACKEND_WEBAPP_URL || 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net' }}"
+          URL="${{ vars.AZURE_BACKEND_WEBAPP_URL || 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net' }}"
           curl -fsS --retry 5 --retry-delay 10 "$URL/health"
 
       - name: Encerrar sessão Azure CLI
@@ -634,7 +634,7 @@ jobs:
       - name: Smoke test pós-deploy (/health — Docker Backend)
         continue-on-error: true
         run: |
-          URL="${{ vars.AZURE_BACKEND_WEBAPP_URL || 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net' }}"
+          URL="${{ vars.AZURE_BACKEND_WEBAPP_URL || 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net' }}"
           curl -fsS --retry 5 --retry-delay 10 "$URL/health"
 
       - name: Encerrar sessão Azure CLI

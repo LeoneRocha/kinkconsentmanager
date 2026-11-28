@@ -38,7 +38,7 @@ variables:
   AZURE_WEBAPP_NAME: "kinkconsentmanagerapp"
   AZURE_WEBAPP_URL: "https://kinkconsentmanagerapp.azurewebsites.net"
   AZURE_BACKEND_WEBAPP_NAME: "kinkconsentmanagerappapi"
-  AZURE_BACKEND_WEBAPP_URL: "https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net"
+  AZURE_BACKEND_WEBAPP_URL: "https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net"
   AZURE_RESOURCE_GROUP: "kinkconsentmanagerrg"
   DOCKER_IMAGE: "leonecr/kinkconsentmanager-ui"
   BACKEND_DOCKER_IMAGE: "leonecr/kinkconsentmanager-api"
@@ -327,7 +327,7 @@ cd_backend_deploy_azure_webapp:
     - job: cd_approval_production
   environment:
     name: production
-    url: https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net
+    url: https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $ENABLE_BACKEND_AZURE_DEPLOY == "true"'
       when: on_success
@@ -389,7 +389,7 @@ cd_deploy_azure_docker_backend:
       optional: true
   environment:
     name: production
-    url: https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net
+    url: https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $ENABLE_BACKEND_DOCKER_PUBLISH == "true"'
       when: on_success

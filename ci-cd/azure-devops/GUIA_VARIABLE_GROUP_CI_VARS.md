@@ -83,7 +83,7 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `azureBackendRuntimeStack` | `''` *(vazio)* | Não *(Opcional)* | Runtime Stack (vazio em Windows/IIS; ex.: `DOTNETCORE\|10.0` em Linux) |
 | `azureBackendStartupCommand` | `''` *(vazio)* | Não *(Opcional)* | Startup command (vazio em Windows/IIS; ex.: `dotnet KinkConsentManager.API.dll` em Linux) |
 | `azureBackendDeploymentMethod` | `zipDeploy` | Não *(Opcional)* | Método de deploy da task `AzureWebApp@1` (`zipDeploy` extrai direto em `wwwroot` sem ativar `WEBSITE_RUN_FROM_PACKAGE=1`; também aceita `auto` ou `runFromPackage`) |
-| `azureBackendWebAppUrl` | `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net` | Não *(Opcional)* | URL padrão do Backend para o smoke test `/health` pós-deploy |
+| `azureBackendWebAppUrl` | `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net` | Não *(Opcional)* | URL padrão do Backend para o smoke test `/health` pós-deploy |
 | `AZURE_BACKEND_WEBAPP_URL` | *(fallback para `azureBackendWebAppUrl`)* | Não *(Opcional)* | Variável de ambiente lida prioritariamente no script de smoke test (`${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}`) |
 
 ### 3.5 SonarCloud, Snyk & Imagens Docker
@@ -147,7 +147,7 @@ Adicione ou ajuste no Variable Group `kinkconsentmanager-ci-vars`:
 - `azureWebAppUrl` = `https://kinkconsentmanagerapp.azurewebsites.net` *(já é default)*
 - `azureBackendWebAppName` = `kinkconsentmanagerappapi` *(já é default)*
 - `azureBackendWebAppType` = `webApp` *(já é default — Windows)*
-- `azureBackendWebAppUrl` = `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net` *(já é default)*
+- `azureBackendWebAppUrl` = `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net` *(já é default)*
 
 ### Receita C — Ativar Qualidade e Segurança (SonarCloud Frontend + Backend & Snyk)
 Adicione ou ajuste no Variable Group `kinkconsentmanager-ci-vars`:
