@@ -115,6 +115,10 @@ variables:
     value: 'false'
   - name: snykFailOnIssues
     value: 'false'
+  - name: enableDockerBuildPush
+    value: 'false'
+  - name: enableBackendDockerBuildPush
+    value: 'false'
   - name: enableDockerPublish
     value: 'false'
   - name: enableBackendDockerPublish
@@ -310,6 +314,7 @@ stages:
             condition: succeeded()
             inputs:
               script: |
+                NORMALIZED_DOCKER_BUILD_PUSH=$(echo "$(enableDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
                 NORMALIZED_DOCKER_PUBLISH=$(echo "$(enableDockerPublish)" | tr '[:upper:]' '[:lower:]')
                 NORMALIZED_FRONTEND_AZURE_DEPLOY=$(echo "$(enableFrontendAzureDeploy)" | tr '[:upper:]' '[:lower:]')
                 NORMALIZED_REQUIRE_CD_APPROVAL=$(echo "$(requireCdApproval)" | tr '[:upper:]' '[:lower:]')
@@ -317,12 +322,14 @@ stages:
                 echo "useLegacyPeerDeps=$(useLegacyPeerDeps)"
                 echo "enableSonarCloud=$(enableSonarCloud)"
                 echo "enableSnykScan=$(enableSnykScan)"
+                echo "enableDockerBuildPush=$NORMALIZED_DOCKER_BUILD_PUSH"
                 echo "enableDockerPublish=$NORMALIZED_DOCKER_PUBLISH"
                 echo "enableFrontendAzureDeploy=$NORMALIZED_FRONTEND_AZURE_DEPLOY"
                 echo "requireCdApproval=$NORMALIZED_REQUIRE_CD_APPROVAL"
                 echo "azureWebAppName=$(azureWebAppName)"
                 echo "azureWebAppType=$(azureWebAppType)"
                 echo "azureWebAppUrl=$(azureWebAppUrl)"
+                echo "##vso[task.setvariable variable=enableDockerBuildPush;isOutput=true]$NORMALIZED_DOCKER_BUILD_PUSH"
                 echo "##vso[task.setvariable variable=enableDockerPublish;isOutput=true]$NORMALIZED_DOCKER_PUBLISH"
                 echo "##vso[task.setvariable variable=enableFrontendAzureDeploy;isOutput=true]$NORMALIZED_FRONTEND_AZURE_DEPLOY"
                 echo "##vso[task.setvariable variable=requireCdApproval;isOutput=true]$NORMALIZED_REQUIRE_CD_APPROVAL"
@@ -494,75 +501,30 @@ stages:
             condition: succeeded()
             inputs:
               script: |
-                NORMALIZED_BACKEND_DOCKER=$(echo "$(enableBackendDockerPublish)" | tr '[:upper:]' '[:lower:]')
+                NORMALIZED_BACKEND_DOCKER_BUILD_PUSH=$(echo "$(enableBackendDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
+                NORMALIZED_BACKEND_DOCKER_PUBLISH=$(echo "$(enableBackendDockerPublish)" | tr '[:upper:]' '[:lower:]')
                 NORMALIZED_BACKEND_AZURE=$(echo "$(enableBackendAzureDeploy)" | tr '[:upper:]' '[:lower:]')
                 echo "dotnetVersion=$(dotnetVersion)"
-                echo "enableBackendDockerPublish=$NORMALIZED_BACKEND_DOCKER"
+                echo "enableBackendDockerBuildPush=$NORMALIZED_BACKEND_DOCKER_BUILD_PUSH"
+                echo "enableBackendDockerPublish=$NORMALIZED_BACKEND_DOCKER_PUBLISH"
                 echo "enableBackendAzureDeploy=$NORMALIZED_BACKEND_AZURE"
                 echo "azureBackendWebAppName=$(azureBackendWebAppName)"
                 echo "azureBackendWebAppType=$(azureBackendWebAppType)"
                 echo "azureBackendWebAppUrl=$(azureBackendWebAppUrl)"
-                echo "##vso[task.setvariable variable=enableBackendDockerPublish;isOutput=true]$NORMALIZED_BACKEND_DOCKER"
+                echo "##vso[task.setvariable variable=enableBackendDockerBuildPush;isOutput=true]$NORMALIZED_BACKEND_DOCKER_BUILD_PUSH"
+                echo "##vso[task.setvariable variable=enableBackendDockerPublish;isOutput=true]$NORMALIZED_BACKEND_DOCKER_PUBLISH"
                 echo "##vso[task.setvariable variable=enableBackendAzureDeploy;isOutput=true]$NORMALIZED_BACKEND_AZURE"
 
   # ============================================================================
-  # ESTÁGIO 2 — CD: Aprovação Única de Produção (libera todos os CDs habilitados)
+  # ESTÁGIO 2A — CD Frontend: Build, Smoke Test e Push da Imagem Docker (sem aprovação)
   # ============================================================================
-  - stage: CD_Approval_Production
-    displayName: 'CD — Aprovação Única de Produção'
+  - stage: CD_Docker_Image
+    displayName: 'CD Frontend — Build, Smoke Test & Push Docker Image'
     dependsOn: CI_Build_Quality
     condition: |
       and(
         succeeded(),
-        eq(variables['Build.SourceBranch'], 'refs/heads/main'),
-        ne(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false'),
-        or(
-          eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableDockerPublish'], 'true'),
-          eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerPublish'], 'true'),
-          eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableFrontendAzureDeploy'], 'true'),
-          eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendAzureDeploy'], 'true')
-        )
-      )
-    pool:
-      vmImage: 'ubuntu-latest'
-    jobs:
-      - deployment: ApproveProductionRelease
-        displayName: 'Aprovação única para execução dos CDs em Produção'
-        # Configurar no Environment `production` do Azure DevOps:
-        # 1) Approvals -> Aprovadores obrigatórios (apenas 1 aprovação libera todos os CDs habilitados)
-        # 2) Branch control -> Permitir apenas refs/heads/main
-        environment: 'production'
-        strategy:
-          runOnce:
-            deploy:
-              steps:
-                - checkout: none
-                - task: CmdLine@2
-                  displayName: 'Registrar aprovação única de Produção'
-                  inputs:
-                    script: |
-                      echo "Aprovação única concedida para a branch $(Build.SourceBranch) — Build $(Build.BuildId)."
-                      echo "Liberando estágios de CD habilitados."
-
-  # ============================================================================
-  # ESTÁGIO 3A — CD Frontend: Build, Smoke Test e Push da Imagem Docker
-  # ============================================================================
-  - stage: CD_Docker_Image
-    displayName: 'CD Frontend — Build, Smoke Test & Push Docker Image'
-    dependsOn:
-      - CI_Build_Quality
-      - CD_Approval_Production
-    condition: |
-      and(
-        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
-        or(
-          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
-          and(
-            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
-            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
-          )
-        ),
-        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableDockerPublish'], 'true'),
+        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableDockerBuildPush'], 'true'),
         eq(variables['Build.SourceBranch'], 'refs/heads/main')
       )
     pool:
@@ -608,24 +570,15 @@ stages:
                 latest
 
   # ============================================================================
-  # ESTÁGIO 3B — CD Backend: Build, Smoke Test e Push da Imagem Docker
+  # ESTÁGIO 2B — CD Backend: Build, Smoke Test e Push da Imagem Docker (sem aprovação)
   # ============================================================================
   - stage: CD_Docker_Image_Backend
     displayName: 'CD Backend — Build, Smoke Test & Push Docker Image'
-    dependsOn:
-      - CI_Build_Quality
-      - CD_Approval_Production
+    dependsOn: CI_Build_Quality
     condition: |
       and(
-        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
-        or(
-          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
-          and(
-            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
-            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
-          )
-        ),
-        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerPublish'], 'true'),
+        succeeded(),
+        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'], 'true'),
         eq(variables['Build.SourceBranch'], 'refs/heads/main')
       )
     pool:
@@ -681,7 +634,46 @@ stages:
                 latest
 
   # ============================================================================
-  # ESTÁGIO 3C — CD Frontend: Deploy no Azure Web App Linux (após aprovação única)
+  # ESTÁGIO 3 — CD: Aprovação Única de Produção (somente para deploys no Azure: ZIP ou Docker)
+  # ============================================================================
+  - stage: CD_Approval_Production
+    displayName: 'CD — Aprovação Única de Produção (Azure Deploy)'
+    dependsOn: CI_Build_Quality
+    condition: |
+      and(
+        succeeded(),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main'),
+        ne(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false'),
+        or(
+          eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableFrontendAzureDeploy'], 'true'),
+          eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendAzureDeploy'], 'true'),
+          eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableDockerPublish'], 'true'),
+          eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerPublish'], 'true')
+        )
+      )
+    pool:
+      vmImage: 'ubuntu-latest'
+    jobs:
+      - deployment: ApproveProductionRelease
+        displayName: 'Aprovação única para deploys no Azure em Produção'
+        # Configurar no Environment `production` do Azure DevOps:
+        # 1) Approvals -> Aprovadores obrigatórios (apenas 1 aprovação libera todos os deploys Azure habilitados)
+        # 2) Branch control -> Permitir apenas refs/heads/main
+        environment: 'production'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: none
+                - task: CmdLine@2
+                  displayName: 'Registrar aprovação única de Produção'
+                  inputs:
+                    script: |
+                      echo "Aprovação única concedida para a branch $(Build.SourceBranch) — Build $(Build.BuildId)."
+                      echo "Liberando estágios de Deploy no Azure habilitados."
+
+  # ============================================================================
+  # ESTÁGIO 4A — CD Frontend: Deploy no Azure Web App Linux (após aprovação única)
   # ============================================================================
   - stage: CD_Deploy_Azure
     displayName: 'CD Frontend — Deploy Azure Web App'
@@ -779,6 +771,138 @@ stages:
 
           - task: CmdLine@2
             displayName: 'Smoke test pós-deploy HTTPS (/health)'
+            continueOnError: true
+            inputs:
+              script: |
+                URL="${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}"
+                echo "Verificando disponibilidade em $URL/health ..."
+                curl -fsS --retry 5 --retry-delay 10 "$URL/health"
+
+  # ============================================================================
+  # ESTÁGIO 3E — CD Frontend: Deploy no Azure Web App via Imagem Docker (enableDockerPublish)
+  # ============================================================================
+  - stage: CD_Deploy_Azure_Docker_Frontend
+    displayName: 'CD Frontend — Deploy Azure Web App (Docker Image)'
+    dependsOn:
+      - CI_Build_Quality
+      - CD_Approval_Production
+      - CD_Docker_Image
+    condition: |
+      and(
+        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
+        or(
+          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
+          and(
+            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
+            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
+          )
+        ),
+        or(
+          eq(dependencies.CD_Docker_Image.result, 'Succeeded'),
+          and(
+            eq(dependencies.CD_Docker_Image.result, 'Skipped'),
+            ne(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableDockerBuildPush'], 'true')
+          )
+        ),
+        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableDockerPublish'], 'true'),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main')
+      )
+    pool:
+      vmImage: 'ubuntu-latest'
+    jobs:
+      - job: DeployAzureDockerFrontend
+        displayName: 'Deploy Container Frontend para Azure Web App ($(azureWebAppName))'
+        steps:
+          - checkout: none
+
+          - task: CmdLine@2
+            displayName: 'Resolver tag da imagem Docker Frontend'
+            inputs:
+              script: |
+                BUILD_PUSH=$(echo "$(enableDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
+                if [ "$BUILD_PUSH" = "true" ]; then
+                  IMAGE="$(dockerImageRepository):$(Build.BuildId)"
+                else
+                  IMAGE="$(dockerImageRepository):latest"
+                fi
+                echo "Publicando imagem Docker Frontend no Azure: $IMAGE"
+                echo "##vso[task.setvariable variable=frontendContainerImage]$IMAGE"
+
+          - task: AzureWebAppContainer@1
+            displayName: 'Deploy Container Frontend no Azure Web App ($(azureWebAppName))'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              appName: '$(azureWebAppName)'
+              containers: '$(frontendContainerImage)'
+
+          - task: CmdLine@2
+            displayName: 'Smoke test pós-deploy HTTPS (Docker Frontend)'
+            continueOnError: true
+            inputs:
+              script: |
+                URL="${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}"
+                echo "Verificando disponibilidade em $URL ..."
+                curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$URL"
+
+  # ============================================================================
+  # ESTÁGIO 3F — CD Backend: Deploy no Azure Web App via Imagem Docker (enableBackendDockerPublish)
+  # ============================================================================
+  - stage: CD_Deploy_Azure_Docker_Backend
+    displayName: 'CD Backend — Deploy Azure Web App (Docker Image)'
+    dependsOn:
+      - CI_Build_Quality
+      - CD_Approval_Production
+      - CD_Docker_Image_Backend
+    condition: |
+      and(
+        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
+        or(
+          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
+          and(
+            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
+            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
+          )
+        ),
+        or(
+          eq(dependencies.CD_Docker_Image_Backend.result, 'Succeeded'),
+          and(
+            eq(dependencies.CD_Docker_Image_Backend.result, 'Skipped'),
+            ne(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'], 'true')
+          )
+        ),
+        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerPublish'], 'true'),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main')
+      )
+    pool:
+      vmImage: 'ubuntu-latest'
+    jobs:
+      - job: DeployAzureDockerBackend
+        displayName: 'Deploy Container Backend para Azure Web App ($(azureBackendWebAppName))'
+        steps:
+          - checkout: none
+
+          - task: CmdLine@2
+            displayName: 'Resolver tag da imagem Docker Backend'
+            inputs:
+              script: |
+                BUILD_PUSH=$(echo "$(enableBackendDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
+                if [ "$BUILD_PUSH" = "true" ]; then
+                  IMAGE="$(backendDockerImageRepository):$(Build.BuildId)"
+                else
+                  IMAGE="$(backendDockerImageRepository):latest"
+                fi
+                echo "Publicando imagem Docker Backend no Azure: $IMAGE"
+                echo "##vso[task.setvariable variable=backendContainerImage]$IMAGE"
+
+          - task: AzureWebAppContainer@1
+            displayName: 'Deploy Container Backend no Azure Web App ($(azureBackendWebAppName))'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              appName: '$(azureBackendWebAppName)'
+              containers: '$(backendContainerImage)'
+
+          - task: CmdLine@2
+            displayName: 'Smoke test pós-deploy HTTPS (/health — Docker Backend)'
             continueOnError: true
             inputs:
               script: |

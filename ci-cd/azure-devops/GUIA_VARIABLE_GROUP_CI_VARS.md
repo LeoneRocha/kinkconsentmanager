@@ -54,11 +54,13 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `enableSonarCloud` | `false` | Variável *(Opcional)* | Habilita preparação, análise e Quality Gate no SonarCloud (Frontend e Backend) |
 | `enableSnykScan` | `false` | Variável *(Opcional)* | Habilita varredura de vulnerabilidades com `SnykSecurityScan@1` |
 | `snykFailOnIssues` | `false` | Variável *(Opcional)* | Controla *"Fail build if Snyk finds issues"*: `true` interrompe a pipeline ao encontrar vulnerabilidades; `false` apenas registra aviso |
-| `enableDockerPublish` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Docker_Image` (Docker Frontend na branch `main`) |
-| `enableBackendDockerPublish` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Docker_Image_Backend` (Docker Backend na branch `main`) |
-| `enableFrontendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy SPA Frontend no Azure na branch `main`) |
-| `enableBackendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Backend` (Deploy ZIP API Backend no Azure na branch `main`) |
-| `requireCdApproval` | `true` | Variável *(Opcional)* | `true` exige aprovação única no estágio `CD_Approval_Production` antes dos CDs; `false` pula a aprovação e executa os CDs habilitados automaticamente |
+| `enableDockerBuildPush` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Docker_Image` (Build, Smoke Test & Push da imagem Docker Frontend no Registry — roda após CI, **sem aprovação**) |
+| `enableBackendDockerBuildPush` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Docker_Image_Backend` (Build, Smoke Test & Push da imagem Docker Backend no Registry — roda após CI, **sem aprovação**) |
+| `enableDockerPublish` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Docker_Frontend` (Deploy do Frontend no Azure Web App usando imagem Docker — sujeito a `requireCdApproval`) |
+| `enableBackendDockerPublish` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Docker_Backend` (Deploy do Backend no Azure Web App usando imagem Docker — sujeito a `requireCdApproval`) |
+| `enableFrontendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy ZIP SPA Frontend no Azure na branch `main` — sujeito a `requireCdApproval`) |
+| `enableBackendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Backend` (Deploy ZIP API Backend no Azure na branch `main` — sujeito a `requireCdApproval`) |
+| `requireCdApproval` | `true` | Variável *(Opcional)* | `true` exige aprovação única em `CD_Approval_Production` **apenas para deploys no Azure** (ZIP ou Docker); `false` pula a aprovação e faz deploy automático |
 
 ### 3.3 App Service Frontend (`CD_Deploy_Azure`)
 
@@ -117,10 +119,12 @@ Normalizados para minúsculas (`true`/`false`) e propagados via `##vso[task.setv
 
 | Output Variable | Origem | Consumidor |
 | --- | --- | --- |
-| `ResolveCdFlags.enableDockerPublish` | `$(enableDockerPublish)` | Estágio `CD_Docker_Image` |
+| `ResolveCdFlags.enableDockerBuildPush` | `$(enableDockerBuildPush)` | Estágio `CD_Docker_Image` e tag de `CD_Deploy_Azure_Docker_Frontend` |
+| `ResolveCdFlags.enableDockerPublish` | `$(enableDockerPublish)` | Estágio `CD_Deploy_Azure_Docker_Frontend` |
 | `ResolveCdFlags.enableFrontendAzureDeploy` | `$(enableFrontendAzureDeploy)` | Estágio `CD_Deploy_Azure` |
 | `ResolveCdFlags.requireCdApproval` | `$(requireCdApproval)` | Estágio `CD_Approval_Production` e todos os CDs |
-| `ResolveBackendCdFlags.enableBackendDockerPublish` | `$(enableBackendDockerPublish)` | Estágio `CD_Docker_Image_Backend` |
+| `ResolveBackendCdFlags.enableBackendDockerBuildPush` | `$(enableBackendDockerBuildPush)` | Estágio `CD_Docker_Image_Backend` e tag de `CD_Deploy_Azure_Docker_Backend` |
+| `ResolveBackendCdFlags.enableBackendDockerPublish` | `$(enableBackendDockerPublish)` | Estágio `CD_Deploy_Azure_Docker_Backend` |
 | `ResolveBackendCdFlags.enableBackendAzureDeploy` | `$(enableBackendAzureDeploy)` | Estágio `CD_Deploy_Azure_Backend` |
 
 ---
@@ -158,7 +162,16 @@ Adicione ou ajuste no Variable Group `kinkconsentmanager-ci-vars`:
 - `enableSnykScan` = `true`
 - `snykFailOnIssues` = `false` *(mude para `true` se quiser interromper o build quando o Snyk encontrar vulnerabilidades)*
 
-### Receita D — Se Migrar o App Service Backend de Windows para Linux no Futuro
+### Receita D — Build & Push Docker + Deploy no Azure via Imagem Docker (Containers)
+Adicione ou ajuste no Variable Group `kinkconsentmanager-ci-vars` (mantenha `enableFrontendAzureDeploy` / `enableBackendAzureDeploy` em `false` para não duplicar com deploy ZIP):
+- `dockerRegistryServiceConnection` = `<nome-da-sua-service-connection-docker>`
+- `azureServiceConnection` = `<nome-da-sua-service-connection-azure>`
+- `enableDockerBuildPush` = `true` *(faz build, smoke test e push da imagem Frontend no Registry)*
+- `enableDockerPublish` = `true` *(publica a imagem Docker Frontend no Azure Web App for Containers)*
+- `enableBackendDockerBuildPush` = `true` *(faz build, smoke test e push da imagem Backend no Registry)*
+- `enableBackendDockerPublish` = `true` *(publica a imagem Docker Backend no Azure Web App for Containers)*
+
+### Receita E — Se Migrar o App Service Backend de Windows para Linux no Futuro
 Altere apenas estas variáveis no `kinkconsentmanager-ci-vars`, sem precisar editar [`azure-pipelines.yml`](./azure-pipelines.yml):
 - `azureBackendWebAppType` = `webAppLinux`
 - `azureBackendRuntimeStack` = `DOTNETCORE|10.0`

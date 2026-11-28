@@ -25,6 +25,8 @@ variables:
   SONAR_BACKEND_PROJECT_VERSION: "1.0.0"
   ENABLE_SNYK_SCAN: "false"
   SNYK_FAIL_ON_ISSUES: "false"
+  ENABLE_DOCKER_BUILD_PUSH: "false"
+  ENABLE_BACKEND_DOCKER_BUILD_PUSH: "false"
   ENABLE_DOCKER_PUBLISH: "false"
   ENABLE_BACKEND_DOCKER_PUBLISH: "false"
   ENABLE_FRONTEND_AZURE_DEPLOY: "false"
@@ -53,8 +55,8 @@ workflow:
 stages:
   - build_test
   - quality_security
-  - approval_production
   - docker_image
+  - approval_production
   - deploy_azure
 
 # ==============================================================================
@@ -204,30 +206,7 @@ ci_sonarcloud:
     - sonar-scanner -Dproject.settings=frontend/sonar-project.properties -Dsonar.organization="$SONAR_ORGANIZATION" -Dsonar.projectKey="$SONAR_FRONTEND_PROJECT_KEY" -Dsonar.projectName="$SONAR_FRONTEND_PROJECT_NAME" -Dsonar.projectVersion="$SONAR_FRONTEND_PROJECT_VERSION" -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
 
 # ==============================================================================
-# ESTÁGIO 3 — CD: Aprovação Única de Produção (libera todos os CDs habilitados)
-# ==============================================================================
-cd_approval_production:
-  stage: approval_production
-  image: alpine:3.20
-  needs:
-    - job: ci_build_and_test
-    - job: ci_backend_build_and_test
-    - job: ci_sonarcloud
-      optional: true
-    - job: ci_snyk_scan
-      optional: true
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $REQUIRE_CD_APPROVAL != "false" && ($ENABLE_DOCKER_PUBLISH == "true" || $ENABLE_BACKEND_DOCKER_PUBLISH == "true" || $ENABLE_FRONTEND_AZURE_DEPLOY == "true" || $ENABLE_BACKEND_AZURE_DEPLOY == "true")'
-      when: manual
-      allow_failure: false
-    - if: '$CI_COMMIT_BRANCH == "main" && $REQUIRE_CD_APPROVAL == "false" && ($ENABLE_DOCKER_PUBLISH == "true" || $ENABLE_BACKEND_DOCKER_PUBLISH == "true" || $ENABLE_FRONTEND_AZURE_DEPLOY == "true" || $ENABLE_BACKEND_AZURE_DEPLOY == "true")'
-      when: on_success
-    - when: never
-  script:
-    - echo "Aprovação única concedida para ${CI_COMMIT_BRANCH} — Pipeline ${CI_PIPELINE_IID}."
-
-# ==============================================================================
-# ESTÁGIO 4A — CD Frontend: Build, Smoke Test & Push da Imagem Docker
+# ESTÁGIO 3A — CD Frontend: Build, Smoke Test & Push da Imagem Docker (sem aprovação)
 # ==============================================================================
 cd_docker_build_push:
   stage: docker_image
@@ -236,9 +215,10 @@ cd_docker_build_push:
     - docker:27-dind
   needs:
     - job: ci_build_and_test
-    - job: cd_approval_production
+    - job: ci_sonarcloud
+      optional: true
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $ENABLE_DOCKER_PUBLISH == "true"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $ENABLE_DOCKER_BUILD_PUSH == "true"'
       when: on_success
     - when: never
   script:
@@ -252,7 +232,7 @@ cd_docker_build_push:
     - docker push "$DOCKER_IMAGE:latest"
 
 # ==============================================================================
-# ESTÁGIO 4B — CD Backend: Build, Smoke Test & Push da Imagem Docker
+# ESTÁGIO 3B — CD Backend: Build, Smoke Test & Push da Imagem Docker (sem aprovação)
 # ==============================================================================
 cd_backend_docker_build_push:
   stage: docker_image
@@ -261,9 +241,8 @@ cd_backend_docker_build_push:
     - docker:27-dind
   needs:
     - job: ci_backend_build_and_test
-    - job: cd_approval_production
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $ENABLE_BACKEND_DOCKER_PUBLISH == "true"'
+    - if: '$CI_COMMIT_BRANCH == "main" && $ENABLE_BACKEND_DOCKER_BUILD_PUSH == "true"'
       when: on_success
     - when: never
   script:
@@ -287,6 +266,29 @@ cd_backend_docker_build_push:
     - echo "$DOCKER_PASSWORD" | docker login "${DOCKER_REGISTRY:-docker.io}" -u "$DOCKER_USERNAME" --password-stdin
     - docker push "$BACKEND_DOCKER_IMAGE:$CI_COMMIT_SHORT_SHA"
     - docker push "$BACKEND_DOCKER_IMAGE:latest"
+
+# ==============================================================================
+# ESTÁGIO 4 — CD: Aprovação Única de Produção (somente para deploys no Azure: ZIP ou Docker)
+# ==============================================================================
+cd_approval_production:
+  stage: approval_production
+  image: alpine:3.20
+  needs:
+    - job: ci_build_and_test
+    - job: ci_backend_build_and_test
+    - job: ci_sonarcloud
+      optional: true
+    - job: ci_snyk_scan
+      optional: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $REQUIRE_CD_APPROVAL != "false" && ($ENABLE_FRONTEND_AZURE_DEPLOY == "true" || $ENABLE_BACKEND_AZURE_DEPLOY == "true" || $ENABLE_DOCKER_PUBLISH == "true" || $ENABLE_BACKEND_DOCKER_PUBLISH == "true")'
+      when: manual
+      allow_failure: false
+    - if: '$CI_COMMIT_BRANCH == "main" && $REQUIRE_CD_APPROVAL == "false" && ($ENABLE_FRONTEND_AZURE_DEPLOY == "true" || $ENABLE_BACKEND_AZURE_DEPLOY == "true" || $ENABLE_DOCKER_PUBLISH == "true" || $ENABLE_BACKEND_DOCKER_PUBLISH == "true")'
+      when: on_success
+    - when: never
+  script:
+    - echo "Aprovação única concedida para ${CI_COMMIT_BRANCH} — Pipeline ${CI_PIPELINE_IID}."
 
 # ==============================================================================
 # ESTÁGIO 5A — CD Frontend: Deploy no Azure Web App Linux (após aprovação única)
@@ -337,5 +339,71 @@ cd_backend_deploy_azure_webapp:
     - az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
     - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
     - az webapp deploy --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_BACKEND_WEBAPP_NAME" --src-path "${CI_PROJECT_DIR}/kinkconsentmanager-api.zip" --type zip
+    - curl -fsS --retry 5 --retry-delay 10 "${AZURE_BACKEND_WEBAPP_URL}/health" || true
+    - az logout
+
+# ==============================================================================
+# ESTÁGIO 5C — CD Frontend: Deploy no Azure Web App via Imagem Docker (ENABLE_DOCKER_PUBLISH)
+# ==============================================================================
+cd_deploy_azure_docker_frontend:
+  stage: deploy_azure
+  image: mcr.microsoft.com/azure-cli:latest
+  needs:
+    - job: ci_build_and_test
+    - job: cd_approval_production
+    - job: cd_docker_build_push
+      optional: true
+  environment:
+    name: production
+    url: https://kinkconsentmanagerapp.azurewebsites.net
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $ENABLE_DOCKER_PUBLISH == "true"'
+      when: on_success
+    - when: never
+  script:
+    - apk add --no-cache curl
+    - |
+      if [ "$ENABLE_DOCKER_BUILD_PUSH" = "true" ]; then
+        IMAGE_REF="${DOCKER_IMAGE}:${CI_COMMIT_SHORT_SHA}"
+      else
+        IMAGE_REF="${DOCKER_IMAGE}:latest"
+      fi
+    - az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
+    - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+    - az webapp config container set --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_WEBAPP_NAME" --container-image-name "$IMAGE_REF"
+    - az webapp restart --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_WEBAPP_NAME"
+    - curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$AZURE_WEBAPP_URL" || true
+    - az logout
+
+# ==============================================================================
+# ESTÁGIO 5D — CD Backend: Deploy no Azure Web App via Imagem Docker (ENABLE_BACKEND_DOCKER_PUBLISH)
+# ==============================================================================
+cd_deploy_azure_docker_backend:
+  stage: deploy_azure
+  image: mcr.microsoft.com/azure-cli:latest
+  needs:
+    - job: ci_backend_build_and_test
+    - job: cd_approval_production
+    - job: cd_backend_docker_build_push
+      optional: true
+  environment:
+    name: production
+    url: https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $ENABLE_BACKEND_DOCKER_PUBLISH == "true"'
+      when: on_success
+    - when: never
+  script:
+    - apk add --no-cache curl
+    - |
+      if [ "$ENABLE_BACKEND_DOCKER_BUILD_PUSH" = "true" ]; then
+        IMAGE_REF="${BACKEND_DOCKER_IMAGE}:${CI_COMMIT_SHORT_SHA}"
+      else
+        IMAGE_REF="${BACKEND_DOCKER_IMAGE}:latest"
+      fi
+    - az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
+    - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+    - az webapp config container set --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_BACKEND_WEBAPP_NAME" --container-image-name "$IMAGE_REF"
+    - az webapp restart --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_BACKEND_WEBAPP_NAME"
     - curl -fsS --retry 5 --retry-delay 10 "${AZURE_BACKEND_WEBAPP_URL}/health" || true
     - az logout

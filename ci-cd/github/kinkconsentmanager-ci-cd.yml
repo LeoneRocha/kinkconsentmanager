@@ -299,33 +299,12 @@ jobs:
           retention-days: 14
 
   # ============================================================================
-  # ESTÁGIO 2 — CD: Aprovação Única de Produção (libera todos os CDs habilitados)
-  # ============================================================================
-  cd_approval_production:
-    name: 'CD — Aprovação Única de Produção'
-    needs:
-      - ci_build_quality
-      - ci_backend_build_test
-    if: ${{ github.ref == 'refs/heads/main' && vars.REQUIRE_CD_APPROVAL != 'false' && (vars.ENABLE_DOCKER_PUBLISH == 'true' || vars.ENABLE_BACKEND_DOCKER_PUBLISH == 'true' || vars.ENABLE_FRONTEND_AZURE_DEPLOY == 'true' || vars.ENABLE_BACKEND_AZURE_DEPLOY == 'true') }}
-    runs-on: ubuntu-latest
-    # Environment `production` no GitHub Settings -> Environments:
-    # - Habilitar "Required reviewers" (apenas 1 aprovação libera todos os CDs habilitados)
-    # - Habilitar "Deployment branches and tags" -> apenas `main`
-    environment:
-      name: production
-    steps:
-      - name: Registrar aprovação única de Produção
-        run: echo "Aprovação única concedida para ${GITHUB_REF} — Run ${GITHUB_RUN_NUMBER}."
-
-  # ============================================================================
-  # ESTÁGIO 3A — CD Frontend: Build, Smoke Test e Push da Imagem Docker
+  # ESTÁGIO 2A — CD Frontend: Build, Smoke Test e Push da Imagem Docker (sem aprovação)
   # ============================================================================
   cd_docker_image:
     name: 'CD Frontend — Build, Smoke Test & Push Docker Image'
-    needs:
-      - ci_build_quality
-      - cd_approval_production
-    if: ${{ always() && !cancelled() && needs.ci_build_quality.result == 'success' && (needs.cd_approval_production.result == 'success' || (needs.cd_approval_production.result == 'skipped' && vars.REQUIRE_CD_APPROVAL == 'false')) && github.ref == 'refs/heads/main' && vars.ENABLE_DOCKER_PUBLISH == 'true' }}
+    needs: ci_build_quality
+    if: ${{ github.ref == 'refs/heads/main' && vars.ENABLE_DOCKER_BUILD_PUSH == 'true' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -375,14 +354,12 @@ jobs:
           cache-to: type=gha,mode=max
 
   # ============================================================================
-  # ESTÁGIO 3B — CD Backend: Build, Smoke Test e Push da Imagem Docker
+  # ESTÁGIO 2B — CD Backend: Build, Smoke Test e Push da Imagem Docker (sem aprovação)
   # ============================================================================
   cd_backend_docker_image:
     name: 'CD Backend — Build, Smoke Test & Push Docker Image'
-    needs:
-      - ci_backend_build_test
-      - cd_approval_production
-    if: ${{ always() && !cancelled() && needs.ci_backend_build_test.result == 'success' && (needs.cd_approval_production.result == 'success' || (needs.cd_approval_production.result == 'skipped' && vars.REQUIRE_CD_APPROVAL == 'false')) && github.ref == 'refs/heads/main' && vars.ENABLE_BACKEND_DOCKER_PUBLISH == 'true' }}
+    needs: ci_backend_build_test
+    if: ${{ github.ref == 'refs/heads/main' && vars.ENABLE_BACKEND_DOCKER_BUILD_PUSH == 'true' }}
     runs-on: ubuntu-latest
 
     steps:
@@ -441,7 +418,26 @@ jobs:
           cache-to: type=gha,mode=max
 
   # ============================================================================
-  # ESTÁGIO 3C — CD Frontend: Deploy no Azure Web App Linux (após aprovação única)
+  # ESTÁGIO 3 — CD: Aprovação Única de Produção (somente para deploys no Azure: ZIP ou Docker)
+  # ============================================================================
+  cd_approval_production:
+    name: 'CD — Aprovação Única de Produção (Azure Deploy)'
+    needs:
+      - ci_build_quality
+      - ci_backend_build_test
+    if: ${{ github.ref == 'refs/heads/main' && vars.REQUIRE_CD_APPROVAL != 'false' && (vars.ENABLE_FRONTEND_AZURE_DEPLOY == 'true' || vars.ENABLE_BACKEND_AZURE_DEPLOY == 'true' || vars.ENABLE_DOCKER_PUBLISH == 'true' || vars.ENABLE_BACKEND_DOCKER_PUBLISH == 'true') }}
+    runs-on: ubuntu-latest
+    # Environment `production` no GitHub Settings -> Environments:
+    # - Habilitar "Required reviewers" (apenas 1 aprovação libera todos os deploys Azure habilitados)
+    # - Habilitar "Deployment branches and tags" -> apenas `main`
+    environment:
+      name: production
+    steps:
+      - name: Registrar aprovação única de Produção
+        run: echo "Aprovação única concedida para ${GITHUB_REF} — Run ${GITHUB_RUN_NUMBER}."
+
+  # ============================================================================
+  # ESTÁGIO 4A — CD Frontend: Deploy no Azure Web App Linux (após aprovação única)
   # ============================================================================
   cd_deploy_azure:
     name: 'CD Frontend — Deploy Azure Web App'
@@ -523,6 +519,108 @@ jobs:
           package: ./backend-api-zip/kinkconsentmanager-api.zip
 
       - name: Smoke test pós-deploy (/health)
+        continue-on-error: true
+        run: |
+          URL="${{ vars.AZURE_BACKEND_WEBAPP_URL || 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net' }}"
+          curl -fsS --retry 5 --retry-delay 10 "$URL/health"
+
+      - name: Encerrar sessão Azure CLI
+        if: always()
+        run: az logout || true
+
+  # ============================================================================
+  # ESTÁGIO 3E — CD Frontend: Deploy no Azure Web App via Imagem Docker (ENABLE_DOCKER_PUBLISH)
+  # ============================================================================
+  cd_deploy_azure_docker_frontend:
+    name: 'CD Frontend — Deploy Azure Web App (Docker Image)'
+    needs:
+      - ci_build_quality
+      - cd_approval_production
+      - cd_docker_image
+    if: ${{ always() && !cancelled() && needs.ci_build_quality.result == 'success' && (needs.cd_approval_production.result == 'success' || (needs.cd_approval_production.result == 'skipped' && vars.REQUIRE_CD_APPROVAL == 'false')) && (needs.cd_docker_image.result == 'success' || (needs.cd_docker_image.result == 'skipped' && vars.ENABLE_DOCKER_BUILD_PUSH != 'true')) && github.ref == 'refs/heads/main' && vars.ENABLE_DOCKER_PUBLISH == 'true' }}
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Resolver tag da imagem Docker Frontend
+        id: resolve_image
+        run: |
+          REPO="${{ vars.DOCKER_IMAGE || 'leonecr/kinkconsentmanager-ui' }}"
+          if [ "${{ vars.ENABLE_DOCKER_BUILD_PUSH }}" = "true" ]; then
+            echo "image=${REPO}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "image=${REPO}:latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Autenticar no Azure via OIDC (sem credenciais hardcoded)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy Container Frontend no Azure Web App (Production)
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME || 'kinkconsentmanagerapp' }}
+          slot-name: 'Production'
+          images: ${{ steps.resolve_image.outputs.image }}
+
+      - name: Smoke test pós-deploy (Docker Frontend)
+        continue-on-error: true
+        run: |
+          URL="${{ vars.AZURE_WEBAPP_URL || 'https://kinkconsentmanagerapp.azurewebsites.net' }}"
+          curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$URL"
+
+      - name: Encerrar sessão Azure CLI
+        if: always()
+        run: az logout || true
+
+  # ============================================================================
+  # ESTÁGIO 3F — CD Backend: Deploy no Azure Web App via Imagem Docker (ENABLE_BACKEND_DOCKER_PUBLISH)
+  # ============================================================================
+  cd_deploy_azure_docker_backend:
+    name: 'CD Backend — Deploy Azure Web App (Docker Image)'
+    needs:
+      - ci_backend_build_test
+      - cd_approval_production
+      - cd_backend_docker_image
+    if: ${{ always() && !cancelled() && needs.ci_backend_build_test.result == 'success' && (needs.cd_approval_production.result == 'success' || (needs.cd_approval_production.result == 'skipped' && vars.REQUIRE_CD_APPROVAL == 'false')) && (needs.cd_backend_docker_image.result == 'success' || (needs.cd_backend_docker_image.result == 'skipped' && vars.ENABLE_BACKEND_DOCKER_BUILD_PUSH != 'true')) && github.ref == 'refs/heads/main' && vars.ENABLE_BACKEND_DOCKER_PUBLISH == 'true' }}
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Resolver tag da imagem Docker Backend
+        id: resolve_image
+        run: |
+          REPO="${{ vars.BACKEND_DOCKER_IMAGE || 'leonecr/kinkconsentmanager-api' }}"
+          if [ "${{ vars.ENABLE_BACKEND_DOCKER_BUILD_PUSH }}" = "true" ]; then
+            echo "image=${REPO}:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "image=${REPO}:latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Autenticar no Azure via OIDC (sem credenciais hardcoded)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy Container Backend no Azure Web App (Production)
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_BACKEND_WEBAPP_NAME || 'kinkconsentmanagerappapi' }}
+          slot-name: 'Production'
+          images: ${{ steps.resolve_image.outputs.image }}
+
+      - name: Smoke test pós-deploy (/health — Docker Backend)
         continue-on-error: true
         run: |
           URL="${{ vars.AZURE_BACKEND_WEBAPP_URL || 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net' }}"
