@@ -343,7 +343,11 @@ cd_backend_deploy_azure_webapp:
     - zip -r "${CI_PROJECT_DIR}/kinkconsentmanager-api.zip" .
     - az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
     - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
-    - az webapp config appsettings delete --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_BACKEND_WEBAPP_NAME" --setting-names WEBSITE_RUN_FROM_PACKAGE >/dev/null 2>&1 || true
+    - |
+      if [ "$AZURE_BACKEND_DEPLOYMENT_METHOD" = "zipDeploy" ]; then
+        echo "Removendo WEBSITE_RUN_FROM_PACKAGE de $AZURE_BACKEND_WEBAPP_NAME..."
+        az webapp config appsettings delete --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_BACKEND_WEBAPP_NAME" --setting-names WEBSITE_RUN_FROM_PACKAGE >/dev/null 2>&1 || true
+      fi
     - az webapp deploy --resource-group "$AZURE_RESOURCE_GROUP" --name "$AZURE_BACKEND_WEBAPP_NAME" --src-path "${CI_PROJECT_DIR}/kinkconsentmanager-api.zip" --type zip
     - |
       if [ "$ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST" = "true" ]; then

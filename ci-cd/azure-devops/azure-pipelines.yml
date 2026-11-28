@@ -81,7 +81,7 @@ variables:
   - name: azureBackendStartupCommand
     value: ''
   - name: azureBackendDeploymentMethod
-    value: 'zipDeploy'
+    value: 'auto'
   - name: azureBackendWebAppUrl
     value: 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net'
   - name: dockerImageRepository

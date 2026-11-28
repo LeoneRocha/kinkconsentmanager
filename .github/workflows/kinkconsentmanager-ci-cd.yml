@@ -512,11 +512,13 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Remover WEBSITE_RUN_FROM_PACKAGE antes do Deploy ZIP
+      - name: Remover WEBSITE_RUN_FROM_PACKAGE quando usando zipDeploy
+        if: ${{ vars.AZURE_BACKEND_DEPLOYMENT_METHOD == 'zipDeploy' }}
         run: |
           APP_NAME="${{ vars.AZURE_BACKEND_WEBAPP_NAME || 'kinkconsentmanagerappapi' }}"
           RG=$(az webapp list --query "[?name=='${APP_NAME}'].resourceGroup | [0]" -o tsv)
           if [ -n "$RG" ]; then
+            echo "Removendo WEBSITE_RUN_FROM_PACKAGE de $APP_NAME (RG: $RG)..."
             az webapp config appsettings delete \
               --resource-group "$RG" \
               --name "$APP_NAME" \
