@@ -15,9 +15,12 @@ variables:
   USE_LEGACY_PEER_DEPS: "true"
   ENABLE_SONARCLOUD: "false"
   SONAR_ORGANIZATION: "lionscorp"
-  SONAR_PROJECT_KEY: "lionscorp_kinkconsentmanager-ui"
-  SONAR_PROJECT_NAME: "kinkconsentmanager-ui"
-  SONAR_PROJECT_VERSION: "1.0.0"
+  SONAR_FRONTEND_PROJECT_KEY: "lionscorp_kinkconsentmanager-ui"
+  SONAR_FRONTEND_PROJECT_NAME: "kinkconsentmanager-ui"
+  SONAR_FRONTEND_PROJECT_VERSION: "1.0.0"
+  SONAR_BACKEND_PROJECT_KEY: "lionscorp_kinkconsentmanager-api"
+  SONAR_BACKEND_PROJECT_NAME: "kinkconsentmanager-api"
+  SONAR_BACKEND_PROJECT_VERSION: "1.0.0"
   ENABLE_SNYK_SCAN: "false"
   SNYK_FAIL_ON_ISSUES: "false"
   ENABLE_DOCKER_PUBLISH: "false"
@@ -108,8 +111,27 @@ ci_backend_build_and_test:
   script:
     - cd "$BACKEND_DIR"
     - dotnet restore KinkConsentManager.sln
+    - |
+      if [ "$ENABLE_SONARCLOUD" = "true" ] && [ -n "${SONAR_TOKEN:-}" ]; then
+        export PATH="$PATH:$HOME/.dotnet/tools"
+        dotnet tool install --global dotnet-sonarscanner || true
+        dotnet sonarscanner begin \
+          /o:"$SONAR_ORGANIZATION" \
+          /k:"$SONAR_BACKEND_PROJECT_KEY" \
+          /n:"$SONAR_BACKEND_PROJECT_NAME" \
+          /v:"$SONAR_BACKEND_PROJECT_VERSION" \
+          /d:sonar.host.url="https://sonarcloud.io" \
+          /d:sonar.token="$SONAR_TOKEN" \
+          /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
+          /d:sonar.cs.vstest.reportsPaths="TestResults/**/*.trx"
+      fi
     - dotnet build KinkConsentManager.sln -c Release --no-restore
-    - dotnet test KinkConsentManager.sln -c Release --no-build --logger "trx;LogFilePrefix=test-results" --results-directory TestResults --collect:"XPlat Code Coverage"
+    - dotnet test KinkConsentManager.sln -c Release --no-build --logger "trx;LogFilePrefix=test-results" --results-directory TestResults --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover
+    - |
+      if [ "$ENABLE_SONARCLOUD" = "true" ] && [ -n "${SONAR_TOKEN:-}" ]; then
+        export PATH="$PATH:$HOME/.dotnet/tools"
+        dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+      fi
     - test "$(find TestResults -name '*.trx' | wc -l)" -ge 1
     - test "$(find TestResults -name 'coverage.cobertura.xml' | wc -l)" -ge 1
     - dotnet publish APIs/KinkConsentManager.API/KinkConsentManager.API.csproj -c Release --no-restore /p:UseAppHost=false -o publish/api
@@ -175,7 +197,7 @@ ci_sonarcloud:
     paths:
       - .sonar/cache
   script:
-    - sonar-scanner -Dproject.settings=frontend/sonar-project.properties -Dsonar.organization="$SONAR_ORGANIZATION" -Dsonar.projectKey="$SONAR_PROJECT_KEY" -Dsonar.projectName="$SONAR_PROJECT_NAME" -Dsonar.projectVersion="$SONAR_PROJECT_VERSION" -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
+    - sonar-scanner -Dproject.settings=frontend/sonar-project.properties -Dsonar.organization="$SONAR_ORGANIZATION" -Dsonar.projectKey="$SONAR_FRONTEND_PROJECT_KEY" -Dsonar.projectName="$SONAR_FRONTEND_PROJECT_NAME" -Dsonar.projectVersion="$SONAR_FRONTEND_PROJECT_VERSION" -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
 
 # ==============================================================================
 # ESTÁGIO 3A — CD Frontend: Build, Smoke Test & Push da Imagem Docker (desativado por padrão)

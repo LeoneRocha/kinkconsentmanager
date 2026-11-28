@@ -88,11 +88,17 @@ variables:
   # Defaults sobrescrevíveis via Variable Group `kinkconsentmanager-ci-vars` ou Variáveis da Pipeline:
   - name: sonarOrganization
     value: 'lionscorp'
-  - name: sonarProjectKey
+  - name: sonarFrontendProjectKey
     value: 'lionscorp_kinkconsentmanager-ui'
-  - name: sonarProjectName
+  - name: sonarFrontendProjectName
     value: 'kinkconsentmanager-ui'
-  - name: sonarProjectVersion
+  - name: sonarFrontendProjectVersion
+    value: '1.0.0'
+  - name: sonarBackendProjectKey
+    value: 'lionscorp_kinkconsentmanager-api'
+  - name: sonarBackendProjectName
+    value: 'kinkconsentmanager-api'
+  - name: sonarBackendProjectVersion
     value: '1.0.0'
   - name: azureWebAppName
     value: 'kinkconsentmanagerapp'
@@ -315,7 +321,7 @@ stages:
               publishLocation: 'pipeline'
 
           - task: SonarCloudPrepare@3
-            displayName: 'SonarCloud — Preparar análise (CLI)'
+            displayName: 'SonarCloud — Preparar análise Frontend (CLI)'
             condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
             inputs:
               SonarCloud: '$(sonarCloudServiceConnection)'
@@ -324,9 +330,9 @@ stages:
               configMode: 'file'
               configFile: 'frontend/sonar-project.properties'
               extraProperties: |
-                sonar.projectKey=$(sonarProjectKey)
-                sonar.projectName=$(sonarProjectName)
-                sonar.projectVersion=$(sonarProjectVersion)
+                sonar.projectKey=$(sonarFrontendProjectKey)
+                sonar.projectName=$(sonarFrontendProjectName)
+                sonar.projectVersion=$(sonarFrontendProjectVersion)
 
           - task: SonarCloudAnalyze@3
             displayName: 'SonarCloud — Executar análise de código e cobertura'
@@ -388,6 +394,20 @@ stages:
             env:
               NUGET_PACKAGES: '$(nugetCacheFolder)'
 
+          - task: SonarCloudPrepare@3
+            displayName: 'SonarCloud — Preparar análise Backend (.NET)'
+            condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
+            inputs:
+              SonarCloud: '$(sonarCloudServiceConnection)'
+              organization: '$(sonarOrganization)'
+              scannerMode: 'dotnet'
+              projectKey: '$(sonarBackendProjectKey)'
+              projectName: '$(sonarBackendProjectName)'
+              projectVersion: '$(sonarBackendProjectVersion)'
+              extraProperties: |
+                sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/coverage.opencover.xml
+                sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/*.trx
+
           - task: DotNetCoreCLI@2
             displayName: 'Build Release da Solution Backend'
             inputs:
@@ -402,8 +422,18 @@ stages:
             inputs:
               command: 'test'
               projects: '$(backendSln)'
-              arguments: '-c Release --no-build --logger "trx;LogFilePrefix=test-results" --results-directory "$(Agent.TempDirectory)/backend-test-results" --collect:"XPlat Code Coverage"'
+              arguments: '-c Release --no-build --logger "trx;LogFilePrefix=test-results" --results-directory "$(Agent.TempDirectory)/backend-test-results" --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover'
               publishTestResults: false
+
+          - task: SonarCloudAnalyze@3
+            displayName: 'SonarCloud — Executar análise de código e cobertura Backend'
+            condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
+
+          - task: SonarCloudPublish@3
+            displayName: 'SonarCloud — Publicar Quality Gate Backend'
+            condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
+            inputs:
+              pollingTimeoutSec: '300'
 
           - task: PublishTestResults@2
             displayName: 'Publicar resultados TRX dos testes NUnit (Backend)'
