@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ProgressIndicatorComponent } from '../../../../shared/components';
 
 export interface ChecklistProgressBarLabels {
@@ -29,7 +30,7 @@ export const DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS: ChecklistProgressBarLabels =
  */
 @Component({
   selector: 'app-checklist-progress-bar',
-  imports: [MatButtonModule, MatSlideToggleModule, ProgressIndicatorComponent],
+  imports: [MatButtonModule, MatSlideToggleModule, MatTooltipModule, ProgressIndicatorComponent],
   templateUrl: './checklist-progress-bar.component.html',
   styleUrl: './checklist-progress-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
