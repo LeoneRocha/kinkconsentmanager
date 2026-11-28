@@ -14,6 +14,7 @@ services:
       Database__SkipInitialization: ${DATABASE_SKIP_INITIALIZATION:-true}
       ConnectionStrings__DefaultConnection: ${KINKCONSENT_CONNECTION_STRING:-}
       TokenConfigurations__Secret: ${KINKCONSENT_TOKEN_SECRET:-}
+      SecuritySettings__AesGcmSettings__Key: ${KINKCONSENT_AES_GCM_KEY:-}
       APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
     restart: always
     healthcheck:
