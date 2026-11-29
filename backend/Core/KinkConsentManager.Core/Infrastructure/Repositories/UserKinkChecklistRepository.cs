@@ -35,9 +35,9 @@ public sealed class UserKinkChecklistRepository
             return Task.FromResult<UserKinkCheclist?>(null);
         }
 
-        // Leitura sem tracking: mutações posteriores passam por UpdateAsync (_dbSet.Update) / Remove.
-        return _dbSet.AsNoTracking()
-            .FirstOrDefaultAsync(c => c.UserKinkId == userKinkId, cancellationToken);
+        // Tracking necessário: Version é concurrency token e Upsert/Share mutam a mesma instância
+        // (AsNoTracking + Version++ antes de UpdateAsync faz o WHERE usar a versão já incrementada → 409).
+        return _dbSet.FirstOrDefaultAsync(c => c.UserKinkId == userKinkId, cancellationToken);
     }
 
     /// <inheritdoc />
