@@ -43,12 +43,14 @@ public sealed class UserKinkChecklistRepository
             return Task.FromResult<UserKinkCheclist?>(null);
         }
 
-        return _dbSet.AsNoTracking().FirstOrDefaultAsync(
-            c => c.ShareToken == shareToken
-                 && c.IsActive
-                 && c.IsShareEnabled
-                 && c.Status == ChecklistCompletionStatus.Completed,
-            cancellationToken);
+        return _dbSet.AsNoTracking()
+            .Include(c => c.UserKink)
+            .FirstOrDefaultAsync(
+                c => c.ShareToken == shareToken
+                     && c.IsActive
+                     && c.IsShareEnabled
+                     && c.Status == ChecklistCompletionStatus.Completed,
+                cancellationToken);
     }
 
     /// <inheritdoc />

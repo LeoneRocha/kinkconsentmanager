@@ -33,7 +33,8 @@ public sealed class SharedChecklistsControllerTests
             "pt-BR",
             "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
             DateTime.UtcNow,
-            DateTime.UtcNow);
+            DateTime.UtcNow,
+            "user.kink");
 
         _dispatcherMock
             .Setup(d => d.QueryAsync(

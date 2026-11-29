@@ -65,15 +65,20 @@ public sealed record ChecklistShareDto(
     DateTime SharedAtUtc,
     ChecklistCompletionStatus Status);
 
-/// <summary>Payload Zero-PII devolvido pela rota pública sem autenticação para visualização somente leitura.</summary>
+/// <summary>
+/// Payload público devolvido pela rota anônima para visualização somente leitura.
+/// Expõe apenas o nick/login de exibição do dono — nunca e-mail, IDs ou hashes.
+/// </summary>
 /// <param name="SchemaVersion">Versão SemVer do schema do checklist.</param>
 /// <param name="Language">Idioma preferido do preenchimento.</param>
 /// <param name="AnswersJson">Objeto JSON descriptografado contendo apenas IDs e respostas.</param>
 /// <param name="CompletedAtUtc">Data/hora UTC da conclusão completa.</param>
 /// <param name="UpdatedAt">Data/hora UTC da última atualização do registro.</param>
+/// <param name="Owner">Login/nick público do dono do checklist (nunca e-mail).</param>
 public sealed record SharedChecklistPublicDto(
     string SchemaVersion,
     string Language,
     string AnswersJson,
     DateTime? CompletedAtUtc,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    string Owner);

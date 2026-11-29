@@ -7,6 +7,24 @@
       <h1 class="shared-page__title" [attr.title]="t('sharedPageTitle')">
         {{ t('sharedPageTitle') }}
       </h1>
+
+      @if (status() === 'ready' && owner(); as ownerName) {
+        <div
+          class="shared-page__owner"
+          data-testid="shared-owner-card"
+          [attr.aria-label]="ownerAriaLabel()"
+          [attr.title]="ownerAriaLabel()"
+        >
+          <span class="shared-page__owner-avatar" aria-hidden="true">
+            {{ ownerInitial() }}
+          </span>
+          <span class="shared-page__owner-copy">
+            <span class="shared-page__owner-by">{{ ownerByLabel() }}</span>
+            <span class="shared-page__owner-name">@{{ ownerName }}</span>
+          </span>
+        </div>
+      }
+
       <p class="shared-page__subtitle" [attr.title]="t('sharedPageSubtitle')">
         {{ t('sharedPageSubtitle') }}
       </p>

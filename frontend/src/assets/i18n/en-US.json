@@ -105,6 +105,8 @@
     "shareUrlInputLabel": "Public read-only link",
     "shareIncludeLayoutHint": "The link opens in the style selected above by default (viewers can also switch).",
     "sharedPageTitle": "Shared Checklist",
+    "sharedPageOwnerBy": "Checklist from",
+    "sharedPageOwnerAria": "Checklist shared by {{login}}",
     "sharedPageReadOnlyBadge": "Read-only view",
     "sharedPageSubtitle": "Switch between Modern or Classic view to read or export the shared preferences (saving is unavailable in this mode).",
     "sharedPageLoading": "Loading shared checklist...",

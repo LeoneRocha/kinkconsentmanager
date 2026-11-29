@@ -92,6 +92,29 @@ export class SharedChecklistPageComponent implements OnInit {
   protected readonly hasSchema = computed<boolean>(() => this.schema() !== null);
   protected readonly exportReady = computed<boolean>(() => this.status() === 'ready');
 
+  protected readonly owner = computed<string>(() => {
+    this.i18n.currentLang();
+    return (this.sharedMeta()?.owner ?? '').trim();
+  });
+
+  protected readonly ownerInitial = computed<string>(() => {
+    const owner = this.owner();
+    return owner ? owner.charAt(0).toUpperCase() : '?';
+  });
+
+  protected readonly ownerByLabel = computed<string>(() => {
+    this.i18n.currentLang();
+    return this.t('sharedPageOwnerBy');
+  });
+
+  protected readonly ownerAriaLabel = computed<string>(() => {
+    const owner = this.owner();
+    if (!owner) {
+      return this.t('sharedPageTitle');
+    }
+    return this.i18n.translateUi('sharedPageOwnerAria', { login: owner });
+  });
+
   protected readonly styleStepToggleLabel = computed<string>(() =>
     this.styleStepExpanded() ? this.t('headerHide') : this.t('headerShow'),
   );

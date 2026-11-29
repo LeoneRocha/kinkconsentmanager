@@ -155,6 +155,8 @@ public sealed class UserKinkChecklistRepositoryTests
         found.Should().NotBeNull();
         found!.ShareToken.Should().Be(token);
         found.Status.Should().Be(ChecklistCompletionStatus.Completed);
+        found.UserKink.Should().NotBeNull();
+        found.UserKink.Login.Should().NotBeNullOrWhiteSpace();
     }
 
     [TestCase(ChecklistCompletionStatus.InProgress, true, true)]

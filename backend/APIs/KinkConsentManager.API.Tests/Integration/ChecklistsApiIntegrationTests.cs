@@ -292,8 +292,10 @@ public sealed class ChecklistsApiIntegrationTests
         publicRes.StatusCode.Should().Be(HttpStatusCode.OK);
         publicBody!.Data!.SchemaVersion.Should().Be("1.0.0");
         publicBody.Data.AnswersJson.Should().Contain("item_safeword_system");
+        publicBody.Data.Owner.Should().Be($"shr_{suffix}");
         publicRaw.Should().NotContain($"shr_{suffix}@example.com");
         publicRaw.Should().NotContain("userKinkId");
+        publicRaw.Should().NotContain("emailHash");
 
         // 6. Regenerate -> novo GUID e token antigo retorna 404
         var regenRes = await SendAuthorizedAsync(

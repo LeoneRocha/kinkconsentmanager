@@ -36,6 +36,7 @@ describe('SharedChecklistApiService', () => {
       answersJson: '{"item_rope":{"primaryScale":"enjoy"}}',
       completedAtUtc: '2026-11-28T12:00:00.000Z',
       updatedAt: '2026-11-28T12:00:00.000Z',
+      owner: 'user.kink',
     };
 
     let result: SharedChecklistPublicDto | undefined;

@@ -46,6 +46,8 @@ export interface SharedChecklistPublicDto {
   readonly answersJson: string;
   readonly completedAtUtc: string | null;
   readonly updatedAt: string;
+  /** Public nick/login of the checklist owner (never email). */
+  readonly owner: string;
 }
 
 export interface RestoredChecklistPayload {

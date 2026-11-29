@@ -419,13 +419,15 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             }
 
             var plainAnswers = _payloadProtector.Unprotect(existing.AnswersJson);
+            var owner = (existing.UserKink?.Login ?? string.Empty).Trim();
             return ServiceResponse<SharedChecklistPublicDto>.Ok(
                 new SharedChecklistPublicDto(
                     existing.SchemaVersion,
                     existing.Language,
                     plainAnswers,
                     existing.CompletedAtUtc,
-                    existing.UpdatedAt),
+                    existing.UpdatedAt,
+                    owner),
                 _validationMessages.GetMessage(
                     ChecklistMessageKeys.ChecklistSharedRetrieved,
                     "Shared checklist retrieved successfully."),

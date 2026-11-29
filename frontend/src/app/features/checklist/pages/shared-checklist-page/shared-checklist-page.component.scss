@@ -41,6 +41,63 @@
     }
   }
 
+  &__owner {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: 0.15rem;
+    padding: 0.55rem 0.85rem 0.55rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid rgba(22, 163, 74, 0.35);
+    background: linear-gradient(
+      135deg,
+      rgba(22, 163, 74, 0.18) 0%,
+      rgba(15, 23, 42, 0.35) 100%
+    );
+  }
+
+  &__owner-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+    background: #16a34a;
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  &__owner-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    min-width: 0;
+  }
+
+  &__owner-by {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: v.$text-muted;
+  }
+
+  &__owner-name {
+    font-size: 1rem;
+    font-weight: 700;
+    color: v.$text-primary;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   &__subtitle,
   &__status-text {
     margin: 0;
@@ -294,6 +351,7 @@
     gap: 0;
 
     &__header,
+    &__owner,
     &__step-section,
     &__status,
     &__preview-heading,

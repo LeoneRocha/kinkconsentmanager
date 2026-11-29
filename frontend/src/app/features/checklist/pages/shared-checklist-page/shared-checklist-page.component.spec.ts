@@ -75,12 +75,17 @@ describe('SharedChecklistPageComponent', () => {
         answersJson: '{"item_rope":{"primaryScale":"enjoy"}}',
         completedAtUtc: '2026-11-28T12:00:00.000Z',
         updatedAt: '2026-11-28T12:00:00.000Z',
+        owner: 'user.kink',
       },
     });
     fixture.detectChanges();
 
     expect(fixture.componentInstance['selectedLayout']()).toBe('classic');
     expect(fixture.componentInstance['status']()).toBe('ready');
+    expect(fixture.componentInstance['owner']()).toBe('user.kink');
+    expect(fixture.nativeElement.querySelector('[data-testid="shared-owner-card"]')?.textContent).toContain(
+      '@user.kink',
+    );
     expect(fixture.nativeElement.querySelector('[data-action="back"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Backup');
     expect(fixture.componentInstance['styleStepExpanded']()).toBe(false);
