@@ -105,7 +105,7 @@
     "shareUrlInputLabel": "Link público somente leitura",
     "shareIncludeLayoutHint": "O link abre por padrão no estilo selecionado acima (quem recebe também pode alternar).",
     "sharedPageTitle": "Checklist Compartilhado",
-    "sharedPageOwnerBy": "Checklist de",
+    "sharedPageOwnerBy": "Nome/Nick:",
     "sharedPageOwnerAria": "Checklist compartilhado por {{login}}",
     "sharedPageReadOnlyBadge": "Visualização somente leitura",
     "sharedPageSubtitle": "Escolha entre Visualização Moderna ou Clássica para ler ou exportar as preferências compartilhadas (salvamento indisponível neste modo).",
