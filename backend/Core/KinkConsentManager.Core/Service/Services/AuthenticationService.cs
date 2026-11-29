@@ -93,40 +93,56 @@ public sealed class AuthenticationService : IAuthenticationService
         RegisterUserKinkRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
-        var validationResult = await _registerValidator.ValidateAsync(request, cancellationToken);
-        if (!validationResult.IsValid)
+        try
         {
-            if (AreAllFailuresUniquenessConflicts(validationResult.Errors))
+            ArgumentNullException.ThrowIfNull(request);
+
+            var validationResult = await _registerValidator.ValidateAsync(request, cancellationToken);
+            if (!validationResult.IsValid)
             {
-                return await BuildConflictResponseAsync<UserKinkDto>(validationResult.Errors, cancellationToken);
+                if (AreAllFailuresUniquenessConflicts(validationResult.Errors))
+                {
+                    return await BuildConflictResponseAsync<UserKinkDto>(validationResult.Errors, cancellationToken);
+                }
+
+                return await BuildValidationErrorResponseAsync<UserKinkDto>(validationResult.Errors, cancellationToken);
             }
 
-            return await BuildValidationErrorResponseAsync<UserKinkDto>(validationResult.Errors, cancellationToken);
+            var email = new Email(request.Email.Trim());
+
+            var passwordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword(request.Password);
+            var user = new UserKink
+            {
+                PasswordHash = passwordHash,
+                IsActive = true
+            };
+            user.SetLogin(request.Login);
+            user.SetEmail(email);
+
+            var persisted = await _userKinkRepository.AddAsync(user, cancellationToken);
+            var dto = _mapper.Map<UserKinkDto>(persisted);
+
+            _logger.LogInfo("UserKink registered successfully with ID {UserKinkId}.", persisted.Id);
+
+            return ServiceResponse<UserKinkDto>.Ok(
+                dto,
+                _validationMessages.GetMessage(AuthenticationMessageKeys.UserRegistered, "User registered successfully."),
+                AuthenticationMessageKeys.UserRegistered,
+                201);
         }
-
-        var email = new Email(request.Email.Trim());
-
-        var passwordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword(request.Password);
-        var user = new UserKink
+        catch (OperationCanceledException)
         {
-            PasswordHash = passwordHash,
-            IsActive = true
-        };
-        user.SetLogin(request.Login);
-        user.SetEmail(email);
-
-        var persisted = await _userKinkRepository.AddAsync(user, cancellationToken);
-        var dto = _mapper.Map<UserKinkDto>(persisted);
-
-        _logger.LogInfo("UserKink registered successfully with ID {UserKinkId}.", persisted.Id);
-
-        return ServiceResponse<UserKinkDto>.Ok(
-            dto,
-            _validationMessages.GetMessage(AuthenticationMessageKeys.UserRegistered, "User registered successfully."),
-            AuthenticationMessageKeys.UserRegistered,
-            201);
+            throw;
+        }
+        catch (ArgumentNullException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error registering UserKink.");
+            return BuildUnexpectedErrorResponse<UserKinkDto>();
+        }
     }
 
     /// <inheritdoc />
@@ -135,48 +151,64 @@ public sealed class AuthenticationService : IAuthenticationService
         string? remoteIp = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
-        var validationResult = await _loginValidator.ValidateAsync(request, cancellationToken);
-        if (!validationResult.IsValid)
+        try
         {
-            return await BuildValidationErrorResponseAsync<LoginResponseDto>(validationResult.Errors, cancellationToken);
+            ArgumentNullException.ThrowIfNull(request);
+
+            var validationResult = await _loginValidator.ValidateAsync(request, cancellationToken);
+            if (!validationResult.IsValid)
+            {
+                return await BuildValidationErrorResponseAsync<LoginResponseDto>(validationResult.Errors, cancellationToken);
+            }
+
+            var user = await AuthenticateUserAsync(request.LoginOrEmail, request.Password, cancellationToken);
+            if (user is null)
+            {
+                _logger.LogWarning("Authentication failed due to invalid credentials or inactive account.");
+                return BuildUnauthorizedResponse<LoginResponseDto>(
+                    AuthenticationMessageKeys.InvalidCredentials,
+                    "Invalid login credentials.");
+            }
+
+            var utcNow = DateTime.UtcNow;
+            user.LastLoginAt = utcNow;
+            await _userKinkRepository.UpdateAsync(user, cancellationToken);
+
+            var (rawRefreshToken, refreshTokenHash) = _jwtTokenService.GenerateSecureRefreshToken();
+            var refreshExpiresAtUtc = CalculateRefreshTokenExpiryUtc(utcNow);
+
+            var refreshTokenEntity = new UserKinkRefreshToken
+            {
+                UserKinkId = user.Id,
+                TokenHash = refreshTokenHash,
+                ExpiresAtUtc = refreshExpiresAtUtc,
+                CreatedByIp = remoteIp
+            };
+            await _refreshTokenRepository.AddAsync(refreshTokenEntity, cancellationToken);
+
+            var accessToken = _jwtTokenService.GenerateAccessToken(user);
+            var loginResponse = BuildLoginResponseDto(user, accessToken, rawRefreshToken, refreshExpiresAtUtc, utcNow);
+
+            _logger.LogInfo("UserKink authenticated successfully with ID {UserKinkId}.", user.Id);
+
+            return ServiceResponse<LoginResponseDto>.Ok(
+                loginResponse,
+                _validationMessages.GetMessage(AuthenticationMessageKeys.LoginSuccessful, "Login successful."),
+                AuthenticationMessageKeys.LoginSuccessful);
         }
-
-        var user = await AuthenticateUserAsync(request.LoginOrEmail, request.Password, cancellationToken);
-        if (user is null)
+        catch (OperationCanceledException)
         {
-            _logger.LogWarning("Authentication failed due to invalid credentials or inactive account.");
-            return BuildUnauthorizedResponse<LoginResponseDto>(
-                AuthenticationMessageKeys.InvalidCredentials,
-                "Invalid login credentials.");
+            throw;
         }
-
-        var utcNow = DateTime.UtcNow;
-        user.LastLoginAt = utcNow;
-        await _userKinkRepository.UpdateAsync(user, cancellationToken);
-
-        var (rawRefreshToken, refreshTokenHash) = _jwtTokenService.GenerateSecureRefreshToken();
-        var refreshExpiresAtUtc = CalculateRefreshTokenExpiryUtc(utcNow);
-
-        var refreshTokenEntity = new UserKinkRefreshToken
+        catch (ArgumentNullException)
         {
-            UserKinkId = user.Id,
-            TokenHash = refreshTokenHash,
-            ExpiresAtUtc = refreshExpiresAtUtc,
-            CreatedByIp = remoteIp
-        };
-        await _refreshTokenRepository.AddAsync(refreshTokenEntity, cancellationToken);
-
-        var accessToken = _jwtTokenService.GenerateAccessToken(user);
-        var loginResponse = BuildLoginResponseDto(user, accessToken, rawRefreshToken, refreshExpiresAtUtc, utcNow);
-
-        _logger.LogInfo("UserKink authenticated successfully with ID {UserKinkId}.", user.Id);
-
-        return ServiceResponse<LoginResponseDto>.Ok(
-            loginResponse,
-            _validationMessages.GetMessage(AuthenticationMessageKeys.LoginSuccessful, "Login successful."),
-            AuthenticationMessageKeys.LoginSuccessful);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error authenticating UserKink login.");
+            return BuildUnexpectedErrorResponse<LoginResponseDto>();
+        }
     }
 
     /// <inheritdoc />
@@ -185,93 +217,109 @@ public sealed class AuthenticationService : IAuthenticationService
         string? remoteIp = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
-        var validationResult = await _refreshTokenValidator.ValidateAsync(request, cancellationToken);
-        if (!validationResult.IsValid)
-        {
-            return await BuildValidationErrorResponseAsync<LoginResponseDto>(validationResult.Errors, cancellationToken);
-        }
-
-        var utcNow = DateTime.UtcNow;
-        var tokenHash = _jwtTokenService.ComputeTokenHash(request.Token.Trim());
-        var existingToken = await _refreshTokenRepository.GetByTokenHashAsync(tokenHash, cancellationToken);
-
-        if (existingToken is null)
-        {
-            return BuildUnauthorizedResponse<LoginResponseDto>(
-                AuthenticationMessageKeys.InvalidRefreshToken,
-                "Refresh token is invalid or expired.");
-        }
-
-        if (existingToken.RevokedAtUtc is not null)
-        {
-            _logger.LogWarning(
-                "Refresh token reuse detected for UserKinkId {UserKinkId}. Revoking all active sessions.",
-                existingToken.UserKinkId);
-
-            await _refreshTokenRepository.RevokeAllActiveByUserKinkIdAsync(
-                existingToken.UserKinkId,
-                utcNow,
-                cancellationToken);
-
-            return BuildUnauthorizedResponse<LoginResponseDto>(
-                AuthenticationMessageKeys.RefreshTokenReused,
-                "Refresh token reuse detected. All active sessions have been revoked.");
-        }
-
-        if (!existingToken.IsActive || existingToken.ExpiresAtUtc <= utcNow)
-        {
-            return BuildUnauthorizedResponse<LoginResponseDto>(
-                AuthenticationMessageKeys.InvalidRefreshToken,
-                "Refresh token is invalid or expired.");
-        }
-
-        var user = existingToken.UserKink ?? await _userKinkRepository.GetByIdAsync(existingToken.UserKinkId, cancellationToken);
-        if (user is null || !user.IsActive)
-        {
-            return BuildUnauthorizedResponse<LoginResponseDto>(
-                AuthenticationMessageKeys.UserInactive,
-                "User account is inactive.");
-        }
-
-        var (newRawRefreshToken, newRefreshTokenHash) = _jwtTokenService.GenerateSecureRefreshToken();
-        var refreshExpiresAtUtc = CalculateRefreshTokenExpiryUtc(utcNow);
-
-        await _transactionExecutor.BeginAsync(cancellationToken);
         try
         {
-            existingToken.RevokedAtUtc = utcNow;
-            existingToken.ReplacedByTokenHash = newRefreshTokenHash;
-            existingToken.Deactivate();
-            await _refreshTokenRepository.UpdateAsync(existingToken, cancellationToken);
+            ArgumentNullException.ThrowIfNull(request);
 
-            var rotatedToken = new UserKinkRefreshToken
+            var validationResult = await _refreshTokenValidator.ValidateAsync(request, cancellationToken);
+            if (!validationResult.IsValid)
             {
-                UserKinkId = user.Id,
-                TokenHash = newRefreshTokenHash,
-                ExpiresAtUtc = refreshExpiresAtUtc,
-                CreatedByIp = remoteIp
-            };
-            await _refreshTokenRepository.AddAsync(rotatedToken, cancellationToken);
+                return await BuildValidationErrorResponseAsync<LoginResponseDto>(validationResult.Errors, cancellationToken);
+            }
 
-            await _transactionExecutor.CommitAsync(cancellationToken);
+            var utcNow = DateTime.UtcNow;
+            var tokenHash = _jwtTokenService.ComputeTokenHash(request.Token.Trim());
+            var existingToken = await _refreshTokenRepository.GetByTokenHashAsync(tokenHash, cancellationToken);
+
+            if (existingToken is null)
+            {
+                return BuildUnauthorizedResponse<LoginResponseDto>(
+                    AuthenticationMessageKeys.InvalidRefreshToken,
+                    "Refresh token is invalid or expired.");
+            }
+
+            if (existingToken.RevokedAtUtc is not null)
+            {
+                _logger.LogWarning(
+                    "Refresh token reuse detected for UserKinkId {UserKinkId}. Revoking all active sessions.",
+                    existingToken.UserKinkId);
+
+                await _refreshTokenRepository.RevokeAllActiveByUserKinkIdAsync(
+                    existingToken.UserKinkId,
+                    utcNow,
+                    cancellationToken);
+
+                return BuildUnauthorizedResponse<LoginResponseDto>(
+                    AuthenticationMessageKeys.RefreshTokenReused,
+                    "Refresh token reuse detected. All active sessions have been revoked.");
+            }
+
+            if (!existingToken.IsActive || existingToken.ExpiresAtUtc <= utcNow)
+            {
+                return BuildUnauthorizedResponse<LoginResponseDto>(
+                    AuthenticationMessageKeys.InvalidRefreshToken,
+                    "Refresh token is invalid or expired.");
+            }
+
+            var user = existingToken.UserKink ?? await _userKinkRepository.GetByIdAsync(existingToken.UserKinkId, cancellationToken);
+            if (user is null || !user.IsActive)
+            {
+                return BuildUnauthorizedResponse<LoginResponseDto>(
+                    AuthenticationMessageKeys.UserInactive,
+                    "User account is inactive.");
+            }
+
+            var (newRawRefreshToken, newRefreshTokenHash) = _jwtTokenService.GenerateSecureRefreshToken();
+            var refreshExpiresAtUtc = CalculateRefreshTokenExpiryUtc(utcNow);
+
+            await _transactionExecutor.BeginAsync(cancellationToken);
+            try
+            {
+                existingToken.RevokedAtUtc = utcNow;
+                existingToken.ReplacedByTokenHash = newRefreshTokenHash;
+                existingToken.Deactivate();
+                await _refreshTokenRepository.UpdateAsync(existingToken, cancellationToken);
+
+                var rotatedToken = new UserKinkRefreshToken
+                {
+                    UserKinkId = user.Id,
+                    TokenHash = newRefreshTokenHash,
+                    ExpiresAtUtc = refreshExpiresAtUtc,
+                    CreatedByIp = remoteIp
+                };
+                await _refreshTokenRepository.AddAsync(rotatedToken, cancellationToken);
+
+                await _transactionExecutor.CommitAsync(cancellationToken);
+            }
+            catch
+            {
+                await _transactionExecutor.RollbackAsync(CancellationToken.None);
+                throw;
+            }
+
+            var accessToken = _jwtTokenService.GenerateAccessToken(user);
+            var loginResponse = BuildLoginResponseDto(user, accessToken, newRawRefreshToken, refreshExpiresAtUtc, utcNow);
+
+            _logger.LogInfo("Refresh token rotated successfully for UserKinkId {UserKinkId}.", user.Id);
+
+            return ServiceResponse<LoginResponseDto>.Ok(
+                loginResponse,
+                _validationMessages.GetMessage(AuthenticationMessageKeys.TokenRefreshed, "Token refreshed successfully."),
+                AuthenticationMessageKeys.TokenRefreshed);
         }
-        catch
+        catch (OperationCanceledException)
         {
-            await _transactionExecutor.RollbackAsync(CancellationToken.None);
             throw;
         }
-
-        var accessToken = _jwtTokenService.GenerateAccessToken(user);
-        var loginResponse = BuildLoginResponseDto(user, accessToken, newRawRefreshToken, refreshExpiresAtUtc, utcNow);
-
-        _logger.LogInfo("Refresh token rotated successfully for UserKinkId {UserKinkId}.", user.Id);
-
-        return ServiceResponse<LoginResponseDto>.Ok(
-            loginResponse,
-            _validationMessages.GetMessage(AuthenticationMessageKeys.TokenRefreshed, "Token refreshed successfully."),
-            AuthenticationMessageKeys.TokenRefreshed);
+        catch (ArgumentNullException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error refreshing authentication token.");
+            return BuildUnexpectedErrorResponse<LoginResponseDto>();
+        }
     }
 
     /// <inheritdoc />
@@ -280,33 +328,49 @@ public sealed class AuthenticationService : IAuthenticationService
         LogoutRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(request);
-
-        var utcNow = DateTime.UtcNow;
-
-        if (request.RevokeAllSessions)
+        try
         {
-            await _refreshTokenRepository.RevokeAllActiveByUserKinkIdAsync(userKinkId, utcNow, cancellationToken);
-        }
-        else if (!string.IsNullOrWhiteSpace(request.RefreshToken))
-        {
-            var tokenHash = _jwtTokenService.ComputeTokenHash(request.RefreshToken.Trim());
-            var token = await _refreshTokenRepository.GetByTokenHashAsync(tokenHash, cancellationToken);
+            ArgumentNullException.ThrowIfNull(request);
 
-            if (token is not null && token.UserKinkId == userKinkId && token.RevokedAtUtc is null)
+            var utcNow = DateTime.UtcNow;
+
+            if (request.RevokeAllSessions)
             {
-                token.RevokedAtUtc = utcNow;
-                token.Deactivate();
-                await _refreshTokenRepository.UpdateAsync(token, cancellationToken);
+                await _refreshTokenRepository.RevokeAllActiveByUserKinkIdAsync(userKinkId, utcNow, cancellationToken);
             }
+            else if (!string.IsNullOrWhiteSpace(request.RefreshToken))
+            {
+                var tokenHash = _jwtTokenService.ComputeTokenHash(request.RefreshToken.Trim());
+                var token = await _refreshTokenRepository.GetByTokenHashAsync(tokenHash, cancellationToken);
+
+                if (token is not null && token.UserKinkId == userKinkId && token.RevokedAtUtc is null)
+                {
+                    token.RevokedAtUtc = utcNow;
+                    token.Deactivate();
+                    await _refreshTokenRepository.UpdateAsync(token, cancellationToken);
+                }
+            }
+
+            _logger.LogInfo("Logout processed for UserKinkId {UserKinkId}.", userKinkId);
+
+            return ServiceResponse<bool>.Ok(
+                true,
+                _validationMessages.GetMessage(AuthenticationMessageKeys.LogoutSuccessful, "Logout successful."),
+                AuthenticationMessageKeys.LogoutSuccessful);
         }
-
-        _logger.LogInfo("Logout processed for UserKinkId {UserKinkId}.", userKinkId);
-
-        return ServiceResponse<bool>.Ok(
-            true,
-            _validationMessages.GetMessage(AuthenticationMessageKeys.LogoutSuccessful, "Logout successful."),
-            AuthenticationMessageKeys.LogoutSuccessful);
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (ArgumentNullException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error processing logout for UserKinkId {UserKinkId}.", userKinkId);
+            return BuildUnexpectedErrorResponse<bool>();
+        }
     }
 
     /// <inheritdoc />
@@ -314,22 +378,34 @@ public sealed class AuthenticationService : IAuthenticationService
         long userKinkId,
         CancellationToken cancellationToken = default)
     {
-        var user = await _userKinkRepository.GetByIdAsync(userKinkId, cancellationToken);
-        if (user is null || !user.IsActive)
+        try
         {
-            return BuildUnauthorizedResponse<UserKinkDto>(
-                AuthenticationMessageKeys.UserInactive,
-                "User account is inactive.");
+            var user = await _userKinkRepository.GetByIdAsync(userKinkId, cancellationToken);
+            if (user is null || !user.IsActive)
+            {
+                return BuildUnauthorizedResponse<UserKinkDto>(
+                    AuthenticationMessageKeys.UserInactive,
+                    "User account is inactive.");
+            }
+
+            var dto = _mapper.Map<UserKinkDto>(user);
+
+            return ServiceResponse<UserKinkDto>.Ok(
+                dto,
+                _validationMessages.GetMessage(
+                    AuthenticationMessageKeys.CurrentUserRetrieved,
+                    "Authenticated user retrieved successfully."),
+                AuthenticationMessageKeys.CurrentUserRetrieved);
         }
-
-        var dto = _mapper.Map<UserKinkDto>(user);
-
-        return ServiceResponse<UserKinkDto>.Ok(
-            dto,
-            _validationMessages.GetMessage(
-                AuthenticationMessageKeys.CurrentUserRetrieved,
-                "Authenticated user retrieved successfully."),
-            AuthenticationMessageKeys.CurrentUserRetrieved);
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error retrieving current UserKinkId {UserKinkId}.", userKinkId);
+            return BuildUnexpectedErrorResponse<UserKinkDto>();
+        }
     }
 
     private async Task<UserKink?> AuthenticateUserAsync(
@@ -497,4 +573,10 @@ public sealed class AuthenticationService : IAuthenticationService
 
         return response;
     }
+
+    private ServiceResponse<T> BuildUnexpectedErrorResponse<T>() =>
+        BuildLocalizedFailResponse<T>(
+            ValidationMessageKeys.Failed,
+            "An unexpected error occurred while processing the request.",
+            500);
 }

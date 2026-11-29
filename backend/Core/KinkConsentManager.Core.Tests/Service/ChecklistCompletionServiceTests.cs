@@ -5,6 +5,7 @@ using KinkConsentManager.Core.Infrastructure.Schemas;
 using KinkConsentManager.Core.Service.Services;
 using Moq;
 using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -24,7 +25,8 @@ public sealed class ChecklistCompletionServiceTests
 
         _catalog = new EmbeddedChecklistSchemaCatalog();
         var validator = new ChecklistCompletionValidator(messagesMock.Object);
-        _sut = new ChecklistCompletionService(_catalog, validator);
+        var loggerMock = new Mock<IAppLogger>();
+        _sut = new ChecklistCompletionService(_catalog, validator, loggerMock.Object);
     }
 
     [Test]

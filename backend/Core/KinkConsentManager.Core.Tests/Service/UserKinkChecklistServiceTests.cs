@@ -73,6 +73,7 @@ public sealed class UserKinkChecklistServiceTests
             (ValidationMessageService)sp.GetRequiredService<IValidationMessageService>());
         services.AddValidatorsFromAssemblyContaining<UpsertUserKinkChecklistRequestValidator>();
         services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
+        services.AddSingleton<IAppLogger>(_ => _loggerMock.Object);
         services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
 
         _serviceProvider = services.BuildServiceProvider();
