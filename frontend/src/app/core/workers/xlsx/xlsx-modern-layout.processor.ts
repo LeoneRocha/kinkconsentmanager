@@ -130,17 +130,32 @@ function resolveModernRoleHeaders(
   };
 }
 
-function appendModernGroupHeader(
-  rows: XlsxRowSpec[],
-  merges: string[],
-  startRow: number,
-  group: XlsxGroupedRows,
-  texts: XlsxLayoutBuildContext['input']['texts'],
-  labels: XlsxLayoutBuildContext['input']['labels'],
-  hasDualRoleColumns: boolean,
-  primaryColumnHeader: string,
-  secondaryColumnHeader: string,
-): number {
+interface ModernGroupRenderParams {
+  readonly rows: XlsxRowSpec[];
+  readonly merges: string[];
+  readonly startRow: number;
+  readonly group: XlsxGroupedRows;
+  readonly texts: XlsxLayoutBuildContext['input']['texts'];
+  readonly labels: XlsxLayoutBuildContext['input']['labels'];
+  readonly hasDualRoleColumns: boolean;
+  readonly primaryColumnHeader: string;
+  readonly secondaryColumnHeader: string;
+  readonly notAnsweredLabel: string;
+  readonly scaleStyleByColor: ReadonlyMap<string, number>;
+}
+
+function appendModernGroupHeader(params: ModernGroupRenderParams): number {
+  const {
+    rows,
+    merges,
+    startRow,
+    group,
+    texts,
+    labels,
+    hasDualRoleColumns,
+    primaryColumnHeader,
+    secondaryColumnHeader,
+  } = params;
   const groupTitle = texts.groups[group.groupId]?.title ?? group.groupTitle;
   let rowIndex = pushMergedRow(
     rows,
@@ -285,16 +300,17 @@ function appendModernTextItemRow(
   merges.push(`B${rowIndex}:C${rowIndex}`);
 }
 
-function appendModernGroupItems(
-  rows: XlsxRowSpec[],
-  merges: string[],
-  startRow: number,
-  group: XlsxGroupedRows,
-  notAnsweredLabel: string,
-  scaleStyleByColor: ReadonlyMap<string, number>,
-  primaryColumnHeader: string,
-  secondaryColumnHeader: string,
-): number {
+function appendModernGroupItems(params: ModernGroupRenderParams): number {
+  const {
+    rows,
+    merges,
+    startRow,
+    group,
+    notAnsweredLabel,
+    scaleStyleByColor,
+    primaryColumnHeader,
+    secondaryColumnHeader,
+  } = params;
   let rowIndex = startRow;
   for (const row of group.rows) {
     if (row.isDualRole) {
@@ -347,28 +363,22 @@ export const modernXlsxLayoutProcessor: XlsxLayoutProcessor = {
       const { primary: primaryColumnHeader, secondary: secondaryColumnHeader } =
         resolveModernRoleHeaders(group, input.texts, groupSchemaMap);
 
-      rowIndex = appendModernGroupHeader(
+      const groupParams: ModernGroupRenderParams = {
         rows,
         merges,
-        rowIndex,
+        startRow: rowIndex,
         group,
-        input.texts,
-        input.labels,
+        texts: input.texts,
+        labels: input.labels,
         hasDualRoleColumns,
         primaryColumnHeader,
         secondaryColumnHeader,
-      );
-
-      rowIndex = appendModernGroupItems(
-        rows,
-        merges,
-        rowIndex,
-        group,
-        input.texts.notAnsweredLabel,
+        notAnsweredLabel: input.texts.notAnsweredLabel,
         scaleStyleByColor,
-        primaryColumnHeader,
-        secondaryColumnHeader,
-      );
+      };
+
+      rowIndex = appendModernGroupHeader(groupParams);
+      rowIndex = appendModernGroupItems({ ...groupParams, startRow: rowIndex });
     }
 
     return {

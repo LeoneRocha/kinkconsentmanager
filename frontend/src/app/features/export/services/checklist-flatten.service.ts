@@ -32,6 +32,17 @@ interface ScaleMatrixRowInput {
   readonly texts: ResolvedPreviewTexts;
 }
 
+interface NonScaleRowInput {
+  readonly groupId: string;
+  readonly groupTitle: string;
+  readonly item: ItemDefinition;
+  readonly itemLabel: string;
+  readonly primaryRoleLabel: string;
+  readonly answer: ItemResponseValue | undefined;
+  readonly texts: ResolvedPreviewTexts;
+  readonly resolveChoiceLabel: (optionKey: string) => string;
+}
+
 function resolveScaleValueLabel(
   scaleId: string | undefined,
   scaleMap: ReadonlyMap<ScaleId, ScaleOption>,
@@ -218,16 +229,17 @@ export class ChecklistFlattenService {
     };
   }
 
-  private buildSingleChoiceRow(
-    groupId: string,
-    groupTitle: string,
-    item: ItemDefinition,
-    itemLabel: string,
-    primaryRoleLabel: string,
-    answer: ItemResponseValue | undefined,
-    texts: ResolvedPreviewTexts,
-    resolveChoiceLabel: (optionKey: string) => string,
-  ): FlattenedChecklistRow {
+  private buildSingleChoiceRow(input: NonScaleRowInput): FlattenedChecklistRow {
+    const {
+      groupId,
+      groupTitle,
+      item,
+      itemLabel,
+      primaryRoleLabel,
+      answer,
+      texts,
+      resolveChoiceLabel,
+    } = input;
     const selected = answer?.selectedOption;
     if (!selected) {
       return this.buildUnansweredRow(
@@ -259,16 +271,17 @@ export class ChecklistFlattenService {
     };
   }
 
-  private buildMultipleChoiceRow(
-    groupId: string,
-    groupTitle: string,
-    item: ItemDefinition,
-    itemLabel: string,
-    primaryRoleLabel: string,
-    answer: ItemResponseValue | undefined,
-    texts: ResolvedPreviewTexts,
-    resolveChoiceLabel: (optionKey: string) => string,
-  ): FlattenedChecklistRow {
+  private buildMultipleChoiceRow(input: NonScaleRowInput): FlattenedChecklistRow {
+    const {
+      groupId,
+      groupTitle,
+      item,
+      itemLabel,
+      primaryRoleLabel,
+      answer,
+      texts,
+      resolveChoiceLabel,
+    } = input;
     const selected = answer?.selectedOptions ?? [];
     if (selected.length === 0) {
       return this.buildUnansweredRow(
@@ -306,15 +319,8 @@ export class ChecklistFlattenService {
     };
   }
 
-  private buildRestrictedTextRow(
-    groupId: string,
-    groupTitle: string,
-    item: ItemDefinition,
-    itemLabel: string,
-    primaryRoleLabel: string,
-    answer: ItemResponseValue | undefined,
-    texts: ResolvedPreviewTexts,
-  ): FlattenedChecklistRow {
+  private buildRestrictedTextRow(input: NonScaleRowInput): FlattenedChecklistRow {
+    const { groupId, groupTitle, item, itemLabel, primaryRoleLabel, answer, texts } = input;
     const rawText = answer?.customText ?? '';
     const isAnswered = rawText.trim().length > 0;
     return {
@@ -339,41 +345,24 @@ export class ChecklistFlattenService {
     answer: ItemResponseValue | undefined,
     texts: ResolvedPreviewTexts,
   ): FlattenedChecklistRow {
-    const resolveChoiceLabel = this.createChoiceLabelResolver(item, texts);
+    const input: NonScaleRowInput = {
+      groupId,
+      groupTitle,
+      item,
+      itemLabel,
+      primaryRoleLabel,
+      answer,
+      texts,
+      resolveChoiceLabel: this.createChoiceLabelResolver(item, texts),
+    };
 
     switch (item.type) {
       case 'single_choice':
-        return this.buildSingleChoiceRow(
-          groupId,
-          groupTitle,
-          item,
-          itemLabel,
-          primaryRoleLabel,
-          answer,
-          texts,
-          resolveChoiceLabel,
-        );
+        return this.buildSingleChoiceRow(input);
       case 'multiple_choice':
-        return this.buildMultipleChoiceRow(
-          groupId,
-          groupTitle,
-          item,
-          itemLabel,
-          primaryRoleLabel,
-          answer,
-          texts,
-          resolveChoiceLabel,
-        );
+        return this.buildMultipleChoiceRow(input);
       case 'restricted_text':
-        return this.buildRestrictedTextRow(
-          groupId,
-          groupTitle,
-          item,
-          itemLabel,
-          primaryRoleLabel,
-          answer,
-          texts,
-        );
+        return this.buildRestrictedTextRow(input);
       case 'scale_matrix':
         return this.buildUnansweredRow(
           groupId,
