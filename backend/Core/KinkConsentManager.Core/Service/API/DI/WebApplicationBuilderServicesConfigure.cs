@@ -64,6 +64,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddValidatorsFromAssemblyContaining<RegisterUserKinkRequestValidator>();
         builder.Services.AddSmartCoreHubMediatRAdapter(typeof(WebApplicationBuilderServicesConfigure).Assembly);
         builder.Services.AddDatabase(builder.Configuration);
+        builder.Services.AddMigrationHistoryProtectionTrigger();
         builder.Services.AddScoped<ISecurityTokenAdapterFactory, SecurityTokenAdapterFactory>();
         builder.Services.AddScoped<IJwtAccessTokenService, JwtAccessTokenService>();
         builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();

@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations;
 using SmartCoreHub.Core.SDK.Service.API.DI.Documentation.Options;
 using SmartCoreHub.Core.SDK.Service.API.DI.Health.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Hosting.Extensions;
@@ -30,7 +31,8 @@ public static class WebApplicationExtensions
         app.UseSdkCorsAndDocumentation(docs, KinkConsentManagerDocumentationOptions.Branding.CreateCors());
 
         app.UseSdkSecurityAndEndpoints<KinkConsentManagerDbContext>();
-        app.InitializeDatabaseAtStartup<KinkConsentManagerDbContext>();
+        var routines = app.Services.GetServices<IDatabaseRoutineDefinition>();
+        app.InitializeDatabaseAtStartup<KinkConsentManagerDbContext>(routines);
         app.UseSdkRequestLogging();
     }
 }
