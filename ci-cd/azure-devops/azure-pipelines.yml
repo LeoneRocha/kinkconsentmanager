@@ -405,6 +405,8 @@ stages:
                 sonar.branch.name=$(sonarBranchName)
                 sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/coverage.opencover.xml
                 sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/*.trx
+                sonar.exclusions=**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**
+                sonar.coverage.exclusions=**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**
 
           - task: DotNetCoreCLI@2
             displayName: 'Build Release da Solution Backend'

@@ -222,7 +222,9 @@ jobs:
             /d:sonar.host.url="https://sonarcloud.io" \
             /d:sonar.token="${SONAR_TOKEN}" \
             /d:sonar.cs.opencover.reportsPaths="${{ env.BACKEND_DIR }}/TestResults/**/coverage.opencover.xml" \
-            /d:sonar.cs.vstest.reportsPaths="${{ env.BACKEND_DIR }}/TestResults/**/*.trx"
+            /d:sonar.cs.vstest.reportsPaths="${{ env.BACKEND_DIR }}/TestResults/**/*.trx" \
+            /d:sonar.exclusions="**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**" \
+            /d:sonar.coverage.exclusions="**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**"
 
       - name: Build Release da Solution Backend
         run: dotnet build "${{ env.BACKEND_SLN }}" -c Release --no-restore

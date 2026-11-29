@@ -132,7 +132,9 @@ ci_backend_build_and_test:
           /d:sonar.host.url="https://sonarcloud.io" \
           /d:sonar.token="$SONAR_TOKEN" \
           /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
-          /d:sonar.cs.vstest.reportsPaths="TestResults/**/*.trx"
+          /d:sonar.cs.vstest.reportsPaths="TestResults/**/*.trx" \
+          /d:sonar.exclusions="**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**" \
+          /d:sonar.coverage.exclusions="**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**"
       fi
     - dotnet build KinkConsentManager.sln -c Release --no-restore
     - dotnet test KinkConsentManager.sln -c Release --no-build --logger "trx;LogFilePrefix=test-results" --results-directory TestResults --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover
