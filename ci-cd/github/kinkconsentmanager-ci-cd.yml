@@ -219,8 +219,8 @@ jobs:
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
-          # Snyk rejeita file=*.sln + --project-name (SNYK-CLI-0004); .csproj permite distinguir FE/BE.
-          args: --file=backend/APIs/KinkConsentManager.API/KinkConsentManager.API.csproj --severity-threshold=high --project-name=kinkconsentmanager-api
+          # Snyk rejeita file=*.sln + --project-name (SNYK-CLI-0004); scan da solution sem project-name.
+          args: --file=backend/KinkConsentManager.sln --severity-threshold=high
 
       - name: SonarCloud — Preparar análise Backend (.NET)
         if: ${{ vars.ENABLE_SONARCLOUD == 'true' && env.SONAR_TOKEN != '' }}

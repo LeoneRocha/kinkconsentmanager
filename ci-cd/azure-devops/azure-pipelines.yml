@@ -378,16 +378,15 @@ stages:
             env:
               NUGET_PACKAGES: '$(nugetCacheFolder)'
 
-          # Snyk CLI rejeita `file=*.sln` + `--project-name` (SNYK-CLI-0004).
-          # Usar o .csproj da API permite `projectName` e separar FE/BE no painel Snyk.
+          # Snyk rejeita file=*.sln + --project-name (SNYK-CLI-0004). Sem projectName o .sln funciona.
+          # Nome no painel vem dos projetos da solution; FE continua com projectName no package.json.
           - task: SnykSecurityScan@1
             displayName: 'Snyk Scan de vulnerabilidades Open Source (Backend)'
             condition: and(succeeded(), eq(lower(variables['enableSnykScan']), 'true'))
             inputs:
               serviceConnectionEndpoint: '$(snykServiceConnection)'
               testType: 'app'
-              targetFile: '$(backendApiProject)'
-              projectName: '$(snykBackendProjectName)'
+              targetFile: '$(backendSln)'
               monitorWhen: 'always'
               additionalArguments: '--severity-threshold=high'
               failOnIssues: $(snykFailOnIssues)
