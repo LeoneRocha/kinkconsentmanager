@@ -25,6 +25,7 @@ using SmartCoreHub.Core.SDK.Service.API.DI.Documentation.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Hosting.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Observability.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Performance.Extensions;
+using SmartCoreHub.Core.SDK.Service.API.DI.Performance.Options;
 using SmartCoreHub.Core.SDK.Service.API.DI.Primitives.Extensions;
 using SmartCoreHub.Core.SDK.Service.DependenciesCollection.Extensions;
 using SmartCoreHub.Core.SDK.Service.Security;
@@ -49,7 +50,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddAspNetCoreApiBasics();
         builder.Services.AddSdkCorePrimitives(includeNullAppLogger: false);
         builder.AddApplicationInsightsIfConfigured();
-        builder.AddApiPerformance();
+        builder.AddApiPerformance(BuildApiPerformanceOptions(builder.Configuration));
         builder.Services.AddForwardedHeadersFromConfiguration(builder.Configuration, builder.Environment);
         builder.Services.AddFileSystemDataProtection(builder.Configuration, builder.Environment);
 
@@ -99,5 +100,18 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddSerilogAppLogger();
         builder.Services.AddKinkConsentManagerMapper();
         builder.Services.ValidateNoCircularDependencies();
+    }
+
+    private static ApiPerformanceOptions BuildApiPerformanceOptions(IConfiguration configuration)
+    {
+        var rateLimitSection = configuration.GetSection("PerformanceTuning:RateLimiting");
+        var permitLimit = rateLimitSection.GetValue("PermitLimit", 100);
+        var windowSeconds = rateLimitSection.GetValue("WindowSeconds", 60);
+
+        return new ApiPerformanceOptions
+        {
+            PermitLimit = permitLimit > 0 ? permitLimit : 100,
+            Window = TimeSpan.FromSeconds(windowSeconds > 0 ? windowSeconds : 60)
+        };
     }
 }
