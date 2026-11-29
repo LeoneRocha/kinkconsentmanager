@@ -1,5 +1,7 @@
 # Conjunto Homologado — Ciclo 2026-11-22 (KinkConsentManager Frontend V1)
 
+> **Histórico:** este ciclo foi supersedido por [2026-11-29-ConjuntoHomologado-Frontend.md](./2026-11-29-ConjuntoHomologado-Frontend.md) (Angular/Material `22.3.0`, Font Awesome `7.3.1`, 377 testes). Mantido apenas como evidência do baseline anterior.
+
 **Data:** 2026-11-22  
 **Guia Genérico Base:** [GuiaGenericoAtualizacaoPacotesFrontend.md](./GuiaGenericoAtualizacaoPacotesFrontend.md)  
 **Guia Específico:** [GuiaAtualizacaoPacotes-KinkConsentManagerUI.md](./GuiaAtualizacaoPacotes-KinkConsentManagerUI.md)  

@@ -262,7 +262,8 @@ describe('pdf-classic-layout.builder (PNG Classic contract)', () => {
       ownerLabel: 'Checklist preenchido por',
     };
     const doc = buildClassicPdfDocumentDefinition(MOCK_SCHEMA, MOCK_ROWS, withOwner);
-    const header = doc.content?.[0] as ContentColumns;
+    const contentBlocks = doc.content as Content[];
+    const header = contentBlocks[0] as ContentColumns;
     const leftStack = (header.columns?.[0] as { stack?: Content[] })?.stack ?? [];
     const serialized = JSON.stringify(leftStack);
     expect(serialized).toContain('Checklist preenchido por');

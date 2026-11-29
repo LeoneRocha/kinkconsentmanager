@@ -95,17 +95,14 @@ describe('SharedChecklistPageComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-layout="modern"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('app-export-actions-toolbar')).toBeNull();
 
-    fixture.nativeElement
-      .querySelector<HTMLButtonElement>('[data-testid="shared-style-step-toggle"]')!
-      .click();
+    const hostEl = fixture.nativeElement as HTMLElement;
+    hostEl.querySelector<HTMLButtonElement>('[data-testid="shared-style-step-toggle"]')!.click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-layout="modern"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-layout="modern"]')).not.toBeNull();
 
-    fixture.nativeElement
-      .querySelector<HTMLButtonElement>('[data-testid="shared-export-step-toggle"]')!
-      .click();
+    hostEl.querySelector<HTMLButtonElement>('[data-testid="shared-export-step-toggle"]')!.click();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-export-actions-toolbar')).not.toBeNull();
+    expect(hostEl.querySelector('app-export-actions-toolbar')).not.toBeNull();
   });
 
   it('should show not found for invalid token without calling API', async () => {

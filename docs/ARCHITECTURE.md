@@ -187,7 +187,7 @@ flowchart TD
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
 
 - **Runner:** **Jest 30** com **`jest-preset-angular` 17** (`setupZonelessTestEnv()`) e **`jest-environment-jsdom`**.
-- **Suíte Verificada (`v1.2.4` — `2026-11-25`):** **73 arquivos `.spec.ts` (73 suítes)**, **301 testes unitários aprovados (100%)**, cobertura global de **91,79% Statements / 91,54% Lines / 92,23% Functions / 75,43% Branches** (`npm.cmd run test:ci`).
+- **Suíte Verificada (`v1.2.4` — `2026-11-29`):** **96 suítes `.spec.ts`**, **377 testes unitários aprovados (100%)**, cobertura global de **89,50% Statements / 89,20% Lines / 90,52% Functions / 72,96% Branches** (`npm.cmd run test:coverage`).
 - **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**66/66** chaves) e Prettier.
 
 ---
@@ -284,7 +284,7 @@ it('should serialize current state into a versioned JSON Blob', async () => {
 - [Diretrizes de Cobertura — KinkConsentManager](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md)
 - [Diretrizes de Code Smells — KinkConsentManager UI](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md)
 - [Guia de Atualização de Pacotes Frontend](./Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md)
-- [Conjunto Homologado Frontend (2026-11-22)](./Frontend/UpdatePackages/2026-11-22-ConjuntoHomologado-Frontend.md)
+- [Conjunto Homologado Frontend (2026-11-29)](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md)
 - [Documento Funcional Auth & Sync](./Backend/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md)
 - [Guia de Variáveis — Azure App Service](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md)
 
@@ -298,14 +298,14 @@ Fontes vivas: [frontend/package.json](../frontend/package.json), [frontend/jest.
 
 | Área | Tecnologia / Versão Declarada |
 | ---- | ----------------------------- |
-| Framework & Runtime | Angular `^22.1.0` (Standalone, Signals, **zoneless**), `@angular/cli` / `@angular/build` `^22.1.2`, Node `24` |
-| Linguagem & Reatividade | TypeScript `~6.0.2` (`strict: true`, `strictTemplates: true`), RxJS `~7.8.0` |
-| Design System & UI | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome Free** `^7.0.1` (SVG + CSS), `sweetalert2` `^11.26.25`, `@popperjs/core` `^2.11.8`, fonte `Nunito`, sistema de 3 temas (`core/themes/`) |
+| Framework & Runtime | Angular `^22.3.0` (Standalone, Signals, **zoneless**), `@angular/cli` / `@angular/build` `^22.3.0`, Node `24` |
+| Linguagem & Reatividade | TypeScript `~6.0.2` (`strict: true`, `strictTemplates: true`), RxJS `~7.8.0`, `tslib` `^2.8.1` |
+| Design System & UI | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome Free** `^7.3.1` (SVG + CSS), `sweetalert2` `^11.26.26`, `@popperjs/core` `^2.11.8`, fonte `Nunito`, sistema de 3 temas (`core/themes/`) |
 | Internacionalização | `@ngx-translate/core` `^18.1.0`, `@ngx-translate/http-loader` `^18.1.0` (`pt-BR`, `en-US`) + `check:i18n` |
 | Segurança & Armazenamento Local | Web Crypto API (AES-GCM 256-bit via `CryptoService`), `BrowserStorageRepository`, `ChecklistAutosaveService` |
 | Web Workers & Exportação Client-Side | Web Worker unificado (`core/workers/`): `html-to-image` `^1.11.13` (PNG), `pdfmake` `^0.3.15` (PDF), XLSX OOXML modular (Moderno & Clássico), `@media print` / `window.print()`, CSV RFC-4180 + BOM, JSON Draft |
 | Testes & Cobertura | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
-| Relatórios de Teste & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.8.1`, SonarCloud (`sonar-project.properties`) |
+| Relatórios de Teste & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud (`sonar-project.properties`) |
 | Infraestrutura & Serving | Docker multi-stage, Nginx Alpine (`nginx.conf` com CSP, `/health` e cache policy), DevContainers |
 
 ### Backend V2 (Implementado)

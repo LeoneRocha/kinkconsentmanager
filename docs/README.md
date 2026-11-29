@@ -9,25 +9,25 @@ Documentação e comentários de contexto ficam em **português**; código, sím
 
 ---
 
-## Stack e Recursos (Baseline `v1.2.4` — `2026-11-25`)
+## Stack e Recursos (Baseline `v1.2.4` — `2026-11-29`)
 
-As versões vivas constam em [frontend/package.json](../frontend/package.json), [Arquitetura — catálogo](./ARCHITECTURE.md#10-catálogo-de-tecnologias-e-recursos) e [Conjunto Homologado Frontend](./Frontend/UpdatePackages/2026-11-22-ConjuntoHomologado-Frontend.md).
+As versões vivas constam em [frontend/package.json](../frontend/package.json), [Arquitetura — catálogo](./ARCHITECTURE.md#10-catálogo-de-tecnologias-e-recursos) e [Conjunto Homologado Frontend](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md).
 
 | Área | O que o repositório usa hoje |
 | ---- | ---------------------------- |
-| Frontend (V1 ativo) | Angular `^22.1.0` (Standalone, Signals, **zoneless**, `OnPush`), TypeScript `~6.0.2`, RxJS `~7.8.0` |
-| Design System, Ícones & Temas | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome Free** `^7.0.1` (SVG + CSS), `sweetalert2` `^11.26.25`, `@popperjs/core` `^2.11.8`, tipografia `Nunito`, sistema modular de **3 temas** (`core/themes/`: *Sóbrio P&B com azul/degradê*, *Claro Vermelho*, *Escuro Vermelho*) com autodetecção inicial de `prefers-color-scheme` e padronização de botões (verde/cinza em formulários; transparente vazado em navegação/entrada) |
+| Frontend (V1 ativo) | Angular `^22.3.0` (Standalone, Signals, **zoneless**, `OnPush`), TypeScript `~6.0.2`, RxJS `~7.8.0` |
+| Design System, Ícones & Temas | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome Free** `^7.3.1` (SVG + CSS), `sweetalert2` `^11.26.26`, `@popperjs/core` `^2.11.8`, tipografia `Nunito`, sistema modular de **3 temas** (`core/themes/`: *Sóbrio P&B com azul/degradê*, *Claro Vermelho*, *Escuro Vermelho*) com autodetecção inicial de `prefers-color-scheme` e padronização de botões (verde/cinza em formulários; transparente vazado em navegação/entrada) |
 | Rotas Modulares & Acessibilidade | `core/routes/app-routes.config.ts` (`/dashboard`, `/checklist`, `/checklist/fill`, `/checklist/export`), `checklistFillGuard`, navegação pelo título `.app-shell__brand-title`, leitor audiovisual por `(focusin)` + Web Speech API + legendas ao vivo + `alt`/`title` em todos os templates |
 | Internacionalização | `@ngx-translate/core` `^18.1.0` e `@ngx-translate/http-loader` `^18.1.0` com `CompositeTranslateLoader` (`pt-BR`, `en-US`, `groups/`, `questions/`), autodetecção inicial do idioma do navegador (`navigator.languages` / `navigator.language`) no `provideAppInitializer` e verificação `npm.cmd run check:i18n` (**66/66** chaves) |
 | Schema, Segurança & Preferências | Schema `checklist-v1.json` com **6 escalas** (`not_applicable` — *Não se aplica*) e metadados `participantRoles` + `groupId` por grupo/pergunta (`ISchemaRepository`) + autosave criptografado Web Crypto AES-GCM (`CryptoService`, `ChecklistAutosaveService`, `BrowserStorageRepository`) + `UserPreferencesRepository`, `ThemeService` e `AccessibilityService` |
 | Web Workers & Exportação Client-Side | Worker unificado (`core/workers/`) com delay configurável por variável de ambiente (`WORKER_LOADING_DELAY_MS`, padrão `3000ms`): **PNG** (`html-to-image` `^1.11.13`), **PDF** (`pdfmake` `^0.3.15`), **XLSX** OOXML modular (layouts Moderno pastel e Clássico paisagem), **Imprimir** (`window.print()` + `@media print`), **JSON Draft** e **CSV** UTF-8 BOM |
 | Camada Genérica CRUD | `ICrudOperations`, `BaseDataService`, `BaseCrudService`, `ICrudRepository`, `BaseCrudRepository`, `API_BASE_URL` |
 | Testes & Cobertura | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0` |
-| Qualidade & Reporters | Prettier `^3.8.1`, SonarCloud (`sonar-project.properties`), `jest-junit`, `jest-sonar`, `jest-stare`, `jest-html-reporter`, `jest-html-reporters` |
+| Qualidade & Reporters | Prettier `^3.10.1`, SonarCloud (`sonar-project.properties`), `jest-junit`, `jest-sonar`, `jest-stare`, `jest-html-reporter`, `jest-html-reporters` |
 | Infraestrutura & Containers | Docker multi-stage ([Dockerfile](../frontend/Dockerfile)), Nginx Alpine com CSP e `/health` ([nginx.conf](../frontend/nginx.conf)), Compose e DevContainers |
 | **Backend (V2)** | .NET 10 + `SmartCoreHub.Core.SDK` + EF Core 9/Supabase — Auth JWT, sync criptografado, share público, `CacheConfig` / `ChecklistSharing:Cache`, Sonar isolado (`backend/sonar-project.properties`) |
 
-**Baseline verificado (`v1.2.4` — `2026-11-25`):** **73 arquivos `.spec.ts`** / **301 testes unitários aprovados (100%)**, cobertura global Jest de **91,79% Statements / 91,54% Lines / 92,23% Functions / 75,43% Branches**, builds `build` e `build:prod` limpos, **66/66** chaves i18n sincronizadas e formatação Prettier verificada.
+**Baseline verificado (`v1.2.4` — `2026-11-29`):** **96 suítes `.spec.ts`** / **377 testes unitários aprovados (100%)**, cobertura global Jest de **89,50% Statements / 89,20% Lines / 90,52% Functions / 72,96% Branches**, builds `build` e `build:prod` limpos e `npm audit --omit=dev` com **0** vulnerabilidades.
 
 ---
 
@@ -110,7 +110,8 @@ As versões vivas constam em [frontend/package.json](../frontend/package.json), 
 | ---- | --------- |
 | Atualização de Pacotes Frontend (Guia Genérico) | [GuiaGenericoAtualizacaoPacotesFrontend.md](./Frontend/UpdatePackages/GuiaGenericoAtualizacaoPacotesFrontend.md) |
 | Atualização de Pacotes (KinkConsentManager UI) | [GuiaAtualizacaoPacotes-KinkConsentManagerUI.md](./Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md) |
-| Conjunto Homologado Frontend (`2026-11-22`) | [2026-11-22-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-22-ConjuntoHomologado-Frontend.md) |
+| Conjunto Homologado Frontend (`2026-11-29`) | [2026-11-29-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) |
+| Conjunto Homologado Frontend (histórico `2026-11-22`) | [2026-11-22-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-22-ConjuntoHomologado-Frontend.md) |
 
 ### Infraestrutura, Testes, CI/CD e Qualidade (`frontend/`, `ci-cd/` e `.devcontainer/`)
 

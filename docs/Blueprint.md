@@ -37,7 +37,7 @@ Aplicação web responsiva (*mobile-first*, largura `100%` em mobile e `90%` em 
 
 ### Frontend (100% Angular na V1)
 * **Framework:** Angular 22 (`Standalone Components`, Signals, execução *zoneless*, TypeScript estrito).
-* **Biblioteca de UI & Ícones:** **Angular Material 22.3** (`MatButtonModule`, `MatButtonToggleModule`, `MatExpansionModule`, `MatSlideToggleModule`, `MatDialog`, `MatSnackBar`, `MatTooltipModule`, etc.), **Font Awesome Free 7** (`fa-solid`), `sweetalert2`, `@popperjs/core` e tipografia `Nunito`.
+* **Biblioteca de UI & Ícones:** **Angular Material `^22.3.0`** (`MatButtonModule`, `MatButtonToggleModule`, `MatExpansionModule`, `MatSlideToggleModule`, `MatDialog`, `MatSnackBar`, `MatTooltipModule`, etc.), **Font Awesome Free `^7.3.1`** (`fa-solid`), `sweetalert2` `^11.26.26`, `@popperjs/core` e tipografia `Nunito`.
 * **Separação Estrita de Arquivos:** Todos os componentes seguem a regra **4+1 arquivos** (`.component.ts`, `.component.html`, `.component.scss`, `.component.spec.ts` e `index.ts`) com `ChangeDetectionStrategy.OnPush`, sem templates ou estilos inline.
 * **Gerenciamento de Estado (Signals + Services Genéricos):**
   * Classe abstrata base **`BaseStateService<T>`** utilizando `signal()` e `computed()` nativos do Angular.

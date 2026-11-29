@@ -3,7 +3,7 @@
 Documento normativo de referência para desenvolvedores e agentes de IA do **KinkConsentManager**.
 Consolida os padrões técnicos, regras de arquitetura, qualidade e governança aplicáveis à base de código atual (V1 Checklist em `frontend/` + Backend V2 em `backend/`).
 
-**Último alinhamento documental:** `2026-11-29` (Frontend Angular 22 + Backend .NET 10 Auth/Sync/Share, cache `ChecklistSharing:Cache`, EF `AsNoTracking`, Sonar monorepo FE/BE isolados, redução de code smells e `R-GOV-GUIDELINES`).
+**Último alinhamento documental:** `2026-11-29` (Frontend Angular/Material `22.3.0` + pacotes FE homologados, Backend .NET 10 Auth/Sync/Share, cache `ChecklistSharing:Cache`, EF `AsNoTracking`, Sonar monorepo FE/BE isolados, redução de code smells e `R-GOV-GUIDELINES`).
 
 ---
 
@@ -113,19 +113,19 @@ kinkconsentmanager/
 | API .NET 10 (Dev) | `dotnet run --project APIs/KinkConsentManager.API` (em `backend/`) | `http://localhost:5xxx` (launchSettings) | Auth / Sync / Share; ver `appsettings.Development.json` |
 | Backend Container | `.devcontainer/backend/` | *conforme compose* | DevContainer alinhado à API |
 
-### 2.3 Stack Homologada (Baseline `2026-11-22`)
+### 2.3 Stack Homologada (Baseline `2026-11-29`)
 
 | Área | Referência |
 | ---- | ---------- |
-| Angular & CLI | Angular `^22.1.0` (Standalone + Signals + **zoneless**), `@angular/build` / `@angular/cli` `^22.1.2` |
-| Linguagem & Reatividade | TypeScript `~6.0.2` (`strict: true`, `strictTemplates: true`), RxJS `~7.8.0` |
-| Design System & UI | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome** `^7.0.1` (`fontawesome-free`, `free-solid-svg-icons`, `free-brands-svg-icons`), `@popperjs/core` `^2.11.8`, `sweetalert2`, fonte `Nunito` |
+| Angular & CLI | Angular `^22.3.0` (Standalone + Signals + **zoneless**), `@angular/build` / `@angular/cli` / `@angular/compiler-cli` `^22.3.0` |
+| Linguagem & Reatividade | TypeScript `~6.0.2` (`strict: true`, `strictTemplates: true`), RxJS `~7.8.0`, `tslib` `^2.8.1` |
+| Design System & UI | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome** `^7.3.1` (`fontawesome-free`, `free-solid-svg-icons`, `free-brands-svg-icons`), `@popperjs/core` `^2.11.8`, `sweetalert2` `^11.26.26`, fonte `Nunito` |
 | Telemetria & Monitoramento | `@microsoft/applicationinsights-web` (lazy-loaded via `TelemetryService` / `TelemetryErrorHandler`, Zero-Knowledge: apenas `AppPageViews`, `AppEvents`, `AppMetrics` e exceções sanitizadas, sem respostas/notas) |
 | Internacionalização | `@ngx-translate/core` `^18.1.0`, `@ngx-translate/http-loader` `^18.1.0` (`pt-BR`, `en-US`) |
-| Exportação & Impressão Client-Side | `html-to-image` `^1.11.13`, `pdfmake` `^0.3.15`, `@types/pdfmake` `^0.3.3`, `@media print` (`window.print()`) |
+| Exportação & Impressão Client-Side | `html-to-image` `^1.11.13`, `pdfmake` `^0.3.15`, `@types/pdfmake` `^0.3.5`, `@media print` (`window.print()`) |
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
-| Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.8.1`, SonarCloud |
-| Runtime Verificado | Node `24.16.0` · npm `11.14.1` · Angular CLI `22.1.2` |
+| Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |
+| Runtime Verificado | Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0` |
 | **Backend** | .NET 10, `SmartCoreHub.Core.SDK`, EF Core 9 + Npgsql/Supabase, NUnit 4, Sonar (`backend/sonar-project.properties`) |
 
 ### 2.4 Escopo Funcional V1 vs. Roadmap V2+
@@ -257,7 +257,7 @@ src/app/features/{feature}/
 └── utils/                   # Helpers puros de domínio/apresentação
 ```
 
-A referência viva de pacotes e versões é [frontend/package.json](../frontend/package.json), documentada e auditada em [Frontend/UpdatePackages/](./Frontend/UpdatePackages/2026-11-22-ConjuntoHomologado-Frontend.md).
+A referência viva de pacotes e versões é [frontend/package.json](../frontend/package.json), documentada e auditada em [2026-11-29-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md).
 
 ---
 
@@ -350,7 +350,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 - [ ] Nenhum `[innerHTML]` inseguro ou vazamento de subscrição RxJS foi introduzido.
 - [ ] `npx.cmd tsc -p tsconfig.app.json --noEmit` e `tsconfig.spec.json` passam com `0` erros.
 - [ ] `npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"` conclui sem violações.
-- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**73/73 suítes · 301/301 testes**).
+- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**96/96 suítes · 377/377 testes**).
 - [ ] `npm.cmd run build:prod` conclui sem erros gerando artefatos e assets esperados.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades em dependências de produção.
 - [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` (FE + BE) permanecem consistentes; variáveis App Service alinhadas a [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
@@ -376,5 +376,5 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 | [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) | Mapa da suíte Jest (evoluída para 41 suítes / 201 testes) e metas de cobertura |
 | [GuiaGenericoAtualizacaoPacotesFrontend.md](./Frontend/UpdatePackages/GuiaGenericoAtualizacaoPacotesFrontend.md) | Processo genérico de governança e atualização de pacotes npm |
 | [GuiaAtualizacaoPacotes-KinkConsentManagerUI.md](./Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md) | Procedimento operacional de atualização de blocos Angular/Material/Jest no projeto |
-| [2026-11-22-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-22-ConjuntoHomologado-Frontend.md) | Baseline homologado de versões, build prod, testes Jest e `npm audit` |
+| [2026-11-29-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) | Baseline homologado de versões, build prod, testes Jest e `npm audit` |
 | [frontend/README.md](../frontend/README.md) | Guia rápido do pacote Angular CLI e comandos locais |

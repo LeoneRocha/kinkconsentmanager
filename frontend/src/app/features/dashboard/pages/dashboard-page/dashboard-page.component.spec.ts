@@ -214,7 +214,7 @@ describe('DashboardPageComponent', () => {
     checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
 
     const auth = TestBed.inject(AuthService);
-    auth.login({ identifier: 'user.kink', password: 'Password1!' }).subscribe();
+    auth.login({ loginOrEmail: 'user.kink', password: 'Password1!' }).subscribe();
     const loginReq = httpMock.expectOne('https://api.example.test/api/v1/auth/login');
     loginReq.flush({ isSuccess: true, statusCode: 200, data: loginPayload });
     await fixture.whenStable();

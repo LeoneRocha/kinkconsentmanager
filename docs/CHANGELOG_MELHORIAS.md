@@ -6,17 +6,17 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
-## 1. Visão Geral da Base Atual (`v1.2.4` — `2026-11-25`)
+## 1. Visão Geral da Base Atual (`v1.2.4` — `2026-11-29`)
 
-- **Aplicação:** SPA **100% client-side** em Angular `^22.1.0` (componentes standalone, Signals, `OnPush`, zoneless) com TypeScript `~6.0.2`.
-- **Interface & Ícones:** `@angular/material` `^22.3.0`, `@angular/cdk` `^22.3.0`, `@fortawesome/fontawesome-free` `^7.0.1` (`@fortawesome/free-solid-svg-icons`, `@fortawesome/free-brands-svg-icons`), `sweetalert2` `^11.26.25`, `@popperjs/core` `^2.11.8` e fonte arredondada `Nunito`.
+- **Aplicação:** SPA **100% client-side** em Angular `^22.3.0` (componentes standalone, Signals, `OnPush`, zoneless) com TypeScript `~6.0.2`.
+- **Interface & Ícones:** `@angular/material` `^22.3.0`, `@angular/cdk` `^22.3.0`, `@fortawesome/fontawesome-free` `^7.3.1` (`@fortawesome/free-solid-svg-icons`, `@fortawesome/free-brands-svg-icons`), `sweetalert2` `^11.26.26`, `@popperjs/core` `^2.11.8` e fonte arredondada `Nunito`.
 - **Temas:** arquitetura modular baseada em tokens (`core/themes/`) com **3 presets fixos** selecionáveis no cabeçalho (**Sóbrio Preto & Branco com azul e degradê**, **Claro Vermelho** e **Escuro Vermelho**), autodetecção inicial do tema do dispositivo/navegador (`prefers-color-scheme`) quando não há escolha salva e base preparada para customização futura pelo usuário.
 - **Botões Padronizados:** botões de formulário e ação seguem verde quando habilitados (`--kcm-btn-enabled-*`) e cinza quando desabilitados (`--kcm-btn-disabled-*`) em todos os temas (mudando apenas em Alto Contraste WCAG AAA), enquanto botões de navegação e entrada (*Voltar ao Checklist*, *Começar neste modo →*, *Importar JSON* e *Acessar Checklist →*) adotam estilo transparente e vazado alinhado ao tema ativo.
 - **Rotas Modulares:** `/dashboard` (padrão), `/checklist` (escolha de modo), `/checklist/fill` (preenchimento protegido por `checklistFillGuard`) e `/checklist/export` (prévia e exportação).
 - **Schema & Internacionalização:** `checklist-v1.json` com **6 escalas** (incluindo **`not_applicable` — *Não se aplica***) + metadados **`participantRoles`** e **`groupId`** em todos os grupos e perguntas preparando futuros questionários específicos; `@ngx-translate/core` `^18.1.0` com autodetecção inicial do idioma do navegador (`navigator.languages` / `navigator.language`) via `provideAppInitializer`, dicionários de interface (`{pt-BR,en-US}.json`), grupos (`groups/`) e questões/opções (`questions/`) isolados — **66/66** chaves estáticas de UI sincronizadas via `npm.cmd run check:i18n`.
 - **Web Workers, Exportação & Impressão:** Web Worker unificado em `core/workers/` (`pdfmake` `^0.3.15` vetorial, **XLSX OOXML nativo** com layouts Moderno e Clássico desacoplados, **CSV** RFC-4180 + BOM e validação de rascunho **JSON Draft**), além de `html-to-image` `^1.11.13` (PNG), modo nativo de impressão (`window.print()` + `@media print`) e delay configurável por variável de ambiente (`WORKER_LOADING_DELAY_MS`, padrão `3000ms`).
 - **Acessibilidade Audiovisual:** `AccessibilityService` (leitura por foco `(focusin)` + Web Speech API + legendas visuais ao vivo + WCAG AAA), `alt` traduzido em imagens e `[attr.title]` padronizado nos templates HTML.
-- **Testes:** Jest `^30.5.2` + `jest-preset-angular` `^17.0.3` + `jsdom` `^28.0.0` — **73 suítes aprovadas (73/73)** e **301 testes aprovados (301/301)**.
+- **Testes:** Jest `^30.5.2` + `jest-preset-angular` `^17.0.3` + `jsdom` `^28.0.0` — **96 suítes aprovadas (96/96)** e **377 testes aprovados (377/377)**.
 
 ---
 
@@ -179,23 +179,33 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
-## 9. Backend V2, Qualidade Sonar e Cache de Share (`2026-11-29`)
+## 9. Atualização de Pacotes Frontend (`2026-11-29`)
 
-### 9.1 API .NET 10 — Auth, Sync e Compartilhamento Público
+- **Angular alinhado em `22.3.0`:** `@angular/core` / `common` / `compiler` / `forms` / `platform-browser` / `router` / `compiler-cli` / `cli` / `build` / `material` / `cdk` declarados em `^22.3.0` (último estável no npm; tag GitHub `22.3.1` ainda sem publish).
+- **Demais bumps seguros:** Font Awesome `^7.3.1`, `sweetalert2` `^11.26.26`, Prettier `^3.10.1`, `@types/node` `^26.6.11`, `@types/pdfmake` `^0.3.5`, `tslib` `^2.8.1`.
+- **Travas mantidas:** TypeScript `~6.0.2` (peer do compiler-cli; **não** TS 7), `jsdom` `^28.0.0` (não subir para 31 neste ciclo).
+- **Validação:** `tsc` app/spec `0` erros, `test:coverage` **377/377**, `build:prod` OK, `npm audit --omit=dev` **0** vulnerabilidades.
+- **Evidência:** [2026-11-29-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md).
+
+---
+
+## 10. Backend V2, Qualidade Sonar e Cache de Share (`2026-11-29`)
+
+### 10.1 API .NET 10 — Auth, Sync e Compartilhamento Público
 - **Backend ativo em `backend/`:** solução `KinkConsentManager.sln` (.NET 10) com API REST v1 (Auth JWT HS512, upsert/get checklist criptografado, generate/revoke share token e rota pública `[AllowAnonymous]` por token).
 - **Privacidade em repouso:** `AnswersJson` comprimido (Zstd) + AES-256-GCM via `ChecklistProtection` / `SmartCoreHub.Core.SDK`.
 - **Variáveis de ambiente:** mapeamento completo App Service ↔ `appsettings.json` em [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md), incluindo `CacheConfig`, `ChecklistSharing:Cache` e `PerformanceTuning`.
 
-### 9.2 Cache em Memória do Share Público
+### 10.2 Cache em Memória do Share Público
 - **`ICacheService` (provider Memory)** via `AddSdkCachingFromConfiguration` e seção `CacheConfig`.
 - **`ISharedChecklistCacheService`:** serviço dedicado (`SharedChecklistCacheService`) para TryGet/Set/Invalidate; repositório só consulta o banco; `UserKinkChecklistService` orquestra o cache.
 - **`ChecklistSharing:Cache`:** `Enabled` + `ExpirationMinutes` (padrão `5`); chave `checklist:share:{token}`; invalidação em upsert / revoke / regenerate / delete.
 - Entrada serializável `SharedChecklistCacheEntry` (evita cache de entidades EF rastreadas).
 
-### 9.3 EF Core — `AsNoTracking` / `AsNoTrackingWithIdentityResolution`
+### 10.3 EF Core — `AsNoTracking` / `AsNoTrackingWithIdentityResolution`
 - Leituras de repositório passam a usar `AsNoTracking` (ou `AsNoTrackingWithIdentityResolution` em grafos); deletes/revokes mantêm tracking onde o EF exige identidade.
 
-### 9.4 Sonar Monorepo e Redução de Code Smells
+### 10.4 Sonar Monorepo e Redução de Code Smells
 - **Escopos isolados:** `frontend/sonar-project.properties` e `backend/sonar-project.properties` com `projectBaseDir` / `sources` separados no CI (Azure DevOps, GitHub, GitLab).
 - **Frontend:** redução de complexidade cognitiva e excesso de parâmetros em workers (`draft-import`, `pdf-*`, `xlsx-*`, flatten) via extração de funções e objetos de parâmetros.
 - **Backend:** smells Sonar (S3776, S107, etc.) mitigados com `DependenciesCollection` (`AuthenticationServiceDependencies`), `Assert.Multiple` / `EnterMultipleScope`, `[GeneratedRegex]`, Mapperly sem herança desnecessária, constantes estáticas e helpers de pooling.
