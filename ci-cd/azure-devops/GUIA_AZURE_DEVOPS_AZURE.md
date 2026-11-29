@@ -217,6 +217,9 @@ O arquivo [`azure-pipelines.yml`](./azure-pipelines.yml) referencia explicitamen
 | App Service Backend | `azureBackendWebAppUrl` | Não *(Opcional)* | `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net` | Não | URL padrão do Backend usada no smoke test `/health` pós-deploy |
 | URL / Smoke Test | `AZURE_BACKEND_WEBAPP_URL` | Não *(Opcional)* | *(fallback para `azureBackendWebAppUrl`)* | Não | Sobrescreve `azureBackendWebAppUrl` no script de smoke test `/health` do Backend |
 | Infraestrutura | `sonarOrganization` | Não *(Opcional)* | `lionscorp` | Não | Organização no SonarCloud (já possui default no YAML) |
+| Infraestrutura | `sonarBranchName` | Não *(Opcional)* | `$(Build.SourceBranchName)` *(ex.: `main`)* | Não | Branch enviada na análise do SonarCloud (`sonar.branch.name` em `SonarCloudPrepare@3`) |
+| Infraestrutura | `snykFrontendProjectName` | Não *(Opcional)* | `kinkconsentmanager-ui` | Não | Nome do projeto Frontend no painel do Snyk (`SnykSecurityScan@1`) |
+| Infraestrutura | `snykBackendProjectName` | Não *(Opcional)* | `kinkconsentmanager-api` | Não | Nome do projeto Backend no painel do Snyk (`SnykSecurityScan@1`) |
 | Infraestrutura | `dockerImageRepository` | Não *(Opcional)* | `leonecr/kinkconsentmanager-ui` | Não | Repositório da imagem Docker publicada em `CD_Docker_Image` (Frontend) |
 | Infraestrutura | `backendDockerImageRepository` | Não *(Opcional)* | `leonecr/kinkconsentmanager-api` | Não | Repositório da imagem Docker publicada em `CD_Docker_Image_Backend` (Backend) |
 | Caminho | `frontendDir` | Não *(Opcional)* | `$(Build.SourcesDirectory)/frontend` | Não | Diretório de trabalho do Angular (já possui default no YAML) |

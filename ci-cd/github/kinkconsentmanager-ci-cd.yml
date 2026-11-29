@@ -103,14 +103,14 @@ jobs:
         continue-on-error: true
         run: npm audit --audit-level=high --omit=dev
 
-      - name: Snyk Security Scan (opcional se habilitado e SNYK_TOKEN configurado)
+      - name: Snyk Security Scan — Frontend (opcional se habilitado e SNYK_TOKEN configurado)
         if: ${{ vars.ENABLE_SNYK_SCAN == 'true' && env.SNYK_TOKEN != '' }}
         uses: snyk/actions/node@master
         continue-on-error: ${{ vars.SNYK_FAIL_ON_ISSUES != 'true' }}
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
-          args: --file=frontend/package.json --severity-threshold=high
+          args: --file=frontend/package.json --severity-threshold=high --project-name=kinkconsentmanager-ui
 
       - name: Build de produção Angular (build:prod)
         working-directory: ${{ env.FRONTEND_DIR }}
@@ -151,6 +151,7 @@ jobs:
             -Dsonar.projectKey=${{ vars.SONAR_FRONTEND_PROJECT_KEY || 'lionscorp_kinkconsentmanager-ui' }}
             -Dsonar.projectName=${{ vars.SONAR_FRONTEND_PROJECT_NAME || 'kinkconsentmanager-ui' }}
             -Dsonar.projectVersion=${{ vars.SONAR_FRONTEND_PROJECT_VERSION || '1.0.0' }}
+            -Dsonar.branch.name=${{ github.ref_name || 'main' }}
 
       - name: Aguardar Quality Gate do SonarCloud
         if: ${{ success() && vars.ENABLE_SONARCLOUD == 'true' && env.SONAR_TOKEN != '' }}
@@ -193,6 +194,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 
     steps:
       - name: Checkout completo do repositório
@@ -210,6 +212,15 @@ jobs:
       - name: Restore da Solution Backend (KinkConsentManager.sln)
         run: dotnet restore "${{ env.BACKEND_SLN }}"
 
+      - name: Snyk Security Scan — Backend (opcional se habilitado e SNYK_TOKEN configurado)
+        if: ${{ vars.ENABLE_SNYK_SCAN == 'true' && env.SNYK_TOKEN != '' }}
+        uses: snyk/actions/dotnet@master
+        continue-on-error: ${{ vars.SNYK_FAIL_ON_ISSUES != 'true' }}
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --file=backend/KinkConsentManager.sln --severity-threshold=high --project-name=kinkconsentmanager-api
+
       - name: SonarCloud — Preparar análise Backend (.NET)
         if: ${{ vars.ENABLE_SONARCLOUD == 'true' && env.SONAR_TOKEN != '' }}
         run: |
@@ -219,6 +230,7 @@ jobs:
             /k:"${{ vars.SONAR_BACKEND_PROJECT_KEY || 'lionscorp_kinkconsentmanager-api' }}" \
             /n:"${{ vars.SONAR_BACKEND_PROJECT_NAME || 'kinkconsentmanager-api' }}" \
             /v:"${{ vars.SONAR_BACKEND_PROJECT_VERSION || '1.0.0' }}" \
+            /d:sonar.branch.name="${{ github.ref_name || 'main' }}" \
             /d:sonar.host.url="https://sonarcloud.io" \
             /d:sonar.token="${SONAR_TOKEN}" \
             /d:sonar.cs.opencover.reportsPaths="${{ env.BACKEND_DIR }}/TestResults/**/coverage.opencover.xml" \

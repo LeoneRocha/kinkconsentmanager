@@ -128,6 +128,7 @@ ci_backend_build_and_test:
           /k:"$SONAR_BACKEND_PROJECT_KEY" \
           /n:"$SONAR_BACKEND_PROJECT_NAME" \
           /v:"$SONAR_BACKEND_PROJECT_VERSION" \
+          /d:sonar.branch.name="${CI_COMMIT_REF_NAME}" \
           /d:sonar.host.url="https://sonarcloud.io" \
           /d:sonar.token="$SONAR_TOKEN" \
           /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
@@ -175,7 +176,7 @@ ci_npm_audit:
       fi
     - npm audit --audit-level=high --omit=dev
 
-ci_snyk_scan:
+ci_snyk_scan_frontend:
   stage: quality_security
   image: snyk/snyk:node
   needs: []
@@ -184,9 +185,24 @@ ci_snyk_scan:
   script:
     - |
       if [ "$SNYK_FAIL_ON_ISSUES" = "true" ]; then
-        snyk test --file="${FRONTEND_DIR}/package.json" --severity-threshold=high
+        snyk test --file="${FRONTEND_DIR}/package.json" --severity-threshold=high --project-name=kinkconsentmanager-ui
       else
-        snyk test --file="${FRONTEND_DIR}/package.json" --severity-threshold=high || true
+        snyk test --file="${FRONTEND_DIR}/package.json" --severity-threshold=high --project-name=kinkconsentmanager-ui || true
+      fi
+
+ci_snyk_scan_backend:
+  stage: quality_security
+  image: snyk/snyk:dotnet
+  needs: []
+  rules:
+    - if: '$ENABLE_SNYK_SCAN == "true" && $SNYK_TOKEN'
+  script:
+    - |
+      dotnet restore "${BACKEND_SLN}"
+      if [ "$SNYK_FAIL_ON_ISSUES" = "true" ]; then
+        snyk test --file="${BACKEND_SLN}" --severity-threshold=high --project-name=kinkconsentmanager-api
+      else
+        snyk test --file="${BACKEND_SLN}" --severity-threshold=high --project-name=kinkconsentmanager-api || true
       fi
 
 ci_sonarcloud:
@@ -205,7 +221,7 @@ ci_sonarcloud:
     paths:
       - .sonar/cache
   script:
-    - sonar-scanner -Dproject.settings=frontend/sonar-project.properties -Dsonar.organization="$SONAR_ORGANIZATION" -Dsonar.projectKey="$SONAR_FRONTEND_PROJECT_KEY" -Dsonar.projectName="$SONAR_FRONTEND_PROJECT_NAME" -Dsonar.projectVersion="$SONAR_FRONTEND_PROJECT_VERSION" -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
+    - sonar-scanner -Dproject.settings=frontend/sonar-project.properties -Dsonar.organization="$SONAR_ORGANIZATION" -Dsonar.projectKey="$SONAR_FRONTEND_PROJECT_KEY" -Dsonar.projectName="$SONAR_FRONTEND_PROJECT_NAME" -Dsonar.projectVersion="$SONAR_FRONTEND_PROJECT_VERSION" -Dsonar.branch.name="${CI_COMMIT_REF_NAME}" -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
 
 # ==============================================================================
 # ESTÁGIO 3A — CD Frontend: Build, Smoke Test & Push da Imagem Docker (sem aprovação)
@@ -280,7 +296,9 @@ cd_approval_production:
     - job: ci_backend_build_and_test
     - job: ci_sonarcloud
       optional: true
-    - job: ci_snyk_scan
+    - job: ci_snyk_scan_frontend
+      optional: true
+    - job: ci_snyk_scan_backend
       optional: true
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" && $REQUIRE_CD_APPROVAL != "false" && ($ENABLE_FRONTEND_AZURE_DEPLOY == "true" || $ENABLE_BACKEND_AZURE_DEPLOY == "true" || $ENABLE_DOCKER_PUBLISH == "true" || $ENABLE_BACKEND_DOCKER_PUBLISH == "true")'

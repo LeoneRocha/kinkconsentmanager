@@ -48,6 +48,8 @@ variables:
   # Defaults sobrescrevíveis via Variable Group `kinkconsentmanager-ci-vars` ou Variáveis da Pipeline:
   - name: sonarOrganization
     value: 'lionscorp'
+  - name: sonarBranchName
+    value: '$(Build.SourceBranchName)'
   - name: sonarFrontendProjectKey
     value: 'lionscorp_kinkconsentmanager-ui'
   - name: sonarFrontendProjectName
@@ -60,6 +62,10 @@ variables:
     value: 'kinkconsentmanager-api'
   - name: sonarBackendProjectVersion
     value: '1.0.0'
+  - name: snykFrontendProjectName
+    value: 'kinkconsentmanager-ui'
+  - name: snykBackendProjectName
+    value: 'kinkconsentmanager-api'
   - name: azureWebAppName
     value: 'kinkconsentmanagerapp'
   - name: azureWebAppType
@@ -195,12 +201,14 @@ stages:
               customCommand: 'audit --audit-level=high --omit=dev'
 
           - task: SnykSecurityScan@1
-            displayName: 'Snyk Scan de vulnerabilidades Open Source'
+            displayName: 'Snyk Scan de vulnerabilidades Open Source (Frontend)'
             condition: and(succeeded(), eq(lower(variables['enableSnykScan']), 'true'))
             inputs:
               serviceConnectionEndpoint: '$(snykServiceConnection)'
               testType: 'app'
               targetFile: '$(frontendDir)/package.json'
+              projectName: '$(snykFrontendProjectName)'
+              monitorWhen: 'always'
               additionalArguments: '--severity-threshold=high'
               failOnIssues: $(snykFailOnIssues)
 
@@ -301,6 +309,7 @@ stages:
                 sonar.projectKey=$(sonarFrontendProjectKey)
                 sonar.projectName=$(sonarFrontendProjectName)
                 sonar.projectVersion=$(sonarFrontendProjectVersion)
+                sonar.branch.name=$(sonarBranchName)
 
           - task: SonarCloudAnalyze@3
             displayName: 'SonarCloud — Executar análise de código e cobertura'
@@ -325,6 +334,7 @@ stages:
                 echo "nodeVersion=$(nodeVersion)"
                 echo "useLegacyPeerDeps=$(useLegacyPeerDeps)"
                 echo "enableSonarCloud=$(enableSonarCloud)"
+                echo "sonarBranchName=$(sonarBranchName)"
                 echo "enableSnykScan=$(enableSnykScan)"
                 echo "enableDockerBuildPush=$NORMALIZED_DOCKER_BUILD_PUSH"
                 echo "enableDockerPublish=$NORMALIZED_DOCKER_PUBLISH"
@@ -368,6 +378,18 @@ stages:
             env:
               NUGET_PACKAGES: '$(nugetCacheFolder)'
 
+          - task: SnykSecurityScan@1
+            displayName: 'Snyk Scan de vulnerabilidades Open Source (Backend)'
+            condition: and(succeeded(), eq(lower(variables['enableSnykScan']), 'true'))
+            inputs:
+              serviceConnectionEndpoint: '$(snykServiceConnection)'
+              testType: 'app'
+              targetFile: '$(backendSln)'
+              projectName: '$(snykBackendProjectName)'
+              monitorWhen: 'always'
+              additionalArguments: '--severity-threshold=high'
+              failOnIssues: $(snykFailOnIssues)
+
           - task: SonarCloudPrepare@3
             displayName: 'SonarCloud — Preparar análise Backend (.NET)'
             condition: and(succeeded(), eq(lower(variables['enableSonarCloud']), 'true'))
@@ -379,6 +401,7 @@ stages:
               projectName: '$(sonarBackendProjectName)'
               projectVersion: '$(sonarBackendProjectVersion)'
               extraProperties: |
+                sonar.branch.name=$(sonarBranchName)
                 sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/coverage.opencover.xml
                 sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/*.trx
 
@@ -509,6 +532,8 @@ stages:
                 NORMALIZED_BACKEND_DOCKER_PUBLISH=$(echo "$(enableBackendDockerPublish)" | tr '[:upper:]' '[:lower:]')
                 NORMALIZED_BACKEND_AZURE=$(echo "$(enableBackendAzureDeploy)" | tr '[:upper:]' '[:lower:]')
                 echo "dotnetVersion=$(dotnetVersion)"
+                echo "sonarBranchName=$(sonarBranchName)"
+                echo "enableSnykScan=$(enableSnykScan)"
                 echo "enableBackendDockerBuildPush=$NORMALIZED_BACKEND_DOCKER_BUILD_PUSH"
                 echo "enableBackendDockerPublish=$NORMALIZED_BACKEND_DOCKER_PUBLISH"
                 echo "enableBackendAzureDeploy=$NORMALIZED_BACKEND_AZURE"

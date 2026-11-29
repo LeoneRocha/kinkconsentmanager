@@ -93,12 +93,15 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | Nome da Variável | Valor Padrão no YAML | Obrigatória Cadastrar? | Finalidade |
 | --- | --- | --- | --- |
 | `sonarOrganization` | `lionscorp` | Não *(Opcional)* | Organização do SonarCloud passada a `SonarCloudPrepare@3` (Frontend e Backend) |
+| `sonarBranchName` | `$(Build.SourceBranchName)` *(ex.: `main`)* | Não *(Opcional)* | Branch alvo da análise no SonarCloud (`sonar.branch.name` em `SonarCloudPrepare@3`) |
 | `sonarFrontendProjectKey` | `lionscorp_kinkconsentmanager-ui` | Não *(Opcional)* | **Project Key** do SonarCloud para o **Frontend** (`sonar.projectKey`) — sobrescreve `sonar-project.properties` |
 | `sonarFrontendProjectName` | `kinkconsentmanager-ui` | Não *(Opcional)* | **Project Name** do SonarCloud para o **Frontend** (`sonar.projectName`) — sobrescreve `sonar-project.properties` |
 | `sonarFrontendProjectVersion` | `1.0.0` | Não *(Opcional)* | **Project Version** do SonarCloud para o **Frontend** (`sonar.projectVersion`) — sobrescreve `sonar-project.properties` |
 | `sonarBackendProjectKey` | `lionscorp_kinkconsentmanager-api` | Não *(Opcional)* | **Project Key** do SonarCloud para o **Backend (.NET)** (`projectKey` em `SonarCloudPrepare@3`) |
 | `sonarBackendProjectName` | `kinkconsentmanager-api` | Não *(Opcional)* | **Project Name** do SonarCloud para o **Backend (.NET)** (`projectName` em `SonarCloudPrepare@3`) |
 | `sonarBackendProjectVersion` | `1.0.0` | Não *(Opcional)* | **Project Version** do SonarCloud para o **Backend (.NET)** (`projectVersion` em `SonarCloudPrepare@3`) |
+| `snykFrontendProjectName` | `kinkconsentmanager-ui` | Não *(Opcional)* | **Project Name** no Snyk para o **Frontend** (`projectName` em `SnykSecurityScan@1`) |
+| `snykBackendProjectName` | `kinkconsentmanager-api` | Não *(Opcional)* | **Project Name** no Snyk para o **Backend (.NET)** (`projectName` em `SnykSecurityScan@1`) |
 | `snykFailOnIssues` | `false` | Não *(Opcional)* | **Fail build if Snyk finds issues** (`failOnIssues` em `SnykSecurityScan@1`): `true` falha/para a pipeline se o Snyk detectar vulnerabilidades; `false` permite prosseguir |
 | `dockerImageRepository` | `leonecr/kinkconsentmanager-ui` | Não *(Opcional)* | Repositório da imagem Docker do Frontend em `CD_Docker_Image` |
 | `backendDockerImageRepository` | `leonecr/kinkconsentmanager-api` | Não *(Opcional)* | Repositório da imagem Docker do Backend em `CD_Docker_Image_Backend` |
