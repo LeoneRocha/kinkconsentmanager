@@ -262,7 +262,7 @@ export class QuickFillWizardModalComponent {
 
   protected readonly currentScaleId = computed<ScaleId | undefined>(() => {
     const step = this.currentStep();
-    if (!step || step.itemType !== 'scale_matrix' || !step.roleField) {
+    if (step?.itemType !== 'scale_matrix' || !step.roleField) {
       return undefined;
     }
     return this.getStepScaleId(step);
@@ -270,7 +270,7 @@ export class QuickFillWizardModalComponent {
 
   protected readonly currentChoiceOptions = computed<readonly QuickFillChoiceOption[]>(() => {
     const step = this.currentStep();
-    if (!step || (step.itemType !== 'single_choice' && step.itemType !== 'multiple_choice')) {
+    if (step?.itemType !== 'single_choice' && step?.itemType !== 'multiple_choice') {
       return [];
     }
     const texts = this.texts();
@@ -419,29 +419,8 @@ export class QuickFillWizardModalComponent {
       return;
     }
 
-    const shortcutIndex = parseShortcutIndex(event);
-    if (shortcutIndex !== null) {
-      if (step.itemType === 'scale_matrix') {
-        const targetScale = this.orderedScales()[shortcutIndex];
-        if (targetScale) {
-          event.preventDefault();
-          this.selectScale(this.getScaleValue(targetScale));
-        }
-        return;
-      }
-
-      if (step.itemType === 'single_choice' || step.itemType === 'multiple_choice') {
-        const targetOption = this.currentChoiceOptions()[shortcutIndex];
-        if (targetOption) {
-          event.preventDefault();
-          if (step.itemType === 'single_choice') {
-            this.selectSingleOption(targetOption.value);
-          } else {
-            this.toggleMultipleOption(targetOption.value);
-          }
-        }
-        return;
-      }
+    if (this.tryApplyStepShortcut(event, step)) {
+      return;
     }
 
     if (isClearShortcut(event)) {
@@ -450,6 +429,44 @@ export class QuickFillWizardModalComponent {
       return;
     }
 
+    this.applyArrowNavigation(event);
+  }
+
+  private tryApplyStepShortcut(
+    event: KeyboardEvent,
+    step: NonNullable<ReturnType<QuickFillWizardModalComponent['currentStep']>>,
+  ): boolean {
+    const shortcutIndex = parseShortcutIndex(event);
+    if (shortcutIndex === null) {
+      return false;
+    }
+
+    if (step.itemType === 'scale_matrix') {
+      const targetScale = this.orderedScales()[shortcutIndex];
+      if (targetScale) {
+        event.preventDefault();
+        this.selectScale(this.getScaleValue(targetScale));
+      }
+      return true;
+    }
+
+    if (step.itemType === 'single_choice' || step.itemType === 'multiple_choice') {
+      const targetOption = this.currentChoiceOptions()[shortcutIndex];
+      if (targetOption) {
+        event.preventDefault();
+        if (step.itemType === 'single_choice') {
+          this.selectSingleOption(targetOption.value);
+        } else {
+          this.toggleMultipleOption(targetOption.value);
+        }
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  private applyArrowNavigation(event: KeyboardEvent): void {
     switch (event.key) {
       case 'ArrowUp':
       case 'ArrowLeft':
@@ -500,7 +517,7 @@ export class QuickFillWizardModalComponent {
 
   protected selectScale(scaleId: ScaleId): void {
     const step = this.currentStep();
-    if (!step || step.itemType !== 'scale_matrix') {
+    if (step?.itemType !== 'scale_matrix') {
       return;
     }
 
@@ -511,7 +528,7 @@ export class QuickFillWizardModalComponent {
 
   protected selectSingleOption(optionId: string): void {
     const step = this.currentStep();
-    if (!step || step.itemType !== 'single_choice') {
+    if (step?.itemType !== 'single_choice') {
       return;
     }
 
@@ -539,7 +556,7 @@ export class QuickFillWizardModalComponent {
 
   protected toggleMultipleOption(optionId: string): void {
     const step = this.currentStep();
-    if (!step || step.itemType !== 'multiple_choice') {
+    if (step?.itemType !== 'multiple_choice') {
       return;
     }
 
@@ -622,7 +639,7 @@ export class QuickFillWizardModalComponent {
 
   protected onCustomTextInput(value: string): void {
     const step = this.currentStep();
-    if (!step || step.itemType !== 'restricted_text') {
+    if (step?.itemType !== 'restricted_text') {
       return;
     }
 

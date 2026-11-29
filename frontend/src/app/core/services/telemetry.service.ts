@@ -157,10 +157,7 @@ export class TelemetryService {
     if (!this.client) {
       return;
     }
-    const normalizedError =
-      error instanceof Error
-        ? error
-        : new Error(typeof error === 'string' ? error : 'Unknown error');
+    const normalizedError = normalizeTelemetryError(error);
     this.client.trackException({
       exception: normalizedError,
       severityLevel,
@@ -226,4 +223,14 @@ export class TelemetryService {
     }
     return Object.keys(clean).length > 0 ? clean : undefined;
   }
+}
+
+function normalizeTelemetryError(error: unknown): Error {
+  if (error instanceof Error) {
+    return error;
+  }
+  if (typeof error === 'string') {
+    return new Error(error);
+  }
+  return new Error('Unknown error');
 }

@@ -193,8 +193,8 @@ describe('ChecklistProgressBarComponent', () => {
     await fixture.whenStable();
 
     const hostEl = fixture.nativeElement as HTMLElement;
-    expect(hostEl.querySelectorAll('mat-slide-toggle').length).toBe(1);
-    expect(hostEl.querySelectorAll('.checklist-progress-bar__save-btn').length).toBe(1);
+    expect(hostEl.querySelectorAll('mat-slide-toggle')).toHaveLength(1);
+    expect(hostEl.querySelectorAll('.checklist-progress-bar__save-btn')).toHaveLength(1);
     expect(hostEl.querySelector('.checklist-progress-bar__autosave-toggle')?.textContent).toContain(
       'Salvamento automático (on-line)',
     );

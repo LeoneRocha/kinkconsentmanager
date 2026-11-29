@@ -160,7 +160,7 @@ describe('AppHeaderComponent', () => {
     const buttons = Array.from(
       el.querySelectorAll<HTMLButtonElement>('.app-shell__utilities button'),
     );
-    expect(buttons.length).toBe(3);
+    expect(buttons).toHaveLength(3);
     for (const btn of buttons) {
       expect(btn.getAttribute('title')?.trim().length).toBeGreaterThan(0);
     }

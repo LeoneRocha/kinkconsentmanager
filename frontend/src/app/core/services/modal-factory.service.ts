@@ -96,7 +96,7 @@ export class ModalFactoryService {
   }
 
   confirm(request: ConfirmModalRequest): Observable<boolean> {
-    const providerKey = request.provider ?? request.engine ?? this._defaultEngine();
+    const providerKey = request.provider ?? this._defaultEngine();
     const adapter = this.adapters.get(providerKey) ?? this.adapters.get(this._defaultEngine())!;
 
     return adapter.confirm({
@@ -112,7 +112,7 @@ export class ModalFactoryService {
   }
 
   alert(request: AlertModalRequest): Observable<boolean> {
-    const providerKey = request.provider ?? request.engine ?? this._defaultEngine();
+    const providerKey = request.provider ?? this._defaultEngine();
     const adapter = this.adapters.get(providerKey) ?? this.adapters.get(this._defaultEngine())!;
 
     return adapter.alert({

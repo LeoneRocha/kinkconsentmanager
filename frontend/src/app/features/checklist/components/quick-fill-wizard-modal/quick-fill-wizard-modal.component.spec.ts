@@ -154,7 +154,7 @@ describe('QuickFillWizardModalComponent', () => {
     );
     expect(hostEl.querySelector('.quick-fill__context--prev')).toBeNull();
     expect(hostEl.querySelector('.quick-fill__context--next')).toBeNull();
-    expect(hostEl.querySelectorAll('.quick-fill__option-btn').length).toBe(3);
+    expect(hostEl.querySelectorAll('.quick-fill__option-btn')).toHaveLength(3);
   });
 
   // Cenário: Preenchimento de escolha única, múltipla escolha (com Outro) e texto restrito no Preenchimento Rápido.
@@ -182,7 +182,7 @@ describe('QuickFillWizardModalComponent', () => {
 
     // Step 2/6: multiple_choice -> toggle opt_c & Other without auto-advancing
     const optionBtns = hostEl.querySelectorAll<HTMLButtonElement>('.quick-fill__option-btn');
-    expect(optionBtns.length).toBe(3);
+    expect(optionBtns).toHaveLength(3);
 
     optionBtns[0].click();
     await setBaseInputs({

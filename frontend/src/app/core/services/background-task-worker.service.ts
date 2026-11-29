@@ -410,12 +410,7 @@ export class BackgroundTaskWorkerService implements OnDestroy {
 
     const reportSynchronizedProgress = (stage: BackgroundTaskStage, rawPct: number): void => {
       const hasPendingHold = resolved.minProcessingMs > 0;
-      const effectiveStage: BackgroundTaskStage =
-        hasPendingHold && stage === 'complete'
-          ? params.kind === 'import_json'
-            ? 'validating'
-            : 'packaging'
-          : stage;
+      const effectiveStage = resolveHeldStage(hasPendingHold, stage, params.kind);
       const maxActivePct = hasPendingHold ? resolved.virtualProgressCap : 100;
       const clampedPct = Math.max(0, Math.min(maxActivePct, Math.round(rawPct)));
 
@@ -598,7 +593,7 @@ export class BackgroundTaskWorkerService implements OnDestroy {
 
       const handleMessage = (event: MessageEvent<BackgroundWorkerMessage>): void => {
         const payload = event.data;
-        if (!payload || payload.requestId !== request.requestId) {
+        if (payload?.requestId !== request.requestId) {
           return;
         }
 
@@ -647,4 +642,15 @@ export class BackgroundTaskWorkerService implements OnDestroy {
     }
     return this.activeWorker;
   }
+}
+
+function resolveHeldStage(
+  hasPendingHold: boolean,
+  stage: BackgroundTaskStage,
+  kind: BackgroundTaskKind,
+): BackgroundTaskStage {
+  if (!hasPendingHold || stage !== 'complete') {
+    return stage;
+  }
+  return kind === 'import_json' ? 'validating' : 'packaging';
 }

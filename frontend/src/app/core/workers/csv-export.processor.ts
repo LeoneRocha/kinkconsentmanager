@@ -50,30 +50,11 @@ export function buildCsvContentFromRows(
   };
 
   if (texts) {
-    pushCsvRow([texts.title]);
-    const layoutSuffix =
-      labels.layoutLabel && labels.layoutLabel.trim().length > 0
-        ? `  •  ${labels.layoutLabel.trim()}`
-        : '';
-    if (texts.owner && texts.owner.trim().length > 0) {
-      pushCsvRow([
-        `${texts.ownerLabel ?? 'Checklist preenchido por'} ${texts.owner.trim()}`,
-      ]);
-    }
-    pushCsvRow([`${texts.generatedAtLabel}: ${texts.generatedAtValue}${layoutSuffix}`]);
+    appendCsvDocumentHeader(pushCsvRow, texts, labels);
   }
 
   if (schema && texts) {
-    const orderedScales = resolveOrderedScales(schema.scales);
-    const legendEntries = orderedScales.map((scale) => resolveScaleLabel(scale, texts.scales));
-    legendEntries.push(texts.notAnsweredLabel);
-
-    lines.push('');
-    pushCsvRow([labels.legendTitle]);
-    for (let i = 0; i < legendEntries.length; i += 3) {
-      const chunk = legendEntries.slice(i, i + 3);
-      pushCsvRow([chunk[0] ?? '', chunk[1] ?? '', chunk[2] ?? '']);
-    }
+    appendCsvLegend(lines, pushCsvRow, schema, texts, labels);
   }
 
   const groupSchemaMap = schema
@@ -83,60 +64,131 @@ export function buildCsvContentFromRows(
   const notAnsweredLabel = texts?.notAnsweredLabel ?? '';
 
   for (const group of groupedRows) {
-    if (lines.length > 0) {
-      lines.push('');
-    }
-
-    const schemaGroup = groupSchemaMap?.get(group.groupId);
-    const groupTitle = texts?.groups[group.groupId]?.title ?? group.groupTitle;
-    const groupDescription = texts?.groups[group.groupId]?.description;
-
-    pushCsvRow([groupTitle]);
-    if (groupDescription && groupDescription.trim().length > 0) {
-      pushCsvRow([groupDescription]);
-    }
-
-    const hasDualRoleColumns = group.rows.some((row) => row.isDualRole);
-    const groupRoles = schemaGroup && texts ? texts.roles[schemaGroup.rolePairId] : undefined;
-    const firstDualRow = group.rows.find((row) => row.isDualRole);
-    const primaryColumnHeader =
-      groupRoles?.primary ?? firstDualRow?.primaryRoleLabel ?? labels.valueHeader;
-    const secondaryColumnHeader = groupRoles?.secondary ?? firstDualRow?.secondaryRoleLabel ?? '';
-
-    if (hasDualRoleColumns) {
-      pushCsvRow([labels.itemHeader, primaryColumnHeader, secondaryColumnHeader]);
-    } else {
-      pushCsvRow([labels.itemHeader, labels.valueHeader]);
-    }
-
-    for (const row of group.rows) {
-      if (row.isDualRole) {
-        const showRoleHint =
-          row.primaryRoleLabel !== primaryColumnHeader ||
-          (row.secondaryRoleLabel ?? '') !== secondaryColumnHeader;
-        const primaryText =
-          showRoleHint && row.primaryRoleLabel
-            ? `${row.primaryRoleLabel}: ${row.primaryValueLabel}`
-            : row.primaryValueLabel;
-        const secondaryRaw = row.secondaryValueLabel ?? notAnsweredLabel;
-        const secondaryText =
-          showRoleHint && row.secondaryRoleLabel
-            ? `${row.secondaryRoleLabel}: ${secondaryRaw}`
-            : secondaryRaw;
-        pushCsvRow([row.itemLabel, primaryText, secondaryText]);
-        continue;
-      }
-
-      if (row.primaryColor) {
-        pushCsvRow([row.itemLabel, row.primaryValueLabel]);
-        continue;
-      }
-
-      pushCsvRow([row.itemLabel, formatNonScaleTextValue(row, notAnsweredLabel)]);
-    }
+    appendCsvGroupSection(
+      lines,
+      pushCsvRow,
+      group,
+      groupSchemaMap,
+      texts,
+      labels,
+      notAnsweredLabel,
+    );
   }
 
   return `${UTF8_BOM}${lines.join('\r\n')}`;
+}
+
+function appendCsvDocumentHeader(
+  pushCsvRow: (cells: readonly string[]) => void,
+  texts: NonNullable<CsvExportContext['texts']>,
+  labels: CsvExportLabels,
+): void {
+  pushCsvRow([texts.title]);
+  const layoutSuffix =
+    labels.layoutLabel && labels.layoutLabel.trim().length > 0
+      ? `  •  ${labels.layoutLabel.trim()}`
+      : '';
+  if (texts.owner && texts.owner.trim().length > 0) {
+    pushCsvRow([`${texts.ownerLabel ?? 'Checklist preenchido por'} ${texts.owner.trim()}`]);
+  }
+  pushCsvRow([`${texts.generatedAtLabel}: ${texts.generatedAtValue}${layoutSuffix}`]);
+}
+
+function appendCsvLegend(
+  lines: string[],
+  pushCsvRow: (cells: readonly string[]) => void,
+  schema: NonNullable<CsvExportContext['schema']>,
+  texts: NonNullable<CsvExportContext['texts']>,
+  labels: CsvExportLabels,
+): void {
+  const orderedScales = resolveOrderedScales(schema.scales);
+  const legendEntries = orderedScales.map((scale) => resolveScaleLabel(scale, texts.scales));
+  legendEntries.push(texts.notAnsweredLabel);
+
+  lines.push('');
+  pushCsvRow([labels.legendTitle]);
+  for (let i = 0; i < legendEntries.length; i += 3) {
+    const chunk = legendEntries.slice(i, i + 3);
+    pushCsvRow([chunk[0] ?? '', chunk[1] ?? '', chunk[2] ?? '']);
+  }
+}
+
+function appendCsvGroupSection(
+  lines: string[],
+  pushCsvRow: (cells: readonly string[]) => void,
+  group: { readonly groupId: string; readonly groupTitle: string; readonly rows: readonly FlattenedChecklistRow[] },
+  groupSchemaMap: ReadonlyMap<string, ChecklistSchema['groups'][number]> | undefined,
+  texts: CsvExportContext['texts'],
+  labels: CsvExportLabels,
+  notAnsweredLabel: string,
+): void {
+  if (lines.length > 0) {
+    lines.push('');
+  }
+
+  const schemaGroup = groupSchemaMap?.get(group.groupId);
+  const groupTitle = texts?.groups[group.groupId]?.title ?? group.groupTitle;
+  const groupDescription = texts?.groups[group.groupId]?.description;
+
+  pushCsvRow([groupTitle]);
+  if (groupDescription && groupDescription.trim().length > 0) {
+    pushCsvRow([groupDescription]);
+  }
+
+  const hasDualRoleColumns = group.rows.some((row) => row.isDualRole);
+  const groupRoles = schemaGroup && texts ? texts.roles[schemaGroup.rolePairId] : undefined;
+  const firstDualRow = group.rows.find((row) => row.isDualRole);
+  const primaryColumnHeader =
+    groupRoles?.primary ?? firstDualRow?.primaryRoleLabel ?? labels.valueHeader;
+  const secondaryColumnHeader = groupRoles?.secondary ?? firstDualRow?.secondaryRoleLabel ?? '';
+
+  if (hasDualRoleColumns) {
+    pushCsvRow([labels.itemHeader, primaryColumnHeader, secondaryColumnHeader]);
+  } else {
+    pushCsvRow([labels.itemHeader, labels.valueHeader]);
+  }
+
+  for (const row of group.rows) {
+    appendCsvDataRow(
+      pushCsvRow,
+      row,
+      primaryColumnHeader,
+      secondaryColumnHeader,
+      notAnsweredLabel,
+    );
+  }
+}
+
+function appendCsvDataRow(
+  pushCsvRow: (cells: readonly string[]) => void,
+  row: FlattenedChecklistRow,
+  primaryColumnHeader: string,
+  secondaryColumnHeader: string,
+  notAnsweredLabel: string,
+): void {
+  if (row.isDualRole) {
+    const showRoleHint =
+      row.primaryRoleLabel !== primaryColumnHeader ||
+      (row.secondaryRoleLabel ?? '') !== secondaryColumnHeader;
+    const primaryText =
+      showRoleHint && row.primaryRoleLabel
+        ? `${row.primaryRoleLabel}: ${row.primaryValueLabel}`
+        : row.primaryValueLabel;
+    const secondaryRaw = row.secondaryValueLabel ?? notAnsweredLabel;
+    const secondaryText =
+      showRoleHint && row.secondaryRoleLabel
+        ? `${row.secondaryRoleLabel}: ${secondaryRaw}`
+        : secondaryRaw;
+    pushCsvRow([row.itemLabel, primaryText, secondaryText]);
+    return;
+  }
+
+  if (row.primaryColor) {
+    pushCsvRow([row.itemLabel, row.primaryValueLabel]);
+    return;
+  }
+
+  pushCsvRow([row.itemLabel, formatNonScaleTextValue(row, notAnsweredLabel)]);
 }
 
 /**
@@ -153,15 +205,14 @@ export function processCsvExportPayload(
   return content;
 }
 
-function escapeCsvCell(value: string): string {
-  const normalized = value ?? '';
+function escapeCsvCell(value = ''): string {
   if (
-    normalized.includes(',') ||
-    normalized.includes('"') ||
-    normalized.includes('\r') ||
-    normalized.includes('\n')
+    value.includes(',') ||
+    value.includes('"') ||
+    value.includes('\r') ||
+    value.includes('\n')
   ) {
-    return `"${normalized.replace(/"/g, '""')}"`;
+    return `"${value.replaceAll('"', '""')}"`;
   }
-  return normalized;
+  return value;
 }

@@ -138,7 +138,7 @@ describe('JsonDraftService', () => {
     expect(service.parseAndValidateDraft(badAnswersArray, '1.0.0').valid).toBe(false);
     const entryResult = service.parseAndValidateDraft(badAnswersEntry, '1.0.0');
     expect(entryResult.valid).toBe(false);
-    expect(entryResult.errors.length).toBe(2);
+    expect(entryResult.errors).toHaveLength(2);
   });
 
   it('should round-trip a full ChecklistDraft with dual roles, not_applicable, choices, __other__, and text', async () => {

@@ -116,7 +116,7 @@ describe('ChecklistStepperComponent', () => {
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const stepTabs = hostEl.querySelectorAll('.stepper__step-btn');
-    expect(stepTabs.length).toBe(3);
+    expect(stepTabs).toHaveLength(3);
 
     const rail = hostEl.querySelector('.stepper__rail');
     const legendContainer = hostEl.querySelector('.stepper__legend');
@@ -195,7 +195,7 @@ describe('ChecklistStepperComponent', () => {
     expect(toggleAllBtn.querySelector('i.fa-angles-up')).not.toBeNull();
 
     const panels = Array.from(hostEl.querySelectorAll('mat-expansion-panel'));
-    expect(panels.length).toBe(2);
+    expect(panels).toHaveLength(2);
     expect(panels.every((p) => p.classList.contains('mat-expanded'))).toBe(true);
     expect(
       panels.every((p) => p.querySelector('.stepper__acc-toggle-icon i.fa-angles-up') !== null),

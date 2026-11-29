@@ -138,7 +138,7 @@ describe('ChecklistHeaderComponent', () => {
     const modeButtons = hostEl.querySelectorAll<HTMLElement>(
       '.checklist-header__mode-select mat-button-toggle button',
     );
-    expect(modeButtons.length).toBe(4);
+    expect(modeButtons).toHaveLength(4);
 
     modeButtons[0].click();
     modeButtons[1].click();

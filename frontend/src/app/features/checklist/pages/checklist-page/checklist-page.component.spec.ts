@@ -299,7 +299,7 @@ describe('ChecklistPageComponent', () => {
     await fixture.whenStable();
 
     expect(getChecklistSchemaMock).toHaveBeenCalledWith('v1');
-    expect(hostEl.querySelectorAll('.kcm-skeleton').length).toBe(0);
+    expect(hostEl.querySelectorAll('.kcm-skeleton')).toHaveLength(0);
     expect(hostEl.querySelector('app-checklist-header')).not.toBeNull();
     expect(hostEl.querySelector('app-checklist-stepper')).not.toBeNull();
     expect(checklistState.schema()).toEqual(MOCK_SCHEMA);
@@ -387,7 +387,7 @@ describe('ChecklistPageComponent', () => {
     const modeButtons = hostEl.querySelectorAll<HTMLElement>(
       '.checklist-header__mode-select mat-button-toggle button',
     );
-    expect(modeButtons.length).toBe(4);
+    expect(modeButtons).toHaveLength(4);
 
     modeButtons[2].click();
     await fixture.whenStable();
@@ -416,7 +416,7 @@ describe('ChecklistPageComponent', () => {
     hostedToggleAllBtn.click();
     await fixture.whenStable();
     expect(hostedToggleAllBtn.getAttribute('aria-expanded')).toBe('false');
-    expect(hostEl.querySelectorAll('app-full-view-container .full-view__items').length).toBe(0);
+    expect(hostEl.querySelectorAll('app-full-view-container .full-view__items')).toHaveLength(0);
     hostedToggleAllBtn.click();
     await fixture.whenStable();
     expect(hostedToggleAllBtn.getAttribute('aria-expanded')).toBe('true');
@@ -463,7 +463,7 @@ describe('ChecklistPageComponent', () => {
     // Answers preserved
     expect(checklistState.answers()['item_rope']).toEqual({ primaryScale: 'enjoy' });
     // Searchable labels updated via effect -> English search matches item_rope!
-    expect(checklistState.filteredGroups().length).toBe(1);
+    expect(checklistState.filteredGroups()).toHaveLength(1);
     expect(checklistState.filteredGroups()[0].items[0].id).toBe('item_rope');
   });
 
@@ -498,7 +498,7 @@ describe('ChecklistPageComponent', () => {
     const expandedPanels = hostEl.querySelectorAll(
       '.stepper__panel--review mat-expansion-panel.mat-expanded',
     );
-    expect(expandedPanels.length).toBe(2);
+    expect(expandedPanels).toHaveLength(2);
 
     // Finish -> /checklist/export
     const finishBtn = hostEl.querySelector<HTMLButtonElement>('.stepper__finish-btn');
@@ -631,7 +631,7 @@ describe('ChecklistPageComponent', () => {
     );
     expect(banner).not.toBeNull();
     expect(hostEl.querySelector('.quick-fill--completed app-completion-banner')).not.toBeNull();
-    expect(hostEl.querySelectorAll('app-completion-banner').length).toBe(1);
+    expect(hostEl.querySelectorAll('app-completion-banner')).toHaveLength(1);
     expect(banner?.textContent).toContain('Checklist concluído!');
 
     // Clicking Anterior inside QuickFill completion screen steps back to the last question
@@ -688,7 +688,7 @@ describe('ChecklistPageComponent', () => {
     hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__expand-hint')?.click();
     await fixture.whenStable();
 
-    expect(hostEl.querySelectorAll('app-checklist-progress-bar mat-slide-toggle').length).toBe(1);
+    expect(hostEl.querySelectorAll('app-checklist-progress-bar mat-slide-toggle')).toHaveLength(1);
     expect(hostEl.querySelector('.checklist-progress-bar__autosave-toggle')?.textContent).toContain(
       'Salvamento automático (on-line)',
     );

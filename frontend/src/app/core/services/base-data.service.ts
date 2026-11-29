@@ -2,6 +2,11 @@ import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { inject, InjectionToken } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { EntityId, ICrudOperations, PageRequest, PageResult, QueryParams } from '../models';
+import {
+  isAbsoluteHttpUrl,
+  trimSurroundingSlashes,
+  trimTrailingSlashes,
+} from '../utils/url-path.helpers';
 
 /**
  * Configurable base API URL injected into HTTP data services (empty string by default for same-origin/relative calls).
@@ -45,7 +50,7 @@ export abstract class BaseDataService<
       string,
       string | number | boolean | readonly (string | number | boolean)[]
     > = {
-      ...(request?.filters ?? {}),
+      ...request?.filters,
     };
 
     if (request?.page !== undefined) {
@@ -129,11 +134,11 @@ export abstract class BaseDataService<
     const rawResource = this.resourcePath.trim();
     let root: string;
 
-    if (/^https?:\/\//i.test(rawResource)) {
-      root = rawResource.replace(/\/+$/, '');
+    if (isAbsoluteHttpUrl(rawResource)) {
+      root = trimTrailingSlashes(rawResource);
     } else {
-      const base = this.apiBaseUrl.trim().replace(/\/+$/, '');
-      const resource = rawResource.replace(/^\/+|\/+$/g, '');
+      const base = trimTrailingSlashes(this.apiBaseUrl.trim());
+      const resource = trimSurroundingSlashes(rawResource);
       if (base) {
         root = resource ? `${base}/${resource}` : base;
       } else {

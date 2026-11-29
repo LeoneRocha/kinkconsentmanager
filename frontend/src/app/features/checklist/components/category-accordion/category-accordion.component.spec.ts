@@ -112,7 +112,7 @@ describe('CategoryAccordionComponent', () => {
   it('should render accordion panels with group titles, descriptions, and item counts', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const panels = hostEl.querySelectorAll('mat-expansion-panel');
-    expect(panels.length).toBe(2);
+    expect(panels).toHaveLength(2);
 
     const titles = Array.from(hostEl.querySelectorAll('.category-accordion__title')).map((el) =>
       el.textContent?.trim(),
@@ -135,7 +135,7 @@ describe('CategoryAccordionComponent', () => {
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const headers = hostEl.querySelectorAll<HTMLElement>('mat-expansion-panel-header');
-    expect(headers.length).toBe(2);
+    expect(headers).toHaveLength(2);
 
     headers[1].click();
     await fixture.whenStable();
@@ -208,7 +208,7 @@ describe('CategoryAccordionComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const lastPanel = hostEl.querySelectorAll('mat-expansion-panel')[1];
     const scaleButtons = lastPanel.querySelectorAll<HTMLButtonElement>('button[role="radio"]');
-    expect(scaleButtons.length).toBe(10);
+    expect(scaleButtons).toHaveLength(10);
 
     scaleButtons[3].click();
     await fixture.whenStable();

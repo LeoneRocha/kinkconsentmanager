@@ -9,6 +9,7 @@ import {
   LoginResponse,
   RegisterRequest,
 } from '../models';
+import { trimTrailingSlashes } from '../utils/url-path.helpers';
 import { API_BASE_URL } from './base-data.service';
 import { BaseStateService } from './base-state.service';
 import { I18nService } from './i18n.service';
@@ -236,7 +237,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   }
 
   private buildAuthUrl(action: 'login' | 'register' | 'logout' | 'refresh'): string {
-    const base = this.apiBaseUrl.trim().replace(/\/+$/, '');
+    const base = trimTrailingSlashes(this.apiBaseUrl.trim());
     const path = `api/v1/auth/${action}`;
     return base ? `${base}/${path}` : `/${path}`;
   }
@@ -248,19 +249,14 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   }
 
   private unwrapLoginResponse(response: ApiServiceResponse<LoginResponse>): LoginResponse {
-    if (
-      response &&
-      response.data &&
-      typeof response.data.accessToken === 'string' &&
-      response.data.user
-    ) {
+    if (response?.data && typeof response.data.accessToken === 'string' && response.data.user) {
       return response.data;
     }
     throw new Error(this.i18n.translateUi('authErrorLoginFailed'));
   }
 
   private unwrapUserResponse(response: ApiServiceResponse<AuthUser>): AuthUser {
-    if (response && response.data && typeof response.data.login === 'string') {
+    if (response?.data && typeof response.data.login === 'string') {
       return response.data;
     }
     throw new Error(this.i18n.translateUi('authErrorRegisterFailed'));
@@ -277,31 +273,9 @@ export class AuthService extends BaseStateService<AuthSessionState> {
         return unexpected();
       }
 
-      const body = error.error;
-      if (typeof body === 'string' && body.trim().length > 0) {
-        return this.isTechnicalErrorMessage(body) ? unexpected() : body.trim();
-      }
-
-      if (body && typeof body === 'object' && !Array.isArray(body)) {
-        const record = body as Record<string, unknown>;
-        const errors = record['errors'];
-        if (Array.isArray(errors) && errors.length > 0) {
-          const first = errors[0];
-          if (first && typeof first === 'object') {
-            const firstRecord = first as Record<string, unknown>;
-            const firstMsg =
-              firstRecord['description'] ?? firstRecord['message'] ?? firstRecord['defaultMessage'];
-            if (typeof firstMsg === 'string' && firstMsg.trim().length > 0) {
-              const trimmed = firstMsg.trim();
-              return this.isTechnicalErrorMessage(trimmed) ? unexpected() : trimmed;
-            }
-          }
-        }
-        const message = record['message'];
-        if (typeof message === 'string' && message.trim().length > 0) {
-          const trimmed = message.trim();
-          return this.isTechnicalErrorMessage(trimmed) ? unexpected() : trimmed;
-        }
+      const fromBody = this.extractMessageFromHttpBody(error.error, unexpected);
+      if (fromBody !== null) {
+        return fromBody;
       }
 
       if (this.isTechnicalErrorMessage(error.message)) {
@@ -314,6 +288,53 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     }
 
     return this.i18n.translateUi(fallbackKey);
+  }
+
+  private extractMessageFromHttpBody(
+    body: unknown,
+    unexpected: () => string,
+  ): string | null {
+    if (typeof body === 'string' && body.trim().length > 0) {
+      return this.isTechnicalErrorMessage(body) ? unexpected() : body.trim();
+    }
+
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return null;
+    }
+
+    const record = body as Record<string, unknown>;
+    const fromErrors = this.extractMessageFromErrorsArray(record['errors']);
+    if (fromErrors !== null) {
+      return this.isTechnicalErrorMessage(fromErrors) ? unexpected() : fromErrors;
+    }
+
+    const message = record['message'];
+    if (typeof message === 'string' && message.trim().length > 0) {
+      const trimmed = message.trim();
+      return this.isTechnicalErrorMessage(trimmed) ? unexpected() : trimmed;
+    }
+
+    return null;
+  }
+
+  private extractMessageFromErrorsArray(errors: unknown): string | null {
+    if (!Array.isArray(errors) || errors.length === 0) {
+      return null;
+    }
+
+    const first = errors[0];
+    if (!first || typeof first !== 'object') {
+      return null;
+    }
+
+    const firstRecord = first as Record<string, unknown>;
+    const firstMsg =
+      firstRecord['description'] ?? firstRecord['message'] ?? firstRecord['defaultMessage'];
+    if (typeof firstMsg === 'string' && firstMsg.trim().length > 0) {
+      return firstMsg.trim();
+    }
+
+    return null;
   }
 
   private isTechnicalErrorMessage(message: string): boolean {

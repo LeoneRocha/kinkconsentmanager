@@ -213,7 +213,7 @@ describe('App', () => {
     const menuItems = Array.from(
       fixture.nativeElement.querySelectorAll('.app-shell__menu-item'),
     ) as HTMLButtonElement[];
-    expect(menuItems.length).toBe(2);
+    expect(menuItems).toHaveLength(2);
 
     menuItems[1].click();
     await fixture.whenStable();

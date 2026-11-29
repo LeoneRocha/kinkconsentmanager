@@ -62,8 +62,8 @@ describe('CardCarouselComponent', () => {
     const prevBtn = hostEl.querySelector<HTMLButtonElement>('.card-carousel__nav--prev')!;
     const indicators = hostEl.querySelectorAll<HTMLButtonElement>('.card-carousel__indicator');
 
-    expect(hostEl.querySelectorAll('.host-slide').length).toBe(3);
-    expect(indicators.length).toBe(3);
+    expect(hostEl.querySelectorAll('.host-slide')).toHaveLength(3);
+    expect(indicators).toHaveLength(3);
     expect(
       Array.from(indicators).map((indicator) => indicator.textContent?.trim()),
     ).toEqual(['1', '2', '3']);

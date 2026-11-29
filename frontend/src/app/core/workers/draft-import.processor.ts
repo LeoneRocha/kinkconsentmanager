@@ -45,8 +45,8 @@ function sanitizeAnswerEntry(
   errors: string[],
 ): ItemResponseValue | null {
   const cleaned: {
-    primaryScale?: ItemResponseValue['primaryScale'];
-    secondaryScale?: ItemResponseValue['secondaryScale'];
+    primaryScale?: string;
+    secondaryScale?: string;
     selectedOption?: string;
     selectedOptions?: readonly string[];
     otherText?: string;
@@ -214,12 +214,7 @@ export async function processDraftImportPayload(
   const startedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
   onProgress?.('reading', 20);
-  const rawContent =
-    typeof request.rawContent === 'string'
-      ? request.rawContent
-      : request.file
-        ? await readTextFromFile(request.file)
-        : '';
+  const rawContent = await resolveDraftRawContent(request);
 
   onProgress?.('parsing', 55);
   const validation = parseAndValidateDraftContent(rawContent, request.expectedSchemaVersion);
@@ -235,4 +230,14 @@ export async function processDraftImportPayload(
     durationMs: Math.max(0, Math.round(endedAt - startedAt)),
     answeredCount,
   };
+}
+
+async function resolveDraftRawContent(request: DraftImportWorkerRequest): Promise<string> {
+  if (typeof request.rawContent === 'string') {
+    return request.rawContent;
+  }
+  if (request.file) {
+    return readTextFromFile(request.file);
+  }
+  return '';
 }

@@ -72,7 +72,7 @@ describe('ScaleSelectorComponent', () => {
     expect(radiogroup?.getAttribute('aria-label')).toBe('Dando');
 
     const buttons = hostEl.querySelectorAll<HTMLButtonElement>('button[role="radio"]');
-    expect(buttons.length).toBe(5);
+    expect(buttons).toHaveLength(5);
 
     MOCK_SCALES.forEach((scale, index) => {
       const btn = buttons[index];

@@ -127,7 +127,7 @@ describe('ClassicKinkSheetComponent', () => {
   it('should render grouped category blocks with tabular Giving/Receiving header without repeating captions per row', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const blocks = hostEl.querySelectorAll('.classic-block');
-    expect(blocks.length).toBe(2);
+    expect(blocks).toHaveLength(2);
 
     const roleHeader = hostEl.querySelector('.classic-block__roles');
     expect(roleHeader).not.toBeNull();
@@ -139,9 +139,9 @@ describe('ClassicKinkSheetComponent', () => {
       ),
     ).toEqual(['Giving', 'Receiving']);
 
-    expect(hostEl.querySelectorAll('.classic-row__role-caption').length).toBe(0);
-    expect(hostEl.querySelectorAll('app-dynamic-question-item').length).toBe(1);
-    expect(hostEl.querySelectorAll('.classic-row__dot-group').length).toBe(3);
+    expect(hostEl.querySelectorAll('.classic-row__role-caption')).toHaveLength(0);
+    expect(hostEl.querySelectorAll('app-dynamic-question-item')).toHaveLength(1);
+    expect(hostEl.querySelectorAll('.classic-row__dot-group')).toHaveLength(3);
 
     const firstMatrixRow = hostEl.querySelector('.classic-row:not(.classic-row--complex)')!;
     const children = Array.from(firstMatrixRow.children).map((el) => el.className);
@@ -244,7 +244,7 @@ describe('ClassicKinkSheetComponent', () => {
 
     expect(toggleAllBtn.getAttribute('aria-expanded')).toBe('true');
     expect(toggleAllBtn.querySelector('i.fa-angles-up')).not.toBeNull();
-    expect(blockToggleBtns.length).toBe(2);
+    expect(blockToggleBtns).toHaveLength(2);
     expect(blockToggleBtns.every((b) => b.querySelector('i.fa-angles-up') !== null)).toBe(true);
 
     // Clicar no botão info não deve recolher o bloco

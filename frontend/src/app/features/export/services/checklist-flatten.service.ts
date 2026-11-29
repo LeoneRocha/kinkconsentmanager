@@ -16,7 +16,35 @@ import {
 } from '../../../core/models';
 
 function hasOwn(obj: object, key: string): boolean {
-  return Object.prototype.hasOwnProperty.call(obj, key);
+  return Object.hasOwn(obj, key);
+}
+
+interface ScaleMatrixRowInput {
+  readonly groupId: string;
+  readonly groupTitle: string;
+  readonly item: ItemDefinition;
+  readonly itemLabel: string;
+  readonly isDualRole: boolean;
+  readonly primaryRoleLabel: string;
+  readonly secondaryRoleLabel: string | undefined;
+  readonly answer: ItemResponseValue | undefined;
+  readonly scaleMap: ReadonlyMap<ScaleId, ScaleOption>;
+  readonly texts: ResolvedPreviewTexts;
+}
+
+function resolveScaleValueLabel(
+  scaleId: string | undefined,
+  scaleMap: ReadonlyMap<ScaleId, ScaleOption>,
+  texts: ResolvedPreviewTexts,
+): { readonly label: string; readonly scale: ScaleOption | undefined } {
+  if (!scaleId) {
+    return { label: texts.notAnsweredLabel, scale: undefined };
+  }
+  const scale = scaleMap.get(scaleId);
+  if (scale) {
+    return { label: resolveScaleLabel(scale, texts.scales), scale };
+  }
+  return { label: texts.scales[scaleId] ?? scaleId, scale: undefined };
 }
 
 /**
@@ -68,18 +96,18 @@ export class ChecklistFlattenService {
 
         if (item.type === 'scale_matrix') {
           rows.push(
-            this.buildScaleMatrixRow(
-              group.id,
+            this.buildScaleMatrixRow({
+              groupId: group.id,
               groupTitle,
               item,
               itemLabel,
               isDualRole,
-              itemRoles.primary,
-              itemRoles.secondary,
+              primaryRoleLabel: itemRoles.primary,
+              secondaryRoleLabel: itemRoles.secondary,
               answer,
               scaleMap,
               texts,
-            ),
+            }),
           );
           continue;
         }
@@ -101,25 +129,21 @@ export class ChecklistFlattenService {
     return rows;
   }
 
-  private buildScaleMatrixRow(
-    groupId: string,
-    groupTitle: string,
-    item: ItemDefinition,
-    itemLabel: string,
-    isDualRole: boolean,
-    primaryRoleLabel: string,
-    secondaryRoleLabel: string | undefined,
-    answer: ItemResponseValue | undefined,
-    scaleMap: ReadonlyMap<ScaleId, ScaleOption>,
-    texts: ResolvedPreviewTexts,
-  ): FlattenedChecklistRow {
-    const primaryScaleId = answer?.primaryScale;
-    const primaryScale = primaryScaleId ? scaleMap.get(primaryScaleId) : undefined;
-    const primaryValueLabel = primaryScaleId
-      ? primaryScale
-        ? resolveScaleLabel(primaryScale, texts.scales)
-        : (texts.scales[primaryScaleId] ?? primaryScaleId)
-      : texts.notAnsweredLabel;
+  private buildScaleMatrixRow(input: ScaleMatrixRowInput): FlattenedChecklistRow {
+    const {
+      groupId,
+      groupTitle,
+      item,
+      itemLabel,
+      isDualRole,
+      primaryRoleLabel,
+      secondaryRoleLabel,
+      answer,
+      scaleMap,
+      texts,
+    } = input;
+
+    const primary = resolveScaleValueLabel(answer?.primaryScale, scaleMap, texts);
 
     if (!isDualRole) {
       return {
@@ -129,20 +153,14 @@ export class ChecklistFlattenService {
         itemLabel,
         isDualRole: false,
         primaryRoleLabel,
-        primaryValueLabel,
-        ...(primaryScale ? { primaryColor: primaryScale.color } : {}),
+        primaryValueLabel: primary.label,
+        ...(primary.scale ? { primaryColor: primary.scale.color } : {}),
         selectedOptionsLabels: [],
         customNote: '',
       };
     }
 
-    const secondaryScaleId = answer?.secondaryScale;
-    const secondaryScale = secondaryScaleId ? scaleMap.get(secondaryScaleId) : undefined;
-    const secondaryValueLabel = secondaryScaleId
-      ? secondaryScale
-        ? resolveScaleLabel(secondaryScale, texts.scales)
-        : (texts.scales[secondaryScaleId] ?? secondaryScaleId)
-      : texts.notAnsweredLabel;
+    const secondary = resolveScaleValueLabel(answer?.secondaryScale, scaleMap, texts);
 
     return {
       groupId,
@@ -152,10 +170,10 @@ export class ChecklistFlattenService {
       isDualRole: true,
       primaryRoleLabel,
       secondaryRoleLabel,
-      primaryValueLabel,
-      secondaryValueLabel,
-      ...(primaryScale ? { primaryColor: primaryScale.color } : {}),
-      ...(secondaryScale ? { secondaryColor: secondaryScale.color } : {}),
+      primaryValueLabel: primary.label,
+      secondaryValueLabel: secondary.label,
+      ...(primary.scale ? { primaryColor: primary.scale.color } : {}),
+      ...(secondary.scale ? { secondaryColor: secondary.scale.color } : {}),
       selectedOptionsLabels: [],
       customNote: '',
     };

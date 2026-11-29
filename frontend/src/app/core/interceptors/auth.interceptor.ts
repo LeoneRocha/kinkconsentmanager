@@ -2,6 +2,7 @@ import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { API_BASE_URL, AuthService } from '../services';
+import { trimTrailingSlashes } from '../utils/url-path.helpers';
 
 export const AUTH_RETRY_ATTEMPTED = new HttpContextToken<boolean>(() => false);
 
@@ -18,7 +19,7 @@ function isTargetApiUrl(url: string, apiBaseUrl: string): boolean {
     return false;
   }
 
-  const normalizedBase = apiBaseUrl.trim().replace(/\/+$/, '');
+  const normalizedBase = trimTrailingSlashes(apiBaseUrl.trim());
   if (normalizedBase.length > 0) {
     return (
       url === normalizedBase || url.startsWith(`${normalizedBase}/`) || url.startsWith('/api/')

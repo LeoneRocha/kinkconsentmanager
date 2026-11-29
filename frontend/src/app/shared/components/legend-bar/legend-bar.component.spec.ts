@@ -66,7 +66,7 @@ describe('LegendBarComponent', () => {
     const items = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLLIElement>(
       '.legend-bar__item',
     );
-    expect(items.length).toBe(5);
+    expect(items).toHaveLength(5);
 
     const expectedOrder = [
       { id: 'hard_limit', label: 'Hard Limit', icon: 'pi-ban' },

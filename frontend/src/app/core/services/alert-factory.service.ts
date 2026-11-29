@@ -71,7 +71,7 @@ export class AlertFactoryService {
   }
 
   open(request: AlertRequest): void {
-    const providerKey = request.provider ?? request.engine ?? this._defaultEngine();
+    const providerKey = request.provider ?? this._defaultEngine();
     const adapter = this.adapters.get(providerKey) ?? this.adapters.get(this._defaultEngine());
     if (!adapter) {
       return;

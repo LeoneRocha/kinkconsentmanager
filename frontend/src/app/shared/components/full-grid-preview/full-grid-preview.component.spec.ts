@@ -139,7 +139,7 @@ describe('FullGridPreviewComponent', () => {
     expect(hostEl.querySelector('app-legend-bar')).not.toBeNull();
 
     const groups = hostEl.querySelectorAll<HTMLElement>('.preview-group');
-    expect(groups.length).toBe(2);
+    expect(groups).toHaveLength(2);
     expect(groups[0].getAttribute('data-group-id')).toBe('group_bondage');
     expect(groups[1].getAttribute('data-group-id')).toBe('group_general');
   });
@@ -155,13 +155,13 @@ describe('FullGridPreviewComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const bondageGroup = hostEl.querySelector('[data-group-id="group_bondage"]')!;
     const bondageHeaders = bondageGroup.querySelectorAll('thead th');
-    expect(bondageHeaders.length).toBe(2);
+    expect(bondageHeaders).toHaveLength(2);
     expect(bondageHeaders[0].textContent?.trim()).toBe('Ativo');
     expect(bondageHeaders[1].textContent?.trim()).toBe('Passivo');
 
     const ropeRow = bondageGroup.querySelector('[data-item-id="item_rope"]')!;
     const ropeCells = ropeRow.querySelectorAll('td.preview-row__value--dual');
-    expect(ropeCells.length).toBe(2);
+    expect(ropeCells).toHaveLength(2);
     expect(ropeCells[0].textContent).toContain('Gosto');
     expect(ropeCells[1].textContent).toContain('Favorito');
 
@@ -170,7 +170,7 @@ describe('FullGridPreviewComponent', () => {
 
     const singleScaleRow = generalGroup.querySelector('[data-item-id="item_single_scale"]')!;
     const singleCells = singleScaleRow.querySelectorAll('td.preview-row__value--single');
-    expect(singleCells.length).toBe(1);
+    expect(singleCells).toHaveLength(1);
     expect(singleCells[0].textContent).toContain('Curioso');
   });
 
@@ -208,7 +208,7 @@ describe('FullGridPreviewComponent', () => {
 
     const ropeRow = hostEl.querySelector('[data-item-id="item_rope"]')!;
     const ropeUnanswered = ropeRow.querySelectorAll('.preview-unanswered');
-    expect(ropeUnanswered.length).toBe(2);
+    expect(ropeUnanswered).toHaveLength(2);
     expect(ropeUnanswered[0].textContent?.trim()).toBe('Não respondido');
     expect(ropeUnanswered[1].textContent?.trim()).toBe('Não respondido');
 
@@ -254,17 +254,17 @@ describe('FullGridPreviewComponent', () => {
     expect(hostEl.querySelector('app-legend-bar')).toBeNull();
 
     const legendDots = hostEl.querySelectorAll('.classic-preview__legend-dot');
-    expect(legendDots.length).toBe(6);
+    expect(legendDots).toHaveLength(6);
 
     const ropeDots = hostEl.querySelectorAll(
       '[data-item-id="item_rope"] .classic-preview__dot--filled',
     );
-    expect(ropeDots.length).toBe(2);
+    expect(ropeDots).toHaveLength(2);
 
     const singleScaleDots = hostEl.querySelectorAll(
       '[data-item-id="item_single_scale"] .classic-preview__dot',
     );
-    expect(singleScaleDots.length).toBe(1);
+    expect(singleScaleDots).toHaveLength(1);
 
     const textRow = hostEl.querySelector('[data-item-id="item_notes"]')!;
     expect(textRow.textContent).toContain('Sempre hidratar após a cena.');

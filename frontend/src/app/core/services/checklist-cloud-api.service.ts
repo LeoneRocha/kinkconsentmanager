@@ -8,6 +8,7 @@ import {
   GenerateChecklistShareRequest,
   UpsertCloudChecklistRequest,
 } from '../models';
+import { trimTrailingSlashes } from '../utils/url-path.helpers';
 import { API_BASE_URL } from './base-data.service';
 import { I18nService } from './i18n.service';
 
@@ -85,7 +86,7 @@ export class ChecklistCloudApiService {
   }
 
   private buildCurrentUrl(): string {
-    const base = this.apiBaseUrl.trim().replace(/\/+$/, '');
+    const base = trimTrailingSlashes(this.apiBaseUrl.trim());
     const path = 'api/v1/checklists/current';
     return base ? `${base}/${path}` : `/${path}`;
   }
@@ -110,7 +111,7 @@ export class ChecklistCloudApiService {
   private unwrapChecklistResponse(
     response: ApiServiceResponse<CloudChecklistDto>,
   ): CloudChecklistDto {
-    if (response && response.data && typeof response.data.answersJson === 'string') {
+    if (response?.data && typeof response.data.answersJson === 'string') {
       return response.data;
     }
     throw new Error('Invalid cloud checklist response payload.');

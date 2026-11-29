@@ -3,14 +3,13 @@ import { SupportedLanguage } from '../models';
 import {
   AccessibilityPreferences,
   FontScale,
-  PREF_ACCESSIBILITY_KEY,
   SpeechRate,
   USER_PREFERENCES_REPOSITORY_TOKEN,
 } from '../repositories/user-preferences.repository';
 import { BaseStateService } from './base-state.service';
 import { I18nService } from './i18n.service';
 
-export const ACCESSIBILITY_STORAGE_KEY = PREF_ACCESSIBILITY_KEY;
+export { PREF_ACCESSIBILITY_KEY as ACCESSIBILITY_STORAGE_KEY } from '../repositories/user-preferences.repository';
 export type { AccessibilityPreferences, FontScale, SpeechRate };
 
 export interface AccessibilityState extends AccessibilityPreferences {

@@ -567,7 +567,7 @@ export class ChecklistPageComponent implements OnInit {
         const clearedCount = this.checklistState.answeredItemsCount();
         this.reviewStepActive.set(false);
         this.checklistState.resetAllAnswers();
-        this.autosave.clearAutosave();
+        void this.autosave.clearAutosave();
         this.telemetry.trackEvent('checklist_cleared', { answeredCount: clearedCount });
         this.accessibility.announce(
           this.translateWithFallback('a11yClearedStatus', 'Todas as respostas foram limpas.'),

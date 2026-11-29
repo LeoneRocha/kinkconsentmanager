@@ -113,7 +113,7 @@ describe('DynamicQuestionItemComponent', () => {
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const selectors = hostEl.querySelectorAll('app-scale-selector');
-    expect(selectors.length).toBe(2);
+    expect(selectors).toHaveLength(2);
 
     const emitted: Partial<ItemResponseValue>[] = [];
     component.answerChange.subscribe((val) => emitted.push(val));
@@ -136,7 +136,7 @@ describe('DynamicQuestionItemComponent', () => {
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const selectors = hostEl.querySelectorAll('app-scale-selector');
-    expect(selectors.length).toBe(1);
+    expect(selectors).toHaveLength(1);
 
     const emitSpy = jest.fn<void, [Partial<ItemResponseValue>]>();
     component.answerChange.subscribe(emitSpy);
@@ -159,7 +159,7 @@ describe('DynamicQuestionItemComponent', () => {
     const radios = hostEl.querySelectorAll<HTMLInputElement>(
       'mat-radio-button input[type="radio"]',
     );
-    expect(radios.length).toBe(2);
+    expect(radios).toHaveLength(2);
 
     const emitSpy = jest.fn<void, [Partial<ItemResponseValue>]>();
     component.answerChange.subscribe(emitSpy);
@@ -185,7 +185,7 @@ describe('DynamicQuestionItemComponent', () => {
     const checkboxes = hostEl.querySelectorAll<HTMLInputElement>(
       'mat-checkbox input[type="checkbox"]',
     );
-    expect(checkboxes.length).toBe(3);
+    expect(checkboxes).toHaveLength(3);
 
     const emitted: Partial<ItemResponseValue>[] = [];
     component.answerChange.subscribe((val) => emitted.push(val));
@@ -225,7 +225,7 @@ describe('DynamicQuestionItemComponent', () => {
     const radios = hostEl.querySelectorAll<HTMLInputElement>(
       'mat-radio-button input[type="radio"]',
     );
-    expect(radios.length).toBe(2);
+    expect(radios).toHaveLength(2);
     radios[1].click();
     await fixture.whenStable();
 

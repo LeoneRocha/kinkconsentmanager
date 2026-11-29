@@ -39,8 +39,14 @@ function isFontScale(value: unknown): value is FontScale {
   return value === 'normal' || value === 'large' || value === 'xlarge';
 }
 
+const SPEECH_RATE_EPSILON = 1e-9;
+const ALLOWED_SPEECH_RATES: readonly SpeechRate[] = [0.85, 1, 1.2];
+
 function isSpeechRate(value: unknown): value is SpeechRate {
-  return value === 0.85 || value === 1 || value === 1.2;
+  if (typeof value !== 'number' || Number.isNaN(value)) {
+    return false;
+  }
+  return ALLOWED_SPEECH_RATES.some((rate) => Math.abs(rate - value) < SPEECH_RATE_EPSILON);
 }
 
 function sanitizeAccessibility(raw: unknown): AccessibilityPreferences | null {

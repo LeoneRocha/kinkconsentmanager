@@ -47,7 +47,7 @@ export const PDF_MAKER_LOADER = new InjectionToken<PdfMakerLoaderFn>('PDF_MAKER_
     }
 
     if (typeof pdfMake.createPdf !== 'function') {
-      throw new Error('pdfmake createPdf API could not be initialized.');
+      throw new TypeError('pdfmake createPdf API could not be initialized.');
     }
 
     return pdfMake as PdfMakerInstance;

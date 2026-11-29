@@ -121,12 +121,12 @@ export function formatNonScaleTextValue(
   row: FlattenedChecklistRow,
   notAnsweredLabel: string,
 ): string {
-  const baseValue =
-    row.primaryValueLabel.trim().length > 0
-      ? row.primaryValueLabel
-      : row.selectedOptionsLabels.length > 0
-        ? row.selectedOptionsLabels.join(', ')
-        : notAnsweredLabel;
+  let baseValue = notAnsweredLabel;
+  if (row.primaryValueLabel.trim().length > 0) {
+    baseValue = row.primaryValueLabel;
+  } else if (row.selectedOptionsLabels.length > 0) {
+    baseValue = row.selectedOptionsLabels.join(', ');
+  }
 
   const trimmedNote = row.customNote.trim();
   if (trimmedNote.length > 0 && !baseValue.includes(trimmedNote)) {
@@ -164,9 +164,9 @@ export function blendWithWhite(hexColor: string, whiteRatio = 0.8): string {
   if (!/^[0-9a-fA-F]{6}$/.test(cleaned)) {
     return 'FFF1F5F9';
   }
-  const r = parseInt(cleaned.slice(0, 2), 16);
-  const g = parseInt(cleaned.slice(2, 4), 16);
-  const b = parseInt(cleaned.slice(4, 6), 16);
+  const r = Number.parseInt(cleaned.slice(0, 2), 16);
+  const g = Number.parseInt(cleaned.slice(2, 4), 16);
+  const b = Number.parseInt(cleaned.slice(4, 6), 16);
   const tintChannel = (channel: number): string =>
     Math.round(channel + (255 - channel) * whiteRatio)
       .toString(16)
@@ -178,8 +178,8 @@ export function blendWithWhite(hexColor: string, whiteRatio = 0.8): string {
 
 export function escapeXml(value: string): string {
   let cleaned = '';
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0;
     const isValidXmlChar =
       code === 0x09 ||
       code === 0x0a ||
@@ -187,15 +187,15 @@ export function escapeXml(value: string): string {
       (code >= 0x20 && code <= 0xd7ff) ||
       (code >= 0xe000 && code <= 0xfffd);
     if (isValidXmlChar) {
-      cleaned += value[i];
+      cleaned += char;
     }
   }
   return cleaned
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
 }
 
 export function columnLetter(col: number): string {
@@ -203,7 +203,7 @@ export function columnLetter(col: number): string {
   let letters = '';
   while (n > 0) {
     const rem = (n - 1) % 26;
-    letters = String.fromCharCode(65 + rem) + letters;
+    letters = String.fromCodePoint(65 + rem) + letters;
     n = Math.floor((n - 1) / 26);
   }
   return letters || 'A';

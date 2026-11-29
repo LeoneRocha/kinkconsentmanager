@@ -1,7 +1,6 @@
 import { InjectionToken } from '@angular/core';
 
 export type BackgroundTaskWorkerFactory = () => Worker | null;
-export type DraftImportWorkerFactory = BackgroundTaskWorkerFactory;
 
 /**
  * Versão de teste (Jest) sem referência a `import.meta.url`, retornando `null` por padrão

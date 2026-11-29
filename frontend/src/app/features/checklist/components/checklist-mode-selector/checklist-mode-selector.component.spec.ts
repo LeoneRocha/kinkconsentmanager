@@ -73,10 +73,10 @@ describe('ChecklistModeSelectorComponent', () => {
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const cards = hostEl.querySelectorAll<HTMLButtonElement>('button[data-start-mode]');
-    expect(cards.length).toBe(4);
+    expect(cards).toHaveLength(4);
     expect(hostEl.querySelector('app-card-carousel')).not.toBeNull();
     expect(hostEl.querySelector('.card-carousel')).not.toBeNull();
-    expect(hostEl.querySelectorAll('.card-carousel__indicator').length).toBe(4);
+    expect(hostEl.querySelectorAll('.card-carousel__indicator')).toHaveLength(4);
     expect(hostEl.textContent).toContain('Responda todos os itens do passo atual');
     expect(hostEl.textContent).toContain('Clique nos círculos coloridos');
     expect(hostEl.textContent).toContain('Role livremente e responda');

@@ -98,29 +98,21 @@ describe('ThemeService', () => {
     expect(service.isDark()).toBe(true);
   });
 
-  // Cenário: Navegador legado utilizando MediaQueryList.addListener/removeListener sem addEventListener.
-  // Objetivo: Garantir que alterações do tema do dispositivo também sejam detectadas em Safari/WebViews antigos.
-  it('should fallback to legacy MediaQueryList.addListener when addEventListener is unavailable', () => {
-    let legacyHandler: ((event?: MediaQueryListEvent) => void) | undefined;
-    const legacyMediaMock = {
-      matches: false,
+  // Cenário: MediaQueryList sem addEventListener (API incompleta).
+  // Objetivo: Inicializar o tema com o snapshot atual de matches e não registrar listeners legados.
+  it('should initialize from matchMedia.matches without legacy listeners when addEventListener is unavailable', () => {
+    const incompleteMediaMock = {
+      matches: true,
       media: '(prefers-color-scheme: dark)',
-      addListener: jest.fn((handler: (event?: MediaQueryListEvent) => void) => {
-        legacyHandler = handler;
-      }),
-      removeListener: jest.fn(),
     };
     globalThis.matchMedia = jest
       .fn()
-      .mockReturnValue(legacyMediaMock) as unknown as typeof globalThis.matchMedia;
+      .mockReturnValue(incompleteMediaMock) as unknown as typeof globalThis.matchMedia;
 
     const service = TestBed.inject(ThemeService);
-    expect(legacyMediaMock.addListener).toHaveBeenCalledTimes(1);
-    expect(service.theme()).toBe('light');
-
-    legacyHandler?.({ matches: true } as MediaQueryListEvent);
     expect(service.theme()).toBe('dark');
     expect(service.isDark()).toBe(true);
+    expect(service.isSystemDefault()).toBe(true);
   });
 
   // Cenário: Preferência prévia persistida no navegador via UserPreferencesRepository.

@@ -69,7 +69,7 @@ export class StaticJsonQuestionTranslationsRepository implements IQuestionTransl
     templateId: string,
   ): QuestionTranslationBundle {
     if (!isPlainRecord(groupsPayload) || !isPlainRecord(groupsPayload['groups'])) {
-      throw new Error(
+      throw new TypeError(
         `Malformed group translations for language "${lang}": expected an object with a "groups" map.`,
       );
     }
@@ -79,53 +79,63 @@ export class StaticJsonQuestionTranslationsRepository implements IQuestionTransl
       !isPlainRecord(questionsPayload['items']) ||
       !isPlainRecord(questionsPayload['options'])
     ) {
-      throw new Error(
+      throw new TypeError(
         `Malformed question translations for language "${lang}": expected an object with "items" and "options" maps.`,
       );
-    }
-
-    const rawGroups = groupsPayload['groups'];
-    const groups: Record<string, GroupTranslationEntry> = {};
-    for (const groupId of Object.keys(rawGroups)) {
-      const entry = rawGroups[groupId];
-      if (!isPlainRecord(entry)) {
-        continue;
-      }
-      groups[groupId] = {
-        title: typeof entry['title'] === 'string' ? entry['title'] : '',
-        description: typeof entry['description'] === 'string' ? entry['description'] : '',
-      };
-    }
-
-    const rawItems = questionsPayload['items'];
-    const items: Record<string, QuestionTranslationEntry> = {};
-    for (const itemId of Object.keys(rawItems)) {
-      const entry = rawItems[itemId];
-      if (!isPlainRecord(entry)) {
-        continue;
-      }
-      items[itemId] = {
-        label: typeof entry['label'] === 'string' ? entry['label'] : '',
-        tooltip: typeof entry['tooltip'] === 'string' ? entry['tooltip'] : '',
-      };
-    }
-
-    const rawOptions = questionsPayload['options'];
-    const options: Record<string, string> = {};
-    for (const optionId of Object.keys(rawOptions)) {
-      const entry = rawOptions[optionId];
-      if (typeof entry === 'string') {
-        options[optionId] = entry;
-      }
     }
 
     return {
       sourceKind,
       templateId,
       supportedLanguages: DEFAULT_SUPPORTED_LANGUAGES,
-      groups,
-      items,
-      options,
+      groups: normalizeGroupEntries(groupsPayload['groups']),
+      items: normalizeItemEntries(questionsPayload['items']),
+      options: normalizeOptionEntries(questionsPayload['options']),
     };
   }
+}
+
+function normalizeGroupEntries(
+  rawGroups: Record<string, unknown>,
+): Record<string, GroupTranslationEntry> {
+  const groups: Record<string, GroupTranslationEntry> = {};
+  for (const groupId of Object.keys(rawGroups)) {
+    const entry = rawGroups[groupId];
+    if (!isPlainRecord(entry)) {
+      continue;
+    }
+    groups[groupId] = {
+      title: typeof entry['title'] === 'string' ? entry['title'] : '',
+      description: typeof entry['description'] === 'string' ? entry['description'] : '',
+    };
+  }
+  return groups;
+}
+
+function normalizeItemEntries(
+  rawItems: Record<string, unknown>,
+): Record<string, QuestionTranslationEntry> {
+  const items: Record<string, QuestionTranslationEntry> = {};
+  for (const itemId of Object.keys(rawItems)) {
+    const entry = rawItems[itemId];
+    if (!isPlainRecord(entry)) {
+      continue;
+    }
+    items[itemId] = {
+      label: typeof entry['label'] === 'string' ? entry['label'] : '',
+      tooltip: typeof entry['tooltip'] === 'string' ? entry['tooltip'] : '',
+    };
+  }
+  return items;
+}
+
+function normalizeOptionEntries(rawOptions: Record<string, unknown>): Record<string, string> {
+  const options: Record<string, string> = {};
+  for (const optionId of Object.keys(rawOptions)) {
+    const entry = rawOptions[optionId];
+    if (typeof entry === 'string') {
+      options[optionId] = entry;
+    }
+  }
+  return options;
 }

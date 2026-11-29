@@ -5,7 +5,6 @@ import { catchError, map, Observable, of, shareReplay, take } from 'rxjs';
 import {
   ChecklistSchema,
   getScaleAnswerValue,
-  ParticipantRoleId,
   BuildResolvedPreviewTextsOptions,
   ResolvedPreviewTexts,
   ResolvedRolePairLabels,
@@ -14,13 +13,10 @@ import {
   ScaleOption,
   SupportedLanguage,
 } from '../models';
-import {
-  PREF_LANGUAGE_KEY,
-  USER_PREFERENCES_REPOSITORY_TOKEN,
-} from '../repositories/user-preferences.repository';
+import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../repositories/user-preferences.repository';
 import { LocaleCatalogService, LocaleMetadata } from './locale-catalog.service';
 
-export const LANGUAGE_STORAGE_KEY = PREF_LANGUAGE_KEY;
+export { PREF_LANGUAGE_KEY as LANGUAGE_STORAGE_KEY } from '../repositories/user-preferences.repository';
 
 /**
  * Facade over ngx-translate, `LocaleCatalogService`, and `UserPreferencesRepository`
@@ -143,7 +139,7 @@ export class I18nService {
   /**
    * Resolves a localized participant role label or falls back to the raw role ID.
    */
-  getParticipantRoleLabel(roleId: ParticipantRoleId | string): string {
+  getParticipantRoleLabel(roleId: string): string {
     return this.resolveRaw(`participantRoles.${roleId}`) ?? roleId;
   }
 
@@ -223,6 +219,45 @@ export class I18nService {
       }
     }
 
+    const roles = this.buildRoleLabelsMap(schema);
+    const localizedMaps = this.buildLocalizedSchemaMaps(schema, registerScaleLabels);
+    const isPortuguese = this.currentLangSignal() === 'pt-BR';
+    const ownerFields = this.buildOwnerPreviewFields(previewOptions?.owner, isPortuguese);
+
+    return {
+      title: this.resolveFirstUiKey(
+        ['preview.title', 'navChecklist', 'appTitle', 'title'],
+        'Checklist',
+      ),
+      schemaVersionLabel: this.resolveFirstUiKey(
+        ['schemaVersionLabel', 'preview.schemaVersion', 'export.schemaVersion', 'schemaVersion'],
+        isPortuguese ? 'Versão do Schema' : 'Schema Version',
+      ),
+      generatedAtLabel: this.resolveFirstUiKey(
+        ['generatedAtLabel', 'preview.generatedAt', 'export.generatedAt', 'generatedAt'],
+        isPortuguese ? 'Gerado em' : 'Generated at',
+      ),
+      generatedAtValue,
+      ...ownerFields,
+      notAnsweredLabel: this.resolveFirstUiKey(
+        ['notAnswered', 'preview.notAnswered', 'checklist.notAnswered'],
+        isPortuguese ? 'Não respondido' : 'Not answered',
+      ),
+      otherLabel: this.resolveFirstUiKey(
+        ['otherOptionLabel', 'preview.other', 'other', 'checklist.other'],
+        isPortuguese ? 'Outro' : 'Other',
+      ),
+      scales,
+      roles,
+      groups: localizedMaps.groups,
+      items: localizedMaps.items,
+      options: localizedMaps.options,
+    };
+  }
+
+  private buildRoleLabelsMap(
+    schema: ChecklistSchema,
+  ): Record<string, ResolvedRolePairLabels> {
     const rolePairIds = new Set<RolePairId>([
       'giving_receiving',
       'dominant_submissive',
@@ -242,77 +277,62 @@ export class I18nService {
     for (const pairId of rolePairIds) {
       roles[pairId] = this.getRoleLabels(pairId);
     }
+    return roles;
+  }
 
+  private buildLocalizedSchemaMaps(
+    schema: ChecklistSchema,
+    registerScaleLabels: (list: readonly ScaleOption[] | undefined) => void,
+  ): {
+    readonly groups: Record<string, { readonly title: string; readonly description?: string }>;
+    readonly items: Record<string, { readonly label: string; readonly tooltip?: string }>;
+    readonly options: Record<string, string>;
+  } {
     const groups: Record<string, { readonly title: string; readonly description?: string }> = {};
     const items: Record<string, { readonly label: string; readonly tooltip?: string }> = {};
     const options: Record<string, string> = {};
 
     for (const group of schema.groups) {
       const description = this.getGroupDescription(group.id);
-      groups[group.id] =
-        description.length > 0
-          ? { title: this.getGroupTitle(group.id), description }
-          : { title: this.getGroupTitle(group.id) };
+      const title = this.getGroupTitle(group.id);
+      groups[group.id] = description.length > 0 ? { title, description } : { title };
 
       for (const item of group.items) {
         const tooltip = this.getItemTooltip(item.id);
-        items[item.id] =
-          tooltip.length > 0
-            ? { label: this.getItemLabel(item.id), tooltip }
-            : { label: this.getItemLabel(item.id) };
+        const label = this.getItemLabel(item.id);
+        items[item.id] = tooltip.length > 0 ? { label, tooltip } : { label };
 
         registerScaleLabels(item.scales);
 
-        if (item.options) {
-          for (const opt of resolveOrderedChoiceOptions(item.options)) {
-            const translated = this.resolveRaw(`options.${opt.id}`);
-            const resolved = translated ?? opt.label ?? opt.value;
-            options[opt.id] = resolved;
-            options[opt.value] = resolved;
-          }
+        if (!item.options) {
+          continue;
+        }
+        for (const opt of resolveOrderedChoiceOptions(item.options)) {
+          const translated = this.resolveRaw(`options.${opt.id}`);
+          const resolved = translated ?? opt.label ?? opt.value;
+          options[opt.id] = resolved;
+          options[opt.value] = resolved;
         }
       }
     }
 
-    const isPortuguese = this.currentLangSignal() === 'pt-BR';
-    const owner = previewOptions?.owner?.trim() || undefined;
+    return { groups, items, options };
+  }
 
+  private buildOwnerPreviewFields(
+    rawOwner: string | null | undefined,
+    isPortuguese: boolean,
+  ): { readonly owner?: string; readonly ownerLabel?: string } {
+    const owner = rawOwner?.trim() || undefined;
+    if (!owner) {
+      return {};
+    }
     return {
-      title: this.resolveFirstUiKey(
-        ['preview.title', 'navChecklist', 'appTitle', 'title'],
-        'Checklist',
+      owner,
+      ownerLabel: this.resolveFirstUiKey(
+        ['previewOwnerLabel', 'sharedPageOwnerBy'],
+        isPortuguese ? 'Checklist preenchido por' : 'Checklist completed by',
       ),
-      schemaVersionLabel: this.resolveFirstUiKey(
-        ['schemaVersionLabel', 'preview.schemaVersion', 'export.schemaVersion', 'schemaVersion'],
-        isPortuguese ? 'Versão do Schema' : 'Schema Version',
-      ),
-      generatedAtLabel: this.resolveFirstUiKey(
-        ['generatedAtLabel', 'preview.generatedAt', 'export.generatedAt', 'generatedAt'],
-        isPortuguese ? 'Gerado em' : 'Generated at',
-      ),
-      generatedAtValue,
-      ...(owner
-        ? {
-            owner,
-            ownerLabel: this.resolveFirstUiKey(
-              ['previewOwnerLabel', 'sharedPageOwnerBy'],
-              isPortuguese ? 'Checklist preenchido por' : 'Checklist completed by',
-            ),
-          }
-        : {}),
-      notAnsweredLabel: this.resolveFirstUiKey(
-        ['notAnswered', 'preview.notAnswered', 'checklist.notAnswered'],
-        isPortuguese ? 'Não respondido' : 'Not answered',
-      ),
-      otherLabel: this.resolveFirstUiKey(
-        ['otherOptionLabel', 'preview.other', 'other', 'checklist.other'],
-        isPortuguese ? 'Outro' : 'Other',
-      ),
-      scales,
-      roles,
-      groups,
-      items,
-      options,
     };
   }
 

@@ -2,6 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { ApiServiceResponse, SharedChecklistPublicDto } from '../models';
+import { trimTrailingSlashes } from '../utils/url-path.helpers';
 import { API_BASE_URL } from './base-data.service';
 import { I18nService } from './i18n.service';
 
@@ -26,7 +27,7 @@ export class SharedChecklistApiService {
   }
 
   private buildSharedUrl(token: string): string {
-    const base = this.apiBaseUrl.trim().replace(/\/+$/, '');
+    const base = trimTrailingSlashes(this.apiBaseUrl.trim());
     const path = `api/v1/shared-checklists/${encodeURIComponent(token)}`;
     return base ? `${base}/${path}` : `/${path}`;
   }

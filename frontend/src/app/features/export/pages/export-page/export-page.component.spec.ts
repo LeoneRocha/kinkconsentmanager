@@ -203,7 +203,7 @@ describe('ExportPageComponent', () => {
     expect(checklistState.schema()).toEqual(MOCK_SCHEMA);
 
     const hostEl = fixture.nativeElement as HTMLElement;
-    expect(hostEl.querySelectorAll('app-full-grid-preview').length).toBe(0);
+    expect(hostEl.querySelectorAll('app-full-grid-preview')).toHaveLength(0);
     expect(hostEl.querySelector('.export-page__preview-empty')).not.toBeNull();
 
     const pngBtn = hostEl.querySelector<HTMLButtonElement>('button[data-action="png"]')!;
@@ -218,7 +218,7 @@ describe('ExportPageComponent', () => {
     expect(hostEl.querySelector('.export-page__preview-empty')).toBeNull();
 
     const previews = hostEl.querySelectorAll('app-full-grid-preview');
-    expect(previews.length).toBe(2);
+    expect(previews).toHaveLength(2);
 
     const offscreen = hostEl.querySelector<HTMLElement>('.export-page__capture-surface')!;
     expect(offscreen).not.toBeNull();

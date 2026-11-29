@@ -10,13 +10,8 @@ import {
 } from '@angular/core';
 import { AutosavePersistenceMode } from '../models';
 import { AuthService } from './auth.service';
+import { ChecklistCloudAutosaveService } from './checklist-cloud-autosave.service';
 import {
-  CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
-  ChecklistCloudAutosaveService,
-} from './checklist-cloud-autosave.service';
-import {
-  CHECKLIST_AUTOSAVE_ENABLED_KEY,
-  CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
   ChecklistEncryptedAutosavePayload,
   ChecklistLocalAutosaveService,
 } from './checklist-local-autosave.service';
@@ -26,8 +21,8 @@ import { I18nService } from './i18n.service';
 export {
   CHECKLIST_AUTOSAVE_ENABLED_KEY,
   CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
-  CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
-};
+} from './checklist-local-autosave.service';
+export { CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY } from './checklist-cloud-autosave.service';
 export type { ChecklistEncryptedAutosavePayload };
 
 export const DEFAULT_AUTOSAVE_INTERVAL_MS = 60_000;

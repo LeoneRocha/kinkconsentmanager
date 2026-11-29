@@ -59,7 +59,7 @@ describe('AlertFactoryService', () => {
 
   it('should map snackbar and sweetalert engines cleanly', () => {
     factory.error('Falha crítica', {
-      engine: 'sweetalert',
+      provider: 'sweetalert',
       actionLabel: 'Fechar',
       duration: 5000,
     });

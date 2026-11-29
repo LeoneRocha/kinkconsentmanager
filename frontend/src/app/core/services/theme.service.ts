@@ -1,6 +1,5 @@
 import { computed, DestroyRef, DOCUMENT, effect, inject, Injectable, signal } from '@angular/core';
 import {
-  PREF_THEME_KEY,
   ThemeMode,
   USER_PREFERENCES_REPOSITORY_TOKEN,
 } from '../repositories/user-preferences.repository';
@@ -9,12 +8,12 @@ import {
   THEME_CSS_VAR_MAP,
   THEME_PRESETS,
   ThemeColorTokens,
-  ThemeId,
   ThemePresetDefinition,
 } from '../themes';
 
-export const THEME_STORAGE_KEY = PREF_THEME_KEY;
-export type { ThemeColorTokens, ThemeId, ThemeMode, ThemePresetDefinition };
+export { PREF_THEME_KEY as THEME_STORAGE_KEY } from '../repositories/user-preferences.repository';
+export type { ThemeMode } from '../repositories/user-preferences.repository';
+export type { ThemeColorTokens, ThemeId, ThemePresetDefinition } from '../themes';
 
 /**
  * Signal-backed theme manager persisting choices via `UserPreferencesRepository`,
@@ -143,24 +142,14 @@ export class ThemeService {
       this.systemDark.set(nextMatches);
     };
 
-    if (typeof media.addEventListener === 'function') {
-      media.addEventListener('change', onChange);
-      this.destroyRef.onDestroy(() => {
-        media?.removeEventListener?.('change', onChange);
-      });
+    if (typeof media.addEventListener !== 'function') {
       return;
     }
 
-    const legacyMedia = media as MediaQueryList & {
-      addListener?: (listener: (event: MediaQueryListEvent) => void) => void;
-      removeListener?: (listener: (event: MediaQueryListEvent) => void) => void;
-    };
-    if (typeof legacyMedia.addListener === 'function') {
-      legacyMedia.addListener(onChange);
-      this.destroyRef.onDestroy(() => {
-        legacyMedia.removeListener?.(onChange);
-      });
-    }
+    media.addEventListener('change', onChange);
+    this.destroyRef.onDestroy(() => {
+      media?.removeEventListener?.('change', onChange);
+    });
   }
 
   private applyThemeToDom(
@@ -174,7 +163,7 @@ export class ThemeService {
 
     root.classList.toggle('app-dark', preset.colorScheme === 'dark');
     root.classList.toggle('app-theme-sober', preset.id === 'sober');
-    root.setAttribute('data-theme', preset.id);
+    root.dataset['theme'] = preset.id;
     root.style.colorScheme = preset.colorScheme;
 
     const tokenEntries = Object.entries(THEME_CSS_VAR_MAP) as Array<

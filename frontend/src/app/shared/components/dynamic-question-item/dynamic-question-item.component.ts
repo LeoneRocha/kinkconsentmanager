@@ -122,11 +122,14 @@ export class DynamicQuestionItemComponent {
 
   protected onMultipleOptionToggle(optionId: string, checked: boolean): void {
     const current = this.answer()?.selectedOptions ?? [];
-    const nextSelectedOptions = checked
-      ? current.includes(optionId)
-        ? [...current]
-        : [...current, optionId]
-      : current.filter((id) => id !== optionId);
+    let nextSelectedOptions: readonly string[];
+    if (!checked) {
+      nextSelectedOptions = current.filter((id) => id !== optionId);
+    } else if (current.includes(optionId)) {
+      nextSelectedOptions = [...current];
+    } else {
+      nextSelectedOptions = [...current, optionId];
+    }
 
     if (this.item().allowOtherOption) {
       const hasOther = nextSelectedOptions.includes(OTHER_OPTION_VALUE);

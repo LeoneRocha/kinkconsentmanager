@@ -125,12 +125,10 @@ export class NotificationService {
     const defaultPos = this._defaultPosition();
     const resolvedPosition: Required<NotificationPosition> = {
       vertical: config?.verticalPosition ?? defaultPos.vertical,
-      horizontal:
-        config?.horizontalPosition === 'start'
-          ? 'left'
-          : config?.horizontalPosition === 'end'
-            ? 'right'
-            : (config?.horizontalPosition ?? defaultPos.horizontal),
+      horizontal: resolveHorizontalPosition(
+        config?.horizontalPosition,
+        defaultPos.horizontal,
+      ),
     };
     const finalConfig: NotificationConfig = {
       duration: 4000,
@@ -284,4 +282,17 @@ export class NotificationService {
     }
     this.timers.clear();
   }
+}
+
+function resolveHorizontalPosition(
+  requested: NotificationConfig['horizontalPosition'] | undefined,
+  fallback: Required<NotificationPosition>['horizontal'],
+): Required<NotificationPosition>['horizontal'] {
+  if (requested === 'start') {
+    return 'left';
+  }
+  if (requested === 'end') {
+    return 'right';
+  }
+  return requested ?? fallback;
 }

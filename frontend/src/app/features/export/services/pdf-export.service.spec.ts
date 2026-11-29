@@ -174,7 +174,7 @@ describe('PdfExportService', () => {
       (node): node is ContentTable => typeof node === 'object' && node !== null && 'table' in node,
     );
     // 1 legend table + 2 group tables
-    expect(tables.length).toBe(3);
+    expect(tables).toHaveLength(3);
     for (const tableNode of tables) {
       expect(tableNode.table.dontBreakRows).toBe(true);
     }

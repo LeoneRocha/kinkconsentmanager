@@ -29,25 +29,23 @@ let cachedPdfMakePromise: Promise<WorkerPdfMakerInstance> | null = null;
  * Carrega `pdfmake` e fontes virtuais de forma lazy e isolada no contexto do worker.
  */
 export async function loadPdfMakerInWorker(): Promise<WorkerPdfMakerInstance> {
-  if (!cachedPdfMakePromise) {
-    cachedPdfMakePromise = (async () => {
-      const pdfMakeMod = (await import('pdfmake/build/pdfmake')) as unknown as WorkerPdfModuleShape;
-      const vfsMod = (await import('pdfmake/build/vfs_fonts')) as unknown as WorkerVfsModuleShape &
-        Record<string, string>;
-      const pdfMake: WorkerPdfMakerInstance = pdfMakeMod.default ?? pdfMakeMod;
-      const vfs = vfsMod.default ?? vfsMod;
+  cachedPdfMakePromise ??= (async () => {
+    const pdfMakeMod = (await import('pdfmake/build/pdfmake')) as unknown as WorkerPdfModuleShape;
+    const vfsMod = (await import('pdfmake/build/vfs_fonts')) as unknown as WorkerVfsModuleShape &
+      Record<string, string>;
+    const pdfMake: WorkerPdfMakerInstance = pdfMakeMod.default ?? pdfMakeMod;
+    const vfs = vfsMod.default ?? vfsMod;
 
-      if (typeof pdfMake.addVirtualFileSystem === 'function') {
-        pdfMake.addVirtualFileSystem(vfs as Record<string, string>);
-      }
+    if (typeof pdfMake.addVirtualFileSystem === 'function') {
+      pdfMake.addVirtualFileSystem(vfs as Record<string, string>);
+    }
 
-      if (typeof pdfMake.createPdf !== 'function') {
-        throw new Error('pdfmake createPdf API could not be initialized inside worker.');
-      }
+    if (typeof pdfMake.createPdf !== 'function') {
+      throw new TypeError('pdfmake createPdf API could not be initialized inside worker.');
+    }
 
-      return pdfMake;
-    })();
-  }
+    return pdfMake;
+  })();
   return cachedPdfMakePromise;
 }
 

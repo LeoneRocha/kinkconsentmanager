@@ -248,7 +248,7 @@ describe('ChecklistStartPageComponent', () => {
     expect(banner?.textContent).toContain('1 / 1 (100%)');
 
     const ctaEls = hostEl.querySelectorAll('.mode-selector__cta');
-    expect(ctaEls.length).toBe(4);
+    expect(ctaEls).toHaveLength(4);
     ctaEls.forEach((cta) => {
       expect(cta.textContent).toContain('Continuar neste modo');
     });

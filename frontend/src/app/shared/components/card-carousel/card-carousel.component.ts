@@ -61,12 +61,9 @@ export class CardCarouselComponent<T extends CardCarouselItem = CardCarouselItem
       return;
     }
 
-    let next = index;
-    if (this.loop()) {
-      next = ((index % total) + total) % total;
-    } else {
-      next = Math.min(Math.max(index, 0), total - 1);
-    }
+    const next = this.loop()
+      ? ((index % total) + total) % total
+      : Math.min(Math.max(index, 0), total - 1);
 
     if (next === this.activeIndex()) {
       return;

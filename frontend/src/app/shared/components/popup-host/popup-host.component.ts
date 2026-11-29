@@ -11,11 +11,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Placement } from '@popperjs/core';
 import { take } from 'rxjs';
 import {
-  AlertEngine,
   AlertProvider,
   AlertSeverity,
   FeedbackProvider,
-  ModalEngine,
   ModalProvider,
   NotificationPosition,
   UiFeedbackHostService,
@@ -47,10 +45,6 @@ export class AppPopupHostComponent {
   readonly kind = input<PopupKind>('popover');
   readonly provider = input<FeedbackProvider | undefined>(undefined);
   readonly modalType = input<PopupModalType>('confirm');
-  /** @deprecated Prefira `provider`. */
-  readonly alertEngine = input<AlertEngine | undefined>(undefined);
-  /** @deprecated Prefira `provider`. */
-  readonly modalEngine = input<ModalEngine | undefined>(undefined);
 
   readonly severity = input<AlertSeverity>('info');
   readonly title = input<string>('');
@@ -93,7 +87,7 @@ export class AppPopupHostComponent {
       const alertProvider: AlertProvider | undefined =
         selectedProvider && selectedProvider !== 'popper' && selectedProvider !== 'material'
           ? (selectedProvider as AlertProvider)
-          : this.alertEngine();
+          : undefined;
 
       this.feedbackHost.open({
         kind: 'alert',
@@ -111,7 +105,7 @@ export class AppPopupHostComponent {
     const modalProvider: ModalProvider | undefined =
       selectedProvider === 'material' || selectedProvider === 'sweetalert'
         ? selectedProvider
-        : this.modalEngine();
+        : undefined;
 
     const obs =
       this.modalType() === 'alert'

@@ -8,7 +8,6 @@ import {
   packageXlsxWorkbook,
   serializeXlsxWorksheetXml,
   XlsxBuildStage,
-  XlsxExportLabels,
   XlsxLayoutProcessor,
   XlsxWorkbookBuildInput,
 } from './xlsx';

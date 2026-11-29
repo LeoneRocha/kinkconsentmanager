@@ -112,9 +112,9 @@ describe('FullViewContainerComponent', () => {
     const pills = hostEl.querySelectorAll('.full-view__pill');
     const questions = hostEl.querySelectorAll('app-dynamic-question-item');
 
-    expect(sections.length).toBe(2);
-    expect(pills.length).toBe(2);
-    expect(questions.length).toBe(2);
+    expect(sections).toHaveLength(2);
+    expect(pills).toHaveLength(2);
+    expect(questions).toHaveLength(2);
     expect(sections[0].textContent).toContain('Safety & Health');
     expect(sections[1].textContent).toContain('Bondage');
   });
@@ -193,7 +193,7 @@ describe('FullViewContainerComponent', () => {
 
     expect(toggleAllBtn.getAttribute('aria-expanded')).toBe('true');
     expect(toggleAllBtn.querySelector('i.fa-angles-up')).not.toBeNull();
-    expect(sectionToggleBtns.length).toBe(2);
+    expect(sectionToggleBtns).toHaveLength(2);
     expect(sectionToggleBtns.every((b) => b.querySelector('i.fa-angles-up') !== null)).toBe(true);
 
     // Recolher uma seção pelo botão
@@ -236,6 +236,6 @@ describe('FullViewContainerComponent', () => {
 
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.querySelector('app-full-view-category-nav')).toBeNull();
-    expect(hostEl.querySelectorAll('.full-view__section').length).toBe(2);
+    expect(hostEl.querySelectorAll('.full-view__section')).toHaveLength(2);
   });
 });

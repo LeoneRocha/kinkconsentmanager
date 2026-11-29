@@ -1,7 +1,6 @@
 import { InjectionToken } from '@angular/core';
 
 export type BackgroundTaskWorkerFactory = () => Worker | null;
-export type DraftImportWorkerFactory = BackgroundTaskWorkerFactory;
 
 /**
  * Provider factory desacoplado para instanciar o Web Worker de processamento em background.

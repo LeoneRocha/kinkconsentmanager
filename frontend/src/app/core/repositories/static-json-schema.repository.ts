@@ -57,13 +57,13 @@ export class StaticJsonSchemaRepository implements ISchemaRepository {
     }
 
     if (!Array.isArray(scales)) {
-      throw new Error(
+      throw new TypeError(
         `Malformed checklist schema for version "${version}": missing or invalid "scales" array.`,
       );
     }
 
     if (!Array.isArray(groups)) {
-      throw new Error(
+      throw new TypeError(
         `Malformed checklist schema for version "${version}": missing or invalid "groups" array.`,
       );
     }

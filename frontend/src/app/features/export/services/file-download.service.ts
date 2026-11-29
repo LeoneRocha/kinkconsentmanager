@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/core';
-import { inject, Injectable } from '@angular/core';
+import { DOCUMENT, inject, Injectable } from '@angular/core';
 
 /**
  * Browser-safe helper for triggering client-side file downloads from Blobs or Data URLs.
@@ -13,7 +12,7 @@ export class FileDownloadService {
    */
   downloadBlob(blob: Blob, filename: string): void {
     if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
-      throw new Error('URL.createObjectURL is not available in this environment.');
+      throw new TypeError('URL.createObjectURL is not available in this environment.');
     }
 
     const objectUrl = URL.createObjectURL(blob);
