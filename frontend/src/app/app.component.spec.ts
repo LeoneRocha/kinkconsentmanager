@@ -143,9 +143,16 @@ describe('App', () => {
   });
 
   it('should configure lazy routes for dashboard and checklist with fallback redirect', () => {
-    expect(routes.map((route) => route.path)).toEqual(['', 'dashboard', 'checklist', '**']);
+    expect(routes.map((route) => route.path)).toEqual([
+      '',
+      'dashboard',
+      'signin',
+      'sign_up',
+      'checklist',
+      '**',
+    ]);
     expect(routes[0]?.redirectTo).toBe('dashboard');
-    expect(routes[3]?.redirectTo).toBe('dashboard');
+    expect(routes[5]?.redirectTo).toBe('dashboard');
   });
 
   // Cenário: Seleção do tema sóbrio e escuro via menu de temas da barra superior.
