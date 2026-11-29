@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 
 /**
@@ -29,11 +29,6 @@ export class ExportSharePanelComponent {
   readonly generateLabel = input.required<string>();
   readonly copyLabel = input.required<string>();
   readonly nativeShareLabel = input<string>('');
-  readonly shareTitle = input<string>('');
-  readonly shareText = input<string>('');
-  readonly whatsappLabel = input<string>('WhatsApp');
-  readonly telegramLabel = input<string>('Telegram');
-  readonly emailLabel = input<string>('E-mail');
   readonly openPreviewLabel = input.required<string>();
   readonly regenerateLabel = input.required<string>();
   readonly revokeLabel = input.required<string>();
@@ -49,39 +44,9 @@ export class ExportSharePanelComponent {
   readonly openPreview = output<void>();
   readonly savePendingFirst = output<void>();
 
-  protected readonly showFallbackShareOptions = signal<boolean>(false);
-
   protected readonly hasActiveShare = computed<boolean>(
     () => this.isShareEnabled() && Boolean(this.shareUrl()),
   );
-
-  protected readonly whatsappShareUrl = computed<string>(() => {
-    const url = this.shareUrl();
-    if (!url) {
-      return '';
-    }
-    const text = this.shareText() ? `${this.shareText()} ${url}` : url;
-    return `https://wa.me/?text=${encodeURIComponent(text)}`;
-  });
-
-  protected readonly telegramShareUrl = computed<string>(() => {
-    const url = this.shareUrl();
-    if (!url) {
-      return '';
-    }
-    const text = encodeURIComponent(this.shareText());
-    return `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${text}`;
-  });
-
-  protected readonly emailShareUrl = computed<string>(() => {
-    const url = this.shareUrl();
-    if (!url) {
-      return '';
-    }
-    const subject = encodeURIComponent(this.shareTitle());
-    const body = encodeURIComponent(this.shareText() ? `${this.shareText()}\n${url}` : url);
-    return `mailto:?subject=${subject}&body=${body}`;
-  });
 
   protected readonly canGenerate = computed<boolean>(
     () =>
@@ -115,14 +80,10 @@ export class ExportSharePanelComponent {
   }
 
   protected onNativeShareClick(): void {
-    if (!this.hasActiveShare() || this.isBusy()) {
+    if (!this.hasActiveShare() || !this.canNativeShare() || this.isBusy()) {
       return;
     }
-    if (this.canNativeShare()) {
-      this.nativeShare.emit();
-      return;
-    }
-    this.showFallbackShareOptions.update((open) => !open);
+    this.nativeShare.emit();
   }
 
   protected onOpenPreviewClick(): void {

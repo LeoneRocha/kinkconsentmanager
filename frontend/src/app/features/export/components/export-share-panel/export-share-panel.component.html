@@ -82,68 +82,27 @@
         <i class="fa-solid fa-copy" [attr.title]="copyLabel()" aria-hidden="true"></i>
         <span>{{ copyLabel() }}</span>
       </button>
-      <button
-        mat-flat-button
-        type="button"
-        class="export-share__btn export-share__btn--export"
-        [class.export-share__btn--ready]="!isBusy()"
-        data-action="native-share"
-        [disabled]="isBusy()"
-        [attr.aria-expanded]="canNativeShare() ? null : showFallbackShareOptions()"
-        [attr.title]="nativeShareLabel()"
-        [attr.aria-label]="nativeShareLabel()"
-        (click)="onNativeShareClick()"
-      >
-        <i class="fa-solid fa-share-nodes" [attr.title]="nativeShareLabel()" aria-hidden="true"></i>
-        <span>{{ nativeShareLabel() }}</span>
-      </button>
+      @if (canNativeShare()) {
+        <button
+          mat-flat-button
+          type="button"
+          class="export-share__btn export-share__btn--export"
+          [class.export-share__btn--ready]="!isBusy()"
+          data-action="native-share"
+          [disabled]="isBusy()"
+          [attr.title]="nativeShareLabel()"
+          [attr.aria-label]="nativeShareLabel()"
+          (click)="onNativeShareClick()"
+        >
+          <i
+            class="fa-solid fa-share-nodes"
+            [attr.title]="nativeShareLabel()"
+            aria-hidden="true"
+          ></i>
+          <span>{{ nativeShareLabel() }}</span>
+        </button>
+      }
     </div>
-    @if (!canNativeShare() && showFallbackShareOptions()) {
-      <div
-        class="export-share__channels"
-        role="group"
-        [attr.aria-label]="nativeShareLabel()"
-        data-testid="share-fallback-channels"
-      >
-        <a
-          mat-stroked-button
-          class="export-share__btn"
-          data-action="share-whatsapp"
-          [href]="whatsappShareUrl()"
-          target="_blank"
-          rel="noopener noreferrer"
-          [attr.title]="whatsappLabel()"
-          [attr.aria-label]="whatsappLabel()"
-        >
-          <i class="fa-brands fa-whatsapp" [attr.title]="whatsappLabel()" aria-hidden="true"></i>
-          <span>{{ whatsappLabel() }}</span>
-        </a>
-        <a
-          mat-stroked-button
-          class="export-share__btn"
-          data-action="share-telegram"
-          [href]="telegramShareUrl()"
-          target="_blank"
-          rel="noopener noreferrer"
-          [attr.title]="telegramLabel()"
-          [attr.aria-label]="telegramLabel()"
-        >
-          <i class="fa-brands fa-telegram" [attr.title]="telegramLabel()" aria-hidden="true"></i>
-          <span>{{ telegramLabel() }}</span>
-        </a>
-        <a
-          mat-stroked-button
-          class="export-share__btn"
-          data-action="share-email"
-          [href]="emailShareUrl()"
-          [attr.title]="emailLabel()"
-          [attr.aria-label]="emailLabel()"
-        >
-          <i class="fa-solid fa-envelope" [attr.title]="emailLabel()" aria-hidden="true"></i>
-          <span>{{ emailLabel() }}</span>
-        </a>
-      </div>
-    }
     <p class="export-share__layout-hint" [attr.title]="includeLayoutHint()">
       {{ includeLayoutHint() }}
     </p>

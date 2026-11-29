@@ -22,8 +22,7 @@
     gap: 0.75rem;
   }
 
-  &__actions,
-  &__channels {
+  &__actions {
     display: grid;
     grid-template-columns: 1fr;
     gap: 0.75rem;

@@ -271,16 +271,7 @@ export class ExportPageComponent implements OnInit {
   }
 
   private detectMobileWebShareSupport(): boolean {
-    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
-      return false;
-    }
-
-    const hasCoarsePointer =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(pointer: coarse)').matches;
-    const isMobileUserAgent = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    return hasCoarsePointer || isMobileUserAgent;
+    return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   }
 
   protected async onSavePendingBeforeShare(): Promise<void> {

@@ -73,7 +73,7 @@ describe('ExportSharePanelComponent', () => {
     expect(spy).toHaveBeenCalled();
   });
 
-  it('should emit nativeShare when canNativeShare is true and toggle WhatsApp/Telegram fallback when false', () => {
+  it('should show native share button only when canNativeShare is true and emit on click', () => {
     const spy = jest.fn();
     component.nativeShare.subscribe(spy);
     fixture.componentRef.setInput('isAuthenticated', true);
@@ -87,19 +87,13 @@ describe('ExportSharePanelComponent', () => {
     fixture.componentRef.setInput('canNativeShare', false);
     fixture.detectChanges();
 
-    const nativeShareBtn = fixture.nativeElement.querySelector('[data-action="native-share"]');
-    expect(nativeShareBtn).toBeTruthy();
-    nativeShareBtn.click();
-    fixture.detectChanges();
-
-    expect(spy).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.querySelector('[data-action="share-whatsapp"]')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('[data-action="share-telegram"]')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('[data-action="share-email"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[data-action="native-share"]')).toBeNull();
 
     fixture.componentRef.setInput('canNativeShare', true);
     fixture.detectChanges();
 
+    const nativeShareBtn = fixture.nativeElement.querySelector('[data-action="native-share"]');
+    expect(nativeShareBtn).toBeTruthy();
     nativeShareBtn.click();
     expect(spy).toHaveBeenCalled();
   });
