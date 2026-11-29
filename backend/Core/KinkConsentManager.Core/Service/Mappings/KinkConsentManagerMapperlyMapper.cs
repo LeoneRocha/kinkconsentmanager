@@ -1,0 +1,30 @@
+using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
+using Riok.Mapperly.Abstractions;
+
+namespace KinkConsentManager.Core.Service.Mappings;
+
+/// <summary>
+/// Mapeador gerado em tempo de compilação via <c>Riok.Mapperly</c> (licença Apache-2.0, zero reflection).
+/// Encapsulado por <see cref="MapperlySmartCoreHubMapperAdapter"/> para manter desacoplamento total
+/// e compatibilidade direta com <c>SmartCoreHub.Core.SDK</c>.
+/// </summary>
+[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]
+public sealed partial class KinkConsentManagerMapperlyMapper
+{
+    /// <summary>Mapeia <see cref="UserKink"/> para <see cref="UserKinkDto"/>.</summary>
+    /// <param name="source">Entidade de usuário.</param>
+    /// <returns>DTO público do usuário.</returns>
+    public partial UserKinkDto MapToUserKinkDto(UserKink source);
+
+    /// <summary>Mapeia <see cref="UserKinkCheclist"/> para <see cref="UserKinkChecklistDto"/>.</summary>
+    /// <param name="source">Entidade de checklist persistido.</param>
+    /// <returns>DTO completo do checklist com status de completude calculado.</returns>
+    [MapProperty(nameof(UserKinkCheclist.Status), nameof(UserKinkChecklistDto.IsComplete), Use = nameof(MapIsComplete))]
+    public partial UserKinkChecklistDto MapToUserKinkChecklistDto(UserKinkCheclist source);
+
+    private static bool MapIsComplete(ChecklistCompletionStatus status) =>
+        status == ChecklistCompletionStatus.Completed;
+}

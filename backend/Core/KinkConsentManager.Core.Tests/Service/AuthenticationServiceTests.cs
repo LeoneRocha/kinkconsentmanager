@@ -26,7 +26,6 @@ using SmartCoreHub.Core.SDK.Domain.ValueObjects;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
 using SmartCoreHub.Core.SDK.Infrastructure.Helpers.Security;
 using SmartCoreHub.Core.SDK.Infrastructure.Security;
-using SmartCoreHub.Core.SDK.Service.API.DI.Mapping.Extensions;
 using SmartCoreHub.Core.SDK.Service.Security;
 
 namespace KinkConsentManager.Core.Tests.Service;
@@ -73,7 +72,7 @@ public sealed class AuthenticationServiceTests
             },
             typeof(KinkConsentManagerDbContext).Assembly,
             "KinkConsentManager.Core.Infrastructure.Localization.Resources");
-        services.AddSdkAutoMapper(typeof(AutoMapperProfile).Assembly);
+        services.AddKinkConsentManagerMapper();
         services.AddScoped<IValidationMessageService, ValidationMessageService>();
         services.AddScoped<IErrorGetLocalizationService>(sp =>
             (ValidationMessageService)sp.GetRequiredService<IValidationMessageService>());

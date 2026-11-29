@@ -23,7 +23,6 @@ using SmartCoreHub.Core.SDK.Infrastructure.Security;
 using SmartCoreHub.Core.SDK.Service.API.DI.Cors.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Documentation.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Hosting.Extensions;
-using SmartCoreHub.Core.SDK.Service.API.DI.Mapping.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Observability.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Performance.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Primitives.Extensions;
@@ -95,9 +94,9 @@ public static class WebApplicationBuilderServicesConfigure
             builder.Environment,
             KinkConsentManagerDocumentationOptions.Branding.CreateCors());
 
-        // Cross-cutting: Serilog, AutoMapper, validação de grafo DI (Core.SDK)
+        // Cross-cutting: Serilog, Mapperly Adapter (Apache-2.0), validação de grafo DI (Core.SDK)
         builder.Services.AddSerilogAppLogger();
-        builder.Services.AddSdkAutoMapper(typeof(AutoMapperProfile).Assembly);
+        builder.Services.AddKinkConsentManagerMapper();
         builder.Services.ValidateNoCircularDependencies();
     }
 }

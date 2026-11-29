@@ -22,7 +22,6 @@ using SmartCoreHub.Core.SDK.Domain.Helpers.Security;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
-using SmartCoreHub.Core.SDK.Service.API.DI.Mapping.Extensions;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -68,7 +67,7 @@ public sealed class UserKinkChecklistServiceTests
             },
             typeof(KinkConsentManagerDbContext).Assembly,
             "KinkConsentManager.Core.Infrastructure.Localization.Resources");
-        services.AddSdkAutoMapper(typeof(AutoMapperProfile).Assembly);
+        services.AddKinkConsentManagerMapper();
         services.AddScoped<IValidationMessageService, ValidationMessageService>();
         services.AddScoped<IErrorGetLocalizationService>(sp =>
             (ValidationMessageService)sp.GetRequiredService<IValidationMessageService>());
