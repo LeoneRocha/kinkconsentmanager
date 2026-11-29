@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using KinkConsentManager.API.Controllers.V1;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Service.Cqrs.Checklists.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Checklists.Queries;
@@ -56,6 +57,12 @@ public sealed class ChecklistsControllerTests
             "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
             DateTime.UtcNow,
             2,
+            ChecklistCompletionStatus.InProgress,
+            false,
+            null,
+            false,
+            null,
+            null,
             DateTime.UtcNow.AddDays(-1),
             DateTime.UtcNow);
 
@@ -92,7 +99,21 @@ public sealed class ChecklistsControllerTests
 
         var serviceResponse = statusCode == StatusCodes.Status200OK
             ? ServiceResponse<UserKinkChecklistDto>.Ok(
-                new UserKinkChecklistDto(1, "1.0.0", "pt-BR", "{}", DateTime.UtcNow, 2, DateTime.UtcNow, DateTime.UtcNow),
+                new UserKinkChecklistDto(
+                    1,
+                    "1.0.0",
+                    "pt-BR",
+                    "{}",
+                    DateTime.UtcNow,
+                    2,
+                    ChecklistCompletionStatus.InProgress,
+                    false,
+                    null,
+                    false,
+                    null,
+                    null,
+                    DateTime.UtcNow,
+                    DateTime.UtcNow),
                 "Checklist saved online successfully.",
                 ChecklistMessageKeys.ChecklistSaved)
             : ServiceResponse<UserKinkChecklistDto>.Fail(ChecklistMessageKeys.ChecklistVersionConflict, statusCode);

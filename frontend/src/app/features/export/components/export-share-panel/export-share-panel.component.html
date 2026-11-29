@@ -1,0 +1,134 @@
+<section class="export-share" [attr.aria-label]="sectionLabel()">
+  <header class="export-share__header">
+    <h3 class="export-share__title" [attr.title]="sectionLabel()">{{ sectionLabel() }}</h3>
+    <p class="export-share__hint" [attr.title]="sectionHint()">{{ sectionHint() }}</p>
+  </header>
+
+  @if (!isAuthenticated()) {
+    <p class="export-share__message" [attr.title]="requiresAuthHint()" role="status">
+      {{ requiresAuthHint() }}
+    </p>
+  } @else if (showPendingSave()) {
+    <div class="export-share__message-row">
+      <p class="export-share__message" [attr.title]="pendingSaveHint()" role="status">
+        {{ pendingSaveHint() }}
+      </p>
+      <button
+        mat-stroked-button
+        type="button"
+        class="export-share__btn"
+        data-action="save-pending"
+        [disabled]="isBusy()"
+        [attr.title]="savePendingLabel()"
+        [attr.aria-label]="savePendingLabel()"
+        (click)="onSavePendingClick()"
+      >
+        <i
+          class="fa-solid fa-cloud-arrow-up"
+          [attr.title]="savePendingLabel()"
+          aria-hidden="true"
+        ></i>
+        <span>{{ savePendingLabel() }}</span>
+      </button>
+    </div>
+  } @else if (showIncomplete()) {
+    <p class="export-share__message" [attr.title]="requiresCompleteHint()" role="status">
+      {{ requiresCompleteHint() }}
+    </p>
+  } @else if (!hasActiveShare()) {
+    <button
+      mat-flat-button
+      type="button"
+      class="export-share__btn export-share__btn--primary"
+      data-action="generate"
+      [disabled]="!canGenerate()"
+      [attr.title]="generateLabel()"
+      [attr.aria-label]="generateLabel()"
+      (click)="onGenerateClick()"
+    >
+      <i class="fa-solid fa-link" [attr.title]="generateLabel()" aria-hidden="true"></i>
+      <span>{{ generateLabel() }}</span>
+    </button>
+  } @else {
+    <label
+      class="export-share__url-label"
+      [attr.title]="urlInputLabel()"
+      [attr.for]="'share-url-input'"
+    >
+      {{ urlInputLabel() }}
+    </label>
+    <div class="export-share__url-row">
+      <input
+        id="share-url-input"
+        class="export-share__url-input"
+        type="text"
+        readonly
+        [value]="shareUrl()"
+        [attr.title]="urlInputLabel()"
+        [attr.aria-label]="urlInputLabel()"
+      />
+      <button
+        mat-flat-button
+        type="button"
+        class="export-share__btn export-share__btn--primary"
+        data-action="copy"
+        [disabled]="isBusy()"
+        [attr.title]="copyLabel()"
+        [attr.aria-label]="copyLabel()"
+        (click)="onCopyClick()"
+      >
+        <i class="fa-solid fa-copy" [attr.title]="copyLabel()" aria-hidden="true"></i>
+        <span>{{ copyLabel() }}</span>
+      </button>
+    </div>
+    <p class="export-share__layout-hint" [attr.title]="includeLayoutHint()">
+      {{ includeLayoutHint() }}
+    </p>
+    <div class="export-share__secondary-actions">
+      <a
+        mat-stroked-button
+        class="export-share__btn"
+        data-action="open-preview"
+        [href]="shareUrl()"
+        target="_blank"
+        rel="noopener noreferrer"
+        [attr.title]="openPreviewLabel()"
+        [attr.aria-label]="openPreviewLabel()"
+        (click)="onOpenPreviewClick()"
+      >
+        <i
+          class="fa-solid fa-arrow-up-right-from-square"
+          [attr.title]="openPreviewLabel()"
+          aria-hidden="true"
+        ></i>
+        <span>{{ openPreviewLabel() }}</span>
+      </a>
+      <button
+        mat-stroked-button
+        type="button"
+        class="export-share__btn"
+        data-action="regenerate"
+        [disabled]="isBusy()"
+        [attr.title]="regenerateLabel()"
+        [attr.aria-label]="regenerateLabel()"
+        (click)="onRegenerateClick()"
+      >
+        <i class="fa-solid fa-rotate" [attr.title]="regenerateLabel()" aria-hidden="true"></i>
+        <span>{{ regenerateLabel() }}</span>
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        class="export-share__btn export-share__btn--danger"
+        data-action="revoke"
+        [disabled]="isBusy()"
+        [attr.title]="revokeLabel()"
+        [attr.aria-label]="revokeLabel()"
+        (click)="onRevokeClick()"
+      >
+        <i class="fa-solid fa-link-slash" [attr.title]="revokeLabel()" aria-hidden="true"></i>
+        <span>{{ revokeLabel() }}</span>
+      </button>
+    </div>
+  }
+</section>

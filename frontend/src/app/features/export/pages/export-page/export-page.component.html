@@ -143,6 +143,56 @@
     />
   </section>
 
+  <section class="export-page__step-section" [attr.aria-label]="t('exportStep4Title')">
+    <div class="export-page__step-header">
+      <span
+        class="export-page__step-badge"
+        [class.export-page__step-badge--done]="isShareEnabled()"
+        [attr.title]="t('exportStep4Title')"
+        aria-hidden="true"
+      >
+        4
+      </span>
+      <div class="export-page__step-copy">
+        <h2 class="export-page__step-title" [attr.title]="t('exportStep4Title')">
+          {{ t('exportStep4Title') }}
+        </h2>
+        <p class="export-page__step-hint" [attr.title]="t('exportStep4Hint')">
+          {{ t('exportStep4Hint') }}
+        </p>
+      </div>
+    </div>
+
+    <app-export-share-panel
+      [isAuthenticated]="isAuthenticated()"
+      [isServerCompleted]="isServerCompleted()"
+      [hasUnsavedChanges]="hasUnsavedChanges()"
+      [isBusy]="isShareBusy() || busyFormat() !== null"
+      [isShareEnabled]="isShareEnabled()"
+      [shareUrl]="shareUrl()"
+      [selectedLayout]="previewLayout()"
+      [sectionLabel]="t('exportStep4Title')"
+      [sectionHint]="t('exportStep4Hint')"
+      [requiresAuthHint]="t('shareRequiresAuthHint')"
+      [requiresCompleteHint]="t('shareRequiresCompleteHint')"
+      [pendingSaveHint]="t('sharePendingSaveHint')"
+      [generateLabel]="t('shareGenerateButton')"
+      [copyLabel]="t('shareCopyButton')"
+      [openPreviewLabel]="t('shareOpenPreviewButton')"
+      [regenerateLabel]="t('shareRegenerateButton')"
+      [revokeLabel]="t('shareRevokeButton')"
+      [urlInputLabel]="t('shareUrlInputLabel')"
+      [includeLayoutHint]="t('shareIncludeLayoutHint')"
+      [savePendingLabel]="t('autosaveOnlineSaveNow')"
+      (generateShare)="onGenerateShare()"
+      (regenerateShare)="onRegenerateShare()"
+      (revokeShare)="onRevokeShare()"
+      (copyShareUrl)="onCopyShareUrl()"
+      (openPreview)="onOpenSharePreview()"
+      (savePendingFirst)="onSavePendingBeforeShare()"
+    />
+  </section>
+
   @if (isLoadingSchema()) {
     <section class="export-page__status" aria-live="polite" [attr.title]="t('loadingSchema')">
       <mat-progress-spinner

@@ -73,4 +73,19 @@
   <data name="Checklist.VersionConflict" xml:space="preserve">
     <value>Já existe uma versão mais recente deste checklist salva on-line. Recarregue antes de salvar.</value>
   </data>
+  <data name="Checklist.ShareEnabled" xml:space="preserve">
+    <value>Link de compartilhamento do checklist gerado com sucesso.</value>
+  </data>
+  <data name="Checklist.ShareRevoked" xml:space="preserve">
+    <value>Compartilhamento do checklist desativado com sucesso.</value>
+  </data>
+  <data name="Checklist.SharedRetrieved" xml:space="preserve">
+    <value>Checklist compartilhado recuperado com sucesso.</value>
+  </data>
+  <data name="Checklist.SharedNotFound" xml:space="preserve">
+    <value>O link do checklist compartilhado é inválido, expirou ou não está mais disponível.</value>
+  </data>
+  <data name="Checklist.IncompleteForShare" xml:space="preserve">
+    <value>Preencha e salve todas as questões do checklist antes de habilitar o compartilhamento.</value>
+  </data>
 </root>

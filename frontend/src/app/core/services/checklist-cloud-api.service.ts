@@ -1,7 +1,13 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of, throwError } from 'rxjs';
-import { ApiServiceResponse, CloudChecklistDto, UpsertCloudChecklistRequest } from '../models';
+import {
+  ApiServiceResponse,
+  ChecklistShareDto,
+  CloudChecklistDto,
+  GenerateChecklistShareRequest,
+  UpsertCloudChecklistRequest,
+} from '../models';
 import { API_BASE_URL } from './base-data.service';
 import { I18nService } from './i18n.service';
 
@@ -55,10 +61,44 @@ export class ChecklistCloudApiService {
       .pipe(map((response) => Boolean(response?.data ?? true)));
   }
 
+  /**
+   * Habilita, obtém ou regenera o token GUID de compartilhamento do checklist completo.
+   */
+  generateShareToken(regenerate = false): Observable<ChecklistShareDto> {
+    const body: GenerateChecklistShareRequest = { regenerate };
+    return this.http
+      .post<ApiServiceResponse<ChecklistShareDto>>(this.buildShareUrl(), body, {
+        headers: this.buildLocaleHeaders(),
+      })
+      .pipe(map((response) => this.unwrapShareResponse(response)));
+  }
+
+  /**
+   * Revoga de forma idempotente o compartilhamento público do checklist.
+   */
+  revokeShareToken(): Observable<boolean> {
+    return this.http
+      .delete<ApiServiceResponse<boolean>>(this.buildShareUrl(), {
+        headers: this.buildLocaleHeaders(),
+      })
+      .pipe(map((response) => Boolean(response?.data ?? true)));
+  }
+
   private buildCurrentUrl(): string {
     const base = this.apiBaseUrl.trim().replace(/\/+$/, '');
     const path = 'api/v1/checklists/current';
     return base ? `${base}/${path}` : `/${path}`;
+  }
+
+  private buildShareUrl(): string {
+    return `${this.buildCurrentUrl()}/share`;
+  }
+
+  private unwrapShareResponse(response: ApiServiceResponse<ChecklistShareDto>): ChecklistShareDto {
+    if (response?.data && typeof response.data.shareToken === 'string') {
+      return response.data;
+    }
+    throw new Error('Invalid checklist share response payload.');
   }
 
   private buildLocaleHeaders(): HttpHeaders {

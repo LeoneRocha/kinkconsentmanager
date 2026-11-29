@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -123,5 +124,70 @@ public sealed class UserKinkChecklistRepositoryTests
         var created = await _repository.AddAsync(reinserted);
         created.Id.Should().BeGreaterThan(0);
         created.Version.Should().Be(1);
+    }
+
+    [Test]
+    public async Task GetByShareTokenAsync_WhenCompletedAndEnabled_ShouldReturnChecklist()
+    {
+        // Cenário: Checklist completo, ativo e com compartilhamento habilitado por token GUID.
+        // Objetivo: Garantir que GetByShareTokenAsync localize o registro somente leitura correspondente.
+        var token = Guid.NewGuid();
+        var entity = new UserKinkCheclist
+        {
+            UserKinkId = _userId,
+            SchemaVersion = "1.0.0",
+            Language = "pt-BR",
+            AnswersJson = "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
+            ClientUpdatedAtUtc = DateTime.UtcNow,
+            Version = 1,
+            Status = ChecklistCompletionStatus.Completed,
+            CompletedAtUtc = DateTime.UtcNow,
+            IsShareEnabled = true,
+            ShareToken = token,
+            SharedAtUtc = DateTime.UtcNow,
+            IsActive = true
+        };
+
+        await _repository.AddAsync(entity);
+
+        var found = await _repository.GetByShareTokenAsync(token);
+
+        found.Should().NotBeNull();
+        found!.ShareToken.Should().Be(token);
+        found.Status.Should().Be(ChecklistCompletionStatus.Completed);
+    }
+
+    [TestCase(ChecklistCompletionStatus.InProgress, true, true)]
+    [TestCase(ChecklistCompletionStatus.Completed, false, true)]
+    [TestCase(ChecklistCompletionStatus.Completed, true, false)]
+    public async Task GetByShareTokenAsync_WhenNotEligible_ShouldReturnNull(
+        ChecklistCompletionStatus status,
+        bool isShareEnabled,
+        bool isActive)
+    {
+        // Cenário: Registro com token preenchido, mas incompleto, com compartilhamento desligado ou inativo.
+        // Objetivo: Garantir que GetByShareTokenAsync nunca exponha checklists inelegíveis.
+        var token = Guid.NewGuid();
+        var entity = new UserKinkCheclist
+        {
+            UserKinkId = _userId,
+            SchemaVersion = "1.0.0",
+            Language = "pt-BR",
+            AnswersJson = "{}",
+            ClientUpdatedAtUtc = DateTime.UtcNow,
+            Version = 1,
+            Status = status,
+            IsShareEnabled = isShareEnabled,
+            ShareToken = token,
+            IsActive = isActive
+        };
+
+        await _repository.AddAsync(entity);
+
+        var found = await _repository.GetByShareTokenAsync(token);
+        var emptyFound = await _repository.GetByShareTokenAsync(Guid.Empty);
+
+        found.Should().BeNull();
+        emptyFound.Should().BeNull();
     }
 }

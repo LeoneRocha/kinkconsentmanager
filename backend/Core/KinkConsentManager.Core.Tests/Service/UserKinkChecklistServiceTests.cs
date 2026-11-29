@@ -8,6 +8,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Validators.Checklists;
 using KinkConsentManager.Core.Infrastructure.Data;
+using KinkConsentManager.Core.Infrastructure.Schemas;
 using KinkConsentManager.Core.Service.API.DI;
 using KinkConsentManager.Core.Service.Localization;
 using KinkConsentManager.Core.Service.Mappings;
@@ -72,6 +73,8 @@ public sealed class UserKinkChecklistServiceTests
         services.AddScoped<IErrorGetLocalizationService>(sp =>
             (ValidationMessageService)sp.GetRequiredService<IValidationMessageService>());
         services.AddValidatorsFromAssemblyContaining<UpsertUserKinkChecklistRequestValidator>();
+        services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
+        services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
 
         _serviceProvider = services.BuildServiceProvider();
 
@@ -82,7 +85,8 @@ public sealed class UserKinkChecklistServiceTests
             _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidationMessageService>(),
             _serviceProvider.GetRequiredService<IErrorGetLocalizationService>(),
-            _serviceProvider.GetRequiredService<IChecklistPayloadProtector>());
+            _serviceProvider.GetRequiredService<IChecklistPayloadProtector>(),
+            _serviceProvider.GetRequiredService<IChecklistCompletionService>());
     }
 
     [TearDown]

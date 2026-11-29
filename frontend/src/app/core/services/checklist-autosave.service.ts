@@ -88,8 +88,19 @@ export class ChecklistAutosaveService {
   readonly remoteVersion = this.cloudAutosave.remoteVersion;
   readonly syncError = this.cloudAutosave.syncError;
   readonly isRestoringRemote = this.cloudAutosave.isRestoring;
+  readonly isServerCompleted = this.cloudAutosave.isServerCompleted;
+  readonly isShareEnabled = this.cloudAutosave.isShareEnabled;
+  readonly shareToken = this.cloudAutosave.shareToken;
+  readonly sharedAtUtc = this.cloudAutosave.sharedAtUtc;
   readonly hasUnsavedChanges = computed<boolean>(
     () => this.computeStateFingerprint() !== this.lastSavedFingerprintSignal(),
+  );
+  readonly canShareOnline = computed<boolean>(
+    () =>
+      this.isOnlineMode() &&
+      this.isServerCompleted() &&
+      !this.hasUnsavedChanges() &&
+      !this.isSaving(),
   );
 
   constructor() {
@@ -300,6 +311,26 @@ export class ChecklistAutosaveService {
     }
 
     this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+  }
+
+  /**
+   * Gera ou regenera o link de compartilhamento on-line quando o checklist estiver completo e sincronizado.
+   */
+  async generateShareToken(regenerate = false): Promise<boolean> {
+    if (!this.isOnlineMode()) {
+      return false;
+    }
+    return this.cloudAutosave.generateShareToken(regenerate);
+  }
+
+  /**
+   * Revoga o link de compartilhamento on-line do checklist autenticado.
+   */
+  async revokeShareToken(): Promise<boolean> {
+    if (!this.isOnlineMode()) {
+      return false;
+    }
+    return this.cloudAutosave.revokeShareToken();
   }
 
   private startTimers(): void {

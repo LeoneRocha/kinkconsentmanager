@@ -81,6 +81,9 @@ describe('authInterceptor', () => {
   it('should attach Bearer token only to protected API calls and skip public auth, assets, and external URLs', () => {
     http.get('https://api.example.test/api/v1/checklists/current').subscribe();
     http.post('https://api.example.test/api/v1/auth/login', {}).subscribe();
+    http
+      .get('https://api.example.test/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111')
+      .subscribe();
     http.get('./assets/schemas/checklist-v1.json').subscribe();
     http.get('https://other-origin.example/data').subscribe();
 
@@ -91,6 +94,12 @@ describe('authInterceptor', () => {
     const loginReq = httpMock.expectOne('https://api.example.test/api/v1/auth/login');
     expect(loginReq.request.headers.has('Authorization')).toBe(false);
     loginReq.flush({});
+
+    const sharedReq = httpMock.expectOne(
+      'https://api.example.test/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111',
+    );
+    expect(sharedReq.request.headers.has('Authorization')).toBe(false);
+    sharedReq.flush({});
 
     const assetReq = httpMock.expectOne('./assets/schemas/checklist-v1.json');
     expect(assetReq.request.headers.has('Authorization')).toBe(false);

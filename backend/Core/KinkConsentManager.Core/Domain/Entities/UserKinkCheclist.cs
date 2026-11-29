@@ -1,3 +1,4 @@
+using KinkConsentManager.Core.Domain.Enums;
 using SmartCoreHub.Core.SDK.Domain.Entities.Common;
 
 namespace KinkConsentManager.Core.Domain.Entities;
@@ -24,6 +25,21 @@ public class UserKinkCheclist : LongEntityBase
 
     /// <summary>Versão incremental para controle de concorrência otimista.</summary>
     public int Version { get; set; } = 1;
+
+    /// <summary>Status de completude calculado exclusivamente no servidor.</summary>
+    public ChecklistCompletionStatus Status { get; set; } = ChecklistCompletionStatus.InProgress;
+
+    /// <summary>Data/hora UTC da primeira conclusão completa (nulo enquanto incompleto).</summary>
+    public DateTime? CompletedAtUtc { get; set; }
+
+    /// <summary>Indica se o compartilhamento público está habilitado.</summary>
+    public bool IsShareEnabled { get; set; }
+
+    /// <summary>Token GUID opaco de compartilhamento (nulo quando desabilitado).</summary>
+    public Guid? ShareToken { get; set; }
+
+    /// <summary>Data/hora UTC da última habilitação ou regeneração do compartilhamento.</summary>
+    public DateTime? SharedAtUtc { get; set; }
 
     /// <summary>Usuário proprietário do relatório.</summary>
     public virtual UserKink UserKink { get; set; } = null!;

@@ -10,4 +10,10 @@ export const CHECKLIST_ROUTES: Routes = [
     path: APP_ROUTE_SEGMENTS.checklistExport,
     loadChildren: () => import('../export/export.routes').then((m) => m.EXPORT_ROUTES),
   },
+  {
+    path: `${APP_ROUTE_SEGMENTS.checklistShared}/:token`,
+    title: 'Checklist Compartilhado — Kink Consent Manager',
+    loadComponent: () =>
+      import('./pages/shared-checklist-page').then((m) => m.SharedChecklistPageComponent),
+  },
 ];

@@ -1,0 +1,149 @@
+<div class="shared-page">
+  <header class="shared-page__header">
+    <div class="shared-page__heading-group">
+      <p class="shared-page__badge" [attr.title]="t('sharedPageReadOnlyBadge')" role="status">
+        {{ t('sharedPageReadOnlyBadge') }}
+      </p>
+      <h1 class="shared-page__title" [attr.title]="t('sharedPageTitle')">
+        {{ t('sharedPageTitle') }}
+      </h1>
+      <p class="shared-page__subtitle" [attr.title]="t('sharedPageSubtitle')">
+        {{ t('sharedPageSubtitle') }}
+      </p>
+    </div>
+  </header>
+
+  @if (status() === 'loading') {
+    <section class="shared-page__status" aria-live="polite" [attr.title]="t('sharedPageLoading')">
+      <mat-progress-spinner
+        mode="indeterminate"
+        [diameter]="40"
+        [strokeWidth]="4"
+        [attr.aria-label]="t('sharedPageLoading')"
+        [attr.title]="t('sharedPageLoading')"
+      />
+      <p class="shared-page__status-text" [attr.title]="t('sharedPageLoading')">
+        {{ t('sharedPageLoading') }}
+      </p>
+    </section>
+  } @else if (status() === 'not_found') {
+    <section class="shared-page__status" role="alert">
+      <h2 class="shared-page__status-title" [attr.title]="t('sharedPageNotFoundTitle')">
+        {{ t('sharedPageNotFoundTitle') }}
+      </h2>
+      <p class="shared-page__status-text" [attr.title]="t('sharedPageNotFoundMessage')">
+        {{ t('sharedPageNotFoundMessage') }}
+      </p>
+      <button
+        mat-flat-button
+        type="button"
+        [attr.title]="t('sharedPageCreateOwnCta')"
+        [attr.aria-label]="t('sharedPageCreateOwnCta')"
+        (click)="onCreateOwnChecklist()"
+      >
+        {{ t('sharedPageCreateOwnCta') }}
+      </button>
+    </section>
+  } @else if (status() === 'error') {
+    <section class="shared-page__status" role="alert">
+      <p class="shared-page__status-text" [attr.title]="t('sharedPageErrorMessage')">
+        {{ t('sharedPageErrorMessage') }}
+      </p>
+      <div class="shared-page__status-actions">
+        <button
+          mat-flat-button
+          type="button"
+          [attr.title]="t('retry')"
+          [attr.aria-label]="t('retry')"
+          (click)="onRetry()"
+        >
+          {{ t('retry') }}
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [attr.title]="t('sharedPageCreateOwnCta')"
+          [attr.aria-label]="t('sharedPageCreateOwnCta')"
+          (click)="onCreateOwnChecklist()"
+        >
+          {{ t('sharedPageCreateOwnCta') }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <section class="shared-page__controls" [attr.aria-label]="t('exportStep1Title')">
+      <div class="shared-page__layout-grid" role="group" [attr.aria-label]="t('exportStep1Hint')">
+        <button
+          type="button"
+          class="shared-page__layout-card"
+          [class.shared-page__layout-card--selected]="selectedLayout() === 'modern'"
+          [attr.aria-pressed]="selectedLayout() === 'modern'"
+          [attr.title]="t('exportLayoutModern')"
+          [attr.aria-label]="t('exportLayoutModern')"
+          (click)="onPreviewLayoutChange('modern')"
+        >
+          {{ t('exportLayoutModern') }}
+        </button>
+        <button
+          type="button"
+          class="shared-page__layout-card"
+          [class.shared-page__layout-card--selected]="selectedLayout() === 'classic'"
+          [attr.aria-pressed]="selectedLayout() === 'classic'"
+          [attr.title]="t('exportLayoutClassic')"
+          [attr.aria-label]="t('exportLayoutClassic')"
+          (click)="onPreviewLayoutChange('classic')"
+        >
+          {{ t('exportLayoutClassic') }}
+        </button>
+      </div>
+
+      <app-export-actions-toolbar
+        [busyFormat]="busyFormat()"
+        [hasSchema]="hasSchema()"
+        [exportReady]="exportReady()"
+        [showBackButton]="false"
+        [backLabel]="t('backToChecklist')"
+        [pngLabel]="t('downloadPng')"
+        [pdfLabel]="t('downloadPdf')"
+        [printLabel]="t('printSummary')"
+        [csvLabel]="t('exportCsv')"
+        [xlsxLabel]="t('exportXlsx')"
+        (exportPng)="onExportPng()"
+        (exportPdf)="onExportPdf()"
+        (printChecklist)="onPrint()"
+        (exportCsv)="onExportCsv()"
+        (exportXlsx)="onExportXlsx()"
+      />
+    </section>
+
+    @if (schema(); as activeSchema) {
+      @if (previewTexts(); as texts) {
+        <section class="shared-page__preview" [attr.aria-label]="t('previewHeading')">
+          <app-full-grid-preview
+            [schema]="activeSchema"
+            [answers]="answers()"
+            [texts]="texts"
+            [layout]="selectedLayout()"
+            [printMode]="false"
+          />
+        </section>
+
+        <div
+          id="pngCaptureContainer"
+          class="shared-page__png-capture"
+          [class.shared-page__png-capture--classic]="selectedLayout() === 'classic'"
+          aria-hidden="true"
+          #pngCaptureContainer
+        >
+          <app-full-grid-preview
+            [schema]="activeSchema"
+            [answers]="answers()"
+            [texts]="texts"
+            [layout]="selectedLayout()"
+            [printMode]="true"
+          />
+        </div>
+      }
+    }
+  }
+</div>

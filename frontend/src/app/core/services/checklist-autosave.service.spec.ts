@@ -297,6 +297,12 @@ describe('ChecklistAutosaveService', () => {
       answersJson: putReq.request.body.answersJson,
       clientUpdatedAtUtc: '2026-11-27T12:00:00.000Z',
       version: 1,
+      status: 'InProgress',
+      isComplete: false,
+      completedAtUtc: null,
+      isShareEnabled: false,
+      shareToken: null,
+      sharedAtUtc: null,
       createdAt: '2026-11-27T12:00:00.000Z',
       updatedAt: '2026-11-27T12:00:00.000Z',
     };

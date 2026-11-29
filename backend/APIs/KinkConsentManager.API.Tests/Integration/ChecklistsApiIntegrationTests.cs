@@ -4,6 +4,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -228,6 +230,115 @@ public sealed class ChecklistsApiIntegrationTests
         var getA = await SendAuthorizedAsync(HttpMethod.Get, "/api/v1/checklists/current", tokensA.AccessToken);
         var bodyA = await getA.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
         bodyA!.Data!.AnswersJson.Should().Contain("item_rope").And.NotContain("item_cuffs");
+    }
+
+    [Test]
+    public async Task ShareLifecycle_IncompleteToCompletePublicAndRevoke_ShouldFollowFullContract()
+    {
+        // Cenário: PUT parcial (InProgress) -> POST /share (422) -> PUT 51/51 (Completed) -> POST /share (200 GUID)
+        // -> GET /api/v1/shared-checklists/{token} sem Authorization (200 Zero-PII) -> Regenerate (novo GUID, antigo 404)
+        // -> DELETE /share (200) -> GET público (404).
+        // Objetivo: Validar integração completa de completude, compartilhamento e rota pública [AllowAnonymous].
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"shr_{suffix}", $"shr_{suffix}@example.com", "Str0ng!Password1");
+
+        // 1. PUT parcial -> Status = InProgress
+        var partialPut = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            "/api/v1/checklists/current",
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto("1.0.0", "pt-BR", "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}", DateTime.UtcNow));
+        var partialBody = await partialPut.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        partialPut.StatusCode.Should().Be(HttpStatusCode.OK);
+        partialBody!.Data!.Status.Should().Be(ChecklistCompletionStatus.InProgress);
+        partialBody.Data.IsComplete.Should().BeFalse();
+
+        // 2. POST /share com checklist incompleto -> 422
+        var incompleteShare = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/checklists/current/share",
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto(false));
+        incompleteShare.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        // 3. PUT completo (51/51) -> Status = Completed
+        var completeAnswers = BuildCompleteAnswersJson();
+        var completePut = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            "/api/v1/checklists/current",
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto("1.0.0", "pt-BR", completeAnswers, DateTime.UtcNow, ExpectedVersion: 1));
+        var completeBody = await completePut.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        completePut.StatusCode.Should().Be(HttpStatusCode.OK);
+        completeBody!.Data!.Status.Should().Be(ChecklistCompletionStatus.Completed);
+        completeBody.Data.IsComplete.Should().BeTrue();
+        completeBody.Data.CompletedAtUtc.Should().NotBeNull();
+
+        // 4. POST /share -> 200 com ShareToken GUID
+        var shareRes = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/checklists/current/share",
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto(false));
+        var shareBody = await shareRes.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
+        shareRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        shareBody!.Data!.ShareToken.Should().NotBe(Guid.Empty);
+        var firstToken = shareBody.Data.ShareToken;
+
+        // 5. GET público sem Authorization -> 200 Zero-PII
+        var publicRes = await _client.GetAsync($"/api/v1/shared-checklists/{firstToken}");
+        var publicRaw = await publicRes.Content.ReadAsStringAsync();
+        var publicBody = JsonSerializer.Deserialize<ServiceResponse<SharedChecklistPublicDto>>(publicRaw, JsonOptions);
+        publicRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        publicBody!.Data!.SchemaVersion.Should().Be("1.0.0");
+        publicBody.Data.AnswersJson.Should().Contain("item_safeword_system");
+        publicRaw.Should().NotContain($"shr_{suffix}@example.com");
+        publicRaw.Should().NotContain("userKinkId");
+
+        // 6. Regenerate -> novo GUID e token antigo retorna 404
+        var regenRes = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/checklists/current/share",
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto(Regenerate: true));
+        var regenBody = await regenRes.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
+        regenRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var secondToken = regenBody!.Data!.ShareToken;
+        secondToken.Should().NotBe(firstToken);
+
+        var oldPublicRes = await _client.GetAsync($"/api/v1/shared-checklists/{firstToken}");
+        oldPublicRes.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var newPublicRes = await _client.GetAsync($"/api/v1/shared-checklists/{secondToken}");
+        newPublicRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 7. DELETE /share -> 200 e token novo retorna 404
+        var revokeRes = await SendAuthorizedAsync(HttpMethod.Delete, "/api/v1/checklists/current/share", tokens.AccessToken);
+        revokeRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var afterRevokeRes = await _client.GetAsync($"/api/v1/shared-checklists/{secondToken}");
+        afterRevokeRes.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    private string BuildCompleteAnswersJson()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var catalog = scope.ServiceProvider.GetRequiredService<IChecklistSchemaCatalog>();
+        var schema = catalog.GetSchema("1.0.0")!;
+        var map = new Dictionary<string, object>(StringComparer.Ordinal);
+        foreach (var item in schema.Items)
+        {
+            map[item.Id] = item.Type switch
+            {
+                "scale_matrix" => new { primaryScale = "enjoy" },
+                "single_choice" => new { selectedOption = "opt_sw_traffic_light" },
+                "multiple_choice" => new { selectedOptions = new[] { "opt_a" } },
+                "restricted_text" => new { customText = "Safety note" },
+                _ => new { primaryScale = "not_applicable" }
+            };
+        }
+
+        return JsonSerializer.Serialize(map);
     }
 
     private async Task<LoginResponseDto> RegisterAndLoginAsync(string login, string email, string password)

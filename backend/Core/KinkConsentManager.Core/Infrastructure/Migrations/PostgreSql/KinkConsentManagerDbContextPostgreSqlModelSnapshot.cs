@@ -124,6 +124,9 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                     b.Property<DateTime>("ClientUpdatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("CompletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -131,6 +134,11 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
+
+                    b.Property<bool>("IsShareEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Language")
                         .IsRequired()
@@ -141,6 +149,17 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<Guid?>("ShareToken")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("SharedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -160,6 +179,11 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .HasDatabaseName("IX_UserKinkCheclists_AnswersJson_Gin");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("AnswersJson"), "gin");
+
+                    b.HasIndex("ShareToken")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserKinkCheclists_ShareToken")
+                        .HasFilter("\"ShareToken\" IS NOT NULL");
 
                     b.HasIndex("UserKinkId")
                         .IsUnique()

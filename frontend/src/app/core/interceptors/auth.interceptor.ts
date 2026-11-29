@@ -6,6 +6,7 @@ import { API_BASE_URL, AuthService } from '../services';
 export const AUTH_RETRY_ATTEMPTED = new HttpContextToken<boolean>(() => false);
 
 const PUBLIC_AUTH_ENDPOINT_REGEX = /\/api\/v1\/auth\/(login|register|refresh)(?:\?|$)/i;
+const PUBLIC_SHARED_CHECKLIST_REGEX = /\/api\/v1\/shared-checklists\/[^/?#]+(?:\?|$)/i;
 const LOGOUT_ENDPOINT_REGEX = /\/api\/v1\/auth\/logout(?:\?|$)/i;
 
 function isStaticAssetUrl(url: string): boolean {
@@ -28,7 +29,7 @@ function isTargetApiUrl(url: string, apiBaseUrl: string): boolean {
 }
 
 function isPublicAuthEndpoint(url: string): boolean {
-  return PUBLIC_AUTH_ENDPOINT_REGEX.test(url);
+  return PUBLIC_AUTH_ENDPOINT_REGEX.test(url) || PUBLIC_SHARED_CHECKLIST_REGEX.test(url);
 }
 
 /**

@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +33,22 @@ public sealed class UserKinkChecklistRepository
         }
 
         return _dbSet.FirstOrDefaultAsync(c => c.UserKinkId == userKinkId, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<UserKinkCheclist?> GetByShareTokenAsync(Guid shareToken, CancellationToken cancellationToken = default)
+    {
+        if (shareToken == Guid.Empty)
+        {
+            return Task.FromResult<UserKinkCheclist?>(null);
+        }
+
+        return _dbSet.AsNoTracking().FirstOrDefaultAsync(
+            c => c.ShareToken == shareToken
+                 && c.IsActive
+                 && c.IsShareEnabled
+                 && c.Status == ChecklistCompletionStatus.Completed,
+            cancellationToken);
     }
 
     /// <inheritdoc />

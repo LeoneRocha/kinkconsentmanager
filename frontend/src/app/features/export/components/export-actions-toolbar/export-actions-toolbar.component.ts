@@ -17,6 +17,7 @@ export class ExportActionsToolbarComponent {
   readonly busyFormat = input<ExportFormat | null>(null);
   readonly hasSchema = input<boolean>(false);
   readonly exportReady = input<boolean>(true);
+  readonly showBackButton = input<boolean>(true);
 
   readonly backLabel = input<string>('Voltar ao Checklist');
   readonly pngLabel = input<string>('Baixar PNG');

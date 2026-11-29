@@ -19,4 +19,19 @@ public static class ChecklistMessageKeys
 
     /// <summary>Conflito de versão otimista ao salvar o checklist.</summary>
     public const string ChecklistVersionConflict = "Checklist.VersionConflict";
+
+    /// <summary>Link de compartilhamento gerado com sucesso.</summary>
+    public const string ChecklistShareEnabled = "Checklist.ShareEnabled";
+
+    /// <summary>Compartilhamento desativado com sucesso.</summary>
+    public const string ChecklistShareRevoked = "Checklist.ShareRevoked";
+
+    /// <summary>Checklist compartilhado recuperado com sucesso.</summary>
+    public const string ChecklistSharedRetrieved = "Checklist.SharedRetrieved";
+
+    /// <summary>Link compartilhado inválido, expirado ou indisponível.</summary>
+    public const string ChecklistSharedNotFound = "Checklist.SharedNotFound";
+
+    /// <summary>Checklist incompleto para habilitar compartilhamento.</summary>
+    public const string ChecklistIncompleteForShare = "Checklist.IncompleteForShare";
 }

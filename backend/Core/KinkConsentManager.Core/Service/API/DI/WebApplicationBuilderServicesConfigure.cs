@@ -5,6 +5,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Infrastructure.Repositories;
+using KinkConsentManager.Core.Infrastructure.Schemas;
 using KinkConsentManager.Core.Service.Localization;
 using KinkConsentManager.Core.Service.Mappings;
 using KinkConsentManager.Core.Service.Security;
@@ -72,6 +73,8 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IUserKinkRefreshTokenRepository, UserKinkRefreshTokenRepository>();
         builder.Services.AddScoped<IUserKinkChecklistRepository, UserKinkChecklistRepository>();
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
+        builder.Services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
+        builder.Services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
         builder.Services.AddScoped<IUserKinkChecklistService, UserKinkChecklistService>();
         builder.Services.AddChecklistPayloadProtection(builder.Configuration);
         builder.Services.AddJwtAuthentication(builder.Configuration);

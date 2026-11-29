@@ -10,6 +10,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Infrastructure\Schemas\checklist-v1.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="SmartCoreHub.Core.SDK" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">

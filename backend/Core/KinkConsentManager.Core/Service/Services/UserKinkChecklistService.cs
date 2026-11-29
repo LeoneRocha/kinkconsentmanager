@@ -1,6 +1,7 @@
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
@@ -15,7 +16,7 @@ namespace KinkConsentManager.Core.Service.Services;
 
 /// <summary>
 /// Serviço de aplicação responsável pelo ciclo de vida 1:1 do checklist on-line em <c>kink_consent.UserKinkCheclists</c>.
-/// Nunca grava o conteúdo de <c>AnswersJson</c> nos logs para preservar a privacidade do usuário.
+/// Nunca grava o conteúdo de <c>AnswersJson</c> nem o <c>ShareToken</c> completo nos logs.
 /// </summary>
 public sealed class UserKinkChecklistService : IUserKinkChecklistService
 {
@@ -26,17 +27,11 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private readonly IValidationMessageService _validationMessages;
     private readonly IErrorGetLocalizationService _errorLocalizationService;
     private readonly IChecklistPayloadProtector _payloadProtector;
+    private readonly IChecklistCompletionService _completionService;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkChecklistService"/>.
     /// </summary>
-    /// <param name="checklistRepository">Repositório de persistência de <see cref="UserKinkCheclist"/>.</param>
-    /// <param name="mapper">Mapeador de objetos do SDK.</param>
-    /// <param name="logger">Logger transversal da aplicação.</param>
-    /// <param name="validator">Validador FluentValidation do payload de upsert.</param>
-    /// <param name="validationMessages">Serviço de localização de mensagens funcionais.</param>
-    /// <param name="errorLocalizationService">Serviço de localização de erros de validação do SDK.</param>
-    /// <param name="payloadProtector">Serviço de compressão (Zstd) e criptografia (AES-GCM) do <c>AnswersJson</c>.</param>
     public UserKinkChecklistService(
         IUserKinkChecklistRepository checklistRepository,
         ISmartCoreHubMapper mapper,
@@ -44,7 +39,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         IValidator<UpsertUserKinkChecklistRequestDto> validator,
         IValidationMessageService validationMessages,
         IErrorGetLocalizationService errorLocalizationService,
-        IChecklistPayloadProtector payloadProtector)
+        IChecklistPayloadProtector payloadProtector,
+        IChecklistCompletionService completionService)
     {
         _checklistRepository = checklistRepository ?? throw new ArgumentNullException(nameof(checklistRepository));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
@@ -53,6 +49,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         _validationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
         _errorLocalizationService = errorLocalizationService ?? throw new ArgumentNullException(nameof(errorLocalizationService));
         _payloadProtector = payloadProtector ?? throw new ArgumentNullException(nameof(payloadProtector));
+        _completionService = completionService ?? throw new ArgumentNullException(nameof(completionService));
     }
 
     /// <inheritdoc />
@@ -69,10 +66,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 404);
         }
 
-        var dto = MapWithDecryptedAnswers(existing);
-
         return ServiceResponse<UserKinkChecklistDto>.Ok(
-            dto,
+            MapWithDecryptedAnswers(existing),
             _validationMessages.GetMessage(ChecklistMessageKeys.ChecklistRetrieved, "Checklist retrieved successfully."),
             ChecklistMessageKeys.ChecklistRetrieved);
     }
@@ -97,6 +92,10 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         var normalizedSchemaVersion = request.SchemaVersion.Trim();
         var normalizedLanguage = request.Language.Trim();
         var protectedAnswersJson = _payloadProtector.Protect(request.AnswersJson);
+        var completion = await _completionService.EvaluateAsync(
+            normalizedSchemaVersion,
+            request.AnswersJson,
+            cancellationToken);
         var existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
 
         if (existing is null)
@@ -111,13 +110,15 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 Version = 1,
                 IsActive = true
             };
+            ApplyCompletionStatus(entity, completion);
 
             var created = await _checklistRepository.AddAsync(entity, cancellationToken);
             _logger.LogInfo(
-                "Created online checklist for UserKinkId {UserKinkId} (Version {Version}, SchemaVersion {SchemaVersion}).",
+                "Created online checklist for UserKinkId {UserKinkId} (Version {Version}, SchemaVersion {SchemaVersion}, Status {Status}).",
                 userKinkId,
                 created.Version,
-                created.SchemaVersion);
+                created.SchemaVersion,
+                created.Status);
 
             return ServiceResponse<UserKinkChecklistDto>.Ok(
                 MapWithPlainAnswers(created, request.AnswersJson),
@@ -145,16 +146,18 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         existing.ClientUpdatedAtUtc = normalizedClientUpdatedAtUtc;
         existing.Version += 1;
         existing.IsActive = true;
+        ApplyCompletionStatus(existing, completion);
         existing.UpdateTimestamp();
 
         try
         {
             var updated = await _checklistRepository.UpdateAsync(existing, cancellationToken);
             _logger.LogInfo(
-                "Updated online checklist for UserKinkId {UserKinkId} to Version {Version} (SchemaVersion {SchemaVersion}).",
+                "Updated online checklist for UserKinkId {UserKinkId} to Version {Version} (SchemaVersion {SchemaVersion}, Status {Status}).",
                 userKinkId,
                 updated.Version,
-                updated.SchemaVersion);
+                updated.SchemaVersion,
+                updated.Status);
 
             return ServiceResponse<UserKinkChecklistDto>.Ok(
                 MapWithPlainAnswers(updated, request.AnswersJson),
@@ -191,17 +194,196 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             ChecklistMessageKeys.ChecklistDeleted);
     }
 
-    private UserKinkChecklistDto MapWithDecryptedAnswers(UserKinkCheclist entity)
+    /// <inheritdoc />
+    public async Task<ServiceResponse<ChecklistShareDto>> GenerateShareTokenAsync(
+        long userKinkId,
+        GenerateChecklistShareRequestDto request,
+        CancellationToken cancellationToken = default)
     {
-        var dto = _mapper.Map<UserKinkChecklistDto>(entity);
-        return dto with { AnswersJson = _payloadProtector.Unprotect(entity.AnswersJson) };
+        ArgumentNullException.ThrowIfNull(request);
+
+        var existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
+        if (existing is null || !existing.IsActive)
+        {
+            return BuildLocalizedFailResponse<ChecklistShareDto>(
+                ChecklistMessageKeys.ChecklistNotFound,
+                "No saved online checklist was found for this user.",
+                404);
+        }
+
+        var plainAnswers = _payloadProtector.Unprotect(existing.AnswersJson);
+        var completion = await _completionService.EvaluateAsync(
+            existing.SchemaVersion,
+            plainAnswers,
+            cancellationToken);
+
+        if (!completion.IsComplete)
+        {
+            if (existing.Status != ChecklistCompletionStatus.InProgress || existing.CompletedAtUtc is not null)
+            {
+                existing.Status = ChecklistCompletionStatus.InProgress;
+                existing.CompletedAtUtc = null;
+                existing.UpdateTimestamp();
+                await _checklistRepository.UpdateAsync(existing, cancellationToken);
+            }
+
+            return await BuildValidationErrorResponseAsync<ChecklistShareDto>(
+                completion.ValidationFailures,
+                cancellationToken,
+                ChecklistMessageKeys.ChecklistIncompleteForShare,
+                "Complete and save all checklist questions before enabling sharing.",
+                422);
+        }
+
+        if (existing.ShareToken.HasValue && existing.IsShareEnabled && !request.Regenerate)
+        {
+            return ServiceResponse<ChecklistShareDto>.Ok(
+                new ChecklistShareDto(
+                    existing.ShareToken.Value,
+                    existing.IsShareEnabled,
+                    existing.SharedAtUtc ?? DateTime.UtcNow,
+                    existing.Status),
+                _validationMessages.GetMessage(
+                    ChecklistMessageKeys.ChecklistShareEnabled,
+                    "Checklist sharing link generated successfully."),
+                ChecklistMessageKeys.ChecklistShareEnabled);
+        }
+
+        existing.Status = ChecklistCompletionStatus.Completed;
+        existing.CompletedAtUtc ??= DateTime.UtcNow;
+        existing.ShareToken = Guid.NewGuid();
+        existing.IsShareEnabled = true;
+        existing.SharedAtUtc = DateTime.UtcNow;
+        existing.UpdateTimestamp();
+
+        try
+        {
+            var updated = await _checklistRepository.UpdateAsync(existing, cancellationToken);
+            _logger.LogInfo(
+                "Checklist share token generated for UserKinkId {UserKinkId} (Regenerate={Regenerate}, TokenPrefix={TokenPrefix}).",
+                userKinkId,
+                request.Regenerate,
+                updated.ShareToken?.ToString("N")[..8]);
+
+            return ServiceResponse<ChecklistShareDto>.Ok(
+                new ChecklistShareDto(
+                    updated.ShareToken!.Value,
+                    updated.IsShareEnabled,
+                    updated.SharedAtUtc!.Value,
+                    updated.Status),
+                _validationMessages.GetMessage(
+                    ChecklistMessageKeys.ChecklistShareEnabled,
+                    "Checklist sharing link generated successfully."),
+                ChecklistMessageKeys.ChecklistShareEnabled);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _logger.LogWarning(
+                "Optimistic concurrency exception while generating share token for UserKinkId {UserKinkId}.",
+                userKinkId);
+
+            return BuildLocalizedFailResponse<ChecklistShareDto>(
+                ChecklistMessageKeys.ChecklistVersionConflict,
+                "A newer version of this checklist already exists online. Reload before saving.",
+                409);
+        }
     }
 
-    private UserKinkChecklistDto MapWithPlainAnswers(UserKinkCheclist entity, string plainAnswersJson)
+    /// <inheritdoc />
+    public async Task<ServiceResponse<bool>> RevokeShareTokenAsync(
+        long userKinkId,
+        CancellationToken cancellationToken = default)
     {
-        var dto = _mapper.Map<UserKinkChecklistDto>(entity);
-        return dto with { AnswersJson = plainAnswersJson };
+        var existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
+        if (existing is not null && existing.IsActive)
+        {
+            existing.IsShareEnabled = false;
+            existing.ShareToken = null;
+            existing.SharedAtUtc = null;
+            existing.UpdateTimestamp();
+            try
+            {
+                await _checklistRepository.UpdateAsync(existing, cancellationToken);
+                _logger.LogInfo("Checklist share revoked for UserKinkId {UserKinkId}.", userKinkId);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                _logger.LogWarning(
+                    "Optimistic concurrency exception while revoking share token for UserKinkId {UserKinkId}.",
+                    userKinkId);
+
+                return BuildLocalizedFailResponse<bool>(
+                    ChecklistMessageKeys.ChecklistVersionConflict,
+                    "A newer version of this checklist already exists online. Reload before saving.",
+                    409);
+            }
+        }
+
+        return ServiceResponse<bool>.Ok(
+            true,
+            _validationMessages.GetMessage(
+                ChecklistMessageKeys.ChecklistShareRevoked,
+                "Checklist sharing disabled successfully."),
+            ChecklistMessageKeys.ChecklistShareRevoked);
     }
+
+    /// <inheritdoc />
+    public async Task<ServiceResponse<SharedChecklistPublicDto>> GetSharedByTokenAsync(
+        Guid shareToken,
+        CancellationToken cancellationToken = default)
+    {
+        if (shareToken == Guid.Empty)
+        {
+            return BuildLocalizedFailResponse<SharedChecklistPublicDto>(
+                ChecklistMessageKeys.ChecklistSharedNotFound,
+                "The shared checklist link is invalid, expired, or no longer available.",
+                404);
+        }
+
+        var existing = await _checklistRepository.GetByShareTokenAsync(shareToken, cancellationToken);
+        if (existing is null)
+        {
+            return BuildLocalizedFailResponse<SharedChecklistPublicDto>(
+                ChecklistMessageKeys.ChecklistSharedNotFound,
+                "The shared checklist link is invalid, expired, or no longer available.",
+                404);
+        }
+
+        var plainAnswers = _payloadProtector.Unprotect(existing.AnswersJson);
+        return ServiceResponse<SharedChecklistPublicDto>.Ok(
+            new SharedChecklistPublicDto(
+                existing.SchemaVersion,
+                existing.Language,
+                plainAnswers,
+                existing.CompletedAtUtc,
+                existing.UpdatedAt),
+            _validationMessages.GetMessage(
+                ChecklistMessageKeys.ChecklistSharedRetrieved,
+                "Shared checklist retrieved successfully."),
+            ChecklistMessageKeys.ChecklistSharedRetrieved);
+    }
+
+    private static void ApplyCompletionStatus(UserKinkCheclist entity, ChecklistCompletionResult completion)
+    {
+        if (completion.IsComplete)
+        {
+            entity.Status = ChecklistCompletionStatus.Completed;
+            entity.CompletedAtUtc ??= DateTime.UtcNow;
+            return;
+        }
+
+        entity.Status = ChecklistCompletionStatus.InProgress;
+        entity.CompletedAtUtc = null;
+    }
+
+    private UserKinkChecklistDto MapWithDecryptedAnswers(UserKinkCheclist entity) =>
+        MapToDto(entity, _payloadProtector.Unprotect(entity.AnswersJson));
+
+    private UserKinkChecklistDto MapWithPlainAnswers(UserKinkCheclist entity, string plainAnswersJson) =>
+        MapToDto(entity, plainAnswersJson);
+
+    private UserKinkChecklistDto MapToDto(UserKinkCheclist entity, string answersJson) =>
+        _mapper.Map<UserKinkChecklistDto>(entity) with { AnswersJson = answersJson };
 
     private static DateTime NormalizeUtc(DateTime value) =>
         value.Kind switch
@@ -213,7 +395,10 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
     private async Task<ServiceResponse<T>> BuildValidationErrorResponseAsync<T>(
         IEnumerable<FluentValidation.Results.ValidationFailure> failures,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? messageKey = null,
+        string? fallbackMessage = null,
+        int statusCode = 400)
     {
         var errors = await FluentValidationErrorMappingHelper.MapAsync(
             failures,
@@ -221,10 +406,11 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             "Validation",
             cancellationToken);
 
-        return ServiceResponse<T>.Error(
-            errors,
-            _validationMessages.GetMessage(ValidationMessageKeys.Failed, "Validation failed."),
-            ValidationMessageKeys.Failed);
+        var key = messageKey ?? ValidationMessageKeys.Failed;
+        var message = _validationMessages.GetMessage(key, fallbackMessage ?? "Validation failed.");
+        var response = ServiceResponse<T>.Error(errors, message, key);
+        response.StatusCode = statusCode;
+        return response;
     }
 
     private ServiceResponse<T> BuildLocalizedFailResponse<T>(

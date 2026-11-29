@@ -1,3 +1,5 @@
+using KinkConsentManager.Core.Domain.Enums;
+
 namespace KinkConsentManager.Core.Domain.DTOs.Checklists;
 
 /// <summary>
@@ -24,6 +26,12 @@ public sealed record UpsertUserKinkChecklistRequestDto(
 /// <param name="AnswersJson">Objeto JSON serializado contendo apenas IDs e respostas do checklist.</param>
 /// <param name="ClientUpdatedAtUtc">Data/hora UTC da última edição registrada pelo cliente.</param>
 /// <param name="Version">Versão incremental usada para controle de concorrência otimista.</param>
+/// <param name="Status">Status de completude calculado exclusivamente no servidor.</param>
+/// <param name="IsComplete">Indica se todas as questões do schema foram respondidas.</param>
+/// <param name="CompletedAtUtc">Data/hora UTC da primeira conclusão completa (nulo se incompleto).</param>
+/// <param name="IsShareEnabled">Indica se o compartilhamento público está habilitado.</param>
+/// <param name="ShareToken">Token GUID opaco de compartilhamento (nulo se desabilitado).</param>
+/// <param name="SharedAtUtc">Data/hora UTC da última habilitação/regeneração do compartilhamento.</param>
 /// <param name="CreatedAt">Data/hora UTC de criação do registro.</param>
 /// <param name="UpdatedAt">Data/hora UTC da última atualização do registro.</param>
 public sealed record UserKinkChecklistDto(
@@ -33,5 +41,39 @@ public sealed record UserKinkChecklistDto(
     string AnswersJson,
     DateTime ClientUpdatedAtUtc,
     int Version,
+    ChecklistCompletionStatus Status,
+    bool IsComplete,
+    DateTime? CompletedAtUtc,
+    bool IsShareEnabled,
+    Guid? ShareToken,
+    DateTime? SharedAtUtc,
     DateTime CreatedAt,
+    DateTime UpdatedAt);
+
+/// <summary>Requisição para habilitar ou regenerar o token de compartilhamento.</summary>
+/// <param name="Regenerate">Quando true, gera um novo GUID invalidando o token anterior.</param>
+public sealed record GenerateChecklistShareRequestDto(bool Regenerate = false);
+
+/// <summary>Retorno da habilitação/geração do token GUID de compartilhamento (sem URL hardcoded).</summary>
+/// <param name="ShareToken">Token GUID v4 opaco do compartilhamento.</param>
+/// <param name="IsShareEnabled">Indica se o compartilhamento está ativo.</param>
+/// <param name="SharedAtUtc">Data/hora UTC da habilitação/regeneração.</param>
+/// <param name="Status">Status de completude do checklist no momento da geração.</param>
+public sealed record ChecklistShareDto(
+    Guid ShareToken,
+    bool IsShareEnabled,
+    DateTime SharedAtUtc,
+    ChecklistCompletionStatus Status);
+
+/// <summary>Payload Zero-PII devolvido pela rota pública sem autenticação para visualização somente leitura.</summary>
+/// <param name="SchemaVersion">Versão SemVer do schema do checklist.</param>
+/// <param name="Language">Idioma preferido do preenchimento.</param>
+/// <param name="AnswersJson">Objeto JSON descriptografado contendo apenas IDs e respostas.</param>
+/// <param name="CompletedAtUtc">Data/hora UTC da conclusão completa.</param>
+/// <param name="UpdatedAt">Data/hora UTC da última atualização do registro.</param>
+public sealed record SharedChecklistPublicDto(
+    string SchemaVersion,
+    string Language,
+    string AnswersJson,
+    DateTime? CompletedAtUtc,
     DateTime UpdatedAt);

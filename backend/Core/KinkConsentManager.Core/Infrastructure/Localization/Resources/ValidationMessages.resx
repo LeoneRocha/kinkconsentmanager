@@ -91,4 +91,10 @@
   <data name="Validation.Checklist.PayloadTooLarge" xml:space="preserve">
     <value>Checklist payload exceeds the maximum allowed size.</value>
   </data>
+  <data name="Validation.Checklist.UnsupportedSchema" xml:space="preserve">
+    <value>The informed checklist schema version is not supported.</value>
+  </data>
+  <data name="Validation.Checklist.QuestionUnanswered" xml:space="preserve">
+    <value>All checklist questions must be answered to mark it as complete.</value>
+  </data>
 </root>

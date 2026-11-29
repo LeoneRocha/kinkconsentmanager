@@ -116,6 +116,12 @@ describe('ChecklistCloudAutosaveService', () => {
       answersJson: '{"item_rope":{"primaryScale":"favorite"}}',
       clientUpdatedAtUtc: '2026-11-27T12:10:00.000Z',
       version: 4,
+      status: 'InProgress',
+      isComplete: false,
+      completedAtUtc: null,
+      isShareEnabled: false,
+      shareToken: null,
+      sharedAtUtc: null,
       createdAt: '2026-11-27T12:00:00.000Z',
       updatedAt: '2026-11-27T12:10:00.000Z',
     };

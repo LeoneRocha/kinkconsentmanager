@@ -13,6 +13,12 @@ const MOCK_CLOUD_CHECKLIST: CloudChecklistDto = {
   answersJson: '{"item_rope":{"primaryScale":"enjoy"}}',
   clientUpdatedAtUtc: '2026-11-27T12:00:00.000Z',
   version: 2,
+  status: 'InProgress',
+  isComplete: false,
+  completedAtUtc: null,
+  isShareEnabled: false,
+  shareToken: null,
+  sharedAtUtc: null,
   createdAt: '2026-11-27T11:00:00.000Z',
   updatedAt: '2026-11-27T12:00:00.000Z',
 };
@@ -109,5 +115,37 @@ describe('ChecklistCloudApiService', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush({ isSuccess: true, statusCode: 200, data: true });
     expect(deleted).toBe(true);
+  });
+
+  it('should generate share token via POST /api/v1/checklists/current/share', () => {
+    const share = {
+      shareToken: '11111111-1111-4111-8111-111111111111',
+      isShareEnabled: true,
+      sharedAtUtc: '2026-11-28T12:00:00.000Z',
+      status: 'Completed' as const,
+    };
+
+    let result: typeof share | undefined;
+    service.generateShareToken(true).subscribe((res) => {
+      result = res as typeof share;
+    });
+
+    const req = httpMock.expectOne('https://api.example.test/api/v1/checklists/current/share');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ regenerate: true });
+    req.flush({ isSuccess: true, statusCode: 200, data: share });
+    expect(result).toEqual(share);
+  });
+
+  it('should revoke share token via DELETE /api/v1/checklists/current/share', () => {
+    let revoked = false;
+    service.revokeShareToken().subscribe((res) => {
+      revoked = res;
+    });
+
+    const req = httpMock.expectOne('https://api.example.test/api/v1/checklists/current/share');
+    expect(req.request.method).toBe('DELETE');
+    req.flush({ isSuccess: true, statusCode: 200, data: true });
+    expect(revoked).toBe(true);
   });
 });

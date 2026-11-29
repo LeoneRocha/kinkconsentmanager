@@ -102,4 +102,54 @@ public sealed class ChecklistsController : BaseApiController
 
         return StatusCode(response.StatusCode, response);
     }
+
+    /// <summary>
+    /// Habilita, obtém ou regenera o token GUID de compartilhamento do checklist completo do usuário autenticado.
+    /// </summary>
+    /// <param name="request">Opções de geração; quando <c>Regenerate</c> for true, invalida o token anterior.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Envelope com o <see cref="ChecklistShareDto"/> gerado ou erros de completude/inexistência.</returns>
+    /// <response code="200">Token de compartilhamento gerado ou retornado com sucesso.</response>
+    /// <response code="401">Token de autenticação ausente ou inválido.</response>
+    /// <response code="404">Nenhum checklist salvo on-line foi encontrado para este usuário.</response>
+    /// <response code="422">Checklist incompleto para habilitar o compartilhamento.</response>
+    [HttpPost("current/share")]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistShareDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistShareDto>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistShareDto>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistShareDto>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> GenerateShare(
+        [FromBody] GenerateChecklistShareRequestDto? request = null,
+        CancellationToken cancellationToken = default)
+    {
+        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        var payload = request ?? new GenerateChecklistShareRequestDto();
+
+        var response = await _dispatcher.SendAsync(
+            new GenerateChecklistShareCommand(userKinkId, payload),
+            cancellationToken);
+
+        return StatusCode(response.StatusCode, response);
+    }
+
+    /// <summary>
+    /// Revoga de forma idempotente o compartilhamento público do checklist do usuário autenticado.
+    /// </summary>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Envelope indicando sucesso na revogação.</returns>
+    /// <response code="200">Compartilhamento desativado com sucesso.</response>
+    /// <response code="401">Token de autenticação ausente ou inválido.</response>
+    [HttpDelete("current/share")]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> RevokeShare(CancellationToken cancellationToken = default)
+    {
+        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+
+        var response = await _dispatcher.SendAsync(
+            new RevokeChecklistShareCommand(userKinkId),
+            cancellationToken);
+
+        return StatusCode(response.StatusCode, response);
+    }
 }

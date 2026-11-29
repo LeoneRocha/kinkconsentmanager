@@ -11,6 +11,7 @@ export * from './checklist-local-autosave.service';
 export * from './checklist-cloud-autosave.service';
 export * from './checklist-autosave.service';
 export * from './checklist-cloud-api.service';
+export * from './shared-checklist-api.service';
 export * from '../workers';
 export * from './background-task-worker.service';
 export * from './draft-import-worker.service';

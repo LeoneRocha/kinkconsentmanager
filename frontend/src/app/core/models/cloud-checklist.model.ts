@@ -2,6 +2,8 @@ import { ItemResponseValue, SupportedLanguage } from './checklist-answer.model';
 
 export type AutosavePersistenceMode = 'local' | 'online';
 
+export type ChecklistCompletionStatus = 'InProgress' | 'Completed' | 0 | 1;
+
 export interface CloudChecklistDto {
   readonly id: number;
   readonly schemaVersion: string;
@@ -9,6 +11,12 @@ export interface CloudChecklistDto {
   readonly answersJson: string;
   readonly clientUpdatedAtUtc: string;
   readonly version: number;
+  readonly status: ChecklistCompletionStatus;
+  readonly isComplete: boolean;
+  readonly completedAtUtc: string | null;
+  readonly isShareEnabled: boolean;
+  readonly shareToken: string | null;
+  readonly sharedAtUtc: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -19,6 +27,25 @@ export interface UpsertCloudChecklistRequest {
   readonly answersJson: string;
   readonly clientUpdatedAtUtc: string;
   readonly expectedVersion?: number | null;
+}
+
+export interface GenerateChecklistShareRequest {
+  readonly regenerate?: boolean;
+}
+
+export interface ChecklistShareDto {
+  readonly shareToken: string;
+  readonly isShareEnabled: boolean;
+  readonly sharedAtUtc: string;
+  readonly status: ChecklistCompletionStatus;
+}
+
+export interface SharedChecklistPublicDto {
+  readonly schemaVersion: string;
+  readonly language: SupportedLanguage;
+  readonly answersJson: string;
+  readonly completedAtUtc: string | null;
+  readonly updatedAt: string;
 }
 
 export interface RestoredChecklistPayload {

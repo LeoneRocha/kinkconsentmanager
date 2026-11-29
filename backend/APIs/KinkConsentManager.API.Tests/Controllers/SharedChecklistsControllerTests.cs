@@ -1,0 +1,75 @@
+using KinkConsentManager.API.Controllers.V1;
+using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Service.Cqrs.Checklists.Queries;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
+using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
+
+namespace KinkConsentManager.API.Tests.Controllers;
+
+[TestFixture]
+public sealed class SharedChecklistsControllerTests
+{
+    private Mock<IApplicationDispatcher> _dispatcherMock = null!;
+    private SharedChecklistsController _controller = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _dispatcherMock = new Mock<IApplicationDispatcher>(MockBehavior.Strict);
+        _controller = new SharedChecklistsController(_dispatcherMock.Object);
+    }
+
+    [Test]
+    public async Task GetByToken_WhenFound_ShouldReturn200ZeroPii()
+    {
+        var token = Guid.NewGuid();
+        var dto = new SharedChecklistPublicDto(
+            "1.0.0",
+            "pt-BR",
+            "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
+            DateTime.UtcNow,
+            DateTime.UtcNow);
+
+        _dispatcherMock
+            .Setup(d => d.QueryAsync(
+                It.Is<GetSharedChecklistByTokenQuery>(q => q.ShareToken == token),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<SharedChecklistPublicDto>.Ok(
+                dto,
+                "Shared checklist retrieved successfully.",
+                ChecklistMessageKeys.ChecklistSharedRetrieved));
+
+        var actionResult = await _controller.GetByToken(token, CancellationToken.None);
+
+        var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        var payload = objectResult.Value.Should().BeOfType<ServiceResponse<SharedChecklistPublicDto>>().Subject;
+        payload.Success.Should().BeTrue();
+        payload.Data.Should().Be(dto);
+        _dispatcherMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task GetByToken_WhenMissing_ShouldReturn404()
+    {
+        var token = Guid.NewGuid();
+        _dispatcherMock
+            .Setup(d => d.QueryAsync(
+                It.Is<GetSharedChecklistByTokenQuery>(q => q.ShareToken == token),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<SharedChecklistPublicDto>.Fail(
+                ChecklistMessageKeys.ChecklistSharedNotFound,
+                404));
+
+        var actionResult = await _controller.GetByToken(token, CancellationToken.None);
+
+        var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+        _dispatcherMock.VerifyAll();
+    }
+}

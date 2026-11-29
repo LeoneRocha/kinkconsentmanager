@@ -17,6 +17,14 @@ public interface IUserKinkChecklistRepository : IGenericRepository<UserKinkChecl
     Task<UserKinkCheclist?> GetByUserKinkIdAsync(long userKinkId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Obtém o checklist completo e compartilhado correspondente ao token público informado.
+    /// </summary>
+    /// <param name="shareToken">Token GUID opaco de compartilhamento.</param>
+    /// <param name="cancellationToken">Token para cancelamento assíncrono.</param>
+    /// <returns>Entidade elegível para exibição pública ou <c>null</c>.</returns>
+    Task<UserKinkCheclist?> GetByShareTokenAsync(Guid shareToken, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Remove o checklist persistido pertencente ao usuário informado, caso exista.
     /// </summary>
     /// <param name="userKinkId">Identificador do usuário proprietário.</param>

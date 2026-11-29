@@ -1,18 +1,20 @@
 <nav class="export-toolbar" [attr.aria-label]="'exportStep2Title' | schemaTranslate: 'ui'">
-  <div class="export-toolbar__navigation">
-    <button
-      mat-stroked-button
-      type="button"
-      class="export-toolbar__btn export-toolbar__btn--back"
-      data-action="back"
-      [attr.title]="backLabel()"
-      [attr.aria-label]="backLabel()"
-      (click)="onBackClick()"
-    >
-      <i class="fa-solid fa-arrow-left" [attr.title]="backLabel()" aria-hidden="true"></i>
-      <span>{{ backLabel() }}</span>
-    </button>
-  </div>
+  @if (showBackButton()) {
+    <div class="export-toolbar__navigation">
+      <button
+        mat-stroked-button
+        type="button"
+        class="export-toolbar__btn export-toolbar__btn--back"
+        data-action="back"
+        [attr.title]="backLabel()"
+        [attr.aria-label]="backLabel()"
+        (click)="onBackClick()"
+      >
+        <i class="fa-solid fa-arrow-left" [attr.title]="backLabel()" aria-hidden="true"></i>
+        <span>{{ backLabel() }}</span>
+      </button>
+    </div>
+  }
 
   <div class="export-toolbar__actions">
     <button

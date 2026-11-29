@@ -59,4 +59,10 @@ public static class ValidationMessageKeys
 
     /// <summary>Tamanho do payload do checklist excede o limite permitido.</summary>
     public const string ChecklistPayloadTooLarge = "Validation.Checklist.PayloadTooLarge";
+
+    /// <summary>Versão de schema do checklist não suportada.</summary>
+    public const string ChecklistUnsupportedSchema = "Validation.Checklist.UnsupportedSchema";
+
+    /// <summary>Questão do checklist sem resposta válida para marcá-lo como completo.</summary>
+    public const string ChecklistQuestionUnanswered = "Validation.Checklist.QuestionUnanswered";
 }

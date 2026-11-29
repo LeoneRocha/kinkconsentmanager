@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -24,6 +25,11 @@ public sealed class UserKinkCheclistConfiguration : IEntityTypeConfiguration<Use
         entity.Property(r => r.Language).HasMaxLength(10).IsRequired();
         entity.Property(r => r.ClientUpdatedAtUtc).IsRequired();
         entity.Property(r => r.Version).IsConcurrencyToken().HasDefaultValue(1);
+        entity.Property(r => r.Status).HasConversion<int>().IsRequired().HasDefaultValue(ChecklistCompletionStatus.InProgress);
+        entity.Property(r => r.CompletedAtUtc);
+        entity.Property(r => r.IsShareEnabled).IsRequired().HasDefaultValue(false);
+        entity.Property(r => r.ShareToken);
+        entity.Property(r => r.SharedAtUtc);
         entity.Property(r => r.CreatedAt).IsRequired();
         entity.Property(r => r.UpdatedAt).IsRequired();
         entity.Property(r => r.IsActive).IsRequired().HasDefaultValue(true);
@@ -32,6 +38,10 @@ public sealed class UserKinkCheclistConfiguration : IEntityTypeConfiguration<Use
         entity.HasIndex(r => r.AnswersJson)
             .HasDatabaseName("IX_UserKinkCheclists_AnswersJson_Gin")
             .HasAnnotation("Npgsql:IndexMethod", "gin");
+        entity.HasIndex(r => r.ShareToken)
+            .IsUnique()
+            .HasFilter("\"ShareToken\" IS NOT NULL")
+            .HasDatabaseName("IX_UserKinkCheclists_ShareToken");
 
         entity.HasOne(r => r.UserKink)
             .WithOne(u => u.Checklist)

@@ -43,6 +43,10 @@ export class ChecklistCloudAutosaveService {
   private readonly remoteVersionSignal = signal<number | null>(null);
   private readonly syncErrorSignal = signal<boolean>(false);
   private readonly isRestoringSignal = signal<boolean>(false);
+  private readonly isServerCompletedSignal = signal<boolean>(false);
+  private readonly isShareEnabledSignal = signal<boolean>(false);
+  private readonly shareTokenSignal = signal<string | null>(null);
+  private readonly sharedAtUtcSignal = signal<string | null>(null);
 
   private hasAttemptedRestore = false;
   private restoreInFlightPromise: Promise<ChecklistCloudRestoreResult> | null = null;
@@ -51,6 +55,10 @@ export class ChecklistCloudAutosaveService {
   readonly remoteVersion = this.remoteVersionSignal.asReadonly();
   readonly syncError = this.syncErrorSignal.asReadonly();
   readonly isRestoring = this.isRestoringSignal.asReadonly();
+  readonly isServerCompleted = this.isServerCompletedSignal.asReadonly();
+  readonly isShareEnabled = this.isShareEnabledSignal.asReadonly();
+  readonly shareToken = this.shareTokenSignal.asReadonly();
+  readonly sharedAtUtc = this.sharedAtUtcSignal.asReadonly();
 
   /**
    * Habilita ou desabilita o salvamento automático on-line e persiste apenas a preferência booleana do usuário.
@@ -125,6 +133,42 @@ export class ChecklistCloudAutosaveService {
       await firstValueFrom(this.cloudApi.deleteCurrentChecklist());
       this.remoteVersionSignal.set(null);
       this.syncErrorSignal.set(false);
+      this.clearShareState();
+      return true;
+    } catch {
+      this.syncErrorSignal.set(true);
+      return false;
+    }
+  }
+
+  /**
+   * Gera ou regenera o token de compartilhamento on-line e sincroniza os sinais locais.
+   */
+  async generateShareToken(regenerate = false): Promise<boolean> {
+    try {
+      const share = await firstValueFrom(this.cloudApi.generateShareToken(regenerate));
+      this.isServerCompletedSignal.set(true);
+      this.isShareEnabledSignal.set(share.isShareEnabled);
+      this.shareTokenSignal.set(share.shareToken);
+      this.sharedAtUtcSignal.set(share.sharedAtUtc);
+      this.syncErrorSignal.set(false);
+      return true;
+    } catch {
+      this.syncErrorSignal.set(true);
+      return false;
+    }
+  }
+
+  /**
+   * Revoga o compartilhamento on-line e limpa os sinais locais de token.
+   */
+  async revokeShareToken(): Promise<boolean> {
+    try {
+      await firstValueFrom(this.cloudApi.revokeShareToken());
+      this.isShareEnabledSignal.set(false);
+      this.shareTokenSignal.set(null);
+      this.sharedAtUtcSignal.set(null);
+      this.syncErrorSignal.set(false);
       return true;
     } catch {
       this.syncErrorSignal.set(true);
@@ -140,6 +184,7 @@ export class ChecklistCloudAutosaveService {
     this.syncErrorSignal.set(false);
     this.isRestoringSignal.set(false);
     this.hasAttemptedRestore = false;
+    this.clearShareState();
   }
 
   private async executeRestore(): Promise<ChecklistCloudRestoreResult> {
@@ -179,6 +224,7 @@ export class ChecklistCloudAutosaveService {
 
     this.localAutosave.clear();
     this.remoteVersionSignal.set(null);
+    this.clearShareState();
     return { restored: false, savedAt: null };
   }
 
@@ -202,6 +248,7 @@ export class ChecklistCloudAutosaveService {
     if (JSON.stringify(localDraft!.answers) === JSON.stringify(remoteAnswers)) {
       this.remoteVersionSignal.set(remote.version);
       this.syncErrorSignal.set(false);
+      this.applyShareState(remote);
       this.localAutosave.clear();
       return {
         restored: true,
@@ -242,6 +289,7 @@ export class ChecklistCloudAutosaveService {
     const savedDto = await firstValueFrom(this.cloudApi.upsertCurrentChecklist(request));
     const savedAt = savedDto.updatedAt || savedDto.clientUpdatedAtUtc || request.clientUpdatedAtUtc;
     this.remoteVersionSignal.set(savedDto.version);
+    this.applyShareState(savedDto);
     this.syncErrorSignal.set(false);
     return { saved: true, savedAt };
   }
@@ -289,6 +337,24 @@ export class ChecklistCloudAutosaveService {
     });
   }
 
+  private applyShareState(remote: CloudChecklistDto): void {
+    const isComplete =
+      remote.isComplete === true ||
+      remote.status === 'Completed' ||
+      remote.status === 1;
+    this.isServerCompletedSignal.set(isComplete);
+    this.isShareEnabledSignal.set(Boolean(remote.isShareEnabled));
+    this.shareTokenSignal.set(remote.shareToken ?? null);
+    this.sharedAtUtcSignal.set(remote.sharedAtUtc ?? null);
+  }
+
+  private clearShareState(): void {
+    this.isServerCompletedSignal.set(false);
+    this.isShareEnabledSignal.set(false);
+    this.shareTokenSignal.set(null);
+    this.sharedAtUtcSignal.set(null);
+  }
+
   private applyRemoteChecklist(
     remote: CloudChecklistDto,
     parsedAnswers: Readonly<Record<string, ItemResponseValue>>,
@@ -300,6 +366,7 @@ export class ChecklistCloudAutosaveService {
       savedAt: savedTimestamp,
     });
     this.remoteVersionSignal.set(remote.version);
+    this.applyShareState(remote);
     this.syncErrorSignal.set(false);
   }
 

@@ -16,8 +16,9 @@ import { Router } from '@angular/router';
 import { take } from 'rxjs';
 import { ExportFormat, ExportResult, ResolvedPreviewTexts } from '../../../../core/models';
 import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
-import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
+import { APP_ROUTE_COMMANDS, APP_ROUTE_URLS } from '../../../../core/routes';
 import {
+  AuthService,
   BackgroundTaskWorkerService,
   ChecklistAutosaveService,
   ChecklistStateService,
@@ -29,6 +30,7 @@ import {
 import { ExportPreviewLayout, FullGridPreviewComponent } from '../../../../shared/components';
 import { ExportActionsToolbarComponent } from '../../components/export-actions-toolbar';
 import { ExportBackupRestoreComponent } from '../../components/export-backup-restore';
+import { ExportSharePanelComponent } from '../../components/export-share-panel';
 import {
   ChecklistFlattenService,
   CsvExportService,
@@ -48,6 +50,7 @@ import {
     MatProgressSpinnerModule,
     ExportActionsToolbarComponent,
     ExportBackupRestoreComponent,
+    ExportSharePanelComponent,
     FullGridPreviewComponent,
   ],
   templateUrl: './export-page.component.html',
@@ -57,6 +60,7 @@ import {
 export class ExportPageComponent implements OnInit {
   private readonly checklistState = inject(ChecklistStateService);
   private readonly autosave = inject(ChecklistAutosaveService);
+  private readonly auth = inject(AuthService);
   private readonly draftImportWorker = inject(DraftImportWorkerService);
   private readonly backgroundWorker = inject(BackgroundTaskWorkerService);
   private readonly i18n = inject(I18nService);
@@ -84,6 +88,21 @@ export class ExportPageComponent implements OnInit {
   protected readonly schema = this.checklistState.schema;
   protected readonly answers = this.checklistState.answers;
   protected readonly hasSchema = computed<boolean>(() => this.schema() !== null);
+  protected readonly isAuthenticated = this.auth.isAuthenticated;
+  protected readonly isServerCompleted = this.autosave.isServerCompleted;
+  protected readonly hasUnsavedChanges = this.autosave.hasUnsavedChanges;
+  protected readonly isShareEnabled = this.autosave.isShareEnabled;
+  protected readonly isShareBusy = signal<boolean>(false);
+
+  protected readonly shareUrl = computed<string | null>(() => {
+    const token = this.autosave.shareToken();
+    if (!token || !this.autosave.isShareEnabled()) {
+      return null;
+    }
+    const layout = this.previewLayout();
+    const base = `${window.location.origin}${APP_ROUTE_URLS.checklistShared}/${token}`;
+    return layout ? `${base}?layout=${layout}` : base;
+  });
 
   protected readonly generatedAtValue = computed<string>(() => {
     const date = this.generatedAtDate();
@@ -130,6 +149,131 @@ export class ExportPageComponent implements OnInit {
   protected onPreviewLayoutChange(layout: ExportPreviewLayout): void {
     this.previewLayout.set(layout);
     this.telemetry.trackEvent('export_layout_selected', { layout });
+  }
+
+  protected async onGenerateShare(): Promise<void> {
+    if (this.isShareBusy()) {
+      return;
+    }
+    this.isShareBusy.set(true);
+    try {
+      const ok = await this.autosave.generateShareToken(false);
+      if (ok) {
+        this.feedbackHost.success(this.t('shareGenerateButton'), {
+          actionLabel: this.t('notificationOkAction'),
+          duration: 3000,
+        });
+      } else {
+        this.feedbackHost.error(this.t('shareRequiresCompleteHint'), {
+          actionLabel: this.t('notificationOkAction'),
+          duration: 4000,
+        });
+      }
+    } finally {
+      this.isShareBusy.set(false);
+    }
+  }
+
+  protected onRegenerateShare(): void {
+    this.feedbackHost
+      .confirm({
+        title: this.t('shareRegenerateConfirmTitle'),
+        message: this.t('shareRegenerateConfirmMessage'),
+        icon: 'fa-solid fa-rotate',
+        confirmLabel: this.t('confirmYes'),
+        cancelLabel: this.t('confirmNo'),
+        danger: true,
+      })
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+        void this.runShareAction(
+          () => this.autosave.generateShareToken(true),
+          this.t('shareRegenerateButton'),
+          this.t('shareRequiresCompleteHint'),
+        );
+      });
+  }
+
+  protected onRevokeShare(): void {
+    this.feedbackHost
+      .confirm({
+        title: this.t('shareRevokeConfirmTitle'),
+        message: this.t('shareRevokeConfirmMessage'),
+        icon: 'fa-solid fa-link-slash',
+        confirmLabel: this.t('confirmYes'),
+        cancelLabel: this.t('confirmNo'),
+        danger: true,
+      })
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+        void this.runShareAction(
+          () => this.autosave.revokeShareToken(),
+          this.t('shareRevokeButton'),
+          this.t('exportError'),
+        );
+      });
+  }
+
+  protected async onCopyShareUrl(): Promise<void> {
+    const url = this.shareUrl();
+    if (!url || typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      this.feedbackHost.success(this.t('shareCopiedFeedback'), {
+        actionLabel: this.t('notificationOkAction'),
+        duration: 3000,
+      });
+    } catch {
+      this.feedbackHost.error(this.t('exportError'), {
+        actionLabel: this.t('notificationOkAction'),
+        duration: 4000,
+      });
+    }
+  }
+
+  protected onOpenSharePreview(): void {
+    this.telemetry.trackEvent('share_preview_opened', {
+      layout: this.previewLayout() ?? 'default',
+    });
+  }
+
+  protected async onSavePendingBeforeShare(): Promise<void> {
+    await this.autosave.saveNow();
+  }
+
+  private async runShareAction(
+    action: () => Promise<boolean>,
+    successMessage: string,
+    errorMessage: string,
+  ): Promise<void> {
+    if (this.isShareBusy()) {
+      return;
+    }
+    this.isShareBusy.set(true);
+    try {
+      const ok = await action();
+      if (ok) {
+        this.feedbackHost.success(successMessage, {
+          actionLabel: this.t('notificationOkAction'),
+          duration: 3000,
+        });
+      } else {
+        this.feedbackHost.error(errorMessage, {
+          actionLabel: this.t('notificationOkAction'),
+          duration: 4000,
+        });
+      }
+    } finally {
+      this.isShareBusy.set(false);
+    }
   }
 
   protected async onExportPng(): Promise<void> {

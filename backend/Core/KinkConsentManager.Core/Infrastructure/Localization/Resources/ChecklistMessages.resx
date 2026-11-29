@@ -73,4 +73,19 @@
   <data name="Checklist.VersionConflict" xml:space="preserve">
     <value>A newer version of this checklist already exists online. Reload before saving.</value>
   </data>
+  <data name="Checklist.ShareEnabled" xml:space="preserve">
+    <value>Checklist sharing link generated successfully.</value>
+  </data>
+  <data name="Checklist.ShareRevoked" xml:space="preserve">
+    <value>Checklist sharing disabled successfully.</value>
+  </data>
+  <data name="Checklist.SharedRetrieved" xml:space="preserve">
+    <value>Shared checklist retrieved successfully.</value>
+  </data>
+  <data name="Checklist.SharedNotFound" xml:space="preserve">
+    <value>The shared checklist link is invalid, expired, or no longer available.</value>
+  </data>
+  <data name="Checklist.IncompleteForShare" xml:space="preserve">
+    <value>Complete and save all checklist questions before enabling sharing.</value>
+  </data>
 </root>
