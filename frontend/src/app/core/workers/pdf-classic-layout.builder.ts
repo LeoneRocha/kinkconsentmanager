@@ -92,10 +92,25 @@ export function buildClassicPdfDocumentDefinition(
           width: '*',
           stack: [
             { text: texts.title, style: 'docTitle' },
+            ...(texts.owner
+              ? [
+                  {
+                    text: [
+                      {
+                        text: `${texts.ownerLabel ?? 'Checklist preenchido por'} `,
+                        color: '#64748B',
+                      },
+                      { text: texts.owner, bold: true, color: '#0F172A' },
+                    ],
+                    style: 'metaText',
+                    margin: [0, 2, 0, 0] as [number, number, number, number],
+                  },
+                ]
+              : []),
             {
               text: `${texts.generatedAtLabel}: ${texts.generatedAtValue}`,
               style: 'metaText',
-              margin: [0, 2, 0, 0],
+              margin: [0, 2, 0, 0] as [number, number, number, number],
             },
           ],
         },

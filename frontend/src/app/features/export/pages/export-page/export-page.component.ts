@@ -124,7 +124,9 @@ export class ExportPageComponent implements OnInit {
     if (!activeSchema) {
       return null;
     }
-    return this.i18n.buildResolvedPreviewTexts(activeSchema, this.generatedAtValue());
+    return this.i18n.buildResolvedPreviewTexts(activeSchema, this.generatedAtValue(), {
+      owner: this.auth.user()?.login ?? null,
+    });
   });
 
   ngOnInit(): void {

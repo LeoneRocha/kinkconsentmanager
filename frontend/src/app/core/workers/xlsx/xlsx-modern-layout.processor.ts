@@ -58,7 +58,11 @@ export const modernXlsxLayoutProcessor: XlsxLayoutProcessor = {
     merges.push(`A${rowIndex}:C${rowIndex}`);
     rowIndex += 1;
 
-    const metaText = `${input.texts.generatedAtLabel}: ${input.texts.generatedAtValue}  •  ${input.labels.layoutLabel}`;
+    const ownerPart =
+      input.texts.owner && input.texts.owner.trim().length > 0
+        ? `${input.texts.ownerLabel ?? 'Checklist preenchido por'} ${input.texts.owner.trim()}  •  `
+        : '';
+    const metaText = `${ownerPart}${input.texts.generatedAtLabel}: ${input.texts.generatedAtValue}  •  ${input.labels.layoutLabel}`;
     rows.push({
       rowIndex,
       height: 22,

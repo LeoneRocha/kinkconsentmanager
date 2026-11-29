@@ -50,13 +50,28 @@ function buildModernPdfDocumentDefinition(
       text: texts.title,
       style: 'docTitle',
     },
+    ...(texts.owner
+      ? [
+          {
+            text: [
+              {
+                text: `${texts.ownerLabel ?? 'Checklist preenchido por'} `,
+                color: '#64748B',
+              },
+              { text: texts.owner, bold: true, color: '#0F172A' },
+            ],
+            style: 'metaText',
+            margin: [0, 4, 0, 2],
+          } as Content,
+        ]
+      : []),
     {
       text: [
         { text: `${texts.generatedAtLabel}: `, bold: true, color: '#475569' },
         { text: texts.generatedAtValue, color: '#0F172A' },
       ],
       style: 'metaText',
-      margin: [0, 4, 0, 6],
+      margin: [0, texts.owner ? 0 : 4, 0, 6],
     },
     {
       canvas: [

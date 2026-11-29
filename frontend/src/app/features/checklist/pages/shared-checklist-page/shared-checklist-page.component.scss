@@ -41,60 +41,6 @@
     }
   }
 
-  &__owner {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.75rem;
-    width: fit-content;
-    max-width: 100%;
-    margin-top: 0.25rem;
-    padding: 0.5rem 1rem 0.5rem 0.5rem;
-    border-radius: v.$radius-md;
-    border: 1px solid v.$border-color;
-    background: v.$surface-card;
-    box-shadow: v.$shadow-sm;
-  }
-
-  &__owner-avatar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 999px;
-    flex-shrink: 0;
-    background: v.$accent-gradient;
-    color: #ffffff;
-    font-size: 0.95rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    box-shadow: v.$shadow-sm;
-  }
-
-  &__owner-copy {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.375rem;
-    min-width: 0;
-  }
-
-  &__owner-by {
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: v.$text-muted;
-  }
-
-  &__owner-name {
-    font-size: 1rem;
-    font-weight: 700;
-    color: v.$text-primary;
-    line-height: 1.25;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
   &__subtitle,
   &__status-text {
     margin: 0;
@@ -328,12 +274,17 @@
     overflow-x: auto;
   }
 
-  &__png-capture {
+  &__offscreen-host {
     position: absolute;
     left: -10000px;
     top: 0;
-    width: 1200px;
     pointer-events: none;
+    overflow: hidden;
+  }
+
+  &__capture-surface {
+    width: 1200px;
+    background-color: #ffffff;
 
     &--classic {
       width: 1360px;
@@ -348,16 +299,26 @@
     gap: 0;
 
     &__header,
-    &__owner,
     &__step-section,
     &__status,
-    &__preview-heading,
-    &__png-capture {
+    &__preview,
+    &__preview-heading {
       display: none !important;
     }
 
-    &__preview-scroll {
-      overflow: visible;
+    &__offscreen-host {
+      position: static !important;
+      left: auto !important;
+      top: auto !important;
+      pointer-events: auto !important;
+      width: 100% !important;
+      overflow: visible !important;
+    }
+
+    &__capture-surface,
+    &__capture-surface--classic {
+      width: 100% !important;
+      background-color: #ffffff !important;
     }
   }
 }

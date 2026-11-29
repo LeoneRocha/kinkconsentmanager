@@ -7,12 +7,25 @@
     <header class="classic-preview__header">
       <div class="classic-preview__heading">
         <h2 class="classic-preview__title" [attr.title]="texts().title">{{ texts().title }}</h2>
-        <span
-          class="classic-preview__date"
-          [attr.title]="texts().generatedAtLabel + ': ' + texts().generatedAtValue"
-        >
-          {{ texts().generatedAtLabel }}: {{ texts().generatedAtValue }}
-        </span>
+        <div class="classic-preview__meta">
+          @if (texts().owner; as ownerName) {
+            <p
+              class="classic-preview__owner"
+              data-testid="preview-owner"
+              [attr.title]="(texts().ownerLabel ?? '') + ' ' + ownerName"
+              [attr.aria-label]="(texts().ownerLabel ?? '') + ' ' + ownerName"
+            >
+              <span class="classic-preview__owner-label">{{ texts().ownerLabel }}</span>
+              <span class="classic-preview__owner-name">{{ ownerName }}</span>
+            </p>
+          }
+          <span
+            class="classic-preview__date"
+            [attr.title]="texts().generatedAtLabel + ': ' + texts().generatedAtValue"
+          >
+            {{ texts().generatedAtLabel }}: {{ texts().generatedAtValue }}
+          </span>
+        </div>
       </div>
 
       <ul class="classic-preview__legend">
@@ -117,6 +130,24 @@
     <header class="full-grid-preview__header">
       <h2 class="full-grid-preview__title" [attr.title]="texts().title">{{ texts().title }}</h2>
       <dl class="full-grid-preview__meta">
+        @if (texts().owner; as ownerName) {
+          <div class="full-grid-preview__meta-item full-grid-preview__meta-item--owner">
+            <dt
+              class="full-grid-preview__meta-label"
+              [attr.title]="texts().ownerLabel ?? ''"
+              data-testid="preview-owner-label"
+            >
+              {{ texts().ownerLabel }}
+            </dt>
+            <dd
+              class="full-grid-preview__meta-value full-grid-preview__meta-value--owner"
+              data-testid="preview-owner"
+              [attr.title]="ownerName"
+            >
+              {{ ownerName }}
+            </dd>
+          </div>
+        }
         <div class="full-grid-preview__meta-item">
           <dt class="full-grid-preview__meta-label" [attr.title]="texts().generatedAtLabel">
             {{ texts().generatedAtLabel }}

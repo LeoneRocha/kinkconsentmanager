@@ -55,6 +55,11 @@ export function buildCsvContentFromRows(
       labels.layoutLabel && labels.layoutLabel.trim().length > 0
         ? `  •  ${labels.layoutLabel.trim()}`
         : '';
+    if (texts.owner && texts.owner.trim().length > 0) {
+      pushCsvRow([
+        `${texts.ownerLabel ?? 'Checklist preenchido por'} ${texts.owner.trim()}`,
+      ]);
+    }
     pushCsvRow([`${texts.generatedAtLabel}: ${texts.generatedAtValue}${layoutSuffix}`]);
   }
 

@@ -88,8 +88,13 @@ export const classicXlsxLayoutProcessor: XlsxLayoutProcessor = {
     mergeAndFill(1, 1, 11, { value: input.texts.title, styleId: XLSX_STYLES.TITLE });
     setRowHeight(1, 28);
 
+    const ownerLine =
+      input.texts.owner && input.texts.owner.trim().length > 0
+        ? `${input.texts.ownerLabel ?? 'Checklist preenchido por'} ${input.texts.owner.trim()}`
+        : null;
+    const generatedLine = `${input.texts.generatedAtLabel}: ${input.texts.generatedAtValue}`;
     mergeAndFill(2, 1, 11, {
-      value: `${input.texts.generatedAtLabel}: ${input.texts.generatedAtValue}`,
+      value: ownerLine ? `${ownerLine}  •  ${generatedLine}` : generatedLine,
       styleId: XLSX_STYLES.META_PLAIN,
     });
     setRowHeight(2, 18);

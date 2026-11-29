@@ -71,7 +71,11 @@ describe('pdf-export.processor', () => {
         requestId: 'pdf-1',
         schema: MOCK_SCHEMA,
         rows: MOCK_ROWS,
-        texts: MOCK_TEXTS,
+        texts: {
+          ...MOCK_TEXTS,
+          owner: 'admin',
+          ownerLabel: 'Checklist preenchido por',
+        },
         layout: 'classic',
       },
       (stage, pct) => milestones.push([stage, pct]),
@@ -84,6 +88,8 @@ describe('pdf-export.processor', () => {
     expect(JSON.stringify(capturedDefs[0].content)).toContain('●');
     expect(JSON.stringify(capturedDefs[0].content)).toContain('○ ');
     expect(JSON.stringify(capturedDefs[0].content)).toContain('Not answered');
+    expect(JSON.stringify(capturedDefs[0].content)).toContain('Checklist preenchido por');
+    expect(JSON.stringify(capturedDefs[0].content)).toContain('admin');
     expect(milestones).toEqual([
       ['preparing', 20],
       ['building', 45],

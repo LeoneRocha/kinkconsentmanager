@@ -83,9 +83,11 @@ describe('SharedChecklistPageComponent', () => {
     expect(fixture.componentInstance['selectedLayout']()).toBe('classic');
     expect(fixture.componentInstance['status']()).toBe('ready');
     expect(fixture.componentInstance['owner']()).toBe('user.kink');
-    expect(
-      fixture.nativeElement.querySelector('[data-testid="shared-owner-card"]')?.textContent,
-    ).toContain('user.kink');
+    expect(fixture.componentInstance['previewTexts']()?.owner).toBe('user.kink');
+    expect(fixture.nativeElement.querySelector('[data-testid="shared-owner-card"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="preview-owner"]')?.textContent).toContain(
+      'user.kink',
+    );
     expect(fixture.nativeElement.querySelector('[data-action="back"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Backup');
     expect(fixture.componentInstance['styleStepExpanded']()).toBe(false);

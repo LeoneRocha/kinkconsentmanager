@@ -6,6 +6,7 @@ import {
   ChecklistSchema,
   getScaleAnswerValue,
   ParticipantRoleId,
+  BuildResolvedPreviewTextsOptions,
   ResolvedPreviewTexts,
   ResolvedRolePairLabels,
   resolveOrderedChoiceOptions,
@@ -200,6 +201,7 @@ export class I18nService {
   buildResolvedPreviewTexts(
     schema: ChecklistSchema,
     generatedAtValue: string,
+    previewOptions?: BuildResolvedPreviewTextsOptions,
   ): ResolvedPreviewTexts {
     const scales: Record<string, string> = {};
     const registerScaleLabels = (list: readonly ScaleOption[] | undefined): void => {
@@ -273,6 +275,7 @@ export class I18nService {
     }
 
     const isPortuguese = this.currentLangSignal() === 'pt-BR';
+    const owner = previewOptions?.owner?.trim() || undefined;
 
     return {
       title: this.resolveFirstUiKey(
@@ -288,6 +291,15 @@ export class I18nService {
         isPortuguese ? 'Gerado em' : 'Generated at',
       ),
       generatedAtValue,
+      ...(owner
+        ? {
+            owner,
+            ownerLabel: this.resolveFirstUiKey(
+              ['previewOwnerLabel', 'sharedPageOwnerBy'],
+              isPortuguese ? 'Checklist preenchido por' : 'Checklist completed by',
+            ),
+          }
+        : {}),
       notAnsweredLabel: this.resolveFirstUiKey(
         ['notAnswered', 'preview.notAnswered', 'checklist.notAnswered'],
         isPortuguese ? 'Não respondido' : 'Not answered',

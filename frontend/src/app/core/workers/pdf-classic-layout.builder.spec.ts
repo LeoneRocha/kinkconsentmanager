@@ -255,6 +255,21 @@ describe('pdf-classic-layout.builder (PNG Classic contract)', () => {
     expect(serialized).toContain('Alergias:');
   });
 
+  it('should include owner attribution above generated date in classic PDF header', () => {
+    const withOwner: ResolvedPreviewTexts = {
+      ...MOCK_TEXTS,
+      owner: 'admin',
+      ownerLabel: 'Checklist preenchido por',
+    };
+    const doc = buildClassicPdfDocumentDefinition(MOCK_SCHEMA, MOCK_ROWS, withOwner);
+    const header = doc.content?.[0] as ContentColumns;
+    const leftStack = (header.columns?.[0] as { stack?: Content[] })?.stack ?? [];
+    const serialized = JSON.stringify(leftStack);
+    expect(serialized).toContain('Checklist preenchido por');
+    expect(serialized).toContain('admin');
+    expect(serialized).toContain('Gerado em');
+  });
+
   // Cenário: Dispatcher `buildPdfDocumentDefinition` roteando Classic vs Modern.
   // Objetivo: Classic usa o contrato PNG; Modern permanece em tabelas com células preenchidas.
   it('should route classic layout through the PNG-aligned builder while modern keeps table fills', () => {

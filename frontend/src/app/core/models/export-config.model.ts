@@ -35,6 +35,10 @@ export interface ResolvedPreviewTexts {
   readonly schemaVersionLabel: string;
   readonly generatedAtLabel: string;
   readonly generatedAtValue: string;
+  /** Optional public nick of the checklist owner (shared/export attribution). */
+  readonly owner?: string;
+  /** Localized label shown before {@link owner}, e.g. "Checklist preenchido por". */
+  readonly ownerLabel?: string;
   readonly notAnsweredLabel: string;
   readonly otherLabel: string;
   readonly scales: Readonly<Record<string, string>>;
@@ -44,4 +48,8 @@ export interface ResolvedPreviewTexts {
   >;
   readonly items: Readonly<Record<string, { readonly label: string; readonly tooltip?: string }>>;
   readonly options: Readonly<Record<string, string>>;
+}
+
+export interface BuildResolvedPreviewTextsOptions {
+  readonly owner?: string | null;
 }

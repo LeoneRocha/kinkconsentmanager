@@ -269,4 +269,29 @@ describe('FullGridPreviewComponent', () => {
     const textRow = hostEl.querySelector('[data-item-id="item_notes"]')!;
     expect(textRow.textContent).toContain('Sempre hidratar após a cena.');
   });
+
+  it('should show owner attribution near generated date in classic and modern layouts', async () => {
+    fixture.componentRef.setInput('texts', {
+      ...MOCK_TEXTS,
+      owner: 'admin',
+      ownerLabel: 'Checklist preenchido por',
+    });
+    fixture.componentRef.setInput('layout', 'classic');
+    await fixture.whenStable();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const classicOwner = hostEl.querySelector('[data-testid="preview-owner"]');
+    expect(classicOwner?.textContent).toContain('Checklist preenchido por');
+    expect(classicOwner?.textContent).toContain('admin');
+    expect(hostEl.querySelector('.classic-preview__date')?.textContent).toContain('Gerado em');
+
+    fixture.componentRef.setInput('layout', 'modern');
+    await fixture.whenStable();
+    expect(hostEl.querySelector('[data-testid="preview-owner"]')?.textContent?.trim()).toBe(
+      'admin',
+    );
+    expect(
+      hostEl.querySelector('[data-testid="preview-owner-label"]')?.textContent?.trim(),
+    ).toBe('Checklist preenchido por');
+  });
 });
