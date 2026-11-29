@@ -198,11 +198,13 @@ ci_snyk_scan_backend:
     - if: '$ENABLE_SNYK_SCAN == "true" && $SNYK_TOKEN'
   script:
     - |
-      dotnet restore "${BACKEND_SLN}"
+      # Snyk rejeita file=*.sln + --project-name (SNYK-CLI-0004); usar .csproj para nomear o projeto.
+      BACKEND_API_CSPROJ="${BACKEND_DIR}/APIs/KinkConsentManager.API/KinkConsentManager.API.csproj"
+      dotnet restore "${BACKEND_API_CSPROJ}"
       if [ "$SNYK_FAIL_ON_ISSUES" = "true" ]; then
-        snyk test --file="${BACKEND_SLN}" --severity-threshold=high --project-name=kinkconsentmanager-api
+        snyk test --file="${BACKEND_API_CSPROJ}" --severity-threshold=high --project-name=kinkconsentmanager-api
       else
-        snyk test --file="${BACKEND_SLN}" --severity-threshold=high --project-name=kinkconsentmanager-api || true
+        snyk test --file="${BACKEND_API_CSPROJ}" --severity-threshold=high --project-name=kinkconsentmanager-api || true
       fi
 
 ci_sonarcloud:
