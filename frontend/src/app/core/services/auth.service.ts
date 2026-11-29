@@ -270,8 +270,18 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     error: unknown,
     fallbackKey: 'authErrorLoginFailed' | 'authErrorRegisterFailed',
   ): string {
+    const unexpected = () => this.i18n.translateUi('authErrorUnexpected');
+
     if (error instanceof HttpErrorResponse) {
+      if (error.status === 0 || error.status >= 500) {
+        return unexpected();
+      }
+
       const body = error.error;
+      if (typeof body === 'string' && body.trim().length > 0) {
+        return this.isTechnicalErrorMessage(body) ? unexpected() : body.trim();
+      }
+
       if (body && typeof body === 'object' && !Array.isArray(body)) {
         const record = body as Record<string, unknown>;
         const errors = record['errors'];
@@ -282,18 +292,50 @@ export class AuthService extends BaseStateService<AuthSessionState> {
             const firstMsg =
               firstRecord['description'] ?? firstRecord['message'] ?? firstRecord['defaultMessage'];
             if (typeof firstMsg === 'string' && firstMsg.trim().length > 0) {
-              return firstMsg.trim();
+              const trimmed = firstMsg.trim();
+              return this.isTechnicalErrorMessage(trimmed) ? unexpected() : trimmed;
             }
           }
         }
         const message = record['message'];
         if (typeof message === 'string' && message.trim().length > 0) {
-          return message.trim();
+          const trimmed = message.trim();
+          return this.isTechnicalErrorMessage(trimmed) ? unexpected() : trimmed;
         }
+      }
+
+      if (this.isTechnicalErrorMessage(error.message)) {
+        return unexpected();
       }
     }
 
+    if (error instanceof Error && this.isTechnicalErrorMessage(error.message)) {
+      return unexpected();
+    }
+
     return this.i18n.translateUi(fallbackKey);
+  }
+
+  private isTechnicalErrorMessage(message: string): boolean {
+    const normalized = message.trim().toLowerCase();
+    if (!normalized) {
+      return true;
+    }
+
+    return (
+      normalized.includes('failed to fetch') ||
+      normalized.includes('networkerror') ||
+      normalized.includes('network request failed') ||
+      normalized.includes('load failed') ||
+      normalized.includes('http failure response') ||
+      normalized.includes('unknown error') ||
+      normalized.includes('err_connection') ||
+      normalized.includes('err_name_not_resolved') ||
+      normalized.includes('err_internet_disconnected') ||
+      normalized.includes('cors') ||
+      normalized.includes('timeout') ||
+      normalized === 'fetch failed'
+    );
   }
 
   private isValidSavedSession(value: unknown): value is PersistedAuthSession {

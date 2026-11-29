@@ -35,6 +35,7 @@ describe('AuthService', () => {
       ui: {
         authErrorLoginFailed: 'Não foi possível entrar.',
         authErrorRegisterFailed: 'Não foi possível cadastrar.',
+        authErrorUnexpected: 'Ocorreu um erro. Tente mais tarde ou contate o suporte.',
       },
     });
     translate.use('pt-BR');
@@ -87,6 +88,30 @@ describe('AuthService', () => {
     expect(service.isLoading()).toBe(false);
     expect(service.errorMessage()).toBeNull();
     expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toContain('jwt-access-token');
+  });
+
+  // Cenário: Falha de rede (ex.: API indisponível / Failed to fetch).
+  // Objetivo: Nunca expor mensagem técnica ao usuário; usar texto amigável de suporte.
+  it('should show friendly unexpected message on network login failure', () => {
+    setupTestBed();
+    let capturedError: Error | undefined;
+
+    service.login({ loginOrEmail: 'admin', password: 'Strong@123' }).subscribe({
+      error: (err: Error) => {
+        capturedError = err;
+      },
+    });
+
+    const req = httpMock.expectOne('https://api.example.test/api/v1/auth/login');
+    req.flush('Failed to fetch', { status: 0, statusText: 'Unknown Error' });
+
+    expect(capturedError?.message).toBe(
+      'Ocorreu um erro. Tente mais tarde ou contate o suporte.',
+    );
+    expect(service.errorMessage()).toBe(
+      'Ocorreu um erro. Tente mais tarde ou contate o suporte.',
+    );
+    expect(service.isAuthenticated()).toBe(false);
   });
 
   // Cenário: Falha de autenticação com mensagem detalhada retornada pelo backend.

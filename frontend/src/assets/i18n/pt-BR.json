@@ -296,6 +296,7 @@
     "authLogoutSuccess": "Sessão encerrada com sucesso.",
     "authErrorLoginFailed": "Não foi possível entrar. Verifique suas credenciais e tente novamente.",
     "authErrorRegisterFailed": "Não foi possível concluir o cadastro. Verifique os dados informados.",
+    "authErrorUnexpected": "Ocorreu um erro. Tente mais tarde ou contate o suporte.",
     "autosaveOnlineToggleLabel": "Salvamento automático (on-line)",
     "autosaveOnlineSaveNow": "Salvar agora (on-line)",
     "autosaveOnlineActive": "Salvamento on-line ativo",

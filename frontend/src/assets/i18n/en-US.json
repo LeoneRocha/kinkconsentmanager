@@ -296,6 +296,7 @@
     "authLogoutSuccess": "Signed out successfully.",
     "authErrorLoginFailed": "Could not sign in. Check your credentials and try again.",
     "authErrorRegisterFailed": "Could not complete registration. Check the provided information.",
+    "authErrorUnexpected": "An error occurred. Please try again later or contact support.",
     "autosaveOnlineToggleLabel": "Automatic save (online)",
     "autosaveOnlineSaveNow": "Save now (online)",
     "autosaveOnlineActive": "Online autosave active",
