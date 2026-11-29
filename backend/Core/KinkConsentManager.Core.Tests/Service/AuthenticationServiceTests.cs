@@ -39,8 +39,11 @@ public sealed class AuthenticationServiceTests
     private Mock<IUserKinkRepository> _userRepositoryMock = null!;
     private Mock<IUserKinkRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
     private Mock<ITransactionExecutor> _transactionExecutorMock = null!;
-    private IJwtTokenService _jwtTokenService = null!;
+    private JwtTokenService? _jwtTokenService;
     private AuthenticationService _sut = null!;
+
+    private JwtTokenService JwtTokens =>
+        _jwtTokenService ?? throw new InvalidOperationException("JwtTokenService was not initialized.");
 
     [SetUp]
     public void SetUp()
@@ -93,19 +96,20 @@ public sealed class AuthenticationServiceTests
         _jwtTokenService = new JwtTokenService(new JwtAccessTokenService(securityFactory));
 
         _sut = new AuthenticationService(
-            _userRepositoryMock.Object,
-            _refreshTokenRepositoryMock.Object,
-            _jwtTokenService,
-            tokenConfig,
+            new AuthenticationPersistenceDependencies(
+                _userRepositoryMock.Object,
+                _refreshTokenRepositoryMock.Object,
+                _transactionExecutorMock.Object),
+            new AuthenticationSecurityDependencies(JwtTokens, tokenConfig),
+            new AuthenticationValidationDependencies(
+                registerValidator,
+                loginValidator,
+                refreshTokenValidator,
+                passwordVerificationValidator,
+                validationMessages,
+                errorLocalization),
             mapper,
-            NullAppLogger.Instance,
-            _transactionExecutorMock.Object,
-            registerValidator,
-            loginValidator,
-            refreshTokenValidator,
-            passwordVerificationValidator,
-            validationMessages,
-            errorLocalization);
+            NullAppLogger.Instance);
     }
 
     [TearDown]
@@ -287,7 +291,7 @@ public sealed class AuthenticationServiceTests
         savedToken.Should().NotBeNull();
         savedToken!.UserKinkId.Should().Be(55);
         savedToken.CreatedByIp.Should().Be("127.0.0.1");
-        savedToken.TokenHash.Should().Be(_jwtTokenService.ComputeTokenHash(response.Data.RefreshToken));
+        savedToken.TokenHash.Should().Be(JwtTokens.ComputeTokenHash(response.Data.RefreshToken));
         savedToken.TokenHash.Should().NotBe(response.Data.RefreshToken);
     }
 
@@ -354,7 +358,7 @@ public sealed class AuthenticationServiceTests
         // Objetivo: Revogar o token antigo com ReplacedByTokenHash, criar novo token em transação e retornar novos AccessToken/RefreshToken.
         var user = CreateActiveUser(id: 88, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         var rawToken = "valid-raw-refresh-token";
-        var tokenHash = _jwtTokenService.ComputeTokenHash(rawToken);
+        var tokenHash = JwtTokens.ComputeTokenHash(rawToken);
         var existingToken = new UserKinkRefreshToken
         {
             Id = 10,
@@ -388,7 +392,7 @@ public sealed class AuthenticationServiceTests
 
         existingToken.RevokedAtUtc.Should().NotBeNull();
         existingToken.IsActive.Should().BeFalse();
-        existingToken.ReplacedByTokenHash.Should().Be(_jwtTokenService.ComputeTokenHash(response.Data.RefreshToken));
+        existingToken.ReplacedByTokenHash.Should().Be(JwtTokens.ComputeTokenHash(response.Data.RefreshToken));
 
         newlyAddedToken.Should().NotBeNull();
         newlyAddedToken!.TokenHash.Should().Be(existingToken.ReplacedByTokenHash);
@@ -423,7 +427,7 @@ public sealed class AuthenticationServiceTests
         // Objetivo: Garantir rejeição HTTP 401 com MessageKey InvalidRefreshToken.
         var user = CreateActiveUser(id: 88, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         const string rawToken = "expired-raw-token";
-        var tokenHash = _jwtTokenService.ComputeTokenHash(rawToken);
+        var tokenHash = JwtTokens.ComputeTokenHash(rawToken);
 
         _refreshTokenRepositoryMock
             .Setup(r => r.GetByTokenHashAsync(tokenHash, It.IsAny<CancellationToken>()))
@@ -453,7 +457,7 @@ public sealed class AuthenticationServiceTests
         // Objetivo: Acionar Reuse Detection revogando todas as sessões ativas do usuário e retornar 401 RefreshTokenReused.
         var user = CreateActiveUser(id: 88, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         const string rawToken = "reused-raw-token";
-        var tokenHash = _jwtTokenService.ComputeTokenHash(rawToken);
+        var tokenHash = JwtTokens.ComputeTokenHash(rawToken);
 
         _refreshTokenRepositoryMock
             .Setup(r => r.GetByTokenHashAsync(tokenHash, It.IsAny<CancellationToken>()))
@@ -489,7 +493,7 @@ public sealed class AuthenticationServiceTests
         var user = CreateActiveUser(id: 88, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         user.Deactivate();
         const string rawToken = "inactive-user-token";
-        var tokenHash = _jwtTokenService.ComputeTokenHash(rawToken);
+        var tokenHash = JwtTokens.ComputeTokenHash(rawToken);
 
         _refreshTokenRepositoryMock
             .Setup(r => r.GetByTokenHashAsync(tokenHash, It.IsAny<CancellationToken>()))
@@ -518,7 +522,7 @@ public sealed class AuthenticationServiceTests
         // Cenário: Logout solicitando revogação de um refresh token específico pertencente ao usuário autenticado.
         // Objetivo: Revogar o token via UpdateAsync sem chamar RevokeAllActiveByUserKinkIdAsync.
         const string rawToken = "current-session-token";
-        var tokenHash = _jwtTokenService.ComputeTokenHash(rawToken);
+        var tokenHash = JwtTokens.ComputeTokenHash(rawToken);
         var tokenEntity = new UserKinkRefreshToken
         {
             Id = 20,
@@ -574,7 +578,7 @@ public sealed class AuthenticationServiceTests
         // Cenário: Usuário 55 tenta revogar um refresh token cujo proprietário é o usuário 999.
         // Objetivo: Garantir isolamento multi-usuário impedindo a revogação de sessões de terceiros.
         const string rawToken = "other-user-token";
-        var tokenHash = _jwtTokenService.ComputeTokenHash(rawToken);
+        var tokenHash = JwtTokens.ComputeTokenHash(rawToken);
         var otherUserToken = new UserKinkRefreshToken
         {
             Id = 21,

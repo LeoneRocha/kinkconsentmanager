@@ -74,12 +74,13 @@ public sealed class PostgreSqlConnectionPoolingHelperTests
 
         var result = PostgreSqlConnectionPoolingHelper.BuildPostgreSqlConnectionStringWithPoolingDefaults(
             original,
-            minimumPoolSize: 0,
-            maximumPoolSize: 10,
-            connectionIdleLifetimeSeconds: 30,
-            connectionPruningIntervalSeconds: 10,
-            timeoutSeconds: 15,
-            commandTimeoutSeconds: 30);
+            new PostgreSqlPoolingDefaults(
+                MinimumPoolSize: 0,
+                MaximumPoolSize: 10,
+                ConnectionIdleLifetimeSeconds: 30,
+                ConnectionPruningIntervalSeconds: 10,
+                TimeoutSeconds: 15,
+                CommandTimeoutSeconds: 30));
 
         var npgsqlBuilder = new NpgsqlConnectionStringBuilder(result);
         npgsqlBuilder.Pooling.Should().BeFalse();

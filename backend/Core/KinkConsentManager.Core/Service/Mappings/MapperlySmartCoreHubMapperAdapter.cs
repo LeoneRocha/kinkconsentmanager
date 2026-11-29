@@ -1,17 +1,16 @@
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Entities;
-using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Mapping;
 
 namespace KinkConsentManager.Core.Service.Mappings;
 
 /// <summary>
 /// Adapter desacoplado que encapsula <see cref="KinkConsentManagerMapperlyMapper"/> (Riok.Mapperly, Apache-2.0)
-/// sob os contratos canônicos <see cref="ISmartCoreHubMapper"/> e <see cref="IAppMapper"/> do <c>SmartCoreHub.Core.SDK</c>,
+/// sob o contrato canônico <see cref="IAppMapper"/> (que já estende <c>ISmartCoreHubMapper</c>) do <c>SmartCoreHub.Core.SDK</c>,
 /// eliminando qualquer dependência de AutoMapper (licença comercial) e permitindo migração futura transparente para o SDK.
 /// </summary>
-public sealed class MapperlySmartCoreHubMapperAdapter : ISmartCoreHubMapper, IAppMapper
+public sealed class MapperlySmartCoreHubMapperAdapter : IAppMapper
 {
     private readonly KinkConsentManagerMapperlyMapper _mapper;
 

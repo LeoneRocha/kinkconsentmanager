@@ -45,47 +45,35 @@ public sealed class AuthenticationService : IAuthenticationService
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AuthenticationService"/>.
     /// </summary>
-    /// <param name="userKinkRepository">Repositório de usuários.</param>
-    /// <param name="refreshTokenRepository">Repositório de refresh tokens persistidos.</param>
-    /// <param name="jwtTokenService">Serviço de geração e validação de tokens JWT e refresh tokens.</param>
-    /// <param name="tokenConfig">Configurações de tempo de expiração e assinatura de tokens.</param>
+    /// <param name="persistence">Dependências de persistência e transação.</param>
+    /// <param name="security">Dependências de JWT e configuração de tokens.</param>
+    /// <param name="validation">Dependências de validação e localização.</param>
     /// <param name="mapper">Mapeador de objetos do SDK.</param>
     /// <param name="logger">Logger transversal da aplicação.</param>
-    /// <param name="transactionExecutor">Executor de transações de banco de dados.</param>
-    /// <param name="registerValidator">Validador do DTO de cadastro.</param>
-    /// <param name="loginValidator">Validador do DTO de login.</param>
-    /// <param name="refreshTokenValidator">Validador do DTO de refresh token.</param>
-    /// <param name="passwordVerificationValidator">Validador de entrada para verificação criptográfica de senha.</param>
-    /// <param name="validationMessages">Serviço centralizado de resolução de mensagens localizadas.</param>
-    /// <param name="errorLocalizationService">Serviço de localização de erros de validação do SDK.</param>
     public AuthenticationService(
-        IUserKinkRepository userKinkRepository,
-        IUserKinkRefreshTokenRepository refreshTokenRepository,
-        IJwtTokenService jwtTokenService,
-        ITokenConfigurationDto tokenConfig,
+        AuthenticationPersistenceDependencies persistence,
+        AuthenticationSecurityDependencies security,
+        AuthenticationValidationDependencies validation,
         ISmartCoreHubMapper mapper,
-        IAppLogger logger,
-        ITransactionExecutor transactionExecutor,
-        IValidator<RegisterUserKinkRequestDto> registerValidator,
-        IValidator<LoginDto> loginValidator,
-        IValidator<RefreshTokenDto> refreshTokenValidator,
-        IValidator<PasswordVerificationInput> passwordVerificationValidator,
-        IValidationMessageService validationMessages,
-        IErrorGetLocalizationService errorLocalizationService)
+        IAppLogger logger)
     {
-        _userKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
-        _refreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
-        _jwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
-        _tokenConfig = tokenConfig ?? throw new ArgumentNullException(nameof(tokenConfig));
+        ArgumentNullException.ThrowIfNull(persistence);
+        ArgumentNullException.ThrowIfNull(security);
+        ArgumentNullException.ThrowIfNull(validation);
+
+        _userKinkRepository = persistence.UserKinkRepository;
+        _refreshTokenRepository = persistence.RefreshTokenRepository;
+        _transactionExecutor = persistence.TransactionExecutor;
+        _jwtTokenService = security.JwtTokenService;
+        _tokenConfig = security.TokenConfig;
+        _registerValidator = validation.RegisterValidator;
+        _loginValidator = validation.LoginValidator;
+        _refreshTokenValidator = validation.RefreshTokenValidator;
+        _passwordVerificationValidator = validation.PasswordVerificationValidator;
+        _validationMessages = validation.ValidationMessages;
+        _errorLocalizationService = validation.ErrorLocalizationService;
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _transactionExecutor = transactionExecutor ?? throw new ArgumentNullException(nameof(transactionExecutor));
-        _registerValidator = registerValidator ?? throw new ArgumentNullException(nameof(registerValidator));
-        _loginValidator = loginValidator ?? throw new ArgumentNullException(nameof(loginValidator));
-        _refreshTokenValidator = refreshTokenValidator ?? throw new ArgumentNullException(nameof(refreshTokenValidator));
-        _passwordVerificationValidator = passwordVerificationValidator ?? throw new ArgumentNullException(nameof(passwordVerificationValidator));
-        _validationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
-        _errorLocalizationService = errorLocalizationService ?? throw new ArgumentNullException(nameof(errorLocalizationService));
     }
 
     /// <inheritdoc />
@@ -492,9 +480,9 @@ public sealed class AuthenticationService : IAuthenticationService
     }
 
     private static bool AreAllFailuresUniquenessConflicts(
-        IReadOnlyCollection<FluentValidation.Results.ValidationFailure> failures)
+        List<FluentValidation.Results.ValidationFailure> failures)
     {
-        return failures.Count > 0 && failures.All(failure =>
+        return failures.Count > 0 && failures.TrueForAll(failure =>
             failure.ErrorCode == RegisterUserKinkRequestValidator.LoginAlreadyExistsErrorCode ||
             failure.ErrorCode == RegisterUserKinkRequestValidator.EmailAlreadyExistsErrorCode);
     }

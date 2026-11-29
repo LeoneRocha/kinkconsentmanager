@@ -11,6 +11,13 @@ namespace KinkConsentManager.API;
 public partial class Program
 {
     /// <summary>
+    /// Construtor protegido exigido por analisadores e por <c>WebApplicationFactory&lt;Program&gt;</c>.
+    /// </summary>
+    protected Program()
+    {
+    }
+
+    /// <summary>
     /// Inicializa o processo da API.
     /// </summary>
     /// <param name="args">Argumentos recebidos pela linha de comando.</param>

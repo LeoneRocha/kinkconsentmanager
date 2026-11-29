@@ -41,12 +41,15 @@ public sealed class PostgreSqlConnectionStringNormalizerTests
         var result = PostgreSqlConnectionStringNormalizer.Normalize(input);
         var builder = new NpgsqlConnectionStringBuilder(result);
 
-        Assert.That(builder.Host, Is.EqualTo("aws-0-sa-east-1.pooler.supabase.com"));
-        Assert.That(builder.Port, Is.EqualTo(6543));
-        Assert.That(builder.Database, Is.EqualTo("postgres"));
-        Assert.That(builder.Username, Is.EqualTo("postgres.proj"));
-        Assert.That(builder.Password, Is.EqualTo("p@ss:word"));
-        Assert.That(builder.SslMode, Is.EqualTo(SslMode.Require));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(builder.Host, Is.EqualTo("aws-0-sa-east-1.pooler.supabase.com"));
+            Assert.That(builder.Port, Is.EqualTo(6543));
+            Assert.That(builder.Database, Is.EqualTo("postgres"));
+            Assert.That(builder.Username, Is.EqualTo("postgres.proj"));
+            Assert.That(builder.Password, Is.EqualTo("p@ss:word"));
+            Assert.That(builder.SslMode, Is.EqualTo(SslMode.Require));
+        }
     }
 
     [Test]
@@ -59,12 +62,15 @@ public sealed class PostgreSqlConnectionStringNormalizerTests
         var result = PostgreSqlConnectionStringNormalizer.Normalize(input);
         var builder = new NpgsqlConnectionStringBuilder(result);
 
-        Assert.That(builder.Host, Is.EqualTo("localhost"));
-        Assert.That(builder.Port, Is.EqualTo(5432));
-        Assert.That(builder.Database, Is.EqualTo("postgres"));
-        Assert.That(builder.Username, Is.EqualTo("devuser"));
-        Assert.That(builder.Password, Is.EqualTo("devpass"));
-        Assert.That(builder.SslMode, Is.Not.EqualTo(SslMode.Require));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(builder.Host, Is.EqualTo("localhost"));
+            Assert.That(builder.Port, Is.EqualTo(5432));
+            Assert.That(builder.Database, Is.EqualTo("postgres"));
+            Assert.That(builder.Username, Is.EqualTo("devuser"));
+            Assert.That(builder.Password, Is.EqualTo("devpass"));
+            Assert.That(builder.SslMode, Is.Not.EqualTo(SslMode.Require));
+        }
     }
 
     [Test]
@@ -77,9 +83,12 @@ public sealed class PostgreSqlConnectionStringNormalizerTests
         var result = PostgreSqlConnectionStringNormalizer.Normalize(input);
         var builder = new NpgsqlConnectionStringBuilder(result);
 
-        Assert.That(builder.Database, Is.EqualTo("appdb"));
-        Assert.That(builder.SslMode, Is.EqualTo(SslMode.VerifyFull));
-        Assert.That(builder.Pooling, Is.False);
-        Assert.That(builder.Timeout, Is.EqualTo(30));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(builder.Database, Is.EqualTo("appdb"));
+            Assert.That(builder.SslMode, Is.EqualTo(SslMode.VerifyFull));
+            Assert.That(builder.Pooling, Is.False);
+            Assert.That(builder.Timeout, Is.EqualTo(30));
+        }
     }
 }

@@ -50,30 +50,15 @@ public sealed class ValidationMessageService : IValidationMessageService, IError
         var targetCulture = culture ?? CultureInfo.CurrentUICulture;
         var safeFallback = fallbackMessage ?? string.Empty;
 
-        if (!string.IsNullOrWhiteSpace(messageKey))
+        if (string.IsNullOrWhiteSpace(messageKey))
         {
-            if (messageKey.StartsWith(SdkPrefix, StringComparison.Ordinal))
-            {
-                var resolvedFromSdk = TryResolveFromSdk(messageKey, targetCulture);
-                if (!string.IsNullOrWhiteSpace(resolvedFromSdk))
-                {
-                    return ApplyNamedOrIndexedFormatting(resolvedFromSdk, targetCulture, args);
-                }
-            }
-            else
-            {
-                var manager = messageKey.StartsWith(AuthPrefix, StringComparison.Ordinal)
-                    ? AuthResourceManager
-                    : messageKey.StartsWith(ChecklistPrefix, StringComparison.Ordinal)
-                        ? ChecklistResourceManager
-                        : ValidationResourceManager;
+            return ApplyNamedOrIndexedFormatting(safeFallback, targetCulture, args);
+        }
 
-                var rawFromResx = TryGetResourceString(manager, messageKey, targetCulture);
-                if (!string.IsNullOrWhiteSpace(rawFromResx))
-                {
-                    return ApplyNamedOrIndexedFormatting(rawFromResx, targetCulture, args);
-                }
-            }
+        var resolved = TryResolveLocalizedTemplate(messageKey, targetCulture);
+        if (!string.IsNullOrWhiteSpace(resolved))
+        {
+            return ApplyNamedOrIndexedFormatting(resolved, targetCulture, args);
         }
 
         return ApplyNamedOrIndexedFormatting(safeFallback, targetCulture, args);
@@ -91,6 +76,31 @@ public sealed class ValidationMessageService : IValidationMessageService, IError
         }
 
         return Task.FromResult(GetMessage(errorCode, fallback));
+    }
+
+    private string? TryResolveLocalizedTemplate(string messageKey, CultureInfo culture)
+    {
+        if (messageKey.StartsWith(SdkPrefix, StringComparison.Ordinal))
+        {
+            return TryResolveFromSdk(messageKey, culture);
+        }
+
+        return TryGetResourceString(ResolveResourceManager(messageKey), messageKey, culture);
+    }
+
+    private static ResourceManager ResolveResourceManager(string messageKey)
+    {
+        if (messageKey.StartsWith(AuthPrefix, StringComparison.Ordinal))
+        {
+            return AuthResourceManager;
+        }
+
+        if (messageKey.StartsWith(ChecklistPrefix, StringComparison.Ordinal))
+        {
+            return ChecklistResourceManager;
+        }
+
+        return ValidationResourceManager;
     }
 
     private string? TryResolveFromSdk(string messageKey, CultureInfo culture)

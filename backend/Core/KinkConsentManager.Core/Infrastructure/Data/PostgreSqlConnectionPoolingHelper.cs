@@ -3,6 +3,18 @@ using System.Data.Common;
 namespace KinkConsentManager.Core.Infrastructure.Data;
 
 /// <summary>
+/// Defaults de pooling Npgsql aplicados a connection strings PostgreSQL/Supabase.
+/// </summary>
+public readonly record struct PostgreSqlPoolingDefaults(
+    int MinimumPoolSize,
+    int MaximumPoolSize,
+    int ConnectionIdleLifetimeSeconds,
+    int ConnectionPruningIntervalSeconds,
+    int TimeoutSeconds,
+    int CommandTimeoutSeconds,
+    int? ConnectionLifetimeSeconds = null);
+
+/// <summary>
 /// Helper para aplicar defaults de pooling PostgreSQL (Npgsql) em connection strings,
 /// incluindo parâmetros recomendados para Supabase (Free / Session Pooler).
 /// Projetado para futura promoção direta ao <c>SmartCoreHub.Core.SDK</c>.
@@ -21,42 +33,34 @@ public static class PostgreSqlConnectionPoolingHelper
     {
         return BuildPostgreSqlConnectionStringWithPoolingDefaults(
             connectionString,
-            minimumPoolSize,
-            maximumPoolSize,
-            connectionIdleLifetimeSeconds: 30,
-            connectionPruningIntervalSeconds: 10,
-            timeoutSeconds: 15,
-            commandTimeoutSeconds: 30,
-            connectionLifetimeSeconds: connectionLifetimeSeconds);
+            new PostgreSqlPoolingDefaults(
+                MinimumPoolSize: minimumPoolSize,
+                MaximumPoolSize: maximumPoolSize,
+                ConnectionIdleLifetimeSeconds: 30,
+                ConnectionPruningIntervalSeconds: 10,
+                TimeoutSeconds: 15,
+                CommandTimeoutSeconds: 30,
+                ConnectionLifetimeSeconds: connectionLifetimeSeconds));
     }
 
     /// <summary>
-    /// Adiciona defaults completos de pooling Npgsql (<c>Pooling</c>, <c>Minimum Pool Size</c>,
-    /// <c>Maximum Pool Size</c>, <c>Connection Idle Lifetime</c>, <c>Connection Pruning Interval</c>,
-    /// <c>Timeout</c>, <c>Command Timeout</c> e opcionalmente <c>Connection Lifetime</c>)
-    /// sem sobrescrever valores já definidos na connection string.
+    /// Adiciona defaults completos de pooling Npgsql sem sobrescrever valores já definidos na connection string.
     /// </summary>
     public static string BuildPostgreSqlConnectionStringWithPoolingDefaults(
         string? connectionString,
-        int minimumPoolSize,
-        int maximumPoolSize,
-        int connectionIdleLifetimeSeconds,
-        int connectionPruningIntervalSeconds,
-        int timeoutSeconds,
-        int commandTimeoutSeconds,
-        int? connectionLifetimeSeconds = null)
+        PostgreSqlPoolingDefaults defaults)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
         {
             return string.Empty;
         }
 
-        var normalizedMinimumPoolSize = Math.Max(0, minimumPoolSize);
-        var normalizedMaximumPoolSize = Math.Max(normalizedMinimumPoolSize, maximumPoolSize);
-        var normalizedIdleLifetime = Math.Max(0, connectionIdleLifetimeSeconds);
-        var normalizedPruningInterval = Math.Max(1, connectionPruningIntervalSeconds);
-        var normalizedTimeout = Math.Max(0, timeoutSeconds);
-        var normalizedCommandTimeout = Math.Max(0, commandTimeoutSeconds);
+        var normalizedMinimumPoolSize = Math.Max(0, defaults.MinimumPoolSize);
+        var normalizedMaximumPoolSize = Math.Max(normalizedMinimumPoolSize, defaults.MaximumPoolSize);
+        var normalizedIdleLifetime = Math.Max(0, defaults.ConnectionIdleLifetimeSeconds);
+        var normalizedPruningInterval = Math.Max(1, defaults.ConnectionPruningIntervalSeconds);
+        var normalizedTimeout = Math.Max(0, defaults.TimeoutSeconds);
+        var normalizedCommandTimeout = Math.Max(0, defaults.CommandTimeoutSeconds);
 
         var builder = new DbConnectionStringBuilder
         {
@@ -98,25 +102,15 @@ public static class PostgreSqlConnectionPoolingHelper
             builder["Command Timeout"] = normalizedCommandTimeout;
         }
 
-        if (connectionLifetimeSeconds.HasValue
+        if (defaults.ConnectionLifetimeSeconds.HasValue
             && !HasAnyKey(builder, "Connection Lifetime", "ConnectionLifeTime"))
         {
-            builder["Connection Lifetime"] = Math.Max(0, connectionLifetimeSeconds.Value);
+            builder["Connection Lifetime"] = Math.Max(0, defaults.ConnectionLifetimeSeconds.Value);
         }
 
         return builder.ConnectionString ?? string.Empty;
     }
 
-    private static bool HasAnyKey(DbConnectionStringBuilder builder, params string[] keys)
-    {
-        foreach (var key in keys)
-        {
-            if (builder.ContainsKey(key))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    private static bool HasAnyKey(DbConnectionStringBuilder builder, params string[] keys) =>
+        keys.Any(builder.ContainsKey);
 }

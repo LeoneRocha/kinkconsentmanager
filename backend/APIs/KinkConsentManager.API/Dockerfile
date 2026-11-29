@@ -45,8 +45,14 @@ COPY --from=publish /app/publish .
 COPY --from=publish /app/publish/appsettings*.json .
 
 # Create a non-root user with a real home directory used by ASP.NET Data Protection
-RUN groupadd -r kinkconsent && useradd -r -m -d /home/kinkconsent -g kinkconsent kinkconsent \
-    && mkdir -p /home/kinkconsent/.aspnet/DataProtection-Keys /home/kinkconsent/cache/disk /app/cache/disk /app/data-protection-keys /app/logs \
+RUN groupadd -r kinkconsent \
+    && useradd -r -m -d /home/kinkconsent -g kinkconsent kinkconsent \
+    && mkdir -p \
+        /home/kinkconsent/.aspnet/DataProtection-Keys \
+        /home/kinkconsent/cache/disk \
+        /app/cache/disk \
+        /app/data-protection-keys \
+        /app/logs \
     && chown -R kinkconsent:kinkconsent /app /home/kinkconsent
 ENV HOME=/home/kinkconsent
 USER kinkconsent

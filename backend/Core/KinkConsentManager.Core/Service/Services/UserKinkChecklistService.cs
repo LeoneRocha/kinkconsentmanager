@@ -20,6 +20,9 @@ namespace KinkConsentManager.Core.Service.Services;
 /// </summary>
 public sealed class UserKinkChecklistService : IUserKinkChecklistService
 {
+    private const string VersionConflictFallbackMessage =
+        "A newer version of this checklist already exists online. Reload before saving.";
+
     private readonly IUserKinkChecklistRepository _checklistRepository;
     private readonly IAppLogger _logger;
     private readonly IValidator<UpsertUserKinkChecklistRequestDto> _validator;
@@ -33,7 +36,6 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     /// </summary>
     public UserKinkChecklistService(
         IUserKinkChecklistRepository checklistRepository,
-        ISmartCoreHubMapper mapper,
         IAppLogger logger,
         IValidator<UpsertUserKinkChecklistRequestDto> validator,
         IValidationMessageService validationMessages,
@@ -42,7 +44,6 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         IChecklistCompletionService completionService)
     {
         _checklistRepository = checklistRepository ?? throw new ArgumentNullException(nameof(checklistRepository));
-        _ = mapper ?? throw new ArgumentNullException(nameof(mapper));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _validator = validator ?? throw new ArgumentNullException(nameof(validator));
         _validationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
@@ -149,7 +150,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
                 return BuildLocalizedFailResponse<UserKinkChecklistDto>(
                     ChecklistMessageKeys.ChecklistVersionConflict,
-                    "A newer version of this checklist already exists online. Reload before saving.",
+                    VersionConflictFallbackMessage,
                     409);
             }
 
@@ -185,7 +186,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
                 return BuildLocalizedFailResponse<UserKinkChecklistDto>(
                     ChecklistMessageKeys.ChecklistVersionConflict,
-                    "A newer version of this checklist already exists online. Reload before saving.",
+                    VersionConflictFallbackMessage,
                     409);
             }
         }
@@ -325,7 +326,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
                 return BuildLocalizedFailResponse<ChecklistShareDto>(
                     ChecklistMessageKeys.ChecklistVersionConflict,
-                    "A newer version of this checklist already exists online. Reload before saving.",
+                    VersionConflictFallbackMessage,
                     409);
             }
         }
@@ -371,7 +372,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
                     return BuildLocalizedFailResponse<bool>(
                         ChecklistMessageKeys.ChecklistVersionConflict,
-                        "A newer version of this checklist already exists online. Reload before saving.",
+                        VersionConflictFallbackMessage,
                         409);
                 }
             }
@@ -463,7 +464,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private UserKinkChecklistDto MapWithDecryptedAnswers(UserKinkCheclist entity) =>
         MapToDto(entity, _payloadProtector.Unprotect(entity.AnswersJson));
 
-    private UserKinkChecklistDto MapWithPlainAnswers(UserKinkCheclist entity, string plainAnswersJson) =>
+    private static UserKinkChecklistDto MapWithPlainAnswers(UserKinkCheclist entity, string plainAnswersJson) =>
         MapToDto(entity, plainAnswersJson);
 
     private static UserKinkChecklistDto MapToDto(UserKinkCheclist entity, string answersJson) =>

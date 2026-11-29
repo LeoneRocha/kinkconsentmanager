@@ -12,8 +12,11 @@ using SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations;
 namespace KinkConsentManager.Core.Tests.Infrastructure;
 
 [TestFixture]
-public sealed class ProtectMigrationsHistoryRoutineDefinitionTests
+public sealed partial class ProtectMigrationsHistoryRoutineDefinitionTests
 {
+    [GeneratedRegex(MigrationHistoryProtectionAdapter.MigrationIdRegexPattern)]
+    private static partial Regex MigrationIdRegex();
+
     [Test]
     public void PostgreSqlStatements_ShouldTargetKinkConsentSchemaAndProtectInsertAndUpdate()
     {
@@ -76,7 +79,7 @@ public sealed class ProtectMigrationsHistoryRoutineDefinitionTests
     {
         // Cenário: Validação de MigrationIds legítimos do EF Core vs. payloads maliciosos/injeção.
         // Objetivo: Garantir que a regex usada pela trigger bloqueie qualquer ID fora do padrão.
-        var matches = Regex.IsMatch(candidate, MigrationHistoryProtectionAdapter.MigrationIdRegexPattern);
+        var matches = MigrationIdRegex().IsMatch(candidate);
 
         matches.Should().Be(expectedValid);
     }

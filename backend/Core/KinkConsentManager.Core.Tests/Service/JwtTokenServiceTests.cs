@@ -12,8 +12,11 @@ using SmartCoreHub.Core.SDK.Service.Security;
 namespace KinkConsentManager.Core.Tests.Service;
 
 [TestFixture]
-public sealed class JwtTokenServiceTests
+public sealed partial class JwtTokenServiceTests
 {
+    [GeneratedRegex("^[0-9A-F]{64}$")]
+    private static partial Regex HexSha256Regex();
+
     private const string Valid64ByteSecret = "KinkConsentManager_Test_Signing_Secret_Key_With_At_Least_64_Bytes_1234";
     private JwtTokenService _jwtTokenService = null!;
 
@@ -116,7 +119,7 @@ public sealed class JwtTokenServiceTests
 
         hash1.Should().Be(hash2);
         hash1.Length.Should().Be(64);
-        Regex.IsMatch(hash1, "^[0-9A-F]{64}$").Should().BeTrue();
+        HexSha256Regex().IsMatch(hash1).Should().BeTrue();
         otherHash.Should().NotBe(hash1);
     }
 

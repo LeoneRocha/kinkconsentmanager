@@ -39,13 +39,14 @@ public static class PostgreSqlPerformanceExtensions
 
         return PostgreSqlConnectionPoolingHelper.BuildPostgreSqlConnectionStringWithPoolingDefaults(
             connectionString,
-            minimumPoolSize,
-            maximumPoolSize,
-            connectionIdleLifetime,
-            connectionPruningInterval,
-            timeout,
-            commandTimeout,
-            connectionLifetimeSeconds);
+            new PostgreSqlPoolingDefaults(
+                MinimumPoolSize: minimumPoolSize,
+                MaximumPoolSize: maximumPoolSize,
+                ConnectionIdleLifetimeSeconds: connectionIdleLifetime,
+                ConnectionPruningIntervalSeconds: connectionPruningInterval,
+                TimeoutSeconds: timeout,
+                CommandTimeoutSeconds: commandTimeout,
+                ConnectionLifetimeSeconds: connectionLifetimeSeconds));
     }
 
     /// <summary>

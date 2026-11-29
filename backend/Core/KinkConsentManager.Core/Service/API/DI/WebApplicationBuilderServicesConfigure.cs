@@ -73,6 +73,9 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IUserKinkRepository, UserKinkRepository>();
         builder.Services.AddScoped<IUserKinkRefreshTokenRepository, UserKinkRefreshTokenRepository>();
         builder.Services.AddScoped<IUserKinkChecklistRepository, UserKinkChecklistRepository>();
+        builder.Services.AddScoped<AuthenticationPersistenceDependencies>();
+        builder.Services.AddScoped<AuthenticationSecurityDependencies>();
+        builder.Services.AddScoped<AuthenticationValidationDependencies>();
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
         builder.Services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
         builder.Services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
@@ -102,7 +105,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.ValidateNoCircularDependencies();
     }
 
-    private static ApiPerformanceOptions BuildApiPerformanceOptions(IConfiguration configuration)
+    private static ApiPerformanceOptions BuildApiPerformanceOptions(ConfigurationManager configuration)
     {
         var rateLimitSection = configuration.GetSection("PerformanceTuning:RateLimiting");
         var permitLimit = rateLimitSection.GetValue("PermitLimit", 100);

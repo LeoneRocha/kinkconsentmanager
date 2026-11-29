@@ -80,7 +80,6 @@ public sealed class UserKinkChecklistServiceTests
 
         _sut = new UserKinkChecklistService(
             _repositoryMock.Object,
-            _serviceProvider.GetRequiredService<ISmartCoreHubMapper>(),
             _loggerMock.Object,
             _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidationMessageService>(),

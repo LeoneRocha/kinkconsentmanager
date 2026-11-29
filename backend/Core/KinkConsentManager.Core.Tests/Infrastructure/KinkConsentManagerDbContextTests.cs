@@ -13,7 +13,7 @@ namespace KinkConsentManager.Core.Tests.Infrastructure;
 [TestFixture]
 public sealed class KinkConsentManagerDbContextTests
 {
-    private KinkConsentManagerDbContext CreateInMemoryContext()
+    private static KinkConsentManagerDbContext CreateInMemoryContext()
     {
         var options = new DbContextOptionsBuilder<KinkConsentManagerDbContext>()
             .UseInMemoryDatabase($"DbContextModelTests_{Guid.NewGuid():N}")
