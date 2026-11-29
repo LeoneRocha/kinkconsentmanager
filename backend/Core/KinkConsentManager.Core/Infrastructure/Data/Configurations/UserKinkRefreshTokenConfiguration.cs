@@ -30,6 +30,7 @@ public sealed class UserKinkRefreshTokenConfiguration : IEntityTypeConfiguration
 
         entity.HasIndex(t => t.TokenHash).IsUnique().HasDatabaseName("IX_UserKinkRefreshTokens_TokenHash");
         entity.HasIndex(t => t.UserKinkId).HasDatabaseName("IX_UserKinkRefreshTokens_UserKinkId");
+        entity.HasIndex(t => t.ExpiresAtUtc).HasDatabaseName("IX_UserKinkRefreshTokens_ExpiresAtUtc");
 
         entity.HasOne(t => t.UserKink)
             .WithMany(u => u.RefreshTokens)

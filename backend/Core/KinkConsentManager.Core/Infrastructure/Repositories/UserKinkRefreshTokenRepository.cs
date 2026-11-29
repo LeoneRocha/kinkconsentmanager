@@ -63,4 +63,30 @@ public sealed class UserKinkRefreshTokenRepository
 
         await _context.SaveChangesAsync(cancellationToken);
     }
+
+    /// <inheritdoc />
+    public async Task<int> DeleteExpiredBeforeAsync(
+        DateTime cutoffUtc,
+        int batchSize,
+        CancellationToken cancellationToken = default)
+    {
+        var safeBatch = batchSize > 0 ? batchSize : 500;
+
+        var ids = await _dbSet
+            .AsNoTracking()
+            .Where(t => t.ExpiresAtUtc < cutoffUtc)
+            .OrderBy(t => t.ExpiresAtUtc)
+            .Select(t => t.Id)
+            .Take(safeBatch)
+            .ToListAsync(cancellationToken);
+
+        if (ids.Count == 0)
+        {
+            return 0;
+        }
+
+        return await _dbSet
+            .Where(t => ids.Contains(t.Id))
+            .ExecuteDeleteAsync(cancellationToken);
+    }
 }

@@ -13,4 +13,17 @@ public interface IUserKinkRefreshTokenRepository : IGenericRepository<UserKinkRe
 
     /// <summary>Revoga todos os refresh tokens ainda ativos de um usuário específico.</summary>
     Task RevokeAllActiveByUserKinkIdAsync(long userKinkId, DateTime revokedAtUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Remove fisicamente refresh tokens com <c>ExpiresAtUtc</c> estritamente anterior ao cutoff informado,
+    /// limitando a operação ao tamanho de lote configurado.
+    /// </summary>
+    /// <param name="cutoffUtc">Limite UTC exclusivo (<c>ExpiresAtUtc &lt; cutoffUtc</c>).</param>
+    /// <param name="batchSize">Máximo de linhas a excluir neste lote.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    /// <returns>Quantidade de linhas excluídas neste lote.</returns>
+    Task<int> DeleteExpiredBeforeAsync(
+        DateTime cutoffUtc,
+        int batchSize,
+        CancellationToken cancellationToken = default);
 }

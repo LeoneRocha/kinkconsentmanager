@@ -32,6 +32,7 @@ public sealed class AuthenticationService : IAuthenticationService
     private readonly IUserKinkRefreshTokenRepository _refreshTokenRepository;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly ITokenConfigurationDto _tokenConfig;
+    private readonly IRefreshTokenCleanupScheduler _refreshTokenCleanupScheduler;
     private readonly ISmartCoreHubMapper _mapper;
     private readonly IAppLogger _logger;
     private readonly ITransactionExecutor _transactionExecutor;
@@ -66,6 +67,7 @@ public sealed class AuthenticationService : IAuthenticationService
         _transactionExecutor = persistence.TransactionExecutor;
         _jwtTokenService = security.JwtTokenService;
         _tokenConfig = security.TokenConfig;
+        _refreshTokenCleanupScheduler = security.RefreshTokenCleanupScheduler;
         _registerValidator = validation.RegisterValidator;
         _loginValidator = validation.LoginValidator;
         _refreshTokenValidator = validation.RefreshTokenValidator;
@@ -289,6 +291,9 @@ public sealed class AuthenticationService : IAuthenticationService
             var loginResponse = BuildLoginResponseDto(user, accessToken, newRawRefreshToken, refreshExpiresAtUtc, utcNow);
 
             _logger.LogInfo("Refresh token rotated successfully for UserKinkId {UserKinkId}.", user.Id);
+
+            // Fire-and-forget: não aguarda o purge e não impacta a latência/resultado do refresh.
+            _refreshTokenCleanupScheduler.TrySchedule();
 
             return ServiceResponse<LoginResponseDto>.Ok(
                 loginResponse,

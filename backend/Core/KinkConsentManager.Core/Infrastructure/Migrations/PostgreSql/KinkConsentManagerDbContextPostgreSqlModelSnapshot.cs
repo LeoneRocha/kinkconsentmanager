@@ -235,6 +235,9 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ExpiresAtUtc")
+                        .HasDatabaseName("IX_UserKinkRefreshTokens_ExpiresAtUtc");
+
                     b.HasIndex("TokenHash")
                         .IsUnique()
                         .HasDatabaseName("IX_UserKinkRefreshTokens_TokenHash");

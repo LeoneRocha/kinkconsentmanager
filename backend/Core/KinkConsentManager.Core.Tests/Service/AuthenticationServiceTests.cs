@@ -5,6 +5,7 @@ using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
@@ -39,6 +40,7 @@ public sealed class AuthenticationServiceTests
     private Mock<IUserKinkRepository> _userRepositoryMock = null!;
     private Mock<IUserKinkRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
     private Mock<ITransactionExecutor> _transactionExecutorMock = null!;
+    private Mock<IRefreshTokenCleanupScheduler> _refreshTokenCleanupSchedulerMock = null!;
     private JwtTokenService? _jwtTokenService;
     private AuthenticationService _sut = null!;
 
@@ -60,6 +62,7 @@ public sealed class AuthenticationServiceTests
         _userRepositoryMock = new Mock<IUserKinkRepository>();
         _refreshTokenRepositoryMock = new Mock<IUserKinkRefreshTokenRepository>();
         _transactionExecutorMock = new Mock<ITransactionExecutor>();
+        _refreshTokenCleanupSchedulerMock = new Mock<IRefreshTokenCleanupScheduler>();
 
         var services = new ServiceCollection();
         services.AddLogging();
@@ -100,7 +103,10 @@ public sealed class AuthenticationServiceTests
                 _userRepositoryMock.Object,
                 _refreshTokenRepositoryMock.Object,
                 _transactionExecutorMock.Object),
-            new AuthenticationSecurityDependencies(JwtTokens, tokenConfig),
+            new AuthenticationSecurityDependencies(
+                JwtTokens,
+                tokenConfig,
+                _refreshTokenCleanupSchedulerMock.Object),
             new AuthenticationValidationDependencies(
                 registerValidator,
                 loginValidator,
@@ -401,6 +407,7 @@ public sealed class AuthenticationServiceTests
         _transactionExecutorMock.Verify(t => t.BeginAsync(It.IsAny<CancellationToken>()), Times.Once);
         _transactionExecutorMock.Verify(t => t.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
         _transactionExecutorMock.Verify(t => t.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _refreshTokenCleanupSchedulerMock.Verify(s => s.TrySchedule(), Times.Once);
     }
 
     [Test]
@@ -418,6 +425,7 @@ public sealed class AuthenticationServiceTests
         response.Unauthorized.Should().BeTrue();
         response.StatusCode.Should().Be(401);
         response.MessageKey.Should().Be(AuthenticationMessageKeys.InvalidRefreshToken);
+        _refreshTokenCleanupSchedulerMock.Verify(s => s.TrySchedule(), Times.Never);
     }
 
     [Test]

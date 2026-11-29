@@ -5,6 +5,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
 using KinkConsentManager.Core.Infrastructure.Caching;
 using KinkConsentManager.Core.Infrastructure.Data;
+using KinkConsentManager.Core.Infrastructure.Jobs;
 using KinkConsentManager.Core.Infrastructure.Repositories;
 using KinkConsentManager.Core.Infrastructure.Schemas;
 using KinkConsentManager.Core.Service.Localization;
@@ -60,6 +61,8 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.Configure<ChecklistSharingCacheOptions>(
             builder.Configuration.GetSection(ChecklistSharingCacheOptions.SectionName));
         builder.Services.AddScoped<ISharedChecklistCacheService, SharedChecklistCacheService>();
+        builder.Services.Configure<RefreshTokenCleanupOptions>(
+            builder.Configuration.GetSection(RefreshTokenCleanupOptions.SectionName));
 
         // Localização Centralizada, FluentValidation, CQRS MediatRAdapter (Core.SDK), Banco Supabase, JWT
         builder.Services.AddSmartCoreHubFunctionalMessages(
@@ -80,6 +83,9 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IUserKinkRepository, UserKinkRepository>();
         builder.Services.AddScoped<IUserKinkRefreshTokenRepository, UserKinkRefreshTokenRepository>();
         builder.Services.AddScoped<IUserKinkChecklistRepository, UserKinkChecklistRepository>();
+        builder.Services.AddScoped<IRefreshTokenCleanupService, RefreshTokenCleanupService>();
+        builder.Services.AddSingleton<IRefreshTokenCleanupScheduler, RefreshTokenCleanupScheduler>();
+        builder.Services.AddHostedService<RefreshTokenCleanupBackgroundService>();
         builder.Services.AddScoped<AuthenticationPersistenceDependencies>();
         builder.Services.AddScoped<AuthenticationSecurityDependencies>();
         builder.Services.AddScoped<AuthenticationValidationDependencies>();

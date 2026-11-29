@@ -2,6 +2,7 @@ using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Service.Security;
 using SmartCoreHub.Core.SDK.Application.Transactions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
@@ -50,15 +51,21 @@ public sealed class AuthenticationSecurityDependencies
     /// <summary>Configuração de tokens.</summary>
     public ITokenConfigurationDto TokenConfig { get; }
 
+    /// <summary>Scheduler fire-and-forget da limpeza de refresh tokens.</summary>
+    public IRefreshTokenCleanupScheduler RefreshTokenCleanupScheduler { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AuthenticationSecurityDependencies"/>.
     /// </summary>
     public AuthenticationSecurityDependencies(
         IJwtTokenService jwtTokenService,
-        ITokenConfigurationDto tokenConfig)
+        ITokenConfigurationDto tokenConfig,
+        IRefreshTokenCleanupScheduler refreshTokenCleanupScheduler)
     {
         JwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
         TokenConfig = tokenConfig ?? throw new ArgumentNullException(nameof(tokenConfig));
+        RefreshTokenCleanupScheduler = refreshTokenCleanupScheduler
+            ?? throw new ArgumentNullException(nameof(refreshTokenCleanupScheduler));
     }
 }
 
