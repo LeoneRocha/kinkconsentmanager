@@ -35,10 +35,14 @@ public static class DatabaseExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var connectionString = PostgreSqlConnectionStringNormalizer.Normalize(
+        var normalizedConnectionString = PostgreSqlConnectionStringNormalizer.Normalize(
             configuration.GetConnectionString("DefaultConnection"));
         var provider = configuration.GetValue("DatabaseProvider", DatabaseProviderNameHelper.PostgreSql);
         var normalizedProvider = DatabaseProviderNameHelper.Normalize(provider);
+        var connectionString = PostgreSqlPerformanceExtensions.ApplyPostgreSqlPoolingDefaults(
+            configuration,
+            normalizedProvider,
+            normalizedConnectionString);
 
         switch (normalizedProvider)
         {
