@@ -10,6 +10,7 @@ namespace KinkConsentManager.Core.Infrastructure.Repositories;
 
 /// <summary>
 /// Repositório EF Core para persistência 1:1 do checklist on-line em <c>kink_consent.UserKinkCheclists</c>.
+/// Sem acoplamento a cache — apenas consultas e mutações no banco.
 /// </summary>
 public sealed class UserKinkChecklistRepository
     : GenericRepository<UserKinkCheclist, KinkConsentManagerDbContext>, IUserKinkChecklistRepository
@@ -19,7 +20,9 @@ public sealed class UserKinkChecklistRepository
     /// </summary>
     /// <param name="dbScope">Escopo EF Core do contexto <see cref="KinkConsentManagerDbContext"/>.</param>
     /// <param name="logger">Logger transversal da aplicação.</param>
-    public UserKinkChecklistRepository(IKinkConsentManagerDbScope dbScope, IAppLogger logger)
+    public UserKinkChecklistRepository(
+        IKinkConsentManagerDbScope dbScope,
+        IAppLogger logger)
         : base(dbScope, logger)
     {
     }
@@ -32,18 +35,23 @@ public sealed class UserKinkChecklistRepository
             return Task.FromResult<UserKinkCheclist?>(null);
         }
 
-        return _dbSet.FirstOrDefaultAsync(c => c.UserKinkId == userKinkId, cancellationToken);
+        // Leitura sem tracking: mutações posteriores passam por UpdateAsync (_dbSet.Update) / Remove.
+        return _dbSet.AsNoTracking()
+            .FirstOrDefaultAsync(c => c.UserKinkId == userKinkId, cancellationToken);
     }
 
     /// <inheritdoc />
-    public Task<UserKinkCheclist?> GetByShareTokenAsync(Guid shareToken, CancellationToken cancellationToken = default)
+    public Task<UserKinkCheclist?> GetByShareTokenAsync(
+        Guid shareToken,
+        CancellationToken cancellationToken = default)
     {
         if (shareToken == Guid.Empty)
         {
             return Task.FromResult<UserKinkCheclist?>(null);
         }
 
-        return _dbSet.AsNoTracking()
+        // Somente leitura pública com Include: IdentityResolution evita instâncias duplicadas no grafo.
+        return _dbSet.AsNoTrackingWithIdentityResolution()
             .Include(c => c.UserKink)
             .FirstOrDefaultAsync(
                 c => c.ShareToken == shareToken
@@ -54,16 +62,26 @@ public sealed class UserKinkChecklistRepository
     }
 
     /// <inheritdoc />
-    public async Task<bool> DeleteByUserKinkIdAsync(long userKinkId, CancellationToken cancellationToken = default)
+    public async Task<(bool Deleted, Guid? ShareToken)> DeleteByUserKinkIdAsync(
+        long userKinkId,
+        CancellationToken cancellationToken = default)
     {
-        var existing = await GetByUserKinkIdAsync(userKinkId, cancellationToken);
-        if (existing is null)
+        if (userKinkId <= 0)
         {
-            return false;
+            return (false, null);
         }
 
+        // Tracking obrigatório para Remove (evita conflito de identidade com instâncias detached).
+        var existing = await _dbSet.FirstOrDefaultAsync(c => c.UserKinkId == userKinkId, cancellationToken);
+        if (existing is null)
+        {
+            return (false, null);
+        }
+
+        var shareToken = existing.ShareToken;
         _dbSet.Remove(existing);
         await _context.SaveChangesAsync(cancellationToken);
-        return true;
+
+        return (true, shareToken);
     }
 }

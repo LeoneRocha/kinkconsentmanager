@@ -2,8 +2,8 @@
 
 Índice central para onboarding, arquitetura, diretrizes de código, especificação V1, testes Jest, qualidade estática, containers e atualização de pacotes do **KinkConsentManager**.
 
-- **Escopo atual (V1):** SPA **100% client-side** para Painel Inicial (`/dashboard`), seleção de modo (`/checklist`), preenchimento do Checklist (`/checklist/fill`) e Prévia/Exportação segura (`/checklist/export`), sem envio de dados a servidor.
-- **Backend:** **Coming Soon (Roadmap V2+)** — o servidor/API ainda não existe neste repositório na V1; veja a seção [Backend (Coming Soon)](#backend-coming-soon).
+- **Escopo V1 (Frontend):** SPA **100% client-side** para Painel Inicial (`/dashboard`), seleção de modo (`/checklist`), preenchimento (`/checklist/fill`) e Prévia/Exportação (`/checklist/export`).
+- **Escopo V2 (Backend):** API .NET 10 em `backend/` (Auth, sync criptografado, share público + cache Memory). Veja [Backend & Persistência em Nuvem (V2)](#backend--persistência-em-nuvem-v2).
 
 Documentação e comentários de contexto ficam em **português**; código, símbolos e nomes de testes (`describe`/`it`) ficam em **inglês**; textos de UI residem nos dicionários `assets/i18n/` ([PROJECT_GUIDELINES.md](./PROJECT_GUIDELINES.md#13-princípios-gerais)).
 
@@ -25,7 +25,7 @@ As versões vivas constam em [frontend/package.json](../frontend/package.json), 
 | Testes & Cobertura | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0` |
 | Qualidade & Reporters | Prettier `^3.8.1`, SonarCloud (`sonar-project.properties`), `jest-junit`, `jest-sonar`, `jest-stare`, `jest-html-reporter`, `jest-html-reporters` |
 | Infraestrutura & Containers | Docker multi-stage ([Dockerfile](../frontend/Dockerfile)), Nginx Alpine com CSP e `/health` ([nginx.conf](../frontend/nginx.conf)), Compose e DevContainers |
-| **Backend** | **Coming Soon (Roadmap V2+)** — sem implementação na V1; contrato preparatório genérico documentado |
+| **Backend (V2)** | .NET 10 + `SmartCoreHub.Core.SDK` + EF Core 9/Supabase — Auth JWT, sync criptografado, share público, `CacheConfig` / `ChecklistSharing:Cache`, Sonar isolado (`backend/sonar-project.properties`) |
 
 **Baseline verificado (`v1.2.4` — `2026-11-25`):** **73 arquivos `.spec.ts`** / **301 testes unitários aprovados (100%)**, cobertura global Jest de **91,79% Statements / 91,54% Lines / 92,23% Functions / 75,43% Branches**, builds `build` e `build:prod` limpos, **66/66** chaves i18n sincronizadas e formatação Prettier verificada.
 
@@ -120,11 +120,13 @@ As versões vivas constam em [frontend/package.json](../frontend/package.json), 
 | Guia Angular CLI do Frontend | [frontend/README.md](../frontend/README.md) |
 | Configuração Jest 30 + Reporters (JUnit, Cobertura, LCOV, Sonar) | [frontend/jest.config.js](../frontend/jest.config.js) |
 | Setup Zoneless + Polyfills `jsdom` | [frontend/src/setup-jest.ts](../frontend/src/setup-jest.ts) |
-| Configuração SonarCloud | [frontend/sonar-project.properties](../frontend/sonar-project.properties) |
+| Configuração SonarCloud (Frontend) | [frontend/sonar-project.properties](../frontend/sonar-project.properties) |
+| Configuração SonarCloud (Backend) | [backend/sonar-project.properties](../backend/sonar-project.properties) |
 | Pipelines CI/CD (Azure DevOps, GitHub, GitLab & Scripts — desativados por padrão) | [ci-cd/README.md](../ci-cd/README.md) · [Guia Azure DevOps -> Azure](../ci-cd/azure-devops/GUIA_AZURE_DEVOPS_AZURE.md) · [Guia GitHub -> Azure](../ci-cd/github/GUIA_GITHUB_ACTIONS_AZURE.md) · [Guia Deploy Manual Azure](../ci-cd/manualdeploy/GUIA_PUBLICACAO_MANUAL_AZURE.md) · [azure-pipelines.yml](../ci-cd/azure-devops/azure-pipelines.yml) · [kinkconsentmanager-ci-cd.yml](../ci-cd/github/kinkconsentmanager-ci-cd.yml) |
 | Dockerfile Multi-Stage & Nginx CSP | [Dockerfile](../frontend/Dockerfile) · [nginx.conf](../frontend/nginx.conf) |
 | Docker Compose (Dev/Local & Prod) | [docker-compose.yml](../frontend/docker-compose.yml) · [dockercompose.prod.yml](../frontend/dockercompose.prod.yml) |
-| DevContainers (Frontend + Backend Placeholder) | [.devcontainer/docker-compose.yml](../.devcontainer/docker-compose.yml) |
+| DevContainers (Frontend + Backend) | [.devcontainer/docker-compose.yml](../.devcontainer/docker-compose.yml) |
+| Variáveis App Service (API) | [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) |
 
 ---
 
@@ -160,14 +162,15 @@ As versões vivas constam em [frontend/package.json](../frontend/package.json), 
 
 ## Backend & Persistência em Nuvem (V2)
 
-> **Status Atual:** **Fase 1 Implementada (131/131 Testes Aprovados · Aguardando Credenciais Supabase para `database update`)** — Topologia de **4 projetos** (`APIs/` + `Core/` com pastas `Domain/`, `Infrastructure/`, `Service/` + CPM) seguindo `C:\git\SmartCoreHub\backend` com reaproveitamento direto do NuGet [`SmartCoreHub.Core.SDK`](https://www.nuget.org/packages/SmartCoreHub.Core.SDK) (`20261120.2351.0`), **.NET 10**, **EF Core 9 (`Npgsql.EntityFrameworkCore.PostgreSQL` `9.0.4`)** no **Supabase**, isolamento total no schema `kink_consent` (`InitialCreateAuth`), segurança BCrypt (`PasswordHasherFactory`) e JWT `HS512` (`TokenConfigurations`).
+> **Status Atual:** **V2 entregue** — Auth, sync criptografado de checklist, share público com cache Memory (`ChecklistSharing:Cache`), EF `AsNoTracking` em leituras e Sonar monorepo FE/BE isolados. Stack: **4 projetos**, [`SmartCoreHub.Core.SDK`](https://www.nuget.org/packages/SmartCoreHub.Core.SDK), **.NET 10**, EF Core 9 / Supabase (`kink_consent`), BCrypt + JWT HS512.
 
-O ecossistema do backend divide-se em 3 fases:
-1. **Fase 1 (Escopo Imediato):** API de Cadastro e Login do Usuário (`LongEntityBase`, `Email` VO, `ServiceResponse<T>` e `JwtAccessTokenService` via `SmartCoreHub.Core.SDK`), senhas fortes com BCrypt, JWT `HS512` e Refresh Token com rotação + detecção de reúso.
-2. **Fase 2 (Próxima):** Persistência do Report (`ChecklistDraft`) em coluna nativa `jsonb` no PostgreSQL (`kink_consent.UserKinkCheclists`, entidade `UserKinkCheclist`).
-3. **Fase 3:** Interface frontend Angular 22 (modais de autenticação, interceptor JWT e chave opt-in de Cloud Autosave na tela de preenchimento).
+Capacidades principais:
+1. **Auth:** cadastro/login, access + refresh (rotação / reuse detection).
+2. **Checklist sync:** upsert/get com `AnswersJson` (Zstd + AES-GCM) e completude.
+3. **Share público:** generate/revoke token + `GET` anônimo com TTL configurável e invalidação em mutações.
+4. **Operação:** variáveis mapeadas em [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) (`CacheConfig`, `ChecklistSharing`, `PerformanceTuning`, etc.).
 
-Consulte os guias completos em [`docs/Backend/`](./Backend/):
+Consulte [`docs/Backend/`](./Backend/):
 - [Documento Funcional](./Backend/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md)
 - [Documento de Implementação do Backend](./Backend/DOCUMENTO_IMPLEMENTACAO_BACKEND.md)
 - [Documento de Progresso](./Backend/DOCUMENTO_PROGRESSO_BACKEND.md)

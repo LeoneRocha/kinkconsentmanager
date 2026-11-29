@@ -5,6 +5,7 @@ namespace KinkConsentManager.Core.Domain.Interfaces.Repositories;
 
 /// <summary>
 /// Contrato de repositório para persistência 1:1 do checklist on-line (<see cref="UserKinkCheclist"/>).
+/// Responsável apenas por consultas e mutações no banco (sem cache).
 /// </summary>
 public interface IUserKinkChecklistRepository : IGenericRepository<UserKinkCheclist>
 {
@@ -17,7 +18,7 @@ public interface IUserKinkChecklistRepository : IGenericRepository<UserKinkChecl
     Task<UserKinkCheclist?> GetByUserKinkIdAsync(long userKinkId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Obtém o checklist completo e compartilhado correspondente ao token público informado.
+    /// Obtém o checklist completo e compartilhado correspondente ao token público informado (somente banco).
     /// </summary>
     /// <param name="shareToken">Token GUID opaco de compartilhamento.</param>
     /// <param name="cancellationToken">Token para cancelamento assíncrono.</param>
@@ -29,6 +30,11 @@ public interface IUserKinkChecklistRepository : IGenericRepository<UserKinkChecl
     /// </summary>
     /// <param name="userKinkId">Identificador do usuário proprietário.</param>
     /// <param name="cancellationToken">Token para cancelamento assíncrono.</param>
-    /// <returns><c>true</c> quando o registro existia e foi removido; caso contrário, <c>false</c>.</returns>
-    Task<bool> DeleteByUserKinkIdAsync(long userKinkId, CancellationToken cancellationToken = default);
+    /// <returns>
+    /// <c>Deleted</c> indica se o registro existia e foi removido;
+    /// <c>ShareToken</c> é o token público que estava associado (para invalidação de cache na camada de serviço).
+    /// </returns>
+    Task<(bool Deleted, Guid? ShareToken)> DeleteByUserKinkIdAsync(
+        long userKinkId,
+        CancellationToken cancellationToken = default);
 }

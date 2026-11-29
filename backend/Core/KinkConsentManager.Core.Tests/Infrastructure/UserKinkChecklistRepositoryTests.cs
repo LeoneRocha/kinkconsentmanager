@@ -89,6 +89,7 @@ public sealed class UserKinkChecklistRepositoryTests
     {
         // Cenário: Exclusão de checklist existente seguida de reinserção para o mesmo usuário.
         // Objetivo: Validar remoção física e retorno false quando o registro não existe mais.
+        var shareToken = Guid.NewGuid();
         var entity = new UserKinkCheclist
         {
             UserKinkId = _userId,
@@ -97,18 +98,24 @@ public sealed class UserKinkChecklistRepositoryTests
             AnswersJson = "{\"item_cuffs\":{\"primaryScale\":\"favorite\"}}",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 2,
+            ShareToken = shareToken,
             IsActive = true
         };
 
         await _repository.AddAsync(entity);
 
-        var deletedFirst = await _repository.DeleteByUserKinkIdAsync(_userId);
+        var (deletedFirst, deletedShareToken) = await _repository.DeleteByUserKinkIdAsync(_userId);
         var afterDelete = await _repository.GetByUserKinkIdAsync(_userId);
-        var deletedSecond = await _repository.DeleteByUserKinkIdAsync(_userId);
+        var (deletedSecond, secondShareToken) = await _repository.DeleteByUserKinkIdAsync(_userId);
 
-        deletedFirst.Should().BeTrue();
-        afterDelete.Should().BeNull();
-        deletedSecond.Should().BeFalse();
+        using (Assert.EnterMultipleScope())
+        {
+            deletedFirst.Should().BeTrue();
+            deletedShareToken.Should().Be(shareToken);
+            afterDelete.Should().BeNull();
+            deletedSecond.Should().BeFalse();
+            secondShareToken.Should().BeNull();
+        }
 
         var reinserted = new UserKinkCheclist
         {
@@ -130,7 +137,7 @@ public sealed class UserKinkChecklistRepositoryTests
     public async Task GetByShareTokenAsync_WhenCompletedAndEnabled_ShouldReturnChecklist()
     {
         // Cenário: Checklist completo, ativo e com compartilhamento habilitado por token GUID.
-        // Objetivo: Garantir que GetByShareTokenAsync localize o registro somente leitura correspondente.
+        // Objetivo: Garantir que GetByShareTokenAsync localize o registro somente no banco.
         var token = Guid.NewGuid();
         var entity = new UserKinkCheclist
         {
@@ -152,11 +159,14 @@ public sealed class UserKinkChecklistRepositoryTests
 
         var found = await _repository.GetByShareTokenAsync(token);
 
-        found.Should().NotBeNull();
-        found!.ShareToken.Should().Be(token);
-        found.Status.Should().Be(ChecklistCompletionStatus.Completed);
-        found.UserKink.Should().NotBeNull();
-        found.UserKink.Login.Should().NotBeNullOrWhiteSpace();
+        using (Assert.EnterMultipleScope())
+        {
+            found.Should().NotBeNull();
+            found!.ShareToken.Should().Be(token);
+            found.Status.Should().Be(ChecklistCompletionStatus.Completed);
+            found.UserKink.Should().NotBeNull();
+            found.UserKink.Login.Should().NotBeNullOrWhiteSpace();
+        }
     }
 
     [TestCase(ChecklistCompletionStatus.InProgress, true, true)]

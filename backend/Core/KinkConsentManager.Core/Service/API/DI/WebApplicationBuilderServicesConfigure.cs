@@ -3,6 +3,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
+using KinkConsentManager.Core.Infrastructure.Caching;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Infrastructure.Repositories;
 using KinkConsentManager.Core.Infrastructure.Schemas;
@@ -53,6 +54,12 @@ public static class WebApplicationBuilderServicesConfigure
         builder.AddApiPerformance(BuildApiPerformanceOptions(builder.Configuration));
         builder.Services.AddForwardedHeadersFromConfiguration(builder.Configuration, builder.Environment);
         builder.Services.AddFileSystemDataProtection(builder.Configuration, builder.Environment);
+
+        // Cache L2 do SDK (ICacheService / Memory) + serviço dedicado do share checklist público
+        builder.Services.AddSdkCachingFromConfiguration(builder.Configuration);
+        builder.Services.Configure<ChecklistSharingCacheOptions>(
+            builder.Configuration.GetSection(ChecklistSharingCacheOptions.SectionName));
+        builder.Services.AddScoped<ISharedChecklistCacheService, SharedChecklistCacheService>();
 
         // Localização Centralizada, FluentValidation, CQRS MediatRAdapter (Core.SDK), Banco Supabase, JWT
         builder.Services.AddSmartCoreHubFunctionalMessages(

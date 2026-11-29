@@ -108,7 +108,50 @@ Já vêm configuradas com os valores padrão recomendados no [appsettings.json](
 
 ---
 
-### 4.3. Banco de Dados e Inicialização
+### 4.3. Cache do SDK e Share Público (`CacheConfig` e `ChecklistSharing:Cache`)
+
+Usadas por `AddSdkCachingFromConfiguration` (`ICacheService` / provider **Memory**) e pelo serviço dedicado `ISharedChecklistCacheService` (`ChecklistSharingCacheOptions`). O repositório EF não acessa cache. O TTL do share público é independente do default global do SDK:
+
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `CacheConfig:Enabled` | `CacheConfig__Enabled` | `CacheConfig__Enabled` | `true` | Não | Habilita o stack de cache do `SmartCoreHub.Core.SDK`. |
+| `CacheConfig:Provider` | `CacheConfig__Provider` | `CacheConfig__Provider` | `Memory` | Não | Provedor ativo (`Memory` recomendado na V2; Redis/Cosmos/etc. exigem wiring adicional). |
+| `CacheConfig:FallbackToMemoryOnConnectionFailure` | `CacheConfig__FallbackToMemoryOnConnectionFailure` | `CacheConfig__FallbackToMemoryOnConnectionFailure` | `true` | Não | Quando o provedor distribuído falha, faz fallback para memória. |
+| `CacheConfig:DefaultEntryOptions:AbsoluteExpirationRelativeToNow` | `CacheConfig__DefaultEntryOptions__AbsoluteExpirationRelativeToNow` | `CacheConfig__DefaultEntryOptions__AbsoluteExpirationRelativeToNow` | `00:05:00` | Não | TTL padrão global do SDK (`TimeSpan`). O share checklist usa a seção dedicada abaixo. |
+| `ChecklistSharing:Cache:Enabled` | `ChecklistSharing__Cache__Enabled` | `ChecklistSharing__Cache__Enabled` | `true` | Não | Liga/desliga o cache em memória de checklists públicos (`GetByShareTokenAsync`). |
+| `ChecklistSharing:Cache:ExpirationMinutes` | `ChecklistSharing__Cache__ExpirationMinutes` | `ChecklistSharing__Cache__ExpirationMinutes` | `5` | Não | TTL absoluto em **minutos** do share público (padrão 5). `<= 0` desativa a escrita em cache. |
+
+---
+
+### 4.4. Performance (`PerformanceTuning`)
+
+Defaults recomendados para App Service F1 / Supabase Free. Sobrescreva apenas se necessário:
+
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `PerformanceTuning:RateLimiting:PermitLimit` | `PerformanceTuning__RateLimiting__PermitLimit` | `PerformanceTuning__RateLimiting__PermitLimit` | `100` | Não | Limite de requisições por janela no rate limiting da API. |
+| `PerformanceTuning:RateLimiting:WindowSeconds` | `PerformanceTuning__RateLimiting__WindowSeconds` | `PerformanceTuning__RateLimiting__WindowSeconds` | `60` | Não | Janela do rate limiting em segundos. |
+| `PerformanceTuning:PostgreSqlPooling:MinimumPoolSize` | `PerformanceTuning__PostgreSqlPooling__MinimumPoolSize` | `PerformanceTuning__PostgreSqlPooling__MinimumPoolSize` | `0` | Não | Pool mínimo Npgsql (Supabase Free). |
+| `PerformanceTuning:PostgreSqlPooling:MaximumPoolSize` | `PerformanceTuning__PostgreSqlPooling__MaximumPoolSize` | `PerformanceTuning__PostgreSqlPooling__MaximumPoolSize` | `10` | Não | Pool máximo Npgsql. |
+| `PerformanceTuning:PostgreSqlPooling:ConnectionIdleLifetime` | `PerformanceTuning__PostgreSqlPooling__ConnectionIdleLifetime` | `PerformanceTuning__PostgreSqlPooling__ConnectionIdleLifetime` | `30` | Não | Idle lifetime (segundos) de conexões ociosas. |
+| `PerformanceTuning:PostgreSqlPooling:ConnectionPruningInterval` | `PerformanceTuning__PostgreSqlPooling__ConnectionPruningInterval` | `PerformanceTuning__PostgreSqlPooling__ConnectionPruningInterval` | `10` | Não | Intervalo de pruning do pool (segundos). |
+| `PerformanceTuning:PostgreSqlPooling:Timeout` | `PerformanceTuning__PostgreSqlPooling__Timeout` | `PerformanceTuning__PostgreSqlPooling__Timeout` | `15` | Não | Timeout de abertura de conexão (segundos). |
+| `PerformanceTuning:PostgreSqlPooling:CommandTimeout` | `PerformanceTuning__PostgreSqlPooling__CommandTimeout` | `PerformanceTuning__PostgreSqlPooling__CommandTimeout` | `30` | Não | Timeout de comando SQL (segundos). |
+| `PerformanceTuning:PostgreSqlPooling:ConnectionLifetimeSeconds` | `PerformanceTuning__PostgreSqlPooling__ConnectionLifetimeSeconds` | `PerformanceTuning__PostgreSqlPooling__ConnectionLifetimeSeconds` | *(omitido)* | Não | Lifetime máximo opcional da conexão no pool. |
+| `PerformanceTuning:Kestrel:HttpProtocols` | `PerformanceTuning__Kestrel__HttpProtocols` | `PerformanceTuning__Kestrel__HttpProtocols` | `Http1AndHttp2` | Não | Protocolos HTTP do Kestrel (`Http1`, `Http2`, `Http1AndHttp2`). |
+| `PerformanceTuning:Kestrel:MaxConcurrentConnections` | `PerformanceTuning__Kestrel__MaxConcurrentConnections` | `PerformanceTuning__Kestrel__MaxConcurrentConnections` | `10000` | Não | Limite de conexões concorrentes do Kestrel. |
+| `PerformanceTuning:Kestrel:MaxConcurrentUpgradedConnections` | `PerformanceTuning__Kestrel__MaxConcurrentUpgradedConnections` | `PerformanceTuning__Kestrel__MaxConcurrentUpgradedConnections` | `10000` | Não | Limite de conexões upgraded (WebSocket etc.). |
+| `PerformanceTuning:Kestrel:KeepAliveTimeoutSeconds` | `PerformanceTuning__Kestrel__KeepAliveTimeoutSeconds` | `PerformanceTuning__Kestrel__KeepAliveTimeoutSeconds` | `120` | Não | Keep-alive do Kestrel em segundos. |
+| `PerformanceTuning:Kestrel:RequestHeadersTimeoutSeconds` | `PerformanceTuning__Kestrel__RequestHeadersTimeoutSeconds` | `PerformanceTuning__Kestrel__RequestHeadersTimeoutSeconds` | `30` | Não | Timeout para receber headers da requisição (segundos). |
+| `PerformanceTuning:Kestrel:AddServerHeader` | `PerformanceTuning__Kestrel__AddServerHeader` | `PerformanceTuning__Kestrel__AddServerHeader` | `false` | Não | Quando `false`, omite o header `Server` nas respostas. |
+| `PerformanceTuning:ThreadPool:SetMinimumThreads` | `PerformanceTuning__ThreadPool__SetMinimumThreads` | `PerformanceTuning__ThreadPool__SetMinimumThreads` | `true` | Não | Quando `true`, aplica `WorkerThreads` / `CompletionPortThreads` no startup. |
+| `PerformanceTuning:ThreadPool:WorkerThreads` | `PerformanceTuning__ThreadPool__WorkerThreads` | `PerformanceTuning__ThreadPool__WorkerThreads` | `200` | Não | Threads mínimas de worker (quando `SetMinimumThreads=true`). |
+| `PerformanceTuning:ThreadPool:CompletionPortThreads` | `PerformanceTuning__ThreadPool__CompletionPortThreads` | `PerformanceTuning__ThreadPool__CompletionPortThreads` | `200` | Não | Threads mínimas de I/O completion. |
+| `PerformanceTuning:Json:DefaultBufferSize` | `PerformanceTuning__Json__DefaultBufferSize` | `PerformanceTuning__Json__DefaultBufferSize` | `16384` | Não | Buffer padrão de serialização JSON. |
+
+---
+
+### 4.5. Banco de Dados e Inicialização
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -117,7 +160,7 @@ Já vêm configuradas com os valores padrão recomendados no [appsettings.json](
 
 ---
 
-### 4.4. Autenticação JWT (`TokenConfigurations`) — Ajustes Opcionais
+### 4.6. Autenticação JWT (`TokenConfigurations`) — Ajustes Opcionais
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -128,7 +171,7 @@ Já vêm configuradas com os valores padrão recomendados no [appsettings.json](
 
 ---
 
-### 4.5. Persistência de Chaves (`DataProtection`), Localização, Observabilidade e HTTP
+### 4.7. Persistência de Chaves (`DataProtection`), Localização, Observabilidade e HTTP
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -149,6 +192,10 @@ Já vêm configuradas com os valores padrão recomendados no [appsettings.json](
 | `Serilog:MinimumLevel:Override:System` | `Serilog__MinimumLevel__Override__System` | `Serilog__MinimumLevel__Override__System` | `Warning` | Não | Nível mínimo de logs do namespace `System`. |
 | `Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore` | `Error` | Não | Evita verbosidade excessiva de queries SQL no log de produção. |
 | `Serilog:WriteTo:1:Args:path` | `Serilog__WriteTo__1__Args__path` | `Serilog__WriteTo__1__Args__path` | `D:\home\LogFiles\KinkConsentManagerAPI_logs.txt` *(Windows)* / `/home/LogFiles/KinkConsentManagerAPI_logs.txt` *(Linux / Container)* | Recomendada | Redireciona os arquivos de log diários do Serilog para a pasta nativa `LogFiles` do Azure (disponível no Kudu e em `az webapp log download`). Sem esta variável, usa o padrão relativo `logs/KinkConsentManagerAPI_logs.txt`. |
+| `Serilog:WriteTo:1:Args:rollingInterval` | `Serilog__WriteTo__1__Args__rollingInterval` | `Serilog__WriteTo__1__Args__rollingInterval` | `Day` | Não | Intervalo de rotação do sink File (`Day`, `Hour`, etc.). |
+| `Serilog:WriteTo:1:Args:retainedFileCountLimit` | `Serilog__WriteTo__1__Args__retainedFileCountLimit` | `Serilog__WriteTo__1__Args__retainedFileCountLimit` | `7` | Não | Quantidade máxima de arquivos de log retidos. |
+| `Serilog:WriteTo:1:Args:fileSizeLimitBytes` | `Serilog__WriteTo__1__Args__fileSizeLimitBytes` | `Serilog__WriteTo__1__Args__fileSizeLimitBytes` | `10485760` | Não | Tamanho máximo por arquivo (10 MB). |
+| `Serilog:WriteTo:1:Args:rollOnFileSizeLimit` | `Serilog__WriteTo__1__Args__rollOnFileSizeLimit` | `Serilog__WriteTo__1__Args__rollOnFileSizeLimit` | `true` | Não | Rotaciona também ao atingir `fileSizeLimitBytes`. |
 | `WEBSITES_ENABLE_APP_SERVICE_STORAGE` | `WEBSITES_ENABLE_APP_SERVICE_STORAGE` | `WEBSITES_ENABLE_APP_SERVICE_STORAGE` | `true` | Recomendada *(Container)* | Monta o volume persistente `/home` em Web App for Containers para manter `/home/LogFiles` e `/home/data-protection-keys` entre restarts. |
 | `AllowedHosts` | `AllowedHosts` | `AllowedHosts` | `api.seudominio.com` *(ou `*`)* | Não | Lista de hosts aceitos pelo `HostFilteringMiddleware` (em produção, restrinja ao domínio da API quando possível). |
 
@@ -175,6 +222,16 @@ az webapp config appsettings set \
     ChecklistProtection__CryptoAlgorithm="AesGcm" \
     ChecklistProtection__CompressionAlgorithm="Zstd" \
     ChecklistProtection__CompressionLevel="Optimal" \
+    CacheConfig__Enabled="true" \
+    CacheConfig__Provider="Memory" \
+    CacheConfig__FallbackToMemoryOnConnectionFailure="true" \
+    CacheConfig__DefaultEntryOptions__AbsoluteExpirationRelativeToNow="00:05:00" \
+    ChecklistSharing__Cache__Enabled="true" \
+    ChecklistSharing__Cache__ExpirationMinutes="5" \
+    PerformanceTuning__RateLimiting__PermitLimit="100" \
+    PerformanceTuning__RateLimiting__WindowSeconds="60" \
+    PerformanceTuning__PostgreSqlPooling__MinimumPoolSize="0" \
+    PerformanceTuning__PostgreSqlPooling__MaximumPoolSize="10" \
     Cors__AllowedOrigins__0="https://app.seudominio.com" \
     DataProtection__KeysPath="/home/data-protection-keys" \
     DataProtection__ApplicationName="KinkConsentManager" \
@@ -203,3 +260,4 @@ az webapp config appsettings set \
 2. **Conexão com Supabase:** verifique no log a mensagem `Database initialization completed successfully.` (quando `Database__SkipInitialization=false`).
 3. **CORS ativo:** abra o frontend em `https://app.seudominio.com`, faça login e valide no DevTools que as chamadas `POST /api/v1/auth/login` e `PUT /api/v1/checklists/current` retornam `200 OK` sem bloqueio de CORS.
 4. **Privacidade em repouso:** após salvar um checklist, consulte a tabela `kink_consent."UserKinkCheclists"` no Supabase e confirme que a coluna `AnswersJson` contém apenas uma string Base64 opaca (`"<base64>"`), sem respostas em texto claro.
+5. **Cache de share público:** com `ChecklistSharing__Cache__Enabled=true`, a primeira chamada a `GET` do checklist compartilhado popula o cache Memory; após revoke/regenerate/upsert, a chave `checklist:share:{token}` deve ser invalidada (TTL padrão: `ChecklistSharing__Cache__ExpirationMinutes`).

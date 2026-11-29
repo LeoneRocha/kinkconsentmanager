@@ -34,9 +34,11 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
   - Persistência local resiliente com criptografia Web Crypto AES-GCM 256-bit (`CryptoService`, `ChecklistAutosaveService`, `BrowserStorageRepository`, `LocalStoragePersistenceService`), salvamento condicional apenas quando há alterações pendentes e zero envio de respostas a servidores.
   - Prévia em 3 seções (**1. Escolha do estilo**, **2. Exporte seu checklist**, **3. Backup e Restore**) e processamento em Web Worker unificado (`core/workers/`, com delay configurável por env `WORKER_LOADING_DELAY_MS` padrão `3000ms`): **PNG (`1200px` / `1360px`)**, **PDF programático** (`pdfmake`), **XLSX** OOXML modular (layouts Moderno pastel e Clássico paisagem), **Imprimir** (`window.print()` + `@media print`), **JSON Draft** e **CSV UTF-8 com BOM**.
   - Camada genérica de contratos e acesso a dados já preparada (`ICrudOperations`, `BaseDataService`, `BaseCrudService`, `BaseCrudRepository`, `ISchemaRepository`) para futura evolução modular.
-- **Backend — Coming Soon (Roadmap V2+):**
-  - Ainda **não existe implementação de backend** neste repositório na V1.
-  - Módulos de servidor, persistência remota, sincronização criptografada de ponta a ponta (Zero-Knowledge E2E) e demais recursos descritos em [Blueprint.md](./Blueprint.md) ficam documentados em alto nível como **Coming Soon** para definição e execução a partir da V2+.
+- **Backend V2 (implementado em `backend/`):**
+  - API **.NET 10** (`KinkConsentManager.API`) + Core (Domain / Infrastructure / Service) com NuGet `SmartCoreHub.Core.SDK`, PostgreSQL/Supabase (EF Core 9, schema `kink_consent`).
+  - Auth (cadastro/login, JWT HS512, refresh com rotação), sync de checklist criptografado (`AnswersJson` Zstd + AES-GCM) e compartilhamento público por token.
+  - Cache Memory do share (`CacheConfig` + `ChecklistSharing:Cache`), leituras EF com `AsNoTracking`, Sonar isolado (`backend/sonar-project.properties`).
+  - Roadmap restante (E2E Zero-Knowledge total, custom builder, contratos D/s, etc.): ver [Blueprint.md](./Blueprint.md).
 
 ---
 
@@ -57,11 +59,12 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
 
 ```text
 kinkconsentmanager/
-├── .devcontainer/                 # Ambiente padronizado (frontend ativo + backend-container reservado V2+)
-├── docs/                          # Documentação centralizada (arquitetura, diretrizes, specs V1 e guias frontend)
-├── frontend/                      # Aplicação SPA Angular 22 (V1 Checklist & Export) + Docker/Nginx/Jest/Sonar
-├── references/                    # Código e referências históricas analisadas na concepção da V1
-└── backend/                       # [Coming Soon — Roadmap V2+] Ainda não implementado na V1
+├── .devcontainer/                 # Ambiente padronizado (frontend + backend)
+├── docs/                          # Documentação (arquitetura, diretrizes, specs V1/V2, guias FE/BE)
+├── frontend/                      # SPA Angular 22 (Checklist & Export) + Docker/Nginx/Jest/Sonar
+├── references/                    # Código e referências históricas
+├── backend/                       # API .NET 10 + Core (Auth, Sync, Share) + NUnit/Sonar
+└── ci-cd/                         # Pipelines Azure/GitHub/GitLab e guias App Service
 ```
 
 ### 3.2 Camadas Internas do Frontend (`frontend/src/app/`)
@@ -115,7 +118,9 @@ flowchart TD
     ExportRoute --> RepoLayer
 
     RepoLayer --> StaticAssets["Assets Estáticos (checklist-v1.json + pt-BR.json / en-US.json)"]
-    CrudLayer["Generic CRUD Layer (BaseCrudRepository -> BaseCrudService -> BaseDataService)"] -. "Pronto para V2+ via API_BASE_URL" .-> BackendSoon["Backend API (Coming Soon — Roadmap V2+)"]
+    CrudLayer["Generic CRUD Layer (BaseCrudRepository -> BaseCrudService -> BaseDataService)"] -->|"API_BASE_URL"| BackendApi["Backend API .NET 10 (Auth / Sync / Share Público)"]
+    BackendApi --> Pg["PostgreSQL Supabase (schema kink_consent)"]
+    BackendApi --> ShareCache["ICacheService Memory (ChecklistSharing:Cache)"]
 ```
 
 ---
@@ -169,16 +174,15 @@ flowchart TD
 - **[docker-compose.yml](../frontend/docker-compose.yml)** & **[dockercompose.prod.yml](../frontend/dockercompose.prod.yml):** orquestração local (`:8082` em produção local, profile `dev` na `:4200`) e produção (`:80`) com *healthcheck*.
 - **[.devcontainer/docker-compose.yml](../.devcontainer/docker-compose.yml):** ambiente isolado Node 24 (`frontend-container` ativo e `backend-container` já reservado para o Roadmap V2+).
 
-### 5.5 Backend (Genérico — Coming Soon)
+### 5.5 Backend V2 (`backend/` — .NET 10 + SmartCoreHub.Core.SDK + Supabase)
 
-> **Status Atual:** **Não implementado (Coming Soon / Roadmap V2+).** A V1 funciona integralmente no navegador sem dependência de API ou banco de dados.
+> **Status Atual:** **Implementado** — Auth, sync criptografado de checklist e share público com cache Memory. Detalhes em [`docs/Backend/`](./Backend/) e variáveis em [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 
-Quando o backend for introduzido em ciclos futuros (V2+), deverá seguir diretrizes arquiteturais genéricas e agnósticas à linguagem/framework que for escolhido no momento:
-
-- **Separação em Camadas:** distinção clara entre borda HTTP/API (rotas, autenticação/autorização, DTOs), lógica de aplicação/domínio (validações, regras de negócio, criptografia/auditoria) e persistência/repositórios.
-- **Compatibilidade com o Frontend Existente:** contratos REST/JSON alinhados aos tipos já preparados em `frontend/src/app/core/models/crud.model.ts` (`PageRequest`, `PageResult<T>`, query params) e consumo transparente via `BaseDataService` + `API_BASE_URL` (permitindo substituir ou estender `SCHEMA_REPOSITORY_TOKEN` e novos repositórios sem reescrever componentes visuais).
-- **Zero-Knowledge & Segurança:** caso haja sincronização, compartilhamento ou histórico em nuvem, priorizar criptografia de ponta a ponta (*Zero-Knowledge E2E* conforme [Blueprint.md](./Blueprint.md)), cabeçalhos de segurança, CORS estrito, proteção contra CSRF/injeção, logs sem dados sensíveis e endpoints de prontidão (`/health`, `/ready`).
-- **Contratos & Observabilidade:** especificação OpenAPI/REST documentada, códigos HTTP padronizados e suíte de testes automatizados cobrindo contratos, regras de negócio e persistência.
+- **Camadas:** `APIs/KinkConsentManager.API` (host, controllers v1) + `Core` (`Domain` / `Infrastructure` / `Service`) com CQRS MediatR, FluentValidation multi-idioma e Mapperly.
+- **Persistência:** EF Core 9 + Npgsql no schema `kink_consent`; leituras com `AsNoTracking` / `AsNoTrackingWithIdentityResolution`; mutações que exigem tracking (delete/revoke) mantêm tracking.
+- **Segurança em repouso:** `ChecklistProtection` (Zstd + AES-256-GCM); JWT HS512; Data Protection; rate limiting e CORS via `PerformanceTuning` / `Cors`.
+- **Cache de share:** `ISharedChecklistCacheService` (`SharedChecklistCacheService`) sobre `CacheConfig` / `ChecklistSharing:Cache`; repositório só acessa o banco; `UserKinkChecklistService` orquestra TryGet/Set/Invalidate.
+- **Qualidade:** NUnit 4 + AwesomeAssertions; Sonar isolado em `backend/sonar-project.properties` (separado do frontend no monorepo).
 
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
 
@@ -253,11 +257,11 @@ it('should serialize current state into a versioned JSON Blob', async () => {
 
 ## 8. FAQ
 
-**1. Por que ainda não existe pasta `backend/` no repositório?**
-> Porque a **V1** foi planejada e entregue com escopo 100% client-side para garantir privacidade absoluta sem servidor. O backend está previsto como **Coming Soon (Roadmap V2+)**, com infraestrutura preparatória de contratos CRUD (`BaseDataService`, `BaseCrudService`, `BaseCrudRepository`, `API_BASE_URL`) e container reservado em [docker-compose.yml](../.devcontainer/docker-compose.yml).
+**1. O frontend V1 depende do backend?**
+> Não. A V1 Checklist/Export continua 100% client-side. O backend em `backend/` é a trilha V2 (auth, sync criptografado e share público), consumível via `API_BASE_URL` / serviços cloud do frontend quando o opt-in de nuvem estiver ativo.
 
-**2. Como trocar o schema estático atual por uma API REST no futuro?**
-> Basta prover uma nova implementação de `ISchemaRepository` utilizando `BaseDataService` no token `SCHEMA_REPOSITORY_TOKEN` em `app.config.ts`, mantendo as páginas e componentes intocados.
+**2. Como trocar o schema estático atual por uma API REST?**
+> Prover uma nova implementação de `ISchemaRepository` utilizando `BaseDataService` no token `SCHEMA_REPOSITORY_TOKEN` em `app.config.ts`, mantendo as páginas e componentes intocados.
 
 **3. Por que usar `StaticJsonSchemaRepository` + `assets/i18n/` separados?**
 > Permite validar a paridade estrutural automaticamente em build/test (`schema-integrity.spec.ts`), evoluir idiomas sem duplicar itens e preservar respostas salvas quando o usuário troca de idioma em tempo real.
@@ -281,6 +285,8 @@ it('should serialize current state into a versioned JSON Blob', async () => {
 - [Diretrizes de Code Smells — KinkConsentManager UI](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md)
 - [Guia de Atualização de Pacotes Frontend](./Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md)
 - [Conjunto Homologado Frontend (2026-11-22)](./Frontend/UpdatePackages/2026-11-22-ConjuntoHomologado-Frontend.md)
+- [Documento Funcional Auth & Sync](./Backend/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md)
+- [Guia de Variáveis — Azure App Service](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md)
 
 ---
 
@@ -302,8 +308,13 @@ Fontes vivas: [frontend/package.json](../frontend/package.json), [frontend/jest.
 | Relatórios de Teste & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.8.1`, SonarCloud (`sonar-project.properties`) |
 | Infraestrutura & Serving | Docker multi-stage, Nginx Alpine (`nginx.conf` com CSP, `/health` e cache policy), DevContainers |
 
-### Backend (Coming Soon — Roadmap V2+)
+### Backend V2 (Implementado)
 
-| Área | Status |
-| ---- | ------ |
-| Servidor / API REST & Persistência Remota | **Coming Soon (V2+)** — Sem implementação na V1; stack, persistência e endpoints a definir na V2+ mantendo compatibilidade com a camada genérica do frontend (`API_BASE_URL`, `BaseDataService`, `BaseCrudRepository`) e diretrizes Zero-Knowledge. |
+| Área | Tecnologia / Status |
+| ---- | ------------------- |
+| Runtime & Host | .NET 10 (`net10.0`), ASP.NET Core, OpenAPI/Swagger, health `/health` `/ready` |
+| SDK & Persistência | `SmartCoreHub.Core.SDK`, EF Core 9 + Npgsql, schema `kink_consent` (Supabase) |
+| Auth & Checklist | JWT HS512, refresh rotation, upsert/get criptografado, share token público |
+| Cache & Perf | `CacheConfig` (Memory), `ChecklistSharing:Cache`, `PerformanceTuning` (Kestrel, pool, rate limit) |
+| Testes & Sonar | NUnit 4 + AwesomeAssertions; `backend/sonar-project.properties` (escopo isolado do FE) |
+| Roadmap restante | E2E Zero-Knowledge total, custom builder, contratos D/s — ver [Blueprint.md](./Blueprint.md) |

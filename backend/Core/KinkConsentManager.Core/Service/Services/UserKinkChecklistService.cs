@@ -24,6 +24,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         "A newer version of this checklist already exists online. Reload before saving.";
 
     private readonly IUserKinkChecklistRepository _checklistRepository;
+    private readonly ISharedChecklistCacheService _sharedChecklistCache;
     private readonly IAppLogger _logger;
     private readonly IValidator<UpsertUserKinkChecklistRequestDto> _validator;
     private readonly IValidationMessageService _validationMessages;
@@ -36,6 +37,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     /// </summary>
     public UserKinkChecklistService(
         IUserKinkChecklistRepository checklistRepository,
+        ISharedChecklistCacheService sharedChecklistCache,
         IAppLogger logger,
         IValidator<UpsertUserKinkChecklistRequestDto> validator,
         IValidationMessageService validationMessages,
@@ -44,6 +46,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         IChecklistCompletionService completionService)
     {
         _checklistRepository = checklistRepository ?? throw new ArgumentNullException(nameof(checklistRepository));
+        _sharedChecklistCache = sharedChecklistCache ?? throw new ArgumentNullException(nameof(sharedChecklistCache));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _validator = validator ?? throw new ArgumentNullException(nameof(validator));
         _validationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
@@ -163,9 +166,15 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             ApplyCompletionStatus(existing, completion);
             existing.UpdateTimestamp();
 
+            var previousShareToken = existing.ShareToken;
             try
             {
                 var updated = await _checklistRepository.UpdateAsync(existing, cancellationToken);
+                if (previousShareToken.HasValue)
+                {
+                    await _sharedChecklistCache.InvalidateAsync(previousShareToken.Value, cancellationToken);
+                }
+
                 _logger.LogInfo(
                     "Updated online checklist for UserKinkId {UserKinkId} to Version {Version} (SchemaVersion {SchemaVersion}, Status {Status}).",
                     userKinkId,
@@ -212,7 +221,14 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     {
         try
         {
-            var deleted = await _checklistRepository.DeleteByUserKinkIdAsync(userKinkId, cancellationToken);
+            var (deleted, shareToken) = await _checklistRepository.DeleteByUserKinkIdAsync(
+                userKinkId,
+                cancellationToken);
+            if (deleted && shareToken is Guid token && token != Guid.Empty)
+            {
+                await _sharedChecklistCache.InvalidateAsync(token, cancellationToken);
+            }
+
             _logger.LogInfo(
                 "Checklist deletion processed for UserKinkId {UserKinkId} (Removed={Removed}).",
                 userKinkId,
@@ -291,6 +307,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     ChecklistMessageKeys.ChecklistShareEnabled);
             }
 
+            var previousShareToken = existing.ShareToken;
             existing.Status = ChecklistCompletionStatus.Completed;
             existing.CompletedAtUtc ??= DateTime.UtcNow;
             existing.ShareToken = Guid.NewGuid();
@@ -301,6 +318,11 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             try
             {
                 var updated = await _checklistRepository.UpdateAsync(existing, cancellationToken);
+                if (previousShareToken.HasValue && previousShareToken.Value != updated.ShareToken)
+                {
+                    await _sharedChecklistCache.InvalidateAsync(previousShareToken.Value, cancellationToken);
+                }
+
                 _logger.LogInfo(
                     "Checklist share token generated for UserKinkId {UserKinkId} (Regenerate={Regenerate}, TokenPrefix={TokenPrefix}).",
                     userKinkId,
@@ -355,6 +377,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             var existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
             if (existing is not null && existing.IsActive)
             {
+                var previousShareToken = existing.ShareToken;
                 existing.IsShareEnabled = false;
                 existing.ShareToken = null;
                 existing.SharedAtUtc = null;
@@ -362,6 +385,11 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 try
                 {
                     await _checklistRepository.UpdateAsync(existing, cancellationToken);
+                    if (previousShareToken.HasValue)
+                    {
+                        await _sharedChecklistCache.InvalidateAsync(previousShareToken.Value, cancellationToken);
+                    }
+
                     _logger.LogInfo("Checklist share revoked for UserKinkId {UserKinkId}.", userKinkId);
                 }
                 catch (DbUpdateConcurrencyException)
@@ -410,7 +438,16 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     404);
             }
 
-            var existing = await _checklistRepository.GetByShareTokenAsync(shareToken, cancellationToken);
+            var existing = await _sharedChecklistCache.TryGetAsync(shareToken, cancellationToken);
+            if (existing is null)
+            {
+                existing = await _checklistRepository.GetByShareTokenAsync(shareToken, cancellationToken);
+                if (existing is not null)
+                {
+                    await _sharedChecklistCache.SetAsync(existing, cancellationToken);
+                }
+            }
+
             if (existing is null)
             {
                 return BuildLocalizedFailResponse<SharedChecklistPublicDto>(

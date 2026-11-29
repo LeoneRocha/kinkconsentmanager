@@ -13,7 +13,7 @@ Aplicação web responsiva (*mobile-first*, largura `100%` em mobile e `90%` em 
 * **Goctionni KinkList v1 / v2 (`Goctionni/KinkList` & `kinklist-v2`):** Perspectiva **Dual-Role** (*Dar* vs. *Receber*) configurável por grupo ou item e folha compacta em múltiplas colunas (**Modo Clássico**).
 * **AdhesiveCheese KinkList & KinkListBR (`herrkrieg/KinkListBR`):** Terminologia fiel ao contexto brasileiro (`pt-BR`) combinada com suporte bilíngue imediato (`en-US`).
 
-### Escopo Entregue na V1 vs. Roadmap (V2+ — *Coming Soon*)
+### Escopo Entregue (V1 Frontend + V2 Backend) vs. Roadmap Futuro
 * **Incluído na V1 (Entregue):**
   * Painel Inicial (`/dashboard`) e rotas modulares carregadas sob demanda (`core/routes/app-routes.config.ts`): `/dashboard`, `/checklist`, `/checklist/fill` (com `checklistFillGuard`) e `/checklist/export`.
   * Checklist dinâmico orientado a JSON (`schemaVersion: "1.0.0"`) com **6 opções de escala** (incluindo **`not_applicable` — *Não se aplica***), suporte a **Dual-Role** (*Dar* / *Receber*, *Dominante* / *Submisso(a)*, *Em Mim* / *No(a) Parceiro(a)*) e **Papel Geral**, além de metadados **`participantRoles`** e **`groupId`** já populados em todos os grupos e perguntas para suportar questionários específicos futuros.
@@ -22,12 +22,14 @@ Aplicação web responsiva (*mobile-first*, largura `100%` em mobile e `90%` em 
   * Quatro modos de preenchimento inline ordenados: **1. Preenchimento Rápido** (*Recomendado*, atalhos `1–6`, `0`, `↑/↓`), **2. Guiado (Passos)** (*Por etapas*, trilha circular com validação antes de avançar e Revisão Final), **3. Modo Clássico** (folha tradicional em colunas com círculos) e **4. Visão Completa** (página única).
   * Autosave local criptografado (Web Crypto AES-GCM 256-bit) com chave liga/desliga e botão **Salvar** condicional.
   * Exportação e impressão 100% Client-Side com Web Worker unificado (`core/workers/`, delay configurável por variável de ambiente `WORKER_LOADING_DELAY_MS` padrão `3000ms`) e prévia em 2 etapas (**Visualização Moderna** ou **Visualização Clássica**): **PNG** (`html-to-image`), **PDF** vetorial (`pdfmake`), **XLSX** OOXML modular (Moderno pastel e Clássico paisagem), **Imprimir** (`window.print()` + `@media print`), **JSON** (rascunho portátil export/import) e **CSV** UTF-8 BOM.
-* **Roadmap Futuro (V2+ — *Coming Soon*, fora da UI na V1 para evitar poluição visual):**
+* **Entregue na V2 (Backend + Sync + Share):**
+  * **API .NET 10** em `backend/` (Auth JWT HS512, sync de checklist criptografado Zstd+AES-GCM, share público por token, cache Memory configurável).
+  * **Salvamento on-line opt-in** e compartilhamento por link (ver `docs/Backend/` e `docs/Features/`).
+* **Roadmap Futuro (ainda *Coming Soon*):**
   * **Questionários Específicos por Perfil (*Role*) e Subcategorias:** seleção inicial de posição (*Top*, *Bottom*, *Switch*, *Dominante*, *Submisso(a)*, *Sádico(a)*, *Masoquista*, *Fetichista*, *Rigger*, *Bunny*, *Outros*) e subcategorias utilizando `participantRoles` e `item.groupId` já estruturados em `checklist-v1.json` (detalhado em [ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md](./Features/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md)).
   * **Motor de Geração de Contratos D/s** (conversão assistida das respostas em cláusulas formais).
   * **Custom Builder** (editor visual multilíngue para criar/editar/remover grupos, perguntas e traduções próprias).
-  * **Gestão de Play Partners e Compartilhamento E2E** (persistência em nuvem zero-knowledge, links temporários e comparação entre perfis).
-  * **Backend API** (preparado no frontend via padrão *Repository/Provider* e camada genérica `BaseDataService` / `BaseCrudRepository`).
+  * **Gestão de Play Partners e Compartilhamento E2E Zero-Knowledge** (criptografia de ponta a ponta total, comparação entre perfis).
 
 ---
 

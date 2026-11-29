@@ -30,6 +30,7 @@ public sealed class UserKinkChecklistServiceTests
 {
     private ServiceProvider _serviceProvider = null!;
     private Mock<IUserKinkChecklistRepository> _repositoryMock = null!;
+    private Mock<ISharedChecklistCacheService> _sharedChecklistCacheMock = null!;
     private Mock<IAppLogger> _loggerMock = null!;
     private UserKinkChecklistService _sut = null!;
 
@@ -37,6 +38,7 @@ public sealed class UserKinkChecklistServiceTests
     public void SetUp()
     {
         _repositoryMock = new Mock<IUserKinkChecklistRepository>();
+        _sharedChecklistCacheMock = new Mock<ISharedChecklistCacheService>();
         _loggerMock = new Mock<IAppLogger>();
 
         var configuration = new ConfigurationBuilder()
@@ -80,6 +82,7 @@ public sealed class UserKinkChecklistServiceTests
 
         _sut = new UserKinkChecklistService(
             _repositoryMock.Object,
+            _sharedChecklistCacheMock.Object,
             _loggerMock.Object,
             _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidationMessageService>(),
@@ -327,9 +330,10 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: Exclusão do checklist salvo tanto quando existe quanto quando já não existe no banco.
         // Objetivo: Garantir resposta 200 OK idempotente com Data=true e Checklist.Deleted.
+        Guid? shareToken = existed ? Guid.NewGuid() : null;
         _repositoryMock
             .Setup(r => r.DeleteByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(existed);
+            .ReturnsAsync((existed, shareToken));
 
         var response = await _sut.DeleteCurrentAsync(42);
 
@@ -337,5 +341,18 @@ public sealed class UserKinkChecklistServiceTests
         response.StatusCode.Should().Be(200);
         response.Data.Should().BeTrue();
         response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistDeleted);
+
+        if (existed && shareToken.HasValue)
+        {
+            _sharedChecklistCacheMock.Verify(
+                c => c.InvalidateAsync(shareToken.Value, It.IsAny<CancellationToken>()),
+                Times.Once);
+        }
+        else
+        {
+            _sharedChecklistCacheMock.Verify(
+                c => c.InvalidateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+                Times.Never);
+        }
     }
 }

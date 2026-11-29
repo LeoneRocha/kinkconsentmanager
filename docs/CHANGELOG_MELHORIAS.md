@@ -1,6 +1,6 @@
 # Resumo das Alterações e Melhorias — KinkConsentManager
 
-Documento consolidando todas as alterações funcionais, melhorias de interface (UI/UX), ajustes visuais, exportação/impressão e qualidade implementadas no frontend do **KinkConsentManager**.
+Documento consolidando alterações funcionais, UI/UX, exportação/impressão, qualidade Sonar e entregas do backend V2 do **KinkConsentManager**.
 
 > **Documentação relacionada:** [Índice Geral](./README.md) · [Arquitetura](./ARCHITECTURE.md) · [Diretrizes do Projeto](./PROJECT_GUIDELINES.md) · [Blueprint](./Blueprint.md)
 
@@ -176,3 +176,26 @@ Documento consolidando todas as alterações funcionais, melhorias de interface 
 | Prévia & Exportação | [`export-page.component.ts`](../frontend/src/app/features/export/pages/export-page/export-page.component.ts) / [`export-actions-toolbar.component.ts`](../frontend/src/app/features/export/components/export-actions-toolbar/export-actions-toolbar.component.ts) / [`export-backup-restore.component.ts`](../frontend/src/app/features/export/components/export-backup-restore/export-backup-restore.component.ts) | Rota `/checklist/export`, fluxo em 3 seções (estilo → exportação visual → Backup e Restore JSON), PNG/PDF/XLSX/CSV, **Imprimir** e **Voltar** vazado |
 | Estilos Globais | [`styles.scss`](../frontend/src/styles.scss) / [`_variables.scss`](../frontend/src/styles/_variables.scss) | Temas Sóbrio/Claro/Escuro, padrão verde/cinza em botões de formulário, botões de navegação vazados, WCAG AAA e `@media print` |
 | Traduções & Auditoria | [`pt-BR.json`](../frontend/src/assets/i18n/pt-BR.json) / [`en-US.json`](../frontend/src/assets/i18n/en-US.json) / [`check-i18n-keys.mjs`](../frontend/scripts/check-i18n-keys.mjs) | Dicionários bilíngues simétricos validados automaticamente |
+
+---
+
+## 9. Backend V2, Qualidade Sonar e Cache de Share (`2026-11-29`)
+
+### 9.1 API .NET 10 — Auth, Sync e Compartilhamento Público
+- **Backend ativo em `backend/`:** solução `KinkConsentManager.sln` (.NET 10) com API REST v1 (Auth JWT HS512, upsert/get checklist criptografado, generate/revoke share token e rota pública `[AllowAnonymous]` por token).
+- **Privacidade em repouso:** `AnswersJson` comprimido (Zstd) + AES-256-GCM via `ChecklistProtection` / `SmartCoreHub.Core.SDK`.
+- **Variáveis de ambiente:** mapeamento completo App Service ↔ `appsettings.json` em [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md), incluindo `CacheConfig`, `ChecklistSharing:Cache` e `PerformanceTuning`.
+
+### 9.2 Cache em Memória do Share Público
+- **`ICacheService` (provider Memory)** via `AddSdkCachingFromConfiguration` e seção `CacheConfig`.
+- **`ISharedChecklistCacheService`:** serviço dedicado (`SharedChecklistCacheService`) para TryGet/Set/Invalidate; repositório só consulta o banco; `UserKinkChecklistService` orquestra o cache.
+- **`ChecklistSharing:Cache`:** `Enabled` + `ExpirationMinutes` (padrão `5`); chave `checklist:share:{token}`; invalidação em upsert / revoke / regenerate / delete.
+- Entrada serializável `SharedChecklistCacheEntry` (evita cache de entidades EF rastreadas).
+
+### 9.3 EF Core — `AsNoTracking` / `AsNoTrackingWithIdentityResolution`
+- Leituras de repositório passam a usar `AsNoTracking` (ou `AsNoTrackingWithIdentityResolution` em grafos); deletes/revokes mantêm tracking onde o EF exige identidade.
+
+### 9.4 Sonar Monorepo e Redução de Code Smells
+- **Escopos isolados:** `frontend/sonar-project.properties` e `backend/sonar-project.properties` com `projectBaseDir` / `sources` separados no CI (Azure DevOps, GitHub, GitLab).
+- **Frontend:** redução de complexidade cognitiva e excesso de parâmetros em workers (`draft-import`, `pdf-*`, `xlsx-*`, flatten) via extração de funções e objetos de parâmetros.
+- **Backend:** smells Sonar (S3776, S107, etc.) mitigados com `DependenciesCollection` (`AuthenticationServiceDependencies`), `Assert.Multiple` / `EnterMultipleScope`, `[GeneratedRegex]`, Mapperly sem herança desnecessária, constantes estáticas e helpers de pooling.

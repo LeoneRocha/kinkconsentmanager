@@ -1,9 +1,9 @@
 # PROJECT_GUIDELINES — KinkConsentManager
 
 Documento normativo de referência para desenvolvedores e agentes de IA do **KinkConsentManager**.
-Consolida os padrões técnicos, regras de arquitetura, qualidade e governança aplicáveis à base de código atual (V1 Checklist em `frontend/`) e às diretrizes preparatórias genéricas para a futura evolução do Backend (**Coming Soon**).
+Consolida os padrões técnicos, regras de arquitetura, qualidade e governança aplicáveis à base de código atual (V1 Checklist em `frontend/` + Backend V2 em `backend/`).
 
-**Último alinhamento documental:** `2026-11-25` (Angular 22 zoneless, Angular Material 22.3, Font Awesome 7 SVG + CSS, Popper.js, SweetAlert2, Web Worker unificado em `core/workers/` com XLSX OOXML modular, rotas modulares em `core/routes/`, sistema modular de 3 temas em `core/themes/` com autodetecção `prefers-color-scheme`, autodetecção inicial de idioma do navegador no bootstrap, `checklist-v1.json` com 6 escalas incluindo `not_applicable` e metadados `participantRoles` + `groupId`, dicionários `groups/` e `questions/` isolados, padronização de botões verde/cinza vs. navegação vazada, acessibilidade audiovisual com `alt`/`title` + leitura por foco, Web Crypto AES-GCM, Jest 30 + `jest-preset-angular` 17 e regra mandatória `R-GOV-GUIDELINES`).
+**Último alinhamento documental:** `2026-11-29` (Frontend Angular 22 + Backend .NET 10 Auth/Sync/Share, cache `ChecklistSharing:Cache`, EF `AsNoTracking`, Sonar monorepo FE/BE isolados, redução de code smells e `R-GOV-GUIDELINES`).
 
 ---
 
@@ -11,7 +11,7 @@ Consolida os padrões técnicos, regras de arquitetura, qualidade e governança 
 
 1. [Introdução](#1-introdução)
 2. [Estrutura do Repositório e Stack de Referência](#2-estrutura-do-repositório-e-stack-de-referência)
-3. [Backend (Genérico — Coming Soon)](#3-backend-genérico--coming-soon)
+3. [Backend (.NET 10 + SmartCoreHub — V2)](#3-backend-arquitetura-smartcorehubbackend--smartcorehubcoresdk--supabase-ef-core--v2)
 4. [Frontend (Angular 22 + Angular Material 22.3 — Ativo na V1)](#4-frontend-angular-22--angular-material-223--ativo-na-v1)
 5. [Testes e Qualidade (Jest 30 + Sonar)](#5-testes-e-qualidade-jest-30--sonar)
 6. [Padrões Obrigatórios](#6-padrões-obrigatórios)
@@ -30,15 +30,15 @@ Centralizar em um único ponto as regras arquiteturais, convenções de código,
 
 Quando houver divergência entre documentos:
 
-1. **Código ativo em [frontend/](../frontend)** — fonte da verdade operacional.
+1. **Código ativo em [frontend/](../frontend) e [backend/](../backend)** — fonte da verdade operacional.
 2. **Este guia (`PROJECT_GUIDELINES.md`)** — regras transversais de implementação e qualidade.
-3. **Arquitetura e Documentos V1** ([ARCHITECTURE.md](./ARCHITECTURE.md) e guias em [Features/](./Features/)) — contratos e decisões da entrega V1.
-4. **Guias Especializados Frontend** em [Frontend/](./Frontend/) — diretrizes operacionais de testes, coverage, Code Smells e atualização de pacotes.
-5. **Visão Conceitual e Roadmap Futuro** ([Blueprint.md](./Blueprint.md)) — horizonte de funcionalidades V2+ (fora do escopo da V1).
+3. **Arquitetura e Documentos** ([ARCHITECTURE.md](./ARCHITECTURE.md), [Features/](./Features/), [Backend/](./Backend/)) — contratos V1/V2.
+4. **Guias Especializados** em [Frontend/](./Frontend/) e [Backend/](./Backend/) — testes, coverage, Code Smells e pacotes.
+5. **Visão Conceitual e Roadmap Futuro** ([Blueprint.md](./Blueprint.md)) — horizonte além do já entregue.
 
 ### 1.3 Princípios Gerais
 
-- **Privacidade Zero-Knowledge (V1):** dados preenchidos pertencem exclusivamente ao navegador do usuário (`localStorage` local ou arquivos exportados manualmente). Nenhum dado de resposta trafega por rede externa na V1.
+- **Privacidade Zero-Knowledge (V1 local):** no fluxo 100% client-side, dados preenchidos ficam no navegador ou em arquivos exportados. No fluxo V2 com nuvem, respostas em repouso usam compressão + AES-GCM no servidor; share público e sync são opt-in.
 - **SOLID & Desacoplamento:** manter separação clara entre `models`, `repositories`, `services`, `shared` (*Dumb Components*) e `features` (*Smart Pages*).
 - **Idiomas de Código vs. Documentação:**
   - Código, símbolos TypeScript, arquivos e nomes de testes (`describe`/`it`) em **inglês**.
@@ -96,9 +96,10 @@ kinkconsentmanager/
 │   ├── nginx.conf / Dockerfile          # Serving estático seguro com CSP e /health
 │   ├── docker-compose.yml               # Prod local (:8082) + profile dev (:4200)
 │   ├── dockercompose.prod.yml           # Compose produção (:80)
-│   └── sonar-project.properties         # Integração SonarCloud (LCOV + sonar-report.xml)
+│   └── sonar-project.properties         # SonarCloud frontend (escopo isolado no monorepo)
 ├── references/                          # Bases de referência analisadas no levantamento inicial
-└── backend/                             # [Coming Soon — Roadmap V2+] Diretório futuro, não criado na V1
+├── backend/                             # API .NET 10 + Core (Auth, Sync, Share) + NUnit + sonar-project.properties
+└── ci-cd/                               # Pipelines e guias App Service (variáveis, logs, deploy)
 ```
 
 ### 2.2 Execução, Portas e Containers
@@ -109,7 +110,8 @@ kinkconsentmanager/
 | Docker Prod Local | `docker compose up --build` (`frontend/docker-compose.yml`) | `http://localhost:8082` | Nginx + CSP + `/health` |
 | Docker Dev Profile | `docker compose --profile dev up` (`frontend/docker-compose.yml`) | `http://localhost:4200` | Hot reload em container |
 | Docker Produção | `docker compose -f dockercompose.prod.yml up -d --build` | `http://localhost:80` | Container prod dedicado |
-| Backend (Roadmap) | **Coming Soon** (`.devcontainer/backend/` reservado) | *A definir na V2+* | Ainda não implementado na V1 |
+| API .NET 10 (Dev) | `dotnet run --project APIs/KinkConsentManager.API` (em `backend/`) | `http://localhost:5xxx` (launchSettings) | Auth / Sync / Share; ver `appsettings.Development.json` |
+| Backend Container | `.devcontainer/backend/` | *conforme compose* | DevContainer alinhado à API |
 
 ### 2.3 Stack Homologada (Baseline `2026-11-22`)
 
@@ -124,7 +126,7 @@ kinkconsentmanager/
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.8.1`, SonarCloud |
 | Runtime Verificado | Node `24.16.0` · npm `11.14.1` · Angular CLI `22.1.2` |
-| **Backend** | **Coming Soon (V2+)** — tecnologia, persistência e APIs serão definidos apenas no ciclo V2+. |
+| **Backend** | .NET 10, `SmartCoreHub.Core.SDK`, EF Core 9 + Npgsql/Supabase, NUnit 4, Sonar (`backend/sonar-project.properties`) |
 
 ### 2.4 Escopo Funcional V1 vs. Roadmap V2+
 
@@ -134,15 +136,16 @@ kinkconsentmanager/
 | Persistência Local Criptografada (Web Crypto AES-GCM), Autosave, Autodetecção Tema/Idioma e i18n (`pt-BR` / `en-US` + `groups/` + `questions/`) | **Entregue (V1)** | `frontend/src/app/core/services/` |
 | Exportação & Impressão Client-Side (Prévia Moderna/Clássica, PNG, PDF `pdfmake`, XLSX OOXML, Imprimir `@media print`, JSON import/export, CSV BOM) | **Entregue (V1)** | `frontend/src/app/features/export/` |
 | Abstração Genérica CRUD (`BaseDataService`, `BaseCrudService`, `BaseCrudRepository`) | **Entregue (V1)** | `frontend/src/app/core/{repositories,services}/` |
-| Backend REST / Persistência Remota / Questionários Filtrados / E2E Compartilhamento / Contas | **Coming Soon (V2+)** | Fora do escopo da V1 (ver [Blueprint.md](./Blueprint.md)) |
+| Backend REST Auth + Sync criptografado + Share público + Cache Memory | **Entregue (V2)** | `backend/` · [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) |
+| Questionários Filtrados / Custom Builder / Contratos D/s / E2E ZK total | **Coming Soon** | Ver [Blueprint.md](./Blueprint.md) |
 
 ---
 
 ## 3. Backend (Arquitetura `SmartCoreHub\backend` + `SmartCoreHub.Core.SDK` + Supabase EF Core — V2)
 
-> **Status Atual:** **Fase 1 Implementada (Aguardando `dotnet ef database update` com Credenciais Supabase)** — Estrutura em **4 projetos** alinhada aos padrões de `C:\git\SmartCoreHub\backend` com consumo direto do NuGet [`SmartCoreHub.Core.SDK`](https://www.nuget.org/packages/SmartCoreHub.Core.SDK) (`20261120.2351.0`), runtime **.NET 10 (`net10.0`)** e persistência PostgreSQL no **Supabase** via **Entity Framework Core 9** (`Npgsql.EntityFrameworkCore.PostgreSQL` `9.0.4`). Build Release com `0` warnings/`0` erros, **`131/131` testes aprovados** (`112` em `Core.Tests` + `19` em `API.Tests`) e migration inicial `20261126193756_InitialCreateAuth.cs` gerada no schema `kink_consent`.
-> 
-> Documentação técnica detalhada disponível em [`docs/Backend/`](./Backend/):
+> **Status Atual:** **V2 entregue (Auth + Sync + Share + Cache)** — **4 projetos** alinhados a `SmartCoreHub\backend` com [`SmartCoreHub.Core.SDK`](https://www.nuget.org/packages/SmartCoreHub.Core.SDK), **.NET 10**, EF Core 9 / Supabase (`kink_consent`), checklist criptografado, share público com `ICacheService` Memory (`ChecklistSharing:Cache`) e Sonar isolado. Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
+>
+> Documentação técnica em [`docs/Backend/`](./Backend/):
 > - [Documento Funcional de Autenticação e Sync](./Backend/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md)
 > - [Documento Técnico de Implementação do Backend](./Backend/DOCUMENTO_IMPLEMENTACAO_BACKEND.md)
 > - [Documento de Progresso e Checklist](./Backend/DOCUMENTO_PROGRESSO_BACKEND.md)
@@ -177,13 +180,14 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
 - **Paginação e filtros padronizados:** manter compatibilidade com `PageRequest` (`page`, `pageSize`, `sortBy`, `sortDirection`, filtros por query) e `PageResult<T>` (`items`, `total`, `page`, `pageSize`).
 - **Operações CRUD consistentes:** `GET` (coleção/item), `POST` (criação), `PUT`/`PATCH` (atualização total/parcial) e `DELETE` (remoção).
 
-### 3.4 Requisitos Operacionais Mínimos (Quando Criado)
+### 3.4 Requisitos Operacionais e Padrões de Persistência/Cache
 
-- Endpoints explícitos de saúde/prontidão (ex.: `/health` e `/ready`) sem exposição de dados sensíveis.
-- Documentação de contrato (OpenAPI/Swagger ou equivalente) antes da integração com o frontend.
-- Cabeçalhos de segurança HTTP, rate limiting e política CORS restritiva alinhada ao Nginx.
-- Variáveis sensíveis injetadas exclusivamente via ambiente/secrets (nunca versionadas em `.env`, `compose` ou código).
-- Testes automatizados de unidade e integração cobrindo contratos, regras de negócio e persistência.
+- Endpoints `/health` e `/ready` sem dados sensíveis; OpenAPI/Swagger ativo; CORS + rate limiting (`PerformanceTuning`).
+- Segredos apenas via ambiente / Key Vault (`TokenConfigurations__Secret`, `SecuritySettings__AesGcmSettings__Key`, connection string).
+- **EF Core:** preferir `AsNoTracking` / `AsNoTrackingWithIdentityResolution` em leituras; manter tracking apenas onde `Remove`/`Update` de entidade anexada exige identidade.
+- **Cache de share:** usar `ISharedChecklistCacheService` (não o repositório); invalidar em upsert/revoke/regenerate/delete; TTL via `ChecklistSharing__Cache__ExpirationMinutes`. Repositório permanece apenas para persistência EF.
+- **Sonar / DI:** isolar escopo em `backend/sonar-project.properties`; agrupar dependências excessivas em `*Dependencies` / `DependenciesCollection` (ex.: `AuthenticationServiceDependencies`); preferir `Assert.Multiple` / `EnterMultipleScope` e `[GeneratedRegex]` nos testes e utilitários.
+- Testes NUnit cobrindo contratos, repositórios, serviços e integração HTTP.
 
 ---
 
@@ -307,7 +311,7 @@ npm.cmd audit --omit=dev
 
 - **Suíte:** `73 passed, 73 total` arquivos `.spec.ts` · `301 passed, 301 total` testes unitários (`0` falhas).
 - **Cobertura Global Jest:** Statements **`91,79%`** · Branches **`75,43%`** · Functions **`92,23%`** · Lines **`91,54%`**.
-- **Relatórios Sonar:** [sonar-project.properties](../frontend/sonar-project.properties) aponta para `frontend/coverage/lcov.info` e `frontend/coverage/sonar/sonar-report.xml`.
+- **Relatórios Sonar (monorepo isolado):** [frontend/sonar-project.properties](../frontend/sonar-project.properties) (`lcov.info` + `sonar-report.xml`) e [backend/sonar-project.properties](../backend/sonar-project.properties) — escopos FE/BE separados no CI.
 - Detalhes completos em [CHANGELOG_MELHORIAS.md](./CHANGELOG_MELHORIAS.md), [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) e [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md).
 
 ### 5.4 Testes Backend (Coming Soon)
@@ -349,7 +353,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 - [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**73/73 suítes · 301/301 testes**).
 - [ ] `npm.cmd run build:prod` conclui sem erros gerando artefatos e assets esperados.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades em dependências de produção.
-- [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` permanecem consistentes.
+- [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` (FE + BE) permanecem consistentes; variáveis App Service alinhadas a [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 - [ ] Nenhuma operação de `commit`, `push`, criação/troca de `branch` ou `PR` foi executada automaticamente (**R-GOV-GIT**).
 
 ---

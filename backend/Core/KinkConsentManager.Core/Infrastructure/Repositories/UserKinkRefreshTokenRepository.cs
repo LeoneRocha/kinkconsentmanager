@@ -31,7 +31,10 @@ public sealed class UserKinkRefreshTokenRepository
             return Task.FromResult<UserKinkRefreshToken?>(null);
         }
 
+        // Include de UserKink: IdentityResolution mantém grafo coerente sem change tracker.
+        // Mutações posteriores usam UpdateAsync (_dbSet.Update).
         return _dbSet
+            .AsNoTrackingWithIdentityResolution()
             .Include(t => t.UserKink)
             .FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
     }
@@ -42,6 +45,7 @@ public sealed class UserKinkRefreshTokenRepository
         DateTime revokedAtUtc,
         CancellationToken cancellationToken = default)
     {
+        // Tracking obrigatório: mutação in-place + SaveChangesAsync (sem UpdateAsync por item).
         var activeTokens = await _dbSet
             .Where(t => t.UserKinkId == userKinkId && t.IsActive && t.RevokedAtUtc == null)
             .ToListAsync(cancellationToken);
