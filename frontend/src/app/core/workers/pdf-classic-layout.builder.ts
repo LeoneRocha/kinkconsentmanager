@@ -297,51 +297,67 @@ function distributeGroupsIntoColumns(
   return columns;
 }
 
+function resolveClassicGroupSubtitle(
+  group: GroupedRows,
+  texts: ResolvedPreviewTexts,
+  groupSchemaMap: ReadonlyMap<string, ChecklistSchema['groups'][number]>,
+  itemSchemaMap: ReadonlyMap<string, ItemDefinition>,
+): string | null {
+  const hasScaleRows = group.rows.some((row) => isScaleRow(row, itemSchemaMap));
+  const hasDualRoleColumns = group.rows.some((row) => row.isDualRole);
+  if (!hasDualRoleColumns && !hasScaleRows) {
+    return null;
+  }
+
+  const schemaGroup = groupSchemaMap.get(group.groupId);
+  const groupRoles = schemaGroup ? texts.roles[schemaGroup.rolePairId] : undefined;
+  const firstDualRow = group.rows.find((row) => row.isDualRole);
+  const primaryRole = groupRoles?.primary ?? firstDualRow?.primaryRoleLabel ?? '';
+  const secondaryRole = groupRoles?.secondary ?? firstDualRow?.secondaryRoleLabel ?? '';
+  const subtitle = hasDualRoleColumns
+    ? [primaryRole, secondaryRole].filter((part) => part.trim().length > 0).join(', ')
+    : primaryRole;
+
+  return subtitle.trim().length > 0 ? subtitle : null;
+}
+
+function buildClassicGroupStack(
+  group: GroupedRows,
+  texts: ResolvedPreviewTexts,
+  groupSchemaMap: ReadonlyMap<string, ChecklistSchema['groups'][number]>,
+  itemSchemaMap: ReadonlyMap<string, ItemDefinition>,
+): ContentStack {
+  const groupTitle = texts.groups[group.groupId]?.title ?? group.groupTitle;
+  const groupStack: Content[] = [{ text: groupTitle, style: 'groupTitle', margin: [0, 0, 0, 2] }];
+  const subtitle = resolveClassicGroupSubtitle(group, texts, groupSchemaMap, itemSchemaMap);
+  if (subtitle) {
+    groupStack.push({ text: subtitle, style: 'groupRoles', margin: [0, 0, 0, 4] });
+  }
+
+  for (const row of group.rows) {
+    if (isScaleRow(row, itemSchemaMap)) {
+      groupStack.push(buildScaleRowContent(row));
+    } else {
+      groupStack.push(...buildTextRowContent(row, texts.notAnsweredLabel));
+    }
+  }
+
+  return {
+    stack: groupStack,
+    unbreakable: true,
+    margin: [0, 0, 0, 10],
+  } as ContentStack;
+}
+
 function buildColumnStack(
   groups: readonly GroupedRows[],
   texts: ResolvedPreviewTexts,
   groupSchemaMap: ReadonlyMap<string, ChecklistSchema['groups'][number]>,
   itemSchemaMap: ReadonlyMap<string, ItemDefinition>,
 ): Content[] {
-  const stack: Content[] = [];
-
-  for (const group of groups) {
-    const schemaGroup = groupSchemaMap.get(group.groupId);
-    const groupTitle = texts.groups[group.groupId]?.title ?? group.groupTitle;
-    const hasScaleRows = group.rows.some((row) => isScaleRow(row, itemSchemaMap));
-    const hasDualRoleColumns = group.rows.some((row) => row.isDualRole);
-    const groupRoles = schemaGroup ? texts.roles[schemaGroup.rolePairId] : undefined;
-    const firstDualRow = group.rows.find((row) => row.isDualRole);
-    const primaryRole = groupRoles?.primary ?? firstDualRow?.primaryRoleLabel ?? '';
-    const secondaryRole = groupRoles?.secondary ?? firstDualRow?.secondaryRoleLabel ?? '';
-
-    const groupStack: Content[] = [{ text: groupTitle, style: 'groupTitle', margin: [0, 0, 0, 2] }];
-
-    if (hasDualRoleColumns || hasScaleRows) {
-      const subtitle = hasDualRoleColumns
-        ? [primaryRole, secondaryRole].filter((part) => part.trim().length > 0).join(', ')
-        : primaryRole;
-      if (subtitle.trim().length > 0) {
-        groupStack.push({ text: subtitle, style: 'groupRoles', margin: [0, 0, 0, 4] });
-      }
-    }
-
-    for (const row of group.rows) {
-      if (isScaleRow(row, itemSchemaMap)) {
-        groupStack.push(buildScaleRowContent(row));
-      } else {
-        groupStack.push(...buildTextRowContent(row, texts.notAnsweredLabel));
-      }
-    }
-
-    stack.push({
-      stack: groupStack,
-      unbreakable: true,
-      margin: [0, 0, 0, 10],
-    } as ContentStack);
-  }
-
-  return stack;
+  return groups.map((group) =>
+    buildClassicGroupStack(group, texts, groupSchemaMap, itemSchemaMap),
+  );
 }
 
 function buildScaleRowContent(row: FlattenedChecklistRow): Content {

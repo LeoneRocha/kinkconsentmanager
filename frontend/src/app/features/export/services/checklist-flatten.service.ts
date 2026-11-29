@@ -179,6 +179,157 @@ export class ChecklistFlattenService {
     };
   }
 
+  private buildUnansweredRow(
+    groupId: string,
+    groupTitle: string,
+    itemId: string,
+    itemLabel: string,
+    primaryRoleLabel: string,
+    notAnsweredLabel: string,
+  ): FlattenedChecklistRow {
+    return {
+      groupId,
+      groupTitle,
+      itemId,
+      itemLabel,
+      isDualRole: false,
+      primaryRoleLabel,
+      primaryValueLabel: notAnsweredLabel,
+      selectedOptionsLabels: [],
+      customNote: '',
+    };
+  }
+
+  private createChoiceLabelResolver(
+    item: ItemDefinition,
+    texts: ResolvedPreviewTexts,
+  ): (optionKey: string) => string {
+    const optionMap = new Map<string, ChoiceOptionDefinition>();
+    for (const opt of resolveOrderedChoiceOptions(item.options)) {
+      optionMap.set(opt.id, opt);
+      optionMap.set(opt.value, opt);
+    }
+    return (optionKey: string): string => {
+      const matched = optionMap.get(optionKey);
+      if (matched) {
+        return resolveChoiceOptionLabel(matched, texts.options);
+      }
+      return texts.options[optionKey] ?? optionKey;
+    };
+  }
+
+  private buildSingleChoiceRow(
+    groupId: string,
+    groupTitle: string,
+    item: ItemDefinition,
+    itemLabel: string,
+    primaryRoleLabel: string,
+    answer: ItemResponseValue | undefined,
+    texts: ResolvedPreviewTexts,
+    resolveChoiceLabel: (optionKey: string) => string,
+  ): FlattenedChecklistRow {
+    const selected = answer?.selectedOption;
+    if (!selected) {
+      return this.buildUnansweredRow(
+        groupId,
+        groupTitle,
+        item.id,
+        itemLabel,
+        primaryRoleLabel,
+        texts.notAnsweredLabel,
+      );
+    }
+
+    const isOther = selected === OTHER_OPTION_VALUE;
+    const optionLabel = isOther ? texts.otherLabel : resolveChoiceLabel(selected);
+    const trimmedOther = isOther ? (answer?.otherText ?? '').trim() : '';
+    const primaryValueLabel =
+      isOther && trimmedOther.length > 0 ? `${texts.otherLabel}: ${trimmedOther}` : optionLabel;
+
+    return {
+      groupId,
+      groupTitle,
+      itemId: item.id,
+      itemLabel,
+      isDualRole: false,
+      primaryRoleLabel,
+      primaryValueLabel,
+      selectedOptionsLabels: [optionLabel],
+      customNote: trimmedOther,
+    };
+  }
+
+  private buildMultipleChoiceRow(
+    groupId: string,
+    groupTitle: string,
+    item: ItemDefinition,
+    itemLabel: string,
+    primaryRoleLabel: string,
+    answer: ItemResponseValue | undefined,
+    texts: ResolvedPreviewTexts,
+    resolveChoiceLabel: (optionKey: string) => string,
+  ): FlattenedChecklistRow {
+    const selected = answer?.selectedOptions ?? [];
+    if (selected.length === 0) {
+      return this.buildUnansweredRow(
+        groupId,
+        groupTitle,
+        item.id,
+        itemLabel,
+        primaryRoleLabel,
+        texts.notAnsweredLabel,
+      );
+    }
+
+    const hasOther = selected.includes(OTHER_OPTION_VALUE);
+    const trimmedOther = hasOther ? (answer?.otherText ?? '').trim() : '';
+    const selectedOptionsLabels = selected.map((optionId) =>
+      optionId === OTHER_OPTION_VALUE ? texts.otherLabel : resolveChoiceLabel(optionId),
+    );
+    const formattedLabels = selected.map((optionId) => {
+      if (optionId !== OTHER_OPTION_VALUE) {
+        return resolveChoiceLabel(optionId);
+      }
+      return trimmedOther.length > 0 ? `${texts.otherLabel}: ${trimmedOther}` : texts.otherLabel;
+    });
+
+    return {
+      groupId,
+      groupTitle,
+      itemId: item.id,
+      itemLabel,
+      isDualRole: false,
+      primaryRoleLabel,
+      primaryValueLabel: formattedLabels.join(', '),
+      selectedOptionsLabels,
+      customNote: trimmedOther,
+    };
+  }
+
+  private buildRestrictedTextRow(
+    groupId: string,
+    groupTitle: string,
+    item: ItemDefinition,
+    itemLabel: string,
+    primaryRoleLabel: string,
+    answer: ItemResponseValue | undefined,
+    texts: ResolvedPreviewTexts,
+  ): FlattenedChecklistRow {
+    const rawText = answer?.customText ?? '';
+    const isAnswered = rawText.trim().length > 0;
+    return {
+      groupId,
+      groupTitle,
+      itemId: item.id,
+      itemLabel,
+      isDualRole: false,
+      primaryRoleLabel,
+      primaryValueLabel: isAnswered ? rawText : texts.notAnsweredLabel,
+      selectedOptionsLabels: [],
+      customNote: isAnswered ? rawText : '',
+    };
+  }
+
   private buildNonScaleRow(
     groupId: string,
     groupTitle: string,
@@ -188,126 +339,50 @@ export class ChecklistFlattenService {
     answer: ItemResponseValue | undefined,
     texts: ResolvedPreviewTexts,
   ): FlattenedChecklistRow {
-    const optionMap = new Map<string, ChoiceOptionDefinition>();
-    for (const opt of resolveOrderedChoiceOptions(item.options)) {
-      optionMap.set(opt.id, opt);
-      optionMap.set(opt.value, opt);
-    }
-    const resolveChoiceLabel = (optionKey: string): string => {
-      const matched = optionMap.get(optionKey);
-      if (matched) {
-        return resolveChoiceOptionLabel(matched, texts.options);
-      }
-      return texts.options[optionKey] ?? optionKey;
-    };
+    const resolveChoiceLabel = this.createChoiceLabelResolver(item, texts);
 
     switch (item.type) {
-      case 'single_choice': {
-        const selected = answer?.selectedOption;
-        if (!selected) {
-          return {
-            groupId,
-            groupTitle,
-            itemId: item.id,
-            itemLabel,
-            isDualRole: false,
-            primaryRoleLabel,
-            primaryValueLabel: texts.notAnsweredLabel,
-            selectedOptionsLabels: [],
-            customNote: '',
-          };
-        }
-
-        const isOther = selected === OTHER_OPTION_VALUE;
-        const optionLabel = isOther ? texts.otherLabel : resolveChoiceLabel(selected);
-        const trimmedOther = isOther ? (answer?.otherText ?? '').trim() : '';
-        const primaryValueLabel =
-          isOther && trimmedOther.length > 0 ? `${texts.otherLabel}: ${trimmedOther}` : optionLabel;
-
-        return {
+      case 'single_choice':
+        return this.buildSingleChoiceRow(
           groupId,
           groupTitle,
-          itemId: item.id,
+          item,
           itemLabel,
-          isDualRole: false,
           primaryRoleLabel,
-          primaryValueLabel,
-          selectedOptionsLabels: [optionLabel],
-          customNote: trimmedOther,
-        };
-      }
-
-      case 'multiple_choice': {
-        const selected = answer?.selectedOptions ?? [];
-        if (selected.length === 0) {
-          return {
-            groupId,
-            groupTitle,
-            itemId: item.id,
-            itemLabel,
-            isDualRole: false,
-            primaryRoleLabel,
-            primaryValueLabel: texts.notAnsweredLabel,
-            selectedOptionsLabels: [],
-            customNote: '',
-          };
-        }
-
-        const hasOther = selected.includes(OTHER_OPTION_VALUE);
-        const trimmedOther = hasOther ? (answer?.otherText ?? '').trim() : '';
-        const selectedOptionsLabels = selected.map((optionId) =>
-          optionId === OTHER_OPTION_VALUE ? texts.otherLabel : resolveChoiceLabel(optionId),
+          answer,
+          texts,
+          resolveChoiceLabel,
         );
-        const formattedLabels = selected.map((optionId) => {
-          if (optionId === OTHER_OPTION_VALUE) {
-            return trimmedOther.length > 0
-              ? `${texts.otherLabel}: ${trimmedOther}`
-              : texts.otherLabel;
-          }
-          return resolveChoiceLabel(optionId);
-        });
-
-        return {
+      case 'multiple_choice':
+        return this.buildMultipleChoiceRow(
           groupId,
           groupTitle,
-          itemId: item.id,
+          item,
           itemLabel,
-          isDualRole: false,
           primaryRoleLabel,
-          primaryValueLabel: formattedLabels.join(', '),
-          selectedOptionsLabels,
-          customNote: trimmedOther,
-        };
-      }
-
-      case 'restricted_text': {
-        const rawText = answer?.customText ?? '';
-        const isAnswered = rawText.trim().length > 0;
-        return {
+          answer,
+          texts,
+          resolveChoiceLabel,
+        );
+      case 'restricted_text':
+        return this.buildRestrictedTextRow(
           groupId,
           groupTitle,
-          itemId: item.id,
+          item,
           itemLabel,
-          isDualRole: false,
           primaryRoleLabel,
-          primaryValueLabel: isAnswered ? rawText : texts.notAnsweredLabel,
-          selectedOptionsLabels: [],
-          customNote: isAnswered ? rawText : '',
-        };
-      }
-
+          answer,
+          texts,
+        );
       case 'scale_matrix':
-        return {
+        return this.buildUnansweredRow(
           groupId,
           groupTitle,
-          itemId: item.id,
+          item.id,
           itemLabel,
-          isDualRole: false,
           primaryRoleLabel,
-          primaryValueLabel: texts.notAnsweredLabel,
-          selectedOptionsLabels: [],
-          customNote: '',
-        };
+          texts.notAnsweredLabel,
+        );
     }
   }
 }

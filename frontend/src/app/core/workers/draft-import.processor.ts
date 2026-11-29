@@ -115,6 +115,62 @@ async function readTextFromFile(file: File): Promise<string> {
   });
 }
 
+function validateSchemaVersionField(
+  rawSchemaVersion: unknown,
+  expectedSchemaVersion: string,
+  errors: string[],
+): void {
+  if (typeof rawSchemaVersion !== 'string' || rawSchemaVersion.trim().length === 0) {
+    errors.push('Missing or invalid "schemaVersion" field.');
+    return;
+  }
+
+  const actualMajor = extractMajorVersion(rawSchemaVersion);
+  const expectedMajor = extractMajorVersion(expectedSchemaVersion);
+  if (actualMajor === null || expectedMajor === null || actualMajor !== expectedMajor) {
+    errors.push(
+      `Incompatible schemaVersion "${rawSchemaVersion}" for expected version "${expectedSchemaVersion}".`,
+    );
+  }
+}
+
+function validateExportedAtField(rawExportedAt: unknown, errors: string[]): void {
+  if (typeof rawExportedAt !== 'string' || rawExportedAt.trim().length === 0) {
+    errors.push('Missing or invalid "exportedAt" field.');
+  }
+}
+
+function sanitizeAnswersObject(
+  rawAnswers: unknown,
+  errors: string[],
+): Record<string, ItemResponseValue> {
+  const validatedAnswers: Record<string, ItemResponseValue> = {};
+  if (!isPlainObject(rawAnswers)) {
+    errors.push('Missing or invalid "answers" object.');
+    return validatedAnswers;
+  }
+
+  for (const [itemId, value] of Object.entries(rawAnswers)) {
+    if (FORBIDDEN_KEYS.has(itemId) || itemId.trim().length === 0) {
+      continue;
+    }
+    if (!isPlainObject(value)) {
+      errors.push(`Invalid answer object for item "${itemId}".`);
+      continue;
+    }
+    const sanitized = sanitizeAnswerEntry(itemId, value, errors);
+    if (sanitized !== null) {
+      validatedAnswers[itemId] = sanitized;
+    }
+  }
+
+  return validatedAnswers;
+}
+
+function resolveDraftLanguage(rawLanguage: unknown): SupportedLanguage {
+  return rawLanguage === 'pt-BR' || rawLanguage === 'en-US' ? rawLanguage : 'pt-BR';
+}
+
 /**
  * Faz o parse do texto JSON bruto e valida sua estrutura e compatibilidade de versão principal do schema.
  */
@@ -141,44 +197,10 @@ export function parseAndValidateDraftContent(
   }
 
   const errors: string[] = [];
-
   const rawSchemaVersion = parsed['schemaVersion'];
-  if (typeof rawSchemaVersion !== 'string' || rawSchemaVersion.trim().length === 0) {
-    errors.push('Missing or invalid "schemaVersion" field.');
-  } else {
-    const actualMajor = extractMajorVersion(rawSchemaVersion);
-    const expectedMajor = extractMajorVersion(expectedSchemaVersion);
-    if (actualMajor === null || expectedMajor === null || actualMajor !== expectedMajor) {
-      errors.push(
-        `Incompatible schemaVersion "${rawSchemaVersion}" for expected version "${expectedSchemaVersion}".`,
-      );
-    }
-  }
-
-  const rawExportedAt = parsed['exportedAt'];
-  if (typeof rawExportedAt !== 'string' || rawExportedAt.trim().length === 0) {
-    errors.push('Missing or invalid "exportedAt" field.');
-  }
-
-  const rawAnswers = parsed['answers'];
-  const validatedAnswers: Record<string, ItemResponseValue> = {};
-  if (!isPlainObject(rawAnswers)) {
-    errors.push('Missing or invalid "answers" object.');
-  } else {
-    for (const [itemId, value] of Object.entries(rawAnswers)) {
-      if (FORBIDDEN_KEYS.has(itemId) || itemId.trim().length === 0) {
-        continue;
-      }
-      if (!isPlainObject(value)) {
-        errors.push(`Invalid answer object for item "${itemId}".`);
-        continue;
-      }
-      const sanitized = sanitizeAnswerEntry(itemId, value, errors);
-      if (sanitized !== null) {
-        validatedAnswers[itemId] = sanitized;
-      }
-    }
-  }
+  validateSchemaVersionField(rawSchemaVersion, expectedSchemaVersion, errors);
+  validateExportedAtField(parsed['exportedAt'], errors);
+  const validatedAnswers = sanitizeAnswersObject(parsed['answers'], errors);
 
   if (errors.length > 0) {
     return {
@@ -187,17 +209,13 @@ export function parseAndValidateDraftContent(
     };
   }
 
-  const rawLanguage = parsed['language'];
-  const language: SupportedLanguage =
-    rawLanguage === 'pt-BR' || rawLanguage === 'en-US' ? rawLanguage : 'pt-BR';
-
   return {
     valid: true,
     errors: [],
     draft: {
       schemaVersion: (rawSchemaVersion as string).trim(),
-      exportedAt: (rawExportedAt as string).trim(),
-      language,
+      exportedAt: (parsed['exportedAt'] as string).trim(),
+      language: resolveDraftLanguage(parsed['language']),
       answers: validatedAnswers,
     },
   };

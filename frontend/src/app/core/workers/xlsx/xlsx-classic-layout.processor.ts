@@ -28,6 +28,138 @@ function formatClassicDotCell(
   return { text: '○', styleId: XLSX_STYLES.CLASSIC_EMPTY_DOT };
 }
 
+interface ClassicGridWriter {
+  readonly setCell: (rowIdx: number, col: number, spec: XlsxCellSpec) => void;
+  readonly setRowHeight: (rowIdx: number, h: number) => void;
+  readonly mergeAndFill: (
+    rowIdx: number,
+    startCol: number,
+    endCol: number,
+    spec: Omit<XlsxCellSpec, 'col'>,
+  ) => void;
+}
+
+function resolveClassicTrackSubtitle(
+  group: XlsxGroupedRows,
+  texts: XlsxLayoutBuildContext['input']['texts'],
+  groupSchemaMap: ReadonlyMap<string, XlsxLayoutBuildContext['input']['schema']['groups'][number]>,
+  isScaleRow: (row: FlattenedChecklistRow) => boolean,
+): string | null {
+  const hasScaleRows = group.rows.some(isScaleRow);
+  const hasDualRoleColumns = group.rows.some((row) => row.isDualRole);
+  if (!hasDualRoleColumns && !hasScaleRows) {
+    return null;
+  }
+
+  const schemaGroup = groupSchemaMap.get(group.groupId);
+  const groupRoles = schemaGroup ? texts.roles[schemaGroup.rolePairId] : undefined;
+  const firstDualRow = group.rows.find((row) => row.isDualRole);
+  const primaryRole = groupRoles?.primary ?? firstDualRow?.primaryRoleLabel ?? '';
+  const secondaryRole = groupRoles?.secondary ?? firstDualRow?.secondaryRoleLabel ?? '';
+  const subtitle = hasDualRoleColumns ? `${primaryRole}, ${secondaryRole}` : primaryRole;
+  return subtitle.trim().length > 0 ? subtitle : null;
+}
+
+function appendClassicScaleRow(
+  writer: ClassicGridWriter,
+  rowIdx: number,
+  c0: number,
+  row: FlattenedChecklistRow,
+  scaleStyleByColor: ReadonlyMap<string, number>,
+): number {
+  const primaryDot = formatClassicDotCell(row.primaryColor, scaleStyleByColor);
+  writer.setCell(rowIdx, c0, { col: c0, value: primaryDot.text, styleId: primaryDot.styleId });
+
+  if (row.isDualRole) {
+    const secondaryDot = formatClassicDotCell(row.secondaryColor, scaleStyleByColor);
+    writer.setCell(rowIdx, c0 + 1, {
+      col: c0 + 1,
+      value: secondaryDot.text,
+      styleId: secondaryDot.styleId,
+    });
+  } else {
+    writer.setCell(rowIdx, c0 + 1, { col: c0 + 1, value: '', styleId: XLSX_STYLES.DEFAULT });
+  }
+
+  writer.setCell(rowIdx, c0 + 2, {
+    col: c0 + 2,
+    value: row.itemLabel,
+    styleId: XLSX_STYLES.CLASSIC_ITEM_LABEL,
+  });
+  writer.setRowHeight(rowIdx, estimateRowHeight(row.itemLabel, 33));
+  return rowIdx + 1;
+}
+
+function appendClassicTextRow(
+  writer: ClassicGridWriter,
+  rowIdx: number,
+  c0: number,
+  row: FlattenedChecklistRow,
+  notAnsweredLabel: string,
+): number {
+  const formattedText = formatNonScaleTextValue(row, notAnsweredLabel);
+  writer.mergeAndFill(rowIdx, c0, c0 + 2, {
+    value: `${row.itemLabel}:`,
+    styleId: XLSX_STYLES.CLASSIC_TEXT_LABEL,
+  });
+  writer.setRowHeight(rowIdx, estimateRowHeight(`${row.itemLabel}:`, 40));
+  let nextRow = rowIdx + 1;
+
+  writer.mergeAndFill(nextRow, c0, c0 + 2, {
+    value: formattedText,
+    styleId: XLSX_STYLES.CLASSIC_TEXT_VALUE,
+  });
+  writer.setRowHeight(nextRow, estimateRowHeight(formattedText, 40));
+  return nextRow + 1;
+}
+
+function appendClassicGroupToTrack(
+  writer: ClassicGridWriter,
+  startRow: number,
+  c0: number,
+  group: XlsxGroupedRows,
+  context: {
+    readonly texts: XlsxLayoutBuildContext['input']['texts'];
+    readonly groupSchemaMap: ReadonlyMap<
+      string,
+      XlsxLayoutBuildContext['input']['schema']['groups'][number]
+    >;
+    readonly scaleStyleByColor: ReadonlyMap<string, number>;
+    readonly isScaleRow: (row: FlattenedChecklistRow) => boolean;
+  },
+): number {
+  const groupTitle = context.texts.groups[group.groupId]?.title ?? group.groupTitle;
+  writer.mergeAndFill(startRow, c0, c0 + 2, {
+    value: groupTitle,
+    styleId: XLSX_STYLES.CLASSIC_CATEGORY_TITLE,
+  });
+  writer.setRowHeight(startRow, 23);
+  let r = startRow + 1;
+
+  const subtitle = resolveClassicTrackSubtitle(
+    group,
+    context.texts,
+    context.groupSchemaMap,
+    context.isScaleRow,
+  );
+  if (subtitle) {
+    writer.mergeAndFill(r, c0, c0 + 2, {
+      value: subtitle,
+      styleId: XLSX_STYLES.SUBTITLE_ITALIC,
+    });
+    writer.setRowHeight(r, 18);
+    r += 1;
+  }
+
+  for (const row of group.rows) {
+    r = context.isScaleRow(row)
+      ? appendClassicScaleRow(writer, r, c0, row, context.scaleStyleByColor)
+      : appendClassicTextRow(writer, r, c0, row, context.texts.notAnsweredLabel);
+  }
+
+  return r + 1;
+}
+
 /**
  * Processador dedicado ao layout **Clássico** minimalista no Excel:
  * zero preenchimentos de fundo, fontes pretas com cabeçalhos maiores em negrito,
@@ -154,82 +286,19 @@ export const classicXlsxLayoutProcessor: XlsxLayoutProcessor = {
     });
 
     const baseColumns = [1, 5, 9] as const;
+    const writer: ClassicGridWriter = { setCell, setRowHeight, mergeAndFill };
+    const groupContext = {
+      texts: input.texts,
+      groupSchemaMap,
+      scaleStyleByColor,
+      isScaleRow,
+    };
 
     trackGroups.forEach((groupsInTrack, tIdx) => {
       const c0 = baseColumns[tIdx];
       let r = 5;
-
       for (const group of groupsInTrack) {
-        const schemaGroup = groupSchemaMap.get(group.groupId);
-        const groupTitle = input.texts.groups[group.groupId]?.title ?? group.groupTitle;
-        const hasScaleRows = group.rows.some(isScaleRow);
-        const hasDualRoleColumns = group.rows.some((row) => row.isDualRole);
-        const groupRoles = schemaGroup ? input.texts.roles[schemaGroup.rolePairId] : undefined;
-        const firstDualRow = group.rows.find((row) => row.isDualRole);
-        const primaryRole = groupRoles?.primary ?? firstDualRow?.primaryRoleLabel ?? '';
-        const secondaryRole = groupRoles?.secondary ?? firstDualRow?.secondaryRoleLabel ?? '';
-
-        mergeAndFill(r, c0, c0 + 2, {
-          value: groupTitle,
-          styleId: XLSX_STYLES.CLASSIC_CATEGORY_TITLE,
-        });
-        setRowHeight(r, 23);
-        r += 1;
-
-        if (hasDualRoleColumns || hasScaleRows) {
-          const subtitle = hasDualRoleColumns ? `${primaryRole}, ${secondaryRole}` : primaryRole;
-          if (subtitle.trim().length > 0) {
-            mergeAndFill(r, c0, c0 + 2, {
-              value: subtitle,
-              styleId: XLSX_STYLES.SUBTITLE_ITALIC,
-            });
-            setRowHeight(r, 18);
-            r += 1;
-          }
-        }
-
-        for (const row of group.rows) {
-          if (isScaleRow(row)) {
-            const primaryDot = formatClassicDotCell(row.primaryColor, scaleStyleByColor);
-            setCell(r, c0, { col: c0, value: primaryDot.text, styleId: primaryDot.styleId });
-
-            if (row.isDualRole) {
-              const secondaryDot = formatClassicDotCell(row.secondaryColor, scaleStyleByColor);
-              setCell(r, c0 + 1, {
-                col: c0 + 1,
-                value: secondaryDot.text,
-                styleId: secondaryDot.styleId,
-              });
-            } else {
-              setCell(r, c0 + 1, { col: c0 + 1, value: '', styleId: XLSX_STYLES.DEFAULT });
-            }
-
-            setCell(r, c0 + 2, {
-              col: c0 + 2,
-              value: row.itemLabel,
-              styleId: XLSX_STYLES.CLASSIC_ITEM_LABEL,
-            });
-            setRowHeight(r, estimateRowHeight(row.itemLabel, 33));
-            r += 1;
-          } else {
-            const formattedText = formatNonScaleTextValue(row, input.texts.notAnsweredLabel);
-            mergeAndFill(r, c0, c0 + 2, {
-              value: `${row.itemLabel}:`,
-              styleId: XLSX_STYLES.CLASSIC_TEXT_LABEL,
-            });
-            setRowHeight(r, estimateRowHeight(`${row.itemLabel}:`, 40));
-            r += 1;
-
-            mergeAndFill(r, c0, c0 + 2, {
-              value: formattedText,
-              styleId: XLSX_STYLES.CLASSIC_TEXT_VALUE,
-            });
-            setRowHeight(r, estimateRowHeight(formattedText, 40));
-            r += 1;
-          }
-        }
-
-        r += 1;
+        r = appendClassicGroupToTrack(writer, r, c0, group, groupContext);
       }
     });
 
