@@ -6,6 +6,7 @@ using SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations;
 using SmartCoreHub.Core.SDK.Service.API.DI.Documentation.Options;
 using SmartCoreHub.Core.SDK.Service.API.DI.Health.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Hosting.Extensions;
+using SmartCoreHub.Core.SDK.Service.API.Middleware;
 
 namespace KinkConsentManager.Core.Service.API.DI;
 
@@ -24,7 +25,10 @@ public static class WebApplicationExtensions
     {
         ArgumentNullException.ThrowIfNull(app);
 
+        // Inclui ForwardedHeaders, HttpsRedirection, Routing, LocalizationHeaderCulture,
+        // CorrelationId, GlobalException, SecurityHeadersMiddleware (SecurityMiddlewareExtensions) e ApiPerformance.
         app.UseSdkNetworkAndCrossCutting();
+        app.UseMiddleware<RequestSizeLimitMiddleware>(1L * 1024 * 1024);
 
         var docs = app.Services.GetService<OpenApiDocumentationOptions>()
             ?? KinkConsentManagerDocumentationOptions.Branding.CreateDocumentation(app.Configuration);
