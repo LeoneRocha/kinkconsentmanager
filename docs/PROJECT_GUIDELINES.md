@@ -184,7 +184,7 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
 
 - Endpoints `/health` e `/ready` sem dados sensíveis; OpenAPI/Swagger ativo; CORS + rate limiting (`PerformanceTuning`).
 - Segredos apenas via ambiente / Key Vault (`TokenConfigurations__Secret`, `SecuritySettings__AesGcmSettings__Key`, connection string).
-- **EF Core:** preferir `AsNoTracking` / `AsNoTrackingWithIdentityResolution` em leituras; manter tracking apenas onde `Remove`/`Update` de entidade anexada exige identidade.
+- **EF Core:** preferir `AsNoTracking` / `AsNoTrackingWithIdentityResolution` em leituras puras; manter tracking em read-modify-write quando houver concurrency token (ex.: `UserKinkCheclist.Version`) ou `Remove`/`Update` in-place.
 - **Cache de share:** usar `ISharedChecklistCacheService` (não o repositório); invalidar em upsert/revoke/regenerate/delete; TTL via `ChecklistSharing__Cache__ExpirationMinutes`. Repositório permanece apenas para persistência EF.
 - **Sonar / DI:** isolar escopo em `backend/sonar-project.properties`; agrupar dependências excessivas em `*Dependencies` / `DependenciesCollection` (ex.: `AuthenticationServiceDependencies`); preferir `Assert.Multiple` / `EnterMultipleScope` e `[GeneratedRegex]` nos testes e utilitários.
 - Testes NUnit cobrindo contratos, repositórios, serviços e integração HTTP.

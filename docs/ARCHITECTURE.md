@@ -179,7 +179,7 @@ flowchart TD
 > **Status Atual:** **Implementado** — Auth, sync criptografado de checklist e share público com cache Memory. Detalhes em [`docs/Backend/`](./Backend/) e variáveis em [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 
 - **Camadas:** `APIs/KinkConsentManager.API` (host, controllers v1) + `Core` (`Domain` / `Infrastructure` / `Service`) com CQRS MediatR, FluentValidation multi-idioma e Mapperly.
-- **Persistência:** EF Core 9 + Npgsql no schema `kink_consent`; leituras com `AsNoTracking` / `AsNoTrackingWithIdentityResolution`; mutações que exigem tracking (delete/revoke) mantêm tracking.
+- **Persistência:** EF Core 9 + Npgsql no schema `kink_consent`; `GetByShareTokenAsync` usa `AsNoTrackingWithIdentityResolution` (somente leitura); `GetByUserKinkIdAsync` mantém tracking porque `Version` é concurrency token e o fluxo é read-modify-write; delete carrega com tracking para `Remove`.
 - **Segurança em repouso:** `ChecklistProtection` (Zstd + AES-256-GCM); JWT HS512; Data Protection; rate limiting e CORS via `PerformanceTuning` / `Cors`.
 - **Cache de share:** `ISharedChecklistCacheService` (`SharedChecklistCacheService`) sobre `CacheConfig` / `ChecklistSharing:Cache`; repositório só acessa o banco; `UserKinkChecklistService` orquestra TryGet/Set/Invalidate.
 - **Qualidade:** NUnit 4 + AwesomeAssertions; Sonar isolado em `backend/sonar-project.properties` (separado do frontend no monorepo).
