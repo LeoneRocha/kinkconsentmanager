@@ -80,15 +80,17 @@ public sealed class UserKinkChecklistServiceTests
 
         _serviceProvider = services.BuildServiceProvider();
 
-        _sut = new UserKinkChecklistService(
+        var persistence = new UserKinkChecklistPersistenceDependencies(
             _repositoryMock.Object,
             _sharedChecklistCacheMock.Object,
-            _loggerMock.Object,
-            _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
-            _serviceProvider.GetRequiredService<IValidationMessageService>(),
-            _serviceProvider.GetRequiredService<IErrorGetLocalizationService>(),
             _serviceProvider.GetRequiredService<IChecklistPayloadProtector>(),
             _serviceProvider.GetRequiredService<IChecklistCompletionService>());
+        var validation = new UserKinkChecklistValidationDependencies(
+            _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
+            _serviceProvider.GetRequiredService<IValidationMessageService>(),
+            _serviceProvider.GetRequiredService<IErrorGetLocalizationService>());
+
+        _sut = new UserKinkChecklistService(persistence, validation, _loggerMock.Object);
     }
 
     [TearDown]

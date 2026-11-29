@@ -6,7 +6,7 @@
 **Solução:** [KinkConsentManager.sln](../../../backend/KinkConsentManager.sln)  
 **Governança Centralizada:** [backend/Directory.Packages.props](../../../backend/Directory.Packages.props)  
 **Guias Relacionados:** [GuiaAtualizacaoPacotes-KinkConsentManager.md](./GuiaAtualizacaoPacotes-KinkConsentManager.md) · [GuiaGenericoAtualizacaoPacotes.md](./GuiaGenericoAtualizacaoPacotes.md) · [Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md](./Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md)  
-**Ciclo Homologado Vigente:** [2026-11-20-ConjuntoHomologado.md](./2026-11-20-ConjuntoHomologado.md)  
+**Ciclo Homologado Vigente:** [2026-11-29-ConjuntoHomologado.md](./2026-11-29-ConjuntoHomologado.md)  
 
 ---
 
@@ -45,7 +45,7 @@ flowchart TD
 
 | ID | Domínio | Versão Fixada | Latest típico no NuGet | Tipo | Causa Primária | Impacto se Forçado |
 | :---: | :--- | :---: | :---: | :---: | :--- | :--- |
-| **TRV-01** | `Microsoft.EntityFrameworkCore.*`<br>`Npgsql.EntityFrameworkCore.PostgreSQL` | `9.0.23`<br>`9.0.4` | `11.0.0`<br>`11.0.0` | Grafo + alinhamento SDK | SDK e stack homologados em EF 9; bump 10/11 exige ciclo conjunto | Restore/runtime quebrados; migrations drift |
+| **TRV-01** | `Microsoft.EntityFrameworkCore.*`<br>`Npgsql.EntityFrameworkCore.PostgreSQL` | `9.0.23`<br>`9.0.4` | `11.0.0` / também `10.0.15`<br>`11.0.0` / também `10.0.4` | Grafo + alinhamento SDK | SDK `20261120.2351.0` declara EF **9.0.23**; `9.0.23`/`9.0.4` já são teto da linha 9.x | Restore/runtime quebrados; migrations drift |
 | **TRV-02** | MediatR (transitivo via SDK) | `12.5.x` (OSS) | `15.x` comercial | Licenciamento | MediatR 13+ Lucky Penny | Compliance / LicenseKey |
 | **TRV-03** | `NUnit` / `NUnit.Analyzers` | `4.6.1` / `4.15.0` | `5.0.0` | Breaking change | `NUnit2059` em `ThrowsAsync` não awaited | Erros de compilação na suíte |
 | **TRV-04** | xUnit / MTP | *não usado* | xUnit 4 / MTP v2 | Escopo arquitetural | Stack exclusiva NUnit + VSTest | Complexidade de runner/CI sem ganho |
@@ -60,17 +60,19 @@ flowchart TD
 
 ### 3.1 TRV-01: EF Core 9.0.23 + Npgsql 9.0.4
 
-**Contexto:** Persistência única PostgreSQL/Supabase via `KinkConsentManagerDbContext` e `Npgsql.EntityFrameworkCore.PostgreSQL`. O `SmartCoreHub.Core.SDK` está alinhado a EF 9.
+**Contexto:** Persistência única PostgreSQL/Supabase via `KinkConsentManagerDbContext` e `Npgsql.EntityFrameworkCore.PostgreSQL`. O `SmartCoreHub.Core.SDK` **20261120.2351.0** declara no `.nuspec` `Microsoft.EntityFrameworkCore` / `Relational` **`9.0.23`**.
 
-**Estado homologado:**
-- `Microsoft.EntityFrameworkCore*` → `9.0.23`
-- `Npgsql.EntityFrameworkCore.PostgreSQL` → `9.0.4`
+**Estado homologado (já no teto 9.x):**
+- `Microsoft.EntityFrameworkCore*` → `9.0.23` (último patch 9.x; **não** há 9.0.24+)
+- `Npgsql.EntityFrameworkCore.PostgreSQL` → `9.0.4` (último patch 9.x)
+
+**Por que não subir para EF 10.0.15 neste ciclo:** o SDK corporativo ainda não publica suporte a EF 10; forçar `10.0.15` conflitaria com o grafo pinado do SDK (TRV-10).
 
 **Destrave:**
 - [ ] SDK publicar suporte oficial a EF 10/11 **ou** ciclo RFC com validação completa.
-- [ ] Atualizar Bloco B no CPM em conjunto.
+- [ ] Atualizar Bloco B no CPM em conjunto (EF + Npgsql na mesma major).
 - [ ] Migration temporária com `Up`/`Down` vazios.
-- [ ] `dotnet test` 245/245 + smoke da API.
+- [ ] `dotnet test` 248/248 + smoke da API.
 
 ---
 
@@ -91,7 +93,7 @@ flowchart TD
 **Destrave:**
 - [ ] Auditar todos os `Assert.ThrowsAsync` sem `await`.
 - [ ] Preferir `await act.Should().ThrowAsync<T>()`.
-- [ ] Elevar `NUnit` → `5.0.0` e revalidar 245 testes + Coverlet no CI.
+- [ ] Elevar `NUnit` → `5.0.0` e revalidar 248 testes + Coverlet no CI.
 
 ---
 
@@ -123,7 +125,7 @@ Ver [Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md](./Analise-StackTeste
 
 ### 3.7 TRV-10: Pin SmartCoreHub.Core.SDK `20261120.2351.0`
 
-**Regra:** Elevar o SDK somente com changelog revisado, restore limpo, build Release e 245 testes. Documentar no Conjunto Homologado o delta de versão.
+**Regra:** Elevar o SDK somente com changelog revisado, restore limpo, build Release e 248 testes. Documentar no Conjunto Homologado o delta de versão.
 
 ---
 

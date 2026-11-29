@@ -9,7 +9,7 @@
 **Guia-Base Genérico:** [GuiaGenericoAtualizacaoPacotes.md](./GuiaGenericoAtualizacaoPacotes.md)  
 **Matriz de Travas:** [TravasTecnologicas-Conflitos-BreakingChanges.md](./TravasTecnologicas-Conflitos-BreakingChanges.md)  
 **Análise de Stack de Testes:** [Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md](./Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md)  
-**Ciclo Homologado de Referência:** [2026-11-20-ConjuntoHomologado.md](./2026-11-20-ConjuntoHomologado.md)  
+**Ciclo Homologado de Referência:** [2026-11-29-ConjuntoHomologado.md](./2026-11-29-ConjuntoHomologado.md)  
 **Data:** 2026-11-29  
 
 ---
@@ -22,7 +22,7 @@ Padronizar a rotina de atualização de dependências no **KinkConsentManager Ba
 2. **Alinhamento ao SmartCoreHub.Core.SDK:** O Core consome o SDK via NuGet; bumps de EF Core, MediatR e primitivas devem respeitar o grafo do SDK pinado.
 3. **Persistência PostgreSQL / Supabase:** EF Core 9 + Npgsql; migrations em `Infrastructure/Migrations/PostgreSql` sem DDL acidental.
 4. **Mapeamento OSS (Mapperly):** Manter `Riok.Mapperly` + `MapperlySmartCoreHubMapperAdapter` — **nunca** introduzir AutoMapper.
-5. **Suíte de Testes NUnit 4:** 100% de sucesso nos **245** testes (209 Core + 36 API), Coverlet e CI (Azure DevOps / GitLab / GitHub).
+5. **Suíte de Testes NUnit 4:** 100% de sucesso nos **248** testes (212 Core + 36 API), Coverlet e CI (Azure DevOps / GitLab / GitHub).
 6. **Frontend companion (quando no ciclo monorepo):** Validar build/test do frontend se o ciclo incluir pacotes compartilhados de pipeline.
 
 ---
@@ -40,7 +40,7 @@ flowchart TD
         Domain["Domain/"]
         Infra["Infrastructure/\n(EF Core 9.0.23 + Npgsql 9.0.4)"]
         Service["Service/\n(CQRS via SDK MediatRAdapter,\nMapperly, JWT, DI)"]
-        CoreTests["KinkConsentManager.Core.Tests\n(209 — NUnit 4)"]
+        CoreTests["KinkConsentManager.Core.Tests\n(212 — NUnit 4)"]
     end
 
     subgraph NuGet["3. SmartCoreHub.Core.SDK"]
@@ -67,8 +67,8 @@ flowchart TD
 | Projeto | Caminho | Tipo | TFM | Pack? | Suíte de Testes |
 | ------- | ------- | ---- | --- | ----- | --------------- |
 | **KinkConsentManager.API** | `backend/APIs/KinkConsentManager.API/` | Web API | `net10.0` | Não | API.Tests (36) |
-| **KinkConsentManager.API.Tests** | `backend/APIs/KinkConsentManager.API.Tests/` | Test | `net10.0` | Não | Controllers + Integration |
-| **KinkConsentManager.Core** | `backend/Core/KinkConsentManager.Core/` | Class Library | `net10.0` | Não | Core.Tests (209) |
+| **KinkConsentManager.API.Tests** | `backend/APIs/KinkConsentManager.API.Tests/` | Test | `net10.0` | Não | Controllers + Integration (36) |
+| **KinkConsentManager.Core** | `backend/Core/KinkConsentManager.Core/` | Class Library | `net10.0` | Não | Core.Tests (212) |
 | **KinkConsentManager.Core.Tests** | `backend/Core/KinkConsentManager.Core.Tests/` | Test | `net10.0` | Não | Domain / Infra / Service |
 
 ---
@@ -87,7 +87,7 @@ Alinhados no patch **10.0.15** (não subir para `11.0.0` sem upgrade de runtime)
 
 ### Bloco B — Persistência (EF Core 9 + Npgsql — TRV-01)
 > [!IMPORTANT]
-> **TRV-01:** Família `Microsoft.EntityFrameworkCore.*` fixada em **`9.0.23`** e `Npgsql.EntityFrameworkCore.PostgreSQL` em **`9.0.4`**, alinhada ao `SmartCoreHub.Core.SDK`. Não elevar para EF 10/11 enquanto o SDK e o provedor não estiverem homologados juntos.
+> **TRV-01:** Família `Microsoft.EntityFrameworkCore.*` fixada em **`9.0.23`** (último patch 9.x) e `Npgsql.EntityFrameworkCore.PostgreSQL` em **`9.0.4`** (último patch 9.x), alinhada ao `SmartCoreHub.Core.SDK` (`Microsoft.EntityFrameworkCore` **9.0.23** no `.nuspec`). **Não** elevar para EF `10.0.15` / `11.0.0` enquanto o SDK não publicar suporte homologado.
 
 ### Bloco C — OpenAPI, Logging
 - `Swashbuckle.AspNetCore` / `Annotations` (**`10.3.1`** — TRV-08; Swashbuckle 11 conflita com OpenApi 10.x)
@@ -151,10 +151,10 @@ dotnet test KinkConsentManager.sln -c Release --no-build `
   -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover
 ```
 
-**Baseline esperado:**
-- `KinkConsentManager.Core.Tests`: **209** aprovados
+**Baseline esperado (`2026-11-29`):**
+- `KinkConsentManager.Core.Tests`: **212** aprovados
 - `KinkConsentManager.API.Tests`: **36** aprovados
-- **Total: 245 / 245 (100%)**
+- **Total: 248 / 248 (100%)**
 
 ---
 
@@ -197,10 +197,10 @@ Imagens base: `mcr.microsoft.com/dotnet/aspnet:10.0` e `sdk:10.0`.
 
 - [ ] `dotnet restore` sem `NU1107`/`NU1202`/`NU1109`.
 - [ ] `dotnet build -c Release` com 0 erros.
-- [ ] `dotnet test` com **245/245** aprovados.
+- [ ] `dotnet test` com **248/248** aprovados.
 - [ ] Travas aplicáveis preservadas (TRV-01 EF9/Npgsql, TRV-02 MediatR via SDK, TRV-03 NUnit 4, TRV-08 Swashbuckle 10, TRV-09 Mapperly, TRV-10 pin SDK).
 - [ ] Sem introdução de AutoMapper / xUnit / MediatR 13+ direto.
-- [ ] Documento `<AAAA-MM>-ConjuntoHomologado.md` atualizado.
+- [ ] Documento `<AAAA-MM-DD>-ConjuntoHomologado.md` atualizado (vigente: [2026-11-29-ConjuntoHomologado.md](./2026-11-29-ConjuntoHomologado.md)).
 
 ---
 
@@ -220,7 +220,8 @@ dotnet test KinkConsentManager.sln -c Release
 
 ## 8. Referências Internas
 
-- [2026-11-20-ConjuntoHomologado.md](./2026-11-20-ConjuntoHomologado.md)
+- [2026-11-29-ConjuntoHomologado.md](./2026-11-29-ConjuntoHomologado.md)
+- [2026-11-20-ConjuntoHomologado.md](./2026-11-20-ConjuntoHomologado.md) (histórico)
 - [TravasTecnologicas-Conflitos-BreakingChanges.md](./TravasTecnologicas-Conflitos-BreakingChanges.md)
 - [GuiaGenericoAtualizacaoPacotes.md](./GuiaGenericoAtualizacaoPacotes.md)
 - [Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md](./Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md)

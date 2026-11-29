@@ -113,6 +113,17 @@ As versões vivas constam em [frontend/package.json](../frontend/package.json), 
 | Conjunto Homologado Frontend (`2026-11-29`) | [2026-11-29-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) |
 | Conjunto Homologado Frontend (histórico `2026-11-22`) | [2026-11-22-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-22-ConjuntoHomologado-Frontend.md) |
 
+### Backend — Pacotes e Baseline Homologado (`docs/Backend/UpdatePackages/`)
+
+| Tema | Documento |
+| ---- | --------- |
+| Atualização de Pacotes Backend (Guia Genérico) | [GuiaGenericoAtualizacaoPacotes.md](./Backend/UpdatePackages/GuiaGenericoAtualizacaoPacotes.md) |
+| Atualização de Pacotes (KinkConsentManager Backend) | [GuiaAtualizacaoPacotes-KinkConsentManager.md](./Backend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManager.md) |
+| Travas Tecnológicas / Breaking Changes | [TravasTecnologicas-Conflitos-BreakingChanges.md](./Backend/UpdatePackages/TravasTecnologicas-Conflitos-BreakingChanges.md) |
+| Análise Stack NUnit / MTP | [Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md](./Backend/UpdatePackages/Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md) |
+| Conjunto Homologado Backend (`2026-11-29`) | [2026-11-29-ConjuntoHomologado.md](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
+| Conjunto Homologado Backend (histórico `2026-11-20`) | [2026-11-20-ConjuntoHomologado.md](./Backend/UpdatePackages/2026-11-20-ConjuntoHomologado.md) |
+
 ### Infraestrutura, Testes, CI/CD e Qualidade (`frontend/`, `ci-cd/` e `.devcontainer/`)
 
 | Recurso | Arquivo |

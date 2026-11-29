@@ -2,7 +2,7 @@
 
 **Documento:** Guia operacional específico da suíte de testes e cobertura backend  
 **Solução:** [KinkConsentManager.sln](../../../backend/KinkConsentManager.sln)  
-**Total de Testes:** **245 testes automatizados** (209 Core + 36 API)  
+**Total de Testes:** **248 testes automatizados** (212 Core + 36 API) — baseline [2026-11-29-ConjuntoHomologado.md](../UpdatePackages/2026-11-29-ConjuntoHomologado.md)  
 **Configuração Central de Asserções:** [backend/build/TestAssertions.props](../../../backend/build/TestAssertions.props)  
 **Configuração Sonar:** exclusões no CI (`ci-cd/azure-devops/azure-pipelines.yml`, `ci-cd/gitlab/.gitlab-ci.yml`)  
 **Guia-Base Genérico:** [Diretrizes-Coverage-Backend-Generico.md](./Diretrizes-Coverage-Backend-Generico.md)  
@@ -10,14 +10,14 @@
 
 ---
 
-## 1. Mapa Consolidado da Suíte de Testes (245 Testes)
+## 1. Mapa Consolidado da Suíte de Testes (248 Testes)
 
 A suíte de testes do **KinkConsentManager Backend** é composta por **2 projetos de teste**, ambos em **NUnit 4**:
 
 ```mermaid
 flowchart TD
-    subgraph TestSuite["Suíte de Testes Automatizados Backend (245 Testes)"]
-        T1["KinkConsentManager.Core.Tests\n(209 testes — NUnit 4)\nDomain / Infrastructure / Service"]
+    subgraph TestSuite["Suíte de Testes Automatizados Backend (248 Testes)"]
+        T1["KinkConsentManager.Core.Tests\n(212 testes — NUnit 4)\nDomain / Infrastructure / Service"]
         T2["KinkConsentManager.API.Tests\n(36 testes — NUnit 4)\nControllers + Integration HTTP"]
     end
 ```
@@ -26,9 +26,9 @@ flowchart TD
 
 | Projeto de Teste | Caminho | Framework | Qtd Testes | Foco Principal |
 | ---------------- | ------- | --------- | ---------- | -------------- |
-| **KinkConsentManager.Core.Tests** | `backend/Core/KinkConsentManager.Core.Tests/` | NUnit 4 | **209** | Validators FluentValidation, repositórios EF, serviços (Auth, Checklist, JWT), Mapperly adapter, proteção de payload, DI graph |
+| **KinkConsentManager.Core.Tests** | `backend/Core/KinkConsentManager.Core.Tests/` | NUnit 4 | **212** | Validators FluentValidation, repositórios EF, serviços (Auth, Checklist, JWT), Mapperly adapter, proteção de payload, DI graph |
 | **KinkConsentManager.API.Tests** | `backend/APIs/KinkConsentManager.API.Tests/` | NUnit 4 | **36** | Controllers REST (Auth, Checklists, Shared), integração HTTP (`CustomWebApplicationFactory` + EF InMemory), segurança e performance |
-| **TOTAL CONSOLIDADO** | — | — | **245** | Unitários + integração sem Docker |
+| **TOTAL CONSOLIDADO** | — | — | **248** | Unitários + integração sem Docker |
 
 ### 1.2 Áreas Cobertas no Core.Tests
 
@@ -101,7 +101,7 @@ Ao executar testes em paralelo que tocam arquivos `.resx` / localization:
 ```powershell
 cd c:\git\kinkconsentmanager\backend
 
-# 1. Build + todos os 245 testes
+# 1. Build + todos os 248 testes
 dotnet build KinkConsentManager.sln -c Release
 dotnet test KinkConsentManager.sln -c Release --no-build
 
@@ -127,7 +127,7 @@ dotnet test Core/KinkConsentManager.Core.Tests/KinkConsentManager.Core.Tests.csp
 
 ## 5. Checklist de Homologação de Testes
 
-- [ ] Todos os **245 testes** executando e passando em modo Release.
+- [ ] Todos os **248 testes** executando e passando em modo Release.
 - [ ] Novos testes no padrão tripartite `Metodo_Cenario_Resultado` em inglês.
 - [ ] Comentários `// Cenário:` e `// Objetivo:` em português acima de cada método.
 - [ ] Seções `// Arrange`, `// Act`, `// Assert` demarcadas explicitamente.

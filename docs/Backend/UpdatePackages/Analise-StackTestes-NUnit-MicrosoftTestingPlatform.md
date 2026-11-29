@@ -34,7 +34,8 @@ O backend **KinkConsentManager** utiliza **exclusivamente NUnit 4** (`4.6.1`) co
 | `coverlet.collector` / `coverlet.msbuild` | `10.1.1` | Cobertura |
 | `Microsoft.AspNetCore.Mvc.Testing` | `10.0.15` | `WebApplicationFactory` (API.Tests) |
 
-**Baseline:** **245** testes (209 Core + 36 API), 100% NUnit.
+**Baseline (`2026-11-29`):** **248** testes (212 Core + 36 API), 100% NUnit.  
+**Ciclo Homologado:** [2026-11-29-ConjuntoHomologado.md](./2026-11-29-ConjuntoHomologado.md)
 
 ---
 

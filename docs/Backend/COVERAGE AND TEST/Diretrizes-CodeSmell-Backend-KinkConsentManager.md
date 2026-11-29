@@ -56,10 +56,11 @@ flowchart TD
 
 ### 2.1 Padrão `DependenciesCollection` contra `csharpsquid:S107` (Muitos Parâmetros no Construtor)
 
-Serviços de orquestração (ex.: `AuthenticationService` com 13 dependências injetadas) disparam `S107`. O projeto já consome as extensões do SDK em `SmartCoreHub.Core.SDK.Service.DependenciesCollection.Extensions`.
+Serviços de orquestração (ex.: `AuthenticationService` e `UserKinkChecklistService`) disparam `S107` quando o construtor ultrapassa 7 parâmetros. O projeto já consome as extensões do SDK em `SmartCoreHub.Core.SDK.Service.DependenciesCollection.Extensions`.
 
 - **Problema:** Construtor com 8+ parâmetros (DI Explosion).
-- **Solução Arquitetural Homologada:** Agrupar dependências coesas em classes `*Dependencies` / collections do SDK (validators + localization, repositórios + transactions, etc.) e injetar a coleção agregada.
+- **Solução Arquitetural Homologada:** Agrupar dependências coesas em classes `*Dependencies` / collections do SDK (validators + localization, repositórios + cache + proteção, etc.) e injetar a coleção agregada.
+  - Exemplos: `AuthenticationPersistenceDependencies` / `AuthenticationSecurityDependencies` / `AuthenticationValidationDependencies`; `UserKinkChecklistPersistenceDependencies` / `UserKinkChecklistValidationDependencies`.
 - **Regra:** Nunca suprimir `S107` com `#pragma`; sempre adotar ou estender collections de dependências.
 
 ---
@@ -158,14 +159,14 @@ dotnet test KinkConsentManager.sln -c Release `
   -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover
 ```
 
-- **Critério de Aceite:** 100% de aprovação nos **2** projetos de teste (**245** testes: 209 Core + 36 API).
+- **Critério de Aceite:** 100% de aprovação nos **2** projetos de teste (**248** testes: 212 Core + 36 API).
 
 ---
 
 ## 5. Checklist de Homologação
 
 - [ ] `dotnet build KinkConsentManager.sln -c Release` conclui com 0 erros.
-- [ ] Todos os **245** testes automatizados aprovados (NUnit 4).
+- [ ] Todos os **248** testes automatizados aprovados (NUnit 4).
 - [ ] Contrato `ISmartCoreHubMapper` preservado via `MapperlySmartCoreHubMapperAdapter` (sem AutoMapper).
 - [ ] Padrão `DependenciesCollection` / Parameter Object usado para mitigar `S107` quando necessário.
 - [ ] Exclusões Sonar/Coverlet não ampliadas indevidamente.

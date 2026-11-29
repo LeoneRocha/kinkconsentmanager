@@ -126,7 +126,7 @@ kinkconsentmanager/
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |
 | Runtime Verificado | Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0` |
-| **Backend** | .NET 10, `SmartCoreHub.Core.SDK`, EF Core 9 + Npgsql/Supabase, NUnit 4, Sonar (`backend/sonar-project.properties`) |
+| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` `20261120.2351.0`, EF Core **`9.0.23`** + Npgsql **`9.0.4`**, NUnit 4 (**248** testes), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
 
 ### 2.4 Escopo Funcional V1 vs. Roadmap V2+
 
@@ -377,4 +377,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 | [GuiaGenericoAtualizacaoPacotesFrontend.md](./Frontend/UpdatePackages/GuiaGenericoAtualizacaoPacotesFrontend.md) | Processo genérico de governança e atualização de pacotes npm |
 | [GuiaAtualizacaoPacotes-KinkConsentManagerUI.md](./Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md) | Procedimento operacional de atualização de blocos Angular/Material/Jest no projeto |
 | [2026-11-29-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) | Baseline homologado de versões, build prod, testes Jest e `npm audit` |
+| [GuiaAtualizacaoPacotes-KinkConsentManager.md](./Backend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManager.md) | Procedimento CPM/NuGet do backend (.NET 10) |
+| [TravasTecnologicas-Conflitos-BreakingChanges.md](./Backend/UpdatePackages/TravasTecnologicas-Conflitos-BreakingChanges.md) | Travas TRV-01..11 (EF 9, MediatR via SDK, NUnit 4, Swashbuckle 10) |
+| [2026-11-29-ConjuntoHomologado.md](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) | Baseline homologado backend (EF `9.0.23`, 248 testes NUnit) |
 | [frontend/README.md](../frontend/README.md) | Guia rápido do pacote Angular CLI e comandos locais |

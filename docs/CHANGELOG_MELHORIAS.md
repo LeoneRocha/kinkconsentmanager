@@ -189,23 +189,32 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
-## 10. Backend V2, Qualidade Sonar e Cache de Share (`2026-11-29`)
+## 10. Atualização / Revalidação de Pacotes Backend (`2026-11-29`)
 
-### 10.1 API .NET 10 — Auth, Sync e Compartilhamento Público
+- **Inventário CPM:** `dotnet list package --outdated` só reportou majors retidas (AspNetCore/Serilog `11.0.0`, EF/Npgsql `11.0.0`, NUnit `5.0.0`); **nenhum patch seguro pendente** em `Directory.Packages.props`.
+- **EF Core:** mantido em **`9.0.23`** + Npgsql **`9.0.4`** — teto da linha 9.x e pin explícito do `SmartCoreHub.Core.SDK 20261120.2351.0` (não foi possível subir para EF `10.0.15`/`11.0.0` sem ciclo de SDK).
+- **Validação:** `dotnet build -c Release` 0 erros/0 avisos; `dotnet test` **248/248** (212 Core + 36 API); `dotnet list package --vulnerable --include-transitive` **0**.
+- **Evidência:** [2026-11-29-ConjuntoHomologado.md](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md).
+
+---
+
+## 11. Backend V2, Qualidade Sonar e Cache de Share (`2026-11-29`)
+
+### 11.1 API .NET 10 — Auth, Sync e Compartilhamento Público
 - **Backend ativo em `backend/`:** solução `KinkConsentManager.sln` (.NET 10) com API REST v1 (Auth JWT HS512, upsert/get checklist criptografado, generate/revoke share token e rota pública `[AllowAnonymous]` por token).
 - **Privacidade em repouso:** `AnswersJson` comprimido (Zstd) + AES-256-GCM via `ChecklistProtection` / `SmartCoreHub.Core.SDK`.
 - **Variáveis de ambiente:** mapeamento completo App Service ↔ `appsettings.json` em [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md), incluindo `CacheConfig`, `ChecklistSharing:Cache` e `PerformanceTuning`.
 
-### 10.2 Cache em Memória do Share Público
+### 11.2 Cache em Memória do Share Público
 - **`ICacheService` (provider Memory)** via `AddSdkCachingFromConfiguration` e seção `CacheConfig`.
 - **`ISharedChecklistCacheService`:** serviço dedicado (`SharedChecklistCacheService`) para TryGet/Set/Invalidate; repositório só consulta o banco; `UserKinkChecklistService` orquestra o cache.
 - **`ChecklistSharing:Cache`:** `Enabled` + `ExpirationMinutes` (padrão `5`); chave `checklist:share:{token}`; invalidação em upsert / revoke / regenerate / delete.
 - Entrada serializável `SharedChecklistCacheEntry` (evita cache de entidades EF rastreadas).
 
-### 10.3 EF Core — `AsNoTracking` / `AsNoTrackingWithIdentityResolution`
+### 11.3 EF Core — `AsNoTracking` / `AsNoTrackingWithIdentityResolution`
 - Leituras de repositório passam a usar `AsNoTracking` (ou `AsNoTrackingWithIdentityResolution` em grafos); deletes/revokes mantêm tracking onde o EF exige identidade.
 
-### 10.4 Sonar Monorepo e Redução de Code Smells
+### 11.4 Sonar Monorepo e Redução de Code Smells
 - **Escopos isolados:** `frontend/sonar-project.properties` e `backend/sonar-project.properties` com `projectBaseDir` / `sources` separados no CI (Azure DevOps, GitHub, GitLab).
 - **Frontend:** redução de complexidade cognitiva e excesso de parâmetros em workers (`draft-import`, `pdf-*`, `xlsx-*`, flatten) via extração de funções e objetos de parâmetros.
-- **Backend:** smells Sonar (S3776, S107, etc.) mitigados com `DependenciesCollection` (`AuthenticationServiceDependencies`), `Assert.Multiple` / `EnterMultipleScope`, `[GeneratedRegex]`, Mapperly sem herança desnecessária, constantes estáticas e helpers de pooling.
+- **Backend:** smells Sonar (S3776, S107, etc.) mitigados com `DependenciesCollection` (`AuthenticationServiceDependencies`, `UserKinkChecklistServiceDependencies` — construtor de 8 parâmetros → persistence + validation + logger), `Assert.Multiple` / `EnterMultipleScope`, `[GeneratedRegex]`, Mapperly sem herança desnecessária, constantes estáticas e helpers de pooling.

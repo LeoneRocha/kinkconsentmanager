@@ -1,5 +1,7 @@
 # Conjunto Homologado — Ciclo 2026-11-20 (Baseline Backend KinkConsentManager)
 
+> **Histórico:** supersedido por [2026-11-29-ConjuntoHomologado.md](./2026-11-29-ConjuntoHomologado.md) (revalidação com EF `9.0.23` confirmado como teto SDK e suíte **248** testes). Mantido como evidência do baseline anterior.
+
 **Data:** 2026-11-20 (revisão documental alinhada ao repositório: 2026-11-29)  
 **Guia Genérico Base:** [GuiaGenericoAtualizacaoPacotes.md](./GuiaGenericoAtualizacaoPacotes.md)  
 **Guia Específico:** [GuiaAtualizacaoPacotes-KinkConsentManager.md](./GuiaAtualizacaoPacotes-KinkConsentManager.md)  

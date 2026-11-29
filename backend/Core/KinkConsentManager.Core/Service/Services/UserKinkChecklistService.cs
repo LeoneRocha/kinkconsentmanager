@@ -35,24 +35,25 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkChecklistService"/>.
     /// </summary>
+    /// <param name="persistence">Dependências de repositório, cache e proteção de payload.</param>
+    /// <param name="validation">Dependências de validação e localização.</param>
+    /// <param name="logger">Logger transversal da aplicação.</param>
     public UserKinkChecklistService(
-        IUserKinkChecklistRepository checklistRepository,
-        ISharedChecklistCacheService sharedChecklistCache,
-        IAppLogger logger,
-        IValidator<UpsertUserKinkChecklistRequestDto> validator,
-        IValidationMessageService validationMessages,
-        IErrorGetLocalizationService errorLocalizationService,
-        IChecklistPayloadProtector payloadProtector,
-        IChecklistCompletionService completionService)
+        UserKinkChecklistPersistenceDependencies persistence,
+        UserKinkChecklistValidationDependencies validation,
+        IAppLogger logger)
     {
-        _checklistRepository = checklistRepository ?? throw new ArgumentNullException(nameof(checklistRepository));
-        _sharedChecklistCache = sharedChecklistCache ?? throw new ArgumentNullException(nameof(sharedChecklistCache));
+        ArgumentNullException.ThrowIfNull(persistence);
+        ArgumentNullException.ThrowIfNull(validation);
+
+        _checklistRepository = persistence.ChecklistRepository;
+        _sharedChecklistCache = persistence.SharedChecklistCache;
+        _payloadProtector = persistence.PayloadProtector;
+        _completionService = persistence.CompletionService;
+        _validator = validation.UpsertValidator;
+        _validationMessages = validation.ValidationMessages;
+        _errorLocalizationService = validation.ErrorLocalizationService;
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _validator = validator ?? throw new ArgumentNullException(nameof(validator));
-        _validationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
-        _errorLocalizationService = errorLocalizationService ?? throw new ArgumentNullException(nameof(errorLocalizationService));
-        _payloadProtector = payloadProtector ?? throw new ArgumentNullException(nameof(payloadProtector));
-        _completionService = completionService ?? throw new ArgumentNullException(nameof(completionService));
     }
 
     /// <inheritdoc />
