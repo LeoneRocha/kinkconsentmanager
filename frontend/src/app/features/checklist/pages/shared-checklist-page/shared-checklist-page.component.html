@@ -71,102 +71,166 @@
       </div>
     </section>
   } @else {
-    <section class="shared-page__step-section" [attr.aria-label]="t('exportStep1Title')">
-      <div class="shared-page__step-header">
-        <span
-          class="shared-page__step-badge shared-page__step-badge--done"
-          [attr.title]="t('exportStep1Title')"
-          aria-hidden="true"
-        >
-          <i class="fa-solid fa-check" [attr.title]="t('exportStep1Title')"></i>
+    <section
+      class="shared-page__step-section"
+      [class.shared-page__step-section--collapsed]="!styleStepExpanded()"
+      [attr.aria-label]="t('exportStep1Title')"
+    >
+      <button
+        type="button"
+        class="shared-page__step-toggle"
+        data-testid="shared-style-step-toggle"
+        [attr.aria-expanded]="styleStepExpanded()"
+        aria-controls="shared-style-step-panel"
+        [attr.aria-label]="t('exportStep1Title') + ' — ' + styleStepToggleLabel()"
+        [attr.title]="t('exportStep1Title') + ' — ' + styleStepToggleLabel()"
+        (click)="toggleStyleStep()"
+      >
+        <span class="shared-page__step-header">
+          <span
+            class="shared-page__step-badge"
+            [class.shared-page__step-badge--done]="styleStepExpanded()"
+            aria-hidden="true"
+          >
+            @if (styleStepExpanded()) {
+              <i class="fa-solid fa-check" [attr.title]="t('exportStep1Title')"></i>
+            } @else {
+              1
+            }
+          </span>
+          <span class="shared-page__step-title" [attr.title]="t('exportStep1Title')">
+            {{ t('exportStep1Title') }}
+          </span>
         </span>
-        <h2 class="shared-page__step-title" [attr.title]="t('exportStep1Title')">
-          {{ t('exportStep1Title') }}
-        </h2>
-      </div>
+        <span class="shared-page__expand-hint">
+          <span>{{ styleStepToggleLabel() }}</span>
+          <i
+            class="fa-solid shared-page__toggle-icon"
+            [class.fa-angles-up]="styleStepExpanded()"
+            [class.fa-angles-down]="!styleStepExpanded()"
+            aria-hidden="true"
+          ></i>
+        </span>
+      </button>
 
-      <div class="shared-page__layout-grid" role="group" [attr.aria-label]="t('exportStep1Hint')">
-        <button
-          type="button"
-          class="shared-page__layout-card"
-          data-layout="modern"
-          [class.shared-page__layout-card--selected]="selectedLayout() === 'modern'"
-          [attr.aria-pressed]="selectedLayout() === 'modern'"
-          [attr.aria-label]="t('exportLayoutModern') + ' — ' + t('exportLayoutModernDesc')"
-          [attr.title]="t('exportLayoutModern') + ' — ' + t('exportLayoutModernDesc')"
-          (click)="onPreviewLayoutChange('modern')"
+      @if (styleStepExpanded()) {
+        <div
+          id="shared-style-step-panel"
+          class="shared-page__layout-grid"
+          role="group"
+          [attr.aria-label]="t('exportStep1Hint')"
         >
-          <span class="shared-page__layout-icon" aria-hidden="true">
-            <i class="fa-solid fa-table-list" [attr.title]="t('exportLayoutModern')"></i>
-          </span>
-          <span class="shared-page__layout-body">
-            <span class="shared-page__layout-title">{{ t('exportLayoutModern') }}</span>
-            <span class="shared-page__layout-desc">{{ t('exportLayoutModernDesc') }}</span>
-          </span>
-          @if (selectedLayout() === 'modern') {
-            <span class="shared-page__layout-check" aria-hidden="true">
-              <i class="fa-solid fa-circle-check" [attr.title]="t('exportLayoutModern')"></i>
+          <button
+            type="button"
+            class="shared-page__layout-card"
+            data-layout="modern"
+            [class.shared-page__layout-card--selected]="selectedLayout() === 'modern'"
+            [attr.aria-pressed]="selectedLayout() === 'modern'"
+            [attr.aria-label]="t('exportLayoutModern') + ' — ' + t('exportLayoutModernDesc')"
+            [attr.title]="t('exportLayoutModern') + ' — ' + t('exportLayoutModernDesc')"
+            (click)="onPreviewLayoutChange('modern')"
+          >
+            <span class="shared-page__layout-icon" aria-hidden="true">
+              <i class="fa-solid fa-table-list" [attr.title]="t('exportLayoutModern')"></i>
             </span>
-          }
-        </button>
+            <span class="shared-page__layout-body">
+              <span class="shared-page__layout-title">{{ t('exportLayoutModern') }}</span>
+              <span class="shared-page__layout-desc">{{ t('exportLayoutModernDesc') }}</span>
+            </span>
+            @if (selectedLayout() === 'modern') {
+              <span class="shared-page__layout-check" aria-hidden="true">
+                <i class="fa-solid fa-circle-check" [attr.title]="t('exportLayoutModern')"></i>
+              </span>
+            }
+          </button>
 
-        <button
-          type="button"
-          class="shared-page__layout-card"
-          data-layout="classic"
-          [class.shared-page__layout-card--selected]="selectedLayout() === 'classic'"
-          [attr.aria-pressed]="selectedLayout() === 'classic'"
-          [attr.aria-label]="t('exportLayoutClassic') + ' — ' + t('exportLayoutClassicDesc')"
-          [attr.title]="t('exportLayoutClassic') + ' — ' + t('exportLayoutClassicDesc')"
-          (click)="onPreviewLayoutChange('classic')"
-        >
-          <span class="shared-page__layout-icon" aria-hidden="true">
-            <i class="fa-solid fa-grip" [attr.title]="t('exportLayoutClassic')"></i>
-          </span>
-          <span class="shared-page__layout-body">
-            <span class="shared-page__layout-title">{{ t('exportLayoutClassic') }}</span>
-            <span class="shared-page__layout-desc">{{ t('exportLayoutClassicDesc') }}</span>
-          </span>
-          @if (selectedLayout() === 'classic') {
-            <span class="shared-page__layout-check" aria-hidden="true">
-              <i class="fa-solid fa-circle-check" [attr.title]="t('exportLayoutClassic')"></i>
+          <button
+            type="button"
+            class="shared-page__layout-card"
+            data-layout="classic"
+            [class.shared-page__layout-card--selected]="selectedLayout() === 'classic'"
+            [attr.aria-pressed]="selectedLayout() === 'classic'"
+            [attr.aria-label]="t('exportLayoutClassic') + ' — ' + t('exportLayoutClassicDesc')"
+            [attr.title]="t('exportLayoutClassic') + ' — ' + t('exportLayoutClassicDesc')"
+            (click)="onPreviewLayoutChange('classic')"
+          >
+            <span class="shared-page__layout-icon" aria-hidden="true">
+              <i class="fa-solid fa-grip" [attr.title]="t('exportLayoutClassic')"></i>
             </span>
-          }
-        </button>
-      </div>
+            <span class="shared-page__layout-body">
+              <span class="shared-page__layout-title">{{ t('exportLayoutClassic') }}</span>
+              <span class="shared-page__layout-desc">{{ t('exportLayoutClassicDesc') }}</span>
+            </span>
+            @if (selectedLayout() === 'classic') {
+              <span class="shared-page__layout-check" aria-hidden="true">
+                <i class="fa-solid fa-circle-check" [attr.title]="t('exportLayoutClassic')"></i>
+              </span>
+            }
+          </button>
+        </div>
+      }
     </section>
 
-    <section class="shared-page__step-section" [attr.aria-label]="t('exportStep2Title')">
-      <div class="shared-page__step-header">
-        <span
-          class="shared-page__step-badge shared-page__step-badge--done"
-          [attr.title]="t('exportStep2Title')"
-          aria-hidden="true"
-        >
-          2
+    <section
+      class="shared-page__step-section"
+      [class.shared-page__step-section--collapsed]="!exportStepExpanded()"
+      [attr.aria-label]="t('exportStep2Title')"
+    >
+      <button
+        type="button"
+        class="shared-page__step-toggle"
+        data-testid="shared-export-step-toggle"
+        [attr.aria-expanded]="exportStepExpanded()"
+        aria-controls="shared-export-step-panel"
+        [attr.aria-label]="t('exportStep2Title') + ' — ' + exportStepToggleLabel()"
+        [attr.title]="t('exportStep2Title') + ' — ' + exportStepToggleLabel()"
+        (click)="toggleExportStep()"
+      >
+        <span class="shared-page__step-header">
+          <span
+            class="shared-page__step-badge"
+            [class.shared-page__step-badge--done]="exportStepExpanded()"
+            [attr.title]="t('exportStep2Title')"
+            aria-hidden="true"
+          >
+            2
+          </span>
+          <span class="shared-page__step-title" [attr.title]="t('exportStep2Title')">
+            {{ t('exportStep2Title') }}
+          </span>
         </span>
-        <h2 class="shared-page__step-title" [attr.title]="t('exportStep2Title')">
-          {{ t('exportStep2Title') }}
-        </h2>
-      </div>
+        <span class="shared-page__expand-hint">
+          <span>{{ exportStepToggleLabel() }}</span>
+          <i
+            class="fa-solid shared-page__toggle-icon"
+            [class.fa-angles-up]="exportStepExpanded()"
+            [class.fa-angles-down]="!exportStepExpanded()"
+            aria-hidden="true"
+          ></i>
+        </span>
+      </button>
 
-      <app-export-actions-toolbar
-        [busyFormat]="busyFormat()"
-        [hasSchema]="hasSchema()"
-        [exportReady]="exportReady()"
-        [showBackButton]="false"
-        [backLabel]="t('backToChecklist')"
-        [pngLabel]="t('downloadPng')"
-        [pdfLabel]="t('downloadPdf')"
-        [printLabel]="t('printSummary')"
-        [csvLabel]="t('exportCsv')"
-        [xlsxLabel]="t('exportXlsx')"
-        (exportPng)="onExportPng()"
-        (exportPdf)="onExportPdf()"
-        (printChecklist)="onPrint()"
-        (exportCsv)="onExportCsv()"
-        (exportXlsx)="onExportXlsx()"
-      />
+      @if (exportStepExpanded()) {
+        <div id="shared-export-step-panel">
+          <app-export-actions-toolbar
+            [busyFormat]="busyFormat()"
+            [hasSchema]="hasSchema()"
+            [exportReady]="exportReady()"
+            [showBackButton]="false"
+            [backLabel]="t('backToChecklist')"
+            [pngLabel]="t('downloadPng')"
+            [pdfLabel]="t('downloadPdf')"
+            [printLabel]="t('printSummary')"
+            [csvLabel]="t('exportCsv')"
+            [xlsxLabel]="t('exportXlsx')"
+            (exportPng)="onExportPng()"
+            (exportPdf)="onExportPdf()"
+            (printChecklist)="onPrint()"
+            (exportCsv)="onExportCsv()"
+            (exportXlsx)="onExportXlsx()"
+          />
+        </div>
+      }
     </section>
 
     @if (schema(); as activeSchema) {

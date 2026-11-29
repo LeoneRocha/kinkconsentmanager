@@ -73,12 +73,63 @@
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
+
+    &--collapsed {
+      gap: 0;
+    }
+  }
+
+  &__step-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    width: 100%;
+    margin: 0;
+    padding: 0.15rem 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    color: inherit;
+
+    &:hover .shared-page__expand-hint,
+    &:hover .shared-page__toggle-icon {
+      color: v.$accent-text;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring(v.$accent-primary);
+      border-radius: v.$radius-sm;
+    }
   }
 
   &__step-header {
     display: flex;
     align-items: center;
     gap: 0.75rem;
+    min-width: 0;
+  }
+
+  &__expand-hint {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    margin-left: auto;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: v.$text-muted;
+    transition: color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  &__toggle-icon {
+    font-size: 0.78rem;
+    line-height: 1;
+    color: v.$text-secondary;
+    transition: color 0.15s ease;
   }
 
   &__step-badge {
@@ -111,6 +162,7 @@
     font-size: 1.0625rem;
     font-weight: 700;
     color: v.$text-primary;
+    line-height: 1.3;
   }
 
   &__layout-grid {

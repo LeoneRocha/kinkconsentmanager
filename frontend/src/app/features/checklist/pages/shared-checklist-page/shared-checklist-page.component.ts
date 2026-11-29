@@ -86,9 +86,19 @@ export class SharedChecklistPageComponent implements OnInit {
   protected readonly sharedMeta = signal<SharedChecklistPublicDto | null>(null);
   protected readonly busyFormat = signal<ExportFormat | null>(null);
   protected readonly selectedLayout = signal<ExportPreviewLayout>('modern');
+  protected readonly styleStepExpanded = signal(false);
+  protected readonly exportStepExpanded = signal(false);
 
   protected readonly hasSchema = computed<boolean>(() => this.schema() !== null);
   protected readonly exportReady = computed<boolean>(() => this.status() === 'ready');
+
+  protected readonly styleStepToggleLabel = computed<string>(() =>
+    this.styleStepExpanded() ? this.t('headerHide') : this.t('headerShow'),
+  );
+
+  protected readonly exportStepToggleLabel = computed<string>(() =>
+    this.exportStepExpanded() ? this.t('headerHide') : this.t('headerShow'),
+  );
 
   protected readonly generatedAtValue = computed<string>(() => {
     const date = this.generatedAtDate();
@@ -149,6 +159,14 @@ export class SharedChecklistPageComponent implements OnInit {
 
   protected onPreviewLayoutChange(layout: ExportPreviewLayout): void {
     this.selectedLayout.set(layout);
+  }
+
+  protected toggleStyleStep(): void {
+    this.styleStepExpanded.update((open) => !open);
+  }
+
+  protected toggleExportStep(): void {
+    this.exportStepExpanded.update((open) => !open);
   }
 
   protected async onExportPng(): Promise<void> {

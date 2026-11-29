@@ -83,6 +83,22 @@ describe('SharedChecklistPageComponent', () => {
     expect(fixture.componentInstance['status']()).toBe('ready');
     expect(fixture.nativeElement.querySelector('[data-action="back"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Backup');
+    expect(fixture.componentInstance['styleStepExpanded']()).toBe(false);
+    expect(fixture.componentInstance['exportStepExpanded']()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[data-layout="modern"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-export-actions-toolbar')).toBeNull();
+
+    fixture.nativeElement
+      .querySelector<HTMLButtonElement>('[data-testid="shared-style-step-toggle"]')!
+      .click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-layout="modern"]')).not.toBeNull();
+
+    fixture.nativeElement
+      .querySelector<HTMLButtonElement>('[data-testid="shared-export-step-toggle"]')!
+      .click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-export-actions-toolbar')).not.toBeNull();
   });
 
   it('should show not found for invalid token without calling API', async () => {
