@@ -71,30 +71,83 @@
       </div>
     </section>
   } @else {
-    <section class="shared-page__controls" [attr.aria-label]="t('exportStep1Title')">
+    <section class="shared-page__step-section" [attr.aria-label]="t('exportStep1Title')">
+      <div class="shared-page__step-header">
+        <span
+          class="shared-page__step-badge shared-page__step-badge--done"
+          [attr.title]="t('exportStep1Title')"
+          aria-hidden="true"
+        >
+          <i class="fa-solid fa-check" [attr.title]="t('exportStep1Title')"></i>
+        </span>
+        <h2 class="shared-page__step-title" [attr.title]="t('exportStep1Title')">
+          {{ t('exportStep1Title') }}
+        </h2>
+      </div>
+
       <div class="shared-page__layout-grid" role="group" [attr.aria-label]="t('exportStep1Hint')">
         <button
           type="button"
           class="shared-page__layout-card"
+          data-layout="modern"
           [class.shared-page__layout-card--selected]="selectedLayout() === 'modern'"
           [attr.aria-pressed]="selectedLayout() === 'modern'"
-          [attr.title]="t('exportLayoutModern')"
-          [attr.aria-label]="t('exportLayoutModern')"
+          [attr.aria-label]="t('exportLayoutModern') + ' — ' + t('exportLayoutModernDesc')"
+          [attr.title]="t('exportLayoutModern') + ' — ' + t('exportLayoutModernDesc')"
           (click)="onPreviewLayoutChange('modern')"
         >
-          {{ t('exportLayoutModern') }}
+          <span class="shared-page__layout-icon" aria-hidden="true">
+            <i class="fa-solid fa-table-list" [attr.title]="t('exportLayoutModern')"></i>
+          </span>
+          <span class="shared-page__layout-body">
+            <span class="shared-page__layout-title">{{ t('exportLayoutModern') }}</span>
+            <span class="shared-page__layout-desc">{{ t('exportLayoutModernDesc') }}</span>
+          </span>
+          @if (selectedLayout() === 'modern') {
+            <span class="shared-page__layout-check" aria-hidden="true">
+              <i class="fa-solid fa-circle-check" [attr.title]="t('exportLayoutModern')"></i>
+            </span>
+          }
         </button>
+
         <button
           type="button"
           class="shared-page__layout-card"
+          data-layout="classic"
           [class.shared-page__layout-card--selected]="selectedLayout() === 'classic'"
           [attr.aria-pressed]="selectedLayout() === 'classic'"
-          [attr.title]="t('exportLayoutClassic')"
-          [attr.aria-label]="t('exportLayoutClassic')"
+          [attr.aria-label]="t('exportLayoutClassic') + ' — ' + t('exportLayoutClassicDesc')"
+          [attr.title]="t('exportLayoutClassic') + ' — ' + t('exportLayoutClassicDesc')"
           (click)="onPreviewLayoutChange('classic')"
         >
-          {{ t('exportLayoutClassic') }}
+          <span class="shared-page__layout-icon" aria-hidden="true">
+            <i class="fa-solid fa-grip" [attr.title]="t('exportLayoutClassic')"></i>
+          </span>
+          <span class="shared-page__layout-body">
+            <span class="shared-page__layout-title">{{ t('exportLayoutClassic') }}</span>
+            <span class="shared-page__layout-desc">{{ t('exportLayoutClassicDesc') }}</span>
+          </span>
+          @if (selectedLayout() === 'classic') {
+            <span class="shared-page__layout-check" aria-hidden="true">
+              <i class="fa-solid fa-circle-check" [attr.title]="t('exportLayoutClassic')"></i>
+            </span>
+          }
         </button>
+      </div>
+    </section>
+
+    <section class="shared-page__step-section" [attr.aria-label]="t('exportStep2Title')">
+      <div class="shared-page__step-header">
+        <span
+          class="shared-page__step-badge shared-page__step-badge--done"
+          [attr.title]="t('exportStep2Title')"
+          aria-hidden="true"
+        >
+          2
+        </span>
+        <h2 class="shared-page__step-title" [attr.title]="t('exportStep2Title')">
+          {{ t('exportStep2Title') }}
+        </h2>
       </div>
 
       <app-export-actions-toolbar
@@ -119,13 +172,18 @@
     @if (schema(); as activeSchema) {
       @if (previewTexts(); as texts) {
         <section class="shared-page__preview" [attr.aria-label]="t('previewHeading')">
-          <app-full-grid-preview
-            [schema]="activeSchema"
-            [answers]="answers()"
-            [texts]="texts"
-            [layout]="selectedLayout()"
-            [printMode]="false"
-          />
+          <h2 class="shared-page__preview-heading" [attr.title]="t('previewHeading')">
+            {{ t('previewHeading') }}
+          </h2>
+          <div class="shared-page__preview-scroll">
+            <app-full-grid-preview
+              [schema]="activeSchema"
+              [answers]="answers()"
+              [texts]="texts"
+              [layout]="selectedLayout()"
+              [printMode]="false"
+            />
+          </div>
         </section>
 
         <div

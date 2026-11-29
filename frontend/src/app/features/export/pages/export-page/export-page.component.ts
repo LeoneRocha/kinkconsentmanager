@@ -104,6 +104,8 @@ export class ExportPageComponent implements OnInit {
     return layout ? `${base}?layout=${layout}` : base;
   });
 
+  protected readonly canNativeShare = computed<boolean>(() => this.detectMobileWebShareSupport());
+
   protected readonly generatedAtValue = computed<string>(() => {
     const date = this.generatedAtDate();
     const lang = this.i18n.currentLang();
@@ -243,6 +245,42 @@ export class ExportPageComponent implements OnInit {
     this.telemetry.trackEvent('share_preview_opened', {
       layout: this.previewLayout() ?? 'default',
     });
+  }
+
+  protected async onNativeShare(): Promise<void> {
+    const url = this.shareUrl();
+    if (!url || typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+      return;
+    }
+
+    try {
+      await navigator.share({
+        title: this.t('shareNativeTitle'),
+        text: this.t('shareNativeText'),
+        url,
+      });
+      this.telemetry.trackEvent('share_native_triggered', {
+        layout: this.previewLayout() ?? 'default',
+      });
+    } catch (error: unknown) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return;
+      }
+      await this.onCopyShareUrl();
+    }
+  }
+
+  private detectMobileWebShareSupport(): boolean {
+    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+      return false;
+    }
+
+    const hasCoarsePointer =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
+    const isMobileUserAgent = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    return hasCoarsePointer || isMobileUserAgent;
   }
 
   protected async onSavePendingBeforeShare(): Promise<void> {

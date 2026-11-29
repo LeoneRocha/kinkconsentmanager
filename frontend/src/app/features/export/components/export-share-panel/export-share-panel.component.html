@@ -1,9 +1,4 @@
-<section class="export-share" [attr.aria-label]="sectionLabel()">
-  <header class="export-share__header">
-    <h3 class="export-share__title" [attr.title]="sectionLabel()">{{ sectionLabel() }}</h3>
-    <p class="export-share__hint" [attr.title]="sectionHint()">{{ sectionHint() }}</p>
-  </header>
-
+<div class="export-share" role="group" [attr.aria-label]="sectionLabel()">
   @if (!isAuthenticated()) {
     <p class="export-share__message" [attr.title]="requiresAuthHint()" role="status">
       {{ requiresAuthHint() }}
@@ -13,42 +8,48 @@
       <p class="export-share__message" [attr.title]="pendingSaveHint()" role="status">
         {{ pendingSaveHint() }}
       </p>
-      <button
-        mat-stroked-button
-        type="button"
-        class="export-share__btn"
-        data-action="save-pending"
-        [disabled]="isBusy()"
-        [attr.title]="savePendingLabel()"
-        [attr.aria-label]="savePendingLabel()"
-        (click)="onSavePendingClick()"
-      >
-        <i
-          class="fa-solid fa-cloud-arrow-up"
+      <div class="export-share__actions">
+        <button
+          mat-flat-button
+          type="button"
+          class="export-share__btn export-share__btn--export"
+          [class.export-share__btn--ready]="!isBusy()"
+          data-action="save-pending"
+          [disabled]="isBusy()"
           [attr.title]="savePendingLabel()"
-          aria-hidden="true"
-        ></i>
-        <span>{{ savePendingLabel() }}</span>
-      </button>
+          [attr.aria-label]="savePendingLabel()"
+          (click)="onSavePendingClick()"
+        >
+          <i
+            class="fa-solid fa-cloud-arrow-up"
+            [attr.title]="savePendingLabel()"
+            aria-hidden="true"
+          ></i>
+          <span>{{ savePendingLabel() }}</span>
+        </button>
+      </div>
     </div>
   } @else if (showIncomplete()) {
     <p class="export-share__message" [attr.title]="requiresCompleteHint()" role="status">
       {{ requiresCompleteHint() }}
     </p>
   } @else if (!hasActiveShare()) {
-    <button
-      mat-flat-button
-      type="button"
-      class="export-share__btn export-share__btn--primary"
-      data-action="generate"
-      [disabled]="!canGenerate()"
-      [attr.title]="generateLabel()"
-      [attr.aria-label]="generateLabel()"
-      (click)="onGenerateClick()"
-    >
-      <i class="fa-solid fa-link" [attr.title]="generateLabel()" aria-hidden="true"></i>
-      <span>{{ generateLabel() }}</span>
-    </button>
+    <div class="export-share__actions">
+      <button
+        mat-flat-button
+        type="button"
+        class="export-share__btn export-share__btn--export"
+        [class.export-share__btn--ready]="canGenerate()"
+        data-action="generate"
+        [disabled]="!canGenerate()"
+        [attr.title]="generateLabel()"
+        [attr.aria-label]="generateLabel()"
+        (click)="onGenerateClick()"
+      >
+        <i class="fa-solid fa-link" [attr.title]="generateLabel()" aria-hidden="true"></i>
+        <span>{{ generateLabel() }}</span>
+      </button>
+    </div>
   } @else {
     <label
       class="export-share__url-label"
@@ -70,7 +71,8 @@
       <button
         mat-flat-button
         type="button"
-        class="export-share__btn export-share__btn--primary"
+        class="export-share__btn export-share__btn--export"
+        [class.export-share__btn--ready]="!isBusy()"
         data-action="copy"
         [disabled]="isBusy()"
         [attr.title]="copyLabel()"
@@ -80,11 +82,72 @@
         <i class="fa-solid fa-copy" [attr.title]="copyLabel()" aria-hidden="true"></i>
         <span>{{ copyLabel() }}</span>
       </button>
+      <button
+        mat-flat-button
+        type="button"
+        class="export-share__btn export-share__btn--export"
+        [class.export-share__btn--ready]="!isBusy()"
+        data-action="native-share"
+        [disabled]="isBusy()"
+        [attr.aria-expanded]="canNativeShare() ? null : showFallbackShareOptions()"
+        [attr.title]="nativeShareLabel()"
+        [attr.aria-label]="nativeShareLabel()"
+        (click)="onNativeShareClick()"
+      >
+        <i class="fa-solid fa-share-nodes" [attr.title]="nativeShareLabel()" aria-hidden="true"></i>
+        <span>{{ nativeShareLabel() }}</span>
+      </button>
     </div>
+    @if (!canNativeShare() && showFallbackShareOptions()) {
+      <div
+        class="export-share__channels"
+        role="group"
+        [attr.aria-label]="nativeShareLabel()"
+        data-testid="share-fallback-channels"
+      >
+        <a
+          mat-stroked-button
+          class="export-share__btn"
+          data-action="share-whatsapp"
+          [href]="whatsappShareUrl()"
+          target="_blank"
+          rel="noopener noreferrer"
+          [attr.title]="whatsappLabel()"
+          [attr.aria-label]="whatsappLabel()"
+        >
+          <i class="fa-brands fa-whatsapp" [attr.title]="whatsappLabel()" aria-hidden="true"></i>
+          <span>{{ whatsappLabel() }}</span>
+        </a>
+        <a
+          mat-stroked-button
+          class="export-share__btn"
+          data-action="share-telegram"
+          [href]="telegramShareUrl()"
+          target="_blank"
+          rel="noopener noreferrer"
+          [attr.title]="telegramLabel()"
+          [attr.aria-label]="telegramLabel()"
+        >
+          <i class="fa-brands fa-telegram" [attr.title]="telegramLabel()" aria-hidden="true"></i>
+          <span>{{ telegramLabel() }}</span>
+        </a>
+        <a
+          mat-stroked-button
+          class="export-share__btn"
+          data-action="share-email"
+          [href]="emailShareUrl()"
+          [attr.title]="emailLabel()"
+          [attr.aria-label]="emailLabel()"
+        >
+          <i class="fa-solid fa-envelope" [attr.title]="emailLabel()" aria-hidden="true"></i>
+          <span>{{ emailLabel() }}</span>
+        </a>
+      </div>
+    }
     <p class="export-share__layout-hint" [attr.title]="includeLayoutHint()">
       {{ includeLayoutHint() }}
     </p>
-    <div class="export-share__secondary-actions">
+    <div class="export-share__actions">
       <a
         mat-stroked-button
         class="export-share__btn"
@@ -131,4 +194,4 @@
       </button>
     </div>
   }
-</section>
+</div>
