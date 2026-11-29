@@ -131,10 +131,11 @@ ci_backend_build_and_test:
           /d:sonar.branch.name="${CI_COMMIT_REF_NAME}" \
           /d:sonar.host.url="https://sonarcloud.io" \
           /d:sonar.token="$SONAR_TOKEN" \
+          /d:sonar.projectBaseDir="${CI_PROJECT_DIR}/backend" \
           /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
           /d:sonar.cs.vstest.reportsPaths="TestResults/**/*.trx" \
-          /d:sonar.exclusions="**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**" \
-          /d:sonar.coverage.exclusions="**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**"
+          /d:sonar.exclusions="**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/bin/**,**/obj/**,**/*.Designer.cs,**/*ModelSnapshot.cs" \
+          /d:sonar.coverage.exclusions="**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/*.Designer.cs,**/*ModelSnapshot.cs,**/Program.cs"
       fi
     - dotnet build KinkConsentManager.sln -c Release --no-restore
     - dotnet test KinkConsentManager.sln -c Release --no-build --logger "trx;LogFilePrefix=test-results" --results-directory TestResults --collect:"XPlat Code Coverage" -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover
@@ -225,7 +226,17 @@ ci_sonarcloud:
     paths:
       - .sonar/cache
   script:
-    - sonar-scanner -Dproject.settings=frontend/sonar-project.properties -Dsonar.organization="$SONAR_ORGANIZATION" -Dsonar.projectKey="$SONAR_FRONTEND_PROJECT_KEY" -Dsonar.projectName="$SONAR_FRONTEND_PROJECT_NAME" -Dsonar.projectVersion="$SONAR_FRONTEND_PROJECT_VERSION" -Dsonar.branch.name="${CI_COMMIT_REF_NAME}" -Dsonar.host.url=https://sonarcloud.io -Dsonar.qualitygate.wait=true
+    - |
+      sonar-scanner \
+        -Dproject.settings="${CI_PROJECT_DIR}/frontend/sonar-project.properties" \
+        -Dsonar.projectBaseDir="${CI_PROJECT_DIR}/frontend" \
+        -Dsonar.organization="$SONAR_ORGANIZATION" \
+        -Dsonar.projectKey="$SONAR_FRONTEND_PROJECT_KEY" \
+        -Dsonar.projectName="$SONAR_FRONTEND_PROJECT_NAME" \
+        -Dsonar.projectVersion="$SONAR_FRONTEND_PROJECT_VERSION" \
+        -Dsonar.branch.name="${CI_COMMIT_REF_NAME}" \
+        -Dsonar.host.url=https://sonarcloud.io \
+        -Dsonar.qualitygate.wait=true
 
 # ==============================================================================
 # ESTÁGIO 3A — CD Frontend: Build, Smoke Test & Push da Imagem Docker (sem aprovação)

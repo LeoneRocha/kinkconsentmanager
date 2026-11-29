@@ -145,8 +145,9 @@ jobs:
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
+          projectBaseDir: frontend
           args: >
-            -Dproject.settings=frontend/sonar-project.properties
+            -Dproject.settings=sonar-project.properties
             -Dsonar.organization=${{ vars.SONAR_ORGANIZATION || 'lionscorp' }}
             -Dsonar.projectKey=${{ vars.SONAR_FRONTEND_PROJECT_KEY || 'lionscorp_kinkconsentmanager-ui' }}
             -Dsonar.projectName=${{ vars.SONAR_FRONTEND_PROJECT_NAME || 'kinkconsentmanager-ui' }}
@@ -234,10 +235,11 @@ jobs:
             /d:sonar.branch.name="${{ github.ref_name || 'main' }}" \
             /d:sonar.host.url="https://sonarcloud.io" \
             /d:sonar.token="${SONAR_TOKEN}" \
+            /d:sonar.projectBaseDir="${{ env.BACKEND_DIR }}" \
             /d:sonar.cs.opencover.reportsPaths="${{ env.BACKEND_DIR }}/TestResults/**/coverage.opencover.xml" \
             /d:sonar.cs.vstest.reportsPaths="${{ env.BACKEND_DIR }}/TestResults/**/*.trx" \
-            /d:sonar.exclusions="**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**" \
-            /d:sonar.coverage.exclusions="**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**"
+            /d:sonar.exclusions="**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/bin/**,**/obj/**,**/*.Designer.cs,**/*ModelSnapshot.cs" \
+            /d:sonar.coverage.exclusions="**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/*.Designer.cs,**/*ModelSnapshot.cs,**/Program.cs"
 
       - name: Build Release da Solution Backend
         run: dotnet build "${{ env.BACKEND_SLN }}" -c Release --no-restore

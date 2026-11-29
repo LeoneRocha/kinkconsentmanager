@@ -310,6 +310,17 @@ stages:
                 sonar.projectName=$(sonarFrontendProjectName)
                 sonar.projectVersion=$(sonarFrontendProjectVersion)
                 sonar.branch.name=$(sonarBranchName)
+                sonar.projectBaseDir=$(frontendDir)
+                sonar.sources=src
+                sonar.tests=src
+                sonar.inclusions=src/**/*.ts
+                sonar.exclusions=**/*.js,**/*.mjs,**/*.spec.ts,**/*.test.ts,**/*.css,**/*.scss,**/*.html,**/node_modules/**,**/dist/**,**/coverage/**,**/__tests__/**,**/scripts/**,src/setup-jest.ts
+                sonar.test.inclusions=src/**/*.spec.ts,src/**/*.test.ts
+                sonar.typescript.tsconfigPath=tsconfig.json
+                sonar.javascript.lcov.reportPaths=coverage/lcov.info
+                sonar.typescript.lcov.reportPaths=coverage/lcov.info
+                sonar.testExecutionReportPaths=coverage/sonar/sonar-report.xml
+                sonar.sourceEncoding=UTF-8
 
           - task: SonarCloudAnalyze@3
             displayName: 'SonarCloud — Executar análise de código e cobertura'
@@ -403,10 +414,11 @@ stages:
               projectVersion: '$(sonarBackendProjectVersion)'
               extraProperties: |
                 sonar.branch.name=$(sonarBranchName)
+                sonar.projectBaseDir=$(backendDir)
                 sonar.cs.opencover.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/coverage.opencover.xml
                 sonar.cs.vstest.reportsPaths=$(Agent.TempDirectory)/backend-test-results/**/*.trx
-                sonar.exclusions=**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**
-                sonar.coverage.exclusions=**/Migrations/**/*.*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,ci-cd/**,.github/workflows/**,docs/**,references/**
+                sonar.exclusions=**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/bin/**,**/obj/**,**/*.Designer.cs,**/*ModelSnapshot.cs
+                sonar.coverage.exclusions=**/Migrations/**/*,**/Infrastructure/DataSeed/**/*,**/UserKinkMockData.cs,**/*.Designer.cs,**/*ModelSnapshot.cs,**/Program.cs
 
           - task: DotNetCoreCLI@2
             displayName: 'Build Release da Solution Backend'
