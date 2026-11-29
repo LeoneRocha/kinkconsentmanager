@@ -4,6 +4,8 @@
  */
 export const APP_ROUTE_SEGMENTS = {
   dashboard: 'dashboard',
+  signin: 'signin',
+  signUp: 'sign_up',
   checklist: 'checklist',
   checklistStart: '',
   checklistFill: 'fill',
@@ -14,6 +16,8 @@ export const APP_ROUTE_SEGMENTS = {
 
 export const APP_ROUTE_URLS = {
   dashboard: `/${APP_ROUTE_SEGMENTS.dashboard}`,
+  signin: `/${APP_ROUTE_SEGMENTS.signin}`,
+  signUp: `/${APP_ROUTE_SEGMENTS.signUp}`,
   checklist: `/${APP_ROUTE_SEGMENTS.checklist}`,
   checklistFill: `/${APP_ROUTE_SEGMENTS.checklist}/${APP_ROUTE_SEGMENTS.checklistFill}`,
   checklistExport: `/${APP_ROUTE_SEGMENTS.checklist}/${APP_ROUTE_SEGMENTS.checklistExport}`,
@@ -23,6 +27,8 @@ export const APP_ROUTE_URLS = {
 
 export const APP_ROUTE_COMMANDS = {
   dashboard: [APP_ROUTE_URLS.dashboard] as readonly string[],
+  signin: [APP_ROUTE_URLS.signin] as readonly string[],
+  signUp: [APP_ROUTE_URLS.signUp] as readonly string[],
   checklist: [APP_ROUTE_URLS.checklist] as readonly string[],
   checklistFill: [APP_ROUTE_URLS.checklist, APP_ROUTE_SEGMENTS.checklistFill] as readonly string[],
   checklistExport: [
@@ -38,6 +44,8 @@ export const APP_ROUTE_COMMANDS = {
 
 export const APP_ROUTE_TITLES = {
   dashboard: 'Kink Consent Manager — Painel Inicial',
+  signin: 'Entrar — Kink Consent Manager',
+  signUp: 'Criar conta — Kink Consent Manager',
   checklistStart: 'Kink Consent Manager — Escolher Modo do Checklist',
   checklistFill: 'Kink Consent Manager — Preenchimento do Checklist',
   export: 'Exportar Checklist — Kink Consent Manager',

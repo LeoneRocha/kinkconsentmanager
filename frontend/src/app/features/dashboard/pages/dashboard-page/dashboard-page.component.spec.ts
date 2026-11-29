@@ -8,6 +8,7 @@ import { AuthUser, ChecklistSchema, LoginResponse } from '../../../../core/model
 import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import {
   API_BASE_URL,
+  AuthService,
   ChecklistStateService,
   UiFeedbackHostService,
 } from '../../../../core/services';
@@ -184,55 +185,22 @@ describe('DashboardPageComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist']);
   });
 
-  // Cenário: Fluxo completo na área de nuvem do Dashboard (Promo -> Login -> Cadastro -> Login -> Conectado -> Logout).
-  // Objetivo: Garantir alternância entre os 3 componentes desacoplados e integração HTTP completa com AuthService.
-  it('should transition between cloud promo, register, login, connected state, and logout', async () => {
-    // Arrange
+  // Cenário: Clique em "Avançar para login" no banner promocional do Dashboard.
+  // Objetivo: Redirecionar para a rota dedicada `/signin` sem abrir formulário inline.
+  it('should navigate to /signin when advance-to-login CTA is clicked', () => {
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
     const hostEl = fixture.nativeElement as HTMLElement;
 
-    // 1. Promo -> Login
     hostEl.querySelector<HTMLButtonElement>('[data-testid="cloud-advance-login-btn"]')!.click();
-    await fixture.whenStable();
-    expect(hostEl.querySelector('app-auth-login-form')).not.toBeNull();
 
-    // 2. Login -> Cadastro ("Não tem cadastro? Clique aqui")
-    hostEl.querySelector<HTMLButtonElement>('[data-testid="auth-switch-to-register-btn"]')!.click();
-    await fixture.whenStable();
-    expect(hostEl.querySelector('app-auth-register-form')).not.toBeNull();
+    expect(navigateSpy).toHaveBeenCalledWith(['/signin']);
+    expect(hostEl.querySelector('app-auth-login-form')).toBeNull();
+    expect(hostEl.querySelector('app-auth-register-form')).toBeNull();
+  });
 
-    // 3. Preencher e enviar cadastro
-    const regLogin = hostEl.querySelector<HTMLInputElement>('#kcm-register-login')!;
-    const regEmail = hostEl.querySelector<HTMLInputElement>('#kcm-register-email')!;
-    const regPass = hostEl.querySelector<HTMLInputElement>('#kcm-register-password')!;
-    const regConfirm = hostEl.querySelector<HTMLInputElement>('#kcm-register-confirm-password')!;
-
-    regLogin.value = 'user.kink';
-    regLogin.dispatchEvent(new Event('input'));
-    regEmail.value = 'user.kink@kinkconsentmanager.local';
-    regEmail.dispatchEvent(new Event('input'));
-    regPass.value = 'Strong@123';
-    regPass.dispatchEvent(new Event('input'));
-    regConfirm.value = 'Strong@123';
-    regConfirm.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-
-    hostEl.querySelector('app-auth-register-form form')!.dispatchEvent(new Event('submit'));
-    const registerReq = httpMock.expectOne('https://api.example.test/api/v1/auth/register');
-    registerReq.flush({ isSuccess: true, statusCode: 201, data: MOCK_AUTH_USER });
-    await fixture.whenStable();
-
-    // Deve voltar ao login com login pré-preenchido e toast de sucesso
-    expect(feedbackMock.success).toHaveBeenCalledWith('Cadastro concluído!');
-    expect(hostEl.querySelector('app-auth-login-form')).not.toBeNull();
-    const loginIdentifier = hostEl.querySelector<HTMLInputElement>('#kcm-login-identifier')!;
-    expect(loginIdentifier.value).toBe('user.kink');
-
-    // 4. Fazer login
-    const loginPassword = hostEl.querySelector<HTMLInputElement>('#kcm-login-password')!;
-    loginPassword.value = 'Strong@123';
-    loginPassword.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-
+  // Cenário: Usuário já autenticado no Dashboard solicita logout.
+  // Objetivo: Encerrar sessão, limpar respostas locais e voltar ao CTA de login.
+  it('should logout from connected banner and restore promo CTA', async () => {
     const futureExpiry = new Date(Date.now() + 3600_000).toISOString();
     const loginPayload: LoginResponse = {
       accessToken: 'jwt-token-xyz',
@@ -242,51 +210,27 @@ describe('DashboardPageComponent', () => {
       user: MOCK_AUTH_USER,
     };
 
-    hostEl.querySelector('app-auth-login-form form')!.dispatchEvent(new Event('submit'));
+    checklistState.initializeSchema(MOCK_SCHEMA);
+    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+
+    const auth = TestBed.inject(AuthService);
+    auth.login({ identifier: 'user.kink', password: 'Password1!' }).subscribe();
     const loginReq = httpMock.expectOne('https://api.example.test/api/v1/auth/login');
     loginReq.flush({ isSuccess: true, statusCode: 200, data: loginPayload });
     await fixture.whenStable();
+    fixture.detectChanges();
 
-    // Após o login, Dashboard dispara sincronização on-line da nuvem
-    const cloudSyncReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
-    expect(cloudSyncReq.request.method).toBe('GET');
-    cloudSyncReq.flush({
-      isSuccess: true,
-      statusCode: 200,
-      data: {
-        id: 1,
-        schemaVersion: '1.0.0',
-        language: 'pt-BR',
-        answersJson: '{"item_rope":{"primaryScale":"enjoy"}}',
-        clientUpdatedAtUtc: '2026-11-27T16:00:00.000Z',
-        version: 1,
-        createdAt: '2026-11-27T16:00:00.000Z',
-        updatedAt: '2026-11-27T16:00:00.000Z',
-      },
-    });
-    await Promise.resolve();
-    await Promise.resolve();
-    await fixture.whenStable();
-
-    // Deve exibir o banner conectado com dados do usuário e atualizar o card para Continuar Checklist
-    expect(feedbackMock.success).toHaveBeenCalledWith('Login realizado com sucesso!');
-    expect(hostEl.querySelector('app-cloud-benefits-banner')).not.toBeNull();
+    const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.textContent).toContain('Bem-vindo de volta');
-    expect(hostEl.querySelector('button[data-feature-id="checklist"]')?.textContent).toContain(
-      'Continuar Checklist',
-    );
 
-    // 5. Logout
     hostEl.querySelector<HTMLButtonElement>('.cloud-banner__ghost-btn')!.click();
     const logoutReq = httpMock.expectOne('https://api.example.test/api/v1/auth/logout');
     logoutReq.flush({ isSuccess: true, statusCode: 200, data: true });
     await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(feedbackMock.success).toHaveBeenCalledWith('Sessão encerrada.');
     expect(hostEl.querySelector('[data-testid="cloud-advance-login-btn"]')).not.toBeNull();
     expect(checklistState.answers()).toEqual({});
-    expect(hostEl.querySelector('button[data-feature-id="checklist"]')?.textContent).toContain(
-      'Abrir Checklist',
-    );
   });
 });

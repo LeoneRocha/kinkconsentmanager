@@ -1,0 +1,12 @@
+<section class="auth-page" aria-label="Sign in">
+  <div class="auth-page__slot">
+    <app-auth-login-form
+      [isLoading]="isAuthLoading()"
+      [errorMessage]="authError()"
+      [initialIdentifier]="prefillLogin()"
+      (submitted)="handleLogin($event)"
+      (switchToRegister)="goToSignUp()"
+      (backRequested)="goToDashboard()"
+    />
+  </div>
+</section>

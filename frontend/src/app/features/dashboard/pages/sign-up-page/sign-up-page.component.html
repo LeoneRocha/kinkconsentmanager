@@ -1,0 +1,11 @@
+<section class="auth-page" aria-label="Sign up">
+  <div class="auth-page__slot">
+    <app-auth-register-form
+      [isLoading]="isAuthLoading()"
+      [errorMessage]="authError()"
+      (submitted)="handleRegister($event)"
+      (switchToLogin)="goToSignIn()"
+      (backRequested)="goToDashboard()"
+    />
+  </div>
+</section>

@@ -13,6 +13,16 @@ export const routes: Routes = [
       import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
   },
   {
+    path: APP_ROUTE_SEGMENTS.signin,
+    loadChildren: () =>
+      import('./features/dashboard/pages/signin-page').then((m) => m.SIGNIN_PAGE_ROUTES),
+  },
+  {
+    path: APP_ROUTE_SEGMENTS.signUp,
+    loadChildren: () =>
+      import('./features/dashboard/pages/sign-up-page').then((m) => m.SIGN_UP_PAGE_ROUTES),
+  },
+  {
     path: APP_ROUTE_SEGMENTS.checklist,
     loadChildren: () =>
       import('./features/checklist/checklist.routes').then((m) => m.CHECKLIST_ROUTES),

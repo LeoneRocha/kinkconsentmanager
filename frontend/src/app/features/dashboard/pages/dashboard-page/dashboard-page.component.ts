@@ -5,12 +5,10 @@ import {
   DestroyRef,
   inject,
   OnInit,
-  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
-import { AuthPanelView, LoginRequest, RegisterRequest } from '../../../../core/models';
 import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
@@ -21,11 +19,7 @@ import {
   TelemetryService,
   UiFeedbackHostService,
 } from '../../../../core/services';
-import {
-  AuthLoginFormComponent,
-  AuthRegisterFormComponent,
-  CloudBenefitsBannerComponent,
-} from '../../components';
+import { CloudBenefitsBannerComponent } from '../../components';
 
 export interface DashboardFeatureCard {
   readonly id: string;
@@ -39,11 +33,12 @@ export interface DashboardFeatureCard {
 }
 
 /**
- * Página inicial (Dashboard) exibindo o painel de benefícios/autenticação em nuvem e as ferramentas disponíveis.
+ * Página inicial (Dashboard) com benefícios/status on-line e ferramentas disponíveis.
+ * Login e cadastro ficam em rotas dedicadas (`/signin` e `/sign_up`).
  */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [CloudBenefitsBannerComponent, AuthLoginFormComponent, AuthRegisterFormComponent],
+  imports: [CloudBenefitsBannerComponent],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,9 +60,6 @@ export class DashboardPageComponent implements OnInit {
 
   protected readonly currentUser = this.authService.user;
   protected readonly isAuthLoading = this.authService.isLoading;
-  protected readonly authError = this.authService.errorMessage;
-  protected readonly authView = signal<AuthPanelView>('promo');
-  protected readonly prefillLogin = signal<string>('');
 
   protected readonly pageTitle = computed<string>(() => {
     this.i18n.currentLang();
@@ -141,47 +133,9 @@ export class DashboardPageComponent implements OnInit {
     void this.router.navigate(card.route);
   }
 
-  protected openLoginForm(): void {
+  protected goToSignIn(): void {
     this.authService.clearError();
-    this.authView.set('login');
-  }
-
-  protected openRegisterForm(): void {
-    this.authService.clearError();
-    this.authView.set('register');
-  }
-
-  protected backToPromo(): void {
-    this.authService.clearError();
-    this.authView.set('promo');
-  }
-
-  protected handleLogin(payload: LoginRequest): void {
-    this.authService
-      .login(payload)
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.feedback.success(this.i18n.translateUi('authLoginSuccess'));
-          this.authView.set('promo');
-          void this.autosave.syncOnSessionStarted();
-        },
-        error: () => undefined,
-      });
-  }
-
-  protected handleRegister(payload: RegisterRequest): void {
-    this.authService
-      .register(payload)
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (createdUser) => {
-          this.prefillLogin.set(createdUser.login);
-          this.feedback.success(this.i18n.translateUi('authRegisterSuccess'));
-          this.authView.set('login');
-        },
-        error: () => undefined,
-      });
+    void this.router.navigate(APP_ROUTE_COMMANDS.signin);
   }
 
   protected handleLogout(): void {
@@ -192,7 +146,6 @@ export class DashboardPageComponent implements OnInit {
         next: () => {
           this.autosave.handleLogoutCleanup();
           this.feedback.success(this.i18n.translateUi('authLogoutSuccess'));
-          this.authView.set('promo');
         },
       });
   }

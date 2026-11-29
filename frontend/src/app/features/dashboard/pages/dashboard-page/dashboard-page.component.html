@@ -12,35 +12,12 @@
     </h2>
 
     <div class="dashboard__auth-slot">
-      @switch (authView()) {
-        @case ('login') {
-          <app-auth-login-form
-            [isLoading]="isAuthLoading()"
-            [errorMessage]="authError()"
-            [initialIdentifier]="prefillLogin()"
-            (submitted)="handleLogin($event)"
-            (switchToRegister)="openRegisterForm()"
-            (backRequested)="backToPromo()"
-          />
-        }
-        @case ('register') {
-          <app-auth-register-form
-            [isLoading]="isAuthLoading()"
-            [errorMessage]="authError()"
-            (submitted)="handleRegister($event)"
-            (switchToLogin)="openLoginForm()"
-            (backRequested)="backToPromo()"
-          />
-        }
-        @default {
-          <app-cloud-benefits-banner
-            [user]="currentUser()"
-            [isLoggingOut]="isAuthLoading()"
-            (advanceRequested)="openLoginForm()"
-            (logoutRequested)="handleLogout()"
-          />
-        }
-      }
+      <app-cloud-benefits-banner
+        [user]="currentUser()"
+        [isLoggingOut]="isAuthLoading()"
+        (advanceRequested)="goToSignIn()"
+        (logoutRequested)="handleLogout()"
+      />
     </div>
   </section>
 
