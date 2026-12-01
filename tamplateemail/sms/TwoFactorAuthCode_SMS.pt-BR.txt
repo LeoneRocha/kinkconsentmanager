@@ -1,0 +1,3 @@
+﻿TemplateKey: kcm_TwoFactorAuthCode_SMS
+Canal: SMS
+{{AppName}}: Seu codigo de seguranca e {{TwoFactorCode}}. Valido por 5 minutos. Nao compartilhe.
