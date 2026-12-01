@@ -95,6 +95,15 @@ As versões vivas constam em [frontend/package.json](../frontend/package.json), 
 | Plano de Implementação Full-Stack (.NET 10 + Angular 22) | [PLANO_IMPLEMENTACAO.md](./Features/Feito/SalvamentoOnline/PLANO_IMPLEMENTACAO.md) |
 | Checklist de Implementação e Progresso (Ondas 0 a 3) | [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./Features/Feito/SalvamentoOnline/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 
+### Feature em Planejamento — Ativação de Conta e Recuperação de Senha (E-mail)
+
+| Tema | Documento |
+| ---- | --------- |
+| Levantamento Funcional e Técnico (Ativação 24h + Senha Temporária + SmartCoreHub Dispatch) | [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./Features/AtivacaoContaERecuperacaoSenha/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
+| Plano de Implementação Backend (.NET 10 + Notification Dispatch) | [PLANO_IMPLEMENTACAO_BACKEND.md](./Features/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_BACKEND.md) |
+| Plano de Implementação Frontend (Angular 22 — forgot/reset/activate/resend) | [PLANO_IMPLEMENTACAO_FRONTEND.md](./Features/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_FRONTEND.md) |
+| Checklist de Implementação e Progresso | [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./Features/AtivacaoContaERecuperacaoSenha/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+
 ### Frontend — Testes, Cobertura e Code Smells (`docs/Frontend/COVERAGE AND TEST/`)
 
 | Tema | Documento |
