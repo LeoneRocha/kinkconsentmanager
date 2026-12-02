@@ -148,11 +148,14 @@ describe('App', () => {
       'dashboard',
       'signin',
       'sign_up',
+      'auth/forgot-password',
+      'auth/reset-password',
+      'auth/activate',
       'checklist',
       '**',
     ]);
     expect(routes[0]?.redirectTo).toBe('dashboard');
-    expect(routes[5]?.redirectTo).toBe('dashboard');
+    expect(routes[routes.length - 1]?.redirectTo).toBe('dashboard');
   });
 
   // Cenário: Seleção do tema sóbrio e escuro via menu de temas da barra superior.
