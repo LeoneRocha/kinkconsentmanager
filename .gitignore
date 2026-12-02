@@ -98,3 +98,6 @@ artifacts/**
 backend/APIs/KinkConsentManager.API/appsettings.Development.json.example
 backend/APIs/KinkConsentManager.API/appsettings.Development.json.example
 /backend/APIs/KinkConsentManager.API/Properties/launchSettings.json
+
+# Local operational notes / App Service checklists (never versioned)
+docs/local/
