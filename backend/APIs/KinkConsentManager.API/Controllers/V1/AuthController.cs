@@ -37,9 +37,9 @@ public sealed class AuthController : BaseApiController
     /// <param name="request">Dados cadastrais do novo usuário.</param>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
     /// <returns>Envelope com os dados públicos do usuário criado ou detalhes de erro.</returns>
-    /// <response code="201">Usuário cadastrado com sucesso.</response>
+    /// <response code="201">Usuário cadastrado com conta pendente de ativação por e-mail.</response>
     /// <response code="400">Dados de entrada inválidos.</response>
-    /// <response code="409">Login ou e-mail já cadastrado.</response>
+    /// <response code="409">Login ou e-mail já cadastrado (ativo) ou conta pendente de ativação.</response>
     [AllowAnonymous]
     [HttpPost("register")]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status201Created)]
@@ -61,19 +61,109 @@ public sealed class AuthController : BaseApiController
     /// <returns>Envelope com access token, refresh token e perfil do usuário.</returns>
     /// <response code="200">Autenticação concluída com sucesso.</response>
     /// <response code="400">Credenciais ausentes ou em formato inválido.</response>
-    /// <response code="401">Credenciais inválidas ou conta inativa.</response>
+    /// <response code="401">Credenciais inválidas.</response>
+    /// <response code="403">Credenciais válidas, porém a conta ainda não foi ativada por e-mail.</response>
     /// <response code="429">Limite de tentativas excedido.</response>
     [AllowAnonymous]
     [HttpPost("login")]
     [ProducesResponseType(typeof(ServiceResponse<LoginResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ServiceResponse<LoginResponseDto>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ServiceResponse<LoginResponseDto>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ServiceResponse<LoginResponseDto>), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ServiceResponse<LoginResponseDto>), StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Login(
         [FromBody] LoginDto loginDto,
         CancellationToken cancellationToken = default)
     {
         var response = await _dispatcher.SendAsync(new LoginCommand(loginDto, GetApplicationIp()), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    /// <summary>
+    /// Ativa a conta a partir do token de ativação recebido por e-mail.
+    /// </summary>
+    /// <param name="request">Token de ativação em texto cru.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Envelope indicando o sucesso da ativação ou o motivo da falha.</returns>
+    /// <response code="200">Conta ativada com sucesso.</response>
+    /// <response code="400">Token ausente, inválido ou expirado.</response>
+    /// <response code="429">Limite de tentativas excedido.</response>
+    [AllowAnonymous]
+    [HttpPost("activate")]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> Activate(
+        [FromBody] ActivateAccountRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _dispatcher.SendAsync(new ActivateAccountCommand(request), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    /// <summary>
+    /// Reenvia o link de ativação de conta (resposta genérica, sem revelar a existência do e-mail).
+    /// </summary>
+    /// <param name="request">E-mail de acesso da conta.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Envelope genérico de aceite do reenvio.</returns>
+    /// <response code="200">Solicitação aceita.</response>
+    /// <response code="400">E-mail ausente ou em formato inválido.</response>
+    /// <response code="429">Limite de tentativas excedido.</response>
+    [AllowAnonymous]
+    [HttpPost("activate/resend")]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ResendActivation(
+        [FromBody] ResendActivationRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _dispatcher.SendAsync(new ResendActivationCommand(request), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    /// <summary>
+    /// Solicita a recuperação de senha por senha temporária enviada por e-mail (resposta genérica).
+    /// </summary>
+    /// <param name="request">E-mail de acesso da conta.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Envelope genérico de aceite da solicitação.</returns>
+    /// <response code="200">Solicitação aceita.</response>
+    /// <response code="400">E-mail ausente ou em formato inválido.</response>
+    /// <response code="429">Limite de tentativas excedido.</response>
+    [AllowAnonymous]
+    [HttpPost("password/forgot")]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _dispatcher.SendAsync(new ForgotPasswordCommand(request), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    /// <summary>
+    /// Define a nova senha definitiva usando a senha temporária recebida por e-mail.
+    /// </summary>
+    /// <param name="request">E-mail, senha temporária, nova senha e confirmação.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Envelope indicando o sucesso da troca de senha ou o motivo da falha.</returns>
+    /// <response code="200">Senha alterada com sucesso.</response>
+    /// <response code="400">Dados inválidos, senha temporária inválida ou expirada.</response>
+    /// <response code="429">Limite de tentativas excedido.</response>
+    [AllowAnonymous]
+    [HttpPost("password/reset")]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordWithTemporaryRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _dispatcher.SendAsync(new ResetPasswordWithTemporaryCommand(request), cancellationToken);
         return StatusCode(response.StatusCode, response);
     }
 

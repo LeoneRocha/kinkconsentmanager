@@ -24,6 +24,18 @@ public class UserKink : LongEntityBase
     /// <summary>Data e hora (UTC) do último login bem-sucedido.</summary>
     public DateTime? LastLoginAt { get; set; }
 
+    /// <summary>Hash SHA-256 hexadecimal do token de ativação de conta (o token cru nunca é persistido).</summary>
+    public string? ActivationTokenHash { get; set; }
+
+    /// <summary>Data e hora (UTC) de expiração do token de ativação de conta.</summary>
+    public DateTime? ActivationTokenExpiresAtUtc { get; set; }
+
+    /// <summary>Hash BCrypt da senha temporária de recuperação (não substitui <see cref="PasswordHash"/> até o reset).</summary>
+    public string? TemporaryPasswordHash { get; set; }
+
+    /// <summary>Data e hora (UTC) de expiração da senha temporária de recuperação.</summary>
+    public DateTime? TemporaryPasswordExpiresAtUtc { get; set; }
+
     /// <summary>Coleção de refresh tokens emitidos para as sessões do usuário.</summary>
     public virtual ICollection<UserKinkRefreshToken> RefreshTokens { get; set; } = new List<UserKinkRefreshToken>();
 

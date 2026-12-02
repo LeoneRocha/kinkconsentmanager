@@ -6,7 +6,8 @@ import { trimTrailingSlashes } from '../utils/url-path.helpers';
 
 export const AUTH_RETRY_ATTEMPTED = new HttpContextToken<boolean>(() => false);
 
-const PUBLIC_AUTH_ENDPOINT_REGEX = /\/api\/v1\/auth\/(login|register|refresh)(?:\?|$)/i;
+const PUBLIC_AUTH_ENDPOINT_REGEX =
+  /\/api\/v1\/auth\/(login|register|refresh|activate(?:\/resend)?|password\/(?:forgot|reset))(?:\?|$)/i;
 const PUBLIC_SHARED_CHECKLIST_REGEX = /\/api\/v1\/shared-checklists\/[^/?#]+(?:\?|$)/i;
 const LOGOUT_ENDPOINT_REGEX = /\/api\/v1\/auth\/logout(?:\?|$)/i;
 

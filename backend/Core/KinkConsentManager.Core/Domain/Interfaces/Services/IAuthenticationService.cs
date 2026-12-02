@@ -31,6 +31,26 @@ public interface IAuthenticationService
         LogoutRequestDto request,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Ativa a conta a partir do token recebido por e-mail (hash SHA-256 e expiração são verificados).</summary>
+    Task<ServiceResponse<bool>> ActivateAccountAsync(
+        ActivateAccountRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Reenvia o link de ativação; a resposta é sempre genérica (anti-enumeração).</summary>
+    Task<ServiceResponse<bool>> ResendActivationAsync(
+        ResendActivationRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Gera e envia senha temporária para contas ativas; a resposta é sempre genérica (anti-enumeração).</summary>
+    Task<ServiceResponse<bool>> ForgotPasswordAsync(
+        ForgotPasswordRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Troca a senha definitiva usando a senha temporária e revoga todos os refresh tokens.</summary>
+    Task<ServiceResponse<bool>> ResetPasswordWithTemporaryAsync(
+        ResetPasswordWithTemporaryRequestDto request,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Obtém os dados cadastrais do usuário autenticado.</summary>
     Task<ServiceResponse<UserKinkDto>> GetCurrentUserAsync(
         long userKinkId,

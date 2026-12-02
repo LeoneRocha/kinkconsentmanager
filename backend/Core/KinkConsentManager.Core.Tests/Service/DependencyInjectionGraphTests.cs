@@ -4,12 +4,16 @@ using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Service.API.DI;
+using KinkConsentManager.Core.Service.Notifications;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
+using SmartCoreHub.Core.SDK.Client.Notifications.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.Helpers.Security;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Security;
@@ -64,7 +68,68 @@ public sealed class DependencyInjectionGraphTests
             sp.GetRequiredService<IApplicationDispatcher>().Should().NotBeNull();
             sp.GetRequiredService<IValidationMessageService>().Should().NotBeNull();
             sp.GetRequiredService<IValidator<RegisterUserKinkRequestDto>>().Should().NotBeNull();
+            sp.GetRequiredService<IValidator<ActivateAccountRequestDto>>().Should().NotBeNull();
+            sp.GetRequiredService<IValidator<ResendActivationRequestDto>>().Should().NotBeNull();
+            sp.GetRequiredService<IValidator<ForgotPasswordRequestDto>>().Should().NotBeNull();
+            sp.GetRequiredService<IValidator<ResetPasswordWithTemporaryRequestDto>>().Should().NotBeNull();
+            sp.GetRequiredService<IAccountEmailDispatchService>().Should().NotBeNull();
+            sp.GetRequiredService<IActivationTokenGenerator>().Should().NotBeNull();
+            sp.GetRequiredService<ITemporaryPasswordGenerator>().Should().NotBeNull();
+            sp.GetRequiredService<IOptions<AccountActivationOptions>>().Value.TemplateKey
+                .Should().Be("kcm_UserRegisteredWelcome");
+            sp.GetRequiredService<IOptions<PasswordRecoveryOptions>>().Value.TemplateKey
+                .Should().Be("kcm_UserPasswordRecovery");
+            sp.GetRequiredService<INotificationDispatchClient>().Should().BeOfType<NullNotificationDispatchClient>();
             sp.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>().Should().NotBeNull();
+        }
+        finally
+        {
+            if (Directory.Exists(tempKeysPath))
+            {
+                Directory.Delete(tempKeysPath, recursive: true);
+            }
+        }
+    }
+
+    [Test]
+    public void Configure_WhenNotificationDispatchIsConfigured_ShouldRegisterSdkClientInsteadOfNullClient()
+    {
+        // Cenário: SmartCoreHub:NotificationDispatch com BaseUrl e ApiKey preenchidos.
+        // Objetivo: Registrar o client real do SDK (AddSmartCoreHubNotificationDispatch) em vez do NullNotificationDispatchClient.
+        var tempKeysPath = Path.Combine(Path.GetTempPath(), $"kcm-dp-notif-{Guid.NewGuid():N}");
+        try
+        {
+            var builder = WebApplication.CreateBuilder();
+            builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["DatabaseProvider"] = "INMEMORY",
+                ["TokenConfigurations:Secret"] = new string('S', 64),
+                ["TokenConfigurations:Issuer"] = "KinkConsentManager.API",
+                ["TokenConfigurations:Audience"] = "KinkConsentManager.Client",
+                ["TokenConfigurations:Minutes"] = "60",
+                ["TokenConfigurations:DaysToExpiry"] = "7",
+                ["SecuritySettings:CryptoType"] = "AesGcm",
+                ["SecuritySettings:AesGcmSettings:Key"] = AesKeyGeneratorHelper.GenerateKey(),
+                ["ChecklistProtection:EnableCompress"] = "true",
+                ["ChecklistProtection:EnableCryptography"] = "true",
+                ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
+                ["ChecklistProtection:CompressionAlgorithm"] = "Zstd",
+                ["Cors:AllowedOrigins:0"] = "http://localhost:4200",
+                ["DataProtection:KeysPath"] = tempKeysPath,
+                ["DataProtection:ApplicationName"] = "KinkConsentManager.Tests",
+                ["SmartCoreHub:NotificationDispatch:BaseUrl"] = "https://smartcorehub.example.com",
+                ["SmartCoreHub:NotificationDispatch:ApiKey"] = "test-api-key-not-a-secret",
+                ["SmartCoreHub:NotificationDispatch:CryptographyType"] = "None"
+            });
+
+            WebApplicationBuilderServicesConfigure.Configure(builder);
+
+            using var app = builder.Build();
+            using var scope = app.Services.CreateScope();
+
+            var client = scope.ServiceProvider.GetRequiredService<INotificationDispatchClient>();
+            client.Should().NotBeOfType<NullNotificationDispatchClient>();
+            scope.ServiceProvider.GetRequiredService<IAccountEmailDispatchService>().Should().NotBeNull();
         }
         finally
         {

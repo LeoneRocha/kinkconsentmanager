@@ -38,6 +38,9 @@ describe('SigninPageComponent', () => {
         authNoAccountPrompt: 'Não tem cadastro?',
         authNoAccountCta: 'Clique aqui',
         authBack: 'Voltar',
+        authAccountPendingActivation: 'Conta pendente de ativação.',
+        authResendActivationSuccess: 'Reenvio aceito.',
+        authErrorResendFailed: 'Falha ao reenviar.',
       },
     });
     translate.use('pt-BR');
@@ -101,5 +104,100 @@ describe('SigninPageComponent', () => {
 
     expect(feedbackMock.success).toHaveBeenCalledWith('Login realizado com sucesso!');
     expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+  });
+
+  // Cenário: Clique no link de esqueci a senha no formulário de login.
+  // Objetivo: Garantir navegação para /auth/forgot-password.
+  it('should navigate to /auth/forgot-password when forgot link is clicked', () => {
+    // Arrange
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    // Act
+    hostEl.querySelector<HTMLButtonElement>('[data-testid="auth-login-forgot-btn"]')!.click();
+
+    // Assert
+    expect(navigateSpy).toHaveBeenCalledWith(['/auth/forgot-password']);
+  });
+
+  // Cenário: Login com senha correta em conta pendente (403 Auth.AccountPendingActivation) usando e-mail.
+  // Objetivo: Não persistir sessão, trocar para o painel de reenvio pré-preenchido e reenviar o link via HTTP.
+  it('should show resend panel on 403 pending activation and resend activation link', async () => {
+    // Arrange
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const identifier = hostEl.querySelector<HTMLInputElement>('#kcm-login-identifier')!;
+    const password = hostEl.querySelector<HTMLInputElement>('#kcm-login-password')!;
+    identifier.value = 'user@example.com';
+    identifier.dispatchEvent(new Event('input'));
+    password.value = 'Strong@123';
+    password.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    // Act — login pendente
+    hostEl.querySelector('app-auth-login-form form')!.dispatchEvent(new Event('submit'));
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/login')
+      .flush(
+        { isSuccess: false, messageKey: 'Auth.AccountPendingActivation' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // Assert — painel de reenvio
+    expect(hostEl.querySelector('app-auth-login-form')).toBeNull();
+    expect(hostEl.querySelector('app-auth-resend-activation-form')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="auth-resend-info"]')?.textContent).toContain(
+      'Conta pendente de ativação.',
+    );
+    expect(hostEl.querySelector<HTMLInputElement>('#kcm-resend-email')!.value).toBe(
+      'user@example.com',
+    );
+    expect(localStorage.getItem('kcm_auth_session_v1')).toBeNull();
+
+    // Act — reenvio
+    hostEl
+      .querySelector('app-auth-resend-activation-form form')!
+      .dispatchEvent(new Event('submit'));
+    const resendReq = httpMock.expectOne('https://api.example.test/api/v1/auth/activate/resend');
+    expect(resendReq.request.body).toEqual({ email: 'user@example.com' });
+    resendReq.flush({ isSuccess: true, statusCode: 200 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // Assert — reenvio aceito e retorno ao login
+    expect(feedbackMock.success).toHaveBeenCalledWith('Reenvio aceito.');
+    hostEl.querySelector<HTMLButtonElement>('[data-testid="auth-resend-signin-btn"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(hostEl.querySelector('app-auth-login-form')).not.toBeNull();
+  });
+
+  // Cenário: Login pendente informando apenas o login (sem @).
+  // Objetivo: Abrir o painel de reenvio com e-mail vazio, exigindo que o usuário informe o e-mail.
+  it('should leave resend email empty when pending login identifier is not an email', async () => {
+    // Arrange
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const identifier = hostEl.querySelector<HTMLInputElement>('#kcm-login-identifier')!;
+    const password = hostEl.querySelector<HTMLInputElement>('#kcm-login-password')!;
+    identifier.value = 'user.kink';
+    identifier.dispatchEvent(new Event('input'));
+    password.value = 'Strong@123';
+    password.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    // Act
+    hostEl.querySelector('app-auth-login-form form')!.dispatchEvent(new Event('submit'));
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/login')
+      .flush(
+        { isSuccess: false, messageKey: 'Auth.AccountPendingActivation' },
+        { status: 403, statusText: 'Forbidden' },
+      );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // Assert
+    expect(hostEl.querySelector<HTMLInputElement>('#kcm-resend-email')!.value).toBe('');
   });
 });

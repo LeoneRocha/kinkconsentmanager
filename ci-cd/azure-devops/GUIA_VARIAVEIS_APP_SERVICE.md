@@ -171,6 +171,29 @@ Defaults recomendados para App Service F1 / Supabase Free. Sobrescreva apenas se
 
 ---
 
+### 4.6.1. Ativação de Conta, Recuperação de Senha e Despacho de E-mail (SmartCoreHub Notification Dispatch)
+
+O cadastro cria a conta **inativa** e enfileira o e-mail de ativação (`kcm_UserRegisteredWelcome`); a recuperação de senha envia uma senha temporária (`kcm_UserPasswordRecovery`). O e-mail do usuário nunca é persistido nem logado (apenas `EmailHash`).
+
+> **Importante:** o `SmartCoreHub:NotificationDispatch` só é registrado quando **`BaseUrl` e `ApiKey` estão ambos preenchidos**. Caso contrário a API sobe normalmente, mas **nenhum e-mail é enviado** (o despacho falha de forma silenciosa e é registrado apenas como aviso, sem dados sensíveis) — usuários não conseguirão ativar contas. Em produção, preencha as duas variáveis.
+
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `ApplicationUrls:FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `https://app.seudominio.com` | Sim (produção) | URL pública do frontend (sem barra final). Base do link de ativação (`{base}{FrontendActivationPath}?token=...`) e do `UrlLogin` (`{base}/signin`) enviado no e-mail de recuperação. Sem ela, nenhum e-mail é enviado. |
+| `AccountActivation:LinkExpirationHours` | `AccountActivation__LinkExpirationHours` | `AccountActivation__LinkExpirationHours` | `24` | Não | Validade do link de ativação, em horas (o template recebe `ExpiryMinutes` = horas × 60). |
+| `AccountActivation:FrontendActivationPath` | `AccountActivation__FrontendActivationPath` | `AccountActivation__FrontendActivationPath` | `/auth/activate` | Não | Rota do frontend que recebe `?token=` e chama `POST /api/v1/auth/activate`. |
+| `AccountActivation:TemplateKey` | `AccountActivation__TemplateKey` | `AccountActivation__TemplateKey` | `kcm_UserRegisteredWelcome` | Não | TemplateKey do e-mail de ativação (variáveis: `AppName`, `UserName`, `ActivationUrl`, `ExpiryMinutes`). |
+| `PasswordRecovery:TemporaryPasswordExpirationMinutes` | `PasswordRecovery__TemporaryPasswordExpirationMinutes` | `PasswordRecovery__TemporaryPasswordExpirationMinutes` | `30` | Não | Validade da senha temporária, em minutos. |
+| `PasswordRecovery:TemporaryPasswordLength` | `PasswordRecovery__TemporaryPasswordLength` | `PasswordRecovery__TemporaryPasswordLength` | `16` | Não | Tamanho da senha temporária (mínimo 8, máximo 100). |
+| `PasswordRecovery:TemplateKey` | `PasswordRecovery__TemplateKey` | `PasswordRecovery__TemplateKey` | `kcm_UserPasswordRecovery` | Não | TemplateKey do e-mail de recuperação (variáveis: `AppName`, `Login`, `SenhaTemporaria`, `UrlLogin`). |
+| `SmartCoreHub:NotificationDispatch:BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `https://notifications.seudominio.com` | Sim (para enviar e-mails) | URL base da API de despacho do SmartCoreHub. |
+| `SmartCoreHub:NotificationDispatch:ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `<API_KEY_DO_SMARTCOREHUB>` | Sim (para enviar e-mails) | **Segredo.** API Key de despacho (use Key Vault Reference; nunca versionar). |
+| `SmartCoreHub:NotificationDispatch:CryptographyType` | `SmartCoreHub__NotificationDispatch__CryptographyType` | `SmartCoreHub__NotificationDispatch__CryptographyType` | `None` | Não | Criptografia de campos protegidos no despacho (`None`, `AesGcm`, etc.). Os e-mails da conta usam proteção `Plain`. |
+| `SmartCoreHub:NotificationDispatch:CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `<CHAVE_SE_CryptographyType_NAO_FOR_None>` | Condicional | **Segredo.** Necessária apenas quando `CryptographyType` exigir chave. |
+| `SmartCoreHub:NotificationDispatch:TimeoutSeconds` | `SmartCoreHub__NotificationDispatch__TimeoutSeconds` | `SmartCoreHub__NotificationDispatch__TimeoutSeconds` | `30` | Não | Timeout do `HttpClient` de despacho, em segundos. |
+
+---
+
 ### 4.7. Persistência de Chaves (`DataProtection`), Localização, Observabilidade e HTTP
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo | Obrigatória | Descrição |
@@ -217,6 +240,17 @@ az webapp config appsettings set \
     TokenConfigurations__Secret="<SEGREDO_JWT_BASE64_MIN_64_BYTES>" \
     SecuritySettings__CryptoType="AesGcm" \
     SecuritySettings__AesGcmSettings__Key="<CHAVE_AES256_BASE64_32_BYTES>" \
+    ApplicationUrls__FrontendPublicBaseUrl="https://app.seudominio.com" \
+    AccountActivation__LinkExpirationHours="24" \
+    AccountActivation__FrontendActivationPath="/auth/activate" \
+    AccountActivation__TemplateKey="kcm_UserRegisteredWelcome" \
+    PasswordRecovery__TemporaryPasswordExpirationMinutes="30" \
+    PasswordRecovery__TemporaryPasswordLength="16" \
+    PasswordRecovery__TemplateKey="kcm_UserPasswordRecovery" \
+    SmartCoreHub__NotificationDispatch__BaseUrl="https://notifications.seudominio.com" \
+    SmartCoreHub__NotificationDispatch__ApiKey="<API_KEY_DO_SMARTCOREHUB>" \
+    SmartCoreHub__NotificationDispatch__CryptographyType="None" \
+    SmartCoreHub__NotificationDispatch__TimeoutSeconds="30" \
     ChecklistProtection__EnableCompress="true" \
     ChecklistProtection__EnableCryptography="true" \
     ChecklistProtection__CryptoAlgorithm="AesGcm" \
@@ -244,13 +278,15 @@ az webapp config appsettings set \
 
 1. Habilite a **System-assigned Managed Identity** no App Service (**Settings → Identity → Status: On**).
 2. No **Azure Key Vault**, conceda a permissão **Key Vault Secrets User** (RBAC) para a identidade do App Service.
-3. Cadastre os 3 segredos no Key Vault (`Kcm-DefaultConnection`, `Kcm-JwtSecret`, `Kcm-AesGcmKey`) e referencie-os no App Service:
+3. Cadastre os segredos no Key Vault (`Kcm-DefaultConnection`, `Kcm-JwtSecret`, `Kcm-AesGcmKey`, `Kcm-NotificationDispatchApiKey` e, se aplicável, `Kcm-NotificationDispatchCryptographyKey`) e referencie-os no App Service:
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor (Key Vault Reference) |
 | --- | --- | --- | --- |
 | `ConnectionStrings:DefaultConnection` | `ConnectionStrings__DefaultConnection` | `ConnectionStrings__DefaultConnection` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-DefaultConnection/)` |
 | `TokenConfigurations:Secret` | `TokenConfigurations__Secret` | `TokenConfigurations__Secret` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-JwtSecret/)` |
 | `SecuritySettings:AesGcmSettings:Key` | `SecuritySettings__AesGcmSettings__Key` | `SecuritySettings__AesGcmSettings__Key` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-AesGcmKey/)` |
+| `SmartCoreHub:NotificationDispatch:ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-NotificationDispatchApiKey/)` |
+| `SmartCoreHub:NotificationDispatch:CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `@Microsoft.KeyVault(SecretUri=https://<SEU-KEYVAULT>.vault.azure.net/secrets/Kcm-NotificationDispatchCryptographyKey/)` *(somente se `CryptographyType` exigir chave)* |
 
 ---
 

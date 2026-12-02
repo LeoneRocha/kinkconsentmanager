@@ -3,7 +3,9 @@ using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Service.Security;
+using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Application.Transactions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Entities;
@@ -111,5 +113,81 @@ public sealed class AuthenticationValidationDependencies
         ValidationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
         ErrorLocalizationService = errorLocalizationService
             ?? throw new ArgumentNullException(nameof(errorLocalizationService));
+    }
+}
+
+/// <summary>
+/// Dependências de ativação de conta, recuperação de senha e despacho de e-mail do <see cref="AuthenticationService"/>.
+/// </summary>
+public sealed class AuthenticationAccountDependencies
+{
+    /// <summary>Serviço de despacho de e-mails de conta (SmartCoreHub Notification Dispatch).</summary>
+    public IAccountEmailDispatchService EmailDispatch { get; }
+
+    /// <summary>Gerador de token de ativação (Base64URL + SHA-256).</summary>
+    public IActivationTokenGenerator ActivationTokenGenerator { get; }
+
+    /// <summary>Gerador de senha temporária compatível com a política de senha.</summary>
+    public ITemporaryPasswordGenerator TemporaryPasswordGenerator { get; }
+
+    /// <summary>Opções de ativação de conta.</summary>
+    public AccountActivationOptions ActivationOptions { get; }
+
+    /// <summary>Opções de recuperação de senha.</summary>
+    public PasswordRecoveryOptions RecoveryOptions { get; }
+
+    /// <summary>
+    /// Inicializa uma nova instância de <see cref="AuthenticationAccountDependencies"/>.
+    /// </summary>
+    public AuthenticationAccountDependencies(
+        IAccountEmailDispatchService emailDispatch,
+        IActivationTokenGenerator activationTokenGenerator,
+        ITemporaryPasswordGenerator temporaryPasswordGenerator,
+        IOptions<AccountActivationOptions> activationOptions,
+        IOptions<PasswordRecoveryOptions> recoveryOptions)
+    {
+        EmailDispatch = emailDispatch ?? throw new ArgumentNullException(nameof(emailDispatch));
+        ActivationTokenGenerator = activationTokenGenerator
+            ?? throw new ArgumentNullException(nameof(activationTokenGenerator));
+        TemporaryPasswordGenerator = temporaryPasswordGenerator
+            ?? throw new ArgumentNullException(nameof(temporaryPasswordGenerator));
+        ActivationOptions = activationOptions?.Value ?? throw new ArgumentNullException(nameof(activationOptions));
+        RecoveryOptions = recoveryOptions?.Value ?? throw new ArgumentNullException(nameof(recoveryOptions));
+    }
+}
+
+/// <summary>
+/// Validadores dos fluxos de ativação de conta e recuperação de senha do <see cref="AuthenticationService"/>.
+/// </summary>
+public sealed class AuthenticationAccountValidationDependencies
+{
+    /// <summary>Validador de ativação de conta.</summary>
+    public IValidator<ActivateAccountRequestDto> ActivateValidator { get; }
+
+    /// <summary>Validador de reenvio de ativação.</summary>
+    public IValidator<ResendActivationRequestDto> ResendActivationValidator { get; }
+
+    /// <summary>Validador de solicitação de recuperação de senha.</summary>
+    public IValidator<ForgotPasswordRequestDto> ForgotPasswordValidator { get; }
+
+    /// <summary>Validador de troca de senha com senha temporária.</summary>
+    public IValidator<ResetPasswordWithTemporaryRequestDto> ResetPasswordValidator { get; }
+
+    /// <summary>
+    /// Inicializa uma nova instância de <see cref="AuthenticationAccountValidationDependencies"/>.
+    /// </summary>
+    public AuthenticationAccountValidationDependencies(
+        IValidator<ActivateAccountRequestDto> activateValidator,
+        IValidator<ResendActivationRequestDto> resendActivationValidator,
+        IValidator<ForgotPasswordRequestDto> forgotPasswordValidator,
+        IValidator<ResetPasswordWithTemporaryRequestDto> resetPasswordValidator)
+    {
+        ActivateValidator = activateValidator ?? throw new ArgumentNullException(nameof(activateValidator));
+        ResendActivationValidator = resendActivationValidator
+            ?? throw new ArgumentNullException(nameof(resendActivationValidator));
+        ForgotPasswordValidator = forgotPasswordValidator
+            ?? throw new ArgumentNullException(nameof(forgotPasswordValidator));
+        ResetPasswordValidator = resetPasswordValidator
+            ?? throw new ArgumentNullException(nameof(resetPasswordValidator));
     }
 }

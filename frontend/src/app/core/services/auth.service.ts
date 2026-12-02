@@ -2,12 +2,19 @@ import { HttpBackend, HttpClient, HttpErrorResponse, HttpHeaders } from '@angula
 import { computed, inject, Injectable } from '@angular/core';
 import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
 import {
+  ActivateAccountRequest,
   ApiServiceResponse,
+  AUTH_MESSAGE_KEYS,
+  AuthApiError,
   AuthSessionState,
   AuthUser,
+  ForgotPasswordRequest,
   LoginRequest,
   LoginResponse,
+  RegisterOutcome,
   RegisterRequest,
+  ResendActivationRequest,
+  ResetPasswordWithTemporaryRequest,
 } from '../models';
 import { trimTrailingSlashes } from '../utils/url-path.helpers';
 import { API_BASE_URL } from './base-data.service';
@@ -23,6 +30,14 @@ interface PersistedAuthSession {
   readonly refreshToken: string;
   readonly expiresAtUtc: string;
 }
+
+type AuthErrorFallbackKey =
+  | 'authErrorLoginFailed'
+  | 'authErrorRegisterFailed'
+  | 'authErrorForgotFailed'
+  | 'authErrorResetFailed'
+  | 'authErrorActivateFailed'
+  | 'authErrorResendFailed';
 
 const INITIAL_AUTH_STATE: AuthSessionState = {
   user: null,
@@ -75,9 +90,9 @@ export class AuthService extends BaseStateService<AuthSessionState> {
         }),
         map((loginData) => loginData.user),
         catchError((error: unknown) => {
-          const message = this.extractErrorMessage(error, 'authErrorLoginFailed');
-          this.setState({ errorMessage: message });
-          return throwError(() => new Error(message));
+          const authError = this.buildAuthError(error, 'authErrorLoginFailed');
+          this.setState({ errorMessage: authError.message });
+          return throwError(() => authError);
         }),
         finalize(() => {
           this.setState({ isLoading: false });
@@ -86,26 +101,68 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   }
 
   /**
-   * Cadastra um novo usuário na API retornando os dados públicos criados.
+   * Cadastra um novo usuário na API. O resultado discrimina conta criada (legado) de conta pendente
+   * de ativação por e-mail (`201` ou `409` com `Auth.AccountPendingActivation`); nunca persiste sessão.
    */
-  register(payload: RegisterRequest): Observable<AuthUser> {
+  register(payload: RegisterRequest): Observable<RegisterOutcome> {
     this.setState({ isLoading: true, errorMessage: null });
 
     return this.http
-      .post<ApiServiceResponse<AuthUser>>(this.buildAuthUrl('register'), payload, {
+      .post<ApiServiceResponse<AuthUser | null>>(this.buildAuthUrl('register'), payload, {
         headers: this.buildLocaleHeaders(),
       })
       .pipe(
-        map((response) => this.unwrapUserResponse(response)),
+        map((response) => this.mapRegisterResponse(response, payload.email)),
         catchError((error: unknown) => {
-          const message = this.extractErrorMessage(error, 'authErrorRegisterFailed');
-          this.setState({ errorMessage: message });
-          return throwError(() => new Error(message));
+          if (
+            error instanceof HttpErrorResponse &&
+            error.status === 409 &&
+            this.extractMessageKey(error.error) === AUTH_MESSAGE_KEYS.accountPendingActivation
+          ) {
+            const outcome: RegisterOutcome = {
+              kind: 'pendingActivation',
+              email: payload.email,
+              messageKey: AUTH_MESSAGE_KEYS.accountPendingActivation,
+            };
+            return of(outcome);
+          }
+
+          const authError = this.buildAuthError(error, 'authErrorRegisterFailed');
+          this.setState({ errorMessage: authError.message });
+          return throwError(() => authError);
         }),
         finalize(() => {
           this.setState({ isLoading: false });
         }),
       );
+  }
+
+  /**
+   * Solicita o envio de senha temporária por e-mail (resposta pública sempre genérica).
+   */
+  forgotPassword(payload: ForgotPasswordRequest): Observable<void> {
+    return this.postPublicAction('password/forgot', payload, 'authErrorForgotFailed');
+  }
+
+  /**
+   * Redefine a senha utilizando a senha temporária recebida por e-mail.
+   */
+  resetPasswordWithTemporary(payload: ResetPasswordWithTemporaryRequest): Observable<void> {
+    return this.postPublicAction('password/reset', payload, 'authErrorResetFailed');
+  }
+
+  /**
+   * Ativa a conta consumindo o token recebido por e-mail.
+   */
+  activateAccount(payload: ActivateAccountRequest): Observable<void> {
+    return this.postPublicAction('activate', payload, 'authErrorActivateFailed');
+  }
+
+  /**
+   * Reenvia o link de ativação para o e-mail informado (resposta pública sempre genérica).
+   */
+  resendActivation(payload: ResendActivationRequest): Observable<void> {
+    return this.postPublicAction('activate/resend', payload, 'authErrorResendFailed');
   }
 
   /**
@@ -236,7 +293,73 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     this.resetState(INITIAL_AUTH_STATE);
   }
 
-  private buildAuthUrl(action: 'login' | 'register' | 'logout' | 'refresh'): string {
+  private postPublicAction(
+    action: 'password/forgot' | 'password/reset' | 'activate' | 'activate/resend',
+    payload: object,
+    fallbackKey: AuthErrorFallbackKey,
+  ): Observable<void> {
+    this.setState({ isLoading: true, errorMessage: null });
+
+    return this.http
+      .post<ApiServiceResponse<unknown>>(this.buildAuthUrl(action), payload, {
+        headers: this.buildLocaleHeaders(),
+      })
+      .pipe(
+        map((response) => {
+          if (response?.isSuccess === false || response?.success === false) {
+            throw new AuthApiError(
+              this.i18n.translateUi(fallbackKey),
+              response.messageKey ?? null,
+              response.statusCode ?? null,
+            );
+          }
+          return undefined;
+        }),
+        catchError((error: unknown) => {
+          const authError = this.buildAuthError(error, fallbackKey);
+          this.setState({ errorMessage: authError.message });
+          return throwError(() => authError);
+        }),
+        finalize(() => {
+          this.setState({ isLoading: false });
+        }),
+      );
+  }
+
+  private mapRegisterResponse(
+    response: ApiServiceResponse<AuthUser | null>,
+    email: string,
+  ): RegisterOutcome {
+    const isPending =
+      response?.messageKey === AUTH_MESSAGE_KEYS.userRegisteredPendingActivation ||
+      response?.messageKey === AUTH_MESSAGE_KEYS.accountPendingActivation ||
+      response?.data?.isActive === false;
+
+    if (isPending) {
+      return {
+        kind: 'pendingActivation',
+        email,
+        messageKey:
+          response?.messageKey === AUTH_MESSAGE_KEYS.accountPendingActivation
+            ? AUTH_MESSAGE_KEYS.accountPendingActivation
+            : AUTH_MESSAGE_KEYS.userRegisteredPendingActivation,
+      };
+    }
+
+    return { kind: 'created', user: this.unwrapUserResponse(response) };
+  }
+
+  private buildAuthUrl(
+    action:
+      | 'login'
+      | 'register'
+      | 'logout'
+      | 'refresh'
+      | 'password/forgot'
+      | 'password/reset'
+      | 'activate'
+      | 'activate/resend',
+  ): string {
     const base = trimTrailingSlashes(this.apiBaseUrl.trim());
     const path = `api/v1/auth/${action}`;
     return base ? `${base}/${path}` : `/${path}`;
@@ -255,22 +378,76 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     throw new Error(this.i18n.translateUi('authErrorLoginFailed'));
   }
 
-  private unwrapUserResponse(response: ApiServiceResponse<AuthUser>): AuthUser {
+  private unwrapUserResponse(response: ApiServiceResponse<AuthUser | null>): AuthUser {
     if (response?.data && typeof response.data.login === 'string') {
       return response.data;
     }
     throw new Error(this.i18n.translateUi('authErrorRegisterFailed'));
   }
 
-  private extractErrorMessage(
-    error: unknown,
-    fallbackKey: 'authErrorLoginFailed' | 'authErrorRegisterFailed',
-  ): string {
+  private buildAuthError(error: unknown, fallbackKey: AuthErrorFallbackKey): AuthApiError {
+    if (error instanceof AuthApiError) {
+      return error;
+    }
+
+    const message = this.extractErrorMessage(error, fallbackKey);
+    if (error instanceof HttpErrorResponse) {
+      return new AuthApiError(message, this.extractMessageKey(error.error), error.status);
+    }
+    return new AuthApiError(message);
+  }
+
+  private extractMessageKey(body: unknown): string | null {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return null;
+    }
+
+    const record = body as Record<string, unknown>;
+    const direct = record['messageKey'];
+    if (typeof direct === 'string' && direct.trim().length > 0) {
+      return direct.trim();
+    }
+
+    const errors = record['errors'];
+    if (Array.isArray(errors) && errors.length > 0) {
+      const first = errors[0] as Record<string, unknown> | null;
+      const code = first && typeof first === 'object' ? first['code'] : null;
+      if (typeof code === 'string' && code.trim().length > 0) {
+        return code.trim();
+      }
+    }
+
+    return null;
+  }
+
+  private translateMessageKey(messageKey: string | null): string | null {
+    switch (messageKey) {
+      case AUTH_MESSAGE_KEYS.accountPendingActivation:
+        return this.i18n.translateUi('authAccountPendingActivation');
+      case AUTH_MESSAGE_KEYS.activationTokenExpired:
+        return this.i18n.translateUi('authActivateExpired');
+      case AUTH_MESSAGE_KEYS.activationTokenInvalid:
+        return this.i18n.translateUi('authActivateInvalid');
+      case AUTH_MESSAGE_KEYS.temporaryPasswordExpired:
+        return this.i18n.translateUi('authErrorTemporaryPasswordExpired');
+      case AUTH_MESSAGE_KEYS.temporaryPasswordInvalid:
+        return this.i18n.translateUi('authErrorTemporaryPasswordInvalid');
+      default:
+        return null;
+    }
+  }
+
+  private extractErrorMessage(error: unknown, fallbackKey: AuthErrorFallbackKey): string {
     const unexpected = () => this.i18n.translateUi('authErrorUnexpected');
 
     if (error instanceof HttpErrorResponse) {
       if (error.status === 0 || error.status >= 500) {
         return unexpected();
+      }
+
+      const mapped = this.translateMessageKey(this.extractMessageKey(error.error));
+      if (mapped !== null) {
+        return mapped;
       }
 
       const fromBody = this.extractMessageFromHttpBody(error.error, unexpected);
@@ -290,10 +467,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     return this.i18n.translateUi(fallbackKey);
   }
 
-  private extractMessageFromHttpBody(
-    body: unknown,
-    unexpected: () => string,
-  ): string | null {
+  private extractMessageFromHttpBody(body: unknown, unexpected: () => string): string | null {
     if (typeof body === 'string' && body.trim().length > 0) {
       return this.isTechnicalErrorMessage(body) ? unexpected() : body.trim();
     }

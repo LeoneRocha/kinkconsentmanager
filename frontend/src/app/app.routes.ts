@@ -23,6 +23,27 @@ export const routes: Routes = [
       import('./features/dashboard/pages/sign-up-page').then((m) => m.SIGN_UP_PAGE_ROUTES),
   },
   {
+    path: APP_ROUTE_SEGMENTS.authForgotPassword,
+    loadChildren: () =>
+      import('./features/dashboard/pages/forgot-password-page').then(
+        (m) => m.FORGOT_PASSWORD_PAGE_ROUTES,
+      ),
+  },
+  {
+    path: APP_ROUTE_SEGMENTS.authResetPassword,
+    loadChildren: () =>
+      import('./features/dashboard/pages/reset-password-page').then(
+        (m) => m.RESET_PASSWORD_PAGE_ROUTES,
+      ),
+  },
+  {
+    path: APP_ROUTE_SEGMENTS.authActivate,
+    loadChildren: () =>
+      import('./features/dashboard/pages/activate-account-page').then(
+        (m) => m.ACTIVATE_ACCOUNT_PAGE_ROUTES,
+      ),
+  },
+  {
     path: APP_ROUTE_SEGMENTS.checklist,
     loadChildren: () =>
       import('./features/checklist/checklist.routes').then((m) => m.CHECKLIST_ROUTES),

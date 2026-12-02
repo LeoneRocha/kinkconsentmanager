@@ -86,7 +86,17 @@ public sealed class AuthApiIntegrationTests
         envelope.Data.Should().NotBeNull();
         envelope.Data!.Id.Should().BeGreaterThan(0);
         envelope.Data.Login.Should().Be(login);
-        envelope.Data.IsActive.Should().BeTrue();
+        envelope.Data.IsActive.Should().BeFalse("o cadastro cria conta pendente de ativação");
+        envelope.MessageKey.Should().Be(AuthenticationMessageKeys.UserRegisteredPendingActivation);
+
+        // Enquanto a conta está pendente, nova tentativa com o mesmo login/e-mail devolve 409 AccountPendingActivation.
+        var pendingConflictResponse = await _client.PostAsJsonAsync("/api/v1/auth/register", registerRequest);
+        var pendingConflictBody = await pendingConflictResponse.Content
+            .ReadFromJsonAsync<ServiceResponse<UserKinkDto>>(JsonOptions);
+        pendingConflictResponse.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        pendingConflictBody!.MessageKey.Should().Be(AuthenticationMessageKeys.AccountPendingActivation);
+
+        await AuthFlowTestHelper.ActivateAsync(_client, _factory, email);
 
         var duplicateLoginRequest = new RegisterUserKinkRequestDto(
             login,
@@ -178,8 +188,8 @@ public sealed class AuthApiIntegrationTests
             password,
             password);
 
-        var registerResponse = await _client.PostAsJsonAsync("/api/v1/auth/register", registerRequest);
-        registerResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        await AuthFlowTestHelper.RegisterAndActivateAsync(
+            _client, _factory, registerRequest.Login, registerRequest.Email, password);
 
         var loginByUpperLogin = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginDto
         {
@@ -351,6 +361,231 @@ public sealed class AuthApiIntegrationTests
         refreshAfterLogoutResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [Test]
+    public async Task Login_PendingAccount_ShouldReturn403UntilActivatedThenReturn200()
+    {
+        // Cenário: Conta recém-cadastrada (inativa) tenta login com senha correta; depois ativa e tenta de novo.
+        // Objetivo: Garantir 403 Auth.AccountPendingActivation (somente com senha válida), 401 com senha errada e 200 após ativar.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var login = $"pending_{suffix}";
+        var email = $"pending_{suffix}@example.com";
+        const string password = "Str0ng!Password1";
+
+        var registerResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/register",
+            new RegisterUserKinkRequestDto(login, email, password, password));
+        registerResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        _factory.Notifications.GetLatestActivationToken(email).Should().NotBeNullOrWhiteSpace();
+
+        var pendingResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginDto { LoginOrEmail = login, Password = password });
+        var pendingBody = await pendingResponse.Content.ReadFromJsonAsync<ServiceResponse<LoginResponseDto>>(JsonOptions);
+        pendingResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        pendingBody!.MessageKey.Should().Be(AuthenticationMessageKeys.AccountPendingActivation);
+        pendingBody.Data.Should().BeNull();
+
+        var wrongPasswordResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginDto { LoginOrEmail = login, Password = "Wrong!Password9" });
+        wrongPasswordResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        await AuthFlowTestHelper.ActivateAsync(_client, _factory, email);
+
+        var activeResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginDto { LoginOrEmail = email, Password = password });
+        activeResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Test]
+    public async Task Activate_InvalidOrReusedToken_ShouldReturn400WithTokenInvalidKey()
+    {
+        // Cenário: Ativação com token inexistente e reuso do token após ativação bem-sucedida.
+        // Objetivo: Garantir 400 Auth.ActivationTokenInvalid e que o token é de uso único (hash limpo após ativar).
+        var invalidResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/activate",
+            new ActivateAccountRequestDto("token-inexistente"));
+        var invalidBody = await invalidResponse.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
+        invalidResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        invalidBody!.MessageKey.Should().Be(AuthenticationMessageKeys.ActivationTokenInvalid);
+
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var email = $"reuse_{suffix}@example.com";
+        await RegisterUserAsync($"reuse_{suffix}", email, "Str0ng!Password1");
+
+        var usedToken = _factory.Notifications.GetLatestActivationToken(email)!;
+        var reuseResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/activate",
+            new ActivateAccountRequestDto(usedToken));
+        var reuseBody = await reuseResponse.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
+        reuseResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        reuseBody!.MessageKey.Should().Be(AuthenticationMessageKeys.ActivationTokenInvalid);
+    }
+
+    [Test]
+    public async Task ResendActivation_PendingUnknownAndActive_ShouldAlwaysReturnGeneric200AndSendOnlyForPending()
+    {
+        // Cenário: Reenvio de ativação para conta pendente, e-mail desconhecido e conta já ativa.
+        // Objetivo: Anti-enumeração (200 idêntico) e envio de novo link apenas para conta pendente.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var pendingEmail = $"resend_{suffix}@example.com";
+        const string password = "Str0ng!Password1";
+
+        await _client.PostAsJsonAsync(
+            "/api/v1/auth/register",
+            new RegisterUserKinkRequestDto($"resend_{suffix}", pendingEmail, password, password));
+        var firstToken = _factory.Notifications.GetLatestActivationToken(pendingEmail)!;
+
+        var pendingResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/activate/resend",
+            new ResendActivationRequestDto(pendingEmail));
+        var pendingBody = await pendingResponse.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
+        pendingResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        pendingBody!.MessageKey.Should().Be(AuthenticationMessageKeys.ActivationResendAccepted);
+
+        var secondToken = _factory.Notifications.GetLatestActivationToken(pendingEmail)!;
+        secondToken.Should().NotBe(firstToken);
+
+        var unknownEmail = $"ghost_{suffix}@example.com";
+        var unknownResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/activate/resend",
+            new ResendActivationRequestDto(unknownEmail));
+        var unknownBody = await unknownResponse.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
+        unknownResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        unknownBody!.MessageKey.Should().Be(AuthenticationMessageKeys.ActivationResendAccepted);
+        _factory.Notifications.GetLatestActivationToken(unknownEmail).Should().BeNull();
+
+        var activateResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/activate",
+            new ActivateAccountRequestDto(secondToken));
+        activateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var countBefore = _factory.Notifications.Calls.Count;
+        var activeResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/activate/resend",
+            new ResendActivationRequestDto(pendingEmail));
+        activeResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        _factory.Notifications.Calls.Count.Should().Be(countBefore, "conta ativa não recebe novo link");
+    }
+
+    [Test]
+    public async Task ForgotAndReset_ActiveAccount_ShouldUseTemporaryPasswordOnlyToResetAndRevokeSessions()
+    {
+        // Cenário: Recuperação de senha de conta ativa com sessão ativa (refresh token).
+        // Objetivo: Senha temporária não autentica; reset exige a temporária, troca a senha e revoga refresh tokens.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var login = $"recover_{suffix}";
+        var email = $"recover_{suffix}@example.com";
+        const string password = "Str0ng!Password1";
+        const string newPassword = "N3w!Password99";
+
+        await RegisterUserAsync(login, email, password);
+        var session = await LoginAsync(login, password);
+
+        var forgotResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/password/forgot",
+            new ForgotPasswordRequestDto(email));
+        var forgotBody = await forgotResponse.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
+        forgotResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        forgotBody!.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordRecoveryAccepted);
+
+        var temporaryPassword = _factory.Notifications.GetLatestTemporaryPassword(email);
+        temporaryPassword.Should().NotBeNullOrWhiteSpace();
+
+        var loginWithTemporary = await _client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginDto { LoginOrEmail = login, Password = temporaryPassword! });
+        loginWithTemporary.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var loginWithOldPassword = await _client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginDto { LoginOrEmail = login, Password = password });
+        loginWithOldPassword.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var wrongTemporaryReset = await _client.PostAsJsonAsync(
+            "/api/v1/auth/password/reset",
+            new ResetPasswordWithTemporaryRequestDto(email, "Wrong!Temp123", newPassword, newPassword));
+        var wrongTemporaryBody = await wrongTemporaryReset.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
+        wrongTemporaryReset.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        wrongTemporaryBody!.MessageKey.Should().Be(AuthenticationMessageKeys.TemporaryPasswordInvalid);
+
+        var resetResponse = await _client.PostAsJsonAsync(
+            "/api/v1/auth/password/reset",
+            new ResetPasswordWithTemporaryRequestDto(email, temporaryPassword!, newPassword, newPassword));
+        var resetBody = await resetResponse.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
+        resetResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        resetBody!.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordResetSuccessful);
+
+        var reuseTemporaryReset = await _client.PostAsJsonAsync(
+            "/api/v1/auth/password/reset",
+            new ResetPasswordWithTemporaryRequestDto(email, temporaryPassword!, newPassword, newPassword));
+        reuseTemporaryReset.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var loginWithNewPassword = await _client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginDto { LoginOrEmail = login, Password = newPassword });
+        loginWithNewPassword.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var loginWithPreviousPassword = await _client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginDto { LoginOrEmail = login, Password = password });
+        loginWithPreviousPassword.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var refreshWithRevokedSession = await _client.PostAsJsonAsync(
+            "/api/v1/auth/refresh",
+            new RefreshTokenDto { Token = session.RefreshToken });
+        refreshWithRevokedSession.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
+    public async Task Forgot_UnknownOrPendingAccount_ShouldReturnGeneric200WithoutSendingEmail()
+    {
+        // Cenário: Recuperação de senha para e-mail inexistente e para conta ainda pendente de ativação.
+        // Objetivo: Anti-enumeração (200 genérico idêntico) e nenhum e-mail de senha temporária enviado.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var pendingEmail = $"forgotpending_{suffix}@example.com";
+        const string password = "Str0ng!Password1";
+
+        await _client.PostAsJsonAsync(
+            "/api/v1/auth/register",
+            new RegisterUserKinkRequestDto($"forgotpending_{suffix}", pendingEmail, password, password));
+
+        foreach (var email in new[] { $"ghost_{suffix}@example.com", pendingEmail })
+        {
+            var response = await _client.PostAsJsonAsync(
+                "/api/v1/auth/password/forgot",
+                new ForgotPasswordRequestDto(email));
+            var body = await response.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
+
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            body!.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordRecoveryAccepted);
+            _factory.Notifications.GetLatestTemporaryPassword(email).Should().BeNull();
+        }
+    }
+
+    [Test]
+    public async Task Forgot_InvalidEmailWithAcceptLanguage_ShouldReturn400LocalizedPreservingCodes()
+    {
+        // Cenário: Payload com e-mail inválido enviado com Accept-Language pt-BR e en-US.
+        // Objetivo: Validação FluentValidation devolve 400 com mesmos códigos e descrições localizadas distintas.
+        var payload = new ForgotPasswordRequestDto("email-invalido");
+
+        var ptResponse = await PostWithLanguageAsync("/api/v1/auth/password/forgot", payload, "pt-BR");
+        var enResponse = await PostWithLanguageAsync("/api/v1/auth/password/forgot", payload, "en-US");
+
+        ptResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        enResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var ptEnvelope = await ptResponse.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
+        var enEnvelope = await enResponse.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
+        ptEnvelope!.Errors.Should().NotBeEmpty();
+        enEnvelope!.Errors.Should().NotBeEmpty();
+        ptEnvelope.Errors.Select(e => e.Code).Should().BeEquivalentTo(enEnvelope.Errors.Select(e => e.Code));
+        ptEnvelope.Errors.Select(e => e.Description).Should()
+            .NotBeEquivalentTo(enEnvelope.Errors.Select(e => e.Description));
+    }
+
     private async Task<HttpResponseMessage> PostWithLanguageAsync<T>(string uri, T payload, string acceptLanguage)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, uri)
@@ -361,14 +596,8 @@ public sealed class AuthApiIntegrationTests
         return await _client.SendAsync(request);
     }
 
-    private async Task RegisterUserAsync(string login, string email, string password)
-    {
-        var response = await _client.PostAsJsonAsync(
-            "/api/v1/auth/register",
-            new RegisterUserKinkRequestDto(login, email, password, password));
-
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
-    }
+    private Task RegisterUserAsync(string login, string email, string password) =>
+        AuthFlowTestHelper.RegisterAndActivateAsync(_client, _factory, login, email, password);
 
     private async Task<LoginResponseDto> LoginAsync(string loginOrEmail, string password)
     {

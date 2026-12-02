@@ -25,10 +25,10 @@ public sealed class RegisterUserKinkRequestValidatorTests
         var passwordValidator = new PasswordValidator(messages);
         _userRepositoryMock = new Mock<IUserKinkRepository>();
         _userRepositoryMock
-            .Setup(r => r.LoginExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveLoginExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
         _userRepositoryMock
-            .Setup(r => r.EmailExistsAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveEmailExistsAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
         _validator = new RegisterUserKinkRequestValidator(
@@ -200,7 +200,7 @@ public sealed class RegisterUserKinkRequestValidatorTests
         // Objetivo: Garantir rejeição independente de Login com ErrorCode e MessageKey LoginAlreadyExists.
         var request = CreateValidRequest();
         _userRepositoryMock
-            .Setup(r => r.LoginExistsAsync(request.Login, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveLoginExistsAsync(request.Login, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(request);
@@ -219,7 +219,7 @@ public sealed class RegisterUserKinkRequestValidatorTests
         // Objetivo: Garantir rejeição independente de Email com ErrorCode e MessageKey EmailAlreadyExists.
         var request = CreateValidRequest();
         _userRepositoryMock
-            .Setup(r => r.EmailExistsAsync(new Email(request.Email), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveEmailExistsAsync(new Email(request.Email), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(request);
@@ -238,10 +238,10 @@ public sealed class RegisterUserKinkRequestValidatorTests
         // Objetivo: Garantir que ambas as regras de unicidade sejam avaliadas e reportadas de forma independente.
         var request = CreateValidRequest();
         _userRepositoryMock
-            .Setup(r => r.LoginExistsAsync(request.Login, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveLoginExistsAsync(request.Login, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         _userRepositoryMock
-            .Setup(r => r.EmailExistsAsync(new Email(request.Email), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveEmailExistsAsync(new Email(request.Email), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(request);
@@ -265,7 +265,7 @@ public sealed class RegisterUserKinkRequestValidatorTests
         // Objetivo: Garantir que a unicidade de Login continue sendo validada de forma independente mesmo sem Email válido.
         var request = CreateValidRequest() with { Email = string.Empty };
         _userRepositoryMock
-            .Setup(r => r.LoginExistsAsync(request.Login, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveLoginExistsAsync(request.Login, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(request);
@@ -289,7 +289,7 @@ public sealed class RegisterUserKinkRequestValidatorTests
         // Objetivo: Garantir que a unicidade de Email continue sendo validada de forma independente mesmo sem Login informado.
         var request = CreateValidRequest() with { Login = string.Empty };
         _userRepositoryMock
-            .Setup(r => r.EmailExistsAsync(new Email(request.Email), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveEmailExistsAsync(new Email(request.Email), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(request);

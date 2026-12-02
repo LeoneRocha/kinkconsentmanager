@@ -110,6 +110,33 @@ describe('authInterceptor', () => {
     externalReq.flush({});
   });
 
+  // Cenário: Chamadas aos endpoints públicos de ativação e recuperação de senha com sessão ativa.
+  // Objetivo: Garantir que o Bearer token nunca seja anexado e que 401 não dispare refresh.
+  it('should not attach Bearer token to activation and password recovery endpoints', () => {
+    const publicUrls = [
+      'https://api.example.test/api/v1/auth/activate',
+      'https://api.example.test/api/v1/auth/activate/resend',
+      'https://api.example.test/api/v1/auth/password/forgot',
+      'https://api.example.test/api/v1/auth/password/reset',
+    ];
+    const statuses: number[] = [];
+
+    for (const url of publicUrls) {
+      http.post(url, {}).subscribe({
+        error: (err: HttpErrorResponse) => statuses.push(err.status),
+      });
+    }
+
+    for (const url of publicUrls) {
+      const req = httpMock.expectOne(url);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush({}, { status: 401, statusText: 'Unauthorized' });
+    }
+
+    httpMock.expectNone('https://api.example.test/api/v1/auth/refresh');
+    expect(statuses).toEqual([401, 401, 401, 401]);
+  });
+
   // Cenário: Duas requisições simultâneas recebem 401 Unauthorized com token expirado.
   // Objetivo: Executar apenas 1 chamada deduplicada a /api/v1/auth/refresh e repetir ambas com o novo Bearer.
   it('should deduplicate refresh on concurrent 401 responses and retry requests with new token', () => {

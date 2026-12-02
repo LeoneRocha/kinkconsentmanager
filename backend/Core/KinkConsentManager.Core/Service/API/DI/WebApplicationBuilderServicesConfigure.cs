@@ -89,6 +89,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<AuthenticationPersistenceDependencies>();
         builder.Services.AddScoped<AuthenticationSecurityDependencies>();
         builder.Services.AddScoped<AuthenticationValidationDependencies>();
+        builder.Services.AddAccountNotifications(builder.Configuration);
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
         builder.Services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
         builder.Services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();

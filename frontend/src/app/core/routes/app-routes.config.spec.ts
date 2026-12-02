@@ -4,7 +4,10 @@ import { checklistFillGuard } from '../../features/checklist/guards';
 import { CHECKLIST_PAGE_ROUTES } from '../../features/checklist/pages/checklist-page';
 import { CHECKLIST_START_PAGE_ROUTES } from '../../features/checklist/pages/checklist-start-page';
 import { DASHBOARD_ROUTES } from '../../features/dashboard/dashboard.routes';
+import { ACTIVATE_ACCOUNT_PAGE_ROUTES } from '../../features/dashboard/pages/activate-account-page';
 import { DASHBOARD_PAGE_ROUTES } from '../../features/dashboard/pages/dashboard-page';
+import { FORGOT_PASSWORD_PAGE_ROUTES } from '../../features/dashboard/pages/forgot-password-page';
+import { RESET_PASSWORD_PAGE_ROUTES } from '../../features/dashboard/pages/reset-password-page';
 import { EXPORT_ROUTES } from '../../features/export/export.routes';
 import { EXPORT_PAGE_ROUTES } from '../../features/export/pages/export-page';
 import {
@@ -39,11 +42,24 @@ describe('app-routes.config', () => {
       APP_ROUTE_SEGMENTS.dashboard,
       APP_ROUTE_SEGMENTS.signin,
       APP_ROUTE_SEGMENTS.signUp,
+      APP_ROUTE_SEGMENTS.authForgotPassword,
+      APP_ROUTE_SEGMENTS.authResetPassword,
+      APP_ROUTE_SEGMENTS.authActivate,
       APP_ROUTE_SEGMENTS.checklist,
       '**',
     ]);
     expect(routes[0]?.redirectTo).toBe(APP_ROUTE_SEGMENTS.dashboard);
-    expect(routes[5]?.redirectTo).toBe(APP_ROUTE_SEGMENTS.dashboard);
+    expect(routes[8]?.redirectTo).toBe(APP_ROUTE_SEGMENTS.dashboard);
+
+    expect(APP_ROUTE_URLS.authForgotPassword).toBe('/auth/forgot-password');
+    expect(APP_ROUTE_URLS.authResetPassword).toBe('/auth/reset-password');
+    expect(APP_ROUTE_URLS.authActivate).toBe('/auth/activate');
+    expect(APP_ROUTE_COMMANDS.authForgotPassword).toEqual(['/auth/forgot-password']);
+    expect(APP_ROUTE_COMMANDS.authResetPassword).toEqual(['/auth/reset-password']);
+    expect(APP_ROUTE_COMMANDS.authActivate).toEqual(['/auth/activate']);
+    expect(FORGOT_PASSWORD_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.authForgotPassword);
+    expect(RESET_PASSWORD_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.authResetPassword);
+    expect(ACTIVATE_ACCOUNT_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.authActivate);
 
     expect(DASHBOARD_ROUTES).toEqual([...DASHBOARD_PAGE_ROUTES]);
     expect(DASHBOARD_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.dashboard);

@@ -1,0 +1,56 @@
+<section class="auth-page" [attr.aria-label]="'authActivateTitle' | schemaTranslate: 'ui'">
+  <div class="auth-page__slot">
+    @switch (status()) {
+      @case ('activating') {
+        <div class="status-card" role="status" data-testid="activate-loading">
+          <i
+            class="fa-solid fa-spinner fa-spin status-card__icon"
+            [attr.title]="'authActivateLoading' | schemaTranslate: 'ui'"
+            aria-hidden="true"
+          ></i>
+          <h2 class="status-card__title" [attr.title]="'authActivateTitle' | schemaTranslate: 'ui'">
+            {{ 'authActivateTitle' | schemaTranslate: 'ui' }}
+          </h2>
+          <p class="status-card__text" [attr.title]="'authActivateLoading' | schemaTranslate: 'ui'">
+            {{ 'authActivateLoading' | schemaTranslate: 'ui' }}
+          </p>
+        </div>
+      }
+      @case ('success') {
+        <div class="status-card status-card--success" role="status" data-testid="activate-success">
+          <i
+            class="fa-solid fa-circle-check status-card__icon"
+            [attr.title]="'authActivateSuccess' | schemaTranslate: 'ui'"
+            aria-hidden="true"
+          ></i>
+          <h2 class="status-card__title" [attr.title]="'authActivateTitle' | schemaTranslate: 'ui'">
+            {{ 'authActivateTitle' | schemaTranslate: 'ui' }}
+          </h2>
+          <p class="status-card__text" [attr.title]="'authActivateSuccess' | schemaTranslate: 'ui'">
+            {{ 'authActivateSuccess' | schemaTranslate: 'ui' }}
+          </p>
+          <button
+            type="button"
+            class="status-card__cta"
+            data-testid="activate-go-signin-btn"
+            [attr.aria-label]="'authActivateGoToSignIn' | schemaTranslate: 'ui'"
+            [attr.title]="'authActivateGoToSignIn' | schemaTranslate: 'ui'"
+            (click)="goToSignIn()"
+          >
+            {{ 'authActivateGoToSignIn' | schemaTranslate: 'ui' }}
+          </button>
+        </div>
+      }
+      @case ('failed') {
+        <app-auth-resend-activation-form
+          data-testid="activate-resend-form"
+          [isLoading]="isAuthLoading()"
+          [errorMessage]="formError()"
+          [successMessage]="resendSuccess()"
+          (submitted)="handleResend($event)"
+          (goToSignIn)="goToSignIn()"
+        />
+      }
+    }
+  </div>
+</section>

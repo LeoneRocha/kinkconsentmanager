@@ -23,7 +23,7 @@ namespace KinkConsentManager.Core.Service.Services;
 /// Serviço de autenticação responsável por cadastro, login dual (login ou e-mail),
 /// rotação de refresh token com Reuse Detection, logout e consulta do usuário autenticado.
 /// </summary>
-public sealed class AuthenticationService : IAuthenticationService
+public sealed partial class AuthenticationService : IAuthenticationService
 {
     private const int DefaultAccessTokenMinutes = 60;
     private const int DefaultRefreshTokenDays = 7;
@@ -42,6 +42,8 @@ public sealed class AuthenticationService : IAuthenticationService
     private readonly IValidator<PasswordVerificationInput> _passwordVerificationValidator;
     private readonly IValidationMessageService _validationMessages;
     private readonly IErrorGetLocalizationService _errorLocalizationService;
+    private readonly AuthenticationAccountDependencies _account;
+    private readonly AuthenticationAccountValidationDependencies _accountValidation;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AuthenticationService"/>.
@@ -49,18 +51,25 @@ public sealed class AuthenticationService : IAuthenticationService
     /// <param name="persistence">Dependências de persistência e transação.</param>
     /// <param name="security">Dependências de JWT e configuração de tokens.</param>
     /// <param name="validation">Dependências de validação e localização.</param>
+    /// <param name="account">Dependências de ativação de conta, recuperação de senha e e-mail.</param>
+    /// <param name="accountValidation">Validadores dos fluxos de ativação e recuperação de senha.</param>
     /// <param name="mapper">Mapeador de objetos do SDK.</param>
     /// <param name="logger">Logger transversal da aplicação.</param>
     public AuthenticationService(
         AuthenticationPersistenceDependencies persistence,
         AuthenticationSecurityDependencies security,
         AuthenticationValidationDependencies validation,
+        AuthenticationAccountDependencies account,
+        AuthenticationAccountValidationDependencies accountValidation,
         ISmartCoreHubMapper mapper,
         IAppLogger logger)
     {
         ArgumentNullException.ThrowIfNull(persistence);
         ArgumentNullException.ThrowIfNull(security);
         ArgumentNullException.ThrowIfNull(validation);
+
+        _account = account ?? throw new ArgumentNullException(nameof(account));
+        _accountValidation = accountValidation ?? throw new ArgumentNullException(nameof(accountValidation));
 
         _userKinkRepository = persistence.UserKinkRepository;
         _refreshTokenRepository = persistence.RefreshTokenRepository;
@@ -98,26 +107,39 @@ public sealed class AuthenticationService : IAuthenticationService
                 return await BuildValidationErrorResponseAsync<UserKinkDto>(validationResult.Errors, cancellationToken);
             }
 
-            var email = new Email(request.Email.Trim());
+            var plainEmail = request.Email.Trim();
+            var email = new Email(plainEmail);
+
+            var pendingConflict = await TryHandlePendingActivationConflictAsync(request, email, cancellationToken);
+            if (pendingConflict is not null)
+            {
+                return pendingConflict;
+            }
 
             var passwordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword(request.Password);
             var user = new UserKink
             {
                 PasswordHash = passwordHash,
-                IsActive = true
+                IsActive = false
             };
             user.SetLogin(request.Login);
             user.SetEmail(email);
+            var rawActivationToken = ApplyNewActivationToken(user);
 
             var persisted = await _userKinkRepository.AddAsync(user, cancellationToken);
             var dto = _mapper.Map<UserKinkDto>(persisted);
 
-            _logger.LogInfo("UserKink registered successfully with ID {UserKinkId}.", persisted.Id);
+            _logger.LogInfo("UserKink registered with ID {UserKinkId} and is pending activation.", persisted.Id);
+
+            // Falha no despacho não remove o usuário: o fluxo de reenvio cobre a recuperação.
+            await DispatchActivationEmailAsync(plainEmail, persisted.Login, rawActivationToken, cancellationToken);
 
             return ServiceResponse<UserKinkDto>.Ok(
                 dto,
-                _validationMessages.GetMessage(AuthenticationMessageKeys.UserRegistered, "User registered successfully."),
-                AuthenticationMessageKeys.UserRegistered,
+                _validationMessages.GetMessage(
+                    AuthenticationMessageKeys.UserRegisteredPendingActivation,
+                    "Account created. Check your e-mail to activate it."),
+                AuthenticationMessageKeys.UserRegisteredPendingActivation,
                 201);
         }
         catch (OperationCanceledException)
@@ -154,10 +176,21 @@ public sealed class AuthenticationService : IAuthenticationService
             var user = await AuthenticateUserAsync(request.LoginOrEmail, request.Password, cancellationToken);
             if (user is null)
             {
-                _logger.LogWarning("Authentication failed due to invalid credentials or inactive account.");
+                _logger.LogWarning("Authentication failed due to invalid credentials.");
                 return BuildUnauthorizedResponse<LoginResponseDto>(
                     AuthenticationMessageKeys.InvalidCredentials,
                     "Invalid login credentials.");
+            }
+
+            if (!user.IsActive)
+            {
+                // Só diferencia "pendente de ativação" depois de a senha ter sido validada (anti-enumeração).
+                await ResendActivationOnPendingLoginAsync(user, request.LoginOrEmail, cancellationToken);
+                _logger.LogWarning("Login blocked for UserKinkId {UserKinkId}: account is pending activation.", user.Id);
+                return BuildLocalizedFailResponse<LoginResponseDto>(
+                    AuthenticationMessageKeys.AccountPendingActivation,
+                    "This account has not been activated yet. Check your e-mail or request a new activation link.",
+                    403);
             }
 
             var utcNow = DateTime.UtcNow;
@@ -406,8 +439,9 @@ public sealed class AuthenticationService : IAuthenticationService
         string password,
         CancellationToken cancellationToken)
     {
+        // Retorna usuários ativos e pendentes de ativação; o chamador decide o desfecho após validar a senha.
         var user = await _userKinkRepository.GetByLoginOrEmailAsync(loginOrEmail, cancellationToken);
-        if (user is null || !user.IsActive)
+        if (user is null)
         {
             return null;
         }

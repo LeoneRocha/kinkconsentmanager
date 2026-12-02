@@ -2,8 +2,9 @@
 
 **Projeto:** KinkConsentManager  
 **Documento:** Plano Técnico Frontend (Angular 22 + Material 22.3 + Jest 30)  
-**Versão:** 1.0  
+**Versão:** 1.1  
 **Data:** 1 de Dezembro de 2026  
+**Status:** Frontend F0–F3 implementado; F4 (Jest/`tsc`/`build:prod`) pendente de validação local  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Plano Backend Vinculado:** [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
 **Diretrizes:** [PROJECT_GUIDELINES.md](../../PROJECT_GUIDELINES.md) · [ARCHITECTURE.md](../../ARCHITECTURE.md)  

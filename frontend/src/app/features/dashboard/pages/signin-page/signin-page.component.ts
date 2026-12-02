@@ -9,7 +9,12 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { take } from 'rxjs';
-import { LoginRequest } from '../../../../core/models';
+import {
+  AUTH_MESSAGE_KEYS,
+  AuthApiError,
+  LoginRequest,
+  ResendActivationRequest,
+} from '../../../../core/models';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES } from '../../../../core/routes';
 import {
   AuthService,
@@ -17,14 +22,14 @@ import {
   I18nService,
   UiFeedbackHostService,
 } from '../../../../core/services';
-import { AuthLoginFormComponent } from '../../components';
+import { AuthLoginFormComponent, AuthResendActivationFormComponent } from '../../components';
 
 /**
  * Página dedicada de login (`/signin`), sem Painel Inicial nem Ferramentas.
  */
 @Component({
   selector: 'app-signin-page',
-  imports: [AuthLoginFormComponent],
+  imports: [AuthLoginFormComponent, AuthResendActivationFormComponent],
   templateUrl: './signin-page.component.html',
   styleUrl: './signin-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +46,10 @@ export class SigninPageComponent implements OnInit {
   protected readonly isAuthLoading = this.authService.isLoading;
   protected readonly authError = this.authService.errorMessage;
   protected readonly prefillLogin = signal<string>('');
+  protected readonly pendingActivation = signal<boolean>(false);
+  protected readonly resendEmail = signal<string>('');
+  protected readonly pendingInfo = signal<string | null>(null);
+  protected readonly resendSuccess = signal<string | null>(null);
 
   ngOnInit(): void {
     if (typeof document !== 'undefined') {
@@ -68,8 +77,42 @@ export class SigninPageComponent implements OnInit {
           void this.autosave.syncOnSessionStarted();
           void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
         },
+        error: (error: unknown) => {
+          if (
+            error instanceof AuthApiError &&
+            error.messageKey === AUTH_MESSAGE_KEYS.accountPendingActivation
+          ) {
+            this.enterPendingActivation(payload.loginOrEmail);
+          }
+        },
+      });
+  }
+
+  protected handleResend(payload: ResendActivationRequest): void {
+    this.resendSuccess.set(null);
+    this.authService
+      .resendActivation(payload)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          const message = this.i18n.translateUi('authResendActivationSuccess');
+          this.resendSuccess.set(message);
+          this.feedback.success(message);
+        },
         error: () => undefined,
       });
+  }
+
+  protected leavePendingActivation(): void {
+    this.authService.clearError();
+    this.pendingActivation.set(false);
+    this.pendingInfo.set(null);
+    this.resendSuccess.set(null);
+  }
+
+  protected goToForgotPassword(): void {
+    this.authService.clearError();
+    void this.router.navigate(APP_ROUTE_COMMANDS.authForgotPassword);
   }
 
   protected goToSignUp(): void {
@@ -80,5 +123,14 @@ export class SigninPageComponent implements OnInit {
   protected goToDashboard(): void {
     this.authService.clearError();
     void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
+  }
+
+  private enterPendingActivation(loginOrEmail: string): void {
+    const candidate = loginOrEmail.trim();
+    this.authService.clearError();
+    this.resendEmail.set(candidate.includes('@') ? candidate : '');
+    this.pendingInfo.set(this.i18n.translateUi('authAccountPendingActivation'));
+    this.resendSuccess.set(null);
+    this.pendingActivation.set(true);
   }
 }

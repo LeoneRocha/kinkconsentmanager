@@ -1,47 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
-import {
-  AbstractControl,
-  FormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RegisterRequest } from '../../../../core/models';
+import {
+  passwordPolicyValidator,
+  passwordsMatchValidator,
+} from '../../../../core/utils/auth-password.validators';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
 const LOGIN_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/;
-
-function passwordPolicyValidator(): ValidatorFn {
-  return (control: AbstractControl<string>): ValidationErrors | null => {
-    const value = control.value ?? '';
-    if (!value) {
-      return null;
-    }
-
-    const validLength = value.length >= 8 && value.length <= 100;
-    const hasUpper = /[A-Z]/.test(value);
-    const hasLower = /[a-z]/.test(value);
-    const hasDigit = /\d/.test(value);
-    const hasSpecial = /[^a-zA-Z0-9\s]/.test(value);
-    const hasNoSpaces = !/\s/.test(value);
-
-    return validLength && hasUpper && hasLower && hasDigit && hasSpecial && hasNoSpaces
-      ? null
-      : { passwordPolicy: true };
-  };
-}
-
-function passwordsMatchValidator(): ValidatorFn {
-  return (group: AbstractControl): ValidationErrors | null => {
-    const password = group.get('password')?.value as string | undefined;
-    const confirmPassword = group.get('confirmPassword')?.value as string | undefined;
-    if (!confirmPassword) {
-      return null;
-    }
-    return password === confirmPassword ? null : { passwordMismatch: true };
-  };
-}
 
 /**
  * Formulário desacoplado de cadastro (login, e-mail, senha e confirmação) com link para login.

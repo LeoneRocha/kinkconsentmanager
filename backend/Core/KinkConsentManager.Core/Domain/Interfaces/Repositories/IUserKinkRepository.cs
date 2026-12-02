@@ -23,4 +23,13 @@ public interface IUserKinkRepository : IGenericRepository<UserKink>
 
     /// <summary>Verifica se já existe usuário com o e-mail informado.</summary>
     Task<bool> EmailExistsAsync(Email email, CancellationToken cancellationToken = default);
+
+    /// <summary>Verifica se já existe usuário <b>ativo</b> com o login informado (contas pendentes de ativação não bloqueiam).</summary>
+    Task<bool> ActiveLoginExistsAsync(string login, CancellationToken cancellationToken = default);
+
+    /// <summary>Verifica se já existe usuário <b>ativo</b> com o e-mail informado (contas pendentes de ativação não bloqueiam).</summary>
+    Task<bool> ActiveEmailExistsAsync(Email email, CancellationToken cancellationToken = default);
+
+    /// <summary>Busca usuário pelo hash SHA-256 (hexadecimal) do token de ativação.</summary>
+    Task<UserKink?> GetByActivationTokenHashAsync(string activationTokenHash, CancellationToken cancellationToken = default);
 }

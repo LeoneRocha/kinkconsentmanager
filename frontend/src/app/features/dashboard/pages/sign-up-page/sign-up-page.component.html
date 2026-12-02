@@ -1,11 +1,23 @@
 <section class="auth-page" aria-label="Sign up">
   <div class="auth-page__slot">
-    <app-auth-register-form
-      [isLoading]="isAuthLoading()"
-      [errorMessage]="authError()"
-      (submitted)="handleRegister($event)"
-      (switchToLogin)="goToSignIn()"
-      (backRequested)="goToDashboard()"
-    />
+    @if (pendingEmail(); as email) {
+      <app-auth-resend-activation-form
+        [isLoading]="isAuthLoading()"
+        [errorMessage]="authError()"
+        [successMessage]="resendSuccess()"
+        [infoMessage]="pendingInfo()"
+        [initialEmail]="email"
+        (submitted)="handleResend($event)"
+        (goToSignIn)="goToSignIn()"
+      />
+    } @else {
+      <app-auth-register-form
+        [isLoading]="isAuthLoading()"
+        [errorMessage]="authError()"
+        (submitted)="handleRegister($event)"
+        (switchToLogin)="goToSignIn()"
+        (backRequested)="goToDashboard()"
+      />
+    }
   </div>
 </section>

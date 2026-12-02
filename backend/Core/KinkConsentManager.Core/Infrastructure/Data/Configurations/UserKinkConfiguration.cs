@@ -25,13 +25,25 @@ public sealed class UserKinkConfiguration : IEntityTypeConfiguration<UserKink>
         entity.Property(u => u.PasswordHash).IsRequired().HasMaxLength(500);
         entity.Property(u => u.CreatedAt).IsRequired();
         entity.Property(u => u.UpdatedAt).IsRequired();
-        entity.Property(u => u.IsActive).IsRequired().HasDefaultValue(true);
+        // Sem HasDefaultValue(true): contas novas nascem inativas (IsActive = false) e o EF trataria 'false'
+        // como "valor não informado", gravando o default do banco (true) e burlando a ativação por e-mail.
+        entity.Property(u => u.IsActive).IsRequired();
         entity.Property(u => u.LastLoginAt).IsRequired(false);
+        entity.Property(u => u.ActivationTokenHash).IsRequired(false).HasMaxLength(128);
+        entity.Property(u => u.ActivationTokenExpiresAtUtc).IsRequired(false);
+        entity.Property(u => u.TemporaryPasswordHash).IsRequired(false).HasMaxLength(500);
+        entity.Property(u => u.TemporaryPasswordExpiresAtUtc).IsRequired(false);
 
         // No PostgreSQL (Supabase), índices UNIQUE em EmailHash e NormalizedLogin garantem unicidade e busca B-Tree case-insensitive sem expor o e-mail em texto plano (LGPD).
         entity.HasIndex(u => u.EmailHash).IsUnique().HasDatabaseName("IX_UserKinks_EmailHash");
         entity.HasIndex(u => u.NormalizedLogin).IsUnique().HasDatabaseName("IX_UserKinks_NormalizedLogin");
         entity.HasIndex(u => u.Login).IsUnique().HasDatabaseName("IX_UserKinks_Login");
         entity.HasIndex(u => u.IsActive).HasDatabaseName("IX_UserKinks_IsActive");
+
+        // Token de ativação (apenas hash SHA-256): único somente quando preenchido (índice filtrado do PostgreSQL).
+        entity.HasIndex(u => u.ActivationTokenHash)
+            .IsUnique()
+            .HasFilter("\"ActivationTokenHash\" IS NOT NULL")
+            .HasDatabaseName("IX_UserKinks_ActivationTokenHash");
     }
 }

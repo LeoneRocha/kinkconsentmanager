@@ -28,6 +28,7 @@ describe('AuthLoginFormComponent', () => {
         authLoginSubmitting: 'Entrando...',
         authNoAccountPrompt: 'Não tem cadastro?',
         authNoAccountCta: 'Clique aqui',
+        authLinkForgotPassword: 'Esqueci minha senha',
         authValidationRequired: 'Campo obrigatório.',
       },
     });
@@ -97,5 +98,23 @@ describe('AuthLoginFormComponent', () => {
     expect(hostEl.querySelector('[role="alert"]')?.textContent).toContain('Credenciais inválidas.');
     expect(switchSpy).toHaveBeenCalledTimes(1);
     expect(backSpy).toHaveBeenCalledTimes(1);
+  });
+
+  // Cenário: Clique no link "Esqueci minha senha" do formulário de login.
+  // Objetivo: Garantir emissão de forgotPasswordRequested e presença do título de acessibilidade.
+  it('should emit forgotPasswordRequested when forgot password link is clicked', () => {
+    // Arrange
+    const forgotSpy = jest.spyOn(component.forgotPasswordRequested, 'emit');
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const forgotBtn = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="auth-login-forgot-btn"]',
+    )!;
+
+    // Act
+    forgotBtn.click();
+
+    // Assert
+    expect(forgotBtn.getAttribute('title')).toBe('Esqueci minha senha');
+    expect(forgotSpy).toHaveBeenCalledTimes(1);
   });
 });

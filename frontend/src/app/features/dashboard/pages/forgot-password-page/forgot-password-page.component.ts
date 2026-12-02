@@ -1,0 +1,81 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { take } from 'rxjs';
+import { ForgotPasswordRequest } from '../../../../core/models';
+import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES } from '../../../../core/routes';
+import { AuthService, I18nService, UiFeedbackHostService } from '../../../../core/services';
+import { SchemaTranslatePipe } from '../../../../shared/pipes';
+import { AuthForgotPasswordFormComponent } from '../../components';
+
+/**
+ * Página de recuperação de senha (`/auth/forgot-password`): solicita senha temporária por e-mail.
+ */
+@Component({
+  selector: 'app-forgot-password-page',
+  imports: [AuthForgotPasswordFormComponent, SchemaTranslatePipe],
+  templateUrl: './forgot-password-page.component.html',
+  styleUrl: './forgot-password-page.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ForgotPasswordPageComponent implements OnInit {
+  private readonly authService = inject(AuthService);
+  private readonly feedback = inject(UiFeedbackHostService);
+  private readonly i18n = inject(I18nService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  protected readonly isAuthLoading = this.authService.isLoading;
+  protected readonly authError = this.authService.errorMessage;
+  protected readonly successMessage = signal<string | null>(null);
+  private readonly requestedEmail = signal<string>('');
+
+  ngOnInit(): void {
+    if (typeof document !== 'undefined') {
+      document.title = APP_ROUTE_TITLES.authForgotPassword;
+    }
+    this.authService.clearError();
+  }
+
+  protected handleSubmit(payload: ForgotPasswordRequest): void {
+    this.successMessage.set(null);
+    this.requestedEmail.set(payload.email);
+    this.authService
+      .forgotPassword(payload)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          const message = this.i18n.translateUi('authForgotPasswordSuccess');
+          this.successMessage.set(message);
+          this.feedback.success(message);
+        },
+        error: () => undefined,
+      });
+  }
+
+  protected goToReset(): void {
+    this.authService.clearError();
+    const email = this.requestedEmail();
+    void this.router.navigate(
+      APP_ROUTE_COMMANDS.authResetPassword,
+      email ? { queryParams: { email } } : undefined,
+    );
+  }
+
+  protected goToSignIn(): void {
+    this.authService.clearError();
+    void this.router.navigate(APP_ROUTE_COMMANDS.signin);
+  }
+
+  protected goToDashboard(): void {
+    this.authService.clearError();
+    void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
+  }
+}

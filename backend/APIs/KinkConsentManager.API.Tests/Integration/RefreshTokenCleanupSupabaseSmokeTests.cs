@@ -89,6 +89,18 @@ public sealed class RefreshTokenCleanupSupabaseSmokeTests
             new RegisterUserKinkRequestDto(login, email, password, password));
         registerResponse.StatusCode.Should().Be(HttpStatusCode.Created);
 
+        // O cadastro cria conta inativa e o e-mail de ativação não é capturável neste smoke real:
+        // ativa diretamente no banco para exercitar login/refresh.
+        await using (var activationScope = _factory.Services.CreateAsyncScope())
+        {
+            var activationDb = activationScope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
+            var pendingUser = await activationDb.UserKinks.SingleAsync(u => u.Login == login);
+            pendingUser.Activate();
+            pendingUser.ActivationTokenHash = null;
+            pendingUser.ActivationTokenExpiresAtUtc = null;
+            await activationDb.SaveChangesAsync();
+        }
+
         var loginResponse = await _client.PostAsJsonAsync(
             "/api/v1/auth/login",
             new LoginDto { LoginOrEmail = login, Password = password });

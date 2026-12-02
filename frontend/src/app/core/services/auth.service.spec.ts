@@ -2,7 +2,13 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { AuthUser, LoginResponse } from '../models';
+import {
+  AUTH_MESSAGE_KEYS,
+  AuthApiError,
+  AuthUser,
+  LoginResponse,
+  RegisterOutcome,
+} from '../models';
 import { AUTH_SESSION_STORAGE_KEY, AuthService } from './auth.service';
 import { API_BASE_URL } from './base-data.service';
 
@@ -35,6 +41,15 @@ describe('AuthService', () => {
       ui: {
         authErrorLoginFailed: 'Não foi possível entrar.',
         authErrorRegisterFailed: 'Não foi possível cadastrar.',
+        authErrorForgotFailed: 'Não foi possível solicitar a recuperação.',
+        authErrorResetFailed: 'Não foi possível redefinir a senha.',
+        authErrorActivateFailed: 'Não foi possível ativar a conta.',
+        authErrorResendFailed: 'Não foi possível reenviar o link.',
+        authAccountPendingActivation: 'Conta pendente de ativação.',
+        authActivateExpired: 'Link expirado.',
+        authActivateInvalid: 'Link inválido.',
+        authErrorTemporaryPasswordExpired: 'Senha temporária expirada.',
+        authErrorTemporaryPasswordInvalid: 'Senha temporária inválida.',
         authErrorUnexpected: 'Ocorreu um erro. Tente mais tarde ou contate o suporte.',
       },
     });
@@ -105,12 +120,8 @@ describe('AuthService', () => {
     const req = httpMock.expectOne('https://api.example.test/api/v1/auth/login');
     req.flush('Failed to fetch', { status: 0, statusText: 'Unknown Error' });
 
-    expect(capturedError?.message).toBe(
-      'Ocorreu um erro. Tente mais tarde ou contate o suporte.',
-    );
-    expect(service.errorMessage()).toBe(
-      'Ocorreu um erro. Tente mais tarde ou contate o suporte.',
-    );
+    expect(capturedError?.message).toBe('Ocorreu um erro. Tente mais tarde ou contate o suporte.');
+    expect(service.errorMessage()).toBe('Ocorreu um erro. Tente mais tarde ou contate o suporte.');
     expect(service.isAuthenticated()).toBe(false);
   });
 
@@ -146,7 +157,7 @@ describe('AuthService', () => {
   it('should register a user and handle registration error messages', () => {
     // Arrange
     setupTestBed();
-    let createdUser: AuthUser | undefined;
+    let createdOutcome: RegisterOutcome | undefined;
     let registerErr: Error | undefined;
 
     // Act — Sucesso
@@ -157,14 +168,14 @@ describe('AuthService', () => {
         password: 'Strong@123',
         confirmPassword: 'Strong@123',
       })
-      .subscribe((user) => {
-        createdUser = user;
+      .subscribe((outcome) => {
+        createdOutcome = outcome;
       });
 
     const okReq = httpMock.expectOne('https://api.example.test/api/v1/auth/register');
     expect(okReq.request.method).toBe('POST');
     okReq.flush({ isSuccess: true, statusCode: 201, data: MOCK_USER });
-    expect(createdUser).toEqual(MOCK_USER);
+    expect(createdOutcome).toEqual({ kind: 'created', user: MOCK_USER });
 
     // Act — Erro de validação do backend
     service
@@ -280,5 +291,210 @@ describe('AuthService', () => {
     expect(refreshFailed).toBe(true);
     expect(service.isAuthenticated()).toBe(false);
     expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
+  });
+
+  // Cenário: Cadastro retorna 201 com Auth.UserRegisteredPendingActivation (sem JWT).
+  // Objetivo: Garantir resultado pendingActivation com e-mail digitado e nenhuma sessão persistida.
+  it('should return pendingActivation outcome on 201 without persisting a session', () => {
+    // Arrange
+    setupTestBed();
+    let outcome: RegisterOutcome | undefined;
+
+    // Act
+    service
+      .register({
+        login: 'user.kink',
+        email: 'user.kink@example.com',
+        password: 'Strong@123',
+        confirmPassword: 'Strong@123',
+      })
+      .subscribe((value) => {
+        outcome = value;
+      });
+    httpMock.expectOne('https://api.example.test/api/v1/auth/register').flush({
+      isSuccess: true,
+      statusCode: 201,
+      messageKey: AUTH_MESSAGE_KEYS.userRegisteredPendingActivation,
+      data: { ...MOCK_USER, isActive: false },
+    });
+
+    // Assert
+    expect(outcome).toEqual({
+      kind: 'pendingActivation',
+      email: 'user.kink@example.com',
+      messageKey: AUTH_MESSAGE_KEYS.userRegisteredPendingActivation,
+    });
+    expect(service.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
+  });
+
+  // Cenário: Cadastro conflita com conta inativa (409 Auth.AccountPendingActivation).
+  // Objetivo: Converter o 409 em resultado pendingActivation (não em erro) para exibir o reenvio.
+  it('should map 409 AccountPendingActivation on register to pendingActivation outcome', () => {
+    // Arrange
+    setupTestBed();
+    let outcome: RegisterOutcome | undefined;
+    let failed = false;
+
+    // Act
+    service
+      .register({
+        login: 'user.kink',
+        email: 'user.kink@example.com',
+        password: 'Strong@123',
+        confirmPassword: 'Strong@123',
+      })
+      .subscribe({
+        next: (value) => (outcome = value),
+        error: () => (failed = true),
+      });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/register')
+      .flush(
+        { isSuccess: false, messageKey: AUTH_MESSAGE_KEYS.accountPendingActivation },
+        { status: 409, statusText: 'Conflict' },
+      );
+
+    // Assert
+    expect(failed).toBe(false);
+    expect(outcome).toEqual({
+      kind: 'pendingActivation',
+      email: 'user.kink@example.com',
+      messageKey: AUTH_MESSAGE_KEYS.accountPendingActivation,
+    });
+    expect(service.errorMessage()).toBeNull();
+  });
+
+  // Cenário: Login com senha correta em conta inativa (403 Auth.AccountPendingActivation).
+  // Objetivo: Expor AuthApiError com messageKey, mensagem traduzida e nenhuma sessão persistida.
+  it('should surface AccountPendingActivation on 403 login without persisting a session', () => {
+    // Arrange
+    setupTestBed();
+    let capturedError: unknown;
+
+    // Act
+    service.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe({
+      error: (err: unknown) => {
+        capturedError = err;
+      },
+    });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/login')
+      .flush(
+        { isSuccess: false, messageKey: AUTH_MESSAGE_KEYS.accountPendingActivation },
+        { status: 403, statusText: 'Forbidden' },
+      );
+
+    // Assert
+    expect(capturedError).toBeInstanceOf(AuthApiError);
+    expect((capturedError as AuthApiError).messageKey).toBe(
+      AUTH_MESSAGE_KEYS.accountPendingActivation,
+    );
+    expect((capturedError as AuthApiError).message).toBe('Conta pendente de ativação.');
+    expect(service.errorMessage()).toBe('Conta pendente de ativação.');
+    expect(service.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
+  });
+
+  // Cenário: Fluxos públicos de recuperação de senha e ativação (forgot, reset, activate, resend).
+  // Objetivo: Garantir POST nos endpoints corretos, payload intacto e nenhuma sessão persistida.
+  it('should call public forgot, reset, activate and resend endpoints without persisting a session', () => {
+    // Arrange
+    setupTestBed();
+    const completed: string[] = [];
+
+    // Act
+    service.forgotPassword({ email: 'user@example.com' }).subscribe(() => completed.push('forgot'));
+    const forgotReq = httpMock.expectOne('https://api.example.test/api/v1/auth/password/forgot');
+    expect(forgotReq.request.method).toBe('POST');
+    expect(forgotReq.request.body).toEqual({ email: 'user@example.com' });
+    expect(forgotReq.request.headers.get('Accept-Language')).toBe('pt-BR');
+    forgotReq.flush({ isSuccess: true, statusCode: 200 });
+
+    const resetPayload = {
+      email: 'user@example.com',
+      temporaryPassword: 'Temp@1234',
+      newPassword: 'Strong@123',
+      confirmPassword: 'Strong@123',
+    };
+    service.resetPasswordWithTemporary(resetPayload).subscribe(() => completed.push('reset'));
+    const resetReq = httpMock.expectOne('https://api.example.test/api/v1/auth/password/reset');
+    expect(resetReq.request.body).toEqual(resetPayload);
+    resetReq.flush({ isSuccess: true, statusCode: 200 });
+
+    service.activateAccount({ token: 'abc' }).subscribe(() => completed.push('activate'));
+    const activateReq = httpMock.expectOne('https://api.example.test/api/v1/auth/activate');
+    expect(activateReq.request.body).toEqual({ token: 'abc' });
+    activateReq.flush({ isSuccess: true, statusCode: 200 });
+
+    service
+      .resendActivation({ email: 'user@example.com' })
+      .subscribe(() => completed.push('resend'));
+    const resendReq = httpMock.expectOne('https://api.example.test/api/v1/auth/activate/resend');
+    expect(resendReq.request.body).toEqual({ email: 'user@example.com' });
+    resendReq.flush({ isSuccess: true, statusCode: 200 });
+
+    // Assert
+    expect(completed).toEqual(['forgot', 'reset', 'activate', 'resend']);
+    expect(service.isLoading()).toBe(false);
+    expect(service.isAuthenticated()).toBe(false);
+    expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
+  });
+
+  // Cenário: Erros de ativação e de senha temporária retornados com messageKey.
+  // Objetivo: Mapear messageKey para mensagens i18n e preservar a chave no AuthApiError.
+  it('should map activation and temporary password messageKeys to localized errors', () => {
+    // Arrange
+    setupTestBed();
+    const errors: AuthApiError[] = [];
+    const collect = (err: unknown) => errors.push(err as AuthApiError);
+
+    // Act
+    service.activateAccount({ token: 'old' }).subscribe({ error: collect });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/activate')
+      .flush(
+        { messageKey: AUTH_MESSAGE_KEYS.activationTokenExpired },
+        { status: 410, statusText: 'Gone' },
+      );
+
+    service.activateAccount({ token: 'bad' }).subscribe({ error: collect });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/activate')
+      .flush(
+        { messageKey: AUTH_MESSAGE_KEYS.activationTokenInvalid },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+    service
+      .resetPasswordWithTemporary({
+        email: 'user@example.com',
+        temporaryPassword: 'Temp@1234',
+        newPassword: 'Strong@123',
+        confirmPassword: 'Strong@123',
+      })
+      .subscribe({ error: collect });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/password/reset')
+      .flush(
+        { messageKey: AUTH_MESSAGE_KEYS.temporaryPasswordExpired },
+        { status: 400, statusText: 'Bad Request' },
+      );
+
+    service.forgotPassword({ email: 'user@example.com' }).subscribe({ error: collect });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/password/forgot')
+      .flush({ message: 'E-mail inválido.' }, { status: 400, statusText: 'Bad Request' });
+
+    // Assert
+    expect(errors.map((e) => e.message)).toEqual([
+      'Link expirado.',
+      'Link inválido.',
+      'Senha temporária expirada.',
+      'E-mail inválido.',
+    ]);
+    expect(errors[0].messageKey).toBe(AUTH_MESSAGE_KEYS.activationTokenExpired);
+    expect(errors[0].status).toBe(410);
+    expect(service.isLoading()).toBe(false);
   });
 });

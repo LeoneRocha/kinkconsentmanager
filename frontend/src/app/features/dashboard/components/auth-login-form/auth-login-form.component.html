@@ -121,6 +121,19 @@
       }
     </div>
 
+    <div class="auth-card__inline-links">
+      <button
+        type="button"
+        class="auth-card__switch-btn"
+        data-testid="auth-login-forgot-btn"
+        [attr.aria-label]="'authLinkForgotPassword' | schemaTranslate: 'ui'"
+        [attr.title]="'authLinkForgotPassword' | schemaTranslate: 'ui'"
+        (click)="onForgotPassword()"
+      >
+        {{ 'authLinkForgotPassword' | schemaTranslate: 'ui' }}
+      </button>
+    </div>
+
     <div class="auth-card__actions">
       <button
         type="submit"

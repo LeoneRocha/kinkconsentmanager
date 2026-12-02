@@ -2,9 +2,10 @@
 
 **Projeto:** KinkConsentManager — Plataforma de Checklists de Limites, Consentimento e Práticas Consensuais  
 **Documento:** Especificação Funcional, Regras de Negócio, Segurança LGPD, Contratos de Dados e Integração SmartCoreHub Notification Dispatch (Backend .NET 10 + Supabase PostgreSQL + Angular 22)  
-**Versão:** 1.0  
+**Versão:** 1.1  
 **Data:** 1 de Dezembro de 2026  
-**Status:** Pronto para Implementação  
+**Status:** Em Implementação (Backend B0–B4 concluído; Frontend F0–F3 concluído; Ops/QA pendentes)  
+**SDK:** `SmartCoreHub.Core.SDK` **`20261201.527.0`**  
 
 **Documentos vinculados:**  
 - [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
@@ -95,7 +96,7 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
 | :--- | :--- | :--- |
 | **RN-AE-01** | **Cadastro cria conta inativa** | Após validação FluentValidation bem-sucedida, o usuário é persistido com `IsActive = false`. A resposta `201` informa sucesso de cadastro **pendente de ativação** (`Auth.UserRegisteredPendingActivation`) e **não** emite JWT. |
 | **RN-AE-02** | **Token de ativação criptográfico** | Gerar token opaco de alta entropia (mín. 32 bytes em Base64URL). Persistir **apenas** `ActivationTokenHash` (SHA-256 hex) + `ActivationTokenExpiresAtUtc = UtcNow + 24h` (`AccountActivation:LinkExpirationHours`, default `24`). |
-| **RN-AE-03** | **E-mail de ativação no cadastro** | Usar o e-mail do request (em memória) para `EnqueueEmailAsync` com `templateKey = AccountActivation` e variáveis `UserName`/`Login`, `ActivationUrl`, `ExpirationHours`. Falha no despacho **não** remove o usuário; registra log sem plaintext e retorna `201` com aviso opcional `Auth.ActivationEmailQueued` / degradação controlada documentada no plano BE. |
+| **RN-AE-03** | **E-mail de ativação no cadastro** | Usar o e-mail do request (em memória) para `EnqueueEmailAsync` com `templateKey = kcm_UserRegisteredWelcome` (ver [`tamplateemail/`](../../../tamplateemail/README.md)) e variáveis `AppName`, `UserName`, `ActivationUrl`, `ExpiryMinutes`. Falha no despacho **não** remove o usuário; registra log sem plaintext e retorna `201` pendente. |
 | **RN-AE-04** | **Ativação bem-sucedida** | `POST /api/v1/auth/activate` com token válido e não expirado: `IsActive = true`, limpa hash/expiração do token, retorna `200` (`Auth.AccountActivated`). Usuário pode seguir para login. |
 | **RN-AE-05** | **Token inválido ou expirado** | Token ausente, hash não encontrado ou `UtcNow > ActivationTokenExpiresAtUtc` → `410 Gone` ou `400` com `Auth.ActivationTokenExpired` / `Auth.ActivationTokenInvalid`. Frontend exibe mensagem + CTA de reenvio. |
 | **RN-AE-06** | **Reenvio de ativação** | `POST /api/v1/auth/activate/resend` com e-mail: localiza por `EmailHash`. Se conta inexistente ou já ativa → resposta genérica de sucesso (anti-enumeração). Se pendente → gera **novo** token (invalida o anterior), atualiza expiração 24h e reenfileira e-mail. |
@@ -162,16 +163,16 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
   "AccountActivation": {
     "LinkExpirationHours": 24,
     "FrontendActivationPath": "/auth/activate",
-    "TemplateKey": "AccountActivation"
+    "TemplateKey": "kcm_UserRegisteredWelcome"
   },
   "PasswordRecovery": {
     "TemporaryPasswordExpirationMinutes": 30,
     "TemporaryPasswordLength": 16,
-    "TemplateKey": "PasswordTemporaryReset"
+    "TemplateKey": "kcm_UserPasswordRecovery"
   },
   "SmartCoreHub": {
     "NotificationDispatch": {
-      "BaseUrl": "https://localhost:53814",
+      "BaseUrl": "",
       "ApiKey": "",
       "CryptographyType": "None",
       "CryptographyKey": "",
@@ -180,6 +181,8 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
   }
 }
 ```
+
+> **Nota DI:** se `BaseUrl` ou `ApiKey` estiverem vazios, a API registra `NullNotificationDispatchClient` (sem falha no boot). Com ambos preenchidos, usa o client do SDK (`AddSmartCoreHubNotificationDispatch`). No SDK `20261201.527.0` há contorno local para o client com dois construtores públicos (ver plano BE).
 
 | Variável App Service (exemplo) | Propriedade |
 | :--- | :--- |
@@ -270,10 +273,12 @@ export interface ResendActivationRequest {
 
 ### 6.7. Variáveis dos templates SmartCoreHub (pré-requisito)
 
-| TemplateKey | Variáveis sugeridas |
-| :--- | :--- |
-| `AccountActivation` | `UserName` (login), `ActivationUrl`, `ExpirationHours` |
-| `PasswordTemporaryReset` | `UserName` (login), `TemporaryPassword`, `ExpirationMinutes` |
+Fonte HTML: [`tamplateemail/README.md`](../../../tamplateemail/README.md).
+
+| TemplateKey | Arquivo | Variáveis |
+| :--- | :--- | :--- |
+| `kcm_UserRegisteredWelcome` | `01-UserRegisteredWelcome.pt-BR.html` | `AppName`, `UserName`, `ActivationUrl`, `ExpiryMinutes` |
+| `kcm_UserPasswordRecovery` | `09-UserPasswordRecovery.pt-BR.html` | `AppName`, `Login`, `SenhaTemporaria`, `UrlLogin` |
 
 ---
 

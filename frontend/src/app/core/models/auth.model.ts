@@ -18,6 +18,70 @@ export interface RegisterRequest {
   readonly confirmPassword: string;
 }
 
+export interface ForgotPasswordRequest {
+  readonly email: string;
+}
+
+export interface ResetPasswordWithTemporaryRequest {
+  readonly email: string;
+  readonly temporaryPassword: string;
+  readonly newPassword: string;
+  readonly confirmPassword: string;
+}
+
+export interface ActivateAccountRequest {
+  readonly token: string;
+}
+
+export interface ResendActivationRequest {
+  readonly email: string;
+}
+
+/**
+ * Chaves de mensagem (`messageKey`) retornadas pela API de autenticação e consumidas pela UI.
+ */
+export const AUTH_MESSAGE_KEYS = {
+  userRegisteredPendingActivation: 'Auth.UserRegisteredPendingActivation',
+  accountPendingActivation: 'Auth.AccountPendingActivation',
+  accountActivated: 'Auth.AccountActivated',
+  activationTokenInvalid: 'Auth.ActivationTokenInvalid',
+  activationTokenExpired: 'Auth.ActivationTokenExpired',
+  activationResendAccepted: 'Auth.ActivationResendAccepted',
+  passwordRecoveryAccepted: 'Auth.PasswordRecoveryAccepted',
+  temporaryPasswordExpired: 'Auth.TemporaryPasswordExpired',
+  temporaryPasswordInvalid: 'Auth.TemporaryPasswordInvalid',
+  passwordResetSuccessful: 'Auth.PasswordResetSuccessful',
+} as const;
+
+export type AuthPendingActivationMessageKey =
+  | typeof AUTH_MESSAGE_KEYS.userRegisteredPendingActivation
+  | typeof AUTH_MESSAGE_KEYS.accountPendingActivation;
+
+/**
+ * Resultado discriminado do cadastro: conta criada já ativa (legado) ou pendente de ativação por e-mail.
+ */
+export type RegisterOutcome =
+  | { readonly kind: 'created'; readonly user: AuthUser }
+  | {
+      readonly kind: 'pendingActivation';
+      readonly email: string;
+      readonly messageKey: AuthPendingActivationMessageKey;
+    };
+
+/**
+ * Erro tipado de autenticação com `messageKey` da API (quando disponível) e status HTTP.
+ */
+export class AuthApiError extends Error {
+  constructor(
+    message: string,
+    readonly messageKey: string | null = null,
+    readonly status: number | null = null,
+  ) {
+    super(message);
+    this.name = 'AuthApiError';
+  }
+}
+
 export interface LoginResponse {
   readonly accessToken: string;
   readonly refreshToken: string;

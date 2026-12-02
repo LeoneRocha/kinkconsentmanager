@@ -313,7 +313,7 @@ Fontes vivas: [frontend/package.json](../frontend/package.json), [frontend/jest.
 | Área | Tecnologia / Status |
 | ---- | ------------------- |
 | Runtime & Host | .NET 10 (`net10.0`), ASP.NET Core, OpenAPI/Swagger, health `/health` `/ready` |
-| SDK & Persistência | `SmartCoreHub.Core.SDK` `20261120.2351.0`, EF Core **`9.0.23`** + Npgsql **`9.0.4`**, schema `kink_consent` (Supabase) — [Conjunto Homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
+| SDK & Persistência | `SmartCoreHub.Core.SDK` **`20261201.527.0`** (incl. `INotificationDispatchClient`), EF Core **`9.0.23`** + Npgsql **`9.0.4`**, schema `kink_consent` (Supabase) — [Conjunto Homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
 | Auth & Checklist | JWT HS512, refresh rotation, upsert/get criptografado, share token público |
 | Cache & Perf | `CacheConfig` (Memory), `ChecklistSharing:Cache`, `PerformanceTuning` (Kestrel, pool, rate limit) |
 | Testes & Sonar | NUnit 4 + AwesomeAssertions; `backend/sonar-project.properties` (escopo isolado do FE) |

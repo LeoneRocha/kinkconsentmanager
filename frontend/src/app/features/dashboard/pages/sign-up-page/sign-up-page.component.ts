@@ -1,18 +1,30 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
-import { RegisterRequest } from '../../../../core/models';
+import {
+  AUTH_MESSAGE_KEYS,
+  RegisterOutcome,
+  RegisterRequest,
+  ResendActivationRequest,
+} from '../../../../core/models';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES, APP_ROUTE_URLS } from '../../../../core/routes';
 import { AuthService, I18nService, UiFeedbackHostService } from '../../../../core/services';
-import { AuthRegisterFormComponent } from '../../components';
+import { AuthRegisterFormComponent, AuthResendActivationFormComponent } from '../../components';
 
 /**
  * Página dedicada de cadastro (`/sign_up`), sem Painel Inicial nem Ferramentas.
  */
 @Component({
   selector: 'app-sign-up-page',
-  imports: [AuthRegisterFormComponent],
+  imports: [AuthRegisterFormComponent, AuthResendActivationFormComponent],
   templateUrl: './sign-up-page.component.html',
   styleUrl: './sign-up-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +38,9 @@ export class SignUpPageComponent implements OnInit {
 
   protected readonly isAuthLoading = this.authService.isLoading;
   protected readonly authError = this.authService.errorMessage;
+  protected readonly pendingEmail = signal<string | null>(null);
+  protected readonly pendingInfo = signal<string | null>(null);
+  protected readonly resendSuccess = signal<string | null>(null);
 
   ngOnInit(): void {
     if (typeof document !== 'undefined') {
@@ -39,12 +54,23 @@ export class SignUpPageComponent implements OnInit {
       .register(payload)
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (createdUser) => {
-          this.feedback.success(this.i18n.translateUi('authRegisterSuccess'));
-          void this.router.navigate([APP_ROUTE_URLS.signin], {
-            queryParams: { login: createdUser.login },
-            state: { login: createdUser.login },
-          });
+        next: (outcome) => {
+          this.handleRegisterOutcome(outcome);
+        },
+        error: () => undefined,
+      });
+  }
+
+  protected handleResend(payload: ResendActivationRequest): void {
+    this.resendSuccess.set(null);
+    this.authService
+      .resendActivation(payload)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          const message = this.i18n.translateUi('authResendActivationSuccess');
+          this.resendSuccess.set(message);
+          this.feedback.success(message);
         },
         error: () => undefined,
       });
@@ -58,5 +84,28 @@ export class SignUpPageComponent implements OnInit {
   protected goToDashboard(): void {
     this.authService.clearError();
     void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
+  }
+
+  private handleRegisterOutcome(outcome: RegisterOutcome): void {
+    if (outcome.kind === 'pendingActivation') {
+      const isExistingPending = outcome.messageKey === AUTH_MESSAGE_KEYS.accountPendingActivation;
+      this.pendingInfo.set(
+        this.i18n.translateUi(
+          isExistingPending ? 'authAccountPendingActivation' : 'authRegisterPendingActivation',
+        ),
+      );
+      if (!isExistingPending) {
+        this.feedback.success(this.i18n.translateUi('authRegisterPendingActivation'));
+      }
+      this.resendSuccess.set(null);
+      this.pendingEmail.set(outcome.email);
+      return;
+    }
+
+    this.feedback.success(this.i18n.translateUi('authRegisterSuccess'));
+    void this.router.navigate([APP_ROUTE_URLS.signin], {
+      queryParams: { login: outcome.user.login },
+      state: { login: outcome.user.login },
+    });
   }
 }

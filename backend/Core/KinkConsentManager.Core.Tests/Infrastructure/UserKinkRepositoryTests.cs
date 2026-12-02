@@ -136,4 +136,52 @@ public sealed class UserKinkRepositoryTests
         exists.Should().BeTrue();
         notExists.Should().BeFalse();
     }
+
+    [Test]
+    public async Task ActiveLoginAndEmailExistsAsync_WhenOnlyPendingUserExists_ShouldReturnFalseWhileGenericExistsReturnTrue()
+    {
+        // Cenário: Usuário pendente de ativação (IsActive = false) e usuário ativo coexistindo na base.
+        // Objetivo: Garantir que as verificações "Active*" só bloqueiem contas ativas, enquanto as genéricas continuam enxergando ambas.
+        var pending = new UserKink { PasswordHash = "$2a$11$pending", IsActive = false };
+        pending.SetLogin("Pending_User");
+        pending.SetEmail("pending@example.com");
+        _dbContext.UserKinks.Add(pending);
+        await _dbContext.SaveChangesAsync();
+
+        (await _repository.ActiveLoginExistsAsync("PENDING_USER")).Should().BeFalse();
+        (await _repository.ActiveEmailExistsAsync(new Email("pending@example.com"))).Should().BeFalse();
+        (await _repository.LoginExistsAsync("PENDING_USER")).Should().BeTrue();
+        (await _repository.EmailExistsAsync(new Email("pending@example.com"))).Should().BeTrue();
+
+        (await _repository.ActiveLoginExistsAsync("alex_silva")).Should().BeTrue();
+        (await _repository.ActiveEmailExistsAsync(new Email("ALEX.SILVA@EXAMPLE.COM"))).Should().BeTrue();
+        (await _repository.ActiveLoginExistsAsync(" ")).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GetByActivationTokenHashAsync_ShouldReturnUserOnlyForMatchingHash()
+    {
+        // Cenário: Usuário pendente com ActivationTokenHash persistido.
+        // Objetivo: Garantir busca pelo hash exato e retorno nulo para hash desconhecido ou vazio.
+        var pending = new UserKink
+        {
+            PasswordHash = "$2a$11$pending",
+            IsActive = false,
+            ActivationTokenHash = "ABC123HASH",
+            ActivationTokenExpiresAtUtc = DateTime.UtcNow.AddHours(24)
+        };
+        pending.SetLogin("Pending_User");
+        pending.SetEmail("pending@example.com");
+        _dbContext.UserKinks.Add(pending);
+        await _dbContext.SaveChangesAsync();
+
+        var found = await _repository.GetByActivationTokenHashAsync("ABC123HASH");
+        var unknown = await _repository.GetByActivationTokenHashAsync("OTHER");
+        var blank = await _repository.GetByActivationTokenHashAsync(" ");
+
+        found.Should().NotBeNull();
+        found!.Login.Should().Be("Pending_User");
+        unknown.Should().BeNull();
+        blank.Should().BeNull();
+    }
 }

@@ -31,6 +31,7 @@ export class AuthLoginFormComponent {
   readonly submitted = output<LoginRequest>();
   readonly switchToRegister = output<void>();
   readonly backRequested = output<void>();
+  readonly forgotPasswordRequested = output<void>();
 
   protected readonly showPassword = signal<boolean>(false);
 
@@ -71,6 +72,10 @@ export class AuthLoginFormComponent {
 
   protected onSwitchToRegister(): void {
     this.switchToRegister.emit();
+  }
+
+  protected onForgotPassword(): void {
+    this.forgotPasswordRequested.emit();
   }
 
   protected onBack(): void {

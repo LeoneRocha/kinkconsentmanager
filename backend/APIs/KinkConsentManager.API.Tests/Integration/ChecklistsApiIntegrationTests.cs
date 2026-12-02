@@ -345,10 +345,7 @@ public sealed class ChecklistsApiIntegrationTests
 
     private async Task<LoginResponseDto> RegisterAndLoginAsync(string login, string email, string password)
     {
-        var regRes = await _client.PostAsJsonAsync(
-            "/api/v1/auth/register",
-            new RegisterUserKinkRequestDto(login, email, password, password));
-        regRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        await AuthFlowTestHelper.RegisterAndActivateAsync(_client, _factory, login, email, password);
 
         var loginRes = await _client.PostAsJsonAsync(
             "/api/v1/auth/login",

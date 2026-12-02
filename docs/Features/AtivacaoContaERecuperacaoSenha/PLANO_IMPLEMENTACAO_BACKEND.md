@@ -2,11 +2,14 @@
 
 **Projeto:** KinkConsentManager  
 **Documento:** Plano Técnico Backend (.NET 10 + SmartCoreHub.Core.SDK + EF Core 9 / Supabase)  
-**Versão:** 1.0  
+**Versão:** 1.1  
 **Data:** 1 de Dezembro de 2026  
+**Status:** Backend B0–B4 implementado (NUnit 257 Core + 48 API); B5 Ops pendente  
+**SDK:** `SmartCoreHub.Core.SDK` **`20261201.527.0`** (`Directory.Packages.props`)  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Plano Frontend Vinculado:** [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md)  
 **Guia SDK E-mail:** [01-GUIA-DESENVOLVEDOR-E-IA-SDK-CLIENT.md](file:///c:/git/SmartCoreHub/Documentation/SmartCoreHub_Core_SDK/01-GUIA-DESENVOLVEDOR-E-IA-SDK-CLIENT.md)  
+**Templates:** `kcm_UserRegisteredWelcome` · `kcm_UserPasswordRecovery` ([`tamplateemail/`](../../../tamplateemail/README.md))  
 
 ---
 
@@ -78,20 +81,17 @@ flowchart TD
 
 ### 3.3. Onda 2 — Despacho de E-mail e Geradores
 
-1. **DI:**
-   ```csharp
-   services.AddSmartCoreHubNotificationDispatch(
-       configuration.GetSection("SmartCoreHub:NotificationDispatch"));
-   services.Configure<AccountActivationOptions>(configuration.GetSection("AccountActivation"));
-   services.Configure<PasswordRecoveryOptions>(configuration.GetSection("PasswordRecovery"));
-   services.Configure<ApplicationUrlsOptions>(configuration.GetSection("ApplicationUrls"));
-   ```
+1. **DI (`AccountNotificationExtensions`):**
+   - Sempre `Configure<>` das Options (`AccountActivation`, `PasswordRecovery`, `ApplicationUrls`).
+   - Se `SmartCoreHub:NotificationDispatch` tiver **BaseUrl e ApiKey** não vazios → `AddSmartCoreHubNotificationDispatch(section)`.
+   - Caso contrário → `NullNotificationDispatchClient` (boot seguro em testes/dev sem SCH).
+   - **Contorno SDK `20261201.527.0`:** `NotificationDispatchClient` expõe dois construtores públicos; após o extension do SDK, re-registrar o client com factory no construtor de 3 args (`HttpClient` nomeado + options + `ICryptoService`) para evitar “Multiple constructors” no `IHttpClientFactory`.
 2. **`AccountEmailDispatchService`:**
-   - `SendActivationAsync(email, login, rawToken, culture, ct)`
-   - `SendTemporaryPasswordAsync(email, login, temporaryPassword, culture, ct)`
-   - Monta `ActivationUrl = trim(FrontendPublicBaseUrl) + path + "?token=" + UrlEncode(rawToken)`.
+   - `SendActivationAsync` → `templateKey = kcm_UserRegisteredWelcome` (`AppName`, `UserName`, `ActivationUrl`, `ExpiryMinutes`).
+   - `SendTemporaryPasswordAsync` → `templateKey = kcm_UserPasswordRecovery` (`AppName`, `Login`, `SenhaTemporaria`, `UrlLogin`).
+   - Monta `ActivationUrl = trim(FrontendPublicBaseUrl) + path + "?token=" + UrlEncode(rawToken)`; `UrlLogin = FrontendPublicBaseUrl + /signin`.
    - Chama `EnqueueEmailAsync` com `protection` alinhado ao ambiente (`Plain` em dev; `ApplicationCipher` em prod quando configurado).
-   - Trata `ServiceResponse.Success == false` sem relançar body sensível; retorna resultado tipado para o Auth decidir logging.
+   - Trata `ServiceResponse.Success == false` sem relançar body sensível.
 3. **Geradores:**
    - Token: `RandomNumberGenerator` → Base64URL sem padding.
    - Senha temporária: gerar até satisfazer as mesmas regras do `PasswordValidator` (loop limitado); comprimento mínimo de `TemporaryPasswordLength`.
@@ -141,10 +141,11 @@ Endpoints `[AllowAnonymous]` em `AuthController` (ou controller dedicado `Accoun
 
 ### 3.6. Onda 5 — Operação
 
-1. Cadastrar templates `AccountActivation` e `PasswordTemporaryReset` no SmartCoreHub (ApiKey com escopo notificações read+write).
-2. Configurar App Settings listadas no levantamento.
-3. `dotnet ef database update` via Direct Connection `5432`.
+1. Cadastrar templates `kcm_UserRegisteredWelcome` e `kcm_UserPasswordRecovery` no SmartCoreHub a partir de [`tamplateemail/`](../../../tamplateemail/README.md) (ApiKey com escopo notificações read+write).
+2. Configurar App Settings listadas no levantamento / `GUIA_VARIAVEIS_APP_SERVICE.md` §4.6.1.
+3. `dotnet ef database update` via Direct Connection `5432` (migration `AddAccountActivationAndPasswordRecovery`).
 4. Smoke: register → e-mail → activate → login; forgot → e-mail → reset → login.
+5. *(Opcional upstream)* Corrigir no SDK o registro DI de `NotificationDispatchClient` (um único construtor público ou `ActivatorUtilitiesConstructor`) para remover o contorno local.
 
 ---
 

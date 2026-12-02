@@ -91,4 +91,37 @@
   <data name="Auth.EmailAlreadyExists" xml:space="preserve">
     <value>Este e-mail já está em uso.</value>
   </data>
+  <data name="Auth.UserRegisteredPendingActivation" xml:space="preserve">
+    <value>Conta criada. Verifique seu e-mail para ativá-la.</value>
+  </data>
+  <data name="Auth.AccountPendingActivation" xml:space="preserve">
+    <value>Esta conta ainda não foi ativada. Verifique seu e-mail ou solicite um novo link de ativação.</value>
+  </data>
+  <data name="Auth.AccountActivated" xml:space="preserve">
+    <value>Conta ativada com sucesso. Agora você já pode entrar.</value>
+  </data>
+  <data name="Auth.ActivationTokenInvalid" xml:space="preserve">
+    <value>O link de ativação é inválido.</value>
+  </data>
+  <data name="Auth.ActivationTokenExpired" xml:space="preserve">
+    <value>O link de ativação expirou. Solicite um novo.</value>
+  </data>
+  <data name="Auth.ActivationResendAccepted" xml:space="preserve">
+    <value>Se a conta estiver pendente de ativação, um novo link de ativação será enviado.</value>
+  </data>
+  <data name="Auth.PasswordRecoveryAccepted" xml:space="preserve">
+    <value>Se o e-mail pertencer a uma conta ativa, uma senha temporária será enviada.</value>
+  </data>
+  <data name="Auth.TemporaryPasswordExpired" xml:space="preserve">
+    <value>A senha temporária expirou. Solicite uma nova.</value>
+  </data>
+  <data name="Auth.TemporaryPasswordInvalid" xml:space="preserve">
+    <value>A senha temporária é inválida.</value>
+  </data>
+  <data name="Auth.PasswordResetSuccessful" xml:space="preserve">
+    <value>Senha alterada com sucesso. Entre com a sua nova senha.</value>
+  </data>
+  <data name="Auth.ActivationEmailDispatchFailed" xml:space="preserve">
+    <value>Não foi possível enfileirar o e-mail de ativação.</value>
+  </data>
 </root>

@@ -58,14 +58,14 @@ public sealed class AuthControllerTests
         var expectedDto = new UserKinkDto(
             10,
             request.Login,
-            true,
+            false,
             DateTime.UtcNow,
             null);
 
         var serviceResponse = ServiceResponse<UserKinkDto>.Ok(
             expectedDto,
-            "User registered successfully.",
-            AuthenticationMessageKeys.UserRegistered,
+            "User registered successfully. Activation pending.",
+            AuthenticationMessageKeys.UserRegisteredPendingActivation,
             StatusCodes.Status201Created);
 
         _dispatcherMock
@@ -339,6 +339,127 @@ public sealed class AuthControllerTests
         var payload = objectResult.Value.Should().BeOfType<ServiceResponse<UserKinkDto>>().Subject;
         payload.Success.Should().BeTrue();
         payload.Data.Should().Be(userDto);
+        _dispatcherMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task Activate_WhenDispatcherReturns200_ShouldReturn200()
+    {
+        // Cenário: Ativação de conta com token válido processada pelo dispatcher (StatusCode 200).
+        // Objetivo: Verificar que AuthController.Activate despacha ActivateAccountCommand e propaga HTTP 200.
+        var request = new ActivateAccountRequestDto("raw-token");
+        _dispatcherMock
+            .Setup(d => d.SendAsync(
+                It.Is<ActivateAccountCommand>(c => c.Request == request),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<bool>.Ok(
+                true, "Account activated.", AuthenticationMessageKeys.AccountActivated, StatusCodes.Status200OK));
+
+        var actionResult = await _controller.Activate(request, CancellationToken.None);
+
+        var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        objectResult.Value.Should().BeOfType<ServiceResponse<bool>>().Subject.Success.Should().BeTrue();
+        _dispatcherMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task Activate_WhenTokenIsInvalid_ShouldPropagate400()
+    {
+        // Cenário: Token de ativação inválido ou expirado; dispatcher retorna 400.
+        // Objetivo: Verificar que AuthController.Activate propaga HTTP 400 com a chave funcional.
+        var request = new ActivateAccountRequestDto("bad");
+        _dispatcherMock
+            .Setup(d => d.SendAsync(It.IsAny<ActivateAccountCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<bool>.Fail(
+                AuthenticationMessageKeys.ActivationTokenInvalid, StatusCodes.Status400BadRequest));
+
+        var actionResult = await _controller.Activate(request, CancellationToken.None);
+
+        var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        objectResult.Value.Should().BeOfType<ServiceResponse<bool>>().Subject.MessageKey
+            .Should().Be(AuthenticationMessageKeys.ActivationTokenInvalid);
+        _dispatcherMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task ResendActivation_WhenDispatcherReturns200_ShouldReturnGeneric200()
+    {
+        // Cenário: Reenvio de ativação; dispatcher retorna sucesso genérico.
+        // Objetivo: Verificar que AuthController.ResendActivation despacha ResendActivationCommand e retorna HTTP 200.
+        var request = new ResendActivationRequestDto("alex@example.com");
+        _dispatcherMock
+            .Setup(d => d.SendAsync(
+                It.Is<ResendActivationCommand>(c => c.Request == request),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<bool>.Ok(
+                true, "Accepted.", AuthenticationMessageKeys.ActivationResendAccepted, StatusCodes.Status200OK));
+
+        var actionResult = await _controller.ResendActivation(request, CancellationToken.None);
+
+        var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        _dispatcherMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task ForgotPassword_WhenDispatcherReturns200_ShouldReturnGeneric200()
+    {
+        // Cenário: Solicitação de recuperação de senha; dispatcher retorna sucesso genérico.
+        // Objetivo: Verificar que AuthController.ForgotPassword despacha ForgotPasswordCommand e retorna HTTP 200.
+        var request = new ForgotPasswordRequestDto("alex@example.com");
+        _dispatcherMock
+            .Setup(d => d.SendAsync(
+                It.Is<ForgotPasswordCommand>(c => c.Request == request),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<bool>.Ok(
+                true, "Accepted.", AuthenticationMessageKeys.PasswordRecoveryAccepted, StatusCodes.Status200OK));
+
+        var actionResult = await _controller.ForgotPassword(request, CancellationToken.None);
+
+        var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        _dispatcherMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task ResetPassword_WhenDispatcherReturns200_ShouldReturn200()
+    {
+        // Cenário: Troca de senha com senha temporária válida; dispatcher retorna 200.
+        // Objetivo: Verificar que AuthController.ResetPassword despacha ResetPasswordWithTemporaryCommand e retorna HTTP 200.
+        var request = new ResetPasswordWithTemporaryRequestDto(
+            "alex@example.com", "Temp!Pass123", "N3w!Password99", "N3w!Password99");
+        _dispatcherMock
+            .Setup(d => d.SendAsync(
+                It.Is<ResetPasswordWithTemporaryCommand>(c => c.Request == request),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<bool>.Ok(
+                true, "Reset.", AuthenticationMessageKeys.PasswordResetSuccessful, StatusCodes.Status200OK));
+
+        var actionResult = await _controller.ResetPassword(request, CancellationToken.None);
+
+        var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        _dispatcherMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task ResetPassword_WhenTemporaryPasswordIsInvalid_ShouldPropagate400()
+    {
+        // Cenário: Senha temporária incorreta/expirada; dispatcher retorna 400.
+        // Objetivo: Verificar que AuthController.ResetPassword propaga HTTP 400 com a chave funcional.
+        var request = new ResetPasswordWithTemporaryRequestDto(
+            "alex@example.com", "wrong", "N3w!Password99", "N3w!Password99");
+        _dispatcherMock
+            .Setup(d => d.SendAsync(It.IsAny<ResetPasswordWithTemporaryCommand>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<bool>.Fail(
+                AuthenticationMessageKeys.TemporaryPasswordInvalid, StatusCodes.Status400BadRequest));
+
+        var actionResult = await _controller.ResetPassword(request, CancellationToken.None);
+
+        var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         _dispatcherMock.VerifyAll();
     }
 

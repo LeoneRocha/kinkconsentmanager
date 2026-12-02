@@ -187,6 +187,12 @@
     color: #ef4444;
   }
 
+  &__inline-links {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: -0.25rem;
+  }
+
   &__actions {
     display: flex;
     align-items: center;

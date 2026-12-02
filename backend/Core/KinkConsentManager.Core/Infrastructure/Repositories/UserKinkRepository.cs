@@ -94,6 +94,41 @@ public sealed class UserKinkRepository
         return _dbSet.AnyAsync(u => u.EmailHash == emailHash, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public Task<bool> ActiveLoginExistsAsync(string login, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(login))
+        {
+            return Task.FromResult(false);
+        }
+
+        var normalized = login.Trim().ToLowerInvariant();
+        return _dbSet.AnyAsync(u => u.NormalizedLogin == normalized && u.IsActive, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<bool> ActiveEmailExistsAsync(Email email, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(email);
+        var emailHash = EmailHashHelper.ComputeHash(email);
+        return _dbSet.AnyAsync(u => u.EmailHash == emailHash && u.IsActive, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<UserKink?> GetByActivationTokenHashAsync(
+        string activationTokenHash,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(activationTokenHash))
+        {
+            return Task.FromResult<UserKink?>(null);
+        }
+
+        // AsNoTracking: UpdateAsync do GenericRepository anexa via _dbSet.Update.
+        return _dbSet.AsNoTracking()
+            .FirstOrDefaultAsync(u => u.ActivationTokenHash == activationTokenHash, cancellationToken);
+    }
+
     private static bool TryCreateEmail(string candidate, out Email? email)
     {
         try

@@ -1,0 +1,135 @@
+<section class="auth-card" [attr.aria-label]="'authResendActivationTitle' | schemaTranslate: 'ui'">
+  <header class="auth-card__header">
+    <div class="auth-card__title-group">
+      <span class="auth-card__icon" aria-hidden="true">
+        <i
+          class="fa-solid fa-envelope-circle-check"
+          [attr.title]="'authResendActivationTitle' | schemaTranslate: 'ui'"
+        ></i>
+      </span>
+      <div>
+        <h2
+          class="auth-card__title"
+          [attr.title]="'authResendActivationTitle' | schemaTranslate: 'ui'"
+        >
+          {{ 'authResendActivationTitle' | schemaTranslate: 'ui' }}
+        </h2>
+        <p
+          class="auth-card__subtitle"
+          [attr.title]="'authResendActivationSubtitle' | schemaTranslate: 'ui'"
+        >
+          {{ 'authResendActivationSubtitle' | schemaTranslate: 'ui' }}
+        </p>
+      </div>
+    </div>
+  </header>
+
+  @if (infoMessage(); as infoText) {
+    <div
+      class="auth-card__notice"
+      role="status"
+      data-testid="auth-resend-info"
+      [attr.title]="infoText"
+    >
+      <i class="fa-solid fa-circle-info" [attr.title]="infoText" aria-hidden="true"></i>
+      <span>{{ infoText }}</span>
+    </div>
+  }
+
+  @if (errorMessage(); as errorText) {
+    <div class="auth-card__alert" role="alert" [attr.title]="errorText">
+      <i class="fa-solid fa-circle-exclamation" [attr.title]="errorText" aria-hidden="true"></i>
+      <span>{{ errorText }}</span>
+    </div>
+  }
+
+  @if (successMessage(); as successText) {
+    <div
+      class="auth-card__notice auth-card__notice--success"
+      role="status"
+      data-testid="auth-resend-success"
+      [attr.title]="successText"
+    >
+      <i class="fa-solid fa-circle-check" [attr.title]="successText" aria-hidden="true"></i>
+      <span>{{ successText }}</span>
+    </div>
+  }
+
+  <form class="auth-card__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+    <div class="auth-card__field">
+      <label
+        class="auth-card__label"
+        for="kcm-resend-email"
+        [attr.title]="'authAccessEmailLabel' | schemaTranslate: 'ui'"
+      >
+        {{ 'authAccessEmailLabel' | schemaTranslate: 'ui' }}
+      </label>
+      <input
+        id="kcm-resend-email"
+        type="email"
+        class="auth-card__input"
+        autocomplete="email"
+        formControlName="email"
+        [placeholder]="'authAccessEmailPlaceholder' | schemaTranslate: 'ui'"
+        [attr.title]="'authAccessEmailLabel' | schemaTranslate: 'ui'"
+        [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+      />
+      @if (form.controls.email.touched && form.controls.email.errors?.['required']) {
+        <span
+          class="auth-card__error"
+          [attr.title]="'authValidationRequired' | schemaTranslate: 'ui'"
+        >
+          {{ 'authValidationRequired' | schemaTranslate: 'ui' }}
+        </span>
+      } @else if (form.controls.email.touched && form.controls.email.errors?.['email']) {
+        <span
+          class="auth-card__error"
+          [attr.title]="'authValidationEmailInvalid' | schemaTranslate: 'ui'"
+        >
+          {{ 'authValidationEmailInvalid' | schemaTranslate: 'ui' }}
+        </span>
+      }
+    </div>
+
+    <div class="auth-card__actions">
+      <button
+        type="submit"
+        class="auth-card__submit-btn"
+        data-testid="auth-resend-submit-btn"
+        [disabled]="form.invalid || isLoading()"
+        [attr.aria-label]="
+          (isLoading() ? 'authResendActivationSubmitting' : 'authResendActivationSubmit')
+            | schemaTranslate: 'ui'
+        "
+        [attr.title]="
+          (isLoading() ? 'authResendActivationSubmitting' : 'authResendActivationSubmit')
+            | schemaTranslate: 'ui'
+        "
+      >
+        @if (isLoading()) {
+          <i
+            class="fa-solid fa-spinner fa-spin"
+            [attr.title]="'authResendActivationSubmitting' | schemaTranslate: 'ui'"
+            aria-hidden="true"
+          ></i>
+          <span>{{ 'authResendActivationSubmitting' | schemaTranslate: 'ui' }}</span>
+        } @else {
+          <span>{{ 'authResendActivationSubmit' | schemaTranslate: 'ui' }}</span>
+        }
+      </button>
+    </div>
+  </form>
+
+  <footer class="auth-card__footer">
+    <button
+      type="button"
+      class="auth-card__switch-btn"
+      data-testid="auth-resend-signin-btn"
+      [attr.aria-label]="'authBackToSignIn' | schemaTranslate: 'ui'"
+      [attr.title]="'authBackToSignIn' | schemaTranslate: 'ui'"
+      (click)="onGoToSignIn()"
+    >
+      {{ 'authBackToSignIn' | schemaTranslate: 'ui' }}
+    </button>
+  </footer>
+</section>

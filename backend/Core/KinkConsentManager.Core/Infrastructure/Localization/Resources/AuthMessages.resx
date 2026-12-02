@@ -91,4 +91,37 @@
   <data name="Auth.EmailAlreadyExists" xml:space="preserve">
     <value>Email is already in use.</value>
   </data>
+  <data name="Auth.UserRegisteredPendingActivation" xml:space="preserve">
+    <value>Account created. Check your e-mail to activate it.</value>
+  </data>
+  <data name="Auth.AccountPendingActivation" xml:space="preserve">
+    <value>This account has not been activated yet. Check your e-mail or request a new activation link.</value>
+  </data>
+  <data name="Auth.AccountActivated" xml:space="preserve">
+    <value>Account activated successfully. You can now sign in.</value>
+  </data>
+  <data name="Auth.ActivationTokenInvalid" xml:space="preserve">
+    <value>The activation link is invalid.</value>
+  </data>
+  <data name="Auth.ActivationTokenExpired" xml:space="preserve">
+    <value>The activation link has expired. Request a new one.</value>
+  </data>
+  <data name="Auth.ActivationResendAccepted" xml:space="preserve">
+    <value>If the account is pending activation, a new activation link will be sent.</value>
+  </data>
+  <data name="Auth.PasswordRecoveryAccepted" xml:space="preserve">
+    <value>If the e-mail belongs to an active account, a temporary password will be sent.</value>
+  </data>
+  <data name="Auth.TemporaryPasswordExpired" xml:space="preserve">
+    <value>The temporary password has expired. Request a new one.</value>
+  </data>
+  <data name="Auth.TemporaryPasswordInvalid" xml:space="preserve">
+    <value>The temporary password is invalid.</value>
+  </data>
+  <data name="Auth.PasswordResetSuccessful" xml:space="preserve">
+    <value>Password changed successfully. Sign in with your new password.</value>
+  </data>
+  <data name="Auth.ActivationEmailDispatchFailed" xml:space="preserve">
+    <value>The activation e-mail could not be queued.</value>
+  </data>
 </root>

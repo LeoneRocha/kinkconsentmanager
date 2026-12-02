@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using SmartCoreHub.Core.SDK.Client.Notifications.Abstractions;
 using SmartCoreHub.Core.SDK.Infrastructure.Data.DependencyInjection;
 
 namespace KinkConsentManager.API.Tests.Integration;
@@ -16,6 +17,9 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     private readonly string _jwtSecret = Convert.ToHexString(RandomNumberGenerator.GetBytes(40));
     private readonly string _aesGcmKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
     private readonly Dictionary<string, string?> _previousEnvironmentValues = new();
+
+    /// <summary>Despachos de e-mail capturados (ativação e senha temporária) durante os testes.</summary>
+    public CapturingNotificationDispatchClient Notifications { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -38,7 +42,8 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
             ["ChecklistProtection:CompressionAlgorithm"] = "Zstd",
             ["Localization:FunctionalMessages:DefaultCulture"] = "en-US",
-            ["Localization:FunctionalMessages:AllowQueryCulture"] = "true"
+            ["Localization:FunctionalMessages:AllowQueryCulture"] = "true",
+            ["ApplicationUrls:FrontendPublicBaseUrl"] = "http://localhost:4200"
         };
 
         // Program.cs constrói o WebApplicationBuilder e chama Configure(builder) antes de builder.Build(),
@@ -68,6 +73,10 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
             services.AddConfiguredDbContext<KinkConsentManagerDbContext>(options =>
                 options.UseInMemoryDatabase(_databaseName));
+
+            // Nenhum e-mail real é despachado: o dublê captura token de ativação e senha temporária.
+            services.RemoveAll<INotificationDispatchClient>();
+            services.AddSingleton<INotificationDispatchClient>(Notifications);
         });
     }
 

@@ -37,6 +37,9 @@ describe('SignUpPageComponent', () => {
         authHaveAccountPrompt: 'Já tem conta?',
         authHaveAccountCta: 'Fazer login',
         authBack: 'Voltar',
+        authRegisterPendingActivation: 'Verifique seu e-mail.',
+        authAccountPendingActivation: 'Conta pendente de ativação.',
+        authResendActivationSuccess: 'Reenvio aceito.',
       },
     });
     translate.use('pt-BR');
@@ -101,5 +104,89 @@ describe('SignUpPageComponent', () => {
       queryParams: { login: 'user.kink' },
       state: { login: 'user.kink' },
     });
+  });
+
+  async function submitRegisterForm(): Promise<HTMLElement> {
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const fields: [string, string][] = [
+      ['#kcm-register-login', 'user.kink'],
+      ['#kcm-register-email', 'user.kink@kinkconsentmanager.local'],
+      ['#kcm-register-password', 'Strong@123'],
+      ['#kcm-register-confirm-password', 'Strong@123'],
+    ];
+    for (const [selector, value] of fields) {
+      const input = hostEl.querySelector<HTMLInputElement>(selector)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    await fixture.whenStable();
+    hostEl.querySelector('app-auth-register-form form')!.dispatchEvent(new Event('submit'));
+    return hostEl;
+  }
+
+  // Cenário: Cadastro retorna 201 pendente de ativação (Auth.UserRegisteredPendingActivation, sem JWT).
+  // Objetivo: Não navegar para /signin, exibir painel de reenvio com o e-mail digitado e permitir reenviar.
+  it('should show resend panel with typed email when registration is pending activation', async () => {
+    // Arrange
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const hostEl = await submitRegisterForm();
+
+    // Act
+    httpMock.expectOne('https://api.example.test/api/v1/auth/register').flush({
+      isSuccess: true,
+      statusCode: 201,
+      messageKey: 'Auth.UserRegisteredPendingActivation',
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // Assert
+    expect(navigateSpy).not.toHaveBeenCalled();
+    expect(feedbackMock.success).toHaveBeenCalledWith('Verifique seu e-mail.');
+    expect(hostEl.querySelector('app-auth-register-form')).toBeNull();
+    expect(hostEl.querySelector('[data-testid="auth-resend-info"]')?.textContent).toContain(
+      'Verifique seu e-mail.',
+    );
+    expect(hostEl.querySelector<HTMLInputElement>('#kcm-resend-email')!.value).toBe(
+      'user.kink@kinkconsentmanager.local',
+    );
+    expect(localStorage.getItem('kcm_auth_session_v1')).toBeNull();
+
+    // Act — reenvio
+    hostEl
+      .querySelector('app-auth-resend-activation-form form')!
+      .dispatchEvent(new Event('submit'));
+    const resendReq = httpMock.expectOne('https://api.example.test/api/v1/auth/activate/resend');
+    expect(resendReq.request.body).toEqual({ email: 'user.kink@kinkconsentmanager.local' });
+    resendReq.flush({ isSuccess: true, statusCode: 200 });
+    await fixture.whenStable();
+
+    // Assert
+    expect(feedbackMock.success).toHaveBeenCalledWith('Reenvio aceito.');
+  });
+
+  // Cenário: Cadastro conflita com conta pendente (409 Auth.AccountPendingActivation).
+  // Objetivo: Tratar como pendência (painel de reenvio), sem erro genérico e sem toast de cadastro concluído.
+  it('should show resend panel when registration conflicts with a pending account', async () => {
+    // Arrange
+    const hostEl = await submitRegisterForm();
+
+    // Act
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/register')
+      .flush(
+        { isSuccess: false, messageKey: 'Auth.AccountPendingActivation' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // Assert
+    expect(feedbackMock.success).not.toHaveBeenCalled();
+    expect(hostEl.querySelector('app-auth-resend-activation-form')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="auth-resend-info"]')?.textContent).toContain(
+      'Conta pendente de ativação.',
+    );
+    expect(hostEl.querySelector('[role="alert"]')).toBeNull();
   });
 });

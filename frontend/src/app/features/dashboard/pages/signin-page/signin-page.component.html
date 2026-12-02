@@ -1,12 +1,25 @@
 <section class="auth-page" aria-label="Sign in">
   <div class="auth-page__slot">
-    <app-auth-login-form
-      [isLoading]="isAuthLoading()"
-      [errorMessage]="authError()"
-      [initialIdentifier]="prefillLogin()"
-      (submitted)="handleLogin($event)"
-      (switchToRegister)="goToSignUp()"
-      (backRequested)="goToDashboard()"
-    />
+    @if (pendingActivation()) {
+      <app-auth-resend-activation-form
+        [isLoading]="isAuthLoading()"
+        [errorMessage]="authError()"
+        [successMessage]="resendSuccess()"
+        [infoMessage]="pendingInfo()"
+        [initialEmail]="resendEmail()"
+        (submitted)="handleResend($event)"
+        (goToSignIn)="leavePendingActivation()"
+      />
+    } @else {
+      <app-auth-login-form
+        [isLoading]="isAuthLoading()"
+        [errorMessage]="authError()"
+        [initialIdentifier]="prefillLogin()"
+        (submitted)="handleLogin($event)"
+        (switchToRegister)="goToSignUp()"
+        (backRequested)="goToDashboard()"
+        (forgotPasswordRequested)="goToForgotPassword()"
+      />
+    }
   </div>
 </section>

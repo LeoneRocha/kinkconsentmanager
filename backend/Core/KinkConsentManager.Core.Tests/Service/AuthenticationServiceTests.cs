@@ -7,6 +7,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
 using KinkConsentManager.Core.Infrastructure.Data;
@@ -16,6 +17,7 @@ using KinkConsentManager.Core.Service.Security;
 using KinkConsentManager.Core.Service.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Application.Transactions;
@@ -41,6 +43,8 @@ public sealed class AuthenticationServiceTests
     private Mock<IUserKinkRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
     private Mock<ITransactionExecutor> _transactionExecutorMock = null!;
     private Mock<IRefreshTokenCleanupScheduler> _refreshTokenCleanupSchedulerMock = null!;
+    private Mock<IAccountEmailDispatchService> _emailDispatchMock = null!;
+    private ActivationTokenGenerator _activationTokenGenerator = null!;
     private JwtTokenService? _jwtTokenService;
     private AuthenticationService _sut = null!;
 
@@ -63,6 +67,16 @@ public sealed class AuthenticationServiceTests
         _refreshTokenRepositoryMock = new Mock<IUserKinkRefreshTokenRepository>();
         _transactionExecutorMock = new Mock<ITransactionExecutor>();
         _refreshTokenCleanupSchedulerMock = new Mock<IRefreshTokenCleanupScheduler>();
+        _emailDispatchMock = new Mock<IAccountEmailDispatchService>();
+        _emailDispatchMock
+            .Setup(d => d.SendActivationAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AccountEmailDispatchResult(true, 202));
+        _emailDispatchMock
+            .Setup(d => d.SendTemporaryPasswordAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AccountEmailDispatchResult(true, 202));
+        _activationTokenGenerator = new ActivationTokenGenerator();
 
         var services = new ServiceCollection();
         services.AddLogging();
@@ -114,6 +128,17 @@ public sealed class AuthenticationServiceTests
                 passwordVerificationValidator,
                 validationMessages,
                 errorLocalization),
+            new AuthenticationAccountDependencies(
+                _emailDispatchMock.Object,
+                _activationTokenGenerator,
+                new TemporaryPasswordGenerator(),
+                Options.Create(new AccountActivationOptions()),
+                Options.Create(new PasswordRecoveryOptions())),
+            new AuthenticationAccountValidationDependencies(
+                _serviceProvider.GetRequiredService<IValidator<ActivateAccountRequestDto>>(),
+                _serviceProvider.GetRequiredService<IValidator<ResendActivationRequestDto>>(),
+                _serviceProvider.GetRequiredService<IValidator<ForgotPasswordRequestDto>>(),
+                _serviceProvider.GetRequiredService<IValidator<ResetPasswordWithTemporaryRequestDto>>()),
             mapper,
             NullAppLogger.Instance);
     }
@@ -125,13 +150,24 @@ public sealed class AuthenticationServiceTests
     }
 
     [Test]
-    public async Task RegisterAsync_WhenValidRequestAndUniqueCredentials_ShouldReturn201WithBcryptHashAndNormalizedLogin()
+    public async Task RegisterAsync_WhenValidRequestAndUniqueCredentials_ShouldReturn201PendingActivationWithBcryptHashAndActivationToken()
     {
         // Cenário: Cadastro de novo usuário com dados válidos e login/e-mail ainda não utilizados.
-        // Objetivo: Verificar status 201, hash BCrypt distinto da senha pura, NormalizedLogin em minúsculas e retorno do UserKinkDto.
+        // Objetivo: Verificar status 201, conta inativa, hash BCrypt, token de ativação (hash SHA-256 + 24h) e e-mail enfileirado.
         UserKink? persistedEntity = null;
-        _userRepositoryMock.Setup(r => r.LoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(false);
-        _userRepositoryMock.Setup(r => r.EmailExistsAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        string? dispatchedToken = null;
+        string? dispatchedEmail = null;
+        _userRepositoryMock.Setup(r => r.ActiveLoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _userRepositoryMock.Setup(r => r.ActiveEmailExistsAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _emailDispatchMock
+            .Setup(d => d.SendActivationAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, string?, CancellationToken>((email, _, token, _, _) =>
+            {
+                dispatchedEmail = email;
+                dispatchedToken = token;
+            })
+            .ReturnsAsync(new AccountEmailDispatchResult(true, 202));
         _userRepositoryMock
             .Setup(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()))
             .Callback<UserKink, CancellationToken>((u, _) =>
@@ -151,12 +187,21 @@ public sealed class AuthenticationServiceTests
 
         response.Success.Should().BeTrue();
         response.StatusCode.Should().Be(201);
-        response.MessageKey.Should().Be(AuthenticationMessageKeys.UserRegistered);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.UserRegisteredPendingActivation);
         response.Data.Should().NotBeNull();
         response.Data!.Id.Should().Be(101);
         response.Data.Login.Should().Be("Alex_Silva");
+        response.Data.IsActive.Should().BeFalse();
 
         persistedEntity.Should().NotBeNull();
+        persistedEntity!.IsActive.Should().BeFalse();
+        dispatchedToken.Should().NotBeNullOrWhiteSpace();
+        dispatchedEmail.Should().Be("Alex.Silva@Example.com");
+        persistedEntity.ActivationTokenHash.Should().Be(_activationTokenGenerator.ComputeHash(dispatchedToken!));
+        persistedEntity.ActivationTokenHash.Should().NotBe(dispatchedToken);
+        persistedEntity.ActivationTokenExpiresAtUtc.Should()
+            .BeCloseTo(DateTime.UtcNow.AddHours(24), TimeSpan.FromMinutes(1));
+        persistedEntity.TemporaryPasswordHash.Should().BeNull();
         persistedEntity!.NormalizedLogin.Should().Be("alex_silva");
         persistedEntity.EmailHash.Should().NotBe("alex.silva@example.com");
         persistedEntity.EmailHash.Should().Be(EmailHashHelper.ComputeHash("alex.silva@example.com"));
@@ -193,7 +238,7 @@ public sealed class AuthenticationServiceTests
     {
         // Cenário: Cadastro tentando utilizar um login já existente na base.
         // Objetivo: Garantir retorno HTTP 409 com MessageKey LoginAlreadyExists.
-        _userRepositoryMock.Setup(r => r.LoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _userRepositoryMock.Setup(r => r.ActiveLoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var request = new RegisterUserKinkRequestDto(
             Login: "Alex_Silva",
@@ -214,8 +259,8 @@ public sealed class AuthenticationServiceTests
     {
         // Cenário: Cadastro com login inédito mas e-mail já cadastrado.
         // Objetivo: Garantir retorno HTTP 409 com MessageKey EmailAlreadyExists.
-        _userRepositoryMock.Setup(r => r.LoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(false);
-        _userRepositoryMock.Setup(r => r.EmailExistsAsync(new Email("alex@example.com"), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _userRepositoryMock.Setup(r => r.ActiveLoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _userRepositoryMock.Setup(r => r.ActiveEmailExistsAsync(new Email("alex@example.com"), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var request = new RegisterUserKinkRequestDto(
             Login: "Alex_Silva",
@@ -236,8 +281,8 @@ public sealed class AuthenticationServiceTests
     {
         // Cenário: Cadastro com login e e-mail simultaneamente já cadastrados na base.
         // Objetivo: Garantir retorno HTTP 409 reportando ambos os erros de unicidade de forma independente.
-        _userRepositoryMock.Setup(r => r.LoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        _userRepositoryMock.Setup(r => r.EmailExistsAsync(new Email("alex@example.com"), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _userRepositoryMock.Setup(r => r.ActiveLoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        _userRepositoryMock.Setup(r => r.ActiveEmailExistsAsync(new Email("alex@example.com"), It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var request = new RegisterUserKinkRequestDto(
             Login: "Alex_Silva",
@@ -338,10 +383,10 @@ public sealed class AuthenticationServiceTests
     }
 
     [Test]
-    public async Task LoginAsync_WhenUserIsInactive_ShouldReturn401InvalidCredentials()
+    public async Task LoginAsync_WhenAccountIsPendingActivationAndPasswordIsCorrect_ShouldReturn403WithoutTokens()
     {
-        // Cenário: Tentativa de login para conta desativada (IsActive = false) mesmo com senha correta.
-        // Objetivo: Retornar HTTP 401 com chave anti-enumeração InvalidCredentials.
+        // Cenário: Login por login (sem e-mail) para conta pendente de ativação com senha correta.
+        // Objetivo: Retornar HTTP 403 AccountPendingActivation, sem emitir tokens e sem reenvio (não há e-mail em claro).
         var user = CreateActiveUser(id: 55, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         user.Deactivate();
 
@@ -352,9 +397,453 @@ public sealed class AuthenticationServiceTests
         var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "Alex_Silva", Password = "Strong@Password1" });
 
         response.Success.Should().BeFalse();
-        response.Unauthorized.Should().BeTrue();
+        response.StatusCode.Should().Be(403);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.AccountPendingActivation);
+        response.Data.Should().BeNull();
+        _refreshTokenRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKinkRefreshToken>(), It.IsAny<CancellationToken>()), Times.Never);
+        VerifyActivationEmailNeverSent();
+    }
+
+    [Test]
+    public async Task LoginAsync_WhenAccountIsPendingAndIdentifierIsEmailWithExpiredToken_ShouldRegenerateTokenAndResend()
+    {
+        // Cenário: Login por e-mail para conta pendente com token expirado e senha correta.
+        // Objetivo: Retornar 403, gerar novo token (hash diferente) e enfileirar novo e-mail de ativação.
+        var user = CreateActiveUser(id: 55, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        user.Deactivate();
+        user.ActivationTokenHash = "OLDHASH";
+        user.ActivationTokenExpiresAtUtc = DateTime.UtcNow.AddHours(-1);
+
+        _userRepositoryMock
+            .Setup(r => r.GetByLoginOrEmailAsync("alex@example.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _userRepositoryMock
+            .Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+
+        var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "alex@example.com", Password = "Strong@Password1" });
+
+        response.StatusCode.Should().Be(403);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.AccountPendingActivation);
+        user.ActivationTokenHash.Should().NotBe("OLDHASH");
+        user.ActivationTokenExpiresAtUtc.Should().BeAfter(DateTime.UtcNow);
+        _emailDispatchMock.Verify(
+            d => d.SendActivationAsync("alex@example.com", "Alex_Silva", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task LoginAsync_WhenAccountIsPendingAndPasswordIsWrong_ShouldReturn401InvalidCredentials()
+    {
+        // Cenário: Conta pendente com senha incorreta.
+        // Objetivo: Preservar anti-enumeração (401 InvalidCredentials) e não enviar e-mail.
+        var user = CreateActiveUser(id: 55, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        user.Deactivate();
+        _userRepositoryMock
+            .Setup(r => r.GetByLoginOrEmailAsync("alex@example.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+
+        var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "alex@example.com", Password = "Wrong@Password1" });
+
         response.StatusCode.Should().Be(401);
         response.MessageKey.Should().Be(AuthenticationMessageKeys.InvalidCredentials);
+        VerifyActivationEmailNeverSent();
+    }
+
+    [Test]
+    public async Task LoginAsync_WhenTemporaryPasswordIsPending_ShouldNotAuthenticateWithTemporaryPassword()
+    {
+        // Cenário: Usuário ativo com senha temporária vigente tenta logar com a senha temporária.
+        // Objetivo: Garantir 401 InvalidCredentials (CA-AE-10): a temporária só vale em password/reset.
+        var user = CreateActiveUser(id: 55, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
+        user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
+        _userRepositoryMock
+            .Setup(r => r.GetByLoginOrEmailAsync("Alex_Silva", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+
+        var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "Alex_Silva", Password = "Temp@Password9" });
+
+        response.StatusCode.Should().Be(401);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.InvalidCredentials);
+    }
+
+    [Test]
+    public async Task RegisterAsync_WhenAccountWithSameEmailIsPending_ShouldReturn409PendingActivationAndResend()
+    {
+        // Cenário: Recadastro com e-mail de uma conta ainda não ativada.
+        // Objetivo: Retornar 409 AccountPendingActivation, não criar usuário e reenviar o link (novo token).
+        var pending = CreateActiveUser(id: 77, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        pending.Deactivate();
+        pending.ActivationTokenHash = "OLDHASH";
+        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(pending);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(pending, It.IsAny<CancellationToken>())).ReturnsAsync(pending);
+
+        var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
+            "Another_Login", "alex@example.com", "Strong@Password1", "Strong@Password1"));
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(409);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.AccountPendingActivation);
+        pending.ActivationTokenHash.Should().NotBe("OLDHASH");
+        _userRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
+        _emailDispatchMock.Verify(
+            d => d.SendActivationAsync("alex@example.com", "Alex_Silva", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task RegisterAsync_WhenAccountWithSameLoginIsPendingWithDifferentEmail_ShouldReturn409WithoutResend()
+    {
+        // Cenário: Recadastro com login de conta pendente, porém com outro e-mail.
+        // Objetivo: Retornar 409 AccountPendingActivation sem reenviar link (e-mail não comprova posse).
+        var pending = CreateActiveUser(id: 77, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        pending.Deactivate();
+        _userRepositoryMock.Setup(r => r.GetByLoginAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(pending);
+
+        var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
+            "Alex_Silva", "other@example.com", "Strong@Password1", "Strong@Password1"));
+
+        response.StatusCode.Should().Be(409);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.AccountPendingActivation);
+        VerifyActivationEmailNeverSent();
+        _userRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task RegisterAsync_WhenActivationEmailDispatchFails_ShouldStillReturn201AndKeepUser()
+    {
+        // Cenário: Fila do SmartCoreHub indisponível durante o cadastro.
+        // Objetivo: Usuário permanece persistido e a resposta continua 201 (RN-AE-03).
+        _userRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKink u, CancellationToken _) => u);
+        _emailDispatchMock
+            .Setup(d => d.SendActivationAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AccountEmailDispatchResult(false, 503));
+
+        var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
+            "Alex_Silva", "alex@example.com", "Strong@Password1", "Strong@Password1"));
+
+        response.Success.Should().BeTrue();
+        response.StatusCode.Should().Be(201);
+        _userRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task ActivateAccountAsync_WhenTokenIsValid_ShouldActivateAndClearToken()
+    {
+        // Cenário: Token cru válido e dentro da validade.
+        // Objetivo: IsActive=true, hash/expiração limpos, 200 AccountActivated.
+        var (rawToken, hash) = _activationTokenGenerator.Generate();
+        var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        user.Deactivate();
+        user.ActivationTokenHash = hash;
+        user.ActivationTokenExpiresAtUtc = DateTime.UtcNow.AddHours(1);
+        _userRepositoryMock.Setup(r => r.GetByActivationTokenHashAsync(hash, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.ActivateAccountAsync(new ActivateAccountRequestDto(rawToken));
+
+        response.Success.Should().BeTrue();
+        response.StatusCode.Should().Be(200);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.AccountActivated);
+        user.IsActive.Should().BeTrue();
+        user.ActivationTokenHash.Should().BeNull();
+        user.ActivationTokenExpiresAtUtc.Should().BeNull();
+        _userRepositoryMock.Verify(r => r.UpdateAsync(user, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task ActivateAccountAsync_WhenTokenIsExpired_ShouldReturn400Expired()
+    {
+        // Cenário: Token válido porém fora da validade de 24h.
+        // Objetivo: 400 ActivationTokenExpired e conta continua inativa.
+        var (rawToken, hash) = _activationTokenGenerator.Generate();
+        var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        user.Deactivate();
+        user.ActivationTokenHash = hash;
+        user.ActivationTokenExpiresAtUtc = DateTime.UtcNow.AddMinutes(-1);
+        _userRepositoryMock.Setup(r => r.GetByActivationTokenHashAsync(hash, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.ActivateAccountAsync(new ActivateAccountRequestDto(rawToken));
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(400);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.ActivationTokenExpired);
+        user.IsActive.Should().BeFalse();
+        _userRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task ActivateAccountAsync_WhenTokenIsUnknownOrEmpty_ShouldReturn400()
+    {
+        // Cenário: Token inexistente e token vazio.
+        // Objetivo: 400 ActivationTokenInvalid para desconhecido e 400 de validação para vazio.
+        _userRepositoryMock
+            .Setup(r => r.GetByActivationTokenHashAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKink?)null);
+
+        var unknown = await _sut.ActivateAccountAsync(new ActivateAccountRequestDto("unknown-token"));
+        var empty = await _sut.ActivateAccountAsync(new ActivateAccountRequestDto(""));
+
+        unknown.StatusCode.Should().Be(400);
+        unknown.MessageKey.Should().Be(AuthenticationMessageKeys.ActivationTokenInvalid);
+        empty.StatusCode.Should().Be(400);
+        empty.MessageKey.Should().Be(ValidationMessageKeys.Failed);
+    }
+
+    [Test]
+    public async Task ActivateAccountAsync_WhenAccountIsAlreadyActive_ShouldBeIdempotentAndClearResidualToken()
+    {
+        // Cenário: Token residual encontrado em conta já ativa.
+        // Objetivo: Resposta 200 idempotente e token limpo.
+        var (rawToken, hash) = _activationTokenGenerator.Generate();
+        var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        user.ActivationTokenHash = hash;
+        user.ActivationTokenExpiresAtUtc = DateTime.UtcNow.AddHours(1);
+        _userRepositoryMock.Setup(r => r.GetByActivationTokenHashAsync(hash, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.ActivateAccountAsync(new ActivateAccountRequestDto(rawToken));
+
+        response.Success.Should().BeTrue();
+        user.ActivationTokenHash.Should().BeNull();
+    }
+
+    [Test]
+    public async Task ResendActivationAsync_WhenAccountIsPending_ShouldIssueNewTokenAndEnqueueEmail()
+    {
+        // Cenário: Reenvio para conta pendente.
+        // Objetivo: Novo token (invalida o anterior), expiração renovada, e-mail enfileirado e resposta genérica 200.
+        var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        user.Deactivate();
+        user.ActivationTokenHash = "OLDHASH";
+        user.ActivationTokenExpiresAtUtc = DateTime.UtcNow.AddHours(-5);
+        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.ResendActivationAsync(new ResendActivationRequestDto("alex@example.com"));
+
+        response.Success.Should().BeTrue();
+        response.StatusCode.Should().Be(200);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.ActivationResendAccepted);
+        user.ActivationTokenHash.Should().NotBe("OLDHASH");
+        user.ActivationTokenExpiresAtUtc.Should().BeAfter(DateTime.UtcNow.AddHours(23));
+        _emailDispatchMock.Verify(
+            d => d.SendActivationAsync("alex@example.com", "Alex_Silva", It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task ResendActivationAsync_WhenAccountIsMissingOrAlreadyActive_ShouldReturnSameGenericResponseWithoutEmail()
+    {
+        // Cenário: Reenvio para e-mail inexistente e para conta já ativa.
+        // Objetivo: Respostas idênticas e genéricas (anti-enumeração) sem envio de e-mail.
+        var active = CreateActiveUser(id: 6, login: "Active_User", email: "active@example.com", password: "Strong@Password1");
+        _userRepositoryMock
+            .Setup(r => r.GetByEmailAsync(new Email("missing@example.com"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKink?)null);
+        _userRepositoryMock
+            .Setup(r => r.GetByEmailAsync(new Email("active@example.com"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(active);
+
+        var missing = await _sut.ResendActivationAsync(new ResendActivationRequestDto("missing@example.com"));
+        var alreadyActive = await _sut.ResendActivationAsync(new ResendActivationRequestDto("active@example.com"));
+
+        missing.Success.Should().BeTrue();
+        alreadyActive.Success.Should().BeTrue();
+        missing.StatusCode.Should().Be(alreadyActive.StatusCode);
+        missing.MessageKey.Should().Be(alreadyActive.MessageKey);
+        missing.Message.Should().Be(alreadyActive.Message);
+        VerifyActivationEmailNeverSent();
+    }
+
+    [Test]
+    public async Task ResendActivationAsync_WhenEmailIsInvalid_ShouldReturn400Validation()
+    {
+        // Cenário: E-mail com formato inválido.
+        // Objetivo: 400 de validação (formato não revela existência de conta).
+        var response = await _sut.ResendActivationAsync(new ResendActivationRequestDto("not-an-email"));
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(400);
+        response.MessageKey.Should().Be(ValidationMessageKeys.Failed);
+    }
+
+    [Test]
+    public async Task ForgotPasswordAsync_WhenAccountIsActive_ShouldStoreOnlyHashedTemporaryPasswordAndEnqueueEmail()
+    {
+        // Cenário: Forgot para conta ativa.
+        // Objetivo: Persistir hash BCrypt da temporária + expiração (30 min), preservar PasswordHash, enviar plaintext só ao e-mail.
+        var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        var originalPasswordHash = user.PasswordHash;
+        string? temporaryPassword = null;
+        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _emailDispatchMock
+            .Setup(d => d.SendTemporaryPasswordAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .Callback<string, string, string, string?, CancellationToken>((_, _, password, _, _) => temporaryPassword = password)
+            .ReturnsAsync(new AccountEmailDispatchResult(true, 202));
+
+        var response = await _sut.ForgotPasswordAsync(new ForgotPasswordRequestDto("alex@example.com"));
+
+        response.Success.Should().BeTrue();
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordRecoveryAccepted);
+        temporaryPassword.Should().NotBeNullOrWhiteSpace();
+        temporaryPassword!.Length.Should().Be(16);
+        user.PasswordHash.Should().Be(originalPasswordHash);
+        user.TemporaryPasswordHash.Should().NotBeNullOrEmpty().And.NotBe(temporaryPassword);
+        PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt)
+            .VerifyPassword(temporaryPassword, user.TemporaryPasswordHash!)
+            .Should().BeTrue();
+        user.TemporaryPasswordExpiresAtUtc.Should().BeCloseTo(DateTime.UtcNow.AddMinutes(30), TimeSpan.FromMinutes(1));
+        _emailDispatchMock.Verify(
+            d => d.SendTemporaryPasswordAsync("alex@example.com", "Alex_Silva", temporaryPassword, It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task ForgotPasswordAsync_WhenAccountIsMissingOrPending_ShouldReturnSameGenericResponseWithoutEmail()
+    {
+        // Cenário: Forgot para e-mail inexistente e para conta inativa.
+        // Objetivo: Mesma resposta genérica e nenhum e-mail enviado (RN-AE-09).
+        var pending = CreateActiveUser(id: 6, login: "Pending_User", email: "pending@example.com", password: "Strong@Password1");
+        pending.Deactivate();
+        _userRepositoryMock
+            .Setup(r => r.GetByEmailAsync(new Email("missing@example.com"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKink?)null);
+        _userRepositoryMock
+            .Setup(r => r.GetByEmailAsync(new Email("pending@example.com"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(pending);
+
+        var missing = await _sut.ForgotPasswordAsync(new ForgotPasswordRequestDto("missing@example.com"));
+        var inactive = await _sut.ForgotPasswordAsync(new ForgotPasswordRequestDto("pending@example.com"));
+
+        missing.Success.Should().BeTrue();
+        inactive.Success.Should().BeTrue();
+        missing.StatusCode.Should().Be(inactive.StatusCode);
+        missing.MessageKey.Should().Be(inactive.MessageKey);
+        missing.Message.Should().Be(inactive.Message);
+        pending.TemporaryPasswordHash.Should().BeNull();
+        _emailDispatchMock.Verify(
+            d => d.SendTemporaryPasswordAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task ForgotPasswordAsync_WhenDispatchThrows_ShouldStillReturnGenericSuccess()
+    {
+        // Cenário: Falha inesperada no despacho durante o forgot.
+        // Objetivo: Resposta pública permanece genérica (sem vazar a falha).
+        var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _emailDispatchMock
+            .Setup(d => d.SendTemporaryPasswordAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("boom"));
+
+        var response = await _sut.ForgotPasswordAsync(new ForgotPasswordRequestDto("alex@example.com"));
+
+        response.Success.Should().BeTrue();
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordRecoveryAccepted);
+    }
+
+    [Test]
+    public async Task ResetPasswordWithTemporaryAsync_WhenTemporaryPasswordIsValid_ShouldChangePasswordClearTemporaryAndRevokeSessions()
+    {
+        // Cenário: Reset com temporária válida, nova senha forte e confirmação igual.
+        // Objetivo: Atualizar PasswordHash, limpar temporária, revogar todos os refresh tokens e retornar 200.
+        var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        var hasher = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt);
+        user.TemporaryPasswordHash = hasher.HashPassword("Temp@Password9");
+        user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
+        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.ResetPasswordWithTemporaryAsync(new ResetPasswordWithTemporaryRequestDto(
+            "alex@example.com", "Temp@Password9", "Brand@NewPass1", "Brand@NewPass1"));
+
+        response.Success.Should().BeTrue();
+        response.StatusCode.Should().Be(200);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordResetSuccessful);
+        hasher.VerifyPassword("Brand@NewPass1", user.PasswordHash).Should().BeTrue();
+        hasher.VerifyPassword("Strong@Password1", user.PasswordHash).Should().BeFalse();
+        user.TemporaryPasswordHash.Should().BeNull();
+        user.TemporaryPasswordExpiresAtUtc.Should().BeNull();
+        _refreshTokenRepositoryMock.Verify(
+            r => r.RevokeAllActiveByUserKinkIdAsync(5, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task ResetPasswordWithTemporaryAsync_WhenTemporaryPasswordIsExpired_ShouldReturn400Expired()
+    {
+        // Cenário: Temporária correta porém expirada.
+        // Objetivo: 400 TemporaryPasswordExpired sem alterar a senha nem revogar sessões.
+        var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        var originalHash = user.PasswordHash;
+        user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
+        user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(-1);
+        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.ResetPasswordWithTemporaryAsync(new ResetPasswordWithTemporaryRequestDto(
+            "alex@example.com", "Temp@Password9", "Brand@NewPass1", "Brand@NewPass1"));
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(400);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.TemporaryPasswordExpired);
+        user.PasswordHash.Should().Be(originalHash);
+        _refreshTokenRepositoryMock.Verify(
+            r => r.RevokeAllActiveByUserKinkIdAsync(It.IsAny<long>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task ResetPasswordWithTemporaryAsync_WhenTemporaryPasswordIsWrongOrAccountIsUnknown_ShouldReturn400Invalid()
+    {
+        // Cenário: Temporária incorreta para conta existente e e-mail inexistente.
+        // Objetivo: Mesmo 400 TemporaryPasswordInvalid, sem enumerar e sem alterar dados.
+        var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
+        user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
+        _userRepositoryMock
+            .Setup(r => r.GetByEmailAsync(new Email("alex@example.com"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _userRepositoryMock
+            .Setup(r => r.GetByEmailAsync(new Email("missing@example.com"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKink?)null);
+
+        var wrong = await _sut.ResetPasswordWithTemporaryAsync(new ResetPasswordWithTemporaryRequestDto(
+            "alex@example.com", "Wrong@Password9", "Brand@NewPass1", "Brand@NewPass1"));
+        var unknown = await _sut.ResetPasswordWithTemporaryAsync(new ResetPasswordWithTemporaryRequestDto(
+            "missing@example.com", "Temp@Password9", "Brand@NewPass1", "Brand@NewPass1"));
+
+        wrong.StatusCode.Should().Be(400);
+        wrong.MessageKey.Should().Be(AuthenticationMessageKeys.TemporaryPasswordInvalid);
+        unknown.StatusCode.Should().Be(400);
+        unknown.MessageKey.Should().Be(AuthenticationMessageKeys.TemporaryPasswordInvalid);
+        user.TemporaryPasswordHash.Should().NotBeNull();
+        _userRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task ResetPasswordWithTemporaryAsync_WhenConfirmationDoesNotMatchOrPasswordIsWeak_ShouldReturn400Validation()
+    {
+        // Cenário: Confirmação divergente e nova senha fraca.
+        // Objetivo: 400 de validação antes de qualquer acesso ao repositório.
+        var response = await _sut.ResetPasswordWithTemporaryAsync(new ResetPasswordWithTemporaryRequestDto(
+            "alex@example.com", "Temp@Password9", "weak", "different"));
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(400);
+        response.MessageKey.Should().Be(ValidationMessageKeys.Failed);
+        response.Errors.Should().NotBeEmpty();
+        _userRepositoryMock.Verify(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]
@@ -652,6 +1141,12 @@ public sealed class AuthenticationServiceTests
         inactiveResponse.StatusCode.Should().Be(401);
         inactiveResponse.MessageKey.Should().Be(AuthenticationMessageKeys.UserInactive);
     }
+
+    private void VerifyActivationEmailNeverSent() =>
+        _emailDispatchMock.Verify(
+            d => d.SendActivationAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Never);
 
     private static UserKink CreateActiveUser(long id, string login, string email, string password)
     {

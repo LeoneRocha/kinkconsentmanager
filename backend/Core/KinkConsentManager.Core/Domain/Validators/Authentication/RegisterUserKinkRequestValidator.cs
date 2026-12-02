@@ -53,7 +53,7 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
                 .WithErrorCode("KinkConsentManager.Domain.RegisterUserKinkValidator.LoginChars")
                 .WithMessageKey(ValidationMessageKeys.LoginInvalidCharacters)
             .MustAsync(async (login, cancellationToken) =>
-                !await userKinkRepository.LoginExistsAsync(login.Trim(), cancellationToken))
+                !await userKinkRepository.ActiveLoginExistsAsync(login.Trim(), cancellationToken))
                 .When(x => !string.IsNullOrWhiteSpace(x.Login), ApplyConditionTo.CurrentValidator)
                 .WithMessage(_ => messages.GetMessage(AuthenticationMessageKeys.LoginAlreadyExists, "Login is already in use."))
                 .WithErrorCode(LoginAlreadyExistsErrorCode)
@@ -79,7 +79,7 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
                     return true;
                 }
 
-                return !await userKinkRepository.EmailExistsAsync(emailVo!, cancellationToken);
+                return !await userKinkRepository.ActiveEmailExistsAsync(emailVo!, cancellationToken);
             })
                 .When(x => !string.IsNullOrWhiteSpace(x.Email), ApplyConditionTo.CurrentValidator)
                 .WithMessage(_ => messages.GetMessage(AuthenticationMessageKeys.EmailAlreadyExists, "Email is already in use."))
