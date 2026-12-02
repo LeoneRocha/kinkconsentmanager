@@ -2,10 +2,10 @@
 
 Este documento descreve o passo a passo completo para configurar as variáveis de ambiente (**App Settings** e **Connection Strings**) da API **`KinkConsentManager.API`** (.NET 10) no **Azure App Service**, com base na estrutura oficial de [appsettings.json](../../backend/APIs/KinkConsentManager.API/appsettings.json) e [appsettings.Development.json](../../backend/APIs/KinkConsentManager.API/appsettings.Development.json).
 
-> **Guia relacionado:** para consultar e baixar os arquivos de log em Windows ou Linux/Container, veja [GUIA_COLETA_LOGS_APP_SERVICE.md](../../docs/Backend/GUIA_COLETA_LOGS_APP_SERVICE.md).
+> **Guia relacionado:** para consultar e baixar os arquivos de log em Windows ou Linux/Container, veja [GUIA_COLETA_LOGS_APP_SERVICE.md](../../docs/Backend/others/GUIA_COLETA_LOGS_APP_SERVICE.md).
 
 > [!CAUTION]
-> **Segurança e Governança:** todos os valores abaixo são **exemplos fictícios**. Nunca versione senhas, strings de conexão reais do Supabase, `TokenConfigurations__Secret` ou `SecuritySettings__AesGcmSettings__Key` no Git ou em arquivos Markdown. Em produção, prefira **Azure Key Vault References** (`@Microsoft.KeyVault(SecretUri=...)`).
+> **Segurança e Governança:** todos os valores abaixo são **exemplos fictícios**. Nunca versione senhas, strings de conexão reais do Supabase, `TokenConfigurations__Secret`, `SecuritySettings__AesGcmSettings__Key`, `SmartCoreHub__NotificationDispatch__ApiKey` ou `SmartCoreHub__NotificationDispatch__CryptographyKey` no Git ou em arquivos Markdown. Em produção, prefira **Azure Key Vault References** (`@Microsoft.KeyVault(SecretUri=...)`).
 
 ---
 
@@ -64,7 +64,7 @@ echo "SecuritySettings__AesGcmSettings__Key=$(openssl rand -base64 32 | tr -d '\
 3. Na aba **App settings** (Configurações de aplicativo):
    - Clique em **+ Add** (Adicionar) para cada variável das tabelas da **Seção 4** (obrigatórias e, se desejado, opcionais).
    - Para cargas rápidas em lote, você também pode clicar em **Advanced edit** (Edição avançada) e colar o JSON de lote (veja modelo na **Seção 5**).
-   - Se estiver usando **Deployment Slots** (ex.: `staging` → `production`), marque **Deployment slot setting** apenas para variáveis específicas de cada slot (como `ASPNETCORE_ENVIRONMENT`, `ConnectionStrings__DefaultConnection` e `Cors__AllowedOrigins__0`).
+   - Se estiver usando **Deployment Slots** (ex.: `staging` → `production`), marque **Deployment slot setting** apenas para variáveis específicas de cada slot (como `ASPNETCORE_ENVIRONMENT`, `ConnectionStrings__DefaultConnection`, `Cors__AllowedOrigins__0`, `ApplicationUrls__FrontendPublicBaseUrl`, `SmartCoreHub__NotificationDispatch__BaseUrl` e `SmartCoreHub__NotificationDispatch__ApiKey`).
 4. *(Alternativa para a string de conexão)* Caso prefira configurar o banco na aba **Connection strings** (Cadeias de conexão) em vez de `App settings`:
    - Clique em **+ Add** → **Name**: `DefaultConnection`, **Value**: string de conexão PostgreSQL do Supabase, **Type**: `PostgreSQL` (ou `Custom`).
    - *Obs.:* configurar `ConnectionStrings__DefaultConnection` diretamente em **App settings** também funciona de forma idêntica no .NET 10.
@@ -80,7 +80,7 @@ echo "SecuritySettings__AesGcmSettings__Key=$(openssl rand -base64 32 | tr -d '\
 
 ### 4.1. Obrigatórias para Produção (Sem valor padrão no `appsettings.json` ou exigem ajuste de ambiente)
 
-Estas variáveis **precisam** ser definidas no App Service para a API subir, conectar ao Supabase, emitir tokens JWT, criptografar os checklists e aceitar requisições do domínio real do frontend:
+Estas variáveis **precisam** ser definidas no App Service para a API subir, conectar ao Supabase, emitir tokens JWT, criptografar os checklists, aceitar requisições do domínio real do frontend e despachar os e-mails de ativação de conta e recuperação de senha:
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -90,6 +90,9 @@ Estas variáveis **precisam** ser definidas no App Service para a API subir, con
 | `SecuritySettings:AesGcmSettings:Key` | `SecuritySettings__AesGcmSettings__Key` | `SecuritySettings__AesGcmSettings__Key` | `<CHAVE_AES256_32_BYTES_EM_BASE64>` | Sim* | Chave AES-256-GCM usada pelo `SmartCoreHub.Core.SDK` para criptografar `AnswersJson`. *Obrigatória quando `EnableCryptography=true` (padrão).* |
 | `Cors:AllowedOrigins:0` | `Cors__AllowedOrigins__0` | `Cors__AllowedOrigins__0` | `https://app.seudominio.com` | Sim | Origem principal do frontend Angular em produção autorizada no CORS (sobrescreve `http://localhost:4200`). |
 | `Cors:AllowedOrigins:1` | `Cors__AllowedOrigins__1` | `Cors__AllowedOrigins__1` | `https://www.seudominio.com` | Não | Origem adicional opcional no CORS (adicione `:2`/`__2`, `:3`/`__3`, etc. conforme necessário). |
+| `ApplicationUrls:FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `https://app.seudominio.com` | Sim | URL pública HTTPS do frontend (sem barra final) usada para montar o link de ativação (`{base}{FrontendActivationPath}?token=...`) e o `UrlLogin` (`{base}/signin`). Sobrescreve `http://localhost:4200`; sem ela nenhum e-mail é despachado. |
+| `SmartCoreHub:NotificationDispatch:BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `https://notifications.seudominio.com` | Sim (e-mail) | URL base absoluta da API de despacho de notificações do SmartCoreHub. Sem `BaseUrl` + `ApiKey`, a API usa `NullNotificationDispatchClient` e nenhum e-mail é enviado (ver §4.6.1). |
+| `SmartCoreHub:NotificationDispatch:ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `<API_KEY_DO_SMARTCOREHUB>` | Sim (e-mail) | **Segredo.** API Key enviada pelo SDK no header `X-Auth-Token` (exige escopo de notificações `read+write` na aplicação no SmartCoreHub; prefira Key Vault Reference, ver §5.2). |
 
 ---
 
@@ -175,7 +178,7 @@ Defaults recomendados para App Service F1 / Supabase Free. Sobrescreva apenas se
 
 O cadastro cria a conta **inativa** e enfileira o e-mail de ativação (`kcm_UserRegisteredWelcome`); a recuperação de senha envia uma senha temporária (`kcm_UserPasswordRecovery`). O e-mail do usuário nunca é persistido nem logado (apenas `EmailHash`).
 
-> **Importante:** o `SmartCoreHub:NotificationDispatch` só é registrado quando **`BaseUrl` e `ApiKey` estão ambos preenchidos**. Caso contrário a API sobe normalmente, mas **nenhum e-mail é enviado** (o despacho falha de forma silenciosa e é registrado apenas como aviso, sem dados sensíveis) — usuários não conseguirão ativar contas. Em produção, preencha as duas variáveis.
+> **Importante:** o `SmartCoreHub:NotificationDispatch` só é registrado quando **`BaseUrl` e `ApiKey` estão ambos preenchidos** (caso contrário a API registra `NullNotificationDispatchClient` e sobe normalmente, mas **nenhum e-mail é enviado** — o despacho falha de forma silenciosa com aviso em log, sem dados sensíveis, impedindo a ativação de novas contas). Além disso, os templates `kcm_UserRegisteredWelcome` e `kcm_UserPasswordRecovery` devem estar ativos no SmartCoreHub para uma `ApiKey` com escopo de notificações `read+write`.
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -186,11 +189,27 @@ O cadastro cria a conta **inativa** e enfileira o e-mail de ativação (`kcm_Use
 | `PasswordRecovery:TemporaryPasswordExpirationMinutes` | `PasswordRecovery__TemporaryPasswordExpirationMinutes` | `PasswordRecovery__TemporaryPasswordExpirationMinutes` | `30` | Não | Validade da senha temporária, em minutos. |
 | `PasswordRecovery:TemporaryPasswordLength` | `PasswordRecovery__TemporaryPasswordLength` | `PasswordRecovery__TemporaryPasswordLength` | `16` | Não | Tamanho da senha temporária (mínimo 8, máximo 100). |
 | `PasswordRecovery:TemplateKey` | `PasswordRecovery__TemplateKey` | `PasswordRecovery__TemplateKey` | `kcm_UserPasswordRecovery` | Não | TemplateKey do e-mail de recuperação (variáveis: `AppName`, `Login`, `SenhaTemporaria`, `UrlLogin`). |
-| `SmartCoreHub:NotificationDispatch:BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `https://notifications.seudominio.com` | Sim (para enviar e-mails) | URL base da API de despacho do SmartCoreHub. |
-| `SmartCoreHub:NotificationDispatch:ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `<API_KEY_DO_SMARTCOREHUB>` | Sim (para enviar e-mails) | **Segredo.** API Key de despacho (use Key Vault Reference; nunca versionar). |
-| `SmartCoreHub:NotificationDispatch:CryptographyType` | `SmartCoreHub__NotificationDispatch__CryptographyType` | `SmartCoreHub__NotificationDispatch__CryptographyType` | `None` | Não | Criptografia de campos protegidos no despacho (`None`, `AesGcm`, etc.). Os e-mails da conta usam proteção `Plain`. |
-| `SmartCoreHub:NotificationDispatch:CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `<CHAVE_SE_CryptographyType_NAO_FOR_None>` | Condicional | **Segredo.** Necessária apenas quando `CryptographyType` exigir chave. |
-| `SmartCoreHub:NotificationDispatch:TimeoutSeconds` | `SmartCoreHub__NotificationDispatch__TimeoutSeconds` | `SmartCoreHub__NotificationDispatch__TimeoutSeconds` | `30` | Não | Timeout do `HttpClient` de despacho, em segundos. |
+| `SmartCoreHub:NotificationDispatch:BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `https://notifications.seudominio.com` | Sim (para enviar e-mails) | URL base absoluta da API de despacho do SmartCoreHub. |
+| `SmartCoreHub:NotificationDispatch:ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `<API_KEY_DO_SMARTCOREHUB>` | Sim (para enviar e-mails) | **Segredo.** API Key de despacho enviada no header `X-Auth-Token` (exige escopo de notificações `read+write`; use Key Vault Reference e nunca versione). |
+| `SmartCoreHub:NotificationDispatch:CryptographyType` | `SmartCoreHub__NotificationDispatch__CryptographyType` | `SmartCoreHub__NotificationDispatch__CryptographyType` | `None` | Não | Criptografia de campos protegidos suportada pelo SDK (`None`, `Aes`, `AesGcm`, `Rsa`, `Base64`). Os e-mails da conta usam proteção `Plain`. |
+| `SmartCoreHub:NotificationDispatch:CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `<CHAVE_SE_CryptographyType_EXIGIR>` | Condicional | **Segredo.** Obrigatória quando `CryptographyType` for `Aes`, `AesGcm` ou `Rsa` (a validação do SDK rejeita chave vazia nesses modos). |
+| `SmartCoreHub:NotificationDispatch:TimeoutSeconds` | `SmartCoreHub__NotificationDispatch__TimeoutSeconds` | `SmartCoreHub__NotificationDispatch__TimeoutSeconds` | `30` | Não | Timeout do `HttpClient` de despacho, em segundos (deve ser `> 0`; padrão `30`). |
+
+---
+
+### 4.6.2. Limpeza de Refresh Tokens (`RefreshTokenCleanup`)
+
+Controla o purge em lotes de tokens expirados além da janela de retenção (`ExpiresAtUtc < UtcNow - RetentionDays`), disparado em *fire-and-forget* após `POST /api/v1/auth/refresh` e opcionalmente via `BackgroundService`:
+
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `RefreshTokenCleanup:Enabled` | `RefreshTokenCleanup__Enabled` | `RefreshTokenCleanup__Enabled` | `true` | Não | Master switch que liga/desliga o purge de refresh tokens expirados (tanto no gatilho do `RefreshToken` quanto no `HostedService`). |
+| `RefreshTokenCleanup:RetentionDays` | `RefreshTokenCleanup__RetentionDays` | `RefreshTokenCleanup__RetentionDays` | `7` | Não | Dias de retenção após `ExpiresAtUtc` antes da exclusão física (`ExpiresAtUtc < UtcNow - RetentionDays`). Valores `<= 0` usam fallback `7`. |
+| `RefreshTokenCleanup:BatchSize` | `RefreshTokenCleanup__BatchSize` | `RefreshTokenCleanup__BatchSize` | `500` | Não | Máximo de registros removidos por lote (`ExecuteDeleteAsync`). Valores `<= 0` usam fallback `500`. |
+| `RefreshTokenCleanup:MinIntervalMinutes` | `RefreshTokenCleanup__MinIntervalMinutes` | `RefreshTokenCleanup__MinIntervalMinutes` | `60` | Não | Cooldown mínimo em minutos entre execuções disparadas via `RefreshToken` (anti-stampede). `0` desativa o cooldown; valores negativos usam fallback `60`. |
+| `RefreshTokenCleanup:HostedService:Enabled` | `RefreshTokenCleanup__HostedService__Enabled` | `RefreshTokenCleanup__HostedService__Enabled` | `false` | Não | Opt-in do `BackgroundService` periódico. **Manter `false` no App Service da API** (o purge já roda em *fire-and-forget* no `POST /api/v1/auth/refresh`); habilitar apenas em Worker/WebJob dedicado. |
+| `RefreshTokenCleanup:HostedService:IntervalHours` | `RefreshTokenCleanup__HostedService__IntervalHours` | `RefreshTokenCleanup__HostedService__IntervalHours` | `24` | Não | Intervalo em horas entre ciclos do `HostedService` quando habilitado. Valores `<= 0` usam fallback `24`. |
+| `RefreshTokenCleanup:HostedService:InitialDelaySeconds` | `RefreshTokenCleanup__HostedService__InitialDelaySeconds` | `RefreshTokenCleanup__HostedService__InitialDelaySeconds` | `60` | Não | Atraso inicial em segundos após o start do host antes do primeiro ciclo do `HostedService` (somente quando ativo). Valores negativos usam fallback `60`. |
 
 ---
 
@@ -213,8 +232,9 @@ O cadastro cria a conta **inativa** e enfileira o e-mail de ativação (`kcm_Use
 | `Serilog:MinimumLevel:Default` | `Serilog__MinimumLevel__Default` | `Serilog__MinimumLevel__Default` | `Information` | Não | Nível mínimo global de logs (`Information`, `Warning`, `Error`). |
 | `Serilog:MinimumLevel:Override:Microsoft` | `Serilog__MinimumLevel__Override__Microsoft` | `Serilog__MinimumLevel__Override__Microsoft` | `Warning` | Não | Nível mínimo de logs do namespace `Microsoft`. |
 | `Serilog:MinimumLevel:Override:System` | `Serilog__MinimumLevel__Override__System` | `Serilog__MinimumLevel__Override__System` | `Warning` | Não | Nível mínimo de logs do namespace `System`. |
+| `Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore.Database.Command` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore.Database.Command` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore.Database.Command` | `Error` | Não | Suprime logs verbosos de comandos SQL individuais do EF Core em produção. |
 | `Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore` | `Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore` | `Error` | Não | Evita verbosidade excessiva de queries SQL no log de produção. |
-| `Serilog:WriteTo:1:Args:path` | `Serilog__WriteTo__1__Args__path` | `Serilog__WriteTo__1__Args__path` | `D:\home\LogFiles\KinkConsentManagerAPI_logs.txt` *(Windows)* / `/home/LogFiles/KinkConsentManagerAPI_logs.txt` *(Linux / Container)* | Recomendada | Redireciona os arquivos de log diários do Serilog para a pasta nativa `LogFiles` do Azure (disponível no Kudu e em `az webapp log download`). Sem esta variável, usa o padrão relativo `logs/KinkConsentManagerAPI_logs.txt`. |
+| `Serilog:WriteTo:1:Args:path` | `Serilog__WriteTo__1__Args__path` | `Serilog__WriteTo__1__Args__path` | `D:\home\LogFiles\KinkConsentManagerAPI_logs.txt` *(Windows)* / `/home/LogFiles/KinkConsentManagerAPI_logs.txt` *(Linux / Container)* | Recomendada | Redireciona os arquivos de log diários do Serilog para a pasta nativa `LogFiles` do Azure (disponível no Kudu e em `az webapp log download`). Sem esta variável, usa o padrão do `appsettings.json` (`C:/home/LogKinkConsentManagerAPI/KinkConsentManagerAPI_logs.txt`). |
 | `Serilog:WriteTo:1:Args:rollingInterval` | `Serilog__WriteTo__1__Args__rollingInterval` | `Serilog__WriteTo__1__Args__rollingInterval` | `Day` | Não | Intervalo de rotação do sink File (`Day`, `Hour`, etc.). |
 | `Serilog:WriteTo:1:Args:retainedFileCountLimit` | `Serilog__WriteTo__1__Args__retainedFileCountLimit` | `Serilog__WriteTo__1__Args__retainedFileCountLimit` | `7` | Não | Quantidade máxima de arquivos de log retidos. |
 | `Serilog:WriteTo:1:Args:fileSizeLimitBytes` | `Serilog__WriteTo__1__Args__fileSizeLimitBytes` | `Serilog__WriteTo__1__Args__fileSizeLimitBytes` | `10485760` | Não | Tamanho máximo por arquivo (10 MB). |
@@ -251,6 +271,11 @@ az webapp config appsettings set \
     SmartCoreHub__NotificationDispatch__ApiKey="<API_KEY_DO_SMARTCOREHUB>" \
     SmartCoreHub__NotificationDispatch__CryptographyType="None" \
     SmartCoreHub__NotificationDispatch__TimeoutSeconds="30" \
+    RefreshTokenCleanup__Enabled="true" \
+    RefreshTokenCleanup__RetentionDays="7" \
+    RefreshTokenCleanup__BatchSize="500" \
+    RefreshTokenCleanup__MinIntervalMinutes="60" \
+    RefreshTokenCleanup__HostedService__Enabled="false" \
     ChecklistProtection__EnableCompress="true" \
     ChecklistProtection__EnableCryptography="true" \
     ChecklistProtection__CryptoAlgorithm="AesGcm" \
@@ -273,6 +298,8 @@ az webapp config appsettings set \
     WEBSITES_ENABLE_APP_SERVICE_STORAGE="true" \
     APPLICATIONINSIGHTS_CONNECTION_STRING="InstrumentationKey=<GUID>;IngestionEndpoint=https://<REGIAO>.in.applicationinsights.azure.com/"
 ```
+
+> **Nota:** caso configure `SmartCoreHub__NotificationDispatch__CryptographyType` como `Aes`, `AesGcm` ou `Rsa`, inclua também `SmartCoreHub__NotificationDispatch__CryptographyKey="<CHAVE_DA_APLICACAO_NO_SMARTCOREHUB>"` (preferencialmente via Azure Key Vault Reference, conforme §5.2).
 
 ### 5.2. Modelo com Azure Key Vault References (Recomendado em Produção)
 
@@ -297,3 +324,6 @@ az webapp config appsettings set \
 3. **CORS ativo:** abra o frontend em `https://app.seudominio.com`, faça login e valide no DevTools que as chamadas `POST /api/v1/auth/login` e `PUT /api/v1/checklists/current` retornam `200 OK` sem bloqueio de CORS.
 4. **Privacidade em repouso:** após salvar um checklist, consulte a tabela `kink_consent."UserKinkCheclists"` no Supabase e confirme que a coluna `AnswersJson` contém apenas uma string Base64 opaca (`"<base64>"`), sem respostas em texto claro.
 5. **Cache de share público:** com `ChecklistSharing__Cache__Enabled=true`, a primeira chamada a `GET` do checklist compartilhado popula o cache Memory; após revoke/regenerate/upsert, a chave `checklist:share:{token}` deve ser invalidada (TTL padrão: `ChecklistSharing__Cache__ExpirationMinutes`).
+6. **Ativação de conta e despacho de e-mail:** confirme que os templates `kcm_UserRegisteredWelcome` e `kcm_UserPasswordRecovery` estão ativos no SmartCoreHub e que a `ApiKey` possui escopo de notificações `read+write`. Teste `POST /api/v1/auth/register` (`201`, conta `IsActive=false`, e-mail recebido com link `{FrontendPublicBaseUrl}/auth/activate?token=...`) → `POST /api/v1/auth/activate` → login; verifique no Log Stream que não há avisos `ApplicationUrls:FrontendPublicBaseUrl is not configured` ou `Account e-mail dispatch (...) was not accepted`.
+7. **Recuperação de senha por senha temporária:** teste `POST /api/v1/auth/password/forgot` (e-mail recebido com senha temporária e `UrlLogin`) → `POST /api/v1/auth/password/reset` → login com a nova senha (confirmando que os *refresh tokens* anteriores foram revogados).
+8. **Limpeza de refresh tokens:** confirme `RefreshTokenCleanup__HostedService__Enabled=false` no App Service da API para evitar loop periódico desnecessário, mantendo o purge *fire-and-forget* ativo após `POST /api/v1/auth/refresh`.
