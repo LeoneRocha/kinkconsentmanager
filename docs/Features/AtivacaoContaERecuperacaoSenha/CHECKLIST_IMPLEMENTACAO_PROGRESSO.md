@@ -5,7 +5,7 @@
 **Versão:** 1.1  
 **Data:** 1 de Dezembro de 2026  
 **Status Geral:** [/] Em Progresso (~85%)  
-**SDK:** `SmartCoreHub.Core.SDK` **`20261201.527.0`** (Notification Dispatch)  
+**SDK:** `SmartCoreHub.Core.SDK` **`20261202.1548.0`** (Notification Dispatch)  
 **Documentos Relacionados:**  
 - [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 - [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
@@ -48,7 +48,7 @@ flowchart LR
 | :--- | :--- | :---: | :---: | :---: |
 | **B0 — Options, DTOs & Localização** | appsettings, Options, MessageKeys, `.resx`, DTOs | 5 | 5 | ✅ Concluído |
 | **B1 — Persistência** | `UserKink`, Fluent API, Migration, Repositório | 4 | 4 | ✅ Concluído |
-| **B2 — Notification Dispatch** | DI SDK `20261201.527.0`, dispatch, geradores | 4 | 4 | ✅ Concluído |
+| **B2 — Notification Dispatch** | DI SDK `20261202.1548.0`, dispatch, geradores | 4 | 4 | ✅ Concluído |
 | **B3 — Domínio Auth** | Register/Login + Activate/Resend/Forgot/Reset + Validators + CQRS | 6 | 6 | ✅ Concluído |
 | **B4 — API & Testes Backend** | `AuthController`, unit + integration NUnit (**257** Core + **48** API) | 4 | 4 | ✅ Concluído |
 | **B5 — Operação Backend** | Templates SCH, App Settings, `ef database update` | 3 | 0 | ⬜ Pendente |
@@ -83,7 +83,7 @@ flowchart LR
 
 ### Backend — Onda B2: SmartCoreHub Notification Dispatch
 
-- [x] **AE-B2.1** — Registrar `AddSmartCoreHubNotificationDispatch` (SDK `20261201.527.0`) + fallback `NullNotificationDispatchClient` sem BaseUrl/ApiKey; contorno DI dos 2 construtores do client
+- [x] **AE-B2.1** — Registrar `AddSmartCoreHubNotificationDispatch` (SDK `20261202.1548.0`) + fallback `NullNotificationDispatchClient` sem `ServiceEndpointUrl`/`ApiKey` (contorno DI removido após `[ActivatorUtilitiesConstructor]` no SDK)
 - [x] **AE-B2.2** — Implementar `IAccountEmailDispatchService` / `AccountEmailDispatchService` (`EnqueueEmailAsync` com `kcm_UserRegisteredWelcome` / `kcm_UserPasswordRecovery`)
 - [x] **AE-B2.3** — Implementar gerador de token de ativação (Base64URL) + hash SHA-256
 - [x] **AE-B2.4** — Implementar gerador de senha temporária compatível com `PasswordValidator`
@@ -174,3 +174,4 @@ flowchart LR
 | 2026-12-01 | Backend implementado | Ondas B0–B4; NUnit **257** + **48**; TemplateKeys `kcm_*`; workaround DI NotificationDispatchClient (2 construtores) |
 | 2026-12-01 | Frontend implementado | Ondas F0–F3; rotas `/auth/*`; `check:i18n` OK; F4 tsc/jest/build pendentes |
 | 2026-12-01 | Docs alinhados | TemplateKeys `tamplateemail/`; checklist ~81% |
+| 2026-12-02 | SDK atualizado (`20261202.1548.0`) | `BaseUrl` → `ServiceEndpointUrl`; contorno DI removido via `[ActivatorUtilitiesConstructor]`; `GUIA_VARIAVEIS_APP_SERVICE.md` atualizado |

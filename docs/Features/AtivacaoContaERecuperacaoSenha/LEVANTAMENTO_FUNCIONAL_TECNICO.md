@@ -5,7 +5,7 @@
 **Versão:** 1.1  
 **Data:** 1 de Dezembro de 2026  
 **Status:** Em Implementação (Backend B0–B4 concluído; Frontend F0–F3 concluído; Ops/QA pendentes)  
-**SDK:** `SmartCoreHub.Core.SDK` **`20261201.527.0`**  
+**SDK:** `SmartCoreHub.Core.SDK` **`20261202.1548.0`**  
 
 **Documentos vinculados:**  
 - [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
@@ -172,7 +172,7 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
   },
   "SmartCoreHub": {
     "NotificationDispatch": {
-      "BaseUrl": "",
+      "ServiceEndpointUrl": "",
       "ApiKey": "",
       "CryptographyType": "None",
       "CryptographyKey": "",
@@ -182,7 +182,7 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
 }
 ```
 
-> **Nota DI:** se `BaseUrl` ou `ApiKey` estiverem vazios, a API registra `NullNotificationDispatchClient` (sem falha no boot). Com ambos preenchidos, usa o client do SDK (`AddSmartCoreHubNotificationDispatch`). No SDK `20261201.527.0` há contorno local para o client com dois construtores públicos (ver plano BE).
+> **Nota DI:** se `ServiceEndpointUrl` ou `ApiKey` estiverem vazios, a API registra `NullNotificationDispatchClient` (sem falha no boot). Com ambos preenchidos, usa diretamente o client do SDK (`AddSmartCoreHubNotificationDispatch`); a partir do SDK `20261202.1548.0`, `[ActivatorUtilitiesConstructor]` em `NotificationDispatchClient` resolveu a ambiguidade de construtores, removendo o contorno local.
 
 | Variável App Service (exemplo) | Propriedade |
 | :--- | :--- |
@@ -193,7 +193,7 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
 | `PasswordRecovery__TemporaryPasswordExpirationMinutes` | Default `30` |
 | `PasswordRecovery__TemporaryPasswordLength` | Default `16` |
 | `PasswordRecovery__TemplateKey` | Template no SmartCoreHub |
-| `SmartCoreHub__NotificationDispatch__BaseUrl` | Host da API SmartCoreHub |
+| `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` | Host da API SmartCoreHub |
 | `SmartCoreHub__NotificationDispatch__ApiKey` | Segredo (`X-Auth-Token`) |
 | `SmartCoreHub__NotificationDispatch__CryptographyType` | `None` \| `AesGcm` \| … |
 | `SmartCoreHub__NotificationDispatch__CryptographyKey` | Segredo alinhado ao tenant |

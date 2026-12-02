@@ -6,7 +6,7 @@ using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 namespace KinkConsentManager.Core.Service.Notifications;
 
 /// <summary>
-/// Client de despacho nulo registrado quando <c>SmartCoreHub:NotificationDispatch</c> (BaseUrl e ApiKey)
+/// Client de despacho nulo registrado quando <c>SmartCoreHub:NotificationDispatch</c> (ServiceEndpointUrl e ApiKey)
 /// não está configurado. Nunca lança exceção: apenas devolve <c>Success = false</c>.
 /// </summary>
 public sealed class NullNotificationDispatchClient : INotificationDispatchClient

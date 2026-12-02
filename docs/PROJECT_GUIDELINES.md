@@ -126,7 +126,7 @@ kinkconsentmanager/
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |
 | Runtime Verificado | Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0` |
-| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261201.527.0`** (Notification Dispatch), EF Core **`9.0.23`** + Npgsql **`9.0.4`**, NUnit 4 (**257** Core + **48** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) + upgrade SDK `2026-12-01` |
+| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261202.1548.0`** (Notification Dispatch), EF Core **`9.0.23`** + Npgsql **`9.0.4`**, NUnit 4 (**257** Core + **48** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) + upgrade SDK `2026-12-02` |
 
 ### 2.4 Escopo Funcional V1 vs. Roadmap V2+
 

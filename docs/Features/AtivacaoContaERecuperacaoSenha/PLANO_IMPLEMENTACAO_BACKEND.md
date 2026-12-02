@@ -5,7 +5,7 @@
 **Versão:** 1.1  
 **Data:** 1 de Dezembro de 2026  
 **Status:** Backend B0–B4 implementado (NUnit 257 Core + 48 API); B5 Ops pendente  
-**SDK:** `SmartCoreHub.Core.SDK` **`20261201.527.0`** (`Directory.Packages.props`)  
+**SDK:** `SmartCoreHub.Core.SDK` **`20261202.1548.0`** (`Directory.Packages.props`)  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Plano Frontend Vinculado:** [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md)  
 **Guia SDK E-mail:** [01-GUIA-DESENVOLVEDOR-E-IA-SDK-CLIENT.md](file:///c:/git/SmartCoreHub/Documentation/SmartCoreHub_Core_SDK/01-GUIA-DESENVOLVEDOR-E-IA-SDK-CLIENT.md)  
@@ -83,9 +83,9 @@ flowchart TD
 
 1. **DI (`AccountNotificationExtensions`):**
    - Sempre `Configure<>` das Options (`AccountActivation`, `PasswordRecovery`, `ApplicationUrls`).
-   - Se `SmartCoreHub:NotificationDispatch` tiver **BaseUrl e ApiKey** não vazios → `AddSmartCoreHubNotificationDispatch(section)`.
+   - Se `SmartCoreHub:NotificationDispatch` tiver **ServiceEndpointUrl e ApiKey** não vazios → `AddSmartCoreHubNotificationDispatch(section)`.
    - Caso contrário → `NullNotificationDispatchClient` (boot seguro em testes/dev sem SCH).
-   - **Contorno SDK `20261201.527.0`:** `NotificationDispatchClient` expõe dois construtores públicos; após o extension do SDK, re-registrar o client com factory no construtor de 3 args (`HttpClient` nomeado + options + `ICryptoService`) para evitar “Multiple constructors” no `IHttpClientFactory`.
+   - **SDK `20261202.1548.0`:** adicionou `[ActivatorUtilitiesConstructor]` em `NotificationDispatchClient` (construtor `HttpClient, options`) e renomeou `BaseUrl` → `ServiceEndpointUrl` em `NotificationDispatchClientOptions`, eliminando o contorno local no `AccountNotificationExtensions`.
 2. **`AccountEmailDispatchService`:**
    - `SendActivationAsync` → `templateKey = kcm_UserRegisteredWelcome` (`AppName`, `UserName`, `ActivationUrl`, `ExpiryMinutes`).
    - `SendTemporaryPasswordAsync` → `templateKey = kcm_UserPasswordRecovery` (`AppName`, `Login`, `SenhaTemporaria`, `UrlLogin`).
@@ -145,7 +145,7 @@ Endpoints `[AllowAnonymous]` em `AuthController` (ou controller dedicado `Accoun
 2. Configurar App Settings listadas no levantamento / `GUIA_VARIAVEIS_APP_SERVICE.md` §4.6.1.
 3. `dotnet ef database update` via Direct Connection `5432` (migration `AddAccountActivationAndPasswordRecovery`).
 4. Smoke: register → e-mail → activate → login; forgot → e-mail → reset → login.
-5. *(Opcional upstream)* Corrigir no SDK o registro DI de `NotificationDispatchClient` (um único construtor público ou `ActivatorUtilitiesConstructor`) para remover o contorno local.
+5. *(Resolvido no SDK `20261202.1548.0`)* `[ActivatorUtilitiesConstructor]` adicionado em `NotificationDispatchClient` e contorno local removido de `AccountNotificationExtensions`.
 
 ---
 

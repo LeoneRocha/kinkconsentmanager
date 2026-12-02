@@ -64,7 +64,7 @@ echo "SecuritySettings__AesGcmSettings__Key=$(openssl rand -base64 32 | tr -d '\
 3. Na aba **App settings** (Configurações de aplicativo):
    - Clique em **+ Add** (Adicionar) para cada variável das tabelas da **Seção 4** (obrigatórias e, se desejado, opcionais).
    - Para cargas rápidas em lote, você também pode clicar em **Advanced edit** (Edição avançada) e colar o JSON de lote (veja modelo na **Seção 5**).
-   - Se estiver usando **Deployment Slots** (ex.: `staging` → `production`), marque **Deployment slot setting** apenas para variáveis específicas de cada slot (como `ASPNETCORE_ENVIRONMENT`, `ConnectionStrings__DefaultConnection`, `Cors__AllowedOrigins__0`, `ApplicationUrls__FrontendPublicBaseUrl`, `SmartCoreHub__NotificationDispatch__BaseUrl` e `SmartCoreHub__NotificationDispatch__ApiKey`).
+   - Se estiver usando **Deployment Slots** (ex.: `staging` → `production`), marque **Deployment slot setting** apenas para variáveis específicas de cada slot (como `ASPNETCORE_ENVIRONMENT`, `ConnectionStrings__DefaultConnection`, `Cors__AllowedOrigins__0`, `ApplicationUrls__FrontendPublicBaseUrl`, `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` e `SmartCoreHub__NotificationDispatch__ApiKey`).
 4. *(Alternativa para a string de conexão)* Caso prefira configurar o banco na aba **Connection strings** (Cadeias de conexão) em vez de `App settings`:
    - Clique em **+ Add** → **Name**: `DefaultConnection`, **Value**: string de conexão PostgreSQL do Supabase, **Type**: `PostgreSQL` (ou `Custom`).
    - *Obs.:* configurar `ConnectionStrings__DefaultConnection` diretamente em **App settings** também funciona de forma idêntica no .NET 10.
@@ -91,7 +91,7 @@ Estas variáveis **precisam** ser definidas no App Service para a API subir, con
 | `Cors:AllowedOrigins:0` | `Cors__AllowedOrigins__0` | `Cors__AllowedOrigins__0` | `https://app.seudominio.com` | Sim | Origem principal do frontend Angular em produção autorizada no CORS (sobrescreve `http://localhost:4200`). |
 | `Cors:AllowedOrigins:1` | `Cors__AllowedOrigins__1` | `Cors__AllowedOrigins__1` | `https://www.seudominio.com` | Não | Origem adicional opcional no CORS (adicione `:2`/`__2`, `:3`/`__3`, etc. conforme necessário). |
 | `ApplicationUrls:FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `https://app.seudominio.com` | Sim | URL pública HTTPS do frontend (sem barra final) usada para montar o link de ativação (`{base}{FrontendActivationPath}?token=...`) e o `UrlLogin` (`{base}/signin`). Sobrescreve `http://localhost:4200`; sem ela nenhum e-mail é despachado. |
-| `SmartCoreHub:NotificationDispatch:BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `https://notifications.seudominio.com` | Sim (e-mail) | URL base absoluta da API de despacho de notificações do SmartCoreHub. Sem `BaseUrl` + `ApiKey`, a API usa `NullNotificationDispatchClient` e nenhum e-mail é enviado (ver §4.6.1). |
+| `SmartCoreHub:NotificationDispatch:ServiceEndpointUrl` | `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` | `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` | `https://notifications.seudominio.com` | Sim (e-mail) | URL base absoluta da API de despacho de notificações do SmartCoreHub. Sem `ServiceEndpointUrl` + `ApiKey`, a API usa `NullNotificationDispatchClient` e nenhum e-mail é enviado (ver §4.6.1). |
 | `SmartCoreHub:NotificationDispatch:ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `<API_KEY_DO_SMARTCOREHUB>` | Sim (e-mail) | **Segredo.** API Key enviada pelo SDK no header `X-Auth-Token` (exige escopo de notificações `read+write` na aplicação no SmartCoreHub; prefira Key Vault Reference, ver §5.2). |
 
 ---
@@ -178,7 +178,7 @@ Defaults recomendados para App Service F1 / Supabase Free. Sobrescreva apenas se
 
 O cadastro cria a conta **inativa** e enfileira o e-mail de ativação (`kcm_UserRegisteredWelcome`); a recuperação de senha envia uma senha temporária (`kcm_UserPasswordRecovery`). O e-mail do usuário nunca é persistido nem logado (apenas `EmailHash`).
 
-> **Importante:** o `SmartCoreHub:NotificationDispatch` só é registrado quando **`BaseUrl` e `ApiKey` estão ambos preenchidos** (caso contrário a API registra `NullNotificationDispatchClient` e sobe normalmente, mas **nenhum e-mail é enviado** — o despacho falha de forma silenciosa com aviso em log, sem dados sensíveis, impedindo a ativação de novas contas). Além disso, os templates `kcm_UserRegisteredWelcome` e `kcm_UserPasswordRecovery` devem estar ativos no SmartCoreHub para uma `ApiKey` com escopo de notificações `read+write`.
+> **Importante:** o `SmartCoreHub:NotificationDispatch` só é registrado quando **`ServiceEndpointUrl` e `ApiKey` estão ambos preenchidos** (caso contrário a API registra `NullNotificationDispatchClient` e sobe normalmente, mas **nenhum e-mail é enviado** — o despacho falha de forma silenciosa com aviso em log, sem dados sensíveis, impedindo a ativação de novas contas). Além disso, os templates `kcm_UserRegisteredWelcome` e `kcm_UserPasswordRecovery` devem estar ativos no SmartCoreHub para uma `ApiKey` com escopo de notificações `read+write`.
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |
@@ -189,7 +189,7 @@ O cadastro cria a conta **inativa** e enfileira o e-mail de ativação (`kcm_Use
 | `PasswordRecovery:TemporaryPasswordExpirationMinutes` | `PasswordRecovery__TemporaryPasswordExpirationMinutes` | `PasswordRecovery__TemporaryPasswordExpirationMinutes` | `30` | Não | Validade da senha temporária, em minutos. |
 | `PasswordRecovery:TemporaryPasswordLength` | `PasswordRecovery__TemporaryPasswordLength` | `PasswordRecovery__TemporaryPasswordLength` | `16` | Não | Tamanho da senha temporária (mínimo 8, máximo 100). |
 | `PasswordRecovery:TemplateKey` | `PasswordRecovery__TemplateKey` | `PasswordRecovery__TemplateKey` | `kcm_UserPasswordRecovery` | Não | TemplateKey do e-mail de recuperação (variáveis: `AppName`, `Login`, `SenhaTemporaria`, `UrlLogin`). |
-| `SmartCoreHub:NotificationDispatch:BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `SmartCoreHub__NotificationDispatch__BaseUrl` | `https://notifications.seudominio.com` | Sim (para enviar e-mails) | URL base absoluta da API de despacho do SmartCoreHub. |
+| `SmartCoreHub:NotificationDispatch:ServiceEndpointUrl` | `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` | `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` | `https://notifications.seudominio.com` | Sim (para enviar e-mails) | URL base absoluta da API de despacho do SmartCoreHub. |
 | `SmartCoreHub:NotificationDispatch:ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `<API_KEY_DO_SMARTCOREHUB>` | Sim (para enviar e-mails) | **Segredo.** API Key de despacho enviada no header `X-Auth-Token` (exige escopo de notificações `read+write`; use Key Vault Reference e nunca versione). |
 | `SmartCoreHub:NotificationDispatch:CryptographyType` | `SmartCoreHub__NotificationDispatch__CryptographyType` | `SmartCoreHub__NotificationDispatch__CryptographyType` | `None` | Não | Criptografia de campos protegidos suportada pelo SDK (`None`, `Aes`, `AesGcm`, `Rsa`, `Base64`). Os e-mails da conta usam proteção `Plain`. |
 | `SmartCoreHub:NotificationDispatch:CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `SmartCoreHub__NotificationDispatch__CryptographyKey` | `<CHAVE_SE_CryptographyType_EXIGIR>` | Condicional | **Segredo.** Obrigatória quando `CryptographyType` for `Aes`, `AesGcm` ou `Rsa` (a validação do SDK rejeita chave vazia nesses modos). |
@@ -267,7 +267,7 @@ az webapp config appsettings set \
     PasswordRecovery__TemporaryPasswordExpirationMinutes="30" \
     PasswordRecovery__TemporaryPasswordLength="16" \
     PasswordRecovery__TemplateKey="kcm_UserPasswordRecovery" \
-    SmartCoreHub__NotificationDispatch__BaseUrl="https://notifications.seudominio.com" \
+    SmartCoreHub__NotificationDispatch__ServiceEndpointUrl="https://notifications.seudominio.com" \
     SmartCoreHub__NotificationDispatch__ApiKey="<API_KEY_DO_SMARTCOREHUB>" \
     SmartCoreHub__NotificationDispatch__CryptographyType="None" \
     SmartCoreHub__NotificationDispatch__TimeoutSeconds="30" \
