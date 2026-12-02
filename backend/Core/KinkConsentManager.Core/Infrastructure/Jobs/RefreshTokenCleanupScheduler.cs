@@ -14,7 +14,7 @@ public sealed class RefreshTokenCleanupScheduler : IRefreshTokenCleanupScheduler
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IOptionsMonitor<RefreshTokenCleanupOptions> _options;
     private readonly IAppLogger _logger;
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private DateTime _lastStartedUtc = DateTime.MinValue;
     private int _isRunning;
 

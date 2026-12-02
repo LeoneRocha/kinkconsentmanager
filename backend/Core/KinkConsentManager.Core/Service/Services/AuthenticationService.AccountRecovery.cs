@@ -239,9 +239,15 @@ public sealed partial class AuthenticationService
         var byEmail = await _userKinkRepository.GetByEmailAsync(email, cancellationToken);
         var byLogin = await _userKinkRepository.GetByLoginAsync(request.Login.Trim(), cancellationToken);
 
-        var pending = byEmail is { IsActive: false } ? byEmail
-            : byLogin is { IsActive: false } ? byLogin
-            : null;
+        UserKink? pending = null;
+        if (byEmail is { IsActive: false })
+        {
+            pending = byEmail;
+        }
+        else if (byLogin is { IsActive: false })
+        {
+            pending = byLogin;
+        }
 
         if (pending is null)
         {
