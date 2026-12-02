@@ -83,7 +83,7 @@ flowchart LR
 
 ### Backend — Onda B2: SmartCoreHub Notification Dispatch
 
-- [x] **AE-B2.1** — Registrar `AddSmartCoreHubNotificationDispatch` (SDK `20261202.1548.0`) + fallback `NullNotificationDispatchClient` sem `ServiceEndpointUrl`/`ApiKey` (contorno DI removido após `[ActivatorUtilitiesConstructor]` no SDK)
+- [x] **AE-B2.1** — Registrar `AddSmartCoreHubNotificationDispatch` (SDK `20261202.1548.0`) + fallback `NullNotificationDispatchClient` sem `BaseUrl`/`ApiKey`; contorno DI dos 2 construtores do client (PR 176 com `[ActivatorUtilitiesConstructor]` e `ServiceEndpointUrl` aguarda publicação no NuGet)
 - [x] **AE-B2.2** — Implementar `IAccountEmailDispatchService` / `AccountEmailDispatchService` (`EnqueueEmailAsync` com `kcm_UserRegisteredWelcome` / `kcm_UserPasswordRecovery`)
 - [x] **AE-B2.3** — Implementar gerador de token de ativação (Base64URL) + hash SHA-256
 - [x] **AE-B2.4** — Implementar gerador de senha temporária compatível com `PasswordValidator`
@@ -174,4 +174,4 @@ flowchart LR
 | 2026-12-01 | Backend implementado | Ondas B0–B4; NUnit **257** + **48**; TemplateKeys `kcm_*`; workaround DI NotificationDispatchClient (2 construtores) |
 | 2026-12-01 | Frontend implementado | Ondas F0–F3; rotas `/auth/*`; `check:i18n` OK; F4 tsc/jest/build pendentes |
 | 2026-12-01 | Docs alinhados | TemplateKeys `tamplateemail/`; checklist ~81% |
-| 2026-12-02 | SDK atualizado (`20261202.1548.0`) | `BaseUrl` → `ServiceEndpointUrl`; contorno DI removido via `[ActivatorUtilitiesConstructor]`; `GUIA_VARIAVEIS_APP_SERVICE.md` atualizado |
+| 2026-12-02 | SDK atualizado (`20261202.1548.0`) | `SmartCoreHub.Core.SDK` `20261201.527.0` → **`20261202.1548.0`** (PR 175); `BaseUrl` e contorno DI mantidos (PR 176 ainda não publicado no `nuget.org`); `GUIA_VARIAVEIS_APP_SERVICE.md` atualizado |

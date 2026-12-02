@@ -95,7 +95,7 @@ public sealed class DependencyInjectionGraphTests
     [Test]
     public void Configure_WhenNotificationDispatchIsConfigured_ShouldRegisterSdkClientInsteadOfNullClient()
     {
-        // Cenário: SmartCoreHub:NotificationDispatch com ServiceEndpointUrl e ApiKey preenchidos.
+        // Cenário: SmartCoreHub:NotificationDispatch com BaseUrl e ApiKey preenchidos.
         // Objetivo: Registrar o client real do SDK (AddSmartCoreHubNotificationDispatch) em vez do NullNotificationDispatchClient.
         var tempKeysPath = Path.Combine(Path.GetTempPath(), $"kcm-dp-notif-{Guid.NewGuid():N}");
         try
@@ -118,7 +118,7 @@ public sealed class DependencyInjectionGraphTests
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4200",
                 ["DataProtection:KeysPath"] = tempKeysPath,
                 ["DataProtection:ApplicationName"] = "KinkConsentManager.Tests",
-                ["SmartCoreHub:NotificationDispatch:ServiceEndpointUrl"] = "https://smartcorehub.example.com",
+                ["SmartCoreHub:NotificationDispatch:BaseUrl"] = "https://smartcorehub.example.com",
                 ["SmartCoreHub:NotificationDispatch:ApiKey"] = "test-api-key-not-a-secret",
                 ["SmartCoreHub:NotificationDispatch:CryptographyType"] = "None"
             });

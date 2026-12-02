@@ -172,7 +172,7 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
   },
   "SmartCoreHub": {
     "NotificationDispatch": {
-      "ServiceEndpointUrl": "",
+      "BaseUrl": "",
       "ApiKey": "",
       "CryptographyType": "None",
       "CryptographyKey": "",
@@ -182,7 +182,7 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
 }
 ```
 
-> **Nota DI:** se `ServiceEndpointUrl` ou `ApiKey` estiverem vazios, a API registra `NullNotificationDispatchClient` (sem falha no boot). Com ambos preenchidos, usa diretamente o client do SDK (`AddSmartCoreHubNotificationDispatch`); a partir do SDK `20261202.1548.0`, `[ActivatorUtilitiesConstructor]` em `NotificationDispatchClient` resolveu a ambiguidade de construtores, removendo o contorno local.
+> **Nota DI:** se `BaseUrl` ou `ApiKey` estiverem vazios, a API registra `NullNotificationDispatchClient` (sem falha no boot). Com ambos preenchidos, usa o client do SDK (`AddSmartCoreHubNotificationDispatch`). O pacote `20261202.1548.0` (PR 175 no `nuget.org`) ainda mantém `BaseUrl` e exige o contorno local de DI para os dois construtores públicos do client (ver plano BE; o PR 176 com `[ActivatorUtilitiesConstructor]` e `ServiceEndpointUrl` está mergeado no SmartCoreHub, aguardando publicação no NuGet).
 
 | Variável App Service (exemplo) | Propriedade |
 | :--- | :--- |
@@ -193,7 +193,7 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
 | `PasswordRecovery__TemporaryPasswordExpirationMinutes` | Default `30` |
 | `PasswordRecovery__TemporaryPasswordLength` | Default `16` |
 | `PasswordRecovery__TemplateKey` | Template no SmartCoreHub |
-| `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` | Host da API SmartCoreHub |
+| `SmartCoreHub__NotificationDispatch__BaseUrl` | Host da API SmartCoreHub |
 | `SmartCoreHub__NotificationDispatch__ApiKey` | Segredo (`X-Auth-Token`) |
 | `SmartCoreHub__NotificationDispatch__CryptographyType` | `None` \| `AesGcm` \| … |
 | `SmartCoreHub__NotificationDispatch__CryptographyKey` | Segredo alinhado ao tenant |

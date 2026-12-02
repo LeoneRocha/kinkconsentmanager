@@ -83,9 +83,9 @@ flowchart TD
 
 1. **DI (`AccountNotificationExtensions`):**
    - Sempre `Configure<>` das Options (`AccountActivation`, `PasswordRecovery`, `ApplicationUrls`).
-   - Se `SmartCoreHub:NotificationDispatch` tiver **ServiceEndpointUrl e ApiKey** não vazios → `AddSmartCoreHubNotificationDispatch(section)`.
+   - Se `SmartCoreHub:NotificationDispatch` tiver **BaseUrl e ApiKey** não vazios → `AddSmartCoreHubNotificationDispatch(section)`.
    - Caso contrário → `NullNotificationDispatchClient` (boot seguro em testes/dev sem SCH).
-   - **SDK `20261202.1548.0`:** adicionou `[ActivatorUtilitiesConstructor]` em `NotificationDispatchClient` (construtor `HttpClient, options`) e renomeou `BaseUrl` → `ServiceEndpointUrl` em `NotificationDispatchClientOptions`, eliminando o contorno local no `AccountNotificationExtensions`.
+   - **Contorno SDK `20261202.1548.0` (PR 175 no `nuget.org`):** `NotificationDispatchClient` expõe dois construtores públicos sem `[ActivatorUtilitiesConstructor]`; após o extension do SDK, re-registrar o client com factory no construtor de 3 args (`HttpClient` nomeado + options + `ICryptoService`) para evitar “Multiple constructors” no `IHttpClientFactory`. *(O PR 176 no SmartCoreHub adicionou `[ActivatorUtilitiesConstructor]` e renomeou `BaseUrl` → `ServiceEndpointUrl`, mas ainda aguarda publicação de uma versão > `20261202.1548.0` no NuGet.)*
 2. **`AccountEmailDispatchService`:**
    - `SendActivationAsync` → `templateKey = kcm_UserRegisteredWelcome` (`AppName`, `UserName`, `ActivationUrl`, `ExpiryMinutes`).
    - `SendTemporaryPasswordAsync` → `templateKey = kcm_UserPasswordRecovery` (`AppName`, `Login`, `SenhaTemporaria`, `UrlLogin`).
@@ -145,7 +145,7 @@ Endpoints `[AllowAnonymous]` em `AuthController` (ou controller dedicado `Accoun
 2. Configurar App Settings listadas no levantamento / `GUIA_VARIAVEIS_APP_SERVICE.md` §4.6.1.
 3. `dotnet ef database update` via Direct Connection `5432` (migration `AddAccountActivationAndPasswordRecovery`).
 4. Smoke: register → e-mail → activate → login; forgot → e-mail → reset → login.
-5. *(Resolvido no SDK `20261202.1548.0`)* `[ActivatorUtilitiesConstructor]` adicionado em `NotificationDispatchClient` e contorno local removido de `AccountNotificationExtensions`.
+5. *(Aguardando publicação NuGet do PR 176)* O PR 176 no SmartCoreHub adicionou `[ActivatorUtilitiesConstructor]` em `NotificationDispatchClient` e renomeou `BaseUrl` → `ServiceEndpointUrl`; ao publicar versão > `20261202.1548.0` no `nuget.org`, remover o contorno local de `AccountNotificationExtensions` e atualizar `BaseUrl` → `ServiceEndpointUrl`.
 
 ---
 
