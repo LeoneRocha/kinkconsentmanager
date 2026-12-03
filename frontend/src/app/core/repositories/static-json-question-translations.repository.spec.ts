@@ -70,6 +70,7 @@ describe('StaticJsonQuestionTranslationsRepository', () => {
       templateId: 'default-v1',
       supportedLanguages: [
         'pt-BR',
+        'pt-PT',
         'en-US',
         'es-ES',
         'zh-CN',

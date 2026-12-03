@@ -14,7 +14,7 @@ public class UserKinkCheclist : LongEntityBase
     /// <summary>Versão do schema estrutural do checklist (ex.: "1.0.0").</summary>
     public string SchemaVersion { get; set; } = "1.0.0";
 
-    /// <summary>Idioma preferido do rascunho ("pt-BR", "en-US", "es-ES", "zh-CN", "ja-JP", "de-DE", "fr-FR", "ru-RU" ou "it-IT").</summary>
+    /// <summary>Idioma preferido do rascunho ("pt-BR", "pt-PT", "en-US", "es-ES", "zh-CN", "ja-JP", "de-DE", "fr-FR", "ru-RU" ou "it-IT").</summary>
     public string Language { get; set; } = "pt-BR";
 
     /// <summary>Payload JSON das respostas (mapeado como coluna nativa jsonb no PostgreSQL).</summary>

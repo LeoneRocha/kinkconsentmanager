@@ -10,7 +10,7 @@ public static class EmailExpirationFormatter
 
     /// <summary>
     /// Converte um total de minutos em texto legível (<c>minutos</c>, <c>horas</c> ou <c>dias</c>)
-    /// conforme a cultura informada (<c>pt-BR</c>, <c>en-US</c>, <c>es-ES</c>, <c>zh-CN</c>, <c>ja-JP</c>, <c>de-DE</c>, <c>fr-FR</c>, <c>ru-RU</c> ou <c>it-IT</c>).
+    /// conforme a cultura informada (<c>pt-BR</c>, <c>pt-PT</c>, <c>en-US</c>, <c>es-ES</c>, <c>zh-CN</c>, <c>ja-JP</c>, <c>de-DE</c>, <c>fr-FR</c>, <c>ru-RU</c> ou <c>it-IT</c>).
     /// </summary>
     /// <param name="totalMinutes">Duração total em minutos (valores menores que 1 são normalizados para 1).</param>
     /// <param name="cultureCode">Código de cultura BCP-47 opcional (padrão português).</param>

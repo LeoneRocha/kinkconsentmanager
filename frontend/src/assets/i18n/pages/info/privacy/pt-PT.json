@@ -1,0 +1,19 @@
+{
+  "ui": {
+    "privacyPageTitle": "Política de Privacidade",
+    "privacyPageSubtitle": "Tratamos os seus dados privados exatamente como gostaríamos que tratassem os nossos.",
+    "privacySeeHelpCta": "Ir para Central de Ajuda",
+    "privacySecModesTitle": "1. Uso no dispositivo ou em linha",
+    "privacySecModesBody": "Sem conta ligada, as suas respostas ficam guardadas apenas no seu dispositivo. Quando cria uma conta e entra em linha, os seus dados passam a ser guardados na nuvem com navegação segura e proteção por cifragem.",
+    "privacySecCollectTitle": "2. O que recolhemos",
+    "privacySecCollectBody": "Para funcionar, o site regista dados técnicos básicos de acesso e preferências de idioma/tema. No registo, pedimos um apelido (use um distinto se quiser manter a sua vida pessoal separada) e o seu e-mail apenas para ativar a conta e recuperar a palavra-passe.",
+    "privacySecNotCollectTitle": "3. Uso exclusivo para maiores de 18 anos e zero venda de dados",
+    "privacySecNotCollectBody": "Este serviço é destinado apenas a maiores de 18 anos. Não vendemos, alugamos nem partilhamos as suas informações pessoais com terceiros ou anunciantes, e não exibimos nem analisamos as suas respostas privadas.",
+    "privacySecSecurityTitle": "4. Como protegemos as suas informações",
+    "privacySecSecurityBody": "Toda comunicação usa ligação segura (HTTPS). A sua palavra-passe é protegida de forma irreversível, não guardamos o seu e-mail aberto na base de dados e o conteúdo do seu checklist guardado em linha permanece cifrado.",
+    "privacySecControlTitle": "5. O seu controlo e retenção",
+    "privacySecControlBody": "Pode descarregar uma cópia das suas respostas quando quiser e pode desativar ou trocar a ligação de partilha a qualquer momento. Sessões antigas expiram automaticamente para a sua segurança.",
+    "privacySecLegalTitle": "6. Pedidos legais e respeito ao RGPD",
+    "privacySecLegalBody": "Seguimos o RGPD e leis internacionais de proteção de dados. Nunca entregamos informações a terceiros sem uma ordem judicial válida, e avisaremos sempre que a lei permitir."
+  }
+}

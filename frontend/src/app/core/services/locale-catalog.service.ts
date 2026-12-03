@@ -13,10 +13,17 @@ export interface LocaleMetadata {
 const LOCALE_METADATA: Readonly<Record<SupportedLanguage, LocaleMetadata>> = {
   'pt-BR': {
     code: 'pt-BR',
-    short: 'PT',
+    short: 'BR',
     name: 'Português',
     nativeName: 'Português (Brasil)',
     flag: '🇧🇷',
+  },
+  'pt-PT': {
+    code: 'pt-PT',
+    short: 'PT',
+    name: 'Português',
+    nativeName: 'Português (Portugal)',
+    flag: '🇵🇹',
   },
   'en-US': {
     code: 'en-US',
@@ -107,8 +114,11 @@ export class LocaleCatalogService {
 
     for (const candidate of candidates) {
       const normalized = candidate.trim().toLowerCase();
-      if (normalized.startsWith('pt')) {
+      if (normalized === 'pt-br' || normalized.startsWith('pt-br')) {
         return 'pt-BR';
+      }
+      if (normalized === 'pt' || normalized.startsWith('pt-')) {
+        return 'pt-PT';
       }
       if (normalized.startsWith('es')) {
         return 'es-ES';

@@ -370,6 +370,7 @@ describe('I18nService', () => {
     expect(preview.roles['dominant_submissive']).toEqual({ primary: 'Dom', secondary: 'Sub' });
     expect(freshI18n.availableLocales.map((l) => l.code)).toEqual([
       'pt-BR',
+      'pt-PT',
       'en-US',
       'es-ES',
       'zh-CN',

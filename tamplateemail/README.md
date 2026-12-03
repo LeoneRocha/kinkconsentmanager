@@ -7,6 +7,8 @@ Paleta: **preto** (`#0a0a0a`) + **vermelho** (`#e11d48` / `#9f1239`), texto do c
 
 **TemplateKey:** sempre com prefixo da aplicação `kcm_` (ex.: `kcm_UserRegisteredWelcome`).
 
+**Culturas:** `pt-BR`, `pt-PT`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`. Cada pasta repete os mesmos oito HTML (`00`, `01`, `02`, `03`, `04`, `05`, `09`, `10`). As variáveis não mudam; só o texto visível e o fallback de `default`. A faixa *Private · Consensual · Kinky* permanece em inglês.
+
 **Comum a todos os e-mails:** `{{Year}}` e `{{AppName}}` no rodapé (`© {{Year}} {{AppName}}`). Envie `Year` no despacho (ex.: ano UTC atual).
 
 ---
@@ -45,6 +47,36 @@ Paleta: **preto** (`#0a0a0a`) + **vermelho** (`#e11d48` / `#9f1239`), texto do c
 | `kcm_UserMfaChallengeCode` | Seu código de autenticação em duas etapas — {{AppName}} |
 | `kcm_LeadContactReceived` | Recebemos sua mensagem - {{AppName}} |
 | `kcm_AppointmentScheduledConfirmation` | Consulta confirmada com {{PsychologistName}} - {{AppName}} |
+| *(base)* | `{{EmailTitle}} — {{AppName}}` |
+
+### Assuntos sugeridos nas outras culturas
+
+O `TemplateKey` é o mesmo. Cadastre um assunto por cultura.
+
+| TemplateKey | zh-CN | ja-JP | de-DE | fr-FR | ru-RU | it-IT |
+|---|---|---|---|---|---|---|
+| `kcm_UserRegisteredWelcome` | 欢迎使用 {{AppName}}！请立即激活账户 | {{AppName}} へようこそ。アカウントを有効化してください | Willkommen bei {{AppName}}! Aktivieren Sie jetzt Ihr Konto | Bienvenue sur {{AppName}} ! Activez votre compte | Добро пожаловать в {{AppName}}! Активируйте учётную запись | Benvenuto in {{AppName}}! Attiva il tuo account |
+| `kcm_PasswordResetRequest` | 找回密码 - {{AppName}} | パスワード再設定 - {{AppName}} | Passwort wiederherstellen - {{AppName}} | Récupération du mot de passe - {{AppName}} | Восстановление пароля - {{AppName}} | Recupero password - {{AppName}} |
+| `kcm_PasswordChangedConfirmation` | 你的密码已更改 - {{AppName}} | パスワードが変更されました - {{AppName}} | Ihr Passwort wurde geändert - {{AppName}} | Votre mot de passe a été modifié - {{AppName}} | Ваш пароль изменён - {{AppName}} | La tua password è stata modificata - {{AppName}} |
+| `kcm_TwoFactorAuthCode` | {{TwoFactorCode}} 是你的 {{AppName}} 安全码 | {{TwoFactorCode}} は {{AppName}} のセキュリティコードです | {{TwoFactorCode}} ist Ihr Sicherheitscode für {{AppName}} | {{TwoFactorCode}} est votre code de sécurité {{AppName}} | {{TwoFactorCode}} — ваш код безопасности {{AppName}} | {{TwoFactorCode}} è il tuo codice di sicurezza {{AppName}} |
+| `kcm_NewDeviceLoginAlert` | 安全提醒：{{AppName}} 出现新的登录 | セキュリティ通知：{{AppName}} で新しいサインイン | Sicherheitshinweis: Neuer Zugriff bei {{AppName}} | Alerte : nouvel accès à {{AppName}} | Оповещение: новый вход в {{AppName}} | Avviso: nuovo accesso a {{AppName}} |
+| `kcm_UserPasswordRecovery` | 你的临时密码 — {{AppName}} | 仮パスワード — {{AppName}} | Ihr temporäres Passwort — {{AppName}} | Votre mot de passe temporaire — {{AppName}} | Ваш временный пароль — {{AppName}} | La tua password temporanea — {{AppName}} |
+| `kcm_UserMfaChallengeCode` | 你的双因素认证验证码 — {{AppName}} | 二要素認証コード — {{AppName}} | Ihr Code für die Zwei-Faktor-Authentifizierung — {{AppName}} | Votre code d'authentification à deux facteurs — {{AppName}} | Ваш код двухфакторной аутентификации — {{AppName}} | Il tuo codice di autenticazione a due fattori — {{AppName}} |
+| *(base)* | {{EmailTitle}} — {{AppName}} | {{EmailTitle}} — {{AppName}} | {{EmailTitle}} — {{AppName}} | {{EmailTitle}} — {{AppName}} | {{EmailTitle}} — {{AppName}} | {{EmailTitle}} — {{AppName}} |
+
+### Assuntos sugeridos (pt-PT)
+
+O texto segue o português de Portugal. O `TemplateKey` não muda.
+
+| TemplateKey | Assunto |
+|---|---|
+| `kcm_UserRegisteredWelcome` | Bem-vindo(a/e) ao {{AppName}}! Ative a sua conta agora |
+| `kcm_PasswordResetRequest` | Recuperação de palavra-passe - {{AppName}} |
+| `kcm_PasswordChangedConfirmation` | A sua palavra-passe foi alterada - {{AppName}} |
+| `kcm_TwoFactorAuthCode` | {{TwoFactorCode}} é o seu código de segurança {{AppName}} |
+| `kcm_NewDeviceLoginAlert` | Alerta de segurança: novo acesso em {{AppName}} |
+| `kcm_UserPasswordRecovery` | A sua palavra-passe temporária — {{AppName}} |
+| `kcm_UserMfaChallengeCode` | O seu código de autenticação em duas etapas — {{AppName}} |
 | *(base)* | `{{EmailTitle}} — {{AppName}}` |
 
 ---

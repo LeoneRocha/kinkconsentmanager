@@ -65,6 +65,7 @@ public sealed class UserKinkChecklistServiceTests
                 {
                     new("en-US"),
                     new("pt-BR"),
+                    new("pt-PT"),
                     new("es-ES"),
                     new("zh-CN"),
                     new("ja-JP"),

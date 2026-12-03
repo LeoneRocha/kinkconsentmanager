@@ -233,6 +233,7 @@ export class I18nService {
         ['schemaVersionLabel', 'preview.schemaVersion', 'export.schemaVersion', 'schemaVersion'],
         this.pickLocalizedFallback(currentLang, {
           'pt-BR': 'Versão do Schema',
+          'pt-PT': 'Versão do esquema',
           'es-ES': 'Versión del Esquema',
           'en-US': 'Schema Version',
           'zh-CN': '架构版本',
@@ -247,6 +248,7 @@ export class I18nService {
         ['generatedAtLabel', 'preview.generatedAt', 'export.generatedAt', 'generatedAt'],
         this.pickLocalizedFallback(currentLang, {
           'pt-BR': 'Gerado em',
+          'pt-PT': 'Gerado em',
           'es-ES': 'Generado el',
           'en-US': 'Generated at',
           'zh-CN': '生成于',
@@ -263,6 +265,7 @@ export class I18nService {
         ['notAnswered', 'preview.notAnswered', 'checklist.notAnswered'],
         this.pickLocalizedFallback(currentLang, {
           'pt-BR': 'Não respondido',
+          'pt-PT': 'Não respondido',
           'es-ES': 'Sin respuesta',
           'en-US': 'Not answered',
           'zh-CN': '未回答',
@@ -277,6 +280,7 @@ export class I18nService {
         ['otherOptionLabel', 'preview.other', 'other', 'checklist.other'],
         this.pickLocalizedFallback(currentLang, {
           'pt-BR': 'Outro',
+          'pt-PT': 'Outro',
           'es-ES': 'Otro',
           'en-US': 'Other',
           'zh-CN': '其他',
@@ -371,6 +375,7 @@ export class I18nService {
         ['previewOwnerLabel', 'sharedPageOwnerBy'],
         this.pickLocalizedFallback(lang, {
           'pt-BR': 'Checklist preenchido por',
+          'pt-PT': 'Checklist preenchido por',
           'es-ES': 'Checklist completado por',
           'en-US': 'Checklist completed by',
           'zh-CN': '清单填写人',

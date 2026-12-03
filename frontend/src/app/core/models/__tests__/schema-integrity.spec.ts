@@ -165,6 +165,7 @@ function collectKeyPaths(
 const I18N_ROOT_DIR = path.resolve(__dirname, '../../../../assets/i18n');
 const SUPPORTED_I18N_LOCALES = [
   'pt-BR',
+  'pt-PT',
   'en-US',
   'es-ES',
   'zh-CN',

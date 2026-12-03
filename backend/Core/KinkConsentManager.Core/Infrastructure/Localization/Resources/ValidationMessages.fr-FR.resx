@@ -40,7 +40,7 @@
     <value>AnswersJson doit être un objet JSON valide.</value>
   </data>
   <data name="Validation.Checklist.InvalidLanguage" xml:space="preserve">
-    <value>Les langues prises en charge sont pt-BR, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU et it-IT.</value>
+    <value>Les langues prises en charge sont pt-BR, pt-PT, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU et it-IT.</value>
   </data>
   <data name="Validation.Checklist.PayloadTooLarge" xml:space="preserve">
     <value>La charge utile de la liste de contrôle dépasse la taille maximale autorisée.</value>

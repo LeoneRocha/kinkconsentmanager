@@ -88,6 +88,7 @@ describe('QuestionTranslationsService', () => {
     expect(service.activeTemplateId()).toBe('default-v1');
     expect(service.supportedLanguages()).toEqual([
       'pt-BR',
+      'pt-PT',
       'en-US',
       'es-ES',
       'zh-CN',

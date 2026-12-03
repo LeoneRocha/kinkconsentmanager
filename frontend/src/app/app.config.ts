@@ -48,7 +48,7 @@ export const appConfig: ApplicationConfig = {
     importProvidersFrom(MatDialogModule, MatSnackBarModule),
     provideTranslateService({
       fallbackLang: 'en-US',
-      langs: ['pt-BR', 'en-US', 'es-ES', 'zh-CN', 'ja-JP', 'de-DE', 'fr-FR', 'ru-RU', 'it-IT'],
+      langs: ['pt-BR', 'pt-PT', 'en-US', 'es-ES', 'zh-CN', 'ja-JP', 'de-DE', 'fr-FR', 'ru-RU', 'it-IT'],
       loader: provideTranslateLoader(CompositeTranslateLoader),
     }),
     {

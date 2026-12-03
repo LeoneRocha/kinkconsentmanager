@@ -120,7 +120,7 @@ describe('AppHeaderComponent', () => {
     expect(el.querySelector('.app-shell__brand-title')?.getAttribute('title')).toBe(
       'Kink Consent Manager — Dashboard',
     );
-    expect(el.querySelector('.app-shell__lang-pill')?.textContent?.trim()).toBe('PT');
+    expect(el.querySelector('.app-shell__lang-pill')?.textContent?.trim()).toBe('BR');
   });
 
   // Cenário: Clique direto no título `.app-shell__brand-title` estando em outra rota e com menu aberto.
@@ -246,7 +246,7 @@ describe('AppHeaderComponent', () => {
     const items = Array.from(
       fixture.nativeElement.querySelectorAll('.app-shell__menu-item'),
     ) as HTMLButtonElement[];
-    items[1].click();
+    items[2].click();
     await fixture.whenStable();
 
     expect(i18nService.currentLang()).toBe('en-US');

@@ -40,7 +40,7 @@
     <value>AnswersJson は有効な JSON オブジェクトである必要があります。</value>
   </data>
   <data name="Validation.Checklist.InvalidLanguage" xml:space="preserve">
-    <value>対応言語は pt-BR、en-US、es-ES、zh-CN、ja-JP、de-DE、fr-FR、ru-RU、it-IT です。</value>
+    <value>対応言語は pt-BR、pt-PT、en-US、es-ES、zh-CN、ja-JP、de-DE、fr-FR、ru-RU、it-IT です。</value>
   </data>
   <data name="Validation.Checklist.PayloadTooLarge" xml:space="preserve">
     <value>チェックリストのデータが許容される最大サイズを超えています。</value>

@@ -168,7 +168,8 @@ function sanitizeAnswersObject(
 }
 
 function resolveDraftLanguage(rawLanguage: unknown): SupportedLanguage {
-  return rawLanguage === 'pt-BR' ||
+  return     rawLanguage === 'pt-BR' ||
+    rawLanguage === 'pt-PT' ||
     rawLanguage === 'en-US' ||
     rawLanguage === 'es-ES' ||
     rawLanguage === 'zh-CN' ||

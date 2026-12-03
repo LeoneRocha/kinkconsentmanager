@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 const i18nDir = path.resolve('src/assets/i18n');
-const locales = ['pt-BR', 'en-US', 'es-ES', 'zh-CN', 'ja-JP', 'de-DE', 'fr-FR', 'ru-RU', 'it-IT'];
+const locales = ['pt-BR', 'pt-PT', 'en-US', 'es-ES', 'zh-CN', 'ja-JP', 'de-DE', 'fr-FR', 'ru-RU', 'it-IT'];
 const excludedDirs = new Set(['groups', 'questions']);
 
 function discoverModularNamespaces(dir, rootDir = dir, namespaces = new Set()) {

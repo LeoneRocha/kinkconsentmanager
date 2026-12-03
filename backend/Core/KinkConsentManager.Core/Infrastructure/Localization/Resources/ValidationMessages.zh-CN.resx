@@ -40,7 +40,7 @@
     <value>AnswersJson 必须是有效的 JSON 对象。</value>
   </data>
   <data name="Validation.Checklist.InvalidLanguage" xml:space="preserve">
-    <value>支持的语言为 pt-BR、en-US、es-ES、zh-CN、ja-JP、de-DE、fr-FR、ru-RU 和 it-IT。</value>
+    <value>支持的语言为 pt-BR、pt-PT、en-US、es-ES、zh-CN、ja-JP、de-DE、fr-FR、ru-RU 和 it-IT。</value>
   </data>
   <data name="Validation.Checklist.PayloadTooLarge" xml:space="preserve">
     <value>清单数据超出允许的最大大小。</value>

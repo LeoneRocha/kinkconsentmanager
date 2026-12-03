@@ -29,13 +29,14 @@ describe('LocaleCatalogService', () => {
   });
 
   // Cenário: Consulta ao catálogo de idiomas suportados pela aplicação.
-  // Objetivo: Garantir que os nove idiomas retornem metadados completos em chamadas síncronas e Observable.
+  // Objetivo: Garantir que os dez idiomas retornem metadados completos em chamadas síncronas e Observable.
   it('should return supported locale metadata lists synchronously and via getFixedLocales()', async () => {
     const syncLocales = service.getFallbackLocales();
     const obsLocales = await firstValueFrom(service.getFixedLocales());
 
     expect(syncLocales.map((l) => l.code)).toEqual([
       'pt-BR',
+      'pt-PT',
       'en-US',
       'es-ES',
       'zh-CN',
@@ -47,6 +48,9 @@ describe('LocaleCatalogService', () => {
     ]);
     expect(obsLocales).toEqual(syncLocales);
     expect(service.getLocaleByCode('pt-BR')?.nativeName).toBe('Português (Brasil)');
+    expect(service.getLocaleByCode('pt-BR')?.short).toBe('BR');
+    expect(service.getLocaleByCode('pt-PT')?.nativeName).toBe('Português (Portugal)');
+    expect(service.getLocaleByCode('pt-PT')?.short).toBe('PT');
     expect(service.getLocaleByCode('en-US')?.short).toBe('EN');
     expect(service.getLocaleByCode('es-ES')?.short).toBe('ES');
     expect(service.getLocaleByCode('zh-CN')?.nativeName).toBe('中文（简体）');
@@ -62,6 +66,7 @@ describe('LocaleCatalogService', () => {
   // Objetivo: Resolver prefixos dos idiomas suportados e aplicar fallback para pt-BR quando desconhecido.
   it('should validate locale codes and resolve browser preferred locales cleanly', () => {
     expect(service.isSupportedLocale('pt-BR')).toBe(true);
+    expect(service.isSupportedLocale('pt-PT')).toBe(true);
     expect(service.isSupportedLocale('en-US')).toBe(true);
     expect(service.isSupportedLocale('es-ES')).toBe(true);
     expect(service.isSupportedLocale('zh-CN')).toBe(true);
@@ -75,7 +80,10 @@ describe('LocaleCatalogService', () => {
 
     expect(service.resolveBrowserPreferredLocale('en-GB')).toBe('en-US');
     expect(service.resolveBrowserPreferredLocale('es-MX')).toBe('es-ES');
-    expect(service.resolveBrowserPreferredLocale('pt-PT')).toBe('pt-BR');
+    expect(service.resolveBrowserPreferredLocale('pt-PT')).toBe('pt-PT');
+    expect(service.resolveBrowserPreferredLocale('pt-AO')).toBe('pt-PT');
+    expect(service.resolveBrowserPreferredLocale('pt')).toBe('pt-PT');
+    expect(service.resolveBrowserPreferredLocale('pt-BR')).toBe('pt-BR');
     expect(service.resolveBrowserPreferredLocale('zh-TW')).toBe('zh-CN');
     expect(service.resolveBrowserPreferredLocale('ja')).toBe('ja-JP');
     expect(service.resolveBrowserPreferredLocale('de-AT')).toBe('de-DE');
@@ -88,7 +96,8 @@ describe('LocaleCatalogService', () => {
       'fr-FR',
     );
     expect(service.resolveBrowserPreferredLocale(['nl-NL', 'en-CA', 'pt-BR'])).toBe('en-US');
-    expect(service.resolveBrowserPreferredLocale(['nl-NL', 'pt-PT'])).toBe('pt-BR');
+    expect(service.resolveBrowserPreferredLocale(['nl-NL', 'pt-PT'])).toBe('pt-PT');
+    expect(service.resolveBrowserPreferredLocale(['nl-NL', 'pt-MZ'])).toBe('pt-PT');
   });
 
   // Cenário: Leitura automática de navigator.languages e fallback para navigator.language.

@@ -2,6 +2,7 @@ import { ScaleId } from './checklist-schema.model';
 
 export type SupportedLanguage =
   | 'pt-BR'
+  | 'pt-PT'
   | 'en-US'
   | 'es-ES'
   | 'zh-CN'
@@ -13,6 +14,7 @@ export type SupportedLanguage =
 
 export const SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = [
   'pt-BR',
+  'pt-PT',
   'en-US',
   'es-ES',
   'zh-CN',

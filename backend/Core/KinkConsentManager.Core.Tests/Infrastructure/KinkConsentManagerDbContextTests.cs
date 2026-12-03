@@ -144,6 +144,7 @@ public sealed class KinkConsentManagerDbContextTests
     private static readonly string[] SatelliteCultures =
     [
         "pt-BR",
+        "pt-PT",
         "es-ES",
         "zh-CN",
         "ja-JP",

@@ -11,6 +11,7 @@ import {
 const DEFAULT_TEMPLATE_ID = 'default-v1';
 const DEFAULT_SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = [
   'pt-BR',
+  'pt-PT',
   'en-US',
   'es-ES',
   'zh-CN',

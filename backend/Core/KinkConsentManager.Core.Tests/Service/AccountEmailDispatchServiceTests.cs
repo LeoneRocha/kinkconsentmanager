@@ -124,6 +124,7 @@ public sealed class AccountEmailDispatchServiceTests
     [TestCase(1440, "es-ES", "1 día")]
     [TestCase(1440, "en-US", "1 day")]
     [TestCase(2880, "pt-BR", "2 dias")]
+    [TestCase(2880, "pt-PT", "2 dias")]
     [TestCase(2880, "es-ES", "2 días")]
     [TestCase(2880, "en-US", "2 days")]
     [TestCase(90, "pt-BR", "1 hora e 30 minutos")]

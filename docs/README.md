@@ -1,94 +1,176 @@
-# KinkConsentManager — Regras de negócio
+# KinkConsentManager — Visão de Negócio, Funcionalidades e Roadmap
 
-Índice funcional do produto: o que a pessoa faz, o que o sistema garante e onde estão as especificações. Stack, pacotes, portas, testes e containers ficam em [README-TECNICO.md](./README-TECNICO.md). Camadas e contratos ficam em [ARCHITECTURE.md](./ARCHITECTURE.md#11-funcionalidades-de-negócio).
+O **KinkConsentManager** é uma plataforma *privacy-first* de gestão de limites, preferências e consentimento informado para práticas consensuais (BDSM, dinâmicas D/s e acordos entre parceiros). Este documento apresenta o propósito do projeto, as funcionalidades de negócio, as regras que o sistema garante, a jornada da pessoa usuária e o roadmap de evolução do produto.
 
-O **KinkConsentManager** é um checklist de limites e consentimento. A pessoa responde no navegador, guarda o progresso e exporta um arquivo. Conta e nuvem são opt-in: sem login, nenhuma resposta sai do aparelho.
-
----
-
-## Regras que o produto cumpre
-
-1. **O checklist existe sem conta.** Painel, escolha de modo, preenchimento, prévia e exportação funcionam só no navegador.
-2. **A resposta fica com quem preencheu.** No aparelho ela é cifrada. Arquivo exportado (JSON, PNG, PDF, XLSX, CSV ou impressão) só existe se a pessoa pedir.
-3. **Trocar idioma ou tema não apaga respostas.** O schema guarda identificadores estáveis; o texto visível vem do idioma escolhido.
-4. **Preencher exige um modo escolhido.** Sem confirmar o modo em `/checklist`, `/checklist/fill` não abre.
-5. **Uma conta tem um checklist.** A cópia on-line é uma linha por usuário, comprimida e cifrada. Salvar de novo substitui essa cópia.
-6. **Conta nova nasce inativa.** O cadastro só entra em sessão depois da ativação pelo e-mail. Dá para pedir o reenvio do link.
-7. **Senha esquecida vira senha temporária.** O e-mail entrega uma senha de uso curto; a troca acontece em seguida na tela de redefinição.
-8. **Link compartilhado é só leitura.** Quem tem o token vê o checklist publicado, sem editar. Publicar e revogar são da conta dona. O link expira.
-9. **A escala é a mesma para todo item de escala.** Seis níveis: não se aplica, limite rígido, limite flexível, curiosidade, gosta e favorito.
+> Detalhes técnicos de stack, pacotes, portas, testes e containers ficam em [README-TECNICO.md](./README-TECNICO.md). Camadas de software e contratos de arquitetura ficam em [ARCHITECTURE.md](./ARCHITECTURE.md#11-funcionalidades-de-negócio).
 
 ---
 
-## O que a pessoa percorre
+## Sobre o Projeto e Proposta de Valor
+
+Conversas sobre desejos, curiosidades, limites rígidos, limites flexíveis, protocolos de segurança e *aftercare* costumam acontecer de forma dispersa, em planilhas improvisadas ou textos soltos que expõem a privacidade dos envolvidos. O **KinkConsentManager** resolve esse problema transformando o alinhamento de consentimento em uma experiência estruturada, acessível, visual e segura.
+
+### Pilares do Produto
+
+- **Privacidade em primeiro lugar (*Privacy-First*):** o uso principal do checklist funciona **100% no navegador**, sem exigir cadastro nem enviar respostas para servidores externos. A sincronização na nuvem e o compartilhamento por link são totalmente opcionais (*opt-in*).
+- **Comunicação clara e padronizada:** todas as práticas avaliáveis usam a mesma escala de 6 níveis e suportam perspectiva dupla (*Dual-Role*), evitando ambiguidades sobre o que a pessoa quer dar, receber ou evitar.
+- **Portabilidade total:** o preenchimento pode ser salvo localmente com criptografia, exportado em múltiplos formatos visuais ou tabulares e restaurado entre aparelhos via arquivo JSON.
+- **Inclusão e alcance global:** interface e questionário disponíveis em 10 idiomas, 3 temas visuais e recursos de acessibilidade audiovisual, mantendo as respostas preservadas independentemente do idioma ou tema escolhido.
+
+---
+
+## Funcionalidades de Negócio (Entregues)
+
+### 1. Checklist Estruturado de Limites e Consentimento
+
+O núcleo do sistema é um questionário dinâmico orientado a metadados estáveis, o que garante consistência entre preenchimento, visualização, exportação e troca de idioma.
+
+- **Escala padronizada de 6 níveis:**
+  1. **Não se aplica** (`not_applicable`) — práticas fora do contexto ou papel da pessoa;
+  2. **Limite rígido** (`hard_limit`) — inegociável, não deve ser ultrapassado;
+  3. **Limite flexível** (`soft_limit`) — exige conversa prévia, cuidado ou condições específicas;
+  4. **Curiosidade** (`curious`) — interesse em explorar ou conhecer melhor;
+  5. **Gosta** (`enjoy`) — prática bem-vinda e confortável;
+  6. **Favorito** (`favorite`) — prática de maior preferência.
+- **Perspectiva Dual-Role e Papel Geral:** conforme o tema, a pessoa pode responder separando papéis — *Dar* vs. *Receber*, *Dominante* vs. *Submisso(a)*, *Em Mim* vs. *No(a) Parceiro(a)* — ou em papel geral.
+- **Formatos de questão e apoio informativo:** além da matriz de escala, o checklist contempla escolha única, múltipla escolha, campo de texto curto (como *safewords*, alergias e gatilhos) e ícone informativo com explicação de cada prática.
+
+#### Os 8 Grupos Temáticos do Checklist
+
+| Ordem | Grupo | O que a pessoa declara |
+| :---: | ----- | ---------------------- |
+| 1 | **Segurança, Saúde e Aftercare** | *Safeword*, cuidados pós-cena, alergias, condições médicas e gatilhos |
+| 2 | **Afeto, Preliminares e Geral** | Afeto, ritmo, provocação, contato e intimidade inicial |
+| 3 | **Bondage e Contenção** | Imobilização, materiais e restrição de movimento |
+| 4 | **Impact Play** | Práticas de impacto consensual com mãos ou instrumentos |
+| 5 | **Sensação e Dor Consensual** | Temperatura, pressão e estímulos sensoriais |
+| 6 | **Dominação, Submissão e Poder (D/s)** | Troca de poder, protocolo e papéis |
+| 7 | **Vestimenta, Fetiche e Brinquedos** | Visual, *roleplay*, fetiches e acessórios |
+| 8 | **Práticas de Borda e Alto Risco (RACK)** | Práticas de risco elevado com consentimento informado explícito |
+
+### 2. Quatro Modos de Preenchimento
+
+O sistema adapta a experiência de resposta ao momento e à preferência de cada pessoa, sempre sobre o mesmo conteúdo e progresso compartilhado:
+
+- **Preenchimento Rápido (Recomendado):** uma questão por vez com atalhos de teclado (`1` a `6`), ideal para avançar com agilidade no celular ou computador.
+- **Guiado (Passos):** jornada por etapas com barra de progresso, trilha circular, validação de conclusão por etapa e revisão final antes de concluir.
+- **Clássico:** folha compacta em colunas inspirada nas *kinklists* tradicionais para quem prefere visão direta por grupo.
+- **Visão Completa:** todas as categorias e questões reunidas em uma única página contínua.
+
+### 3. Autosave Local, Visualização e Exportação Portátil
+
+- **Autosave local cifrado:** o progresso é guardado automaticamente no navegador (criptografado localmente) apenas quando há alterações pendentes.
+- **Duas apresentações de resultado:** na prévia de exportação, a pessoa escolhe entre a **Visualização Moderna** (tabelas detalhadas com etiquetas coloridas) e a **Visualização Clássica** (folha compacta em colunas com marcadores circulares).
+- **Múltiplos formatos de saída:** download em **PNG**, **PDF**, **XLSX** (planilha), **CSV**, **Impressão** direta e **JSON** (backup e restauração portátil do rascunho em qualquer dispositivo).
+
+### 4. Conta Opcional, Sincronização na Nuvem e Link Compartilhado
+
+Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar seu resultado com terceiros, o sistema oferece recursos de conta *opt-in*:
+
+- **Cadastro seguro com ativação:** contas novas nascem inativas e exigem confirmação via link enviado por e-mail (com opção de reenvio).
+- **Recuperação de senha:** o fluxo de senha esquecida envia uma senha temporária de uso curto por e-mail para redefinição imediata.
+- **Sincronização na nuvem:** cada conta mantém uma cópia on-line comprimida e cifrada do checklist, que pode ser atualizada ou apagada a qualquer momento sem apagar o rascunho local.
+- **Compartilhamento somente leitura:** a pessoa titular pode gerar um link público temporário (`/checklist/shared/:token`) para leitura por terceiros (sem permissão de edição) e revogá-lo quando quiser.
+
+### 5. Idiomas, Temas e Acessibilidade
+
+- **10 idiomas suportados:** português (Brasil), português (Portugal), inglês (EUA), espanhol (Espanha), chinês simplificado, japonês, alemão, francês, russo e italiano, com detecção automática no primeiro acesso. O português de Portugal também serve Angola, Moçambique, Cabo Verde, Guiné-Bissau, São Tomé e Príncipe, Macau e Timor-Leste; `pt-BR` continua exclusivo do Brasil.
+- **3 temas visuais:** *Sóbrio*, *Claro Vermelho* e *Escuro Vermelho*, com sugestão inicial alinhada ao tema do sistema operacional.
+- **Acessibilidade audiovisual:** leitura em voz alta por foco, legendas visuais ao vivo, modo de alto contraste, ajuste de tamanho de fonte e redução de animações.
+
+---
+
+## Regras de Negócio que o Produto Garante
+
+1. **O checklist existe sem conta.** Painel, escolha de modo, preenchimento, prévia e exportação funcionam integralmente no navegador.
+2. **A resposta pertence a quem preencheu.** No aparelho ela é cifrada localmente; nenhum arquivo exportado (JSON, PNG, PDF, XLSX, CSV ou impressão) é gerado sem ação explícita da pessoa.
+3. **Trocar idioma ou tema não apaga respostas.** O schema guarda identificadores estáveis; apenas a camada de apresentação textual muda conforme o idioma escolhido.
+4. **Preencher exige um modo escolhido.** Sem confirmar o modo em `/checklist`, a tela `/checklist/fill` não é aberta diretamente.
+5. **Uma conta mantém uma cópia on-line.** A cópia na nuvem é única por usuário, armazenada comprimida e cifrada; salvar novamente substitui a versão anterior.
+6. **Conta nova nasce inativa.** O acesso autenticado só é liberado após a ativação pelo link enviado por e-mail (com possibilidade de reenvio).
+7. **Senha esquecida vira senha temporária.** O e-mail entrega uma credencial de uso curto e a pessoa define a nova senha na tela de redefinição.
+8. **Link compartilhado é somente leitura.** Quem possui o token visualiza a versão publicada sem poder editá-la; publicar, controlar a expiração e revogar o acesso pertencem exclusivamente à conta dona.
+9. **A escala é única para todo item avaliável.** Todas as questões de escala seguem os mesmos seis níveis: *não se aplica*, *limite rígido*, *limite flexível*, *curiosidade*, *gosta* e *favorito*.
+
+---
+
+## Jornada da Pessoa no Sistema
+
+### Mapa de Telas e Funcionalidades
 
 | Onde | Para quê |
 | ---- | -------- |
-| `/dashboard` | Ver as ferramentas e o progresso já salvo |
-| `/checklist` | Escolher um dos quatro modos ou importar um JSON |
-| `/checklist/fill` | Responder: Rápido, Guiado, Clássico ou Visão Completa |
-| `/checklist/export` | Escolher o visual, exportar e fazer backup ou restore |
-| `/checklist/shared/:token` | Ler um checklist que outra pessoa publicou |
-| `/signin`, `/sign_up` | Entrar ou criar conta |
-| `/auth/activate` | Ativar a conta ou pedir outro e-mail |
-| `/auth/forgot-password`, `/auth/reset-password` | Pedir senha temporária e trocá-la |
-| `/help`, `/privacy` | Ajuda e política de privacidade |
+| `/dashboard` | Painel inicial com ferramentas disponíveis e progresso já salvo |
+| `/checklist` | Escolher um dos quatro modos de preenchimento ou importar um rascunho JSON |
+| `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Visão Completa |
+| `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e fazer backup/restore |
+| `/checklist/shared/:token` | Visualizar em modo somente leitura um checklist publicado por outra pessoa |
+| `/signin`, `/sign_up` | Entrar na conta opcional ou criar um novo cadastro |
+| `/auth/activate` | Ativar a conta pelo código/link de e-mail ou solicitar reenvio |
+| `/auth/forgot-password`, `/auth/reset-password` | Solicitar senha temporária e definir uma nova senha |
+| `/help`, `/privacy` | Consultar a central de ajuda e a política de privacidade |
 
-### Conteúdo do checklist
+### Ações de Conta e Nuvem
 
-Oito grupos, na ordem do schema:
+| Ação da pessoa | Efeito no negócio |
+| -------------- | ----------------- |
+| **Cadastrar** | Cria a conta em estado pendente, aguardando ativação por e-mail |
+| **Ativar** | Habilita a conta para autenticação e uso dos recursos em nuvem |
+| **Entrar / Sair** | Inicia sessão autenticada com renovação ou encerra a sessão ativa |
+| **Salvar checklist** | Cria ou substitui a cópia sincronizada da conta na nuvem |
+| **Apagar checklist on-line** | Remove a cópia da nuvem preservando o rascunho local do navegador |
+| **Publicar link** | Gera URL somente leitura com prazo de validade |
+| **Revogar link** | Invalida imediatamente o link compartilhado |
 
-| Grupo | O que a pessoa declara |
-| ----- | ---------------------- |
-| Segurança, Saúde e Aftercare | Safeword, cuidados depois da cena, alergias e gatilhos |
-| Afeto, Preliminares e Geral | Afeto, ritmo, provocação e intimidade |
-| Bondage e Contenção | Imobilização e restrição de movimento |
-| Impact Play | Impacto consensual |
-| Sensação e Dor Consensual | Temperatura, pressão e estímulo |
-| Dominação, Submissão e Poder (D/s) | Troca de poder e papéis |
-| Vestimenta, Fetiche e Brinquedos | Visual, roleplay e acessórios |
-| Práticas de Borda e Alto Risco (RACK) | Risco elevado, com consentimento informado |
-
-Quatro modos de resposta, sobre o mesmo conteúdo:
-
-- **Rápido** — uma questão por vez, atalhos de 1 a 6.
-- **Guiado** — passos com revisão no fim.
-- **Clássico** — folha compacta.
-- **Visão Completa** — tudo na mesma página.
-
-### Idioma e apresentação
-
-Nove idiomas: português (Brasil), inglês (EUA), espanhol (Espanha), chinês simplificado, japonês, alemão, francês, russo e italiano. O primeiro acesso segue o idioma do navegador. Há três temas (Sóbrio, Claro Vermelho, Escuro Vermelho), com palpite inicial pelo tema do sistema, e leitura em voz, legendas, contraste, tamanho de texto e menos animação.
+O e-mail de ativação e o de senha temporária são os canais oficiais dessas duas jornadas. Detalhes funcionais em [Documento funcional de autenticação e sync](./Backend/others/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md).
 
 ---
 
-## Conta e nuvem
+## Roadmap — Evolução do Produto e Futuras Funcionalidades
 
-| Ação da pessoa | Efeito |
-| -------------- | ------ |
-| Cadastrar | Conta criada, ainda sem sessão, à espera do e-mail |
-| Ativar | Conta passa a poder entrar |
-| Entrar | Sessão com renovação; sair encerra essa sessão |
-| Salvar checklist | A cópia da conta é criada ou substituída |
-| Apagar checklist on-line | Some a cópia da conta; o rascunho local não depende disso |
-| Publicar | Gera um link somente leitura, com prazo |
-| Revogar | O link deixa de abrir |
+O **KinkConsentManager** está sendo construído de forma incremental para evoluir de um checklist individual para uma plataforma completa de acordos consensuais, personalização e gestão de dinâmicas entre parceiros.
 
-O e-mail de ativação e o de senha temporária são o canal oficial dessas duas regras. Detalhe funcional em [Documento funcional de autenticação e sync](./Backend/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md).
+### Já Entregue (Base Atual — V1 & V2)
+
+- Checklist completo com 8 grupos, escala de 6 níveis, *Dual-Role* e 4 modos de preenchimento;
+- Privacidade local com criptografia no navegador e exportação *client-side* (PNG, PDF, XLSX, CSV, JSON e impressão);
+- Suporte a 10 idiomas, 3 temas e acessibilidade audiovisual;
+- Conta opcional (*opt-in*) com ativação e recuperação por e-mail, sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação.
+
+### Próximas Funcionalidades Planejadas (Em Evolução)
+
+1. **Perfil do Usuário (Roles, Preferências e Experiência Adaptada)**
+   - Configuração de perfil com seleção de papel/posição (*Top*, *Bottom*, *Switch*, *Dominante*, *Submisso(a)*, *Sádico(a)*, *Masoquista*, *Fetichista*, *Rigger*, *Bunny*, *Outros*).
+   - Preferências pessoais persistidas (idioma, tema, acessibilidade, estilo de visualização e preferências de preenchimento).
+   - **Questionários filtrados por perfil e subcategoria:** uso dos metadados de `participantRoles` e `groupId` já preparados no schema para exibir apenas perguntas e blocos relevantes ao perfil da pessoa.
+
+2. **Criação e Personalização dos Próprios Checklists (*Custom Builder*)**
+   - Editor visual para criar novos checklists do zero ou personalizar checklists existentes.
+   - Liberdade para adicionar, editar, reordenar e remover categorias, perguntas, descrições explicativas e opções de resposta.
+   - Suporte a múltiplos checklists salvos por conta/usuário e cadastro de traduções personalizadas por idioma definido pelo autor (detalhado em [Especificação futura de checklist personalizável](./Features/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md)).
+
+3. **Geração de Contratos Personalizados**
+   - Motor assistido de geração de **contratos D/s e acordos de cena personalizados** a partir das respostas do checklist, limites declarados, *safewords*, protocolos e preferências de *aftercare*.
+   - Personalização de cláusulas, papéis envolvidos, regras de revisão periódica e exportação do contrato formatado para leitura, registro e assinatura consensual entre as partes.
+
+4. **Novidades de Ecossistema, Compatibilidade e Segurança Avançada**
+   - **Gestão de Play Partners e Comparação de Compatibilidade:** cruzamento visual entre checklists de parceiros para destacar interesses em comum, curiosidades compartilhadas e alertar sobre limites rígidos sem expor itens desnecessários.
+   - **Criptografia Zero-Knowledge de Ponta a Ponta (E2E) na Nuvem:** evolução do armazenamento e do compartilhamento para que apenas quem detém a chave ou link completo consiga decifrar os dados.
+   - **Novos Templates e Ferramentas no Painel:** expansão da área de ferramentas em `/dashboard` com modelos temáticos prontos, guias interativos de negociação de cena e histórico versionado de acordos.
 
 ---
 
-## Especificações funcionais
+## Especificações Funcionais e Documentação Relacionada
 
 | Tema | Documento |
 | ---- | --------- |
-| Visão do produto e o que ainda não existe | [Blueprint.md](./Blueprint.md) |
+| Visão do produto e roadmap conceitual | [Blueprint.md](./Blueprint.md) |
 | Funcionalidades na arquitetura | [ARCHITECTURE.md — seção 11](./ARCHITECTURE.md#11-funcionalidades-de-negócio) |
-| Checklist V1 | [Levantamento funcional](./Features/Feito/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
-| Salvamento on-line (uma cópia por conta) | [Levantamento](./Features/Feito/SalvamentoOnline/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
-| Ativação e senha por e-mail | [Levantamento](./Features/AtivacaoContaERecuperacaoSenha/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
-| Auth, sync e share | [Documento funcional](./Backend/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md) · [Catálogo da feature](./Features/BACKEND_AUTENTICACAO_E_RESPOSTAS.md) |
-| Checklist personalizável (ainda não é regra vigente) | [Especificação futura](./Features/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md) |
+| Checklist V1 | [Levantamento funcional V1](./Features/Feito/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
+| Salvamento on-line (uma cópia por conta) | [Levantamento de salvamento on-line](./Features/Feito/SalvamentoOnline/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
+| Compartilhamento por link | [Levantamento de compartilhamento](./Features/CompartilhamentoChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
+| Ativação e recuperação de senha por e-mail | [Levantamento de ativação e recuperação](./Features/AtivacaoContaERecuperacaoSenha/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
+| Auth, sync e share | [Documento funcional](./Backend/others/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md) · [Catálogo da feature](./Features/BACKEND_AUTENTICACAO_E_RESPOSTAS.md) |
+| Checklist personalizável e filtros por perfil (roadmap) | [Especificação futura](./Features/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md) |
 | Melhorias de experiência já incorporadas | [CHANGELOG_MELHORIAS.md](./CHANGELOG_MELHORIAS.md) |
-
-Planos de implementação, pacotes, cobertura, CI e operação estão no [README técnico](./README-TECNICO.md).
+| Stack, execução, testes e operação | [README-TECNICO.md](./README-TECNICO.md) |

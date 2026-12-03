@@ -6,7 +6,7 @@ namespace KinkConsentManager.Core.Domain.DTOs.Checklists;
 /// Dados de entrada para criação ou atualização (upsert) do checklist único do usuário autenticado.
 /// </summary>
 /// <param name="SchemaVersion">Versão SemVer do schema do checklist (ex.: "1.0.0").</param>
-/// <param name="Language">Idioma ativo no preenchimento ("pt-BR", "en-US", "es-ES", "zh-CN", "ja-JP", "de-DE", "fr-FR", "ru-RU" ou "it-IT").</param>
+/// <param name="Language">Idioma ativo no preenchimento ("pt-BR", "pt-PT", "en-US", "es-ES", "zh-CN", "ja-JP", "de-DE", "fr-FR", "ru-RU" ou "it-IT").</param>
 /// <param name="AnswersJson">Objeto JSON serializado contendo apenas IDs e respostas do checklist.</param>
 /// <param name="ClientUpdatedAtUtc">Data/hora UTC da última edição no cliente.</param>
 /// <param name="ExpectedVersion">Versão otimista esperada para detecção de conflito em atualizações (nulo na primeira criação ou sobrescrita explícita).</param>
@@ -22,7 +22,7 @@ public sealed record UpsertUserKinkChecklistRequestDto(
 /// </summary>
 /// <param name="Id">Identificador único do checklist persistido.</param>
 /// <param name="SchemaVersion">Versão SemVer do schema do checklist.</param>
-/// <param name="Language">Idioma ativo no preenchimento ("pt-BR", "en-US", "es-ES", "zh-CN", "ja-JP", "de-DE", "fr-FR", "ru-RU" ou "it-IT").</param>
+/// <param name="Language">Idioma ativo no preenchimento ("pt-BR", "pt-PT", "en-US", "es-ES", "zh-CN", "ja-JP", "de-DE", "fr-FR", "ru-RU" ou "it-IT").</param>
 /// <param name="AnswersJson">Objeto JSON serializado contendo apenas IDs e respostas do checklist.</param>
 /// <param name="ClientUpdatedAtUtc">Data/hora UTC da última edição registrada pelo cliente.</param>
 /// <param name="Version">Versão incremental usada para controle de concorrência otimista.</param>

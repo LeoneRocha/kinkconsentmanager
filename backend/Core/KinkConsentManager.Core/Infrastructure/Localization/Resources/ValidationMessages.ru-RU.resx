@@ -40,7 +40,7 @@
     <value>AnswersJson должен быть допустимым объектом JSON.</value>
   </data>
   <data name="Validation.Checklist.InvalidLanguage" xml:space="preserve">
-    <value>Поддерживаемые языки: pt-BR, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU и it-IT.</value>
+    <value>Поддерживаемые языки: pt-BR, pt-PT, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU и it-IT.</value>
   </data>
   <data name="Validation.Checklist.PayloadTooLarge" xml:space="preserve">
     <value>Данные чеклиста превышают максимально допустимый размер.</value>

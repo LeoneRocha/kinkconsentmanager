@@ -30,6 +30,7 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
                 {
                     new("en-US"),
                     new("pt-BR"),
+                    new("pt-PT"),
                     new("es-ES"),
                     new("zh-CN"),
                     new("ja-JP"),
@@ -55,6 +56,7 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     }
 
     [TestCase("pt-BR")]
+    [TestCase("pt-PT")]
     [TestCase("en-US")]
     [TestCase("es-ES")]
     [TestCase("zh-CN")]
