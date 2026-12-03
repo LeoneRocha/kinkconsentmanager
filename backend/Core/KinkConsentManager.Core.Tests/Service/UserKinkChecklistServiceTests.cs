@@ -64,7 +64,8 @@ public sealed class UserKinkChecklistServiceTests
                 options.SupportedCultures = new List<CultureInfo>
                 {
                     new("en-US"),
-                    new("pt-BR")
+                    new("pt-BR"),
+                    new("es-ES")
                 };
             },
             typeof(KinkConsentManagerDbContext).Assembly,
@@ -154,7 +155,7 @@ public sealed class UserKinkChecklistServiceTests
         // Objetivo: Retornar 400 Bad Request localizado sem consultar ou persistir no repositório.
         var invalidRequest = new UpsertUserKinkChecklistRequestDto(
             "1.0.0",
-            "es-ES",
+            "fr-FR",
             "{broken-json",
             DateTime.UtcNow);
 

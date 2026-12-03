@@ -29,7 +29,8 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
                 options.SupportedCultures = new List<CultureInfo>
                 {
                     new("en-US"),
-                    new("pt-BR")
+                    new("pt-BR"),
+                    new("es-ES")
                 };
             },
             typeof(KinkConsentManagerDbContext).Assembly,
@@ -47,14 +48,16 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         _serviceProvider.Dispose();
     }
 
-    [Test]
-    public async Task ValidateAsync_WhenPayloadIsValid_ShouldSucceed()
+    [TestCase("pt-BR")]
+    [TestCase("en-US")]
+    [TestCase("es-ES")]
+    public async Task ValidateAsync_WhenPayloadIsValid_ShouldSucceed(string supportedLanguage)
     {
         // Cenário: Payload válido com SemVer, idioma suportado, objeto JSON e ExpectedVersion positivo.
         // Objetivo: Garantir aprovação sem falhas de validação.
         var request = new UpsertUserKinkChecklistRequestDto(
             "1.0.0",
-            "pt-BR",
+            supportedLanguage,
             "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
             DateTime.UtcNow,
             1);
@@ -83,11 +86,11 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == nameof(UpsertUserKinkChecklistRequestDto.SchemaVersion));
     }
 
-    [TestCase("es-ES")]
+    [TestCase("de-DE")]
     [TestCase("fr-FR")]
-    public async Task ValidateAsync_WhenLanguageIsUnsupported_ShouldLocalizeMessageInEnAndPt(string unsupportedLanguage)
+    public async Task ValidateAsync_WhenLanguageIsUnsupported_ShouldLocalizeMessageInEnPtAndEs(string unsupportedLanguage)
     {
-        // Cenário: Idioma não suportado enviado com cultura ativa en-US e pt-BR.
+        // Cenário: Idioma não suportado enviado com cultura ativa en-US, pt-BR e es-ES.
         // Objetivo: Garantir erro Validation.Checklist.InvalidLanguage localizado dinamicamente.
         var request = new UpsertUserKinkChecklistRequestDto(
             "1.0.0",
@@ -104,12 +107,18 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
             CultureInfo.CurrentUICulture = new CultureInfo("pt-BR");
             var ptResult = await _validator.ValidateAsync(request);
 
+            CultureInfo.CurrentUICulture = new CultureInfo("es-ES");
+            var esResult = await _validator.ValidateAsync(request);
+
             enResult.IsValid.Should().BeFalse();
             ptResult.IsValid.Should().BeFalse();
+            esResult.IsValid.Should().BeFalse();
             (enResult.Errors[0].CustomState as FunctionalMessageKeyState)?.MessageKey.Should().Be(ValidationMessageKeys.ChecklistInvalidLanguage);
             (ptResult.Errors[0].CustomState as FunctionalMessageKeyState)?.MessageKey.Should().Be(ValidationMessageKeys.ChecklistInvalidLanguage);
+            (esResult.Errors[0].CustomState as FunctionalMessageKeyState)?.MessageKey.Should().Be(ValidationMessageKeys.ChecklistInvalidLanguage);
             enResult.Errors[0].ErrorMessage.Should().Contain("Supported languages");
             ptResult.Errors[0].ErrorMessage.Should().Contain("idiomas suportados");
+            esResult.Errors[0].ErrorMessage.Should().Contain("idiomas soportados");
         }
         finally
         {

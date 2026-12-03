@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Validation.Password.NoWhitespace" xml:space="preserve">
+    <value>La contraseña no puede contener espacios en blanco.</value>
+  </data>
+  <data name="Validation.Password.UppercaseRequired" xml:space="preserve">
+    <value>La contraseña debe contener al menos una letra mayúscula.</value>
+  </data>
+  <data name="Validation.Password.LowercaseRequired" xml:space="preserve">
+    <value>La contraseña debe contener al menos una letra minúscula.</value>
+  </data>
+  <data name="Validation.Password.DigitRequired" xml:space="preserve">
+    <value>La contraseña debe contener al menos un número.</value>
+  </data>
+  <data name="Validation.Password.SpecialCharRequired" xml:space="preserve">
+    <value>La contraseña debe contener al menos un carácter especial.</value>
+  </data>
+  <data name="Validation.Login.InvalidCharacters" xml:space="preserve">
+    <value>El nombre de usuario debe contener solo letras, números, guion bajo (_) o guion (-).</value>
+  </data>
+  <data name="Validation.RefreshToken.Invalid" xml:space="preserve">
+    <value>El token de actualización indicado no es válido.</value>
+  </data>
+  <data name="Validation.Report.InvalidJson" xml:space="preserve">
+    <value>El contenido del informe debe ser un JSON válido.</value>
+  </data>
+  <data name="Validation.Checklist.InvalidJson" xml:space="preserve">
+    <value>Las respuestas deben estar en un objeto JSON válido.</value>
+  </data>
+  <data name="Validation.Checklist.InvalidLanguage" xml:space="preserve">
+    <value>Los idiomas soportados son pt-BR, en-US y es-ES.</value>
+  </data>
+  <data name="Validation.Checklist.PayloadTooLarge" xml:space="preserve">
+    <value>El tamaño de las respuestas del checklist supera el límite permitido.</value>
+  </data>
+  <data name="Validation.Checklist.UnsupportedSchema" xml:space="preserve">
+    <value>La versión del esquema del checklist indicada no es compatible.</value>
+  </data>
+  <data name="Validation.Checklist.QuestionUnanswered" xml:space="preserve">
+    <value>Todas las preguntas del checklist deben ser respondidas para marcarlo como completo.</value>
+  </data>
+</root>

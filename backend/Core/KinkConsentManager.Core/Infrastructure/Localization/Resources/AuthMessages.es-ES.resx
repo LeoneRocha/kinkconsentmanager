@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Auth.UserRegistered" xml:space="preserve">
+    <value>Cuenta registrada correctamente.</value>
+  </data>
+  <data name="Auth.LoginSuccessful" xml:space="preserve">
+    <value>Inicio de sesión realizado correctamente.</value>
+  </data>
+  <data name="Auth.TokenRefreshed" xml:space="preserve">
+    <value>Sesión renovada correctamente.</value>
+  </data>
+  <data name="Auth.LogoutSuccessful" xml:space="preserve">
+    <value>Cierre de sesión realizado correctamente.</value>
+  </data>
+  <data name="Auth.CurrentUserRetrieved" xml:space="preserve">
+    <value>Perfil de la cuenta obtenido correctamente.</value>
+  </data>
+  <data name="Auth.InvalidCredentials" xml:space="preserve">
+    <value>Credenciales de acceso inválidas.</value>
+  </data>
+  <data name="Auth.UserInactive" xml:space="preserve">
+    <value>Esta cuenta está inactiva.</value>
+  </data>
+  <data name="Auth.InvalidRefreshToken" xml:space="preserve">
+    <value>El token de actualización no es válido o ha caducado.</value>
+  </data>
+  <data name="Auth.RefreshTokenReused" xml:space="preserve">
+    <value>Se detectó reutilización del token de actualización. Todas las sesiones activas fueron revocadas.</value>
+  </data>
+  <data name="Auth.LoginAlreadyExists" xml:space="preserve">
+    <value>Este nombre de usuario ya está en uso.</value>
+  </data>
+  <data name="Auth.EmailAlreadyExists" xml:space="preserve">
+    <value>Este correo electrónico ya está en uso.</value>
+  </data>
+  <data name="Auth.UserRegisteredPendingActivation" xml:space="preserve">
+    <value>Cuenta creada. Revisa tu correo electrónico para activarla.</value>
+  </data>
+  <data name="Auth.AccountPendingActivation" xml:space="preserve">
+    <value>Esta cuenta aún no ha sido activada. Revisa tu correo electrónico o solicita un nuevo enlace de activación.</value>
+  </data>
+  <data name="Auth.AccountActivated" xml:space="preserve">
+    <value>Cuenta activada correctamente. Ya puedes iniciar sesión.</value>
+  </data>
+  <data name="Auth.ActivationTokenInvalid" xml:space="preserve">
+    <value>El enlace de activación no es válido.</value>
+  </data>
+  <data name="Auth.ActivationTokenExpired" xml:space="preserve">
+    <value>El enlace de activación ha caducado. Solicita uno nuevo.</value>
+  </data>
+  <data name="Auth.ActivationResendAccepted" xml:space="preserve">
+    <value>Si la cuenta está pendiente de activación, se enviará un nuevo enlace de activación.</value>
+  </data>
+  <data name="Auth.PasswordRecoveryAccepted" xml:space="preserve">
+    <value>Si el correo pertenece a una cuenta activa, se enviará una contraseña temporal.</value>
+  </data>
+  <data name="Auth.TemporaryPasswordExpired" xml:space="preserve">
+    <value>La contraseña temporal ha caducado. Solicita una nueva.</value>
+  </data>
+  <data name="Auth.TemporaryPasswordInvalid" xml:space="preserve">
+    <value>La contraseña temporal no es válida.</value>
+  </data>
+  <data name="Auth.PasswordResetSuccessful" xml:space="preserve">
+    <value>Contraseña cambiada correctamente. Inicia sesión con tu nueva contraseña.</value>
+  </data>
+  <data name="Auth.ActivationEmailDispatchFailed" xml:space="preserve">
+    <value>No se pudo encolar el correo de activación.</value>
+  </data>
+</root>

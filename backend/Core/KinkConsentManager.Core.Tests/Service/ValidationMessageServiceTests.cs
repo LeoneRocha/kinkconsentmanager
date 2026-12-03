@@ -29,7 +29,8 @@ public sealed class ValidationMessageServiceTests
                 options.SupportedCultures = new List<CultureInfo>
                 {
                     new("en-US"),
-                    new("pt-BR")
+                    new("pt-BR"),
+                    new("es-ES")
                 };
             },
             typeof(KinkConsentManagerDbContext).Assembly,
@@ -115,7 +116,7 @@ public sealed class ValidationMessageServiceTests
     [TestCase(ChecklistMessageKeys.ChecklistNotFound, "No saved online checklist was found for this user.", "Nenhum checklist salvo on-line foi encontrado para esta conta.")]
     [TestCase(ChecklistMessageKeys.ChecklistVersionConflict, "A newer version of this checklist already exists online. Reload before saving.", "Já existe uma versão mais recente deste checklist salva on-line. Recarregue antes de salvar.")]
     [TestCase(ValidationMessageKeys.ChecklistInvalidJson, "AnswersJson must be a valid JSON object.", "As respostas devem estar em um objeto JSON válido.")]
-    [TestCase(ValidationMessageKeys.ChecklistInvalidLanguage, "Supported languages are pt-BR and en-US.", "Os idiomas suportados são pt-BR e en-US.")]
+    [TestCase(ValidationMessageKeys.ChecklistInvalidLanguage, "Supported languages are pt-BR, en-US, and es-ES.", "Os idiomas suportados são pt-BR, en-US e es-ES.")]
     [TestCase(ValidationMessageKeys.ChecklistPayloadTooLarge, "Checklist payload exceeds the maximum allowed size.", "O tamanho das respostas do checklist excede o limite permitido.")]
     public void GetMessage_WhenUsingProductKeys_ShouldResolveExactResxMessagesForBothCultures(
         string key,
@@ -183,5 +184,17 @@ public sealed class ValidationMessageServiceTests
         {
             CultureInfo.CurrentUICulture = originalCulture;
         }
+    }
+
+    [TestCase(AuthenticationMessageKeys.UserRegistered, "Cuenta registrada correctamente.")]
+    [TestCase(ChecklistMessageKeys.ChecklistNotFound, "No se encontró ningún checklist guardado en línea para esta cuenta.")]
+    [TestCase(ValidationMessageKeys.PasswordDigitRequired, "La contraseña debe contener al menos un número.")]
+    [TestCase(ValidationMessageKeys.ChecklistInvalidLanguage, "Los idiomas soportados son pt-BR, en-US y es-ES.")]
+    public void GetMessage_WhenUsingSpanishCulture_ShouldResolveExactEsEsResxMessages(
+        string key,
+        string expectedEs)
+    {
+        var actualEs = _messageService.GetMessage(key, "fallback", new CultureInfo("es-ES"));
+        actualEs.Should().Be(expectedEs);
     }
 }

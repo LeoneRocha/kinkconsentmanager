@@ -174,7 +174,7 @@ public sealed class ChecklistsApiIntegrationTests
     [Test]
     public async Task PutCurrent_InvalidPayloadWithAcceptLanguage_ShouldLocalizeValidationErrors()
     {
-        // Cenário: Envio de PUT inválido (JSON malformado e idioma não suportado) em pt-BR e en-US.
+        // Cenário: Envio de PUT inválido (JSON malformado e idioma não suportado) em pt-BR, en-US e es-ES.
         // Objetivo: Comprovar retorno 400 Bad Request com mensagens localizadas pelo header Accept-Language.
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var tokens = await RegisterAndLoginAsync($"val_{suffix}", $"val_{suffix}@example.com", "Str0ng!Password1");
@@ -182,15 +182,19 @@ public sealed class ChecklistsApiIntegrationTests
 
         var ptRes = await SendAuthorizedAsync(HttpMethod.Put, "/api/v1/checklists/current", tokens.AccessToken, invalidPayload, "pt-BR");
         var enRes = await SendAuthorizedAsync(HttpMethod.Put, "/api/v1/checklists/current", tokens.AccessToken, invalidPayload, "en-US");
+        var esRes = await SendAuthorizedAsync(HttpMethod.Put, "/api/v1/checklists/current", tokens.AccessToken, invalidPayload, "es-ES");
 
         ptRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         enRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        esRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
         var ptBody = await ptRes.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
         var enBody = await enRes.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        var esBody = await esRes.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
 
         ptBody!.Errors.Select(e => e.Description).Should().Contain(d => d != null && d.Contains("idiomas suportados", StringComparison.OrdinalIgnoreCase));
         enBody!.Errors.Select(e => e.Description).Should().Contain(d => d != null && d.Contains("Supported languages", StringComparison.OrdinalIgnoreCase));
+        esBody!.Errors.Select(e => e.Description).Should().Contain(d => d != null && d.Contains("idiomas soportados", StringComparison.OrdinalIgnoreCase));
     }
 
     [Test]
