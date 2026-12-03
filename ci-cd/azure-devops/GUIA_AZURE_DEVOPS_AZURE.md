@@ -6,7 +6,7 @@ Este guia detalha tudo o que você precisa fazer no **Azure DevOps**, no **GitHu
 - Build .NET 10 (`KinkConsentManager.sln`) + Testes NUnit + Cobertura XPlat/Cobertura + publicação ZIP portável da API (`KinkConsentManager.API.dll` + `web.config`);
 - Análise e Quality Gate no **SonarCloud** (`SonarCloudPrepare@3`, `SonarCloudAnalyze@3`, `SonarCloudPublish@3`);
 - Estágios separados opcionais de **Docker Build + Smoke Test (`/health`) + Push** (`CD_Docker_Image` e `CD_Docker_Image_Backend`);
-- Deploy no **Azure App Service Linux (`kinkconsentmanagerapp`)** e no **Azure App Service Windows (`kinkconsentmanagerappapi`)** via `AzureWebApp@1` com **Workload Identity Federation (OIDC)**, **aprovação humana obrigatória** e controle de **branch única `main`** (`CD_Deploy_Azure` e `CD_Deploy_Azure_Backend`).
+- Deploy no **Azure App Service Linux (`kinkconsentmanagerapp`)** e no **Azure App Service Windows (`kinkconsentmanagerappapi`)** via `AzureWebApp@1` com **Workload Identity Federation (OIDC)**, ou deploy opcional do Frontend no **Azure Static Web Apps (`kinkconsentmanagerui`)** via `AzureStaticWebApp@0` com **Token de Implantação**, ambos protegidos por **aprovação humana obrigatória** e controle de **branch única `main`** (`CD_Deploy_Azure`, `CD_Deploy_Azure_Static_Web_App` e `CD_Deploy_Azure_Backend`).
 
 > **Links rápidos:** [Guia Variable Group `kinkconsentmanager-ci-vars`](./GUIA_VARIABLE_GROUP_CI_VARS.md) · [Visão Geral `ci-cd/README.md`](../README.md) · [Pipeline Azure DevOps](./azure-pipelines.yml) · [Guia GitHub Actions](../github/GUIA_GITHUB_ACTIONS_AZURE.md) · [SonarCloud Config](../../frontend/sonar-project.properties) · [Documentação Central](../../docs/README.md)
 
@@ -64,10 +64,15 @@ Organizações novas do Azure DevOps vêm com **0 parallel jobs gratuitos** por 
                        ├──► 2. CD_Docker_Image (se branch == main E enableDockerPublish == true)
                        │       └── Docker Build -> Smoke Test (/health e /) -> Docker Push
                        │
-                       └──► 3. CD_Deploy_Azure (se branch == main E enableFrontendAzureDeploy == true)
+                       ├──► 3A. CD_Deploy_Azure (se branch == main E enableFrontendAzureDeploy == true)
+                       │       ├── Gate: Environment `production` (Approvals + Branch control `refs/heads/main`)
+                       │       ├── download: current (drop-webapp)
+                       │       └── AzureWebApp@1 -> kinkconsentmanagerapp (NODE|24-lts + --spa)
+                       │
+                       └──► 3B. CD_Deploy_Azure_Static_Web_App (se branch == main E enableFrontendStaticWebAppDeploy == true)
                                ├── Gate: Environment `production` (Approvals + Branch control `refs/heads/main`)
-                               ├── download: current (drop-webapp)
-                               └── AzureWebApp@1 -> kinkconsentmanagerapp (NODE|24-lts + --spa)
+                               ├── download: current (drop-webapp) + ExtractFiles@1 (incl. staticwebapp.config.json)
+                               └── AzureStaticWebApp@0 -> kinkconsentmanagerui (skip_app_build: true)
 ```
 
 ---
@@ -122,6 +127,8 @@ Sem o parâmetro `--spa`, o Azure App Service Linux (Node) executa `node /opt/st
 4. Clique em **Salvar (Save)** e confirme o reinício.
 
 > **Nota sobre o pipeline:** A task `AzureWebApp@1` no [`azure-pipelines.yml`](./azure-pipelines.yml) também envia explicitamente `runtimeStack: 'NODE|24-lts'` e `startUpCommand: '$(azureStartupCommand)'` (`pm2 serve /home/site/wwwroot --no-daemon --spa`) durante o deploy, reforçando essa configuração a cada publicação.
+>
+> **Alternativa Azure Static Web Apps (`kinkconsentmanagerui`):** se optar por publicar o Frontend no **Azure Static Web Apps** (RG `kinkconsentmanagerrg`, SKU `Free`) usando `enableFrontendStaticWebAppDeploy=true`, o fallback SPA não usa `pm2`, mas sim o arquivo [frontend/public/staticwebapp.config.json](../../frontend/public/staticwebapp.config.json) (copiado automaticamente para a raiz do bundle pelo `angular.json`). Nesse modo, você pode cadastrar `azureStaticWebAppDeploymentToken` (**Secret**) no Variable Group `kinkconsentmanager-ci-vars` ou omitir o token para o pipeline buscá-lo automaticamente via `azureServiceConnection` (`az staticwebapp secrets list`).
 
 ---
 
@@ -200,7 +207,8 @@ O arquivo [`azure-pipelines.yml`](./azure-pipelines.yml) referencia explicitamen
 | Controle (Parâmetro) | `enableSnykScan` | Não *(Opcional)* | `false` | Não | Liga/desliga a task `SnykSecurityScan@1` (se cadastrada, prevalece) |
 | Controle (Parâmetro) | `enableDockerPublish` | Não *(Opcional)* | `false` | Não | Liga/desliga o estágio `CD_Docker_Image` (Frontend) na `main` (se cadastrada, prevalece) |
 | Controle (Parâmetro) | `enableBackendDockerPublish` | Não *(Opcional)* | `false` | Não | Liga/desliga o estágio `CD_Docker_Image_Backend` (Backend) na `main` (se cadastrada, prevalece) |
-| Controle (Parâmetro) | `enableFrontendAzureDeploy` | Não *(Opcional)* | `false` | Não | Liga/desliga o estágio `CD_Deploy_Azure` (Frontend) na `main` (se cadastrada, prevalece) |
+| Controle (Parâmetro) | `enableFrontendAzureDeploy` | Não *(Opcional)* | `false` | Não | Liga/desliga o estágio `CD_Deploy_Azure` (Frontend App Service) na `main` (se cadastrada, prevalece) |
+| Controle (Parâmetro) | `enableFrontendStaticWebAppDeploy` | Não *(Opcional)* | `false` | Não | Liga/desliga o estágio `CD_Deploy_Azure_Static_Web_App` (Frontend Static Web App `kinkconsentmanagerui`) na `main` (se cadastrada, prevalece) |
 | Controle (Parâmetro) | `enableBackendAzureDeploy` | Não *(Opcional)* | `false` | Não | Liga/desliga o estágio `CD_Deploy_Azure_Backend` (Backend) na `main` (se cadastrada, prevalece) |
 | App Service Frontend | `azureWebAppName` | Não *(Opcional)* | `kinkconsentmanagerapp` | Não | Nome do Web App Frontend no Azure (default no YAML) |
 | App Service Frontend | `azureWebAppType` | Não *(Opcional)* | `webAppLinux` | Não | Tipo do Web App Frontend (`webAppLinux` ou `webApp`) |
@@ -209,6 +217,11 @@ O arquivo [`azure-pipelines.yml`](./azure-pipelines.yml) referencia explicitamen
 | App Service Frontend | `azureWebAppDeploymentMethod` | Não *(Opcional)* | `auto` | Não | Método de deploy do Frontend (`auto`, `zipDeploy`, etc.) |
 | App Service Frontend | `azureWebAppUrl` | Não *(Opcional)* | `https://kinkconsentmanagerapp.azurewebsites.net` | Não | URL padrão do Frontend usada no smoke test pós-deploy |
 | URL / Smoke Test | `AZURE_WEBAPP_URL` | Não *(Opcional)* | *(fallback para `azureWebAppUrl`)* | Não | Sobrescreve `azureWebAppUrl` no script de smoke test do Frontend |
+| Static Web App Frontend | `azureStaticWebAppDeploymentToken` | Recomendada *(Opcional se usar OIDC)* | *(fallback OIDC se omitida)* | **Sim** | Token de implantação do Static Web App `kinkconsentmanagerui` (*Portal do Azure → Gerenciar o token de implantação*); se omitida, usa `az staticwebapp secrets list` via `azureServiceConnection` |
+| Static Web App Frontend | `azureStaticWebAppName` | Não *(Opcional)* | `kinkconsentmanagerui` | Não | Nome do recurso Azure Static Web App |
+| Static Web App Frontend | `azureStaticWebAppResourceGroup` | Não *(Opcional)* | `kinkconsentmanagerrg` | Não | Resource Group do Static Web App (usado no fallback automático via OIDC) |
+| Static Web App Frontend | `azureStaticWebAppUrl` | Não *(Opcional)* | `''` *(vazio)* | Não | URL do Static Web App para smoke test pós-deploy |
+| URL / Smoke Test | `AZURE_STATIC_WEBAPP_URL` | Não *(Opcional)* | *(fallback para `azureStaticWebAppUrl`)* | Não | Sobrescreve `azureStaticWebAppUrl` no script de smoke test do Static Web App |
 | App Service Backend | `azureBackendWebAppName` | Não *(Opcional)* | `kinkconsentmanagerappapi` | Não | Nome do Web App Backend no Azure (default no YAML) |
 | App Service Backend | `azureBackendWebAppType` | Não *(Opcional)* | `webApp` | Não | Tipo do Web App Backend (`webApp` para Windows; `webAppLinux` para Linux) |
 | App Service Backend | `azureBackendRuntimeStack` | Não *(Opcional)* | `''` *(vazio)* | Não | Runtime Stack do Backend (vazio em Windows; ex. `DOTNETCORE\|10.0` em Linux) |
@@ -248,6 +261,7 @@ Calculadas automaticamente no [`azure-pipelines.yml`](./azure-pipelines.yml) ap�
 | `resolvedEnableDockerPublish` | `variables['enableDockerPublish']` → `parameters.enableDockerPublish` (default `'false'`) | Propagada via `ResolveCdFlags` para o estágio `CD_Docker_Image` |
 | `resolvedEnableBackendDockerPublish` | `variables['enableBackendDockerPublish']` → `parameters.enableBackendDockerPublish` (default `'false'`) | Propagada via `ResolveBackendCdFlags` para o estágio `CD_Docker_Image_Backend` |
 | `resolvedEnableAzureDeploy` | `variables['enableFrontendAzureDeploy']` → `parameters.enableFrontendAzureDeploy` (default `'false'`) | Propagada via `ResolveCdFlags` para o estágio `CD_Deploy_Azure` |
+| `enableFrontendStaticWebAppDeploy` *(output)* | `variables['enableFrontendStaticWebAppDeploy']` (default `'false'`) | Propagada via `ResolveCdFlags` para os estágios `CD_Approval_Production` e `CD_Deploy_Azure_Static_Web_App` |
 | `resolvedEnableBackendAzureDeploy` | `variables['enableBackendAzureDeploy']` → `parameters.enableBackendAzureDeploy` (default `'false'`) | Propagada via `ResolveBackendCdFlags` para o estágio `CD_Deploy_Azure_Backend` |
 
 4. Clique em **Save** no Variable Group `kinkconsentmanager-ci-vars`.

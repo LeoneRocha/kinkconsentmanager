@@ -58,11 +58,12 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `enableBackendDockerBuildPush` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Docker_Image_Backend` (Build, Smoke Test & Push da imagem Docker Backend no Registry — roda após CI, **sem aprovação**) |
 | `enableDockerPublish` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Docker_Frontend` (Deploy do Frontend no Azure Web App usando imagem Docker — sujeito a `requireCdApproval`) |
 | `enableBackendDockerPublish` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Docker_Backend` (Deploy do Backend no Azure Web App usando imagem Docker — sujeito a `requireCdApproval`) |
-| `enableFrontendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy ZIP SPA Frontend no Azure na branch `main` — sujeito a `requireCdApproval`) |
+| `enableFrontendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy ZIP SPA Frontend no Azure App Service na branch `main` — sujeito a `requireCdApproval`) |
+| `enableFrontendStaticWebAppDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Static_Web_App` (Deploy SPA Frontend no Azure Static Web Apps `kinkconsentmanagerui` na branch `main` — sujeito a `requireCdApproval`) |
 | `enableBackendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Backend` (Deploy ZIP API Backend no Azure na branch `main` — sujeito a `requireCdApproval`) |
-| `enableFrontendPostDeploySmokeTest` | `false` | Variável *(Opcional)* | Habilita o step de *Smoke test pós-deploy HTTPS* no Frontend (ZIP e Docker) |
+| `enableFrontendPostDeploySmokeTest` | `false` | Variável *(Opcional)* | Habilita o step de *Smoke test pós-deploy HTTPS* no Frontend (ZIP, Docker e Static Web App) |
 | `enableBackendPostDeploySmokeTest` | `false` | Variável *(Opcional)* | Habilita o step de *Smoke test pós-deploy HTTPS (`/health`)* no Backend (ZIP e Docker) |
-| `requireCdApproval` | `true` | Variável *(Opcional)* | `true` exige aprovação única em `CD_Approval_Production` **apenas para deploys no Azure** (ZIP ou Docker); `false` pula a aprovação e faz deploy automático |
+| `requireCdApproval` | `true` | Variável *(Opcional)* | `true` exige aprovação única em `CD_Approval_Production` **apenas para deploys no Azure** (ZIP, Docker ou Static Web App); `false` pula a aprovação e faz deploy automático |
 
 ### 3.3 App Service Frontend (`CD_Deploy_Azure`)
 
@@ -75,6 +76,20 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `azureWebAppDeploymentMethod` | `auto` | Não *(Opcional)* | Método de deploy da task `AzureWebApp@1` (`auto`, `zipDeploy`, etc.) |
 | `azureWebAppUrl` | `https://kinkconsentmanagerapp.azurewebsites.net` | Não *(Opcional)* | URL padrão do Frontend para o smoke test HTTP pós-deploy |
 | `AZURE_WEBAPP_URL` | *(fallback para `azureWebAppUrl`)* | Não *(Opcional)* | Variável de ambiente lida prioritariamente no script de smoke test (`${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}`) |
+
+### 3.3.1 Azure Static Web App Frontend (`CD_Deploy_Azure_Static_Web_App`)
+
+| Nome da Variável | Valor Padrão no YAML | Obrigatória Cadastrar? | Secret? | Finalidade |
+| --- | --- | --- | --- | --- |
+| `azureStaticWebAppDeploymentToken` | *(sem default — fallback OIDC se omitida)* | Recomendada *(Opcional se usar OIDC)* | **Sim** | Token de implantação do Static Web App `kinkconsentmanagerui` (*Portal do Azure → Gerenciar o token de implantação*). Marque como **Secret** (cadeado) no Variable Group. Se omitida, o pipeline obtém o token automaticamente via `az staticwebapp secrets list` usando `azureServiceConnection`. |
+| `azureStaticWebAppName` | `kinkconsentmanagerui` | Não *(Opcional)* | Não | Nome do recurso Azure Static Web App exibido no estágio e usado no fallback OIDC |
+| `azureStaticWebAppResourceGroup` | `kinkconsentmanagerrg` | Não *(Opcional)* | Não | Resource Group do Static Web App usado no fallback automático via `az staticwebapp secrets list` |
+| `azureStaticWebAppUrl` | `''` *(vazio)* | Não *(Opcional)* | Não | URL pública do Static Web App (`https://<host>.azurestaticapps.net` ou domínio personalizado) usada no smoke test pós-deploy |
+| `AZURE_STATIC_WEBAPP_URL` | *(fallback para `azureStaticWebAppUrl`)* | Não *(Opcional)* | Não | Variável de ambiente lida prioritariamente no script de smoke test do Static Web App (`${AZURE_STATIC_WEBAPP_URL:-$(azureStaticWebAppUrl)}`) |
+
+> **Como escolher entre Token manual no Variable Group vs. Fallback OIDC:**
+> - **Modo 1 (Recomendado — explícito em `kinkconsentmanager-ci-vars`):** no Portal do Azure, abra `kinkconsentmanagerui` → **Gerenciar o token de implantação**, copie o token e cadastre `azureStaticWebAppDeploymentToken` com o cadeado **Secret** ativado. Assim o estágio não precisa consultar segredos via Azure CLI.
+> - **Modo 2 (Automático via OIDC — sem cadastrar o token):** deixe `azureStaticWebAppDeploymentToken` fora do grupo; o pipeline usa `azureServiceConnection` + `azureStaticWebAppName` + `azureStaticWebAppResourceGroup` para buscar o token em runtime com `az staticwebapp secrets list` *(exige permissão na Service Connection para ler segredos do Static Web App no RG `kinkconsentmanagerrg`, como `Contributor`)*.
 
 ### 3.4 App Service Backend (`CD_Deploy_Azure_Backend`)
 
@@ -127,6 +142,7 @@ Normalizados para minúsculas (`true`/`false`) e propagados via `##vso[task.setv
 | `ResolveCdFlags.enableDockerBuildPush` | `$(enableDockerBuildPush)` | Estágio `CD_Docker_Image` e tag de `CD_Deploy_Azure_Docker_Frontend` |
 | `ResolveCdFlags.enableDockerPublish` | `$(enableDockerPublish)` | Estágio `CD_Deploy_Azure_Docker_Frontend` |
 | `ResolveCdFlags.enableFrontendAzureDeploy` | `$(enableFrontendAzureDeploy)` | Estágio `CD_Deploy_Azure` |
+| `ResolveCdFlags.enableFrontendStaticWebAppDeploy` | `$(enableFrontendStaticWebAppDeploy)` | Estágio `CD_Deploy_Azure_Static_Web_App` |
 | `ResolveCdFlags.requireCdApproval` | `$(requireCdApproval)` | Estágio `CD_Approval_Production` e todos os CDs |
 | `ResolveBackendCdFlags.enableBackendDockerBuildPush` | `$(enableBackendDockerBuildPush)` | Estágio `CD_Docker_Image_Backend` e tag de `CD_Deploy_Azure_Docker_Backend` |
 | `ResolveBackendCdFlags.enableBackendDockerPublish` | `$(enableBackendDockerPublish)` | Estágio `CD_Deploy_Azure_Docker_Backend` |
@@ -181,3 +197,14 @@ Altere apenas estas variáveis no `kinkconsentmanager-ci-vars`, sem precisar edi
 - `azureBackendWebAppType` = `webAppLinux`
 - `azureBackendRuntimeStack` = `DOTNETCORE|10.0`
 - `azureBackendStartupCommand` = `dotnet KinkConsentManager.API.dll`
+
+### Receita F — Deploy Apenas do Frontend no Azure Static Web Apps (`kinkconsentmanagerui`)
+Para publicar a SPA no **Azure Static Web Apps** (Resource Group `kinkconsentmanagerrg`, SKU `Free`) usando este pipeline do Azure DevOps (mantendo `enableFrontendAzureDeploy` e `enableDockerPublish` em `false` para não duplicar deploy):
+- `enableFrontendStaticWebAppDeploy` = `true`
+- `azureStaticWebAppDeploymentToken` = `<TOKEN_DE_IMPLANTACAO_DO_PORTAL_AZURE>` *(marcar como **Secret** em `kinkconsentmanager-ci-vars`; ou omita para usar o fallback automático via `azureServiceConnection` + `azureStaticWebAppName` + `azureStaticWebAppResourceGroup`)*
+- `azureStaticWebAppName` = `kinkconsentmanagerui` *(já é default)*
+- `azureStaticWebAppResourceGroup` = `kinkconsentmanagerrg` *(já é default)*
+- `azureStaticWebAppUrl` = `https://<SEU-HOST>.azurestaticapps.net` *(opcional — usado se `enableFrontendPostDeploySmokeTest=true`)*
+- `requireCdApproval` = `true` *(ou `false` para deploy automático após o CI)*
+
+> **Atenção (GitHub Actions automático vs. Azure DevOps):** ao criar o Static Web App com fonte GitHub, o Azure gera um workflow `.github/workflows/azure-static-web-apps-*.yml` na branch `main`. Se quiser centralizar o deploy **somente** no Azure DevOps, desative/remova esse workflow no GitHub para evitar implantações duplicadas em paralelo. Além disso, inclua a URL do Static Web App (e eventual domínio customizado) em `Cors__AllowedOrigins__*` e `ApplicationUrls__FrontendPublicBaseUrl` no App Service da API Backend (veja [GUIA_VARIAVEIS_APP_SERVICE.md](./GUIA_VARIAVEIS_APP_SERVICE.md)).

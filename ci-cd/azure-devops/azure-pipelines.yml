@@ -78,6 +78,12 @@ variables:
     value: 'auto'
   - name: azureWebAppUrl
     value: 'https://kinkconsentmanagerapp.azurewebsites.net'
+  - name: azureStaticWebAppName
+    value: 'kinkconsentmanagerui'
+  - name: azureStaticWebAppResourceGroup
+    value: 'kinkconsentmanagerrg'
+  - name: azureStaticWebAppUrl
+    value: ''
   - name: azureBackendWebAppName
     value: 'kinkconsentmanagerappapi'
   - name: azureBackendWebAppType
@@ -130,6 +136,8 @@ variables:
   - name: enableBackendDockerPublish
     value: 'false'
   - name: enableFrontendAzureDeploy
+    value: 'false'
+  - name: enableFrontendStaticWebAppDeploy
     value: 'false'
   - name: enableBackendAzureDeploy
     value: 'false'
@@ -341,6 +349,7 @@ stages:
                 NORMALIZED_DOCKER_BUILD_PUSH=$(echo "$(enableDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
                 NORMALIZED_DOCKER_PUBLISH=$(echo "$(enableDockerPublish)" | tr '[:upper:]' '[:lower:]')
                 NORMALIZED_FRONTEND_AZURE_DEPLOY=$(echo "$(enableFrontendAzureDeploy)" | tr '[:upper:]' '[:lower:]')
+                NORMALIZED_FRONTEND_SWA_DEPLOY=$(echo "$(enableFrontendStaticWebAppDeploy)" | tr '[:upper:]' '[:lower:]')
                 NORMALIZED_REQUIRE_CD_APPROVAL=$(echo "$(requireCdApproval)" | tr '[:upper:]' '[:lower:]')
                 echo "nodeVersion=$(nodeVersion)"
                 echo "useLegacyPeerDeps=$(useLegacyPeerDeps)"
@@ -350,13 +359,18 @@ stages:
                 echo "enableDockerBuildPush=$NORMALIZED_DOCKER_BUILD_PUSH"
                 echo "enableDockerPublish=$NORMALIZED_DOCKER_PUBLISH"
                 echo "enableFrontendAzureDeploy=$NORMALIZED_FRONTEND_AZURE_DEPLOY"
+                echo "enableFrontendStaticWebAppDeploy=$NORMALIZED_FRONTEND_SWA_DEPLOY"
                 echo "requireCdApproval=$NORMALIZED_REQUIRE_CD_APPROVAL"
                 echo "azureWebAppName=$(azureWebAppName)"
                 echo "azureWebAppType=$(azureWebAppType)"
                 echo "azureWebAppUrl=$(azureWebAppUrl)"
+                echo "azureStaticWebAppName=$(azureStaticWebAppName)"
+                echo "azureStaticWebAppResourceGroup=$(azureStaticWebAppResourceGroup)"
+                echo "azureStaticWebAppUrl=$(azureStaticWebAppUrl)"
                 echo "##vso[task.setvariable variable=enableDockerBuildPush;isOutput=true]$NORMALIZED_DOCKER_BUILD_PUSH"
                 echo "##vso[task.setvariable variable=enableDockerPublish;isOutput=true]$NORMALIZED_DOCKER_PUBLISH"
                 echo "##vso[task.setvariable variable=enableFrontendAzureDeploy;isOutput=true]$NORMALIZED_FRONTEND_AZURE_DEPLOY"
+                echo "##vso[task.setvariable variable=enableFrontendStaticWebAppDeploy;isOutput=true]$NORMALIZED_FRONTEND_SWA_DEPLOY"
                 echo "##vso[task.setvariable variable=requireCdApproval;isOutput=true]$NORMALIZED_REQUIRE_CD_APPROVAL"
 
       - job: BuildAndTestBackend
@@ -690,6 +704,7 @@ stages:
         ne(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false'),
         or(
           eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableFrontendAzureDeploy'], 'true'),
+          eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableFrontendStaticWebAppDeploy'], 'true'),
           eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendAzureDeploy'], 'true'),
           eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableDockerPublish'], 'true'),
           eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerPublish'], 'true')
@@ -767,6 +782,115 @@ stages:
             inputs:
               script: |
                 URL="${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}"
+                echo "Verificando disponibilidade em $URL ..."
+                curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$URL"
+
+  # ============================================================================
+  # ESTÁGIO 4B — CD Frontend: Deploy no Azure Static Web App (enableFrontendStaticWebAppDeploy)
+  # ============================================================================
+  - stage: CD_Deploy_Azure_Static_Web_App
+    displayName: 'CD Frontend — Deploy Azure Static Web App'
+    dependsOn:
+      - CI_Build_Quality
+      - CD_Approval_Production
+    condition: |
+      and(
+        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
+        or(
+          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
+          and(
+            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
+            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
+          )
+        ),
+        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableFrontendStaticWebAppDeploy'], 'true'),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main')
+      )
+    pool:
+      vmImage: 'ubuntu-latest'
+    jobs:
+      - job: DeployAzureStaticWebApp
+        displayName: 'Deploy SPA para Azure Static Web App ($(azureStaticWebAppName))'
+        steps:
+          - checkout: none
+
+          - task: CmdLine@2
+            displayName: 'Verificar token de implantação no Variable Group'
+            env:
+              SWA_TOKEN: '$(azureStaticWebAppDeploymentToken)'
+            inputs:
+              script: |
+                if [ -n "${SWA_TOKEN:-}" ] && [ "${SWA_TOKEN}" != '$(azureStaticWebAppDeploymentToken)' ]; then
+                  echo "Usando azureStaticWebAppDeploymentToken configurado em kinkconsentmanager-ci-vars."
+                  echo "##vso[task.setvariable variable=resolvedSwaDeploymentToken;issecret=true]${SWA_TOKEN}"
+                  echo "##vso[task.setvariable variable=hasManualSwaToken]true"
+                else
+                  echo "azureStaticWebAppDeploymentToken não informado; tentando fallback automático via OIDC ($(azureServiceConnection))..."
+                  echo "##vso[task.setvariable variable=hasManualSwaToken]false"
+                fi
+
+          - task: AzureCLI@2
+            displayName: 'Obter token do Static Web App via Azure CLI (fallback OIDC)'
+            condition: and(succeeded(), ne(variables['hasManualSwaToken'], 'true'))
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -euo pipefail
+                TOKEN=$(az staticwebapp secrets list \
+                  --name "$(azureStaticWebAppName)" \
+                  --resource-group "$(azureStaticWebAppResourceGroup)" \
+                  --query "properties.apiKey" \
+                  -o tsv)
+                if [ -z "${TOKEN:-}" ]; then
+                  echo "##[error]Não foi possível obter o token de $(azureStaticWebAppName) (RG: $(azureStaticWebAppResourceGroup)). Cadastre 'azureStaticWebAppDeploymentToken' (Secret) em kinkconsentmanager-ci-vars ou verifique a permissão OIDC."
+                  exit 1
+                fi
+                echo "##vso[task.setvariable variable=resolvedSwaDeploymentToken;issecret=true]${TOKEN}"
+
+          - download: current
+            artifact: 'drop-webapp'
+            displayName: 'Baixar pacote ZIP do frontend'
+
+          - task: ExtractFiles@1
+            displayName: 'Extrair bundle SPA para deploy no Static Web App'
+            inputs:
+              archiveFilePatterns: '$(Pipeline.Workspace)/drop-webapp/kinkconsentmanager-ui-$(Build.BuildId).zip'
+              destinationFolder: '$(Pipeline.Workspace)/swa-app'
+              cleanDestinationFolder: true
+              overwriteExistingFiles: true
+
+          - task: CmdLine@2
+            displayName: 'Validar saída extraída (index.html e staticwebapp.config.json)'
+            inputs:
+              script: |
+                test -f "$(Pipeline.Workspace)/swa-app/index.html" || { echo "ERRO: index.html não encontrado em $(Pipeline.Workspace)/swa-app"; exit 1; }
+                test -f "$(Pipeline.Workspace)/swa-app/staticwebapp.config.json" || { echo "ERRO: staticwebapp.config.json não encontrado em $(Pipeline.Workspace)/swa-app"; exit 1; }
+                ls -lh "$(Pipeline.Workspace)/swa-app"
+
+          - task: AzureStaticWebApp@0
+            displayName: 'Deploy no Azure Static Web App ($(azureStaticWebAppName))'
+            inputs:
+              cwd: '$(Pipeline.Workspace)'
+              app_location: 'swa-app'
+              api_location: ''
+              output_location: ''
+              skip_app_build: true
+              skip_api_build: true
+              azure_static_web_apps_api_token: '$(resolvedSwaDeploymentToken)'
+
+          - task: CmdLine@2
+            displayName: 'Smoke test pós-deploy HTTPS (Static Web App)'
+            condition: and(succeeded(), eq(lower(variables['enableFrontendPostDeploySmokeTest']), 'true'))
+            continueOnError: true
+            inputs:
+              script: |
+                URL="${AZURE_STATIC_WEBAPP_URL:-$(azureStaticWebAppUrl)}"
+                if [ -z "$URL" ]; then
+                  echo "Aviso: azureStaticWebAppUrl/AZURE_STATIC_WEBAPP_URL não informado; smoke test ignorado."
+                  exit 0
+                fi
                 echo "Verificando disponibilidade em $URL ..."
                 curl -fsS --retry 3 --retry-delay 5 -o /dev/null "$URL"
 
