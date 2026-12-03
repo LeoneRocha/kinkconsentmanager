@@ -49,6 +49,7 @@ public interface IAuthenticationService
     /// <summary>Troca a senha definitiva usando a senha temporária e revoga todos os refresh tokens.</summary>
     Task<ServiceResponse<bool>> ResetPasswordWithTemporaryAsync(
         ResetPasswordWithTemporaryRequestDto request,
+        string? remoteIp = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Obtém os dados cadastrais do usuário autenticado.</summary>

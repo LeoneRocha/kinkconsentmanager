@@ -9,7 +9,10 @@ namespace KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 /// Comando CQRS para troca de senha usando a senha temporária enviada por e-mail.
 /// </summary>
 /// <param name="Request">Dados de entrada da operação.</param>
-public sealed record ResetPasswordWithTemporaryCommand(ResetPasswordWithTemporaryRequestDto Request) : ICommand<bool>;
+/// <param name="RemoteIp">Endereço IP de origem do cliente, quando disponível.</param>
+public sealed record ResetPasswordWithTemporaryCommand(
+    ResetPasswordWithTemporaryRequestDto Request,
+    string? RemoteIp = null) : ICommand<bool>;
 
 /// <summary>
 /// Handler responsável por executar <see cref="ResetPasswordWithTemporaryCommand"/> via <see cref="IAuthenticationService"/>.
@@ -33,6 +36,6 @@ public sealed class ResetPasswordWithTemporaryCommandHandler : ICommandHandler<R
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return _authenticationService.ResetPasswordWithTemporaryAsync(command.Request, cancellationToken);
+        return _authenticationService.ResetPasswordWithTemporaryAsync(command.Request, command.RemoteIp, cancellationToken);
     }
 }

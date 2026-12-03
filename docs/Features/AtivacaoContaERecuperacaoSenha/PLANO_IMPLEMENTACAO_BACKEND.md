@@ -4,12 +4,12 @@
 **Documento:** Plano Técnico Backend (.NET 10 + SmartCoreHub.Core.SDK + EF Core 9 / Supabase)  
 **Versão:** 1.1  
 **Data:** 1 de Dezembro de 2026  
-**Status:** Backend B0–B4 implementado (NUnit 257 Core + 48 API); B5 Ops pendente  
+**Status:** Backend B0–B4 implementado (NUnit 315 Core + 48 API); B5 Ops pendente  
 **SDK:** `SmartCoreHub.Core.SDK` **`20261202.1548.0`** (`Directory.Packages.props`)  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Plano Frontend Vinculado:** [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md)  
 **Guia SDK E-mail:** [01-GUIA-DESENVOLVEDOR-E-IA-SDK-CLIENT.md](file:///c:/git/SmartCoreHub/Documentation/SmartCoreHub_Core_SDK/01-GUIA-DESENVOLVEDOR-E-IA-SDK-CLIENT.md)  
-**Templates:** `kcm_UserRegisteredWelcome` · `kcm_UserPasswordRecovery` ([`tamplateemail/`](../../../tamplateemail/README.md))  
+**Templates:** `kcm_UserRegisteredWelcome` · `kcm_UserPasswordRecovery` · `kcm_PasswordChangedConfirmation` ([`tamplateemail/`](../../../tamplateemail/README.md))  
 
 ---
 
@@ -61,7 +61,7 @@ flowchart TD
 
 1. **Options (bind por seção):**
    - `AccountActivationOptions`: `LinkExpirationHours` (default 24), `FrontendActivationPath`, `TemplateKey`.
-   - `PasswordRecoveryOptions`: `TemporaryPasswordExpirationMinutes` (default 30), `TemporaryPasswordLength` (default 16), `TemplateKey`.
+   - `PasswordRecoveryOptions`: `TemporaryPasswordExpirationMinutes` (default 30), `TemporaryPasswordLength` (default 16), `TemplateKey`, `PasswordChangedTemplateKey` (default `kcm_PasswordChangedConfirmation`), `SupportEmail` (default `support@kinkconsentmanager.local`).
    - `ApplicationUrlsOptions`: `FrontendPublicBaseUrl` (obrigatório em produção).
 2. **DTOs de request** conforme levantamento (`ActivateAccountRequestDto`, `ResendActivationRequestDto`, `ForgotPasswordRequestDto`, `ResetPasswordWithTemporaryRequestDto`).
 3. **MessageKeys** novas em `AuthenticationMessageKeys` + entradas `AuthMessages.resx` / `AuthMessages.pt-BR.resx`.
@@ -87,8 +87,9 @@ flowchart TD
    - Caso contrário → `NullNotificationDispatchClient` (boot seguro em testes/dev sem SCH).
    - **Contorno SDK `20261202.1548.0` (PR 175 no `nuget.org`):** `NotificationDispatchClient` expõe dois construtores públicos sem `[ActivatorUtilitiesConstructor]`; após o extension do SDK, re-registrar o client com factory no construtor de 3 args (`HttpClient` nomeado + options + `ICryptoService`) para evitar “Multiple constructors” no `IHttpClientFactory`. *(O PR 176 no SmartCoreHub adicionou `[ActivatorUtilitiesConstructor]` e renomeou `BaseUrl` → `ServiceEndpointUrl`, mas ainda aguarda publicação de uma versão > `20261202.1548.0` no NuGet.)*
 2. **`AccountEmailDispatchService`:**
-   - `SendActivationAsync` → `templateKey = kcm_UserRegisteredWelcome` (`AppName`, `UserName`, `ActivationUrl`, `ExpiryMinutes`).
-   - `SendTemporaryPasswordAsync` → `templateKey = kcm_UserPasswordRecovery` (`AppName`, `Login`, `SenhaTemporaria`, `UrlLogin`).
+   - `SendActivationAsync` → `templateKey = kcm_UserRegisteredWelcome` (`AppName`, `UserName`, `ActivationUrl`, `ExpiryMinutes`, `ExpiryLabel`).
+   - `SendTemporaryPasswordAsync` → `templateKey = kcm_UserPasswordRecovery` (`AppName`, `Login`, `SenhaTemporaria`, `UrlLogin`, `ExpiryMinutes`, `ExpiryLabel`).
+   - `SendPasswordChangedConfirmationAsync` → `templateKey = kcm_PasswordChangedConfirmation` (`AppName`, `Year`, `UserName`, `ChangedAt`, `IpAddress`, `SupportEmail`) — usado somente na conclusão de `ResetPasswordWithTemporaryAsync` (sem depender de `FrontendPublicBaseUrl`).
    - Monta `ActivationUrl = trim(FrontendPublicBaseUrl) + path + "?token=" + UrlEncode(rawToken)`; `UrlLogin = FrontendPublicBaseUrl + /signin`.
    - Chama `EnqueueEmailAsync` com `protection` alinhado ao ambiente (`Plain` em dev; `ApplicationCipher` em prod quando configurado).
    - Trata `ServiceResponse.Success == false` sem relançar body sensível.
@@ -110,7 +111,7 @@ flowchart TD
    - `ActivateAccountAsync`
    - `ResendActivationAsync` (resposta sempre genérica)
    - `ForgotPasswordAsync` (resposta sempre genérica; envio só conta ativa)
-   - `ResetPasswordWithTemporaryAsync` (valida temp + política + confirmação; revoga refresh tokens)
+   - `ResetPasswordWithTemporaryAsync` (valida temp + política + confirmação; revoga refresh tokens; enfileira confirmação `kcm_PasswordChangedConfirmation` sem falhar o reset caso o despacho falhe)
 4. **Validators FluentValidation** dedicados para cada DTO novo; reutilizar `PasswordValidator` na nova senha.
 5. **CQRS:** um Command por endpoint + handlers delgados delegando ao `IAuthenticationService`.
 6. **Dependencies:** estender `AuthenticationServiceDependencies` / collections para Options, email dispatch e geradores (evitar construtor com excesso de parâmetros — padrão Sonar já usado no projeto).
@@ -141,7 +142,7 @@ Endpoints `[AllowAnonymous]` em `AuthController` (ou controller dedicado `Accoun
 
 ### 3.6. Onda 5 — Operação
 
-1. Cadastrar templates `kcm_UserRegisteredWelcome` e `kcm_UserPasswordRecovery` no SmartCoreHub a partir de [`tamplateemail/`](../../../tamplateemail/README.md) (ApiKey com escopo notificações read+write).
+1. Cadastrar templates `kcm_UserRegisteredWelcome`, `kcm_UserPasswordRecovery` e `kcm_PasswordChangedConfirmation` no SmartCoreHub a partir de [`tamplateemail/`](../../../tamplateemail/README.md) (ApiKey com escopo notificações read+write).
 2. Configurar App Settings listadas no levantamento / `GUIA_VARIAVEIS_APP_SERVICE.md` §4.6.1.
 3. `dotnet ef database update` via Direct Connection `5432` (migration `AddAccountActivationAndPasswordRecovery`).
 4. Smoke: register → e-mail → activate → login; forgot → e-mail → reset → login.
@@ -180,6 +181,7 @@ public async Task<ServiceResponse<bool>> ResetPasswordWithTemporaryAsync(
 
     await _userKinkRepository.UpdateAsync(user, cancellationToken);
     await _refreshTokenRepository.RevokeAllActiveByUserKinkIdAsync(user.Id, cancellationToken);
+    await DispatchPasswordChangedConfirmationEmailAsync(plainEmail, user.Login, utcNow, remoteIp, user.Id, cancellationToken);
 
     return ServiceResponse<bool>.Ok(true, /* PasswordResetSuccessful */);
 }

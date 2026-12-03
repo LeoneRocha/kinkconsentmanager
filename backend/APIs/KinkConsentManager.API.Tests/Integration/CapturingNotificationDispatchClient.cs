@@ -53,6 +53,12 @@ public sealed class CapturingNotificationDispatchClient : INotificationDispatchC
                 && string.Equals(c.Recipient, email, StringComparison.OrdinalIgnoreCase))
             ?.Variables.GetValueOrDefault("SenhaTemporaria");
 
+    /// <summary>Obtém a última notificação de confirmação de alteração de senha enviada ao e-mail informado.</summary>
+    public CapturedNotification? GetLatestPasswordChangedConfirmation(string email) =>
+        Calls.LastOrDefault(c =>
+            c.TemplateKey == "kcm_PasswordChangedConfirmation"
+            && string.Equals(c.Recipient, email, StringComparison.OrdinalIgnoreCase));
+
     /// <inheritdoc />
     public Task<ServiceResponse<InboundNotificationDispatchResultDto>> EnqueueAsync(
         NotificationDispatchCall call,

@@ -163,7 +163,9 @@ public sealed class AuthController : BaseApiController
         [FromBody] ResetPasswordWithTemporaryRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        var response = await _dispatcher.SendAsync(new ResetPasswordWithTemporaryCommand(request), cancellationToken);
+        var response = await _dispatcher.SendAsync(
+            new ResetPasswordWithTemporaryCommand(request, GetApplicationIp()),
+            cancellationToken);
         return StatusCode(response.StatusCode, response);
     }
 

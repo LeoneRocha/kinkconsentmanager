@@ -44,7 +44,7 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
 | **Link expirado → reenvio explícito** | Se o usuário abrir o link e o token estiver expirado/ inválido, a UI mostra mensagem + botão **Reenviar link de ativação** (exige e-mail). |
 | **Login sem ativação → despacho de link** | Se as credenciais estiverem corretas, mas `IsActive == false`, a API responde `403` (`Auth.AccountPendingActivation`), **reenfileira** o e-mail de ativação (quando o identificador for e-mail ou quando houver e-mail no body auxiliar) e o frontend orienta a ativação/reenvio. |
 | **Recuperação por senha temporária (não por link de reset)** | `POST /api/v1/auth/password/forgot` recebe o e-mail; se existir usuário **ativo**, gera senha temporária alinhada à política `PasswordValidator`, grava **apenas o hash BCrypt** + `TemporaryPasswordExpiresAtUtc` (TTL de `PasswordRecovery:TemporaryPasswordExpirationMinutes`) e envia o plaintext **somente no e-mail**. |
-| **Troca com confirmação** | `POST /api/v1/auth/password/reset` exige `email` + `temporaryPassword` + `newPassword` + `confirmPassword`. Sucesso: atualiza `PasswordHash`, limpa campos de senha temporária, **revoga todos os refresh tokens** da conta. |
+| **Troca com confirmação** | `POST /api/v1/auth/password/reset` exige `email` + `temporaryPassword` + `newPassword` + `confirmPassword`. Sucesso: atualiza `PasswordHash`, limpa campos de senha temporária, **revoga todos os refresh tokens** da conta e enfileira o e-mail de confirmação (`kcm_PasswordChangedConfirmation`) via `INotificationDispatchClient`. |
 | **E-mail plaintext nunca persiste (LGPD)** | Continua válido o desenho atual: apenas `EmailHash` (SHA-256) em `UserKink`. O endereço em claro existe **só** no request (cadastro/forgot/resend) e nas variáveis enviadas ao `INotificationDispatchClient`. |
 | **Despacho via SmartCoreHub.Core.SDK** | Zero SMTP local. Usar `AddSmartCoreHubNotificationDispatch` + `INotificationDispatchClient.EnqueueEmailAsync` com `templateKey`, destinatário e variáveis em claro; header `X-Auth-Token` pelo SDK; **nunca** enviar `ApplicationId` no body. |
 | **Anti-enumeração na recuperação** | `password/forgot` sempre retorna a **mesma** resposta de sucesso genérica (`202`/`200` + `Auth.PasswordRecoveryAccepted`), independentemente de o e-mail existir. O envio só ocorre quando a conta existir e estiver ativa. |
@@ -106,7 +106,7 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
 | **RN-AE-10** | **Geração da senha temporária** | Gerador criptográfico produz senha que **passa** em `PasswordValidator`. Persistir `TemporaryPasswordHash` (BCrypt) e `TemporaryPasswordExpiresAtUtc = UtcNow + PasswordRecovery:TemporaryPasswordExpirationMinutes` (default sugerido **30**). Invalidar senha temporária anterior. **Não** alterar `PasswordHash` definitivo até o reset confirmado. |
 | **RN-AE-11** | **Senha temporária não autentica login normal** | `LoginAsync` continua validando apenas `PasswordHash`. A senha temporária é aceita **somente** em `password/reset`. |
 | **RN-AE-12** | **Confirmação de nova senha** | `newPassword` e `confirmPassword` devem coincidir e obedecer `PasswordValidator`. `temporaryPassword` deve casar com `TemporaryPasswordHash` e estar dentro da validade. |
-| **RN-AE-13** | **Pós-reset** | Atualiza `PasswordHash`, zera campos temporários, revoga **todos** os refresh tokens ativos (`RevokeAllActiveByUserKinkIdAsync`), retorna `200` (`Auth.PasswordResetSuccessful`). |
+| **RN-AE-13** | **Pós-reset** | Atualiza `PasswordHash`, zera campos temporários, revoga **todos** os refresh tokens ativos (`RevokeAllActiveByUserKinkIdAsync`), enfileira o e-mail de confirmação (`kcm_PasswordChangedConfirmation`) sem falhar a resposta caso o despacho falhe, e retorna `200` (`Auth.PasswordResetSuccessful`). |
 | **RN-AE-14** | **Expiração da senha temporária** | Se `UtcNow > TemporaryPasswordExpiresAtUtc` → `400`/`410` `Auth.TemporaryPasswordExpired` orientando novo forgot. |
 | **RN-AE-15** | **Rate limiting** | Endpoints `forgot`, `activate/resend`, `activate` e `login` (já sensível) devem estar sob política de rate limit (`PerformanceTuning` / atributo alinhado ao SDK) para mitigar flood de e-mails e brute-force de token. |
 | **RN-AE-16** | **Montagem de URL só com base configurada** | O backend monta `ActivationUrl` com `ApplicationUrls:FrontendPublicBaseUrl` + path de ativação. O frontend **nunca** depende do backend para a URL de forgot/reset das próprias telas (rotas locais), mas o link do e-mail é responsabilidade do backend. |
@@ -168,7 +168,9 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
   "PasswordRecovery": {
     "TemporaryPasswordExpirationMinutes": 30,
     "TemporaryPasswordLength": 16,
-    "TemplateKey": "kcm_UserPasswordRecovery"
+    "TemplateKey": "kcm_UserPasswordRecovery",
+    "PasswordChangedTemplateKey": "kcm_PasswordChangedConfirmation",
+    "SupportEmail": "support@kinkconsentmanager.local"
   },
   "SmartCoreHub": {
     "NotificationDispatch": {
@@ -192,7 +194,9 @@ A autenticação V2 já permite cadastro, login (login ou e-mail), JWT HS512 e r
 | `AccountActivation__TemplateKey` | Template no SmartCoreHub |
 | `PasswordRecovery__TemporaryPasswordExpirationMinutes` | Default `30` |
 | `PasswordRecovery__TemporaryPasswordLength` | Default `16` |
-| `PasswordRecovery__TemplateKey` | Template no SmartCoreHub |
+| `PasswordRecovery__TemplateKey` | Template de senha temporária no SmartCoreHub |
+| `PasswordRecovery__PasswordChangedTemplateKey` | Template de confirmação de alteração de senha no SmartCoreHub |
+| `PasswordRecovery__SupportEmail` | E-mail de suporte exibido no template `kcm_PasswordChangedConfirmation` |
 | `SmartCoreHub__NotificationDispatch__BaseUrl` | Host da API SmartCoreHub |
 | `SmartCoreHub__NotificationDispatch__ApiKey` | Segredo (`X-Auth-Token`) |
 | `SmartCoreHub__NotificationDispatch__CryptographyType` | `None` \| `AesGcm` \| … |
@@ -277,8 +281,9 @@ Fonte HTML: [`tamplateemail/README.md`](../../../tamplateemail/README.md).
 
 | TemplateKey | Arquivo | Variáveis |
 | :--- | :--- | :--- |
-| `kcm_UserRegisteredWelcome` | `01-UserRegisteredWelcome.pt-BR.html` | `AppName`, `UserName`, `ActivationUrl`, `ExpiryMinutes` |
-| `kcm_UserPasswordRecovery` | `09-UserPasswordRecovery.pt-BR.html` | `AppName`, `Login`, `SenhaTemporaria`, `UrlLogin` |
+| `kcm_UserRegisteredWelcome` | `01-UserRegisteredWelcome.pt-BR.html` | `AppName`, `Year`, `UserName`, `ActivationUrl`, `ExpiryLabel`, `ExpiryMinutes` |
+| `kcm_UserPasswordRecovery` | `09-UserPasswordRecovery.pt-BR.html` | `AppName`, `Year`, `Login`, `SenhaTemporaria`, `UrlLogin`, `ExpiryLabel`, `ExpiryMinutes` |
+| `kcm_PasswordChangedConfirmation` | `03-PasswordChangedConfirmation.pt-BR.html` | `AppName`, `Year`, `UserName`, `ChangedAt`, `IpAddress`, `SupportEmail` |
 
 ---
 
@@ -328,6 +333,7 @@ sequenceDiagram
     U->>FE: Temporária + nova + confirmação
     FE->>API: POST /auth/password/reset
     API->>DB: Novo PasswordHash; limpa temp; revoga refresh tokens
+    API->>SCH: EnqueueEmailAsync(kcm_PasswordChangedConfirmation)
     API-->>FE: 200 PasswordResetSuccessful
 ```
 
@@ -342,7 +348,7 @@ sequenceDiagram
 | **CA-AE-05** | Conta pendente + senha correta | Tenta login | `403` + reenvio/orientação; sem tokens |
 | **CA-AE-06** | Conta ativa | Forgot com e-mail certo | Resposta genérica + e-mail com temporária válida pelo TTL do appsettings |
 | **CA-AE-07** | E-mail inexistente | Forgot | Mesma resposta genérica; nenhum e-mail |
-| **CA-AE-08** | Temporária válida | Reset com nova senha + confirmação | Senha atualizada; temporária invalidada; sessões revogadas |
+| **CA-AE-08** | Temporária válida | Reset com nova senha + confirmação | Senha atualizada; temporária invalidada; sessões revogadas; e-mail de confirmação (`kcm_PasswordChangedConfirmation`) enfileirado |
 | **CA-AE-09** | Temporária expirada | Reset | Erro `TemporaryPasswordExpired`; orienta novo forgot |
 | **CA-AE-10** | Temporária vigente | Login normal com a temporária | `401 InvalidCredentials` (não autentica) |
 

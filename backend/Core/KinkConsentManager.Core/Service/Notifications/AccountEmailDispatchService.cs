@@ -10,13 +10,15 @@ using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 namespace KinkConsentManager.Core.Service.Notifications;
 
 /// <summary>
-/// Despacha e-mails de conta (ativação e senha temporária) via <see cref="INotificationDispatchClient"/>
+/// Despacha e-mails de conta (ativação, senha temporária e confirmação de alteração de senha) via <see cref="INotificationDispatchClient"/>
 /// (SmartCoreHub Notification Dispatch). Nunca registra e-mail, token, senha ou ApiKey em log.
 /// </summary>
 public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
 {
     /// <summary>Nome da aplicação exibido nos templates de e-mail.</summary>
     public const string AppName = "Kink Consent Manager";
+
+    private const string UnknownIpAddressFallback = "N/A";
 
     private readonly INotificationDispatchClient _notificationClient;
     private readonly AccountActivationOptions _activationOptions;
@@ -107,6 +109,44 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
         };
 
         return DispatchAsync(_recoveryOptions.TemplateKey, "password-recovery", email, variables, cultureCode, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<AccountEmailDispatchResult> SendPasswordChangedConfirmationAsync(
+        string email,
+        string login,
+        DateTime changedAtUtc,
+        string? ipAddress,
+        string? cultureCode,
+        CancellationToken cancellationToken = default)
+    {
+        var utcChangedAt = changedAtUtc.Kind == DateTimeKind.Utc
+            ? changedAtUtc
+            : changedAtUtc.ToUniversalTime();
+
+        var templateKey = string.IsNullOrWhiteSpace(_recoveryOptions.PasswordChangedTemplateKey)
+            ? PasswordRecoveryOptions.DefaultPasswordChangedTemplateKey
+            : _recoveryOptions.PasswordChangedTemplateKey.Trim();
+
+        var supportEmail = string.IsNullOrWhiteSpace(_recoveryOptions.SupportEmail)
+            ? PasswordRecoveryOptions.DefaultSupportEmail
+            : _recoveryOptions.SupportEmail.Trim();
+
+        var normalizedIp = string.IsNullOrWhiteSpace(ipAddress)
+            ? UnknownIpAddressFallback
+            : ipAddress.Trim();
+
+        var variables = new Dictionary<string, string?>
+        {
+            ["AppName"] = AppName,
+            ["Year"] = utcChangedAt.Year.ToString(CultureInfo.InvariantCulture),
+            ["UserName"] = login,
+            ["ChangedAt"] = utcChangedAt.ToString("O", CultureInfo.InvariantCulture),
+            ["IpAddress"] = normalizedIp,
+            ["SupportEmail"] = supportEmail
+        };
+
+        return DispatchAsync(templateKey, "password-changed", email, variables, cultureCode, cancellationToken);
     }
 
     private async Task<AccountEmailDispatchResult> DispatchAsync(

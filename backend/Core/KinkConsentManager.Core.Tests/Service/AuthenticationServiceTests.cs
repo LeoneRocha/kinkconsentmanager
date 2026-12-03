@@ -76,6 +76,10 @@ public sealed class AuthenticationServiceTests
             .Setup(d => d.SendTemporaryPasswordAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AccountEmailDispatchResult(true, 202));
+        _emailDispatchMock
+            .Setup(d => d.SendPasswordChangedConfirmationAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AccountEmailDispatchResult(true, 202));
         _activationTokenGenerator = new ActivationTokenGenerator();
 
         var services = new ServiceCollection();
@@ -754,10 +758,10 @@ public sealed class AuthenticationServiceTests
     }
 
     [Test]
-    public async Task ResetPasswordWithTemporaryAsync_WhenTemporaryPasswordIsValid_ShouldChangePasswordClearTemporaryAndRevokeSessions()
+    public async Task ResetPasswordWithTemporaryAsync_WhenTemporaryPasswordIsValid_ShouldChangePasswordClearTemporaryRevokeSessionsAndSendConfirmationEmail()
     {
         // Cenário: Reset com temporária válida, nova senha forte e confirmação igual.
-        // Objetivo: Atualizar PasswordHash, limpar temporária, revogar todos os refresh tokens e retornar 200.
+        // Objetivo: Atualizar PasswordHash, limpar temporária, revogar todos os refresh tokens, enviar e-mail de confirmação e retornar 200.
         var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         var hasher = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt);
         user.TemporaryPasswordHash = hasher.HashPassword("Temp@Password9");
@@ -765,8 +769,10 @@ public sealed class AuthenticationServiceTests
         _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
         _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
-        var response = await _sut.ResetPasswordWithTemporaryAsync(new ResetPasswordWithTemporaryRequestDto(
-            "alex@example.com", "Temp@Password9", "Brand@NewPass1", "Brand@NewPass1"));
+        var response = await _sut.ResetPasswordWithTemporaryAsync(
+            new ResetPasswordWithTemporaryRequestDto(
+                "alex@example.com", "Temp@Password9", "Brand@NewPass1", "Brand@NewPass1"),
+            remoteIp: "203.0.113.42");
 
         response.Success.Should().BeTrue();
         response.StatusCode.Should().Be(200);
@@ -778,13 +784,72 @@ public sealed class AuthenticationServiceTests
         _refreshTokenRepositoryMock.Verify(
             r => r.RevokeAllActiveByUserKinkIdAsync(5, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
             Times.Once);
+        _emailDispatchMock.Verify(
+            d => d.SendPasswordChangedConfirmationAsync(
+                "alex@example.com",
+                "Alex_Silva",
+                It.IsAny<DateTime>(),
+                "203.0.113.42",
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task ResetPasswordWithTemporaryAsync_WhenConfirmationEmailDispatchFailsOrThrows_ShouldStillReturn200()
+    {
+        // Cenário: Despacho do e-mail de confirmação falha (Success=false) ou lança exceção após a alteração persistida.
+        // Objetivo: Não falhar nem reverter a troca de senha concluída; retornar 200 PasswordResetSuccessful.
+        var hasher = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt);
+
+        var userFail = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
+        userFail.TemporaryPasswordHash = hasher.HashPassword("Temp@Password9");
+        userFail.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
+        _userRepositoryMock.Setup(r => r.GetByEmailAsync(new Email("alex@example.com"), It.IsAny<CancellationToken>())).ReturnsAsync(userFail);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(userFail, It.IsAny<CancellationToken>())).ReturnsAsync(userFail);
+        _emailDispatchMock
+            .Setup(d => d.SendPasswordChangedConfirmationAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AccountEmailDispatchResult(false, 503));
+
+        var failDispatchResponse = await _sut.ResetPasswordWithTemporaryAsync(
+            new ResetPasswordWithTemporaryRequestDto("alex@example.com", "Temp@Password9", "Brand@NewPass1", "Brand@NewPass1"));
+
+        failDispatchResponse.Success.Should().BeTrue();
+        failDispatchResponse.StatusCode.Should().Be(200);
+        failDispatchResponse.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordResetSuccessful);
+        hasher.VerifyPassword("Brand@NewPass1", userFail.PasswordHash).Should().BeTrue();
+        _refreshTokenRepositoryMock.Verify(
+            r => r.RevokeAllActiveByUserKinkIdAsync(5, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Once);
+
+        var userThrow = CreateActiveUser(id: 6, login: "Alex_Two", email: "alextwo@example.com", password: "Strong@Password1");
+        userThrow.TemporaryPasswordHash = hasher.HashPassword("Temp@Password9");
+        userThrow.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
+        _userRepositoryMock.Setup(r => r.GetByEmailAsync(new Email("alextwo@example.com"), It.IsAny<CancellationToken>())).ReturnsAsync(userThrow);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(userThrow, It.IsAny<CancellationToken>())).ReturnsAsync(userThrow);
+        _emailDispatchMock
+            .Setup(d => d.SendPasswordChangedConfirmationAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("dispatch boom"));
+
+        var throwDispatchResponse = await _sut.ResetPasswordWithTemporaryAsync(
+            new ResetPasswordWithTemporaryRequestDto("alextwo@example.com", "Temp@Password9", "Brand@NewPass2", "Brand@NewPass2"));
+
+        throwDispatchResponse.Success.Should().BeTrue();
+        throwDispatchResponse.StatusCode.Should().Be(200);
+        throwDispatchResponse.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordResetSuccessful);
+        hasher.VerifyPassword("Brand@NewPass2", userThrow.PasswordHash).Should().BeTrue();
+        _refreshTokenRepositoryMock.Verify(
+            r => r.RevokeAllActiveByUserKinkIdAsync(6, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Test]
     public async Task ResetPasswordWithTemporaryAsync_WhenTemporaryPasswordIsExpired_ShouldReturn400Expired()
     {
         // Cenário: Temporária correta porém expirada.
-        // Objetivo: 400 TemporaryPasswordExpired sem alterar a senha nem revogar sessões.
+        // Objetivo: 400 TemporaryPasswordExpired sem alterar a senha, sem revogar sessões e sem enviar confirmação.
         var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         var originalHash = user.PasswordHash;
         user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
@@ -801,13 +866,14 @@ public sealed class AuthenticationServiceTests
         _refreshTokenRepositoryMock.Verify(
             r => r.RevokeAllActiveByUserKinkIdAsync(It.IsAny<long>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        VerifyPasswordChangedConfirmationNeverSent();
     }
 
     [Test]
     public async Task ResetPasswordWithTemporaryAsync_WhenTemporaryPasswordIsWrongOrAccountIsUnknown_ShouldReturn400Invalid()
     {
         // Cenário: Temporária incorreta para conta existente e e-mail inexistente.
-        // Objetivo: Mesmo 400 TemporaryPasswordInvalid, sem enumerar e sem alterar dados.
+        // Objetivo: Mesmo 400 TemporaryPasswordInvalid, sem enumerar, sem alterar dados e sem enviar confirmação.
         var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
         user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
@@ -829,13 +895,14 @@ public sealed class AuthenticationServiceTests
         unknown.MessageKey.Should().Be(AuthenticationMessageKeys.TemporaryPasswordInvalid);
         user.TemporaryPasswordHash.Should().NotBeNull();
         _userRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
+        VerifyPasswordChangedConfirmationNeverSent();
     }
 
     [Test]
     public async Task ResetPasswordWithTemporaryAsync_WhenConfirmationDoesNotMatchOrPasswordIsWeak_ShouldReturn400Validation()
     {
         // Cenário: Confirmação divergente e nova senha fraca.
-        // Objetivo: 400 de validação antes de qualquer acesso ao repositório.
+        // Objetivo: 400 de validação antes de qualquer acesso ao repositório e sem enviar confirmação.
         var response = await _sut.ResetPasswordWithTemporaryAsync(new ResetPasswordWithTemporaryRequestDto(
             "alex@example.com", "Temp@Password9", "weak", "different"));
 
@@ -844,6 +911,7 @@ public sealed class AuthenticationServiceTests
         response.MessageKey.Should().Be(ValidationMessageKeys.Failed);
         response.Errors.Should().NotBeEmpty();
         _userRepositoryMock.Verify(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()), Times.Never);
+        VerifyPasswordChangedConfirmationNeverSent();
     }
 
     [Test]
@@ -1146,6 +1214,12 @@ public sealed class AuthenticationServiceTests
         _emailDispatchMock.Verify(
             d => d.SendActivationAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+
+    private void VerifyPasswordChangedConfirmationNeverSent() =>
+        _emailDispatchMock.Verify(
+            d => d.SendPasswordChangedConfirmationAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
             Times.Never);
 
     private static UserKink CreateActiveUser(long id, string login, string email, string password)

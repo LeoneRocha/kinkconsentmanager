@@ -427,12 +427,15 @@ public sealed class AuthControllerTests
     public async Task ResetPassword_WhenDispatcherReturns200_ShouldReturn200()
     {
         // Cenário: Troca de senha com senha temporária válida; dispatcher retorna 200.
-        // Objetivo: Verificar que AuthController.ResetPassword despacha ResetPasswordWithTemporaryCommand e retorna HTTP 200.
+        // Objetivo: Verificar que AuthController.ResetPassword despacha ResetPasswordWithTemporaryCommand com o IP do cliente e retorna HTTP 200.
+        const string clientIp = "203.0.113.55";
+        _controller.ControllerContext.HttpContext.Connection.RemoteIpAddress = IPAddress.Parse(clientIp);
+
         var request = new ResetPasswordWithTemporaryRequestDto(
             "alex@example.com", "Temp!Pass123", "N3w!Password99", "N3w!Password99");
         _dispatcherMock
             .Setup(d => d.SendAsync(
-                It.Is<ResetPasswordWithTemporaryCommand>(c => c.Request == request),
+                It.Is<ResetPasswordWithTemporaryCommand>(c => c.Request == request && c.RemoteIp == clientIp),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResponse<bool>.Ok(
                 true, "Reset.", AuthenticationMessageKeys.PasswordResetSuccessful, StatusCodes.Status200OK));

@@ -509,6 +509,7 @@ public sealed class AuthApiIntegrationTests
         var wrongTemporaryBody = await wrongTemporaryReset.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
         wrongTemporaryReset.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         wrongTemporaryBody!.MessageKey.Should().Be(AuthenticationMessageKeys.TemporaryPasswordInvalid);
+        _factory.Notifications.GetLatestPasswordChangedConfirmation(email).Should().BeNull();
 
         var resetResponse = await _client.PostAsJsonAsync(
             "/api/v1/auth/password/reset",
@@ -516,6 +517,19 @@ public sealed class AuthApiIntegrationTests
         var resetBody = await resetResponse.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
         resetResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         resetBody!.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordResetSuccessful);
+
+        var confirmation = _factory.Notifications.GetLatestPasswordChangedConfirmation(email);
+        confirmation.Should().NotBeNull();
+        confirmation!.Variables["AppName"].Should().Be("Kink Consent Manager");
+        confirmation.Variables["UserName"].Should().Be(login);
+        confirmation.Variables["Year"].Should().Be(DateTime.UtcNow.Year.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        DateTime.TryParse(
+            confirmation.Variables["ChangedAt"],
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal,
+            out _).Should().BeTrue();
+        confirmation.Variables["IpAddress"].Should().NotBeNullOrWhiteSpace();
+        confirmation.Variables["SupportEmail"].Should().Be("support@kinkconsentmanager.local");
 
         var reuseTemporaryReset = await _client.PostAsJsonAsync(
             "/api/v1/auth/password/reset",

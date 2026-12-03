@@ -78,8 +78,10 @@ public sealed class DependencyInjectionGraphTests
             sp.GetRequiredService<ITemporaryPasswordGenerator>().Should().NotBeNull();
             sp.GetRequiredService<IOptions<AccountActivationOptions>>().Value.TemplateKey
                 .Should().Be("kcm_UserRegisteredWelcome");
-            sp.GetRequiredService<IOptions<PasswordRecoveryOptions>>().Value.TemplateKey
-                .Should().Be("kcm_UserPasswordRecovery");
+            var passwordRecoveryOptions = sp.GetRequiredService<IOptions<PasswordRecoveryOptions>>().Value;
+            passwordRecoveryOptions.TemplateKey.Should().Be("kcm_UserPasswordRecovery");
+            passwordRecoveryOptions.PasswordChangedTemplateKey.Should().Be("kcm_PasswordChangedConfirmation");
+            passwordRecoveryOptions.SupportEmail.Should().Be("support@kinkconsentmanager.local");
             sp.GetRequiredService<INotificationDispatchClient>().Should().BeOfType<NullNotificationDispatchClient>();
             sp.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>().Should().NotBeNull();
         }

@@ -167,6 +167,7 @@ public sealed partial class AuthenticationService
     /// <inheritdoc />
     public async Task<ServiceResponse<bool>> ResetPasswordWithTemporaryAsync(
         ResetPasswordWithTemporaryRequestDto request,
+        string? remoteIp = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -179,7 +180,8 @@ public sealed partial class AuthenticationService
                 return await BuildValidationErrorResponseAsync<bool>(validationResult.Errors, cancellationToken);
             }
 
-            var user = await _userKinkRepository.GetByEmailAsync(new Email(request.Email.Trim()), cancellationToken);
+            var plainEmail = request.Email.Trim();
+            var user = await _userKinkRepository.GetByEmailAsync(new Email(plainEmail), cancellationToken);
             if (user is null || !user.IsActive || string.IsNullOrEmpty(user.TemporaryPasswordHash))
             {
                 return BuildTemporaryPasswordInvalidResponse();
@@ -206,6 +208,13 @@ public sealed partial class AuthenticationService
 
             await _userKinkRepository.UpdateAsync(user, cancellationToken);
             await _refreshTokenRepository.RevokeAllActiveByUserKinkIdAsync(user.Id, utcNow, cancellationToken);
+            await DispatchPasswordChangedConfirmationEmailAsync(
+                plainEmail,
+                user.Login,
+                utcNow,
+                remoteIp,
+                user.Id,
+                cancellationToken);
 
             _logger.LogInfo("Password reset completed for UserKinkId {UserKinkId}. All sessions revoked.", user.Id);
 
@@ -385,6 +394,44 @@ public sealed partial class AuthenticationService
             _logger.LogWarning(
                 "Activation e-mail could not be queued. MessageKey {MessageKey}.",
                 AuthenticationMessageKeys.ActivationEmailDispatchFailed);
+        }
+    }
+
+    private async Task DispatchPasswordChangedConfirmationEmailAsync(
+        string plainEmail,
+        string login,
+        DateTime changedAtUtc,
+        string? remoteIp,
+        long userKinkId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _account.EmailDispatch.SendPasswordChangedConfirmationAsync(
+                plainEmail,
+                login,
+                changedAtUtc,
+                remoteIp,
+                CurrentCultureCode(),
+                cancellationToken);
+
+            if (!result.Success)
+            {
+                _logger.LogWarning(
+                    "Password changed confirmation e-mail could not be queued for UserKinkId {UserKinkId}.",
+                    userKinkId);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Error dispatching password changed confirmation e-mail for UserKinkId {UserKinkId}.",
+                userKinkId);
         }
     }
 

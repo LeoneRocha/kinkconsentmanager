@@ -10,7 +10,7 @@
 - [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 - [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
 - [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md)  
-- Templates HTML: [`tamplateemail/`](../../../tamplateemail/README.md) (`kcm_UserRegisteredWelcome`, `kcm_UserPasswordRecovery`)  
+- Templates HTML: [`tamplateemail/`](../../../tamplateemail/README.md) (`kcm_UserRegisteredWelcome`, `kcm_UserPasswordRecovery`, `kcm_PasswordChangedConfirmation`)  
 
 ---
 
@@ -50,7 +50,7 @@ flowchart LR
 | **B1 — Persistência** | `UserKink`, Fluent API, Migration, Repositório | 4 | 4 | ✅ Concluído |
 | **B2 — Notification Dispatch** | DI SDK `20261202.1548.0`, dispatch, geradores | 4 | 4 | ✅ Concluído |
 | **B3 — Domínio Auth** | Register/Login + Activate/Resend/Forgot/Reset + Validators + CQRS | 6 | 6 | ✅ Concluído |
-| **B4 — API & Testes Backend** | `AuthController`, unit + integration NUnit (**257** Core + **48** API) | 4 | 4 | ✅ Concluído |
+| **B4 — API & Testes Backend** | `AuthController`, unit + integration NUnit (**315** Core + **48** API) | 4 | 4 | ✅ Concluído |
 | **B5 — Operação Backend** | Templates SCH, App Settings, `ef database update` | 3 | 0 | ⬜ Pendente |
 | **F0 — Models, Rotas & i18n** | TS models, `APP_ROUTE_*`, dicionários (`check:i18n` OK) | 3 | 3 | ✅ Concluído |
 | **F1 — AuthService & Interceptor** | Métodos HTTP + allowlist pública | 3 | 3 | ✅ Concluído |
@@ -84,7 +84,7 @@ flowchart LR
 ### Backend — Onda B2: SmartCoreHub Notification Dispatch
 
 - [x] **AE-B2.1** — Registrar `AddSmartCoreHubNotificationDispatch` (SDK `20261202.1548.0`) + fallback `NullNotificationDispatchClient` sem `BaseUrl`/`ApiKey`; contorno DI dos 2 construtores do client (PR 176 com `[ActivatorUtilitiesConstructor]` e `ServiceEndpointUrl` aguarda publicação no NuGet)
-- [x] **AE-B2.2** — Implementar `IAccountEmailDispatchService` / `AccountEmailDispatchService` (`EnqueueEmailAsync` com `kcm_UserRegisteredWelcome` / `kcm_UserPasswordRecovery`)
+- [x] **AE-B2.2** — Implementar `IAccountEmailDispatchService` / `AccountEmailDispatchService` (`EnqueueEmailAsync` com `kcm_UserRegisteredWelcome` / `kcm_UserPasswordRecovery` / `kcm_PasswordChangedConfirmation`)
 - [x] **AE-B2.3** — Implementar gerador de token de ativação (Base64URL) + hash SHA-256
 - [x] **AE-B2.4** — Implementar gerador de senha temporária compatível com `PasswordValidator`
 
@@ -93,20 +93,20 @@ flowchart LR
 - [x] **AE-B3.1** — Alterar `RegisterAsync` → `IsActive=false` + token + e-mail + conflito pendente
 - [x] **AE-B3.2** — Alterar `LoginAsync` → `403 AccountPendingActivation` após senha válida
 - [x] **AE-B3.3** — Implementar `ActivateAccountAsync` e `ResendActivationAsync`
-- [x] **AE-B3.4** — Implementar `ForgotPasswordAsync` e `ResetPasswordWithTemporaryAsync` (revoga refresh tokens)
+- [x] **AE-B3.4** — Implementar `ForgotPasswordAsync` e `ResetPasswordWithTemporaryAsync` (revoga refresh tokens e envia confirmação `kcm_PasswordChangedConfirmation`)
 - [x] **AE-B3.5** — Criar/registrar FluentValidators dos novos DTOs (`IValidationMessageService`)
 - [x] **AE-B3.6** — Criar Commands CQRS + handlers e estender `Authentication*Dependencies`
 
 ### Backend — Onda B4: API & Testes
 
 - [x] **AE-B4.1** — Expor endpoints em `AuthController` (`activate`, `activate/resend`, `password/forgot`, `password/reset`)
-- [x] **AE-B4.2** — Testes unitários Core (`AuthenticationServiceTests` + dispatch mockado) — **257** aprovados
+- [x] **AE-B4.2** — Testes unitários Core (`AuthenticationServiceTests` + dispatch mockado) — **315** aprovados
 - [x] **AE-B4.3** — Testes de controller (`AuthControllerTests`)
 - [x] **AE-B4.4** — Testes de integração HTTP (`AuthApiIntegrationTests`) — **48** API aprovados
 
 ### Backend — Onda B5: Operação
 
-- [ ] **AE-B5.1** — Garantir templates SmartCoreHub `kcm_UserRegisteredWelcome` e `kcm_UserPasswordRecovery` (HTML em `tamplateemail/`) + ApiKey read/write
+- [ ] **AE-B5.1** — Garantir templates SmartCoreHub `kcm_UserRegisteredWelcome`, `kcm_UserPasswordRecovery` e `kcm_PasswordChangedConfirmation` (HTML em `tamplateemail/`) + ApiKey read/write
 - [ ] **AE-B5.2** — Configurar App Settings / User Secrets (`SmartCoreHub__NotificationDispatch__*`, `ApplicationUrls__FrontendPublicBaseUrl`, TTLs)
 - [ ] **AE-B5.3** — Aplicar Migration no Supabase (Direct Connection `5432`) e smoke API
 
@@ -146,7 +146,7 @@ flowchart LR
 ### Integração Final
 
 - [ ] **AE-INT.1** — E2E manual: cadastro → e-mail → ativação → login
-- [ ] **AE-INT.2** — E2E manual: forgot → e-mail temporária → reset → login; validar expiração TTL appsettings
+- [ ] **AE-INT.2** — E2E manual: forgot → e-mail temporária → reset → e-mail de confirmação de senha alterada (`kcm_PasswordChangedConfirmation`) → login; validar expiração TTL appsettings
 - [ ] **AE-INT.3** — Atualizar este checklist para 100% e mover pasta para `docs/Features/Feito/AtivacaoContaERecuperacaoSenha/` ao concluir
 
 ---
@@ -175,3 +175,4 @@ flowchart LR
 | 2026-12-01 | Frontend implementado | Ondas F0–F3; rotas `/auth/*`; `check:i18n` OK; F4 tsc/jest/build pendentes |
 | 2026-12-01 | Docs alinhados | TemplateKeys `tamplateemail/`; checklist ~81% |
 | 2026-12-02 | SDK atualizado (`20261202.1548.0`) | `SmartCoreHub.Core.SDK` `20261201.527.0` → **`20261202.1548.0`** (PR 175); `BaseUrl` e contorno DI mantidos (PR 176 ainda não publicado no `nuget.org`); `GUIA_VARIAVEIS_APP_SERVICE.md` atualizado |
+| 2026-12-03 | Confirmação de senha alterada | Envio do e-mail `kcm_PasswordChangedConfirmation` ao concluir `ResetPasswordWithTemporaryAsync` (`POST /api/v1/auth/password/reset`), propagando `RemoteIp`; NUnit **315** Core + **48** API aprovados |

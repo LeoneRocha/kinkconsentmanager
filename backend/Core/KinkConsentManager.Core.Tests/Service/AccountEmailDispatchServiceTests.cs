@@ -112,6 +112,147 @@ public sealed class AccountEmailDispatchServiceTests
         captured["ExpiryLabel"].Should().Be("30 minutos");
     }
 
+    [Test]
+    public async Task SendPasswordChangedConfirmationAsync_ShouldEnqueueConfirmationTemplateEvenWithoutFrontendBaseUrl()
+    {
+        // Cenário: Envio de confirmação de alteração de senha com FrontendPublicBaseUrl vazio (template não usa links do frontend).
+        // Objetivo: TemplateKey kcm_PasswordChangedConfirmation, variáveis AppName/Year/UserName/ChangedAt/IpAddress/SupportEmail e cultura repassada.
+        IReadOnlyDictionary<string, string?>? captured = null;
+        string? capturedTemplate = null;
+        string? capturedRecipient = null;
+        string? capturedCulture = null;
+        _clientMock
+            .Setup(c => c.EnqueueEmailAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<IReadOnlyDictionary<string, string?>>(),
+                It.IsAny<EInboundValueProtection>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<string, string, IReadOnlyDictionary<string, string?>, EInboundValueProtection, string?, CancellationToken>(
+                (template, recipient, variables, _, culture, _) =>
+                {
+                    capturedTemplate = template;
+                    capturedRecipient = recipient;
+                    captured = variables;
+                    capturedCulture = culture;
+                })
+            .ReturnsAsync(ServiceResponse<InboundNotificationDispatchResultDto>.Ok(
+                new InboundNotificationDispatchResultDto { MessageId = "m-2", GatewaySuccess = true },
+                "queued",
+                "ok",
+                202));
+
+        var sut = CreateSut(baseUrl: string.Empty);
+        var changedAtUtc = new DateTime(2026, 12, 3, 22, 15, 30, DateTimeKind.Utc);
+
+        var result = await sut.SendPasswordChangedConfirmationAsync(
+            "alex@example.com",
+            "Alex_Silva",
+            changedAtUtc,
+            "203.0.113.10",
+            "pt-BR");
+
+        result.Success.Should().BeTrue();
+        capturedTemplate.Should().Be("kcm_PasswordChangedConfirmation");
+        capturedRecipient.Should().Be("alex@example.com");
+        capturedCulture.Should().Be("pt-BR");
+        captured.Should().NotBeNull();
+        captured!["AppName"].Should().Be("Kink Consent Manager");
+        captured["Year"].Should().Be("2026");
+        captured["UserName"].Should().Be("Alex_Silva");
+        captured["ChangedAt"].Should().Be("2026-12-03T22:15:30.0000000Z");
+        captured["IpAddress"].Should().Be("203.0.113.10");
+        captured["SupportEmail"].Should().Be("support@kinkconsentmanager.local");
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("   ")]
+    public async Task SendPasswordChangedConfirmationAsync_WhenIpAddressIsMissing_ShouldFallbackToNA(string? ipAddress)
+    {
+        // Cenário: Alteração de senha sem IP remoto identificável.
+        // Objetivo: Preencher IpAddress com fallback "N/A".
+        IReadOnlyDictionary<string, string?>? captured = null;
+        _clientMock
+            .Setup(c => c.EnqueueEmailAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<IReadOnlyDictionary<string, string?>>(),
+                It.IsAny<EInboundValueProtection>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<string, string, IReadOnlyDictionary<string, string?>, EInboundValueProtection, string?, CancellationToken>(
+                (_, _, variables, _, _, _) => captured = variables)
+            .ReturnsAsync(ServiceResponse<InboundNotificationDispatchResultDto>.Ok(
+                new InboundNotificationDispatchResultDto(),
+                "queued",
+                "ok",
+                202));
+
+        var sut = CreateSut(baseUrl: "https://app.example.com");
+
+        var result = await sut.SendPasswordChangedConfirmationAsync(
+            "alex@example.com",
+            "Alex_Silva",
+            DateTime.UtcNow,
+            ipAddress,
+            "en-US");
+
+        result.Success.Should().BeTrue();
+        captured.Should().NotBeNull();
+        captured!["IpAddress"].Should().Be("N/A");
+    }
+
+    [Test]
+    public async Task SendPasswordChangedConfirmationAsync_WhenClientFailsOrThrows_ShouldReturnFailureWithoutLoggingRecipient()
+    {
+        // Cenário: Client retorna falha 503 ou lança exceção no envio da confirmação de alteração de senha.
+        // Objetivo: Retornar Success=false sem lançar exceção e sem registrar o e-mail em log.
+        _clientMock
+            .Setup(c => c.EnqueueEmailAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<IReadOnlyDictionary<string, string?>>(),
+                It.IsAny<EInboundValueProtection>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<InboundNotificationDispatchResultDto>.Fail("Some.Key", 503));
+
+        var sut = CreateSut(baseUrl: "https://app.example.com");
+
+        var failResult = await sut.SendPasswordChangedConfirmationAsync(
+            "secret-reset@example.com",
+            "Alex_Silva",
+            DateTime.UtcNow,
+            "203.0.113.10",
+            "pt-BR");
+
+        failResult.Success.Should().BeFalse();
+        failResult.StatusCode.Should().Be(503);
+        AssertNothingSensitiveWasLogged("secret-reset@example.com");
+
+        _clientMock
+            .Setup(c => c.EnqueueEmailAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<IReadOnlyDictionary<string, string?>>(),
+                It.IsAny<EInboundValueProtection>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new HttpRequestException("boom"));
+
+        var throwResult = await sut.SendPasswordChangedConfirmationAsync(
+            "secret-reset@example.com",
+            "Alex_Silva",
+            DateTime.UtcNow,
+            "203.0.113.10",
+            "pt-BR");
+
+        throwResult.Success.Should().BeFalse();
+        AssertNothingSensitiveWasLogged("secret-reset@example.com");
+    }
+
     [TestCase(1, "pt-BR", "1 minuto")]
     [TestCase(30, "pt-BR", "30 minutos")]
     [TestCase(45, "es-ES", "45 minutos")]
