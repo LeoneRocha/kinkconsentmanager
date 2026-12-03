@@ -1,3 +1,0 @@
-﻿TemplateKey: kcm_LeadContactConfirmation_SMS
-Canal: SMS
-{{AppName}}: Ola {{LeadName}}, recebemos sua mensagem. Entraremos em contato em breve em {{LeadEmail}}.
