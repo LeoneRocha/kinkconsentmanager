@@ -1,0 +1,30 @@
+{
+  "ui": {
+    "modePickerTitle": "How would you like to fill out the checklist?",
+    "modePickerSubtitle": "Choose the layout that best fits your pace. Browse modes with the side arrows or the numbered buttons below; you can switch anytime without losing your answers.",
+    "modePickerHowToFillLabel": "How to fill",
+    "modePickerStartButton": "Start in this mode",
+    "modePickerContinueButton": "Continue in this mode",
+    "modePickerExistingProgress": "Saved local progress found",
+    "modePickerStepperBadge": "Step-by-step",
+    "modePickerStepperDesc": "Move one category at a time with a visual step rail and completion validation.",
+    "modePickerStepperHow": "Answer all items in the current step, advance through categories, and review everything in Final Review before exporting.",
+    "modePickerClassicBadge": "Compact sheet",
+    "modePickerClassicDesc": "Traditional multi-column category blocks with color-coded circles side by side.",
+    "modePickerClassicHow": "Click directly on the color-coded circles (Giving / Receiving or single scale) to select or toggle each practice quickly.",
+    "modePickerFullBadge": "Single page",
+    "modePickerFullDesc": "All categories and items expanded on one page with quick category jump shortcuts.",
+    "modePickerFullHow": "Scroll freely through the complete list or jump straight to any category using the quick-nav bar at the top.",
+    "modePickerQuickFillBadge": "Recommended",
+    "modePickerQuickFillDesc": "One-item-at-a-time focus mode built to complete the checklist in minutes.",
+    "modePickerQuickFillHow": "Press keys 1–6 (or click an option) to select a scale and auto-advance; press 0 to clear or ↑/↓ to navigate.",
+    "modePickerImportTitle": "Already have a saved JSON draft?",
+    "modePickerImportDesc": "Import a previously exported .json file to restore all your responses and keep editing or export again.",
+    "modePickerImportButton": "Import JSON",
+    "modePickerCarouselLabel": "Filling mode gallery",
+    "modePickerPreviousMode": "Previous mode",
+    "modePickerNextMode": "Next mode",
+    "modePickerGoToMode": "Go to {title}",
+    "modePickerExistingOnlineProgress": "Saved online progress found"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "ui": {
+    "helpPageTitle": "Central de Ajuda",
+    "helpPageSubtitle": "Tudo o que você precisa para preencher, salvar e compartilhar seu checklist de forma simples.",
+    "helpSeePrivacyCta": "Ler Política de Privacidade",
+    "helpSecFillTitle": "1. Como preencher e salvar",
+    "helpSecFillBody": "Escolha um modo de preenchimento e marque suas respostas no seu ritmo. Sem entrar em uma conta, o rascunho fica salvo apenas no seu aparelho. Com uma conta conectada, o salvamento automático protege suas respostas na nuvem.",
+    "helpSecAccountTitle": "2. Por que criar uma conta on-line",
+    "helpSecAccountBody": "Com cadastro você pode salvar e sincronizar seu checklist para acessar de outros aparelhos, além de liberar o compartilhamento seguro por link e acompanhar futuras novidades, como checklists e contratos personalizados.",
+    "helpSecRecoveryTitle": "3. Ativação e recuperação de senha",
+    "helpSecRecoveryBody": "Após criar sua conta, clique no link enviado para o seu e-mail para ativá-la. Se esquecer a senha, peça uma senha temporária usando o mesmo e-mail do cadastro e troque-a por uma nova.",
+    "helpSecShareTitle": "4. Compartilhar ou baixar uma cópia",
+    "helpSecShareBody": "Na tela de Exportar você pode baixar uma cópia do seu checklist (imagem, PDF, planilha ou arquivo para backup) ou gerar um link de compartilhamento seguro, que pode ser renovado ou cancelado a qualquer momento.",
+    "helpSecA11yTitle": "5. Idioma, tema e acessibilidade",
+    "helpSecA11yBody": "No menu superior você alterna entre Português e Inglês, escolhe o tema visual que preferir e ativa recursos de acessibilidade como leitura em voz alta, legendas, alto contraste e texto ampliado."
+  }
+}

@@ -9,6 +9,7 @@ import {
 } from '../repositories';
 import {
   CompositeTranslateLoader,
+  DEFAULT_TRANSLATE_RESOURCE_SOURCES,
   TRANSLATE_RESOURCE_SOURCES,
   mergeTranslationObjects,
 } from './composite-translate.loader';
@@ -34,17 +35,25 @@ describe('CompositeTranslateLoader', () => {
       result = translations;
     });
 
-    const baseReq = httpMock.expectOne('./assets/i18n/pt-BR.json');
+    const baseRequests = DEFAULT_TRANSLATE_RESOURCE_SOURCES.map((source) =>
+      httpMock.expectOne(`${source.prefix}pt-BR${source.suffix}`),
+    );
     const groupsReq = httpMock.expectOne('./assets/i18n/groups/pt-BR.json');
     const questionsReq = httpMock.expectOne('./assets/i18n/questions/pt-BR.json');
 
-    expect(baseReq.request.method).toBe('GET');
+    for (const req of baseRequests) {
+      expect(req.request.method).toBe('GET');
+      if (req.request.url === './assets/i18n/common/pt-BR.json') {
+        req.flush({ ui: { title: 'Kink Consent Manager' } });
+      } else if (req.request.url === './assets/i18n/pages/dashboard/pt-BR.json') {
+        req.flush({ ui: { dashboardTitle: 'Painel Inicial' } });
+      } else {
+        req.flush({ ui: {} });
+      }
+    }
     expect(groupsReq.request.method).toBe('GET');
     expect(questionsReq.request.method).toBe('GET');
 
-    baseReq.flush({
-      ui: { title: 'Kink Consent Manager' },
-    });
     groupsReq.flush({
       groups: {
         grp_safety_health: {
@@ -67,7 +76,7 @@ describe('CompositeTranslateLoader', () => {
 
     httpMock.verify();
     expect(result).toEqual({
-      ui: { title: 'Kink Consent Manager' },
+      ui: { title: 'Kink Consent Manager', dashboardTitle: 'Painel Inicial' },
       groups: {
         grp_safety_health: {
           title: 'Segurança',
@@ -129,10 +138,18 @@ describe('CompositeTranslateLoader', () => {
       result = translations;
     });
 
-    const baseReq = httpMock.expectOne('./assets/i18n/pt-BR.json');
+    const baseRequests = DEFAULT_TRANSLATE_RESOURCE_SOURCES.map((source) =>
+      httpMock.expectOne(`${source.prefix}pt-BR${source.suffix}`),
+    );
     httpMock.expectNone('./assets/i18n/groups/pt-BR.json');
     httpMock.expectNone('./assets/i18n/questions/pt-BR.json');
-    baseReq.flush({ ui: { title: 'Kink Consent Manager' } });
+    for (const req of baseRequests) {
+      if (req.request.url === './assets/i18n/common/pt-BR.json') {
+        req.flush({ ui: { title: 'Kink Consent Manager' } });
+      } else {
+        req.flush({ ui: {} });
+      }
+    }
 
     httpMock.verify();
     expect(result).toEqual({

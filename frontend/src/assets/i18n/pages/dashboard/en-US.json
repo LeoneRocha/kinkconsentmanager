@@ -1,0 +1,28 @@
+{
+  "ui": {
+    "dashboardTitle": "Dashboard",
+    "dashboardSubtitle": "Choose a tool below to get started. Safe browsing and encrypted data protection, on your device or in your account.",
+    "dashboardSectionTitle": "Tools",
+    "dashboardStatusAvailable": "Available",
+    "dashboardChecklistTitle": "Limits & Consent Checklist",
+    "dashboardChecklistDesc": "Mark your practices, boundaries, and preferences at your own pace, save safely, and share or download anytime.",
+    "dashboardChecklistCtaStart": "Open Checklist",
+    "dashboardChecklistCtaContinue": "Continue Checklist",
+    "authCloudBadge": "Online Save",
+    "authCloudTitle": "Sign in to unlock online saving",
+    "authCloudSubtitle": "Sign in to save and share your checklists securely and enjoy upcoming features.",
+    "authBenefitCloudSave": "Save and sync checklists online",
+    "authBenefitShare": "Secure sharing with other people",
+    "authBenefitCustomChecklist": "Create and customize your own checklists",
+    "authBenefitCustomContracts": "Generate custom contracts and many new features",
+    "authAvailableBadge": "Available",
+    "authComingSoonBadge": "Coming soon",
+    "authBenefitsToggleLabel": "Online account benefits",
+    "authBenefitsExpandHint": "View benefits",
+    "authBenefitsCollapseHint": "Hide",
+    "authCloudAdvanceCta": "Continue to sign in",
+    "authCloudSignedInTitle": "Account connected for online saving",
+    "authWelcomeBack": "Welcome back",
+    "authCloudSignedInDesc": "Your account is connected. Your checklists are safely saved with encrypted data protection."
+  }
+}

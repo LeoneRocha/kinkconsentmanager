@@ -1,0 +1,17 @@
+{
+  "ui": {
+    "helpPageTitle": "Help Center",
+    "helpPageSubtitle": "Everything you need to fill out, save, and share your checklist with ease.",
+    "helpSeePrivacyCta": "Read Privacy Policy",
+    "helpSecFillTitle": "1. Filling out and saving",
+    "helpSecFillBody": "Pick a filling style and answer at your own pace. Without an account, your draft stays saved only on your device. When signed in, auto-save keeps your answers protected in your online account.",
+    "helpSecAccountTitle": "2. Why create an online account",
+    "helpSecAccountBody": "With an account you can save and sync your checklist across devices, unlock secure link sharing, and access upcoming features like custom checklists and personalized contracts.",
+    "helpSecRecoveryTitle": "3. Account activation and password recovery",
+    "helpSecRecoveryBody": "After signing up, click the activation link sent to your email. If you forget your password, request a temporary password using the same registration email and set a new one.",
+    "helpSecShareTitle": "4. Sharing or downloading a copy",
+    "helpSecShareBody": "On the Export screen you can download a copy of your checklist (image, PDF, spreadsheet, or backup file) or create a secure sharing link that you can renew or cancel anytime.",
+    "helpSecA11yTitle": "5. Language, theme, and accessibility",
+    "helpSecA11yBody": "Use the top bar to switch between Portuguese and English, pick your preferred visual theme, and turn on accessibility tools such as read-aloud, live captions, high contrast, and larger text."
+  }
+}

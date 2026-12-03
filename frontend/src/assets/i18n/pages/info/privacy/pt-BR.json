@@ -1,0 +1,19 @@
+{
+  "ui": {
+    "privacyPageTitle": "Política de Privacidade",
+    "privacyPageSubtitle": "Tratamos seus dados privados exatamente como gostaríamos que tratassem os nossos.",
+    "privacySeeHelpCta": "Ir para Central de Ajuda",
+    "privacySecModesTitle": "1. Uso no aparelho ou on-line",
+    "privacySecModesBody": "Sem conta conectada, suas respostas ficam guardadas apenas no seu aparelho. Quando você cria uma conta e entra on-line, seus dados passam a ser salvos na nuvem com navegação segura e proteção por criptografia.",
+    "privacySecCollectTitle": "2. O que coletamos",
+    "privacySecCollectBody": "Para funcionar, o site registra dados técnicos básicos de acesso e preferências de idioma/tema. No cadastro, pedimos um apelido (use um distinto se quiser manter sua vida pessoal separada) e seu e-mail apenas para ativar a conta e recuperar a senha.",
+    "privacySecNotCollectTitle": "3. Uso exclusivo para maiores de 18 anos e zero venda de dados",
+    "privacySecNotCollectBody": "Este serviço é destinado apenas a maiores de 18 anos. Não vendemos, alugamos nem compartilhamos suas informações pessoais com terceiros ou anunciantes, e não exibimos nem analisamos suas respostas privadas.",
+    "privacySecSecurityTitle": "4. Como protegemos suas informações",
+    "privacySecSecurityBody": "Toda comunicação usa conexão segura (HTTPS). Sua senha é protegida de forma irreversível, não guardamos seu e-mail aberto no banco de dados e o conteúdo do seu checklist salvo on-line permanece criptografado.",
+    "privacySecControlTitle": "5. Seu controle e retenção",
+    "privacySecControlBody": "Você pode baixar uma cópia das suas respostas quando quiser e pode desativar ou trocar o link de compartilhamento a qualquer momento. Sessões antigas expiram automaticamente para sua segurança.",
+    "privacySecLegalTitle": "6. Pedidos legais e respeito à LGPD",
+    "privacySecLegalBody": "Seguimos a LGPD e leis internacionais de proteção de dados. Nunca entregamos informações a terceiros sem uma ordem judicial válida, e avisaremos você sempre que a lei permitir."
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "ui": {
+    "privacyPageTitle": "Privacy Policy",
+    "privacyPageSubtitle": "Treat your private data the way we would want others to treat ours.",
+    "privacySeeHelpCta": "Go to Help Center",
+    "privacySecModesTitle": "1. On your device or online",
+    "privacySecModesBody": "Without signing in, your answers stay saved only on your device. When you create an account and use it online, your checklist is saved to the cloud with safe browsing and encrypted data protection.",
+    "privacySecCollectTitle": "2. What we collect",
+    "privacySecCollectBody": "To work properly, the site logs basic access info plus your language and theme settings. When registering, we ask for a username (pick a distinct one if you prefer extra separation) and your email solely for account activation and password recovery.",
+    "privacySecNotCollectTitle": "3. 18+ only and no selling data",
+    "privacySecNotCollectBody": "This service is strictly for adults aged 18 or older. We never sell, rent, or trade your personal information with third parties or advertisers, and we do not track you across other sites.",
+    "privacySecSecurityTitle": "4. How your data is protected",
+    "privacySecSecurityBody": "All traffic uses secure HTTPS connections. Your password is protected irreversibly, your email is never stored in readable form in our database, and your online checklist answers remain encrypted.",
+    "privacySecControlTitle": "5. Your control and retention",
+    "privacySecControlBody": "You can download a backup of your answers anytime and disable or reset your sharing link whenever you want. Old login sessions expire automatically for your safety.",
+    "privacySecLegalTitle": "6. Legal requests and data protection",
+    "privacySecLegalBody": "We follow applicable data protection laws (including Brazil's LGPD). We never hand over data without a valid court order and will notify you whenever permitted by law."
+  }
+}

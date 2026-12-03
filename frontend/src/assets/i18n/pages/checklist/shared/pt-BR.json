@@ -1,0 +1,15 @@
+{
+  "ui": {
+    "sharedPageTitle": "Checklist Compartilhado",
+    "previewOwnerLabel": "Checklist preenchido por",
+    "sharedPageOwnerBy": "Checklist preenchido por",
+    "sharedPageOwnerAria": "Checklist preenchido por {{login}}",
+    "sharedPageReadOnlyBadge": "Visualização somente leitura",
+    "sharedPageSubtitle": "Escolha entre Visualização Moderna ou Clássica para ler ou exportar as preferências compartilhadas (salvamento indisponível neste modo).",
+    "sharedPageLoading": "Carregando checklist compartilhado...",
+    "sharedPageNotFoundTitle": "Link indisponível",
+    "sharedPageNotFoundMessage": "Este link de compartilhamento é inválido, foi desativado ou o checklist ainda não está completo.",
+    "sharedPageErrorMessage": "Não foi possível carregar o checklist compartilhado. Tente novamente.",
+    "sharedPageCreateOwnCta": "Criar meu próprio checklist"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "ui": {
+    "modePickerTitle": "Como você prefere preencher o checklist?",
+    "modePickerSubtitle": "Escolha o formato mais confortável para o seu ritmo. Navegue pelos modos com as setas laterais ou pelos números abaixo; você pode alternar a qualquer momento sem perder suas respostas.",
+    "modePickerHowToFillLabel": "Como preencher",
+    "modePickerStartButton": "Começar neste modo",
+    "modePickerContinueButton": "Continuar neste modo",
+    "modePickerExistingProgress": "Progresso local encontrado",
+    "modePickerStepperBadge": "Por etapas",
+    "modePickerStepperDesc": "Avance uma categoria por vez com trilha visual de etapas e validação antes de seguir.",
+    "modePickerStepperHow": "Responda todos os itens do passo atual, avance pelas categorias no topo ou rodapé e confira tudo na Revisão Final antes de exportar.",
+    "modePickerClassicBadge": "Folha compacta",
+    "modePickerClassicDesc": "Visual tradicional em blocos por categoria com círculos coloridos lado a lado.",
+    "modePickerClassicHow": "Clique diretamente nos círculos coloridos (Dar / Receber ou escala geral) para marcar ou desmarcar rapidamente cada prática.",
+    "modePickerFullBadge": "Página única",
+    "modePickerFullDesc": "Todas as categorias e práticas expandidas em uma única página com navegação rápida.",
+    "modePickerFullHow": "Role livremente pela lista completa ou pule direto para qualquer categoria usando os atalhos no topo.",
+    "modePickerQuickFillBadge": "Recomendado",
+    "modePickerQuickFillDesc": "Fluxo focado em um item por vez para preencher o checklist em poucos minutos.",
+    "modePickerQuickFillHow": "Use as teclas 1 a 6 (ou clique nas opções) para escolher a escala e avançar automaticamente; pressione 0 para limpar ou ↑/↓ para navegar.",
+    "modePickerImportTitle": "Já tem um preenchimento salvo em JSON?",
+    "modePickerImportDesc": "Importe um arquivo .json exportado anteriormente para restaurar suas respostas e continuar editando ou exportar novamente.",
+    "modePickerImportButton": "Importar JSON",
+    "modePickerCarouselLabel": "Galeria de modos de preenchimento",
+    "modePickerPreviousMode": "Modo anterior",
+    "modePickerNextMode": "Próximo modo",
+    "modePickerGoToMode": "Ir para {title}",
+    "modePickerExistingOnlineProgress": "Progresso on-line encontrado"
+  }
+}

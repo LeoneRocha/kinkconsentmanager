@@ -1,0 +1,28 @@
+{
+  "ui": {
+    "dashboardTitle": "Painel Inicial",
+    "dashboardSubtitle": "Escolha uma ferramenta abaixo para começar. Navegação segura e dados protegidos com criptografia, no seu aparelho ou na sua conta.",
+    "dashboardSectionTitle": "Ferramentas",
+    "dashboardStatusAvailable": "Disponível",
+    "dashboardChecklistTitle": "Checklist de Limites e Consentimento",
+    "dashboardChecklistDesc": "Marque suas práticas, limites e preferências no seu ritmo, salve com segurança e compartilhe ou baixe quando quiser.",
+    "dashboardChecklistCtaStart": "Abrir Checklist",
+    "dashboardChecklistCtaContinue": "Continuar Checklist",
+    "authCloudBadge": "Salvar On-line",
+    "authCloudTitle": "Faça login para desbloquear o salvar on-line",
+    "authCloudSubtitle": "Entre na sua conta para salvar e compartilhar seus checklists com segurança e aproveitar as novidades.",
+    "authBenefitCloudSave": "Salvar e sincronizar checklists on-line",
+    "authBenefitShare": "Compartilhamento seguro com outras pessoas",
+    "authBenefitCustomChecklist": "Criar e personalizar seus próprios checklists",
+    "authBenefitCustomContracts": "Gerar contratos personalizados e muitas novidades",
+    "authAvailableBadge": "Disponível",
+    "authComingSoonBadge": "Em breve",
+    "authBenefitsToggleLabel": "Vantagens do cadastro on-line",
+    "authBenefitsExpandHint": "Ver vantagens",
+    "authBenefitsCollapseHint": "Ocultar",
+    "authCloudAdvanceCta": "Avançar para login",
+    "authCloudSignedInTitle": "Conta conectada para salvar on-line",
+    "authWelcomeBack": "Bem-vindo de volta",
+    "authCloudSignedInDesc": "Sua conta está conectada. Seus checklists ficam salvos com segurança e proteção de dados."
+  }
+}

@@ -10,7 +10,15 @@ export interface TranslateResourceSource {
 }
 
 export const DEFAULT_TRANSLATE_RESOURCE_SOURCES: readonly TranslateResourceSource[] = [
-  { prefix: './assets/i18n/', suffix: '.json' },
+  { prefix: './assets/i18n/common/', suffix: '.json' },
+  { prefix: './assets/i18n/pages/dashboard/', suffix: '.json' },
+  { prefix: './assets/i18n/pages/auth/', suffix: '.json' },
+  { prefix: './assets/i18n/pages/checklist/start/', suffix: '.json' },
+  { prefix: './assets/i18n/pages/checklist/fill/', suffix: '.json' },
+  { prefix: './assets/i18n/pages/checklist/shared/', suffix: '.json' },
+  { prefix: './assets/i18n/pages/export/', suffix: '.json' },
+  { prefix: './assets/i18n/pages/info/help/', suffix: '.json' },
+  { prefix: './assets/i18n/pages/info/privacy/', suffix: '.json' },
 ];
 
 export const TRANSLATE_RESOURCE_SOURCES = new InjectionToken<readonly TranslateResourceSource[]>(
@@ -63,8 +71,9 @@ export function mergeTranslationObjects(
 }
 
 /**
- * Loader composto do @ngx-translate/core que carrega e mescla traduções base da UI
- * (`./assets/i18n/{lang}.json`) com as traduções das questões fornecidas por `QuestionTranslationsService`.
+ * Loader composto do @ngx-translate/core que carrega e mescla traduções modulares da UI
+ * (`./assets/i18n/common/{lang}.json` e `./assets/i18n/pages/<modulo>/{lang}.json`) com as traduções
+ * das questões fornecidas por `QuestionTranslationsService`.
  */
 @Injectable({ providedIn: 'root' })
 export class CompositeTranslateLoader implements TranslateLoader {
