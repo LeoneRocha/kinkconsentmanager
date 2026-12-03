@@ -1,0 +1,172 @@
+# KinkConsentManager — Referência técnica
+
+Stack, pacotes, execução, testes e mapa dos guias de implementação. Regras de produto e jornadas ficam em [README.md](./README.md).
+
+Documentação e comentários de contexto ficam em **português**; código, símbolos e nomes de testes (`describe`/`it`) ficam em **inglês**; textos de UI residem em [`frontend/src/assets/i18n/`](../frontend/src/assets/i18n/) e mensagens da API em [`backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`](../backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/) ([PROJECT_GUIDELINES.md](./PROJECT_GUIDELINES.md#13-princípios-gerais)).
+
+---
+
+## Stack (baseline `v1.2.4` — `2026-11-29`)
+
+Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Directory.Packages.props](../backend/Directory.Packages.props), [catálogo da arquitetura](./ARCHITECTURE.md#10-catálogo-de-tecnologias-e-recursos) e [conjunto homologado do frontend](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md).
+
+| Área | O que o repositório usa hoje |
+| ---- | ---------------------------- |
+| Frontend | Angular `^22.3.0` (Standalone, Signals, **zoneless**, `OnPush`), TypeScript `~6.0.2`, RxJS `~7.8.0` |
+| Design system | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome Free** `^7.3.1`, `sweetalert2` `^11.26.26`, `@popperjs/core` `^2.11.8`, fonte `Nunito`, três temas em `core/themes/` |
+| Rotas e acessibilidade | `core/routes/app-routes.config.ts`, `checklistFillGuard`, leitura por `(focusin)` + Web Speech API |
+| i18n | `@ngx-translate/core` `^18.1.0` e `@ngx-translate/http-loader` `^18.1.0` com `CompositeTranslateLoader`. Culturas: `pt-BR`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`. UI em `frontend/src/assets/i18n/{common,groups,questions,pages}`; API em `Resources/`. Verificação: `npm.cmd run check:i18n` |
+| Schema e armazenamento local | `checklist-v1.json` (`ISchemaRepository`), Web Crypto AES-GCM (`CryptoService`, `ChecklistAutosaveService`, `BrowserStorageRepository`), `UserPreferencesRepository` |
+| Exportação | Worker em `core/workers/` (`WORKER_LOADING_DELAY_MS`, padrão `3000`): PNG (`html-to-image` `^1.11.13`), PDF (`pdfmake` `^0.3.15`), XLSX OOXML, impressão, JSON Draft, CSV UTF-8 BOM |
+| CRUD genérico | `ICrudOperations`, `BaseDataService`, `BaseCrudService`, `ICrudRepository`, `BaseCrudRepository`, `API_BASE_URL` |
+| Testes frontend | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0` |
+| Qualidade | Prettier `^3.10.1`, SonarCloud, `jest-junit`, `jest-sonar`, `jest-stare`, `jest-html-reporter`, `jest-html-reporters` |
+| Containers | Docker multi-stage ([Dockerfile](../frontend/Dockerfile)), Nginx Alpine com CSP e `/health` ([nginx.conf](../frontend/nginx.conf)), Compose e DevContainers |
+| Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261202.1548.0` + EF Core 9 / Supabase, JWT, sync cifrado, share com `ChecklistSharing:Cache`, Sonar em `backend/sonar-project.properties` |
+
+**Baseline verificado (`v1.2.4` — `2026-11-29`):** **96 suítes `.spec.ts`** / **377 testes unitários aprovados (100%)**, cobertura global Jest de **89,50% Statements / 89,20% Lines / 90,52% Functions / 72,96% Branches**, builds `build` e `build:prod` limpos e `npm audit --omit=dev` com **0** vulnerabilidades.
+
+---
+
+## Dependências de runtime do frontend
+
+`packageManager`: `npm@11.14.1`.
+
+| Pacote | Versão declarada | Uso |
+| ------ | ---------------- | --- |
+| `@angular/core`, `common`, `compiler`, `forms`, `platform-browser`, `router` | `^22.3.0` | SPA standalone, Signals, zoneless, formulários e rotas lazy |
+| `@angular/material`, `@angular/cdk` | `^22.3.0` | UI, dialog, overlay e acessibilidade |
+| `@fortawesome/fontawesome-free`, `free-solid-svg-icons`, `free-brands-svg-icons` | `^7.3.1` | Ícones SVG e CSS |
+| `@ngx-translate/core`, `@ngx-translate/http-loader` | `^18.1.0` | Nove culturas via `CompositeTranslateLoader` |
+| `@popperjs/core` | `^2.11.8` | Popovers |
+| `sweetalert2` | `^11.26.26` | Diálogos |
+| `html-to-image` | `^1.11.13` | PNG |
+| `pdfmake` | `^0.3.15` | PDF no cliente |
+| `rxjs` | `~7.8.0` | HTTP e cache de repositório |
+| `tslib` | `^2.8.1` | Helpers do TypeScript |
+| `@microsoft/applicationinsights-web` | `^3.4.6` | Telemetria quando a connection string está configurada |
+
+Não há pacote de planilha: o XLSX é OOXML gerado em `frontend/src/app/core/workers/`. Criptografia local usa a Web Crypto API do navegador.
+
+### Dependências de desenvolvimento do frontend
+
+| Pacote | Versão declarada | Uso |
+| ------ | ---------------- | --- |
+| `@angular/cli`, `@angular/build`, `@angular/compiler-cli` | `^22.3.0` | Serve, build e AOT |
+| `typescript` | `~6.0.2` | `strict` e `strictTemplates` |
+| `@types/node` | `^26.6.11` | Scripts e Jest |
+| `@types/pdfmake` | `^0.3.5` | Tipos do `pdfmake` |
+| `jest` | `^30.5.2` | `npm.cmd test`, `test:ci`, `test:coverage` |
+| `jest-preset-angular` | `^17.0.3` | `setupZonelessTestEnv` |
+| `jest-environment-jsdom`, `jsdom` | `^30.5.2` / `^28.0.0` | DOM em teste |
+| `@types/jest` | `^30.0.0` | Tipos do Jest |
+| `jest-junit` | `^17.0.0` | JUnit XML |
+| `jest-sonar` | `^0.2.16` | Sonar |
+| `jest-stare` | `^2.5.3` | HTML |
+| `jest-html-reporter` | `^4.4.3` | HTML |
+| `jest-html-reporters` | `^3.1.7` | HTML |
+| `prettier` | `^3.10.1` | Formatação |
+
+Runtime de container e DevContainer: **Node 24**. Entrega de produção: **Nginx Alpine**.
+
+### Pacotes NuGet do backend
+
+[backend/Directory.Packages.props](../backend/Directory.Packages.props) (`ManagePackageVersionsCentrally`). Target `net10.0` em [backend/Directory.Build.props](../backend/Directory.Build.props).
+
+| Pacote | Versão | Onde entra |
+| ------ | ------ | ---------- |
+| `SmartCoreHub.Core.SDK` | `20261202.1548.0` | CQRS (`IApplicationDispatcher` / MediatR adapter), OpenAPI, dispatch de e-mail, contratos base da API |
+| `Microsoft.AspNetCore.Authentication.JwtBearer` | `10.0.15` | Access token JWT |
+| `Microsoft.AspNetCore.OpenApi` | `10.0.15` | Documento OpenAPI |
+| `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.AspNetCore.TestHost` | `10.0.15` | Testes de integração da API |
+| `Microsoft.EntityFrameworkCore` e pacotes Design, InMemory, Relational, Tools | `9.0.23` | Persistência, design-time e banco em memória nos testes |
+| `Npgsql.EntityFrameworkCore.PostgreSQL` | `9.0.4` | PostgreSQL / Supabase, schema `kink_consent` |
+| `FluentValidation`, `FluentValidation.DependencyInjectionExtensions` | `12.2.0` | Validação e mensagens por cultura |
+| `Riok.Mapperly` | `4.3.1` | Mapeamento em tempo de compilação |
+| `Serilog.AspNetCore` | `10.0.0` | Log do host |
+| `Serilog.Sinks.Console` | `6.1.1` | Console |
+| `Serilog.Sinks.File` | `7.0.0` | Arquivo |
+| `Swashbuckle.AspNetCore`, `Swashbuckle.AspNetCore.Annotations` | `10.3.1` | Versões fixadas no catálogo central |
+| `Microsoft.NET.Test.Sdk` | `18.12.0` | Host de teste |
+| `NUnit` | `4.6.1` | Testes |
+| `NUnit3TestAdapter` | `6.3.1` | Adapter do `dotnet test` |
+| `NUnit.Analyzers` | `4.15.0` | Analisadores |
+| `Moq` | `4.21.0` | Dublês |
+| `AwesomeAssertions` | `9.6.0` | Asserções fluentes |
+| `Bogus` | `35.6.5` | Dados sintéticos |
+| `coverlet.collector`, `coverlet.msbuild` | `10.1.1` | Cobertura |
+
+Projetos: `KinkConsentManager.API`, `KinkConsentManager.Core`, `KinkConsentManager.API.Tests`, `KinkConsentManager.Core.Tests`.
+
+---
+
+## Execução local
+
+### Frontend (`frontend/`)
+
+| Contexto | Base URL | Como iniciar |
+| -------- | -------- | ------------ |
+| Angular Dev Server | `http://localhost:4200` | `npm.cmd start` |
+| Docker Compose local (Nginx) | `http://localhost:8082` | `docker compose up --build` |
+| Docker Compose profile `dev` | `http://localhost:4200` | `docker compose --profile dev up` |
+| Docker Compose produção | `http://localhost:80` | `docker compose -f dockercompose.prod.yml up -d --build` |
+
+`/health` no Nginx responde `200 OK`.
+
+### API
+
+Compose em `backend/APIs/KinkConsentManager.API`: `http://localhost:8081` (`8081:8080`). Health do processo: `/health` e `/ready`.
+
+Contratos:
+
+1. `api/v1/auth`: `register`, `login`, `activate`, `activate/resend`, `password/forgot`, `password/reset`, `refresh`, `logout`, `me`.
+2. `api/v1/checklists` (autenticado): `GET` / `PUT` / `DELETE current`. Corpo `AnswersJson` em Zstd + AES-GCM.
+3. Share: `POST` / `DELETE api/v1/checklists/current/share` e `GET api/v1/shared-checklists/{token}`.
+
+Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
+
+### Relatórios Jest (`npm.cmd run test:coverage`)
+
+- `frontend/coverage/lcov.info`
+- `frontend/coverage/sonar/sonar-report.xml`
+- `frontend/coverage/junit/test-results.xml`
+- HTML: `frontend/coverage/index.html`, `frontend/coverage/html/test-report.html`, `frontend/coverage/jest-stare/index.html`, `frontend/coverage/jest-html-reporters/test-report.html`
+
+---
+
+## Onde está cada guia técnico
+
+| Tema | Documento |
+| ---- | --------- |
+| Camadas, diagramas e catálogo | [ARCHITECTURE.md](./ARCHITECTURE.md) |
+| Diretrizes de código, Jest e Git | [PROJECT_GUIDELINES.md](./PROJECT_GUIDELINES.md) |
+| Plano frontend V1 | [PLANO_IMPLEMENTACAO_FRONTEND.md](./Features/Feito/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/Feito/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Implementação do backend | [DOCUMENTO_IMPLEMENTACAO_BACKEND.md](./Backend/DOCUMENTO_IMPLEMENTACAO_BACKEND.md) · [progresso](./Backend/DOCUMENTO_PROGRESSO_BACKEND.md) |
+| Salvamento on-line | [plano](./Features/Feito/SalvamentoOnline/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/Feito/SalvamentoOnline/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Ativação e senha | [plano backend](./Features/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_BACKEND.md) · [plano frontend](./Features/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/AtivacaoContaERecuperacaoSenha/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Cobertura e code smells | [Diretrizes Jest](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) · [code smells](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md) |
+| Pacotes frontend | [guia](./Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md) · [homologado 2026-11-29](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) |
+| Pacotes backend | [guia](./Backend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManager.md) · [travas](./Backend/UpdatePackages/TravasTecnologicas-Conflitos-BreakingChanges.md) · [homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
+| Logs e disco no App Service | [logs](./Backend/GUIA_COLETA_LOGS_APP_SERVICE.md) · [limpeza](./Backend/GUIA_LIMPEZA_DISCO_APP_SERVICE.md) |
+| Angular CLI do app | [frontend/README.md](../frontend/README.md) |
+
+### Arquivos de build, teste e deploy
+
+| Recurso | Arquivo |
+| ------- | ------- |
+| Manifesto npm | [frontend/package.json](../frontend/package.json) |
+| Jest | [frontend/jest.config.js](../frontend/jest.config.js) · [setup-jest.ts](../frontend/src/setup-jest.ts) |
+| Sonar | [frontend/sonar-project.properties](../frontend/sonar-project.properties) · [backend/sonar-project.properties](../backend/sonar-project.properties) |
+| CI/CD (desativado por padrão) | [ci-cd/README.md](../ci-cd/README.md) · [Azure DevOps](../ci-cd/azure-devops/GUIA_AZURE_DEVOPS_AZURE.md) · [GitHub Actions](../ci-cd/github/GUIA_GITHUB_ACTIONS_AZURE.md) · [deploy manual](../ci-cd/manualdeploy/GUIA_PUBLICACAO_MANUAL_AZURE.md) |
+| Imagem frontend | [Dockerfile](../frontend/Dockerfile) · [nginx.conf](../frontend/nginx.conf) · [docker-compose.yml](../frontend/docker-compose.yml) · [dockercompose.prod.yml](../frontend/dockercompose.prod.yml) |
+| DevContainer | [.devcontainer/docker-compose.yml](../.devcontainer/docker-compose.yml) |
+
+---
+
+## Segurança de implementação e Git
+
+- Templates não usam `[innerHTML]` bruto. O Nginx de produção aplica CSP.
+- Senhas, tokens, certificados e connection strings reais não entram em Markdown, JSON versionado ou Compose.
+- `R-GOV-GIT`: mudanças ficam no working directory para revisão. Commit, push, troca de branch e abertura de PR não são automáticos.
+
+No Windows, com ExecutionPolicy restritiva, use `npm.cmd`, `npx.cmd` e `ng.cmd`.

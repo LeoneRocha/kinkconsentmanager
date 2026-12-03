@@ -16,6 +16,7 @@ Documentação centralizada da arquitetura, princípios, camadas, padrões, deci
 8. [FAQ](#8-faq)
 9. [Links Úteis](#9-links-úteis)
 10. [Catálogo de Tecnologias e Recursos](#10-catálogo-de-tecnologias-e-recursos)
+11. [Funcionalidades de negócio](#11-funcionalidades-de-negócio)
 
 ---
 
@@ -39,6 +40,7 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
   - Auth (cadastro/login, JWT HS512, refresh com rotação), sync de checklist criptografado (`AnswersJson` Zstd + AES-GCM) e compartilhamento público por token.
   - Cache Memory do share (`CacheConfig` + `ChecklistSharing:Cache`), leituras EF com `AsNoTracking`, Sonar isolado (`backend/sonar-project.properties`).
   - Roadmap restante (E2E Zero-Knowledge total, custom builder, contratos D/s, etc.): ver [Blueprint.md](./Blueprint.md).
+- **O que a pessoa faz** está na [seção 11](#11-funcionalidades-de-negócio) e nas [regras de negócio](./README.md). Pacotes e versões estão no [README técnico](./README-TECNICO.md#dependências-de-runtime-do-frontend).
 
 ---
 
@@ -302,7 +304,8 @@ it('should serialize current state into a versioned JSON Blob', async () => {
 
 ## 9. Links Úteis
 
-- [Índice Geral da Documentação](./README.md)
+- [Regras de negócio](./README.md)
+- [Referência técnica](./README-TECNICO.md)
 - [Resumo de Alterações e Melhorias (CHANGELOG)](./CHANGELOG_MELHORIAS.md)
 - [Diretrizes do Projeto (PROJECT_GUIDELINES)](./PROJECT_GUIDELINES.md)
 - [Blueprint Conceitual e Roadmap Futuro](./Blueprint.md)
@@ -321,7 +324,7 @@ it('should serialize current state into a versioned JSON Blob', async () => {
 
 ## 10. Catálogo de Tecnologias e Recursos
 
-Fontes vivas: [frontend/package.json](../frontend/package.json), [frontend/jest.config.js](../frontend/jest.config.js) e [frontend/Dockerfile](../frontend/Dockerfile).
+Fontes vivas: [frontend/package.json](../frontend/package.json), [backend/Directory.Packages.props](../backend/Directory.Packages.props), [frontend/jest.config.js](../frontend/jest.config.js) e [frontend/Dockerfile](../frontend/Dockerfile). O inventário pacote a pacote está no [README técnico](./README-TECNICO.md#dependências-de-runtime-do-frontend).
 
 ### Frontend V1 (Implementado)
 
@@ -347,3 +350,69 @@ Fontes vivas: [frontend/package.json](../frontend/package.json), [frontend/jest.
 | Cache & Perf | `CacheConfig` (Memory), `ChecklistSharing:Cache`, `PerformanceTuning` (Kestrel, pool, rate limit) |
 | Testes & Sonar | NUnit 4 + AwesomeAssertions; `backend/sonar-project.properties` (escopo isolado do FE) |
 | Roadmap restante | E2E Zero-Knowledge total, custom builder, contratos D/s — ver [Blueprint.md](./Blueprint.md) |
+
+---
+
+## 11. Funcionalidades de negócio
+
+O produto é um checklist de limites e consentimento. No navegador a pessoa preenche, guarda e exporta sem enviar as respostas. Com conta, pode sincronizar uma cópia criptografada e publicar um link somente leitura.
+
+### 11.1 Checklist de limites e consentimento
+
+O schema [`checklist-v1.json`](../frontend/src/assets/schemas/checklist-v1.json) define a estrutura. Os textos ficam nos dicionários de [`frontend/src/assets/i18n/`](../frontend/src/assets/i18n/). A escala tem seis níveis: *Não se aplica*, limite rígido, limite flexível, curiosidade, gosta e favorito (`not_applicable`, `hard_limit`, `soft_limit`, `curious`, `enjoy`, `favorite`).
+
+Oito grupos:
+
+| Grupo | O que cobre |
+| ----- | ----------- |
+| Segurança, Saúde e Aftercare | Safeword, aftercare, alergias e gatilhos |
+| Afeto, Preliminares e Geral | Afeto, ritmo, provocação e intimidade sensorial |
+| Bondage e Contenção | Imobilização, materiais e restrição de movimento |
+| Impact Play | Impacto consensual com as mãos ou instrumentos |
+| Sensação e Dor Consensual | Temperatura, pressão e estímulo cutâneo |
+| Dominação, Submissão e Poder (D/s) | Troca de poder, protocolo e papéis |
+| Vestimenta, Fetiche e Brinquedos | Visual, roleplay e acessórios |
+| Práticas de Borda e Alto Risco (RACK) | Atividades de risco elevado com consentimento informado |
+
+Cada item pode ser escala, escolha simples ou múltipla, texto livre ou papel duplo. O preenchimento tem quatro modos na mesma rota `/checklist/fill`, depois que a pessoa confirma o modo em `/checklist`:
+
+- **Preenchimento Rápido** — assistente com atalhos `1–6`.
+- **Guiado (Passos)** — um passo por vez, com revisão final.
+- **Clássico** — folha compacta.
+- **Visão Completa** — todas as questões na mesma página.
+
+`checklistFillGuard` impede abrir o preenchimento sem essa confirmação. O painel `/dashboard` mostra o cartão da ferramenta e o progresso já salvo.
+
+### 11.2 Guardar, exportar e ler de novo
+
+- **Autosave local:** AES-GCM no navegador, só quando há alteração pendente. Trocar o idioma não apaga as respostas.
+- **Importar JSON** na tela de modo e **backup/restore** na exportação, com checagem de `schemaVersion`.
+- **Exportar** em `/checklist/export`: PNG, PDF (`pdfmake`), XLSX (layouts Moderno e Clássico), impressão, CSV UTF-8 com BOM e JSON Draft. PNG, PDF, XLSX, CSV e JSON pesados rodam no Web Worker de `core/workers/`.
+- **Compartilhado:** `/checklist/shared/:token` mostra a cópia publicada, sem edição.
+
+### 11.3 Conta, sessão e cópia on-line
+
+Telas: `/signin`, `/sign_up`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/activate`.
+
+A API em `api/v1` faz o seguinte:
+
+| Capacidade | Contrato |
+| ---------- | -------- |
+| Cadastro | `POST auth/register` — conta fica pendente de ativação |
+| Ativação | `POST auth/activate` e `POST auth/activate/resend` |
+| Senha | `POST auth/password/forgot` e `POST auth/password/reset` |
+| Sessão | `POST auth/login`, `POST auth/refresh`, `POST auth/logout`, `GET auth/me` |
+| Checklist da conta | `GET`, `PUT` e `DELETE checklists/current` |
+| Publicar link | `POST` e `DELETE checklists/current/share` |
+| Ler link | `GET shared-checklists/{token}` — anônimo, com prazo e cache em memória |
+
+O corpo salvo na nuvem vai comprimido (Zstd) e cifrado (AES-GCM). O e-mail de ativação e de senha temporária sai pelo dispatch do `SmartCoreHub.Core.SDK`. Há uma linha por usuário.
+
+### 11.4 Idioma, tema, ajuda e privacidade
+
+- **Idioma:** `pt-BR`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`, com detecção do navegador e a mesma lista na API.
+- **Tema:** Sóbrio, Claro Vermelho e Escuro Vermelho, com palpite inicial por `prefers-color-scheme`.
+- **Acessibilidade:** leitura ao focar, legendas, alto contraste, tamanho de fonte e menos animação.
+- **Informação:** `/help` e `/privacy`.
+
+O que ainda está no roadmap (builder de checklist próprio, Zero-Knowledge de ponta a ponta) continua em [Blueprint.md](./Blueprint.md).
