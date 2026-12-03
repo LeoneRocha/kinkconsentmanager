@@ -30,6 +30,7 @@
     flex-direction: column;
     gap: 0.625rem;
     flex: 1 1 auto;
+    width: 100%;
   }
 
   &__connected-main {
@@ -91,42 +92,140 @@
     color: v.$text-secondary;
   }
 
-  &__benefits {
-    list-style: none;
-    margin: 0.25rem 0 0;
-    padding: 0;
+  &__benefits-accordion {
+    width: 100%;
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.625rem;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
   }
 
-  &__benefit {
-    display: inline-flex;
+  &__benefits-toggle {
+    @include m.touch-target;
+    width: 100%;
+    display: flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.42rem 0.75rem;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.875rem;
     border-radius: v.$radius-sm;
     background-color: v.$surface-subtle;
     border: 1px solid v.$border-color;
-    font-size: 0.825rem;
-    font-weight: 600;
     color: v.$text-primary;
+    font-family: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      background-color 0.16s ease,
+      border-color 0.16s ease,
+      color 0.16s ease;
+
+    &:hover {
+      background-color: v.$accent-soft;
+      border-color: v.$accent-primary;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring;
+    }
+  }
+
+  &__benefits-toggle-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
 
     i {
       color: v.$accent-text;
     }
   }
 
-  &__soon-tag {
-    padding: 0.12rem 0.48rem;
+  &__benefits-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.4rem;
+    padding: 0.08rem 0.42rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background-color: v.$accent-soft;
+    color: v.$accent-text;
+    border: 1px solid v.$border-color;
+  }
+
+  &__benefits-toggle-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: v.$text-secondary;
+  }
+
+  &__benefits-chevron {
+    transition: transform 0.18s ease;
+
+    &--expanded {
+      transform: rotate(180deg);
+    }
+  }
+
+  &__benefits {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  &__benefit {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    padding: 0.55rem 0.875rem;
+    border-radius: v.$radius-sm;
+    background-color: v.$surface-subtle;
+    border: 1px solid v.$border-color;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: v.$text-primary;
+  }
+
+  &__benefit-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    i {
+      color: v.$accent-text;
+    }
+  }
+
+  &__status-tag {
+    padding: 0.14rem 0.55rem;
     border-radius: 9999px;
     font-size: 0.68rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    background-color: v.$accent-soft;
-    color: v.$accent-text;
-    border: 1px solid v.$border-color;
+
+    &--available {
+      background-color: v.$scale-enjoy;
+      color: v.$scale-enjoy-contrast;
+      border: 1px solid v.$scale-enjoy;
+    }
+
+    &--soon {
+      background-color: v.$accent-soft;
+      color: v.$accent-text;
+      border: 1px solid v.$border-color;
+    }
   }
 
   &__actions {
@@ -177,6 +276,8 @@
   @media (prefers-reduced-motion: reduce) {
     transition: none;
 
+    &__benefits-toggle,
+    &__benefits-chevron,
     &__advance-btn,
     &__ghost-btn {
       transition: none;

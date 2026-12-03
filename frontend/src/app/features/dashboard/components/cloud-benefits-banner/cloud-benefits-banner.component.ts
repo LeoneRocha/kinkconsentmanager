@@ -1,6 +1,36 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { AuthUser } from '../../../../core/models';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
+
+export type CloudBenefitStatus = 'available' | 'comingSoon';
+
+export interface CloudBenefitItem {
+  readonly id: string;
+  readonly icon: string;
+  readonly labelKey: string;
+  readonly status: CloudBenefitStatus;
+}
+
+export const DEFAULT_CLOUD_BENEFITS: readonly CloudBenefitItem[] = [
+  {
+    id: 'cloud-save',
+    icon: 'fa-solid fa-cloud',
+    labelKey: 'authBenefitCloudSave',
+    status: 'available',
+  },
+  {
+    id: 'share',
+    icon: 'fa-solid fa-share-nodes',
+    labelKey: 'authBenefitShare',
+    status: 'available',
+  },
+  {
+    id: 'more-cloud',
+    icon: 'fa-solid fa-shield-halved',
+    labelKey: 'authBenefitMoreCloud',
+    status: 'comingSoon',
+  },
+];
 
 /**
  * Cartão desacoplado de apresentação dos benefícios em nuvem e estado da sessão autenticada.
@@ -15,9 +45,12 @@ import { SchemaTranslatePipe } from '../../../../shared/pipes';
 export class CloudBenefitsBannerComponent {
   readonly user = input<AuthUser | null>(null);
   readonly isLoggingOut = input<boolean>(false);
+  readonly benefits = input<readonly CloudBenefitItem[]>(DEFAULT_CLOUD_BENEFITS);
 
   readonly advanceRequested = output<void>();
   readonly logoutRequested = output<void>();
+
+  protected readonly isBenefitsExpanded = signal<boolean>(false);
 
   protected readonly userInitial = computed<string>(() => {
     const current = this.user();
@@ -27,6 +60,10 @@ export class CloudBenefitsBannerComponent {
     const source = current.login.trim();
     return source ? source.charAt(0).toUpperCase() : '?';
   });
+
+  protected toggleBenefits(): void {
+    this.isBenefitsExpanded.update((expanded) => !expanded);
+  }
 
   protected onAdvanceClick(): void {
     this.advanceRequested.emit();

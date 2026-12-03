@@ -1,7 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AuthUser } from '../../../../core/models';
-import { CloudBenefitsBannerComponent } from './cloud-benefits-banner.component';
+import {
+  CloudBenefitItem,
+  CloudBenefitsBannerComponent,
+  DEFAULT_CLOUD_BENEFITS,
+} from './cloud-benefits-banner.component';
 
 const MOCK_USER: AuthUser = {
   id: 7,
@@ -30,7 +34,11 @@ describe('CloudBenefitsBannerComponent', () => {
         authBenefitCloudSave: 'Salvar na nuvem',
         authBenefitShare: 'Compartilhar com parceiros',
         authBenefitMoreCloud: 'Mais recursos em nuvem',
+        authAvailableBadge: 'Disponível',
         authComingSoonBadge: 'Em breve',
+        authBenefitsToggleLabel: 'Vantagens do cadastro on-line',
+        authBenefitsExpandHint: 'Ver vantagens',
+        authBenefitsCollapseHint: 'Ocultar',
         authCloudAdvanceCta: 'Avançar para login',
         authCloudSignedInTitle: 'Conta conectada à nuvem',
         authWelcomeBack: 'Bem-vindo de volta',
@@ -49,12 +57,19 @@ describe('CloudBenefitsBannerComponent', () => {
     jest.restoreAllMocks();
   });
 
-  // Cenário: Usuário não autenticado visualiza os benefícios em nuvem e clica em avançar para login.
-  // Objetivo: Garantir exibição dos benefícios com tag "Em breve" e emissão de advanceRequested.
-  it('should render cloud benefits promo and emit advanceRequested when clicked', async () => {
+  // Cenário: Usuário não autenticado visualiza o cartão inicial recolhido e clica em avançar para login.
+  // Objetivo: Garantir que a lista de vantagens inicia recolhida e que o CTA de login emite advanceRequested.
+  it('should start with benefits collapsed and emit advanceRequested when login CTA is clicked', async () => {
     // Arrange
     const emitSpy = jest.spyOn(component.advanceRequested, 'emit');
     const hostEl = fixture.nativeElement as HTMLElement;
+    const toggleBtn = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="cloud-benefits-toggle"]',
+    )!;
+
+    // Assert (collapsed initially)
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(hostEl.querySelector('[data-testid="cloud-benefits-list"]')).toBeNull();
 
     // Act
     const advanceBtn = hostEl.querySelector<HTMLButtonElement>(
@@ -64,10 +79,76 @@ describe('CloudBenefitsBannerComponent', () => {
     await fixture.whenStable();
 
     // Assert
-    expect(hostEl.textContent).toContain('Salvar na nuvem');
-    expect(hostEl.textContent).toContain('Compartilhar com parceiros');
-    expect(hostEl.textContent).toContain('Em breve');
     expect(emitSpy).toHaveBeenCalledTimes(1);
+  });
+
+  // Cenário: Usuário expande e recolhe a lista de vantagens do cadastro on-line.
+  // Objetivo: Exibir os itens disponíveis com tag "Disponível", os futuros com "Em breve" e alternar estado aria-expanded.
+  it('should toggle expandable benefits list with updated availability statuses', async () => {
+    // Arrange
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const toggleBtn = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="cloud-benefits-toggle"]',
+    )!;
+
+    // Act - expand
+    toggleBtn.click();
+    await fixture.whenStable();
+
+    // Assert - expanded
+    const listEl = hostEl.querySelector<HTMLUListElement>('[data-testid="cloud-benefits-list"]');
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(listEl).not.toBeNull();
+
+    const cloudSaveItem = listEl!.querySelector<HTMLElement>('[data-benefit-id="cloud-save"]');
+    const shareItem = listEl!.querySelector<HTMLElement>('[data-benefit-id="share"]');
+    const moreItem = listEl!.querySelector<HTMLElement>('[data-benefit-id="more-cloud"]');
+
+    expect(cloudSaveItem?.textContent).toContain('Salvar na nuvem');
+    expect(cloudSaveItem?.textContent).toContain('Disponível');
+    expect(shareItem?.textContent).toContain('Compartilhar com parceiros');
+    expect(shareItem?.textContent).toContain('Disponível');
+    expect(moreItem?.textContent).toContain('Mais recursos em nuvem');
+    expect(moreItem?.textContent).toContain('Em breve');
+
+    // Act - collapse
+    toggleBtn.click();
+    await fixture.whenStable();
+
+    // Assert - collapsed
+    expect(toggleBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(hostEl.querySelector('[data-testid="cloud-benefits-list"]')).toBeNull();
+  });
+
+  // Cenário: Nova vantagem on-line adicionada dinamicamente via input benefits.
+  // Objetivo: Garantir que a lista expansível aceita novas funcionalidades configuradas no catálogo de benefícios.
+  it('should render custom benefits passed via input when expanded', async () => {
+    // Arrange
+    const customBenefits: readonly CloudBenefitItem[] = [
+      ...DEFAULT_CLOUD_BENEFITS,
+      {
+        id: 'custom-perk',
+        icon: 'fa-solid fa-star',
+        labelKey: 'authBenefitShare',
+        status: 'available',
+      },
+    ];
+    fixture.componentRef.setInput('benefits', customBenefits);
+    await fixture.whenStable();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const toggleBtn = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="cloud-benefits-toggle"]',
+    )!;
+
+    // Act
+    toggleBtn.click();
+    await fixture.whenStable();
+
+    // Assert
+    const customRow = hostEl.querySelector<HTMLElement>('[data-benefit-id="custom-perk"]');
+    expect(customRow).not.toBeNull();
+    expect(customRow?.textContent).toContain('Disponível');
   });
 
   // Cenário: Usuário já autenticado visualiza o estado conectado e solicita logout.

@@ -65,61 +65,81 @@
         {{ 'authCloudSubtitle' | schemaTranslate: 'ui' }}
       </p>
 
-      <ul
-        class="cloud-banner__benefits"
-        [attr.aria-label]="'authCloudBadge' | schemaTranslate: 'ui'"
-      >
-        <li class="cloud-banner__benefit">
-          <i
-            class="fa-solid fa-cloud"
-            [attr.title]="'authBenefitCloudSave' | schemaTranslate: 'ui'"
-            aria-hidden="true"
-          ></i>
-          <span [attr.title]="'authBenefitCloudSave' | schemaTranslate: 'ui'">
-            {{ 'authBenefitCloudSave' | schemaTranslate: 'ui' }}
+      <div class="cloud-banner__benefits-accordion">
+        <button
+          type="button"
+          class="cloud-banner__benefits-toggle"
+          data-testid="cloud-benefits-toggle"
+          [attr.aria-expanded]="isBenefitsExpanded()"
+          aria-controls="cloud-benefits-list"
+          [attr.aria-label]="'authBenefitsToggleLabel' | schemaTranslate: 'ui'"
+          [attr.title]="'authBenefitsToggleLabel' | schemaTranslate: 'ui'"
+          (click)="toggleBenefits()"
+        >
+          <span class="cloud-banner__benefits-toggle-main">
+            <i
+              class="fa-solid fa-list-check"
+              [attr.title]="'authBenefitsToggleLabel' | schemaTranslate: 'ui'"
+              aria-hidden="true"
+            ></i>
+            <span>{{ 'authBenefitsToggleLabel' | schemaTranslate: 'ui' }}</span>
+            <span class="cloud-banner__benefits-count">{{ benefits().length }}</span>
           </span>
-          <span
-            class="cloud-banner__soon-tag"
-            [attr.title]="'authComingSoonBadge' | schemaTranslate: 'ui'"
-          >
-            {{ 'authComingSoonBadge' | schemaTranslate: 'ui' }}
-          </span>
-        </li>
 
-        <li class="cloud-banner__benefit">
-          <i
-            class="fa-solid fa-share-nodes"
-            [attr.title]="'authBenefitShare' | schemaTranslate: 'ui'"
-            aria-hidden="true"
-          ></i>
-          <span [attr.title]="'authBenefitShare' | schemaTranslate: 'ui'">
-            {{ 'authBenefitShare' | schemaTranslate: 'ui' }}
+          <span class="cloud-banner__benefits-toggle-hint">
+            <span>
+              {{
+                (isBenefitsExpanded() ? 'authBenefitsCollapseHint' : 'authBenefitsExpandHint')
+                  | schemaTranslate: 'ui'
+              }}
+            </span>
+            <i
+              class="fa-solid fa-chevron-down cloud-banner__benefits-chevron"
+              [class.cloud-banner__benefits-chevron--expanded]="isBenefitsExpanded()"
+              aria-hidden="true"
+            ></i>
           </span>
-          <span
-            class="cloud-banner__soon-tag"
-            [attr.title]="'authComingSoonBadge' | schemaTranslate: 'ui'"
-          >
-            {{ 'authComingSoonBadge' | schemaTranslate: 'ui' }}
-          </span>
-        </li>
+        </button>
 
-        <li class="cloud-banner__benefit">
-          <i
-            class="fa-solid fa-shield-halved"
-            [attr.title]="'authBenefitMoreCloud' | schemaTranslate: 'ui'"
-            aria-hidden="true"
-          ></i>
-          <span [attr.title]="'authBenefitMoreCloud' | schemaTranslate: 'ui'">
-            {{ 'authBenefitMoreCloud' | schemaTranslate: 'ui' }}
-          </span>
-          <span
-            class="cloud-banner__soon-tag"
-            [attr.title]="'authComingSoonBadge' | schemaTranslate: 'ui'"
+        @if (isBenefitsExpanded()) {
+          <ul
+            id="cloud-benefits-list"
+            class="cloud-banner__benefits"
+            data-testid="cloud-benefits-list"
+            [attr.aria-label]="'authBenefitsToggleLabel' | schemaTranslate: 'ui'"
           >
-            {{ 'authComingSoonBadge' | schemaTranslate: 'ui' }}
-          </span>
-        </li>
-      </ul>
+            @for (benefit of benefits(); track benefit.id) {
+              <li class="cloud-banner__benefit" [attr.data-benefit-id]="benefit.id">
+                <span class="cloud-banner__benefit-label">
+                  <i
+                    [class]="benefit.icon"
+                    [attr.title]="benefit.labelKey | schemaTranslate: 'ui'"
+                    aria-hidden="true"
+                  ></i>
+                  <span [attr.title]="benefit.labelKey | schemaTranslate: 'ui'">
+                    {{ benefit.labelKey | schemaTranslate: 'ui' }}
+                  </span>
+                </span>
+                @if (benefit.status === 'available') {
+                  <span
+                    class="cloud-banner__status-tag cloud-banner__status-tag--available"
+                    [attr.title]="'authAvailableBadge' | schemaTranslate: 'ui'"
+                  >
+                    {{ 'authAvailableBadge' | schemaTranslate: 'ui' }}
+                  </span>
+                } @else {
+                  <span
+                    class="cloud-banner__status-tag cloud-banner__status-tag--soon"
+                    [attr.title]="'authComingSoonBadge' | schemaTranslate: 'ui'"
+                  >
+                    {{ 'authComingSoonBadge' | schemaTranslate: 'ui' }}
+                  </span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
     </div>
 
     <div class="cloud-banner__actions">
