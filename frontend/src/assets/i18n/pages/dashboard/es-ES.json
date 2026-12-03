@@ -1,0 +1,28 @@
+{
+  "ui": {
+    "dashboardTitle": "Panel Inicial",
+    "dashboardSubtitle": "Elige una herramienta abajo para comenzar.",
+    "dashboardSectionTitle": "Herramientas",
+    "dashboardStatusAvailable": "Disponible",
+    "dashboardChecklistTitle": "Checklist de Límites y Consentimiento",
+    "dashboardChecklistDesc": "Marca tus prácticas, límites y preferencias a tu ritmo, guarda de forma segura y comparte o descarga cuando quieras.",
+    "dashboardChecklistCtaStart": "Abrir Checklist",
+    "dashboardChecklistCtaContinue": "Continuar Checklist",
+    "authCloudBadge": "Guardar en Línea",
+    "authCloudTitle": "Inicia sesión para desbloquear el guardado en línea",
+    "authCloudSubtitle": "Accede a tu cuenta para guardar y compartir tus checklists de forma segura y aprovechar las novedades.",
+    "authBenefitCloudSave": "Guardar y sincronizar checklists en línea",
+    "authBenefitShare": "Compartir de forma segura con otras personas",
+    "authBenefitCustomChecklist": "Crear y personalizar tus propios checklists",
+    "authBenefitCustomContracts": "Generar contratos personalizados y muchas novedades",
+    "authAvailableBadge": "Disponible",
+    "authComingSoonBadge": "Próximamente",
+    "authBenefitsToggleLabel": "Ventajas de la cuenta en línea",
+    "authBenefitsExpandHint": "Ver ventajas",
+    "authBenefitsCollapseHint": "Ocultar",
+    "authCloudAdvanceCta": "Ir a iniciar sesión",
+    "authCloudSignedInTitle": "Cuenta conectada para guardar en línea",
+    "authWelcomeBack": "Bienvenido(a/e) de nuevo",
+    "authCloudSignedInDesc": "Tu cuenta está conectada. Tus checklists se guardan de forma segura con protección de datos cifrada."
+  }
+}

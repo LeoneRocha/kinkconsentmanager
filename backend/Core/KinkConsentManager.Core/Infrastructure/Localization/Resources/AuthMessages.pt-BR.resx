@@ -59,7 +59,7 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Auth.UserRegistered" xml:space="preserve">
-    <value>Usuário cadastrado com sucesso.</value>
+    <value>Conta cadastrada com sucesso.</value>
   </data>
   <data name="Auth.LoginSuccessful" xml:space="preserve">
     <value>Login realizado com sucesso.</value>
@@ -71,13 +71,13 @@
     <value>Logout realizado com sucesso.</value>
   </data>
   <data name="Auth.CurrentUserRetrieved" xml:space="preserve">
-    <value>Perfil do usuário autenticado obtido com sucesso.</value>
+    <value>Perfil da conta obtido com sucesso.</value>
   </data>
   <data name="Auth.InvalidCredentials" xml:space="preserve">
     <value>Credenciais de acesso inválidas.</value>
   </data>
   <data name="Auth.UserInactive" xml:space="preserve">
-    <value>A conta do usuário está inativa.</value>
+    <value>Esta conta está inativa.</value>
   </data>
   <data name="Auth.InvalidRefreshToken" xml:space="preserve">
     <value>O refresh token é inválido ou expirou.</value>

@@ -3,8 +3,10 @@ import * as path from 'node:path';
 import rawSchema from '../../../../assets/schemas/checklist-v1.json';
 import rawPtBrGroups from '../../../../assets/i18n/groups/pt-BR.json';
 import rawEnUsGroups from '../../../../assets/i18n/groups/en-US.json';
+import rawEsEsGroups from '../../../../assets/i18n/groups/es-ES.json';
 import rawPtBrQuestions from '../../../../assets/i18n/questions/pt-BR.json';
 import rawEnUsQuestions from '../../../../assets/i18n/questions/en-US.json';
+import rawEsEsQuestions from '../../../../assets/i18n/questions/es-ES.json';
 import {
   DEFAULT_TRANSLATE_RESOURCE_SOURCES,
   mergeTranslationObjects,
@@ -184,8 +186,10 @@ describe('Checklist Schema & i18n Integrity', () => {
   const schema = rawSchema as unknown as ChecklistSchema;
   const ptBrModules = loadModularUiDictionaries('pt-BR');
   const enUsModules = loadModularUiDictionaries('en-US');
+  const esEsModules = loadModularUiDictionaries('es-ES');
   const rawPtBr = mergeTranslationObjects(ptBrModules);
   const rawEnUs = mergeTranslationObjects(enUsModules);
+  const rawEsEs = mergeTranslationObjects(esEsModules);
   const ptBr = {
     ...rawPtBr,
     ...rawPtBrGroups,
@@ -195,6 +199,11 @@ describe('Checklist Schema & i18n Integrity', () => {
     ...rawEnUs,
     ...rawEnUsGroups,
     ...rawEnUsQuestions,
+  } as unknown as TranslationDictionary;
+  const esEs = {
+    ...rawEsEs,
+    ...rawEsEsGroups,
+    ...rawEsEsQuestions,
   } as unknown as TranslationDictionary;
 
   it('should validate checklist-v1.json conforms to ChecklistSchema structure and semver', () => {
@@ -393,38 +402,50 @@ describe('Checklist Schema & i18n Integrity', () => {
     ).toBe(true);
   });
 
-  it('should guarantee 100% recursive key parity and non-empty strings across modular pt-BR and en-US files, with groups in groups/ and items/options in questions/', () => {
+  it('should guarantee 100% recursive key parity and non-empty strings across modular pt-BR, en-US, and es-ES files, with groups in groups/ and items/options in questions/', () => {
     expect(fs.existsSync(path.join(I18N_ROOT_DIR, 'pt-BR.json'))).toBe(false);
     expect(fs.existsSync(path.join(I18N_ROOT_DIR, 'en-US.json'))).toBe(false);
+    expect(fs.existsSync(path.join(I18N_ROOT_DIR, 'es-ES.json'))).toBe(false);
 
     const seenPtUiKeys = new Set<string>();
     const seenEnUiKeys = new Set<string>();
+    const seenEsUiKeys = new Set<string>();
 
     for (let index = 0; index < DEFAULT_TRANSLATE_RESOURCE_SOURCES.length; index++) {
       const source = DEFAULT_TRANSLATE_RESOURCE_SOURCES[index];
       const ptPath = resolveModularI18nPath(source.prefix, source.suffix, 'pt-BR');
       const enPath = resolveModularI18nPath(source.prefix, source.suffix, 'en-US');
+      const esPath = resolveModularI18nPath(source.prefix, source.suffix, 'es-ES');
       expect(fs.existsSync(ptPath)).toBe(true);
       expect(fs.existsSync(enPath)).toBe(true);
+      expect(fs.existsSync(esPath)).toBe(true);
 
       const ptModule = ptBrModules[index];
       const enModule = enUsModules[index];
+      const esModule = esEsModules[index];
 
       expect('groups' in ptModule).toBe(false);
       expect('groups' in enModule).toBe(false);
+      expect('groups' in esModule).toBe(false);
       expect('items' in ptModule).toBe(false);
       expect('items' in enModule).toBe(false);
+      expect('items' in esModule).toBe(false);
       expect('options' in ptModule).toBe(false);
       expect('options' in enModule).toBe(false);
+      expect('options' in esModule).toBe(false);
 
       const ptModuleStructure = collectKeyPaths(ptModule);
       const enModuleStructure = collectKeyPaths(enModule);
+      const esModuleStructure = collectKeyPaths(esModule);
       expect(ptModuleStructure.paths).toEqual(enModuleStructure.paths);
+      expect(ptModuleStructure.paths).toEqual(esModuleStructure.paths);
       expect(ptModuleStructure.emptyLeaves).toEqual([]);
       expect(enModuleStructure.emptyLeaves).toEqual([]);
+      expect(esModuleStructure.emptyLeaves).toEqual([]);
 
       const ptUi = (ptModule['ui'] as Record<string, unknown> | undefined) ?? {};
       const enUi = (enModule['ui'] as Record<string, unknown> | undefined) ?? {};
+      const esUi = (esModule['ui'] as Record<string, unknown> | undefined) ?? {};
       for (const key of Object.keys(ptUi)) {
         expect(seenPtUiKeys.has(key)).toBe(false);
         seenPtUiKeys.add(key);
@@ -433,43 +454,60 @@ describe('Checklist Schema & i18n Integrity', () => {
         expect(seenEnUiKeys.has(key)).toBe(false);
         seenEnUiKeys.add(key);
       }
+      for (const key of Object.keys(esUi)) {
+        expect(seenEsUiKeys.has(key)).toBe(false);
+        seenEsUiKeys.add(key);
+      }
     }
 
     expect(Object.keys(rawPtBrGroups)).toEqual(['groups']);
     expect(Object.keys(rawEnUsGroups)).toEqual(['groups']);
+    expect(Object.keys(rawEsEsGroups)).toEqual(['groups']);
     expect(Object.keys(rawPtBrQuestions)).toEqual(['items', 'options']);
     expect(Object.keys(rawEnUsQuestions)).toEqual(['items', 'options']);
+    expect(Object.keys(rawEsEsQuestions)).toEqual(['items', 'options']);
 
     const ptStructure = collectKeyPaths(rawPtBr);
     const enStructure = collectKeyPaths(rawEnUs);
+    const esStructure = collectKeyPaths(rawEsEs);
     const ptGroupsStructure = collectKeyPaths(rawPtBrGroups);
     const enGroupsStructure = collectKeyPaths(rawEnUsGroups);
+    const esGroupsStructure = collectKeyPaths(rawEsEsGroups);
     const ptQuestionsStructure = collectKeyPaths(rawPtBrQuestions);
     const enQuestionsStructure = collectKeyPaths(rawEnUsQuestions);
+    const esQuestionsStructure = collectKeyPaths(rawEsEsQuestions);
 
     expect(ptStructure.paths).toEqual(enStructure.paths);
+    expect(ptStructure.paths).toEqual(esStructure.paths);
     expect(ptStructure.emptyLeaves).toEqual([]);
     expect(enStructure.emptyLeaves).toEqual([]);
+    expect(esStructure.emptyLeaves).toEqual([]);
 
     expect(ptGroupsStructure.paths).toEqual(enGroupsStructure.paths);
+    expect(ptGroupsStructure.paths).toEqual(esGroupsStructure.paths);
     expect(ptGroupsStructure.emptyLeaves).toEqual([]);
     expect(enGroupsStructure.emptyLeaves).toEqual([]);
+    expect(esGroupsStructure.emptyLeaves).toEqual([]);
 
     expect(ptQuestionsStructure.paths).toEqual(enQuestionsStructure.paths);
+    expect(ptQuestionsStructure.paths).toEqual(esQuestionsStructure.paths);
     expect(ptQuestionsStructure.emptyLeaves).toEqual([]);
     expect(enQuestionsStructure.emptyLeaves).toEqual([]);
+    expect(esQuestionsStructure.emptyLeaves).toEqual([]);
 
     for (const uiKey of REQUIRED_UI_KEYS) {
       expect(ptBr.ui[uiKey]?.trim().length ?? 0).toBeGreaterThan(0);
       expect(enUs.ui[uiKey]?.trim().length ?? 0).toBeGreaterThan(0);
+      expect(esEs.ui[uiKey]?.trim().length ?? 0).toBeGreaterThan(0);
     }
   });
 
-  it('should verify every scale, rolePairId, group, item, and option ID in checklist-v1.json exists in both pt-BR.json and en-US.json', () => {
+  it('should verify every scale, rolePairId, group, item, and option ID in checklist-v1.json exists in pt-BR, en-US, and es-ES', () => {
     const dictionaries: readonly { readonly lang: string; readonly dict: TranslationDictionary }[] =
       [
         { lang: 'pt-BR', dict: ptBr },
         { lang: 'en-US', dict: enUs },
+        { lang: 'es-ES', dict: esEs },
       ];
 
     for (const { dict } of dictionaries) {

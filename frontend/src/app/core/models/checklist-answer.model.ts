@@ -1,6 +1,6 @@
 import { ScaleId } from './checklist-schema.model';
 
-export type SupportedLanguage = 'pt-BR' | 'en-US';
+export type SupportedLanguage = 'pt-BR' | 'en-US' | 'es-ES';
 export type ChecklistViewMode = 'stepper' | 'classic' | 'full' | 'quick_fill';
 
 export const OTHER_OPTION_VALUE = '__other__' as const;

@@ -1,0 +1,233 @@
+{
+  "items": {
+    "item_safeword_system": {
+      "label": "Sistema de Safeword (Palabra de Seguridad)",
+      "tooltip": "Elige el mecanismo principal acordado para reducir el ritmo, pausar o detener inmediatamente una escena."
+    },
+    "item_aftercare_preferences": {
+      "label": "Preferencias de Aftercare (Post-escena)",
+      "tooltip": "Cuidados físicos y emocionales deseados justo después de cerrar la escena para contención y regulación."
+    },
+    "item_medical_allergies": {
+      "label": "Restricciones médicas, alergias y condiciones físicas",
+      "tooltip": "Indica alergias (ej.: látex, níquel, parafina), asma, lesiones articulares, antecedentes circulatorios o medicación relevante."
+    },
+    "item_psychological_triggers": {
+      "label": "Detonantes psicológicos y límites emocionales",
+      "tooltip": "Temas, palabras, contextos o recuerdos sensoriales que deben evitarse estrictamente para cuidar el bienestar emocional."
+    },
+    "item_cuddling_affection": {
+      "label": "Cariño, abrazos y afecto físico",
+      "tooltip": "Contacto afectuoso, contención, besos y cercanía corporal antes, durante o después de la interacción."
+    },
+    "item_oral_stimulation": {
+      "label": "Estimulación oral",
+      "tooltip": "Práctica de sexo oral consensual como parte de los preliminares o de la escena principal."
+    },
+    "item_sensory_massage": {
+      "label": "Masaje sensorial",
+      "tooltip": "Uso intencional de tacto lento, presión variable, aceites o texturas para calentar y despertar la conciencia corporal."
+    },
+    "item_teasing_anticipation": {
+      "label": "Teasing y provocación",
+      "tooltip": "Construcción gradual del deseo y la expectativa mediante caricias suaves, pausas y provocación verbal o física."
+    },
+    "item_edging": {
+      "label": "Edging (Control pre-clímax)",
+      "tooltip": "Llevar a la persona repetidamente cerca del orgasmo e interrumpir el estímulo para intensificar o prolongar la respuesta."
+    },
+    "item_pace_control": {
+      "label": "Control de ritmo e intensidad",
+      "tooltip": "Dirección explícita de la velocidad, la respiración y la progresión de intensidad durante el encuentro."
+    },
+    "item_dirty_talk": {
+      "label": "Dirty talk / Charla erótica",
+      "tooltip": "Comunicación verbal explícita, órdenes eróticas o narración consensual durante la interacción."
+    },
+    "item_cuffs_light": {
+      "label": "Esposas y contención suave",
+      "tooltip": "Restricción de muñecas o tobillos con esposas acolchadas, cuero o metal, cuidando la circulación y la comodidad."
+    },
+    "item_rope_shibari": {
+      "label": "Bondage con cuerdas (Shibari / Kinbaku)",
+      "tooltip": "Atadura artística o funcional con cuerdas, respetando zonas anatómicas seguras para evitar compresión nerviosa."
+    },
+    "item_blindfold": {
+      "label": "Antifaz o venda en los ojos",
+      "tooltip": "Bloqueo temporal de la vista para intensificar los demás sentidos y el factor de sorpresa consensual."
+    },
+    "item_gag": {
+      "label": "Mordaza (Gag)",
+      "tooltip": "Accesorio bucal que limita el habla; requiere revisión respiratoria continua y señal no verbal de safeword acordada."
+    },
+    "item_collar_leash": {
+      "label": "Collar y correa",
+      "tooltip": "Uso simbólico o funcional de collar y correa; nunca apliques tracción que comprima la tráquea o el cuello."
+    },
+    "item_suspension_bondage": {
+      "label": "Suspensión (Bondage suspendido)",
+      "tooltip": "Elevación parcial o total del cuerpo con cuerdas y puntos de anclaje; exige conocimiento técnico avanzado y supervisión constante."
+    },
+    "item_sensory_deprivation": {
+      "label": "Privación sensorial",
+      "tooltip": "Combinación de venda, aislamiento auditivo o restricción táctil para reducir los estímulos externos."
+    },
+    "item_cage_confinement": {
+      "label": "Jaula o confinamiento",
+      "tooltip": "Permanencia consensual en jaula o espacio reducido bajo supervisión continua y con salida inmediata disponible."
+    },
+    "item_bondage_materials": {
+      "label": "Materiales preferidos para bondage",
+      "tooltip": "Selecciona los materiales con los que te sientes cómodo(a/e) en textura, seguridad e higiene."
+    },
+    "item_spanking_manual": {
+      "label": "Spanking manual (Manos)",
+      "tooltip": "Azotes con la mano abierta en zonas seguras como glúteos y parte posterior de los muslos."
+    },
+    "item_paddle": {
+      "label": "Paddle / Paleta",
+      "tooltip": "Impacto plano y distribuido con paleta de cuero, madera o silicona en zonas musculares seguras."
+    },
+    "item_flogger": {
+      "label": "Flogger (Látigo de tiras)",
+      "tooltip": "Instrumento de múltiples tiras flexibles que genera desde una sensación suave de calor hasta un impacto intenso."
+    },
+    "item_cane": {
+      "label": "Cane (Vara)",
+      "tooltip": "Instrumento fino y rígido que produce impacto lineal agudo (ardor intenso), exigiendo gran precisión."
+    },
+    "item_crop": {
+      "label": "Crop (Fusta corta)",
+      "tooltip": "Vara flexible con punta de cuero usada para chasquidos puntuales, sonido y estímulo visual o táctil."
+    },
+    "item_face_slapping": {
+      "label": "Bofetada en el rostro",
+      "tooltip": "Impacto facial suave a moderado; exige acuerdo previo estricto para evitar zonas sensibles como oídos, nariz y ojos."
+    },
+    "item_impact_tools": {
+      "label": "Instrumentos de impacto preferidos",
+      "tooltip": "Indica qué implementos o superficies se adaptan mejor a tu comodidad física y sensorial."
+    },
+    "item_hot_wax": {
+      "label": "Cera caliente",
+      "tooltip": "Goteo de velas específicas de baja temperatura (parafina/soja cosmética), probando distancia y sensibilidad térmica."
+    },
+    "item_ice_play": {
+      "label": "Hielo y contraste térmico",
+      "tooltip": "Aplicación de cubos de hielo o accesorios fríos sobre la piel, solos o alternados con calor."
+    },
+    "item_nipple_clamps": {
+      "label": "Pinzas para pezones",
+      "tooltip": "Aplicación de presión gradual en los pezones; se recomienda liberar periódicamente para mantener la circulación."
+    },
+    "item_scratching": {
+      "label": "Arañazos",
+      "tooltip": "Marcas superficiales en la piel con uñas o accesorios sin perforar la dermis."
+    },
+    "item_biting": {
+      "label": "Mordiscos",
+      "tooltip": "Presión dental consensual en zonas acordadas previamente, controlando la fuerza y posibles marcas visibles."
+    },
+    "item_electro_stimulation": {
+      "label": "Electroestimulación (E-stim)",
+      "tooltip": "Uso de equipos diseñados para estímulo eléctrico erótico por debajo de la cintura; contraindicado con marcapasos o cardiopatías."
+    },
+    "item_play_piercing": {
+      "label": "Agujas / Play piercing",
+      "tooltip": "Perforación temporal con agujas estériles desechables; exige asepsia estricta, descarte seguro y formación específica."
+    },
+    "item_ds_dynamic": {
+      "label": "Dinámica D/s (Escena o 24/7)",
+      "tooltip": "Intercambio consensual de autoridad y sumisión delimitado a la escena o extendido a acuerdos continuos."
+    },
+    "item_domestic_servitude": {
+      "label": "Servicio doméstico",
+      "tooltip": "Actividades de cuidado, orden o atención a la pareja dentro de un contexto lúdico o protocolar de servicio."
+    },
+    "item_pet_play": {
+      "label": "Pet play",
+      "tooltip": "Roleplay en el que una persona adopta rasgos y postura de mascota bajo el cuidado o guía de quien cuida."
+    },
+    "item_consensual_discipline": {
+      "label": "Disciplina y castigo consensual",
+      "tooltip": "Aplicación acordada de reglas, tareas y correcciones consensuales dentro de límites claros."
+    },
+    "item_orgasm_control": {
+      "label": "Control y negación del orgasmo",
+      "tooltip": "Permiso, aplazamiento o restricción temporal del clímax mediante reglas previamente acordadas."
+    },
+    "item_verbal_humiliation": {
+      "label": "Humillación verbal consensual",
+      "tooltip": "Uso acordado de provocaciones o términos degradantes exclusivamente en escena, evitando detonantes personales declarados."
+    },
+    "item_body_worship": {
+      "label": "Adoración corporal",
+      "tooltip": "Devoción sensorial y reverencia dirigida a partes del cuerpo (como pies, muslos o torso) mediante besos y caricias."
+    },
+    "item_gear_leather": {
+      "label": "Cuero (Leather)",
+      "tooltip": "Uso de prendas, arneses (harnesses), chaquetas o accesorios de cuero como elemento estético o sensorial."
+    },
+    "item_gear_latex": {
+      "label": "Látex y goma",
+      "tooltip": "Vestuario ceñido de látex o PVC; verifica siempre posibles alergias al látex antes de usarlo."
+    },
+    "item_gear_lingerie_stockings": {
+      "label": "Lencería, medias y tacones",
+      "tooltip": "Uso de prendas íntimas estilizadas, medias, ligueros o calzado específico en la composición visual."
+    },
+    "item_gear_uniforms_costumes": {
+      "label": "Uniformes y disfraces",
+      "tooltip": "Caracterización temática o uso de uniformes para ambientación de roleplay consensual."
+    },
+    "item_gear_cross_dressing": {
+      "label": "Cross-dressing",
+      "tooltip": "Uso de prendas asociadas a otra expresión de género durante la intimidad o escenificación."
+    },
+    "item_gear_toys_vibrators": {
+      "label": "Juguetes, plugs y vibradores",
+      "tooltip": "Inclusión de vibradores, dildos, plugs anales o estimuladores de materiales seguros para el cuerpo e higienizados."
+    },
+    "item_breathplay_choking": {
+      "label": "Control de respiración (Breathplay / Choking)",
+      "tooltip": "ALERTA RACK (Alto Riesgo): Implica riesgo real de hipoxia, lesión vascular, desmayo y paro cardiorrespiratorio. Nunca lo practiques sin estudio profundo, señal no verbal activa y consentimiento explícito."
+    },
+    "item_fear_play": {
+      "label": "Fear play",
+      "tooltip": "ALERTA RACK (Alto Riesgo): Inducción controlada de adrenalina y sobresalto. Puede desencadenar crisis de pánico o disociación; exige safewords inequívocos, chequeos constantes y aftercare dedicado."
+    },
+    "item_cnc_roleplay": {
+      "label": "Consensual Non-Con (CNC)",
+      "tooltip": "ALERTA RACK (Alto Riesgo): Escenificación de no-consentimiento basada en consentimiento previo explícito y revocable en cualquier segundo. Requiere guion claro, safeword de detención inmediata y cuidado emocional posterior."
+    },
+    "item_blood_cutting": {
+      "label": "Sangre y cutting (Bloodplay)",
+      "tooltip": "ALERTA RACK (Alto Riesgo): Conlleva riesgo de infecciones, transmisión de patógenos sanguíneos, hemorragia y cicatrices permanentes. Exige esterilización clínica, hojas desechables y pruebas previas."
+    }
+  },
+  "options": {
+    "opt_sw_traffic_light": "Semáforo (Verde = continuar / Amarillo = bajar el ritmo / Rojo = parar)",
+    "opt_sw_custom_word": "Palabra o frase específica personalizada",
+    "opt_sw_nonverbal": "Señal no verbal (ej.: dar dos golpecitos / soltar objeto)",
+    "opt_sw_checkins": "Chequeos verbales periódicos acordados",
+    "opt_ac_cuddling": "Cariño, abrazos y contacto piel con piel",
+    "opt_ac_hydration_snacks": "Agua, hidratación y snack ligero",
+    "opt_ac_blanket_warmth": "Manta y abrigo corporal",
+    "opt_ac_quiet_space": "Tiempo en silencio y espacio para descomprimir",
+    "opt_ac_verbal_reassurance": "Charla afectuosa y reafirmación emocional",
+    "opt_ac_wound_skin_care": "Cuidados de la piel, limpieza y primeros auxilios",
+    "opt_mat_cotton_rope": "Cuerda de algodón (suave)",
+    "opt_mat_jute_hemp": "Cuerda de yute o cáñamo",
+    "opt_mat_leather": "Cuero (esposas y correas)",
+    "opt_mat_neoprene_padded": "Neopreno o nailon acolchado",
+    "opt_mat_silicone": "Silicona",
+    "opt_mat_metal": "Metal / acero inoxidable",
+    "opt_mat_bondage_tape": "Cinta de bondage sin adhesivo en la piel",
+    "opt_tool_open_hand": "Mano abierta",
+    "opt_tool_leather_paddle": "Paddle (paleta) de cuero o madera",
+    "opt_tool_suede_flogger": "Flogger de gamuza o cuero suave",
+    "opt_tool_riding_crop": "Crop / fusta corta",
+    "opt_tool_rattan_cane": "Vara de ratán (cane)",
+    "opt_tool_belt_strap": "Cinturón o correa de cuero"
+  }
+}

@@ -68,7 +68,7 @@ describe('StaticJsonQuestionTranslationsRepository', () => {
     expect(firstBundle).toEqual({
       sourceKind: 'default',
       templateId: 'default-v1',
-      supportedLanguages: ['pt-BR', 'en-US'],
+      supportedLanguages: ['pt-BR', 'en-US', 'es-ES'],
       groups: {
         grp_safety_health: {
           title: 'Segurança, Saúde e Aftercare',

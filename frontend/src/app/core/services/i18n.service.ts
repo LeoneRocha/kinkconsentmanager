@@ -221,8 +221,8 @@ export class I18nService {
 
     const roles = this.buildRoleLabelsMap(schema);
     const localizedMaps = this.buildLocalizedSchemaMaps(schema, registerScaleLabels);
-    const isPortuguese = this.currentLangSignal() === 'pt-BR';
-    const ownerFields = this.buildOwnerPreviewFields(previewOptions?.owner, isPortuguese);
+    const currentLang = this.currentLangSignal();
+    const ownerFields = this.buildOwnerPreviewFields(previewOptions?.owner, currentLang);
 
     return {
       title: this.resolveFirstUiKey(
@@ -231,21 +231,37 @@ export class I18nService {
       ),
       schemaVersionLabel: this.resolveFirstUiKey(
         ['schemaVersionLabel', 'preview.schemaVersion', 'export.schemaVersion', 'schemaVersion'],
-        isPortuguese ? 'Versão do Schema' : 'Schema Version',
+        this.pickLocalizedFallback(currentLang, {
+          'pt-BR': 'Versão do Schema',
+          'es-ES': 'Versión del Esquema',
+          'en-US': 'Schema Version',
+        }),
       ),
       generatedAtLabel: this.resolveFirstUiKey(
         ['generatedAtLabel', 'preview.generatedAt', 'export.generatedAt', 'generatedAt'],
-        isPortuguese ? 'Gerado em' : 'Generated at',
+        this.pickLocalizedFallback(currentLang, {
+          'pt-BR': 'Gerado em',
+          'es-ES': 'Generado el',
+          'en-US': 'Generated at',
+        }),
       ),
       generatedAtValue,
       ...ownerFields,
       notAnsweredLabel: this.resolveFirstUiKey(
         ['notAnswered', 'preview.notAnswered', 'checklist.notAnswered'],
-        isPortuguese ? 'Não respondido' : 'Not answered',
+        this.pickLocalizedFallback(currentLang, {
+          'pt-BR': 'Não respondido',
+          'es-ES': 'Sin respuesta',
+          'en-US': 'Not answered',
+        }),
       ),
       otherLabel: this.resolveFirstUiKey(
         ['otherOptionLabel', 'preview.other', 'other', 'checklist.other'],
-        isPortuguese ? 'Outro' : 'Other',
+        this.pickLocalizedFallback(currentLang, {
+          'pt-BR': 'Outro',
+          'es-ES': 'Otro',
+          'en-US': 'Other',
+        }),
       ),
       scales,
       roles,
@@ -255,9 +271,7 @@ export class I18nService {
     };
   }
 
-  private buildRoleLabelsMap(
-    schema: ChecklistSchema,
-  ): Record<string, ResolvedRolePairLabels> {
+  private buildRoleLabelsMap(schema: ChecklistSchema): Record<string, ResolvedRolePairLabels> {
     const rolePairIds = new Set<RolePairId>([
       'giving_receiving',
       'dominant_submissive',
@@ -321,7 +335,7 @@ export class I18nService {
 
   private buildOwnerPreviewFields(
     rawOwner: string | null | undefined,
-    isPortuguese: boolean,
+    lang: SupportedLanguage,
   ): { readonly owner?: string; readonly ownerLabel?: string } {
     const owner = rawOwner?.trim() || undefined;
     if (!owner) {
@@ -331,9 +345,20 @@ export class I18nService {
       owner,
       ownerLabel: this.resolveFirstUiKey(
         ['previewOwnerLabel', 'sharedPageOwnerBy'],
-        isPortuguese ? 'Checklist preenchido por' : 'Checklist completed by',
+        this.pickLocalizedFallback(lang, {
+          'pt-BR': 'Checklist preenchido por',
+          'es-ES': 'Checklist completado por',
+          'en-US': 'Checklist completed by',
+        }),
       ),
     };
+  }
+
+  private pickLocalizedFallback(
+    lang: SupportedLanguage,
+    labels: Readonly<Record<SupportedLanguage, string>>,
+  ): string {
+    return labels[lang];
   }
 
   private resolveFirstUiKey(keys: readonly string[], fallback: string): string {

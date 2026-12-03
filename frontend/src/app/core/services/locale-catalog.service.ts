@@ -25,6 +25,13 @@ const LOCALE_METADATA: Readonly<Record<SupportedLanguage, LocaleMetadata>> = {
     nativeName: 'English (US)',
     flag: '🇺🇸',
   },
+  'es-ES': {
+    code: 'es-ES',
+    short: 'ES',
+    name: 'Español',
+    nativeName: 'Español (ES)',
+    flag: '🇪🇸',
+  },
 };
 
 /**
@@ -48,7 +55,7 @@ export class LocaleCatalogService {
   }
 
   isSupportedLocale(value: unknown): value is SupportedLanguage {
-    return value === 'pt-BR' || value === 'en-US';
+    return value === 'pt-BR' || value === 'en-US' || value === 'es-ES';
   }
 
   resolveBrowserPreferredLocale(
@@ -60,6 +67,9 @@ export class LocaleCatalogService {
       const normalized = candidate.trim().toLowerCase();
       if (normalized.startsWith('pt')) {
         return 'pt-BR';
+      }
+      if (normalized.startsWith('es')) {
+        return 'es-ES';
       }
       if (normalized.startsWith('en')) {
         return 'en-US';

@@ -368,16 +368,16 @@ describe('I18nService', () => {
     expect(preview.title).toBe('Checklist');
     expect(preview.notAnsweredLabel).toBe('Not answered');
     expect(preview.roles['dominant_submissive']).toEqual({ primary: 'Dom', secondary: 'Sub' });
-    expect(freshI18n.availableLocales.map((l) => l.code)).toEqual(['pt-BR', 'en-US']);
+    expect(freshI18n.availableLocales.map((l) => l.code)).toEqual(['pt-BR', 'en-US', 'es-ES']);
     expect(document.documentElement.lang).toBe('en-US');
   });
 
   // Cenário: Inicialização sem idioma salvo e sem lang fixo em provideTranslateService (como em appConfig).
-  // Objetivo: Detectar automaticamente o idioma preferido do navegador (en-US ou pt-BR) e permitir limpar override manual.
+  // Objetivo: Detectar automaticamente o idioma preferido do navegador (pt-BR, en-US ou es-ES) e permitir limpar override manual.
   it('should auto-detect browser language when no saved preference or hardcoded lang is configured', async () => {
     Object.defineProperty(Navigator.prototype, 'languages', {
       configurable: true,
-      get: () => ['es-ES', 'en-GB'],
+      get: () => ['fr-FR', 'en-GB'],
     });
     Object.defineProperty(Navigator.prototype, 'language', {
       configurable: true,
@@ -386,7 +386,9 @@ describe('I18nService', () => {
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [provideTranslateService({ fallbackLang: 'en-US', langs: ['pt-BR', 'en-US'] })],
+      providers: [
+        provideTranslateService({ fallbackLang: 'en-US', langs: ['pt-BR', 'en-US', 'es-ES'] }),
+      ],
     });
 
     const autoTranslate = TestBed.inject(TranslateService);
@@ -410,6 +412,29 @@ describe('I18nService', () => {
     expect(autoI18n.currentLang()).toBe('en-US');
     expect(localStorage.getItem(LANGUAGE_STORAGE_KEY)).toBeNull();
 
+    // Agora simulando navegador em espanhol
+    Object.defineProperty(Navigator.prototype, 'languages', {
+      configurable: true,
+      get: () => ['es-MX', 'en-US'],
+    });
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService({ fallbackLang: 'en-US', langs: ['pt-BR', 'en-US', 'es-ES'] }),
+      ],
+    });
+
+    const esTranslate = TestBed.inject(TranslateService);
+    esTranslate.setTranslation('es-ES', {
+      ...EN_US_TRANSLATIONS,
+      ui: { greeting: 'Hola, {{name}}' },
+    });
+
+    const esI18n = TestBed.inject(I18nService);
+    await firstValueFrom(esI18n.initialize());
+    expect(esI18n.currentLang()).toBe('es-ES');
+    expect(document.documentElement.lang).toBe('es-ES');
+
     // Agora simulando navegador em português
     Object.defineProperty(Navigator.prototype, 'languages', {
       configurable: true,
@@ -417,7 +442,9 @@ describe('I18nService', () => {
     });
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
-      providers: [provideTranslateService({ fallbackLang: 'en-US', langs: ['pt-BR', 'en-US'] })],
+      providers: [
+        provideTranslateService({ fallbackLang: 'en-US', langs: ['pt-BR', 'en-US', 'es-ES'] }),
+      ],
     });
 
     const ptTranslate = TestBed.inject(TranslateService);

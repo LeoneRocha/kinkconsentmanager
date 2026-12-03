@@ -1,0 +1,19 @@
+{
+  "ui": {
+    "privacyPageTitle": "Política de Privacidad",
+    "privacyPageSubtitle": "Tratamos tus datos privados exactamente como nos gustaría que trataran los nuestros.",
+    "privacySeeHelpCta": "Ir al Centro de Ayuda",
+    "privacySecModesTitle": "1. Uso en el dispositivo o en línea",
+    "privacySecModesBody": "Sin una cuenta conectada, tus respuestas permanecen guardadas solo en tu dispositivo. Cuando creas una cuenta e inicias sesión en línea, tus datos se guardan en la nube con navegación segura y protección por cifrado.",
+    "privacySecCollectTitle": "2. Qué recopilamos",
+    "privacySecCollectBody": "Para funcionar, el sitio registra datos técnicos básicos de acceso y preferencias de idioma/tema. Al registrarte, pedimos un apodo (usa uno distinto si quieres mantener separada tu vida personal) y tu correo electrónico solo para activar la cuenta y recuperar la contraseña.",
+    "privacySecNotCollectTitle": "3. Uso exclusivo para mayores de 18 años y cero venta de datos",
+    "privacySecNotCollectBody": "Este servicio está destinado únicamente a mayores de 18 años. No vendemos, alquilamos ni compartimos tu información personal con terceros o anunciantes, y no mostramos ni analizamos tus respuestas privadas.",
+    "privacySecSecurityTitle": "4. Cómo protegemos tu información",
+    "privacySecSecurityBody": "Toda la comunicación utiliza conexión segura (HTTPS). Tu contraseña se protege de forma irreversible, no guardamos tu correo en texto abierto en la base de datos y el contenido de tu checklist guardado en línea permanece cifrado.",
+    "privacySecControlTitle": "5. Tu control y retención",
+    "privacySecControlBody": "Puedes descargar una copia de tus respuestas cuando quieras y desactivar o cambiar el enlace para compartir en cualquier momento. Las sesiones antiguas caducan automáticamente para tu seguridad.",
+    "privacySecLegalTitle": "6. Solicitudes legales y protección de datos",
+    "privacySecLegalBody": "Cumplimos la LGPD y leyes internacionales de protección de datos. Nunca entregamos información a terceros sin una orden judicial válida, y te avisaremos siempre que la ley lo permita."
+  }
+}

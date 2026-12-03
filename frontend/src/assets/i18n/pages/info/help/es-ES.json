@@ -1,0 +1,17 @@
+{
+  "ui": {
+    "helpPageTitle": "Centro de Ayuda",
+    "helpPageSubtitle": "Todo lo que necesitas para completar, guardar y compartir tu checklist de forma sencilla.",
+    "helpSeePrivacyCta": "Leer Política de Privacidad",
+    "helpSecFillTitle": "1. Cómo completar y guardar",
+    "helpSecFillBody": "Elige un modo de llenado y marca tus respuestas a tu ritmo. Sin iniciar sesión, el borrador se guarda solo en tu dispositivo. Con una cuenta conectada, el guardado automático protege tus respuestas en la nube.",
+    "helpSecAccountTitle": "2. Por qué crear una cuenta en línea",
+    "helpSecAccountBody": "Al registrarte puedes guardar y sincronizar tu checklist para acceder desde otros dispositivos, además de habilitar el uso compartido seguro por enlace y acceder a próximas novedades como checklists y contratos personalizados.",
+    "helpSecRecoveryTitle": "3. Activación y recuperación de contraseña",
+    "helpSecRecoveryBody": "Después de crear tu cuenta, haz clic en el enlace enviado a tu correo electrónico para activarla. Si olvidas tu contraseña, solicita una contraseña temporal usando el mismo correo de registro y cámbiala por una nueva.",
+    "helpSecShareTitle": "4. Compartir o descargar una copia",
+    "helpSecShareBody": "En la pantalla Exportar puedes descargar una copia de tu checklist (imagen, PDF, hoja de cálculo o archivo de respaldo) o generar un enlace seguro para compartir, que puedes renovar o desactivar en cualquier momento.",
+    "helpSecA11yTitle": "5. Idioma, tema y accesibilidad",
+    "helpSecA11yBody": "En la barra superior puedes cambiar entre Portugués, Inglés y Español, elegir el tema visual que prefieras y activar funciones de accesibilidad como lectura en voz alta, subtítulos en vivo, alto contraste y texto ampliado."
+  }
+}

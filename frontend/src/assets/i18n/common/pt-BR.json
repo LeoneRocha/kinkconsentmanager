@@ -56,6 +56,7 @@
     "languageMenuLabel": "Alterar idioma",
     "langPtBr": "Português (Brasil)",
     "langEnUs": "English (US)",
+    "langEsEs": "Español (ES)",
     "languageChanged": "Idioma alterado para Português (Brasil).",
     "a11yButtonLabel": "Acessibilidade e leitura audiovisual",
     "a11yPanelTitle": "Acessibilidade & Audiovisual",
@@ -86,7 +87,7 @@
     "a11yCategoryOpened": "Categoria aberta",
     "a11yClosePanel": "Fechar painel de acessibilidade",
     "authLogoutButton": "Sair da conta",
-    "authUserMenuLabel": "Conta do usuário",
+    "authUserMenuLabel": "Sua conta",
     "footerLinksAriaLabel": "Links de ajuda e privacidade",
     "footerHelpLink": "Ajuda",
     "footerPrivacyLink": "Privacidade"
@@ -98,11 +99,11 @@
     },
     "dominant_submissive": {
       "primary": "Dominante (Dom)",
-      "secondary": "Submisso(a) (Sub)"
+      "secondary": "Submisso(a/e) (Sub)"
     },
     "self_partner": {
       "primary": "Em Mim",
-      "secondary": "No(a) Parceiro(a)"
+      "secondary": "Em Parceiro(a/e)"
     },
     "general": {
       "primary": "Geral"
@@ -113,8 +114,8 @@
     "bottom": "Bottom",
     "switch": "Switch",
     "dominant": "Dominante",
-    "submissive": "Submisso(a)",
-    "sadist": "Sádico(a)",
+    "submissive": "Submisso(a/e)",
+    "sadist": "Sádico(a/e)",
     "masochist": "Masoquista",
     "fetishist": "Fetichista",
     "rigger": "Rigger",

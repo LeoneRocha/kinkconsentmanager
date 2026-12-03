@@ -29,8 +29,9 @@ export class HeaderLanguageMenuComponent {
   readonly closed = output<void>();
 
   protected readonly supportedLanguages: readonly LocaleMetadata[] = this.i18n.availableLocales;
-  protected readonly currentLangShort = computed<string>(() =>
-    this.i18n.currentLang() === 'pt-BR' ? 'PT' : 'EN',
+  protected readonly currentLangShort = computed<string>(
+    () =>
+      this.supportedLanguages.find((item) => item.code === this.i18n.currentLang())?.short ?? 'PT',
   );
 
   protected selectLanguage(lang: SupportedLanguage): void {

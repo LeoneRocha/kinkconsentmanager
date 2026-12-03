@@ -1,0 +1,36 @@
+{
+  "groups": {
+    "grp_safety_health": {
+      "title": "Seguridad, Salud y Aftercare",
+      "description": "Acuerdos previos esenciales de comunicación, safewords, cuidados posteriores a la escena, alergias médicas y detonantes emocionales."
+    },
+    "grp_affection_general": {
+      "title": "Afecto, Preliminares y General",
+      "description": "Prácticas de conexión afectiva, intimidad sensorial, provocación y control del ritmo durante la interacción."
+    },
+    "grp_bondage_restraint": {
+      "title": "Bondage y Contención",
+      "description": "Técnicas, accesorios y materiales de inmovilización física, privación sensorial o restricción de movimiento."
+    },
+    "grp_impact_play": {
+      "title": "Impact Play",
+      "description": "Estímulos de impacto físico consensual aplicados con las manos o instrumentos específicos."
+    },
+    "grp_sensation_pain": {
+      "title": "Sensación y Dolor Consensual",
+      "description": "Juegos térmicos, presión, estímulos cutáneos y prácticas de sensación intensa o dolor erótico."
+    },
+    "grp_domination_power": {
+      "title": "Dominación, Sumisión y Poder (D/s)",
+      "description": "Dinámicas de intercambio de poder consensual, protocolos, disciplina, control y roles D/s."
+    },
+    "grp_roleplay_gear": {
+      "title": "Vestimenta, Fetiche y Juguetes",
+      "description": "Preferencias visuales, materiales fetiche, caracterización en roleplay y uso de accesorios íntimos."
+    },
+    "grp_breath_edge": {
+      "title": "Prácticas Límite y de Alto Riesgo (RACK)",
+      "description": "Actividades de riesgo elevado que exigen consentimiento plenamente informado, investigación técnica y protocolos estrictos de mitigación (RACK)."
+    }
+  }
+}

@@ -68,7 +68,7 @@
     <value>Preenchimento salvo removido com sucesso.</value>
   </data>
   <data name="Checklist.NotFound" xml:space="preserve">
-    <value>Nenhum checklist salvo on-line foi encontrado para este usuário.</value>
+    <value>Nenhum checklist salvo on-line foi encontrado para esta conta.</value>
   </data>
   <data name="Checklist.VersionConflict" xml:space="preserve">
     <value>Já existe uma versão mais recente deste checklist salva on-line. Recarregue antes de salvar.</value>

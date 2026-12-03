@@ -86,6 +86,6 @@ describe('QuestionTranslationsService', () => {
     service.resetToDefaultCatalog();
     expect(service.activeSourceKind()).toBe('default');
     expect(service.activeTemplateId()).toBe('default-v1');
-    expect(service.supportedLanguages()).toEqual(['pt-BR', 'en-US']);
+    expect(service.supportedLanguages()).toEqual(['pt-BR', 'en-US', 'es-ES']);
   });
 });
