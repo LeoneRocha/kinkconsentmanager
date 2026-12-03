@@ -182,7 +182,7 @@ export class ChecklistPageComponent implements OnInit {
       saveButton: this.translateWithFallback('saveButton', 'Salvar'),
       saveNowTooltip: isOnline
         ? this.translateWithFallback('autosaveOnlineSaveNow', 'Salvar agora (on-line)')
-        : this.translateWithFallback('autosaveSaveNow', 'Salvar agora (criptografado)'),
+        : this.translateWithFallback('autosaveSaveNow', 'Salvar agora'),
       exportButton: this.i18n.translateUi('navExport'),
       autosaveToggleLabel: isOnline
         ? this.translateWithFallback('autosaveOnlineToggleLabel', 'Salvamento automático (on-line)')
@@ -337,7 +337,7 @@ export class ChecklistPageComponent implements OnInit {
     if (this.autosave.isSaving()) {
       return isOnline
         ? this.translateWithFallback('autosaveOnlineSaving', 'Salvando preenchimento on-line...')
-        : this.translateWithFallback('autosaveSaving', 'Salvando preenchimento criptografado...');
+        : this.translateWithFallback('autosaveSaving', 'Salvando suas respostas...');
     }
 
     if (isOnline && this.autosave.syncError()) {
@@ -362,13 +362,13 @@ export class ChecklistPageComponent implements OnInit {
       const formattedTime = this.formatSavedTime(savedAt, lang);
       const prefix = isOnline
         ? this.translateWithFallback('autosaveOnlineSavedAt', 'Salvo on-line às')
-        : this.translateWithFallback('autosaveSavedAt', 'Salvo automaticamente (criptografado) às');
+        : this.translateWithFallback('autosaveSavedAt', 'Salvo automaticamente às');
       return `${prefix} ${formattedTime}`;
     }
 
     return isOnline
       ? this.translateWithFallback('autosaveOnlineActive', 'Salvamento on-line ativo')
-      : this.translateWithFallback('autosaveActive', 'Autosave criptografado ativo (a cada 1 min)');
+      : this.translateWithFallback('autosaveActive', 'Salvamento automático ativo (a cada 1 min)');
   });
 
   constructor() {
@@ -449,7 +449,7 @@ export class ChecklistPageComponent implements OnInit {
             )
           : this.translateWithFallback(
               'autosaveSavedNow',
-              'Preenchimento salvo com criptografia no navegador.',
+              'Respostas salvas com segurança no seu aparelho.',
             ),
       );
     } else if (isOnline && this.autosave.syncError()) {

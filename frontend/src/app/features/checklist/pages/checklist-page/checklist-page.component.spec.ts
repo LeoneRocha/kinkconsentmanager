@@ -529,7 +529,7 @@ describe('ChecklistPageComponent', () => {
     const saveBtn = hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__save-btn');
     expect(saveBtn?.textContent).toContain('Salvar');
     expect(hostEl.querySelector('.checklist-progress-bar__save-meta')?.textContent).toContain(
-      'Autosave criptografado ativo',
+      'Salvamento automático ativo',
     );
     saveBtn!.click();
     await fixture.whenStable();

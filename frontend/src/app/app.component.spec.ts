@@ -118,7 +118,8 @@ describe('App', () => {
     const el = fixture.nativeElement as HTMLElement;
     const brandLink = el.querySelector<HTMLAnchorElement>('a.app-shell__brand');
     expect(brandLink?.getAttribute('href')).toBe('/dashboard');
-    expect(el.querySelector('nav')).toBeNull();
+    expect(el.querySelector('header nav')).toBeNull();
+    expect(el.querySelector('footer nav.app-shell__footer-nav')).not.toBeNull();
     expect(el.querySelector('.app-shell__utilities')).not.toBeNull();
   });
 
@@ -152,6 +153,8 @@ describe('App', () => {
       'auth/reset-password',
       'auth/activate',
       'checklist',
+      'help',
+      'privacy',
       '**',
     ]);
     expect(routes[0]?.redirectTo).toBe('dashboard');

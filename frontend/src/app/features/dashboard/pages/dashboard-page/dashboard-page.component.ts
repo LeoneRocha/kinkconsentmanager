@@ -70,7 +70,7 @@ export class DashboardPageComponent implements OnInit {
     this.i18n.currentLang();
     return this.translateWithFallback(
       'dashboardSubtitle',
-      'Escolha uma ferramenta abaixo para começar. Todos os seus dados permanecem 100% privados no seu navegador.',
+      'Escolha uma ferramenta abaixo para começar. Navegação segura e dados protegidos com criptografia, no seu aparelho ou na sua conta.',
     );
   });
 
@@ -103,7 +103,7 @@ export class DashboardPageComponent implements OnInit {
         ),
         description: this.translateWithFallback(
           'dashboardChecklistDesc',
-          'Preencha práticas, limites e preferências no seu ritmo (Guiado, Clássico, Visão Completa ou Preenchimento Rápido) e exporte em PNG, PDF, XLSX, CSV ou JSON.',
+          'Marque suas práticas, limites e preferências no seu ritmo, salve com segurança e compartilhe ou baixe quando quiser.',
         ),
         ctaLabel: hasProgress
           ? this.translateWithFallback('dashboardChecklistCtaContinue', 'Continuar Checklist')

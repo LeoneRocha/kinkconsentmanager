@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../environments/environment';
 import { AppFooterComponent } from './app-footer.component';
@@ -7,13 +8,19 @@ describe('AppFooterComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AppFooterComponent],
-      providers: [provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' })],
+      providers: [
+        provideRouter([]),
+        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
+      ],
     }).compileComponents();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
       ui: {
-        privacyNotice: 'Privacidade local: seus dados permanecem exclusivamente no seu navegador.',
+        privacyNotice: 'Navegação segura e privacidade.',
+        footerLinksAriaLabel: 'Links de ajuda e privacidade',
+        footerHelpLink: 'Ajuda',
+        footerPrivacyLink: 'Privacidade',
         footerCopyright: 'Todos os direitos reservados.',
         footerVersionLabel: 'Versão',
         footerBuildLabel: 'build',
@@ -21,7 +28,7 @@ describe('AppFooterComponent', () => {
     });
   });
 
-  it('should render privacy notice, copyright, and dynamic environment version + buildDate by default', async () => {
+  it('should render privacy notice, help/privacy links, copyright, and dynamic environment version + buildDate by default', async () => {
     const fixture = TestBed.createComponent(AppFooterComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -30,7 +37,19 @@ describe('AppFooterComponent', () => {
       'footer.app-shell__footer[role="contentinfo"]',
     );
     expect(footer).not.toBeNull();
-    expect(footer?.textContent).toContain('Privacidade local');
+    expect(footer?.textContent).toContain('Navegação segura e privacidade.');
+    expect(
+      footer
+        ?.querySelector<HTMLAnchorElement>('[data-testid="footer-help-link"]')
+        ?.getAttribute('href'),
+    ).toBe('/help');
+    expect(
+      footer
+        ?.querySelector<HTMLAnchorElement>('[data-testid="footer-privacy-link"]')
+        ?.getAttribute('href'),
+    ).toBe('/privacy');
+    expect(footer?.textContent).toContain('Ajuda');
+    expect(footer?.textContent).toContain('Privacidade');
     expect(footer?.textContent).toContain(String(new Date().getFullYear()));
     expect(footer?.textContent).toContain(environment.appName);
     expect(footer?.textContent).toContain('Todos os direitos reservados.');

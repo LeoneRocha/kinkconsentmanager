@@ -33,7 +33,8 @@ describe('CloudBenefitsBannerComponent', () => {
         authCloudSubtitle: 'Sincronize seu checklist.',
         authBenefitCloudSave: 'Salvar na nuvem',
         authBenefitShare: 'Compartilhar com parceiros',
-        authBenefitMoreCloud: 'Mais recursos em nuvem',
+        authBenefitCustomChecklist: 'Criar e personalizar seus próprios checklists',
+        authBenefitCustomContracts: 'Gerar contratos personalizados e muitas novidades',
         authAvailableBadge: 'Disponível',
         authComingSoonBadge: 'Em breve',
         authBenefitsToggleLabel: 'Vantagens do cadastro on-line',
@@ -102,14 +103,25 @@ describe('CloudBenefitsBannerComponent', () => {
 
     const cloudSaveItem = listEl!.querySelector<HTMLElement>('[data-benefit-id="cloud-save"]');
     const shareItem = listEl!.querySelector<HTMLElement>('[data-benefit-id="share"]');
-    const moreItem = listEl!.querySelector<HTMLElement>('[data-benefit-id="more-cloud"]');
+    const customChecklistItem = listEl!.querySelector<HTMLElement>(
+      '[data-benefit-id="custom-checklist"]',
+    );
+    const customContractsItem = listEl!.querySelector<HTMLElement>(
+      '[data-benefit-id="custom-contracts"]',
+    );
 
     expect(cloudSaveItem?.textContent).toContain('Salvar na nuvem');
     expect(cloudSaveItem?.textContent).toContain('Disponível');
     expect(shareItem?.textContent).toContain('Compartilhar com parceiros');
     expect(shareItem?.textContent).toContain('Disponível');
-    expect(moreItem?.textContent).toContain('Mais recursos em nuvem');
-    expect(moreItem?.textContent).toContain('Em breve');
+    expect(customChecklistItem?.textContent).toContain(
+      'Criar e personalizar seus próprios checklists',
+    );
+    expect(customChecklistItem?.textContent).toContain('Em breve');
+    expect(customContractsItem?.textContent).toContain(
+      'Gerar contratos personalizados e muitas novidades',
+    );
+    expect(customContractsItem?.textContent).toContain('Em breve');
 
     // Act - collapse
     toggleBtn.click();

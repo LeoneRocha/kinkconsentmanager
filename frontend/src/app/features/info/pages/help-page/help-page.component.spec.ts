@@ -1,0 +1,61 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { HelpPageComponent } from './help-page.component';
+
+describe('HelpPageComponent', () => {
+  let fixture: ComponentFixture<HelpPageComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [HelpPageComponent],
+      providers: [
+        provideRouter([]),
+        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
+      ],
+    }).compileComponents();
+
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('pt-BR', {
+      ui: {
+        backToDashboard: 'Voltar ao Dashboard',
+        helpPageTitle: 'Central de Ajuda',
+        helpPageSubtitle: 'Respostas rápidas para preencher e salvar seu checklist.',
+        helpSeePrivacyCta: 'Ler Política de Privacidade',
+        helpSecFillTitle: 'Preenchimento e salvamento',
+        helpSecFillBody: 'Salva no aparelho ou na conta.',
+        helpSecAccountTitle: 'Cadastro on-line',
+        helpSecAccountBody: 'Permite acessar de qualquer lugar.',
+        helpSecRecoveryTitle: 'Ativação e recuperação',
+        helpSecRecoveryBody: 'Use seu e-mail para ativar ou recuperar senha.',
+        helpSecShareTitle: 'Compartilhar e baixar',
+        helpSecShareBody: 'Gere links ou baixe o resumo.',
+        helpSecA11yTitle: 'Acessibilidade e idioma',
+        helpSecA11yBody: 'Alterne temas e leitura em voz alta.',
+      },
+    });
+    translate.use('pt-BR');
+
+    fixture = TestBed.createComponent(HelpPageComponent);
+    await fixture.whenStable();
+  });
+
+  // Cenário: Usuário acessa a página de Ajuda pelo rodapé.
+  // Objetivo: Garantir exibição dos 5 blocos de ajuda e links para Painel Inicial e Privacidade.
+  it('should render help title, all sections, and navigation links', () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    expect(hostEl.textContent).toContain('Central de Ajuda');
+    expect(hostEl.querySelectorAll('.info-page__card').length).toBe(5);
+    expect(
+      hostEl
+        .querySelector<HTMLAnchorElement>('[data-testid="help-back-dashboard"]')
+        ?.getAttribute('href'),
+    ).toBe('/dashboard');
+    expect(
+      hostEl
+        .querySelector<HTMLAnchorElement>('[data-testid="help-to-privacy"]')
+        ?.getAttribute('href'),
+    ).toBe('/privacy');
+  });
+});

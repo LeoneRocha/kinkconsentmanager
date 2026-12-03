@@ -1,8 +1,8 @@
 {
   "name": "Kink Consent Manager",
   "short_name": "Kink Consent Manager",
-  "description": "Checklist consensual de limites, práticas e consentimento BDSM com privacidade local criptografada no navegador.",
-  "lang": "pt-BR",
+  "description": "Boundaries and consent checklist with safe browsing, encrypted data protection, and device or online saving.",
+  "lang": "en-US",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -1,0 +1,54 @@
+<section class="info-page" [attr.aria-label]="'privacyPageTitle' | schemaTranslate: 'ui'">
+  <nav class="info-page__nav" [attr.aria-label]="'backToDashboard' | schemaTranslate: 'ui'">
+    <a
+      class="info-page__back-link"
+      data-testid="privacy-back-dashboard"
+      [routerLink]="dashboardRoute"
+      [attr.title]="'backToDashboard' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      <span>{{ 'backToDashboard' | schemaTranslate: 'ui' }}</span>
+    </a>
+  </nav>
+
+  <header class="info-page__header">
+    <span class="info-page__icon" aria-hidden="true">
+      <i class="fa-solid fa-shield-halved"></i>
+    </span>
+    <div class="info-page__header-copy">
+      <h1 class="info-page__title" [attr.title]="'privacyPageTitle' | schemaTranslate: 'ui'">
+        {{ 'privacyPageTitle' | schemaTranslate: 'ui' }}
+      </h1>
+      <p class="info-page__subtitle" [attr.title]="'privacyPageSubtitle' | schemaTranslate: 'ui'">
+        {{ 'privacyPageSubtitle' | schemaTranslate: 'ui' }}
+      </p>
+    </div>
+  </header>
+
+  <div class="info-page__sections">
+    @for (section of sections; track section.id) {
+      <article class="info-page__card" [attr.data-section-id]="section.id">
+        <h2 class="info-page__card-title" [attr.title]="section.titleKey | schemaTranslate: 'ui'">
+          <i [class]="section.icon" aria-hidden="true"></i>
+          <span>{{ section.titleKey | schemaTranslate: 'ui' }}</span>
+        </h2>
+        <p class="info-page__card-body" [attr.title]="section.bodyKey | schemaTranslate: 'ui'">
+          {{ section.bodyKey | schemaTranslate: 'ui' }}
+        </p>
+      </article>
+    }
+  </div>
+
+  <footer class="info-page__footer">
+    <a
+      class="info-page__cross-link"
+      data-testid="privacy-to-help"
+      [routerLink]="helpRoute"
+      [attr.title]="'privacySeeHelpCta' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+      <span>{{ 'privacySeeHelpCta' | schemaTranslate: 'ui' }}</span>
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
+  </footer>
+</section>

@@ -15,6 +15,8 @@ export const APP_ROUTE_SEGMENTS = {
   checklistExport: 'export',
   checklistShared: 'shared',
   export: 'export',
+  help: 'help',
+  privacy: 'privacy',
 } as const;
 
 export const APP_ROUTE_URLS = {
@@ -29,6 +31,8 @@ export const APP_ROUTE_URLS = {
   checklistExport: `/${APP_ROUTE_SEGMENTS.checklist}/${APP_ROUTE_SEGMENTS.checklistExport}`,
   checklistShared: `/${APP_ROUTE_SEGMENTS.checklist}/${APP_ROUTE_SEGMENTS.checklistShared}`,
   export: `/${APP_ROUTE_SEGMENTS.checklist}/${APP_ROUTE_SEGMENTS.checklistExport}`,
+  help: `/${APP_ROUTE_SEGMENTS.help}`,
+  privacy: `/${APP_ROUTE_SEGMENTS.privacy}`,
 } as const;
 
 export const APP_ROUTE_COMMANDS = {
@@ -49,6 +53,8 @@ export const APP_ROUTE_COMMANDS = {
     APP_ROUTE_SEGMENTS.checklistShared,
   ] as readonly string[],
   export: [APP_ROUTE_URLS.checklist, APP_ROUTE_SEGMENTS.checklistExport] as readonly string[],
+  help: [APP_ROUTE_URLS.help] as readonly string[],
+  privacy: [APP_ROUTE_URLS.privacy] as readonly string[],
 } as const;
 
 export const APP_ROUTE_TITLES = {
@@ -62,4 +68,6 @@ export const APP_ROUTE_TITLES = {
   checklistFill: 'Kink Consent Manager — Preenchimento do Checklist',
   export: 'Exportar Checklist — Kink Consent Manager',
   checklistShared: 'Checklist Compartilhado — Kink Consent Manager',
+  help: 'Ajuda — Kink Consent Manager',
+  privacy: 'Política de Privacidade — Kink Consent Manager',
 } as const;

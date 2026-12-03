@@ -25,9 +25,15 @@ export const DEFAULT_CLOUD_BENEFITS: readonly CloudBenefitItem[] = [
     status: 'available',
   },
   {
-    id: 'more-cloud',
-    icon: 'fa-solid fa-shield-halved',
-    labelKey: 'authBenefitMoreCloud',
+    id: 'custom-checklist',
+    icon: 'fa-solid fa-sliders',
+    labelKey: 'authBenefitCustomChecklist',
+    status: 'comingSoon',
+  },
+  {
+    id: 'custom-contracts',
+    icon: 'fa-solid fa-file-signature',
+    labelKey: 'authBenefitCustomContracts',
     status: 'comingSoon',
   },
 ];

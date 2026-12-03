@@ -49,6 +49,15 @@ export const routes: Routes = [
       import('./features/checklist/checklist.routes').then((m) => m.CHECKLIST_ROUTES),
   },
   {
+    path: APP_ROUTE_SEGMENTS.help,
+    loadChildren: () => import('./features/info/pages/help-page').then((m) => m.HELP_PAGE_ROUTES),
+  },
+  {
+    path: APP_ROUTE_SEGMENTS.privacy,
+    loadChildren: () =>
+      import('./features/info/pages/privacy-page').then((m) => m.PRIVACY_PAGE_ROUTES),
+  },
+  {
     path: '**',
     redirectTo: APP_ROUTE_SEGMENTS.dashboard,
   },
