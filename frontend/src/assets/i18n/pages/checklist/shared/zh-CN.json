@@ -1,0 +1,15 @@
+{
+  "ui": {
+    "sharedPageTitle": "已分享的清单",
+    "previewOwnerLabel": "清单填写者",
+    "sharedPageOwnerBy": "清单填写者",
+    "sharedPageOwnerAria": "清单由 {{login}} 填写",
+    "sharedPageReadOnlyBadge": "只读视图",
+    "sharedPageSubtitle": "在现代视图与经典视图之间切换，以阅读或导出已分享的偏好（此模式下无法保存）。",
+    "sharedPageLoading": "正在加载已分享的清单……",
+    "sharedPageNotFoundTitle": "链接不可用",
+    "sharedPageNotFoundMessage": "此分享链接无效、已被停用，或清单尚未完成。",
+    "sharedPageErrorMessage": "无法加载已分享的清单。请重试。",
+    "sharedPageCreateOwnCta": "创建我自己的清单"
+  }
+}

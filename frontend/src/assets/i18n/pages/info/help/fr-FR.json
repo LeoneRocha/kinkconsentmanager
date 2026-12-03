@@ -1,0 +1,17 @@
+{
+  "ui": {
+    "helpPageTitle": "Centre d'aide",
+    "helpPageSubtitle": "Tout ce dont vous avez besoin pour remplir, enregistrer et partager votre liste en toute simplicité.",
+    "helpSeePrivacyCta": "Lire la politique de confidentialité",
+    "helpSecFillTitle": "1. Remplir et enregistrer",
+    "helpSecFillBody": "Choisissez un mode de remplissage et répondez à votre rythme. Sans compte, votre brouillon reste enregistré uniquement sur votre appareil. Une fois connecté, l'enregistrement automatique conserve vos réponses protégées dans votre compte en ligne.",
+    "helpSecAccountTitle": "2. Pourquoi créer un compte en ligne",
+    "helpSecAccountBody": "Avec un compte, vous pouvez enregistrer et synchroniser votre liste entre vos appareils, débloquer le partage par lien sécurisé et accéder aux fonctionnalités à venir, comme les listes personnalisées et les contrats sur mesure.",
+    "helpSecRecoveryTitle": "3. Activation du compte et récupération du mot de passe",
+    "helpSecRecoveryBody": "Après l'inscription, cliquez sur le lien d'activation envoyé à votre e-mail. Si vous oubliez votre mot de passe, demandez un mot de passe temporaire avec le même e-mail d'inscription, puis définissez-en un nouveau.",
+    "helpSecShareTitle": "4. Partager ou télécharger une copie",
+    "helpSecShareBody": "Sur l'écran d'export, vous pouvez télécharger une copie de votre liste (image, PDF, tableur ou fichier de sauvegarde) ou créer un lien de partage sécurisé, que vous pouvez renouveler ou annuler à tout moment.",
+    "helpSecA11yTitle": "5. Langue, thème et accessibilité",
+    "helpSecA11yBody": "Utilisez la barre supérieure pour changer de langue (portugais, anglais, espagnol, chinois, japonais, allemand, français, russe ou italien), choisir votre thème visuel et activer des outils d'accessibilité tels que la lecture à voix haute, les sous-titres en direct, le contraste élevé et un texte plus grand."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "ui": {
+    "dashboardTitle": "Tableau de bord",
+    "dashboardSubtitle": "Choisissez un outil ci-dessous pour commencer.",
+    "dashboardSectionTitle": "Outils",
+    "dashboardStatusAvailable": "Disponible",
+    "dashboardChecklistTitle": "Liste des limites et du consentement",
+    "dashboardChecklistDesc": "Indiquez vos pratiques, vos limites et vos préférences à votre rythme, enregistrez-les en sécurité, puis partagez-les ou téléchargez-les à tout moment.",
+    "dashboardChecklistCtaStart": "Ouvrir la liste",
+    "dashboardChecklistCtaContinue": "Continuer la liste",
+    "authCloudBadge": "Enregistrement en ligne",
+    "authCloudTitle": "Connectez-vous pour débloquer l'enregistrement en ligne",
+    "authCloudSubtitle": "Connectez-vous pour enregistrer et partager vos listes en toute sécurité, et profiter des fonctionnalités à venir.",
+    "authBenefitCloudSave": "Enregistrer et synchroniser les listes en ligne",
+    "authBenefitShare": "Partage sécurisé avec d'autres personnes",
+    "authBenefitCustomChecklist": "Créer et personnaliser vos propres listes",
+    "authBenefitCustomContracts": "Générer des contrats personnalisés et de nombreuses nouvelles fonctionnalités",
+    "authAvailableBadge": "Disponible",
+    "authComingSoonBadge": "Bientôt disponible",
+    "authBenefitsToggleLabel": "Avantages du compte en ligne",
+    "authBenefitsExpandHint": "Voir les avantages",
+    "authBenefitsCollapseHint": "Masquer",
+    "authCloudAdvanceCta": "Continuer vers la connexion",
+    "authCloudSignedInTitle": "Compte connecté pour l'enregistrement en ligne",
+    "authWelcomeBack": "Bon retour",
+    "authCloudSignedInDesc": "Votre compte est connecté. Vos listes sont enregistrées en sécurité grâce au chiffrement des données."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "ui": {
+    "dashboardTitle": "Übersicht",
+    "dashboardSubtitle": "Wähle unten ein Werkzeug, um zu beginnen.",
+    "dashboardSectionTitle": "Werkzeuge",
+    "dashboardStatusAvailable": "Verfügbar",
+    "dashboardChecklistTitle": "Checkliste für Grenzen und Einwilligung",
+    "dashboardChecklistDesc": "Markiere Praktiken, Grenzen und Vorlieben in deinem Tempo, speichere sicher und teile oder lade jederzeit herunter.",
+    "dashboardChecklistCtaStart": "Checkliste öffnen",
+    "dashboardChecklistCtaContinue": "Checkliste fortsetzen",
+    "authCloudBadge": "Online speichern",
+    "authCloudTitle": "Melde dich an, um das Online-Speichern freizuschalten",
+    "authCloudSubtitle": "Melde dich an, um deine Checklisten sicher zu speichern und zu teilen und kommende Funktionen zu nutzen.",
+    "authBenefitCloudSave": "Checklisten online speichern und abgleichen",
+    "authBenefitShare": "Sicheres Teilen mit anderen Personen",
+    "authBenefitCustomChecklist": "Eigene Checklisten erstellen und anpassen",
+    "authBenefitCustomContracts": "Eigene Verträge erzeugen und viele neue Funktionen",
+    "authAvailableBadge": "Verfügbar",
+    "authComingSoonBadge": "Demnächst",
+    "authBenefitsToggleLabel": "Vorteile eines Online-Kontos",
+    "authBenefitsExpandHint": "Vorteile anzeigen",
+    "authBenefitsCollapseHint": "Ausblenden",
+    "authCloudAdvanceCta": "Weiter zur Anmeldung",
+    "authCloudSignedInTitle": "Konto für das Online-Speichern verbunden",
+    "authWelcomeBack": "Willkommen zurück",
+    "authCloudSignedInDesc": "Dein Konto ist verbunden. Deine Checklisten sind mit verschlüsseltem Datenschutz sicher gespeichert."
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "ui": {
+    "privacyPageTitle": "Informativa sulla privacy",
+    "privacyPageSubtitle": "Tratta i dati privati come vorremmo che gli altri trattassero i nostri.",
+    "privacySeeHelpCta": "Vai al Centro assistenza",
+    "privacySecModesTitle": "1. Sul tuo dispositivo o online",
+    "privacySecModesBody": "Senza accedere, le risposte restano salvate solo sul tuo dispositivo. Quando crei un account e lo usi online, la checklist viene salvata nel cloud con navigazione sicura e protezione dei dati crittografata.",
+    "privacySecCollectTitle": "2. Che cosa raccogliamo",
+    "privacySecCollectBody": "Per funzionare, il sito registra informazioni di accesso di base insieme alle impostazioni di lingua e tema. In fase di registrazione chiediamo un nome utente (scegline uno distinto se preferisci una separazione in più) e la tua e-mail solo per l'attivazione dell'account e il recupero della password.",
+    "privacySecNotCollectTitle": "3. Solo per i 18+ e nessuna vendita di dati",
+    "privacySecNotCollectBody": "Questo servizio è riservato esclusivamente agli adulti di almeno 18 anni. Non vendiamo, noleggiamo né scambiamo le tue informazioni personali con terzi o inserzionisti, e non ti tracciamo su altri siti.",
+    "privacySecSecurityTitle": "4. Come sono protetti i tuoi dati",
+    "privacySecSecurityBody": "Tutto il traffico usa connessioni HTTPS sicure. La password è protetta in modo irreversibile, l'e-mail non viene mai memorizzata in forma leggibile nel nostro database e le risposte della checklist online restano crittografate.",
+    "privacySecControlTitle": "5. Il tuo controllo e la conservazione",
+    "privacySecControlBody": "Puoi scaricare un backup delle risposte in qualsiasi momento e disattivare o reimpostare il link di condivisione quando vuoi. Le vecchie sessioni di accesso scadono automaticamente per la tua sicurezza.",
+    "privacySecLegalTitle": "6. Richieste legali e protezione dei dati",
+    "privacySecLegalBody": "Rispettiamo le leggi applicabili sulla protezione dei dati (inclusa la LGPD del Brasile). Non consegniamo dati senza un ordine del tribunale valido e ti avviseremo ogni volta che la legge lo consente."
+  }
+}

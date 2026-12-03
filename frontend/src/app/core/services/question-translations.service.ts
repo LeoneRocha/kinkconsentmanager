@@ -9,7 +9,17 @@ import {
 } from '../repositories';
 
 const DEFAULT_TEMPLATE_ID = 'default-v1';
-const DEFAULT_SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = ['pt-BR', 'en-US', 'es-ES'];
+const DEFAULT_SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = [
+  'pt-BR',
+  'en-US',
+  'es-ES',
+  'zh-CN',
+  'ja-JP',
+  'de-DE',
+  'fr-FR',
+  'ru-RU',
+  'it-IT',
+];
 
 /**
  * Serviço de aplicação responsável por orquestrar o catálogo ativo de traduções de questões

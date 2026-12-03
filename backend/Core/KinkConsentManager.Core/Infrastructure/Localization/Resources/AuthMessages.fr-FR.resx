@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Auth.UserRegistered" xml:space="preserve">
+    <value>Utilisateur inscrit avec succès.</value>
+  </data>
+  <data name="Auth.LoginSuccessful" xml:space="preserve">
+    <value>Connexion réussie.</value>
+  </data>
+  <data name="Auth.TokenRefreshed" xml:space="preserve">
+    <value>Jeton actualisé avec succès.</value>
+  </data>
+  <data name="Auth.LogoutSuccessful" xml:space="preserve">
+    <value>Déconnexion réussie.</value>
+  </data>
+  <data name="Auth.CurrentUserRetrieved" xml:space="preserve">
+    <value>Utilisateur authentifié récupéré avec succès.</value>
+  </data>
+  <data name="Auth.InvalidCredentials" xml:space="preserve">
+    <value>Identifiants de connexion non valides.</value>
+  </data>
+  <data name="Auth.UserInactive" xml:space="preserve">
+    <value>Le compte utilisateur est inactif.</value>
+  </data>
+  <data name="Auth.InvalidRefreshToken" xml:space="preserve">
+    <value>Le jeton d'actualisation est invalide ou a expiré.</value>
+  </data>
+  <data name="Auth.RefreshTokenReused" xml:space="preserve">
+    <value>Réutilisation du jeton d'actualisation détectée. Toutes les sessions actives ont été révoquées.</value>
+  </data>
+  <data name="Auth.LoginAlreadyExists" xml:space="preserve">
+    <value>Cet identifiant est déjà utilisé.</value>
+  </data>
+  <data name="Auth.EmailAlreadyExists" xml:space="preserve">
+    <value>Cette adresse e-mail est déjà utilisée.</value>
+  </data>
+  <data name="Auth.UserRegisteredPendingActivation" xml:space="preserve">
+    <value>Compte créé. Consultez votre e-mail pour l'activer.</value>
+  </data>
+  <data name="Auth.AccountPendingActivation" xml:space="preserve">
+    <value>Ce compte n'a pas encore été activé. Consultez votre e-mail ou demandez un nouveau lien d'activation.</value>
+  </data>
+  <data name="Auth.AccountActivated" xml:space="preserve">
+    <value>Compte activé avec succès. Vous pouvez maintenant vous connecter.</value>
+  </data>
+  <data name="Auth.ActivationTokenInvalid" xml:space="preserve">
+    <value>Le lien d'activation est invalide.</value>
+  </data>
+  <data name="Auth.ActivationTokenExpired" xml:space="preserve">
+    <value>Le lien d'activation a expiré. Demandez-en un nouveau.</value>
+  </data>
+  <data name="Auth.ActivationResendAccepted" xml:space="preserve">
+    <value>Si le compte est en attente d'activation, un nouveau lien d'activation sera envoyé.</value>
+  </data>
+  <data name="Auth.PasswordRecoveryAccepted" xml:space="preserve">
+    <value>Si l'e-mail correspond à un compte actif, un mot de passe temporaire sera envoyé.</value>
+  </data>
+  <data name="Auth.TemporaryPasswordExpired" xml:space="preserve">
+    <value>Le mot de passe temporaire a expiré. Demandez-en un nouveau.</value>
+  </data>
+  <data name="Auth.TemporaryPasswordInvalid" xml:space="preserve">
+    <value>Le mot de passe temporaire est invalide.</value>
+  </data>
+  <data name="Auth.PasswordResetSuccessful" xml:space="preserve">
+    <value>Mot de passe modifié avec succès. Connectez-vous avec votre nouveau mot de passe.</value>
+  </data>
+  <data name="Auth.ActivationEmailDispatchFailed" xml:space="preserve">
+    <value>L'e-mail d'activation n'a pas pu être mis en file d'attente.</value>
+  </data>
+</root>

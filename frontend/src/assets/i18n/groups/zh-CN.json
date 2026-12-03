@@ -1,0 +1,36 @@
+{
+  "groups": {
+    "grp_safety_health": {
+      "title": "安全、健康与事后关怀",
+      "description": "事先必须达成的约定，涵盖安全词、场景结束后的照顾、医疗过敏与情绪触发点。"
+    },
+    "grp_affection_general": {
+      "title": "亲昵、前戏与一般事项",
+      "description": "身体亲昵、感官亲密、挑逗，以及一次互动中的节奏偏好。"
+    },
+    "grp_bondage_restraint": {
+      "title": "束缚与限制",
+      "description": "用于身体束缚、禁闭或感觉剥夺的技法、器具与偏好材料。"
+    },
+    "grp_impact_play": {
+      "title": "击打玩法",
+      "description": "以手或专用击打器具进行的合意身体击打。"
+    },
+    "grp_sensation_pain": {
+      "title": "感觉与疼痛玩法",
+      "description": "温度玩法、压力、皮肤感觉，以及合意的强烈感觉或疼痛探索。"
+    },
+    "grp_domination_power": {
+      "title": "支配、服从与权力交换",
+      "description": "合意的权力动态、礼仪、管教、控制，以及 D/s 角色约定。"
+    },
+    "grp_roleplay_gear": {
+      "title": "装备、恋物服饰与玩具",
+      "description": "服装美学、恋物材料、服装角色扮演，以及亲密玩具或配饰。"
+    },
+    "grp_breath_edge": {
+      "title": "边缘玩法与高风险实践（RACK）",
+      "description": "需要充分知情同意、技术准备和严格风险控制的高风险活动（RACK）。"
+    }
+  }
+}

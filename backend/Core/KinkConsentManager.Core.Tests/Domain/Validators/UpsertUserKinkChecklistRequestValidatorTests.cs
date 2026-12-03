@@ -30,7 +30,13 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
                 {
                     new("en-US"),
                     new("pt-BR"),
-                    new("es-ES")
+                    new("es-ES"),
+                    new("zh-CN"),
+                    new("ja-JP"),
+                    new("de-DE"),
+                    new("fr-FR"),
+                    new("ru-RU"),
+                    new("it-IT")
                 };
             },
             typeof(KinkConsentManagerDbContext).Assembly,
@@ -51,6 +57,12 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     [TestCase("pt-BR")]
     [TestCase("en-US")]
     [TestCase("es-ES")]
+    [TestCase("zh-CN")]
+    [TestCase("ja-JP")]
+    [TestCase("de-DE")]
+    [TestCase("fr-FR")]
+    [TestCase("ru-RU")]
+    [TestCase("it-IT")]
     public async Task ValidateAsync_WhenPayloadIsValid_ShouldSucceed(string supportedLanguage)
     {
         // Cenário: Payload válido com SemVer, idioma suportado, objeto JSON e ExpectedVersion positivo.
@@ -86,8 +98,8 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == nameof(UpsertUserKinkChecklistRequestDto.SchemaVersion));
     }
 
-    [TestCase("de-DE")]
-    [TestCase("fr-FR")]
+    [TestCase("nl-NL")]
+    [TestCase("sv-SE")]
     public async Task ValidateAsync_WhenLanguageIsUnsupported_ShouldLocalizeMessageInEnPtAndEs(string unsupportedLanguage)
     {
         // Cenário: Idioma não suportado enviado com cultura ativa en-US, pt-BR e es-ES.

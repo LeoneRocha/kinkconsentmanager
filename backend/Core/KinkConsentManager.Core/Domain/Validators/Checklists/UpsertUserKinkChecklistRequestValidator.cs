@@ -21,7 +21,13 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
     {
         "pt-BR",
         "en-US",
-        "es-ES"
+        "es-ES",
+        "zh-CN",
+        "ja-JP",
+        "de-DE",
+        "fr-FR",
+        "ru-RU",
+        "it-IT"
     };
 
     /// <summary>
@@ -54,7 +60,7 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
                 .WithMessageKey(ValidationMessageKeys.RequiredField)
             .Must(IsSupportedLanguage)
                 .When(x => !string.IsNullOrWhiteSpace(x.Language), ApplyConditionTo.CurrentValidator)
-                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.ChecklistInvalidLanguage, "Supported languages are pt-BR, en-US, and es-ES."))
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.ChecklistInvalidLanguage, "Supported languages are pt-BR, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU, and it-IT."))
                 .WithErrorCode("KinkConsentManager.Domain.UpsertUserKinkChecklistValidator.LanguageUnsupported")
                 .WithMessageKey(ValidationMessageKeys.ChecklistInvalidLanguage);
 

@@ -1,0 +1,15 @@
+{
+  "ui": {
+    "sharedPageTitle": "Geteilte Checkliste",
+    "previewOwnerLabel": "Checkliste ausgefüllt von",
+    "sharedPageOwnerBy": "Checkliste ausgefüllt von",
+    "sharedPageOwnerAria": "Checkliste ausgefüllt von {{login}}",
+    "sharedPageReadOnlyBadge": "Nur-Lesen-Ansicht",
+    "sharedPageSubtitle": "Wechsle zwischen moderner und klassischer Ansicht, um die geteilten Vorlieben zu lesen oder zu exportieren (Speichern ist in diesem Modus nicht möglich).",
+    "sharedPageLoading": "Geteilte Checkliste wird geladen...",
+    "sharedPageNotFoundTitle": "Link nicht verfügbar",
+    "sharedPageNotFoundMessage": "Dieser Freigabelink ist ungültig, wurde deaktiviert, oder die Checkliste ist nicht vollständig.",
+    "sharedPageErrorMessage": "Die geteilte Checkliste konnte nicht geladen werden. Versuche es erneut.",
+    "sharedPageCreateOwnCta": "Eigene Checkliste erstellen"
+  }
+}

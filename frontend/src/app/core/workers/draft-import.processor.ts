@@ -168,7 +168,15 @@ function sanitizeAnswersObject(
 }
 
 function resolveDraftLanguage(rawLanguage: unknown): SupportedLanguage {
-  return rawLanguage === 'pt-BR' || rawLanguage === 'en-US' || rawLanguage === 'es-ES'
+  return rawLanguage === 'pt-BR' ||
+    rawLanguage === 'en-US' ||
+    rawLanguage === 'es-ES' ||
+    rawLanguage === 'zh-CN' ||
+    rawLanguage === 'ja-JP' ||
+    rawLanguage === 'de-DE' ||
+    rawLanguage === 'fr-FR' ||
+    rawLanguage === 'ru-RU' ||
+    rawLanguage === 'it-IT'
     ? rawLanguage
     : 'pt-BR';
 }

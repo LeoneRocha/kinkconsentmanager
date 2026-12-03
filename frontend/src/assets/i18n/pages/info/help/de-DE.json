@@ -1,0 +1,17 @@
+{
+  "ui": {
+    "helpPageTitle": "Hilfezentrum",
+    "helpPageSubtitle": "Alles, was du brauchst, um deine Checkliste bequem auszufüllen, zu speichern und zu teilen.",
+    "helpSeePrivacyCta": "Datenschutzerklärung lesen",
+    "helpSecFillTitle": "1. Ausfüllen und speichern",
+    "helpSecFillBody": "Wähle einen Ausfüllstil und antworte in deinem eigenen Tempo. Ohne Konto bleibt dein Entwurf nur auf deinem Gerät gespeichert. Wenn du angemeldet bist, hält das automatische Speichern deine Antworten in deinem Online-Konto geschützt.",
+    "helpSecAccountTitle": "2. Warum ein Online-Konto",
+    "helpSecAccountBody": "Mit einem Konto kannst du deine Checkliste auf mehreren Geräten speichern und abgleichen, sicheres Teilen per Link freischalten und kommende Funktionen wie eigene Checklisten und persönliche Verträge nutzen.",
+    "helpSecRecoveryTitle": "3. Kontoaktivierung und Passwortwiederherstellung",
+    "helpSecRecoveryBody": "Klicke nach der Registrierung auf den Aktivierungslink in deiner E-Mail. Wenn du dein Passwort vergisst, fordere mit derselben Registrierungs-E-Mail ein vorläufiges Passwort an und lege ein neues fest.",
+    "helpSecShareTitle": "4. Teilen oder eine Kopie herunterladen",
+    "helpSecShareBody": "Auf dem Export-Bildschirm kannst du eine Kopie deiner Checkliste herunterladen (Bild, PDF, Tabelle oder Sicherungsdatei) oder einen sicheren Freigabelink erstellen, den du jederzeit erneuern oder widerrufen kannst.",
+    "helpSecA11yTitle": "5. Sprache, Design und Barrierefreiheit",
+    "helpSecA11yBody": "Nutze die obere Leiste, um die Sprache zu wechseln (Portugiesisch, Englisch, Spanisch, Chinesisch, Japanisch, Deutsch, Französisch, Russisch oder Italienisch), dein bevorzugtes visuelles Design zu wählen und Werkzeuge für Barrierefreiheit einzuschalten, etwa Vorlesen, Live-Untertitel, hohen Kontrast und größeren Text."
+  }
+}

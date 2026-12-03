@@ -65,7 +65,13 @@ public sealed class UserKinkChecklistServiceTests
                 {
                     new("en-US"),
                     new("pt-BR"),
-                    new("es-ES")
+                    new("es-ES"),
+                    new("zh-CN"),
+                    new("ja-JP"),
+                    new("de-DE"),
+                    new("fr-FR"),
+                    new("ru-RU"),
+                    new("it-IT")
                 };
             },
             typeof(KinkConsentManagerDbContext).Assembly,
@@ -155,7 +161,7 @@ public sealed class UserKinkChecklistServiceTests
         // Objetivo: Retornar 400 Bad Request localizado sem consultar ou persistir no repositório.
         var invalidRequest = new UpsertUserKinkChecklistRequestDto(
             "1.0.0",
-            "fr-FR",
+            "nl-NL",
             "{broken-json",
             DateTime.UtcNow);
 

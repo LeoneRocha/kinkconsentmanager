@@ -43,13 +43,13 @@ Quando houver divergência entre documentos:
 - **Idiomas de Código vs. Documentação:**
   - Código, símbolos TypeScript, arquivos e nomes de testes (`describe`/`it`) em **inglês**.
   - Documentação, comentários de contexto não óbvios e cabeçalhos de cenário em testes (`// Cenário:` / `// Objetivo:`) em **português**.
-  - Textos exibidos ao usuário **nunca ficam hardcoded** em TypeScript/HTML: vivem exclusivamente em `frontend/src/assets/i18n/{lang}.json`.
+  - Textos exibidos ao usuário **nunca ficam hardcoded** em TypeScript/HTML: vivem exclusivamente nos dicionários modulares de `frontend/src/assets/i18n/` (ver a árvore na seção 2.1).
 - **Segredos e Ambiente:** nunca versionar credenciais, chaves privadas ou strings de conexão reais em código, Markdown ou arquivos Compose/Docker.
 
 ### 1.4 Governança de Schemas e Contratos (R-GOV-SCHEMA)
 
 - O arquivo [checklist-v1.json](../frontend/src/assets/schemas/checklist-v1.json) define o contrato estrutural da V1 (`schemaVersion`, escalas, grupos, papéis e itens).
-- Toda inclusão, remoção ou renomeação de ID no schema exige atualização simultânea em **todos** os arquivos de tradução (`pt-BR.json`, `en-US.json`) e aprovação automática do teste [schema-integrity.spec.ts](../frontend/src/app/core/models/__tests__/schema-integrity.spec.ts).
+- Toda inclusão, remoção ou renomeação de ID no schema exige atualização simultânea em **todos** os arquivos de tradução (`pt-BR`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`) e aprovação automática do teste [schema-integrity.spec.ts](../frontend/src/app/core/models/__tests__/schema-integrity.spec.ts).
 - Alterações incompatíveis com rascunhos salvos exigem evolução explícita de `schemaVersion`.
 
 ### 1.5 Governança de Controle de Versão e Git (R-GOV-GIT)
@@ -60,7 +60,7 @@ Quando houver divergência entre documentos:
 ### 1.6 Adesão Obrigatória às Diretrizes para Todo Novo Desenvolvimento (`R-GOV-GUIDELINES`)
 
 - **Escopo Universal:** qualquer **novo desenvolvimento, funcionalidade, serviço, utilitário ou criação/refatoração de componente** — seja por desenvolvedor ou agente de IA — **deve obrigatoriamente seguir todas as regras deste `PROJECT_GUIDELINES.md`**.
-- **Inconformidade Bloqueante:** componentes ou serviços criados fora do padrão **4+1**, sem `ChangeDetectionStrategy.OnPush`, com imagens sem `alt` descritivo, botões/ícones/textos interativos sem `title` (`[attr.title]`) ou atributos ARIA adequados, com strings visíveis ou atributos de acessibilidade **hardcoded fora de `assets/i18n/{lang}.json`**, sem encapsulamento de terceiros ou sem testes unitários Jest são considerados fora de conformidade e devem ser ajustados antes de concluir a entrega.
+- **Inconformidade Bloqueante:** componentes ou serviços criados fora do padrão **4+1**, sem `ChangeDetectionStrategy.OnPush`, com imagens sem `alt` descritivo, botões/ícones/textos interativos sem `title` (`[attr.title]`) ou atributos ARIA adequados, com strings visíveis ou atributos de acessibilidade **hardcoded fora de `frontend/src/assets/i18n/`**, sem encapsulamento de terceiros ou sem testes unitários Jest são considerados fora de conformidade e devem ser ajustados antes de concluir a entrega.
 
 ---
 
@@ -90,7 +90,12 @@ kinkconsentmanager/
 │   ├── src/app/shared/                  # Dumb Components 4+1 (scale, question, legend, progress, full-grid, confirm, toast-container, popper-popover, sweet-alert-trigger, popup-host, app-icon, import-loading-overlay) e SchemaTranslatePipe
 │   ├── src/app/features/                # Features lazy com *.routes.ts modulares: dashboard (/dashboard), checklist (/checklist + /checklist/fill com guard) e export (/checklist/export)
 │   ├── src/environments/                # environment.ts e environment.prod.ts (version + buildDate dinâmicos)
-│   ├── src/assets/                      # checklist-v1.json (6 escalas + participantRoles + groupId) e i18n/{pt-BR,en-US}.json + groups/ + questions/
+│   ├── src/assets/schemas/              # checklist-v1.json (6 escalas + participantRoles + groupId)
+│   ├── src/assets/i18n/                 # traduções de UI por cultura (pt-BR, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU, it-IT)
+│   │   ├── common/                      # chrome global: ui, roles, participantRoles, scales
+│   │   ├── groups/                      # títulos e descrições dos grupos
+│   │   ├── questions/                   # items e options
+│   │   └── pages/                       # auth, dashboard, checklist/{start,fill,shared}, export, info/{help,privacy}
 │   ├── src/setup-jest.ts                # Setup zoneless e polyfills jsdom para Jest 30
 │   ├── jest.config.js                   # Configuração Jest + jest-preset-angular + 6 reporters
 │   ├── nginx.conf / Dockerfile          # Serving estático seguro com CSP e /health
@@ -99,6 +104,10 @@ kinkconsentmanager/
 │   └── sonar-project.properties         # SonarCloud frontend (escopo isolado no monorepo)
 ├── references/                          # Bases de referência analisadas no levantamento inicial
 ├── backend/                             # API .NET 10 + Core (Auth, Sync, Share) + NUnit + sonar-project.properties
+│   └── Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/
+│       ├── AuthMessages.resx            # inglês invariante + AuthMessages.{cultura}.resx
+│       ├── ChecklistMessages.resx       # inglês invariante + ChecklistMessages.{cultura}.resx
+│       └── ValidationMessages.resx      # inglês invariante + ValidationMessages.{cultura}.resx
 └── ci-cd/                               # Pipelines e guias App Service (variáveis, logs, deploy)
 ```
 
@@ -121,7 +130,7 @@ kinkconsentmanager/
 | Linguagem & Reatividade | TypeScript `~6.0.2` (`strict: true`, `strictTemplates: true`), RxJS `~7.8.0`, `tslib` `^2.8.1` |
 | Design System & UI | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome** `^7.3.1` (`fontawesome-free`, `free-solid-svg-icons`, `free-brands-svg-icons`), `@popperjs/core` `^2.11.8`, `sweetalert2` `^11.26.26`, fonte `Nunito` |
 | Telemetria & Monitoramento | `@microsoft/applicationinsights-web` (lazy-loaded via `TelemetryService` / `TelemetryErrorHandler`, Zero-Knowledge: apenas `AppPageViews`, `AppEvents`, `AppMetrics` e exceções sanitizadas, sem respostas/notas) |
-| Internacionalização | `@ngx-translate/core` `^18.1.0`, `@ngx-translate/http-loader` `^18.1.0` (`pt-BR`, `en-US`) |
+| Internacionalização | `@ngx-translate/core` `^18.1.0`, `@ngx-translate/http-loader` `^18.1.0` (`pt-BR`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`) |
 | Exportação & Impressão Client-Side | `html-to-image` `^1.11.13`, `pdfmake` `^0.3.15`, `@types/pdfmake` `^0.3.5`, `@media print` (`window.print()`) |
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |
@@ -133,7 +142,7 @@ kinkconsentmanager/
 | Módulo / Recurso | Status | Onde Vive |
 | ---------------- | ------ | --------- |
 | Painel Inicial, Seleção de Modo, Checklist Interativo (6 escalas + `not_applicable`, `participantRoles`/`groupId`, 4 modos), Acessibilidade & 3 Temas | **Entregue (V1)** | `frontend/src/app/features/{dashboard,checklist}/` |
-| Persistência Local Criptografada (Web Crypto AES-GCM), Autosave, Autodetecção Tema/Idioma e i18n (`pt-BR` / `en-US` + `groups/` + `questions/`) | **Entregue (V1)** | `frontend/src/app/core/services/` |
+| Persistência Local Criptografada (Web Crypto AES-GCM), Autosave, Autodetecção Tema/Idioma e i18n (9 culturas + `groups/` + `questions/`) | **Entregue (V1)** | `frontend/src/app/core/services/` |
 | Exportação & Impressão Client-Side (Prévia Moderna/Clássica, PNG, PDF `pdfmake`, XLSX OOXML, Imprimir `@media print`, JSON import/export, CSV BOM) | **Entregue (V1)** | `frontend/src/app/features/export/` |
 | Abstração Genérica CRUD (`BaseDataService`, `BaseCrudService`, `BaseCrudRepository`) | **Entregue (V1)** | `frontend/src/app/core/{repositories,services}/` |
 | Backend REST Auth + Sync criptografado + Share público + Cache Memory | **Entregue (V2)** | `backend/` · [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) |
@@ -205,10 +214,10 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
 
 ### 4.2 Arquitetura Schema-Driven e Internacionalização (i18n)
 
-- **Separação Obrigatória:** IDs estruturais pertencem ao schema (`checklist-v1.json`); textos legíveis pertencem exclusivamente a `assets/i18n/{lang}.json`.
-- **Zero Strings Hardcoded (inclusive em ARIA e Alerts):** **100% dos textos de interface, tooltips, `aria-label`, botões de ação (`OK`, `Confirmar`, `Cancelar`, `Fechar`), títulos de alertas/modais e rótulos de versão** em qualquer componente ou serviço devem ser resolvidos via `SchemaTranslatePipe` (`'chave' | schemaTranslate: 'ui'`) ou `I18nService.translateUi('chave')` com chaves sincronizadas em `pt-BR.json` e `en-US.json`.
+- **Separação Obrigatória:** IDs estruturais pertencem ao schema (`frontend/src/assets/schemas/checklist-v1.json`); textos legíveis pertencem exclusivamente a `frontend/src/assets/i18n/` (`common/`, `groups/`, `questions/` e `pages/`). Mensagens da API ficam em `backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`.
+- **Zero Strings Hardcoded (inclusive em ARIA e Alerts):** **100% dos textos de interface, tooltips, `aria-label`, botões de ação (`OK`, `Confirmar`, `Cancelar`, `Fechar`), títulos de alertas/modais e rótulos de versão** em qualquer componente ou serviço devem ser resolvidos via `SchemaTranslatePipe` (`'chave' | schemaTranslate: 'ui'`) ou `I18nService.translateUi('chave')` com chaves sincronizadas em todos os dicionários de cultura.
 - **Resolução Reativa e Validação Automática:** usar `provided` `SchemaTranslatePipe` / `I18nService` e validar paridade com `npm.cmd run check:i18n` antes de concluir qualquer entrega.
-- **Zero Perda na Troca de Idioma:** alternar entre `pt-BR` e `en-US` deve re-renderizar rótulos mantendo 100% das respostas e notas preenchidas no `ChecklistStateService`.
+- **Zero Perda na Troca de Idioma:** alternar entre as culturas suportadas deve re-renderizar rótulos mantendo 100% das respostas e notas preenchidas no `ChecklistStateService`.
 
 ### 4.3 Governança Estrita de Componentes (Regra 4+1 e Zero Template Inline)
 
@@ -325,7 +334,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 | Área / Camada | Padrão Obrigatório |
 | ------------- | ------------------ |
 | Adesão Geral | **Todo novo desenvolvimento e criação de componente deve seguir integralmente este `PROJECT_GUIDELINES.md` (`R-GOV-GUIDELINES`)**. |
-| Schemas & i18n | Schema estrutural em `checklist-v1.json`; **zero strings hardcoded** (UI/ARIA/alertas apenas em `assets/i18n/{lang}.json`); paridade validada por `check:i18n` e `schema-integrity.spec.ts` (**R-GOV-SCHEMA**). |
+| Schemas & i18n | Schema estrutural em `frontend/src/assets/schemas/checklist-v1.json`; **zero strings hardcoded** (UI/ARIA/alertas apenas em `frontend/src/assets/i18n/`); mensagens da API em `backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`; paridade validada por `check:i18n` e `schema-integrity.spec.ts` (**R-GOV-SCHEMA**). |
 | Componentes UI | Padrão **4+1 arquivos**, `ChangeDetectionStrategy.OnPush`, `inject()`, **proibido template inline** (`template:`). |
 | Shared Kit | Componentes em `src/app/shared/components/` 100% Dumb (`input()` / `output()`, zero dependência de estado global). |
 | Estado | Container imutável via Angular Signals estendendo `BaseStateService<T>`; persistência local protegida por `try/catch`. |
@@ -343,7 +352,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 ## 7. Checklist Rápido de Entrega
 
 - [ ] Todo novo desenvolvimento ou criação de componente seguiu integralmente este `PROJECT_GUIDELINES.md` (**R-GOV-GUIDELINES**).
-- [ ] Alterações no schema preservam compatibilidade ou evoluem `schemaVersion`, mantendo paridade total com `pt-BR.json` e `en-US.json` (**R-GOV-SCHEMA**).
+- [ ] Alterações no schema preservam compatibilidade ou evoluem `schemaVersion`, mantendo paridade total com todos os dicionários de cultura (**R-GOV-SCHEMA**).
 - [ ] Todos os novos componentes seguem o padrão **4+1 arquivos**, usam `OnPush` e não possuem template inline (`template:`).
 - [ ] Componentes em `shared/components/` permanecem 100% Dumb (bibliotecas de terceiros como Popper/SweetAlert2/Toast/FontAwesome permanecem encapsuladas).
 - [ ] Nenhuma string visível ao usuário ou `aria-label` está hardcoded fora de `assets/i18n/` (`npm.cmd run check:i18n` com `0` pendências).

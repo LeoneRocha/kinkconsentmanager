@@ -1,0 +1,19 @@
+{
+  "ui": {
+    "privacyPageTitle": "隐私政策",
+    "privacyPageSubtitle": "我们希望别人如何对待我们的隐私，就会如何对待你的隐私数据。",
+    "privacySeeHelpCta": "前往帮助中心",
+    "privacySecModesTitle": "1. 在你的设备上或在线",
+    "privacySecModesBody": "未登录时，你的回答只保存在自己的设备上。创建账户并在线使用后，清单会保存到云端，并享有安全浏览与加密数据保护。",
+    "privacySecCollectTitle": "2. 我们收集什么",
+    "privacySecCollectBody": "为使网站正常运行，站点会记录基本访问信息，以及你的语言和主题设置。注册时，我们会要求用户名（若希望进一步区分身份，可另选一个）和电子邮箱，且仅用于账户激活和密码找回。",
+    "privacySecNotCollectTitle": "3. 仅限 18 岁以上，且不出售数据",
+    "privacySecNotCollectBody": "本服务严格仅供 18 岁及以上的成年人使用。我们从不向第三方或广告商出售、出租或交换你的个人信息，也不会在其他网站上跟踪你。",
+    "privacySecSecurityTitle": "4. 你的数据如何受到保护",
+    "privacySecSecurityBody": "所有流量均使用安全的 HTTPS 连接。你的密码会以不可逆方式保护，电子邮箱从不以可读形式存入我们的数据库，在线清单回答保持加密。",
+    "privacySecControlTitle": "5. 你的控制权与保留期限",
+    "privacySecControlBody": "你可以随时下载回答备份，并随时停用或重置分享链接。旧的登录会话会为了你的安全自动过期。",
+    "privacySecLegalTitle": "6. 法律要求与数据保护",
+    "privacySecLegalBody": "我们遵守适用的数据保护法律（包括巴西的 LGPD）。没有有效的法院命令，我们绝不会交出数据；在法律允许时，我们会通知你。"
+  }
+}

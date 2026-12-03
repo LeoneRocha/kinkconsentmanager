@@ -178,7 +178,7 @@ public sealed class ChecklistsApiIntegrationTests
         // Objetivo: Comprovar retorno 400 Bad Request com mensagens localizadas pelo header Accept-Language.
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var tokens = await RegisterAndLoginAsync($"val_{suffix}", $"val_{suffix}@example.com", "Str0ng!Password1");
-        var invalidPayload = new UpsertUserKinkChecklistRequestDto("1.0.0", "fr-FR", "[1,2]", DateTime.UtcNow);
+        var invalidPayload = new UpsertUserKinkChecklistRequestDto("1.0.0", "nl-NL", "[1,2]", DateTime.UtcNow);
 
         var ptRes = await SendAuthorizedAsync(HttpMethod.Put, "/api/v1/checklists/current", tokens.AccessToken, invalidPayload, "pt-BR");
         var enRes = await SendAuthorizedAsync(HttpMethod.Put, "/api/v1/checklists/current", tokens.AccessToken, invalidPayload, "en-US");

@@ -1,0 +1,30 @@
+{
+  "ui": {
+    "modePickerTitle": "Comment souhaitez-vous remplir la liste ?",
+    "modePickerSubtitle": "Choisissez la présentation qui convient le mieux à votre rythme. Parcourez les modes avec les flèches latérales ou les boutons numérotés ci-dessous ; vous pouvez changer à tout moment sans perdre vos réponses.",
+    "modePickerHowToFillLabel": "Comment remplir",
+    "modePickerStartButton": "Commencer dans ce mode",
+    "modePickerContinueButton": "Continuer dans ce mode",
+    "modePickerExistingProgress": "Progression locale enregistrée détectée",
+    "modePickerStepperBadge": "Étape par étape",
+    "modePickerStepperDesc": "Avancez une catégorie à la fois, avec un rail d'étapes visuel et une validation de complétion.",
+    "modePickerStepperHow": "Répondez à tous les éléments de l'étape en cours, avancez dans les catégories, puis revoyez l'ensemble dans la Revue finale avant d'exporter.",
+    "modePickerClassicBadge": "Feuille compacte",
+    "modePickerClassicDesc": "Blocs de catégories traditionnels à plusieurs colonnes, avec des cercles colorés côte à côte.",
+    "modePickerClassicHow": "Cliquez directement sur les cercles colorés (Donner / Recevoir ou échelle unique) pour sélectionner ou basculer chaque pratique rapidement.",
+    "modePickerFullBadge": "Page unique",
+    "modePickerFullDesc": "Toutes les catégories et tous les éléments dépliés sur une seule page, avec des raccourcis pour accéder à une catégorie.",
+    "modePickerFullHow": "Faites défiler librement la liste complète, ou accédez directement à une catégorie avec la barre de navigation rapide en haut.",
+    "modePickerQuickFillBadge": "Recommandé",
+    "modePickerQuickFillDesc": "Mode concentré, un élément à la fois, conçu pour terminer la liste en quelques minutes.",
+    "modePickerQuickFillHow": "Appuyez sur les touches 1–6 (ou cliquez sur une option) pour choisir un niveau d'échelle et avancer automatiquement ; appuyez sur 0 pour effacer, ou sur ↑/↓ pour naviguer.",
+    "modePickerImportTitle": "Vous avez déjà un brouillon JSON ?",
+    "modePickerImportDesc": "Importez un fichier .json déjà exporté pour restaurer toutes vos réponses, puis continuez à modifier ou exportez à nouveau.",
+    "modePickerImportButton": "Importer le JSON",
+    "modePickerCarouselLabel": "Galerie des modes de saisie",
+    "modePickerPreviousMode": "Mode précédent",
+    "modePickerNextMode": "Mode suivant",
+    "modePickerGoToMode": "Aller à {title}",
+    "modePickerExistingOnlineProgress": "Progression en ligne enregistrée détectée"
+  }
+}

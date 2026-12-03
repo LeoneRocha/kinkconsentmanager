@@ -1,0 +1,17 @@
+{
+  "ui": {
+    "helpPageTitle": "帮助中心",
+    "helpPageSubtitle": "顺利填写、保存并分享清单所需的一切说明。",
+    "helpSeePrivacyCta": "阅读隐私政策",
+    "helpSecFillTitle": "1. 填写与保存",
+    "helpSecFillBody": "选择一种填写方式，按自己的节奏回答。未登录时，草稿只保存在你的设备上。登录后，自动保存会把回答保护在你的在线账户中。",
+    "helpSecAccountTitle": "2. 为什么创建在线账户",
+    "helpSecAccountBody": "有了账户，你可以在不同设备间保存并同步清单，开启安全的链接分享，并使用即将推出的功能，例如自定义清单和个性化协议。",
+    "helpSecRecoveryTitle": "3. 账户激活与密码找回",
+    "helpSecRecoveryBody": "注册后，请点击发送到你电子邮箱的激活链接。如果忘记密码，请使用同一注册邮箱申请临时密码，然后设置新密码。",
+    "helpSecShareTitle": "4. 分享或下载副本",
+    "helpSecShareBody": "在导出页面，你可以下载清单副本（图片、PDF、电子表格或备份文件），或创建安全分享链接，并随时更新或取消。",
+    "helpSecA11yTitle": "5. 语言、主题与无障碍",
+    "helpSecA11yBody": "使用顶部栏切换语言（葡萄牙语、英语、西班牙语、中文、日语、德语、法语、俄语或意大利语），选择你喜欢的视觉主题，并开启朗读、实时字幕、高对比度和更大文字等无障碍工具。"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "ui": {
+    "modePickerTitle": "Come vuoi compilare la checklist?",
+    "modePickerSubtitle": "Scegli il layout più adatto al tuo ritmo. Scorri le modalità con le frecce laterali o con i pulsanti numerati qui sotto; puoi cambiare in qualsiasi momento senza perdere le risposte.",
+    "modePickerHowToFillLabel": "Come compilare",
+    "modePickerStartButton": "Inizia in questa modalità",
+    "modePickerContinueButton": "Continua in questa modalità",
+    "modePickerExistingProgress": "Trovato un avanzamento salvato in locale",
+    "modePickerStepperBadge": "Passo dopo passo",
+    "modePickerStepperDesc": "Avanza di una categoria alla volta con una barra visiva dei passi e la verifica del completamento.",
+    "modePickerStepperHow": "Rispondi a tutte le voci del passo corrente, procedi tra le categorie e rivedi tutto nella Revisione finale prima di esportare.",
+    "modePickerClassicBadge": "Scheda compatta",
+    "modePickerClassicDesc": "Blocchi di categoria tradizionali a più colonne, con cerchi colorati affiancati.",
+    "modePickerClassicHow": "Fai clic direttamente sui cerchi colorati (Dare / Ricevere o scala singola) per selezionare o cambiare ogni pratica in fretta.",
+    "modePickerFullBadge": "Pagina unica",
+    "modePickerFullDesc": "Tutte le categorie e le voci espanse in una sola pagina, con scorciatoie per saltare alla categoria.",
+    "modePickerFullHow": "Scorri liberamente l'elenco completo oppure vai subito a una categoria con la barra di navigazione rapida in alto.",
+    "modePickerQuickFillBadge": "Consigliata",
+    "modePickerQuickFillDesc": "Modalità di concentrazione su una voce alla volta, pensata per completare la checklist in pochi minuti.",
+    "modePickerQuickFillHow": "Premi i tasti 1–6 (o fai clic su un'opzione) per scegliere una scala e avanzare in automatico; premi 0 per cancellare oppure ↑/↓ per spostarti.",
+    "modePickerImportTitle": "Hai già una bozza JSON salvata?",
+    "modePickerImportDesc": "Importa un file .json esportato in precedenza per ripristinare tutte le risposte e continuare a modificare o esportare di nuovo.",
+    "modePickerImportButton": "Importa JSON",
+    "modePickerCarouselLabel": "Galleria delle modalità di compilazione",
+    "modePickerPreviousMode": "Modalità precedente",
+    "modePickerNextMode": "Modalità successiva",
+    "modePickerGoToMode": "Vai a {title}",
+    "modePickerExistingOnlineProgress": "Trovato un avanzamento salvato online"
+  }
+}

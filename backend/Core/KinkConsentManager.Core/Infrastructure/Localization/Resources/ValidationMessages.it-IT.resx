@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Validation.Password.NoWhitespace" xml:space="preserve">
+    <value>La password non può contenere spazi.</value>
+  </data>
+  <data name="Validation.Password.UppercaseRequired" xml:space="preserve">
+    <value>La password deve contenere almeno una lettera maiuscola.</value>
+  </data>
+  <data name="Validation.Password.LowercaseRequired" xml:space="preserve">
+    <value>La password deve contenere almeno una lettera minuscola.</value>
+  </data>
+  <data name="Validation.Password.DigitRequired" xml:space="preserve">
+    <value>La password deve contenere almeno un numero.</value>
+  </data>
+  <data name="Validation.Password.SpecialCharRequired" xml:space="preserve">
+    <value>La password deve contenere almeno un carattere speciale.</value>
+  </data>
+  <data name="Validation.Login.InvalidCharacters" xml:space="preserve">
+    <value>Il nome di accesso può contenere solo caratteri alfanumerici, trattini bassi o trattini.</value>
+  </data>
+  <data name="Validation.RefreshToken.Invalid" xml:space="preserve">
+    <value>Il token di aggiornamento non è valido.</value>
+  </data>
+  <data name="Validation.Report.InvalidJson" xml:space="preserve">
+    <value>Il payload del report deve essere un oggetto JSON valido.</value>
+  </data>
+  <data name="Validation.Checklist.InvalidJson" xml:space="preserve">
+    <value>AnswersJson deve essere un oggetto JSON valido.</value>
+  </data>
+  <data name="Validation.Checklist.InvalidLanguage" xml:space="preserve">
+    <value>Le lingue supportate sono pt-BR, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU e it-IT.</value>
+  </data>
+  <data name="Validation.Checklist.PayloadTooLarge" xml:space="preserve">
+    <value>Il payload della checklist supera la dimensione massima consentita.</value>
+  </data>
+  <data name="Validation.Checklist.UnsupportedSchema" xml:space="preserve">
+    <value>La versione dello schema della checklist indicata non è supportata.</value>
+  </data>
+  <data name="Validation.Checklist.QuestionUnanswered" xml:space="preserve">
+    <value>Per contrassegnare la checklist come completa è necessario rispondere a tutte le domande.</value>
+  </data>
+</root>

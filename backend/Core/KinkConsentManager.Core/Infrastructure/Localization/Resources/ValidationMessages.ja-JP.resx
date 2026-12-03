@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Validation.Password.NoWhitespace" xml:space="preserve">
+    <value>パスワードに空白を含めることはできません。</value>
+  </data>
+  <data name="Validation.Password.UppercaseRequired" xml:space="preserve">
+    <value>パスワードには大文字を1文字以上含める必要があります。</value>
+  </data>
+  <data name="Validation.Password.LowercaseRequired" xml:space="preserve">
+    <value>パスワードには小文字を1文字以上含める必要があります。</value>
+  </data>
+  <data name="Validation.Password.DigitRequired" xml:space="preserve">
+    <value>パスワードには数字を1つ以上含める必要があります。</value>
+  </data>
+  <data name="Validation.Password.SpecialCharRequired" xml:space="preserve">
+    <value>パスワードには記号を1文字以上含める必要があります。</value>
+  </data>
+  <data name="Validation.Login.InvalidCharacters" xml:space="preserve">
+    <value>ログイン名には英数字、アンダースコア、ハイフンのみを使用できます。</value>
+  </data>
+  <data name="Validation.RefreshToken.Invalid" xml:space="preserve">
+    <value>リフレッシュトークンが無効です。</value>
+  </data>
+  <data name="Validation.Report.InvalidJson" xml:space="preserve">
+    <value>レポートの内容は有効な JSON オブジェクトである必要があります。</value>
+  </data>
+  <data name="Validation.Checklist.InvalidJson" xml:space="preserve">
+    <value>AnswersJson は有効な JSON オブジェクトである必要があります。</value>
+  </data>
+  <data name="Validation.Checklist.InvalidLanguage" xml:space="preserve">
+    <value>対応言語は pt-BR、en-US、es-ES、zh-CN、ja-JP、de-DE、fr-FR、ru-RU、it-IT です。</value>
+  </data>
+  <data name="Validation.Checklist.PayloadTooLarge" xml:space="preserve">
+    <value>チェックリストのデータが許容される最大サイズを超えています。</value>
+  </data>
+  <data name="Validation.Checklist.UnsupportedSchema" xml:space="preserve">
+    <value>指定されたチェックリストのスキーマバージョンはサポートされていません。</value>
+  </data>
+  <data name="Validation.Checklist.QuestionUnanswered" xml:space="preserve">
+    <value>完了としてマークするには、チェックリストのすべての質問に回答する必要があります。</value>
+  </data>
+</root>

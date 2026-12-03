@@ -1,0 +1,233 @@
+{
+  "items": {
+    "item_safeword_system": {
+      "label": "Système de mots de sécurité",
+      "tooltip": "Choisissez le mécanisme principal convenu à l'avance pour ralentir, suspendre ou arrêter immédiatement une séance."
+    },
+    "item_aftercare_preferences": {
+      "label": "Préférences de soins après séance",
+      "tooltip": "Soins physiques et émotionnels souhaités juste après la fin d'une séance, pour favoriser l'ancrage et la récupération."
+    },
+    "item_medical_allergies": {
+      "label": "Restrictions médicales, allergies et conditions physiques",
+      "tooltip": "Indiquez les allergies (p. ex. latex, nickel, paraffine), l'asthme, les blessures articulaires, les troubles circulatoires ou les médicaments concernés."
+    },
+    "item_psychological_triggers": {
+      "label": "Déclencheurs psychologiques et limites émotionnelles",
+      "tooltip": "Sujets, mots, scénarios ou signaux sensoriels à éviter strictement afin de protéger le bien-être émotionnel."
+    },
+    "item_cuddling_affection": {
+      "label": "Câlins et affection physique",
+      "tooltip": "Contact affectueux, étreintes, baisers et proximité physique avant, pendant ou après une séance."
+    },
+    "item_oral_stimulation": {
+      "label": "Stimulation orale",
+      "tooltip": "Sexe oral consenti, en préliminaire ou comme échange intime principal."
+    },
+    "item_sensory_massage": {
+      "label": "Massage sensoriel",
+      "tooltip": "Toucher lent et intentionnel, pression variée, huiles ou textures pour l'échauffement et la conscience du corps."
+    },
+    "item_teasing_anticipation": {
+      "label": "Taquineries et anticipation",
+      "tooltip": "Montée progressive du désir et du suspense par un toucher léger, des pauses et des taquineries verbales ou physiques."
+    },
+    "item_edging": {
+      "label": "Retard de l'orgasme",
+      "tooltip": "Amener un partenaire à plusieurs reprises près de l'orgasme, puis interrompre la stimulation pour intensifier ou prolonger la réaction."
+    },
+    "item_pace_control": {
+      "label": "Contrôle du rythme et de l'intensité",
+      "tooltip": "Guider explicitement le rythme, la respiration et la progression de l'intensité tout au long de la rencontre."
+    },
+    "item_dirty_talk": {
+      "label": "Paroles crues / communication érotique",
+      "tooltip": "Expression verbale explicite, ordres consentis ou narration érotique pendant le jeu."
+    },
+    "item_cuffs_light": {
+      "label": "Menottes et contention légère",
+      "tooltip": "Contention des poignets ou des chevilles avec des menottes rembourrées, en cuir ou en métal, tout en préservant la circulation et le confort des articulations."
+    },
+    "item_rope_shibari": {
+      "label": "Ligotage à la corde (Shibari / Kinbaku)",
+      "tooltip": "Ligotage fonctionnel ou artistique à la corde, en veillant à la sécurité anatomique et en évitant la compression des nerfs."
+    },
+    "item_blindfold": {
+      "label": "Bandeau",
+      "tooltip": "Occulter temporairement la vue pour intensifier les autres sens et l'anticipation consentie."
+    },
+    "item_gag": {
+      "label": "Bâillon",
+      "tooltip": "Contention buccale qui limite la parole ; exige une surveillance continue des voies respiratoires et un signal de sécurité non verbal convenu."
+    },
+    "item_collar_leash": {
+      "label": "Collier et laisse",
+      "tooltip": "Usage symbolique ou fonctionnel d'un collier et d'une laisse ; ne jamais tirer d'une façon qui comprime la trachée ou le cou."
+    },
+    "item_suspension_bondage": {
+      "label": "Suspension à la corde",
+      "tooltip": "Suspension partielle ou complète du corps avec des cordes et des points d'ancrage dimensionnés pour la charge ; exige une formation avancée et une surveillance active."
+    },
+    "item_sensory_deprivation": {
+      "label": "Privation sensorielle",
+      "tooltip": "Combiner bandeau, protection auditive ou isolement tactile pour réduire les stimulations extérieures."
+    },
+    "item_cage_confinement": {
+      "label": "Cage ou enfermement",
+      "tooltip": "Temps consenti dans une cage ou un espace clos, avec une surveillance continue et la possibilité d'une libération immédiate."
+    },
+    "item_bondage_materials": {
+      "label": "Matériaux de ligotage privilégiés",
+      "tooltip": "Sélectionnez les matériaux avec lesquels vous êtes à l'aise pour la texture sur la peau, la sécurité et l'hygiène."
+    },
+    "item_spanking_manual": {
+      "label": "Fessée à la main (main ouverte)",
+      "tooltip": "Fessée à main ouverte, centrée sur des zones rembourrées et anatomiquement sûres, comme les fesses et le haut des cuisses."
+    },
+    "item_paddle": {
+      "label": "Palette",
+      "tooltip": "Impact large et plat avec une palette en cuir, en bois ou en silicone, sur des zones musculaires sûres."
+    },
+    "item_flogger": {
+      "label": "Fouet à lanières",
+      "tooltip": "Instrument à plusieurs lanières, capable d'aller d'un échauffement sourd et doux jusqu'à un impact intense."
+    },
+    "item_cane": {
+      "label": "Canne",
+      "tooltip": "Instrument fin et rigide qui produit un impact linéaire vif et cinglant, et qui exige une visée précise."
+    },
+    "item_crop": {
+      "label": "Cravache",
+      "tooltip": "Tige souple terminée par une claquette en cuir, utilisée pour des piqûres ciblées, le son et le jeu visuel ou tactile."
+    },
+    "item_face_slapping": {
+      "label": "Gifles au visage",
+      "tooltip": "Impact facial léger à modéré ; exige un accord préalable strict afin d'éviter les oreilles, le nez, les yeux et les articulations de la mâchoire."
+    },
+    "item_impact_tools": {
+      "label": "Instruments d'impact privilégiés",
+      "tooltip": "Indiquez quels instruments ou quelles surfaces correspondent le mieux à votre confort physique et sensoriel."
+    },
+    "item_hot_wax": {
+      "label": "Cire chaude",
+      "tooltip": "Coulée de bougies à basse température, sûres pour le corps (paraffine cosmétique ou soja), en contrôlant soigneusement la distance de versement et la chaleur."
+    },
+    "item_ice_play": {
+      "label": "Glace et jeux de température",
+      "tooltip": "Application de glaçons ou d'objets froids sur la peau, seuls ou en alternance avec la chaleur."
+    },
+    "item_nipple_clamps": {
+      "label": "Pinces à tétons et pinces à linge",
+      "tooltip": "Application d'une pression réglable sur les tétons ; un relâchement régulier est recommandé pour préserver une circulation saine."
+    },
+    "item_scratching": {
+      "label": "Griffures",
+      "tooltip": "Griffures superficielles de la peau avec les ongles ou des outils texturés, sans entailler la peau."
+    },
+    "item_biting": {
+      "label": "Morsures",
+      "tooltip": "Morsures consenties sur des zones du corps convenues, en maîtrisant la pression et les marques visibles."
+    },
+    "item_electro_stimulation": {
+      "label": "Électrostimulation (E-stim)",
+      "tooltip": "Appareils érotiques d'électrojeu conçus à cet effet, utilisés strictement sous la taille ; dangereux avec un stimulateur cardiaque ou des troubles cardiaques."
+    },
+    "item_play_piercing": {
+      "label": "Aiguilles et piercing de jeu",
+      "tooltip": "Perçage temporaire avec des aiguilles stériles à usage unique ; exige une asepsie stricte, l'élimination des objets piquants et une compétence spécialisée."
+    },
+    "item_ds_dynamic": {
+      "label": "Dynamique D/s (séance ou 24 h/24)",
+      "tooltip": "Échange d'autorité consenti, limité à la durée de la séance ou structuré comme des accords de vie continus."
+    },
+    "item_domestic_servitude": {
+      "label": "Servitude domestique",
+      "tooltip": "Servir, prendre soin ou accomplir des tâches ménagères pour un partenaire, dans une dynamique de service ludique ou structurée."
+    },
+    "item_pet_play": {
+      "label": "Jeu de rôle animal",
+      "tooltip": "Jeu de rôle dans lequel une personne adopte des attitudes d'animal, sous les soins ou la conduite d'un gardien."
+    },
+    "item_consensual_discipline": {
+      "label": "Discipline et punition consenties",
+      "tooltip": "Règles, tâches et conséquences correctives consenties, négociées à l'avance et inscrites dans des limites claires."
+    },
+    "item_orgasm_control": {
+      "label": "Contrôle et refus de l'orgasme",
+      "tooltip": "Accorder, retarder ou restreindre l'orgasme selon des règles de séance ou de dynamique convenues ensemble."
+    },
+    "item_verbal_humiliation": {
+      "label": "Humiliation verbale consentie",
+      "tooltip": "Taquineries ou langage dégradant convenus à l'avance, strictement limités au jeu de la séance, en évitant les déclencheurs personnels indiqués."
+    },
+    "item_body_worship": {
+      "label": "Adoration du corps",
+      "tooltip": "Dévotion sensorielle ciblée et adoration de parties précises du corps (p. ex. pieds, cuisses, torse) par le toucher et les baisers."
+    },
+    "item_gear_leather": {
+      "label": "Tenue en cuir",
+      "tooltip": "Port de vêtements, harnais, vestes ou accessoires en cuir, pour un jeu esthétique ou sensoriel."
+    },
+    "item_gear_latex": {
+      "label": "Latex et caoutchouc",
+      "tooltip": "Tenues moulantes en latex ou en PVC ; vérifiez toujours au préalable une éventuelle allergie au latex."
+    },
+    "item_gear_lingerie_stockings": {
+      "label": "Lingerie, bas et talons",
+      "tooltip": "Intégration de lingerie stylisée, de bas autofixants, de jarretières ou de talons dans la présentation visuelle."
+    },
+    "item_gear_uniforms_costumes": {
+      "label": "Uniformes et costumes",
+      "tooltip": "Tenues thématiques ou uniformes servant à instaurer une atmosphère de jeu de rôle consenti."
+    },
+    "item_gear_cross_dressing": {
+      "label": "Vêtements d'un autre genre",
+      "tooltip": "Port de vêtements associés à une autre expression de genre pendant un jeu intime ou un jeu de rôle."
+    },
+    "item_gear_toys_vibrators": {
+      "label": "Jouets, plugs et vibromasseurs",
+      "tooltip": "Utilisation de vibromasseurs, godes, plugs anaux ou stimulateurs en matériaux sûrs pour le corps et correctement désinfectés."
+    },
+    "item_breathplay_choking": {
+      "label": "Contrôle respiratoire / étranglement",
+      "tooltip": "AVERTISSEMENT RACK (risque élevé) : comporte des risques graves d'hypoxie, de lésion vasculaire, d'évanouissement et d'arrêt cardiaque. Ne pratiquez jamais cela sans une solide formation à la sécurité, un signal non verbal de lâcher actif et un consentement éclairé explicite."
+    },
+    "item_fear_play": {
+      "label": "Jeu de peur",
+      "tooltip": "AVERTISSEMENT RACK (risque élevé) : induction contrôlée d'adrénaline et de réactions de sursaut. Peut déclencher une panique ou une dissociation ; exige des mots de sécurité sans ambiguïté, des vérifications continues et des soins dédiés après la séance."
+    },
+    "item_cnc_roleplay": {
+      "label": "Non-consentement consenti (CNC)",
+      "tooltip": "AVERTISSEMENT RACK (risque élevé) : jeu de rôle figurant un non-consentement, fondé sur un accord préalable explicite et révocable. Exige un scénario clair, un mot de sécurité d'arrêt immédiat sans ambiguïté et des soins émotionnels dédiés après la séance."
+    },
+    "item_blood_cutting": {
+      "label": "Jeu de sang et coupures",
+      "tooltip": "AVERTISSEMENT RACK (risque élevé) : comporte des risques d'infection, de transmission d'agents pathogènes sanguins, d'hémorragie et de cicatrices permanentes. Exige une stérilisation de qualité médicale, des lames à usage unique et un dépistage préalable des IST et des pathogènes sanguins."
+    }
+  },
+  "options": {
+    "opt_sw_traffic_light": "Feu tricolore (vert = continuer / jaune = ralentir / rouge = arrêter)",
+    "opt_sw_custom_word": "Mot ou phrase de sécurité personnalisé",
+    "opt_sw_nonverbal": "Signal non verbal (p. ex. deux tapes / lâcher un objet)",
+    "opt_sw_checkins": "Vérifications verbales programmées",
+    "opt_ac_cuddling": "Câlins, étreintes et contact peau contre peau",
+    "opt_ac_hydration_snacks": "Eau, hydratation et en-cas légers",
+    "opt_ac_blanket_warmth": "Couverture et chaleur physique",
+    "opt_ac_quiet_space": "Moment au calme et espace de décompression",
+    "opt_ac_verbal_reassurance": "Paroles de soutien et réconfort émotionnel",
+    "opt_ac_wound_skin_care": "Soins de la peau, nettoyage et premiers secours",
+    "opt_mat_cotton_rope": "Corde en coton (souple)",
+    "opt_mat_jute_hemp": "Corde en jute ou en chanvre",
+    "opt_mat_leather": "Menottes et sangles en cuir",
+    "opt_mat_neoprene_padded": "Néoprène ou nylon rembourré",
+    "opt_mat_silicone": "Silicone",
+    "opt_mat_metal": "Métal / acier inoxydable",
+    "opt_mat_bondage_tape": "Ruban de ligotage autocollant (sûr pour la peau)",
+    "opt_tool_open_hand": "Main ouverte",
+    "opt_tool_leather_paddle": "Palette en cuir ou en bois",
+    "opt_tool_suede_flogger": "Fouet à lanières en daim ou en cuir souple",
+    "opt_tool_riding_crop": "Cravache",
+    "opt_tool_rattan_cane": "Canne en rotin",
+    "opt_tool_belt_strap": "Ceinture ou sangle en cuir"
+  }
+}

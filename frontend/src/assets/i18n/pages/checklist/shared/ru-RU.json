@@ -1,0 +1,15 @@
+{
+  "ui": {
+    "sharedPageTitle": "Общий чек-лист",
+    "previewOwnerLabel": "Чек-лист заполнен пользователем",
+    "sharedPageOwnerBy": "Чек-лист заполнен пользователем",
+    "sharedPageOwnerAria": "Чек-лист заполнен пользователем {{login}}",
+    "sharedPageReadOnlyBadge": "Только для чтения",
+    "sharedPageSubtitle": "Переключайтесь между современным и классическим видом, чтобы читать или экспортировать общие предпочтения (сохранение в этом режиме недоступно).",
+    "sharedPageLoading": "Загрузка общего чек-листа...",
+    "sharedPageNotFoundTitle": "Ссылка недоступна",
+    "sharedPageNotFoundMessage": "Эта ссылка недействительна, отключена или чек-лист заполнен не до конца.",
+    "sharedPageErrorMessage": "Не удалось загрузить общий чек-лист. Попробуйте ещё раз.",
+    "sharedPageCreateOwnCta": "Создать свой чек-лист"
+  }
+}

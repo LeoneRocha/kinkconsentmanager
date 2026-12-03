@@ -1,0 +1,19 @@
+{
+  "ui": {
+    "privacyPageTitle": "Politique de confidentialité",
+    "privacyPageSubtitle": "Traitez vos données privées comme nous aimerions que l'on traite les nôtres.",
+    "privacySeeHelpCta": "Aller au centre d'aide",
+    "privacySecModesTitle": "1. Sur votre appareil ou en ligne",
+    "privacySecModesBody": "Sans connexion, vos réponses restent enregistrées uniquement sur votre appareil. Lorsque vous créez un compte et l'utilisez en ligne, votre liste est enregistrée dans le cloud, avec une navigation sûre et une protection des données par chiffrement.",
+    "privacySecCollectTitle": "2. Ce que nous collectons",
+    "privacySecCollectBody": "Pour fonctionner correctement, le site enregistre des informations d'accès de base ainsi que vos réglages de langue et de thème. Lors de l'inscription, nous demandons un identifiant (choisissez-en un distinct si vous préférez plus de séparation) et votre e-mail, uniquement pour l'activation du compte et la récupération du mot de passe.",
+    "privacySecNotCollectTitle": "3. Réservé aux 18 ans et plus, sans vente de données",
+    "privacySecNotCollectBody": "Ce service est strictement réservé aux adultes de 18 ans ou plus. Nous ne vendons, ne louons ni n'échangeons jamais vos informations personnelles avec des tiers ou des annonceurs, et nous ne vous suivons pas sur d'autres sites.",
+    "privacySecSecurityTitle": "4. Comment vos données sont protégées",
+    "privacySecSecurityBody": "Tout le trafic utilise des connexions HTTPS sécurisées. Votre mot de passe est protégé de façon irréversible, votre e-mail n'est jamais stocké en clair dans notre base de données, et les réponses de votre liste en ligne restent chiffrées.",
+    "privacySecControlTitle": "5. Votre contrôle et la conservation",
+    "privacySecControlBody": "Vous pouvez télécharger une sauvegarde de vos réponses à tout moment, et désactiver ou réinitialiser votre lien de partage quand vous le souhaitez. Les anciennes sessions de connexion expirent automatiquement pour votre sécurité.",
+    "privacySecLegalTitle": "6. Demandes légales et protection des données",
+    "privacySecLegalBody": "Nous respectons les lois applicables en matière de protection des données (y compris la LGPD brésilienne). Nous ne transmettons jamais de données sans une ordonnance judiciaire valide, et nous vous en informerons chaque fois que la loi le permet."
+  }
+}

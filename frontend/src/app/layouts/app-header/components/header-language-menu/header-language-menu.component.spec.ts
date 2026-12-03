@@ -49,7 +49,7 @@ describe('HeaderLanguageMenuComponent', () => {
     await fixture.whenStable();
 
     const items = Array.from(el.querySelectorAll('.app-shell__menu-item')) as HTMLButtonElement[];
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(9);
     items[1].click();
     await fixture.whenStable();
 

@@ -1,0 +1,15 @@
+{
+  "ui": {
+    "sharedPageTitle": "共有チェックリスト",
+    "previewOwnerLabel": "チェックリストの記入者",
+    "sharedPageOwnerBy": "チェックリストの記入者",
+    "sharedPageOwnerAria": "{{login}}が記入したチェックリスト",
+    "sharedPageReadOnlyBadge": "閲覧専用",
+    "sharedPageSubtitle": "モダン表示またはクラシック表示を切り替え、共有された好みを読むか書き出せます（このモードでは保存できません）。",
+    "sharedPageLoading": "共有チェックリストを読み込んでいます……",
+    "sharedPageNotFoundTitle": "リンクを利用できません",
+    "sharedPageNotFoundMessage": "この共有リンクは無効か、無効化されているか、チェックリストが完了していません。",
+    "sharedPageErrorMessage": "共有チェックリストを読み込めませんでした。もう一度お試しください。",
+    "sharedPageCreateOwnCta": "自分のチェックリストを作る"
+  }
+}

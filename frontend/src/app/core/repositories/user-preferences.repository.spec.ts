@@ -76,7 +76,7 @@ describe('UserPreferencesRepository', () => {
   // Objetivo: Rejeitar tema/idioma inválidos retornando null e sanitizar campos inválidos em acessibilidade.
   it('should validate corrupted stored preferences and support custom extension keys', () => {
     localStorage.setItem(PREF_THEME_KEY, 'neon');
-    localStorage.setItem(PREF_LANGUAGE_KEY, 'fr-FR');
+    localStorage.setItem(PREF_LANGUAGE_KEY, 'nl-NL');
     localStorage.setItem(
       PREF_ACCESSIBILITY_KEY,
       JSON.stringify({

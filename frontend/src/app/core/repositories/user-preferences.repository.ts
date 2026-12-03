@@ -32,7 +32,17 @@ function isThemeMode(value: unknown): value is ThemeMode {
 }
 
 function isSupportedLanguage(value: unknown): value is SupportedLanguage {
-  return value === 'pt-BR' || value === 'en-US' || value === 'es-ES';
+  return (
+    value === 'pt-BR' ||
+    value === 'en-US' ||
+    value === 'es-ES' ||
+    value === 'zh-CN' ||
+    value === 'ja-JP' ||
+    value === 'de-DE' ||
+    value === 'fr-FR' ||
+    value === 'ru-RU' ||
+    value === 'it-IT'
+  );
 }
 
 function isFontScale(value: unknown): value is FontScale {

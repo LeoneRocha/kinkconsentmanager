@@ -1,0 +1,19 @@
+{
+  "ui": {
+    "privacyPageTitle": "Datenschutzerklärung",
+    "privacyPageSubtitle": "Behandle deine privaten Daten so, wie wir uns wünschen, dass andere unsere behandeln.",
+    "privacySeeHelpCta": "Zum Hilfezentrum",
+    "privacySecModesTitle": "1. Auf deinem Gerät oder online",
+    "privacySecModesBody": "Ohne Anmeldung bleiben deine Antworten nur auf deinem Gerät gespeichert. Wenn du ein Konto erstellst und es online nutzt, wird deine Checkliste in der Cloud mit sicherem Surfen und verschlüsseltem Datenschutz gespeichert.",
+    "privacySecCollectTitle": "2. Was wir erfassen",
+    "privacySecCollectBody": "Damit die Seite funktioniert, protokolliert sie grundlegende Zugriffsinformationen sowie deine Einstellungen für Sprache und Design. Bei der Registrierung fragen wir nach einem Benutzernamen (wähle einen eigenständigen, wenn du mehr Trennung möchtest) und deiner E-Mail, ausschließlich für die Kontoaktivierung und die Passwortwiederherstellung.",
+    "privacySecNotCollectTitle": "3. Nur ab 18 und kein Verkauf von Daten",
+    "privacySecNotCollectBody": "Dieser Dienst ist ausschließlich für Erwachsene ab 18 Jahren. Wir verkaufen, vermieten oder tauschen deine personenbezogenen Daten niemals mit Dritten oder Werbetreibenden und verfolgen dich nicht über andere Websites hinweg.",
+    "privacySecSecurityTitle": "4. Wie deine Daten geschützt sind",
+    "privacySecSecurityBody": "Der gesamte Datenverkehr nutzt sichere HTTPS-Verbindungen. Dein Passwort wird unumkehrbar geschützt, deine E-Mail wird in unserer Datenbank nie in lesbarer Form gespeichert, und deine online gespeicherten Antworten der Checkliste bleiben verschlüsselt.",
+    "privacySecControlTitle": "5. Deine Kontrolle und Aufbewahrung",
+    "privacySecControlBody": "Du kannst jederzeit eine Sicherung deiner Antworten herunterladen und deinen Freigabelink deaktivieren oder zurücksetzen, wann immer du willst. Alte Anmeldesitzungen laufen zu deiner Sicherheit automatisch ab.",
+    "privacySecLegalTitle": "6. Rechtliche Anfragen und Datenschutz",
+    "privacySecLegalBody": "Wir halten geltende Datenschutzgesetze ein (einschließlich des brasilianischen LGPD). Wir geben Daten niemals ohne einen gültigen Gerichtsbeschluss heraus und benachrichtigen dich, soweit das Gesetz es erlaubt."
+  }
+}

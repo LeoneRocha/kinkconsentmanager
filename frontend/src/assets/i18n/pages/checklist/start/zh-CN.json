@@ -1,0 +1,30 @@
+{
+  "ui": {
+    "modePickerTitle": "你希望如何填写清单？",
+    "modePickerSubtitle": "选择最适合你节奏的布局。可用两侧箭头或下方的数字按钮浏览模式；随时切换也不会丢失已填内容。",
+    "modePickerHowToFillLabel": "如何填写",
+    "modePickerStartButton": "以此模式开始",
+    "modePickerContinueButton": "以此模式继续",
+    "modePickerExistingProgress": "发现已保存的本地进度",
+    "modePickerStepperBadge": "分步进行",
+    "modePickerStepperDesc": "每次只进入一个类别，配有可视化步骤条，并会校验是否填完。",
+    "modePickerStepperHow": "回答当前步骤中的全部项目，逐类前进，并在最终核对中通览全部内容后再导出。",
+    "modePickerClassicBadge": "紧凑表格",
+    "modePickerClassicDesc": "传统的多列分类区块，并排显示颜色编码的圆点。",
+    "modePickerClassicHow": "直接点击颜色编码的圆点（给予 / 接受，或单一量表），即可快速选择或切换每项实践。",
+    "modePickerFullBadge": "单页",
+    "modePickerFullDesc": "全部分类和项目在同一页展开，并提供类别快速跳转。",
+    "modePickerFullHow": "自由滚动浏览完整列表，或用顶部的快速导航栏直接跳到任意类别。",
+    "modePickerQuickFillBadge": "推荐",
+    "modePickerQuickFillDesc": "一次只聚焦一项，便于在几分钟内完成清单。",
+    "modePickerQuickFillHow": "按 1–6 键（或点击选项）选择量表并自动前进；按 0 清除，或用 ↑/↓ 导航。",
+    "modePickerImportTitle": "已经有保存的 JSON 草稿？",
+    "modePickerImportDesc": "导入先前导出的 .json 文件，即可恢复全部回答，并继续编辑或再次导出。",
+    "modePickerImportButton": "导入 JSON",
+    "modePickerCarouselLabel": "填写模式画廊",
+    "modePickerPreviousMode": "上一种模式",
+    "modePickerNextMode": "下一种模式",
+    "modePickerGoToMode": "前往 {title}",
+    "modePickerExistingOnlineProgress": "发现已保存的在线进度"
+  }
+}

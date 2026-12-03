@@ -1,0 +1,28 @@
+{
+  "ui": {
+    "dashboardTitle": "Pannello",
+    "dashboardSubtitle": "Scegli uno strumento qui sotto per iniziare.",
+    "dashboardSectionTitle": "Strumenti",
+    "dashboardStatusAvailable": "Disponibile",
+    "dashboardChecklistTitle": "Checklist di limiti e consenso",
+    "dashboardChecklistDesc": "Indica pratiche, confini e preferenze al tuo ritmo, salva in sicurezza e condividi o scarica quando vuoi.",
+    "dashboardChecklistCtaStart": "Apri la checklist",
+    "dashboardChecklistCtaContinue": "Continua la checklist",
+    "authCloudBadge": "Salvataggio online",
+    "authCloudTitle": "Accedi per attivare il salvataggio online",
+    "authCloudSubtitle": "Accedi per salvare e condividere le checklist in modo sicuro e per usare le funzioni in arrivo.",
+    "authBenefitCloudSave": "Salva e sincronizza le checklist online",
+    "authBenefitShare": "Condivisione sicura con altre persone",
+    "authBenefitCustomChecklist": "Crea e personalizza le tue checklist",
+    "authBenefitCustomContracts": "Genera contratti personalizzati e molte funzioni nuove",
+    "authAvailableBadge": "Disponibile",
+    "authComingSoonBadge": "In arrivo",
+    "authBenefitsToggleLabel": "Vantaggi dell'account online",
+    "authBenefitsExpandHint": "Mostra i vantaggi",
+    "authBenefitsCollapseHint": "Nascondi",
+    "authCloudAdvanceCta": "Continua per accedere",
+    "authCloudSignedInTitle": "Account collegato per il salvataggio online",
+    "authWelcomeBack": "Bentornato/a",
+    "authCloudSignedInDesc": "Il tuo account è collegato. Le checklist sono salvate in sicurezza con protezione dei dati crittografata."
+  }
+}

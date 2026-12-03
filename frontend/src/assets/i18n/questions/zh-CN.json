@@ -1,0 +1,233 @@
+{
+  "items": {
+    "item_safeword_system": {
+      "label": "安全词机制",
+      "tooltip": "选择事先约定的主要方式，以便放慢、暂停或立即停止场景。"
+    },
+    "item_aftercare_preferences": {
+      "label": "事后关怀偏好",
+      "tooltip": "场景结束后希望立即获得的身体与情绪照顾，以帮助平静下来并恢复。"
+    },
+    "item_medical_allergies": {
+      "label": "医疗限制、过敏与身体状况",
+      "tooltip": "请注明过敏（例如乳胶、镍、石蜡）、哮喘、关节损伤、循环系统状况或相关用药。"
+    },
+    "item_psychological_triggers": {
+      "label": "心理触发点与情绪边界",
+      "tooltip": "为保护情绪健康而必须严格避开的话题、词语、情境或感官线索。"
+    },
+    "item_cuddling_affection": {
+      "label": "拥抱与身体亲昵",
+      "tooltip": "场景之前、之中或之后的亲昵触摸、拥抱、亲吻与身体贴近。"
+    },
+    "item_oral_stimulation": {
+      "label": "口交刺激",
+      "tooltip": "作为前戏或主要亲密互动一部分的合意口交。"
+    },
+    "item_sensory_massage": {
+      "label": "感官按摩",
+      "tooltip": "有意识的缓慢触摸、变化的力度、油或质感，用于热身和身体觉察。"
+    },
+    "item_teasing_anticipation": {
+      "label": "挑逗与期待",
+      "tooltip": "通过轻触、停顿以及言语或身体挑逗，逐步积累欲望与悬念。"
+    },
+    "item_edging": {
+      "label": "边缘控制（延迟高潮）",
+      "tooltip": "反复将对方带到临近高潮后暂停刺激，以增强或延长反应。"
+    },
+    "item_pace_control": {
+      "label": "节奏与强度控制",
+      "tooltip": "在整个互动过程中明确引导节奏、呼吸和强度变化。"
+    },
+    "item_dirty_talk": {
+      "label": "色情对话 / 情色沟通",
+      "tooltip": "玩法过程中的直白言语表达、合意指令或情色叙述。"
+    },
+    "item_cuffs_light": {
+      "label": "手铐与轻度束缚",
+      "tooltip": "使用衬垫、皮革或金属铐约束手腕或脚踝，同时保持血液循环和关节舒适。"
+    },
+    "item_rope_shibari": {
+      "label": "绳缚（Shibari / Kinbaku）",
+      "tooltip": "功能性或艺术性的绳索捆绑，需注意解剖安全并避免神经受压。"
+    },
+    "item_blindfold": {
+      "label": "眼罩",
+      "tooltip": "暂时遮挡视线，以增强其他感官和合意的期待感。"
+    },
+    "item_gag": {
+      "label": "口塞",
+      "tooltip": "限制说话的口腔束缚；需要持续监测气道，并约定非语言安全信号。"
+    },
+    "item_collar_leash": {
+      "label": "项圈与牵引绳",
+      "tooltip": "项圈和牵引绳的象征性或功能性使用；切勿以压迫气管或颈部的方式拉扯。"
+    },
+    "item_suspension_bondage": {
+      "label": "悬吊束缚",
+      "tooltip": "使用绳索和承重固定点进行部分或全身悬吊；需要高级训练和持续监护。"
+    },
+    "item_sensory_deprivation": {
+      "label": "感觉剥夺",
+      "tooltip": "结合眼罩、耳部防护或触觉隔离，以减少外界感官输入。"
+    },
+    "item_cage_confinement": {
+      "label": "笼子或禁闭",
+      "tooltip": "在持续看护且可立即释放的前提下，合意地在笼子或封闭空间中停留一段时间。"
+    },
+    "item_bondage_materials": {
+      "label": "偏好的束缚材料",
+      "tooltip": "选择你在肤感、安全与卫生方面感到舒适的材料。"
+    },
+    "item_spanking_manual": {
+      "label": "手掌拍打（张开手掌）",
+      "tooltip": "以张开的手掌拍打有衬垫、解剖上较安全的部位，如臀部和大腿上部。"
+    },
+    "item_paddle": {
+      "label": "拍板",
+      "tooltip": "用皮革、木质或硅胶拍板，在安全的肌肉区域进行宽面平整击打。"
+    },
+    "item_flogger": {
+      "label": "多尾鞭",
+      "tooltip": "多尾器具，力度可从轻柔的热身闷击到强烈击打。"
+    },
+    "item_cane": {
+      "label": "藤条",
+      "tooltip": "细而硬的器具，带来锐利的线状刺痛，需要精确瞄准。"
+    },
+    "item_crop": {
+      "label": "马鞭",
+      "tooltip": "带皮革拍头的弹性杆，用于定点刺痛、声响以及视觉或触觉玩法。"
+    },
+    "item_face_slapping": {
+      "label": "掌掴面部",
+      "tooltip": "轻度到中度的面部击打；必须事先严格对齐，避开耳朵、鼻子、眼睛和下颌关节。"
+    },
+    "item_impact_tools": {
+      "label": "偏好的击打器具",
+      "tooltip": "标明哪些器具或接触面最符合你的身体与感官舒适度。"
+    },
+    "item_hot_wax": {
+      "label": "热蜡",
+      "tooltip": "滴落低温、对身体安全的蜡烛（化妆用石蜡或大豆蜡），并仔细控制浇注距离和温度。"
+    },
+    "item_ice_play": {
+      "label": "冰块与温度玩法",
+      "tooltip": "将冰块或冰凉器具敷在皮肤上，可单独使用，也可与温暖交替。"
+    },
+    "item_nipple_clamps": {
+      "label": "乳夹与衣夹",
+      "tooltip": "对乳头施加可调节的压力；建议定期松开，以维持健康的血液循环。"
+    },
+    "item_scratching": {
+      "label": "抓挠",
+      "tooltip": "用指甲或带纹理的工具进行表层抓挠，不划破皮肤。"
+    },
+    "item_biting": {
+      "label": "啃咬",
+      "tooltip": "在约定的身体部位进行合意啃咬，并控制力度和可见痕迹。"
+    },
+    "item_electro_stimulation": {
+      "label": "电刺激（E-stim）",
+      "tooltip": "使用专用情色电玩设备，且严格限于腰部以下；装有心脏起搏器或有心脏疾病者不安全。"
+    },
+    "item_play_piercing": {
+      "label": "针刺 / 玩法穿刺",
+      "tooltip": "使用无菌一次性针具进行临时穿刺；需要严格无菌操作、锐器处置和专门技能。"
+    },
+    "item_ds_dynamic": {
+      "label": "D/s 动态（单场或全天候）",
+      "tooltip": "合意的权威交换，可限于场景时间内，也可作为持续的生活方式约定。"
+    },
+    "item_domestic_servitude": {
+      "label": "家务侍奉",
+      "tooltip": "在轻松玩乐或有结构的侍奉关系中，为对方服务、照料或完成家务。"
+    },
+    "item_pet_play": {
+      "label": "宠物扮演",
+      "tooltip": "一方以宠物般的举止进行角色扮演，由看护者照料或引导。"
+    },
+    "item_consensual_discipline": {
+      "label": "合意管教与惩罚",
+      "tooltip": "在明确界限内，事先协商的规则、任务和合意的纠正性后果。"
+    },
+    "item_orgasm_control": {
+      "label": "高潮控制与禁止",
+      "tooltip": "根据双方约定的场景或关系规则，允许、延迟或限制高潮。"
+    },
+    "item_verbal_humiliation": {
+      "label": "合意的言语羞辱",
+      "tooltip": "事先约定的取笑或贬低性语言，严格限于场景玩法，并避开已列出的个人触发点。"
+    },
+    "item_body_worship": {
+      "label": "身体崇拜",
+      "tooltip": "通过触摸和亲吻，对特定身体部位（例如足部、大腿、躯干）进行专注的感官奉献与爱慕。"
+    },
+    "item_gear_leather": {
+      "label": "皮革装备",
+      "tooltip": "穿着皮制服装、束具、夹克或配饰，用于美学或感官玩法。"
+    },
+    "item_gear_latex": {
+      "label": "乳胶与橡胶",
+      "tooltip": "贴身乳胶或 PVC 服装；事先务必确认是否有乳胶过敏。"
+    },
+    "item_gear_lingerie_stockings": {
+      "label": "内衣、长袜与高跟鞋",
+      "tooltip": "在视觉呈现中加入风格化内衣、过膝长袜、吊袜带或高跟鞋。"
+    },
+    "item_gear_uniforms_costumes": {
+      "label": "制服与戏服",
+      "tooltip": "用于营造合意角色扮演氛围的主题服装或制服。"
+    },
+    "item_gear_cross_dressing": {
+      "label": "异装",
+      "tooltip": "在亲密玩法或角色扮演中穿着与另一种性别表达相关联的服装。"
+    },
+    "item_gear_toys_vibrators": {
+      "label": "玩具、肛塞与振动器",
+      "tooltip": "使用由身体安全且已妥善清洁的材料制成的振动器、假阳具、肛塞或刺激器。"
+    },
+    "item_breathplay_choking": {
+      "label": "呼吸控制 / 掐颈",
+      "tooltip": "RACK 警告（高风险）：存在缺氧、血管损伤、昏厥和心脏骤停等严重风险。未经深入的安全学习、有效的非语言丢弃信号以及明确的知情同意，切勿进行。"
+    },
+    "item_fear_play": {
+      "label": "恐惧玩法",
+      "tooltip": "RACK 警告（高风险）：有控制地引发肾上腺素和惊吓反应。可能触发恐慌或解离；需要明确无误的安全词、持续确认，以及专门的事后关怀。"
+    },
+    "item_cnc_roleplay": {
+      "label": "合意的非自愿扮演（CNC）",
+      "tooltip": "RACK 警告（高风险）：在明确、可撤回的事先约定之上，扮演未经同意的情境。需要清晰的脚本、明确无误的紧急停止安全词，以及专门的情绪事后关怀。"
+    },
+    "item_blood_cutting": {
+      "label": "血液玩法与切割",
+      "tooltip": "RACK 警告（高风险）：存在感染、血源性病原体传播、出血和永久性疤痕等风险。需要医疗级消毒、一次性刀片，以及事先的性传播感染与血源性检测。"
+    }
+  },
+  "options": {
+    "opt_sw_traffic_light": "红绿灯（绿灯 = 继续 / 黄灯 = 放慢 / 红灯 = 停止）",
+    "opt_sw_custom_word": "自定义安全词或短语",
+    "opt_sw_nonverbal": "非语言信号（例如连拍两下 / 丢下物品）",
+    "opt_sw_checkins": "定时口头确认",
+    "opt_ac_cuddling": "拥抱、依偎与肌肤接触",
+    "opt_ac_hydration_snacks": "饮水补水与少量零食",
+    "opt_ac_blanket_warmth": "毯子与身体保暖",
+    "opt_ac_quiet_space": "安静时间与放松空间",
+    "opt_ac_verbal_reassurance": "支持性交谈与情绪安抚",
+    "opt_ac_wound_skin_care": "皮肤护理、清洁与急救",
+    "opt_mat_cotton_rope": "棉绳（柔软）",
+    "opt_mat_jute_hemp": "黄麻绳或大麻绳",
+    "opt_mat_leather": "皮铐与皮带",
+    "opt_mat_neoprene_padded": "氯丁橡胶或加垫尼龙",
+    "opt_mat_silicone": "硅胶",
+    "opt_mat_metal": "金属 / 不锈钢",
+    "opt_mat_bondage_tape": "自粘束缚胶带（亲肤）",
+    "opt_tool_open_hand": "张开的手掌",
+    "opt_tool_leather_paddle": "皮质或木质拍板",
+    "opt_tool_suede_flogger": "麂皮或软皮多尾鞭",
+    "opt_tool_riding_crop": "马鞭",
+    "opt_tool_rattan_cane": "藤条",
+    "opt_tool_belt_strap": "皮带或皮条"
+  }
+}

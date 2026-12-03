@@ -27,7 +27,7 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
   - Aplicação SPA **100% client-side** em **Angular 22** (Standalone Components, Signals e execução *zoneless*), com **Angular Material 22.3**, **Font Awesome 7**, `sweetalert2`, `@popperjs/core` e tipografia `Nunito`.
   - Registro global de rotas (`core/routes/app-routes.config.ts`) com rotas modulares por página carregadas sob demanda (*lazy loading*): `/dashboard` (rota padrão com seção **Ferramentas**), `/checklist` (escolha do modo + importação JSON), `/checklist/fill` (preenchimento protegido por `checklistFillGuard`) e `/checklist/export` (prévia e exportação).
   - Tela inicial de entrada em `/checklist` (`ChecklistModeSelectorComponent`) com descrição e guia **Como preencher** dos 4 modos e opção de **Importar JSON** em background.
-  - Arquitetura **Schema-Driven UI** (`checklist-v1.json` com **6 escalas**, incluindo **`not_applicable` — *Não se aplica***, além de metadados **`participantRoles`** e **`groupId`** em todos os grupos e itens preparando futuros questionários específicos), completamente separada dos dicionários de internacionalização (`@ngx-translate/core` 18 + `CompositeTranslateLoader` em `pt-BR` e `en-US`, com `groups/` e `questions/` isolados e **66/66** chaves estáticas de UI sincronizadas via `check:i18n`).
+  - Arquitetura **Schema-Driven UI** (`checklist-v1.json` com **6 escalas**, incluindo **`not_applicable` — *Não se aplica***, além de metadados **`participantRoles`** e **`groupId`** em todos os grupos e itens preparando futuros questionários específicos), completamente separada dos dicionários de internacionalização (`@ngx-translate/core` 18 + `CompositeTranslateLoader` em `pt-BR`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU` e `it-IT`, com `groups/` e `questions/` isolados e chaves estáticas de UI sincronizadas via `check:i18n`).
   - Quatro modos complementares de preenchimento inline ordenados por prioridade de uso: *Preenchimento Rápido* (`QuickFillWizardModalComponent` com atalhos `1–6`, marcado como **Recomendado**), *Guiado (Passos)* (`ChecklistStepperComponent` + `ChecklistStepRailComponent` com validação de conclusão e Revisão Final), *Modo Clássico* (`ClassicKinkSheetComponent`) e *Visão Completa* (`FullViewContainerComponent`).
   - Cabeçalho, barra de **Progresso**, **Steps** e **Legenda da Escala** unificados em bloco `sticky` único no topo com rolagem externa nativa do navegador em telas `>= 768px`, e navegação direta ao `/dashboard` pelo clique em `.app-shell__brand-title` no topo.
   - Controles globais de acessibilidade audiovisual (`AccessibilityService`: leitura por foco `(focusin)`, Web Speech API, legendas visuais ao vivo, alto contraste WCAG AAA, tamanho de fonte, redução de animações, `alt` em imagens e `[attr.title]` nos 31 templates), sistema modular de **3 temas fixos** por tokens (`core/themes/`: *Sóbrio Preto & Branco com azul e degradê*, *Claro Vermelho* e *Escuro Vermelho*, via `ThemeService` com autodetecção inicial de `prefers-color-scheme`), autodetecção inicial de idioma (`navigator.languages` / `navigator.language`) no `provideAppInitializer` e padronização visual de botões (verde habilitado / cinza desabilitado em formulários vs. transparente e vazado em botões de navegação e entrada).
@@ -45,7 +45,7 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
 ## 2. Princípios e Padrões
 
 - **Zero-Knowledge & Privacy-First (V1):** nenhum dado preenchido pelo usuário sai do dispositivo na V1; zero chamadas externas de telemetria, zero renderização de HTML dinâmico bruto (`[innerHTML]`) e política CSP restrita em produção via Nginx.
-- **Schema-Driven UI & i18n Desacoplado:** estrutura, ordem, tipos de questão e escalas residem no schema estático (`checklist-v1.json`); todos os textos legíveis residem nos arquivos de tradução (`assets/i18n/{lang}.json`), validados por teste automatizado de paridade.
+- **Schema-Driven UI & i18n Desacoplado:** estrutura, ordem, tipos de questão e escalas residem no schema estático (`checklist-v1.json`); todos os textos legíveis residem nos dicionários modulares de [`frontend/src/assets/i18n/`](../frontend/src/assets/i18n/), validados por teste automatizado de paridade.
 - **SOLID & Separation of Concerns:** páginas inteligentes (*Smart Pages*) orquestram estado e serviços; componentes compartilhados (*Dumb Components*) permanecem desacoplados e orientados a `input()` / `output()`.
 - **Regra dos 4+1 Arquivos:** todo componente possui pasta própria com `.component.ts`, `.component.html`, `.component.scss`, `.component.spec.ts` e barrel `index.ts`, com `ChangeDetectionStrategy.OnPush` e proibição de templates inline.
 - **Repository Pattern & Camada CRUD Genérica:** contratos base reutilizáveis (`ICrudOperations`, `BaseDataService`, `BaseCrudService`, `ICrudRepository`, `BaseCrudRepository`, `ISchemaRepository`) com `InjectionToken` (`SCHEMA_REPOSITORY_TOKEN`, `API_BASE_URL`, `createCrudRepositoryToken`).
@@ -91,6 +91,35 @@ frontend/src/app/
     └── export/                            # export.routes.ts (/checklist/export), ExportPageComponent, ExportActionsToolbar (PNG, PDF, XLSX, Imprimir, CSV), ExportBackupRestore (JSON) e serviços
 ```
 
+### 3.3 Diretórios de tradução
+
+Culturas de interface: `pt-BR`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`. Cada pasta abaixo contém um `{cultura}.json` por idioma. O inglês invariante do backend fica no `.resx` sem sufixo de cultura.
+
+```text
+frontend/src/assets/i18n/
+├── common/                         # chrome global: ui, roles, participantRoles, scales
+├── groups/                         # títulos e descrições dos grupos do checklist
+├── questions/                      # items e options do checklist
+└── pages/
+    ├── auth/                       # login, cadastro, ativação e recuperação
+    ├── dashboard/                  # painel inicial
+    ├── checklist/
+    │   ├── start/                  # escolha de modo
+    │   ├── fill/                   # preenchimento
+    │   └── shared/                 # visualização somente leitura
+    ├── export/                     # prévia, exportação e compartilhamento
+    └── info/
+        ├── help/                   # central de ajuda
+        └── privacy/                # política de privacidade
+
+backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/
+├── AuthMessages.resx               # inglês (cultura invariante) + AuthMessages.{cultura}.resx
+├── ChecklistMessages.resx          # inglês + ChecklistMessages.{cultura}.resx
+└── ValidationMessages.resx         # inglês + ValidationMessages.{cultura}.resx
+```
+
+Satélites do backend: `pt-BR`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`. A lista aceita pela API está em [`backend/APIs/KinkConsentManager.API/appsettings.json`](../backend/APIs/KinkConsentManager.API/appsettings.json) (`Localization:FunctionalMessages:SupportedCultures`). A paridade da UI é verificada por [`frontend/scripts/check-i18n-keys.mjs`](../frontend/scripts/check-i18n-keys.mjs) (`npm.cmd run check:i18n`).
+
 ---
 
 ## 4. Diagrama de Arquitetura
@@ -117,7 +146,7 @@ flowchart TD
     ChecklistRoute --> RepoLayer["ISchemaRepository / StaticJsonSchemaRepository"]
     ExportRoute --> RepoLayer
 
-    RepoLayer --> StaticAssets["Assets Estáticos (checklist-v1.json + pt-BR.json / en-US.json)"]
+    RepoLayer --> StaticAssets["Assets Estáticos (checklist-v1.json + dicionários i18n por cultura)"]
     CrudLayer["Generic CRUD Layer (BaseCrudRepository -> BaseCrudService -> BaseDataService)"] -->|"API_BASE_URL"| BackendApi["Backend API .NET 10 (Auth / Sync / Share Público)"]
     BackendApi --> Pg["PostgreSQL Supabase (schema kink_consent)"]
     BackendApi --> ShareCache["ICacheService Memory (ChecklistSharing:Cache)"]
@@ -144,7 +173,7 @@ flowchart TD
   - `BaseCrudService<T, ...>`: camada de aplicação/domínio genérica sobre `ICrudOperations` com hooks de ciclo de vida (`beforeCreate`, `afterLoadList`, etc.).
   - `ChecklistStateService`: gerencia schema ativo, respostas, progresso, confirmação de modo (`hasConfirmedStartMode`), seleção de modo de visualização (`stepper`, `classic`, `full`, `quick_fill`), restauração local e importação de rascunhos.
   - `ChecklistAutosaveService` & `CryptoService`: criptografia client-side via Web Crypto API (AES-GCM 256-bit) e salvamento automático condicional (somente com alterações pendentes e respeitando ativação pelo usuário).
-  - `I18nService` & `LocaleCatalogService`: inicializados no bootstrap via `provideAppInitializer`, detectam automaticamente o idioma preferido do navegador (`navigator.languages` / `navigator.language`, com `isBrowserDefault` e `clearSavedLanguage()`) quando não há preferência salva, coordenam `@ngx-translate/core` (`pt-BR` / `en-US`) preservando intactas as respostas ao alternar idioma e resolvem escalas, `participantRoles` (`getParticipantRoleLabel()`), grupos, itens e títulos de prévia/exportação (`Checklist`).
+  - `I18nService` & `LocaleCatalogService`: inicializados no bootstrap via `provideAppInitializer`, detectam automaticamente o idioma preferido do navegador (`navigator.languages` / `navigator.language`, com `isBrowserDefault` e `clearSavedLanguage()`) quando não há preferência salva, coordenam `@ngx-translate/core` (`pt-BR`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`) preservando intactas as respostas ao alternar idioma e resolvem escalas, `participantRoles` (`getParticipantRoleLabel()`), grupos, itens e títulos de prévia/exportação (`Checklist`).
   - `ThemeService` & `AccessibilityService`: inicializam automaticamente o tema conforme `(prefers-color-scheme: dark)` quando não há escolha persistida (`isSystemDefault`, escutando `addEventListener('change', ...)` e fallback `addListener(...)`), gerenciam os 3 temas (`sober`, `light`, `dark`) + overrides futuros de tokens (`setCustomColorTokens`), leitura automática por foco `(focusin)` + Web Speech API, barra de legendas visuais ao vivo, alto contraste WCAG AAA, tamanho do texto e redução de animações.
   - `BackgroundTaskWorkerService` & `DraftImportWorkerService`: orquestram tarefas em Web Worker com fallback assíncrono no cliente e controle de progresso configurável por ambiente (`WORKER_LOADING_DELAY_MS`).
   - `StorageService` & `LocalStoragePersistenceService`: leitura e escrita seguras protegidas por `try/catch` (resiliente a modo anônimo, SSR/jsdom e `QuotaExceededError`).
@@ -178,7 +207,7 @@ flowchart TD
 
 > **Status Atual:** **Implementado** — Auth, sync criptografado de checklist e share público com cache Memory. Detalhes em [`docs/Backend/`](./Backend/) e variáveis em [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 
-- **Camadas:** `APIs/KinkConsentManager.API` (host, controllers v1) + `Core` (`Domain` / `Infrastructure` / `Service`) com CQRS MediatR, FluentValidation multi-idioma e Mapperly.
+- **Camadas:** `APIs/KinkConsentManager.API` (host, controllers v1) + `Core` (`Domain` / `Infrastructure` / `Service`) com CQRS MediatR, FluentValidation multi-idioma e Mapperly. Mensagens de autenticação, checklist e validação ficam em [`backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`](../backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/).
 - **Persistência:** EF Core 9 + Npgsql no schema `kink_consent`; `GetByShareTokenAsync` usa `AsNoTrackingWithIdentityResolution` (somente leitura); `GetByUserKinkIdAsync` mantém tracking porque `Version` é concurrency token e o fluxo é read-modify-write; delete carrega com tracking para `Remove`.
 - **Segurança em repouso:** `ChecklistProtection` (Zstd + AES-256-GCM); JWT HS512; Data Protection; rate limiting e CORS via `PerformanceTuning` / `Cors`.
 - **Cache de share:** `ISharedChecklistCacheService` (`SharedChecklistCacheService`) sobre `CacheConfig` / `ChecklistSharing:Cache`; repositório só acessa o banco; `UserKinkChecklistService` orquestra TryGet/Set/Invalidate.
@@ -194,7 +223,7 @@ flowchart TD
 
 ## 6. Padrões, Segurança e Decisões Técnicas
 
-- **Separação Estrita Schema ↔ Tradução:** o arquivo `checklist-v1.json` nunca armazena textos em português/inglês diretamente; armazena IDs estáveis mapeados pelos dicionários `pt-BR.json` e `en-US.json`. Isso permite adicionar novos idiomas sem alterar o schema nem invalidar rascunhos salvos (`schemaVersion`).
+- **Separação Estrita Schema ↔ Tradução:** o arquivo `checklist-v1.json` nunca armazena textos em português/inglês diretamente; armazena IDs estáveis mapeados pelos dicionários de cada cultura suportada. Isso permite adicionar novos idiomas sem alterar o schema nem invalidar rascunhos salvos (`schemaVersion`).
 - **Prevenção de Cache Permanente de Erro:** em repositórios com `shareReplay(1)` (`StaticJsonSchemaRepository`, `BaseCrudRepository`), `catchError` limpa a referência em cache antes de propagar o erro, permitindo novas tentativas imediatas (*retry*).
 - **Tokens de Injeção para Bibliotecas Pesadas e DOM:** `PNG_RENDERER` (`html-to-image`) e `PDF_MAKER_LOADER` (`pdfmake` 0.3 via `addVirtualFileSystem`) permitem *code-splitting* em produção e *mocking* determinístico no Jest sem renderização real de canvas.
 - **Portabilidade Segura de Rascunhos:** `JsonDraftService` valida estrutura e compatibilidade de `schemaVersion`; `CsvExportService` aplica `\uFEFF` (UTF-8 BOM) e escape RFC-4180 completo.
@@ -301,7 +330,7 @@ Fontes vivas: [frontend/package.json](../frontend/package.json), [frontend/jest.
 | Framework & Runtime | Angular `^22.3.0` (Standalone, Signals, **zoneless**), `@angular/cli` / `@angular/build` `^22.3.0`, Node `24` |
 | Linguagem & Reatividade | TypeScript `~6.0.2` (`strict: true`, `strictTemplates: true`), RxJS `~7.8.0`, `tslib` `^2.8.1` |
 | Design System & UI | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome Free** `^7.3.1` (SVG + CSS), `sweetalert2` `^11.26.26`, `@popperjs/core` `^2.11.8`, fonte `Nunito`, sistema de 3 temas (`core/themes/`) |
-| Internacionalização | `@ngx-translate/core` `^18.1.0`, `@ngx-translate/http-loader` `^18.1.0` (`pt-BR`, `en-US`) + `check:i18n` |
+| Internacionalização | `@ngx-translate/core` `^18.1.0`, `@ngx-translate/http-loader` `^18.1.0` (`pt-BR`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`) + `check:i18n` |
 | Segurança & Armazenamento Local | Web Crypto API (AES-GCM 256-bit via `CryptoService`), `BrowserStorageRepository`, `ChecklistAutosaveService` |
 | Web Workers & Exportação Client-Side | Web Worker unificado (`core/workers/`): `html-to-image` `^1.11.13` (PNG), `pdfmake` `^0.3.15` (PDF), XLSX OOXML modular (Moderno & Clássico), `@media print` / `window.print()`, CSV RFC-4180 + BOM, JSON Draft |
 | Testes & Cobertura | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |

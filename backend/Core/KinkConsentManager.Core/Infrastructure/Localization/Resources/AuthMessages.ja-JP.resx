@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Auth.UserRegistered" xml:space="preserve">
+    <value>ユーザーの登録が完了しました。</value>
+  </data>
+  <data name="Auth.LoginSuccessful" xml:space="preserve">
+    <value>ログインに成功しました。</value>
+  </data>
+  <data name="Auth.TokenRefreshed" xml:space="preserve">
+    <value>トークンを更新しました。</value>
+  </data>
+  <data name="Auth.LogoutSuccessful" xml:space="preserve">
+    <value>ログアウトしました。</value>
+  </data>
+  <data name="Auth.CurrentUserRetrieved" xml:space="preserve">
+    <value>認証済みユーザーを取得しました。</value>
+  </data>
+  <data name="Auth.InvalidCredentials" xml:space="preserve">
+    <value>ログイン資格情報が無効です。</value>
+  </data>
+  <data name="Auth.UserInactive" xml:space="preserve">
+    <value>ユーザーアカウントは無効です。</value>
+  </data>
+  <data name="Auth.InvalidRefreshToken" xml:space="preserve">
+    <value>リフレッシュトークンが無効か、有効期限が切れています。</value>
+  </data>
+  <data name="Auth.RefreshTokenReused" xml:space="preserve">
+    <value>リフレッシュトークンの再利用を検出しました。すべてのアクティブなセッションを無効にしました。</value>
+  </data>
+  <data name="Auth.LoginAlreadyExists" xml:space="preserve">
+    <value>このログイン名は既に使用されています。</value>
+  </data>
+  <data name="Auth.EmailAlreadyExists" xml:space="preserve">
+    <value>このメールアドレスは既に使用されています。</value>
+  </data>
+  <data name="Auth.UserRegisteredPendingActivation" xml:space="preserve">
+    <value>アカウントを作成しました。有効化のためメールをご確認ください。</value>
+  </data>
+  <data name="Auth.AccountPendingActivation" xml:space="preserve">
+    <value>このアカウントはまだ有効化されていません。メールを確認するか、新しい有効化リンクをリクエストしてください。</value>
+  </data>
+  <data name="Auth.AccountActivated" xml:space="preserve">
+    <value>アカウントを有効化しました。ログインできます。</value>
+  </data>
+  <data name="Auth.ActivationTokenInvalid" xml:space="preserve">
+    <value>有効化リンクが無効です。</value>
+  </data>
+  <data name="Auth.ActivationTokenExpired" xml:space="preserve">
+    <value>有効化リンクの有効期限が切れました。新しいリンクをリクエストしてください。</value>
+  </data>
+  <data name="Auth.ActivationResendAccepted" xml:space="preserve">
+    <value>アカウントが有効化待ちの場合、新しい有効化リンクを送信します。</value>
+  </data>
+  <data name="Auth.PasswordRecoveryAccepted" xml:space="preserve">
+    <value>このメールアドレスが有効なアカウントのものである場合、仮パスワードを送信します。</value>
+  </data>
+  <data name="Auth.TemporaryPasswordExpired" xml:space="preserve">
+    <value>仮パスワードの有効期限が切れました。新しいパスワードをリクエストしてください。</value>
+  </data>
+  <data name="Auth.TemporaryPasswordInvalid" xml:space="preserve">
+    <value>仮パスワードが無効です。</value>
+  </data>
+  <data name="Auth.PasswordResetSuccessful" xml:space="preserve">
+    <value>パスワードを変更しました。新しいパスワードでログインしてください。</value>
+  </data>
+  <data name="Auth.ActivationEmailDispatchFailed" xml:space="preserve">
+    <value>有効化メールを送信キューに追加できませんでした。</value>
+  </data>
+</root>

@@ -1,0 +1,15 @@
+{
+  "ui": {
+    "sharedPageTitle": "Checklist condivisa",
+    "previewOwnerLabel": "Checklist compilata da",
+    "sharedPageOwnerBy": "Checklist compilata da",
+    "sharedPageOwnerAria": "Checklist compilata da {{login}}",
+    "sharedPageReadOnlyBadge": "Vista in sola lettura",
+    "sharedPageSubtitle": "Passa dalla vista Moderna a quella Classica per leggere o esportare le preferenze condivise (il salvataggio non è disponibile in questa modalità).",
+    "sharedPageLoading": "Caricamento della checklist condivisa...",
+    "sharedPageNotFoundTitle": "Link non disponibile",
+    "sharedPageNotFoundMessage": "Questo link di condivisione non è valido, è stato disattivato oppure la checklist non è completa.",
+    "sharedPageErrorMessage": "Impossibile caricare la checklist condivisa. Riprova.",
+    "sharedPageCreateOwnCta": "Crea la mia checklist"
+  }
+}

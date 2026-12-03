@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { SupportedLanguage } from '../models';
+import { SUPPORTED_LANGUAGES, SupportedLanguage } from '../models';
 
 export interface LocaleMetadata {
   readonly code: SupportedLanguage;
@@ -32,6 +32,48 @@ const LOCALE_METADATA: Readonly<Record<SupportedLanguage, LocaleMetadata>> = {
     nativeName: 'Español (ES)',
     flag: '🇪🇸',
   },
+  'zh-CN': {
+    code: 'zh-CN',
+    short: 'ZH',
+    name: '中文',
+    nativeName: '中文（简体）',
+    flag: '🇨🇳',
+  },
+  'ja-JP': {
+    code: 'ja-JP',
+    short: 'JA',
+    name: '日本語',
+    nativeName: '日本語',
+    flag: '🇯🇵',
+  },
+  'de-DE': {
+    code: 'de-DE',
+    short: 'DE',
+    name: 'Deutsch',
+    nativeName: 'Deutsch',
+    flag: '🇩🇪',
+  },
+  'fr-FR': {
+    code: 'fr-FR',
+    short: 'FR',
+    name: 'Français',
+    nativeName: 'Français',
+    flag: '🇫🇷',
+  },
+  'ru-RU': {
+    code: 'ru-RU',
+    short: 'RU',
+    name: 'Русский',
+    nativeName: 'Русский',
+    flag: '🇷🇺',
+  },
+  'it-IT': {
+    code: 'it-IT',
+    short: 'IT',
+    name: 'Italiano',
+    nativeName: 'Italiano',
+    flag: '🇮🇹',
+  },
 };
 
 /**
@@ -55,7 +97,7 @@ export class LocaleCatalogService {
   }
 
   isSupportedLocale(value: unknown): value is SupportedLanguage {
-    return value === 'pt-BR' || value === 'en-US' || value === 'es-ES';
+    return typeof value === 'string' && (SUPPORTED_LANGUAGES as readonly string[]).includes(value);
   }
 
   resolveBrowserPreferredLocale(
@@ -70,6 +112,24 @@ export class LocaleCatalogService {
       }
       if (normalized.startsWith('es')) {
         return 'es-ES';
+      }
+      if (normalized.startsWith('zh')) {
+        return 'zh-CN';
+      }
+      if (normalized.startsWith('ja')) {
+        return 'ja-JP';
+      }
+      if (normalized.startsWith('de')) {
+        return 'de-DE';
+      }
+      if (normalized.startsWith('fr')) {
+        return 'fr-FR';
+      }
+      if (normalized.startsWith('ru')) {
+        return 'ru-RU';
+      }
+      if (normalized.startsWith('it')) {
+        return 'it-IT';
       }
       if (normalized.startsWith('en')) {
         return 'en-US';

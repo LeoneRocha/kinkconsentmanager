@@ -1,6 +1,27 @@
 import { ScaleId } from './checklist-schema.model';
 
-export type SupportedLanguage = 'pt-BR' | 'en-US' | 'es-ES';
+export type SupportedLanguage =
+  | 'pt-BR'
+  | 'en-US'
+  | 'es-ES'
+  | 'zh-CN'
+  | 'ja-JP'
+  | 'de-DE'
+  | 'fr-FR'
+  | 'ru-RU'
+  | 'it-IT';
+
+export const SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = [
+  'pt-BR',
+  'en-US',
+  'es-ES',
+  'zh-CN',
+  'ja-JP',
+  'de-DE',
+  'fr-FR',
+  'ru-RU',
+  'it-IT',
+];
 export type ChecklistViewMode = 'stepper' | 'classic' | 'full' | 'quick_fill';
 
 export const OTHER_OPTION_VALUE = '__other__' as const;

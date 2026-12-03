@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 
 const i18nDir = path.resolve('src/assets/i18n');
-const locales = ['pt-BR', 'en-US', 'es-ES'];
+const locales = ['pt-BR', 'en-US', 'es-ES', 'zh-CN', 'ja-JP', 'de-DE', 'fr-FR', 'ru-RU', 'it-IT'];
 const excludedDirs = new Set(['groups', 'questions']);
 
 function discoverModularNamespaces(dir, rootDir = dir, namespaces = new Set()) {
@@ -148,6 +148,6 @@ if (hasIssues) {
   process.exitCode = 1;
 } else {
   console.log(
-    `All ui i18n keys (${localeUiKeys['pt-BR'].size} keys across ${modularNamespaces.length} modules) are synchronized between pt-BR, en-US, and es-ES without duplicates.`,
+    `All ui i18n keys (${localeUiKeys['pt-BR'].size} keys across ${modularNamespaces.length} modules) are synchronized across ${locales.join(', ')} without duplicates.`,
   );
 }

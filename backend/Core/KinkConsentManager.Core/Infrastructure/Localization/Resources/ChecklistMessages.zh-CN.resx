@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Checklist.Retrieved" xml:space="preserve">
+    <value>已成功获取清单。</value>
+  </data>
+  <data name="Checklist.Saved" xml:space="preserve">
+    <value>清单已成功保存在线。</value>
+  </data>
+  <data name="Checklist.Deleted" xml:space="preserve">
+    <value>已成功删除已保存的清单。</value>
+  </data>
+  <data name="Checklist.NotFound" xml:space="preserve">
+    <value>未找到此用户已保存的在线清单。</value>
+  </data>
+  <data name="Checklist.VersionConflict" xml:space="preserve">
+    <value>在线已存在此清单的较新版本。请先重新加载再保存。</value>
+  </data>
+  <data name="Checklist.ShareEnabled" xml:space="preserve">
+    <value>已成功生成清单分享链接。</value>
+  </data>
+  <data name="Checklist.ShareRevoked" xml:space="preserve">
+    <value>已成功关闭清单分享。</value>
+  </data>
+  <data name="Checklist.SharedRetrieved" xml:space="preserve">
+    <value>已成功获取共享清单。</value>
+  </data>
+  <data name="Checklist.SharedNotFound" xml:space="preserve">
+    <value>共享清单链接无效、已过期或不再可用。</value>
+  </data>
+  <data name="Checklist.IncompleteForShare" xml:space="preserve">
+    <value>启用分享前，请完成并保存清单中的所有问题。</value>
+  </data>
+</root>

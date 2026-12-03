@@ -13,7 +13,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Temas:** arquitetura modular baseada em tokens (`core/themes/`) com **3 presets fixos** selecionáveis no cabeçalho (**Sóbrio Preto & Branco com azul e degradê**, **Claro Vermelho** e **Escuro Vermelho**), autodetecção inicial do tema do dispositivo/navegador (`prefers-color-scheme`) quando não há escolha salva e base preparada para customização futura pelo usuário.
 - **Botões Padronizados:** botões de formulário e ação seguem verde quando habilitados (`--kcm-btn-enabled-*`) e cinza quando desabilitados (`--kcm-btn-disabled-*`) em todos os temas (mudando apenas em Alto Contraste WCAG AAA), enquanto botões de navegação e entrada (*Voltar ao Checklist*, *Começar neste modo →*, *Importar JSON* e *Acessar Checklist →*) adotam estilo transparente e vazado alinhado ao tema ativo.
 - **Rotas Modulares:** `/dashboard` (padrão), `/checklist` (escolha de modo), `/checklist/fill` (preenchimento protegido por `checklistFillGuard`) e `/checklist/export` (prévia e exportação).
-- **Schema & Internacionalização:** `checklist-v1.json` com **6 escalas** (incluindo **`not_applicable` — *Não se aplica***) + metadados **`participantRoles`** e **`groupId`** em todos os grupos e perguntas preparando futuros questionários específicos; `@ngx-translate/core` `^18.1.0` com autodetecção inicial do idioma do navegador (`navigator.languages` / `navigator.language`) via `provideAppInitializer`, dicionários de interface (`{pt-BR,en-US}.json`), grupos (`groups/`) e questões/opções (`questions/`) isolados — **66/66** chaves estáticas de UI sincronizadas via `npm.cmd run check:i18n`.
+- **Schema & Internacionalização:** `checklist-v1.json` com **6 escalas** (incluindo **`not_applicable` — *Não se aplica***) + metadados **`participantRoles`** e **`groupId`** em todos os grupos e perguntas preparando futuros questionários específicos; `@ngx-translate/core` `^18.1.0` com autodetecção inicial do idioma do navegador (`navigator.languages` / `navigator.language`) via `provideAppInitializer`, dicionários modulares em [`frontend/src/assets/i18n/`](../frontend/src/assets/i18n/) (`common/`, `groups/`, `questions/` e `pages/`) e recursos da API em [`backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`](../backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/), nas culturas `pt-BR`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU` e `it-IT`. `npm.cmd run check:i18n` sincroniza **389** chaves de UI em **9** módulos (**165** chaves referenciadas no código, **0** ausentes).
 - **Web Workers, Exportação & Impressão:** Web Worker unificado em `core/workers/` (`pdfmake` `^0.3.15` vetorial, **XLSX OOXML nativo** com layouts Moderno e Clássico desacoplados, **CSV** RFC-4180 + BOM e validação de rascunho **JSON Draft**), além de `html-to-image` `^1.11.13` (PNG), modo nativo de impressão (`window.print()` + `@media print`) e delay configurável por variável de ambiente (`WORKER_LOADING_DELAY_MS`, padrão `3000ms`).
 - **Acessibilidade Audiovisual:** `AccessibilityService` (leitura por foco `(focusin)` + Web Speech API + legendas visuais ao vivo + WCAG AAA), `alt` traduzido em imagens e `[attr.title]` padronizado nos templates HTML.
 - **Testes:** Jest `^30.5.2` + `jest-preset-angular` `^17.0.3` + `jsdom` `^28.0.0` — **96 suítes aprovadas (96/96)** e **377 testes aprovados (377/377)**.
@@ -218,3 +218,37 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Escopos isolados:** `frontend/sonar-project.properties` e `backend/sonar-project.properties` com `projectBaseDir` / `sources` separados no CI (Azure DevOps, GitHub, GitLab).
 - **Frontend:** redução de complexidade cognitiva e excesso de parâmetros em workers (`draft-import`, `pdf-*`, `xlsx-*`, flatten) via extração de funções e objetos de parâmetros.
 - **Backend:** smells Sonar (S3776, S107, etc.) mitigados com `DependenciesCollection` (`AuthenticationServiceDependencies`, `UserKinkChecklistServiceDependencies` — construtor de 8 parâmetros → persistence + validation + logger), `Assert.Multiple` / `EnterMultipleScope`, `[GeneratedRegex]`, Mapperly sem herança desnecessária, constantes estáticas e helpers de pooling.
+
+---
+
+## 12. Idiomas adicionais (`zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`)
+
+- **Frontend:** catálogo, detecção do navegador e menu de idioma passam a cobrir chinês simplificado, japonês, alemão, francês, russo e italiano, além de `pt-BR`, `en-US` e `es-ES`.
+- **Backend:** culturas em [`appsettings.json`](../backend/APIs/KinkConsentManager.API/appsettings.json) e no validador do checklist; duração de e-mail com rótulos próprios e plural russo (1 / 2–4 / 5+).
+- **Paridade:** `npm.cmd run check:i18n` (**389** chaves em **9** módulos) e `schema-integrity.spec.ts` comparam os nove locales; os testes de recursos exigem as mesmas chaves em cada cultura satélite.
+
+Diretórios, com um arquivo `{cultura}.json` ou `{Nome}.{cultura}.resx` em cada pasta:
+
+```text
+frontend/src/assets/i18n/
+├── common/
+├── groups/
+├── questions/
+└── pages/
+    ├── auth/
+    ├── dashboard/
+    ├── checklist/start/
+    ├── checklist/fill/
+    ├── checklist/shared/
+    ├── export/
+    └── info/
+        ├── help/
+        └── privacy/
+
+backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/
+├── AuthMessages.resx
+├── ChecklistMessages.resx
+└── ValidationMessages.resx
+```
+
+O `.resx` sem cultura é o inglês. Os satélites usam `pt-BR`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU` e `it-IT`.

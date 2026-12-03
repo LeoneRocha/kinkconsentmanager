@@ -368,16 +368,26 @@ describe('I18nService', () => {
     expect(preview.title).toBe('Checklist');
     expect(preview.notAnsweredLabel).toBe('Not answered');
     expect(preview.roles['dominant_submissive']).toEqual({ primary: 'Dom', secondary: 'Sub' });
-    expect(freshI18n.availableLocales.map((l) => l.code)).toEqual(['pt-BR', 'en-US', 'es-ES']);
+    expect(freshI18n.availableLocales.map((l) => l.code)).toEqual([
+      'pt-BR',
+      'en-US',
+      'es-ES',
+      'zh-CN',
+      'ja-JP',
+      'de-DE',
+      'fr-FR',
+      'ru-RU',
+      'it-IT',
+    ]);
     expect(document.documentElement.lang).toBe('en-US');
   });
 
   // Cenário: Inicialização sem idioma salvo e sem lang fixo em provideTranslateService (como em appConfig).
-  // Objetivo: Detectar automaticamente o idioma preferido do navegador (pt-BR, en-US ou es-ES) e permitir limpar override manual.
+  // Objetivo: Detectar automaticamente o idioma preferido do navegador e permitir limpar override manual.
   it('should auto-detect browser language when no saved preference or hardcoded lang is configured', async () => {
     Object.defineProperty(Navigator.prototype, 'languages', {
       configurable: true,
-      get: () => ['fr-FR', 'en-GB'],
+      get: () => ['nl-NL', 'en-GB'],
     });
     Object.defineProperty(Navigator.prototype, 'language', {
       configurable: true,

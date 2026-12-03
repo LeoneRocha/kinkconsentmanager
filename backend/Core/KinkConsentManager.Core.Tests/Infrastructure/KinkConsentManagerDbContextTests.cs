@@ -95,17 +95,14 @@ public sealed class KinkConsentManagerDbContextTests
             typeof(KinkConsentManagerDbContext).Assembly);
 
         var enKeys = ReadResourceDictionary(manager, CultureInfo.InvariantCulture, tryParents: false);
-        var ptKeys = ReadResourceDictionary(manager, CultureInfo.GetCultureInfo("pt-BR"), tryParents: false);
 
         var expectedProductKeys = GetPublicConstantValues(typeof(ValidationMessageKeys))
             .Where(k => !k.StartsWith("SmartCoreHub.Core.SDK.", StringComparison.Ordinal))
             .ToArray();
 
-        enKeys.Keys.Should().BeEquivalentTo(ptKeys.Keys);
         enKeys.Keys.Should().BeEquivalentTo(expectedProductKeys);
-        ptKeys.Keys.Should().BeEquivalentTo(expectedProductKeys);
         enKeys.Values.Should().OnlyContain(v => !string.IsNullOrWhiteSpace(v));
-        ptKeys.Values.Should().OnlyContain(v => !string.IsNullOrWhiteSpace(v));
+        AssertSatelliteResourceParity(manager, enKeys.Keys);
     }
 
     [Test]
@@ -118,15 +115,12 @@ public sealed class KinkConsentManagerDbContextTests
             typeof(KinkConsentManagerDbContext).Assembly);
 
         var enKeys = ReadResourceDictionary(manager, CultureInfo.InvariantCulture, tryParents: false);
-        var ptKeys = ReadResourceDictionary(manager, CultureInfo.GetCultureInfo("pt-BR"), tryParents: false);
 
         var expectedAuthKeys = GetPublicConstantValues(typeof(AuthenticationMessageKeys));
 
-        enKeys.Keys.Should().BeEquivalentTo(ptKeys.Keys);
         enKeys.Keys.Should().BeEquivalentTo(expectedAuthKeys);
-        ptKeys.Keys.Should().BeEquivalentTo(expectedAuthKeys);
         enKeys.Values.Should().OnlyContain(v => !string.IsNullOrWhiteSpace(v));
-        ptKeys.Values.Should().OnlyContain(v => !string.IsNullOrWhiteSpace(v));
+        AssertSatelliteResourceParity(manager, enKeys.Keys);
     }
 
     [Test]
@@ -139,15 +133,34 @@ public sealed class KinkConsentManagerDbContextTests
             typeof(KinkConsentManagerDbContext).Assembly);
 
         var enKeys = ReadResourceDictionary(manager, CultureInfo.InvariantCulture, tryParents: false);
-        var ptKeys = ReadResourceDictionary(manager, CultureInfo.GetCultureInfo("pt-BR"), tryParents: false);
 
         var expectedChecklistKeys = GetPublicConstantValues(typeof(ChecklistMessageKeys));
 
-        enKeys.Keys.Should().BeEquivalentTo(ptKeys.Keys);
         enKeys.Keys.Should().BeEquivalentTo(expectedChecklistKeys);
-        ptKeys.Keys.Should().BeEquivalentTo(expectedChecklistKeys);
         enKeys.Values.Should().OnlyContain(v => !string.IsNullOrWhiteSpace(v));
-        ptKeys.Values.Should().OnlyContain(v => !string.IsNullOrWhiteSpace(v));
+        AssertSatelliteResourceParity(manager, enKeys.Keys);
+    }
+
+    private static readonly string[] SatelliteCultures =
+    [
+        "pt-BR",
+        "es-ES",
+        "zh-CN",
+        "ja-JP",
+        "de-DE",
+        "fr-FR",
+        "ru-RU",
+        "it-IT"
+    ];
+
+    private static void AssertSatelliteResourceParity(ResourceManager manager, IEnumerable<string> expectedKeys)
+    {
+        foreach (var cultureName in SatelliteCultures)
+        {
+            var keys = ReadResourceDictionary(manager, CultureInfo.GetCultureInfo(cultureName), tryParents: false);
+            keys.Keys.Should().BeEquivalentTo(expectedKeys, $"culture '{cultureName}' must match the invariant resource keys");
+            keys.Values.Should().OnlyContain(v => !string.IsNullOrWhiteSpace(v));
+        }
     }
 
     private static bool HasUniqueIndexOn(Microsoft.EntityFrameworkCore.Metadata.IEntityType entityType, string propertyName)
