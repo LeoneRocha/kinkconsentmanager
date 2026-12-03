@@ -1,4 +1,4 @@
-﻿# Templates de e-mail / SMS — Kink Consent Manager
+# Templates de e-mail / SMS — Kink Consent Manager
 
 HTML e textos prontos para colar no cadastro de templates do SmartCoreHub (aplicação **KinkConsentManager**).
 
@@ -16,7 +16,7 @@ Paleta: **preto** (`#0a0a0a`) + **vermelho** (`#e11d48` / `#9f1239`), texto do c
 | Arquivo | TemplateKey | Variáveis |
 |---|---|---|
 | `00-BaseGenerico.pt-BR.html` | *(base genérica)* | `AppName`, `Year`, `UserName`, `EmailTitle`, `EmailLead`, `EmailBodyHtml`, `CtaLabel`, `CtaUrl`, `ExpiryMinutes` (opcional) |
-| `01-UserRegisteredWelcome.pt-BR.html` | `kcm_UserRegisteredWelcome` | `AppName`, `Year`, `UserName`, `ActivationUrl`, `ExpiryMinutes` |
+| `01-UserRegisteredWelcome.pt-BR.html` | `kcm_UserRegisteredWelcome` | `AppName`, `Year`, `UserName`, `ActivationUrl`, `ExpiryLabel`, `ExpiryMinutes` |
 | `02-PasswordResetRequest.pt-BR.html` | `kcm_PasswordResetRequest` | `AppName`, `Year`, `UserName`, `ResetUrl`, `ExpiryMinutes` |
 | `03-PasswordChangedConfirmation.pt-BR.html` | `kcm_PasswordChangedConfirmation` | `AppName`, `Year`, `UserName`, `ChangedAt`, `IpAddress`, `SupportEmail` |
 | `04-TwoFactorAuthCode.pt-BR.html` | `kcm_TwoFactorAuthCode` | `AppName`, `Year`, `UserName`, `TwoFactorCode`, `ExpiryMinutes` |
@@ -24,7 +24,7 @@ Paleta: **preto** (`#0a0a0a`) + **vermelho** (`#e11d48` / `#9f1239`), texto do c
 | `06-ApiKeyCreatedAlert.pt-BR.html` | `kcm_ApiKeyCreatedAlert` | `AppName`, `Year`, `UserName`, `KeyName` |
 | `07-SubscriptionPlanQuotaWarning.pt-BR.html` | `kcm_SubscriptionPlanQuotaWarning` | `AppName`, `Year`, `UserName`, `ResourceName`, `UsagePercentage`, `PlanName` |
 | `08-BillingInvoiceGenerated.pt-BR.html` | `kcm_BillingInvoiceGenerated` | `AppName`, `Year`, `UserName`, `InvoiceNumber`, `Amount`, `DueDate`, `InvoiceUrl` |
-| `09-UserPasswordRecovery.pt-BR.html` | `kcm_UserPasswordRecovery` | `AppName`, `Year`, `Login`, `SenhaTemporaria`, `UrlLogin` |
+| `09-UserPasswordRecovery.pt-BR.html` | `kcm_UserPasswordRecovery` | `AppName`, `Year`, `Login`, `SenhaTemporaria`, `UrlLogin`, `ExpiryLabel`, `ExpiryMinutes` |
 | `10-UserMfaChallengeCode.pt-BR.html` | `kcm_UserMfaChallengeCode` | `AppName`, `Year`, `Login`, `CodigoMfa`, `ValidadeMinutos`, `IpOrigem` |
 | `11-LeadContactReceived.pt-BR.html` | `kcm_LeadContactReceived` | `AppName`, `Year`, `LeadName`, `LeadMessage`, `LeadEmail`, `CompanyLegalName` |
 | `12-AppointmentScheduledConfirmation.pt-BR.html` | `kcm_AppointmentScheduledConfirmation` | `AppName`, `Year`, `PatientName`, `PsychologistName`, `AppointmentDateTime`, `SessionRoomUrl`, `SupportEmail` |
@@ -33,7 +33,7 @@ Paleta: **preto** (`#0a0a0a`) + **vermelho** (`#e11d48` / `#9f1239`), texto do c
 
 | TemplateKey | Assunto |
 |---|---|
-| `kcm_UserRegisteredWelcome` | Bem-vindo ao {{AppName}}! Ative sua conta agora |
+| `kcm_UserRegisteredWelcome` | Bem-vindo(a/e) ao {{AppName}}! Ative sua conta agora |
 | `kcm_PasswordResetRequest` | Recuperação de Senha - {{AppName}} |
 | `kcm_PasswordChangedConfirmation` | Sua senha foi alterada com sucesso - {{AppName}} |
 | `kcm_TwoFactorAuthCode` | {{TwoFactorCode}} é o seu código de segurança {{AppName}} |

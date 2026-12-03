@@ -70,7 +70,8 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
             ["AppName"] = AppName,
             ["UserName"] = login,
             ["ActivationUrl"] = activationUrl,
-            ["ExpiryMinutes"] = expiryMinutes.ToString(CultureInfo.InvariantCulture)
+            ["ExpiryMinutes"] = expiryMinutes.ToString(CultureInfo.InvariantCulture),
+            ["ExpiryLabel"] = EmailExpirationFormatter.Format(expiryMinutes, cultureCode)
         };
 
         return DispatchAsync(_activationOptions.TemplateKey, "activation", email, variables, cultureCode, cancellationToken);
@@ -91,12 +92,18 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
             return Task.FromResult(new AccountEmailDispatchResult(false));
         }
 
+        var expiryMinutes = _recoveryOptions.TemporaryPasswordExpirationMinutes > 0
+            ? _recoveryOptions.TemporaryPasswordExpirationMinutes
+            : 30;
+
         var variables = new Dictionary<string, string?>
         {
             ["AppName"] = AppName,
             ["Login"] = login,
             ["SenhaTemporaria"] = temporaryPassword,
-            ["UrlLogin"] = $"{baseUrl}{ApplicationUrlsOptions.LoginPath}"
+            ["UrlLogin"] = $"{baseUrl}{ApplicationUrlsOptions.LoginPath}",
+            ["ExpiryMinutes"] = expiryMinutes.ToString(CultureInfo.InvariantCulture),
+            ["ExpiryLabel"] = EmailExpirationFormatter.Format(expiryMinutes, cultureCode)
         };
 
         return DispatchAsync(_recoveryOptions.TemplateKey, "password-recovery", email, variables, cultureCode, cancellationToken);

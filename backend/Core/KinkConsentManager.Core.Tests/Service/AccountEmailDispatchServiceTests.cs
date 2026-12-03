@@ -67,13 +67,14 @@ public sealed class AccountEmailDispatchServiceTests
         captured["UserName"].Should().Be("Alex_Silva");
         captured["ActivationUrl"].Should().Be("https://app.example.com/auth/activate?token=tok-en_123");
         captured["ExpiryMinutes"].Should().Be("1440");
+        captured["ExpiryLabel"].Should().Be("1 dia");
     }
 
     [Test]
     public async Task SendTemporaryPasswordAsync_ShouldEnqueueRecoveryTemplateWithLoginUrl()
     {
         // Cenário: Envio de senha temporária.
-        // Objetivo: TemplateKey kcm_UserPasswordRecovery, variáveis AppName/Login/SenhaTemporaria/UrlLogin (base + /signin).
+        // Objetivo: TemplateKey kcm_UserPasswordRecovery, variáveis AppName/Login/SenhaTemporaria/UrlLogin (base + /signin) e expiração formatada.
         IReadOnlyDictionary<string, string?>? captured = null;
         string? capturedTemplate = null;
         _clientMock
@@ -107,6 +108,33 @@ public sealed class AccountEmailDispatchServiceTests
         captured["Login"].Should().Be("Alex_Silva");
         captured["SenhaTemporaria"].Should().Be("Tmp#Pass1234");
         captured["UrlLogin"].Should().Be("https://app.example.com/signin");
+        captured["ExpiryMinutes"].Should().Be("30");
+        captured["ExpiryLabel"].Should().Be("30 minutos");
+    }
+
+    [TestCase(1, "pt-BR", "1 minuto")]
+    [TestCase(30, "pt-BR", "30 minutos")]
+    [TestCase(45, "es-ES", "45 minutos")]
+    [TestCase(1, "en-US", "1 minute")]
+    [TestCase(30, "en-US", "30 minutes")]
+    [TestCase(60, "pt-BR", "1 hora")]
+    [TestCase(120, "es-ES", "2 horas")]
+    [TestCase(480, "en-US", "8 hours")]
+    [TestCase(1440, "pt-BR", "1 dia")]
+    [TestCase(1440, "es-ES", "1 día")]
+    [TestCase(1440, "en-US", "1 day")]
+    [TestCase(2880, "pt-BR", "2 dias")]
+    [TestCase(2880, "es-ES", "2 días")]
+    [TestCase(2880, "en-US", "2 days")]
+    [TestCase(90, "pt-BR", "1 hora e 30 minutos")]
+    [TestCase(90, "es-ES", "1 hora y 30 minutos")]
+    [TestCase(90, "en-US", "1 hour and 30 minutes")]
+    public void EmailExpirationFormatter_Format_ShouldUseHumanReadableUnitsByCulture(
+        int minutes,
+        string culture,
+        string expected)
+    {
+        EmailExpirationFormatter.Format(minutes, culture).Should().Be(expected);
     }
 
     [Test]

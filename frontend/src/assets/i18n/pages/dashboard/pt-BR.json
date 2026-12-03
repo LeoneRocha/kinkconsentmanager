@@ -1,7 +1,7 @@
 {
   "ui": {
     "dashboardTitle": "Painel Inicial",
-    "dashboardSubtitle": "Escolha uma ferramenta abaixo para começar. Navegação segura e dados protegidos com criptografia, no seu aparelho ou na sua conta.",
+    "dashboardSubtitle": "Escolha uma ferramenta abaixo para começar.",
     "dashboardSectionTitle": "Ferramentas",
     "dashboardStatusAvailable": "Disponível",
     "dashboardChecklistTitle": "Checklist de Limites e Consentimento",
@@ -22,7 +22,7 @@
     "authBenefitsCollapseHint": "Ocultar",
     "authCloudAdvanceCta": "Avançar para login",
     "authCloudSignedInTitle": "Conta conectada para salvar on-line",
-    "authWelcomeBack": "Bem-vindo de volta",
+    "authWelcomeBack": "Bem-vindo(a/e) de volta",
     "authCloudSignedInDesc": "Sua conta está conectada. Seus checklists ficam salvos com segurança e proteção de dados."
   }
 }

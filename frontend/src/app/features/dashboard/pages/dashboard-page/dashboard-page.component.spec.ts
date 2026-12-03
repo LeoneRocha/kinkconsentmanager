@@ -99,7 +99,7 @@ describe('DashboardPageComponent', () => {
         authComingSoonBadge: 'Em breve',
         authCloudAdvanceCta: 'Avançar para login',
         authCloudSignedInTitle: 'Conta conectada à nuvem',
-        authWelcomeBack: 'Bem-vindo de volta',
+        authWelcomeBack: 'Bem-vindo(a/e) de volta',
         authCloudSignedInDesc: 'Sessão ativa.',
         authLogoutButton: 'Sair da conta',
         authLoginTitle: 'Entrar na sua conta',
@@ -222,7 +222,7 @@ describe('DashboardPageComponent', () => {
     fixture.detectChanges();
 
     const hostEl = fixture.nativeElement as HTMLElement;
-    expect(hostEl.textContent).toContain('Bem-vindo de volta');
+    expect(hostEl.textContent).toContain('Bem-vindo(a/e) de volta');
 
     hostEl.querySelector<HTMLButtonElement>('.cloud-banner__ghost-btn')!.click();
     const logoutReq = httpMock.expectOne('https://api.example.test/api/v1/auth/logout');
