@@ -232,8 +232,8 @@ Diretórios, com um arquivo `{cultura}.json` ou `{Nome}.{cultura}.resx` em cada 
 ```text
 frontend/src/assets/i18n/
 ├── common/
-├── groups/
 ├── questions/
+│   └── groups/
 └── pages/
     ├── auth/
     ├── dashboard/

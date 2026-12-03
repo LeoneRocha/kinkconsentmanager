@@ -93,8 +93,7 @@ kinkconsentmanager/
 │   ├── src/assets/schemas/              # checklist-v1.json (6 escalas + participantRoles + groupId)
 │   ├── src/assets/i18n/                 # traduções de UI por cultura (pt-BR, pt-PT, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU, it-IT)
 │   │   ├── common/                      # chrome global: ui, roles, participantRoles, scales
-│   │   ├── groups/                      # títulos e descrições dos grupos
-│   │   ├── questions/                   # items e options
+│   │   ├── questions/                   # items, options e questions/groups (títulos e descrições dos grupos)
 │   │   └── pages/                       # auth, dashboard, checklist/{start,fill,shared}, export, info/{help,privacy}
 │   ├── src/setup-jest.ts                # Setup zoneless e polyfills jsdom para Jest 30
 │   ├── jest.config.js                   # Configuração Jest + jest-preset-angular + 6 reporters

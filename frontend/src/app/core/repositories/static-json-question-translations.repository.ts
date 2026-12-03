@@ -29,7 +29,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
- * Implementação padrão que carrega as traduções isoladas dos grupos (`./assets/i18n/groups/{lang}.json`)
+ * Implementação padrão que carrega as traduções dos grupos (`./assets/i18n/questions/groups/{lang}.json`)
  * e das questões e opções (`./assets/i18n/questions/{lang}.json`), com cache em memória e evicção automática
  * em caso de erro para permitir nova tentativa.
  */
@@ -50,7 +50,7 @@ export class StaticJsonQuestionTranslationsRepository implements IQuestionTransl
     }
 
     const request$ = forkJoin({
-      groupsPayload: this.http.get<unknown>(`./assets/i18n/groups/${lang}.json`),
+      groupsPayload: this.http.get<unknown>(`./assets/i18n/questions/groups/${lang}.json`),
       questionsPayload: this.http.get<unknown>(`./assets/i18n/questions/${lang}.json`),
     }).pipe(
       map(({ groupsPayload, questionsPayload }) =>

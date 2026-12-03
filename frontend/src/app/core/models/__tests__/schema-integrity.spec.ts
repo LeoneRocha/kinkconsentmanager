@@ -194,7 +194,7 @@ function readLocaleJson(relativePath: string): Record<string, unknown> {
 
 function loadLocaleBundle(lang: string): LocaleBundle {
   const modules = loadModularUiDictionaries(lang);
-  const groups = readLocaleJson(path.join('groups', `${lang}.json`));
+  const groups = readLocaleJson(path.join('questions', 'groups', `${lang}.json`));
   const questions = readLocaleJson(path.join('questions', `${lang}.json`));
   const mergedUi = mergeTranslationObjects(modules) as Record<string, unknown>;
   const dict = {
@@ -418,7 +418,7 @@ describe('Checklist Schema & i18n Integrity', () => {
     ).toBe(true);
   });
 
-  it('should guarantee 100% recursive key parity and non-empty strings across every supported locale, with groups in groups/ and items/options in questions/', () => {
+  it('should guarantee 100% recursive key parity and non-empty strings across every supported locale, with groups in questions/groups/ and items/options in questions/', () => {
     const baselineStructure = collectKeyPaths(baseline.mergedUi);
     const baselineGroups = collectKeyPaths(baseline.groups);
     const baselineQuestions = collectKeyPaths(baseline.questions);

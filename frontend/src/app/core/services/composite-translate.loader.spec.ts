@@ -38,7 +38,7 @@ describe('CompositeTranslateLoader', () => {
     const baseRequests = DEFAULT_TRANSLATE_RESOURCE_SOURCES.map((source) =>
       httpMock.expectOne(`${source.prefix}pt-BR${source.suffix}`),
     );
-    const groupsReq = httpMock.expectOne('./assets/i18n/groups/pt-BR.json');
+    const groupsReq = httpMock.expectOne('./assets/i18n/questions/groups/pt-BR.json');
     const questionsReq = httpMock.expectOne('./assets/i18n/questions/pt-BR.json');
 
     for (const req of baseRequests) {
@@ -141,7 +141,7 @@ describe('CompositeTranslateLoader', () => {
     const baseRequests = DEFAULT_TRANSLATE_RESOURCE_SOURCES.map((source) =>
       httpMock.expectOne(`${source.prefix}pt-BR${source.suffix}`),
     );
-    httpMock.expectNone('./assets/i18n/groups/pt-BR.json');
+    httpMock.expectNone('./assets/i18n/questions/groups/pt-BR.json');
     httpMock.expectNone('./assets/i18n/questions/pt-BR.json');
     for (const req of baseRequests) {
       if (req.request.url === './assets/i18n/common/pt-BR.json') {

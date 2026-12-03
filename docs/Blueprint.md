@@ -48,7 +48,7 @@ Aplicação web responsiva (*mobile-first*, largura `100%` em mobile e `90%` em 
 * **Abstração de Fonte de Dados (Preparação para V2+):**
   * **`BaseDataService<T>`**, **`BaseCrudRepository`** e interface **`ISchemaRepository`**: Na V1 utiliza `StaticJsonSchemaRepository` (lendo `assets/schemas/checklist-v1.json`) e `StaticJsonQuestionTranslationsRepository`. Em versões futuras, basta injetar um provedor HTTP mantendo a UI intacta.
 * **Internacionalização (`I18nService` + `LocaleCatalogService` + `CompositeTranslateLoader`):**
-  * **`I18nService`** encapsula `@ngx-translate/core` v18 e `@ngx-translate/http-loader` mesclando `assets/i18n/{lang}.json`, `assets/i18n/groups/{lang}.json` e `assets/i18n/questions/{lang}.json`, detectando o idioma inicial do navegador via `navigator.languages`/`navigator.language` e resolvendo escalas, `roles`, `participantRoles`, grupos, itens e opções pelos IDs do JSON.
+  * **`I18nService`** encapsula `@ngx-translate/core` v18 e `@ngx-translate/http-loader` mesclando `assets/i18n/common/{lang}.json`, `assets/i18n/questions/groups/{lang}.json` e `assets/i18n/questions/{lang}.json`, detectando o idioma inicial do navegador via `navigator.languages`/`navigator.language` e resolvendo escalas, `roles`, `participantRoles`, grupos, itens e opções pelos IDs do JSON.
 
 ---
 
@@ -158,7 +158,8 @@ frontend/
     └── assets/
         ├── schemas/checklist-v1.json
         └── i18n/
-            ├── {pt-BR,en-US}.json
-            ├── groups/{pt-BR,en-US}.json
-            └── questions/{pt-BR,en-US}.json
+            ├── common/{pt-BR,en-US}.json
+            └── questions/
+                ├── {pt-BR,en-US}.json
+                └── groups/{pt-BR,en-US}.json
 ```

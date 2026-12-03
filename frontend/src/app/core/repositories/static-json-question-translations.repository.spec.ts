@@ -40,7 +40,7 @@ describe('StaticJsonQuestionTranslationsRepository', () => {
       secondBundle = bundle;
     });
 
-    const groupsReq = httpMock.expectOne('./assets/i18n/groups/pt-BR.json');
+    const groupsReq = httpMock.expectOne('./assets/i18n/questions/groups/pt-BR.json');
     const questionsReq = httpMock.expectOne('./assets/i18n/questions/pt-BR.json');
     expect(groupsReq.request.method).toBe('GET');
     expect(questionsReq.request.method).toBe('GET');
@@ -109,7 +109,7 @@ describe('StaticJsonQuestionTranslationsRepository', () => {
       },
     });
 
-    const failedGroupsReq = httpMock.expectOne('./assets/i18n/groups/en-US.json');
+    const failedGroupsReq = httpMock.expectOne('./assets/i18n/questions/groups/en-US.json');
     const failedQuestionsReq = httpMock.expectOne('./assets/i18n/questions/en-US.json');
     failedGroupsReq.flush({
       groups: { grp_safety_health: { title: 'Safety', description: 'Core' } },
@@ -123,7 +123,7 @@ describe('StaticJsonQuestionTranslationsRepository', () => {
       retriedBundle = bundle;
     });
 
-    const retryGroupsReq = httpMock.expectOne('./assets/i18n/groups/en-US.json');
+    const retryGroupsReq = httpMock.expectOne('./assets/i18n/questions/groups/en-US.json');
     const retryQuestionsReq = httpMock.expectOne('./assets/i18n/questions/en-US.json');
     retryGroupsReq.flush({
       groups: {
@@ -151,7 +151,7 @@ describe('StaticJsonQuestionTranslationsRepository', () => {
 
     repository.clearCache();
     repository.getQuestionTranslations({ lang: 'en-US' }).subscribe();
-    httpMock.expectOne('./assets/i18n/groups/en-US.json').flush({ groups: {} });
+    httpMock.expectOne('./assets/i18n/questions/groups/en-US.json').flush({ groups: {} });
     httpMock.expectOne('./assets/i18n/questions/en-US.json').flush({ items: {}, options: {} });
   });
 });
