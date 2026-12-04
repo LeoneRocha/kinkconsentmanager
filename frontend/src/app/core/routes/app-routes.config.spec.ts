@@ -12,6 +12,7 @@ import { EXPORT_ROUTES } from '../../features/export/export.routes';
 import { EXPORT_PAGE_ROUTES } from '../../features/export/pages/export-page';
 import { HELP_PAGE_ROUTES } from '../../features/info/pages/help-page';
 import { PRIVACY_PAGE_ROUTES } from '../../features/info/pages/privacy-page';
+import { TERMS_PAGE_ROUTES } from '../../features/info/pages/terms-page';
 import {
   APP_ROUTE_COMMANDS,
   APP_ROUTE_SEGMENTS,
@@ -50,17 +51,21 @@ describe('app-routes.config', () => {
       APP_ROUTE_SEGMENTS.checklist,
       APP_ROUTE_SEGMENTS.help,
       APP_ROUTE_SEGMENTS.privacy,
+      APP_ROUTE_SEGMENTS.terms,
       '**',
     ]);
     expect(routes[0]?.redirectTo).toBe(APP_ROUTE_SEGMENTS.dashboard);
-    expect(routes[10]?.redirectTo).toBe(APP_ROUTE_SEGMENTS.dashboard);
+    expect(routes[11]?.redirectTo).toBe(APP_ROUTE_SEGMENTS.dashboard);
 
     expect(APP_ROUTE_URLS.help).toBe('/help');
     expect(APP_ROUTE_URLS.privacy).toBe('/privacy');
+    expect(APP_ROUTE_URLS.terms).toBe('/terms');
     expect(APP_ROUTE_COMMANDS.help).toEqual(['/help']);
     expect(APP_ROUTE_COMMANDS.privacy).toEqual(['/privacy']);
+    expect(APP_ROUTE_COMMANDS.terms).toEqual(['/terms']);
     expect(HELP_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.help);
     expect(PRIVACY_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.privacy);
+    expect(TERMS_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.terms);
 
     expect(APP_ROUTE_URLS.authForgotPassword).toBe('/auth/forgot-password');
     expect(APP_ROUTE_URLS.authResetPassword).toBe('/auth/reset-password');

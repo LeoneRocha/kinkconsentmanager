@@ -91,7 +91,8 @@
     "authUserMenuLabel": "用户账户",
     "footerLinksAriaLabel": "帮助与隐私链接",
     "footerHelpLink": "帮助",
-    "footerPrivacyLink": "隐私"
+    "footerPrivacyLink": "隐私",
+    "footerTermsLink": "条款"
   },
   "roles": {
     "giving_receiving": {

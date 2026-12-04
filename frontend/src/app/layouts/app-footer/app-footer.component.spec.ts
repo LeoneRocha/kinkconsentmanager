@@ -21,6 +21,7 @@ describe('AppFooterComponent', () => {
         footerLinksAriaLabel: 'Links de ajuda e privacidade',
         footerHelpLink: 'Ajuda',
         footerPrivacyLink: 'Privacidade',
+        footerTermsLink: 'Termos',
         footerCopyright: 'Todos os direitos reservados.',
         footerVersionLabel: 'Versão',
         footerBuildLabel: 'build',
@@ -48,8 +49,14 @@ describe('AppFooterComponent', () => {
         ?.querySelector<HTMLAnchorElement>('[data-testid="footer-privacy-link"]')
         ?.getAttribute('href'),
     ).toBe('/privacy');
+    expect(
+      footer
+        ?.querySelector<HTMLAnchorElement>('[data-testid="footer-terms-link"]')
+        ?.getAttribute('href'),
+    ).toBe('/terms');
     expect(footer?.textContent).toContain('Ajuda');
     expect(footer?.textContent).toContain('Privacidade');
+    expect(footer?.textContent).toContain('Termos');
     expect(footer?.textContent).toContain(String(new Date().getFullYear()));
     expect(footer?.textContent).toContain(environment.appName);
     expect(footer?.textContent).toContain('Todos os direitos reservados.');

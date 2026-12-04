@@ -12,6 +12,9 @@
     "helpSecShareTitle": "4. Partilhar ou descarregar uma cópia",
     "helpSecShareBody": "No ecrã de Exportar pode descarregar uma cópia do seu checklist (imagem, PDF, folha de cálculo ou ficheiro para backup) ou gerar uma ligação de partilha segura, que pode ser renovada ou cancelado a qualquer momento.",
     "helpSecA11yTitle": "5. Idioma, tema e acessibilidade",
-    "helpSecA11yBody": "No menu superior alterna o idioma (português (Brasil), português (Portugal), inglês, espanhol, chinês, japonês, alemão, francês, russo ou italiano), escolhe o tema visual que preferir e ativa recursos de acessibilidade como leitura em voz alta, legendas, alto contraste e texto ampliado."
+    "helpSecA11yBody": "No menu superior alterna o idioma (português (Brasil), português (Portugal), inglês, espanhol, chinês, japonês, alemão, francês, russo ou italiano), escolhe o tema visual que preferir e ativa recursos de acessibilidade como leitura em voz alta, legendas, alto contraste e texto ampliado.",
+    "helpSecContactTitle": "6. Contacto e suporte",
+    "helpSecContactBody": "Precisa de ajuda com a sua conta, encontrou algum problema ou quer enviar sugestões? Entre em contacto com a nossa equipa através do e-mail de suporte abaixo.",
+    "helpSecContactEmailCta": "Enviar e-mail para o suporte"
   }
 }

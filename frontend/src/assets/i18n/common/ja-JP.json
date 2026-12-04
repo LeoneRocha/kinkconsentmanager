@@ -91,7 +91,8 @@
     "authUserMenuLabel": "ユーザーアカウント",
     "footerLinksAriaLabel": "ヘルプとプライバシーへのリンク",
     "footerHelpLink": "ヘルプ",
-    "footerPrivacyLink": "プライバシー"
+    "footerPrivacyLink": "プライバシー",
+    "footerTermsLink": "利用規約"
   },
   "roles": {
     "giving_receiving": {

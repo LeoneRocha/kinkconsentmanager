@@ -37,9 +37,46 @@
         </p>
       </article>
     }
+
+    <article class="info-page__card info-page__card--contact" data-section-id="contact">
+      <h2
+        class="info-page__card-title"
+        [attr.title]="'helpSecContactTitle' | schemaTranslate: 'ui'"
+      >
+        <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+        <span>{{ 'helpSecContactTitle' | schemaTranslate: 'ui' }}</span>
+      </h2>
+      <p class="info-page__card-body" [attr.title]="'helpSecContactBody' | schemaTranslate: 'ui'">
+        {{ 'helpSecContactBody' | schemaTranslate: 'ui' }}
+      </p>
+      <div class="info-page__contact-actions">
+        <a
+          class="info-page__contact-link"
+          data-testid="help-support-email"
+          [href]="supportMailto"
+          [attr.title]="'helpSecContactEmailCta' | schemaTranslate: 'ui'"
+          [attr.aria-label]="
+            ('helpSecContactEmailCta' | schemaTranslate: 'ui') + ': ' + supportEmail
+          "
+        >
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+          <span>{{ supportEmail }}</span>
+        </a>
+      </div>
+    </article>
   </div>
 
   <footer class="info-page__footer">
+    <a
+      class="info-page__cross-link"
+      data-testid="help-to-terms"
+      [routerLink]="termsRoute"
+      [attr.title]="'seeTermsCta' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-file-contract" aria-hidden="true"></i>
+      <span>{{ 'seeTermsCta' | schemaTranslate: 'ui' }}</span>
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
     <a
       class="info-page__cross-link"
       data-testid="help-to-privacy"

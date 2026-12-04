@@ -17,6 +17,7 @@ export interface AppWorkerLoadingConfig {
 export interface AppEnvironment {
   readonly production: boolean;
   readonly appName: string;
+  readonly supportEmail: string;
   readonly apiBaseUrl: string;
   readonly version: string;
   readonly buildDate: string;
@@ -32,6 +33,7 @@ export interface AppEnvironment {
 export const environment: AppEnvironment = {
   production: false,
   appName: 'Kink Consent Manager',
+  supportEmail: 'support@kinkconsentmanager.com',
   apiBaseUrl: 'https://localhost:64589',
   version: BUILD_INFO.version,
   buildDate: BUILD_INFO.buildDate,

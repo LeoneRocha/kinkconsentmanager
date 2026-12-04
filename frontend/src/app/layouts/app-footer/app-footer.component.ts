@@ -19,4 +19,5 @@ export class AppFooterComponent {
 
   protected readonly helpRoute = APP_ROUTE_COMMANDS.help;
   protected readonly privacyRoute = APP_ROUTE_COMMANDS.privacy;
+  protected readonly termsRoute = APP_ROUTE_COMMANDS.terms;
 }

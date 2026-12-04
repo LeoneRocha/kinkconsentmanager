@@ -12,6 +12,9 @@
     "helpSecShareTitle": "4. Teilen oder eine Kopie herunterladen",
     "helpSecShareBody": "Auf dem Export-Bildschirm kannst du eine Kopie deiner Checkliste herunterladen (Bild, PDF, Tabelle oder Sicherungsdatei) oder einen sicheren Freigabelink erstellen, den du jederzeit erneuern oder widerrufen kannst.",
     "helpSecA11yTitle": "5. Sprache, Design und Barrierefreiheit",
-    "helpSecA11yBody": "Nutze die obere Leiste, um die Sprache zu wechseln (Portugiesisch (Brasilien), Portugiesisch (Portugal), Englisch, Spanisch, Chinesisch, Japanisch, Deutsch, Französisch, Russisch oder Italienisch), dein bevorzugtes visuelles Design zu wählen und Werkzeuge für Barrierefreiheit einzuschalten, etwa Vorlesen, Live-Untertitel, hohen Kontrast und größeren Text."
+    "helpSecA11yBody": "Nutze die obere Leiste, um die Sprache zu wechseln (Portugiesisch (Brasilien), Portugiesisch (Portugal), Englisch, Spanisch, Chinesisch, Japanisch, Deutsch, Französisch, Russisch oder Italienisch), dein bevorzugtes visuelles Design zu wählen und Werkzeuge für Barrierefreiheit einzuschalten, etwa Vorlesen, Live-Untertitel, hohen Kontrast und größeren Text.",
+    "helpSecContactTitle": "6. Kontakt und Support",
+    "helpSecContactBody": "Brauchst du Hilfe bei deinem Konto, hast ein Problem entdeckt oder möchtest Feedback senden? Kontaktiere unser Team über die unten stehende Support-E-Mail-Adresse.",
+    "helpSecContactEmailCta": "E-Mail an den Support senden"
   }
 }

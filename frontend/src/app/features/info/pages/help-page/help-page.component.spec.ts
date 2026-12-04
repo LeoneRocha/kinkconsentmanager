@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { environment } from '../../../../../environments/environment';
 import { HelpPageComponent } from './help-page.component';
 
 describe('HelpPageComponent', () => {
@@ -22,6 +23,7 @@ describe('HelpPageComponent', () => {
         helpPageTitle: 'Central de Ajuda',
         helpPageSubtitle: 'Respostas rápidas para preencher e salvar seu checklist.',
         helpSeePrivacyCta: 'Ler Política de Privacidade',
+        seeTermsCta: 'Ler Termos de Uso',
         helpSecFillTitle: 'Preenchimento e salvamento',
         helpSecFillBody: 'Salva no aparelho ou na conta.',
         helpSecAccountTitle: 'Cadastro on-line',
@@ -32,6 +34,9 @@ describe('HelpPageComponent', () => {
         helpSecShareBody: 'Gere links ou baixe o resumo.',
         helpSecA11yTitle: 'Acessibilidade e idioma',
         helpSecA11yBody: 'Alterne temas e leitura em voz alta.',
+        helpSecContactTitle: '6. Contato e suporte',
+        helpSecContactBody: 'Fale com nossa equipe pelo e-mail abaixo.',
+        helpSecContactEmailCta: 'Enviar e-mail para o suporte',
       },
     });
     translate.use('pt-BR');
@@ -41,17 +46,31 @@ describe('HelpPageComponent', () => {
   });
 
   // Cenário: Usuário acessa a página de Ajuda pelo rodapé.
-  // Objetivo: Garantir exibição dos 5 blocos de ajuda e links para Painel Inicial e Privacidade.
-  it('should render help title, all sections, and navigation links', () => {
+  // Objetivo: Garantir exibição dos 5 blocos de ajuda, seção de contato com e-mail de suporte e links de navegação.
+  it('should render help title, all sections, support email contact, and navigation links', () => {
+    // Arrange
     const hostEl = fixture.nativeElement as HTMLElement;
 
+    // Act
+    const supportLink = hostEl.querySelector<HTMLAnchorElement>(
+      '[data-testid="help-support-email"]',
+    );
+
+    // Assert
     expect(hostEl.textContent).toContain('Central de Ajuda');
-    expect(hostEl.querySelectorAll('.info-page__card')).toHaveLength(5);
+    expect(hostEl.querySelectorAll('.info-page__card')).toHaveLength(6);
+    expect(supportLink?.getAttribute('href')).toBe(`mailto:${environment.supportEmail}`);
+    expect(supportLink?.textContent).toContain(environment.supportEmail);
     expect(
       hostEl
         .querySelector<HTMLAnchorElement>('[data-testid="help-back-dashboard"]')
         ?.getAttribute('href'),
     ).toBe('/dashboard');
+    expect(
+      hostEl
+        .querySelector<HTMLAnchorElement>('[data-testid="help-to-terms"]')
+        ?.getAttribute('href'),
+    ).toBe('/terms');
     expect(
       hostEl
         .querySelector<HTMLAnchorElement>('[data-testid="help-to-privacy"]')

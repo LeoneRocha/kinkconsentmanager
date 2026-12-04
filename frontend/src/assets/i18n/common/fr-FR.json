@@ -91,7 +91,8 @@
     "authUserMenuLabel": "Votre compte",
     "footerLinksAriaLabel": "Liens d'aide et de confidentialité",
     "footerHelpLink": "Aide",
-    "footerPrivacyLink": "Confidentialité"
+    "footerPrivacyLink": "Confidentialité",
+    "footerTermsLink": "Conditions"
   },
   "roles": {
     "giving_receiving": {

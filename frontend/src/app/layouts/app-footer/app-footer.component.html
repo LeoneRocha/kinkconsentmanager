@@ -30,6 +30,15 @@
         >
           {{ 'footerPrivacyLink' | schemaTranslate: 'ui' }}
         </a>
+        <span class="app-shell__meta-sep" aria-hidden="true">&middot;</span>
+        <a
+          class="app-shell__footer-link"
+          data-testid="footer-terms-link"
+          [routerLink]="termsRoute"
+          [attr.title]="'footerTermsLink' | schemaTranslate: 'ui'"
+        >
+          {{ 'footerTermsLink' | schemaTranslate: 'ui' }}
+        </a>
       </nav>
       <span class="app-shell__meta-sep" aria-hidden="true">&middot;</span>
       <span

@@ -1,0 +1,110 @@
+<section class="info-page" [attr.aria-label]="'termsPageTitle' | schemaTranslate: 'ui'">
+  <nav class="info-page__nav" [attr.aria-label]="'backToDashboard' | schemaTranslate: 'ui'">
+    <a
+      class="info-page__back-link"
+      data-testid="terms-back-dashboard"
+      [routerLink]="dashboardRoute"
+      [attr.title]="'backToDashboard' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      <span>{{ 'backToDashboard' | schemaTranslate: 'ui' }}</span>
+    </a>
+  </nav>
+
+  <header class="info-page__header">
+    <span class="info-page__icon" aria-hidden="true">
+      <i class="fa-solid fa-file-contract"></i>
+    </span>
+    <div class="info-page__header-copy">
+      <h1 class="info-page__title" [attr.title]="'termsPageTitle' | schemaTranslate: 'ui'">
+        {{ 'termsPageTitle' | schemaTranslate: 'ui' }}
+      </h1>
+      <p class="info-page__subtitle" [attr.title]="'termsPageSubtitle' | schemaTranslate: 'ui'">
+        {{ 'termsPageSubtitle' | schemaTranslate: 'ui' }}
+      </p>
+    </div>
+  </header>
+
+  <div class="info-page__sections">
+    <article class="info-page__card info-page__card--summary" data-section-id="summary">
+      <h2 class="info-page__card-title" [attr.title]="'termsSummaryTitle' | schemaTranslate: 'ui'">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        <span>{{ 'termsSummaryTitle' | schemaTranslate: 'ui' }}</span>
+      </h2>
+      <p class="info-page__card-body" [attr.title]="'termsSummaryBody' | schemaTranslate: 'ui'">
+        {{ 'termsSummaryBody' | schemaTranslate: 'ui' }}
+      </p>
+    </article>
+
+    @for (section of sections; track section.id) {
+      <article class="info-page__card" [attr.data-section-id]="section.id">
+        <h2 class="info-page__card-title" [attr.title]="section.titleKey | schemaTranslate: 'ui'">
+          <i [class]="section.icon" aria-hidden="true"></i>
+          <span>{{ section.titleKey | schemaTranslate: 'ui' }}</span>
+        </h2>
+        <p class="info-page__card-body" [attr.title]="section.bodyKey | schemaTranslate: 'ui'">
+          {{ section.bodyKey | schemaTranslate: 'ui' }}
+        </p>
+        @if (section.itemKeys?.length) {
+          <ul class="info-page__card-list">
+            @for (itemKey of section.itemKeys; track itemKey) {
+              <li class="info-page__card-list-item" [attr.title]="itemKey | schemaTranslate: 'ui'">
+                {{ itemKey | schemaTranslate: 'ui' }}
+              </li>
+            }
+          </ul>
+        }
+      </article>
+    }
+
+    <article class="info-page__card info-page__card--contact" data-section-id="contact">
+      <h2
+        class="info-page__card-title"
+        [attr.title]="'termsSecContactTitle' | schemaTranslate: 'ui'"
+      >
+        <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+        <span>{{ 'termsSecContactTitle' | schemaTranslate: 'ui' }}</span>
+      </h2>
+      <p class="info-page__card-body" [attr.title]="'termsSecContactBody' | schemaTranslate: 'ui'">
+        {{ 'termsSecContactBody' | schemaTranslate: 'ui' }}
+      </p>
+      <div class="info-page__contact-actions">
+        <a
+          class="info-page__contact-link"
+          data-testid="terms-support-email"
+          [href]="supportMailto"
+          [attr.title]="'termsSecContactEmailCta' | schemaTranslate: 'ui'"
+          [attr.aria-label]="
+            ('termsSecContactEmailCta' | schemaTranslate: 'ui') + ': ' + supportEmail
+          "
+        >
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+          <span>{{ supportEmail }}</span>
+        </a>
+      </div>
+    </article>
+  </div>
+
+  <footer class="info-page__footer">
+    <a
+      class="info-page__cross-link"
+      data-testid="terms-to-help"
+      [routerLink]="helpRoute"
+      [attr.title]="'privacySeeHelpCta' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+      <span>{{ 'privacySeeHelpCta' | schemaTranslate: 'ui' }}</span>
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
+    <a
+      class="info-page__cross-link"
+      data-testid="terms-to-privacy"
+      [routerLink]="privacyRoute"
+      [attr.title]="'helpSeePrivacyCta' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+      <span>{{ 'helpSeePrivacyCta' | schemaTranslate: 'ui' }}</span>
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
+  </footer>
+</section>

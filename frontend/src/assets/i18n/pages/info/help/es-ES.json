@@ -12,6 +12,9 @@
     "helpSecShareTitle": "4. Compartir o descargar una copia",
     "helpSecShareBody": "En la pantalla Exportar puedes descargar una copia de tu checklist (imagen, PDF, hoja de cálculo o archivo de respaldo) o generar un enlace seguro para compartir, que puedes renovar o desactivar en cualquier momento.",
     "helpSecA11yTitle": "5. Idioma, tema y accesibilidad",
-    "helpSecA11yBody": "En la barra superior puedes cambiar el idioma (portugués (Brasil), portugués (Portugal), inglés, español, chino, japonés, alemán, francés, ruso o italiano), elegir el tema visual que prefieras y activar funciones de accesibilidad como lectura en voz alta, subtítulos en vivo, alto contraste y texto ampliado."
+    "helpSecA11yBody": "En la barra superior puedes cambiar el idioma (portugués (Brasil), portugués (Portugal), inglés, español, chino, japonés, alemán, francés, ruso o italiano), elegir el tema visual que prefieras y activar funciones de accesibilidad como lectura en voz alta, subtítulos en vivo, alto contraste y texto ampliado.",
+    "helpSecContactTitle": "6. Contacto y soporte",
+    "helpSecContactBody": "¿Necesitas ayuda con tu cuenta, encontraste un problema o quieres enviarnos sugerencias? Escribe a nuestro equipo al correo de soporte que aparece abajo.",
+    "helpSecContactEmailCta": "Enviar correo a soporte"
   }
 }

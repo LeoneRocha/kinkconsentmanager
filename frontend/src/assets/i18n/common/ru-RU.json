@@ -91,7 +91,8 @@
     "authUserMenuLabel": "Учётная запись",
     "footerLinksAriaLabel": "Ссылки на справку и конфиденциальность",
     "footerHelpLink": "Справка",
-    "footerPrivacyLink": "Конфиденциальность"
+    "footerPrivacyLink": "Конфиденциальность",
+    "footerTermsLink": "Условия"
   },
   "roles": {
     "giving_receiving": {

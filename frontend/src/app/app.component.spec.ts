@@ -155,6 +155,7 @@ describe('App', () => {
       'checklist',
       'help',
       'privacy',
+      'terms',
       '**',
     ]);
     expect(routes[0]?.redirectTo).toBe('dashboard');

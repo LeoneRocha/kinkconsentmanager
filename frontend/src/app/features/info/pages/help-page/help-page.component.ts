@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { environment } from '../../../../../environments/environment';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
@@ -8,6 +9,7 @@ export interface InfoSectionItem {
   readonly icon: string;
   readonly titleKey: string;
   readonly bodyKey: string;
+  readonly itemKeys?: readonly string[];
 }
 
 @Component({
@@ -20,6 +22,9 @@ export interface InfoSectionItem {
 export class HelpPageComponent {
   protected readonly dashboardRoute = APP_ROUTE_COMMANDS.dashboard;
   protected readonly privacyRoute = APP_ROUTE_COMMANDS.privacy;
+  protected readonly termsRoute = APP_ROUTE_COMMANDS.terms;
+  protected readonly supportEmail = environment.supportEmail;
+  protected readonly supportMailto = `mailto:${environment.supportEmail}`;
 
   protected readonly sections: readonly InfoSectionItem[] = [
     {

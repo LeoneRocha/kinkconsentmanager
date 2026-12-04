@@ -26,6 +26,19 @@
   </header>
 
   <div class="info-page__sections">
+    <article class="info-page__card info-page__card--summary" data-section-id="summary">
+      <h2
+        class="info-page__card-title"
+        [attr.title]="'privacySummaryTitle' | schemaTranslate: 'ui'"
+      >
+        <i class="fa-solid fa-shield-heart" aria-hidden="true"></i>
+        <span>{{ 'privacySummaryTitle' | schemaTranslate: 'ui' }}</span>
+      </h2>
+      <p class="info-page__card-body" [attr.title]="'privacySummaryBody' | schemaTranslate: 'ui'">
+        {{ 'privacySummaryBody' | schemaTranslate: 'ui' }}
+      </p>
+    </article>
+
     @for (section of sections; track section.id) {
       <article class="info-page__card" [attr.data-section-id]="section.id">
         <h2 class="info-page__card-title" [attr.title]="section.titleKey | schemaTranslate: 'ui'">
@@ -35,11 +48,60 @@
         <p class="info-page__card-body" [attr.title]="section.bodyKey | schemaTranslate: 'ui'">
           {{ section.bodyKey | schemaTranslate: 'ui' }}
         </p>
+        @if (section.itemKeys?.length) {
+          <ul class="info-page__card-list">
+            @for (itemKey of section.itemKeys; track itemKey) {
+              <li class="info-page__card-list-item" [attr.title]="itemKey | schemaTranslate: 'ui'">
+                {{ itemKey | schemaTranslate: 'ui' }}
+              </li>
+            }
+          </ul>
+        }
       </article>
     }
+
+    <article class="info-page__card info-page__card--contact" data-section-id="contact">
+      <h2
+        class="info-page__card-title"
+        [attr.title]="'privacySecContactTitle' | schemaTranslate: 'ui'"
+      >
+        <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+        <span>{{ 'privacySecContactTitle' | schemaTranslate: 'ui' }}</span>
+      </h2>
+      <p
+        class="info-page__card-body"
+        [attr.title]="'privacySecContactBody' | schemaTranslate: 'ui'"
+      >
+        {{ 'privacySecContactBody' | schemaTranslate: 'ui' }}
+      </p>
+      <div class="info-page__contact-actions">
+        <a
+          class="info-page__contact-link"
+          data-testid="privacy-support-email"
+          [href]="supportMailto"
+          [attr.title]="'privacySecContactEmailCta' | schemaTranslate: 'ui'"
+          [attr.aria-label]="
+            ('privacySecContactEmailCta' | schemaTranslate: 'ui') + ': ' + supportEmail
+          "
+        >
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i>
+          <span>{{ supportEmail }}</span>
+        </a>
+      </div>
+    </article>
   </div>
 
   <footer class="info-page__footer">
+    <a
+      class="info-page__cross-link"
+      data-testid="privacy-to-terms"
+      [routerLink]="termsRoute"
+      [attr.title]="'seeTermsCta' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-file-contract" aria-hidden="true"></i>
+      <span>{{ 'seeTermsCta' | schemaTranslate: 'ui' }}</span>
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
     <a
       class="info-page__cross-link"
       data-testid="privacy-to-help"

@@ -11,6 +11,7 @@ export interface AppWorkerLoadingConfig {
 export const environment = {
   production: true,
   appName: 'Kink Consent Manager',
+  supportEmail: 'support@kinkconsentmanager.com',
   apiBaseUrl: 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net',
   version: BUILD_INFO.version,
   buildDate: BUILD_INFO.buildDate,
