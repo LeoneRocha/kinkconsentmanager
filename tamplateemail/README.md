@@ -7,7 +7,7 @@ Paleta: **preto** (`#0a0a0a`) + **vermelho** (`#e11d48` / `#9f1239`), texto do c
 
 **TemplateKey:** sempre com prefixo da aplicação `kcm_` (ex.: `kcm_UserRegisteredWelcome`).
 
-**Culturas:** `pt-BR`, `pt-PT`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`. Cada pasta repete os mesmos oito HTML (`00`, `01`, `02`, `03`, `04`, `05`, `09`, `10`). As variáveis não mudam; só o texto visível e o fallback de `default`. A faixa *Private · Consensual · Kinky* permanece em inglês.
+**Culturas:** `pt-BR`, `pt-PT`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`. Cada pasta repete os mesmos oito HTML (`00`, `01`, `02`, `03`, `04`, `05`, `09`, `10`). As variáveis não mudam; só o texto visível e o fallback de `default`. A faixa do cabeçalho é traduzida por cultura (pt-BR: *Discreto · Consensual · Sem tabus*; en-US: *Discreet · Consensual · No taboos*).
 
 **Comum a todos os e-mails:** `{{Year}}` e `{{AppName}}` no rodapé (`© {{Year}} {{AppName}}`). Envie `Year` no despacho (ex.: ano UTC atual).
 
