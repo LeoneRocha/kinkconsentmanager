@@ -21,6 +21,12 @@ export class PrivacyPageComponent {
 
   protected readonly sections: readonly InfoSectionItem[] = [
     {
+      id: 'about',
+      icon: 'fa-solid fa-building',
+      titleKey: 'privacySecAboutTitle',
+      bodyKey: 'privacySecAboutBody',
+    },
+    {
       id: 'modes',
       icon: 'fa-solid fa-laptop-file',
       titleKey: 'privacySecModesTitle',
@@ -41,6 +47,7 @@ export class PrivacyPageComponent {
         'privacySecCollectItemContent',
         'privacySecCollectItemTechnical',
         'privacySecCollectItemSupport',
+        'privacySecCollectItemNotAsked',
       ],
     },
     {
@@ -82,6 +89,7 @@ export class PrivacyPageComponent {
       itemKeys: [
         'privacySecSharingItemProviders',
         'privacySecSharingItemPartners',
+        'privacySecSharingItemLegal',
         'privacySecSharingItemTransitions',
       ],
     },
@@ -115,6 +123,7 @@ export class PrivacyPageComponent {
         'privacySecControlItemShare',
         'privacySecControlItemLogs',
         'privacySecControlItemExport',
+        'privacySecControlItemDelete',
       ],
     },
     {
@@ -126,6 +135,7 @@ export class PrivacyPageComponent {
         'privacySecLegalItemRights',
         'privacySecLegalItemTransfers',
         'privacySecLegalItemRequests',
+        'privacySecLegalItemDnt',
         'privacySecLegalItemChanges',
       ],
     },
