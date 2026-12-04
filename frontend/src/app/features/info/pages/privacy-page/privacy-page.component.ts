@@ -17,7 +17,7 @@ export class PrivacyPageComponent {
   protected readonly helpRoute = APP_ROUTE_COMMANDS.help;
   protected readonly termsRoute = APP_ROUTE_COMMANDS.terms;
   protected readonly supportEmail = environment.supportEmail;
-  protected readonly supportMailto = `mailto:${environment.supportEmail}`;
+  protected readonly supportMailto = `mailto:${this.supportEmail}`;
 
   protected readonly sections: readonly InfoSectionItem[] = [
     {
@@ -89,7 +89,6 @@ export class PrivacyPageComponent {
       itemKeys: [
         'privacySecSharingItemProviders',
         'privacySecSharingItemPartners',
-        'privacySecSharingItemLegal',
         'privacySecSharingItemTransitions',
       ],
     },
@@ -135,7 +134,6 @@ export class PrivacyPageComponent {
         'privacySecLegalItemRights',
         'privacySecLegalItemTransfers',
         'privacySecLegalItemRequests',
-        'privacySecLegalItemDnt',
         'privacySecLegalItemChanges',
       ],
     },

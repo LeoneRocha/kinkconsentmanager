@@ -159,6 +159,8 @@
   &__contact-link {
     @include m.touch-target;
     display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
     align-items: center;
     gap: 0.55rem;
     padding: 0.45rem 0.95rem;
@@ -173,6 +175,10 @@
       background-color 0.16s ease,
       border-color 0.16s ease,
       color 0.16s ease;
+
+    span {
+      overflow-wrap: anywhere;
+    }
 
     &:hover {
       background-color: v.$btn-enabled-hover;
