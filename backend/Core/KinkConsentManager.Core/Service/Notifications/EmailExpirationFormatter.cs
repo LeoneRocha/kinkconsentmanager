@@ -50,56 +50,34 @@ public static class EmailExpirationFormatter
     private static string FormatUnit(int value, UnitForms forms) =>
         $"{value} {forms.Select(value)}";
 
+    private static readonly ExpirationUnitLabels DefaultPortugueseLabels =
+        Binary("minuto", "minutos", "hora", "horas", "dia", "dias", "e");
+
+    private static readonly Dictionary<string, ExpirationUnitLabels> LabelsByLanguagePrefix =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["en"] = Binary("minute", "minutes", "hour", "hours", "day", "days", "and"),
+            ["es"] = Binary("minuto", "minutos", "hora", "horas", "día", "días", "y"),
+            ["zh"] = Binary("分钟", "分钟", "小时", "小时", "天", "天", "零"),
+            ["ja"] = Binary("分", "分", "時間", "時間", "日", "日", ""),
+            ["de"] = Binary("Minute", "Minuten", "Stunde", "Stunden", "Tag", "Tage", "und"),
+            ["fr"] = Binary("minute", "minutes", "heure", "heures", "jour", "jours", "et"),
+            ["it"] = Binary("minuto", "minuti", "ora", "ore", "giorno", "giorni", "e"),
+            ["ru"] = new(
+                new UnitForms("минута", "минуты", "минут"),
+                new UnitForms("час", "часа", "часов"),
+                new UnitForms("день", "дня", "дней"),
+                "и")
+        };
+
     private static ExpirationUnitLabels ResolveLabels(string? cultureCode)
     {
-        if (!string.IsNullOrWhiteSpace(cultureCode))
+        if (string.IsNullOrWhiteSpace(cultureCode) || cultureCode.Length < 2)
         {
-            if (cultureCode.StartsWith("en", StringComparison.OrdinalIgnoreCase))
-            {
-                return Binary("minute", "minutes", "hour", "hours", "day", "days", "and");
-            }
-
-            if (cultureCode.StartsWith("es", StringComparison.OrdinalIgnoreCase))
-            {
-                return Binary("minuto", "minutos", "hora", "horas", "día", "días", "y");
-            }
-
-            if (cultureCode.StartsWith("zh", StringComparison.OrdinalIgnoreCase))
-            {
-                return Binary("分钟", "分钟", "小时", "小时", "天", "天", "零");
-            }
-
-            if (cultureCode.StartsWith("ja", StringComparison.OrdinalIgnoreCase))
-            {
-                return Binary("分", "分", "時間", "時間", "日", "日", "");
-            }
-
-            if (cultureCode.StartsWith("de", StringComparison.OrdinalIgnoreCase))
-            {
-                return Binary("Minute", "Minuten", "Stunde", "Stunden", "Tag", "Tage", "und");
-            }
-
-            if (cultureCode.StartsWith("fr", StringComparison.OrdinalIgnoreCase))
-            {
-                return Binary("minute", "minutes", "heure", "heures", "jour", "jours", "et");
-            }
-
-            if (cultureCode.StartsWith("it", StringComparison.OrdinalIgnoreCase))
-            {
-                return Binary("minuto", "minuti", "ora", "ore", "giorno", "giorni", "e");
-            }
-
-            if (cultureCode.StartsWith("ru", StringComparison.OrdinalIgnoreCase))
-            {
-                return new ExpirationUnitLabels(
-                    new UnitForms("минута", "минуты", "минут"),
-                    new UnitForms("час", "часа", "часов"),
-                    new UnitForms("день", "дня", "дней"),
-                    "и");
-            }
+            return DefaultPortugueseLabels;
         }
 
-        return Binary("minuto", "minutos", "hora", "horas", "dia", "dias", "e");
+        return LabelsByLanguagePrefix.GetValueOrDefault(cultureCode[..2], DefaultPortugueseLabels);
     }
 
     private static ExpirationUnitLabels Binary(

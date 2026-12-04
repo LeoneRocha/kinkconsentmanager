@@ -46,7 +46,7 @@ describe('HelpPageComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
 
     expect(hostEl.textContent).toContain('Central de Ajuda');
-    expect(hostEl.querySelectorAll('.info-page__card').length).toBe(5);
+    expect(hostEl.querySelectorAll('.info-page__card')).toHaveLength(5);
     expect(
       hostEl
         .querySelector<HTMLAnchorElement>('[data-testid="help-back-dashboard"]')

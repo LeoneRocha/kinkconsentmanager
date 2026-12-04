@@ -52,7 +52,7 @@ describe('PrivacyPageComponent', () => {
     expect(hostEl.textContent).toContain(
       'Tratamos seus dados privados como gostaríamos que tratassem os nossos.',
     );
-    expect(hostEl.querySelectorAll('.info-page__card').length).toBe(6);
+    expect(hostEl.querySelectorAll('.info-page__card')).toHaveLength(6);
     expect(
       hostEl
         .querySelector<HTMLAnchorElement>('[data-testid="privacy-back-dashboard"]')

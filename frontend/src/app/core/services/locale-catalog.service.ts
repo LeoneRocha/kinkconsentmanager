@@ -83,6 +83,19 @@ const LOCALE_METADATA: Readonly<Record<SupportedLanguage, LocaleMetadata>> = {
   },
 };
 
+const LANGUAGE_PREFIX_RULES: readonly (readonly [string, SupportedLanguage])[] = [
+  ['pt-br', 'pt-BR'],
+  ['pt-', 'pt-PT'],
+  ['es', 'es-ES'],
+  ['zh', 'zh-CN'],
+  ['ja', 'ja-JP'],
+  ['de', 'de-DE'],
+  ['fr', 'fr-FR'],
+  ['ru', 'ru-RU'],
+  ['it', 'it-IT'],
+  ['en', 'en-US'],
+];
+
 /**
  * Catalog of supported interface locales and browser language resolution rules.
  */
@@ -110,43 +123,24 @@ export class LocaleCatalogService {
   resolveBrowserPreferredLocale(
     browserLang?: string | readonly string[] | null,
   ): SupportedLanguage {
-    const candidates = this.collectLanguageCandidates(browserLang);
-
-    for (const candidate of candidates) {
-      const normalized = candidate.trim().toLowerCase();
-      if (normalized === 'pt-br' || normalized.startsWith('pt-br')) {
-        return 'pt-BR';
-      }
-      if (normalized === 'pt' || normalized.startsWith('pt-')) {
-        return 'pt-PT';
-      }
-      if (normalized.startsWith('es')) {
-        return 'es-ES';
-      }
-      if (normalized.startsWith('zh')) {
-        return 'zh-CN';
-      }
-      if (normalized.startsWith('ja')) {
-        return 'ja-JP';
-      }
-      if (normalized.startsWith('de')) {
-        return 'de-DE';
-      }
-      if (normalized.startsWith('fr')) {
-        return 'fr-FR';
-      }
-      if (normalized.startsWith('ru')) {
-        return 'ru-RU';
-      }
-      if (normalized.startsWith('it')) {
-        return 'it-IT';
-      }
-      if (normalized.startsWith('en')) {
-        return 'en-US';
+    for (const candidate of this.collectLanguageCandidates(browserLang)) {
+      const matched = this.matchCandidateLocale(candidate);
+      if (matched) {
+        return matched;
       }
     }
 
     return 'pt-BR';
+  }
+
+  private matchCandidateLocale(candidate: string): SupportedLanguage | undefined {
+    const normalized = candidate.trim().toLowerCase();
+    if (normalized === 'pt') {
+      return 'pt-PT';
+    }
+
+    const match = LANGUAGE_PREFIX_RULES.find(([prefix]) => normalized.startsWith(prefix));
+    return match?.[1];
   }
 
   private collectLanguageCandidates(browserLang?: string | readonly string[] | null): string[] {
