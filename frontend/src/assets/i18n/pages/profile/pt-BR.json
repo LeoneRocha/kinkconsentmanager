@@ -84,6 +84,9 @@
     "sharePreferencesTitle": "Compartilhamento e exportação",
     "includeProfileInShareByDefaultLabel": "Incluir meus interesses do perfil por padrão ao compartilhar ou exportar checklists",
     "includeProfileInShareByDefaultHint": "Quando ativo, novos links de compartilhamento e exportações já começam marcados para incluir seu perfil. Você ainda pode desmarcar em cada compartilhamento ou exportação.",
+    "sharePreferencesSaveButton": "Salvar e compartilhar perfil",
+    "sharePreferencesActiveBadge": "Compartilhamento padrão ativo",
+    "sharePreferencesInactiveBadge": "Compartilhamento padrão desativado",
     "accountSecurityTitle": "Segurança da conta",
     "accountSecurityHint": "Gerencie sua senha ou solicite a exclusão definitiva da sua conta (LGPD).",
     "account": {

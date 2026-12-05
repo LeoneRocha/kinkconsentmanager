@@ -93,6 +93,9 @@ describe('ProfilePageComponent', () => {
         sharePreferencesTitle: 'Sharing and export',
         includeProfileInShareByDefaultLabel: 'Include by default',
         includeProfileInShareByDefaultHint: 'Pre-checks share and export toggles.',
+        sharePreferencesSaveButton: 'Save and share profile',
+        sharePreferencesActiveBadge: 'Default sharing enabled',
+        sharePreferencesInactiveBadge: 'Default sharing disabled',
         account: {
           changePassword: {
             title: 'Change password',
@@ -181,7 +184,7 @@ describe('ProfilePageComponent', () => {
     expect(payload.includeProfileInShareByDefault).toBe(false);
   });
 
-  it('should load and toggle includeProfileInShareByDefault preference', async () => {
+  it('should load and toggle includeProfileInShareByDefault preference in separate card with green button', async () => {
     profileApi.getProfile.mockReturnValue(
       of({ ...MOCK_PROFILE, includeProfileInShareByDefault: true }),
     );
@@ -190,23 +193,35 @@ describe('ProfilePageComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    const checkbox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const shareCard = hostEl.querySelector('[data-testid="profile-share-defaults"]')!;
+    expect(shareCard.closest('form')).toBeNull();
+
+    const checkbox = hostEl.querySelector<HTMLInputElement>(
       '[data-testid="profile-include-share-default"]',
     )!;
+    const shareButton = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="profile-share-save"]',
+    )!;
     expect(checkbox.checked).toBe(true);
+    expect(shareButton.classList.contains('profile-page__share-btn--active')).toBe(true);
 
     checkbox.click();
     fixture.detectChanges();
     expect(checkbox.checked).toBe(false);
+    expect(shareButton.classList.contains('profile-page__share-btn--active')).toBe(false);
 
-    (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('[data-testid="profile-save"]')
-      ?.click();
+    checkbox.click();
+    fixture.detectChanges();
+    expect(checkbox.checked).toBe(true);
+    expect(shareButton.classList.contains('profile-page__share-btn--active')).toBe(true);
+
+    shareButton.click();
     fixture.detectChanges();
     await fixture.whenStable();
 
     expect(profileApi.upsertProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ includeProfileInShareByDefault: false }),
+      expect.objectContaining({ includeProfileInShareByDefault: true }),
     );
   });
 });

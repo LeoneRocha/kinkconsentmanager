@@ -170,6 +170,10 @@ export class ProfilePageComponent implements OnInit {
     return this.form.controls.interestKindsSelected.value.includes(kind);
   }
 
+  protected isShareDefaultEnabled(): boolean {
+    return this.form.controls.includeProfileInShareByDefault.value;
+  }
+
   protected roleLabel(roleId: string): string {
     return this.i18n.getParticipantRoleLabel(roleId);
   }

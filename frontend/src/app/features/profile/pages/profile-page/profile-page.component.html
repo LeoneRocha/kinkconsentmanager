@@ -259,30 +259,6 @@
           }
         </fieldset>
 
-        <fieldset class="profile-page__section" data-testid="profile-share-defaults">
-          <legend [attr.title]="'sharePreferencesTitle' | schemaTranslate: 'profile'">
-            {{ 'sharePreferencesTitle' | schemaTranslate: 'profile' }}
-          </legend>
-          <label
-            class="profile-page__toggle"
-            [attr.title]="'includeProfileInShareByDefaultLabel' | schemaTranslate: 'profile'"
-          >
-            <input
-              type="checkbox"
-              formControlName="includeProfileInShareByDefault"
-              data-testid="profile-include-share-default"
-              [attr.title]="'includeProfileInShareByDefaultLabel' | schemaTranslate: 'profile'"
-            />
-            <span>{{ 'includeProfileInShareByDefaultLabel' | schemaTranslate: 'profile' }}</span>
-          </label>
-          <p
-            class="profile-page__hint"
-            [attr.title]="'includeProfileInShareByDefaultHint' | schemaTranslate: 'profile'"
-          >
-            {{ 'includeProfileInShareByDefaultHint' | schemaTranslate: 'profile' }}
-          </p>
-        </fieldset>
-
         @if (profileMeta(); as meta) {
           <p class="profile-page__meta">
             <span [attr.title]="'accountKindLabel' | schemaTranslate: 'profile'"
@@ -307,6 +283,90 @@
           </button>
         </div>
       </form>
+
+      <section
+        class="profile-page__share-card"
+        [class.profile-page__share-card--active]="isShareDefaultEnabled()"
+        [attr.aria-label]="'sharePreferencesTitle' | schemaTranslate: 'profile'"
+        data-testid="profile-share-defaults"
+      >
+        <div class="profile-page__share-header">
+          <h2
+            class="profile-page__share-title"
+            [attr.title]="'sharePreferencesTitle' | schemaTranslate: 'profile'"
+          >
+            {{ 'sharePreferencesTitle' | schemaTranslate: 'profile' }}
+          </h2>
+          <span
+            class="profile-page__share-badge"
+            [class.profile-page__share-badge--active]="isShareDefaultEnabled()"
+            [attr.title]="
+              (isShareDefaultEnabled()
+                ? 'sharePreferencesActiveBadge'
+                : 'sharePreferencesInactiveBadge'
+              ) | schemaTranslate: 'profile'
+            "
+          >
+            <i
+              class="fa-solid"
+              [class.fa-user-check]="isShareDefaultEnabled()"
+              [class.fa-lock]="!isShareDefaultEnabled()"
+              aria-hidden="true"
+            ></i>
+            <span>{{
+              (isShareDefaultEnabled()
+                ? 'sharePreferencesActiveBadge'
+                : 'sharePreferencesInactiveBadge'
+              ) | schemaTranslate: 'profile'
+            }}</span>
+          </span>
+        </div>
+
+        <label
+          class="profile-page__toggle"
+          [attr.title]="'includeProfileInShareByDefaultLabel' | schemaTranslate: 'profile'"
+        >
+          <input
+            type="checkbox"
+            [formControl]="form.controls.includeProfileInShareByDefault"
+            data-testid="profile-include-share-default"
+            [attr.title]="'includeProfileInShareByDefaultLabel' | schemaTranslate: 'profile'"
+          />
+          <span>{{ 'includeProfileInShareByDefaultLabel' | schemaTranslate: 'profile' }}</span>
+        </label>
+
+        <p
+          class="profile-page__hint"
+          [attr.title]="'includeProfileInShareByDefaultHint' | schemaTranslate: 'profile'"
+        >
+          {{ 'includeProfileInShareByDefaultHint' | schemaTranslate: 'profile' }}
+        </p>
+
+        <div class="profile-page__actions">
+          <button
+            type="button"
+            class="profile-page__share-btn"
+            [class.profile-page__share-btn--active]="isShareDefaultEnabled()"
+            [disabled]="isSaving()"
+            data-testid="profile-share-save"
+            [attr.title]="
+              (isSaving() ? 'savingButton' : 'sharePreferencesSaveButton')
+                | schemaTranslate: 'profile'
+            "
+            (click)="onSubmit()"
+          >
+            <i
+              class="fa-solid fa-share-nodes"
+              [attr.title]="'sharePreferencesSaveButton' | schemaTranslate: 'profile'"
+              aria-hidden="true"
+            ></i>
+            <span>{{
+              (isSaving() ? 'savingButton' : 'sharePreferencesSaveButton')
+                | schemaTranslate: 'profile'
+            }}</span>
+          </button>
+        </div>
+      </section>
     }
 
     <section

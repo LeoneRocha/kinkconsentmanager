@@ -102,17 +102,27 @@
 
 .profile-page__toggle {
   display: inline-flex;
-  align-items: flex-start;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.7rem;
+  width: fit-content;
+  max-width: 100%;
   border: 1px solid v.$border-color;
   border-radius: v.$radius-md;
-  padding: 0.55rem 0.7rem;
+  padding: 0.65rem 0.9rem;
   background: v.$surface-subtle;
-  font-size: 0.9rem;
+  font-size: 0.925rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: v.$text-primary;
   cursor: pointer;
 
   input {
-    margin-top: 0.15rem;
+    width: 1.15rem;
+    height: 1.15rem;
+    margin: 0;
+    accent-color: #16a34a;
+    flex-shrink: 0;
+    cursor: pointer;
   }
 }
 
@@ -143,6 +153,100 @@
 
   &:hover:not(:disabled) {
     background: v.$btn-enabled-hover;
+  }
+
+  &:disabled {
+    background: v.$btn-disabled-bg;
+    color: v.$btn-disabled-fg;
+    border-color: v.$btn-disabled-border;
+    cursor: not-allowed;
+  }
+}
+
+.profile-page__share-card {
+  @include m.card-surface;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.2rem 1.25rem;
+  background-color: v.$surface-card;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+
+  &--active {
+    border-color: rgba(22, 163, 74, 0.45);
+    background-color: rgba(22, 163, 74, 0.06);
+  }
+}
+
+.profile-page__share-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.profile-page__share-title {
+  margin: 0;
+  font-size: 1.075rem;
+  font-weight: 800;
+  color: v.$text-primary;
+}
+
+.profile-page__share-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid v.$border-color;
+  border-radius: 999px;
+  background-color: v.$surface-subtle;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: v.$text-secondary;
+
+  &--active {
+    border-color: rgba(22, 163, 74, 0.45);
+    background-color: rgba(22, 163, 74, 0.16);
+    color: v.$text-primary;
+  }
+}
+
+.profile-page__share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 11rem;
+  min-height: v.$min-touch-target;
+  padding: 0 1.1rem;
+  border: 1px solid v.$border-strong;
+  border-radius: v.$radius-md;
+  background: v.$surface-subtle;
+  color: v.$text-primary;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    border-color: v.$accent-primary;
+  }
+
+  &--active {
+    border-color: v.$btn-enabled-border;
+    background: v.$btn-enabled-bg;
+    color: v.$btn-enabled-fg;
+
+    &:hover:not(:disabled) {
+      background: v.$btn-enabled-hover;
+      border-color: v.$btn-enabled-border;
+    }
   }
 
   &:disabled {

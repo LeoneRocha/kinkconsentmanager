@@ -84,6 +84,9 @@
     "sharePreferencesTitle": "Compartir y exportar",
     "includeProfileInShareByDefaultLabel": "Incluir los intereses de mi perfil por defecto al compartir o exportar checklists",
     "includeProfileInShareByDefaultHint": "Cuando está activo, los nuevos enlaces compartidos y exportaciones comienzan marcados para incluir tu perfil. Aún puedes desmarcarlo en cada enlace o exportación.",
+    "sharePreferencesSaveButton": "Guardar y compartir perfil",
+    "sharePreferencesActiveBadge": "Compartir por defecto activo",
+    "sharePreferencesInactiveBadge": "Compartir por defecto desactivado",
     "accountSecurityTitle": "Seguridad de la cuenta",
     "accountSecurityHint": "Gestiona tu contraseña o solicita la eliminación permanente de tu cuenta y datos personales.",
     "account": {
