@@ -43,7 +43,9 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             ["ChecklistProtection:CompressionAlgorithm"] = "Zstd",
             ["Localization:FunctionalMessages:DefaultCulture"] = "en-US",
             ["Localization:FunctionalMessages:AllowQueryCulture"] = "true",
-            ["ApplicationUrls:FrontendPublicBaseUrl"] = "http://localhost:4200"
+            ["ApplicationUrls:FrontendPublicBaseUrl"] = "http://localhost:4200",
+            // Keep recovery e-mails deterministic in Testing (prod appsettings uses .com).
+            ["PasswordRecovery:SupportEmail"] = "support@kinkconsentmanager.local"
         };
 
         // Program.cs constrói o WebApplicationBuilder e chama Configure(builder) antes de builder.Build(),

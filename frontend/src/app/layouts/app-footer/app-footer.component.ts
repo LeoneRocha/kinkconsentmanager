@@ -22,7 +22,7 @@ export class AppFooterComponent {
   readonly buildDate = input<string>(environment.buildDate);
   readonly currentYear = input<number>(new Date().getFullYear());
 
-  protected readonly dashboardRoute = APP_ROUTE_COMMANDS.dashboard;
+  protected readonly homeRoute = APP_ROUTE_COMMANDS.landing;
 
   protected readonly isAuthenticated = computed<boolean>(() => this.auth.user() !== null);
 

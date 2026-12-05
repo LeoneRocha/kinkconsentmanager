@@ -24,6 +24,12 @@ export interface ShellNavItem {
 /** Primary center links (desktop + mobile drawer). */
 export const SHELL_PRIMARY_NAV: readonly ShellNavItem[] = [
   {
+    id: 'home',
+    labelKey: 'navHome',
+    route: APP_ROUTE_COMMANDS.landing,
+    testId: 'header-nav-home',
+  },
+  {
     id: 'dashboard',
     labelKey: 'navPanel',
     route: APP_ROUTE_COMMANDS.dashboard,

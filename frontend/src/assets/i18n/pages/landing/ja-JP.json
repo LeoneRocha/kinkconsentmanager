@@ -1,0 +1,22 @@
+{
+  "ui": {
+    "landingHeroHeadline": "はっきりした境界。もっと楽な対話。",
+    "landingHeroSub": "欲望・境界・合意をプライベートなチェックリストで整理——端末またはアカウントに。",
+    "landingCtaSignUp": "アカウント作成",
+    "landingCtaChecklist": "チェックリストを開く",
+    "landingCtaDashboard": "パネルを開く",
+    "landingHeroPrivacy": "初期設定は端末内のプライバシー。必要なときだけアカウントと同期。",
+    "landingProblemHeadline": "境界の合意をその場しのぎにしない。",
+    "landingProblemBody": "散らばったリストやメッセージは不安を生みます。共有できる構造で同意を明確に、見直しやすく。",
+    "landingFeaturesHeadline": "できること",
+    "landingFeaturesLead": "記入から大切な人との共有まで——自分のペースで。",
+    "landingFeatureLimitsTitle": "境界と欲望を整理",
+    "landingFeatureLimitsBody": "実践を明確に：はい・たぶん・いいえ。会話が変われば見直せます。",
+    "landingFeaturePrivacyTitle": "プライバシーはあなた次第",
+    "landingFeaturePrivacyBody": "データは端末またはアカウントで保護。ローカルのままか同期するかを選べます。",
+    "landingFeatureExportTitle": "書き出しと共有",
+    "landingFeatureExportBody": "コピーをダウンロードするか安全なリンクを作り、信頼できる人と期待を合わせます。",
+    "landingFinalHeadline": "チェックリストから始めよう",
+    "landingFinalBody": "無理は不要。今すぐ端末で試すか、後で同期するためにアカウントを作成。"
+  }
+}

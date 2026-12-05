@@ -1,0 +1,158 @@
+<article class="landing" data-testid="landing-page">
+  <section class="landing-hero" aria-labelledby="landing-hero-title">
+    <div
+      class="landing-hero__media"
+      [class.landing-media--fallback]="isMediaFailed('hero')"
+      aria-hidden="true"
+    >
+      @if (!isMediaFailed('hero')) {
+        <img
+          class="landing-hero__img"
+          [src]="media.hero"
+          alt=""
+          decoding="async"
+          fetchpriority="high"
+          (error)="onMediaError('hero')"
+        />
+      }
+      <div class="landing-hero__overlay"></div>
+    </div>
+
+    <div class="landing-hero__content landing-reveal">
+      <p class="landing-hero__brand">{{ 'title' | schemaTranslate: 'ui' }}</p>
+      <h1 id="landing-hero-title" class="landing-hero__title">
+        {{ 'landingHeroHeadline' | schemaTranslate: 'ui' }}
+      </h1>
+      <p class="landing-hero__sub">{{ 'landingHeroSub' | schemaTranslate: 'ui' }}</p>
+      <div class="landing-hero__ctas">
+        <a
+          class="landing-btn landing-btn--primary"
+          [routerLink]="signUpRoute"
+          data-testid="landing-cta-signup"
+        >
+          {{ 'landingCtaSignUp' | schemaTranslate: 'ui' }}
+        </a>
+        <a
+          class="landing-btn landing-btn--ghost"
+          [routerLink]="checklistRoute"
+          data-testid="landing-cta-checklist"
+        >
+          {{ 'landingCtaChecklist' | schemaTranslate: 'ui' }}
+        </a>
+      </div>
+      <p class="landing-hero__privacy">{{ 'landingHeroPrivacy' | schemaTranslate: 'ui' }}</p>
+    </div>
+  </section>
+
+  <section class="landing-section landing-problem" aria-labelledby="landing-problem-title">
+    <div class="landing-section__inner landing-problem__grid">
+      <div
+        class="landing-media landing-problem__visual"
+        [class.landing-media--fallback]="isMediaFailed('problem')"
+      >
+        @if (!isMediaFailed('problem')) {
+          <img
+            [src]="media.problem"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            (error)="onMediaError('problem')"
+          />
+        }
+      </div>
+      <div class="landing-problem__copy landing-reveal">
+        <h2 id="landing-problem-title" class="landing-section__title">
+          {{ 'landingProblemHeadline' | schemaTranslate: 'ui' }}
+        </h2>
+        <p class="landing-section__lead">
+          {{ 'landingProblemBody' | schemaTranslate: 'ui' }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section landing-features" aria-labelledby="landing-features-title">
+    <div class="landing-section__inner">
+      <header class="landing-features__header landing-reveal">
+        <h2 id="landing-features-title" class="landing-section__title">
+          {{ 'landingFeaturesHeadline' | schemaTranslate: 'ui' }}
+        </h2>
+        <p class="landing-section__lead">
+          {{ 'landingFeaturesLead' | schemaTranslate: 'ui' }}
+        </p>
+      </header>
+
+      <ul class="landing-features__list">
+        <li class="landing-feature landing-reveal">
+          <span class="landing-feature__icon" aria-hidden="true">
+            <i class="fa-solid fa-sliders"></i>
+          </span>
+          <h3 class="landing-feature__title">
+            {{ 'landingFeatureLimitsTitle' | schemaTranslate: 'ui' }}
+          </h3>
+          <p class="landing-feature__body">
+            {{ 'landingFeatureLimitsBody' | schemaTranslate: 'ui' }}
+          </p>
+        </li>
+        <li class="landing-feature landing-reveal">
+          <div
+            class="landing-media landing-feature__media"
+            [class.landing-media--fallback]="isMediaFailed('featurePrivacy')"
+          >
+            @if (!isMediaFailed('featurePrivacy')) {
+              <img
+                [src]="media.featurePrivacy"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                (error)="onMediaError('featurePrivacy')"
+              />
+            }
+          </div>
+          <h3 class="landing-feature__title">
+            {{ 'landingFeaturePrivacyTitle' | schemaTranslate: 'ui' }}
+          </h3>
+          <p class="landing-feature__body">
+            {{ 'landingFeaturePrivacyBody' | schemaTranslate: 'ui' }}
+          </p>
+        </li>
+        <li class="landing-feature landing-reveal">
+          <span class="landing-feature__icon" aria-hidden="true">
+            <i class="fa-solid fa-share-nodes"></i>
+          </span>
+          <h3 class="landing-feature__title">
+            {{ 'landingFeatureExportTitle' | schemaTranslate: 'ui' }}
+          </h3>
+          <p class="landing-feature__body">
+            {{ 'landingFeatureExportBody' | schemaTranslate: 'ui' }}
+          </p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="landing-section landing-cta" aria-labelledby="landing-cta-title">
+    <div class="landing-section__inner landing-cta__panel landing-reveal">
+      <h2 id="landing-cta-title" class="landing-section__title">
+        {{ 'landingFinalHeadline' | schemaTranslate: 'ui' }}
+      </h2>
+      <p class="landing-section__lead">{{ 'landingFinalBody' | schemaTranslate: 'ui' }}</p>
+      <div class="landing-hero__ctas">
+        <a
+          class="landing-btn landing-btn--primary"
+          [routerLink]="checklistRoute"
+          data-testid="landing-cta-final-checklist"
+        >
+          {{ 'landingCtaChecklist' | schemaTranslate: 'ui' }}
+        </a>
+        <a
+          class="landing-btn landing-btn--ghost"
+          [routerLink]="dashboardRoute"
+          data-testid="landing-cta-final-dashboard"
+        >
+          {{ 'landingCtaDashboard' | schemaTranslate: 'ui' }}
+        </a>
+      </div>
+    </div>
+  </section>
+</article>

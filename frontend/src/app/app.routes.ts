@@ -5,7 +5,8 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    redirectTo: APP_ROUTE_SEGMENTS.dashboard,
+    loadChildren: () =>
+      import('./features/landing/landing.routes').then((m) => m.LANDING_ROUTES),
   },
   {
     path: APP_ROUTE_SEGMENTS.dashboard,
@@ -63,6 +64,6 @@ export const routes: Routes = [
   },
   {
     path: '**',
-    redirectTo: APP_ROUTE_SEGMENTS.dashboard,
+    redirectTo: '',
   },
 ];

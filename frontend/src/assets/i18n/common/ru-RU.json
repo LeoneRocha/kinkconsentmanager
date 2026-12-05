@@ -117,7 +117,8 @@
     "footerColProduct": "Продукт",
     "footerColAccount": "Аккаунт",
     "footerColSupport": "Поддержка",
-    "footerColLegal": "Правовая информация"
+    "footerColLegal": "Правовая информация",
+    "navHome": "Главная"
   },
   "roles": {
     "giving_receiving": {

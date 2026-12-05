@@ -13,6 +13,7 @@ import { EXPORT_PAGE_ROUTES } from '../../features/export/pages/export-page';
 import { HELP_PAGE_ROUTES } from '../../features/info/pages/help-page';
 import { PRIVACY_PAGE_ROUTES } from '../../features/info/pages/privacy-page';
 import { TERMS_PAGE_ROUTES } from '../../features/info/pages/terms-page';
+import { LANDING_ROUTES } from '../../features/landing/landing.routes';
 import {
   APP_ROUTE_COMMANDS,
   APP_ROUTE_SEGMENTS,
@@ -24,6 +25,7 @@ describe('app-routes.config', () => {
   // Cenário: Consistência entre catálogo global de rotas, rotas raiz e sub-rotas aninhadas em checklist.
   // Objetivo: Garantir que cada página possua seu arquivo de rotas próprio composto nas features e com exportação sob `/checklist/export`.
   it('should align global route segments, URLs, navigation commands, and nested checklist/export routes', () => {
+    expect(APP_ROUTE_URLS.landing).toBe('/');
     expect(APP_ROUTE_URLS.dashboard).toBe('/dashboard');
     expect(APP_ROUTE_URLS.signin).toBe('/signin');
     expect(APP_ROUTE_URLS.signUp).toBe('/sign_up');
@@ -32,6 +34,7 @@ describe('app-routes.config', () => {
     expect(APP_ROUTE_URLS.checklistExport).toBe('/checklist/export');
     expect(APP_ROUTE_URLS.export).toBe('/checklist/export');
 
+    expect(APP_ROUTE_COMMANDS.landing).toEqual(['/']);
     expect(APP_ROUTE_COMMANDS.dashboard).toEqual(['/dashboard']);
     expect(APP_ROUTE_COMMANDS.signin).toEqual(['/signin']);
     expect(APP_ROUTE_COMMANDS.signUp).toEqual(['/sign_up']);
@@ -54,8 +57,10 @@ describe('app-routes.config', () => {
       APP_ROUTE_SEGMENTS.terms,
       '**',
     ]);
-    expect(routes[0]?.redirectTo).toBe(APP_ROUTE_SEGMENTS.dashboard);
-    expect(routes[11]?.redirectTo).toBe(APP_ROUTE_SEGMENTS.dashboard);
+    expect(typeof routes[0]?.loadChildren).toBe('function');
+    expect(routes[0]?.pathMatch).toBe('full');
+    expect(routes[11]?.redirectTo).toBe('');
+    expect(LANDING_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.landing);
 
     expect(APP_ROUTE_URLS.help).toBe('/help');
     expect(APP_ROUTE_URLS.privacy).toBe('/privacy');

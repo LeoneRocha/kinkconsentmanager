@@ -46,6 +46,7 @@ describe('App', () => {
       ui: {
         title: 'Kink Consent Manager',
         navDashboard: 'Dashboard',
+        navHome: 'Início',
         navChecklist: 'Checklist',
         navExport: 'Exportar',
         privacyNotice: 'Privacidade local: seus dados permanecem exclusivamente no seu navegador.',
@@ -127,9 +128,7 @@ describe('App', () => {
 
     const el = fixture.nativeElement as HTMLElement;
     const brandLink = el.querySelector<HTMLAnchorElement>('a.app-shell__brand');
-    expect(brandLink?.getAttribute('href')).toBe('/dashboard');
-    expect(el.querySelector('header nav')).toBeNull();
-    expect(el.querySelector('footer nav.app-shell__footer-nav')).toBeNull();
+    expect(brandLink?.getAttribute('href')).toBe('/');
     expect(el.querySelector('[data-testid="header-info-btn"]')).not.toBeNull();
     expect(el.querySelector('.app-shell__utilities')).not.toBeNull();
   });
@@ -169,8 +168,9 @@ describe('App', () => {
       'terms',
       '**',
     ]);
-    expect(routes[0]?.redirectTo).toBe('dashboard');
-    expect(routes[routes.length - 1]?.redirectTo).toBe('dashboard');
+    expect(typeof routes[0]?.loadChildren).toBe('function');
+    expect(routes[0]?.pathMatch).toBe('full');
+    expect(routes[routes.length - 1]?.redirectTo).toBe('');
   });
 
   // Cenário: Seleção do tema sóbrio e escuro via menu de temas da barra superior.
@@ -286,11 +286,11 @@ describe('App', () => {
   });
 
   // Cenário: Clique no título `.app-shell__brand-title` no shell principal após navegação para `/checklist`.
-  // Objetivo: Garantir que o roteador retorne imediatamente à rota `/dashboard`.
-  it('should navigate back to /dashboard when clicking app-shell__brand-title from another route', async () => {
+  // Objetivo: Garantir que o roteador retorne imediatamente à rota `/`.
+  it('should navigate back to / when clicking app-shell__brand-title from another route', async () => {
     const router = TestBed.inject(Router);
     router.resetConfig([
-      { path: 'dashboard', component: DummyShellRouteComponent },
+      { path: '', pathMatch: 'full', component: DummyShellRouteComponent },
       { path: 'checklist', component: DummyShellRouteComponent },
     ]);
 
@@ -305,6 +305,6 @@ describe('App', () => {
     brandTitle.click();
     await fixture.whenStable();
 
-    expect(router.url).toBe('/dashboard');
+    expect(router.url).toBe('/');
   });
 });

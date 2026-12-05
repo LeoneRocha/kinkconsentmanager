@@ -1,0 +1,22 @@
+{
+  "ui": {
+    "landingHeroHeadline": "Limites claros. Conversas mais leves.",
+    "landingHeroSub": "Organize desejos, limites e acordos num checklist privado — no dispositivo ou na sua conta.",
+    "landingCtaSignUp": "Criar conta",
+    "landingCtaChecklist": "Abrir checklist",
+    "landingCtaDashboard": "Abrir painel",
+    "landingHeroPrivacy": "Privacidade local por predefinição; sincronize na conta quando quiser.",
+    "landingProblemHeadline": "Combinar limites não deveria ser improvisado.",
+    "landingProblemBody": "Listas soltas e mensagens espalhadas geram dúvida. Uma estrutura partilhada deixa o consentimento explícito e revisável.",
+    "landingFeaturesHeadline": "O que pode fazer",
+    "landingFeaturesLead": "Do preenchimento à troca com quem importa — ao seu ritmo.",
+    "landingFeatureLimitsTitle": "Mapear limites e desejos",
+    "landingFeatureLimitsBody": "Preencha práticas com clareza: o que é sim, talvez ou não — e reveja quando a conversa mudar.",
+    "landingFeaturePrivacyTitle": "Privacidade sob o seu controlo",
+    "landingFeaturePrivacyBody": "Dados protegidos no dispositivo ou na conta. Você escolhe o que fica local e o que sincroniza.",
+    "landingFeatureExportTitle": "Exportar e partilhar",
+    "landingFeatureExportBody": "Descarregue uma cópia ou gere uma ligação segura para alinhar expectativas com quem confia.",
+    "landingFinalHeadline": "Comece pelo checklist",
+    "landingFinalBody": "Sem pressão: explore no dispositivo agora ou crie uma conta para sincronizar depois."
+  }
+}

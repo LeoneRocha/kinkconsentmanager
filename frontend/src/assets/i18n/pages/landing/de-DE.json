@@ -1,0 +1,22 @@
+{
+  "ui": {
+    "landingHeroHeadline": "Klare Grenzen. Leichtere Gespräche.",
+    "landingHeroSub": "Organisiere Wünsche, Grenzen und Vereinbarungen in einer privaten Checkliste — auf dem Gerät oder im Konto.",
+    "landingCtaSignUp": "Konto erstellen",
+    "landingCtaChecklist": "Checkliste öffnen",
+    "landingCtaDashboard": "Übersicht öffnen",
+    "landingHeroPrivacy": "Lokale Privatsphäre standardmäßig; synchronisiere im Konto, wenn du willst.",
+    "landingProblemHeadline": "Grenzen abstimmen sollte nicht improvisiert sein.",
+    "landingProblemBody": "Lose Listen und verstreute Nachrichten erzeugen Zweifel. Eine gemeinsame Struktur macht Zustimmung explizit und überprüfbar.",
+    "landingFeaturesHeadline": "Was du tun kannst",
+    "landingFeaturesLead": "Vom Ausfüllen bis zum Teilen mit wichtigen Menschen — in deinem Tempo.",
+    "landingFeatureLimitsTitle": "Grenzen und Wünsche erfassen",
+    "landingFeatureLimitsBody": "Markiere Praktiken klar: ja, vielleicht oder nein — und überarbeite, wenn sich das Gespräch ändert.",
+    "landingFeaturePrivacyTitle": "Privatsphäre unter deiner Kontrolle",
+    "landingFeaturePrivacyBody": "Daten bleiben auf dem Gerät oder im Konto geschützt. Du entscheidest, was lokal bleibt und was synchronisiert.",
+    "landingFeatureExportTitle": "Exportieren und teilen",
+    "landingFeatureExportBody": "Lade eine Kopie herunter oder erstelle einen sicheren Link, um Erwartungen mit Vertrauten abzustimmen.",
+    "landingFinalHeadline": "Starte mit der Checkliste",
+    "landingFinalBody": "Kein Druck: jetzt auf dem Gerät erkunden oder später mit einem Konto synchronisieren."
+  }
+}

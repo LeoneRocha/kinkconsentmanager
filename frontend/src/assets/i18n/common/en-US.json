@@ -108,7 +108,7 @@
     "footerTermsLink": "Terms",
     "a11yReadIcons": "Enable reading",
     "a11yReadIconsHint": "Shows listen icons on blocks, sections, and items. Clean layout when off.",
-    "navPanel": "Home",
+    "navPanel": "Dashboard",
     "navHelp": "Help",
     "navSignIn": "Log in",
     "navSignUp": "Create account",
@@ -117,7 +117,8 @@
     "footerColProduct": "Product",
     "footerColAccount": "Account",
     "footerColSupport": "Support",
-    "footerColLegal": "Legal"
+    "footerColLegal": "Legal",
+    "navHome": "Home"
   },
   "roles": {
     "giving_receiving": {

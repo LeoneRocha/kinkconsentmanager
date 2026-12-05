@@ -1,0 +1,22 @@
+{
+  "ui": {
+    "landingHeroHeadline": "Clear limits. Easier conversations.",
+    "landingHeroSub": "Organize desires, limits, and agreements in a private checklist — on device or in your account.",
+    "landingCtaSignUp": "Create account",
+    "landingCtaChecklist": "Open checklist",
+    "landingCtaDashboard": "Open dashboard",
+    "landingHeroPrivacy": "Local privacy by default; sync to your account when you want.",
+    "landingProblemHeadline": "Agreeing on limits should not be improvised.",
+    "landingProblemBody": "Loose lists and scattered messages create doubt. A shared structure keeps consent explicit and reviewable.",
+    "landingFeaturesHeadline": "What you can do",
+    "landingFeaturesLead": "From filling in answers to sharing with people who matter — at your pace.",
+    "landingFeatureLimitsTitle": "Map limits and desires",
+    "landingFeatureLimitsBody": "Mark practices clearly: yes, maybe, or no — and revisit when the conversation changes.",
+    "landingFeaturePrivacyTitle": "Privacy under your control",
+    "landingFeaturePrivacyBody": "Data stays protected on device or in your account. You choose what stays local and what syncs.",
+    "landingFeatureExportTitle": "Export and share",
+    "landingFeatureExportBody": "Download a copy or create a secure link to align expectations with people you trust.",
+    "landingFinalHeadline": "Start with the checklist",
+    "landingFinalBody": "No pressure: explore on device now, or create an account to sync later."
+  }
+}

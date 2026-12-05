@@ -1,0 +1,22 @@
+{
+  "ui": {
+    "landingHeroHeadline": "清晰界限，轻松对话。",
+    "landingHeroSub": "在私密清单中整理欲望、界限与约定——可保存在本机或账户中。",
+    "landingCtaSignUp": "创建账户",
+    "landingCtaChecklist": "打开清单",
+    "landingCtaDashboard": "打开面板",
+    "landingHeroPrivacy": "默认本地隐私；需要时再同步到账户。",
+    "landingProblemHeadline": "约定界限不该靠临时发挥。",
+    "landingProblemBody": "零散列表和分散消息会带来疑虑。共享结构让同意更明确、可复盘。",
+    "landingFeaturesHeadline": "你可以做什么",
+    "landingFeaturesLead": "从填写到与重要的人分享——按你的节奏。",
+    "landingFeatureLimitsTitle": "梳理界限与愿望",
+    "landingFeatureLimitsBody": "清晰标记实践：可以、或许或不可以——对话变化时再修订。",
+    "landingFeaturePrivacyTitle": "隐私由你掌控",
+    "landingFeaturePrivacyBody": "数据在本机或账户中受保护。你决定哪些留在本地、哪些同步。",
+    "landingFeatureExportTitle": "导出与分享",
+    "landingFeatureExportBody": "下载副本或生成安全链接，与信任的人对齐期望。",
+    "landingFinalHeadline": "从清单开始",
+    "landingFinalBody": "没有压力：先在本机探索，或创建账户稍后同步。"
+  }
+}

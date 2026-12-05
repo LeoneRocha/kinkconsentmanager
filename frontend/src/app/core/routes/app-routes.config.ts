@@ -3,6 +3,7 @@
  * Mantido livre de imports de componentes para preservar 100% do lazy loading dos módulos.
  */
 export const APP_ROUTE_SEGMENTS = {
+  landing: '',
   dashboard: 'dashboard',
   signin: 'signin',
   signUp: 'sign_up',
@@ -21,6 +22,7 @@ export const APP_ROUTE_SEGMENTS = {
 } as const;
 
 export const APP_ROUTE_URLS = {
+  landing: '/',
   dashboard: `/${APP_ROUTE_SEGMENTS.dashboard}`,
   signin: `/${APP_ROUTE_SEGMENTS.signin}`,
   signUp: `/${APP_ROUTE_SEGMENTS.signUp}`,
@@ -38,6 +40,7 @@ export const APP_ROUTE_URLS = {
 } as const;
 
 export const APP_ROUTE_COMMANDS = {
+  landing: [APP_ROUTE_URLS.landing] as readonly string[],
   dashboard: [APP_ROUTE_URLS.dashboard] as readonly string[],
   signin: [APP_ROUTE_URLS.signin] as readonly string[],
   signUp: [APP_ROUTE_URLS.signUp] as readonly string[],
@@ -61,6 +64,7 @@ export const APP_ROUTE_COMMANDS = {
 } as const;
 
 export const APP_ROUTE_TITLES = {
+  landing: 'Kink Consent Manager — Apresentação',
   dashboard: 'Kink Consent Manager — Painel Inicial',
   signin: 'Entrar — Kink Consent Manager',
   signUp: 'Criar conta — Kink Consent Manager',

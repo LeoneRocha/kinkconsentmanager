@@ -56,6 +56,7 @@ describe('AppHeaderComponent', () => {
       ui: {
         title: 'Kink Consent Manager',
         navDashboard: 'Dashboard',
+        navHome: 'Início',
         navPanel: 'Painel',
         navChecklist: 'Checklist',
         navHelp: 'Ajuda',
@@ -122,14 +123,14 @@ describe('AppHeaderComponent', () => {
     jest.restoreAllMocks();
   });
 
-  it('should render brand link pointing to /dashboard and utility controls', async () => {
+  it('should render brand link pointing to / and utility controls', async () => {
     const fixture = TestBed.createComponent(AppHeaderComponent);
     fixture.detectChanges();
     await fixture.whenStable();
 
     const el = fixture.nativeElement as HTMLElement;
     const brandLink = el.querySelector<HTMLAnchorElement>('a.app-shell__brand');
-    expect(brandLink?.getAttribute('href')).toBe('/dashboard');
+    expect(brandLink?.getAttribute('href')).toBe('/');
     expect(brandLink?.getAttribute('title')).toContain('Kink Consent Manager');
     const brandImg = el.querySelector<HTMLImageElement>('img.app-shell__brand-icon');
     expect(brandImg?.getAttribute('alt')).toBe('Kink Consent Manager');
@@ -138,9 +139,10 @@ describe('AppHeaderComponent', () => {
       'Kink Consent Manager',
     );
     expect(el.querySelector('.app-shell__brand-title')?.getAttribute('title')).toBe(
-      'Kink Consent Manager — Dashboard',
+      'Kink Consent Manager — Início',
     );
     expect(el.querySelector('.app-shell__lang-pill')?.textContent?.trim()).toBe('BR');
+    expect(el.querySelector('[data-testid="header-nav-home"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="header-nav-dashboard"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="header-nav-checklist"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="header-nav-help"]')).not.toBeNull();
@@ -150,8 +152,8 @@ describe('AppHeaderComponent', () => {
   });
 
   // Cenário: Clique direto no título `.app-shell__brand-title` estando em outra rota e com menu aberto.
-  // Objetivo: Garantir que o clique navegue para `/dashboard` e feche popovers abertos do cabeçalho.
-  it('should navigate to /dashboard and close open popovers when clicking app-shell__brand-title', async () => {
+  // Objetivo: Garantir que o clique navegue para `/` e feche popovers abertos do cabeçalho.
+  it('should navigate to / and close open popovers when clicking app-shell__brand-title', async () => {
     const fixture = TestBed.createComponent(AppHeaderComponent);
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/checklist');
@@ -171,7 +173,7 @@ describe('AppHeaderComponent', () => {
     brandTitle.click();
     await fixture.whenStable();
 
-    expect(router.url).toBe('/dashboard');
+    expect(router.url).toBe('/');
     expect(fixture.nativeElement.querySelector('.app-shell__popover--menu')).toBeNull();
   });
 

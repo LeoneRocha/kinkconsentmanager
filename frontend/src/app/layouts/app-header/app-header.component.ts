@@ -30,7 +30,7 @@ export class AppHeaderComponent {
   private readonly auth = inject(AuthService);
   private readonly utilities = viewChild(HeaderUtilitiesComponent);
 
-  protected readonly dashboardRoute = APP_ROUTE_COMMANDS.dashboard;
+  protected readonly homeRoute = APP_ROUTE_COMMANDS.landing;
   protected readonly mobileNavOpen = signal(false);
 
   protected readonly isAuthenticated = computed<boolean>(() => this.auth.user() !== null);
@@ -53,7 +53,7 @@ export class AppHeaderComponent {
     this.mobileNavOpen.set(false);
   }
 
-  protected onNavigateToDashboard(event: MouseEvent): void {
+  protected onNavigateHome(event: MouseEvent): void {
     this.utilities()?.closePopovers();
     this.closeMobileNav();
     if (
@@ -64,7 +64,7 @@ export class AppHeaderComponent {
       !event.altKey
     ) {
       event.preventDefault();
-      void this.router.navigate(this.dashboardRoute);
+      void this.router.navigate(this.homeRoute);
     }
   }
 }

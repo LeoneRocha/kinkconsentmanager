@@ -12,7 +12,7 @@
             [attr.data-testid]="item.testId"
             [routerLink]="item.route"
             routerLinkActive="shell-nav__link--active"
-            [routerLinkActiveOptions]="{ exact: item.id === 'dashboard' }"
+            [routerLinkActiveOptions]="{ exact: item.id === 'home' }"
             [attr.title]="item.labelKey | schemaTranslate: 'ui'"
             (click)="onNavigate()"
           >

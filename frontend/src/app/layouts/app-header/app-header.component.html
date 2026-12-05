@@ -23,14 +23,14 @@
 
       <a
         class="app-shell__brand"
-        [routerLink]="dashboardRoute"
+        [routerLink]="homeRoute"
         [attr.aria-label]="
-          ('title' | schemaTranslate: 'ui') + ' — ' + ('navDashboard' | schemaTranslate: 'ui')
+          ('title' | schemaTranslate: 'ui') + ' — ' + ('navHome' | schemaTranslate: 'ui')
         "
         [attr.title]="
-          ('title' | schemaTranslate: 'ui') + ' — ' + ('navDashboard' | schemaTranslate: 'ui')
+          ('title' | schemaTranslate: 'ui') + ' — ' + ('navHome' | schemaTranslate: 'ui')
         "
-        (click)="onNavigateToDashboard($event)"
+        (click)="onNavigateHome($event)"
       >
         <span class="app-shell__brand-badge">
           <img
@@ -45,7 +45,7 @@
         <span
           class="app-shell__brand-title"
           [attr.title]="
-            ('title' | schemaTranslate: 'ui') + ' — ' + ('navDashboard' | schemaTranslate: 'ui')
+            ('title' | schemaTranslate: 'ui') + ' — ' + ('navHome' | schemaTranslate: 'ui')
           "
         >
           {{ 'title' | schemaTranslate: 'ui' }}
