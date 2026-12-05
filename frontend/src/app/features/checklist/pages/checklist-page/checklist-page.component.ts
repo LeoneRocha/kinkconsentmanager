@@ -94,7 +94,12 @@ export class ChecklistPageComponent implements OnInit {
   private readonly isLoading = signal<boolean>(true);
   protected readonly loadError = signal<boolean>(false);
   private readonly reviewStepActive = signal<boolean>(false);
+  /** Painel de revisão sobre o modo atual (não troca o viewMode). */
+  protected readonly reviewPanelActive = signal<boolean>(false);
   private wasChecklistComplete = false;
+  /** Evita reabrir a revisão final enquanto o usuário navega o stepper nesta sessão de modo. */
+  private hasStepperUserNavigated = false;
+  private stepperSessionMode: ChecklistViewMode | null = null;
   protected readonly emptyInvalidStepIds: ReadonlySet<string> = new Set();
 
   protected readonly schema = this.checklistState.schema;
@@ -222,6 +227,7 @@ export class ChecklistPageComponent implements OnInit {
   protected readonly stepperLabels = computed<ChecklistStepperLabels>(() => {
     this.i18n.currentLang();
     return {
+      modeTitle: this.translateWithFallback('stepperMode', 'Guiado (Passos)'),
       stepLabel: this.translateWithFallback('stepLabel', 'Passo'),
       stepOfLabel: this.translateWithFallback('stepOfLabel', 'de'),
       prevStep: this.translateWithFallback('prevStep', 'Passo Anterior'),
@@ -405,6 +411,32 @@ export class ChecklistPageComponent implements OnInit {
         this.wasChecklistComplete = false;
       }
     });
+
+    // Importado/online já 100% no modo guiado → abre a tela final de conclusão/revisão.
+    effect(() => {
+      const mode = this.viewMode();
+      const complete = this.isChecklistComplete();
+      const groups = this.filteredGroups();
+
+      if (mode !== this.stepperSessionMode) {
+        this.stepperSessionMode = mode;
+        this.hasStepperUserNavigated = false;
+      }
+
+      if (mode !== 'stepper' || groups.length === 0 || !complete) {
+        return;
+      }
+
+      if (
+        !untracked(() => this.hasStepperUserNavigated) &&
+        !untracked(() => this.reviewStepActive())
+      ) {
+        untracked(() => {
+          this.reviewStepActive.set(true);
+          this.checklistState.setActiveCategory(groups.length - 1);
+        });
+      }
+    });
   }
 
   ngOnInit(): void {
@@ -464,7 +496,9 @@ export class ChecklistPageComponent implements OnInit {
   }
 
   protected onViewModeChange(mode: ChecklistViewMode): void {
+    this.hasStepperUserNavigated = false;
     this.reviewStepActive.set(false);
+    this.reviewPanelActive.set(false);
     this.checklistState.setViewMode(mode);
     this.telemetry.trackEvent('checklist_mode_selected', { mode, source: 'toolbar' });
   }
@@ -476,14 +510,29 @@ export class ChecklistPageComponent implements OnInit {
     if (this.searchQuery().trim().length > 0) {
       this.checklistState.setSearchQuery('');
     }
-    this.checklistState.setViewMode('stepper');
-    this.reviewStepActive.set(true);
     this.telemetry.trackEvent('checklist_review_opened', {
       answeredCount: this.answeredCount(),
       totalCount: this.totalCount(),
+      viewMode: this.viewMode(),
     });
     this.accessibility.announce(this.stepperLabels().reviewTitle, false);
     this.scrollToContentTop();
+
+    // Revisão não é um modo: permanece no viewMode atual e só abre o painel de revisão.
+    if (this.viewMode() === 'stepper') {
+      this.reviewPanelActive.set(false);
+      this.reviewStepActive.set(true);
+      setTimeout(() => this.stepperRef()?.openReviewDetail());
+      return;
+    }
+
+    this.reviewPanelActive.set(true);
+  }
+
+  protected onReviewPanelStepChange(stepIndex: number): void {
+    if (stepIndex < this.filteredGroups().length) {
+      this.reviewPanelActive.set(false);
+    }
   }
 
   protected onBackToModeSelector(): void {
@@ -491,16 +540,21 @@ export class ChecklistPageComponent implements OnInit {
   }
 
   protected onSearchQueryChange(query: string): void {
+    this.hasStepperUserNavigated = true;
     this.reviewStepActive.set(false);
+    this.reviewPanelActive.set(false);
     this.checklistState.setSearchQuery(query);
   }
 
   protected onOnlyUnansweredChange(enabled: boolean): void {
+    this.hasStepperUserNavigated = true;
     this.reviewStepActive.set(false);
+    this.reviewPanelActive.set(false);
     this.checklistState.setOnlyUnanswered(enabled);
   }
 
   protected onActiveStepChange(stepIndex: number): void {
+    this.hasStepperUserNavigated = true;
     const groups = this.filteredGroups();
     if (groups.length > 0 && stepIndex >= groups.length) {
       this.reviewStepActive.set(true);
@@ -576,7 +630,9 @@ export class ChecklistPageComponent implements OnInit {
           return;
         }
         const clearedCount = this.checklistState.answeredItemsCount();
+        this.hasStepperUserNavigated = false;
         this.reviewStepActive.set(false);
+        this.reviewPanelActive.set(false);
         this.checklistState.resetAllAnswers();
         void this.autosave.clearAutosave();
         this.telemetry.trackEvent('checklist_cleared', { answeredCount: clearedCount });

@@ -89,12 +89,20 @@ describe('ChecklistStepperComponent', () => {
     groups?: readonly GroupDefinition[];
     activeStep?: number;
     answers?: Readonly<Record<string, ItemResponseValue>>;
+    answeredCount?: number;
+    totalCount?: number;
   }): Promise<void> => {
     fixture.componentRef.setInput('groups', overrides?.groups ?? MOCK_GROUPS);
     fixture.componentRef.setInput('scales', MOCK_SCALES);
     fixture.componentRef.setInput('answers', overrides?.answers ?? {});
     fixture.componentRef.setInput('activeStep', overrides?.activeStep ?? 0);
     fixture.componentRef.setInput('texts', MOCK_TEXTS);
+    if (overrides?.answeredCount !== undefined) {
+      fixture.componentRef.setInput('answeredCount', overrides.answeredCount);
+    }
+    if (overrides?.totalCount !== undefined) {
+      fixture.componentRef.setInput('totalCount', overrides.totalCount);
+    }
     await fixture.whenStable();
   };
 
@@ -177,12 +185,13 @@ describe('ChecklistStepperComponent', () => {
     expect(emittedSteps).toEqual([1, 2]);
   });
 
-  // Cenário: Entrada no passo final de Revisão Final.
-  // Objetivo: Exibir todas as categorias em accordion expandido por padrão e exigir tudo preenchido para habilitar Finalizar.
-  it('should display all categories expanded in accordion on the final review step and enable finish in green only when completed', async () => {
+  // Cenário: Passo final com checklist incompleto.
+  // Objetivo: Mostrar revisão em acordeão expandido e manter Finalizar desabilitado até completar.
+  it('should display expanded review accordion when final step is incomplete and enable finish only when completed', async () => {
     await setBaseInputs({ activeStep: 2 });
 
     const hostEl = fixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelector('.stepper__panel--completion')).toBeNull();
     expect(hostEl.querySelector('mat-accordion')).not.toBeNull();
 
     expect(hostEl.querySelector('.stepper__expand-all-btn')).toBeNull();
@@ -229,6 +238,8 @@ describe('ChecklistStepperComponent', () => {
         item_rope: { primaryScale: 'enjoy' },
       },
     });
+    // Já na revisão detalhada: permanece no acordeão e habilita finalizar.
+    expect(hostEl.querySelector('.stepper__panel--review')).not.toBeNull();
     expect(finishBtn.disabled).toBe(false);
     expect(finishBtn.classList.contains('stepper__ready-btn')).toBe(true);
 
@@ -236,6 +247,35 @@ describe('ChecklistStepperComponent', () => {
     component.finishChecklist.subscribe(finishSpy);
     finishBtn.click();
     expect(finishSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should open completion screen with review and export actions when final step is already complete', async () => {
+    await setBaseInputs({
+      activeStep: 2,
+      answeredCount: 2,
+      totalCount: 2,
+      answers: {
+        item_safeword: { selectedOption: 'opt_traffic' },
+        item_rope: { primaryScale: 'enjoy' },
+      },
+    });
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelector('.stepper__panel--completion')).not.toBeNull();
+    expect(hostEl.querySelector('.stepper__completion-title')?.textContent?.trim()).toBe(
+      'Guiado (Passos)',
+    );
+    expect(hostEl.querySelector('.stepper__completion-counter')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      '2 / 2',
+    );
+    expect(hostEl.querySelector('mat-accordion')).toBeNull();
+    expect(hostEl.textContent).toContain('Checklist concluído!');
+    expect(
+      hostEl.querySelector('app-completion-banner button[data-action="review-checklist"]'),
+    ).not.toBeNull();
+    expect(
+      hostEl.querySelector('app-completion-banner button[data-action="export-checklist"]'),
+    ).not.toBeNull();
   });
 
   // Cenário: Recolhimento e expansão da categoria do passo ativo no modo Guiado (Passos).

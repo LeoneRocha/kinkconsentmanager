@@ -130,33 +130,60 @@
         class="checklist-page__content"
         [attr.aria-label]="headerLabels().title"
       >
-        @switch (viewMode()) {
-          @case ('stepper') {
-            <app-checklist-stepper
-              [externalChromeHost]="true"
-              [groups]="filteredGroups()"
-              [scales]="activeSchema.scales"
-              [answers]="answers()"
-              [activeStep]="activeStepperStep()"
-              [texts]="texts"
-              [labels]="stepperLabels()"
-              [answeredCount]="answeredCount()"
-              [totalCount]="totalCount()"
-              [progressPercentage]="progressPercentage()"
-              [progressLabel]="progressBarLabels().progressLabel"
-              [completionTitle]="completionLabels().title"
-              [completionMessage]="completionLabels().message"
-              [exportLabel]="completionLabels().exportButton"
-              (activeStepChange)="onActiveStepChange($event)"
-              (answerChange)="onAnswerChange($event)"
-              (readItemAloud)="onReadItemAloud($event)"
-              (readGroupAloud)="onReadGroupAloud($event)"
-              (readTextAloud)="onReadTextAloud($event)"
-              (finishChecklist)="onFinishChecklist()"
-            />
-          }
+        @if (reviewPanelActive()) {
+          <app-checklist-stepper
+            [externalChromeHost]="true"
+            [preferReviewDetail]="true"
+            [groups]="filteredGroups()"
+            [scales]="activeSchema.scales"
+            [answers]="answers()"
+            [activeStep]="filteredGroups().length"
+            [texts]="texts"
+            [labels]="stepperLabels()"
+            [answeredCount]="answeredCount()"
+            [totalCount]="totalCount()"
+            [progressPercentage]="progressPercentage()"
+            [progressLabel]="progressBarLabels().progressLabel"
+            [completionTitle]="completionLabels().title"
+            [completionMessage]="completionLabels().message"
+            [reviewLabel]="completionLabels().reviewButton"
+            [exportLabel]="completionLabels().exportButton"
+            (activeStepChange)="onReviewPanelStepChange($event)"
+            (answerChange)="onAnswerChange($event)"
+            (readItemAloud)="onReadItemAloud($event)"
+            (readGroupAloud)="onReadGroupAloud($event)"
+            (readTextAloud)="onReadTextAloud($event)"
+            (finishChecklist)="onFinishChecklist()"
+          />
+        } @else {
+          @switch (viewMode()) {
+            @case ('stepper') {
+              <app-checklist-stepper
+                [externalChromeHost]="true"
+                [groups]="filteredGroups()"
+                [scales]="activeSchema.scales"
+                [answers]="answers()"
+                [activeStep]="activeStepperStep()"
+                [texts]="texts"
+                [labels]="stepperLabels()"
+                [answeredCount]="answeredCount()"
+                [totalCount]="totalCount()"
+                [progressPercentage]="progressPercentage()"
+                [progressLabel]="progressBarLabels().progressLabel"
+                [completionTitle]="completionLabels().title"
+                [completionMessage]="completionLabels().message"
+                [reviewLabel]="completionLabels().reviewButton"
+                [exportLabel]="completionLabels().exportButton"
+                (activeStepChange)="onActiveStepChange($event)"
+                (answerChange)="onAnswerChange($event)"
+                (readItemAloud)="onReadItemAloud($event)"
+                (readGroupAloud)="onReadGroupAloud($event)"
+                (readTextAloud)="onReadTextAloud($event)"
+                (finishChecklist)="onFinishChecklist()"
+              />
+            }
 
-          @case ('classic') {
+            @case ('classic') {
             <app-classic-kink-sheet
               [groups]="filteredGroups()"
               [scales]="activeSchema.scales"
@@ -234,6 +261,7 @@
               (reviewChecklist)="onReviewChecklist()"
               (finishChecklist)="onFinishChecklist()"
             />
+          }
           }
         }
       </section>

@@ -36,6 +36,7 @@ import {
 import { ChecklistStepRailComponent } from './checklist-step-rail.component';
 
 export interface ChecklistStepperLabels {
+  readonly modeTitle: string;
   readonly stepLabel: string;
   readonly stepOfLabel: string;
   readonly prevStep: string;
@@ -55,6 +56,7 @@ export interface ChecklistStepperLabels {
 }
 
 export const DEFAULT_CHECKLIST_STEPPER_LABELS: ChecklistStepperLabels = {
+  modeTitle: 'Guiado (Passos)',
   stepLabel: 'Passo',
   stepOfLabel: 'de',
   prevStep: 'Passo Anterior',
@@ -107,7 +109,10 @@ export class ChecklistStepperComponent {
   readonly completionMessage = input<string>(
     'Todas as questões visíveis foram respondidas. Você já pode revisar suas escolhas ou exportar seu resultado.',
   );
+  readonly reviewLabel = input<string>('Revisar respostas');
   readonly exportLabel = input<string>('Exportar');
+  /** When true on the final step, open the accordion review instead of the completion banner. */
+  readonly preferReviewDetail = input<boolean>(false);
 
   readonly activeStepChange = output<number>();
   readonly answerChange = output<{ itemId: string; patch: Partial<ItemResponseValue> }>();
@@ -120,6 +125,8 @@ export class ChecklistStepperComponent {
   protected readonly collapsedGroupIds = signal<ReadonlySet<string>>(new Set());
   protected readonly expandedReviewValues = signal<number[]>([]);
   protected readonly showIncompleteAlert = signal<boolean>(false);
+  /** When false on the final step and checklist is complete, show the quick-fill-like completion banner only. */
+  protected readonly showReviewDetail = signal<boolean>(false);
   private wasOnReviewStep = false;
 
   protected readonly reviewStepIndex = computed<number>(() => this.groups().length);
@@ -153,6 +160,10 @@ export class ChecklistStepperComponent {
     () => this.groups().length > 0 && this.groups().every((group) => this.isGroupCompleted(group)),
   );
 
+  protected readonly isShowingCompletionScreen = computed<boolean>(
+    () => this.isReviewStep() && this.areAllGroupsCompleted() && !this.showReviewDetail(),
+  );
+
   protected readonly areAllReviewPanelsExpanded = computed<boolean>(
     () => this.groups().length > 0 && this.expandedReviewValues().length >= this.groups().length,
   );
@@ -165,18 +176,33 @@ export class ChecklistStepperComponent {
     effect(() => {
       const groups = this.groups();
       const onReview = this.isReviewStep();
+      const complete = this.areAllGroupsCompleted();
 
-      if (onReview && !this.wasOnReviewStep) {
+      if (!onReview) {
         untracked(() => {
-          this.expandedReviewValues.set(groups.map((_, index) => index));
+          this.showReviewDetail.set(false);
+          this.expandedReviewValues.set([]);
         });
-      } else if (onReview) {
-        const current = untracked(() => this.expandedReviewValues());
-        if (current.length === 0 && groups.length > 0 && !this.wasOnReviewStep) {
-          untracked(() => {
+      } else if (!this.wasOnReviewStep) {
+        // Entrada no passo final: conclusão (100%), revisão forçada, ou acordeão se incompleto.
+        untracked(() => {
+          if (this.preferReviewDetail() || !complete) {
+            this.showReviewDetail.set(true);
             this.expandedReviewValues.set(groups.map((_, index) => index));
-          });
-        }
+          } else {
+            this.showReviewDetail.set(false);
+            this.expandedReviewValues.set([]);
+          }
+        });
+      } else if (this.preferReviewDetail() && !untracked(() => this.showReviewDetail())) {
+        untracked(() => this.openReviewDetail());
+      } else if (!complete && !untracked(() => this.showReviewDetail())) {
+        untracked(() => {
+          this.showReviewDetail.set(true);
+          if (groups.length > 0 && this.expandedReviewValues().length === 0) {
+            this.expandedReviewValues.set(groups.map((_, index) => index));
+          }
+        });
       }
 
       this.wasOnReviewStep = onReview;
@@ -263,13 +289,14 @@ export class ChecklistStepperComponent {
     }
 
     this.showIncompleteAlert.set(false);
-    if (clamped === groups.length) {
-      this.expandedReviewValues.set(groups.map((_, index) => index));
-    }
     this.activeStepChange.emit(clamped);
   }
 
   protected goPrevStep(): void {
+    if (this.isShowingCompletionScreen()) {
+      this.selectStep(this.groups().length - 1);
+      return;
+    }
     if (this.canGoPrev()) {
       this.selectStep(this.safeStep() - 1);
     }
@@ -284,6 +311,11 @@ export class ChecklistStepperComponent {
 
   goToReviewStep(): void {
     this.selectStep(this.reviewStepIndex());
+  }
+
+  openReviewDetail(): void {
+    this.showReviewDetail.set(true);
+    this.expandedReviewValues.set(this.groups().map((_, index) => index));
   }
 
   protected expandAllReviewPanels(): void {

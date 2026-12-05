@@ -212,6 +212,9 @@
   }
 
   &__extra {
+    display: block;
+    width: 100%;
+    min-width: 0;
     padding-top: 0.75rem;
     border-top: 1px solid v.$border-color;
 

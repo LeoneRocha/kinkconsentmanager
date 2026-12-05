@@ -67,6 +67,7 @@ const PT_BR_TRANSLATIONS = {
     subtitle: 'Checklist de Limites',
     languageLabel: 'Idioma',
     accordionMode: 'Guiado (Accordion)',
+    stepperMode: 'Guiado (Passos)',
     fullMode: 'Visão Completa',
     quickFillButton: 'Preenchimento Rápido',
     searchPlaceholder: 'Buscar prática...',
@@ -111,6 +112,11 @@ const PT_BR_TRANSLATIONS = {
     autosaveOnlineSavedNow: 'Preenchimento salvo on-line na sua conta.',
     autosaveOnlineDisabled: 'Salvamento automático (on-line) desativado',
     autosaveOnlineError: 'Não foi possível salvar on-line. Tente novamente.',
+    checklistCompletedTitle: 'Checklist concluído!',
+    checklistCompletedMessage:
+      'Todas as questões visíveis foram respondidas. Você já pode revisar suas escolhas ou exportar seu resultado.',
+    checklistCompletedReview: 'Revisar respostas',
+    checklistCompletedExport: 'Exportar',
   },
   scales: {
     hard_limit: 'Limite Rígido',
@@ -172,6 +178,11 @@ const EN_US_TRANSLATIONS = {
     loadingSchema: 'Loading...',
     privacyNotice: 'Local privacy.',
     legendTitle: 'Legend',
+    checklistCompletedTitle: 'Checklist complete!',
+    checklistCompletedMessage:
+      'All visible questions have been answered. You can review your choices or export your result now.',
+    checklistCompletedReview: 'Review responses',
+    checklistCompletedExport: 'Export',
     quickNavTitle: 'Categories',
     clearSelection: 'Clear selection',
     importJson: 'Import JSON',
@@ -467,7 +478,42 @@ describe('ChecklistPageComponent', () => {
     expect(checklistState.filteredGroups()[0].items[0].id).toBe('item_rope');
   });
 
-  it('should advance through stepper steps into expanded final review accordion and navigate to /checklist/export', async () => {
+  it('should open stepper completion screen (review/export) when loading an already completed checklist', async () => {
+    await createTestModule(() => of(MOCK_SCHEMA));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
+    checklistState.setItemAnswer('item_rope', {
+      primaryScale: 'enjoy',
+      secondaryScale: 'favorite',
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const hostEl = await startInMode('stepper');
+    expect(hostEl.querySelector('.stepper__panel--completion')).not.toBeNull();
+    expect(hostEl.querySelector('.stepper__panel--review')).toBeNull();
+    expect(hostEl.querySelector('mat-accordion')).toBeNull();
+    expect(hostEl.querySelector('.stepper__completion-title')?.textContent?.trim()).toBe(
+      'Guiado (Passos)',
+    );
+    expect(
+      hostEl.querySelector('.stepper__completion-counter')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('2 / 2');
+    expect(hostEl.textContent).toContain('Checklist concluído!');
+    expect(hostEl.textContent).toContain(
+      'Todas as questões visíveis foram respondidas. Você já pode revisar suas escolhas ou exportar seu resultado.',
+    );
+    expect(
+      hostEl.querySelector('app-completion-banner button[data-action="review-checklist"]'),
+    ).not.toBeNull();
+    expect(
+      hostEl.querySelector('app-completion-banner button[data-action="export-checklist"]'),
+    ).not.toBeNull();
+  });
+
+  it('should advance through stepper steps into completion screen, allow review accordion, and export', async () => {
     await createTestModule(() => of(MOCK_SCHEMA));
     const hostEl = await startInMode('stepper');
 
@@ -489,10 +535,19 @@ describe('ChecklistPageComponent', () => {
     expect(checklistState.activeCategoryIndex()).toBe(1);
     expect(navigateSpy).not.toHaveBeenCalled();
 
-    // Complete Step 2 -> Final Review Accordion (all panels expanded)
+    // Complete Step 2 -> completion screen (banner with Revisar / Exportar)
     checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
     await fixture.whenStable();
     hostEl.querySelector<HTMLButtonElement>('.stepper__next-btn')?.click();
+    await fixture.whenStable();
+    expect(hostEl.querySelector('.stepper__panel--completion')).not.toBeNull();
+    expect(hostEl.querySelector('.stepper__panel--review')).toBeNull();
+
+    hostEl
+      .querySelector<HTMLButtonElement>(
+        'app-completion-banner button[data-action="review-checklist"]',
+      )
+      ?.click();
     await fixture.whenStable();
     expect(hostEl.querySelector('.stepper__panel--review')).not.toBeNull();
     const expandedPanels = hostEl.querySelectorAll(
@@ -655,10 +710,13 @@ describe('ChecklistPageComponent', () => {
     );
     expect(reviewBtn).not.toBeNull();
 
-    // Clicking review switches to Stepper Final Review with completion banner inside the stepper panel body
+    // Clicking review keeps the current mode and only opens the review panel
     reviewBtn!.click();
     await fixture.whenStable();
-    expect(checklistState.viewMode()).toBe('stepper');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(checklistState.viewMode()).toBe('quick_fill');
+    expect(hostEl.querySelector('.stepper__panel--review')).not.toBeNull();
     expect(hostEl.querySelector('.stepper__panel--review app-completion-banner')).not.toBeNull();
     expect(
       hostEl.querySelector('app-completion-banner button[data-action="review-checklist"]'),

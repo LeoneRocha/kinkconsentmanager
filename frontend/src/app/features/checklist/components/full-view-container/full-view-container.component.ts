@@ -111,8 +111,31 @@ export class FullViewContainerComponent {
         return next;
       });
     }
+
+    // Espera o expand renderizar e compensa o sticky (header + categorias + progresso).
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => this.scrollGroupIntoView(groupId));
+    });
+  }
+
+  private scrollGroupIntoView(groupId: string): void {
     const target = this.document.getElementById(this.groupSectionId(groupId));
-    if (target && typeof target.scrollIntoView === 'function') {
+    if (!target) {
+      return;
+    }
+
+    const sticky = this.document.querySelector('.checklist-page__sticky-top');
+    const stickyBottom =
+      sticky instanceof HTMLElement ? sticky.getBoundingClientRect().bottom : 0;
+    const gap = 12;
+    const top = window.scrollY + target.getBoundingClientRect().top - stickyBottom - gap;
+
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      return;
+    }
+
+    if (typeof target.scrollIntoView === 'function') {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }

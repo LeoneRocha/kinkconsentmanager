@@ -194,6 +194,52 @@
           </div>
         </footer>
       </section>
+    } @else if (isShowingCompletionScreen()) {
+      <section
+        class="stepper__panel stepper__panel--completion"
+        role="tabpanel"
+        [attr.aria-label]="completionTitle()"
+      >
+        <header class="stepper__completion-header">
+          <h2 class="stepper__completion-title" [attr.title]="labels().modeTitle">
+            {{ labels().modeTitle }}
+          </h2>
+          @if (totalCount() > 0) {
+            <span
+              class="stepper__completion-counter"
+              [attr.title]="answeredCount() + ' / ' + totalCount()"
+            >
+              {{ answeredCount() }} / {{ totalCount() }}
+            </span>
+          }
+        </header>
+
+        <app-completion-banner
+          [title]="completionTitle()"
+          [message]="completionMessage()"
+          [secondaryActionLabel]="reviewLabel()"
+          [primaryActionLabel]="exportLabel()"
+          (secondaryAction)="openReviewDetail()"
+          (primaryAction)="finishChecklist.emit()"
+        />
+
+        <footer class="stepper__footer">
+          <button
+            mat-stroked-button
+            type="button"
+            class="stepper__prev-btn"
+            [attr.title]="labels().prevStep"
+            (click)="goPrevStep()"
+          >
+            <i
+              class="fa-solid fa-arrow-left"
+              [attr.title]="labels().prevStep"
+              aria-hidden="true"
+            ></i>
+            <span>{{ labels().prevStep }}</span>
+          </button>
+        </footer>
+      </section>
     } @else {
       <section
         class="stepper__panel stepper__panel--review"

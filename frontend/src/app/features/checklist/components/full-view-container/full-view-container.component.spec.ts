@@ -164,18 +164,34 @@ describe('FullViewContainerComponent', () => {
     expect(finishBtn!.classList.contains('full-view__finish-btn--ready')).toBe(true);
   });
 
-  it('should scroll smoothly to target group section when clicking a quick jump pill', () => {
+  it('should scroll smoothly to target group section when clicking a quick jump pill', async () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const targetSection = hostEl.querySelector('#checklist-group-grp_bondage') as HTMLElement;
-    const scrollIntoViewMock = jest.fn();
-    targetSection.scrollIntoView = scrollIntoViewMock;
+    targetSection.getBoundingClientRect = () =>
+      ({
+        top: 400,
+        bottom: 800,
+        left: 0,
+        right: 100,
+        width: 100,
+        height: 400,
+        x: 0,
+        y: 400,
+        toJSON: () => ({}),
+      }) as DOMRect;
 
     jest.spyOn(document, 'getElementById').mockReturnValue(targetSection);
+    const scrollToSpy = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
 
     const pills = hostEl.querySelectorAll<HTMLButtonElement>('.full-view__pill');
     pills[1].click();
 
-    expect(scrollIntoViewMock).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+
+    expect(scrollToSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ behavior: 'smooth', top: expect.any(Number) }),
+    );
+    scrollToSpy.mockRestore();
   });
 
   // Cenário: Expansão e recolhimento de seções no modo Visão Completa e autoexpansão via atalho rápido.
@@ -207,13 +223,28 @@ describe('FullViewContainerComponent', () => {
 
     // Clicar no atalho rápido deve expandir automaticamente a seção antes de rolar
     const targetSection = hostEl.querySelector('#checklist-group-grp_bondage') as HTMLElement;
-    targetSection.scrollIntoView = jest.fn();
+    targetSection.getBoundingClientRect = () =>
+      ({
+        top: 400,
+        bottom: 800,
+        left: 0,
+        right: 100,
+        width: 100,
+        height: 400,
+        x: 0,
+        y: 400,
+        toJSON: () => ({}),
+      }) as DOMRect;
     jest.spyOn(document, 'getElementById').mockReturnValue(targetSection);
+    const scrollToSpy = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     hostEl.querySelectorAll<HTMLButtonElement>('.full-view__pill')[1].click();
     await fixture.whenStable();
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
 
     expect(sectionToggleBtns[1].getAttribute('aria-expanded')).toBe('true');
     expect(sections[1].querySelector('.full-view__items')).not.toBeNull();
+    expect(scrollToSpy).toHaveBeenCalled();
+    scrollToSpy.mockRestore();
 
     // Alternar seção pelo cabeçalho e recolher/expandir tudo
     sectionHeaders[0].click();

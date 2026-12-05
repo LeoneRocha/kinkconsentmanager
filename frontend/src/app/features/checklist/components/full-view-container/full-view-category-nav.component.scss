@@ -1,12 +1,21 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
 .full-view__quick-nav {
   @include m.card-surface;
   display: flex;
   flex-direction: column;
   gap: 0.625rem;
   padding: 0.875rem 1rem;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 
   &--embedded {
     border: none;
@@ -17,6 +26,7 @@
 
     .full-view__pill {
       min-height: 2rem;
+      min-width: 0;
       padding: 0.25rem 0.65rem;
       font-size: 0.8125rem;
       background-color: v.$surface-card;
@@ -74,11 +84,14 @@
 .full-view__pills {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
+  width: 100%;
+  min-width: 0;
 }
 
 .full-view__pill {
-  @include m.touch-target(2.5rem);
+  min-height: 2.5rem;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -89,6 +102,7 @@
   color: v.$text-primary;
   font-size: 0.875rem;
   font-weight: 500;
+  line-height: 1.25;
   cursor: pointer;
   transition:
     border-color 150ms ease,

@@ -72,10 +72,12 @@
     flex-direction: column;
     gap: 1rem;
     padding: 1rem;
-    scroll-margin-top: 5.5rem;
+    // Fallback quando o jump calcula o offset sticky dinamicamente.
+    scroll-margin-top: max(5.5rem, 28vh);
 
     @include m.respond-md {
       padding: 1.25rem 1.5rem;
+      scroll-margin-top: max(8rem, 32vh);
     }
 
     &--collapsed {
