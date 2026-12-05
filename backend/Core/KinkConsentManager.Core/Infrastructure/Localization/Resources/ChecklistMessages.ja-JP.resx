@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -41,5 +41,11 @@
   </data>
   <data name="Checklist.IncompleteForShare" xml:space="preserve">
     <value>共有を有効にする前に、チェックリストのすべての質問に回答して保存してください。</value>
+  </data>
+  <data name="Checklist.Started" xml:space="preserve">
+    <value>新しいチェックリストセッションを開始しました。</value>
+  </data>
+  <data name="Checklist.PlanLimitReached" xml:space="preserve">
+    <value>プランのチェックリスト上限に達しました。現在のものをエクスポートするか、置換を有効にしてください。</value>
   </data>
 </root>

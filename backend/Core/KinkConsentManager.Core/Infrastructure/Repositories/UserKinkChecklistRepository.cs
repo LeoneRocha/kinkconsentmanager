@@ -9,7 +9,7 @@ using SmartCoreHub.Core.SDK.EntityFrameworkCore.Repositories;
 namespace KinkConsentManager.Core.Infrastructure.Repositories;
 
 /// <summary>
-/// Repositório EF Core para persistência 1:1 do checklist on-line em <c>kink_consent.UserKinkCheclists</c>.
+/// Repositório EF Core para persistência do checklist on-line em <c>kink_consent.UserKinkCheclists</c>.
 /// Sem acoplamento a cache — apenas consultas e mutações no banco.
 /// </summary>
 public sealed class UserKinkChecklistRepository
@@ -18,8 +18,6 @@ public sealed class UserKinkChecklistRepository
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkChecklistRepository"/>.
     /// </summary>
-    /// <param name="dbScope">Escopo EF Core do contexto <see cref="KinkConsentManagerDbContext"/>.</param>
-    /// <param name="logger">Logger transversal da aplicação.</param>
     public UserKinkChecklistRepository(
         IKinkConsentManagerDbScope dbScope,
         IAppLogger logger)
@@ -35,9 +33,38 @@ public sealed class UserKinkChecklistRepository
             return Task.FromResult<UserKinkCheclist?>(null);
         }
 
-        // Tracking necessário: Version é concurrency token e Upsert/Share mutam a mesma instância
-        // (AsNoTracking + Version++ antes de UpdateAsync faz o WHERE usar a versão já incrementada → 409).
-        return _dbSet.FirstOrDefaultAsync(c => c.UserKinkId == userKinkId, cancellationToken);
+        // Tracking necessário: Version é concurrency token e Upsert/Share mutam a mesma instância.
+        return _dbSet.FirstOrDefaultAsync(
+            c => c.UserKinkId == userKinkId && c.IsCurrent && c.IsActive,
+            cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<int> CountActiveByUserKinkIdAsync(long userKinkId, CancellationToken cancellationToken = default)
+    {
+        if (userKinkId <= 0)
+        {
+            return Task.FromResult(0);
+        }
+
+        return _dbSet.CountAsync(c => c.UserKinkId == userKinkId && c.IsActive, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<UserKinkCheclist>> ListActiveByUserKinkIdAsync(
+        long userKinkId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userKinkId <= 0)
+        {
+            return Array.Empty<UserKinkCheclist>();
+        }
+
+        return await _dbSet.AsNoTracking()
+            .Where(c => c.UserKinkId == userKinkId && c.IsActive)
+            .OrderByDescending(c => c.IsCurrent)
+            .ThenByDescending(c => c.UpdatedAt)
+            .ToListAsync(cancellationToken);
     }
 
     /// <inheritdoc />
@@ -50,7 +77,6 @@ public sealed class UserKinkChecklistRepository
             return Task.FromResult<UserKinkCheclist?>(null);
         }
 
-        // Somente leitura pública com Include: IdentityResolution evita instâncias duplicadas no grafo.
         return _dbSet.AsNoTrackingWithIdentityResolution()
             .Include(c => c.UserKink)
             .FirstOrDefaultAsync(
@@ -71,8 +97,9 @@ public sealed class UserKinkChecklistRepository
             return (false, null);
         }
 
-        // Tracking obrigatório para Remove (evita conflito de identidade com instâncias detached).
-        var existing = await _dbSet.FirstOrDefaultAsync(c => c.UserKinkId == userKinkId, cancellationToken);
+        var existing = await _dbSet.FirstOrDefaultAsync(
+            c => c.UserKinkId == userKinkId && c.IsCurrent && c.IsActive,
+            cancellationToken);
         if (existing is null)
         {
             return (false, null);
@@ -83,5 +110,57 @@ public sealed class UserKinkChecklistRepository
         await _context.SaveChangesAsync(cancellationToken);
 
         return (true, shareToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> DeleteAllByUserKinkIdAsync(
+        long userKinkId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userKinkId <= 0)
+        {
+            return Array.Empty<Guid>();
+        }
+
+        var existing = await _dbSet
+            .Where(c => c.UserKinkId == userKinkId)
+            .ToListAsync(cancellationToken);
+        if (existing.Count == 0)
+        {
+            return Array.Empty<Guid>();
+        }
+
+        var shareTokens = existing
+            .Where(c => c.ShareToken.HasValue)
+            .Select(c => c.ShareToken!.Value)
+            .ToList();
+
+        _dbSet.RemoveRange(existing);
+        await _context.SaveChangesAsync(cancellationToken);
+        return shareTokens;
+    }
+
+    /// <inheritdoc />
+    public async Task ClearCurrentFlagsAsync(long userKinkId, CancellationToken cancellationToken = default)
+    {
+        if (userKinkId <= 0)
+        {
+            return;
+        }
+
+        var currents = await _dbSet
+            .Where(c => c.UserKinkId == userKinkId && c.IsCurrent)
+            .ToListAsync(cancellationToken);
+
+        foreach (var item in currents)
+        {
+            item.IsCurrent = false;
+            item.UpdateTimestamp();
+        }
+
+        if (currents.Count > 0)
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
     }
 }

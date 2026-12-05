@@ -25,6 +25,12 @@
     "modePickerPreviousMode": "Предыдущий режим",
     "modePickerNextMode": "Следующий режим",
     "modePickerGoToMode": "Перейти к {title}",
-    "modePickerExistingOnlineProgress": "Найден сохранённый онлайн-прогресс"
+    "modePickerExistingOnlineProgress": "Найден сохранённый онлайн-прогресс",
+    "modePickerStartNewButton": "Начать заново",
+    "modePickerStartNewConfirmTitle": "Начать новый чек-лист?",
+    "modePickerStartNewConfirmMessage": "Текущие ответы будут заменены. Сначала экспортируйте или сохраните локальный JSON, если хотите оставить копию.",
+    "modePickerStartNewConfirmYes": "Да, начать заново",
+    "modePickerStartNewSuccess": "Новый чек-лист начат. Выберите режим, чтобы продолжить.",
+    "modePickerStartNewError": "Не удалось начать новый чек-лист. Попробуйте снова."
   }
 }

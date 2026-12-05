@@ -25,6 +25,12 @@
     "modePickerPreviousMode": "前の方式",
     "modePickerNextMode": "次の方式",
     "modePickerGoToMode": "{title}へ移動",
-    "modePickerExistingOnlineProgress": "オンラインに保存済みの進捗があります"
+    "modePickerExistingOnlineProgress": "オンラインに保存済みの進捗があります",
+    "modePickerStartNewButton": "新規開始",
+    "modePickerStartNewConfirmTitle": "新しいチェックリストを開始しますか？",
+    "modePickerStartNewConfirmMessage": "現在の回答は置き換えられます。コピーを残したい場合は、続ける前にエクスポートするかローカルJSONを保存してください。",
+    "modePickerStartNewConfirmYes": "はい、新規開始",
+    "modePickerStartNewSuccess": "新しいチェックリストを開始しました。モードを選んで始めてください。",
+    "modePickerStartNewError": "新しいチェックリストを開始できませんでした。もう一度お試しください。"
   }
 }

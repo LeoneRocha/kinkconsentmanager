@@ -10,6 +10,7 @@ export * from './checklist-state.service';
 export * from './checklist-local-autosave.service';
 export * from './checklist-cloud-autosave.service';
 export * from './checklist-autosave.service';
+export * from './checklist-session.service';
 export * from './checklist-cloud-api.service';
 export * from './shared-checklist-api.service';
 export * from '../workers';

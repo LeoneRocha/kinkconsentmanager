@@ -53,7 +53,7 @@ public sealed class KinkConsentManagerDbContextTests
     public void Model_ShouldConfigureAllRequiredUniqueIndexes()
     {
         // Cenário: Inspeção dos índices configurados nas entidades UserKink, UserKinkRefreshToken e UserKinkCheclist.
-        // Objetivo: Garantir unicidade para EmailHash (LGPD), NormalizedLogin, Login, TokenHash e UserKinkId (1:1).
+        // Objetivo: Garantir unicidade para EmailHash (LGPD), NormalizedLogin, Login, TokenHash e um current por UserKinkId.
         using var context = CreateInMemoryContext();
 
         var userKinkEntity = context.Model.FindEntityType(typeof(UserKink))!;
@@ -67,6 +67,11 @@ public sealed class KinkConsentManagerDbContextTests
         HasUniqueIndexOn(userKinkEntity, nameof(UserKink.Login)).Should().BeTrue();
         HasUniqueIndexOn(refreshTokenEntity, nameof(UserKinkRefreshToken.TokenHash)).Should().BeTrue();
         HasUniqueIndexOn(checklistEntity, nameof(UserKinkCheclist.UserKinkId)).Should().BeTrue();
+        checklistEntity.FindProperty(nameof(UserKinkCheclist.IsCurrent)).Should().NotBeNull();
+        var currentIndex = checklistEntity.GetIndexes()
+            .Single(i => i.GetDatabaseName() == "IX_UserKinkCheclists_UserKinkId_Current");
+        currentIndex.IsUnique.Should().BeTrue();
+        currentIndex.GetFilter().Should().Contain("IsCurrent");
     }
 
     [Test]

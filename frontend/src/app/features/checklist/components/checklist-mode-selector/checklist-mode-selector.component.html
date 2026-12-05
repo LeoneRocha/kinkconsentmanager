@@ -96,14 +96,33 @@
           </p>
         </div>
 
-        <span class="mode-selector__cta" [attr.title]="actionButtonLabel()">
-          <span>{{ actionButtonLabel() }}</span>
-          <i
-            class="fa-solid fa-arrow-right"
-            [attr.title]="actionButtonLabel()"
-            aria-hidden="true"
-          ></i>
-        </span>
+        <div class="mode-selector__actions">
+          @if (hasSavedProgress()) {
+            <button
+              type="button"
+              class="mode-selector__cta mode-selector__cta--secondary"
+              data-action="start-new-checklist"
+              [attr.title]="labels().startNewButton"
+              [attr.aria-label]="labels().startNewButton"
+              (click)="onStartNewClick($event)"
+            >
+              <i
+                class="fa-solid fa-file-circle-plus"
+                [attr.title]="labels().startNewButton"
+                aria-hidden="true"
+              ></i>
+              <span>{{ labels().startNewButton }}</span>
+            </button>
+          }
+          <span class="mode-selector__cta" [attr.title]="actionButtonLabel()">
+            <span>{{ actionButtonLabel() }}</span>
+            <i
+              class="fa-solid fa-arrow-right"
+              [attr.title]="actionButtonLabel()"
+              aria-hidden="true"
+            ></i>
+          </span>
+        </div>
       </article>
     </ng-template>
   </app-card-carousel>

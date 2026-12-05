@@ -18,6 +18,16 @@ public sealed record UpsertUserKinkChecklistRequestDto(
     int? ExpectedVersion = null);
 
 /// <summary>
+/// Dados de entrada para iniciar uma nova sessão de checklist (current vazio).
+/// A política create-vs-replace é decidida internamente pelo service/plano — não pelo cliente.
+/// </summary>
+/// <param name="SchemaVersion">Versão SemVer opcional do schema (padrão "1.0.0").</param>
+/// <param name="Language">Idioma opcional do novo preenchimento (padrão "pt-BR").</param>
+public sealed record StartNewUserKinkChecklistRequestDto(
+    string? SchemaVersion = null,
+    string? Language = null);
+
+/// <summary>
 /// Representação pública do checklist persistido na tabela <c>kink_consent.UserKinkCheclists</c>.
 /// </summary>
 /// <param name="Id">Identificador único do checklist persistido.</param>
@@ -34,6 +44,7 @@ public sealed record UpsertUserKinkChecklistRequestDto(
 /// <param name="SharedAtUtc">Data/hora UTC da última habilitação/regeneração do compartilhamento.</param>
 /// <param name="CreatedAt">Data/hora UTC de criação do registro.</param>
 /// <param name="UpdatedAt">Data/hora UTC da última atualização do registro.</param>
+/// <param name="IsCurrent">Indica se este registro é o checklist atual da conta.</param>
 public sealed record UserKinkChecklistDto(
     long Id,
     string SchemaVersion,
@@ -48,7 +59,8 @@ public sealed record UserKinkChecklistDto(
     Guid? ShareToken,
     DateTime? SharedAtUtc,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    bool IsCurrent = true);
 
 /// <summary>Requisição para habilitar ou regenerar o token de compartilhamento.</summary>
 /// <param name="Regenerate">Quando true, gera um novo GUID invalidando o token anterior.</param>

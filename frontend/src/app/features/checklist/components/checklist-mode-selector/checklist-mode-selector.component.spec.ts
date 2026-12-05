@@ -14,6 +14,7 @@ const MOCK_LABELS: ChecklistModeSelectorLabels = {
   howToFillLabel: 'Como preencher',
   startButton: 'Começar neste modo',
   continueButton: 'Continuar neste modo',
+  startNewButton: 'Iniciar novo',
   existingProgressLabel: 'Progresso local encontrado',
   stepperTitle: 'Guiado (Passos)',
   stepperBadge: 'Por etapas',
@@ -100,7 +101,7 @@ describe('ChecklistModeSelectorComponent', () => {
     expect(emitted).toEqual(['quick_fill', 'stepper', 'classic', 'full']);
   });
 
-  it('should show saved local progress banner and continue label when answeredCount > 0', async () => {
+  it('should show saved progress banner and start-new beside continue CTA when answeredCount > 0', async () => {
     fixture.componentRef.setInput('answeredCount', 12);
     fixture.componentRef.setInput('totalCount', 51);
     fixture.componentRef.setInput('progressPercentage', 24);
@@ -109,9 +110,21 @@ describe('ChecklistModeSelectorComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const banner = hostEl.querySelector('.mode-selector__saved-banner');
     expect(banner?.textContent).toContain('12 / 51 (24%)');
-    expect(hostEl.querySelector('.mode-selector__cta')?.textContent).toContain(
+    expect(hostEl.querySelector('.mode-selector__hero-meta [data-action="start-new-checklist"]')).toBeNull();
+
+    const actions = hostEl.querySelector('.mode-selector__actions');
+    expect(actions).not.toBeNull();
+    expect(
+      actions?.querySelector('[data-action="start-new-checklist"]')?.textContent,
+    ).toContain('Iniciar novo');
+    expect(actions?.querySelector('.mode-selector__cta:not([data-action])')?.textContent).toContain(
       'Continuar neste modo',
     );
+
+    const started: void[] = [];
+    component.startNew.subscribe(() => started.push(undefined));
+    actions?.querySelector<HTMLButtonElement>('[data-action="start-new-checklist"]')?.click();
+    expect(started).toHaveLength(1);
   });
 
   it('should trigger hidden file input on import button click, emit selected File, and reset input value', () => {

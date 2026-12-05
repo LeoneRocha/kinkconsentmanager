@@ -309,6 +309,26 @@ export class ChecklistAutosaveService {
   }
 
   /**
+   * Remove apenas o rascunho local cifrado e zera metadados de sync locais (não chama DELETE remoto).
+   * Usado após `POST /checklists` (start-new) que já substituiu o current no servidor.
+   */
+  async clearLocalOnly(): Promise<void> {
+    this.clearDebounceTimer();
+    this.localAutosave.clear();
+    this.cloudAutosave.resetSessionState();
+    this.lastAutosavedAtSignal.set(null);
+    this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+  }
+
+  /**
+   * Alinha o fingerprint de “salvo” ao estado atual após um reset em memória.
+   */
+  markCleanAfterLocalReset(): void {
+    this.lastAutosavedAtSignal.set(null);
+    this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+  }
+
+  /**
    * Gera ou regenera o link de compartilhamento on-line quando o checklist estiver completo e sincronizado.
    */
   async generateShareToken(regenerate = false): Promise<boolean> {

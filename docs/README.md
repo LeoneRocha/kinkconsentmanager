@@ -86,10 +86,10 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 2. **A resposta pertence a quem preencheu.** No aparelho ela é cifrada localmente; nenhum arquivo exportado (JSON, PNG, PDF, XLSX, CSV ou impressão) é gerado sem ação explícita da pessoa.
 3. **Trocar idioma ou tema não apaga respostas.** O schema guarda identificadores estáveis; apenas a camada de apresentação textual muda conforme o idioma escolhido.
 4. **Preencher exige um modo escolhido.** Sem confirmar o modo em `/checklist`, a tela `/checklist/fill` não é aberta diretamente.
-5. **Uma conta mantém uma cópia on-line.** A cópia na nuvem é única por usuário, armazenada comprimida e cifrada; salvar novamente substitui a versão anterior.
+5. **Plano free: um preenchimento on-line.** A cópia na nuvem é cifrada; **Iniciar novo substitui o atual**. Com plano pago e vaga, iniciar novo **cria** outro checklist e o anterior fica no histórico ([HistoricoChecklists](./Features/HistoricoChecklists/LEVANTAMENTO_FUNCIONAL_TECNICO.md)).
 6. **Conta nova nasce inativa.** O acesso autenticado só é liberado após a ativação pelo link enviado por e-mail (com possibilidade de reenvio).
 7. **Senha esquecida vira senha temporária.** O e-mail entrega uma credencial de uso curto e a pessoa define a nova senha na tela de redefinição.
-8. **Link compartilhado é somente leitura.** Quem possui o token visualiza a versão publicada sem poder editá-la; publicar, controlar a expiração e revogar o acesso pertencem exclusivamente à conta dona.
+8. **Link compartilhado é somente leitura.** Quem possui o token visualiza a versão publicada sem poder editá-la; publicar, controlar a expiração e revogar o acesso pertencem exclusivamente à conta dona. No plano free a conta mantém **um único link ativo** (substituir/revogar para gerar outro); planos pagos poderão ter vários links — ver [Links de compartilhamento](./Features/LinksCompartilhamento/ROADMAP.md).
 9. **A escala é única para todo item avaliável.** Todas as questões de escala seguem os mesmos seis níveis: *não se aplica*, *limite rígido*, *limite flexível*, *curiosidade*, *gosta* e *favorito*.
 
 ---
@@ -139,6 +139,9 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 
 ### Próximas Funcionalidades Planejadas (Em Evolução)
 
+0. **Links de compartilhamento em tabela dedicada + multi-links pagos**
+   - Migrar o token embutido na checklist para `UserKinkChecklistShares`; free = 1 link único; pagos = N links com rótulo/expiração ([roadmap](./Features/LinksCompartilhamento/ROADMAP.md)).
+
 1. **Perfil do Usuário (Roles, Preferências e Experiência Adaptada)**
    - Configuração de perfil com seleção de papel/posição (*Top*, *Bottom*, *Switch*, *Dominante*, *Submisso(a)*, *Sádico(a)*, *Masoquista*, *Fetichista*, *Rigger*, *Bunny*, *Outros*).
    - Preferências pessoais persistidas (idioma, tema, acessibilidade, estilo de visualização e preferências de preenchimento).
@@ -168,7 +171,9 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 | Funcionalidades na arquitetura | [ARCHITECTURE.md — seção 11](./ARCHITECTURE.md#11-funcionalidades-de-negócio) |
 | Checklist V1 | [Levantamento funcional V1](./Features/Feito/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Salvamento on-line (uma cópia por conta) | [Levantamento de salvamento on-line](./Features/Feito/SalvamentoOnline/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
-| Compartilhamento por link | [Levantamento de compartilhamento](./Features/CompartilhamentoChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
+| Compartilhamento por link (V1) | [Levantamento de compartilhamento](./Features/CompartilhamentoChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
+| Histórico de checklists (current + limite por plano) | [Levantamento](./Features/HistoricoChecklists/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/HistoricoChecklists/PLANO_IMPLEMENTACAO.md) · [Roadmap](./Features/HistoricoChecklists/ROADMAP.md) |
+| Links de compartilhamento (tabela + limite por plano) | [Levantamento](./Features/LinksCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/LinksCompartilhamento/PLANO_IMPLEMENTACAO.md) · [Roadmap](./Features/LinksCompartilhamento/ROADMAP.md) |
 | Ativação e recuperação de senha por e-mail | [Levantamento de ativação e recuperação](./Features/AtivacaoContaERecuperacaoSenha/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Auth, sync e share | [Documento funcional](./Backend/others/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md) · [Catálogo da feature](./Features/BACKEND_AUTENTICACAO_E_RESPOSTAS.md) |
 | Checklist personalizável e filtros por perfil (roadmap) | [Especificação futura](./Features/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md) |

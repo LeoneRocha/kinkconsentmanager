@@ -6,6 +6,7 @@ import {
   ChecklistShareDto,
   CloudChecklistDto,
   GenerateChecklistShareRequest,
+  StartNewCloudChecklistRequest,
   UpsertCloudChecklistRequest,
 } from '../models';
 import { trimTrailingSlashes } from '../utils/url-path.helpers';
@@ -63,6 +64,22 @@ export class ChecklistCloudApiService {
   }
 
   /**
+   * Inicia um novo checklist current.
+   * Create vs replace é decisão interna da API conforme o plano do usuário.
+   */
+  startNewChecklist(payload: StartNewCloudChecklistRequest = {}): Observable<CloudChecklistDto> {
+    const body: StartNewCloudChecklistRequest = {
+      schemaVersion: payload.schemaVersion,
+      language: payload.language,
+    };
+    return this.http
+      .post<ApiServiceResponse<CloudChecklistDto>>(this.buildCollectionUrl(), body, {
+        headers: this.buildLocaleHeaders(),
+      })
+      .pipe(map((response) => this.unwrapChecklistResponse(response)));
+  }
+
+  /**
    * Habilita, obtém ou regenera o token GUID de compartilhamento do checklist completo.
    */
   generateShareToken(regenerate = false): Observable<ChecklistShareDto> {
@@ -85,10 +102,14 @@ export class ChecklistCloudApiService {
       .pipe(map((response) => Boolean(response?.data ?? true)));
   }
 
-  private buildCurrentUrl(): string {
+  private buildCollectionUrl(): string {
     const base = trimTrailingSlashes(this.apiBaseUrl.trim());
-    const path = 'api/v1/checklists/current';
+    const path = 'api/v1/checklists';
     return base ? `${base}/${path}` : `/${path}`;
+  }
+
+  private buildCurrentUrl(): string {
+    return `${this.buildCollectionUrl()}/current`;
   }
 
   private buildShareUrl(): string {
@@ -111,8 +132,12 @@ export class ChecklistCloudApiService {
   private unwrapChecklistResponse(
     response: ApiServiceResponse<CloudChecklistDto>,
   ): CloudChecklistDto {
-    if (response?.data && typeof response.data.answersJson === 'string') {
-      return response.data;
+    if (response?.data && typeof response.data.id === 'number') {
+      return {
+        ...response.data,
+        answersJson:
+          typeof response.data.answersJson === 'string' ? response.data.answersJson : '{}',
+      };
     }
     throw new Error('Invalid cloud checklist response payload.');
   }

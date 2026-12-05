@@ -25,6 +25,9 @@ public sealed class UserKinkChecklistPersistenceDependencies
     /// <summary>Avaliação de completude do schema.</summary>
     public IChecklistCompletionService CompletionService { get; }
 
+    /// <summary>Limites de quantidade de checklists por plano.</summary>
+    public IChecklistPlanLimitService PlanLimitService { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkChecklistPersistenceDependencies"/>.
     /// </summary>
@@ -32,12 +35,14 @@ public sealed class UserKinkChecklistPersistenceDependencies
         IUserKinkChecklistRepository checklistRepository,
         ISharedChecklistCacheService sharedChecklistCache,
         IChecklistPayloadProtector payloadProtector,
-        IChecklistCompletionService completionService)
+        IChecklistCompletionService completionService,
+        IChecklistPlanLimitService planLimitService)
     {
         ChecklistRepository = checklistRepository ?? throw new ArgumentNullException(nameof(checklistRepository));
         SharedChecklistCache = sharedChecklistCache ?? throw new ArgumentNullException(nameof(sharedChecklistCache));
         PayloadProtector = payloadProtector ?? throw new ArgumentNullException(nameof(payloadProtector));
         CompletionService = completionService ?? throw new ArgumentNullException(nameof(completionService));
+        PlanLimitService = planLimitService ?? throw new ArgumentNullException(nameof(planLimitService));
     }
 }
 

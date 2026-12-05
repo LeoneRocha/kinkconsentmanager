@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -41,5 +41,11 @@
   </data>
   <data name="Checklist.IncompleteForShare" xml:space="preserve">
     <value>Complétez et enregistrez toutes les questions de la liste avant d'activer le partage.</value>
+  </data>
+  <data name="Checklist.Started" xml:space="preserve">
+    <value>Nouvelle session de checklist démarrée avec succès.</value>
+  </data>
+  <data name="Checklist.PlanLimitReached" xml:space="preserve">
+    <value>Limite de checklists de votre forfait atteinte. Exportez l'actuel ou activez le remplacement.</value>
   </data>
 </root>

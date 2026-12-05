@@ -10,12 +10,14 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, take } from 'rxjs';
 import { ChecklistViewMode } from '../../../../core/models';
 import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
+  AccessibilityService,
   ChecklistAutosaveService,
+  ChecklistSessionService,
   ChecklistStateService,
   DraftImportWorkerService,
   I18nService,
@@ -42,9 +44,11 @@ export class ChecklistStartPageComponent implements OnInit {
   private readonly schemaRepository = inject(SCHEMA_REPOSITORY_TOKEN);
   protected readonly checklistState = inject(ChecklistStateService);
   private readonly autosave = inject(ChecklistAutosaveService);
+  private readonly checklistSession = inject(ChecklistSessionService);
   private readonly draftImportWorker = inject(DraftImportWorkerService);
   private readonly i18n = inject(I18nService);
   private readonly feedbackHost = inject(UiFeedbackHostService);
+  private readonly accessibility = inject(AccessibilityService);
   private readonly telemetry = inject(TelemetryService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -92,6 +96,7 @@ export class ChecklistStartPageComponent implements OnInit {
         'modePickerContinueButton',
         'Continuar neste modo',
       ),
+      startNewButton: this.translateWithFallback('modePickerStartNewButton', 'Iniciar novo'),
       existingProgressLabel: this.autosave.isOnlineMode()
         ? this.translateWithFallback(
             'modePickerExistingOnlineProgress',
@@ -195,6 +200,68 @@ export class ChecklistStartPageComponent implements OnInit {
     this.checklistState.confirmStartMode(mode);
     this.telemetry.trackEvent('checklist_mode_selected', { mode, source: 'mode_selector' });
     void this.router.navigate(APP_ROUTE_COMMANDS.checklistFill);
+  }
+
+  protected onStartNewChecklist(): void {
+    this.feedbackHost
+      .confirm({
+        title: this.translateWithFallback(
+          'modePickerStartNewConfirmTitle',
+          'Iniciar um novo preenchimento?',
+        ),
+        message: this.translateWithFallback(
+          'modePickerStartNewConfirmMessage',
+          'O preenchimento atual será substituído. Exporte ou salve um JSON localmente antes de continuar se quiser guardar uma cópia.',
+        ),
+        icon: 'fa-solid fa-file-circle-plus',
+        confirmLabel: this.translateWithFallback(
+          'modePickerStartNewConfirmYes',
+          'Sim, iniciar novo',
+        ),
+        cancelLabel: this.translateWithFallback('confirmNo', 'Cancelar'),
+        danger: true,
+      })
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+        void this.executeStartNewChecklist();
+      });
+  }
+
+  private async executeStartNewChecklist(): Promise<void> {
+    const started = await this.checklistSession.startNew();
+    if (!started) {
+      this.feedbackHost.error(
+        this.translateWithFallback(
+          'modePickerStartNewError',
+          'Não foi possível iniciar um novo preenchimento. Tente novamente.',
+        ),
+        {
+          actionLabel: this.translateWithFallback('notificationOkAction', 'OK'),
+          duration: 5000,
+        },
+      );
+      return;
+    }
+
+    this.accessibility.announce(
+      this.translateWithFallback(
+        'modePickerStartNewSuccess',
+        'Novo preenchimento iniciado. Escolha um modo para começar.',
+      ),
+    );
+    this.feedbackHost.success(
+      this.translateWithFallback(
+        'modePickerStartNewSuccess',
+        'Novo preenchimento iniciado. Escolha um modo para começar.',
+      ),
+      {
+        actionLabel: this.translateWithFallback('notificationOkAction', 'OK'),
+        duration: 4000,
+      },
+    );
   }
 
   protected async onImportJsonFile(file: File): Promise<void> {

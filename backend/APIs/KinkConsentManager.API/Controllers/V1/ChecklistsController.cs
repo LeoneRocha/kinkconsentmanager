@@ -11,8 +11,8 @@ using SmartCoreHub.Core.SDK.Service.API.Generic;
 namespace KinkConsentManager.API.Controllers.V1;
 
 /// <summary>
-/// Controlador v1 responsável pela leitura, salvamento on-line (upsert) e exclusão
-/// do checklist único do usuário autenticado na tabela <c>kink_consent.UserKinkCheclists</c>.
+/// Controlador v1 responsável pela leitura, salvamento on-line (upsert), start-new e exclusão
+/// do checklist <c>current</c> do usuário autenticado na tabela <c>kink_consent.UserKinkCheclists</c>.
 /// </summary>
 [Authorize]
 [Route("api/v1/[controller]")]
@@ -32,7 +32,33 @@ public sealed class ChecklistsController : BaseApiController
     }
 
     /// <summary>
-    /// Recupera o checklist salvo on-line pertencente ao usuário autenticado.
+    /// Inicia uma nova sessão de checklist vazia como <c>current</c>, respeitando o limite do plano.
+    /// </summary>
+    /// <param name="request">Opções opcionais (schema/idioma); a política create/replace é interna ao service.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Envelope com o checklist current vazio recém-criado.</returns>
+    /// <response code="200">Nova sessão iniciada com sucesso.</response>
+    /// <response code="401">Token de autenticação ausente ou inválido.</response>
+    [HttpPost]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkChecklistDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkChecklistDto>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkChecklistDto>), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> StartNew(
+        [FromBody] StartNewUserKinkChecklistRequestDto? request = null,
+        CancellationToken cancellationToken = default)
+    {
+        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        var payload = request ?? new StartNewUserKinkChecklistRequestDto();
+
+        var response = await _dispatcher.SendAsync(
+            new StartNewUserKinkChecklistCommand(userKinkId, payload),
+            cancellationToken);
+
+        return StatusCode(response.StatusCode, response);
+    }
+
+    /// <summary>
+    /// Recupera o checklist <c>current</c> salvo on-line pertencente ao usuário autenticado.
     /// </summary>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
     /// <returns>Envelope com os dados persistidos do checklist ou 404 caso ainda não exista.</returns>

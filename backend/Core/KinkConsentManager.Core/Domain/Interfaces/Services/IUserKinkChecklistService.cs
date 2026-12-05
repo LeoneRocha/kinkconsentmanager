@@ -4,17 +4,17 @@ using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 namespace KinkConsentManager.Core.Domain.Interfaces.Services;
 
 /// <summary>
-/// Contrato de aplicação para leitura, upsert com concorrência otimista, exclusão e compartilhamento do checklist único do usuário.
+/// Contrato de aplicação para leitura, upsert com concorrência otimista, start-new, exclusão e compartilhamento do checklist do usuário.
 /// </summary>
 public interface IUserKinkChecklistService
 {
     /// <summary>
-    /// Obtém o checklist salvo on-line para o usuário autenticado.
+    /// Obtém o checklist <c>current</c> salvo on-line para o usuário autenticado.
     /// </summary>
     Task<ServiceResponse<UserKinkChecklistDto>> GetCurrentAsync(long userKinkId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Cria ou atualiza o checklist único do usuário autenticado, avaliando completude no servidor.
+    /// Cria ou atualiza o checklist <c>current</c> do usuário autenticado, avaliando completude no servidor.
     /// </summary>
     Task<ServiceResponse<UserKinkChecklistDto>> UpsertCurrentAsync(
         long userKinkId,
@@ -22,7 +22,15 @@ public interface IUserKinkChecklistService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Exclui de forma idempotente o checklist salvo on-line para o usuário autenticado.
+    /// Inicia uma nova sessão de checklist vazia como <c>current</c>, respeitando o limite do plano.
+    /// </summary>
+    Task<ServiceResponse<UserKinkChecklistDto>> StartNewAsync(
+        long userKinkId,
+        StartNewUserKinkChecklistRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Exclui de forma idempotente o checklist <c>current</c> salvo on-line para o usuário autenticado.
     /// </summary>
     Task<ServiceResponse<bool>> DeleteCurrentAsync(long userKinkId, CancellationToken cancellationToken = default);
 

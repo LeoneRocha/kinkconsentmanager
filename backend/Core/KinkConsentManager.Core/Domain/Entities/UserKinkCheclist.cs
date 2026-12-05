@@ -8,8 +8,13 @@ namespace KinkConsentManager.Core.Domain.Entities;
 /// </summary>
 public class UserKinkCheclist : LongEntityBase
 {
-    /// <summary>Identificador do usuário proprietário (1:1 na V2).</summary>
+    /// <summary>Identificador do usuário proprietário (1:N com um único current).</summary>
     public long UserKinkId { get; set; }
+
+    /// <summary>
+    /// Indica se este registro é o checklist atual do usuário (apenas um por conta).
+    /// </summary>
+    public bool IsCurrent { get; set; } = true;
 
     /// <summary>Versão do schema estrutural do checklist (ex.: "1.0.0").</summary>
     public string SchemaVersion { get; set; } = "1.0.0";

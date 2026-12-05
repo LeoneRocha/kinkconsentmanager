@@ -93,6 +93,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
         builder.Services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
         builder.Services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
+        builder.Services.AddScoped<IChecklistPlanLimitService, ChecklistPlanLimitService>();
         builder.Services.AddScoped<UserKinkChecklistPersistenceDependencies>();
         builder.Services.AddScoped<UserKinkChecklistValidationDependencies>();
         builder.Services.AddScoped<IUserKinkChecklistService, UserKinkChecklistService>();

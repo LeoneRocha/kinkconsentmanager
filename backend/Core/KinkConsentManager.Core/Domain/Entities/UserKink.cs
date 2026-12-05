@@ -39,8 +39,8 @@ public class UserKink : LongEntityBase
     /// <summary>Coleção de refresh tokens emitidos para as sessões do usuário.</summary>
     public virtual ICollection<UserKinkRefreshToken> RefreshTokens { get; set; } = new List<UserKinkRefreshToken>();
 
-    /// <summary>Relatório de respostas do checklist sincronizado na nuvem (Etapa 2).</summary>
-    public virtual UserKinkCheclist? Checklist { get; set; }
+    /// <summary>Checklists sincronizados na nuvem (histórico; um marcado como current).</summary>
+    public virtual ICollection<UserKinkCheclist> Checklists { get; set; } = new List<UserKinkCheclist>();
 
     /// <summary>Define o login de exibição e mantém <see cref="NormalizedLogin"/> sincronizado.</summary>
     /// <param name="login">Login informado pelo usuário.</param>

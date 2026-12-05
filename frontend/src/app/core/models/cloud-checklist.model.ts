@@ -29,6 +29,11 @@ export interface UpsertCloudChecklistRequest {
   readonly expectedVersion?: number | null;
 }
 
+export interface StartNewCloudChecklistRequest {
+  readonly schemaVersion?: string;
+  readonly language?: SupportedLanguage;
+}
+
 export interface GenerateChecklistShareRequest {
   readonly regenerate?: boolean;
 }

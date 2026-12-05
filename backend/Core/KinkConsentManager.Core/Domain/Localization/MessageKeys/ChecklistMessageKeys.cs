@@ -34,4 +34,10 @@ public static class ChecklistMessageKeys
 
     /// <summary>Checklist incompleto para habilitar compartilhamento.</summary>
     public const string ChecklistIncompleteForShare = "Checklist.IncompleteForShare";
+
+    /// <summary>Nova sessão de checklist iniciada com sucesso.</summary>
+    public const string ChecklistStarted = "Checklist.Started";
+
+    /// <summary>Limite de checklists do plano atingido sem permissão de substituição.</summary>
+    public const string ChecklistPlanLimitReached = "Checklist.PlanLimitReached";
 }

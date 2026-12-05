@@ -38,6 +38,7 @@
       [progressPercentage]="progressPercentage()"
       [isImporting]="isImportingJson()"
       (selectMode)="onStartModeSelected($event)"
+      (startNew)="onStartNewChecklist()"
       (importJsonFile)="onImportJsonFile($event)"
     />
   }

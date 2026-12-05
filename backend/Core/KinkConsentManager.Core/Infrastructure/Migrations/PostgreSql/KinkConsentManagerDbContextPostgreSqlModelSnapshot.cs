@@ -152,6 +152,11 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<bool>("IsCurrent")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
                     b.Property<bool>("IsShareEnabled")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -204,7 +209,8 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
 
                     b.HasIndex("UserKinkId")
                         .IsUnique()
-                        .HasDatabaseName("IX_UserKinkCheclists_UserKinkId");
+                        .HasDatabaseName("IX_UserKinkCheclists_UserKinkId_Current")
+                        .HasFilter("\"IsCurrent\" = TRUE");
 
                     b.ToTable("UserKinkCheclists", "kink_consent");
                 });
@@ -268,8 +274,8 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
             modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkCheclist", b =>
                 {
                     b.HasOne("KinkConsentManager.Core.Domain.Entities.UserKink", "UserKink")
-                        .WithOne("Checklist")
-                        .HasForeignKey("KinkConsentManager.Core.Domain.Entities.UserKinkCheclist", "UserKinkId")
+                        .WithMany("Checklists")
+                        .HasForeignKey("UserKinkId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
@@ -289,7 +295,7 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
 
             modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKink", b =>
                 {
-                    b.Navigation("Checklist");
+                    b.Navigation("Checklists");
 
                     b.Navigation("RefreshTokens");
                 });

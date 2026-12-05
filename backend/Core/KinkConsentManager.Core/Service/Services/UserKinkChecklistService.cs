@@ -15,13 +15,18 @@ using SmartCoreHub.Core.SDK.Service.Validation;
 namespace KinkConsentManager.Core.Service.Services;
 
 /// <summary>
-/// Serviço de aplicação responsável pelo ciclo de vida 1:1 do checklist on-line em <c>kink_consent.UserKinkCheclists</c>.
+/// Serviço de aplicação responsável pelo ciclo de vida do checklist on-line em <c>kink_consent.UserKinkCheclists</c>
+/// (current via <c>IsCurrent</c>, com base para histórico multi-checklist).
 /// Nunca grava o conteúdo de <c>AnswersJson</c> nem o <c>ShareToken</c> completo nos logs.
 /// </summary>
 public sealed class UserKinkChecklistService : IUserKinkChecklistService
 {
     private const string VersionConflictFallbackMessage =
         "A newer version of this checklist already exists online. Reload before saving.";
+
+    private const string EmptyAnswersJson = "{}";
+    private const string DefaultSchemaVersion = "1.0.0";
+    private const string DefaultLanguage = "pt-BR";
 
     private readonly IUserKinkChecklistRepository _checklistRepository;
     private readonly ISharedChecklistCacheService _sharedChecklistCache;
@@ -31,6 +36,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private readonly IErrorGetLocalizationService _errorLocalizationService;
     private readonly IChecklistPayloadProtector _payloadProtector;
     private readonly IChecklistCompletionService _completionService;
+    private readonly IChecklistPlanLimitService _planLimitService;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkChecklistService"/>.
@@ -50,6 +56,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         _sharedChecklistCache = persistence.SharedChecklistCache;
         _payloadProtector = persistence.PayloadProtector;
         _completionService = persistence.CompletionService;
+        _planLimitService = persistence.PlanLimitService;
         _validator = validation.UpsertValidator;
         _validationMessages = validation.ValidationMessages;
         _errorLocalizationService = validation.ErrorLocalizationService;
@@ -121,6 +128,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 var entity = new UserKinkCheclist
                 {
                     UserKinkId = userKinkId,
+                    IsCurrent = true,
                     SchemaVersion = normalizedSchemaVersion,
                     Language = normalizedLanguage,
                     AnswersJson = protectedAnswersJson,
@@ -211,6 +219,99 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error upserting online checklist for UserKinkId {UserKinkId}.", userKinkId);
+            return BuildUnexpectedErrorResponse<UserKinkChecklistDto>();
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceResponse<UserKinkChecklistDto>> StartNewAsync(
+        long userKinkId,
+        StartNewUserKinkChecklistRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            var activeCount = await _checklistRepository.CountActiveByUserKinkIdAsync(userKinkId, cancellationToken);
+            var planLimit = await _planLimitService.EvaluateStartNewAsync(
+                userKinkId,
+                activeCount,
+                cancellationToken);
+
+            if (!planLimit.IsAllowed)
+            {
+                return BuildLocalizedFailResponse<UserKinkChecklistDto>(
+                    ChecklistMessageKeys.ChecklistPlanLimitReached,
+                    "Checklist limit reached for your plan. Export your current checklist or enable replace.",
+                    409);
+            }
+
+            // RequiresReplace / create adicional: decisão exclusiva do plan limit service.
+            if (planLimit.RequiresReplace)
+            {
+                var removedShareTokens = await _checklistRepository.DeleteAllByUserKinkIdAsync(
+                    userKinkId,
+                    cancellationToken);
+                await InvalidateShareTokensAsync(removedShareTokens, cancellationToken);
+            }
+            else if (activeCount > 0)
+            {
+                await _checklistRepository.ClearCurrentFlagsAsync(userKinkId, cancellationToken);
+            }
+
+            var schemaVersion = string.IsNullOrWhiteSpace(request.SchemaVersion)
+                ? DefaultSchemaVersion
+                : request.SchemaVersion.Trim();
+            var language = string.IsNullOrWhiteSpace(request.Language)
+                ? DefaultLanguage
+                : request.Language.Trim();
+            var nowUtc = DateTime.UtcNow;
+            var protectedAnswersJson = _payloadProtector.Protect(EmptyAnswersJson);
+
+            var entity = new UserKinkCheclist
+            {
+                UserKinkId = userKinkId,
+                IsCurrent = true,
+                SchemaVersion = schemaVersion,
+                Language = language,
+                AnswersJson = protectedAnswersJson,
+                ClientUpdatedAtUtc = nowUtc,
+                Version = 1,
+                Status = ChecklistCompletionStatus.InProgress,
+                CompletedAtUtc = null,
+                IsShareEnabled = false,
+                ShareToken = null,
+                SharedAtUtc = null,
+                IsActive = true
+            };
+
+            var created = await _checklistRepository.AddAsync(entity, cancellationToken);
+            _logger.LogInfo(
+                "Started new online checklist for UserKinkId {UserKinkId} (Id {ChecklistId}, RequiresReplace={RequiresReplace}, Max={MaxChecklists}).",
+                userKinkId,
+                created.Id,
+                planLimit.RequiresReplace,
+                planLimit.MaxChecklists);
+
+            return ServiceResponse<UserKinkChecklistDto>.Ok(
+                MapWithPlainAnswers(created, EmptyAnswersJson),
+                _validationMessages.GetMessage(
+                    ChecklistMessageKeys.ChecklistStarted,
+                    "New checklist session started successfully."),
+                ChecklistMessageKeys.ChecklistStarted);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (ArgumentNullException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error starting new online checklist for UserKinkId {UserKinkId}.", userKinkId);
             return BuildUnexpectedErrorResponse<UserKinkChecklistDto>();
         }
     }
@@ -520,7 +621,21 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             entity.ShareToken,
             entity.SharedAtUtc,
             entity.CreatedAt,
-            entity.UpdatedAt);
+            entity.UpdatedAt,
+            entity.IsCurrent);
+
+    private async Task InvalidateShareTokensAsync(
+        IReadOnlyList<Guid> shareTokens,
+        CancellationToken cancellationToken)
+    {
+        foreach (var token in shareTokens)
+        {
+            if (token != Guid.Empty)
+            {
+                await _sharedChecklistCache.InvalidateAsync(token, cancellationToken);
+            }
+        }
+    }
 
     private static DateTime NormalizeUtc(DateTime value) =>
         value.Kind switch

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -41,5 +41,11 @@
   </data>
   <data name="Checklist.IncompleteForShare" xml:space="preserve">
     <value>Ответьте на все вопросы чеклиста и сохраните его, прежде чем включать совместный доступ.</value>
+  </data>
+  <data name="Checklist.Started" xml:space="preserve">
+    <value>Новая сессия чек-листа успешно начата.</value>
+  </data>
+  <data name="Checklist.PlanLimitReached" xml:space="preserve">
+    <value>Достигнут лимит чек-листов вашего плана. Экспортируйте текущий или включите замену.</value>
   </data>
 </root>

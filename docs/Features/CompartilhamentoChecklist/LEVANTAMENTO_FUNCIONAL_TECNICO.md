@@ -4,7 +4,8 @@
 **Documento:** Especificação Funcional, Regras de Negócio, Validação de Completude no Backend, Segurança LGPD e Contratos de Dados (Backend .NET 10 + Supabase PostgreSQL + Angular 22)  
 **Versão:** 1.0  
 **Data:** 28 de Novembro de 2026  
-**Status:** Pronto para Implementação  
+**Status:** Entregue (V1 — token nas colunas de `UserKinkCheclists`)  
+**Evolução V2 (tabela dedicada + limite free = 1 link + multi-links pagos):** [../LinksCompartilhamento/](../LinksCompartilhamento/)
 
 ---
 

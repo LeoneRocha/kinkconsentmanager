@@ -25,6 +25,12 @@
     "modePickerPreviousMode": "Modo anterior",
     "modePickerNextMode": "Próximo modo",
     "modePickerGoToMode": "Ir para {title}",
-    "modePickerExistingOnlineProgress": "Progresso em linha encontrado"
+    "modePickerExistingOnlineProgress": "Progresso em linha encontrado",
+    "modePickerStartNewButton": "Iniciar novo",
+    "modePickerStartNewConfirmTitle": "Iniciar um novo preenchimento?",
+    "modePickerStartNewConfirmMessage": "O preenchimento atual será substituído. Exporte ou guarde um JSON localmente antes de continuar se quiser guardar uma cópia.",
+    "modePickerStartNewConfirmYes": "Sim, iniciar novo",
+    "modePickerStartNewSuccess": "Novo preenchimento iniciado. Escolha um modo para começar.",
+    "modePickerStartNewError": "Não foi possível iniciar um novo preenchimento. Tente novamente."
   }
 }

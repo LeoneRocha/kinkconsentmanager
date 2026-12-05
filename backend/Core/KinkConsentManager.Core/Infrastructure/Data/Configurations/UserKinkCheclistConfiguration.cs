@@ -11,7 +11,7 @@ namespace KinkConsentManager.Core.Infrastructure.Data.Configurations;
 public sealed class UserKinkCheclistConfiguration : IEntityTypeConfiguration<UserKinkCheclist>
 {
     /// <summary>
-    /// Configura tabela, coluna <c>jsonb</c>, controle de concorrência otimista, índices e relacionamento 1:1 com <see cref="UserKink"/>.
+    /// Configura tabela, coluna <c>jsonb</c>, controle de concorrência otimista, índices e relacionamento 1:N com <see cref="UserKink"/>.
     /// </summary>
     /// <param name="entity">Construtor de metadados da entidade <see cref="UserKinkCheclist"/>.</param>
     public void Configure(EntityTypeBuilder<UserKinkCheclist> entity)
@@ -30,11 +30,16 @@ public sealed class UserKinkCheclistConfiguration : IEntityTypeConfiguration<Use
         entity.Property(r => r.IsShareEnabled).IsRequired().HasDefaultValue(false);
         entity.Property(r => r.ShareToken);
         entity.Property(r => r.SharedAtUtc);
+        entity.Property(r => r.IsCurrent).IsRequired().HasDefaultValue(true);
         entity.Property(r => r.CreatedAt).IsRequired();
         entity.Property(r => r.UpdatedAt).IsRequired();
         entity.Property(r => r.IsActive).IsRequired().HasDefaultValue(true);
 
-        entity.HasIndex(r => r.UserKinkId).IsUnique().HasDatabaseName("IX_UserKinkCheclists_UserKinkId");
+        entity.HasIndex(r => r.UserKinkId).HasDatabaseName("IX_UserKinkCheclists_UserKinkId");
+        entity.HasIndex(r => r.UserKinkId)
+            .IsUnique()
+            .HasFilter("\"IsCurrent\" = TRUE")
+            .HasDatabaseName("IX_UserKinkCheclists_UserKinkId_Current");
         entity.HasIndex(r => r.AnswersJson)
             .HasDatabaseName("IX_UserKinkCheclists_AnswersJson_Gin")
             .HasAnnotation("Npgsql:IndexMethod", "gin");
@@ -44,8 +49,8 @@ public sealed class UserKinkCheclistConfiguration : IEntityTypeConfiguration<Use
             .HasDatabaseName("IX_UserKinkCheclists_ShareToken");
 
         entity.HasOne(r => r.UserKink)
-            .WithOne(u => u.Checklist)
-            .HasForeignKey<UserKinkCheclist>(r => r.UserKinkId)
+            .WithMany(u => u.Checklists)
+            .HasForeignKey(r => r.UserKinkId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

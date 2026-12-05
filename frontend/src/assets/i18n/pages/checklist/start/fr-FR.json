@@ -25,6 +25,12 @@
     "modePickerPreviousMode": "Mode précédent",
     "modePickerNextMode": "Mode suivant",
     "modePickerGoToMode": "Aller à {title}",
-    "modePickerExistingOnlineProgress": "Progression en ligne enregistrée détectée"
+    "modePickerExistingOnlineProgress": "Progression en ligne enregistrée détectée",
+    "modePickerStartNewButton": "Commencer un nouveau",
+    "modePickerStartNewConfirmTitle": "Commencer une nouvelle checklist ?",
+    "modePickerStartNewConfirmMessage": "Vos réponses actuelles seront remplacées. Exportez ou enregistrez un JSON local avant de continuer si vous voulez garder une copie.",
+    "modePickerStartNewConfirmYes": "Oui, commencer",
+    "modePickerStartNewSuccess": "Nouvelle checklist démarrée. Choisissez un mode pour commencer.",
+    "modePickerStartNewError": "Impossible de démarrer une nouvelle checklist. Réessayez."
   }
 }

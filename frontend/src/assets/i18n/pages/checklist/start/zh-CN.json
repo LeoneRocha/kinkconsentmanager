@@ -25,6 +25,12 @@
     "modePickerPreviousMode": "上一种模式",
     "modePickerNextMode": "下一种模式",
     "modePickerGoToMode": "前往 {title}",
-    "modePickerExistingOnlineProgress": "发现已保存的在线进度"
+    "modePickerExistingOnlineProgress": "发现已保存的在线进度",
+    "modePickerStartNewButton": "重新开始",
+    "modePickerStartNewConfirmTitle": "开始新的清单？",
+    "modePickerStartNewConfirmMessage": "当前填写内容将被替换。如果想保留副本，请先导出或保存本地 JSON。",
+    "modePickerStartNewConfirmYes": "是，重新开始",
+    "modePickerStartNewSuccess": "已开始新的清单。请选择一种填写方式。",
+    "modePickerStartNewError": "无法开始新的清单。请重试。"
   }
 }

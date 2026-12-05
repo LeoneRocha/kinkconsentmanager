@@ -380,9 +380,19 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       answers: {},
       activeCategoryIndex: 0,
       lastUpdatedAt: null,
+      searchQuery: '',
+      onlyUnanswered: false,
     });
     this.hasPersistedStateSignal.set(false);
+    this.startModeConfirmedSignal.set(false);
     this.persistence.clear();
+  }
+
+  /**
+   * Clears the start-mode confirmation so the user must pick a mode again on `/checklist`.
+   */
+  clearStartModeConfirmation(): void {
+    this.startModeConfirmedSignal.set(false);
   }
 
   /**

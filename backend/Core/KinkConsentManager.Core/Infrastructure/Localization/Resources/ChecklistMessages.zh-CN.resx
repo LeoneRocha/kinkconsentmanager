@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -41,5 +41,11 @@
   </data>
   <data name="Checklist.IncompleteForShare" xml:space="preserve">
     <value>启用分享前，请完成并保存清单中的所有问题。</value>
+  </data>
+  <data name="Checklist.Started" xml:space="preserve">
+    <value>新的清单会话已成功开始。</value>
+  </data>
+  <data name="Checklist.PlanLimitReached" xml:space="preserve">
+    <value>已达到套餐清单上限。请导出当前清单或启用替换。</value>
   </data>
 </root>

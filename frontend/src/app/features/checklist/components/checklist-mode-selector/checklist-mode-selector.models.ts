@@ -4,6 +4,7 @@ export interface ChecklistModeSelectorLabels {
   readonly howToFillLabel: string;
   readonly startButton: string;
   readonly continueButton: string;
+  readonly startNewButton: string;
   readonly existingProgressLabel: string;
   readonly stepperTitle: string;
   readonly stepperBadge: string;

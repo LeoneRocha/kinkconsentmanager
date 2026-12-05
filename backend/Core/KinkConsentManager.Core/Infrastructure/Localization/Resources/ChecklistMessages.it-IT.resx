@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <resheader name="resmimetype">
     <value>text/microsoft-resx</value>
@@ -41,5 +41,11 @@
   </data>
   <data name="Checklist.IncompleteForShare" xml:space="preserve">
     <value>Completa e salva tutte le domande della checklist prima di attivare la condivisione.</value>
+  </data>
+  <data name="Checklist.Started" xml:space="preserve">
+    <value>Nuova sessione di checklist avviata correttamente.</value>
+  </data>
+  <data name="Checklist.PlanLimitReached" xml:space="preserve">
+    <value>Limite di checklist del piano raggiunto. Esporta quella attuale o abilita la sostituzione.</value>
   </data>
 </root>

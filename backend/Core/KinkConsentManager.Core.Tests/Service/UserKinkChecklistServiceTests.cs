@@ -31,6 +31,7 @@ public sealed class UserKinkChecklistServiceTests
     private ServiceProvider _serviceProvider = null!;
     private Mock<IUserKinkChecklistRepository> _repositoryMock = null!;
     private Mock<ISharedChecklistCacheService> _sharedChecklistCacheMock = null!;
+    private Mock<IChecklistPlanLimitService> _planLimitServiceMock = null!;
     private Mock<IAppLogger> _loggerMock = null!;
     private UserKinkChecklistService _sut = null!;
 
@@ -39,6 +40,26 @@ public sealed class UserKinkChecklistServiceTests
     {
         _repositoryMock = new Mock<IUserKinkChecklistRepository>();
         _sharedChecklistCacheMock = new Mock<ISharedChecklistCacheService>();
+        _planLimitServiceMock = new Mock<IChecklistPlanLimitService>();
+        _planLimitServiceMock
+            .Setup(p => p.GetMaxChecklistsAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+        _planLimitServiceMock
+            .Setup(p => p.EvaluateStartNewAsync(
+                It.IsAny<long>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((long _, int activeCount, CancellationToken _) =>
+            {
+                const int max = 1;
+                var atCapacity = activeCount >= max;
+                return new ChecklistPlanLimitResult(
+                    true,
+                    atCapacity,
+                    max,
+                    activeCount,
+                    Array.Empty<FluentValidation.Results.ValidationFailure>());
+            });
         _loggerMock = new Mock<IAppLogger>();
 
         var configuration = new ConfigurationBuilder()
@@ -92,7 +113,8 @@ public sealed class UserKinkChecklistServiceTests
             _repositoryMock.Object,
             _sharedChecklistCacheMock.Object,
             _serviceProvider.GetRequiredService<IChecklistPayloadProtector>(),
-            _serviceProvider.GetRequiredService<IChecklistCompletionService>());
+            _serviceProvider.GetRequiredService<IChecklistCompletionService>(),
+            _planLimitServiceMock.Object);
         var validation = new UserKinkChecklistValidationDependencies(
             _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidationMessageService>(),
@@ -332,6 +354,80 @@ public sealed class UserKinkChecklistServiceTests
         response.Success.Should().BeFalse();
         response.StatusCode.Should().Be(409);
         response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistVersionConflict);
+    }
+
+    [Test]
+    public async Task StartNewAsync_WhenUnderLimit_ShouldClearCurrentFlagsAndCreateEmptyCurrent()
+    {
+        // Cenário: Conta sem checklist ativo (count=0) inicia nova sessão.
+        // Objetivo: Criar current vazio Version=1 com AnswersJson="{}" e MessageKey Checklist.Started.
+        _repositoryMock
+            .Setup(r => r.CountActiveByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkCheclist entity, CancellationToken _) =>
+            {
+                entity.Id = 501;
+                return entity;
+            });
+
+        var response = await _sut.StartNewAsync(42, new StartNewUserKinkChecklistRequestDto());
+
+        response.Success.Should().BeTrue();
+        response.StatusCode.Should().Be(200);
+        response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistStarted);
+        response.Data.Should().NotBeNull();
+        response.Data!.Id.Should().Be(501);
+        response.Data.Version.Should().Be(1);
+        response.Data.AnswersJson.Should().Be("{}");
+        response.Data.IsCurrent.Should().BeTrue();
+        _repositoryMock.Verify(
+            r => r.DeleteAllByUserKinkIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        _repositoryMock.Verify(
+            r => r.ClearCurrentFlagsAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        _repositoryMock.Verify(
+            r => r.AddAsync(It.Is<UserKinkCheclist>(c => c.IsCurrent && c.UserKinkId == 42), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task StartNewAsync_WhenAtCapacity_ShouldReplaceViaInternalPlanPolicy()
+    {
+        // Cenário: Conta free (limite=1) com 1 checklist; request sem flag de replace.
+        // Objetivo: Service decide substituir, remove existentes e cria current vazio.
+        var shareToken = Guid.NewGuid();
+        _repositoryMock
+            .Setup(r => r.CountActiveByUserKinkIdAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+        _repositoryMock
+            .Setup(r => r.DeleteAllByUserKinkIdAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new List<Guid> { shareToken });
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkCheclist entity, CancellationToken _) =>
+            {
+                entity.Id = 777;
+                return entity;
+            });
+
+        var response = await _sut.StartNewAsync(
+            7,
+            new StartNewUserKinkChecklistRequestDto(Language: "en-US"));
+
+        response.Success.Should().BeTrue();
+        response.StatusCode.Should().Be(200);
+        response.Data!.Id.Should().Be(777);
+        response.Data.Language.Should().Be("en-US");
+        response.Data.AnswersJson.Should().Be("{}");
+        _repositoryMock.Verify(
+            r => r.DeleteAllByUserKinkIdAsync(7, It.IsAny<CancellationToken>()),
+            Times.Once);
+        _sharedChecklistCacheMock.Verify(
+            c => c.InvalidateAsync(shareToken, It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [TestCase(true)]

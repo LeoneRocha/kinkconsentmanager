@@ -43,17 +43,79 @@ public sealed class ChecklistsApiIntegrationTests
     [Test]
     public async Task Endpoints_WhenUnauthenticated_ShouldAllReturn401Unauthorized()
     {
-        // Cenário: Chamadas anônimas aos endpoints GET, PUT e DELETE de /api/v1/checklists/current.
+        // Cenário: Chamadas anônimas aos endpoints GET/PUT/DELETE /current e POST /checklists.
         // Objetivo: Garantir que toda a API de checklist on-line exija autenticação JWT Bearer.
         var getResponse = await _client.GetAsync("/api/v1/checklists/current");
         var putResponse = await _client.PutAsJsonAsync(
             "/api/v1/checklists/current",
             new UpsertUserKinkChecklistRequestDto("1.0.0", "pt-BR", "{}", DateTime.UtcNow));
         var deleteResponse = await _client.DeleteAsync("/api/v1/checklists/current");
+        var startNewResponse = await _client.PostAsJsonAsync(
+            "/api/v1/checklists",
+            new StartNewUserKinkChecklistRequestDto());
 
         getResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         putResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         deleteResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        startNewResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
+    public async Task StartNew_FreePlan_ShouldReplaceCurrentAndPointGetCurrentToNewest()
+    {
+        // Cenário: Conta free (limite 1) com checklist preenchido inicia novo com replace;
+        // segundo create sem replace falha; GET current aponta para o mais novo (vazio).
+        // Objetivo: Validar POST /api/v1/checklists + IsCurrent + política de substituição.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"new_{suffix}", $"new_{suffix}@example.com", "Str0ng!Password1");
+
+        var putExisting = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            "/api/v1/checklists/current",
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(
+                "1.0.0",
+                "pt-BR",
+                "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
+                DateTime.UtcNow));
+        var putBody = await putExisting.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        putExisting.StatusCode.Should().Be(HttpStatusCode.OK);
+        var previousId = putBody!.Data!.Id;
+
+        var startNew = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/checklists",
+            tokens.AccessToken,
+            new StartNewUserKinkChecklistRequestDto());
+        var startBody = await startNew.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+
+        startNew.StatusCode.Should().Be(HttpStatusCode.OK);
+        startBody!.Success.Should().BeTrue();
+        startBody.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistStarted);
+        startBody.Data!.Id.Should().NotBe(previousId);
+        startBody.Data.AnswersJson.Should().Be("{}");
+        startBody.Data.IsCurrent.Should().BeTrue();
+        startBody.Data.Version.Should().Be(1);
+
+        var getCurrent = await SendAuthorizedAsync(HttpMethod.Get, "/api/v1/checklists/current", tokens.AccessToken);
+        var getBody = await getCurrent.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        getCurrent.StatusCode.Should().Be(HttpStatusCode.OK);
+        getBody!.Data!.Id.Should().Be(startBody.Data.Id);
+        getBody.Data.AnswersJson.Should().Be("{}");
+
+        // Free no teto: segundo start-new substitui de novo (política interna; sem flag no body).
+        var secondStart = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/checklists",
+            tokens.AccessToken,
+            new StartNewUserKinkChecklistRequestDto());
+        var secondBody = await secondStart.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+
+        secondStart.StatusCode.Should().Be(HttpStatusCode.OK);
+        secondBody!.Success.Should().BeTrue();
+        secondBody.Data!.Id.Should().NotBe(startBody.Data.Id);
+        secondBody.Data.AnswersJson.Should().Be("{}");
+        secondBody.Data.IsCurrent.Should().BeTrue();
     }
 
     [Test]

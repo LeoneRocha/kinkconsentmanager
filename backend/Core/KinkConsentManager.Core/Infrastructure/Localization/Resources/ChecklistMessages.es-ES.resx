@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
@@ -87,5 +87,11 @@
   </data>
   <data name="Checklist.IncompleteForShare" xml:space="preserve">
     <value>Completa y guarda todas las preguntas del checklist antes de habilitar el uso compartido.</value>
+  </data>
+  <data name="Checklist.Started" xml:space="preserve">
+    <value>Nueva sesión de checklist iniciada correctamente.</value>
+  </data>
+  <data name="Checklist.PlanLimitReached" xml:space="preserve">
+    <value>Se alcanzó el límite de checklists de tu plan. Exporta el actual o habilita el reemplazo.</value>
   </data>
 </root>
