@@ -93,7 +93,7 @@ describe('LandingPageComponent', () => {
         landingPrivacyHeadline: 'O que é seu permanece sob o seu controle.',
         landingPrivacyBody: 'Navegação segura.',
         landingPrivacyLink: 'Ler política de privacidade',
-        landingFinalHeadline: 'Clareza antes do play e da sessão.',
+        landingFinalHeadline: 'Da dúvida à sessão segura e consensual.',
         landingFinalBody: 'Organize limites e preferências com calma, antes da cena.',
       },
     });
