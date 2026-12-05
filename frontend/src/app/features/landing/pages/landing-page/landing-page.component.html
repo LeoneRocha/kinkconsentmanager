@@ -1,4 +1,10 @@
-<article class="landing" data-testid="landing-page">
+<article
+  class="landing"
+  data-testid="landing-page"
+  [style.--landing-reveal-ms]="motion.landingRevealMs + 'ms'"
+  [style.--landing-stagger-ms]="motion.landingRevealStaggerMs + 'ms'"
+  [style.--landing-carousel-transition-ms]="motion.carouselTransitionMs + 'ms'"
+>
   <app-landing-hero />
   <app-landing-story-band />
   <app-landing-features />

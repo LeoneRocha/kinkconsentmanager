@@ -2,6 +2,9 @@
 @use 'mixins' as m;
 
 .card-carousel {
+  --carousel-transition-ms: 1400ms;
+  --carousel-ease: cubic-bezier(0.33, 0, 0.2, 1);
+
   position: relative;
   @include m.card-surface;
   background-color: v.$surface-card;
@@ -34,7 +37,7 @@
   &__track {
     display: flex;
     width: 100%;
-    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform var(--carousel-transition-ms) var(--carousel-ease);
     will-change: transform;
   }
 
@@ -43,15 +46,11 @@
     width: 100%;
     min-width: 0;
     padding: 0.35rem 2.5rem 0.5rem;
-    opacity: 0.42;
-    transform: scale(0.985);
-    transition:
-      opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity: 0.94;
+    transition: opacity var(--carousel-transition-ms) var(--carousel-ease);
 
     &[aria-hidden='false'] {
       opacity: 1;
-      transform: scale(1);
     }
 
     @include m.respond-md {
@@ -181,15 +180,8 @@
       border-radius: 0;
     }
 
-    .card-carousel__track {
-      transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
     .card-carousel__slide {
       padding: 0.25rem clamp(2.25rem, 5vw, 3.5rem);
-      transition:
-        opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
-        transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
 
       @include m.respond-md {
         padding: 0.35rem clamp(2.75rem, 6vw, 4rem);
@@ -259,6 +251,5 @@
 
   .card-carousel__slide {
     opacity: 1;
-    transform: none;
   }
 }

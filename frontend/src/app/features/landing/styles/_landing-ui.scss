@@ -138,13 +138,14 @@
 }
 
 .landing-reveal {
-  animation: landing-fade-up 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: landing-fade-up var(--landing-reveal-ms, 1000ms)
+    var(--landing-reveal-ease, cubic-bezier(0.33, 0, 0.2, 1)) both;
 }
 
 @keyframes landing-fade-up {
   from {
     opacity: 0;
-    transform: translateY(1.1rem);
+    transform: translateY(0.65rem);
   }
 
   to {

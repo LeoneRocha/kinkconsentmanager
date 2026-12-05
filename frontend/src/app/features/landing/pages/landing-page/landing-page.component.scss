@@ -4,6 +4,11 @@
 }
 
 .landing {
+  --landing-reveal-ms: 1000ms;
+  --landing-stagger-ms: 90ms;
+  --landing-carousel-transition-ms: 1400ms;
+  --landing-reveal-ease: cubic-bezier(0.33, 0, 0.2, 1);
+
   margin: 0 calc(50% - 50vw);
   width: 100vw;
   overflow-x: clip;

@@ -8,6 +8,13 @@ export interface AppWorkerLoadingConfig {
   readonly virtualProgressCap: number;
 }
 
+export interface AppUiMotionConfig {
+  readonly storyAutoplayIntervalMs: number;
+  readonly carouselTransitionMs: number;
+  readonly landingRevealMs: number;
+  readonly landingRevealStaggerMs: number;
+}
+
 export const environment = {
   production: true,
   appName: 'Kink Consent Manager',
@@ -31,5 +38,11 @@ export const environment = {
     completionDelayMs: 650,
     progressTickMs: 40,
     virtualProgressCap: 92,
+  },
+  uiMotion: {
+    storyAutoplayIntervalMs: 30_000,
+    carouselTransitionMs: 1_400,
+    landingRevealMs: 1_000,
+    landingRevealStaggerMs: 90,
   },
 };

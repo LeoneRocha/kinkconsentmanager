@@ -14,6 +14,18 @@ export interface AppWorkerLoadingConfig {
   readonly virtualProgressCap: number;
 }
 
+/** Motion timings for landing (and reusable UI transitions). Override per environment. */
+export interface AppUiMotionConfig {
+  /** Story carousel dwell time before auto-advance. */
+  readonly storyAutoplayIntervalMs: number;
+  /** Horizontal slide duration for the story carousel. */
+  readonly carouselTransitionMs: number;
+  /** Landing section fade-up duration. */
+  readonly landingRevealMs: number;
+  /** Base stagger between landing reveal items. */
+  readonly landingRevealStaggerMs: number;
+}
+
 export interface AppEnvironment {
   readonly production: boolean;
   readonly appName: string;
@@ -28,6 +40,7 @@ export interface AppEnvironment {
   };
   readonly telemetry: AppTelemetryConfig;
   readonly workerLoading: AppWorkerLoadingConfig;
+  readonly uiMotion: AppUiMotionConfig;
 }
 
 export const environment: AppEnvironment = {
@@ -53,5 +66,11 @@ export const environment: AppEnvironment = {
     completionDelayMs: 650,
     progressTickMs: 40,
     virtualProgressCap: 92,
+  },
+  uiMotion: {
+    storyAutoplayIntervalMs: 30_000,
+    carouselTransitionMs: 1_400,
+    landingRevealMs: 1_000,
+    landingRevealStaggerMs: 90,
   },
 };

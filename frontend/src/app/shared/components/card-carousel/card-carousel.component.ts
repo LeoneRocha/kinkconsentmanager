@@ -34,6 +34,7 @@ import {
   host: {
     '[attr.data-variant]': 'variant()',
     '[attr.data-autoplay]': 'autoplay() ? "true" : "false"',
+    '[style.--carousel-transition-ms]': 'transitionMs() + "ms"',
     '(mouseenter)': 'pauseAutoplay()',
     '(mouseleave)': 'resumeAutoplay()',
     '(focusin)': 'pauseAutoplay()',
@@ -52,7 +53,9 @@ export class CardCarouselComponent<T extends CardCarouselItem = CardCarouselItem
   /** When true, advances slides on an interval (paused on hover/focus/drag). */
   readonly autoplay = input(false);
   /** Dwell time per slide before advancing. */
-  readonly autoplayIntervalMs = input(6500);
+  readonly autoplayIntervalMs = input(30_000);
+  /** Slide transform duration (soft ease); override via environment on landing. */
+  readonly transitionMs = input(1_400);
 
   /** Índice ativo (suporta two-way binding com `[(activeIndex)]`). */
   readonly activeIndex = model(0);

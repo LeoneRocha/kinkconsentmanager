@@ -30,6 +30,14 @@ landing/
 
 Copy lives in `src/assets/i18n/pages/landing/{locale}.json` (loaded via `CompositeTranslateLoader`).
 
+### Motion timings (`environment.uiMotion`)
+
+Tune in `src/environments/environment.ts` / `environment.prod.ts`:
+
+- `storyAutoplayIntervalMs` — dwell before auto-advance (default `30000`)
+- `carouselTransitionMs` — slide ease duration (default `1400`)
+- `landingRevealMs` / `landingRevealStaggerMs` — section fade-up
+
 ### Adding a story slide
 
 1. Append an entry to [`landing-story.config.ts`](./landing-story.config.ts).
