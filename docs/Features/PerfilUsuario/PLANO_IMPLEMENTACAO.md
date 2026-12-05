@@ -2,9 +2,9 @@
 
 **Projeto:** KinkConsentManager  
 **Documento:** Plano técnico FE/BE — ondas, arquivos-alvo e testes  
-**Versão:** 1.0  
+**Versão:** 2.0  
 **Data:** 5 de Dezembro de 2026  
-**Status:** Documentação pronta; implementação pendente  
+**Status:** Documentação pronta; implementação pendente — Metadata JSON tipado; multi-selects como objetos (Kind + CustomText)  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
 ---
@@ -14,7 +14,7 @@
 1. **Service orquestra; FluentValidation valida** — espelhar padrão de checklist/share.
 2. **Profile opcional** — register/activate **não** cria linha em `UserKinkProfiles`.
 3. **Enums de conta em `UserKink`** — `AccountKind`, `PlanTier` com defaults; cliente **não** altera no PUT de profile.
-4. **Catálogos estáticos** — constantes C# + i18n; validar IDs no validator.
+4. **Preferências tipadas + i18n** — single-choice enums; multi como objetos `ProfileRelationshipType` / `ProfileLocation` / `ProfileInterestCategory` (`Kind` + `CustomText`). Roles = strings de `participantRoles`.
 5. **Privacidade** — dono-only; não logar arrays de preferências em detalhe.
 6. **Governança git** — não commit/push autônomo.
 
@@ -41,8 +41,8 @@ flowchart TD
 
 | Onda | Trabalho | Dependência |
 | :--- | :--- | :--- |
-| **B0** | `AccountKind`, `PlanTier`; DTOs profile; `ProfileMessageKeys` + `ProfileMessages*.resx`; classe estática de catálogos | — |
-| **B1** | `UserKinkProfile` entity; colunas em `UserKink`; EF config; migration + backfill defaults | B0 |
+| **B0** | Enums + objetos multi (`*Kind` + classes item); Metadata; DTOs; MessageKeys/resx; catálogo roles | — |
+| **B1** | Entity (`DisplayName` + `Metadata jsonb` tipado); enums em `UserKink`; migration + backfill | B0 |
 | **B2** | Repo, `IUserKinkProfileService`, validators upsert, CQRS Get/Upsert, DI | B1 |
 | **B3** | `ProfilesController` (`/api/v1/profile`); unit + integration tests | B2 |
 | **F0** | TS models, `APP_ROUTE_URLS.profile`, dicionários i18n | B0 (contratos) |
@@ -58,14 +58,16 @@ flowchart TD
 
 | Área | Caminho sugerido |
 | :--- | :--- |
-| Enums | `Domain/Enums/AccountKind.cs`, `Domain/Enums/PlanTier.cs` |
-| Catálogos | `Domain/Catalogs/UserProfileCatalogs.cs` (roles, pain, experience, relationship, locations, interests) |
-| Entidade | `Domain/Entities/UserKinkProfile.cs` + props em `UserKink.cs` |
-| Config EF | `Infrastructure/Data/Configurations/UserKinkProfileConfiguration.cs` + ajuste `UserKinkConfiguration` |
+| Enums | `AccountKind`, `PlanTier`, `ProfilePainTolerance`, `ProfileExperienceLevel`, `ProfileRelationshipTypeKind`, `ProfileLocationKind`, `ProfileInterestCategoryKind` |
+| Objetos multi | `ProfileRelationshipType`, `ProfileLocation`, `ProfileInterestCategory` (`Kind` + `CustomText`) junto ao Metadata |
+| Catálogos | `Domain/Catalogs/UserProfileCatalogs.cs` (roles; kinds via `Enum.GetValues<T>()`) |
+| Metadata tipado | `Domain/Models/UserKinkProfileMetadata.cs` (+ classes item) |
+| Entidade | `Domain/Entities/UserKinkProfile.cs` (`DisplayName` + `Metadata`) + props em `UserKink.cs` |
+| Config EF | `UserKinkProfileConfiguration.cs` — `Metadata` com `HasColumnType("jsonb")` + `HasConversion` JSON |
 | Migration | `Infrastructure/Migrations/PostgreSql/*_AddUserProfileAndAccountEnums.cs` |
 | DTOs | `Domain/DTOs/Profiles/UserKinkProfileDtos.cs` |
 | MessageKeys | `Domain/Localization/MessageKeys/ProfileMessageKeys.cs` |
-| Resx | `Infrastructure/Localization/Resources/ProfileMessages*.resx` |
+| Resx | `Infrastructure/Localization/Resources/ProfileMessages*.resx` (MessageKeys + `Profile.PainTolerance.*` / `Experience.*` / `RelationshipType.*` / `Location.*` / `InterestCategory.*`) |
 | Repo | `IUserKinkProfileRepository` + implementação |
 | Service | `IUserKinkProfileService` / `UserKinkProfileService` |
 | Validators | `Domain/Validators/Profiles/UpsertUserKinkProfileRequestValidator.cs` |
@@ -83,7 +85,7 @@ flowchart TD
 | API | `core/services/profile-api.service.ts` |
 | Feature | `features/profile/pages/profile-page/` + componentes de seção se necessário |
 | Nav | Header / shell autenticado — link Perfil |
-| i18n | `assets/i18n/pages/profile/*.json` (+ chaves common se nav) |
+| i18n | `assets/i18n/pages/profile/*.json` (`painTolerance.*`, `experienceLevels.*`, `relationshipTypes.*`, `locations.*`, `interestCategories.*` + form/nav) |
 | Specs | page + api service |
 
 ---
@@ -92,23 +94,28 @@ flowchart TD
 
 ### B0 — Contratos
 
-- DTOs conforme levantamento §9.
-- MessageKeys + resx em todas as culturas existentes (`en` default + `pt-BR`, `pt-PT`, `es-ES`, `de-DE`, `fr-FR`, `it-IT`, `ja-JP`, `zh-CN`, `ru-RU`).
-- `UserProfileCatalogs` com `HashSet`/`FrozenSet` para validação O(1).
+- Enum `ProfilePainTolerance` / `ProfileExperienceLevel` (+ `*ExperienceYears` quando experiência `custom`).
+- Enums kind: `ProfileRelationshipTypeKind`, `ProfileLocationKind`, `ProfileInterestCategoryKind` (incl. `Custom`).
+- Classes item: `ProfileRelationshipType` / `ProfileLocation` / `ProfileInterestCategory` com `Kind` + `CustomText?` (**texto no item**, não no Metadata root).
+- `UserKinkProfileMetadata` com listas desses objetos; Roles = `List<string>`; `*ExperienceYears` nullable.
+- DTOs: scalars achatados; listas = arrays de objetos `{ kind, customText }` (mesmo shape do Metadata).
+- MessageKeys + resx (labels dos kinds) em todas as culturas.
+- `UserProfileCatalogs`: roles + `Enum.GetValues` dos `*Kind`.
 
 ### B1 — Persistência
 
 - Migration:
   1. Add `AccountKind`, `PlanTier` em `UserKinks` NOT NULL default 0.
   2. Backfill explícito `UPDATE ... SET "AccountKind" = 0, "PlanTier" = 0` se necessário.
-  3. Create `UserKinkProfiles` + unique index + FK cascade.
+  3. Create `UserKinkProfiles` com `DisplayName` + **`Metadata jsonb` NOT NULL** + unique index + FK cascade.
+- EF: `Property(p => p.Metadata).HasColumnType("jsonb").HasConversion(...)` — objeto tipado na entidade, string/JSON na coluna.
 - Navigation: `UserKink.Profile` (`UserKinkProfile?`).
 
 ### B2 — Domínio
 
-- `GetAsync(userKinkId)` → NotFound se null.
-- `UpsertAsync(userKinkId, request)` → validate → create or update; retornar DTO incluindo `AccountKind`/`PlanTier` lidos de `UserKink`.
-- FluentValidation: DisplayName length; roles count ≥ 1; cada ID ∈ catálogo; escalas single ∈ catálogo; arrays sem dup.
+- `GetAsync(userKinkId)` → NotFound se null; DTO achatado a partir de `Metadata`.
+- `UpsertAsync(userKinkId, request)` → validate → montar `UserKinkProfileMetadata` → create or update; retornar DTO com `AccountKind`/`PlanTier` de `UserKink`.
+- FluentValidation: DisplayName; roles ≥ 1; single-choice `IsInEnum`; cada item multi: `Kind` válido, `Kind` únicos, `CustomText` 1–80 se `Kind == Custom` senão null; `NotInformed` exclusivo em relationship; experiência `Custom` → anos 0–99.
 
 ### B3 — API & testes
 
@@ -119,7 +126,9 @@ flowchart TD
 ### F0–F3 — Frontend
 
 - Formulário com `signal`/`forms` alinhado ao design system existente (sem cards no hero; página utilitária — seguir padrões de auth forms / settings).
-- Multi-selects acessíveis (`aria-label`, títulos).
+- Select de tolerância à dor: `PROFILE_PAIN_TOLERANCES` + `profile.painTolerance.{id}`.
+- Selects de experiência: `PROFILE_EXPERIENCE_LEVELS` + `profile.experienceLevels.{id}`; se `custom`, input de anos (`theoreticalExperienceYears` / `practicalExperienceYears`).
+- Multi-selects montam arrays de `{ kind, customText }`; kinds via `PROFILE_*_KINDS` + i18n; seção locais = **Interesses em locais**; `not_informed` exclusivo; input de texto no item `custom` (relacionamento / locais / interesses).
 - Após PUT sucesso: feedback + atualizar estado local do form.
 
 ---
@@ -128,7 +137,7 @@ flowchart TD
 
 | Camada | Caso |
 | :--- | :--- |
-| Validator | DisplayName vazio; roles []; role inventada; pain inválido; interest inválido; payload ok |
+| Validator | DisplayName vazio; roles []; kind inválido; `NotInformed` misturado; item `Custom` sem `customText` / texto > 80; `customText` em kind ≠ Custom; kind duplicado; experiência custom sem anos; payload ok |
 | Service | GET sem profile 404; PUT cria; PUT atualiza mesmo Id; AccountKind/PlanTier no DTO |
 | Integration | Ciclo GET/PUT autenticado |
 | FE | API unwrap; page render seções; submit chama PUT |
@@ -142,8 +151,9 @@ flowchart TD
 | :--- | :--- |
 | Catálogos divergirem FE/BE | Fonte canônica documentada + validator BE como source of truth |
 | Confusão Login vs DisplayName | UI deixa claro: Login = conta; Nick = perfil |
-| Uso prematuro de Admin/Paid | RN-PF-10: não expor edição; não gatear nesta onda |
-| JSON arrays inválidos | Validar desserialização + set semantics no service |
+| Uso prematuro de Admin/Paid | RN-PF-11: não expor edição; não gatear nesta onda |
+| JSON `Metadata` inválido / null | `HasConversion` com fallback `new UserKinkProfileMetadata()`; validator no upsert; testes round-trip |
+| Evolução do schema Metadata | Versionar propriedades no objeto tipado; defaults em desserialização |
 
 ---
 

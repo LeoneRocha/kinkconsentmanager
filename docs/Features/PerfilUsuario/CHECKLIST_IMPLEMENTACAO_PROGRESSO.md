@@ -2,9 +2,9 @@
 
 **Projeto:** KinkConsentManager  
 **Documento:** Orquestração por Ondas, Rastreamento de Tarefas, Testes e Critérios de Pronto (DoD)  
-**Versão:** 1.0  
+**Versão:** 2.0  
 **Data:** 5 de Dezembro de 2026  
-**Status Geral:** ⬜ Pendente (0%)  
+**Status Geral:** ⬜ Pendente (0%) — Metadata JSON tipado; multi-selects como objetos (Kind + CustomText)  
 **Documentos Relacionados:**  
 - [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 - [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md)
@@ -40,8 +40,8 @@ flowchart LR
 
 | Trilha | Escopo | Tarefas | Concluídas | Status Geral |
 | :--- | :--- | :---: | :---: | :---: |
-| **B0 — Contratos & Localização** | Enums, DTOs, MessageKeys, resx, catálogos | 5 | 0 | ⬜ Pendente |
-| **B1 — Persistência** | Entity, Fluent, Migration, backfill | 4 | 0 | ⬜ Pendente |
+| **B0 — Contratos & Localização** | Enums + objetos multi (Kind+CustomText), Metadata, DTOs, resx, catálogo roles | 9 | 0 | ⬜ Pendente |
+| **B1 — Persistência** | Entity (`Metadata jsonb`), Fluent conversion, Migration, backfill | 4 | 0 | ⬜ Pendente |
 | **B2 — Domínio** | Repo, Service, Validator, CQRS, DI | 5 | 0 | ⬜ Pendente |
 | **B3 — API & Testes BE** | Controller, unit, integration | 4 | 0 | ⬜ Pendente |
 | **F0 — Models, Rotas & i18n** | TS, rotas, dicionários | 3 | 0 | ⬜ Pendente |
@@ -50,7 +50,7 @@ flowchart LR
 | **F3 — QA Frontend** | Jest, check:i18n, tsc, build:prod | 4 | 0 | ⬜ Pendente |
 | **INT — Integração Final** | Smoke E2E, DoD, (arquivar Feito/ depois) | 3 | 0 | ⬜ Pendente |
 
-**Total:** 0 / 34 tarefas · **0%**
+**Total:** 0 / 38 tarefas · **0%**
 
 ---
 
@@ -59,31 +59,35 @@ flowchart LR
 ### B0 — Contratos & Localização
 
 - [ ] `AccountKind` + `PlanTier` enums
-- [ ] DTOs `UpsertUserKinkProfileRequestDto` / `UserKinkProfileDto`
-- [ ] `ProfileMessageKeys` + `ProfileMessages*.resx` (todas as culturas)
-- [ ] `UserProfileCatalogs` (roles, pain, experience, relationship, locations, interests)
+- [ ] Enum `ProfilePainTolerance` (wire: `dont_know` + `very_low`…`very_high`; label “Não sei dizer”)
+- [ ] Enum `ProfileExperienceLevel` (wire: `none`, `0_3`, `3_5`, `5_10`, `10_plus`, `custom`)
+- [ ] Enums kind `ProfileRelationshipTypeKind` / `ProfileLocationKind` / `ProfileInterestCategoryKind` (+ `Custom`)
+- [ ] Objetos item `ProfileRelationshipType` / `ProfileLocation` / `ProfileInterestCategory` (`Kind` + `CustomText`) + Metadata (sem textos soltos no root)
+- [ ] DTOs com listas de objetos `{ kind, customText }` + anos de experiência; Roles string[]
+- [ ] `ProfileMessageKeys` + `ProfileMessages*.resx` (todas as culturas; labels de todos os enums de perfil)
+- [ ] `UserProfileCatalogs` (roles via `participantRoles`; demais via enums)
 - [ ] Paridade resx / build Core OK
 
-**DoD B0:** `dotnet build` Core sem erros; chaves presentes nos resx.
+**DoD B0:** `dotnet build` Core sem erros; chaves `Profile.PainTolerance.*` / `Experience.*` / `RelationshipType.*` / `Location.*` / `InterestCategory.*` nos resx.
 
 ### B1 — Persistência
 
 - [ ] Props `AccountKind` / `PlanTier` em `UserKink` + config EF
-- [ ] Entidade `UserKinkProfile` + Fluent config + índices
-- [ ] Migration Up/Down + backfill defaults em `UserKinks`
+- [ ] Entidade `UserKinkProfile` (`DisplayName` + `Metadata`) + Fluent `jsonb` + `HasConversion`
+- [ ] Migration Up/Down: tabela profile com coluna `Metadata jsonb`; backfill defaults em `UserKinks`
 - [ ] Navigation `UserKink.Profile`
 
-**DoD B1:** `dotnet ef database update` (Dev) aplica sem erro; unique `UserKinkId`.
+**DoD B1:** `dotnet ef database update` (Dev) aplica sem erro; unique `UserKinkId`; round-trip Metadata tipado.
 
 ### B2 — Domínio
 
 - [ ] `IUserKinkProfileRepository` + implementação
-- [ ] `UpsertUserKinkProfileRequestValidator` (Fluent)
-- [ ] `IUserKinkProfileService` / service (GET 404 / PUT upsert)
+- [ ] `UpsertUserKinkProfileRequestValidator` (Fluent no DTO achatado)
+- [ ] `IUserKinkProfileService` / service (GET 404 / PUT upsert; map DTO ↔ `Metadata`)
 - [ ] CQRS Get + Upsert handlers
 - [ ] DI + register seta defaults General/Free
 
-**DoD B2:** Unit tests validator + service verdes.
+**DoD B2:** Unit tests validator + service verdes (incl. Metadata round-trip).
 
 ### B3 — API & Testes BE
 
@@ -98,9 +102,9 @@ flowchart LR
 
 - [ ] `user-profile.model.ts` + export
 - [ ] `APP_ROUTE_*` `/profile` + guard
-- [ ] i18n `pages/profile` (todas as culturas) + nav label
+- [ ] i18n `pages/profile` (todas as culturas; `painTolerance.*`, `experienceLevels.*`, `relationshipTypes.*`, `locations.*`, `interestCategories.*` + form) + nav label
 
-**DoD F0:** `npm run check:i18n` OK.
+**DoD F0:** `npm run check:i18n` OK; selects/multi resolvem label via i18n.
 
 ### F1 — Profile API Service
 
@@ -112,7 +116,7 @@ flowchart LR
 ### F2 — Página & UX
 
 - [ ] `profile-page` standalone OnPush
-- [ ] Seções do formulário (nick, roles, dor, experiências, relacionamento, locais, interesses)
+- [ ] Seções do formulário (nick, roles, dor, experiências + anos se custom, multi objetos relacionamento/locais/interesses com texto no item custom)
 - [ ] Load GET (404 → form vazio) + Save PUT
 - [ ] Link Perfil no shell autenticado
 
@@ -152,3 +156,13 @@ flowchart LR
 | Data | Nota |
 | :--- | :--- |
 | 2026-12-05 | Documentação F0 criada; implementação ainda não iniciada. |
+| 2026-12-05 | Preferências consolidadas em coluna única `Metadata` (jsonb) com objeto tipado `UserKinkProfileMetadata` no EF. |
+| 2026-12-05 | `TheoreticalExperience` / `PracticalExperience` passam a enum compartilhado `ProfileExperienceLevel` com labels em resx + FE i18n. |
+| 2026-12-05 | `PainTolerance` passa a enum `ProfilePainTolerance` com labels em resx + FE i18n (mesmo padrão das experiências). |
+| 2026-12-05 | `RelationshipTypes` / `Locations` / `InterestCategories` passam a arrays de enums tipados + i18n; Roles permanecem strings de `participantRoles`. |
+| 2026-12-05 | `ProfilePainTolerance` ganha opção inicial `DontKnow` (`dont_know` / “Não sei dizer”). |
+| 2026-12-05 | `ProfileExperienceLevel` ganha `Custom` (`custom`); anos em `TheoreticalExperienceYears` / `PracticalExperienceYears` (0–99, obrigatórios só se custom). |
+| 2026-12-05 | `ProfileRelationshipType` ganha opção inicial `NotInformed` (`not_informed` / “Não informado”), exclusiva no array. |
+| 2026-12-05 | `ProfileRelationshipType` ganha `Custom` (`custom`); texto livre em `RelationshipTypeCustomText` (1–80, obrigatório só se custom). |
+| 2026-12-05 | `ProfileLocation` = interesses em locais; ganha `Custom` (`custom`) + `LocationCustomText` (1–80). |
+| 2026-12-05 | `CustomText` deixa o root do Metadata e passa a viver **dentro** de cada objeto `ProfileRelationshipType` / `ProfileLocation` / `ProfileInterestCategory` (`Kind` + `CustomText`); enums renomeados para `*Kind`. |
