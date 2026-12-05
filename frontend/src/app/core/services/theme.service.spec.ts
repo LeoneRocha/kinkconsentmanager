@@ -117,15 +117,16 @@ describe('ThemeService', () => {
   });
 
   // Cenário: Preferência prévia persistida no navegador via UserPreferencesRepository.
-  // Objetivo: Priorizar a escolha salva (inclusive valor legado bruto ou JSON) sobre a preferência do SO.
+  // Objetivo: Priorizar a escolha salva (inclusive valor legado `dark` → dark-red) sobre a preferência do SO.
   it('should restore persisted theme preference from UserPreferencesRepository on startup', () => {
     localStorage.setItem(THEME_STORAGE_KEY, JSON.stringify('dark'));
 
     const service = TestBed.inject(ThemeService);
 
-    expect(service.theme()).toBe('dark');
+    expect(service.theme()).toBe('dark-red');
     expect(service.isDark()).toBe(true);
     expect(document.documentElement.classList.contains('app-dark')).toBe(true);
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(JSON.stringify('dark-red'));
   });
 
   // Cenário: Alternância manual entre tema claro e escuro vermelho pelo usuário.
@@ -147,17 +148,16 @@ describe('ThemeService', () => {
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(JSON.stringify('light'));
   });
 
-  // Cenário: Seleção do tema sóbrio (Preto & Branco com azul e degradê) e sobrescrita futura de tokens de cor.
-  // Objetivo: Expor os 3 presets fixos, aplicar data-theme='sober' com app-theme-sober, e permitir customização/limpeza de tokens via CSS vars.
+  // Cenário: Seleção do tema Claro (Preto & Branco) e sobrescrita futura de tokens de cor.
+  // Objetivo: Expor os 4 presets na ordem do menu, aplicar data-theme='sober' com app-theme-sober, e permitir customização/limpeza de tokens via CSS vars.
   it('should support sober preset and custom color token overrides for future customization', () => {
     const service = TestBed.inject(ThemeService);
 
     expect(service.presets.map((p) => p.id)).toEqual([
       'sober',
       'light',
-      'dark',
-      'dark-red',
       'dark-mono',
+      'dark-red',
     ]);
 
     service.setTheme('sober');

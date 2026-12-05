@@ -27,7 +27,7 @@ describe('UserPreferencesRepository', () => {
     const tokenInstance = TestBed.inject(USER_PREFERENCES_REPOSITORY_TOKEN);
     expect(tokenInstance).toBeTruthy();
 
-    expect(repository.saveTheme('dark')).toBe(true);
+    expect(repository.saveTheme('dark-red')).toBe(true);
     expect(repository.saveLanguage('en-US')).toBe(true);
     expect(
       repository.saveAccessibility({
@@ -42,7 +42,7 @@ describe('UserPreferencesRepository', () => {
       }),
     ).toBe(true);
 
-    expect(repository.getTheme()).toBe('dark');
+    expect(repository.getTheme()).toBe('dark-red');
     expect(repository.getLanguage()).toBe('en-US');
     expect(repository.getAccessibility()).toEqual({
       audioAssistEnabled: true,
@@ -56,7 +56,7 @@ describe('UserPreferencesRepository', () => {
     });
 
     expect(repository.getSnapshot()).toEqual({
-      theme: 'dark',
+      theme: 'dark-red',
       language: 'en-US',
       accessibility: {
         audioAssistEnabled: true,

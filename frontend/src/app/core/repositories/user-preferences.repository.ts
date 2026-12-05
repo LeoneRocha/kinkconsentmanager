@@ -1,7 +1,7 @@
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { SupportedLanguage } from '../models';
 import { StorageOptions } from '../services/storage.service';
-import { isThemeId, ThemeId } from '../themes';
+import { migrateLegacyThemeId, ThemeId } from '../themes';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from './browser-storage.repository';
 
 export const PREF_THEME_KEY = 'kcm_theme_v1';
@@ -44,8 +44,8 @@ export interface UserPreferencesSnapshot {
   readonly accessibility: AccessibilityPreferences | null;
 }
 
-function isThemeMode(value: unknown): value is ThemeMode {
-  return isThemeId(value);
+function resolveThemeMode(value: unknown): ThemeMode | null {
+  return migrateLegacyThemeId(value);
 }
 
 function isSupportedLanguage(value: unknown): value is SupportedLanguage {
@@ -147,7 +147,12 @@ export class UserPreferencesRepository implements IUserPreferencesRepository {
 
   getTheme(): ThemeMode | null {
     const raw = this.storageRepo.get<unknown>(PREF_THEME_KEY, 'local');
-    return isThemeMode(raw) ? raw : null;
+    const theme = resolveThemeMode(raw);
+    // Escuro (Azul) legado (`dark`) → persiste o substituto `dark-red`.
+    if (theme && raw === 'dark') {
+      this.saveTheme(theme);
+    }
+    return theme;
   }
 
   saveTheme(theme: ThemeMode): boolean {

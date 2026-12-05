@@ -23,13 +23,11 @@ describe('HeaderUtilitiesComponent', () => {
     TestBed.inject(TranslateService).setTranslation('pt-BR', {
       ui: {
         themeMenuLabel: 'Alterar tema',
-        themeSoberLabel: 'Sóbrio (Preto & Branco)',
-        themeSoberDesc: 'Branco e preto com detalhes em azul e degradê',
-        themeSoberActive: 'Tema sóbrio ativado.',
+        themeSoberLabel: 'Claro (Preto & Branco)',
+        themeSoberDesc: 'Branco e preto, sem cores de destaque',
+        themeSoberActive: 'Tema claro preto e branco ativado.',
         themeLightLabel: 'Claro (Vermelho)',
         themeLightDesc: 'Visual claro com destaques em vermelho',
-        themeDarkLabel: 'Escuro (Azul)',
-        themeDarkDesc: 'Visual escuro com tons frios e azul suave',
         themeDarkRedLabel: 'Escuro (Vermelho)',
         themeDarkRedDesc: 'Visual escuro com destaques em vermelho',
         themeDarkRedActive: 'Tema escuro vermelho ativado.',

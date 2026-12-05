@@ -26,6 +26,7 @@ interface FontScaleOption {
 interface ContrastOption {
   readonly value: ContrastMode;
   readonly labelKey: string;
+  readonly descriptionKey: string;
   readonly icon: string;
 }
 
@@ -60,9 +61,24 @@ export class HeaderA11yMenuComponent {
   ];
 
   protected readonly contrastModes: readonly ContrastOption[] = [
-    { value: 'off', labelKey: 'a11yContrastOff', icon: 'fa-circle' },
-    { value: 'light', labelKey: 'a11yContrastLight', icon: 'fa-sun' },
-    { value: 'dark', labelKey: 'a11yContrastDark', icon: 'fa-moon' },
+    {
+      value: 'off',
+      labelKey: 'a11yContrastOff',
+      descriptionKey: 'a11yContrastOffDesc',
+      icon: 'fa-circle',
+    },
+    {
+      value: 'light',
+      labelKey: 'a11yContrastLight',
+      descriptionKey: 'a11yContrastLightDesc',
+      icon: 'fa-circle-half-stroke',
+    },
+    {
+      value: 'dark',
+      labelKey: 'a11yContrastDark',
+      descriptionKey: 'a11yContrastDarkDesc',
+      icon: 'fa-eye-low-vision',
+    },
   ];
 
   protected isFontPresetActive(scale: FontScale): boolean {

@@ -15,7 +15,7 @@
   - Suporte configurável a **Dual-Role** (*Dar / Receber*, *Dominante / Submisso*, *Em Mim / No(a) Parceiro(a)* ou papel único) e 5 tipos de entrada (`scale_matrix`, `single_choice`, `multiple_choice`, `allowOtherOption` e `restricted_text`).
   - **4 modos de preenchimento:** *Preenchimento Rápido* (`1–5`, `0`, `↑/↓`, destacado como **Recomendado**), *Guiado (Passos)* (*Por etapas* com trilha circular e Revisão Final), *Modo Clássico* e *Visão Completa*.
 - **Temas Modulares, Autodetecção & Botões Padronizados (`core/themes/` + `app.config.ts`):**
-  - **3 presets fixos** no menu superior: **Sóbrio (Preto & Branco com azul e degradê)**, **Claro (Vermelho)** e **Escuro (Vermelho)**, estruturados sobre `ThemeColorTokens` e `THEME_CSS_VAR_MAP` para futura customização pelo usuário.
+  - **4 presets fixos** no menu superior: **Claro (Preto & Branco)**, **Claro (Vermelho)**, **Escuro (Preto & Branco)** e **Escuro (Vermelho)**, estruturados sobre `ThemeColorTokens` e `THEME_CSS_VAR_MAP` para futura customização pelo usuário.
   - **Autodetecção no primeiro acesso:** `provideAppInitializer` inicializa tema conforme `prefers-color-scheme` (`ThemeService`) e idioma conforme `navigator.languages` / `navigator.language` (`I18nService` + `LocaleCatalogService`).
   - **Botões padronizados:** ações/formulários seguem verde quando habilitados e cinza quando desabilitados nos 3 temas (alterando apenas em Alto Contraste); botões de navegação/entrada (*Voltar ao Checklist*, *Começar neste modo →*, *Importar JSON*, *Acessar Checklist →*) são transparentes e vazados alinhados ao tema ativo.
 - **Acessibilidade Audiovisual & Segurança Local:**

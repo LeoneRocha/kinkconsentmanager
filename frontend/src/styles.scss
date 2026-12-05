@@ -68,33 +68,34 @@ html {
 }
 
 html.app-dark {
-  @include mat.theme((color: (primary: mat.$azure-palette,
+  @include mat.theme((color: (primary: mat.$red-palette,
         theme-type: dark,
       ),
     ));
   color-scheme: dark;
+  // Base escura alinhada ao Escuro (Vermelho); dark-mono sobrescreve via data-theme.
   --kcm-surface-bg: #0b0f16;
   --kcm-surface-card: #121826;
   --kcm-surface-elevated: #182033;
   --kcm-surface-subtle: #1c2536;
-  --kcm-border-color: rgba(148, 163, 184, 0.22);
-  --kcm-border-strong: rgba(148, 163, 184, 0.4);
+  --kcm-border-color: rgba(220, 38, 38, 0.32);
+  --kcm-border-strong: rgba(220, 38, 38, 0.55);
   --kcm-text-primary: #f8fafc;
   --kcm-text-secondary: #cbd5e1;
   --kcm-text-muted: #94a3b8;
-  --kcm-accent-primary: #4a6d8c;
-  --kcm-accent-primary-hover: #3d5c78;
-  --kcm-accent-soft: rgba(74, 109, 140, 0.22);
-  --kcm-accent-text: #9bb4cc;
-  --kcm-accent-gradient: linear-gradient(135deg, #4a6d8c 0%, #243447 100%);
+  --kcm-accent-primary: #dc2626;
+  --kcm-accent-primary-hover: #ef4444;
+  --kcm-accent-soft: rgba(220, 38, 38, 0.24);
+  --kcm-accent-text: #f87171;
+  --kcm-accent-gradient: linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%);
   --kcm-surface-gradient: none;
   --kcm-topbar-bg: rgba(12, 16, 24, 0.92);
   --kcm-shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.35);
   --kcm-shadow-md: 0 12px 28px rgba(0, 0, 0, 0.48);
   --kcm-shadow-lg: 0 22px 48px rgba(0, 0, 0, 0.65);
   --kcm-kbd-bg: rgba(241, 245, 249, 0.12);
-  --kcm-ambient-top: rgba(74, 109, 140, 0.12);
-  --kcm-ambient-bottom: rgba(36, 52, 71, 0.16);
+  --kcm-ambient-top: rgba(220, 38, 38, 0.18);
+  --kcm-ambient-bottom: rgba(127, 29, 29, 0.14);
   --kcm-btn-enabled-bg: #16a34a;
   --kcm-btn-enabled-hover: #15803d;
   --kcm-btn-enabled-fg: #ffffff;
@@ -216,7 +217,7 @@ html.app-dark[data-theme='dark-red'] {
         theme-type: dark,
       ),
     ));
-  // Superfícies iguais ao dark azul; accent/borda/ambient em vermelho (#dc2626).
+  // Accent/borda/ambient em vermelho (#dc2626) sobre a base escura.
   --kcm-surface-bg: #0b0f16;
   --kcm-surface-card: #121826;
   --kcm-surface-elevated: #182033;
@@ -291,7 +292,7 @@ html.app-dark[data-theme='dark-mono'] {
   --mat-slide-toggle-selected-handle-color: #000000;
 }
 
-// Contraste AAA explícito: apenas claro OU escuro (independente do tema de marca).
+// Contraste AAA: Claro P&B ou Escuro (daltonismo/baixa visão); Padrão = tema de marca.
 html.app-contrast-light {
   color-scheme: light;
   --kcm-surface-bg: #ffffff;

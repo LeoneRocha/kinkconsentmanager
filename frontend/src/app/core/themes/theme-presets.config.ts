@@ -30,6 +30,7 @@ export const THEME_CSS_VAR_MAP: Readonly<Record<keyof ThemeColorTokens, string>>
 
 /**
  * Catálogo fixo atual de temas da aplicação (arquitetado sobre tokens para customização futura).
+ * Ordem do menu: Claro B&W → Claro Vermelho → Escuro B&W → Escuro Vermelho.
  */
 export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
   {
@@ -100,73 +101,6 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
     },
   },
   {
-    id: 'dark',
-    colorScheme: 'dark',
-    icon: 'fa-moon',
-    labelKey: 'themeDarkLabel',
-    descriptionKey: 'themeDarkDesc',
-    activeAnnouncementKey: 'themeDarkActive',
-    previewSwatches: ['#0b0f16', '#121826', '#4a6d8c'],
-    tokens: {
-      surfaceBg: '#0b0f16',
-      surfaceCard: '#121826',
-      surfaceElevated: '#182033',
-      surfaceSubtle: '#1c2536',
-      borderColor: 'rgba(148, 163, 184, 0.22)',
-      borderStrong: 'rgba(148, 163, 184, 0.4)',
-      textPrimary: '#f8fafc',
-      textSecondary: '#cbd5e1',
-      textMuted: '#94a3b8',
-      accentPrimary: '#4a6d8c',
-      accentPrimaryHover: '#3d5c78',
-      accentSoft: 'rgba(74, 109, 140, 0.22)',
-      accentText: '#9bb4cc',
-      accentGradient: 'linear-gradient(135deg, #4a6d8c 0%, #243447 100%)',
-      topbarBg: 'rgba(12, 16, 24, 0.92)',
-      shadowSm: '0 4px 16px rgba(0, 0, 0, 0.35)',
-      shadowMd: '0 12px 28px rgba(0, 0, 0, 0.48)',
-      shadowLg: '0 22px 48px rgba(0, 0, 0, 0.65)',
-      kbdBg: 'rgba(241, 245, 249, 0.12)',
-      ambientTop: 'rgba(74, 109, 140, 0.12)',
-      ambientBottom: 'rgba(36, 52, 71, 0.16)',
-      surfaceGradient: 'none',
-    },
-  },
-  {
-    id: 'dark-red',
-    colorScheme: 'dark',
-    icon: 'fa-moon',
-    labelKey: 'themeDarkRedLabel',
-    descriptionKey: 'themeDarkRedDesc',
-    activeAnnouncementKey: 'themeDarkRedActive',
-    previewSwatches: ['#0b0f16', '#121826', '#dc2626'],
-    tokens: {
-      // Superfícies iguais ao dark azul; só a família de accent muda para vermelho.
-      surfaceBg: '#0b0f16',
-      surfaceCard: '#121826',
-      surfaceElevated: '#182033',
-      surfaceSubtle: '#1c2536',
-      borderColor: 'rgba(220, 38, 38, 0.32)',
-      borderStrong: 'rgba(220, 38, 38, 0.55)',
-      textPrimary: '#f8fafc',
-      textSecondary: '#cbd5e1',
-      textMuted: '#94a3b8',
-      accentPrimary: '#dc2626',
-      accentPrimaryHover: '#ef4444',
-      accentSoft: 'rgba(220, 38, 38, 0.24)',
-      accentText: '#f87171',
-      accentGradient: 'linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%)',
-      topbarBg: 'rgba(12, 16, 24, 0.92)',
-      shadowSm: '0 4px 16px rgba(0, 0, 0, 0.35)',
-      shadowMd: '0 12px 28px rgba(0, 0, 0, 0.48)',
-      shadowLg: '0 22px 48px rgba(0, 0, 0, 0.65)',
-      kbdBg: 'rgba(241, 245, 249, 0.12)',
-      ambientTop: 'rgba(220, 38, 38, 0.18)',
-      ambientBottom: 'rgba(127, 29, 29, 0.14)',
-      surfaceGradient: 'none',
-    },
-  },
-  {
     id: 'dark-mono',
     colorScheme: 'dark',
     icon: 'fa-circle-half-stroke',
@@ -199,6 +133,39 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
       surfaceGradient: 'none',
     },
   },
+  {
+    id: 'dark-red',
+    colorScheme: 'dark',
+    icon: 'fa-moon',
+    labelKey: 'themeDarkRedLabel',
+    descriptionKey: 'themeDarkRedDesc',
+    activeAnnouncementKey: 'themeDarkRedActive',
+    previewSwatches: ['#0b0f16', '#121826', '#dc2626'],
+    tokens: {
+      surfaceBg: '#0b0f16',
+      surfaceCard: '#121826',
+      surfaceElevated: '#182033',
+      surfaceSubtle: '#1c2536',
+      borderColor: 'rgba(220, 38, 38, 0.32)',
+      borderStrong: 'rgba(220, 38, 38, 0.55)',
+      textPrimary: '#f8fafc',
+      textSecondary: '#cbd5e1',
+      textMuted: '#94a3b8',
+      accentPrimary: '#dc2626',
+      accentPrimaryHover: '#ef4444',
+      accentSoft: 'rgba(220, 38, 38, 0.24)',
+      accentText: '#f87171',
+      accentGradient: 'linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%)',
+      topbarBg: 'rgba(12, 16, 24, 0.92)',
+      shadowSm: '0 4px 16px rgba(0, 0, 0, 0.35)',
+      shadowMd: '0 12px 28px rgba(0, 0, 0, 0.48)',
+      shadowLg: '0 22px 48px rgba(0, 0, 0, 0.65)',
+      kbdBg: 'rgba(241, 245, 249, 0.12)',
+      ambientTop: 'rgba(220, 38, 38, 0.18)',
+      ambientBottom: 'rgba(127, 29, 29, 0.14)',
+      surfaceGradient: 'none',
+    },
+  },
 ];
 
 const PRESET_MAP: ReadonlyMap<ThemeId, ThemePresetDefinition> = new Map(
@@ -207,9 +174,20 @@ const PRESET_MAP: ReadonlyMap<ThemeId, ThemePresetDefinition> = new Map(
 
 /**
  * Type guard validando identificadores de tema suportados.
+ * Aceita o id legado `dark` (Escuro Azul removido) apenas via {@link migrateLegacyThemeId}.
  */
 export function isThemeId(value: unknown): value is ThemeId {
   return typeof value === 'string' && PRESET_MAP.has(value as ThemeId);
+}
+
+/**
+ * Migra o id legado `dark` (Escuro Azul) para `dark-red`.
+ */
+export function migrateLegacyThemeId(value: unknown): ThemeId | null {
+  if (value === 'dark') {
+    return 'dark-red';
+  }
+  return isThemeId(value) ? value : null;
 }
 
 /**

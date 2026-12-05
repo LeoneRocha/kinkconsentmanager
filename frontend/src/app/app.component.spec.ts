@@ -61,13 +61,11 @@ describe('App', () => {
         themeDarkActive: 'Tema escuro ativado.',
         themeLightActive: 'Tema claro ativado.',
         themeMenuLabel: 'Alterar tema',
-        themeSoberLabel: 'Sóbrio (Preto & Branco)',
-        themeSoberDesc: 'Branco e preto com detalhes em azul e degradê',
-        themeSoberActive: 'Tema sóbrio ativado.',
+        themeSoberLabel: 'Claro (Preto & Branco)',
+        themeSoberDesc: 'Branco e preto, sem cores de destaque',
+        themeSoberActive: 'Tema claro preto e branco ativado.',
         themeLightLabel: 'Claro (Vermelho)',
         themeLightDesc: 'Visual claro com destaques em vermelho',
-        themeDarkLabel: 'Escuro (Azul)',
-        themeDarkDesc: 'Visual escuro com tons frios e azul suave',
         themeDarkRedLabel: 'Escuro (Vermelho)',
         themeDarkRedDesc: 'Visual escuro com destaques em vermelho',
         themeDarkRedActive: 'Tema escuro vermelho ativado.',
@@ -201,19 +199,19 @@ describe('App', () => {
 
     expect(themeService.theme()).toBe('sober');
     expect(document.documentElement.classList.contains('app-theme-sober')).toBe(true);
-    expect(a11yService.liveAnnouncement()).toBe('Tema sóbrio ativado.');
+    expect(a11yService.liveAnnouncement()).toBe('Tema claro preto e branco ativado.');
 
     themeBtn.click();
     await fixture.whenStable();
     const darkOption = fixture.nativeElement.querySelector(
-      'button[data-theme-option="dark"]',
+      'button[data-theme-option="dark-red"]',
     ) as HTMLButtonElement;
     darkOption.click();
     await fixture.whenStable();
 
     expect(themeService.isDark()).toBe(true);
     expect(document.documentElement.classList.contains('app-dark')).toBe(true);
-    expect(a11yService.liveAnnouncement()).toBe('Tema escuro ativado.');
+    expect(a11yService.liveAnnouncement()).toBe('Tema escuro vermelho ativado.');
   });
 
   // Cenário: Abertura do menu de globo e seleção de idioma na barra superior.

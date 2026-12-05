@@ -213,7 +213,8 @@
                 class="app-shell__segment-btn"
                 [class.app-shell__segment-btn--active]="accessibility.contrastMode() === mode.value"
                 [attr.aria-pressed]="accessibility.contrastMode() === mode.value"
-                [attr.title]="mode.labelKey | schemaTranslate: 'ui'"
+                [attr.title]="mode.descriptionKey | schemaTranslate: 'ui'"
+                [attr.aria-label]="mode.descriptionKey | schemaTranslate: 'ui'"
                 (click)="accessibility.setContrastMode(mode.value)"
               >
                 <i class="fa-solid {{ mode.icon }}" aria-hidden="true"></i>

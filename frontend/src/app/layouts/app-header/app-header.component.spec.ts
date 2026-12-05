@@ -70,13 +70,11 @@ describe('AppHeaderComponent', () => {
         themeDarkActive: 'Tema escuro ativado.',
         themeLightActive: 'Tema claro ativado.',
         themeMenuLabel: 'Alterar tema',
-        themeSoberLabel: 'Sóbrio (Preto & Branco)',
-        themeSoberDesc: 'Branco e preto com detalhes em azul e degradê',
-        themeSoberActive: 'Tema sóbrio ativado.',
+        themeSoberLabel: 'Claro (Preto & Branco)',
+        themeSoberDesc: 'Branco e preto, sem cores de destaque',
+        themeSoberActive: 'Tema claro preto e branco ativado.',
         themeLightLabel: 'Claro (Vermelho)',
         themeLightDesc: 'Visual claro com destaques em vermelho',
-        themeDarkLabel: 'Escuro (Azul)',
-        themeDarkDesc: 'Visual escuro com tons frios e azul suave',
         themeDarkRedLabel: 'Escuro (Vermelho)',
         themeDarkRedDesc: 'Visual escuro com destaques em vermelho',
         themeDarkRedActive: 'Tema escuro vermelho ativado.',
@@ -202,9 +200,9 @@ describe('AppHeaderComponent', () => {
     }
   });
 
-  // Cenário: Abertura do menu de temas na barra superior com as 3 opções fixas.
-  // Objetivo: Renderizar Sóbrio, Claro e Escuro com títulos acessíveis, alternar temas e anunciar o estado selecionado.
-  it('should open theme menu with 3 fixed presets, apply sober/dark themes, and announce selection', async () => {
+  // Cenário: Abertura do menu de temas na barra superior com as 4 opções fixas.
+  // Objetivo: Renderizar Claro B&W, Claro Vermelho, Escuro B&W e Escuro Vermelho; alternar e anunciar.
+  it('should open theme menu with 4 fixed presets, apply sober/dark-red themes, and announce selection', async () => {
     const fixture = TestBed.createComponent(AppHeaderComponent);
     const themeService = TestBed.inject(ThemeService);
     const a11yService = TestBed.inject(AccessibilityService);
@@ -225,9 +223,8 @@ describe('AppHeaderComponent', () => {
     expect(options.map((item) => item.getAttribute('data-theme-option'))).toEqual([
       'sober',
       'light',
-      'dark',
-      'dark-red',
       'dark-mono',
+      'dark-red',
     ]);
     for (const option of options) {
       expect(option.getAttribute('title')?.trim().length).toBeGreaterThan(0);
@@ -239,20 +236,20 @@ describe('AppHeaderComponent', () => {
     expect(themeService.isSober()).toBe(true);
     expect(document.documentElement.classList.contains('app-theme-sober')).toBe(true);
     expect(document.documentElement.getAttribute('data-theme')).toBe('sober');
-    expect(a11yService.liveAnnouncement()).toBe('Tema sóbrio ativado.');
+    expect(a11yService.liveAnnouncement()).toBe('Tema claro preto e branco ativado.');
     expect(fixture.nativeElement.querySelector('.app-shell__popover--theme-menu')).toBeNull();
 
     themeBtn.click();
     await fixture.whenStable();
     const darkOption = fixture.nativeElement.querySelector(
-      'button[data-theme-option="dark"]',
+      'button[data-theme-option="dark-red"]',
     ) as HTMLButtonElement;
     darkOption.click();
     await fixture.whenStable();
 
     expect(themeService.isDark()).toBe(true);
     expect(document.documentElement.classList.contains('app-dark')).toBe(true);
-    expect(a11yService.liveAnnouncement()).toBe('Tema escuro ativado.');
+    expect(a11yService.liveAnnouncement()).toBe('Tema escuro vermelho ativado.');
   });
 
   it('should open language menu, switch language, and close on escape or outside click', async () => {
@@ -313,7 +310,7 @@ describe('AppHeaderComponent', () => {
     expect(a11yService.highContrast()).toBe(false);
   });
 
-  // Cenário: Usuário autenticado visualizando a barra superior nos três temas (sober, light e dark).
+  // Cenário: Usuário autenticado visualizando a barra superior nos quatro temas.
   // Objetivo: Exibir o botão de usuário com ícone temático e permitir abrir o menu da conta e encerrar a sessão.
   it('should render themed user icon when authenticated, open account menu, and sign out', async () => {
     localStorage.setItem(
@@ -348,7 +345,7 @@ describe('AppHeaderComponent', () => {
     expect(userIcon).not.toBeNull();
     expect(userIcon?.getAttribute('title')).toContain('ana.silva');
 
-    for (const mode of ['sober', 'light', 'dark'] as const) {
+    for (const mode of ['sober', 'light', 'dark-mono', 'dark-red'] as const) {
       themeService.setTheme(mode);
       fixture.detectChanges();
       await fixture.whenStable();
