@@ -292,82 +292,127 @@ html.app-dark[data-theme='dark-mono'] {
   --mat-slide-toggle-selected-handle-color: #000000;
 }
 
-// Contraste AAA: Claro P&B ou Escuro (daltonismo/baixa visão); Padrão = tema de marca.
+// Contraste AAA: Claro P&B (preto/branco) ou Escuro (preto/branco + amarelo); Padrão = tema de marca.
 html.app-contrast-light {
   color-scheme: light;
   --kcm-surface-bg: #ffffff;
   --kcm-surface-card: #ffffff;
   --kcm-surface-elevated: #ffffff;
-  --kcm-surface-subtle: #f4f4f5;
-  --kcm-border-color: #0f172a;
+  --kcm-surface-subtle: #ffffff;
+  --kcm-border-color: #000000;
   --kcm-border-strong: #000000;
   --kcm-text-primary: #000000;
-  --kcm-text-secondary: #111827;
-  --kcm-text-muted: #1f2937;
-  --kcm-accent-primary: #990000;
-  --kcm-accent-primary-hover: #730000;
-  --kcm-accent-soft: rgba(153, 0, 0, 0.14);
-  --kcm-accent-text: #990000;
-  --kcm-accent-gradient: linear-gradient(135deg, #990000 0%, #5c0000 100%);
+  --kcm-text-secondary: #000000;
+  --kcm-text-muted: #000000;
+  --kcm-accent-primary: #000000;
+  --kcm-accent-primary-hover: #000000;
+  --kcm-accent-soft: #e5e5e5;
+  --kcm-accent-text: #000000;
+  --kcm-accent-gradient: linear-gradient(135deg, #000000 0%, #000000 100%);
   --kcm-surface-gradient: none;
   --kcm-topbar-bg: #ffffff;
   --kcm-shadow-sm: none;
-  --kcm-shadow-md: 0 0 0 2px #000000;
-  --kcm-shadow-lg: 0 0 0 2px #000000;
+  --kcm-shadow-md: 0 0 0 3px #000000;
+  --kcm-shadow-lg: 0 0 0 3px #000000;
   --kcm-ambient-top: transparent;
   --kcm-ambient-bottom: transparent;
   --kcm-btn-enabled-bg: #000000;
-  --kcm-btn-enabled-hover: #1f2937;
+  --kcm-btn-enabled-hover: #000000;
   --kcm-btn-enabled-fg: #ffffff;
   --kcm-btn-enabled-border: #000000;
-  --kcm-btn-disabled-bg: #e5e7eb;
-  --kcm-btn-disabled-fg: #374151;
-  --kcm-btn-disabled-border: #4b5563;
-  --mat-sys-primary: var(--kcm-accent-primary);
+  --kcm-btn-disabled-bg: #ffffff;
+  --kcm-btn-disabled-fg: #000000;
+  --kcm-btn-disabled-border: #000000;
+  --mat-sys-primary: #000000;
   --mat-sys-on-primary: #ffffff;
+  --mat-sys-on-surface: #000000;
+  --mat-sys-outline: #000000;
+  --mat-button-filled-container-color: #000000;
+  --mat-button-filled-label-text-color: #ffffff;
+  --mat-checkbox-selected-icon-color: #000000;
+  --mat-radio-selected-icon-color: #000000;
+  --mat-slide-toggle-selected-track-color: #000000;
+  --mat-slide-toggle-selected-handle-color: #ffffff;
 }
 
 html.app-contrast-dark {
   color-scheme: dark;
   --kcm-surface-bg: #000000;
-  --kcm-surface-card: #090b10;
-  --kcm-surface-elevated: #111827;
-  --kcm-surface-subtle: #111827;
-  --kcm-border-color: #f8fafc;
+  --kcm-surface-card: #000000;
+  --kcm-surface-elevated: #000000;
+  --kcm-surface-subtle: #000000;
+  --kcm-border-color: #ffffff;
   --kcm-border-strong: #ffffff;
   --kcm-text-primary: #ffffff;
-  --kcm-text-secondary: #f1f5f9;
-  --kcm-text-muted: #e2e8f0;
-  --kcm-accent-primary: #ffd60a;
-  --kcm-accent-primary-hover: #ffc300;
-  --kcm-accent-soft: rgba(255, 214, 10, 0.22);
-  --kcm-accent-text: #ffd60a;
-  --kcm-accent-gradient: linear-gradient(135deg, #ffd60a 0%, #b45309 100%);
+  --kcm-text-secondary: #ffffff;
+  --kcm-text-muted: #ffffff;
+  --kcm-accent-primary: #ffff00;
+  --kcm-accent-primary-hover: #ffff66;
+  --kcm-accent-soft: #1a1a00;
+  --kcm-accent-text: #ffff00;
+  --kcm-accent-gradient: linear-gradient(135deg, #ffff00 0%, #ffff00 100%);
   --kcm-surface-gradient: none;
   --kcm-topbar-bg: #000000;
   --kcm-shadow-sm: none;
-  --kcm-shadow-md: 0 0 0 2px #ffffff;
-  --kcm-shadow-lg: 0 0 0 2px #ffffff;
+  --kcm-shadow-md: 0 0 0 3px #ffffff;
+  --kcm-shadow-lg: 0 0 0 3px #ffffff;
   --kcm-ambient-top: transparent;
   --kcm-ambient-bottom: transparent;
-  --kcm-btn-enabled-bg: #ffd60a;
-  --kcm-btn-enabled-hover: #ffc300;
+  --kcm-btn-enabled-bg: #ffff00;
+  --kcm-btn-enabled-hover: #ffff66;
   --kcm-btn-enabled-fg: #000000;
   --kcm-btn-enabled-border: #ffffff;
-  --kcm-btn-disabled-bg: #1f2937;
-  --kcm-btn-disabled-fg: #d1d5db;
-  --kcm-btn-disabled-border: #9ca3af;
-  --mat-sys-primary: var(--kcm-accent-primary);
+  --kcm-btn-disabled-bg: #000000;
+  --kcm-btn-disabled-fg: #ffffff;
+  --kcm-btn-disabled-border: #ffffff;
+  --mat-sys-primary: #ffff00;
   --mat-sys-on-primary: #000000;
+  --mat-sys-on-surface: #ffffff;
+  --mat-sys-outline: #ffffff;
+  --mat-button-filled-container-color: #ffff00;
+  --mat-button-filled-label-text-color: #000000;
+  --mat-checkbox-selected-icon-color: #ffff00;
+  --mat-radio-selected-icon-color: #ffff00;
+  --mat-slide-toggle-selected-track-color: #ffff00;
+  --mat-slide-toggle-selected-handle-color: #000000;
 }
 
-// Headers de bloco no contraste escuro: texto preto sobre amarelo AAA.
+// Headers de bloco: texto invertido sobre fundo de acento AAA.
 html.app-contrast-dark .classic-block__header {
   color: #000000;
+  background-color: #ffff00;
+  border-color: #ffffff;
 }
 
 html.app-contrast-light .classic-block__header {
   color: #ffffff;
+  background-color: #000000;
+  border-color: #000000;
+}
+
+// Controles segmentados do painel a11y: bordas e seleção com contraste máximo.
+html.app-contrast-light .app-shell__segment-btn {
+  border: 2px solid #000000;
+  background-color: #ffffff;
+  color: #000000;
+}
+
+html.app-contrast-light .app-shell__segment-btn--active {
+  border: 3px solid #000000;
+  background-color: #000000;
+  color: #ffffff;
+}
+
+html.app-contrast-dark .app-shell__segment-btn {
+  border: 2px solid #ffffff;
+  background-color: #000000;
+  color: #ffffff;
+}
+
+html.app-contrast-dark .app-shell__segment-btn--active {
+  border: 3px solid #ffffff;
+  background-color: #ffff00;
+  color: #000000;
 }
 
 html {
@@ -496,8 +541,16 @@ select {
   }
 
   html.app-high-contrast :focus-visible {
-    outline-width: 3px;
+    outline-width: 4px;
     outline-offset: 3px;
+  }
+
+  html.app-contrast-light :focus-visible {
+    outline-color: #000000;
+  }
+
+  html.app-contrast-dark :focus-visible {
+    outline-color: #ffff00;
   }
 
   // Ícones de leitura individual só aparecem com a opção a11y ativa (layout limpo por padrão).

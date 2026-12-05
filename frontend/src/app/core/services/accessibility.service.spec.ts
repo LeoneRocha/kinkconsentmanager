@@ -92,7 +92,14 @@ describe('AccessibilityService', () => {
     service.setContrastMode('dark');
     expect(document.documentElement.classList.contains('app-contrast-dark')).toBe(true);
     expect(document.documentElement.classList.contains('app-contrast-light')).toBe(false);
-    expect(document.documentElement.style.getPropertyValue('--kcm-accent-primary')).toBe('#ffd60a');
+    expect(document.documentElement.style.getPropertyValue('--kcm-accent-primary')).toBe('#ffff00');
+    expect(document.documentElement.style.getPropertyValue('--kcm-text-primary')).toBe('#ffffff');
+    expect(document.documentElement.style.getPropertyValue('--kcm-border-strong')).toBe('#ffffff');
+
+    service.setContrastMode('light');
+    expect(document.documentElement.style.getPropertyValue('--kcm-accent-primary')).toBe('#000000');
+    expect(document.documentElement.style.getPropertyValue('--kcm-text-primary')).toBe('#000000');
+    expect(document.documentElement.style.getPropertyValue('--kcm-border-strong')).toBe('#000000');
 
     service.resetPreferences();
     expect(service.hasActiveAssists()).toBe(false);
