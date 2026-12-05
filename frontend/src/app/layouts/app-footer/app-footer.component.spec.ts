@@ -21,6 +21,7 @@ describe('AppFooterComponent', () => {
         subtitle: 'Checklist de Limites e Consentimento',
         privacyNotice: 'Navegação segura e privacidade.',
         footerLinksAriaLabel: 'Links de ajuda e privacidade',
+        footerAboutLink: 'Sobre nós',
         footerHelpLink: 'Ajuda',
         footerPrivacyLink: 'Privacidade',
         footerTermsLink: 'Termos',
@@ -56,9 +57,15 @@ describe('AppFooterComponent', () => {
     expect(footer?.textContent).toContain('Legal');
     expect(
       footer
+        ?.querySelector<HTMLAnchorElement>('[data-testid="footer-about-link"]')
+        ?.getAttribute('href'),
+    ).toBe('/about');
+    expect(
+      footer
         ?.querySelector<HTMLAnchorElement>('[data-testid="footer-help-link"]')
         ?.getAttribute('href'),
     ).toBe('/help');
+    expect(footer?.textContent).toContain('Sobre nós');
     expect(
       footer
         ?.querySelector<HTMLAnchorElement>('[data-testid="footer-privacy-link"]')

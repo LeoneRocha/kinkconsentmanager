@@ -1,0 +1,124 @@
+<section class="info-page" data-testid="about-page" [attr.aria-label]="'aboutPageTitle' | schemaTranslate: 'ui'">
+  <nav class="info-page__nav" [attr.aria-label]="'backToDashboard' | schemaTranslate: 'ui'">
+    <a
+      class="info-page__back-link"
+      data-testid="about-back-dashboard"
+      [routerLink]="dashboardRoute"
+      [attr.title]="'backToDashboard' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      <span>{{ 'backToDashboard' | schemaTranslate: 'ui' }}</span>
+    </a>
+  </nav>
+
+  <header class="info-page__header">
+    <span class="info-page__icon" aria-hidden="true">
+      <i class="fa-solid fa-heart"></i>
+    </span>
+    <div class="info-page__header-copy">
+      <h1 class="info-page__title" [attr.title]="'aboutPageTitle' | schemaTranslate: 'ui'">
+        {{ 'aboutPageTitle' | schemaTranslate: 'ui' }}
+      </h1>
+      <p class="info-page__subtitle" [attr.title]="'aboutPageSubtitle' | schemaTranslate: 'ui'">
+        {{ 'aboutPageSubtitle' | schemaTranslate: 'ui' }}
+      </p>
+    </div>
+    <app-read-aloud-button
+      class="info-page__header-speak"
+      [text]="speechForHeader()"
+      testId="about-read-header"
+    />
+  </header>
+
+  <div class="info-page__sections">
+    <article class="info-page__card info-page__card--summary" data-section-id="mission">
+      <div class="info-page__card-heading">
+        <h2
+          class="info-page__card-title"
+          [attr.title]="'aboutMissionTitle' | schemaTranslate: 'ui'"
+        >
+          <i class="fa-solid fa-compass" aria-hidden="true"></i>
+          <span>{{ 'aboutMissionTitle' | schemaTranslate: 'ui' }}</span>
+        </h2>
+        <app-read-aloud-button [text]="speechForMission()" testId="about-read-mission" />
+      </div>
+      <p class="info-page__card-body" [attr.title]="'aboutMissionBody' | schemaTranslate: 'ui'">
+        {{ 'aboutMissionBody' | schemaTranslate: 'ui' }}
+      </p>
+    </article>
+
+    <article class="info-page__card" data-section-id="tools">
+      <div class="info-page__card-heading">
+        <h2 class="info-page__card-title" [attr.title]="'aboutToolsTitle' | schemaTranslate: 'ui'">
+          <i class="fa-solid fa-toolbox" aria-hidden="true"></i>
+          <span>{{ 'aboutToolsTitle' | schemaTranslate: 'ui' }}</span>
+        </h2>
+        <app-read-aloud-button [text]="speechForTools()" testId="about-read-tools" />
+      </div>
+      <p class="info-page__card-body" [attr.title]="'aboutToolsBody' | schemaTranslate: 'ui'">
+        {{ 'aboutToolsBody' | schemaTranslate: 'ui' }}
+      </p>
+    </article>
+
+    <article class="info-page__card" data-section-id="practice">
+      <div class="info-page__card-heading">
+        <h2
+          class="info-page__card-title"
+          [attr.title]="'aboutPracticeTitle' | schemaTranslate: 'ui'"
+        >
+          <i class="fa-solid fa-handshake" aria-hidden="true"></i>
+          <span>{{ 'aboutPracticeTitle' | schemaTranslate: 'ui' }}</span>
+        </h2>
+        <app-read-aloud-button [text]="speechForPractice()" testId="about-read-practice" />
+      </div>
+      <p class="info-page__card-body" [attr.title]="'aboutPracticeBody' | schemaTranslate: 'ui'">
+        {{ 'aboutPracticeBody' | schemaTranslate: 'ui' }}
+      </p>
+    </article>
+
+    <article class="info-page__card info-page__card--closing" data-section-id="closing">
+      <div class="info-page__card-heading">
+        <p
+          class="info-page__closing"
+          [attr.title]="'aboutClosing' | schemaTranslate: 'ui'"
+        >
+          {{ 'aboutClosing' | schemaTranslate: 'ui' }}
+        </p>
+        <app-read-aloud-button [text]="speechForClosing()" testId="about-read-closing" />
+      </div>
+    </article>
+  </div>
+
+  <footer class="info-page__footer">
+    <a
+      class="info-page__cross-link"
+      data-testid="about-to-landing"
+      [routerLink]="landingRoute"
+      [attr.title]="'aboutSeeLandingCta' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-house" aria-hidden="true"></i>
+      <span>{{ 'aboutSeeLandingCta' | schemaTranslate: 'ui' }}</span>
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
+    <a
+      class="info-page__cross-link"
+      data-testid="about-to-privacy"
+      [routerLink]="privacyRoute"
+      [attr.title]="'aboutSeePrivacyCta' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+      <span>{{ 'aboutSeePrivacyCta' | schemaTranslate: 'ui' }}</span>
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
+    <a
+      class="info-page__cross-link"
+      data-testid="about-to-help"
+      [routerLink]="helpRoute"
+      [attr.title]="'aboutSeeHelpCta' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-circle-question" aria-hidden="true"></i>
+      <span>{{ 'aboutSeeHelpCta' | schemaTranslate: 'ui' }}</span>
+      <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+    </a>
+  </footer>
+</section>

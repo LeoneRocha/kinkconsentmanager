@@ -26,7 +26,7 @@
     "footerCopyright": "Tous droits réservés.",
     "footerVersionLabel": "Version",
     "footerBuildLabel": "compilation",
-    "notificationsRegionLabel": "Notifications",
+    "notificationsRegionLabel": "Centre de notifications",
     "notificationCloseLabel": "Fermer la notification",
     "notificationOkAction": "D'accord",
     "notificationTitleSuccess": "Succès",
@@ -102,7 +102,7 @@
     "authLogoutButton": "Se déconnecter",
     "authUserMenuLabel": "Votre compte",
     "footerLinksAriaLabel": "Liens d'aide et de confidentialité",
-    "infoMenuLabel": "Aide, confidentialité et conditions",
+    "infoMenuLabel": "Aide, à propos, confidentialité et conditions",
     "footerHelpLink": "Aide",
     "footerPrivacyLink": "Confidentialité",
     "footerTermsLink": "Conditions",
@@ -120,7 +120,8 @@
     "footerColLegal": "Mentions légales",
     "navHome": "Accueil",
     "navDownload": "Télécharger",
-    "backToHome": "Retour à l'accueil"
+    "backToHome": "Retour à l'accueil",
+    "footerAboutLink": "À propos"
   },
   "roles": {
     "giving_receiving": {

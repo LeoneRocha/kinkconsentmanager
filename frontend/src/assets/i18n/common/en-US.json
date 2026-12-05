@@ -102,7 +102,7 @@
     "authLogoutButton": "Sign out",
     "authUserMenuLabel": "User account",
     "footerLinksAriaLabel": "Help and privacy links",
-    "infoMenuLabel": "Help, privacy and terms",
+    "infoMenuLabel": "Help, about, privacy and terms",
     "footerHelpLink": "Help",
     "footerPrivacyLink": "Privacy",
     "footerTermsLink": "Terms",
@@ -120,7 +120,8 @@
     "footerColLegal": "Legal",
     "navHome": "Home",
     "navDownload": "Download",
-    "backToHome": "Back to home"
+    "backToHome": "Back to home",
+    "footerAboutLink": "About us"
   },
   "roles": {
     "giving_receiving": {

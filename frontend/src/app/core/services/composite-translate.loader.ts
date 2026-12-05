@@ -19,6 +19,7 @@ export const DEFAULT_TRANSLATE_RESOURCE_SOURCES: readonly TranslateResourceSourc
   { prefix: './assets/i18n/pages/checklist/fill/', suffix: '.json' },
   { prefix: './assets/i18n/pages/checklist/shared/', suffix: '.json' },
   { prefix: './assets/i18n/pages/export/', suffix: '.json' },
+  { prefix: './assets/i18n/pages/info/about/', suffix: '.json' },
   { prefix: './assets/i18n/pages/info/help/', suffix: '.json' },
   { prefix: './assets/i18n/pages/info/privacy/', suffix: '.json' },
   { prefix: './assets/i18n/pages/info/terms/', suffix: '.json' },

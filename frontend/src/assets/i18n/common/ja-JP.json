@@ -102,7 +102,7 @@
     "authLogoutButton": "ログアウト",
     "authUserMenuLabel": "ユーザーアカウント",
     "footerLinksAriaLabel": "ヘルプとプライバシーへのリンク",
-    "infoMenuLabel": "ヘルプ・プライバシー・利用規約",
+    "infoMenuLabel": "ヘルプ・概要・プライバシー・利用規約",
     "footerHelpLink": "ヘルプ",
     "footerPrivacyLink": "プライバシー",
     "footerTermsLink": "利用規約",
@@ -120,7 +120,8 @@
     "footerColLegal": "法務",
     "navHome": "ホーム",
     "navDownload": "ダウンロード",
-    "backToHome": "ホームに戻る"
+    "backToHome": "ホームに戻る",
+    "footerAboutLink": "私たちについて"
   },
   "roles": {
     "giving_receiving": {

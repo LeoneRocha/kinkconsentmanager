@@ -93,8 +93,8 @@ describe('LandingPageComponent', () => {
         landingPrivacyHeadline: 'O que é seu permanece sob o seu controle.',
         landingPrivacyBody: 'Navegação segura.',
         landingPrivacyLink: 'Ler política de privacidade',
-        landingFinalHeadline: 'Seu checklist merece isso.',
-        landingFinalBody: 'Comece grátis agora.',
+        landingFinalHeadline: 'Sua dinâmica merece isso.',
+        landingFinalBody: 'Estruture limites, play e sessão com clareza.',
       },
     });
 

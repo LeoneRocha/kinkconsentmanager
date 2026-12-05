@@ -11,6 +11,8 @@
     <app-card-carousel
       class="landing-story__carousel"
       variant="minimal"
+      [autoplay]="true"
+      [autoplayIntervalMs]="6500"
       [items]="slides()"
       [labels]="carouselLabels()"
       [(activeIndex)]="activeIndex"

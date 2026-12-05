@@ -63,13 +63,40 @@ class CardCarouselMinimalHostComponent {
   activeIndex = 0;
 }
 
+@Component({
+  selector: 'app-card-carousel-autoplay-host',
+  imports: [CardCarouselComponent, CardCarouselSlideDirective],
+  template: `
+    <app-card-carousel
+      [autoplay]="true"
+      [autoplayIntervalMs]="3000"
+      [items]="items"
+      [labels]="labels"
+      [(activeIndex)]="activeIndex"
+    >
+      <ng-template cardCarouselSlide let-item>
+        <div class="host-slide">{{ item.label }}</div>
+      </ng-template>
+    </app-card-carousel>
+  `,
+})
+class CardCarouselAutoplayHostComponent {
+  items = MOCK_ITEMS;
+  labels = MOCK_LABELS;
+  activeIndex = 0;
+}
+
 describe('CardCarouselComponent', () => {
   let fixture: ComponentFixture<CardCarouselHostComponent>;
   let host: CardCarouselHostComponent;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CardCarouselHostComponent, CardCarouselMinimalHostComponent],
+      imports: [
+        CardCarouselHostComponent,
+        CardCarouselMinimalHostComponent,
+        CardCarouselAutoplayHostComponent,
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CardCarouselHostComponent);
@@ -127,6 +154,25 @@ describe('CardCarouselComponent', () => {
     expect(hostEl.querySelectorAll('.card-carousel__indicator')).toHaveLength(0);
     expect(hostEl.querySelector('.card-carousel__nav--prev')).not.toBeNull();
     expect(hostEl.querySelector('.card-carousel__nav--next')).not.toBeNull();
+  });
+
+  it('should autoplay to the next slide on interval', async () => {
+    jest.useFakeTimers();
+    const autoFixture = TestBed.createComponent(CardCarouselAutoplayHostComponent);
+    autoFixture.detectChanges();
+    await autoFixture.whenStable();
+    expect(autoFixture.componentInstance.activeIndex).toBe(0);
+
+    jest.advanceTimersByTime(3000);
+    autoFixture.detectChanges();
+    expect(autoFixture.componentInstance.activeIndex).toBe(1);
+
+    jest.advanceTimersByTime(3000);
+    autoFixture.detectChanges();
+    expect(autoFixture.componentInstance.activeIndex).toBe(2);
+
+    autoFixture.destroy();
+    jest.useRealTimers();
   });
 
   it('should advance on left swipe and go back on right swipe', async () => {

@@ -102,7 +102,7 @@
     "authLogoutButton": "Выйти",
     "authUserMenuLabel": "Учётная запись",
     "footerLinksAriaLabel": "Ссылки на справку и конфиденциальность",
-    "infoMenuLabel": "Справка, конфиденциальность и условия",
+    "infoMenuLabel": "Справка, о нас, конфиденциальность и условия",
     "footerHelpLink": "Справка",
     "footerPrivacyLink": "Конфиденциальность",
     "footerTermsLink": "Условия",
@@ -120,7 +120,8 @@
     "footerColLegal": "Правовая информация",
     "navHome": "Главная",
     "navDownload": "Скачать",
-    "backToHome": "На главную"
+    "backToHome": "На главную",
+    "footerAboutLink": "О нас"
   },
   "roles": {
     "giving_receiving": {

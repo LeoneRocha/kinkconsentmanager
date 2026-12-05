@@ -181,7 +181,7 @@
       "tooltip": "Caracterização temática ou uso de uniformes para ambientação de roleplay consensual."
     },
     "item_gear_cross_dressing": {
-      "label": "Cross-dressing",
+      "label": "Cross-dressing (troca de roupa)",
       "tooltip": "Uso de vestimentas associadas a outra expressão de gênero durante a intimidade ou encenação."
     },
     "item_gear_toys_vibrators": {
@@ -197,7 +197,7 @@
       "tooltip": "ALERTA RACK (Alto Risco): Indução controlada de adrenalina e sobressalto. Pode desencadear crises de pânico ou dissociação; exige safewords inequívocos, checagens constantes e aftercare dedicado."
     },
     "item_cnc_roleplay": {
-      "label": "Consensual Non-Con (CNC)",
+      "label": "CNC (Não-consentimento consensual)",
       "tooltip": "ALERTA RACK (Alto Risco): Encenação de não-consentimento baseada em consentimento prévio explícito e revogável a qualquer segundo. Requer roteiro claro, safeword de interrupção imediata e cuidados emocionais pós-cena."
     },
     "item_blood_cutting": {

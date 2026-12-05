@@ -102,7 +102,7 @@
     "authLogoutButton": "退出登录",
     "authUserMenuLabel": "用户账户",
     "footerLinksAriaLabel": "帮助与隐私链接",
-    "infoMenuLabel": "帮助、隐私与条款",
+    "infoMenuLabel": "帮助、关于我们、隐私与条款",
     "footerHelpLink": "帮助",
     "footerPrivacyLink": "隐私",
     "footerTermsLink": "条款",
@@ -120,7 +120,8 @@
     "footerColLegal": "法律",
     "navHome": "首页",
     "navDownload": "下载",
-    "backToHome": "返回首页"
+    "backToHome": "返回首页",
+    "footerAboutLink": "关于我们"
   },
   "roles": {
     "giving_receiving": {

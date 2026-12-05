@@ -55,6 +55,11 @@ export const routes: Routes = [
       import('./features/download/download.routes').then((m) => m.DOWNLOAD_ROUTES),
   },
   {
+    path: APP_ROUTE_SEGMENTS.about,
+    loadChildren: () =>
+      import('./features/info/pages/about-page').then((m) => m.ABOUT_PAGE_ROUTES),
+  },
+  {
     path: APP_ROUTE_SEGMENTS.help,
     loadChildren: () => import('./features/info/pages/help-page').then((m) => m.HELP_PAGE_ROUTES),
   },

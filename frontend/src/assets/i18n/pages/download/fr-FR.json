@@ -6,7 +6,7 @@
     "downloadAndroidLabel": "Télécharger pour Android",
     "downloadComingSoon": "Bientôt",
     "downloadCompatLabel": "Installer le mode compatibilité",
-    "downloadCompatMeta": "Via Google Chrome",
+    "downloadCompatMeta": "Avec Google Chrome",
     "downloadCompatBody": "Fonctionne comme une app via Chrome : icône d'accueil, sans boutique. Un clic ouvre l'installation du navigateur.",
     "downloadChromeHintTitle": "Installer avec Chrome",
     "downloadChromeHintBody": "Dans le menu Chrome (⋮), choisissez Installer l'application ou Ajouter à l'écran d'accueil.",

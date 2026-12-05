@@ -60,6 +60,12 @@ export const SHELL_FOOTER_COLUMNS: readonly ShellFooterColumn[] = [
     titleKey: 'footerColSupport',
     links: [
       {
+        id: 'about',
+        labelKey: 'footerAboutLink',
+        route: APP_ROUTE_COMMANDS.about,
+        testId: 'footer-about-link',
+      },
+      {
         id: 'help',
         labelKey: 'footerHelpLink',
         route: APP_ROUTE_COMMANDS.help,

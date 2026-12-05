@@ -102,7 +102,7 @@
     "authLogoutButton": "Sair da conta",
     "authUserMenuLabel": "Sua conta",
     "footerLinksAriaLabel": "Links de ajuda e privacidade",
-    "infoMenuLabel": "Ajuda, privacidade e termos",
+    "infoMenuLabel": "Ajuda, sobre nós, privacidade e termos",
     "footerHelpLink": "Ajuda",
     "footerPrivacyLink": "Privacidade",
     "footerTermsLink": "Termos",
@@ -120,7 +120,8 @@
     "footerColLegal": "Legal",
     "navHome": "Início",
     "navDownload": "Download",
-    "backToHome": "Voltar ao início"
+    "backToHome": "Voltar ao início",
+    "footerAboutLink": "Sobre nós"
   },
   "roles": {
     "giving_receiving": {

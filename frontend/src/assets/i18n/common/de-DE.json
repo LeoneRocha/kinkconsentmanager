@@ -102,7 +102,7 @@
     "authLogoutButton": "Abmelden",
     "authUserMenuLabel": "Benutzerkonto",
     "footerLinksAriaLabel": "Links zu Hilfe und Datenschutz",
-    "infoMenuLabel": "Hilfe, Datenschutz und Bedingungen",
+    "infoMenuLabel": "Hilfe, Über uns, Datenschutz und Bedingungen",
     "footerHelpLink": "Hilfe",
     "footerPrivacyLink": "Datenschutz",
     "footerTermsLink": "Nutzungsbedingungen",
@@ -120,7 +120,8 @@
     "footerColLegal": "Rechtliches",
     "navHome": "Start",
     "navDownload": "Download",
-    "backToHome": "Zurück zum Start"
+    "backToHome": "Zurück zum Start",
+    "footerAboutLink": "Über uns"
   },
   "roles": {
     "giving_receiving": {

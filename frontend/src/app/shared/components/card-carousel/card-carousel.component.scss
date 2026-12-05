@@ -34,7 +34,7 @@
   &__track {
     display: flex;
     width: 100%;
-    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
   }
 
@@ -43,6 +43,16 @@
     width: 100%;
     min-width: 0;
     padding: 0.35rem 2.5rem 0.5rem;
+    opacity: 0.42;
+    transform: scale(0.985);
+    transition:
+      opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+
+    &[aria-hidden='false'] {
+      opacity: 1;
+      transform: scale(1);
+    }
 
     @include m.respond-md {
       padding: 0.5rem 3.25rem 0.65rem;
@@ -171,8 +181,15 @@
       border-radius: 0;
     }
 
+    .card-carousel__track {
+      transition: transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
     .card-carousel__slide {
       padding: 0.25rem clamp(2.25rem, 5vw, 3.5rem);
+      transition:
+        opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
 
       @include m.respond-md {
         padding: 0.35rem clamp(2.75rem, 6vw, 4rem);
@@ -227,8 +244,21 @@
 
       i {
         font-size: 1.05rem;
-        font-weight: 300;
+        // Keep FA Solid weight (900). Lighter weights render as missing glyphs.
+        font-weight: 900;
       }
     }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-carousel__track,
+  .card-carousel__slide {
+    transition: none;
+  }
+
+  .card-carousel__slide {
+    opacity: 1;
+    transform: none;
   }
 }
