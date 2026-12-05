@@ -107,7 +107,17 @@
     "footerPrivacyLink": "Confidentialité",
     "footerTermsLink": "Conditions",
     "a11yReadIcons": "Activer la lecture",
-    "a11yReadIconsHint": "Affiche les icônes d écoute sur blocs, sections et éléments. Interface propre si désactivé."
+    "a11yReadIconsHint": "Affiche les icônes d écoute sur blocs, sections et éléments. Interface propre si désactivé.",
+    "navPanel": "Tableau de bord",
+    "navHelp": "Aide",
+    "navSignIn": "Connexion",
+    "navSignUp": "Créer un compte",
+    "navPrimaryAriaLabel": "Navigation principale",
+    "navMobileToggle": "Ouvrir ou fermer le menu",
+    "footerColProduct": "Produit",
+    "footerColAccount": "Compte",
+    "footerColSupport": "Assistance",
+    "footerColLegal": "Mentions légales"
   },
   "roles": {
     "giving_receiving": {

@@ -1,36 +1,90 @@
 <header class="app-shell__topbar" role="banner">
   <div class="app-shell__topbar-inner">
-    <a
-      class="app-shell__brand"
-      [routerLink]="dashboardRoute"
-      [attr.aria-label]="
-        ('title' | schemaTranslate: 'ui') + ' — ' + ('navDashboard' | schemaTranslate: 'ui')
-      "
-      [attr.title]="
-        ('title' | schemaTranslate: 'ui') + ' — ' + ('navDashboard' | schemaTranslate: 'ui')
-      "
-      (click)="onNavigateToDashboard($event)"
-    >
-      <span class="app-shell__brand-badge">
-        <img
-          src="favicon.svg"
-          [attr.alt]="'title' | schemaTranslate: 'ui'"
-          [attr.title]="'title' | schemaTranslate: 'ui'"
-          class="app-shell__brand-icon"
-          width="36"
-          height="36"
-        />
-      </span>
-      <span
-        class="app-shell__brand-title"
+    <div class="app-shell__topbar-start">
+      <button
+        type="button"
+        class="app-shell__menu-toggle"
+        [class.app-shell__menu-toggle--open]="mobileNavOpen()"
+        [attr.aria-expanded]="mobileNavOpen()"
+        [attr.aria-controls]="'app-shell-mobile-nav'"
+        [attr.aria-label]="'navMobileToggle' | schemaTranslate: 'ui'"
+        [attr.title]="'navMobileToggle' | schemaTranslate: 'ui'"
+        data-testid="header-mobile-nav-toggle"
+        (click)="toggleMobileNav()"
+      >
+        <i
+          class="fa-solid"
+          [class.fa-bars]="!mobileNavOpen()"
+          [class.fa-xmark]="mobileNavOpen()"
+          [attr.title]="'navMobileToggle' | schemaTranslate: 'ui'"
+          aria-hidden="true"
+        ></i>
+      </button>
+
+      <a
+        class="app-shell__brand"
+        [routerLink]="dashboardRoute"
+        [attr.aria-label]="
+          ('title' | schemaTranslate: 'ui') + ' — ' + ('navDashboard' | schemaTranslate: 'ui')
+        "
         [attr.title]="
           ('title' | schemaTranslate: 'ui') + ' — ' + ('navDashboard' | schemaTranslate: 'ui')
         "
+        (click)="onNavigateToDashboard($event)"
       >
-        {{ 'title' | schemaTranslate: 'ui' }}
-      </span>
-    </a>
+        <span class="app-shell__brand-badge">
+          <img
+            src="favicon.svg"
+            [attr.alt]="'title' | schemaTranslate: 'ui'"
+            [attr.title]="'title' | schemaTranslate: 'ui'"
+            class="app-shell__brand-icon"
+            width="36"
+            height="36"
+          />
+        </span>
+        <span
+          class="app-shell__brand-title"
+          [attr.title]="
+            ('title' | schemaTranslate: 'ui') + ' — ' + ('navDashboard' | schemaTranslate: 'ui')
+          "
+        >
+          {{ 'title' | schemaTranslate: 'ui' }}
+        </span>
+      </a>
+    </div>
 
-    <app-header-utilities />
+    <div class="app-shell__topbar-center">
+      <app-header-primary-nav
+        class="app-shell__desktop-nav"
+        [isAuthenticated]="isAuthenticated()"
+        [showCtas]="false"
+        (navigated)="closeMobileNav()"
+      />
+    </div>
+
+    <div class="app-shell__topbar-end">
+      <app-header-primary-nav
+        class="app-shell__desktop-ctas"
+        [isAuthenticated]="isAuthenticated()"
+        [showLinks]="false"
+        (navigated)="closeMobileNav()"
+      />
+      <app-header-utilities />
+    </div>
   </div>
+
+  @if (mobileNavOpen()) {
+    <div
+      id="app-shell-mobile-nav"
+      class="app-shell__mobile-nav"
+      role="dialog"
+      [attr.aria-label]="'navPrimaryAriaLabel' | schemaTranslate: 'ui'"
+    >
+      <app-header-primary-nav
+        [isAuthenticated]="isAuthenticated()"
+        [mobile]="true"
+        (navigated)="closeMobileNav()"
+      />
+    </div>
+  }
 </header>

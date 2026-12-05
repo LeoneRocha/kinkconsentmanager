@@ -1,0 +1,155 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: contents;
+}
+
+.shell-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  min-width: 0;
+
+  &--mobile {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.5rem;
+    width: 100%;
+    padding: 0.25rem 0 0.75rem;
+  }
+}
+
+.shell-nav__links {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem 1.35rem;
+  flex-wrap: wrap;
+  min-width: 0;
+
+  .shell-nav--mobile & {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+  }
+}
+
+.shell-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.15rem;
+  color: v.$text-secondary;
+  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  border-bottom: 2px solid transparent;
+  transition:
+    color 0.16s ease,
+    border-color 0.16s ease;
+
+  &:hover,
+  &:focus-visible {
+    color: v.$accent-text;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+    border-radius: 4px;
+  }
+
+  &--active {
+    color: v.$text-primary;
+    border-bottom-color: v.$accent-primary;
+  }
+
+  .shell-nav--mobile & {
+    padding: 0.75rem 0.85rem;
+    border-bottom: 0;
+    border-radius: v.$radius-sm;
+    background-color: transparent;
+
+    &--active,
+    &:hover {
+      background-color: v.$accent-soft;
+      color: v.$accent-text;
+    }
+  }
+}
+
+.shell-nav__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 9999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background-color: v.$surface-subtle;
+  border: 1px solid v.$border-color;
+  color: v.$text-muted;
+}
+
+.shell-nav__ctas {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+
+  .shell-nav--mobile & {
+    flex-direction: column;
+    width: 100%;
+  }
+}
+
+.shell-nav__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.35rem;
+  padding: 0.45rem 1rem;
+  border-radius: v.$radius-sm;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+
+  .shell-nav--mobile & {
+    width: 100%;
+    min-height: v.$min-touch-target;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+
+  &--secondary {
+    color: v.$text-primary;
+    background-color: transparent;
+    border: 1px solid v.$border-strong;
+
+    &:hover {
+      border-color: v.$accent-primary;
+      color: v.$accent-text;
+      background-color: v.$accent-soft;
+    }
+  }
+
+  &--primary {
+    color: #fff;
+    border: 1px solid transparent;
+    background: v.$accent-gradient;
+    box-shadow: v.$shadow-sm;
+
+    &:hover {
+      filter: brightness(1.06);
+    }
+  }
+}

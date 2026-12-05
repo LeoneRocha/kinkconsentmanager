@@ -107,7 +107,17 @@
     "footerPrivacyLink": "Конфиденциальность",
     "footerTermsLink": "Условия",
     "a11yReadIcons": "Включить чтение",
-    "a11yReadIconsHint": "Показывает значки озвучки у блоков, разделов и пунктов. Чистый интерфейс при выключении."
+    "a11yReadIconsHint": "Показывает значки озвучки у блоков, разделов и пунктов. Чистый интерфейс при выключении.",
+    "navPanel": "Панель",
+    "navHelp": "Справка",
+    "navSignIn": "Войти",
+    "navSignUp": "Создать аккаунт",
+    "navPrimaryAriaLabel": "Основная навигация",
+    "navMobileToggle": "Открыть или закрыть меню",
+    "footerColProduct": "Продукт",
+    "footerColAccount": "Аккаунт",
+    "footerColSupport": "Поддержка",
+    "footerColLegal": "Правовая информация"
   },
   "roles": {
     "giving_receiving": {

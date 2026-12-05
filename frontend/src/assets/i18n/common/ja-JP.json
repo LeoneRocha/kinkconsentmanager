@@ -107,7 +107,17 @@
     "footerPrivacyLink": "プライバシー",
     "footerTermsLink": "利用規約",
     "a11yReadIcons": "読み上げを有効化",
-    "a11yReadIconsHint": "ブロック・セクション・項目に再生アイコンを表示します。オフ時はすっきりしたレイアウトです。"
+    "a11yReadIconsHint": "ブロック・セクション・項目に再生アイコンを表示します。オフ時はすっきりしたレイアウトです。",
+    "navPanel": "ホーム",
+    "navHelp": "ヘルプ",
+    "navSignIn": "ログイン",
+    "navSignUp": "アカウント作成",
+    "navPrimaryAriaLabel": "メインナビゲーション",
+    "navMobileToggle": "メニューを開閉",
+    "footerColProduct": "プロダクト",
+    "footerColAccount": "アカウント",
+    "footerColSupport": "サポート",
+    "footerColLegal": "法務"
   },
   "roles": {
     "giving_receiving": {

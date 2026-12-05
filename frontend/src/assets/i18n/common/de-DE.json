@@ -107,7 +107,17 @@
     "footerPrivacyLink": "Datenschutz",
     "footerTermsLink": "Nutzungsbedingungen",
     "a11yReadIcons": "Vorlesen aktivieren",
-    "a11yReadIconsHint": "Zeigt Hör-Icons bei Blöcken, Abschnitten und Einträgen. Sauberes Layout wenn aus."
+    "a11yReadIconsHint": "Zeigt Hör-Icons bei Blöcken, Abschnitten und Einträgen. Sauberes Layout wenn aus.",
+    "navPanel": "Übersicht",
+    "navHelp": "Hilfe",
+    "navSignIn": "Anmelden",
+    "navSignUp": "Konto erstellen",
+    "navPrimaryAriaLabel": "Hauptnavigation",
+    "navMobileToggle": "Menü öffnen oder schließen",
+    "footerColProduct": "Produkt",
+    "footerColAccount": "Konto",
+    "footerColSupport": "Support",
+    "footerColLegal": "Rechtliches"
   },
   "roles": {
     "giving_receiving": {

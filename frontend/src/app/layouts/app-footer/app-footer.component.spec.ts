@@ -17,6 +17,8 @@ describe('AppFooterComponent', () => {
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
       ui: {
+        title: 'Kink Consent Manager',
+        subtitle: 'Checklist de Limites e Consentimento',
         privacyNotice: 'Navegação segura e privacidade.',
         footerLinksAriaLabel: 'Links de ajuda e privacidade',
         footerHelpLink: 'Ajuda',
@@ -25,11 +27,19 @@ describe('AppFooterComponent', () => {
         footerCopyright: 'Todos os direitos reservados.',
         footerVersionLabel: 'Versão',
         footerBuildLabel: 'build',
+        navPanel: 'Painel',
+        navChecklist: 'Checklist',
+        navSignIn: 'Entrar',
+        navSignUp: 'Criar conta',
+        footerColProduct: 'Produto',
+        footerColAccount: 'Conta',
+        footerColSupport: 'Suporte',
+        footerColLegal: 'Legal',
       },
     });
   });
 
-  it('should render privacy notice, help/privacy links, copyright, and dynamic environment version + buildDate by default', async () => {
+  it('should render column footer with help/privacy/terms links, copyright, and version', async () => {
     const fixture = TestBed.createComponent(AppFooterComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -39,6 +49,10 @@ describe('AppFooterComponent', () => {
     );
     expect(footer).not.toBeNull();
     expect(footer?.textContent).toContain('Navegação segura e privacidade.');
+    expect(footer?.textContent).toContain('Produto');
+    expect(footer?.textContent).toContain('Conta');
+    expect(footer?.textContent).toContain('Suporte');
+    expect(footer?.textContent).toContain('Legal');
     expect(
       footer
         ?.querySelector<HTMLAnchorElement>('[data-testid="footer-help-link"]')
@@ -57,6 +71,8 @@ describe('AppFooterComponent', () => {
     expect(footer?.textContent).toContain('Ajuda');
     expect(footer?.textContent).toContain('Privacidade');
     expect(footer?.textContent).toContain('Termos');
+    expect(footer?.textContent).toContain('Entrar');
+    expect(footer?.textContent).toContain('Criar conta');
     expect(footer?.textContent).toContain(String(new Date().getFullYear()));
     expect(footer?.textContent).toContain(environment.appName);
     expect(footer?.textContent).toContain('Todos os direitos reservados.');

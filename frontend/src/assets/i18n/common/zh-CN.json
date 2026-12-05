@@ -107,7 +107,17 @@
     "footerPrivacyLink": "隐私",
     "footerTermsLink": "条款",
     "a11yReadIcons": "启用朗读",
-    "a11yReadIconsHint": "在区块、章节和条目上显示朗读图标。关闭时界面更简洁。"
+    "a11yReadIconsHint": "在区块、章节和条目上显示朗读图标。关闭时界面更简洁。",
+    "navPanel": "主页",
+    "navHelp": "帮助",
+    "navSignIn": "登录",
+    "navSignUp": "创建账户",
+    "navPrimaryAriaLabel": "主导航",
+    "navMobileToggle": "打开或关闭菜单",
+    "footerColProduct": "产品",
+    "footerColAccount": "账户",
+    "footerColSupport": "支持",
+    "footerColLegal": "法律"
   },
   "roles": {
     "giving_receiving": {

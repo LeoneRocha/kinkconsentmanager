@@ -1,73 +1,95 @@
 <footer class="app-shell__footer" role="contentinfo">
   <div class="app-shell__footer-inner">
-    <p class="app-shell__privacy" [attr.title]="'privacyNotice' | schemaTranslate: 'ui'">
-      <i
-        class="fa-solid fa-lock"
-        [attr.title]="'privacyNotice' | schemaTranslate: 'ui'"
-        aria-hidden="true"
-      ></i>
-      <span>{{ 'privacyNotice' | schemaTranslate: 'ui' }}</span>
-    </p>
-    <div class="app-shell__meta">
-      <nav
-        class="app-shell__footer-nav"
-        [attr.aria-label]="'footerLinksAriaLabel' | schemaTranslate: 'ui'"
-      >
+    <div class="app-shell__footer-main">
+      <div class="app-shell__footer-brand">
         <a
-          class="app-shell__footer-link"
-          data-testid="footer-help-link"
-          [routerLink]="helpRoute"
-          [attr.title]="'footerHelpLink' | schemaTranslate: 'ui'"
+          class="app-shell__footer-brand-link"
+          [routerLink]="dashboardRoute"
+          [attr.title]="'title' | schemaTranslate: 'ui'"
+          [attr.aria-label]="'title' | schemaTranslate: 'ui'"
         >
-          {{ 'footerHelpLink' | schemaTranslate: 'ui' }}
+          <img
+            src="favicon.svg"
+            class="app-shell__footer-brand-icon"
+            width="28"
+            height="28"
+            [attr.alt]="'title' | schemaTranslate: 'ui'"
+            [attr.title]="'title' | schemaTranslate: 'ui'"
+          />
+          <span class="app-shell__footer-brand-title">{{ appName() }}</span>
         </a>
-        <span class="app-shell__meta-sep" aria-hidden="true">&middot;</span>
-        <a
-          class="app-shell__footer-link"
-          data-testid="footer-privacy-link"
-          [routerLink]="privacyRoute"
-          [attr.title]="'footerPrivacyLink' | schemaTranslate: 'ui'"
+        <p class="app-shell__footer-tagline" [attr.title]="'subtitle' | schemaTranslate: 'ui'">
+          {{ 'subtitle' | schemaTranslate: 'ui' }}
+        </p>
+      </div>
+
+      <div class="app-shell__footer-columns">
+        @for (column of footerColumns(); track column.id) {
+          <nav
+            class="app-shell__footer-column"
+            [attr.aria-label]="column.titleKey | schemaTranslate: 'ui'"
+          >
+            <h2 class="app-shell__footer-column-title" [attr.title]="column.titleKey | schemaTranslate: 'ui'">
+              {{ column.titleKey | schemaTranslate: 'ui' }}
+            </h2>
+            <ul class="app-shell__footer-list">
+              @for (link of column.links; track link.id) {
+                <li>
+                  <a
+                    class="app-shell__footer-link"
+                    [attr.data-testid]="link.testId"
+                    [routerLink]="link.route"
+                    [attr.title]="link.labelKey | schemaTranslate: 'ui'"
+                  >
+                    {{ link.labelKey | schemaTranslate: 'ui' }}
+                  </a>
+                </li>
+              }
+            </ul>
+          </nav>
+        }
+      </div>
+    </div>
+
+    <div class="app-shell__footer-bottom">
+      <p class="app-shell__privacy" [attr.title]="'privacyNotice' | schemaTranslate: 'ui'">
+        <i
+          class="fa-solid fa-lock"
+          [attr.title]="'privacyNotice' | schemaTranslate: 'ui'"
+          aria-hidden="true"
+        ></i>
+        <span>{{ 'privacyNotice' | schemaTranslate: 'ui' }}</span>
+      </p>
+
+      <div class="app-shell__meta">
+        <span
+          [attr.title]="
+            currentYear() + ' ' + appName() + ' — ' + ('footerCopyright' | schemaTranslate: 'ui')
+          "
         >
-          {{ 'footerPrivacyLink' | schemaTranslate: 'ui' }}
-        </a>
-        <span class="app-shell__meta-sep" aria-hidden="true">&middot;</span>
-        <a
-          class="app-shell__footer-link"
-          data-testid="footer-terms-link"
-          [routerLink]="termsRoute"
-          [attr.title]="'footerTermsLink' | schemaTranslate: 'ui'"
+          &copy; {{ currentYear() }} {{ appName() }} &middot;
+          {{ 'footerCopyright' | schemaTranslate: 'ui' }}
+        </span>
+        <span class="app-shell__meta-sep" aria-hidden="true">|</span>
+        <span
+          class="app-shell__version"
+          [attr.title]="
+            ('footerVersionLabel' | schemaTranslate: 'ui') +
+            ' ' +
+            appVersion() +
+            ' (' +
+            ('footerBuildLabel' | schemaTranslate: 'ui') +
+            ' ' +
+            buildDate() +
+            ')'
+          "
         >
-          {{ 'footerTermsLink' | schemaTranslate: 'ui' }}
-        </a>
-      </nav>
-      <span class="app-shell__meta-sep" aria-hidden="true">&middot;</span>
-      <span
-        [attr.title]="
-          currentYear() + ' ' + appName() + ' — ' + ('footerCopyright' | schemaTranslate: 'ui')
-        "
-      >
-        &copy; {{ currentYear() }} {{ appName() }} &middot;
-        {{ 'footerCopyright' | schemaTranslate: 'ui' }}
-      </span>
-      <span class="app-shell__meta-sep" aria-hidden="true">|</span>
-      <span
-        class="app-shell__version"
-        [attr.title]="
-          ('footerVersionLabel' | schemaTranslate: 'ui') +
-          ' ' +
-          appVersion() +
-          ' (' +
-          ('footerBuildLabel' | schemaTranslate: 'ui') +
-          ' ' +
-          buildDate() +
-          ')'
-        "
-      >
-        {{ 'footerVersionLabel' | schemaTranslate: 'ui' }} {{ appVersion() }} ({{
-          'footerBuildLabel' | schemaTranslate: 'ui'
-        }}
-        {{ buildDate() }})
-      </span>
+          {{ 'footerVersionLabel' | schemaTranslate: 'ui' }} {{ appVersion() }} ({{
+            'footerBuildLabel' | schemaTranslate: 'ui'
+          }}
+          {{ buildDate() }})
+        </span>
+      </div>
     </div>
   </div>
 </footer>

@@ -107,7 +107,17 @@
     "footerPrivacyLink": "Informativa privacy",
     "footerTermsLink": "Termini",
     "a11yReadIcons": "Attiva lettura",
-    "a11yReadIconsHint": "Mostra le icone ascolta su blocchi, sezioni e voci. Layout pulito se disattivo."
+    "a11yReadIconsHint": "Mostra le icone ascolta su blocchi, sezioni e voci. Layout pulito se disattivo.",
+    "navPanel": "Pannello",
+    "navHelp": "Aiuto",
+    "navSignIn": "Accedi",
+    "navSignUp": "Crea account",
+    "navPrimaryAriaLabel": "Navigazione principale",
+    "navMobileToggle": "Apri o chiudi menu",
+    "footerColProduct": "Prodotto",
+    "footerColAccount": "Account",
+    "footerColSupport": "Supporto",
+    "footerColLegal": "Legale"
   },
   "roles": {
     "giving_receiving": {

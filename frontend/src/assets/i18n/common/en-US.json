@@ -107,7 +107,17 @@
     "footerPrivacyLink": "Privacy",
     "footerTermsLink": "Terms",
     "a11yReadIcons": "Enable reading",
-    "a11yReadIconsHint": "Shows listen icons on blocks, sections, and items. Clean layout when off."
+    "a11yReadIconsHint": "Shows listen icons on blocks, sections, and items. Clean layout when off.",
+    "navPanel": "Home",
+    "navHelp": "Help",
+    "navSignIn": "Log in",
+    "navSignUp": "Create account",
+    "navPrimaryAriaLabel": "Primary navigation",
+    "navMobileToggle": "Open or close menu",
+    "footerColProduct": "Product",
+    "footerColAccount": "Account",
+    "footerColSupport": "Support",
+    "footerColLegal": "Legal"
   },
   "roles": {
     "giving_receiving": {

@@ -43,6 +43,9 @@ describe('AppHeaderComponent', () => {
         provideRouter([
           { path: 'dashboard', component: DummyRouteComponent },
           { path: 'checklist', component: DummyRouteComponent },
+          { path: 'help', component: DummyRouteComponent },
+          { path: 'signin', component: DummyRouteComponent },
+          { path: 'sign_up', component: DummyRouteComponent },
         ]),
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
@@ -53,6 +56,13 @@ describe('AppHeaderComponent', () => {
       ui: {
         title: 'Kink Consent Manager',
         navDashboard: 'Dashboard',
+        navPanel: 'Painel',
+        navChecklist: 'Checklist',
+        navHelp: 'Ajuda',
+        navSignIn: 'Entrar',
+        navSignUp: 'Criar conta',
+        navPrimaryAriaLabel: 'Navegação principal',
+        navMobileToggle: 'Abrir ou fechar menu',
         themeToggleToDark: 'Ativar tema escuro',
         themeToggleToLight: 'Ativar tema claro',
         themeDarkActive: 'Tema escuro ativado.',
@@ -131,6 +141,12 @@ describe('AppHeaderComponent', () => {
       'Kink Consent Manager — Dashboard',
     );
     expect(el.querySelector('.app-shell__lang-pill')?.textContent?.trim()).toBe('BR');
+    expect(el.querySelector('[data-testid="header-nav-dashboard"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="header-nav-checklist"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="header-nav-help"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="header-nav-signin"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="header-nav-signup"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="header-mobile-nav-toggle"]')).not.toBeNull();
   });
 
   // Cenário: Clique direto no título `.app-shell__brand-title` estando em outra rota e com menu aberto.

@@ -1,0 +1,48 @@
+@if (primaryLinks().length > 0 || ctaItems().length > 0) {
+  <nav
+    class="shell-nav"
+    [class.shell-nav--mobile]="mobile()"
+    [attr.aria-label]="'navPrimaryAriaLabel' | schemaTranslate: 'ui'"
+  >
+    @if (primaryLinks().length > 0) {
+      <div class="shell-nav__links">
+        @for (item of primaryLinks(); track item.id) {
+          <a
+            class="shell-nav__link"
+            [attr.data-testid]="item.testId"
+            [routerLink]="item.route"
+            routerLinkActive="shell-nav__link--active"
+            [routerLinkActiveOptions]="{ exact: item.id === 'dashboard' }"
+            [attr.title]="item.labelKey | schemaTranslate: 'ui'"
+            (click)="onNavigate()"
+          >
+            <span>{{ item.labelKey | schemaTranslate: 'ui' }}</span>
+            @if (item.badgeKey) {
+              <span class="shell-nav__badge" [attr.title]="item.badgeKey | schemaTranslate: 'ui'">
+                {{ item.badgeKey | schemaTranslate: 'ui' }}
+              </span>
+            }
+          </a>
+        }
+      </div>
+    }
+
+    @if (ctaItems().length > 0) {
+      <div class="shell-nav__ctas">
+        @for (item of ctaItems(); track item.id) {
+          <a
+            class="shell-nav__cta"
+            [class.shell-nav__cta--primary]="item.kind === 'cta-primary'"
+            [class.shell-nav__cta--secondary]="item.kind === 'cta-secondary'"
+            [attr.data-testid]="item.testId"
+            [routerLink]="item.route"
+            [attr.title]="item.labelKey | schemaTranslate: 'ui'"
+            (click)="onNavigate()"
+          >
+            {{ item.labelKey | schemaTranslate: 'ui' }}
+          </a>
+        }
+      </div>
+    }
+  </nav>
+}
