@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   OnInit,
@@ -123,6 +124,13 @@ export class ExportPageComponent implements OnInit {
   protected readonly hasProfile = computed<boolean>(() => this.ownerProfile() !== null);
   protected readonly includeProfileInExport = signal<boolean>(false);
   protected readonly isShareBusy = signal<boolean>(false);
+  protected readonly shareLinkPendingProfileSync = computed<boolean>(
+    () =>
+      this.hasProfile() &&
+      this.isShareEnabled() &&
+      !this.shareIncludeProfile() &&
+      this.includeProfileInExport(),
+  );
   private hasUserTouchedExportProfileToggle = false;
 
   protected readonly exportProfileSection = computed<ResolvedProfileExportSection | null>(() => {
@@ -170,13 +178,22 @@ export class ExportPageComponent implements OnInit {
     return this.buildPreviewTextsWithOwner(activeSchema, this.generatedAtValue());
   });
 
+  constructor() {
+    effect(() => {
+      if (this.isAuthenticated()) {
+        void this.refreshOwnerProfile();
+      } else {
+        this.ownerProfile.set(null);
+        this.includeProfileInExport.set(false);
+        this.hasUserTouchedExportProfileToggle = false;
+      }
+    });
+  }
+
   ngOnInit(): void {
     void this.autosave.restoreFromAutosave();
     this.loadSchemaIfNeeded();
     void this.profileState.ensureLoadedAsync();
-    if (this.isAuthenticated()) {
-      void this.refreshOwnerProfile();
-    }
   }
 
   protected t(key: string): string {
@@ -743,9 +760,8 @@ export class ExportPageComponent implements OnInit {
       if (!this.hasUserTouchedExportProfileToggle) {
         this.includeProfileInExport.set(
           profile
-            ? this.isShareEnabled()
-              ? this.shareIncludeProfile()
-              : Boolean(profile.includeProfileInShareByDefault)
+            ? Boolean(profile.includeProfileInShareByDefault) ||
+                (this.isShareEnabled() && this.shareIncludeProfile())
             : false,
         );
       }

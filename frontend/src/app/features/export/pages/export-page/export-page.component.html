@@ -118,7 +118,7 @@
           <input
             type="checkbox"
             [checked]="includeProfileInExport()"
-            [disabled]="!hasProfile() || busyFormat() !== null"
+            [disabled]="!hasProfile() || busyFormat() !== null || shareLinkPendingProfileSync()"
             data-testid="export-include-profile-toggle"
             [attr.title]="t('exportIncludeProfileLabel')"
             (change)="onToggleIncludeProfileInExport($any($event.target).checked)"
@@ -129,6 +129,41 @@
           <p class="export-page__step-hint" [attr.title]="t('exportIncludeProfileHint')">
             {{ t('exportIncludeProfileHint') }}
           </p>
+          @if (shareLinkPendingProfileSync()) {
+            <div
+              class="export-page__profile-sync-banner"
+              data-testid="export-share-pending-profile-banner"
+            >
+              <p
+                class="export-page__profile-sync-text"
+                [attr.title]="t('exportSharePendingProfileNotice')"
+              >
+                <i
+                  class="fa-solid fa-circle-info"
+                  [attr.title]="t('exportSharePendingProfileNotice')"
+                  aria-hidden="true"
+                ></i>
+                <span>{{ t('exportSharePendingProfileNotice') }}</span>
+              </p>
+              <button
+                mat-flat-button
+                type="button"
+                class="export-page__profile-sync-btn"
+                data-testid="export-sync-share-profile-btn"
+                [disabled]="isShareBusy()"
+                [attr.title]="t('exportShareSyncProfileButton')"
+                [attr.aria-label]="t('exportShareSyncProfileButton')"
+                (click)="onUpdateShareIncludeProfile(true)"
+              >
+                <i
+                  class="fa-solid fa-arrows-rotate"
+                  [attr.title]="t('exportShareSyncProfileButton')"
+                  aria-hidden="true"
+                ></i>
+                <span>{{ t('exportShareSyncProfileButton') }}</span>
+              </button>
+            </div>
+          }
         } @else {
           <div class="export-page__profile-cta-row">
             <p class="export-page__step-hint" [attr.title]="t('exportIncludeProfileNoProfileHint')">

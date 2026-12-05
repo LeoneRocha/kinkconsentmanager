@@ -108,6 +108,9 @@ const PT_BR_TRANSLATIONS = {
     exportIncludeProfileNoProfileHint: 'Complete seu perfil.',
     exportIncludeProfileAbortNoProfile: 'Complete seu perfil antes de exportar.',
     exportIncludeProfileGoToProfile: 'Ir para Meu Perfil',
+    exportSharePendingProfileNotice:
+      'O link de compartilhamento ativo ainda não inclui as informações do seu perfil.',
+    exportShareSyncProfileButton: 'Atualizar link com perfil',
     shareIncludeProfileLabel: 'Incluir interesses do perfil no link',
     exportProfileSectionTitle: 'Interesses do perfil',
     exportProfileSheetName: 'Perfil',
@@ -728,5 +731,56 @@ describe('ExportPageComponent', () => {
       false,
       expect.objectContaining({ includeProfile: false }),
     );
+  });
+
+  it('should show checked disabled toggle and update CTA when active share does not yet include profile', async () => {
+    const authService = TestBed.inject(AuthService);
+    jest.spyOn(authService, 'isAuthenticated').mockReturnValue(true);
+    const autosaveService = TestBed.inject(ChecklistAutosaveService);
+    jest.spyOn(autosaveService, 'isShareEnabled').mockReturnValue(true);
+    jest.spyOn(autosaveService, 'shareIncludeProfile').mockReturnValue(false);
+    const generateShareSpy = jest
+      .spyOn(autosaveService, 'generateShareToken')
+      .mockResolvedValue(true);
+    const profileApi = TestBed.inject(ProfileApiService);
+    jest.spyOn(profileApi, 'getProfile').mockReturnValue(
+      of({
+        id: 1,
+        displayName: 'Luna',
+        roles: ['top'],
+        painTolerance: 'medium',
+        theoreticalExperience: '0_3',
+        theoreticalExperienceYears: null,
+        practicalExperience: 'none',
+        practicalExperienceYears: null,
+        relationshipTypes: [{ kind: 'monogamy', customText: null }],
+        locations: [{ kind: 'private', customText: null }],
+        interestCategories: [{ kind: 'bondage', customText: null }],
+        accountKind: 'General',
+        planTier: 'Free',
+        createdAt: '2026-12-05T12:00:00.000Z',
+        updatedAt: '2026-12-05T12:00:00.000Z',
+        includeProfileInShareByDefault: true,
+      }),
+    );
+
+    await createPage();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const exportToggle = hostEl.querySelector<HTMLInputElement>(
+      '[data-testid="export-include-profile-toggle"]',
+    )!;
+    expect(exportToggle.checked).toBe(true);
+    expect(exportToggle.disabled).toBe(true);
+    expect(
+      hostEl.querySelector('[data-testid="export-share-pending-profile-banner"]'),
+    ).not.toBeNull();
+
+    hostEl
+      .querySelector<HTMLButtonElement>('[data-testid="export-sync-share-profile-btn"]')
+      ?.click();
+    await fixture.whenStable();
+
+    expect(generateShareSpy).toHaveBeenCalledWith(false, { includeProfile: true });
   });
 });

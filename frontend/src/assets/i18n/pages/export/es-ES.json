@@ -80,6 +80,8 @@
     "exportIncludeProfileNoProfileHint": "Completa y guarda tu perfil para habilitar su inclusión en las exportaciones.",
     "exportIncludeProfileAbortNoProfile": "Completa y guarda tu perfil antes de exportar con intereses incluidos.",
     "exportIncludeProfileGoToProfile": "Ir a Mi Perfil",
+    "exportSharePendingProfileNotice": "Tu enlace compartido activo aún no incluye la información de tu perfil. Haz clic abajo si deseas actualizar el enlace actual.",
+    "exportShareSyncProfileButton": "Actualizar enlace con perfil",
     "shareIncludeProfileLabel": "Agregar información del perfil al enlace del checklist",
     "shareIncludeProfileHint": "Guarda una copia de las preferencias actuales de tu perfil en este enlace hasta generar uno nuevo.",
     "shareIncludeProfileActiveBadge": "Información del perfil incluida en este enlace",
