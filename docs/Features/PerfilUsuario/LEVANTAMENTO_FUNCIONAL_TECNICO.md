@@ -2,10 +2,10 @@
 
 **Projeto:** KinkConsentManager — Plataforma de Checklists de Limites, Consentimento e Práticas Consensuais  
 **Documento:** Especificação da página Perfil, tabela dedicada opcional 1:1 e enums de conta em `UserKink`  
-**Versão:** 2.0  
+**Versão:** 2.1  
 **Data:** 5 de Dezembro de 2026  
 **Status:** Pronto para implementação (documentação) — Metadata JSON tipado; multi-selects como objetos (Kind + CustomText)  
-**Documentos irmãos:** [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) · [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
+**Documentos irmãos:** [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) ([Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Senha + exclusão LGPD](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md)) · [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
 ---
 
@@ -84,6 +84,7 @@ flowchart LR
 | **Experiências** | Enum `ProfileExperienceLevel` (incl. `Custom`) + anos opcionais `*ExperienceYears` quando custom — dentro de `Metadata` |
 | **API** | `GET` / `PUT /api/v1/profile` autenticado; dono-only |
 | **Rota FE** | `/profile` (guard autenticado) |
+| **Conta na página Perfil** | Seções **Alterar senha** e **Apagar conta** (LGPD) — plano dedicado [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md) |
 
 ---
 
@@ -443,7 +444,7 @@ public enum ProfileInterestCategoryKind : short
 | **RN-PF-09** | Preferências de perfil vivem **somente** em `Metadata` (objeto tipado ↔ coluna JSON única). |
 | **RN-PF-10** | Somente o dono autenticado lê/grava o próprio profile. |
 | **RN-PF-11** | `AccountKind` / `PlanTier` não são editáveis pelo cliente nesta fase (defaults no register/migration). |
-| **RN-PF-12** | Apagar conta/cascade remove o profile. |
+| **RN-PF-12** | Apagar conta (trilha dedicada): hard delete de `UserKink` com cascade de profile, checklists, shares e tokens — ver plano de exclusão LGPD. |
 
 ---
 
@@ -723,6 +724,8 @@ export interface UpsertUserProfileRequest {
 6. Interesses em locais (multi de objetos `{ kind, customText }`)
 7. Subcategorias / interesses (multi de objetos `{ kind, customText }`)
 8. CTA **Salvar perfil**
+9. **Alterar senha** (seção Conta / Segurança — plano dedicado)
+10. **Apagar conta** (zona de perigo LGPD — plano dedicado)
 
 Estado sem profile: não bloquear navegação; copy “Complete seu perfil quando quiser”.
 
@@ -743,7 +746,7 @@ Estado sem profile: não bloquear navegação; copy “Complete seu perfil quand
 
 ---
 
-## 12. Fora de Escopo F0
+## 12. Fora de Escopo F0 (preferências)
 
 - Billing / gateway / mudança de `PlanTier` pelo usuário.
 - Painel admin ou gates baseados em `AccountKind`.
@@ -751,3 +754,4 @@ Estado sem profile: não bloquear navegação; copy “Complete seu perfil quand
 - Upload de avatar.
 - Enforcement automático de `PlanTier` nos services de checklist/share (pode consumir a coluna numa onda posterior).
 - Tabela de lookup normalizada para catálogos (permanecem estáticos).
+- Detalhamento de endpoints/UX de **alterar senha** e **apagar conta** — coberto em [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md) (não “fora de produto”; só fora deste F0 de preferências).

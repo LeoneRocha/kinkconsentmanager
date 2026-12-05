@@ -2,12 +2,15 @@
 
 **Projeto:** KinkConsentManager  
 **Documento:** Orquestração por Ondas, Rastreamento de Tarefas, Testes e Critérios de Pronto (DoD)  
-**Versão:** 2.0  
+**Versão:** 2.1  
 **Data:** 5 de Dezembro de 2026  
 **Status Geral:** ⬜ Pendente (0%) — Metadata JSON tipado; multi-selects como objetos (Kind + CustomText)  
 **Documentos Relacionados:**  
 - [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
-- [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md)
+- [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) (índice)  
+- [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
+- [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md)  
+- [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md)
 
 ---
 
@@ -49,8 +52,9 @@ flowchart LR
 | **F2 — Página & UX** | Form seções + nav | 4 | 0 | ⬜ Pendente |
 | **F3 — QA Frontend** | Jest, check:i18n, tsc, build:prod | 4 | 0 | ⬜ Pendente |
 | **INT — Integração Final** | Smoke E2E, DoD, (arquivar Feito/ depois) | 3 | 0 | ⬜ Pendente |
+| **S — Senha + exclusão LGPD** | Trilha dedicada (ver plano S0–S4) | 14 | 0 | ⬜ Pendente |
 
-**Total:** 0 / 38 tarefas · **0%**
+**Total perfil (B/F/INT):** 0 / 38 · **0%** · **Trilha S (conta):** 0 / 14 · **0%** (checklist no [plano de conta](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md))
 
 ---
 
@@ -139,6 +143,14 @@ flowchart LR
 
 **DoD INT:** CA-01..CA-08 cobertos; documentação de progresso atualizada.
 
+### S — Senha + exclusão de conta (LGPD)
+
+Progresso e DoD detalhados em [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md) (§9).
+
+- [ ] S0–S2 Backend (change password + delete account + cascade)
+- [ ] S3 Frontend (seções em `/profile`)
+- [ ] S4 Smoke LGPD: conta com profile/checklist/share → DELETE → zero residual
+
 ---
 
 ## 4. Legenda
@@ -166,3 +178,5 @@ flowchart LR
 | 2026-12-05 | `ProfileRelationshipType` ganha `Custom` (`custom`); texto livre em `RelationshipTypeCustomText` (1–80, obrigatório só se custom). |
 | 2026-12-05 | `ProfileLocation` = interesses em locais; ganha `Custom` (`custom`) + `LocationCustomText` (1–80). |
 | 2026-12-05 | `CustomText` deixa o root do Metadata e passa a viver **dentro** de cada objeto `ProfileRelationshipType` / `ProfileLocation` / `ProfileInterestCategory` (`Kind` + `CustomText`); enums renomeados para `*Kind`. |
+| 2026-12-05 | Plano de implementação separado em [BACKEND](./PLANO_IMPLEMENTACAO_BACKEND.md) e [FRONTEND](./PLANO_IMPLEMENTACAO_FRONTEND.md); [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) vira índice. |
+| 2026-12-05 | Trilha **Alterar senha + Apagar conta (LGPD)** em [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md); UX na página `/profile`. |
