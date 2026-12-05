@@ -48,7 +48,7 @@ describe('CloudBenefitsBannerComponent', () => {
         authBenefitsCollapseHint: 'Ocultar',
         authCloudAdvanceCta: 'Avançar para login',
         authCloudSignedInTitle: 'Conta conectada à nuvem',
-        authWelcomeBack: 'Bem-vindo(a/e) de volta',
+        authWelcomeBack: 'Bem-vindo(a) de volta',
         authCloudSignedInDesc: 'Sessão ativa.',
         authLogoutButton: 'Sair da conta',
       },
@@ -186,7 +186,7 @@ describe('CloudBenefitsBannerComponent', () => {
 
     // Assert
     expect(hostEl.querySelector('.cloud-banner__pill')).toBeNull();
-    expect(hostEl.textContent).toContain('Bem-vindo(a/e) de volta');
+    expect(hostEl.textContent).toContain('Bem-vindo(a) de volta');
     expect(logoutSpy).toHaveBeenCalledTimes(1);
   });
 });
