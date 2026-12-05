@@ -1,14 +1,14 @@
 {
   "ui": {
     "aboutPageTitle": "关于 Kink Consent Manager",
-    "aboutPageSubtitle": "一份关于界限、欲望与约定的私密清单——为想把话说清楚的动态与情侣而建。",
-    "aboutMissionTitle": "我们的使命",
-    "aboutMissionBody": "Kink Consent Manager 是为共同探索 kink 与亲密动态的人设计的同意工具。我们的使命是提供一个安全、私密的空间，让伴侣绘制欲望、沟通界限，并通过合意探索加深连接——而不必依赖备忘录、零散聊天或单靠记忆。",
-    "aboutToolsTitle": "让困难对话更容易的工具",
-    "aboutToolsBody": "作为面向情侣与动态的完整同意工具，我们提供填写模式、清晰的是/也许/否量表、默认本地隐私、可选同步，以及导出或安全链接。无论你是对权力交换好奇，还是在复盘已有约定，应用都为安全发现提供框架。",
-    "aboutPracticeTitle": "同意优先",
-    "aboutPracticeBody": "平台强调通过明确沟通与无评判环境进行合意实践。从刚踏入 kink 的初学者，到想保持协商更新的经验伙伴：Kink Consent Manager 帮助探索真实欲望，同时维护信任、安全与连接。",
-    "aboutClosing": "因为任何 kink 旅程中，最重要的部分是一起完成。",
+    "aboutPageSubtitle": "界限、欲望与约定的私密记录——为精确协商而建。",
+    "aboutMissionTitle": "我们为何存在",
+    "aboutMissionBody": "Kink Consent Manager 是面向探索 kink 与亲密动态之人的同意应用。我们希望有一个克制的空间，让界限与偏好保持可读、可修订，并处于记录者的控制之下——远离零散笔记与没完没了的消息线程。",
+    "aboutToolsTitle": "应用提供什么",
+    "aboutToolsBody": "填写模式、是/也许/否量表、默认本机存储、可选同步，以及导出或保护链接。既适合第一张地图，也适合重新协商已有约定。",
+    "aboutPracticeTitle": "作为实践的同意",
+    "aboutPracticeBody": "我们优先明确沟通与不施压表现的沉稳空间。无论刚起步还是已协商多年，面板都帮助在时间中保持信任与清晰。",
+    "aboutClosing": "好好协商是关怀的一部分——也值得一份匹配的记录。",
     "aboutSeeLandingCta": "查看介绍",
     "aboutSeePrivacyCta": "阅读隐私政策",
     "aboutSeeHelpCta": "前往帮助"

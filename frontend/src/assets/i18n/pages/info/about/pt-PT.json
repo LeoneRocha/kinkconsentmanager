@@ -1,14 +1,14 @@
 {
   "ui": {
     "aboutPageTitle": "Sobre o Kink Consent Manager",
-    "aboutPageSubtitle": "Checklist privado para limites, desejos e acordos — feito para dinâmicas e casais que querem conversar com clareza.",
-    "aboutMissionTitle": "A nossa missão",
-    "aboutMissionBody": "O Kink Consent Manager é uma ferramenta de consentimento pensada para quem explora kink e dinâmicas íntimas juntos. A nossa missão é oferecer um espaço seguro e privado onde parceiros possam mapear desejos, comunicar limites e aprofundar a ligação através de exploração consensual — sem depender de notas, chats espalhados ou memória.",
-    "aboutToolsTitle": "Ferramentas para conversas difíceis",
-    "aboutToolsBody": "Como kit completo de consentimento para casais e dinâmicas, oferecemos modos de preenchimento, escalas claras de sim/talvez/não, privacidade local por predefinição, sincronização opcional e exportação ou ligações seguras. Seja curiosidade sobre power exchange ou revisão de acordos já existentes, a app dá estrutura para descoberta segura.",
-    "aboutPracticeTitle": "Consentimento em primeiro lugar",
-    "aboutPracticeBody": "A plataforma enfatiza prática consensual com comunicação explícita e ambiente sem julgamento. De quem dá os primeiros passos no kink a quem já tem experiência e quer manter a negociação atualizada: o Kink Consent Manager ajuda a explorar desejos autênticos preservando confiança, segurança e ligação.",
-    "aboutClosing": "Porque a parte mais importante de qualquer jornada kink é fazê-la juntos.",
+    "aboutPageSubtitle": "Um registro privado de limites, desejos e acordos — para quem quer negociar com objetividade.",
+    "aboutMissionTitle": "Para que existimos",
+    "aboutMissionBody": "O Kink Consent Manager é uma aplicação de consentimento para pessoas que exploram kink e dinâmicas íntimas. Queremos um lugar discreto onde limites e preferências fiquem legíveis, revisáveis e sob controlo de quem os regista — longe da confusão de notas soltas e threads infinitas.",
+    "aboutToolsTitle": "O que o app oferece",
+    "aboutToolsBody": "Modos de preenchimento, escalas de sim/talvez/não, armazenamento local por padrão, sincronização opcional e exportação ou links protegidos. Serve tanto para um primeiro mapeamento quanto para renegociar acordos que já existem.",
+    "aboutPracticeTitle": "Consentimento como prática",
+    "aboutPracticeBody": "Priorizamos comunicação explícita e um ambiente sóbrio, sem pressão de performance. Se você está começando ou já negocia há anos, o painel ajuda a manter confiança e clareza ao longo do tempo.",
+    "aboutClosing": "Negociar bem é parte do cuidado — e merece um registo à altura.",
     "aboutSeeLandingCta": "Ver apresentação",
     "aboutSeePrivacyCta": "Ler política de privacidade",
     "aboutSeeHelpCta": "Ir para a ajuda"

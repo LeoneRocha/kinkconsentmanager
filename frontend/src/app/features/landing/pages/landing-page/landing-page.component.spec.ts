@@ -27,7 +27,7 @@ describe('LandingPageComponent', () => {
       ui: {
         title: 'Kink Consent Manager',
         a11yReadAloudItem: 'Ouvir leitura deste item',
-        landingHeroHeadline: 'Seus limites, com estrutura.',
+        landingHeroHeadline: 'Limites claros. Antes do play.',
         landingHeroSub: 'Checklist privado de desejos, limites e acordos.',
         landingCtaSignUp: 'Criar conta',
         landingCtaChecklist: 'Abrir checklist',
@@ -38,7 +38,7 @@ describe('LandingPageComponent', () => {
         landingStoryCarouselNext: 'Próximo slide',
         landingStoryCarouselGoTo: 'Ir para: {title}',
         landingStoryProblemKicker: 'O problema',
-        landingStoryProblemHeadline: 'Combinar limites não deveria ser improvisado.',
+        landingStoryProblemHeadline: 'Consentimento frágil começa quando o acordo some no meio do caminho.',
         landingStoryProblemBody:
           'Listas soltas e mensagens espalhadas geram dúvida. Uma estrutura compartilhada deixa o consentimento explícito e revisável.',
         landingStoryProblemQuote: 'Gastávamos mais energia organizando.',
@@ -93,8 +93,8 @@ describe('LandingPageComponent', () => {
         landingPrivacyHeadline: 'O que é seu permanece sob o seu controle.',
         landingPrivacyBody: 'Navegação segura.',
         landingPrivacyLink: 'Ler política de privacidade',
-        landingFinalHeadline: 'Sua dinâmica merece isso.',
-        landingFinalBody: 'Estruture limites, play e sessão com clareza.',
+        landingFinalHeadline: 'Play e sessão pedem clareza.',
+        landingFinalBody: 'Organize limites e preferências antes da cena.',
       },
     });
 
@@ -106,7 +106,7 @@ describe('LandingPageComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="landing-page"]')).not.toBeNull();
     expect(el.querySelector('#landing-hero-title')?.textContent?.trim()).toBe(
-      'Seus limites, com estrutura.',
+      'Limites claros. Antes do play.',
     );
     expect(el.querySelector('.landing-hero__brand')?.textContent?.trim()).toBe(
       'Kink Consent Manager',
@@ -123,7 +123,9 @@ describe('LandingPageComponent', () => {
     expect(el.querySelector('[data-testid="landing-story-carousel"]')).not.toBeNull();
     expect(el.querySelector('app-card-carousel')).not.toBeNull();
     expect(LANDING_STORY_SLIDES[0]?.id).toBe('problem');
-    expect(el.textContent).toContain('Combinar limites não deveria ser improvisado.');
+    expect(el.textContent).toContain(
+      'Consentimento frágil começa quando o acordo some no meio do caminho.',
+    );
     expect(el.querySelectorAll('[data-story-id]').length).toBe(LANDING_STORY_SLIDES.length);
   });
 
