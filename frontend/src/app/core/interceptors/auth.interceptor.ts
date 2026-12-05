@@ -10,6 +10,17 @@ const PUBLIC_AUTH_ENDPOINT_REGEX =
   /\/api\/v1\/auth\/(login|register|refresh|activate(?:\/resend)?|password\/(?:forgot|reset))(?:\?|$)/i;
 const PUBLIC_SHARED_CHECKLIST_REGEX = /\/api\/v1\/shared-checklists\/[^/?#]+(?:\?|$)/i;
 const LOGOUT_ENDPOINT_REGEX = /\/api\/v1\/auth\/logout(?:\?|$)/i;
+const CURRENT_PASSWORD_INVALID_KEY = 'Account.CurrentPasswordInvalid';
+
+function isCurrentPasswordInvalidError(error: HttpErrorResponse): boolean {
+  const body = error.error as Record<string, unknown> | null | undefined;
+  return (
+    !!body &&
+    typeof body === 'object' &&
+    !Array.isArray(body) &&
+    body['messageKey'] === CURRENT_PASSWORD_INVALID_KEY
+  );
+}
 
 function isStaticAssetUrl(url: string): boolean {
   return url.startsWith('./assets/') || url.startsWith('/assets/') || url.startsWith('assets/');
@@ -63,7 +74,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       const alreadyRetried = outgoingReq.context.get(AUTH_RETRY_ATTEMPTED);
       const isLogout = LOGOUT_ENDPOINT_REGEX.test(outgoingReq.url);
 
-      if (!isUnauthorized || alreadyRetried || isLogout || !authService.getRefreshToken()) {
+      if (
+        !isUnauthorized ||
+        alreadyRetried ||
+        isLogout ||
+        !authService.getRefreshToken() ||
+        (error instanceof HttpErrorResponse && isCurrentPasswordInvalidError(error))
+      ) {
         return throwError(() => error);
       }
 

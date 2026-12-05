@@ -13,6 +13,7 @@ export * from './checklist-autosave.service';
 export * from './checklist-session.service';
 export * from './checklist-cloud-api.service';
 export * from './profile-api.service';
+export * from './account-api.service';
 export * from './user-profile-state.service';
 export * from './shared-checklist-api.service';
 export * from '../workers';

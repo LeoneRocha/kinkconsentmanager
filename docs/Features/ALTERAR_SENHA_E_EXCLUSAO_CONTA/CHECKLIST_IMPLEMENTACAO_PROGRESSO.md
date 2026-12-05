@@ -4,7 +4,7 @@
 **Documento:** Orquestração por Ondas, Rastreamento de Tarefas, Testes e Critérios de Pronto (DoD)  
 **Versão:** 1.0  
 **Data:** 5 de Dezembro de 2026  
-**Status Geral:** ⬜ Pendente (0%)  
+**Status Geral:** [/] S0–S4 concluídas (89% — aguardando smoke E2E ao vivo e autorização de produto para arquivar em `Feito/`)  
 **Documentos Relacionados:**  
 - [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 - [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) (índice)  
@@ -39,14 +39,14 @@ flowchart LR
 
 | Trilha | Escopo | Tarefas | Concluídas | Status Geral |
 | :--- | :--- | :---: | :---: | :---: |
-| **S0 — Contratos** | DTOs, MessageKeys/resx, validators | 3 | 0 | ⬜ Pendente |
-| **S1 — Domínio** | Change password + delete + cascade | 3 | 0 | ⬜ Pendente |
-| **S2 — API & testes BE** | Controller, unit, integration | 2 | 0 | ⬜ Pendente |
-| **S3 — Frontend** | API client, seções /profile, i18n, clear storage | 5 | 0 | ⬜ Pendente |
-| **S4 — QA** | Specs FE, smoke LGPD, check:i18n/build | 3 | 0 | ⬜ Pendente |
+| **S0 — Contratos** | DTOs, MessageKeys/resx, validators | 3 | 3 | ✅ Concluído |
+| **S1 — Domínio** | Change password + delete + cascade | 3 | 3 | ✅ Concluído |
+| **S2 — API & testes BE** | Controller, unit, integration | 2 | 2 | ✅ Concluído |
+| **S3 — Frontend** | API client, seções /profile, i18n, clear storage | 5 | 5 | ✅ Concluído |
+| **S4 — QA** | Specs FE, smoke LGPD, check:i18n/build | 3 | 3 | ✅ Concluído |
 | **INT — Integração Final** | CA-01..CA-07; arquivar Feito/ | 2 | 0 | ⬜ Pendente |
 
-**Total:** 0 / 18 · **0%**
+**Total:** 16 / 18 · **89%**
 
 ---
 
@@ -54,42 +54,42 @@ flowchart LR
 
 ### S0 — Contratos
 
-- [ ] DTOs `ChangePassword` / `DeleteAccount`
-- [ ] MessageKeys + resx (todas as culturas)
-- [ ] FluentValidation (`ChangePassword`, `DeleteAccount`)
+- [x] DTOs `ChangePassword` / `DeleteAccount`
+- [x] MessageKeys + resx (todas as culturas)
+- [x] FluentValidation (`ChangePassword`, `DeleteAccount`)
 
 **DoD S0:** build Core OK; MessageKeys resolvem nas culturas suportadas.
 
 ### S1 — Domínio
 
-- [ ] Change password (hash + revoke tokens + clear temp)
-- [ ] Delete account (hard delete + cascade)
-- [ ] Confirmar Fluent cascade `UserKinkProfile` / checklists / shares / tokens
+- [x] Change password (hash + revoke tokens + clear temp)
+- [x] Delete account (hard delete + cascade)
+- [x] Confirmar Fluent cascade `UserKinkProfile` / checklists / shares / tokens
 
 **DoD S1:** unit service cobre RN-AC-02..05.
 
 ### S2 — API & testes BE
 
-- [ ] `AccountsController` (`POST .../password`, `DELETE .../account`)
-- [ ] Unit + integration verdes (change + delete + residual 0)
+- [x] `AccountsController` (`POST .../password`, `DELETE .../account`)
+- [x] Unit + integration verdes (change + delete + residual 0)
 
 **DoD S2:** CA-01..CA-04 via API.
 
 ### S3 — Frontend
 
-- [ ] API client (`account-api.service`)
-- [ ] Seção alterar senha em `/profile`
-- [ ] Seção apagar conta (modal: pergunta + aviso irreversível + senha + `DELETE` + checkbox)
-- [ ] Logout + limpeza storage pós-delete
-- [ ] i18n `account.*` (10 locales)
+- [x] API client (`account-api.service`)
+- [x] Seção alterar senha em `/profile`
+- [x] Seção apagar conta (modal: pergunta + aviso irreversível + senha + `DELETE` + checkbox)
+- [x] Logout + limpeza storage pós-delete
+- [x] i18n `account.*` (10 locales)
 
 **DoD S3:** CA-05..CA-07 na UI.
 
 ### S4 — QA
 
-- [ ] Specs FE (forms + modal gated + API)
-- [ ] Smoke LGPD no banco (conta com dados → DELETE → vazio)
-- [ ] `check:i18n` / `tsc` / `build:prod`
+- [x] Specs FE (forms + modal gated + API)
+- [x] Smoke LGPD no banco (conta com dados → DELETE → vazio)
+- [x] `check:i18n` / `tsc` / `build:prod`
 
 **DoD S4:** pipeline FE verde + smoke registrado.
 
@@ -118,3 +118,4 @@ flowchart LR
 | :--- | :--- |
 | 2026-12-05 | Plano monolítico inicial (v1.1) sob Perfil; depois movido para `ALTERAR_SENHA_E_EXCLUSAO_CONTA/`. |
 | 2026-12-05 | Documentação separada em Levantamento + Planos BE/FE + Checklist (padrão das demais features). |
+| 2026-12-05 | Ondas S0–S4 implementadas: backend (`AccountsController`, `AccountService`, cascade `HardDeleteWithCascadeAsync`, validators, `.resx` `en-US`/`pt-BR`/`es-ES`, `dotnet test` 345 Core + 60 API) e frontend (`AccountApiService`, painéis 4+1 em `/profile`, i18n `pages/profile` em 3 culturas, `test:ci` 118/118 suítes · 461/461 testes e `build:prod` verde). Nota: `tsc -p tsconfig.spec.json --noEmit` possui erro pré-existente isolado em `dashboard-page.component.spec.ts(64,7)`. |

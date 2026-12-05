@@ -32,13 +32,19 @@ import {
   UserProfileStateService,
 } from '../../../../core/services';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
+import { ChangePasswordPanelComponent, DeleteAccountPanelComponent } from '../../components';
 
 /**
  * Página autenticada `/profile` — formulário de preferências do UserKinkProfile.
  */
 @Component({
   selector: 'app-profile-page',
-  imports: [ReactiveFormsModule, SchemaTranslatePipe],
+  imports: [
+    ReactiveFormsModule,
+    SchemaTranslatePipe,
+    ChangePasswordPanelComponent,
+    DeleteAccountPanelComponent,
+  ],
   templateUrl: './profile-page.component.html',
   styleUrl: './profile-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

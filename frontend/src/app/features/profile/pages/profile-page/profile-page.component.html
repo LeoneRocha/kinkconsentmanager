@@ -9,7 +9,11 @@
   </header>
 
   @if (isLoading()) {
-    <p class="profile-page__status" role="status" [attr.title]="'loadingLabel' | schemaTranslate: 'profile'">
+    <p
+      class="profile-page__status"
+      role="status"
+      [attr.title]="'loadingLabel' | schemaTranslate: 'profile'"
+    >
       {{ 'loadingLabel' | schemaTranslate: 'profile' }}
     </p>
   } @else if (loadError(); as error) {
@@ -71,7 +75,7 @@
           [attr.title]="'painToleranceLabel' | schemaTranslate: 'profile'"
         >
           @for (id of painTolerances; track id) {
-            <option [value]="id">{{ ('painTolerance.' + id) | schemaTranslate: 'profile' }}</option>
+            <option [value]="id">{{ 'painTolerance.' + id | schemaTranslate: 'profile' }}</option>
           }
         </select>
       </fieldset>
@@ -86,7 +90,7 @@
         >
           @for (id of experienceLevels; track id) {
             <option [value]="id">
-              {{ ('experienceLevels.' + id) | schemaTranslate: 'profile' }}
+              {{ 'experienceLevels.' + id | schemaTranslate: 'profile' }}
             </option>
           }
         </select>
@@ -118,7 +122,7 @@
         >
           @for (id of experienceLevels; track id) {
             <option [value]="id">
-              {{ ('experienceLevels.' + id) | schemaTranslate: 'profile' }}
+              {{ 'experienceLevels.' + id | schemaTranslate: 'profile' }}
             </option>
           }
         </select>
@@ -148,15 +152,15 @@
           @for (kind of relationshipKinds; track kind) {
             <label
               class="profile-page__chip"
-              [attr.title]="('relationshipTypes.' + kind) | schemaTranslate: 'profile'"
+              [attr.title]="'relationshipTypes.' + kind | schemaTranslate: 'profile'"
             >
               <input
                 type="checkbox"
                 [checked]="isRelationshipSelected(kind)"
                 (change)="toggleRelationshipKind(kind, $any($event.target).checked)"
-                [attr.title]="('relationshipTypes.' + kind) | schemaTranslate: 'profile'"
+                [attr.title]="'relationshipTypes.' + kind | schemaTranslate: 'profile'"
               />
-              <span>{{ ('relationshipTypes.' + kind) | schemaTranslate: 'profile' }}</span>
+              <span>{{ 'relationshipTypes.' + kind | schemaTranslate: 'profile' }}</span>
             </label>
           }
         </div>
@@ -185,15 +189,15 @@
           @for (kind of locationKinds; track kind) {
             <label
               class="profile-page__chip"
-              [attr.title]="('locations.' + kind) | schemaTranslate: 'profile'"
+              [attr.title]="'locations.' + kind | schemaTranslate: 'profile'"
             >
               <input
                 type="checkbox"
                 [checked]="isLocationSelected(kind)"
                 (change)="toggleLocationKind(kind, $any($event.target).checked)"
-                [attr.title]="('locations.' + kind) | schemaTranslate: 'profile'"
+                [attr.title]="'locations.' + kind | schemaTranslate: 'profile'"
               />
-              <span>{{ ('locations.' + kind) | schemaTranslate: 'profile' }}</span>
+              <span>{{ 'locations.' + kind | schemaTranslate: 'profile' }}</span>
             </label>
           }
         </div>
@@ -222,15 +226,15 @@
           @for (kind of interestKinds; track kind) {
             <label
               class="profile-page__chip"
-              [attr.title]="('interestCategories.' + kind) | schemaTranslate: 'profile'"
+              [attr.title]="'interestCategories.' + kind | schemaTranslate: 'profile'"
             >
               <input
                 type="checkbox"
                 [checked]="isInterestSelected(kind)"
                 (change)="toggleInterestKind(kind, $any($event.target).checked)"
-                [attr.title]="('interestCategories.' + kind) | schemaTranslate: 'profile'"
+                [attr.title]="'interestCategories.' + kind | schemaTranslate: 'profile'"
               />
-              <span>{{ ('interestCategories.' + kind) | schemaTranslate: 'profile' }}</span>
+              <span>{{ 'interestCategories.' + kind | schemaTranslate: 'profile' }}</span>
             </label>
           }
         </div>
@@ -257,9 +261,9 @@
             >{{ 'accountKindLabel' | schemaTranslate: 'profile' }}: {{ meta.accountKind }}</span
           >
           ·
-          <span [attr.title]="'planTierLabel' | schemaTranslate: 'profile'">{{
-            'planTierLabel' | schemaTranslate: 'profile'
-          }}: {{ meta.planTier }}</span>
+          <span [attr.title]="'planTierLabel' | schemaTranslate: 'profile'"
+            >{{ 'planTierLabel' | schemaTranslate: 'profile' }}: {{ meta.planTier }}</span
+          >
         </p>
       }
 
@@ -279,7 +283,7 @@
     <section
       class="profile-page__account"
       [attr.aria-label]="'accountSecurityTitle' | schemaTranslate: 'profile'"
-      data-testid="profile-account-reserved"
+      data-testid="profile-account-security"
     >
       <h2
         class="profile-page__account-title"
@@ -293,34 +297,10 @@
       >
         {{ 'accountSecurityHint' | schemaTranslate: 'profile' }}
       </p>
-      <div class="profile-page__account-actions">
-        <button
-          type="button"
-          class="profile-page__account-btn"
-          disabled
-          data-testid="profile-change-password-reserved"
-          [attr.title]="'changePasswordButton' | schemaTranslate: 'profile'"
-          [attr.aria-disabled]="true"
-        >
-          {{ 'changePasswordButton' | schemaTranslate: 'profile' }}
-        </button>
-        <button
-          type="button"
-          class="profile-page__account-btn profile-page__account-btn--danger"
-          disabled
-          data-testid="profile-delete-account-reserved"
-          [attr.title]="'deleteAccountButton' | schemaTranslate: 'profile'"
-          [attr.aria-disabled]="true"
-        >
-          {{ 'deleteAccountButton' | schemaTranslate: 'profile' }}
-        </button>
+      <div class="profile-page__account-panels">
+        <app-change-password-panel />
+        <app-delete-account-panel />
       </div>
-      <p
-        class="profile-page__hint"
-        [attr.title]="'accountActionsComingSoon' | schemaTranslate: 'profile'"
-      >
-        {{ 'accountActionsComingSoon' | schemaTranslate: 'profile' }}
-      </p>
     </section>
   }
 </section>

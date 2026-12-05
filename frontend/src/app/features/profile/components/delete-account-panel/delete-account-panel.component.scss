@@ -1,0 +1,282 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.delete-panel {
+  @include m.card-surface;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.15rem 1.1rem 1.25rem;
+  border-color: v.$accent-primary;
+  background-color: v.$surface-card;
+}
+
+.delete-panel__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.delete-panel__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: v.$accent-text;
+}
+
+.delete-panel__description {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: v.$text-secondary;
+}
+
+.delete-panel__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.delete-panel__trigger {
+  min-height: v.$min-touch-target;
+  padding: 0.45rem 1rem;
+  border: 1px solid v.$accent-primary;
+  border-radius: v.$radius-md;
+  background: transparent;
+  color: v.$accent-text;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background: v.$accent-soft;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.delete-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(17, 24, 39, 0.72);
+}
+
+.delete-modal {
+  @include m.card-surface;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 34rem;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 1.25rem;
+  background: v.$surface-card;
+  box-shadow: v.$shadow-lg;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.delete-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.delete-modal__title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: v.$accent-text;
+}
+
+.delete-modal__warning,
+.delete-modal__alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: v.$radius-md;
+  border: 1px solid v.$accent-primary;
+  background: v.$accent-soft;
+  color: v.$accent-text;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.delete-modal__question {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: v.$text-primary;
+}
+
+.delete-modal__list-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: v.$radius-md;
+  background: v.$surface-subtle;
+  border: 1px solid v.$border-color;
+}
+
+.delete-modal__list-title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: v.$text-primary;
+}
+
+.delete-modal__list {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: v.$text-secondary;
+}
+
+.delete-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.delete-modal__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.delete-modal__label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: v.$text-primary;
+}
+
+.delete-modal__password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.delete-modal__input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius-md;
+  background: v.$surface-elevated;
+  color: v.$text-primary;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+
+  &--with-toggle {
+    padding-right: 2.75rem;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.delete-modal__toggle-btn {
+  position: absolute;
+  right: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  border: 0;
+  border-radius: v.$radius-sm;
+  background: transparent;
+  color: v.$text-secondary;
+  cursor: pointer;
+
+  &:hover {
+    color: v.$text-primary;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.delete-modal__hint {
+  font-size: 0.8rem;
+  color: v.$text-secondary;
+}
+
+.delete-modal__checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: v.$text-primary;
+  cursor: pointer;
+
+  input {
+    margin-top: 0.2rem;
+  }
+}
+
+.delete-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding-top: 0.25rem;
+}
+
+.delete-modal__cancel {
+  min-height: v.$min-touch-target;
+  padding: 0.45rem 1rem;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius-md;
+  background: v.$surface-subtle;
+  color: v.$text-primary;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: v.$surface-elevated;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.delete-modal__confirm {
+  min-height: v.$min-touch-target;
+  padding: 0.45rem 1rem;
+  border: 1px solid v.$scale-hard-limit;
+  border-radius: v.$radius-md;
+  background: v.$scale-hard-limit;
+  color: v.$scale-hard-limit-contrast;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    background: v.$btn-disabled-bg;
+    color: v.$btn-disabled-fg;
+    border-color: v.$btn-disabled-border;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring(v.$scale-hard-limit);
+  }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Account.CurrentPasswordInvalid" xml:space="preserve"><value>The current password is incorrect.</value></data>
+  <data name="Account.DeleteConfirmationInvalid" xml:space="preserve"><value>Type DELETE to confirm permanent account deletion.</value></data>
+  <data name="Account.Deleted" xml:space="preserve"><value>Your account and all associated data have been permanently deleted.</value></data>
+  <data name="Account.DeleteFailed" xml:space="preserve"><value>Unable to delete your account.</value></data>
+  <data name="Account.NewPasswordMustDiffer" xml:space="preserve"><value>The new password must be different from your current password.</value></data>
+  <data name="Account.PasswordChanged" xml:space="preserve"><value>Password changed successfully. Other sessions have been revoked.</value></data>
+  <data name="Account.PasswordChangeFailed" xml:space="preserve"><value>Unable to change your password.</value></data>
+  <data name="Account.UserNotFound" xml:space="preserve"><value>Authenticated account was not found or is inactive.</value></data>
+</root>

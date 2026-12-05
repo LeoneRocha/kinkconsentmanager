@@ -187,6 +187,8 @@ public sealed class ValidationMessageServiceTests
     }
 
     [TestCase(AuthenticationMessageKeys.UserRegistered, "Cuenta registrada correctamente.")]
+    [TestCase(AccountMessageKeys.PasswordChanged, "Contraseña cambiada con éxito. Se han revocado las demás sesiones.")]
+    [TestCase(AccountMessageKeys.Deleted, "Tu cuenta y todos los datos asociados se han eliminado permanentemente.")]
     [TestCase(ChecklistMessageKeys.ChecklistNotFound, "No se encontró ningún checklist guardado en línea para esta cuenta.")]
     [TestCase(ValidationMessageKeys.PasswordDigitRequired, "La contraseña debe contener al menos un número.")]
     [TestCase(ValidationMessageKeys.ChecklistInvalidLanguage, "Los idiomas soportados son en-US, pt-BR y es-ES.")]
@@ -196,5 +198,18 @@ public sealed class ValidationMessageServiceTests
     {
         var actualEs = _messageService.GetMessage(key, "fallback", new CultureInfo("es-ES"));
         actualEs.Should().Be(expectedEs);
+    }
+
+    [TestCase(AccountMessageKeys.PasswordChanged, "Password changed successfully. Other sessions have been revoked.", "Senha alterada com sucesso. As demais sessões foram revogadas.")]
+    [TestCase(AccountMessageKeys.CurrentPasswordInvalid, "The current password is incorrect.", "A senha atual está incorreta.")]
+    [TestCase(AccountMessageKeys.Deleted, "Your account and all associated data have been permanently deleted.", "Sua conta e todos os dados associados foram apagados definitivamente.")]
+    [TestCase(AccountMessageKeys.DeleteConfirmationInvalid, "Type DELETE to confirm permanent account deletion.", "Digite DELETE para confirmar a exclusão definitiva da conta.")]
+    public void GetMessage_WhenUsingAccountKeys_ShouldResolveEnglishAndPortuguese(
+        string key,
+        string expectedEn,
+        string expectedPt)
+    {
+        _messageService.GetMessage(key, "fallback", new CultureInfo("en-US")).Should().Be(expectedEn);
+        _messageService.GetMessage(key, "fallback", new CultureInfo("pt-BR")).Should().Be(expectedPt);
     }
 }

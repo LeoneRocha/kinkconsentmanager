@@ -138,39 +138,20 @@
 }
 
 .profile-page__account {
-  @include m.card-surface;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding: 1.15rem 1.1rem 1.25rem;
-  background-color: v.$surface-card;
+  gap: 0.75rem;
 }
 
 .profile-page__account-title {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 1.15rem;
+  font-weight: 800;
   color: v.$text-primary;
 }
 
-.profile-page__account-actions {
+.profile-page__account-panels {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-}
-
-.profile-page__account-btn {
-  min-height: v.$min-touch-target;
-  padding: 0.45rem 0.85rem;
-  border: 1px solid v.$btn-disabled-border;
-  border-radius: v.$radius-md;
-  background: v.$btn-disabled-bg;
-  color: v.$btn-disabled-fg;
-  font: inherit;
-  font-weight: 600;
-  cursor: not-allowed;
-
-  &--danger {
-    border-color: v.$accent-primary;
-  }
+  flex-direction: column;
+  gap: 1rem;
 }

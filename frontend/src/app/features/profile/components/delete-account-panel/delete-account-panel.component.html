@@ -1,0 +1,245 @@
+<section
+  class="delete-panel"
+  [attr.aria-label]="'account.delete.title' | schemaTranslate: 'profile'"
+  data-testid="delete-account-panel"
+>
+  <header class="delete-panel__header">
+    <h3
+      class="delete-panel__title"
+      [attr.title]="'account.delete.title' | schemaTranslate: 'profile'"
+    >
+      {{ 'account.delete.title' | schemaTranslate: 'profile' }}
+    </h3>
+    <p
+      class="delete-panel__description"
+      [attr.title]="'account.delete.description' | schemaTranslate: 'profile'"
+    >
+      {{ 'account.delete.description' | schemaTranslate: 'profile' }}
+    </p>
+  </header>
+
+  <div class="delete-panel__actions">
+    <button
+      #openDeleteBtn
+      type="button"
+      class="delete-panel__trigger"
+      data-testid="delete-account-open-btn"
+      [attr.aria-label]="'account.delete.openButton' | schemaTranslate: 'profile'"
+      [attr.title]="'account.delete.openButton' | schemaTranslate: 'profile'"
+      (click)="openModal()"
+    >
+      {{ 'account.delete.openButton' | schemaTranslate: 'profile' }}
+    </button>
+  </div>
+
+  @if (isModalOpen()) {
+    <div
+      class="delete-modal-backdrop"
+      data-testid="delete-account-modal-backdrop"
+      (click)="onBackdropClick($event)"
+      (keydown.escape)="onEscapeKey($event)"
+    >
+      <div
+        #modalDialog
+        class="delete-modal"
+        role="dialog"
+        aria-modal="true"
+        tabindex="-1"
+        aria-labelledby="kcm-delete-account-modal-title"
+        data-testid="delete-account-modal"
+      >
+        <header class="delete-modal__header">
+          <h4
+            id="kcm-delete-account-modal-title"
+            class="delete-modal__title"
+            [attr.title]="'account.delete.modalTitle' | schemaTranslate: 'profile'"
+          >
+            {{ 'account.delete.modalTitle' | schemaTranslate: 'profile' }}
+          </h4>
+        </header>
+
+        <div class="delete-modal__warning" role="alert">
+          <i
+            class="fa-solid fa-triangle-exclamation"
+            [attr.title]="'account.delete.irreversibleWarning' | schemaTranslate: 'profile'"
+            aria-hidden="true"
+          ></i>
+          <span>{{ 'account.delete.irreversibleWarning' | schemaTranslate: 'profile' }}</span>
+        </div>
+
+        <p
+          class="delete-modal__question"
+          [attr.title]="'account.delete.confirmQuestion' | schemaTranslate: 'profile'"
+        >
+          {{ 'account.delete.confirmQuestion' | schemaTranslate: 'profile' }}
+        </p>
+
+        <div class="delete-modal__list-wrap">
+          <p
+            class="delete-modal__list-title"
+            [attr.title]="'account.delete.whatWillBeRemovedTitle' | schemaTranslate: 'profile'"
+          >
+            {{ 'account.delete.whatWillBeRemovedTitle' | schemaTranslate: 'profile' }}
+          </p>
+          <ul class="delete-modal__list">
+            <li>{{ 'account.delete.removeAccountItem' | schemaTranslate: 'profile' }}</li>
+            <li>{{ 'account.delete.removeProfileItem' | schemaTranslate: 'profile' }}</li>
+            <li>{{ 'account.delete.removeChecklistsItem' | schemaTranslate: 'profile' }}</li>
+            <li>{{ 'account.delete.removeSharesItem' | schemaTranslate: 'profile' }}</li>
+            <li>{{ 'account.delete.removeSessionsItem' | schemaTranslate: 'profile' }}</li>
+          </ul>
+        </div>
+
+        @if (serverError(); as errorText) {
+          <div
+            class="delete-modal__alert"
+            role="alert"
+            data-testid="delete-account-server-error"
+            [attr.title]="errorText"
+          >
+            <i
+              class="fa-solid fa-circle-exclamation"
+              [attr.title]="errorText"
+              aria-hidden="true"
+            ></i>
+            <span>{{ errorText }}</span>
+          </div>
+        }
+
+        <form
+          class="delete-modal__form"
+          [formGroup]="form"
+          (ngSubmit)="onConfirmDelete()"
+          novalidate
+        >
+          <div class="delete-modal__field">
+            <label
+              class="delete-modal__label"
+              for="kcm-delete-current-password"
+              [attr.title]="'account.delete.currentPasswordLabel' | schemaTranslate: 'profile'"
+            >
+              {{ 'account.delete.currentPasswordLabel' | schemaTranslate: 'profile' }}
+            </label>
+            <div class="delete-modal__password-wrap">
+              <input
+                id="kcm-delete-current-password"
+                [type]="showPassword() ? 'text' : 'password'"
+                class="delete-modal__input delete-modal__input--with-toggle"
+                autocomplete="current-password"
+                formControlName="currentPassword"
+                data-testid="delete-account-password"
+                [attr.placeholder]="
+                  'account.delete.currentPasswordPlaceholder' | schemaTranslate: 'profile'
+                "
+                [attr.title]="'account.delete.currentPasswordLabel' | schemaTranslate: 'profile'"
+              />
+              <button
+                type="button"
+                class="delete-modal__toggle-btn"
+                data-testid="delete-account-toggle-password"
+                [attr.aria-label]="
+                  (showPassword()
+                    ? 'account.changePassword.hidePassword'
+                    : 'account.changePassword.showPassword'
+                  ) | schemaTranslate: 'profile'
+                "
+                [attr.title]="
+                  (showPassword()
+                    ? 'account.changePassword.hidePassword'
+                    : 'account.changePassword.showPassword'
+                  ) | schemaTranslate: 'profile'
+                "
+                (click)="togglePasswordVisibility()"
+              >
+                <i
+                  [class]="showPassword() ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"
+                  [attr.title]="
+                    (showPassword()
+                      ? 'account.changePassword.hidePassword'
+                      : 'account.changePassword.showPassword'
+                    ) | schemaTranslate: 'profile'
+                  "
+                  aria-hidden="true"
+                ></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="delete-modal__field">
+            <label
+              class="delete-modal__label"
+              for="kcm-delete-confirmation-input"
+              [attr.title]="'account.delete.typeDeleteLabel' | schemaTranslate: 'profile'"
+            >
+              {{ 'account.delete.typeDeleteLabel' | schemaTranslate: 'profile' }}
+            </label>
+            <input
+              id="kcm-delete-confirmation-input"
+              type="text"
+              class="delete-modal__input"
+              autocomplete="off"
+              formControlName="confirmation"
+              data-testid="delete-account-confirmation"
+              [attr.placeholder]="
+                'account.delete.typeDeletePlaceholder' | schemaTranslate: 'profile'
+              "
+              [attr.title]="'account.delete.typeDeleteLabel' | schemaTranslate: 'profile'"
+            />
+            <span
+              class="delete-modal__hint"
+              [attr.title]="'account.delete.typeDeleteHint' | schemaTranslate: 'profile'"
+            >
+              {{ 'account.delete.typeDeleteHint' | schemaTranslate: 'profile' }}
+            </span>
+          </div>
+
+          <label
+            class="delete-modal__checkbox-row"
+            [attr.title]="'account.delete.understandPermanent' | schemaTranslate: 'profile'"
+          >
+            <input
+              type="checkbox"
+              formControlName="understandPermanent"
+              data-testid="delete-account-understand"
+              [attr.title]="'account.delete.understandPermanent' | schemaTranslate: 'profile'"
+            />
+            <span>{{ 'account.delete.understandPermanent' | schemaTranslate: 'profile' }}</span>
+          </label>
+
+          <footer class="delete-modal__actions">
+            <button
+              type="button"
+              class="delete-modal__cancel"
+              data-testid="delete-account-cancel-btn"
+              [disabled]="isDeleting()"
+              [attr.aria-label]="'account.delete.cancel' | schemaTranslate: 'profile'"
+              [attr.title]="'account.delete.cancel' | schemaTranslate: 'profile'"
+              (click)="closeModal()"
+            >
+              {{ 'account.delete.cancel' | schemaTranslate: 'profile' }}
+            </button>
+            <button
+              type="submit"
+              class="delete-modal__confirm"
+              data-testid="delete-account-confirm-btn"
+              [disabled]="!canConfirmDelete()"
+              [attr.aria-label]="
+                (isDeleting() ? 'account.delete.confirming' : 'account.delete.confirm')
+                  | schemaTranslate: 'profile'
+              "
+              [attr.title]="
+                (isDeleting() ? 'account.delete.confirming' : 'account.delete.confirm')
+                  | schemaTranslate: 'profile'
+              "
+            >
+              {{
+                (isDeleting() ? 'account.delete.confirming' : 'account.delete.confirm')
+                  | schemaTranslate: 'profile'
+              }}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  }
+</section>

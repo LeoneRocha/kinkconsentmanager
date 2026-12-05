@@ -129,6 +129,72 @@ public sealed class UserKinkRepository
             .FirstOrDefaultAsync(u => u.ActivationTokenHash == activationTokenHash, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<Guid>> HardDeleteWithCascadeAsync(
+        long userKinkId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userKinkId <= 0)
+        {
+            return Array.Empty<Guid>();
+        }
+
+        var user = await _dbSet
+            .Include(u => u.Profile)
+            .Include(u => u.Checklists)
+                .ThenInclude(c => c.Shares)
+            .Include(u => u.RefreshTokens)
+            .FirstOrDefaultAsync(u => u.Id == userKinkId, cancellationToken);
+
+        if (user is null)
+        {
+            return Array.Empty<Guid>();
+        }
+
+        var sharesByUser = await _context.Set<UserKinkChecklistShare>()
+            .Where(s => s.UserKinkId == userKinkId)
+            .ToListAsync(cancellationToken);
+
+        var allShares = user.Checklists
+            .SelectMany(c => c.Shares)
+            .Concat(sharesByUser)
+            .DistinctBy(s => s.Id)
+            .ToList();
+
+        var shareTokens = allShares
+            .Select(s => s.ShareToken)
+            .Concat(user.Checklists.Where(c => c.ShareToken.HasValue).Select(c => c.ShareToken!.Value))
+            .Where(token => token != Guid.Empty)
+            .Distinct()
+            .ToList();
+
+        // Remoção explícita além do ON DELETE CASCADE no PostgreSQL garante zero residuais também no EF InMemory.
+        if (allShares.Count > 0)
+        {
+            _context.Set<UserKinkChecklistShare>().RemoveRange(allShares);
+        }
+
+        if (user.Checklists.Count > 0)
+        {
+            _context.Set<UserKinkCheclist>().RemoveRange(user.Checklists);
+        }
+
+        if (user.RefreshTokens.Count > 0)
+        {
+            _context.Set<UserKinkRefreshToken>().RemoveRange(user.RefreshTokens);
+        }
+
+        if (user.Profile is not null)
+        {
+            _context.Set<UserKinkProfile>().Remove(user.Profile);
+        }
+
+        _dbSet.Remove(user);
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return shareTokens;
+    }
+
     private static bool TryCreateEmail(string candidate, out Email? email)
     {
         try

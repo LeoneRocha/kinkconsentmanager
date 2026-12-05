@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Account.CurrentPasswordInvalid" xml:space="preserve"><value>A senha atual está incorreta.</value></data>
+  <data name="Account.DeleteConfirmationInvalid" xml:space="preserve"><value>Digite DELETE para confirmar a exclusão definitiva da conta.</value></data>
+  <data name="Account.Deleted" xml:space="preserve"><value>Sua conta e todos os dados associados foram apagados definitivamente.</value></data>
+  <data name="Account.DeleteFailed" xml:space="preserve"><value>Não foi possível apagar sua conta.</value></data>
+  <data name="Account.NewPasswordMustDiffer" xml:space="preserve"><value>A nova senha deve ser diferente da senha atual.</value></data>
+  <data name="Account.PasswordChanged" xml:space="preserve"><value>Senha alterada com sucesso. As demais sessões foram revogadas.</value></data>
+  <data name="Account.PasswordChangeFailed" xml:space="preserve"><value>Não foi possível alterar sua senha.</value></data>
+  <data name="Account.UserNotFound" xml:space="preserve"><value>Conta autenticada não encontrada ou inativa.</value></data>
+</root>

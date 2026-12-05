@@ -202,6 +202,30 @@ describe('authInterceptor', () => {
     expect(authService.isAuthenticated()).toBe(false);
     expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
   });
+
+  // Cenário: Endpoint autenticado /api/v1/account/password retorna 401 por senha atual incorreta.
+  // Objetivo: Não disparar /auth/refresh quando messageKey for Account.CurrentPasswordInvalid.
+  it('should not refresh token when 401 has Account.CurrentPasswordInvalid messageKey', () => {
+    let receivedStatus: number | undefined;
+
+    http
+      .post('https://api.example.test/api/v1/account/password', { currentPassword: 'wrong' })
+      .subscribe({
+        error: (err: HttpErrorResponse) => {
+          receivedStatus = err.status;
+        },
+      });
+
+    const req = httpMock.expectOne('https://api.example.test/api/v1/account/password');
+    req.flush(
+      { isSuccess: false, statusCode: 401, messageKey: 'Account.CurrentPasswordInvalid' },
+      { status: 401, statusText: 'Unauthorized' },
+    );
+
+    httpMock.expectNone('https://api.example.test/api/v1/auth/refresh');
+    expect(receivedStatus).toBe(401);
+    expect(authService.isAuthenticated()).toBe(true);
+  });
 });
 
 describe('authInterceptor bootstrap integration', () => {

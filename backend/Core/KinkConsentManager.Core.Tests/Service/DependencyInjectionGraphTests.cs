@@ -1,4 +1,5 @@
 using FluentValidation;
+using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
@@ -59,6 +60,9 @@ public sealed class DependencyInjectionGraphTests
             var sp = scope.ServiceProvider;
 
             sp.GetRequiredService<IAuthenticationService>().Should().NotBeNull();
+            sp.GetRequiredService<IAccountService>().Should().NotBeNull();
+            sp.GetRequiredService<IValidator<ChangePasswordRequestDto>>().Should().NotBeNull();
+            sp.GetRequiredService<IValidator<DeleteAccountRequestDto>>().Should().NotBeNull();
             sp.GetRequiredService<IUserKinkChecklistRepository>().Should().NotBeNull();
             sp.GetRequiredService<IUserKinkChecklistService>().Should().NotBeNull();
             sp.GetRequiredService<IChecklistPlanLimitService>().Should().NotBeNull();

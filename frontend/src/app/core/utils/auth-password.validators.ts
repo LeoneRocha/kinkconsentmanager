@@ -43,3 +43,20 @@ export function passwordsMatchValidator(
     return password === confirmPassword ? null : { passwordMismatch: true };
   };
 }
+
+/**
+ * Valida que a nova senha é diferente da senha atual dentro do mesmo `FormGroup`.
+ */
+export function passwordsDifferValidator(
+  currentKey: string = 'currentPassword',
+  nextKey: string = 'newPassword',
+): ValidatorFn {
+  return (group: AbstractControl): ValidationErrors | null => {
+    const currentPassword = group.get(currentKey)?.value as string | undefined;
+    const newPassword = group.get(nextKey)?.value as string | undefined;
+    if (!currentPassword || !newPassword) {
+      return null;
+    }
+    return currentPassword === newPassword ? { sameAsCurrentPassword: true } : null;
+  };
+}

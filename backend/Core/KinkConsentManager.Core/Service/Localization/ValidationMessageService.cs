@@ -15,6 +15,7 @@ public sealed class ValidationMessageService : IValidationMessageService, IError
 {
     private const string SdkPrefix = "SmartCoreHub.Core.SDK.";
     private const string AuthPrefix = "Auth.";
+    private const string AccountPrefix = "Account.";
     private const string ChecklistPrefix = "Checklist.";
     private const string ProfilePrefix = "Profile.";
 
@@ -24,6 +25,10 @@ public sealed class ValidationMessageService : IValidationMessageService, IError
 
     private static readonly ResourceManager AuthResourceManager = new(
         "KinkConsentManager.Core.Infrastructure.Localization.Resources.AuthMessages",
+        typeof(ValidationMessageService).Assembly);
+
+    private static readonly ResourceManager AccountResourceManager = new(
+        "KinkConsentManager.Core.Infrastructure.Localization.Resources.AccountMessages",
         typeof(ValidationMessageService).Assembly);
 
     private static readonly ResourceManager ChecklistResourceManager = new(
@@ -98,6 +103,11 @@ public sealed class ValidationMessageService : IValidationMessageService, IError
         if (messageKey.StartsWith(AuthPrefix, StringComparison.Ordinal))
         {
             return AuthResourceManager;
+        }
+
+        if (messageKey.StartsWith(AccountPrefix, StringComparison.Ordinal))
+        {
+            return AccountResourceManager;
         }
 
         if (messageKey.StartsWith(ChecklistPrefix, StringComparison.Ordinal))

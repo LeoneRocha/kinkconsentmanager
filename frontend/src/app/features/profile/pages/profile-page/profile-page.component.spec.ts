@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { UserProfileDto } from '../../../../core/models';
@@ -39,6 +40,7 @@ describe('ProfilePageComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         provideTranslateService({ lang: 'en-US', fallbackLang: 'en-US' }),
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
         { provide: ProfileApiService, useValue: profileApi },
@@ -85,6 +87,30 @@ describe('ProfilePageComponent', () => {
         relationshipTypes: { custom: 'Custom', not_informed: 'N/A' },
         locations: { private: 'Private' },
         interestCategories: { bondage: 'Bondage' },
+        accountSecurityTitle: 'Account security',
+        accountSecurityHint: 'Manage your password or delete your account.',
+        account: {
+          changePassword: {
+            title: 'Change password',
+            subtitle: 'Update password.',
+            currentPasswordLabel: 'Current password',
+            currentPasswordPlaceholder: 'Current',
+            newPasswordLabel: 'New password',
+            newPasswordPlaceholder: 'New',
+            newPasswordHint: 'Hint',
+            confirmPasswordLabel: 'Confirm',
+            confirmPasswordPlaceholder: 'Confirm',
+            showPassword: 'Show',
+            hidePassword: 'Hide',
+            submitButton: 'Save new password',
+            submittingButton: 'Changing',
+          },
+          delete: {
+            title: 'Danger zone',
+            description: 'Delete account.',
+            openButton: 'Delete account',
+          },
+        },
       },
       participantRoles: { top: 'Top', bottom: 'Bottom', switch: 'Switch' },
     });
@@ -101,6 +127,9 @@ describe('ProfilePageComponent', () => {
     expect(el.querySelector('[data-testid="profile-display-name"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="profile-theoretical-years"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="profile-relationship-custom"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="profile-account-security"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="change-password-panel"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="delete-account-panel"]')).not.toBeNull();
     expect(el.textContent).toContain('Your profile');
   });
 

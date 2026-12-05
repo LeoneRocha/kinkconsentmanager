@@ -32,4 +32,11 @@ public interface IUserKinkRepository : IGenericRepository<UserKink>
 
     /// <summary>Busca usuário pelo hash SHA-256 (hexadecimal) do token de ativação.</summary>
     Task<UserKink?> GetByActivationTokenHashAsync(string activationTokenHash, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Executa a exclusão física definitiva do usuário e de todos os seus dados pessoais dependentes
+    /// (perfil, checklists, links de compartilhamento e refresh tokens), retornando os tokens de share
+    /// que precisam ser invalidados do cache em memória.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> HardDeleteWithCascadeAsync(long userKinkId, CancellationToken cancellationToken = default);
 }

@@ -1,0 +1,157 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { take } from 'rxjs';
+import { AccountApiError } from '../../../../core/models';
+import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
+import {
+  AccountApiService,
+  AuthService,
+  ChecklistAutosaveService,
+  I18nService,
+  UiFeedbackHostService,
+} from '../../../../core/services';
+import { SchemaTranslatePipe } from '../../../../shared/pipes';
+
+/**
+ * Painel de zona de perigo e modal de consentimento em camadas para exclusão definitiva da conta (LGPD).
+ */
+@Component({
+  selector: 'app-delete-account-panel',
+  imports: [ReactiveFormsModule, SchemaTranslatePipe],
+  templateUrl: './delete-account-panel.component.html',
+  styleUrl: './delete-account-panel.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DeleteAccountPanelComponent {
+  private readonly fb = inject(FormBuilder);
+  private readonly accountApi = inject(AccountApiService);
+  private readonly auth = inject(AuthService);
+  private readonly checklistAutosave = inject(ChecklistAutosaveService);
+  private readonly feedback = inject(UiFeedbackHostService);
+  private readonly i18n = inject(I18nService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+
+  private readonly openButtonRef = viewChild<ElementRef<HTMLButtonElement>>('openDeleteBtn');
+  private readonly modalDialogRef = viewChild<ElementRef<HTMLElement>>('modalDialog');
+
+  protected readonly isModalOpen = signal(false);
+  protected readonly isDeleting = signal(false);
+  protected readonly showPassword = signal(false);
+  protected readonly serverError = signal<string | null>(null);
+
+  protected readonly form = this.fb.nonNullable.group({
+    currentPassword: ['', [Validators.required, Validators.maxLength(100)]],
+    confirmation: ['', [Validators.required]],
+    understandPermanent: [false, [Validators.requiredTrue]],
+  });
+
+  private readonly formValue = toSignal(this.form.valueChanges, {
+    initialValue: this.form.getRawValue(),
+  });
+
+  protected readonly canConfirmDelete = computed(() => {
+    const value = this.formValue();
+    return (
+      !this.isDeleting() &&
+      (value.currentPassword ?? '').trim().length > 0 &&
+      (value.confirmation ?? '').trim() === 'DELETE' &&
+      value.understandPermanent === true
+    );
+  });
+
+  protected openModal(): void {
+    this.serverError.set(null);
+    this.showPassword.set(false);
+    this.form.reset({
+      currentPassword: '',
+      confirmation: '',
+      understandPermanent: false,
+    });
+    this.isModalOpen.set(true);
+    queueMicrotask(() => {
+      this.modalDialogRef()?.nativeElement.focus();
+    });
+  }
+
+  protected closeModal(): void {
+    if (this.isDeleting()) {
+      return;
+    }
+    this.isModalOpen.set(false);
+    this.serverError.set(null);
+    this.form.reset({
+      currentPassword: '',
+      confirmation: '',
+      understandPermanent: false,
+    });
+    queueMicrotask(() => {
+      this.openButtonRef()?.nativeElement.focus();
+    });
+  }
+
+  protected onBackdropClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) {
+      this.closeModal();
+    }
+  }
+
+  protected onEscapeKey(event: Event): void {
+    event.preventDefault();
+    this.closeModal();
+  }
+
+  protected togglePasswordVisibility(): void {
+    this.showPassword.update((current) => !current);
+  }
+
+  protected onConfirmDelete(): void {
+    if (!this.canConfirmDelete()) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    this.serverError.set(null);
+    this.isDeleting.set(true);
+    const raw = this.form.getRawValue();
+
+    this.accountApi
+      .deleteAccount({
+        currentPassword: raw.currentPassword,
+        confirmation: raw.confirmation.trim(),
+      })
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isDeleting.set(false);
+          this.isModalOpen.set(false);
+          this.checklistAutosave.handleLogoutCleanup();
+          void this.checklistAutosave.clearLocalOnly();
+          this.auth.clearSession();
+          this.feedback.success(this.i18n.translateProfile('account.delete.success'));
+          void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
+        },
+        error: (err: unknown) => {
+          this.isDeleting.set(false);
+          this.form.controls.currentPassword.setValue('');
+          const message =
+            err instanceof AccountApiError
+              ? err.message
+              : this.i18n.translateProfile('account.delete.errorFallback');
+          this.serverError.set(message);
+          this.feedback.error(message);
+        },
+      });
+  }
+}
