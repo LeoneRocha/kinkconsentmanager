@@ -1,16 +1,28 @@
-import { computed, DOCUMENT, inject, Injectable } from '@angular/core';
+import { computed, DOCUMENT, inject, Injectable, Injector } from '@angular/core';
 import { SupportedLanguage } from '../models';
 import {
   AccessibilityPreferences,
+  ContrastMode,
+  FONT_SCALE_PERCENT_MAX,
+  FONT_SCALE_PERCENT_MIN,
+  FONT_SCALE_PERCENT_STEP,
+  FONT_SCALE_PRESET_PERCENT,
   FontScale,
   SpeechRate,
   USER_PREFERENCES_REPOSITORY_TOKEN,
 } from '../repositories/user-preferences.repository';
+import { THEME_CSS_VAR_MAP, ThemeColorTokens } from '../themes';
 import { BaseStateService } from './base-state.service';
 import { I18nService } from './i18n.service';
+import { ThemeService } from './theme.service';
 
 export { PREF_ACCESSIBILITY_KEY as ACCESSIBILITY_STORAGE_KEY } from '../repositories/user-preferences.repository';
-export type { AccessibilityPreferences, FontScale, SpeechRate };
+export type {
+  AccessibilityPreferences,
+  ContrastMode,
+  FontScale,
+  SpeechRate,
+};
 
 export interface AccessibilityState extends AccessibilityPreferences {
   readonly isSpeaking: boolean;
@@ -26,8 +38,9 @@ const DEFAULT_PREFERENCES: AccessibilityPreferences = {
   audioAssistEnabled: false,
   visualCaptionsEnabled: false,
   speechRate: 1,
-  highContrast: false,
+  contrastMode: 'off',
   fontScale: 'normal',
+  fontScalePercent: FONT_SCALE_PRESET_PERCENT.normal,
   reducedMotion: false,
 };
 
@@ -37,33 +50,129 @@ const INITIAL_STATE: AccessibilityState = {
   liveAnnouncement: '',
 };
 
+const HOVER_READABLE_SELECTOR = [
+  'button',
+  'a[href]',
+  'input',
+  'select',
+  'textarea',
+  'label',
+  'summary',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'p',
+  'li',
+  '[role="button"]',
+  '[role="link"]',
+  '[role="menuitem"]',
+  '[role="option"]',
+  '[role="tab"]',
+  '[role="switch"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+  '[data-a11y-hover-read]',
+  '.classic-block__header',
+  '.checklist-header',
+  'mat-slide-toggle',
+  'mat-checkbox',
+  'mat-radio-button',
+  'mat-button-toggle',
+].join(',');
+
+const CONTRAST_LIGHT_TOKENS: ThemeColorTokens = {
+  surfaceBg: '#ffffff',
+  surfaceCard: '#ffffff',
+  surfaceElevated: '#ffffff',
+  surfaceSubtle: '#f4f4f5',
+  borderColor: '#0f172a',
+  borderStrong: '#000000',
+  textPrimary: '#000000',
+  textSecondary: '#111827',
+  textMuted: '#1f2937',
+  accentPrimary: '#990000',
+  accentPrimaryHover: '#730000',
+  accentSoft: 'rgba(153, 0, 0, 0.14)',
+  accentText: '#990000',
+  accentGradient: 'linear-gradient(135deg, #990000 0%, #5c0000 100%)',
+  topbarBg: '#ffffff',
+  shadowSm: 'none',
+  shadowMd: '0 0 0 2px #000000',
+  shadowLg: '0 0 0 2px #000000',
+  kbdBg: 'rgba(15, 23, 42, 0.1)',
+  ambientTop: 'transparent',
+  ambientBottom: 'transparent',
+  surfaceGradient: 'none',
+};
+
+const CONTRAST_DARK_TOKENS: ThemeColorTokens = {
+  surfaceBg: '#000000',
+  surfaceCard: '#090b10',
+  surfaceElevated: '#111827',
+  surfaceSubtle: '#111827',
+  borderColor: '#f8fafc',
+  borderStrong: '#ffffff',
+  textPrimary: '#ffffff',
+  textSecondary: '#f1f5f9',
+  textMuted: '#e2e8f0',
+  accentPrimary: '#ffd60a',
+  accentPrimaryHover: '#ffc300',
+  accentSoft: 'rgba(255, 214, 10, 0.22)',
+  accentText: '#ffd60a',
+  accentGradient: 'linear-gradient(135deg, #ffd60a 0%, #b45309 100%)',
+  topbarBg: '#000000',
+  shadowSm: 'none',
+  shadowMd: '0 0 0 2px #ffffff',
+  shadowLg: '0 0 0 2px #ffffff',
+  kbdBg: 'rgba(255, 255, 255, 0.14)',
+  ambientTop: 'transparent',
+  ambientBottom: 'transparent',
+  surfaceGradient: 'none',
+};
+
 /**
  * Signal-backed accessibility service providing Zero-Knowledge client-side TTS, live visual captions,
- * high contrast (WCAG AAA), font scaling, and reduced motion preferences persisted via `UserPreferencesRepository`.
+ * explicit light/dark AAA contrast, dynamic font scaling, and reduced motion preferences.
  */
 @Injectable({ providedIn: 'root' })
 export class AccessibilityService extends BaseStateService<AccessibilityState> {
   private readonly document = inject(DOCUMENT);
   private readonly preferencesRepo = inject(USER_PREFERENCES_REPOSITORY_TOKEN);
   private readonly i18n = inject(I18nService);
-  private lastFocusedTarget: Element | null = null;
-  private lastFocusedText = '';
+  private readonly injector = inject(Injector);
+  private lastAnnouncedTarget: Element | null = null;
+  private lastAnnouncedText = '';
+  private hoverTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly audioAssistEnabled = this.select('audioAssistEnabled');
   readonly visualCaptionsEnabled = this.select('visualCaptionsEnabled');
   readonly speechRate = this.select('speechRate');
-  readonly highContrast = this.select('highContrast');
+  readonly contrastMode = this.select('contrastMode');
   readonly fontScale = this.select('fontScale');
+  readonly fontScalePercent = this.select('fontScalePercent');
   readonly reducedMotion = this.select('reducedMotion');
   readonly isSpeaking = this.select('isSpeaking');
   readonly liveAnnouncement = this.select('liveAnnouncement');
+
+  /** Compatível com UI/testes legados: qualquer contraste AAA ativo. */
+  readonly highContrast = computed<boolean>(() => this.contrastMode() !== 'off');
+
+  readonly canDecreaseFont = computed<boolean>(
+    () => this.fontScalePercent() > FONT_SCALE_PERCENT_MIN,
+  );
+  readonly canIncreaseFont = computed<boolean>(
+    () => this.fontScalePercent() < FONT_SCALE_PERCENT_MAX,
+  );
 
   readonly hasActiveAssists = computed<boolean>(
     () =>
       this.audioAssistEnabled() ||
       this.visualCaptionsEnabled() ||
-      this.highContrast() ||
-      this.fontScale() !== 'normal' ||
+      this.contrastMode() !== 'off' ||
+      this.fontScalePercent() !== FONT_SCALE_PRESET_PERCENT.normal ||
       this.reducedMotion() ||
       this.speechRate() !== 1,
   );
@@ -222,6 +331,19 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
   }
 
   /**
+   * Finds the nearest readable control/heading/text node for focus or hover announcements.
+   */
+  resolveReadableTarget(element: Element | null): Element | null {
+    if (!element || !(element instanceof Element)) {
+      return null;
+    }
+    if (element.closest('[aria-live], .cdk-overlay-backdrop, .mat-mdc-tooltip')) {
+      return null;
+    }
+    return element.closest(HOVER_READABLE_SELECTOR);
+  }
+
+  /**
    * Announces the focused element's accessible label when audio assist or visual captions are active.
    */
   announceElement(element: Element | null): void {
@@ -229,22 +351,46 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
       return;
     }
 
-    if (element.closest('[aria-live]')) {
+    const target = this.resolveReadableTarget(element) ?? element;
+    if (target.closest('[aria-live]')) {
       return;
     }
 
-    const label = this.extractAccessibleText(element);
+    const label = this.extractAccessibleText(target);
     if (label.length === 0) {
       return;
     }
 
-    if (element === this.lastFocusedTarget && label === this.lastFocusedText) {
+    if (target === this.lastAnnouncedTarget && label === this.lastAnnouncedText) {
       return;
     }
 
-    this.lastFocusedTarget = element;
-    this.lastFocusedText = label;
+    this.lastAnnouncedTarget = target;
+    this.lastAnnouncedText = label;
     this.announce(label, true);
+  }
+
+  /**
+   * Reads titles, answers and controls on mouse hover when automatic speech reading is enabled.
+   */
+  announceHoveredElement(element: Element | null): void {
+    if (!this.audioAssistEnabled() || !element) {
+      return;
+    }
+
+    const target = this.resolveReadableTarget(element);
+    if (!target) {
+      return;
+    }
+
+    if (this.hoverTimer !== null) {
+      clearTimeout(this.hoverTimer);
+    }
+
+    this.hoverTimer = setTimeout(() => {
+      this.hoverTimer = null;
+      this.announceElement(target);
+    }, 220);
   }
 
   /**
@@ -252,8 +398,7 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
    */
   dismissCaption(): void {
     this.stopSpeaking();
-    this.lastFocusedTarget = null;
-    this.lastFocusedText = '';
+    this.clearAnnounceCache();
     this.setState({ liveAnnouncement: '' });
   }
 
@@ -262,6 +407,7 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
     this.updatePreferences({ audioAssistEnabled: next });
     if (!next) {
       this.stopSpeaking();
+      this.clearAnnounceCache();
     }
   }
 
@@ -269,12 +415,39 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
     this.updatePreferences({ visualCaptionsEnabled: !this.visualCaptionsEnabled() });
   }
 
+  /**
+   * Selects explicit AAA contrast: off, light, or dark (mutually exclusive).
+   */
+  setContrastMode(contrastMode: ContrastMode): void {
+    this.updatePreferences({ contrastMode });
+  }
+
+  /**
+   * Legacy toggle: liga contraste claro ou desliga. Preferir `setContrastMode`.
+   */
   toggleHighContrast(): void {
-    this.updatePreferences({ highContrast: !this.highContrast() });
+    this.setContrastMode(this.contrastMode() === 'off' ? 'light' : 'off');
   }
 
   setFontScale(fontScale: FontScale): void {
-    this.updatePreferences({ fontScale });
+    this.updatePreferences({
+      fontScale,
+      fontScalePercent: FONT_SCALE_PRESET_PERCENT[fontScale],
+    });
+  }
+
+  /**
+   * Aumenta a fonte em passos dinâmicos (mantém presets destacados quando coincidem).
+   */
+  increaseFontScale(): void {
+    this.applyFontPercent(this.fontScalePercent() + FONT_SCALE_PERCENT_STEP);
+  }
+
+  /**
+   * Diminui a fonte em passos dinâmicos.
+   */
+  decreaseFontScale(): void {
+    this.applyFontPercent(this.fontScalePercent() - FONT_SCALE_PERCENT_STEP);
   }
 
   setSpeechRate(speechRate: SpeechRate): void {
@@ -290,14 +463,38 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
    */
   resetPreferences(): void {
     this.stopSpeaking();
-    this.lastFocusedTarget = null;
-    this.lastFocusedText = '';
+    this.clearAnnounceCache();
     this.setState({
       ...DEFAULT_PREFERENCES,
       liveAnnouncement: '',
     });
     this.preferencesRepo.saveAccessibility(DEFAULT_PREFERENCES);
     this.applyDomClasses(this.state());
+  }
+
+  private applyFontPercent(nextPercent: number): void {
+    const clamped = Math.min(
+      FONT_SCALE_PERCENT_MAX,
+      Math.max(FONT_SCALE_PERCENT_MIN, nextPercent),
+    );
+    const rounded = Math.round(clamped / FONT_SCALE_PERCENT_STEP) * FONT_SCALE_PERCENT_STEP;
+    const matchedPreset = (Object.entries(FONT_SCALE_PRESET_PERCENT) as Array<
+      [FontScale, number]
+    >).find(([, percent]) => percent === rounded)?.[0];
+
+    this.updatePreferences({
+      fontScalePercent: rounded,
+      fontScale: matchedPreset ?? this.fontScale(),
+    });
+  }
+
+  private clearAnnounceCache(): void {
+    this.lastAnnouncedTarget = null;
+    this.lastAnnouncedText = '';
+    if (this.hoverTimer !== null) {
+      clearTimeout(this.hoverTimer);
+      this.hoverTimer = null;
+    }
   }
 
   private updatePreferences(partial: Partial<AccessibilityPreferences>): void {
@@ -307,8 +504,9 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
       audioAssistEnabled: current.audioAssistEnabled,
       visualCaptionsEnabled: current.visualCaptionsEnabled,
       speechRate: current.speechRate,
-      highContrast: current.highContrast,
+      contrastMode: current.contrastMode,
       fontScale: current.fontScale,
+      fontScalePercent: current.fontScalePercent,
       reducedMotion: current.reducedMotion,
     };
     this.preferencesRepo.saveAccessibility(prefs);
@@ -321,9 +519,43 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
       return;
     }
 
-    root.classList.toggle('app-high-contrast', state.highContrast);
-    root.classList.toggle('app-font-large', state.fontScale === 'large');
-    root.classList.toggle('app-font-xlarge', state.fontScale === 'xlarge');
+    const contrastWasOff = !root.classList.contains('app-high-contrast');
+    root.classList.toggle('app-high-contrast', state.contrastMode !== 'off');
+    root.classList.toggle('app-contrast-light', state.contrastMode === 'light');
+    root.classList.toggle('app-contrast-dark', state.contrastMode === 'dark');
+    root.classList.toggle('app-font-large', state.fontScalePercent === FONT_SCALE_PRESET_PERCENT.large);
+    root.classList.toggle(
+      'app-font-xlarge',
+      state.fontScalePercent === FONT_SCALE_PRESET_PERCENT.xlarge,
+    );
     root.classList.toggle('app-reduced-motion', state.reducedMotion);
+    root.style.setProperty('--kcm-font-scale-percent', `${state.fontScalePercent}`);
+    root.style.fontSize = `${state.fontScalePercent}%`;
+
+    if (state.contrastMode === 'light') {
+      this.applyContrastTokens(CONTRAST_LIGHT_TOKENS, 'light');
+    } else if (state.contrastMode === 'dark') {
+      this.applyContrastTokens(CONTRAST_DARK_TOKENS, 'dark');
+    } else if (!contrastWasOff || state.contrastMode === 'off') {
+      // Restaura tokens do tema de marca ao sair do contraste AAA.
+      this.injector.get(ThemeService).reapplyActiveTheme();
+      root.style.fontSize = `${state.fontScalePercent}%`;
+      root.style.setProperty('--kcm-font-scale-percent', `${state.fontScalePercent}`);
+    }
+  }
+
+  private applyContrastTokens(tokens: ThemeColorTokens, scheme: 'light' | 'dark'): void {
+    const root = this.document?.documentElement;
+    if (!root) {
+      return;
+    }
+
+    root.style.colorScheme = scheme;
+    const tokenEntries = Object.entries(THEME_CSS_VAR_MAP) as Array<
+      [keyof ThemeColorTokens, string]
+    >;
+    for (const [tokenKey, cssVar] of tokenEntries) {
+      root.style.setProperty(cssVar, tokens[tokenKey]);
+    }
   }
 }

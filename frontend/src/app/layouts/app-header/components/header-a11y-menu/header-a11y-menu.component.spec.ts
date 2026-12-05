@@ -8,6 +8,8 @@ describe('HeaderA11yMenuComponent', () => {
     localStorage.clear();
     document.documentElement.classList.remove(
       'app-high-contrast',
+      'app-contrast-light',
+      'app-contrast-dark',
       'app-font-large',
       'app-font-xlarge',
       'app-reduced-motion',
@@ -30,8 +32,13 @@ describe('HeaderA11yMenuComponent', () => {
         a11ySpeechSlow: 'Lenta',
         a11ySpeechNormal: 'Normal',
         a11ySpeechFast: 'Rápida',
-        a11yHighContrast: 'Alto contraste (WCAG AAA)',
-        a11yHighContrastHint: 'Reforça bordas.',
+        a11yHighContrast: 'Contraste AAA',
+        a11yHighContrastHint: 'Escolha claro ou escuro.',
+        a11yContrastOff: 'Padrão',
+        a11yContrastLight: 'Claro',
+        a11yContrastDark: 'Escuro',
+        a11yFontDecrease: 'Diminuir texto',
+        a11yFontIncrease: 'Aumentar texto',
         a11yFontSize: 'Tamanho do texto',
         a11yFontNormal: 'Padrão',
         a11yFontLarge: 'Grande',
@@ -50,6 +57,8 @@ describe('HeaderA11yMenuComponent', () => {
     localStorage.clear();
     document.documentElement.classList.remove(
       'app-high-contrast',
+      'app-contrast-light',
+      'app-contrast-dark',
       'app-font-large',
       'app-font-xlarge',
       'app-reduced-motion',
@@ -81,8 +90,9 @@ describe('HeaderA11yMenuComponent', () => {
 
     expect(fixture.nativeElement.querySelector('#a11y-control-panel')).not.toBeNull();
 
-    a11yService.toggleHighContrast();
+    a11yService.setContrastMode('dark');
     await fixture.whenStable();
+    expect(a11yService.contrastMode()).toBe('dark');
     expect(a11yService.highContrast()).toBe(true);
 
     const resetBtn = fixture.nativeElement.querySelector(
@@ -90,6 +100,7 @@ describe('HeaderA11yMenuComponent', () => {
     ) as HTMLButtonElement;
     resetBtn.click();
     await fixture.whenStable();
+    expect(a11yService.contrastMode()).toBe('off');
     expect(a11yService.highContrast()).toBe(false);
 
     const closeBtn = fixture.nativeElement.querySelector(

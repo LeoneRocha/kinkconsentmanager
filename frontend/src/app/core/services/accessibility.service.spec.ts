@@ -25,10 +25,13 @@ describe('AccessibilityService', () => {
   const clearDomClasses = (): void => {
     document.documentElement.classList.remove(
       'app-high-contrast',
+      'app-contrast-light',
+      'app-contrast-dark',
       'app-font-large',
       'app-font-xlarge',
       'app-reduced-motion',
     );
+    document.documentElement.style.fontSize = '';
   };
 
   beforeEach(() => {
@@ -56,39 +59,65 @@ describe('AccessibilityService', () => {
     jest.restoreAllMocks();
   });
 
-  // Cenário: Ativação de alto contraste, escala de fonte e redução de movimento.
-  // Objetivo: Garantir que classes DOM sejam aplicadas na raiz e preferências sejam persistidas.
+  // Cenário: Contraste AAA claro/escuro, escala de fonte dinâmica e redução de movimento.
   it('should apply DOM classes and persist visual accessibility preferences', () => {
     const service = TestBed.inject(AccessibilityService);
 
     expect(service.hasActiveAssists()).toBe(false);
 
-    service.toggleHighContrast();
+    service.setContrastMode('light');
     service.setFontScale('xlarge');
     service.toggleReducedMotion();
 
     expect(service.hasActiveAssists()).toBe(true);
+    expect(service.contrastMode()).toBe('light');
+    expect(service.highContrast()).toBe(true);
     expect(document.documentElement.classList.contains('app-high-contrast')).toBe(true);
+    expect(document.documentElement.classList.contains('app-contrast-light')).toBe(true);
     expect(document.documentElement.classList.contains('app-font-xlarge')).toBe(true);
     expect(document.documentElement.classList.contains('app-reduced-motion')).toBe(true);
+    expect(document.documentElement.style.fontSize).toBe('125%');
 
     const saved = JSON.parse(localStorage.getItem(ACCESSIBILITY_STORAGE_KEY) ?? '{}') as Record<
       string,
       unknown
     >;
-    expect(saved['highContrast']).toBe(true);
+    expect(saved['contrastMode']).toBe('light');
     expect(saved['fontScale']).toBe('xlarge');
+    expect(saved['fontScalePercent']).toBe(125);
     expect(saved['reducedMotion']).toBe(true);
+
+    service.setContrastMode('dark');
+    expect(document.documentElement.classList.contains('app-contrast-dark')).toBe(true);
+    expect(document.documentElement.classList.contains('app-contrast-light')).toBe(false);
+    expect(document.documentElement.style.getPropertyValue('--kcm-accent-primary')).toBe('#ffd60a');
 
     service.resetPreferences();
     expect(service.hasActiveAssists()).toBe(false);
+    expect(service.contrastMode()).toBe('off');
     expect(document.documentElement.classList.contains('app-high-contrast')).toBe(false);
     expect(document.documentElement.classList.contains('app-font-xlarge')).toBe(false);
     expect(document.documentElement.classList.contains('app-reduced-motion')).toBe(false);
   });
 
+  // Cenário: +/- dinâmico de fonte além dos presets.
+  it('should increase and decrease font scale dynamically around presets', () => {
+    const service = TestBed.inject(AccessibilityService);
+
+    expect(service.fontScalePercent()).toBe(100);
+    service.decreaseFontScale();
+    expect(service.fontScalePercent()).toBe(93.75);
+    expect(service.canDecreaseFont()).toBe(true);
+
+    service.increaseFontScale();
+    service.increaseFontScale();
+    expect(service.fontScalePercent()).toBe(106.25);
+
+    service.setFontScale('large');
+    expect(service.fontScalePercent()).toBe(112.5);
+  });
+
   // Cenário: Restauração de preferências salvas anteriormente no localStorage.
-  // Objetivo: Aplicar automaticamente alto contraste e fonte grande na inicialização.
   it('should restore persisted accessibility preferences on initialization', () => {
     localStorage.setItem(
       ACCESSIBILITY_STORAGE_KEY,
@@ -96,8 +125,9 @@ describe('AccessibilityService', () => {
         audioAssistEnabled: true,
         visualCaptionsEnabled: true,
         speechRate: 1.2,
-        highContrast: true,
+        contrastMode: 'dark',
         fontScale: 'large',
+        fontScalePercent: 112.5,
         reducedMotion: false,
       }),
     );
@@ -107,12 +137,32 @@ describe('AccessibilityService', () => {
     expect(service.audioAssistEnabled()).toBe(true);
     expect(service.visualCaptionsEnabled()).toBe(true);
     expect(service.speechRate()).toBe(1.2);
+    expect(service.contrastMode()).toBe('dark');
     expect(document.documentElement.classList.contains('app-high-contrast')).toBe(true);
+    expect(document.documentElement.classList.contains('app-contrast-dark')).toBe(true);
     expect(document.documentElement.classList.contains('app-font-large')).toBe(true);
   });
 
+  // Cenário: Legado highContrast:true migra para contraste claro.
+  it('should migrate legacy highContrast boolean to contrastMode light', () => {
+    localStorage.setItem(
+      ACCESSIBILITY_STORAGE_KEY,
+      JSON.stringify({
+        audioAssistEnabled: false,
+        visualCaptionsEnabled: false,
+        speechRate: 1,
+        highContrast: true,
+        fontScale: 'normal',
+        reducedMotion: false,
+      }),
+    );
+
+    const service = TestBed.inject(AccessibilityService);
+    expect(service.contrastMode()).toBe('light');
+    expect(service.fontScalePercent()).toBe(100);
+  });
+
   // Cenário: Leitura em voz alta (Web Speech API) com legendas visuais ao vivo.
-  // Objetivo: Acionar speechSynthesis com idioma/velocidade configurados, atualizar legenda e interromper sob demanda.
   it('should speak text via Web Speech API and update live caption state', () => {
     const cancelMock = jest.fn();
     const state: { utterance: MockSpeechSynthesisUtterance | null } = { utterance: null };
@@ -148,8 +198,7 @@ describe('AccessibilityService', () => {
     expect(service.showCaptionBar()).toBe(false);
   });
 
-  // Cenário: Ambiente sem suporte à Web Speech API (como jsdom ou navegadores restritos).
-  // Objetivo: Manter o fallback visual/ARIA funcionando sem lançar exceções.
+  // Cenário: Ambiente sem suporte à Web Speech API.
   it('should gracefully handle environments without Web Speech API support', () => {
     delete scope.speechSynthesis;
     delete scope.SpeechSynthesisUtterance;
@@ -165,8 +214,7 @@ describe('AccessibilityService', () => {
     expect(() => service.stopSpeaking()).not.toThrow();
   });
 
-  // Cenário: Extração de texto acessível por prioridade (aria-label > alt > title > img[alt] > textContent).
-  // Objetivo: Garantir que botões, imagens, ícones e textos forneçam rótulo claro ao leitor audiovisual.
+  // Cenário: Extração de texto acessível por prioridade.
   it('should extract accessible label by priority across attributes and nested media', () => {
     const service = TestBed.inject(AccessibilityService);
 
@@ -195,12 +243,13 @@ describe('AccessibilityService', () => {
     expect(service.extractAccessibleText(null)).toBe('');
   });
 
-  // Cenário: Foco em elemento com assistente de áudio/legenda desativado ou ativado.
-  // Objetivo: Não anunciar quando inativo, ignorar regiões aria-live e anunciar via legenda/voz quando ativo.
-  it('should announce focused elements only when audio assist or visual captions are enabled', () => {
+  // Cenário: Foco e hover com leitura automática.
+  it('should announce focused and hovered elements when audio assist is enabled', () => {
+    jest.useFakeTimers();
     const service = TestBed.inject(AccessibilityService);
     const targetBtn = document.createElement('button');
     targetBtn.setAttribute('title', 'Abrir Checklist');
+    document.body.appendChild(targetBtn);
 
     service.announceElement(targetBtn);
     expect(service.liveAnnouncement()).toBe('');
@@ -217,5 +266,26 @@ describe('AccessibilityService', () => {
     liveContainer.appendChild(nested);
     service.announceElement(nested);
     expect(service.liveAnnouncement()).toBe('Abrir Checklist');
+
+    service.toggleAudioAssist();
+    const heading = document.createElement('h2');
+    heading.textContent = 'Checklist';
+    document.body.appendChild(heading);
+    service.announceHoveredElement(heading);
+    jest.advanceTimersByTime(250);
+    expect(service.liveAnnouncement()).toBe('Checklist');
+
+    const audioRow = document.createElement('div');
+    audioRow.setAttribute('data-a11y-hover-read', '');
+    audioRow.setAttribute('aria-label', 'Leitura em voz alta automática');
+    document.body.appendChild(audioRow);
+    service.announceHoveredElement(audioRow);
+    jest.advanceTimersByTime(250);
+    expect(service.liveAnnouncement()).toBe('Leitura em voz alta automática');
+
+    heading.remove();
+    audioRow.remove();
+    targetBtn.remove();
+    jest.useRealTimers();
   });
 });

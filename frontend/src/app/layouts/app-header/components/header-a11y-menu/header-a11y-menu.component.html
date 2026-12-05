@@ -60,7 +60,12 @@
       </div>
 
       <div class="app-shell__panel-list">
-        <div class="app-shell__panel-row">
+        <div
+          class="app-shell__panel-row"
+          data-a11y-hover-read
+          [attr.aria-label]="'a11yAudioAssist' | schemaTranslate: 'ui'"
+          [attr.title]="'a11yAudioAssist' | schemaTranslate: 'ui'"
+        >
           <div class="app-shell__panel-copy">
             <label
               class="app-shell__panel-label"
@@ -80,6 +85,7 @@
             id="a11y-audio-switch"
             [checked]="accessibility.audioAssistEnabled()"
             [attr.title]="'a11yAudioAssist' | schemaTranslate: 'ui'"
+            [attr.aria-label]="'a11yAudioAssist' | schemaTranslate: 'ui'"
             (change)="accessibility.toggleAudioAssist()"
           />
         </div>
@@ -157,28 +163,34 @@
           />
         </div>
 
-        <div class="app-shell__panel-row">
-          <div class="app-shell__panel-copy">
-            <label
-              class="app-shell__panel-label"
-              for="a11y-contrast-switch"
-              [attr.title]="'a11yHighContrast' | schemaTranslate: 'ui'"
-            >
-              {{ 'a11yHighContrast' | schemaTranslate: 'ui' }}
-            </label>
-            <span
-              class="app-shell__panel-hint"
-              [attr.title]="'a11yHighContrastHint' | schemaTranslate: 'ui'"
-            >
-              {{ 'a11yHighContrastHint' | schemaTranslate: 'ui' }}
-            </span>
-          </div>
-          <mat-slide-toggle
-            id="a11y-contrast-switch"
-            [checked]="accessibility.highContrast()"
+        <div class="app-shell__panel-block" data-a11y-hover-read>
+          <span
+            class="app-shell__panel-label"
             [attr.title]="'a11yHighContrast' | schemaTranslate: 'ui'"
-            (change)="accessibility.toggleHighContrast()"
-          />
+          >
+            {{ 'a11yHighContrast' | schemaTranslate: 'ui' }}
+          </span>
+          <span
+            class="app-shell__panel-hint"
+            [attr.title]="'a11yHighContrastHint' | schemaTranslate: 'ui'"
+          >
+            {{ 'a11yHighContrastHint' | schemaTranslate: 'ui' }}
+          </span>
+          <div class="app-shell__segmented" role="group" [attr.aria-label]="'a11yHighContrast' | schemaTranslate: 'ui'">
+            @for (mode of contrastModes; track mode.value) {
+              <button
+                type="button"
+                class="app-shell__segment-btn"
+                [class.app-shell__segment-btn--active]="accessibility.contrastMode() === mode.value"
+                [attr.aria-pressed]="accessibility.contrastMode() === mode.value"
+                [attr.title]="mode.labelKey | schemaTranslate: 'ui'"
+                (click)="accessibility.setContrastMode(mode.value)"
+              >
+                <i class="fa-solid {{ mode.icon }}" aria-hidden="true"></i>
+                <span>{{ mode.labelKey | schemaTranslate: 'ui' }}</span>
+              </button>
+            }
+          </div>
         </div>
 
         <div class="app-shell__panel-block">
@@ -188,13 +200,41 @@
           >
             {{ 'a11yFontSize' | schemaTranslate: 'ui' }}
           </span>
+          <div class="app-shell__font-stepper" role="group" [attr.aria-label]="'a11yFontSize' | schemaTranslate: 'ui'">
+            <button
+              type="button"
+              class="app-shell__segment-btn app-shell__font-step"
+              [disabled]="!accessibility.canDecreaseFont()"
+              [attr.aria-label]="'a11yFontDecrease' | schemaTranslate: 'ui'"
+              [attr.title]="'a11yFontDecrease' | schemaTranslate: 'ui'"
+              (click)="accessibility.decreaseFontScale()"
+            >
+              <strong>A−</strong>
+            </button>
+            <span
+              class="app-shell__font-percent"
+              [attr.title]="'a11yFontSize' | schemaTranslate: 'ui'"
+            >
+              {{ accessibility.fontScalePercent() }}%
+            </span>
+            <button
+              type="button"
+              class="app-shell__segment-btn app-shell__font-step"
+              [disabled]="!accessibility.canIncreaseFont()"
+              [attr.aria-label]="'a11yFontIncrease' | schemaTranslate: 'ui'"
+              [attr.title]="'a11yFontIncrease' | schemaTranslate: 'ui'"
+              (click)="accessibility.increaseFontScale()"
+            >
+              <strong>A+</strong>
+            </button>
+          </div>
           <div class="app-shell__segmented">
             @for (scale of fontScales; track scale.value) {
               <button
                 type="button"
                 class="app-shell__segment-btn"
-                [class.app-shell__segment-btn--active]="accessibility.fontScale() === scale.value"
-                [attr.aria-pressed]="accessibility.fontScale() === scale.value"
+                [class.app-shell__segment-btn--active]="isFontPresetActive(scale.value)"
+                [attr.aria-pressed]="isFontPresetActive(scale.value)"
                 [attr.title]="(scale.labelKey | schemaTranslate: 'ui') + ' (' + scale.badge + ')'"
                 (click)="accessibility.setFontScale(scale.value)"
               >

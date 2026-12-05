@@ -2,7 +2,13 @@ import { ChangeDetectionStrategy, Component, inject, input, output } from '@angu
 import { FormsModule } from '@angular/forms';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { AccessibilityService, FontScale, SpeechRate } from '../../../../core/services';
+import {
+  AccessibilityService,
+  ContrastMode,
+  FontScale,
+  SpeechRate,
+} from '../../../../core/services';
+import { FONT_SCALE_PRESET_PERCENT } from '../../../../core/repositories/user-preferences.repository';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
 interface SpeechRateOption {
@@ -15,6 +21,12 @@ interface FontScaleOption {
   readonly value: FontScale;
   readonly labelKey: string;
   readonly badge: string;
+}
+
+interface ContrastOption {
+  readonly value: ContrastMode;
+  readonly labelKey: string;
+  readonly icon: string;
 }
 
 /**
@@ -45,4 +57,14 @@ export class HeaderA11yMenuComponent {
     { value: 'large', labelKey: 'a11yFontLarge', badge: 'A+' },
     { value: 'xlarge', labelKey: 'a11yFontXLarge', badge: 'A++' },
   ];
+
+  protected readonly contrastModes: readonly ContrastOption[] = [
+    { value: 'off', labelKey: 'a11yContrastOff', icon: 'fa-circle' },
+    { value: 'light', labelKey: 'a11yContrastLight', icon: 'fa-sun' },
+    { value: 'dark', labelKey: 'a11yContrastDark', icon: 'fa-moon' },
+  ];
+
+  protected isFontPresetActive(scale: FontScale): boolean {
+    return this.accessibility.fontScalePercent() === FONT_SCALE_PRESET_PERCENT[scale];
+  }
 }

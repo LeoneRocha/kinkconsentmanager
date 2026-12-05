@@ -206,7 +206,8 @@ html[data-theme='sober'] {
 
   .app-shell__lang-pill,
   .app-shell__status-dot {
-    background: var(--kcm-accent-gradient);
+    background: var(--kcm-accent-primary);
+    color: #ffffff;
   }
 }
 
@@ -287,7 +288,9 @@ html.app-dark[data-theme='dark-mono'] {
   --mat-slide-toggle-selected-handle-color: #000000;
 }
 
-html.app-high-contrast {
+// Contraste AAA explícito: apenas claro OU escuro (independente do tema de marca).
+html.app-contrast-light {
+  color-scheme: light;
   --kcm-surface-bg: #ffffff;
   --kcm-surface-card: #ffffff;
   --kcm-surface-elevated: #ffffff;
@@ -301,6 +304,8 @@ html.app-high-contrast {
   --kcm-accent-primary-hover: #730000;
   --kcm-accent-soft: rgba(153, 0, 0, 0.14);
   --kcm-accent-text: #990000;
+  --kcm-accent-gradient: linear-gradient(135deg, #990000 0%, #5c0000 100%);
+  --kcm-surface-gradient: none;
   --kcm-topbar-bg: #ffffff;
   --kcm-shadow-sm: none;
   --kcm-shadow-md: 0 0 0 2px #000000;
@@ -314,9 +319,12 @@ html.app-high-contrast {
   --kcm-btn-disabled-bg: #e5e7eb;
   --kcm-btn-disabled-fg: #374151;
   --kcm-btn-disabled-border: #4b5563;
+  --mat-sys-primary: var(--kcm-accent-primary);
+  --mat-sys-on-primary: #ffffff;
 }
 
-html.app-dark.app-high-contrast {
+html.app-contrast-dark {
+  color-scheme: dark;
   --kcm-surface-bg: #000000;
   --kcm-surface-card: #090b10;
   --kcm-surface-elevated: #111827;
@@ -329,11 +337,15 @@ html.app-dark.app-high-contrast {
   --kcm-accent-primary: #ffd60a;
   --kcm-accent-primary-hover: #ffc300;
   --kcm-accent-soft: rgba(255, 214, 10, 0.22);
-  --kcm-accent-text: #ffffff;
+  --kcm-accent-text: #ffd60a;
+  --kcm-accent-gradient: linear-gradient(135deg, #ffd60a 0%, #b45309 100%);
+  --kcm-surface-gradient: none;
   --kcm-topbar-bg: #000000;
   --kcm-shadow-sm: none;
   --kcm-shadow-md: 0 0 0 2px #ffffff;
   --kcm-shadow-lg: 0 0 0 2px #ffffff;
+  --kcm-ambient-top: transparent;
+  --kcm-ambient-bottom: transparent;
   --kcm-btn-enabled-bg: #ffd60a;
   --kcm-btn-enabled-hover: #ffc300;
   --kcm-btn-enabled-fg: #000000;
@@ -341,13 +353,26 @@ html.app-dark.app-high-contrast {
   --kcm-btn-disabled-bg: #1f2937;
   --kcm-btn-disabled-fg: #d1d5db;
   --kcm-btn-disabled-border: #9ca3af;
+  --mat-sys-primary: var(--kcm-accent-primary);
+  --mat-sys-on-primary: #000000;
+}
+
+// Headers de bloco no contraste escuro: texto preto sobre amarelo AAA.
+html.app-contrast-dark .classic-block__header {
+  color: #000000;
+}
+
+html.app-contrast-light .classic-block__header {
+  color: #ffffff;
 }
 
 html {
-  font-size: 16px;
+  --kcm-font-scale-percent: 100;
+  font-size: 100%;
   scroll-behavior: smooth;
 }
 
+// Presets legados (também cobertos por --kcm-font-scale-percent / style inline).
 html.app-font-large {
   font-size: 112.5%;
 }

@@ -34,8 +34,9 @@ describe('UserPreferencesRepository', () => {
         audioAssistEnabled: true,
         visualCaptionsEnabled: true,
         speechRate: 1.2,
-        highContrast: true,
+        contrastMode: 'light',
         fontScale: 'large',
+        fontScalePercent: 112.5,
         reducedMotion: false,
       }),
     ).toBe(true);
@@ -46,8 +47,9 @@ describe('UserPreferencesRepository', () => {
       audioAssistEnabled: true,
       visualCaptionsEnabled: true,
       speechRate: 1.2,
-      highContrast: true,
+      contrastMode: 'light',
       fontScale: 'large',
+      fontScalePercent: 112.5,
       reducedMotion: false,
     });
 
@@ -58,8 +60,9 @@ describe('UserPreferencesRepository', () => {
         audioAssistEnabled: true,
         visualCaptionsEnabled: true,
         speechRate: 1.2,
-        highContrast: true,
+        contrastMode: 'light',
         fontScale: 'large',
+        fontScalePercent: 112.5,
         reducedMotion: false,
       },
     });
@@ -93,8 +96,9 @@ describe('UserPreferencesRepository', () => {
       audioAssistEnabled: false,
       visualCaptionsEnabled: false,
       speechRate: 1,
-      highContrast: true,
+      contrastMode: 'light',
       fontScale: 'normal',
+      fontScalePercent: 100,
       reducedMotion: false,
     });
 

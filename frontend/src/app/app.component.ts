@@ -25,6 +25,7 @@ import { SchemaTranslatePipe } from './shared/pipes';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(focusin)': 'onFocusIn($event)',
+    '(mouseover)': 'onMouseOver($event)',
   },
 })
 export class App {
@@ -33,6 +34,12 @@ export class App {
   protected onFocusIn(event: FocusEvent): void {
     if (event.target instanceof Element) {
       this.accessibility.announceElement(event.target);
+    }
+  }
+
+  protected onMouseOver(event: MouseEvent): void {
+    if (event.target instanceof Element) {
+      this.accessibility.announceHoveredElement(event.target);
     }
   }
 }

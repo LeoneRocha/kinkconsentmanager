@@ -5,11 +5,19 @@
   position: absolute;
   top: 4px;
   right: 4px;
-  width: 0.5rem;
-  height: 0.5rem;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
   border: 1.5px solid v.$surface-card;
   border-radius: 9999px;
   background-color: v.$accent-primary;
+  pointer-events: none;
+}
+
+:host-context(html[data-theme='dark-mono']) .app-shell__status-dot,
+:host-context(html.app-contrast-dark) .app-shell__status-dot {
+  border-color: #000000;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 
 .app-shell__popover--panel {
@@ -84,11 +92,37 @@
   gap: 0.375rem;
 }
 
+.app-shell__font-stepper {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.app-shell__font-percent {
+  min-width: 3.5rem;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: v.$text-primary;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell__font-step {
+  min-height: 40px;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
 .app-shell__segment-btn {
   min-height: 38px;
   @extend %col;
   align-items: center;
   justify-content: center;
+  gap: 0.15rem;
   padding: 0.35rem;
   border-radius: v.$radius-sm;
   border: 1px solid v.$border-color;

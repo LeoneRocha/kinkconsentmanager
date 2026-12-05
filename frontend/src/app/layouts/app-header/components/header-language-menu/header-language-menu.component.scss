@@ -5,13 +5,34 @@
   position: absolute;
   right: -2px;
   bottom: -3px;
-  padding: 0.05rem 0.3rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.15rem;
+  max-width: 1.75rem;
+  height: 0.9rem;
+  padding: 0 0.2rem;
   border: 1.5px solid v.$surface-card;
   border-radius: 9999px;
   background-color: v.$accent-primary;
+  // Texto claro no accent padrão; temas com accent claro (mono/contraste) forçam preto abaixo.
   color: #ffffff;
-  font-size: 0.625rem;
+  // px fixo: não inflar com escala a11y da raiz (evita “bloco” cobrindo o globo).
+  font-size: 9px;
   font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+:host-context(html[data-theme='dark-mono']) .app-shell__lang-pill,
+:host-context(html.app-contrast-dark) .app-shell__lang-pill {
+  color: #000000;
+  border-color: #000000;
 }
 
 .app-shell__popover--menu {

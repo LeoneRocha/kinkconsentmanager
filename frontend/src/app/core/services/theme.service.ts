@@ -153,6 +153,13 @@ export class ThemeService {
     });
   }
 
+  /**
+   * Reaplica o preset ativo no DOM (usado ao sair do contraste AAA de acessibilidade).
+   */
+  reapplyActiveTheme(): void {
+    this.applyThemeToDom(this.activePreset(), this.tokenOverrides());
+  }
+
   private applyThemeToDom(
     preset: ThemePresetDefinition,
     overrides: Partial<ThemeColorTokens>,
@@ -165,6 +172,12 @@ export class ThemeService {
     root.classList.toggle('app-dark', preset.colorScheme === 'dark');
     root.classList.toggle('app-theme-sober', preset.id === 'sober');
     root.dataset['theme'] = preset.id;
+
+    // Com contraste AAA ativo, o AccessibilityService é dono dos tokens de cor.
+    if (root.classList.contains('app-high-contrast')) {
+      return;
+    }
+
     root.style.colorScheme = preset.colorScheme;
 
     const tokenEntries = Object.entries(THEME_CSS_VAR_MAP) as Array<

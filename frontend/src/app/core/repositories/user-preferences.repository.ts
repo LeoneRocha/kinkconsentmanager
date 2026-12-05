@@ -10,14 +10,28 @@ export const PREF_ACCESSIBILITY_KEY = 'kcm_a11y_v1';
 
 export type ThemeMode = ThemeId;
 export type FontScale = 'normal' | 'large' | 'xlarge';
+export type ContrastMode = 'off' | 'light' | 'dark';
 export type SpeechRate = 0.85 | 1 | 1.2;
+
+/** Percentual da fonte na raiz (100 = padrão). Intervalo e passo usados pelo +/- dinâmico. */
+export const FONT_SCALE_PERCENT_MIN = 75;
+export const FONT_SCALE_PERCENT_MAX = 200;
+export const FONT_SCALE_PERCENT_STEP = 6.25;
+export const FONT_SCALE_PRESET_PERCENT: Readonly<Record<FontScale, number>> = {
+  normal: 100,
+  large: 112.5,
+  xlarge: 125,
+};
 
 export interface AccessibilityPreferences {
   readonly audioAssistEnabled: boolean;
   readonly visualCaptionsEnabled: boolean;
   readonly speechRate: SpeechRate;
-  readonly highContrast: boolean;
+  /** Dois modos AAA explícitos (claro/escuro); `off` desliga o reforço. */
+  readonly contrastMode: ContrastMode;
   readonly fontScale: FontScale;
+  /** Escala percentual dinâmica (além dos presets). */
+  readonly fontScalePercent: number;
   readonly reducedMotion: boolean;
 }
 
@@ -50,6 +64,28 @@ function isFontScale(value: unknown): value is FontScale {
   return value === 'normal' || value === 'large' || value === 'xlarge';
 }
 
+function isContrastMode(value: unknown): value is ContrastMode {
+  return value === 'off' || value === 'light' || value === 'dark';
+}
+
+function sanitizeFontScalePercent(value: unknown, fallbackFontScale: FontScale): number {
+  const preset = FONT_SCALE_PRESET_PERCENT[fallbackFontScale];
+  if (typeof value !== 'number' || Number.isNaN(value)) {
+    return preset;
+  }
+  const clamped = Math.min(FONT_SCALE_PERCENT_MAX, Math.max(FONT_SCALE_PERCENT_MIN, value));
+  // Alinha ao passo de 6.25% para estabilidade do +/-.
+  return Math.round(clamped / FONT_SCALE_PERCENT_STEP) * FONT_SCALE_PERCENT_STEP;
+}
+
+function sanitizeContrastMode(record: Record<string, unknown>): ContrastMode {
+  if (isContrastMode(record['contrastMode'])) {
+    return record['contrastMode'];
+  }
+  // Legado: highContrast boolean → contraste claro AAA.
+  return record['highContrast'] === true ? 'light' : 'off';
+}
+
 const SPEECH_RATE_EPSILON = 1e-9;
 const ALLOWED_SPEECH_RATES: readonly SpeechRate[] = [0.85, 1, 1.2];
 
@@ -66,12 +102,14 @@ function sanitizeAccessibility(raw: unknown): AccessibilityPreferences | null {
   }
 
   const record = raw as Record<string, unknown>;
+  const fontScale = isFontScale(record['fontScale']) ? record['fontScale'] : 'normal';
   return {
     audioAssistEnabled: record['audioAssistEnabled'] === true,
     visualCaptionsEnabled: record['visualCaptionsEnabled'] === true,
     speechRate: isSpeechRate(record['speechRate']) ? record['speechRate'] : 1,
-    highContrast: record['highContrast'] === true,
-    fontScale: isFontScale(record['fontScale']) ? record['fontScale'] : 'normal',
+    contrastMode: sanitizeContrastMode(record),
+    fontScale,
+    fontScalePercent: sanitizeFontScalePercent(record['fontScalePercent'], fontScale),
     reducedMotion: record['reducedMotion'] === true,
   };
 }
