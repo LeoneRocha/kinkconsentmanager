@@ -676,12 +676,15 @@ describe('ExportPageComponent', () => {
     );
   });
 
-  it('should pre-check export and share toggles from includeProfileInShareByDefault and allow opt-out', async () => {
+  it('should unify profile toggle under export step 2 for both exports and sharing without duplicate in share panel', async () => {
     const authService = TestBed.inject(AuthService);
     jest.spyOn(authService, 'isAuthenticated').mockReturnValue(true);
     const autosaveService = TestBed.inject(ChecklistAutosaveService);
     jest.spyOn(autosaveService, 'isServerCompleted').mockReturnValue(true);
     jest.spyOn(autosaveService, 'hasUnsavedChanges').mockReturnValue(false);
+    const generateShareSpy = jest
+      .spyOn(autosaveService, 'generateShareToken')
+      .mockResolvedValue(true);
     const profileApi = TestBed.inject(ProfileApiService);
     jest.spyOn(profileApi, 'getProfile').mockReturnValue(
       of({
@@ -710,18 +713,20 @@ describe('ExportPageComponent', () => {
     const exportToggle = hostEl.querySelector<HTMLInputElement>(
       '[data-testid="export-include-profile-toggle"]',
     )!;
-    const shareToggle = hostEl.querySelector<HTMLInputElement>(
-      '[data-testid="share-include-profile-toggle"]',
-    )!;
+    const shareToggle = hostEl.querySelector('[data-testid="share-include-profile-toggle"]');
     expect(exportToggle.checked).toBe(true);
-    expect(shareToggle.checked).toBe(true);
+    expect(shareToggle).toBeNull();
 
     exportToggle.click();
-    shareToggle.click();
     await fixture.whenStable();
     fixture.detectChanges();
-
     expect(exportToggle.checked).toBe(false);
-    expect(shareToggle.checked).toBe(false);
+
+    hostEl.querySelector<HTMLButtonElement>('[data-action="generate"]')?.click();
+    await fixture.whenStable();
+    expect(generateShareSpy).toHaveBeenCalledWith(
+      false,
+      expect.objectContaining({ includeProfile: false }),
+    );
   });
 });

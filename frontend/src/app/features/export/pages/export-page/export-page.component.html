@@ -241,9 +241,6 @@
       [canEditShareMetadata]="canEditShareMetadata()"
       [shareLabel]="shareLabel()"
       [shareExpiresAtUtc]="shareExpiresAtUtc()"
-      [hasProfile]="hasProfile()"
-      [shareIncludeProfile]="shareIncludeProfile()"
-      [defaultIncludeProfile]="defaultIncludeProfileInShare()"
       [sectionLabel]="t('exportStep4Title')"
       [sectionHint]="t('exportStep4Hint')"
       [requiresAuthHint]="t('shareRequiresAuthHint')"
@@ -267,14 +264,6 @@
       [expires90Label]="t('shareExpires90')"
       [expiresCustomLabel]="t('shareExpiresCustom')"
       [saveMetadataLabel]="t('shareSaveMetadata')"
-      [includeProfileLabel]="t('shareIncludeProfileLabel')"
-      [includeProfileHint]="t('shareIncludeProfileHint')"
-      [includeProfileNoProfileHint]="t('exportIncludeProfileNoProfileHint')"
-      [includeProfileActiveBadge]="t('shareIncludeProfileActiveBadge')"
-      [includeProfileExcludedBadge]="t('shareIncludeProfileExcludedBadge')"
-      [includeProfileSnapshotHint]="t('shareIncludeProfileSnapshotHint')"
-      [goToProfileLabel]="t('exportIncludeProfileGoToProfile')"
-      [updateIncludeProfileLabel]="t('shareUpdateIncludeProfileButton')"
       (generateShare)="onGenerateShare($event)"
       (regenerateShare)="onRegenerateShare($event)"
       (revokeShare)="onRevokeShare()"
@@ -283,8 +272,6 @@
       (openPreview)="onOpenSharePreview()"
       (savePendingFirst)="onSavePendingBeforeShare()"
       (saveShareMetadata)="onSaveShareMetadata($event)"
-      (updateIncludeProfile)="onUpdateShareIncludeProfile($event)"
-      (goToProfile)="onGoToProfile()"
     />
   </section>
 

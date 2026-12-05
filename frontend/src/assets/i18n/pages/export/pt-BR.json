@@ -76,7 +76,7 @@
     "shareSaveMetadataError": "Não foi possível atualizar o rótulo ou a expiração.",
     "shareExpires30": "30 dias",
     "exportIncludeProfileLabel": "Adicionar informações do perfil ao checklist",
-    "exportIncludeProfileHint": "Adiciona seus interesses e preferências do perfil após o checklist (segunda página no PDF/impressão, segunda aba no Excel e bloco separado no CSV).",
+    "exportIncludeProfileHint": "Adiciona seus interesses e preferências do perfil após o checklist nos exports (segunda página no PDF/impressão, segunda aba no Excel, bloco separado no CSV) e no link de compartilhamento.",
     "exportIncludeProfileNoProfileHint": "Complete e salve seu perfil para habilitar a inclusão nos exports.",
     "exportIncludeProfileAbortNoProfile": "Complete e salve seu perfil antes de exportar com interesses incluídos.",
     "exportIncludeProfileGoToProfile": "Ir para Meu Perfil",

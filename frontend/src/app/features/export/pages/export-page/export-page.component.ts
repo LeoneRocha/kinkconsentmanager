@@ -121,9 +121,6 @@ export class ExportPageComponent implements OnInit {
   protected readonly shareIncludeProfile = this.autosave.shareIncludeProfile;
   protected readonly ownerProfile = signal<UserProfileDto | null>(null);
   protected readonly hasProfile = computed<boolean>(() => this.ownerProfile() !== null);
-  protected readonly defaultIncludeProfileInShare = computed<boolean>(() =>
-    Boolean(this.ownerProfile()?.includeProfileInShareByDefault),
-  );
   protected readonly includeProfileInExport = signal<boolean>(false);
   protected readonly isShareBusy = signal<boolean>(false);
   private hasUserTouchedExportProfileToggle = false;
@@ -261,6 +258,9 @@ export class ExportPageComponent implements OnInit {
     }
     this.hasUserTouchedExportProfileToggle = true;
     this.includeProfileInExport.set(checked);
+    if (this.isShareEnabled() && this.shareIncludeProfile() !== checked) {
+      this.onUpdateShareIncludeProfile(checked);
+    }
   }
 
   protected onGoToProfile(): void {
@@ -273,6 +273,7 @@ export class ExportPageComponent implements OnInit {
       expiresAtUtc: null,
       includeProfile: false,
     };
+    const includeProfile = this.hasProfile() && this.includeProfileInExport();
     if (this.isShareBusy()) {
       return;
     }
@@ -281,7 +282,7 @@ export class ExportPageComponent implements OnInit {
       const ok = await this.autosave.generateShareToken(false, {
         expiresPreset: resolvedPayload.expiresPreset,
         expiresAtUtc: resolvedPayload.expiresAtUtc,
-        includeProfile: resolvedPayload.includeProfile,
+        includeProfile,
       });
       if (ok) {
         this.feedbackHost.success(this.t('shareGenerateButton'), {
@@ -346,12 +347,13 @@ export class ExportPageComponent implements OnInit {
         if (!confirmed) {
           return;
         }
+        const includeProfile = this.hasProfile() && this.includeProfileInExport();
         void this.runShareAction(
           () =>
             this.autosave.generateShareToken(true, {
               expiresPreset: resolvedPayload.expiresPreset,
               expiresAtUtc: resolvedPayload.expiresAtUtc,
-              includeProfile: resolvedPayload.includeProfile,
+              includeProfile,
             }),
           this.t('shareRegenerateButton'),
           this.t('shareRequiresCompleteHint'),
@@ -739,7 +741,13 @@ export class ExportPageComponent implements OnInit {
       const profile = await firstValueFrom(this.profileApi.getProfile().pipe(take(1)));
       this.ownerProfile.set(profile);
       if (!this.hasUserTouchedExportProfileToggle) {
-        this.includeProfileInExport.set(Boolean(profile?.includeProfileInShareByDefault));
+        this.includeProfileInExport.set(
+          profile
+            ? this.isShareEnabled()
+              ? this.shareIncludeProfile()
+              : Boolean(profile.includeProfileInShareByDefault)
+            : false,
+        );
       }
       return profile;
     } catch {

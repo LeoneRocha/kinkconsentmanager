@@ -76,7 +76,7 @@
     "shareSaveMetadataError": "Could not update share label or expiration.",
     "shareExpires30": "30 days",
     "exportIncludeProfileLabel": "Add profile information to the checklist",
-    "exportIncludeProfileHint": "Adds your profile preferences after the checklist (second page in PDF/print, second worksheet tab in Excel, and separate block in CSV).",
+    "exportIncludeProfileHint": "Adds your profile preferences after the checklist in exports (second page in PDF/print, second worksheet tab in Excel, separate block in CSV) and in the shared link.",
     "exportIncludeProfileNoProfileHint": "Complete and save your profile to enable including it in exports.",
     "exportIncludeProfileAbortNoProfile": "Complete and save your profile before exporting with profile interests included.",
     "exportIncludeProfileGoToProfile": "Go to My Profile",
