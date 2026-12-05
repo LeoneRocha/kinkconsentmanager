@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { API_BASE_URL, UiFeedbackHostService } from '../../../../core/services';
+import { environment } from '../../../../../environments/environment';
 import { ForgotPasswordPageComponent } from './forgot-password-page.component';
 
 describe('ForgotPasswordPageComponent', () => {
@@ -82,13 +83,14 @@ describe('ForgotPasswordPageComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    // Assert — sucesso + timer inicial do environment (30s) e botão bloqueado
+    // Assert — sucesso + timer inicial do environment e botão bloqueado
+    const expectedCooldown = String(environment.authWait.passwordRecoveryCooldownSeconds);
     expect(feedbackMock.success).toHaveBeenCalledWith('Solicitação aceita.');
     expect(hostEl.querySelector('[data-testid="auth-forgot-success"]')?.textContent).toContain(
       'Solicitação aceita.',
     );
     expect(hostEl.querySelector('[data-testid="auth-forgot-cooldown"]')?.textContent).toContain(
-      '30',
+      expectedCooldown,
     );
     expect(
       hostEl.querySelector<HTMLButtonElement>('[data-testid="auth-forgot-submit-btn"]')?.disabled,
