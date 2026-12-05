@@ -23,24 +23,45 @@ describe('LandingPageComponent', () => {
     translate.setTranslation('pt-BR', {
       ui: {
         title: 'Kink Consent Manager',
-        landingHeroHeadline: 'Limites claros. Conversas mais leves.',
-        landingHeroSub: 'Organize desejos, limites e acordos.',
+        landingHeroHeadline: 'Seus limites, com estrutura.',
+        landingHeroSub: 'Checklist privado de desejos, limites e acordos.',
         landingCtaSignUp: 'Criar conta',
         landingCtaChecklist: 'Abrir checklist',
-        landingCtaDashboard: 'Abrir painel',
-        landingHeroPrivacy: 'Privacidade local por padrão.',
-        landingProblemHeadline: 'Combinar limites não deveria ser improvisado.',
-        landingProblemBody: 'Uma estrutura compartilhada.',
-        landingFeaturesHeadline: 'O que você pode fazer',
+        landingCtaDownload: 'Instalar / Download',
+        landingHeroPrivacy: 'Grátis para começar.',
+        landingProblemKicker: 'O problema',
+        landingProblemHeadline: 'Limites sem estrutura tendem a se perder.',
+        landingProblemBody: 'Listas soltas geram dúvida.',
+        landingProblemQuote: 'Gastávamos mais energia organizando.',
+        landingProblemQuoteFoot: 'Uma história comum',
+        landingProblemBridge: 'O Kink Consent Manager foi feito para isso.',
+        landingFeaturesKicker: 'Recursos',
+        landingFeaturesHeadline: 'Ferramentas pensadas para consentimento.',
         landingFeaturesLead: 'No seu ritmo.',
-        landingFeatureLimitsTitle: 'Mapear limites e desejos',
-        landingFeatureLimitsBody: 'Preencha práticas com clareza.',
-        landingFeaturePrivacyTitle: 'Privacidade sob seu controle',
+        landingFeatureLimitsTitle: 'Limites e desejos',
+        landingFeatureLimitsTagline: 'Clareza do que é sim, talvez ou não.',
+        landingFeatureLimitsBody: 'Marque práticas com clareza.',
+        landingFeaturePrivacyTitle: 'Privacidade sob controle',
+        landingFeaturePrivacyTagline: 'Local primeiro.',
         landingFeaturePrivacyBody: 'Dados protegidos.',
         landingFeatureExportTitle: 'Exportar e compartilhar',
+        landingFeatureExportTagline: 'Uma cópia. Um link.',
         landingFeatureExportBody: 'Baixe ou compartilhe.',
-        landingFinalHeadline: 'Comece pelo checklist',
-        landingFinalBody: 'Sem pressão.',
+        landingFeatureExportPanel: 'Exportar · PDF · Link',
+        landingStepsKicker: 'Como funciona',
+        landingStepsHeadline: 'Três passos. Sem pressão.',
+        landingStep1Title: 'Abra o checklist',
+        landingStep1Body: 'Comece no aparelho.',
+        landingStep2Title: 'Marque limites e desejos',
+        landingStep2Body: 'Preencha no seu ritmo.',
+        landingStep3Title: 'Exporte ou compartilhe',
+        landingStep3Body: 'Alinhe expectativas.',
+        landingPrivacyKicker: 'Privacidade',
+        landingPrivacyHeadline: 'O que é seu permanece sob o seu controle.',
+        landingPrivacyBody: 'Navegação segura.',
+        landingPrivacyLink: 'Ler política de privacidade',
+        landingFinalHeadline: 'Seu checklist merece isso.',
+        landingFinalBody: 'Comece grátis agora.',
       },
     });
 
@@ -52,7 +73,7 @@ describe('LandingPageComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="landing-page"]')).not.toBeNull();
     expect(el.querySelector('#landing-hero-title')?.textContent?.trim()).toBe(
-      'Limites claros. Conversas mais leves.',
+      'Seus limites, com estrutura.',
     );
     expect(el.querySelector('.landing-hero__brand')?.textContent?.trim()).toBe(
       'Kink Consent Manager',
@@ -62,6 +83,24 @@ describe('LandingPageComponent', () => {
     const checklist = el.querySelector<HTMLAnchorElement>('[data-testid="landing-cta-checklist"]');
     expect(signUp?.getAttribute('href')).toBe(APP_ROUTE_URLS.signUp);
     expect(checklist?.getAttribute('href')).toBe(APP_ROUTE_URLS.checklist);
+  });
+
+  it('should render problem, steps, privacy, and final download CTA', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#landing-problem-title')?.textContent).toContain(
+      'Limites sem estrutura',
+    );
+    expect(el.querySelector('#landing-steps-title')?.textContent).toContain('Três passos');
+    expect(
+      el.querySelector<HTMLAnchorElement>('[data-testid="landing-link-privacy"]')?.getAttribute(
+        'href',
+      ),
+    ).toBe(APP_ROUTE_URLS.privacy);
+    expect(
+      el
+        .querySelector<HTMLAnchorElement>('[data-testid="landing-cta-final-download"]')
+        ?.getAttribute('href'),
+    ).toBe(APP_ROUTE_URLS.download);
   });
 
   it('should apply media fallback class when an image fails to load', () => {

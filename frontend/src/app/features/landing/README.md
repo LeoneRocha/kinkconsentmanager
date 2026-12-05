@@ -4,10 +4,12 @@ Public presentation page at the app root. It does **not** auto-redirect signed-i
 
 ## Sections
 
-1. **Hero (full-bleed)** — brand, headline, subtitle, CTAs (sign up + checklist), privacy microcopy.
-2. **Problem** — short headline + one supporting sentence + media slot.
-3. **What you can do** — three blocks (limits, privacy, export/share); privacy block uses a media slot.
-4. **Final CTA** — checklist + dashboard.
+1. **Hero (full-bleed)** — brand-first, headline, subtitle, CTAs (checklist + sign up), privacy microcopy.
+2. **Problem** — Bonded-style centered narrative + illustrative quote + bridge line.
+3. **Features** — alternating rows (limits, privacy, export/share) with media slots.
+4. **How it works** — three numbered steps.
+5. **Privacy** — short promise + link to `/privacy`.
+6. **Final CTA** — checklist + download/install.
 
 Copy lives in `src/assets/i18n/pages/landing/{locale}.json` (loaded via `CompositeTranslateLoader`).
 

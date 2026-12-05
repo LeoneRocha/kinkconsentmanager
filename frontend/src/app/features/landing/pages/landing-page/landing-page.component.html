@@ -27,17 +27,17 @@
       <div class="landing-hero__ctas">
         <a
           class="landing-btn landing-btn--primary"
-          [routerLink]="signUpRoute"
-          data-testid="landing-cta-signup"
-        >
-          {{ 'landingCtaSignUp' | schemaTranslate: 'ui' }}
-        </a>
-        <a
-          class="landing-btn landing-btn--ghost"
           [routerLink]="checklistRoute"
           data-testid="landing-cta-checklist"
         >
           {{ 'landingCtaChecklist' | schemaTranslate: 'ui' }}
+        </a>
+        <a
+          class="landing-btn landing-btn--ghost"
+          [routerLink]="signUpRoute"
+          data-testid="landing-cta-signup"
+        >
+          {{ 'landingCtaSignUp' | schemaTranslate: 'ui' }}
         </a>
       </div>
       <p class="landing-hero__privacy">{{ 'landingHeroPrivacy' | schemaTranslate: 'ui' }}</p>
@@ -45,35 +45,26 @@
   </section>
 
   <section class="landing-section landing-problem" aria-labelledby="landing-problem-title">
-    <div class="landing-section__inner landing-problem__grid">
-      <div
-        class="landing-media landing-problem__visual"
-        [class.landing-media--fallback]="isMediaFailed('problem')"
-      >
-        @if (!isMediaFailed('problem')) {
-          <img
-            [src]="media.problem"
-            alt=""
-            loading="lazy"
-            decoding="async"
-            (error)="onMediaError('problem')"
-          />
-        }
-      </div>
-      <div class="landing-problem__copy landing-reveal">
-        <h2 id="landing-problem-title" class="landing-section__title">
-          {{ 'landingProblemHeadline' | schemaTranslate: 'ui' }}
-        </h2>
-        <p class="landing-section__lead">
-          {{ 'landingProblemBody' | schemaTranslate: 'ui' }}
-        </p>
-      </div>
+    <div class="landing-section__inner landing-problem__inner landing-reveal">
+      <p class="landing-kicker">{{ 'landingProblemKicker' | schemaTranslate: 'ui' }}</p>
+      <h2 id="landing-problem-title" class="landing-section__title landing-section__title--center">
+        {{ 'landingProblemHeadline' | schemaTranslate: 'ui' }}
+      </h2>
+      <p class="landing-section__lead landing-section__lead--center">
+        {{ 'landingProblemBody' | schemaTranslate: 'ui' }}
+      </p>
+      <blockquote class="landing-quote">
+        <p class="landing-quote__text">{{ 'landingProblemQuote' | schemaTranslate: 'ui' }}</p>
+        <footer class="landing-quote__foot">{{ 'landingProblemQuoteFoot' | schemaTranslate: 'ui' }}</footer>
+      </blockquote>
+      <p class="landing-problem__bridge">{{ 'landingProblemBridge' | schemaTranslate: 'ui' }}</p>
     </div>
   </section>
 
   <section class="landing-section landing-features" aria-labelledby="landing-features-title">
     <div class="landing-section__inner">
       <header class="landing-features__header landing-reveal">
+        <p class="landing-kicker">{{ 'landingFeaturesKicker' | schemaTranslate: 'ui' }}</p>
         <h2 id="landing-features-title" class="landing-section__title">
           {{ 'landingFeaturesHeadline' | schemaTranslate: 'ui' }}
         </h2>
@@ -82,21 +73,49 @@
         </p>
       </header>
 
-      <ul class="landing-features__list">
-        <li class="landing-feature landing-reveal">
-          <span class="landing-feature__icon" aria-hidden="true">
-            <i class="fa-solid fa-sliders"></i>
-          </span>
-          <h3 class="landing-feature__title">
-            {{ 'landingFeatureLimitsTitle' | schemaTranslate: 'ui' }}
-          </h3>
-          <p class="landing-feature__body">
-            {{ 'landingFeatureLimitsBody' | schemaTranslate: 'ui' }}
-          </p>
-        </li>
-        <li class="landing-feature landing-reveal">
+      <ul class="landing-feature-rows">
+        <li class="landing-feature-row landing-reveal">
+          <div class="landing-feature-row__copy">
+            <h3 class="landing-feature-row__title">
+              {{ 'landingFeatureLimitsTitle' | schemaTranslate: 'ui' }}
+            </h3>
+            <p class="landing-feature-row__tagline">
+              {{ 'landingFeatureLimitsTagline' | schemaTranslate: 'ui' }}
+            </p>
+            <p class="landing-feature-row__body">
+              {{ 'landingFeatureLimitsBody' | schemaTranslate: 'ui' }}
+            </p>
+          </div>
           <div
-            class="landing-media landing-feature__media"
+            class="landing-media landing-feature-row__media"
+            [class.landing-media--fallback]="isMediaFailed('problem')"
+          >
+            @if (!isMediaFailed('problem')) {
+              <img
+                [src]="media.problem"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                (error)="onMediaError('problem')"
+              />
+            }
+          </div>
+        </li>
+
+        <li class="landing-feature-row landing-feature-row--flip landing-reveal">
+          <div class="landing-feature-row__copy">
+            <h3 class="landing-feature-row__title">
+              {{ 'landingFeaturePrivacyTitle' | schemaTranslate: 'ui' }}
+            </h3>
+            <p class="landing-feature-row__tagline">
+              {{ 'landingFeaturePrivacyTagline' | schemaTranslate: 'ui' }}
+            </p>
+            <p class="landing-feature-row__body">
+              {{ 'landingFeaturePrivacyBody' | schemaTranslate: 'ui' }}
+            </p>
+          </div>
+          <div
+            class="landing-media landing-feature-row__media"
             [class.landing-media--fallback]="isMediaFailed('featurePrivacy')"
           >
             @if (!isMediaFailed('featurePrivacy')) {
@@ -109,25 +128,75 @@
               />
             }
           </div>
-          <h3 class="landing-feature__title">
-            {{ 'landingFeaturePrivacyTitle' | schemaTranslate: 'ui' }}
-          </h3>
-          <p class="landing-feature__body">
-            {{ 'landingFeaturePrivacyBody' | schemaTranslate: 'ui' }}
-          </p>
         </li>
-        <li class="landing-feature landing-reveal">
-          <span class="landing-feature__icon" aria-hidden="true">
-            <i class="fa-solid fa-share-nodes"></i>
-          </span>
-          <h3 class="landing-feature__title">
-            {{ 'landingFeatureExportTitle' | schemaTranslate: 'ui' }}
-          </h3>
-          <p class="landing-feature__body">
-            {{ 'landingFeatureExportBody' | schemaTranslate: 'ui' }}
-          </p>
+
+        <li class="landing-feature-row landing-reveal">
+          <div class="landing-feature-row__copy">
+            <h3 class="landing-feature-row__title">
+              {{ 'landingFeatureExportTitle' | schemaTranslate: 'ui' }}
+            </h3>
+            <p class="landing-feature-row__tagline">
+              {{ 'landingFeatureExportTagline' | schemaTranslate: 'ui' }}
+            </p>
+            <p class="landing-feature-row__body">
+              {{ 'landingFeatureExportBody' | schemaTranslate: 'ui' }}
+            </p>
+          </div>
+          <div class="landing-feature-row__panel" aria-hidden="true">
+            <span class="landing-feature-row__panel-icon">
+              <i class="fa-solid fa-file-export"></i>
+            </span>
+            <span class="landing-feature-row__panel-label">
+              {{ 'landingFeatureExportPanel' | schemaTranslate: 'ui' }}
+            </span>
+          </div>
         </li>
       </ul>
+    </div>
+  </section>
+
+  <section class="landing-section landing-steps" aria-labelledby="landing-steps-title">
+    <div class="landing-section__inner">
+      <header class="landing-steps__header landing-reveal">
+        <p class="landing-kicker">{{ 'landingStepsKicker' | schemaTranslate: 'ui' }}</p>
+        <h2 id="landing-steps-title" class="landing-section__title landing-section__title--center">
+          {{ 'landingStepsHeadline' | schemaTranslate: 'ui' }}
+        </h2>
+      </header>
+
+      <ol class="landing-steps__list">
+        <li class="landing-step landing-reveal">
+          <span class="landing-step__num" aria-hidden="true">1</span>
+          <h3 class="landing-step__title">{{ 'landingStep1Title' | schemaTranslate: 'ui' }}</h3>
+          <p class="landing-step__body">{{ 'landingStep1Body' | schemaTranslate: 'ui' }}</p>
+        </li>
+        <li class="landing-step landing-reveal">
+          <span class="landing-step__num" aria-hidden="true">2</span>
+          <h3 class="landing-step__title">{{ 'landingStep2Title' | schemaTranslate: 'ui' }}</h3>
+          <p class="landing-step__body">{{ 'landingStep2Body' | schemaTranslate: 'ui' }}</p>
+        </li>
+        <li class="landing-step landing-reveal">
+          <span class="landing-step__num" aria-hidden="true">3</span>
+          <h3 class="landing-step__title">{{ 'landingStep3Title' | schemaTranslate: 'ui' }}</h3>
+          <p class="landing-step__body">{{ 'landingStep3Body' | schemaTranslate: 'ui' }}</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="landing-section landing-privacy" aria-labelledby="landing-privacy-title">
+    <div class="landing-section__inner landing-privacy__inner landing-reveal">
+      <p class="landing-kicker">{{ 'landingPrivacyKicker' | schemaTranslate: 'ui' }}</p>
+      <h2 id="landing-privacy-title" class="landing-section__title landing-section__title--center">
+        {{ 'landingPrivacyHeadline' | schemaTranslate: 'ui' }}
+      </h2>
+      <p class="landing-section__lead landing-section__lead--center">
+        {{ 'landingPrivacyBody' | schemaTranslate: 'ui' }}
+      </p>
+      <a class="landing-text-link" [routerLink]="privacyRoute" data-testid="landing-link-privacy">
+        {{ 'landingPrivacyLink' | schemaTranslate: 'ui' }}
+        <span aria-hidden="true">→</span>
+      </a>
     </div>
   </section>
 
@@ -147,10 +216,10 @@
         </a>
         <a
           class="landing-btn landing-btn--ghost"
-          [routerLink]="dashboardRoute"
-          data-testid="landing-cta-final-dashboard"
+          [routerLink]="downloadRoute"
+          data-testid="landing-cta-final-download"
         >
-          {{ 'landingCtaDashboard' | schemaTranslate: 'ui' }}
+          {{ 'landingCtaDownload' | schemaTranslate: 'ui' }}
         </a>
       </div>
     </div>
