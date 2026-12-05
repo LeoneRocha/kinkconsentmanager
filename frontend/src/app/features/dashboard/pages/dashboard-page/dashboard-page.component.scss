@@ -15,6 +15,10 @@
     @include m.card-surface;
     position: relative;
     overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
     padding: 1.5rem 1.75rem;
 
     &::before {
@@ -30,6 +34,19 @@
     @extend %col;
     gap: 0.45rem;
     max-width: 48rem;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  &__hero-speak {
+    margin-left: auto;
+  }
+
+  &__section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
   }
 
   &__title {
@@ -114,6 +131,12 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 0.75rem;
+  }
+
+  &__card-top-end {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
   }
 
   &__icon {

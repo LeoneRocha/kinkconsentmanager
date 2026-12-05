@@ -20,6 +20,12 @@
           {{ 'authCloudSignedInDesc' | schemaTranslate: 'ui' }}
         </p>
       </div>
+
+      <app-read-aloud-button
+        class="cloud-banner__speak"
+        [text]="speechForConnected()"
+        testId="cloud-read-connected"
+      />
     </div>
 
     <div class="cloud-banner__actions">
@@ -59,6 +65,12 @@
             {{ 'authCloudTitle' | schemaTranslate: 'ui' }}
           </h2>
         </div>
+
+        <app-read-aloud-button
+          class="cloud-banner__speak"
+          [text]="speechForPromo()"
+          testId="cloud-read-promo"
+        />
       </div>
 
       <p class="cloud-banner__subtitle" [attr.title]="'authCloudSubtitle' | schemaTranslate: 'ui'">
@@ -120,21 +132,27 @@
                     {{ benefit.labelKey | schemaTranslate: 'ui' }}
                   </span>
                 </span>
-                @if (benefit.status === 'available') {
-                  <span
-                    class="cloud-banner__status-tag cloud-banner__status-tag--available"
-                    [attr.title]="'authAvailableBadge' | schemaTranslate: 'ui'"
-                  >
-                    {{ 'authAvailableBadge' | schemaTranslate: 'ui' }}
-                  </span>
-                } @else {
-                  <span
-                    class="cloud-banner__status-tag cloud-banner__status-tag--soon"
-                    [attr.title]="'authComingSoonBadge' | schemaTranslate: 'ui'"
-                  >
-                    {{ 'authComingSoonBadge' | schemaTranslate: 'ui' }}
-                  </span>
-                }
+                <span class="cloud-banner__benefit-end">
+                  <app-read-aloud-button
+                    [text]="speechForBenefit(benefit)"
+                    [testId]="'cloud-read-benefit-' + benefit.id"
+                  />
+                  @if (benefit.status === 'available') {
+                    <span
+                      class="cloud-banner__status-tag cloud-banner__status-tag--available"
+                      [attr.title]="'authAvailableBadge' | schemaTranslate: 'ui'"
+                    >
+                      {{ 'authAvailableBadge' | schemaTranslate: 'ui' }}
+                    </span>
+                  } @else {
+                    <span
+                      class="cloud-banner__status-tag cloud-banner__status-tag--soon"
+                      [attr.title]="'authComingSoonBadge' | schemaTranslate: 'ui'"
+                    >
+                      {{ 'authComingSoonBadge' | schemaTranslate: 'ui' }}
+                    </span>
+                  }
+                </span>
               </li>
             }
           </ul>

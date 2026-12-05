@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { AuthUser } from '../../../../core/models';
+import { I18nService } from '../../../../core/services';
+import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
 export type CloudBenefitStatus = 'available' | 'comingSoon';
@@ -43,12 +45,14 @@ export const DEFAULT_CLOUD_BENEFITS: readonly CloudBenefitItem[] = [
  */
 @Component({
   selector: 'app-cloud-benefits-banner',
-  imports: [SchemaTranslatePipe],
+  imports: [SchemaTranslatePipe, ReadAloudButtonComponent],
   templateUrl: './cloud-benefits-banner.component.html',
   styleUrl: './cloud-benefits-banner.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CloudBenefitsBannerComponent {
+  private readonly i18n = inject(I18nService);
+
   readonly user = input<AuthUser | null>(null);
   readonly isLoggingOut = input<boolean>(false);
   readonly benefits = input<readonly CloudBenefitItem[]>(DEFAULT_CLOUD_BENEFITS);
@@ -67,6 +71,37 @@ export class CloudBenefitsBannerComponent {
     return source ? source.charAt(0).toUpperCase() : '?';
   });
 
+  protected speechForPromo(): string {
+    this.i18n.currentLang();
+    const benefitLabels = this.benefits().map((benefit) => this.i18n.translateUi(benefit.labelKey));
+    return this.joinSpeech(
+      this.i18n.translateUi('authCloudTitle'),
+      this.i18n.translateUi('authCloudSubtitle'),
+      this.i18n.translateUi('authBenefitsToggleLabel'),
+      ...benefitLabels,
+    );
+  }
+
+  protected speechForConnected(): string {
+    this.i18n.currentLang();
+    const login = this.user()?.login?.trim() ?? '';
+    return this.joinSpeech(
+      this.i18n.translateUi('authWelcomeBack'),
+      login.length > 0 ? `@${login}` : '',
+      this.i18n.translateUi('authCloudSignedInDesc'),
+    );
+  }
+
+  protected speechForBenefit(benefit: CloudBenefitItem): string {
+    this.i18n.currentLang();
+    const statusKey =
+      benefit.status === 'available' ? 'authAvailableBadge' : 'authComingSoonBadge';
+    return this.joinSpeech(
+      this.i18n.translateUi(benefit.labelKey),
+      this.i18n.translateUi(statusKey),
+    );
+  }
+
   protected toggleBenefits(): void {
     this.isBenefitsExpanded.update((expanded) => !expanded);
   }
@@ -79,5 +114,12 @@ export class CloudBenefitsBannerComponent {
     if (!this.isLoggingOut()) {
       this.logoutRequested.emit();
     }
+  }
+
+  private joinSpeech(...parts: Array<string | null | undefined>): string {
+    return parts
+      .map((part) => part?.replace(/\s+/g, ' ').trim() ?? '')
+      .filter((part) => part.length > 0)
+      .join('. ');
   }
 }

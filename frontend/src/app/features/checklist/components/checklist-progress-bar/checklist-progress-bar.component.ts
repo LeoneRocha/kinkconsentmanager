@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ProgressIndicatorComponent } from '../../../../shared/components';
+import { ProgressIndicatorComponent, ReadAloudButtonComponent } from '../../../../shared/components';
 
 export interface ChecklistProgressBarLabels {
   readonly progressLabel: string;
@@ -30,7 +30,13 @@ export const DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS: ChecklistProgressBarLabels =
  */
 @Component({
   selector: 'app-checklist-progress-bar',
-  imports: [MatButtonModule, MatSlideToggleModule, MatTooltipModule, ProgressIndicatorComponent],
+  imports: [
+    MatButtonModule,
+    MatSlideToggleModule,
+    MatTooltipModule,
+    ProgressIndicatorComponent,
+    ReadAloudButtonComponent,
+  ],
   templateUrl: './checklist-progress-bar.component.html',
   styleUrl: './checklist-progress-bar.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +69,16 @@ export class ChecklistProgressBarComponent {
       : (this.labels().compactEnableLabel ??
         DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS.compactEnableLabel!),
   );
+
+  protected speechForProgress(): string {
+    return [
+      this.labels().progressLabel,
+      `${this.answeredCount()} / ${this.totalCount()} (${this.progressPercentage()}%)`,
+    ]
+      .map((part) => part.replace(/\s+/g, ' ').trim())
+      .filter((part) => part.length > 0)
+      .join('. ');
+  }
 
   protected toggleCompactMode(): void {
     this.compactMode.update((compact) => !compact);

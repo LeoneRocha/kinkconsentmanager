@@ -1,12 +1,19 @@
 <section class="mode-selector" [attr.aria-label]="labels().pageTitle">
   <header class="mode-selector__hero">
-    <div class="mode-selector__hero-copy">
-      <h1 class="mode-selector__title" [attr.title]="labels().pageTitle">
-        {{ labels().pageTitle }}
-      </h1>
-      <p class="mode-selector__subtitle" [attr.title]="labels().pageSubtitle">
-        {{ labels().pageSubtitle }}
-      </p>
+    <div class="mode-selector__hero-main">
+      <div class="mode-selector__hero-copy">
+        <h1 class="mode-selector__title" [attr.title]="labels().pageTitle">
+          {{ labels().pageTitle }}
+        </h1>
+        <p class="mode-selector__subtitle" [attr.title]="labels().pageSubtitle">
+          {{ labels().pageSubtitle }}
+        </p>
+      </div>
+      <app-read-aloud-button
+        class="mode-selector__hero-speak"
+        [text]="speechForHero()"
+        testId="mode-selector-read-hero"
+      />
     </div>
 
     @if (hasSavedProgress()) {
@@ -43,14 +50,16 @@
 
   <app-card-carousel [items]="modeCards()" [labels]="carouselLabels()">
     <ng-template cardCarouselSlide let-card let-isActive="isActive">
-      <button
-        type="button"
+      <article
         class="mode-selector__card"
+        role="button"
         [attr.data-start-mode]="card.mode"
         [attr.aria-label]="card.title + ' — ' + card.description"
         [attr.title]="card.title + ' (' + card.badge + ') — ' + card.description"
         [attr.tabindex]="isActive ? 0 : -1"
         (click)="onSelectMode(card.mode)"
+        (keydown.enter)="onSelectMode(card.mode)"
+        (keydown.space)="$event.preventDefault(); onSelectMode(card.mode)"
       >
         <div class="mode-selector__card-top">
           <span class="mode-selector__icon" aria-hidden="true">
@@ -62,6 +71,11 @@
             </h2>
             <span class="mode-selector__badge" [attr.title]="card.badge">{{ card.badge }}</span>
           </div>
+          <app-read-aloud-button
+            class="mode-selector__card-speak"
+            [text]="speechForMode(card)"
+            [testId]="'mode-selector-read-' + card.mode"
+          />
         </div>
 
         <p class="mode-selector__desc" [attr.title]="card.description">
@@ -90,7 +104,7 @@
             aria-hidden="true"
           ></i>
         </span>
-      </button>
+      </article>
     </ng-template>
   </app-card-carousel>
 
@@ -107,6 +121,11 @@
           {{ labels().importDesc }}
         </p>
       </div>
+      <app-read-aloud-button
+        class="mode-selector__import-speak"
+        [text]="speechForImport()"
+        testId="mode-selector-read-import"
+      />
     </div>
 
     <div class="mode-selector__import-actions">

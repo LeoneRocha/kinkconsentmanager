@@ -1,7 +1,14 @@
 <header class="checklist-header" [class.checklist-header--collapsed]="!headerExpanded()">
   <div class="checklist-header__top">
     <div class="checklist-header__brand">
-      <h1 class="checklist-header__title" [attr.title]="labels().title">{{ labels().title }}</h1>
+      <div class="checklist-header__title-row">
+        <h1 class="checklist-header__title" [attr.title]="labels().title">{{ labels().title }}</h1>
+        <app-read-aloud-button
+          class="checklist-header__speak"
+          [text]="speechForHeader()"
+          testId="checklist-read-header"
+        />
+      </div>
 
       <button
         type="button"

@@ -48,6 +48,19 @@
               </span>
               <button
                 type="button"
+                class="stepper__speak-btn"
+                [attr.aria-label]="labels().readAloud + ': ' + groupTitle(group)"
+                [attr.title]="labels().readAloud + ': ' + groupTitle(group)"
+                (click)="$event.stopPropagation(); readGroupAloud.emit(group)"
+              >
+                <i
+                  class="fa-solid fa-volume-high"
+                  [attr.title]="labels().readAloud + ': ' + groupTitle(group)"
+                  aria-hidden="true"
+                ></i>
+              </button>
+              <button
+                type="button"
                 class="stepper__group-toggle-btn"
                 [attr.aria-expanded]="!isGroupCollapsed(group.id)"
                 [attr.aria-label]="groupToggleAriaLabel(group)"
@@ -200,6 +213,19 @@
           <div class="stepper__review-actions">
             <button
               type="button"
+              class="stepper__speak-btn"
+              [attr.aria-label]="labels().readAloud + ': ' + labels().reviewTitle"
+              [attr.title]="labels().readAloud + ': ' + labels().reviewTitle"
+              (click)="onReadReviewAloud()"
+            >
+              <i
+                class="fa-solid fa-volume-high"
+                [attr.title]="labels().readAloud + ': ' + labels().reviewTitle"
+                aria-hidden="true"
+              ></i>
+            </button>
+            <button
+              type="button"
               class="stepper__toggle-all-btn"
               [class.stepper__toggle-all-btn--expanded]="areAllReviewPanelsExpanded()"
               [attr.aria-expanded]="areAllReviewPanelsExpanded()"
@@ -249,6 +275,19 @@
                       >
                         {{ groupAnsweredCount(group) }} / {{ group.items.length }}
                       </span>
+                      <button
+                        type="button"
+                        class="stepper__speak-btn"
+                        [attr.aria-label]="labels().readAloud + ': ' + groupTitle(group)"
+                        [attr.title]="labels().readAloud + ': ' + groupTitle(group)"
+                        (click)="$event.stopPropagation(); readGroupAloud.emit(group)"
+                      >
+                        <i
+                          class="fa-solid fa-volume-high"
+                          [attr.title]="labels().readAloud + ': ' + groupTitle(group)"
+                          aria-hidden="true"
+                        ></i>
+                      </button>
                       <span class="stepper__acc-toggle-icon" aria-hidden="true">
                         <i
                           class="fa-solid stepper__toggle-all-icon"

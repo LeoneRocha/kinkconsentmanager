@@ -4,12 +4,23 @@
       <h1 class="dashboard__title" [attr.title]="pageTitle()">{{ pageTitle() }}</h1>
       <p class="dashboard__subtitle" [attr.title]="pageSubtitle()">{{ pageSubtitle() }}</p>
     </div>
+    <app-read-aloud-button
+      class="dashboard__hero-speak"
+      [text]="speechForHero()"
+      testId="dashboard-read-hero"
+    />
   </header>
 
   <section class="dashboard__section" [attr.aria-label]="cloudSectionTitle()">
-    <h2 class="dashboard__section-title" [attr.title]="cloudSectionTitle()">
-      {{ cloudSectionTitle() }}
-    </h2>
+    <div class="dashboard__section-heading">
+      <h2 class="dashboard__section-title" [attr.title]="cloudSectionTitle()">
+        {{ cloudSectionTitle() }}
+      </h2>
+      <app-read-aloud-button
+        [text]="speechForCloudSection()"
+        testId="dashboard-read-cloud-section"
+      />
+    </div>
 
     <div class="dashboard__auth-slot">
       <app-cloud-benefits-banner
@@ -22,36 +33,51 @@
   </section>
 
   <section class="dashboard__section" [attr.aria-label]="sectionTitle()">
-    <h2 class="dashboard__section-title" [attr.title]="sectionTitle()">{{ sectionTitle() }}</h2>
+    <div class="dashboard__section-heading">
+      <h2 class="dashboard__section-title" [attr.title]="sectionTitle()">{{ sectionTitle() }}</h2>
+      <app-read-aloud-button
+        [text]="speechForToolsSection()"
+        testId="dashboard-read-tools-section"
+      />
+    </div>
 
     <div class="dashboard__grid">
       @for (card of featureCards(); track card.id) {
-        <button
-          type="button"
+        <article
           class="dashboard__card"
           [attr.data-feature-id]="card.id"
+          role="link"
+          tabindex="0"
           [attr.aria-label]="card.title + ' — ' + card.ctaLabel"
           [attr.title]="card.title + ' — ' + card.description"
           (click)="openFeature(card)"
+          (keydown.enter)="openFeature(card)"
+          (keydown.space)="$event.preventDefault(); openFeature(card)"
         >
           <div class="dashboard__card-top">
             <span class="dashboard__icon" aria-hidden="true">
               <i [class]="card.icon" [attr.title]="card.title"></i>
             </span>
-            <div class="dashboard__badges">
-              <span class="dashboard__status-badge" [attr.title]="card.statusLabel">
-                {{ card.statusLabel }}
-              </span>
-              @if (card.badgeText; as progressText) {
-                <span class="dashboard__progress-badge" [attr.title]="progressText">
-                  <i
-                    class="fa-solid fa-clock-rotate-left"
-                    [attr.title]="progressText"
-                    aria-hidden="true"
-                  ></i>
-                  <span>{{ progressText }}</span>
+            <div class="dashboard__card-top-end">
+              <app-read-aloud-button
+                [text]="speechForFeatureCard(card)"
+                [testId]="'dashboard-read-' + card.id"
+              />
+              <div class="dashboard__badges">
+                <span class="dashboard__status-badge" [attr.title]="card.statusLabel">
+                  {{ card.statusLabel }}
                 </span>
-              }
+                @if (card.badgeText; as progressText) {
+                  <span class="dashboard__progress-badge" [attr.title]="progressText">
+                    <i
+                      class="fa-solid fa-clock-rotate-left"
+                      [attr.title]="progressText"
+                      aria-hidden="true"
+                    ></i>
+                    <span>{{ progressText }}</span>
+                  </span>
+                }
+              </div>
             </div>
           </div>
 
@@ -66,7 +92,7 @@
             <span>{{ card.ctaLabel }}</span>
             <i class="fa-solid fa-arrow-right" [attr.title]="card.ctaLabel" aria-hidden="true"></i>
           </span>
-        </button>
+        </article>
       }
     </div>
   </section>

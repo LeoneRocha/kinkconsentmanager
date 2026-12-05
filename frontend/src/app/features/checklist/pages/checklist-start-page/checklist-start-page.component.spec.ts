@@ -150,7 +150,7 @@ describe('ChecklistStartPageComponent', () => {
 
     expect(hostEl.querySelector('button[data-action="back-to-dashboard"]')).toBeNull();
 
-    hostEl.querySelector<HTMLButtonElement>('button[data-start-mode="classic"]')?.click();
+    hostEl.querySelector<HTMLElement>('[data-start-mode="classic"]')?.click();
     expect(checklistState.viewMode()).toBe('classic');
     expect(checklistState.hasConfirmedStartMode()).toBe(true);
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);

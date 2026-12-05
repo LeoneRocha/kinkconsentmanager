@@ -48,6 +48,29 @@
   color: v.$text-muted;
 }
 
+.app-shell__footer-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.app-shell__footer-link {
+  color: v.$text-secondary;
+  text-decoration: none;
+  font-weight: 600;
+  transition: color 0.15s ease;
+
+  &:hover {
+    color: v.$accent-text;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring;
+    border-radius: 4px;
+  }
+}
+
 .app-shell__version {
   font-variant-numeric: tabular-nums;
   font-weight: 600;

@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
 import { ChecklistViewMode } from '../../../../core/models';
+import { AccessibilityService } from '../../../../core/services';
 import {
   ChecklistModeSelectorComponent,
   ChecklistModeSelectorLabels,
@@ -57,8 +59,10 @@ describe('ChecklistModeSelectorComponent', () => {
   let component: ChecklistModeSelectorComponent;
 
   beforeEach(async () => {
+    document.documentElement.classList.remove('app-read-aloud-icons');
     await TestBed.configureTestingModule({
       imports: [ChecklistModeSelectorComponent],
+      providers: [provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' })],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ChecklistModeSelectorComponent);
@@ -72,7 +76,7 @@ describe('ChecklistModeSelectorComponent', () => {
     component.selectMode.subscribe((mode) => emitted.push(mode));
 
     const hostEl = fixture.nativeElement as HTMLElement;
-    const cards = hostEl.querySelectorAll<HTMLButtonElement>('button[data-start-mode]');
+    const cards = hostEl.querySelectorAll<HTMLElement>('[data-start-mode]');
     expect(cards).toHaveLength(4);
     expect(hostEl.querySelector('app-card-carousel')).not.toBeNull();
     expect(hostEl.querySelector('.card-carousel')).not.toBeNull();
@@ -84,6 +88,13 @@ describe('ChecklistModeSelectorComponent', () => {
     expect(hostEl.querySelector('.mode-selector__brand')).toBeNull();
     expect(hostEl.querySelector('.mode-selector__privacy')).toBeNull();
     expect(hostEl.querySelector('.mode-selector__saved-banner')).toBeNull();
+    expect(hostEl.querySelector('[data-testid="mode-selector-read-hero"]')).toBeNull();
+
+    TestBed.inject(AccessibilityService).toggleReadAloudIcons();
+    fixture.detectChanges();
+    expect(hostEl.querySelector('[data-testid="mode-selector-read-hero"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="mode-selector-read-import"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="mode-selector-read-quick_fill"]')).not.toBeNull();
 
     cards.forEach((card) => card.click());
     expect(emitted).toEqual(['quick_fill', 'stepper', 'classic', 'full']);

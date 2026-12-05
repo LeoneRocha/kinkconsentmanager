@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ChecklistViewMode } from '../../../../core/models';
+import { ReadAloudButtonComponent } from '../../../../shared/components';
 import {
   CardCarouselComponent,
   CardCarouselLabels,
@@ -24,7 +25,12 @@ export type { ChecklistModeSelectorLabels } from './checklist-mode-selector.mode
  */
 @Component({
   selector: 'app-checklist-mode-selector',
-  imports: [MatButtonModule, CardCarouselComponent, CardCarouselSlideDirective],
+  imports: [
+    MatButtonModule,
+    CardCarouselComponent,
+    CardCarouselSlideDirective,
+    ReadAloudButtonComponent,
+  ],
   templateUrl: './checklist-mode-selector.component.html',
   styleUrl: './checklist-mode-selector.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +67,28 @@ export class ChecklistModeSelectorComponent {
     this.hasSavedProgress() ? this.labels().continueButton : this.labels().startButton,
   );
 
+  protected speechForHero(): string {
+    const labels = this.labels();
+    return this.joinSpeech(labels.pageTitle, labels.pageSubtitle);
+  }
+
+  protected speechForMode(card: ChecklistModeOption): string {
+    const labels = this.labels();
+    return this.joinSpeech(
+      card.title,
+      card.badge,
+      card.description,
+      labels.howToFillLabel,
+      card.howToFill,
+      this.actionButtonLabel(),
+    );
+  }
+
+  protected speechForImport(): string {
+    const labels = this.labels();
+    return this.joinSpeech(labels.importTitle, labels.importDesc, labels.importButton);
+  }
+
   protected onSelectMode(mode: ChecklistViewMode): void {
     this.selectMode.emit(mode);
   }
@@ -81,5 +109,12 @@ export class ChecklistModeSelectorComponent {
     if (inputElement) {
       inputElement.value = '';
     }
+  }
+
+  private joinSpeech(...parts: Array<string | null | undefined>): string {
+    return parts
+      .map((part) => part?.replace(/\s+/g, ' ').trim() ?? '')
+      .filter((part) => part.length > 0)
+      .join('. ');
   }
 }

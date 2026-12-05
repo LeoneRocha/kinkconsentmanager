@@ -19,7 +19,8 @@ import {
   TelemetryService,
   UiFeedbackHostService,
 } from '../../../../core/services';
-import { CloudBenefitsBannerComponent } from '../../components';
+import { ReadAloudButtonComponent } from '../../../../shared/components';
+import { CloudBenefitsBannerComponent, DEFAULT_CLOUD_BENEFITS } from '../../components';
 
 export interface DashboardFeatureCard {
   readonly id: string;
@@ -38,7 +39,7 @@ export interface DashboardFeatureCard {
  */
 @Component({
   selector: 'app-dashboard-page',
-  imports: [CloudBenefitsBannerComponent],
+  imports: [CloudBenefitsBannerComponent, ReadAloudButtonComponent],
   templateUrl: './dashboard-page.component.html',
   styleUrl: './dashboard-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -128,6 +129,42 @@ export class DashboardPageComponent implements OnInit {
     }
   }
 
+  protected speechForHero(): string {
+    return this.joinSpeech(this.pageTitle(), this.pageSubtitle());
+  }
+
+  protected speechForCloudSection(): string {
+    this.i18n.currentLang();
+    const benefitLabels = DEFAULT_CLOUD_BENEFITS.map((benefit) =>
+      this.translateWithFallback(benefit.labelKey, benefit.labelKey),
+    );
+    return this.joinSpeech(
+      this.cloudSectionTitle(),
+      this.translateWithFallback(
+        'authCloudTitle',
+        'Faça login para desbloquear o salvar on-line',
+      ),
+      this.translateWithFallback(
+        'authCloudSubtitle',
+        'Crie uma conta gratuita para sincronizar seu checklist com segurança.',
+      ),
+      this.translateWithFallback('authBenefitsToggleLabel', 'Vantagens do cadastro on-line'),
+      ...benefitLabels,
+    );
+  }
+
+  protected speechForToolsSection(): string {
+    const cards = this.featureCards();
+    return this.joinSpeech(
+      this.sectionTitle(),
+      ...cards.flatMap((card) => [card.title, card.description]),
+    );
+  }
+
+  protected speechForFeatureCard(card: DashboardFeatureCard): string {
+    return this.joinSpeech(card.title, card.description, card.ctaLabel);
+  }
+
   protected openFeature(card: DashboardFeatureCard): void {
     this.telemetry.trackEvent('dashboard_feature_opened', { feature: card.id });
     void this.router.navigate(card.route);
@@ -153,5 +190,12 @@ export class DashboardPageComponent implements OnInit {
   private translateWithFallback(key: string, fallback: string): string {
     const resolved = this.i18n.translateUi(key);
     return resolved === `ui.${key}` ? fallback : resolved;
+  }
+
+  private joinSpeech(...parts: Array<string | null | undefined>): string {
+    return parts
+      .map((part) => part?.replace(/\s+/g, ' ').trim() ?? '')
+      .filter((part) => part.length > 0)
+      .join('. ');
   }
 }

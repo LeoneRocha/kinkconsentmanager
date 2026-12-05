@@ -9,6 +9,38 @@
       <span>{{ 'privacyNotice' | schemaTranslate: 'ui' }}</span>
     </p>
     <div class="app-shell__meta">
+      <nav
+        class="app-shell__footer-nav"
+        [attr.aria-label]="'footerLinksAriaLabel' | schemaTranslate: 'ui'"
+      >
+        <a
+          class="app-shell__footer-link"
+          data-testid="footer-help-link"
+          [routerLink]="helpRoute"
+          [attr.title]="'footerHelpLink' | schemaTranslate: 'ui'"
+        >
+          {{ 'footerHelpLink' | schemaTranslate: 'ui' }}
+        </a>
+        <span class="app-shell__meta-sep" aria-hidden="true">&middot;</span>
+        <a
+          class="app-shell__footer-link"
+          data-testid="footer-privacy-link"
+          [routerLink]="privacyRoute"
+          [attr.title]="'footerPrivacyLink' | schemaTranslate: 'ui'"
+        >
+          {{ 'footerPrivacyLink' | schemaTranslate: 'ui' }}
+        </a>
+        <span class="app-shell__meta-sep" aria-hidden="true">&middot;</span>
+        <a
+          class="app-shell__footer-link"
+          data-testid="footer-terms-link"
+          [routerLink]="termsRoute"
+          [attr.title]="'footerTermsLink' | schemaTranslate: 'ui'"
+        >
+          {{ 'footerTermsLink' | schemaTranslate: 'ui' }}
+        </a>
+      </nav>
+      <span class="app-shell__meta-sep" aria-hidden="true">&middot;</span>
       <span
         [attr.title]="
           currentYear() + ' ' + appName() + ' — ' + ('footerCopyright' | schemaTranslate: 'ui')

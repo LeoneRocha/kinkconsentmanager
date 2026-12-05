@@ -6,6 +6,11 @@
         {{ t('exportSubtitle') }}
       </p>
     </div>
+    <app-read-aloud-button
+      class="export-page__header-speak"
+      [text]="speechForHeader()"
+      testId="export-read-header"
+    />
   </header>
 
   <section class="export-page__step-section" [attr.aria-label]="t('exportStep1Title')">
@@ -25,6 +30,11 @@
       <h2 class="export-page__step-title" [attr.title]="t('exportStep1Title')">
         {{ t('exportStep1Title') }}
       </h2>
+      <app-read-aloud-button
+        class="export-page__step-speak"
+        [text]="speechForStep1()"
+        testId="export-read-step1"
+      />
     </div>
 
     <div class="export-page__layout-grid" role="group" [attr.aria-label]="t('exportStep1Hint')">
@@ -91,6 +101,11 @@
       <h2 class="export-page__step-title" [attr.title]="t('exportStep2Title')">
         {{ t('exportStep2Title') }}
       </h2>
+      <app-read-aloud-button
+        class="export-page__step-speak"
+        [text]="speechForStep2()"
+        testId="export-read-step2"
+      />
     </div>
 
     <app-export-actions-toolbar
@@ -130,6 +145,11 @@
           {{ t('exportStep3Hint') }}
         </p>
       </div>
+      <app-read-aloud-button
+        class="export-page__step-speak"
+        [text]="speechForStep3()"
+        testId="export-read-step3"
+      />
     </div>
 
     <app-export-backup-restore
@@ -161,6 +181,11 @@
           {{ t('exportStep4Hint') }}
         </p>
       </div>
+      <app-read-aloud-button
+        class="export-page__step-speak"
+        [text]="speechForStep4()"
+        testId="export-read-step4"
+      />
     </div>
 
     <app-export-share-panel
@@ -234,9 +259,15 @@
     @if (previewTexts(); as texts) {
       @if (previewLayout(); as selectedLayout) {
         <section class="export-page__preview" [attr.aria-label]="t('previewHeading')">
-          <h2 class="export-page__preview-heading" [attr.title]="t('previewHeading')">
-            {{ t('previewHeading') }}
-          </h2>
+          <div class="export-page__preview-heading-row">
+            <h2 class="export-page__preview-heading" [attr.title]="t('previewHeading')">
+              {{ t('previewHeading') }}
+            </h2>
+            <app-read-aloud-button
+              [text]="speechForPreviewHeading()"
+              testId="export-read-preview"
+            />
+          </div>
           <div class="export-page__preview-scroll">
             <app-full-grid-preview
               [schema]="activeSchema"
@@ -269,11 +300,17 @@
           role="status"
           [attr.title]="t('exportSelectLayoutPrompt')"
         >
-          <i
-            class="fa-solid fa-layer-group export-page__preview-empty-icon"
-            [attr.title]="t('exportSelectLayoutPrompt')"
-            aria-hidden="true"
-          ></i>
+          <div class="export-page__preview-empty-top">
+            <i
+              class="fa-solid fa-layer-group export-page__preview-empty-icon"
+              [attr.title]="t('exportSelectLayoutPrompt')"
+              aria-hidden="true"
+            ></i>
+            <app-read-aloud-button
+              [text]="speechForPreviewEmpty()"
+              testId="export-read-preview-empty"
+            />
+          </div>
           <p class="export-page__preview-empty-text" [attr.title]="t('exportSelectLayoutPrompt')">
             {{ t('exportSelectLayoutPrompt') }}
           </p>

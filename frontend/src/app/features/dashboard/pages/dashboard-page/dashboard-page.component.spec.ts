@@ -7,6 +7,7 @@ import { Observable, of } from 'rxjs';
 import { AuthUser, ChecklistSchema, LoginResponse } from '../../../../core/models';
 import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import {
+  AccessibilityService,
   API_BASE_URL,
   AuthService,
   ChecklistStateService,
@@ -52,6 +53,7 @@ describe('DashboardPageComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
     sessionStorage.clear();
+    document.documentElement.classList.remove('app-read-aloud-icons');
 
     getChecklistSchemaMock = jest.fn(() => of(MOCK_SCHEMA));
     feedbackMock = {
@@ -162,11 +164,20 @@ describe('DashboardPageComponent', () => {
   // Objetivo: Garantir carregamento inicial do schema para contagem, exibição do cartão funcional e badge de progresso quando houver respostas.
   it('should render Checklist feature card and update badge/CTA when local progress exists', async () => {
     const hostEl = fixture.nativeElement as HTMLElement;
-    const card = hostEl.querySelector<HTMLButtonElement>('button[data-feature-id="checklist"]')!;
+    const card = hostEl.querySelector<HTMLElement>('[data-feature-id="checklist"]')!;
     expect(card).not.toBeNull();
     expect(card.textContent).toContain('Checklist de Limites e Consentimento');
     expect(card.textContent).toContain('Abrir Checklist');
     expect(card.querySelector('.dashboard__progress-badge')).toBeNull();
+    expect(hostEl.querySelector('[data-testid="dashboard-read-hero"]')).toBeNull();
+
+    TestBed.inject(AccessibilityService).toggleReadAloudIcons();
+    fixture.detectChanges();
+    expect(hostEl.querySelector('[data-testid="dashboard-read-hero"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="dashboard-read-cloud-section"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="dashboard-read-tools-section"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="dashboard-read-checklist"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="cloud-read-promo"]')).not.toBeNull();
 
     checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
     await fixture.whenStable();
@@ -181,7 +192,7 @@ describe('DashboardPageComponent', () => {
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
     const hostEl = fixture.nativeElement as HTMLElement;
 
-    hostEl.querySelector<HTMLButtonElement>('button[data-feature-id="checklist"]')?.click();
+    hostEl.querySelector<HTMLElement>('[data-feature-id="checklist"]')?.click();
 
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist']);
   });

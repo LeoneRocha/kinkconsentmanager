@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ChecklistViewMode, ScaleOption, SupportedLanguage } from '../../../../core/models';
+import { ReadAloudButtonComponent } from '../../../../shared/components';
 
 export interface ChecklistHeaderLabels {
   readonly title: string;
@@ -57,7 +58,7 @@ interface SelectOption<T> {
  */
 @Component({
   selector: 'app-checklist-header',
-  imports: [MatButtonModule, MatButtonToggleModule, MatSlideToggleModule],
+  imports: [MatButtonModule, MatButtonToggleModule, MatSlideToggleModule, ReadAloudButtonComponent],
   templateUrl: './checklist-header.component.html',
   styleUrl: './checklist-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -102,6 +103,14 @@ export class ChecklistHeaderComponent {
     { label: this.labels().classicMode ?? 'Modo Clássico', value: 'classic' },
     { label: this.labels().fullMode, value: 'full' },
   ]);
+
+  protected speechForHeader(): string {
+    const labels = this.labels();
+    return [labels.title, labels.subtitle]
+      .map((part) => part.replace(/\s+/g, ' ').trim())
+      .filter((part) => part.length > 0)
+      .join('. ');
+  }
 
   protected toggleHeaderExpanded(): void {
     this.headerExpanded.update((expanded) => !expanded);

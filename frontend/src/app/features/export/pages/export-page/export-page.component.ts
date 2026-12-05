@@ -27,7 +27,11 @@ import {
   TelemetryService,
   UiFeedbackHostService,
 } from '../../../../core/services';
-import { ExportPreviewLayout, FullGridPreviewComponent } from '../../../../shared/components';
+import {
+  ExportPreviewLayout,
+  FullGridPreviewComponent,
+  ReadAloudButtonComponent,
+} from '../../../../shared/components';
 import { ExportActionsToolbarComponent } from '../../components/export-actions-toolbar';
 import { ExportBackupRestoreComponent } from '../../components/export-backup-restore';
 import { ExportSharePanelComponent } from '../../components/export-share-panel';
@@ -52,6 +56,7 @@ import {
     ExportBackupRestoreComponent,
     ExportSharePanelComponent,
     FullGridPreviewComponent,
+    ReadAloudButtonComponent,
   ],
   templateUrl: './export-page.component.html',
   styleUrl: './export-page.component.scss',
@@ -136,6 +141,57 @@ export class ExportPageComponent implements OnInit {
 
   protected t(key: string): string {
     return this.i18n.translateUi(key);
+  }
+
+  protected speechForHeader(): string {
+    return this.joinSpeech(this.t('exportTitle'), this.t('exportSubtitle'));
+  }
+
+  protected speechForStep1(): string {
+    return this.joinSpeech(
+      this.t('exportStep1Title'),
+      this.t('exportStep1Hint'),
+      this.t('exportLayoutModern'),
+      this.t('exportLayoutModernDesc'),
+      this.t('exportLayoutClassic'),
+      this.t('exportLayoutClassicDesc'),
+    );
+  }
+
+  protected speechForStep2(): string {
+    return this.joinSpeech(
+      this.t('exportStep2Title'),
+      this.t('downloadPng'),
+      this.t('downloadPdf'),
+      this.t('exportXlsx'),
+      this.t('exportCsv'),
+      this.t('printSummary'),
+    );
+  }
+
+  protected speechForStep3(): string {
+    return this.joinSpeech(
+      this.t('exportStep3Title'),
+      this.t('exportStep3Hint'),
+      this.t('exportJson'),
+      this.t('importJson'),
+    );
+  }
+
+  protected speechForStep4(): string {
+    return this.joinSpeech(
+      this.t('exportStep4Title'),
+      this.t('exportStep4Hint'),
+      this.t('shareRequiresAuthHint'),
+    );
+  }
+
+  protected speechForPreviewEmpty(): string {
+    return this.joinSpeech(this.t('exportSelectLayoutPrompt'));
+  }
+
+  protected speechForPreviewHeading(): string {
+    return this.joinSpeech(this.t('previewHeading'));
   }
 
   protected retryLoadSchema(): void {
@@ -586,5 +642,12 @@ export class ExportPageComponent implements OnInit {
       average: this.checklistState.progressPercentage(),
       properties: { format },
     });
+  }
+
+  private joinSpeech(...parts: Array<string | null | undefined>): string {
+    return parts
+      .map((part) => part?.replace(/\s+/g, ' ').trim() ?? '')
+      .filter((part) => part.length > 0)
+      .join('. ');
   }
 }

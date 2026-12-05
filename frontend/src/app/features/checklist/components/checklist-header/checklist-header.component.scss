@@ -59,6 +59,23 @@
     gap: 0.35rem;
   }
 
+  &__title-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  &__title-row .checklist-header__title {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__speak {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
   &__subtitle-toggle {
     display: flex;
     flex-direction: column;

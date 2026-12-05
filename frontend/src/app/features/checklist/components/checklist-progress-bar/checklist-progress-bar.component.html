@@ -12,6 +12,12 @@
       [label]="labels().progressLabel"
     />
 
+    <app-read-aloud-button
+      class="checklist-progress-bar__speak"
+      [text]="speechForProgress()"
+      testId="checklist-read-progress"
+    />
+
     <button
       type="button"
       class="checklist-progress-bar__expand-hint"

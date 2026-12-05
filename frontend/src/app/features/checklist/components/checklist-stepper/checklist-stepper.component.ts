@@ -112,6 +112,8 @@ export class ChecklistStepperComponent {
   readonly activeStepChange = output<number>();
   readonly answerChange = output<{ itemId: string; patch: Partial<ItemResponseValue> }>();
   readonly readItemAloud = output<ItemDefinition>();
+  readonly readGroupAloud = output<GroupDefinition>();
+  readonly readTextAloud = output<string>();
   readonly finishChecklist = output<void>();
 
   readonly invalidStepIds = signal<ReadonlySet<string>>(new Set());
@@ -340,6 +342,16 @@ export class ChecklistStepperComponent {
   protected onGroupToggleButtonClick(event: MouseEvent, groupId: string): void {
     event.stopPropagation();
     this.toggleGroupCollapsed(groupId);
+  }
+
+  protected onReadReviewAloud(): void {
+    const labels = this.labels();
+    const groupTitles = this.groups().map((group) => this.groupTitle(group));
+    const text = [labels.reviewTitle, labels.reviewSubtitle, ...groupTitles]
+      .map((part) => part.replace(/\s+/g, ' ').trim())
+      .filter((part) => part.length > 0)
+      .join('. ');
+    this.readTextAloud.emit(text);
   }
 
   protected groupToggleTooltip(group: GroupDefinition): string {

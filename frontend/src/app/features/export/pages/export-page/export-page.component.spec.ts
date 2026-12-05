@@ -7,6 +7,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { ChecklistSchema } from '../../../../core/models';
 import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import {
+  AccessibilityService,
   ChecklistAutosaveService,
   ChecklistStateService,
   UiFeedbackHostService,
@@ -81,6 +82,10 @@ const PT_BR_TRANSLATIONS = {
     exportStep3Title: '3. Backup e Restore',
     exportStep3Hint:
       'Salve suas respostas em JSON para backup local ou importe um arquivo salvo anteriormente para restaurar e continuar editando.',
+    exportStep4Title: '4. Compartilhar link somente leitura',
+    exportStep4Hint: 'Disponível após preencher e salvar todas as questões na sua conta on-line.',
+    shareRequiresAuthHint:
+      'Entre na sua conta para salvar on-line e gerar um link de compartilhamento.',
     exportLayoutModernDesc:
       'Tabelas detalhadas por categoria com pílulas coloridas e leitura facilitada.',
     exportLayoutClassicDesc:
@@ -143,6 +148,7 @@ describe('ExportPageComponent', () => {
 
   beforeEach(async () => {
     localStorage.clear();
+    document.documentElement.classList.remove('app-read-aloud-icons');
 
     schemaRepoMock = {
       getChecklistSchema: jest
@@ -205,6 +211,16 @@ describe('ExportPageComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.querySelectorAll('app-full-grid-preview')).toHaveLength(0);
     expect(hostEl.querySelector('.export-page__preview-empty')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="export-read-header"]')).toBeNull();
+
+    TestBed.inject(AccessibilityService).toggleReadAloudIcons();
+    fixture.detectChanges();
+    expect(hostEl.querySelector('[data-testid="export-read-header"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="export-read-step1"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="export-read-step2"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="export-read-step3"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="export-read-step4"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="export-read-preview-empty"]')).not.toBeNull();
 
     const pngBtn = hostEl.querySelector<HTMLButtonElement>('button[data-action="png"]')!;
     expect(pngBtn.disabled).toBe(true);
