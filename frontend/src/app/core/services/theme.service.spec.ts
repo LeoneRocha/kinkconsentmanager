@@ -41,8 +41,8 @@ describe('ThemeService', () => {
   });
 
   // Cenário: Inicialização sem preferência salva com dispositivo/navegador em modo escuro.
-  // Objetivo: Auto-detectar prefers-color-scheme: dark como padrão inicial e sinalizar isSystemDefault().
-  it('should default to dark theme on startup when device/browser prefers dark color scheme and no choice is saved', () => {
+  // Objetivo: Auto-detectar prefers-color-scheme: dark como Escuro (Vermelho) e sinalizar isSystemDefault().
+  it('should default to dark-red theme on startup when device/browser prefers dark color scheme and no choice is saved', () => {
     globalThis.matchMedia = jest.fn().mockReturnValue({
       matches: true,
       media: '(prefers-color-scheme: dark)',
@@ -52,11 +52,11 @@ describe('ThemeService', () => {
 
     const service = TestBed.inject(ThemeService);
 
-    expect(service.theme()).toBe('dark');
+    expect(service.theme()).toBe('dark-red');
     expect(service.isDark()).toBe(true);
     expect(service.isSystemDefault()).toBe(true);
     expect(document.documentElement.classList.contains('app-dark')).toBe(true);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark-red');
     expect(document.documentElement.style.colorScheme).toBe('dark');
   });
 
@@ -85,7 +85,7 @@ describe('ThemeService', () => {
     mediaMock.matches = true;
     changeHandler?.({ matches: true });
     expect(service.isDark()).toBe(true);
-    expect(service.theme()).toBe('dark');
+    expect(service.theme()).toBe('dark-red');
 
     service.setTheme('light');
     expect(service.isSystemDefault()).toBe(false);
@@ -96,6 +96,7 @@ describe('ThemeService', () => {
     expect(service.isSystemDefault()).toBe(true);
     expect(localStorage.getItem(PREF_THEME_KEY)).toBeNull();
     expect(service.isDark()).toBe(true);
+    expect(service.theme()).toBe('dark-red');
   });
 
   // Cenário: MediaQueryList sem addEventListener (API incompleta).
@@ -110,7 +111,7 @@ describe('ThemeService', () => {
       .mockReturnValue(incompleteMediaMock) as unknown as typeof globalThis.matchMedia;
 
     const service = TestBed.inject(ThemeService);
-    expect(service.theme()).toBe('dark');
+    expect(service.theme()).toBe('dark-red');
     expect(service.isDark()).toBe(true);
     expect(service.isSystemDefault()).toBe(true);
   });
@@ -127,17 +128,17 @@ describe('ThemeService', () => {
     expect(document.documentElement.classList.contains('app-dark')).toBe(true);
   });
 
-  // Cenário: Alternância manual entre tema claro e escuro pelo usuário.
+  // Cenário: Alternância manual entre tema claro e escuro vermelho pelo usuário.
   // Objetivo: Atualizar signals, classes CSS na raiz do documento e persistência no navegador.
   it('should toggle theme, update root DOM classes, and persist choice', () => {
     const service = TestBed.inject(ThemeService);
 
     const toggled = service.toggleTheme();
-    expect(toggled).toBe('dark');
+    expect(toggled).toBe('dark-red');
     expect(service.isDark()).toBe(true);
     expect(document.documentElement.classList.contains('app-dark')).toBe(true);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(JSON.stringify('dark'));
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark-red');
+    expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe(JSON.stringify('dark-red'));
 
     service.setTheme('light');
     expect(service.theme()).toBe('light');
@@ -151,7 +152,13 @@ describe('ThemeService', () => {
   it('should support sober preset and custom color token overrides for future customization', () => {
     const service = TestBed.inject(ThemeService);
 
-    expect(service.presets.map((p) => p.id)).toEqual(['sober', 'light', 'dark']);
+    expect(service.presets.map((p) => p.id)).toEqual([
+      'sober',
+      'light',
+      'dark',
+      'dark-red',
+      'dark-mono',
+    ]);
 
     service.setTheme('sober');
     expect(service.theme()).toBe('sober');
@@ -172,7 +179,18 @@ describe('ThemeService', () => {
     );
 
     service.clearCustomColorTokens();
-    expect(document.documentElement.style.getPropertyValue('--kcm-accent-primary')).toBe('');
+    expect(document.documentElement.style.getPropertyValue('--kcm-accent-primary')).toBe('#0f172a');
     expect(service.customTokenOverrides()).toEqual({});
+
+    service.setTheme('dark-red');
+    expect(service.theme()).toBe('dark-red');
+    expect(service.isDark()).toBe(true);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark-red');
+    expect(document.documentElement.style.getPropertyValue('--kcm-accent-primary')).toBe('#dc2626');
+
+    service.setTheme('dark-mono');
+    expect(service.theme()).toBe('dark-mono');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark-mono');
+    expect(document.documentElement.style.getPropertyValue('--kcm-accent-primary')).toBe('#ffffff');
   });
 });

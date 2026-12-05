@@ -1,4 +1,4 @@
-export type ThemeId = 'sober' | 'light' | 'dark';
+export type ThemeId = 'sober' | 'light' | 'dark' | 'dark-red' | 'dark-mono';
 export type ThemeColorScheme = 'light' | 'dark';
 
 /**

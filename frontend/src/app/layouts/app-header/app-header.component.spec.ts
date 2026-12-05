@@ -63,8 +63,14 @@ describe('AppHeaderComponent', () => {
         themeSoberActive: 'Tema sóbrio ativado.',
         themeLightLabel: 'Claro (Vermelho)',
         themeLightDesc: 'Visual claro com destaques em vermelho',
-        themeDarkLabel: 'Escuro (Vermelho)',
-        themeDarkDesc: 'Visual escuro com destaques em vermelho',
+        themeDarkLabel: 'Escuro (Azul)',
+        themeDarkDesc: 'Visual escuro com tons frios e azul suave',
+        themeDarkRedLabel: 'Escuro (Vermelho)',
+        themeDarkRedDesc: 'Visual escuro com destaques em vermelho',
+        themeDarkRedActive: 'Tema escuro vermelho ativado.',
+        themeDarkMonoLabel: 'Escuro (Preto & Branco)',
+        themeDarkMonoDesc: 'Visual escuro só com preto, branco e cinza',
+        themeDarkMonoActive: 'Tema escuro monocromático ativado.',
         languageMenuLabel: 'Alterar idioma',
         languageChanged: 'Idioma alterado para Português (Brasil).',
         a11yButtonLabel: 'Acessibilidade e leitura audiovisual',
@@ -196,6 +202,8 @@ describe('AppHeaderComponent', () => {
       'sober',
       'light',
       'dark',
+      'dark-red',
+      'dark-mono',
     ]);
     for (const option of options) {
       expect(option.getAttribute('title')?.trim().length).toBeGreaterThan(0);

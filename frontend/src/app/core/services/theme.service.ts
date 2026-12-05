@@ -39,7 +39,8 @@ export class ThemeService {
     if (saved) {
       return saved;
     }
-    return this.systemDark() ? 'dark' : 'light';
+    // Sem escolha salva: segue o SO/navegador — Escuro (Vermelho) ou Claro (branco).
+    return this.systemDark() ? 'dark-red' : 'light';
   });
 
   readonly activePreset = computed<ThemePresetDefinition>(() => getThemePreset(this.theme()));
@@ -64,10 +65,10 @@ export class ThemeService {
   }
 
   /**
-   * Toggles between light and dark themes and returns the newly activated mode.
+   * Toggles between the branded light and dark-red defaults and returns the newly activated mode.
    */
   toggleTheme(): ThemeMode {
-    const nextMode: ThemeMode = this.isDark() ? 'light' : 'dark';
+    const nextMode: ThemeMode = this.isDark() ? 'light' : 'dark-red';
     this.setTheme(nextMode);
     return nextMode;
   }
@@ -171,11 +172,7 @@ export class ThemeService {
     >;
     for (const [tokenKey, cssVar] of tokenEntries) {
       const overrideValue = overrides[tokenKey]?.trim();
-      if (overrideValue) {
-        root.style.setProperty(cssVar, overrideValue);
-      } else {
-        root.style.removeProperty(cssVar);
-      }
+      root.style.setProperty(cssVar, overrideValue || preset.tokens[tokenKey]);
     }
   }
 }

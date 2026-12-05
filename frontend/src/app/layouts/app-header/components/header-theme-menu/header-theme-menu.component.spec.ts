@@ -23,9 +23,15 @@ describe('HeaderThemeMenuComponent', () => {
         themeLightLabel: 'Claro (Vermelho)',
         themeLightDesc: 'Visual claro com destaques em vermelho',
         themeLightActive: 'Tema claro ativado.',
-        themeDarkLabel: 'Escuro (Vermelho)',
-        themeDarkDesc: 'Visual escuro com destaques em vermelho',
+        themeDarkLabel: 'Escuro (Azul)',
+        themeDarkDesc: 'Visual escuro com tons frios e azul suave',
         themeDarkActive: 'Tema escuro ativado.',
+        themeDarkRedLabel: 'Escuro (Vermelho)',
+        themeDarkRedDesc: 'Visual escuro com destaques em vermelho',
+        themeDarkRedActive: 'Tema escuro vermelho ativado.',
+        themeDarkMonoLabel: 'Escuro (Preto & Branco)',
+        themeDarkMonoDesc: 'Visual escuro só com preto, branco e cinza',
+        themeDarkMonoActive: 'Tema escuro monocromático ativado.',
       },
     });
   });
@@ -68,6 +74,8 @@ describe('HeaderThemeMenuComponent', () => {
       'sober',
       'light',
       'dark',
+      'dark-red',
+      'dark-mono',
     ]);
 
     options[0].click();

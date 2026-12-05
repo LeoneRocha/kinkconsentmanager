@@ -106,11 +106,17 @@ describe('UserPreferencesRepository', () => {
     expect(repository.getPreference('kcm_custom_view')).toBeNull();
   });
 
-  // Cenário: Persistência do tema sóbrio ('sober') além de claro e escuro.
-  // Objetivo: Garantir que o repositório aceite e restaure os 3 presets fixos ('sober', 'light', 'dark').
-  it('should persist and restore sober theme preference', () => {
+  // Cenário: Persistência dos presets de tema, incluindo dark-red e dark-mono.
+  // Objetivo: Garantir que o repositório aceite e restaure todos os ids de tema válidos.
+  it('should persist and restore sober, dark-red, and dark-mono theme preferences', () => {
     expect(repository.saveTheme('sober')).toBe(true);
     expect(repository.getTheme()).toBe('sober');
     expect(repository.getSnapshot().theme).toBe('sober');
+
+    expect(repository.saveTheme('dark-red')).toBe(true);
+    expect(repository.getTheme()).toBe('dark-red');
+
+    expect(repository.saveTheme('dark-mono')).toBe(true);
+    expect(repository.getTheme()).toBe('dark-mono');
   });
 });
