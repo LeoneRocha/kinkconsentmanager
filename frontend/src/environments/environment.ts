@@ -26,6 +26,18 @@ export interface AppUiMotionConfig {
   readonly landingRevealStaggerMs: number;
 }
 
+/**
+ * Tempos de espera de auth alinhados ao cold start / retry do backend
+ * (`ResiliencePolicyConfig.RetryDelayInSeconds` × soma 1..RetryCount ≈ 5×(1+2+3) = 30s).
+ */
+export interface AppAuthWaitConfig {
+  /**
+   * Segundos de cooldown na UI após solicitar senha temporária (countdown 30→29→…).
+   * Impede reenvio imediato enquanto o despacho de e-mail pode ainda estar em retry.
+   */
+  readonly passwordRecoveryCooldownSeconds: number;
+}
+
 export interface AppEnvironment {
   readonly production: boolean;
   readonly appName: string;
@@ -41,6 +53,7 @@ export interface AppEnvironment {
   readonly telemetry: AppTelemetryConfig;
   readonly workerLoading: AppWorkerLoadingConfig;
   readonly uiMotion: AppUiMotionConfig;
+  readonly authWait: AppAuthWaitConfig;
 }
 
 export const environment: AppEnvironment = {
@@ -72,5 +85,8 @@ export const environment: AppEnvironment = {
     carouselTransitionMs: 1_400,
     landingRevealMs: 1_000,
     landingRevealStaggerMs: 90,
+  },
+  authWait: {
+    passwordRecoveryCooldownSeconds: 60,
   },
 };

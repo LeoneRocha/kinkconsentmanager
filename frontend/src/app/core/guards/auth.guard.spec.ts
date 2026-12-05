@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, UrlTree } from '@angular/router';
-import { APP_ROUTE_COMMANDS } from '../routes';
+import { APP_ROUTE_COMMANDS, APP_ROUTE_URLS } from '../routes';
 import { AuthService } from '../services';
+import { isAuthRequiredUrl } from './auth-required-routes';
 import { authGuard } from './auth.guard';
 
 describe('authGuard', () => {
@@ -42,5 +43,16 @@ describe('authGuard', () => {
     expect(router.serializeUrl(result as UrlTree)).toBe(
       router.serializeUrl(router.createUrlTree(APP_ROUTE_COMMANDS.signin)),
     );
+  });
+});
+
+describe('isAuthRequiredUrl', () => {
+  // Cenário: URL autenticada vs pública.
+  // Objetivo: Identificar `/profile` (e subpaths) como rotas que exigem sessão.
+  it('should detect profile routes and ignore public paths', () => {
+    expect(isAuthRequiredUrl(APP_ROUTE_URLS.profile)).toBe(true);
+    expect(isAuthRequiredUrl(`${APP_ROUTE_URLS.profile}?tab=security`)).toBe(true);
+    expect(isAuthRequiredUrl('/dashboard')).toBe(false);
+    expect(isAuthRequiredUrl('/')).toBe(false);
   });
 });

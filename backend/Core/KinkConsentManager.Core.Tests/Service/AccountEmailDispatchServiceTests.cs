@@ -7,6 +7,8 @@ using SmartCoreHub.Core.SDK.Client.Notifications.Abstractions;
 using SmartCoreHub.Core.SDK.Client.Notifications.Models;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Resilience;
+using SmartCoreHub.Core.SDK.Infrastructure.Resilience;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -325,6 +327,79 @@ public sealed class AccountEmailDispatchServiceTests
     }
 
     [Test]
+    public async Task SendActivationAsync_WhenTransient503ThenSuccess_ShouldRetryAndSucceed()
+    {
+        // Cenário: Cold start do App Service — primeiro Enqueue retorna 503 e o segundo aceita.
+        // Objetivo: Política Polly (RetryCount=2) reexecuta e devolve Success=true sem logar e-mail/token.
+        var calls = 0;
+        _clientMock
+            .Setup(c => c.EnqueueEmailAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<IReadOnlyDictionary<string, string?>>(),
+                It.IsAny<EInboundValueProtection>(),
+                It.IsAny<string?>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() =>
+            {
+                calls++;
+                return calls == 1
+                    ? ServiceResponse<InboundNotificationDispatchResultDto>.Fail("Gateway.Unavailable", 503)
+                    : ServiceResponse<InboundNotificationDispatchResultDto>.Ok(
+                        new InboundNotificationDispatchResultDto { MessageId = "m-retry", GatewaySuccess = true },
+                        "queued",
+                        "ok",
+                        202);
+            });
+
+        var sut = CreateSut(
+            baseUrl: "https://app.example.com",
+            resilience: new ResiliencePolicyConfig
+            {
+                PolicyName = "CustomRetryPolicy",
+                RetryCount = 2,
+                RetryDelayInSeconds = 1
+            });
+
+        var result = await sut.SendActivationAsync("secret@example.com", "Alex_Silva", "SECRET-TOKEN", "pt-BR");
+
+        using (Assert.EnterMultipleScope())
+        {
+            result.Success.Should().BeTrue();
+            result.StatusCode.Should().Be(202);
+            calls.Should().Be(2);
+        }
+
+        AssertNothingSensitiveWasLogged("secret@example.com", "SECRET-TOKEN");
+    }
+
+    [Test]
+    public async Task SendActivationAsync_WhenNotConfigured_ShouldNotRetry()
+    {
+        // Cenário: NullNotificationDispatchClient (despacho não configurado) devolve 503 com MessageKey NotConfigured.
+        // Objetivo: Não tratar como cold start — uma única tentativa e Success=false.
+        var nullClient = new NullNotificationDispatchClient();
+        var sut = new AccountEmailDispatchService(
+            nullClient,
+            Options.Create(new AccountActivationOptions()),
+            Options.Create(new PasswordRecoveryOptions()),
+            Options.Create(new ApplicationUrlsOptions { FrontendPublicBaseUrl = "https://app.example.com" }),
+            new ResiliencePolicyConfig
+            {
+                PolicyName = "CustomRetryPolicy",
+                RetryCount = 3,
+                RetryDelayInSeconds = 1
+            },
+            _loggerMock.Object);
+
+        var result = await sut.SendActivationAsync("alex@example.com", "Alex_Silva", "tok", "pt-BR");
+
+        result.Success.Should().BeFalse();
+        result.MessageKey.Should().Be(NullNotificationDispatchClient.NotConfiguredMessageKey);
+        result.StatusCode.Should().Be(503);
+    }
+
+    [Test]
     public async Task SendActivationAsync_WhenFrontendBaseUrlIsMissing_ShouldNotCallClient()
     {
         // Cenário: ApplicationUrls:FrontendPublicBaseUrl ausente.
@@ -362,12 +437,20 @@ public sealed class AccountEmailDispatchServiceTests
         enqueueEmail.MessageKey.Should().Be(NullNotificationDispatchClient.NotConfiguredMessageKey);
     }
 
-    private AccountEmailDispatchService CreateSut(string baseUrl) =>
+    private AccountEmailDispatchService CreateSut(
+        string baseUrl,
+        IResiliencePolicyConfig? resilience = null) =>
         new(
             _clientMock.Object,
             Options.Create(new AccountActivationOptions()),
             Options.Create(new PasswordRecoveryOptions()),
             Options.Create(new ApplicationUrlsOptions { FrontendPublicBaseUrl = baseUrl }),
+            resilience ?? new ResiliencePolicyConfig
+            {
+                PolicyName = "CustomRetryPolicy",
+                RetryCount = 0,
+                RetryDelayInSeconds = 1
+            },
             _loggerMock.Object);
 
     private void AssertNothingSensitiveWasLogged(params string[] secrets)

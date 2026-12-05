@@ -54,6 +54,7 @@
     "authForgotPasswordSubmit": "Enviar contraseña temporal",
     "authForgotPasswordSubmitting": "Enviando...",
     "authForgotPasswordSuccess": "Si el correo está registrado y la cuenta activa, recibirás una contraseña temporal en unos instantes.",
+    "authForgotPasswordWait": "Espera {{seconds}}s antes de solicitar de nuevo.",
     "authForgotPasswordHaveTemporary": "Ya recibí la contraseña temporal",
     "authResetPasswordTitle": "Restablecer contraseña",
     "authResetPasswordSubtitle": "Ingresa la contraseña temporal recibida por correo y elige una nueva contraseña.",

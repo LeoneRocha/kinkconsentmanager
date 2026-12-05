@@ -15,6 +15,10 @@ export interface AppUiMotionConfig {
   readonly landingRevealStaggerMs: number;
 }
 
+export interface AppAuthWaitConfig {
+  readonly passwordRecoveryCooldownSeconds: number;
+}
+
 export const environment = {
   production: true,
   appName: 'Kink Consent Manager',
@@ -44,5 +48,8 @@ export const environment = {
     carouselTransitionMs: 1_400,
     landingRevealMs: 1_000,
     landingRevealStaggerMs: 90,
+  },
+  authWait: {
+    passwordRecoveryCooldownSeconds: 30,
   },
 };

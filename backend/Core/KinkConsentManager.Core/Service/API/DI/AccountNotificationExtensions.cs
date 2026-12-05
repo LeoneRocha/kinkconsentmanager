@@ -5,8 +5,11 @@ using KinkConsentManager.Core.Service.Security;
 using KinkConsentManager.Core.Service.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Client.Notifications.Abstractions;
 using SmartCoreHub.Core.SDK.Client.Notifications.Extensions;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Resilience;
+using SmartCoreHub.Core.SDK.Infrastructure.Resilience;
 
 namespace KinkConsentManager.Core.Service.API.DI;
 
@@ -17,6 +20,9 @@ public static class AccountNotificationExtensions
 {
     /// <summary>Caminho da seção do client de despacho do SmartCoreHub.</summary>
     public const string NotificationDispatchSectionPath = "SmartCoreHub:NotificationDispatch";
+
+    /// <summary>Caminho da seção de política Polly do SmartCoreHub (<see cref="ResiliencePolicyConfig"/>).</summary>
+    public const string ResiliencePolicySectionPath = "ResiliencePolicyConfig";
 
     /// <summary>
     /// Registra Options, geradores, <see cref="IAccountEmailDispatchService"/> e o client de despacho.
@@ -37,6 +43,9 @@ public static class AccountNotificationExtensions
         services.Configure<AccountActivationOptions>(configuration.GetSection(AccountActivationOptions.SectionName));
         services.Configure<PasswordRecoveryOptions>(configuration.GetSection(PasswordRecoveryOptions.SectionName));
         services.Configure<ApplicationUrlsOptions>(configuration.GetSection(ApplicationUrlsOptions.SectionName));
+        services.Configure<ResiliencePolicyConfig>(configuration.GetSection(ResiliencePolicySectionPath));
+        services.AddSingleton<IResiliencePolicyConfig>(sp =>
+            sp.GetRequiredService<IOptions<ResiliencePolicyConfig>>().Value);
 
         var dispatchSection = configuration.GetSection(NotificationDispatchSectionPath);
         if (IsNotificationDispatchConfigured(dispatchSection))

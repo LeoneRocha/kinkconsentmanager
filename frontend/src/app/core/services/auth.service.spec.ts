@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import {
   AUTH_MESSAGE_KEYS,
@@ -9,6 +10,7 @@ import {
   LoginResponse,
   RegisterOutcome,
 } from '../models';
+import { APP_ROUTE_URLS } from '../routes';
 import { AUTH_SESSION_STORAGE_KEY, AuthService } from './auth.service';
 import { API_BASE_URL } from './base-data.service';
 
@@ -31,6 +33,7 @@ describe('AuthService', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
       ],
@@ -236,6 +239,33 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBe(false);
     expect(service.user()).toBeNull();
     expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
+  });
+
+  // Cenário: Logout enquanto o usuário está em `/profile`.
+  // Objetivo: Limpar a sessão e redirecionar para a home raiz (`/`).
+  it('should navigate to landing when logging out from an auth-required route', () => {
+    localStorage.setItem(
+      AUTH_SESSION_STORAGE_KEY,
+      JSON.stringify({
+        user: MOCK_USER,
+        accessToken: 'saved-jwt-token',
+        refreshToken: 'saved-refresh',
+        expiresAtUtc: FUTURE_EXPIRY,
+      }),
+    );
+
+    setupTestBed();
+    const router = TestBed.inject(Router);
+    jest.spyOn(router, 'url', 'get').mockReturnValue(APP_ROUTE_URLS.profile);
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    service.logout().subscribe();
+
+    const req = httpMock.expectOne('https://api.example.test/api/v1/auth/logout');
+    req.flush({ isSuccess: true, statusCode: 200, data: true });
+
+    expect(service.isAuthenticated()).toBe(false);
+    expect(navigateSpy).toHaveBeenCalledWith(['/'], { replaceUrl: true });
   });
 
   // Cenário: Renovação de access token com deduplicação de chamadas concorrentes e limpeza em falha.

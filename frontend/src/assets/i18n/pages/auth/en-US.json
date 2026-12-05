@@ -54,6 +54,7 @@
     "authForgotPasswordSubmit": "Send temporary password",
     "authForgotPasswordSubmitting": "Sending...",
     "authForgotPasswordSuccess": "If the e-mail is registered and the account is active, you will receive a temporary password shortly.",
+    "authForgotPasswordWait": "Please wait {{seconds}}s before requesting again.",
     "authForgotPasswordHaveTemporary": "I already received the temporary password",
     "authResetPasswordTitle": "Reset password",
     "authResetPasswordSubtitle": "Enter the temporary password received by e-mail and choose a new password.",

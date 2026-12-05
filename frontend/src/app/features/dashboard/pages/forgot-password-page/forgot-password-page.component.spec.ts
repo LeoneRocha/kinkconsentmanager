@@ -35,6 +35,7 @@ describe('ForgotPasswordPageComponent', () => {
       ui: {
         authForgotPasswordTitle: 'Recuperar senha',
         authForgotPasswordSuccess: 'Solicitação aceita.',
+        authForgotPasswordWait: 'Aguarde {{seconds}}s antes de solicitar novamente.',
         authErrorForgotFailed: 'Falha ao solicitar.',
         authErrorUnexpected: 'Erro inesperado.',
       },
@@ -63,8 +64,8 @@ describe('ForgotPasswordPageComponent', () => {
   }
 
   // Cenário: Usuário informa o e-mail e a API aceita a solicitação de recuperação.
-  // Objetivo: Garantir POST em password/forgot, feedback genérico de sucesso e navegação para reset com ?email=.
-  it('should request recovery, show generic success, and navigate to reset with email query', async () => {
+  // Objetivo: Garantir POST em password/forgot, feedback genérico de sucesso, countdown do environment e navegação para reset.
+  it('should request recovery, show generic success, countdown, and navigate to reset with email query', async () => {
     // Arrange
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
 
@@ -79,12 +80,19 @@ describe('ForgotPasswordPageComponent', () => {
       messageKey: 'Auth.PasswordRecoveryAccepted',
     });
     await fixture.whenStable();
+    fixture.detectChanges();
 
-    // Assert
+    // Assert — sucesso + timer inicial do environment (30s) e botão bloqueado
     expect(feedbackMock.success).toHaveBeenCalledWith('Solicitação aceita.');
     expect(hostEl.querySelector('[data-testid="auth-forgot-success"]')?.textContent).toContain(
       'Solicitação aceita.',
     );
+    expect(hostEl.querySelector('[data-testid="auth-forgot-cooldown"]')?.textContent).toContain(
+      '30',
+    );
+    expect(
+      hostEl.querySelector<HTMLButtonElement>('[data-testid="auth-forgot-submit-btn"]')?.disabled,
+    ).toBe(true);
 
     hostEl
       .querySelector<HTMLButtonElement>('[data-testid="auth-forgot-have-temporary-btn"]')!

@@ -54,6 +54,7 @@
     "authForgotPasswordSubmit": "Enviar senha temporária",
     "authForgotPasswordSubmitting": "Enviando...",
     "authForgotPasswordSuccess": "Se o e-mail estiver cadastrado e a conta ativa, você receberá uma senha temporária em instantes.",
+    "authForgotPasswordWait": "Aguarde {{seconds}}s antes de solicitar novamente.",
     "authForgotPasswordHaveTemporary": "Já recebi a senha temporária",
     "authResetPasswordTitle": "Redefinir senha",
     "authResetPasswordSubtitle": "Informe a senha temporária recebida por e-mail e escolha uma nova senha.",

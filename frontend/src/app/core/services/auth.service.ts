@@ -1,6 +1,8 @@
 import { HttpBackend, HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
+import { Router } from '@angular/router';
 import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
+import { isAuthRequiredUrl } from '../guards/auth-required-routes';
 import {
   ActivateAccountRequest,
   ApiServiceResponse,
@@ -16,6 +18,7 @@ import {
   ResendActivationRequest,
   ResetPasswordWithTemporaryRequest,
 } from '../models';
+import { APP_ROUTE_COMMANDS } from '../routes';
 import { trimTrailingSlashes } from '../utils/url-path.helpers';
 import { API_BASE_URL } from './base-data.service';
 import { BaseStateService } from './base-state.service';
@@ -57,6 +60,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   private readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly storage = inject(StorageService);
   private readonly i18n = inject(I18nService);
+  private readonly router = inject(Router);
 
   readonly user = this.select('user');
   readonly accessToken = this.select('accessToken');
@@ -291,6 +295,19 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   private clearLocalSession(): void {
     this.storage.removeLocal(AUTH_SESSION_STORAGE_KEY);
     this.resetState(INITIAL_AUTH_STATE);
+    this.redirectAwayFromAuthRequiredRoutes();
+  }
+
+  /**
+   * Após encerrar a sessão, envia o usuário à home raiz quando estiver em rota autenticada
+   * (ex.: `/profile`), evitando permanecer em tela que exige login.
+   */
+  private redirectAwayFromAuthRequiredRoutes(): void {
+    if (!isAuthRequiredUrl(this.router.url)) {
+      return;
+    }
+
+    void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
   }
 
   private postPublicAction(

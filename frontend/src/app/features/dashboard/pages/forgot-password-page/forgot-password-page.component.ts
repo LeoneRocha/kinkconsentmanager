@@ -13,6 +13,7 @@ import { ForgotPasswordRequest } from '../../../../core/models';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES } from '../../../../core/routes';
 import { AuthService, I18nService, UiFeedbackHostService } from '../../../../core/services';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
+import { environment } from '../../../../../environments/environment';
 import { AuthForgotPasswordFormComponent } from '../../components';
 
 /**
@@ -35,7 +36,15 @@ export class ForgotPasswordPageComponent implements OnInit {
   protected readonly isAuthLoading = this.authService.isLoading;
   protected readonly authError = this.authService.errorMessage;
   protected readonly successMessage = signal<string | null>(null);
+  /** Segundos restantes do cooldown (0 = liberado). */
+  protected readonly cooldownRemainingSeconds = signal(0);
+
   private readonly requestedEmail = signal<string>('');
+  private cooldownTimer: ReturnType<typeof setInterval> | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => this.clearCooldownTimer());
+  }
 
   ngOnInit(): void {
     if (typeof document !== 'undefined') {
@@ -45,6 +54,10 @@ export class ForgotPasswordPageComponent implements OnInit {
   }
 
   protected handleSubmit(payload: ForgotPasswordRequest): void {
+    if (this.cooldownRemainingSeconds() > 0) {
+      return;
+    }
+
     this.successMessage.set(null);
     this.requestedEmail.set(payload.email);
     this.authService
@@ -55,6 +68,7 @@ export class ForgotPasswordPageComponent implements OnInit {
           const message = this.i18n.translateUi('authForgotPasswordSuccess');
           this.successMessage.set(message);
           this.feedback.success(message);
+          this.startCooldown();
         },
         error: () => undefined,
       });
@@ -77,5 +91,32 @@ export class ForgotPasswordPageComponent implements OnInit {
   protected goToDashboard(): void {
     this.authService.clearError();
     void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
+  }
+
+  private startCooldown(): void {
+    this.clearCooldownTimer();
+    const totalSeconds = Math.max(0, environment.authWait.passwordRecoveryCooldownSeconds);
+    if (totalSeconds <= 0) {
+      this.cooldownRemainingSeconds.set(0);
+      return;
+    }
+
+    this.cooldownRemainingSeconds.set(totalSeconds);
+    this.cooldownTimer = setInterval(() => {
+      const next = this.cooldownRemainingSeconds() - 1;
+      if (next <= 0) {
+        this.cooldownRemainingSeconds.set(0);
+        this.clearCooldownTimer();
+        return;
+      }
+      this.cooldownRemainingSeconds.set(next);
+    }, 1000);
+  }
+
+  private clearCooldownTimer(): void {
+    if (this.cooldownTimer !== null) {
+      clearInterval(this.cooldownTimer);
+      this.cooldownTimer = null;
+    }
   }
 }

@@ -90,6 +90,8 @@ public sealed class DependencyInjectionGraphTests
             passwordRecoveryOptions.PasswordChangedTemplateKey.Should().Be("kcm_PasswordChangedConfirmation");
             passwordRecoveryOptions.SupportEmail.Should().Be("support@kinkconsentmanager.local");
             sp.GetRequiredService<INotificationDispatchClient>().Should().BeOfType<NullNotificationDispatchClient>();
+            sp.GetRequiredService<SmartCoreHub.Core.SDK.Domain.Interfaces.Resilience.IResiliencePolicyConfig>()
+                .Should().NotBeNull();
             sp.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>().Should().NotBeNull();
         }
         finally

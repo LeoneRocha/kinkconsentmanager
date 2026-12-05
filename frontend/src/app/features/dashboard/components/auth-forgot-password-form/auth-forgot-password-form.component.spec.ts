@@ -19,6 +19,7 @@ describe('AuthForgotPasswordFormComponent', () => {
         authForgotPasswordSubtitle: 'Informe o e-mail.',
         authForgotPasswordSubmit: 'Enviar senha temporária',
         authForgotPasswordSubmitting: 'Enviando...',
+        authForgotPasswordWait: 'Aguarde {{seconds}}s antes de solicitar novamente.',
         authForgotPasswordHaveTemporary: 'Já recebi a senha temporária',
         authAccessEmailLabel: 'E-mail de acesso',
         authAccessEmailPlaceholder: 'voce@exemplo.com',
@@ -128,5 +129,34 @@ describe('AuthForgotPasswordFormComponent', () => {
     expect(submitSpy).not.toHaveBeenCalled();
     expect(submitBtn.disabled).toBe(true);
     expect(submitBtn.getAttribute('title')).toBe('Enviando...');
+  });
+
+  // Cenário: Cooldown ativo após envio bem-sucedido.
+  // Objetivo: Exibir countdown, desabilitar submit e bloquear nova emissão.
+  it('should show cooldown timer and block resubmit while countdown is active', async () => {
+    fixture.componentRef.setInput('successMessage', 'Solicitação aceita.');
+    fixture.componentRef.setInput('cooldownRemainingSeconds', 29);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const submitSpy = jest.spyOn(component.submitted, 'emit');
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const emailInput = hostEl.querySelector<HTMLInputElement>('#kcm-forgot-email')!;
+    emailInput.value = 'user@example.com';
+    emailInput.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    const cooldown = hostEl.querySelector('[data-testid="auth-forgot-cooldown"]');
+    expect(cooldown?.textContent).toContain('29');
+    expect(cooldown?.textContent).toContain('Aguarde');
+
+    const submitBtn = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="auth-forgot-submit-btn"]',
+    )!;
+    expect(submitBtn.disabled).toBe(true);
+    expect(submitBtn.textContent).toContain('29s');
+
+    hostEl.querySelector('form')!.dispatchEvent(new Event('submit'));
+    expect(submitSpy).not.toHaveBeenCalled();
   });
 });
