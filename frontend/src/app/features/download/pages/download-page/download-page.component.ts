@@ -66,13 +66,13 @@ export class DownloadPageComponent {
 
   protected speechForOptions(): string {
     return this.join(
-      this.t('downloadIosLabel'),
-      this.t('downloadComingSoon'),
-      this.t('downloadAndroidLabel'),
-      this.t('downloadComingSoon'),
       this.t('downloadCompatLabel'),
       this.t('downloadCompatMeta'),
       this.t('downloadCompatBody'),
+      this.t('downloadAndroidLabel'),
+      this.t('downloadComingSoon'),
+      this.t('downloadIosLabel'),
+      this.t('downloadComingSoon'),
     );
   }
 

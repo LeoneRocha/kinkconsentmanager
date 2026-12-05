@@ -73,9 +73,17 @@ describe('DownloadPageComponent', () => {
     fixture.detectChanges();
   });
 
-  it('should render iOS/Android as coming soon and Chrome install CTA', () => {
+  it('should render Chrome install first, then Android/iOS as coming soon', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="download-page"]')).not.toBeNull();
+    const optionTestIds = Array.from(
+      el.querySelectorAll('.download-page__options [data-testid]'),
+    ).map((node) => node.getAttribute('data-testid'));
+    expect(optionTestIds).toEqual([
+      'download-chrome-install',
+      'download-android-soon',
+      'download-ios-soon',
+    ]);
     expect(
       el.querySelector<HTMLButtonElement>('[data-testid="download-ios-soon"]')?.disabled,
     ).toBe(true);

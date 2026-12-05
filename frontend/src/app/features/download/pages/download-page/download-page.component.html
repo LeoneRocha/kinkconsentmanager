@@ -47,68 +47,6 @@
     </div>
 
     <ul class="download-page__options" [attr.aria-labelledby]="'download-options-label'">
-      <li class="download-option download-option--soon">
-        <button
-          type="button"
-          class="download-option__btn"
-          disabled
-          data-testid="download-ios-soon"
-          [attr.title]="
-            ('downloadIosLabel' | schemaTranslate: 'ui') +
-            ' — ' +
-            ('downloadComingSoon' | schemaTranslate: 'ui')
-          "
-          [attr.aria-label]="
-            ('downloadIosLabel' | schemaTranslate: 'ui') +
-            ' — ' +
-            ('downloadComingSoon' | schemaTranslate: 'ui')
-          "
-        >
-          <span class="download-option__icon" aria-hidden="true">
-            <i class="fa-brands fa-apple"></i>
-          </span>
-          <span class="download-option__copy">
-            <span class="download-option__label">{{
-              'downloadIosLabel' | schemaTranslate: 'ui'
-            }}</span>
-            <span class="download-option__meta">{{
-              'downloadComingSoon' | schemaTranslate: 'ui'
-            }}</span>
-          </span>
-        </button>
-      </li>
-
-      <li class="download-option download-option--soon">
-        <button
-          type="button"
-          class="download-option__btn"
-          disabled
-          data-testid="download-android-soon"
-          [attr.title]="
-            ('downloadAndroidLabel' | schemaTranslate: 'ui') +
-            ' — ' +
-            ('downloadComingSoon' | schemaTranslate: 'ui')
-          "
-          [attr.aria-label]="
-            ('downloadAndroidLabel' | schemaTranslate: 'ui') +
-            ' — ' +
-            ('downloadComingSoon' | schemaTranslate: 'ui')
-          "
-        >
-          <span class="download-option__icon" aria-hidden="true">
-            <i class="fa-brands fa-google-play"></i>
-          </span>
-          <span class="download-option__copy">
-            <span class="download-option__label">{{
-              'downloadAndroidLabel' | schemaTranslate: 'ui'
-            }}</span>
-            <span class="download-option__meta">{{
-              'downloadComingSoon' | schemaTranslate: 'ui'
-            }}</span>
-          </span>
-        </button>
-      </li>
-
       <li class="download-option download-option--primary">
         <button
           type="button"
@@ -143,6 +81,68 @@
         >
           {{ 'downloadCompatBody' | schemaTranslate: 'ui' }}
         </p>
+      </li>
+
+      <li class="download-option download-option--soon">
+        <button
+          type="button"
+          class="download-option__btn"
+          disabled
+          data-testid="download-android-soon"
+          [attr.title]="
+            ('downloadAndroidLabel' | schemaTranslate: 'ui') +
+            ' — ' +
+            ('downloadComingSoon' | schemaTranslate: 'ui')
+          "
+          [attr.aria-label]="
+            ('downloadAndroidLabel' | schemaTranslate: 'ui') +
+            ' — ' +
+            ('downloadComingSoon' | schemaTranslate: 'ui')
+          "
+        >
+          <span class="download-option__icon" aria-hidden="true">
+            <i class="fa-brands fa-google-play"></i>
+          </span>
+          <span class="download-option__copy">
+            <span class="download-option__label">{{
+              'downloadAndroidLabel' | schemaTranslate: 'ui'
+            }}</span>
+            <span class="download-option__meta">{{
+              'downloadComingSoon' | schemaTranslate: 'ui'
+            }}</span>
+          </span>
+        </button>
+      </li>
+
+      <li class="download-option download-option--soon">
+        <button
+          type="button"
+          class="download-option__btn"
+          disabled
+          data-testid="download-ios-soon"
+          [attr.title]="
+            ('downloadIosLabel' | schemaTranslate: 'ui') +
+            ' — ' +
+            ('downloadComingSoon' | schemaTranslate: 'ui')
+          "
+          [attr.aria-label]="
+            ('downloadIosLabel' | schemaTranslate: 'ui') +
+            ' — ' +
+            ('downloadComingSoon' | schemaTranslate: 'ui')
+          "
+        >
+          <span class="download-option__icon" aria-hidden="true">
+            <i class="fa-brands fa-apple"></i>
+          </span>
+          <span class="download-option__copy">
+            <span class="download-option__label">{{
+              'downloadIosLabel' | schemaTranslate: 'ui'
+            }}</span>
+            <span class="download-option__meta">{{
+              'downloadComingSoon' | schemaTranslate: 'ui'
+            }}</span>
+          </span>
+        </button>
       </li>
     </ul>
   </div>
