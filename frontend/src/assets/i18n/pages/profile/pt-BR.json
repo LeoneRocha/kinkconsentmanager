@@ -83,9 +83,6 @@
     "loadingLabel": "Carregando perfil…",
     "accountSecurityTitle": "Segurança da conta",
     "accountSecurityHint": "Gerencie sua senha ou solicite a exclusão definitiva da sua conta (LGPD).",
-    "changePasswordButton": "Alterar senha",
-    "deleteAccountButton": "Apagar conta",
-    "accountActionsComingSoon": "Essas ações estarão disponíveis em breve.",
     "account": {
       "changePassword": {
         "title": "Alterar senha",

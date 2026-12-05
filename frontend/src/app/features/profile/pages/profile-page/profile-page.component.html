@@ -16,269 +16,271 @@
     >
       {{ 'loadingLabel' | schemaTranslate: 'profile' }}
     </p>
-  } @else if (loadError(); as error) {
-    <p class="profile-page__error" role="alert" [attr.title]="error">{{ error }}</p>
   } @else {
-    @if (!profileMeta()) {
-      <p class="profile-page__hint" [attr.title]="'emptyStateHint' | schemaTranslate: 'profile'">
-        {{ 'emptyStateHint' | schemaTranslate: 'profile' }}
-      </p>
-    }
-
-    <form class="profile-page__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-      <fieldset class="profile-page__section">
-        <legend [attr.title]="'displayNameLabel' | schemaTranslate: 'profile'">
-          {{ 'displayNameLabel' | schemaTranslate: 'profile' }}
-        </legend>
-        <p class="profile-page__hint" [attr.title]="'displayNameHint' | schemaTranslate: 'profile'">
-          {{ 'displayNameHint' | schemaTranslate: 'profile' }}
-        </p>
-        <input
-          type="text"
-          formControlName="displayName"
-          maxlength="80"
-          [attr.title]="'displayNameLabel' | schemaTranslate: 'profile'"
-          [attr.placeholder]="'displayNamePlaceholder' | schemaTranslate: 'profile'"
-          data-testid="profile-display-name"
-        />
-      </fieldset>
-
-      <fieldset class="profile-page__section">
-        <legend [attr.title]="'rolesLabel' | schemaTranslate: 'profile'">
-          {{ 'rolesLabel' | schemaTranslate: 'profile' }}
-        </legend>
-        <p class="profile-page__hint" [attr.title]="'rolesHint' | schemaTranslate: 'profile'">
-          {{ 'rolesHint' | schemaTranslate: 'profile' }}
-        </p>
-        <div class="profile-page__chips">
-          @for (roleId of roleIds; track roleId) {
-            <label class="profile-page__chip" [attr.title]="roleLabel(roleId)">
-              <input
-                type="checkbox"
-                [checked]="isRoleSelected(roleId)"
-                (change)="toggleRole(roleId, $any($event.target).checked)"
-                [attr.title]="roleLabel(roleId)"
-              />
-              <span>{{ roleLabel(roleId) }}</span>
-            </label>
-          }
-        </div>
-      </fieldset>
-
-      <fieldset class="profile-page__section">
-        <legend [attr.title]="'painToleranceLabel' | schemaTranslate: 'profile'">
-          {{ 'painToleranceLabel' | schemaTranslate: 'profile' }}
-        </legend>
-        <select
-          formControlName="painTolerance"
-          data-testid="profile-pain-tolerance"
-          [attr.title]="'painToleranceLabel' | schemaTranslate: 'profile'"
-        >
-          @for (id of painTolerances; track id) {
-            <option [value]="id">{{ 'painTolerance.' + id | schemaTranslate: 'profile' }}</option>
-          }
-        </select>
-      </fieldset>
-
-      <fieldset class="profile-page__section">
-        <legend [attr.title]="'theoreticalExperienceLabel' | schemaTranslate: 'profile'">
-          {{ 'theoreticalExperienceLabel' | schemaTranslate: 'profile' }}
-        </legend>
-        <select
-          formControlName="theoreticalExperience"
-          [attr.title]="'theoreticalExperienceLabel' | schemaTranslate: 'profile'"
-        >
-          @for (id of experienceLevels; track id) {
-            <option [value]="id">
-              {{ 'experienceLevels.' + id | schemaTranslate: 'profile' }}
-            </option>
-          }
-        </select>
-        @if (isTheoreticalCustom()) {
-          <label class="profile-page__years">
-            <span [attr.title]="'experienceYearsLabel' | schemaTranslate: 'profile'">{{
-              'experienceYearsLabel' | schemaTranslate: 'profile'
-            }}</span>
-            <input
-              type="number"
-              min="0"
-              max="99"
-              formControlName="theoreticalExperienceYears"
-              [attr.title]="'experienceYearsLabel' | schemaTranslate: 'profile'"
-              [attr.placeholder]="'experienceYearsPlaceholder' | schemaTranslate: 'profile'"
-              data-testid="profile-theoretical-years"
-            />
-          </label>
-        }
-      </fieldset>
-
-      <fieldset class="profile-page__section">
-        <legend [attr.title]="'practicalExperienceLabel' | schemaTranslate: 'profile'">
-          {{ 'practicalExperienceLabel' | schemaTranslate: 'profile' }}
-        </legend>
-        <select
-          formControlName="practicalExperience"
-          [attr.title]="'practicalExperienceLabel' | schemaTranslate: 'profile'"
-        >
-          @for (id of experienceLevels; track id) {
-            <option [value]="id">
-              {{ 'experienceLevels.' + id | schemaTranslate: 'profile' }}
-            </option>
-          }
-        </select>
-        @if (isPracticalCustom()) {
-          <label class="profile-page__years">
-            <span [attr.title]="'experienceYearsLabel' | schemaTranslate: 'profile'">{{
-              'experienceYearsLabel' | schemaTranslate: 'profile'
-            }}</span>
-            <input
-              type="number"
-              min="0"
-              max="99"
-              formControlName="practicalExperienceYears"
-              [attr.title]="'experienceYearsLabel' | schemaTranslate: 'profile'"
-              [attr.placeholder]="'experienceYearsPlaceholder' | schemaTranslate: 'profile'"
-              data-testid="profile-practical-years"
-            />
-          </label>
-        }
-      </fieldset>
-
-      <fieldset class="profile-page__section">
-        <legend [attr.title]="'relationshipTypesLabel' | schemaTranslate: 'profile'">
-          {{ 'relationshipTypesLabel' | schemaTranslate: 'profile' }}
-        </legend>
-        <div class="profile-page__chips">
-          @for (kind of relationshipKinds; track kind) {
-            <label
-              class="profile-page__chip"
-              [attr.title]="'relationshipTypes.' + kind | schemaTranslate: 'profile'"
-            >
-              <input
-                type="checkbox"
-                [checked]="isRelationshipSelected(kind)"
-                (change)="toggleRelationshipKind(kind, $any($event.target).checked)"
-                [attr.title]="'relationshipTypes.' + kind | schemaTranslate: 'profile'"
-              />
-              <span>{{ 'relationshipTypes.' + kind | schemaTranslate: 'profile' }}</span>
-            </label>
-          }
-        </div>
-        @if (hasRelationshipCustom()) {
-          <label class="profile-page__custom">
-            <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">{{
-              'customTextLabel' | schemaTranslate: 'profile'
-            }}</span>
-            <input
-              type="text"
-              maxlength="80"
-              formControlName="relationshipCustomText"
-              [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
-              [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
-              data-testid="profile-relationship-custom"
-            />
-          </label>
-        }
-      </fieldset>
-
-      <fieldset class="profile-page__section">
-        <legend [attr.title]="'locationsLabel' | schemaTranslate: 'profile'">
-          {{ 'locationsLabel' | schemaTranslate: 'profile' }}
-        </legend>
-        <div class="profile-page__chips">
-          @for (kind of locationKinds; track kind) {
-            <label
-              class="profile-page__chip"
-              [attr.title]="'locations.' + kind | schemaTranslate: 'profile'"
-            >
-              <input
-                type="checkbox"
-                [checked]="isLocationSelected(kind)"
-                (change)="toggleLocationKind(kind, $any($event.target).checked)"
-                [attr.title]="'locations.' + kind | schemaTranslate: 'profile'"
-              />
-              <span>{{ 'locations.' + kind | schemaTranslate: 'profile' }}</span>
-            </label>
-          }
-        </div>
-        @if (hasLocationCustom()) {
-          <label class="profile-page__custom">
-            <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">{{
-              'customTextLabel' | schemaTranslate: 'profile'
-            }}</span>
-            <input
-              type="text"
-              maxlength="80"
-              formControlName="locationCustomText"
-              [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
-              [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
-              data-testid="profile-location-custom"
-            />
-          </label>
-        }
-      </fieldset>
-
-      <fieldset class="profile-page__section">
-        <legend [attr.title]="'interestCategoriesLabel' | schemaTranslate: 'profile'">
-          {{ 'interestCategoriesLabel' | schemaTranslate: 'profile' }}
-        </legend>
-        <div class="profile-page__chips">
-          @for (kind of interestKinds; track kind) {
-            <label
-              class="profile-page__chip"
-              [attr.title]="'interestCategories.' + kind | schemaTranslate: 'profile'"
-            >
-              <input
-                type="checkbox"
-                [checked]="isInterestSelected(kind)"
-                (change)="toggleInterestKind(kind, $any($event.target).checked)"
-                [attr.title]="'interestCategories.' + kind | schemaTranslate: 'profile'"
-              />
-              <span>{{ 'interestCategories.' + kind | schemaTranslate: 'profile' }}</span>
-            </label>
-          }
-        </div>
-        @if (hasInterestCustom()) {
-          <label class="profile-page__custom">
-            <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">{{
-              'customTextLabel' | schemaTranslate: 'profile'
-            }}</span>
-            <input
-              type="text"
-              maxlength="80"
-              formControlName="interestCustomText"
-              [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
-              [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
-              data-testid="profile-interest-custom"
-            />
-          </label>
-        }
-      </fieldset>
-
-      @if (profileMeta(); as meta) {
-        <p class="profile-page__meta">
-          <span [attr.title]="'accountKindLabel' | schemaTranslate: 'profile'"
-            >{{ 'accountKindLabel' | schemaTranslate: 'profile' }}: {{ meta.accountKind }}</span
-          >
-          ·
-          <span [attr.title]="'planTierLabel' | schemaTranslate: 'profile'"
-            >{{ 'planTierLabel' | schemaTranslate: 'profile' }}: {{ meta.planTier }}</span
-          >
+    @if (loadError(); as error) {
+      <p class="profile-page__error" role="alert" [attr.title]="error">{{ error }}</p>
+    } @else {
+      @if (!profileMeta()) {
+        <p class="profile-page__hint" [attr.title]="'emptyStateHint' | schemaTranslate: 'profile'">
+          {{ 'emptyStateHint' | schemaTranslate: 'profile' }}
         </p>
       }
 
-      <div class="profile-page__actions">
-        <button
-          type="submit"
-          class="profile-page__save"
-          [disabled]="isSaving()"
-          data-testid="profile-save"
-          [attr.title]="(isSaving() ? 'savingButton' : 'saveButton') | schemaTranslate: 'profile'"
-        >
-          {{ (isSaving() ? 'savingButton' : 'saveButton') | schemaTranslate: 'profile' }}
-        </button>
-      </div>
-    </form>
+      <form class="profile-page__form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+        <fieldset class="profile-page__section">
+          <legend [attr.title]="'displayNameLabel' | schemaTranslate: 'profile'">
+            {{ 'displayNameLabel' | schemaTranslate: 'profile' }}
+          </legend>
+          <p class="profile-page__hint" [attr.title]="'displayNameHint' | schemaTranslate: 'profile'">
+            {{ 'displayNameHint' | schemaTranslate: 'profile' }}
+          </p>
+          <input
+            type="text"
+            formControlName="displayName"
+            maxlength="80"
+            [attr.title]="'displayNameLabel' | schemaTranslate: 'profile'"
+            [attr.placeholder]="'displayNamePlaceholder' | schemaTranslate: 'profile'"
+            data-testid="profile-display-name"
+          />
+        </fieldset>
+
+        <fieldset class="profile-page__section">
+          <legend [attr.title]="'rolesLabel' | schemaTranslate: 'profile'">
+            {{ 'rolesLabel' | schemaTranslate: 'profile' }}
+          </legend>
+          <p class="profile-page__hint" [attr.title]="'rolesHint' | schemaTranslate: 'profile'">
+            {{ 'rolesHint' | schemaTranslate: 'profile' }}
+          </p>
+          <div class="profile-page__chips">
+            @for (roleId of roleIds; track roleId) {
+              <label class="profile-page__chip" [attr.title]="roleLabel(roleId)">
+                <input
+                  type="checkbox"
+                  [checked]="isRoleSelected(roleId)"
+                  (change)="toggleRole(roleId, $any($event.target).checked)"
+                  [attr.title]="roleLabel(roleId)"
+                />
+                <span>{{ roleLabel(roleId) }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="profile-page__section">
+          <legend [attr.title]="'painToleranceLabel' | schemaTranslate: 'profile'">
+            {{ 'painToleranceLabel' | schemaTranslate: 'profile' }}
+          </legend>
+          <select
+            formControlName="painTolerance"
+            data-testid="profile-pain-tolerance"
+            [attr.title]="'painToleranceLabel' | schemaTranslate: 'profile'"
+          >
+            @for (id of painTolerances; track id) {
+              <option [value]="id">{{ 'painTolerance.' + id | schemaTranslate: 'profile' }}</option>
+            }
+          </select>
+        </fieldset>
+
+        <fieldset class="profile-page__section">
+          <legend [attr.title]="'theoreticalExperienceLabel' | schemaTranslate: 'profile'">
+            {{ 'theoreticalExperienceLabel' | schemaTranslate: 'profile' }}
+          </legend>
+          <select
+            formControlName="theoreticalExperience"
+            [attr.title]="'theoreticalExperienceLabel' | schemaTranslate: 'profile'"
+          >
+            @for (id of experienceLevels; track id) {
+              <option [value]="id">
+                {{ 'experienceLevels.' + id | schemaTranslate: 'profile' }}
+              </option>
+            }
+          </select>
+          @if (isTheoreticalCustom()) {
+            <label class="profile-page__years">
+              <span [attr.title]="'experienceYearsLabel' | schemaTranslate: 'profile'">{{
+                'experienceYearsLabel' | schemaTranslate: 'profile'
+              }}</span>
+              <input
+                type="number"
+                min="0"
+                max="99"
+                formControlName="theoreticalExperienceYears"
+                [attr.title]="'experienceYearsLabel' | schemaTranslate: 'profile'"
+                [attr.placeholder]="'experienceYearsPlaceholder' | schemaTranslate: 'profile'"
+                data-testid="profile-theoretical-years"
+              />
+            </label>
+          }
+        </fieldset>
+
+        <fieldset class="profile-page__section">
+          <legend [attr.title]="'practicalExperienceLabel' | schemaTranslate: 'profile'">
+            {{ 'practicalExperienceLabel' | schemaTranslate: 'profile' }}
+          </legend>
+          <select
+            formControlName="practicalExperience"
+            [attr.title]="'practicalExperienceLabel' | schemaTranslate: 'profile'"
+          >
+            @for (id of experienceLevels; track id) {
+              <option [value]="id">
+                {{ 'experienceLevels.' + id | schemaTranslate: 'profile' }}
+              </option>
+            }
+          </select>
+          @if (isPracticalCustom()) {
+            <label class="profile-page__years">
+              <span [attr.title]="'experienceYearsLabel' | schemaTranslate: 'profile'">{{
+                'experienceYearsLabel' | schemaTranslate: 'profile'
+              }}</span>
+              <input
+                type="number"
+                min="0"
+                max="99"
+                formControlName="practicalExperienceYears"
+                [attr.title]="'experienceYearsLabel' | schemaTranslate: 'profile'"
+                [attr.placeholder]="'experienceYearsPlaceholder' | schemaTranslate: 'profile'"
+                data-testid="profile-practical-years"
+              />
+            </label>
+          }
+        </fieldset>
+
+        <fieldset class="profile-page__section">
+          <legend [attr.title]="'relationshipTypesLabel' | schemaTranslate: 'profile'">
+            {{ 'relationshipTypesLabel' | schemaTranslate: 'profile' }}
+          </legend>
+          <div class="profile-page__chips">
+            @for (kind of relationshipKinds; track kind) {
+              <label
+                class="profile-page__chip"
+                [attr.title]="'relationshipTypes.' + kind | schemaTranslate: 'profile'"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isRelationshipSelected(kind)"
+                  (change)="toggleRelationshipKind(kind, $any($event.target).checked)"
+                  [attr.title]="'relationshipTypes.' + kind | schemaTranslate: 'profile'"
+                />
+                <span>{{ 'relationshipTypes.' + kind | schemaTranslate: 'profile' }}</span>
+              </label>
+            }
+          </div>
+          @if (hasRelationshipCustom()) {
+            <label class="profile-page__custom">
+              <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">{{
+                'customTextLabel' | schemaTranslate: 'profile'
+              }}</span>
+              <input
+                type="text"
+                maxlength="80"
+                formControlName="relationshipCustomText"
+                [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
+                [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
+                data-testid="profile-relationship-custom"
+              />
+            </label>
+          }
+        </fieldset>
+
+        <fieldset class="profile-page__section">
+          <legend [attr.title]="'locationsLabel' | schemaTranslate: 'profile'">
+            {{ 'locationsLabel' | schemaTranslate: 'profile' }}
+          </legend>
+          <div class="profile-page__chips">
+            @for (kind of locationKinds; track kind) {
+              <label
+                class="profile-page__chip"
+                [attr.title]="'locations.' + kind | schemaTranslate: 'profile'"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isLocationSelected(kind)"
+                  (change)="toggleLocationKind(kind, $any($event.target).checked)"
+                  [attr.title]="'locations.' + kind | schemaTranslate: 'profile'"
+                />
+                <span>{{ 'locations.' + kind | schemaTranslate: 'profile' }}</span>
+              </label>
+            }
+          </div>
+          @if (hasLocationCustom()) {
+            <label class="profile-page__custom">
+              <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">{{
+                'customTextLabel' | schemaTranslate: 'profile'
+              }}</span>
+              <input
+                type="text"
+                maxlength="80"
+                formControlName="locationCustomText"
+                [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
+                [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
+                data-testid="profile-location-custom"
+              />
+            </label>
+          }
+        </fieldset>
+
+        <fieldset class="profile-page__section">
+          <legend [attr.title]="'interestCategoriesLabel' | schemaTranslate: 'profile'">
+            {{ 'interestCategoriesLabel' | schemaTranslate: 'profile' }}
+          </legend>
+          <div class="profile-page__chips">
+            @for (kind of interestKinds; track kind) {
+              <label
+                class="profile-page__chip"
+                [attr.title]="'interestCategories.' + kind | schemaTranslate: 'profile'"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isInterestSelected(kind)"
+                  (change)="toggleInterestKind(kind, $any($event.target).checked)"
+                  [attr.title]="'interestCategories.' + kind | schemaTranslate: 'profile'"
+                />
+                <span>{{ 'interestCategories.' + kind | schemaTranslate: 'profile' }}</span>
+              </label>
+            }
+          </div>
+          @if (hasInterestCustom()) {
+            <label class="profile-page__custom">
+              <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">{{
+                'customTextLabel' | schemaTranslate: 'profile'
+              }}</span>
+              <input
+                type="text"
+                maxlength="80"
+                formControlName="interestCustomText"
+                [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
+                [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
+                data-testid="profile-interest-custom"
+              />
+            </label>
+          }
+        </fieldset>
+
+        @if (profileMeta(); as meta) {
+          <p class="profile-page__meta">
+            <span [attr.title]="'accountKindLabel' | schemaTranslate: 'profile'"
+              >{{ 'accountKindLabel' | schemaTranslate: 'profile' }}: {{ meta.accountKind }}</span
+            >
+            ·
+            <span [attr.title]="'planTierLabel' | schemaTranslate: 'profile'"
+              >{{ 'planTierLabel' | schemaTranslate: 'profile' }}: {{ meta.planTier }}</span
+            >
+          </p>
+        }
+
+        <div class="profile-page__actions">
+          <button
+            type="submit"
+            class="profile-page__save"
+            [disabled]="isSaving()"
+            data-testid="profile-save"
+            [attr.title]="(isSaving() ? 'savingButton' : 'saveButton') | schemaTranslate: 'profile'"
+          >
+            {{ (isSaving() ? 'savingButton' : 'saveButton') | schemaTranslate: 'profile' }}
+          </button>
+        </div>
+      </form>
+    }
 
     <section
       class="profile-page__account"

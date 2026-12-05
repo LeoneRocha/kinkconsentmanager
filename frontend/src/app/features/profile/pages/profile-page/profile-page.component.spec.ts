@@ -3,7 +3,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { UserProfileDto } from '../../../../core/models';
 import { API_BASE_URL, ProfileApiService, UiFeedbackHostService } from '../../../../core/services';
 import { ProfilePageComponent } from './profile-page.component';
@@ -78,6 +78,7 @@ describe('ProfilePageComponent', () => {
         savingButton: 'Saving',
         emptyStateHint: 'Empty',
         saveSuccess: 'Saved',
+        loadError: 'Could not load your profile.',
         validationDisplayName: 'Name required',
         validationRoles: 'Roles required',
         accountKindLabel: 'Account',
@@ -131,6 +132,23 @@ describe('ProfilePageComponent', () => {
     expect(el.querySelector('[data-testid="change-password-panel"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="delete-account-panel"]')).not.toBeNull();
     expect(el.textContent).toContain('Your profile');
+  });
+
+  it('should keep account security panels available when profile load fails', async () => {
+    // Cenário: GET /profile falha, mas o usuário autenticado ainda precisa alterar senha / apagar conta (LGPD).
+    // Objetivo: Garantir que a seção de segurança da conta não dependa do sucesso do formulário de preferências.
+    profileApi.getProfile.mockReturnValue(throwError(() => new Error('profile unavailable')));
+    const fixture = TestBed.createComponent(ProfilePageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="profile-display-name"]')).toBeNull();
+    expect(el.querySelector('[data-testid="profile-account-security"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="change-password-panel"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="delete-account-panel"]')).not.toBeNull();
+    expect(el.textContent).toContain('Could not load your profile.');
   });
 
   it('should call upsert on save', async () => {

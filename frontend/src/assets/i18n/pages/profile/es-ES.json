@@ -83,9 +83,6 @@
     "loadingLabel": "Cargando perfil…",
     "accountSecurityTitle": "Seguridad de la cuenta",
     "accountSecurityHint": "Gestiona tu contraseña o solicita la eliminación permanente de tu cuenta y datos personales.",
-    "changePasswordButton": "Cambiar contraseña",
-    "deleteAccountButton": "Borrar cuenta",
-    "accountActionsComingSoon": "Estas acciones estarán disponibles pronto.",
     "account": {
       "changePassword": {
         "title": "Cambiar contraseña",
