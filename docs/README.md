@@ -74,7 +74,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 
 ### 5. Idiomas, Temas e Acessibilidade
 
-- **3 idiomas suportados:** português (Brasil), inglês (EUA) e espanhol (Espanha), com detecção automática no primeiro acesso. Qualquer preferência `pt` / `pt-*` do navegador resolve para `pt-BR`; `en` / `en-*` para `en-US`; `es` / `es-*` para `es-ES`.
+- **3 idiomas suportados por enquanto:** português (Brasil), inglês (EUA) e espanhol (Espanha), com detecção automática no primeiro acesso. Qualquer preferência `pt` / `pt-*` do navegador resolve para `pt-BR`; `en` / `en-*` para `en-US`; `es` / `es-*` para `es-ES`. Outras culturas não têm revisão humana e foram removidas do produto.
 - **3 temas visuais:** *Sóbrio*, *Claro Vermelho* e *Escuro Vermelho*, com sugestão inicial alinhada ao tema do sistema operacional.
 - **Acessibilidade audiovisual:** leitura em voz alta por foco, legendas visuais ao vivo, modo de alto contraste, ajuste de tamanho de fonte e redução de animações.
 

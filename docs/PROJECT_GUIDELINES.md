@@ -130,7 +130,7 @@ kinkconsentmanager/
 | Linguagem & Reatividade | TypeScript `~6.0.2` (`strict: true`, `strictTemplates: true`), RxJS `~7.8.0`, `tslib` `^2.8.1` |
 | Design System & UI | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome** `^7.3.1` (`fontawesome-free`, `free-solid-svg-icons`, `free-brands-svg-icons`), `@popperjs/core` `^2.11.8`, `sweetalert2` `^11.26.26`, fonte `Nunito` |
 | Telemetria & Monitoramento | `@microsoft/applicationinsights-web` (lazy-loaded via `TelemetryService` / `TelemetryErrorHandler`, Zero-Knowledge: apenas `AppPageViews`, `AppEvents`, `AppMetrics` e exceções sanitizadas, sem respostas/notas) |
-| Internacionalização | `@ngx-translate/core` `^18.1.0`, `@ngx-translate/http-loader` `^18.1.0` (`pt-BR`, `en-US`, `es-ES`) |
+| Internacionalização | `@ngx-translate/core` `^18.1.0`, `@ngx-translate/http-loader` `^18.1.0` — **somente** `pt-BR`, `en-US`, `es-ES` por enquanto |
 | Exportação & Impressão Client-Side | `html-to-image` `^1.11.13`, `pdfmake` `^0.3.15`, `@types/pdfmake` `^0.3.5`, `@media print` (`window.print()`) |
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |
@@ -142,7 +142,7 @@ kinkconsentmanager/
 | Módulo / Recurso | Status | Onde Vive |
 | ---------------- | ------ | --------- |
 | Painel Inicial, Seleção de Modo, Checklist Interativo (6 escalas + `not_applicable`, `participantRoles`/`groupId`, 4 modos), Acessibilidade & 3 Temas | **Entregue (V1)** | `frontend/src/app/features/{dashboard,checklist}/` |
-| Persistência Local Criptografada (Web Crypto AES-GCM), Autosave, Autodetecção Tema/Idioma e i18n (9 culturas + `groups/` + `questions/`) | **Entregue (V1)** | `frontend/src/app/core/services/` |
+| Persistência Local Criptografada (Web Crypto AES-GCM), Autosave, Autodetecção Tema/Idioma e i18n (**3 culturas por enquanto:** `pt-BR`, `en-US`, `es-ES` + `groups/` + `questions/`) | **Entregue (V1)** | `frontend/src/app/core/services/` |
 | Exportação & Impressão Client-Side (Prévia Moderna/Clássica, PNG, PDF `pdfmake`, XLSX OOXML, Imprimir `@media print`, JSON import/export, CSV BOM) | **Entregue (V1)** | `frontend/src/app/features/export/` |
 | Abstração Genérica CRUD (`BaseDataService`, `BaseCrudService`, `BaseCrudRepository`) | **Entregue (V1)** | `frontend/src/app/core/{repositories,services}/` |
 | Backend REST Auth + Sync criptografado + Share público + Cache Memory | **Entregue (V2)** | `backend/` · [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) |

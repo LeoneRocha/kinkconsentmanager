@@ -98,7 +98,7 @@ frontend/src/app/
 
 ### 3.3 Diretórios de tradução
 
-Culturas de interface: `pt-BR`, `en-US`, `es-ES`. Cada pasta abaixo contém um `{cultura}.json` por idioma. O inglês invariante do backend fica no `.resx` sem sufixo de cultura.
+Culturas de interface **por enquanto:** `pt-BR`, `en-US`, `es-ES` (sem revisão humana para outros idiomas). Cada pasta abaixo contém um `{cultura}.json` por idioma. O inglês invariante do backend fica no `.resx` sem sufixo de cultura.
 
 ```text
 frontend/src/assets/i18n/
@@ -421,7 +421,7 @@ O corpo salvo na nuvem vai comprimido (Zstd) e cifrado (AES-GCM). O e-mail de at
 
 ### 11.4 Idioma, tema, ajuda e privacidade
 
-- **Idioma:** `pt-BR`, `en-US`, `es-ES`, com detecção do navegador e a mesma lista na API. Preferências `pt` / `pt-*` resolvem para `pt-BR`; `en` / `en-*` para `en-US`; `es` / `es-*` para `es-ES`.
+- **Idioma (por enquanto):** `pt-BR`, `en-US`, `es-ES`, com detecção do navegador e a mesma lista na API. Preferências `pt` / `pt-*` resolvem para `pt-BR`; `en` / `en-*` para `en-US`; `es` / `es-*` para `es-ES`.
 - **Tema:** Sóbrio, Claro Vermelho e Escuro Vermelho, com palpite inicial por `prefers-color-scheme`.
 - **Acessibilidade:** leitura ao focar, legendas, alto contraste, tamanho de fonte e menos animação.
 - **Informação:** `/help` e `/privacy`.

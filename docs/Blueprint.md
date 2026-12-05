@@ -11,13 +11,13 @@ Aplicação web responsiva (*mobile-first*, largura `100%` em mobile e `90%` em 
 ### Referências de UX e Domínio
 * **KinkSheet (`kinksheet.com`) & BDSM-Limits (`bdsm-limits.com`):** Foco absoluto em privacidade local (nenhum dado íntimo enviado a servidores na V1), categorização limpa e escalas visuais intuitivas.
 * **Goctionni KinkList v1 / v2 (`Goctionni/KinkList` & `kinklist-v2`):** Perspectiva **Dual-Role** (*Dar* vs. *Receber*) configurável por grupo ou item e folha compacta em múltiplas colunas (**Modo Clássico**).
-* **AdhesiveCheese KinkList & KinkListBR (`herrkrieg/KinkListBR`):** Terminologia fiel ao contexto brasileiro (`pt-BR`) combinada com suporte bilíngue imediato (`en-US`).
+* **AdhesiveCheese KinkList & KinkListBR (`herrkrieg/KinkListBR`):** Terminologia fiel ao contexto brasileiro (`pt-BR`) combinada com suporte imediato a inglês americano (`en-US`) e espanhol (`es-ES`).
 
 ### Escopo Entregue (V1 Frontend + V2 Backend) vs. Roadmap Futuro
 * **Incluído na V1 (Entregue):**
   * Painel Inicial (`/dashboard`) e rotas modulares carregadas sob demanda (`core/routes/app-routes.config.ts`): `/dashboard`, `/checklist`, `/checklist/fill` (com `checklistFillGuard`) e `/checklist/export`.
   * Checklist dinâmico orientado a JSON (`schemaVersion: "1.0.0"`) com **6 opções de escala** (incluindo **`not_applicable` — *Não se aplica***), suporte a **Dual-Role** (*Dar* / *Receber*, *Dominante* / *Submisso(a)*, *Em Mim* / *No(a) Parceiro(a)*) e **Papel Geral**, além de metadados **`participantRoles`** e **`groupId`** já populados em todos os grupos e perguntas para suportar questionários específicos futuros.
-  * Autodetecção inicial de idioma do navegador (`navigator.languages` / `navigator.language`) e tema do dispositivo/navegador (`prefers-color-scheme`) via `provideAppInitializer`, com troca de idioma em tempo real (**`pt-BR`** e **`en-US`**), **3 presets fixos de tema** por tokens (`sober` Preto & Branco com azul/degradê, `light` Vermelho e `dark` Vermelho), recursos de acessibilidade audiovisual (leitura automática por foco `(focusin)`, Web Speech API, legendas visuais ao vivo, alto contraste WCAG AAA, tamanho do texto, redução de animações, `alt` e `[attr.title]`) e padronização de botões (verde habilitado / cinza desabilitado em formulários vs. transparente/vazado em navegação e entrada).
+  * Autodetecção inicial de idioma do navegador (`navigator.languages` / `navigator.language`) e tema do dispositivo/navegador (`prefers-color-scheme`) via `provideAppInitializer`, com troca de idioma em tempo real (**somente `pt-BR`**, **`en-US`** e **`es-ES`** por enquanto), **3 presets fixos de tema** por tokens (`sober` Preto & Branco com azul/degradê, `light` Vermelho e `dark` Vermelho), recursos de acessibilidade audiovisual (leitura automática por foco `(focusin)`, Web Speech API, legendas visuais ao vivo, alto contraste WCAG AAA, tamanho do texto, redução de animações, `alt` e `[attr.title]`) e padronização de botões (verde habilitado / cinza desabilitado em formulários vs. transparente/vazado em navegação e entrada).
   * Tela inicial de entrada (`ChecklistModeSelectorComponent`) para escolher o modo de preenchimento com descrição e guia **Como preencher** ou importar rascunho `.json`.
   * Quatro modos de preenchimento inline ordenados: **1. Preenchimento Rápido** (*Recomendado*, atalhos `1–6`, `0`, `↑/↓`), **2. Guiado (Passos)** (*Por etapas*, trilha circular com validação antes de avançar e Revisão Final), **3. Modo Clássico** (folha tradicional em colunas com círculos) e **4. Visão Completa** (página única).
   * Autosave local criptografado (Web Crypto AES-GCM 256-bit) com chave liga/desliga e botão **Salvar** condicional.
@@ -48,6 +48,7 @@ Aplicação web responsiva (*mobile-first*, largura `100%` em mobile e `90%` em 
 * **Abstração de Fonte de Dados (Preparação para V2+):**
   * **`BaseDataService<T>`**, **`BaseCrudRepository`** e interface **`ISchemaRepository`**: Na V1 utiliza `StaticJsonSchemaRepository` (lendo `assets/schemas/checklist-v1.json`) e `StaticJsonQuestionTranslationsRepository`. Em versões futuras, basta injetar um provedor HTTP mantendo a UI intacta.
 * **Internacionalização (`I18nService` + `LocaleCatalogService` + `CompositeTranslateLoader`):**
+  * Culturas suportadas **por enquanto:** `pt-BR`, `en-US`, `es-ES` (UI e API alinhadas). Preferências `pt`/`pt-*` → `pt-BR`; `en`/`en-*` → `en-US`; `es`/`es-*` → `es-ES`.
   * **`I18nService`** encapsula `@ngx-translate/core` v18 e `@ngx-translate/http-loader` mesclando `assets/i18n/common/{lang}.json`, `assets/i18n/questions/groups/{lang}.json` e `assets/i18n/questions/{lang}.json`, detectando o idioma inicial do navegador via `navigator.languages`/`navigator.language` e resolvendo escalas, `roles`, `participantRoles`, grupos, itens e opções pelos IDs do JSON.
 
 ---
@@ -126,7 +127,7 @@ O JSON contém **apenas estrutura lógica e IDs**, sem textos fixos, garantindo 
 2. **`PdfExportService` (`pdfmake` em Web Worker):** Gera PDF vetorial em *chunk lazy*. **Visualização Moderna** usa tabelas com células coloridas (retrato); **Visualização Clássica** espelha o PNG Classic (paisagem, 4 colunas, bolinhas ●/○) via `pdf-classic-layout.builder.ts` — layout travado por `R-GOV-CLASSIC-LAYOUT` (sem alteração sem aprovação explícita).
 3. **`XlsxExportService` (`core/workers/xlsx/` OOXML nativo em Web Worker):** Gera planilha `.xlsx` com processadores independentes para **Visualização Moderna** (tons pastel claros e texto preto em negrito) e **Visualização Clássica** (folha em paisagem 3 colunas com marcadores coloridos `●`/`○`).
 4. **Impressão Nativa (`ExportPageComponent.onPrint()` + `@media print`):** Ajusta `document.title` para o padrão `kink-consent-checklist-<modern|classic>-YYYY-MM-DD`, oculta barras e controles e imprime a prévia em fundo branco com preservação de cores.
-5. **`JsonDraftService`:** Exporta e valida rascunhos `{ "schemaVersion", "exportedAt", "language", "answers" }` em português ou inglês (suportando processamento em background via `DraftImportWorkerService`).
+5. **`JsonDraftService`:** Exporta e valida rascunhos `{ "schemaVersion", "exportedAt", "language", "answers" }` com `language` em `pt-BR` | `en-US` | `es-ES` (suportando processamento em background via `DraftImportWorkerService`).
 6. **`CsvExportService`:** Gera `.csv` UTF-8 com BOM (`\uFEFF`) e escape RFC-4180 completo em Web Worker.
 
 ---
@@ -158,8 +159,9 @@ frontend/
     └── assets/
         ├── schemas/checklist-v1.json
         └── i18n/
-            ├── common/{pt-BR,en-US}.json
+            ├── common/{pt-BR,en-US,es-ES}.json
             └── questions/
-                ├── {pt-BR,en-US}.json
-                └── groups/{pt-BR,en-US}.json
+                ├── {pt-BR,en-US,es-ES}.json
+                └── groups/{pt-BR,en-US,es-ES}.json
 ```
+

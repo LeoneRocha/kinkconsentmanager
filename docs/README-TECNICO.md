@@ -15,7 +15,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Frontend | Angular `^22.3.0` (Standalone, Signals, **zoneless**, `OnPush`), TypeScript `~6.0.2`, RxJS `~7.8.0` |
 | Design system | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome Free** `^7.3.1`, `sweetalert2` `^11.26.26`, `@popperjs/core` `^2.11.8`, fonte `Nunito`, três temas em `core/themes/` |
 | Rotas e acessibilidade | `core/routes/app-routes.config.ts`, `checklistFillGuard`, `authGuard` (`/profile`), leitura por `(focusin)` + Web Speech API |
-| i18n | `@ngx-translate/core` `^18.1.0` e `@ngx-translate/http-loader` `^18.1.0` com `CompositeTranslateLoader`. Culturas: `pt-BR`, `en-US`, `es-ES`. UI em `frontend/src/assets/i18n/{common,questions,questions/groups,pages}`; API em `Resources/`. Verificação: `npm.cmd run check:i18n` |
+| i18n | `@ngx-translate/core` `^18.1.0` e `@ngx-translate/http-loader` `^18.1.0` com `CompositeTranslateLoader`. **Culturas suportadas por enquanto:** `pt-BR`, `en-US`, `es-ES` (UI + API). UI em `frontend/src/assets/i18n/{common,questions,questions/groups,pages}`; API em `Resources/`. Verificação: `npm.cmd run check:i18n` |
 | Schema e armazenamento local | `checklist-v1.json` (`ISchemaRepository`), Web Crypto AES-GCM (`CryptoService`, `ChecklistAutosaveService`, `BrowserStorageRepository`), `UserPreferencesRepository` |
 | Exportação | Worker em `core/workers/` (`WORKER_LOADING_DELAY_MS`, padrão `3000`): PNG (`html-to-image` `^1.11.13`), PDF (`pdfmake` `^0.3.15`), XLSX OOXML, impressão, JSON Draft, CSV UTF-8 BOM |
 | CRUD genérico | `ICrudOperations`, `BaseDataService`, `BaseCrudService`, `ICrudRepository`, `BaseCrudRepository`, `API_BASE_URL` |
