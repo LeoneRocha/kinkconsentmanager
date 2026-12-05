@@ -122,7 +122,6 @@ public sealed class UserKinkChecklistShareRepository
             return Array.Empty<Guid>();
         }
 
-        var now = DateTime.UtcNow;
         var actives = await _dbSet
             .Where(s => s.UserKinkId == userKinkId
                         && s.IsActive
@@ -134,15 +133,8 @@ public sealed class UserKinkChecklistShareRepository
             return Array.Empty<Guid>();
         }
 
-        var tokens = new List<Guid>(actives.Count);
-        foreach (var share in actives)
-        {
-            tokens.Add(share.ShareToken);
-            share.IsActive = false;
-            share.RevokedAtUtc = now;
-            share.UpdateTimestamp();
-        }
-
+        var tokens = actives.Select(s => s.ShareToken).ToList();
+        _dbSet.RemoveRange(actives);
         await _context.SaveChangesAsync(cancellationToken);
         return tokens;
     }
@@ -164,9 +156,7 @@ public sealed class UserKinkChecklistShareRepository
         }
 
         var token = share.ShareToken;
-        share.IsActive = false;
-        share.RevokedAtUtc = DateTime.UtcNow;
-        share.UpdateTimestamp();
+        _dbSet.Remove(share);
         await _context.SaveChangesAsync(cancellationToken);
         return token;
     }

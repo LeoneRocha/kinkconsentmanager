@@ -23,7 +23,7 @@ public static class ChecklistMessageKeys
     /// <summary>Link de compartilhamento gerado com sucesso.</summary>
     public const string ChecklistShareEnabled = "Checklist.ShareEnabled";
 
-    /// <summary>Compartilhamento desativado com sucesso.</summary>
+    /// <summary>Link de compartilhamento excluído com sucesso.</summary>
     public const string ChecklistShareRevoked = "Checklist.ShareRevoked";
 
     /// <summary>Checklist compartilhado recuperado com sucesso.</summary>

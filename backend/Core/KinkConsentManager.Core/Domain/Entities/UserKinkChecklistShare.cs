@@ -39,7 +39,10 @@ public class UserKinkChecklistShare : LongEntityBase
         return stamp.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Data/hora UTC da revogação explícita.</summary>
+    /// <summary>
+    /// Legado: antes usado em soft-revoke. Desativar/excluir link agora remove a linha;
+    /// a coluna permanece por compatibilidade de schema e não é preenchida em novos fluxos.
+    /// </summary>
     public DateTime? RevokedAtUtc { get; set; }
 
     /// <summary>Expiração opcional (F2+); null = sem expiração automática.</summary>

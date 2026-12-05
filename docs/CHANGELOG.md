@@ -6,7 +6,16 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
-## 0. Redução de idiomas para `en-US`, `pt-BR` e `es-ES` (`2026-12-05`)
+## 0. Share: desativar = exclusão física (`2026-12-05`)
+
+- `DELETE /api/v1/checklists/current/share` e o replace do plano free passam a **remover** a linha em `UserKinkChecklistShares` (sem soft-delete `IsActive=false`).
+- Migration `PurgeInactiveChecklistShares` limpa registros já revogados.
+- Free continua com no máximo **1** link ativo; pago permanece preparado para N.
+- UI: botão “Excluir link” (pt/en/es).
+
+---
+
+## 0.1 Redução de idiomas (`en-US`, `pt-BR`, `es-ES`) (`2026-12-05`)
 
 - **Política atual:** o produto suporte **somente** `pt-BR`, `en-US` e `es-ES` por enquanto (sem revisores humanos para outras culturas).
 - Catálogo FE/BE, menu do header, `SupportedCultures`, allow-list de checklist e `check:i18n` passam a aceitar só essas três culturas.
@@ -16,7 +25,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
-## 0. Perfil do usuário B0–F3 (`2026-12-05`)
+## 0.2 Perfil do usuário B0–F3 (`2026-12-05`)
 
 - **Backend:** tabela `kink_consent.UserKinkProfiles` (0..1 por `UserKink`), `Metadata` jsonb tipado (`UserKinkProfileMetadata`), enums `*Kind` com `JsonStringEnumMemberName`, `AccountKind`/`PlanTier` em `UserKink` (defaults General/Free), migration `AddUserProfileAndAccountEnums`.
 - **API:** `GET`/`PUT /api/v1/profile` (`ProfilesController` + CQRS + FluentValidation + `ProfileMessages.resx`); 404 até o primeiro save; Id estável no upsert.
@@ -27,7 +36,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
-## 0.1 Links de compartilhamento F0 (`2026-12-05`)
+## 0.3 Links de compartilhamento F0 (`2026-12-05`)
 
 - **Tabela dedicada** `kink_consent.UserKinkChecklistShares` com backfill dos tokens legados embutidos em `UserKinkCheclists`.
 - **`Label` obrigatório** (`varchar(120)`): na criação recebe data/hora UTC (`yyyy-MM-dd HH:mm UTC`).

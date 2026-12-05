@@ -72,7 +72,7 @@ Quem não contratou plano pago **só pode ter um link único** de compartilhamen
 | **Completude** | Continua obrigatória: só checklist `Completed` gera/mantém link resolvível no GET público |
 | **URL** | Backend devolve só o `Guid`; FE monta `{origin}/checklist/shared/{token}` |
 | **Regenerar** | No free: substitui o token do **único** registro ativo (ou cria um novo e revoga o antigo — mesma UX) |
-| **Revogar** | Soft: `RevokedAtUtc` + `IsActive = false`; GET público → 404 |
+| **Revogar / excluir** | Hard-delete da linha em `UserKinkChecklistShares`; GET público → 404. Replace do free também remove o link anterior. |
 | **Iniciar novo / apagar checklist** | Cascata: links do checklist removido/substituído são revogados ou apagados |
 | **Validação** | Regra de limite em **FluentValidator**; service só orquestra (mesmo padrão de `ChecklistPlanLimitService`) |
 

@@ -129,34 +129,37 @@
   } @else {
     <header class="full-grid-preview__header">
       <h2 class="full-grid-preview__title" [attr.title]="texts().title">{{ texts().title }}</h2>
-      <dl class="full-grid-preview__meta">
+      <div class="full-grid-preview__meta">
         @if (texts().owner; as ownerName) {
-          <div class="full-grid-preview__meta-item full-grid-preview__meta-item--owner">
-            <dt
+          <div
+            class="full-grid-preview__meta-item full-grid-preview__meta-item--owner"
+            data-testid="preview-owner-block"
+          >
+            <span
               class="full-grid-preview__meta-label"
               [attr.title]="texts().ownerLabel ?? ''"
               data-testid="preview-owner-label"
             >
               {{ texts().ownerLabel }}
-            </dt>
-            <dd
+            </span>
+            <span
               class="full-grid-preview__meta-value full-grid-preview__meta-value--owner"
               data-testid="preview-owner"
               [attr.title]="ownerName"
             >
               {{ ownerName }}
-            </dd>
+            </span>
           </div>
         }
-        <div class="full-grid-preview__meta-item">
-          <dt class="full-grid-preview__meta-label" [attr.title]="texts().generatedAtLabel">
-            {{ texts().generatedAtLabel }}
-          </dt>
-          <dd class="full-grid-preview__meta-value" [attr.title]="texts().generatedAtValue">
+        <div class="full-grid-preview__meta-item full-grid-preview__meta-item--date">
+          <span class="full-grid-preview__meta-label" [attr.title]="texts().generatedAtLabel">
+            {{ texts().generatedAtLabel }}:
+          </span>
+          <span class="full-grid-preview__meta-value" [attr.title]="texts().generatedAtValue">
             {{ texts().generatedAtValue }}
-          </dd>
+          </span>
         </div>
-      </dl>
+      </div>
     </header>
 
     <section class="full-grid-preview__legend">

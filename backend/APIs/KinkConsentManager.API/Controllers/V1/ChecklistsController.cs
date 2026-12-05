@@ -193,7 +193,7 @@ public sealed class ChecklistsController : BaseApiController
     /// </summary>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
     /// <returns>Envelope indicando sucesso na revogação.</returns>
-    /// <response code="200">Compartilhamento desativado com sucesso.</response>
+    /// <response code="200">Link de compartilhamento excluído com sucesso.</response>
     /// <response code="401">Token de autenticação ausente ou inválido.</response>
     [HttpDelete("current/share")]
     [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status200OK)]

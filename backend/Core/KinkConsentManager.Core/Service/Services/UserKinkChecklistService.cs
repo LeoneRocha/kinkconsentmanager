@@ -740,14 +740,14 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     await _sharedChecklistCache.InvalidateAsync(token, cancellationToken);
                 }
 
-                _logger.LogInfo("Checklist share revoked for UserKinkId {UserKinkId}.", userKinkId);
+                _logger.LogInfo("Checklist share deleted for UserKinkId {UserKinkId}.", userKinkId);
             }
 
             return ServiceResponse<bool>.Ok(
                 true,
                 _validationMessages.GetMessage(
                     ChecklistMessageKeys.ChecklistShareRevoked,
-                    "Checklist sharing disabled successfully."),
+                    "Checklist sharing link removed successfully."),
                 ChecklistMessageKeys.ChecklistShareRevoked);
         }
         catch (OperationCanceledException)

@@ -77,7 +77,7 @@
     <value>Enlace para compartir el checklist generado correctamente.</value>
   </data>
   <data name="Checklist.ShareRevoked" xml:space="preserve">
-    <value>Uso compartido del checklist desactivado correctamente.</value>
+    <value>Enlace de uso compartido del checklist eliminado correctamente.</value>
   </data>
   <data name="Checklist.SharedRetrieved" xml:space="preserve">
     <value>Checklist compartido recuperado correctamente.</value>

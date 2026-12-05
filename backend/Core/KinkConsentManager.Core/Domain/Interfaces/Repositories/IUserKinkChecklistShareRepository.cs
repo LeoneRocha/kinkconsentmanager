@@ -35,14 +35,15 @@ public interface IUserKinkChecklistShareRepository : IGenericRepository<UserKink
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Soft-revoga todos os links ativos do usuário; retorna tokens para invalidar cache.
+    /// Exclui fisicamente todos os links ativos do usuário; retorna tokens para invalidar cache.
+    /// Usado no replace do plano free (1 link) e ao iniciar checklist novo.
     /// </summary>
     Task<IReadOnlyList<Guid>> RevokeAllActiveByUserKinkIdAsync(
         long userKinkId,
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Soft-revoga o link ativo do checklist; retorna o token anterior se houver.
+    /// Exclui fisicamente o link ativo do checklist (desativar = delete); retorna o token anterior se houver.
     /// </summary>
     Task<Guid?> RevokeActiveByChecklistIdAsync(
         long checklistId,
