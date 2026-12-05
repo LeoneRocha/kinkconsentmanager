@@ -130,14 +130,7 @@ public sealed class UserKinkChecklistServiceTests
                 {
                     new("en-US"),
                     new("pt-BR"),
-                    new("pt-PT"),
-                    new("es-ES"),
-                    new("zh-CN"),
-                    new("ja-JP"),
-                    new("de-DE"),
-                    new("fr-FR"),
-                    new("ru-RU"),
-                    new("it-IT")
+                    new("es-ES")
                 };
             },
             typeof(KinkConsentManagerDbContext).Assembly,

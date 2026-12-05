@@ -49,18 +49,7 @@ function resolveThemeMode(value: unknown): ThemeMode | null {
 }
 
 function isSupportedLanguage(value: unknown): value is SupportedLanguage {
-  return (
-    value === 'pt-BR' ||
-    value === 'pt-PT' ||
-    value === 'en-US' ||
-    value === 'es-ES' ||
-    value === 'zh-CN' ||
-    value === 'ja-JP' ||
-    value === 'de-DE' ||
-    value === 'fr-FR' ||
-    value === 'ru-RU' ||
-    value === 'it-IT'
-  );
+  return value === 'pt-BR' || value === 'en-US' || value === 'es-ES';
 }
 
 function isFontScale(value: unknown): value is FontScale {

@@ -30,14 +30,7 @@ public sealed class ValidationMessageServiceTests
                 {
                     new("en-US"),
                     new("pt-BR"),
-                    new("pt-PT"),
-                    new("es-ES"),
-                    new("zh-CN"),
-                    new("ja-JP"),
-                    new("de-DE"),
-                    new("fr-FR"),
-                    new("ru-RU"),
-                    new("it-IT")
+                    new("es-ES")
                 };
             },
             typeof(KinkConsentManagerDbContext).Assembly,
@@ -123,7 +116,7 @@ public sealed class ValidationMessageServiceTests
     [TestCase(ChecklistMessageKeys.ChecklistNotFound, "No saved online checklist was found for this user.", "Nenhum checklist salvo on-line foi encontrado para esta conta.")]
     [TestCase(ChecklistMessageKeys.ChecklistVersionConflict, "A newer version of this checklist already exists online. Reload before saving.", "Já existe uma versão mais recente deste checklist salva on-line. Recarregue antes de salvar.")]
     [TestCase(ValidationMessageKeys.ChecklistInvalidJson, "AnswersJson must be a valid JSON object.", "As respostas devem estar em um objeto JSON válido.")]
-    [TestCase(ValidationMessageKeys.ChecklistInvalidLanguage, "Supported languages are pt-BR, pt-PT, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU, and it-IT.", "Os idiomas suportados são pt-BR, pt-PT, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU e it-IT.")]
+    [TestCase(ValidationMessageKeys.ChecklistInvalidLanguage, "Supported languages are en-US, pt-BR, and es-ES.", "Os idiomas suportados são en-US, pt-BR e es-ES.")]
     [TestCase(ValidationMessageKeys.ChecklistPayloadTooLarge, "Checklist payload exceeds the maximum allowed size.", "O tamanho das respostas do checklist excede o limite permitido.")]
     public void GetMessage_WhenUsingProductKeys_ShouldResolveExactResxMessagesForBothCultures(
         string key,
@@ -196,7 +189,7 @@ public sealed class ValidationMessageServiceTests
     [TestCase(AuthenticationMessageKeys.UserRegistered, "Cuenta registrada correctamente.")]
     [TestCase(ChecklistMessageKeys.ChecklistNotFound, "No se encontró ningún checklist guardado en línea para esta cuenta.")]
     [TestCase(ValidationMessageKeys.PasswordDigitRequired, "La contraseña debe contener al menos un número.")]
-    [TestCase(ValidationMessageKeys.ChecklistInvalidLanguage, "Los idiomas soportados son pt-BR, pt-PT, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU y it-IT.")]
+    [TestCase(ValidationMessageKeys.ChecklistInvalidLanguage, "Los idiomas soportados son en-US, pt-BR y es-ES.")]
     public void GetMessage_WhenUsingSpanishCulture_ShouldResolveExactEsEsResxMessages(
         string key,
         string expectedEs)

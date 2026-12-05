@@ -49,15 +49,15 @@ describe('HeaderLanguageMenuComponent', () => {
     await fixture.whenStable();
 
     const items = Array.from(el.querySelectorAll('.app-shell__menu-item')) as HTMLButtonElement[];
-    expect(items).toHaveLength(10);
-    items[2].click();
+    expect(items).toHaveLength(3);
+    items[1].click();
     await fixture.whenStable();
 
     expect(i18nService.currentLang()).toBe('en-US');
     expect(closedCount).toBe(1);
     expect(a11yService.liveAnnouncement().length).toBeGreaterThan(0);
 
-    items[3].click();
+    items[2].click();
     fixture.detectChanges();
     await fixture.whenStable();
 

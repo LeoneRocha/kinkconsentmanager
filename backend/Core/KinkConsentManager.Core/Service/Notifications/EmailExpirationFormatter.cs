@@ -10,7 +10,7 @@ public static class EmailExpirationFormatter
 
     /// <summary>
     /// Converte um total de minutos em texto legível (<c>minutos</c>, <c>horas</c> ou <c>dias</c>)
-    /// conforme a cultura informada (<c>pt-BR</c>, <c>pt-PT</c>, <c>en-US</c>, <c>es-ES</c>, <c>zh-CN</c>, <c>ja-JP</c>, <c>de-DE</c>, <c>fr-FR</c>, <c>ru-RU</c> ou <c>it-IT</c>).
+    /// conforme a cultura informada (<c>pt-BR</c>, <c>en-US</c> ou <c>es-ES</c>).
     /// </summary>
     /// <param name="totalMinutes">Duração total em minutos (valores menores que 1 são normalizados para 1).</param>
     /// <param name="cultureCode">Código de cultura BCP-47 opcional (padrão português).</param>
@@ -57,17 +57,7 @@ public static class EmailExpirationFormatter
         new(StringComparer.OrdinalIgnoreCase)
         {
             ["en"] = Binary("minute", "minutes", "hour", "hours", "day", "days", "and"),
-            ["es"] = Binary("minuto", "minutos", "hora", "horas", "día", "días", "y"),
-            ["zh"] = Binary("分钟", "分钟", "小时", "小时", "天", "天", "零"),
-            ["ja"] = Binary("分", "分", "時間", "時間", "日", "日", ""),
-            ["de"] = Binary("Minute", "Minuten", "Stunde", "Stunden", "Tag", "Tage", "und"),
-            ["fr"] = Binary("minute", "minutes", "heure", "heures", "jour", "jours", "et"),
-            ["it"] = Binary("minuto", "minuti", "ora", "ore", "giorno", "giorni", "e"),
-            ["ru"] = new(
-                new UnitForms("минута", "минуты", "минут"),
-                new UnitForms("час", "часа", "часов"),
-                new UnitForms("день", "дня", "дней"),
-                "и")
+            ["es"] = Binary("minuto", "minutos", "hora", "horas", "día", "días", "y")
         };
 
     private static ExpirationUnitLabels ResolveLabels(string? cultureCode)
@@ -100,31 +90,9 @@ public static class EmailExpirationFormatter
         UnitForms Day,
         string Conjunction);
 
-    /// <summary>
-    /// Formas de unidade. Quando <paramref name="Many"/> é informado, aplica a regra eslava
-    /// (1 / 2–4 / 5+, com exceção 11–14). Caso contrário, usa singular apenas para o valor 1.
-    /// </summary>
-    private readonly record struct UnitForms(string One, string Other, string? Many = null)
+    /// <summary>Formas de unidade (singular para 1; plural nos demais valores).</summary>
+    private readonly record struct UnitForms(string One, string Other)
     {
-        public string Select(int value)
-        {
-            if (Many is null)
-            {
-                return value == 1 ? One : Other;
-            }
-
-            var mod100 = value % 100;
-            if (mod100 is >= 11 and <= 14)
-            {
-                return Many;
-            }
-
-            return (value % 10) switch
-            {
-                1 => One,
-                2 or 3 or 4 => Other,
-                _ => Many,
-            };
-        }
+        public string Select(int value) => value == 1 ? One : Other;
     }
 }

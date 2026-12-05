@@ -149,14 +149,7 @@ public sealed class KinkConsentManagerDbContextTests
     private static readonly string[] SatelliteCultures =
     [
         "pt-BR",
-        "pt-PT",
-        "es-ES",
-        "zh-CN",
-        "ja-JP",
-        "de-DE",
-        "fr-FR",
-        "ru-RU",
-        "it-IT"
+        "es-ES"
     ];
 
     private static void AssertSatelliteResourceParity(ResourceManager manager, IEnumerable<string> expectedKeys)

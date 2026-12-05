@@ -11,18 +11,7 @@ import {
 } from './question-translations.repository';
 
 const DEFAULT_TEMPLATE_ID = 'default-v1';
-const DEFAULT_SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = [
-  'pt-BR',
-  'pt-PT',
-  'en-US',
-  'es-ES',
-  'zh-CN',
-  'ja-JP',
-  'de-DE',
-  'fr-FR',
-  'ru-RU',
-  'it-IT',
-];
+const DEFAULT_SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = ['pt-BR', 'en-US', 'es-ES'];
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);

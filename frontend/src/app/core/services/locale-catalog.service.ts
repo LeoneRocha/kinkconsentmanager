@@ -18,13 +18,6 @@ const LOCALE_METADATA: Readonly<Record<SupportedLanguage, LocaleMetadata>> = {
     nativeName: 'Português (Brasil)',
     flag: '🇧🇷',
   },
-  'pt-PT': {
-    code: 'pt-PT',
-    short: 'PT',
-    name: 'Português',
-    nativeName: 'Português (Portugal)',
-    flag: '🇵🇹',
-  },
   'en-US': {
     code: 'en-US',
     short: 'EN',
@@ -39,60 +32,13 @@ const LOCALE_METADATA: Readonly<Record<SupportedLanguage, LocaleMetadata>> = {
     nativeName: 'Español (ES)',
     flag: '🇪🇸',
   },
-  'zh-CN': {
-    code: 'zh-CN',
-    short: 'ZH',
-    name: '中文',
-    nativeName: '中文（简体）',
-    flag: '🇨🇳',
-  },
-  'ja-JP': {
-    code: 'ja-JP',
-    short: 'JA',
-    name: '日本語',
-    nativeName: '日本語',
-    flag: '🇯🇵',
-  },
-  'de-DE': {
-    code: 'de-DE',
-    short: 'DE',
-    name: 'Deutsch',
-    nativeName: 'Deutsch',
-    flag: '🇩🇪',
-  },
-  'fr-FR': {
-    code: 'fr-FR',
-    short: 'FR',
-    name: 'Français',
-    nativeName: 'Français',
-    flag: '🇫🇷',
-  },
-  'ru-RU': {
-    code: 'ru-RU',
-    short: 'RU',
-    name: 'Русский',
-    nativeName: 'Русский',
-    flag: '🇷🇺',
-  },
-  'it-IT': {
-    code: 'it-IT',
-    short: 'IT',
-    name: 'Italiano',
-    nativeName: 'Italiano',
-    flag: '🇮🇹',
-  },
 };
 
 const LANGUAGE_PREFIX_RULES: readonly (readonly [string, SupportedLanguage])[] = [
   ['pt-br', 'pt-BR'],
-  ['pt-', 'pt-PT'],
+  ['pt-', 'pt-BR'],
+  ['pt', 'pt-BR'],
   ['es', 'es-ES'],
-  ['zh', 'zh-CN'],
-  ['ja', 'ja-JP'],
-  ['de', 'de-DE'],
-  ['fr', 'fr-FR'],
-  ['ru', 'ru-RU'],
-  ['it', 'it-IT'],
   ['en', 'en-US'],
 ];
 
@@ -135,10 +81,6 @@ export class LocaleCatalogService {
 
   private matchCandidateLocale(candidate: string): SupportedLanguage | undefined {
     const normalized = candidate.trim().toLowerCase();
-    if (normalized === 'pt') {
-      return 'pt-PT';
-    }
-
     const match = LANGUAGE_PREFIX_RULES.find(([prefix]) => normalized.startsWith(prefix));
     return match?.[1];
   }

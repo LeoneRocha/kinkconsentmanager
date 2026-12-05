@@ -15,7 +15,7 @@ Conversas sobre desejos, curiosidades, limites rígidos, limites flexíveis, pro
 - **Privacidade em primeiro lugar (*Privacy-First*):** o uso principal do checklist funciona **100% no navegador**, sem exigir cadastro nem enviar respostas para servidores externos. A sincronização na nuvem e o compartilhamento por link são totalmente opcionais (*opt-in*).
 - **Comunicação clara e padronizada:** todas as práticas avaliáveis usam a mesma escala de 6 níveis e suportam perspectiva dupla (*Dual-Role*), evitando ambiguidades sobre o que a pessoa quer dar, receber ou evitar.
 - **Portabilidade total:** o preenchimento pode ser salvo localmente com criptografia, exportado em múltiplos formatos visuais ou tabulares e restaurado entre aparelhos via arquivo JSON.
-- **Inclusão e alcance global:** interface e questionário disponíveis em 10 idiomas, 3 temas visuais e recursos de acessibilidade audiovisual, mantendo as respostas preservadas independentemente do idioma ou tema escolhido.
+- **Inclusão e alcance global:** interface e questionário disponíveis em 3 idiomas (`pt-BR`, `en-US`, `es-ES`), 3 temas visuais e recursos de acessibilidade audiovisual, mantendo as respostas preservadas independentemente do idioma ou tema escolhido.
 
 ---
 
@@ -74,7 +74,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 
 ### 5. Idiomas, Temas e Acessibilidade
 
-- **10 idiomas suportados:** português (Brasil), português (Portugal), inglês (EUA), espanhol (Espanha), chinês simplificado, japonês, alemão, francês, russo e italiano, com detecção automática no primeiro acesso. O português de Portugal também serve Angola, Moçambique, Cabo Verde, Guiné-Bissau, São Tomé e Príncipe, Macau e Timor-Leste; `pt-BR` continua exclusivo do Brasil.
+- **3 idiomas suportados:** português (Brasil), inglês (EUA) e espanhol (Espanha), com detecção automática no primeiro acesso. Qualquer preferência `pt` / `pt-*` do navegador resolve para `pt-BR`; `en` / `en-*` para `en-US`; `es` / `es-*` para `es-ES`.
 - **3 temas visuais:** *Sóbrio*, *Claro Vermelho* e *Escuro Vermelho*, com sugestão inicial alinhada ao tema do sistema operacional.
 - **Acessibilidade audiovisual:** leitura em voz alta por foco, legendas visuais ao vivo, modo de alto contraste, ajuste de tamanho de fonte e redução de animações.
 
@@ -134,7 +134,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 
 - Checklist completo com 8 grupos, escala de 6 níveis, *Dual-Role* e 4 modos de preenchimento;
 - Privacidade local com criptografia no navegador e exportação *client-side* (PNG, PDF, XLSX, CSV, JSON e impressão);
-- Suporte a 10 idiomas, 3 temas e acessibilidade audiovisual;
+- Suporte a 3 idiomas (`pt-BR`, `en-US`, `es-ES`), 3 temas e acessibilidade audiovisual;
 - Conta opcional (*opt-in*) com ativação e recuperação por e-mail, sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação;
 - Perfil do usuário em `/profile` (`UserKinkProfiles` 0..1, `GET`/`PUT api/v1/profile`) com papéis, tolerância à dor, experiências, relacionamento, locais e interesses ([checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)).
 

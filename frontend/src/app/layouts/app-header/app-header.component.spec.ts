@@ -276,7 +276,7 @@ describe('AppHeaderComponent', () => {
     const items = Array.from(
       fixture.nativeElement.querySelectorAll('.app-shell__menu-item'),
     ) as HTMLButtonElement[];
-    items[2].click();
+    items[1].click();
     await fixture.whenStable();
 
     expect(i18nService.currentLang()).toBe('en-US');

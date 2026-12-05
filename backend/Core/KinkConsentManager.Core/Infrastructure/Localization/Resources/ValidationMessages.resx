@@ -86,7 +86,7 @@
     <value>AnswersJson must be a valid JSON object.</value>
   </data>
   <data name="Validation.Checklist.InvalidLanguage" xml:space="preserve">
-    <value>Supported languages are pt-BR, pt-PT, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU, and it-IT.</value>
+    <value>Supported languages are en-US, pt-BR, and es-ES.</value>
   </data>
   <data name="Validation.Checklist.PayloadTooLarge" xml:space="preserve">
     <value>Checklist payload exceeds the maximum allowed size.</value>

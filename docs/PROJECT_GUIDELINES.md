@@ -49,7 +49,7 @@ Quando houver divergência entre documentos:
 ### 1.4 Governança de Schemas e Contratos (R-GOV-SCHEMA)
 
 - O arquivo [checklist-v1.json](../frontend/src/assets/schemas/checklist-v1.json) define o contrato estrutural da V1 (`schemaVersion`, escalas, grupos, papéis e itens).
-- Toda inclusão, remoção ou renomeação de ID no schema exige atualização simultânea em **todos** os arquivos de tradução (`pt-BR`, `pt-PT`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`) e aprovação automática do teste [schema-integrity.spec.ts](../frontend/src/app/core/models/__tests__/schema-integrity.spec.ts).
+- Toda inclusão, remoção ou renomeação de ID no schema exige atualização simultânea em **todos** os arquivos de tradução (`pt-BR`, `en-US`, `es-ES`) e aprovação automática do teste [schema-integrity.spec.ts](../frontend/src/app/core/models/__tests__/schema-integrity.spec.ts).
 - Alterações incompatíveis com rascunhos salvos exigem evolução explícita de `schemaVersion`.
 
 ### 1.5 Governança de Controle de Versão e Git (R-GOV-GIT)
@@ -91,7 +91,7 @@ kinkconsentmanager/
 │   ├── src/app/features/                # Features lazy: dashboard, checklist (+ fill guard), export, profile (/profile + authGuard), auth, info
 │   ├── src/environments/                # environment.ts e environment.prod.ts (version + buildDate dinâmicos)
 │   ├── src/assets/schemas/              # checklist-v1.json (6 escalas + participantRoles + groupId)
-│   ├── src/assets/i18n/                 # traduções de UI por cultura (pt-BR, pt-PT, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU, it-IT)
+│   ├── src/assets/i18n/                 # traduções de UI por cultura (pt-BR, en-US, es-ES)
 │   │   ├── common/                      # chrome global: ui, roles, participantRoles, scales
 │   │   ├── questions/                   # items, options e questions/groups (títulos e descrições dos grupos)
 │   │   └── pages/                       # auth, dashboard, checklist/{start,fill,shared}, export, profile, info/{help,privacy}
@@ -130,7 +130,7 @@ kinkconsentmanager/
 | Linguagem & Reatividade | TypeScript `~6.0.2` (`strict: true`, `strictTemplates: true`), RxJS `~7.8.0`, `tslib` `^2.8.1` |
 | Design System & UI | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome** `^7.3.1` (`fontawesome-free`, `free-solid-svg-icons`, `free-brands-svg-icons`), `@popperjs/core` `^2.11.8`, `sweetalert2` `^11.26.26`, fonte `Nunito` |
 | Telemetria & Monitoramento | `@microsoft/applicationinsights-web` (lazy-loaded via `TelemetryService` / `TelemetryErrorHandler`, Zero-Knowledge: apenas `AppPageViews`, `AppEvents`, `AppMetrics` e exceções sanitizadas, sem respostas/notas) |
-| Internacionalização | `@ngx-translate/core` `^18.1.0`, `@ngx-translate/http-loader` `^18.1.0` (`pt-BR`, `pt-PT`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`) |
+| Internacionalização | `@ngx-translate/core` `^18.1.0`, `@ngx-translate/http-loader` `^18.1.0` (`pt-BR`, `en-US`, `es-ES`) |
 | Exportação & Impressão Client-Side | `html-to-image` `^1.11.13`, `pdfmake` `^0.3.15`, `@types/pdfmake` `^0.3.5`, `@media print` (`window.print()`) |
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |

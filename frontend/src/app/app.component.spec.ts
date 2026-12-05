@@ -232,9 +232,9 @@ describe('App', () => {
     const menuItems = Array.from(
       fixture.nativeElement.querySelectorAll('.app-shell__menu-item'),
     ) as HTMLButtonElement[];
-    expect(menuItems).toHaveLength(10);
+    expect(menuItems).toHaveLength(3);
 
-    menuItems[2].click();
+    menuItems[1].click();
     await fixture.whenStable();
 
     expect(i18nService.currentLang()).toBe('en-US');

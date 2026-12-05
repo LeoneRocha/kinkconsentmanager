@@ -86,17 +86,6 @@ describe('QuestionTranslationsService', () => {
     service.resetToDefaultCatalog();
     expect(service.activeSourceKind()).toBe('default');
     expect(service.activeTemplateId()).toBe('default-v1');
-    expect(service.supportedLanguages()).toEqual([
-      'pt-BR',
-      'pt-PT',
-      'en-US',
-      'es-ES',
-      'zh-CN',
-      'ja-JP',
-      'de-DE',
-      'fr-FR',
-      'ru-RU',
-      'it-IT',
-    ]);
+    expect(service.supportedLanguages()).toEqual(['pt-BR', 'en-US', 'es-ES']);
   });
 });

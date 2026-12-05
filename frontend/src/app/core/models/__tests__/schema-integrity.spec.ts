@@ -163,18 +163,7 @@ function collectKeyPaths(
 }
 
 const I18N_ROOT_DIR = path.resolve(__dirname, '../../../../assets/i18n');
-const SUPPORTED_I18N_LOCALES = [
-  'pt-BR',
-  'pt-PT',
-  'en-US',
-  'es-ES',
-  'zh-CN',
-  'ja-JP',
-  'de-DE',
-  'fr-FR',
-  'ru-RU',
-  'it-IT',
-] as const;
+const SUPPORTED_I18N_LOCALES = ['pt-BR', 'en-US', 'es-ES'] as const;
 
 interface LocaleBundle {
   readonly lang: string;

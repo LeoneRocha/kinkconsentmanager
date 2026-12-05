@@ -6,11 +6,19 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## 0. Redução de idiomas para `en-US`, `pt-BR` e `es-ES` (`2026-12-05`)
+
+- Catálogo FE/BE, menu do header, `SupportedCultures`, allow-list de checklist e `check:i18n` passam a aceitar só três culturas.
+- Removidos dicionários JSON e satélites `.resx` de `pt-PT`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU` e `it-IT`.
+- Detecção do navegador: qualquer `pt` / `pt-*` → `pt-BR` (antes `pt-PT` para não-BR).
+
+---
+
 ## 0. Perfil do usuário B0–F3 (`2026-12-05`)
 
 - **Backend:** tabela `kink_consent.UserKinkProfiles` (0..1 por `UserKink`), `Metadata` jsonb tipado (`UserKinkProfileMetadata`), enums `*Kind` com `JsonStringEnumMemberName`, `AccountKind`/`PlanTier` em `UserKink` (defaults General/Free), migration `AddUserProfileAndAccountEnums`.
 - **API:** `GET`/`PUT /api/v1/profile` (`ProfilesController` + CQRS + FluentValidation + `ProfileMessages.resx`); 404 até o primeiro save; Id estável no upsert.
-- **Frontend:** feature `profile/` em `/profile` com `authGuard`, `ProfileApiService`, formulário completo (nick, papéis, dor, experiências, relacionamento/locais/interesses Kind+CustomText), i18n `pages/profile` (10 culturas), link Perfil no menu autenticado.
+- **Frontend:** feature `profile/` em `/profile` com `authGuard`, `ProfileApiService`, formulário completo (nick, papéis, dor, experiências, relacionamento/locais/interesses Kind+CustomText), i18n `pages/profile` (`pt-BR`/`en-US`/`es-ES`), link Perfil no menu autenticado.
 - **Conta:** área reservada na página (Alterar senha / Apagar conta desabilitados) — implementação na trilha [ALTERAR_SENHA_E_EXCLUSAO_CONTA](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md).
 - **Docs:** planos/checklist Perfil marcados como implementados; ARCHITECTURE / README-TECNICO / PROJECT_GUIDELINES / README alinhados; este arquivo renomeado de `CHANGELOG_MELHORIAS.md` para `CHANGELOG.md`.
 - **Referência:** [PerfilUsuario](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
