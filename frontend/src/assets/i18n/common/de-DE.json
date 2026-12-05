@@ -83,6 +83,7 @@
     "a11yFontDecrease": "Text verkleinern",
     "a11yFontIncrease": "Text vergrößern",
     "a11yFontSize": "Textgröße",
+    "a11yFontSmall": "Kleiner",
     "a11yFontNormal": "Standard",
     "a11yFontLarge": "Groß",
     "a11yFontXLarge": "Extragroß",
@@ -101,9 +102,12 @@
     "authLogoutButton": "Abmelden",
     "authUserMenuLabel": "Benutzerkonto",
     "footerLinksAriaLabel": "Links zu Hilfe und Datenschutz",
+    "infoMenuLabel": "Hilfe, Datenschutz und Bedingungen",
     "footerHelpLink": "Hilfe",
     "footerPrivacyLink": "Datenschutz",
-    "footerTermsLink": "Nutzungsbedingungen"
+    "footerTermsLink": "Nutzungsbedingungen",
+    "a11yReadIcons": "Vorlesen aktivieren",
+    "a11yReadIconsHint": "Zeigt Hör-Icons bei Blöcken, Abschnitten und Einträgen. Sauberes Layout wenn aus."
   },
   "roles": {
     "giving_receiving": {

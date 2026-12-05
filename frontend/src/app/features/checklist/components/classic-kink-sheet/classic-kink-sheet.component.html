@@ -74,6 +74,21 @@
               </span>
               <button
                 type="button"
+                class="classic-block__speak-btn"
+                [matTooltip]="readAloudLabel() + ': ' + groupTitle(group)"
+                matTooltipPosition="above"
+                [attr.aria-label]="readAloudLabel() + ': ' + groupTitle(group)"
+                [attr.title]="readAloudLabel() + ': ' + groupTitle(group)"
+                (click)="$event.stopPropagation(); readGroupAloud.emit(group)"
+              >
+                <i
+                  class="fa-solid fa-volume-high"
+                  [attr.title]="readAloudLabel() + ': ' + groupTitle(group)"
+                  aria-hidden="true"
+                ></i>
+              </button>
+              <button
+                type="button"
                 class="classic-block__toggle-btn"
                 [attr.aria-expanded]="!isGroupCollapsed(group.id)"
                 [attr.aria-label]="groupToggleAriaLabel(group)"

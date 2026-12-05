@@ -33,6 +33,7 @@ describe('UserPreferencesRepository', () => {
       repository.saveAccessibility({
         audioAssistEnabled: true,
         visualCaptionsEnabled: true,
+        readAloudIconsEnabled: true,
         speechRate: 1.2,
         contrastMode: 'light',
         fontScale: 'large',
@@ -46,6 +47,7 @@ describe('UserPreferencesRepository', () => {
     expect(repository.getAccessibility()).toEqual({
       audioAssistEnabled: true,
       visualCaptionsEnabled: true,
+      readAloudIconsEnabled: true,
       speechRate: 1.2,
       contrastMode: 'light',
       fontScale: 'large',
@@ -59,6 +61,7 @@ describe('UserPreferencesRepository', () => {
       accessibility: {
         audioAssistEnabled: true,
         visualCaptionsEnabled: true,
+        readAloudIconsEnabled: true,
         speechRate: 1.2,
         contrastMode: 'light',
         fontScale: 'large',
@@ -95,6 +98,7 @@ describe('UserPreferencesRepository', () => {
     expect(repository.getAccessibility()).toEqual({
       audioAssistEnabled: false,
       visualCaptionsEnabled: false,
+      readAloudIconsEnabled: false,
       speechRate: 1,
       contrastMode: 'light',
       fontScale: 'normal',

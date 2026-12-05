@@ -47,6 +47,7 @@
     flex-shrink: 0;
   }
 
+  &__speak-btn,
   &__toggle-icon {
     width: 32px;
     height: 32px;
@@ -58,6 +59,17 @@
     background-color: v.$surface-subtle;
     color: v.$text-primary;
     font-size: 0.85rem;
+  }
+
+  &__speak-btn {
+    padding: 0;
+    cursor: pointer;
+
+    &:hover {
+      border-color: v.$accent-primary;
+      color: v.$accent-text;
+      background-color: v.$accent-soft;
+    }
   }
 
   &__count {

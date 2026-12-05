@@ -83,6 +83,7 @@
     "a11yFontDecrease": "文字を小さく",
     "a11yFontIncrease": "文字を大きく",
     "a11yFontSize": "文字サイズ",
+    "a11yFontSmall": "小さめ",
     "a11yFontNormal": "標準",
     "a11yFontLarge": "大",
     "a11yFontXLarge": "特大",
@@ -101,9 +102,12 @@
     "authLogoutButton": "ログアウト",
     "authUserMenuLabel": "ユーザーアカウント",
     "footerLinksAriaLabel": "ヘルプとプライバシーへのリンク",
+    "infoMenuLabel": "ヘルプ・プライバシー・利用規約",
     "footerHelpLink": "ヘルプ",
     "footerPrivacyLink": "プライバシー",
-    "footerTermsLink": "利用規約"
+    "footerTermsLink": "利用規約",
+    "a11yReadIcons": "読み上げを有効化",
+    "a11yReadIconsHint": "ブロック・セクション・項目に再生アイコンを表示します。オフ時はすっきりしたレイアウトです。"
   },
   "roles": {
     "giving_receiving": {

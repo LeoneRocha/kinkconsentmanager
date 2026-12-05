@@ -27,9 +27,11 @@ describe('AccessibilityService', () => {
       'app-high-contrast',
       'app-contrast-light',
       'app-contrast-dark',
+      'app-font-small',
       'app-font-large',
       'app-font-xlarge',
       'app-reduced-motion',
+      'app-read-aloud-icons',
     );
     document.documentElement.style.fontSize = '';
   };
@@ -115,6 +117,14 @@ describe('AccessibilityService', () => {
 
     service.setFontScale('large');
     expect(service.fontScalePercent()).toBe(112.5);
+
+    service.setFontScale('small');
+    expect(service.fontScalePercent()).toBe(87.5);
+    expect(document.documentElement.classList.contains('app-font-small')).toBe(true);
+
+    service.toggleReadAloudIcons();
+    expect(service.readAloudIconsEnabled()).toBe(true);
+    expect(document.documentElement.classList.contains('app-read-aloud-icons')).toBe(true);
   });
 
   // Cenário: Restauração de preferências salvas anteriormente no localStorage.
@@ -286,6 +296,36 @@ describe('AccessibilityService', () => {
     heading.remove();
     audioRow.remove();
     targetBtn.remove();
+    jest.useRealTimers();
+  });
+
+  // Cenário: hover NÃO lê com só “Ativar leitura”; só com leitura automática.
+  it('should not announce on hover when only read-aloud icons are enabled', () => {
+    jest.useFakeTimers();
+    const speakSpy = jest.fn();
+    const scope = globalThis as unknown as {
+      speechSynthesis: { cancel: jest.Mock; speak: jest.Mock };
+      SpeechSynthesisUtterance: typeof MockSpeechSynthesisUtterance;
+    };
+    scope.speechSynthesis = { cancel: jest.fn(), speak: speakSpy };
+    scope.SpeechSynthesisUtterance = MockSpeechSynthesisUtterance;
+
+    const service = TestBed.inject(AccessibilityService);
+    service.toggleReadAloudIcons();
+    expect(service.readAloudIconsEnabled()).toBe(true);
+    expect(service.audioAssistEnabled()).toBe(false);
+
+    const heading = document.createElement('h2');
+    heading.textContent = 'Não deve ler no hover';
+    document.body.appendChild(heading);
+
+    service.announceHoveredElement(heading);
+    jest.advanceTimersByTime(250);
+
+    expect(speakSpy).not.toHaveBeenCalled();
+    expect(service.liveAnnouncement()).toBe('');
+
+    heading.remove();
     jest.useRealTimers();
   });
 });

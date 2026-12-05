@@ -83,6 +83,7 @@
     "a11yFontDecrease": "Diminuir texto",
     "a11yFontIncrease": "Aumentar texto",
     "a11yFontSize": "Tamanho do texto",
+    "a11yFontSmall": "Menor",
     "a11yFontNormal": "Predefinição",
     "a11yFontLarge": "Grande",
     "a11yFontXLarge": "Extra",
@@ -101,9 +102,12 @@
     "authLogoutButton": "Sair da conta",
     "authUserMenuLabel": "A sua conta",
     "footerLinksAriaLabel": "Ligações de ajuda e privacidade",
+    "infoMenuLabel": "Ajuda, privacidade e termos",
     "footerHelpLink": "Ajuda",
     "footerPrivacyLink": "Privacidade",
-    "footerTermsLink": "Termos"
+    "footerTermsLink": "Termos",
+    "a11yReadIcons": "Ativar leitura",
+    "a11yReadIconsHint": "Exibe os ícones de ouvir em blocos, secções e itens. Layout limpo quando desligado."
   },
   "roles": {
     "giving_receiving": {

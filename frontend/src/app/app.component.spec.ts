@@ -100,6 +100,10 @@ describe('App', () => {
         a11yCaptionDismiss: 'Fechar legenda',
         a11yClosePanel: 'Fechar painel',
         a11ySpeechUnsupported: 'Síntese indisponível.',
+        infoMenuLabel: 'Ajuda, privacidade e termos',
+        footerHelpLink: 'Ajuda',
+        footerPrivacyLink: 'Privacidade',
+        footerTermsLink: 'Termos',
       },
     });
   });
@@ -125,7 +129,8 @@ describe('App', () => {
     const brandLink = el.querySelector<HTMLAnchorElement>('a.app-shell__brand');
     expect(brandLink?.getAttribute('href')).toBe('/dashboard');
     expect(el.querySelector('header nav')).toBeNull();
-    expect(el.querySelector('footer nav.app-shell__footer-nav')).not.toBeNull();
+    expect(el.querySelector('footer nav.app-shell__footer-nav')).toBeNull();
+    expect(el.querySelector('[data-testid="header-info-btn"]')).not.toBeNull();
     expect(el.querySelector('.app-shell__utilities')).not.toBeNull();
   });
 

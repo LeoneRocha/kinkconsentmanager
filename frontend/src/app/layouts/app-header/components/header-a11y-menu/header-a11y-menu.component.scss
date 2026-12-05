@@ -90,6 +90,10 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.375rem;
+
+  &--fonts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .app-shell__font-stepper {

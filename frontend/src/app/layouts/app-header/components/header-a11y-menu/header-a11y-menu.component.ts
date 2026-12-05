@@ -53,6 +53,7 @@ export class HeaderA11yMenuComponent {
   ];
 
   protected readonly fontScales: readonly FontScaleOption[] = [
+    { value: 'small', labelKey: 'a11yFontSmall', badge: 'A−' },
     { value: 'normal', labelKey: 'a11yFontNormal', badge: 'A' },
     { value: 'large', labelKey: 'a11yFontLarge', badge: 'A+' },
     { value: 'xlarge', labelKey: 'a11yFontXLarge', badge: 'A++' },

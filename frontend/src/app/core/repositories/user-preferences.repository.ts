@@ -9,7 +9,7 @@ export const PREF_LANGUAGE_KEY = 'kcm_lang_v1';
 export const PREF_ACCESSIBILITY_KEY = 'kcm_a11y_v1';
 
 export type ThemeMode = ThemeId;
-export type FontScale = 'normal' | 'large' | 'xlarge';
+export type FontScale = 'small' | 'normal' | 'large' | 'xlarge';
 export type ContrastMode = 'off' | 'light' | 'dark';
 export type SpeechRate = 0.85 | 1 | 1.2;
 
@@ -18,6 +18,7 @@ export const FONT_SCALE_PERCENT_MIN = 75;
 export const FONT_SCALE_PERCENT_MAX = 200;
 export const FONT_SCALE_PERCENT_STEP = 6.25;
 export const FONT_SCALE_PRESET_PERCENT: Readonly<Record<FontScale, number>> = {
+  small: 87.5,
   normal: 100,
   large: 112.5,
   xlarge: 125,
@@ -26,6 +27,8 @@ export const FONT_SCALE_PRESET_PERCENT: Readonly<Record<FontScale, number>> = {
 export interface AccessibilityPreferences {
   readonly audioAssistEnabled: boolean;
   readonly visualCaptionsEnabled: boolean;
+  /** Exibe botões de leitura individual (speakers) no layout. */
+  readonly readAloudIconsEnabled: boolean;
   readonly speechRate: SpeechRate;
   /** Dois modos AAA explícitos (claro/escuro); `off` desliga o reforço. */
   readonly contrastMode: ContrastMode;
@@ -61,7 +64,7 @@ function isSupportedLanguage(value: unknown): value is SupportedLanguage {
 }
 
 function isFontScale(value: unknown): value is FontScale {
-  return value === 'normal' || value === 'large' || value === 'xlarge';
+  return value === 'small' || value === 'normal' || value === 'large' || value === 'xlarge';
 }
 
 function isContrastMode(value: unknown): value is ContrastMode {
@@ -106,6 +109,7 @@ function sanitizeAccessibility(raw: unknown): AccessibilityPreferences | null {
   return {
     audioAssistEnabled: record['audioAssistEnabled'] === true,
     visualCaptionsEnabled: record['visualCaptionsEnabled'] === true,
+    readAloudIconsEnabled: record['readAloudIconsEnabled'] === true,
     speechRate: isSpeechRate(record['speechRate']) ? record['speechRate'] : 1,
     contrastMode: sanitizeContrastMode(record),
     fontScale,

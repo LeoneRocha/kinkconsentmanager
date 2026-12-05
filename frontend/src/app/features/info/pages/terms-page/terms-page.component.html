@@ -23,14 +23,22 @@
         {{ 'termsPageSubtitle' | schemaTranslate: 'ui' }}
       </p>
     </div>
+    <app-read-aloud-button
+      class="info-page__header-speak"
+      [text]="speechForHeader()"
+      testId="terms-read-header"
+    />
   </header>
 
   <div class="info-page__sections">
     <article class="info-page__card info-page__card--summary" data-section-id="summary">
-      <h2 class="info-page__card-title" [attr.title]="'termsSummaryTitle' | schemaTranslate: 'ui'">
-        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-        <span>{{ 'termsSummaryTitle' | schemaTranslate: 'ui' }}</span>
-      </h2>
+      <div class="info-page__card-heading">
+        <h2 class="info-page__card-title" [attr.title]="'termsSummaryTitle' | schemaTranslate: 'ui'">
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+          <span>{{ 'termsSummaryTitle' | schemaTranslate: 'ui' }}</span>
+        </h2>
+        <app-read-aloud-button [text]="speechForSummary()" testId="terms-read-summary" />
+      </div>
       <p class="info-page__card-body" [attr.title]="'termsSummaryBody' | schemaTranslate: 'ui'">
         {{ 'termsSummaryBody' | schemaTranslate: 'ui' }}
       </p>
@@ -38,10 +46,16 @@
 
     @for (section of sections; track section.id) {
       <article class="info-page__card" [attr.data-section-id]="section.id">
-        <h2 class="info-page__card-title" [attr.title]="section.titleKey | schemaTranslate: 'ui'">
-          <i [class]="section.icon" aria-hidden="true"></i>
-          <span>{{ section.titleKey | schemaTranslate: 'ui' }}</span>
-        </h2>
+        <div class="info-page__card-heading">
+          <h2 class="info-page__card-title" [attr.title]="section.titleKey | schemaTranslate: 'ui'">
+            <i [class]="section.icon" aria-hidden="true"></i>
+            <span>{{ section.titleKey | schemaTranslate: 'ui' }}</span>
+          </h2>
+          <app-read-aloud-button
+            [text]="speechForSection(section)"
+            [testId]="'terms-read-' + section.id"
+          />
+        </div>
         <p class="info-page__card-body" [attr.title]="section.bodyKey | schemaTranslate: 'ui'">
           {{ section.bodyKey | schemaTranslate: 'ui' }}
         </p>
@@ -58,13 +72,16 @@
     }
 
     <article class="info-page__card info-page__card--contact" data-section-id="contact">
-      <h2
-        class="info-page__card-title"
-        [attr.title]="'termsSecContactTitle' | schemaTranslate: 'ui'"
-      >
-        <i class="fa-solid fa-envelope" aria-hidden="true"></i>
-        <span>{{ 'termsSecContactTitle' | schemaTranslate: 'ui' }}</span>
-      </h2>
+      <div class="info-page__card-heading">
+        <h2
+          class="info-page__card-title"
+          [attr.title]="'termsSecContactTitle' | schemaTranslate: 'ui'"
+        >
+          <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+          <span>{{ 'termsSecContactTitle' | schemaTranslate: 'ui' }}</span>
+        </h2>
+        <app-read-aloud-button [text]="speechForContact()" testId="terms-read-contact" />
+      </div>
       <p class="info-page__card-body" [attr.title]="'termsSecContactBody' | schemaTranslate: 'ui'">
         {{ 'termsSecContactBody' | schemaTranslate: 'ui' }}
       </p>

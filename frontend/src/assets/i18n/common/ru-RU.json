@@ -83,6 +83,7 @@
     "a11yFontDecrease": "Уменьшить текст",
     "a11yFontIncrease": "Увеличить текст",
     "a11yFontSize": "Размер текста",
+    "a11yFontSmall": "Меньше",
     "a11yFontNormal": "По умолчанию",
     "a11yFontLarge": "Крупный",
     "a11yFontXLarge": "Очень крупный",
@@ -101,9 +102,12 @@
     "authLogoutButton": "Выйти",
     "authUserMenuLabel": "Учётная запись",
     "footerLinksAriaLabel": "Ссылки на справку и конфиденциальность",
+    "infoMenuLabel": "Справка, конфиденциальность и условия",
     "footerHelpLink": "Справка",
     "footerPrivacyLink": "Конфиденциальность",
-    "footerTermsLink": "Условия"
+    "footerTermsLink": "Условия",
+    "a11yReadIcons": "Включить чтение",
+    "a11yReadIconsHint": "Показывает значки озвучки у блоков, разделов и пунктов. Чистый интерфейс при выключении."
   },
   "roles": {
     "giving_receiving": {

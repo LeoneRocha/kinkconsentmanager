@@ -1,12 +1,17 @@
 <div class="app-shell__utilities">
+  <app-header-language-menu
+    [isOpen]="activePopover() === 'language'"
+    (toggleRequested)="togglePopover('language')"
+    (closed)="closePopovers()"
+  />
   <app-header-theme-menu
     [isOpen]="activePopover() === 'theme'"
     (toggleRequested)="togglePopover('theme')"
     (closed)="closePopovers()"
   />
-  <app-header-language-menu
-    [isOpen]="activePopover() === 'language'"
-    (toggleRequested)="togglePopover('language')"
+  <app-header-info-menu
+    [isOpen]="activePopover() === 'info'"
+    (toggleRequested)="togglePopover('info')"
     (closed)="closePopovers()"
   />
   <app-header-a11y-menu

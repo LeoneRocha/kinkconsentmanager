@@ -1,0 +1,14 @@
+@if (iconsEnabled()) {
+  <button
+    type="button"
+    class="read-aloud-btn a11y-speak-control"
+    [attr.data-testid]="testId()"
+    [matTooltip]="effectiveLabel()"
+    matTooltipPosition="above"
+    [attr.aria-label]="effectiveLabel()"
+    [attr.title]="effectiveLabel()"
+    (click)="$event.stopPropagation(); onRead()"
+  >
+    <i class="fa-solid fa-volume-high" [attr.title]="effectiveLabel()" aria-hidden="true"></i>
+  </button>
+}

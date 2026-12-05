@@ -17,6 +17,7 @@ import { Router } from '@angular/router';
 import { Subscription, take } from 'rxjs';
 import {
   ChecklistViewMode,
+  GroupDefinition,
   ItemDefinition,
   ItemResponseValue,
   ResolvedPreviewTexts,
@@ -542,6 +543,16 @@ export class ChecklistPageComponent implements OnInit {
     if (answer?.secondaryScale) {
       parts.push(this.i18n.getScaleLabel(answer.secondaryScale));
     }
+    this.accessibility.speak(parts.join('. '), { force: true });
+  }
+
+  protected onReadGroupAloud(group: GroupDefinition): void {
+    const title = this.i18n.getGroupTitle(group.id);
+    const description = this.i18n.getGroupDescription(group.id);
+    const itemLabels = group.items.map((item) => this.i18n.getItemLabel(item.id));
+    const parts = [title, description, ...itemLabels].filter(
+      (part) => typeof part === 'string' && part.trim().length > 0,
+    );
     this.accessibility.speak(parts.join('. '), { force: true });
   }
 

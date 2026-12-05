@@ -2,12 +2,16 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../../../environments/environment';
+import { AccessibilityService } from '../../../../core/services';
 import { HelpPageComponent } from './help-page.component';
 
 describe('HelpPageComponent', () => {
   let fixture: ComponentFixture<HelpPageComponent>;
 
   beforeEach(async () => {
+    localStorage.clear();
+    document.documentElement.classList.remove('app-read-aloud-icons');
+
     await TestBed.configureTestingModule({
       imports: [HelpPageComponent],
       providers: [
@@ -59,6 +63,13 @@ describe('HelpPageComponent', () => {
     // Assert
     expect(hostEl.textContent).toContain('Central de Ajuda');
     expect(hostEl.querySelectorAll('.info-page__card')).toHaveLength(6);
+    expect(hostEl.querySelector('[data-testid="help-read-header"]')).toBeNull();
+
+    TestBed.inject(AccessibilityService).toggleReadAloudIcons();
+    fixture.detectChanges();
+    expect(hostEl.querySelector('[data-testid="help-read-header"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="help-read-fill"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="help-read-contact"]')).not.toBeNull();
     expect(supportLink?.getAttribute('href')).toBe(`mailto:${environment.supportEmail}`);
     expect(supportLink?.textContent).toContain(environment.supportEmail);
     expect(

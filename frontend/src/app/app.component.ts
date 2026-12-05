@@ -38,8 +38,10 @@ export class App {
   }
 
   protected onMouseOver(event: MouseEvent): void {
-    if (event.target instanceof Element) {
-      this.accessibility.announceHoveredElement(event.target);
+    // Hover TTS only when “Leitura em voz alta automática” is enabled.
+    if (!this.accessibility.audioAssistEnabled() || !(event.target instanceof Element)) {
+      return;
     }
+    this.accessibility.announceHoveredElement(event.target);
   }
 }

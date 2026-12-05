@@ -98,6 +98,10 @@ describe('AppHeaderComponent', () => {
         authUserMenuLabel: 'Conta do usuário',
         authLogoutButton: 'Sair da conta',
         authLogoutSuccess: 'Sessão encerrada com sucesso.',
+        infoMenuLabel: 'Ajuda, privacidade e termos',
+        footerHelpLink: 'Ajuda',
+        footerPrivacyLink: 'Privacidade',
+        footerTermsLink: 'Termos',
       },
     });
   });
@@ -166,7 +170,7 @@ describe('AppHeaderComponent', () => {
     const buttons = Array.from(
       el.querySelectorAll<HTMLButtonElement>('.app-shell__utilities button'),
     );
-    expect(buttons).toHaveLength(3);
+    expect(buttons).toHaveLength(4);
     for (const btn of buttons) {
       expect(btn.getAttribute('title')?.trim().length).toBeGreaterThan(0);
     }

@@ -37,6 +37,7 @@ export interface SpeakOptions {
 const DEFAULT_PREFERENCES: AccessibilityPreferences = {
   audioAssistEnabled: false,
   visualCaptionsEnabled: false,
+  readAloudIconsEnabled: false,
   speechRate: 1,
   contrastMode: 'off',
   fontScale: 'normal',
@@ -149,6 +150,7 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
 
   readonly audioAssistEnabled = this.select('audioAssistEnabled');
   readonly visualCaptionsEnabled = this.select('visualCaptionsEnabled');
+  readonly readAloudIconsEnabled = this.select('readAloudIconsEnabled');
   readonly speechRate = this.select('speechRate');
   readonly contrastMode = this.select('contrastMode');
   readonly fontScale = this.select('fontScale');
@@ -171,6 +173,7 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
     () =>
       this.audioAssistEnabled() ||
       this.visualCaptionsEnabled() ||
+      this.readAloudIconsEnabled() ||
       this.contrastMode() !== 'off' ||
       this.fontScalePercent() !== FONT_SCALE_PRESET_PERCENT.normal ||
       this.reducedMotion() ||
@@ -371,10 +374,13 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
   }
 
   /**
-   * Reads titles, answers and controls on mouse hover when automatic speech reading is enabled.
+   * Reads titles, answers and controls on mouse hover only when
+   * “Leitura em voz alta automática” (`audioAssistEnabled`) is on.
+   * “Ativar leitura” (icons) never enables hover speech by itself.
    */
   announceHoveredElement(element: Element | null): void {
     if (!this.audioAssistEnabled() || !element) {
+      this.clearHoverTimer();
       return;
     }
 
@@ -383,12 +389,13 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
       return;
     }
 
-    if (this.hoverTimer !== null) {
-      clearTimeout(this.hoverTimer);
-    }
-
+    this.clearHoverTimer();
     this.hoverTimer = setTimeout(() => {
       this.hoverTimer = null;
+      // Re-check: user may have turned automatic reading off during the delay.
+      if (!this.audioAssistEnabled()) {
+        return;
+      }
       this.announceElement(target);
     }, 220);
   }
@@ -406,6 +413,7 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
     const next = !this.audioAssistEnabled();
     this.updatePreferences({ audioAssistEnabled: next });
     if (!next) {
+      this.clearHoverTimer();
       this.stopSpeaking();
       this.clearAnnounceCache();
     }
@@ -413,6 +421,13 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
 
   toggleVisualCaptions(): void {
     this.updatePreferences({ visualCaptionsEnabled: !this.visualCaptionsEnabled() });
+  }
+
+  /**
+   * Liga/desliga a exibição dos ícones de leitura individual no layout.
+   */
+  toggleReadAloudIcons(): void {
+    this.updatePreferences({ readAloudIconsEnabled: !this.readAloudIconsEnabled() });
   }
 
   /**
@@ -488,13 +503,17 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
     });
   }
 
-  private clearAnnounceCache(): void {
-    this.lastAnnouncedTarget = null;
-    this.lastAnnouncedText = '';
+  private clearHoverTimer(): void {
     if (this.hoverTimer !== null) {
       clearTimeout(this.hoverTimer);
       this.hoverTimer = null;
     }
+  }
+
+  private clearAnnounceCache(): void {
+    this.lastAnnouncedTarget = null;
+    this.lastAnnouncedText = '';
+    this.clearHoverTimer();
   }
 
   private updatePreferences(partial: Partial<AccessibilityPreferences>): void {
@@ -503,6 +522,7 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
     const prefs: AccessibilityPreferences = {
       audioAssistEnabled: current.audioAssistEnabled,
       visualCaptionsEnabled: current.visualCaptionsEnabled,
+      readAloudIconsEnabled: current.readAloudIconsEnabled,
       speechRate: current.speechRate,
       contrastMode: current.contrastMode,
       fontScale: current.fontScale,
@@ -523,6 +543,8 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
     root.classList.toggle('app-high-contrast', state.contrastMode !== 'off');
     root.classList.toggle('app-contrast-light', state.contrastMode === 'light');
     root.classList.toggle('app-contrast-dark', state.contrastMode === 'dark');
+    root.classList.toggle('app-read-aloud-icons', state.readAloudIconsEnabled);
+    root.classList.toggle('app-font-small', state.fontScalePercent === FONT_SCALE_PRESET_PERCENT.small);
     root.classList.toggle('app-font-large', state.fontScalePercent === FONT_SCALE_PRESET_PERCENT.large);
     root.classList.toggle(
       'app-font-xlarge',

@@ -47,6 +47,7 @@ export class CategoryAccordionComponent {
   readonly activeIndexChange = output<number>();
   readonly answerChange = output<{ itemId: string; patch: Partial<ItemResponseValue> }>();
   readonly readItemAloud = output<ItemDefinition>();
+  readonly readGroupAloud = output<GroupDefinition>();
   readonly nextCategory = output<void>();
   readonly finishChecklist = output<void>();
 

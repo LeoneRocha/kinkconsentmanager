@@ -83,6 +83,7 @@
     "a11yFontDecrease": "Decrease text size",
     "a11yFontIncrease": "Increase text size",
     "a11yFontSize": "Text size",
+    "a11yFontSmall": "Smaller",
     "a11yFontNormal": "Default",
     "a11yFontLarge": "Large",
     "a11yFontXLarge": "Extra",
@@ -101,9 +102,12 @@
     "authLogoutButton": "Sign out",
     "authUserMenuLabel": "User account",
     "footerLinksAriaLabel": "Help and privacy links",
+    "infoMenuLabel": "Help, privacy and terms",
     "footerHelpLink": "Help",
     "footerPrivacyLink": "Privacy",
-    "footerTermsLink": "Terms"
+    "footerTermsLink": "Terms",
+    "a11yReadIcons": "Enable reading",
+    "a11yReadIconsHint": "Shows listen icons on blocks, sections, and items. Clean layout when off."
   },
   "roles": {
     "giving_receiving": {

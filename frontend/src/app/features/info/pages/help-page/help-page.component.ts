@@ -1,8 +1,11 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../../../environments/environment';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
+import { I18nService } from '../../../../core/services';
+import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
+import { joinInfoSpeechParts } from '../info-page-speech.util';
 
 export interface InfoSectionItem {
   readonly id: string;
@@ -14,12 +17,14 @@ export interface InfoSectionItem {
 
 @Component({
   selector: 'app-help-page',
-  imports: [RouterLink, SchemaTranslatePipe],
+  imports: [RouterLink, SchemaTranslatePipe, ReadAloudButtonComponent],
   templateUrl: './help-page.component.html',
   styleUrl: './help-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HelpPageComponent {
+  private readonly i18n = inject(I18nService);
+
   protected readonly dashboardRoute = APP_ROUTE_COMMANDS.dashboard;
   protected readonly privacyRoute = APP_ROUTE_COMMANDS.privacy;
   protected readonly termsRoute = APP_ROUTE_COMMANDS.terms;
@@ -58,4 +63,36 @@ export class HelpPageComponent {
       bodyKey: 'helpSecA11yBody',
     },
   ];
+
+  protected speechForKeys(
+    titleKey: string,
+    bodyKey: string,
+    itemKeys?: readonly string[],
+  ): string {
+    const items = (itemKeys ?? []).map((key) => this.i18n.translateUi(key));
+    return joinInfoSpeechParts(
+      this.i18n.translateUi(titleKey),
+      this.i18n.translateUi(bodyKey),
+      ...items,
+    );
+  }
+
+  protected speechForHeader(): string {
+    return joinInfoSpeechParts(
+      this.i18n.translateUi('helpPageTitle'),
+      this.i18n.translateUi('helpPageSubtitle'),
+    );
+  }
+
+  protected speechForContact(): string {
+    return joinInfoSpeechParts(
+      this.i18n.translateUi('helpSecContactTitle'),
+      this.i18n.translateUi('helpSecContactBody'),
+      this.supportEmail,
+    );
+  }
+
+  protected speechForSection(section: InfoSectionItem): string {
+    return this.speechForKeys(section.titleKey, section.bodyKey, section.itemKeys);
+  }
 }

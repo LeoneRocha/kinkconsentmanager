@@ -63,6 +63,36 @@
         <div
           class="app-shell__panel-row"
           data-a11y-hover-read
+          [attr.aria-label]="'a11yReadIcons' | schemaTranslate: 'ui'"
+          [attr.title]="'a11yReadIcons' | schemaTranslate: 'ui'"
+        >
+          <div class="app-shell__panel-copy">
+            <label
+              class="app-shell__panel-label"
+              for="a11y-read-icons-switch"
+              [attr.title]="'a11yReadIcons' | schemaTranslate: 'ui'"
+            >
+              {{ 'a11yReadIcons' | schemaTranslate: 'ui' }}
+            </label>
+            <span
+              class="app-shell__panel-hint"
+              [attr.title]="'a11yReadIconsHint' | schemaTranslate: 'ui'"
+            >
+              {{ 'a11yReadIconsHint' | schemaTranslate: 'ui' }}
+            </span>
+          </div>
+          <mat-slide-toggle
+            id="a11y-read-icons-switch"
+            [checked]="accessibility.readAloudIconsEnabled()"
+            [attr.title]="'a11yReadIcons' | schemaTranslate: 'ui'"
+            [attr.aria-label]="'a11yReadIcons' | schemaTranslate: 'ui'"
+            (change)="accessibility.toggleReadAloudIcons()"
+          />
+        </div>
+
+        <div
+          class="app-shell__panel-row"
+          data-a11y-hover-read
           [attr.aria-label]="'a11yAudioAssist' | schemaTranslate: 'ui'"
           [attr.title]="'a11yAudioAssist' | schemaTranslate: 'ui'"
         >
@@ -116,29 +146,6 @@
           </button>
         }
 
-        <div class="app-shell__panel-block">
-          <span
-            class="app-shell__panel-label"
-            [attr.title]="'a11ySpeechRate' | schemaTranslate: 'ui'"
-          >
-            {{ 'a11ySpeechRate' | schemaTranslate: 'ui' }}
-          </span>
-          <div class="app-shell__segmented">
-            @for (rate of speechRates; track rate.value) {
-              <button
-                type="button"
-                class="app-shell__segment-btn"
-                [class.app-shell__segment-btn--active]="accessibility.speechRate() === rate.value"
-                [attr.aria-pressed]="accessibility.speechRate() === rate.value"
-                [attr.title]="(rate.labelKey | schemaTranslate: 'ui') + ' (' + rate.tag + ')'"
-                (click)="accessibility.setSpeechRate(rate.value)"
-              >
-                {{ rate.labelKey | schemaTranslate: 'ui' }} ({{ rate.tag }})
-              </button>
-            }
-          </div>
-        </div>
-
         <div class="app-shell__panel-row">
           <div class="app-shell__panel-copy">
             <label
@@ -161,6 +168,29 @@
             [attr.title]="'a11yVisualCaptions' | schemaTranslate: 'ui'"
             (change)="accessibility.toggleVisualCaptions()"
           />
+        </div>
+
+        <div class="app-shell__panel-block">
+          <span
+            class="app-shell__panel-label"
+            [attr.title]="'a11ySpeechRate' | schemaTranslate: 'ui'"
+          >
+            {{ 'a11ySpeechRate' | schemaTranslate: 'ui' }}
+          </span>
+          <div class="app-shell__segmented">
+            @for (rate of speechRates; track rate.value) {
+              <button
+                type="button"
+                class="app-shell__segment-btn"
+                [class.app-shell__segment-btn--active]="accessibility.speechRate() === rate.value"
+                [attr.aria-pressed]="accessibility.speechRate() === rate.value"
+                [attr.title]="(rate.labelKey | schemaTranslate: 'ui') + ' (' + rate.tag + ')'"
+                (click)="accessibility.setSpeechRate(rate.value)"
+              >
+                {{ rate.labelKey | schemaTranslate: 'ui' }} ({{ rate.tag }})
+              </button>
+            }
+          </div>
         </div>
 
         <div class="app-shell__panel-block" data-a11y-hover-read>
@@ -228,7 +258,7 @@
               <strong>A+</strong>
             </button>
           </div>
-          <div class="app-shell__segmented">
+          <div class="app-shell__segmented app-shell__segmented--fonts">
             @for (scale of fontScales; track scale.value) {
               <button
                 type="button"

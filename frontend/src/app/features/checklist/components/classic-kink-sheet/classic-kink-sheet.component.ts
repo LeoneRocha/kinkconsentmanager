@@ -81,6 +81,7 @@ export class ClassicKinkSheetComponent {
 
   readonly answerChange = output<{ itemId: string; patch: Partial<ItemResponseValue> }>();
   readonly readItemAloud = output<ItemDefinition>();
+  readonly readGroupAloud = output<GroupDefinition>();
   readonly reviewChecklist = output<void>();
   readonly finishChecklist = output<void>();
 

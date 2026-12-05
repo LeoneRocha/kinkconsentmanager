@@ -1,0 +1,45 @@
+<div class="app-shell__popover-anchor">
+  <button
+    type="button"
+    class="app-shell__icon-btn app-shell__icon-btn--info"
+    [class.app-shell__icon-btn--active]="isOpen()"
+    aria-haspopup="menu"
+    [attr.aria-expanded]="isOpen()"
+    [attr.aria-controls]="'header-info-menu'"
+    [attr.aria-label]="'infoMenuLabel' | schemaTranslate: 'ui'"
+    [attr.title]="'infoMenuLabel' | schemaTranslate: 'ui'"
+    [matTooltip]="'infoMenuLabel' | schemaTranslate: 'ui'"
+    matTooltipPosition="below"
+    data-testid="header-info-btn"
+    (click)="toggleRequested.emit()"
+  >
+    <i
+      class="fa-solid fa-circle-info"
+      [attr.title]="'infoMenuLabel' | schemaTranslate: 'ui'"
+      aria-hidden="true"
+    ></i>
+  </button>
+
+  @if (isOpen()) {
+    <div
+      id="header-info-menu"
+      class="app-shell__popover app-shell__popover--menu app-shell__popover--info-menu"
+      role="menu"
+      [attr.aria-label]="'infoMenuLabel' | schemaTranslate: 'ui'"
+    >
+      @for (item of items; track item.id) {
+        <a
+          role="menuitem"
+          class="app-shell__menu-item"
+          [attr.data-testid]="item.testId"
+          [routerLink]="item.route"
+          [attr.title]="item.labelKey | schemaTranslate: 'ui'"
+          (click)="onNavigate()"
+        >
+          <i class="fa-solid {{ item.icon }}" aria-hidden="true"></i>
+          <span class="app-shell__menu-label">{{ item.labelKey | schemaTranslate: 'ui' }}</span>
+        </a>
+      }
+    </div>
+  }
+</div>

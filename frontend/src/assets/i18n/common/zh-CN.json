@@ -83,6 +83,7 @@
     "a11yFontDecrease": "减小文字",
     "a11yFontIncrease": "增大文字",
     "a11yFontSize": "文字大小",
+    "a11yFontSmall": "较小",
     "a11yFontNormal": "默认",
     "a11yFontLarge": "大",
     "a11yFontXLarge": "特大",
@@ -101,9 +102,12 @@
     "authLogoutButton": "退出登录",
     "authUserMenuLabel": "用户账户",
     "footerLinksAriaLabel": "帮助与隐私链接",
+    "infoMenuLabel": "帮助、隐私与条款",
     "footerHelpLink": "帮助",
     "footerPrivacyLink": "隐私",
-    "footerTermsLink": "条款"
+    "footerTermsLink": "条款",
+    "a11yReadIcons": "启用朗读",
+    "a11yReadIconsHint": "在区块、章节和条目上显示朗读图标。关闭时界面更简洁。"
   },
   "roles": {
     "giving_receiving": {

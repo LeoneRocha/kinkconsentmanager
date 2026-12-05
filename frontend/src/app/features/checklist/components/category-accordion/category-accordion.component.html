@@ -30,6 +30,19 @@
                 >
                   {{ groupAnsweredCount(group) }} / {{ group.items.length }}
                 </span>
+                <button
+                  type="button"
+                  class="category-accordion__speak-btn"
+                  [attr.aria-label]="readAloudLabel() + ': ' + groupTitle(group)"
+                  [attr.title]="readAloudLabel() + ': ' + groupTitle(group)"
+                  (click)="$event.stopPropagation(); readGroupAloud.emit(group)"
+                >
+                  <i
+                    class="fa-solid fa-volume-high"
+                    [attr.title]="readAloudLabel() + ': ' + groupTitle(group)"
+                    aria-hidden="true"
+                  ></i>
+                </button>
                 <span class="category-accordion__toggle-icon" aria-hidden="true">
                   <i
                     class="fa-solid"

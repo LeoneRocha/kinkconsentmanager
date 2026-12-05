@@ -373,6 +373,10 @@ html {
 }
 
 // Presets legados (também cobertos por --kcm-font-scale-percent / style inline).
+html.app-font-small {
+  font-size: 87.5%;
+}
+
 html.app-font-large {
   font-size: 112.5%;
 }
@@ -490,6 +494,18 @@ select {
   html.app-high-contrast :focus-visible {
     outline-width: 3px;
     outline-offset: 3px;
+  }
+
+  // Ícones de leitura individual só aparecem com a opção a11y ativa (layout limpo por padrão).
+  html:not(.app-read-aloud-icons) {
+    .a11y-speak-control,
+    .classic-block__speak-btn,
+    .classic-row__speak-btn,
+    .category-accordion__speak-btn,
+    .question-item__speak-btn,
+    .quick-fill__speak-btn {
+      display: none !important;
+    }
   }
 
   html.app-reduced-motion {

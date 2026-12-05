@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AUTH_SESSION_STORAGE_KEY } from '../../../../core/services';
 import { HeaderUtilitiesComponent } from './header-utilities.component';
@@ -14,6 +15,7 @@ describe('HeaderUtilitiesComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
     }).compileComponents();
@@ -61,6 +63,10 @@ describe('HeaderUtilitiesComponent', () => {
         authUserMenuLabel: 'Conta do usuário',
         authLogoutButton: 'Sair da conta',
         authLogoutSuccess: 'Sessão encerrada com sucesso.',
+        infoMenuLabel: 'Ajuda, privacidade e termos',
+        footerHelpLink: 'Ajuda',
+        footerPrivacyLink: 'Privacidade',
+        footerTermsLink: 'Termos',
       },
     });
   });
@@ -90,6 +96,25 @@ describe('HeaderUtilitiesComponent', () => {
     await fixture.whenStable();
 
     const el = fixture.nativeElement as HTMLElement;
+    const utilityBtns = Array.from(
+      el.querySelectorAll<HTMLButtonElement>('.app-shell__utilities .app-shell__icon-btn'),
+    );
+    // Ordem: idioma → tema → ajuda → acessibilidade → usuário (quando logado).
+    expect(utilityBtns.map((btn) => btn.className)).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('app-shell__icon-btn--lang'),
+        expect.stringContaining('app-shell__icon-btn--theme'),
+        expect.stringContaining('app-shell__icon-btn--info'),
+        expect.stringContaining('app-shell__icon-btn--a11y'),
+        expect.stringContaining('app-shell__icon-btn--user'),
+      ]),
+    );
+    expect(utilityBtns[0].classList.contains('app-shell__icon-btn--lang')).toBe(true);
+    expect(utilityBtns[1].classList.contains('app-shell__icon-btn--theme')).toBe(true);
+    expect(utilityBtns[2].classList.contains('app-shell__icon-btn--info')).toBe(true);
+    expect(utilityBtns[3].classList.contains('app-shell__icon-btn--a11y')).toBe(true);
+    expect(utilityBtns[4].classList.contains('app-shell__icon-btn--user')).toBe(true);
+
     const themeBtn = el.querySelector('.app-shell__icon-btn--theme') as HTMLButtonElement;
     const langBtn = el.querySelector('.app-shell__icon-btn--lang') as HTMLButtonElement;
     const userBtn = el.querySelector('[data-testid="header-user-btn"]') as HTMLButtonElement;
@@ -97,7 +122,7 @@ describe('HeaderUtilitiesComponent', () => {
     themeBtn.click();
     fixture.detectChanges();
     expect(el.querySelector('.app-shell__popover--theme-menu')).not.toBeNull();
-    expect(el.querySelector('.app-shell__popover--menu')).toBeNull();
+    expect(el.querySelector('.app-shell__popover--info-menu')).toBeNull();
 
     langBtn.click();
     fixture.detectChanges();
