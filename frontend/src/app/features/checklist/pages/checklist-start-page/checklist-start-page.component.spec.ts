@@ -247,10 +247,15 @@ describe('ChecklistStartPageComponent', () => {
     expect(banner?.textContent).toContain('Progresso on-line encontrado');
     expect(banner?.textContent).toContain('1 / 1 (100%)');
 
-    const ctaEls = hostEl.querySelectorAll('.mode-selector__cta');
-    expect(ctaEls).toHaveLength(4);
-    ctaEls.forEach((cta) => {
+    const continueCtas = hostEl.querySelectorAll('.mode-selector__cta:not([data-action="start-new-checklist"])');
+    const startNewCtas = hostEl.querySelectorAll('[data-action="start-new-checklist"]');
+    expect(continueCtas).toHaveLength(4);
+    expect(startNewCtas).toHaveLength(4);
+    continueCtas.forEach((cta) => {
       expect(cta.textContent).toContain('Continuar neste modo');
+    });
+    startNewCtas.forEach((cta) => {
+      expect(cta.textContent).toContain('Iniciar novo');
     });
   });
 });
