@@ -94,13 +94,15 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<AuthenticationValidationDependencies>();
         builder.Services.AddAccountNotifications(builder.Configuration);
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
-        builder.Services.AddScoped<AccountServiceDependencies>();
+        builder.Services.AddScoped<AccountPersistenceDependencies>();
+        builder.Services.AddScoped<AccountValidationDependencies>();
         builder.Services.AddScoped<IAccountService, AccountService>();
         builder.Services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
         builder.Services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
         builder.Services.AddScoped<IChecklistPlanLimitService, ChecklistPlanLimitService>();
         builder.Services.AddScoped<IChecklistSharePlanLimitService, ChecklistSharePlanLimitService>();
         builder.Services.AddScoped<UserKinkChecklistPersistenceDependencies>();
+        builder.Services.AddScoped<UserKinkChecklistPolicyDependencies>();
         builder.Services.AddScoped<UserKinkChecklistValidationDependencies>();
         builder.Services.AddScoped<IUserKinkChecklistService, UserKinkChecklistService>();
         builder.Services.AddScoped<IUserKinkProfileService, UserKinkProfileService>();

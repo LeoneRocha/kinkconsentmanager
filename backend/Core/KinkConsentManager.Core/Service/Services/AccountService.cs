@@ -29,19 +29,25 @@ public sealed class AccountService : IAccountService
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AccountService"/>.
     /// </summary>
-    /// <param name="dependencies">Dependências agrupadas do serviço de conta.</param>
-    public AccountService(AccountServiceDependencies dependencies)
+    /// <param name="persistence">Dependências de repositório e cache.</param>
+    /// <param name="validation">Dependências de validação e localização.</param>
+    /// <param name="logger">Logger transversal da aplicação.</param>
+    public AccountService(
+        AccountPersistenceDependencies persistence,
+        AccountValidationDependencies validation,
+        IAppLogger logger)
     {
-        ArgumentNullException.ThrowIfNull(dependencies);
+        ArgumentNullException.ThrowIfNull(persistence);
+        ArgumentNullException.ThrowIfNull(validation);
 
-        _userKinkRepository = dependencies.UserKinkRepository;
-        _refreshTokenRepository = dependencies.RefreshTokenRepository;
-        _sharedChecklistCacheService = dependencies.SharedChecklistCacheService;
-        _changePasswordValidator = dependencies.ChangePasswordValidator;
-        _deleteAccountValidator = dependencies.DeleteAccountValidator;
-        _validationMessages = dependencies.ValidationMessages;
-        _errorLocalizationService = dependencies.ErrorLocalizationService;
-        _logger = dependencies.Logger;
+        _userKinkRepository = persistence.UserKinkRepository;
+        _refreshTokenRepository = persistence.RefreshTokenRepository;
+        _sharedChecklistCacheService = persistence.SharedChecklistCacheService;
+        _changePasswordValidator = validation.ChangePasswordValidator;
+        _deleteAccountValidator = validation.DeleteAccountValidator;
+        _validationMessages = validation.ValidationMessages;
+        _errorLocalizationService = validation.ErrorLocalizationService;
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
     /// <inheritdoc />

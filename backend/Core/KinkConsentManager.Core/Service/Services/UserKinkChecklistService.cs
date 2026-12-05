@@ -46,25 +46,28 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkChecklistService"/>.
     /// </summary>
-    /// <param name="persistence">Dependências de repositório, cache e proteção de payload.</param>
+    /// <param name="persistence">Dependências de repositório, cache e perfil.</param>
+    /// <param name="policy">Dependências de proteção de payload, completude e limites de plano.</param>
     /// <param name="validation">Dependências de validação e localização.</param>
     /// <param name="logger">Logger transversal da aplicação.</param>
     public UserKinkChecklistService(
         UserKinkChecklistPersistenceDependencies persistence,
+        UserKinkChecklistPolicyDependencies policy,
         UserKinkChecklistValidationDependencies validation,
         IAppLogger logger)
     {
         ArgumentNullException.ThrowIfNull(persistence);
+        ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(validation);
 
         _checklistRepository = persistence.ChecklistRepository;
         _shareRepository = persistence.ShareRepository;
         _sharedChecklistCache = persistence.SharedChecklistCache;
         _profileRepository = persistence.ProfileRepository;
-        _payloadProtector = persistence.PayloadProtector;
-        _completionService = persistence.CompletionService;
-        _planLimitService = persistence.PlanLimitService;
-        _sharePlanLimitService = persistence.SharePlanLimitService;
+        _payloadProtector = policy.PayloadProtector;
+        _completionService = policy.CompletionService;
+        _planLimitService = policy.PlanLimitService;
+        _sharePlanLimitService = policy.SharePlanLimitService;
         _validator = validation.UpsertValidator;
         _generateShareValidator = validation.GenerateShareValidator;
         _shareMetadataValidator = validation.ShareMetadataValidator;

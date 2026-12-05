@@ -9,7 +9,7 @@ using SmartCoreHub.Core.SDK.Service.Validation;
 namespace KinkConsentManager.Core.Service.Services;
 
 /// <summary>
-/// Dependências de persistência, cache e proteção de payload do <see cref="UserKinkChecklistService"/>.
+/// Dependências de repositório, cache e perfil do <see cref="UserKinkChecklistService"/>.
 /// </summary>
 public sealed class UserKinkChecklistPersistenceDependencies
 {
@@ -22,6 +22,30 @@ public sealed class UserKinkChecklistPersistenceDependencies
     /// <summary>Cache Memory do share público.</summary>
     public ISharedChecklistCacheService SharedChecklistCache { get; }
 
+    /// <summary>Perfil opcional (DisplayName / nick público).</summary>
+    public IUserKinkProfileRepository ProfileRepository { get; }
+
+    /// <summary>
+    /// Inicializa uma nova instância de <see cref="UserKinkChecklistPersistenceDependencies"/>.
+    /// </summary>
+    public UserKinkChecklistPersistenceDependencies(
+        IUserKinkChecklistRepository checklistRepository,
+        IUserKinkChecklistShareRepository shareRepository,
+        ISharedChecklistCacheService sharedChecklistCache,
+        IUserKinkProfileRepository profileRepository)
+    {
+        ChecklistRepository = checklistRepository ?? throw new ArgumentNullException(nameof(checklistRepository));
+        ShareRepository = shareRepository ?? throw new ArgumentNullException(nameof(shareRepository));
+        SharedChecklistCache = sharedChecklistCache ?? throw new ArgumentNullException(nameof(sharedChecklistCache));
+        ProfileRepository = profileRepository ?? throw new ArgumentNullException(nameof(profileRepository));
+    }
+}
+
+/// <summary>
+/// Dependências de proteção de payload, completude e limites de plano do <see cref="UserKinkChecklistService"/>.
+/// </summary>
+public sealed class UserKinkChecklistPolicyDependencies
+{
     /// <summary>Proteção AesGcm + compressão do <c>AnswersJson</c>.</summary>
     public IChecklistPayloadProtector PayloadProtector { get; }
 
@@ -34,30 +58,19 @@ public sealed class UserKinkChecklistPersistenceDependencies
     /// <summary>Limites de quantidade de links de compartilhamento por plano.</summary>
     public IChecklistSharePlanLimitService SharePlanLimitService { get; }
 
-    /// <summary>Perfil opcional (DisplayName / nick público).</summary>
-    public IUserKinkProfileRepository ProfileRepository { get; }
-
     /// <summary>
-    /// Inicializa uma nova instância de <see cref="UserKinkChecklistPersistenceDependencies"/>.
+    /// Inicializa uma nova instância de <see cref="UserKinkChecklistPolicyDependencies"/>.
     /// </summary>
-    public UserKinkChecklistPersistenceDependencies(
-        IUserKinkChecklistRepository checklistRepository,
-        IUserKinkChecklistShareRepository shareRepository,
-        ISharedChecklistCacheService sharedChecklistCache,
+    public UserKinkChecklistPolicyDependencies(
         IChecklistPayloadProtector payloadProtector,
         IChecklistCompletionService completionService,
         IChecklistPlanLimitService planLimitService,
-        IChecklistSharePlanLimitService sharePlanLimitService,
-        IUserKinkProfileRepository profileRepository)
+        IChecklistSharePlanLimitService sharePlanLimitService)
     {
-        ChecklistRepository = checklistRepository ?? throw new ArgumentNullException(nameof(checklistRepository));
-        ShareRepository = shareRepository ?? throw new ArgumentNullException(nameof(shareRepository));
-        SharedChecklistCache = sharedChecklistCache ?? throw new ArgumentNullException(nameof(sharedChecklistCache));
         PayloadProtector = payloadProtector ?? throw new ArgumentNullException(nameof(payloadProtector));
         CompletionService = completionService ?? throw new ArgumentNullException(nameof(completionService));
         PlanLimitService = planLimitService ?? throw new ArgumentNullException(nameof(planLimitService));
         SharePlanLimitService = sharePlanLimitService ?? throw new ArgumentNullException(nameof(sharePlanLimitService));
-        ProfileRepository = profileRepository ?? throw new ArgumentNullException(nameof(profileRepository));
     }
 }
 

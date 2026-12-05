@@ -150,11 +150,12 @@ public sealed class UserKinkChecklistServiceTests
             _repositoryMock.Object,
             _shareRepositoryMock.Object,
             _sharedChecklistCacheMock.Object,
+            _profileRepositoryMock.Object);
+        var policy = new UserKinkChecklistPolicyDependencies(
             _serviceProvider.GetRequiredService<IChecklistPayloadProtector>(),
             _serviceProvider.GetRequiredService<IChecklistCompletionService>(),
             _planLimitServiceMock.Object,
-            _sharePlanLimitServiceMock.Object,
-            _profileRepositoryMock.Object);
+            _sharePlanLimitServiceMock.Object);
         var validation = new UserKinkChecklistValidationDependencies(
             _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidator<GenerateChecklistShareRequestDto>>(),
@@ -162,7 +163,7 @@ public sealed class UserKinkChecklistServiceTests
             _serviceProvider.GetRequiredService<IValidationMessageService>(),
             _serviceProvider.GetRequiredService<IErrorGetLocalizationService>());
 
-        _sut = new UserKinkChecklistService(persistence, validation, _loggerMock.Object);
+        _sut = new UserKinkChecklistService(persistence, policy, validation, _loggerMock.Object);
     }
 
     [TearDown]

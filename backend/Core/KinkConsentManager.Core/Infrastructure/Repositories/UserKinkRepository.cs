@@ -144,6 +144,7 @@ public sealed class UserKinkRepository
             .Include(u => u.Checklists)
                 .ThenInclude(c => c.Shares)
             .Include(u => u.RefreshTokens)
+            .AsSplitQuery()
             .FirstOrDefaultAsync(u => u.Id == userKinkId, cancellationToken);
 
         if (user is null)

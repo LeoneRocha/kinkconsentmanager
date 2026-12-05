@@ -4,14 +4,13 @@ using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
-using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 
 namespace KinkConsentManager.Core.Service.Services;
 
 /// <summary>
-/// Dependências agrupadas do <see cref="AccountService"/> para manter assinatura enxuta de DI.
+/// Dependências de persistência e cache do <see cref="AccountService"/>.
 /// </summary>
-public sealed class AccountServiceDependencies
+public sealed class AccountPersistenceDependencies
 {
     /// <summary>Repositório de usuários.</summary>
     public IUserKinkRepository UserKinkRepository { get; }
@@ -22,6 +21,26 @@ public sealed class AccountServiceDependencies
     /// <summary>Serviço de cache de checklists públicos compartilhados.</summary>
     public ISharedChecklistCacheService SharedChecklistCacheService { get; }
 
+    /// <summary>
+    /// Inicializa uma nova instância de <see cref="AccountPersistenceDependencies"/>.
+    /// </summary>
+    public AccountPersistenceDependencies(
+        IUserKinkRepository userKinkRepository,
+        IUserKinkRefreshTokenRepository refreshTokenRepository,
+        ISharedChecklistCacheService sharedChecklistCacheService)
+    {
+        UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
+        RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
+        SharedChecklistCacheService = sharedChecklistCacheService
+            ?? throw new ArgumentNullException(nameof(sharedChecklistCacheService));
+    }
+}
+
+/// <summary>
+/// Dependências de validação e localização do <see cref="AccountService"/>.
+/// </summary>
+public sealed class AccountValidationDependencies
+{
     /// <summary>Validador de alteração de senha.</summary>
     public IValidator<ChangePasswordRequestDto> ChangePasswordValidator { get; }
 
@@ -34,26 +53,15 @@ public sealed class AccountServiceDependencies
     /// <summary>Serviço de localização de erros do SDK.</summary>
     public IErrorGetLocalizationService ErrorLocalizationService { get; }
 
-    /// <summary>Logger transversal da aplicação.</summary>
-    public IAppLogger Logger { get; }
-
     /// <summary>
-    /// Inicializa uma nova instância de <see cref="AccountServiceDependencies"/>.
+    /// Inicializa uma nova instância de <see cref="AccountValidationDependencies"/>.
     /// </summary>
-    public AccountServiceDependencies(
-        IUserKinkRepository userKinkRepository,
-        IUserKinkRefreshTokenRepository refreshTokenRepository,
-        ISharedChecklistCacheService sharedChecklistCacheService,
+    public AccountValidationDependencies(
         IValidator<ChangePasswordRequestDto> changePasswordValidator,
         IValidator<DeleteAccountRequestDto> deleteAccountValidator,
         IValidationMessageService validationMessages,
-        IErrorGetLocalizationService errorLocalizationService,
-        IAppLogger logger)
+        IErrorGetLocalizationService errorLocalizationService)
     {
-        UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
-        RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
-        SharedChecklistCacheService = sharedChecklistCacheService
-            ?? throw new ArgumentNullException(nameof(sharedChecklistCacheService));
         ChangePasswordValidator = changePasswordValidator
             ?? throw new ArgumentNullException(nameof(changePasswordValidator));
         DeleteAccountValidator = deleteAccountValidator
@@ -61,6 +69,5 @@ public sealed class AccountServiceDependencies
         ValidationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
         ErrorLocalizationService = errorLocalizationService
             ?? throw new ArgumentNullException(nameof(errorLocalizationService));
-        Logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 }

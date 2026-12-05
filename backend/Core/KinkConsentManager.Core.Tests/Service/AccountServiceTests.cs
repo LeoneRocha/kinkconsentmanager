@@ -60,17 +60,17 @@ public sealed class AccountServiceTests
 
         _serviceProvider = services.BuildServiceProvider();
 
-        var deps = new AccountServiceDependencies(
+        var persistence = new AccountPersistenceDependencies(
             _userRepositoryMock.Object,
             _refreshTokenRepositoryMock.Object,
-            _shareCacheMock.Object,
+            _shareCacheMock.Object);
+        var validation = new AccountValidationDependencies(
             _serviceProvider.GetRequiredService<IValidator<ChangePasswordRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidator<DeleteAccountRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidationMessageService>(),
-            _serviceProvider.GetRequiredService<IErrorGetLocalizationService>(),
-            _loggerMock.Object);
+            _serviceProvider.GetRequiredService<IErrorGetLocalizationService>());
 
-        _sut = new AccountService(deps);
+        _sut = new AccountService(persistence, validation, _loggerMock.Object);
     }
 
     [TearDown]
