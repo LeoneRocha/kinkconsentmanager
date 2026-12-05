@@ -48,4 +48,7 @@ public class UserKinkCheclist : LongEntityBase
 
     /// <summary>Usuário proprietário do relatório.</summary>
     public virtual UserKink UserKink { get; set; } = null!;
+
+    /// <summary>Links de compartilhamento associados a este checklist.</summary>
+    public virtual ICollection<UserKinkChecklistShare> Shares { get; set; } = new List<UserKinkChecklistShare>();
 }

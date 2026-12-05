@@ -6,6 +6,18 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## 0. Links de compartilhamento F0 (`2026-12-05`)
+
+- **Tabela dedicada** `kink_consent.UserKinkChecklistShares` com backfill dos tokens legados embutidos em `UserKinkCheclists`.
+- **`Label` obrigatório** (`varchar(120)`): na criação recebe data/hora UTC (`yyyy-MM-dd HH:mm UTC`).
+- **F2a — metadados pago:** create/regenerate **sem expiração por padrão** (free e pago); pago pode escolher preset no `POST` ou via `PATCH` (`Label` + `ExpiresAtUtc`, presets `none`/`30`/`60`/`90`/`custom`); free que pede expiração → 403.
+- **Plano free = 1 link ativo** via `IChecklistSharePlanLimitService` + FluentValidation; create vs replace decididos **só no service** (sem flag no request).
+- Rotas: `POST`/`PATCH`/`DELETE /api/v1/checklists/current/share` e `GET /api/v1/shared-checklists/{token}`.
+- FE: confirm de regenerate (free = 1 link); edição Label/Expires só com `canEditShareMetadata`.
+- Docs: [LinksCompartilhamento](./Features/LinksCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
+
+---
+
 ## 1. Visão Geral da Base Atual (`v1.2.4` — `2026-11-29`)
 
 - **Aplicação:** SPA **100% client-side** em Angular `^22.3.0` (componentes standalone, Signals, `OnPush`, zoneless) com TypeScript `~6.0.2`.

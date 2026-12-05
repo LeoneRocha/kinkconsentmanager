@@ -2,8 +2,9 @@
 
 **Projeto:** KinkConsentManager  
 **Documento:** Plano técnico FE/BE para migrar share tokens para tabela dedicada com limite free = 1  
-**Versão:** 1.0  
+**Versão:** 1.1  
 **Data:** 5 de Dezembro de 2026  
+**Status F0:** Concluído  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [ROADMAP.md](./ROADMAP.md)
 
 ---
@@ -23,23 +24,31 @@
 ```mermaid
 flowchart TD
   F0["F0: Tabela + limite 1 + backfill + alias /current/share"]
+  F2a["F2a: PATCH Label/Expires pago-only + presets"]
   F1["F1: GET lista + CRUD por id + UI Meus links"]
-  F2["F2: maxShares > 1 via plano + Label/Expires"]
+  F2["F2: maxShares > 1 via plano"]
   F3["F3: métricas leves + arquivamento soft + share por checklist id"]
 
-  F0 --> F1 --> F2 --> F3
+  F0 --> F2a --> F1 --> F2 --> F3
 ```
 
-### F0 — Base (esta entrega planejada)
+### F0 — Base — **entregue**
 
-| Trilha | Trabalho |
-| :--- | :--- |
-| **BE Dados** | Entidade `UserKinkChecklistShare`, Fluent config, índices, migration + SQL backfill a partir de `ShareToken`/`IsShareEnabled`/`SharedAtUtc` |
-| **BE Limite** | `IChecklistSharePlanLimitService` (stub max = 1), validator Fluent, result DTO |
-| **BE Serviço** | Repositório share; create/get/revoke/regenerate operando na tabela; GET público por token na tabela; invalidação de cache |
-| **BE API** | Manter aliases `/current/share`; create/replace interno no service; MessageKeys + resx 10 idiomas |
-| **FE** | Confirm de substituição no free; sem flag de replace no body |
-| **Tests** | Unit validator/service; integration free sempre replace; pago no teto 409; backfill smoke |
+| Trilha | Trabalho | Status |
+| :--- | :--- | :--- |
+| **BE Dados** | Entidade `UserKinkChecklistShare`, Fluent config, índices, migration + SQL backfill | Feito |
+| **BE Limite** | `IChecklistSharePlanLimitService` (stub max = 1), validator Fluent, result DTO | Feito |
+| **BE Serviço** | Repo share; Generate/Revoke/GetShared na tabela; cascata start-new/delete; cache | Feito |
+| **BE API** | Aliases `/current/share` + GET público; MessageKey `Checklist.SharePlanLimitReached` | Feito |
+| **FE** | Confirm regenerate com copy de free = 1 link; sem flag de replace no body | Feito |
+| **Tests** | Unit plan-limit + generate share; integration share lifecycle | Feito |
+
+### F2a — Metadados Label/Expires (pago) — **entregue**
+
+- `PATCH /checklists/current/share` — só `Label` + `ExpiresAtUtc`
+- Gate: `CanEditShareMetadataAsync` (`maxShares > 1`); free → 403
+- Presets: `none` / `30` / `60` / `90` / `custom`
+- FE: formulário no painel export quando `canEditShareMetadata`
 
 ### F1 — Lista e multi-id (ainda free = 1)
 
@@ -48,11 +57,11 @@ flowchart TD
 - Revogar/regenerar por `id`
 - Deprecar escrita nas colunas legadas (leitura só se necessário)
 
-### F2 — Planos pagos
+### F2 — Planos pagos (`maxShares` > 1)
 
 - `GetMaxActiveSharesAsync` lê plano (espelho billing stub → real)
-- `Label`, `ExpiresAtUtc` editáveis
 - Sem destroy automático ao criar novo (enquanto `count < max`)
+- FE: criar link adicional (edição Label/Expires já em F2a)
 
 ### F3 — Endurecimento
 
@@ -135,9 +144,8 @@ WHERE c."ShareToken" IS NOT NULL
 
 ---
 
-## 7. Fora de escopo F0
+## 7. Fora de escopo F0 / F2a
 
-- UI de múltiplos links
-- Billing real
-- Expiração / rótulos
+- UI de múltiplos links (F1/F2)
+- Billing real (stub `maxShares`; F2a usa `maxShares > 1` como proxy de pago)
 - Remoção física das colunas legadas (pode ficar F1)

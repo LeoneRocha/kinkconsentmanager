@@ -8,7 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { AutosavePersistenceMode } from '../models';
+import { AutosavePersistenceMode, UpdateChecklistShareMetadataRequest } from '../models';
 import { AuthService } from './auth.service';
 import { ChecklistCloudAutosaveService } from './checklist-cloud-autosave.service';
 import {
@@ -87,6 +87,9 @@ export class ChecklistAutosaveService {
   readonly isShareEnabled = this.cloudAutosave.isShareEnabled;
   readonly shareToken = this.cloudAutosave.shareToken;
   readonly sharedAtUtc = this.cloudAutosave.sharedAtUtc;
+  readonly shareLabel = this.cloudAutosave.shareLabel;
+  readonly shareExpiresAtUtc = this.cloudAutosave.shareExpiresAtUtc;
+  readonly canEditShareMetadata = this.cloudAutosave.canEditShareMetadata;
   readonly hasUnsavedChanges = computed<boolean>(
     () => this.computeStateFingerprint() !== this.lastSavedFingerprintSignal(),
   );
@@ -331,11 +334,24 @@ export class ChecklistAutosaveService {
   /**
    * Gera ou regenera o link de compartilhamento on-line quando o checklist estiver completo e sincronizado.
    */
-  async generateShareToken(regenerate = false): Promise<boolean> {
+  async generateShareToken(
+    regenerate = false,
+    options?: Pick<UpdateChecklistShareMetadataRequest, 'expiresPreset' | 'expiresAtUtc'>,
+  ): Promise<boolean> {
     if (!this.isOnlineMode()) {
       return false;
     }
-    return this.cloudAutosave.generateShareToken(regenerate);
+    return this.cloudAutosave.generateShareToken(regenerate, options);
+  }
+
+  /**
+   * Atualiza rótulo/expiração do link ativo (plano pago).
+   */
+  async updateShareMetadata(payload: UpdateChecklistShareMetadataRequest): Promise<boolean> {
+    if (!this.isOnlineMode()) {
+      return false;
+    }
+    return this.cloudAutosave.updateShareMetadata(payload);
   }
 
   /**

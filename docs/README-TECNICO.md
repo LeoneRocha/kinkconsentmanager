@@ -121,7 +121,7 @@ Contratos:
 
 1. `api/v1/auth`: `register`, `login`, `activate`, `activate/resend`, `password/forgot`, `password/reset`, `refresh`, `logout`, `me`.
 2. `api/v1/checklists` (autenticado): `GET` / `PUT` / `DELETE current`. Corpo `AnswersJson` em Zstd + AES-GCM.
-3. Share: `POST` / `DELETE api/v1/checklists/current/share` e `GET api/v1/shared-checklists/{token}`.
+3. Share (F0): links em `UserKinkChecklistShares` (limite free = 1 no service); `POST` / `DELETE api/v1/checklists/current/share` e `GET api/v1/shared-checklists/{token}`.
 
 Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 

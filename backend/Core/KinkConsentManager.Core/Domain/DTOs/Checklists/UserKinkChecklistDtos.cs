@@ -45,6 +45,9 @@ public sealed record StartNewUserKinkChecklistRequestDto(
 /// <param name="CreatedAt">Data/hora UTC de criação do registro.</param>
 /// <param name="UpdatedAt">Data/hora UTC da última atualização do registro.</param>
 /// <param name="IsCurrent">Indica se este registro é o checklist atual da conta.</param>
+/// <param name="ShareLabel">Rótulo do link ativo (nulo se sem share).</param>
+/// <param name="ShareExpiresAtUtc">Expiração UTC do link ativo (nulo = sem expiração ou sem share).</param>
+/// <param name="CanEditShareMetadata">True quando o plano permite editar Label/Expires (pago).</param>
 public sealed record UserKinkChecklistDto(
     long Id,
     string SchemaVersion,
@@ -60,22 +63,80 @@ public sealed record UserKinkChecklistDto(
     DateTime? SharedAtUtc,
     DateTime CreatedAt,
     DateTime UpdatedAt,
-    bool IsCurrent = true);
+    bool IsCurrent = true,
+    string? ShareLabel = null,
+    DateTime? ShareExpiresAtUtc = null,
+    bool CanEditShareMetadata = false);
 
 /// <summary>Requisição para habilitar ou regenerar o token de compartilhamento.</summary>
 /// <param name="Regenerate">Quando true, gera um novo GUID invalidando o token anterior.</param>
-public sealed record GenerateChecklistShareRequestDto(bool Regenerate = false);
+/// <param name="ExpiresPreset">
+/// Opcional (só plano pago). Padrão = sem expiração. Valores: <c>none</c> | <c>30</c> | <c>60</c> | <c>90</c> | <c>custom</c>.
+/// </param>
+/// <param name="ExpiresAtUtc">Obrigatório quando <paramref name="ExpiresPreset"/> = <c>custom</c>.</param>
+public sealed record GenerateChecklistShareRequestDto(
+    bool Regenerate = false,
+    string? ExpiresPreset = null,
+    DateTime? ExpiresAtUtc = null);
 
-/// <summary>Retorno da habilitação/geração do token GUID de compartilhamento (sem URL hardcoded).</summary>
+/// <summary>
+/// Requisição para atualizar apenas rótulo e/ou expiração do link ativo (plano pago).
+/// </summary>
+/// <param name="Label">Novo rótulo (1–120); null = não alterar.</param>
+/// <param name="ExpiresPreset">
+/// <c>none</c> | <c>30</c> | <c>60</c> | <c>90</c> | <c>custom</c> | null (= não alterar expiração).
+/// </param>
+/// <param name="ExpiresAtUtc">Obrigatório quando <paramref name="ExpiresPreset"/> = <c>custom</c>.</param>
+public sealed record UpdateChecklistShareMetadataRequestDto(
+    string? Label = null,
+    string? ExpiresPreset = null,
+    DateTime? ExpiresAtUtc = null);
+
+/// <summary>Retorno da habilitação/geração/atualização do token GUID de compartilhamento (sem URL hardcoded).</summary>
 /// <param name="ShareToken">Token GUID v4 opaco do compartilhamento.</param>
 /// <param name="IsShareEnabled">Indica se o compartilhamento está ativo.</param>
 /// <param name="SharedAtUtc">Data/hora UTC da habilitação/regeneração.</param>
 /// <param name="Status">Status de completude do checklist no momento da geração.</param>
+/// <param name="Label">Rótulo do link.</param>
+/// <param name="ExpiresAtUtc">Expiração UTC (null = sem expiração).</param>
+/// <param name="CanEditShareMetadata">True quando o plano permite editar Label/Expires.</param>
 public sealed record ChecklistShareDto(
     Guid ShareToken,
     bool IsShareEnabled,
     DateTime SharedAtUtc,
-    ChecklistCompletionStatus Status);
+    ChecklistCompletionStatus Status,
+    string Label,
+    DateTime? ExpiresAtUtc,
+    bool CanEditShareMetadata);
+
+/// <summary>Valores canônicos de <see cref="UpdateChecklistShareMetadataRequestDto.ExpiresPreset"/>.</summary>
+public static class ChecklistShareExpiresPresets
+{
+    /// <summary>Remove a expiração automática.</summary>
+    public const string None = "none";
+
+    /// <summary>Expira em 30 dias a partir de agora (UTC).</summary>
+    public const string Days30 = "30";
+
+    /// <summary>Expira em 60 dias a partir de agora (UTC).</summary>
+    public const string Days60 = "60";
+
+    /// <summary>Expira em 90 dias a partir de agora (UTC).</summary>
+    public const string Days90 = "90";
+
+    /// <summary>Usa a data enviada em <c>ExpiresAtUtc</c>.</summary>
+    public const string Custom = "custom";
+
+    /// <summary>Conjunto válido de presets (case-insensitive).</summary>
+    public static readonly HashSet<string> All = new(StringComparer.OrdinalIgnoreCase)
+    {
+        None,
+        Days30,
+        Days60,
+        Days90,
+        Custom
+    };
+}
 
 /// <summary>
 /// Payload público devolvido pela rota anônima para visualização somente leitura.

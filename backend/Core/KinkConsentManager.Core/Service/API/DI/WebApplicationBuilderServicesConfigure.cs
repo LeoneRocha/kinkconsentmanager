@@ -83,6 +83,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IUserKinkRepository, UserKinkRepository>();
         builder.Services.AddScoped<IUserKinkRefreshTokenRepository, UserKinkRefreshTokenRepository>();
         builder.Services.AddScoped<IUserKinkChecklistRepository, UserKinkChecklistRepository>();
+        builder.Services.AddScoped<IUserKinkChecklistShareRepository, UserKinkChecklistShareRepository>();
         builder.Services.AddScoped<IRefreshTokenCleanupService, RefreshTokenCleanupService>();
         builder.Services.AddSingleton<IRefreshTokenCleanupScheduler, RefreshTokenCleanupScheduler>();
         builder.Services.AddHostedService<RefreshTokenCleanupBackgroundService>();
@@ -94,6 +95,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
         builder.Services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
         builder.Services.AddScoped<IChecklistPlanLimitService, ChecklistPlanLimitService>();
+        builder.Services.AddScoped<IChecklistSharePlanLimitService, ChecklistSharePlanLimitService>();
         builder.Services.AddScoped<UserKinkChecklistPersistenceDependencies>();
         builder.Services.AddScoped<UserKinkChecklistValidationDependencies>();
         builder.Services.AddScoped<IUserKinkChecklistService, UserKinkChecklistService>();

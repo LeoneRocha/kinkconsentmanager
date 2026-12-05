@@ -94,4 +94,17 @@
   <data name="Checklist.PlanLimitReached" xml:space="preserve">
     <value>Se alcanzó el límite de checklists de tu plan. Exporta el actual o habilita el reemplazo.</value>
   </data>
+  <data name="Checklist.SharePlanLimitReached" xml:space="preserve">
+    <value>Se alcanzó el límite de enlaces de compartición de tu plan.</value>
+  </data>
+
+  <data name="Checklist.ShareMetadataPaidOnly" xml:space="preserve">
+    <value>Updating share label and expiration requires a paid plan.</value>
+  </data>
+  <data name="Checklist.ShareMetadataUpdated" xml:space="preserve">
+    <value>Share label and expiration updated successfully.</value>
+  </data>
+  <data name="Checklist.ShareMetadataInvalid" xml:space="preserve">
+    <value>Share metadata update is invalid.</value>
+  </data>
 </root>

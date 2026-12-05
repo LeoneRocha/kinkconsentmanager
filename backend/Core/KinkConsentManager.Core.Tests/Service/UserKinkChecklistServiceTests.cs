@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
@@ -30,8 +31,10 @@ public sealed class UserKinkChecklistServiceTests
 {
     private ServiceProvider _serviceProvider = null!;
     private Mock<IUserKinkChecklistRepository> _repositoryMock = null!;
+    private Mock<IUserKinkChecklistShareRepository> _shareRepositoryMock = null!;
     private Mock<ISharedChecklistCacheService> _sharedChecklistCacheMock = null!;
     private Mock<IChecklistPlanLimitService> _planLimitServiceMock = null!;
+    private Mock<IChecklistSharePlanLimitService> _sharePlanLimitServiceMock = null!;
     private Mock<IAppLogger> _loggerMock = null!;
     private UserKinkChecklistService _sut = null!;
 
@@ -39,8 +42,10 @@ public sealed class UserKinkChecklistServiceTests
     public void SetUp()
     {
         _repositoryMock = new Mock<IUserKinkChecklistRepository>();
+        _shareRepositoryMock = new Mock<IUserKinkChecklistShareRepository>();
         _sharedChecklistCacheMock = new Mock<ISharedChecklistCacheService>();
         _planLimitServiceMock = new Mock<IChecklistPlanLimitService>();
+        _sharePlanLimitServiceMock = new Mock<IChecklistSharePlanLimitService>();
         _planLimitServiceMock
             .Setup(p => p.GetMaxChecklistsAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
@@ -60,6 +65,40 @@ public sealed class UserKinkChecklistServiceTests
                     activeCount,
                     Array.Empty<FluentValidation.Results.ValidationFailure>());
             });
+        _sharePlanLimitServiceMock
+            .Setup(p => p.GetMaxActiveSharesAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+        _sharePlanLimitServiceMock
+            .Setup(p => p.CanEditShareMetadataAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _sharePlanLimitServiceMock
+            .Setup(p => p.EvaluateCreateShareAsync(
+                It.IsAny<long>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((long _, int activeCount, CancellationToken _) =>
+            {
+                const int max = 1;
+                var atCapacity = activeCount >= max;
+                return new ChecklistSharePlanLimitResult(
+                    true,
+                    atCapacity,
+                    max,
+                    activeCount,
+                    Array.Empty<FluentValidation.Results.ValidationFailure>());
+            });
+        _shareRepositoryMock
+            .Setup(r => r.GetActiveByChecklistIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare?)null);
+        _shareRepositoryMock
+            .Setup(r => r.CountActiveByUserKinkIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        _shareRepositoryMock
+            .Setup(r => r.RevokeAllActiveByUserKinkIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Guid>());
+        _shareRepositoryMock
+            .Setup(r => r.RevokeActiveByChecklistIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Guid?)null);
         _loggerMock = new Mock<IAppLogger>();
 
         var configuration = new ConfigurationBuilder()
@@ -111,12 +150,16 @@ public sealed class UserKinkChecklistServiceTests
 
         var persistence = new UserKinkChecklistPersistenceDependencies(
             _repositoryMock.Object,
+            _shareRepositoryMock.Object,
             _sharedChecklistCacheMock.Object,
             _serviceProvider.GetRequiredService<IChecklistPayloadProtector>(),
             _serviceProvider.GetRequiredService<IChecklistCompletionService>(),
-            _planLimitServiceMock.Object);
+            _planLimitServiceMock.Object,
+            _sharePlanLimitServiceMock.Object);
         var validation = new UserKinkChecklistValidationDependencies(
             _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
+            _serviceProvider.GetRequiredService<IValidator<GenerateChecklistShareRequestDto>>(),
+            _serviceProvider.GetRequiredService<IValidator<UpdateChecklistShareMetadataRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidationMessageService>(),
             _serviceProvider.GetRequiredService<IErrorGetLocalizationService>());
 
@@ -437,9 +480,25 @@ public sealed class UserKinkChecklistServiceTests
         // Cenário: Exclusão do checklist salvo tanto quando existe quanto quando já não existe no banco.
         // Objetivo: Garantir resposta 200 OK idempotente com Data=true e Checklist.Deleted.
         Guid? shareToken = existed ? Guid.NewGuid() : null;
+        if (existed)
+        {
+            _repositoryMock
+                .Setup(r => r.GetByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new UserKinkCheclist { Id = 10, UserKinkId = 42, IsActive = true });
+            _shareRepositoryMock
+                .Setup(r => r.RevokeActiveByChecklistIdAsync(10, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(shareToken);
+        }
+        else
+        {
+            _repositoryMock
+                .Setup(r => r.GetByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((UserKinkCheclist?)null);
+        }
+
         _repositoryMock
             .Setup(r => r.DeleteByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((existed, shareToken));
+            .ReturnsAsync((existed, (Guid?)null));
 
         var response = await _sut.DeleteCurrentAsync(42);
 
@@ -460,5 +519,313 @@ public sealed class UserKinkChecklistServiceTests
                 c => c.InvalidateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
                 Times.Never);
         }
+    }
+
+    [Test]
+    public async Task GenerateShareTokenAsync_WhenCompleteAndNoActiveShare_ShouldCreateShareRow()
+    {
+        var completeAnswers = BuildMinimalCompleteAnswersJson();
+        var entity = new UserKinkCheclist
+        {
+            Id = 55,
+            UserKinkId = 42,
+            SchemaVersion = "1.0.0",
+            Language = "pt-BR",
+            AnswersJson = completeAnswers,
+            Status = ChecklistCompletionStatus.Completed,
+            CompletedAtUtc = DateTime.UtcNow,
+            IsActive = true,
+            Version = 1
+        };
+
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(entity);
+        UserKinkChecklistShare? persisted = null;
+        _shareRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare share, CancellationToken _) =>
+            {
+                share.Id = 901;
+                persisted = share;
+                return share;
+            });
+
+        var response = await _sut.GenerateShareTokenAsync(42, new GenerateChecklistShareRequestDto());
+
+        response.Success.Should().BeTrue();
+        response.StatusCode.Should().Be(200);
+        response.Data!.ShareToken.Should().NotBe(Guid.Empty);
+        response.Data.IsShareEnabled.Should().BeTrue();
+        response.Data.CanEditShareMetadata.Should().BeFalse();
+        response.Data.ExpiresAtUtc.Should().BeNull();
+        persisted.Should().NotBeNull();
+        persisted!.Label.Should().MatchRegex(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$");
+        persisted.ExpiresAtUtc.Should().BeNull();
+        _shareRepositoryMock.Verify(
+            r => r.AddAsync(It.Is<UserKinkChecklistShare>(s => s.UserKinkCheclistId == 55), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task GenerateShareTokenAsync_WhenFreeRequestsExpiry_ShouldReturn403()
+    {
+        var completeAnswers = BuildMinimalCompleteAnswersJson();
+        var entity = new UserKinkCheclist
+        {
+            Id = 55,
+            UserKinkId = 42,
+            SchemaVersion = "1.0.0",
+            Language = "pt-BR",
+            AnswersJson = completeAnswers,
+            Status = ChecklistCompletionStatus.Completed,
+            CompletedAtUtc = DateTime.UtcNow,
+            IsActive = true,
+            Version = 1
+        };
+
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(entity);
+
+        var response = await _sut.GenerateShareTokenAsync(
+            42,
+            new GenerateChecklistShareRequestDto(ExpiresPreset: ChecklistShareExpiresPresets.Days30));
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(403);
+        response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistShareMetadataPaidOnly);
+        _shareRepositoryMock.Verify(
+            r => r.AddAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task GenerateShareTokenAsync_WhenPaidWithDays30_ShouldCreateWithExpiresAtUtc()
+    {
+        _sharePlanLimitServiceMock
+            .Setup(p => p.CanEditShareMetadataAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        _sharePlanLimitServiceMock
+            .Setup(p => p.EvaluateCreateShareAsync(
+                It.IsAny<long>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChecklistSharePlanLimitResult(
+                true,
+                false,
+                5,
+                0,
+                Array.Empty<FluentValidation.Results.ValidationFailure>()));
+
+        var completeAnswers = BuildMinimalCompleteAnswersJson();
+        var entity = new UserKinkCheclist
+        {
+            Id = 55,
+            UserKinkId = 42,
+            SchemaVersion = "1.0.0",
+            Language = "pt-BR",
+            AnswersJson = completeAnswers,
+            Status = ChecklistCompletionStatus.Completed,
+            CompletedAtUtc = DateTime.UtcNow,
+            IsActive = true,
+            Version = 1
+        };
+
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(entity);
+        UserKinkChecklistShare? persisted = null;
+        _shareRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare share, CancellationToken _) =>
+            {
+                share.Id = 902;
+                persisted = share;
+                return share;
+            });
+
+        var before = DateTime.UtcNow;
+        var response = await _sut.GenerateShareTokenAsync(
+            42,
+            new GenerateChecklistShareRequestDto(ExpiresPreset: ChecklistShareExpiresPresets.Days30));
+
+        response.Success.Should().BeTrue();
+        response.Data!.ExpiresAtUtc.Should().NotBeNull();
+        persisted.Should().NotBeNull();
+        persisted!.ExpiresAtUtc.Should().NotBeNull();
+        persisted.ExpiresAtUtc!.Value.Should().BeAfter(before.AddDays(29));
+        persisted.ExpiresAtUtc.Value.Should().BeBefore(before.AddDays(31));
+    }
+
+    [Test]
+    public async Task UpdateShareMetadataAsync_WhenFreePlan_ShouldReturn403()
+    {
+        var entity = new UserKinkCheclist
+        {
+            Id = 55,
+            UserKinkId = 42,
+            SchemaVersion = "1.0.0",
+            Language = "pt-BR",
+            AnswersJson = "{}",
+            Status = ChecklistCompletionStatus.Completed,
+            IsActive = true
+        };
+        var share = new UserKinkChecklistShare
+        {
+            Id = 9,
+            UserKinkCheclistId = 55,
+            UserKinkId = 42,
+            ShareToken = Guid.NewGuid(),
+            Label = "2026-12-05 12:00 UTC",
+            IsActive = true
+        };
+
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(entity);
+        _shareRepositoryMock
+            .Setup(r => r.GetActiveByChecklistIdAsync(55, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(share);
+
+        var response = await _sut.UpdateShareMetadataAsync(
+            42,
+            new UpdateChecklistShareMetadataRequestDto(Label: "Partner A"));
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(403);
+        response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistShareMetadataPaidOnly);
+        _shareRepositoryMock.Verify(
+            r => r.UpdateAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task UpdateShareMetadataAsync_WhenPaidPlan_ShouldUpdateLabelAndExpiresPreset()
+    {
+        _sharePlanLimitServiceMock
+            .Setup(p => p.CanEditShareMetadataAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var entity = new UserKinkCheclist
+        {
+            Id = 55,
+            UserKinkId = 42,
+            SchemaVersion = "1.0.0",
+            Language = "pt-BR",
+            AnswersJson = "{}",
+            Status = ChecklistCompletionStatus.Completed,
+            IsActive = true
+        };
+        var share = new UserKinkChecklistShare
+        {
+            Id = 9,
+            UserKinkCheclistId = 55,
+            UserKinkId = 42,
+            ShareToken = Guid.NewGuid(),
+            Label = "2026-12-05 12:00 UTC",
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow.AddHours(-1)
+        };
+
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(entity);
+        _shareRepositoryMock
+            .Setup(r => r.GetActiveByChecklistIdAsync(55, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(share);
+        UserKinkChecklistShare? updated = null;
+        _shareRepositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare s, CancellationToken _) =>
+            {
+                updated = s;
+                return s;
+            });
+
+        var before = DateTime.UtcNow;
+        var response = await _sut.UpdateShareMetadataAsync(
+            42,
+            new UpdateChecklistShareMetadataRequestDto(
+                Label: " Partner A ",
+                ExpiresPreset: ChecklistShareExpiresPresets.Days30));
+
+        response.Success.Should().BeTrue();
+        response.StatusCode.Should().Be(200);
+        response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistShareMetadataUpdated);
+        response.Data!.Label.Should().Be("Partner A");
+        response.Data.CanEditShareMetadata.Should().BeTrue();
+        updated.Should().NotBeNull();
+        updated!.Label.Should().Be("Partner A");
+        updated.ExpiresAtUtc.Should().NotBeNull();
+        updated.ExpiresAtUtc!.Value.Should().BeAfter(before.AddDays(29));
+        updated.ExpiresAtUtc.Value.Should().BeBefore(before.AddDays(31));
+    }
+
+    [Test]
+    public async Task UpdateShareMetadataAsync_WhenPaidAndNonePreset_ShouldClearExpires()
+    {
+        _sharePlanLimitServiceMock
+            .Setup(p => p.CanEditShareMetadataAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var entity = new UserKinkCheclist
+        {
+            Id = 55,
+            UserKinkId = 42,
+            SchemaVersion = "1.0.0",
+            Language = "pt-BR",
+            AnswersJson = "{}",
+            Status = ChecklistCompletionStatus.Completed,
+            IsActive = true
+        };
+        var share = new UserKinkChecklistShare
+        {
+            Id = 9,
+            UserKinkCheclistId = 55,
+            UserKinkId = 42,
+            ShareToken = Guid.NewGuid(),
+            Label = "Link",
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(10),
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow.AddHours(-1)
+        };
+
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(entity);
+        _shareRepositoryMock
+            .Setup(r => r.GetActiveByChecklistIdAsync(55, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(share);
+        _shareRepositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare s, CancellationToken _) => s);
+
+        var response = await _sut.UpdateShareMetadataAsync(
+            42,
+            new UpdateChecklistShareMetadataRequestDto(ExpiresPreset: ChecklistShareExpiresPresets.None));
+
+        response.Success.Should().BeTrue();
+        response.Data!.ExpiresAtUtc.Should().BeNull();
+    }
+
+    private string BuildMinimalCompleteAnswersJson()
+    {
+        var catalog = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>();
+        var schema = catalog.GetSchema("1.0.0")!;
+        var map = new Dictionary<string, object>(StringComparer.Ordinal);
+        foreach (var item in schema.Items)
+        {
+            map[item.Id] = item.Type switch
+            {
+                "scale_matrix" => new { primaryScale = "enjoy" },
+                "single_choice" => new { selectedOption = "opt_sw_traffic_light" },
+                "multiple_choice" => new { selectedOptions = new[] { "opt_a" } },
+                "restricted_text" => new { customText = "Safety note" },
+                _ => new { primaryScale = "not_applicable" }
+            };
+        }
+
+        return System.Text.Json.JsonSerializer.Serialize(map);
     }
 }

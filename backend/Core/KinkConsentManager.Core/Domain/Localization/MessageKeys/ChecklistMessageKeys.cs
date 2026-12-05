@@ -40,4 +40,16 @@ public static class ChecklistMessageKeys
 
     /// <summary>Limite de checklists do plano atingido sem permissão de substituição.</summary>
     public const string ChecklistPlanLimitReached = "Checklist.PlanLimitReached";
+
+    /// <summary>Limite de links de compartilhamento do plano (configuração/teto inválido).</summary>
+    public const string ChecklistSharePlanLimitReached = "Checklist.SharePlanLimitReached";
+
+    /// <summary>Edição de rótulo/expiração disponível apenas em plano pago.</summary>
+    public const string ChecklistShareMetadataPaidOnly = "Checklist.ShareMetadataPaidOnly";
+
+    /// <summary>Metadados do link de compartilhamento atualizados com sucesso.</summary>
+    public const string ChecklistShareMetadataUpdated = "Checklist.ShareMetadataUpdated";
+
+    /// <summary>Payload de metadados do share inválido.</summary>
+    public const string ChecklistShareMetadataInvalid = "Checklist.ShareMetadataInvalid";
 }

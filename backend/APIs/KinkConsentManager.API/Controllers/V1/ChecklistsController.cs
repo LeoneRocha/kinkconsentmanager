@@ -159,6 +159,36 @@ public sealed class ChecklistsController : BaseApiController
     }
 
     /// <summary>
+    /// Atualiza apenas rótulo e/ou expiração do link ativo (requer plano pago).
+    /// </summary>
+    /// <param name="request">Label e/ou preset de expiração.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Envelope com o <see cref="ChecklistShareDto"/> atualizado.</returns>
+    /// <response code="200">Metadados atualizados com sucesso.</response>
+    /// <response code="401">Token de autenticação ausente ou inválido.</response>
+    /// <response code="403">Plano free — edição de metadados indisponível.</response>
+    /// <response code="404">Checklist ou link ativo não encontrado.</response>
+    /// <response code="422">Payload de metadados inválido.</response>
+    [HttpPatch("current/share")]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistShareDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistShareDto>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistShareDto>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistShareDto>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistShareDto>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> UpdateShareMetadata(
+        [FromBody] UpdateChecklistShareMetadataRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+
+        var response = await _dispatcher.SendAsync(
+            new UpdateChecklistShareMetadataCommand(userKinkId, request),
+            cancellationToken);
+
+        return StatusCode(response.StatusCode, response);
+    }
+
+    /// <summary>
     /// Revoga de forma idempotente o compartilhamento público do checklist do usuário autenticado.
     /// </summary>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>

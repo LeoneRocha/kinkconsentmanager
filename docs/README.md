@@ -89,7 +89,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 5. **Plano free: um preenchimento on-line.** A cópia na nuvem é cifrada; **Iniciar novo substitui o atual**. Com plano pago e vaga, iniciar novo **cria** outro checklist e o anterior fica no histórico ([HistoricoChecklists](./Features/HistoricoChecklists/LEVANTAMENTO_FUNCIONAL_TECNICO.md)).
 6. **Conta nova nasce inativa.** O acesso autenticado só é liberado após a ativação pelo link enviado por e-mail (com possibilidade de reenvio).
 7. **Senha esquecida vira senha temporária.** O e-mail entrega uma credencial de uso curto e a pessoa define a nova senha na tela de redefinição.
-8. **Link compartilhado é somente leitura.** Quem possui o token visualiza a versão publicada sem poder editá-la; publicar, controlar a expiração e revogar o acesso pertencem exclusivamente à conta dona. No plano free a conta mantém **um único link ativo** (substituir/revogar para gerar outro); planos pagos poderão ter vários links — ver [Links de compartilhamento](./Features/LinksCompartilhamento/ROADMAP.md).
+8. **Link compartilhado é somente leitura.** Tokens vivem em `UserKinkChecklistShares` (não mais embutidos só na checklist). Quem possui o token visualiza a versão publicada sem poder editá-la; no plano free a conta mantém **um único link ativo** (regenerar/substituir é decisão interna da API); planos pagos poderão ter vários — ver [Links de compartilhamento](./Features/LinksCompartilhamento/ROADMAP.md).
 9. **A escala é única para todo item avaliável.** Todas as questões de escala seguem os mesmos seis níveis: *não se aplica*, *limite rígido*, *limite flexível*, *curiosidade*, *gosta* e *favorito*.
 
 ---

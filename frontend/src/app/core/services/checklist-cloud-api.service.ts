@@ -7,6 +7,7 @@ import {
   CloudChecklistDto,
   GenerateChecklistShareRequest,
   StartNewCloudChecklistRequest,
+  UpdateChecklistShareMetadataRequest,
   UpsertCloudChecklistRequest,
 } from '../models';
 import { trimTrailingSlashes } from '../utils/url-path.helpers';
@@ -82,10 +83,28 @@ export class ChecklistCloudApiService {
   /**
    * Habilita, obtém ou regenera o token GUID de compartilhamento do checklist completo.
    */
-  generateShareToken(regenerate = false): Observable<ChecklistShareDto> {
-    const body: GenerateChecklistShareRequest = { regenerate };
+  generateShareToken(
+    regenerate = false,
+    options?: Pick<GenerateChecklistShareRequest, 'expiresPreset' | 'expiresAtUtc'>,
+  ): Observable<ChecklistShareDto> {
+    const body: GenerateChecklistShareRequest = {
+      regenerate,
+      expiresPreset: options?.expiresPreset,
+      expiresAtUtc: options?.expiresAtUtc,
+    };
     return this.http
       .post<ApiServiceResponse<ChecklistShareDto>>(this.buildShareUrl(), body, {
+        headers: this.buildLocaleHeaders(),
+      })
+      .pipe(map((response) => this.unwrapShareResponse(response)));
+  }
+
+  /**
+   * Atualiza rótulo e/ou expiração do link ativo (plano pago).
+   */
+  updateShareMetadata(payload: UpdateChecklistShareMetadataRequest): Observable<ChecklistShareDto> {
+    return this.http
+      .patch<ApiServiceResponse<ChecklistShareDto>>(this.buildShareUrl(), payload, {
         headers: this.buildLocaleHeaders(),
       })
       .pipe(map((response) => this.unwrapShareResponse(response)));

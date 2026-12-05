@@ -62,6 +62,8 @@ public sealed class DependencyInjectionGraphTests
             sp.GetRequiredService<IUserKinkChecklistRepository>().Should().NotBeNull();
             sp.GetRequiredService<IUserKinkChecklistService>().Should().NotBeNull();
             sp.GetRequiredService<IChecklistPlanLimitService>().Should().NotBeNull();
+            sp.GetRequiredService<IChecklistSharePlanLimitService>().Should().NotBeNull();
+            sp.GetRequiredService<IUserKinkChecklistShareRepository>().Should().NotBeNull();
             sp.GetRequiredService<ISharedChecklistCacheService>().Should().NotBeNull();
             sp.GetRequiredService<SmartCoreHub.Core.SDK.Domain.Interfaces.Common.ICacheService>().Should().NotBeNull();
             sp.GetRequiredService<ICryptoService>().Should().NotBeNull();

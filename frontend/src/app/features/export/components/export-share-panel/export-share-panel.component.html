@@ -34,6 +34,42 @@
       {{ requiresCompleteHint() }}
     </p>
   } @else if (!hasActiveShare()) {
+    @if (showCreateExpiresOptions()) {
+      <div class="export-share__metadata" data-section="share-create-expires">
+        <label
+          class="export-share__url-label"
+          [attr.title]="expiresFieldLabel()"
+          [attr.for]="'share-create-expires-preset'"
+        >
+          {{ expiresFieldLabel() }}
+        </label>
+        <select
+          id="share-create-expires-preset"
+          class="export-share__url-input"
+          [ngModel]="draftCreateExpiresPreset()"
+          (ngModelChange)="draftCreateExpiresPreset.set($event)"
+          [attr.title]="expiresFieldLabel()"
+          [attr.aria-label]="expiresFieldLabel()"
+        >
+          <option value="none">{{ expiresNoneLabel() }}</option>
+          <option value="30">{{ expires30Label() }}</option>
+          <option value="60">{{ expires60Label() }}</option>
+          <option value="90">{{ expires90Label() }}</option>
+          <option value="custom">{{ expiresCustomLabel() }}</option>
+        </select>
+        @if (draftCreateExpiresPreset() === 'custom') {
+          <input
+            id="share-create-expires-custom"
+            class="export-share__url-input"
+            type="datetime-local"
+            [ngModel]="draftCreateCustomExpires()"
+            (ngModelChange)="draftCreateCustomExpires.set($event)"
+            [attr.title]="expiresCustomLabel()"
+            [attr.aria-label]="expiresCustomLabel()"
+          />
+        }
+      </div>
+    }
     <div class="export-share__actions">
       <button
         mat-flat-button
@@ -106,6 +142,78 @@
     <p class="export-share__layout-hint" [attr.title]="includeLayoutHint()">
       {{ includeLayoutHint() }}
     </p>
+    @if (showMetadataEditor()) {
+      <div class="export-share__metadata" data-section="share-metadata">
+        <p class="export-share__metadata-title" [attr.title]="metadataSectionLabel()">
+          {{ metadataSectionLabel() }}
+        </p>
+        <label
+          class="export-share__url-label"
+          [attr.title]="labelFieldLabel()"
+          [attr.for]="'share-label-input'"
+        >
+          {{ labelFieldLabel() }}
+        </label>
+        <input
+          id="share-label-input"
+          class="export-share__url-input"
+          type="text"
+          maxlength="120"
+          [ngModel]="draftLabel()"
+          (ngModelChange)="draftLabel.set($event)"
+          [attr.title]="labelFieldLabel()"
+          [attr.aria-label]="labelFieldLabel()"
+        />
+        <label
+          class="export-share__url-label"
+          [attr.title]="expiresFieldLabel()"
+          [attr.for]="'share-expires-preset'"
+        >
+          {{ expiresFieldLabel() }}
+        </label>
+        <select
+          id="share-expires-preset"
+          class="export-share__url-input"
+          [ngModel]="draftExpiresPreset()"
+          (ngModelChange)="draftExpiresPreset.set($event)"
+          [attr.title]="expiresFieldLabel()"
+          [attr.aria-label]="expiresFieldLabel()"
+        >
+          <option value="none">{{ expiresNoneLabel() }}</option>
+          <option value="30">{{ expires30Label() }}</option>
+          <option value="60">{{ expires60Label() }}</option>
+          <option value="90">{{ expires90Label() }}</option>
+          <option value="custom">{{ expiresCustomLabel() }}</option>
+        </select>
+        @if (draftExpiresPreset() === 'custom') {
+          <input
+            id="share-expires-custom"
+            class="export-share__url-input"
+            type="datetime-local"
+            [ngModel]="draftCustomExpires()"
+            (ngModelChange)="draftCustomExpires.set($event)"
+            [attr.title]="expiresCustomLabel()"
+            [attr.aria-label]="expiresCustomLabel()"
+          />
+        }
+        <div class="export-share__actions">
+          <button
+            mat-flat-button
+            type="button"
+            class="export-share__btn export-share__btn--export"
+            [class.export-share__btn--ready]="canSaveMetadata()"
+            data-action="save-metadata"
+            [disabled]="!canSaveMetadata()"
+            [attr.title]="saveMetadataLabel()"
+            [attr.aria-label]="saveMetadataLabel()"
+            (click)="onSaveMetadataClick()"
+          >
+            <i class="fa-solid fa-floppy-disk" [attr.title]="saveMetadataLabel()" aria-hidden="true"></i>
+            <span>{{ saveMetadataLabel() }}</span>
+          </button>
+        </div>
+      </div>
+    }
     <div class="export-share__actions">
       <a
         mat-stroked-button

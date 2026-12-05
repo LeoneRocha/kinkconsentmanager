@@ -1,7 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom, take } from 'rxjs';
-import { CloudChecklistDto, ItemResponseValue, UpsertCloudChecklistRequest } from '../models';
+import {
+  ChecklistShareDto,
+  CloudChecklistDto,
+  ItemResponseValue,
+  UpdateChecklistShareMetadataRequest,
+  UpsertCloudChecklistRequest,
+} from '../models';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
 import { ChecklistCloudApiService } from './checklist-cloud-api.service';
 import {
@@ -47,6 +53,9 @@ export class ChecklistCloudAutosaveService {
   private readonly isShareEnabledSignal = signal<boolean>(false);
   private readonly shareTokenSignal = signal<string | null>(null);
   private readonly sharedAtUtcSignal = signal<string | null>(null);
+  private readonly shareLabelSignal = signal<string | null>(null);
+  private readonly shareExpiresAtUtcSignal = signal<string | null>(null);
+  private readonly canEditShareMetadataSignal = signal<boolean>(false);
 
   private hasAttemptedRestore = false;
   private restoreInFlightPromise: Promise<ChecklistCloudRestoreResult> | null = null;
@@ -59,6 +68,9 @@ export class ChecklistCloudAutosaveService {
   readonly isShareEnabled = this.isShareEnabledSignal.asReadonly();
   readonly shareToken = this.shareTokenSignal.asReadonly();
   readonly sharedAtUtc = this.sharedAtUtcSignal.asReadonly();
+  readonly shareLabel = this.shareLabelSignal.asReadonly();
+  readonly shareExpiresAtUtc = this.shareExpiresAtUtcSignal.asReadonly();
+  readonly canEditShareMetadata = this.canEditShareMetadataSignal.asReadonly();
 
   /**
    * Habilita ou desabilita o salvamento automático on-line e persiste apenas a preferência booleana do usuário.
@@ -144,13 +156,29 @@ export class ChecklistCloudAutosaveService {
   /**
    * Gera ou regenera o token de compartilhamento on-line e sincroniza os sinais locais.
    */
-  async generateShareToken(regenerate = false): Promise<boolean> {
+  async generateShareToken(
+    regenerate = false,
+    options?: Pick<UpdateChecklistShareMetadataRequest, 'expiresPreset' | 'expiresAtUtc'>,
+  ): Promise<boolean> {
     try {
-      const share = await firstValueFrom(this.cloudApi.generateShareToken(regenerate));
+      const share = await firstValueFrom(this.cloudApi.generateShareToken(regenerate, options));
       this.isServerCompletedSignal.set(true);
-      this.isShareEnabledSignal.set(share.isShareEnabled);
-      this.shareTokenSignal.set(share.shareToken);
-      this.sharedAtUtcSignal.set(share.sharedAtUtc);
+      this.applyShareDto(share);
+      this.syncErrorSignal.set(false);
+      return true;
+    } catch {
+      this.syncErrorSignal.set(true);
+      return false;
+    }
+  }
+
+  /**
+   * Atualiza rótulo/expiração do link ativo (plano pago).
+   */
+  async updateShareMetadata(payload: UpdateChecklistShareMetadataRequest): Promise<boolean> {
+    try {
+      const share = await firstValueFrom(this.cloudApi.updateShareMetadata(payload));
+      this.applyShareDto(share);
       this.syncErrorSignal.set(false);
       return true;
     } catch {
@@ -168,6 +196,8 @@ export class ChecklistCloudAutosaveService {
       this.isShareEnabledSignal.set(false);
       this.shareTokenSignal.set(null);
       this.sharedAtUtcSignal.set(null);
+      this.shareLabelSignal.set(null);
+      this.shareExpiresAtUtcSignal.set(null);
       this.syncErrorSignal.set(false);
       return true;
     } catch {
@@ -346,6 +376,18 @@ export class ChecklistCloudAutosaveService {
     this.isShareEnabledSignal.set(Boolean(remote.isShareEnabled));
     this.shareTokenSignal.set(remote.shareToken ?? null);
     this.sharedAtUtcSignal.set(remote.sharedAtUtc ?? null);
+    this.shareLabelSignal.set(remote.shareLabel ?? null);
+    this.shareExpiresAtUtcSignal.set(remote.shareExpiresAtUtc ?? null);
+    this.canEditShareMetadataSignal.set(Boolean(remote.canEditShareMetadata));
+  }
+
+  private applyShareDto(share: ChecklistShareDto): void {
+    this.isShareEnabledSignal.set(share.isShareEnabled);
+    this.shareTokenSignal.set(share.shareToken);
+    this.sharedAtUtcSignal.set(share.sharedAtUtc);
+    this.shareLabelSignal.set(share.label ?? null);
+    this.shareExpiresAtUtcSignal.set(share.expiresAtUtc ?? null);
+    this.canEditShareMetadataSignal.set(Boolean(share.canEditShareMetadata));
   }
 
   private clearShareState(): void {
@@ -353,6 +395,9 @@ export class ChecklistCloudAutosaveService {
     this.isShareEnabledSignal.set(false);
     this.shareTokenSignal.set(null);
     this.sharedAtUtcSignal.set(null);
+    this.shareLabelSignal.set(null);
+    this.shareExpiresAtUtcSignal.set(null);
+    this.canEditShareMetadataSignal.set(false);
   }
 
   private applyRemoteChecklist(

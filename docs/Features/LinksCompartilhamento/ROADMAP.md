@@ -23,18 +23,31 @@ Sem plano pago, a pessoa **não** acumula vários links: ou usa o único, ou **s
 
 ## Fases
 
-### F0 — Fundação (agora / próximo ciclo de eng.)
+### F0 — Fundação — **CONCLUÍDO** (2026-12-05)
 
 **Objetivo:** desacoplar share da linha de checklist; free = 1 link.
 
 - Tabela `UserKinkChecklistShares` + backfill dos tokens atuais.
+- `Label` obrigatório com padrão data/hora UTC na criação.
 - Stub `GetMaxActiveSharesAsync` → **1**.
 - FluentValidator de limite + service orquestrador.
 - Alias `/current/share` e GET público inalterados na URL.
-- Confirm FE de substituição no free.
-- Colunas `ShareToken` / `IsShareEnabled` / `SharedAtUtc` deixam de ser fonte da verdade (drop depois).
+- Confirm FE de substituição no regenerate (free: 1 link).
+- Colunas `ShareToken` / `IsShareEnabled` / `SharedAtUtc` deixam de ser fonte da verdade (drop em F1).
 
-**Done when:** free com 1 link; segundo create **sempre substitui** via política interna (link antigo 404); pago com vaga cria adicional.
+**Done when:** free com 1 link; create/regenerate com política interna; GET público pela tabela nova.
+
+---
+
+### F2a — Label + Expiração (pago) — **CONCLUÍDO** (2026-12-05)
+
+**Objetivo:** conta paga edita só rótulo e expiração do link ativo.
+
+- `PATCH /current/share` com `Label` e/ou `ExpiresPreset` (`none`/`30`/`60`/`90`/`custom`).
+- Gate `CanEditShareMetadataAsync` (`maxShares > 1`); free → 403.
+- FE: formulário no painel quando `canEditShareMetadata`.
+
+**Done when:** free não edita; pago altera Label/Expires; GET público respeita expiração.
 
 ---
 
@@ -58,11 +71,9 @@ Sem plano pago, a pessoa **não** acumula vários links: ou usa o único, ou **s
 
 - Billing / entitlement alimenta `IChecklistSharePlanLimitService`.
 - Criar novo **não** revoga os existentes enquanto `count < max`.
-- Campos `Label`, `ExpiresAtUtc` (opcional por plano).
-- FE: criar link adicional, editar rótulo, ver expiração.
+- FE: criar link adicional (Label/Expires já em F2a).
 
 **Done when:** conta paga com `maxShares = N` mantém N links ativos; free continua = 1 + replace.
-
 ---
 
 ### F3 — Aprofundamento

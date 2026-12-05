@@ -34,7 +34,11 @@ import {
 } from '../../../../shared/components';
 import { ExportActionsToolbarComponent } from '../../components/export-actions-toolbar';
 import { ExportBackupRestoreComponent } from '../../components/export-backup-restore';
-import { ExportSharePanelComponent } from '../../components/export-share-panel';
+import {
+  ExportSharePanelComponent,
+  ShareGeneratePayload,
+  ShareMetadataSavePayload,
+} from '../../components/export-share-panel';
 import {
   ChecklistFlattenService,
   CsvExportService,
@@ -97,6 +101,9 @@ export class ExportPageComponent implements OnInit {
   protected readonly isServerCompleted = this.autosave.isServerCompleted;
   protected readonly hasUnsavedChanges = this.autosave.hasUnsavedChanges;
   protected readonly isShareEnabled = this.autosave.isShareEnabled;
+  protected readonly canEditShareMetadata = this.autosave.canEditShareMetadata;
+  protected readonly shareLabel = this.autosave.shareLabel;
+  protected readonly shareExpiresAtUtc = this.autosave.shareExpiresAtUtc;
   protected readonly isShareBusy = signal<boolean>(false);
 
   protected readonly shareUrl = computed<string | null>(() => {
@@ -211,13 +218,16 @@ export class ExportPageComponent implements OnInit {
     this.telemetry.trackEvent('export_layout_selected', { layout });
   }
 
-  protected async onGenerateShare(): Promise<void> {
+  protected async onGenerateShare(payload: ShareGeneratePayload = { expiresPreset: 'none', expiresAtUtc: null }): Promise<void> {
     if (this.isShareBusy()) {
       return;
     }
     this.isShareBusy.set(true);
     try {
-      const ok = await this.autosave.generateShareToken(false);
+      const ok = await this.autosave.generateShareToken(false, {
+        expiresPreset: payload.expiresPreset,
+        expiresAtUtc: payload.expiresAtUtc,
+      });
       if (ok) {
         this.feedbackHost.success(this.t('shareGenerateButton'), {
           actionLabel: this.t('notificationOkAction'),
@@ -234,7 +244,36 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
-  protected onRegenerateShare(): void {
+  protected async onSaveShareMetadata(payload: ShareMetadataSavePayload): Promise<void> {
+    if (this.isShareBusy() || !this.canEditShareMetadata()) {
+      return;
+    }
+    this.isShareBusy.set(true);
+    try {
+      const ok = await this.autosave.updateShareMetadata({
+        label: payload.label,
+        expiresPreset: payload.expiresPreset,
+        expiresAtUtc: payload.expiresAtUtc,
+      });
+      if (ok) {
+        this.feedbackHost.success(this.t('shareSaveMetadataSuccess'), {
+          actionLabel: this.t('notificationOkAction'),
+          duration: 3000,
+        });
+      } else {
+        this.feedbackHost.error(this.t('shareSaveMetadataError'), {
+          actionLabel: this.t('notificationOkAction'),
+          duration: 4000,
+        });
+      }
+    } finally {
+      this.isShareBusy.set(false);
+    }
+  }
+
+  protected onRegenerateShare(
+    payload: ShareGeneratePayload = { expiresPreset: 'none', expiresAtUtc: null },
+  ): void {
     this.feedbackHost
       .confirm({
         title: this.t('shareRegenerateConfirmTitle'),
@@ -250,7 +289,11 @@ export class ExportPageComponent implements OnInit {
           return;
         }
         void this.runShareAction(
-          () => this.autosave.generateShareToken(true),
+          () =>
+            this.autosave.generateShareToken(true, {
+              expiresPreset: payload.expiresPreset,
+              expiresAtUtc: payload.expiresAtUtc,
+            }),
           this.t('shareRegenerateButton'),
           this.t('shareRequiresCompleteHint'),
         );

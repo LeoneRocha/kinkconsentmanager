@@ -126,6 +126,66 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         });
                 });
 
+            modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkChecklistShare", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime?>("LastAccessedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ShareToken")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("UserKinkCheclistId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("UserKinkId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShareToken")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserKinkChecklistShares_ShareToken");
+
+                    b.HasIndex("UserKinkCheclistId")
+                        .HasDatabaseName("IX_UserKinkChecklistShares_UserKinkCheclistId");
+
+                    b.HasIndex("UserKinkId")
+                        .HasDatabaseName("IX_UserKinkChecklistShares_UserKinkId");
+
+                    b.HasIndex("UserKinkId", "IsActive")
+                        .HasDatabaseName("IX_UserKinkChecklistShares_UserKinkId_IsActive");
+
+                    b.ToTable("UserKinkChecklistShares", "kink_consent");
+                });
+
             modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkCheclist", b =>
                 {
                     b.Property<long>("Id")
@@ -271,6 +331,25 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                     b.ToTable("UserKinkRefreshTokens", "kink_consent");
                 });
 
+            modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkChecklistShare", b =>
+                {
+                    b.HasOne("KinkConsentManager.Core.Domain.Entities.UserKinkCheclist", "UserKinkCheclist")
+                        .WithMany("Shares")
+                        .HasForeignKey("UserKinkCheclistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("KinkConsentManager.Core.Domain.Entities.UserKink", "UserKink")
+                        .WithMany()
+                        .HasForeignKey("UserKinkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("UserKink");
+
+                    b.Navigation("UserKinkCheclist");
+                });
+
             modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkCheclist", b =>
                 {
                     b.HasOne("KinkConsentManager.Core.Domain.Entities.UserKink", "UserKink")
@@ -298,6 +377,11 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                     b.Navigation("Checklists");
 
                     b.Navigation("RefreshTokens");
+                });
+
+            modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkCheclist", b =>
+                {
+                    b.Navigation("Shares");
                 });
 #pragma warning restore 612, 618
         }

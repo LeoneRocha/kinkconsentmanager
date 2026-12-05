@@ -37,7 +37,7 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
   - Camada genérica de contratos e acesso a dados já preparada (`ICrudOperations`, `BaseDataService`, `BaseCrudService`, `BaseCrudRepository`, `ISchemaRepository`) para futura evolução modular.
 - **Backend V2 (implementado em `backend/`):**
   - API **.NET 10** (`KinkConsentManager.API`) + Core (Domain / Infrastructure / Service) com NuGet `SmartCoreHub.Core.SDK`, PostgreSQL/Supabase (EF Core 9, schema `kink_consent`).
-  - Auth (cadastro/login, JWT HS512, refresh com rotação), sync de checklist criptografado (`AnswersJson` Zstd + AES-GCM) e compartilhamento público por token.
+  - Auth (cadastro/login, JWT HS512, refresh com rotação), sync de checklist criptografado (`AnswersJson` Zstd + AES-GCM) e compartilhamento público por token em tabela `UserKinkChecklistShares` (free = 1 link ativo).
   - Cache Memory do share (`CacheConfig` + `ChecklistSharing:Cache`), leituras EF com `AsNoTracking`, Sonar isolado (`backend/sonar-project.properties`).
   - Roadmap restante (E2E Zero-Knowledge total, custom builder, contratos D/s, etc.): ver [Blueprint.md](./Blueprint.md).
 - **O que a pessoa faz** está na [seção 11](#11-funcionalidades-de-negócio) e nas [regras de negócio](./README.md). Pacotes e versões estão no [README técnico](./README-TECNICO.md#dependências-de-runtime-do-frontend).
@@ -210,7 +210,7 @@ flowchart TD
 > **Status Atual:** **Implementado** — Auth, sync criptografado de checklist e share público com cache Memory. Detalhes em [`docs/Backend/`](./Backend/) e variáveis em [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 
 - **Camadas:** `APIs/KinkConsentManager.API` (host, controllers v1) + `Core` (`Domain` / `Infrastructure` / `Service`) com CQRS MediatR, FluentValidation multi-idioma e Mapperly. Mensagens de autenticação, checklist e validação ficam em [`backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`](../backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/).
-- **Persistência:** EF Core 9 + Npgsql no schema `kink_consent`; `GetByShareTokenAsync` usa `AsNoTrackingWithIdentityResolution` (somente leitura); `GetByUserKinkIdAsync` mantém tracking porque `Version` é concurrency token e o fluxo é read-modify-write; delete carrega com tracking para `Remove`.
+- **Persistência:** EF Core 9 + Npgsql no schema `kink_consent`; shares públicos via `UserKinkChecklistShares` (`GetActiveWithChecklistByTokenAsync`, `AsNoTrackingWithIdentityResolution`); `GetByUserKinkIdAsync` mantém tracking porque `Version` é concurrency token e o fluxo é read-modify-write; delete carrega com tracking para `Remove`.
 - **Segurança em repouso:** `ChecklistProtection` (Zstd + AES-256-GCM); JWT HS512; Data Protection; rate limiting e CORS via `PerformanceTuning` / `Cors`.
 - **Cache de share:** `ISharedChecklistCacheService` (`SharedChecklistCacheService`) sobre `CacheConfig` / `ChecklistSharing:Cache`; repositório só acessa o banco; `UserKinkChecklistService` orquestra TryGet/Set/Invalidate.
 - **Qualidade:** NUnit 4 + AwesomeAssertions; Sonar isolado em `backend/sonar-project.properties` (separado do frontend no monorepo).

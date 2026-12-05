@@ -349,7 +349,17 @@ public sealed class ChecklistsApiIntegrationTests
         var shareBody = await shareRes.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
         shareRes.StatusCode.Should().Be(HttpStatusCode.OK);
         shareBody!.Data!.ShareToken.Should().NotBe(Guid.Empty);
+        shareBody.Data.Label.Should().NotBeNullOrWhiteSpace();
+        shareBody.Data.CanEditShareMetadata.Should().BeFalse();
         var firstToken = shareBody.Data.ShareToken;
+
+        // 4b. PATCH metadata no free -> 403
+        var patchFree = await SendAuthorizedAsync(
+            HttpMethod.Patch,
+            "/api/v1/checklists/current/share",
+            tokens.AccessToken,
+            new UpdateChecklistShareMetadataRequestDto(Label: "Partner A"));
+        patchFree.StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         // 5. GET público sem Authorization -> 200 Zero-PII
         var publicRes = await _client.GetAsync($"/api/v1/shared-checklists/{firstToken}");

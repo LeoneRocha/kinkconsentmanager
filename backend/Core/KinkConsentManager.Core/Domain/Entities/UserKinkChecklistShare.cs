@@ -1,0 +1,56 @@
+using SmartCoreHub.Core.SDK.Domain.Entities.Common;
+
+namespace KinkConsentManager.Core.Domain.Entities;
+
+/// <summary>
+/// Link de compartilhamento somente leitura associado a um checklist on-line.
+/// Free: no máximo um ativo por conta (política no service); pago: N ativos.
+/// </summary>
+public class UserKinkChecklistShare : LongEntityBase
+{
+    /// <summary>Checklist dono do link.</summary>
+    public long UserKinkCheclistId { get; set; }
+
+    /// <summary>Usuário dono (desnormalizado para contagem de limite sem join).</summary>
+    public long UserKinkId { get; set; }
+
+    /// <summary>Token GUID v4 opaco do compartilhamento público.</summary>
+    public Guid ShareToken { get; set; }
+
+    /// <summary>
+    /// Rótulo do link. Na criação recebe data/hora UTC por padrão
+    /// (ex.: <c>2026-12-05 16:45 UTC</c>); o usuário pode renomear depois.
+    /// </summary>
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gera o rótulo padrão baseado em data/hora UTC (cabe em 120 caracteres).
+    /// </summary>
+    public static string CreateDefaultLabel(DateTime? utcNow = null)
+    {
+        var stamp = utcNow ?? DateTime.UtcNow;
+        if (stamp.Kind != DateTimeKind.Utc)
+        {
+            stamp = stamp.Kind == DateTimeKind.Local
+                ? stamp.ToUniversalTime()
+                : DateTime.SpecifyKind(stamp, DateTimeKind.Utc);
+        }
+
+        return stamp.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Data/hora UTC da revogação explícita.</summary>
+    public DateTime? RevokedAtUtc { get; set; }
+
+    /// <summary>Expiração opcional (F2+); null = sem expiração automática.</summary>
+    public DateTime? ExpiresAtUtc { get; set; }
+
+    /// <summary>Último acesso agregado (sem PII do visitante).</summary>
+    public DateTime? LastAccessedAtUtc { get; set; }
+
+    /// <summary>Checklist associado.</summary>
+    public virtual UserKinkCheclist UserKinkCheclist { get; set; } = null!;
+
+    /// <summary>Usuário proprietário.</summary>
+    public virtual UserKink UserKink { get; set; } = null!;
+}

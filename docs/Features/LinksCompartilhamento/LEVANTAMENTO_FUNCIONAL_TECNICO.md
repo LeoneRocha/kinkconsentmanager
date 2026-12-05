@@ -2,12 +2,12 @@
 
 **Projeto:** KinkConsentManager — Plataforma de Checklists de Limites, Consentimento e Práticas Consensuais  
 **Documento:** Especificação de evolução do compartilhamento: tabela dedicada de links, limite free = 1 link único, base para múltiplos links em planos pagos  
-**Versão:** 1.0  
+**Versão:** 1.2  
 **Data:** 5 de Dezembro de 2026  
-**Status:** Pronto para Planejamento / Implementação  
+**Status:** F0 + F2a (tabela dedicada, free = 1, PATCH Label/Expires pago-only)  
 **Documento legado (V1, token na própria checklist):** [../CompartilhamentoChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md](../CompartilhamentoChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Documentos irmãos:** [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) · [ROADMAP.md](./ROADMAP.md)  
-**Analogia de produto:** mesmo padrão do histórico de preenchimentos (free = 1 current; pago = N) — ver [../HistoricoChecklists/](../HistoricoChecklists/) quando existir.
+**Analogia de produto:** mesmo padrão do histórico de preenchimentos (free = 1 current; pago = N) — ver [../HistoricoChecklists/](../HistoricoChecklists/).
 
 ---
 
@@ -45,20 +45,18 @@ Quem não contratou plano pago **só pode ter um link único** de compartilhamen
 
 ---
 
-## 2. Estado Atual (V1)
-
-Implementado e operacional:
+## 2. Estado Atual (após F0)
 
 | Peça | Situação |
 | :--- | :--- |
-| Colunas em `UserKinkCheclists` | `ShareToken` (uuid único filtrado), `IsShareEnabled`, `SharedAtUtc` |
-| Completude | `Status` / `CompletedAtUtc` + `IChecklistCompletionService` + `ChecklistCompletionValidator` |
-| API autenticada | `POST /api/v1/checklists/current/share`, `DELETE /api/v1/checklists/current/share` |
-| API pública | `GET /api/v1/shared-checklists/{token:guid}` → `SharedChecklistPublicDto` Zero-PII |
-| FE | Painel em export + página `/checklist/shared/:token` somente leitura |
-| Cache | `ISharedChecklistCacheService` indexado pelo GUID |
-
-Limitações: 1 token embutido; regenerar sobrescreve o GUID na mesma linha; sem histórico de links; sem limite de plano explícito (hoje o “limite 1” é acidental pelo modelo 1:1).
+| Tabela `UserKinkChecklistShares` | Fonte da verdade dos links; backfill dos tokens legados na migration |
+| Colunas legadas em `UserKinkCheclists` | `ShareToken` / `IsShareEnabled` / `SharedAtUtc` ainda no schema (não são mais escritas no fluxo F0; drop em F1) |
+| Limite | `IChecklistSharePlanLimitService` stub free = 1; create vs replace **interno** (sem flag no request) |
+| Completude | Inalterada (`IChecklistCompletionService` + FluentValidation → 422) |
+| API autenticada | `POST/DELETE /api/v1/checklists/current/share` (aliases preservados) |
+| API pública | `GET /api/v1/shared-checklists/{token}` resolve na tabela de shares |
+| FE | Painel export + confirm danger no regenerate (free: 1 link) |
+| Cache | `ISharedChecklistCacheService` invalidado em revoke/regenerate/replace/delete |
 
 ---
 
@@ -91,10 +89,10 @@ Limitações: 1 token embutido; regenerar sobrescreve o GUID na mesma linha; sem
 | `UserKinkId` | `bigint` | Desnormalizado para contar limite por conta sem join pesado |
 | `ShareToken` | `uuid` | GUID v4 opaco; único global |
 | `IsActive` | `bool` | Link utilizável |
-| `Label` | `varchar(120)?` | Opcional (pago / F2); free pode ignorar |
+| `Label` | `varchar(120)` | Padrão na criação = data/hora UTC (`yyyy-MM-dd HH:mm UTC`); **só plano pago** pode alterar depois |
 | `CreatedAtUtc` / `UpdatedAt` | timestamptz | Auditoria |
 | `RevokedAtUtc` | timestamptz? | Revogação explícita |
-| `ExpiresAtUtc` | timestamptz? | F2+; free = null (sem expiração automática) |
+| `ExpiresAtUtc` | timestamptz? | **Só plano pago** edita; free permanece `null` (sem expiração automática) |
 | `LastAccessedAtUtc` | timestamptz? | Telemetria agregada futura (sem PII do visitante) |
 
 Índices sugeridos:
@@ -133,7 +131,9 @@ UserKinkCheclist 1 ── N UserKinkChecklistShare
 | **RN-SL-07** | Revogar é idempotente; regenerar invalida o GUID anterior. |
 | **RN-SL-08** | Apagar checklist / start-new com replace no free: revoga ou remove shares associados. |
 | **RN-SL-09** | Nunca logar `ShareToken` completo nem `AnswersJson`. |
-| **RN-SL-10** | Planos pagos elevam só o teto via `IChecklistSharePlanLimitService` — sem mudar o fluxo de create. |
+| **RN-SL-10** | Planos pagos elevam o teto via `IChecklistSharePlanLimitService` — sem mudar o fluxo de create. |
+| **RN-SL-11** | Só plano pago (`CanEditShareMetadata` = `maxShares > 1`) pode alterar `Label` e `ExpiresAtUtc`. Free → `403 Checklist.ShareMetadataPaidOnly`. |
+| **RN-SL-12** | **Padrão:** create/regenerate **sem expiração** (`ExpiresAtUtc = null`) para free e pago. Pago pode escolher na geração (`ExpiresPreset` no POST) ou depois via PATCH: `none` / `30` / `60` / `90` / `custom`. Free que envia preset ≠ `none` → 403. |
 
 ---
 
@@ -165,7 +165,8 @@ Manter rotas atuais funcionando contra a tabela nova:
 
 | Método | Rota | Comportamento V2 |
 | :--- | :--- | :--- |
-| `POST` | `/api/v1/checklists/current/share` | Cria/obtém o link ativo do current; body `{ regenerate? }` — create/replace é interno |
+| `POST` | `/api/v1/checklists/current/share` | Cria/obtém o link; body `{ regenerate?, expiresPreset?, expiresAtUtc? }` — expiração opcional **só pago**; default = sem expiração |
+| `PATCH` | `/api/v1/checklists/current/share` | **Pago:** atualiza só `Label` e/ou expiração (`ExpiresPreset` + `ExpiresAtUtc` se custom). Free → 403 |
 | `DELETE` | `/api/v1/checklists/current/share` | Revoga o link ativo do current |
 | `GET` | `/api/v1/shared-checklists/{token}` | Resolve na tabela de shares |
 
@@ -185,9 +186,15 @@ public sealed record ChecklistShareLinkDto(
     long Id,
     Guid ShareToken,
     bool IsActive,
-    string? Label,
+    string Label,
     DateTime CreatedAtUtc,
     DateTime? RevokedAtUtc,
+    DateTime? ExpiresAtUtc,
+    bool CanEditShareMetadata);
+
+public sealed record UpdateChecklistShareMetadataRequestDto(
+    string? Label,
+    string? ExpiresPreset, // none | 30 | 60 | 90 | custom | null (= não alterar)
     DateTime? ExpiresAtUtc);
 ```
 
@@ -201,11 +208,15 @@ public sealed record ChecklistShareLinkDto(
 - Em free no limite: confirm danger “substituirá o link atual” (espelho de **Iniciar novo**).
 - Sem UI de lista ainda.
 
+### Metadados (pago)
+
+- Com `canEditShareMetadata`: editar rótulo + expiração (sem / 30 / 60 / 90 / data custom) e salvar via PATCH.
+- Free: UI de edição oculta; Label permanece o default de criação.
+
 ### F1+
 
 - Lista “Meus links” com rótulo, data, copiar, revogar, regenerar.
 - Upsell quando `409 SharePlanLimitReached`.
-- Opcional: expiração e rótulo (pago).
 
 ---
 
@@ -230,6 +241,8 @@ public sealed record ChecklistShareLinkDto(
 | CA-05 | Given migration, When checklist legado com `ShareToken`, Then backfill cria 1 share ativo equivalente. |
 | CA-06 | Given DELETE share, When GET público, Then 404 idempotente. |
 | CA-07 | Given start-new replace do preenchimento, When checklist antigo some, Then shares associados não resolvem mais. |
+| CA-08 | Given free com link ativo, When PATCH metadata, Then 403 `ShareMetadataPaidOnly`. |
+| CA-09 | Given pago com link ativo, When PATCH Label + preset 30, Then 200 e GET público respeita `ExpiresAtUtc`. |
 
 ---
 

@@ -9,11 +9,23 @@
   @include m.card-surface;
 
   &__message,
-  &__layout-hint {
+  &__layout-hint,
+  &__metadata-title {
     margin: 0;
     color: v.$text-secondary;
     font-size: 0.9rem;
     line-height: 1.45;
+  }
+
+  &__metadata {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  &__metadata-title {
+    font-weight: 600;
+    color: v.$text-primary;
   }
 
   &__message-row {

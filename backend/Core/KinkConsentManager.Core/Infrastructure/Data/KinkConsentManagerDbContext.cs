@@ -37,6 +37,11 @@ public class KinkConsentManagerDbContext : DbContext
     /// </summary>
     public DbSet<UserKinkCheclist> UserKinkCheclists => Set<UserKinkCheclist>();
 
+    /// <summary>
+    /// Conjunto de links de compartilhamento somente leitura.
+    /// </summary>
+    public DbSet<UserKinkChecklistShare> UserKinkChecklistShares => Set<UserKinkChecklistShare>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

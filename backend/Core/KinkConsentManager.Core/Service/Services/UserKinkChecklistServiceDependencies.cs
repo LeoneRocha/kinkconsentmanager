@@ -13,8 +13,11 @@ namespace KinkConsentManager.Core.Service.Services;
 /// </summary>
 public sealed class UserKinkChecklistPersistenceDependencies
 {
-    /// <summary>Repositório 1:1 do checklist on-line.</summary>
+    /// <summary>Repositório do checklist on-line.</summary>
     public IUserKinkChecklistRepository ChecklistRepository { get; }
+
+    /// <summary>Repositório de links de compartilhamento.</summary>
+    public IUserKinkChecklistShareRepository ShareRepository { get; }
 
     /// <summary>Cache Memory do share público.</summary>
     public ISharedChecklistCacheService SharedChecklistCache { get; }
@@ -28,21 +31,28 @@ public sealed class UserKinkChecklistPersistenceDependencies
     /// <summary>Limites de quantidade de checklists por plano.</summary>
     public IChecklistPlanLimitService PlanLimitService { get; }
 
+    /// <summary>Limites de quantidade de links de compartilhamento por plano.</summary>
+    public IChecklistSharePlanLimitService SharePlanLimitService { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkChecklistPersistenceDependencies"/>.
     /// </summary>
     public UserKinkChecklistPersistenceDependencies(
         IUserKinkChecklistRepository checklistRepository,
+        IUserKinkChecklistShareRepository shareRepository,
         ISharedChecklistCacheService sharedChecklistCache,
         IChecklistPayloadProtector payloadProtector,
         IChecklistCompletionService completionService,
-        IChecklistPlanLimitService planLimitService)
+        IChecklistPlanLimitService planLimitService,
+        IChecklistSharePlanLimitService sharePlanLimitService)
     {
         ChecklistRepository = checklistRepository ?? throw new ArgumentNullException(nameof(checklistRepository));
+        ShareRepository = shareRepository ?? throw new ArgumentNullException(nameof(shareRepository));
         SharedChecklistCache = sharedChecklistCache ?? throw new ArgumentNullException(nameof(sharedChecklistCache));
         PayloadProtector = payloadProtector ?? throw new ArgumentNullException(nameof(payloadProtector));
         CompletionService = completionService ?? throw new ArgumentNullException(nameof(completionService));
         PlanLimitService = planLimitService ?? throw new ArgumentNullException(nameof(planLimitService));
+        SharePlanLimitService = sharePlanLimitService ?? throw new ArgumentNullException(nameof(sharePlanLimitService));
     }
 }
 
@@ -53,6 +63,12 @@ public sealed class UserKinkChecklistValidationDependencies
 {
     /// <summary>Validador de upsert do checklist.</summary>
     public IValidator<UpsertUserKinkChecklistRequestDto> UpsertValidator { get; }
+
+    /// <summary>Validador de POST generate/regenerate share (expiração opcional).</summary>
+    public IValidator<GenerateChecklistShareRequestDto> GenerateShareValidator { get; }
+
+    /// <summary>Validador de PATCH de metadados do share (Label/Expires).</summary>
+    public IValidator<UpdateChecklistShareMetadataRequestDto> ShareMetadataValidator { get; }
 
     /// <summary>Mensagens de validação localizadas.</summary>
     public IValidationMessageService ValidationMessages { get; }
@@ -65,10 +81,16 @@ public sealed class UserKinkChecklistValidationDependencies
     /// </summary>
     public UserKinkChecklistValidationDependencies(
         IValidator<UpsertUserKinkChecklistRequestDto> upsertValidator,
+        IValidator<GenerateChecklistShareRequestDto> generateShareValidator,
+        IValidator<UpdateChecklistShareMetadataRequestDto> shareMetadataValidator,
         IValidationMessageService validationMessages,
         IErrorGetLocalizationService errorLocalizationService)
     {
         UpsertValidator = upsertValidator ?? throw new ArgumentNullException(nameof(upsertValidator));
+        GenerateShareValidator = generateShareValidator
+            ?? throw new ArgumentNullException(nameof(generateShareValidator));
+        ShareMetadataValidator = shareMetadataValidator
+            ?? throw new ArgumentNullException(nameof(shareMetadataValidator));
         ValidationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
         ErrorLocalizationService = errorLocalizationService
             ?? throw new ArgumentNullException(nameof(errorLocalizationService));

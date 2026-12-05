@@ -70,7 +70,43 @@ describe('ExportSharePanelComponent', () => {
     fixture.detectChanges();
 
     fixture.nativeElement.querySelector('[data-action="generate"]').click();
-    expect(spy).toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledWith({ expiresPreset: 'none', expiresAtUtc: null });
+  });
+
+  it('should emit regenerateShare when regenerate is clicked while share is active', () => {
+    const spy = jest.fn();
+    component.regenerateShare.subscribe(spy);
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', true);
+    fixture.componentRef.setInput('isShareEnabled', true);
+    fixture.componentRef.setInput(
+      'shareUrl',
+      'http://localhost/checklist/shared/11111111-1111-4111-8111-111111111111',
+    );
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('[data-action="regenerate"]').click();
+    expect(spy).toHaveBeenCalledWith({ expiresPreset: 'none', expiresAtUtc: null });
+  });
+
+  it('should show create expiration options only when paid can edit', () => {
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', true);
+    fixture.componentRef.setInput('hasUnsavedChanges', false);
+    fixture.componentRef.setInput('isShareEnabled', false);
+    fixture.componentRef.setInput('canEditShareMetadata', false);
+    fixture.componentRef.setInput('expiresFieldLabel', 'Expires');
+    fixture.componentRef.setInput('expiresNoneLabel', 'None');
+    fixture.componentRef.setInput('expires30Label', '30');
+    fixture.componentRef.setInput('expires60Label', '60');
+    fixture.componentRef.setInput('expires90Label', '90');
+    fixture.componentRef.setInput('expiresCustomLabel', 'Custom');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-section="share-create-expires"]')).toBeNull();
+
+    fixture.componentRef.setInput('canEditShareMetadata', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-section="share-create-expires"]')).toBeTruthy();
   });
 
   it('should show native share button only when canNativeShare is true and emit on click', () => {
@@ -96,5 +132,52 @@ describe('ExportSharePanelComponent', () => {
     expect(nativeShareBtn).toBeTruthy();
     nativeShareBtn.click();
     expect(spy).toHaveBeenCalled();
+  });
+
+  it('should hide metadata editor when canEditShareMetadata is false', () => {
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', true);
+    fixture.componentRef.setInput('isShareEnabled', true);
+    fixture.componentRef.setInput(
+      'shareUrl',
+      'http://localhost/checklist/shared/11111111-1111-4111-8111-111111111111',
+    );
+    fixture.componentRef.setInput('canEditShareMetadata', false);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-section="share-metadata"]')).toBeNull();
+  });
+
+  it('should show metadata editor and emit save when paid can edit', () => {
+    const spy = jest.fn();
+    component.saveShareMetadata.subscribe(spy);
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', true);
+    fixture.componentRef.setInput('isShareEnabled', true);
+    fixture.componentRef.setInput(
+      'shareUrl',
+      'http://localhost/checklist/shared/11111111-1111-4111-8111-111111111111',
+    );
+    fixture.componentRef.setInput('canEditShareMetadata', true);
+    fixture.componentRef.setInput('shareLabel', 'Partner A');
+    fixture.componentRef.setInput('metadataSectionLabel', 'Metadata');
+    fixture.componentRef.setInput('labelFieldLabel', 'Label');
+    fixture.componentRef.setInput('expiresFieldLabel', 'Expires');
+    fixture.componentRef.setInput('expiresNoneLabel', 'None');
+    fixture.componentRef.setInput('expires30Label', '30');
+    fixture.componentRef.setInput('expires60Label', '60');
+    fixture.componentRef.setInput('expires90Label', '90');
+    fixture.componentRef.setInput('expiresCustomLabel', 'Custom');
+    fixture.componentRef.setInput('saveMetadataLabel', 'Save');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-section="share-metadata"]')).toBeTruthy();
+    fixture.nativeElement.querySelector('[data-action="save-metadata"]').click();
+    expect(spy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        label: 'Partner A',
+        expiresPreset: 'none',
+      }),
+    );
   });
 });

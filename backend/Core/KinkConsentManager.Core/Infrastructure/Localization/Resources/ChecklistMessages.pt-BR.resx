@@ -94,4 +94,17 @@
   <data name="Checklist.PlanLimitReached" xml:space="preserve">
     <value>Limite de checklists do seu plano atingido. Exporte o preenchimento atual ou habilite a substituição.</value>
   </data>
+  <data name="Checklist.SharePlanLimitReached" xml:space="preserve">
+    <value>Limite de links de compartilhamento do seu plano atingido.</value>
+  </data>
+
+  <data name="Checklist.ShareMetadataPaidOnly" xml:space="preserve">
+    <value>Atualizar rótulo e expiração do link exige um plano pago.</value>
+  </data>
+  <data name="Checklist.ShareMetadataUpdated" xml:space="preserve">
+    <value>Rótulo e expiração do link atualizados com sucesso.</value>
+  </data>
+  <data name="Checklist.ShareMetadataInvalid" xml:space="preserve">
+    <value>Atualização de metadados do link é inválida.</value>
+  </data>
 </root>

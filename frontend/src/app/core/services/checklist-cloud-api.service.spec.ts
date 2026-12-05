@@ -123,6 +123,9 @@ describe('ChecklistCloudApiService', () => {
       isShareEnabled: true,
       sharedAtUtc: '2026-11-28T12:00:00.000Z',
       status: 'Completed' as const,
+      label: '2026-12-05 12:00 UTC',
+      expiresAtUtc: null,
+      canEditShareMetadata: false,
     };
 
     let result: typeof share | undefined;
@@ -133,6 +136,31 @@ describe('ChecklistCloudApiService', () => {
     const req = httpMock.expectOne('https://api.example.test/api/v1/checklists/current/share');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ regenerate: true });
+    req.flush({ isSuccess: true, statusCode: 200, data: share });
+    expect(result).toEqual(share);
+  });
+
+  it('should update share metadata via PATCH /api/v1/checklists/current/share', () => {
+    const share = {
+      shareToken: '11111111-1111-4111-8111-111111111111',
+      isShareEnabled: true,
+      sharedAtUtc: '2026-11-28T12:00:00.000Z',
+      status: 'Completed' as const,
+      label: 'Partner A',
+      expiresAtUtc: '2027-01-04T12:00:00.000Z',
+      canEditShareMetadata: true,
+    };
+
+    let result: typeof share | undefined;
+    service
+      .updateShareMetadata({ label: 'Partner A', expiresPreset: '30' })
+      .subscribe((res) => {
+        result = res as typeof share;
+      });
+
+    const req = httpMock.expectOne('https://api.example.test/api/v1/checklists/current/share');
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ label: 'Partner A', expiresPreset: '30' });
     req.flush({ isSuccess: true, statusCode: 200, data: share });
     expect(result).toEqual(share);
   });

@@ -43,6 +43,14 @@ public interface IUserKinkChecklistService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Atualiza apenas rótulo e/ou expiração do link ativo (plano pago).
+    /// </summary>
+    Task<ServiceResponse<ChecklistShareDto>> UpdateShareMetadataAsync(
+        long userKinkId,
+        UpdateChecklistShareMetadataRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Revoga de forma idempotente o compartilhamento público do checklist do usuário.
     /// </summary>
     Task<ServiceResponse<bool>> RevokeShareTokenAsync(long userKinkId, CancellationToken cancellationToken = default);

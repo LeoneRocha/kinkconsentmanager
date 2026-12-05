@@ -19,6 +19,9 @@ export interface CloudChecklistDto {
   readonly sharedAtUtc: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
+  readonly shareLabel?: string | null;
+  readonly shareExpiresAtUtc?: string | null;
+  readonly canEditShareMetadata?: boolean;
 }
 
 export interface UpsertCloudChecklistRequest {
@@ -34,8 +37,19 @@ export interface StartNewCloudChecklistRequest {
   readonly language?: SupportedLanguage;
 }
 
+export type ChecklistShareExpiresPreset = 'none' | '30' | '60' | '90' | 'custom';
+
 export interface GenerateChecklistShareRequest {
   readonly regenerate?: boolean;
+  /** Paid only; omit or `none` = no expiration (default for free and paid). */
+  readonly expiresPreset?: ChecklistShareExpiresPreset | null;
+  readonly expiresAtUtc?: string | null;
+}
+
+export interface UpdateChecklistShareMetadataRequest {
+  readonly label?: string | null;
+  readonly expiresPreset?: ChecklistShareExpiresPreset | null;
+  readonly expiresAtUtc?: string | null;
 }
 
 export interface ChecklistShareDto {
@@ -43,6 +57,9 @@ export interface ChecklistShareDto {
   readonly isShareEnabled: boolean;
   readonly sharedAtUtc: string;
   readonly status: ChecklistCompletionStatus;
+  readonly label: string;
+  readonly expiresAtUtc: string | null;
+  readonly canEditShareMetadata: boolean;
 }
 
 export interface SharedChecklistPublicDto {
