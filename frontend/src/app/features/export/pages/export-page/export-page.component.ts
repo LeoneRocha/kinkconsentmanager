@@ -14,7 +14,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
-import { ExportFormat, ExportResult, ResolvedPreviewTexts } from '../../../../core/models';
+import {
+  ChecklistSchema,
+  ExportFormat,
+  ExportResult,
+  ResolvedPreviewTexts,
+} from '../../../../core/models';
 import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_URLS } from '../../../../core/routes';
 import {
@@ -26,6 +31,7 @@ import {
   I18nService,
   TelemetryService,
   UiFeedbackHostService,
+  UserProfileStateService,
 } from '../../../../core/services';
 import {
   ExportPreviewLayout,
@@ -70,6 +76,7 @@ export class ExportPageComponent implements OnInit {
   private readonly checklistState = inject(ChecklistStateService);
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly auth = inject(AuthService);
+  private readonly profileState = inject(UserProfileStateService);
   private readonly draftImportWorker = inject(DraftImportWorkerService);
   private readonly backgroundWorker = inject(BackgroundTaskWorkerService);
   private readonly i18n = inject(I18nService);
@@ -136,14 +143,13 @@ export class ExportPageComponent implements OnInit {
     if (!activeSchema) {
       return null;
     }
-    return this.i18n.buildResolvedPreviewTexts(activeSchema, this.generatedAtValue(), {
-      owner: this.auth.user()?.login ?? null,
-    });
+    return this.buildPreviewTextsWithOwner(activeSchema, this.generatedAtValue());
   });
 
   ngOnInit(): void {
     void this.autosave.restoreFromAutosave();
     this.loadSchemaIfNeeded();
+    void this.profileState.ensureLoadedAsync();
   }
 
   protected t(key: string): string {
@@ -415,6 +421,7 @@ export class ExportPageComponent implements OnInit {
     this.busyFormat.set('png');
     const startedAt = Date.now();
     try {
+      await this.ensureOwnerReadyForExport();
       const baseFilename = this.buildExportFilename();
       const result = await this.backgroundWorker.runTrackedTask({
         kind: 'export_png',
@@ -431,23 +438,25 @@ export class ExportPageComponent implements OnInit {
   }
 
   protected async onExportPdf(): Promise<void> {
-    const activeSchema = this.schema();
-    const texts = this.previewTexts();
-    if (!activeSchema || !texts || this.busyFormat() !== null) {
+    if (this.busyFormat() !== null) {
       return;
     }
 
     this.busyFormat.set('pdf');
     const startedAt = Date.now();
     try {
+      const resolved = await this.resolveExportPayload();
+      if (!resolved) {
+        return;
+      }
+      const { schema: activeSchema, texts, layout } = resolved;
       const rows = this.checklistFlatten.flatten(activeSchema, this.answers(), texts);
-      const selectedLayout = this.previewLayout() ?? 'modern';
       const result = await this.pdfExport.exportPdf(
         activeSchema,
         rows,
         texts,
         this.buildExportFilename(),
-        selectedLayout,
+        layout,
       );
       this.notifyExportResult(result, Date.now() - startedAt);
     } finally {
@@ -455,7 +464,7 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
-  protected onPrint(): void {
+  protected async onPrint(): Promise<void> {
     if (!this.hasSchema() || !this.hasSelectedLayout() || this.busyFormat() !== null) {
       return;
     }
@@ -464,6 +473,7 @@ export class ExportPageComponent implements OnInit {
     const startedAt = Date.now();
     const previousTitle = typeof document !== 'undefined' ? document.title : '';
     try {
+      await this.ensureOwnerReadyForExport();
       if (typeof document !== 'undefined') {
         document.title = this.buildExportFilename();
       }
@@ -555,22 +565,24 @@ export class ExportPageComponent implements OnInit {
   }
 
   protected async onExportCsv(): Promise<void> {
-    const activeSchema = this.schema();
-    const texts = this.previewTexts();
-    if (!activeSchema || !texts || this.busyFormat() !== null) {
+    if (this.busyFormat() !== null) {
       return;
     }
 
     this.busyFormat.set('csv');
     const startedAt = Date.now();
     try {
+      const resolved = await this.resolveExportPayload();
+      if (!resolved) {
+        return;
+      }
+      const { schema: activeSchema, texts, layout } = resolved;
       const rows = this.checklistFlatten.flatten(activeSchema, this.answers(), texts);
-      const selectedLayout = this.previewLayout() ?? 'modern';
       const result = await this.csvExport.exportCsvInBackground(rows, this.buildExportFilename(), {
         schema: activeSchema,
         texts,
-        layout: selectedLayout,
-        labels: this.buildTabularExportLabels(selectedLayout),
+        layout,
+        labels: this.buildTabularExportLabels(layout),
       });
       this.notifyExportResult(result, Date.now() - startedAt);
     } finally {
@@ -579,29 +591,68 @@ export class ExportPageComponent implements OnInit {
   }
 
   protected async onExportXlsx(): Promise<void> {
-    const activeSchema = this.schema();
-    const texts = this.previewTexts();
-    if (!activeSchema || !texts || this.busyFormat() !== null) {
+    if (this.busyFormat() !== null) {
       return;
     }
 
     this.busyFormat.set('xlsx');
     const startedAt = Date.now();
     try {
+      const resolved = await this.resolveExportPayload();
+      if (!resolved) {
+        return;
+      }
+      const { schema: activeSchema, texts, layout } = resolved;
       const rows = this.checklistFlatten.flatten(activeSchema, this.answers(), texts);
-      const selectedLayout = this.previewLayout() ?? 'modern';
       const result = await this.xlsxExport.exportXlsx(
         activeSchema,
         rows,
         texts,
         this.buildExportFilename(),
-        selectedLayout,
-        this.buildTabularExportLabels(selectedLayout),
+        layout,
+        this.buildTabularExportLabels(layout),
       );
       this.notifyExportResult(result, Date.now() - startedAt);
     } finally {
       this.busyFormat.set(null);
     }
+  }
+
+  /**
+   * Aguarda o nick do perfil e monta o payload enviado aos workers (PDF/CSV/XLSX).
+   */
+  private async resolveExportPayload(): Promise<{
+    readonly schema: ChecklistSchema;
+    readonly texts: ResolvedPreviewTexts;
+    readonly layout: ExportPreviewLayout;
+  } | null> {
+    await this.ensureOwnerReadyForExport();
+    const activeSchema = this.schema();
+    if (!activeSchema) {
+      return null;
+    }
+    const texts = this.buildPreviewTextsWithOwner(activeSchema, this.generatedAtValue());
+    return {
+      schema: activeSchema,
+      texts,
+      layout: this.previewLayout() ?? 'modern',
+    };
+  }
+
+  private async ensureOwnerReadyForExport(): Promise<void> {
+    await this.profileState.ensureLoadedAsync();
+  }
+
+  private buildPreviewTextsWithOwner(
+    activeSchema: ChecklistSchema,
+    generatedAtValue: string,
+  ): ResolvedPreviewTexts {
+    const owner = this.auth.isAuthenticated()
+      ? this.profileState.publicDisplayName().trim()
+      : '';
+    return this.i18n.buildResolvedPreviewTexts(activeSchema, generatedAtValue, {
+      owner: owner.length > 0 ? owner : null,
+    });
   }
 
   private buildTabularExportLabels(selectedLayout: ExportPreviewLayout) {

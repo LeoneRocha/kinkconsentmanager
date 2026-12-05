@@ -63,6 +63,7 @@ function appendModernHeaderRows(
   let rowIndex = 1;
   rowIndex = pushMergedRow(rows, merges, rowIndex, 30, texts.title, XLSX_STYLES.TITLE);
 
+  // texts.owner = DisplayName/Nick (montado na página de export antes do worker).
   const ownerPart =
     texts.owner && texts.owner.trim().length > 0
       ? `${texts.ownerLabel ?? 'Checklist preenchido por'} ${texts.owner.trim()}  •  `

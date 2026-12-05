@@ -70,6 +70,29 @@ describe('HeaderUserMenuComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
+    const profileReq = httpTesting.expectOne('/api/v1/profile');
+    profileReq.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        id: 1,
+        displayName: 'Carlos Nick',
+        roles: ['switch'],
+        painTolerance: 'medium',
+        theoreticalExperience: 'none',
+        theoreticalExperienceYears: null,
+        practicalExperience: 'none',
+        practicalExperienceYears: null,
+        relationshipTypes: [],
+        locations: [],
+        interestCategories: [],
+        accountKind: 'General',
+        planTier: 'Free',
+      },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
     const el = fixture.nativeElement as HTMLElement;
     const btn = el.querySelector<HTMLButtonElement>('[data-testid="header-user-btn"]');
     expect(btn).not.toBeNull();
@@ -83,7 +106,8 @@ describe('HeaderUserMenuComponent', () => {
     await fixture.whenStable();
 
     const menu = el.querySelector('.app-shell__popover--user-menu');
-    expect(menu?.textContent).toContain('@carlos.m');
+    expect(menu?.textContent).toContain('Carlos Nick');
+    expect(menu?.textContent).not.toContain('@carlos.m');
     expect(menu?.textContent).not.toContain('carlos@exemplo.com');
     expect(el.querySelector('[data-testid="header-user-profile"]')).not.toBeNull();
     expect(menu?.textContent).toContain('Perfil');

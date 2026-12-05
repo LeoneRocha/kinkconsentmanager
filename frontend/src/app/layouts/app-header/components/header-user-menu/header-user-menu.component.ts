@@ -16,6 +16,7 @@ import {
   ChecklistAutosaveService,
   I18nService,
   UiFeedbackHostService,
+  UserProfileStateService,
 } from '../../../../core/services';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
@@ -32,6 +33,7 @@ import { SchemaTranslatePipe } from '../../../../shared/pipes';
 export class HeaderUserMenuComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly auth = inject(AuthService);
+  protected readonly profileState = inject(UserProfileStateService);
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly i18n = inject(I18nService);
   private readonly feedback = inject(UiFeedbackHostService);

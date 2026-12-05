@@ -31,6 +31,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private readonly IUserKinkChecklistRepository _checklistRepository;
     private readonly IUserKinkChecklistShareRepository _shareRepository;
     private readonly ISharedChecklistCacheService _sharedChecklistCache;
+    private readonly IUserKinkProfileRepository _profileRepository;
     private readonly IAppLogger _logger;
     private readonly IValidator<UpsertUserKinkChecklistRequestDto> _validator;
     private readonly IValidator<GenerateChecklistShareRequestDto> _generateShareValidator;
@@ -59,6 +60,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         _checklistRepository = persistence.ChecklistRepository;
         _shareRepository = persistence.ShareRepository;
         _sharedChecklistCache = persistence.SharedChecklistCache;
+        _profileRepository = persistence.ProfileRepository;
         _payloadProtector = persistence.PayloadProtector;
         _completionService = persistence.CompletionService;
         _planLimitService = persistence.PlanLimitService;
@@ -802,7 +804,10 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             }
 
             var plainAnswers = _payloadProtector.Unprotect(existing.AnswersJson);
-            var owner = (existing.UserKink?.Login ?? string.Empty).Trim();
+            var owner = await ResolvePublicOwnerNameAsync(
+                existing.UserKinkId,
+                existing.UserKink?.Login,
+                cancellationToken);
             return ServiceResponse<SharedChecklistPublicDto>.Ok(
                 new SharedChecklistPublicDto(
                     existing.SchemaVersion,
@@ -828,6 +833,25 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 shareToken == Guid.Empty ? "empty" : shareToken.ToString("N")[..8]);
             return BuildUnexpectedErrorResponse<SharedChecklistPublicDto>();
         }
+    }
+
+    /// <summary>
+    /// Nome público do dono: DisplayName do perfil quando existir; senão Login (nunca e-mail).
+    /// </summary>
+    private async Task<string> ResolvePublicOwnerNameAsync(
+        long userKinkId,
+        string? loginFallback,
+        CancellationToken cancellationToken)
+    {
+        var fallback = (loginFallback ?? string.Empty).Trim();
+        if (userKinkId <= 0)
+        {
+            return fallback;
+        }
+
+        var profile = await _profileRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
+        var displayName = profile?.DisplayName?.Trim();
+        return string.IsNullOrWhiteSpace(displayName) ? fallback : displayName;
     }
 
     private static void ApplyCompletionStatus(UserKinkCheclist entity, ChecklistCompletionResult completion)

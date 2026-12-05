@@ -7,15 +7,21 @@
       [class.app-shell__icon-btn--active]="isOpen()"
       aria-haspopup="menu"
       [attr.aria-expanded]="isOpen()"
-      [attr.aria-label]="('authUserMenuLabel' | schemaTranslate: 'ui') + ' — ' + currentUser.login"
-      [attr.title]="('authUserMenuLabel' | schemaTranslate: 'ui') + ' — ' + currentUser.login"
-      [matTooltip]="currentUser.login"
+      [attr.aria-label]="
+        ('authUserMenuLabel' | schemaTranslate: 'ui') + ' — ' + profileState.publicDisplayName()
+      "
+      [attr.title]="
+        ('authUserMenuLabel' | schemaTranslate: 'ui') + ' — ' + profileState.publicDisplayName()
+      "
+      [matTooltip]="profileState.publicDisplayName()"
       matTooltipPosition="below"
       (click)="toggleRequested.emit()"
     >
       <i
         class="fa-solid fa-user app-shell__user-icon"
-        [attr.title]="('authUserMenuLabel' | schemaTranslate: 'ui') + ' — ' + currentUser.login"
+        [attr.title]="
+          ('authUserMenuLabel' | schemaTranslate: 'ui') + ' — ' + profileState.publicDisplayName()
+        "
         aria-hidden="true"
       ></i>
     </button>
@@ -27,8 +33,11 @@
         [attr.aria-label]="'authUserMenuLabel' | schemaTranslate: 'ui'"
       >
         <div class="app-shell__user-summary">
-          <span class="app-shell__user-name" [attr.title]="'@' + currentUser.login"
-            >&#64;{{ currentUser.login }}</span
+          <span
+            class="app-shell__user-name"
+            data-testid="header-user-display-name"
+            [attr.title]="profileState.publicDisplayName()"
+            >{{ profileState.publicDisplayName() }}</span
           >
         </div>
         <a

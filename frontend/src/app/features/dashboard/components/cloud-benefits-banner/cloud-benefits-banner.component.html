@@ -4,7 +4,7 @@
     [attr.aria-label]="'authCloudSignedInTitle' | schemaTranslate: 'ui'"
   >
     <div class="cloud-banner__connected-main">
-      <div class="cloud-banner__avatar" [attr.title]="'@' + currentUser.login">
+      <div class="cloud-banner__avatar" [attr.title]="publicDisplayName()">
         {{ userInitial() }}
       </div>
 

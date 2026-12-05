@@ -147,7 +147,7 @@ public static class ChecklistShareExpiresPresets
 /// <param name="AnswersJson">Objeto JSON descriptografado contendo apenas IDs e respostas.</param>
 /// <param name="CompletedAtUtc">Data/hora UTC da conclusão completa.</param>
 /// <param name="UpdatedAt">Data/hora UTC da última atualização do registro.</param>
-/// <param name="Owner">Login/nick público do dono do checklist (nunca e-mail).</param>
+/// <param name="Owner">Nome público do dono (DisplayName do perfil; fallback Login — nunca e-mail).</param>
 public sealed record SharedChecklistPublicDto(
     string SchemaVersion,
     string Language,

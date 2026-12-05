@@ -33,6 +33,7 @@ public sealed class UserKinkChecklistServiceTests
     private Mock<IUserKinkChecklistRepository> _repositoryMock = null!;
     private Mock<IUserKinkChecklistShareRepository> _shareRepositoryMock = null!;
     private Mock<ISharedChecklistCacheService> _sharedChecklistCacheMock = null!;
+    private Mock<IUserKinkProfileRepository> _profileRepositoryMock = null!;
     private Mock<IChecklistPlanLimitService> _planLimitServiceMock = null!;
     private Mock<IChecklistSharePlanLimitService> _sharePlanLimitServiceMock = null!;
     private Mock<IAppLogger> _loggerMock = null!;
@@ -44,6 +45,10 @@ public sealed class UserKinkChecklistServiceTests
         _repositoryMock = new Mock<IUserKinkChecklistRepository>();
         _shareRepositoryMock = new Mock<IUserKinkChecklistShareRepository>();
         _sharedChecklistCacheMock = new Mock<ISharedChecklistCacheService>();
+        _profileRepositoryMock = new Mock<IUserKinkProfileRepository>();
+        _profileRepositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile?)null);
         _planLimitServiceMock = new Mock<IChecklistPlanLimitService>();
         _sharePlanLimitServiceMock = new Mock<IChecklistSharePlanLimitService>();
         _planLimitServiceMock
@@ -155,7 +160,8 @@ public sealed class UserKinkChecklistServiceTests
             _serviceProvider.GetRequiredService<IChecklistPayloadProtector>(),
             _serviceProvider.GetRequiredService<IChecklistCompletionService>(),
             _planLimitServiceMock.Object,
-            _sharePlanLimitServiceMock.Object);
+            _sharePlanLimitServiceMock.Object,
+            _profileRepositoryMock.Object);
         var validation = new UserKinkChecklistValidationDependencies(
             _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidator<GenerateChecklistShareRequestDto>>(),

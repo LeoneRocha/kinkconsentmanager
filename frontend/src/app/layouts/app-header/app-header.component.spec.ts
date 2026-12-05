@@ -10,6 +10,7 @@ import {
   AuthService,
   I18nService,
   ThemeService,
+  UserProfileStateService,
 } from '../../core/services';
 import { AppHeaderComponent } from './app-header.component';
 
@@ -331,7 +332,13 @@ describe('AppHeaderComponent', () => {
     const fixture = TestBed.createComponent(AppHeaderComponent);
     const themeService = TestBed.inject(ThemeService);
     const authService = TestBed.inject(AuthService);
+    const profileState = TestBed.inject(UserProfileStateService);
     const httpTesting = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const profileReq = httpTesting.expectOne((r) => r.url.includes('/api/v1/profile'));
+    profileReq.flush(null, { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -340,6 +347,7 @@ describe('AppHeaderComponent', () => {
     expect(userBtn).not.toBeNull();
     expect(userBtn?.classList.contains('app-shell__icon-btn--user')).toBe(true);
     expect(userBtn?.getAttribute('title')).toContain('ana.silva');
+    expect(userBtn?.getAttribute('title')).not.toContain('@ana.silva');
 
     const userIcon = userBtn?.querySelector<HTMLElement>('i.fa-user.app-shell__user-icon');
     expect(userIcon).not.toBeNull();
@@ -353,13 +361,15 @@ describe('AppHeaderComponent', () => {
       expect(el.querySelector('[data-testid="header-user-btn"]')).not.toBeNull();
     }
 
+    profileState.setDisplayName('Ana Silva');
     userBtn?.click();
     fixture.detectChanges();
     await fixture.whenStable();
 
     const menu = el.querySelector('.app-shell__popover--user-menu');
     expect(menu).not.toBeNull();
-    expect(menu?.textContent).toContain('@ana.silva');
+    expect(menu?.textContent).toContain('Ana Silva');
+    expect(menu?.textContent).not.toContain('@ana.silva');
     expect(menu?.textContent).not.toContain('ana@exemplo.com');
 
     const logoutBtn = el.querySelector<HTMLButtonElement>('[data-testid="header-user-logout"]');

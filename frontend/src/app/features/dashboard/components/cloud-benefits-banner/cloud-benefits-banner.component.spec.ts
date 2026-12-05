@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AuthUser } from '../../../../core/models';
@@ -22,7 +24,11 @@ describe('CloudBenefitsBannerComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [CloudBenefitsBannerComponent],
-      providers: [provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' })],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
+      ],
     }).compileComponents();
 
     const translate = TestBed.inject(TranslateService);

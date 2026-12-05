@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { AuthUser } from '../../../../core/models';
-import { I18nService } from '../../../../core/services';
+import { I18nService, UserProfileStateService } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
@@ -52,6 +52,7 @@ export const DEFAULT_CLOUD_BENEFITS: readonly CloudBenefitItem[] = [
 })
 export class CloudBenefitsBannerComponent {
   private readonly i18n = inject(I18nService);
+  private readonly profileState = inject(UserProfileStateService);
 
   readonly user = input<AuthUser | null>(null);
   readonly isLoggingOut = input<boolean>(false);
@@ -62,12 +63,20 @@ export class CloudBenefitsBannerComponent {
 
   protected readonly isBenefitsExpanded = signal<boolean>(false);
 
-  protected readonly userInitial = computed<string>(() => {
+  protected readonly publicDisplayName = computed(() => {
     const current = this.user();
     if (!current) {
       return '';
     }
-    const source = current.login.trim();
+    const nick = this.profileState.displayName()?.trim();
+    if (nick) {
+      return nick;
+    }
+    return current.login.trim();
+  });
+
+  protected readonly userInitial = computed<string>(() => {
+    const source = this.publicDisplayName().trim();
     return source ? source.charAt(0).toUpperCase() : '?';
   });
 
@@ -84,10 +93,10 @@ export class CloudBenefitsBannerComponent {
 
   protected speechForConnected(): string {
     this.i18n.currentLang();
-    const login = this.user()?.login?.trim() ?? '';
+    const name = this.publicDisplayName().trim();
     return this.joinSpeech(
       this.i18n.translateUi('authWelcomeBack'),
-      login.length > 0 ? `@${login}` : '',
+      name,
       this.i18n.translateUi('authCloudSignedInDesc'),
     );
   }

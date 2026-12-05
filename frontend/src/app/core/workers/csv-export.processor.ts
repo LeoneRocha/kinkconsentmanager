@@ -88,6 +88,7 @@ function appendCsvDocumentHeader(
     labels.layoutLabel && labels.layoutLabel.trim().length > 0
       ? `  •  ${labels.layoutLabel.trim()}`
       : '';
+  // texts.owner = DisplayName/Nick (montado na página de export antes do worker).
   if (texts.owner && texts.owner.trim().length > 0) {
     pushCsvRow([`${texts.ownerLabel ?? 'Checklist preenchido por'} ${texts.owner.trim()}`]);
   }

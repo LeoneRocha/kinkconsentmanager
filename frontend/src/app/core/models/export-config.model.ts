@@ -35,7 +35,10 @@ export interface ResolvedPreviewTexts {
   readonly schemaVersionLabel: string;
   readonly generatedAtLabel: string;
   readonly generatedAtValue: string;
-  /** Optional public nick of the checklist owner (shared/export attribution). */
+  /**
+   * Nome público do dono na atribuição (DisplayName/Nick do perfil; fallback login).
+   * Preenchido pela página de export/shared e repassado aos workers PDF/XLSX/CSV.
+   */
   readonly owner?: string;
   /** Localized label shown before {@link owner}, e.g. "Checklist preenchido por". */
   readonly ownerLabel?: string;

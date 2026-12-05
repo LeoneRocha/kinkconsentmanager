@@ -220,6 +220,7 @@ export const classicXlsxLayoutProcessor: XlsxLayoutProcessor = {
     mergeAndFill(1, 1, 11, { value: input.texts.title, styleId: XLSX_STYLES.TITLE });
     setRowHeight(1, 28);
 
+    // texts.owner = DisplayName/Nick (montado na página de export antes do worker).
     const ownerLine =
       input.texts.owner && input.texts.owner.trim().length > 0
         ? `${input.texts.ownerLabel ?? 'Checklist preenchido por'} ${input.texts.owner.trim()}`

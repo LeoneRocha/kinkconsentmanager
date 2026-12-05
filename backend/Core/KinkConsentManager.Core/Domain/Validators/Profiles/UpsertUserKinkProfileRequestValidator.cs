@@ -18,6 +18,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
     private const int DisplayNameMaxLength = 80;
     private const int CustomTextMaxLength = 80;
     private const int ExperienceYearsMax = 99;
+    private const string RequiredFieldFallback = "{PropertyName} is required.";
 
     /// <summary>
     /// Inicializa as regras de validação com resolução dinâmica de mensagens por idioma.
@@ -30,7 +31,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
             .Must(v => !string.IsNullOrWhiteSpace(v))
                 .WithMessage(_ => messages.GetMessage(
                     ValidationMessageKeys.RequiredField,
-                    "{PropertyName} is required.",
+                    RequiredFieldFallback,
                     "DisplayName"))
                 .WithErrorCode("KinkConsentManager.Domain.UpsertUserKinkProfileValidator.DisplayNameRequired")
                 .WithMessageKey(ValidationMessageKeys.RequiredField)
@@ -47,7 +48,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
             .NotNull()
                 .WithMessage(_ => messages.GetMessage(
                     ValidationMessageKeys.RequiredField,
-                    "{PropertyName} is required.",
+                    RequiredFieldFallback,
                     "Roles"))
                 .WithErrorCode("KinkConsentManager.Domain.UpsertUserKinkProfileValidator.RolesRequired")
                 .WithMessageKey(ValidationMessageKeys.RequiredField)
@@ -110,7 +111,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
             .NotNull()
                 .WithMessage(_ => messages.GetMessage(
                     ValidationMessageKeys.RequiredField,
-                    "{PropertyName} is required.",
+                    RequiredFieldFallback,
                     "RelationshipTypes"))
                 .WithErrorCode("KinkConsentManager.Domain.UpsertUserKinkProfileValidator.RelationshipTypesRequired")
                 .WithMessageKey(ValidationMessageKeys.RequiredField)
@@ -154,7 +155,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
             .NotNull()
                 .WithMessage(_ => messages.GetMessage(
                     ValidationMessageKeys.RequiredField,
-                    "{PropertyName} is required.",
+                    RequiredFieldFallback,
                     "Locations"))
                 .WithErrorCode("KinkConsentManager.Domain.UpsertUserKinkProfileValidator.LocationsRequired")
                 .WithMessageKey(ValidationMessageKeys.RequiredField)
@@ -191,7 +192,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
             .NotNull()
                 .WithMessage(_ => messages.GetMessage(
                     ValidationMessageKeys.RequiredField,
-                    "{PropertyName} is required.",
+                    RequiredFieldFallback,
                     "InterestCategories"))
                 .WithErrorCode("KinkConsentManager.Domain.UpsertUserKinkProfileValidator.InterestCategoriesRequired")
                 .WithMessageKey(ValidationMessageKeys.RequiredField)

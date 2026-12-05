@@ -276,6 +276,11 @@ describe('DashboardPageComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
+    const profileReq = httpMock.expectOne('https://api.example.test/api/v1/profile');
+    profileReq.flush(null, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.textContent).toContain('Bem-vindo(a/e) de volta');
 

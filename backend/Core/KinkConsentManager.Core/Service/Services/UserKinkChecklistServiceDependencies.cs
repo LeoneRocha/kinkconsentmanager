@@ -34,6 +34,9 @@ public sealed class UserKinkChecklistPersistenceDependencies
     /// <summary>Limites de quantidade de links de compartilhamento por plano.</summary>
     public IChecklistSharePlanLimitService SharePlanLimitService { get; }
 
+    /// <summary>Perfil opcional (DisplayName / nick público).</summary>
+    public IUserKinkProfileRepository ProfileRepository { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkChecklistPersistenceDependencies"/>.
     /// </summary>
@@ -44,7 +47,8 @@ public sealed class UserKinkChecklistPersistenceDependencies
         IChecklistPayloadProtector payloadProtector,
         IChecklistCompletionService completionService,
         IChecklistPlanLimitService planLimitService,
-        IChecklistSharePlanLimitService sharePlanLimitService)
+        IChecklistSharePlanLimitService sharePlanLimitService,
+        IUserKinkProfileRepository profileRepository)
     {
         ChecklistRepository = checklistRepository ?? throw new ArgumentNullException(nameof(checklistRepository));
         ShareRepository = shareRepository ?? throw new ArgumentNullException(nameof(shareRepository));
@@ -53,6 +57,7 @@ public sealed class UserKinkChecklistPersistenceDependencies
         CompletionService = completionService ?? throw new ArgumentNullException(nameof(completionService));
         PlanLimitService = planLimitService ?? throw new ArgumentNullException(nameof(planLimitService));
         SharePlanLimitService = sharePlanLimitService ?? throw new ArgumentNullException(nameof(sharePlanLimitService));
+        ProfileRepository = profileRepository ?? throw new ArgumentNullException(nameof(profileRepository));
     }
 }
 

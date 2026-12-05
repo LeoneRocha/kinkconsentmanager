@@ -17,18 +17,20 @@ import {
   PROFILE_PARTICIPANT_ROLE_IDS,
   PROFILE_RELATIONSHIP_TYPE_KINDS,
   ProfileExperienceLevelId,
-  ProfileInterestCategory,
   ProfileInterestCategoryKindId,
-  ProfileLocation,
   ProfileLocationKindId,
   ProfilePainToleranceId,
-  ProfileRelationshipType,
   ProfileRelationshipTypeKindId,
   UpsertUserProfileRequest,
   UserProfileDto,
 } from '../../../../core/models';
 import { APP_ROUTE_TITLES } from '../../../../core/routes';
-import { I18nService, ProfileApiService, UiFeedbackHostService } from '../../../../core/services';
+import {
+  I18nService,
+  ProfileApiService,
+  UiFeedbackHostService,
+  UserProfileStateService,
+} from '../../../../core/services';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
 /**
@@ -44,6 +46,7 @@ import { SchemaTranslatePipe } from '../../../../shared/pipes';
 export class ProfilePageComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly profileApi = inject(ProfileApiService);
+  private readonly profileState = inject(UserProfileStateService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
@@ -185,6 +188,7 @@ export class ProfilePageComponent implements OnInit {
       .subscribe({
         next: (saved) => {
           this.applyProfile(saved);
+          this.profileState.setDisplayName(saved.displayName);
           this.feedback.success(this.i18n.translateProfile('saveSuccess'));
           this.isSaving.set(false);
         },
@@ -256,45 +260,29 @@ export class ProfilePageComponent implements OnInit {
       practicalExperience,
       practicalExperienceYears:
         practicalExperience === 'custom' ? Number(value.practicalExperienceYears ?? 0) : null,
-      relationshipTypes: this.buildRelationshipItems(
+      relationshipTypes: this.buildKindCustomItems(
         value.relationshipKindsSelected,
         value.relationshipCustomText,
       ),
-      locations: this.buildLocationItems(value.locationKindsSelected, value.locationCustomText),
-      interestCategories: this.buildInterestItems(
+      locations: this.buildKindCustomItems(value.locationKindsSelected, value.locationCustomText),
+      interestCategories: this.buildKindCustomItems(
         value.interestKindsSelected,
         value.interestCustomText,
       ),
     };
   }
 
-  private buildRelationshipItems(
-    kinds: readonly ProfileRelationshipTypeKindId[],
+  /**
+   * Monta itens Kind + CustomText (texto só quando Kind é `custom`).
+   */
+  private buildKindCustomItems<TKind extends string>(
+    kinds: readonly TKind[],
     customText: string,
-  ): ProfileRelationshipType[] {
+  ): Array<{ kind: TKind; customText: string | null }> {
+    const trimmedCustom = customText.trim();
     return kinds.map((kind) => ({
       kind,
-      customText: kind === 'custom' ? customText.trim() || null : null,
-    }));
-  }
-
-  private buildLocationItems(
-    kinds: readonly ProfileLocationKindId[],
-    customText: string,
-  ): ProfileLocation[] {
-    return kinds.map((kind) => ({
-      kind,
-      customText: kind === 'custom' ? customText.trim() || null : null,
-    }));
-  }
-
-  private buildInterestItems(
-    kinds: readonly ProfileInterestCategoryKindId[],
-    customText: string,
-  ): ProfileInterestCategory[] {
-    return kinds.map((kind) => ({
-      kind,
-      customText: kind === 'custom' ? customText.trim() || null : null,
+      customText: kind === 'custom' ? trimmedCustom || null : null,
     }));
   }
 }

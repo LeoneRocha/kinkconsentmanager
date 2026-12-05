@@ -33,6 +33,7 @@ export function buildPdfDocumentDefinition(
   return buildModernPdfDocumentDefinition(schema, rows, texts);
 }
 
+/** Atribuição "preenchido por" — `texts.owner` já chega como DisplayName/Nick. */
 function buildModernOwnerContent(texts: ResolvedPreviewTexts): Content | null {
   if (!texts.owner) {
     return null;
