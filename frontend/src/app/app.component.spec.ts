@@ -164,6 +164,7 @@ describe('App', () => {
       'auth/activate',
       'checklist',
       'download',
+      'about',
       'help',
       'privacy',
       'terms',

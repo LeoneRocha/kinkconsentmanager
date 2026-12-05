@@ -1,7 +1,7 @@
 {
   "ui": {
-    "landingHeroHeadline": "Des limites claires. Avant le play.",
-    "landingHeroSub": "Regroupez désirs, limites et accords au même endroit — sur l’appareil ou dans le compte. Moins de malentendus, plus d’échanges utiles.",
+    "landingHeroHeadline": "Vos limites, avec structure.",
+    "landingHeroSub": "Une checklist privée de désirs, limites et accords — sur l’appareil ou dans le compte. Des conversations plus claires, sans improvisation.",
     "landingCtaSignUp": "Créer un compte",
     "landingCtaChecklist": "Ouvrir la checklist",
     "landingCtaDownload": "Installer / Télécharger",
@@ -31,8 +31,8 @@
     "landingPrivacyHeadline": "Vos données, vos règles d’accès.",
     "landingPrivacyBody": "Protection sur l’appareil ou dans le compte, navigation soignée, et partage seulement quand vous créez un lien. Pas de pubs basées sur vos réponses.",
     "landingPrivacyLink": "Lire la politique de confidentialité",
-    "landingFinalHeadline": "Le play et la session demandent de la clarté.",
-    "landingFinalBody": "Rangez limites et préférences avant une scène. Commencez gratuitement en quelques minutes — et installez via Chrome si vous voulez un accès rapide.",
+    "landingFinalHeadline": "De la clarté avant le play et la session.",
+    "landingFinalBody": "Organisez limites et préférences avec calme, avant une scène. Commencez gratuitement en quelques minutes — et installez via Chrome si vous préférez un accès rapide.",
     "landingStoryCarouselRegion": "Repères sur le consentement et l’alignement",
     "landingStoryCarouselPrev": "Diapositive précédente",
     "landingStoryCarouselNext": "Diapositive suivante",
@@ -88,9 +88,9 @@
     "landingFeatureModesTitle": "Rythmes de remplissage",
     "landingFeatureModesTagline": "Guidé, classique ou vue large.",
     "landingFeatureModesBody": "Utilisez des étapes courtes pour rester concentré, ou le panneau entier pour le panorama. Les réponses restent les mêmes ; seul le chemin change.",
-    "landingFeatureNegotiateTitle": "Un ordre du jour prêt pour la discussion",
-    "landingFeatureNegotiateTagline": "Du registre à la préparation de session.",
-    "landingFeatureNegotiateBody": "Apportez désirs et limites déjà cochés dans la conversation ou dans la préparation du play. Moins de spéculation, plus de terrain commun.",
+    "landingFeatureNegotiateTitle": "Négociez avec une liste vivante",
+    "landingFeatureNegotiateTagline": "De la curiosité à un plan partagé.",
+    "landingFeatureNegotiateBody": "Utilisez désirs et limites déjà cochés comme fil de la conversation ou de la scène. Moins de « un jour peut-être » ; davantage de ce que vous avez déjà affirmé clairement.",
     "landingFeatureNegotiatePanel": "Enregistrer · Parler · Préparer"
   }
 }

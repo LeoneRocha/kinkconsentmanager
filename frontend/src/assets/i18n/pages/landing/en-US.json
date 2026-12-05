@@ -1,7 +1,7 @@
 {
   "ui": {
-    "landingHeroHeadline": "Clear limits. Before play.",
-    "landingHeroSub": "Keep desires, limits, and agreements in one place — on device or in your account. Fewer crossed wires, more useful talks.",
+    "landingHeroHeadline": "Your limits, with structure.",
+    "landingHeroSub": "A private checklist of desires, limits, and agreements — on device or in your account. Clearer conversations, without improvising.",
     "landingCtaSignUp": "Create account",
     "landingCtaChecklist": "Open checklist",
     "landingCtaDownload": "Install / Download",
@@ -31,8 +31,8 @@
     "landingPrivacyHeadline": "Your data, your access rules.",
     "landingPrivacyBody": "Protection on device or in the account, careful browsing, and sharing only when you create a link. No ads based on your answers.",
     "landingPrivacyLink": "Read the privacy policy",
-    "landingFinalHeadline": "Play and sessions need clarity.",
-    "landingFinalBody": "Sort limits and preferences before a scene. Start free in a few minutes — and install via Chrome if you want quick access.",
+    "landingFinalHeadline": "Clarity before play and session.",
+    "landingFinalBody": "Arrange limits and preferences calmly before a scene. Start free in a few minutes — and install via Chrome if you prefer quick access.",
     "landingStoryCarouselRegion": "Notes on consent and alignment",
     "landingStoryCarouselPrev": "Previous slide",
     "landingStoryCarouselNext": "Next slide",
@@ -88,9 +88,9 @@
     "landingFeatureModesTitle": "Fill-in rhythms",
     "landingFeatureModesTagline": "Guided, classic, or wide view.",
     "landingFeatureModesBody": "Use short steps when you want focus, or the full panel when you need the whole picture. Answers stay the same; only the path changes.",
-    "landingFeatureNegotiateTitle": "An agenda ready for the talk",
-    "landingFeatureNegotiateTagline": "From the record to session prep.",
-    "landingFeatureNegotiateBody": "Bring already marked desires and limits into the conversation or into play planning. Less speculation, more common ground.",
+    "landingFeatureNegotiateTitle": "Negotiate from a living list",
+    "landingFeatureNegotiateTagline": "From curiosity to a shared plan.",
+    "landingFeatureNegotiateBody": "Use already marked desires and limits as the agenda for the talk or the scene. Less ‘maybe someday’; more of what you both have already affirmed with clarity.",
     "landingFeatureNegotiatePanel": "Record · Talk · Prepare"
   }
 }

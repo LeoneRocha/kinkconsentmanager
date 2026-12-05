@@ -1,7 +1,7 @@
 {
   "ui": {
-    "landingHeroHeadline": "界限清晰。在 play 之前。",
-    "landingHeroSub": "把欲望、界限与约定放在一处——设备或账户。少误解，多有用的对话。",
+    "landingHeroHeadline": "你的界限，有结构可依。",
+    "landingHeroSub": "私密的欲望、界限与约定清单——留在设备或账户。对话更清晰，不必临场即兴。",
     "landingCtaSignUp": "创建账户",
     "landingCtaChecklist": "打开清单",
     "landingCtaDownload": "安装 / 下载",
@@ -31,8 +31,8 @@
     "landingPrivacyHeadline": "你的数据，你的访问规则。",
     "landingPrivacyBody": "设备或账户中的保护、谨慎浏览，以及仅在你创建链接时分享。没有基于回答的广告。",
     "landingPrivacyLink": "阅读隐私政策",
-    "landingFinalHeadline": "Play 与场次需要清晰。",
-    "landingFinalBody": "开场前整理界限与偏好。几分钟免费开始——需要快捷入口可用 Chrome 安装。",
+    "landingFinalHeadline": "在 play 与场次之前，先求清晰。",
+    "landingFinalBody": "开场前从容整理界限与偏好。几分钟即可免费开始——若希望快捷入口，可通过 Chrome 安装。",
     "landingStoryCarouselRegion": "关于同意与对齐的提示",
     "landingStoryCarouselPrev": "上一张",
     "landingStoryCarouselNext": "下一张",
@@ -88,9 +88,9 @@
     "landingFeatureModesTitle": "填写节奏",
     "landingFeatureModesTagline": "引导、经典或宽视图。",
     "landingFeatureModesBody": "需要专注用短步骤，需要全貌用完整面板。答案相同，路径不同。",
-    "landingFeatureNegotiateTitle": "对话议程",
-    "landingFeatureNegotiateTagline": "从记录到场次准备。",
-    "landingFeatureNegotiateBody": "把已标记的欲望与界限带进对话或 play 准备。少猜测，多共同基础。",
+    "landingFeatureNegotiateTitle": "用一份活的清单来协商",
+    "landingFeatureNegotiateTagline": "从好奇到共同计划。",
+    "landingFeatureNegotiateBody": "把已标记的欲望与界限当作对话或场景的提纲。少一点「改天再说」；多一点双方已经明确肯定过的内容。",
     "landingFeatureNegotiatePanel": "记录 · 交谈 · 准备"
   }
 }

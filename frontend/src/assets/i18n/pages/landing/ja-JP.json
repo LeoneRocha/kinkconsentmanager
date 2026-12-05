@@ -1,7 +1,7 @@
 {
   "ui": {
-    "landingHeroHeadline": "はっきりした境界。プレイの前に。",
-    "landingHeroSub": "欲望・限界・合意を一か所に——端末またはアカウント。行き違いを減らし、役立つ会話を増やす。",
+    "landingHeroHeadline": "あなたの境界を、きちんと整えて。",
+    "landingHeroSub": "欲望・限界・合意のプライベートなチェックリスト——端末でもアカウントでも。即興に頼らず、より明確な会話を。",
     "landingCtaSignUp": "アカウント作成",
     "landingCtaChecklist": "チェックリストを開く",
     "landingCtaDownload": "インストール / ダウンロード",
@@ -31,8 +31,8 @@
     "landingPrivacyHeadline": "あなたのデータ、あなたのアクセス規則。",
     "landingPrivacyBody": "端末またはアカウントでの保護、慎重な閲覧、リンクを作ったときだけの共有。回答に基づく広告はありません。",
     "landingPrivacyLink": "プライバシーポリシーを読む",
-    "landingFinalHeadline": "プレイとセッションには明瞭さが要る。",
-    "landingFinalBody": "シーンの前に境界と好みを整える。数分で無料開始——素早く開くなら Chrome からインストール。",
+    "landingFinalHeadline": "プレイとセッションの前に、まず明確に。",
+    "landingFinalBody": "シーンの前に、落ち着いて境界と好みを整えましょう。数分で無料開始——すばやく開きたい場合は Chrome からインストールできます。",
     "landingStoryCarouselRegion": "同意とすり合わせのヒント",
     "landingStoryCarouselPrev": "前のスライド",
     "landingStoryCarouselNext": "次のスライド",
@@ -88,9 +88,9 @@
     "landingFeatureModesTitle": "入力のリズム",
     "landingFeatureModesTagline": "ガイド・クラシック・広い表示。",
     "landingFeatureModesBody": "集中したいときは短いステップ、全体が欲しいときはフルパネル。答えは同じで、道だけが変わる。",
-    "landingFeatureNegotiateTitle": "会話のアジェンダ",
-    "landingFeatureNegotiateTagline": "記録からセッション準備へ。",
-    "landingFeatureNegotiateBody": "すでに印をつけた欲望と限界を、会話やプレイ準備に持ち込む。推測を減らし、共通の土台を増やす。",
+    "landingFeatureNegotiateTitle": "生きたリストで話し合う",
+    "landingFeatureNegotiateTagline": "好奇心から、共有の計画へ。",
+    "landingFeatureNegotiateBody": "すでに印をつけた欲望と限界を、会話やシーンの指針にしましょう。「いつかきっと」を減らし、二人ですでに明確に肯定したことを軸に。",
     "landingFeatureNegotiatePanel": "記録 · 話す · 準備"
   }
 }

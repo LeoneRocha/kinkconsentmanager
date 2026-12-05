@@ -1,5 +1,21 @@
 <section class="auth-card" [attr.aria-label]="'authLoginTitle' | schemaTranslate: 'ui'">
   <header class="auth-card__header">
+    <button
+      type="button"
+      class="auth-card__back-btn"
+      data-testid="auth-login-back-btn"
+      [attr.aria-label]="'authBackToBenefits' | schemaTranslate: 'ui'"
+      [attr.title]="'authBackToBenefits' | schemaTranslate: 'ui'"
+      (click)="onBack()"
+    >
+      <i
+        class="fa-solid fa-arrow-left"
+        [attr.title]="'authBackToBenefits' | schemaTranslate: 'ui'"
+        aria-hidden="true"
+      ></i>
+      <span>{{ 'authBackToBenefits' | schemaTranslate: 'ui' }}</span>
+    </button>
+
     <div class="auth-card__title-group">
       <span class="auth-card__icon" aria-hidden="true">
         <i
@@ -16,22 +32,6 @@
         </p>
       </div>
     </div>
-
-    <button
-      type="button"
-      class="auth-card__back-btn"
-      data-testid="auth-login-back-btn"
-      [attr.aria-label]="'authBackToBenefits' | schemaTranslate: 'ui'"
-      [attr.title]="'authBackToBenefits' | schemaTranslate: 'ui'"
-      (click)="onBack()"
-    >
-      <i
-        class="fa-solid fa-arrow-left"
-        [attr.title]="'authBackToBenefits' | schemaTranslate: 'ui'"
-        aria-hidden="true"
-      ></i>
-      <span>{{ 'authBackToBenefits' | schemaTranslate: 'ui' }}</span>
-    </button>
   </header>
 
   @if (errorMessage(); as errorText) {

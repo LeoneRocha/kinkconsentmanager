@@ -99,9 +99,9 @@ html.app-dark {
   --kcm-btn-enabled-hover: #15803d;
   --kcm-btn-enabled-fg: #ffffff;
   --kcm-btn-enabled-border: #15803d;
-  --kcm-btn-disabled-bg: #334155;
-  --kcm-btn-disabled-fg: #94a3b8;
-  --kcm-btn-disabled-border: #475569;
+  --kcm-btn-disabled-bg: #3b4a5f;
+  --kcm-btn-disabled-fg: #cbd5e1;
+  --kcm-btn-disabled-border: #64748b;
   --mat-sys-primary: var(--kcm-accent-primary);
   --mat-sys-on-primary: #ffffff;
   --mat-sys-surface: var(--kcm-surface-card);
@@ -235,6 +235,9 @@ html.app-dark[data-theme='dark-red'] {
   --kcm-topbar-bg: rgba(12, 16, 24, 0.92);
   --kcm-ambient-top: rgba(220, 38, 38, 0.18);
   --kcm-ambient-bottom: rgba(127, 29, 29, 0.14);
+  --kcm-btn-disabled-bg: #3b4a5f;
+  --kcm-btn-disabled-fg: #cbd5e1;
+  --kcm-btn-disabled-border: #64748b;
   --mat-sys-primary: var(--kcm-accent-primary);
   --mat-sys-on-primary: #ffffff;
   --mat-button-filled-container-color: var(--kcm-accent-primary);

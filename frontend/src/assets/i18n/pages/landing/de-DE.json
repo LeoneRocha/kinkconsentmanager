@@ -1,7 +1,7 @@
 {
   "ui": {
-    "landingHeroHeadline": "Klare Limits. Vor dem Play.",
-    "landingHeroSub": "Wünsche, Limits und Absprachen an einem Ort — auf dem Gerät oder im Konto. Weniger Missverständnisse, mehr brauchbare Gespräche.",
+    "landingHeroHeadline": "Ihre Limits — mit Struktur.",
+    "landingHeroSub": "Eine private Checkliste für Wünsche, Limits und Absprachen — auf dem Gerät oder im Konto. Klarere Gespräche, ohne Improvisation.",
     "landingCtaSignUp": "Konto erstellen",
     "landingCtaChecklist": "Checkliste öffnen",
     "landingCtaDownload": "Installieren / Download",
@@ -31,8 +31,8 @@
     "landingPrivacyHeadline": "Deine Daten, deine Zugriffsregeln.",
     "landingPrivacyBody": "Schutz auf Gerät oder Konto, sorgfältiges Surfen, Teilen nur wenn du einen Link erzeugst. Keine Anzeigen auf Basis deiner Antworten.",
     "landingPrivacyLink": "Datenschutzrichtlinie lesen",
-    "landingFinalHeadline": "Play und Session brauchen Klarheit.",
-    "landingFinalBody": "Ordne Limits und Vorlieben vor einer Szene. Starte kostenlos in wenigen Minuten — und installiere über Chrome für schnellen Zugriff.",
+    "landingFinalHeadline": "Klarheit vor Play und Session.",
+    "landingFinalBody": "Ordnen Sie Limits und Vorlieben in Ruhe vor einer Szene. Starten Sie kostenlos in wenigen Minuten — und installieren Sie über Chrome, wenn Sie schnellen Zugriff bevorzugen.",
     "landingStoryCarouselRegion": "Hinweise zu Consent und Abstimmung",
     "landingStoryCarouselPrev": "Vorherige Folie",
     "landingStoryCarouselNext": "Nächste Folie",
@@ -88,9 +88,9 @@
     "landingFeatureModesTitle": "Ausfüllrhythmen",
     "landingFeatureModesTagline": "Geführt, klassisch oder weite Ansicht.",
     "landingFeatureModesBody": "Kurze Schritte für Fokus oder das volle Panel für den Überblick. Antworten bleiben gleich; nur der Weg ändert sich.",
-    "landingFeatureNegotiateTitle": "Agenda für das Gespräch",
-    "landingFeatureNegotiateTagline": "Vom Eintrag zur Session-Vorbereitung.",
-    "landingFeatureNegotiateBody": "Nimm bereits markierte Wünsche und Limits mit ins Gespräch oder in die Play-Vorbereitung. Weniger Spekulation, mehr gemeinsame Basis.",
+    "landingFeatureNegotiateTitle": "Verhandeln mit einer lebendigen Liste",
+    "landingFeatureNegotiateTagline": "Von der Neugier zu einem gemeinsamen Plan.",
+    "landingFeatureNegotiateBody": "Nutzen Sie bereits markierte Wünsche und Limits als Leitfaden für Gespräch oder Szene. Weniger ‚irgendwann vielleicht‘; mehr von dem, was beide bereits klar bejaht haben.",
     "landingFeatureNegotiatePanel": "Erfassen · Sprechen · Vorbereiten"
   }
 }

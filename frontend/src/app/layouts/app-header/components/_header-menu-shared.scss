@@ -1,4 +1,5 @@
 @use 'variables' as v;
+@use 'mixins' as m;
 
 %col {
   display: flex;
@@ -42,14 +43,20 @@
 
 .app-shell__popover-anchor {
   position: relative;
+  flex-shrink: 0;
 }
 
 .app-shell__icon-btn {
   @extend %circle;
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 2.25rem;
+  height: 2.25rem;
   box-shadow: v.$shadow-sm;
+
+  @include m.respond-md {
+    width: 2.625rem;
+    height: 2.625rem;
+  }
 
   &:hover {
     background-color: v.$surface-subtle;
@@ -68,6 +75,7 @@
   top: calc(100% + 0.5rem);
   right: 0;
   z-index: 50;
+  box-sizing: border-box;
   @extend %col;
   background-color: v.$surface-elevated;
   border: 1px solid v.$border-strong;

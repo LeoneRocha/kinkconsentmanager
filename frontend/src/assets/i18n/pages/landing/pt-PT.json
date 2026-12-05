@@ -1,7 +1,7 @@
 {
   "ui": {
-    "landingHeroHeadline": "Limites claros. Antes do play.",
-    "landingHeroSub": "Organize desejos, limites e acordos num só sítio — no dispositivo ou na conta. Menos mal-entendido, mais conversa útil.",
+    "landingHeroHeadline": "Os seus limites, com estrutura.",
+    "landingHeroSub": "Checklist privado de desejos, limites e acordos — no dispositivo ou na conta. Conversas mais claras, sem improviso.",
     "landingCtaSignUp": "Criar conta",
     "landingCtaChecklist": "Abrir checklist",
     "landingCtaDownload": "Instalar / Download",
@@ -31,8 +31,8 @@
     "landingPrivacyHeadline": "Seus dados, suas regras de acesso.",
     "landingPrivacyBody": "Proteção no aparelho ou na conta, navegação cuidadosa e compartilhamento apenas quando você criar um link. Sem anúncios baseados nas suas respostas.",
     "landingPrivacyLink": "Ler política de privacidade",
-    "landingFinalHeadline": "Play e sessão pedem clareza.",
-    "landingFinalBody": "Organize limites e preferências antes da cena. Comece grátis em poucos minutos — e instale pelo Chrome se quiser acesso rápido.",
+    "landingFinalHeadline": "Clareza antes do play e da sessão.",
+    "landingFinalBody": "Organize limites e preferências com calma, antes da cena. Comece grátis em poucos minutos — e instale pelo Chrome se preferir acesso rápido.",
     "landingStoryCarouselRegion": "Ideias sobre consentimento e alinhamento",
     "landingStoryCarouselPrev": "Slide anterior",
     "landingStoryCarouselNext": "Próximo slide",
@@ -88,9 +88,9 @@
     "landingFeatureModesTitle": "Ritmos de preenchimento",
     "landingFeatureModesTagline": "Guiado, clássico ou visão ampla.",
     "landingFeatureModesBody": "Prefira passos curtos quando quiser foco, ou o painel inteiro quando precisar de panorama. As respostas são as mesmas; muda só o caminho.",
-    "landingFeatureNegotiateTitle": "Pauta pronta para a conversa",
-    "landingFeatureNegotiateTagline": "Do registro à preparação da sessão.",
-    "landingFeatureNegotiateBody": "Leve desejos e limites já marcados para a fala ou para o planejamento do play. Menos especulação, mais base comum.",
+    "landingFeatureNegotiateTitle": "Negocie com uma lista viva",
+    "landingFeatureNegotiateTagline": "Da curiosidade a um plano em comum.",
+    "landingFeatureNegotiateBody": "Use desejos e limites já marcados como pauta da conversa ou da cena. Menos ‘um dia talvez’; mais o que ambos já afirmaram com clareza.",
     "landingFeatureNegotiatePanel": "Registar · Conversar · Preparar"
   }
 }
