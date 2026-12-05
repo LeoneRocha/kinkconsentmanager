@@ -1,5 +1,7 @@
 # Conjunto Homologado — Ciclo 2026-11-29 (Baseline Backend KinkConsentManager)
 
+> **Histórico:** supersedido por [2026-12-05-ConjuntoHomologado.md](./2026-12-05-ConjuntoHomologado.md) (SDK `20261205.135.0`, suíte **363** testes). Mantido como evidência do baseline anterior.
+
 **Data:** 2026-11-29  
 **Guia Genérico Base:** [GuiaGenericoAtualizacaoPacotes.md](./GuiaGenericoAtualizacaoPacotes.md)  
 **Guia Específico:** [GuiaAtualizacaoPacotes-KinkConsentManager.md](./GuiaAtualizacaoPacotes-KinkConsentManager.md)  

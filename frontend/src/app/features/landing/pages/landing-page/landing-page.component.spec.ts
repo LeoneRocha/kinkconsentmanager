@@ -126,7 +126,7 @@ describe('LandingPageComponent', () => {
     expect(el.textContent).toContain(
       'Consentimento frágil começa quando o acordo some no meio do caminho.',
     );
-    expect(el.querySelectorAll('[data-story-id]').length).toBe(LANDING_STORY_SLIDES.length);
+    expect(el.querySelectorAll('[data-story-id]')).toHaveLength(LANDING_STORY_SLIDES.length);
   });
 
   it('should render steps, privacy, and final download CTA', () => {

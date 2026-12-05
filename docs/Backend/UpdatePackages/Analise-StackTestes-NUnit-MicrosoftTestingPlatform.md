@@ -1,6 +1,6 @@
 # Análise Técnica — Stack de Testes NUnit 4 e Posição sobre xUnit / Microsoft Testing Platform
 
-**Data:** 2026-11-29  
+**Data:** 2026-12-05  
 **Guia Genérico:** [GuiaGenericoAtualizacaoPacotes.md](./GuiaGenericoAtualizacaoPacotes.md)  
 **Guia Específico:** [GuiaAtualizacaoPacotes-KinkConsentManager.md](./GuiaAtualizacaoPacotes-KinkConsentManager.md)  
 **Travas:** [TravasTecnologicas-Conflitos-BreakingChanges.md](./TravasTecnologicas-Conflitos-BreakingChanges.md) (TRV-03, TRV-04)  
@@ -26,7 +26,7 @@ O backend **KinkConsentManager** utiliza **exclusivamente NUnit 4** (`4.6.1`) co
 | ------ | ------ | ----- |
 | `Microsoft.NET.Test.Sdk` | `18.12.0` | Host VSTest |
 | `NUnit` | `4.6.1` | Framework |
-| `NUnit3TestAdapter` | `6.3.1` | Descoberta/execução |
+| `NUnit3TestAdapter` | `6.4.0` | Descoberta/execução |
 | `NUnit.Analyzers` | `4.15.0` | Analisadores |
 | `Moq` | `4.21.0` | Mocks |
 | `AwesomeAssertions` | `9.6.0` | Asserções |
@@ -34,8 +34,8 @@ O backend **KinkConsentManager** utiliza **exclusivamente NUnit 4** (`4.6.1`) co
 | `coverlet.collector` / `coverlet.msbuild` | `10.1.1` | Cobertura |
 | `Microsoft.AspNetCore.Mvc.Testing` | `10.0.15` | `WebApplicationFactory` (API.Tests) |
 
-**Baseline (`2026-11-29`):** **248** testes (212 Core + 36 API), 100% NUnit.  
-**Ciclo Homologado:** [2026-11-29-ConjuntoHomologado.md](./2026-11-29-ConjuntoHomologado.md)
+**Baseline (`2026-12-05`):** **363** testes (315 Core + 48 API), 100% NUnit.  
+**Ciclo Homologado:** [2026-12-05-ConjuntoHomologado.md](./2026-12-05-ConjuntoHomologado.md)
 
 ---
 

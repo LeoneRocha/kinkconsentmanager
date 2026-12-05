@@ -46,8 +46,6 @@ describe('HeaderA11yMenuComponent', () => {
         a11yFontNormal: 'Padrão',
         a11yFontLarge: 'Grande',
         a11yFontXLarge: 'Extra',
-        a11yFontDecrease: 'Diminuir texto',
-        a11yFontIncrease: 'Aumentar texto',
         a11yReducedMotion: 'Reduzir animações',
         a11yReducedMotionHint: 'Desativa transições.',
         a11yReset: 'Restaurar padrões',

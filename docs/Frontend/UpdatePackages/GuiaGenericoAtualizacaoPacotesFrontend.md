@@ -2,9 +2,9 @@
 
 **Documento:** Guia operacional padronizado e reutilizável para ecossistemas frontend  
 **Arquivo:** `GuiaGenericoAtualizacaoPacotesFrontend.md`  
-**Data:** 2026-11-29  
+**Data:** 2026-12-05  
 **Aplicabilidade:** Projetos SPA, SSR, micro-frontends e SDKs JavaScript/TypeScript (Angular, React, Vue, Vite, Webpack, tsup, etc.) gerenciados via `npm` (ou `pnpm`/`yarn`).  
-**Ciclo Homologado Atual (este monorepo):** [2026-11-29-ConjuntoHomologado-Frontend.md](./2026-11-29-ConjuntoHomologado-Frontend.md)
+**Ciclo Homologado Atual (este monorepo):** [2026-12-05-ConjuntoHomologado-Frontend.md](./2026-12-05-ConjuntoHomologado-Frontend.md)
 
 ---
 

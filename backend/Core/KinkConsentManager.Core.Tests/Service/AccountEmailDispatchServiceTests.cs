@@ -370,7 +370,7 @@ public sealed class AccountEmailDispatchServiceTests
     [Test]
     public async Task NullNotificationDispatchClient_ShouldReturnFailureWithoutThrowing()
     {
-        // Cenário: Despacho não configurado (BaseUrl/ApiKey vazios).
+        // Cenário: Despacho não configurado (ServiceEndpointUrl/ApiKey vazios).
         // Objetivo: O client nulo devolve Success=false em todas as operações, sem lançar exceção.
         var sut = new NullNotificationDispatchClient();
 

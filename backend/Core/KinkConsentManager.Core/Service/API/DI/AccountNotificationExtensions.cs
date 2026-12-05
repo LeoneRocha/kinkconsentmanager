@@ -5,10 +5,8 @@ using KinkConsentManager.Core.Service.Security;
 using KinkConsentManager.Core.Service.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using SmartCoreHub.Core.SDK.Client.Notifications;
 using SmartCoreHub.Core.SDK.Client.Notifications.Abstractions;
 using SmartCoreHub.Core.SDK.Client.Notifications.Extensions;
-using SmartCoreHub.Core.SDK.Domain.Interfaces.Security;
 
 namespace KinkConsentManager.Core.Service.API.DI;
 
@@ -22,8 +20,9 @@ public static class AccountNotificationExtensions
 
     /// <summary>
     /// Registra Options, geradores, <see cref="IAccountEmailDispatchService"/> e o client de despacho.
-    /// O client real (<c>AddSmartCoreHubNotificationDispatch</c>) só é registrado quando <c>BaseUrl</c> e
-    /// <c>ApiKey</c> estão preenchidos; caso contrário usa <see cref="NullNotificationDispatchClient"/>.
+    /// O client real (<c>AddSmartCoreHubNotificationDispatch</c>) só é registrado quando
+    /// <c>ServiceEndpointUrl</c> e <c>ApiKey</c> estão preenchidos; caso contrário usa
+    /// <see cref="NullNotificationDispatchClient"/>.
     /// </summary>
     /// <param name="services">Coleção de serviços.</param>
     /// <param name="configuration">Configuração da aplicação.</param>
@@ -43,16 +42,6 @@ public static class AccountNotificationExtensions
         if (IsNotificationDispatchConfigured(dispatchSection))
         {
             services.AddSmartCoreHubNotificationDispatch(dispatchSection);
-
-            // Contorno para SmartCoreHub.Core.SDK 20261202.1548.0 (PR 175 — anterior ao PR 176 com [ActivatorUtilitiesConstructor]):
-            // NotificationDispatchClient expõe dois construtores públicos (HttpClient, options) e (HttpClient, options, ICryptoService),
-            // o que torna ambígua a criação do typed client por ActivatorUtilities ("Multiple constructors accepting all given argument types").
-            // Reaproveita o HttpClient nomeado já configurado (BaseAddress/Timeout) pela extensão do SDK e escolhe
-            // explicitamente o construtor com ICryptoService (necessário para ApplicationCipher).
-            services.AddTransient<INotificationDispatchClient>(sp => new NotificationDispatchClient(
-                sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(INotificationDispatchClient)),
-                sp.GetRequiredService<NotificationDispatchClientOptions>(),
-                sp.GetRequiredService<ICryptoService>()));
         }
         else
         {
@@ -69,5 +58,5 @@ public static class AccountNotificationExtensions
     }
 
     private static bool IsNotificationDispatchConfigured(IConfigurationSection section) =>
-        !string.IsNullOrWhiteSpace(section["BaseUrl"]) && !string.IsNullOrWhiteSpace(section["ApiKey"]);
+        !string.IsNullOrWhiteSpace(section["ServiceEndpointUrl"]) && !string.IsNullOrWhiteSpace(section["ApiKey"]);
 }

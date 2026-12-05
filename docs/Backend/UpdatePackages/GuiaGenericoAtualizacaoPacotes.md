@@ -2,9 +2,9 @@
 
 **Documento:** Guia operacional padronizado e reutilizável para governança de dependências  
 **Arquivo:** `GuiaGenericoAtualizacaoPacotes.md`  
-**Data:** 2026-11-29  
+**Data:** 2026-12-05  
 **Aplicabilidade:** Qualquer repositório de software baseado no ecossistema .NET (com ou sem Central Package Management, APIs REST, EF Core, módulos frontend npm, Docker e CI/CD).  
-**Ciclo Homologado Atual (este monorepo):** [2026-11-29-ConjuntoHomologado.md](./2026-11-29-ConjuntoHomologado.md)
+**Ciclo Homologado Atual (este monorepo):** [2026-12-05-ConjuntoHomologado.md](./2026-12-05-ConjuntoHomologado.md)
 
 ---
 

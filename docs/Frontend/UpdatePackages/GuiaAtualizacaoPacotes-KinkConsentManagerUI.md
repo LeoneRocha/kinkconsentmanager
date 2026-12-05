@@ -1,32 +1,32 @@
 # Guia de Atualização de Pacotes — KinkConsentManager UI
 
 **Documento:** Guia operacional específico da aplicação frontend V1  
-**Projeto:** [frontend/](../../../frontend) (`kinkconsentmanager` — Angular 22 + Angular Material 22.3 + Jest 30)  
+**Projeto:** [frontend/](../../../frontend) (`kinkconsentmanager` — Angular 22.3.2 + Angular Material 22.3.2 + Jest 30)  
 **Manifesto:** [package.json](../../../frontend/package.json)  
 **Lockfile:** [package-lock.json](../../../frontend/package-lock.json)  
-**Runtime Verificado:** Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0`  
+**Runtime Verificado:** Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0` · Core/Material `22.3.2`  
 **Guia-Base Genérico:** [GuiaGenericoAtualizacaoPacotesFrontend.md](./GuiaGenericoAtualizacaoPacotesFrontend.md)  
-**Ciclo Homologado de Referência:** [2026-11-29-ConjuntoHomologado-Frontend.md](./2026-11-29-ConjuntoHomologado-Frontend.md)  
-**Data:** 2026-11-29  
+**Ciclo Homologado de Referência:** [2026-12-05-ConjuntoHomologado-Frontend.md](./2026-12-05-ConjuntoHomologado-Frontend.md)  
+**Data:** 2026-12-05  
 
 ---
 
 ## 1. Contexto Arquitetural do Projeto
 
-O **KinkConsentManager UI** é uma SPA **100% client-side** (V1 Checklist + Exportação + Auth/Share UI) desenvolvida sobre **Angular 22** (Standalone Components + Signals + `OnPush` + zoneless), **Angular Material 22.3**, **Font Awesome 7**, **`@ngx-translate/core` 18**, **`html-to-image`**, **`pdfmake` 0.3**, **`sweetalert2`** e **`@popperjs/core`**. A suíte de testes automatizados utiliza **Jest 30** com **`jest-preset-angular` 17** e **`jsdom` 28**, totalizando **377 testes em 96 suítes `.spec.ts`**.
+O **KinkConsentManager UI** é uma SPA **100% client-side** (V1 Checklist + Exportação + Auth/Share UI + Landing) desenvolvida sobre **Angular 22** (Standalone Components + Signals + `OnPush` + zoneless), **Angular Material 22.3.2**, **Font Awesome 7**, **`@ngx-translate/core` 18**, **`html-to-image`**, **`pdfmake` 0.3.16**, **`sweetalert2`** e **`@popperjs/core`**. A suíte de testes automatizados utiliza **Jest 30** com **`jest-preset-angular` 17** e **`jsdom` 28**, totalizando **432 testes em 111 suítes `.spec.ts`**.
 
 ```mermaid
 flowchart TD
     subgraph Core["1. Core Framework & Build Angular 22.3"]
-        A1["@angular/core / common / forms / router ^22.3.0"]
+        A1["@angular/core / common / forms / router ^22.3.2"]
         A2["@angular/cli & @angular/build ^22.3.0"]
         A3["TypeScript ~6.0.2 & Node 24"]
     end
 
     subgraph UIComponents["2. Design System e Exportacao Client-Side"]
-        B1["Angular Material ^22.3.0 & @angular/cdk ^22.3.0"]
+        B1["Angular Material ^22.3.2 & @angular/cdk ^22.3.2"]
         B2["Font Awesome ^7.3.1, sweetalert2 ^11.26.26, @popperjs/core"]
-        B3["html-to-image ^1.11.13 & pdfmake ^0.3.15"]
+        B3["html-to-image ^1.11.13 & pdfmake ^0.3.16"]
     end
 
     subgraph I18nAndReactive["3. Reatividade e Internacionalizacao"]
@@ -37,7 +37,7 @@ flowchart TD
     subgraph QualityAndTests["4. Qualidade, Testes e Cobertura"]
         D1["Jest ^30.5.2, jest-preset-angular ^17.0.3 & jest-environment-jsdom ^30.5.2"]
         D2["jsdom ^28.0.0, @types/jest ^30.0.0 & @types/pdfmake ^0.3.5"]
-        D3["Prettier ^3.10.1, Sonar XML/LCOV & Reporters HTML/JUnit"]
+        D3["Prettier ^3.10.2, Sonar XML/LCOV & Reporters HTML/JUnit"]
     end
 
     Core --> UIComponents
@@ -50,12 +50,13 @@ flowchart TD
 ## 2. Inventário de Dependências e Blocos Tecnológicos
 
 ### Bloco A — Core Framework e CLI (Angular 22.3)
-- `@angular/common`, `@angular/compiler`, `@angular/core`, `@angular/forms`, `@angular/platform-browser`, `@angular/router` (`^22.3.0`)
-- `@angular/build`, `@angular/cli`, `@angular/compiler-cli` (`^22.3.0`)
+- `@angular/common`, `@angular/compiler`, `@angular/core`, `@angular/forms`, `@angular/platform-browser`, `@angular/router` (`^22.3.2`)
+- `@angular/compiler-cli` (`^22.3.2`)
+- `@angular/build`, `@angular/cli` (`^22.3.0` — latest publicado no npm neste ciclo)
 - `rxjs` (`~7.8.0`), `tslib` (`^2.8.1`)
 
 ### Bloco B — Design System e UI (Angular Material 22.3)
-- `@angular/material` (`^22.3.0`), `@angular/cdk` (`^22.3.0`)
+- `@angular/material` (`^22.3.2`), `@angular/cdk` (`^22.3.2`)
 - `@fortawesome/fontawesome-free`, `@fortawesome/free-solid-svg-icons`, `@fortawesome/free-brands-svg-icons` (`^7.3.1`)
 - `sweetalert2` (`^11.26.26`), `@popperjs/core` (`^2.11.8`)
 - *Ponto de atenção:* manter Material e CDK na mesma minor; validar temas MDC e tokens `--kcm-*` após upgrades.
@@ -64,11 +65,11 @@ flowchart TD
 - `@ngx-translate/core` / `@ngx-translate/http-loader` (`^18.1.0`) — API standalone `provideTranslateService` + loader composto.
 - `@microsoft/applicationinsights-web` (`^3.4.6`) — telemetria lazy Zero-Knowledge.
 - `html-to-image` (`^1.11.13`) — PNG.
-- `pdfmake` (`^0.3.15`) + `@types/pdfmake` (`^0.3.5`) — PDF via `addVirtualFileSystem`.
+- `pdfmake` (`^0.3.16`) + `@types/pdfmake` (`^0.3.5`) — PDF via `addVirtualFileSystem`.
 
 ### Bloco D — Tooling e TypeScript
 - `typescript` (`~6.0.2` — **Trava**: peer `>=6.0 <6.1` do `@angular/compiler-cli` 22)
-- `prettier` (`^3.10.1`)
+- `prettier` (`^3.10.2`)
 
 ### Bloco E — Suíte de Testes Automatizados (Jest 30 + `jest-preset-angular` 17 + jsdom 28)
 - `jest`, `jest-environment-jsdom` (`^30.5.2`), `jest-preset-angular` (`^17.0.3`), `@types/jest` (`^30.0.0`), `@types/node` (`^26.6.11`), `jsdom` (`^28.0.0` — **não subir major neste ciclo**).
@@ -121,9 +122,9 @@ npm.cmd run test:ci
 npm.cmd run test:coverage
 ```
 
-- **Resultados Esperados (Baseline `2026-11-29`):**
-  - **Suítes:** `96` aprovadas (`100%`)
-  - **Testes unitários:** `377` aprovados / `0` falhas
+- **Resultados Esperados (Baseline `2026-12-05`):**
+  - **Suítes:** `111` aprovadas (`100%`)
+  - **Testes unitários:** `432` aprovados / `0` falhas
   - **Cobertura:** preservar tendência `~89%+` Lines/Statements e gerar `coverage/lcov.info`, `coverage/sonar/sonar-report.xml` e `coverage/junit/test-results.xml`
 
 ### Passo 5: Compilação de Produção
@@ -154,7 +155,7 @@ npm.cmd start
 
 - [ ] `npm.cmd ci` executa do zero com `0` erros `ERESOLVE`.
 - [ ] `npx.cmd tsc -p tsconfig.app.json --noEmit` e `tsconfig.spec.json` passam com `0` erros.
-- [ ] `npm.cmd run test:ci` conclui com **377/377 testes aprovados (100%)**.
+- [ ] `npm.cmd run test:ci` conclui com **432/432 testes aprovados (100%)**.
 - [ ] `npm.cmd run test:coverage` gera `coverage/lcov.info` e `coverage/sonar/sonar-report.xml`.
 - [ ] `npm.cmd run build:prod` conclui sem erros e emite `assets/schemas/` e `assets/i18n/`.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades High/Critical.
@@ -184,5 +185,6 @@ npm.cmd run build:prod
 - [frontend/src/setup-jest.ts](../../../frontend/src/setup-jest.ts) — Setup zoneless e polyfills `jsdom`
 - [frontend/angular.json](../../../frontend/angular.json) — Configuração do build/serve Angular CLI
 - [GuiaGenericoAtualizacaoPacotesFrontend.md](./GuiaGenericoAtualizacaoPacotesFrontend.md) — Processo genérico master
-- [2026-11-29-ConjuntoHomologado-Frontend.md](./2026-11-29-ConjuntoHomologado-Frontend.md) — Matriz homologada atual
-- [2026-11-22-ConjuntoHomologado-Frontend.md](./2026-11-22-ConjuntoHomologado-Frontend.md) — Ciclo histórico anterior
+- [2026-12-05-ConjuntoHomologado-Frontend.md](./2026-12-05-ConjuntoHomologado-Frontend.md) — Matriz homologada atual
+- [2026-11-29-ConjuntoHomologado-Frontend.md](./2026-11-29-ConjuntoHomologado-Frontend.md) — Ciclo histórico anterior
+- [2026-11-22-ConjuntoHomologado-Frontend.md](./2026-11-22-ConjuntoHomologado-Frontend.md) — Ciclo histórico mais antigo
