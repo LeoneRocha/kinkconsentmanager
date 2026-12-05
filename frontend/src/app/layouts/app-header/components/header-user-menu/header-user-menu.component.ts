@@ -7,8 +7,10 @@ import {
   output,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { take } from 'rxjs';
+import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AuthService,
   ChecklistAutosaveService,
@@ -22,7 +24,7 @@ import { SchemaTranslatePipe } from '../../../../shared/pipes';
  */
 @Component({
   selector: 'app-header-user-menu',
-  imports: [MatTooltipModule, SchemaTranslatePipe],
+  imports: [MatTooltipModule, RouterLink, SchemaTranslatePipe],
   templateUrl: './header-user-menu.component.html',
   styleUrl: './header-user-menu.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +35,8 @@ export class HeaderUserMenuComponent {
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly i18n = inject(I18nService);
   private readonly feedback = inject(UiFeedbackHostService);
+
+  protected readonly profileRoute = APP_ROUTE_COMMANDS.profile;
 
   readonly isOpen = input<boolean>(false);
   readonly toggleRequested = output<void>();

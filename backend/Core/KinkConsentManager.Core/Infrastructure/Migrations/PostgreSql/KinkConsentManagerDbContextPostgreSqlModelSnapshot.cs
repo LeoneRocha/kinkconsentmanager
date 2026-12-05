@@ -31,6 +31,11 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<short>("AccountKind")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0);
+
                     b.Property<DateTime?>("ActivationTokenExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -66,6 +71,11 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<short>("PlanTier")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0);
 
                     b.Property<DateTime?>("TemporaryPasswordExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
@@ -105,23 +115,27 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         new
                         {
                             Id = 1L,
+                            AccountKind = (short)1,
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             EmailHash = "FFDD3421B537E0C70CB8D8931772925F40CD76561DDC566B6CDD017E420A2810",
                             IsActive = true,
                             Login = "admin",
                             NormalizedLogin = "admin",
                             PasswordHash = "$2a$11$Avil9NTw2WW2CiU1ey5q8OSOaidQnX7lKEhhPqyq4gkAkXHEpOorC",
+                            PlanTier = (short)0,
                             UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
                         {
                             Id = 2L,
+                            AccountKind = (short)0,
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             EmailHash = "5BA24FBC3AC450EC1740200753BC7C607D869AB010935DFBB1121D3315553A15",
                             IsActive = true,
                             Login = "user.kink",
                             NormalizedLogin = "user.kink",
                             PasswordHash = "$2a$11$DfVa0L0kLOnn3fD31R1BcOV5ByNv3OOG/cyO7mXP4DXJSA7q3nCZO",
+                            PlanTier = (short)0,
                             UpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc)
                         });
                 });
@@ -275,6 +289,46 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                     b.ToTable("UserKinkCheclists", "kink_consent");
                 });
 
+            modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkProfile", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Metadata")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("UserKinkId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserKinkId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserKinkProfiles_UserKinkId");
+
+                    b.ToTable("UserKinkProfiles", "kink_consent");
+                });
+
             modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkRefreshToken", b =>
                 {
                     b.Property<long>("Id")
@@ -361,6 +415,17 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                     b.Navigation("UserKink");
                 });
 
+            modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkProfile", b =>
+                {
+                    b.HasOne("KinkConsentManager.Core.Domain.Entities.UserKink", "UserKink")
+                        .WithOne("Profile")
+                        .HasForeignKey("KinkConsentManager.Core.Domain.Entities.UserKinkProfile", "UserKinkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("UserKink");
+                });
+
             modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkRefreshToken", b =>
                 {
                     b.HasOne("KinkConsentManager.Core.Domain.Entities.UserKink", "UserKink")
@@ -375,6 +440,8 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
             modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKink", b =>
                 {
                     b.Navigation("Checklists");
+
+                    b.Navigation("Profile");
 
                     b.Navigation("RefreshTokens");
                 });

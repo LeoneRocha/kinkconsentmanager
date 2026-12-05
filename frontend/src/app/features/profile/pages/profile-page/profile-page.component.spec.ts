@@ -1,0 +1,132 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { of } from 'rxjs';
+import { UserProfileDto } from '../../../../core/models';
+import { API_BASE_URL, ProfileApiService, UiFeedbackHostService } from '../../../../core/services';
+import { ProfilePageComponent } from './profile-page.component';
+
+const MOCK_PROFILE: UserProfileDto = {
+  id: 3,
+  displayName: 'Nick',
+  roles: ['top'],
+  painTolerance: 'medium',
+  theoreticalExperience: 'custom',
+  theoreticalExperienceYears: 2,
+  practicalExperience: 'none',
+  practicalExperienceYears: null,
+  relationshipTypes: [{ kind: 'custom', customText: 'DSN' }],
+  locations: [{ kind: 'private', customText: null }],
+  interestCategories: [{ kind: 'bondage', customText: null }],
+  accountKind: 'General',
+  planTier: 'Free',
+  createdAt: '2026-12-05T12:00:00.000Z',
+  updatedAt: '2026-12-05T12:00:00.000Z',
+};
+
+describe('ProfilePageComponent', () => {
+  let profileApi: { getProfile: jest.Mock; upsertProfile: jest.Mock };
+
+  beforeEach(async () => {
+    profileApi = {
+      getProfile: jest.fn(() => of(null)),
+      upsertProfile: jest.fn(() => of(MOCK_PROFILE)),
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [ProfilePageComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTranslateService({ lang: 'en-US', fallbackLang: 'en-US' }),
+        { provide: API_BASE_URL, useValue: 'https://api.example.test' },
+        { provide: ProfileApiService, useValue: profileApi },
+        {
+          provide: UiFeedbackHostService,
+          useValue: {
+            success: jest.fn(),
+            error: jest.fn(),
+            info: jest.fn(),
+          },
+        },
+      ],
+    }).compileComponents();
+
+    TestBed.inject(TranslateService).setTranslation('en-US', {
+      profile: {
+        title: 'Your profile',
+        subtitle: 'Complete your preferences.',
+        displayNameLabel: 'Display name',
+        displayNameHint: 'Hint',
+        displayNamePlaceholder: 'Nick',
+        rolesLabel: 'Roles',
+        rolesHint: 'Pick one',
+        painToleranceLabel: 'Pain',
+        theoreticalExperienceLabel: 'Theoretical',
+        practicalExperienceLabel: 'Practical',
+        experienceYearsLabel: 'Years',
+        experienceYearsPlaceholder: '0-99',
+        relationshipTypesLabel: 'Relationships',
+        locationsLabel: 'Locations',
+        interestCategoriesLabel: 'Interests',
+        customTextLabel: 'Custom',
+        customTextPlaceholder: 'Describe',
+        saveButton: 'Save',
+        savingButton: 'Saving',
+        emptyStateHint: 'Empty',
+        saveSuccess: 'Saved',
+        validationDisplayName: 'Name required',
+        validationRoles: 'Roles required',
+        accountKindLabel: 'Account',
+        planTierLabel: 'Plan',
+        painTolerance: { dont_know: '?', medium: 'Medium' },
+        experienceLevels: { none: 'None', custom: 'Custom' },
+        relationshipTypes: { custom: 'Custom', not_informed: 'N/A' },
+        locations: { private: 'Private' },
+        interestCategories: { bondage: 'Bondage' },
+      },
+      participantRoles: { top: 'Top', bottom: 'Bottom', switch: 'Switch' },
+    });
+  });
+
+  it('should render sections and show custom inputs after load', async () => {
+    profileApi.getProfile.mockReturnValue(of(MOCK_PROFILE));
+    const fixture = TestBed.createComponent(ProfilePageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="profile-display-name"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="profile-theoretical-years"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="profile-relationship-custom"]')).not.toBeNull();
+    expect(el.textContent).toContain('Your profile');
+  });
+
+  it('should call upsert on save', async () => {
+    profileApi.getProfile.mockReturnValue(of(null));
+    const fixture = TestBed.createComponent(ProfilePageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    component['form'].patchValue({
+      displayName: 'NewNick',
+      roles: ['top'],
+    });
+    fixture.detectChanges();
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="profile-save"]')
+      ?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(profileApi.upsertProfile).toHaveBeenCalled();
+    const payload = profileApi.upsertProfile.mock.calls[0][0];
+    expect(payload.displayName).toBe('NewNick');
+    expect(payload.roles).toEqual(['top']);
+  });
+});

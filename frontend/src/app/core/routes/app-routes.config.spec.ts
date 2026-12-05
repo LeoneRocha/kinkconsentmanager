@@ -16,6 +16,9 @@ import { PRIVACY_PAGE_ROUTES } from '../../features/info/pages/privacy-page';
 import { TERMS_PAGE_ROUTES } from '../../features/info/pages/terms-page';
 import { DOWNLOAD_ROUTES } from '../../features/download/download.routes';
 import { LANDING_ROUTES } from '../../features/landing/landing.routes';
+import { authGuard } from '../guards';
+import { PROFILE_ROUTES } from '../../features/profile/profile.routes';
+import { PROFILE_PAGE_ROUTES } from '../../features/profile/pages/profile-page';
 import {
   APP_ROUTE_COMMANDS,
   APP_ROUTE_SEGMENTS,
@@ -54,6 +57,7 @@ describe('app-routes.config', () => {
       APP_ROUTE_SEGMENTS.authResetPassword,
       APP_ROUTE_SEGMENTS.authActivate,
       APP_ROUTE_SEGMENTS.checklist,
+      APP_ROUTE_SEGMENTS.profile,
       APP_ROUTE_SEGMENTS.download,
       APP_ROUTE_SEGMENTS.about,
       APP_ROUTE_SEGMENTS.help,
@@ -63,8 +67,14 @@ describe('app-routes.config', () => {
     ]);
     expect(typeof routes[0]?.loadChildren).toBe('function');
     expect(routes[0]?.pathMatch).toBe('full');
-    expect(routes[13]?.redirectTo).toBe('');
+    expect(routes[14]?.redirectTo).toBe('');
     expect(LANDING_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.landing);
+
+    expect(APP_ROUTE_URLS.profile).toBe('/profile');
+    expect(APP_ROUTE_COMMANDS.profile).toEqual(['/profile']);
+    expect(PROFILE_ROUTES).toEqual([...PROFILE_PAGE_ROUTES]);
+    expect(PROFILE_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.profile);
+    expect(PROFILE_PAGE_ROUTES[0]?.canActivate).toEqual([authGuard]);
 
     expect(APP_ROUTE_URLS.download).toBe('/download');
     expect(APP_ROUTE_URLS.about).toBe('/about');

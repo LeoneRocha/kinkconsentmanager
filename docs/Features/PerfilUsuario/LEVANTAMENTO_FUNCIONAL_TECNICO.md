@@ -4,8 +4,8 @@
 **Documento:** Especificação da página Perfil, tabela dedicada opcional 1:1 e enums de conta em `UserKink`  
 **Versão:** 2.1  
 **Data:** 5 de Dezembro de 2026  
-**Status:** Pronto para implementação (documentação) — Metadata JSON tipado; multi-selects como objetos (Kind + CustomText)  
-**Documentos irmãos:** [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) ([Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Senha + exclusão LGPD](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md)) · [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
+**Status:** ✅ Implementado (perfil B/F) — Metadata JSON tipado; multi-selects Kind + CustomText; senha/exclusão e share/export em pastas dedicadas  
+**Documentos irmãos:** [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) ([Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Senha + exclusão LGPD](../ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md)) · [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
 ---
 
@@ -84,7 +84,7 @@ flowchart LR
 | **Experiências** | Enum `ProfileExperienceLevel` (incl. `Custom`) + anos opcionais `*ExperienceYears` quando custom — dentro de `Metadata` |
 | **API** | `GET` / `PUT /api/v1/profile` autenticado; dono-only |
 | **Rota FE** | `/profile` (guard autenticado) |
-| **Conta na página Perfil** | Seções **Alterar senha** e **Apagar conta** (LGPD) — plano dedicado [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md) |
+| **Conta na página Perfil** | Seções **Alterar senha** e **Apagar conta** (LGPD) — [../ALTERAR_SENHA_E_EXCLUSAO_CONTA/](../ALTERAR_SENHA_E_EXCLUSAO_CONTA/) |
 
 ---
 
@@ -750,8 +750,8 @@ Estado sem profile: não bloquear navegação; copy “Complete seu perfil quand
 
 - Billing / gateway / mudança de `PlanTier` pelo usuário.
 - Painel admin ou gates baseados em `AccountKind`.
-- Profile público / share de perfil.
+- Profile público isolado / share só de perfil (sem checklist). Inclusão **opt-in** do perfil no share/export do checklist: [../PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md](../PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 - Upload de avatar.
 - Enforcement automático de `PlanTier` nos services de checklist/share (pode consumir a coluna numa onda posterior).
 - Tabela de lookup normalizada para catálogos (permanecem estáticos).
-- Detalhamento de endpoints/UX de **alterar senha** e **apagar conta** — coberto em [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md) (não “fora de produto”; só fora deste F0 de preferências).
+- Detalhamento de endpoints/UX de **alterar senha** e **apagar conta** — coberto em [../ALTERAR_SENHA_E_EXCLUSAO_CONTA/LEVANTAMENTO_FUNCIONAL_TECNICO.md](../ALTERAR_SENHA_E_EXCLUSAO_CONTA/LEVANTAMENTO_FUNCIONAL_TECNICO.md) (não “fora de produto”; só fora deste F0 de preferências).

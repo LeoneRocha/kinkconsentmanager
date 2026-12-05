@@ -135,18 +135,18 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 - Checklist completo com 8 grupos, escala de 6 níveis, *Dual-Role* e 4 modos de preenchimento;
 - Privacidade local com criptografia no navegador e exportação *client-side* (PNG, PDF, XLSX, CSV, JSON e impressão);
 - Suporte a 10 idiomas, 3 temas e acessibilidade audiovisual;
-- Conta opcional (*opt-in*) com ativação e recuperação por e-mail, sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação.
+- Conta opcional (*opt-in*) com ativação e recuperação por e-mail, sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação;
+- Perfil do usuário em `/profile` (`UserKinkProfiles` 0..1, `GET`/`PUT api/v1/profile`) com papéis, tolerância à dor, experiências, relacionamento, locais e interesses ([checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)).
 
 ### Próximas Funcionalidades Planejadas (Em Evolução)
 
 0. **Links de compartilhamento em tabela dedicada + multi-links pagos**
    - Migrar o token embutido na checklist para `UserKinkChecklistShares`; free = 1 link único; pagos = N links com rótulo/expiração ([roadmap](./Features/LinksCompartilhamento/ROADMAP.md)).
 
-1. **Perfil do Usuário (Roles, Preferências e Experiência Adaptada)**
-   - Página `/profile` + tabela opcional `UserKinkProfiles` (1:1); enums `AccountKind` / `PlanTier` em `UserKink`; alterar senha + apagar conta (LGPD) ([levantamento](./Features/PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [plano BE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_BACKEND.md) · [plano FE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_FRONTEND.md) · [plano senha/exclusão](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md) · [checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)).
-   - Configuração de perfil com seleção de papel/posição (*Top*, *Bottom*, *Switch*, *Dominante*, *Submisso(a)*, *Sádico(a)*, *Masoquista*, *Fetichista*, *Rigger*, *Bunny*, *Outros*), tolerância à dor, experiências, relacionamento, locais e subcategorias.
-   - Preferências pessoais persistidas (idioma, tema, acessibilidade, estilo de visualização e preferências de preenchimento — ondas posteriores).
-   - **Questionários filtrados por perfil e subcategoria:** uso dos metadados de `participantRoles` e `groupId` já preparados no schema para exibir apenas perguntas e blocos relevantes ao perfil da pessoa (pós-F0).
+1. **Evolução do Perfil e Conta**
+   - Alterar senha + apagar conta LGPD ([pasta dedicada](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md)); perfil no share/export ([PerfilNoShareExport](./Features/PerfilNoShareExport/PLANO_IMPLEMENTACAO.md)).
+   - Preferências pessoais persistidas (idioma, tema, acessibilidade, estilo de visualização — ondas posteriores).
+   - **Questionários filtrados por perfil e subcategoria:** uso dos metadados de `participantRoles` e `groupId` já preparados no schema para exibir apenas perguntas e blocos relevantes ao perfil da pessoa.
 
 2. **Criação e Personalização dos Próprios Checklists (*Custom Builder*)**
    - Editor visual para criar novos checklists do zero ou personalizar checklists existentes.
@@ -175,9 +175,10 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 | Compartilhamento por link (V1) | [Levantamento de compartilhamento](./Features/CompartilhamentoChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Histórico de checklists (current + limite por plano) | [Levantamento](./Features/HistoricoChecklists/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/HistoricoChecklists/PLANO_IMPLEMENTACAO.md) · [Roadmap](./Features/HistoricoChecklists/ROADMAP.md) |
 | Links de compartilhamento (tabela + limite por plano) | [Levantamento](./Features/LinksCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/LinksCompartilhamento/PLANO_IMPLEMENTACAO.md) · [Roadmap](./Features/LinksCompartilhamento/ROADMAP.md) |
-| Perfil do usuário (`UserKinkProfile` + enums de conta) | [Levantamento](./Features/PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano BE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano FE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_FRONTEND.md) · [Senha + exclusão LGPD](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md) · [Checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Perfil do usuário (`UserKinkProfile` + enums de conta) | [Levantamento](./Features/PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano BE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano FE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_FRONTEND.md) · [Checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Alterar senha + exclusão de conta (LGPD) | [Levantamento](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md) · [BE](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO_BACKEND.md) · [FE](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO_FRONTEND.md) · [Checklist](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Ativação e recuperação de senha por e-mail | [Levantamento de ativação e recuperação](./Features/AtivacaoContaERecuperacaoSenha/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Auth, sync e share | [Documento funcional](./Backend/others/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md) · [Catálogo da feature](./Features/BACKEND_AUTENTICACAO_E_RESPOSTAS.md) |
 | Checklist personalizável e filtros por perfil (roadmap) | [Especificação futura](./Features/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md) |
-| Melhorias de experiência já incorporadas | [CHANGELOG_MELHORIAS.md](./CHANGELOG_MELHORIAS.md) |
+| Melhorias de experiência já incorporadas | [CHANGELOG.md](./CHANGELOG.md) |
 | Stack, execução, testes e operação | [README-TECNICO.md](./README-TECNICO.md) |

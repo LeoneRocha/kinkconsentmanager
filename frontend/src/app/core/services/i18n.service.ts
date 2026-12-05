@@ -130,6 +130,14 @@ export class I18nService {
   }
 
   /**
+   * Translates a profile page key under the `profile.` namespace (form labels and enum catalogs).
+   */
+  translateProfile(key: string, params?: Record<string, string | number>): string {
+    const fullKey = `profile.${key}`;
+    return this.resolveRaw(fullKey, params) ?? fullKey;
+  }
+
+  /**
    * Resolves a localized scale label or falls back to the raw scale ID.
    */
   getScaleLabel(scaleId: string): string {

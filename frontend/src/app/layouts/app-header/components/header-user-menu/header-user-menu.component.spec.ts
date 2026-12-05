@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AUTH_SESSION_STORAGE_KEY, AuthService } from '../../../../core/services';
 import { HeaderUserMenuComponent } from './header-user-menu.component';
@@ -14,6 +15,7 @@ describe('HeaderUserMenuComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
+        provideRouter([]),
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
     }).compileComponents();
@@ -23,6 +25,7 @@ describe('HeaderUserMenuComponent', () => {
         authUserMenuLabel: 'Conta do usuário',
         authLogoutButton: 'Sair da conta',
         authLogoutSuccess: 'Sessão encerrada com sucesso.',
+        navProfile: 'Perfil',
       },
     });
   });
@@ -82,6 +85,8 @@ describe('HeaderUserMenuComponent', () => {
     const menu = el.querySelector('.app-shell__popover--user-menu');
     expect(menu?.textContent).toContain('@carlos.m');
     expect(menu?.textContent).not.toContain('carlos@exemplo.com');
+    expect(el.querySelector('[data-testid="header-user-profile"]')).not.toBeNull();
+    expect(menu?.textContent).toContain('Perfil');
 
     el.querySelector<HTMLButtonElement>('[data-testid="header-user-logout"]')?.click();
     expect(closedCount).toBe(1);

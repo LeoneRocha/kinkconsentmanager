@@ -50,7 +50,7 @@ Processadas por `scripts/worker-loading-config-updater.js` dentro de `prebuild` 
 ## Documentação Técnica do Projeto
 
 1. **[Regras de negócio](../docs/README.md)** e **[referência técnica](../docs/README-TECNICO.md):** produto de um lado; stack, pacotes, portas e guias de implementação do outro.
-2. **[Changelog de Alterações e Melhorias](../docs/CHANGELOG_MELHORIAS.md):** histórico detalhado das entregas recentes.
+2. **[Changelog de Alterações e Melhorias](../docs/CHANGELOG.md):** histórico detalhado das entregas recentes.
 3. **[Arquitetura do Sistema](../docs/ARCHITECTURE.md):** camadas, diagramas Mermaid, decisões técnicas e catálogo de dependências.
 4. **[Diretrizes do Projeto (PROJECT_GUIDELINES)](../docs/PROJECT_GUIDELINES.md):** regras 4+1, Jest, i18n, acessibilidade e governança Git (`R-GOV-GIT`).
 5. **[Levantamento Funcional e Técnico](../docs/Features/LEVANTAMENTO_FUNCIONAL_TECNICO.md)** · **[Plano Frontend](../docs/Features/PLANO_IMPLEMENTACAO_FRONTEND.md)** · **[Progresso](../docs/Features/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)**.

@@ -26,7 +26,7 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
 
 - **Escopo oficial da V1 (implementado em `frontend/`):**
   - Aplicação SPA **100% client-side** em **Angular 22** (Standalone Components, Signals e execução *zoneless*), com **Angular Material 22.3**, **Font Awesome 7**, `sweetalert2`, `@popperjs/core` e tipografia `Nunito`.
-  - Registro global de rotas (`core/routes/app-routes.config.ts`) com rotas modulares por página carregadas sob demanda (*lazy loading*): `/dashboard` (rota padrão com seção **Ferramentas**), `/checklist` (escolha do modo + importação JSON), `/checklist/fill` (preenchimento protegido por `checklistFillGuard`) e `/checklist/export` (prévia e exportação).
+  - Registro global de rotas (`core/routes/app-routes.config.ts`) com rotas modulares por página carregadas sob demanda (*lazy loading*): `/dashboard` (rota padrão com seção **Ferramentas**), `/checklist` (escolha do modo + importação JSON), `/checklist/fill` (preenchimento protegido por `checklistFillGuard`), `/checklist/export` (prévia e exportação) e `/profile` (preferências autenticadas com `authGuard`).
   - Tela inicial de entrada em `/checklist` (`ChecklistModeSelectorComponent`) com descrição e guia **Como preencher** dos 4 modos e opção de **Importar JSON** em background.
   - Arquitetura **Schema-Driven UI** (`checklist-v1.json` com **6 escalas**, incluindo **`not_applicable` — *Não se aplica***, além de metadados **`participantRoles`** e **`groupId`** em todos os grupos e itens preparando futuros questionários específicos), completamente separada dos dicionários de internacionalização (`@ngx-translate/core` 18 + `CompositeTranslateLoader` em `pt-BR`, `pt-PT`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU` e `it-IT`, com `questions/groups/` e `questions/` isolados e chaves estáticas de UI sincronizadas via `check:i18n`).
   - Quatro modos complementares de preenchimento inline ordenados por prioridade de uso: *Preenchimento Rápido* (`QuickFillWizardModalComponent` com atalhos `1–6`, marcado como **Recomendado**), *Guiado (Passos)* (`ChecklistStepperComponent` + `ChecklistStepRailComponent` com validação de conclusão e Revisão Final), *Modo Clássico* (`ClassicKinkSheetComponent`) e *Visão Completa* (`FullViewContainerComponent`).
@@ -37,7 +37,7 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
   - Camada genérica de contratos e acesso a dados já preparada (`ICrudOperations`, `BaseDataService`, `BaseCrudService`, `BaseCrudRepository`, `ISchemaRepository`) para futura evolução modular.
 - **Backend V2 (implementado em `backend/`):**
   - API **.NET 10** (`KinkConsentManager.API`) + Core (Domain / Infrastructure / Service) com NuGet `SmartCoreHub.Core.SDK`, PostgreSQL/Supabase (EF Core 9, schema `kink_consent`).
-  - Auth (cadastro/login, JWT HS512, refresh com rotação), sync de checklist criptografado (`AnswersJson` Zstd + AES-GCM) e compartilhamento público por token em tabela `UserKinkChecklistShares` (free = 1 link ativo).
+  - Auth (cadastro/login, JWT HS512, refresh com rotação), sync de checklist criptografado (`AnswersJson` Zstd + AES-GCM), perfil opcional (`UserKinkProfiles` + `GET`/`PUT api/v1/profile`) e compartilhamento público por token em tabela `UserKinkChecklistShares` (free = 1 link ativo).
   - Cache Memory do share (`CacheConfig` + `ChecklistSharing:Cache`), leituras EF com `AsNoTracking`, Sonar isolado (`backend/sonar-project.properties`).
   - Roadmap restante (E2E Zero-Knowledge total, custom builder, contratos D/s, etc.): ver [Blueprint.md](./Blueprint.md).
 - **O que a pessoa faz** está na [seção 11](#11-funcionalidades-de-negócio) e nas [regras de negócio](./README.md). Pacotes e versões estão no [README técnico](./README-TECNICO.md#dependências-de-runtime-do-frontend).
@@ -88,9 +88,12 @@ frontend/src/app/
 │   ├── components/                        # Dumb Components (4+1): app-icon, confirm-dialog, dynamic-question-item, full-grid-preview, import-loading-overlay, legend-bar, popper-popover, popup-host, progress-indicator, scale-selector, sweet-alert-trigger, toast-container
 │   └── pipes/                             # SchemaTranslatePipe (resolução reativa de chaves do schema)
 └── features/
+    ├── auth/                              # rotas de conta (/signin, /sign_up, ativação e recuperação)
     ├── dashboard/                         # dashboard.routes.ts e DashboardPageComponent (seção Ferramentas + card Checklist)
     ├── checklist/                         # checklist.routes.ts, guards (checklistFillGuard), ChecklistStartPageComponent (/checklist), ChecklistPageComponent (/checklist/fill), ChecklistModeSelector, ChecklistHeader, ChecklistStepRail, ChecklistStepper, ClassicKinkSheet, FullViewContainer, QuickFillWizardModal, CategoryAccordion
-    └── export/                            # export.routes.ts (/checklist/export), ExportPageComponent, ExportActionsToolbar (PNG, PDF, XLSX, Imprimir, CSV), ExportBackupRestore (JSON) e serviços
+    ├── export/                            # export.routes.ts (/checklist/export), ExportPageComponent, ExportActionsToolbar (PNG, PDF, XLSX, Imprimir, CSV), ExportBackupRestore (JSON) e serviços
+    ├── profile/                           # profile.routes.ts (/profile + authGuard), ProfilePageComponent, ProfileApiService
+    └── info/                              # help e privacy
 ```
 
 ### 3.3 Diretórios de tradução
@@ -110,6 +113,7 @@ frontend/src/assets/i18n/
     │   ├── fill/                   # preenchimento
     │   └── shared/                 # visualização somente leitura
     ├── export/                     # prévia, exportação e compartilhamento
+    ├── profile/                    # página /profile (preferências e área Conta reservada)
     └── info/
         ├── help/                   # central de ajuda
         └── privacy/                # política de privacidade
@@ -117,6 +121,7 @@ frontend/src/assets/i18n/
 backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/
 ├── AuthMessages.resx               # inglês (cultura invariante) + AuthMessages.{cultura}.resx
 ├── ChecklistMessages.resx          # inglês + ChecklistMessages.{cultura}.resx
+├── ProfileMessages.resx            # inglês + ProfileMessages.{cultura}.resx
 └── ValidationMessages.resx         # inglês + ValidationMessages.{cultura}.resx
 ```
 
@@ -197,6 +202,7 @@ flowchart TD
 - **Feature `dashboard/`:** rota `/dashboard` com `DashboardPageComponent` exibindo a seção **Ferramentas** e o cartão de entrada do Checklist (com status e progresso salvo).
 - **Feature `checklist/`:** rota `/checklist` (`ChecklistStartPageComponent` + `ChecklistModeSelectorComponent` para seleção de modo e importação JSON), guarda `checklistFillGuard`, rota `/checklist/fill` (`ChecklistPageComponent`, `ChecklistHeaderComponent`, `ChecklistProgressBarComponent`, `ChecklistStepRailComponent`, `ChecklistStepperComponent`, `ClassicKinkSheetComponent`, `FullViewContainerComponent`, `QuickFillWizardModalComponent`, `CategoryAccordionComponent` e `checklist-view.helpers.ts`).
 - **Feature `export/`:** rota aninhada `/checklist/export` (`ExportPageComponent` em 3 seções), barra `ExportActionsToolbarComponent` (PNG, PDF, XLSX, Imprimir e CSV), seção dedicada `ExportBackupRestoreComponent` (**Backup e Restore**: Exportar/Importar JSON) e serviços especializados (`ChecklistFlattenService`, `PngExportService`, `PdfExportService`, `XlsxExportService`, `JsonDraftService`, `CsvExportService` e `FileDownloadService`).
+- **Feature `profile/`:** rota `/profile` protegida por `authGuard` (`ProfilePageComponent` + `ProfileApiService`), formulário de preferências (nick, papéis, dor, experiências, relacionamento, locais, interesses) e área Conta reservada (senha/exclusão na trilha dedicada).
 
 ### 5.4 Infraestrutura, Containers e Hosting (`frontend/` e `.devcontainer/`)
 
@@ -209,8 +215,8 @@ flowchart TD
 
 > **Status Atual:** **Implementado** — Auth, sync criptografado de checklist e share público com cache Memory. Detalhes em [`docs/Backend/`](./Backend/) e variáveis em [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 
-- **Camadas:** `APIs/KinkConsentManager.API` (host, controllers v1) + `Core` (`Domain` / `Infrastructure` / `Service`) com CQRS MediatR, FluentValidation multi-idioma e Mapperly. Mensagens de autenticação, checklist e validação ficam em [`backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`](../backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/).
-- **Persistência:** EF Core 9 + Npgsql no schema `kink_consent`; shares públicos via `UserKinkChecklistShares` (`GetActiveWithChecklistByTokenAsync`, `AsNoTrackingWithIdentityResolution`); `GetByUserKinkIdAsync` mantém tracking porque `Version` é concurrency token e o fluxo é read-modify-write; delete carrega com tracking para `Remove`.
+- **Camadas:** `APIs/KinkConsentManager.API` (host, controllers v1) + `Core` (`Domain` / `Infrastructure` / `Service`) com CQRS MediatR, FluentValidation multi-idioma e Mapperly. Mensagens de autenticação, checklist, perfil e validação ficam em [`backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`](../backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/).
+- **Persistência:** EF Core 9 + Npgsql no schema `kink_consent`; perfil opcional `UserKinkProfiles` (0..1, `Metadata` jsonb tipado); shares públicos via `UserKinkChecklistShares` (`GetActiveWithChecklistByTokenAsync`, `AsNoTrackingWithIdentityResolution`); `GetByUserKinkIdAsync` mantém tracking porque `Version` é concurrency token e o fluxo é read-modify-write; delete carrega com tracking para `Remove`.
 - **Segurança em repouso:** `ChecklistProtection` (Zstd + AES-256-GCM); JWT HS512; Data Protection; rate limiting e CORS via `PerformanceTuning` / `Cors`.
 - **Cache de share:** `ISharedChecklistCacheService` (`SharedChecklistCacheService`) sobre `CacheConfig` / `ChecklistSharing:Cache`; repositório só acessa o banco; `UserKinkChecklistService` orquestra TryGet/Set/Invalidate.
 - **Qualidade:** NUnit 4 + AwesomeAssertions; Sonar isolado em `backend/sonar-project.properties` (separado do frontend no monorepo).
@@ -306,7 +312,8 @@ it('should serialize current state into a versioned JSON Blob', async () => {
 
 - [Regras de negócio](./README.md)
 - [Referência técnica](./README-TECNICO.md)
-- [Resumo de Alterações e Melhorias (CHANGELOG)](./CHANGELOG_MELHORIAS.md)
+- [Resumo de Alterações e Melhorias (CHANGELOG)](./CHANGELOG.md)
+- [Perfil do usuário](./Features/PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 - [Diretrizes do Projeto (PROJECT_GUIDELINES)](./PROJECT_GUIDELINES.md)
 - [Blueprint Conceitual e Roadmap Futuro](./Blueprint.md)
 - [Levantamento Funcional e Técnico V1](./Features/Feito/LEVANTAMENTO_FUNCIONAL_TECNICO.md)
@@ -405,6 +412,7 @@ A API em `api/v1` faz o seguinte:
 | Ativação | `POST auth/activate` e `POST auth/activate/resend` |
 | Senha | `POST auth/password/forgot` e `POST auth/password/reset` |
 | Sessão | `POST auth/login`, `POST auth/refresh`, `POST auth/logout`, `GET auth/me` |
+| Perfil (preferências) | `GET` e `PUT profile` — 404 até o primeiro save; `AccountKind`/`PlanTier` só leitura |
 | Checklist da conta | `GET`, `PUT` e `DELETE checklists/current` |
 | Publicar link | `POST` e `DELETE checklists/current/share` |
 | Ler link | `GET shared-checklists/{token}` — anônimo, com prazo e cache em memória |

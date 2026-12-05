@@ -102,6 +102,7 @@
     "a11yClosePanel": "アクセシビリティパネルを閉じる",
     "authLogoutButton": "ログアウト",
     "authUserMenuLabel": "ユーザーアカウント",
+    "navProfile": "プロフィール",
     "footerLinksAriaLabel": "ヘルプとプライバシーへのリンク",
     "infoMenuLabel": "ヘルプ・概要・プライバシー・利用規約",
     "footerHelpLink": "ヘルプ",
@@ -163,3 +164,4 @@
     "not_applicable": "該当なし"
   }
 }
+

@@ -102,6 +102,7 @@
     "a11yClosePanel": "Fechar painel de acessibilidade",
     "authLogoutButton": "Sair da conta",
     "authUserMenuLabel": "Sua conta",
+    "navProfile": "Perfil",
     "footerLinksAriaLabel": "Links de ajuda e privacidade",
     "infoMenuLabel": "Ajuda, sobre nós, privacidade e termos",
     "footerHelpLink": "Ajuda",
@@ -163,3 +164,4 @@
     "not_applicable": "Não se aplica"
   }
 }
+

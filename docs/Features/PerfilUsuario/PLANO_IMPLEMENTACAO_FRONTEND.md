@@ -4,10 +4,10 @@
 **Documento:** Plano técnico Frontend — ondas F0–F3, arquivos-alvo e testes  
 **Versão:** 2.1  
 **Data:** 5 de Dezembro de 2026  
-**Status:** Documentação pronta; implementação pendente  
+**Status:** ✅ Implementado (F0–F3) — área Conta reservada (senha/exclusão na trilha S)  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Plano Backend Vinculado:** [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
-**Plano Conta (senha + exclusão LGPD):** [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md)  
+**Plano Conta (senha + exclusão LGPD):** [../ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md](../ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md)  
 **Checklist:** [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)  
 **Índice:** [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md)
 
@@ -80,7 +80,7 @@ flowchart TD
 - Multi-selects montam arrays de `{ kind, customText }`; kinds via `PROFILE_*_KINDS` + i18n; seção locais = **Interesses em locais**; `not_informed` exclusivo; input de texto no item `custom` (relacionamento / locais / interesses).
 - Load: GET 404 → form vazio; Save PUT; feedback + atualizar estado local.
 - Link **Perfil** no shell autenticado.
-- **Reservar área na página** para seções **Alterar senha** e **Apagar conta** (implementação detalhada na trilha S3 do [plano de conta](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md)).
+- **Reservar área na página** para seções **Alterar senha** e **Apagar conta** (implementação detalhada na trilha S3 do [plano FE de conta](../ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO_FRONTEND.md)).
 
 ### F3 — QA
 
@@ -124,4 +124,4 @@ flowchart TD
 - Painel admin / gates por `AccountKind`.
 - Avatar, profile público, matching social.
 - Implementação backend de perfil (ver [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)).
-- Lógica/API de alterar senha e apagar conta (ver [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md); só o encaixe de layout em F2).
+- Lógica/API de alterar senha e apagar conta (ver [../ALTERAR_SENHA_E_EXCLUSAO_CONTA/](../ALTERAR_SENHA_E_EXCLUSAO_CONTA/); só o encaixe de layout em F2).

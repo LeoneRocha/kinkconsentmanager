@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
@@ -84,6 +85,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IUserKinkRefreshTokenRepository, UserKinkRefreshTokenRepository>();
         builder.Services.AddScoped<IUserKinkChecklistRepository, UserKinkChecklistRepository>();
         builder.Services.AddScoped<IUserKinkChecklistShareRepository, UserKinkChecklistShareRepository>();
+        builder.Services.AddScoped<IUserKinkProfileRepository, UserKinkProfileRepository>();
         builder.Services.AddScoped<IRefreshTokenCleanupService, RefreshTokenCleanupService>();
         builder.Services.AddSingleton<IRefreshTokenCleanupScheduler, RefreshTokenCleanupScheduler>();
         builder.Services.AddHostedService<RefreshTokenCleanupBackgroundService>();
@@ -99,8 +101,15 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<UserKinkChecklistPersistenceDependencies>();
         builder.Services.AddScoped<UserKinkChecklistValidationDependencies>();
         builder.Services.AddScoped<IUserKinkChecklistService, UserKinkChecklistService>();
+        builder.Services.AddScoped<IUserKinkProfileService, UserKinkProfileService>();
         builder.Services.AddChecklistPayloadProtection(builder.Configuration);
         builder.Services.AddJwtAuthentication(builder.Configuration);
+
+        // Enums tipados no wire JSON (snake_case via JsonStringEnumMemberName; AccountKind/PlanTier = PascalCase).
+        builder.Services.Configure<JsonOptions>(options =>
+        {
+            options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        });
 
         // Registra o filtro do Core.SDK para traduzir envelopes ServiceResponse/ErrorResponse na resposta HTTP
         builder.Services.Configure<MvcOptions>(options =>

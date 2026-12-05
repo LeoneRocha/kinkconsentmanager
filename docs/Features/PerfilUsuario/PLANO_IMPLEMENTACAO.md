@@ -4,7 +4,7 @@
 **Documento:** Índice dos planos técnicos (Backend / Frontend)  
 **Versão:** 2.1  
 **Data:** 5 de Dezembro de 2026  
-**Status:** Documentação pronta; implementação pendente — Metadata JSON tipado; multi-selects como objetos (Kind + CustomText)  
+**Status:** ✅ Implementado (B0–B3 + F0–F3) — senha/exclusão em trilha dedicada; Metadata JSON tipado; multi-selects Kind + CustomText  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
 ---
@@ -15,7 +15,8 @@
 | :--- | :--- | :--- |
 | **Backend (perfil)** | [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md) | B0 → B1 → B2 → B3 |
 | **Frontend (perfil)** | [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md) | F0 → F1 → F2 → F3 |
-| **Conta: senha + exclusão LGPD** | [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md) | S0 → S4 |
+| **Conta: senha + exclusão LGPD** | [../ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md](../ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md) | S0 → S4 |
+| **Extensão: perfil no share/export** | [../PerfilNoShareExport/PLANO_IMPLEMENTACAO.md](../PerfilNoShareExport/PLANO_IMPLEMENTACAO.md) | PX-B0 → PX-F4 |
 
 ---
 
@@ -65,6 +66,7 @@ flowchart TD
 
 - Billing / alteração de `PlanTier`.
 - UI admin / `AccountKind`.
-- Avatar, profile público, matching social.
+- Avatar, profile público isolado, matching social.
+- Perfil anexado ao share/export do checklist: ver [../PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md](../PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 - Ligar automaticamente `PlanTier` aos plan-limit services.
-- Detalhe de senha/exclusão: ver plano dedicado acima (não misturar com B0–F3 de preferências).
+- Detalhe de senha/exclusão: ver [../ALTERAR_SENHA_E_EXCLUSAO_CONTA/](../ALTERAR_SENHA_E_EXCLUSAO_CONTA/) (não misturar com B0–F3 de preferências).

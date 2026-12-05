@@ -120,7 +120,9 @@ public sealed partial class AuthenticationService : IAuthenticationService
             var user = new UserKink
             {
                 PasswordHash = passwordHash,
-                IsActive = false
+                IsActive = false,
+                AccountKind = Domain.Enums.AccountKind.General,
+                PlanTier = Domain.Enums.PlanTier.Free
             };
             user.SetLogin(request.Login);
             user.SetEmail(email);

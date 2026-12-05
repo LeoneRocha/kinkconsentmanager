@@ -31,6 +31,21 @@
             >&#64;{{ currentUser.login }}</span
           >
         </div>
+        <a
+          role="menuitem"
+          class="app-shell__menu-item"
+          data-testid="header-user-profile"
+          [routerLink]="profileRoute"
+          [attr.title]="'navProfile' | schemaTranslate: 'ui'"
+          (click)="closed.emit()"
+        >
+          <i
+            class="fa-solid fa-id-card"
+            [attr.title]="'navProfile' | schemaTranslate: 'ui'"
+            aria-hidden="true"
+          ></i>
+          <span>{{ 'navProfile' | schemaTranslate: 'ui' }}</span>
+        </a>
         <button
           type="button"
           role="menuitem"

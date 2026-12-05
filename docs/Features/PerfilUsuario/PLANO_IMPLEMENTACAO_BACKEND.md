@@ -4,10 +4,10 @@
 **Documento:** Plano técnico Backend — ondas B0–B3, arquivos-alvo e testes  
 **Versão:** 2.1  
 **Data:** 5 de Dezembro de 2026  
-**Status:** Documentação pronta; implementação pendente  
+**Status:** ✅ Implementado (B0–B3)  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Plano Frontend Vinculado:** [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md)  
-**Plano Conta (senha + exclusão LGPD):** [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md)  
+**Plano Conta (senha + exclusão LGPD):** [../ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md](../ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md)  
 **Checklist:** [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)  
 **Índice:** [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md)
 
@@ -91,7 +91,7 @@ flowchart TD
   3. Create `UserKinkProfiles` com `DisplayName` + **`Metadata jsonb` NOT NULL** + unique index + FK cascade.
 - EF: `Property(p => p.Metadata).HasColumnType("jsonb").HasConversion(...)` — objeto tipado na entidade, string/JSON na coluna.
 - Navigation: `UserKink.Profile` (`UserKinkProfile?`).
-- FK profile com **ON DELETE CASCADE** (necessário para exclusão de conta LGPD — ver [plano de conta](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md)).
+- FK profile com **ON DELETE CASCADE** (necessário para exclusão de conta LGPD — ver [plano de conta](../ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO_BACKEND.md)).
 
 ### B2 — Domínio
 
@@ -143,4 +143,4 @@ flowchart TD
 - Avatar, profile público, matching social.
 - Ligar automaticamente `PlanTier` aos plan-limit services (onda futura dedicada).
 - Implementação frontend de perfil (ver [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md)).
-- Endpoints de alterar senha e apagar conta (ver [PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md](./PLANO_IMPLEMENTACAO_ALTERAR_SENHA_E_EXCLUSAO_CONTA.md); B1 só garante cascade do profile).
+- Endpoints de alterar senha e apagar conta (ver [../ALTERAR_SENHA_E_EXCLUSAO_CONTA/](../ALTERAR_SENHA_E_EXCLUSAO_CONTA/); B1 só garante cascade do profile).

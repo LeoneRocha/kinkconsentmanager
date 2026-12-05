@@ -1,4 +1,4 @@
-# Resumo das Alterações e Melhorias — KinkConsentManager
+# CHANGELOG — KinkConsentManager
 
 Documento consolidando alterações funcionais, UI/UX, exportação/impressão, qualidade Sonar e entregas do backend V2 do **KinkConsentManager**.
 
@@ -6,7 +6,18 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
-## 0. Links de compartilhamento F0 (`2026-12-05`)
+## 0. Perfil do usuário B0–F3 (`2026-12-05`)
+
+- **Backend:** tabela `kink_consent.UserKinkProfiles` (0..1 por `UserKink`), `Metadata` jsonb tipado (`UserKinkProfileMetadata`), enums `*Kind` com `JsonStringEnumMemberName`, `AccountKind`/`PlanTier` em `UserKink` (defaults General/Free), migration `AddUserProfileAndAccountEnums`.
+- **API:** `GET`/`PUT /api/v1/profile` (`ProfilesController` + CQRS + FluentValidation + `ProfileMessages.resx`); 404 até o primeiro save; Id estável no upsert.
+- **Frontend:** feature `profile/` em `/profile` com `authGuard`, `ProfileApiService`, formulário completo (nick, papéis, dor, experiências, relacionamento/locais/interesses Kind+CustomText), i18n `pages/profile` (10 culturas), link Perfil no menu autenticado.
+- **Conta:** área reservada na página (Alterar senha / Apagar conta desabilitados) — implementação na trilha [ALTERAR_SENHA_E_EXCLUSAO_CONTA](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md).
+- **Docs:** planos/checklist Perfil marcados como implementados; ARCHITECTURE / README-TECNICO / PROJECT_GUIDELINES / README alinhados; este arquivo renomeado de `CHANGELOG_MELHORIAS.md` para `CHANGELOG.md`.
+- **Referência:** [PerfilUsuario](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
+
+---
+
+## 0.1 Links de compartilhamento F0 (`2026-12-05`)
 
 - **Tabela dedicada** `kink_consent.UserKinkChecklistShares` com backfill dos tokens legados embutidos em `UserKinkCheclists`.
 - **`Label` obrigatório** (`varchar(120)`): na criação recebe data/hora UTC (`yyyy-MM-dd HH:mm UTC`).
@@ -253,6 +264,7 @@ frontend/src/assets/i18n/
     ├── checklist/fill/
     ├── checklist/shared/
     ├── export/
+    ├── profile/
     └── info/
         ├── help/
         └── privacy/
@@ -260,10 +272,11 @@ frontend/src/assets/i18n/
 backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/
 ├── AuthMessages.resx
 ├── ChecklistMessages.resx
+├── ProfileMessages.resx
 └── ValidationMessages.resx
 ```
 
-O `.resx` sem cultura é o inglês. Os satélites usam `pt-BR`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU` e `it-IT`.
+O `.resx` sem cultura é o inglês. Os satélites usam `pt-BR`, `pt-PT`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU` e `it-IT`.
 
 ---
 

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Profile.Experience.Custom" xml:space="preserve"><value>Personalizado (informar anos)</value></data>
+  <data name="Profile.Experience.None" xml:space="preserve"><value>Nenhuma / iniciante</value></data>
+  <data name="Profile.Experience.Years0To3" xml:space="preserve"><value>0-3 anos</value></data>
+  <data name="Profile.Experience.Years10Plus" xml:space="preserve"><value>10+ anos</value></data>
+  <data name="Profile.Experience.Years3To5" xml:space="preserve"><value>3-5 anos</value></data>
+  <data name="Profile.Experience.Years5To10" xml:space="preserve"><value>5-10 anos</value></data>
+  <data name="Profile.InterestCategory.BodilyFluids" xml:space="preserve"><value>Fluidos Corporais</value></data>
+  <data name="Profile.InterestCategory.Bondage" xml:space="preserve"><value>Bondage</value></data>
+  <data name="Profile.InterestCategory.Clothing" xml:space="preserve"><value>Vestimentas</value></data>
+  <data name="Profile.InterestCategory.Custom" xml:space="preserve"><value>Personalizado (digitar)</value></data>
+  <data name="Profile.InterestCategory.DominationSubmission" xml:space="preserve"><value>Dominação e Submissão</value></data>
+  <data name="Profile.InterestCategory.Fetishes" xml:space="preserve"><value>Fetiches</value></data>
+  <data name="Profile.InterestCategory.HumiliationDegradation" xml:space="preserve"><value>Humilhação e Degradação</value></data>
+  <data name="Profile.InterestCategory.People" xml:space="preserve"><value>Pessoas</value></data>
+  <data name="Profile.InterestCategory.RestraintEquipment" xml:space="preserve"><value>Equipamentos de Contenção</value></data>
+  <data name="Profile.InterestCategory.RolePlay" xml:space="preserve"><value>Role Play</value></data>
+  <data name="Profile.InterestCategory.SadismMasochism" xml:space="preserve"><value>Sadismo e Masoquismo</value></data>
+  <data name="Profile.InterestCategory.SexualActs" xml:space="preserve"><value>Atos sexuais</value></data>
+  <data name="Profile.InterestCategory.ShibariRope" xml:space="preserve"><value>Shibari / Rope Play</value></data>
+  <data name="Profile.InterestCategory.StimulationEquipment" xml:space="preserve"><value>Equipamentos de Estimulação</value></data>
+  <data name="Profile.Location.ClubsMeetings" xml:space="preserve"><value>Clubes / Meetings</value></data>
+  <data name="Profile.Location.Custom" xml:space="preserve"><value>Personalizado (digitar)</value></data>
+  <data name="Profile.Location.Private" xml:space="preserve"><value>Privado</value></data>
+  <data name="Profile.Location.PublicControlled" xml:space="preserve"><value>Público (exibição controlada)</value></data>
+  <data name="Profile.NotFound" xml:space="preserve"><value>Nenhum perfil foi encontrado para este usuário.</value></data>
+  <data name="Profile.PainTolerance.DontKnow" xml:space="preserve"><value>Não sei dizer</value></data>
+  <data name="Profile.PainTolerance.High" xml:space="preserve"><value>Alta</value></data>
+  <data name="Profile.PainTolerance.Low" xml:space="preserve"><value>Baixa</value></data>
+  <data name="Profile.PainTolerance.Medium" xml:space="preserve"><value>Média</value></data>
+  <data name="Profile.PainTolerance.VeryHigh" xml:space="preserve"><value>Muito alta</value></data>
+  <data name="Profile.PainTolerance.VeryLow" xml:space="preserve"><value>Muito baixa</value></data>
+  <data name="Profile.RelationshipType.Availability247" xml:space="preserve"><value>Disponibilidade 24/7</value></data>
+  <data name="Profile.RelationshipType.CasualSessions" xml:space="preserve"><value>Sessões avulsas</value></data>
+  <data name="Profile.RelationshipType.Cuckolding" xml:space="preserve"><value>Cuckolding</value></data>
+  <data name="Profile.RelationshipType.Custom" xml:space="preserve"><value>Personalizado (digitar)</value></data>
+  <data name="Profile.RelationshipType.Epe" xml:space="preserve"><value>Troca Erótica de Poder (EPE)</value></data>
+  <data name="Profile.RelationshipType.Monogamy" xml:space="preserve"><value>Monogamia</value></data>
+  <data name="Profile.RelationshipType.MultiplePartners" xml:space="preserve"><value>Múltiplos parceiros</value></data>
+  <data name="Profile.RelationshipType.NonMonogamy" xml:space="preserve"><value>Não-monogamia</value></data>
+  <data name="Profile.RelationshipType.NotInformed" xml:space="preserve"><value>Não informado</value></data>
+  <data name="Profile.RelationshipType.Polyamory" xml:space="preserve"><value>Poliamor</value></data>
+  <data name="Profile.RelationshipType.Ppe" xml:space="preserve"><value>Troca Parcial de Poder (PPE)</value></data>
+  <data name="Profile.RelationshipType.Swing" xml:space="preserve"><value>Swing (troca de casais)</value></data>
+  <data name="Profile.RelationshipType.Tpe" xml:space="preserve"><value>Troca de poder (TPE)</value></data>
+  <data name="Profile.Retrieved" xml:space="preserve"><value>Perfil recuperado com sucesso.</value></data>
+  <data name="Profile.Saved" xml:space="preserve"><value>Perfil salvo com sucesso.</value></data>
+  <data name="Profile.ValidationFailed" xml:space="preserve"><value>Falha na validação do perfil.</value></data>
+</root>

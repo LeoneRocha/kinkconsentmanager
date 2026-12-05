@@ -42,6 +42,11 @@ public class KinkConsentManagerDbContext : DbContext
     /// </summary>
     public DbSet<UserKinkChecklistShare> UserKinkChecklistShares => Set<UserKinkChecklistShare>();
 
+    /// <summary>
+    /// Conjunto de perfis opcionais 0..1 por usuário.
+    /// </summary>
+    public DbSet<UserKinkProfile> UserKinkProfiles => Set<UserKinkProfile>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

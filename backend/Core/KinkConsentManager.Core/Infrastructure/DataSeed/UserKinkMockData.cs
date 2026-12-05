@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 
 namespace KinkConsentManager.Core.Infrastructure.DataSeed;
 
@@ -53,6 +54,8 @@ public static class UserKinkMockData
                 NormalizedLogin = "admin",
                 EmailHash = SeedAdminEmailHash,
                 PasswordHash = SeedAdminPasswordHash,
+                AccountKind = AccountKind.Admin,
+                PlanTier = PlanTier.Free,
                 LastLoginAt = null,
                 CreatedAt = SeedTimestamp,
                 UpdatedAt = SeedTimestamp,
@@ -67,6 +70,8 @@ public static class UserKinkMockData
                 NormalizedLogin = "user.kink",
                 EmailHash = SeedUserKinkEmailHash,
                 PasswordHash = SeedUserKinkPasswordHash,
+                AccountKind = AccountKind.General,
+                PlanTier = PlanTier.Free,
                 LastLoginAt = null,
                 CreatedAt = SeedTimestamp,
                 UpdatedAt = SeedTimestamp,

@@ -77,7 +77,7 @@ kinkconsentmanager/
 ├── docs/                                # Documentação técnica, specs V1, testes e atualização de pacotes
 │   ├── ARCHITECTURE.md
 │   ├── PROJECT_GUIDELINES.md
-│   ├── CHANGELOG_MELHORIAS.md
+│   ├── CHANGELOG.md
 │   ├── README.md
 │   ├── Blueprint.md
 │   ├── Features/
@@ -88,13 +88,13 @@ kinkconsentmanager/
 │   ├── src/app/core/                    # Models, Repositories, Routes (app-routes.config.ts), Themes (theme-presets.config.ts), Workers (core/workers/ + xlsx/) e Services (State, Autosave, Crypto, I18n, Theme, Accessibility, BackgroundTaskWorker, Notification, SweetAlert, UiFeedbackHost, Telemetry)
 │   ├── src/app/layouts/                 # Shell layout desacoplado (AppHeaderComponent, AppFooterComponent, AppAccessibilityOverlayComponent)
 │   ├── src/app/shared/                  # Dumb Components 4+1 (scale, question, legend, progress, full-grid, confirm, toast-container, popper-popover, sweet-alert-trigger, popup-host, app-icon, import-loading-overlay) e SchemaTranslatePipe
-│   ├── src/app/features/                # Features lazy com *.routes.ts modulares: dashboard (/dashboard), checklist (/checklist + /checklist/fill com guard) e export (/checklist/export)
+│   ├── src/app/features/                # Features lazy: dashboard, checklist (+ fill guard), export, profile (/profile + authGuard), auth, info
 │   ├── src/environments/                # environment.ts e environment.prod.ts (version + buildDate dinâmicos)
 │   ├── src/assets/schemas/              # checklist-v1.json (6 escalas + participantRoles + groupId)
 │   ├── src/assets/i18n/                 # traduções de UI por cultura (pt-BR, pt-PT, en-US, es-ES, zh-CN, ja-JP, de-DE, fr-FR, ru-RU, it-IT)
 │   │   ├── common/                      # chrome global: ui, roles, participantRoles, scales
 │   │   ├── questions/                   # items, options e questions/groups (títulos e descrições dos grupos)
-│   │   └── pages/                       # auth, dashboard, checklist/{start,fill,shared}, export, info/{help,privacy}
+│   │   └── pages/                       # auth, dashboard, checklist/{start,fill,shared}, export, profile, info/{help,privacy}
 │   ├── src/setup-jest.ts                # Setup zoneless e polyfills jsdom para Jest 30
 │   ├── jest.config.js                   # Configuração Jest + jest-preset-angular + 6 reporters
 │   ├── nginx.conf / Dockerfile          # Serving estático seguro com CSP e /health
@@ -106,6 +106,7 @@ kinkconsentmanager/
 │   └── Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/
 │       ├── AuthMessages.resx            # inglês invariante + AuthMessages.{cultura}.resx
 │       ├── ChecklistMessages.resx       # inglês invariante + ChecklistMessages.{cultura}.resx
+│       ├── ProfileMessages.resx         # inglês invariante + ProfileMessages.{cultura}.resx
 │       └── ValidationMessages.resx      # inglês invariante + ValidationMessages.{cultura}.resx
 └── ci-cd/                               # Pipelines e guias App Service (variáveis, logs, deploy)
 ```
@@ -145,6 +146,7 @@ kinkconsentmanager/
 | Exportação & Impressão Client-Side (Prévia Moderna/Clássica, PNG, PDF `pdfmake`, XLSX OOXML, Imprimir `@media print`, JSON import/export, CSV BOM) | **Entregue (V1)** | `frontend/src/app/features/export/` |
 | Abstração Genérica CRUD (`BaseDataService`, `BaseCrudService`, `BaseCrudRepository`) | **Entregue (V1)** | `frontend/src/app/core/{repositories,services}/` |
 | Backend REST Auth + Sync criptografado + Share público + Cache Memory | **Entregue (V2)** | `backend/` · [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) |
+| Perfil do usuário (`/profile` + `GET`/`PUT api/v1/profile` + `UserKinkProfiles`) | **Entregue (V2)** | `frontend/src/app/features/profile/` · [PerfilUsuario](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Questionários Filtrados / Custom Builder / Contratos D/s / E2E ZK total | **Coming Soon** | Ver [Blueprint.md](./Blueprint.md) |
 
 ---
@@ -320,7 +322,7 @@ npm.cmd audit --omit=dev
 - **Suíte:** `73 passed, 73 total` arquivos `.spec.ts` · `301 passed, 301 total` testes unitários (`0` falhas).
 - **Cobertura Global Jest:** Statements **`91,79%`** · Branches **`75,43%`** · Functions **`92,23%`** · Lines **`91,54%`**.
 - **Relatórios Sonar (monorepo isolado):** [frontend/sonar-project.properties](../frontend/sonar-project.properties) (`lcov.info` + `sonar-report.xml`) e [backend/sonar-project.properties](../backend/sonar-project.properties) — escopos FE/BE separados no CI.
-- Detalhes completos em [CHANGELOG_MELHORIAS.md](./CHANGELOG_MELHORIAS.md), [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) e [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md).
+- Detalhes completos em [CHANGELOG.md](./CHANGELOG.md), [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) e [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md).
 
 ### 5.4 Testes Backend (Coming Soon)
 
@@ -372,7 +374,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 | --------- | ---------------------- |
 | [README.md](./README.md) | Índice geral, stack atual, URLs e mapa da documentação |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Arquitetura em camadas V1, diagramas, decisões técnicas e Backend Coming Soon |
-| [CHANGELOG_MELHORIAS.md](./CHANGELOG_MELHORIAS.md) | Resumo consolidado das melhorias de UX/UI, ícones, impressão e testes |
+| [CHANGELOG.md](./CHANGELOG.md) | Resumo consolidado das melhorias de UX/UI, ícones, impressão, perfil e testes |
 | [Blueprint.md](./Blueprint.md) | Visão de produto completa, arquitetura Zero-Knowledge e roadmap pós-V1 |
 | [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./Features/Feito/LEVANTAMENTO_FUNCIONAL_TECNICO.md) | Requisitos funcionais/técnicos e fronteira oficial do escopo V1 Checklist |
 | [PLANO_IMPLEMENTACAO_FRONTEND.md](./Features/Feito/PLANO_IMPLEMENTACAO_FRONTEND.md) | Plano modular e arquitetura detalhada da entrega V1 Frontend |

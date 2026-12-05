@@ -102,6 +102,7 @@
     "a11yClosePanel": "Закрыть панель специальных возможностей",
     "authLogoutButton": "Выйти",
     "authUserMenuLabel": "Учётная запись",
+    "navProfile": "Профиль",
     "footerLinksAriaLabel": "Ссылки на справку и конфиденциальность",
     "infoMenuLabel": "Справка, о нас, конфиденциальность и условия",
     "footerHelpLink": "Справка",
@@ -163,3 +164,4 @@
     "not_applicable": "Неприменимо (н/п)"
   }
 }
+

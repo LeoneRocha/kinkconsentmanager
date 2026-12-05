@@ -14,7 +14,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | ---- | ---------------------------- |
 | Frontend | Angular `^22.3.0` (Standalone, Signals, **zoneless**, `OnPush`), TypeScript `~6.0.2`, RxJS `~7.8.0` |
 | Design system | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome Free** `^7.3.1`, `sweetalert2` `^11.26.26`, `@popperjs/core` `^2.11.8`, fonte `Nunito`, três temas em `core/themes/` |
-| Rotas e acessibilidade | `core/routes/app-routes.config.ts`, `checklistFillGuard`, leitura por `(focusin)` + Web Speech API |
+| Rotas e acessibilidade | `core/routes/app-routes.config.ts`, `checklistFillGuard`, `authGuard` (`/profile`), leitura por `(focusin)` + Web Speech API |
 | i18n | `@ngx-translate/core` `^18.1.0` e `@ngx-translate/http-loader` `^18.1.0` com `CompositeTranslateLoader`. Culturas: `pt-BR`, `pt-PT`, `en-US`, `es-ES`, `zh-CN`, `ja-JP`, `de-DE`, `fr-FR`, `ru-RU`, `it-IT`. UI em `frontend/src/assets/i18n/{common,questions,questions/groups,pages}`; API em `Resources/`. Verificação: `npm.cmd run check:i18n` |
 | Schema e armazenamento local | `checklist-v1.json` (`ISchemaRepository`), Web Crypto AES-GCM (`CryptoService`, `ChecklistAutosaveService`, `BrowserStorageRepository`), `UserPreferencesRepository` |
 | Exportação | Worker em `core/workers/` (`WORKER_LOADING_DELAY_MS`, padrão `3000`): PNG (`html-to-image` `^1.11.13`), PDF (`pdfmake` `^0.3.15`), XLSX OOXML, impressão, JSON Draft, CSV UTF-8 BOM |
@@ -120,8 +120,9 @@ Compose em `backend/APIs/KinkConsentManager.API`: `http://localhost:8081` (`8081
 Contratos:
 
 1. `api/v1/auth`: `register`, `login`, `activate`, `activate/resend`, `password/forgot`, `password/reset`, `refresh`, `logout`, `me`.
-2. `api/v1/checklists` (autenticado): `GET` / `PUT` / `DELETE current`. Corpo `AnswersJson` em Zstd + AES-GCM.
-3. Share (F0): links em `UserKinkChecklistShares` (limite free = 1 no service); `POST` / `DELETE api/v1/checklists/current/share` e `GET api/v1/shared-checklists/{token}`.
+2. `api/v1/profile` (autenticado): `GET` / `PUT` — perfil opcional (`UserKinkProfiles`); 404 até o primeiro save.
+3. `api/v1/checklists` (autenticado): `GET` / `PUT` / `DELETE current`. Corpo `AnswersJson` em Zstd + AES-GCM.
+4. Share (F0): links em `UserKinkChecklistShares` (limite free = 1 no service); `POST` / `DELETE api/v1/checklists/current/share` e `GET api/v1/shared-checklists/{token}`.
 
 Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 
@@ -144,6 +145,7 @@ Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS
 | Implementação do backend | [DOCUMENTO_IMPLEMENTACAO_BACKEND.md](./Backend/DOCUMENTO_IMPLEMENTACAO_BACKEND.md) · [progresso](./Backend/DOCUMENTO_PROGRESSO_BACKEND.md) |
 | Salvamento on-line | [plano](./Features/Feito/SalvamentoOnline/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/Feito/SalvamentoOnline/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Ativação e senha | [plano backend](./Features/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_BACKEND.md) · [plano frontend](./Features/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/AtivacaoContaERecuperacaoSenha/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Perfil do usuário | [levantamento](./Features/PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [BE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_BACKEND.md) · [FE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Cobertura e code smells | [Diretrizes Jest](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) · [code smells](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md) |
 | Pacotes frontend | [guia](./Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md) · [homologado 2026-11-29](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) |
 | Pacotes backend | [guia](./Backend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManager.md) · [travas](./Backend/UpdatePackages/TravasTecnologicas-Conflitos-BreakingChanges.md) · [homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |

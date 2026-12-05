@@ -1,3 +1,4 @@
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Security;
 using SmartCoreHub.Core.SDK.Domain.Entities.Common;
 using SmartCoreHub.Core.SDK.Domain.ValueObjects;
@@ -11,6 +12,12 @@ public class UserKink : LongEntityBase
 {
     /// <summary>Identificador único de login (preserva grafia original de exibição).</summary>
     public string Login { get; set; } = string.Empty;
+
+    /// <summary>Tipo de conta (General/Admin). Persistido; sem enforcement nesta fase.</summary>
+    public AccountKind AccountKind { get; set; } = AccountKind.General;
+
+    /// <summary>Plano comercial (Free/Paid). Persistido; sem enforcement nesta fase.</summary>
+    public PlanTier PlanTier { get; set; } = PlanTier.Free;
 
     /// <summary>Login normalizado em minúsculas para unicidade e busca indexada case-insensitive no PostgreSQL.</summary>
     public string NormalizedLogin { get; set; } = string.Empty;
@@ -41,6 +48,9 @@ public class UserKink : LongEntityBase
 
     /// <summary>Checklists sincronizados na nuvem (histórico; um marcado como current).</summary>
     public virtual ICollection<UserKinkCheclist> Checklists { get; set; } = new List<UserKinkCheclist>();
+
+    /// <summary>Perfil opcional 0..1 (criado no primeiro save).</summary>
+    public virtual UserKinkProfile? Profile { get; set; }
 
     /// <summary>Define o login de exibição e mantém <see cref="NormalizedLogin"/> sincronizado.</summary>
     /// <param name="login">Login informado pelo usuário.</param>

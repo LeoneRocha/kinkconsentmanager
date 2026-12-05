@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -33,6 +34,14 @@ public sealed class UserKinkConfiguration : IEntityTypeConfiguration<UserKink>
         entity.Property(u => u.ActivationTokenExpiresAtUtc).IsRequired(false);
         entity.Property(u => u.TemporaryPasswordHash).IsRequired(false).HasMaxLength(500);
         entity.Property(u => u.TemporaryPasswordExpiresAtUtc).IsRequired(false);
+        entity.Property(u => u.AccountKind)
+            .HasConversion<short>()
+            .IsRequired()
+            .HasDefaultValue(AccountKind.General);
+        entity.Property(u => u.PlanTier)
+            .HasConversion<short>()
+            .IsRequired()
+            .HasDefaultValue(PlanTier.Free);
 
         // No PostgreSQL (Supabase), índices UNIQUE em EmailHash e NormalizedLogin garantem unicidade e busca B-Tree case-insensitive sem expor o e-mail em texto plano (LGPD).
         entity.HasIndex(u => u.EmailHash).IsUnique().HasDatabaseName("IX_UserKinks_EmailHash");
