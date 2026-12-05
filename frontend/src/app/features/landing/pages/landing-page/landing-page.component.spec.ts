@@ -3,7 +3,10 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { APP_ROUTE_URLS } from '../../../../core/routes';
-import { AccessibilityService } from '../../../../core/services';
+import {
+  AccessibilityService,
+  AUTH_SESSION_STORAGE_KEY,
+} from '../../../../core/services';
 import { LANDING_MEDIA } from '../../landing-media.config';
 import { LANDING_STORY_SLIDES } from '../../landing-story.config';
 import { LandingPageComponent } from './landing-page.component';
@@ -12,6 +15,7 @@ describe('LandingPageComponent', () => {
   let fixture: ComponentFixture<LandingPageComponent>;
 
   beforeEach(async () => {
+    localStorage.clear();
     document.documentElement.classList.remove('app-read-aloud-icons');
     await TestBed.configureTestingModule({
       imports: [LandingPageComponent],
@@ -169,5 +173,62 @@ describe('LandingPageComponent', () => {
     expect(el.querySelector('[data-testid="landing-read-steps"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="landing-read-privacy"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="landing-read-final"]')).not.toBeNull();
+  });
+});
+
+describe('LandingPageComponent when authenticated', () => {
+  let fixture: ComponentFixture<LandingPageComponent>;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    localStorage.setItem(
+      AUTH_SESSION_STORAGE_KEY,
+      JSON.stringify({
+        user: {
+          id: 7,
+          login: 'guest.logged',
+          isActive: true,
+          createdAt: '2026-12-05T00:00:00Z',
+        },
+        accessToken: 'jwt-access-token',
+        refreshToken: 'jwt-refresh-token',
+        expiresAtUtc: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+      }),
+    );
+    document.documentElement.classList.remove('app-read-aloud-icons');
+
+    await TestBed.configureTestingModule({
+      imports: [LandingPageComponent],
+      providers: [
+        provideHttpClient(),
+        provideRouter([]),
+        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
+      ],
+    }).compileComponents();
+
+    TestBed.inject(TranslateService).setTranslation('pt-BR', {
+      ui: {
+        title: 'Kink Consent Manager',
+        a11yReadAloudItem: 'Ouvir leitura deste item',
+        landingHeroHeadline: 'Seus limites, com estrutura.',
+        landingHeroSub: 'Checklist privado de desejos, limites e acordos.',
+        landingCtaSignUp: 'Criar conta',
+        landingCtaChecklist: 'Abrir checklist',
+        landingHeroPrivacy: 'Grátis para começar.',
+      },
+    });
+
+    fixture = TestBed.createComponent(LandingPageComponent);
+    fixture.detectChanges();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('should hide the sign-up CTA and keep the checklist CTA', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="landing-cta-signup"]')).toBeNull();
+    expect(el.querySelector('[data-testid="landing-cta-checklist"]')).not.toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
-import { I18nService } from '../../../../core/services';
+import { AuthService, I18nService } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 import { joinInfoSpeechParts } from '../../../info/pages/info-page-speech.util';
@@ -16,19 +16,23 @@ import { LandingMediaService } from '../../landing-media.service';
 })
 export class LandingHeroComponent {
   private readonly i18n = inject(I18nService);
+  protected readonly auth = inject(AuthService);
   protected readonly mediaService = inject(LandingMediaService);
 
   protected readonly signUpRoute = APP_ROUTE_COMMANDS.signUp;
   protected readonly checklistRoute = APP_ROUTE_COMMANDS.checklist;
 
   protected speechForHero(): string {
-    return joinInfoSpeechParts(
+    const parts = [
       this.i18n.translateUi('title'),
       this.i18n.translateUi('landingHeroHeadline'),
       this.i18n.translateUi('landingHeroSub'),
       this.i18n.translateUi('landingHeroPrivacy'),
       this.i18n.translateUi('landingCtaChecklist'),
-      this.i18n.translateUi('landingCtaSignUp'),
-    );
+    ];
+    if (!this.auth.isAuthenticated()) {
+      parts.push(this.i18n.translateUi('landingCtaSignUp'));
+    }
+    return joinInfoSpeechParts(...parts);
   }
 }

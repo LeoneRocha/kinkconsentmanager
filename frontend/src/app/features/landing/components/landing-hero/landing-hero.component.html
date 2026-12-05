@@ -47,14 +47,16 @@
       >
         {{ 'landingCtaChecklist' | schemaTranslate: 'ui' }}
       </a>
-      <a
-        class="landing-btn landing-btn--ghost"
-        [routerLink]="signUpRoute"
-        data-testid="landing-cta-signup"
-        [attr.title]="'landingCtaSignUp' | schemaTranslate: 'ui'"
-      >
-        {{ 'landingCtaSignUp' | schemaTranslate: 'ui' }}
-      </a>
+      @if (!auth.isAuthenticated()) {
+        <a
+          class="landing-btn landing-btn--ghost"
+          [routerLink]="signUpRoute"
+          data-testid="landing-cta-signup"
+          [attr.title]="'landingCtaSignUp' | schemaTranslate: 'ui'"
+        >
+          {{ 'landingCtaSignUp' | schemaTranslate: 'ui' }}
+        </a>
+      }
     </div>
     <p class="landing-hero__privacy" [attr.title]="'landingHeroPrivacy' | schemaTranslate: 'ui'">
       {{ 'landingHeroPrivacy' | schemaTranslate: 'ui' }}
