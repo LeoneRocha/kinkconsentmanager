@@ -67,12 +67,16 @@
 }
 
 .landing-hero__brand {
-  margin: 0 0 1rem;
+  margin: 0;
   font-family: var(--landing-display);
   font-size: clamp(2rem, 5vw, 3.1rem);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1.05;
+}
+
+.landing-hero .landing-heading-row {
+  margin-bottom: 1rem;
 }
 
 .landing-hero__title {
@@ -186,12 +190,42 @@
 }
 
 .landing-kicker {
-  margin: 0 0 0.75rem;
+  margin: 0;
   font-size: 0.75rem;
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--kcm-accent-text);
+}
+
+.landing-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 0.75rem;
+}
+
+.landing-heading-row--center {
+  justify-content: center;
+  width: 100%;
+}
+
+.landing-speak {
+  flex-shrink: 0;
+}
+
+.landing-speak--on-dark {
+  ::ng-deep .read-aloud-btn {
+    border-color: rgba(248, 250, 252, 0.35);
+    background: rgba(15, 23, 42, 0.45);
+    color: #f8fafc;
+
+    &:hover {
+      border-color: #f8fafc;
+      background: rgba(248, 250, 252, 0.12);
+      color: #f8fafc;
+    }
+  }
 }
 
 .landing-problem {
@@ -470,6 +504,10 @@
   flex-direction: column;
   align-items: center;
   gap: 1rem;
+
+  .landing-section__title {
+    margin-bottom: 0;
+  }
 
   .landing-section__lead {
     max-width: 34rem;

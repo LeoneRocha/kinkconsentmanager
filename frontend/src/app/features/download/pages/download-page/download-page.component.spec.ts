@@ -2,7 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { NotificationService, PwaInstallService } from '../../../../core/services';
+import {
+  AccessibilityService,
+  NotificationService,
+  PwaInstallService,
+} from '../../../../core/services';
 import { DownloadPageComponent } from './download-page.component';
 
 describe('DownloadPageComponent', () => {
@@ -11,6 +15,7 @@ describe('DownloadPageComponent', () => {
   let info: jest.Mock;
 
   beforeEach(async () => {
+    document.documentElement.classList.remove('app-read-aloud-icons');
     promptInstall = jest.fn().mockResolvedValue('unavailable');
     info = jest.fn();
 
@@ -43,6 +48,7 @@ describe('DownloadPageComponent', () => {
       ui: {
         title: 'Kink Consent Manager',
         backToHome: 'Voltar ao início',
+        a11yReadAloudItem: 'Ouvir leitura deste item',
         downloadPageTitle: 'Leve o checklist com você',
         downloadPageLead: 'Escolha como instalar.',
         downloadIosLabel: 'Download para iOS',
@@ -57,7 +63,8 @@ describe('DownloadPageComponent', () => {
         downloadAlreadyInstalled: 'Já está instalado neste dispositivo.',
         downloadInstallAccepted: 'Instalação iniciada.',
         downloadReviewsTitle: 'O que as pessoas descobrem',
-        downloadReviewsLead: 'Avaliações reais das lojas aparecem aqui quando os apps forem publicados.',
+        downloadReviewsLead:
+          'Avaliações reais das lojas aparecem aqui quando os apps forem publicados.',
         downloadReviewsPlaceholderMeta: 'App Store e Google Play',
       },
     });
@@ -92,5 +99,23 @@ describe('DownloadPageComponent', () => {
     expect(promptInstall).toHaveBeenCalled();
     expect(info).toHaveBeenCalledWith('Use o menu do Chrome para instalar o app.');
     expect(el.querySelector('[data-testid="download-chrome-hint"]')).not.toBeNull();
+  });
+
+  it('should show read-aloud controls when Ativar leitura is enabled', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="download-read-hero"]')).toBeNull();
+
+    TestBed.inject(AccessibilityService).toggleReadAloudIcons();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="download-read-hero"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="download-read-options"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="download-read-reviews"]')).not.toBeNull();
+
+    const btn = el.querySelector<HTMLButtonElement>('[data-testid="download-chrome-install"]');
+    btn?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="download-read-chrome-hint"]')).not.toBeNull();
   });
 });

@@ -19,16 +19,32 @@
     </div>
 
     <div class="landing-hero__content landing-reveal">
-      <p class="landing-hero__brand">{{ 'title' | schemaTranslate: 'ui' }}</p>
-      <h1 id="landing-hero-title" class="landing-hero__title">
+      <div class="landing-heading-row landing-heading-row--center">
+        <p class="landing-hero__brand" [attr.title]="'title' | schemaTranslate: 'ui'">
+          {{ 'title' | schemaTranslate: 'ui' }}
+        </p>
+        <app-read-aloud-button
+          class="landing-speak landing-speak--on-dark"
+          [text]="speechForHero()"
+          testId="landing-read-hero"
+        />
+      </div>
+      <h1
+        id="landing-hero-title"
+        class="landing-hero__title"
+        [attr.title]="'landingHeroHeadline' | schemaTranslate: 'ui'"
+      >
         {{ 'landingHeroHeadline' | schemaTranslate: 'ui' }}
       </h1>
-      <p class="landing-hero__sub">{{ 'landingHeroSub' | schemaTranslate: 'ui' }}</p>
+      <p class="landing-hero__sub" [attr.title]="'landingHeroSub' | schemaTranslate: 'ui'">
+        {{ 'landingHeroSub' | schemaTranslate: 'ui' }}
+      </p>
       <div class="landing-hero__ctas">
         <a
           class="landing-btn landing-btn--primary"
           [routerLink]="checklistRoute"
           data-testid="landing-cta-checklist"
+          [attr.title]="'landingCtaChecklist' | schemaTranslate: 'ui'"
         >
           {{ 'landingCtaChecklist' | schemaTranslate: 'ui' }}
         </a>
@@ -36,39 +52,73 @@
           class="landing-btn landing-btn--ghost"
           [routerLink]="signUpRoute"
           data-testid="landing-cta-signup"
+          [attr.title]="'landingCtaSignUp' | schemaTranslate: 'ui'"
         >
           {{ 'landingCtaSignUp' | schemaTranslate: 'ui' }}
         </a>
       </div>
-      <p class="landing-hero__privacy">{{ 'landingHeroPrivacy' | schemaTranslate: 'ui' }}</p>
+      <p class="landing-hero__privacy" [attr.title]="'landingHeroPrivacy' | schemaTranslate: 'ui'">
+        {{ 'landingHeroPrivacy' | schemaTranslate: 'ui' }}
+      </p>
     </div>
   </section>
 
   <section class="landing-section landing-problem" aria-labelledby="landing-problem-title">
     <div class="landing-section__inner landing-problem__inner landing-reveal">
-      <p class="landing-kicker">{{ 'landingProblemKicker' | schemaTranslate: 'ui' }}</p>
-      <h2 id="landing-problem-title" class="landing-section__title landing-section__title--center">
+      <div class="landing-heading-row landing-heading-row--center">
+        <p class="landing-kicker">{{ 'landingProblemKicker' | schemaTranslate: 'ui' }}</p>
+        <app-read-aloud-button
+          class="landing-speak"
+          [text]="speechForProblem()"
+          testId="landing-read-problem"
+        />
+      </div>
+      <h2
+        id="landing-problem-title"
+        class="landing-section__title landing-section__title--center"
+        [attr.title]="'landingProblemHeadline' | schemaTranslate: 'ui'"
+      >
         {{ 'landingProblemHeadline' | schemaTranslate: 'ui' }}
       </h2>
-      <p class="landing-section__lead landing-section__lead--center">
+      <p
+        class="landing-section__lead landing-section__lead--center"
+        [attr.title]="'landingProblemBody' | schemaTranslate: 'ui'"
+      >
         {{ 'landingProblemBody' | schemaTranslate: 'ui' }}
       </p>
       <blockquote class="landing-quote">
-        <p class="landing-quote__text">{{ 'landingProblemQuote' | schemaTranslate: 'ui' }}</p>
-        <footer class="landing-quote__foot">{{ 'landingProblemQuoteFoot' | schemaTranslate: 'ui' }}</footer>
+        <p class="landing-quote__text" [attr.title]="'landingProblemQuote' | schemaTranslate: 'ui'">
+          {{ 'landingProblemQuote' | schemaTranslate: 'ui' }}
+        </p>
+        <footer class="landing-quote__foot">
+          {{ 'landingProblemQuoteFoot' | schemaTranslate: 'ui' }}
+        </footer>
       </blockquote>
-      <p class="landing-problem__bridge">{{ 'landingProblemBridge' | schemaTranslate: 'ui' }}</p>
+      <p class="landing-problem__bridge" [attr.title]="'landingProblemBridge' | schemaTranslate: 'ui'">
+        {{ 'landingProblemBridge' | schemaTranslate: 'ui' }}
+      </p>
     </div>
   </section>
 
   <section class="landing-section landing-features" aria-labelledby="landing-features-title">
     <div class="landing-section__inner">
       <header class="landing-features__header landing-reveal">
-        <p class="landing-kicker">{{ 'landingFeaturesKicker' | schemaTranslate: 'ui' }}</p>
-        <h2 id="landing-features-title" class="landing-section__title">
+        <div class="landing-heading-row">
+          <p class="landing-kicker">{{ 'landingFeaturesKicker' | schemaTranslate: 'ui' }}</p>
+          <app-read-aloud-button
+            class="landing-speak"
+            [text]="speechForFeaturesHeader()"
+            testId="landing-read-features-header"
+          />
+        </div>
+        <h2
+          id="landing-features-title"
+          class="landing-section__title"
+          [attr.title]="'landingFeaturesHeadline' | schemaTranslate: 'ui'"
+        >
           {{ 'landingFeaturesHeadline' | schemaTranslate: 'ui' }}
         </h2>
-        <p class="landing-section__lead">
+        <p class="landing-section__lead" [attr.title]="'landingFeaturesLead' | schemaTranslate: 'ui'">
           {{ 'landingFeaturesLead' | schemaTranslate: 'ui' }}
         </p>
       </header>
@@ -76,9 +126,19 @@
       <ul class="landing-feature-rows">
         <li class="landing-feature-row landing-reveal">
           <div class="landing-feature-row__copy">
-            <h3 class="landing-feature-row__title">
-              {{ 'landingFeatureLimitsTitle' | schemaTranslate: 'ui' }}
-            </h3>
+            <div class="landing-heading-row">
+              <h3
+                class="landing-feature-row__title"
+                [attr.title]="'landingFeatureLimitsTitle' | schemaTranslate: 'ui'"
+              >
+                {{ 'landingFeatureLimitsTitle' | schemaTranslate: 'ui' }}
+              </h3>
+              <app-read-aloud-button
+                class="landing-speak"
+                [text]="speechForLimitsFeature()"
+                testId="landing-read-feature-limits"
+              />
+            </div>
             <p class="landing-feature-row__tagline">
               {{ 'landingFeatureLimitsTagline' | schemaTranslate: 'ui' }}
             </p>
@@ -104,9 +164,19 @@
 
         <li class="landing-feature-row landing-feature-row--flip landing-reveal">
           <div class="landing-feature-row__copy">
-            <h3 class="landing-feature-row__title">
-              {{ 'landingFeaturePrivacyTitle' | schemaTranslate: 'ui' }}
-            </h3>
+            <div class="landing-heading-row">
+              <h3
+                class="landing-feature-row__title"
+                [attr.title]="'landingFeaturePrivacyTitle' | schemaTranslate: 'ui'"
+              >
+                {{ 'landingFeaturePrivacyTitle' | schemaTranslate: 'ui' }}
+              </h3>
+              <app-read-aloud-button
+                class="landing-speak"
+                [text]="speechForPrivacyFeature()"
+                testId="landing-read-feature-privacy"
+              />
+            </div>
             <p class="landing-feature-row__tagline">
               {{ 'landingFeaturePrivacyTagline' | schemaTranslate: 'ui' }}
             </p>
@@ -132,9 +202,19 @@
 
         <li class="landing-feature-row landing-reveal">
           <div class="landing-feature-row__copy">
-            <h3 class="landing-feature-row__title">
-              {{ 'landingFeatureExportTitle' | schemaTranslate: 'ui' }}
-            </h3>
+            <div class="landing-heading-row">
+              <h3
+                class="landing-feature-row__title"
+                [attr.title]="'landingFeatureExportTitle' | schemaTranslate: 'ui'"
+              >
+                {{ 'landingFeatureExportTitle' | schemaTranslate: 'ui' }}
+              </h3>
+              <app-read-aloud-button
+                class="landing-speak"
+                [text]="speechForExportFeature()"
+                testId="landing-read-feature-export"
+              />
+            </div>
             <p class="landing-feature-row__tagline">
               {{ 'landingFeatureExportTagline' | schemaTranslate: 'ui' }}
             </p>
@@ -158,8 +238,19 @@
   <section class="landing-section landing-steps" aria-labelledby="landing-steps-title">
     <div class="landing-section__inner">
       <header class="landing-steps__header landing-reveal">
-        <p class="landing-kicker">{{ 'landingStepsKicker' | schemaTranslate: 'ui' }}</p>
-        <h2 id="landing-steps-title" class="landing-section__title landing-section__title--center">
+        <div class="landing-heading-row landing-heading-row--center">
+          <p class="landing-kicker">{{ 'landingStepsKicker' | schemaTranslate: 'ui' }}</p>
+          <app-read-aloud-button
+            class="landing-speak"
+            [text]="speechForSteps()"
+            testId="landing-read-steps"
+          />
+        </div>
+        <h2
+          id="landing-steps-title"
+          class="landing-section__title landing-section__title--center"
+          [attr.title]="'landingStepsHeadline' | schemaTranslate: 'ui'"
+        >
           {{ 'landingStepsHeadline' | schemaTranslate: 'ui' }}
         </h2>
       </header>
@@ -167,17 +258,23 @@
       <ol class="landing-steps__list">
         <li class="landing-step landing-reveal">
           <span class="landing-step__num" aria-hidden="true">1</span>
-          <h3 class="landing-step__title">{{ 'landingStep1Title' | schemaTranslate: 'ui' }}</h3>
+          <h3 class="landing-step__title" [attr.title]="'landingStep1Title' | schemaTranslate: 'ui'">
+            {{ 'landingStep1Title' | schemaTranslate: 'ui' }}
+          </h3>
           <p class="landing-step__body">{{ 'landingStep1Body' | schemaTranslate: 'ui' }}</p>
         </li>
         <li class="landing-step landing-reveal">
           <span class="landing-step__num" aria-hidden="true">2</span>
-          <h3 class="landing-step__title">{{ 'landingStep2Title' | schemaTranslate: 'ui' }}</h3>
+          <h3 class="landing-step__title" [attr.title]="'landingStep2Title' | schemaTranslate: 'ui'">
+            {{ 'landingStep2Title' | schemaTranslate: 'ui' }}
+          </h3>
           <p class="landing-step__body">{{ 'landingStep2Body' | schemaTranslate: 'ui' }}</p>
         </li>
         <li class="landing-step landing-reveal">
           <span class="landing-step__num" aria-hidden="true">3</span>
-          <h3 class="landing-step__title">{{ 'landingStep3Title' | schemaTranslate: 'ui' }}</h3>
+          <h3 class="landing-step__title" [attr.title]="'landingStep3Title' | schemaTranslate: 'ui'">
+            {{ 'landingStep3Title' | schemaTranslate: 'ui' }}
+          </h3>
           <p class="landing-step__body">{{ 'landingStep3Body' | schemaTranslate: 'ui' }}</p>
         </li>
       </ol>
@@ -186,14 +283,33 @@
 
   <section class="landing-section landing-privacy" aria-labelledby="landing-privacy-title">
     <div class="landing-section__inner landing-privacy__inner landing-reveal">
-      <p class="landing-kicker">{{ 'landingPrivacyKicker' | schemaTranslate: 'ui' }}</p>
-      <h2 id="landing-privacy-title" class="landing-section__title landing-section__title--center">
+      <div class="landing-heading-row landing-heading-row--center">
+        <p class="landing-kicker">{{ 'landingPrivacyKicker' | schemaTranslate: 'ui' }}</p>
+        <app-read-aloud-button
+          class="landing-speak"
+          [text]="speechForPrivacySection()"
+          testId="landing-read-privacy"
+        />
+      </div>
+      <h2
+        id="landing-privacy-title"
+        class="landing-section__title landing-section__title--center"
+        [attr.title]="'landingPrivacyHeadline' | schemaTranslate: 'ui'"
+      >
         {{ 'landingPrivacyHeadline' | schemaTranslate: 'ui' }}
       </h2>
-      <p class="landing-section__lead landing-section__lead--center">
+      <p
+        class="landing-section__lead landing-section__lead--center"
+        [attr.title]="'landingPrivacyBody' | schemaTranslate: 'ui'"
+      >
         {{ 'landingPrivacyBody' | schemaTranslate: 'ui' }}
       </p>
-      <a class="landing-text-link" [routerLink]="privacyRoute" data-testid="landing-link-privacy">
+      <a
+        class="landing-text-link"
+        [routerLink]="privacyRoute"
+        data-testid="landing-link-privacy"
+        [attr.title]="'landingPrivacyLink' | schemaTranslate: 'ui'"
+      >
         {{ 'landingPrivacyLink' | schemaTranslate: 'ui' }}
         <span aria-hidden="true">→</span>
       </a>
@@ -202,15 +318,29 @@
 
   <section class="landing-section landing-cta" aria-labelledby="landing-cta-title">
     <div class="landing-section__inner landing-cta__panel landing-reveal">
-      <h2 id="landing-cta-title" class="landing-section__title">
-        {{ 'landingFinalHeadline' | schemaTranslate: 'ui' }}
-      </h2>
-      <p class="landing-section__lead">{{ 'landingFinalBody' | schemaTranslate: 'ui' }}</p>
+      <div class="landing-heading-row landing-heading-row--center">
+        <h2
+          id="landing-cta-title"
+          class="landing-section__title"
+          [attr.title]="'landingFinalHeadline' | schemaTranslate: 'ui'"
+        >
+          {{ 'landingFinalHeadline' | schemaTranslate: 'ui' }}
+        </h2>
+        <app-read-aloud-button
+          class="landing-speak"
+          [text]="speechForFinalCta()"
+          testId="landing-read-final"
+        />
+      </div>
+      <p class="landing-section__lead" [attr.title]="'landingFinalBody' | schemaTranslate: 'ui'">
+        {{ 'landingFinalBody' | schemaTranslate: 'ui' }}
+      </p>
       <div class="landing-hero__ctas">
         <a
           class="landing-btn landing-btn--primary"
           [routerLink]="checklistRoute"
           data-testid="landing-cta-final-checklist"
+          [attr.title]="'landingCtaChecklist' | schemaTranslate: 'ui'"
         >
           {{ 'landingCtaChecklist' | schemaTranslate: 'ui' }}
         </a>
@@ -218,6 +348,7 @@
           class="landing-btn landing-btn--ghost"
           [routerLink]="downloadRoute"
           data-testid="landing-cta-final-download"
+          [attr.title]="'landingCtaDownload' | schemaTranslate: 'ui'"
         >
           {{ 'landingCtaDownload' | schemaTranslate: 'ui' }}
         </a>

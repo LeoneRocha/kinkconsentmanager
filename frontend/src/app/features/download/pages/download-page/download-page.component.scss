@@ -46,6 +46,39 @@
   }
 }
 
+.download-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.download-heading-row--center {
+  justify-content: center;
+  width: 100%;
+}
+
+.download-heading-row--options {
+  margin-bottom: 0.85rem;
+}
+
+.download-speak {
+  flex-shrink: 0;
+}
+
+.download-options-label {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kcm-text-muted);
+}
+
+.download-options-block {
+  display: flex;
+  flex-direction: column;
+}
+
 .download-page__hero {
   display: flex;
   flex-direction: column;

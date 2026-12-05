@@ -2,11 +2,13 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import { I18nService, NotificationService, PwaInstallService } from '../../../../core/services';
+import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
+import { joinInfoSpeechParts } from '../../../info/pages/info-page-speech.util';
 
 @Component({
   selector: 'app-download-page',
-  imports: [RouterLink, SchemaTranslatePipe],
+  imports: [RouterLink, SchemaTranslatePipe, ReadAloudButtonComponent],
   templateUrl: './download-page.component.html',
   styleUrl: './download-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,11 +49,51 @@ export class DownloadPageComponent {
         return;
       }
 
-      // No deferred prompt: reveal short Chrome install guidance (browser install mode).
       this.showChromeHint.set(true);
       this.notifications.info(this.i18n.translateUi('downloadChromeHintToast'));
     } finally {
       this.installing.set(false);
     }
+  }
+
+  protected speechForHero(): string {
+    return this.join(
+      this.t('title'),
+      this.t('downloadPageTitle'),
+      this.t('downloadPageLead'),
+    );
+  }
+
+  protected speechForOptions(): string {
+    return this.join(
+      this.t('downloadIosLabel'),
+      this.t('downloadComingSoon'),
+      this.t('downloadAndroidLabel'),
+      this.t('downloadComingSoon'),
+      this.t('downloadCompatLabel'),
+      this.t('downloadCompatMeta'),
+      this.t('downloadCompatBody'),
+    );
+  }
+
+  protected speechForChromeHint(): string {
+    return this.join(this.t('downloadChromeHintTitle'), this.t('downloadChromeHintBody'));
+  }
+
+  protected speechForReviews(): string {
+    return this.join(
+      this.t('downloadReviewsTitle'),
+      this.t('downloadComingSoon'),
+      this.t('downloadReviewsLead'),
+      this.t('downloadReviewsPlaceholderMeta'),
+    );
+  }
+
+  private t(key: string): string {
+    return this.i18n.translateUi(key);
+  }
+
+  private join(...parts: Array<string | null | undefined>): string {
+    return joinInfoSpeechParts(...parts);
   }
 }

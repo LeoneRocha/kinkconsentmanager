@@ -12,103 +12,165 @@
   </nav>
 
   <header class="download-page__hero">
-    <p class="download-page__brand">{{ 'title' | schemaTranslate: 'ui' }}</p>
-    <h1 class="download-page__title" id="download-page-title">
+    <div class="download-heading-row">
+      <p class="download-page__brand" [attr.title]="'title' | schemaTranslate: 'ui'">
+        {{ 'title' | schemaTranslate: 'ui' }}
+      </p>
+      <app-read-aloud-button
+        class="download-speak"
+        [text]="speechForHero()"
+        testId="download-read-hero"
+      />
+    </div>
+    <h1
+      class="download-page__title"
+      id="download-page-title"
+      [attr.title]="'downloadPageTitle' | schemaTranslate: 'ui'"
+    >
       {{ 'downloadPageTitle' | schemaTranslate: 'ui' }}
     </h1>
-    <p class="download-page__lead">{{ 'downloadPageLead' | schemaTranslate: 'ui' }}</p>
+    <p class="download-page__lead" [attr.title]="'downloadPageLead' | schemaTranslate: 'ui'">
+      {{ 'downloadPageLead' | schemaTranslate: 'ui' }}
+    </p>
   </header>
 
-  <ul class="download-page__options" [attr.aria-labelledby]="'download-page-title'">
-    <li class="download-option download-option--soon">
-      <button
-        type="button"
-        class="download-option__btn"
-        disabled
-        data-testid="download-ios-soon"
-        [attr.aria-label]="
-          ('downloadIosLabel' | schemaTranslate: 'ui') +
-          ' — ' +
-          ('downloadComingSoon' | schemaTranslate: 'ui')
-        "
-      >
-        <span class="download-option__icon" aria-hidden="true">
-          <i class="fa-brands fa-apple"></i>
-        </span>
-        <span class="download-option__copy">
-          <span class="download-option__label">{{
-            'downloadIosLabel' | schemaTranslate: 'ui'
-          }}</span>
-          <span class="download-option__meta">{{
-            'downloadComingSoon' | schemaTranslate: 'ui'
-          }}</span>
-        </span>
-      </button>
-    </li>
+  <div class="download-options-block">
+    <div class="download-heading-row download-heading-row--options">
+      <p class="download-options-label" id="download-options-label">
+        {{ 'downloadPageTitle' | schemaTranslate: 'ui' }}
+      </p>
+      <app-read-aloud-button
+        class="download-speak"
+        [text]="speechForOptions()"
+        testId="download-read-options"
+      />
+    </div>
 
-    <li class="download-option download-option--soon">
-      <button
-        type="button"
-        class="download-option__btn"
-        disabled
-        data-testid="download-android-soon"
-        [attr.aria-label]="
-          ('downloadAndroidLabel' | schemaTranslate: 'ui') +
-          ' — ' +
-          ('downloadComingSoon' | schemaTranslate: 'ui')
-        "
-      >
-        <span class="download-option__icon" aria-hidden="true">
-          <i class="fa-brands fa-google-play"></i>
-        </span>
-        <span class="download-option__copy">
-          <span class="download-option__label">{{
-            'downloadAndroidLabel' | schemaTranslate: 'ui'
-          }}</span>
-          <span class="download-option__meta">{{
-            'downloadComingSoon' | schemaTranslate: 'ui'
-          }}</span>
-        </span>
-      </button>
-    </li>
+    <ul class="download-page__options" [attr.aria-labelledby]="'download-options-label'">
+      <li class="download-option download-option--soon">
+        <button
+          type="button"
+          class="download-option__btn"
+          disabled
+          data-testid="download-ios-soon"
+          [attr.title]="
+            ('downloadIosLabel' | schemaTranslate: 'ui') +
+            ' — ' +
+            ('downloadComingSoon' | schemaTranslate: 'ui')
+          "
+          [attr.aria-label]="
+            ('downloadIosLabel' | schemaTranslate: 'ui') +
+            ' — ' +
+            ('downloadComingSoon' | schemaTranslate: 'ui')
+          "
+        >
+          <span class="download-option__icon" aria-hidden="true">
+            <i class="fa-brands fa-apple"></i>
+          </span>
+          <span class="download-option__copy">
+            <span class="download-option__label">{{
+              'downloadIosLabel' | schemaTranslate: 'ui'
+            }}</span>
+            <span class="download-option__meta">{{
+              'downloadComingSoon' | schemaTranslate: 'ui'
+            }}</span>
+          </span>
+        </button>
+      </li>
 
-    <li class="download-option download-option--primary">
-      <button
-        type="button"
-        class="download-option__btn download-option__btn--active"
-        data-testid="download-chrome-install"
-        [disabled]="installing() || isInstalled()"
-        (click)="onInstallCompatibility()"
-      >
-        <span class="download-option__icon" aria-hidden="true">
-          <i class="fa-brands fa-chrome"></i>
-        </span>
-        <span class="download-option__copy">
-          <span class="download-option__label">{{
-            'downloadCompatLabel' | schemaTranslate: 'ui'
-          }}</span>
-          <span class="download-option__meta">{{
-            isInstalled()
-              ? ('downloadAlreadyInstalled' | schemaTranslate: 'ui')
-              : ('downloadCompatMeta' | schemaTranslate: 'ui')
-          }}</span>
-        </span>
-      </button>
-      <p class="download-option__hint">{{ 'downloadCompatBody' | schemaTranslate: 'ui' }}</p>
-    </li>
-  </ul>
+      <li class="download-option download-option--soon">
+        <button
+          type="button"
+          class="download-option__btn"
+          disabled
+          data-testid="download-android-soon"
+          [attr.title]="
+            ('downloadAndroidLabel' | schemaTranslate: 'ui') +
+            ' — ' +
+            ('downloadComingSoon' | schemaTranslate: 'ui')
+          "
+          [attr.aria-label]="
+            ('downloadAndroidLabel' | schemaTranslate: 'ui') +
+            ' — ' +
+            ('downloadComingSoon' | schemaTranslate: 'ui')
+          "
+        >
+          <span class="download-option__icon" aria-hidden="true">
+            <i class="fa-brands fa-google-play"></i>
+          </span>
+          <span class="download-option__copy">
+            <span class="download-option__label">{{
+              'downloadAndroidLabel' | schemaTranslate: 'ui'
+            }}</span>
+            <span class="download-option__meta">{{
+              'downloadComingSoon' | schemaTranslate: 'ui'
+            }}</span>
+          </span>
+        </button>
+      </li>
+
+      <li class="download-option download-option--primary">
+        <button
+          type="button"
+          class="download-option__btn download-option__btn--active"
+          data-testid="download-chrome-install"
+          [disabled]="installing() || isInstalled()"
+          [attr.title]="'downloadCompatLabel' | schemaTranslate: 'ui'"
+          [attr.aria-label]="
+            ('downloadCompatLabel' | schemaTranslate: 'ui') +
+            ' — ' +
+            ('downloadCompatMeta' | schemaTranslate: 'ui')
+          "
+          (click)="onInstallCompatibility()"
+        >
+          <span class="download-option__icon" aria-hidden="true">
+            <i class="fa-brands fa-chrome"></i>
+          </span>
+          <span class="download-option__copy">
+            <span class="download-option__label">{{
+              'downloadCompatLabel' | schemaTranslate: 'ui'
+            }}</span>
+            <span class="download-option__meta">{{
+              isInstalled()
+                ? ('downloadAlreadyInstalled' | schemaTranslate: 'ui')
+                : ('downloadCompatMeta' | schemaTranslate: 'ui')
+            }}</span>
+          </span>
+        </button>
+        <p
+          class="download-option__hint"
+          [attr.title]="'downloadCompatBody' | schemaTranslate: 'ui'"
+        >
+          {{ 'downloadCompatBody' | schemaTranslate: 'ui' }}
+        </p>
+      </li>
+    </ul>
+  </div>
 
   @if (showChromeHint()) {
     <aside
       class="download-page__chrome-hint"
       data-testid="download-chrome-hint"
       role="status"
-      [attr.aria-live]="'polite'"
+      aria-live="polite"
     >
-      <h2 class="download-page__chrome-title">
-        {{ 'downloadChromeHintTitle' | schemaTranslate: 'ui' }}
-      </h2>
-      <p class="download-page__chrome-body">
+      <div class="download-heading-row">
+        <h2
+          class="download-page__chrome-title"
+          [attr.title]="'downloadChromeHintTitle' | schemaTranslate: 'ui'"
+        >
+          {{ 'downloadChromeHintTitle' | schemaTranslate: 'ui' }}
+        </h2>
+        <app-read-aloud-button
+          class="download-speak"
+          [text]="speechForChromeHint()"
+          testId="download-read-chrome-hint"
+        />
+      </div>
+      <p
+        class="download-page__chrome-body"
+        [attr.title]="'downloadChromeHintBody' | schemaTranslate: 'ui'"
+      >
         {{ 'downloadChromeHintBody' | schemaTranslate: 'ui' }}
       </p>
     </aside>
@@ -119,9 +181,20 @@
     data-testid="download-reviews-soon"
     aria-labelledby="download-reviews-title"
   >
-    <h2 id="download-reviews-title" class="download-reviews__title">
-      {{ 'downloadReviewsTitle' | schemaTranslate: 'ui' }}
-    </h2>
+    <div class="download-heading-row download-heading-row--center">
+      <h2
+        id="download-reviews-title"
+        class="download-reviews__title"
+        [attr.title]="'downloadReviewsTitle' | schemaTranslate: 'ui'"
+      >
+        {{ 'downloadReviewsTitle' | schemaTranslate: 'ui' }}
+      </h2>
+      <app-read-aloud-button
+        class="download-speak"
+        [text]="speechForReviews()"
+        testId="download-read-reviews"
+      />
+    </div>
     <p class="download-reviews__stars" aria-hidden="true">
       <i class="fa-solid fa-star"></i>
       <i class="fa-solid fa-star"></i>
@@ -130,7 +203,12 @@
       <i class="fa-solid fa-star"></i>
     </p>
     <p class="download-reviews__badge">{{ 'downloadComingSoon' | schemaTranslate: 'ui' }}</p>
-    <p class="download-reviews__lead">{{ 'downloadReviewsLead' | schemaTranslate: 'ui' }}</p>
+    <p
+      class="download-reviews__lead"
+      [attr.title]="'downloadReviewsLead' | schemaTranslate: 'ui'"
+    >
+      {{ 'downloadReviewsLead' | schemaTranslate: 'ui' }}
+    </p>
 
     <ul class="download-reviews__grid">
       @for (slot of reviewSlots; track slot) {

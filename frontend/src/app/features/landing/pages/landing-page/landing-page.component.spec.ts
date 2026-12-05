@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { APP_ROUTE_URLS } from '../../../../core/routes';
+import { AccessibilityService } from '../../../../core/services';
 import { LANDING_MEDIA } from '../../landing-media.config';
 import { LandingPageComponent } from './landing-page.component';
 
@@ -10,6 +11,7 @@ describe('LandingPageComponent', () => {
   let fixture: ComponentFixture<LandingPageComponent>;
 
   beforeEach(async () => {
+    document.documentElement.classList.remove('app-read-aloud-icons');
     await TestBed.configureTestingModule({
       imports: [LandingPageComponent],
       providers: [
@@ -23,6 +25,7 @@ describe('LandingPageComponent', () => {
     translate.setTranslation('pt-BR', {
       ui: {
         title: 'Kink Consent Manager',
+        a11yReadAloudItem: 'Ouvir leitura deste item',
         landingHeroHeadline: 'Seus limites, com estrutura.',
         landingHeroSub: 'Checklist privado de desejos, limites e acordos.',
         landingCtaSignUp: 'Criar conta',
@@ -113,5 +116,21 @@ describe('LandingPageComponent', () => {
 
     expect(el.querySelector('.landing-hero__media.landing-media--fallback')).not.toBeNull();
     expect(el.querySelector('.landing-hero__img')).toBeNull();
+  });
+
+  it('should show read-aloud controls when Ativar leitura is enabled', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="landing-read-hero"]')).toBeNull();
+
+    TestBed.inject(AccessibilityService).toggleReadAloudIcons();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="landing-read-hero"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="landing-read-problem"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="landing-read-features-header"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="landing-read-feature-limits"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="landing-read-steps"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="landing-read-privacy"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="landing-read-final"]')).not.toBeNull();
   });
 });
