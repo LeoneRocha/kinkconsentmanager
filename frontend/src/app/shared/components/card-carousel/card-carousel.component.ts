@@ -17,6 +17,9 @@ import {
 /**
  * Carrossel isolado de cards com setas, indicadores, teclado e swipe.
  * O conteúdo de cada slide é projetado via `ng-template[cardCarouselSlide]`.
+ *
+ * - `default`: chrome de card + indicadores numerados (checklist, etc.)
+ * - `minimal`: sem borda/fundo; só setas laterais discretas (landing)
  */
 @Component({
   selector: 'app-card-carousel',
@@ -24,12 +27,17 @@ import {
   templateUrl: './card-carousel.component.html',
   styleUrl: './card-carousel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[attr.data-variant]': 'variant()',
+  },
 })
 export class CardCarouselComponent<T extends CardCarouselItem = CardCarouselItem> {
   readonly items = input.required<readonly T[]>();
   readonly labels = input.required<CardCarouselLabels>();
   readonly loop = input(true);
   readonly swipeThresholdPx = input(48);
+  /** Visual chrome: card+dots vs plain side arrows only. */
+  readonly variant = input<'default' | 'minimal'>('default');
 
   /** Índice ativo (suporta two-way binding com `[(activeIndex)]`). */
   readonly activeIndex = model(0);

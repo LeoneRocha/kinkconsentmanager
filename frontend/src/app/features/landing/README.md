@@ -2,16 +2,44 @@
 
 Public presentation page at the app root. It does **not** auto-redirect signed-in users; `/dashboard` remains the panel.
 
+## Structure
+
+```
+landing/
+  pages/landing-page/          # thin shell composing sections
+  components/
+    landing-hero/
+    landing-story-band/        # config: landing-story.config.ts
+    landing-features/          # config: landing-features.config.ts
+    landing-steps/             # config: landing-steps.config.ts
+    landing-privacy-band/
+    landing-final-cta/
+  styles/_landing-ui.scss      # shared tokens/classes (@use in sections)
+  landing-media.config.ts
+  landing-media.service.ts     # shared image fallback state (provided on page)
+```
+
 ## Sections
 
-1. **Hero (full-bleed)** — brand-first, headline, subtitle, CTAs (checklist + sign up), privacy microcopy.
-2. **Problem** — Bonded-style centered narrative + illustrative quote + bridge line.
-3. **Features** — alternating rows (limits, privacy, export/share) with media slots.
-4. **How it works** — three numbered steps.
+1. **Hero** — brand-first, headline, CTAs, privacy microcopy.
+2. **Story carousel** — swipeable mid-band (problem first, then structure/privacy/share/revise + conversation/mutual/experience). Edit `LANDING_STORY_SLIDES`.
+3. **Features** — alternating rows (limits, privacy, export + modes, negotiate). Edit `LANDING_FEATURE_ROWS`.
+4. **How it works** — numbered steps. Edit `LANDING_STEPS`.
 5. **Privacy** — short promise + link to `/privacy`.
 6. **Final CTA** — checklist + download/install.
 
 Copy lives in `src/assets/i18n/pages/landing/{locale}.json` (loaded via `CompositeTranslateLoader`).
+
+### Adding a story slide
+
+1. Append an entry to [`landing-story.config.ts`](./landing-story.config.ts).
+2. Optionally add media in [`landing-media.config.ts`](./landing-media.config.ts) + `assets/landing/`.
+3. Add matching i18n keys in every `pages/landing/{locale}.json`.
+
+### Adding a feature row or step
+
+- Features: append to [`landing-features.config.ts`](./landing-features.config.ts) + i18n.
+- Steps: append to [`landing-steps.config.ts`](./landing-steps.config.ts) + i18n.
 
 ## Swappable images
 

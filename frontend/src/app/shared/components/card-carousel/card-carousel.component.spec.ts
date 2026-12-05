@@ -41,13 +41,35 @@ class CardCarouselHostComponent {
   activeIndex = 0;
 }
 
+@Component({
+  selector: 'app-card-carousel-minimal-host',
+  imports: [CardCarouselComponent, CardCarouselSlideDirective],
+  template: `
+    <app-card-carousel
+      variant="minimal"
+      [items]="items"
+      [labels]="labels"
+      [(activeIndex)]="activeIndex"
+    >
+      <ng-template cardCarouselSlide let-item>
+        <div class="host-slide">{{ item.label }}</div>
+      </ng-template>
+    </app-card-carousel>
+  `,
+})
+class CardCarouselMinimalHostComponent {
+  items = MOCK_ITEMS;
+  labels = MOCK_LABELS;
+  activeIndex = 0;
+}
+
 describe('CardCarouselComponent', () => {
   let fixture: ComponentFixture<CardCarouselHostComponent>;
   let host: CardCarouselHostComponent;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [CardCarouselHostComponent],
+      imports: [CardCarouselHostComponent, CardCarouselMinimalHostComponent],
     }).compileComponents();
 
     fixture = TestBed.createComponent(CardCarouselHostComponent);
@@ -94,6 +116,17 @@ describe('CardCarouselComponent', () => {
     carousel.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
     await fixture.whenStable();
     expect(host.activeIndex).toBe(2);
+  });
+
+  it('should hide indicators and keep side arrows in minimal variant', async () => {
+    const minimalFixture = TestBed.createComponent(CardCarouselMinimalHostComponent);
+    await minimalFixture.whenStable();
+
+    const hostEl = minimalFixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelector('.card-carousel--minimal')).not.toBeNull();
+    expect(hostEl.querySelectorAll('.card-carousel__indicator')).toHaveLength(0);
+    expect(hostEl.querySelector('.card-carousel__nav--prev')).not.toBeNull();
+    expect(hostEl.querySelector('.card-carousel__nav--next')).not.toBeNull();
   });
 
   it('should advance on left swipe and go back on right swipe', async () => {

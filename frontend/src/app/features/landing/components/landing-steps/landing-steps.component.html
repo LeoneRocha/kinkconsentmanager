@@ -1,0 +1,33 @@
+<section class="landing-section landing-steps" aria-labelledby="landing-steps-title">
+  <div class="landing-section__inner">
+    <header class="landing-steps__header landing-reveal">
+      <div class="landing-heading-row landing-heading-row--center">
+        <p class="landing-kicker">{{ 'landingStepsKicker' | schemaTranslate: 'ui' }}</p>
+        <app-read-aloud-button
+          class="landing-speak"
+          [text]="speechForSteps()"
+          testId="landing-read-steps"
+        />
+      </div>
+      <h2
+        id="landing-steps-title"
+        class="landing-section__title landing-section__title--center"
+        [attr.title]="'landingStepsHeadline' | schemaTranslate: 'ui'"
+      >
+        {{ 'landingStepsHeadline' | schemaTranslate: 'ui' }}
+      </h2>
+    </header>
+
+    <ol class="landing-steps__list">
+      @for (step of steps; track step.id) {
+        <li class="landing-step landing-reveal" [attr.data-step-id]="step.id">
+          <span class="landing-step__num" aria-hidden="true">{{ step.num }}</span>
+          <h3 class="landing-step__title" [attr.title]="step.titleKey | schemaTranslate: 'ui'">
+            {{ step.titleKey | schemaTranslate: 'ui' }}
+          </h3>
+          <p class="landing-step__body">{{ step.bodyKey | schemaTranslate: 'ui' }}</p>
+        </li>
+      }
+    </ol>
+  </div>
+</section>

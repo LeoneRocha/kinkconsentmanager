@@ -1,0 +1,40 @@
+@use '../../styles/landing-ui';
+
+:host {
+  display: block;
+}
+
+.landing-privacy {
+  background:
+    radial-gradient(ellipse 50% 45% at 50% 100%, var(--kcm-ambient-bottom), transparent 55%),
+    var(--kcm-surface-subtle);
+}
+
+.landing-privacy__inner {
+  max-width: 40rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  animation-delay: 100ms;
+}
+
+.landing-text-link {
+  margin-top: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--kcm-accent-text);
+  font-weight: 750;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kcm-accent-primary);
+    outline-offset: 3px;
+  }
+}

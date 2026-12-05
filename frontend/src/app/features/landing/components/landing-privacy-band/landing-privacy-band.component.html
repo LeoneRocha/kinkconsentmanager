@@ -1,0 +1,34 @@
+<section class="landing-section landing-privacy" aria-labelledby="landing-privacy-title">
+  <div class="landing-section__inner landing-privacy__inner landing-reveal">
+    <div class="landing-heading-row landing-heading-row--center">
+      <p class="landing-kicker">{{ 'landingPrivacyKicker' | schemaTranslate: 'ui' }}</p>
+      <app-read-aloud-button
+        class="landing-speak"
+        [text]="speechForSection()"
+        testId="landing-read-privacy"
+      />
+    </div>
+    <h2
+      id="landing-privacy-title"
+      class="landing-section__title landing-section__title--center"
+      [attr.title]="'landingPrivacyHeadline' | schemaTranslate: 'ui'"
+    >
+      {{ 'landingPrivacyHeadline' | schemaTranslate: 'ui' }}
+    </h2>
+    <p
+      class="landing-section__lead landing-section__lead--center"
+      [attr.title]="'landingPrivacyBody' | schemaTranslate: 'ui'"
+    >
+      {{ 'landingPrivacyBody' | schemaTranslate: 'ui' }}
+    </p>
+    <a
+      class="landing-text-link"
+      [routerLink]="privacyRoute"
+      data-testid="landing-link-privacy"
+      [attr.title]="'landingPrivacyLink' | schemaTranslate: 'ui'"
+    >
+      {{ 'landingPrivacyLink' | schemaTranslate: 'ui' }}
+      <span aria-hidden="true">→</span>
+    </a>
+  </div>
+</section>

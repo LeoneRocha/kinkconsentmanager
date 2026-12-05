@@ -1,5 +1,6 @@
 <div
   class="card-carousel"
+  [class.card-carousel--minimal]="variant() === 'minimal'"
   role="region"
   aria-roledescription="carousel"
   [attr.aria-label]="labels().regionLabel"
@@ -51,20 +52,22 @@
     <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
   </button>
 
-  <div class="card-carousel__indicators" role="tablist" [attr.aria-label]="labels().regionLabel">
-    @for (item of items(); track item.id; let index = $index) {
-      <button
-        type="button"
-        class="card-carousel__indicator"
-        role="tab"
-        [class.is-active]="index === activeIndex()"
-        [attr.aria-selected]="index === activeIndex()"
-        [attr.aria-label]="indicatorLabel(item.label)"
-        [attr.title]="indicatorLabel(item.label)"
-        (click)="goToIndex(index)"
-      >
-        <span class="card-carousel__indicator-number" aria-hidden="true">{{ index + 1 }}</span>
-      </button>
-    }
-  </div>
+  @if (variant() !== 'minimal') {
+    <div class="card-carousel__indicators" role="tablist" [attr.aria-label]="labels().regionLabel">
+      @for (item of items(); track item.id; let index = $index) {
+        <button
+          type="button"
+          class="card-carousel__indicator"
+          role="tab"
+          [class.is-active]="index === activeIndex()"
+          [attr.aria-selected]="index === activeIndex()"
+          [attr.aria-label]="indicatorLabel(item.label)"
+          [attr.title]="indicatorLabel(item.label)"
+          (click)="goToIndex(index)"
+        >
+          <span class="card-carousel__indicator-number" aria-hidden="true">{{ index + 1 }}</span>
+        </button>
+      }
+    </div>
+  }
 </div>

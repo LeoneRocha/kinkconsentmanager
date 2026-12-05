@@ -1,0 +1,39 @@
+<section class="landing-section landing-cta" aria-labelledby="landing-cta-title">
+  <div class="landing-section__inner landing-cta__panel landing-reveal">
+    <div class="landing-heading-row landing-heading-row--center">
+      <h2
+        id="landing-cta-title"
+        class="landing-section__title"
+        [attr.title]="'landingFinalHeadline' | schemaTranslate: 'ui'"
+      >
+        {{ 'landingFinalHeadline' | schemaTranslate: 'ui' }}
+      </h2>
+      <app-read-aloud-button
+        class="landing-speak"
+        [text]="speechForFinal()"
+        testId="landing-read-final"
+      />
+    </div>
+    <p class="landing-section__lead" [attr.title]="'landingFinalBody' | schemaTranslate: 'ui'">
+      {{ 'landingFinalBody' | schemaTranslate: 'ui' }}
+    </p>
+    <div class="landing-cta__actions">
+      <a
+        class="landing-btn landing-btn--primary"
+        [routerLink]="checklistRoute"
+        data-testid="landing-cta-final-checklist"
+        [attr.title]="'landingCtaChecklist' | schemaTranslate: 'ui'"
+      >
+        {{ 'landingCtaChecklist' | schemaTranslate: 'ui' }}
+      </a>
+      <a
+        class="landing-btn landing-btn--ghost"
+        [routerLink]="downloadRoute"
+        data-testid="landing-cta-final-download"
+        [attr.title]="'landingCtaDownload' | schemaTranslate: 'ui'"
+      >
+        {{ 'landingCtaDownload' | schemaTranslate: 'ui' }}
+      </a>
+    </div>
+  </div>
+</section>

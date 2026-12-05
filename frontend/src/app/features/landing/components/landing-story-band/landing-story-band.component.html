@@ -1,0 +1,85 @@
+<section
+  class="landing-section landing-story"
+  aria-labelledby="landing-story-title"
+  data-testid="landing-story-carousel"
+>
+  <div class="landing-section__inner landing-reveal">
+    <h2 id="landing-story-title" class="visually-hidden">
+      {{ 'landingStoryCarouselRegion' | schemaTranslate: 'ui' }}
+    </h2>
+
+    <app-card-carousel
+      class="landing-story__carousel"
+      variant="minimal"
+      [items]="slides()"
+      [labels]="carouselLabels()"
+      [(activeIndex)]="activeIndex"
+    >
+      <ng-template cardCarouselSlide let-slide>
+        <article class="landing-story-slide" [attr.data-story-id]="slide.id">
+          <div
+            class="landing-media landing-story-slide__visual"
+            [class.landing-media--fallback]="mediaService.isFailed(slide.media)"
+          >
+            @if (!mediaService.isFailed(slide.media)) {
+              <img
+                [src]="mediaService.src(slide.media)"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                (error)="mediaService.markFailed(slide.media)"
+              />
+            }
+          </div>
+
+          <div class="landing-story-slide__copy">
+            <div class="landing-heading-row">
+              <p class="landing-kicker" [attr.title]="slide.kickerKey | schemaTranslate: 'ui'">
+                {{ slide.kickerKey | schemaTranslate: 'ui' }}
+              </p>
+              <app-read-aloud-button
+                class="landing-speak"
+                [text]="speechForSlide(slide)"
+                [testId]="'landing-read-story-' + slide.id"
+              />
+            </div>
+            <h3
+              class="landing-section__title"
+              [attr.title]="slide.headlineKey | schemaTranslate: 'ui'"
+            >
+              {{ slide.headlineKey | schemaTranslate: 'ui' }}
+            </h3>
+            <p class="landing-section__lead" [attr.title]="slide.bodyKey | schemaTranslate: 'ui'">
+              {{ slide.bodyKey | schemaTranslate: 'ui' }}
+            </p>
+
+            @if (slide.quoteKey) {
+              <blockquote class="landing-quote">
+                <p
+                  class="landing-quote__text"
+                  [attr.title]="slide.quoteKey | schemaTranslate: 'ui'"
+                >
+                  {{ slide.quoteKey | schemaTranslate: 'ui' }}
+                </p>
+                @if (slide.quoteFootKey) {
+                  <footer class="landing-quote__foot">
+                    {{ slide.quoteFootKey | schemaTranslate: 'ui' }}
+                  </footer>
+                }
+              </blockquote>
+            }
+
+            @if (slide.bridgeKey) {
+              <p
+                class="landing-story-slide__bridge"
+                [attr.title]="slide.bridgeKey | schemaTranslate: 'ui'"
+              >
+                {{ slide.bridgeKey | schemaTranslate: 'ui' }}
+              </p>
+            }
+          </div>
+        </article>
+      </ng-template>
+    </app-card-carousel>
+  </div>
+</section>

@@ -1,0 +1,87 @@
+<section class="landing-section landing-features" aria-labelledby="landing-features-title">
+  <div class="landing-section__inner">
+    <header class="landing-features__header landing-reveal">
+      <div class="landing-heading-row">
+        <p class="landing-kicker">{{ 'landingFeaturesKicker' | schemaTranslate: 'ui' }}</p>
+        <app-read-aloud-button
+          class="landing-speak"
+          [text]="speechForHeader()"
+          testId="landing-read-features-header"
+        />
+      </div>
+      <h2
+        id="landing-features-title"
+        class="landing-section__title"
+        [attr.title]="'landingFeaturesHeadline' | schemaTranslate: 'ui'"
+      >
+        {{ 'landingFeaturesHeadline' | schemaTranslate: 'ui' }}
+      </h2>
+      <p class="landing-section__lead" [attr.title]="'landingFeaturesLead' | schemaTranslate: 'ui'">
+        {{ 'landingFeaturesLead' | schemaTranslate: 'ui' }}
+      </p>
+    </header>
+
+    <ul class="landing-feature-rows">
+      @for (row of rows; track row.id) {
+        <li
+          class="landing-feature-row landing-reveal"
+          [class.landing-feature-row--flip]="row.flip"
+          [attr.data-feature-id]="row.id"
+        >
+          <div class="landing-feature-row__copy">
+            <div class="landing-heading-row">
+              <h3
+                class="landing-feature-row__title"
+                [attr.title]="row.titleKey | schemaTranslate: 'ui'"
+              >
+                {{ row.titleKey | schemaTranslate: 'ui' }}
+              </h3>
+              <app-read-aloud-button
+                class="landing-speak"
+                [text]="speechForRow(row)"
+                [testId]="row.speakTestId"
+              />
+            </div>
+            <p class="landing-feature-row__tagline">
+              {{ row.taglineKey | schemaTranslate: 'ui' }}
+            </p>
+            <p class="landing-feature-row__body">
+              {{ row.bodyKey | schemaTranslate: 'ui' }}
+            </p>
+          </div>
+
+          @if (row.media) {
+            <div
+              class="landing-media landing-feature-row__media"
+              [class.landing-media--fallback]="mediaService.isFailed(row.media)"
+            >
+              @if (!mediaService.isFailed(row.media)) {
+                <img
+                  [src]="mediaService.src(row.media)"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  (error)="mediaService.markFailed(row.media!)"
+                />
+              }
+            </div>
+          } @else if (row.panelKey) {
+            <div class="landing-feature-row__panel" aria-hidden="true">
+              <span class="landing-feature-row__panel-icon">
+                <i
+                  class="fa-solid"
+                  [class.fa-file-export]="row.id === 'export'"
+                  [class.fa-comments]="row.id === 'negotiate'"
+                  [class.fa-layer-group]="row.id !== 'export' && row.id !== 'negotiate'"
+                ></i>
+              </span>
+              <span class="landing-feature-row__panel-label">
+                {{ row.panelKey | schemaTranslate: 'ui' }}
+              </span>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  </div>
+</section>

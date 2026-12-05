@@ -1,0 +1,125 @@
+@use '../../styles/landing-ui';
+
+:host {
+  display: block;
+  --landing-hero-min: min(100svh, 56rem);
+}
+
+.landing-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: var(--landing-hero-min);
+  display: grid;
+  place-items: center;
+  padding: clamp(5.5rem, 12vh, 8rem) clamp(1.25rem, 4vw, 3rem) clamp(3rem, 8vh, 5rem);
+}
+
+.landing-hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 25%, rgba(185, 28, 28, 0.35), transparent 55%),
+    radial-gradient(ellipse 70% 50% at 90% 80%, rgba(15, 23, 42, 0.55), transparent 50%),
+    linear-gradient(145deg, #0f172a 0%, #1e293b 45%, #111827 100%);
+  overflow: hidden;
+}
+
+.landing-hero__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.landing-hero__overlay {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 70% 55% at 50% 45%,
+      rgba(2, 6, 23, 0.15) 0%,
+      rgba(2, 6, 23, 0.55) 55%,
+      rgba(2, 6, 23, 0.82) 100%
+    ),
+    linear-gradient(180deg, rgba(2, 6, 23, 0.28) 0%, rgba(2, 6, 23, 0.55) 50%, rgba(2, 6, 23, 0.88) 100%);
+  pointer-events: none;
+}
+
+.landing-hero__content {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 42rem);
+  margin-inline: auto;
+  text-align: center;
+  color: #f8fafc;
+  animation-delay: 80ms;
+}
+
+.landing-hero__brand {
+  margin: 0;
+  font-family: var(--landing-display);
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.landing-hero .landing-heading-row {
+  margin-bottom: 1rem;
+}
+
+.landing-hero__title {
+  margin: 0 auto 1.1rem;
+  font-family: var(--landing-display);
+  font-size: clamp(1.7rem, 4vw, 2.55rem);
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+  max-width: 16ch;
+}
+
+.landing-hero__sub {
+  margin: 0 auto 1.85rem;
+  font-family: var(--landing-body);
+  font-size: clamp(1.02rem, 2.2vw, 1.15rem);
+  line-height: 1.55;
+  color: rgba(248, 250, 252, 0.84);
+  max-width: 38ch;
+}
+
+.landing-hero__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem 1rem;
+}
+
+.landing-hero__privacy {
+  margin: 1.35rem auto 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(248, 250, 252, 0.62);
+  max-width: 42ch;
+}
+
+.landing-hero .landing-btn--ghost:hover {
+  border-color: #f8fafc;
+  background: rgba(248, 250, 252, 0.08);
+}
+
+.landing-speak--on-dark {
+  ::ng-deep .read-aloud-btn {
+    border-color: rgba(248, 250, 252, 0.35);
+    background: rgba(15, 23, 42, 0.45);
+    color: #f8fafc;
+
+    &:hover {
+      border-color: #f8fafc;
+      background: rgba(248, 250, 252, 0.12);
+      color: #f8fafc;
+    }
+  }
+}

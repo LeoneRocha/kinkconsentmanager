@@ -5,6 +5,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { APP_ROUTE_URLS } from '../../../../core/routes';
 import { AccessibilityService } from '../../../../core/services';
 import { LANDING_MEDIA } from '../../landing-media.config';
+import { LANDING_STORY_SLIDES } from '../../landing-story.config';
 import { LandingPageComponent } from './landing-page.component';
 
 describe('LandingPageComponent', () => {
@@ -32,12 +33,41 @@ describe('LandingPageComponent', () => {
         landingCtaChecklist: 'Abrir checklist',
         landingCtaDownload: 'Instalar / Download',
         landingHeroPrivacy: 'Grátis para começar.',
-        landingProblemKicker: 'O problema',
-        landingProblemHeadline: 'Limites sem estrutura tendem a se perder.',
-        landingProblemBody: 'Listas soltas geram dúvida.',
-        landingProblemQuote: 'Gastávamos mais energia organizando.',
-        landingProblemQuoteFoot: 'Uma história comum',
-        landingProblemBridge: 'O Kink Consent Manager foi feito para isso.',
+        landingStoryCarouselRegion: 'Histórias e ideias do checklist',
+        landingStoryCarouselPrev: 'Slide anterior',
+        landingStoryCarouselNext: 'Próximo slide',
+        landingStoryCarouselGoTo: 'Ir para: {title}',
+        landingStoryProblemKicker: 'O problema',
+        landingStoryProblemHeadline: 'Combinar limites não deveria ser improvisado.',
+        landingStoryProblemBody:
+          'Listas soltas e mensagens espalhadas geram dúvida. Uma estrutura compartilhada deixa o consentimento explícito e revisável.',
+        landingStoryProblemQuote: 'Gastávamos mais energia organizando.',
+        landingStoryProblemQuoteFoot: 'Uma história comum',
+        landingStoryProblemBridge: 'O Kink Consent Manager foi feito para isso.',
+        landingStoryStructureKicker: 'Estrutura',
+        landingStoryStructureHeadline: 'Um mapa que os dois conseguem ver.',
+        landingStoryStructureBody: 'Modos de preenchimento ajudam.',
+        landingStoryStructureQuote: 'Mesma lista.',
+        landingStoryStructureQuoteFoot: 'Sobre clareza',
+        landingStoryStructureBridge: 'Escolha um modo.',
+        landingStoryPrivacyKicker: 'Privacidade',
+        landingStoryPrivacyHeadline: 'Local primeiro. Conta só se quiser.',
+        landingStoryPrivacyBody: 'Rascunho no aparelho.',
+        landingStoryPrivacyQuote: 'Sem espalhar preferências.',
+        landingStoryPrivacyQuoteFoot: 'Sobre dados',
+        landingStoryPrivacyBridge: 'Privacidade com estrutura.',
+        landingStoryShareKicker: 'Compartilhar',
+        landingStoryShareHeadline: 'Alinhar expectativas sem perder o controle.',
+        landingStoryShareBody: 'Exporte ou gere um link.',
+        landingStoryShareQuote: 'Um link claro.',
+        landingStoryShareQuoteFoot: 'Sobre alinhamento',
+        landingStoryShareBridge: 'Quando fizer sentido.',
+        landingStoryReviseKicker: 'Revisar',
+        landingStoryReviseHeadline: 'Limites mudam. O checklist também pode.',
+        landingStoryReviseBody: 'Atualize respostas.',
+        landingStoryReviseQuote: 'Consentimento contínuo.',
+        landingStoryReviseQuoteFoot: 'Sobre revisão',
+        landingStoryReviseBridge: 'Revise com calma.',
         landingFeaturesKicker: 'Recursos',
         landingFeaturesHeadline: 'Ferramentas pensadas para consentimento.',
         landingFeaturesLead: 'No seu ritmo.',
@@ -88,11 +118,17 @@ describe('LandingPageComponent', () => {
     expect(checklist?.getAttribute('href')).toBe(APP_ROUTE_URLS.checklist);
   });
 
-  it('should render problem, steps, privacy, and final download CTA', () => {
+  it('should render story carousel with preferred problem slide first', () => {
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('#landing-problem-title')?.textContent).toContain(
-      'Limites sem estrutura',
-    );
+    expect(el.querySelector('[data-testid="landing-story-carousel"]')).not.toBeNull();
+    expect(el.querySelector('app-card-carousel')).not.toBeNull();
+    expect(LANDING_STORY_SLIDES[0]?.id).toBe('problem');
+    expect(el.textContent).toContain('Combinar limites não deveria ser improvisado.');
+    expect(el.querySelectorAll('[data-story-id]').length).toBe(LANDING_STORY_SLIDES.length);
+  });
+
+  it('should render steps, privacy, and final download CTA', () => {
+    const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('#landing-steps-title')?.textContent).toContain('Três passos');
     expect(
       el.querySelector<HTMLAnchorElement>('[data-testid="landing-link-privacy"]')?.getAttribute(
@@ -126,9 +162,8 @@ describe('LandingPageComponent', () => {
     fixture.detectChanges();
 
     expect(el.querySelector('[data-testid="landing-read-hero"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="landing-read-problem"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="landing-read-story-problem"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="landing-read-features-header"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="landing-read-feature-limits"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="landing-read-steps"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="landing-read-privacy"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="landing-read-final"]')).not.toBeNull();

@@ -1,0 +1,63 @@
+<section class="landing-hero" aria-labelledby="landing-hero-title">
+  <div
+    class="landing-hero__media"
+    [class.landing-media--fallback]="mediaService.isFailed('hero')"
+    aria-hidden="true"
+  >
+    @if (!mediaService.isFailed('hero')) {
+      <img
+        class="landing-hero__img"
+        [src]="mediaService.src('hero')"
+        alt=""
+        decoding="async"
+        fetchpriority="high"
+        (error)="mediaService.markFailed('hero')"
+      />
+    }
+    <div class="landing-hero__overlay"></div>
+  </div>
+
+  <div class="landing-hero__content landing-reveal">
+    <div class="landing-heading-row landing-heading-row--center">
+      <p class="landing-hero__brand" [attr.title]="'title' | schemaTranslate: 'ui'">
+        {{ 'title' | schemaTranslate: 'ui' }}
+      </p>
+      <app-read-aloud-button
+        class="landing-speak landing-speak--on-dark"
+        [text]="speechForHero()"
+        testId="landing-read-hero"
+      />
+    </div>
+    <h1
+      id="landing-hero-title"
+      class="landing-hero__title"
+      [attr.title]="'landingHeroHeadline' | schemaTranslate: 'ui'"
+    >
+      {{ 'landingHeroHeadline' | schemaTranslate: 'ui' }}
+    </h1>
+    <p class="landing-hero__sub" [attr.title]="'landingHeroSub' | schemaTranslate: 'ui'">
+      {{ 'landingHeroSub' | schemaTranslate: 'ui' }}
+    </p>
+    <div class="landing-hero__ctas">
+      <a
+        class="landing-btn landing-btn--primary"
+        [routerLink]="checklistRoute"
+        data-testid="landing-cta-checklist"
+        [attr.title]="'landingCtaChecklist' | schemaTranslate: 'ui'"
+      >
+        {{ 'landingCtaChecklist' | schemaTranslate: 'ui' }}
+      </a>
+      <a
+        class="landing-btn landing-btn--ghost"
+        [routerLink]="signUpRoute"
+        data-testid="landing-cta-signup"
+        [attr.title]="'landingCtaSignUp' | schemaTranslate: 'ui'"
+      >
+        {{ 'landingCtaSignUp' | schemaTranslate: 'ui' }}
+      </a>
+    </div>
+    <p class="landing-hero__privacy" [attr.title]="'landingHeroPrivacy' | schemaTranslate: 'ui'">
+      {{ 'landingHeroPrivacy' | schemaTranslate: 'ui' }}
+    </p>
+  </div>
+</section>
