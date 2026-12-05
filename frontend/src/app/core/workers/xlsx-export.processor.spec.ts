@@ -318,6 +318,14 @@ describe('xlsx-export.processor', () => {
     });
 
     const entries = readZipEntries(bytes);
+    const contentTypesXml = entries.get('[Content_Types].xml')!;
+    expect(contentTypesXml).toContain(
+      'ContentType="application/vnd.openxmlformats-package.relationships+xml"',
+    );
+    expect(contentTypesXml).not.toContain('spreadsheetml.relationships+xml');
+    expect(contentTypesXml).toContain('/xl/worksheets/sheet1.xml');
+    expect(contentTypesXml).toContain('/xl/worksheets/sheet2.xml');
+    expect(contentTypesXml).toContain('/xl/styles.xml');
     expect(entries.has('xl/worksheets/sheet2.xml')).toBe(true);
     const workbookXml = entries.get('xl/workbook.xml')!;
     expect(workbookXml).toContain('name="Checklist"');

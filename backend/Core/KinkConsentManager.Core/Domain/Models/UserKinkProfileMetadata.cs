@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using KinkConsentManager.Core.Domain.Enums;
 
@@ -33,6 +33,9 @@ public sealed class UserKinkProfileMetadata
 
     /// <summary>Subcategorias / interesses.</summary>
     public List<ProfileInterestCategory> InterestCategories { get; set; } = new();
+
+    /// <summary>Preferência padrão do usuário para incluir seus interesses ao compartilhar ou exportar checklists.</summary>
+    public bool IncludeProfileInShareByDefault { get; set; }
 }
 
 /// <summary>Item de relacionamento. CustomText só quando Kind = Custom.</summary>
@@ -65,10 +68,15 @@ public sealed class ProfileInterestCategory
     public string? CustomText { get; set; }
 }
 
-/// <summary>Options JSON compartilhadas para Metadata (enums com JsonStringEnumMemberName).</summary>
+/// <summary>
+/// Options JSON compartilhadas para persistência compacta em JSONB (Metadata / ProfileSnapshot):
+/// grava enums como números inteiros para reduzir tamanho no banco, mantendo leitura compatível
+/// com registros legados gravados com strings (<c>[JsonStringEnumMemberName]</c>) e preservando
+/// campos de texto livre (<c>CustomText</c>, <c>DisplayName</c>, <c>Roles</c>) como string.
+/// </summary>
 public static class ProfileMetadataJsonOptions
 {
-    /// <summary>Instância compartilhada (camelCase + JsonStringEnumConverter).</summary>
+    /// <summary>Instância compartilhada (camelCase + escrita numérica de enums com leitura retrocompatível).</summary>
     public static JsonSerializerOptions Default { get; } = Create();
 
     private static JsonSerializerOptions Create()
@@ -79,7 +87,47 @@ public static class ProfileMetadataJsonOptions
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             WriteIndented = false
         };
-        options.Converters.Add(new JsonStringEnumConverter());
+        options.Converters.Add(new NumericWriteCompatibleEnumConverterFactory());
         return options;
+    }
+
+    private sealed class NumericWriteCompatibleEnumConverterFactory : JsonConverterFactory
+    {
+        private readonly JsonStringEnumConverter _stringFallbackFactory = new();
+
+        public override bool CanConvert(Type typeToConvert) => typeToConvert.IsEnum;
+
+        public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
+        {
+            var fallback = _stringFallbackFactory.CreateConverter(typeToConvert, options)
+                ?? throw new InvalidOperationException(
+                    $"Unable to create enum fallback converter for {typeToConvert.Name}.");
+            var converterType = typeof(NumericWriteCompatibleEnumConverter<>).MakeGenericType(typeToConvert);
+            return (JsonConverter)Activator.CreateInstance(converterType, fallback)!;
+        }
+    }
+
+    private sealed class NumericWriteCompatibleEnumConverter<TEnum>(JsonConverter<TEnum> stringFallback)
+        : JsonConverter<TEnum>
+        where TEnum : struct, Enum
+    {
+        public override TEnum Read(
+            ref Utf8JsonReader reader,
+            Type typeToConvert,
+            JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number)
+            {
+                return (TEnum)Enum.ToObject(typeof(TEnum), reader.GetInt64());
+            }
+
+            return stringFallback.Read(ref reader, typeToConvert, options);
+        }
+
+        public override void Write(
+            Utf8JsonWriter writer,
+            TEnum value,
+            JsonSerializerOptions options)
+            => writer.WriteNumberValue(Convert.ToInt64(value));
     }
 }

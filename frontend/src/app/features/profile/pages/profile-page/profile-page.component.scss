@@ -100,6 +100,22 @@
   }
 }
 
+.profile-page__toggle {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border: 1px solid v.$border-color;
+  border-radius: v.$radius-md;
+  padding: 0.55rem 0.7rem;
+  background: v.$surface-subtle;
+  font-size: 0.9rem;
+  cursor: pointer;
+
+  input {
+    margin-top: 0.15rem;
+  }
+}
+
 .profile-page__years,
 .profile-page__custom {
   display: flex;

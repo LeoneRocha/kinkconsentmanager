@@ -69,8 +69,8 @@ describe('buildProfileExportSection', () => {
     expect(section.sheetName).toBe('Profile');
     expect(section.capturedAtLabel).toBe('Snapshot captured at');
     expect(section.capturedAtValue).toBeTruthy();
+    expect(section.fields.some((f) => f.value === 'Luna')).toBe(false);
     expect(section.fields).toEqual([
-      { label: 'Display name', value: 'Luna' },
       { label: 'Roles', value: 'Top, Rigger' },
       { label: 'Pain tolerance', value: 'Medium' },
       { label: 'Theoretical experience', value: '0–3 years' },

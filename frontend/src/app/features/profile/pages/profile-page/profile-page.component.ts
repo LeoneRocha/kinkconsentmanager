@@ -86,6 +86,7 @@ export class ProfilePageComponent implements OnInit {
     locationCustomText: [''],
     interestKindsSelected: this.fb.nonNullable.control<ProfileInterestCategoryKindId[]>([]),
     interestCustomText: [''],
+    includeProfileInShareByDefault: this.fb.nonNullable.control<boolean>(false),
   });
 
   ngOnInit(): void {
@@ -248,6 +249,7 @@ export class ProfilePageComponent implements OnInit {
       interestKindsSelected: profile.interestCategories.map((i) => i.kind),
       interestCustomText:
         profile.interestCategories.find((i) => i.kind === 'custom')?.customText ?? '',
+      includeProfileInShareByDefault: Boolean(profile.includeProfileInShareByDefault),
     });
   }
 
@@ -275,6 +277,7 @@ export class ProfilePageComponent implements OnInit {
         value.interestKindsSelected,
         value.interestCustomText,
       ),
+      includeProfileInShareByDefault: value.includeProfileInShareByDefault,
     };
   }
 

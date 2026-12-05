@@ -109,7 +109,11 @@
     </div>
 
     @if (isAuthenticated()) {
-      <div class="export-page__profile-optin" data-section="export-include-profile">
+      <div
+        class="export-page__profile-optin"
+        [class.export-page__profile-optin--included]="hasProfile() && includeProfileInExport()"
+        data-section="export-include-profile"
+      >
         <label class="export-page__profile-toggle" [attr.title]="t('exportIncludeProfileLabel')">
           <input
             type="checkbox"
@@ -239,6 +243,7 @@
       [shareExpiresAtUtc]="shareExpiresAtUtc()"
       [hasProfile]="hasProfile()"
       [shareIncludeProfile]="shareIncludeProfile()"
+      [defaultIncludeProfile]="defaultIncludeProfileInShare()"
       [sectionLabel]="t('exportStep4Title')"
       [sectionHint]="t('exportStep4Hint')"
       [requiresAuthHint]="t('shareRequiresAuthHint')"

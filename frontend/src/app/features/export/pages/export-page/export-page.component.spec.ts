@@ -108,6 +108,7 @@ const PT_BR_TRANSLATIONS = {
     exportIncludeProfileNoProfileHint: 'Complete seu perfil.',
     exportIncludeProfileAbortNoProfile: 'Complete seu perfil antes de exportar.',
     exportIncludeProfileGoToProfile: 'Ir para Meu Perfil',
+    shareIncludeProfileLabel: 'Incluir interesses do perfil no link',
     exportProfileSectionTitle: 'Interesses do perfil',
     exportProfileSheetName: 'Perfil',
     exportProfileFieldHeader: 'Campo',
@@ -653,7 +654,10 @@ describe('ExportPageComponent', () => {
 
     expect(
       hostEl.querySelector('[data-testid="profile-interests-preview"]')?.textContent,
-    ).toContain('Luna');
+    ).toContain('Top');
+    expect(
+      hostEl.querySelector('[data-testid="profile-interests-preview"]')?.textContent,
+    ).not.toContain('Luna');
     expect(fixture.componentInstance['previewTexts']()?.profileSection?.title).toBe(
       'Interesses do perfil',
     );
@@ -670,5 +674,54 @@ describe('ExportPageComponent', () => {
       'Complete seu perfil antes de exportar.',
       expect.any(Object),
     );
+  });
+
+  it('should pre-check export and share toggles from includeProfileInShareByDefault and allow opt-out', async () => {
+    const authService = TestBed.inject(AuthService);
+    jest.spyOn(authService, 'isAuthenticated').mockReturnValue(true);
+    const autosaveService = TestBed.inject(ChecklistAutosaveService);
+    jest.spyOn(autosaveService, 'isServerCompleted').mockReturnValue(true);
+    jest.spyOn(autosaveService, 'hasUnsavedChanges').mockReturnValue(false);
+    const profileApi = TestBed.inject(ProfileApiService);
+    jest.spyOn(profileApi, 'getProfile').mockReturnValue(
+      of({
+        id: 1,
+        displayName: 'Luna',
+        roles: ['top'],
+        painTolerance: 'medium',
+        theoreticalExperience: '0_3',
+        theoreticalExperienceYears: null,
+        practicalExperience: 'none',
+        practicalExperienceYears: null,
+        relationshipTypes: [{ kind: 'monogamy', customText: null }],
+        locations: [{ kind: 'private', customText: null }],
+        interestCategories: [{ kind: 'bondage', customText: null }],
+        accountKind: 'General',
+        planTier: 'Free',
+        createdAt: '2026-12-05T12:00:00.000Z',
+        updatedAt: '2026-12-05T12:00:00.000Z',
+        includeProfileInShareByDefault: true,
+      }),
+    );
+
+    await createPage();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const exportToggle = hostEl.querySelector<HTMLInputElement>(
+      '[data-testid="export-include-profile-toggle"]',
+    )!;
+    const shareToggle = hostEl.querySelector<HTMLInputElement>(
+      '[data-testid="share-include-profile-toggle"]',
+    )!;
+    expect(exportToggle.checked).toBe(true);
+    expect(shareToggle.checked).toBe(true);
+
+    exportToggle.click();
+    shareToggle.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(exportToggle.checked).toBe(false);
+    expect(shareToggle.checked).toBe(false);
   });
 });

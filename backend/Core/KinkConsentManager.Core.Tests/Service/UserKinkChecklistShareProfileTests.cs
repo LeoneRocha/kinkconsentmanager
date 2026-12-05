@@ -253,6 +253,69 @@ public sealed class UserKinkChecklistShareProfileTests
             Times.Once);
     }
 
+    [Test]
+    public async Task GenerateShareTokenAsync_WithNullIncludeProfileAndProfileDefaultTrue_ShouldCaptureSnapshot()
+    {
+        var checklist = CreateCompletedChecklist(userKinkId: 10);
+        var profile = CreateProfile(userKinkId: 10, "DefaultActive", includeProfileInShareByDefault: true);
+
+        _checklistRepoMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(checklist);
+        _shareRepoMock.Setup(r => r.GetActiveByChecklistIdAsync(checklist.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare?)null);
+        _profileRepoMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(profile);
+
+        UserKinkChecklistShare? savedShare = null;
+        _shareRepoMock.Setup(r => r.AddAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
+            .Callback<UserKinkChecklistShare, CancellationToken>((s, _) => savedShare = s)
+            .ReturnsAsync((UserKinkChecklistShare s, CancellationToken _) => s);
+
+        var response = await _sut.GenerateShareTokenAsync(10, new GenerateChecklistShareRequestDto());
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.IncludeProfile.Should().BeTrue();
+            savedShare.Should().NotBeNull();
+            savedShare!.IncludeProfile.Should().BeTrue();
+            savedShare.ProfileSnapshot.Should().NotBeNull();
+            savedShare.ProfileSnapshot!.DisplayName.Should().Be("DefaultActive");
+        }
+    }
+
+    [Test]
+    public async Task GenerateShareTokenAsync_WithFalseIncludeProfileAndProfileDefaultTrue_ShouldOptOut()
+    {
+        var checklist = CreateCompletedChecklist(userKinkId: 10);
+        var profile = CreateProfile(userKinkId: 10, "DefaultActive", includeProfileInShareByDefault: true);
+
+        _checklistRepoMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(checklist);
+        _shareRepoMock.Setup(r => r.GetActiveByChecklistIdAsync(checklist.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare?)null);
+        _profileRepoMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(profile);
+
+        UserKinkChecklistShare? savedShare = null;
+        _shareRepoMock.Setup(r => r.AddAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
+            .Callback<UserKinkChecklistShare, CancellationToken>((s, _) => savedShare = s)
+            .ReturnsAsync((UserKinkChecklistShare s, CancellationToken _) => s);
+
+        var response = await _sut.GenerateShareTokenAsync(
+            10,
+            new GenerateChecklistShareRequestDto(IncludeProfile: false));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.IncludeProfile.Should().BeFalse();
+            savedShare.Should().NotBeNull();
+            savedShare!.IncludeProfile.Should().BeFalse();
+            savedShare.ProfileSnapshot.Should().BeNull();
+        }
+    }
+
     private UserKinkCheclist CreateCompletedChecklist(long userKinkId)
     {
         var schema = _schemaCatalog.GetSchema("1.0.0")!;
@@ -290,7 +353,10 @@ public sealed class UserKinkChecklistShareProfileTests
         };
     }
 
-    private static UserKinkProfile CreateProfile(long userKinkId, string displayName) =>
+    private static UserKinkProfile CreateProfile(
+        long userKinkId,
+        string displayName,
+        bool includeProfileInShareByDefault = false) =>
         new()
         {
             Id = 99,
@@ -306,7 +372,8 @@ public sealed class UserKinkChecklistShareProfileTests
                 PracticalExperienceYears = 4,
                 RelationshipTypes = [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Monogamy }],
                 Locations = [new ProfileLocation { Kind = ProfileLocationKind.Private }],
-                InterestCategories = [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }]
+                InterestCategories = [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }],
+                IncludeProfileInShareByDefault = includeProfileInShareByDefault
             }
         };
 }

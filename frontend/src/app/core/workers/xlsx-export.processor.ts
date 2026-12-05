@@ -80,7 +80,10 @@ function buildProfileXlsxSheet(profile: ResolvedProfileExportSection): XlsxSheet
   rows.push({
     rowIndex,
     height: 28,
-    cells: [{ col: 1, value: profile.title, styleId: XLSX_STYLES.TITLE }],
+    cells: [
+      { col: 1, value: profile.title, styleId: XLSX_STYLES.TITLE },
+      { col: 2, value: '', styleId: XLSX_STYLES.TITLE },
+    ],
   });
   const merges: string[] = [`A${rowIndex}:B${rowIndex}`];
   rowIndex += 1;

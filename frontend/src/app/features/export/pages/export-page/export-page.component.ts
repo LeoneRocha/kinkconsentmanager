@@ -121,8 +121,12 @@ export class ExportPageComponent implements OnInit {
   protected readonly shareIncludeProfile = this.autosave.shareIncludeProfile;
   protected readonly ownerProfile = signal<UserProfileDto | null>(null);
   protected readonly hasProfile = computed<boolean>(() => this.ownerProfile() !== null);
+  protected readonly defaultIncludeProfileInShare = computed<boolean>(() =>
+    Boolean(this.ownerProfile()?.includeProfileInShareByDefault),
+  );
   protected readonly includeProfileInExport = signal<boolean>(false);
   protected readonly isShareBusy = signal<boolean>(false);
+  private hasUserTouchedExportProfileToggle = false;
 
   protected readonly exportProfileSection = computed<ResolvedProfileExportSection | null>(() => {
     if (!this.includeProfileInExport()) {
@@ -255,6 +259,7 @@ export class ExportPageComponent implements OnInit {
       this.includeProfileInExport.set(false);
       return;
     }
+    this.hasUserTouchedExportProfileToggle = true;
     this.includeProfileInExport.set(checked);
   }
 
@@ -733,6 +738,9 @@ export class ExportPageComponent implements OnInit {
     try {
       const profile = await firstValueFrom(this.profileApi.getProfile().pipe(take(1)));
       this.ownerProfile.set(profile);
+      if (!this.hasUserTouchedExportProfileToggle) {
+        this.includeProfileInExport.set(Boolean(profile?.includeProfileInShareByDefault));
+      }
       return profile;
     } catch {
       this.ownerProfile.set(null);

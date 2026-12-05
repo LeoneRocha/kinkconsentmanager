@@ -256,4 +256,33 @@ describe('ExportSharePanelComponent', () => {
     fixture.nativeElement.querySelector('[data-action="update-include-profile"]').click();
     expect(updateSpy).toHaveBeenCalledWith(true);
   });
+
+  it('should pre-check includeProfile from defaultIncludeProfile and allow per-share opt-out', () => {
+    const generateSpy = jest.fn();
+    component.generateShare.subscribe(generateSpy);
+
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', true);
+    fixture.componentRef.setInput('hasProfile', true);
+    fixture.componentRef.setInput('defaultIncludeProfile', true);
+    fixture.componentRef.setInput('includeProfileLabel', 'Include profile');
+    fixture.componentRef.setInput('includeProfileHint', 'Hint');
+    fixture.detectChanges();
+
+    const toggle = fixture.nativeElement.querySelector(
+      '[data-testid="share-include-profile-toggle"]',
+    ) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.checked).toBe(false);
+
+    fixture.nativeElement.querySelector('[data-action="generate"]').click();
+    expect(generateSpy).toHaveBeenCalledWith({
+      expiresPreset: 'none',
+      expiresAtUtc: null,
+      includeProfile: false,
+    });
+  });
 });

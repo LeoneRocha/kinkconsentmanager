@@ -90,6 +90,9 @@ describe('ProfilePageComponent', () => {
         interestCategories: { bondage: 'Bondage' },
         accountSecurityTitle: 'Account security',
         accountSecurityHint: 'Manage your password or delete your account.',
+        sharePreferencesTitle: 'Sharing and export',
+        includeProfileInShareByDefaultLabel: 'Include by default',
+        includeProfileInShareByDefaultHint: 'Pre-checks share and export toggles.',
         account: {
           changePassword: {
             title: 'Change password',
@@ -175,5 +178,35 @@ describe('ProfilePageComponent', () => {
     const payload = profileApi.upsertProfile.mock.calls[0][0];
     expect(payload.displayName).toBe('NewNick');
     expect(payload.roles).toEqual(['top']);
+    expect(payload.includeProfileInShareByDefault).toBe(false);
+  });
+
+  it('should load and toggle includeProfileInShareByDefault preference', async () => {
+    profileApi.getProfile.mockReturnValue(
+      of({ ...MOCK_PROFILE, includeProfileInShareByDefault: true }),
+    );
+    const fixture = TestBed.createComponent(ProfilePageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const checkbox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '[data-testid="profile-include-share-default"]',
+    )!;
+    expect(checkbox.checked).toBe(true);
+
+    checkbox.click();
+    fixture.detectChanges();
+    expect(checkbox.checked).toBe(false);
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="profile-save"]')
+      ?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(profileApi.upsertProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ includeProfileInShareByDefault: false }),
+    );
   });
 });

@@ -34,7 +34,7 @@ function buildContentTypesXml(sheetCount: number): string {
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
-    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.relationships+xml"/>' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
     '<Default Extension="xml" ContentType="application/xml"/>' +
     '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
     sheetOverrides +
@@ -46,10 +46,12 @@ function buildContentTypesXml(sheetCount: number): string {
 function buildWorkbookXml(extraSheets: readonly XlsxExtraWorksheet[]): string {
   const sheetsXml = [
     '<sheet name="Checklist" sheetId="1" r:id="rId1"/>',
-    ...extraSheets.map(
-      (extra, idx) =>
-        `<sheet name="${escapeXml(sanitizeSheetName(extra.name, `Sheet${idx + 2}`))}" sheetId="${idx + 2}" r:id="rId${idx + 2}"/>`,
-    ),
+    ...extraSheets.map((extra, idx) => {
+      const sheetId = idx + 2;
+      const fallbackName = `Sheet${sheetId}`;
+      const sheetName = escapeXml(sanitizeSheetName(extra.name, fallbackName));
+      return `<sheet name="${sheetName}" sheetId="${sheetId}" r:id="rId${sheetId}"/>`;
+    }),
   ].join('');
 
   return (

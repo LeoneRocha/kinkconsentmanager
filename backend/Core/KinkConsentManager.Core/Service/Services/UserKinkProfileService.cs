@@ -175,7 +175,8 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
                 : null,
             RelationshipTypes = NormalizeRelationshipTypes(request.RelationshipTypes),
             Locations = NormalizeLocations(request.Locations),
-            InterestCategories = NormalizeInterestCategories(request.InterestCategories)
+            InterestCategories = NormalizeInterestCategories(request.InterestCategories),
+            IncludeProfileInShareByDefault = request.IncludeProfileInShareByDefault
         };
 
     private static List<ProfileRelationshipType> NormalizeRelationshipTypes(
@@ -225,7 +226,8 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
             user.AccountKind,
             user.PlanTier,
             profile.CreatedAt,
-            profile.UpdatedAt);
+            profile.UpdatedAt,
+            metadata.IncludeProfileInShareByDefault);
     }
 
     private async Task<ServiceResponse<T>> BuildValidationErrorResponseAsync<T>(

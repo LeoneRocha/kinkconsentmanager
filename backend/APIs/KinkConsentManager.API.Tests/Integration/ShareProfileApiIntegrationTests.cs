@@ -166,9 +166,66 @@ public sealed class ShareProfileApiIntegrationTests
         publicAfterDisable!.Data!.Profile.Should().BeNull();
     }
 
+    [Test]
+    public async Task ProfileDefaultInclude_ShouldDefaultNewSharesAndAllowPerShareOptOut()
+    {
+        var tokens = await RegisterAndLoginAsync(
+            "sharedefusr",
+            "sharedefusr@example.com",
+            "Kcm!Pass123");
+
+        // 1. Salva perfil com IncludeProfileInShareByDefault = true
+        var putProfile = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            "/api/v1/profile",
+            tokens.AccessToken,
+            CreateProfileRequest("DefaultNick", ["top"], includeProfileInShareByDefault: true));
+        putProfile.StatusCode.Should().Be(HttpStatusCode.OK);
+        var savedProfile = await putProfile.Content.ReadFromJsonAsync<ServiceResponse<UserKinkProfileDto>>(JsonOptions);
+        savedProfile!.Data!.IncludeProfileInShareByDefault.Should().BeTrue();
+
+        // 2. Salva checklist completo
+        var putChecklist = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            "/api/v1/checklists/current",
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto("1.0.0", "pt-BR", BuildCompleteAnswersJson(), DateTime.UtcNow));
+        putChecklist.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // 3. Gera link omitindo includeProfile -> aplica padrão true e expõe snapshot público sem vazar preferência privada
+        var createDefaultShare = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/checklists/current/share",
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto());
+        createDefaultShare.StatusCode.Should().Be(HttpStatusCode.OK);
+        var shareBody = await createDefaultShare.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
+        shareBody!.Data!.IncludeProfile.Should().BeTrue();
+
+        var publicRaw = await _client.GetStringAsync($"/api/v1/shared-checklists/{shareBody.Data.ShareToken}");
+        publicRaw.Should().Contain("DefaultNick");
+        publicRaw.Should().NotContain("includeProfileInShareByDefault");
+
+        // 4. Usuário regenera desmarcando explicitamente (includeProfile: false) -> exclui perfil mesmo com padrão true
+        var optOutRegen = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/checklists/current/share",
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto(Regenerate: true, IncludeProfile: false));
+        optOutRegen.StatusCode.Should().Be(HttpStatusCode.OK);
+        var optOutBody = await optOutRegen.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
+        optOutBody!.Data!.IncludeProfile.Should().BeFalse();
+
+        var publicAfterOptOut = await _client.GetFromJsonAsync<ServiceResponse<SharedChecklistPublicDto>>(
+            $"/api/v1/shared-checklists/{optOutBody.Data.ShareToken}",
+            JsonOptions);
+        publicAfterOptOut!.Data!.Profile.Should().BeNull();
+    }
+
     private static UpsertUserKinkProfileRequestDto CreateProfileRequest(
         string displayName,
-        IReadOnlyList<string> roles) =>
+        IReadOnlyList<string> roles,
+        bool includeProfileInShareByDefault = false) =>
         new(
             displayName,
             roles,
@@ -179,7 +236,8 @@ public sealed class ShareProfileApiIntegrationTests
             4,
             [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Monogamy }],
             [new ProfileLocation { Kind = ProfileLocationKind.Private }],
-            [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }]);
+            [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }],
+            includeProfileInShareByDefault);
 
     private string BuildCompleteAnswersJson()
     {

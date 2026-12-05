@@ -31,7 +31,10 @@
           <legend [attr.title]="'displayNameLabel' | schemaTranslate: 'profile'">
             {{ 'displayNameLabel' | schemaTranslate: 'profile' }}
           </legend>
-          <p class="profile-page__hint" [attr.title]="'displayNameHint' | schemaTranslate: 'profile'">
+          <p
+            class="profile-page__hint"
+            [attr.title]="'displayNameHint' | schemaTranslate: 'profile'"
+          >
             {{ 'displayNameHint' | schemaTranslate: 'profile' }}
           </p>
           <input
@@ -254,6 +257,30 @@
               />
             </label>
           }
+        </fieldset>
+
+        <fieldset class="profile-page__section" data-testid="profile-share-defaults">
+          <legend [attr.title]="'sharePreferencesTitle' | schemaTranslate: 'profile'">
+            {{ 'sharePreferencesTitle' | schemaTranslate: 'profile' }}
+          </legend>
+          <label
+            class="profile-page__toggle"
+            [attr.title]="'includeProfileInShareByDefaultLabel' | schemaTranslate: 'profile'"
+          >
+            <input
+              type="checkbox"
+              formControlName="includeProfileInShareByDefault"
+              data-testid="profile-include-share-default"
+              [attr.title]="'includeProfileInShareByDefaultLabel' | schemaTranslate: 'profile'"
+            />
+            <span>{{ 'includeProfileInShareByDefaultLabel' | schemaTranslate: 'profile' }}</span>
+          </label>
+          <p
+            class="profile-page__hint"
+            [attr.title]="'includeProfileInShareByDefaultHint' | schemaTranslate: 'profile'"
+          >
+            {{ 'includeProfileInShareByDefaultHint' | schemaTranslate: 'profile' }}
+          </p>
         </fieldset>
 
         @if (profileMeta(); as meta) {

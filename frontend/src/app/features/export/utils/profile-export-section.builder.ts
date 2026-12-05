@@ -79,10 +79,6 @@ export function buildProfileExportSection(
 
   const fields: ResolvedProfileExportField[] = [
     {
-      label: i18n.translateProfile('displayNameLabel'),
-      value: profile.displayName.trim() || notInformed,
-    },
-    {
       label: i18n.translateProfile('rolesLabel'),
       value: rolesText,
     },

@@ -1,4 +1,4 @@
-﻿using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Models;
 
 namespace KinkConsentManager.Core.Domain.DTOs.Profiles;
@@ -14,7 +14,8 @@ public sealed record UpsertUserKinkProfileRequestDto(
     int? PracticalExperienceYears,
     IReadOnlyList<ProfileRelationshipType> RelationshipTypes,
     IReadOnlyList<ProfileLocation> Locations,
-    IReadOnlyList<ProfileInterestCategory> InterestCategories);
+    IReadOnlyList<ProfileInterestCategory> InterestCategories,
+    bool IncludeProfileInShareByDefault = false);
 
 /// <summary>DTO de resposta do perfil (inclui AccountKind/PlanTier somente leitura).</summary>
 public sealed record UserKinkProfileDto(
@@ -32,4 +33,5 @@ public sealed record UserKinkProfileDto(
     AccountKind AccountKind,
     PlanTier PlanTier,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    bool IncludeProfileInShareByDefault = false);

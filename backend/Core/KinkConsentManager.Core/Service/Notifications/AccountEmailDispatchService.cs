@@ -3,7 +3,7 @@ using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Options;
 using Microsoft.Extensions.Options;
-using Polly;
+using Polly.Retry;
 using SmartCoreHub.Core.SDK.Client.Notifications.Abstractions;
 using SmartCoreHub.Core.SDK.Client.Notifications.Models;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
@@ -31,7 +31,7 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
     private readonly AccountActivationOptions _activationOptions;
     private readonly PasswordRecoveryOptions _recoveryOptions;
     private readonly ApplicationUrlsOptions _urlOptions;
-    private readonly IAsyncPolicy _retryPolicy;
+    private readonly AsyncRetryPolicy _retryPolicy;
     private readonly IAppLogger _logger;
 
     /// <summary>
@@ -243,7 +243,7 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
         throw new NotificationDispatchTransientException(response.StatusCode, response.MessageKey);
     }
 
-    private static IAsyncPolicy BuildRetryPolicy(IResiliencePolicyConfig config)
+    private static AsyncRetryPolicy BuildRetryPolicy(IResiliencePolicyConfig config)
     {
         // CreateRetryPolicy: RetryCount = tentativas após a primeira; atraso linear delay * attempt.
         // RetryCount=3 => até 4 execuções (útil para cold start do App Service).
@@ -299,8 +299,13 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
     /// <summary>
     /// Sinaliza falha transitória do despacho (ex.: 503 por cold start) para a política Polly reexecutar.
     /// </summary>
-    private sealed class NotificationDispatchTransientException : Exception
+    public sealed class NotificationDispatchTransientException : Exception
     {
+        /// <summary>
+        /// Inicializa uma nova instância de <see cref="NotificationDispatchTransientException"/>.
+        /// </summary>
+        /// <param name="statusCode">Código HTTP (ou 0) da falha transitória.</param>
+        /// <param name="messageKey">Chave de mensagem opcional retornada pelo despacho.</param>
         public NotificationDispatchTransientException(int? statusCode, string? messageKey)
             : base("Transient notification dispatch failure.")
         {
@@ -308,8 +313,10 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
             MessageKey = messageKey;
         }
 
+        /// <summary>Código HTTP associado à falha transitória.</summary>
         public int? StatusCode { get; }
 
+        /// <summary>MessageKey opcional retornada pelo client de despacho.</summary>
         public string? MessageKey { get; }
     }
 }

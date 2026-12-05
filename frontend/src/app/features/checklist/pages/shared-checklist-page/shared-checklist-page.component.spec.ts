@@ -175,8 +175,9 @@ describe('SharedChecklistPageComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const profilePreview = hostEl.querySelector('[data-testid="profile-interests-preview"]');
     expect(profilePreview).not.toBeNull();
-    expect(profilePreview?.textContent).toContain('Luna');
+    expect(profilePreview?.textContent).toContain('top');
+    expect(profilePreview?.textContent).not.toContain('Luna');
     expect(hostEl.querySelector('[data-testid="share-include-profile-toggle"]')).toBeNull();
-    expect(fixture.componentInstance['previewTexts']()?.profileSection?.fields.length).toBe(8);
+    expect(fixture.componentInstance['previewTexts']()?.profileSection?.fields.length).toBe(7);
   });
 });

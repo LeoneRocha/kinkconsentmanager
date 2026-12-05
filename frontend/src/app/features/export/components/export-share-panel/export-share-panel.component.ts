@@ -48,6 +48,7 @@ export class ExportSharePanelComponent {
   readonly shareExpiresAtUtc = input<string | null>(null);
   readonly hasProfile = input<boolean>(false);
   readonly shareIncludeProfile = input<boolean>(false);
+  readonly defaultIncludeProfile = input<boolean>(false);
 
   readonly sectionLabel = input.required<string>();
   readonly sectionHint = input.required<string>();
@@ -98,6 +99,7 @@ export class ExportSharePanelComponent {
   protected readonly draftCreateExpiresPreset = signal<ChecklistShareExpiresPreset>('none');
   protected readonly draftCreateCustomExpires = signal<string>('');
   protected readonly draftIncludeProfile = signal<boolean>(false);
+  private hasUserTouchedIncludeProfile = false;
 
   protected readonly hasActiveShare = computed<boolean>(
     () => this.isShareEnabled() && Boolean(this.shareUrl()),
@@ -153,9 +155,13 @@ export class ExportSharePanelComponent {
   constructor() {
     effect(() => {
       if (this.hasActiveShare()) {
+        this.hasUserTouchedIncludeProfile = false;
         this.draftIncludeProfile.set(this.shareIncludeProfile());
       } else if (!this.hasProfile()) {
+        this.hasUserTouchedIncludeProfile = false;
         this.draftIncludeProfile.set(false);
+      } else if (!this.hasUserTouchedIncludeProfile) {
+        this.draftIncludeProfile.set(this.defaultIncludeProfile());
       }
     });
 
@@ -233,6 +239,11 @@ export class ExportSharePanelComponent {
       expiresAtUtc: preset === 'custom' ? fromDatetimeLocalValue(customLocal) : null,
       includeProfile,
     };
+  }
+
+  protected onIncludeProfileToggle(checked: boolean): void {
+    this.hasUserTouchedIncludeProfile = true;
+    this.draftIncludeProfile.set(checked);
   }
 
   protected onUpdateIncludeProfileClick(): void {

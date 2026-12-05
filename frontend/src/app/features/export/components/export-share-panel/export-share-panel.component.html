@@ -71,26 +71,38 @@
       </div>
     }
     @if (includeProfileLabel()) {
-      <div class="export-share__profile-optin" data-section="share-include-profile">
+      <div
+        class="export-share__profile-optin"
+        [class.export-share__profile-optin--included]="hasProfile() && draftIncludeProfile()"
+        data-section="share-include-profile"
+      >
         <label class="export-share__toggle-row" [attr.title]="includeProfileLabel()">
           <input
             type="checkbox"
             [disabled]="!hasProfile() || isBusy()"
             [checked]="draftIncludeProfile()"
-            (change)="draftIncludeProfile.set($any($event.target).checked)"
+            (change)="onIncludeProfileToggle($any($event.target).checked)"
             data-testid="share-include-profile-toggle"
             [attr.title]="includeProfileLabel()"
           />
           <span>{{ includeProfileLabel() }}</span>
         </label>
         @if (hasProfile()) {
-          <p class="export-share__layout-hint" [attr.title]="includeProfileHint()">
-            {{ includeProfileHint() }}
+          <p class="export-share__profile-hint" [attr.title]="includeProfileHint()">
+            <i
+              class="fa-solid fa-circle-info export-share__profile-hint-icon"
+              aria-hidden="true"
+            ></i>
+            <span>{{ includeProfileHint() }}</span>
           </p>
         } @else {
           <div class="export-share__no-profile">
-            <p class="export-share__layout-hint" [attr.title]="includeProfileNoProfileHint()">
-              {{ includeProfileNoProfileHint() }}
+            <p class="export-share__profile-hint" [attr.title]="includeProfileNoProfileHint()">
+              <i
+                class="fa-solid fa-circle-info export-share__profile-hint-icon"
+                aria-hidden="true"
+              ></i>
+              <span>{{ includeProfileNoProfileHint() }}</span>
             </p>
             @if (goToProfileLabel()) {
               <button
@@ -182,29 +194,43 @@
       {{ includeLayoutHint() }}
     </p>
     @if (includeProfileLabel()) {
-      <div class="export-share__profile-optin" data-section="share-active-profile">
+      <div
+        class="export-share__profile-optin"
+        [class.export-share__profile-optin--included]="shareIncludeProfile()"
+        data-section="share-active-profile"
+      >
         <p
           class="export-share__profile-status"
+          [class.export-share__profile-status--active]="shareIncludeProfile()"
           data-testid="share-profile-status-badge"
           [attr.title]="
             shareIncludeProfile() ? includeProfileActiveBadge() : includeProfileExcludedBadge()
           "
         >
-          {{ shareIncludeProfile() ? includeProfileActiveBadge() : includeProfileExcludedBadge() }}
+          <i
+            class="fa-solid"
+            [class.fa-user-check]="shareIncludeProfile()"
+            [class.fa-file-lines]="!shareIncludeProfile()"
+            aria-hidden="true"
+          ></i>
+          <span>{{
+            shareIncludeProfile() ? includeProfileActiveBadge() : includeProfileExcludedBadge()
+          }}</span>
         </p>
         <label class="export-share__toggle-row" [attr.title]="includeProfileLabel()">
           <input
             type="checkbox"
             [disabled]="(!hasProfile() && !draftIncludeProfile()) || isBusy()"
             [checked]="draftIncludeProfile()"
-            (change)="draftIncludeProfile.set($any($event.target).checked)"
+            (change)="onIncludeProfileToggle($any($event.target).checked)"
             data-testid="share-include-profile-toggle"
             [attr.title]="includeProfileLabel()"
           />
           <span>{{ includeProfileLabel() }}</span>
         </label>
-        <p class="export-share__layout-hint" [attr.title]="includeProfileSnapshotHint()">
-          {{ includeProfileSnapshotHint() }}
+        <p class="export-share__profile-hint" [attr.title]="includeProfileSnapshotHint()">
+          <i class="fa-solid fa-circle-info export-share__profile-hint-icon" aria-hidden="true"></i>
+          <span>{{ includeProfileSnapshotHint() }}</span>
         </p>
         @if (!hasProfile() && goToProfileLabel()) {
           <button
@@ -220,7 +246,7 @@
           </button>
         }
         @if (canUpdateIncludeProfile() && updateIncludeProfileLabel()) {
-          <div class="export-share__actions">
+          <div class="export-share__actions export-share__profile-actions">
             <button
               mat-flat-button
               type="button"
@@ -230,6 +256,11 @@
               [attr.aria-label]="updateIncludeProfileLabel()"
               (click)="onUpdateIncludeProfileClick()"
             >
+              <i
+                class="fa-solid fa-check"
+                [attr.title]="updateIncludeProfileLabel()"
+                aria-hidden="true"
+              ></i>
               <span>{{ updateIncludeProfileLabel() }}</span>
             </button>
           </div>

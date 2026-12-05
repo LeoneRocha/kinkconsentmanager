@@ -81,6 +81,9 @@
       "custom": "Custom (type)"
     },
     "loadingLabel": "Loading profile…",
+    "sharePreferencesTitle": "Sharing and export",
+    "includeProfileInShareByDefaultLabel": "Include my profile interests by default when sharing or exporting checklists",
+    "includeProfileInShareByDefaultHint": "When enabled, new share links and exports start checked to include your profile. You can still uncheck it per share or export.",
     "accountSecurityTitle": "Account security",
     "accountSecurityHint": "Manage your password or permanently delete your account and personal data.",
     "account": {

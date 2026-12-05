@@ -78,12 +78,15 @@ public sealed record UserKinkChecklistDto(
 /// Opcional (só plano pago). Padrão = sem expiração. Valores: <c>none</c> | <c>30</c> | <c>60</c> | <c>90</c> | <c>custom</c>.
 /// </param>
 /// <param name="ExpiresAtUtc">Obrigatório quando <paramref name="ExpiresPreset"/> = <c>custom</c>.</param>
-/// <param name="IncludeProfile">Quando true, grava snapshot Zero-PII do perfil no link de compartilhamento.</param>
+/// <param name="IncludeProfile">
+/// Quando true, grava snapshot Zero-PII do perfil no link; quando false, exclui explicitamente;
+/// quando null/omitido, aplica a preferência padrão do perfil (<c>IncludeProfileInShareByDefault</c>) na criação/regeneração ou mantém o link atual.
+/// </param>
 public sealed record GenerateChecklistShareRequestDto(
     bool Regenerate = false,
     string? ExpiresPreset = null,
     DateTime? ExpiresAtUtc = null,
-    bool IncludeProfile = false);
+    bool? IncludeProfile = null);
 
 /// <summary>
 /// Requisição para atualizar apenas rótulo e/ou expiração do link ativo (plano pago).

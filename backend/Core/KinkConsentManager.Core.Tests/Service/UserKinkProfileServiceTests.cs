@@ -154,6 +154,33 @@ public sealed class UserKinkProfileServiceTests
         response.MessageKey.Should().Be(ProfileMessageKeys.ProfileValidationFailed);
     }
 
+    [Test]
+    public async Task UpsertAsync_WhenIncludeProfileInShareByDefaultTrue_ShouldPersistAndReturnIt()
+    {
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateUser(10));
+        _profileRepositoryMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile?)null);
+        _profileRepositoryMock.Setup(r => r.AddAsync(It.IsAny<UserKinkProfile>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile e, CancellationToken _) =>
+            {
+                e.Id = 77;
+                return e;
+            });
+
+        var response = await _sut.UpsertAsync(
+            10,
+            CreateValidRequest("DefaultOn") with { IncludeProfileInShareByDefault = true });
+
+        response.Success.Should().BeTrue();
+        response.Data!.IncludeProfileInShareByDefault.Should().BeTrue();
+        _profileRepositoryMock.Verify(
+            r => r.AddAsync(
+                It.Is<UserKinkProfile>(p => p.Metadata.IncludeProfileInShareByDefault),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
     private static UserKink CreateUser(long id) =>
         new()
         {

@@ -151,6 +151,7 @@ export interface UserProfileDto {
   readonly planTier: PlanTier;
   readonly createdAt: string;
   readonly updatedAt: string;
+  readonly includeProfileInShareByDefault?: boolean;
 }
 
 export interface UpsertUserProfileRequest {
@@ -164,6 +165,7 @@ export interface UpsertUserProfileRequest {
   readonly relationshipTypes: readonly ProfileRelationshipType[];
   readonly locations: readonly ProfileLocation[];
   readonly interestCategories: readonly ProfileInterestCategory[];
+  readonly includeProfileInShareByDefault?: boolean;
 }
 
 /**
