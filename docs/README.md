@@ -143,9 +143,10 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
    - Migrar o token embutido na checklist para `UserKinkChecklistShares`; free = 1 link único; pagos = N links com rótulo/expiração ([roadmap](./Features/LinksCompartilhamento/ROADMAP.md)).
 
 1. **Perfil do Usuário (Roles, Preferências e Experiência Adaptada)**
-   - Configuração de perfil com seleção de papel/posição (*Top*, *Bottom*, *Switch*, *Dominante*, *Submisso(a)*, *Sádico(a)*, *Masoquista*, *Fetichista*, *Rigger*, *Bunny*, *Outros*).
-   - Preferências pessoais persistidas (idioma, tema, acessibilidade, estilo de visualização e preferências de preenchimento).
-   - **Questionários filtrados por perfil e subcategoria:** uso dos metadados de `participantRoles` e `groupId` já preparados no schema para exibir apenas perguntas e blocos relevantes ao perfil da pessoa.
+   - Página `/profile` + tabela opcional `UserKinkProfiles` (1:1); enums `AccountKind` / `PlanTier` em `UserKink` ([levantamento](./Features/PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [plano](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO.md) · [checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)).
+   - Configuração de perfil com seleção de papel/posição (*Top*, *Bottom*, *Switch*, *Dominante*, *Submisso(a)*, *Sádico(a)*, *Masoquista*, *Fetichista*, *Rigger*, *Bunny*, *Outros*), tolerância à dor, experiências, relacionamento, locais e subcategorias.
+   - Preferências pessoais persistidas (idioma, tema, acessibilidade, estilo de visualização e preferências de preenchimento — ondas posteriores).
+   - **Questionários filtrados por perfil e subcategoria:** uso dos metadados de `participantRoles` e `groupId` já preparados no schema para exibir apenas perguntas e blocos relevantes ao perfil da pessoa (pós-F0).
 
 2. **Criação e Personalização dos Próprios Checklists (*Custom Builder*)**
    - Editor visual para criar novos checklists do zero ou personalizar checklists existentes.
@@ -174,6 +175,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 | Compartilhamento por link (V1) | [Levantamento de compartilhamento](./Features/CompartilhamentoChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Histórico de checklists (current + limite por plano) | [Levantamento](./Features/HistoricoChecklists/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/HistoricoChecklists/PLANO_IMPLEMENTACAO.md) · [Roadmap](./Features/HistoricoChecklists/ROADMAP.md) |
 | Links de compartilhamento (tabela + limite por plano) | [Levantamento](./Features/LinksCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/LinksCompartilhamento/PLANO_IMPLEMENTACAO.md) · [Roadmap](./Features/LinksCompartilhamento/ROADMAP.md) |
+| Perfil do usuário (`UserKinkProfile` + enums de conta) | [Levantamento](./Features/PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO.md) · [Checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Ativação e recuperação de senha por e-mail | [Levantamento de ativação e recuperação](./Features/AtivacaoContaERecuperacaoSenha/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Auth, sync e share | [Documento funcional](./Backend/others/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md) · [Catálogo da feature](./Features/BACKEND_AUTENTICACAO_E_RESPOSTAS.md) |
 | Checklist personalizável e filtros por perfil (roadmap) | [Especificação futura](./Features/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md) |

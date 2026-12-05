@@ -218,15 +218,16 @@ export class ExportPageComponent implements OnInit {
     this.telemetry.trackEvent('export_layout_selected', { layout });
   }
 
-  protected async onGenerateShare(payload: ShareGeneratePayload = { expiresPreset: 'none', expiresAtUtc: null }): Promise<void> {
+  protected async onGenerateShare(payload?: ShareGeneratePayload): Promise<void> {
+    const resolvedPayload = payload ?? { expiresPreset: 'none' as const, expiresAtUtc: null };
     if (this.isShareBusy()) {
       return;
     }
     this.isShareBusy.set(true);
     try {
       const ok = await this.autosave.generateShareToken(false, {
-        expiresPreset: payload.expiresPreset,
-        expiresAtUtc: payload.expiresAtUtc,
+        expiresPreset: resolvedPayload.expiresPreset,
+        expiresAtUtc: resolvedPayload.expiresAtUtc,
       });
       if (ok) {
         this.feedbackHost.success(this.t('shareGenerateButton'), {
@@ -271,9 +272,8 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
-  protected onRegenerateShare(
-    payload: ShareGeneratePayload = { expiresPreset: 'none', expiresAtUtc: null },
-  ): void {
+  protected onRegenerateShare(payload?: ShareGeneratePayload): void {
+    const resolvedPayload = payload ?? { expiresPreset: 'none' as const, expiresAtUtc: null };
     this.feedbackHost
       .confirm({
         title: this.t('shareRegenerateConfirmTitle'),
@@ -291,8 +291,8 @@ export class ExportPageComponent implements OnInit {
         void this.runShareAction(
           () =>
             this.autosave.generateShareToken(true, {
-              expiresPreset: payload.expiresPreset,
-              expiresAtUtc: payload.expiresAtUtc,
+              expiresPreset: resolvedPayload.expiresPreset,
+              expiresAtUtc: resolvedPayload.expiresAtUtc,
             }),
           this.t('shareRegenerateButton'),
           this.t('shareRequiresCompleteHint'),

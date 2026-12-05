@@ -88,10 +88,29 @@
             </p>
           </div>
 
-          <span class="dashboard__cta" [attr.title]="card.ctaLabel">
-            <span>{{ card.ctaLabel }}</span>
-            <i class="fa-solid fa-arrow-right" [attr.title]="card.ctaLabel" aria-hidden="true"></i>
-          </span>
+          <div class="dashboard__actions">
+            @if (card.startNewLabel; as startNewLabel) {
+              <button
+                type="button"
+                class="dashboard__cta dashboard__cta--secondary"
+                data-action="start-new-checklist"
+                [attr.title]="startNewLabel"
+                [attr.aria-label]="startNewLabel"
+                (click)="onStartNewChecklist($event)"
+              >
+                <i
+                  class="fa-solid fa-file-circle-plus"
+                  [attr.title]="startNewLabel"
+                  aria-hidden="true"
+                ></i>
+                <span>{{ startNewLabel }}</span>
+              </button>
+            }
+            <span class="dashboard__cta" [attr.title]="card.ctaLabel">
+              <span>{{ card.ctaLabel }}</span>
+              <i class="fa-solid fa-arrow-right" [attr.title]="card.ctaLabel" aria-hidden="true"></i>
+            </span>
+          </div>
         </article>
       }
     </div>

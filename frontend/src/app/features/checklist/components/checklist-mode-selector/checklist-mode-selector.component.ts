@@ -43,7 +43,7 @@ export class ChecklistModeSelectorComponent {
   readonly isImporting = input<boolean>(false);
 
   readonly selectMode = output<ChecklistViewMode>();
-  readonly startNew = output<void>();
+  readonly startNew = output<ChecklistViewMode>();
   readonly importJsonFile = output<File>();
 
   private readonly jsonFileInput = viewChild<ElementRef<HTMLInputElement>>('jsonFileInput');
@@ -94,10 +94,10 @@ export class ChecklistModeSelectorComponent {
     this.selectMode.emit(mode);
   }
 
-  protected onStartNewClick(event: Event): void {
+  protected onStartNewClick(event: Event, mode: ChecklistViewMode): void {
     event.preventDefault();
     event.stopPropagation();
-    this.startNew.emit();
+    this.startNew.emit(mode);
   }
 
   protected onImportTriggerClick(): void {

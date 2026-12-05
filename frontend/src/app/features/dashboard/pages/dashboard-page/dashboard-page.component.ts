@@ -12,8 +12,10 @@ import { take } from 'rxjs';
 import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
+  AccessibilityService,
   AuthService,
   ChecklistAutosaveService,
+  ChecklistSessionService,
   ChecklistStateService,
   I18nService,
   TelemetryService,
@@ -31,6 +33,7 @@ export interface DashboardFeatureCard {
   readonly description: string;
   readonly ctaLabel: string;
   readonly badgeText?: string;
+  readonly startNewLabel?: string;
 }
 
 /**
@@ -47,9 +50,11 @@ export interface DashboardFeatureCard {
 export class DashboardPageComponent implements OnInit {
   private readonly checklistState = inject(ChecklistStateService);
   private readonly autosave = inject(ChecklistAutosaveService);
+  private readonly checklistSession = inject(ChecklistSessionService);
   private readonly schemaRepository = inject(SCHEMA_REPOSITORY_TOKEN);
   private readonly authService = inject(AuthService);
   private readonly feedback = inject(UiFeedbackHostService);
+  private readonly accessibility = inject(AccessibilityService);
   private readonly i18n = inject(I18nService);
   private readonly telemetry = inject(TelemetryService);
   private readonly router = inject(Router);
@@ -109,7 +114,15 @@ export class DashboardPageComponent implements OnInit {
         ctaLabel: hasProgress
           ? this.translateWithFallback('dashboardChecklistCtaContinue', 'Continuar Checklist')
           : this.translateWithFallback('dashboardChecklistCtaStart', 'Abrir Checklist'),
-        ...(hasProgress ? { badgeText: `${answered} / ${total} (${pct}%)` } : {}),
+        ...(hasProgress
+          ? {
+              badgeText: `${answered} / ${total} (${pct}%)`,
+              startNewLabel: this.translateWithFallback(
+                'dashboardChecklistCtaStartNew',
+                'Iniciar novo',
+              ),
+            }
+          : {}),
       },
     ];
   });
@@ -162,12 +175,75 @@ export class DashboardPageComponent implements OnInit {
   }
 
   protected speechForFeatureCard(card: DashboardFeatureCard): string {
-    return this.joinSpeech(card.title, card.description, card.ctaLabel);
+    return this.joinSpeech(card.title, card.description, card.startNewLabel, card.ctaLabel);
   }
 
   protected openFeature(card: DashboardFeatureCard): void {
     this.telemetry.trackEvent('dashboard_feature_opened', { feature: card.id });
     void this.router.navigate(card.route);
+  }
+
+  protected onStartNewChecklist(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    this.feedback
+      .confirm({
+        title: this.translateWithFallback(
+          'dashboardChecklistStartNewConfirmTitle',
+          'Iniciar um novo preenchimento?',
+        ),
+        message: this.translateWithFallback(
+          'dashboardChecklistStartNewConfirmMessage',
+          'O preenchimento atual será substituído. Exporte ou salve um JSON localmente antes de continuar se quiser guardar uma cópia.',
+        ),
+        icon: 'fa-solid fa-file-circle-plus',
+        confirmLabel: this.translateWithFallback(
+          'dashboardChecklistStartNewConfirmYes',
+          'Sim, iniciar novo',
+        ),
+        cancelLabel: this.translateWithFallback('confirmNo', 'Cancelar'),
+        danger: true,
+      })
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((confirmed) => {
+        if (!confirmed) {
+          return;
+        }
+        void this.executeStartNewChecklist();
+      });
+  }
+
+  private async executeStartNewChecklist(): Promise<void> {
+    const started = await this.checklistSession.startNew();
+    if (!started) {
+      this.feedback.error(
+        this.translateWithFallback(
+          'dashboardChecklistStartNewError',
+          'Não foi possível iniciar um novo preenchimento. Tente novamente.',
+        ),
+        {
+          actionLabel: this.translateWithFallback('notificationOkAction', 'OK'),
+          duration: 5000,
+        },
+      );
+      return;
+    }
+
+    const successMessage = this.translateWithFallback(
+      'dashboardChecklistStartNewSuccess',
+      'Novo preenchimento iniciado. Escolha um modo para começar.',
+    );
+    this.accessibility.announce(successMessage);
+    this.feedback.success(successMessage, {
+      actionLabel: this.translateWithFallback('notificationOkAction', 'OK'),
+      duration: 4000,
+    });
+    this.telemetry.trackEvent('dashboard_feature_opened', {
+      feature: 'checklist',
+      source: 'start_new',
+    });
+    void this.router.navigate(APP_ROUTE_COMMANDS.checklist);
   }
 
   protected goToSignIn(): void {

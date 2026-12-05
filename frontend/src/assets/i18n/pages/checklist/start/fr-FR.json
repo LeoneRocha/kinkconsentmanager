@@ -30,7 +30,7 @@
     "modePickerStartNewConfirmTitle": "Commencer une nouvelle checklist ?",
     "modePickerStartNewConfirmMessage": "Vos réponses actuelles seront remplacées. Exportez ou enregistrez un JSON local avant de continuer si vous voulez garder une copie.",
     "modePickerStartNewConfirmYes": "Oui, commencer",
-    "modePickerStartNewSuccess": "Nouvelle checklist démarrée. Choisissez un mode pour commencer.",
+    "modePickerStartNewSuccess": "Nouvelle checklist démarrée.",
     "modePickerStartNewError": "Impossible de démarrer une nouvelle checklist. Réessayez."
   }
 }

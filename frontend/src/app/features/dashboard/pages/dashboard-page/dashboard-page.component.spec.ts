@@ -10,6 +10,7 @@ import {
   AccessibilityService,
   API_BASE_URL,
   AuthService,
+  ChecklistSessionService,
   ChecklistStateService,
   UiFeedbackHostService,
 } from '../../../../core/services';
@@ -47,7 +48,8 @@ describe('DashboardPageComponent', () => {
   let checklistState: ChecklistStateService;
   let router: Router;
   let httpMock: HttpTestingController;
-  let feedbackMock: jest.Mocked<Pick<UiFeedbackHostService, 'success' | 'error'>>;
+  let feedbackMock: jest.Mocked<Pick<UiFeedbackHostService, 'success' | 'error' | 'confirm'>>;
+  let checklistSessionMock: jest.Mocked<Pick<ChecklistSessionService, 'startNew'>>;
   let getChecklistSchemaMock: jest.Mock<Observable<ChecklistSchema>, [version?: string]>;
 
   beforeEach(async () => {
@@ -59,6 +61,10 @@ describe('DashboardPageComponent', () => {
     feedbackMock = {
       success: jest.fn(),
       error: jest.fn(),
+      confirm: jest.fn(() => of(true)),
+    };
+    checklistSessionMock = {
+      startNew: jest.fn(async () => true),
     };
 
     await TestBed.configureTestingModule({
@@ -77,6 +83,10 @@ describe('DashboardPageComponent', () => {
           provide: UiFeedbackHostService,
           useValue: feedbackMock,
         },
+        {
+          provide: ChecklistSessionService,
+          useValue: checklistSessionMock,
+        },
       ],
     }).compileComponents();
 
@@ -91,6 +101,14 @@ describe('DashboardPageComponent', () => {
         dashboardChecklistDesc: 'Descrição do checklist.',
         dashboardChecklistCtaStart: 'Abrir Checklist',
         dashboardChecklistCtaContinue: 'Continuar Checklist',
+        dashboardChecklistCtaStartNew: 'Iniciar novo',
+        dashboardChecklistStartNewConfirmTitle: 'Iniciar um novo preenchimento?',
+        dashboardChecklistStartNewConfirmMessage: 'O preenchimento atual será substituído.',
+        dashboardChecklistStartNewConfirmYes: 'Sim, iniciar novo',
+        dashboardChecklistStartNewSuccess: 'Novo preenchimento iniciado. Escolha um modo para começar.',
+        dashboardChecklistStartNewError: 'Não foi possível iniciar um novo preenchimento.',
+        confirmNo: 'Cancelar',
+        notificationOkAction: 'OK',
         authCloudBadge: 'Recursos em Nuvem',
         authCloudTitle: 'Faça login para desbloquear recursos na nuvem',
         authCloudSubtitle: 'Sincronize seus dados.',
@@ -169,6 +187,7 @@ describe('DashboardPageComponent', () => {
     expect(card.textContent).toContain('Checklist de Limites e Consentimento');
     expect(card.textContent).toContain('Abrir Checklist');
     expect(card.querySelector('.dashboard__progress-badge')).toBeNull();
+    expect(card.querySelector('[data-action="start-new-checklist"]')).toBeNull();
     expect(hostEl.querySelector('[data-testid="dashboard-read-hero"]')).toBeNull();
 
     TestBed.inject(AccessibilityService).toggleReadAloudIcons();
@@ -181,9 +200,34 @@ describe('DashboardPageComponent', () => {
 
     checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
     await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(card.textContent).toContain('Continuar Checklist');
+    expect(card.textContent).toContain('Iniciar novo');
     expect(card.querySelector('.dashboard__progress-badge')?.textContent).toContain('1 / 2 (50%)');
+    expect(card.querySelector('[data-action="start-new-checklist"]')).not.toBeNull();
+  });
+
+  // Cenário: Usuário com progresso no Dashboard confirma "Iniciar novo".
+  // Objetivo: Resetar a sessão e ir para /checklist para escolher o modo.
+  it('should start a new checklist from dashboard CTA and open the mode picker', async () => {
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    checklistState.initializeSchema(MOCK_SCHEMA);
+    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    fixture.detectChanges();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    hostEl.querySelector<HTMLButtonElement>('[data-action="start-new-checklist"]')!.click();
+    await fixture.whenStable();
+
+    expect(feedbackMock.confirm).toHaveBeenCalled();
+    expect(checklistSessionMock.startNew).toHaveBeenCalledTimes(1);
+    expect(feedbackMock.success).toHaveBeenCalledWith(
+      'Novo preenchimento iniciado. Escolha um modo para começar.',
+      expect.objectContaining({ actionLabel: 'OK' }),
+    );
+    expect(navigateSpy).toHaveBeenCalledWith(['/checklist']);
+    expect(navigateSpy).toHaveBeenCalledTimes(1);
   });
 
   // Cenário: Clique do usuário no cartão do Checklist no Dashboard.

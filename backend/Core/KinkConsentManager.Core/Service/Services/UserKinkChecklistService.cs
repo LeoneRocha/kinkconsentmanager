@@ -385,15 +385,10 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            var generateValidation = await _generateShareValidator.ValidateAsync(request, cancellationToken);
-            if (!generateValidation.IsValid)
+            var gateError = await ValidateGenerateShareGateAsync(request, cancellationToken);
+            if (gateError is not null)
             {
-                return await BuildValidationErrorResponseAsync<ChecklistShareDto>(
-                    generateValidation.Errors,
-                    cancellationToken,
-                    ChecklistMessageKeys.ChecklistShareMetadataInvalid,
-                    "Share generation options are invalid.",
-                    422);
+                return gateError;
             }
 
             var canEditMetadata = await _sharePlanLimitService.CanEditShareMetadataAsync(
@@ -417,133 +412,29 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     404);
             }
 
-            var plainAnswers = _payloadProtector.Unprotect(existing.AnswersJson);
-            var completion = await _completionService.EvaluateAsync(
-                existing.SchemaVersion,
-                plainAnswers,
-                cancellationToken);
-
-            if (!completion.IsComplete)
+            var incompleteError = await EnsureChecklistReadyForShareAsync(existing, cancellationToken);
+            if (incompleteError is not null)
             {
-                if (existing.Status != ChecklistCompletionStatus.InProgress || existing.CompletedAtUtc is not null)
-                {
-                    existing.Status = ChecklistCompletionStatus.InProgress;
-                    existing.CompletedAtUtc = null;
-                    existing.UpdateTimestamp();
-                    await _checklistRepository.UpdateAsync(existing, cancellationToken);
-                }
-
-                return await BuildValidationErrorResponseAsync<ChecklistShareDto>(
-                    completion.ValidationFailures,
-                    cancellationToken,
-                    ChecklistMessageKeys.ChecklistIncompleteForShare,
-                    "Complete and save all checklist questions before enabling sharing.",
-                    422);
+                return incompleteError;
             }
 
-            if (existing.Status != ChecklistCompletionStatus.Completed || existing.CompletedAtUtc is null)
-            {
-                existing.Status = ChecklistCompletionStatus.Completed;
-                existing.CompletedAtUtc ??= DateTime.UtcNow;
-                existing.UpdateTimestamp();
-                await _checklistRepository.UpdateAsync(existing, cancellationToken);
-            }
-
-            var activeOnChecklist = await _shareRepository.GetActiveByChecklistIdAsync(
-                existing.Id,
-                cancellationToken);
-
-            if (activeOnChecklist is not null && !request.Regenerate)
-            {
-                return ServiceResponse<ChecklistShareDto>.Ok(
-                    MapShareDto(activeOnChecklist, existing.Status, canEditMetadata),
-                    _validationMessages.GetMessage(
-                        ChecklistMessageKeys.ChecklistShareEnabled,
-                        "Checklist sharing link generated successfully."),
-                    ChecklistMessageKeys.ChecklistShareEnabled);
-            }
-
-            if (activeOnChecklist is not null && request.Regenerate)
-            {
-                var previousToken = activeOnChecklist.ShareToken;
-                activeOnChecklist.ShareToken = Guid.NewGuid();
-                if (!string.IsNullOrWhiteSpace(request.ExpiresPreset) && canEditMetadata)
-                {
-                    activeOnChecklist.ExpiresAtUtc = ResolveExpiresAtUtc(
-                        request.ExpiresPreset.Trim(),
-                        request.ExpiresAtUtc);
-                }
-
-                activeOnChecklist.UpdateTimestamp();
-                var regenerated = await _shareRepository.UpdateAsync(activeOnChecklist, cancellationToken);
-                await _sharedChecklistCache.InvalidateAsync(previousToken, cancellationToken);
-
-                _logger.LogInfo(
-                    "Checklist share token regenerated for UserKinkId {UserKinkId} (TokenPrefix={TokenPrefix}).",
-                    userKinkId,
-                    regenerated.ShareToken.ToString("N")[..8]);
-
-                return ServiceResponse<ChecklistShareDto>.Ok(
-                    MapShareDto(regenerated, existing.Status, canEditMetadata),
-                    _validationMessages.GetMessage(
-                        ChecklistMessageKeys.ChecklistShareEnabled,
-                        "Checklist sharing link generated successfully."),
-                    ChecklistMessageKeys.ChecklistShareEnabled);
-            }
-
-            var activeCount = await _shareRepository.CountActiveByUserKinkIdAsync(userKinkId, cancellationToken);
-            var planLimit = await _sharePlanLimitService.EvaluateCreateShareAsync(
+            var existingShareResult = await TryHandleExistingShareAsync(
+                existing,
+                request,
+                canEditMetadata,
                 userKinkId,
-                activeCount,
                 cancellationToken);
-
-            if (!planLimit.IsAllowed)
+            if (existingShareResult is not null)
             {
-                return BuildLocalizedFailResponse<ChecklistShareDto>(
-                    ChecklistMessageKeys.ChecklistSharePlanLimitReached,
-                    "Share link limit reached for your plan.",
-                    409);
+                return existingShareResult;
             }
 
-            if (planLimit.RequiresReplace)
-            {
-                var revoked = await _shareRepository.RevokeAllActiveByUserKinkIdAsync(
-                    userKinkId,
-                    cancellationToken);
-                await InvalidateShareTokensAsync(revoked, cancellationToken);
-            }
-
-            var createdAtUtc = DateTime.UtcNow;
-            DateTime? expiresAtUtc = null;
-            if (!string.IsNullOrWhiteSpace(request.ExpiresPreset) && canEditMetadata)
-            {
-                expiresAtUtc = ResolveExpiresAtUtc(request.ExpiresPreset.Trim(), request.ExpiresAtUtc);
-            }
-
-            var createdShare = await _shareRepository.AddAsync(
-                new UserKinkChecklistShare
-                {
-                    UserKinkCheclistId = existing.Id,
-                    UserKinkId = userKinkId,
-                    ShareToken = Guid.NewGuid(),
-                    Label = UserKinkChecklistShare.CreateDefaultLabel(createdAtUtc),
-                    ExpiresAtUtc = expiresAtUtc,
-                    IsActive = true
-                },
-                cancellationToken);
-
-            _logger.LogInfo(
-                "Checklist share token created for UserKinkId {UserKinkId} (RequiresReplace={RequiresReplace}, TokenPrefix={TokenPrefix}).",
+            return await CreateShareUnderPlanLimitsAsync(
+                existing,
+                request,
+                canEditMetadata,
                 userKinkId,
-                planLimit.RequiresReplace,
-                createdShare.ShareToken.ToString("N")[..8]);
-
-            return ServiceResponse<ChecklistShareDto>.Ok(
-                MapShareDto(createdShare, existing.Status, canEditMetadata),
-                _validationMessages.GetMessage(
-                    ChecklistMessageKeys.ChecklistShareEnabled,
-                    "Checklist sharing link generated successfully."),
-                ChecklistMessageKeys.ChecklistShareEnabled);
+                cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -558,6 +449,187 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             _logger.LogError(ex, "Error generating checklist share token for UserKinkId {UserKinkId}.", userKinkId);
             return BuildUnexpectedErrorResponse<ChecklistShareDto>();
         }
+    }
+
+    private async Task<ServiceResponse<ChecklistShareDto>?> ValidateGenerateShareGateAsync(
+        GenerateChecklistShareRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var generateValidation = await _generateShareValidator.ValidateAsync(request, cancellationToken);
+        if (generateValidation.IsValid)
+        {
+            return null;
+        }
+
+        return await BuildValidationErrorResponseAsync<ChecklistShareDto>(
+            generateValidation.Errors,
+            cancellationToken,
+            ChecklistMessageKeys.ChecklistShareMetadataInvalid,
+            "Share generation options are invalid.",
+            422);
+    }
+
+    private async Task<ServiceResponse<ChecklistShareDto>?> EnsureChecklistReadyForShareAsync(
+        UserKinkCheclist existing,
+        CancellationToken cancellationToken)
+    {
+        var plainAnswers = _payloadProtector.Unprotect(existing.AnswersJson);
+        var completion = await _completionService.EvaluateAsync(
+            existing.SchemaVersion,
+            plainAnswers,
+            cancellationToken);
+
+        if (!completion.IsComplete)
+        {
+            if (existing.Status != ChecklistCompletionStatus.InProgress || existing.CompletedAtUtc is not null)
+            {
+                existing.Status = ChecklistCompletionStatus.InProgress;
+                existing.CompletedAtUtc = null;
+                existing.UpdateTimestamp();
+                await _checklistRepository.UpdateAsync(existing, cancellationToken);
+            }
+
+            return await BuildValidationErrorResponseAsync<ChecklistShareDto>(
+                completion.ValidationFailures,
+                cancellationToken,
+                ChecklistMessageKeys.ChecklistIncompleteForShare,
+                "Complete and save all checklist questions before enabling sharing.",
+                422);
+        }
+
+        if (existing.Status != ChecklistCompletionStatus.Completed || existing.CompletedAtUtc is null)
+        {
+            existing.Status = ChecklistCompletionStatus.Completed;
+            existing.CompletedAtUtc ??= DateTime.UtcNow;
+            existing.UpdateTimestamp();
+            await _checklistRepository.UpdateAsync(existing, cancellationToken);
+        }
+
+        return null;
+    }
+
+    private async Task<ServiceResponse<ChecklistShareDto>?> TryHandleExistingShareAsync(
+        UserKinkCheclist existing,
+        GenerateChecklistShareRequestDto request,
+        bool canEditMetadata,
+        long userKinkId,
+        CancellationToken cancellationToken)
+    {
+        var activeOnChecklist = await _shareRepository.GetActiveByChecklistIdAsync(
+            existing.Id,
+            cancellationToken);
+
+        if (activeOnChecklist is null)
+        {
+            return null;
+        }
+
+        if (!request.Regenerate)
+        {
+            return BuildShareEnabledOk(activeOnChecklist, existing.Status, canEditMetadata);
+        }
+
+        var previousToken = activeOnChecklist.ShareToken;
+        activeOnChecklist.ShareToken = Guid.NewGuid();
+        ApplyExpirationIfAllowed(activeOnChecklist, request, canEditMetadata);
+        activeOnChecklist.UpdateTimestamp();
+
+        var regenerated = await _shareRepository.UpdateAsync(activeOnChecklist, cancellationToken);
+        await _sharedChecklistCache.InvalidateAsync(previousToken, cancellationToken);
+
+        _logger.LogInfo(
+            "Checklist share token regenerated for UserKinkId {UserKinkId} (TokenPrefix={TokenPrefix}).",
+            userKinkId,
+            regenerated.ShareToken.ToString("N")[..8]);
+
+        return BuildShareEnabledOk(regenerated, existing.Status, canEditMetadata);
+    }
+
+    private async Task<ServiceResponse<ChecklistShareDto>> CreateShareUnderPlanLimitsAsync(
+        UserKinkCheclist existing,
+        GenerateChecklistShareRequestDto request,
+        bool canEditMetadata,
+        long userKinkId,
+        CancellationToken cancellationToken)
+    {
+        var activeCount = await _shareRepository.CountActiveByUserKinkIdAsync(userKinkId, cancellationToken);
+        var planLimit = await _sharePlanLimitService.EvaluateCreateShareAsync(
+            userKinkId,
+            activeCount,
+            cancellationToken);
+
+        if (!planLimit.IsAllowed)
+        {
+            return BuildLocalizedFailResponse<ChecklistShareDto>(
+                ChecklistMessageKeys.ChecklistSharePlanLimitReached,
+                "Share link limit reached for your plan.",
+                409);
+        }
+
+        if (planLimit.RequiresReplace)
+        {
+            var revoked = await _shareRepository.RevokeAllActiveByUserKinkIdAsync(
+                userKinkId,
+                cancellationToken);
+            await InvalidateShareTokensAsync(revoked, cancellationToken);
+        }
+
+        var createdAtUtc = DateTime.UtcNow;
+        var createdShare = await _shareRepository.AddAsync(
+            new UserKinkChecklistShare
+            {
+                UserKinkCheclistId = existing.Id,
+                UserKinkId = userKinkId,
+                ShareToken = Guid.NewGuid(),
+                Label = UserKinkChecklistShare.CreateDefaultLabel(createdAtUtc),
+                ExpiresAtUtc = ResolveExpirationIfAllowed(request, canEditMetadata),
+                IsActive = true
+            },
+            cancellationToken);
+
+        _logger.LogInfo(
+            "Checklist share token created for UserKinkId {UserKinkId} (RequiresReplace={RequiresReplace}, TokenPrefix={TokenPrefix}).",
+            userKinkId,
+            planLimit.RequiresReplace,
+            createdShare.ShareToken.ToString("N")[..8]);
+
+        return BuildShareEnabledOk(createdShare, existing.Status, canEditMetadata);
+    }
+
+    private ServiceResponse<ChecklistShareDto> BuildShareEnabledOk(
+        UserKinkChecklistShare share,
+        ChecklistCompletionStatus status,
+        bool canEditMetadata) =>
+        ServiceResponse<ChecklistShareDto>.Ok(
+            MapShareDto(share, status, canEditMetadata),
+            _validationMessages.GetMessage(
+                ChecklistMessageKeys.ChecklistShareEnabled,
+                "Checklist sharing link generated successfully."),
+            ChecklistMessageKeys.ChecklistShareEnabled);
+
+    private static void ApplyExpirationIfAllowed(
+        UserKinkChecklistShare share,
+        GenerateChecklistShareRequestDto request,
+        bool canEditMetadata)
+    {
+        if (string.IsNullOrWhiteSpace(request.ExpiresPreset) || !canEditMetadata)
+        {
+            return;
+        }
+
+        share.ExpiresAtUtc = ResolveExpiresAtUtc(request.ExpiresPreset.Trim(), request.ExpiresAtUtc);
+    }
+
+    private static DateTime? ResolveExpirationIfAllowed(
+        GenerateChecklistShareRequestDto request,
+        bool canEditMetadata)
+    {
+        if (string.IsNullOrWhiteSpace(request.ExpiresPreset) || !canEditMetadata)
+        {
+            return null;
+        }
+
+        return ResolveExpiresAtUtc(request.ExpiresPreset.Trim(), request.ExpiresAtUtc);
     }
 
     /// <inheritdoc />

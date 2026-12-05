@@ -30,7 +30,7 @@
     "modePickerStartNewConfirmTitle": "Начать новый чек-лист?",
     "modePickerStartNewConfirmMessage": "Текущие ответы будут заменены. Сначала экспортируйте или сохраните локальный JSON, если хотите оставить копию.",
     "modePickerStartNewConfirmYes": "Да, начать заново",
-    "modePickerStartNewSuccess": "Новый чек-лист начат. Выберите режим, чтобы продолжить.",
+    "modePickerStartNewSuccess": "Новый чек-лист начат.",
     "modePickerStartNewError": "Не удалось начать новый чек-лист. Попробуйте снова."
   }
 }

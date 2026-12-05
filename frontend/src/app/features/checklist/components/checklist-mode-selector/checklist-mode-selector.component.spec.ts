@@ -121,10 +121,10 @@ describe('ChecklistModeSelectorComponent', () => {
       'Continuar neste modo',
     );
 
-    const started: void[] = [];
-    component.startNew.subscribe(() => started.push(undefined));
+    const started: string[] = [];
+    component.startNew.subscribe((mode) => started.push(mode));
     actions?.querySelector<HTMLButtonElement>('[data-action="start-new-checklist"]')?.click();
-    expect(started).toHaveLength(1);
+    expect(started).toEqual(['quick_fill']);
   });
 
   it('should trigger hidden file input on import button click, emit selected File, and reset input value', () => {

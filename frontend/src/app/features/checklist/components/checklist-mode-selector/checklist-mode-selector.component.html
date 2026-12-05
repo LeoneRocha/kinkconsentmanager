@@ -104,7 +104,7 @@
               data-action="start-new-checklist"
               [attr.title]="labels().startNewButton"
               [attr.aria-label]="labels().startNewButton"
-              (click)="onStartNewClick($event)"
+              (click)="onStartNewClick($event, card.mode)"
             >
               <i
                 class="fa-solid fa-file-circle-plus"

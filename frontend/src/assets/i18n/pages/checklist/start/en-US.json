@@ -30,7 +30,7 @@
     "modePickerStartNewConfirmTitle": "Start a new checklist?",
     "modePickerStartNewConfirmMessage": "Your current answers will be replaced. Export or save a local JSON backup first if you want to keep a copy.",
     "modePickerStartNewConfirmYes": "Yes, start new",
-    "modePickerStartNewSuccess": "New checklist started. Choose a mode to begin.",
+    "modePickerStartNewSuccess": "New checklist started.",
     "modePickerStartNewError": "Could not start a new checklist. Please try again."
   }
 }

@@ -30,7 +30,7 @@
     "modePickerStartNewConfirmTitle": "Iniciar um novo preenchimento?",
     "modePickerStartNewConfirmMessage": "O preenchimento atual será substituído. Exporte ou salve um JSON localmente antes de continuar se quiser guardar uma cópia.",
     "modePickerStartNewConfirmYes": "Sim, iniciar novo",
-    "modePickerStartNewSuccess": "Novo preenchimento iniciado. Escolha um modo para começar.",
+    "modePickerStartNewSuccess": "Novo preenchimento iniciado.",
     "modePickerStartNewError": "Não foi possível iniciar um novo preenchimento. Tente novamente."
   }
 }

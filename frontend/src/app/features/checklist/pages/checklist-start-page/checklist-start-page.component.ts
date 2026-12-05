@@ -202,7 +202,7 @@ export class ChecklistStartPageComponent implements OnInit {
     void this.router.navigate(APP_ROUTE_COMMANDS.checklistFill);
   }
 
-  protected onStartNewChecklist(): void {
+  protected onStartNewChecklist(mode: ChecklistViewMode): void {
     this.feedbackHost
       .confirm({
         title: this.translateWithFallback(
@@ -226,11 +226,11 @@ export class ChecklistStartPageComponent implements OnInit {
         if (!confirmed) {
           return;
         }
-        void this.executeStartNewChecklist();
+        void this.executeStartNewChecklist(mode);
       });
   }
 
-  private async executeStartNewChecklist(): Promise<void> {
+  private async executeStartNewChecklist(mode: ChecklistViewMode): Promise<void> {
     const started = await this.checklistSession.startNew();
     if (!started) {
       this.feedbackHost.error(
@@ -246,22 +246,21 @@ export class ChecklistStartPageComponent implements OnInit {
       return;
     }
 
-    this.accessibility.announce(
-      this.translateWithFallback(
-        'modePickerStartNewSuccess',
-        'Novo preenchimento iniciado. Escolha um modo para começar.',
-      ),
+    const successMessage = this.translateWithFallback(
+      'modePickerStartNewSuccess',
+      'Novo preenchimento iniciado.',
     );
-    this.feedbackHost.success(
-      this.translateWithFallback(
-        'modePickerStartNewSuccess',
-        'Novo preenchimento iniciado. Escolha um modo para começar.',
-      ),
-      {
-        actionLabel: this.translateWithFallback('notificationOkAction', 'OK'),
-        duration: 4000,
-      },
-    );
+    this.accessibility.announce(successMessage);
+    this.feedbackHost.success(successMessage, {
+      actionLabel: this.translateWithFallback('notificationOkAction', 'OK'),
+      duration: 4000,
+    });
+    this.telemetry.trackEvent('checklist_mode_selected', {
+      mode,
+      source: 'start_new',
+    });
+    this.checklistState.confirmStartMode(mode);
+    void this.router.navigate(APP_ROUTE_COMMANDS.checklistFill);
   }
 
   protected async onImportJsonFile(file: File): Promise<void> {

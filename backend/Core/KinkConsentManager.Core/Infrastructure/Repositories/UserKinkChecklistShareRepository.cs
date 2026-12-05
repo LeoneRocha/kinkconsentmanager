@@ -94,8 +94,7 @@ public sealed class UserKinkChecklistShareRepository
         var now = DateTime.UtcNow;
         var share = await _dbSet
             .AsNoTrackingWithIdentityResolution()
-            .Include(s => s.UserKinkCheclist)
-            .ThenInclude(c => c.UserKink)
+            .Include(s => s.UserKinkCheclist.UserKink)
             .FirstOrDefaultAsync(
                 s => s.ShareToken == shareToken
                      && s.IsActive

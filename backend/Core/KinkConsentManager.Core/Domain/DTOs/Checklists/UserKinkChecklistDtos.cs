@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using KinkConsentManager.Core.Domain.Enums;
 
 namespace KinkConsentManager.Core.Domain.DTOs.Checklists;
@@ -128,14 +129,13 @@ public static class ChecklistShareExpiresPresets
     public const string Custom = "custom";
 
     /// <summary>Conjunto válido de presets (case-insensitive).</summary>
-    public static readonly HashSet<string> All = new(StringComparer.OrdinalIgnoreCase)
-    {
+    public static readonly ImmutableHashSet<string> All = ImmutableHashSet.Create(
+        StringComparer.OrdinalIgnoreCase,
         None,
         Days30,
         Days60,
         Days90,
-        Custom
-    };
+        Custom);
 }
 
 /// <summary>

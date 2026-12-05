@@ -315,12 +315,13 @@ export class ChecklistAutosaveService {
    * Remove apenas o rascunho local cifrado e zera metadados de sync locais (não chama DELETE remoto).
    * Usado após `POST /checklists` (start-new) que já substituiu o current no servidor.
    */
-  async clearLocalOnly(): Promise<void> {
+  clearLocalOnly(): Promise<void> {
     this.clearDebounceTimer();
     this.localAutosave.clear();
     this.cloudAutosave.resetSessionState();
     this.lastAutosavedAtSignal.set(null);
     this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+    return Promise.resolve();
   }
 
   /**
@@ -334,12 +335,12 @@ export class ChecklistAutosaveService {
   /**
    * Gera ou regenera o link de compartilhamento on-line quando o checklist estiver completo e sincronizado.
    */
-  async generateShareToken(
+  generateShareToken(
     regenerate = false,
     options?: Pick<UpdateChecklistShareMetadataRequest, 'expiresPreset' | 'expiresAtUtc'>,
   ): Promise<boolean> {
     if (!this.isOnlineMode()) {
-      return false;
+      return Promise.resolve(false);
     }
     return this.cloudAutosave.generateShareToken(regenerate, options);
   }
@@ -347,9 +348,9 @@ export class ChecklistAutosaveService {
   /**
    * Atualiza rótulo/expiração do link ativo (plano pago).
    */
-  async updateShareMetadata(payload: UpdateChecklistShareMetadataRequest): Promise<boolean> {
+  updateShareMetadata(payload: UpdateChecklistShareMetadataRequest): Promise<boolean> {
     if (!this.isOnlineMode()) {
-      return false;
+      return Promise.resolve(false);
     }
     return this.cloudAutosave.updateShareMetadata(payload);
   }
@@ -357,9 +358,9 @@ export class ChecklistAutosaveService {
   /**
    * Revoga o link de compartilhamento on-line do checklist autenticado.
    */
-  async revokeShareToken(): Promise<boolean> {
+  revokeShareToken(): Promise<boolean> {
     if (!this.isOnlineMode()) {
-      return false;
+      return Promise.resolve(false);
     }
     return this.cloudAutosave.revokeShareToken();
   }
