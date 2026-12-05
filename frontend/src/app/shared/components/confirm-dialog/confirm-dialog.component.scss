@@ -1,14 +1,60 @@
 @use 'variables' as v;
 
+:host {
+  --mat-dialog-headline-padding: 1.5rem 1.5rem 0.75rem;
+  --mat-dialog-content-padding: 0.25rem 1.5rem 1.375rem;
+  --mat-dialog-with-actions-content-padding: 0.25rem 1.5rem 1.375rem;
+  --mat-dialog-actions-padding: 1rem 1.5rem 1.5rem;
+  --mat-dialog-subhead-size: 1.2rem;
+  --mat-dialog-subhead-line-height: 1.35;
+  --mat-dialog-subhead-weight: 700;
+}
+
 .confirm-dialog {
   &__title {
     display: flex;
     align-items: center;
-    gap: 0.625rem;
+    gap: 0.875rem;
+    margin: 0;
+    padding: 1.5rem 1.5rem 0.75rem;
     color: v.$text-primary;
+    font-family: var(--kcm-font-family);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+
+    // Remove o pseudo-elemento de altura fixa (40px) do MDC que desloca o flex layout.
+    &::before {
+      display: none;
+      content: none;
+    }
+  }
+
+  &__title-text {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow-wrap: break-word;
+  }
+
+  &__icon-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: v.$radius-md;
+    background-color: v.$accent-soft;
+
+    &--danger {
+      background-color: rgba(211, 47, 47, 0.12);
+    }
   }
 
   &__icon {
+    font-size: 1.15rem;
+    line-height: 1;
     color: v.$accent-text;
 
     &--danger {
@@ -16,10 +62,17 @@
     }
   }
 
+  &__content {
+    margin: 0;
+    padding: 0.25rem 1.5rem 1.375rem;
+    overflow-x: hidden;
+  }
+
   &__message {
     margin: 0;
     color: v.$text-secondary;
-    line-height: 1.5;
+    font-size: 0.95rem;
+    line-height: 1.6;
   }
 
   &__actions {
@@ -31,7 +84,8 @@
     width: 100%;
     min-height: auto;
     margin: 0;
-    padding: 0.75rem 0 0;
+    padding: 1rem 1.5rem 1.5rem;
+    border-top: 1px solid v.$border-color;
 
     &--split {
       justify-content: space-between;
@@ -40,37 +94,71 @@
 
   &__reject-btn,
   &__accept-btn {
+    min-height: 2.5rem;
     max-width: 100%;
+    padding: 0.5rem 1.25rem;
     white-space: normal;
+    font-weight: 600;
     line-height: 1.25;
     text-align: center;
   }
 
   &__reject-btn {
-    margin-right: auto;
+    margin: 0 auto 0 0;
   }
 
   &__accept-btn {
-    margin-left: auto;
+    margin: 0 0 0 auto;
   }
 
   &__actions--split &__reject-btn {
-    margin-right: 0;
+    margin: 0;
   }
 
   &__actions--split &__accept-btn {
-    margin-left: 0;
+    margin: 0;
   }
 }
 
 :host ::ng-deep {
+  .mat-mdc-dialog-title.confirm-dialog__title {
+    margin: 0;
+    padding: 1.5rem 1.5rem 0.75rem;
+
+    &::before {
+      display: none;
+      content: none;
+    }
+  }
+
+  .mat-mdc-dialog-content.confirm-dialog__content {
+    padding: 0.25rem 1.5rem 1.375rem;
+  }
+
   .mat-mdc-dialog-actions.confirm-dialog__actions {
     justify-content: flex-end;
-    padding-left: 0;
-    padding-right: 0;
+    padding: 1rem 1.5rem 1.5rem;
+
+    .mat-mdc-button-base + .mat-mdc-button-base {
+      margin-left: 0;
+    }
   }
 
   .mat-mdc-dialog-actions.confirm-dialog__actions--split {
     justify-content: space-between;
+  }
+}
+
+@media (max-width: 420px) {
+  .confirm-dialog {
+    &__actions--split {
+      flex-direction: column-reverse;
+      align-items: stretch;
+    }
+
+    &__reject-btn,
+    &__accept-btn {
+      width: 100%;
+    }
   }
 }

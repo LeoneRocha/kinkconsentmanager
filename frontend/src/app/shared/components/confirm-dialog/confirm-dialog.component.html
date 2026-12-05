@@ -1,14 +1,20 @@
 <h2 mat-dialog-title class="confirm-dialog__title" [attr.title]="data.header">
   @if (data.icon) {
-    <i
-      [class]="data.icon"
-      class="confirm-dialog__icon"
-      [class.confirm-dialog__icon--danger]="data.danger"
-      [attr.title]="data.header"
+    <span
+      class="confirm-dialog__icon-badge"
+      [class.confirm-dialog__icon-badge--danger]="data.danger"
       aria-hidden="true"
-    ></i>
+    >
+      <i
+        [class]="data.icon"
+        class="confirm-dialog__icon"
+        [class.confirm-dialog__icon--danger]="data.danger"
+        [attr.title]="data.header"
+        aria-hidden="true"
+      ></i>
+    </span>
   }
-  <span>{{ data.header }}</span>
+  <span class="confirm-dialog__title-text">{{ data.header }}</span>
 </h2>
 
 <mat-dialog-content class="confirm-dialog__content">

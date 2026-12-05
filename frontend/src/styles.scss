@@ -498,7 +498,8 @@ select {
 
 .mat-mdc-outlined-button.checklist-page__nav-btn:not(:disabled),
   .mat-mdc-outlined-button.export-toolbar__btn--back:not(:disabled),
-  .mat-mdc-outlined-button.mode-selector__import-btn:not(:disabled) {
+  .mat-mdc-outlined-button.mode-selector__import-btn:not(:disabled),
+  .mat-mdc-outlined-button.confirm-dialog__reject-btn:not(:disabled) {
     --mat-button-outlined-label-text-color: var(--kcm-text-primary);
     --mat-button-outlined-outline-color: var(--kcm-border-strong);
     --mat-button-outlined-state-layer-color: var(--kcm-accent-primary);
@@ -513,6 +514,29 @@ select {
       color: var(--kcm-accent-text);
       border-color: var(--kcm-accent-primary);
     }
+  }
+
+  .mat-mdc-unelevated-button.confirm-dialog__accept-btn--danger:not(:disabled) {
+    --mat-button-filled-container-color: #dc2626;
+    --mat-button-filled-label-text-color: #ffffff;
+    background-color: #dc2626;
+    color: #ffffff;
+    border-color: #b91c1c;
+
+    &:hover {
+      --mat-button-filled-container-color: #b91c1c;
+      background-color: #b91c1c;
+      border-color: #991b1b;
+    }
+  }
+
+  html.app-contrast-light .mat-mdc-unelevated-button.confirm-dialog__accept-btn--danger:not(:disabled),
+  html.app-contrast-dark .mat-mdc-unelevated-button.confirm-dialog__accept-btn--danger:not(:disabled) {
+    --mat-button-filled-container-color: var(--kcm-btn-enabled-bg);
+    --mat-button-filled-label-text-color: var(--kcm-btn-enabled-fg);
+    background-color: var(--kcm-btn-enabled-bg);
+    color: var(--kcm-btn-enabled-fg);
+    border-color: var(--kcm-btn-enabled-border);
   }
 
   .mat-mdc-unelevated-button:disabled,
