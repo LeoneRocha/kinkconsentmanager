@@ -27,6 +27,12 @@ export const SHELL_FOOTER_COLUMNS: readonly ShellFooterColumn[] = [
         route: APP_ROUTE_COMMANDS.checklist,
         testId: 'footer-nav-checklist',
       },
+      {
+        id: 'download',
+        labelKey: 'navDownload',
+        route: APP_ROUTE_COMMANDS.download,
+        testId: 'footer-nav-download',
+      },
     ],
   },
   {

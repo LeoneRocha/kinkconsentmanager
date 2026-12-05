@@ -163,6 +163,7 @@ describe('App', () => {
       'auth/reset-password',
       'auth/activate',
       'checklist',
+      'download',
       'help',
       'privacy',
       'terms',

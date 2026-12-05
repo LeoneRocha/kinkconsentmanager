@@ -27,3 +27,4 @@ export * from './modal-factory.service';
 export * from './ui-feedback-host.service';
 export * from './telemetry.service';
 export * from './telemetry-error.handler';
+export * from './pwa-install.service';

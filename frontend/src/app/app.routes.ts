@@ -50,6 +50,11 @@ export const routes: Routes = [
       import('./features/checklist/checklist.routes').then((m) => m.CHECKLIST_ROUTES),
   },
   {
+    path: APP_ROUTE_SEGMENTS.download,
+    loadChildren: () =>
+      import('./features/download/download.routes').then((m) => m.DOWNLOAD_ROUTES),
+  },
+  {
     path: APP_ROUTE_SEGMENTS.help,
     loadChildren: () => import('./features/info/pages/help-page').then((m) => m.HELP_PAGE_ROUTES),
   },

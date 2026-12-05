@@ -42,6 +42,12 @@ export const SHELL_PRIMARY_NAV: readonly ShellNavItem[] = [
     testId: 'header-nav-checklist',
   },
   {
+    id: 'download',
+    labelKey: 'navDownload',
+    route: APP_ROUTE_COMMANDS.download,
+    testId: 'header-nav-download',
+  },
+  {
     id: 'help',
     labelKey: 'navHelp',
     route: APP_ROUTE_COMMANDS.help,

@@ -118,7 +118,9 @@
     "footerColAccount": "アカウント",
     "footerColSupport": "サポート",
     "footerColLegal": "法務",
-    "navHome": "ホーム"
+    "navHome": "ホーム",
+    "navDownload": "ダウンロード",
+    "backToHome": "ホームに戻る"
   },
   "roles": {
     "giving_receiving": {

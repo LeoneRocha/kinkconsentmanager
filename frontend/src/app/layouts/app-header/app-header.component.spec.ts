@@ -59,6 +59,7 @@ describe('AppHeaderComponent', () => {
         navHome: 'Início',
         navPanel: 'Painel',
         navChecklist: 'Checklist',
+        navDownload: 'Download',
         navHelp: 'Ajuda',
         navSignIn: 'Entrar',
         navSignUp: 'Criar conta',
@@ -145,6 +146,7 @@ describe('AppHeaderComponent', () => {
     expect(el.querySelector('[data-testid="header-nav-home"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="header-nav-dashboard"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="header-nav-checklist"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="header-nav-download"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="header-nav-help"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="header-nav-signin"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="header-nav-signup"]')).not.toBeNull();

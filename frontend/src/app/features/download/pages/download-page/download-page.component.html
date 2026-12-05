@@ -1,0 +1,116 @@
+<article class="download-page" data-testid="download-page">
+  <nav class="download-page__nav" [attr.aria-label]="'backToHome' | schemaTranslate: 'ui'">
+    <a
+      class="download-page__back"
+      data-testid="download-back-home"
+      [routerLink]="homeRoute"
+      [attr.title]="'backToHome' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+      <span>{{ 'backToHome' | schemaTranslate: 'ui' }}</span>
+    </a>
+  </nav>
+
+  <header class="download-page__hero">
+    <p class="download-page__brand">{{ 'title' | schemaTranslate: 'ui' }}</p>
+    <h1 class="download-page__title" id="download-page-title">
+      {{ 'downloadPageTitle' | schemaTranslate: 'ui' }}
+    </h1>
+    <p class="download-page__lead">{{ 'downloadPageLead' | schemaTranslate: 'ui' }}</p>
+  </header>
+
+  <ul class="download-page__options" [attr.aria-labelledby]="'download-page-title'">
+    <li class="download-option download-option--soon">
+      <button
+        type="button"
+        class="download-option__btn"
+        disabled
+        data-testid="download-ios-soon"
+        [attr.aria-label]="
+          ('downloadIosLabel' | schemaTranslate: 'ui') +
+          ' — ' +
+          ('downloadComingSoon' | schemaTranslate: 'ui')
+        "
+      >
+        <span class="download-option__icon" aria-hidden="true">
+          <i class="fa-brands fa-apple"></i>
+        </span>
+        <span class="download-option__copy">
+          <span class="download-option__label">{{
+            'downloadIosLabel' | schemaTranslate: 'ui'
+          }}</span>
+          <span class="download-option__meta">{{
+            'downloadComingSoon' | schemaTranslate: 'ui'
+          }}</span>
+        </span>
+      </button>
+    </li>
+
+    <li class="download-option download-option--soon">
+      <button
+        type="button"
+        class="download-option__btn"
+        disabled
+        data-testid="download-android-soon"
+        [attr.aria-label]="
+          ('downloadAndroidLabel' | schemaTranslate: 'ui') +
+          ' — ' +
+          ('downloadComingSoon' | schemaTranslate: 'ui')
+        "
+      >
+        <span class="download-option__icon" aria-hidden="true">
+          <i class="fa-brands fa-google-play"></i>
+        </span>
+        <span class="download-option__copy">
+          <span class="download-option__label">{{
+            'downloadAndroidLabel' | schemaTranslate: 'ui'
+          }}</span>
+          <span class="download-option__meta">{{
+            'downloadComingSoon' | schemaTranslate: 'ui'
+          }}</span>
+        </span>
+      </button>
+    </li>
+
+    <li class="download-option download-option--primary">
+      <button
+        type="button"
+        class="download-option__btn download-option__btn--active"
+        data-testid="download-chrome-install"
+        [disabled]="installing() || isInstalled()"
+        (click)="onInstallCompatibility()"
+      >
+        <span class="download-option__icon" aria-hidden="true">
+          <i class="fa-brands fa-chrome"></i>
+        </span>
+        <span class="download-option__copy">
+          <span class="download-option__label">{{
+            'downloadCompatLabel' | schemaTranslate: 'ui'
+          }}</span>
+          <span class="download-option__meta">{{
+            isInstalled()
+              ? ('downloadAlreadyInstalled' | schemaTranslate: 'ui')
+              : ('downloadCompatMeta' | schemaTranslate: 'ui')
+          }}</span>
+        </span>
+      </button>
+      <p class="download-option__hint">{{ 'downloadCompatBody' | schemaTranslate: 'ui' }}</p>
+    </li>
+  </ul>
+
+  @if (showChromeHint()) {
+    <aside
+      class="download-page__chrome-hint"
+      data-testid="download-chrome-hint"
+      role="status"
+      [attr.aria-live]="'polite'"
+    >
+      <h2 class="download-page__chrome-title">
+        {{ 'downloadChromeHintTitle' | schemaTranslate: 'ui' }}
+      </h2>
+      <p class="download-page__chrome-body">
+        {{ 'downloadChromeHintBody' | schemaTranslate: 'ui' }}
+      </p>
+    </aside>
+  }
+</article>

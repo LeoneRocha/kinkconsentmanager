@@ -118,7 +118,9 @@
     "footerColAccount": "Cuenta",
     "footerColSupport": "Soporte",
     "footerColLegal": "Legal",
-    "navHome": "Inicio"
+    "navHome": "Inicio",
+    "navDownload": "Descargar",
+    "backToHome": "Volver al inicio"
   },
   "roles": {
     "giving_receiving": {

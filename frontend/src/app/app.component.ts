@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { AccessibilityService } from './core/services';
+import { AccessibilityService, PwaInstallService } from './core/services';
 import {
   AppAccessibilityOverlayComponent,
   AppFooterComponent,
@@ -30,6 +30,8 @@ import { SchemaTranslatePipe } from './shared/pipes';
 })
 export class App {
   private readonly accessibility = inject(AccessibilityService);
+  /** Eager listen for Chrome/Edge install prompt while the shell is alive. */
+  private readonly pwaInstall = inject(PwaInstallService);
 
   protected onFocusIn(event: FocusEvent): void {
     if (event.target instanceof Element) {

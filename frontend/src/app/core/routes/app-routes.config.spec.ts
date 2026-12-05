@@ -13,6 +13,7 @@ import { EXPORT_PAGE_ROUTES } from '../../features/export/pages/export-page';
 import { HELP_PAGE_ROUTES } from '../../features/info/pages/help-page';
 import { PRIVACY_PAGE_ROUTES } from '../../features/info/pages/privacy-page';
 import { TERMS_PAGE_ROUTES } from '../../features/info/pages/terms-page';
+import { DOWNLOAD_ROUTES } from '../../features/download/download.routes';
 import { LANDING_ROUTES } from '../../features/landing/landing.routes';
 import {
   APP_ROUTE_COMMANDS,
@@ -52,6 +53,7 @@ describe('app-routes.config', () => {
       APP_ROUTE_SEGMENTS.authResetPassword,
       APP_ROUTE_SEGMENTS.authActivate,
       APP_ROUTE_SEGMENTS.checklist,
+      APP_ROUTE_SEGMENTS.download,
       APP_ROUTE_SEGMENTS.help,
       APP_ROUTE_SEGMENTS.privacy,
       APP_ROUTE_SEGMENTS.terms,
@@ -59,15 +61,18 @@ describe('app-routes.config', () => {
     ]);
     expect(typeof routes[0]?.loadChildren).toBe('function');
     expect(routes[0]?.pathMatch).toBe('full');
-    expect(routes[11]?.redirectTo).toBe('');
+    expect(routes[12]?.redirectTo).toBe('');
     expect(LANDING_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.landing);
 
+    expect(APP_ROUTE_URLS.download).toBe('/download');
     expect(APP_ROUTE_URLS.help).toBe('/help');
     expect(APP_ROUTE_URLS.privacy).toBe('/privacy');
     expect(APP_ROUTE_URLS.terms).toBe('/terms');
+    expect(APP_ROUTE_COMMANDS.download).toEqual(['/download']);
     expect(APP_ROUTE_COMMANDS.help).toEqual(['/help']);
     expect(APP_ROUTE_COMMANDS.privacy).toEqual(['/privacy']);
     expect(APP_ROUTE_COMMANDS.terms).toEqual(['/terms']);
+    expect(DOWNLOAD_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.download);
     expect(HELP_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.help);
     expect(PRIVACY_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.privacy);
     expect(TERMS_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.terms);

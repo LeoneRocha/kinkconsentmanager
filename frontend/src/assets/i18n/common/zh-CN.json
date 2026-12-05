@@ -118,7 +118,9 @@
     "footerColAccount": "账户",
     "footerColSupport": "支持",
     "footerColLegal": "法律",
-    "navHome": "首页"
+    "navHome": "首页",
+    "navDownload": "下载",
+    "backToHome": "返回首页"
   },
   "roles": {
     "giving_receiving": {

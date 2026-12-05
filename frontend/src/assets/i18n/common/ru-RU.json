@@ -118,7 +118,9 @@
     "footerColAccount": "Аккаунт",
     "footerColSupport": "Поддержка",
     "footerColLegal": "Правовая информация",
-    "navHome": "Главная"
+    "navHome": "Главная",
+    "navDownload": "Скачать",
+    "backToHome": "На главную"
   },
   "roles": {
     "giving_receiving": {

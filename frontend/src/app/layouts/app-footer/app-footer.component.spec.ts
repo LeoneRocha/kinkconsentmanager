@@ -29,6 +29,7 @@ describe('AppFooterComponent', () => {
         footerBuildLabel: 'build',
         navPanel: 'Painel',
         navChecklist: 'Checklist',
+        navDownload: 'Download',
         navSignIn: 'Entrar',
         navSignUp: 'Criar conta',
         footerColProduct: 'Produto',

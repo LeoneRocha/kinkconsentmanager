@@ -19,7 +19,7 @@
   isolation: isolate;
   min-height: var(--landing-hero-min);
   display: grid;
-  align-items: end;
+  place-items: center;
   padding: clamp(5.5rem, 12vh, 8rem) clamp(1.25rem, 4vw, 3rem) clamp(3rem, 8vh, 5rem);
 }
 
@@ -47,15 +47,17 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(2, 6, 23, 0.35) 0%, rgba(2, 6, 23, 0.72) 55%, rgba(2, 6, 23, 0.88) 100%),
-    linear-gradient(90deg, rgba(2, 6, 23, 0.55) 0%, transparent 55%);
+    radial-gradient(ellipse 70% 55% at 50% 45%, rgba(2, 6, 23, 0.15) 0%, rgba(2, 6, 23, 0.55) 55%, rgba(2, 6, 23, 0.82) 100%),
+    linear-gradient(180deg, rgba(2, 6, 23, 0.28) 0%, rgba(2, 6, 23, 0.55) 50%, rgba(2, 6, 23, 0.88) 100%);
   pointer-events: none;
 }
 
 .landing-hero__content {
   position: relative;
   z-index: 1;
-  max-width: 40rem;
+  width: min(100%, 40rem);
+  margin-inline: auto;
+  text-align: center;
   color: #f8fafc;
 }
 
@@ -69,7 +71,7 @@
 }
 
 .landing-hero__title {
-  margin: 0 0 1rem;
+  margin: 0 auto 1rem;
   font-family: var(--landing-display);
   font-size: clamp(1.65rem, 3.8vw, 2.35rem);
   font-weight: 500;
@@ -79,7 +81,7 @@
 }
 
 .landing-hero__sub {
-  margin: 0 0 1.75rem;
+  margin: 0 auto 1.75rem;
   font-family: var(--landing-body);
   font-size: clamp(1rem, 2.2vw, 1.125rem);
   line-height: 1.55;
@@ -90,11 +92,12 @@
 .landing-hero__ctas {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 0.75rem 1rem;
 }
 
 .landing-hero__privacy {
-  margin: 1.25rem 0 0;
+  margin: 1.25rem auto 0;
   font-size: 0.8125rem;
   line-height: 1.45;
   color: rgba(248, 250, 252, 0.62);

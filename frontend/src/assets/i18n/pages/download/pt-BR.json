@@ -1,0 +1,17 @@
+{
+  "ui": {
+    "downloadPageTitle": "Leve o checklist com você",
+    "downloadPageLead": "Escolha como instalar. Apps nativos em breve; no Chrome, já funciona como app.",
+    "downloadIosLabel": "Download para iOS",
+    "downloadAndroidLabel": "Download para Android",
+    "downloadComingSoon": "Em breve",
+    "downloadCompatLabel": "Instalar modo compatibilidade",
+    "downloadCompatMeta": "Via Google Chrome",
+    "downloadCompatBody": "Funciona como um app, pelo Chrome: ícone na tela inicial, sem loja. Ao tocar, abre a instalação do navegador.",
+    "downloadChromeHintTitle": "Instalar pelo Chrome",
+    "downloadChromeHintBody": "No menu do Chrome (⋮), escolha Instalar app ou Adicionar à tela inicial. Pronto — abre em janela própria.",
+    "downloadChromeHintToast": "Use o menu do Chrome para instalar o app.",
+    "downloadAlreadyInstalled": "Já está instalado neste dispositivo.",
+    "downloadInstallAccepted": "Instalação iniciada."
+  }
+}
