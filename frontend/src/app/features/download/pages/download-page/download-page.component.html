@@ -113,4 +113,43 @@
       </p>
     </aside>
   }
+
+  <section
+    class="download-reviews"
+    data-testid="download-reviews-soon"
+    aria-labelledby="download-reviews-title"
+  >
+    <h2 id="download-reviews-title" class="download-reviews__title">
+      {{ 'downloadReviewsTitle' | schemaTranslate: 'ui' }}
+    </h2>
+    <p class="download-reviews__stars" aria-hidden="true">
+      <i class="fa-solid fa-star"></i>
+      <i class="fa-solid fa-star"></i>
+      <i class="fa-solid fa-star"></i>
+      <i class="fa-solid fa-star"></i>
+      <i class="fa-solid fa-star"></i>
+    </p>
+    <p class="download-reviews__badge">{{ 'downloadComingSoon' | schemaTranslate: 'ui' }}</p>
+    <p class="download-reviews__lead">{{ 'downloadReviewsLead' | schemaTranslate: 'ui' }}</p>
+
+    <ul class="download-reviews__grid">
+      @for (slot of reviewSlots; track slot) {
+        <li class="download-review">
+          <p class="download-review__stars" aria-hidden="true">
+            <i class="fa-solid fa-star"></i>
+            <i class="fa-solid fa-star"></i>
+            <i class="fa-solid fa-star"></i>
+            <i class="fa-solid fa-star"></i>
+            <i class="fa-solid fa-star"></i>
+          </p>
+          <p class="download-review__body">
+            {{ 'downloadComingSoon' | schemaTranslate: 'ui' }}
+          </p>
+          <p class="download-review__meta">
+            {{ 'downloadReviewsPlaceholderMeta' | schemaTranslate: 'ui' }}
+          </p>
+        </li>
+      }
+    </ul>
+  </section>
 </article>

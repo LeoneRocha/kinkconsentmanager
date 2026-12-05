@@ -12,6 +12,9 @@
     "downloadChromeHintBody": "Chrome のメニュー（⋮）から「アプリをインストール」または「ホーム画面に追加」を選びます。",
     "downloadChromeHintToast": "Chrome のメニューからアプリをインストールしてください。",
     "downloadAlreadyInstalled": "このデバイスにはすでにインストール済みです。",
-    "downloadInstallAccepted": "インストールを開始しました。"
+    "downloadInstallAccepted": "インストールを開始しました。",
+    "downloadReviewsTitle": "みんなが見つけること",
+    "downloadReviewsLead": "アプリ公開後、ストアの実際のレビューがここに表示されます。",
+    "downloadReviewsPlaceholderMeta": "App Store と Google Play"
   }
 }

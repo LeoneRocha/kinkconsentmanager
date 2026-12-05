@@ -124,12 +124,14 @@
 
 .landing-btn--primary {
   background: var(--kcm-accent-primary);
-  color: #fff;
+  // Follow theme on-primary (e.g. dark-mono accent is white → black label).
+  color: var(--mat-sys-on-primary, #ffffff);
   border: 1px solid transparent;
 }
 
 .landing-btn--primary:hover {
   background: var(--kcm-accent-primary-hover);
+  color: var(--mat-sys-on-primary, #ffffff);
 }
 
 .landing-btn--ghost {

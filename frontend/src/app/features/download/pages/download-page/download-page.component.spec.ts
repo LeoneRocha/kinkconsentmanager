@@ -56,6 +56,9 @@ describe('DownloadPageComponent', () => {
         downloadChromeHintToast: 'Use o menu do Chrome para instalar o app.',
         downloadAlreadyInstalled: 'Já está instalado neste dispositivo.',
         downloadInstallAccepted: 'Instalação iniciada.',
+        downloadReviewsTitle: 'O que as pessoas descobrem',
+        downloadReviewsLead: 'Avaliações reais das lojas aparecem aqui quando os apps forem publicados.',
+        downloadReviewsPlaceholderMeta: 'App Store e Google Play',
       },
     });
 
@@ -75,6 +78,8 @@ describe('DownloadPageComponent', () => {
     expect(el.querySelector('[data-testid="download-chrome-install"]')).not.toBeNull();
     expect(el.textContent).toContain('Em breve');
     expect(el.textContent).toContain('Instalar modo compatibilidade');
+    expect(el.querySelector('[data-testid="download-reviews-soon"]')).not.toBeNull();
+    expect(el.textContent).toContain('O que as pessoas descobrem');
   });
 
   it('should trigger browser install mode and show Chrome hint when prompt is unavailable', async () => {

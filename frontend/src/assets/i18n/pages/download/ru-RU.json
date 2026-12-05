@@ -12,6 +12,9 @@
     "downloadChromeHintBody": "В меню Chrome (⋮) выберите «Установить приложение» или «Добавить на главный экран».",
     "downloadChromeHintToast": "Используйте меню Chrome, чтобы установить приложение.",
     "downloadAlreadyInstalled": "Уже установлено на этом устройстве.",
-    "downloadInstallAccepted": "Установка начата."
+    "downloadInstallAccepted": "Установка начата.",
+    "downloadReviewsTitle": "Что открывают люди",
+    "downloadReviewsLead": "Реальные отзывы из магазинов появятся здесь после публикации приложений.",
+    "downloadReviewsPlaceholderMeta": "App Store и Google Play"
   }
 }

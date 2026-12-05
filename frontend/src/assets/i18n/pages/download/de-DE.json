@@ -12,6 +12,9 @@
     "downloadChromeHintBody": "Im Chrome-Menü (⋮) „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.",
     "downloadChromeHintToast": "Nutze das Chrome-Menü, um die App zu installieren.",
     "downloadAlreadyInstalled": "Bereits auf diesem Gerät installiert.",
-    "downloadInstallAccepted": "Installation gestartet."
+    "downloadInstallAccepted": "Installation gestartet.",
+    "downloadReviewsTitle": "Was Menschen entdecken",
+    "downloadReviewsLead": "Echte Store-Bewertungen erscheinen hier, sobald die Apps live sind.",
+    "downloadReviewsPlaceholderMeta": "App Store & Google Play"
   }
 }

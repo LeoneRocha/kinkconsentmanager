@@ -12,6 +12,9 @@
     "downloadChromeHintBody": "打开 Chrome 菜单（⋮），选择“安装应用”或“添加到主屏幕”。即可独立窗口打开。",
     "downloadChromeHintToast": "请使用 Chrome 菜单安装应用。",
     "downloadAlreadyInstalled": "已在此设备安装。",
-    "downloadInstallAccepted": "已开始安装。"
+    "downloadInstallAccepted": "已开始安装。",
+    "downloadReviewsTitle": "人们发现了什么",
+    "downloadReviewsLead": "应用上线后，这里会显示商店的真实评价。",
+    "downloadReviewsPlaceholderMeta": "App Store 与 Google Play"
   }
 }

@@ -12,6 +12,9 @@
     "downloadChromeHintBody": "Open the Chrome menu (⋮) and choose Install app or Add to Home screen. It opens in its own window.",
     "downloadChromeHintToast": "Use the Chrome menu to install the app.",
     "downloadAlreadyInstalled": "Already installed on this device.",
-    "downloadInstallAccepted": "Install started."
+    "downloadInstallAccepted": "Install started.",
+    "downloadReviewsTitle": "What people discover",
+    "downloadReviewsLead": "Real store reviews will appear here when the apps go live.",
+    "downloadReviewsPlaceholderMeta": "App Store & Google Play"
   }
 }

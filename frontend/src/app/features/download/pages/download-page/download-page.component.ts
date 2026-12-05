@@ -20,6 +20,7 @@ export class DownloadPageComponent {
   protected readonly installing = signal(false);
   protected readonly showChromeHint = signal(false);
   protected readonly isInstalled = this.pwaInstall.isInstalled;
+  protected readonly reviewSlots = [1, 2, 3, 4] as const;
 
   protected async onInstallCompatibility(): Promise<void> {
     if (this.installing()) {
