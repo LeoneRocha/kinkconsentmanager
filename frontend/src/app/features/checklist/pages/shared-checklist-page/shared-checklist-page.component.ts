@@ -21,6 +21,7 @@ import {
   ExportResult,
   ItemResponseValue,
   ResolvedPreviewTexts,
+  ResolvedProfileExportSection,
   SharedChecklistPublicDto,
 } from '../../../../core/models';
 import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
@@ -32,8 +33,13 @@ import {
   TelemetryService,
   UiFeedbackHostService,
 } from '../../../../core/services';
-import { ExportPreviewLayout, FullGridPreviewComponent } from '../../../../shared/components';
+import {
+  ExportPreviewLayout,
+  FullGridPreviewComponent,
+  ProfileInterestsPreviewComponent,
+} from '../../../../shared/components';
 import { ExportActionsToolbarComponent } from '../../../export/components/export-actions-toolbar';
+import { buildProfileExportSection } from '../../../export/utils';
 import {
   ChecklistFlattenService,
   CsvExportService,
@@ -56,6 +62,7 @@ const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-
     MatProgressSpinnerModule,
     ExportActionsToolbarComponent,
     FullGridPreviewComponent,
+    ProfileInterestsPreviewComponent,
   ],
   templateUrl: './shared-checklist-page.component.html',
   styleUrl: './shared-checklist-page.component.scss',
@@ -94,6 +101,15 @@ export class SharedChecklistPageComponent implements OnInit {
 
   protected readonly owner = computed<string>(() => (this.sharedMeta()?.owner ?? '').trim());
 
+  protected readonly sharedProfileSection = computed<ResolvedProfileExportSection | null>(() => {
+    const profile = this.sharedMeta()?.profile;
+    if (!profile) {
+      return null;
+    }
+    this.i18n.currentLang();
+    return buildProfileExportSection(profile, this.i18n);
+  });
+
   protected readonly styleStepToggleLabel = computed<string>(() =>
     this.styleStepExpanded() ? this.t('headerHide') : this.t('headerShow'),
   );
@@ -120,9 +136,11 @@ export class SharedChecklistPageComponent implements OnInit {
     if (!activeSchema) {
       return null;
     }
-    return this.i18n.buildResolvedPreviewTexts(activeSchema, this.generatedAtValue(), {
+    const baseTexts = this.i18n.buildResolvedPreviewTexts(activeSchema, this.generatedAtValue(), {
       owner: this.owner() || null,
     });
+    const profileSection = this.sharedProfileSection();
+    return profileSection ? { ...baseTexts, profileSection } : baseTexts;
   });
 
   private currentToken = '';

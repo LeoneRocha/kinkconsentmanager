@@ -1,0 +1,83 @@
+import { TestBed } from '@angular/core/testing';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { SharedProfilePublicDto } from '../../../core/models';
+import { I18nService } from '../../../core/services';
+import { buildProfileExportSection } from './profile-export-section.builder';
+
+describe('buildProfileExportSection', () => {
+  let i18n: I18nService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideTranslateService({ lang: 'en-US', fallbackLang: 'en-US' })],
+    });
+
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en-US', {
+      ui: {
+        exportProfileSectionTitle: 'Profile interests',
+        exportProfileSheetName: 'Profile',
+        exportProfileFieldHeader: 'Field',
+        exportProfileValueHeader: 'Preference',
+        exportProfileCapturedAtLabel: 'Snapshot captured at',
+        exportProfileNotInformed: 'Not informed',
+      },
+      participantRoles: { top: 'Top', rigger: 'Rigger' },
+      profile: {
+        displayNameLabel: 'Display name',
+        rolesLabel: 'Roles',
+        painToleranceLabel: 'Pain tolerance',
+        theoreticalExperienceLabel: 'Theoretical experience',
+        practicalExperienceLabel: 'Practical experience',
+        relationshipTypesLabel: 'Relationship types',
+        locationsLabel: 'Locations',
+        interestCategoriesLabel: 'Interests',
+        painTolerance: { medium: 'Medium' },
+        experienceLevels: { '0_3': '0–3 years', custom: 'Custom (enter years)' },
+        relationshipTypes: { monogamy: 'Monogamy', custom: 'Custom (type)' },
+        locations: { private: 'Private' },
+        interestCategories: { bondage: 'Bondage', custom: 'Custom (type)' },
+      },
+    });
+
+    i18n = TestBed.inject(I18nService);
+  });
+
+  it('should resolve localized labels, custom texts, and capturedAt without PII', () => {
+    // Cenário: Construção da seção de perfil a partir de SharedProfilePublicDto com campos custom.
+    // Objetivo: Garantir tradução via I18nService e preservação de customText/anos.
+    const dto: SharedProfilePublicDto = {
+      displayName: 'Luna',
+      roles: ['top', 'rigger'],
+      painTolerance: 'medium',
+      theoreticalExperience: '0_3',
+      theoreticalExperienceYears: null,
+      practicalExperience: 'custom',
+      practicalExperienceYears: 6,
+      relationshipTypes: [
+        { kind: 'monogamy', customText: null },
+        { kind: 'custom', customText: 'DSN' },
+      ],
+      locations: [{ kind: 'private', customText: null }],
+      interestCategories: [{ kind: 'bondage', customText: null }],
+      capturedAtUtc: '2026-12-05T18:00:00.000Z',
+    };
+
+    const section = buildProfileExportSection(dto, i18n);
+
+    expect(section.title).toBe('Profile interests');
+    expect(section.sheetName).toBe('Profile');
+    expect(section.capturedAtLabel).toBe('Snapshot captured at');
+    expect(section.capturedAtValue).toBeTruthy();
+    expect(section.fields).toEqual([
+      { label: 'Display name', value: 'Luna' },
+      { label: 'Roles', value: 'Top, Rigger' },
+      { label: 'Pain tolerance', value: 'Medium' },
+      { label: 'Theoretical experience', value: '0–3 years' },
+      { label: 'Practical experience', value: 'Custom (enter years): 6' },
+      { label: 'Relationship types', value: 'Monogamy, Custom (type): DSN' },
+      { label: 'Locations', value: 'Private' },
+      { label: 'Interests', value: 'Bondage' },
+    ]);
+  });
+});

@@ -49,4 +49,38 @@ describe('SharedChecklistApiService', () => {
     req.flush({ isSuccess: true, statusCode: 200, data: dto });
     expect(result).toEqual(dto);
   });
+
+  it('should preserve optional Zero-PII profile snapshot when returned', () => {
+    const token = '22222222-2222-4222-8222-222222222222';
+    const dto: SharedChecklistPublicDto = {
+      schemaVersion: '1.0.0',
+      language: 'en-US',
+      answersJson: '{}',
+      completedAtUtc: '2026-12-05T12:00:00.000Z',
+      updatedAt: '2026-12-05T12:00:00.000Z',
+      owner: 'Luna',
+      profile: {
+        displayName: 'Luna',
+        roles: ['top'],
+        painTolerance: 'medium',
+        theoreticalExperience: '0_3',
+        theoreticalExperienceYears: null,
+        practicalExperience: 'none',
+        practicalExperienceYears: null,
+        relationshipTypes: [{ kind: 'monogamy', customText: null }],
+        locations: [{ kind: 'private', customText: null }],
+        interestCategories: [{ kind: 'bondage', customText: null }],
+        capturedAtUtc: '2026-12-05T12:00:00.000Z',
+      },
+    };
+
+    let result: SharedChecklistPublicDto | undefined;
+    service.getSharedChecklist(token).subscribe((res) => {
+      result = res;
+    });
+
+    const req = httpMock.expectOne(`https://api.example.test/api/v1/shared-checklists/${token}`);
+    req.flush({ isSuccess: true, statusCode: 200, data: dto });
+    expect(result?.profile?.displayName).toBe('Luna');
+  });
 });

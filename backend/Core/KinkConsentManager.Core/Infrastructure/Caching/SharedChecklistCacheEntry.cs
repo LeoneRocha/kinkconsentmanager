@@ -38,4 +38,8 @@ internal sealed class SharedChecklistCacheEntry
     public DateTime UpdatedAt { get; set; }
 
     public string OwnerLogin { get; set; } = string.Empty;
+
+    public bool IncludeProfile { get; set; }
+
+    public string? ProfileSnapshotJson { get; set; }
 }

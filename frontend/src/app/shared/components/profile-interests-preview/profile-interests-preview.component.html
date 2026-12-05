@@ -1,0 +1,29 @@
+<section
+  class="profile-preview"
+  [class.profile-preview--print]="printMode()"
+  [attr.aria-label]="section().title"
+  data-testid="profile-interests-preview"
+>
+  <header class="profile-preview__header">
+    <h3 class="profile-preview__title" [attr.title]="section().title">
+      {{ section().title }}
+    </h3>
+    @if (section().capturedAtLabel && section().capturedAtValue) {
+      <p
+        class="profile-preview__meta"
+        [attr.title]="section().capturedAtLabel + ': ' + section().capturedAtValue"
+      >
+        {{ section().capturedAtLabel }}: {{ section().capturedAtValue }}
+      </p>
+    }
+  </header>
+
+  <dl class="profile-preview__list">
+    @for (field of section().fields; track field.label) {
+      <div class="profile-preview__row">
+        <dt class="profile-preview__term" [attr.title]="field.label">{{ field.label }}</dt>
+        <dd class="profile-preview__value" [attr.title]="field.value">{{ field.value }}</dd>
+      </div>
+    }
+  </dl>
+</section>

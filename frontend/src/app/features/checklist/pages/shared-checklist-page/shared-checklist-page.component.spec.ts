@@ -85,9 +85,12 @@ describe('SharedChecklistPageComponent', () => {
     expect(fixture.componentInstance['owner']()).toBe('user.kink');
     expect(fixture.componentInstance['previewTexts']()?.owner).toBe('user.kink');
     expect(fixture.nativeElement.querySelector('[data-testid="shared-owner-card"]')).toBeNull();
-    expect(fixture.nativeElement.querySelector('[data-testid="preview-owner"]')?.textContent).toContain(
-      'user.kink',
-    );
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="profile-interests-preview"]'),
+    ).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="preview-owner"]')?.textContent,
+    ).toContain('user.kink');
     expect(fixture.nativeElement.querySelector('[data-action="back"]')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Backup');
     expect(fixture.componentInstance['styleStepExpanded']()).toBe(false);
@@ -134,5 +137,46 @@ describe('SharedChecklistPageComponent', () => {
     const invalidFixture = TestBed.createComponent(SharedChecklistPageComponent);
     invalidFixture.detectChanges();
     expect(invalidFixture.componentInstance['status']()).toBe('not_found');
+  });
+
+  it('should render profile interests section after checklist when profile is present without showing include toggle', () => {
+    fixture.detectChanges();
+
+    const req = httpMock.expectOne(
+      '/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111',
+    );
+    req.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '1.0.0',
+        language: 'pt-BR',
+        answersJson: '{"item_rope":{"primaryScale":"enjoy"}}',
+        completedAtUtc: '2026-11-28T12:00:00.000Z',
+        updatedAt: '2026-11-28T12:00:00.000Z',
+        owner: 'Luna',
+        profile: {
+          displayName: 'Luna',
+          roles: ['top'],
+          painTolerance: 'medium',
+          theoreticalExperience: '0_3',
+          theoreticalExperienceYears: null,
+          practicalExperience: 'none',
+          practicalExperienceYears: null,
+          relationshipTypes: [{ kind: 'monogamy', customText: null }],
+          locations: [{ kind: 'private', customText: null }],
+          interestCategories: [{ kind: 'bondage', customText: null }],
+          capturedAtUtc: '2026-12-05T12:00:00.000Z',
+        },
+      },
+    });
+    fixture.detectChanges();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const profilePreview = hostEl.querySelector('[data-testid="profile-interests-preview"]');
+    expect(profilePreview).not.toBeNull();
+    expect(profilePreview?.textContent).toContain('Luna');
+    expect(hostEl.querySelector('[data-testid="share-include-profile-toggle"]')).toBeNull();
+    expect(fixture.componentInstance['previewTexts']()?.profileSection?.fields.length).toBe(8);
   });
 });

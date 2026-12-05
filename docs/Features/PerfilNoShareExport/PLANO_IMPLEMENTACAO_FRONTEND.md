@@ -4,7 +4,7 @@
 **Documento:** Plano técnico Frontend — ondas PX-F0–PX-F4, arquivos-alvo e testes  
 **Versão:** 1.0  
 **Data:** 5 de Dezembro de 2026  
-**Status:** Documentação pronta; implementação pendente  
+**Status:** PX-F0..PX-F4 implementados e verificados (`check:i18n`, `tsc`, `test:ci`, `build:prod`)  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Plano Backend Vinculado:** [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
 **Checklist:** [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)  

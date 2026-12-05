@@ -4,7 +4,7 @@
 **Documento:** Índice dos planos técnicos (Backend / Frontend)  
 **Versão:** 1.0  
 **Data:** 5 de Dezembro de 2026  
-**Status:** Documentação pronta; implementação pendente  
+**Status:** PX-B0..PX-F4 implementados; INT (smoke E2E + arquivar `Feito/`) pendente  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
 ---

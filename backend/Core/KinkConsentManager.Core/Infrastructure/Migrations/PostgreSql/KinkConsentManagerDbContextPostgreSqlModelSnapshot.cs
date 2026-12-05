@@ -154,6 +154,11 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                     b.Property<DateTime?>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IncludeProfile")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -166,6 +171,10 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
 
                     b.Property<DateTime?>("LastAccessedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ProfileSnapshot")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("ProfileSnapshotJson");
 
                     b.Property<DateTime?>("RevokedAtUtc")
                         .HasColumnType("timestamp with time zone");

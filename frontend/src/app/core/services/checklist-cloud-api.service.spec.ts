@@ -140,6 +140,30 @@ describe('ChecklistCloudApiService', () => {
     expect(result).toEqual(share);
   });
 
+  it('should include includeProfile flag in generateShareToken body when specified', () => {
+    const share = {
+      shareToken: '11111111-1111-4111-8111-111111111111',
+      isShareEnabled: true,
+      sharedAtUtc: '2026-11-28T12:00:00.000Z',
+      status: 'Completed' as const,
+      label: '2026-12-05 12:00 UTC',
+      expiresAtUtc: null,
+      canEditShareMetadata: false,
+      includeProfile: true,
+    };
+
+    let result: typeof share | undefined;
+    service.generateShareToken(false, { includeProfile: true }).subscribe((res) => {
+      result = res as typeof share;
+    });
+
+    const req = httpMock.expectOne('https://api.example.test/api/v1/checklists/current/share');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ regenerate: false, includeProfile: true });
+    req.flush({ isSuccess: true, statusCode: 200, data: share });
+    expect(result).toEqual(share);
+  });
+
   it('should update share metadata via PATCH /api/v1/checklists/current/share', () => {
     const share = {
       shareToken: '11111111-1111-4111-8111-111111111111',
@@ -152,11 +176,9 @@ describe('ChecklistCloudApiService', () => {
     };
 
     let result: typeof share | undefined;
-    service
-      .updateShareMetadata({ label: 'Partner A', expiresPreset: '30' })
-      .subscribe((res) => {
-        result = res as typeof share;
-      });
+    service.updateShareMetadata({ label: 'Partner A', expiresPreset: '30' }).subscribe((res) => {
+      result = res as typeof share;
+    });
 
     const req = httpMock.expectOne('https://api.example.test/api/v1/checklists/current/share');
     expect(req.request.method).toBe('PATCH');

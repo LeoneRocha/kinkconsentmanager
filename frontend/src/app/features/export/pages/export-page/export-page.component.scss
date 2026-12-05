@@ -88,6 +88,35 @@
     gap: 0.5rem;
   }
 
+  &__profile-optin {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.8rem 1rem;
+    @include m.card-surface;
+  }
+
+  &__profile-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.925rem;
+    font-weight: 600;
+    color: v.$text-primary;
+    cursor: pointer;
+
+    input[type='checkbox'] {
+      margin: 0;
+    }
+  }
+
+  &__profile-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
   &__step-section {
     display: flex;
     flex-direction: column;

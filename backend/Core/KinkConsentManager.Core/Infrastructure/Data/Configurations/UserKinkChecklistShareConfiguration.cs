@@ -1,5 +1,8 @@
+using System.Text.Json;
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace KinkConsentManager.Core.Infrastructure.Data.Configurations;
@@ -22,6 +25,28 @@ public sealed class UserKinkChecklistShareConfiguration : IEntityTypeConfigurati
         entity.Property(s => s.RevokedAtUtc);
         entity.Property(s => s.ExpiresAtUtc);
         entity.Property(s => s.LastAccessedAtUtc);
+        entity.Property(s => s.IncludeProfile).IsRequired().HasDefaultValue(false);
+        entity.Property(s => s.ProfileSnapshot)
+            .HasColumnName("ProfileSnapshotJson")
+            .HasColumnType("jsonb")
+            .IsRequired(false)
+            .HasConversion(
+                v => v == null ? null : JsonSerializer.Serialize(v, ProfileMetadataJsonOptions.Default),
+                v => string.IsNullOrWhiteSpace(v)
+                    ? null
+                    : JsonSerializer.Deserialize<SharedProfileSnapshot>(v, ProfileMetadataJsonOptions.Default),
+                new ValueComparer<SharedProfileSnapshot?>(
+                    (l, r) =>
+                        (l == null && r == null)
+                        || (l != null && r != null
+                            && JsonSerializer.Serialize(l, ProfileMetadataJsonOptions.Default)
+                               == JsonSerializer.Serialize(r, ProfileMetadataJsonOptions.Default)),
+                    v => v == null ? 0 : JsonSerializer.Serialize(v, ProfileMetadataJsonOptions.Default).GetHashCode(StringComparison.Ordinal),
+                    v => v == null
+                        ? null
+                        : JsonSerializer.Deserialize<SharedProfileSnapshot>(
+                            JsonSerializer.Serialize(v, ProfileMetadataJsonOptions.Default),
+                            ProfileMetadataJsonOptions.Default)));
         entity.Property(s => s.CreatedAt).IsRequired();
         entity.Property(s => s.UpdatedAt).IsRequired();
         entity.Property(s => s.IsActive).IsRequired().HasDefaultValue(true);

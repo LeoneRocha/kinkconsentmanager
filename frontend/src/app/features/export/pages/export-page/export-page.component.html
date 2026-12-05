@@ -108,6 +108,43 @@
       />
     </div>
 
+    @if (isAuthenticated()) {
+      <div class="export-page__profile-optin" data-section="export-include-profile">
+        <label class="export-page__profile-toggle" [attr.title]="t('exportIncludeProfileLabel')">
+          <input
+            type="checkbox"
+            [checked]="includeProfileInExport()"
+            [disabled]="!hasProfile() || busyFormat() !== null"
+            data-testid="export-include-profile-toggle"
+            [attr.title]="t('exportIncludeProfileLabel')"
+            (change)="onToggleIncludeProfileInExport($any($event.target).checked)"
+          />
+          <span>{{ t('exportIncludeProfileLabel') }}</span>
+        </label>
+        @if (hasProfile()) {
+          <p class="export-page__step-hint" [attr.title]="t('exportIncludeProfileHint')">
+            {{ t('exportIncludeProfileHint') }}
+          </p>
+        } @else {
+          <div class="export-page__profile-cta-row">
+            <p class="export-page__step-hint" [attr.title]="t('exportIncludeProfileNoProfileHint')">
+              {{ t('exportIncludeProfileNoProfileHint') }}
+            </p>
+            <button
+              mat-stroked-button
+              type="button"
+              data-testid="export-go-to-profile-btn"
+              [attr.title]="t('exportIncludeProfileGoToProfile')"
+              [attr.aria-label]="t('exportIncludeProfileGoToProfile')"
+              (click)="onGoToProfile()"
+            >
+              {{ t('exportIncludeProfileGoToProfile') }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+
     <app-export-actions-toolbar
       [busyFormat]="busyFormat()"
       [hasSchema]="hasSchema()"
@@ -200,6 +237,8 @@
       [canEditShareMetadata]="canEditShareMetadata()"
       [shareLabel]="shareLabel()"
       [shareExpiresAtUtc]="shareExpiresAtUtc()"
+      [hasProfile]="hasProfile()"
+      [shareIncludeProfile]="shareIncludeProfile()"
       [sectionLabel]="t('exportStep4Title')"
       [sectionHint]="t('exportStep4Hint')"
       [requiresAuthHint]="t('shareRequiresAuthHint')"
@@ -223,6 +262,14 @@
       [expires90Label]="t('shareExpires90')"
       [expiresCustomLabel]="t('shareExpiresCustom')"
       [saveMetadataLabel]="t('shareSaveMetadata')"
+      [includeProfileLabel]="t('shareIncludeProfileLabel')"
+      [includeProfileHint]="t('shareIncludeProfileHint')"
+      [includeProfileNoProfileHint]="t('exportIncludeProfileNoProfileHint')"
+      [includeProfileActiveBadge]="t('shareIncludeProfileActiveBadge')"
+      [includeProfileExcludedBadge]="t('shareIncludeProfileExcludedBadge')"
+      [includeProfileSnapshotHint]="t('shareIncludeProfileSnapshotHint')"
+      [goToProfileLabel]="t('exportIncludeProfileGoToProfile')"
+      [updateIncludeProfileLabel]="t('shareUpdateIncludeProfileButton')"
       (generateShare)="onGenerateShare($event)"
       (regenerateShare)="onRegenerateShare($event)"
       (revokeShare)="onRevokeShare()"
@@ -231,6 +278,8 @@
       (openPreview)="onOpenSharePreview()"
       (savePendingFirst)="onSavePendingBeforeShare()"
       (saveShareMetadata)="onSaveShareMetadata($event)"
+      (updateIncludeProfile)="onUpdateShareIncludeProfile($event)"
+      (goToProfile)="onGoToProfile()"
     />
   </section>
 
@@ -289,6 +338,9 @@
               [layout]="selectedLayout"
               [printMode]="false"
             />
+            @if (exportProfileSection(); as profileSection) {
+              <app-profile-interests-preview [section]="profileSection" [printMode]="false" />
+            }
           </div>
         </section>
 
@@ -305,6 +357,9 @@
               [layout]="selectedLayout"
               [printMode]="true"
             />
+            @if (exportProfileSection(); as profileSection) {
+              <app-profile-interests-preview [section]="profileSection" [printMode]="true" />
+            }
           </div>
         </div>
       } @else {

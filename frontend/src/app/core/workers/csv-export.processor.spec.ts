@@ -170,4 +170,36 @@ describe('csv-export.processor', () => {
     expect(output).toContain('Prática / Item,Giving,Receiving');
     expect(output).toContain('Rope Bondage,Enjoy,Not applicable');
   });
+
+  it('should append profile section after checklist rows when profileSection is present', () => {
+    const output = buildCsvContentFromRows(MOCK_ROWS, {
+      schema: MOCK_SCHEMA,
+      texts: {
+        ...MOCK_TEXTS,
+        profileSection: {
+          title: 'Profile interests',
+          sheetName: 'Profile',
+          fieldHeader: 'Field',
+          valueHeader: 'Preference',
+          fields: [
+            { label: 'Display name', value: 'Luna' },
+            { label: 'Roles', value: 'Top' },
+          ],
+        },
+      },
+      layout: 'modern',
+      labels: {
+        itemHeader: 'Practice / Item',
+        valueHeader: 'Response',
+        legendTitle: 'Scale Legend',
+      },
+    });
+
+    const checklistIdx = output.indexOf('Collar Protocol');
+    const profileIdx = output.indexOf('Profile interests');
+    expect(checklistIdx).toBeGreaterThan(-1);
+    expect(profileIdx).toBeGreaterThan(checklistIdx);
+    expect(output).toContain('Field,Preference');
+    expect(output).toContain('Display name,Luna');
+  });
 });

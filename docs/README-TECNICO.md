@@ -122,7 +122,7 @@ Contratos:
 1. `api/v1/auth`: `register`, `login`, `activate`, `activate/resend`, `password/forgot`, `password/reset`, `refresh`, `logout`, `me`.
 2. `api/v1/profile` (autenticado): `GET` / `PUT` — perfil opcional (`UserKinkProfiles`); 404 até o primeiro save.
 3. `api/v1/checklists` (autenticado): `GET` / `PUT` / `DELETE current`. Corpo `AnswersJson` em Zstd + AES-GCM.
-4. Share (F0): links em `UserKinkChecklistShares` (limite free = 1 no service); `POST` / `DELETE api/v1/checklists/current/share` e `GET api/v1/shared-checklists/{token}`.
+4. Share (F0 + perfil opt-in): links em `UserKinkChecklistShares` (limite free = 1 no service); `POST` / `DELETE api/v1/checklists/current/share` com `includeProfile`; `GET api/v1/shared-checklists/{token}` pode devolver `profile` (snapshot Zero-PII) ou `null`.
 
 Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 
@@ -146,6 +146,7 @@ Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS
 | Salvamento on-line | [plano](./Features/Feito/SalvamentoOnline/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/Feito/SalvamentoOnline/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Ativação e senha | [plano backend](./Features/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_BACKEND.md) · [plano frontend](./Features/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/AtivacaoContaERecuperacaoSenha/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Perfil do usuário | [levantamento](./Features/PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [BE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_BACKEND.md) · [FE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Perfil no share/export | [levantamento](./Features/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [BE](./Features/PerfilNoShareExport/PLANO_IMPLEMENTACAO_BACKEND.md) · [FE](./Features/PerfilNoShareExport/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Cobertura e code smells | [Diretrizes Jest](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) · [code smells](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md) |
 | Pacotes frontend | [guia](./Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md) · [homologado 2026-11-29](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) |
 | Pacotes backend | [guia](./Backend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManager.md) · [travas](./Backend/UpdatePackages/TravasTecnologicas-Conflitos-BreakingChanges.md) · [homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |

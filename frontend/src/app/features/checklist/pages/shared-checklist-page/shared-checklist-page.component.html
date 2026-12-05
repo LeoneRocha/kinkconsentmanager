@@ -247,6 +247,9 @@
               [layout]="selectedLayout()"
               [printMode]="false"
             />
+            @if (sharedProfileSection(); as profileSection) {
+              <app-profile-interests-preview [section]="profileSection" [printMode]="false" />
+            }
           </div>
         </section>
 
@@ -264,6 +267,9 @@
               [layout]="selectedLayout()"
               [printMode]="true"
             />
+            @if (sharedProfileSection(); as profileSection) {
+              <app-profile-interests-preview [section]="profileSection" [printMode]="true" />
+            }
           </div>
         </div>
       }

@@ -1,0 +1,312 @@
+using System.Globalization;
+using System.Text.Json;
+using FluentValidation;
+using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Models;
+using KinkConsentManager.Core.Domain.Validators.Checklists;
+using KinkConsentManager.Core.Infrastructure.Caching;
+using KinkConsentManager.Core.Infrastructure.Data;
+using KinkConsentManager.Core.Infrastructure.Schemas;
+using KinkConsentManager.Core.Service.API.DI;
+using KinkConsentManager.Core.Service.Localization;
+using KinkConsentManager.Core.Service.Services;
+using KinkConsentManager.Core.Tests.Infrastructure;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using Moq;
+using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Domain.Helpers.Security;
+using SmartCoreHub.Core.SDK.Domain.Interfaces;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
+
+namespace KinkConsentManager.Core.Tests.Service;
+
+[TestFixture]
+public sealed class UserKinkChecklistShareProfileTests
+{
+    private ServiceProvider _serviceProvider = null!;
+    private Mock<IUserKinkChecklistRepository> _checklistRepoMock = null!;
+    private Mock<IUserKinkChecklistShareRepository> _shareRepoMock = null!;
+    private Mock<IUserKinkProfileRepository> _profileRepoMock = null!;
+    private Mock<IChecklistPlanLimitService> _planLimitMock = null!;
+    private Mock<IChecklistSharePlanLimitService> _shareLimitMock = null!;
+    private ISharedChecklistCacheService _realShareCache = null!;
+    private IChecklistPayloadProtector _payloadProtector = null!;
+    private IChecklistSchemaCatalog _schemaCatalog = null!;
+    private UserKinkChecklistService _sut = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _checklistRepoMock = new Mock<IUserKinkChecklistRepository>();
+        _shareRepoMock = new Mock<IUserKinkChecklistShareRepository>();
+        _profileRepoMock = new Mock<IUserKinkProfileRepository>();
+        _planLimitMock = new Mock<IChecklistPlanLimitService>();
+        _shareLimitMock = new Mock<IChecklistSharePlanLimitService>();
+
+        _shareLimitMock
+            .Setup(s => s.CanEditShareMetadataAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+        _shareLimitMock
+            .Setup(s => s.EvaluateCreateShareAsync(It.IsAny<long>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChecklistSharePlanLimitResult(true, false, 1, 0, Array.Empty<FluentValidation.Results.ValidationFailure>()));
+
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["SecuritySettings:CryptoType"] = "AesGcm",
+                ["SecuritySettings:AesGcmSettings:Key"] = AesKeyGeneratorHelper.GenerateKey(),
+                ["ChecklistProtection:EnableCompress"] = "true",
+                ["ChecklistProtection:EnableCryptography"] = "true",
+                ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
+                ["ChecklistProtection:CompressionAlgorithm"] = "Zstd"
+            })
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddSingleton<IAppLogger>(_ => new Mock<IAppLogger>().Object);
+        services.AddLogging();
+        services.AddSmartCoreHubFunctionalMessages(
+            options =>
+            {
+                options.DefaultCulture = new CultureInfo("en-US");
+                options.SupportedCultures = [new CultureInfo("en-US"), new CultureInfo("pt-BR"), new CultureInfo("es-ES")];
+            },
+            typeof(KinkConsentManagerDbContext).Assembly,
+            "KinkConsentManager.Core.Infrastructure.Localization.Resources");
+        services.AddScoped<IValidationMessageService, ValidationMessageService>();
+        services.AddScoped<IErrorGetLocalizationService>(sp =>
+            (ValidationMessageService)sp.GetRequiredService<IValidationMessageService>());
+        services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
+        services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
+        services.AddValidatorsFromAssemblyContaining<UpsertUserKinkChecklistRequestValidator>();
+        services.AddChecklistPayloadProtection(configuration);
+
+        _serviceProvider = services.BuildServiceProvider();
+        _payloadProtector = _serviceProvider.GetRequiredService<IChecklistPayloadProtector>();
+        _schemaCatalog = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>();
+        _realShareCache = new SharedChecklistCacheService(
+            new TestCacheService(),
+            Options.Create(new ChecklistSharingCacheOptions
+            {
+                Enabled = true,
+                ExpirationMinutes = 15
+            }));
+
+        _sut = new UserKinkChecklistService(
+            new UserKinkChecklistPersistenceDependencies(
+                _checklistRepoMock.Object,
+                _shareRepoMock.Object,
+                _realShareCache,
+                _profileRepoMock.Object),
+            new UserKinkChecklistPolicyDependencies(
+                _payloadProtector,
+                _serviceProvider.GetRequiredService<IChecklistCompletionService>(),
+                _planLimitMock.Object,
+                _shareLimitMock.Object),
+            new UserKinkChecklistValidationDependencies(
+                _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
+                _serviceProvider.GetRequiredService<IValidator<GenerateChecklistShareRequestDto>>(),
+                _serviceProvider.GetRequiredService<IValidator<UpdateChecklistShareMetadataRequestDto>>(),
+                _serviceProvider.GetRequiredService<IValidationMessageService>(),
+                _serviceProvider.GetRequiredService<IErrorGetLocalizationService>()),
+            new Mock<IAppLogger>().Object);
+    }
+
+    [TearDown]
+    public void TearDown() => _serviceProvider.Dispose();
+
+    [Test]
+    public async Task GenerateShareTokenAsync_WhenIncludeProfileTrueWithoutProfile_ShouldReturn422AndNotCreateShare()
+    {
+        var checklist = CreateCompletedChecklist(10);
+        _checklistRepoMock
+            .Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(checklist);
+        _shareRepoMock
+            .Setup(r => r.GetActiveByChecklistIdAsync(checklist.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare?)null);
+        _profileRepoMock
+            .Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile?)null);
+
+        var response = await _sut.GenerateShareTokenAsync(
+            10,
+            new GenerateChecklistShareRequestDto(Regenerate: false, IncludeProfile: true));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.StatusCode.Should().Be(422);
+            response.MessageKey.Should().Be(ProfileMessageKeys.ProfileRequiredForShareInclude);
+        }
+
+        _shareRepoMock.Verify(
+            r => r.AddAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task GenerateShareTokenAsync_WhenIncludeProfileFalse_ShouldNotReadProfileAndLeaveSnapshotNull()
+    {
+        var checklist = CreateCompletedChecklist(10);
+        UserKinkChecklistShare? savedShare = null;
+
+        _checklistRepoMock
+            .Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(checklist);
+        _shareRepoMock
+            .Setup(r => r.GetActiveByChecklistIdAsync(checklist.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare?)null);
+        _shareRepoMock
+            .Setup(r => r.CountActiveByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        _shareRepoMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
+            .Callback<UserKinkChecklistShare, CancellationToken>((s, _) => savedShare = s)
+            .ReturnsAsync((UserKinkChecklistShare s, CancellationToken _) => s);
+
+        var response = await _sut.GenerateShareTokenAsync(
+            10,
+            new GenerateChecklistShareRequestDto(Regenerate: false, IncludeProfile: false));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.IncludeProfile.Should().BeFalse();
+            savedShare.Should().NotBeNull();
+            savedShare!.IncludeProfile.Should().BeFalse();
+            savedShare.ProfileSnapshot.Should().BeNull();
+        }
+
+        _profileRepoMock.Verify(
+            r => r.GetByUserKinkIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task GenerateAndGetShared_WhenIncludeProfileTrue_ShouldPersistAndCacheZeroPiiSnapshot()
+    {
+        var checklist = CreateCompletedChecklist(10);
+        var profile = CreateProfile(10, "LunaSafe");
+        UserKinkChecklistShare? savedShare = null;
+
+        _checklistRepoMock
+            .Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(checklist);
+        _shareRepoMock
+            .Setup(r => r.GetActiveByChecklistIdAsync(checklist.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkChecklistShare?)null);
+        _shareRepoMock
+            .Setup(r => r.CountActiveByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        _profileRepoMock
+            .Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(profile);
+        _shareRepoMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()))
+            .Callback<UserKinkChecklistShare, CancellationToken>((s, _) => savedShare = s)
+            .ReturnsAsync((UserKinkChecklistShare s, CancellationToken _) => s);
+
+        var genRes = await _sut.GenerateShareTokenAsync(
+            10,
+            new GenerateChecklistShareRequestDto(Regenerate: false, IncludeProfile: true));
+
+        genRes.Success.Should().BeTrue();
+        genRes.Data!.IncludeProfile.Should().BeTrue();
+        savedShare!.IncludeProfile.Should().BeTrue();
+        savedShare.ProfileSnapshot.Should().NotBeNull();
+        savedShare.ProfileSnapshot!.DisplayName.Should().Be("LunaSafe");
+
+        _shareRepoMock
+            .Setup(r => r.GetActiveWithChecklistByTokenAsync(savedShare.ShareToken, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((savedShare, checklist));
+
+        // 1a chamada (DB -> grava no cache) e 2a chamada (cache hit preservando snapshot)
+        var firstPublic = await _sut.GetSharedByTokenAsync(savedShare.ShareToken);
+        var secondPublic = await _sut.GetSharedByTokenAsync(savedShare.ShareToken);
+
+        using (Assert.EnterMultipleScope())
+        {
+            firstPublic.Success.Should().BeTrue();
+            firstPublic.Data!.Owner.Should().Be("LunaSafe");
+            firstPublic.Data.Profile.Should().NotBeNull();
+            firstPublic.Data.Profile!.DisplayName.Should().Be("LunaSafe");
+            firstPublic.Data.Profile.Roles.Should().BeEquivalentTo(["top", "switch"]);
+            firstPublic.Data.Profile.PainTolerance.Should().Be(ProfilePainTolerance.Medium);
+            secondPublic.Success.Should().BeTrue();
+            secondPublic.Data!.Profile.Should().NotBeNull();
+            secondPublic.Data.Profile!.DisplayName.Should().Be("LunaSafe");
+        }
+
+        _shareRepoMock.Verify(
+            r => r.GetActiveWithChecklistByTokenAsync(savedShare.ShareToken, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    private UserKinkCheclist CreateCompletedChecklist(long userKinkId)
+    {
+        var schema = _schemaCatalog.GetSchema("1.0.0")!;
+        var map = new Dictionary<string, object>(StringComparer.Ordinal);
+        foreach (var item in schema.Items)
+        {
+            map[item.Id] = item.Type switch
+            {
+                "scale_matrix" => new { primaryScale = "enjoy" },
+                "single_choice" => new { selectedOption = "opt_sw_traffic_light" },
+                "multiple_choice" => new { selectedOptions = new[] { "opt_a" } },
+                "restricted_text" => new { customText = "Safe" },
+                _ => new { primaryScale = "not_applicable" }
+            };
+        }
+
+        var protectedAnswers = _payloadProtector.Protect(JsonSerializer.Serialize(map));
+        var owner = new UserKink { Id = userKinkId, IsActive = true, PasswordHash = "hash" };
+        owner.SetLogin($"login_{userKinkId}");
+
+        return new UserKinkCheclist
+        {
+            Id = 500,
+            UserKinkId = userKinkId,
+            SchemaVersion = "1.0.0",
+            Language = "pt-BR",
+            AnswersJson = protectedAnswers,
+            ClientUpdatedAtUtc = DateTime.UtcNow,
+            Version = 1,
+            Status = ChecklistCompletionStatus.Completed,
+            CompletedAtUtc = DateTime.UtcNow,
+            IsActive = true,
+            IsCurrent = true,
+            UserKink = owner
+        };
+    }
+
+    private static UserKinkProfile CreateProfile(long userKinkId, string displayName) =>
+        new()
+        {
+            Id = 99,
+            UserKinkId = userKinkId,
+            DisplayName = displayName,
+            IsActive = true,
+            Metadata = new UserKinkProfileMetadata
+            {
+                Roles = ["top", "switch"],
+                PainTolerance = ProfilePainTolerance.Medium,
+                TheoreticalExperience = ProfileExperienceLevel.Years0To3,
+                PracticalExperience = ProfileExperienceLevel.Custom,
+                PracticalExperienceYears = 4,
+                RelationshipTypes = [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Monogamy }],
+                Locations = [new ProfileLocation { Kind = ProfileLocationKind.Private }],
+                InterestCategories = [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }]
+            }
+        };
+}

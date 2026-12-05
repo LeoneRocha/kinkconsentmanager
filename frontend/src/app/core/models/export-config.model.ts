@@ -30,6 +30,21 @@ export interface ResolvedRolePairLabels {
   readonly secondary?: string;
 }
 
+export interface ResolvedProfileExportField {
+  readonly label: string;
+  readonly value: string;
+}
+
+export interface ResolvedProfileExportSection {
+  readonly title: string;
+  readonly sheetName: string;
+  readonly fieldHeader: string;
+  readonly valueHeader: string;
+  readonly capturedAtLabel?: string;
+  readonly capturedAtValue?: string;
+  readonly fields: readonly ResolvedProfileExportField[];
+}
+
 export interface ResolvedPreviewTexts {
   readonly title: string;
   readonly schemaVersionLabel: string;
@@ -51,6 +66,7 @@ export interface ResolvedPreviewTexts {
   >;
   readonly items: Readonly<Record<string, { readonly label: string; readonly tooltip?: string }>>;
   readonly options: Readonly<Record<string, string>>;
+  readonly profileSection?: ResolvedProfileExportSection | null;
 }
 
 export interface BuildResolvedPreviewTextsOptions {

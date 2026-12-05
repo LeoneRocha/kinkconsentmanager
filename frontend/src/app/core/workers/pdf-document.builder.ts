@@ -4,6 +4,7 @@ import {
   ExportSummaryLayout,
   FlattenedChecklistRow,
   ResolvedPreviewTexts,
+  ResolvedProfileExportSection,
 } from '../models';
 import { buildClassicPdfDocumentDefinition } from './pdf-classic-layout.builder';
 
@@ -27,10 +28,76 @@ export function buildPdfDocumentDefinition(
   texts: ResolvedPreviewTexts,
   layout: ExportSummaryLayout = 'modern',
 ): TDocumentDefinitions {
-  if (layout === 'classic') {
-    return buildClassicPdfDocumentDefinition(schema, rows, texts);
+  const definition =
+    layout === 'classic'
+      ? buildClassicPdfDocumentDefinition(schema, rows, texts)
+      : buildModernPdfDocumentDefinition(schema, rows, texts);
+
+  if (texts.profileSection && Array.isArray(definition.content)) {
+    appendPdfProfilePage(definition.content, texts.profileSection);
   }
-  return buildModernPdfDocumentDefinition(schema, rows, texts);
+
+  return definition;
+}
+
+function appendPdfProfilePage(content: Content[], profile: ResolvedProfileExportSection): void {
+  const pageStack: Content[] = [
+    {
+      text: profile.title,
+      fontSize: 15,
+      bold: true,
+      color: '#0F172A',
+      margin: [0, 0, 0, 4],
+    },
+  ];
+
+  if (profile.capturedAtLabel && profile.capturedAtValue) {
+    pageStack.push({
+      text: `${profile.capturedAtLabel}: ${profile.capturedAtValue}`,
+      fontSize: 8.5,
+      color: '#475569',
+      margin: [0, 0, 0, 8],
+    });
+  }
+
+  const body: TableCell[][] = [
+    [
+      {
+        text: profile.fieldHeader,
+        bold: true,
+        fontSize: 8.5,
+        color: '#475569',
+        fillColor: '#F8FAFC',
+      },
+      {
+        text: profile.valueHeader,
+        bold: true,
+        fontSize: 8.5,
+        color: '#475569',
+        fillColor: '#F8FAFC',
+      },
+    ],
+    ...profile.fields.map((field) => [
+      { text: field.label, bold: true, fontSize: 9.5, color: '#0F172A' },
+      { text: field.value, fontSize: 9.5, color: '#0F172A' },
+    ]),
+  ];
+
+  pageStack.push({
+    table: {
+      widths: ['36%', '64%'],
+      headerRows: 1,
+      keepWithHeaderRows: 1,
+      dontBreakRows: true,
+      body,
+    },
+    layout: createTableLayout(),
+  });
+
+  content.push({
+    stack: pageStack,
+    pageBreak: 'before',
+  });
 }
 
 /** Atribuição "preenchido por" — `texts.owner` já chega como DisplayName/Nick. */

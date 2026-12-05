@@ -121,4 +121,45 @@ describe('pdf-export.processor', () => {
       ),
     ).rejects.toThrow('pdfmake getBuffer API is unavailable inside worker.');
   });
+
+  it('should append a separate page with pageBreak=before when profileSection is provided', async () => {
+    const capturedDefs: TDocumentDefinitions[] = [];
+    const loaderMock: jest.MockedFunction<WorkerPdfLoaderFn> = jest.fn(async () => ({
+      createPdf: (docDef: TDocumentDefinitions) => {
+        capturedDefs.push(docDef);
+        return { getBuffer: async () => new Uint8Array([1, 2, 3]) };
+      },
+    }));
+
+    await processPdfExportPayload(
+      {
+        task: 'export_pdf',
+        requestId: 'pdf-profile',
+        schema: MOCK_SCHEMA,
+        rows: MOCK_ROWS,
+        texts: {
+          ...MOCK_TEXTS,
+          profileSection: {
+            title: 'Profile interests',
+            sheetName: 'Profile',
+            fieldHeader: 'Field',
+            valueHeader: 'Preference',
+            fields: [
+              { label: 'Display name', value: 'Luna' },
+              { label: 'Roles', value: 'Top' },
+            ],
+          },
+        },
+        layout: 'modern',
+      },
+      undefined,
+      loaderMock,
+    );
+
+    const content = capturedDefs[0].content as Array<Record<string, unknown>>;
+    const lastBlock = content[content.length - 1];
+    expect(lastBlock['pageBreak']).toBe('before');
+    expect(JSON.stringify(lastBlock)).toContain('Profile interests');
+    expect(JSON.stringify(lastBlock)).toContain('Luna');
+  });
 });

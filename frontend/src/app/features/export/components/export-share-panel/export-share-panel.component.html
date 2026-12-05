@@ -70,6 +70,45 @@
         }
       </div>
     }
+    @if (includeProfileLabel()) {
+      <div class="export-share__profile-optin" data-section="share-include-profile">
+        <label class="export-share__toggle-row" [attr.title]="includeProfileLabel()">
+          <input
+            type="checkbox"
+            [disabled]="!hasProfile() || isBusy()"
+            [checked]="draftIncludeProfile()"
+            (change)="draftIncludeProfile.set($any($event.target).checked)"
+            data-testid="share-include-profile-toggle"
+            [attr.title]="includeProfileLabel()"
+          />
+          <span>{{ includeProfileLabel() }}</span>
+        </label>
+        @if (hasProfile()) {
+          <p class="export-share__layout-hint" [attr.title]="includeProfileHint()">
+            {{ includeProfileHint() }}
+          </p>
+        } @else {
+          <div class="export-share__no-profile">
+            <p class="export-share__layout-hint" [attr.title]="includeProfileNoProfileHint()">
+              {{ includeProfileNoProfileHint() }}
+            </p>
+            @if (goToProfileLabel()) {
+              <button
+                mat-stroked-button
+                type="button"
+                class="export-share__btn"
+                data-action="go-to-profile"
+                [attr.title]="goToProfileLabel()"
+                [attr.aria-label]="goToProfileLabel()"
+                (click)="onGoToProfileClick()"
+              >
+                {{ goToProfileLabel() }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
     <div class="export-share__actions">
       <button
         mat-flat-button
@@ -142,6 +181,61 @@
     <p class="export-share__layout-hint" [attr.title]="includeLayoutHint()">
       {{ includeLayoutHint() }}
     </p>
+    @if (includeProfileLabel()) {
+      <div class="export-share__profile-optin" data-section="share-active-profile">
+        <p
+          class="export-share__profile-status"
+          data-testid="share-profile-status-badge"
+          [attr.title]="
+            shareIncludeProfile() ? includeProfileActiveBadge() : includeProfileExcludedBadge()
+          "
+        >
+          {{ shareIncludeProfile() ? includeProfileActiveBadge() : includeProfileExcludedBadge() }}
+        </p>
+        <label class="export-share__toggle-row" [attr.title]="includeProfileLabel()">
+          <input
+            type="checkbox"
+            [disabled]="(!hasProfile() && !draftIncludeProfile()) || isBusy()"
+            [checked]="draftIncludeProfile()"
+            (change)="draftIncludeProfile.set($any($event.target).checked)"
+            data-testid="share-include-profile-toggle"
+            [attr.title]="includeProfileLabel()"
+          />
+          <span>{{ includeProfileLabel() }}</span>
+        </label>
+        <p class="export-share__layout-hint" [attr.title]="includeProfileSnapshotHint()">
+          {{ includeProfileSnapshotHint() }}
+        </p>
+        @if (!hasProfile() && goToProfileLabel()) {
+          <button
+            mat-stroked-button
+            type="button"
+            class="export-share__btn"
+            data-action="go-to-profile"
+            [attr.title]="goToProfileLabel()"
+            [attr.aria-label]="goToProfileLabel()"
+            (click)="onGoToProfileClick()"
+          >
+            {{ goToProfileLabel() }}
+          </button>
+        }
+        @if (canUpdateIncludeProfile() && updateIncludeProfileLabel()) {
+          <div class="export-share__actions">
+            <button
+              mat-flat-button
+              type="button"
+              class="export-share__btn export-share__btn--export export-share__btn--ready"
+              data-action="update-include-profile"
+              [attr.title]="updateIncludeProfileLabel()"
+              [attr.aria-label]="updateIncludeProfileLabel()"
+              (click)="onUpdateIncludeProfileClick()"
+            >
+              <span>{{ updateIncludeProfileLabel() }}</span>
+            </button>
+          </div>
+        }
+      </div>
+    }
     @if (showMetadataEditor()) {
       <div class="export-share__metadata" data-section="share-metadata">
         <p class="export-share__metadata-title" [attr.title]="metadataSectionLabel()">
@@ -208,7 +302,11 @@
             [attr.aria-label]="saveMetadataLabel()"
             (click)="onSaveMetadataClick()"
           >
-            <i class="fa-solid fa-floppy-disk" [attr.title]="saveMetadataLabel()" aria-hidden="true"></i>
+            <i
+              class="fa-solid fa-floppy-disk"
+              [attr.title]="saveMetadataLabel()"
+              aria-hidden="true"
+            ></i>
             <span>{{ saveMetadataLabel() }}</span>
           </button>
         </div>

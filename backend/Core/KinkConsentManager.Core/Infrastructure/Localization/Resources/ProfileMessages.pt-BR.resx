@@ -48,6 +48,7 @@
   <data name="Profile.RelationshipType.Ppe" xml:space="preserve"><value>Troca Parcial de Poder (PPE)</value></data>
   <data name="Profile.RelationshipType.Swing" xml:space="preserve"><value>Swing (troca de casais)</value></data>
   <data name="Profile.RelationshipType.Tpe" xml:space="preserve"><value>Troca de poder (TPE)</value></data>
+  <data name="Profile.RequiredForShareInclude" xml:space="preserve"><value>Preencha e salve seu perfil antes de incluí-lo no link de compartilhamento.</value></data>
   <data name="Profile.Retrieved" xml:space="preserve"><value>Perfil recuperado com sucesso.</value></data>
   <data name="Profile.Saved" xml:space="preserve"><value>Perfil salvo com sucesso.</value></data>
   <data name="Profile.ValidationFailed" xml:space="preserve"><value>Falha na validação do perfil.</value></data>

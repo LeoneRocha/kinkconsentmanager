@@ -107,4 +107,10 @@
   <data name="Checklist.ShareMetadataInvalid" xml:space="preserve">
     <value>Share metadata update is invalid.</value>
   </data>
+  <data name="Checklist.ShareProfileIncluded" xml:space="preserve">
+    <value>Profile interests included in the sharing link.</value>
+  </data>
+  <data name="Checklist.ShareProfileExcluded" xml:space="preserve">
+    <value>Profile interests excluded from the sharing link.</value>
+  </data>
 </root>

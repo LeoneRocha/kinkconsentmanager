@@ -4,7 +4,7 @@
 **Documento:** Plano técnico Backend — ondas PX-B0–PX-B3, arquivos-alvo e testes  
 **Versão:** 1.0  
 **Data:** 5 de Dezembro de 2026  
-**Status:** Documentação pronta; implementação pendente  
+**Status:** PX-B0..PX-B3 implementados e verificados (`dotnet test` Core+API)  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Plano Frontend Vinculado:** [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md)  
 **Checklist:** [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)  

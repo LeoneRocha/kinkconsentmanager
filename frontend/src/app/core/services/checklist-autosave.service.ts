@@ -8,7 +8,11 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { AutosavePersistenceMode, UpdateChecklistShareMetadataRequest } from '../models';
+import {
+  AutosavePersistenceMode,
+  GenerateChecklistShareRequest,
+  UpdateChecklistShareMetadataRequest,
+} from '../models';
 import { AuthService } from './auth.service';
 import { ChecklistCloudAutosaveService } from './checklist-cloud-autosave.service';
 import {
@@ -90,6 +94,7 @@ export class ChecklistAutosaveService {
   readonly shareLabel = this.cloudAutosave.shareLabel;
   readonly shareExpiresAtUtc = this.cloudAutosave.shareExpiresAtUtc;
   readonly canEditShareMetadata = this.cloudAutosave.canEditShareMetadata;
+  readonly shareIncludeProfile = this.cloudAutosave.shareIncludeProfile;
   readonly hasUnsavedChanges = computed<boolean>(
     () => this.computeStateFingerprint() !== this.lastSavedFingerprintSignal(),
   );
@@ -337,7 +342,10 @@ export class ChecklistAutosaveService {
    */
   generateShareToken(
     regenerate = false,
-    options?: Pick<UpdateChecklistShareMetadataRequest, 'expiresPreset' | 'expiresAtUtc'>,
+    options?: Pick<
+      GenerateChecklistShareRequest,
+      'expiresPreset' | 'expiresAtUtc' | 'includeProfile'
+    >,
   ): Promise<boolean> {
     if (!this.isOnlineMode()) {
       return Promise.resolve(false);

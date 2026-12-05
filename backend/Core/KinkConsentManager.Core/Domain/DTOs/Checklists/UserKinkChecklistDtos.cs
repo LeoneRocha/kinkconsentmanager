@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Models;
 
 namespace KinkConsentManager.Core.Domain.DTOs.Checklists;
 
@@ -49,6 +50,7 @@ public sealed record StartNewUserKinkChecklistRequestDto(
 /// <param name="ShareLabel">Rótulo do link ativo (nulo se sem share).</param>
 /// <param name="ShareExpiresAtUtc">Expiração UTC do link ativo (nulo = sem expiração ou sem share).</param>
 /// <param name="CanEditShareMetadata">True quando o plano permite editar Label/Expires (pago).</param>
+/// <param name="ShareIncludeProfile">Indica se o link ativo inclui snapshot público do perfil.</param>
 public sealed record UserKinkChecklistDto(
     long Id,
     string SchemaVersion,
@@ -67,7 +69,8 @@ public sealed record UserKinkChecklistDto(
     bool IsCurrent = true,
     string? ShareLabel = null,
     DateTime? ShareExpiresAtUtc = null,
-    bool CanEditShareMetadata = false);
+    bool CanEditShareMetadata = false,
+    bool ShareIncludeProfile = false);
 
 /// <summary>Requisição para habilitar ou regenerar o token de compartilhamento.</summary>
 /// <param name="Regenerate">Quando true, gera um novo GUID invalidando o token anterior.</param>
@@ -75,10 +78,12 @@ public sealed record UserKinkChecklistDto(
 /// Opcional (só plano pago). Padrão = sem expiração. Valores: <c>none</c> | <c>30</c> | <c>60</c> | <c>90</c> | <c>custom</c>.
 /// </param>
 /// <param name="ExpiresAtUtc">Obrigatório quando <paramref name="ExpiresPreset"/> = <c>custom</c>.</param>
+/// <param name="IncludeProfile">Quando true, grava snapshot Zero-PII do perfil no link de compartilhamento.</param>
 public sealed record GenerateChecklistShareRequestDto(
     bool Regenerate = false,
     string? ExpiresPreset = null,
-    DateTime? ExpiresAtUtc = null);
+    DateTime? ExpiresAtUtc = null,
+    bool IncludeProfile = false);
 
 /// <summary>
 /// Requisição para atualizar apenas rótulo e/ou expiração do link ativo (plano pago).
@@ -101,6 +106,7 @@ public sealed record UpdateChecklistShareMetadataRequestDto(
 /// <param name="Label">Rótulo do link.</param>
 /// <param name="ExpiresAtUtc">Expiração UTC (null = sem expiração).</param>
 /// <param name="CanEditShareMetadata">True quando o plano permite editar Label/Expires.</param>
+/// <param name="IncludeProfile">Indica se o snapshot do perfil está incluído neste link.</param>
 public sealed record ChecklistShareDto(
     Guid ShareToken,
     bool IsShareEnabled,
@@ -108,7 +114,8 @@ public sealed record ChecklistShareDto(
     ChecklistCompletionStatus Status,
     string Label,
     DateTime? ExpiresAtUtc,
-    bool CanEditShareMetadata);
+    bool CanEditShareMetadata,
+    bool IncludeProfile = false);
 
 /// <summary>Valores canônicos de <see cref="UpdateChecklistShareMetadataRequestDto.ExpiresPreset"/>.</summary>
 public static class ChecklistShareExpiresPresets
@@ -138,6 +145,20 @@ public static class ChecklistShareExpiresPresets
         Custom);
 }
 
+/// <summary>Perfil anexado ao checklist compartilhado — sem dados de conta (Zero-PII).</summary>
+public sealed record SharedProfilePublicDto(
+    string DisplayName,
+    IReadOnlyList<string> Roles,
+    ProfilePainTolerance PainTolerance,
+    ProfileExperienceLevel TheoreticalExperience,
+    int? TheoreticalExperienceYears,
+    ProfileExperienceLevel PracticalExperience,
+    int? PracticalExperienceYears,
+    IReadOnlyList<ProfileRelationshipType> RelationshipTypes,
+    IReadOnlyList<ProfileLocation> Locations,
+    IReadOnlyList<ProfileInterestCategory> InterestCategories,
+    DateTime CapturedAtUtc);
+
 /// <summary>
 /// Payload público devolvido pela rota anônima para visualização somente leitura.
 /// Expõe apenas o nick/login de exibição do dono — nunca e-mail, IDs ou hashes.
@@ -148,10 +169,12 @@ public static class ChecklistShareExpiresPresets
 /// <param name="CompletedAtUtc">Data/hora UTC da conclusão completa.</param>
 /// <param name="UpdatedAt">Data/hora UTC da última atualização do registro.</param>
 /// <param name="Owner">Nome público do dono (DisplayName do perfil; fallback Login — nunca e-mail).</param>
+/// <param name="Profile">Snapshot público opt-in das preferências do perfil (nulo se não incluso).</param>
 public sealed record SharedChecklistPublicDto(
     string SchemaVersion,
     string Language,
     string AnswersJson,
     DateTime? CompletedAtUtc,
     DateTime UpdatedAt,
-    string Owner);
+    string Owner,
+    SharedProfilePublicDto? Profile = null);

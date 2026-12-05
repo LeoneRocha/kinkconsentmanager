@@ -8,8 +8,10 @@ import { ChecklistSchema } from '../../../../core/models';
 import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import {
   AccessibilityService,
+  AuthService,
   ChecklistAutosaveService,
   ChecklistStateService,
+  ProfileApiService,
   UiFeedbackHostService,
 } from '../../../../core/services';
 import {
@@ -101,6 +103,32 @@ const PT_BR_TRANSLATIONS = {
     importSuccess: 'Rascunho JSON importado e restaurado com sucesso.',
     importErrorInvalidJson: 'Arquivo inválido.',
     importErrorIncompatibleVersion: 'Versão do schema incompatível.',
+    exportIncludeProfileLabel: 'Incluir interesses do perfil',
+    exportIncludeProfileHint: 'Adiciona interesses após o checklist.',
+    exportIncludeProfileNoProfileHint: 'Complete seu perfil.',
+    exportIncludeProfileAbortNoProfile: 'Complete seu perfil antes de exportar.',
+    exportIncludeProfileGoToProfile: 'Ir para Meu Perfil',
+    exportProfileSectionTitle: 'Interesses do perfil',
+    exportProfileSheetName: 'Perfil',
+    exportProfileFieldHeader: 'Campo',
+    exportProfileValueHeader: 'Preferência',
+    exportProfileNotInformed: 'Não informado',
+  },
+  participantRoles: { top: 'Top' },
+  profile: {
+    displayNameLabel: 'Nome',
+    rolesLabel: 'Papéis',
+    painToleranceLabel: 'Dor',
+    theoreticalExperienceLabel: 'Teórica',
+    practicalExperienceLabel: 'Prática',
+    relationshipTypesLabel: 'Relacionamento',
+    locationsLabel: 'Locais',
+    interestCategoriesLabel: 'Interesses',
+    painTolerance: { medium: 'Média' },
+    experienceLevels: { none: 'Nenhuma', '0_3': '0-3 anos' },
+    relationshipTypes: { monogamy: 'Monogamia' },
+    locations: { private: 'Privado' },
+    interestCategories: { bondage: 'Bondage' },
   },
   scales: {
     hard_limit: 'Limite Rígido',
@@ -580,5 +608,67 @@ describe('ExportPageComponent', () => {
       item_rope: { primaryScale: 'enjoy', secondaryScale: 'hard_limit' },
     });
     expect(saveNowSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should include profileSection in PDF/CSV/XLSX when authenticated toggle is enabled and abort if profile missing', async () => {
+    const authService = TestBed.inject(AuthService);
+    jest.spyOn(authService, 'isAuthenticated').mockReturnValue(true);
+    const profileApi = TestBed.inject(ProfileApiService);
+    const getProfileSpy = jest.spyOn(profileApi, 'getProfile').mockReturnValue(
+      of({
+        id: 1,
+        displayName: 'Luna',
+        roles: ['top'],
+        painTolerance: 'medium',
+        theoreticalExperience: '0_3',
+        theoreticalExperienceYears: null,
+        practicalExperience: 'none',
+        practicalExperienceYears: null,
+        relationshipTypes: [{ kind: 'monogamy', customText: null }],
+        locations: [{ kind: 'private', customText: null }],
+        interestCategories: [{ kind: 'bondage', customText: null }],
+        accountKind: 'General',
+        planTier: 'Free',
+        createdAt: '2026-12-05T12:00:00.000Z',
+        updatedAt: '2026-12-05T12:00:00.000Z',
+      }),
+    );
+
+    await createPage();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const toggle = hostEl.querySelector<HTMLInputElement>(
+      '[data-testid="export-include-profile-toggle"]',
+    )!;
+    expect(toggle.disabled).toBe(false);
+    expect(toggle.checked).toBe(false);
+
+    toggle.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    hostEl.querySelector<HTMLButtonElement>('button[data-layout="modern"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(
+      hostEl.querySelector('[data-testid="profile-interests-preview"]')?.textContent,
+    ).toContain('Luna');
+    expect(fixture.componentInstance['previewTexts']()?.profileSection?.title).toBe(
+      'Interesses do perfil',
+    );
+
+    // Simula perfil removido antes do export -> aborta com feedback de erro
+    const feedback = TestBed.inject(UiFeedbackHostService);
+    const errorSpy = jest.spyOn(feedback, 'error');
+    getProfileSpy.mockReturnValue(of(null));
+    hostEl.querySelector<HTMLButtonElement>('button[data-action="pdf"]')?.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Complete seu perfil antes de exportar.',
+      expect.any(Object),
+    );
   });
 });

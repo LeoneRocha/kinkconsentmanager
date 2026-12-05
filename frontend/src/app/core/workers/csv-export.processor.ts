@@ -75,7 +75,29 @@ export function buildCsvContentFromRows(
     );
   }
 
+  if (texts?.profileSection) {
+    appendCsvProfileSection(lines, pushCsvRow, texts.profileSection);
+  }
+
   return `${UTF8_BOM}${lines.join('\r\n')}`;
+}
+
+function appendCsvProfileSection(
+  lines: string[],
+  pushCsvRow: (cells: readonly string[]) => void,
+  profile: NonNullable<ResolvedPreviewTexts['profileSection']>,
+): void {
+  if (lines.length > 0) {
+    lines.push('');
+  }
+  pushCsvRow([profile.title]);
+  if (profile.capturedAtLabel && profile.capturedAtValue) {
+    pushCsvRow([`${profile.capturedAtLabel}: ${profile.capturedAtValue}`]);
+  }
+  pushCsvRow([profile.fieldHeader, profile.valueHeader]);
+  for (const field of profile.fields) {
+    pushCsvRow([field.label, field.value]);
+  }
 }
 
 function appendCsvDocumentHeader(
@@ -117,7 +139,11 @@ function appendCsvLegend(
 function appendCsvGroupSection(
   lines: string[],
   pushCsvRow: (cells: readonly string[]) => void,
-  group: { readonly groupId: string; readonly groupTitle: string; readonly rows: readonly FlattenedChecklistRow[] },
+  group: {
+    readonly groupId: string;
+    readonly groupTitle: string;
+    readonly rows: readonly FlattenedChecklistRow[];
+  },
   groupSchemaMap: ReadonlyMap<string, ChecklistSchema['groups'][number]> | undefined,
   texts: CsvExportContext['texts'],
   labels: CsvExportLabels,
@@ -150,13 +176,7 @@ function appendCsvGroupSection(
   }
 
   for (const row of group.rows) {
-    appendCsvDataRow(
-      pushCsvRow,
-      row,
-      primaryColumnHeader,
-      secondaryColumnHeader,
-      notAnsweredLabel,
-    );
+    appendCsvDataRow(pushCsvRow, row, primaryColumnHeader, secondaryColumnHeader, notAnsweredLabel);
   }
 }
 
@@ -207,12 +227,7 @@ export function processCsvExportPayload(
 }
 
 function escapeCsvCell(value = ''): string {
-  if (
-    value.includes(',') ||
-    value.includes('"') ||
-    value.includes('\r') ||
-    value.includes('\n')
-  ) {
+  if (value.includes(',') || value.includes('"') || value.includes('\r') || value.includes('\n')) {
     return `"${value.replaceAll('"', '""')}"`;
   }
   return value;

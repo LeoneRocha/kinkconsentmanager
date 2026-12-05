@@ -48,6 +48,7 @@
   <data name="Profile.RelationshipType.Ppe" xml:space="preserve"><value>Partial power exchange (PPE)</value></data>
   <data name="Profile.RelationshipType.Swing" xml:space="preserve"><value>Swing</value></data>
   <data name="Profile.RelationshipType.Tpe" xml:space="preserve"><value>Total power exchange (TPE)</value></data>
+  <data name="Profile.RequiredForShareInclude" xml:space="preserve"><value>Completa y guarda tu perfil antes de incluirlo en el enlace compartido.</value></data>
   <data name="Profile.Retrieved" xml:space="preserve"><value>Profile retrieved successfully.</value></data>
   <data name="Profile.Saved" xml:space="preserve"><value>Profile saved successfully.</value></data>
   <data name="Profile.ValidationFailed" xml:space="preserve"><value>Profile validation failed.</value></data>

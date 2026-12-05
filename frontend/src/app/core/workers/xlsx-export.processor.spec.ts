@@ -295,4 +295,36 @@ describe('xlsx-export.processor', () => {
     expect(bytes[1]).toBe(0x4b);
     expect(stages).toEqual(['preparing', 'building', 'packaging', 'complete']);
   });
+
+  it('should add a second worksheet tab for profileSection when provided', () => {
+    const bytes = buildStyledXlsxWorkbook({
+      schema: MOCK_SCHEMA,
+      rows: MOCK_ROWS,
+      texts: {
+        ...MOCK_TEXTS,
+        profileSection: {
+          title: 'Profile interests',
+          sheetName: 'Profile',
+          fieldHeader: 'Field',
+          valueHeader: 'Preference',
+          fields: [
+            { label: 'Display name', value: 'Luna' },
+            { label: 'Roles', value: 'Top' },
+          ],
+        },
+      },
+      layout: 'modern',
+      labels: MOCK_LABELS,
+    });
+
+    const entries = readZipEntries(bytes);
+    expect(entries.has('xl/worksheets/sheet2.xml')).toBe(true);
+    const workbookXml = entries.get('xl/workbook.xml')!;
+    expect(workbookXml).toContain('name="Checklist"');
+    expect(workbookXml).toContain('name="Profile"');
+    const sheet2Xml = entries.get('xl/worksheets/sheet2.xml')!;
+    assertStrictlySortedRowsAndCells(sheet2Xml);
+    expect(sheet2Xml).toContain('Profile interests');
+    expect(sheet2Xml).toContain('Luna');
+  });
 });

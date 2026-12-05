@@ -52,4 +52,10 @@ public static class ChecklistMessageKeys
 
     /// <summary>Payload de metadados do share inválido.</summary>
     public const string ChecklistShareMetadataInvalid = "Checklist.ShareMetadataInvalid";
+
+    /// <summary>Link de compartilhamento atualizado com snapshot do perfil.</summary>
+    public const string ChecklistShareProfileIncluded = "Checklist.ShareProfileIncluded";
+
+    /// <summary>Snapshot do perfil removido do link de compartilhamento.</summary>
+    public const string ChecklistShareProfileExcluded = "Checklist.ShareProfileExcluded";
 }

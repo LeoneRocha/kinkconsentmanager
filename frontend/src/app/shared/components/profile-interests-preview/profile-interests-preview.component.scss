@@ -1,0 +1,127 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+}
+
+.profile-preview {
+  @include m.card-surface;
+  margin-top: 1.25rem;
+  padding: 1.15rem 1.25rem;
+  background-color: v.$surface-card;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+
+  &--print {
+    background-color: #ffffff;
+    color: #0f172a;
+    border-color: #cbd5e1;
+    box-shadow: none;
+    margin-top: 1.5rem;
+  }
+}
+
+.profile-preview__header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  border-bottom: 1.5px solid v.$border-strong;
+  padding-bottom: 0.6rem;
+
+  .profile-preview--print & {
+    border-bottom-color: #0f172a;
+  }
+}
+
+.profile-preview__title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: v.$text-primary;
+
+  .profile-preview--print & {
+    color: #0f172a;
+  }
+}
+
+.profile-preview__meta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: v.$text-secondary;
+
+  .profile-preview--print & {
+    color: #475569;
+  }
+}
+
+.profile-preview__list {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+
+  @include m.respond-md {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1.25rem;
+  }
+}
+
+.profile-preview__row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: v.$radius-sm;
+  border: 1px solid v.$border-color;
+  background-color: v.$surface-subtle;
+
+  .profile-preview--print & {
+    border-color: #cbd5e1;
+    background-color: #f8fafc;
+  }
+}
+
+.profile-preview__term {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: v.$text-secondary;
+
+  .profile-preview--print & {
+    color: #475569;
+  }
+}
+
+.profile-preview__value {
+  margin: 0;
+  font-size: 0.925rem;
+  font-weight: 600;
+  color: v.$text-primary;
+  word-break: break-word;
+
+  .profile-preview--print & {
+    color: #0f172a;
+  }
+}
+
+@media print {
+  :host {
+    display: block;
+    page-break-before: always;
+    break-before: page;
+  }
+
+  .profile-preview {
+    margin-top: 0;
+    box-shadow: none;
+    background-color: #ffffff;
+    color: #0f172a;
+    border-color: #cbd5e1;
+  }
+
+  .profile-preview__row {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

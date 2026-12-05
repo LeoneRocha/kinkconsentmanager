@@ -28,6 +28,44 @@
     color: v.$text-primary;
   }
 
+  &__profile-optin {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.75rem 0.9rem;
+    border: 1px solid v.$border-color;
+    border-radius: v.$radius-sm;
+    background-color: v.$surface-subtle;
+  }
+
+  &__profile-status {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: v.$text-primary;
+  }
+
+  &__toggle-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.925rem;
+    font-weight: 600;
+    color: v.$text-primary;
+    cursor: pointer;
+
+    input[type='checkbox'] {
+      margin: 0;
+    }
+  }
+
+  &__no-profile {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
   &__message-row {
     display: flex;
     flex-direction: column;

@@ -4,6 +4,7 @@ import { firstValueFrom, take } from 'rxjs';
 import {
   ChecklistShareDto,
   CloudChecklistDto,
+  GenerateChecklistShareRequest,
   ItemResponseValue,
   UpdateChecklistShareMetadataRequest,
   UpsertCloudChecklistRequest,
@@ -56,6 +57,7 @@ export class ChecklistCloudAutosaveService {
   private readonly shareLabelSignal = signal<string | null>(null);
   private readonly shareExpiresAtUtcSignal = signal<string | null>(null);
   private readonly canEditShareMetadataSignal = signal<boolean>(false);
+  private readonly shareIncludeProfileSignal = signal<boolean>(false);
 
   private hasAttemptedRestore = false;
   private restoreInFlightPromise: Promise<ChecklistCloudRestoreResult> | null = null;
@@ -71,6 +73,7 @@ export class ChecklistCloudAutosaveService {
   readonly shareLabel = this.shareLabelSignal.asReadonly();
   readonly shareExpiresAtUtc = this.shareExpiresAtUtcSignal.asReadonly();
   readonly canEditShareMetadata = this.canEditShareMetadataSignal.asReadonly();
+  readonly shareIncludeProfile = this.shareIncludeProfileSignal.asReadonly();
 
   /**
    * Habilita ou desabilita o salvamento automático on-line e persiste apenas a preferência booleana do usuário.
@@ -158,7 +161,10 @@ export class ChecklistCloudAutosaveService {
    */
   async generateShareToken(
     regenerate = false,
-    options?: Pick<UpdateChecklistShareMetadataRequest, 'expiresPreset' | 'expiresAtUtc'>,
+    options?: Pick<
+      GenerateChecklistShareRequest,
+      'expiresPreset' | 'expiresAtUtc' | 'includeProfile'
+    >,
   ): Promise<boolean> {
     try {
       const share = await firstValueFrom(this.cloudApi.generateShareToken(regenerate, options));
@@ -198,6 +204,7 @@ export class ChecklistCloudAutosaveService {
       this.sharedAtUtcSignal.set(null);
       this.shareLabelSignal.set(null);
       this.shareExpiresAtUtcSignal.set(null);
+      this.shareIncludeProfileSignal.set(false);
       this.syncErrorSignal.set(false);
       return true;
     } catch {
@@ -369,9 +376,7 @@ export class ChecklistCloudAutosaveService {
 
   private applyShareState(remote: CloudChecklistDto): void {
     const isComplete =
-      remote.isComplete === true ||
-      remote.status === 'Completed' ||
-      remote.status === 1;
+      remote.isComplete === true || remote.status === 'Completed' || remote.status === 1;
     this.isServerCompletedSignal.set(isComplete);
     this.isShareEnabledSignal.set(Boolean(remote.isShareEnabled));
     this.shareTokenSignal.set(remote.shareToken ?? null);
@@ -379,6 +384,7 @@ export class ChecklistCloudAutosaveService {
     this.shareLabelSignal.set(remote.shareLabel ?? null);
     this.shareExpiresAtUtcSignal.set(remote.shareExpiresAtUtc ?? null);
     this.canEditShareMetadataSignal.set(Boolean(remote.canEditShareMetadata));
+    this.shareIncludeProfileSignal.set(Boolean(remote.shareIncludeProfile));
   }
 
   private applyShareDto(share: ChecklistShareDto): void {
@@ -388,6 +394,7 @@ export class ChecklistCloudAutosaveService {
     this.shareLabelSignal.set(share.label ?? null);
     this.shareExpiresAtUtcSignal.set(share.expiresAtUtc ?? null);
     this.canEditShareMetadataSignal.set(Boolean(share.canEditShareMetadata));
+    this.shareIncludeProfileSignal.set(Boolean(share.includeProfile));
   }
 
   private clearShareState(): void {
@@ -398,6 +405,7 @@ export class ChecklistCloudAutosaveService {
     this.shareLabelSignal.set(null);
     this.shareExpiresAtUtcSignal.set(null);
     this.canEditShareMetadataSignal.set(false);
+    this.shareIncludeProfileSignal.set(false);
   }
 
   private applyRemoteChecklist(

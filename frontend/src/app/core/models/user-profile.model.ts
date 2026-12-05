@@ -3,12 +3,7 @@ export type PlanTier = 'Free' | 'Paid';
 
 /** IDs JSON do enum ProfilePainTolerance (wire format). */
 export type ProfilePainToleranceId =
-  | 'dont_know'
-  | 'very_low'
-  | 'low'
-  | 'medium'
-  | 'high'
-  | 'very_high';
+  'dont_know' | 'very_low' | 'low' | 'medium' | 'high' | 'very_high';
 
 export const PROFILE_PAIN_TOLERANCES = [
   'dont_know',
@@ -20,13 +15,7 @@ export const PROFILE_PAIN_TOLERANCES = [
 ] as const satisfies readonly ProfilePainToleranceId[];
 
 /** IDs JSON do enum ProfileExperienceLevel (wire format). */
-export type ProfileExperienceLevelId =
-  | 'none'
-  | '0_3'
-  | '3_5'
-  | '5_10'
-  | '10_plus'
-  | 'custom';
+export type ProfileExperienceLevelId = 'none' | '0_3' | '3_5' | '5_10' | '10_plus' | 'custom';
 
 export const PROFILE_EXPERIENCE_LEVELS = [
   'none',
@@ -70,11 +59,7 @@ export const PROFILE_RELATIONSHIP_TYPE_KINDS = [
 ] as const satisfies readonly ProfileRelationshipTypeKindId[];
 
 /** Kind IDs — ProfileLocationKind */
-export type ProfileLocationKindId =
-  | 'private'
-  | 'public_controlled'
-  | 'clubs_meetings'
-  | 'custom';
+export type ProfileLocationKindId = 'private' | 'public_controlled' | 'clubs_meetings' | 'custom';
 
 export const PROFILE_LOCATION_KINDS = [
   'private',
@@ -179,4 +164,22 @@ export interface UpsertUserProfileRequest {
   readonly relationshipTypes: readonly ProfileRelationshipType[];
   readonly locations: readonly ProfileLocation[];
   readonly interestCategories: readonly ProfileInterestCategory[];
+}
+
+/**
+ * Snapshot Zero-PII do perfil anexado ao checklist compartilhado.
+ * Nunca contém Login, Email, UserKinkId, AccountKind nem PlanTier.
+ */
+export interface SharedProfilePublicDto {
+  readonly displayName: string;
+  readonly roles: readonly string[];
+  readonly painTolerance: ProfilePainToleranceId;
+  readonly theoreticalExperience: ProfileExperienceLevelId;
+  readonly theoreticalExperienceYears: number | null;
+  readonly practicalExperience: ProfileExperienceLevelId;
+  readonly practicalExperienceYears: number | null;
+  readonly relationshipTypes: readonly ProfileRelationshipType[];
+  readonly locations: readonly ProfileLocation[];
+  readonly interestCategories: readonly ProfileInterestCategory[];
+  readonly capturedAtUtc: string;
 }

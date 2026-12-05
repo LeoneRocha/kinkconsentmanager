@@ -37,8 +37,8 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
   - Camada genérica de contratos e acesso a dados já preparada (`ICrudOperations`, `BaseDataService`, `BaseCrudService`, `BaseCrudRepository`, `ISchemaRepository`) para futura evolução modular.
 - **Backend V2 (implementado em `backend/`):**
   - API **.NET 10** (`KinkConsentManager.API`) + Core (Domain / Infrastructure / Service) com NuGet `SmartCoreHub.Core.SDK`, PostgreSQL/Supabase (EF Core 9, schema `kink_consent`).
-  - Auth (cadastro/login, JWT HS512, refresh com rotação), sync de checklist criptografado (`AnswersJson` Zstd + AES-GCM), perfil opcional (`UserKinkProfiles` + `GET`/`PUT api/v1/profile`) e compartilhamento público por token em tabela `UserKinkChecklistShares` (free = 1 link ativo).
-  - Cache Memory do share (`CacheConfig` + `ChecklistSharing:Cache`), leituras EF com `AsNoTracking`, Sonar isolado (`backend/sonar-project.properties`).
+  - Auth (cadastro/login, JWT HS512, refresh com rotação), sync de checklist criptografado (`AnswersJson` Zstd + AES-GCM), perfil opcional (`UserKinkProfiles` + `GET`/`PUT api/v1/profile`) e compartilhamento público por token em tabela `UserKinkChecklistShares` (free = 1 link ativo; opt-in `IncludeProfile` + snapshot `ProfileSnapshotJson`).
+  - Cache Memory do share (`CacheConfig` + `ChecklistSharing:Cache`, inclui snapshot de perfil quando presente), leituras EF com `AsNoTracking`, Sonar isolado (`backend/sonar-project.properties`).
   - Roadmap restante (E2E Zero-Knowledge total, custom builder, contratos D/s, etc.): ver [Blueprint.md](./Blueprint.md).
 - **O que a pessoa faz** está na [seção 11](#11-funcionalidades-de-negócio) e nas [regras de negócio](./README.md). Pacotes e versões estão no [README técnico](./README-TECNICO.md#dependências-de-runtime-do-frontend).
 
@@ -194,6 +194,7 @@ flowchart TD
   - `LegendBarComponent`: legenda dinâmica das escalas e cores do schema ativo.
   - `ProgressIndicatorComponent`: indicador de progresso respondido vs. total.
   - `FullGridPreviewComponent`: prévia consolidada nos layouts **Visualização Moderna** (tabelas detalhadas) e **Visualização Clássica** (folha compacta em colunas), com modo de captura/impressão (`printMode`).
+  - `ProfileInterestsPreviewComponent`: seção Zero-PII de interesses do perfil (após o checklist) na shared page e na captura PNG/impressão.
 - **Pipes (`shared/pipes/`):**
   - `SchemaTranslatePipe`: traduz dinamicamente chaves de categorias, itens, escalas, papéis (*roles*) e opções.
 
@@ -201,7 +202,7 @@ flowchart TD
 
 - **Feature `dashboard/`:** rota `/dashboard` com `DashboardPageComponent` exibindo a seção **Ferramentas** e o cartão de entrada do Checklist (com status e progresso salvo).
 - **Feature `checklist/`:** rota `/checklist` (`ChecklistStartPageComponent` + `ChecklistModeSelectorComponent` para seleção de modo e importação JSON), guarda `checklistFillGuard`, rota `/checklist/fill` (`ChecklistPageComponent`, `ChecklistHeaderComponent`, `ChecklistProgressBarComponent`, `ChecklistStepRailComponent`, `ChecklistStepperComponent`, `ClassicKinkSheetComponent`, `FullViewContainerComponent`, `QuickFillWizardModalComponent`, `CategoryAccordionComponent` e `checklist-view.helpers.ts`).
-- **Feature `export/`:** rota aninhada `/checklist/export` (`ExportPageComponent` em 3 seções), barra `ExportActionsToolbarComponent` (PNG, PDF, XLSX, Imprimir e CSV), seção dedicada `ExportBackupRestoreComponent` (**Backup e Restore**: Exportar/Importar JSON) e serviços especializados (`ChecklistFlattenService`, `PngExportService`, `PdfExportService`, `XlsxExportService`, `JsonDraftService`, `CsvExportService` e `FileDownloadService`).
+- **Feature `export/`:** rota aninhada `/checklist/export` (`ExportPageComponent` em 3 seções), barra `ExportActionsToolbarComponent` (PNG, PDF, XLSX, Imprimir e CSV), painel `ExportSharePanelComponent` (link + toggle `includeProfile`), toggle local de perfil nos exports autenticados, seção dedicada `ExportBackupRestoreComponent` (**Backup e Restore**: Exportar/Importar JSON) e serviços/workers com bloco opcional de perfil após o checklist.
 - **Feature `profile/`:** rota `/profile` protegida por `authGuard` (`ProfilePageComponent` + `ProfileApiService`), formulário de preferências (nick, papéis, dor, experiências, relacionamento, locais, interesses) e área Conta reservada (senha/exclusão na trilha dedicada).
 
 ### 5.4 Infraestrutura, Containers e Hosting (`frontend/` e `.devcontainer/`)
@@ -216,9 +217,9 @@ flowchart TD
 > **Status Atual:** **Implementado** — Auth, sync criptografado de checklist e share público com cache Memory. Detalhes em [`docs/Backend/`](./Backend/) e variáveis em [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 
 - **Camadas:** `APIs/KinkConsentManager.API` (host, controllers v1) + `Core` (`Domain` / `Infrastructure` / `Service`) com CQRS MediatR, FluentValidation multi-idioma e Mapperly. Mensagens de autenticação, checklist, perfil e validação ficam em [`backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`](../backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/).
-- **Persistência:** EF Core 9 + Npgsql no schema `kink_consent`; perfil opcional `UserKinkProfiles` (0..1, `Metadata` jsonb tipado); shares públicos via `UserKinkChecklistShares` (`GetActiveWithChecklistByTokenAsync`, `AsNoTrackingWithIdentityResolution`); `GetByUserKinkIdAsync` mantém tracking porque `Version` é concurrency token e o fluxo é read-modify-write; delete carrega com tracking para `Remove`.
-- **Segurança em repouso:** `ChecklistProtection` (Zstd + AES-256-GCM); JWT HS512; Data Protection; rate limiting e CORS via `PerformanceTuning` / `Cors`.
-- **Cache de share:** `ISharedChecklistCacheService` (`SharedChecklistCacheService`) sobre `CacheConfig` / `ChecklistSharing:Cache`; repositório só acessa o banco; `UserKinkChecklistService` orquestra TryGet/Set/Invalidate.
+- **Persistência:** EF Core 9 + Npgsql no schema `kink_consent`; perfil opcional `UserKinkProfiles` (0..1, `Metadata` jsonb tipado); shares públicos via `UserKinkChecklistShares` (`IncludeProfile`, `ProfileSnapshotJson` jsonb tipado como `SharedProfileSnapshot`, `GetActiveWithChecklistByTokenAsync`, `AsNoTrackingWithIdentityResolution`); `GetByUserKinkIdAsync` mantém tracking porque `Version` é concurrency token e o fluxo é read-modify-write; delete carrega com tracking para `Remove`.
+- **Segurança em repouso:** `ChecklistProtection` (Zstd + AES-256-GCM); JWT HS512; Data Protection; rate limiting e CORS via `PerformanceTuning` / `Cors`. Snapshot público do perfil nunca inclui login, e-mail, `AccountKind`, `PlanTier` ou `UserKinkId`.
+- **Cache de share:** `ISharedChecklistCacheService` (`SharedChecklistCacheService`) sobre `CacheConfig` / `ChecklistSharing:Cache` (entry serializa `ProfileSnapshotJson` quando `IncludeProfile`); repositório só acessa o banco; `UserKinkChecklistService` orquestra TryGet/Set/Invalidate.
 - **Qualidade:** NUnit 4 + AwesomeAssertions; Sonar isolado em `backend/sonar-project.properties` (separado do frontend no monorepo).
 
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
@@ -397,8 +398,8 @@ Cada item pode ser escala, escolha simples ou múltipla, texto livre ou papel du
 
 - **Autosave local:** AES-GCM no navegador, só quando há alteração pendente. Trocar o idioma não apaga as respostas.
 - **Importar JSON** na tela de modo e **backup/restore** na exportação, com checagem de `schemaVersion`.
-- **Exportar** em `/checklist/export`: PNG, PDF (`pdfmake`), XLSX (layouts Moderno e Clássico), impressão, CSV UTF-8 com BOM e JSON Draft. PNG, PDF, XLSX, CSV e JSON pesados rodam no Web Worker de `core/workers/`.
-- **Compartilhado:** `/checklist/shared/:token` mostra a cópia publicada, sem edição.
+- **Exportar** em `/checklist/export`: PNG, PDF (`pdfmake`), XLSX (layouts Moderno e Clássico), impressão, CSV UTF-8 com BOM e JSON Draft; toggle local opcional anexa interesses do perfil **após** o checklist. PNG, PDF, XLSX, CSV e JSON pesados rodam no Web Worker de `core/workers/`.
+- **Compartilhado:** `/checklist/shared/:token` mostra a cópia publicada (checklist + seção de perfil se o link tiver snapshot), sem edição.
 
 ### 11.3 Conta, sessão e cópia on-line
 
@@ -414,8 +415,8 @@ A API em `api/v1` faz o seguinte:
 | Sessão | `POST auth/login`, `POST auth/refresh`, `POST auth/logout`, `GET auth/me` |
 | Perfil (preferências) | `GET` e `PUT profile` — 404 até o primeiro save; `AccountKind`/`PlanTier` só leitura |
 | Checklist da conta | `GET`, `PUT` e `DELETE checklists/current` |
-| Publicar link | `POST` e `DELETE checklists/current/share` |
-| Ler link | `GET shared-checklists/{token}` — anônimo, com prazo e cache em memória |
+| Publicar link | `POST` e `DELETE checklists/current/share` — `includeProfile` opt-in grava/limpa snapshot |
+| Ler link | `GET shared-checklists/{token}` — anônimo; `profile` null ou snapshot Zero-PII; cache em memória |
 
 O corpo salvo na nuvem vai comprimido (Zstd) e cifrado (AES-GCM). O e-mail de ativação e de senha temporária sai pelo dispatch do `SmartCoreHub.Core.SDK`. Há uma linha por usuário.
 

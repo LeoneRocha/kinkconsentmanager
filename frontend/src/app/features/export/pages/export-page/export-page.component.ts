@@ -13,12 +13,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router } from '@angular/router';
-import { take } from 'rxjs';
+import { firstValueFrom, take } from 'rxjs';
 import {
   ChecklistSchema,
   ExportFormat,
   ExportResult,
   ResolvedPreviewTexts,
+  ResolvedProfileExportSection,
+  UserProfileDto,
 } from '../../../../core/models';
 import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_URLS } from '../../../../core/routes';
@@ -29,6 +31,7 @@ import {
   ChecklistStateService,
   DraftImportWorkerService,
   I18nService,
+  ProfileApiService,
   TelemetryService,
   UiFeedbackHostService,
   UserProfileStateService,
@@ -36,6 +39,7 @@ import {
 import {
   ExportPreviewLayout,
   FullGridPreviewComponent,
+  ProfileInterestsPreviewComponent,
   ReadAloudButtonComponent,
 } from '../../../../shared/components';
 import { ExportActionsToolbarComponent } from '../../components/export-actions-toolbar';
@@ -53,6 +57,7 @@ import {
   PngExportService,
   XlsxExportService,
 } from '../../services';
+import { buildProfileExportSection } from '../../utils';
 
 /**
  * Smart container page for reviewing the completed checklist and exporting/restoring locally.
@@ -66,6 +71,7 @@ import {
     ExportBackupRestoreComponent,
     ExportSharePanelComponent,
     FullGridPreviewComponent,
+    ProfileInterestsPreviewComponent,
     ReadAloudButtonComponent,
   ],
   templateUrl: './export-page.component.html',
@@ -76,6 +82,7 @@ export class ExportPageComponent implements OnInit {
   private readonly checklistState = inject(ChecklistStateService);
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly auth = inject(AuthService);
+  private readonly profileApi = inject(ProfileApiService);
   private readonly profileState = inject(UserProfileStateService);
   private readonly draftImportWorker = inject(DraftImportWorkerService);
   private readonly backgroundWorker = inject(BackgroundTaskWorkerService);
@@ -111,7 +118,23 @@ export class ExportPageComponent implements OnInit {
   protected readonly canEditShareMetadata = this.autosave.canEditShareMetadata;
   protected readonly shareLabel = this.autosave.shareLabel;
   protected readonly shareExpiresAtUtc = this.autosave.shareExpiresAtUtc;
+  protected readonly shareIncludeProfile = this.autosave.shareIncludeProfile;
+  protected readonly ownerProfile = signal<UserProfileDto | null>(null);
+  protected readonly hasProfile = computed<boolean>(() => this.ownerProfile() !== null);
+  protected readonly includeProfileInExport = signal<boolean>(false);
   protected readonly isShareBusy = signal<boolean>(false);
+
+  protected readonly exportProfileSection = computed<ResolvedProfileExportSection | null>(() => {
+    if (!this.includeProfileInExport()) {
+      return null;
+    }
+    const profile = this.ownerProfile();
+    if (!profile) {
+      return null;
+    }
+    this.i18n.currentLang();
+    return buildProfileExportSection(profile, this.i18n);
+  });
 
   protected readonly shareUrl = computed<string | null>(() => {
     const token = this.autosave.shareToken();
@@ -150,6 +173,9 @@ export class ExportPageComponent implements OnInit {
     void this.autosave.restoreFromAutosave();
     this.loadSchemaIfNeeded();
     void this.profileState.ensureLoadedAsync();
+    if (this.isAuthenticated()) {
+      void this.refreshOwnerProfile();
+    }
   }
 
   protected t(key: string): string {
@@ -224,8 +250,24 @@ export class ExportPageComponent implements OnInit {
     this.telemetry.trackEvent('export_layout_selected', { layout });
   }
 
+  protected onToggleIncludeProfileInExport(checked: boolean): void {
+    if (!this.hasProfile()) {
+      this.includeProfileInExport.set(false);
+      return;
+    }
+    this.includeProfileInExport.set(checked);
+  }
+
+  protected onGoToProfile(): void {
+    void this.router.navigate(APP_ROUTE_COMMANDS.profile);
+  }
+
   protected async onGenerateShare(payload?: ShareGeneratePayload): Promise<void> {
-    const resolvedPayload = payload ?? { expiresPreset: 'none' as const, expiresAtUtc: null };
+    const resolvedPayload = payload ?? {
+      expiresPreset: 'none' as const,
+      expiresAtUtc: null,
+      includeProfile: false,
+    };
     if (this.isShareBusy()) {
       return;
     }
@@ -234,6 +276,7 @@ export class ExportPageComponent implements OnInit {
       const ok = await this.autosave.generateShareToken(false, {
         expiresPreset: resolvedPayload.expiresPreset,
         expiresAtUtc: resolvedPayload.expiresAtUtc,
+        includeProfile: resolvedPayload.includeProfile,
       });
       if (ok) {
         this.feedbackHost.success(this.t('shareGenerateButton'), {
@@ -279,7 +322,11 @@ export class ExportPageComponent implements OnInit {
   }
 
   protected onRegenerateShare(payload?: ShareGeneratePayload): void {
-    const resolvedPayload = payload ?? { expiresPreset: 'none' as const, expiresAtUtc: null };
+    const resolvedPayload = payload ?? {
+      expiresPreset: 'none' as const,
+      expiresAtUtc: null,
+      includeProfile: false,
+    };
     this.feedbackHost
       .confirm({
         title: this.t('shareRegenerateConfirmTitle'),
@@ -299,11 +346,20 @@ export class ExportPageComponent implements OnInit {
             this.autosave.generateShareToken(true, {
               expiresPreset: resolvedPayload.expiresPreset,
               expiresAtUtc: resolvedPayload.expiresAtUtc,
+              includeProfile: resolvedPayload.includeProfile,
             }),
           this.t('shareRegenerateButton'),
           this.t('shareRequiresCompleteHint'),
         );
       });
+  }
+
+  protected onUpdateShareIncludeProfile(includeProfile: boolean): void {
+    void this.runShareAction(
+      () => this.autosave.generateShareToken(false, { includeProfile }),
+      this.t('shareUpdateIncludeProfileButton'),
+      this.t('exportIncludeProfileAbortNoProfile'),
+    );
   }
 
   protected onRevokeShare(): void {
@@ -421,6 +477,10 @@ export class ExportPageComponent implements OnInit {
     this.busyFormat.set('png');
     const startedAt = Date.now();
     try {
+      const profileReady = await this.ensureProfileReadyIfIncluded();
+      if (!profileReady) {
+        return;
+      }
       await this.ensureOwnerReadyForExport();
       const baseFilename = this.buildExportFilename();
       const result = await this.backgroundWorker.runTrackedTask({
@@ -473,6 +533,10 @@ export class ExportPageComponent implements OnInit {
     const startedAt = Date.now();
     const previousTitle = typeof document !== 'undefined' ? document.title : '';
     try {
+      const profileReady = await this.ensureProfileReadyIfIncluded();
+      if (!profileReady) {
+        return;
+      }
       await this.ensureOwnerReadyForExport();
       if (typeof document !== 'undefined') {
         document.title = this.buildExportFilename();
@@ -626,6 +690,10 @@ export class ExportPageComponent implements OnInit {
     readonly texts: ResolvedPreviewTexts;
     readonly layout: ExportPreviewLayout;
   } | null> {
+    const profileReady = await this.ensureProfileReadyIfIncluded();
+    if (!profileReady) {
+      return null;
+    }
     await this.ensureOwnerReadyForExport();
     const activeSchema = this.schema();
     if (!activeSchema) {
@@ -639,6 +707,39 @@ export class ExportPageComponent implements OnInit {
     };
   }
 
+  private async ensureProfileReadyIfIncluded(): Promise<boolean> {
+    if (!this.includeProfileInExport()) {
+      return true;
+    }
+    if (!this.isAuthenticated()) {
+      this.includeProfileInExport.set(false);
+      return false;
+    }
+
+    const latest = await this.refreshOwnerProfile();
+    if (!latest) {
+      this.includeProfileInExport.set(false);
+      this.feedbackHost.error(this.t('exportIncludeProfileAbortNoProfile'), {
+        actionLabel: this.t('notificationOkAction'),
+        duration: 4500,
+      });
+      return false;
+    }
+
+    return true;
+  }
+
+  private async refreshOwnerProfile(): Promise<UserProfileDto | null> {
+    try {
+      const profile = await firstValueFrom(this.profileApi.getProfile().pipe(take(1)));
+      this.ownerProfile.set(profile);
+      return profile;
+    } catch {
+      this.ownerProfile.set(null);
+      return null;
+    }
+  }
+
   private async ensureOwnerReadyForExport(): Promise<void> {
     await this.profileState.ensureLoadedAsync();
   }
@@ -647,12 +748,12 @@ export class ExportPageComponent implements OnInit {
     activeSchema: ChecklistSchema,
     generatedAtValue: string,
   ): ResolvedPreviewTexts {
-    const owner = this.auth.isAuthenticated()
-      ? this.profileState.publicDisplayName().trim()
-      : '';
-    return this.i18n.buildResolvedPreviewTexts(activeSchema, generatedAtValue, {
+    const owner = this.auth.isAuthenticated() ? this.profileState.publicDisplayName().trim() : '';
+    const baseTexts = this.i18n.buildResolvedPreviewTexts(activeSchema, generatedAtValue, {
       owner: owner.length > 0 ? owner : null,
     });
+    const profileSection = this.exportProfileSection();
+    return profileSection ? { ...baseTexts, profileSection } : baseTexts;
   }
 
   private buildTabularExportLabels(selectedLayout: ExportPreviewLayout) {

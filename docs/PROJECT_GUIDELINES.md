@@ -3,7 +3,7 @@
 Documento normativo de referência para desenvolvedores e agentes de IA do **KinkConsentManager**.
 Consolida os padrões técnicos, regras de arquitetura, qualidade e governança aplicáveis à base de código atual (V1 Checklist em `frontend/` + Backend V2 em `backend/`).
 
-**Último alinhamento documental:** `2026-11-29` (Frontend Angular/Material `22.3.0` + pacotes FE homologados, Backend .NET 10 Auth/Sync/Share, cache `ChecklistSharing:Cache`, EF `AsNoTracking`, Sonar monorepo FE/BE isolados, redução de code smells e `R-GOV-GUIDELINES`).
+**Último alinhamento documental:** `2026-12-05` (Perfil opt-in no share/export com snapshot Zero-PII; Frontend Angular/Material `22.3.0`; Backend .NET 10 Auth/Sync/Share/Profile; cache `ChecklistSharing:Cache`; culturas `pt-BR`/`en-US`/`es-ES`; `R-GOV-GUIDELINES`).
 
 ---
 
@@ -87,7 +87,7 @@ kinkconsentmanager/
 │   ├── scripts/                         # Versionamento dinâmico amigável (X.Y.Z + buildDate), injeção de telemetria e delay de worker (worker-loading-config-updater.js) e check-i18n-keys.mjs
 │   ├── src/app/core/                    # Models, Repositories, Routes (app-routes.config.ts), Themes (theme-presets.config.ts), Workers (core/workers/ + xlsx/) e Services (State, Autosave, Crypto, I18n, Theme, Accessibility, BackgroundTaskWorker, Notification, SweetAlert, UiFeedbackHost, Telemetry)
 │   ├── src/app/layouts/                 # Shell layout desacoplado (AppHeaderComponent, AppFooterComponent, AppAccessibilityOverlayComponent)
-│   ├── src/app/shared/                  # Dumb Components 4+1 (scale, question, legend, progress, full-grid, confirm, toast-container, popper-popover, sweet-alert-trigger, popup-host, app-icon, import-loading-overlay) e SchemaTranslatePipe
+│   ├── src/app/shared/                  # Dumb Components 4+1 (scale, question, legend, progress, full-grid, profile-interests-preview, confirm, toast-container, popper-popover, sweet-alert-trigger, popup-host, app-icon, import-loading-overlay) e SchemaTranslatePipe
 │   ├── src/app/features/                # Features lazy: dashboard, checklist (+ fill guard), export, profile (/profile + authGuard), auth, info
 │   ├── src/environments/                # environment.ts e environment.prod.ts (version + buildDate dinâmicos)
 │   ├── src/assets/schemas/              # checklist-v1.json (6 escalas + participantRoles + groupId)
@@ -195,7 +195,7 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
 - Endpoints `/health` e `/ready` sem dados sensíveis; OpenAPI/Swagger ativo; CORS + rate limiting (`PerformanceTuning`).
 - Segredos apenas via ambiente / Key Vault (`TokenConfigurations__Secret`, `SecuritySettings__AesGcmSettings__Key`, connection string).
 - **EF Core:** preferir `AsNoTracking` / `AsNoTrackingWithIdentityResolution` em leituras puras; manter tracking em read-modify-write quando houver concurrency token (ex.: `UserKinkCheclist.Version`) ou `Remove`/`Update` in-place.
-- **Cache de share:** usar `ISharedChecklistCacheService` (não o repositório); invalidar em upsert/revoke/regenerate/delete; TTL via `ChecklistSharing__Cache__ExpirationMinutes`. Repositório permanece apenas para persistência EF.
+- **Cache de share:** usar `ISharedChecklistCacheService` (não o repositório); invalidar em upsert/revoke/regenerate/delete e ao mudar `IncludeProfile`/snapshot; TTL via `ChecklistSharing__Cache__ExpirationMinutes`. Repositório permanece apenas para persistência EF. Snapshot público de perfil é Zero-PII (sem login/e-mail/`AccountKind`/`PlanTier`).
 - **Sonar / DI:** isolar escopo em `backend/sonar-project.properties`; agrupar dependências excessivas em `*Dependencies` / `DependenciesCollection` (ex.: `AuthenticationServiceDependencies`); preferir `Assert.Multiple` / `EnterMultipleScope` e `[GeneratedRegex]` nos testes e utilitários.
 - Testes NUnit cobrindo contratos, repositórios, serviços e integração HTTP.
 

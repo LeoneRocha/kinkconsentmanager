@@ -1,5 +1,7 @@
+using System.Text.Json;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Models;
 using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Enums;
@@ -90,8 +92,12 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
     private static string BuildKey(Guid shareToken) =>
         $"{SharedChecklistCacheKeyPrefix}{shareToken:N}";
 
-    private static SharedChecklistCacheEntry MapToCacheEntry(UserKinkCheclist entity) =>
-        new()
+    private static SharedChecklistCacheEntry MapToCacheEntry(UserKinkCheclist entity)
+    {
+        var share = entity.Shares.FirstOrDefault(s => entity.ShareToken.HasValue && s.ShareToken == entity.ShareToken.Value)
+            ?? entity.Shares.FirstOrDefault();
+
+        return new SharedChecklistCacheEntry
         {
             Id = entity.Id,
             UserKinkId = entity.UserKinkId,
@@ -108,8 +114,13 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
             IsActive = entity.IsActive,
             CreatedAt = entity.CreatedAt,
             UpdatedAt = entity.UpdatedAt,
-            OwnerLogin = entity.UserKink?.Login ?? string.Empty
+            OwnerLogin = entity.UserKink?.Login ?? string.Empty,
+            IncludeProfile = share?.IncludeProfile ?? false,
+            ProfileSnapshotJson = share?.ProfileSnapshot is null
+                ? null
+                : JsonSerializer.Serialize(share.ProfileSnapshot, ProfileMetadataJsonOptions.Default)
         };
+    }
 
     private static UserKinkCheclist MapFromCacheEntry(SharedChecklistCacheEntry entry)
     {
@@ -124,7 +135,15 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
             owner.SetLogin(entry.OwnerLogin);
         }
 
-        return new UserKinkCheclist
+        SharedProfileSnapshot? snapshot = null;
+        if (entry.IncludeProfile && !string.IsNullOrWhiteSpace(entry.ProfileSnapshotJson))
+        {
+            snapshot = JsonSerializer.Deserialize<SharedProfileSnapshot>(
+                entry.ProfileSnapshotJson,
+                ProfileMetadataJsonOptions.Default);
+        }
+
+        var checklist = new UserKinkCheclist
         {
             Id = entry.Id,
             UserKinkId = entry.UserKinkId,
@@ -143,5 +162,20 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
             UpdatedAt = entry.UpdatedAt,
             UserKink = owner
         };
+
+        if (entry.ShareToken is Guid token && token != Guid.Empty)
+        {
+            checklist.Shares.Add(new UserKinkChecklistShare
+            {
+                UserKinkCheclistId = entry.Id,
+                UserKinkId = entry.UserKinkId,
+                ShareToken = token,
+                IncludeProfile = entry.IncludeProfile,
+                ProfileSnapshot = snapshot,
+                IsActive = true
+            });
+        }
+
+        return checklist;
     }
 }

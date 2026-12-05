@@ -70,7 +70,11 @@ describe('ExportSharePanelComponent', () => {
     fixture.detectChanges();
 
     fixture.nativeElement.querySelector('[data-action="generate"]').click();
-    expect(spy).toHaveBeenCalledWith({ expiresPreset: 'none', expiresAtUtc: null });
+    expect(spy).toHaveBeenCalledWith({
+      expiresPreset: 'none',
+      expiresAtUtc: null,
+      includeProfile: false,
+    });
   });
 
   it('should emit regenerateShare when regenerate is clicked while share is active', () => {
@@ -86,7 +90,11 @@ describe('ExportSharePanelComponent', () => {
     fixture.detectChanges();
 
     fixture.nativeElement.querySelector('[data-action="regenerate"]').click();
-    expect(spy).toHaveBeenCalledWith({ expiresPreset: 'none', expiresAtUtc: null });
+    expect(spy).toHaveBeenCalledWith({
+      expiresPreset: 'none',
+      expiresAtUtc: null,
+      includeProfile: false,
+    });
   });
 
   it('should show create expiration options only when paid can edit', () => {
@@ -106,7 +114,9 @@ describe('ExportSharePanelComponent', () => {
 
     fixture.componentRef.setInput('canEditShareMetadata', true);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-section="share-create-expires"]')).toBeTruthy();
+    expect(
+      fixture.nativeElement.querySelector('[data-section="share-create-expires"]'),
+    ).toBeTruthy();
   });
 
   it('should show native share button only when canNativeShare is true and emit on click', () => {
@@ -179,5 +189,71 @@ describe('ExportSharePanelComponent', () => {
         expiresPreset: 'none',
       }),
     );
+  });
+
+  it('should disable includeProfile toggle without profile and emit includeProfile=true when enabled', () => {
+    const generateSpy = jest.fn();
+    const goToProfileSpy = jest.fn();
+    component.generateShare.subscribe(generateSpy);
+    component.goToProfile.subscribe(goToProfileSpy);
+
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', true);
+    fixture.componentRef.setInput('hasProfile', false);
+    fixture.componentRef.setInput('includeProfileLabel', 'Include profile');
+    fixture.componentRef.setInput('includeProfileHint', 'Hint');
+    fixture.componentRef.setInput('includeProfileNoProfileHint', 'Complete profile first');
+    fixture.componentRef.setInput('goToProfileLabel', 'Go to profile');
+    fixture.detectChanges();
+
+    const toggle = fixture.nativeElement.querySelector(
+      '[data-testid="share-include-profile-toggle"]',
+    ) as HTMLInputElement;
+    expect(toggle.disabled).toBe(true);
+    fixture.nativeElement.querySelector('[data-action="go-to-profile"]').click();
+    expect(goToProfileSpy).toHaveBeenCalled();
+
+    fixture.componentRef.setInput('hasProfile', true);
+    fixture.detectChanges();
+    expect(toggle.disabled).toBe(false);
+    toggle.click();
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('[data-action="generate"]').click();
+    expect(generateSpy).toHaveBeenCalledWith({
+      expiresPreset: 'none',
+      expiresAtUtc: null,
+      includeProfile: true,
+    });
+  });
+
+  it('should emit updateIncludeProfile when toggling includeProfile on an active share', () => {
+    const updateSpy = jest.fn();
+    component.updateIncludeProfile.subscribe(updateSpy);
+
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', true);
+    fixture.componentRef.setInput('isShareEnabled', true);
+    fixture.componentRef.setInput(
+      'shareUrl',
+      'http://localhost/checklist/shared/11111111-1111-4111-8111-111111111111',
+    );
+    fixture.componentRef.setInput('hasProfile', true);
+    fixture.componentRef.setInput('shareIncludeProfile', false);
+    fixture.componentRef.setInput('includeProfileLabel', 'Include profile');
+    fixture.componentRef.setInput('includeProfileActiveBadge', 'Active');
+    fixture.componentRef.setInput('includeProfileExcludedBadge', 'Excluded');
+    fixture.componentRef.setInput('includeProfileSnapshotHint', 'Snapshot hint');
+    fixture.componentRef.setInput('updateIncludeProfileLabel', 'Update');
+    fixture.detectChanges();
+
+    const toggle = fixture.nativeElement.querySelector(
+      '[data-testid="share-include-profile-toggle"]',
+    ) as HTMLInputElement;
+    toggle.click();
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('[data-action="update-include-profile"]').click();
+    expect(updateSpy).toHaveBeenCalledWith(true);
   });
 });

@@ -4,7 +4,7 @@
 **Documento:** Extensão do Perfil (`UserKinkProfile`) para inclusão **opt-in** na página compartilhada e nos exports (PDF / imagem / Excel / CSV)  
 **Versão:** 1.0  
 **Data:** 5 de Dezembro de 2026  
-**Status:** Documentação pronta; implementação pendente  
+**Status:** PX-B0..PX-F4 implementados (92% — INT smoke E2E ao vivo e arquivamento em `Feito/` pendentes)  
 **Planos:** [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) ([Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md)) · [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)  
 **Dependências:**  
 - [Perfil do Usuário](../PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) (preferências + `Metadata` tipado)  

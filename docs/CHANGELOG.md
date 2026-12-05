@@ -6,7 +6,16 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
-## 0. Share: desativar = exclusão física (`2026-12-05`)
+## 0. Perfil no share e nos exports (`2026-12-05`)
+
+- **Backend:** `IncludeProfile` + `ProfileSnapshotJson` (jsonb) em `UserKinkChecklistShares`; modelo `SharedProfileSnapshot` Zero-PII; generate/regenerate com opt-in; GET público com `profile` opcional; cache L2 invalida ao mudar snapshot; migration `20261205221807_AddShareIncludeProfileSnapshot`.
+- **API/tests:** unit (`UserKinkChecklistShareProfileTests`) + integration (`ShareProfileApiIntegrationTests`) cobrem CA-01..CA-04 e CA-08 (422 sem perfil, imutabilidade até regenerate, ausência de login/email/AccountKind/PlanTier).
+- **Frontend:** toggle no `export-share-panel` e na export autenticada; seção `profile-interests-preview` na shared page; PDF/PNG/XLSX/CSV/Print com bloco de perfil **após** o checklist; i18n export (`pt-BR`/`en-US`/`es-ES`).
+- **Status:** PX-B0..PX-F4 verdes (92%); falta smoke E2E ao vivo e arquivar em `Feito/` — [PerfilNoShareExport](./Features/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
+
+---
+
+## 0.1 Share: desativar = exclusão física (`2026-12-05`)
 
 - `DELETE /api/v1/checklists/current/share` e o replace do plano free passam a **remover** a linha em `UserKinkChecklistShares` (sem soft-delete `IsActive=false`).
 - Migration `PurgeInactiveChecklistShares` limpa registros já revogados.
@@ -15,7 +24,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
-## 0.1 Redução de idiomas (`en-US`, `pt-BR`, `es-ES`) (`2026-12-05`)
+## 0.2 Redução de idiomas (`en-US`, `pt-BR`, `es-ES`) (`2026-12-05`)
 
 - **Política atual:** o produto suporte **somente** `pt-BR`, `en-US` e `es-ES` por enquanto (sem revisores humanos para outras culturas).
 - Catálogo FE/BE, menu do header, `SupportedCultures`, allow-list de checklist e `check:i18n` passam a aceitar só essas três culturas.
@@ -25,7 +34,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
-## 0.2 Perfil do usuário B0–F3 (`2026-12-05`)
+## 0.3 Perfil do usuário B0–F3 (`2026-12-05`)
 
 - **Backend:** tabela `kink_consent.UserKinkProfiles` (0..1 por `UserKink`), `Metadata` jsonb tipado (`UserKinkProfileMetadata`), enums `*Kind` com `JsonStringEnumMemberName`, `AccountKind`/`PlanTier` em `UserKink` (defaults General/Free), migration `AddUserProfileAndAccountEnums`.
 - **API:** `GET`/`PUT /api/v1/profile` (`ProfilesController` + CQRS + FluentValidation + `ProfileMessages.resx`); 404 até o primeiro save; Id estável no upsert.
@@ -36,7 +45,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
-## 0.3 Links de compartilhamento F0 (`2026-12-05`)
+## 0.4 Links de compartilhamento F0 (`2026-12-05`)
 
 - **Tabela dedicada** `kink_consent.UserKinkChecklistShares` com backfill dos tokens legados embutidos em `UserKinkCheclists`.
 - **`Label` obrigatório** (`varchar(120)`): na criação recebe data/hora UTC (`yyyy-MM-dd HH:mm UTC`).

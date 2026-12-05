@@ -89,7 +89,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 5. **Plano free: um preenchimento on-line.** A cópia na nuvem é cifrada; **Iniciar novo substitui o atual**. Com plano pago e vaga, iniciar novo **cria** outro checklist e o anterior fica no histórico ([HistoricoChecklists](./Features/HistoricoChecklists/LEVANTAMENTO_FUNCIONAL_TECNICO.md)).
 6. **Conta nova nasce inativa.** O acesso autenticado só é liberado após a ativação pelo link enviado por e-mail (com possibilidade de reenvio).
 7. **Senha esquecida vira senha temporária.** O e-mail entrega uma credencial de uso curto e a pessoa define a nova senha na tela de redefinição.
-8. **Link compartilhado é somente leitura.** Tokens vivem em `UserKinkChecklistShares` (não mais embutidos só na checklist). Quem possui o token visualiza a versão publicada sem poder editá-la; no plano free a conta mantém **um único link ativo** (regenerar/substituir é decisão interna da API); planos pagos poderão ter vários — ver [Links de compartilhamento](./Features/LinksCompartilhamento/ROADMAP.md).
+8. **Link compartilhado é somente leitura.** Tokens vivem em `UserKinkChecklistShares` (não mais embutidos só na checklist). Quem possui o token visualiza a versão publicada sem poder editá-la; inclusão do perfil no link é **opt-in** (snapshot imutável até regenerar). No plano free a conta mantém **um único link ativo**; planos pagos poderão ter vários — ver [Links](./Features/LinksCompartilhamento/ROADMAP.md) e [PerfilNoShareExport](./Features/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 9. **A escala é única para todo item avaliável.** Todas as questões de escala seguem os mesmos seis níveis: *não se aplica*, *limite rígido*, *limite flexível*, *curiosidade*, *gosta* e *favorito*.
 
 ---
@@ -136,15 +136,16 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 - Privacidade local com criptografia no navegador e exportação *client-side* (PNG, PDF, XLSX, CSV, JSON e impressão);
 - Suporte a 3 idiomas (`pt-BR`, `en-US`, `es-ES`), 3 temas e acessibilidade audiovisual;
 - Conta opcional (*opt-in*) com ativação e recuperação por e-mail, sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação;
-- Perfil do usuário em `/profile` (`UserKinkProfiles` 0..1, `GET`/`PUT api/v1/profile`) com papéis, tolerância à dor, experiências, relacionamento, locais e interesses ([checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)).
+- Perfil do usuário em `/profile` (`UserKinkProfiles` 0..1, `GET`/`PUT api/v1/profile`) com papéis, tolerância à dor, experiências, relacionamento, locais e interesses ([checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md));
+- Inclusão **opt-in** do perfil no share público e nos exports (PDF/PNG/XLSX/CSV/Print) via snapshot Zero-PII (`IncludeProfile` + `ProfileSnapshotJson`) — [PerfilNoShareExport](./Features/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) (92%; smoke E2E pendente).
 
 ### Próximas Funcionalidades Planejadas (Em Evolução)
 
-0. **Links de compartilhamento em tabela dedicada + multi-links pagos**
-   - Migrar o token embutido na checklist para `UserKinkChecklistShares`; free = 1 link único; pagos = N links com rótulo/expiração ([roadmap](./Features/LinksCompartilhamento/ROADMAP.md)).
+0. **Links de compartilhamento — multi-links pagos**
+   - Free = 1 link único (já em `UserKinkChecklistShares`); pagos = N links com rótulo/expiração ([roadmap](./Features/LinksCompartilhamento/ROADMAP.md)).
 
 1. **Evolução do Perfil e Conta**
-   - Alterar senha + apagar conta LGPD ([pasta dedicada](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md)); perfil no share/export ([PerfilNoShareExport](./Features/PerfilNoShareExport/PLANO_IMPLEMENTACAO.md)).
+   - Alterar senha + apagar conta LGPD ([pasta dedicada](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md)); smoke E2E + arquivar PerfilNoShareExport em `Feito/`.
    - Preferências pessoais persistidas (idioma, tema, acessibilidade, estilo de visualização — ondas posteriores).
    - **Questionários filtrados por perfil e subcategoria:** uso dos metadados de `participantRoles` e `groupId` já preparados no schema para exibir apenas perguntas e blocos relevantes ao perfil da pessoa.
 
@@ -176,6 +177,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 | Histórico de checklists (current + limite por plano) | [Levantamento](./Features/HistoricoChecklists/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/HistoricoChecklists/PLANO_IMPLEMENTACAO.md) · [Roadmap](./Features/HistoricoChecklists/ROADMAP.md) |
 | Links de compartilhamento (tabela + limite por plano) | [Levantamento](./Features/LinksCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/LinksCompartilhamento/PLANO_IMPLEMENTACAO.md) · [Roadmap](./Features/LinksCompartilhamento/ROADMAP.md) |
 | Perfil do usuário (`UserKinkProfile` + enums de conta) | [Levantamento](./Features/PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano BE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano FE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_FRONTEND.md) · [Checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Perfil no share/export (opt-in + snapshot) | [Levantamento](./Features/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/PerfilNoShareExport/PLANO_IMPLEMENTACAO.md) · [BE](./Features/PerfilNoShareExport/PLANO_IMPLEMENTACAO_BACKEND.md) · [FE](./Features/PerfilNoShareExport/PLANO_IMPLEMENTACAO_FRONTEND.md) · [Checklist](./Features/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Alterar senha + exclusão de conta (LGPD) | [Levantamento](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md) · [BE](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO_BACKEND.md) · [FE](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO_FRONTEND.md) · [Checklist](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Ativação e recuperação de senha por e-mail | [Levantamento de ativação e recuperação](./Features/AtivacaoContaERecuperacaoSenha/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Auth, sync e share | [Documento funcional](./Backend/others/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md) · [Catálogo da feature](./Features/BACKEND_AUTENTICACAO_E_RESPOSTAS.md) |

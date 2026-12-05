@@ -1,3 +1,4 @@
+using KinkConsentManager.Core.Domain.Models;
 using SmartCoreHub.Core.SDK.Domain.Entities.Common;
 
 namespace KinkConsentManager.Core.Domain.Entities;
@@ -50,6 +51,12 @@ public class UserKinkChecklistShare : LongEntityBase
 
     /// <summary>Último acesso agregado (sem PII do visitante).</summary>
     public DateTime? LastAccessedAtUtc { get; set; }
+
+    /// <summary>Indica se o dono optou por anexar snapshot do perfil a este link.</summary>
+    public bool IncludeProfile { get; set; }
+
+    /// <summary>Snapshot Zero-PII das preferências do perfil capturado no momento do share.</summary>
+    public SharedProfileSnapshot? ProfileSnapshot { get; set; }
 
     /// <summary>Checklist associado.</summary>
     public virtual UserKinkCheclist UserKinkCheclist { get; set; } = null!;

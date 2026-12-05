@@ -20,6 +20,7 @@ export interface ShareMetadataSavePayload {
 export interface ShareGeneratePayload {
   readonly expiresPreset: ChecklistShareExpiresPreset;
   readonly expiresAtUtc: string | null;
+  readonly includeProfile: boolean;
 }
 
 /**
@@ -45,6 +46,8 @@ export class ExportSharePanelComponent {
   readonly canEditShareMetadata = input<boolean>(false);
   readonly shareLabel = input<string | null>(null);
   readonly shareExpiresAtUtc = input<string | null>(null);
+  readonly hasProfile = input<boolean>(false);
+  readonly shareIncludeProfile = input<boolean>(false);
 
   readonly sectionLabel = input.required<string>();
   readonly sectionHint = input.required<string>();
@@ -69,6 +72,14 @@ export class ExportSharePanelComponent {
   readonly expires90Label = input<string>('');
   readonly expiresCustomLabel = input<string>('');
   readonly saveMetadataLabel = input<string>('');
+  readonly includeProfileLabel = input<string>('');
+  readonly includeProfileHint = input<string>('');
+  readonly includeProfileNoProfileHint = input<string>('');
+  readonly includeProfileActiveBadge = input<string>('');
+  readonly includeProfileExcludedBadge = input<string>('');
+  readonly includeProfileSnapshotHint = input<string>('');
+  readonly goToProfileLabel = input<string>('');
+  readonly updateIncludeProfileLabel = input<string>('');
 
   readonly generateShare = output<ShareGeneratePayload>();
   readonly regenerateShare = output<ShareGeneratePayload>();
@@ -78,12 +89,15 @@ export class ExportSharePanelComponent {
   readonly openPreview = output<void>();
   readonly savePendingFirst = output<void>();
   readonly saveShareMetadata = output<ShareMetadataSavePayload>();
+  readonly updateIncludeProfile = output<boolean>();
+  readonly goToProfile = output<void>();
 
   protected readonly draftLabel = signal<string>('');
   protected readonly draftExpiresPreset = signal<ChecklistShareExpiresPreset>('none');
   protected readonly draftCustomExpires = signal<string>('');
   protected readonly draftCreateExpiresPreset = signal<ChecklistShareExpiresPreset>('none');
   protected readonly draftCreateCustomExpires = signal<string>('');
+  protected readonly draftIncludeProfile = signal<boolean>(false);
 
   protected readonly hasActiveShare = computed<boolean>(
     () => this.isShareEnabled() && Boolean(this.shareUrl()),
@@ -128,7 +142,23 @@ export class ExportSharePanelComponent {
     return true;
   });
 
+  protected readonly canUpdateIncludeProfile = computed<boolean>(
+    () =>
+      this.hasActiveShare() &&
+      !this.isBusy() &&
+      this.draftIncludeProfile() !== this.shareIncludeProfile() &&
+      (!this.draftIncludeProfile() || this.hasProfile()),
+  );
+
   constructor() {
+    effect(() => {
+      if (this.hasActiveShare()) {
+        this.draftIncludeProfile.set(this.shareIncludeProfile());
+      } else if (!this.hasProfile()) {
+        this.draftIncludeProfile.set(false);
+      }
+    });
+
     effect(() => {
       if (!this.showMetadataEditor()) {
         return;
@@ -149,7 +179,9 @@ export class ExportSharePanelComponent {
     if (!this.canGenerate()) {
       return;
     }
-    this.generateShare.emit(this.buildGeneratePayload(this.draftCreateExpiresPreset(), this.draftCreateCustomExpires()));
+    this.generateShare.emit(
+      this.buildGeneratePayload(this.draftCreateExpiresPreset(), this.draftCreateCustomExpires()),
+    );
   }
 
   protected onCopyClick(): void {
@@ -180,7 +212,11 @@ export class ExportSharePanelComponent {
     // Regeneração: paid pode reenviar o draft do editor; free/sem edição = sem expiração.
     const payload = this.canEditShareMetadata()
       ? this.buildGeneratePayload(this.draftExpiresPreset(), this.draftCustomExpires())
-      : { expiresPreset: 'none' as const, expiresAtUtc: null };
+      : {
+          expiresPreset: 'none' as const,
+          expiresAtUtc: null,
+          includeProfile: this.hasProfile() && this.draftIncludeProfile(),
+        };
     this.regenerateShare.emit(payload);
   }
 
@@ -188,13 +224,26 @@ export class ExportSharePanelComponent {
     preset: ChecklistShareExpiresPreset,
     customLocal: string,
   ): ShareGeneratePayload {
+    const includeProfile = this.hasProfile() && this.draftIncludeProfile();
     if (!this.canEditShareMetadata() || preset === 'none') {
-      return { expiresPreset: 'none', expiresAtUtc: null };
+      return { expiresPreset: 'none', expiresAtUtc: null, includeProfile };
     }
     return {
       expiresPreset: preset,
       expiresAtUtc: preset === 'custom' ? fromDatetimeLocalValue(customLocal) : null,
+      includeProfile,
     };
+  }
+
+  protected onUpdateIncludeProfileClick(): void {
+    if (!this.canUpdateIncludeProfile()) {
+      return;
+    }
+    this.updateIncludeProfile.emit(this.draftIncludeProfile());
+  }
+
+  protected onGoToProfileClick(): void {
+    this.goToProfile.emit();
   }
 
   protected onRevokeClick(): void {
@@ -219,8 +268,7 @@ export class ExportSharePanelComponent {
     this.saveShareMetadata.emit({
       label: this.draftLabel().trim(),
       expiresPreset: preset,
-      expiresAtUtc:
-        preset === 'custom' ? fromDatetimeLocalValue(this.draftCustomExpires()) : null,
+      expiresAtUtc: preset === 'custom' ? fromDatetimeLocalValue(this.draftCustomExpires()) : null,
     });
   }
 }

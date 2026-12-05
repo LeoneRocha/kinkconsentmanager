@@ -1,4 +1,5 @@
 import { ItemResponseValue, SupportedLanguage } from './checklist-answer.model';
+import { SharedProfilePublicDto } from './user-profile.model';
 
 export type AutosavePersistenceMode = 'local' | 'online';
 
@@ -22,6 +23,7 @@ export interface CloudChecklistDto {
   readonly shareLabel?: string | null;
   readonly shareExpiresAtUtc?: string | null;
   readonly canEditShareMetadata?: boolean;
+  readonly shareIncludeProfile?: boolean;
 }
 
 export interface UpsertCloudChecklistRequest {
@@ -44,6 +46,7 @@ export interface GenerateChecklistShareRequest {
   /** Paid only; omit or `none` = no expiration (default for free and paid). */
   readonly expiresPreset?: ChecklistShareExpiresPreset | null;
   readonly expiresAtUtc?: string | null;
+  readonly includeProfile?: boolean;
 }
 
 export interface UpdateChecklistShareMetadataRequest {
@@ -60,6 +63,7 @@ export interface ChecklistShareDto {
   readonly label: string;
   readonly expiresAtUtc: string | null;
   readonly canEditShareMetadata: boolean;
+  readonly includeProfile?: boolean;
 }
 
 export interface SharedChecklistPublicDto {
@@ -70,6 +74,8 @@ export interface SharedChecklistPublicDto {
   readonly updatedAt: string;
   /** Public nick/login of the checklist owner (never email). */
   readonly owner: string;
+  /** Optional Zero-PII profile interests snapshot attached by the owner. */
+  readonly profile?: SharedProfilePublicDto | null;
 }
 
 export interface RestoredChecklistPayload {
