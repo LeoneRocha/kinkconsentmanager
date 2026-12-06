@@ -13,7 +13,7 @@ public sealed class ProfileMetadataJsonOptionsTests
     {
         var metadata = new UserKinkProfileMetadata
         {
-            Roles = ["top"],
+            Roles = ["top", "rigger"],
             PainTolerance = ProfilePainTolerance.DontKnow,
             TheoreticalExperience = ProfileExperienceLevel.Years10Plus,
             PracticalExperience = ProfileExperienceLevel.Custom,
@@ -40,6 +40,7 @@ public sealed class ProfileMetadataJsonOptionsTests
 
         using (Assert.EnterMultipleScope())
         {
+            json.Should().Contain("\"roles\":[0,8]");
             json.Should().Contain("\"painTolerance\":0");
             json.Should().Contain("\"theoreticalExperience\":4");
             json.Should().Contain("\"practicalExperience\":5");
@@ -48,6 +49,8 @@ public sealed class ProfileMetadataJsonOptionsTests
             json.Should().Contain("\"customText\":\"Contrato D/s\"");
             json.Should().Contain("\"customText\":\"Dungeon privada\"");
             json.Should().Contain("\"customText\":\"Pet play\"");
+            json.Should().NotContain("\"top\"");
+            json.Should().NotContain("\"rigger\"");
             json.Should().NotContain("\"dont_know\"");
             json.Should().NotContain("\"10_plus\"");
             json.Should().NotContain("\"tpe\"");
@@ -69,7 +72,7 @@ public sealed class ProfileMetadataJsonOptionsTests
     {
         const string legacyJson = """
             {
-              "roles": ["top"],
+              "roles": ["top", "rigger"],
               "locations": [
                 { "kind": "private" },
                 { "kind": "custom", "customText": "Clube privado" }
@@ -101,7 +104,7 @@ public sealed class ProfileMetadataJsonOptionsTests
         deserialized.Should().NotBeNull();
         using (Assert.EnterMultipleScope())
         {
-            deserialized!.Roles.Should().BeEquivalentTo(["top"]);
+            deserialized!.Roles.Should().BeEquivalentTo(["top", "rigger"]);
             deserialized.PainTolerance.Should().Be(ProfilePainTolerance.DontKnow);
             deserialized.TheoreticalExperience.Should().Be(ProfileExperienceLevel.Years10Plus);
             deserialized.PracticalExperience.Should().Be(ProfileExperienceLevel.Years10Plus);
@@ -131,7 +134,7 @@ public sealed class ProfileMetadataJsonOptionsTests
         var snapshot = new SharedProfileSnapshot
         {
             DisplayName = "Senhor Leo",
-            Roles = ["top"],
+            Roles = ["top", "rigger"],
             PainTolerance = ProfilePainTolerance.Medium,
             TheoreticalExperience = ProfileExperienceLevel.Years5To10,
             PracticalExperience = ProfileExperienceLevel.Years10Plus,
@@ -149,11 +152,14 @@ public sealed class ProfileMetadataJsonOptionsTests
 
         using (Assert.EnterMultipleScope())
         {
+            json.Should().Contain("\"roles\":[0,8]");
             json.Should().Contain("\"painTolerance\":3");
             json.Should().Contain("\"theoreticalExperience\":3");
             json.Should().Contain("\"practicalExperience\":4");
             json.Should().Contain("\"customText\":\"Acordo livre\"");
             json.Should().Contain("\"displayName\":\"Senhor Leo\"");
+            json.Should().NotContain("\"top\"");
+            json.Should().NotContain("\"rigger\"");
             json.Should().NotContain("\"medium\"");
             json.Should().NotContain("\"tpe\"");
             json.Should().NotContain("\"bondage\"");
@@ -165,5 +171,125 @@ public sealed class ProfileMetadataJsonOptionsTests
 
         roundTrip.Should().NotBeNull();
         roundTrip.Should().BeEquivalentTo(snapshot);
+    }
+
+    [Test]
+    public void ProfileJsonPayloadSerializer_UserKinkProfileMetadata_ShouldCompressAndRoundTripWithBase64Scalar()
+    {
+        var metadata = new UserKinkProfileMetadata
+        {
+            Roles = ["top", "dominant", "sadist", "rigger"],
+            PainTolerance = ProfilePainTolerance.High,
+            TheoreticalExperience = ProfileExperienceLevel.Years10Plus,
+            PracticalExperience = ProfileExperienceLevel.Custom,
+            PracticalExperienceYears = 15,
+            RelationshipTypes =
+            [
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Tpe },
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Polyamory },
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = "Contrato consensuado de longo prazo" }
+            ],
+            Locations =
+            [
+                new ProfileLocation { Kind = ProfileLocationKind.Private },
+                new ProfileLocation { Kind = ProfileLocationKind.ClubsMeetings },
+                new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "Espaco privado equipado para shibari" }
+            ],
+            InterestCategories =
+            [
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.SexualActs },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.ShibariRope },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.SadismMasochism },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.DominationSubmission },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "Pet play e suspensão avançada" }
+            ],
+            IncludeProfileInShareByDefault = true
+        };
+
+        var stored = ProfileJsonPayloadSerializer.SerializeCompressed(metadata);
+        var compactJson = ProfileJsonPayloadSerializer.SerializeCompactJson(metadata);
+
+        stored.Should().StartWith("\"");
+        stored.Should().EndWith("\"");
+        stored.Length.Should().BeLessThan(compactJson.Length);
+
+        var decodedBase64 = JsonSerializer.Deserialize<string>(stored);
+        decodedBase64.Should().NotBeNullOrWhiteSpace();
+        FluentActions.Invoking(() => Convert.FromBase64String(decodedBase64!)).Should().NotThrow();
+
+        var roundTrip = ProfileJsonPayloadSerializer.Deserialize<UserKinkProfileMetadata>(stored);
+        roundTrip.Should().NotBeNull();
+        roundTrip.Should().BeEquivalentTo(metadata);
+    }
+
+    [Test]
+    public void ProfileJsonPayloadSerializer_SharedProfileSnapshot_ShouldCompressAndRoundTrip()
+    {
+        var snapshot = new SharedProfileSnapshot
+        {
+            DisplayName = "Senhor Leo",
+            Roles = ["top", "rigger", "sadist"],
+            PainTolerance = ProfilePainTolerance.Medium,
+            TheoreticalExperience = ProfileExperienceLevel.Years5To10,
+            PracticalExperience = ProfileExperienceLevel.Years10Plus,
+            RelationshipTypes =
+            [
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Tpe },
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = "Acordo livre" }
+            ],
+            Locations =
+            [
+                new ProfileLocation { Kind = ProfileLocationKind.Private },
+                new ProfileLocation { Kind = ProfileLocationKind.PublicControlled }
+            ],
+            InterestCategories =
+            [
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.ShibariRope }
+            ],
+            CapturedAtUtc = new DateTime(2026, 12, 5, 20, 0, 0, DateTimeKind.Utc)
+        };
+
+        var stored = ProfileJsonPayloadSerializer.SerializeCompressed(snapshot);
+
+        stored.Should().StartWith("\"");
+        stored.Should().EndWith("\"");
+
+        var roundTrip = ProfileJsonPayloadSerializer.Deserialize<SharedProfileSnapshot>(stored);
+        roundTrip.Should().NotBeNull();
+        roundTrip.Should().BeEquivalentTo(snapshot);
+    }
+
+    [Test]
+    public void ProfileJsonPayloadSerializer_WhenLegacyUncompressedJson_ShouldDeserializeWithoutError()
+    {
+        const string legacyJson = """
+            {
+              "roles": ["top", "rigger"],
+              "locations": [
+                { "kind": "private" }
+              ],
+              "painTolerance": "medium",
+              "relationshipTypes": [
+                { "kind": "tpe" }
+              ],
+              "interestCategories": [
+                { "kind": "shibari_rope" }
+              ],
+              "practicalExperience": "10_plus",
+              "theoreticalExperience": "5_10"
+            }
+            """;
+
+        var deserialized = ProfileJsonPayloadSerializer.Deserialize<UserKinkProfileMetadata>(legacyJson);
+
+        deserialized.Should().NotBeNull();
+        deserialized!.Roles.Should().BeEquivalentTo(["top", "rigger"]);
+        deserialized.PainTolerance.Should().Be(ProfilePainTolerance.Medium);
+        deserialized.TheoreticalExperience.Should().Be(ProfileExperienceLevel.Years5To10);
+        deserialized.PracticalExperience.Should().Be(ProfileExperienceLevel.Years10Plus);
+        deserialized.Locations.Should().ContainSingle(l => l.Kind == ProfileLocationKind.Private);
+        deserialized.RelationshipTypes.Should().ContainSingle(r => r.Kind == ProfileRelationshipTypeKind.Tpe);
+        deserialized.InterestCategories.Should().ContainSingle(i => i.Kind == ProfileInterestCategoryKind.ShibariRope);
     }
 }

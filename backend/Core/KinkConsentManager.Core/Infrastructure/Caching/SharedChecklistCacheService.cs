@@ -118,7 +118,7 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
             IncludeProfile = share?.IncludeProfile ?? false,
             ProfileSnapshotJson = share?.ProfileSnapshot is null
                 ? null
-                : JsonSerializer.Serialize(share.ProfileSnapshot, ProfileMetadataJsonOptions.Default)
+                : ProfileJsonPayloadSerializer.SerializeCompressed(share.ProfileSnapshot)
         };
     }
 
@@ -138,9 +138,7 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
         SharedProfileSnapshot? snapshot = null;
         if (entry.IncludeProfile && !string.IsNullOrWhiteSpace(entry.ProfileSnapshotJson))
         {
-            snapshot = JsonSerializer.Deserialize<SharedProfileSnapshot>(
-                entry.ProfileSnapshotJson,
-                ProfileMetadataJsonOptions.Default);
+            snapshot = ProfileJsonPayloadSerializer.Deserialize<SharedProfileSnapshot>(entry.ProfileSnapshotJson);
         }
 
         var checklist = new UserKinkCheclist

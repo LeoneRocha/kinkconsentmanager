@@ -31,21 +31,19 @@ public sealed class UserKinkChecklistShareConfiguration : IEntityTypeConfigurati
             .HasColumnType("jsonb")
             .IsRequired(false)
             .HasConversion(
-                v => v == null ? null : JsonSerializer.Serialize(v, ProfileMetadataJsonOptions.Default),
-                v => string.IsNullOrWhiteSpace(v)
-                    ? null
-                    : JsonSerializer.Deserialize<SharedProfileSnapshot>(v, ProfileMetadataJsonOptions.Default),
+                v => v == null ? null : ProfileJsonPayloadSerializer.SerializeCompressed(v),
+                v => ProfileJsonPayloadSerializer.Deserialize<SharedProfileSnapshot>(v),
                 new ValueComparer<SharedProfileSnapshot?>(
                     (l, r) =>
                         (l == null && r == null)
                         || (l != null && r != null
-                            && JsonSerializer.Serialize(l, ProfileMetadataJsonOptions.Default)
-                               == JsonSerializer.Serialize(r, ProfileMetadataJsonOptions.Default)),
-                    v => v == null ? 0 : JsonSerializer.Serialize(v, ProfileMetadataJsonOptions.Default).GetHashCode(StringComparison.Ordinal),
+                            && ProfileJsonPayloadSerializer.SerializeCompactJson(l)
+                               == ProfileJsonPayloadSerializer.SerializeCompactJson(r)),
+                    v => v == null ? 0 : ProfileJsonPayloadSerializer.SerializeCompactJson(v).GetHashCode(StringComparison.Ordinal),
                     v => v == null
                         ? null
                         : JsonSerializer.Deserialize<SharedProfileSnapshot>(
-                            JsonSerializer.Serialize(v, ProfileMetadataJsonOptions.Default),
+                            ProfileJsonPayloadSerializer.SerializeCompactJson(v),
                             ProfileMetadataJsonOptions.Default)));
         entity.Property(s => s.CreatedAt).IsRequired();
         entity.Property(s => s.UpdatedAt).IsRequired();

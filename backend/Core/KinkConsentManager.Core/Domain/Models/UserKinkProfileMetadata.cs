@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using KinkConsentManager.Core.Domain.Catalogs;
 using KinkConsentManager.Core.Domain.Enums;
 
 namespace KinkConsentManager.Core.Domain.Models;
@@ -7,7 +8,8 @@ namespace KinkConsentManager.Core.Domain.Models;
 /// <summary>Payload tipado persistido na coluna Metadata (jsonb) de UserKinkProfile.</summary>
 public sealed class UserKinkProfileMetadata
 {
-    /// <summary>Role IDs (≥ 1 no save válido).</summary>
+    /// <summary>Role IDs (≥ 1 no save válido; persistidos como códigos numéricos compactos).</summary>
+    [JsonConverter(typeof(ProfileRolesCompactJsonConverter))]
     public List<string> Roles { get; set; } = new();
 
     /// <summary>Tolerância à dor.</summary>
@@ -70,9 +72,10 @@ public sealed class ProfileInterestCategory
 
 /// <summary>
 /// Options JSON compartilhadas para persistência compacta em JSONB (Metadata / ProfileSnapshot):
-/// grava enums como números inteiros para reduzir tamanho no banco, mantendo leitura compatível
-/// com registros legados gravados com strings (<c>[JsonStringEnumMemberName]</c>) e preservando
-/// campos de texto livre (<c>CustomText</c>, <c>DisplayName</c>, <c>Roles</c>) como string.
+/// grava enums e papéis (<c>Roles</c>) como números inteiros para reduzir tamanho no banco,
+/// mantendo leitura compatível com registros legados gravados com strings
+/// (<c>[JsonStringEnumMemberName]</c> e role IDs em string) e preservando campos de texto livre
+/// (<c>CustomText</c>, <c>DisplayName</c>) como string.
 /// </summary>
 public static class ProfileMetadataJsonOptions
 {
@@ -129,5 +132,86 @@ public static class ProfileMetadataJsonOptions
             TEnum value,
             JsonSerializerOptions options)
             => writer.WriteNumberValue(Convert.ToInt64(value));
+    }
+}
+
+/// <summary>
+/// Serializa <c>Roles</c> como códigos numéricos (<see cref="ProfileParticipantRole"/>) para economizar
+/// espaço no JSONB, mantendo desserialização compatível com role IDs legados em string.
+/// </summary>
+public sealed class ProfileRolesCompactJsonConverter : JsonConverter<List<string>>
+{
+    /// <inheritdoc />
+    public override List<string> Read(
+        ref Utf8JsonReader reader,
+        Type typeToConvert,
+        JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Null)
+        {
+            return new List<string>();
+        }
+
+        if (reader.TokenType != JsonTokenType.StartArray)
+        {
+            throw new JsonException($"Expected StartArray for roles, got {reader.TokenType}.");
+        }
+
+        var roles = new List<string>();
+        while (reader.Read())
+        {
+            if (reader.TokenType == JsonTokenType.EndArray)
+            {
+                return roles;
+            }
+
+            if (reader.TokenType == JsonTokenType.Number)
+            {
+                var code = reader.GetInt16();
+                if (UserProfileCatalogs.TryGetRoleId(code, out var roleId))
+                {
+                    roles.Add(roleId);
+                }
+            }
+            else if (reader.TokenType == JsonTokenType.String)
+            {
+                var roleId = reader.GetString();
+                if (!string.IsNullOrWhiteSpace(roleId))
+                {
+                    roles.Add(roleId.Trim());
+                }
+            }
+            else if (reader.TokenType != JsonTokenType.Null)
+            {
+                throw new JsonException($"Unexpected token {reader.TokenType} in roles array.");
+            }
+        }
+
+        throw new JsonException("Unexpected end of JSON while reading roles array.");
+    }
+
+    /// <inheritdoc />
+    public override void Write(
+        Utf8JsonWriter writer,
+        List<string> value,
+        JsonSerializerOptions options)
+    {
+        writer.WriteStartArray();
+        if (value is not null)
+        {
+            foreach (var roleId in value)
+            {
+                if (UserProfileCatalogs.TryGetRoleCode(roleId, out var code))
+                {
+                    writer.WriteNumberValue(code);
+                }
+                else if (!string.IsNullOrWhiteSpace(roleId))
+                {
+                    writer.WriteStringValue(roleId.Trim());
+                }
+            }
+        }
+
+        writer.WriteEndArray();
     }
 }

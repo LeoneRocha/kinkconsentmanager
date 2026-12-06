@@ -1,7 +1,7 @@
-using System.Text.Json;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace KinkConsentManager.Core.Infrastructure.Data.Configurations;
@@ -26,9 +26,21 @@ public sealed class UserKinkProfileConfiguration : IEntityTypeConfiguration<User
         entity.Property(p => p.Metadata)
             .HasColumnType("jsonb")
             .HasConversion(
-                v => JsonSerializer.Serialize(v, ProfileMetadataJsonOptions.Default),
-                v => JsonSerializer.Deserialize<UserKinkProfileMetadata>(v, ProfileMetadataJsonOptions.Default)
-                     ?? new UserKinkProfileMetadata())
+                v => ProfileJsonPayloadSerializer.SerializeCompressed(v),
+                v => ProfileJsonPayloadSerializer.Deserialize<UserKinkProfileMetadata>(v)
+                     ?? new UserKinkProfileMetadata(),
+                new ValueComparer<UserKinkProfileMetadata>(
+                    (l, r) =>
+                        (l == null && r == null)
+                        || (l != null && r != null
+                            && ProfileJsonPayloadSerializer.SerializeCompactJson(l)
+                               == ProfileJsonPayloadSerializer.SerializeCompactJson(r)),
+                    v => v == null ? 0 : ProfileJsonPayloadSerializer.SerializeCompactJson(v).GetHashCode(StringComparison.Ordinal),
+                    v => v == null
+                        ? new UserKinkProfileMetadata()
+                        : ProfileJsonPayloadSerializer.Deserialize<UserKinkProfileMetadata>(
+                              ProfileJsonPayloadSerializer.SerializeCompactJson(v))
+                          ?? new UserKinkProfileMetadata()))
             .IsRequired();
 
         entity.HasIndex(p => p.UserKinkId)

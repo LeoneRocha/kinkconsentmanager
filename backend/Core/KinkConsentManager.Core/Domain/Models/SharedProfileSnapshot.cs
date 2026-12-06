@@ -13,7 +13,8 @@ public sealed class SharedProfileSnapshot
     /// <summary>Nome de exibição / Nick público do perfil no momento do snapshot.</summary>
     public string DisplayName { get; set; } = string.Empty;
 
-    /// <summary>Papéis selecionados no perfil.</summary>
+    /// <summary>Papéis selecionados no perfil (persistidos como códigos numéricos compactos).</summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(ProfileRolesCompactJsonConverter))]
     public List<string> Roles { get; set; } = new();
 
     /// <summary>Tolerância à dor.</summary>
