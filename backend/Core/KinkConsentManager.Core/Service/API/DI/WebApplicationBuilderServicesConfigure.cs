@@ -106,6 +106,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<UserKinkChecklistValidationDependencies>();
         builder.Services.AddScoped<IUserKinkChecklistService, UserKinkChecklistService>();
         builder.Services.AddScoped<IUserKinkProfileService, UserKinkProfileService>();
+        builder.Services.AddApplicationCompression(builder.Configuration);
         builder.Services.AddChecklistPayloadProtection(builder.Configuration);
         builder.Services.AddJwtAuthentication(builder.Configuration);
 

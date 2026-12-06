@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Service.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -143,9 +144,7 @@ public sealed class ChecklistPayloadProtectorTests
         var protector = CreateProtector(new ChecklistPayloadProtectionOptions
         {
             EnableCompress = true,
-            EnableCryptography = false,
-            CompressionAlgorithm = ECompressionType.Zstd,
-            CompressionLevel = CompressionLevel.Optimal
+            EnableCryptography = false
         });
         const string plainJson = "{\"item_1\":{\"primaryScale\":\"enjoy\"}}";
 
@@ -196,7 +195,28 @@ public sealed class ChecklistPayloadProtectorTests
         result.Should().Be(plainJson);
     }
 
-    private ChecklistPayloadProtector CreateProtector(ChecklistPayloadProtectionOptions? options = null)
+    [Test]
+    public void Protect_WhenApplicationCompressionAlgorithmIsNone_ShouldSkipCompressionEvenIfEnableCompressIsTrue()
+    {
+        // Cenário: ChecklistProtection:EnableCompress=true, porém a definição única Compression:Algorithm=None.
+        // Objetivo: Garantir que a definição global de compressão prevalece em toda a aplicação.
+        var protector = CreateProtector(
+            new ChecklistPayloadProtectionOptions
+            {
+                EnableCompress = true,
+                EnableCryptography = false
+            },
+            new ApplicationCompressionOptions { Algorithm = ECompressionType.None });
+        const string plainJson = "{\"item_1\":{\"primaryScale\":\"enjoy\"}}";
+
+        var result = protector.Protect(plainJson);
+
+        result.Should().Be(plainJson);
+    }
+
+    private ChecklistPayloadProtector CreateProtector(
+        ChecklistPayloadProtectionOptions? options = null,
+        ApplicationCompressionOptions? compressionOptions = null)
     {
         return new ChecklistPayloadProtector(
             _serviceProvider.GetRequiredService<ICryptoService>(),
@@ -205,9 +225,12 @@ public sealed class ChecklistPayloadProtectorTests
             {
                 EnableCompress = true,
                 EnableCryptography = true,
-                CryptoAlgorithm = ECryptoServiceType.AesGcm,
-                CompressionAlgorithm = ECompressionType.Zstd,
-                CompressionLevel = CompressionLevel.Optimal
+                CryptoAlgorithm = ECryptoServiceType.AesGcm
+            }),
+            Options.Create(compressionOptions ?? new ApplicationCompressionOptions
+            {
+                Algorithm = ECompressionType.Zstd,
+                Level = CompressionLevel.Optimal
             }),
             _configuration);
     }

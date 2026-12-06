@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
@@ -11,7 +12,7 @@ using SmartCoreHub.Core.SDK.Domain.Interfaces.Security;
 namespace KinkConsentManager.Core.Service.Security;
 
 /// <summary>
-/// Serviço responsável por comprimir (Zstandard) e criptografar (AES-256-GCM) o JSON de respostas do checklist
+/// Serviço responsável por comprimir (algoritmo da seção <c>Compression</c>) e criptografar (AES-256-GCM) o JSON de respostas do checklist
 /// utilizando os adaptadores oficiais do <c>SmartCoreHub.Core.SDK</c>.
 /// Armazena apenas o payload Base64 como string JSON escalar (<c>"&lt;base64&gt;"</c>), mantendo compatibilidade
 /// nativa com a coluna <c>jsonb</c> do PostgreSQL sem metadados extras e preservando leitura de registros legados.
@@ -21,6 +22,7 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
     private readonly ICryptoService _cryptoService;
     private readonly ICompressionService _compressionService;
     private readonly ChecklistPayloadProtectionOptions _options;
+    private readonly ApplicationCompressionOptions _compressionOptions;
     private readonly string? _configuredKey;
 
     /// <summary>
@@ -29,28 +31,34 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
     /// <param name="cryptoService">Serviço de criptografia do <c>SmartCoreHub.Core.SDK</c>.</param>
     /// <param name="compressionService">Serviço de compressão do <c>SmartCoreHub.Core.SDK</c>.</param>
     /// <param name="options">Opções de proteção de payload da seção <c>ChecklistProtection</c>.</param>
+    /// <param name="compressionOptions">Definição única de compressão da aplicação (seção <c>Compression</c>).</param>
     /// <param name="configuration">Configuração da aplicação contendo <c>SecuritySettings</c>.</param>
     public ChecklistPayloadProtector(
         ICryptoService cryptoService,
         ICompressionService compressionService,
         IOptions<ChecklistPayloadProtectionOptions> options,
+        IOptions<ApplicationCompressionOptions> compressionOptions,
         IConfiguration configuration)
     {
         _cryptoService = cryptoService ?? throw new ArgumentNullException(nameof(cryptoService));
         _compressionService = compressionService ?? throw new ArgumentNullException(nameof(compressionService));
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(compressionOptions);
         ArgumentNullException.ThrowIfNull(configuration);
 
         _options = options.Value ?? new ChecklistPayloadProtectionOptions();
+        _compressionOptions = compressionOptions.Value ?? new ApplicationCompressionOptions();
         _configuredKey = ResolveConfiguredKey(configuration);
     }
+
+    private bool ShouldCompress => _options.EnableCompress && _compressionOptions.IsEnabled;
 
     /// <inheritdoc />
     public string Protect(string plainAnswersJson)
     {
         ArgumentNullException.ThrowIfNull(plainAnswersJson);
 
-        var shouldCompress = _options.EnableCompress && _options.CompressionAlgorithm != ECompressionType.None;
+        var shouldCompress = ShouldCompress;
         var shouldEncrypt = _options.EnableCryptography && _options.CryptoAlgorithm != ECryptoServiceType.None;
 
         if (!shouldCompress && !shouldEncrypt)
@@ -64,8 +72,8 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
         {
             payloadBytes = _compressionService.Compress(
                 payloadBytes,
-                _options.CompressionAlgorithm,
-                _options.CompressionLevel);
+                _compressionOptions.Algorithm,
+                _compressionOptions.Level);
         }
 
         if (shouldEncrypt)
@@ -101,7 +109,7 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
         var payloadBytes = Convert.FromBase64String(base64Payload);
 
         var shouldEncrypt = _options.EnableCryptography && _options.CryptoAlgorithm != ECryptoServiceType.None;
-        var shouldCompress = _options.EnableCompress && _options.CompressionAlgorithm != ECompressionType.None;
+        var shouldCompress = ShouldCompress;
 
         if (shouldEncrypt)
         {
@@ -114,7 +122,7 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
 
         if (shouldCompress)
         {
-            payloadBytes = _compressionService.Decompress(payloadBytes, _options.CompressionAlgorithm);
+            payloadBytes = _compressionService.Decompress(payloadBytes, _compressionOptions.Algorithm);
         }
 
         return Encoding.UTF8.GetString(payloadBytes);

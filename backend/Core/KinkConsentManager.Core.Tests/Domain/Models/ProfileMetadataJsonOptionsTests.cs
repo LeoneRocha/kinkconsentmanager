@@ -1,7 +1,9 @@
 using System.Text.Json;
+using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Models;
 using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Domain.Enums;
 
 namespace KinkConsentManager.Core.Tests.Domain.Models;
 
@@ -291,5 +293,32 @@ public sealed class ProfileMetadataJsonOptionsTests
         deserialized.Locations.Should().ContainSingle(l => l.Kind == ProfileLocationKind.Private);
         deserialized.RelationshipTypes.Should().ContainSingle(r => r.Kind == ProfileRelationshipTypeKind.Tpe);
         deserialized.InterestCategories.Should().ContainSingle(i => i.Kind == ProfileInterestCategoryKind.ShibariRope);
+    }
+
+    [Test]
+    public void ProfileJsonPayloadSerializer_WhenApplicationCompressionIsNone_ShouldStoreCompactJsonAndRoundTrip()
+    {
+        // Cenário: Definição única Compression:Algorithm=None aplicada no startup.
+        // Objetivo: Garantir que o serializer de perfil respeita a mesma definição de compressão da aplicação.
+        var previous = ProfileJsonPayloadSerializer.CompressionOptions;
+        try
+        {
+            ProfileJsonPayloadSerializer.Configure(new ApplicationCompressionOptions { Algorithm = ECompressionType.None });
+            var metadata = new UserKinkProfileMetadata
+            {
+                Roles = ["top"],
+                PainTolerance = ProfilePainTolerance.Medium
+            };
+
+            var stored = ProfileJsonPayloadSerializer.SerializeCompressed(metadata);
+            var roundTrip = ProfileJsonPayloadSerializer.Deserialize<UserKinkProfileMetadata>(stored);
+
+            stored.Should().Be(ProfileJsonPayloadSerializer.SerializeCompactJson(metadata));
+            roundTrip.Should().BeEquivalentTo(metadata);
+        }
+        finally
+        {
+            ProfileJsonPayloadSerializer.Configure(previous);
+        }
     }
 }

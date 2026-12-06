@@ -6,6 +6,14 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## 0.0.1 Compressão com definição única no `appsettings` (`2026-12-06`)
+
+- **Seção `Compression`:** novo [`ApplicationCompressionOptions`](../backend/Core/KinkConsentManager.Core/Domain/DTOs/Compression/ApplicationCompressionOptions.cs) (`Algorithm`, `Level`; padrão `Zstd`/`Optimal`) registrado por [`AddApplicationCompression`](../backend/Core/KinkConsentManager.Core/Service/API/DI/ApplicationCompressionExtensions.cs) — uma única definição para toda a aplicação.
+- **Consumidores:** [`ChecklistPayloadProtector`](../backend/Core/KinkConsentManager.Core/Service/Security/ChecklistPayloadProtector.cs) (`AnswersJson`) e [`ProfileJsonPayloadSerializer`](../backend/Core/KinkConsentManager.Core/Domain/Models/ProfileJsonPayloadSerializer.cs) (`Metadata` do perfil e `ProfileSnapshotJson` do share, antes fixo em Zstd/Optimal) passam a ler a mesma configuração; `Compression:Algorithm = None` desliga a compressão em todos.
+- **Breaking de configuração:** `ChecklistProtection:CompressionAlgorithm` e `ChecklistProtection:CompressionLevel` foram removidos; usar `Compression__Algorithm` / `Compression__Level` ([guia de variáveis](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md)). `ChecklistProtection:EnableCompress` permanece como flag do checklist.
+
+---
+
 ## 0.0 Otimização de `/profile` — Prefetch no Login, Cache Criptografado e Comparação Form vs. Cache (`2026-12-06`)
 
 - **Prefetch assíncrono no login e restauração de sessão:** [`SigninPageComponent`](../frontend/src/app/features/dashboard/pages/signin-page/signin-page.component.ts) dispara [`UserProfileStateService.prefetchOnLoginAsync()`](../frontend/src/app/core/services/user-profile-state.service.ts) de forma assíncrona após autenticar, aquecendo o cache antes da navegação para `/profile`.

@@ -40,7 +40,7 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             ["ChecklistProtection:EnableCompress"] = "true",
             ["ChecklistProtection:EnableCryptography"] = "true",
             ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
-            ["ChecklistProtection:CompressionAlgorithm"] = "Zstd",
+            ["Compression:Algorithm"] = "Zstd",
             ["Localization:FunctionalMessages:DefaultCulture"] = "en-US",
             ["Localization:FunctionalMessages:AllowQueryCulture"] = "true",
             ["ApplicationUrls:FrontendPublicBaseUrl"] = "http://localhost:4200",

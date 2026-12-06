@@ -121,7 +121,7 @@ Contratos:
 
 1. `api/v1/auth`: `register`, `login`, `activate`, `activate/resend`, `password/forgot`, `password/reset`, `refresh`, `logout`, `me`.
 2. `api/v1/profile` (autenticado): `GET` / `PUT` — perfil opcional (`UserKinkProfiles`); 404 até o primeiro save.
-3. `api/v1/checklists` (autenticado): `GET` / `PUT` / `DELETE current`. Corpo `AnswersJson` em Zstd + AES-GCM.
+3. `api/v1/checklists` (autenticado): `GET` / `PUT` / `DELETE current`. Corpo `AnswersJson` comprimido (algoritmo único da seção `Compression` do `appsettings`, padrão Zstd) + AES-GCM; o mesmo `Compression` vale para `Metadata` do perfil e `ProfileSnapshotJson` do share.
 4. Share (F0 + perfil opt-in): links em `UserKinkChecklistShares` (limite free = 1 no service); `POST` / `DELETE api/v1/checklists/current/share` com `includeProfile`; `GET api/v1/shared-checklists/{token}` pode devolver `profile` (snapshot Zero-PII) ou `null`.
 
 Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).

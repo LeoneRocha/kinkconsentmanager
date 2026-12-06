@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using SmartCoreHub.Core.SDK.Domain.Enums;
 
 namespace KinkConsentManager.Core.Domain.DTOs.Checklists;
@@ -16,6 +15,7 @@ public sealed class ChecklistPayloadProtectionOptions
 
     /// <summary>
     /// Habilita ou desabilita a compressão do JSON antes do armazenamento (padrão: <c>true</c>).
+    /// Algoritmo e nível vêm da definição única <c>Compression</c> (<see cref="KinkConsentManager.Core.Domain.DTOs.Compression.ApplicationCompressionOptions"/>).
     /// </summary>
     public bool EnableCompress { get; set; } = true;
 
@@ -28,14 +28,4 @@ public sealed class ChecklistPayloadProtectionOptions
     /// Algoritmo de criptografia do <c>SmartCoreHub.Core.SDK</c> utilizado para cifrar o payload (padrão: <see cref="ECryptoServiceType.AesGcm"/>).
     /// </summary>
     public ECryptoServiceType CryptoAlgorithm { get; set; } = ECryptoServiceType.AesGcm;
-
-    /// <summary>
-    /// Algoritmo de compressão do <c>SmartCoreHub.Core.SDK</c> aplicado antes da criptografia (padrão: <see cref="ECompressionType.Zstd"/>).
-    /// </summary>
-    public ECompressionType CompressionAlgorithm { get; set; } = ECompressionType.Zstd;
-
-    /// <summary>
-    /// Nível de compressão aplicado ao JSON antes da criptografia (padrão: <see cref="CompressionLevel.Optimal"/>).
-    /// </summary>
-    public CompressionLevel CompressionLevel { get; set; } = CompressionLevel.Optimal;
 }

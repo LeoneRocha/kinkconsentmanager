@@ -106,8 +106,8 @@ Já vêm configuradas com os valores padrão recomendados no [appsettings.json](
 | `ChecklistProtection:EnableCompress` | `ChecklistProtection__EnableCompress` | `ChecklistProtection__EnableCompress` | `true` | Não | Flag modular para habilitar/desabilitar a compressão do JSON antes do armazenamento. |
 | `ChecklistProtection:EnableCryptography` | `ChecklistProtection__EnableCryptography` | `ChecklistProtection__EnableCryptography` | `true` | Não | Flag modular para habilitar/desabilitar a criptografia do payload antes do armazenamento. |
 | `ChecklistProtection:CryptoAlgorithm` | `ChecklistProtection__CryptoAlgorithm` | `ChecklistProtection__CryptoAlgorithm` | `AesGcm` | Não | Algoritmo de criptografia aplicado ao checklist (`AesGcm` recomendado — AEAD com integridade e confidencialidade). |
-| `ChecklistProtection:CompressionAlgorithm` | `ChecklistProtection__CompressionAlgorithm` | `ChecklistProtection__CompressionAlgorithm` | `Zstd` | Não | Algoritmo de compressão aplicado antes da criptografia (`Zstd`, `Brotli`, `GZip`, `None`). |
-| `ChecklistProtection:CompressionLevel` | `ChecklistProtection__CompressionLevel` | `ChecklistProtection__CompressionLevel` | `Optimal` | Não | Nível de compressão (`Optimal`, `Fastest`, `SmallestSize`, `NoCompression`). |
+| `Compression:Algorithm` | `Compression__Algorithm` | `Compression__Algorithm` | `Zstd` | Não | **Definição única** do algoritmo de compressão da aplicação inteira (`AnswersJson` do checklist, `Metadata` do perfil e `ProfileSnapshotJson` do share): `Zstd`, `Brotli`, `GZip`, `None`. Os payloads não gravam o algoritmo — trocar com dados existentes exige migração. |
+| `Compression:Level` | `Compression__Level` | `Compression__Level` | `Optimal` | Não | Nível de compressão global (`Optimal`, `Fastest`, `SmallestSize`, `NoCompression`). |
 
 ---
 
@@ -283,8 +283,8 @@ az webapp config appsettings set \
     ChecklistProtection__EnableCompress="true" \
     ChecklistProtection__EnableCryptography="true" \
     ChecklistProtection__CryptoAlgorithm="AesGcm" \
-    ChecklistProtection__CompressionAlgorithm="Zstd" \
-    ChecklistProtection__CompressionLevel="Optimal" \
+    Compression__Algorithm="Zstd" \
+    Compression__Level="Optimal" \
     CacheConfig__Enabled="true" \
     CacheConfig__Provider="Memory" \
     CacheConfig__FallbackToMemoryOnConnectionFailure="true" \

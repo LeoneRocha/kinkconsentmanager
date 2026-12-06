@@ -47,7 +47,7 @@ public sealed class DependencyInjectionGraphTests
                 ["ChecklistProtection:EnableCompress"] = "true",
                 ["ChecklistProtection:EnableCryptography"] = "true",
                 ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
-                ["ChecklistProtection:CompressionAlgorithm"] = "Zstd",
+                ["Compression:Algorithm"] = "Zstd",
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4200",
                 ["DataProtection:KeysPath"] = tempKeysPath,
                 ["DataProtection:ApplicationName"] = "KinkConsentManager.Tests"
@@ -125,7 +125,7 @@ public sealed class DependencyInjectionGraphTests
                 ["ChecklistProtection:EnableCompress"] = "true",
                 ["ChecklistProtection:EnableCryptography"] = "true",
                 ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
-                ["ChecklistProtection:CompressionAlgorithm"] = "Zstd",
+                ["Compression:Algorithm"] = "Zstd",
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4200",
                 ["DataProtection:KeysPath"] = tempKeysPath,
                 ["DataProtection:ApplicationName"] = "KinkConsentManager.Tests",

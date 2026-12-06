@@ -67,7 +67,7 @@ public sealed class UserKinkChecklistShareProfileTests
                 ["ChecklistProtection:EnableCompress"] = "true",
                 ["ChecklistProtection:EnableCryptography"] = "true",
                 ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
-                ["ChecklistProtection:CompressionAlgorithm"] = "Zstd"
+                ["Compression:Algorithm"] = "Zstd"
             })
             .Build();
 
@@ -89,6 +89,7 @@ public sealed class UserKinkChecklistShareProfileTests
         services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
         services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
         services.AddValidatorsFromAssemblyContaining<UpsertUserKinkChecklistRequestValidator>();
+        services.AddApplicationCompression(configuration);
         services.AddChecklistPayloadProtection(configuration);
 
         _serviceProvider = services.BuildServiceProvider();

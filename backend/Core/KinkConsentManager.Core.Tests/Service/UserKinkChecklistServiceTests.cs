@@ -114,13 +114,14 @@ public sealed class UserKinkChecklistServiceTests
                 ["ChecklistProtection:EnableCompress"] = "true",
                 ["ChecklistProtection:EnableCryptography"] = "true",
                 ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
-                ["ChecklistProtection:CompressionAlgorithm"] = "Zstd"
+                ["Compression:Algorithm"] = "Zstd"
             })
             .Build();
 
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);
         services.AddLogging();
+        services.AddApplicationCompression(configuration);
         services.AddChecklistPayloadProtection(configuration);
         services.AddSmartCoreHubFunctionalMessages(
             options =>

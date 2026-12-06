@@ -4,19 +4,19 @@ using KinkConsentManager.Core.Service.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SmartCoreHub.Core.SDK.Domain.Enums;
-using SmartCoreHub.Core.SDK.Service.Compression.DI;
 using SmartCoreHub.Core.SDK.Service.DependenciesCollection.Extensions;
 
 namespace KinkConsentManager.Core.Service.API.DI;
 
 /// <summary>
-/// Registro de criptografia (AES-GCM) e compressão (Zstandard) do <c>SmartCoreHub.Core.SDK</c>
-/// para proteção em repouso dos checklists salvos em <c>kink_consent.UserKinkCheclists</c>.
+/// Registro de criptografia (AES-GCM) do <c>SmartCoreHub.Core.SDK</c> para proteção em repouso dos checklists
+/// salvos em <c>kink_consent.UserKinkCheclists</c>. A compressão é registrada por
+/// <see cref="ApplicationCompressionExtensions.AddApplicationCompression"/> (definição única <c>Compression</c>).
 /// </summary>
 public static class ChecklistProtectionExtensions
 {
     /// <summary>
-    /// Registra os serviços de criptografia (<c>AddCoreCrypto</c>) e compressão (<c>AddCompressionServices</c>) do SDK,
+    /// Registra os serviços de criptografia (<c>AddCoreCrypto</c>) do SDK e o <see cref="IChecklistPayloadProtector"/>,
     /// vincula a seção <c>ChecklistProtection</c> e valida antecipadamente a presença da chave AES-GCM quando habilitada.
     /// </summary>
     /// <param name="services">Coleção de serviços da aplicação.</param>
@@ -47,7 +47,6 @@ public static class ChecklistProtectionExtensions
         }
 
         services.AddCoreCrypto();
-        services.AddCompressionServices();
         services.AddSingleton<IChecklistPayloadProtector, ChecklistPayloadProtector>();
 
         return services;
