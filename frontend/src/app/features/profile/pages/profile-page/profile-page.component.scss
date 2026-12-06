@@ -134,6 +134,87 @@
   font-size: 0.875rem;
 }
 
+.profile-page__custom-manager {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.profile-page__custom-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.profile-page__custom-add {
+  min-height: v.$min-touch-target;
+  padding: 0 0.9rem;
+  border: 1px solid v.$btn-enabled-border;
+  border-radius: v.$radius-md;
+  background: v.$btn-enabled-bg;
+  color: v.$btn-enabled-fg;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:disabled {
+    background: v.$btn-disabled-bg;
+    color: v.$btn-disabled-fg;
+    border-color: v.$btn-disabled-border;
+    cursor: not-allowed;
+  }
+}
+
+.profile-page__custom-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.profile-page__custom-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid v.$border-color;
+  border-radius: 999px;
+  background: v.$surface-subtle;
+  font-size: 0.85rem;
+  color: v.$text-primary;
+  word-break: break-word;
+}
+
+.profile-page__custom-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: v.$text-secondary;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+
+  &:hover {
+    color: v.$text-primary;
+    background: v.$surface-card;
+  }
+}
+
 .profile-page__actions {
   display: flex;
   justify-content: flex-end;

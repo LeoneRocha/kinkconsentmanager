@@ -181,6 +181,168 @@ public sealed class UserKinkProfileServiceTests
             Times.Once);
     }
 
+    [TestCase(100)]
+    [TestCase(-1)]
+    [TestCase(null)]
+    public async Task UpsertAsync_WhenCustomExperienceYearsExceeds99OrNegative_ShouldReturn422(int? invalidYears)
+    {
+        var response = await _sut.UpsertAsync(
+            10,
+            CreateValidRequest("Nick") with
+            {
+                TheoreticalExperience = ProfileExperienceLevel.Custom,
+                TheoreticalExperienceYears = invalidYears
+            });
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(422);
+        response.MessageKey.Should().Be(ProfileMessageKeys.ProfileValidationFailed);
+    }
+
+    [TestCase(0)]
+    [TestCase(99)]
+    public async Task UpsertAsync_WhenCustomExperienceYearsInRange_ShouldSucceed(int validYears)
+    {
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateUser(10));
+        _profileRepositoryMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile?)null);
+        _profileRepositoryMock.Setup(r => r.AddAsync(It.IsAny<UserKinkProfile>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile e, CancellationToken _) => e);
+
+        var response = await _sut.UpsertAsync(
+            10,
+            CreateValidRequest("Nick") with
+            {
+                TheoreticalExperience = ProfileExperienceLevel.Custom,
+                TheoreticalExperienceYears = validYears,
+                PracticalExperience = ProfileExperienceLevel.Custom,
+                PracticalExperienceYears = validYears
+            });
+
+        response.Success.Should().BeTrue();
+        response.Data!.TheoreticalExperienceYears.Should().Be(validYears);
+        response.Data.PracticalExperienceYears.Should().Be(validYears);
+    }
+
+    [Test]
+    public async Task UpsertAsync_WhenFreePlanHas3CustomItemsAtMaxLength_ShouldSucceed()
+    {
+        var longText = new string('a', UpsertUserKinkProfileRequestValidator.CustomTextMaxLength);
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateUser(10));
+        _profileRepositoryMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile?)null);
+        _profileRepositoryMock.Setup(r => r.AddAsync(It.IsAny<UserKinkProfile>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile e, CancellationToken _) => e);
+
+        var response = await _sut.UpsertAsync(
+            10,
+            CreateValidRequest("Nick") with
+            {
+                RelationshipTypes =
+                [
+                    new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = longText },
+                    new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = "Acordo B" },
+                    new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = "Acordo C" }
+                ],
+                Locations =
+                [
+                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "Local 1" },
+                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "Local 2" },
+                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "Local 3" }
+                ],
+                InterestCategories =
+                [
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "Interesse 1" },
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "Interesse 2" },
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "Interesse 3" }
+                ]
+            });
+
+        response.Success.Should().BeTrue();
+        response.Data!.RelationshipTypes.Should().HaveCount(3);
+        response.Data.Locations.Should().HaveCount(3);
+        response.Data.InterestCategories.Should().HaveCount(3);
+    }
+
+    [Test]
+    public async Task UpsertAsync_WhenFreePlanHasMoreThan3CustomItems_ShouldReturn422()
+    {
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(CreateUser(10));
+
+        var response = await _sut.UpsertAsync(
+            10,
+            CreateValidRequest("Nick") with
+            {
+                Locations =
+                [
+                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "L1" },
+                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "L2" },
+                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "L3" },
+                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "L4" }
+                ]
+            });
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(422);
+        response.MessageKey.Should().Be(ProfileMessageKeys.ProfileValidationFailed);
+    }
+
+    [Test]
+    public async Task UpsertAsync_WhenPaidPlanHasMoreThan3CustomItems_ShouldSucceed()
+    {
+        var paidUser = CreateUser(10);
+        paidUser.PlanTier = PlanTier.Paid;
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(paidUser);
+        _profileRepositoryMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile?)null);
+        _profileRepositoryMock.Setup(r => r.AddAsync(It.IsAny<UserKinkProfile>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile e, CancellationToken _) => e);
+
+        var response = await _sut.UpsertAsync(
+            10,
+            CreateValidRequest("Nick") with
+            {
+                InterestCategories =
+                [
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "I1" },
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "I2" },
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "I3" },
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "I4" }
+                ]
+            });
+
+        response.Success.Should().BeTrue();
+        response.Data!.InterestCategories.Should().HaveCount(4);
+    }
+
+    [Test]
+    public async Task UpsertAsync_WhenCustomTextExceedsMaxLength_ShouldReturn422()
+    {
+        var response = await _sut.UpsertAsync(
+            10,
+            CreateValidRequest("Nick") with
+            {
+                RelationshipTypes =
+                [
+                    new ProfileRelationshipType
+                    {
+                        Kind = ProfileRelationshipTypeKind.Custom,
+                        CustomText = new string(
+                            'x',
+                            UpsertUserKinkProfileRequestValidator.CustomTextMaxLength + 1)
+                    }
+                ]
+            });
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(422);
+        response.MessageKey.Should().Be(ProfileMessageKeys.ProfileValidationFailed);
+    }
+
     private static UserKink CreateUser(long id) =>
         new()
         {

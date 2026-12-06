@@ -119,6 +119,13 @@ export const PROFILE_PARTICIPANT_ROLE_IDS = [
 
 export type ProfileParticipantRoleId = (typeof PROFILE_PARTICIPANT_ROLE_IDS)[number];
 
+/** Limites centralizados dos itens personalizados do perfil (fácil ajuste no frontend). */
+export const PROFILE_CUSTOM_LIMITS = {
+  maxTextLength: 100,
+  freeMaxItemsPerSection: 3,
+  paidMaxItemsPerSection: 20,
+} as const;
+
 /** Objeto por item (wire = Metadata). */
 export interface ProfileRelationshipType {
   readonly kind: ProfileRelationshipTypeKindId;

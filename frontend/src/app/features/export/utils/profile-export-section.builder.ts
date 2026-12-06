@@ -31,13 +31,16 @@ function formatKindList<TKind extends string>(
     return fallback;
   }
 
-  const formatted = items.map((item) => {
-    const label = i18n.translateProfile(`${catalog}.${item.kind}`);
-    const custom = item.kind === 'custom' ? item.customText?.trim() : '';
-    return custom ? `${label}: ${custom}` : label;
-  });
+  const formatted = items
+    .map((item) => {
+      if (item.kind === 'custom') {
+        return item.customText?.trim() ?? '';
+      }
+      return i18n.translateProfile(`${catalog}.${item.kind}`);
+    })
+    .filter((entry) => entry.length > 0);
 
-  return formatted.join(', ');
+  return formatted.length > 0 ? formatted.join(', ') : fallback;
 }
 
 function formatCapturedAt(

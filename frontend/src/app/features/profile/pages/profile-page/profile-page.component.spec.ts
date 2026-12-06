@@ -74,6 +74,11 @@ describe('ProfilePageComponent', () => {
         interestCategoriesLabel: 'Interests',
         customTextLabel: 'Custom',
         customTextPlaceholder: 'Describe',
+        customAddButton: 'Add',
+        customRemoveButton: 'Remove',
+        customLimitHint: 'Free plan: up to 3 custom items',
+        customLimitReached: 'Limit reached',
+        customDuplicateError: 'Duplicate item',
         saveButton: 'Save',
         savingButton: 'Saving',
         emptyStateHint: 'Empty',
@@ -81,6 +86,7 @@ describe('ProfilePageComponent', () => {
         loadError: 'Could not load your profile.',
         validationDisplayName: 'Name required',
         validationRoles: 'Roles required',
+        validationExperienceYears: 'Enter 0 to 99 years',
         accountKindLabel: 'Account',
         planTierLabel: 'Plan',
         painTolerance: { dont_know: '?', medium: 'Medium' },
@@ -222,6 +228,112 @@ describe('ProfilePageComponent', () => {
 
     expect(profileApi.upsertProfile).toHaveBeenCalledWith(
       expect.objectContaining({ includeProfileInShareByDefault: true }),
+    );
+  });
+
+  it('should restrict custom experience years input to max 2 numeric digits (0-99) and block invalid submit', async () => {
+    profileApi.getProfile.mockReturnValue(of(null));
+    const fixture = TestBed.createComponent(ProfilePageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    component['form'].patchValue({
+      displayName: 'NewNick',
+      roles: ['top'],
+      theoreticalExperience: 'custom',
+    });
+    fixture.detectChanges();
+
+    const yearsInput = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '[data-testid="profile-theoretical-years"]',
+    )!;
+    yearsInput.value = '88abc8888';
+    yearsInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(yearsInput.value).toBe('88');
+    expect(component['form'].controls.theoreticalExperienceYears.value).toBe(88);
+
+    const keyEvent = new KeyboardEvent('keydown', { key: 'a', cancelable: true });
+    yearsInput.dispatchEvent(keyEvent);
+    expect(keyEvent.defaultPrevented).toBe(true);
+
+    // Invalid >99 or null when custom blocks submit
+    component['form'].controls.theoreticalExperienceYears.setValue(100);
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-testid="profile-save"]')
+      ?.click();
+    fixture.detectChanges();
+
+    const feedback = TestBed.inject(UiFeedbackHostService);
+    expect(feedback.error).toHaveBeenCalledWith('Enter 0 to 99 years');
+    expect(profileApi.upsertProfile).not.toHaveBeenCalled();
+  });
+
+  it('should allow adding up to 3 custom items on Free plan, allow removing, and submit all items', async () => {
+    profileApi.getProfile.mockReturnValue(of(null));
+    const fixture = TestBed.createComponent(ProfilePageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    component['form'].patchValue({
+      displayName: 'NewNick',
+      roles: ['top'],
+      relationshipKindsSelected: ['custom'],
+    });
+    fixture.detectChanges();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const draftInput = hostEl.querySelector<HTMLInputElement>(
+      '[data-testid="profile-relationship-custom"]',
+    )!;
+    const addBtn = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="profile-relationship-custom-add"]',
+    )!;
+
+    for (const label of ['Acordo 1', 'Acordo 2', 'Acordo 3']) {
+      draftInput.value = label;
+      draftInput.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      addBtn.click();
+      fixture.detectChanges();
+    }
+
+    expect(component['relationshipCustomItems']()).toEqual(['Acordo 1', 'Acordo 2', 'Acordo 3']);
+    expect(addBtn.disabled).toBe(true);
+
+    // Tentativa de adicionar 4o item via método dispara erro de limite
+    draftInput.value = 'Acordo 4';
+    draftInput.dispatchEvent(new Event('input'));
+    component['addCustomItem']('relationship');
+    const feedback = TestBed.inject(UiFeedbackHostService);
+    expect(feedback.error).toHaveBeenCalledWith('Limit reached');
+
+    // Remove o 2o item e limpa rascunho antes de salvar
+    hostEl
+      .querySelectorAll<HTMLButtonElement>('[data-testid="profile-relationship-custom-remove"]')[1]
+      .click();
+    draftInput.value = '';
+    draftInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(component['relationshipCustomItems']()).toEqual(['Acordo 1', 'Acordo 3']);
+
+    hostEl.querySelector<HTMLButtonElement>('[data-testid="profile-save"]')?.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(profileApi.upsertProfile).toHaveBeenCalledWith(
+      expect.objectContaining({
+        relationshipTypes: [
+          { kind: 'custom', customText: 'Acordo 1' },
+          { kind: 'custom', customText: 'Acordo 3' },
+        ],
+      }),
     );
   });
 });

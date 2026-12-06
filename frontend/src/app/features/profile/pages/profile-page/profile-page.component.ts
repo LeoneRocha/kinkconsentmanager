@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   OnInit,
@@ -11,6 +12,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { take } from 'rxjs';
 import {
   PROFILE_EXPERIENCE_LEVELS,
+  PROFILE_CUSTOM_LIMITS,
   PROFILE_INTEREST_CATEGORY_KINDS,
   PROFILE_LOCATION_KINDS,
   PROFILE_PAIN_TOLERANCES,
@@ -33,6 +35,8 @@ import {
 } from '../../../../core/services';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 import { ChangePasswordPanelComponent, DeleteAccountPanelComponent } from '../../components';
+
+type CustomSectionKey = 'relationship' | 'location' | 'interest';
 
 /**
  * Página autenticada `/profile` — formulário de preferências do UserKinkProfile.
@@ -67,19 +71,34 @@ export class ProfilePageComponent implements OnInit {
   protected readonly isLoading = signal(true);
   protected readonly isSaving = signal(false);
   protected readonly loadError = signal<string | null>(null);
+  protected readonly customTextMaxLength = PROFILE_CUSTOM_LIMITS.maxTextLength;
+  protected readonly relationshipCustomItems = signal<readonly string[]>([]);
+  protected readonly locationCustomItems = signal<readonly string[]>([]);
+  protected readonly interestCustomItems = signal<readonly string[]>([]);
   protected readonly profileMeta = signal<Pick<
     UserProfileDto,
     'id' | 'accountKind' | 'planTier'
   > | null>(null);
+  protected readonly maxCustomItems = computed<number>(() =>
+    this.profileMeta()?.planTier === 'Paid'
+      ? PROFILE_CUSTOM_LIMITS.paidMaxItemsPerSection
+      : PROFILE_CUSTOM_LIMITS.freeMaxItemsPerSection,
+  );
 
   protected readonly form = this.fb.nonNullable.group({
     displayName: ['', [Validators.required, Validators.maxLength(80)]],
     roles: this.fb.nonNullable.control<string[]>([]),
     painTolerance: this.fb.nonNullable.control<ProfilePainToleranceId>('dont_know'),
     theoreticalExperience: this.fb.nonNullable.control<ProfileExperienceLevelId>('none'),
-    theoreticalExperienceYears: this.fb.control<number | null>(null),
+    theoreticalExperienceYears: this.fb.control<number | null>(null, [
+      Validators.min(0),
+      Validators.max(99),
+    ]),
     practicalExperience: this.fb.nonNullable.control<ProfileExperienceLevelId>('none'),
-    practicalExperienceYears: this.fb.control<number | null>(null),
+    practicalExperienceYears: this.fb.control<number | null>(null, [
+      Validators.min(0),
+      Validators.max(99),
+    ]),
     relationshipKindsSelected: this.fb.nonNullable.control<ProfileRelationshipTypeKindId[]>([]),
     relationshipCustomText: [''],
     locationKindsSelected: this.fb.nonNullable.control<ProfileLocationKindId[]>([]),
@@ -128,14 +147,17 @@ export class ProfilePageComponent implements OnInit {
     const control = this.form.controls.relationshipKindsSelected;
     if (kind === 'not_informed' && checked) {
       control.setValue(['not_informed']);
-      this.form.controls.relationshipCustomText.setValue('');
+      this.clearCustomSection('relationship');
       return;
     }
 
-    let next = checked
+    const next = checked
       ? Array.from(new Set([...control.value.filter((k) => k !== 'not_informed'), kind]))
       : control.value.filter((k) => k !== kind);
     control.setValue(next);
+    if (kind === 'custom' && !checked) {
+      this.clearCustomSection('relationship');
+    }
   }
 
   protected toggleLocationKind(kind: ProfileLocationKindId, checked: boolean): void {
@@ -144,6 +166,9 @@ export class ProfilePageComponent implements OnInit {
       ? Array.from(new Set([...control.value, kind]))
       : control.value.filter((k) => k !== kind);
     control.setValue(next);
+    if (kind === 'custom' && !checked) {
+      this.clearCustomSection('location');
+    }
   }
 
   protected toggleInterestKind(kind: ProfileInterestCategoryKindId, checked: boolean): void {
@@ -152,6 +177,49 @@ export class ProfilePageComponent implements OnInit {
       ? Array.from(new Set([...control.value, kind]))
       : control.value.filter((k) => k !== kind);
     control.setValue(next);
+    if (kind === 'custom' && !checked) {
+      this.clearCustomSection('interest');
+    }
+  }
+
+  protected addCustomItem(section: CustomSectionKey): boolean {
+    const draftControl = this.customDraftControl(section);
+    const trimmed = draftControl.value.trim().slice(0, PROFILE_CUSTOM_LIMITS.maxTextLength);
+    if (!trimmed) {
+      return true;
+    }
+
+    const listSignal = this.customItemsSignal(section);
+    const current = listSignal();
+    if (current.length >= this.maxCustomItems()) {
+      this.feedback.error(this.i18n.translateProfile('customLimitReached'));
+      return false;
+    }
+
+    const duplicate = current.some((item) => item.toLowerCase() === trimmed.toLowerCase());
+    if (duplicate) {
+      this.feedback.error(this.i18n.translateProfile('customDuplicateError'));
+      return false;
+    }
+
+    listSignal.set([...current, trimmed]);
+    draftControl.setValue('');
+    return true;
+  }
+
+  protected removeCustomItem(section: CustomSectionKey, index: number): void {
+    const listSignal = this.customItemsSignal(section);
+    listSignal.set(listSignal().filter((_, idx) => idx !== index));
+  }
+
+  protected canAddCustomItem(section: CustomSectionKey): boolean {
+    const draft = this.customDraftControl(section).value.trim();
+    return draft.length > 0 && this.customItemsSignal(section)().length < this.maxCustomItems();
+  }
+
+  protected onCustomDraftEnter(section: CustomSectionKey, event: Event): void {
+    event.preventDefault();
+    this.addCustomItem(section);
   }
 
   protected isRoleSelected(roleId: string): boolean {
@@ -178,6 +246,45 @@ export class ProfilePageComponent implements OnInit {
     return this.i18n.getParticipantRoleLabel(roleId);
   }
 
+  protected onExperienceYearsKeydown(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    const allowedKeys = [
+      'Backspace',
+      'Delete',
+      'Tab',
+      'Escape',
+      'Enter',
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'Home',
+      'End',
+    ];
+    if (allowedKeys.includes(event.key)) {
+      return;
+    }
+    if (!/^\d$/.test(event.key)) {
+      event.preventDefault();
+    }
+  }
+
+  protected onExperienceYearsInput(
+    controlName: 'theoreticalExperienceYears' | 'practicalExperienceYears',
+    event: Event,
+  ): void {
+    const input = event.target as HTMLInputElement;
+    const digits = input.value.replaceAll(/\D+/g, '').slice(0, 2);
+    if (input.value !== digits) {
+      input.value = digits;
+    }
+    this.form.controls[controlName].setValue(digits === '' ? null : Number.parseInt(digits, 10), {
+      emitEvent: false,
+    });
+  }
+
   protected onSubmit(): void {
     this.form.markAllAsTouched();
     const displayName = this.form.controls.displayName.value.trim();
@@ -188,6 +295,22 @@ export class ProfilePageComponent implements OnInit {
           ? this.i18n.translateProfile('validationDisplayName')
           : this.i18n.translateProfile('validationRoles'),
       );
+      return;
+    }
+
+    const theoreticalLevel = this.form.controls.theoreticalExperience.value;
+    const theoreticalYears = this.form.controls.theoreticalExperienceYears.value;
+    const practicalLevel = this.form.controls.practicalExperience.value;
+    const practicalYears = this.form.controls.practicalExperienceYears.value;
+    if (
+      !this.isValidCustomYears(theoreticalLevel, theoreticalYears) ||
+      !this.isValidCustomYears(practicalLevel, practicalYears)
+    ) {
+      this.feedback.error(this.i18n.translateProfile('validationExperienceYears'));
+      return;
+    }
+
+    if (!this.commitPendingCustomDrafts()) {
       return;
     }
 
@@ -237,6 +360,10 @@ export class ProfilePageComponent implements OnInit {
       planTier: profile.planTier,
     });
 
+    this.relationshipCustomItems.set(this.extractCustomTexts(profile.relationshipTypes));
+    this.locationCustomItems.set(this.extractCustomTexts(profile.locations));
+    this.interestCustomItems.set(this.extractCustomTexts(profile.interestCategories));
+
     this.form.patchValue({
       displayName: profile.displayName,
       roles: [...profile.roles],
@@ -245,14 +372,12 @@ export class ProfilePageComponent implements OnInit {
       theoreticalExperienceYears: profile.theoreticalExperienceYears,
       practicalExperience: profile.practicalExperience,
       practicalExperienceYears: profile.practicalExperienceYears,
-      relationshipKindsSelected: profile.relationshipTypes.map((i) => i.kind),
-      relationshipCustomText:
-        profile.relationshipTypes.find((i) => i.kind === 'custom')?.customText ?? '',
-      locationKindsSelected: profile.locations.map((i) => i.kind),
-      locationCustomText: profile.locations.find((i) => i.kind === 'custom')?.customText ?? '',
-      interestKindsSelected: profile.interestCategories.map((i) => i.kind),
-      interestCustomText:
-        profile.interestCategories.find((i) => i.kind === 'custom')?.customText ?? '',
+      relationshipKindsSelected: Array.from(new Set(profile.relationshipTypes.map((i) => i.kind))),
+      relationshipCustomText: '',
+      locationKindsSelected: Array.from(new Set(profile.locations.map((i) => i.kind))),
+      locationCustomText: '',
+      interestKindsSelected: Array.from(new Set(profile.interestCategories.map((i) => i.kind))),
+      interestCustomText: '',
       includeProfileInShareByDefault: Boolean(profile.includeProfileInShareByDefault),
     });
   }
@@ -274,28 +399,94 @@ export class ProfilePageComponent implements OnInit {
         practicalExperience === 'custom' ? Number(value.practicalExperienceYears ?? 0) : null,
       relationshipTypes: this.buildKindCustomItems(
         value.relationshipKindsSelected,
-        value.relationshipCustomText,
+        this.relationshipCustomItems(),
       ),
-      locations: this.buildKindCustomItems(value.locationKindsSelected, value.locationCustomText),
+      locations: this.buildKindCustomItems(value.locationKindsSelected, this.locationCustomItems()),
       interestCategories: this.buildKindCustomItems(
         value.interestKindsSelected,
-        value.interestCustomText,
+        this.interestCustomItems(),
       ),
       includeProfileInShareByDefault: value.includeProfileInShareByDefault,
     };
   }
 
+  private isValidCustomYears(level: ProfileExperienceLevelId, value: number | null): boolean {
+    if (level !== 'custom') {
+      return true;
+    }
+    return value !== null && Number.isInteger(value) && value >= 0 && value <= 99;
+  }
+
+  private clearCustomSection(section: CustomSectionKey): void {
+    this.customDraftControl(section).setValue('');
+    this.customItemsSignal(section).set([]);
+  }
+
+  private commitPendingCustomDrafts(): boolean {
+    const activeSections: Array<[CustomSectionKey, boolean]> = [
+      ['relationship', this.hasRelationshipCustom()],
+      ['location', this.hasLocationCustom()],
+      ['interest', this.hasInterestCustom()],
+    ];
+    for (const [section, active] of activeSections) {
+      if (active && !this.addCustomItem(section)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private customItemsSignal(section: CustomSectionKey) {
+    switch (section) {
+      case 'relationship':
+        return this.relationshipCustomItems;
+      case 'location':
+        return this.locationCustomItems;
+      case 'interest':
+        return this.interestCustomItems;
+    }
+  }
+
+  private customDraftControl(section: CustomSectionKey) {
+    switch (section) {
+      case 'relationship':
+        return this.form.controls.relationshipCustomText;
+      case 'location':
+        return this.form.controls.locationCustomText;
+      case 'interest':
+        return this.form.controls.interestCustomText;
+    }
+  }
+
+  private extractCustomTexts<TKind extends string>(
+    items: ReadonlyArray<{ readonly kind: TKind; readonly customText: string | null }>,
+  ): string[] {
+    return items
+      .filter((item) => item.kind === 'custom')
+      .map((item) => item.customText?.trim() ?? '')
+      .filter((text) => text.length > 0);
+  }
+
   /**
-   * Monta itens Kind + CustomText (texto só quando Kind é `custom`).
+   * Monta itens Kind + CustomText (permite múltiplos itens `custom` dentro do limite do plano).
    */
   private buildKindCustomItems<TKind extends string>(
     kinds: readonly TKind[],
-    customText: string,
+    customItems: readonly string[],
   ): Array<{ kind: TKind; customText: string | null }> {
-    const trimmedCustom = customText.trim();
-    return kinds.map((kind) => ({
-      kind,
-      customText: kind === 'custom' ? trimmedCustom || null : null,
-    }));
+    const result: Array<{ kind: TKind; customText: string | null }> = [];
+    for (const kind of kinds) {
+      if (kind === 'custom') {
+        for (const text of customItems) {
+          const trimmed = text.trim();
+          if (trimmed.length > 0) {
+            result.push({ kind, customText: trimmed });
+          }
+        }
+      } else {
+        result.push({ kind, customText: null });
+      }
+    }
+    return result;
   }
 }

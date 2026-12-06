@@ -104,13 +104,17 @@
                 'experienceYearsLabel' | schemaTranslate: 'profile'
               }}</span>
               <input
-                type="number"
-                min="0"
-                max="99"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]{1,2}"
+                maxlength="2"
+                autocomplete="off"
                 formControlName="theoreticalExperienceYears"
                 [attr.title]="'experienceYearsLabel' | schemaTranslate: 'profile'"
                 [attr.placeholder]="'experienceYearsPlaceholder' | schemaTranslate: 'profile'"
                 data-testid="profile-theoretical-years"
+                (keydown)="onExperienceYearsKeydown($event)"
+                (input)="onExperienceYearsInput('theoreticalExperienceYears', $event)"
               />
             </label>
           }
@@ -136,13 +140,17 @@
                 'experienceYearsLabel' | schemaTranslate: 'profile'
               }}</span>
               <input
-                type="number"
-                min="0"
-                max="99"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]{1,2}"
+                maxlength="2"
+                autocomplete="off"
                 formControlName="practicalExperienceYears"
                 [attr.title]="'experienceYearsLabel' | schemaTranslate: 'profile'"
                 [attr.placeholder]="'experienceYearsPlaceholder' | schemaTranslate: 'profile'"
                 data-testid="profile-practical-years"
+                (keydown)="onExperienceYearsKeydown($event)"
+                (input)="onExperienceYearsInput('practicalExperienceYears', $event)"
               />
             </label>
           }
@@ -169,19 +177,61 @@
             }
           </div>
           @if (hasRelationshipCustom()) {
-            <label class="profile-page__custom">
-              <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">{{
-                'customTextLabel' | schemaTranslate: 'profile'
-              }}</span>
-              <input
-                type="text"
-                maxlength="80"
-                formControlName="relationshipCustomText"
-                [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
-                [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
-                data-testid="profile-relationship-custom"
-              />
-            </label>
+            <div class="profile-page__custom-manager">
+              <label class="profile-page__custom">
+                <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">
+                  {{ 'customTextLabel' | schemaTranslate: 'profile' }} ({{
+                    relationshipCustomItems().length
+                  }}/{{ maxCustomItems() }})
+                </span>
+                <div class="profile-page__custom-row">
+                  <input
+                    type="text"
+                    [maxLength]="customTextMaxLength"
+                    formControlName="relationshipCustomText"
+                    [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
+                    [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
+                    data-testid="profile-relationship-custom"
+                    (keydown.enter)="onCustomDraftEnter('relationship', $event)"
+                  />
+                  <button
+                    type="button"
+                    class="profile-page__custom-add"
+                    [disabled]="!canAddCustomItem('relationship')"
+                    data-testid="profile-relationship-custom-add"
+                    [attr.title]="'customAddButton' | schemaTranslate: 'profile'"
+                    (click)="addCustomItem('relationship')"
+                  >
+                    {{ 'customAddButton' | schemaTranslate: 'profile' }}
+                  </button>
+                </div>
+              </label>
+              <p
+                class="profile-page__hint"
+                [attr.title]="'customLimitHint' | schemaTranslate: 'profile'"
+              >
+                {{ 'customLimitHint' | schemaTranslate: 'profile' }}
+              </p>
+              @if (relationshipCustomItems().length > 0) {
+                <ul class="profile-page__custom-list">
+                  @for (item of relationshipCustomItems(); track item; let idx = $index) {
+                    <li class="profile-page__custom-pill">
+                      <span>{{ item }}</span>
+                      <button
+                        type="button"
+                        class="profile-page__custom-remove"
+                        data-testid="profile-relationship-custom-remove"
+                        [attr.title]="'customRemoveButton' | schemaTranslate: 'profile'"
+                        [attr.aria-label]="'customRemoveButton' | schemaTranslate: 'profile'"
+                        (click)="removeCustomItem('relationship', idx)"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
           }
         </fieldset>
 
@@ -206,19 +256,61 @@
             }
           </div>
           @if (hasLocationCustom()) {
-            <label class="profile-page__custom">
-              <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">{{
-                'customTextLabel' | schemaTranslate: 'profile'
-              }}</span>
-              <input
-                type="text"
-                maxlength="80"
-                formControlName="locationCustomText"
-                [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
-                [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
-                data-testid="profile-location-custom"
-              />
-            </label>
+            <div class="profile-page__custom-manager">
+              <label class="profile-page__custom">
+                <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">
+                  {{ 'customTextLabel' | schemaTranslate: 'profile' }} ({{
+                    locationCustomItems().length
+                  }}/{{ maxCustomItems() }})
+                </span>
+                <div class="profile-page__custom-row">
+                  <input
+                    type="text"
+                    [maxLength]="customTextMaxLength"
+                    formControlName="locationCustomText"
+                    [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
+                    [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
+                    data-testid="profile-location-custom"
+                    (keydown.enter)="onCustomDraftEnter('location', $event)"
+                  />
+                  <button
+                    type="button"
+                    class="profile-page__custom-add"
+                    [disabled]="!canAddCustomItem('location')"
+                    data-testid="profile-location-custom-add"
+                    [attr.title]="'customAddButton' | schemaTranslate: 'profile'"
+                    (click)="addCustomItem('location')"
+                  >
+                    {{ 'customAddButton' | schemaTranslate: 'profile' }}
+                  </button>
+                </div>
+              </label>
+              <p
+                class="profile-page__hint"
+                [attr.title]="'customLimitHint' | schemaTranslate: 'profile'"
+              >
+                {{ 'customLimitHint' | schemaTranslate: 'profile' }}
+              </p>
+              @if (locationCustomItems().length > 0) {
+                <ul class="profile-page__custom-list">
+                  @for (item of locationCustomItems(); track item; let idx = $index) {
+                    <li class="profile-page__custom-pill">
+                      <span>{{ item }}</span>
+                      <button
+                        type="button"
+                        class="profile-page__custom-remove"
+                        data-testid="profile-location-custom-remove"
+                        [attr.title]="'customRemoveButton' | schemaTranslate: 'profile'"
+                        [attr.aria-label]="'customRemoveButton' | schemaTranslate: 'profile'"
+                        (click)="removeCustomItem('location', idx)"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
           }
         </fieldset>
 
@@ -243,19 +335,61 @@
             }
           </div>
           @if (hasInterestCustom()) {
-            <label class="profile-page__custom">
-              <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">{{
-                'customTextLabel' | schemaTranslate: 'profile'
-              }}</span>
-              <input
-                type="text"
-                maxlength="80"
-                formControlName="interestCustomText"
-                [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
-                [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
-                data-testid="profile-interest-custom"
-              />
-            </label>
+            <div class="profile-page__custom-manager">
+              <label class="profile-page__custom">
+                <span [attr.title]="'customTextLabel' | schemaTranslate: 'profile'">
+                  {{ 'customTextLabel' | schemaTranslate: 'profile' }} ({{
+                    interestCustomItems().length
+                  }}/{{ maxCustomItems() }})
+                </span>
+                <div class="profile-page__custom-row">
+                  <input
+                    type="text"
+                    [maxLength]="customTextMaxLength"
+                    formControlName="interestCustomText"
+                    [attr.title]="'customTextLabel' | schemaTranslate: 'profile'"
+                    [attr.placeholder]="'customTextPlaceholder' | schemaTranslate: 'profile'"
+                    data-testid="profile-interest-custom"
+                    (keydown.enter)="onCustomDraftEnter('interest', $event)"
+                  />
+                  <button
+                    type="button"
+                    class="profile-page__custom-add"
+                    [disabled]="!canAddCustomItem('interest')"
+                    data-testid="profile-interest-custom-add"
+                    [attr.title]="'customAddButton' | schemaTranslate: 'profile'"
+                    (click)="addCustomItem('interest')"
+                  >
+                    {{ 'customAddButton' | schemaTranslate: 'profile' }}
+                  </button>
+                </div>
+              </label>
+              <p
+                class="profile-page__hint"
+                [attr.title]="'customLimitHint' | schemaTranslate: 'profile'"
+              >
+                {{ 'customLimitHint' | schemaTranslate: 'profile' }}
+              </p>
+              @if (interestCustomItems().length > 0) {
+                <ul class="profile-page__custom-list">
+                  @for (item of interestCustomItems(); track item; let idx = $index) {
+                    <li class="profile-page__custom-pill">
+                      <span>{{ item }}</span>
+                      <button
+                        type="button"
+                        class="profile-page__custom-remove"
+                        data-testid="profile-interest-custom-remove"
+                        [attr.title]="'customRemoveButton' | schemaTranslate: 'profile'"
+                        [attr.aria-label]="'customRemoveButton' | schemaTranslate: 'profile'"
+                        (click)="removeCustomItem('interest', idx)"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
           }
         </fieldset>
 

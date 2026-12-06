@@ -57,8 +57,12 @@ describe('buildProfileExportSection', () => {
       relationshipTypes: [
         { kind: 'monogamy', customText: null },
         { kind: 'custom', customText: 'DSN' },
+        { kind: 'custom', customText: '24/7 custom agreement' },
       ],
-      locations: [{ kind: 'private', customText: null }],
+      locations: [
+        { kind: 'private', customText: null },
+        { kind: 'custom', customText: 'Dungeon privada' },
+      ],
       interestCategories: [{ kind: 'bondage', customText: null }],
       capturedAtUtc: '2026-12-05T18:00:00.000Z',
     };
@@ -75,8 +79,8 @@ describe('buildProfileExportSection', () => {
       { label: 'Pain tolerance', value: 'Medium' },
       { label: 'Theoretical experience', value: '0–3 years' },
       { label: 'Practical experience', value: 'Custom (enter years): 6' },
-      { label: 'Relationship types', value: 'Monogamy, Custom (type): DSN' },
-      { label: 'Locations', value: 'Private' },
+      { label: 'Relationship types', value: 'Monogamy, DSN, 24/7 custom agreement' },
+      { label: 'Locations', value: 'Private, Dungeon privada' },
       { label: 'Interests', value: 'Bondage' },
     ]);
   });

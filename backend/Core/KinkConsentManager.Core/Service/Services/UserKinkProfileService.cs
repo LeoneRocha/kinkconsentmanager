@@ -105,6 +105,17 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
                     404);
             }
 
+            var maxCustom = user.PlanTier == PlanTier.Paid
+                ? Domain.Validators.Profiles.UpsertUserKinkProfileRequestValidator.PaidPlanMaxCustomItems
+                : Domain.Validators.Profiles.UpsertUserKinkProfileRequestValidator.FreePlanMaxCustomItems;
+            if (ExceedsCustomItemLimit(request, maxCustom))
+            {
+                return BuildLocalizedFailResponse<UserKinkProfileDto>(
+                    ProfileMessageKeys.ProfileValidationFailed,
+                    $"Plan allows up to {maxCustom} custom items per section.",
+                    422);
+            }
+
             var metadata = BuildMetadata(request);
             var displayName = request.DisplayName.Trim();
             var existing = await _profileRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
@@ -155,6 +166,11 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
             return BuildUnexpectedErrorResponse<UserKinkProfileDto>();
         }
     }
+
+    private static bool ExceedsCustomItemLimit(UpsertUserKinkProfileRequestDto request, int maxCustom) =>
+        request.RelationshipTypes.Count(i => i.Kind == ProfileRelationshipTypeKind.Custom) > maxCustom
+        || request.Locations.Count(i => i.Kind == ProfileLocationKind.Custom) > maxCustom
+        || request.InterestCategories.Count(i => i.Kind == ProfileInterestCategoryKind.Custom) > maxCustom;
 
     private static UserKinkProfileMetadata BuildMetadata(UpsertUserKinkProfileRequestDto request) =>
         new()

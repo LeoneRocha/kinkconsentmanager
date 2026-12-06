@@ -16,8 +16,13 @@ public sealed class UpsertUserKinkProfileRequestValidator
     : AbstractValidator<UpsertUserKinkProfileRequestDto>
 {
     private const int DisplayNameMaxLength = 80;
-    private const int CustomTextMaxLength = 80;
+    /// <summary>Tamanho máximo de texto de cada item personalizado (altere aqui para ajustar o FluentValidation).</summary>
+    public const int CustomTextMaxLength = 100;
     private const int ExperienceYearsMax = 99;
+    /// <summary>Limite de itens personalizados por seção no plano gratuito.</summary>
+    public const int FreePlanMaxCustomItems = 3;
+    /// <summary>Limite máximo de itens personalizados por seção no plano pago.</summary>
+    public const int PaidPlanMaxCustomItems = 20;
     private const string RequiredFieldFallback = "{PropertyName} is required.";
 
     /// <summary>
@@ -146,7 +151,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
                     .Must((i, text) => IsValidCustomText(i.Kind == ProfileRelationshipTypeKind.Custom, text))
                         .WithMessage(_ => messages.GetMessage(
                             ProfileMessageKeys.ProfileValidationFailed,
-                            "CustomText is required (1–80) only when Kind is Custom."))
+                            $"CustomText is required (1–{CustomTextMaxLength}) only when Kind is Custom."))
                         .WithErrorCode("KinkConsentManager.Domain.UpsertUserKinkProfileValidator.RelationshipCustomText")
                         .WithMessageKey(ProfileMessageKeys.ProfileValidationFailed);
             });
@@ -183,7 +188,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
                     .Must((i, text) => IsValidCustomText(i.Kind == ProfileLocationKind.Custom, text))
                         .WithMessage(_ => messages.GetMessage(
                             ProfileMessageKeys.ProfileValidationFailed,
-                            "CustomText is required (1–80) only when Kind is Custom."))
+                            $"CustomText is required (1–{CustomTextMaxLength}) only when Kind is Custom."))
                         .WithErrorCode("KinkConsentManager.Domain.UpsertUserKinkProfileValidator.LocationCustomText")
                         .WithMessageKey(ProfileMessageKeys.ProfileValidationFailed);
             });
@@ -220,7 +225,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
                     .Must((i, text) => IsValidCustomText(i.Kind == ProfileInterestCategoryKind.Custom, text))
                         .WithMessage(_ => messages.GetMessage(
                             ProfileMessageKeys.ProfileValidationFailed,
-                            "CustomText is required (1–80) only when Kind is Custom."))
+                            $"CustomText is required (1–{CustomTextMaxLength}) only when Kind is Custom."))
                         .WithErrorCode("KinkConsentManager.Domain.UpsertUserKinkProfileValidator.InterestCustomText")
                         .WithMessageKey(ProfileMessageKeys.ProfileValidationFailed);
             });
@@ -248,13 +253,58 @@ public sealed class UpsertUserKinkProfileRequestValidator
     }
 
     private static bool HaveUniqueKinds(IReadOnlyList<ProfileRelationshipType>? items) =>
-        items is null || items.Select(i => i.Kind).Distinct().Count() == items.Count;
+        HaveUniqueKinds(items, i => i.Kind, ProfileRelationshipTypeKind.Custom, i => i.CustomText);
 
     private static bool HaveUniqueKinds(IReadOnlyList<ProfileLocation>? items) =>
-        items is null || items.Select(i => i.Kind).Distinct().Count() == items.Count;
+        HaveUniqueKinds(items, i => i.Kind, ProfileLocationKind.Custom, i => i.CustomText);
 
     private static bool HaveUniqueKinds(IReadOnlyList<ProfileInterestCategory>? items) =>
-        items is null || items.Select(i => i.Kind).Distinct().Count() == items.Count;
+        HaveUniqueKinds(items, i => i.Kind, ProfileInterestCategoryKind.Custom, i => i.CustomText);
+
+    private static bool HaveUniqueKinds<TItem, TKind>(
+        IReadOnlyList<TItem>? items,
+        Func<TItem, TKind> getKind,
+        TKind customKind,
+        Func<TItem, string?> getCustomText)
+        where TKind : struct, Enum
+    {
+        if (items is null || items.Count == 0)
+        {
+            return true;
+        }
+
+        var seenKinds = new HashSet<TKind>();
+        var seenCustomTexts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var customCount = 0;
+
+        foreach (var item in items)
+        {
+            var kind = getKind(item);
+            if (EqualityComparer<TKind>.Default.Equals(kind, customKind))
+            {
+                customCount++;
+                if (customCount > PaidPlanMaxCustomItems)
+                {
+                    return false;
+                }
+
+                var normalized = (getCustomText(item) ?? string.Empty).Trim();
+                if (normalized.Length > 0 && !seenCustomTexts.Add(normalized))
+                {
+                    return false;
+                }
+
+                continue;
+            }
+
+            if (!seenKinds.Add(kind))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private static bool HaveExclusiveNotInformed(IReadOnlyList<ProfileRelationshipType>? items)
     {
