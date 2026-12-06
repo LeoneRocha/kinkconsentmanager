@@ -156,7 +156,7 @@ describe('pdf-export.processor', () => {
       loaderMock,
     );
 
-    const content = capturedDefs[0].content as Array<Record<string, unknown>>;
+    const content = capturedDefs[0].content as unknown as Array<Record<string, unknown>>;
     const lastBlock = content[content.length - 1];
     expect(lastBlock['pageBreak']).toBe('before');
     expect(JSON.stringify(lastBlock)).toContain('Profile interests');

@@ -5,7 +5,14 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { UserProfileDto } from '../../../../core/models';
-import { API_BASE_URL, ProfileApiService, UiFeedbackHostService } from '../../../../core/services';
+import {
+  API_BASE_URL,
+  AUTH_SESSION_STORAGE_KEY,
+  ProfileApiService,
+  UiFeedbackHostService,
+  USER_PROFILE_ENCRYPTED_CACHE_KEY,
+  UserProfileStateService,
+} from '../../../../core/services';
 import { ProfilePageComponent } from './profile-page.component';
 
 const MOCK_PROFILE: UserProfileDto = {
@@ -26,13 +33,39 @@ const MOCK_PROFILE: UserProfileDto = {
   updatedAt: '2026-12-05T12:00:00.000Z',
 };
 
+function seedAuthenticatedSession(): void {
+  localStorage.setItem(
+    AUTH_SESSION_STORAGE_KEY,
+    JSON.stringify({
+      user: {
+        id: 10,
+        login: 'nick.login',
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+      accessToken: 'jwt-token',
+      refreshToken: 'refresh-token',
+      expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
+    }),
+  );
+}
+
 describe('ProfilePageComponent', () => {
   let profileApi: { getProfile: jest.Mock; upsertProfile: jest.Mock };
 
   beforeEach(async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    seedAuthenticatedSession();
+
     profileApi = {
       getProfile: jest.fn(() => of(null)),
-      upsertProfile: jest.fn(() => of(MOCK_PROFILE)),
+      upsertProfile: jest.fn((payload) =>
+        of({
+          ...MOCK_PROFILE,
+          ...payload,
+        }),
+      ),
     };
 
     await TestBed.configureTestingModule({
@@ -83,6 +116,7 @@ describe('ProfilePageComponent', () => {
         savingButton: 'Saving',
         emptyStateHint: 'Empty',
         saveSuccess: 'Saved',
+        saveError: 'Save failed.',
         loadError: 'Could not load your profile.',
         validationDisplayName: 'Name required',
         validationRoles: 'Roles required',
@@ -129,12 +163,24 @@ describe('ProfilePageComponent', () => {
     });
   });
 
-  it('should render sections and show custom inputs after load', async () => {
-    profileApi.getProfile.mockReturnValue(of(MOCK_PROFILE));
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    jest.restoreAllMocks();
+  });
+
+  async function renderLoadedProfilePage() {
     const fixture = TestBed.createComponent(ProfilePageComponent);
     fixture.detectChanges();
+    await TestBed.inject(UserProfileStateService).ensureLoadedAsync();
     await fixture.whenStable();
     fixture.detectChanges();
+    return fixture;
+  }
+
+  it('should render sections, show custom inputs, and keep save disabled when unchanged', async () => {
+    profileApi.getProfile.mockReturnValue(of(MOCK_PROFILE));
+    const fixture = await renderLoadedProfilePage();
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="profile-display-name"]')).not.toBeNull();
@@ -144,16 +190,65 @@ describe('ProfilePageComponent', () => {
     expect(el.querySelector('[data-testid="change-password-panel"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="delete-account-panel"]')).not.toBeNull();
     expect(el.textContent).toContain('Your profile');
+
+    const saveBtn = el.querySelector<HTMLButtonElement>('[data-testid="profile-save"]')!;
+    const shareSaveBtn = el.querySelector<HTMLButtonElement>('[data-testid="profile-share-save"]')!;
+    expect(saveBtn.disabled).toBe(true);
+    expect(shareSaveBtn.disabled).toBe(true);
+  });
+
+  // Cenário: Reabertura da rota `/profile` quando o cache já está carregado em memória.
+  // Objetivo: Hidratar o formulário imediatamente do cache sem disparar novo GET /api/v1/profile.
+  it('should hydrate from in-memory cache on revisit without calling getProfile again', async () => {
+    profileApi.getProfile.mockReturnValue(of(MOCK_PROFILE));
+
+    const firstFixture = await renderLoadedProfilePage();
+    firstFixture.destroy();
+
+    expect(profileApi.getProfile).toHaveBeenCalledTimes(1);
+
+    const secondFixture = await renderLoadedProfilePage();
+
+    const el = secondFixture.nativeElement as HTMLElement;
+    expect(el.querySelector<HTMLInputElement>('[data-testid="profile-display-name"]')?.value).toBe(
+      'Nick',
+    );
+    expect(profileApi.getProfile).toHaveBeenCalledTimes(1);
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="profile-save"]')?.disabled).toBe(
+      true,
+    );
+  });
+
+  // Cenário: Alteração e reversão de campo em `/profile` comparando formulário vs cache.
+  // Objetivo: Habilitar Salvar apenas com mudança real e desabilitar ao reverter para o valor em cache.
+  it('should enable save only when form differs from cache and disable again when reverted', async () => {
+    profileApi.getProfile.mockReturnValue(of(MOCK_PROFILE));
+    const fixture = await renderLoadedProfilePage();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const nameInput = el.querySelector<HTMLInputElement>('[data-testid="profile-display-name"]')!;
+    const saveBtn = el.querySelector<HTMLButtonElement>('[data-testid="profile-save"]')!;
+
+    expect(saveBtn.disabled).toBe(true);
+    saveBtn.click();
+    expect(profileApi.upsertProfile).not.toHaveBeenCalled();
+
+    nameInput.value = 'Nick Edited';
+    nameInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(saveBtn.disabled).toBe(false);
+
+    nameInput.value = 'Nick';
+    nameInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(saveBtn.disabled).toBe(true);
   });
 
   it('should keep account security panels available when profile load fails', async () => {
     // Cenário: GET /profile falha, mas o usuário autenticado ainda precisa alterar senha / apagar conta (LGPD).
     // Objetivo: Garantir que a seção de segurança da conta não dependa do sucesso do formulário de preferências.
     profileApi.getProfile.mockReturnValue(throwError(() => new Error('profile unavailable')));
-    const fixture = TestBed.createComponent(ProfilePageComponent);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    const fixture = await renderLoadedProfilePage();
 
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="profile-display-name"]')).toBeNull();
@@ -163,12 +258,14 @@ describe('ProfilePageComponent', () => {
     expect(el.textContent).toContain('Could not load your profile.');
   });
 
-  it('should call upsert on save', async () => {
+  it('should call upsert on save, update memory and encrypted caches, and disable save after success', async () => {
     profileApi.getProfile.mockReturnValue(of(null));
-    const fixture = TestBed.createComponent(ProfilePageComponent);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    const fixture = await renderLoadedProfilePage();
+
+    const saveBtn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '[data-testid="profile-save"]',
+    )!;
+    expect(saveBtn.disabled).toBe(true);
 
     const component = fixture.componentInstance;
     component['form'].patchValue({
@@ -176,28 +273,61 @@ describe('ProfilePageComponent', () => {
       roles: ['top'],
     });
     fixture.detectChanges();
+    expect(saveBtn.disabled).toBe(false);
 
-    (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('[data-testid="profile-save"]')
-      ?.click();
+    saveBtn.click();
     fixture.detectChanges();
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    fixture.detectChanges();
 
     expect(profileApi.upsertProfile).toHaveBeenCalled();
     const payload = profileApi.upsertProfile.mock.calls[0][0];
     expect(payload.displayName).toBe('NewNick');
     expect(payload.roles).toEqual(['top']);
     expect(payload.includeProfileInShareByDefault).toBe(false);
+
+    const profileState = TestBed.inject(UserProfileStateService);
+    expect(profileState.profile()?.displayName).toBe('NewNick');
+    expect(localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY)).toContain(
+      '"__kcmEncryptedEnvelope":true',
+    );
+    expect(saveBtn.disabled).toBe(true);
+  });
+
+  // Cenário: Falha no PUT /api/v1/profile ao salvar alterações.
+  // Objetivo: Preservar o cache anterior intacto e manter Salvar habilitado para nova tentativa.
+  it('should not update cache when upsert fails', async () => {
+    profileApi.getProfile.mockReturnValue(of(MOCK_PROFILE));
+    profileApi.upsertProfile.mockReturnValue(throwError(() => new Error('save failed')));
+
+    const fixture = await renderLoadedProfilePage();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const nameInput = el.querySelector<HTMLInputElement>('[data-testid="profile-display-name"]')!;
+    const saveBtn = el.querySelector<HTMLButtonElement>('[data-testid="profile-save"]')!;
+
+    nameInput.value = 'UnsavedNick';
+    nameInput.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    saveBtn.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    fixture.detectChanges();
+
+    const profileState = TestBed.inject(UserProfileStateService);
+    expect(profileState.profile()?.displayName).toBe('Nick');
+    expect(saveBtn.disabled).toBe(false);
+    expect(TestBed.inject(UiFeedbackHostService).error).toHaveBeenCalledWith('Save failed.');
   });
 
   it('should load and toggle includeProfileInShareByDefault preference in separate card with green button', async () => {
     profileApi.getProfile.mockReturnValue(
       of({ ...MOCK_PROFILE, includeProfileInShareByDefault: true }),
     );
-    const fixture = TestBed.createComponent(ProfilePageComponent);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    const fixture = await renderLoadedProfilePage();
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const shareCard = hostEl.querySelector('[data-testid="profile-share-defaults"]')!;
@@ -211,32 +341,38 @@ describe('ProfilePageComponent', () => {
     )!;
     expect(checkbox.checked).toBe(true);
     expect(shareButton.classList.contains('profile-page__share-btn--active')).toBe(true);
+    expect(shareButton.disabled).toBe(true);
 
     checkbox.click();
     fixture.detectChanges();
     expect(checkbox.checked).toBe(false);
     expect(shareButton.classList.contains('profile-page__share-btn--active')).toBe(false);
+    expect(shareButton.disabled).toBe(false);
 
     checkbox.click();
     fixture.detectChanges();
     expect(checkbox.checked).toBe(true);
     expect(shareButton.classList.contains('profile-page__share-btn--active')).toBe(true);
+    expect(shareButton.disabled).toBe(true);
+
+    checkbox.click();
+    fixture.detectChanges();
+    expect(shareButton.disabled).toBe(false);
 
     shareButton.click();
     fixture.detectChanges();
     await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(profileApi.upsertProfile).toHaveBeenCalledWith(
-      expect.objectContaining({ includeProfileInShareByDefault: true }),
+      expect.objectContaining({ includeProfileInShareByDefault: false }),
     );
+    expect(shareButton.disabled).toBe(true);
   });
 
   it('should restrict custom experience years input to max 2 numeric digits (0-99) and block invalid submit', async () => {
     profileApi.getProfile.mockReturnValue(of(null));
-    const fixture = TestBed.createComponent(ProfilePageComponent);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    const fixture = await renderLoadedProfilePage();
 
     const component = fixture.componentInstance;
     component['form'].patchValue({
@@ -262,6 +398,7 @@ describe('ProfilePageComponent', () => {
 
     // Invalid >99 or null when custom blocks submit
     component['form'].controls.theoreticalExperienceYears.setValue(100);
+    fixture.detectChanges();
     (fixture.nativeElement as HTMLElement)
       .querySelector<HTMLButtonElement>('[data-testid="profile-save"]')
       ?.click();
@@ -274,10 +411,7 @@ describe('ProfilePageComponent', () => {
 
   it('should allow adding up to 3 custom items on Free plan, allow removing, and submit all items', async () => {
     profileApi.getProfile.mockReturnValue(of(null));
-    const fixture = TestBed.createComponent(ProfilePageComponent);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    const fixture = await renderLoadedProfilePage();
 
     const component = fixture.componentInstance;
     component['form'].patchValue({

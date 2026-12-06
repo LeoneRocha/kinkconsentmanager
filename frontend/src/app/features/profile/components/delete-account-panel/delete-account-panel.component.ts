@@ -20,6 +20,7 @@ import {
   ChecklistAutosaveService,
   I18nService,
   UiFeedbackHostService,
+  UserProfileStateService,
 } from '../../../../core/services';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
@@ -38,6 +39,7 @@ export class DeleteAccountPanelComponent {
   private readonly accountApi = inject(AccountApiService);
   private readonly auth = inject(AuthService);
   private readonly checklistAutosave = inject(ChecklistAutosaveService);
+  private readonly profileState = inject(UserProfileStateService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
@@ -137,6 +139,7 @@ export class DeleteAccountPanelComponent {
           this.isDeleting.set(false);
           this.isModalOpen.set(false);
           this.checklistAutosave.handleLogoutCleanup();
+          this.profileState.clearCache();
           void this.checklistAutosave.clearLocalOnly();
           this.auth.clearSession();
           this.feedback.success(this.i18n.translateProfile('account.delete.success'));

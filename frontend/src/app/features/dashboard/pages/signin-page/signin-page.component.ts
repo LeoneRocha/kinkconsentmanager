@@ -21,6 +21,7 @@ import {
   ChecklistAutosaveService,
   I18nService,
   UiFeedbackHostService,
+  UserProfileStateService,
 } from '../../../../core/services';
 import { AuthLoginFormComponent, AuthResendActivationFormComponent } from '../../components';
 
@@ -37,6 +38,7 @@ import { AuthLoginFormComponent, AuthResendActivationFormComponent } from '../..
 export class SigninPageComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly autosave = inject(ChecklistAutosaveService);
+  private readonly profileState = inject(UserProfileStateService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
@@ -75,6 +77,7 @@ export class SigninPageComponent implements OnInit {
         next: () => {
           this.feedback.success(this.i18n.translateUi('authLoginSuccess'));
           void this.autosave.syncOnSessionStarted();
+          void this.profileState.prefetchOnLoginAsync();
           void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
         },
         error: (error: unknown) => {

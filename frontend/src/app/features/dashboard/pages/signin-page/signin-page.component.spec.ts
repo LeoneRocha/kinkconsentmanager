@@ -4,7 +4,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { LoginResponse } from '../../../../core/models';
-import { API_BASE_URL, UiFeedbackHostService } from '../../../../core/services';
+import {
+  API_BASE_URL,
+  UiFeedbackHostService,
+  USER_PROFILE_ENCRYPTED_CACHE_KEY,
+  UserProfileStateService,
+} from '../../../../core/services';
 import { SigninPageComponent } from './signin-page.component';
 
 describe('SigninPageComponent', () => {
@@ -100,8 +105,37 @@ describe('SigninPageComponent', () => {
 
     const syncReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     syncReq.flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });
+
+    const profileReq = httpMock.expectOne('https://api.example.test/api/v1/profile');
+    profileReq.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        id: 5,
+        displayName: 'Kink User',
+        roles: ['switch'],
+        painTolerance: 'medium',
+        theoreticalExperience: 'none',
+        theoreticalExperienceYears: null,
+        practicalExperience: 'none',
+        practicalExperienceYears: null,
+        relationshipTypes: [],
+        locations: [],
+        interestCategories: [],
+        accountKind: 'General',
+        planTier: 'Free',
+        createdAt: '2026-12-05T12:00:00.000Z',
+        updatedAt: '2026-12-05T12:00:00.000Z',
+      },
+    });
+    const profileState = TestBed.inject(UserProfileStateService);
+    await profileState.ensureLoadedAsync();
     await fixture.whenStable();
 
+    expect(profileState.profile()?.displayName).toBe('Kink User');
+    expect(localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY)).toContain(
+      '"__kcmEncryptedEnvelope":true',
+    );
     expect(feedbackMock.success).toHaveBeenCalledWith('Login realizado com sucesso!');
     expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
   });

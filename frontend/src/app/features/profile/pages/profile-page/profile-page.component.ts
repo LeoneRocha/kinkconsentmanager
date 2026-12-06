@@ -7,9 +7,9 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { take } from 'rxjs';
+import { map, take } from 'rxjs';
 import {
   PROFILE_EXPERIENCE_LEVELS,
   PROFILE_CUSTOM_LIMITS,
@@ -35,6 +35,11 @@ import {
 } from '../../../../core/services';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 import { ChangePasswordPanelComponent, DeleteAccountPanelComponent } from '../../components';
+import {
+  areProfileSnapshotsEqual,
+  buildProfileSnapshotFromDto,
+  buildProfileSnapshotFromForm,
+} from '../../utils';
 
 type CustomSectionKey = 'relationship' | 'location' | 'interest';
 
@@ -60,6 +65,7 @@ export class ProfilePageComponent implements OnInit {
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
+  private isDestroyed = false;
 
   protected readonly painTolerances = PROFILE_PAIN_TOLERANCES;
   protected readonly experienceLevels = PROFILE_EXPERIENCE_LEVELS;
@@ -108,11 +114,39 @@ export class ProfilePageComponent implements OnInit {
     includeProfileInShareByDefault: this.fb.nonNullable.control<boolean>(false),
   });
 
+  private readonly formValue = toSignal(
+    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
+    { initialValue: this.form.getRawValue() },
+  );
+
+  private readonly cachedBaselineSnapshot = computed(() =>
+    buildProfileSnapshotFromDto(this.profileState.profile()),
+  );
+
+  private readonly currentFormSnapshot = computed(() => {
+    const value = this.formValue();
+    return buildProfileSnapshotFromForm({
+      ...value,
+      relationshipCustomItems: this.relationshipCustomItems(),
+      locationCustomItems: this.locationCustomItems(),
+      interestCustomItems: this.interestCustomItems(),
+    });
+  });
+
+  protected readonly hasChanges = computed<boolean>(
+    () => !areProfileSnapshotsEqual(this.currentFormSnapshot(), this.cachedBaselineSnapshot()),
+  );
+
+  protected readonly canSave = computed<boolean>(() => !this.isSaving() && this.hasChanges());
+
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => {
+      this.isDestroyed = true;
+    });
     if (typeof document !== 'undefined') {
       document.title = APP_ROUTE_TITLES.profile;
     }
-    this.loadProfile();
+    void this.loadProfile();
   }
 
   protected isTheoreticalCustom(): boolean {
@@ -281,11 +315,14 @@ export class ProfilePageComponent implements OnInit {
       input.value = digits;
     }
     this.form.controls[controlName].setValue(digits === '' ? null : Number.parseInt(digits, 10), {
-      emitEvent: false,
+      emitModelToViewChange: false,
     });
   }
 
   protected onSubmit(): void {
+    if (this.isSaving() || !this.hasChanges()) {
+      return;
+    }
     this.form.markAllAsTouched();
     const displayName = this.form.controls.displayName.value.trim();
     const roles = this.form.controls.roles.value;
@@ -322,7 +359,7 @@ export class ProfilePageComponent implements OnInit {
       .subscribe({
         next: (saved) => {
           this.applyProfile(saved);
-          this.profileState.setDisplayName(saved.displayName);
+          void this.profileState.updateCachedProfile(saved);
           this.feedback.success(this.i18n.translateProfile('saveSuccess'));
           this.isSaving.set(false);
         },
@@ -333,24 +370,34 @@ export class ProfilePageComponent implements OnInit {
       });
   }
 
-  private loadProfile(): void {
-    this.isLoading.set(true);
+  private async loadProfile(): Promise<void> {
     this.loadError.set(null);
-    this.profileApi
-      .getProfile()
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (profile) => {
-          if (profile) {
-            this.applyProfile(profile);
-          }
-          this.isLoading.set(false);
-        },
-        error: () => {
-          this.loadError.set(this.i18n.translateProfile('loadError'));
-          this.isLoading.set(false);
-        },
-      });
+
+    if (this.profileState.isLoaded()) {
+      const cached = this.profileState.profile();
+      if (cached) {
+        this.applyProfile(cached);
+      }
+      this.isLoading.set(false);
+      return;
+    }
+
+    this.isLoading.set(true);
+    const profile = await this.profileState.ensureLoadedAsync({ retryOnError: true });
+    if (this.isDestroyed) {
+      return;
+    }
+
+    if (this.profileState.hasError()) {
+      this.loadError.set(this.i18n.translateProfile('loadError'));
+      this.isLoading.set(false);
+      return;
+    }
+
+    if (profile) {
+      this.applyProfile(profile);
+    }
+    this.isLoading.set(false);
   }
 
   private applyProfile(profile: UserProfileDto): void {

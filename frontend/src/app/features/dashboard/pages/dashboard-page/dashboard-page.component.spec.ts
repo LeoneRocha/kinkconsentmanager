@@ -61,7 +61,10 @@ describe('DashboardPageComponent', () => {
     feedbackMock = {
       success: jest.fn(),
       error: jest.fn(),
-      confirm: jest.fn(() => of(true)),
+      confirm: jest.fn<
+        ReturnType<UiFeedbackHostService['confirm']>,
+        Parameters<UiFeedbackHostService['confirm']>
+      >(() => of(true)),
     };
     checklistSessionMock = {
       startNew: jest.fn(async () => true),
@@ -105,7 +108,8 @@ describe('DashboardPageComponent', () => {
         dashboardChecklistStartNewConfirmTitle: 'Iniciar um novo preenchimento?',
         dashboardChecklistStartNewConfirmMessage: 'O preenchimento atual será substituído.',
         dashboardChecklistStartNewConfirmYes: 'Sim, iniciar novo',
-        dashboardChecklistStartNewSuccess: 'Novo preenchimento iniciado. Escolha um modo para começar.',
+        dashboardChecklistStartNewSuccess:
+          'Novo preenchimento iniciado. Escolha um modo para começar.',
         dashboardChecklistStartNewError: 'Não foi possível iniciar um novo preenchimento.',
         confirmNo: 'Cancelar',
         notificationOkAction: 'OK',

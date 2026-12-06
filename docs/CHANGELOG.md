@@ -6,6 +6,16 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## 0.0 Otimização de `/profile` — Prefetch no Login, Cache Criptografado e Comparação Form vs. Cache (`2026-12-06`)
+
+- **Prefetch assíncrono no login e restauração de sessão:** [`SigninPageComponent`](../frontend/src/app/features/dashboard/pages/signin-page/signin-page.component.ts) dispara [`UserProfileStateService.prefetchOnLoginAsync()`](../frontend/src/app/core/services/user-profile-state.service.ts) de forma assíncrona após autenticar, aquecendo o cache antes da navegação para `/profile`.
+- **Cache em duas camadas (Angular Signals + navegador criptografado):** [`UserProfileStateService`](../frontend/src/app/core/services/user-profile-state.service.ts) passa a manter o `UserProfileDto` completo em memória (`profile()`, `isLoaded()`, `hasError()`) e, quando o perfil existe, persiste uma cópia cifrada com Web Crypto AES-GCM 256-bit em `localStorage` (`USER_PROFILE_ENCRYPTED_CACHE_KEY` via `BrowserStorageRepository` / `CryptoService`), vinculada ao `userId` autenticado. Quando a API retorna `404`, apenas o estado em memória é marcado como carregado (`null`), sem gravar blob no navegador.
+- **Consumo do cache em `/profile` sem consultas repetidas à API:** [`ProfilePageComponent`](../frontend/src/app/features/profile/pages/profile-page/profile-page.component.ts) hidrata o formulário diretamente do cache (memória ou `localStorage` descriptografado), evitando novas chamadas `GET /api/v1/profile` ao abrir ou revisitar `/profile`; em falha anterior de carga, permite nova tentativa via `ensureLoadedAsync({ retryOnError: true })`.
+- **Atualização do cache somente em sucesso e limpeza no logout:** o retorno de `PUT /api/v1/profile` atualiza ambas as camadas de cache via `updateCachedProfile()`; falhas de salvamento preservam o cache anterior. Logout ([`HeaderUserMenuComponent`](../frontend/src/app/layouts/app-header/components/header-user-menu/header-user-menu.component.ts), [`DashboardPageComponent`](../frontend/src/app/features/dashboard/pages/dashboard-page/dashboard-page.component.ts)) e exclusão de conta ([`DeleteAccountPanelComponent`](../frontend/src/app/features/profile/components/delete-account-panel/delete-account-panel.component.ts)) chamam `clearCache()`.
+- **Botões Salvar condicionais (Form vs. Cache):** [`profile-form-diff.helpers.ts`](../frontend/src/app/features/profile/utils/profile-form-diff.helpers.ts) normaliza e compara o snapshot atual do formulário contra o snapshot em cache (`hasChanges()` / `canSave()`), mantendo os botões `profile-save` e `profile-share-save` desabilitados enquanto não houver alterações reais.
+
+---
+
 ## 0. Perfil no share e nos exports (`2026-12-05`)
 
 - **Backend:** `IncludeProfile` + `ProfileSnapshotJson` (jsonb) em `UserKinkChecklistShares`; modelo `SharedProfileSnapshot` Zero-PII; generate/regenerate com opt-in; GET público com `profile` opcional; cache L2 invalida ao mudar snapshot; migration `20261205221807_AddShareIncludeProfileSnapshot`.

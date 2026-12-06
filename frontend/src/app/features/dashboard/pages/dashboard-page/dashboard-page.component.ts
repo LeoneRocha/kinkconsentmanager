@@ -20,6 +20,7 @@ import {
   I18nService,
   TelemetryService,
   UiFeedbackHostService,
+  UserProfileStateService,
 } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { CloudBenefitsBannerComponent, DEFAULT_CLOUD_BENEFITS } from '../../components';
@@ -53,6 +54,7 @@ export class DashboardPageComponent implements OnInit {
   private readonly checklistSession = inject(ChecklistSessionService);
   private readonly schemaRepository = inject(SCHEMA_REPOSITORY_TOKEN);
   private readonly authService = inject(AuthService);
+  private readonly profileState = inject(UserProfileStateService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly accessibility = inject(AccessibilityService);
   private readonly i18n = inject(I18nService);
@@ -153,10 +155,7 @@ export class DashboardPageComponent implements OnInit {
     );
     return this.joinSpeech(
       this.cloudSectionTitle(),
-      this.translateWithFallback(
-        'authCloudTitle',
-        'Faça login para desbloquear o salvar on-line',
-      ),
+      this.translateWithFallback('authCloudTitle', 'Faça login para desbloquear o salvar on-line'),
       this.translateWithFallback(
         'authCloudSubtitle',
         'Crie uma conta gratuita para sincronizar seu checklist com segurança.',
@@ -258,6 +257,7 @@ export class DashboardPageComponent implements OnInit {
       .subscribe({
         next: () => {
           this.autosave.handleLogoutCleanup();
+          this.profileState.clearCache();
           this.feedback.success(this.i18n.translateUi('authLogoutSuccess'));
         },
       });

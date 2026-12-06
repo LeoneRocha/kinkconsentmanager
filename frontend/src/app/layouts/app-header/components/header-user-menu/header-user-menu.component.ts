@@ -52,6 +52,7 @@ export class HeaderUserMenuComponent {
       .subscribe({
         next: () => {
           this.autosave.handleLogoutCleanup();
+          this.profileState.clearCache();
           this.feedback.info(this.i18n.translateUi('authLogoutSuccess'));
         },
       });

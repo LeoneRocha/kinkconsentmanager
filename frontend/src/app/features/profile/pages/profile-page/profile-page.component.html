@@ -409,7 +409,7 @@
           <button
             type="submit"
             class="profile-page__save"
-            [disabled]="isSaving()"
+            [disabled]="!canSave()"
             data-testid="profile-save"
             [attr.title]="(isSaving() ? 'savingButton' : 'saveButton') | schemaTranslate: 'profile'"
           >
@@ -481,7 +481,7 @@
             type="button"
             class="profile-page__share-btn"
             [class.profile-page__share-btn--active]="isShareDefaultEnabled()"
-            [disabled]="isSaving()"
+            [disabled]="!canSave()"
             data-testid="profile-share-save"
             [attr.title]="
               (isSaving() ? 'savingButton' : 'sharePreferencesSaveButton')

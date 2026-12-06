@@ -9,6 +9,7 @@ import {
   AuthService,
   ChecklistAutosaveService,
   UiFeedbackHostService,
+  UserProfileStateService,
 } from '../../../../core/services';
 import { DeleteAccountPanelComponent } from './delete-account-panel.component';
 
@@ -16,6 +17,7 @@ describe('DeleteAccountPanelComponent', () => {
   let accountApi: { deleteAccount: jest.Mock };
   let authService: { clearSession: jest.Mock };
   let checklistAutosave: { handleLogoutCleanup: jest.Mock; clearLocalOnly: jest.Mock };
+  let profileState: { clearCache: jest.Mock };
   let feedback: { success: jest.Mock; error: jest.Mock };
   let router: { navigate: jest.Mock };
 
@@ -29,6 +31,9 @@ describe('DeleteAccountPanelComponent', () => {
     checklistAutosave = {
       handleLogoutCleanup: jest.fn(),
       clearLocalOnly: jest.fn(() => Promise.resolve()),
+    };
+    profileState = {
+      clearCache: jest.fn(),
     };
     feedback = {
       success: jest.fn(),
@@ -45,6 +50,7 @@ describe('DeleteAccountPanelComponent', () => {
         { provide: AccountApiService, useValue: accountApi },
         { provide: AuthService, useValue: authService },
         { provide: ChecklistAutosaveService, useValue: checklistAutosave },
+        { provide: UserProfileStateService, useValue: profileState },
         { provide: UiFeedbackHostService, useValue: feedback },
         { provide: Router, useValue: router },
       ],
@@ -167,6 +173,7 @@ describe('DeleteAccountPanelComponent', () => {
       confirmation: 'DELETE',
     });
     expect(checklistAutosave.handleLogoutCleanup).toHaveBeenCalled();
+    expect(profileState.clearCache).toHaveBeenCalled();
     expect(checklistAutosave.clearLocalOnly).toHaveBeenCalled();
     expect(authService.clearSession).toHaveBeenCalled();
     expect(feedback.success).toHaveBeenCalledWith('Account deleted.');
