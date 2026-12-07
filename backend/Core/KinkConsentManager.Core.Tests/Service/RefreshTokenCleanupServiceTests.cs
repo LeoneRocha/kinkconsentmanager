@@ -22,9 +22,13 @@ public sealed class RefreshTokenCleanupServiceTests
         _options = new RefreshTokenCleanupOptions
         {
             Enabled = true,
-            RetentionDays = 7,
+            RetentionDays = 1,
+            ExpiredRetentionHours = 0,
+            RevokedRetentionHours = 24,
+            MaxRetainedRevokedPerUser = 2,
+            MaxActiveTokensPerUser = 3,
             BatchSize = 500,
-            MinIntervalMinutes = 60
+            MinIntervalMinutes = 30
         };
 
         var optionsMonitor = Mock.Of<IOptionsMonitor<RefreshTokenCleanupOptions>>(m => m.CurrentValue == _options);
@@ -43,48 +47,73 @@ public sealed class RefreshTokenCleanupServiceTests
 
         result.SkippedBecauseDisabled.Should().BeTrue();
         result.DeletedCount.Should().Be(0);
-        result.RetentionDays.Should().Be(7);
+        result.RetentionDays.Should().Be(1);
         _repositoryMock.Verify(
-            r => r.DeleteExpiredBeforeAsync(It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            r => r.DeleteInactiveAndExcessAsync(
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
     [Test]
-    public async Task ExecuteAsync_WhenEnabled_ShouldDeleteUsingCutoffBasedOnRetentionDays()
+    public async Task ExecuteAsync_WhenEnabled_ShouldPassExpiredRevokedAndActiveCapsToRepository()
     {
         var before = DateTime.UtcNow;
         _repositoryMock
-            .Setup(r => r.DeleteExpiredBeforeAsync(It.IsAny<DateTime>(), 500, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(3);
+            .Setup(r => r.DeleteInactiveAndExcessAsync(
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                2,
+                3,
+                500,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(4);
 
         var result = await _sut.ExecuteAsync();
         var after = DateTime.UtcNow;
 
         result.SkippedBecauseDisabled.Should().BeFalse();
-        result.DeletedCount.Should().Be(3);
-        result.RetentionDays.Should().Be(7);
-        result.CutoffUtc.Should().BeOnOrAfter(before.AddDays(-7).AddSeconds(-1));
-        result.CutoffUtc.Should().BeOnOrBefore(after.AddDays(-7).AddSeconds(1));
+        result.DeletedCount.Should().Be(4);
+        result.RetentionDays.Should().Be(1);
+        result.CutoffUtc.Should().BeOnOrAfter(before.AddHours(-24).AddSeconds(-1));
+        result.CutoffUtc.Should().BeOnOrBefore(after.AddHours(-24).AddSeconds(1));
 
         _repositoryMock.Verify(
-            r => r.DeleteExpiredBeforeAsync(
-                It.Is<DateTime>(cutoff => cutoff <= after.AddDays(-7).AddSeconds(1) && cutoff >= before.AddDays(-7).AddSeconds(-1)),
+            r => r.DeleteInactiveAndExcessAsync(
+                It.Is<DateTime>(exp => exp >= before.AddSeconds(-1) && exp <= after.AddSeconds(1)),
+                It.Is<DateTime>(rev => rev >= before.AddHours(-24).AddSeconds(-1) && rev <= after.AddHours(-24).AddSeconds(1)),
+                2,
+                3,
                 500,
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
     [Test]
-    public async Task ExecuteAsync_WhenRetentionDaysInvalid_ShouldFallbackToSeven()
+    public async Task ExecuteAsync_WhenOptionsInvalid_ShouldApplySafeFallbacks()
     {
         _options.RetentionDays = 0;
+        _options.ExpiredRetentionHours = -1;
+        _options.RevokedRetentionHours = 0;
+        _options.MaxRetainedRevokedPerUser = -2;
+        _options.MaxActiveTokensPerUser = -2;
         _repositoryMock
-            .Setup(r => r.DeleteExpiredBeforeAsync(It.IsAny<DateTime>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.DeleteInactiveAndExcessAsync(
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                2,
+                3,
+                500,
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(0);
 
         var result = await _sut.ExecuteAsync();
 
-        result.RetentionDays.Should().Be(7);
+        result.RetentionDays.Should().Be(1);
     }
 
     [Test]
@@ -92,14 +121,26 @@ public sealed class RefreshTokenCleanupServiceTests
     {
         _options.BatchSize = 10;
         _repositoryMock
-            .Setup(r => r.DeleteExpiredBeforeAsync(It.IsAny<DateTime>(), 10, It.IsAny<CancellationToken>()))
+            .Setup(r => r.DeleteInactiveAndExcessAsync(
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                2,
+                3,
+                10,
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(10);
 
         var result = await _sut.ExecuteAsync();
 
         result.DeletedCount.Should().Be(RefreshTokenCleanupService.MaxBatchesPerCycle * 10);
         _repositoryMock.Verify(
-            r => r.DeleteExpiredBeforeAsync(It.IsAny<DateTime>(), 10, It.IsAny<CancellationToken>()),
+            r => r.DeleteInactiveAndExcessAsync(
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                2,
+                3,
+                10,
+                It.IsAny<CancellationToken>()),
             Times.Exactly(RefreshTokenCleanupService.MaxBatchesPerCycle));
     }
 
@@ -108,7 +149,13 @@ public sealed class RefreshTokenCleanupServiceTests
     {
         _options.BatchSize = 100;
         _repositoryMock
-            .SetupSequence(r => r.DeleteExpiredBeforeAsync(It.IsAny<DateTime>(), 100, It.IsAny<CancellationToken>()))
+            .SetupSequence(r => r.DeleteInactiveAndExcessAsync(
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                2,
+                3,
+                100,
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(100)
             .ReturnsAsync(40);
 
@@ -116,7 +163,13 @@ public sealed class RefreshTokenCleanupServiceTests
 
         result.DeletedCount.Should().Be(140);
         _repositoryMock.Verify(
-            r => r.DeleteExpiredBeforeAsync(It.IsAny<DateTime>(), 100, It.IsAny<CancellationToken>()),
+            r => r.DeleteInactiveAndExcessAsync(
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                2,
+                3,
+                100,
+                It.IsAny<CancellationToken>()),
             Times.Exactly(2));
     }
 }

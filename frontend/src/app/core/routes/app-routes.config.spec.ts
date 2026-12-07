@@ -62,12 +62,14 @@ describe('app-routes.config', () => {
       APP_ROUTE_SEGMENTS.about,
       APP_ROUTE_SEGMENTS.help,
       APP_ROUTE_SEGMENTS.privacy,
+      'privacidade',
       APP_ROUTE_SEGMENTS.terms,
+      'termos',
       '**',
     ]);
     expect(typeof routes[0]?.loadChildren).toBe('function');
     expect(routes[0]?.pathMatch).toBe('full');
-    expect(routes[14]?.redirectTo).toBe('');
+    expect(routes[16]?.redirectTo).toBe('');
     expect(LANDING_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.landing);
 
     expect(APP_ROUTE_URLS.profile).toBe('/profile');

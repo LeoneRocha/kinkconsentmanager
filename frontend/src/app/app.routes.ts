@@ -5,8 +5,7 @@ export const routes: Routes = [
   {
     path: '',
     pathMatch: 'full',
-    loadChildren: () =>
-      import('./features/landing/landing.routes').then((m) => m.LANDING_ROUTES),
+    loadChildren: () => import('./features/landing/landing.routes').then((m) => m.LANDING_ROUTES),
   },
   {
     path: APP_ROUTE_SEGMENTS.dashboard,
@@ -51,8 +50,7 @@ export const routes: Routes = [
   },
   {
     path: APP_ROUTE_SEGMENTS.profile,
-    loadChildren: () =>
-      import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
+    loadChildren: () => import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
   },
   {
     path: APP_ROUTE_SEGMENTS.download,
@@ -61,8 +59,7 @@ export const routes: Routes = [
   },
   {
     path: APP_ROUTE_SEGMENTS.about,
-    loadChildren: () =>
-      import('./features/info/pages/about-page').then((m) => m.ABOUT_PAGE_ROUTES),
+    loadChildren: () => import('./features/info/pages/about-page').then((m) => m.ABOUT_PAGE_ROUTES),
   },
   {
     path: APP_ROUTE_SEGMENTS.help,
@@ -74,7 +71,16 @@ export const routes: Routes = [
       import('./features/info/pages/privacy-page').then((m) => m.PRIVACY_PAGE_ROUTES),
   },
   {
+    path: 'privacidade',
+    loadChildren: () =>
+      import('./features/info/pages/privacy-page').then((m) => m.PRIVACY_PAGE_ROUTES),
+  },
+  {
     path: APP_ROUTE_SEGMENTS.terms,
+    loadChildren: () => import('./features/info/pages/terms-page').then((m) => m.TERMS_PAGE_ROUTES),
+  },
+  {
+    path: 'termos',
     loadChildren: () => import('./features/info/pages/terms-page').then((m) => m.TERMS_PAGE_ROUTES),
   },
   {

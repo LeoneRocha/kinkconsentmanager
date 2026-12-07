@@ -57,6 +57,8 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             ["PasswordRecovery:SupportEmail"] = "support@kinkconsentmanager.local",
             ["Authentication:ExternalIdentity:Providers:Google:Enabled"] = "true",
             ["Authentication:ExternalIdentity:Providers:Google:ClientIds:0"] = "kcm-tests.apps.googleusercontent.com",
+            ["Authentication:ExternalIdentity:Providers:Microsoft:Enabled"] = "true",
+            ["Authentication:ExternalIdentity:Providers:Microsoft:ClientIds:0"] = "00000000-0000-0000-0000-000000000001",
             ["RateLimiting:ExternalAuth:Enabled"] = "true",
             ["RateLimiting:ExternalAuth:PermitLimit"] = _externalAuthPermitLimit.ToString(CultureInfo.InvariantCulture),
             ["RateLimiting:ExternalAuth:WindowSeconds"] = "60"
@@ -94,9 +96,10 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             services.RemoveAll<INotificationDispatchClient>();
             services.AddSingleton<INotificationDispatchClient>(Notifications);
 
-            // Validação OIDC real exige rede/JWKS: o adapter Google é substituído por um dublê determinístico.
+            // Validação OIDC real exige rede/JWKS: os adapters externos são substituídos por dublês determinísticos.
             services.RemoveAll<IExternalIdentityProviderAdapter>();
             services.AddSingleton<IExternalIdentityProviderAdapter, FakeGoogleIdentityAdapter>();
+            services.AddSingleton<IExternalIdentityProviderAdapter, FakeMicrosoftIdentityAdapter>();
         });
     }
 

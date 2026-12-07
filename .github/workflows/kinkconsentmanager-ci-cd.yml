@@ -118,6 +118,7 @@ jobs:
           BUILD_ID: ${{ github.run_number }}
           KCM_GOOGLE_ENABLED: ${{ vars.KCM_GOOGLE_ENABLED }}
           KCM_GOOGLE_CLIENT_ID: ${{ vars.KCM_GOOGLE_CLIENT_ID }}
+          KCM_MICROSOFT_ENABLED: ${{ vars.KCM_MICROSOFT_ENABLED }}
         run: npm run build:prod
 
       - name: Executar testes unitários e cobertura Jest (test:ci)
@@ -331,7 +332,9 @@ jobs:
           tags: ${{ vars.DOCKER_IMAGE || 'leonecr/kinkconsentmanager-ui' }}:smoke
           build-args: |
             BUILD_ID=${{ github.run_number }}
+            KCM_GOOGLE_ENABLED=${{ vars.KCM_GOOGLE_ENABLED }}
             KCM_GOOGLE_CLIENT_ID=${{ vars.KCM_GOOGLE_CLIENT_ID }}
+            KCM_MICROSOFT_ENABLED=${{ vars.KCM_MICROSOFT_ENABLED }}
 
       - name: Smoke test do container Nginx (/health e SPA)
         run: |
@@ -361,7 +364,9 @@ jobs:
             ${{ vars.DOCKER_IMAGE || 'leonecr/kinkconsentmanager-ui' }}:latest
           build-args: |
             BUILD_ID=${{ github.run_number }}
+            KCM_GOOGLE_ENABLED=${{ vars.KCM_GOOGLE_ENABLED }}
             KCM_GOOGLE_CLIENT_ID=${{ vars.KCM_GOOGLE_CLIENT_ID }}
+            KCM_MICROSOFT_ENABLED=${{ vars.KCM_MICROSOFT_ENABLED }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

@@ -19,6 +19,7 @@ import {
 
 describe('AuthExternalSectionComponent', () => {
   let google: FakeExternalIdentityClient;
+  let microsoft: FakeExternalIdentityClient;
   let authService: { loginWithExternalProvider: jest.Mock };
   let autosave: { syncOnSessionStarted: jest.Mock };
   let profileState: { prefetchOnLoginAsync: jest.Mock };
@@ -48,6 +49,8 @@ describe('AuthExternalSectionComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
     google = new FakeExternalIdentityClient('Google');
+    microsoft = new FakeExternalIdentityClient('Microsoft');
+    microsoft.setEnabled(false);
     authService = { loginWithExternalProvider: jest.fn(() => of(session(false))) };
     autosave = { syncOnSessionStarted: jest.fn(() => Promise.resolve()) };
     profileState = { prefetchOnLoginAsync: jest.fn(() => Promise.resolve()) };
@@ -64,6 +67,7 @@ describe('AuthExternalSectionComponent', () => {
         { provide: UiFeedbackHostService, useValue: feedback },
         { provide: Router, useValue: router },
         { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: google, multi: true },
+        { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: microsoft, multi: true },
       ],
     }).compileComponents();
 
@@ -153,5 +157,15 @@ describe('AuthExternalSectionComponent', () => {
     expect(google.renders).toHaveLength(2);
     expect(google.renders[1].options.uxMode).toBe('popup');
     expect(localStorage.getItem(EXTERNAL_UX_MODE_STORAGE_KEY)).toContain('popup');
+  });
+
+  it('should render Microsoft button alongside Google without duplicating mode toggle', async () => {
+    microsoft.setEnabled(true);
+    const el = await render('signin');
+
+    expect(el.querySelector('[data-testid="external-sign-in-Google"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="external-sign-in-Microsoft"]')).not.toBeNull();
+    expect(el.querySelectorAll('[data-testid="auth-external-mode-toggle"]')).toHaveLength(1);
+    expect(microsoft.renders).toHaveLength(1);
   });
 });

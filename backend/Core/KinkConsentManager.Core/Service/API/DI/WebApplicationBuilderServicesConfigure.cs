@@ -3,12 +3,14 @@ using FluentValidation;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
 using KinkConsentManager.Core.Infrastructure.Caching;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Infrastructure.Jobs;
 using KinkConsentManager.Core.Infrastructure.Repositories;
 using KinkConsentManager.Core.Infrastructure.Schemas;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Localization;
 using KinkConsentManager.Core.Service.Mappings;
@@ -104,8 +106,24 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<AccountExternalIdentityDependencies>();
         builder.Services.AddScoped<IAccountService, AccountService>();
 
-        // Identidade externa (OIDC genérico via SmartCoreHub.Core.SDK; Google habilitado somente via configuração) e rate limiting dedicado.
-        builder.Services.AddSmartCoreHubExternalIdentity(builder.Configuration).AddGoogle();
+        // Identidade externa (OIDC genérico via SmartCoreHub.Core.SDK; Google/Microsoft habilitados somente via configuração) e rate limiting dedicado.
+        builder.Services.AddSmartCoreHubExternalIdentity(builder.Configuration)
+            .AddGoogle()
+            .AddMicrosoft();
+        builder.Services.PostConfigure<ExternalIdentityOptions>(options =>
+        {
+            var msConfig = builder.Configuration
+                .GetSection(MicrosoftOidcAuthenticationOptions.SectionName)
+                .Get<MicrosoftOidcAuthenticationOptions>();
+            if (msConfig is { IsConfigured: true } &&
+                options.Providers.TryGetValue(ExternalIdentityProvider.Microsoft, out var msProvider) &&
+                msProvider is not null &&
+                msProvider.ClientIds is not { Length: > 0 })
+            {
+                msProvider.Enabled = true;
+                msProvider.ClientIds = [msConfig.ClientId.Trim()];
+            }
+        });
         builder.Services.AddScoped<IUserKinkExternalLoginRepository, UserKinkExternalLoginRepository>();
         builder.Services.AddScoped<IUserSessionIssuer, UserSessionIssuer>();
         builder.Services.AddSingleton<IExternalRedirectCodeStore, InMemoryExternalRedirectCodeStore>();

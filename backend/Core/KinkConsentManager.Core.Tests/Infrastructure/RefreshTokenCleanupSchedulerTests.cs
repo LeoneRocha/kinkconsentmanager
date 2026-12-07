@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Infrastructure.Jobs;
 using Microsoft.Extensions.DependencyInjection;
@@ -115,6 +116,10 @@ public sealed class RefreshTokenCleanupSchedulerTests
         var options = new RefreshTokenCleanupOptions
         {
             RetentionDays = 0,
+            ExpiredRetentionHours = -1,
+            RevokedRetentionHours = 0,
+            MaxRetainedRevokedPerUser = -3,
+            MaxActiveTokensPerUser = -1,
             BatchSize = -1,
             MinIntervalMinutes = -5,
             HostedService = new RefreshTokenCleanupHostedServiceOptions
@@ -125,11 +130,91 @@ public sealed class RefreshTokenCleanupSchedulerTests
             }
         };
 
-        options.EffectiveRetentionDays.Should().Be(7);
+        options.EffectiveRetentionDays.Should().Be(1);
+        options.EffectiveExpiredRetentionHours.Should().Be(0);
+        options.EffectiveRevokedRetentionHours.Should().Be(24);
+        options.EffectiveMaxRetainedRevokedPerUser.Should().Be(2);
+        options.EffectiveMaxActiveTokensPerUser.Should().Be(3);
         options.EffectiveBatchSize.Should().Be(500);
-        options.EffectiveMinIntervalMinutes.Should().Be(60);
+        options.EffectiveMinIntervalMinutes.Should().Be(30);
         options.HostedService.Enabled.Should().BeFalse();
         options.HostedService.EffectiveIntervalHours.Should().Be(24);
         options.HostedService.EffectiveInitialDelaySeconds.Should().Be(60);
+    }
+
+    [Test]
+    public async Task TrySchedule_ShouldReturnImmediatelyWithoutBlockingCallerThread()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var started = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cleanupMock = new Mock<IRefreshTokenCleanupService>();
+        cleanupMock
+            .Setup(s => s.ExecuteAsync(It.IsAny<CancellationToken>()))
+            .Returns(async () =>
+            {
+                started.TrySetResult(Environment.CurrentManagedThreadId);
+                await gate.Task;
+                return new RefreshTokenCleanupResult(
+                    DateTime.UtcNow.AddHours(-24),
+                    1,
+                    0,
+                    TimeSpan.Zero,
+                    SkippedBecauseDisabled: false);
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton(cleanupMock.Object);
+        await using var provider = services.BuildServiceProvider();
+
+        var optionsMonitor = Mock.Of<IOptionsMonitor<RefreshTokenCleanupOptions>>(m =>
+            m.CurrentValue == new RefreshTokenCleanupOptions { Enabled = true, MinIntervalMinutes = 0 });
+
+        var scheduler = new RefreshTokenCleanupScheduler(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            optionsMonitor,
+            NullAppLogger.Instance);
+
+        scheduler.TrySchedule();
+        gate.SetResult();
+        var backgroundThreadId = await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        backgroundThreadId.Should().BeGreaterThan(0);
+    }
+
+    [Test]
+    public async Task ScheduleTrimUserActiveTokens_WhenEnabled_ShouldTrimOnBackgroundThreadWithoutBlocking()
+    {
+        var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var repoMock = new Mock<IUserKinkRefreshTokenRepository>();
+        repoMock
+            .Setup(r => r.TrimExcessActiveByUserAsync(42L, 3, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .Returns(() =>
+            {
+                completed.TrySetResult();
+                return Task.FromResult(1);
+            });
+
+        var services = new ServiceCollection();
+        services.AddSingleton(repoMock.Object);
+        await using var provider = services.BuildServiceProvider();
+
+        var optionsMonitor = Mock.Of<IOptionsMonitor<RefreshTokenCleanupOptions>>(m =>
+            m.CurrentValue == new RefreshTokenCleanupOptions
+            {
+                Enabled = true,
+                MaxActiveTokensPerUser = 3
+            });
+
+        var scheduler = new RefreshTokenCleanupScheduler(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            optionsMonitor,
+            NullAppLogger.Instance);
+
+        scheduler.ScheduleTrimUserActiveTokens(42L);
+        await completed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        repoMock.Verify(
+            r => r.TrimExcessActiveByUserAsync(42L, 3, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 }

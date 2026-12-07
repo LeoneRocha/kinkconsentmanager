@@ -330,8 +330,11 @@ public sealed class ExternalAuthApiIntegrationTests
             services.GetRequiredService<IExternalAuthenticationService>().Should().NotBeNull();
             services.GetRequiredService<IExternalLoginAccountService>().Should().NotBeNull();
             services.GetRequiredService<IExternalRedirectCodeStore>().Should().NotBeNull();
-            services.GetRequiredService<IExternalIdentityService>().EnabledProviders.Should().Equal(ExternalIdentityProvider.Google);
+            services.GetRequiredService<IExternalIdentityService>().EnabledProviders.Should().Equal(
+                ExternalIdentityProvider.Google,
+                ExternalIdentityProvider.Microsoft);
             services.GetRequiredService<IExternalIdentityProviderFactory>().IsRegistered(ExternalIdentityProvider.Google).Should().BeTrue();
+            services.GetRequiredService<IExternalIdentityProviderFactory>().IsRegistered(ExternalIdentityProvider.Microsoft).Should().BeTrue();
         }
     }
 
@@ -378,6 +381,57 @@ public sealed class ExternalAuthApiIntegrationTests
 
         callbackResponse.StatusCode.Should().Be(HttpStatusCode.Redirect);
         callbackResponse.Headers.Location?.ToString().Should().Be("http://localhost:4200/signin#ext_error=invalid_token");
+    }
+
+    [Test]
+    public async Task MicrosoftExternalLogin_FirstAndSecondSignIn_ShouldCreateEmailLessAccountThenReuseIt()
+    {
+        // Cenário: Primeiro login Microsoft cria conta sem e-mail/senha; segundo login reutiliza a mesma conta.
+        // Objetivo: Persistir exclusivamente (Provider = Microsoft, ProviderSubject = sub) sem armazenar e-mail ou nome.
+        var subject = NewSubject();
+
+        var first = await _client.PostAsJsonAsync(
+            "/api/v1/auth/external/microsoft",
+            new ExternalLoginRequestDto(FakeMicrosoftIdentityAdapter.Valid(subject)));
+        var firstBody = await ReadAsync<ExternalLoginResponseDto>(first);
+
+        var second = await _client.PostAsJsonAsync(
+            "/api/v1/auth/external/microsoft",
+            new ExternalLoginRequestDto(FakeMicrosoftIdentityAdapter.Valid(subject)));
+        var secondBody = await ReadAsync<ExternalLoginResponseDto>(second);
+
+        using (Assert.EnterMultipleScope())
+        {
+            first.StatusCode.Should().Be(HttpStatusCode.OK);
+            firstBody.Data!.IsNewAccount.Should().BeTrue();
+            firstBody.Data.User.HasEmail.Should().BeFalse();
+            firstBody.Data.User.HasPassword.Should().BeFalse();
+            firstBody.Data.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Microsoft);
+
+            second.StatusCode.Should().Be(HttpStatusCode.OK);
+            secondBody.Data!.IsNewAccount.Should().BeFalse();
+            secondBody.Data.User.Id.Should().Be(firstBody.Data.User.Id);
+        }
+    }
+
+    [Test]
+    public async Task GetExternalProviders_AndChallengeWhenOidcNotConfigured_ShouldBehaveSafely()
+    {
+        using var noRedirectClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        var providersResponse = await _client.GetAsync("/api/v1/auth/external/providers");
+        var providersBody = await ReadAsync<ExternalProvidersResponseDto>(providersResponse);
+
+        var challengeResponse = await noRedirectClient.GetAsync("/api/v1/auth/external/microsoft/challenge");
+
+        using (Assert.EnterMultipleScope())
+        {
+            providersResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+            providersBody.Data!.Providers.Should().Contain(ExternalIdentityProvider.Google);
+            providersBody.Data.Providers.Should().Contain(ExternalIdentityProvider.Microsoft);
+            challengeResponse.StatusCode.Should().Be(HttpStatusCode.Redirect);
+            challengeResponse.Headers.Location?.ToString().Should().Be("http://localhost:4200/signin#ext_error=not_supported");
+        }
     }
 
     private async Task<HttpResponseMessage> ExternalLoginAsync(string idToken) =>

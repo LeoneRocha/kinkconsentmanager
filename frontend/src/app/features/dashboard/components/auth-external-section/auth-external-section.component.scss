@@ -33,7 +33,7 @@
 
 .auth-external__buttons {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   align-items: stretch;
   width: 100%;
   gap: 0.65rem;
@@ -43,8 +43,9 @@
   position: relative;
   display: flex;
   align-items: stretch;
+  flex: 1 1 13.5rem;
+  min-width: 0;
   gap: 0.4rem;
-  width: 100%;
 }
 
 .auth-external__provider-btn {

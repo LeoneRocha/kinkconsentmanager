@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
@@ -6,6 +7,7 @@ using KinkConsentManager.Core.Domain.Options;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Queries;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -30,6 +32,8 @@ public sealed class AuthController : BaseApiController
     private readonly IApplicationDispatcher _dispatcher;
     private readonly IExternalRedirectCodeStore _redirectCodeStore;
     private readonly ApplicationUrlsOptions _urlOptions;
+    private readonly IAuthenticationSchemeProvider _schemeProvider;
+    private readonly IOptionsMonitor<ExternalIdentityOptions> _externalIdentityOptions;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AuthController"/>.
@@ -37,15 +41,21 @@ public sealed class AuthController : BaseApiController
     /// <param name="dispatcher">Despachante CQRS utilizado para enviar commands e queries.</param>
     /// <param name="redirectCodeStore">Armazenamento temporário de códigos de uso único para o fluxo redirect.</param>
     /// <param name="urlOptions">Opções com a URL pública base do frontend.</param>
+    /// <param name="schemeProvider">Provedor de esquemas de autenticação ASP.NET Core.</param>
+    /// <param name="externalIdentityOptions">Opções monitoradas dos provedores externos OIDC.</param>
     /// <exception cref="ArgumentNullException">Lançada quando alguma dependência obrigatória for nula.</exception>
     public AuthController(
         IApplicationDispatcher dispatcher,
         IExternalRedirectCodeStore redirectCodeStore,
-        IOptions<ApplicationUrlsOptions> urlOptions)
+        IOptions<ApplicationUrlsOptions> urlOptions,
+        IAuthenticationSchemeProvider schemeProvider,
+        IOptionsMonitor<ExternalIdentityOptions> externalIdentityOptions)
     {
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
         _redirectCodeStore = redirectCodeStore ?? throw new ArgumentNullException(nameof(redirectCodeStore));
         _urlOptions = (urlOptions ?? throw new ArgumentNullException(nameof(urlOptions))).Value;
+        _schemeProvider = schemeProvider ?? throw new ArgumentNullException(nameof(schemeProvider));
+        _externalIdentityOptions = externalIdentityOptions ?? throw new ArgumentNullException(nameof(externalIdentityOptions));
     }
 
     /// <summary>
@@ -138,6 +148,106 @@ public sealed class AuthController : BaseApiController
     }
 
     /// <summary>
+    /// Lista os provedores de autenticação externa habilitados no ambiente atual.
+    /// </summary>
+    /// <returns>Lista dos provedores ativos para exibição na tela de login.</returns>
+    [AllowAnonymous]
+    [HttpGet("external/providers")]
+    [ProducesResponseType(typeof(ServiceResponse<ExternalProvidersResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetExternalProviders()
+    {
+        var providers = new List<ExternalIdentityProvider>();
+        var currentOptions = _externalIdentityOptions.CurrentValue;
+
+        if (currentOptions.Get(ExternalIdentityProvider.Google)?.IsUsable == true)
+        {
+            providers.Add(ExternalIdentityProvider.Google);
+        }
+
+        var microsoftScheme = await _schemeProvider.GetSchemeAsync(MicrosoftOidcAuthenticationOptions.SchemeName);
+        if (microsoftScheme is not null || currentOptions.Get(ExternalIdentityProvider.Microsoft)?.IsUsable == true)
+        {
+            providers.Add(ExternalIdentityProvider.Microsoft);
+        }
+
+        return Ok(ServiceResponse<ExternalProvidersResponseDto>.Ok(
+            new ExternalProvidersResponseDto(providers),
+            "Active external providers."));
+    }
+
+    /// <summary>
+    /// Inicia o fluxo OpenID Connect server-side (Authorization Code + PKCE) para provedores que usam redirecionamento
+    /// gerenciado pelo backend (ex.: <c>microsoft</c>).
+    /// </summary>
+    /// <param name="provider">Nome do provedor (case-insensitive).</param>
+    [AllowAnonymous]
+    [EnableRateLimiting(ExternalAuthRateLimitOptions.PolicyName)]
+    [HttpGet("external/{provider}/challenge")]
+    [ProducesResponseType(StatusCodes.Status302Found)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ExternalLoginChallenge([FromRoute] string provider)
+    {
+        var signinBaseUrl = BuildSigninBaseUrl();
+        if (!ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider) ||
+            parsedProvider != ExternalIdentityProvider.Microsoft)
+        {
+            return Redirect($"{signinBaseUrl}#ext_error=not_supported");
+        }
+
+        var scheme = await _schemeProvider.GetSchemeAsync(MicrosoftOidcAuthenticationOptions.SchemeName);
+        if (scheme is null)
+        {
+            return Redirect($"{signinBaseUrl}#ext_error=not_supported");
+        }
+
+        var properties = new AuthenticationProperties
+        {
+            RedirectUri = "/api/v1/auth/external/microsoft/complete"
+        };
+        return Challenge(properties, MicrosoftOidcAuthenticationOptions.SchemeName);
+    }
+
+    /// <summary>
+    /// Conclui o fluxo OIDC da Microsoft após o middleware validar o <c>id_token</c>,
+    /// lê exclusivamente o claim <c>sub</c>, limpa o cookie temporário e redireciona para o frontend com <c>#ext_code</c>.
+    /// </summary>
+    /// <param name="provider">Nome do provedor (case-insensitive).</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    [AllowAnonymous]
+    [EnableRateLimiting(ExternalAuthRateLimitOptions.PolicyName)]
+    [HttpGet("external/{provider}/complete")]
+    [ProducesResponseType(StatusCodes.Status302Found)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ExternalLoginComplete(
+        [FromRoute] string provider,
+        CancellationToken cancellationToken = default)
+    {
+        var signinBaseUrl = BuildSigninBaseUrl();
+        if (!ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider) ||
+            parsedProvider != ExternalIdentityProvider.Microsoft)
+        {
+            return Redirect($"{signinBaseUrl}#ext_error=not_supported");
+        }
+
+        var authResult = await HttpContext.AuthenticateAsync(MicrosoftOidcAuthenticationOptions.ExternalCookieScheme);
+        await HttpContext.SignOutAsync(MicrosoftOidcAuthenticationOptions.ExternalCookieScheme);
+
+        var subject = authResult.Principal?.FindFirst("sub")?.Value
+            ?? authResult.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (!authResult.Succeeded || string.IsNullOrWhiteSpace(subject))
+        {
+            return Redirect($"{signinBaseUrl}#ext_error=invalid_token");
+        }
+
+        var response = await _dispatcher.SendAsync(
+            new ExternalPrincipalLoginCommand(parsedProvider, subject, GetApplicationIp()),
+            cancellationToken);
+
+        return RedirectToFrontendExternalResult(signinBaseUrl, response);
+    }
+
+    /// <summary>
     /// Recebe o POST de formulário enviado pelo provedor OIDC no modo <c>ux_mode: 'redirect'</c>,
     /// valida o ID token e redireciona o navegador para o frontend com um código opaco de uso único.
     /// </summary>
@@ -160,8 +270,7 @@ public sealed class AuthController : BaseApiController
         [FromForm(Name = "g_csrf_token")] string? csrfToken,
         CancellationToken cancellationToken = default)
     {
-        var frontendBase = (_urlOptions.FrontendPublicBaseUrl ?? string.Empty).Trim().TrimEnd('/');
-        var signinBaseUrl = $"{frontendBase}{ApplicationUrlsOptions.LoginPath}";
+        var signinBaseUrl = BuildSigninBaseUrl();
 
         if (Request.Cookies.TryGetValue(GoogleCsrfCookieName, out var cookieCsrf) &&
             !string.IsNullOrEmpty(cookieCsrf))
@@ -188,6 +297,19 @@ public sealed class AuthController : BaseApiController
             new ExternalLoginCommand(parsedProvider, new ExternalLoginRequestDto(credential), GetApplicationIp()),
             cancellationToken);
 
+        return RedirectToFrontendExternalResult(signinBaseUrl, response);
+    }
+
+    private string BuildSigninBaseUrl()
+    {
+        var frontendBase = (_urlOptions.FrontendPublicBaseUrl ?? string.Empty).Trim().TrimEnd('/');
+        return $"{frontendBase}{ApplicationUrlsOptions.LoginPath}";
+    }
+
+    private RedirectResult RedirectToFrontendExternalResult(
+        string signinBaseUrl,
+        ServiceResponse<ExternalLoginResponseDto> response)
+    {
         if (response.Success && response.Data is not null)
         {
             var code = _redirectCodeStore.Store(response.Data);

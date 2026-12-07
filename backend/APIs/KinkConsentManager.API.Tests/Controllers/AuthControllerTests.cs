@@ -8,6 +8,7 @@ using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Queries;
 using KinkConsentManager.Core.Service.Security;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -15,6 +16,7 @@ using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 
 namespace KinkConsentManager.API.Tests.Controllers;
 
@@ -24,6 +26,8 @@ public sealed class AuthControllerTests
     private Mock<IApplicationDispatcher> _dispatcherMock = null!;
     private IExternalRedirectCodeStore _redirectCodeStore = null!;
     private IOptions<ApplicationUrlsOptions> _urlOptions = null!;
+    private Mock<IAuthenticationSchemeProvider> _schemeProviderMock = null!;
+    private Mock<IOptionsMonitor<ExternalIdentityOptions>> _externalOptionsMock = null!;
     private AuthController _controller = null!;
 
     [SetUp]
@@ -32,7 +36,15 @@ public sealed class AuthControllerTests
         _dispatcherMock = new Mock<IApplicationDispatcher>(MockBehavior.Strict);
         _redirectCodeStore = new InMemoryExternalRedirectCodeStore();
         _urlOptions = Options.Create(new ApplicationUrlsOptions { FrontendPublicBaseUrl = "http://localhost:4200" });
-        _controller = new AuthController(_dispatcherMock.Object, _redirectCodeStore, _urlOptions)
+        _schemeProviderMock = new Mock<IAuthenticationSchemeProvider>();
+        _externalOptionsMock = new Mock<IOptionsMonitor<ExternalIdentityOptions>>();
+        _externalOptionsMock.Setup(m => m.CurrentValue).Returns(new ExternalIdentityOptions());
+        _controller = new AuthController(
+            _dispatcherMock.Object,
+            _redirectCodeStore,
+            _urlOptions,
+            _schemeProviderMock.Object,
+            _externalOptionsMock.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -46,7 +58,12 @@ public sealed class AuthControllerTests
     {
         // Cenário: Instanciação de AuthController recebendo dispatcher nulo.
         // Objetivo: Garantir que a dependência obrigatória IApplicationDispatcher seja validada no construtor.
-        var act = () => new AuthController(null!, _redirectCodeStore, _urlOptions);
+        var act = () => new AuthController(
+            null!,
+            _redirectCodeStore,
+            _urlOptions,
+            _schemeProviderMock.Object,
+            _externalOptionsMock.Object);
 
         act.Should().Throw<ArgumentNullException>()
             .WithParameterName("dispatcher");
@@ -472,6 +489,43 @@ public sealed class AuthControllerTests
         var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
         objectResult.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
         _dispatcherMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task GetExternalProviders_WhenGoogleAndMicrosoftEnabled_ShouldReturnBoth()
+    {
+        _externalOptionsMock.Setup(m => m.CurrentValue).Returns(new ExternalIdentityOptions
+        {
+            Providers =
+            {
+                [ExternalIdentityProvider.Google] = new OidcProviderOptions { Enabled = true, ClientIds = ["g-id"] }
+            }
+        });
+        _schemeProviderMock
+            .Setup(s => s.GetSchemeAsync(MicrosoftOidcAuthenticationOptions.SchemeName))
+            .ReturnsAsync(new AuthenticationScheme(
+                MicrosoftOidcAuthenticationOptions.SchemeName,
+                MicrosoftOidcAuthenticationOptions.SchemeName,
+                typeof(IAuthenticationHandler)));
+
+        var actionResult = await _controller.GetExternalProviders();
+
+        var okResult = actionResult.Should().BeOfType<OkObjectResult>().Subject;
+        var payload = okResult.Value.Should().BeOfType<ServiceResponse<ExternalProvidersResponseDto>>().Subject;
+        payload.Data!.Providers.Should().Equal(ExternalIdentityProvider.Google, ExternalIdentityProvider.Microsoft);
+    }
+
+    [Test]
+    public async Task ExternalLoginChallenge_WhenMicrosoftSchemeIsMissing_ShouldRedirectWithNotSupported()
+    {
+        _schemeProviderMock
+            .Setup(s => s.GetSchemeAsync(MicrosoftOidcAuthenticationOptions.SchemeName))
+            .ReturnsAsync((AuthenticationScheme?)null);
+
+        var actionResult = await _controller.ExternalLoginChallenge("microsoft");
+
+        var redirect = actionResult.Should().BeOfType<RedirectResult>().Subject;
+        redirect.Url.Should().Be("http://localhost:4200/signin#ext_error=not_supported");
     }
 
     private void SetAuthenticatedUser(long userId)

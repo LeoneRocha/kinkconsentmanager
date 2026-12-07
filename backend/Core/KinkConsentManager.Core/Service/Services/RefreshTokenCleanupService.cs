@@ -40,7 +40,11 @@ public sealed class RefreshTokenCleanupService : IRefreshTokenCleanupService
         var stopwatch = Stopwatch.StartNew();
         var options = _options.CurrentValue ?? new RefreshTokenCleanupOptions();
         var retentionDays = options.EffectiveRetentionDays;
-        var cutoffUtc = DateTime.UtcNow.AddDays(-retentionDays);
+        var utcNow = DateTime.UtcNow;
+        var expiredCutoffUtc = utcNow.AddHours(-options.EffectiveExpiredRetentionHours);
+        var revokedCutoffUtc = utcNow.AddHours(-options.EffectiveRevokedRetentionHours);
+        var maxRetainedRevokedPerUser = options.EffectiveMaxRetainedRevokedPerUser;
+        var maxActiveTokensPerUser = options.EffectiveMaxActiveTokensPerUser;
 
         if (!options.Enabled)
         {
@@ -50,7 +54,7 @@ public sealed class RefreshTokenCleanupService : IRefreshTokenCleanupService
                 retentionDays);
 
             return new RefreshTokenCleanupResult(
-                CutoffUtc: cutoffUtc,
+                CutoffUtc: revokedCutoffUtc,
                 RetentionDays: retentionDays,
                 DeletedCount: 0,
                 Duration: stopwatch.Elapsed,
@@ -64,8 +68,11 @@ public sealed class RefreshTokenCleanupService : IRefreshTokenCleanupService
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var deletedInBatch = await _refreshTokenRepository.DeleteExpiredBeforeAsync(
-                cutoffUtc,
+            var deletedInBatch = await _refreshTokenRepository.DeleteInactiveAndExcessAsync(
+                expiredCutoffUtc,
+                revokedCutoffUtc,
+                maxRetainedRevokedPerUser,
+                maxActiveTokensPerUser,
                 batchSize,
                 cancellationToken);
 
@@ -80,14 +87,16 @@ public sealed class RefreshTokenCleanupService : IRefreshTokenCleanupService
         stopwatch.Stop();
 
         _logger.LogInfo(
-            "Refresh token cleanup finished. DeletedCount={DeletedCount}, CutoffUtc={CutoffUtc:o}, RetentionDays={RetentionDays}, DurationMs={DurationMs}.",
+            "Refresh token cleanup finished. DeletedCount={DeletedCount}, ExpiredCutoffUtc={ExpiredCutoffUtc:o}, RevokedCutoffUtc={RevokedCutoffUtc:o}, MaxRetainedRevokedPerUser={MaxRetainedRevokedPerUser}, MaxActiveTokensPerUser={MaxActiveTokensPerUser}, DurationMs={DurationMs}.",
             deletedTotal,
-            cutoffUtc,
-            retentionDays,
+            expiredCutoffUtc,
+            revokedCutoffUtc,
+            maxRetainedRevokedPerUser,
+            maxActiveTokensPerUser,
             stopwatch.ElapsedMilliseconds);
 
         return new RefreshTokenCleanupResult(
-            CutoffUtc: cutoffUtc,
+            CutoffUtc: revokedCutoffUtc,
             RetentionDays: retentionDays,
             DeletedCount: deletedTotal,
             Duration: stopwatch.Elapsed,

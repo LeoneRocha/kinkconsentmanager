@@ -215,6 +215,9 @@ public sealed partial class AuthenticationService : IAuthenticationService
             };
             await _refreshTokenRepository.AddAsync(refreshTokenEntity, cancellationToken);
 
+            _refreshTokenCleanupScheduler.ScheduleTrimUserActiveTokens(user.Id);
+            _refreshTokenCleanupScheduler.TrySchedule();
+
             var accessToken = _jwtTokenService.GenerateAccessToken(user);
             var loginResponse = BuildLoginResponseDto(user, accessToken, rawRefreshToken, refreshExpiresAtUtc, utcNow);
 
@@ -380,6 +383,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
             }
 
             _logger.LogInfo("Logout processed for UserKinkId {UserKinkId}.", userKinkId);
+            _refreshTokenCleanupScheduler.TrySchedule();
 
             return ServiceResponse<bool>.Ok(
                 true,

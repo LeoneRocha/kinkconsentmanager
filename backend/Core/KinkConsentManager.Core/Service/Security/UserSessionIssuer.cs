@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Entities;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 
@@ -32,6 +33,7 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
     private readonly ITokenConfigurationDto _tokenConfig;
     private readonly IUserKinkRefreshTokenRepository _refreshTokenRepository;
     private readonly ISmartCoreHubMapper _mapper;
+    private readonly IRefreshTokenCleanupScheduler? _cleanupScheduler;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserSessionIssuer"/>.
@@ -40,12 +42,14 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
         IJwtTokenService jwtTokenService,
         ITokenConfigurationDto tokenConfig,
         IUserKinkRefreshTokenRepository refreshTokenRepository,
-        ISmartCoreHubMapper mapper)
+        ISmartCoreHubMapper mapper,
+        IRefreshTokenCleanupScheduler? cleanupScheduler = null)
     {
         _jwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
         _tokenConfig = tokenConfig ?? throw new ArgumentNullException(nameof(tokenConfig));
         _refreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+        _cleanupScheduler = cleanupScheduler;
     }
 
     /// <inheritdoc />
@@ -70,6 +74,9 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
                 CreatedByIp = remoteIp
             },
             cancellationToken);
+
+        _cleanupScheduler?.ScheduleTrimUserActiveTokens(user.Id);
+        _cleanupScheduler?.TrySchedule();
 
         var accessToken = _jwtTokenService.GenerateAccessToken(user);
 

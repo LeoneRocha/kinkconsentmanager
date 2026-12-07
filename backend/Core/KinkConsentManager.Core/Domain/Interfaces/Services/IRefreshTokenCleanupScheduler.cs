@@ -8,8 +8,15 @@ public interface IRefreshTokenCleanupScheduler
 {
     /// <summary>
     /// Agenda a limpeza em background sem bloquear o caller.
-    /// Não lança exceções para o fluxo de RefreshToken.
+    /// Não lança exceções para o fluxo de autenticação.
     /// Respeita <c>Enabled</c>, cooldown <c>MinIntervalMinutes</c> e exclusão mútua de execução.
     /// </summary>
     void TrySchedule();
+
+    /// <summary>
+    /// Dispara em paralelo (ThreadPool, sem bloquear a thread chamadora) a remoção de refresh tokens
+    /// ativos excedentes do usuário especificado além de <c>MaxActiveTokensPerUser</c>.
+    /// </summary>
+    /// <param name="userKinkId">Identificador do usuário.</param>
+    void ScheduleTrimUserActiveTokens(long userKinkId);
 }

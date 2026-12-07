@@ -69,7 +69,7 @@ export class LinkedAccountsPanelComponent {
       provider,
       name: this.i18n.translateUi(EXTERNAL_PROVIDER_NAME_KEY[provider]),
       linked: linked.includes(provider),
-      canLink: this.enabledProviders.includes(provider),
+      canLink: provider === 'Google' && this.enabledProviders.includes(provider),
       unlinkWouldLock: !hasPassword && linked.length <= 1,
     }));
   });

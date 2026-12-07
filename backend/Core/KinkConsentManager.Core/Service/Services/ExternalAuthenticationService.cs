@@ -72,19 +72,7 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
             }
 
             var principal = validation.Principal;
-            var utcNow = DateTime.UtcNow;
-
-            var existingLink = await _externalLoginRepository.GetByProviderSubjectAsync(
-                principal.Provider,
-                principal.Subject,
-                cancellationToken);
-
-            if (existingLink is not null)
-            {
-                return await SignInLinkedAccountAsync(existingLink.UserKinkId, principal.Provider, remoteIp, utcNow, cancellationToken);
-            }
-
-            return await CreateAccountAndSignInAsync(principal, remoteIp, utcNow, cancellationToken);
+            return await CompleteSignInAsync(principal, remoteIp, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -102,6 +90,63 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
                 "Unable to complete the external sign-in operation.",
                 500);
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceResponse<ExternalLoginResponseDto>> LoginWithValidatedPrincipalAsync(
+        ExternalIdentityPrincipal principal,
+        string? remoteIp = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+
+        try
+        {
+            if (principal.Provider == ExternalIdentityProvider.None || !Enum.IsDefined(principal.Provider))
+            {
+                return _responses.ExternalFailure<ExternalLoginResponseDto>(ExternalIdentityFailureMapping.NotSupported);
+            }
+
+            if (string.IsNullOrWhiteSpace(principal.Subject) || principal.Subject.Length > 255)
+            {
+                return _responses.ExternalFailure<ExternalLoginResponseDto>(
+                    ExternalIdentityFailureMapping.Map(ExternalIdentityFailureReason.InvalidToken));
+            }
+
+            return await CompleteSignInAsync(principal, remoteIp, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error during external sign-in for {Provider}.", principal.Provider);
+            return _responses.Fail<ExternalLoginResponseDto>(
+                AuthenticationMessageKeys.ExternalOperationFailed,
+                "Unable to complete the external sign-in operation.",
+                500);
+        }
+    }
+
+    private async Task<ServiceResponse<ExternalLoginResponseDto>> CompleteSignInAsync(
+        ExternalIdentityPrincipal principal,
+        string? remoteIp,
+        CancellationToken cancellationToken)
+    {
+        var utcNow = DateTime.UtcNow;
+
+        var existingLink = await _externalLoginRepository.GetByProviderSubjectAsync(
+            principal.Provider,
+            principal.Subject,
+            cancellationToken);
+
+        if (existingLink is not null)
+        {
+            return await SignInLinkedAccountAsync(existingLink.UserKinkId, principal.Provider, remoteIp, utcNow, cancellationToken);
+        }
+
+        return await CreateAccountAndSignInAsync(principal, remoteIp, utcNow, cancellationToken);
     }
 
     private async Task<ServiceResponse<ExternalLoginResponseDto>> SignInLinkedAccountAsync(

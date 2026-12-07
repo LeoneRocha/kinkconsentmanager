@@ -38,11 +38,14 @@ export interface AppAuthWaitConfig {
   readonly passwordRecoveryCooldownSeconds: number;
 }
 
-/** Provedores de identidade externa. Requer `enabled: true` e `clientId` preenchido para exibir o provedor na UI. */
+/** Provedores de identidade externa. Requer `enabled: true` (e `clientId` no Google) para exibir o provedor na UI. */
 export interface AppExternalIdentityConfig {
   readonly google: {
     readonly enabled: boolean;
     readonly clientId: string;
+  };
+  readonly microsoft: {
+    readonly enabled: boolean;
   };
 }
 
@@ -100,5 +103,6 @@ export const environment: AppEnvironment = {
   },
   externalIdentity: {
     google: { enabled: false, clientId: '' },
+    microsoft: { enabled: false },
   },
 };

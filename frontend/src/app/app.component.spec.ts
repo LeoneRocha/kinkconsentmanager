@@ -166,7 +166,9 @@ describe('App', () => {
       'about',
       'help',
       'privacy',
+      'privacidade',
       'terms',
+      'termos',
       '**',
     ]);
     expect(typeof routes[0]?.loadChildren).toBe('function');

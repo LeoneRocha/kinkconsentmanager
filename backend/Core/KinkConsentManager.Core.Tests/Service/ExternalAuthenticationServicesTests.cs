@@ -612,6 +612,33 @@ public sealed partial class ExternalAuthenticationServicesTests
         }
     }
 
+    [Test]
+    public async Task LoginWithValidatedPrincipalAsync_WhenMicrosoftIsNew_ShouldCreateEmailLessAccount()
+    {
+        // Cenário: Primeiro login Microsoft validado server-side via OIDC Authorization Code + PKCE.
+        // Objetivo: Criar conta ativa sem e-mail e sem senha vinculando (Provider = Microsoft, ProviderSubject = sub).
+        const string msSub = "ms-pairwise-sub-999";
+        _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Microsoft, msSub, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkExternalLogin?)null);
+        _users.Setup(r => r.LoginExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _users.Setup(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKink u, CancellationToken _) => { u.Id = 99; return u; });
+
+        var result = await _authSut.LoginWithValidatedPrincipalAsync(
+            new ExternalIdentityPrincipal(ExternalIdentityProvider.Microsoft, msSub, DateTimeOffset.UtcNow),
+            "127.0.0.1");
+
+        using (Assert.EnterMultipleScope())
+        {
+            result.Success.Should().BeTrue();
+            result.StatusCode.Should().Be(200);
+            result.Data!.IsNewAccount.Should().BeTrue();
+            result.Data.User.HasEmail.Should().BeFalse();
+            result.Data.User.HasPassword.Should().BeFalse();
+            result.Data.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Microsoft);
+        }
+    }
+
     private void ArrangeValidToken() =>
         _externalIdentity
             .Setup(s => s.ValidateAsync(ExternalIdentityProvider.Google, "id-token", It.IsAny<CancellationToken>()))

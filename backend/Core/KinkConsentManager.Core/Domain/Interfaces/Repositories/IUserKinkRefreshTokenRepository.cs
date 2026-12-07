@@ -36,4 +36,28 @@ public interface IUserKinkRefreshTokenRepository : IGenericRepository<UserKinkRe
         DateTime cutoffUtc,
         int batchSize,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Remove fisicamente refresh tokens expirados (<c>ExpiresAtUtc &lt;= expiredCutoffUtc</c>),
+    /// revogados/inativos antigos (<c>RevokedAtUtc &lt; revokedCutoffUtc</c>), excedentes revogados
+    /// (<paramref name="maxRetainedRevokedPerUser"/>) e excedentes ativos válidos por usuário
+    /// (<paramref name="maxActiveTokensPerUser"/>), preservando as sessões válidas mais recentes.
+    /// </summary>
+    Task<int> DeleteInactiveAndExcessAsync(
+        DateTime expiredCutoffUtc,
+        DateTime revokedCutoffUtc,
+        int maxRetainedRevokedPerUser,
+        int maxActiveTokensPerUser,
+        int batchSize,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Mantém apenas os <paramref name="maxActiveTokens"/> refresh tokens ativos e válidos mais recentes
+    /// do usuário especificado, removendo sessões válidas excedentes antigas.
+    /// </summary>
+    Task<int> TrimExcessActiveByUserAsync(
+        long userKinkId,
+        int maxActiveTokens,
+        DateTime utcNow,
+        CancellationToken cancellationToken = default);
 }

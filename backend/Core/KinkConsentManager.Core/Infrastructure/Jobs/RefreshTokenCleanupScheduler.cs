@@ -1,3 +1,4 @@
+using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -59,13 +60,43 @@ public sealed class RefreshTokenCleanupScheduler : IRefreshTokenCleanupScheduler
                 _lastStartedUtc = DateTime.UtcNow;
             }
 
-            // Fire-and-forget: NÃO retornar Task ao caller do RefreshToken.
-            _ = ExecuteSafeAsync();
+            // Fire-and-forget em ThreadPool: retorna imediatamente sem executar trabalho síncrono na thread da requisição.
+            _ = Task.Run(ExecuteSafeAsync);
         }
         catch (Exception ex)
         {
-            // TrySchedule nunca deve impactar o fluxo de RefreshToken.
+            // TrySchedule nunca deve impactar o fluxo de autenticação.
             _logger.LogError(ex, "Refresh token cleanup scheduling failed (fire-and-forget).");
+        }
+    }
+
+    /// <inheritdoc />
+    public void ScheduleTrimUserActiveTokens(long userKinkId)
+    {
+        try
+        {
+            if (userKinkId <= 0)
+            {
+                return;
+            }
+
+            var options = _options.CurrentValue ?? new RefreshTokenCleanupOptions();
+            if (!options.Enabled)
+            {
+                return;
+            }
+
+            var maxActiveTokens = options.EffectiveMaxActiveTokensPerUser;
+            if (maxActiveTokens <= 0)
+            {
+                return;
+            }
+
+            _ = Task.Run(() => ExecuteTrimUserActiveSafeAsync(userKinkId, maxActiveTokens));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Active refresh token trim scheduling failed for UserKinkId {UserKinkId}.", userKinkId);
         }
     }
 
@@ -84,6 +115,25 @@ public sealed class RefreshTokenCleanupScheduler : IRefreshTokenCleanupScheduler
         finally
         {
             Interlocked.Exchange(ref _isRunning, 0);
+        }
+    }
+
+    private async Task ExecuteTrimUserActiveSafeAsync(long userKinkId, int maxActiveTokens)
+    {
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var repository = scope.ServiceProvider.GetRequiredService<IUserKinkRefreshTokenRepository>();
+            await repository.TrimExcessActiveByUserAsync(
+                    userKinkId,
+                    maxActiveTokens,
+                    DateTime.UtcNow,
+                    CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Active refresh token trim failed for UserKinkId {UserKinkId}.", userKinkId);
         }
     }
 }

@@ -96,13 +96,163 @@ public sealed class UserKinkRefreshTokenRepository
             .Take(safeBatch)
             .ToListAsync(cancellationToken);
 
+        return await DeleteByIdsAsync(ids, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> DeleteInactiveAndExcessAsync(
+        DateTime expiredCutoffUtc,
+        DateTime revokedCutoffUtc,
+        int maxRetainedRevokedPerUser,
+        int maxActiveTokensPerUser,
+        int batchSize,
+        CancellationToken cancellationToken = default)
+    {
+        var safeBatch = batchSize > 0 ? batchSize : 500;
+
+        var idsToDelete = await _dbSet
+            .AsNoTracking()
+            .Where(t =>
+                t.ExpiresAtUtc <= expiredCutoffUtc ||
+                (t.RevokedAtUtc != null && t.RevokedAtUtc < revokedCutoffUtc) ||
+                (!t.IsActive && t.UpdatedAt < revokedCutoffUtc))
+            .OrderBy(t => t.ExpiresAtUtc)
+            .Select(t => t.Id)
+            .Take(safeBatch)
+            .ToListAsync(cancellationToken);
+
+        if (maxRetainedRevokedPerUser > 0 && idsToDelete.Count < safeBatch)
+        {
+            var excessRevoked = await FindExcessIdsByGroupAsync(
+                _dbSet.AsNoTracking().Where(t =>
+                    (t.RevokedAtUtc != null || !t.IsActive) &&
+                    !idsToDelete.Contains(t.Id)),
+                t => new TokenSortCandidate(t.Id, t.UserKinkId, t.RevokedAtUtc ?? t.UpdatedAt),
+                maxRetainedRevokedPerUser,
+                safeBatch - idsToDelete.Count,
+                cancellationToken);
+            idsToDelete.AddRange(excessRevoked);
+        }
+
+        if (maxActiveTokensPerUser > 0 && idsToDelete.Count < safeBatch)
+        {
+            var excessActive = await FindExcessIdsByGroupAsync(
+                _dbSet.AsNoTracking().Where(t =>
+                    t.IsActive &&
+                    t.RevokedAtUtc == null &&
+                    t.ExpiresAtUtc > expiredCutoffUtc &&
+                    !idsToDelete.Contains(t.Id)),
+                t => new TokenSortCandidate(t.Id, t.UserKinkId, t.CreatedAt),
+                maxActiveTokensPerUser,
+                safeBatch - idsToDelete.Count,
+                cancellationToken);
+            idsToDelete.AddRange(excessActive);
+        }
+
+        return await DeleteByIdsAsync(idsToDelete, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<int> TrimExcessActiveByUserAsync(
+        long userKinkId,
+        int maxActiveTokens,
+        DateTime utcNow,
+        CancellationToken cancellationToken = default)
+    {
+        if (maxActiveTokens <= 0)
+        {
+            return 0;
+        }
+
+        var excessIds = await _dbSet
+            .AsNoTracking()
+            .Where(t =>
+                t.UserKinkId == userKinkId &&
+                t.IsActive &&
+                t.RevokedAtUtc == null &&
+                t.ExpiresAtUtc > utcNow)
+            .OrderByDescending(t => t.CreatedAt)
+            .ThenByDescending(t => t.Id)
+            .Skip(maxActiveTokens)
+            .Select(t => t.Id)
+            .ToListAsync(cancellationToken);
+
+        return await DeleteByIdsAsync(excessIds, cancellationToken);
+    }
+
+    private sealed record TokenSortCandidate(long Id, long UserKinkId, DateTime SortUtc);
+
+    private static async Task<List<long>> FindExcessIdsByGroupAsync(
+        IQueryable<UserKinkRefreshToken> baseQuery,
+        System.Linq.Expressions.Expression<Func<UserKinkRefreshToken, TokenSortCandidate>> selector,
+        int maxRetainedPerUser,
+        int remainingCapacity,
+        CancellationToken cancellationToken)
+    {
+        var overloadedUserIds = await baseQuery
+            .GroupBy(t => t.UserKinkId)
+            .Where(g => g.Count() > maxRetainedPerUser)
+            .Select(g => g.Key)
+            .Take(50)
+            .ToListAsync(cancellationToken);
+
+        if (overloadedUserIds.Count == 0)
+        {
+            return [];
+        }
+
+        var candidateRows = await baseQuery
+            .Where(t => overloadedUserIds.Contains(t.UserKinkId))
+            .Select(selector)
+            .ToListAsync(cancellationToken);
+
+        var excessIds = new List<long>();
+        foreach (var group in candidateRows.GroupBy(r => r.UserKinkId))
+        {
+            var toDrop = group
+                .OrderByDescending(r => r.SortUtc)
+                .ThenByDescending(r => r.Id)
+                .Skip(maxRetainedPerUser)
+                .Select(r => r.Id);
+
+            foreach (var id in toDrop)
+            {
+                excessIds.Add(id);
+                if (excessIds.Count >= remainingCapacity)
+                {
+                    return excessIds;
+                }
+            }
+        }
+
+        return excessIds;
+    }
+
+    private async Task<int> DeleteByIdsAsync(List<long> ids, CancellationToken cancellationToken)
+    {
         if (ids.Count == 0)
         {
             return 0;
         }
 
-        return await _dbSet
+        if (_context.Database.IsRelational())
+        {
+            return await _dbSet
+                .Where(t => ids.Contains(t.Id))
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+
+        var entities = await _dbSet
             .Where(t => ids.Contains(t.Id))
-            .ExecuteDeleteAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
+
+        if (entities.Count == 0)
+        {
+            return 0;
+        }
+
+        _dbSet.RemoveRange(entities);
+        await _context.SaveChangesAsync(cancellationToken);
+        return entities.Count;
     }
 }

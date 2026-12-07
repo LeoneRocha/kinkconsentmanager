@@ -25,6 +25,7 @@ jobs:
         env:
           KCM_GOOGLE_ENABLED: ${{ vars.KCM_GOOGLE_ENABLED }}
           KCM_GOOGLE_CLIENT_ID: ${{ vars.KCM_GOOGLE_CLIENT_ID }}
+          KCM_MICROSOFT_ENABLED: ${{ vars.KCM_MICROSOFT_ENABLED }}
           BUILD_ID: ${{ github.run_number }}
         with:
           azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_WITTY_STONE_02B80C910 }}

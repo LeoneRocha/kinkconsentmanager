@@ -17,4 +17,13 @@ public interface IExternalAuthenticationService
         ExternalLoginRequestDto request,
         string? remoteIp = null,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Emite sessão (ou cria conta sem e-mail e sem senha) para um principal externo já validado
+    /// por fluxo server-side OIDC (ex.: Authorization Code + PKCE da Microsoft).
+    /// </summary>
+    Task<ServiceResponse<ExternalLoginResponseDto>> LoginWithValidatedPrincipalAsync(
+        ExternalIdentityPrincipal principal,
+        string? remoteIp = null,
+        CancellationToken cancellationToken = default);
 }

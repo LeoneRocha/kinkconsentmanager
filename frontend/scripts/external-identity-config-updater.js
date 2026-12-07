@@ -54,6 +54,23 @@ function applyGoogleClientIdContent(envContent, clientId) {
   return { content: updatedContent, updated: true };
 }
 
+function applyMicrosoftEnabledContent(envContent, rawEnabled) {
+  const parsed = parseBooleanFlag(rawEnabled);
+  if (parsed === null) {
+    return { content: envContent, updated: false };
+  }
+
+  const microsoftEnabledRegex =
+    /(externalIdentity\s*:\s*\{[\s\S]*?\bmicrosoft\s*:\s*\{[\s\S]*?\benabled\s*:\s*)(?:true|false)/;
+
+  if (!microsoftEnabledRegex.test(envContent)) {
+    return { content: envContent, updated: false };
+  }
+
+  const updatedContent = envContent.replace(microsoftEnabledRegex, `$1${parsed}`);
+  return { content: updatedContent, updated: true };
+}
+
 function updateExternalIdentityConfig(envPath, envFile) {
   if (!fs.existsSync(envPath)) {
     return false;
@@ -61,7 +78,8 @@ function updateExternalIdentityConfig(envPath, envFile) {
 
   const rawEnabled = process.env.KCM_GOOGLE_ENABLED ?? '';
   const clientId = process.env.KCM_GOOGLE_CLIENT_ID || '';
-  if (!String(rawEnabled).trim() && !clientId.trim()) {
+  const rawMicrosoftEnabled = process.env.KCM_MICROSOFT_ENABLED ?? '';
+  if (!String(rawEnabled).trim() && !clientId.trim() && !String(rawMicrosoftEnabled).trim()) {
     return false;
   }
 
@@ -90,6 +108,17 @@ function updateExternalIdentityConfig(envPath, envFile) {
     }
   }
 
+  if (String(rawMicrosoftEnabled).trim()) {
+    const msEnabledResult = applyMicrosoftEnabledContent(content, rawMicrosoftEnabled);
+    if (msEnabledResult.updated) {
+      content = msEnabledResult.content;
+      updated = true;
+      console.log(`${envFile} externalIdentity.microsoft.enabled configured for build`);
+    } else {
+      console.warn(`externalIdentity.microsoft.enabled not found (or invalid value) in ${envFile}`);
+    }
+  }
+
   if (updated) {
     fs.writeFileSync(envPath, content, 'utf8');
   }
@@ -100,5 +129,6 @@ function updateExternalIdentityConfig(envPath, envFile) {
 module.exports = {
   applyGoogleEnabledContent,
   applyGoogleClientIdContent,
+  applyMicrosoftEnabledContent,
   updateExternalIdentityConfig,
 };

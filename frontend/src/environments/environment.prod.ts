@@ -54,5 +54,6 @@ export const environment = {
   },
   externalIdentity: {
     google: { enabled: false, clientId: '' },
+    microsoft: { enabled: false },
   },
 };
