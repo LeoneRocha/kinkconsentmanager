@@ -4,6 +4,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { EXTERNAL_IDENTITY_CLIENTS } from '../../../core/external-identity';
 import { FakeExternalIdentityClient } from '../../../core/external-identity/fake-external-identity-client.mock';
 import { ExternalIdentityProvider, ExternalSignInMode } from '../../../core/models';
+import { ThemeService } from '../../../core/services';
 import { ExternalSignInButtonComponent } from './external-sign-in-button.component';
 
 @Component({
@@ -59,9 +60,17 @@ describe('ExternalSignInButtonComponent', () => {
 
     expect(el.querySelector('[data-testid="external-sign-in-Google"]')).not.toBeNull();
     expect(google.renders).toHaveLength(1);
+    const themeService = TestBed.inject(ThemeService);
+    const expectedTheme = themeService.isDark() ? 'dark' : 'light';
     expect(google.renders[0].options).toEqual(
-      expect.objectContaining({ mode: 'signin', locale: 'en-US' }),
+      expect.objectContaining({ mode: 'signin', locale: 'en-US', theme: expectedTheme }),
     );
+
+    themeService.setTheme(themeService.isDark() ? 'light' : 'dark-red');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(google.renders).toHaveLength(2);
+    expect(google.renders[1].options.theme).toBe(themeService.isDark() ? 'dark' : 'light');
 
     google.emitIdToken('id-token-1');
 

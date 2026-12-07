@@ -19,7 +19,7 @@ import {
   ExternalIdentityProvider,
   ExternalSignInMode,
 } from '../../../core/models';
-import { I18nService } from '../../../core/services';
+import { I18nService, ThemeService } from '../../../core/services';
 import { SchemaTranslatePipe } from '../../pipes';
 
 type ButtonState = 'loading' | 'ready' | 'error';
@@ -38,6 +38,7 @@ type ButtonState = 'loading' | 'ready' | 'error';
 export class ExternalSignInButtonComponent {
   private readonly registry = inject(ExternalIdentityRegistry);
   private readonly i18n = inject(I18nService);
+  private readonly themeService = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly provider = input.required<ExternalIdentityProvider>();
@@ -68,6 +69,7 @@ export class ExternalSignInButtonComponent {
 
     effect(() => {
       this.i18n.currentLang();
+      this.themeService.isDark();
       if (!this.initialized || this.destroyed) {
         return;
       }
@@ -103,12 +105,15 @@ export class ExternalSignInButtonComponent {
     host.replaceChildren();
     this.state.set('loading');
     try {
+      const measured = Math.floor(host.clientWidth || host.parentElement?.clientWidth || 0);
+      const width = measured > 0 ? Math.min(400, Math.max(200, measured)) : 280;
       await client.renderButton(
         host,
         {
           mode: this.mode(),
           locale: this.i18n.currentLang(),
-          width: 280,
+          width,
+          theme: this.themeService.isDark() ? 'dark' : 'light',
           signal: controller.signal,
         },
         (token) => {

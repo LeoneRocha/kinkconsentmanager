@@ -17,8 +17,9 @@
         (submitted)="handleRegister($event)"
         (switchToLogin)="goToSignIn()"
         (backRequested)="goToDashboard()"
-      />
-      <app-auth-external-section mode="signup" />
+      >
+        <app-auth-external-section authExternal mode="signup" />
+      </app-auth-register-form>
     }
   </div>
 </section>

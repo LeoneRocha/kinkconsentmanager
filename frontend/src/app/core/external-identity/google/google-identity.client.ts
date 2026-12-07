@@ -101,10 +101,10 @@ export class GoogleIdentityClient implements ExternalIdentityClient {
 
     google.accounts.id.renderButton(host, {
       type: 'standard',
-      theme: 'outline',
+      theme: options.theme === 'dark' ? 'filled_black' : 'outline',
       size: 'large',
-      shape: 'pill',
-      logo_alignment: 'left',
+      shape: 'rectangular',
+      logo_alignment: 'center',
       text: BUTTON_TEXT[options.mode],
       locale: toGoogleLocale(options.locale),
       ...(options.width ? { width: options.width } : {}),

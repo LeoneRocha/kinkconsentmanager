@@ -19,8 +19,9 @@
         (switchToRegister)="goToSignUp()"
         (backRequested)="goToDashboard()"
         (forgotPasswordRequested)="goToForgotPassword()"
-      />
-      <app-auth-external-section mode="signin" />
+      >
+        <app-auth-external-section authExternal mode="signin" />
+      </app-auth-login-form>
     }
   </div>
 </section>

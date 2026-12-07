@@ -79,6 +79,29 @@ describe('GoogleIdentityClient', () => {
         locale: 'pt-BR',
         width: 280,
         theme: 'outline',
+        shape: 'rectangular',
+        logo_alignment: 'center',
+      }),
+    );
+  });
+
+  it('should render filled_black theme when dark UI theme is requested', async () => {
+    const client = create('client.apps.googleusercontent.com');
+    const host = document.createElement('div');
+
+    await client.renderButton(
+      host,
+      { mode: 'signin', locale: 'en-US', theme: 'dark', width: 320 },
+      jest.fn(),
+    );
+
+    expect(google.accounts.id.renderButton).toHaveBeenCalledWith(
+      host,
+      expect.objectContaining({
+        theme: 'filled_black',
+        shape: 'rectangular',
+        logo_alignment: 'center',
+        width: 320,
       }),
     );
   });

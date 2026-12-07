@@ -8,6 +8,8 @@ export interface ExternalButtonOptions {
   readonly locale: string;
   /** Largura do botão em pixels (o provedor pode limitar o intervalo aceito). */
   readonly width?: number;
+  /** Tema visual ativo da UI para harmonizar o botão do provedor. */
+  readonly theme?: 'light' | 'dark';
   /** Sinal opcional de cancelamento para abortar renderizações assíncronas após destruição. */
   readonly signal?: AbortSignal;
 }

@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { EXTERNAL_IDENTITY_CLIENTS } from '../../../../core/external-identity';
+import { FakeExternalIdentityClient } from '../../../../core/external-identity/fake-external-identity-client.mock';
 import { LoginResponse } from '../../../../core/models';
 import {
   API_BASE_URL,
@@ -17,11 +19,13 @@ describe('SigninPageComponent', () => {
   let router: Router;
   let httpMock: HttpTestingController;
   let feedbackMock: jest.Mocked<Pick<UiFeedbackHostService, 'success' | 'error'>>;
+  let googleClient: FakeExternalIdentityClient;
 
   beforeEach(async () => {
     localStorage.clear();
     sessionStorage.clear();
     feedbackMock = { success: jest.fn(), error: jest.fn() };
+    googleClient = new FakeExternalIdentityClient('Google');
 
     await TestBed.configureTestingModule({
       imports: [SigninPageComponent],
@@ -32,6 +36,7 @@ describe('SigninPageComponent', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
         { provide: UiFeedbackHostService, useValue: feedbackMock },
+        { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: googleClient, multi: true },
       ],
     }).compileComponents();
 
@@ -233,5 +238,19 @@ describe('SigninPageComponent', () => {
 
     // Assert
     expect(hostEl.querySelector<HTMLInputElement>('#kcm-resend-email')!.value).toBe('');
+  });
+
+  it('should render external auth section inside the login card between form and footer', () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const card = hostEl.querySelector('.auth-card')!;
+    const children = Array.from(card.children);
+    const form = card.querySelector('form')!;
+    const externalHost = card.querySelector('app-auth-external-section')!;
+    const external = externalHost?.querySelector('[data-testid="auth-external-section"]');
+    const footer = card.querySelector('.auth-card__footer')!;
+
+    expect(external).not.toBeNull();
+    expect(children.indexOf(externalHost)).toBeGreaterThan(children.indexOf(form));
+    expect(children.indexOf(externalHost)).toBeLessThan(children.indexOf(footer));
   });
 });
