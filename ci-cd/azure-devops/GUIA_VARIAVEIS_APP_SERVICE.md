@@ -161,6 +161,22 @@ Defaults recomendados para App Service F1 / Supabase Free. Sobrescreva apenas se
 | `DatabaseProvider` | `DatabaseProvider` | `DatabaseProvider` | `PostgreSQL` | Não | Provedor EF Core (`PostgreSQL` ou `INMEMORY`). |
 | `Database:SkipInitialization` | `Database__SkipInitialization` | `Database__SkipInitialization` | `false` | Não | Quando `false`, aplica migrações pendentes no startup. Defina como `true` se as migrations forem executadas exclusivamente via pipeline CI/CD. |
 
+#### 4.5.1. Resiliência de Banco e Auto-Recuperação de Startup (`SmartCoreHub.Core.SDK` ≥ `20261206.2346.0`)
+
+Evita `HTTP 500.30` no *cold start* (App Service F1 / Supabase oscilando): o host sobe em **modo degradado** se o banco não responder, `/health` permanece `200` e `/ready` retorna `503` até o worker em segundo plano concluir as migrations. Referência: [GUIA-RESILIENCIA-AUTO-RECUPERACAO-API-CORE-SDK.md](../../../SmartCoreHub/Documentation/SmartCoreHub_Core_SDK/GUIA-RESILIENCIA-AUTO-RECUPERACAO-API-CORE-SDK.md) (repositório SmartCoreHub).
+
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `DatabaseResilience:EnableRetryOnFailure` | `DatabaseResilience__EnableRetryOnFailure` | `DatabaseResilience__EnableRetryOnFailure` | `true` | Não | Ativa `EnableRetryOnFailure` do Npgsql (retentativa automática em falhas transitórias). Transações explícitas usam `IExecutionStrategyTransactionExecutor.ExecuteAsync`. |
+| `DatabaseResilience:MaxRetryCount` | `DatabaseResilience__MaxRetryCount` | `DatabaseResilience__MaxRetryCount` | `5` | Não | Máximo de retentativas do EF Core por comando/conexão. |
+| `DatabaseResilience:MaxRetryDelaySeconds` | `DatabaseResilience__MaxRetryDelaySeconds` | `DatabaseResilience__MaxRetryDelaySeconds` | `10` | Não | Atraso máximo (s) entre retentativas do EF Core. |
+| `StartupResilience:DatabaseMaxRetryAttempts` | `StartupResilience__DatabaseMaxRetryAttempts` | `StartupResilience__DatabaseMaxRetryAttempts` | `3` | Não | Tentativas síncronas de migrations no startup. |
+| `StartupResilience:DatabaseRetryBaseDelaySeconds` | `StartupResilience__DatabaseRetryBaseDelaySeconds` | `StartupResilience__DatabaseRetryBaseDelaySeconds` | `5` | Não | Backoff linear entre tentativas no startup (`5s`, `10s`). |
+| `StartupResilience:ContinueOnDatabaseInitializationFailure` | `StartupResilience__ContinueOnDatabaseInitializationFailure` | `StartupResilience__ContinueOnDatabaseInitializationFailure` | `true` | Não | Mantém o host vivo em modo degradado em vez de encerrar o processo (`500.30`). |
+| `StartupResilience:BackgroundRecoveryIntervalSeconds` | `StartupResilience__BackgroundRecoveryIntervalSeconds` | `StartupResilience__BackgroundRecoveryIntervalSeconds` | `30` | Não | Intervalo (s) entre tentativas do worker de auto-recuperação. |
+| `StartupResilience:BackgroundRecoveryMaxAttempts` | `StartupResilience__BackgroundRecoveryMaxAttempts` | `StartupResilience__BackgroundRecoveryMaxAttempts` | `10` | Não | Limite de tentativas em segundo plano (`0` = ilimitado). |
+| `StartupResilience:IgnoreBackgroundServiceExceptions` | `StartupResilience__IgnoreBackgroundServiceExceptions` | `StartupResilience__IgnoreBackgroundServiceExceptions` | `true` | Não | `BackgroundServiceExceptionBehavior.Ignore`: exceção em `BackgroundService` não derruba o host. |
+
 ---
 
 ### 4.6. Autenticação JWT (`TokenConfigurations`) — Ajustes Opcionais
@@ -324,7 +340,7 @@ az webapp config appsettings set \
 ## 6. Checklist de Validação Pós-Configuração
 
 1. **Log Stream sem exceção de startup:** confirme em **Monitoring → Log stream** que não há erro `TokenConfigurations:Secret is missing` nem `SecuritySettings:AesGcmSettings:Key is missing`.
-2. **Conexão com Supabase:** verifique no log a mensagem `Database initialization completed successfully.` (quando `Database__SkipInitialization=false`).
+2. **Conexão com Supabase:** verifique no log a mensagem `[Startup][Database] Database initialization completed successfully on attempt 1/3` (quando `Database__SkipInitialization=false`), as fases `[Startup][KinkConsentManager.API]` com tempos em ms, `Environment: Production` e ausência de `[FTL]`. Se aparecer `Continuing host startup in degraded mode`, o banco estava indisponível: acompanhe `[AutoRecovery][Database]` e confirme `GET /health` → `200` e `GET /ready` → `503` até a recuperação (depois `200` com `{"status":"ready"}`).
 3. **CORS ativo:** abra o frontend em `https://app.seudominio.com`, faça login e valide no DevTools que as chamadas `POST /api/v1/auth/login` e `PUT /api/v1/checklists/current` retornam `200 OK` sem bloqueio de CORS.
 4. **Privacidade em repouso:** após salvar um checklist, consulte a tabela `kink_consent."UserKinkCheclists"` no Supabase e confirme que a coluna `AnswersJson` contém apenas uma string Base64 opaca (`"<base64>"`), sem respostas em texto claro.
 5. **Cache de share público:** com `ChecklistSharing__Cache__Enabled=true`, a primeira chamada a `GET` do checklist compartilhado popula o cache Memory; após revoke/regenerate/upsert, a chave `checklist:share:{token}` deve ser invalidada (TTL padrão: `ChecklistSharing__Cache__ExpirationMinutes`).

@@ -25,8 +25,8 @@ public sealed class AuthenticationPersistenceDependencies
     /// <summary>Repositório de refresh tokens.</summary>
     public IUserKinkRefreshTokenRepository RefreshTokenRepository { get; }
 
-    /// <summary>Executor de transações.</summary>
-    public ITransactionExecutor TransactionExecutor { get; }
+    /// <summary>Executor de transações compatível com <c>EnableRetryOnFailure</c> (<c>IExecutionStrategy</c>).</summary>
+    public IExecutionStrategyTransactionExecutor TransactionExecutor { get; }
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AuthenticationPersistenceDependencies"/>.
@@ -34,7 +34,7 @@ public sealed class AuthenticationPersistenceDependencies
     public AuthenticationPersistenceDependencies(
         IUserKinkRepository userKinkRepository,
         IUserKinkRefreshTokenRepository refreshTokenRepository,
-        ITransactionExecutor transactionExecutor)
+        IExecutionStrategyTransactionExecutor transactionExecutor)
     {
         UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
         RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));

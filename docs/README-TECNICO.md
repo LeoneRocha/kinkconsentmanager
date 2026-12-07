@@ -22,7 +22,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Testes frontend | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0` |
 | Qualidade | Prettier `^3.10.1`, SonarCloud, `jest-junit`, `jest-sonar`, `jest-stare`, `jest-html-reporter`, `jest-html-reporters` |
 | Containers | Docker multi-stage ([Dockerfile](../frontend/Dockerfile)), Nginx Alpine com CSP e `/health` ([nginx.conf](../frontend/nginx.conf)), Compose e DevContainers |
-| Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261202.1548.0` + EF Core 9 / Supabase, JWT, sync cifrado, share com `ChecklistSharing:Cache`, Sonar em `backend/sonar-project.properties` |
+| Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261206.2346.0` (resiliência/auto-recuperação de startup) + EF Core 9 / Supabase (`EnableRetryOnFailure`), JWT, sync cifrado, share com `ChecklistSharing:Cache`, Sonar em `backend/sonar-project.properties` |
 
 **Baseline verificado (`v1.2.4` — `2026-11-29`):** **96 suítes `.spec.ts`** / **377 testes unitários aprovados (100%)**, cobertura global Jest de **89,50% Statements / 89,20% Lines / 90,52% Functions / 72,96% Branches**, builds `build` e `build:prod` limpos e `npm audit --omit=dev` com **0** vulnerabilidades.
 
@@ -75,7 +75,7 @@ Runtime de container e DevContainer: **Node 24**. Entrega de produção: **Nginx
 
 | Pacote | Versão | Onde entra |
 | ------ | ------ | ---------- |
-| `SmartCoreHub.Core.SDK` | `20261202.1548.0` | CQRS (`IApplicationDispatcher` / MediatR adapter), OpenAPI, dispatch de e-mail, contratos base da API |
+| `SmartCoreHub.Core.SDK` | `20261206.2346.0` | CQRS (`IApplicationDispatcher` / MediatR adapter), OpenAPI, dispatch de e-mail, contratos base da API, resiliência de startup (`RunResilientWebApiAsync`, modo degradado, `[AutoRecovery]`) e `IExecutionStrategyTransactionExecutor` |
 | `Microsoft.AspNetCore.Authentication.JwtBearer` | `10.0.15` | Access token JWT |
 | `Microsoft.AspNetCore.OpenApi` | `10.0.15` | Documento OpenAPI |
 | `Microsoft.AspNetCore.Mvc.Testing`, `Microsoft.AspNetCore.TestHost` | `10.0.15` | Testes de integração da API |

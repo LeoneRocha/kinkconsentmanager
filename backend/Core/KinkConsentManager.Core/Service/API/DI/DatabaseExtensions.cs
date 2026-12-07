@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SmartCoreHub.Core.SDK.Application.Transactions;
+using SmartCoreHub.Core.SDK.Domain.Data;
 using SmartCoreHub.Core.SDK.EntityFrameworkCore;
 using SmartCoreHub.Core.SDK.Infrastructure.Data;
 using SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations;
@@ -21,8 +22,9 @@ public static class DatabaseExtensions
         typeof(KinkConsentManagerDbContext).Assembly.GetName().Name!;
 
     /// <summary>
-    /// Registra o <see cref="KinkConsentManagerDbContext"/> conforme o provedor configurado em <c>DatabaseProvider</c>,
-    /// além de <see cref="ITransactionExecutor"/> e <see cref="IKinkConsentManagerDbScope"/>.
+    /// Registra o <see cref="KinkConsentManagerDbContext"/> conforme o provedor configurado em <c>DatabaseProvider</c>
+    /// (com <c>EnableRetryOnFailure</c> via <see cref="DatabaseResilienceOptions"/> no PostgreSQL),
+    /// além de <see cref="IExecutionStrategyTransactionExecutor"/>/<see cref="ITransactionExecutor"/> e <see cref="IKinkConsentManagerDbScope"/>.
     /// </summary>
     /// <param name="services">Coleção de serviços da aplicação.</param>
     /// <param name="configuration">Configuração contendo <c>DatabaseProvider</c> e <c>ConnectionStrings:DefaultConnection</c>.</param>
@@ -43,6 +45,8 @@ public static class DatabaseExtensions
             configuration,
             normalizedProvider,
             normalizedConnectionString);
+        var resilienceOptions = DatabaseResilienceOptions.FromConfiguration(configuration);
+        services.TryAddSingleton(resilienceOptions);
 
         switch (normalizedProvider)
         {
@@ -61,6 +65,8 @@ public static class DatabaseExtensions
                             x.MigrationsHistoryTable(
                                 EfMigrationsHistoryHelper.PostgreSqlTable,
                                 KinkConsentManagerDbContext.DefaultSchema);
+                            resilienceOptions.ApplyTransientFaultResilience((maxRetryCount, maxRetryDelay) =>
+                                x.EnableRetryOnFailure(maxRetryCount, maxRetryDelay, errorCodesToAdd: null));
                         }));
                 break;
 
@@ -69,7 +75,11 @@ public static class DatabaseExtensions
                     DatabaseProviderNameHelper.BuildUnsupportedProviderMessage(provider));
         }
 
-        services.Replace(ServiceDescriptor.Scoped<ITransactionExecutor, EfTransactionExecutor>());
+        services.Replace(ServiceDescriptor.Scoped<EfTransactionExecutor, EfTransactionExecutor>());
+        services.Replace(ServiceDescriptor.Scoped<IExecutionStrategyTransactionExecutor>(
+            sp => sp.GetRequiredService<EfTransactionExecutor>()));
+        services.Replace(ServiceDescriptor.Scoped<ITransactionExecutor>(
+            sp => sp.GetRequiredService<EfTransactionExecutor>()));
         services.TryAddScoped<IKinkConsentManagerDbScope>(sp =>
         {
             var context = sp.GetRequiredService<KinkConsentManagerDbContext>();

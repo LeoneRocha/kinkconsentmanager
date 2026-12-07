@@ -57,6 +57,10 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddForwardedHeadersFromConfiguration(builder.Configuration, builder.Environment);
         builder.Services.AddFileSystemDataProtection(builder.Configuration, builder.Environment);
 
+        // Resiliência de startup (Core.SDK): BackgroundServiceExceptionBehavior.Ignore, DatabaseResilienceOptions,
+        // estado de recuperação compartilhado com /ready e worker de auto-recuperação do banco em modo degradado.
+        builder.AddHostStartupResilience<KinkConsentManagerDbContext>();
+
         // Cache L2 do SDK (ICacheService / Memory) + serviço dedicado do share checklist público
         builder.Services.AddSdkCachingFromConfiguration(builder.Configuration);
         builder.Services.Configure<ChecklistSharingCacheOptions>(

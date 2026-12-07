@@ -5,7 +5,7 @@
 **Target Framework:** `.NET 10` (`net10.0`)  
 **SDK de Referência:** `.NET SDK 10.0.300+` ([global.json](../../../backend/global.json))  
 **Governança de Pacotes:** Central Package Management via [backend/Directory.Packages.props](../../../backend/Directory.Packages.props)  
-**SDK Corporativo:** `SmartCoreHub.Core.SDK` `20261205.135.0` (NuGet)  
+**SDK Corporativo:** `SmartCoreHub.Core.SDK` `20261206.2346.0` (NuGet)  
 **Guia-Base Genérico:** [GuiaGenericoAtualizacaoPacotes.md](./GuiaGenericoAtualizacaoPacotes.md)  
 **Matriz de Travas:** [TravasTecnologicas-Conflitos-BreakingChanges.md](./TravasTecnologicas-Conflitos-BreakingChanges.md)  
 **Análise de Stack de Testes:** [Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md](./Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md)  
@@ -44,7 +44,7 @@ flowchart TD
     end
 
     subgraph NuGet["3. SmartCoreHub.Core.SDK"]
-        SDK["20261205.135.0"]
+        SDK["20261206.2346.0"]
     end
 
     API --> Service
@@ -76,7 +76,7 @@ flowchart TD
 ## 4. Mapeamento de Dependências por Blocos ([Directory.Packages.props](../../../backend/Directory.Packages.props))
 
 ### Bloco SDK — SmartCoreHub.Core.SDK
-- `SmartCoreHub.Core.SDK` (**`20261205.135.0`**) — pin deliberado; elevar apenas após ler release notes do SDK e revalidar EF/MediatR/Swagger/NotificationDispatch (TRV-12).
+- `SmartCoreHub.Core.SDK` (**`20261206.2346.0`**) — pin deliberado; elevar apenas após ler release notes do SDK e revalidar EF/MediatR/Swagger/NotificationDispatch (TRV-12).
 
 ### Bloco A — Plataforma .NET 10
 Alinhados no patch **10.0.15** (não subir para `11.0.0` sem upgrade de runtime):

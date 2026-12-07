@@ -35,7 +35,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
     private readonly IRefreshTokenCleanupScheduler _refreshTokenCleanupScheduler;
     private readonly ISmartCoreHubMapper _mapper;
     private readonly IAppLogger _logger;
-    private readonly ITransactionExecutor _transactionExecutor;
+    private readonly IExecutionStrategyTransactionExecutor _transactionExecutor;
     private readonly IValidator<RegisterUserKinkRequestDto> _registerValidator;
     private readonly IValidator<LoginDto> _loginValidator;
     private readonly IValidator<RefreshTokenDto> _refreshTokenValidator;
@@ -297,30 +297,26 @@ public sealed partial class AuthenticationService : IAuthenticationService
             var (newRawRefreshToken, newRefreshTokenHash) = _jwtTokenService.GenerateSecureRefreshToken();
             var refreshExpiresAtUtc = CalculateRefreshTokenExpiryUtc(utcNow);
 
-            await _transactionExecutor.BeginAsync(cancellationToken);
-            try
+            // Instância criada fora da operação: uma retentativa transitória reaproveita a mesma entidade rastreada.
+            var rotatedToken = new UserKinkRefreshToken
             {
-                existingToken.RevokedAtUtc = utcNow;
-                existingToken.ReplacedByTokenHash = newRefreshTokenHash;
-                existingToken.Deactivate();
-                await _refreshTokenRepository.UpdateAsync(existingToken, cancellationToken);
+                UserKinkId = user.Id,
+                TokenHash = newRefreshTokenHash,
+                ExpiresAtUtc = refreshExpiresAtUtc,
+                CreatedByIp = remoteIp
+            };
 
-                var rotatedToken = new UserKinkRefreshToken
+            await _transactionExecutor.ExecuteAsync(
+                async ct =>
                 {
-                    UserKinkId = user.Id,
-                    TokenHash = newRefreshTokenHash,
-                    ExpiresAtUtc = refreshExpiresAtUtc,
-                    CreatedByIp = remoteIp
-                };
-                await _refreshTokenRepository.AddAsync(rotatedToken, cancellationToken);
-
-                await _transactionExecutor.CommitAsync(cancellationToken);
-            }
-            catch
-            {
-                await _transactionExecutor.RollbackAsync(CancellationToken.None);
-                throw;
-            }
+                    existingToken.RevokedAtUtc = utcNow;
+                    existingToken.ReplacedByTokenHash = newRefreshTokenHash;
+                    existingToken.Deactivate();
+                    await _refreshTokenRepository.UpdateAsync(existingToken, ct);
+                    await _refreshTokenRepository.AddAsync(rotatedToken, ct);
+                    return true;
+                },
+                cancellationToken: cancellationToken);
 
             var accessToken = _jwtTokenService.GenerateAccessToken(user);
             var loginResponse = BuildLoginResponseDto(user, accessToken, newRawRefreshToken, refreshExpiresAtUtc, utcNow);

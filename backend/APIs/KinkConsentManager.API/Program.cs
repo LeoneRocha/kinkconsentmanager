@@ -1,7 +1,6 @@
 using KinkConsentManager.Core.Service.API.DI;
 using Serilog;
-using SmartCoreHub.Core.SDK.Infrastructure.Logging;
-using SmartCoreHub.Core.SDK.Service.API.Helpers;
+using SmartCoreHub.Core.SDK.Service.API.DI.Hosting.Extensions;
 
 namespace KinkConsentManager.API;
 
@@ -10,6 +9,8 @@ namespace KinkConsentManager.API;
 /// </summary>
 public partial class Program
 {
+    private const string ApiName = "KinkConsentManager.API";
+
     /// <summary>
     /// Construtor protegido exigido por analisadores e por <c>WebApplicationFactory&lt;Program&gt;</c>.
     /// </summary>
@@ -27,37 +28,21 @@ public partial class Program
     }
 
     /// <summary>
-    /// Coordena configuração, execução e encerramento do host.
+    /// Coordena configuração, execução e encerramento do host com diagnóstico de fases de startup,
+    /// captura global de exceções não tratadas e registro fatal sanitizado (sem segredos) via <c>Core.SDK</c>.
     /// </summary>
     /// <param name="args">Argumentos recebidos pela linha de comando.</param>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
     /// <returns>Tarefa que representa a execução assíncrona.</returns>
-    internal static async Task ExecuteAsync(string[] args, CancellationToken cancellationToken = default)
+    internal static Task ExecuteAsync(string[] args, CancellationToken cancellationToken = default)
     {
-        Log.Logger = new LoggerConfiguration()
-            .MinimumLevel.Information()
-            .WriteTo.Console()
-            .CreateBootstrapLogger();
-
-        Log.Information("KinkConsentManager API Loading at: {Time}", DateTime.UtcNow);
-        LogAppHelper.PrintLogInformationVersionProduct(new SerilogAdapter(Log.Logger));
-
-        try
-        {
-            var builder = CreateConfiguredBuilder(args);
-            var app = BuildConfiguredApplication(builder);
-            await RunApplicationAsync(app, cancellationToken);
-        }
-        catch (Exception ex) when (ex.GetType().Name != "HostAbortedException")
-        {
-            Log.Fatal(ex, "KinkConsentManager API terminated due to fatal error");
-            Environment.ExitCode = 1;
-        }
-        finally
-        {
-            Log.Information("KinkConsentManager API stopped");
-            await Log.CloseAndFlushAsync();
-        }
+        return args.RunResilientWebApiAsync(
+            ApiName,
+            CreateConfiguredBuilder,
+            BuildConfiguredApplication,
+            RunApplicationAsync,
+            CreateBootstrapLogger,
+            cancellationToken);
     }
 
     /// <summary>
@@ -67,15 +52,10 @@ public partial class Program
     /// <returns>Construtor do host com configuração, Serilog e serviços registrados.</returns>
     internal static WebApplicationBuilder CreateConfiguredBuilder(string[] args)
     {
-        var builder = WebApplication.CreateBuilder(args);
+        var builder = WebApplication.CreateBuilder(args)
+            .AddStandardAppConfigurationAndSerilog();
 
-        builder.Configuration
-            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-            .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
-            .AddEnvironmentVariables();
-
-        builder.Host.UseSerilog((context, services, configuration) =>
-            configuration.ReadFrom.Configuration(context.Configuration));
+        builder.Host.UseSerilog();
 
         WebApplicationBuilderServicesConfigure.Configure(builder);
 
@@ -91,8 +71,7 @@ public partial class Program
     {
         var app = builder.Build();
         app.ConfigurePipeline();
-        LogAppHelper.PrintLogInformationVersionProduct(new SerilogAdapter(Log.Logger));
-        return app;
+        return app.UseHostStartupDiagnostics(ApiName);
     }
 
     /// <summary>
@@ -105,4 +84,11 @@ public partial class Program
     {
         return app.RunAsync(cancellationToken);
     }
+
+    private static Serilog.ILogger CreateBootstrapLogger() =>
+        new LoggerConfiguration()
+            .MinimumLevel.Information()
+            .Enrich.FromLogContext()
+            .WriteTo.Console()
+            .CreateLogger();
 }

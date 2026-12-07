@@ -135,7 +135,7 @@ kinkconsentmanager/
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |
 | Runtime Verificado | Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0` |
-| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261202.1548.0`** (Notification Dispatch), EF Core **`9.0.23`** + Npgsql **`9.0.4`**, NUnit 4 (**257** Core + **48** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) + upgrade SDK `2026-12-02` |
+| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (Notification Dispatch + Resiliência/Auto-Recuperação de Startup), EF Core **`9.0.23`** + Npgsql **`9.0.4`** (`EnableRetryOnFailure`), NUnit 4 (**373** Core + **65** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-12-05](./Backend/UpdatePackages/2026-12-05-ConjuntoHomologado.md) + upgrade SDK `2026-12-06` |
 
 ### 2.4 Escopo Funcional V1 vs. Roadmap V2+
 
@@ -193,6 +193,9 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
 ### 3.4 Requisitos Operacionais e Padrões de Persistência/Cache
 
 - Endpoints `/health` e `/ready` sem dados sensíveis; OpenAPI/Swagger ativo; CORS + rate limiting (`PerformanceTuning`).
+- **Resiliência de startup (`Core.SDK`):** `Program.cs` usa `RunResilientWebApiAsync` + `AddStandardAppConfigurationAndSerilog` + `UseHostStartupDiagnostics` (fases `[Startup]` com tempos, `[Lifecycle]`, `[FATAL]` sanitizado); `AddHostStartupResilience<KinkConsentManagerDbContext>()` ativa `BackgroundServiceExceptionBehavior.Ignore`, modo degradado (`/health` 200 · `/ready` 503) e worker `[AutoRecovery]`. Configuração em `DatabaseResilience` / `StartupResilience` ([GUIA_VARIAVEIS_APP_SERVICE.md §4.5.1](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md)).
+- **Transações sob `EnableRetryOnFailure`:** proibido `BeginTransactionAsync`/`BeginAsync` manual fora de `CreateExecutionStrategy()`; usar `IExecutionStrategyTransactionExecutor.ExecuteAsync(...)`, `dbContext.ExecuteInTransactionAsync(...)` ou `ITransactionalCommand` (CQRS). Operações devem ser idempotentes em retentativa (criar entidades fora do delegate).
+- **`/ready` mapeado localmente** em `WebApplicationExtensions.MapDatabaseReadinessProbe` (não usar `UseSdkSecurityAndEndpoints`/`MapDatabaseReadiness` do SDK `20261206.2346.0`: a lambda é resolvida como `RequestDelegate` e descarta o `IResult`, respondendo sempre `200`).
 - Segredos apenas via ambiente / Key Vault (`TokenConfigurations__Secret`, `SecuritySettings__AesGcmSettings__Key`, connection string).
 - **EF Core:** preferir `AsNoTracking` / `AsNoTrackingWithIdentityResolution` em leituras puras; manter tracking em read-modify-write quando houver concurrency token (ex.: `UserKinkCheclist.Version`) ou `Remove`/`Update` in-place.
 - **Cache de share:** usar `ISharedChecklistCacheService` (não o repositório); invalidar em upsert/revoke/regenerate/delete e ao mudar `IncludeProfile`/snapshot; TTL via `ChecklistSharing__Cache__ExpirationMinutes`. Repositório permanece apenas para persistência EF. Snapshot público de perfil é Zero-PII (sem login/e-mail/`AccountKind`/`PlanTier`).

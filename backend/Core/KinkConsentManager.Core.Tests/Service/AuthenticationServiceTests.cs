@@ -41,7 +41,7 @@ public sealed class AuthenticationServiceTests
     private ServiceProvider _serviceProvider = null!;
     private Mock<IUserKinkRepository> _userRepositoryMock = null!;
     private Mock<IUserKinkRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
-    private Mock<ITransactionExecutor> _transactionExecutorMock = null!;
+    private Mock<IExecutionStrategyTransactionExecutor> _transactionExecutorMock = null!;
     private Mock<IRefreshTokenCleanupScheduler> _refreshTokenCleanupSchedulerMock = null!;
     private Mock<IAccountEmailDispatchService> _emailDispatchMock = null!;
     private ActivationTokenGenerator _activationTokenGenerator = null!;
@@ -65,7 +65,13 @@ public sealed class AuthenticationServiceTests
 
         _userRepositoryMock = new Mock<IUserKinkRepository>();
         _refreshTokenRepositoryMock = new Mock<IUserKinkRefreshTokenRepository>();
-        _transactionExecutorMock = new Mock<ITransactionExecutor>();
+        _transactionExecutorMock = new Mock<IExecutionStrategyTransactionExecutor>();
+        _transactionExecutorMock
+            .Setup(t => t.ExecuteAsync(
+                It.IsAny<Func<CancellationToken, Task<bool>>>(),
+                It.IsAny<Func<bool, bool>?>(),
+                It.IsAny<CancellationToken>()))
+            .Returns((Func<CancellationToken, Task<bool>> operation, Func<bool, bool>? _, CancellationToken ct) => operation(ct));
         _refreshTokenCleanupSchedulerMock = new Mock<IRefreshTokenCleanupScheduler>();
         _emailDispatchMock = new Mock<IAccountEmailDispatchService>();
         _emailDispatchMock
@@ -961,9 +967,13 @@ public sealed class AuthenticationServiceTests
         newlyAddedToken!.TokenHash.Should().Be(existingToken.ReplacedByTokenHash);
         newlyAddedToken.CreatedByIp.Should().Be("10.0.0.1");
 
-        _transactionExecutorMock.Verify(t => t.BeginAsync(It.IsAny<CancellationToken>()), Times.Once);
-        _transactionExecutorMock.Verify(t => t.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
-        _transactionExecutorMock.Verify(t => t.RollbackAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _transactionExecutorMock.Verify(
+            t => t.ExecuteAsync(
+                It.IsAny<Func<CancellationToken, Task<bool>>>(),
+                It.IsAny<Func<bool, bool>?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        _transactionExecutorMock.Verify(t => t.BeginAsync(It.IsAny<CancellationToken>()), Times.Never);
         _refreshTokenCleanupSchedulerMock.Verify(s => s.TrySchedule(), Times.Once);
     }
 
@@ -1047,7 +1057,12 @@ public sealed class AuthenticationServiceTests
         _refreshTokenRepositoryMock.Verify(
             r => r.RevokeAllActiveByUserKinkIdAsync(88, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
             Times.Once);
-        _transactionExecutorMock.Verify(t => t.BeginAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _transactionExecutorMock.Verify(
+            t => t.ExecuteAsync(
+                It.IsAny<Func<CancellationToken, Task<bool>>>(),
+                It.IsAny<Func<bool, bool>?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Test]
