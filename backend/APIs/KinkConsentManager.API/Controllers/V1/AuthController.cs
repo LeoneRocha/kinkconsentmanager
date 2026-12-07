@@ -1,4 +1,7 @@
+using System.Security.Cryptography;
+using System.Text;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Options;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
@@ -6,6 +9,7 @@ using KinkConsentManager.Core.Service.Cqrs.Authentication.Queries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Security;
@@ -21,17 +25,27 @@ namespace KinkConsentManager.API.Controllers.V1;
 public sealed class AuthController : BaseApiController
 {
     private const string InvalidTokenMessage = "The authentication token is invalid or missing.";
+    private const string GoogleCsrfCookieName = "g_csrf_token";
 
     private readonly IApplicationDispatcher _dispatcher;
+    private readonly IExternalRedirectCodeStore _redirectCodeStore;
+    private readonly ApplicationUrlsOptions _urlOptions;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AuthController"/>.
     /// </summary>
     /// <param name="dispatcher">Despachante CQRS utilizado para enviar commands e queries.</param>
-    /// <exception cref="ArgumentNullException">Lançada quando <paramref name="dispatcher"/> for nulo.</exception>
-    public AuthController(IApplicationDispatcher dispatcher)
+    /// <param name="redirectCodeStore">Armazenamento temporário de códigos de uso único para o fluxo redirect.</param>
+    /// <param name="urlOptions">Opções com a URL pública base do frontend.</param>
+    /// <exception cref="ArgumentNullException">Lançada quando alguma dependência obrigatória for nula.</exception>
+    public AuthController(
+        IApplicationDispatcher dispatcher,
+        IExternalRedirectCodeStore redirectCodeStore,
+        IOptions<ApplicationUrlsOptions> urlOptions)
     {
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        _redirectCodeStore = redirectCodeStore ?? throw new ArgumentNullException(nameof(redirectCodeStore));
+        _urlOptions = (urlOptions ?? throw new ArgumentNullException(nameof(urlOptions))).Value;
     }
 
     /// <summary>
@@ -118,6 +132,99 @@ public sealed class AuthController : BaseApiController
             new ExternalLoginCommand(parsedProvider, request, GetApplicationIp()),
             cancellationToken);
         return StatusCode(response.StatusCode, response);
+    }
+
+    /// <summary>
+    /// Recebe o POST de formulário enviado pelo provedor OIDC no modo <c>ux_mode: 'redirect'</c>,
+    /// valida o ID token e redireciona o navegador para o frontend com um código opaco de uso único.
+    /// </summary>
+    /// <param name="provider">Nome do provedor (case-insensitive).</param>
+    /// <param name="credential">ID token enviado no formulário (<c>credential</c>).</param>
+    /// <param name="csrfToken">Token double-submit CSRF (<c>g_csrf_token</c>) enviado no formulário.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Redirecionamento 302 para a página de login do frontend com <c>#ext_code</c> ou <c>#ext_error</c>.</returns>
+    /// <response code="302">Redireciona para o frontend com código de troca ou erro mapeado.</response>
+    /// <response code="429">Limite de tentativas excedido.</response>
+    [AllowAnonymous]
+    [EnableRateLimiting(ExternalAuthRateLimitOptions.PolicyName)]
+    [HttpPost("external/{provider}/callback")]
+    [Consumes("application/x-www-form-urlencoded")]
+    [ProducesResponseType(StatusCodes.Status302Found)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> ExternalLoginCallback(
+        [FromRoute] string provider,
+        [FromForm(Name = "credential")] string? credential,
+        [FromForm(Name = "g_csrf_token")] string? csrfToken,
+        CancellationToken cancellationToken = default)
+    {
+        var frontendBase = (_urlOptions.FrontendPublicBaseUrl ?? string.Empty).Trim().TrimEnd('/');
+        var signinBaseUrl = $"{frontendBase}{ApplicationUrlsOptions.LoginPath}";
+
+        if (Request.Cookies.TryGetValue(GoogleCsrfCookieName, out var cookieCsrf) &&
+            !string.IsNullOrEmpty(cookieCsrf))
+        {
+            var cookieBytes = Encoding.UTF8.GetBytes(cookieCsrf);
+            var formBytes = Encoding.UTF8.GetBytes(csrfToken ?? string.Empty);
+            if (!CryptographicOperations.FixedTimeEquals(cookieBytes, formBytes))
+            {
+                return Redirect($"{signinBaseUrl}#ext_error=csrf_mismatch");
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(credential))
+        {
+            return Redirect($"{signinBaseUrl}#ext_error=invalid_token");
+        }
+
+        ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider);
+        var response = await _dispatcher.SendAsync(
+            new ExternalLoginCommand(parsedProvider, new ExternalLoginRequestDto(credential), GetApplicationIp()),
+            cancellationToken);
+
+        if (response.Success && response.Data is not null)
+        {
+            var code = _redirectCodeStore.Store(response.Data);
+            return Redirect($"{signinBaseUrl}#ext_code={Uri.EscapeDataString(code)}");
+        }
+
+        var errorCode = response.StatusCode switch
+        {
+            StatusCodes.Status403Forbidden => "account_inactive",
+            StatusCodes.Status404NotFound => "not_supported",
+            StatusCodes.Status429TooManyRequests => "too_many_attempts",
+            StatusCodes.Status503ServiceUnavailable => "provider_unavailable",
+            _ => "failed",
+        };
+        return Redirect($"{signinBaseUrl}#ext_error={errorCode}");
+    }
+
+    /// <summary>
+    /// Troca um código temporário de uso único gerado pelo callback redirect pela sessão autenticada completa.
+    /// </summary>
+    /// <param name="request">Objeto contendo o código recebido após o redirecionamento.</param>
+    /// <returns>Envelope com os tokens JWT da sessão emitida.</returns>
+    /// <response code="200">Sessão emitida com sucesso.</response>
+    /// <response code="401">Código ausente, inválido ou expirado.</response>
+    /// <response code="429">Limite de tentativas excedido.</response>
+    [AllowAnonymous]
+    [EnableRateLimiting(ExternalAuthRateLimitOptions.PolicyName)]
+    [HttpPost("external/exchange")]
+    [ProducesResponseType(typeof(ServiceResponse<ExternalLoginResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<ExternalLoginResponseDto>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public IActionResult ExchangeExternalCode([FromBody] ExternalRedirectExchangeRequestDto? request)
+    {
+        if (request is null ||
+            string.IsNullOrWhiteSpace(request.Code) ||
+            !_redirectCodeStore.TryConsume(request.Code.Trim(), out var session) ||
+            session is null)
+        {
+            return StatusCode(
+                StatusCodes.Status401Unauthorized,
+                ServiceResponse<ExternalLoginResponseDto>.UnauthorizedResponse("External sign-in code is invalid or expired."));
+        }
+
+        return Ok(ServiceResponse<ExternalLoginResponseDto>.Ok(session, "Signed in successfully."));
     }
 
     /// <summary>

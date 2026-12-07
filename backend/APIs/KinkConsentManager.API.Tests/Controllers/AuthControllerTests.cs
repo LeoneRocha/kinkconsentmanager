@@ -2,11 +2,15 @@ using System.Net;
 using System.Security.Claims;
 using KinkConsentManager.API.Controllers.V1;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Queries;
+using KinkConsentManager.Core.Service.Security;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
@@ -18,13 +22,17 @@ namespace KinkConsentManager.API.Tests.Controllers;
 public sealed class AuthControllerTests
 {
     private Mock<IApplicationDispatcher> _dispatcherMock = null!;
+    private IExternalRedirectCodeStore _redirectCodeStore = null!;
+    private IOptions<ApplicationUrlsOptions> _urlOptions = null!;
     private AuthController _controller = null!;
 
     [SetUp]
     public void SetUp()
     {
         _dispatcherMock = new Mock<IApplicationDispatcher>(MockBehavior.Strict);
-        _controller = new AuthController(_dispatcherMock.Object)
+        _redirectCodeStore = new InMemoryExternalRedirectCodeStore();
+        _urlOptions = Options.Create(new ApplicationUrlsOptions { FrontendPublicBaseUrl = "http://localhost:4200" });
+        _controller = new AuthController(_dispatcherMock.Object, _redirectCodeStore, _urlOptions)
         {
             ControllerContext = new ControllerContext
             {
@@ -38,7 +46,7 @@ public sealed class AuthControllerTests
     {
         // Cenário: Instanciação de AuthController recebendo dispatcher nulo.
         // Objetivo: Garantir que a dependência obrigatória IApplicationDispatcher seja validada no construtor.
-        var act = () => new AuthController(null!);
+        var act = () => new AuthController(null!, _redirectCodeStore, _urlOptions);
 
         act.Should().Throw<ArgumentNullException>()
             .WithParameterName("dispatcher");

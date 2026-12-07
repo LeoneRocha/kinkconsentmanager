@@ -2,6 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { ExternalSignInMode } from '../../models';
+import { API_BASE_URL } from '../../services/base-data.service';
 import { ExternalButtonOptions, ExternalIdentityClient } from '../external-identity-client';
 import { GoogleIdentityScriptLoader } from './google-identity-script-loader.service';
 import {
@@ -57,6 +58,9 @@ export class GoogleIdentityClient implements ExternalIdentityClient {
 
   private readonly enabled = inject(GOOGLE_IDENTITY_ENABLED) === true;
   private readonly clientId = (inject(GOOGLE_IDENTITY_CLIENT_ID) ?? '').trim();
+  private readonly apiBaseUrl = (inject(API_BASE_URL, { optional: true }) ?? '')
+    .trim()
+    .replace(/\/+$/, '');
   private readonly scriptLoader = inject(GoogleIdentityScriptLoader);
   private readonly document = inject(DOCUMENT);
 
@@ -86,18 +90,37 @@ export class GoogleIdentityClient implements ExternalIdentityClient {
       return;
     }
 
-    google.accounts.id.initialize({
-      client_id: this.clientId,
-      callback: (response) => {
-        if (typeof response?.credential === 'string' && response.credential.length > 0) {
-          onIdToken(response.credential);
-        }
-      },
-      ux_mode: 'popup',
-      auto_select: false,
-      use_fedcm_for_button: true,
-      context: CONTEXT[options.mode],
-    });
+    const callbackUri = this.apiBaseUrl
+      ? `${this.apiBaseUrl}/api/v1/auth/external/google/callback`
+      : '';
+    const useRedirect =
+      options.uxMode === 'redirect' &&
+      (options.mode === 'signin' || options.mode === 'signup') &&
+      callbackUri.length > 0;
+
+    if (useRedirect) {
+      google.accounts.id.initialize({
+        client_id: this.clientId,
+        ux_mode: 'redirect',
+        login_uri: callbackUri,
+        auto_select: false,
+        use_fedcm_for_button: false,
+        context: CONTEXT[options.mode],
+      });
+    } else {
+      google.accounts.id.initialize({
+        client_id: this.clientId,
+        callback: (response) => {
+          if (typeof response?.credential === 'string' && response.credential.length > 0) {
+            onIdToken(response.credential);
+          }
+        },
+        ux_mode: 'popup',
+        auto_select: false,
+        use_fedcm_for_button: true,
+        context: CONTEXT[options.mode],
+      });
+    }
 
     google.accounts.id.renderButton(host, {
       type: 'standard',

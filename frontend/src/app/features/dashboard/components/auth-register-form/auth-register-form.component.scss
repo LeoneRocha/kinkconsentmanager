@@ -4,7 +4,6 @@
 .auth-card {
   @include m.card-surface;
   position: relative;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -25,8 +24,9 @@
   &::before {
     content: '';
     position: absolute;
-    inset: 0 0 auto 0;
+    inset: 0 0.85rem auto;
     height: 3px;
+    border-radius: 0 0 999px 999px;
     background: v.$accent-gradient;
   }
 

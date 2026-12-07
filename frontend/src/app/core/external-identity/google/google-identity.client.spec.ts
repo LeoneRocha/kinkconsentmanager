@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { API_BASE_URL } from '../../services/base-data.service';
 import { GoogleIdentityScriptLoader } from './google-identity-script-loader.service';
 import {
   GOOGLE_IDENTITY_CLIENT_ID,
@@ -14,11 +15,16 @@ describe('GoogleIdentityClient', () => {
   };
   let loader: { load: jest.Mock };
 
-  function create(clientId: string, enabled = true): GoogleIdentityClient {
+  function create(
+    clientId: string,
+    enabled = true,
+    apiBaseUrl = 'https://api.example.test',
+  ): GoogleIdentityClient {
     TestBed.configureTestingModule({
       providers: [
         { provide: GOOGLE_IDENTITY_ENABLED, useValue: enabled },
         { provide: GOOGLE_IDENTITY_CLIENT_ID, useValue: clientId },
+        { provide: API_BASE_URL, useValue: apiBaseUrl },
         { provide: GoogleIdentityScriptLoader, useValue: loader },
       ],
     });
@@ -116,9 +122,9 @@ describe('GoogleIdentityClient', () => {
     );
     const config = google.accounts.id.initialize.mock.calls[0][0] as GoogleIdConfiguration;
 
-    config.callback({ credential: '' });
-    config.callback({});
-    config.callback({ credential: 'id.token.value' });
+    config.callback!({ credential: '' });
+    config.callback!({});
+    config.callback!({ credential: 'id.token.value' });
 
     expect(onIdToken).toHaveBeenCalledTimes(1);
     expect(onIdToken).toHaveBeenCalledWith('id.token.value');
@@ -154,5 +160,38 @@ describe('GoogleIdentityClient', () => {
 
     expect(google.accounts.id.initialize).not.toHaveBeenCalled();
     expect(google.accounts.id.renderButton).not.toHaveBeenCalled();
+  });
+
+  it('should initialize GIS in redirect mode with callback URI for signin and signup', async () => {
+    const client = create('client.apps.googleusercontent.com', true, 'https://api.example.test/');
+    const host = document.createElement('div');
+
+    await client.renderButton(
+      host,
+      { mode: 'signin', locale: 'pt-BR', uxMode: 'redirect', width: 320 },
+      jest.fn(),
+    );
+
+    const config = google.accounts.id.initialize.mock.calls[0][0] as GoogleIdConfiguration;
+    expect(config.ux_mode).toBe('redirect');
+    expect(config.login_uri).toBe('https://api.example.test/api/v1/auth/external/google/callback');
+    expect(config.use_fedcm_for_button).toBe(false);
+    expect(config.callback).toBeUndefined();
+  });
+
+  it('should keep popup mode when link mode requests redirect', async () => {
+    const client = create('client.apps.googleusercontent.com');
+    const host = document.createElement('div');
+
+    await client.renderButton(
+      host,
+      { mode: 'link', locale: 'en-US', uxMode: 'redirect' },
+      jest.fn(),
+    );
+
+    const config = google.accounts.id.initialize.mock.calls[0][0] as GoogleIdConfiguration;
+    expect(config.ux_mode).toBe('popup');
+    expect(config.use_fedcm_for_button).toBe(true);
+    expect(config.login_uri).toBeUndefined();
   });
 });

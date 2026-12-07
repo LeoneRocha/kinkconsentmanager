@@ -16,6 +16,7 @@ import {
 import { ExternalIdentityRegistry } from '../../../core/external-identity';
 import {
   EXTERNAL_PROVIDER_NAME_KEY,
+  ExternalAuthUxMode,
   ExternalIdentityProvider,
   ExternalSignInMode,
 } from '../../../core/models';
@@ -43,6 +44,7 @@ export class ExternalSignInButtonComponent {
 
   readonly provider = input.required<ExternalIdentityProvider>();
   readonly mode = input<ExternalSignInMode>('signin');
+  readonly uxMode = input<ExternalAuthUxMode>('popup');
   readonly disabled = input<boolean>(false);
 
   readonly idToken = output<string>();
@@ -70,6 +72,7 @@ export class ExternalSignInButtonComponent {
     effect(() => {
       this.i18n.currentLang();
       this.themeService.isDark();
+      this.uxMode();
       if (!this.initialized || this.destroyed) {
         return;
       }
@@ -114,6 +117,7 @@ export class ExternalSignInButtonComponent {
           locale: this.i18n.currentLang(),
           width,
           theme: this.themeService.isDark() ? 'dark' : 'light',
+          uxMode: this.uxMode(),
           signal: controller.signal,
         },
         (token) => {

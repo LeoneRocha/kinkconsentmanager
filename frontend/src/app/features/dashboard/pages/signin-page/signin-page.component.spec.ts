@@ -18,13 +18,14 @@ describe('SigninPageComponent', () => {
   let fixture: ComponentFixture<SigninPageComponent>;
   let router: Router;
   let httpMock: HttpTestingController;
-  let feedbackMock: jest.Mocked<Pick<UiFeedbackHostService, 'success' | 'error'>>;
+  let feedbackMock: jest.Mocked<Pick<UiFeedbackHostService, 'success' | 'info' | 'error'>>;
   let googleClient: FakeExternalIdentityClient;
 
   beforeEach(async () => {
     localStorage.clear();
     sessionStorage.clear();
-    feedbackMock = { success: jest.fn(), error: jest.fn() };
+    window.location.hash = '';
+    feedbackMock = { success: jest.fn(), info: jest.fn(), error: jest.fn() };
     googleClient = new FakeExternalIdentityClient('Google');
 
     await TestBed.configureTestingModule({
@@ -51,6 +52,9 @@ describe('SigninPageComponent', () => {
         authAccountPendingActivation: 'Conta pendente de ativação.',
         authResendActivationSuccess: 'Reenvio aceito.',
         authErrorResendFailed: 'Falha ao reenviar.',
+        authExternalAccountInactive: 'Esta conta está inativa.',
+        authExternalAccountCreated: 'Conta criada com o login {{login}}.',
+        authExternalError: 'Erro ao confirmar identidade.',
       },
     });
     translate.use('pt-BR');
@@ -62,6 +66,7 @@ describe('SigninPageComponent', () => {
   });
 
   afterEach(() => {
+    window.location.hash = '';
     httpMock.verify();
     localStorage.clear();
     sessionStorage.clear();
@@ -252,5 +257,61 @@ describe('SigninPageComponent', () => {
     expect(external).not.toBeNull();
     expect(children.indexOf(externalHost)).toBeGreaterThan(children.indexOf(form));
     expect(children.indexOf(externalHost)).toBeLessThan(children.indexOf(footer));
+  });
+
+  it('should exchange #ext_code from redirect callback, clear hash, and navigate to dashboard', async () => {
+    window.location.hash = '#ext_code=one-time-redirect-code';
+    const redirectFixture = TestBed.createComponent(SigninPageComponent);
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    redirectFixture.detectChanges();
+
+    expect(window.location.hash).toBe('');
+    const exchangeReq = httpMock.expectOne(
+      'https://api.example.test/api/v1/auth/external/exchange',
+    );
+    expect(exchangeReq.request.body).toEqual({ code: 'one-time-redirect-code' });
+    const futureExpiry = new Date(Date.now() + 3600_000).toISOString();
+    exchangeReq.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        accessToken: 'jwt-token',
+        refreshToken: 'refresh-token',
+        expiresAtUtc: futureExpiry,
+        refreshTokenExpiresAtUtc: futureExpiry,
+        isNewAccount: true,
+        user: {
+          id: 9,
+          login: 'velvet_fox_4821',
+          isActive: true,
+          createdAt: '2026-01-01T00:00:00Z',
+          lastLoginAt: null,
+        },
+      },
+    });
+    await redirectFixture.whenStable();
+
+    httpMock
+      .expectOne('https://api.example.test/api/v1/checklists/current')
+      .flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/profile')
+      .flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });
+
+    expect(feedbackMock.info).toHaveBeenCalledWith('Conta criada com o login velvet_fox_4821.');
+    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+    redirectFixture.destroy();
+  });
+
+  it('should show error feedback and clear hash on #ext_error from redirect callback', () => {
+    window.location.hash = '#ext_error=account_inactive';
+    const errorFixture = TestBed.createComponent(SigninPageComponent);
+
+    errorFixture.detectChanges();
+
+    expect(window.location.hash).toBe('');
+    expect(feedbackMock.error).toHaveBeenCalledWith('Esta conta está inativa.');
+    errorFixture.destroy();
   });
 });

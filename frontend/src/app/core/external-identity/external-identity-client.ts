@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import { ExternalIdentityProvider, ExternalSignInMode } from '../models';
+import { ExternalAuthUxMode, ExternalIdentityProvider, ExternalSignInMode } from '../models';
 
 /** Opções de renderização do botão oficial do provedor. */
 export interface ExternalButtonOptions {
@@ -10,6 +10,8 @@ export interface ExternalButtonOptions {
   readonly width?: number;
   /** Tema visual ativo da UI para harmonizar o botão do provedor. */
   readonly theme?: 'light' | 'dark';
+  /** Modo de janela de autenticação externa ('redirect' ou 'popup'; padrão do client quando omitido: 'popup'). */
+  readonly uxMode?: ExternalAuthUxMode;
   /** Sinal opcional de cancelamento para abortar renderizações assíncronas após destruição. */
   readonly signal?: AbortSignal;
 }

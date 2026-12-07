@@ -7,7 +7,8 @@ export interface GoogleCredentialResponse {
 
 export interface GoogleIdConfiguration {
   readonly client_id: string;
-  readonly callback: (response: GoogleCredentialResponse) => void;
+  readonly callback?: (response: GoogleCredentialResponse) => void;
+  readonly login_uri?: string;
   readonly ux_mode?: 'popup' | 'redirect';
   readonly auto_select?: boolean;
   readonly context?: 'signin' | 'signup' | 'use';

@@ -116,14 +116,25 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     provider: ExternalIdentityProvider,
     idToken: string,
   ): Observable<ExternalLoginResponse> {
+    return this.postExternalSignIn(this.buildAuthUrl('external', EXTERNAL_PROVIDER_ROUTE[provider]), {
+      idToken,
+    });
+  }
+
+  /**
+   * Troca um código opaco de uso único (recebido no retorno do modo redirect) pela sessão completa.
+   */
+  exchangeExternalRedirectCode(code: string): Observable<ExternalLoginResponse> {
+    return this.postExternalSignIn(this.buildAuthUrl('external', 'exchange'), { code });
+  }
+
+  private postExternalSignIn(url: string, body: object): Observable<ExternalLoginResponse> {
     this.setState({ isLoading: true, errorMessage: null });
 
     return this.http
-      .post<ApiServiceResponse<ExternalLoginResponse>>(
-        this.buildAuthUrl('external', EXTERNAL_PROVIDER_ROUTE[provider]),
-        { idToken },
-        { headers: this.buildLocaleHeaders() },
-      )
+      .post<ApiServiceResponse<ExternalLoginResponse>>(url, body, {
+        headers: this.buildLocaleHeaders(),
+      })
       .pipe(
         map((response) => {
           const loginData = this.unwrapLoginResponse(

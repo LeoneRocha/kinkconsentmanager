@@ -99,6 +99,6 @@ export const environment: AppEnvironment = {
     passwordRecoveryCooldownSeconds: 60,
   },
   externalIdentity: {
-    google: { enabled: true, clientId: '889849092456-qmgonbfhh4qmb88fklb1dm42235g85s8.apps.googleusercontent.com' },
+    google: { enabled: false, clientId: '' },
   },
 };

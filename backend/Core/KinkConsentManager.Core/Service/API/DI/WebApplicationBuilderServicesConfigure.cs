@@ -108,6 +108,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddSmartCoreHubExternalIdentity(builder.Configuration).AddGoogle();
         builder.Services.AddScoped<IUserKinkExternalLoginRepository, UserKinkExternalLoginRepository>();
         builder.Services.AddScoped<IUserSessionIssuer, UserSessionIssuer>();
+        builder.Services.AddSingleton<IExternalRedirectCodeStore, InMemoryExternalRedirectCodeStore>();
         builder.Services.AddScoped<ExternalAuthenticationDependencies>();
         builder.Services.AddScoped<IExternalAuthenticationService, ExternalAuthenticationService>();
         builder.Services.AddScoped<IExternalLoginAccountService, ExternalLoginAccountService>();

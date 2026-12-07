@@ -6,12 +6,86 @@
 
     <div class="auth-external__buttons">
       @for (provider of providers; track provider) {
-        <app-external-sign-in-button
-          [provider]="provider"
-          [mode]="mode()"
-          [disabled]="isSubmitting()"
-          (idToken)="handleIdToken(provider, $event)"
-        />
+        <div class="auth-external__provider-row">
+          <app-external-sign-in-button
+            class="auth-external__provider-btn"
+            [provider]="provider"
+            [mode]="mode()"
+            [uxMode]="uxMode()"
+            [disabled]="isSubmitting()"
+            (idToken)="handleIdToken(provider, $event)"
+          />
+          <button
+            type="button"
+            class="auth-external__mode-toggle"
+            data-testid="auth-external-mode-toggle"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="modeMenuOpen()"
+            [disabled]="isSubmitting()"
+            [attr.aria-label]="'authExternalModeToggleLabel' | schemaTranslate: 'ui'"
+            [attr.title]="'authExternalModeToggleLabel' | schemaTranslate: 'ui'"
+            (click)="toggleModeMenu($event)"
+          >
+            <i
+              class="fa-solid fa-chevron-down"
+              [class.auth-external__chevron--open]="modeMenuOpen()"
+              aria-hidden="true"
+            ></i>
+          </button>
+
+          @if (modeMenuOpen()) {
+            <div
+              class="auth-external__mode-menu"
+              role="menu"
+              data-testid="auth-external-mode-menu"
+              [attr.aria-label]="'authExternalModeToggleLabel' | schemaTranslate: 'ui'"
+            >
+              <button
+                type="button"
+                role="menuitemradio"
+                class="auth-external__mode-option"
+                data-testid="auth-external-mode-redirect"
+                [class.auth-external__mode-option--active]="uxMode() === 'redirect'"
+                [attr.aria-checked]="uxMode() === 'redirect'"
+                (click)="selectUxMode('redirect')"
+              >
+                <span class="auth-external__mode-copy">
+                  <strong class="auth-external__mode-title">
+                    {{ 'authExternalModeRedirectLabel' | schemaTranslate: 'ui' }}
+                  </strong>
+                  <span class="auth-external__mode-hint">
+                    {{ 'authExternalModeRedirectHint' | schemaTranslate: 'ui' }}
+                  </span>
+                </span>
+                @if (uxMode() === 'redirect') {
+                  <i class="fa-solid fa-check auth-external__mode-check" aria-hidden="true"></i>
+                }
+              </button>
+
+              <button
+                type="button"
+                role="menuitemradio"
+                class="auth-external__mode-option"
+                data-testid="auth-external-mode-popup"
+                [class.auth-external__mode-option--active]="uxMode() === 'popup'"
+                [attr.aria-checked]="uxMode() === 'popup'"
+                (click)="selectUxMode('popup')"
+              >
+                <span class="auth-external__mode-copy">
+                  <strong class="auth-external__mode-title">
+                    {{ 'authExternalModePopupLabel' | schemaTranslate: 'ui' }}
+                  </strong>
+                  <span class="auth-external__mode-hint">
+                    {{ 'authExternalModePopupHint' | schemaTranslate: 'ui' }}
+                  </span>
+                </span>
+                @if (uxMode() === 'popup') {
+                  <i class="fa-solid fa-check auth-external__mode-check" aria-hidden="true"></i>
+                }
+              </button>
+            </div>
+          }
+        </div>
       }
     </div>
 

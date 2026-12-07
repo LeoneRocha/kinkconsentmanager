@@ -7,8 +7,10 @@ using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Service.Security;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Infrastructure.Data;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -60,7 +62,7 @@ public sealed class ExternalAuthApiIntegrationTests
             first.StatusCode.Should().Be(HttpStatusCode.OK);
             firstBody.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalAccountCreated);
             firstBody.Data!.IsNewAccount.Should().BeTrue();
-            firstBody.Data.User.Login.Should().MatchRegex("^user_[a-z0-9]{8}$");
+            firstBody.Data.User.Login.Should().MatchRegex(GeneratedLoginFactory.Pattern);
             firstBody.Data.User.HasPassword.Should().BeFalse();
             firstBody.Data.User.HasEmail.Should().BeFalse();
             firstBody.Data.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
@@ -327,9 +329,55 @@ public sealed class ExternalAuthApiIntegrationTests
         {
             services.GetRequiredService<IExternalAuthenticationService>().Should().NotBeNull();
             services.GetRequiredService<IExternalLoginAccountService>().Should().NotBeNull();
+            services.GetRequiredService<IExternalRedirectCodeStore>().Should().NotBeNull();
             services.GetRequiredService<IExternalIdentityService>().EnabledProviders.Should().Equal(ExternalIdentityProvider.Google);
             services.GetRequiredService<IExternalIdentityProviderFactory>().IsRegistered(ExternalIdentityProvider.Google).Should().BeTrue();
         }
+    }
+
+    [Test]
+    public async Task ExternalCallback_WhenCredentialValid_ShouldRedirectWithOneTimeCodeAndExchangeOnce()
+    {
+        using var noRedirectClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        var subject = NewSubject();
+
+        using var formContent = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["credential"] = FakeGoogleIdentityAdapter.Valid(subject),
+            ["g_csrf_token"] = "csrf-123"
+        });
+        var callbackResponse = await noRedirectClient.PostAsync("/api/v1/auth/external/google/callback", formContent);
+
+        callbackResponse.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        var location = callbackResponse.Headers.Location?.ToString();
+        location.Should().NotBeNull();
+        location.Should().StartWith("http://localhost:4200/signin#ext_code=");
+
+        var code = Uri.UnescapeDataString(location!.Split("#ext_code=", 2)[1]);
+        var exchangeResponse = await _client.PostAsJsonAsync("/api/v1/auth/external/exchange", new ExternalRedirectExchangeRequestDto(code));
+        var exchangeBody = await ReadAsync<ExternalLoginResponseDto>(exchangeResponse);
+        var replayResponse = await _client.PostAsJsonAsync("/api/v1/auth/external/exchange", new ExternalRedirectExchangeRequestDto(code));
+
+        using (Assert.EnterMultipleScope())
+        {
+            exchangeResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+            exchangeBody.Data!.IsNewAccount.Should().BeTrue();
+            exchangeBody.Data.User.Login.Should().MatchRegex(GeneratedLoginFactory.Pattern);
+            exchangeBody.Data.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+            replayResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        }
+    }
+
+    [Test]
+    public async Task ExternalCallback_WhenCredentialMissing_ShouldRedirectWithError()
+    {
+        using var noRedirectClient = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+
+        using var formContent = new FormUrlEncodedContent(new Dictionary<string, string>());
+        var callbackResponse = await noRedirectClient.PostAsync("/api/v1/auth/external/google/callback", formContent);
+
+        callbackResponse.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        callbackResponse.Headers.Location?.ToString().Should().Be("http://localhost:4200/signin#ext_error=invalid_token");
     }
 
     private async Task<HttpResponseMessage> ExternalLoginAsync(string idToken) =>

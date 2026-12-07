@@ -109,7 +109,7 @@ public sealed class ExternalAuthenticationServicesTests
     public async Task LoginAsync_WhenIdentityIsNew_ShouldCreateActiveAccountWithoutEmailOrPassword()
     {
         // Cenário: Primeiro login Google (identidade sem vínculo).
-        // Objetivo: RN-EX-02/03 — conta ativa, EmailHash/PasswordHash nulos, login user_xxxxxxxx, vínculo com sub.
+        // Objetivo: RN-EX-02/03 — conta ativa, EmailHash/PasswordHash nulos, login neutro name_<yyyyMMddHHmm><6-dígitos>, vínculo com sub.
         ArrangeValidToken();
         _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Google, Subject, It.IsAny<CancellationToken>()))
             .ReturnsAsync((UserKinkExternalLogin?)null);
@@ -132,7 +132,8 @@ public sealed class ExternalAuthenticationServicesTests
             created!.IsActive.Should().BeTrue();
             created.EmailHash.Should().BeNull();
             created.PasswordHash.Should().BeNull();
-            created.Login.Should().MatchRegex("^user_[a-z0-9]{8}$");
+            created.Login.Should().MatchRegex(GeneratedLoginFactory.Pattern);
+            created.Login.Should().NotStartWith("user_");
             created.NormalizedLogin.Should().Be(created.Login);
             created.ExternalLogins.Should().ContainSingle().Which.ProviderSubject.Should().Be(Subject);
         }
@@ -556,8 +557,34 @@ public sealed class ExternalAuthenticationServicesTests
     {
         var logins = Enumerable.Range(0, 200).Select(_ => GeneratedLoginFactory.Create()).ToList();
 
-        logins.Should().OnlyContain(l => System.Text.RegularExpressions.Regex.IsMatch(l, "^user_[a-z0-9]{8}$"));
+        logins.Should().OnlyContain(l =>
+            !l.StartsWith("user_", StringComparison.OrdinalIgnoreCase) &&
+            System.Text.RegularExpressions.Regex.IsMatch(l, GeneratedLoginFactory.Pattern));
         logins.Distinct().Count().Should().BeGreaterThan(195);
+    }
+
+    [Test]
+    public void RedirectCodeStore_ShouldConsumeOnceAndRejectReplayOrExpired()
+    {
+        var store = new InMemoryExternalRedirectCodeStore();
+        var user = new UserKinkDto(1, "amber_fox_1234", true, DateTime.UtcNow, null)
+        {
+            HasPassword = false,
+            HasEmail = false,
+            LinkedProviders = [ExternalIdentityProvider.Google]
+        };
+        var payload = new ExternalLoginResponseDto("jwt", "refresh", DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddDays(7), user, IsNewAccount: true);
+
+        var code = store.Store(payload);
+
+        store.TryConsume("non-existent-code", out var missing).Should().BeFalse();
+        missing.Should().BeNull();
+
+        store.TryConsume(code, out var consumed).Should().BeTrue();
+        consumed.Should().BeEquivalentTo(payload);
+
+        store.TryConsume(code, out var replayed).Should().BeFalse();
+        replayed.Should().BeNull();
     }
 
     [Test]

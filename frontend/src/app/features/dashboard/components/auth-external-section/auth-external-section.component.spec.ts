@@ -12,7 +12,10 @@ import {
   UiFeedbackHostService,
   UserProfileStateService,
 } from '../../../../core/services';
-import { AuthExternalSectionComponent } from './auth-external-section.component';
+import {
+  AuthExternalSectionComponent,
+  EXTERNAL_UX_MODE_STORAGE_KEY,
+} from './auth-external-section.component';
 
 describe('AuthExternalSectionComponent', () => {
   let google: FakeExternalIdentityClient;
@@ -43,6 +46,7 @@ describe('AuthExternalSectionComponent', () => {
   }
 
   beforeEach(async () => {
+    localStorage.clear();
     google = new FakeExternalIdentityClient('Google');
     authService = { loginWithExternalProvider: jest.fn(() => of(session(false))) };
     autosave = { syncOnSessionStarted: jest.fn(() => Promise.resolve()) };
@@ -68,6 +72,11 @@ describe('AuthExternalSectionComponent', () => {
         authLoginSuccess: 'Welcome back.',
         authExternalAccountCreated: 'Account created as {{login}}.',
         authExternalPrivacyNotice: 'We never store your Google e-mail.',
+        authExternalModeToggleLabel: 'Choose sign-in window mode',
+        authExternalModeRedirectLabel: 'Same tab (default)',
+        authExternalModeRedirectHint: 'Redirects this page',
+        authExternalModePopupLabel: 'Popup window',
+        authExternalModePopupHint: 'Opens in popup',
       },
     });
     TestBed.inject(TranslateService).use('en-US');
@@ -123,5 +132,26 @@ describe('AuthExternalSectionComponent', () => {
     const el = await render();
 
     expect(el.querySelector('[data-testid="auth-external-section"]')).toBeNull();
+  });
+
+  it('should default to redirect mode and allow switching to popup via dropdown menu', async () => {
+    const el = await render('signin');
+
+    expect(google.renders).toHaveLength(1);
+    expect(google.renders[0].options.uxMode).toBe('redirect');
+    expect(el.querySelector('[data-testid="auth-external-mode-menu"]')).toBeNull();
+
+    el.querySelector<HTMLButtonElement>('[data-testid="auth-external-mode-toggle"]')!.click();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="auth-external-mode-menu"]')).not.toBeNull();
+    el.querySelector<HTMLButtonElement>('[data-testid="auth-external-mode-popup"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(el.querySelector('[data-testid="auth-external-mode-menu"]')).toBeNull();
+    expect(google.renders).toHaveLength(2);
+    expect(google.renders[1].options.uxMode).toBe('popup');
+    expect(localStorage.getItem(EXTERNAL_UX_MODE_STORAGE_KEY)).toContain('popup');
   });
 });

@@ -17,3 +17,6 @@ export const EXTERNAL_PROVIDER_NAME_KEY: Readonly<Record<ExternalIdentityProvide
 
 /** Contexto de uso do botão de provedor (ajusta o texto oficial exibido pelo provedor). */
 export type ExternalSignInMode = 'signin' | 'signup' | 'link' | 'reauth';
+
+/** Modo de exibição da janela de autenticação externa ('redirect' = mesma aba; 'popup' = janela separada). */
+export type ExternalAuthUxMode = 'redirect' | 'popup';

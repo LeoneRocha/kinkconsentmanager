@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -44,6 +45,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SigninPageComponent implements OnInit {
+  private readonly document = inject(DOCUMENT);
   private readonly authService = inject(AuthService);
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly profileState = inject(UserProfileStateService);
@@ -62,8 +64,8 @@ export class SigninPageComponent implements OnInit {
   protected readonly resendSuccess = signal<string | null>(null);
 
   ngOnInit(): void {
-    if (typeof document !== 'undefined') {
-      document.title = APP_ROUTE_TITLES.signin;
+    if (this.document) {
+      this.document.title = APP_ROUTE_TITLES.signin;
     }
 
     const loginFromQuery = this.route.snapshot.queryParamMap.get('login')?.trim() ?? '';
@@ -75,6 +77,62 @@ export class SigninPageComponent implements OnInit {
         : '';
     this.prefillLogin.set(loginFromQuery || loginFromState);
     this.authService.clearError();
+    this.handleExternalRedirectFragment();
+  }
+
+  private handleExternalRedirectFragment(): void {
+    const view = this.document?.defaultView;
+    const rawHash = view?.location?.hash ?? '';
+    if (!rawHash || rawHash.length <= 1) {
+      return;
+    }
+
+    const params = new URLSearchParams(rawHash.slice(1));
+    const extCode = params.get('ext_code')?.trim() ?? '';
+    const extError = params.get('ext_error')?.trim() ?? '';
+    if (!extCode && !extError) {
+      return;
+    }
+
+    view?.history?.replaceState?.(
+      null,
+      '',
+      `${view.location.pathname ?? ''}${view.location.search ?? ''}`,
+    );
+
+    if (extError) {
+      const errorKey =
+        extError === 'account_inactive'
+          ? 'authExternalAccountInactive'
+          : extError === 'too_many_attempts'
+            ? 'authExternalTooManyAttempts'
+            : extError === 'not_supported'
+              ? 'authExternalNotSupported'
+              : extError === 'provider_unavailable'
+                ? 'authExternalUnavailable'
+                : 'authExternalError';
+      this.feedback.error(this.i18n.translateUi(errorKey));
+      return;
+    }
+
+    this.authService
+      .exchangeExternalRedirectCode(extCode)
+      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (session) => {
+          if (session.isNewAccount) {
+            this.feedback.info(
+              this.i18n.translateUi('authExternalAccountCreated', { login: session.user.login }),
+            );
+          } else {
+            this.feedback.success(this.i18n.translateUi('authLoginSuccess'));
+          }
+          void this.autosave.syncOnSessionStarted();
+          void this.profileState.prefetchOnLoginAsync();
+          void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
+        },
+        error: () => undefined,
+      });
   }
 
   protected handleLogin(payload: LoginRequest): void {
