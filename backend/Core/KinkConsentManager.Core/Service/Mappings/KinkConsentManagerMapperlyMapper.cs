@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Entities;
@@ -21,6 +22,10 @@ public sealed partial class KinkConsentManagerMapperlyMapper
     [MapProperty(nameof(UserKink.ExternalLogins), nameof(UserKinkDto.LinkedProviders), Use = nameof(MapLinkedProviders))]
     public partial UserKinkDto MapToUserKinkDto(UserKink source);
 
+    [SuppressMessage(
+        "Performance",
+        "CA1859:Use concrete types when possible for improved performance",
+        Justification = "Riok.Mapperly (RMG073) exige que o tipo de retorno do método referenciado em Use= corresponda exatamente ao tipo da propriedade de destino (IReadOnlyList<ExternalIdentityProvider>).")]
     private static IReadOnlyList<ExternalIdentityProvider> MapLinkedProviders(ICollection<UserKinkExternalLogin>? externalLogins)
     {
         if (externalLogins is null || externalLogins.Count == 0)

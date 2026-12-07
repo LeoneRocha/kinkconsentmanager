@@ -109,6 +109,9 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IUserKinkExternalLoginRepository, UserKinkExternalLoginRepository>();
         builder.Services.AddScoped<IUserSessionIssuer, UserSessionIssuer>();
         builder.Services.AddSingleton<IExternalRedirectCodeStore, InMemoryExternalRedirectCodeStore>();
+        builder.Services.AddScoped<ExternalAuthenticationPersistenceDependencies>();
+        builder.Services.AddScoped<ExternalAuthenticationSecurityDependencies>();
+        builder.Services.AddScoped<ExternalAuthenticationValidationDependencies>();
         builder.Services.AddScoped<ExternalAuthenticationDependencies>();
         builder.Services.AddScoped<IExternalAuthenticationService, ExternalAuthenticationService>();
         builder.Services.AddScoped<IExternalLoginAccountService, ExternalLoginAccountService>();

@@ -126,7 +126,10 @@ public sealed class AuthController : BaseApiController
         [FromBody] ExternalLoginRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider);
+        if (!ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider))
+        {
+            parsedProvider = ExternalIdentityProvider.None;
+        }
 
         var response = await _dispatcher.SendAsync(
             new ExternalLoginCommand(parsedProvider, request, GetApplicationIp()),
@@ -176,7 +179,11 @@ public sealed class AuthController : BaseApiController
             return Redirect($"{signinBaseUrl}#ext_error=invalid_token");
         }
 
-        ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider);
+        if (!ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider))
+        {
+            parsedProvider = ExternalIdentityProvider.None;
+        }
+
         var response = await _dispatcher.SendAsync(
             new ExternalLoginCommand(parsedProvider, new ExternalLoginRequestDto(credential), GetApplicationIp()),
             cancellationToken);

@@ -65,21 +65,10 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         {
             ArgumentNullException.ThrowIfNull(request);
 
-            if (provider == ExternalIdentityProvider.None || !Enum.IsDefined(provider))
+            var (user, error) = await ValidateLinkTargetAsync(userKinkId, provider, request, cancellationToken);
+            if (error is not null || user is null)
             {
-                return _responses.ExternalFailure<UserKinkDto>(ExternalIdentityFailureMapping.NotSupported);
-            }
-
-            var validationResult = await _linkValidator.ValidateAsync(request, cancellationToken);
-            if (!validationResult.IsValid)
-            {
-                return await _responses.ValidationAsync<UserKinkDto>(validationResult.Errors, 400, cancellationToken);
-            }
-
-            var user = await _userKinkRepository.GetByIdWithExternalLoginsAsync(userKinkId, cancellationToken);
-            if (user is null || !user.IsActive)
-            {
-                return UserNotFound();
+                return error ?? UserNotFound();
             }
 
             var validation = await _externalIdentityService.ValidateAsync(provider, request.IdToken, cancellationToken);
@@ -108,49 +97,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
                 return ProviderAlreadyLinked(providerName);
             }
 
-            var utcNow = DateTime.UtcNow;
-            var link = new UserKinkExternalLogin
-            {
-                UserKinkId = user.Id,
-                Provider = principal.Provider,
-                ProviderSubject = principal.Subject,
-                LinkedAtUtc = utcNow
-            };
-
-            try
-            {
-                await _externalLoginRepository.AddAsync(link, cancellationToken);
-            }
-            catch (DbUpdateException ex) when (PostgresUniqueViolationHelper.IsUniqueViolation(ex, out var constraintName))
-            {
-                _logger.LogWarning(
-                    "Concurrent external link for {Provider} on UserKinkId {UserKinkId} ({Constraint}).",
-                    principal.Provider,
-                    user.Id,
-                    constraintName ?? "unknown");
-
-                var concurrent = await _externalLoginRepository.GetByProviderSubjectAsync(
-                    principal.Provider,
-                    principal.Subject,
-                    cancellationToken);
-
-                if (concurrent is not null)
-                {
-                    if (concurrent.UserKinkId == user.Id)
-                    {
-                        user.ExternalLogins.Add(concurrent);
-                        return Linked(user, providerName);
-                    }
-
-                    return AlreadyLinkedToAnotherAccount(providerName);
-                }
-
-                return ProviderAlreadyLinked(providerName);
-            }
-
-            user.ExternalLogins.Add(link);
-            _logger.LogInfo("External identity {Provider} linked to UserKinkId {UserKinkId}.", principal.Provider, user.Id);
-            return Linked(user, providerName);
+            return await PersistExternalLinkAsync(user, principal, providerName, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -165,6 +112,91 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             _logger.LogError(ex, "Error linking {Provider} to UserKinkId {UserKinkId}.", provider, userKinkId);
             return OperationFailed();
         }
+    }
+
+    private async Task<(UserKink? User, ServiceResponse<UserKinkDto>? Error)> ValidateLinkTargetAsync(
+        long userKinkId,
+        ExternalIdentityProvider provider,
+        LinkExternalLoginRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (provider == ExternalIdentityProvider.None || !Enum.IsDefined(provider))
+        {
+            return (null, _responses.ExternalFailure<UserKinkDto>(ExternalIdentityFailureMapping.NotSupported));
+        }
+
+        var validationResult = await _linkValidator.ValidateAsync(request, cancellationToken);
+        if (!validationResult.IsValid)
+        {
+            return (null, await _responses.ValidationAsync<UserKinkDto>(validationResult.Errors, 400, cancellationToken));
+        }
+
+        var user = await _userKinkRepository.GetByIdWithExternalLoginsAsync(userKinkId, cancellationToken);
+        if (user is null || !user.IsActive)
+        {
+            return (null, UserNotFound());
+        }
+
+        return (user, null);
+    }
+
+    private async Task<ServiceResponse<UserKinkDto>> PersistExternalLinkAsync(
+        UserKink user,
+        ExternalIdentityPrincipal principal,
+        string providerName,
+        CancellationToken cancellationToken)
+    {
+        var link = new UserKinkExternalLogin
+        {
+            UserKinkId = user.Id,
+            Provider = principal.Provider,
+            ProviderSubject = principal.Subject,
+            LinkedAtUtc = DateTime.UtcNow
+        };
+
+        try
+        {
+            await _externalLoginRepository.AddAsync(link, cancellationToken);
+        }
+        catch (DbUpdateException ex) when (PostgresUniqueViolationHelper.IsUniqueViolation(ex, out var constraintName))
+        {
+            _logger.LogWarning(
+                "Concurrent external link for {Provider} on UserKinkId {UserKinkId} ({Constraint}).",
+                principal.Provider,
+                user.Id,
+                constraintName ?? "unknown");
+
+            return await ResolveConcurrentLinkAsync(user, principal, providerName, cancellationToken);
+        }
+
+        user.ExternalLogins.Add(link);
+        _logger.LogInfo("External identity {Provider} linked to UserKinkId {UserKinkId}.", principal.Provider, user.Id);
+        return Linked(user, providerName);
+    }
+
+    private async Task<ServiceResponse<UserKinkDto>> ResolveConcurrentLinkAsync(
+        UserKink user,
+        ExternalIdentityPrincipal principal,
+        string providerName,
+        CancellationToken cancellationToken)
+    {
+        var concurrent = await _externalLoginRepository.GetByProviderSubjectAsync(
+            principal.Provider,
+            principal.Subject,
+            cancellationToken);
+
+        if (concurrent is null)
+        {
+            return ProviderAlreadyLinked(providerName);
+        }
+
+        if (concurrent.UserKinkId == user.Id)
+        {
+            user.ExternalLogins.Add(concurrent);
+            return Linked(user, providerName);
+        }
+
+        return AlreadyLinkedToAnotherAccount(providerName);
     }
 
     /// <inheritdoc />

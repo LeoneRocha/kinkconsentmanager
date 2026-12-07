@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
@@ -26,7 +27,7 @@ using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
 namespace KinkConsentManager.Core.Tests.Service;
 
 [TestFixture]
-public sealed class ExternalAuthenticationServicesTests
+public sealed partial class ExternalAuthenticationServicesTests
 {
     private const string Subject = "google-sub-0001";
 
@@ -85,18 +86,21 @@ public sealed class ExternalAuthenticationServicesTests
                 "access", "refresh", DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddDays(7), mapper.Map<UserKinkDto>(u)));
 
         var dependencies = new ExternalAuthenticationDependencies(
-            _externalIdentity.Object,
-            _users.Object,
-            _links.Object,
-            _refreshTokens.Object,
-            _transactionExecutor.Object,
-            _sessionIssuer.Object,
-            _jwt.Object,
-            _serviceProvider.GetRequiredService<IValidator<ExternalLoginRequestDto>>(),
-            _serviceProvider.GetRequiredService<IValidator<LinkExternalLoginRequestDto>>(),
-            _serviceProvider.GetRequiredService<IValidator<ChangeLoginRequestDto>>(),
-            _serviceProvider.GetRequiredService<IValidationMessageService>(),
-            _serviceProvider.GetRequiredService<IErrorGetLocalizationService>());
+            new ExternalAuthenticationPersistenceDependencies(
+                _users.Object,
+                _links.Object,
+                _refreshTokens.Object,
+                _transactionExecutor.Object),
+            new ExternalAuthenticationSecurityDependencies(
+                _externalIdentity.Object,
+                _sessionIssuer.Object,
+                _jwt.Object),
+            new ExternalAuthenticationValidationDependencies(
+                _serviceProvider.GetRequiredService<IValidator<ExternalLoginRequestDto>>(),
+                _serviceProvider.GetRequiredService<IValidator<LinkExternalLoginRequestDto>>(),
+                _serviceProvider.GetRequiredService<IValidator<ChangeLoginRequestDto>>(),
+                _serviceProvider.GetRequiredService<IValidationMessageService>(),
+                _serviceProvider.GetRequiredService<IErrorGetLocalizationService>()));
 
         _authSut = new ExternalAuthenticationService(dependencies, _logger.Object);
         _accountSut = new ExternalLoginAccountService(dependencies, mapper, _logger.Object);
@@ -559,7 +563,7 @@ public sealed class ExternalAuthenticationServicesTests
 
         logins.Should().OnlyContain(l =>
             !l.StartsWith("user_", StringComparison.OrdinalIgnoreCase) &&
-            System.Text.RegularExpressions.Regex.IsMatch(l, GeneratedLoginFactory.Pattern));
+            GeneratedLoginRegex().IsMatch(l));
         logins.Distinct().Count().Should().BeGreaterThan(195);
     }
 
@@ -637,4 +641,7 @@ public sealed class ExternalAuthenticationServicesTests
         user.SetLogin("alice");
         return user;
     }
+
+    [GeneratedRegex(GeneratedLoginFactory.Pattern)]
+    private static partial Regex GeneratedLoginRegex();
 }

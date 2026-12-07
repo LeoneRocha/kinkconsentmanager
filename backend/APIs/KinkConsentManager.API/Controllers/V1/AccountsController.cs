@@ -89,7 +89,10 @@ public sealed class AccountsController : BaseApiController
             return unauthorized;
         }
 
-        ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider);
+        if (!ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider))
+        {
+            parsedProvider = ExternalIdentityProvider.None;
+        }
 
         var response = await _dispatcher.SendAsync(
             new LinkExternalLoginCommand(userKinkId, parsedProvider, request),
@@ -121,7 +124,10 @@ public sealed class AccountsController : BaseApiController
             return unauthorized;
         }
 
-        ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider);
+        if (!ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider))
+        {
+            parsedProvider = ExternalIdentityProvider.None;
+        }
 
         var response = await _dispatcher.SendAsync(
             new UnlinkExternalLoginCommand(userKinkId, parsedProvider, request?.RefreshToken),
@@ -190,10 +196,10 @@ public sealed class AccountsController : BaseApiController
         return StatusCode(response.StatusCode, response);
     }
 
-    private IActionResult? TryGetAuthenticatedUserId(out long userKinkId) =>
+    private UnauthorizedObjectResult? TryGetAuthenticatedUserId(out long userKinkId) =>
         TryGetAuthenticatedUserId<bool>(out userKinkId);
 
-    private IActionResult? TryGetAuthenticatedUserId<T>(out long userKinkId)
+    private UnauthorizedObjectResult? TryGetAuthenticatedUserId<T>(out long userKinkId)
     {
         var parsed = UserClaimsHelper.TryGetUserId(User);
         if (parsed is null or <= 0)

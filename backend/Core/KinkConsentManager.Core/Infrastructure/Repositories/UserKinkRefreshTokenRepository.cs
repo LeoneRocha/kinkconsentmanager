@@ -35,8 +35,7 @@ public sealed class UserKinkRefreshTokenRepository
         // Mutações posteriores usam UpdateAsync (_dbSet.Update).
         return _dbSet
             .AsNoTrackingWithIdentityResolution()
-            .Include(t => t.UserKink)
-                .ThenInclude(u => u.ExternalLogins)
+            .Include(t => t.UserKink.ExternalLogins)
             .FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
     }
 

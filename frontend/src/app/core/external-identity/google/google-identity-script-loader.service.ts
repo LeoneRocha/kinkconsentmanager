@@ -25,12 +25,10 @@ export class GoogleIdentityScriptLoader {
       return Promise.resolve(existing);
     }
 
-    if (!this.loading) {
-      this.loading = this.injectScript().catch((error: unknown) => {
-        this.loading = null;
-        throw error;
-      });
-    }
+    this.loading ??= this.injectScript().catch((error: unknown) => {
+      this.loading = null;
+      throw error;
+    });
 
     return this.loading;
   }

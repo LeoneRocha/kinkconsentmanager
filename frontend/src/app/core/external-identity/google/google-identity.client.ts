@@ -37,6 +37,15 @@ const CONTEXT: Readonly<Record<ExternalSignInMode, GoogleIdConfiguration['contex
   reauth: 'use',
 };
 
+/** Remove barras finais sem regex para evitar backtracking superlinear. */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '/') {
+    end--;
+  }
+  return end === value.length ? value : value.slice(0, end);
+}
+
 /** Converte a cultura da UI no locale aceito pelo botão do Google. */
 export function toGoogleLocale(locale: string): string {
   if (locale.startsWith('pt')) {
@@ -58,9 +67,9 @@ export class GoogleIdentityClient implements ExternalIdentityClient {
 
   private readonly enabled = inject(GOOGLE_IDENTITY_ENABLED) === true;
   private readonly clientId = (inject(GOOGLE_IDENTITY_CLIENT_ID) ?? '').trim();
-  private readonly apiBaseUrl = (inject(API_BASE_URL, { optional: true }) ?? '')
-    .trim()
-    .replace(/\/+$/, '');
+  private readonly apiBaseUrl = trimTrailingSlashes(
+    (inject(API_BASE_URL, { optional: true }) ?? '').trim(),
+  );
   private readonly scriptLoader = inject(GoogleIdentityScriptLoader);
   private readonly document = inject(DOCUMENT);
 

@@ -11,6 +11,105 @@ using SmartCoreHub.Core.SDK.Domain.Interfaces;
 namespace KinkConsentManager.Core.Service.Services;
 
 /// <summary>
+/// Dependências de persistência compartilhadas por <see cref="ExternalAuthenticationService"/> e <see cref="ExternalLoginAccountService"/>.
+/// </summary>
+public sealed class ExternalAuthenticationPersistenceDependencies
+{
+    /// <summary>
+    /// Inicializa uma nova instância de <see cref="ExternalAuthenticationPersistenceDependencies"/>.
+    /// </summary>
+    public ExternalAuthenticationPersistenceDependencies(
+        IUserKinkRepository userKinkRepository,
+        IUserKinkExternalLoginRepository externalLoginRepository,
+        IUserKinkRefreshTokenRepository refreshTokenRepository,
+        IExecutionStrategyTransactionExecutor transactionExecutor)
+    {
+        UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
+        ExternalLoginRepository = externalLoginRepository ?? throw new ArgumentNullException(nameof(externalLoginRepository));
+        RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
+        TransactionExecutor = transactionExecutor ?? throw new ArgumentNullException(nameof(transactionExecutor));
+    }
+
+    /// <summary>Repositório de usuários.</summary>
+    public IUserKinkRepository UserKinkRepository { get; }
+
+    /// <summary>Repositório de vínculos externos.</summary>
+    public IUserKinkExternalLoginRepository ExternalLoginRepository { get; }
+
+    /// <summary>Repositório de refresh tokens.</summary>
+    public IUserKinkRefreshTokenRepository RefreshTokenRepository { get; }
+
+    /// <summary>Executor de transações compatível com <c>EnableRetryOnFailure</c>.</summary>
+    public IExecutionStrategyTransactionExecutor TransactionExecutor { get; }
+}
+
+/// <summary>
+/// Dependências de segurança e sessão compartilhadas por <see cref="ExternalAuthenticationService"/> e <see cref="ExternalLoginAccountService"/>.
+/// </summary>
+public sealed class ExternalAuthenticationSecurityDependencies
+{
+    /// <summary>
+    /// Inicializa uma nova instância de <see cref="ExternalAuthenticationSecurityDependencies"/>.
+    /// </summary>
+    public ExternalAuthenticationSecurityDependencies(
+        IExternalIdentityService externalIdentityService,
+        IUserSessionIssuer sessionIssuer,
+        IJwtTokenService jwtTokenService)
+    {
+        ExternalIdentityService = externalIdentityService ?? throw new ArgumentNullException(nameof(externalIdentityService));
+        SessionIssuer = sessionIssuer ?? throw new ArgumentNullException(nameof(sessionIssuer));
+        JwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
+    }
+
+    /// <summary>Facade de validação de ID tokens externos.</summary>
+    public IExternalIdentityService ExternalIdentityService { get; }
+
+    /// <summary>Emissor de sessão.</summary>
+    public IUserSessionIssuer SessionIssuer { get; }
+
+    /// <summary>Serviço JWT (hash do refresh token da sessão atual).</summary>
+    public IJwtTokenService JwtTokenService { get; }
+}
+
+/// <summary>
+/// Dependências de validação e localização compartilhadas por <see cref="ExternalAuthenticationService"/> e <see cref="ExternalLoginAccountService"/>.
+/// </summary>
+public sealed class ExternalAuthenticationValidationDependencies
+{
+    /// <summary>
+    /// Inicializa uma nova instância de <see cref="ExternalAuthenticationValidationDependencies"/>.
+    /// </summary>
+    public ExternalAuthenticationValidationDependencies(
+        IValidator<ExternalLoginRequestDto> externalLoginValidator,
+        IValidator<LinkExternalLoginRequestDto> linkValidator,
+        IValidator<ChangeLoginRequestDto> changeLoginValidator,
+        IValidationMessageService validationMessages,
+        IErrorGetLocalizationService errorLocalizationService)
+    {
+        ExternalLoginValidator = externalLoginValidator ?? throw new ArgumentNullException(nameof(externalLoginValidator));
+        LinkValidator = linkValidator ?? throw new ArgumentNullException(nameof(linkValidator));
+        ChangeLoginValidator = changeLoginValidator ?? throw new ArgumentNullException(nameof(changeLoginValidator));
+        ValidationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
+        ErrorLocalizationService = errorLocalizationService ?? throw new ArgumentNullException(nameof(errorLocalizationService));
+    }
+
+    /// <summary>Validador do login externo.</summary>
+    public IValidator<ExternalLoginRequestDto> ExternalLoginValidator { get; }
+
+    /// <summary>Validador do vínculo externo.</summary>
+    public IValidator<LinkExternalLoginRequestDto> LinkValidator { get; }
+
+    /// <summary>Validador da troca de login.</summary>
+    public IValidator<ChangeLoginRequestDto> ChangeLoginValidator { get; }
+
+    /// <summary>Mensagens localizadas.</summary>
+    public IValidationMessageService ValidationMessages { get; }
+
+    /// <summary>Localização de erros do SDK.</summary>
+    public IErrorGetLocalizationService ErrorLocalizationService { get; }
+}
+
+/// <summary>
 /// Dependências compartilhadas por <see cref="ExternalAuthenticationService"/> e <see cref="ExternalLoginAccountService"/>.
 /// </summary>
 public sealed class ExternalAuthenticationDependencies
@@ -19,31 +118,26 @@ public sealed class ExternalAuthenticationDependencies
     /// Inicializa uma nova instância de <see cref="ExternalAuthenticationDependencies"/>.
     /// </summary>
     public ExternalAuthenticationDependencies(
-        IExternalIdentityService externalIdentityService,
-        IUserKinkRepository userKinkRepository,
-        IUserKinkExternalLoginRepository externalLoginRepository,
-        IUserKinkRefreshTokenRepository refreshTokenRepository,
-        IExecutionStrategyTransactionExecutor transactionExecutor,
-        IUserSessionIssuer sessionIssuer,
-        IJwtTokenService jwtTokenService,
-        IValidator<ExternalLoginRequestDto> externalLoginValidator,
-        IValidator<LinkExternalLoginRequestDto> linkValidator,
-        IValidator<ChangeLoginRequestDto> changeLoginValidator,
-        IValidationMessageService validationMessages,
-        IErrorGetLocalizationService errorLocalizationService)
+        ExternalAuthenticationPersistenceDependencies persistence,
+        ExternalAuthenticationSecurityDependencies security,
+        ExternalAuthenticationValidationDependencies validation)
     {
-        ExternalIdentityService = externalIdentityService ?? throw new ArgumentNullException(nameof(externalIdentityService));
-        UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
-        ExternalLoginRepository = externalLoginRepository ?? throw new ArgumentNullException(nameof(externalLoginRepository));
-        RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
-        TransactionExecutor = transactionExecutor ?? throw new ArgumentNullException(nameof(transactionExecutor));
-        SessionIssuer = sessionIssuer ?? throw new ArgumentNullException(nameof(sessionIssuer));
-        JwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
-        ExternalLoginValidator = externalLoginValidator ?? throw new ArgumentNullException(nameof(externalLoginValidator));
-        LinkValidator = linkValidator ?? throw new ArgumentNullException(nameof(linkValidator));
-        ChangeLoginValidator = changeLoginValidator ?? throw new ArgumentNullException(nameof(changeLoginValidator));
-        ValidationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
-        ErrorLocalizationService = errorLocalizationService ?? throw new ArgumentNullException(nameof(errorLocalizationService));
+        ArgumentNullException.ThrowIfNull(persistence);
+        ArgumentNullException.ThrowIfNull(security);
+        ArgumentNullException.ThrowIfNull(validation);
+
+        ExternalIdentityService = security.ExternalIdentityService;
+        UserKinkRepository = persistence.UserKinkRepository;
+        ExternalLoginRepository = persistence.ExternalLoginRepository;
+        RefreshTokenRepository = persistence.RefreshTokenRepository;
+        TransactionExecutor = persistence.TransactionExecutor;
+        SessionIssuer = security.SessionIssuer;
+        JwtTokenService = security.JwtTokenService;
+        ExternalLoginValidator = validation.ExternalLoginValidator;
+        LinkValidator = validation.LinkValidator;
+        ChangeLoginValidator = validation.ChangeLoginValidator;
+        ValidationMessages = validation.ValidationMessages;
+        ErrorLocalizationService = validation.ErrorLocalizationService;
     }
 
     /// <summary>Facade de validação de ID tokens externos.</summary>

@@ -30,6 +30,13 @@ import {
   AuthResendActivationFormComponent,
 } from '../../components';
 
+const EXTERNAL_REDIRECT_ERROR_KEYS: Readonly<Record<string, string>> = {
+  account_inactive: 'authExternalAccountInactive',
+  too_many_attempts: 'authExternalTooManyAttempts',
+  not_supported: 'authExternalNotSupported',
+  provider_unavailable: 'authExternalUnavailable',
+};
+
 /**
  * Página dedicada de login (`/signin`), sem Painel Inicial nem Ferramentas.
  */
@@ -101,20 +108,15 @@ export class SigninPageComponent implements OnInit {
     );
 
     if (extError) {
-      const errorKey =
-        extError === 'account_inactive'
-          ? 'authExternalAccountInactive'
-          : extError === 'too_many_attempts'
-            ? 'authExternalTooManyAttempts'
-            : extError === 'not_supported'
-              ? 'authExternalNotSupported'
-              : extError === 'provider_unavailable'
-                ? 'authExternalUnavailable'
-                : 'authExternalError';
+      const errorKey = EXTERNAL_REDIRECT_ERROR_KEYS[extError] ?? 'authExternalError';
       this.feedback.error(this.i18n.translateUi(errorKey));
       return;
     }
 
+    this.exchangeExternalRedirectCode(extCode);
+  }
+
+  private exchangeExternalRedirectCode(extCode: string): void {
     this.authService
       .exchangeExternalRedirectCode(extCode)
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
