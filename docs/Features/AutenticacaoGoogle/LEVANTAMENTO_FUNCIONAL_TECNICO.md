@@ -63,7 +63,7 @@ flowchart TD
   adapter["GoogleIdTokenAdapter"]
   lookup{"ExternalLogin existe?"}
   existing["Sessão da conta vinculada"]
-  create["Cria UserKink ativo + login user_xxxxxxxx"]
+  create["Cria UserKink ativo + login name_<yyyyMMddHHmm><6-dígitos>"]
   session["JWT + refresh token do KCM"]
 
   signin --> gis
@@ -431,7 +431,7 @@ Recursos: `Infrastructure/Localization/Resources/AuthMessages{,.pt-BR,.es-ES}.re
 
 - Abstração `ExternalIdentityClient` (um por provedor) registrada via `InjectionToken` multi; nesta entrega apenas `GoogleIdentityClient` (GIS).
 - Componente standalone `external-sign-in-button` que recebe o provedor e delega ao client correspondente.
-- Callback recebe o `id_token` → `AuthService.loginWithExternalProvider('google', idToken)` → `persistSessionState` → mesmo pós-login do `handleLogin`.
+- Modo padrão **Mesma aba (`ux_mode: 'redirect'`)**: GIS envia POST `credential` para `POST /api/v1/auth/external/{provider}/callback` → backend redireciona para `{FrontendPublicBaseUrl}/signin#ext_code=...` → frontend troca o código de uso único via `POST /api/v1/auth/external/exchange` (`ExchangeExternalRedirectCode`) → `persistSessionState` → mesmo pós-login do `handleLogin`. Um menu dropdown ao lado do botão permite alternar para **Janela popup (`ux_mode: 'popup'`)**, onde o callback GIS entrega o `id_token` diretamente para `AuthService.loginWithExternalProvider`.
 - `isNewAccount = true` → snackbar com o login gerado e link para `/profile`.
 
 ### 11.2 Perfil
@@ -476,7 +476,7 @@ Passo 3: publicar o SDK, atualizar `SmartCoreHub.Core.SDK` em `backend/Directory
 
 | ID | Critério |
 | :--- | :--- |
-| CA-01 | Primeiro login Google cria conta ativa, sem `EmailHash`/`PasswordHash`, com login `user_xxxxxxxx`, e entra no dashboard. |
+| CA-01 | Primeiro login Google cria conta ativa, sem `EmailHash`/`PasswordHash`, com login `name_<yyyyMMddHHmm><6-dígitos>` (ex.: `name_202612070508492173`), e entra no dashboard. |
 | CA-02 | Segundo login com a mesma conta Google entra na mesma conta (sem duplicar). |
 | CA-03 | Banco contém apenas `Provider` (smallint `1`) + `ProviderSubject`; nenhuma coluna/tabela/log contém e-mail ou nome do Google. |
 | CA-04 | Token com `aud` de outro client, expirado ou adulterado → 401; provedor `microsoft` (não habilitado) → 404. |

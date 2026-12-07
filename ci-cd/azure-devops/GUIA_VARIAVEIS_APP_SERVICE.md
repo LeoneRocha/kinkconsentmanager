@@ -88,9 +88,9 @@ Estas variáveis **precisam** ser definidas no App Service para a API subir, con
 | `ConnectionStrings:DefaultConnection` | `ConnectionStrings__DefaultConnection` | `ConnectionStrings__DefaultConnection` | `Host=aws-0-sa-east-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<PROJECT_REF>;Password=<SENHA_FORTE_SUPABASE>;SSL Mode=Require;Trust Server Certificate=true` | Sim | String de conexão PostgreSQL/Supabase. Pode ser informada aqui ou na aba *Connection strings* com o nome `DefaultConnection`. |
 | `TokenConfigurations:Secret` | `TokenConfigurations__Secret` | `TokenConfigurations__Secret` | `<CHAVE_ALEATORIA_BASE64_COM_NO_MINIMO_64_BYTES>` | Sim | Segredo simétrico HS512 para assinatura JWT (**mínimo 64 bytes**; a API falha no startup se estiver ausente ou menor). |
 | `SecuritySettings:AesGcmSettings:Key` | `SecuritySettings__AesGcmSettings__Key` | `SecuritySettings__AesGcmSettings__Key` | `<CHAVE_AES256_32_BYTES_EM_BASE64>` | Sim* | Chave AES-256-GCM usada pelo `SmartCoreHub.Core.SDK` para criptografar `AnswersJson`. *Obrigatória quando `EnableCryptography=true` (padrão).* |
-| `Cors:AllowedOrigins:0` | `Cors__AllowedOrigins__0` | `Cors__AllowedOrigins__0` | `https://app.seudominio.com` | Sim | Origem principal do frontend Angular em produção autorizada no CORS (sobrescreve `http://localhost:4200`). Se publicar no Azure Static Web Apps (`kinkconsentmanagerui`), informe a URL `https://<host>.azurestaticapps.net` ou o domínio customizado. |
-| `Cors:AllowedOrigins:1` | `Cors__AllowedOrigins__1` | `Cors__AllowedOrigins__1` | `https://www.seudominio.com` | Não | Origem adicional opcional no CORS (adicione `:2`/`__2`, `:3`/`__3`, etc. conforme necessário — ex.: manter o domínio `.azurestaticapps.net` junto ao domínio customizado). |
-| `ApplicationUrls:FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `https://app.seudominio.com` | Sim | URL pública HTTPS do frontend (sem barra final) usada para montar o link de ativação (`{base}{FrontendActivationPath}?token=...`) e o `UrlLogin` (`{base}/signin`). Sobrescreve `http://localhost:4200`; sem ela nenhum e-mail é despachado. |
+| `Cors:AllowedOrigins:0` | `Cors__AllowedOrigins__0` | `Cors__AllowedOrigins__0` | `https://kinkconsentmanager.com` | Sim | Origem principal do frontend Angular em produção autorizada no CORS (sobrescreve `http://localhost:4200`). Cadastre o domínio principal (`https://kinkconsentmanager.com`) e adicione origens extras em `:1` / `:2`. |
+| `Cors:AllowedOrigins:1` | `Cors__AllowedOrigins__1` | `Cors__AllowedOrigins__1` | `https://www.kinkconsentmanager.com` | Não | Origem adicional opcional no CORS (adicione `:2`/`__2`, `:3`/`__3`, etc. conforme necessário — ex.: `https://witty-stone-02b80c910.6.azurestaticapps.net`). |
+| `ApplicationUrls:FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `https://kinkconsentmanager.com` | Sim | URL pública HTTPS do frontend (sem barra final) usada para montar o link de ativação (`{base}{FrontendActivationPath}?token=...`), o `UrlLogin` (`{base}/signin`) nos e-mails e o redirecionamento pós-login social (`{base}/signin#ext_code=...`). Sobrescreve `http://localhost:4200`; sem ela nenhum e-mail é despachado. |
 | `SmartCoreHub:NotificationDispatch:ServiceEndpointUrl` | `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` | `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` | `https://notifications.seudominio.com` | Sim (e-mail) | URL absoluta do endpoint (`ServiceEndpointUrl`) da API de despacho de notificações do SmartCoreHub. Sem `ServiceEndpointUrl` + `ApiKey`, a API usa `NullNotificationDispatchClient` e nenhum e-mail é enviado (ver §4.6.1). |
 | `SmartCoreHub:NotificationDispatch:ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `SmartCoreHub__NotificationDispatch__ApiKey` | `<API_KEY_DO_SMARTCOREHUB>` | Sim (e-mail) | **Segredo.** API Key enviada pelo SDK no header `X-Auth-Token` (exige escopo de notificações `read+write` na aplicação no SmartCoreHub; prefira Key Vault Reference, ver §5.2). |
 
@@ -198,7 +198,7 @@ O cadastro cria a conta **inativa** e enfileira o e-mail de ativação (`kcm_Use
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo | Obrigatória | Descrição |
 | --- | --- | --- | --- | --- | --- |
-| `ApplicationUrls:FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `https://app.seudominio.com` | Sim (produção) | URL pública do frontend (sem barra final) — ex.: URL do App Service, do Azure Static Web Apps (`kinkconsentmanagerui`) ou domínio customizado (`https://kinkconsentmanager.com`). Base do link de ativação (`{base}{FrontendActivationPath}?token=...`) e do `UrlLogin` (`{base}/signin`) enviado no e-mail de recuperação. Sem ela, nenhum e-mail é enviado. |
+| `ApplicationUrls:FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `ApplicationUrls__FrontendPublicBaseUrl` | `https://kinkconsentmanager.com` | Sim (produção) | URL pública do frontend (sem barra final) — domínio principal `https://kinkconsentmanager.com` (ou URL do Static Web Apps / App Service). Base do link de ativação (`{base}{FrontendActivationPath}?token=...`), do `UrlLogin` (`{base}/signin`) e do retorno do callback Google em modo redirect (`{base}/signin#ext_code=...`). Sem ela, nenhum e-mail é enviado. |
 | `AccountActivation:LinkExpirationHours` | `AccountActivation__LinkExpirationHours` | `AccountActivation__LinkExpirationHours` | `24` | Não | Validade do link de ativação, em horas (o template recebe `ExpiryLabel` formatado em minutos/horas/dias, ex.: `1 dia`, e `ExpiryMinutes` = horas × 60). |
 | `AccountActivation:FrontendActivationPath` | `AccountActivation__FrontendActivationPath` | `AccountActivation__FrontendActivationPath` | `/auth/activate` | Não | Rota do frontend que recebe `?token=` e chama `POST /api/v1/auth/activate`. |
 | `AccountActivation:TemplateKey` | `AccountActivation__TemplateKey` | `AccountActivation__TemplateKey` | `kcm_UserRegisteredWelcome` | Não | TemplateKey do e-mail de ativação (variáveis: `AppName`, `UserName`, `ActivationUrl`, `ExpiryLabel`, `ExpiryMinutes`). |
@@ -238,6 +238,9 @@ Implementada via `SmartCoreHub.Core.SDK` (≥ `20261207.303.0`) com arquitetura 
 > **Importante:**
 > - **Validação na inicialização (`ValidateOnStart`):** quando `Enabled=true`, a API valida no boot que `MetadataAddress` é HTTPS válido, `ClockSkew >= 0`, `MaxTokenLength > 0` e `SubjectClaimType` não é vazio.
 > - **Rede de saída obrigatória:** o App Service precisa de HTTPS de saída para `accounts.google.com` (`.well-known/openid-configuration`) e `www.googleapis.com` (`oauth2/v3/certs`). Sem saída HTTPS, os endpoints externos retornam `503`.
+> - **Origens e URIs de redirecionamento no Google Cloud Console:**
+>   - **Origens JavaScript autorizadas:** `https://kinkconsentmanager.com`, `https://www.kinkconsentmanager.com`, `https://witty-stone-02b80c910.6.azurestaticapps.net` *(e `http://localhost:4200` + `http://localhost` no client local)*.
+>   - **URIs de redirecionamento autorizados (`ux_mode: 'redirect'`, padrão da UI):** `https://<HOST_DA_API>/api/v1/auth/external/google/callback` — ex.: `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net/api/v1/auth/external/google/callback` *(ou `...brazilsouth-01...` conforme a região ativa do App Service)* e `https://localhost:64589/api/v1/auth/external/google/callback` no client local.
 > - **Por padrão vem desabilitado (`Enabled=false`):** com `Enabled=false` ou `ClientIds` vazio, `POST /api/v1/auth/external/google` retorna `404` sem afetar o login tradicional.
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
@@ -305,7 +308,9 @@ az webapp config appsettings set \
     TokenConfigurations__Secret="<SEGREDO_JWT_BASE64_MIN_64_BYTES>" \
     SecuritySettings__CryptoType="AesGcm" \
     SecuritySettings__AesGcmSettings__Key="<CHAVE_AES256_BASE64_32_BYTES>" \
-    ApplicationUrls__FrontendPublicBaseUrl="https://app.seudominio.com" \
+    Cors__AllowedOrigins__0="https://kinkconsentmanager.com" \
+    Cors__AllowedOrigins__1="https://www.kinkconsentmanager.com" \
+    ApplicationUrls__FrontendPublicBaseUrl="https://kinkconsentmanager.com" \
     AccountActivation__LinkExpirationHours="24" \
     AccountActivation__FrontendActivationPath="/auth/activate" \
     AccountActivation__TemplateKey="kcm_UserRegisteredWelcome" \
@@ -343,7 +348,6 @@ az webapp config appsettings set \
     PerformanceTuning__RateLimiting__WindowSeconds="60" \
     PerformanceTuning__PostgreSqlPooling__MinimumPoolSize="0" \
     PerformanceTuning__PostgreSqlPooling__MaximumPoolSize="10" \
-    Cors__AllowedOrigins__0="https://app.seudominio.com" \
     DataProtection__KeysPath="/home/data-protection-keys" \
     DataProtection__ApplicationName="KinkConsentManager" \
     Serilog__WriteTo__1__Args__path="/home/LogFiles/KinkConsentManagerAPI_logs.txt" \
@@ -373,7 +377,7 @@ az webapp config appsettings set \
 
 1. **Log Stream sem exceção de startup:** confirme em **Monitoring → Log stream** que não há erro `TokenConfigurations:Secret is missing` nem `SecuritySettings:AesGcmSettings:Key is missing`.
 2. **Conexão com Supabase:** verifique no log a mensagem `[Startup][Database] Database initialization completed successfully on attempt 1/3` (quando `Database__SkipInitialization=false`), as fases `[Startup][KinkConsentManager.API]` com tempos em ms, `Environment: Production` e ausência de `[FTL]`. Se aparecer `Continuing host startup in degraded mode`, o banco estava indisponível: acompanhe `[AutoRecovery][Database]` e confirme `GET /health` → `200` e `GET /ready` → `503` até a recuperação (depois `200` com `{"status":"ready"}`).
-3. **CORS ativo:** abra o frontend em `https://app.seudominio.com`, faça login e valide no DevTools que as chamadas `POST /api/v1/auth/login` e `PUT /api/v1/checklists/current` retornam `200 OK` sem bloqueio de CORS.
+3. **CORS ativo:** abra o frontend em `https://kinkconsentmanager.com`, faça login e valide no DevTools que as chamadas `POST /api/v1/auth/login` e `PUT /api/v1/checklists/current` retornam `200 OK` sem bloqueio de CORS.
 4. **Privacidade em repouso:** após salvar um checklist, consulte a tabela `kink_consent."UserKinkCheclists"` no Supabase e confirme que a coluna `AnswersJson` contém apenas uma string Base64 opaca (`"<base64>"`), sem respostas em texto claro.
 5. **Cache de share público:** com `ChecklistSharing__Cache__Enabled=true`, a primeira chamada a `GET` do checklist compartilhado popula o cache Memory; após revoke/regenerate/upsert, a chave `checklist:share:{token}` deve ser invalidada (TTL padrão: `ChecklistSharing__Cache__ExpirationMinutes`).
 6. **Ativação de conta e despacho de e-mail:** confirme que os templates `kcm_UserRegisteredWelcome`, `kcm_UserPasswordRecovery` e `kcm_PasswordChangedConfirmation` estão ativos no SmartCoreHub e que a `ApiKey` possui escopo de notificações `read+write`. Teste `POST /api/v1/auth/register` (`201`, conta `IsActive=false`, e-mail recebido com link `{FrontendPublicBaseUrl}/auth/activate?token=...`) → `POST /api/v1/auth/activate` → login; verifique no Log Stream que não há avisos `ApplicationUrls:FrontendPublicBaseUrl is not configured` ou `Account e-mail dispatch (...) was not accepted`.

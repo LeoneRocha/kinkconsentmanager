@@ -172,7 +172,7 @@ Adicione ou ajuste no Variable Group `kinkconsentmanager-ci-vars`:
 - `azureBackendWebAppType` = `webApp` *(já é default — Windows)*
 - `azureBackendWebAppUrl` = `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net` *(já é default)*
 - `kcmGoogleEnabled` = `'true'` *(opcional — habilita o botão Google na UI junto a `kcmGoogleClientId`)*
-- `kcmGoogleClientId` = `<ID>.apps.googleusercontent.com` *(opcional — preencha quando habilitar "Entrar com Google" no frontend e configure o mesmo valor no App Service da API conforme [GUIA_VARIAVEIS_APP_SERVICE.md](./GUIA_VARIAVEIS_APP_SERVICE.md) §4.6.3)*
+- `kcmGoogleClientId` = `<ID>.apps.googleusercontent.com` *(opcional — preencha quando habilitar "Entrar com Google" no frontend; configure o mesmo valor no App Service da API e cadastre no Google Cloud Console a origem `https://kinkconsentmanager.com` e a Redirect URI `https://<HOST_DA_API>/api/v1/auth/external/google/callback`, conforme [GUIA_VARIAVEIS_APP_SERVICE.md](./GUIA_VARIAVEIS_APP_SERVICE.md) §4.6.3)*
 
 ### Receita C — Ativar Qualidade e Segurança (SonarCloud Frontend + Backend & Snyk)
 Adicione ou ajuste no Variable Group `kinkconsentmanager-ci-vars`:
@@ -211,4 +211,4 @@ Para publicar a SPA no **Azure Static Web Apps** (Resource Group `kinkconsentman
 - `azureStaticWebAppUrl` = `https://<SEU-HOST>.azurestaticapps.net` *(opcional — usado se `enableFrontendPostDeploySmokeTest=true`)*
 - `requireCdApproval` = `true` *(ou `false` para deploy automático após o CI)*
 
-> **Atenção (GitHub Actions automático vs. Azure DevOps):** ao criar o Static Web App com fonte GitHub, o Azure gera um workflow `.github/workflows/azure-static-web-apps-*.yml` na branch `main`. Se quiser centralizar o deploy **somente** no Azure DevOps, desative/remova esse workflow no GitHub para evitar implantações duplicadas em paralelo. Além disso, inclua a URL do Static Web App (e eventual domínio customizado) em `Cors__AllowedOrigins__*` e `ApplicationUrls__FrontendPublicBaseUrl` no App Service da API Backend (veja [GUIA_VARIAVEIS_APP_SERVICE.md](./GUIA_VARIAVEIS_APP_SERVICE.md)).
+> **Atenção (GitHub Actions automático vs. Azure DevOps):** ao criar o Static Web App com fonte GitHub, o Azure gera um workflow `.github/workflows/azure-static-web-apps-*.yml` na branch `main`. Se quiser centralizar o deploy **somente** no Azure DevOps, desative/remova esse workflow no GitHub para evitar implantações duplicadas em paralelo. Além disso, mantenha `https://kinkconsentmanager.com` (e a URL do Static Web App) em `Cors__AllowedOrigins__*` e `ApplicationUrls__FrontendPublicBaseUrl` no App Service da API Backend, e cadastre o domínio e o callback `/api/v1/auth/external/google/callback` no Google Cloud Console (veja [GUIA_VARIAVEIS_APP_SERVICE.md](./GUIA_VARIAVEIS_APP_SERVICE.md)).

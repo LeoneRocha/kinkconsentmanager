@@ -48,13 +48,16 @@ Seguir [GUIA_CONFIGURACAO_GOOGLE_OIDC.md](./GUIA_CONFIGURACAO_GOOGLE_OIDC.md). P
 
 | Origem | Uso |
 | :--- | :--- |
-| `https://<nome>.azurestaticapps.net` | Hostname padrão da Static Web App `witty-stone-02b80c910` (conferir o valor exato em *Static Web App → Overview → URL*) |
-| `https://<domínio-customizado>` | Se houver domínio customizado |
+| `https://kinkconsentmanager.com` | Domínio customizado principal em produção |
+| `https://www.kinkconsentmanager.com` | Subdomínio `www` em produção |
+| `https://witty-stone-02b80c910.6.azurestaticapps.net` | Hostname padrão da Static Web App `kinkconsentmanagerui` (conferir o valor exato em *Static Web App → Overview → URL*) |
 | `https://kinkconsentmanagerapp.azurewebsites.net` | Somente se o frontend também for publicado no Web App (seção 4) |
 | `http://localhost:4200` e `http://localhost` | Desenvolvimento |
 
 - Ambientes de *preview* de PR da Static Web App (`https://<nome>-<n>.<região>.azurestaticapps.net`) têm hostname próprio; o Google **não** aceita curinga. Ou se registra cada origem de preview, ou se aceita que o botão Google não funcione em previews.
-- **Authorized redirect URIs**: não usados (fluxo popup/FedCM com `id_token`).
+- **Authorized redirect URIs** *(obrigatórias para o modo padrão na mesma aba `ux_mode: 'redirect'`)*:
+  - **Produção:** `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net/api/v1/auth/external/google/callback` *(ou o host ativo da API em Azure / domínio customizado)*
+  - **Desenvolvimento local:** `https://localhost:64589/api/v1/auth/external/google/callback`
 - O **mesmo** Client ID vai para o frontend (`KCM_GOOGLE_CLIENT_ID`) e para o backend (`...Google__ClientIds__0`). Ele é público; não é segredo.
 
 ---
@@ -111,7 +114,7 @@ Na Static Web App, **`nginx.conf` não é aplicado**; os cabeçalhos vêm de `gl
 | :--- | :--- |
 | `Cross-Origin-Opener-Policy` | Se for definido, **obrigatoriamente** `same-origin-allow-popups`. `same-origin` quebra o popup do Google. |
 | `Content-Security-Policy` | Precisa liberar `accounts.google.com/gsi/client` (script), `/gsi/` (frame/connect) e `/gsi/style` (style). Diferente do nginx (mesma origem), aqui o frontend chama a API em **outra origem** — incluir a URL do backend em `connect-src`. |
-| `Referrer-Policy` | `no-referrer` (atual) pode fazer o GIS rejeitar a origem ("origin is not allowed for the given client ID"). Se ocorrer, usar `strict-origin-when-cross-origin`. Validar no smoke test. |
+| `Referrer-Policy` | `frontend/src/index.html` e `staticwebapp.config.json` já configurados com `strict-origin-when-cross-origin` (evita `no-referrer`, que pode fazer o GIS rejeitar a origem). |
 | `Cross-Origin-Resource-Policy` | Não é necessário na Static Web App. |
 
 > Testar a CSP primeiro como `Content-Security-Policy-Report-Only` em um ambiente de preview. Uma CSP errada quebra o app inteiro, não só o Google.
@@ -147,8 +150,9 @@ App Service: `kinkconsentmanagerappapi` (`https://kinkconsentmanagerappapi-b7eae
 
 | App setting | Valor |
 | :--- | :--- |
-| `Cors__AllowedOrigins__0` | `https://<nome>.azurestaticapps.net` |
-| `Cors__AllowedOrigins__1` | `https://<domínio-customizado>` (se houver) |
+| `Cors__AllowedOrigins__0` | `https://kinkconsentmanager.com` |
+| `Cors__AllowedOrigins__1` | `https://www.kinkconsentmanager.com` |
+| `Cors__AllowedOrigins__2` | `https://witty-stone-02b80c910.6.azurestaticapps.net` |
 
 > Arrays por App setting **substituem os índices** do `appsettings.json` (hoje só `localhost`). Listar explicitamente todas as origens de produção. Se o CORS da plataforma (*API → CORS* no portal) estiver ativo, ele tem precedência e precisa ter as mesmas origens — o recomendado é deixá-lo vazio e usar só o da aplicação.
 
@@ -188,7 +192,7 @@ Com VNet integration/NAT/firewall, liberar esses hosts. Falha de rede → respos
 
 | App setting | Observação |
 | :--- | :--- |
-| `ApplicationUrls__FrontendPublicBaseUrl` | URL pública do frontend (links de e-mail) — deve ser a da Static Web App |
+| `ApplicationUrls__FrontendPublicBaseUrl` | URL pública do frontend em produção (`https://kinkconsentmanager.com`, sem barra final) — base dos links de e-mail e do redirecionamento do callback Google (`/signin#ext_code=...`) |
 | `ASPNETCORE_ENVIRONMENT` | `Production` (ativa a lista restrita de forwarded headers) |
 | Connection string / JWT | Inalterados por esta feature |
 

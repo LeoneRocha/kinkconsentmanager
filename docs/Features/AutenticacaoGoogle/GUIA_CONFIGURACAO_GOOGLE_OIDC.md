@@ -54,18 +54,18 @@ flowchart LR
 
 | Item | Valor/observação |
 | :--- | :--- |
-| Fluxo | Google Identity Services (GIS) em **modo popup** → `id_token` → `POST api/v1/auth/external/google` |
-| Credencial necessária | **Somente o Client ID** (público). **Não** há client secret no fluxo de ID token — não crie, não armazene |
-| Redirect URI | **Não necessário** no modo popup |
+| Fluxo | Google Identity Services (GIS): padrão na mesma aba (`ux_mode: 'redirect'` → `POST api/v1/auth/external/google/callback` → `{FrontendPublicBaseUrl}/signin#ext_code=...` → `POST api/v1/auth/external/exchange`), com opção de **Janela popup** via dropdown ao lado do botão (`ux_mode: 'popup'` → `id_token` → `POST api/v1/auth/external/google`) |
+| Credencial necessária | **Somente o Client ID** (público). **Não** há client secret neste fluxo — não crie, não armazene |
+| Redirect URI | **Obrigatória** no modo padrão (`redirect`): cadastrar a URL de callback da API (`.../api/v1/auth/external/google/callback`) em **Authorized redirect URIs** *(no modo `popup`, opcional)* |
 | Escopos | Apenas os básicos `openid` (o GIS também inclui `email`/`profile` no token por padrão; o backend os descarta) |
-| Dado persistido | Somente `sub` (identificador imutável e nunca reutilizado da conta Google) |
+| Dado persistido | Somente `sub` (identificador imutável e nunca reutilizado da conta Google) + login gerado `name_<yyyyMMddHHmm><6-dígitos>` (ex.: `name_202612070508492173`) |
 
 ---
 
 ## 2. Pré-requisitos
 
 - Conta Google com permissão para criar projetos (ou papel **Owner/Editor** em um projeto existente) — preferir uma conta corporativa/de equipe, não pessoal.
-- Domínio de produção do frontend (ex.: `https://app.kinkconsentmanager.com`) e, se for exibir logo, domínio verificado no [Google Search Console](https://search.google.com/search-console).
+- Domínio de produção do frontend (`https://kinkconsentmanager.com` e `https://www.kinkconsentmanager.com`) e, se for exibir logo, domínio verificado no [Google Search Console](https://search.google.com/search-console).
 - URLs públicas da **Política de Privacidade** e dos **Termos de Uso** (exigidas para publicar em produção).
 - E-mail de suporte do **desenvolvedor/equipe** (aparece na tela de consentimento; não tem relação com e-mail de usuários).
 - Backend com GA-B2/GA-B3 implementados e frontend com GA-F1/GA-F2 (ou ambiente de homologação).
@@ -138,9 +138,17 @@ Menu: **Google Auth Platform → Clients → Create client**.
 | Desenvolvimento | `http://localhost` e `http://localhost:4200` (ambas são necessárias para o GIS em localhost) |
 | Container local com nginx | `http://localhost:8080` (ou a porta usada no `docker-compose`) |
 | Homologação | `https://<domínio-homologação>` |
-| Produção | `https://<domínio-produção>` (e `https://www.<domínio>` se servido também em `www`) |
+| Produção (domínio principal) | `https://kinkconsentmanager.com` e `https://www.kinkconsentmanager.com` |
+| Produção (Static Web Apps) | `https://witty-stone-02b80c910.6.azurestaticapps.net` |
 
-4. **Authorized redirect URIs:** deixe **vazio** (modo popup não usa redirect).
+4. **Authorized redirect URIs** *(obrigatórias para o modo padrão na mesma aba `ux_mode: 'redirect'`, onde o Google envia o POST de retorno para a API Backend)*:
+
+| Ambiente | URIs de redirecionamento autorizados (`POST callback` na API) |
+| :--- | :--- |
+| Desenvolvimento | `https://localhost:64589/api/v1/auth/external/google/callback` |
+| Produção (Azure App Service API) | `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net/api/v1/auth/external/google/callback` *(ou `...brazilsouth-01...` / domínio customizado da API, conforme a região e o host ativo)* |
+
+> **Atenção:** a **Authorized redirect URI** aponta sempre para o endpoint **`/api/v1/auth/external/google/callback` do Backend**, e **não** para `/signin` no Frontend. Após validar o `id_token` do Google, o próprio Backend redireciona o navegador para `{ApplicationUrls__FrontendPublicBaseUrl}/signin#ext_code=...` (em produção, `https://kinkconsentmanager.com/signin#ext_code=...`).
 5. **Create**.
 6. Copie o **Client ID** (formato `123456789012-abc...xyz.apps.googleusercontent.com`).
    - O diálogo também mostra um *client secret*: **não é usado** neste fluxo. Não o copie para nenhum arquivo, variável ou cofre do KCM.
@@ -229,8 +237,8 @@ Em desenvolvimento com `ng serve` (sem nginx) a CSP do nginx não se aplica; val
 
 1. Suba backend e frontend no ambiente configurado.
 2. Acesse `/signin` com uma conta listada em **Test users**.
-3. Clique em **Continuar com Google** → escolha a conta → o popup fecha.
-4. Esperado: entrada no dashboard + aviso com o login gerado (`user_xxxxxxxx`).
+3. Clique em **Fazer Login com o Google** → escolha a conta (o modo padrão **Mesma aba** redireciona para o Google e volta via API para `/signin#ext_code=...`; opcionalmente, na seta ao lado do botão, selecione **Janela popup** para testar também o popup).
+4. Esperado: entrada no dashboard + aviso com o login gerado (`name_<yyyyMMddHHmm><6-dígitos>`, ex.: `name_202612070508492173`).
 5. Banco: conferir que apenas `Provider = 1` e `ProviderSubject` foram gravados:
 
 ```sql
@@ -294,7 +302,7 @@ FROM kink_consent."UserKinks" ORDER BY "Id" DESC LIMIT 5;
 - [ ] Branding preenchido (nome, suporte, home, privacidade, termos, domínios autorizados)
 - [ ] Audience `External`; test users cadastrados
 - [ ] Nenhum escopo adicional em Data Access
-- [ ] OAuth Client **Web** criado; origens JavaScript corretas; sem redirect URI; client secret **não** utilizado
+- [ ] OAuth Client **Web** criado; origens JavaScript corretas (`https://kinkconsentmanager.com`, `www`, SWA / `localhost`); **Authorized redirect URIs** apontando para `/api/v1/auth/external/google/callback`; client secret **não** utilizado
 - [ ] Backend: `Enabled=true` + `ClientIds[0]` por ambiente; saída HTTPS para Google
 - [ ] Frontend: `externalIdentity.google.clientId` por ambiente (mesmo Client ID do backend)
 - [ ] nginx: CSP (`gsi/client`, `gsi/`, `gsi/style`) + COOP `same-origin-allow-popups`
