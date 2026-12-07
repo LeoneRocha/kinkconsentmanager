@@ -100,7 +100,7 @@ describe('GoogleIdentityClient', () => {
       expect.objectContaining({
         theme: 'filled_black',
         shape: 'rectangular',
-        logo_alignment: 'center',
+        logo_alignment: 'left',
         width: 320,
       }),
     );
