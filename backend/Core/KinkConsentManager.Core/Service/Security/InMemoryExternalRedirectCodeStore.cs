@@ -10,6 +10,9 @@ namespace KinkConsentManager.Core.Service.Security;
 /// Implementação em memória, thread-safe e de uso único de <see cref="IExternalRedirectCodeStore"/>
 /// com TTL curto (60 segundos) e limite máximo de entradas ativas.
 /// </summary>
+[Obsolete(
+    "Migrar para SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity.InMemoryExternalRedirectCodeStore<TSession> ao publicar a próxima versão do SDK.",
+    DiagnosticId = "KCMEXT003")]
 public sealed class InMemoryExternalRedirectCodeStore : IExternalRedirectCodeStore
 {
     private static readonly TimeSpan EntryTtl = TimeSpan.FromSeconds(60);

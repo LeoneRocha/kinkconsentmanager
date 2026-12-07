@@ -4,6 +4,9 @@ namespace KinkConsentManager.Core.Domain.Options;
 /// Configuração do esquema OpenID Connect da Microsoft (<c>Authentication:Microsoft</c>).
 /// Quando <c>ClientId</c> ou <c>ClientSecret</c> não estão preenchidos, o provedor permanece desabilitado sem quebrar o startup.
 /// </summary>
+[Obsolete(
+    "Migrar para SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity.MicrosoftOidcAuthenticationOptions ao publicar a próxima versão do SDK.",
+    DiagnosticId = "KCMEXT003")]
 public sealed class MicrosoftOidcAuthenticationOptions
 {
     /// <summary>Seção de configuração.</summary>

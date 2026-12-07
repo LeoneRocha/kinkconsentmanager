@@ -24,6 +24,9 @@ public static class RateLimitingExtensions
     /// </summary>
     /// <param name="services">Coleção de serviços.</param>
     /// <param name="configuration">Configuração da aplicação.</param>
+    [Obsolete(
+        "Migrar para SmartCoreHub.Core.SDK.Service.API.DI.Security.Extensions.ExternalAuthRateLimitingExtensions.AddSmartCoreHubExternalAuthRateLimiting ao publicar a próxima versão do SDK.",
+        DiagnosticId = "KCMEXT003")]
     public static IServiceCollection AddKcmRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);

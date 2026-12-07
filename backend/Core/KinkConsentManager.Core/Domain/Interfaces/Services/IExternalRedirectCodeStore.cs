@@ -6,6 +6,9 @@ namespace KinkConsentManager.Core.Domain.Interfaces.Services;
 /// Armazena temporariamente sessões emitidas pelo callback OIDC em modo redirect,
 /// associando-as a um código de uso único com TTL curto para troca segura via JSON.
 /// </summary>
+[Obsolete(
+    "Migrar para SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity.IExternalRedirectCodeStore<TSession> ao publicar a próxima versão do SDK.",
+    DiagnosticId = "KCMEXT003")]
 public interface IExternalRedirectCodeStore
 {
     /// <summary>

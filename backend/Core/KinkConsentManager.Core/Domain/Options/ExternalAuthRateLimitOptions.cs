@@ -3,6 +3,9 @@ namespace KinkConsentManager.Core.Domain.Options;
 /// <summary>
 /// Configuração da policy de rate limiting dos endpoints de identidade externa (seção <c>RateLimiting:ExternalAuth</c>).
 /// </summary>
+[Obsolete(
+    "Migrar para SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity.ExternalAuthRateLimitOptions ao publicar a próxima versão do SDK.",
+    DiagnosticId = "KCMEXT003")]
 public sealed class ExternalAuthRateLimitOptions
 {
     /// <summary>Nome da seção de configuração.</summary>

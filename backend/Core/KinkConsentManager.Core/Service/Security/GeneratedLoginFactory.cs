@@ -7,6 +7,9 @@ namespace KinkConsentManager.Core.Service.Security;
 /// usando timestamp Unix em segundos com incremento monotônico em caso de concorrência no mesmo segundo
 /// (ex.: <c>name_1796661747</c>).
 /// </summary>
+[Obsolete(
+    "Migrar para SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity.GeneratedLoginFactory ao publicar a próxima versão do SDK.",
+    DiagnosticId = "KCMEXT003")]
 public static class GeneratedLoginFactory
 {
     /// <summary>Prefixo dos logins gerados.</summary>

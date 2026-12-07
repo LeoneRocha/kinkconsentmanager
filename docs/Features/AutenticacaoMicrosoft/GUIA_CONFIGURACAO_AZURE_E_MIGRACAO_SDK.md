@@ -43,16 +43,22 @@ Destino: `C:\git\SmartCoreHub\backend\Core\SmartCoreHub.Core.SDK` (TFMs `net8.0`
 | `MicrosoftOidcDefaults` | `SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity` | `Authority`, `MetadataAddress`, `Apply`, `ValidateCommonIssuer` (`iss == https://login.microsoftonline.com/{tid}/v2.0`) |
 | `MicrosoftIdTokenAdapter` | `SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity` | Adapter OIDC Zero-PII herdando `OidcIdTokenAdapterBase` |
 | `ExternalIdentityBuilder.AddMicrosoft(...)` | `SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity` | Registro fluente no DI |
+| `MicrosoftOidcAuthenticationOptions` | `SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity` | Options da seção `Authentication:Microsoft` (`Enabled`, `ClientId`, `ClientSecret`, `CallbackPath`, `CookieName`, `IsConfigured`) |
+| `MicrosoftOidcAuthenticationExtensions` | `SmartCoreHub.Core.SDK.Service.API.DI.Security.Extensions` | `AddSmartCoreHubJwtAuthentication` e `AddSmartCoreHubMicrosoftOidc` (somente `net10.0`) |
+| `ExternalAuthRateLimitOptions` & `ExternalAuthRateLimitingExtensions` | `...Domain.Security.ExternalIdentity` / `...Service.API.DI.Security.Extensions` | Policy `"external-auth"` (`AddSmartCoreHubExternalAuthRateLimiting`) |
+| `IExternalRedirectCodeStore<TSession>` & `InMemoryExternalRedirectCodeStore<TSession>` | `...Domain.Security.ExternalIdentity` / `...Infrastructure.Security.ExternalIdentity` | Store de códigos descartáveis `#ext_code` (TTL 60s, uso único) |
+| `GeneratedLoginFactory` & `ExternalAuthRedirectHelper` & `GoogleOidcDefaults.ValidateRedirectCsrfToken` | `SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity` | Geração monotônica de logins (`name_<ts>`), validação `g_csrf_token` e redirects `#ext_code`/`#ext_error` |
+| `ExternalLoginRequestDto`, `ExternalRedirectExchangeRequestDto`, `ExternalProvidersResponseDto` | `SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity` | Contratos puros de entrada, troca de código e listagem de provedores |
 
 ---
 
-## 4. Migração da Bridge Local (`KCMEXT002`) para o SDK
+## 4. Migração da Bridge Local (`KCMEXT002` concluída / `KCMEXT003` pendente de publicação NuGet)
 
-**Status:** ✅ Concluída em `SmartCoreHub.Core.SDK` **`20261207.2209.0`**.
+**Status `KCMEXT002`:** ✅ Concluída em `SmartCoreHub.Core.SDK` **`20261207.2209.0`**.
 
-Alterações aplicadas no `KinkConsentManager`:
-1. [x] Versão de `SmartCoreHub.Core.SDK` atualizada para `20261207.2209.0` em `backend/Directory.Packages.props`.
-2. [x] `WebApplicationBuilderServicesConfigure.cs` migrado para `AddSmartCoreHubExternalIdentity(...).AddGoogle().AddMicrosoft()`.
-3. [x] `AuthenticationExtensions.cs` e `MicrosoftIdTokenAdapterTests.cs` usando `SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity` (`MicrosoftOidcDefaults.ValidateCommonIssuer` e `MicrosoftIdTokenAdapter`).
-4. [x] Arquivos temporários `Core/KinkConsentManager.Core/Infrastructure/Security/ExternalIdentity/Microsoft*.cs` e `KCMEXT002` de `backend/Directory.Build.props` removidos.
-5. [x] `dotnet build` sem `KCMEXT002` e `dotnet test` verdes.
+**Status `KCMEXT003` (todos os itens Google + Microsoft OIDC acima):** já implementados no código-fonte de `SmartCoreHub.Core.SDK` e marcados com `[Obsolete(..., DiagnosticId = "KCMEXT003")]` no KCM; a troca ocorre assim que a próxima versão NuGet do SDK for publicada:
+1. Atualizar a versão de `SmartCoreHub.Core.SDK` em `backend/Directory.Packages.props`.
+2. Trocar os `using` e remover as cópias locais marcadas com `KCMEXT003`: `MicrosoftOidcAuthenticationOptions`, `ExternalAuthRateLimitOptions`, `RateLimitingExtensions` (`AddKcmRateLimiting` → `AddSmartCoreHubExternalAuthRateLimiting`), `IExternalRedirectCodeStore` / `InMemoryExternalRedirectCodeStore<ExternalLoginResponseDto>`, `GeneratedLoginFactory`, `ExternalLoginRequestDto`, `ExternalRedirectExchangeRequestDto`, `ExternalProvidersResponseDto`.
+3. Em `AuthenticationExtensions.cs`, substituir a configuração local de JWT + Microsoft OIDC por `services.AddSmartCoreHubJwtAuthentication(configuration, ...)`.
+4. Em `AuthController.cs`, usar `GoogleOidcDefaults.ValidateRedirectCsrfToken(...)` e `ExternalAuthRedirectHelper`.
+5. Remover `KCMEXT003` de `backend/Directory.Build.props`.

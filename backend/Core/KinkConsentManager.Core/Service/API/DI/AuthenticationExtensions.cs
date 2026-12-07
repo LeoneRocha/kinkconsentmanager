@@ -72,6 +72,9 @@ public static class AuthenticationExtensions
         return services;
     }
 
+    [Obsolete(
+        "Migrar para SmartCoreHub.Core.SDK.Service.API.DI.Security.Extensions (AddSmartCoreHubJwtAuthentication / AddSmartCoreHubMicrosoftOidc) ao publicar a próxima versão do SDK.",
+        DiagnosticId = "KCMEXT003")]
     private static void ConfigureMicrosoftOpenIdConnect(
         Microsoft.AspNetCore.Authentication.AuthenticationBuilder authBuilder,
         MicrosoftOidcAuthenticationOptions microsoftOptions)
