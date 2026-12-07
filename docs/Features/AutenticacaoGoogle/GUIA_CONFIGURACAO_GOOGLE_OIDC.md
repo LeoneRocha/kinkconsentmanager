@@ -58,7 +58,7 @@ flowchart LR
 | Credencial necessária | **Somente o Client ID** (público). **Não** há client secret neste fluxo — não crie, não armazene |
 | Redirect URI | **Obrigatória** no modo padrão (`redirect`): cadastrar a URL de callback da API (`.../api/v1/auth/external/google/callback`) em **Authorized redirect URIs** *(no modo `popup`, opcional)* |
 | Escopos | Apenas os básicos `openid` (o GIS também inclui `email`/`profile` no token por padrão; o backend os descarta) |
-| Dado persistido | Somente `sub` (identificador imutável e nunca reutilizado da conta Google) + login gerado `name_<yyyyMMddHHmm><6-dígitos>` (ex.: `name_202612070508492173`) |
+| Dado persistido | Somente `sub` (identificador imutável e nunca reutilizado da conta Google) + login gerado `name_<unix-timestamp>` (ex.: `name_1796661747`) |
 
 ---
 
@@ -238,7 +238,7 @@ Em desenvolvimento com `ng serve` (sem nginx) a CSP do nginx não se aplica; val
 1. Suba backend e frontend no ambiente configurado.
 2. Acesse `/signin` com uma conta listada em **Test users**.
 3. Clique em **Fazer Login com o Google** → escolha a conta (o modo padrão **Mesma aba** redireciona para o Google e volta via API para `/signin#ext_code=...`; opcionalmente, na seta ao lado do botão, selecione **Janela popup** para testar também o popup).
-4. Esperado: entrada no dashboard + aviso com o login gerado (`name_<yyyyMMddHHmm><6-dígitos>`, ex.: `name_202612070508492173`).
+4. Esperado: entrada no dashboard + aviso com o login gerado (`name_<unix-timestamp>`, ex.: `name_1796661747`).
 5. Banco: conferir que apenas `Provider = 1` e `ProviderSubject` foram gravados:
 
 ```sql

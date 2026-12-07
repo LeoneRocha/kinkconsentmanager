@@ -63,7 +63,7 @@ flowchart TD
   adapter["GoogleIdTokenAdapter"]
   lookup{"ExternalLogin existe?"}
   existing["Sessão da conta vinculada"]
-  create["Cria UserKink ativo + login name_<yyyyMMddHHmm><6-dígitos>"]
+  create["Cria UserKink ativo + login name_<unix-timestamp>"]
   session["JWT + refresh token do KCM"]
 
   signin --> gis
@@ -476,7 +476,7 @@ Passo 3: publicar o SDK, atualizar `SmartCoreHub.Core.SDK` em `backend/Directory
 
 | ID | Critério |
 | :--- | :--- |
-| CA-01 | Primeiro login Google cria conta ativa, sem `EmailHash`/`PasswordHash`, com login `name_<yyyyMMddHHmm><6-dígitos>` (ex.: `name_202612070508492173`), e entra no dashboard. |
+| CA-01 | Primeiro login Google cria conta ativa, sem `EmailHash`/`PasswordHash`, com login `name_<unix-timestamp>` (ex.: `name_1796661747`), e entra no dashboard. |
 | CA-02 | Segundo login com a mesma conta Google entra na mesma conta (sem duplicar). |
 | CA-03 | Banco contém apenas `Provider` (smallint `1`) + `ProviderSubject`; nenhuma coluna/tabela/log contém e-mail ou nome do Google. |
 | CA-04 | Token com `aud` de outro client, expirado ou adulterado → 401; provedor `microsoft` (não habilitado) → 404. |

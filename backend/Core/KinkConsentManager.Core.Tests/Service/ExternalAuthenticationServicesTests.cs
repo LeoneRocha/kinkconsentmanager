@@ -109,7 +109,7 @@ public sealed class ExternalAuthenticationServicesTests
     public async Task LoginAsync_WhenIdentityIsNew_ShouldCreateActiveAccountWithoutEmailOrPassword()
     {
         // Cenário: Primeiro login Google (identidade sem vínculo).
-        // Objetivo: RN-EX-02/03 — conta ativa, EmailHash/PasswordHash nulos, login neutro name_<yyyyMMddHHmm><6-dígitos>, vínculo com sub.
+        // Objetivo: RN-EX-02/03 — conta ativa, EmailHash/PasswordHash nulos, login neutro name_<unix-timestamp>, vínculo com sub.
         ArrangeValidToken();
         _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Google, Subject, It.IsAny<CancellationToken>()))
             .ReturnsAsync((UserKinkExternalLogin?)null);

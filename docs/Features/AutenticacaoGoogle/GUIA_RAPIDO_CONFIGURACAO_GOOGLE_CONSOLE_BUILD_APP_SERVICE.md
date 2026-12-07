@@ -164,7 +164,7 @@ dotnet user-secrets set "ApplicationUrls:FrontendPublicBaseUrl" "http://localhos
     -ContentType "application/json" -Body '{"idToken":"invalido"}'
   ```
 - **Fluxo completo na UI (`https://kinkconsentmanager.com/signin`):**
-  1. Clicar em **Fazer Login com o Google** (modo padrão **Mesma aba**) → autenticar no Google → verificar redirecionamento para `/signin`, troca automática para `/dashboard` e geração do login no formato `name_<yyyyMMddHHmm><6-dígitos>`.
+  1. Clicar em **Fazer Login com o Google** (modo padrão **Mesma aba**) → autenticar no Google → verificar redirecionamento para `/signin`, troca automática para `/dashboard` e geração do login no formato `name_<unix-timestamp>` (ex.: `name_1796661747`).
   2. Testar a seta ao lado do botão do Google → selecionar **Janela popup** e validar o login em popup também.
 
 ### 4.3 Rollback imediato
