@@ -2,9 +2,9 @@
 
 **Projeto:** KinkConsentManager  
 **Documento:** Plano Backend (.NET 10 / EF Core PostgreSQL / SmartCoreHub.Core.SDK)  
-**Versão:** 1.1  
-**Data:** 6 de Dezembro de 2026  
-**Status:** ⬜ Não iniciado  
+**Versão:** 1.2  
+**Data:** 7 de Dezembro de 2026  
+**Status:** [/] Implementado (GA-B0..GA-B4 concluídos e revisados; GA-B5 aguardando publicação do SDK)  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Plano Frontend Vinculado:** [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md)  
 **Checklist:** [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)  
@@ -475,3 +475,4 @@ Atrás de proxy/App Service, garantir `UseForwardedHeaders` antes do rate limite
 | :--- | :--- | :--- |
 | 1.0 | 2026-12-06 | Versão inicial. |
 | 1.1 | 2026-12-06 | Enum `ExternalIdentityProvider`; módulo genérico (adapter/template method/factory/facade/builder); rotas `external/{provider}`; rate limiting como infraestrutura nova; reauth com janela de 5 min; `AccountMessages.resx`; DTOs reais; teste de extensibilidade. |
+| 1.2 | 2026-12-07 | Revisão pós-commit `430d52d`: `SocketsHttpHandler` com rotação DNS (15 min) + `ExternalIdentityOptionsValidator` (`ValidateOnStart`) replicados no SDK; `LinkedProviders` em `auth/login` e `auth/refresh`; recuperação/retry `23505` via `PostgresUniqueViolationHelper`; desvínculo transacional com `.Trim()`; BCrypt dummy para usuário inexistente; rate limit e guarda 401 em `AccountsController`; validação de `iat` futuro e payload misto na exclusão. Core 475/475 + API 80/80 verdes. |

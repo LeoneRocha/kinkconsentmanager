@@ -320,5 +320,21 @@ describe('DeleteAccountPanelComponent', () => {
 
       expect(el.querySelector('[data-testid="delete-account-reauth-unavailable"]')).not.toBeNull();
     });
+
+    it('should pick an enabled linked provider when the first linked provider is unavailable', async () => {
+      authService.user.set({
+        id: 3,
+        login: 'user_multi',
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+        hasPassword: false,
+        hasEmail: false,
+        linkedProviders: ['Microsoft', 'Google'],
+      });
+      const { el } = await openModal();
+
+      expect(el.querySelector('[data-testid="delete-account-reauth"]')).not.toBeNull();
+      expect(googleClient.renders.at(-1)?.options.mode).toBe('reauth');
+    });
   });
 });

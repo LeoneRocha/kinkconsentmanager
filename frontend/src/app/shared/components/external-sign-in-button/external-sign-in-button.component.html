@@ -15,9 +15,7 @@
     }
     @if (state() === 'error') {
       <div class="external-sign-in__error" role="alert">
-        <span>{{
-          'authExternalUnavailable' | schemaTranslate: 'ui' : { provider: providerName() }
-        }}</span>
+        <span>{{ 'authExternalUnavailable' | schemaTranslate: 'ui' }}</span>
         <button
           type="button"
           class="external-sign-in__retry"
@@ -28,6 +26,11 @@
         </button>
       </div>
     }
-    <div #providerHost class="external-sign-in__host" [hidden]="state() === 'error'"></div>
+    <div
+      #providerHost
+      class="external-sign-in__host"
+      [hidden]="state() === 'error'"
+      [attr.inert]="disabled() ? '' : null"
+    ></div>
   </div>
 }

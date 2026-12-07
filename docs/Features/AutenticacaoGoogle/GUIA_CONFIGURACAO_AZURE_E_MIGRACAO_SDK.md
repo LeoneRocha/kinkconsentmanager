@@ -2,9 +2,9 @@
 
 **Projeto:** KinkConsentManager  
 **Documento:** Configuração de deploy (Azure Static Web App + App Service do backend) e troca da cópia local pelo SmartCoreHub.Core.SDK  
-**Versão:** 1.0  
-**Data:** 6 de Dezembro de 2026  
-**Status:** Pronto para execução — depende do Client ID do Google ([GUIA_CONFIGURACAO_GOOGLE_OIDC.md](./GUIA_CONFIGURACAO_GOOGLE_OIDC.md))  
+**Versão:** 1.1  
+**Data:** 7 de Dezembro de 2026  
+**Status:** Workflows, Dockerfile e cabeçalhos ajustados no repositório — pendente criação da variável/secret e configuração do Google Cloud ([GUIA_CONFIGURACAO_GOOGLE_OIDC.md](./GUIA_CONFIGURACAO_GOOGLE_OIDC.md))  
 **Documentos Relacionados:**  
 - [GUIA_CONFIGURACAO_GOOGLE_OIDC.md](./GUIA_CONFIGURACAO_GOOGLE_OIDC.md)  
 - [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
@@ -63,17 +63,11 @@ Seguir [GUIA_CONFIGURACAO_GOOGLE_OIDC.md](./GUIA_CONFIGURACAO_GOOGLE_OIDC.md). P
 
 Workflow: `.github/workflows/azure-static-web-apps-witty-stone-02b80c910.yml` (Oryx build com `app_location: ./frontend`).
 
-### 3.1 Problema atual (precisa ajuste)
+### 3.1 Contexto do build
 
-Hoje o Oryx executa `npm run build`, que dispara o `prebuild` **sem `--prod`**:
+No workflow `.github/workflows/azure-static-web-apps-witty-stone-02b80c910.yml`, o orquestrador (`frontend/scripts/environment-build-orchestrator.js`) aplica os valores em `src/environments/environment.prod.ts` apenas quando executado com `--prod` (`npm run build:prod`); caso contrário, `fileReplacements` substitui `environment.ts` por `environment.prod.ts` deixando `clientId` vazio. O workflow já foi ajustado com `app_build_command: "npm run build:prod"` e `env.KCM_GOOGLE_CLIENT_ID: ${{ vars.KCM_GOOGLE_CLIENT_ID }}`.
 
-1. O orquestrador (`frontend/scripts/environment-build-orchestrator.js`) aplica os valores em `src/environments/environment.ts`;
-2. O `ng build` usa `defaultConfiguration: production`, que substitui `environment.ts` por `environment.prod.ts` (`fileReplacements`);
-3. Resultado: `externalIdentity.google.clientId` (e também `appInsights.connectionString`) chegam **vazios** ao bundle de produção — o botão Google fica oculto.
-
-Além disso, o step não recebe nenhuma variável de ambiente.
-
-### 3.2 Ajuste no workflow
+### 3.2 Workflow configurado
 
 ```yaml
       - name: Build And Deploy
@@ -93,14 +87,13 @@ Além disso, o step não recebe nenhuma variável de ambiente.
           output_location: "angular.json#$.projects[*].architect.build.options.outputPath"
 ```
 
-- `app_build_command: "npm run build:prod"` → `prebuild:prod` roda o orquestrador com `--prod` e aplica os valores em `environment.prod.ts`.
-- **GitHub → Settings → Secrets and variables → Actions → Variables:** criar `KCM_GOOGLE_CLIENT_ID` = `<id>.apps.googleusercontent.com`. Variável (não secret) é suficiente: o valor é público e fica visível no bundle.
+- **Ação no GitHub → Settings → Secrets and variables → Actions → Variables:** criar `KCM_GOOGLE_CLIENT_ID` = `<id>.apps.googleusercontent.com`. Variável (não secret) é suficiente: o valor é público e fica visível no bundle.
 - O updater valida o formato (`/^[A-Za-z0-9._-]+$/`); valor vazio mantém o Google desabilitado no frontend (sem erro de build).
 - `api_location` hoje aponta para uma URL. Esse campo espera uma **pasta** de Azure Functions no repositório. O frontend usa `environment.prod.ts.apiBaseUrl` (`https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net`) e não depende de `api_location`. Recomenda-se remover a linha ou deixá-la vazia, pois ela não liga o backend.
 
 ### 3.3 `frontend/public/staticwebapp.config.json` (cabeçalhos)
 
-Na Static Web App, **`nginx.conf` não é aplicado**; os cabeçalhos vêm de `globalHeaders`. Estado atual: sem CSP e sem COOP, então o GIS funciona sem mudanças. Para ter o mesmo endurecimento do nginx, adicionar:
+Na Static Web App, **`nginx.conf` não é aplicado**; os cabeçalhos vêm de `globalHeaders`. O arquivo já foi atualizado com `"Cross-Origin-Opener-Policy": "same-origin-allow-popups"` e `"Referrer-Policy": "strict-origin-when-cross-origin"`. Para endurecimento adicional com CSP (opcional), testar primeiro como `Content-Security-Policy-Report-Only`:
 
 ```json
 "globalHeaders": {
@@ -126,11 +119,11 @@ Na Static Web App, **`nginx.conf` não é aplicado**; os cabeçalhos vêm de `gl
 
 ## 4. Frontend — alternativas (Web App / Docker + nginx)
 
-| Cenário | O que ajustar |
+| Cenário | Situação no repositório |
 | :--- | :--- |
-| `kinkconsentmanager-ci-cd.yml` (job Angular `npm run build:prod` → Web App `kinkconsentmanagerapp`) | Adicionar `KCM_GOOGLE_CLIENT_ID: ${{ vars.KCM_GOOGLE_CLIENT_ID }}` ao `env` do step "Build de produção Angular (build:prod)" (já tem `BUILD_ID`). |
-| `frontend/Dockerfile` (imagem nginx) | Adicionar `ARG KCM_GOOGLE_CLIENT_ID=""` e incluí-lo no `ENV` antes de `RUN npm run build:prod`; no workflow, `build-args: KCM_GOOGLE_CLIENT_ID=${{ vars.KCM_GOOGLE_CLIENT_ID }}`. |
-| `frontend/nginx.conf` | Já contém COOP `same-origin-allow-popups` e CSP com GIS. Se a API estiver em outra origem (não proxiada), incluí-la em `connect-src`. |
+| `kinkconsentmanager-ci-cd.yml` (job Angular `npm run build:prod` → Web App `kinkconsentmanagerapp`) | Já passa `KCM_GOOGLE_CLIENT_ID: ${{ vars.KCM_GOOGLE_CLIENT_ID }}` no step `build:prod` e nos `build-args` Docker. |
+| `frontend/Dockerfile` (imagem nginx) | Já declara `ARG KCM_GOOGLE_CLIENT_ID=""` e `ENV KCM_GOOGLE_CLIENT_ID=${KCM_GOOGLE_CLIENT_ID}` antes de `RUN npm run build:prod`. |
+| `frontend/nginx.conf` | Já contém COOP `same-origin-allow-popups`, `Referrer-Policy: strict-origin-when-cross-origin` e CSP com GIS. Se a API estiver em outra origem (não proxiada), incluí-la em `connect-src`. |
 
 ---
 
@@ -249,32 +242,33 @@ Destino: `C:\git\SmartCoreHub\backend\Core\SmartCoreHub.Core.SDK` (código idên
 
 | Tipo | Observação |
 | :--- | :--- |
-| `ExternalIdentityServiceCollectionExtensions` | **`AddKcmExternalIdentity` → `AddSmartCoreHubExternalIdentity`** |
-| `ExternalIdentityBuilder` | `AddGoogle()`, `AddProvider<TAdapter>()` |
+| `ExternalIdentityServiceCollectionExtensions` | **`AddKcmExternalIdentity` → `AddSmartCoreHubExternalIdentity`** (inclui `SocketsHttpHandler` com rotação DNS a cada 15 min e `ValidateOnStart`) |
+| `ExternalIdentityOptionsValidator` *(internal)* | Validação de startup para provedores habilitados (`MetadataAddress` HTTPS, `ClockSkew >= 0`, `MaxTokenLength > 0`, `SubjectClaimType`) |
+| `ExternalIdentityBuilder` | `AddGoogle()`, `AddProvider<TAdapter>()` (rejeita `None` e enum indefinido) |
 | `ExternalIdentityProviderFactory` | |
 | `ExternalIdentityService` | |
 | `OidcIdTokenAdapterBase` | Template method |
 | `GoogleIdTokenAdapter` | |
 | `GoogleOidcDefaults` | |
-| `IOidcConfigurationManagerProvider` / `OidcConfigurationManagerProvider` | `HttpClientName = "ExternalIdentity.Oidc"` (inalterado) |
+| `IOidcConfigurationManagerProvider` / `OidcConfigurationManagerProvider` | `HttpClientName = "ExternalIdentity.Oidc"` (`MetadataAddress` normalizado com `.Trim()`) |
 
 ### 7.3 Testes, pacotes e documentação
 
 | Item | KCM | SDK |
 | :--- | :--- | :--- |
-| Testes | `KinkConsentManager.Core.Tests/Infrastructure/Security/ExternalIdentity/` (`OidcTestKit`, `GoogleIdTokenAdapterTests`, `ExternalIdentityModuleTests`) | `SmartCoreHub.Core.SDK.Tests/Security/ExternalIdentity/` (41 testes xUnit) |
+| Testes | `KinkConsentManager.Core.Tests/Infrastructure/Security/ExternalIdentity/` (`OidcTestKit`, `GoogleIdTokenAdapterTests`, `ExternalIdentityModuleTests`) | `SmartCoreHub.Core.SDK.Tests/Security/ExternalIdentity/` (75 testes xUnit) |
 | Pacote | `Microsoft.IdentityModel.Protocols.OpenIdConnect` 8.23.0 (`Directory.Packages.props` + `KinkConsentManager.Core.csproj`) | Mesma versão em `Directory.Packages.props` + `PackageReference` no SDK |
 | Docs | — | `API-CATALOG`, `CHANGELOG`, `README`, `AI-CONTEXT`, `GUIA-AUTENTICACAO-EXTERNA-OIDC-CORE-SDK.md`, checklist `AUTENTICACAO EXTERNA GOOGLE - CORE.SDK` |
 
 ### 7.4 Permanece no KCM (não migra, não é obsoleto)
 
-`ExternalIdentityFailureMapping`, `ExternalAuthenticationService`, `ExternalLoginAccountService`, entidade `UserKinkExternalLogin` + repositório + configuração EF + migration, DTOs, comandos CQRS, controllers, `ExternalAuthRateLimitOptions`/`AddKcmRateLimiting`, todo o frontend. Esses arquivos apenas trocam os `using`.
+`ExternalIdentityFailureMapping`, `PostgresUniqueViolationHelper`, `ExternalAuthenticationService`, `ExternalLoginAccountService`, entidade `UserKinkExternalLogin` + repositório + configuração EF + migration, DTOs, comandos CQRS, controllers, `ExternalAuthRateLimitOptions`/`AddKcmRateLimiting`, todo o frontend. Esses arquivos apenas trocam os `using`.
 
 ---
 
 ## 8. Marcação `[Obsolete]` (KCMEXT001)
 
-Todos os 19 tipos da seção 7 (e os métodos `AddKcmExternalIdentity`, `AddGoogle`, `AddProvider<TAdapter>`) estão marcados com:
+Todos os 19 tipos públicos da seção 7 (mais `ExternalIdentityOptionsValidator` interno e os métodos `AddKcmExternalIdentity`, `AddGoogle`, `AddProvider<TAdapter>`) estão marcados com:
 
 ```csharp
 [Obsolete(ExternalIdentitySdkMigration.DomainMessage /* ou InfrastructureMessage */, DiagnosticId = ExternalIdentitySdkMigration.DiagnosticId)]
@@ -318,9 +312,9 @@ Todos os 19 tipos da seção 7 (e os métodos `AddKcmExternalIdentity`, `AddGoog
 
 **Static Web App**
 - [ ] Variável GitHub `KCM_GOOGLE_CLIENT_ID`
-- [ ] Workflow com `app_build_command: "npm run build:prod"` + `env`
+- [x] Workflow com `app_build_command: "npm run build:prod"` + `env` (`azure-static-web-apps-witty-stone-02b80c910.yml`) e `kinkconsentmanager-ci-cd.yml` / `frontend/Dockerfile`
 - [ ] `api_location` revisado (não aponta para URL)
-- [ ] (Opcional) COOP `same-origin-allow-popups` + CSP com GIS e URL da API; `Referrer-Policy` validada
+- [x] COOP `same-origin-allow-popups` e `Referrer-Policy: strict-origin-when-cross-origin` em `staticwebapp.config.json` e `nginx.conf` (CSP opcional no SWA via preview)
 
 **App Service (backend)**
 - [ ] Backup do banco antes do deploy da migration
@@ -333,7 +327,7 @@ Todos os 19 tipos da seção 7 (e os métodos `AddKcmExternalIdentity`, `AddGoog
 - [ ] Smoke tests da seção 6
 
 **Migração SDK (GA-B5)**
-- [ ] SDK publicado e versão atualizada
-- [ ] `using`/registro trocados; zero `KCMEXT001`
-- [ ] Cópia local, testes duplicados, OpenIdConnect e `WarningsNotAsErrors` removidos
-- [ ] `dotnet test` verde
+- [x] SDK publicado (`20261207.303.0`) e versão atualizada
+- [x] `using`/registro trocados (`AddSmartCoreHubExternalIdentity(...).AddGoogle()`); zero `KCMEXT001`
+- [x] Cópia local, testes duplicados, `OpenIdConnect` e `WarningsNotAsErrors` removidos
+- [x] `dotnet test` verde (Core 433/433 + API 80/80)

@@ -1,6 +1,6 @@
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
@@ -35,10 +35,8 @@ public sealed class UserKinkExternalLoginRepository
             return Task.FromResult<UserKinkExternalLogin?>(null);
         }
 
-        // AsNoTrackingWithIdentityResolution: mutações posteriores usam UpdateAsync (_dbSet.Update).
         return _dbSet
-            .AsNoTrackingWithIdentityResolution()
-            .Include(l => l.UserKink)
+            .AsNoTracking()
             .FirstOrDefaultAsync(
                 l => l.Provider == provider && l.ProviderSubject == providerSubject,
                 cancellationToken);

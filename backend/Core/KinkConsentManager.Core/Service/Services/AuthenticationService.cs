@@ -290,7 +290,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
                     "Refresh token is invalid or expired.");
             }
 
-            var user = existingToken.UserKink ?? await _userKinkRepository.GetByIdAsync(existingToken.UserKinkId, cancellationToken);
+            var user = existingToken.UserKink ?? await _userKinkRepository.GetByIdWithExternalLoginsAsync(existingToken.UserKinkId, cancellationToken);
             if (user is null || !user.IsActive)
             {
                 return BuildUnauthorizedResponse<LoginResponseDto>(
@@ -445,6 +445,8 @@ public sealed partial class AuthenticationService : IAuthenticationService
         var user = await _userKinkRepository.GetByLoginOrEmailAsync(loginOrEmail, cancellationToken);
         if (user is null)
         {
+            // Verificação dummy mantém tempo de resposta constante para evitar enumeração por latência.
+            VerifyPassword(password, DummyPasswordHash.Value);
             return null;
         }
 

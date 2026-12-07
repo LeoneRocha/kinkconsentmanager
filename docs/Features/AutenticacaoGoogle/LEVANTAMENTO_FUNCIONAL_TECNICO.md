@@ -2,9 +2,9 @@
 
 **Projeto:** KinkConsentManager — Plataforma de Checklists de Limites, Consentimento e Práticas Consensuais  
 **Documento:** Login social "Entrar com Google" (OIDC) persistindo **apenas** o identificador imutável `sub` — sem e-mail, nome ou foto — sobre uma arquitetura de **identidade externa genérica** (adapter + factory) extensível a outros provedores (Microsoft, Apple…)  
-**Versão:** 1.1  
-**Data:** 6 de Dezembro de 2026  
-**Status:** ⬜ Planejado (implementação não iniciada)  
+**Versão:** 1.2  
+**Data:** 7 de Dezembro de 2026  
+**Status:** [/] Implementado e revisado (pendente Google Cloud, smoke INT e troca para o SDK publicado)  
 **Planos:** [Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [GUIA_CONFIGURACAO_GOOGLE_OIDC.md](./GUIA_CONFIGURACAO_GOOGLE_OIDC.md)  
 **Dependências:**  
 - [Ativação de Conta e Recuperação de Senha](../Feito/AtivacaoContaERecuperacaoSenha/LEVANTAMENTO_FUNCIONAL_TECNICO.md) (fluxos por e-mail que **não** se aplicam a contas sem e-mail)  
@@ -532,6 +532,7 @@ Passo 3: publicar o SDK, atualizar `SmartCoreHub.Core.SDK` em `backend/Directory
 | :--- | :--- | :--- |
 | 1.0 | 2026-12-06 | Versão inicial (Google, `Provider` string). |
 | 1.1 | 2026-12-06 | `Provider` vira enum `ExternalIdentityProvider : short`; arquitetura genérica (adapter, template method, factory, facade, builder); rotas `external/{provider}`; options `Authentication:ExternalIdentity`; desvínculo baseado em "meio de acesso restante"; reautenticação com janela de 5 min; rate limiting explicitado como **novo**; COOP `same-origin-allow-popups` obrigatório; `AccountMessages.resx`; DTOs alinhados ao código real; guia de configuração Google Cloud. |
+| 1.2 | 2026-12-07 | Implementação BE/FE concluída e revisada: `LinkedProviders` incluído também em `auth/login` e `auth/refresh`; recuperação `23505` no primeiro login; `DELETE account` sujeito ao rate limiting `external-auth` e guarda contra `iat` futuro; rotação DNS (`SocketsHttpHandler`) e `ExternalIdentityOptionsValidator` (`ValidateOnStart`) no módulo `ExternalIdentity` e replicados no `SmartCoreHub.Core.SDK`; `Referrer-Policy: strict-origin-when-cross-origin` em `nginx.conf` e `staticwebapp.config.json`. |
 
 ---
 

@@ -1,7 +1,7 @@
 using System.Globalization;
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Domain.Validators.Account;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;
@@ -93,6 +93,17 @@ public sealed class DeleteAccountRequestValidatorTests
     public async Task Validate_WhenBothPasswordAndExternalProvider_ShouldFailWithCredentialMode()
     {
         var dto = new DeleteAccountRequestDto("Str0ng!Password1", "DELETE", ExternalIdentityProvider.Google, "id-token");
+
+        var result = await _validator.ValidateAsync(dto);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.ErrorCode == "KinkConsentManager.Domain.DeleteAccountValidator.CredentialModeInvalid");
+    }
+
+    [Test]
+    public async Task Validate_WhenPasswordAndExternalTokenWithNullProvider_ShouldFailWithCredentialMode()
+    {
+        var dto = new DeleteAccountRequestDto("Str0ng!Password1", "DELETE", null, "id-token");
 
         var result = await _validator.ValidateAsync(dto);
 

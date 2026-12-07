@@ -93,4 +93,27 @@ describe('GoogleIdentityClient', () => {
     expect(toGoogleLocale('es-ES')).toBe('es');
     expect(toGoogleLocale('en-US')).toBe('en');
   });
+
+  it('should not initialize or render GIS when signal is aborted while loading', async () => {
+    let resolveLoad!: (ns: GoogleIdentityNamespace) => void;
+    loader.load.mockReturnValue(
+      new Promise<GoogleIdentityNamespace>((resolve) => {
+        resolveLoad = resolve;
+      }),
+    );
+    const client = create('client-id');
+    const controller = new AbortController();
+
+    const pending = client.renderButton(
+      document.createElement('div'),
+      { mode: 'signin', locale: 'en-US', signal: controller.signal },
+      jest.fn(),
+    );
+    controller.abort();
+    resolveLoad(google as unknown as GoogleIdentityNamespace);
+    await pending;
+
+    expect(google.accounts.id.initialize).not.toHaveBeenCalled();
+    expect(google.accounts.id.renderButton).not.toHaveBeenCalled();
+  });
 });

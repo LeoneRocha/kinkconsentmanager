@@ -1,7 +1,7 @@
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 

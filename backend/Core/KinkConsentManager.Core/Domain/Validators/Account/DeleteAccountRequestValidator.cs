@@ -2,7 +2,7 @@ using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Domain.Validators.Extensions;
 
 namespace KinkConsentManager.Core.Domain.Validators.Account;
@@ -41,6 +41,15 @@ public sealed class DeleteAccountRequestValidator : AbstractValidator<DeleteAcco
                     100))
                 .WithErrorCode("KinkConsentManager.Domain.DeleteAccountValidator.CurrentPasswordMax")
                 .WithMessageKey(ValidationMessageKeys.MaximumLength);
+
+        RuleFor(x => x.ExternalIdToken)
+            .Empty()
+                .When(x => x.ExternalProvider is null, ApplyConditionTo.CurrentValidator)
+                .WithMessage(_ => messages.GetMessage(
+                    AccountMessageKeys.DeleteRequiresCredential,
+                    "Confirm with your current password or by signing in with your linked provider."))
+                .WithErrorCode("KinkConsentManager.Domain.DeleteAccountValidator.CredentialModeInvalid")
+                .WithMessageKey(AccountMessageKeys.DeleteRequiresCredential);
 
         // Modo provedor externo: exatamente um modo (senha xor provedor + token).
         When(x => x.ExternalProvider is not null, () =>

@@ -5,7 +5,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
@@ -257,7 +257,10 @@ public sealed class AccountService : IAccountService
                 "Please sign in with the external account linked to this profile.");
         }
 
-        if (DateTimeOffset.UtcNow - validation.Principal.IssuedAtUtc > ExternalReauthMaxAge)
+        var reauthAge = DateTimeOffset.UtcNow - validation.Principal.IssuedAtUtc;
+        if (validation.Principal.IssuedAtUtc == default
+            || reauthAge > ExternalReauthMaxAge
+            || reauthAge < -TimeSpan.FromMinutes(2))
         {
             return BuildUnauthorizedResponse(
                 AuthenticationMessageKeys.ExternalReauthExpired,

@@ -60,7 +60,8 @@ public static class RateLimitingExtensions
                 return RateLimitPartition.GetNoLimiter("external-auth-disabled");
             }
 
-            var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var remoteIp = httpContext.Connection.RemoteIpAddress;
+            var ip = (remoteIp is { IsIPv4MappedToIPv6: true } ? remoteIp.MapToIPv4() : remoteIp)?.ToString() ?? "unknown";
             return RateLimitPartition.GetFixedWindowLimiter(
                 partitionKey: $"external-auth:{ip}",
                 factory: _ => new FixedWindowRateLimiterOptions

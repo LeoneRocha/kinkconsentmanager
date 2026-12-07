@@ -34,8 +34,9 @@ public sealed class UserKinkRepository
         }
 
         var normalized = login.Trim().ToLowerInvariant();
-        // AsNoTracking: UpdateAsync do GenericRepository anexa via _dbSet.Update.
-        return _dbSet.AsNoTracking()
+        // AsNoTrackingWithIdentityResolution: mantém ExternalLogins para LinkedProviders; UpdateAsync anexa via _dbSet.Update.
+        return _dbSet.AsNoTrackingWithIdentityResolution()
+            .Include(u => u.ExternalLogins)
             .FirstOrDefaultAsync(u => u.NormalizedLogin == normalized, cancellationToken);
     }
 
@@ -44,7 +45,8 @@ public sealed class UserKinkRepository
     {
         ArgumentNullException.ThrowIfNull(email);
         var emailHash = EmailHashHelper.ComputeHash(email);
-        return _dbSet.AsNoTracking()
+        return _dbSet.AsNoTrackingWithIdentityResolution()
+            .Include(u => u.ExternalLogins)
             .FirstOrDefaultAsync(u => u.EmailHash == emailHash, cancellationToken);
     }
 

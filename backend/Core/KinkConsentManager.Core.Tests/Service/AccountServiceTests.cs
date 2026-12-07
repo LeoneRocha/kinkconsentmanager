@@ -6,7 +6,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Domain.Validators.Account;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;
@@ -324,6 +324,22 @@ public sealed class AccountServiceTests
 
         var response = await _sut.DeleteAccountAsync(
             42,
+            new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, "id-token"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(401);
+            response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalReauthExpired);
+        }
+    }
+
+    [Test]
+    public async Task DeleteAccountAsync_WhenExternalTokenIssuedInFutureBeyondSkew_ShouldReturn401Expired()
+    {
+        ArrangeExternalAccount(45, "sub-45", DateTimeOffset.UtcNow.AddMinutes(5), "sub-45");
+
+        var response = await _sut.DeleteAccountAsync(
+            45,
             new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, "id-token"));
 
         using (Assert.EnterMultipleScope())

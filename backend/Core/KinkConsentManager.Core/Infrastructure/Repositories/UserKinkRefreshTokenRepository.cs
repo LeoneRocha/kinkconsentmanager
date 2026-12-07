@@ -31,38 +31,21 @@ public sealed class UserKinkRefreshTokenRepository
             return Task.FromResult<UserKinkRefreshToken?>(null);
         }
 
-        // Include de UserKink: IdentityResolution mantém grafo coerente sem change tracker.
+        // Include de UserKink + ExternalLogins: IdentityResolution mantém grafo coerente sem change tracker.
         // Mutações posteriores usam UpdateAsync (_dbSet.Update).
         return _dbSet
             .AsNoTrackingWithIdentityResolution()
             .Include(t => t.UserKink)
+                .ThenInclude(u => u.ExternalLogins)
             .FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
     }
 
     /// <inheritdoc />
-    public async Task RevokeAllActiveByUserKinkIdAsync(
+    public Task RevokeAllActiveByUserKinkIdAsync(
         long userKinkId,
         DateTime revokedAtUtc,
-        CancellationToken cancellationToken = default)
-    {
-        // Tracking obrigatório: mutação in-place + SaveChangesAsync (sem UpdateAsync por item).
-        var activeTokens = await _dbSet
-            .Where(t => t.UserKinkId == userKinkId && t.IsActive && t.RevokedAtUtc == null)
-            .ToListAsync(cancellationToken);
-
-        if (activeTokens.Count == 0)
-        {
-            return;
-        }
-
-        foreach (var token in activeTokens)
-        {
-            token.RevokedAtUtc = revokedAtUtc;
-            token.Deactivate();
-        }
-
-        await _context.SaveChangesAsync(cancellationToken);
-    }
+        CancellationToken cancellationToken = default) =>
+        RevokeAllActiveExceptAsync(userKinkId, null, revokedAtUtc, cancellationToken);
 
     /// <inheritdoc />
     public async Task RevokeAllActiveExceptAsync(
@@ -74,10 +57,15 @@ public sealed class UserKinkRefreshTokenRepository
         var keepHash = string.IsNullOrWhiteSpace(exceptTokenHash) ? null : exceptTokenHash;
 
         // Tracking obrigatório: mutação in-place + SaveChangesAsync (sem UpdateAsync por item).
-        var activeTokens = await _dbSet
-            .Where(t => t.UserKinkId == userKinkId && t.IsActive && t.RevokedAtUtc == null)
-            .Where(t => keepHash == null || t.TokenHash != keepHash)
-            .ToListAsync(cancellationToken);
+        var query = _dbSet
+            .Where(t => t.UserKinkId == userKinkId && t.IsActive && t.RevokedAtUtc == null);
+
+        if (keepHash is not null)
+        {
+            query = query.Where(t => t.TokenHash != keepHash);
+        }
+
+        var activeTokens = await query.ToListAsync(cancellationToken);
 
         if (activeTokens.Count == 0)
         {

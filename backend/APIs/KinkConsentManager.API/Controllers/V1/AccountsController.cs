@@ -1,7 +1,7 @@
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Options;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Cqrs.Account.Commands;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,6 +23,8 @@ namespace KinkConsentManager.API.Controllers.V1;
 [Produces("application/json")]
 public sealed class AccountsController : BaseApiController
 {
+    private const string InvalidTokenMessage = "The authentication token is invalid or missing.";
+
     private readonly IApplicationDispatcher _dispatcher;
 
     /// <summary>
@@ -49,7 +51,10 @@ public sealed class AccountsController : BaseApiController
         [FromBody] ChangePasswordRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        if (TryGetAuthenticatedUserId(out var userKinkId) is { } unauthorized)
+        {
+            return unauthorized;
+        }
 
         var response = await _dispatcher.SendAsync(
             new ChangePasswordCommand(userKinkId, request),
@@ -79,7 +84,11 @@ public sealed class AccountsController : BaseApiController
         [FromBody] LinkExternalLoginRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        if (TryGetAuthenticatedUserId<UserKinkDto>(out var userKinkId) is { } unauthorized)
+        {
+            return unauthorized;
+        }
+
         ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider);
 
         var response = await _dispatcher.SendAsync(
@@ -99,6 +108,7 @@ public sealed class AccountsController : BaseApiController
     /// <returns>Envelope com o usuário atualizado (<c>linkedProviders</c>).</returns>
     [HttpDelete("external-logins/{provider}")]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status422UnprocessableEntity)]
     public async Task<IActionResult> UnlinkExternalLogin(
@@ -106,7 +116,11 @@ public sealed class AccountsController : BaseApiController
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] UnlinkExternalLoginRequestDto? request,
         CancellationToken cancellationToken = default)
     {
-        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        if (TryGetAuthenticatedUserId<UserKinkDto>(out var userKinkId) is { } unauthorized)
+        {
+            return unauthorized;
+        }
+
         ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider);
 
         var response = await _dispatcher.SendAsync(
@@ -124,6 +138,7 @@ public sealed class AccountsController : BaseApiController
     /// <returns>Envelope com o usuário atualizado.</returns>
     [HttpPatch("login")]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status422UnprocessableEntity)]
@@ -131,7 +146,10 @@ public sealed class AccountsController : BaseApiController
         [FromBody] ChangeLoginRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        if (TryGetAuthenticatedUserId<UserKinkDto>(out var userKinkId) is { } unauthorized)
+        {
+            return unauthorized;
+        }
 
         var response = await _dispatcher.SendAsync(
             new ChangeLoginCommand(userKinkId, request),
@@ -149,20 +167,42 @@ public sealed class AccountsController : BaseApiController
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
     /// <returns>Envelope indicando sucesso ou erro sem apagar dados em caso de falha.</returns>
     [HttpDelete]
+    [EnableRateLimiting(ExternalAuthRateLimitOptions.PolicyName)]
     [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> DeleteAccount(
         [FromBody] DeleteAccountRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        if (TryGetAuthenticatedUserId(out var userKinkId) is { } unauthorized)
+        {
+            return unauthorized;
+        }
 
         var response = await _dispatcher.SendAsync(
             new DeleteAccountCommand(userKinkId, request),
             cancellationToken);
 
         return StatusCode(response.StatusCode, response);
+    }
+
+    private IActionResult? TryGetAuthenticatedUserId(out long userKinkId) =>
+        TryGetAuthenticatedUserId<bool>(out userKinkId);
+
+    private IActionResult? TryGetAuthenticatedUserId<T>(out long userKinkId)
+    {
+        var parsed = UserClaimsHelper.TryGetUserId(User);
+        if (parsed is null or <= 0)
+        {
+            userKinkId = 0;
+            return Unauthorized(ServiceResponse<T>.UnauthorizedResponse(InvalidTokenMessage));
+        }
+
+        userKinkId = parsed.Value;
+        return null;
     }
 }

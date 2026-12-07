@@ -141,7 +141,7 @@
         "confirm": "Eliminar definitivamente",
         "confirming": "Eliminando cuenta…",
         "success": "Tu cuenta y todos los datos asociados se han eliminado permanentemente.",
-        "errorFallback": "No se pudo eliminar tu cuenta. Verifica tu contraseña e inténtalo de nuevo.",
+        "errorFallback": "No se pudo eliminar tu cuenta. Verifica tus credenciales e inténtalo de nuevo.",
         "externalReauthLabel": "Confirma tu identidad con {{provider}}",
         "externalReauthHint": "Por seguridad, vuelve a iniciar sesión con el proveedor justo antes de eliminar.",
         "externalReauthDone": "Identidad confirmada. Termina en menos de 5 minutos.",

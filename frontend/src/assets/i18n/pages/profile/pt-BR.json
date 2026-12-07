@@ -141,7 +141,7 @@
         "confirm": "Apagar definitivamente",
         "confirming": "Apagando conta…",
         "success": "Sua conta e todos os dados associados foram apagados definitivamente.",
-        "errorFallback": "Não foi possível apagar sua conta. Verifique sua senha e tente novamente.",
+        "errorFallback": "Não foi possível apagar sua conta. Verifique suas credenciais e tente novamente.",
         "externalReauthLabel": "Confirme sua identidade com {{provider}}",
         "externalReauthHint": "Por segurança, entre novamente com o provedor logo antes de excluir.",
         "externalReauthDone": "Identidade confirmada. Conclua em até 5 minutos.",

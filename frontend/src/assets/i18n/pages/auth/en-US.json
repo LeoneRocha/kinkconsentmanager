@@ -80,7 +80,6 @@
     "authAccountPendingActivation": "Your account has not been activated yet. Check your e-mail or request the activation link again.",
     "authRegisterPendingActivation": "Registration complete! We sent an activation link to your e-mail. Activate your account to sign in.",
     "authExternalDivider": "or",
-    "authExternalContinueWith": "Continue with {{provider}}",
     "authExternalPrivacyNotice": "When you continue with an external provider we do not store your e-mail — only an anonymous provider identifier. Without e-mail there is no password recovery: if you lose access to that provider account, you lose access to this account.",
     "authExternalAccountCreated": "Account created with the username {{login}}. You can change it in your profile.",
     "authExternalLoading": "Loading {{provider}} sign-in…",

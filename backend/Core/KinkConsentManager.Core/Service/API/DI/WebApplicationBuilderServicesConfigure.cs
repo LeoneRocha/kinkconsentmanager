@@ -9,7 +9,7 @@ using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Infrastructure.Jobs;
 using KinkConsentManager.Core.Infrastructure.Repositories;
 using KinkConsentManager.Core.Infrastructure.Schemas;
-using KinkConsentManager.Core.Infrastructure.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Localization;
 using KinkConsentManager.Core.Service.Mappings;
 using KinkConsentManager.Core.Service.Security;
@@ -104,8 +104,8 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<AccountExternalIdentityDependencies>();
         builder.Services.AddScoped<IAccountService, AccountService>();
 
-        // Identidade externa (OIDC genérico; Google habilitado somente via configuração) e rate limiting dedicado.
-        builder.Services.AddKcmExternalIdentity(builder.Configuration).AddGoogle();
+        // Identidade externa (OIDC genérico via SmartCoreHub.Core.SDK; Google habilitado somente via configuração) e rate limiting dedicado.
+        builder.Services.AddSmartCoreHubExternalIdentity(builder.Configuration).AddGoogle();
         builder.Services.AddScoped<IUserKinkExternalLoginRepository, UserKinkExternalLoginRepository>();
         builder.Services.AddScoped<IUserSessionIssuer, UserSessionIssuer>();
         builder.Services.AddScoped<ExternalAuthenticationDependencies>();

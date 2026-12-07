@@ -1,5 +1,5 @@
 using KinkConsentManager.Core.Domain.Entities;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Infrastructure.Repositories.Generic;
 
 namespace KinkConsentManager.Core.Domain.Interfaces.Repositories;
@@ -9,7 +9,7 @@ namespace KinkConsentManager.Core.Domain.Interfaces.Repositories;
 /// </summary>
 public interface IUserKinkExternalLoginRepository : IGenericRepository<UserKinkExternalLogin>
 {
-    /// <summary>Busca o vínculo pela identidade externa, incluindo o <see cref="UserKink"/> proprietário.</summary>
+    /// <summary>Busca o vínculo pela identidade externa.</summary>
     Task<UserKinkExternalLogin?> GetByProviderSubjectAsync(
         ExternalIdentityProvider provider,
         string providerSubject,

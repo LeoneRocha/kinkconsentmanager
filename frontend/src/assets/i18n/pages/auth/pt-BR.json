@@ -80,7 +80,6 @@
     "authAccountPendingActivation": "Sua conta ainda não foi ativada. Verifique seu e-mail ou solicite o reenvio do link de ativação.",
     "authRegisterPendingActivation": "Cadastro realizado! Enviamos um link de ativação para o seu e-mail. Ative a conta para poder entrar.",
     "authExternalDivider": "ou",
-    "authExternalContinueWith": "Continuar com {{provider}}",
     "authExternalPrivacyNotice": "Ao continuar com um provedor externo não guardamos seu e-mail — apenas um identificador anônimo do provedor. Sem e-mail não há recuperação de senha: se perder o acesso a essa conta do provedor, você perde o acesso a esta conta.",
     "authExternalAccountCreated": "Conta criada com o login {{login}}. Você pode alterá-lo no seu perfil.",
     "authExternalLoading": "Carregando login com {{provider}}…",

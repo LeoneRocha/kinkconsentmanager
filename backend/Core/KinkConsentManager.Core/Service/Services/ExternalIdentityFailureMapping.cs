@@ -1,5 +1,5 @@
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 
 namespace KinkConsentManager.Core.Service.Services;
 

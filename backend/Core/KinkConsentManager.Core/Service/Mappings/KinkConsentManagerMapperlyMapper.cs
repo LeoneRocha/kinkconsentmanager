@@ -2,7 +2,7 @@ using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Enums;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using Riok.Mapperly.Abstractions;
 
 namespace KinkConsentManager.Core.Service.Mappings;
@@ -21,13 +21,20 @@ public sealed partial class KinkConsentManagerMapperlyMapper
     [MapProperty(nameof(UserKink.ExternalLogins), nameof(UserKinkDto.LinkedProviders), Use = nameof(MapLinkedProviders))]
     public partial UserKinkDto MapToUserKinkDto(UserKink source);
 
-    private static IReadOnlyList<ExternalIdentityProvider> MapLinkedProviders(ICollection<UserKinkExternalLogin> externalLogins) =>
-        externalLogins
+    private static IReadOnlyList<ExternalIdentityProvider> MapLinkedProviders(ICollection<UserKinkExternalLogin>? externalLogins)
+    {
+        if (externalLogins is null || externalLogins.Count == 0)
+        {
+            return [];
+        }
+
+        return externalLogins
             .Select(login => login.Provider)
             .Where(provider => provider != ExternalIdentityProvider.None)
             .Distinct()
             .Order()
             .ToArray();
+    }
 
     /// <summary>Mapeia <see cref="UserKinkCheclist"/> para <see cref="UserKinkChecklistDto"/>.</summary>
     /// <param name="source">Entidade de checklist persistido.</param>

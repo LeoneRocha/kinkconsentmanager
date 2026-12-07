@@ -70,7 +70,15 @@ export class GoogleIdentityClient implements ExternalIdentityClient {
       throw new Error('Google sign-in is not configured.');
     }
 
+    if (options.signal?.aborted) {
+      return;
+    }
+
     const google = await this.scriptLoader.load();
+    if (options.signal?.aborted) {
+      return;
+    }
+
     google.accounts.id.initialize({
       client_id: this.clientId,
       callback: (response) => {

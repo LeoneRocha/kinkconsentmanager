@@ -126,7 +126,10 @@ export class AuthService extends BaseStateService<AuthSessionState> {
       )
       .pipe(
         map((response) => {
-          const loginData = this.unwrapLoginResponse(response) as ExternalLoginResponse;
+          const loginData = this.unwrapLoginResponse(
+            response,
+            'authExternalError',
+          ) as ExternalLoginResponse;
           return { ...loginData, isNewAccount: loginData.isNewAccount === true };
         }),
         tap((loginData) => {
@@ -443,11 +446,14 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     });
   }
 
-  private unwrapLoginResponse(response: ApiServiceResponse<LoginResponse>): LoginResponse {
+  private unwrapLoginResponse(
+    response: ApiServiceResponse<LoginResponse>,
+    fallbackKey: 'authErrorLoginFailed' | 'authExternalError' = 'authErrorLoginFailed',
+  ): LoginResponse {
     if (response?.data && typeof response.data.accessToken === 'string' && response.data.user) {
       return response.data;
     }
-    throw new Error(this.i18n.translateUi('authErrorLoginFailed'));
+    throw new Error(this.i18n.translateUi(fallbackKey));
   }
 
   private unwrapUserResponse(response: ApiServiceResponse<AuthUser | null>): AuthUser {
@@ -474,14 +480,15 @@ export class AuthService extends BaseStateService<AuthSessionState> {
       return this.buildAuthError(error, 'authExternalError');
     }
 
+    const messageKey = this.extractMessageKey(error.error);
     return new AuthApiError(
-      this.resolveExternalErrorMessage(error.status),
-      this.extractMessageKey(error.error),
+      this.resolveExternalErrorMessage(error.status, messageKey),
+      messageKey,
       error.status,
     );
   }
 
-  private resolveExternalErrorMessage(status: number): string {
+  private resolveExternalErrorMessage(status: number, messageKey: string | null): string {
     switch (status) {
       case 400:
       case 401:
@@ -495,6 +502,9 @@ export class AuthService extends BaseStateService<AuthSessionState> {
       case 503:
         return this.i18n.translateUi('authExternalUnavailable');
       default:
+        if (messageKey === AUTH_MESSAGE_KEYS.externalProviderUnavailable) {
+          return this.i18n.translateUi('authExternalUnavailable');
+        }
         return this.i18n.translateUi('authErrorUnexpected');
     }
   }

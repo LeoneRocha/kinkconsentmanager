@@ -54,9 +54,13 @@ export class DeleteAccountPanelComponent {
   private readonly registry = inject(ExternalIdentityRegistry);
 
   protected readonly usesPassword = computed(() => this.auth.user()?.hasPassword !== false);
-  protected readonly reauthProvider = computed(() =>
-    this.usesPassword() ? null : (this.auth.user()?.linkedProviders?.[0] ?? null),
-  );
+  protected readonly reauthProvider = computed(() => {
+    if (this.usesPassword()) {
+      return null;
+    }
+    const linked = this.auth.user()?.linkedProviders ?? [];
+    return linked.find((p) => this.registry.get(p) !== undefined) ?? linked[0] ?? null;
+  });
   protected readonly canReauth = computed(() => {
     const provider = this.reauthProvider();
     return provider !== null && this.registry.get(provider) !== undefined;
@@ -175,6 +179,7 @@ export class DeleteAccountPanelComponent {
         next: () => {
           this.isDeleting.set(false);
           this.isModalOpen.set(false);
+          this.reauthToken.set(null);
           this.checklistAutosave.handleLogoutCleanup();
           this.profileState.clearCache();
           void this.checklistAutosave.clearLocalOnly();

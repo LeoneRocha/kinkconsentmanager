@@ -4,11 +4,13 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ExternalIdentityRegistry } from '../../../core/external-identity';
@@ -48,16 +50,38 @@ export class ExternalSignInButtonComponent {
 
   protected readonly client = computed(() => this.registry.get(this.provider()));
   protected readonly state = signal<ButtonState>('loading');
-  protected readonly providerName = computed(() =>
-    this.i18n.translateUi(EXTERNAL_PROVIDER_NAME_KEY[this.provider()]),
-  );
+  protected readonly providerName = computed(() => {
+    this.i18n.currentLang();
+    return this.i18n.translateUi(EXTERNAL_PROVIDER_NAME_KEY[this.provider()]);
+  });
+
+  private initialized = false;
+  private destroyed = false;
+  private renderAbort: AbortController | null = null;
+  private renderGeneration = 0;
 
   constructor() {
     afterNextRender(() => {
+      this.initialized = true;
       void this.render();
     });
 
-    this.destroyRef.onDestroy(() => this.client()?.dispose());
+    effect(() => {
+      this.i18n.currentLang();
+      if (!this.initialized || this.destroyed) {
+        return;
+      }
+      untracked(() => {
+        void this.render();
+      });
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      this.renderAbort?.abort();
+      this.renderAbort = null;
+      this.client()?.dispose();
+    });
   }
 
   protected retry(): void {
@@ -67,24 +91,39 @@ export class ExternalSignInButtonComponent {
   private async render(): Promise<void> {
     const client = this.client();
     const host = this.host()?.nativeElement;
-    if (!client || !host) {
+    if (!client || !host || this.destroyed) {
       return;
     }
 
+    this.renderAbort?.abort();
+    const controller = new AbortController();
+    this.renderAbort = controller;
+    const generation = ++this.renderGeneration;
+
+    host.replaceChildren();
     this.state.set('loading');
     try {
       await client.renderButton(
         host,
-        { mode: this.mode(), locale: this.i18n.currentLang(), width: 280 },
+        {
+          mode: this.mode(),
+          locale: this.i18n.currentLang(),
+          width: 280,
+          signal: controller.signal,
+        },
         (token) => {
-          if (!this.disabled()) {
+          if (!this.destroyed && !this.disabled()) {
             this.idToken.emit(token);
           }
         },
       );
-      this.state.set('ready');
+      if (!this.destroyed && !controller.signal.aborted && generation === this.renderGeneration) {
+        this.state.set('ready');
+      }
     } catch {
-      this.state.set('error');
+      if (!this.destroyed && !controller.signal.aborted && generation === this.renderGeneration) {
+        this.state.set('error');
+      }
     }
   }
 }

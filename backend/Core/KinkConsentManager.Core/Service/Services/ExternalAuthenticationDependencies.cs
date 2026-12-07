@@ -3,8 +3,9 @@ using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Security;
+using SmartCoreHub.Core.SDK.Application.Transactions;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 
 namespace KinkConsentManager.Core.Service.Services;
@@ -22,6 +23,7 @@ public sealed class ExternalAuthenticationDependencies
         IUserKinkRepository userKinkRepository,
         IUserKinkExternalLoginRepository externalLoginRepository,
         IUserKinkRefreshTokenRepository refreshTokenRepository,
+        IExecutionStrategyTransactionExecutor transactionExecutor,
         IUserSessionIssuer sessionIssuer,
         IJwtTokenService jwtTokenService,
         IValidator<ExternalLoginRequestDto> externalLoginValidator,
@@ -34,6 +36,7 @@ public sealed class ExternalAuthenticationDependencies
         UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
         ExternalLoginRepository = externalLoginRepository ?? throw new ArgumentNullException(nameof(externalLoginRepository));
         RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
+        TransactionExecutor = transactionExecutor ?? throw new ArgumentNullException(nameof(transactionExecutor));
         SessionIssuer = sessionIssuer ?? throw new ArgumentNullException(nameof(sessionIssuer));
         JwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
         ExternalLoginValidator = externalLoginValidator ?? throw new ArgumentNullException(nameof(externalLoginValidator));
@@ -54,6 +57,9 @@ public sealed class ExternalAuthenticationDependencies
 
     /// <summary>Repositório de refresh tokens.</summary>
     public IUserKinkRefreshTokenRepository RefreshTokenRepository { get; }
+
+    /// <summary>Executor de transações compatível com <c>EnableRetryOnFailure</c>.</summary>
+    public IExecutionStrategyTransactionExecutor TransactionExecutor { get; }
 
     /// <summary>Emissor de sessão.</summary>
     public IUserSessionIssuer SessionIssuer { get; }

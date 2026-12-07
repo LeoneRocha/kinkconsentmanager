@@ -13,8 +13,10 @@ RUN npm ci --legacy-peer-deps
 COPY . .
 ARG BUILD_ID=""
 ARG VERSION_BASE_BUILD_ID=""
+ARG KCM_GOOGLE_CLIENT_ID=""
 ENV BUILD_ID=${BUILD_ID} \
-    VERSION_BASE_BUILD_ID=${VERSION_BASE_BUILD_ID}
+    VERSION_BASE_BUILD_ID=${VERSION_BASE_BUILD_ID} \
+    KCM_GOOGLE_CLIENT_ID=${KCM_GOOGLE_CLIENT_ID}
 RUN npm run build:prod
 
 # ==============================================================================

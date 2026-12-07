@@ -12,7 +12,7 @@ namespace KinkConsentManager.Core.Service.Security;
 /// </summary>
 public interface IUserSessionIssuer
 {
-    /// <summary>Emite a sessão e atualiza <see cref="UserKink.LastLoginAt"/>.</summary>
+    /// <summary>Emite a sessão (JWT + refresh token); o chamador deve atualizar <see cref="UserKink.LastLoginAt"/> quando aplicável.</summary>
     /// <param name="user">Usuário autenticado e ativo.</param>
     /// <param name="remoteIp">IP de origem (opcional).</param>
     /// <param name="cancellationToken">Token de cancelamento.</param>
@@ -26,6 +26,7 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
 {
     private const int DefaultAccessTokenMinutes = 60;
     private const int DefaultRefreshTokenDays = 7;
+    private static readonly JwtSecurityTokenHandler TokenHandler = new();
 
     private readonly IJwtTokenService _jwtTokenService;
     private readonly ITokenConfigurationDto _tokenConfig;
@@ -82,10 +83,9 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
 
     private DateTime ResolveAccessTokenExpiryUtc(string accessToken, DateTime utcNow)
     {
-        var handler = new JwtSecurityTokenHandler();
-        if (!string.IsNullOrWhiteSpace(accessToken) && handler.CanReadToken(accessToken))
+        if (!string.IsNullOrWhiteSpace(accessToken) && TokenHandler.CanReadToken(accessToken))
         {
-            var validTo = handler.ReadJwtToken(accessToken).ValidTo;
+            var validTo = TokenHandler.ReadJwtToken(accessToken).ValidTo;
             if (validTo != DateTime.MinValue)
             {
                 return DateTime.SpecifyKind(validTo, DateTimeKind.Utc);

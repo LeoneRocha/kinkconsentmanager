@@ -2,9 +2,9 @@
 
 **Projeto:** KinkConsentManager  
 **Documento:** Plano Frontend (Angular 22 / Angular Material / ngx-translate)  
-**Versão:** 1.1  
-**Data:** 6 de Dezembro de 2026  
-**Status:** ⬜ Não iniciado  
+**Versão:** 1.2  
+**Data:** 7 de Dezembro de 2026  
+**Status:** [/] Implementado e revisado (GA-F0..GA-F5 concluídos; pendente smoke nginx/produção com Client ID)  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Plano Backend Vinculado:** [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
 **Checklist:** [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)  
@@ -286,3 +286,4 @@ Validar no navegador sem violações de CSP no console e com o popup retornando 
 | :--- | :--- | :--- |
 | 1.0 | 2026-12-06 | Versão inicial. |
 | 1.1 | 2026-12-06 | Abstração `ExternalIdentityClient` + registry (factory) + `provideExternalIdentity(withGoogle())`; rotas `auth/external/{provider}`; `AuthUser` alinhado ao modelo real; COOP `same-origin-allow-popups` obrigatório; reauth com janela de 5 min; chaves i18n genéricas. |
+| 1.2 | 2026-12-07 | Revisão pós-commit `430d52d`: `AbortSignal` para evitar overwrite tardio do callback GIS após destroy; `replaceChildren` no retry; `[attr.inert]` quando desabilitado; re-render na troca de idioma; seleção de provedor habilitado em `delete-account-panel`; fiação de `KCM_GOOGLE_CLIENT_ID` em `Dockerfile` e workflows; `Referrer-Policy: strict-origin-when-cross-origin` em `nginx.conf` e `staticwebapp.config.json` (+ COOP no SWA). FE 132 suítes / 562 testes, `check:i18n` 697 chaves, `tsc` e `build:prod` verdes. |

@@ -2,9 +2,9 @@
 
 **Projeto:** KinkConsentManager  
 **Documento:** Orquestração por Ondas, Rastreamento de Tarefas, Testes e Critérios de Pronto (DoD)  
-**Versão:** 1.2  
-**Data:** 6 de Dezembro de 2026  
-**Status Geral:** [/] Em progresso (80%) — código BE/FE concluído e testado; pendentes: Google Cloud (GC), validação nginx em container, integração final (INT) e troca para o SDK publicado (GA-B5)  
+**Versão:** 1.3  
+**Data:** 7 de Dezembro de 2026  
+**Status Geral:** [/] Em progresso (86%) — código BE/FE e migração para o `SmartCoreHub.Core.SDK` (`20261207.303.0`, GA-B5) concluídos e testados; pendentes: Google Cloud (GC), validação nginx em container e integração final (INT)  
 **Documentos Relacionados:**  
 - [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 - [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
@@ -60,7 +60,7 @@ flowchart LR
 | **GA-B2 — Módulo ExternalIdentity** | Adapter base, Google, factory, facade, cache, builder | 7 | 7 | ✅ Concluído |
 | **GA-B3 — Serviços/Rotas** | Login externo, vínculo, desvínculo, login, exclusão, rate limit, legados | 9 | 9 | ✅ Concluído |
 | **GA-B4 — Testes BE** | Unit + integração + extensibilidade + Zero-PII | 6 | 6 | ✅ Concluído |
-| **GA-B5 — SDK** | Replicação, publicação, troca, remoção local | 5 | 1 | [/] Em progresso |
+| **GA-B5 — SDK** | Replicação, publicação, troca, remoção local | 5 | 5 | ✅ Concluído |
 | **GA-F0 — Env/Models/i18n** | `externalIdentity`, tipos, chaves | 3 | 3 | ✅ Concluído |
 | **GA-F1 — Clients/APIs** | Abstração, registry, Google client, botão, AuthService, AccountApi, interceptor | 6 | 6 | ✅ Concluído |
 | **GA-F2 — Signin/Sign-up** | Botões, conta nova, erros, nota forgot | 4 | 4 | ✅ Concluído |
@@ -70,7 +70,7 @@ flowchart LR
 | **GC — Google Cloud** | Projeto, branding, audience, clients, variáveis | 5 | 0 | ⬜ Pendente |
 | **INT — Integração Final** | Smoke E2E CA-01..CA-14; publicação; arquivar `Feito/` | 4 | 0 | ⬜ Pendente |
 
-**Total:** 57 / 71 · **80%**
+**Total:** 61 / 71 · **86%**
 
 ---
 
@@ -102,23 +102,23 @@ flowchart LR
 - [x] `OidcIdTokenAdapterBase` (template method: disabled, tamanho, metadata, validação, retry em rotação, ganchos)
 - [x] `GoogleIdTokenAdapter` (somente `sub`)
 - [x] `ExternalIdentityProviderFactory` + `ExternalIdentityService` (facade, logs sanitizados)
-- [x] `OidcConfigurationManagerProvider` (cache por provedor, `IHttpClientFactory`)
-- [x] `ExternalIdentityBuilder` + `AddKcmExternalIdentity(...).AddGoogle()`; pacote `Microsoft.IdentityModel.Protocols.OpenIdConnect`
+- [x] `OidcConfigurationManagerProvider` (cache por provedor, `IHttpClientFactory` com rotação de handler/DNS `PooledConnectionLifetime = 15m`)
+- [x] `ExternalIdentityBuilder` + `AddKcmExternalIdentity(...).AddGoogle()` + `ExternalIdentityOptionsValidator` (`ValidateOnStart`); pacote `Microsoft.IdentityModel.Protocols.OpenIdConnect`
 - [x] `appsettings` com Google `Enabled=false` e `ClientIds` vazio
 
 **DoD GA-B2:** ✅ testes do adapter/factory/builder com chaves RSA locais verdes.
 
 ### GA-B3 — Serviços, rotas e rate limiting
 
-- [x] `POST auth/external/{provider}` (existente / nova / inativa / não suportado)
-- [x] Geração de login `user_xxxxxxxx` com retry e tratamento de corrida `23505`; `IssueSessionAsync` compartilhado
-- [x] `POST account/external-logins/{provider}` (vínculo + 409×2 + idempotência)
-- [x] `DELETE account/external-logins/{provider}` (bloqueia se for o único meio de acesso; revoga outras sessões — body `{ refreshToken }` preserva a sessão atual)
+- [x] `POST auth/external/{provider}` (existente / nova / inativa / não suportado antes da validação de body)
+- [x] Geração de login `user_xxxxxxxx` com retry e recuperação de corrida `23505` (`PostgresUniqueViolationHelper`); `UserSessionIssuer` compartilhado
+- [x] `POST account/external-logins/{provider}` (vínculo + 409×2 + idempotência + distinção de constraint `23505`)
+- [x] `DELETE account/external-logins/{provider}` (bloqueia se for o único meio de acesso; remove vínculo + revoga demais sessões em transação única; `.Trim()` em `refreshToken` preserva a sessão atual)
 - [x] `PATCH account/login`
-- [x] `DELETE account` com senha **ou** reautenticação externa (mesmo `Subject`, `iat` ≤ 5 min)
-- [x] Rate limiting novo (`AddRateLimiter`, política `external-auth` por IP); `UseRateLimiter` já é chamado pelo pipeline do SDK (não duplicado)
-- [x] Ajustes legados: login por senha sem senha ⇒ 401 tempo constante; alterar senha ⇒ 422; forgot/reset/resend sem e-mail
-- [x] `GET auth/me` com `hasPassword`, `hasEmail`, `linkedProviders`
+- [x] `DELETE account` com senha **ou** reautenticação externa (mesmo `Subject`, `iat` ≤ 5 min e rejeição de `iat` futuro, sem mistura de modos), com rate limiting `external-auth` e guarda 401 em `AccountsController`
+- [x] Rate limiting novo (`AddRateLimiter`, política `external-auth` por IP normalizado IPv4/IPv6); `UseRateLimiter` já é chamado pelo pipeline do SDK (não duplicado)
+- [x] Ajustes legados: login por senha sem senha ou usuário inexistente ⇒ 401 tempo constante (BCrypt dummy); alterar senha ⇒ 422; forgot/reset/resend sem e-mail
+- [x] `GET auth/me`, `POST auth/login` e `POST auth/refresh` com `hasPassword`, `hasEmail`, `linkedProviders`
 
 **DoD GA-B3:** ✅ RN-EX-01..RN-EX-14 implementadas.
 
@@ -131,18 +131,18 @@ flowchart LR
 - [x] `ExternalAuthApiIntegrationTests` (CA-01..CA-10, CA-12, 429 em fixture dedicada) + extensibilidade (CA-14) via `AddProvider<MicrosoftFakeAdapter>`
 - [x] Zero-PII (logs sem `id_token`/`Subject`; `ToString` mascarado; zero e-mails para contas sem e-mail)
 
-**DoD GA-B4:** ✅ `dotnet test` verde — Core 463/463, API 78/78.
+**DoD GA-B4:** ✅ `dotnet test` verde — Core 475/475, API 80/80.
 
 ### GA-B5 — SDK e troca
 
-- [x] Módulo replicado no `SmartCoreHub.Core.SDK` (namespaces `SmartCoreHub.Core.SDK.{Domain,Infrastructure}.Security.ExternalIdentity`, `AddSmartCoreHubExternalIdentity`, 41 testes xUnit)
+- [x] Módulo replicado no `SmartCoreHub.Core.SDK` (namespaces `SmartCoreHub.Core.SDK.{Domain,Infrastructure}.Security.ExternalIdentity`, `AddSmartCoreHubExternalIdentity`, `ExternalIdentityOptionsValidator`, rotação DNS `SocketsHttpHandler`, 75 testes xUnit do módulo)
 - [x] Cópia local marcada `[Obsolete]` (`KCMEXT001`, em `WarningsNotAsErrors`) apontando para o SDK — passo a passo em [GUIA_CONFIGURACAO_AZURE_E_MIGRACAO_SDK.md](./GUIA_CONFIGURACAO_AZURE_E_MIGRACAO_SDK.md) §9
-- [ ] Nova versão do SDK publicada
-- [ ] `Directory.Packages.props` atualizado
-- [ ] KCM usando `AddSmartCoreHubExternalIdentity(...).AddGoogle()`
-- [ ] Cópia local (`Domain/Security/ExternalIdentity`, `Infrastructure/Security/ExternalIdentity`) e testes duplicados removidos
+- [x] Nova versão do SDK publicada (`20261207.303.0` no NuGet)
+- [x] `Directory.Packages.props` atualizado (`20261207.303.0`) e referência direta a `Microsoft.IdentityModel.Protocols.OpenIdConnect` removida
+- [x] KCM usando `AddSmartCoreHubExternalIdentity(...).AddGoogle()` e `using SmartCoreHub.Core.SDK.*.Security.ExternalIdentity`
+- [x] Cópia local (`Domain/Security/ExternalIdentity`, `Infrastructure/Security/ExternalIdentity`), testes duplicados (`Core.Tests/Infrastructure/Security/ExternalIdentity`) e `KCMEXT001` removidos
 
-**DoD GA-B5:** zero tipos duplicados; `dotnet test` verde; sem migration (enum com valores idênticos). *Fora do escopo deste ciclo (sem publicação NuGet).*
+**DoD GA-B5:** ✅ zero tipos duplicados; build 0 warnings/0 erros; `dotnet test` verde (Core 433/433 + API 80/80); sem migration (enum com valores idênticos).
 
 ### GA-F0 — Env, models, i18n
 
@@ -192,8 +192,8 @@ flowchart LR
 
 ### GA-F5 — QA Frontend
 
-- [x] `npm run test:ci` — 132 suítes / 558 testes; cobertura 88,7% statements
-- [x] `npm run check:i18n` — 698 chaves sincronizadas nas 3 culturas
+- [x] `npm run test:ci` — 132 suítes / 562 testes; cobertura 88,73% statements
+- [x] `npm run check:i18n` — 697 chaves sincronizadas nas 3 culturas
 - [x] `npx tsc -p tsconfig.app.json --noEmit` (e `tsconfig.spec.json`)
 - [x] `npm run build:prod` — sem alteração indevida dos arquivos `environment*.ts`
 
@@ -244,7 +244,9 @@ flowchart LR
 | FE signin/sign-up | Lógica em cada página | Componente compartilhado `app-auth-external-section` | Pós-login idêntico nas duas páginas |
 | `AuthUser` | Campos obrigatórios | `hasPassword?`, `hasEmail?`, `linkedProviders?` (ausente ⇒ conta com senha) | Compatível com sessões persistidas antes da feature |
 | `GET auth/me` | No `AuthService` | `AccountApiService.refreshCurrentUser` (chamado pelo painel de contas vinculadas) | Evita requisição extra fora do perfil |
-| GIS | Vários botões por tela | No máximo um botão por provedor por tela | GIS mantém um único callback global por página |
+| GIS | Vários botões por tela | No máximo um botão por provedor por tela + cancelamento por `AbortSignal` | GIS mantém um único callback global por página; evita overwrite tardio após destroy |
+| Segurança headers | `Referrer-Policy: no-referrer` | `strict-origin-when-cross-origin` em `nginx.conf` e `staticwebapp.config.json` (+ COOP `same-origin-allow-popups` no SWA) | Evita rejeição de origem pelo popup/iframe do GIS |
+| Rate limit `DELETE account` | Apenas em `auth/external` e `external-logins` | Também aplicado em `DELETE api/v1/account` | Endpoint executa validação OIDC/JWKS na reautenticação |
 
 ---
 
@@ -256,3 +258,5 @@ flowchart LR
 | 2026-12-06 | v1.1 (revisão): `Provider` passa a enum `ExternalIdentityProvider` (`smallint`); arquitetura genérica adapter/template method/factory/facade/builder (BE) e client/registry (FE); rotas `external/{provider}`; rate limiting identificado como inexistente e incluído como trabalho novo; COOP `same-origin-allow-popups` obrigatório; reauth com janela de 5 min; nova trilha GC + [GUIA_CONFIGURACAO_GOOGLE_OIDC.md](./GUIA_CONFIGURACAO_GOOGLE_OIDC.md). Implementação não iniciada. |
 | 2026-12-06 | v1.2: GA-B0..B4 e GA-F0..F5 implementados (Google `Enabled=false`, sem Client ID — testes com fakes/chaves locais). Gates: BE Core 463/463 + API 78/78; FE test:ci 558/558, check:i18n, tsc, build:prod verdes; nginx CSP/COOP ajustados. Módulo + 41 testes xUnit replicados no SmartCoreHub.Core.SDK (build multi-TFM e suíte SDK 2616/2616 verdes). Pendentes: GC, validação nginx em container, INT e GA-B5 (publicação/troca do SDK). |
 | 2026-12-06 | Deploy/migração: criado [GUIA_CONFIGURACAO_AZURE_E_MIGRACAO_SDK.md](./GUIA_CONFIGURACAO_AZURE_E_MIGRACAO_SDK.md) (Static Web App, App Service, mapa KCM→SDK). Achado: o workflow da Static Web App roda `npm run build` (orquestrador sem `--prod`) e não recebe env, então `KCM_GOOGLE_CLIENT_ID` não chega ao bundle de produção — requer `app_build_command: "npm run build:prod"` + `env`. 19 tipos + `AddKcmExternalIdentity`/`AddGoogle`/`AddProvider` marcados `[Obsolete]` (`KCMEXT001`, 31 arquivos de uso); build 0 erros, Core 463/463 + API 78/78. |
+| 2026-12-07 | v1.3 (revisão pós-commit `430d52d`): corrigidos `LinkedProviders` ausente em `auth/login` e `auth/refresh`, corrida `23505` no primeiro login/vínculo/troca de login, transação atômica + `.Trim()` no desvínculo, BCrypt dummy para usuário inexistente, validação de provedor antes do body, guarda 401 + rate limit em `AccountsController`, validação de `iat` futuro e payload misto na exclusão, rotação DNS do `HttpClient` OIDC e `ExternalIdentityOptionsValidator` (`ValidateOnStart`). No FE: `AbortSignal` contra overwrite tardio do GIS, `replaceChildren` no retry, `inert` quando desabilitado, re-render em troca de idioma, seleção de provedor habilitado na exclusão, fiação de `KCM_GOOGLE_CLIENT_ID` em `Dockerfile`/workflows e `Referrer-Policy: strict-origin-when-cross-origin` + COOP no SWA. Melhorias de `ExternalIdentity` replicadas no `SmartCoreHub.Core.SDK` (build multi-TFM 0 erros, 75 testes do módulo verdes). Gates KCM: Core 475/475, API 80/80, FE 132 suítes / 562 testes, `check:i18n` 697 chaves, `tsc` e `build:prod` verdes. |
+| 2026-12-07 | Migração GA-B5 concluída: `SmartCoreHub.Core.SDK` atualizado para `20261207.303.0`, `AddSmartCoreHubExternalIdentity(...).AddGoogle()` adotado, cópia local + testes unitários duplicados + referência direta `Microsoft.IdentityModel.Protocols.OpenIdConnect` + `KCMEXT001` removidos. Build 0 warnings/0 erros; `dotnet test` verde (Core 433/433 + API 80/80). |

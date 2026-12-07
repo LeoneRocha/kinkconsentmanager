@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
@@ -9,7 +9,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Security;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;
@@ -1271,6 +1271,49 @@ public sealed class AuthenticationServiceTests
         inactiveResponse.Unauthorized.Should().BeTrue();
         inactiveResponse.StatusCode.Should().Be(401);
         inactiveResponse.MessageKey.Should().Be(AuthenticationMessageKeys.UserInactive);
+    }
+
+    [Test]
+    public async Task LoginAndRefresh_WhenUserHasExternalLogins_ShouldPopulateLinkedProviders()
+    {
+        var user = CreateActiveUser(id: 92, login: "Alex_Ext", email: "alex_ext@example.com", password: "Strong@Password1");
+        user.ExternalLogins.Add(new UserKinkExternalLogin
+        {
+            UserKinkId = 92,
+            Provider = ExternalIdentityProvider.Google,
+            ProviderSubject = "sub-92"
+        });
+        _userRepositoryMock.Setup(r => r.GetByLoginOrEmailAsync("Alex_Ext", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _refreshTokenRepositoryMock.Setup(r => r.AddAsync(It.IsAny<UserKinkRefreshToken>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkRefreshToken t, CancellationToken _) => t);
+
+        var loginResponse = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "Alex_Ext", Password = "Strong@Password1" });
+
+        var rawToken = "fallback-refresh";
+        var tokenHash = JwtTokens.ComputeTokenHash(rawToken);
+        var stored = new UserKinkRefreshToken
+        {
+            Id = 93,
+            UserKinkId = 92,
+            UserKink = null!,
+            TokenHash = tokenHash,
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(3),
+            IsActive = true
+        };
+        _refreshTokenRepositoryMock.Setup(r => r.GetByTokenHashAsync(tokenHash, It.IsAny<CancellationToken>())).ReturnsAsync(stored);
+        _refreshTokenRepositoryMock.Setup(r => r.UpdateAsync(stored, It.IsAny<CancellationToken>())).ReturnsAsync(stored);
+        _userRepositoryMock.Setup(r => r.GetByIdWithExternalLoginsAsync(92, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var refreshResponse = await _sut.RefreshTokenAsync(new RefreshTokenDto { Token = rawToken });
+
+        using (Assert.EnterMultipleScope())
+        {
+            loginResponse.StatusCode.Should().Be(200);
+            loginResponse.Data!.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+            refreshResponse.StatusCode.Should().Be(200);
+            refreshResponse.Data!.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+        }
     }
 
     private void VerifyActivationEmailNeverSent() =>

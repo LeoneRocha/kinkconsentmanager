@@ -5,9 +5,10 @@ using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Security;
 using Microsoft.EntityFrameworkCore;
+using SmartCoreHub.Core.SDK.Application.Transactions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 
@@ -22,6 +23,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
     private readonly IUserKinkRepository _userKinkRepository;
     private readonly IUserKinkExternalLoginRepository _externalLoginRepository;
     private readonly IUserKinkRefreshTokenRepository _refreshTokenRepository;
+    private readonly IExecutionStrategyTransactionExecutor _transactionExecutor;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly IValidator<LinkExternalLoginRequestDto> _linkValidator;
     private readonly IValidator<ChangeLoginRequestDto> _changeLoginValidator;
@@ -43,6 +45,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         _userKinkRepository = dependencies.UserKinkRepository;
         _externalLoginRepository = dependencies.ExternalLoginRepository;
         _refreshTokenRepository = dependencies.RefreshTokenRepository;
+        _transactionExecutor = dependencies.TransactionExecutor;
         _jwtTokenService = dependencies.JwtTokenService;
         _linkValidator = dependencies.LinkValidator;
         _changeLoginValidator = dependencies.ChangeLoginValidator;
@@ -61,6 +64,11 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         try
         {
             ArgumentNullException.ThrowIfNull(request);
+
+            if (provider == ExternalIdentityProvider.None || !Enum.IsDefined(provider))
+            {
+                return _responses.ExternalFailure<UserKinkDto>(ExternalIdentityFailureMapping.NotSupported);
+            }
 
             var validationResult = await _linkValidator.ValidateAsync(request, cancellationToken);
             if (!validationResult.IsValid)
@@ -97,11 +105,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
 
             if (user.ExternalLogins.Any(l => l.Provider == principal.Provider))
             {
-                return _responses.Fail<UserKinkDto>(
-                    AuthenticationMessageKeys.ExternalProviderAlreadyLinked,
-                    "Your account is already linked to another {0} identity.",
-                    409,
-                    providerName);
+                return ProviderAlreadyLinked(providerName);
             }
 
             var utcNow = DateTime.UtcNow;
@@ -117,10 +121,31 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             {
                 await _externalLoginRepository.AddAsync(link, cancellationToken);
             }
-            catch (DbUpdateException ex)
+            catch (DbUpdateException ex) when (PostgresUniqueViolationHelper.IsUniqueViolation(ex, out var constraintName))
             {
-                _logger.LogWarning("Concurrent external link for {Provider}: {ErrorType}.", principal.Provider, ex.GetType().Name);
-                return AlreadyLinkedToAnotherAccount(providerName);
+                _logger.LogWarning(
+                    "Concurrent external link for {Provider} on UserKinkId {UserKinkId} ({Constraint}).",
+                    principal.Provider,
+                    user.Id,
+                    constraintName ?? "unknown");
+
+                var concurrent = await _externalLoginRepository.GetByProviderSubjectAsync(
+                    principal.Provider,
+                    principal.Subject,
+                    cancellationToken);
+
+                if (concurrent is not null)
+                {
+                    if (concurrent.UserKinkId == user.Id)
+                    {
+                        user.ExternalLogins.Add(concurrent);
+                        return Linked(user, providerName);
+                    }
+
+                    return AlreadyLinkedToAnotherAccount(providerName);
+                }
+
+                return ProviderAlreadyLinked(providerName);
             }
 
             user.ExternalLogins.Add(link);
@@ -181,12 +206,18 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
                     422);
             }
 
-            await _externalLoginRepository.RemoveAsync(link, cancellationToken);
-
             var keepTokenHash = string.IsNullOrWhiteSpace(currentRefreshToken)
                 ? null
-                : _jwtTokenService.ComputeTokenHash(currentRefreshToken);
-            await _refreshTokenRepository.RevokeAllActiveExceptAsync(user.Id, keepTokenHash, DateTime.UtcNow, cancellationToken);
+                : _jwtTokenService.ComputeTokenHash(currentRefreshToken.Trim());
+
+            await _transactionExecutor.ExecuteAsync(
+                async ct =>
+                {
+                    await _externalLoginRepository.RemoveAsync(link, ct);
+                    await _refreshTokenRepository.RevokeAllActiveExceptAsync(user.Id, keepTokenHash, DateTime.UtcNow, ct);
+                    return true;
+                },
+                cancellationToken: cancellationToken);
 
             user.ExternalLogins.Remove(link);
             _logger.LogInfo("External identity {Provider} unlinked from UserKinkId {UserKinkId}.", provider, user.Id);
@@ -241,6 +272,8 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
                 return LoginAlreadyExists();
             }
 
+            var linkedProviders = _mapper.Map<UserKinkDto>(user).LinkedProviders;
+            user.ExternalLogins.Clear();
             user.SetLogin(newLogin);
             user.UpdateTimestamp();
 
@@ -248,15 +281,19 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             {
                 await _userKinkRepository.UpdateAsync(user, cancellationToken);
             }
-            catch (DbUpdateException)
+            catch (DbUpdateException ex) when (PostgresUniqueViolationHelper.IsUniqueViolation(ex, out var constraintName))
             {
+                _logger.LogWarning(
+                    "Concurrent login change collision for UserKinkId {UserKinkId} ({Constraint}).",
+                    user.Id,
+                    constraintName ?? "unknown");
                 return LoginAlreadyExists();
             }
 
             _logger.LogInfo("Login changed for UserKinkId {UserKinkId}.", user.Id);
 
             return _responses.Ok(
-                _mapper.Map<UserKinkDto>(user),
+                _mapper.Map<UserKinkDto>(user) with { LinkedProviders = linkedProviders },
                 AccountMessageKeys.LoginChanged,
                 "Login changed successfully.");
         }
@@ -280,6 +317,13 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             _mapper.Map<UserKinkDto>(user),
             AuthenticationMessageKeys.ExternalLinked,
             "{0} account linked successfully.",
+            providerName);
+
+    private ServiceResponse<UserKinkDto> ProviderAlreadyLinked(string providerName) =>
+        _responses.Fail<UserKinkDto>(
+            AuthenticationMessageKeys.ExternalProviderAlreadyLinked,
+            "Your account is already linked to another {0} identity.",
+            409,
             providerName);
 
     private ServiceResponse<UserKinkDto> AlreadyLinkedToAnotherAccount(string providerName) =>

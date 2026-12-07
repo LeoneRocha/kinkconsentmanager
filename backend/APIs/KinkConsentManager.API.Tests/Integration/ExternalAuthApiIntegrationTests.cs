@@ -7,7 +7,7 @@ using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -122,6 +122,35 @@ public sealed class ExternalAuthApiIntegrationTests
     }
 
     [Test]
+    public async Task ExternalLogin_WhenProviderUnknownWithEmptyToken_ShouldStillReturn404()
+    {
+        var response = await _client.PostAsJsonAsync(
+            "/api/v1/auth/external/facebook",
+            new ExternalLoginRequestDto(string.Empty));
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await ReadAsync<ExternalLoginResponseDto>(response)).MessageKey.Should().Be(AuthenticationMessageKeys.ExternalProviderNotSupported);
+    }
+
+    [Test]
+    public async Task EmailRecoveryFlows_WithExternalOnlyAccountsInDb_ShouldSendZeroEmails()
+    {
+        // Cenário: CA-08 — contas externas sem EmailHash nunca recebem e-mails em forgot/resend.
+        await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(NewSubject()));
+        var beforeCount = _factory.Notifications.Calls.Count;
+
+        var forgot = await _client.PostAsJsonAsync("/api/v1/auth/password/forgot", new ForgotPasswordRequestDto("unknown-ext@example.com"));
+        var resend = await _client.PostAsJsonAsync("/api/v1/auth/activate/resend", new ResendActivationRequestDto("unknown-ext@example.com"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            forgot.StatusCode.Should().Be(HttpStatusCode.OK);
+            resend.StatusCode.Should().Be(HttpStatusCode.OK);
+            _factory.Notifications.Calls.Count.Should().Be(beforeCount);
+        }
+    }
+
+    [Test]
     public async Task ExternalLogin_WhenTokenInvalidOrProviderDown_ShouldMapStatus()
     {
         var invalid = await ExternalLoginAsync("garbage");
@@ -152,7 +181,16 @@ public sealed class ExternalAuthApiIntegrationTests
             new LinkExternalLoginRequestDto(FakeGoogleIdentityAdapter.Valid(subject)));
         var linkBody = await ReadAsync<UserKinkDto>(link);
 
+        var passwordLoginAfterLink = await _client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginDto { LoginOrEmail = $"lnk_{suffix}", Password = "Str0ng!Password1" });
+        var passwordLoginBody = await ReadAsync<LoginResponseDto>(passwordLoginAfterLink);
+
         var googleSignIn = await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject)));
+        var refreshedGoogle = await _client.PostAsJsonAsync(
+            "/api/v1/auth/refresh",
+            new RefreshTokenDto { Token = googleSignIn.Data!.RefreshToken });
+        var refreshedGoogleBody = await ReadAsync<LoginResponseDto>(refreshedGoogle);
 
         var unlink = await SendAuthorizedAsync(
             HttpMethod.Delete,
@@ -162,7 +200,7 @@ public sealed class ExternalAuthApiIntegrationTests
         var unlinkBody = await ReadAsync<UserKinkDto>(unlink);
 
         var currentRefresh = await _client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshTokenDto { Token = tokens.RefreshToken });
-        var googleSessionRefresh = await _client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshTokenDto { Token = googleSignIn.Data!.RefreshToken });
+        var googleSessionRefresh = await _client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshTokenDto { Token = refreshedGoogleBody.Data!.RefreshToken });
         var unlinkAgain = await SendAuthorizedAsync(HttpMethod.Delete, "/api/v1/account/external-logins/google", tokens.AccessToken);
 
         using (Assert.EnterMultipleScope())
@@ -170,6 +208,10 @@ public sealed class ExternalAuthApiIntegrationTests
             link.StatusCode.Should().Be(HttpStatusCode.OK);
             linkBody.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalLinked);
             linkBody.Data!.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+            passwordLoginAfterLink.StatusCode.Should().Be(HttpStatusCode.OK);
+            passwordLoginBody.Data!.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+            refreshedGoogle.StatusCode.Should().Be(HttpStatusCode.OK);
+            refreshedGoogleBody.Data!.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
             googleSignIn.Data.IsNewAccount.Should().BeFalse();
             googleSignIn.Data.User.Id.Should().Be(tokens.User.Id);
 

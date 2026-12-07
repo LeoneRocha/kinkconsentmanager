@@ -106,4 +106,44 @@ describe('ExternalSignInButtonComponent', () => {
 
     expect(google.disposeCount).toBe(1);
   });
+
+  it('should set inert when disabled and clear host before retry', async () => {
+    const el = await render();
+    const host = el.querySelector<HTMLElement>('.external-sign-in__host')!;
+    host.appendChild(document.createElement('span'));
+
+    fixture.componentInstance.disabled.set(true);
+    fixture.detectChanges();
+    expect(host.hasAttribute('inert')).toBe(true);
+
+    google.failRender = true;
+    const retrySpy = jest.spyOn(host, 'replaceChildren');
+    (fixture.debugElement.children[0].componentInstance as { retry(): void }).retry();
+    await fixture.whenStable();
+
+    expect(retrySpy).toHaveBeenCalled();
+  });
+
+  it('should abort pending render on destroy without marking ready', async () => {
+    let resolveRender!: () => void;
+    let capturedSignal: AbortSignal | undefined;
+    jest.spyOn(google, 'renderButton').mockImplementation((_host, opts) => {
+      capturedSignal = opts.signal;
+      return new Promise<void>((resolve) => {
+        resolveRender = resolve;
+      });
+    });
+
+    fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(capturedSignal?.aborted).toBe(false);
+    fixture.destroy();
+    expect(capturedSignal?.aborted).toBe(true);
+
+    resolveRender();
+    await Promise.resolve();
+    expect(google.disposeCount).toBe(1);
+  });
 });

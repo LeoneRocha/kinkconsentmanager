@@ -141,7 +141,7 @@
         "confirm": "Delete permanently",
         "confirming": "Deleting account…",
         "success": "Your account and all associated data have been permanently deleted.",
-        "errorFallback": "Could not delete your account. Verify your password and try again.",
+        "errorFallback": "Could not delete your account. Check your credentials and try again.",
         "externalReauthLabel": "Confirm your identity with {{provider}}",
         "externalReauthHint": "For your security, sign in again with the provider right before deleting.",
         "externalReauthDone": "Identity confirmed. Finish within 5 minutes.",

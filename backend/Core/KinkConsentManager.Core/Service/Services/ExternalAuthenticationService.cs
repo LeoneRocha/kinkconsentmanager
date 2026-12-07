@@ -4,7 +4,7 @@ using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
-using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Security;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -53,6 +53,11 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         try
         {
             ArgumentNullException.ThrowIfNull(request);
+
+            if (provider == ExternalIdentityProvider.None || !Enum.IsDefined(provider))
+            {
+                return _responses.ExternalFailure<ExternalLoginResponseDto>(ExternalIdentityFailureMapping.NotSupported);
+            }
 
             var validationResult = await _validator.ValidateAsync(request, cancellationToken);
             if (!validationResult.IsValid)
@@ -118,7 +123,14 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
 
         user.LastLoginAt = utcNow;
         user.UpdateTimestamp();
-        var link = user.ExternalLogins.First(l => l.Provider == provider);
+        var link = user.ExternalLogins.FirstOrDefault(l => l.Provider == provider);
+        if (link is null)
+        {
+            _logger.LogWarning("External sign-in aborted for UserKinkId {UserKinkId}: {Provider} link was concurrently removed.", userKinkId, provider);
+            return _responses.ExternalFailure<ExternalLoginResponseDto>(
+                ExternalIdentityFailureMapping.Map(ExternalIdentityFailureReason.InvalidToken));
+        }
+
         link.LastUsedAtUtc = utcNow;
         link.UpdateTimestamp();
         await _userKinkRepository.UpdateAsync(user, cancellationToken);
@@ -138,51 +150,68 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         DateTime utcNow,
         CancellationToken cancellationToken)
     {
-        var login = await GenerateUniqueLoginAsync(cancellationToken);
-        if (login is null)
+        for (var attempt = 0; attempt < GeneratedLoginFactory.MaxAttempts; attempt++)
         {
-            _logger.LogError("Unable to generate a unique login for a new {Provider} account.", principal.Provider);
-            return LoginGenerationFailed();
+            var login = await GenerateUniqueLoginAsync(cancellationToken);
+            if (login is null)
+            {
+                _logger.LogError("Unable to generate a unique login for a new {Provider} account.", principal.Provider);
+                return LoginGenerationFailed();
+            }
+
+            var user = new UserKink
+            {
+                IsActive = true,
+                AccountKind = AccountKind.General,
+                PlanTier = PlanTier.Free,
+                EmailHash = null,
+                PasswordHash = null,
+                LastLoginAt = utcNow
+            };
+            user.SetLogin(login);
+            user.ExternalLogins.Add(new UserKinkExternalLogin
+            {
+                Provider = principal.Provider,
+                ProviderSubject = principal.Subject,
+                LinkedAtUtc = utcNow,
+                LastUsedAtUtc = utcNow
+            });
+
+            try
+            {
+                // Usuário e vínculo no mesmo SaveChanges (atômico).
+                var persisted = await _userKinkRepository.AddAsync(user, cancellationToken);
+                var session = await _sessionIssuer.IssueAsync(persisted, remoteIp, cancellationToken);
+                _logger.LogInfo("External account created with UserKinkId {UserKinkId} via {Provider}.", persisted.Id, principal.Provider);
+
+                return _responses.Ok(
+                    ToResponse(session, isNewAccount: true),
+                    AuthenticationMessageKeys.ExternalAccountCreated,
+                    "Account created and signed in successfully. You can change your login in your profile.");
+            }
+            catch (DbUpdateException ex) when (PostgresUniqueViolationHelper.IsUniqueViolation(ex, out var constraintName))
+            {
+                _logger.LogWarning(
+                    "Unique constraint race during external account creation for {Provider} ({Constraint}).",
+                    principal.Provider,
+                    constraintName ?? "unknown");
+
+                // Corrida de primeiro login simultâneo para o mesmo (Provider, Subject): entra na conta recém-criada.
+                var concurrentLink = await _externalLoginRepository.GetByProviderSubjectAsync(
+                    principal.Provider,
+                    principal.Subject,
+                    cancellationToken);
+                if (concurrentLink is not null)
+                {
+                    return await SignInLinkedAccountAsync(concurrentLink.UserKinkId, principal.Provider, remoteIp, utcNow, cancellationToken);
+                }
+
+                // Caso contrário houve colisão no login gerado; tenta outro login até o limite de tentativas.
+            }
         }
 
-        var user = new UserKink
-        {
-            IsActive = true,
-            AccountKind = AccountKind.General,
-            PlanTier = PlanTier.Free,
-            EmailHash = null,
-            PasswordHash = null,
-            LastLoginAt = utcNow
-        };
-        user.SetLogin(login);
-        user.ExternalLogins.Add(new UserKinkExternalLogin
-        {
-            Provider = principal.Provider,
-            ProviderSubject = principal.Subject,
-            LinkedAtUtc = utcNow,
-            LastUsedAtUtc = utcNow
-        });
-
-        UserKink persisted;
-        try
-        {
-            // Usuário e vínculo no mesmo SaveChanges (atômico).
-            persisted = await _userKinkRepository.AddAsync(user, cancellationToken);
-        }
-        catch (DbUpdateException ex)
-        {
-            // Corrida: mesma identidade criada em paralelo ou colisão de login. O cliente pode tentar novamente.
-            _logger.LogWarning("Concurrent external account creation for {Provider}: {ErrorType}.", principal.Provider, ex.GetType().Name);
-            return LoginGenerationFailed();
-        }
-
-        var session = await _sessionIssuer.IssueAsync(persisted, remoteIp, cancellationToken);
-        _logger.LogInfo("External account created with UserKinkId {UserKinkId} via {Provider}.", persisted.Id, principal.Provider);
-
-        return _responses.Ok(
-            ToResponse(session, isNewAccount: true),
-            AuthenticationMessageKeys.ExternalAccountCreated,
-            "Account created and signed in successfully. You can change your login in your profile.");
+        _logger.LogError("Exhausted login generation retries due to concurrent collisions for {Provider}.", principal.Provider);
+        return LoginGenerationFailed();
     }
 
     private async Task<string?> GenerateUniqueLoginAsync(CancellationToken cancellationToken)
