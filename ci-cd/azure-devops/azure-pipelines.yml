@@ -84,6 +84,10 @@ variables:
     value: 'kinkconsentmanagerrg'
   - name: azureStaticWebAppUrl
     value: ''
+  - name: kcmGoogleEnabled
+    value: 'false'
+  - name: kcmGoogleClientId
+    value: ''
   - name: azureBackendWebAppName
     value: 'kinkconsentmanagerappapi'
   - name: azureBackendWebAppType
@@ -228,6 +232,8 @@ stages:
               customCommand: 'run build:prod'
             env:
               BUILD_ID: '$(Build.BuildId)'
+              KCM_GOOGLE_ENABLED: '$(kcmGoogleEnabled)'
+              KCM_GOOGLE_CLIENT_ID: '$(kcmGoogleClientId)'
 
           - task: Npm@1
             displayName: 'Testes unitários e cobertura Jest (test:ci)'
@@ -601,7 +607,7 @@ stages:
               Dockerfile: '$(frontendDir)/Dockerfile'
               buildContext: '$(frontendDir)'
               repository: '$(dockerImageRepository)'
-              arguments: '--build-arg BUILD_ID=$(Build.BuildId)'
+              arguments: '--build-arg BUILD_ID=$(Build.BuildId) --build-arg KCM_GOOGLE_CLIENT_ID=$(kcmGoogleClientId)'
               tags: |
                 $(Build.BuildId)
                 latest

@@ -8,7 +8,7 @@ Este guia detalha tudo o que você precisa fazer no **Azure DevOps**, no **GitHu
 - Estágios separados opcionais de **Docker Build + Smoke Test (`/health`) + Push** (`CD_Docker_Image` e `CD_Docker_Image_Backend`);
 - Deploy no **Azure App Service Linux (`kinkconsentmanagerapp`)** e no **Azure App Service Windows (`kinkconsentmanagerappapi`)** via `AzureWebApp@1` com **Workload Identity Federation (OIDC)**, ou deploy opcional do Frontend no **Azure Static Web Apps (`kinkconsentmanagerui`)** via `AzureStaticWebApp@0` com **Token de Implantação**, ambos protegidos por **aprovação humana obrigatória** e controle de **branch única `main`** (`CD_Deploy_Azure`, `CD_Deploy_Azure_Static_Web_App` e `CD_Deploy_Azure_Backend`).
 
-> **Links rápidos:** [Guia Variable Group `kinkconsentmanager-ci-vars`](./GUIA_VARIABLE_GROUP_CI_VARS.md) · [Visão Geral `ci-cd/README.md`](../README.md) · [Pipeline Azure DevOps](./azure-pipelines.yml) · [Guia GitHub Actions](../github/GUIA_GITHUB_ACTIONS_AZURE.md) · [SonarCloud Config](../../frontend/sonar-project.properties) · [Documentação Central](../../docs/README.md)
+> **Links rápidos:** [Guia Variable Group `kinkconsentmanager-ci-vars`](./GUIA_VARIABLE_GROUP_CI_VARS.md) · [Variáveis App Service Backend](./GUIA_VARIAVEIS_APP_SERVICE.md) · [Deploy Google OIDC Azure](../../docs/Features/AutenticacaoGoogle/GUIA_CONFIGURACAO_AZURE_E_MIGRACAO_SDK.md) · [Pipeline Azure DevOps](./azure-pipelines.yml) · [Guia GitHub Actions](../github/GUIA_GITHUB_ACTIONS_AZURE.md) · [SonarCloud Config](../../frontend/sonar-project.properties) · [Documentação Central](../../docs/README.md)
 
 ---
 
@@ -216,6 +216,7 @@ O arquivo [`azure-pipelines.yml`](./azure-pipelines.yml) referencia explicitamen
 | App Service Frontend | `azureStartupCommand` | Não *(Opcional)* | `pm2 serve /home/site/wwwroot --no-daemon --spa` | Não | Startup command SPA aplicado pelo `AzureWebApp@1` |
 | App Service Frontend | `azureWebAppDeploymentMethod` | Não *(Opcional)* | `auto` | Não | Método de deploy do Frontend (`auto`, `zipDeploy`, etc.) |
 | App Service Frontend | `azureWebAppUrl` | Não *(Opcional)* | `https://kinkconsentmanagerapp.azurewebsites.net` | Não | URL padrão do Frontend usada no smoke test pós-deploy |
+| Frontend Build | `kcmGoogleClientId` | Opcional *(Sim para Google)* | `''` *(vazio)* | Não | Client ID OAuth Web do Google injetado como `KCM_GOOGLE_CLIENT_ID` em `build:prod` e Docker (público; vazio oculta o botão) |
 | URL / Smoke Test | `AZURE_WEBAPP_URL` | Não *(Opcional)* | *(fallback para `azureWebAppUrl`)* | Não | Sobrescreve `azureWebAppUrl` no script de smoke test do Frontend |
 | Static Web App Frontend | `azureStaticWebAppDeploymentToken` | Recomendada *(Opcional se usar OIDC)* | *(fallback OIDC se omitida)* | **Sim** | Token de implantação do Static Web App `kinkconsentmanagerui` (*Portal do Azure → Gerenciar o token de implantação*); se omitida, usa `az staticwebapp secrets list` via `azureServiceConnection` |
 | Static Web App Frontend | `azureStaticWebAppName` | Não *(Opcional)* | `kinkconsentmanagerui` | Não | Nome do recurso Azure Static Web App |

@@ -146,7 +146,7 @@ flowchart LR
 
 ### GA-F0 — Env, models, i18n
 
-- [x] `externalIdentity.google.clientId` em `AppEnvironment` + orquestrador (`KCM_GOOGLE_CLIENT_ID`, `scripts/external-identity-config-updater.js`)
+- [x] `externalIdentity.google.enabled` + `clientId` em `AppEnvironment` + orquestrador (`KCM_GOOGLE_ENABLED`, `KCM_GOOGLE_CLIENT_ID`, `scripts/external-identity-config-updater.js`)
 - [x] `ExternalIdentityProvider`, `EXTERNAL_PROVIDER_ROUTE`, `AuthUser` (+3 campos opcionais), `ExternalLoginResponse`
 - [x] Chaves i18n `pages/auth` e `pages/profile` (3 culturas)
 

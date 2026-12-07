@@ -53,6 +53,6 @@ export const environment = {
     passwordRecoveryCooldownSeconds: 30,
   },
   externalIdentity: {
-    google: { clientId: '' },
+    google: { enabled: false, clientId: '' },
   },
 };

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { GoogleIdentityScriptLoader } from './google-identity-script-loader.service';
 import {
   GOOGLE_IDENTITY_CLIENT_ID,
+  GOOGLE_IDENTITY_ENABLED,
   GoogleIdentityClient,
   toGoogleLocale,
 } from './google-identity.client';
@@ -13,9 +14,10 @@ describe('GoogleIdentityClient', () => {
   };
   let loader: { load: jest.Mock };
 
-  function create(clientId: string): GoogleIdentityClient {
+  function create(clientId: string, enabled = true): GoogleIdentityClient {
     TestBed.configureTestingModule({
       providers: [
+        { provide: GOOGLE_IDENTITY_ENABLED, useValue: enabled },
         { provide: GOOGLE_IDENTITY_CLIENT_ID, useValue: clientId },
         { provide: GoogleIdentityScriptLoader, useValue: loader },
       ],
@@ -32,6 +34,20 @@ describe('GoogleIdentityClient', () => {
 
   it('should be disabled without client id and never load the script', async () => {
     const client = create('  ');
+
+    expect(client.isEnabled()).toBe(false);
+    await expect(
+      client.renderButton(
+        document.createElement('div'),
+        { mode: 'signin', locale: 'en-US' },
+        jest.fn(),
+      ),
+    ).rejects.toThrow();
+    expect(loader.load).not.toHaveBeenCalled();
+  });
+
+  it('should be disabled when enabled flag is false even with a valid client id', async () => {
+    const client = create('client.apps.googleusercontent.com', false);
 
     expect(client.isEnabled()).toBe(false);
     await expect(

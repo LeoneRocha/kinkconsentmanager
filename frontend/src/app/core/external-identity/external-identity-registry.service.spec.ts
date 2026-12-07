@@ -2,7 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { EXTERNAL_IDENTITY_CLIENTS } from './external-identity-client';
 import { ExternalIdentityRegistry } from './external-identity-registry.service';
 import { FakeExternalIdentityClient } from './fake-external-identity-client.mock';
-import { GOOGLE_IDENTITY_CLIENT_ID, GoogleIdentityClient } from './google/google-identity.client';
+import {
+  GOOGLE_IDENTITY_CLIENT_ID,
+  GOOGLE_IDENTITY_ENABLED,
+  GoogleIdentityClient,
+} from './google/google-identity.client';
 import { provideExternalIdentity, withGoogle } from './provide-external-identity';
 
 describe('ExternalIdentityRegistry', () => {
@@ -48,6 +52,7 @@ describe('ExternalIdentityRegistry', () => {
     TestBed.configureTestingModule({
       providers: [
         provideExternalIdentity(withGoogle()),
+        { provide: GOOGLE_IDENTITY_ENABLED, useValue: true },
         { provide: GOOGLE_IDENTITY_CLIENT_ID, useValue: 'client-id' },
       ],
     });
@@ -62,7 +67,20 @@ describe('ExternalIdentityRegistry', () => {
     TestBed.configureTestingModule({
       providers: [
         provideExternalIdentity(withGoogle()),
+        { provide: GOOGLE_IDENTITY_ENABLED, useValue: true },
         { provide: GOOGLE_IDENTITY_CLIENT_ID, useValue: '' },
+      ],
+    });
+
+    expect(TestBed.inject(ExternalIdentityRegistry).enabledProviders()).toEqual([]);
+  });
+
+  it('withGoogle() when enabled flag is false should keep Google hidden even with client id', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideExternalIdentity(withGoogle()),
+        { provide: GOOGLE_IDENTITY_ENABLED, useValue: false },
+        { provide: GOOGLE_IDENTITY_CLIENT_ID, useValue: 'client-id' },
       ],
     });
 

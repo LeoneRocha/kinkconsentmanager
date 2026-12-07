@@ -2,7 +2,7 @@
 
 Este documento descreve o passo a passo completo para configurar as variáveis de ambiente (**App Settings** e **Connection Strings**) da API **`KinkConsentManager.API`** (.NET 10) no **Azure App Service**, com base na estrutura oficial de [appsettings.json](../../backend/APIs/KinkConsentManager.API/appsettings.json) e [appsettings.Development.json](../../backend/APIs/KinkConsentManager.API/appsettings.Development.json).
 
-> **Guia relacionado:** para consultar e baixar os arquivos de log em Windows ou Linux/Container, veja [GUIA_COLETA_LOGS_APP_SERVICE.md](../../docs/Backend/others/GUIA_COLETA_LOGS_APP_SERVICE.md).
+> **Guias relacionados:** para consultar e baixar os arquivos de log em Windows ou Linux/Container, veja [GUIA_COLETA_LOGS_APP_SERVICE.md](../../docs/Backend/others/GUIA_COLETA_LOGS_APP_SERVICE.md). Para habilitar o login com Google OIDC (Google Cloud + Static Web App + App Service), veja [GUIA_CONFIGURACAO_GOOGLE_OIDC.md](../../docs/Features/AutenticacaoGoogle/GUIA_CONFIGURACAO_GOOGLE_OIDC.md) e [GUIA_CONFIGURACAO_AZURE_E_MIGRACAO_SDK.md](../../docs/Features/AutenticacaoGoogle/GUIA_CONFIGURACAO_AZURE_E_MIGRACAO_SDK.md).
 
 > [!CAUTION]
 > **Segurança e Governança:** todos os valores abaixo são **exemplos fictícios**. Nunca versione senhas, strings de conexão reais do Supabase, `TokenConfigurations__Secret`, `SecuritySettings__AesGcmSettings__Key`, `SmartCoreHub__NotificationDispatch__ApiKey` ou `SmartCoreHub__NotificationDispatch__CryptographyKey` no Git ou em arquivos Markdown. Em produção, prefira **Azure Key Vault References** (`@Microsoft.KeyVault(SecretUri=...)`).
@@ -231,6 +231,32 @@ Controla o purge em lotes de tokens expirados além da janela de retenção (`Ex
 
 ---
 
+### 4.6.3. Autenticação Externa OIDC — Google (`Authentication:ExternalIdentity`), Rate Limiting (`RateLimiting:ExternalAuth`) e Proxy (`ForwardedHeaders`)
+
+Implementada via `SmartCoreHub.Core.SDK` (≥ `20261207.303.0`) com arquitetura Zero-PII: persiste apenas o identificador imutável `sub` em `UserKinkExternalLogins` e **não** utiliza *client secret* (o Client ID é público e **deve ser o mesmo** configurado no build do frontend em `KCM_GOOGLE_CLIENT_ID`).
+
+> **Importante:**
+> - **Validação na inicialização (`ValidateOnStart`):** quando `Enabled=true`, a API valida no boot que `MetadataAddress` é HTTPS válido, `ClockSkew >= 0`, `MaxTokenLength > 0` e `SubjectClaimType` não é vazio.
+> - **Rede de saída obrigatória:** o App Service precisa de HTTPS de saída para `accounts.google.com` (`.well-known/openid-configuration`) e `www.googleapis.com` (`oauth2/v3/certs`). Sem saída HTTPS, os endpoints externos retornam `503`.
+> - **Por padrão vem desabilitado (`Enabled=false`):** com `Enabled=false` ou `ClientIds` vazio, `POST /api/v1/auth/external/google` retorna `404` sem afetar o login tradicional.
+
+| Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo (Padrão) | Obrigatória | Descrição |
+| --- | --- | --- | --- | --- | --- |
+| `Authentication:ExternalIdentity:Providers:Google:Enabled` | `Authentication__ExternalIdentity__Providers__Google__Enabled` | `Authentication__ExternalIdentity__Providers__Google__Enabled` | `true` *(padrão `false`)* | Sim (Google) | Habilita a validação OIDC de ID tokens do Google. |
+| `Authentication:ExternalIdentity:Providers:Google:ClientIds:0` | `Authentication__ExternalIdentity__Providers__Google__ClientIds__0` | `Authentication__ExternalIdentity__Providers__Google__ClientIds__0` | `<ID>.apps.googleusercontent.com` | Sim (Google) | Client ID OAuth Web validado na claim `aud`. Para múltiplos Client IDs (ex.: app mobile), adicione `__ClientIds__1`, `__ClientIds__2`, etc. |
+| `Authentication:ExternalIdentity:Providers:Google:MetadataAddress` | `Authentication__ExternalIdentity__Providers__Google__MetadataAddress` | `Authentication__ExternalIdentity__Providers__Google__MetadataAddress` | `https://accounts.google.com/.well-known/openid-configuration` | Não | URL HTTPS de descoberta OIDC (já preenchida pelo `appsettings.json` e defaults do `AddGoogle()`). |
+| `Authentication:ExternalIdentity:Providers:Google:ValidIssuers:0` | `Authentication__ExternalIdentity__Providers__Google__ValidIssuers__0` | `Authentication__ExternalIdentity__Providers__Google__ValidIssuers__0` | `accounts.google.com` | Não | Primeiro emissor aceito (`iss`). Já vem configurado por padrão (`__1` = `https://accounts.google.com`). |
+| `Authentication:ExternalIdentity:Providers:Google:SubjectClaimType` | `Authentication__ExternalIdentity__Providers__Google__SubjectClaimType` | `Authentication__ExternalIdentity__Providers__Google__SubjectClaimType` | `sub` | Não | Claim usada como identificador imutável do provedor (padrão `sub`). |
+| `Authentication:ExternalIdentity:Providers:Google:ClockSkew` | `Authentication__ExternalIdentity__Providers__Google__ClockSkew` | `Authentication__ExternalIdentity__Providers__Google__ClockSkew` | `00:02:00` | Não | Tolerância de relógio (`TimeSpan`) na validação de vida útil do token. |
+| `Authentication:ExternalIdentity:Providers:Google:MaxTokenLength` | `Authentication__ExternalIdentity__Providers__Google__MaxTokenLength` | `Authentication__ExternalIdentity__Providers__Google__MaxTokenLength` | `4096` | Não | Tamanho máximo em caracteres aceito para o `idToken` antes do parse. |
+| `RateLimiting:ExternalAuth:Enabled` | `RateLimiting__ExternalAuth__Enabled` | `RateLimiting__ExternalAuth__Enabled` | `true` | Não | Habilita o rate limiting dedicado (`external-auth`) em `POST auth/external/{provider}`, `POST account/external-logins/{provider}` e `DELETE account`. |
+| `RateLimiting:ExternalAuth:PermitLimit` | `RateLimiting__ExternalAuth__PermitLimit` | `RateLimiting__ExternalAuth__PermitLimit` | `10` | Não | Máximo de requisições por janela, particionado por IP do cliente (`RemoteIpAddress`). |
+| `RateLimiting:ExternalAuth:WindowSeconds` | `RateLimiting__ExternalAuth__WindowSeconds` | `RateLimiting__ExternalAuth__WindowSeconds` | `60` | Não | Janela fixa do rate limiting `external-auth`, em segundos. |
+| `ForwardedHeaders:KnownNetworks:0` | `ForwardedHeaders__KnownNetworks__0` | `ForwardedHeaders__KnownNetworks__0` | `<CIDR_DO_PROXY>` | Condicional | Em `Production`, o SDK só confia em proxies declarados. Configure se atrás de Front Door/Gateway ou se clientes diferentes compartilharem o mesmo balde de `429`. |
+| `ForwardedHeaders:KnownProxies:0` | `ForwardedHeaders__KnownProxies__0` | `ForwardedHeaders__KnownProxies__0` | `<IP_DO_PROXY>` | Condicional | Alternativa por IP individual para `UseForwardedHeaders` em `Production`. |
+
+---
+
 ### 4.7. Persistência de Chaves (`DataProtection`), Localização, Observabilidade e HTTP
 
 | Nome (Windows) | Nome (Linux / Container) | Nome Universal Recomendado | Valor de Exemplo | Obrigatória | Descrição |
@@ -241,6 +267,7 @@ Controla o purge em lotes de tokens expirados além da janela de retenção (`Ex
 | `Localization:FunctionalMessages:DefaultCulture` | `Localization__FunctionalMessages__DefaultCulture` | `Localization__FunctionalMessages__DefaultCulture` | `en-US` | Não | Cultura padrão das mensagens funcionais da API (`en-US` ou `pt-BR`). |
 | `Localization:FunctionalMessages:SupportedCultures:0` | `Localization__FunctionalMessages__SupportedCultures__0` | `Localization__FunctionalMessages__SupportedCultures__0` | `en-US` | Não | Primeira cultura suportada. |
 | `Localization:FunctionalMessages:SupportedCultures:1` | `Localization__FunctionalMessages__SupportedCultures__1` | `Localization__FunctionalMessages__SupportedCultures__1` | `pt-BR` | Não | Segunda cultura suportada. |
+| `Localization:FunctionalMessages:SupportedCultures:2` | `Localization__FunctionalMessages__SupportedCultures__2` | `Localization__FunctionalMessages__SupportedCultures__2` | `es-ES` | Não | Terceira cultura suportada. |
 | `Localization:FunctionalMessages:AllowQueryCulture` | `Localization__FunctionalMessages__AllowQueryCulture` | `Localization__FunctionalMessages__AllowQueryCulture` | `true` | Não | Permite informar cultura via query string (`?culture=pt-BR`) além de `Accept-Language`. |
 | `Localization:FunctionalMessages:MissingKeyBehavior` | `Localization__FunctionalMessages__MissingKeyBehavior` | `Localization__FunctionalMessages__MissingKeyBehavior` | `ReturnKey` | Não | Comportamento caso uma chave de tradução não seja encontrada. |
 | `OpenApiDocumentation:Title` | `OpenApiDocumentation__Title` | `OpenApiDocumentation__Title` | `KinkConsentManager API` | Não | Título exibido no OpenAPI/Swagger. |
@@ -296,6 +323,11 @@ az webapp config appsettings set \
     RefreshTokenCleanup__BatchSize="500" \
     RefreshTokenCleanup__MinIntervalMinutes="60" \
     RefreshTokenCleanup__HostedService__Enabled="false" \
+    Authentication__ExternalIdentity__Providers__Google__Enabled="true" \
+    Authentication__ExternalIdentity__Providers__Google__ClientIds__0="<CLIENT_ID>.apps.googleusercontent.com" \
+    RateLimiting__ExternalAuth__Enabled="true" \
+    RateLimiting__ExternalAuth__PermitLimit="10" \
+    RateLimiting__ExternalAuth__WindowSeconds="60" \
     ChecklistProtection__EnableCompress="true" \
     ChecklistProtection__EnableCryptography="true" \
     ChecklistProtection__CryptoAlgorithm="AesGcm" \
@@ -347,3 +379,4 @@ az webapp config appsettings set \
 6. **Ativação de conta e despacho de e-mail:** confirme que os templates `kcm_UserRegisteredWelcome`, `kcm_UserPasswordRecovery` e `kcm_PasswordChangedConfirmation` estão ativos no SmartCoreHub e que a `ApiKey` possui escopo de notificações `read+write`. Teste `POST /api/v1/auth/register` (`201`, conta `IsActive=false`, e-mail recebido com link `{FrontendPublicBaseUrl}/auth/activate?token=...`) → `POST /api/v1/auth/activate` → login; verifique no Log Stream que não há avisos `ApplicationUrls:FrontendPublicBaseUrl is not configured` ou `Account e-mail dispatch (...) was not accepted`.
 7. **Recuperação de senha por senha temporária:** teste `POST /api/v1/auth/password/forgot` (e-mail recebido com senha temporária e `UrlLogin`) → `POST /api/v1/auth/password/reset` (e-mail de confirmação `kcm_PasswordChangedConfirmation` recebido com `ChangedAt`, `IpAddress` e `SupportEmail`) → login com a nova senha (confirmando que os *refresh tokens* anteriores foram revogados).
 8. **Limpeza de refresh tokens:** confirme `RefreshTokenCleanup__HostedService__Enabled=false` no App Service da API para evitar loop periódico desnecessário, mantendo o purge *fire-and-forget* ativo após `POST /api/v1/auth/refresh`.
+9. **Autenticação externa Google (OIDC) e rate limiting:** com `Google__Enabled=true` e `ClientIds__0` configurado, envie `POST /api/v1/auth/external/google` com `{"idToken":"invalido"}` e confirme `401` (`Auth.ExternalTokenInvalid`, e não `404`). Valide também que a 11ª requisição rápida do mesmo IP retorna `429` sem bloquear outro IP (caso bloqueie todos os usuários, configure `ForwardedHeaders__KnownNetworks__0` / `KnownProxies__0`) e que os logs não registram `id_token`, `sub` nem e-mail.

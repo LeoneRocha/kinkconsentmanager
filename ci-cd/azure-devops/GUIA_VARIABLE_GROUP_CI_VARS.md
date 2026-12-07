@@ -76,6 +76,8 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `azureWebAppDeploymentMethod` | `auto` | Não *(Opcional)* | Método de deploy da task `AzureWebApp@1` (`auto`, `zipDeploy`, etc.) |
 | `azureWebAppUrl` | `https://kinkconsentmanagerapp.azurewebsites.net` | Não *(Opcional)* | URL padrão do Frontend para o smoke test HTTP pós-deploy |
 | `AZURE_WEBAPP_URL` | *(fallback para `azureWebAppUrl`)* | Não *(Opcional)* | Variável de ambiente lida prioritariamente no script de smoke test (`${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}`) |
+| `kcmGoogleEnabled` | `'false'` | Opcional *(Sim para login Google)* | Flag explícita (`'true'`/`'false'`) injetada como `KCM_GOOGLE_ENABLED` em `npm run build:prod`. Mesmo com `kcmGoogleClientId` preenchido, mantém o botão e o fluxo Google ocultos quando `'false'`. |
+| `kcmGoogleClientId` | `''` *(vazio)* | Opcional *(Sim para login Google)* | Client ID OAuth Web do Google injetado como `KCM_GOOGLE_CLIENT_ID` no `npm run build:prod` e nos `--build-arg` Docker. Público (não marcar como Secret); vazio mantém o botão oculto. Deve coincidir com `Authentication__ExternalIdentity__Providers__Google__ClientIds__0` no App Service da API. |
 
 ### 3.3.1 Azure Static Web App Frontend (`CD_Deploy_Azure_Static_Web_App`)
 
@@ -169,6 +171,8 @@ Adicione ou ajuste no Variable Group `kinkconsentmanager-ci-vars`:
 - `azureBackendWebAppName` = `kinkconsentmanagerappapi` *(já é default)*
 - `azureBackendWebAppType` = `webApp` *(já é default — Windows)*
 - `azureBackendWebAppUrl` = `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net` *(já é default)*
+- `kcmGoogleEnabled` = `'true'` *(opcional — habilita o botão Google na UI junto a `kcmGoogleClientId`)*
+- `kcmGoogleClientId` = `<ID>.apps.googleusercontent.com` *(opcional — preencha quando habilitar "Entrar com Google" no frontend e configure o mesmo valor no App Service da API conforme [GUIA_VARIAVEIS_APP_SERVICE.md](./GUIA_VARIAVEIS_APP_SERVICE.md) §4.6.3)*
 
 ### Receita C — Ativar Qualidade e Segurança (SonarCloud Frontend + Backend & Snyk)
 Adicione ou ajuste no Variable Group `kinkconsentmanager-ci-vars`:

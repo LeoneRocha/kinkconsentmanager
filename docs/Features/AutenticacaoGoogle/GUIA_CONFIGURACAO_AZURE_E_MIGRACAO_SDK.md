@@ -74,6 +74,7 @@ No workflow `.github/workflows/azure-static-web-apps-witty-stone-02b80c910.yml`,
         id: builddeploy
         uses: Azure/static-web-apps-deploy@v1
         env:
+          KCM_GOOGLE_ENABLED: ${{ vars.KCM_GOOGLE_ENABLED }}
           KCM_GOOGLE_CLIENT_ID: ${{ vars.KCM_GOOGLE_CLIENT_ID }}
           BUILD_ID: ${{ github.run_number }}
           # Opcional (telemetria; hoje também não chega ao bundle):
@@ -87,8 +88,8 @@ No workflow `.github/workflows/azure-static-web-apps-witty-stone-02b80c910.yml`,
           output_location: "angular.json#$.projects[*].architect.build.options.outputPath"
 ```
 
-- **Ação no GitHub → Settings → Secrets and variables → Actions → Variables:** criar `KCM_GOOGLE_CLIENT_ID` = `<id>.apps.googleusercontent.com`. Variável (não secret) é suficiente: o valor é público e fica visível no bundle.
-- O updater valida o formato (`/^[A-Za-z0-9._-]+$/`); valor vazio mantém o Google desabilitado no frontend (sem erro de build).
+- **Ação no GitHub → Settings → Secrets and variables → Actions → Variables:** criar `KCM_GOOGLE_ENABLED` = `true` e `KCM_GOOGLE_CLIENT_ID` = `<id>.apps.googleusercontent.com`. Variável (não secret) é suficiente: o valor é público e fica visível no bundle.
+- O updater valida `KCM_GOOGLE_ENABLED` (`true`/`false`/`1`/`0`) e o formato do Client ID (`/^[A-Za-z0-9._-]+$/`); `enabled: false` ou valor vazio mantém o Google desabilitado no frontend (sem erro de build).
 - `api_location` hoje aponta para uma URL. Esse campo espera uma **pasta** de Azure Functions no repositório. O frontend usa `environment.prod.ts.apiBaseUrl` (`https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net`) e não depende de `api_location`. Recomenda-se remover a linha ou deixá-la vazia, pois ela não liga o backend.
 
 ### 3.3 `frontend/public/staticwebapp.config.json` (cabeçalhos)

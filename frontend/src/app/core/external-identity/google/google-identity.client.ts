@@ -10,6 +10,12 @@ import {
   WindowWithGoogleIdentity,
 } from './google-identity.types';
 
+/** Flag explícita para habilitar/desabilitar o botão e o fluxo do Google na UI. */
+export const GOOGLE_IDENTITY_ENABLED = new InjectionToken<boolean>('GOOGLE_IDENTITY_ENABLED', {
+  providedIn: 'root',
+  factory: () => environment.externalIdentity.google.enabled === true,
+});
+
 /** Client ID OAuth (Web) do Google; vazio desabilita o provedor. */
 export const GOOGLE_IDENTITY_CLIENT_ID = new InjectionToken<string>('GOOGLE_IDENTITY_CLIENT_ID', {
   providedIn: 'root',
@@ -49,12 +55,13 @@ export function toGoogleLocale(locale: string): string {
 export class GoogleIdentityClient implements ExternalIdentityClient {
   readonly provider = 'Google' as const;
 
+  private readonly enabled = inject(GOOGLE_IDENTITY_ENABLED) === true;
   private readonly clientId = (inject(GOOGLE_IDENTITY_CLIENT_ID) ?? '').trim();
   private readonly scriptLoader = inject(GoogleIdentityScriptLoader);
   private readonly document = inject(DOCUMENT);
 
   isEnabled(): boolean {
-    return this.clientId.length > 0;
+    return this.enabled && this.clientId.length > 0;
   }
 
   /**

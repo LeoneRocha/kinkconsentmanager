@@ -16,7 +16,7 @@
 
 1. **Sem e-mail na UI do fluxo externo:** nenhum campo de e-mail; o frontend **não decodifica** o `id_token` (não lê e-mail/nome/foto) — apenas o repassa ao backend.
 2. **Genérico por provedor:** páginas e painéis conhecem apenas `ExternalIdentityProvider` e a abstração `ExternalIdentityClient`; o que é específico do Google (GIS) vive somente em `GoogleIdentityClient`.
-3. **Feature flag por configuração:** `environment.externalIdentity.google.clientId` vazio ⇒ provedor oculto.
+3. **Feature flag por configuração:** `environment.externalIdentity.google.enabled === true` **e** `clientId` preenchido ⇒ provedor visível (`enabled: false` mantém o botão/fluxo oculto mesmo com `clientId` preenchido).
 4. **Carregamento sob demanda** do SDK do provedor (GIS: `https://accounts.google.com/gsi/client`); nada de `<script>` global no `index.html`.
 5. **CSP mínima + COOP compatível com popup.**
 6. **Reuso:** sessão via `AuthService.persistSessionState`; pós-login idêntico ao `handleLogin` do `signin-page`.
@@ -81,7 +81,7 @@ Raiz: `frontend/src/`.
 export interface AppEnvironment {
   // ...existentes
   externalIdentity: {
-    google: { clientId: string }; // '' desabilita o provedor
+    google: { enabled: boolean; clientId: string }; // enabled: false ou clientId '' desabilita o provedor
   };
 }
 ```
@@ -154,7 +154,7 @@ Adicionar Microsoft no futuro = `MicrosoftIdentityClient` (MSAL) + `withMicrosof
 
 **`GoogleIdentityClient`:**
 
-- `isEnabled()` ⇒ `!!environment.externalIdentity.google.clientId`.
+- `isEnabled()` ⇒ `GOOGLE_IDENTITY_ENABLED === true && !!clientId`.
 - `GoogleIdentityScriptLoader.load()` — injeta `<script src="https://accounts.google.com/gsi/client" async defer>` uma única vez (`DOCUMENT`), timeout de 10 s, erro tratado.
 - `renderButton` — `google.accounts.id.initialize({ client_id, callback, ux_mode: 'popup', use_fedcm_for_button: true, auto_select: false, context })` + `google.accounts.id.renderButton(host, { type: 'standard', theme: 'outline', text, shape: 'pill', locale })` com `locale` da cultura ativa (`pt-BR`, `en`, `es`).
 - `dispose()` ⇒ `google.accounts.id.cancel()`.

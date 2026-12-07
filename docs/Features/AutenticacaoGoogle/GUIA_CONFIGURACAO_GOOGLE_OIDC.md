@@ -199,11 +199,11 @@ Invoke-RestMethod -Method Post -Uri "https://localhost:5001/api/v1/auth/external
 
 ```ts
 externalIdentity: {
-  google: { clientId: '<client-id-dev>.apps.googleusercontent.com' },
+  google: { enabled: true, clientId: '<client-id-dev>.apps.googleusercontent.com' },
 },
 ```
 
-Produção: o `environment.prod.ts` recebe o valor pelo orquestrador de build (`scripts/environment-build-orchestrator.js`) a partir da variável `KCM_GOOGLE_CLIENT_ID` definida no pipeline. O Client ID é público — pode aparecer no bundle; **nunca** coloque client secret no frontend.
+Produção: o `environment.prod.ts` recebe os valores pelo orquestrador de build (`scripts/environment-build-orchestrator.js`) a partir das variáveis `KCM_GOOGLE_ENABLED` (`true`/`false`) e `KCM_GOOGLE_CLIENT_ID` definidas no pipeline. O Client ID é público — pode aparecer no bundle; **nunca** coloque client secret no frontend.
 
 > O Client ID do frontend **deve ser o mesmo** listado em `ClientIds` do backend daquele ambiente — caso contrário a validação de `aud` falha (401).
 
