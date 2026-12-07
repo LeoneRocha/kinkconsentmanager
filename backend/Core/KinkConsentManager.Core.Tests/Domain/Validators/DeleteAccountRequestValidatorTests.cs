@@ -1,6 +1,7 @@
 using System.Globalization;
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Domain.Validators.Account;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;
@@ -75,5 +76,84 @@ public sealed class DeleteAccountRequestValidatorTests
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == nameof(DeleteAccountRequestDto.Confirmation));
+    }
+
+    [Test]
+    public async Task Validate_WhenExternalProviderAndToken_ShouldSucceedWithoutPassword()
+    {
+        // Cenário: conta sem senha confirma exclusão por reautenticação no provedor.
+        var dto = new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, "id-token");
+
+        var result = await _validator.ValidateAsync(dto);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Validate_WhenBothPasswordAndExternalProvider_ShouldFailWithCredentialMode()
+    {
+        var dto = new DeleteAccountRequestDto("Str0ng!Password1", "DELETE", ExternalIdentityProvider.Google, "id-token");
+
+        var result = await _validator.ValidateAsync(dto);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.ErrorCode == "KinkConsentManager.Domain.DeleteAccountValidator.CredentialModeInvalid");
+    }
+
+    [TestCase(ExternalIdentityProvider.None)]
+    [TestCase((ExternalIdentityProvider)99)]
+    public async Task Validate_WhenExternalProviderInvalid_ShouldFail(ExternalIdentityProvider provider)
+    {
+        var dto = new DeleteAccountRequestDto(null, "DELETE", provider, "id-token");
+
+        var result = await _validator.ValidateAsync(dto);
+
+        result.IsValid.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Validate_WhenExternalTokenMissingOrTooLong_ShouldFail()
+    {
+        var missing = await _validator.ValidateAsync(new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, null));
+        var tooLong = await _validator.ValidateAsync(new DeleteAccountRequestDto(
+            null, "DELETE", ExternalIdentityProvider.Google, new string('a', DeleteAccountRequestValidator.ExternalIdTokenMaxLength + 1)));
+
+        missing.Errors.Should().Contain(e => e.PropertyName == nameof(DeleteAccountRequestDto.ExternalIdToken));
+        tooLong.Errors.Should().Contain(e => e.PropertyName == nameof(DeleteAccountRequestDto.ExternalIdToken));
+    }
+
+    [TestCase("abc")]
+    [TestCase("user_abc12345")]
+    [TestCase("Alice-01")]
+    public async Task ChangeLoginValidator_WhenLoginValid_ShouldSucceed(string login)
+    {
+        var validator = new ChangeLoginRequestValidator(_serviceProvider.GetRequiredService<IValidationMessageService>());
+
+        var result = await validator.ValidateAsync(new ChangeLoginRequestDto(login));
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [TestCase("")]
+    [TestCase("ab")]
+    [TestCase("bad login")]
+    [TestCase("ação")]
+    public async Task ChangeLoginValidator_WhenLoginInvalid_ShouldFail(string login)
+    {
+        var validator = new ChangeLoginRequestValidator(_serviceProvider.GetRequiredService<IValidationMessageService>());
+
+        var result = await validator.ValidateAsync(new ChangeLoginRequestDto(login));
+
+        result.IsValid.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task ChangeLoginValidator_WhenLoginExceeds50_ShouldFail()
+    {
+        var validator = new ChangeLoginRequestValidator(_serviceProvider.GetRequiredService<IValidationMessageService>());
+
+        var result = await validator.ValidateAsync(new ChangeLoginRequestDto(new string('a', 51)));
+
+        result.IsValid.Should().BeFalse();
     }
 }

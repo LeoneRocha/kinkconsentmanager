@@ -112,58 +112,89 @@
           (ngSubmit)="onConfirmDelete()"
           novalidate
         >
-          <div class="delete-modal__field">
-            <label
-              class="delete-modal__label"
-              for="kcm-delete-current-password"
-              [attr.title]="'account.delete.currentPasswordLabel' | schemaTranslate: 'profile'"
-            >
-              {{ 'account.delete.currentPasswordLabel' | schemaTranslate: 'profile' }}
-            </label>
-            <div class="delete-modal__password-wrap">
-              <input
-                id="kcm-delete-current-password"
-                [type]="showPassword() ? 'text' : 'password'"
-                class="delete-modal__input delete-modal__input--with-toggle"
-                autocomplete="current-password"
-                formControlName="currentPassword"
-                data-testid="delete-account-password"
-                [attr.placeholder]="
-                  'account.delete.currentPasswordPlaceholder' | schemaTranslate: 'profile'
-                "
+          @if (!usesPassword()) {
+            <div class="delete-modal__field" data-testid="delete-account-reauth">
+              <span class="delete-modal__label">
+                {{
+                  'account.delete.externalReauthLabel'
+                    | schemaTranslate: 'profile' : { provider: reauthProviderName() }
+                }}
+              </span>
+              @if (reauthToken()) {
+                <span class="delete-modal__hint" data-testid="delete-account-reauth-done">
+                  <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                  {{ 'account.delete.externalReauthDone' | schemaTranslate: 'profile' }}
+                </span>
+              } @else if (canReauth()) {
+                <app-external-sign-in-button
+                  [provider]="reauthProvider()!"
+                  mode="reauth"
+                  [disabled]="isDeleting()"
+                  (idToken)="onReauthToken($event)"
+                />
+                <span class="delete-modal__hint">
+                  {{ 'account.delete.externalReauthHint' | schemaTranslate: 'profile' }}
+                </span>
+              } @else {
+                <span class="delete-modal__hint" data-testid="delete-account-reauth-unavailable">
+                  {{ 'account.delete.externalReauthUnavailable' | schemaTranslate: 'profile' }}
+                </span>
+              }
+            </div>
+          } @else {
+            <div class="delete-modal__field">
+              <label
+                class="delete-modal__label"
+                for="kcm-delete-current-password"
                 [attr.title]="'account.delete.currentPasswordLabel' | schemaTranslate: 'profile'"
-              />
-              <button
-                type="button"
-                class="delete-modal__toggle-btn"
-                data-testid="delete-account-toggle-password"
-                [attr.aria-label]="
-                  (showPassword()
-                    ? 'account.changePassword.hidePassword'
-                    : 'account.changePassword.showPassword'
-                  ) | schemaTranslate: 'profile'
-                "
-                [attr.title]="
-                  (showPassword()
-                    ? 'account.changePassword.hidePassword'
-                    : 'account.changePassword.showPassword'
-                  ) | schemaTranslate: 'profile'
-                "
-                (click)="togglePasswordVisibility()"
               >
-                <i
-                  [class]="showPassword() ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"
+                {{ 'account.delete.currentPasswordLabel' | schemaTranslate: 'profile' }}
+              </label>
+              <div class="delete-modal__password-wrap">
+                <input
+                  id="kcm-delete-current-password"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  class="delete-modal__input delete-modal__input--with-toggle"
+                  autocomplete="current-password"
+                  formControlName="currentPassword"
+                  data-testid="delete-account-password"
+                  [attr.placeholder]="
+                    'account.delete.currentPasswordPlaceholder' | schemaTranslate: 'profile'
+                  "
+                  [attr.title]="'account.delete.currentPasswordLabel' | schemaTranslate: 'profile'"
+                />
+                <button
+                  type="button"
+                  class="delete-modal__toggle-btn"
+                  data-testid="delete-account-toggle-password"
+                  [attr.aria-label]="
+                    (showPassword()
+                      ? 'account.changePassword.hidePassword'
+                      : 'account.changePassword.showPassword'
+                    ) | schemaTranslate: 'profile'
+                  "
                   [attr.title]="
                     (showPassword()
                       ? 'account.changePassword.hidePassword'
                       : 'account.changePassword.showPassword'
                     ) | schemaTranslate: 'profile'
                   "
-                  aria-hidden="true"
-                ></i>
-              </button>
+                  (click)="togglePasswordVisibility()"
+                >
+                  <i
+                    [class]="showPassword() ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'"
+                    [attr.title]="
+                      (showPassword()
+                        ? 'account.changePassword.hidePassword'
+                        : 'account.changePassword.showPassword'
+                      ) | schemaTranslate: 'profile'
+                    "
+                    aria-hidden="true"
+                  ></i>
+                </button>
+              </div>
             </div>
-          </div>
+          }
 
           <div class="delete-modal__field">
             <label

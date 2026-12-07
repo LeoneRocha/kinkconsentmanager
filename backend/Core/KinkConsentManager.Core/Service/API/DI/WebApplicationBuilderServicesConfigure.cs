@@ -9,6 +9,7 @@ using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Infrastructure.Jobs;
 using KinkConsentManager.Core.Infrastructure.Repositories;
 using KinkConsentManager.Core.Infrastructure.Schemas;
+using KinkConsentManager.Core.Infrastructure.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Localization;
 using KinkConsentManager.Core.Service.Mappings;
 using KinkConsentManager.Core.Service.Security;
@@ -100,7 +101,17 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IAuthenticationService, AuthenticationService>();
         builder.Services.AddScoped<AccountPersistenceDependencies>();
         builder.Services.AddScoped<AccountValidationDependencies>();
+        builder.Services.AddScoped<AccountExternalIdentityDependencies>();
         builder.Services.AddScoped<IAccountService, AccountService>();
+
+        // Identidade externa (OIDC genérico; Google habilitado somente via configuração) e rate limiting dedicado.
+        builder.Services.AddKcmExternalIdentity(builder.Configuration).AddGoogle();
+        builder.Services.AddScoped<IUserKinkExternalLoginRepository, UserKinkExternalLoginRepository>();
+        builder.Services.AddScoped<IUserSessionIssuer, UserSessionIssuer>();
+        builder.Services.AddScoped<ExternalAuthenticationDependencies>();
+        builder.Services.AddScoped<IExternalAuthenticationService, ExternalAuthenticationService>();
+        builder.Services.AddScoped<IExternalLoginAccountService, ExternalLoginAccountService>();
+        builder.Services.AddKcmRateLimiting(builder.Configuration);
         builder.Services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
         builder.Services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
         builder.Services.AddScoped<IChecklistPlanLimitService, ChecklistPlanLimitService>();

@@ -1,0 +1,482 @@
+using System.Globalization;
+using FluentValidation;
+using KinkConsentManager.Core.Domain.DTOs.Account;
+using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using KinkConsentManager.Core.Domain.Validators.Authentication;
+using KinkConsentManager.Core.Infrastructure.Data;
+using KinkConsentManager.Core.Service.Localization;
+using KinkConsentManager.Core.Service.Mappings;
+using KinkConsentManager.Core.Service.Security;
+using KinkConsentManager.Core.Service.Services;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Domain.Interfaces;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
+
+namespace KinkConsentManager.Core.Tests.Service;
+
+[TestFixture]
+public sealed class ExternalAuthenticationServicesTests
+{
+    private const string Subject = "google-sub-0001";
+
+    private ServiceProvider _serviceProvider = null!;
+    private Mock<IExternalIdentityService> _externalIdentity = null!;
+    private Mock<IUserKinkRepository> _users = null!;
+    private Mock<IUserKinkExternalLoginRepository> _links = null!;
+    private Mock<IUserKinkRefreshTokenRepository> _refreshTokens = null!;
+    private Mock<IUserSessionIssuer> _sessionIssuer = null!;
+    private Mock<IJwtTokenService> _jwt = null!;
+    private Mock<IAppLogger> _logger = null!;
+    private ExternalAuthenticationService _authSut = null!;
+    private ExternalLoginAccountService _accountSut = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSmartCoreHubFunctionalMessages(
+            options =>
+            {
+                options.DefaultCulture = new CultureInfo("en-US");
+                options.SupportedCultures = [new CultureInfo("en-US"), new CultureInfo("pt-BR"), new CultureInfo("es-ES")];
+            },
+            typeof(KinkConsentManagerDbContext).Assembly,
+            "KinkConsentManager.Core.Infrastructure.Localization.Resources");
+        services.AddScoped<IValidationMessageService, ValidationMessageService>();
+        services.AddScoped<IErrorGetLocalizationService>(sp =>
+            (ValidationMessageService)sp.GetRequiredService<IValidationMessageService>());
+        services.AddScoped<IUserKinkRepository>(_ => _users.Object);
+        services.AddValidatorsFromAssemblyContaining<ExternalLoginRequestValidator>();
+        services.AddKinkConsentManagerMapper();
+        _serviceProvider = services.BuildServiceProvider();
+
+        _externalIdentity = new Mock<IExternalIdentityService>();
+        _users = new Mock<IUserKinkRepository>();
+        _links = new Mock<IUserKinkExternalLoginRepository>();
+        _refreshTokens = new Mock<IUserKinkRefreshTokenRepository>();
+        _sessionIssuer = new Mock<IUserSessionIssuer>();
+        _jwt = new Mock<IJwtTokenService>();
+        _logger = new Mock<IAppLogger>();
+
+        var mapper = _serviceProvider.GetRequiredService<ISmartCoreHubMapper>();
+        _sessionIssuer
+            .Setup(s => s.IssueAsync(It.IsAny<UserKink>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKink u, string? _, CancellationToken _) => new LoginResponseDto(
+                "access", "refresh", DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddDays(7), mapper.Map<UserKinkDto>(u)));
+
+        var dependencies = new ExternalAuthenticationDependencies(
+            _externalIdentity.Object,
+            _users.Object,
+            _links.Object,
+            _refreshTokens.Object,
+            _sessionIssuer.Object,
+            _jwt.Object,
+            _serviceProvider.GetRequiredService<IValidator<ExternalLoginRequestDto>>(),
+            _serviceProvider.GetRequiredService<IValidator<LinkExternalLoginRequestDto>>(),
+            _serviceProvider.GetRequiredService<IValidator<ChangeLoginRequestDto>>(),
+            _serviceProvider.GetRequiredService<IValidationMessageService>(),
+            _serviceProvider.GetRequiredService<IErrorGetLocalizationService>());
+
+        _authSut = new ExternalAuthenticationService(dependencies, _logger.Object);
+        _accountSut = new ExternalLoginAccountService(dependencies, mapper, _logger.Object);
+    }
+
+    [TearDown]
+    public void TearDown() => _serviceProvider.Dispose();
+
+    [Test]
+    public async Task LoginAsync_WhenIdentityIsNew_ShouldCreateActiveAccountWithoutEmailOrPassword()
+    {
+        // Cenário: Primeiro login Google (identidade sem vínculo).
+        // Objetivo: RN-EX-02/03 — conta ativa, EmailHash/PasswordHash nulos, login user_xxxxxxxx, vínculo com sub.
+        ArrangeValidToken();
+        _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Google, Subject, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkExternalLogin?)null);
+        _users.Setup(r => r.LoginExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        UserKink? created = null;
+        _users.Setup(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()))
+            .Callback((UserKink u, CancellationToken _) => { u.Id = 900; created = u; })
+            .ReturnsAsync((UserKink u, CancellationToken _) => u);
+
+        var response = await _authSut.LoginAsync(ExternalIdentityProvider.Google, new ExternalLoginRequestDto("id-token"), "10.0.0.1");
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(200);
+            response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalAccountCreated);
+            response.Data!.IsNewAccount.Should().BeTrue();
+            response.Data.User.HasPassword.Should().BeFalse();
+            response.Data.User.HasEmail.Should().BeFalse();
+            response.Data.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+            created!.IsActive.Should().BeTrue();
+            created.EmailHash.Should().BeNull();
+            created.PasswordHash.Should().BeNull();
+            created.Login.Should().MatchRegex("^user_[a-z0-9]{8}$");
+            created.NormalizedLogin.Should().Be(created.Login);
+            created.ExternalLogins.Should().ContainSingle().Which.ProviderSubject.Should().Be(Subject);
+        }
+
+        _sessionIssuer.Verify(s => s.IssueAsync(created!, "10.0.0.1", It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task LoginAsync_WhenGeneratedLoginsAlwaysCollide_ShouldReturn500AfterFiveAttempts()
+    {
+        ArrangeValidToken();
+        _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Google, Subject, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkExternalLogin?)null);
+        _users.Setup(r => r.LoginExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        var response = await _authSut.LoginAsync(ExternalIdentityProvider.Google, new ExternalLoginRequestDto("id-token"));
+
+        response.StatusCode.Should().Be(500);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalLoginGenerationFailed);
+        _users.Verify(r => r.LoginExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Exactly(5));
+        _users.Verify(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task LoginAsync_WhenConcurrentInsertFails_ShouldReturnControlled500()
+    {
+        ArrangeValidToken();
+        _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Google, Subject, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkExternalLogin?)null);
+        _users.Setup(r => r.LoginExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _users.Setup(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>())).ThrowsAsync(new DbUpdateException("dup"));
+
+        var response = await _authSut.LoginAsync(ExternalIdentityProvider.Google, new ExternalLoginRequestDto("id-token"));
+
+        response.StatusCode.Should().Be(500);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalLoginGenerationFailed);
+    }
+
+    [Test]
+    public async Task LoginAsync_WhenIdentityIsLinked_ShouldSignInAndUpdateLastUse()
+    {
+        // Cenário: Identidade já vinculada a conta ativa.
+        // Objetivo: RN-EX-01 — sessão emitida para a conta vinculada; LastLoginAt e LastUsedAtUtc atualizados.
+        ArrangeValidToken();
+        var user = LinkedUser(10, active: true);
+        _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Google, Subject, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user.ExternalLogins.First());
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _users.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _authSut.LoginAsync(ExternalIdentityProvider.Google, new ExternalLoginRequestDto("id-token"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(200);
+            response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalLoginSucceeded);
+            response.Data!.IsNewAccount.Should().BeFalse();
+            user.LastLoginAt.Should().NotBeNull();
+            user.ExternalLogins.First().LastUsedAtUtc.Should().NotBeNull();
+        }
+
+        _users.Verify(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task LoginAsync_WhenLinkedAccountInactive_ShouldReturn403WithoutSession()
+    {
+        // Objetivo: RN-EX-04 — 403 e nenhuma conta nova.
+        ArrangeValidToken();
+        var user = LinkedUser(11, active: false);
+        _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Google, Subject, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user.ExternalLogins.First());
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(11, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _authSut.LoginAsync(ExternalIdentityProvider.Google, new ExternalLoginRequestDto("id-token"));
+
+        response.StatusCode.Should().Be(403);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.UserInactive);
+        _sessionIssuer.Verify(s => s.IssueAsync(It.IsAny<UserKink>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [TestCase(ExternalIdentityFailureReason.InvalidToken, 401, AuthenticationMessageKeys.ExternalTokenInvalid)]
+    [TestCase(ExternalIdentityFailureReason.ProviderUnavailable, 503, AuthenticationMessageKeys.ExternalProviderUnavailable)]
+    [TestCase(ExternalIdentityFailureReason.ProviderDisabled, 404, AuthenticationMessageKeys.ExternalProviderNotSupported)]
+    [TestCase(ExternalIdentityFailureReason.ProviderNotSupported, 404, AuthenticationMessageKeys.ExternalProviderNotSupported)]
+    public async Task LoginAsync_WhenValidationFails_ShouldMapStatusAndKey(
+        ExternalIdentityFailureReason reason,
+        int expectedStatus,
+        string expectedKey)
+    {
+        // Objetivo: RN-EX-05/06 — mapeamento uniforme de falhas.
+        _externalIdentity
+            .Setup(s => s.ValidateAsync(It.IsAny<ExternalIdentityProvider>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ExternalIdentityValidationResult.Failure(reason));
+
+        var response = await _authSut.LoginAsync(ExternalIdentityProvider.Google, new ExternalLoginRequestDto("id-token"));
+
+        response.StatusCode.Should().Be(expectedStatus);
+        response.MessageKey.Should().Be(expectedKey);
+        _links.VerifyNoOtherCalls();
+    }
+
+    [TestCase("")]
+    public async Task LoginAsync_WhenIdTokenMissing_ShouldReturn400(string token)
+    {
+        var response = await _authSut.LoginAsync(ExternalIdentityProvider.Google, new ExternalLoginRequestDto(token));
+
+        response.StatusCode.Should().Be(400);
+        _externalIdentity.VerifyNoOtherCalls();
+    }
+
+    [Test]
+    public async Task LoginAsync_WhenIdTokenTooLong_ShouldReturn400()
+    {
+        var response = await _authSut.LoginAsync(ExternalIdentityProvider.Google, new ExternalLoginRequestDto(new string('a', 4097)));
+
+        response.StatusCode.Should().Be(400);
+    }
+
+    [Test]
+    public async Task LinkAsync_WhenIdentityFree_ShouldAddLinkAndReturnLinkedProviders()
+    {
+        ArrangeValidToken();
+        var user = PasswordUser(20);
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(20, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Google, Subject, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkExternalLogin?)null);
+        _links.Setup(r => r.AddAsync(It.IsAny<UserKinkExternalLogin>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkExternalLogin l, CancellationToken _) => l);
+
+        var response = await _accountSut.LinkAsync(20, ExternalIdentityProvider.Google, new LinkExternalLoginRequestDto("id-token"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(200);
+            response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalLinked);
+            response.Message.Should().Contain("Google");
+            response.Data!.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+        }
+
+        _links.Verify(r => r.AddAsync(
+            It.Is<UserKinkExternalLogin>(l => l.UserKinkId == 20 && l.ProviderSubject == Subject),
+            It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task LinkAsync_WhenIdentityBelongsToAnotherAccount_ShouldReturn409()
+    {
+        ArrangeValidToken();
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(20, It.IsAny<CancellationToken>())).ReturnsAsync(PasswordUser(20));
+        _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Google, Subject, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserKinkExternalLogin { UserKinkId = 99, Provider = ExternalIdentityProvider.Google, ProviderSubject = Subject });
+
+        var response = await _accountSut.LinkAsync(20, ExternalIdentityProvider.Google, new LinkExternalLoginRequestDto("id-token"));
+
+        response.StatusCode.Should().Be(409);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalAlreadyLinkedToAnotherAccount);
+    }
+
+    [Test]
+    public async Task LinkAsync_WhenSameIdentityAlreadyOnAccount_ShouldBeIdempotent()
+    {
+        ArrangeValidToken();
+        var user = LinkedUser(21, active: true);
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(21, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Google, Subject, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user.ExternalLogins.First());
+
+        var response = await _accountSut.LinkAsync(21, ExternalIdentityProvider.Google, new LinkExternalLoginRequestDto("id-token"));
+
+        response.StatusCode.Should().Be(200);
+        _links.Verify(r => r.AddAsync(It.IsAny<UserKinkExternalLogin>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task LinkAsync_WhenAccountHasOtherIdentityOfSameProvider_ShouldReturn409ProviderAlreadyLinked()
+    {
+        ArrangeValidToken();
+        var user = PasswordUser(22);
+        user.ExternalLogins.Add(new UserKinkExternalLogin { UserKinkId = 22, Provider = ExternalIdentityProvider.Google, ProviderSubject = "other" });
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(22, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _links.Setup(r => r.GetByProviderSubjectAsync(ExternalIdentityProvider.Google, Subject, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkExternalLogin?)null);
+
+        var response = await _accountSut.LinkAsync(22, ExternalIdentityProvider.Google, new LinkExternalLoginRequestDto("id-token"));
+
+        response.StatusCode.Should().Be(409);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalProviderAlreadyLinked);
+    }
+
+    [Test]
+    public async Task UnlinkAsync_WhenItWouldLockAccount_ShouldReturn422()
+    {
+        // Objetivo: RN-EX-08 — conta sem senha não pode remover o único vínculo.
+        var user = LinkedUser(30, active: true);
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(30, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _accountSut.UnlinkAsync(30, ExternalIdentityProvider.Google, null);
+
+        response.StatusCode.Should().Be(422);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalUnlinkWouldLockAccount);
+        _links.Verify(r => r.RemoveAsync(It.IsAny<UserKinkExternalLogin>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task UnlinkAsync_WhenAccountHasPassword_ShouldRemoveAndRevokeOtherSessions()
+    {
+        var user = PasswordUser(31);
+        user.ExternalLogins.Add(new UserKinkExternalLogin { Id = 5, UserKinkId = 31, Provider = ExternalIdentityProvider.Google, ProviderSubject = Subject });
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(31, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _jwt.Setup(j => j.ComputeTokenHash("current-refresh")).Returns("HASH");
+
+        var response = await _accountSut.UnlinkAsync(31, ExternalIdentityProvider.Google, "current-refresh");
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(200);
+            response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalUnlinked);
+            response.Data!.LinkedProviders.Should().BeEmpty();
+        }
+
+        _links.Verify(r => r.RemoveAsync(It.Is<UserKinkExternalLogin>(l => l.Id == 5), It.IsAny<CancellationToken>()), Times.Once);
+        _refreshTokens.Verify(r => r.RevokeAllActiveExceptAsync(31, "HASH", It.IsAny<DateTime>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task UnlinkAsync_WhenNotLinked_ShouldReturn404()
+    {
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(32, It.IsAny<CancellationToken>())).ReturnsAsync(PasswordUser(32));
+
+        var response = await _accountSut.UnlinkAsync(32, ExternalIdentityProvider.Google, null);
+
+        response.StatusCode.Should().Be(404);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalNotLinked);
+    }
+
+    [Test]
+    public async Task UnlinkAsync_WhenProviderIsNone_ShouldReturn404NotSupported()
+    {
+        var response = await _accountSut.UnlinkAsync(32, ExternalIdentityProvider.None, null);
+
+        response.StatusCode.Should().Be(404);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalProviderNotSupported);
+    }
+
+    [Test]
+    public async Task ChangeLoginAsync_WhenLoginIsFree_ShouldUpdateLoginAndNormalizedLogin()
+    {
+        var user = LinkedUser(40, active: true);
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(40, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _users.Setup(r => r.LoginExistsAsync("New_Name", It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _users.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _accountSut.ChangeLoginAsync(40, new ChangeLoginRequestDto("  New_Name "));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(200);
+            response.MessageKey.Should().Be(AccountMessageKeys.LoginChanged);
+            user.Login.Should().Be("New_Name");
+            user.NormalizedLogin.Should().Be("new_name");
+        }
+    }
+
+    [Test]
+    public async Task ChangeLoginAsync_WhenLoginTaken_ShouldReturn409()
+    {
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(41, It.IsAny<CancellationToken>())).ReturnsAsync(LinkedUser(41, active: true));
+        _users.Setup(r => r.LoginExistsAsync("taken", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+
+        var response = await _accountSut.ChangeLoginAsync(41, new ChangeLoginRequestDto("taken"));
+
+        response.StatusCode.Should().Be(409);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.LoginAlreadyExists);
+    }
+
+    [Test]
+    public async Task ChangeLoginAsync_WhenOnlyCaseChanges_ShouldNotCheckUniqueness()
+    {
+        var user = LinkedUser(42, active: true);
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(42, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _users.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _accountSut.ChangeLoginAsync(42, new ChangeLoginRequestDto("USER_ABCD1234"));
+
+        response.StatusCode.Should().Be(200);
+        _users.Verify(r => r.LoginExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [TestCase("ab")]
+    [TestCase("has space")]
+    [TestCase("bad@char")]
+    [TestCase("")]
+    public async Task ChangeLoginAsync_WhenFormatInvalid_ShouldReturn422(string login)
+    {
+        var response = await _accountSut.ChangeLoginAsync(43, new ChangeLoginRequestDto(login));
+
+        response.StatusCode.Should().Be(422);
+        _users.Verify(r => r.UpdateAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public void GeneratedLoginFactory_ShouldProduceValidUniqueLogins()
+    {
+        var logins = Enumerable.Range(0, 200).Select(_ => GeneratedLoginFactory.Create()).ToList();
+
+        logins.Should().OnlyContain(l => System.Text.RegularExpressions.Regex.IsMatch(l, "^user_[a-z0-9]{8}$"));
+        logins.Distinct().Count().Should().BeGreaterThan(195);
+    }
+
+    [Test]
+    public void SensitiveTypes_ToString_ShouldNotExposeTokenOrSubject()
+    {
+        // Objetivo: RN-EX-12 — ToString de DTOs/entidades nunca expõe id_token ou sub.
+        var values = new object[]
+        {
+            new ExternalLoginRequestDto("eyJ.secret.token"),
+            new LinkExternalLoginRequestDto("eyJ.secret.token"),
+            new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, "eyJ.secret.token"),
+            new UnlinkExternalLoginRequestDto("eyJ.secret.token"),
+            new UserKinkExternalLogin { ProviderSubject = Subject, Provider = ExternalIdentityProvider.Google },
+            new ExternalIdentityPrincipal(ExternalIdentityProvider.Google, Subject, DateTimeOffset.UtcNow)
+        };
+
+        foreach (var value in values)
+        {
+            var text = value.ToString();
+            text.Should().NotContain("eyJ.secret.token").And.NotContain(Subject);
+        }
+    }
+
+    private void ArrangeValidToken() =>
+        _externalIdentity
+            .Setup(s => s.ValidateAsync(ExternalIdentityProvider.Google, "id-token", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ExternalIdentityValidationResult.Success(
+                new ExternalIdentityPrincipal(ExternalIdentityProvider.Google, Subject, DateTimeOffset.UtcNow)));
+
+    private static UserKink LinkedUser(long id, bool active)
+    {
+        var user = new UserKink { Id = id, IsActive = active };
+        user.SetLogin("user_abcd1234");
+        user.ExternalLogins.Add(new UserKinkExternalLogin
+        {
+            Id = id * 10,
+            UserKinkId = id,
+            Provider = ExternalIdentityProvider.Google,
+            ProviderSubject = Subject
+        });
+        return user;
+    }
+
+    private static UserKink PasswordUser(long id)
+    {
+        var user = new UserKink { Id = id, IsActive = true, PasswordHash = "$2a$11$hash", EmailHash = "email-hash" };
+        user.SetLogin("alice");
+        return user;
+    }
+}

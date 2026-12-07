@@ -65,6 +65,35 @@ public sealed class UserKinkRefreshTokenRepository
     }
 
     /// <inheritdoc />
+    public async Task RevokeAllActiveExceptAsync(
+        long userKinkId,
+        string? exceptTokenHash,
+        DateTime revokedAtUtc,
+        CancellationToken cancellationToken = default)
+    {
+        var keepHash = string.IsNullOrWhiteSpace(exceptTokenHash) ? null : exceptTokenHash;
+
+        // Tracking obrigatório: mutação in-place + SaveChangesAsync (sem UpdateAsync por item).
+        var activeTokens = await _dbSet
+            .Where(t => t.UserKinkId == userKinkId && t.IsActive && t.RevokedAtUtc == null)
+            .Where(t => keepHash == null || t.TokenHash != keepHash)
+            .ToListAsync(cancellationToken);
+
+        if (activeTokens.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var token in activeTokens)
+        {
+            token.RevokedAtUtc = revokedAtUtc;
+            token.Deactivate();
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<int> DeleteExpiredBeforeAsync(
         DateTime cutoffUtc,
         int batchSize,

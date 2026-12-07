@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
@@ -9,6 +9,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Security;
+using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;
@@ -390,6 +391,26 @@ public sealed class AuthenticationServiceTests
         response.Unauthorized.Should().BeTrue();
         response.StatusCode.Should().Be(401);
         response.MessageKey.Should().Be(AuthenticationMessageKeys.InvalidCredentials);
+    }
+
+    [Test]
+    public async Task LoginAsync_WhenAccountHasNoPassword_ShouldReturn401InvalidCredentials()
+    {
+        // Cenário: Conta criada por identidade externa (sem senha) recebe tentativa de login por senha.
+        // Objetivo: RN-EX-09 — 401 genérico (anti-enumeração) sem emissão de tokens.
+        var user = new UserKink { Id = 77, IsActive = true, PasswordHash = null, EmailHash = null };
+        user.SetLogin("user_ab12cd34");
+        _userRepositoryMock
+            .Setup(r => r.GetByLoginOrEmailAsync("user_ab12cd34", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+
+        var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "user_ab12cd34", Password = "Strong@Password1" });
+
+        response.StatusCode.Should().Be(401);
+        response.MessageKey.Should().Be(AuthenticationMessageKeys.InvalidCredentials);
+        _refreshTokenRepositoryMock.Verify(
+            r => r.AddAsync(It.IsAny<UserKinkRefreshToken>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Test]
@@ -783,8 +804,8 @@ public sealed class AuthenticationServiceTests
         response.Success.Should().BeTrue();
         response.StatusCode.Should().Be(200);
         response.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordResetSuccessful);
-        hasher.VerifyPassword("Brand@NewPass1", user.PasswordHash).Should().BeTrue();
-        hasher.VerifyPassword("Strong@Password1", user.PasswordHash).Should().BeFalse();
+        hasher.VerifyPassword("Brand@NewPass1", user.PasswordHash!).Should().BeTrue();
+        hasher.VerifyPassword("Strong@Password1", user.PasswordHash!).Should().BeFalse();
         user.TemporaryPasswordHash.Should().BeNull();
         user.TemporaryPasswordExpiresAtUtc.Should().BeNull();
         _refreshTokenRepositoryMock.Verify(
@@ -824,7 +845,7 @@ public sealed class AuthenticationServiceTests
         failDispatchResponse.Success.Should().BeTrue();
         failDispatchResponse.StatusCode.Should().Be(200);
         failDispatchResponse.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordResetSuccessful);
-        hasher.VerifyPassword("Brand@NewPass1", userFail.PasswordHash).Should().BeTrue();
+        hasher.VerifyPassword("Brand@NewPass1", userFail.PasswordHash!).Should().BeTrue();
         _refreshTokenRepositoryMock.Verify(
             r => r.RevokeAllActiveByUserKinkIdAsync(5, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
             Times.Once);
@@ -845,7 +866,7 @@ public sealed class AuthenticationServiceTests
         throwDispatchResponse.Success.Should().BeTrue();
         throwDispatchResponse.StatusCode.Should().Be(200);
         throwDispatchResponse.MessageKey.Should().Be(AuthenticationMessageKeys.PasswordResetSuccessful);
-        hasher.VerifyPassword("Brand@NewPass2", userThrow.PasswordHash).Should().BeTrue();
+        hasher.VerifyPassword("Brand@NewPass2", userThrow.PasswordHash!).Should().BeTrue();
         _refreshTokenRepositoryMock.Verify(
             r => r.RevokeAllActiveByUserKinkIdAsync(6, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
             Times.Once);
@@ -1188,7 +1209,7 @@ public sealed class AuthenticationServiceTests
         // Cenário: Consulta do perfil autenticado para usuário ativo existente.
         // Objetivo: Retornar HTTP 200 com UserKinkDto mapeado e MessageKey CurrentUserRetrieved.
         var user = CreateActiveUser(id: 55, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
-        _userRepositoryMock.Setup(r => r.GetByIdAsync(55, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _userRepositoryMock.Setup(r => r.GetByIdWithExternalLoginsAsync(55, It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
         var response = await _sut.GetCurrentUserAsync(55);
 
@@ -1198,6 +1219,33 @@ public sealed class AuthenticationServiceTests
         response.Data.Should().NotBeNull();
         response.Data!.Id.Should().Be(55);
         response.Data.Login.Should().Be("Alex_Silva");
+        response.Data.HasPassword.Should().BeTrue();
+        response.Data.HasEmail.Should().BeTrue();
+        response.Data.LinkedProviders.Should().BeEmpty();
+    }
+
+    [Test]
+    public async Task GetCurrentUserAsync_WhenExternalOnlyAccount_ShouldExposeFlagsAndProvidersWithoutSubject()
+    {
+        // Cenário: Conta criada pelo Google (sem e-mail e sem senha) consulta /me.
+        // Objetivo: RF-EX-09 — hasPassword/hasEmail falsos e linkedProviders = [Google]; Subject nunca exposto.
+        var user = new UserKink { Id = 56, IsActive = true };
+        user.SetLogin("user_k3x9a2qp");
+        user.ExternalLogins.Add(new UserKinkExternalLogin
+        {
+            UserKinkId = 56,
+            Provider = ExternalIdentityProvider.Google,
+            ProviderSubject = "google-sub-secret"
+        });
+        _userRepositoryMock.Setup(r => r.GetByIdWithExternalLoginsAsync(56, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.GetCurrentUserAsync(56);
+
+        response.StatusCode.Should().Be(200);
+        response.Data!.HasPassword.Should().BeFalse();
+        response.Data.HasEmail.Should().BeFalse();
+        response.Data.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+        System.Text.Json.JsonSerializer.Serialize(response.Data).Should().NotContain("google-sub-secret");
     }
 
     [Test]
@@ -1205,11 +1253,11 @@ public sealed class AuthenticationServiceTests
     {
         // Cenário: Consulta do usuário atual quando o ID não existe ou a conta está desativada.
         // Objetivo: Retornar HTTP 401 com MessageKey UserInactive em ambos os casos.
-        _userRepositoryMock.Setup(r => r.GetByIdAsync(404, It.IsAny<CancellationToken>())).ReturnsAsync((UserKink?)null);
+        _userRepositoryMock.Setup(r => r.GetByIdWithExternalLoginsAsync(404, It.IsAny<CancellationToken>())).ReturnsAsync((UserKink?)null);
 
         var inactiveUser = CreateActiveUser(id: 405, login: "Inactive_User", email: "inactive@example.com", password: "Strong@Password1");
         inactiveUser.Deactivate();
-        _userRepositoryMock.Setup(r => r.GetByIdAsync(405, It.IsAny<CancellationToken>())).ReturnsAsync(inactiveUser);
+        _userRepositoryMock.Setup(r => r.GetByIdWithExternalLoginsAsync(405, It.IsAny<CancellationToken>())).ReturnsAsync(inactiveUser);
 
         var missingResponse = await _sut.GetCurrentUserAsync(404);
         var inactiveResponse = await _sut.GetCurrentUserAsync(405);

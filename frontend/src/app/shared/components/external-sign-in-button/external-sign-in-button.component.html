@@ -1,0 +1,33 @@
+@if (client()) {
+  <div
+    class="external-sign-in"
+    [class.external-sign-in--disabled]="disabled()"
+    [attr.aria-busy]="state() === 'loading'"
+    [attr.data-testid]="'external-sign-in-' + provider()"
+  >
+    @if (state() === 'loading') {
+      <span class="external-sign-in__status" role="status">
+        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        <span>{{
+          'authExternalLoading' | schemaTranslate: 'ui' : { provider: providerName() }
+        }}</span>
+      </span>
+    }
+    @if (state() === 'error') {
+      <div class="external-sign-in__error" role="alert">
+        <span>{{
+          'authExternalUnavailable' | schemaTranslate: 'ui' : { provider: providerName() }
+        }}</span>
+        <button
+          type="button"
+          class="external-sign-in__retry"
+          data-testid="external-sign-in-retry"
+          (click)="retry()"
+        >
+          {{ 'authExternalRetry' | schemaTranslate: 'ui' }}
+        </button>
+      </div>
+    }
+    <div #providerHost class="external-sign-in__host" [hidden]="state() === 'error'"></div>
+  </div>
+}

@@ -1,8 +1,11 @@
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.Options;
+using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Queries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Security;
@@ -76,6 +79,44 @@ public sealed class AuthController : BaseApiController
         CancellationToken cancellationToken = default)
     {
         var response = await _dispatcher.SendAsync(new LoginCommand(loginDto, GetApplicationIp()), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    /// <summary>
+    /// Autentica com o ID token de um provedor externo (ex.: <c>google</c>). No primeiro acesso cria a conta
+    /// sem e-mail e sem senha, com login gerado; somente o identificador imutável do provedor é armazenado.
+    /// </summary>
+    /// <param name="provider">Nome do provedor (case-insensitive).</param>
+    /// <param name="request">ID token emitido pelo provedor.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Envelope com a sessão emitida e a indicação de conta nova.</returns>
+    /// <response code="200">Sessão emitida (conta existente ou criada).</response>
+    /// <response code="400">ID token ausente ou maior que o limite.</response>
+    /// <response code="401">ID token inválido, expirado ou emitido para outra aplicação.</response>
+    /// <response code="403">Conta vinculada inativa.</response>
+    /// <response code="404">Provedor desconhecido ou desabilitado.</response>
+    /// <response code="429">Limite de tentativas excedido.</response>
+    /// <response code="503">Provedor temporariamente indisponível.</response>
+    [AllowAnonymous]
+    [EnableRateLimiting(ExternalAuthRateLimitOptions.PolicyName)]
+    [HttpPost("external/{provider}")]
+    [ProducesResponseType(typeof(ServiceResponse<ExternalLoginResponseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<ExternalLoginResponseDto>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ServiceResponse<ExternalLoginResponseDto>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ServiceResponse<ExternalLoginResponseDto>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ServiceResponse<ExternalLoginResponseDto>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    [ProducesResponseType(typeof(ServiceResponse<ExternalLoginResponseDto>), StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> ExternalLogin(
+        [FromRoute] string provider,
+        [FromBody] ExternalLoginRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider);
+
+        var response = await _dispatcher.SendAsync(
+            new ExternalLoginCommand(parsedProvider, request, GetApplicationIp()),
+            cancellationToken);
         return StatusCode(response.StatusCode, response);
     }
 

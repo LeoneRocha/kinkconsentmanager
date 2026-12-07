@@ -47,7 +47,6 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("EmailHash")
-                        .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
@@ -68,7 +67,6 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .HasColumnType("character varying(50)");
 
                     b.Property<string>("PasswordHash")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
@@ -96,7 +94,8 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
 
                     b.HasIndex("EmailHash")
                         .IsUnique()
-                        .HasDatabaseName("IX_UserKinks_EmailHash");
+                        .HasDatabaseName("IX_UserKinks_EmailHash")
+                        .HasFilter("\"EmailHash\" IS NOT NULL");
 
                     b.HasIndex("IsActive")
                         .HasDatabaseName("IX_UserKinks_IsActive");
@@ -298,6 +297,58 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                     b.ToTable("UserKinkCheclists", "kink_consent");
                 });
 
+            modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkExternalLogin", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<DateTime?>("LastUsedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LinkedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<short>("Provider")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("ProviderSubject")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("UserKinkId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Provider", "ProviderSubject")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserKinkExternalLogins_Provider_ProviderSubject");
+
+                    b.HasIndex("UserKinkId", "Provider")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UserKinkExternalLogins_UserKinkId_Provider");
+
+                    b.ToTable("UserKinkExternalLogins", "kink_consent", t =>
+                        {
+                            t.HasCheckConstraint("CK_UserKinkExternalLogins_Provider", "\"Provider\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkProfile", b =>
                 {
                     b.Property<long>("Id")
@@ -424,6 +475,17 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                     b.Navigation("UserKink");
                 });
 
+            modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkExternalLogin", b =>
+                {
+                    b.HasOne("KinkConsentManager.Core.Domain.Entities.UserKink", "UserKink")
+                        .WithMany("ExternalLogins")
+                        .HasForeignKey("UserKinkId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("UserKink");
+                });
+
             modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkProfile", b =>
                 {
                     b.HasOne("KinkConsentManager.Core.Domain.Entities.UserKink", "UserKink")
@@ -449,6 +511,8 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
             modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKink", b =>
                 {
                     b.Navigation("Checklists");
+
+                    b.Navigation("ExternalLogins");
 
                     b.Navigation("Profile");
 

@@ -1,9 +1,11 @@
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Account;
+using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
@@ -17,7 +19,12 @@ namespace KinkConsentManager.Core.Service.Services;
 /// </summary>
 public sealed class AccountService : IAccountService
 {
+    /// <summary>Idade máxima do ID token externo aceito como reautenticação para exclusão.</summary>
+    public static readonly TimeSpan ExternalReauthMaxAge = TimeSpan.FromMinutes(5);
+
     private readonly IUserKinkRepository _userKinkRepository;
+    private readonly IExternalIdentityService _externalIdentityService;
+    private readonly IUserKinkExternalLoginRepository _externalLoginRepository;
     private readonly IUserKinkRefreshTokenRepository _refreshTokenRepository;
     private readonly ISharedChecklistCacheService _sharedChecklistCacheService;
     private readonly IValidator<ChangePasswordRequestDto> _changePasswordValidator;
@@ -31,14 +38,20 @@ public sealed class AccountService : IAccountService
     /// </summary>
     /// <param name="persistence">Dependências de repositório e cache.</param>
     /// <param name="validation">Dependências de validação e localização.</param>
+    /// <param name="externalIdentity">Dependências de reautenticação por identidade externa.</param>
     /// <param name="logger">Logger transversal da aplicação.</param>
     public AccountService(
         AccountPersistenceDependencies persistence,
         AccountValidationDependencies validation,
+        AccountExternalIdentityDependencies externalIdentity,
         IAppLogger logger)
     {
         ArgumentNullException.ThrowIfNull(persistence);
         ArgumentNullException.ThrowIfNull(validation);
+        ArgumentNullException.ThrowIfNull(externalIdentity);
+
+        _externalIdentityService = externalIdentity.ExternalIdentityService;
+        _externalLoginRepository = externalIdentity.ExternalLoginRepository;
 
         _userKinkRepository = persistence.UserKinkRepository;
         _refreshTokenRepository = persistence.RefreshTokenRepository;
@@ -79,7 +92,15 @@ public sealed class AccountService : IAccountService
                     404);
             }
 
-            if (!VerifyPassword(request.CurrentPassword, user.PasswordHash))
+            if (!user.HasPassword)
+            {
+                return BuildLocalizedFailResponse(
+                    AccountMessageKeys.PasswordNotSet,
+                    "Your account does not have a password. It was created with an external provider.",
+                    422);
+            }
+
+            if (!VerifyPassword(request.CurrentPassword, user.PasswordHash!))
             {
                 return BuildUnauthorizedResponse(
                     AccountMessageKeys.CurrentPasswordInvalid,
@@ -153,11 +174,10 @@ public sealed class AccountService : IAccountService
                     404);
             }
 
-            if (!VerifyPassword(request.CurrentPassword, user.PasswordHash))
+            var reauthFailure = await VerifyDeleteCredentialAsync(user, request, cancellationToken);
+            if (reauthFailure is not null)
             {
-                return BuildUnauthorizedResponse(
-                    AccountMessageKeys.CurrentPasswordInvalid,
-                    "The current password is incorrect.");
+                return reauthFailure;
             }
 
             var shareTokens = await _userKinkRepository.HardDeleteWithCascadeAsync(user.Id, cancellationToken);
@@ -192,6 +212,66 @@ public sealed class AccountService : IAccountService
             return BuildUnexpectedErrorResponse();
         }
     }
+
+    private async Task<ServiceResponse<bool>?> VerifyDeleteCredentialAsync(
+        UserKink user,
+        DeleteAccountRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var usesPassword = !string.IsNullOrEmpty(request.CurrentPassword);
+
+        if (user.HasPassword)
+        {
+            if (!usesPassword)
+            {
+                return BuildDeleteRequiresCredentialResponse();
+            }
+
+            return VerifyPassword(request.CurrentPassword!, user.PasswordHash!)
+                ? null
+                : BuildUnauthorizedResponse(AccountMessageKeys.CurrentPasswordInvalid, "The current password is incorrect.");
+        }
+
+        if (usesPassword
+            || request.ExternalProvider is not { } provider
+            || provider == ExternalIdentityProvider.None
+            || string.IsNullOrWhiteSpace(request.ExternalIdToken))
+        {
+            return BuildDeleteRequiresCredentialResponse();
+        }
+
+        var validation = await _externalIdentityService.ValidateAsync(provider, request.ExternalIdToken, cancellationToken);
+        if (!validation.Succeeded || validation.Principal is null)
+        {
+            var mapped = ExternalIdentityFailureMapping.Map(validation.FailureReason);
+            return mapped.StatusCode == 401
+                ? BuildUnauthorizedResponse(mapped.MessageKey, mapped.FallbackMessage)
+                : BuildLocalizedFailResponse(mapped.MessageKey, mapped.FallbackMessage, mapped.StatusCode);
+        }
+
+        var link = await _externalLoginRepository.GetByUserAndProviderAsync(user.Id, provider, cancellationToken);
+        if (link is null || !string.Equals(link.ProviderSubject, validation.Principal.Subject, StringComparison.Ordinal))
+        {
+            return BuildUnauthorizedResponse(
+                AuthenticationMessageKeys.ExternalReauthMismatch,
+                "Please sign in with the external account linked to this profile.");
+        }
+
+        if (DateTimeOffset.UtcNow - validation.Principal.IssuedAtUtc > ExternalReauthMaxAge)
+        {
+            return BuildUnauthorizedResponse(
+                AuthenticationMessageKeys.ExternalReauthExpired,
+                "Your confirmation sign-in is too old. Please sign in with the provider again.");
+        }
+
+        return null;
+    }
+
+    private ServiceResponse<bool> BuildDeleteRequiresCredentialResponse() =>
+        BuildLocalizedFailResponse(
+            AccountMessageKeys.DeleteRequiresCredential,
+            "Confirm with your current password or by signing in with your linked provider.",
+            422);
 
     private bool VerifyPassword(string password, string hash)
     {

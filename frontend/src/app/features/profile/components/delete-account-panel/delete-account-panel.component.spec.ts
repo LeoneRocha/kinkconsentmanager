@@ -1,8 +1,11 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
-import { AccountApiError } from '../../../../core/models';
+import { EXTERNAL_IDENTITY_CLIENTS } from '../../../../core/external-identity';
+import { FakeExternalIdentityClient } from '../../../../core/external-identity/fake-external-identity-client.mock';
+import { AccountApiError, AuthUser } from '../../../../core/models';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccountApiService,
@@ -15,7 +18,8 @@ import { DeleteAccountPanelComponent } from './delete-account-panel.component';
 
 describe('DeleteAccountPanelComponent', () => {
   let accountApi: { deleteAccount: jest.Mock };
-  let authService: { clearSession: jest.Mock };
+  let authService: { clearSession: jest.Mock; user: ReturnType<typeof signal<AuthUser | null>> };
+  let googleClient: FakeExternalIdentityClient;
   let checklistAutosave: { handleLogoutCleanup: jest.Mock; clearLocalOnly: jest.Mock };
   let profileState: { clearCache: jest.Mock };
   let feedback: { success: jest.Mock; error: jest.Mock };
@@ -27,7 +31,17 @@ describe('DeleteAccountPanelComponent', () => {
     };
     authService = {
       clearSession: jest.fn(),
+      user: signal<AuthUser | null>({
+        id: 1,
+        login: 'alice',
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+        hasPassword: true,
+        hasEmail: true,
+        linkedProviders: [],
+      }),
     };
+    googleClient = new FakeExternalIdentityClient('Google');
     checklistAutosave = {
       handleLogoutCleanup: jest.fn(),
       clearLocalOnly: jest.fn(() => Promise.resolve()),
@@ -53,6 +67,7 @@ describe('DeleteAccountPanelComponent', () => {
         { provide: UserProfileStateService, useValue: profileState },
         { provide: UiFeedbackHostService, useValue: feedback },
         { provide: Router, useValue: router },
+        { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: googleClient, multi: true },
       ],
     }).compileComponents();
 
@@ -218,5 +233,92 @@ describe('DeleteAccountPanelComponent', () => {
     expect(feedback.error).toHaveBeenCalledWith('Current password is incorrect.');
     expect(el.querySelector('[data-testid="delete-account-modal"]')).not.toBeNull();
     expect(component['form'].controls.currentPassword.value).toBe('');
+  });
+
+  describe('external-only account (no password)', () => {
+    beforeEach(() => {
+      authService.user.set({
+        id: 2,
+        login: 'user_abcd1234',
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+        hasPassword: false,
+        hasEmail: false,
+        linkedProviders: ['Google'],
+      });
+    });
+
+    async function openModal() {
+      const fixture = TestBed.createComponent(DeleteAccountPanelComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const el = fixture.nativeElement as HTMLElement;
+      el.querySelector<HTMLButtonElement>('[data-testid="delete-account-open-btn"]')?.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      return { fixture, el };
+    }
+
+    it('should replace the password field by provider re-auth and require a fresh id_token', async () => {
+      // Cenário: conta criada via Google (sem senha) abre a exclusão.
+      // Objetivo: GA-F3 — campo de senha oculto; confirmação só após reautenticação no provedor.
+      const { fixture, el } = await openModal();
+      const component = fixture.componentInstance;
+
+      expect(el.querySelector('#kcm-delete-current-password')).toBeNull();
+      expect(el.querySelector('[data-testid="delete-account-reauth"]')).not.toBeNull();
+      expect(googleClient.renders.at(-1)?.options.mode).toBe('reauth');
+
+      component['form'].patchValue({ confirmation: 'DELETE', understandPermanent: true });
+      fixture.detectChanges();
+      const confirmBtn = el.querySelector<HTMLButtonElement>(
+        '[data-testid="delete-account-confirm-btn"]',
+      );
+      expect(confirmBtn?.disabled).toBe(true);
+
+      googleClient.emitIdToken('fresh-id-token');
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="delete-account-reauth-done"]')).not.toBeNull();
+      expect(confirmBtn?.disabled).toBe(false);
+
+      confirmBtn?.click();
+      await fixture.whenStable();
+
+      expect(accountApi.deleteAccount).toHaveBeenCalledWith({
+        confirmation: 'DELETE',
+        externalProvider: 'Google',
+        externalIdToken: 'fresh-id-token',
+      });
+      expect(authService.clearSession).toHaveBeenCalled();
+    });
+
+    it('should discard the token and show the error when re-auth is rejected (expired/mismatch)', async () => {
+      accountApi.deleteAccount.mockReturnValue(
+        throwError(
+          () => new AccountApiError('Confirmation expired.', 'Auth.ExternalReauthExpired', 401),
+        ),
+      );
+      const { fixture, el } = await openModal();
+      const component = fixture.componentInstance;
+      component['form'].patchValue({ confirmation: 'DELETE', understandPermanent: true });
+      googleClient.emitIdToken('stale-token');
+      fixture.detectChanges();
+
+      el.querySelector<HTMLButtonElement>('[data-testid="delete-account-confirm-btn"]')?.click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(feedback.error).toHaveBeenCalledWith('Confirmation expired.');
+      expect(component['reauthToken']()).toBeNull();
+      expect(authService.clearSession).not.toHaveBeenCalled();
+    });
+
+    it('should explain when the linked provider is not available in this environment', async () => {
+      googleClient.setEnabled(false);
+      const { el } = await openModal();
+
+      expect(el.querySelector('[data-testid="delete-account-reauth-unavailable"]')).not.toBeNull();
+    });
   });
 });

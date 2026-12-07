@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Cryptography;
+using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -17,6 +19,13 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     private readonly string _jwtSecret = Convert.ToHexString(RandomNumberGenerator.GetBytes(40));
     private readonly string _aesGcmKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
     private readonly Dictionary<string, string?> _previousEnvironmentValues = new();
+    private readonly int _externalAuthPermitLimit;
+
+    /// <param name="externalAuthPermitLimit">Limite da policy <c>external-auth</c> (alto por padrão para não interferir).</param>
+    public CustomWebApplicationFactory(int externalAuthPermitLimit = 10_000)
+    {
+        _externalAuthPermitLimit = externalAuthPermitLimit;
+    }
 
     /// <summary>Despachos de e-mail capturados (ativação e senha temporária) durante os testes.</summary>
     public CapturingNotificationDispatchClient Notifications { get; } = new();
@@ -45,7 +54,12 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             ["Localization:FunctionalMessages:AllowQueryCulture"] = "true",
             ["ApplicationUrls:FrontendPublicBaseUrl"] = "http://localhost:4200",
             // Keep recovery e-mails deterministic in Testing (prod appsettings uses .com).
-            ["PasswordRecovery:SupportEmail"] = "support@kinkconsentmanager.local"
+            ["PasswordRecovery:SupportEmail"] = "support@kinkconsentmanager.local",
+            ["Authentication:ExternalIdentity:Providers:Google:Enabled"] = "true",
+            ["Authentication:ExternalIdentity:Providers:Google:ClientIds:0"] = "kcm-tests.apps.googleusercontent.com",
+            ["RateLimiting:ExternalAuth:Enabled"] = "true",
+            ["RateLimiting:ExternalAuth:PermitLimit"] = _externalAuthPermitLimit.ToString(CultureInfo.InvariantCulture),
+            ["RateLimiting:ExternalAuth:WindowSeconds"] = "60"
         };
 
         // Program.cs constrói o WebApplicationBuilder e chama Configure(builder) antes de builder.Build(),
@@ -79,6 +93,10 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             // Nenhum e-mail real é despachado: o dublê captura token de ativação e senha temporária.
             services.RemoveAll<INotificationDispatchClient>();
             services.AddSingleton<INotificationDispatchClient>(Notifications);
+
+            // Validação OIDC real exige rede/JWKS: o adapter Google é substituído por um dublê determinístico.
+            services.RemoveAll<IExternalIdentityProviderAdapter>();
+            services.AddSingleton<IExternalIdentityProviderAdapter, FakeGoogleIdentityAdapter>();
         });
     }
 

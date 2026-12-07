@@ -1,0 +1,91 @@
+@if (isVisible()) {
+  <section
+    class="account-panel"
+    [attr.aria-label]="'account.linkedAccounts.title' | schemaTranslate: 'profile'"
+    data-testid="linked-accounts-panel"
+  >
+    <header class="account-panel__header">
+      <h3
+        class="account-panel__title"
+        [attr.title]="'account.linkedAccounts.title' | schemaTranslate: 'profile'"
+      >
+        {{ 'account.linkedAccounts.title' | schemaTranslate: 'profile' }}
+      </h3>
+      <p
+        class="account-panel__subtitle"
+        [attr.title]="'account.linkedAccounts.description' | schemaTranslate: 'profile'"
+      >
+        {{ 'account.linkedAccounts.description' | schemaTranslate: 'profile' }}
+      </p>
+    </header>
+
+    @if (serverError(); as errorText) {
+      <div
+        class="account-panel__alert"
+        role="alert"
+        data-testid="linked-accounts-server-error"
+        [attr.title]="errorText"
+      >
+        <i class="fa-solid fa-circle-exclamation" [attr.title]="errorText" aria-hidden="true"></i>
+        <span>{{ errorText }}</span>
+      </div>
+    }
+
+    <ul class="linked-accounts__list">
+      @for (row of rows(); track row.provider) {
+        <li class="linked-accounts__row" [attr.data-testid]="'linked-account-' + row.provider">
+          <div class="linked-accounts__info">
+            <span class="linked-accounts__name">{{ row.name }}</span>
+            <span
+              class="linked-accounts__status"
+              [class.linked-accounts__status--linked]="row.linked"
+              [attr.data-testid]="'linked-account-status-' + row.provider"
+            >
+              {{
+                (row.linked ? 'account.linkedAccounts.linked' : 'account.linkedAccounts.notLinked')
+                  | schemaTranslate: 'profile'
+              }}
+            </span>
+          </div>
+
+          <div class="linked-accounts__action">
+            @if (row.linked) {
+              <button
+                type="button"
+                class="linked-accounts__unlink"
+                [attr.data-testid]="'linked-account-unlink-' + row.provider"
+                [disabled]="row.unlinkWouldLock || busyProvider() !== null"
+                [attr.aria-describedby]="
+                  row.unlinkWouldLock ? 'kcm-unlink-lock-' + row.provider : null
+                "
+                (click)="unlink(row)"
+              >
+                {{ 'account.linkedAccounts.unlink' | schemaTranslate: 'profile' }}
+              </button>
+            } @else if (row.canLink) {
+              <app-external-sign-in-button
+                [provider]="row.provider"
+                mode="link"
+                [disabled]="busyProvider() !== null"
+                (idToken)="link(row.provider, $event)"
+              />
+            }
+          </div>
+
+          @if (row.linked && row.unlinkWouldLock) {
+            <p
+              class="account-panel__hint linked-accounts__lock-hint"
+              [id]="'kcm-unlink-lock-' + row.provider"
+              [attr.data-testid]="'linked-account-lock-hint-' + row.provider"
+            >
+              {{
+                'account.linkedAccounts.unlinkWouldLock'
+                  | schemaTranslate: 'profile' : { provider: row.name }
+              }}
+            </p>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+}

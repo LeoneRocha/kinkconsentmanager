@@ -115,7 +115,8 @@
         "validationRequired": "Este campo é obrigatório.",
         "validationPolicy": "A senha deve ter 8–100 caracteres, maiúscula, minúscula, número, símbolo e nenhum espaço.",
         "validationSameAsCurrent": "A nova senha deve ser diferente da senha atual.",
-        "validationMismatch": "As senhas não conferem."
+        "validationMismatch": "As senhas não conferem.",
+        "notSetInfo": "Esta conta foi criada com um provedor externo e não possui senha. Sem e-mail, não é possível definir nem recuperar senha — continue entrando pelo provedor vinculado."
       },
       "delete": {
         "title": "Zona de perigo — Apagar conta",
@@ -140,13 +141,56 @@
         "confirm": "Apagar definitivamente",
         "confirming": "Apagando conta…",
         "success": "Sua conta e todos os dados associados foram apagados definitivamente.",
-        "errorFallback": "Não foi possível apagar sua conta. Verifique sua senha e tente novamente."
+        "errorFallback": "Não foi possível apagar sua conta. Verifique sua senha e tente novamente.",
+        "externalReauthLabel": "Confirme sua identidade com {{provider}}",
+        "externalReauthHint": "Por segurança, entre novamente com o provedor logo antes de excluir.",
+        "externalReauthDone": "Identidade confirmada. Conclua em até 5 minutos.",
+        "externalReauthUnavailable": "O provedor vinculado a esta conta não está disponível agora. Tente novamente mais tarde."
       },
       "errors": {
         "currentPasswordInvalid": "A senha atual está incorreta.",
         "newPasswordMustDiffer": "A nova senha deve ser diferente da senha atual.",
         "deleteConfirmationInvalid": "Digite DELETE para confirmar a exclusão definitiva da conta.",
-        "userNotFound": "Conta autenticada não encontrada ou inativa."
+        "userNotFound": "Conta autenticada não encontrada ou inativa.",
+        "passwordNotSet": "Esta conta não possui senha.",
+        "deleteRequiresCredential": "Confirme com sua senha atual ou entrando com o provedor vinculado.",
+        "loginAlreadyExists": "Este login já está em uso.",
+        "externalAlreadyLinkedToAnotherAccount": "Esta conta do provedor já está vinculada a outra conta.",
+        "externalProviderAlreadyLinked": "Outra conta deste provedor já está vinculada.",
+        "externalUnlinkWouldLockAccount": "Você não pode remover seu único meio de acesso.",
+        "externalNotLinked": "Este provedor não está vinculado à sua conta.",
+        "externalTokenInvalid": "Não foi possível confirmar sua identidade com o provedor. Tente novamente.",
+        "externalReauthMismatch": "Entre com a mesma conta do provedor vinculada a esta conta.",
+        "externalReauthExpired": "Sua confirmação expirou. Entre novamente com o provedor.",
+        "externalProviderUnavailable": "O provedor está temporariamente indisponível. Tente mais tarde.",
+        "externalProviderNotSupported": "Este provedor não está disponível."
+      },
+      "linkedAccounts": {
+        "title": "Contas vinculadas",
+        "description": "Entre com um provedor externo sem guardarmos seu e-mail. Mantemos apenas um identificador anônimo do provedor.",
+        "linked": "Vinculada",
+        "notLinked": "Não vinculada",
+        "unlink": "Desvincular",
+        "cancel": "Cancelar",
+        "unlinkConfirmTitle": "Desvincular {{provider}}?",
+        "unlinkConfirmMessage": "Você não poderá mais entrar com {{provider}}. As outras sessões ativas serão encerradas.",
+        "unlinkWouldLock": "{{provider}} é seu único meio de acesso (esta conta não tem senha), por isso não pode ser desvinculado.",
+        "linkSuccess": "{{provider}} vinculado com sucesso.",
+        "unlinkSuccess": "{{provider}} desvinculado com sucesso.",
+        "errorFallback": "Não foi possível atualizar suas contas vinculadas. Tente novamente."
+      },
+      "changeLogin": {
+        "title": "Login",
+        "subtitle": "Altere o login exibido no app e usado para entrar com senha.",
+        "label": "Login",
+        "placeholder": "ex.: seu_login",
+        "hint": "3 a 50 caracteres: letras, números, hífen ou sublinhado.",
+        "submit": "Salvar login",
+        "submitting": "Salvando…",
+        "success": "Login alterado para {{login}}.",
+        "errorFallback": "Não foi possível alterar seu login. Tente novamente.",
+        "validationRequired": "Este campo é obrigatório.",
+        "validationFormat": "Use 3 a 50 caracteres: letras, números, hífen ou sublinhado."
       }
     }
   }

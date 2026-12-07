@@ -1,9 +1,21 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { take } from 'rxjs';
 import { AccountApiError } from '../../../../core/models';
-import { AccountApiService, I18nService, UiFeedbackHostService } from '../../../../core/services';
+import {
+  AccountApiService,
+  AuthService,
+  I18nService,
+  UiFeedbackHostService,
+} from '../../../../core/services';
 import {
   passwordPolicyValidator,
   passwordsDifferValidator,
@@ -27,7 +39,10 @@ export class ChangePasswordPanelComponent {
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
 
+  /** Contas criadas via provedor externo não possuem senha (sem e-mail não há como defini-la). */
+  protected readonly hasPassword = computed(() => this.auth.user()?.hasPassword !== false);
   protected readonly isSubmitting = signal(false);
   protected readonly showCurrentPassword = signal(false);
   protected readonly showNewPassword = signal(false);

@@ -7,18 +7,26 @@ import { trimTrailingSlashes } from '../utils/url-path.helpers';
 export const AUTH_RETRY_ATTEMPTED = new HttpContextToken<boolean>(() => false);
 
 const PUBLIC_AUTH_ENDPOINT_REGEX =
-  /\/api\/v1\/auth\/(login|register|refresh|activate(?:\/resend)?|password\/(?:forgot|reset))(?:\?|$)/i;
+  /\/api\/v1\/auth\/(login|register|refresh|activate(?:\/resend)?|password\/(?:forgot|reset)|external\/[a-z]+)(?:\?|$)/i;
 const PUBLIC_SHARED_CHECKLIST_REGEX = /\/api\/v1\/shared-checklists\/[^/?#]+(?:\?|$)/i;
 const LOGOUT_ENDPOINT_REGEX = /\/api\/v1\/auth\/logout(?:\?|$)/i;
-const CURRENT_PASSWORD_INVALID_KEY = 'Account.CurrentPasswordInvalid';
 
-function isCurrentPasswordInvalidError(error: HttpErrorResponse): boolean {
+/** 401 de credencial do próprio usuário (senha/ID token externo): renovar o access token não resolve. */
+const CREDENTIAL_REJECTED_KEYS: ReadonlySet<string> = new Set([
+  'Account.CurrentPasswordInvalid',
+  'Auth.ExternalTokenInvalid',
+  'Auth.ExternalReauthMismatch',
+  'Auth.ExternalReauthExpired',
+]);
+
+function isCredentialRejectedError(error: HttpErrorResponse): boolean {
   const body = error.error as Record<string, unknown> | null | undefined;
   return (
     !!body &&
     typeof body === 'object' &&
     !Array.isArray(body) &&
-    body['messageKey'] === CURRENT_PASSWORD_INVALID_KEY
+    typeof body['messageKey'] === 'string' &&
+    CREDENTIAL_REJECTED_KEYS.has(body['messageKey'])
   );
 }
 
@@ -79,7 +87,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         alreadyRetried ||
         isLogout ||
         !authService.getRefreshToken() ||
-        (error instanceof HttpErrorResponse && isCurrentPasswordInvalidError(error))
+        (error instanceof HttpErrorResponse && isCredentialRejectedError(error))
       ) {
         return throwError(() => error);
       }

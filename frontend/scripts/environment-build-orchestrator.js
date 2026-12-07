@@ -9,6 +9,7 @@ const { updateVersion } = require('./version-updater');
 const { updateCryptoKey } = require('./crypto-key-updater');
 const { updateTelemetryConfig } = require('./telemetry-config-updater');
 const { updateWorkerLoadingConfig } = require('./worker-loading-config-updater');
+const { updateExternalIdentityConfig } = require('./external-identity-config-updater');
 
 let env = null;
 for (const arg of process.argv) {
@@ -39,3 +40,6 @@ updateTelemetryConfig(envPath, envFile);
 
 // Passo 4: ajustar delays do loading de workers caso definidos via variável de ambiente
 updateWorkerLoadingConfig(envPath, envFile);
+
+// Passo 5: injetar o Client ID OAuth do Google (KCM_GOOGLE_CLIENT_ID); vazio mantém o provedor oculto
+updateExternalIdentityConfig(envPath, envFile);

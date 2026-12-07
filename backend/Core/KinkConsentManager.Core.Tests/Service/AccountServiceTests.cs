@@ -6,6 +6,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Domain.Validators.Account;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;
@@ -28,6 +29,8 @@ public sealed class AccountServiceTests
     private Mock<IUserKinkRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
     private Mock<ISharedChecklistCacheService> _shareCacheMock = null!;
     private Mock<IAppLogger> _loggerMock = null!;
+    private Mock<IExternalIdentityService> _externalIdentityMock = null!;
+    private Mock<IUserKinkExternalLoginRepository> _externalLoginRepositoryMock = null!;
     private AccountService _sut = null!;
 
     [SetUp]
@@ -70,7 +73,13 @@ public sealed class AccountServiceTests
             _serviceProvider.GetRequiredService<IValidationMessageService>(),
             _serviceProvider.GetRequiredService<IErrorGetLocalizationService>());
 
-        _sut = new AccountService(persistence, validation, _loggerMock.Object);
+        _externalIdentityMock = new Mock<IExternalIdentityService>();
+        _externalLoginRepositoryMock = new Mock<IUserKinkExternalLoginRepository>();
+        var externalIdentity = new AccountExternalIdentityDependencies(
+            _externalIdentityMock.Object,
+            _externalLoginRepositoryMock.Object);
+
+        _sut = new AccountService(persistence, validation, externalIdentity, _loggerMock.Object);
     }
 
     [TearDown]
@@ -222,5 +231,162 @@ public sealed class AccountServiceTests
         _userRepositoryMock.Verify(r => r.HardDeleteWithCascadeAsync(22, It.IsAny<CancellationToken>()), Times.Once);
         _shareCacheMock.Verify(c => c.InvalidateAsync(token1, It.IsAny<CancellationToken>()), Times.Once);
         _shareCacheMock.Verify(c => c.InvalidateAsync(token2, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task ChangePasswordAsync_WhenAccountHasNoPassword_ShouldReturn422PasswordNotSet()
+    {
+        // Cenário: Conta criada por identidade externa (sem senha) tenta alterar a senha.
+        // Objetivo: RN-EX-09 — 422 Account.PasswordNotSet, sem atualização nem revogação.
+        var user = new UserKink { Id = 30, IsActive = true, PasswordHash = null };
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(30, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.ChangePasswordAsync(
+            30,
+            new ChangePasswordRequestDto("Whatever!1a", "NewStr0ng!2", "NewStr0ng!2"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(422);
+            response.MessageKey.Should().Be(AccountMessageKeys.PasswordNotSet);
+        }
+
+        _userRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteAccountAsync_WhenPasswordAccountUsesExternalMode_ShouldReturn422()
+    {
+        // Cenário: Conta com senha tenta excluir usando reautenticação externa.
+        // Objetivo: RN-EX-10 — contas com senha exigem a senha atual.
+        var hash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Str0ng!Password1");
+        var user = new UserKink { Id = 23, IsActive = true, PasswordHash = hash };
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(23, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.DeleteAccountAsync(
+            23,
+            new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, "token"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(422);
+            response.MessageKey.Should().Be(AccountMessageKeys.DeleteRequiresCredential);
+        }
+
+        _externalIdentityMock.VerifyNoOtherCalls();
+        _userRepositoryMock.Verify(r => r.HardDeleteWithCascadeAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteAccountAsync_WhenExternalAccountReauthenticatesRecently_ShouldHardDelete()
+    {
+        // Cenário: Conta sem senha confirma a exclusão com ID token recente da identidade vinculada.
+        // Objetivo: RN-EX-10 — exclusão concluída.
+        ArrangeExternalAccount(40, "sub-40", DateTimeOffset.UtcNow.AddMinutes(-1), "sub-40");
+        _userRepositoryMock
+            .Setup(r => r.HardDeleteWithCascadeAsync(40, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<Guid>());
+
+        var response = await _sut.DeleteAccountAsync(
+            40,
+            new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, "id-token"));
+
+        response.StatusCode.Should().Be(200);
+        _userRepositoryMock.Verify(r => r.HardDeleteWithCascadeAsync(40, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task DeleteAccountAsync_WhenExternalSubjectDiffers_ShouldReturn401Mismatch()
+    {
+        // Cenário: ID token válido, porém de outra identidade do mesmo provedor.
+        // Objetivo: RN-EX-10 — 401 Auth.ExternalReauthMismatch, sem exclusão.
+        ArrangeExternalAccount(41, "sub-41", DateTimeOffset.UtcNow, "another-sub");
+
+        var response = await _sut.DeleteAccountAsync(
+            41,
+            new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, "id-token"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(401);
+            response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalReauthMismatch);
+        }
+
+        _userRepositoryMock.Verify(r => r.HardDeleteWithCascadeAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task DeleteAccountAsync_WhenExternalTokenIsOlderThanFiveMinutes_ShouldReturn401Expired()
+    {
+        // Cenário: ID token da identidade correta emitido há 10 minutos.
+        // Objetivo: RN-EX-10 — 401 Auth.ExternalReauthExpired.
+        ArrangeExternalAccount(42, "sub-42", DateTimeOffset.UtcNow.AddMinutes(-10), "sub-42");
+
+        var response = await _sut.DeleteAccountAsync(
+            42,
+            new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, "id-token"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(401);
+            response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalReauthExpired);
+        }
+    }
+
+    [Test]
+    public async Task DeleteAccountAsync_WhenExternalTokenInvalid_ShouldReturn401TokenInvalid()
+    {
+        // Cenário: Facade rejeita o ID token.
+        // Objetivo: falha mapeada para 401 Auth.ExternalTokenInvalid.
+        var user = new UserKink { Id = 43, IsActive = true };
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(43, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _externalIdentityMock
+            .Setup(s => s.ValidateAsync(ExternalIdentityProvider.Google, "bad", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ExternalIdentityValidationResult.Failure(ExternalIdentityFailureReason.InvalidToken));
+
+        var response = await _sut.DeleteAccountAsync(
+            43,
+            new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, "bad"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(401);
+            response.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalTokenInvalid);
+        }
+    }
+
+    [Test]
+    public async Task DeleteAccountAsync_WhenExternalAccountSendsPassword_ShouldReturn422()
+    {
+        // Cenário: Conta sem senha envia apenas CurrentPassword.
+        // Objetivo: RN-EX-10 — modo de credencial incompatível com a conta.
+        var user = new UserKink { Id = 44, IsActive = true };
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(44, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.DeleteAccountAsync(44, new DeleteAccountRequestDto("Any!Passw0rd", "DELETE"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(422);
+            response.MessageKey.Should().Be(AccountMessageKeys.DeleteRequiresCredential);
+        }
+    }
+
+    private void ArrangeExternalAccount(long userId, string linkedSubject, DateTimeOffset issuedAt, string tokenSubject)
+    {
+        var user = new UserKink { Id = userId, IsActive = true };
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(userId, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _externalLoginRepositoryMock
+            .Setup(r => r.GetByUserAndProviderAsync(userId, ExternalIdentityProvider.Google, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserKinkExternalLogin
+            {
+                UserKinkId = userId,
+                Provider = ExternalIdentityProvider.Google,
+                ProviderSubject = linkedSubject
+            });
+        _externalIdentityMock
+            .Setup(s => s.ValidateAsync(ExternalIdentityProvider.Google, "id-token", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ExternalIdentityValidationResult.Success(
+                new ExternalIdentityPrincipal(ExternalIdentityProvider.Google, tokenSubject, issuedAt)));
     }
 }

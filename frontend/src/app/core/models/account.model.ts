@@ -1,12 +1,24 @@
+import type { ExternalIdentityProvider } from './external-identity.model';
+
 export interface ChangePasswordRequest {
   readonly currentPassword: string;
   readonly newPassword: string;
   readonly confirmPassword: string;
 }
 
+/**
+ * Exclusão definitiva: modo senha (`currentPassword`) ou modo reautenticação externa
+ * (`externalProvider` + `externalIdToken` recém-emitido; validade de 5 min no backend).
+ */
 export interface DeleteAccountRequest {
-  readonly currentPassword: string;
+  readonly currentPassword?: string | null;
   readonly confirmation: string;
+  readonly externalProvider?: ExternalIdentityProvider | null;
+  readonly externalIdToken?: string | null;
+}
+
+export interface ChangeLoginRequest {
+  readonly login: string;
 }
 
 /**
@@ -21,6 +33,10 @@ export const ACCOUNT_MESSAGE_KEYS = {
   deleteFailed: 'Account.DeleteFailed',
   deleteConfirmationInvalid: 'Account.DeleteConfirmationInvalid',
   userNotFound: 'Account.UserNotFound',
+  passwordNotSet: 'Account.PasswordNotSet',
+  loginChanged: 'Account.LoginChanged',
+  loginChangeFailed: 'Account.LoginChangeFailed',
+  deleteRequiresCredential: 'Account.DeleteRequiresCredential',
 } as const;
 
 /**

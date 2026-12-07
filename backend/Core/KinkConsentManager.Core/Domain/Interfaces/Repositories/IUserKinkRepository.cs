@@ -30,12 +30,15 @@ public interface IUserKinkRepository : IGenericRepository<UserKink>
     /// <summary>Verifica se já existe usuário <b>ativo</b> com o e-mail informado (contas pendentes de ativação não bloqueiam).</summary>
     Task<bool> ActiveEmailExistsAsync(Email email, CancellationToken cancellationToken = default);
 
+    /// <summary>Busca usuário pelo identificador incluindo os vínculos externos (para <c>LinkedProviders</c>).</summary>
+    Task<UserKink?> GetByIdWithExternalLoginsAsync(long userKinkId, CancellationToken cancellationToken = default);
+
     /// <summary>Busca usuário pelo hash SHA-256 (hexadecimal) do token de ativação.</summary>
     Task<UserKink?> GetByActivationTokenHashAsync(string activationTokenHash, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Executa a exclusão física definitiva do usuário e de todos os seus dados pessoais dependentes
-    /// (perfil, checklists, links de compartilhamento e refresh tokens), retornando os tokens de share
+    /// (perfil, checklists, links de compartilhamento, refresh tokens e vínculos externos), retornando os tokens de share
     /// que precisam ser invalidados do cache em memória.
     /// </summary>
     Task<IReadOnlyList<Guid>> HardDeleteWithCascadeAsync(long userKinkId, CancellationToken cancellationToken = default);

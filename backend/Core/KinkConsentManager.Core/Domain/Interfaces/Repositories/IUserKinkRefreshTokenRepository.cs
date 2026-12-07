@@ -15,6 +15,16 @@ public interface IUserKinkRefreshTokenRepository : IGenericRepository<UserKinkRe
     Task RevokeAllActiveByUserKinkIdAsync(long userKinkId, DateTime revokedAtUtc, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Revoga os refresh tokens ativos do usuário, preservando o token cujo hash é <paramref name="exceptTokenHash"/>
+    /// (sessão atual). Com <paramref name="exceptTokenHash"/> nulo/vazio, revoga todos.
+    /// </summary>
+    Task RevokeAllActiveExceptAsync(
+        long userKinkId,
+        string? exceptTokenHash,
+        DateTime revokedAtUtc,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Remove fisicamente refresh tokens com <c>ExpiresAtUtc</c> estritamente anterior ao cutoff informado,
     /// limitando a operação ao tamanho de lote configurado.
     /// </summary>

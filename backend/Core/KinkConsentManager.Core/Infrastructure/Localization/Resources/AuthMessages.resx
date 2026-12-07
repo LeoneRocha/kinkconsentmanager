@@ -124,4 +124,19 @@
   <data name="Auth.ActivationEmailDispatchFailed" xml:space="preserve">
     <value>The activation e-mail could not be queued.</value>
   </data>
+  <data name="Auth.ExternalTokenInvalid" xml:space="preserve"><value>Unable to verify your sign-in with the external provider. Please try again.</value></data>
+  <data name="Auth.ExternalProviderUnavailable" xml:space="preserve"><value>The external sign-in provider is temporarily unavailable. Please try again later.</value></data>
+  <data name="Auth.ExternalProviderNotSupported" xml:space="preserve"><value>This sign-in provider is not available.</value></data>
+  <data name="Auth.ExternalLoginSucceeded" xml:space="preserve"><value>Signed in successfully.</value></data>
+  <data name="Auth.ExternalAccountCreated" xml:space="preserve"><value>Account created and signed in successfully. You can change your login in your profile.</value></data>
+  <data name="Auth.ExternalLoginGenerationFailed" xml:space="preserve"><value>Unable to create your account right now. Please try again.</value></data>
+  <data name="Auth.ExternalOperationFailed" xml:space="preserve"><value>Unable to complete the external sign-in operation.</value></data>
+  <data name="Auth.ExternalProviderAlreadyLinked" xml:space="preserve"><value>Your account is already linked to another {0} identity.</value></data>
+  <data name="Auth.ExternalAlreadyLinkedToAnotherAccount" xml:space="preserve"><value>This {0} identity is already linked to another account.</value></data>
+  <data name="Auth.ExternalLinked" xml:space="preserve"><value>{0} account linked successfully.</value></data>
+  <data name="Auth.ExternalUnlinked" xml:space="preserve"><value>{0} account unlinked successfully.</value></data>
+  <data name="Auth.ExternalNotLinked" xml:space="preserve"><value>No {0} account is linked to your account.</value></data>
+  <data name="Auth.ExternalUnlinkWouldLockAccount" xml:space="preserve"><value>Set a password or link another provider before unlinking, otherwise you would lose access to your account.</value></data>
+  <data name="Auth.ExternalReauthMismatch" xml:space="preserve"><value>Please sign in with the external account linked to this profile.</value></data>
+  <data name="Auth.ExternalReauthExpired" xml:space="preserve"><value>Your confirmation sign-in is too old. Please sign in with the provider again.</value></data>
 </root>

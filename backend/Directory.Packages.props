@@ -5,6 +5,8 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- SDK Corporativo Central -->
+    <!-- Identidade externa (KCMEXT001): atualizar para a primeira versão publicada com SmartCoreHub.Core.SDK.*.Security.ExternalIdentity
+         e remover a cópia local + Microsoft.IdentityModel.Protocols.OpenIdConnect abaixo (passa a vir transitivamente do SDK). -->
     <PackageVersion Include="SmartCoreHub.Core.SDK" Version="20261206.2346.0" />
     <!-- ASP.NET Core & Auth (.NET 10) -->
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
@@ -13,6 +15,7 @@
     <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.15" />
     <!-- EF Core 9 + PostgreSQL / Supabase (Alinhado ao SmartCoreHub.Core.SDK) -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.23.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.23" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.InMemory" Version="9.0.23" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.23" />

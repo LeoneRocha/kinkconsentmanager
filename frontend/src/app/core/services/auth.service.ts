@@ -10,6 +10,9 @@ import {
   AuthApiError,
   AuthSessionState,
   AuthUser,
+  EXTERNAL_PROVIDER_ROUTE,
+  ExternalIdentityProvider,
+  ExternalLoginResponse,
   ForgotPasswordRequest,
   LoginRequest,
   LoginResponse,
@@ -40,7 +43,8 @@ type AuthErrorFallbackKey =
   | 'authErrorForgotFailed'
   | 'authErrorResetFailed'
   | 'authErrorActivateFailed'
-  | 'authErrorResendFailed';
+  | 'authErrorResendFailed'
+  | 'authExternalError';
 
 const INITIAL_AUTH_STATE: AuthSessionState = {
   user: null,
@@ -102,6 +106,55 @@ export class AuthService extends BaseStateService<AuthSessionState> {
           this.setState({ isLoading: false });
         }),
       );
+  }
+
+  /**
+   * Autentica via provedor externo repassando o `id_token` (não decodificado nem persistido) ao backend.
+   * Identidade nova cria conta sem e-mail/senha (`isNewAccount`); a sessão é persistida como no login por senha.
+   */
+  loginWithExternalProvider(
+    provider: ExternalIdentityProvider,
+    idToken: string,
+  ): Observable<ExternalLoginResponse> {
+    this.setState({ isLoading: true, errorMessage: null });
+
+    return this.http
+      .post<ApiServiceResponse<ExternalLoginResponse>>(
+        this.buildAuthUrl('external', EXTERNAL_PROVIDER_ROUTE[provider]),
+        { idToken },
+        { headers: this.buildLocaleHeaders() },
+      )
+      .pipe(
+        map((response) => {
+          const loginData = this.unwrapLoginResponse(response) as ExternalLoginResponse;
+          return { ...loginData, isNewAccount: loginData.isNewAccount === true };
+        }),
+        tap((loginData) => {
+          this.persistSessionState(loginData);
+        }),
+        catchError((error: unknown) => {
+          const authError = this.buildExternalAuthError(error);
+          this.setState({ errorMessage: authError.message });
+          return throwError(() => authError);
+        }),
+        finalize(() => {
+          this.setState({ isLoading: false });
+        }),
+      );
+  }
+
+  /**
+   * Atualiza o usuário da sessão atual (ex.: após vincular provedor ou alterar login) mantendo os tokens.
+   */
+  updateCurrentUser(user: AuthUser): void {
+    const { accessToken, refreshToken, expiresAtUtc } = this.stateSignal();
+    if (!accessToken || !refreshToken || !expiresAtUtc) {
+      return;
+    }
+
+    const session: PersistedAuthSession = { user, accessToken, refreshToken, expiresAtUtc };
+    this.storage.setLocal(AUTH_SESSION_STORAGE_KEY, session);
+    this.setState({ user });
   }
 
   /**
@@ -375,10 +428,12 @@ export class AuthService extends BaseStateService<AuthSessionState> {
       | 'password/forgot'
       | 'password/reset'
       | 'activate'
-      | 'activate/resend',
+      | 'activate/resend'
+      | 'external',
+    segment?: string,
   ): string {
     const base = trimTrailingSlashes(this.apiBaseUrl.trim());
-    const path = `api/v1/auth/${action}`;
+    const path = segment ? `api/v1/auth/${action}/${segment}` : `api/v1/auth/${action}`;
     return base ? `${base}/${path}` : `/${path}`;
   }
 
@@ -412,6 +467,36 @@ export class AuthService extends BaseStateService<AuthSessionState> {
       return new AuthApiError(message, this.extractMessageKey(error.error), error.status);
     }
     return new AuthApiError(message);
+  }
+
+  private buildExternalAuthError(error: unknown): AuthApiError {
+    if (!(error instanceof HttpErrorResponse)) {
+      return this.buildAuthError(error, 'authExternalError');
+    }
+
+    return new AuthApiError(
+      this.resolveExternalErrorMessage(error.status),
+      this.extractMessageKey(error.error),
+      error.status,
+    );
+  }
+
+  private resolveExternalErrorMessage(status: number): string {
+    switch (status) {
+      case 400:
+      case 401:
+        return this.i18n.translateUi('authExternalError');
+      case 403:
+        return this.i18n.translateUi('authExternalAccountInactive');
+      case 404:
+        return this.i18n.translateUi('authExternalNotSupported');
+      case 429:
+        return this.i18n.translateUi('authExternalTooManyAttempts');
+      case 503:
+        return this.i18n.translateUi('authExternalUnavailable');
+      default:
+        return this.i18n.translateUi('authErrorUnexpected');
+    }
   }
 
   private extractMessageKey(body: unknown): string | null {

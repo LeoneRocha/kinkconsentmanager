@@ -115,7 +115,8 @@
         "validationRequired": "Este campo es obligatorio.",
         "validationPolicy": "La contraseña debe tener 8–100 caracteres, mayúscula, minúscula, número, símbolo y sin espacios.",
         "validationSameAsCurrent": "La nueva contraseña debe ser diferente de la contraseña actual.",
-        "validationMismatch": "Las contraseñas no coinciden."
+        "validationMismatch": "Las contraseñas no coinciden.",
+        "notSetInfo": "Esta cuenta se creó con un proveedor externo y no tiene contraseña. Sin correo no es posible definir ni recuperar una contraseña: sigue iniciando sesión con el proveedor vinculado."
       },
       "delete": {
         "title": "Zona de peligro — Eliminar cuenta",
@@ -140,13 +141,56 @@
         "confirm": "Eliminar definitivamente",
         "confirming": "Eliminando cuenta…",
         "success": "Tu cuenta y todos los datos asociados se han eliminado permanentemente.",
-        "errorFallback": "No se pudo eliminar tu cuenta. Verifica tu contraseña e inténtalo de nuevo."
+        "errorFallback": "No se pudo eliminar tu cuenta. Verifica tu contraseña e inténtalo de nuevo.",
+        "externalReauthLabel": "Confirma tu identidad con {{provider}}",
+        "externalReauthHint": "Por seguridad, vuelve a iniciar sesión con el proveedor justo antes de eliminar.",
+        "externalReauthDone": "Identidad confirmada. Termina en menos de 5 minutos.",
+        "externalReauthUnavailable": "El proveedor vinculado a esta cuenta no está disponible ahora. Inténtalo más tarde."
       },
       "errors": {
         "currentPasswordInvalid": "La contraseña actual es incorrecta.",
         "newPasswordMustDiffer": "La nueva contraseña debe ser diferente de la contraseña actual.",
         "deleteConfirmationInvalid": "Escribe DELETE para confirmar la eliminación permanente de la cuenta.",
-        "userNotFound": "No se encontró la cuenta autenticada o está inactiva."
+        "userNotFound": "No se encontró la cuenta autenticada o está inactiva.",
+        "passwordNotSet": "Esta cuenta no tiene contraseña.",
+        "deleteRequiresCredential": "Confirma con tu contraseña actual o iniciando sesión con el proveedor vinculado.",
+        "loginAlreadyExists": "Este usuario ya está en uso.",
+        "externalAlreadyLinkedToAnotherAccount": "Esta cuenta del proveedor ya está vinculada a otra cuenta.",
+        "externalProviderAlreadyLinked": "Ya hay otra cuenta de este proveedor vinculada.",
+        "externalUnlinkWouldLockAccount": "No puedes eliminar tu único medio de acceso.",
+        "externalNotLinked": "Este proveedor no está vinculado a tu cuenta.",
+        "externalTokenInvalid": "No pudimos confirmar tu identidad con el proveedor. Inténtalo de nuevo.",
+        "externalReauthMismatch": "Inicia sesión con la misma cuenta del proveedor vinculada a esta cuenta.",
+        "externalReauthExpired": "Tu confirmación expiró. Vuelve a iniciar sesión con el proveedor.",
+        "externalProviderUnavailable": "El proveedor no está disponible temporalmente. Inténtalo más tarde.",
+        "externalProviderNotSupported": "Este proveedor no está disponible."
+      },
+      "linkedAccounts": {
+        "title": "Cuentas vinculadas",
+        "description": "Inicia sesión con un proveedor externo sin que guardemos tu correo. Solo conservamos un identificador anónimo del proveedor.",
+        "linked": "Vinculada",
+        "notLinked": "No vinculada",
+        "unlink": "Desvincular",
+        "cancel": "Cancelar",
+        "unlinkConfirmTitle": "¿Desvincular {{provider}}?",
+        "unlinkConfirmMessage": "Ya no podrás iniciar sesión con {{provider}}. Las demás sesiones activas se cerrarán.",
+        "unlinkWouldLock": "{{provider}} es tu único medio de acceso (esta cuenta no tiene contraseña), por eso no se puede desvincular.",
+        "linkSuccess": "{{provider}} vinculado correctamente.",
+        "unlinkSuccess": "{{provider}} desvinculado correctamente.",
+        "errorFallback": "No se pudieron actualizar tus cuentas vinculadas. Inténtalo de nuevo."
+      },
+      "changeLogin": {
+        "title": "Usuario",
+        "subtitle": "Cambia el usuario mostrado en la app y usado para iniciar sesión con contraseña.",
+        "label": "Usuario",
+        "placeholder": "p. ej. tu_usuario",
+        "hint": "De 3 a 50 caracteres: letras, números, guion o guion bajo.",
+        "submit": "Guardar usuario",
+        "submitting": "Guardando…",
+        "success": "Usuario cambiado a {{login}}.",
+        "errorFallback": "No se pudo cambiar tu usuario. Inténtalo de nuevo.",
+        "validationRequired": "Este campo es obligatorio.",
+        "validationFormat": "Usa de 3 a 50 caracteres: letras, números, guion o guion bajo."
       }
     }
   }

@@ -1,0 +1,109 @@
+import { Component, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { EXTERNAL_IDENTITY_CLIENTS } from '../../../core/external-identity';
+import { FakeExternalIdentityClient } from '../../../core/external-identity/fake-external-identity-client.mock';
+import { ExternalIdentityProvider, ExternalSignInMode } from '../../../core/models';
+import { ExternalSignInButtonComponent } from './external-sign-in-button.component';
+
+@Component({
+  imports: [ExternalSignInButtonComponent],
+  template: `<app-external-sign-in-button
+    [provider]="provider()"
+    [mode]="mode()"
+    [disabled]="disabled()"
+    (idToken)="tokens.push($event)"
+  />`,
+})
+class HostComponent {
+  readonly provider = signal<ExternalIdentityProvider>('Google');
+  readonly mode = signal<ExternalSignInMode>('signin');
+  readonly disabled = signal(false);
+  readonly tokens: string[] = [];
+}
+
+describe('ExternalSignInButtonComponent', () => {
+  let google: FakeExternalIdentityClient;
+  let fixture: ComponentFixture<HostComponent>;
+
+  async function render(): Promise<HTMLElement> {
+    fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  beforeEach(async () => {
+    google = new FakeExternalIdentityClient('Google');
+    await TestBed.configureTestingModule({
+      imports: [HostComponent],
+      providers: [
+        provideTranslateService({ lang: 'en-US', fallbackLang: 'en-US' }),
+        { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: google, multi: true },
+      ],
+    }).compileComponents();
+    TestBed.inject(TranslateService).setTranslation('en-US', {
+      ui: {
+        authProviderNameGoogle: 'Google',
+        authExternalLoading: 'Loading {{provider}}…',
+        authExternalUnavailable: 'Provider unavailable.',
+        authExternalRetry: 'Try again',
+      },
+    });
+    TestBed.inject(TranslateService).use('en-US');
+  });
+
+  it('should render the provider button with mode and locale and emit the id_token', async () => {
+    const el = await render();
+
+    expect(el.querySelector('[data-testid="external-sign-in-Google"]')).not.toBeNull();
+    expect(google.renders).toHaveLength(1);
+    expect(google.renders[0].options).toEqual(
+      expect.objectContaining({ mode: 'signin', locale: 'en-US' }),
+    );
+
+    google.emitIdToken('id-token-1');
+
+    expect(fixture.componentInstance.tokens).toEqual(['id-token-1']);
+  });
+
+  it('should render nothing when the provider is disabled', async () => {
+    google.setEnabled(false);
+    const el = await render();
+
+    expect(el.querySelector('[data-testid="external-sign-in-Google"]')).toBeNull();
+    expect(google.renders).toHaveLength(0);
+  });
+
+  it('should not emit while disabled', async () => {
+    await render();
+    fixture.componentInstance.disabled.set(true);
+    fixture.detectChanges();
+
+    google.emitIdToken('ignored');
+
+    expect(fixture.componentInstance.tokens).toEqual([]);
+  });
+
+  it('should show the error state with retry when rendering fails', async () => {
+    google.failRender = true;
+    const el = await render();
+
+    expect(el.textContent).toContain('Provider unavailable.');
+    google.failRender = false;
+    el.querySelector<HTMLButtonElement>('[data-testid="external-sign-in-retry"]')!.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(google.renders).toHaveLength(1);
+    expect(el.textContent).not.toContain('Provider unavailable.');
+  });
+
+  it('should dispose the client on destroy', async () => {
+    await render();
+    fixture.destroy();
+
+    expect(google.disposeCount).toBe(1);
+  });
+});

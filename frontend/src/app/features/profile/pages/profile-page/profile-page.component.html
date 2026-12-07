@@ -521,6 +521,8 @@
         {{ 'accountSecurityHint' | schemaTranslate: 'profile' }}
       </p>
       <div class="profile-page__account-panels">
+        <app-linked-accounts-panel />
+        <app-change-login-panel />
         <app-change-password-panel />
         <app-delete-account-panel />
       </div>

@@ -78,6 +78,21 @@
     "authResendActivationSubmitting": "Resending...",
     "authResendActivationSuccess": "If there is a pending account for this e-mail, we will send a new activation link.",
     "authAccountPendingActivation": "Your account has not been activated yet. Check your e-mail or request the activation link again.",
-    "authRegisterPendingActivation": "Registration complete! We sent an activation link to your e-mail. Activate your account to sign in."
+    "authRegisterPendingActivation": "Registration complete! We sent an activation link to your e-mail. Activate your account to sign in.",
+    "authExternalDivider": "or",
+    "authExternalContinueWith": "Continue with {{provider}}",
+    "authExternalPrivacyNotice": "When you continue with an external provider we do not store your e-mail — only an anonymous provider identifier. Without e-mail there is no password recovery: if you lose access to that provider account, you lose access to this account.",
+    "authExternalAccountCreated": "Account created with the username {{login}}. You can change it in your profile.",
+    "authExternalLoading": "Loading {{provider}} sign-in…",
+    "authExternalRetry": "Try again",
+    "authExternalUnavailable": "The sign-in provider is temporarily unavailable. Try again later or use your username and password.",
+    "authExternalError": "We could not confirm your identity with the provider. Please try again.",
+    "authExternalNotSupported": "This sign-in provider is not available.",
+    "authExternalAccountInactive": "This account is inactive.",
+    "authExternalTooManyAttempts": "Too many attempts. Please wait a minute and try again.",
+    "authForgotExternalNote": "Accounts created with Google (or another external provider) have no e-mail or password: use the provider button on the sign-in page.",
+    "authProviderNameGoogle": "Google",
+    "authProviderNameMicrosoft": "Microsoft",
+    "authProviderNameApple": "Apple"
   }
 }

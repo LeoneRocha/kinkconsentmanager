@@ -115,7 +115,8 @@
         "validationRequired": "This field is required.",
         "validationPolicy": "Password must be 8–100 characters with uppercase, lowercase, digit, symbol, and no spaces.",
         "validationSameAsCurrent": "The new password must be different from your current password.",
-        "validationMismatch": "The passwords do not match."
+        "validationMismatch": "The passwords do not match.",
+        "notSetInfo": "This account was created with an external provider and has no password. Without an e-mail, a password cannot be set or recovered — keep using your linked provider to sign in."
       },
       "delete": {
         "title": "Danger zone — Delete account",
@@ -140,13 +141,56 @@
         "confirm": "Delete permanently",
         "confirming": "Deleting account…",
         "success": "Your account and all associated data have been permanently deleted.",
-        "errorFallback": "Could not delete your account. Verify your password and try again."
+        "errorFallback": "Could not delete your account. Verify your password and try again.",
+        "externalReauthLabel": "Confirm your identity with {{provider}}",
+        "externalReauthHint": "For your security, sign in again with the provider right before deleting.",
+        "externalReauthDone": "Identity confirmed. Finish within 5 minutes.",
+        "externalReauthUnavailable": "The provider linked to this account is not available right now. Please try again later."
       },
       "errors": {
         "currentPasswordInvalid": "The current password is incorrect.",
         "newPasswordMustDiffer": "The new password must be different from your current password.",
         "deleteConfirmationInvalid": "Type DELETE to confirm permanent account deletion.",
-        "userNotFound": "Authenticated account was not found or is inactive."
+        "userNotFound": "Authenticated account was not found or is inactive.",
+        "passwordNotSet": "This account has no password.",
+        "deleteRequiresCredential": "Confirm with your current password or by signing in with your linked provider.",
+        "loginAlreadyExists": "This username is already in use.",
+        "externalAlreadyLinkedToAnotherAccount": "This provider account is already linked to another account.",
+        "externalProviderAlreadyLinked": "A different account from this provider is already linked.",
+        "externalUnlinkWouldLockAccount": "You cannot remove your only sign-in method.",
+        "externalNotLinked": "This provider is not linked to your account.",
+        "externalTokenInvalid": "We could not confirm your identity with the provider. Please try again.",
+        "externalReauthMismatch": "Sign in with the same provider account linked to this account.",
+        "externalReauthExpired": "Your confirmation expired. Sign in with the provider again.",
+        "externalProviderUnavailable": "The provider is temporarily unavailable. Please try again later.",
+        "externalProviderNotSupported": "This provider is not available."
+      },
+      "linkedAccounts": {
+        "title": "Linked accounts",
+        "description": "Sign in with an external provider without storing your e-mail. We only keep an anonymous provider identifier.",
+        "linked": "Linked",
+        "notLinked": "Not linked",
+        "unlink": "Unlink",
+        "cancel": "Cancel",
+        "unlinkConfirmTitle": "Unlink {{provider}}?",
+        "unlinkConfirmMessage": "You will no longer be able to sign in with {{provider}}. Other active sessions will be ended.",
+        "unlinkWouldLock": "{{provider}} is your only way to sign in (this account has no password), so it cannot be unlinked.",
+        "linkSuccess": "{{provider}} linked successfully.",
+        "unlinkSuccess": "{{provider}} unlinked successfully.",
+        "errorFallback": "Could not update your linked accounts. Please try again."
+      },
+      "changeLogin": {
+        "title": "Username",
+        "subtitle": "Change the username shown in the app and used to sign in with a password.",
+        "label": "Username",
+        "placeholder": "e.g. your_login",
+        "hint": "3 to 50 characters: letters, numbers, hyphen, or underscore.",
+        "submit": "Save username",
+        "submitting": "Saving…",
+        "success": "Username changed to {{login}}.",
+        "errorFallback": "Could not change your username. Please try again.",
+        "validationRequired": "This field is required.",
+        "validationFormat": "Use 3 to 50 characters: letters, numbers, hyphen, or underscore."
       }
     }
   }

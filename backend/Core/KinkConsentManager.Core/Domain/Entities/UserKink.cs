@@ -22,11 +22,17 @@ public class UserKink : LongEntityBase
     /// <summary>Login normalizado em minúsculas para unicidade e busca indexada case-insensitive no PostgreSQL.</summary>
     public string NormalizedLogin { get; set; } = string.Empty;
 
-    /// <summary>Hash criptográfico SHA-256 do e-mail normalizado do usuário (LGPD — e-mail em texto plano nunca é persistido).</summary>
-    public string EmailHash { get; set; } = string.Empty;
+    /// <summary>
+    /// Hash criptográfico SHA-256 do e-mail normalizado do usuário (LGPD — e-mail em texto plano nunca é persistido).
+    /// <see langword="null"/> em contas criadas por identidade externa (sem e-mail).
+    /// </summary>
+    public string? EmailHash { get; set; }
 
-    /// <summary>Hash criptográfico BCrypt da senha do usuário (com salt embutido).</summary>
-    public string PasswordHash { get; set; } = string.Empty;
+    /// <summary>
+    /// Hash criptográfico BCrypt da senha do usuário (com salt embutido).
+    /// <see langword="null"/> em contas criadas por identidade externa sem senha definida.
+    /// </summary>
+    public string? PasswordHash { get; set; }
 
     /// <summary>Data e hora (UTC) do último login bem-sucedido.</summary>
     public DateTime? LastLoginAt { get; set; }
@@ -51,6 +57,18 @@ public class UserKink : LongEntityBase
 
     /// <summary>Perfil opcional 0..1 (criado no primeiro save).</summary>
     public virtual UserKinkProfile? Profile { get; set; }
+
+    /// <summary>Identidades externas vinculadas (no máximo uma por provedor).</summary>
+    public virtual ICollection<UserKinkExternalLogin> ExternalLogins { get; set; } = new List<UserKinkExternalLogin>();
+
+    /// <summary>Indica se a conta possui senha local definida.</summary>
+    public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
+
+    /// <summary>Indica se a conta possui e-mail (hash) cadastrado; sem e-mail não há ativação nem recuperação por e-mail.</summary>
+    public bool HasEmail => !string.IsNullOrEmpty(EmailHash);
+
+    /// <summary>Indica se a conta possui ao menos um meio de acesso (senha ou identidade externa carregada).</summary>
+    public bool HasAnySignInMethod => HasPassword || ExternalLogins.Count > 0;
 
     /// <summary>Define o login de exibição e mantém <see cref="NormalizedLogin"/> sincronizado.</summary>
     /// <param name="login">Login informado pelo usuário.</param>

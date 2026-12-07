@@ -34,7 +34,12 @@ import {
   UserProfileStateService,
 } from '../../../../core/services';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
-import { ChangePasswordPanelComponent, DeleteAccountPanelComponent } from '../../components';
+import {
+  ChangeLoginPanelComponent,
+  ChangePasswordPanelComponent,
+  DeleteAccountPanelComponent,
+  LinkedAccountsPanelComponent,
+} from '../../components';
 import {
   areProfileSnapshotsEqual,
   buildProfileSnapshotFromDto,
@@ -51,6 +56,8 @@ type CustomSectionKey = 'relationship' | 'location' | 'interest';
   imports: [
     ReactiveFormsModule,
     SchemaTranslatePipe,
+    LinkedAccountsPanelComponent,
+    ChangeLoginPanelComponent,
     ChangePasswordPanelComponent,
     DeleteAccountPanelComponent,
   ],

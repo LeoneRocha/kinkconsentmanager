@@ -115,6 +115,20 @@ public sealed class UserKinkRepository
     }
 
     /// <inheritdoc />
+    public Task<UserKink?> GetByIdWithExternalLoginsAsync(long userKinkId, CancellationToken cancellationToken = default)
+    {
+        if (userKinkId <= 0)
+        {
+            return Task.FromResult<UserKink?>(null);
+        }
+
+        // AsNoTrackingWithIdentityResolution: UpdateAsync do GenericRepository anexa via _dbSet.Update.
+        return _dbSet.AsNoTrackingWithIdentityResolution()
+            .Include(u => u.ExternalLogins)
+            .FirstOrDefaultAsync(u => u.Id == userKinkId, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task<UserKink?> GetByActivationTokenHashAsync(
         string activationTokenHash,
         CancellationToken cancellationToken = default)
@@ -144,6 +158,7 @@ public sealed class UserKinkRepository
             .Include(u => u.Checklists)
                 .ThenInclude(c => c.Shares)
             .Include(u => u.RefreshTokens)
+            .Include(u => u.ExternalLogins)
             .AsSplitQuery()
             .FirstOrDefaultAsync(u => u.Id == userKinkId, cancellationToken);
 
@@ -183,6 +198,11 @@ public sealed class UserKinkRepository
         if (user.RefreshTokens.Count > 0)
         {
             _context.Set<UserKinkRefreshToken>().RemoveRange(user.RefreshTokens);
+        }
+
+        if (user.ExternalLogins.Count > 0)
+        {
+            _context.Set<UserKinkExternalLogin>().RemoveRange(user.ExternalLogins);
         }
 
         if (user.Profile is not null)

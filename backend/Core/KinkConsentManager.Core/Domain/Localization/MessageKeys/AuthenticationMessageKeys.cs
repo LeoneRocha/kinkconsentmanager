@@ -70,4 +70,49 @@ public static class AuthenticationMessageKeys
 
     /// <summary>Falha interna ao enfileirar o e-mail de ativação (uso operacional/log).</summary>
     public const string ActivationEmailDispatchFailed = "Auth.ActivationEmailDispatchFailed";
+
+    /// <summary>ID token externo inválido, expirado ou emitido para outra audiência (mensagem genérica).</summary>
+    public const string ExternalTokenInvalid = "Auth.ExternalTokenInvalid";
+
+    /// <summary>Metadados/JWKS do provedor externo indisponíveis.</summary>
+    public const string ExternalProviderUnavailable = "Auth.ExternalProviderUnavailable";
+
+    /// <summary>Provedor externo desconhecido ou desabilitado.</summary>
+    public const string ExternalProviderNotSupported = "Auth.ExternalProviderNotSupported";
+
+    /// <summary>Login por identidade externa concluído (conta existente).</summary>
+    public const string ExternalLoginSucceeded = "Auth.ExternalLoginSucceeded";
+
+    /// <summary>Conta criada no primeiro login por identidade externa.</summary>
+    public const string ExternalAccountCreated = "Auth.ExternalAccountCreated";
+
+    /// <summary>Não foi possível gerar um login único para a conta externa.</summary>
+    public const string ExternalLoginGenerationFailed = "Auth.ExternalLoginGenerationFailed";
+
+    /// <summary>Falha inesperada em operação de identidade externa.</summary>
+    public const string ExternalOperationFailed = "Auth.ExternalOperationFailed";
+
+    /// <summary>A conta já possui outra identidade vinculada a este provedor (<c>{0}</c> = provedor).</summary>
+    public const string ExternalProviderAlreadyLinked = "Auth.ExternalProviderAlreadyLinked";
+
+    /// <summary>A identidade externa já está vinculada a outra conta (<c>{0}</c> = provedor).</summary>
+    public const string ExternalAlreadyLinkedToAnotherAccount = "Auth.ExternalAlreadyLinkedToAnotherAccount";
+
+    /// <summary>Identidade externa vinculada (<c>{0}</c> = provedor).</summary>
+    public const string ExternalLinked = "Auth.ExternalLinked";
+
+    /// <summary>Identidade externa desvinculada (<c>{0}</c> = provedor).</summary>
+    public const string ExternalUnlinked = "Auth.ExternalUnlinked";
+
+    /// <summary>Não há identidade vinculada a este provedor (<c>{0}</c> = provedor).</summary>
+    public const string ExternalNotLinked = "Auth.ExternalNotLinked";
+
+    /// <summary>Desvínculo bloqueado: a conta ficaria sem meio de acesso.</summary>
+    public const string ExternalUnlinkWouldLockAccount = "Auth.ExternalUnlinkWouldLockAccount";
+
+    /// <summary>Reautenticação externa com identidade diferente da vinculada.</summary>
+    public const string ExternalReauthMismatch = "Auth.ExternalReauthMismatch";
+
+    /// <summary>Reautenticação externa com token emitido há mais tempo que o permitido.</summary>
+    public const string ExternalReauthExpired = "Auth.ExternalReauthExpired";
 }

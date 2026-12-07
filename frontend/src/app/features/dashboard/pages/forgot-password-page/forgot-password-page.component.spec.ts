@@ -135,4 +135,10 @@ describe('ForgotPasswordPageComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/signin']);
     expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
   });
+
+  // Cenário: GA-F2 — contas criadas via provedor externo não têm e-mail nem senha.
+  // Objetivo: Exibir o aviso de que a recuperação não se aplica a essas contas.
+  it('should explain that external-provider accounts cannot recover a password', () => {
+    expect(hostEl.querySelector('[data-testid="forgot-external-note"]')).not.toBeNull();
+  });
 });

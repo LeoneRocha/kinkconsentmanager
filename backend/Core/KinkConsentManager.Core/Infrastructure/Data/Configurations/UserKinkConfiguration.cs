@@ -22,8 +22,9 @@ public sealed class UserKinkConfiguration : IEntityTypeConfiguration<UserKink>
 
         entity.Property(u => u.Login).IsRequired().HasMaxLength(50);
         entity.Property(u => u.NormalizedLogin).IsRequired().HasMaxLength(50);
-        entity.Property(u => u.EmailHash).IsRequired().HasMaxLength(128);
-        entity.Property(u => u.PasswordHash).IsRequired().HasMaxLength(500);
+        // Opcionais: contas criadas por identidade externa não possuem e-mail nem senha.
+        entity.Property(u => u.EmailHash).IsRequired(false).HasMaxLength(128);
+        entity.Property(u => u.PasswordHash).IsRequired(false).HasMaxLength(500);
         entity.Property(u => u.CreatedAt).IsRequired();
         entity.Property(u => u.UpdatedAt).IsRequired();
         // Sem HasDefaultValue(true): contas novas nascem inativas (IsActive = false) e o EF trataria 'false'
@@ -44,7 +45,10 @@ public sealed class UserKinkConfiguration : IEntityTypeConfiguration<UserKink>
             .HasDefaultValue(PlanTier.Free);
 
         // No PostgreSQL (Supabase), índices UNIQUE em EmailHash e NormalizedLogin garantem unicidade e busca B-Tree case-insensitive sem expor o e-mail em texto plano (LGPD).
-        entity.HasIndex(u => u.EmailHash).IsUnique().HasDatabaseName("IX_UserKinks_EmailHash");
+        entity.HasIndex(u => u.EmailHash)
+            .IsUnique()
+            .HasFilter("\"EmailHash\" IS NOT NULL")
+            .HasDatabaseName("IX_UserKinks_EmailHash");
         entity.HasIndex(u => u.NormalizedLogin).IsUnique().HasDatabaseName("IX_UserKinks_NormalizedLogin");
         entity.HasIndex(u => u.Login).IsUnique().HasDatabaseName("IX_UserKinks_Login");
         entity.HasIndex(u => u.IsActive).HasDatabaseName("IX_UserKinks_IsActive");

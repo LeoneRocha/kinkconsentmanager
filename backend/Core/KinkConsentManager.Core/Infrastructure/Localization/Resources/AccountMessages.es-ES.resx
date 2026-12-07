@@ -12,4 +12,8 @@
   <data name="Account.PasswordChanged" xml:space="preserve"><value>Contraseña cambiada con éxito. Se han revocado las demás sesiones.</value></data>
   <data name="Account.PasswordChangeFailed" xml:space="preserve"><value>No se pudo cambiar tu contraseña.</value></data>
   <data name="Account.UserNotFound" xml:space="preserve"><value>No se encontró la cuenta autenticada o está inactiva.</value></data>
+  <data name="Account.PasswordNotSet" xml:space="preserve"><value>Tu cuenta no tiene contraseña. Fue creada con un proveedor externo.</value></data>
+  <data name="Account.LoginChanged" xml:space="preserve"><value>Login cambiado correctamente.</value></data>
+  <data name="Account.LoginChangeFailed" xml:space="preserve"><value>No fue posible cambiar tu login.</value></data>
+  <data name="Account.DeleteRequiresCredential" xml:space="preserve"><value>Confirma con tu contraseña actual o iniciando sesión con el proveedor vinculado.</value></data>
 </root>

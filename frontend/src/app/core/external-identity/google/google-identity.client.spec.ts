@@ -1,0 +1,96 @@
+import { TestBed } from '@angular/core/testing';
+import { GoogleIdentityScriptLoader } from './google-identity-script-loader.service';
+import {
+  GOOGLE_IDENTITY_CLIENT_ID,
+  GoogleIdentityClient,
+  toGoogleLocale,
+} from './google-identity.client';
+import { GoogleIdConfiguration, GoogleIdentityNamespace } from './google-identity.types';
+
+describe('GoogleIdentityClient', () => {
+  let google: {
+    accounts: { id: { initialize: jest.Mock; renderButton: jest.Mock; cancel: jest.Mock } };
+  };
+  let loader: { load: jest.Mock };
+
+  function create(clientId: string): GoogleIdentityClient {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: GOOGLE_IDENTITY_CLIENT_ID, useValue: clientId },
+        { provide: GoogleIdentityScriptLoader, useValue: loader },
+      ],
+    });
+    return TestBed.inject(GoogleIdentityClient);
+  }
+
+  beforeEach(() => {
+    google = {
+      accounts: { id: { initialize: jest.fn(), renderButton: jest.fn(), cancel: jest.fn() } },
+    };
+    loader = { load: jest.fn(() => Promise.resolve(google as unknown as GoogleIdentityNamespace)) };
+  });
+
+  it('should be disabled without client id and never load the script', async () => {
+    const client = create('  ');
+
+    expect(client.isEnabled()).toBe(false);
+    await expect(
+      client.renderButton(
+        document.createElement('div'),
+        { mode: 'signin', locale: 'en-US' },
+        jest.fn(),
+      ),
+    ).rejects.toThrow();
+    expect(loader.load).not.toHaveBeenCalled();
+  });
+
+  it('should initialize GIS in popup + FedCM mode and render the official button', async () => {
+    const client = create('client.apps.googleusercontent.com');
+    const host = document.createElement('div');
+
+    await client.renderButton(host, { mode: 'signup', locale: 'pt-BR', width: 280 }, jest.fn());
+
+    const config = google.accounts.id.initialize.mock.calls[0][0] as GoogleIdConfiguration;
+    expect(config.client_id).toBe('client.apps.googleusercontent.com');
+    expect(config.ux_mode).toBe('popup');
+    expect(config.use_fedcm_for_button).toBe(true);
+    expect(config.auto_select).toBe(false);
+    expect(config.context).toBe('signup');
+    expect(google.accounts.id.renderButton).toHaveBeenCalledWith(
+      host,
+      expect.objectContaining({
+        text: 'signup_with',
+        locale: 'pt-BR',
+        width: 280,
+        theme: 'outline',
+      }),
+    );
+  });
+
+  it('should forward only non-empty credentials to the callback', async () => {
+    const client = create('client-id');
+    const onIdToken = jest.fn();
+    await client.renderButton(
+      document.createElement('div'),
+      { mode: 'reauth', locale: 'es-ES' },
+      onIdToken,
+    );
+    const config = google.accounts.id.initialize.mock.calls[0][0] as GoogleIdConfiguration;
+
+    config.callback({ credential: '' });
+    config.callback({});
+    config.callback({ credential: 'id.token.value' });
+
+    expect(onIdToken).toHaveBeenCalledTimes(1);
+    expect(onIdToken).toHaveBeenCalledWith('id.token.value');
+    expect(google.accounts.id.renderButton.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ text: 'continue_with', locale: 'es' }),
+    );
+  });
+
+  it('should map UI cultures to Google locales', () => {
+    expect(toGoogleLocale('pt-BR')).toBe('pt-BR');
+    expect(toGoogleLocale('es-ES')).toBe('es');
+    expect(toGoogleLocale('en-US')).toBe('en');
+  });
+});

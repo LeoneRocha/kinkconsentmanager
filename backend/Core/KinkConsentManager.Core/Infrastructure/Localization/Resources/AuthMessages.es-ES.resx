@@ -124,4 +124,19 @@
   <data name="Auth.ActivationEmailDispatchFailed" xml:space="preserve">
     <value>No se pudo encolar el correo de activación.</value>
   </data>
+  <data name="Auth.ExternalTokenInvalid" xml:space="preserve"><value>No fue posible verificar tu acceso con el proveedor externo. Inténtalo de nuevo.</value></data>
+  <data name="Auth.ExternalProviderUnavailable" xml:space="preserve"><value>El proveedor de acceso externo no está disponible temporalmente. Inténtalo más tarde.</value></data>
+  <data name="Auth.ExternalProviderNotSupported" xml:space="preserve"><value>Este proveedor de acceso no está disponible.</value></data>
+  <data name="Auth.ExternalLoginSucceeded" xml:space="preserve"><value>Sesión iniciada correctamente.</value></data>
+  <data name="Auth.ExternalAccountCreated" xml:space="preserve"><value>Cuenta creada y sesión iniciada correctamente. Puedes cambiar tu login en el perfil.</value></data>
+  <data name="Auth.ExternalLoginGenerationFailed" xml:space="preserve"><value>No fue posible crear tu cuenta ahora. Inténtalo de nuevo.</value></data>
+  <data name="Auth.ExternalOperationFailed" xml:space="preserve"><value>No fue posible completar la operación de acceso externo.</value></data>
+  <data name="Auth.ExternalProviderAlreadyLinked" xml:space="preserve"><value>Tu cuenta ya está vinculada a otra identidad de {0}.</value></data>
+  <data name="Auth.ExternalAlreadyLinkedToAnotherAccount" xml:space="preserve"><value>Esta identidad de {0} ya está vinculada a otra cuenta.</value></data>
+  <data name="Auth.ExternalLinked" xml:space="preserve"><value>Cuenta de {0} vinculada correctamente.</value></data>
+  <data name="Auth.ExternalUnlinked" xml:space="preserve"><value>Cuenta de {0} desvinculada correctamente.</value></data>
+  <data name="Auth.ExternalNotLinked" xml:space="preserve"><value>No hay ninguna cuenta de {0} vinculada a tu cuenta.</value></data>
+  <data name="Auth.ExternalUnlinkWouldLockAccount" xml:space="preserve"><value>Define una contraseña o vincula otro proveedor antes de desvincular; de lo contrario perderías el acceso a tu cuenta.</value></data>
+  <data name="Auth.ExternalReauthMismatch" xml:space="preserve"><value>Inicia sesión con la cuenta externa vinculada a este perfil.</value></data>
+  <data name="Auth.ExternalReauthExpired" xml:space="preserve"><value>La confirmación de acceso caducó. Inicia sesión de nuevo con el proveedor.</value></data>
 </root>

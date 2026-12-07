@@ -47,6 +47,11 @@ public class KinkConsentManagerDbContext : DbContext
     /// </summary>
     public DbSet<UserKinkProfile> UserKinkProfiles => Set<UserKinkProfile>();
 
+    /// <summary>
+    /// Conjunto de vínculos de identidade externa (somente identificador imutável do provedor).
+    /// </summary>
+    public DbSet<UserKinkExternalLogin> UserKinkExternalLogins => Set<UserKinkExternalLogin>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

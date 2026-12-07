@@ -78,6 +78,21 @@
     "authResendActivationSubmitting": "Reenviando...",
     "authResendActivationSuccess": "Si existe una cuenta pendiente para este correo, enviaremos un nuevo enlace de activación.",
     "authAccountPendingActivation": "Tu cuenta aún no ha sido activada. Revisa tu correo electrónico o solicita el reenvío del enlace de activación.",
-    "authRegisterPendingActivation": "¡Registro completado! Enviamos un enlace de activación a tu correo. Activa tu cuenta para poder entrar."
+    "authRegisterPendingActivation": "¡Registro completado! Enviamos un enlace de activación a tu correo. Activa tu cuenta para poder entrar.",
+    "authExternalDivider": "o",
+    "authExternalContinueWith": "Continuar con {{provider}}",
+    "authExternalPrivacyNotice": "Al continuar con un proveedor externo no guardamos tu correo electrónico — solo un identificador anónimo del proveedor. Sin correo no hay recuperación de contraseña: si pierdes el acceso a esa cuenta del proveedor, pierdes el acceso a esta cuenta.",
+    "authExternalAccountCreated": "Cuenta creada con el usuario {{login}}. Puedes cambiarlo en tu perfil.",
+    "authExternalLoading": "Cargando inicio de sesión con {{provider}}…",
+    "authExternalRetry": "Intentar de nuevo",
+    "authExternalUnavailable": "El proveedor de inicio de sesión no está disponible temporalmente. Inténtalo más tarde o usa tu usuario y contraseña.",
+    "authExternalError": "No pudimos confirmar tu identidad con el proveedor. Inténtalo de nuevo.",
+    "authExternalNotSupported": "Este proveedor de inicio de sesión no está disponible.",
+    "authExternalAccountInactive": "Esta cuenta está inactiva.",
+    "authExternalTooManyAttempts": "Demasiados intentos. Espera un minuto e inténtalo de nuevo.",
+    "authForgotExternalNote": "Las cuentas creadas con Google (u otro proveedor externo) no tienen correo ni contraseña: usa el botón del proveedor en la página de inicio de sesión.",
+    "authProviderNameGoogle": "Google",
+    "authProviderNameMicrosoft": "Microsoft",
+    "authProviderNameApple": "Apple"
   }
 }

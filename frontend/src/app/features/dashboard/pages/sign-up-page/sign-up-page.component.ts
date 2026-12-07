@@ -17,14 +17,22 @@ import {
 } from '../../../../core/models';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES, APP_ROUTE_URLS } from '../../../../core/routes';
 import { AuthService, I18nService, UiFeedbackHostService } from '../../../../core/services';
-import { AuthRegisterFormComponent, AuthResendActivationFormComponent } from '../../components';
+import {
+  AuthExternalSectionComponent,
+  AuthRegisterFormComponent,
+  AuthResendActivationFormComponent,
+} from '../../components';
 
 /**
  * Página dedicada de cadastro (`/sign_up`), sem Painel Inicial nem Ferramentas.
  */
 @Component({
   selector: 'app-sign-up-page',
-  imports: [AuthRegisterFormComponent, AuthResendActivationFormComponent],
+  imports: [
+    AuthRegisterFormComponent,
+    AuthResendActivationFormComponent,
+    AuthExternalSectionComponent,
+  ],
   templateUrl: './sign-up-page.component.html',
   styleUrl: './sign-up-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

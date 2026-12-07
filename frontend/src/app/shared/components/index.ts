@@ -14,3 +14,4 @@ export * from './completion-banner';
 export * from './card-carousel';
 export * from './read-aloud-button';
 export * from './profile-interests-preview';
+export * from './external-sign-in-button';

@@ -21,6 +21,7 @@ import {
   USER_PREFERENCES_REPOSITORY_TOKEN,
   UserPreferencesRepository,
 } from './core/repositories';
+import { provideExternalIdentity, withGoogle } from './core/external-identity';
 import { authInterceptor } from './core/interceptors';
 import {
   API_BASE_URL,
@@ -45,6 +46,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor])),
     { provide: API_BASE_URL, useValue: environment.apiBaseUrl },
+    provideExternalIdentity(withGoogle()),
     importProvidersFrom(MatDialogModule, MatSnackBarModule),
     provideTranslateService({
       fallbackLang: 'en-US',

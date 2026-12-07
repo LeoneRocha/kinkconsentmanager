@@ -28,4 +28,16 @@ public static class AccountMessageKeys
 
     /// <summary>Usuário autenticado não encontrado ou inativo.</summary>
     public const string UserNotFound = "Account.UserNotFound";
+
+    /// <summary>A conta não possui senha local (criada por identidade externa).</summary>
+    public const string PasswordNotSet = "Account.PasswordNotSet";
+
+    /// <summary>Login alterado com sucesso.</summary>
+    public const string LoginChanged = "Account.LoginChanged";
+
+    /// <summary>Falha ao alterar o login.</summary>
+    public const string LoginChangeFailed = "Account.LoginChangeFailed";
+
+    /// <summary>Exclusão exige exatamente um modo de reautenticação válido (senha ou provedor externo).</summary>
+    public const string DeleteRequiresCredential = "Account.DeleteRequiresCredential";
 }

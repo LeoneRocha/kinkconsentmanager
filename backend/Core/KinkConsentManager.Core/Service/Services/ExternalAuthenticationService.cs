@@ -1,0 +1,217 @@
+using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using KinkConsentManager.Core.Service.Security;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+
+namespace KinkConsentManager.Core.Service.Services;
+
+/// <summary>
+/// Login por identidade externa sem e-mail: identidade vinculada ⇒ sessão; identidade nova ⇒ cria conta ativa
+/// sem e-mail e sem senha com login gerado. Somente o identificador imutável do provedor é persistido.
+/// </summary>
+public sealed class ExternalAuthenticationService : IExternalAuthenticationService
+{
+    private readonly IExternalIdentityService _externalIdentityService;
+    private readonly IUserKinkRepository _userKinkRepository;
+    private readonly IUserKinkExternalLoginRepository _externalLoginRepository;
+    private readonly IUserSessionIssuer _sessionIssuer;
+    private readonly IValidator<ExternalLoginRequestDto> _validator;
+    private readonly LocalizedResponseBuilder _responses;
+    private readonly IAppLogger _logger;
+
+    /// <summary>
+    /// Inicializa uma nova instância de <see cref="ExternalAuthenticationService"/>.
+    /// </summary>
+    public ExternalAuthenticationService(ExternalAuthenticationDependencies dependencies, IAppLogger logger)
+    {
+        ArgumentNullException.ThrowIfNull(dependencies);
+
+        _externalIdentityService = dependencies.ExternalIdentityService;
+        _userKinkRepository = dependencies.UserKinkRepository;
+        _externalLoginRepository = dependencies.ExternalLoginRepository;
+        _sessionIssuer = dependencies.SessionIssuer;
+        _validator = dependencies.ExternalLoginValidator;
+        _responses = new LocalizedResponseBuilder(dependencies.ValidationMessages, dependencies.ErrorLocalizationService);
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceResponse<ExternalLoginResponseDto>> LoginAsync(
+        ExternalIdentityProvider provider,
+        ExternalLoginRequestDto request,
+        string? remoteIp = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            var validationResult = await _validator.ValidateAsync(request, cancellationToken);
+            if (!validationResult.IsValid)
+            {
+                return await _responses.ValidationAsync<ExternalLoginResponseDto>(validationResult.Errors, 400, cancellationToken);
+            }
+
+            var validation = await _externalIdentityService.ValidateAsync(provider, request.IdToken, cancellationToken);
+            if (!validation.Succeeded || validation.Principal is null)
+            {
+                return _responses.ExternalFailure<ExternalLoginResponseDto>(ExternalIdentityFailureMapping.Map(validation.FailureReason));
+            }
+
+            var principal = validation.Principal;
+            var utcNow = DateTime.UtcNow;
+
+            var existingLink = await _externalLoginRepository.GetByProviderSubjectAsync(
+                principal.Provider,
+                principal.Subject,
+                cancellationToken);
+
+            if (existingLink is not null)
+            {
+                return await SignInLinkedAccountAsync(existingLink.UserKinkId, principal.Provider, remoteIp, utcNow, cancellationToken);
+            }
+
+            return await CreateAccountAndSignInAsync(principal, remoteIp, utcNow, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (ArgumentNullException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error during external sign-in for {Provider}.", provider);
+            return _responses.Fail<ExternalLoginResponseDto>(
+                AuthenticationMessageKeys.ExternalOperationFailed,
+                "Unable to complete the external sign-in operation.",
+                500);
+        }
+    }
+
+    private async Task<ServiceResponse<ExternalLoginResponseDto>> SignInLinkedAccountAsync(
+        long userKinkId,
+        ExternalIdentityProvider provider,
+        string? remoteIp,
+        DateTime utcNow,
+        CancellationToken cancellationToken)
+    {
+        var user = await _userKinkRepository.GetByIdWithExternalLoginsAsync(userKinkId, cancellationToken);
+        if (user is null || !user.IsActive)
+        {
+            _logger.LogWarning("External sign-in blocked for UserKinkId {UserKinkId}: account inactive.", userKinkId);
+            return _responses.Fail<ExternalLoginResponseDto>(
+                AuthenticationMessageKeys.UserInactive,
+                "User account is inactive.",
+                403);
+        }
+
+        user.LastLoginAt = utcNow;
+        user.UpdateTimestamp();
+        var link = user.ExternalLogins.First(l => l.Provider == provider);
+        link.LastUsedAtUtc = utcNow;
+        link.UpdateTimestamp();
+        await _userKinkRepository.UpdateAsync(user, cancellationToken);
+
+        var session = await _sessionIssuer.IssueAsync(user, remoteIp, cancellationToken);
+        _logger.LogInfo("External sign-in succeeded for UserKinkId {UserKinkId} via {Provider}.", user.Id, provider);
+
+        return _responses.Ok(
+            ToResponse(session, isNewAccount: false),
+            AuthenticationMessageKeys.ExternalLoginSucceeded,
+            "Signed in successfully.");
+    }
+
+    private async Task<ServiceResponse<ExternalLoginResponseDto>> CreateAccountAndSignInAsync(
+        ExternalIdentityPrincipal principal,
+        string? remoteIp,
+        DateTime utcNow,
+        CancellationToken cancellationToken)
+    {
+        var login = await GenerateUniqueLoginAsync(cancellationToken);
+        if (login is null)
+        {
+            _logger.LogError("Unable to generate a unique login for a new {Provider} account.", principal.Provider);
+            return LoginGenerationFailed();
+        }
+
+        var user = new UserKink
+        {
+            IsActive = true,
+            AccountKind = AccountKind.General,
+            PlanTier = PlanTier.Free,
+            EmailHash = null,
+            PasswordHash = null,
+            LastLoginAt = utcNow
+        };
+        user.SetLogin(login);
+        user.ExternalLogins.Add(new UserKinkExternalLogin
+        {
+            Provider = principal.Provider,
+            ProviderSubject = principal.Subject,
+            LinkedAtUtc = utcNow,
+            LastUsedAtUtc = utcNow
+        });
+
+        UserKink persisted;
+        try
+        {
+            // Usuário e vínculo no mesmo SaveChanges (atômico).
+            persisted = await _userKinkRepository.AddAsync(user, cancellationToken);
+        }
+        catch (DbUpdateException ex)
+        {
+            // Corrida: mesma identidade criada em paralelo ou colisão de login. O cliente pode tentar novamente.
+            _logger.LogWarning("Concurrent external account creation for {Provider}: {ErrorType}.", principal.Provider, ex.GetType().Name);
+            return LoginGenerationFailed();
+        }
+
+        var session = await _sessionIssuer.IssueAsync(persisted, remoteIp, cancellationToken);
+        _logger.LogInfo("External account created with UserKinkId {UserKinkId} via {Provider}.", persisted.Id, principal.Provider);
+
+        return _responses.Ok(
+            ToResponse(session, isNewAccount: true),
+            AuthenticationMessageKeys.ExternalAccountCreated,
+            "Account created and signed in successfully. You can change your login in your profile.");
+    }
+
+    private async Task<string?> GenerateUniqueLoginAsync(CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < GeneratedLoginFactory.MaxAttempts; attempt++)
+        {
+            var candidate = GeneratedLoginFactory.Create();
+            if (!await _userKinkRepository.LoginExistsAsync(candidate, cancellationToken))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    private ServiceResponse<ExternalLoginResponseDto> LoginGenerationFailed() =>
+        _responses.Fail<ExternalLoginResponseDto>(
+            AuthenticationMessageKeys.ExternalLoginGenerationFailed,
+            "Unable to create your account right now. Please try again.",
+            500);
+
+    private static ExternalLoginResponseDto ToResponse(LoginResponseDto session, bool isNewAccount) =>
+        new(
+            session.AccessToken,
+            session.RefreshToken,
+            session.ExpiresAtUtc,
+            session.RefreshTokenExpiresAtUtc,
+            session.User,
+            isNewAccount,
+            session.TokenType);
+}

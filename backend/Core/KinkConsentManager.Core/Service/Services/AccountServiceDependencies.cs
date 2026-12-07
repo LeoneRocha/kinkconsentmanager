@@ -3,6 +3,7 @@ using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 
 namespace KinkConsentManager.Core.Service.Services;
@@ -33,6 +34,31 @@ public sealed class AccountPersistenceDependencies
         RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
         SharedChecklistCacheService = sharedChecklistCacheService
             ?? throw new ArgumentNullException(nameof(sharedChecklistCacheService));
+    }
+}
+
+/// <summary>
+/// Dependências de identidade externa do <see cref="AccountService"/> (reautenticação para exclusão de contas sem senha).
+/// </summary>
+public sealed class AccountExternalIdentityDependencies
+{
+    /// <summary>Facade de validação de ID tokens externos.</summary>
+    public IExternalIdentityService ExternalIdentityService { get; }
+
+    /// <summary>Repositório dos vínculos externos.</summary>
+    public IUserKinkExternalLoginRepository ExternalLoginRepository { get; }
+
+    /// <summary>
+    /// Inicializa uma nova instância de <see cref="AccountExternalIdentityDependencies"/>.
+    /// </summary>
+    public AccountExternalIdentityDependencies(
+        IExternalIdentityService externalIdentityService,
+        IUserKinkExternalLoginRepository externalLoginRepository)
+    {
+        ExternalIdentityService = externalIdentityService
+            ?? throw new ArgumentNullException(nameof(externalIdentityService));
+        ExternalLoginRepository = externalLoginRepository
+            ?? throw new ArgumentNullException(nameof(externalLoginRepository));
     }
 }
 

@@ -28,6 +28,10 @@ public sealed partial class AuthenticationService : IAuthenticationService
     private const int DefaultAccessTokenMinutes = 60;
     private const int DefaultRefreshTokenDays = 7;
 
+    private static readonly Lazy<string> DummyPasswordHash = new(
+        () => PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword(Guid.NewGuid().ToString("N")),
+        LazyThreadSafetyMode.ExecutionAndPublication);
+
     private readonly IUserKinkRepository _userKinkRepository;
     private readonly IUserKinkRefreshTokenRepository _refreshTokenRepository;
     private readonly IJwtTokenService _jwtTokenService;
@@ -404,7 +408,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
     {
         try
         {
-            var user = await _userKinkRepository.GetByIdAsync(userKinkId, cancellationToken);
+            var user = await _userKinkRepository.GetByIdWithExternalLoginsAsync(userKinkId, cancellationToken);
             if (user is null || !user.IsActive)
             {
                 return BuildUnauthorizedResponse<UserKinkDto>(
@@ -444,7 +448,14 @@ public sealed partial class AuthenticationService : IAuthenticationService
             return null;
         }
 
-        return VerifyPassword(password, user.PasswordHash) ? user : null;
+        if (!user.HasPassword)
+        {
+            // Contas criadas por identidade externa não têm senha: verificação dummy mantém tempo de resposta constante.
+            VerifyPassword(password, DummyPasswordHash.Value);
+            return null;
+        }
+
+        return VerifyPassword(password, user.PasswordHash!) ? user : null;
     }
 
     private bool VerifyPassword(string password, string hash)

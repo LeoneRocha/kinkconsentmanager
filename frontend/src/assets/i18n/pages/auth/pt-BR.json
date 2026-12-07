@@ -78,6 +78,21 @@
     "authResendActivationSubmitting": "Reenviando...",
     "authResendActivationSuccess": "Se houver uma conta pendente para este e-mail, enviaremos um novo link de ativação.",
     "authAccountPendingActivation": "Sua conta ainda não foi ativada. Verifique seu e-mail ou solicite o reenvio do link de ativação.",
-    "authRegisterPendingActivation": "Cadastro realizado! Enviamos um link de ativação para o seu e-mail. Ative a conta para poder entrar."
+    "authRegisterPendingActivation": "Cadastro realizado! Enviamos um link de ativação para o seu e-mail. Ative a conta para poder entrar.",
+    "authExternalDivider": "ou",
+    "authExternalContinueWith": "Continuar com {{provider}}",
+    "authExternalPrivacyNotice": "Ao continuar com um provedor externo não guardamos seu e-mail — apenas um identificador anônimo do provedor. Sem e-mail não há recuperação de senha: se perder o acesso a essa conta do provedor, você perde o acesso a esta conta.",
+    "authExternalAccountCreated": "Conta criada com o login {{login}}. Você pode alterá-lo no seu perfil.",
+    "authExternalLoading": "Carregando login com {{provider}}…",
+    "authExternalRetry": "Tentar novamente",
+    "authExternalUnavailable": "O provedor de login está temporariamente indisponível. Tente mais tarde ou use seu login e senha.",
+    "authExternalError": "Não foi possível confirmar sua identidade com o provedor. Tente novamente.",
+    "authExternalNotSupported": "Este provedor de login não está disponível.",
+    "authExternalAccountInactive": "Esta conta está inativa.",
+    "authExternalTooManyAttempts": "Muitas tentativas. Aguarde um minuto e tente novamente.",
+    "authForgotExternalNote": "Contas criadas com o Google (ou outro provedor externo) não possuem e-mail nem senha: use o botão do provedor na página de login.",
+    "authProviderNameGoogle": "Google",
+    "authProviderNameMicrosoft": "Microsoft",
+    "authProviderNameApple": "Apple"
   }
 }

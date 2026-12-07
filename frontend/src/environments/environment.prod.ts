@@ -52,4 +52,7 @@ export const environment = {
   authWait: {
     passwordRecoveryCooldownSeconds: 30,
   },
+  externalIdentity: {
+    google: { clientId: '' },
+  },
 };

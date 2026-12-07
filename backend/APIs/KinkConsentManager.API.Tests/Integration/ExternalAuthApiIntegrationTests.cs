@@ -1,0 +1,343 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using KinkConsentManager.Core.Domain.DTOs.Account;
+using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Security.ExternalIdentity;
+using KinkConsentManager.Core.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
+
+namespace KinkConsentManager.API.Tests.Integration;
+
+[TestFixture]
+public sealed class ExternalAuthApiIntegrationTests
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    private CustomWebApplicationFactory _factory = null!;
+    private HttpClient _client = null!;
+
+    [OneTimeSetUp]
+    public void OneTimeSetUp()
+    {
+        _factory = new CustomWebApplicationFactory();
+        _client = _factory.CreateClient();
+    }
+
+    [OneTimeTearDown]
+    public void OneTimeTearDown()
+    {
+        _client.Dispose();
+        _factory.Dispose();
+    }
+
+    [Test]
+    public async Task ExternalLogin_FirstAndSecondSignIn_ShouldCreateEmailLessAccountThenReuseIt()
+    {
+        // Cenário: GA-INT — primeiro login cria conta sem e-mail/senha; segundo login reutiliza a mesma conta.
+        // Objetivo: RN-EX-01/02/03 e RNF-EX-01 (somente provider + sub persistidos; resposta sem sub).
+        var subject = NewSubject();
+
+        var first = await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject));
+        var firstBody = await ReadAsync<ExternalLoginResponseDto>(first);
+        var second = await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject));
+        var secondBody = await ReadAsync<ExternalLoginResponseDto>(second);
+        var rawFirst = await first.Content.ReadAsStringAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            first.StatusCode.Should().Be(HttpStatusCode.OK);
+            firstBody.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalAccountCreated);
+            firstBody.Data!.IsNewAccount.Should().BeTrue();
+            firstBody.Data.User.Login.Should().MatchRegex("^user_[a-z0-9]{8}$");
+            firstBody.Data.User.HasPassword.Should().BeFalse();
+            firstBody.Data.User.HasEmail.Should().BeFalse();
+            firstBody.Data.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+            rawFirst.Should().NotContain(subject);
+
+            second.StatusCode.Should().Be(HttpStatusCode.OK);
+            secondBody.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalLoginSucceeded);
+            secondBody.Data!.IsNewAccount.Should().BeFalse();
+            secondBody.Data.User.Id.Should().Be(firstBody.Data.User.Id);
+        }
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
+        var user = await db.UserKinks.Include(u => u.ExternalLogins).SingleAsync(u => u.Id == firstBody.Data.User.Id);
+        using (Assert.EnterMultipleScope())
+        {
+            user.EmailHash.Should().BeNull();
+            user.PasswordHash.Should().BeNull();
+            user.IsActive.Should().BeTrue();
+            user.ExternalLogins.Should().ContainSingle();
+            user.ExternalLogins.Single().Provider.Should().Be(ExternalIdentityProvider.Google);
+            user.ExternalLogins.Single().ProviderSubject.Should().Be(subject);
+        }
+    }
+
+    [Test]
+    public async Task ExternalLogin_ThenMe_ShouldExposeFlagsAndPasswordLoginShouldFail()
+    {
+        var tokens = (await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(NewSubject())))).Data!;
+
+        var me = await SendAuthorizedAsync(HttpMethod.Get, "/api/v1/auth/me", tokens.AccessToken);
+        var meBody = await ReadAsync<UserKinkDto>(me);
+        var passwordLogin = await _client.PostAsJsonAsync(
+            "/api/v1/auth/login",
+            new LoginDto { LoginOrEmail = tokens.User.Login, Password = "AnyStr0ng!Pass1" });
+
+        using (Assert.EnterMultipleScope())
+        {
+            me.StatusCode.Should().Be(HttpStatusCode.OK);
+            meBody.Data!.HasPassword.Should().BeFalse();
+            meBody.Data.HasEmail.Should().BeFalse();
+            meBody.Data.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+            passwordLogin.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        }
+    }
+
+    [TestCase("facebook")]
+    [TestCase("none")]
+    [TestCase("123")]
+    public async Task ExternalLogin_WhenProviderUnknown_ShouldReturn404(string provider)
+    {
+        var response = await _client.PostAsJsonAsync(
+            $"/api/v1/auth/external/{provider}",
+            new ExternalLoginRequestDto(FakeGoogleIdentityAdapter.Valid(NewSubject())));
+        var body = await ReadAsync<ExternalLoginResponseDto>(response);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        body.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalProviderNotSupported);
+    }
+
+    [Test]
+    public async Task ExternalLogin_WhenTokenInvalidOrProviderDown_ShouldMapStatus()
+    {
+        var invalid = await ExternalLoginAsync("garbage");
+        var unavailable = await ExternalLoginAsync("unavailable");
+        var empty = await ExternalLoginAsync(string.Empty);
+
+        using (Assert.EnterMultipleScope())
+        {
+            invalid.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+            (await ReadAsync<ExternalLoginResponseDto>(invalid)).MessageKey.Should().Be(AuthenticationMessageKeys.ExternalTokenInvalid);
+            unavailable.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+            empty.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        }
+    }
+
+    [Test]
+    public async Task LinkAndUnlink_ForPasswordAccount_ShouldLinkThenAllowSignInThenUnlinkKeepingCurrentSession()
+    {
+        // Cenário: conta com senha vincula Google no perfil, entra via Google e depois desvincula.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"lnk_{suffix}", $"lnk_{suffix}@example.com", "Str0ng!Password1");
+        var subject = NewSubject();
+
+        var link = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/account/external-logins/google",
+            tokens.AccessToken,
+            new LinkExternalLoginRequestDto(FakeGoogleIdentityAdapter.Valid(subject)));
+        var linkBody = await ReadAsync<UserKinkDto>(link);
+
+        var googleSignIn = await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject)));
+
+        var unlink = await SendAuthorizedAsync(
+            HttpMethod.Delete,
+            "/api/v1/account/external-logins/google",
+            tokens.AccessToken,
+            new UnlinkExternalLoginRequestDto(tokens.RefreshToken));
+        var unlinkBody = await ReadAsync<UserKinkDto>(unlink);
+
+        var currentRefresh = await _client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshTokenDto { Token = tokens.RefreshToken });
+        var googleSessionRefresh = await _client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshTokenDto { Token = googleSignIn.Data!.RefreshToken });
+        var unlinkAgain = await SendAuthorizedAsync(HttpMethod.Delete, "/api/v1/account/external-logins/google", tokens.AccessToken);
+
+        using (Assert.EnterMultipleScope())
+        {
+            link.StatusCode.Should().Be(HttpStatusCode.OK);
+            linkBody.MessageKey.Should().Be(AuthenticationMessageKeys.ExternalLinked);
+            linkBody.Data!.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+            googleSignIn.Data.IsNewAccount.Should().BeFalse();
+            googleSignIn.Data.User.Id.Should().Be(tokens.User.Id);
+
+            unlink.StatusCode.Should().Be(HttpStatusCode.OK);
+            unlinkBody.Data!.LinkedProviders.Should().BeEmpty();
+            currentRefresh.StatusCode.Should().Be(HttpStatusCode.OK);
+            googleSessionRefresh.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+            unlinkAgain.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        }
+    }
+
+    [Test]
+    public async Task Link_WhenIdentityBelongsToAnotherAccount_ShouldReturn409()
+    {
+        var subject = NewSubject();
+        await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject));
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"cfl_{suffix}", $"cfl_{suffix}@example.com", "Str0ng!Password1");
+
+        var link = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/account/external-logins/google",
+            tokens.AccessToken,
+            new LinkExternalLoginRequestDto(FakeGoogleIdentityAdapter.Valid(subject)));
+
+        link.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await ReadAsync<UserKinkDto>(link)).MessageKey.Should().Be(AuthenticationMessageKeys.ExternalAlreadyLinkedToAnotherAccount);
+    }
+
+    [Test]
+    public async Task ExternalOnlyAccount_UnlinkLastMethodAndChangePassword_ShouldBeRejected()
+    {
+        var tokens = (await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(NewSubject())))).Data!;
+
+        var unlink = await SendAuthorizedAsync(HttpMethod.Delete, "/api/v1/account/external-logins/google", tokens.AccessToken);
+        var changePassword = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/account/password",
+            tokens.AccessToken,
+            new ChangePasswordRequestDto("Whatever1!", "NewStr0ng!Pass2", "NewStr0ng!Pass2"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            unlink.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+            (await ReadAsync<UserKinkDto>(unlink)).MessageKey.Should().Be(AuthenticationMessageKeys.ExternalUnlinkWouldLockAccount);
+            changePassword.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+            (await ReadAsync<bool>(changePassword)).MessageKey.Should().Be(AccountMessageKeys.PasswordNotSet);
+        }
+    }
+
+    [Test]
+    public async Task ChangeLogin_ShouldRenameAndRejectTakenOrInvalidLogins()
+    {
+        var first = (await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(NewSubject())))).Data!;
+        var second = (await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(NewSubject())))).Data!;
+        var newLogin = $"Renamed_{Guid.NewGuid().ToString("N")[..6]}";
+
+        var rename = await SendAuthorizedAsync(HttpMethod.Patch, "/api/v1/account/login", first.AccessToken, new ChangeLoginRequestDto(newLogin));
+        var taken = await SendAuthorizedAsync(HttpMethod.Patch, "/api/v1/account/login", second.AccessToken, new ChangeLoginRequestDto(newLogin.ToLowerInvariant()));
+        var invalid = await SendAuthorizedAsync(HttpMethod.Patch, "/api/v1/account/login", second.AccessToken, new ChangeLoginRequestDto("a b"));
+        var me = await ReadAsync<UserKinkDto>(await SendAuthorizedAsync(HttpMethod.Get, "/api/v1/auth/me", first.AccessToken));
+
+        using (Assert.EnterMultipleScope())
+        {
+            rename.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await ReadAsync<UserKinkDto>(rename)).MessageKey.Should().Be(AccountMessageKeys.LoginChanged);
+            me.Data!.Login.Should().Be(newLogin);
+            taken.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            invalid.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        }
+    }
+
+    [Test]
+    public async Task DeleteExternalOnlyAccount_ShouldRequireFreshMatchingReauthAndRemoveEverything()
+    {
+        // Cenário: RN-EX-09 — exclusão de conta sem senha exige reautenticação recente com a mesma identidade.
+        var subject = NewSubject();
+        var tokens = (await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject)))).Data!;
+        var userId = tokens.User.Id;
+
+        var withPassword = await DeleteAsync(tokens.AccessToken, new DeleteAccountRequestDto("Str0ng!Password1", "DELETE"));
+        var mismatch = await DeleteAsync(tokens.AccessToken, new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, FakeGoogleIdentityAdapter.Valid(NewSubject())));
+        var stale = await DeleteAsync(tokens.AccessToken, new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, FakeGoogleIdentityAdapter.Stale(subject)));
+        var ok = await DeleteAsync(tokens.AccessToken, new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, FakeGoogleIdentityAdapter.Valid(subject)));
+
+        using (Assert.EnterMultipleScope())
+        {
+            withPassword.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+            mismatch.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+            (await ReadAsync<bool>(mismatch)).MessageKey.Should().Be(AuthenticationMessageKeys.ExternalReauthMismatch);
+            stale.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+            (await ReadAsync<bool>(stale)).MessageKey.Should().Be(AuthenticationMessageKeys.ExternalReauthExpired);
+            ok.StatusCode.Should().Be(HttpStatusCode.OK);
+        }
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
+        (await db.UserKinks.CountAsync(u => u.Id == userId)).Should().Be(0);
+        (await db.UserKinkExternalLogins.CountAsync(l => l.UserKinkId == userId)).Should().Be(0);
+        (await db.UserKinkRefreshTokens.CountAsync(t => t.UserKinkId == userId)).Should().Be(0);
+
+        var signInAgain = await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject)));
+        signInAgain.Data!.IsNewAccount.Should().BeTrue();
+    }
+
+    [Test]
+    public void DependencyInjection_ShouldResolveExternalIdentityGraph()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var services = scope.ServiceProvider;
+
+        using (Assert.EnterMultipleScope())
+        {
+            services.GetRequiredService<IExternalAuthenticationService>().Should().NotBeNull();
+            services.GetRequiredService<IExternalLoginAccountService>().Should().NotBeNull();
+            services.GetRequiredService<IExternalIdentityService>().EnabledProviders.Should().Equal(ExternalIdentityProvider.Google);
+            services.GetRequiredService<IExternalIdentityProviderFactory>().IsRegistered(ExternalIdentityProvider.Google).Should().BeTrue();
+        }
+    }
+
+    private async Task<HttpResponseMessage> ExternalLoginAsync(string idToken) =>
+        await _client.PostAsJsonAsync("/api/v1/auth/external/google", new ExternalLoginRequestDto(idToken));
+
+    private async Task<HttpResponseMessage> DeleteAsync(string accessToken, DeleteAccountRequestDto request) =>
+        await SendAuthorizedAsync(HttpMethod.Delete, "/api/v1/account", accessToken, request);
+
+    private static async Task<ServiceResponse<T>> ReadAsync<T>(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<ServiceResponse<T>>(JsonOptions))!;
+
+    private static string NewSubject() => Guid.NewGuid().ToString("N");
+
+    private async Task<LoginResponseDto> RegisterAndLoginAsync(string login, string email, string password)
+    {
+        await AuthFlowTestHelper.RegisterAndActivateAsync(_client, _factory, login, email, password);
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginDto { LoginOrEmail = login, Password = password });
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        return (await ReadAsync<LoginResponseDto>(response)).Data!;
+    }
+
+    private async Task<HttpResponseMessage> SendAuthorizedAsync(HttpMethod method, string uri, string accessToken, object? payload = null)
+    {
+        using var request = new HttpRequestMessage(method, uri);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        if (payload is not null)
+        {
+            request.Content = JsonContent.Create(payload, options: JsonOptions);
+        }
+
+        return await _client.SendAsync(request);
+    }
+}
+
+[TestFixture]
+public sealed class ExternalAuthRateLimitIntegrationTests
+{
+    [Test]
+    public async Task ExternalLogin_WhenPermitLimitExceeded_ShouldReturn429()
+    {
+        using var factory = new CustomWebApplicationFactory(externalAuthPermitLimit: 2);
+        using var client = factory.CreateClient();
+
+        var statuses = new List<HttpStatusCode>();
+        for (var i = 0; i < 3; i++)
+        {
+            var response = await client.PostAsJsonAsync("/api/v1/auth/external/google", new ExternalLoginRequestDto("garbage"));
+            statuses.Add(response.StatusCode);
+        }
+
+        statuses.Should().Equal(HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized, HttpStatusCode.TooManyRequests);
+    }
+}

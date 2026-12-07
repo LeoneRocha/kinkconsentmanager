@@ -1,0 +1,127 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { of, throwError } from 'rxjs';
+import { EXTERNAL_IDENTITY_CLIENTS } from '../../../../core/external-identity';
+import { FakeExternalIdentityClient } from '../../../../core/external-identity/fake-external-identity-client.mock';
+import { AuthApiError } from '../../../../core/models';
+import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
+import {
+  AuthService,
+  ChecklistAutosaveService,
+  UiFeedbackHostService,
+  UserProfileStateService,
+} from '../../../../core/services';
+import { AuthExternalSectionComponent } from './auth-external-section.component';
+
+describe('AuthExternalSectionComponent', () => {
+  let google: FakeExternalIdentityClient;
+  let authService: { loginWithExternalProvider: jest.Mock };
+  let autosave: { syncOnSessionStarted: jest.Mock };
+  let profileState: { prefetchOnLoginAsync: jest.Mock };
+  let feedback: { success: jest.Mock; info: jest.Mock; error: jest.Mock };
+  let router: { navigate: jest.Mock };
+  let fixture: ComponentFixture<AuthExternalSectionComponent>;
+
+  function session(isNewAccount: boolean) {
+    return {
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresAtUtc: '',
+      user: { id: 1, login: 'user_ab12cd34', isActive: true, createdAt: '' },
+      isNewAccount,
+    };
+  }
+
+  async function render(mode: 'signin' | 'signup' = 'signin'): Promise<HTMLElement> {
+    fixture = TestBed.createComponent(AuthExternalSectionComponent);
+    fixture.componentRef.setInput('mode', mode);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  beforeEach(async () => {
+    google = new FakeExternalIdentityClient('Google');
+    authService = { loginWithExternalProvider: jest.fn(() => of(session(false))) };
+    autosave = { syncOnSessionStarted: jest.fn(() => Promise.resolve()) };
+    profileState = { prefetchOnLoginAsync: jest.fn(() => Promise.resolve()) };
+    feedback = { success: jest.fn(), info: jest.fn(), error: jest.fn() };
+    router = { navigate: jest.fn(() => Promise.resolve(true)) };
+
+    await TestBed.configureTestingModule({
+      imports: [AuthExternalSectionComponent],
+      providers: [
+        provideTranslateService({ lang: 'en-US', fallbackLang: 'en-US' }),
+        { provide: AuthService, useValue: authService },
+        { provide: ChecklistAutosaveService, useValue: autosave },
+        { provide: UserProfileStateService, useValue: profileState },
+        { provide: UiFeedbackHostService, useValue: feedback },
+        { provide: Router, useValue: router },
+        { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: google, multi: true },
+      ],
+    }).compileComponents();
+
+    TestBed.inject(TranslateService).setTranslation('en-US', {
+      ui: {
+        authLoginSuccess: 'Welcome back.',
+        authExternalAccountCreated: 'Account created as {{login}}.',
+        authExternalPrivacyNotice: 'We never store your Google e-mail.',
+      },
+    });
+    TestBed.inject(TranslateService).use('en-US');
+  });
+
+  it('should render the provider button for the page mode and the privacy notice', async () => {
+    const el = await render('signup');
+
+    expect(el.querySelector('[data-testid="auth-external-section"]')).not.toBeNull();
+    expect(google.renders[0].options.mode).toBe('signup');
+    expect(el.textContent).toContain('We never store your Google e-mail.');
+  });
+
+  it('should sign in an existing account and navigate to the dashboard', async () => {
+    await render();
+
+    google.emitIdToken('id-token');
+
+    expect(authService.loginWithExternalProvider).toHaveBeenCalledWith('Google', 'id-token');
+    expect(feedback.success).toHaveBeenCalledWith('Welcome back.');
+    expect(autosave.syncOnSessionStarted).toHaveBeenCalled();
+    expect(profileState.prefetchOnLoginAsync).toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalledWith(APP_ROUTE_COMMANDS.dashboard);
+  });
+
+  it('should announce the generated login for new accounts', async () => {
+    authService.loginWithExternalProvider.mockReturnValue(of(session(true)));
+    await render('signup');
+
+    google.emitIdToken('id-token');
+
+    expect(feedback.info).toHaveBeenCalledWith('Account created as user_ab12cd34.');
+    expect(feedback.success).not.toHaveBeenCalled();
+  });
+
+  it('should stay on the page when the backend rejects the token', async () => {
+    authService.loginWithExternalProvider.mockReturnValue(
+      throwError(
+        () => new AuthApiError('Identity not confirmed.', 'Auth.ExternalTokenInvalid', 401),
+      ),
+    );
+    await render();
+
+    google.emitIdToken('bad');
+
+    expect(router.navigate).not.toHaveBeenCalled();
+    google.emitIdToken('retry');
+    expect(authService.loginWithExternalProvider).toHaveBeenCalledTimes(2);
+  });
+
+  it('should render nothing when no provider is enabled', async () => {
+    google.setEnabled(false);
+    const el = await render();
+
+    expect(el.querySelector('[data-testid="auth-external-section"]')).toBeNull();
+  });
+});

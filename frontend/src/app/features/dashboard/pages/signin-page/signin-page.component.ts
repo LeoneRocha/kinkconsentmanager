@@ -23,14 +23,22 @@ import {
   UiFeedbackHostService,
   UserProfileStateService,
 } from '../../../../core/services';
-import { AuthLoginFormComponent, AuthResendActivationFormComponent } from '../../components';
+import {
+  AuthExternalSectionComponent,
+  AuthLoginFormComponent,
+  AuthResendActivationFormComponent,
+} from '../../components';
 
 /**
  * Página dedicada de login (`/signin`), sem Painel Inicial nem Ferramentas.
  */
 @Component({
   selector: 'app-signin-page',
-  imports: [AuthLoginFormComponent, AuthResendActivationFormComponent],
+  imports: [
+    AuthLoginFormComponent,
+    AuthResendActivationFormComponent,
+    AuthExternalSectionComponent,
+  ],
   templateUrl: './signin-page.component.html',
   styleUrl: './signin-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

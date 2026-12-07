@@ -1,0 +1,26 @@
+@if (providers.length > 0) {
+  <section class="auth-external" data-testid="auth-external-section">
+    <div class="auth-external__divider" aria-hidden="true">
+      <span>{{ 'authExternalDivider' | schemaTranslate: 'ui' }}</span>
+    </div>
+
+    <div class="auth-external__buttons">
+      @for (provider of providers; track provider) {
+        <app-external-sign-in-button
+          [provider]="provider"
+          [mode]="mode()"
+          [disabled]="isSubmitting()"
+          (idToken)="handleIdToken(provider, $event)"
+        />
+      }
+    </div>
+
+    <p
+      class="auth-external__notice"
+      [attr.title]="'authExternalPrivacyNotice' | schemaTranslate: 'ui'"
+    >
+      <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+      <span>{{ 'authExternalPrivacyNotice' | schemaTranslate: 'ui' }}</span>
+    </p>
+  </section>
+}

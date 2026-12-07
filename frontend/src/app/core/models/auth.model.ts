@@ -1,9 +1,17 @@
+import type { ExternalIdentityProvider } from './external-identity.model';
+
 export interface AuthUser {
   readonly id: number;
   readonly login: string;
   readonly isActive: boolean;
   readonly createdAt: string;
   readonly lastLoginAt?: string | null;
+  /** Conta possui senha local (contas criadas via provedor externo não possuem). */
+  readonly hasPassword?: boolean;
+  /** Conta possui e-mail cadastrado (contas via provedor externo não possuem: sem recuperação por e-mail). */
+  readonly hasEmail?: boolean;
+  /** Provedores externos vinculados (nunca expõe o identificador do provedor). */
+  readonly linkedProviders?: readonly ExternalIdentityProvider[];
 }
 
 export interface LoginRequest {
@@ -51,6 +59,22 @@ export const AUTH_MESSAGE_KEYS = {
   temporaryPasswordExpired: 'Auth.TemporaryPasswordExpired',
   temporaryPasswordInvalid: 'Auth.TemporaryPasswordInvalid',
   passwordResetSuccessful: 'Auth.PasswordResetSuccessful',
+  userInactive: 'Auth.UserInactive',
+  loginAlreadyExists: 'Auth.LoginAlreadyExists',
+  externalTokenInvalid: 'Auth.ExternalTokenInvalid',
+  externalProviderUnavailable: 'Auth.ExternalProviderUnavailable',
+  externalProviderNotSupported: 'Auth.ExternalProviderNotSupported',
+  externalLoginSucceeded: 'Auth.ExternalLoginSucceeded',
+  externalAccountCreated: 'Auth.ExternalAccountCreated',
+  externalLoginGenerationFailed: 'Auth.ExternalLoginGenerationFailed',
+  externalProviderAlreadyLinked: 'Auth.ExternalProviderAlreadyLinked',
+  externalAlreadyLinkedToAnotherAccount: 'Auth.ExternalAlreadyLinkedToAnotherAccount',
+  externalLinked: 'Auth.ExternalLinked',
+  externalUnlinked: 'Auth.ExternalUnlinked',
+  externalNotLinked: 'Auth.ExternalNotLinked',
+  externalUnlinkWouldLockAccount: 'Auth.ExternalUnlinkWouldLockAccount',
+  externalReauthMismatch: 'Auth.ExternalReauthMismatch',
+  externalReauthExpired: 'Auth.ExternalReauthExpired',
 } as const;
 
 export type AuthPendingActivationMessageKey =
@@ -89,6 +113,11 @@ export interface LoginResponse {
   readonly refreshTokenExpiresAtUtc: string;
   readonly user: AuthUser;
   readonly tokenType?: string;
+}
+
+export interface ExternalLoginResponse extends LoginResponse {
+  /** `true` quando o login externo criou uma conta nova (login gerado automaticamente). */
+  readonly isNewAccount: boolean;
 }
 
 export interface ApiServiceErrorItem {

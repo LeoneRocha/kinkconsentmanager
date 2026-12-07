@@ -1,18 +1,28 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, throwError } from 'rxjs';
+import { catchError, map, Observable, tap, throwError } from 'rxjs';
 import {
   ACCOUNT_MESSAGE_KEYS,
   AccountApiError,
   ApiServiceResponse,
+  AUTH_MESSAGE_KEYS,
+  AuthUser,
+  ChangeLoginRequest,
   ChangePasswordRequest,
   DeleteAccountRequest,
+  EXTERNAL_PROVIDER_ROUTE,
+  ExternalIdentityProvider,
 } from '../models';
 import { trimTrailingSlashes } from '../utils/url-path.helpers';
+import { AuthService } from './auth.service';
 import { API_BASE_URL } from './base-data.service';
 import { I18nService } from './i18n.service';
 
-type AccountFallbackKey = 'account.changePassword.errorFallback' | 'account.delete.errorFallback';
+type AccountFallbackKey =
+  | 'account.changePassword.errorFallback'
+  | 'account.delete.errorFallback'
+  | 'account.linkedAccounts.errorFallback'
+  | 'account.changeLogin.errorFallback';
 
 /**
  * Serviço HTTP das operações autenticadas de conta em `/api/v1/account`.
@@ -22,6 +32,83 @@ export class AccountApiService {
   private readonly http = inject(HttpClient);
   private readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly i18n = inject(I18nService);
+  private readonly authService = inject(AuthService);
+
+  /**
+   * Recarrega o usuário autenticado (`/auth/me`) com flags de credencial e provedores vinculados,
+   * atualizando a sessão local.
+   */
+  refreshCurrentUser(): Observable<AuthUser> {
+    return this.http
+      .get<ApiServiceResponse<AuthUser>>(this.buildAuthMeUrl(), {
+        headers: this.buildLocaleHeaders(),
+      })
+      .pipe(
+        map((response) => this.unwrapUser(response, 'account.linkedAccounts.errorFallback')),
+        tap((user) => this.authService.updateCurrentUser(user)),
+        catchError((error: unknown) =>
+          throwError(() => this.buildAccountError(error, 'account.linkedAccounts.errorFallback')),
+        ),
+      );
+  }
+
+  /**
+   * Vincula o provedor externo à conta autenticada usando um `id_token` recém-emitido.
+   */
+  linkExternalProvider(provider: ExternalIdentityProvider, idToken: string): Observable<AuthUser> {
+    return this.http
+      .post<ApiServiceResponse<AuthUser>>(
+        this.buildUrl(`external-logins/${EXTERNAL_PROVIDER_ROUTE[provider]}`),
+        { idToken },
+        { headers: this.buildLocaleHeaders() },
+      )
+      .pipe(
+        map((response) => this.unwrapUser(response, 'account.linkedAccounts.errorFallback')),
+        tap((user) => this.authService.updateCurrentUser(user)),
+        catchError((error: unknown) =>
+          throwError(() => this.buildAccountError(error, 'account.linkedAccounts.errorFallback')),
+        ),
+      );
+  }
+
+  /**
+   * Remove o vínculo do provedor externo. Envia o refresh token atual para que apenas as demais sessões
+   * sejam revogadas pelo servidor.
+   */
+  unlinkExternalProvider(provider: ExternalIdentityProvider): Observable<AuthUser> {
+    return this.http
+      .delete<ApiServiceResponse<AuthUser>>(
+        this.buildUrl(`external-logins/${EXTERNAL_PROVIDER_ROUTE[provider]}`),
+        {
+          body: { refreshToken: this.authService.getRefreshToken() },
+          headers: this.buildLocaleHeaders(),
+        },
+      )
+      .pipe(
+        map((response) => this.unwrapUser(response, 'account.linkedAccounts.errorFallback')),
+        tap((user) => this.authService.updateCurrentUser(user)),
+        catchError((error: unknown) =>
+          throwError(() => this.buildAccountError(error, 'account.linkedAccounts.errorFallback')),
+        ),
+      );
+  }
+
+  /**
+   * Altera o login (nome de usuário) da conta autenticada.
+   */
+  changeLogin(payload: ChangeLoginRequest): Observable<AuthUser> {
+    return this.http
+      .patch<ApiServiceResponse<AuthUser>>(this.buildUrl('login'), payload, {
+        headers: this.buildLocaleHeaders(),
+      })
+      .pipe(
+        map((response) => this.unwrapUser(response, 'account.changeLogin.errorFallback')),
+        tap((user) => this.authService.updateCurrentUser(user)),
+        catchError((error: unknown) =>
+          throwError(() => this.buildAccountError(error, 'account.changeLogin.errorFallback')),
+        ),
+      );
+  }
 
   /**
    * Altera a senha do usuário autenticado e revoga refresh tokens ativos no servidor.
@@ -54,6 +141,17 @@ export class AccountApiService {
           throwError(() => this.buildAccountError(error, 'account.delete.errorFallback')),
         ),
       );
+  }
+
+  private unwrapUser(
+    response: ApiServiceResponse<AuthUser> | null | undefined,
+    fallbackKey: AccountFallbackKey,
+  ): AuthUser {
+    this.unwrapSuccess(response as ApiServiceResponse<boolean> | null | undefined, fallbackKey);
+    if (response?.data && typeof response.data.login === 'string') {
+      return response.data;
+    }
+    throw new AccountApiError(this.i18n.translateProfile(fallbackKey));
   }
 
   private unwrapSuccess(
@@ -151,6 +249,30 @@ export class AccountApiService {
         return this.i18n.translateProfile('account.errors.deleteConfirmationInvalid');
       case ACCOUNT_MESSAGE_KEYS.userNotFound:
         return this.i18n.translateProfile('account.errors.userNotFound');
+      case ACCOUNT_MESSAGE_KEYS.passwordNotSet:
+        return this.i18n.translateProfile('account.errors.passwordNotSet');
+      case ACCOUNT_MESSAGE_KEYS.deleteRequiresCredential:
+        return this.i18n.translateProfile('account.errors.deleteRequiresCredential');
+      case AUTH_MESSAGE_KEYS.loginAlreadyExists:
+        return this.i18n.translateProfile('account.errors.loginAlreadyExists');
+      case AUTH_MESSAGE_KEYS.externalAlreadyLinkedToAnotherAccount:
+        return this.i18n.translateProfile('account.errors.externalAlreadyLinkedToAnotherAccount');
+      case AUTH_MESSAGE_KEYS.externalProviderAlreadyLinked:
+        return this.i18n.translateProfile('account.errors.externalProviderAlreadyLinked');
+      case AUTH_MESSAGE_KEYS.externalUnlinkWouldLockAccount:
+        return this.i18n.translateProfile('account.errors.externalUnlinkWouldLockAccount');
+      case AUTH_MESSAGE_KEYS.externalNotLinked:
+        return this.i18n.translateProfile('account.errors.externalNotLinked');
+      case AUTH_MESSAGE_KEYS.externalTokenInvalid:
+        return this.i18n.translateProfile('account.errors.externalTokenInvalid');
+      case AUTH_MESSAGE_KEYS.externalReauthMismatch:
+        return this.i18n.translateProfile('account.errors.externalReauthMismatch');
+      case AUTH_MESSAGE_KEYS.externalReauthExpired:
+        return this.i18n.translateProfile('account.errors.externalReauthExpired');
+      case AUTH_MESSAGE_KEYS.externalProviderUnavailable:
+        return this.i18n.translateProfile('account.errors.externalProviderUnavailable');
+      case AUTH_MESSAGE_KEYS.externalProviderNotSupported:
+        return this.i18n.translateProfile('account.errors.externalProviderNotSupported');
       default:
         return null;
     }
@@ -185,6 +307,11 @@ export class AccountApiService {
     const base = trimTrailingSlashes(this.apiBaseUrl.trim());
     const path = suffix ? `api/v1/account/${suffix}` : 'api/v1/account';
     return base ? `${base}/${path}` : `/${path}`;
+  }
+
+  private buildAuthMeUrl(): string {
+    const base = trimTrailingSlashes(this.apiBaseUrl.trim());
+    return base ? `${base}/api/v1/auth/me` : '/api/v1/auth/me';
   }
 
   private buildLocaleHeaders(): HttpHeaders {
