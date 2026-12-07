@@ -1,26 +1,29 @@
-# Plano de Implementação Frontend — Autenticação com Google sem Armazenamento de E-mail
+# Plano de Implementação Frontend — Autenticação Externa (Google) sem Armazenamento de E-mail
 
 **Projeto:** KinkConsentManager  
 **Documento:** Plano Frontend (Angular 22 / Angular Material / ngx-translate)  
-**Versão:** 1.0  
+**Versão:** 1.1  
 **Data:** 6 de Dezembro de 2026  
 **Status:** ⬜ Não iniciado  
 **Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
 **Plano Backend Vinculado:** [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
-**Checklist:** [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
+**Checklist:** [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)  
+**Guia de configuração:** [GUIA_CONFIGURACAO_GOOGLE_OIDC.md](./GUIA_CONFIGURACAO_GOOGLE_OIDC.md)
 
 ---
 
 ## 1. Diretrizes
 
-1. **Sem e-mail na UI do fluxo Google:** nenhum campo de e-mail; o frontend **não decodifica** o `id_token` (não lê e-mail/nome/foto) — apenas o repassa ao backend.
-2. **Feature flag por configuração:** `environment.googleClientId` vazio ⇒ botão e painéis Google ocultos.
-3. **Carregamento sob demanda** do script GIS (`https://accounts.google.com/gsi/client`) apenas nas páginas que usam o botão; nada de `<script>` global no `index.html`.
-4. **CSP mínima:** somente `https://accounts.google.com/gsi/*`.
-5. **Reuso:** sessão via `AuthService.persistSessionState`; pós-login idêntico ao `handleLogin` do `signin-page`.
-6. **Standalone components + signals**, seguindo o padrão do projeto; sem `innerHTML` cru.
-7. **i18n completo** (pt-BR, en-US, es-ES) e `npm run check:i18n` obrigatório.
-8. **Governança git** — não commit/push autônomo.
+1. **Sem e-mail na UI do fluxo externo:** nenhum campo de e-mail; o frontend **não decodifica** o `id_token` (não lê e-mail/nome/foto) — apenas o repassa ao backend.
+2. **Genérico por provedor:** páginas e painéis conhecem apenas `ExternalIdentityProvider` e a abstração `ExternalIdentityClient`; o que é específico do Google (GIS) vive somente em `GoogleIdentityClient`.
+3. **Feature flag por configuração:** `environment.externalIdentity.google.clientId` vazio ⇒ provedor oculto.
+4. **Carregamento sob demanda** do SDK do provedor (GIS: `https://accounts.google.com/gsi/client`); nada de `<script>` global no `index.html`.
+5. **CSP mínima + COOP compatível com popup.**
+6. **Reuso:** sessão via `AuthService.persistSessionState`; pós-login idêntico ao `handleLogin` do `signin-page`.
+7. **Standalone components + signals**, seguindo o padrão do projeto; sem `innerHTML` cru.
+8. **`id_token` efêmero:** nunca em storage, logs, App Insights ou estado global.
+9. **i18n completo** (pt-BR, en-US, es-ES) e `npm run check:i18n` obrigatório.
+10. **Governança git** — não commit/push autônomo.
 
 ---
 
@@ -28,21 +31,21 @@
 
 ```mermaid
 flowchart LR
-  F0["GA-F0 Env, models, i18n"] --> F1["GA-F1 GIS e AuthService"]
+  F0["GA-F0 Env, models, i18n"] --> F1["GA-F1 Clients e APIs"]
   F1 --> F2["GA-F2 Signin e Sign-up"]
   F1 --> F3["GA-F3 Perfil"]
-  F2 --> F4["GA-F4 CSP"]
+  F2 --> F4["GA-F4 nginx CSP e COOP"]
   F3 --> F4
   F4 --> F5["GA-F5 QA"]
 ```
 
 | Onda | Trabalho | Dependência |
 | :--- | :--- | :--- |
-| GA-F0 | `googleClientId`, models (`hasPassword`, `hasEmail`, `linkedProviders`, `isNewAccount`), chaves i18n | — |
-| GA-F1 | `GoogleIdentityService`, componente de botão, `AuthService.loginWithGoogle`, `AccountApiService` (link/unlink/login), interceptor | GA-F0 + backend GA-B3 |
+| GA-F0 | `externalIdentity` no environment, models (`ExternalIdentityProvider`, `hasPassword`, `hasEmail`, `linkedProviders`, `isNewAccount`), chaves i18n | — |
+| GA-F1 | `ExternalIdentityClient` + `GoogleIdentityClient` + registro; `ExternalSignInButtonComponent`; `AuthService.loginWithExternalProvider`; `AccountApiService`; interceptor | GA-F0 + backend GA-B3 |
 | GA-F2 | Botão em `/signin` e `/sign_up`; nota em `/auth/forgot-password`; snackbar de conta nova | GA-F1 |
 | GA-F3 | Perfil: contas vinculadas, alterar login, senha/exclusão condicionados | GA-F1 |
-| GA-F4 | CSP em `nginx.conf` (todas as `location`) | GA-F2, GA-F3 |
+| GA-F4 | `nginx.conf`: CSP e COOP em todas as `location` | GA-F2, GA-F3 |
 | GA-F5 | Specs, `check:i18n`, `tsc`, `build:prod` | GA-F4 |
 
 ---
@@ -53,18 +56,20 @@ Raiz: `frontend/src/`.
 
 | Área | Caminho |
 | :--- | :--- |
-| Environments | `environments/environment.ts`, `environments/environment.prod.ts` (interface `AppEnvironment` + `googleClientId`), `scripts/environment-build-orchestrator.js` (injeção por variável de build) |
-| Models | `app/core/models/auth.model.ts` (`AuthUser` + `hasPassword`, `hasEmail`, `linkedProviders`; `LoginResponse` + `isNewAccount`; `GoogleLoginRequest`) |
-| Tipos GIS | `app/core/models/google-identity.d.ts` (declarações mínimas de `google.accounts.id`) |
-| Serviço GIS | `app/core/services/google-identity.service.ts` (novo) |
-| Auth | `app/core/services/auth.service.ts` (`loginWithGoogle`, `buildAuthUrl` + `'google'`) |
-| Conta | `app/core/services/account-api.service.ts` (`linkGoogle`, `unlinkGoogle`, `changeLogin`, `deleteAccount` com `googleIdToken?`) |
-| Interceptor | `app/core/interceptors/auth.interceptor.ts` (`PUBLIC_AUTH_ENDPOINT_REGEX` + `google`) |
-| Botão | `app/shared/components/google-sign-in-button/` (novo, standalone) |
+| Environments | `environments/environment.ts`, `environments/environment.prod.ts` (interface `AppEnvironment` + `externalIdentity`), `scripts/environment-build-orchestrator.js` (injeção por variável de build `KCM_GOOGLE_CLIENT_ID`) |
+| Models | `app/core/models/auth.model.ts` (`AuthUser` + `hasPassword`, `hasEmail`, `linkedProviders`; `ExternalLoginResponse`), `app/core/models/external-identity.model.ts` (novo: `ExternalIdentityProvider`, rota ↔ enum) |
+| Tipos GIS | `app/core/external-identity/google/google-identity.d.ts` (declarações mínimas de `google.accounts.id`) |
+| Abstração | `app/core/external-identity/external-identity-client.ts` (interface + `EXTERNAL_IDENTITY_CLIENTS` InjectionToken multi), `external-identity-registry.service.ts` (factory: resolve client por provedor, lista habilitados) |
+| Google | `app/core/external-identity/google/google-identity.client.ts`, `google-identity-script-loader.service.ts` |
+| Providers | `app/core/external-identity/provide-external-identity.ts` (`provideExternalIdentity(withGoogle())`) usado em `app.config.ts` |
+| Auth | `app/core/services/auth.service.ts` (`loginWithExternalProvider`, `buildAuthUrl` + ação `external`) |
+| Conta | `app/core/services/account-api.service.ts` (`linkExternalProvider`, `unlinkExternalProvider`, `changeLogin`, `deleteAccount` com reauth) |
+| Interceptor | `app/core/interceptors/auth.interceptor.ts` (`PUBLIC_AUTH_ENDPOINT_REGEX` + `external/[a-z]+`) |
+| Botão | `app/shared/components/external-sign-in-button/` (novo, standalone) |
 | Páginas | `app/features/dashboard/pages/signin-page/`, `sign-up-page/`, `forgot-password-page/` |
 | Perfil | `app/features/profile/components/linked-accounts-panel/` (novo), `change-login-panel/` (novo), `change-password-panel/`, `delete-account-panel/`, página de perfil (composição) |
 | i18n | `assets/i18n/pages/auth/{pt-BR,en-US,es-ES}.json`, `assets/i18n/pages/profile/{pt-BR,en-US,es-ES}.json` |
-| CSP | `frontend/nginx.conf` |
+| nginx | `frontend/nginx.conf` |
 
 ---
 
@@ -75,98 +80,146 @@ Raiz: `frontend/src/`.
 ```ts
 export interface AppEnvironment {
   // ...existentes
-  googleClientId: string; // '' desabilita a feature
+  externalIdentity: {
+    google: { clientId: string }; // '' desabilita o provedor
+  };
 }
 ```
 
 ```ts
+/** Espelha o enum do backend (serializado como string). */
+export type ExternalIdentityProvider = 'Google' | 'Microsoft' | 'Apple';
+
+/** Segmento de rota da API para cada provedor. */
+export const EXTERNAL_PROVIDER_ROUTE: Readonly<Record<ExternalIdentityProvider, string>> = {
+  Google: 'google',
+  Microsoft: 'microsoft',
+  Apple: 'apple',
+};
+
 export interface AuthUser {
-  id: number;
-  login: string;
-  hasPassword: boolean;
-  hasEmail: boolean;
-  linkedProviders: ExternalLoginProvider[];
+  readonly id: number;
+  readonly login: string;
+  readonly isActive: boolean;
+  readonly createdAt: string;
+  readonly lastLoginAt?: string | null;
+  readonly hasPassword: boolean;
+  readonly hasEmail: boolean;
+  readonly linkedProviders: readonly ExternalIdentityProvider[];
 }
-export type ExternalLoginProvider = 'google';
+
+export interface ExternalLoginResponse extends LoginResponse {
+  readonly isNewAccount: boolean;
+}
 ```
 
-Chaves i18n (prefixo `ui`, nomes sugeridos):
+Chaves i18n (prefixo `ui`; mensagens genéricas recebem `{{provider}}`):
 
 | Namespace | Chaves |
 | :--- | :--- |
-| `pages/auth` | `authGoogleDivider` ("ou"), `authGooglePrivacyNotice`, `authGoogleAccountCreated` (com `{{login}}`), `authGoogleUnavailable`, `authGoogleError`, `authForgotGoogleNote` |
-| `pages/profile` | `profileLinkedAccountsTitle`, `profileLinkedAccountsDescription`, `profileGoogleLinked`, `profileGoogleNotLinked`, `profileGoogleLink`, `profileGoogleUnlink`, `profileGoogleUnlinkConfirm`, `profileGoogleUnlinkRequiresPassword`, `profileGoogleAlreadyLinkedOther`, `profileChangeLoginTitle`, `profileChangeLoginField`, `profileChangeLoginSubmit`, `profileChangeLoginSuccess`, `profileChangeLoginConflict`, `profilePasswordNotSetInfo`, `profileDeleteGoogleReauth` |
+| `pages/auth` | `authExternalDivider` ("ou"), `authExternalContinueWith` ("Continuar com {{provider}}"), `authExternalPrivacyNotice`, `authExternalAccountCreated` (`{{login}}`), `authExternalUnavailable`, `authExternalError`, `authExternalNotSupported`, `authForgotExternalNote`, `authProviderNameGoogle` |
+| `pages/profile` | `profileLinkedAccountsTitle`, `profileLinkedAccountsDescription`, `profileExternalLinked`, `profileExternalNotLinked`, `profileExternalLink`, `profileExternalUnlink`, `profileExternalUnlinkConfirm`, `profileExternalUnlinkWouldLock`, `profileExternalAlreadyLinkedOther`, `profileChangeLoginTitle`, `profileChangeLoginField`, `profileChangeLoginSubmit`, `profileChangeLoginSuccess`, `profileChangeLoginConflict`, `profilePasswordNotSetInfo`, `profileDeleteExternalReauth`, `profileDeleteExternalReauthExpired` |
 
-Mapear MessageKeys do backend (`Auth.Google*`, `Account.PasswordNotSet`, `Account.LoginChanged`) em `AUTH_MESSAGE_KEYS`.
+Mapear MessageKeys do backend (`Auth.External*`, `Account.PasswordNotSet`, `Account.LoginChanged`, `Auth.LoginAlreadyInUse`) em `AUTH_MESSAGE_KEYS`.
 
 **DoD:** `check:i18n` OK; `tsc` OK.
 
-### GA-F1 — Serviço GIS, AuthService, AccountApi, interceptor
+### GA-F1 — Clients por provedor, APIs, interceptor
 
-`GoogleIdentityService` (`providedIn: 'root'`):
-
-- `isEnabled(): boolean` ⇒ `!!environment.googleClientId`.
-- `load(): Promise<void>` — injeta `<script src="https://accounts.google.com/gsi/client" async>` uma única vez (`DOCUMENT`), com timeout e erro tratado (`authGoogleUnavailable`).
-- `renderButton(host: HTMLElement, options, onCredential: (idToken: string) => void)` — chama `google.accounts.id.initialize({ client_id, callback, ux_mode: 'popup', use_fedcm_for_prompt: true, auto_select: false })` e `renderButton` com `locale` da cultura ativa.
-- `cancel()` no destroy; **não** usar One Tap automático (`prompt()`) nesta fase.
-- SSR/testes: guardas para `window` indefinido; mockável.
-
-`GoogleSignInButtonComponent` (standalone):
-
-- `@Input() mode: 'signin' | 'link' | 'reauth'`; `@Output() credential = new EventEmitter<string>()`.
-- Renderiza via `GoogleIdentityService` em `afterNextRender`; estado de carregamento/erro com texto i18n.
-
-`AuthService`:
+**Abstração (Strategy + Factory):**
 
 ```ts
-loginWithGoogle(idToken: string): Observable<LoginResponse> {
-  return this.http.post<ServiceResponse<LoginResponse>>(this.buildAuthUrl('google'), { idToken })
+export interface ExternalIdentityClient {
+  readonly provider: ExternalIdentityProvider;
+  isEnabled(): boolean;
+  /** Renderiza o botão oficial do provedor e emite o id_token por callback. */
+  renderButton(host: HTMLElement, options: ExternalButtonOptions, onIdToken: (idToken: string) => void): Promise<void>;
+  dispose(): void;
+}
+
+export const EXTERNAL_IDENTITY_CLIENTS = new InjectionToken<readonly ExternalIdentityClient[]>('EXTERNAL_IDENTITY_CLIENTS');
+
+@Injectable({ providedIn: 'root' })
+export class ExternalIdentityRegistry {
+  private readonly clients = inject(EXTERNAL_IDENTITY_CLIENTS, { optional: true }) ?? [];
+  enabledProviders(): ExternalIdentityProvider[] { /* clients.filter(isEnabled) */ }
+  get(provider: ExternalIdentityProvider): ExternalIdentityClient | undefined { /* ... */ }
+}
+
+export function provideExternalIdentity(...features: EnvironmentProviders[]): EnvironmentProviders;
+export function withGoogle(): EnvironmentProviders; // registra GoogleIdentityClient no token multi
+```
+
+Adicionar Microsoft no futuro = `MicrosoftIdentityClient` (MSAL) + `withMicrosoft()`; páginas e painéis não mudam.
+
+**`GoogleIdentityClient`:**
+
+- `isEnabled()` ⇒ `!!environment.externalIdentity.google.clientId`.
+- `GoogleIdentityScriptLoader.load()` — injeta `<script src="https://accounts.google.com/gsi/client" async defer>` uma única vez (`DOCUMENT`), timeout de 10 s, erro tratado.
+- `renderButton` — `google.accounts.id.initialize({ client_id, callback, ux_mode: 'popup', use_fedcm_for_button: true, auto_select: false, context })` + `google.accounts.id.renderButton(host, { type: 'standard', theme: 'outline', text, shape: 'pill', locale })` com `locale` da cultura ativa (`pt-BR`, `en`, `es`).
+- `dispose()` ⇒ `google.accounts.id.cancel()`.
+- Sem One Tap (`prompt()`) nesta fase.
+- Guardas para `window` indefinido; totalmente mockável nos testes.
+
+**`ExternalSignInButtonComponent`** (standalone):
+
+- Inputs (signals): `provider: ExternalIdentityProvider`, `mode: 'signin' | 'signup' | 'link' | 'reauth'`.
+- Output: `idToken = output<string>()`.
+- Resolve o client no `ExternalIdentityRegistry`; renderiza em `afterNextRender`; estados `loading` / `error` com textos i18n; não renderiza se o provedor estiver desabilitado.
+
+**`AuthService`:**
+
+```ts
+loginWithExternalProvider(provider: ExternalIdentityProvider, idToken: string): Observable<ExternalLoginResponse> {
+  return this.http
+    .post<ServiceResponse<ExternalLoginResponse>>(this.buildAuthUrl('external', EXTERNAL_PROVIDER_ROUTE[provider]), { idToken })
     .pipe(map(unwrap), tap(r => this.persistSessionState(r)));
 }
 ```
 
-- `buildAuthUrl`: incluir `'google'` na união de ações.
-- `auth.interceptor.ts`: incluir `google` em `PUBLIC_AUTH_ENDPOINT_REGEX`.
+- `buildAuthUrl`: incluir a ação `'external'` (com segmento de provedor) na união tipada.
+- `auth.interceptor.ts`: incluir `external/[a-z]+` em `PUBLIC_AUTH_ENDPOINT_REGEX` (sem Bearer, sem refresh automático).
 
-`AccountApiService`: `linkGoogle(idToken)`, `unlinkGoogle()`, `changeLogin(login)`, `deleteAccount({ currentPassword?, googleIdToken?, confirmation })`; após `changeLogin`/`link`/`unlink`, atualizar o `AuthUser` na sessão (recarregar `me`).
+**`AccountApiService`:** `linkExternalProvider(provider, idToken)`, `unlinkExternalProvider(provider)`, `changeLogin(login)`, `deleteAccount({ currentPassword?, externalProvider?, externalIdToken?, confirmation })`; após `changeLogin`/`link`/`unlink`, atualizar o `AuthUser` da sessão com o `UserKinkDto` retornado.
 
-**DoD:** specs dos serviços (script carregado uma vez; erro de load; payload correto; persistência de sessão; regex do interceptor).
+**DoD:** specs (script carregado uma vez; erro/timeout; registry com 0/1/N clients; payload e URL corretos; persistência de sessão; regex do interceptor).
 
 ### GA-F2 — Signin, Sign-up, Forgot
 
-- `signin-page` e `sign-up-page`: divisor "ou" + `<app-google-sign-in-button mode="signin">` acima/abaixo do formulário (seguir layout atual); `@if (google.isEnabled())`.
-- Handler: `loginWithGoogle` → se `isNewAccount`, snackbar `authGoogleAccountCreated` com o login e ação "Alterar" → `/profile`; depois o mesmo fluxo de `handleLogin` (autosave sync + navegação ao dashboard).
-- Exibir `authGooglePrivacyNotice` próximo ao botão (não guardamos e-mail; perda da conta Google = perda de acesso).
-- Erros: 401 ⇒ `authGoogleError`; 403 ⇒ mensagem de conta inativa existente; 503 ⇒ `authGoogleUnavailable`.
-- `forgot-password-page`: nota `authForgotGoogleNote`.
+- `signin-page` e `sign-up-page`: `@for (provider of registry.enabledProviders(); track provider)` → divisor "ou" + `<app-external-sign-in-button [provider]="provider" mode="signin|signup">`; bloco inteiro oculto se a lista estiver vazia.
+- Handler: `loginWithExternalProvider` → se `isNewAccount`, snackbar `authExternalAccountCreated` com o login e ação "Alterar" → `/profile`; depois o mesmo fluxo de `handleLogin` (autosave sync + navegação ao dashboard).
+- `authExternalPrivacyNotice` próximo aos botões (não guardamos e-mail; perda da conta Google = perda de acesso).
+- Erros: 401 ⇒ `authExternalError`; 403 ⇒ mensagem existente de conta inativa; 404 ⇒ `authExternalNotSupported`; 429 ⇒ mensagem genérica de muitas tentativas existente (ou nova chave); 503 ⇒ `authExternalUnavailable`.
+- `forgot-password-page`: nota `authForgotExternalNote`.
 
-**DoD:** specs das páginas (botão oculto sem clientId; sucesso; conta nova; erros).
+**DoD:** specs das páginas (sem provedores ⇒ nada renderizado; sucesso; conta nova; cada erro).
 
 ### GA-F3 — Perfil
 
 | Painel | Comportamento |
 | :--- | :--- |
-| `linked-accounts-panel` (novo) | Mostra Google vinculado/não vinculado. Não vinculado ⇒ botão GIS `mode="link"` → `linkGoogle`. Vinculado ⇒ "Desvincular" com diálogo de confirmação; desabilitado com `profileGoogleUnlinkRequiresPassword` se `!hasPassword`. 409 ⇒ `profileGoogleAlreadyLinkedOther`. |
-| `change-login-panel` (novo) | Campo com validadores iguais ao cadastro (3–50, `^[a-zA-Z0-9_-]+$`); 409 ⇒ `profileChangeLoginConflict`; sucesso atualiza cabeçalho/sessão. |
+| `linked-accounts-panel` (novo) | Lista `registry.enabledProviders()`. Não vinculado ⇒ botão `mode="link"` → `linkExternalProvider`. Vinculado ⇒ "Desvincular" com diálogo de confirmação; desabilitado com `profileExternalUnlinkWouldLock` quando for o único meio de acesso (`!hasPassword && linkedProviders.length === 1`). 409 ⇒ `profileExternalAlreadyLinkedOther`. |
+| `change-login-panel` (novo) | Validadores iguais ao cadastro (3–50, `^[a-zA-Z0-9_-]+$`); 409 ⇒ `profileChangeLoginConflict`; sucesso atualiza cabeçalho/sessão. |
 | `change-password-panel` | `@if (user.hasPassword)`; senão `profilePasswordNotSetInfo`. |
-| `delete-account-panel` | `hasPassword` ⇒ fluxo atual; senão botão GIS `mode="reauth"` captura novo `id_token` + campo `DELETE` → `deleteAccount({ googleIdToken, confirmation })`. 401 mismatch ⇒ mensagem específica. |
+| `delete-account-panel` | `hasPassword` ⇒ fluxo atual; senão botão `mode="reauth"` do provedor vinculado captura novo `id_token` (usar imediatamente — validade de reauth 5 min no backend) + campo `DELETE` → `deleteAccount({ externalProvider, externalIdToken, confirmation })`. 401 ⇒ `profileDeleteExternalReauth` / `profileDeleteExternalReauthExpired`. |
 
-**DoD:** specs dos quatro painéis (estados com/sem senha, com/sem vínculo, erros).
+**DoD:** specs dos quatro painéis (com/sem senha, com/sem vínculo, único meio de acesso, erros).
 
-### GA-F4 — CSP (`frontend/nginx.conf`)
+### GA-F4 — nginx (`frontend/nginx.conf`)
 
-Atualizar **todas** as diretivas `Content-Security-Policy` (há múltiplos blocos `location`):
+Atualizar **todas** as ocorrências (há múltiplos blocos `location` repetindo os cabeçalhos):
 
-| Diretiva | Acrescentar |
+| Cabeçalho / diretiva | Alteração |
 | :--- | :--- |
-| `script-src` | `https://accounts.google.com/gsi/client` |
-| `frame-src` | `https://accounts.google.com/gsi/` |
-| `connect-src` | `https://accounts.google.com/gsi/` |
-| `style-src` | `https://accounts.google.com/gsi/style` |
+| CSP `script-src` | + `https://accounts.google.com/gsi/client` |
+| CSP `frame-src` | + `https://accounts.google.com/gsi/` |
+| CSP `connect-src` | + `https://accounts.google.com/gsi/` |
+| CSP `style-src` | + `https://accounts.google.com/gsi/style` |
+| `Cross-Origin-Opener-Policy` | **Obrigatório:** `"same-origin"` → `"same-origin-allow-popups"` (com `same-origin` o popup do Google não consegue devolver a credencial) |
 
-Se `Cross-Origin-Opener-Policy` estiver definido, usar `same-origin-allow-popups` nas páginas com o botão (exigência do popup GIS). Validar no navegador sem violações no console.
+Validar no navegador sem violações de CSP no console e com o popup retornando a credencial.
 
-**DoD:** botão renderiza em container local com o nginx de produção; nenhuma outra origem liberada.
+**DoD:** botão funcional em container local com o nginx de produção; nenhuma outra origem liberada.
 
 ### GA-F5 — QA
 
@@ -174,7 +227,7 @@ Se `Cross-Origin-Opener-Policy` estiver definido, usar `same-origin-allow-popups
 - `npm run check:i18n`.
 - `npx tsc -p tsconfig.app.json --noEmit`.
 - `npm run build:prod`.
-- Smoke manual com ClientId de desenvolvimento (origem `http://localhost:4200` cadastrada no Google Cloud Console).
+- Smoke manual com ClientId de desenvolvimento (origens `http://localhost` e `http://localhost:4200` cadastradas — ver [guia](./GUIA_CONFIGURACAO_GOOGLE_OIDC.md)).
 
 ---
 
@@ -182,11 +235,13 @@ Se `Cross-Origin-Opener-Policy` estiver definido, usar `same-origin-allow-popups
 
 | Alvo | Casos |
 | :--- | :--- |
-| `GoogleIdentityService` | carregamento único; timeout/erro; desabilitado sem clientId |
-| `GoogleSignInButtonComponent` | emite `credential`; estado de erro |
-| `AuthService` | `loginWithGoogle` payload + persistência; `buildAuthUrl('google')` |
-| Interceptor | rota `auth/google` pública (sem Bearer, sem refresh) |
-| `AccountApiService` | link/unlink/changeLogin/delete com token |
+| `GoogleIdentityScriptLoader` | carregamento único; timeout/erro |
+| `GoogleIdentityClient` | desabilitado sem clientId; `initialize` com opções corretas; callback emite token |
+| `ExternalIdentityRegistry` | 0, 1 e N clients; filtragem por `isEnabled` |
+| `ExternalSignInButtonComponent` | emite `idToken`; oculto se desabilitado; estado de erro |
+| `AuthService` | `loginWithExternalProvider` URL `auth/external/google` + payload + persistência |
+| Interceptor | rota `auth/external/google` pública (sem Bearer, sem refresh) |
+| `AccountApiService` | link/unlink/changeLogin/delete com reauth |
 | Páginas | signin/sign-up/forgot conforme GA-F2 |
 | Perfil | quatro painéis conforme GA-F3 |
 
@@ -196,11 +251,13 @@ Se `Cross-Origin-Opener-Policy` estiver definido, usar `same-origin-allow-popups
 
 | Risco | Mitigação |
 | :--- | :--- |
-| CSP bloqueia GIS ou libera demais | Liberar apenas `accounts.google.com/gsi/*`; validar em build de produção |
-| Bloqueadores de terceiros / navegadores sem cookies de terceiros | `use_fedcm_for_prompt`; mensagem `authGoogleUnavailable`; login/senha continua disponível |
+| COOP `same-origin` bloqueia o popup | Alteração obrigatória no GA-F4 + smoke com nginx de produção |
+| CSP bloqueia GIS ou libera demais | Liberar apenas `accounts.google.com/gsi/*` |
+| Bloqueio de cookies de terceiros / FedCM | `use_fedcm_for_button`; mensagem `authExternalUnavailable`; login/senha continua disponível |
 | Script GIS lento | Carregamento sob demanda com estado de loading |
 | Usuário confunde conta Google com conta existente | Aviso de privacidade + painel de vínculo no perfil |
-| Vazamento do `id_token` em logs do navegador/telemetria | Não logar; não enviar ao App Insights; não persistir em storage |
+| Vazamento do `id_token` | Não logar; não enviar ao App Insights; não persistir |
+| Acoplamento ao Google nas páginas | Abstração `ExternalIdentityClient` + registry; páginas iteram provedores habilitados |
 
 ---
 
@@ -217,6 +274,15 @@ Se `Cross-Origin-Opener-Policy` estiver definido, usar `same-origin-allow-popups
 ## 8. Fora de escopo deste plano
 
 - Google One Tap automático e `auto_select`.
-- Outros provedores.
-- Exibir avatar/nome vindos do Google (proibido por design).
-- Definir senha para conta Google-only.
+- Clients de outros provedores (a abstração os habilita).
+- Exibir avatar/nome vindos do provedor (proibido por design).
+- Definir senha para conta sem e-mail.
+
+---
+
+## 9. Histórico de revisões
+
+| Versão | Data | Alteração |
+| :--- | :--- | :--- |
+| 1.0 | 2026-12-06 | Versão inicial. |
+| 1.1 | 2026-12-06 | Abstração `ExternalIdentityClient` + registry (factory) + `provideExternalIdentity(withGoogle())`; rotas `auth/external/{provider}`; `AuthUser` alinhado ao modelo real; COOP `same-origin-allow-popups` obrigatório; reauth com janela de 5 min; chaves i18n genéricas. |
