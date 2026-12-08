@@ -1,6 +1,10 @@
 # Guia de Configuração — Azure App Service (`KinkConsentManager.API`)
 
-Este guia lista todas as variáveis de ambiente (Application Settings / Connection Strings) necessárias para executar o backend `KinkConsentManager.API` no **Azure App Service**, com foco especial nas seções introduzidas pelas Ondas 0–5 e 10 de proteção de dados (`KcmCrypto`, `KcmProtection` e `DataMigration`).
+Este guia detalha o que precisa ser cadastrado nas **Environment variables (App settings / Connection strings)** do **Azure App Service** para o backend `KinkConsentManager.API`, diferenciando claramente:
+
+- **Obrigatórias:** chaves criptográficas, segredos, *connection strings* e URLs de produção que **não existem** no `appsettings.json` (ficam vazias ou apontam para `localhost`).
+- **Condicionais:** obrigatórias apenas se o respectivo recurso estiver habilitado em produção (ex.: login Microsoft/Google, disparo de notificações).
+- **Opcionais (já vêm configuradas no `appsettings.json`):** flags de `KcmProtection`, parâmetros de `DataMigration` e versões `CurrentVersion = 1` de `KcmCrypto` já possuem padrão no repositório; só cadastre no App Service quando quiser **sobrescrever** (ex.: desligar `DataMigration` após a primeira migração, fazer rollback de alguma flag ou rotacionar chaves).
 
 > [!CAUTION]
 > **Nunca** copie chaves reais, senhas ou *connection strings* para este guia ou para o repositório Git. Todos os valores abaixo são **apenas exemplos / placeholders**.
@@ -9,9 +13,9 @@ Este guia lista todas as variáveis de ambiente (Application Settings / Connecti
 
 ## 1. Convenção de Nomes no Azure App Service
 
-O `KinkConsentManager.API` roda principalmente em App Service (Linux ou Windows). Para garantir compatibilidade em ambos os sistemas operacionais, **substitua sempre `:` por `__` (duplo underscore)** ao cadastrar variáveis hierárquicas no Azure Portal (`Settings -> Environment variables -> App settings`):
+O `KinkConsentManager.API` roda em App Service (Linux ou Windows). Para garantir compatibilidade em ambos os sistemas operacionais, **substitua sempre `:` por `__` (duplo underscore)** ao cadastrar variáveis hierárquicas em `Settings -> Environment variables -> App settings`:
 
-| Estrutura JSON (`appsettings`) | Nome no Azure App Service |
+| Estrutura JSON (`appsettings.json`) | Nome no Azure App Service |
 | :--- | :--- |
 | `KcmCrypto:Pepper:Keys:1` | `KcmCrypto__Pepper__Keys__1` |
 | `KcmProtection:Checklist:EnvelopeWrite` | `KcmProtection__Checklist__EnvelopeWrite` |
@@ -22,19 +26,19 @@ O `KinkConsentManager.API` roda principalmente em App Service (Linux ou Windows)
 
 ---
 
-## 2. Proteção de Dados e Chaves Criptográficas (`KcmCrypto`) — Obrigatório
+## 2. Proteção de Dados e Chaves Criptográficas (`KcmCrypto`)
 
-Quando qualquer flag de `KcmProtection` ou `DataMigration` estiver habilitada, a aplicação valida a presença e o formato das chaves no startup (`KcmCryptoOptions`).
+Como `KcmProtection` e `DataMigration` já vêm ativos por padrão no `appsettings.json`, a API valida as chaves no startup (`KcmCryptoOptions`) e **falha ao iniciar** se as chaves da versão corrente não estiverem configuradas.
 
-### Tabela de Variáveis `KcmCrypto`
+### Obrigatórias vs. Opcionais (`KcmCrypto`)
 
-| Variável | Exemplo / Placeholder | Obrigatório | Descrição |
-| :--- | :--- | :---: | :--- |
-| `KcmCrypto__Provider` | `Configuration` | Sim | Provedor de chaves (`Configuration` lê das variáveis de ambiente). |
-| `KcmCrypto__Pepper__CurrentVersion` | `1` | Sim | Versão ativa do *pepper* usada nas novas gravações de HMAC. |
-| `KcmCrypto__Pepper__Keys__1` | `<CHAVE_PEPPER_V1_BASE64_32_BYTES>` | Sim | Chave HMAC-SHA256 em Base64 (mínimo 32 bytes) para *blind index* de login, e-mail e `ProviderSubjectHash`. |
-| `KcmCrypto__Kek__CurrentVersion` | `1` | Sim | Versão ativa da KEK usada nos novos envelopes `KCM1`. |
-| `KcmCrypto__Kek__Keys__1` | `<CHAVE_KEK_V1_BASE64_32_BYTES>` | Sim | Key Encryption Key (AES-256) em Base64 (mínimo 32 bytes) para embrulhar as DEKs dos payloads protegidos. |
+| Variável | Status | Padrão no `appsettings.json` | Exemplo / Placeholder no App Service | Descrição |
+| :--- | :---: | :---: | :--- | :--- |
+| `KcmCrypto__Pepper__Keys__1` | **Obrigatória** | `""` (vazio) | `<CHAVE_PEPPER_V1_BASE64_32_BYTES>` | Chave HMAC-SHA256 em Base64 (mínimo 32 bytes) para *blind index* de login, e-mail e `ProviderSubjectHash`. |
+| `KcmCrypto__Kek__Keys__1` | **Obrigatória** | `""` (vazio) | `<CHAVE_KEK_V1_BASE64_32_BYTES>` | Key Encryption Key (AES-256) em Base64 (mínimo 32 bytes) para embrulhar as DEKs dos envelopes `KCM1`. |
+| `KcmCrypto__Provider` | Opcional | `Configuration` | `Configuration` | Só cadastre se alterar o provedor futuramente. |
+| `KcmCrypto__Pepper__CurrentVersion` | Opcional | `1` | `1` (ou `2` na rotação) | Só cadastre ao rotacionar a versão ativa do *pepper*. |
+| `KcmCrypto__Kek__CurrentVersion` | Opcional | `1` | `1` (ou `2` na rotação) | Só cadastre ao rotacionar a versão ativa da KEK. |
 
 ### Como Gerar Chaves de 256 bits (32 bytes) em Base64
 
@@ -60,119 +64,103 @@ openssl rand -base64 32
 
 ---
 
-## 3. Flags de Proteção (`KcmProtection`)
+## 3. Flags de Proteção (`KcmProtection`) — Todas Opcionais (já ativas no `appsettings.json`)
 
-As flags controlam a leitura/gravação nas novas colunas protegidas mantendo as colunas legadas atualizadas (*dual-write*, decisão D-10). Em caso de incidente, **desligar uma flag (`false`) faz rollback seguro para leitura legada**.
+As flags das Ondas 1–4 **já vêm ligadas (`true`) no `appsettings.json`**, mantendo *dual-write* com as colunas legadas (decisão D-10). Você **não precisa** cadastrá-las no App Service, a menos que precise desligar alguma em caso de rollback (`false`) ou habilitar o job periódico opcional.
 
-| Variável | Valor Recomendado | Descrição |
-| :--- | :---: | :--- |
-| `KcmProtection__ExternalLogin__Enabled` | `true` | Passa a gravar e buscar primeiro por `ProviderSubjectHash` (Onda 1). |
-| `KcmProtection__EmailHash__Enabled` | `true` | Usa `EmailHashPeppered` com fallback para `EmailHash` legado e upgrade automático no login (Onda 1 / D-03). |
-| `KcmProtection__Checklist__EnvelopeWrite` | `true` | Grava `AnswersJsonProtected` no formato envelope `KCM1` (Onda 2). |
-| `KcmProtection__Profile__EnvelopeWrite` | `true` | Grava `ProfileSnapshotProtected` e payloads protegidos de perfil no formato `KCM1` (Onda 3). |
-| `KcmProtection__Account__LoginBlindIndex` | `true` | Grava `LoginProtected` + `LoginBlindIndex` e consulta pelo índice cego primeiro (Onda 4). |
-| `KcmProtection__Account__EncryptDisplayName` | `true` | Grava `DisplayNameProtected` e lê o nome de exibição decifrado (Onda 4). |
-
-### Job Periódico Opcional (`KcmProtection:Migration`)
-
-Se preferir depender apenas do `DataMigration` na inicialização (Onda 10), mantenha o job em segundo plano desligado:
-
-| Variável | Valor Recomendado | Descrição |
-| :--- | :---: | :--- |
-| `KcmProtection__Migration__Enabled` | `false` | Habilita `BackgroundService` periódico de migração em segundo plano (`false` quando usar apenas `DataMigration` no startup). |
-| `KcmProtection__Migration__DryRun` | `false` | Quando `true`, apenas lê e contabiliza sem persistir alterações. |
-| `KcmProtection__Migration__BatchSize` | `200` | Quantidade de registros processados por lote. |
-| `KcmProtection__Migration__IntervalMinutes` | `5` | Intervalo em minutos entre execuções do job. |
-
----
-
-## 4. Assistente de Migração e Validação (`DataMigration` — Onda 10)
-
-Controla o `StartupDataMigrationHostedService` e o `DataMigrationAssistant`. O assistente usa *advisory lock* no PostgreSQL (`pg_try_advisory_lock`) para evitar execução concorrente entre múltiplas instâncias.
-
-| Variável | Primeiro Deploy | Operação Contínua | Descrição |
+| Variável | Status | Padrão no `appsettings.json` | Quando sobrescrever |
 | :--- | :---: | :---: | :--- |
-| `DataMigration__Enabled` | `true` | `false` (ou `true` com `ValidateOnly`) | Habilita o pipeline do assistente de migração. |
-| `DataMigration__RunOnStartup` | `true` | `false` | Executa o assistente automaticamente durante o boot da API. |
-| `DataMigration__Mode` | `MigrateAndValidate` | `ValidateOnly` | Modos válidos: `DryRun`, `MigrateOnly`, `ValidateOnly`, `MigrateAndValidate`. |
-| `DataMigration__BlockStartupUntilComplete` | `true` | `false` | Aguarda conclusão antes de liberar tráfego HTTP (atenção ao timeout de startup probe do App Service em bancos grandes). |
-| `DataMigration__BatchSize` | `200` | `200` | Tamanho do lote de registros por execução de cada *step*. |
-| `DataMigration__MaxBatchesPerRun` | `100` | `100` | Limite máximo de lotes por *step* em uma única inicialização. |
-| `DataMigration__ContinueOnStepFailure` | `false` | `false` | Se `true`, continua nos próximos *steps* mesmo após falha em um *step*. |
-| `DataMigration__GenerateMissingKeysInDevelopment` | `false` | `false` | **Sempre `false` fora de Development** (ignorado fora de `Development`). |
-| `DataMigration__AdvisoryLockKey` | `7420910001` | `7420910001` | Chave numérica do lock distribuído no PostgreSQL. |
-| `DataMigration__LockTimeoutSeconds` | `30` | `30` | Timeout em segundos para aguardar o lock distribuído. |
-
-> [!TIP]
-> **Estratégia recomendada no App Service:**
-> 1. No primeiro deploy com dados pendentes (ou ao testar em homologação), suba com `DataMigration__Mode=MigrateAndValidate`, `Enabled=true`, `RunOnStartup=true`. Se o volume de dados for alto, considere `BlockStartupUntilComplete=false` para não estourar o limite de inicialização do App Service.
-> 2. Após confirmar nos logs `Failed=0` e `ReadyForPurge=True`, você pode alterar `DataMigration__RunOnStartup=false` (ou `DataMigration__Mode=ValidateOnly`) para acelerar reinicializações futuras.
+| `KcmProtection__ExternalLogin__Enabled` | Opcional | `true` | Definir `false` apenas em rollback de `ProviderSubjectHash` (Onda 1). |
+| `KcmProtection__EmailHash__Enabled` | Opcional | `true` | Definir `false` apenas em rollback de `EmailHashPeppered` (Onda 1 / D-03). |
+| `KcmProtection__Checklist__EnvelopeWrite` | Opcional | `true` | Definir `false` apenas em rollback de `AnswersJsonProtected` (Onda 2). |
+| `KcmProtection__Profile__EnvelopeWrite` | Opcional | `true` | Definir `false` apenas em rollback de `ProfileSnapshotProtected` / perfil protegido (Onda 3). |
+| `KcmProtection__Account__LoginBlindIndex` | Opcional | `true` | Definir `false` apenas em rollback de `LoginProtected` + `LoginBlindIndex` (Onda 4). |
+| `KcmProtection__Account__EncryptDisplayName` | Opcional | `true` | Definir `false` apenas em rollback de `DisplayNameProtected` (Onda 4). |
+| `KcmProtection__Migration__Enabled` | Opcional | `false` | Apenas se quiser ligar o `BackgroundService` periódico além do `DataMigration` de startup. |
+| `KcmProtection__Migration__DryRun` | Opcional | `false` | Quando `true` (com job habilitado), apenas lê e contabiliza sem gravar. |
+| `KcmProtection__Migration__BatchSize` | Opcional | `200` | Ajuste de lote do job periódico. |
+| `KcmProtection__Migration__IntervalMinutes` | Opcional | `5` | Intervalo do job periódico em minutos. |
 
 ---
 
-## 5. Demais Variáveis Essenciais do Backend no App Service
+## 4. Assistente de Migração e Validação (`DataMigration`) — Opcional no 1º Deploy (Override pós-migração)
 
-Além das seções de proteção de dados acima, garanta que as variáveis base do backend estejam configuradas no App Service:
+O `appsettings.json` **já vem configurado** para executar a migração e validação automaticamente na inicialização (`Enabled = true`, `RunOnStartup = true`, `Mode = "MigrateAndValidate"`, `BlockStartupUntilComplete = true`). O assistente usa *advisory lock* no PostgreSQL (`pg_try_advisory_lock`) para evitar concorrência entre instâncias.
 
-| Categoria | Variável | Exemplo / Placeholder | Observação |
-| :--- | :--- | :--- | :--- |
-| **Ambiente** | `ASPNETCORE_ENVIRONMENT` | `Production` | Ou `Staging` conforme o slot/ambiente. |
-| **Banco de Dados** | `DatabaseProvider` | `PostgreSQL` | Provedor configurado no projeto. |
-| **Banco de Dados** | `Database__SkipInitialization` | `false` | Controla inicialização automática no startup. |
-| **Banco de Dados** | `ConnectionStrings__DefaultConnection` | `<POSTGRES_CONNECTION_STRING>` | Ex.: `Host=<HOST>;Port=5432;Database=<DB>;Username=<USER>;Password=<PASSWORD>;SSL Mode=Require;Trust Server Certificate=true`. |
-| **JWT / Tokens** | `TokenConfigurations__Secret` | `<JWT_SECRET_BASE64_MIN_64_BYTES>` | Segredo de assinatura JWT. |
-| **JWT / Tokens** | `TokenConfigurations__Issuer` | `KinkConsentManager.API` | Emissor esperado nos tokens. |
-| **JWT / Tokens** | `TokenConfigurations__Audience` | `KinkConsentManager.Client` | Audiência esperada nos tokens. |
-| **Cripto Legada (v0)** | `SecuritySettings__CryptoType` | `AesGcm` | Algoritmo legado v0. |
-| **Cripto Legada (v0)** | `SecuritySettings__AesGcmSettings__Key` | `<CHAVE_LEGADA_V0_BASE64_32_BYTES>` | Necessária para compatibilidade e migração de registros v0. |
-| **Checklist** | `ChecklistProtection__EnableCompress` | `true` | Ativa compressão de payload. |
-| **Checklist** | `ChecklistProtection__EnableCryptography` | `true` | Ativa criptografia no payload de checklist. |
-| **Checklist** | `ChecklistProtection__CryptoAlgorithm` | `AesGcm` | Algoritmo de criptografia de payload. |
-| **Auth Externa** | `Authentication__Microsoft__Enabled` | `true` | Habilita OAuth Microsoft (se usado). |
-| **Auth Externa** | `Authentication__Microsoft__ClientId` | `<MICROSOFT_CLIENT_ID>` | App Registration Client ID. |
-| **Auth Externa** | `Authentication__Microsoft__ClientSecret` | `<MICROSOFT_CLIENT_SECRET>` | Client Secret do App Registration. |
-| **Auth Externa** | `Authentication__ExternalIdentity__Providers__Microsoft__Enabled` | `true` | Validação de token externo Microsoft. |
-| **Auth Externa** | `Authentication__ExternalIdentity__Providers__Microsoft__ClientIds__0` | `<MICROSOFT_CLIENT_ID>` | Client ID permitido para login externo. |
-| **Auth Externa** | `Authentication__ExternalIdentity__Providers__Google__Enabled` | `false` | Defina `true` + `ClientIds__0` se habilitar Google Sign-In. |
-| **URLs / CORS** | `ApplicationUrls__FrontendPublicBaseUrl` | `https://<SEU_FRONTEND_DOMINIO>` | URL pública usada em links de ativação/recuperação. |
-| **URLs / CORS** | `Cors__AllowedOrigins__0` | `https://<SEU_FRONTEND_DOMINIO>` | Origens permitidas no CORS (adicione `__1`, `__2` se precisar). |
-| **Notificações** | `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` | `https://<URL_SERVICO_NOTIFICACAO>` | URL do serviço de dispatch de e-mail/notificações. |
-| **Notificações** | `SmartCoreHub__NotificationDispatch__ApiKey` | `<SMARTCOREHUB_API_KEY>` | Chave da API de notificações. |
-| **DataProtection** | `DataProtection__ApplicationName` | `KinkConsentManager` | Identificador da aplicação no ASP.NET Data Protection. |
-| **DataProtection** | `DataProtection__KeysPath` | `/home/site/data-protection-keys` | Caminho persistente no App Service (Linux `/home` é persistido entre restarts). |
+| Variável | Status | Padrão no `appsettings.json` | Pós-migração sugerido | Observação |
+| :--- | :---: | :---: | :---: | :--- |
+| `DataMigration__Enabled` | Opcional | `true` | `false` | Desative no App Service depois que confirmar nos logs `Failed=0` e `ReadyForPurge=True`. |
+| `DataMigration__RunOnStartup` | Opcional | `true` | `false` | Alternativa: manter `Enabled=true`, `RunOnStartup=false` ou `Mode=ValidateOnly`. |
+| `DataMigration__Mode` | Opcional | `MigrateAndValidate` | `ValidateOnly` | Modos válidos: `DryRun`, `MigrateOnly`, `ValidateOnly`, `MigrateAndValidate`. |
+| `DataMigration__BlockStartupUntilComplete` | Opcional | `true` | `false` | Se o banco for grande e puder estourar o timeout de *startup probe* do App Service, defina `false` antes do deploy. |
+| `DataMigration__BatchSize` | Opcional | `200` | `200` | Tamanho do lote por execução de cada *step*. |
+| `DataMigration__MaxBatchesPerRun` | Opcional | `100` | `100` | Limite máximo de lotes por *step* por inicialização. |
+| `DataMigration__ContinueOnStepFailure` | Opcional | `false` | `false` | Se `true`, executa os próximos *steps* mesmo após erro em um *step*. |
+| `DataMigration__GenerateMissingKeysInDevelopment` | Opcional | `false` | `false` | Ignorado fora de `Development`; mantenha `false`. |
+| `DataMigration__AdvisoryLockKey` | Opcional | `7420910001` | `7420910001` | Chave numérica do lock distribuído no PostgreSQL. |
+| `DataMigration__LockTimeoutSeconds` | Opcional | `30` | `30` | Timeout em segundos para adquirir o lock. |
 
 ---
 
-## 6. Bloco JSON de Exemplo para *Advanced Edit* (Azure Portal)
+## 5. Demais Variáveis do Backend no App Service
 
-No Azure Portal em **Environment variables -> App settings -> Advanced edit**, você pode incluir as novas variáveis usando este modelo (substituindo apenas os placeholders `<...>` pelos valores reais):
+| Categoria | Variável | Status | Padrão no `appsettings.json` | Exemplo / Placeholder no App Service | Observação |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| **Ambiente** | `ASPNETCORE_ENVIRONMENT` | **Obrigatória** | *(runtime default)* | `Production` (ou `Staging`) | Define o ambiente ASP.NET Core no App Service. |
+| **Banco** | `ConnectionStrings__DefaultConnection` | **Obrigatória** | `""` | `<POSTGRES_CONNECTION_STRING>` | String de conexão PostgreSQL/Supabase com SSL. |
+| **JWT** | `TokenConfigurations__Secret` | **Obrigatória** | `""` | `<JWT_SECRET_BASE64_MIN_64_BYTES>` | Chave de assinatura dos tokens JWT. |
+| **Cripto v0** | `SecuritySettings__AesGcmSettings__Key` | **Obrigatória** | `""` | `<CHAVE_LEGADA_V0_BASE64_32_BYTES>` | Chave legada v0 necessária para decifrar/migrar registros antigos. |
+| **URLs / CORS** | `ApplicationUrls__FrontendPublicBaseUrl` | **Obrigatória** | `http://localhost:4200` | `https://<SEU_FRONTEND_DOMINIO>` | Necessária em produção para links de ativação e recuperação de senha. |
+| **URLs / CORS** | `Cors__AllowedOrigins__0` | **Obrigatória** | `http://localhost:4200` | `https://<SEU_FRONTEND_DOMINIO>` | Origem permitida para o frontend em produção (`__1`, `__2` para origens extras). |
+| **Auth Microsoft** | `Authentication__Microsoft__Enabled` | Condicional | `false` | `true` | Defina `true` se usar OAuth Microsoft. |
+| **Auth Microsoft** | `Authentication__Microsoft__ClientId` | Condicional | `""` | `<MICROSOFT_CLIENT_ID>` | Obrigatória se `Microsoft__Enabled = true`. |
+| **Auth Microsoft** | `Authentication__Microsoft__ClientSecret` | Condicional | `""` | `<MICROSOFT_CLIENT_SECRET>` | Obrigatória se `Microsoft__Enabled = true`. |
+| **Auth Externa** | `Authentication__ExternalIdentity__Providers__Microsoft__Enabled` | Condicional | `false` | `true` | Validação de ID token Microsoft. |
+| **Auth Externa** | `Authentication__ExternalIdentity__Providers__Microsoft__ClientIds__0` | Condicional | `[]` | `<MICROSOFT_CLIENT_ID>` | Obrigatória se provedor Microsoft externo estiver `true`. |
+| **Auth Externa** | `Authentication__ExternalIdentity__Providers__Google__Enabled` | Condicional | `false` | `true` | Habilita Google Sign-In. |
+| **Auth Externa** | `Authentication__ExternalIdentity__Providers__Google__ClientIds__0` | Condicional | `[]` | `<GOOGLE_CLIENT_ID>` | Obrigatória se provedor Google estiver `true`. |
+| **Notificações** | `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` | Condicional | `""` | `https://<URL_SERVICO_NOTIFICACAO>` | URL do serviço de envio de e-mails (ativação/recuperação). |
+| **Notificações** | `SmartCoreHub__NotificationDispatch__ApiKey` | Condicional | `""` | `<SMARTCOREHUB_API_KEY>` | Chave da API de notificações (se exigida pelo serviço). |
+| **Notificações** | `SmartCoreHub__NotificationDispatch__CryptographyKey` | Condicional | `""` | `<SMARTCOREHUB_CRYPTO_KEY>` | Apenas se `CryptographyType != None`. |
+| **DataProtection** | `DataProtection__KeysPath` | Recomendada (Linux) | `data-protection-keys` | `/home/site/data-protection-keys` | Garante persistência das chaves ASP.NET entre restarts no App Service Linux. |
+| **Banco** | `DatabaseProvider` | Opcional | `PostgreSQL` | `PostgreSQL` | Já configurado no `appsettings.json`. |
+| **Banco** | `Database__SkipInitialization` | Opcional | `false` | `false` | Já configurado no `appsettings.json`. |
+| **JWT** | `TokenConfigurations__Issuer` / `Audience` | Opcional | `KinkConsentManager.API` / `KinkConsentManager.Client` | *(manter padrão)* | Só altere se usar outro emissor/audiência. |
+| **Cripto v0** | `SecuritySettings__CryptoType` | Opcional | `AesGcm` | `AesGcm` | Já configurado no `appsettings.json`. |
+| **Checklist** | `ChecklistProtection__EnableCompress` / `EnableCryptography` / `CryptoAlgorithm` | Opcional | `true` / `true` / `AesGcm` | *(manter padrão)* | Já configurado no `appsettings.json`. |
+
+---
+
+## 6. Modelos Prontos para *Advanced Edit* (Azure Portal)
+
+### A) Configuração Mínima Obrigatória (Primeiro Deploy)
+
+Como `KcmProtection` e `DataMigration` já vêm ativos no `appsettings.json`, este bloco contém **apenas o que é obrigatório** informar no App Service:
 
 ```json
 [
-  { "name": "KcmCrypto__Provider", "value": "Configuration", "slotSetting": false },
-  { "name": "KcmCrypto__Pepper__CurrentVersion", "value": "1", "slotSetting": false },
+  { "name": "ASPNETCORE_ENVIRONMENT", "value": "Production", "slotSetting": false },
+  { "name": "ConnectionStrings__DefaultConnection", "value": "<POSTGRES_CONNECTION_STRING>", "slotSetting": false },
+  { "name": "TokenConfigurations__Secret", "value": "<JWT_SECRET_BASE64_MIN_64_BYTES>", "slotSetting": false },
+  { "name": "SecuritySettings__AesGcmSettings__Key", "value": "<CHAVE_LEGADA_V0_BASE64_32_BYTES>", "slotSetting": false },
   { "name": "KcmCrypto__Pepper__Keys__1", "value": "<CHAVE_PEPPER_V1_BASE64_32_BYTES>", "slotSetting": false },
-  { "name": "KcmCrypto__Kek__CurrentVersion", "value": "1", "slotSetting": false },
   { "name": "KcmCrypto__Kek__Keys__1", "value": "<CHAVE_KEK_V1_BASE64_32_BYTES>", "slotSetting": false },
+  { "name": "ApplicationUrls__FrontendPublicBaseUrl", "value": "https://<SEU_FRONTEND_DOMINIO>", "slotSetting": false },
+  { "name": "Cors__AllowedOrigins__0", "value": "https://<SEU_FRONTEND_DOMINIO>", "slotSetting": false },
+  { "name": "DataProtection__KeysPath", "value": "/home/site/data-protection-keys", "slotSetting": false }
+]
+```
 
-  { "name": "KcmProtection__ExternalLogin__Enabled", "value": "true", "slotSetting": false },
-  { "name": "KcmProtection__EmailHash__Enabled", "value": "true", "slotSetting": false },
-  { "name": "KcmProtection__Checklist__EnvelopeWrite", "value": "true", "slotSetting": false },
-  { "name": "KcmProtection__Profile__EnvelopeWrite", "value": "true", "slotSetting": false },
-  { "name": "KcmProtection__Account__LoginBlindIndex", "value": "true", "slotSetting": false },
-  { "name": "KcmProtection__Account__EncryptDisplayName", "value": "true", "slotSetting": false },
-  { "name": "KcmProtection__Migration__Enabled", "value": "false", "slotSetting": false },
+*(Adicione também as variáveis **Condicionais** de `Authentication__*` e `SmartCoreHub__NotificationDispatch__*` caso utilize login social e envio de e-mails nesse ambiente.)*
 
-  { "name": "DataMigration__Enabled", "value": "true", "slotSetting": false },
-  { "name": "DataMigration__RunOnStartup", "value": "true", "slotSetting": false },
-  { "name": "DataMigration__Mode", "value": "MigrateAndValidate", "slotSetting": false },
-  { "name": "DataMigration__BlockStartupUntilComplete", "value": "true", "slotSetting": false },
-  { "name": "DataMigration__BatchSize", "value": "200", "slotSetting": false },
-  { "name": "DataMigration__MaxBatchesPerRun", "value": "100", "slotSetting": false },
-  { "name": "DataMigration__ContinueOnStepFailure", "value": "false", "slotSetting": false },
-  { "name": "DataMigration__GenerateMissingKeysInDevelopment", "value": "false", "slotSetting": false },
-  { "name": "DataMigration__AdvisoryLockKey", "value": "7420910001", "slotSetting": false },
-  { "name": "DataMigration__LockTimeoutSeconds", "value": "30", "slotSetting": false }
+### B) Override Opcional Pós-Migração (Desligar Migração Automática Depois do 1º Boot)
+
+Após validar nos logs que a migração inicial concluiu com `ReadyForPurge=True`, adicione estas chaves no App Service para evitar reexecução na inicialização sem precisar alterar código:
+
+```json
+[
+  { "name": "DataMigration__Enabled", "value": "false", "slotSetting": false },
+  { "name": "DataMigration__RunOnStartup", "value": "false", "slotSetting": false }
 ]
 ```
 
@@ -200,5 +188,5 @@ Confirme no **Log Stream** do App Service (ou arquivo em `/home/LogKinkConsentMa
    - Ex.: adicione `KcmCrypto__Kek__Keys__2 = <NOVA_CHAVE_KEK_V2_BASE64_32_BYTES>` **sem remover** `KcmCrypto__Kek__Keys__1`.
 2. **Atualize a versão corrente** para gravar usando a chave nova:
    - `KcmCrypto__Kek__CurrentVersion = 2`.
-3. **Re-cifre gradualmente** (opcional) rodando `DataMigration__Mode = MigrateAndValidate` (ou `MigrateOnly`) para atualizar registros ainda vinculados à versão `1`.
+3. **Re-cifre gradualmente** reativando `DataMigration__Enabled = true`, `DataMigration__RunOnStartup = true`, `DataMigration__Mode = MigrateAndValidate` para atualizar registros ainda vinculados à versão `1`.
 4. **Só remova `Keys__1`** após validar nos dados e nos validadores que nenhum registro ativo depende mais da versão anterior.

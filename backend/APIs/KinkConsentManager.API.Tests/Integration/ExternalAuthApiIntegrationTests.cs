@@ -83,8 +83,12 @@ public sealed class ExternalAuthApiIntegrationTests
             user.PasswordHash.Should().BeNull();
             user.IsActive.Should().BeTrue();
             user.ExternalLogins.Should().ContainSingle();
-            user.ExternalLogins.Single().Provider.Should().Be(ExternalIdentityProvider.Google);
-            user.ExternalLogins.Single().ProviderSubject.Should().Be(subject);
+            var externalLogin = user.ExternalLogins.Single();
+            externalLogin.Provider.Should().Be(ExternalIdentityProvider.Google);
+            externalLogin.ProviderSubject.Should().BeNull();
+            externalLogin.ProviderSubjectHash.Should().NotBeNullOrWhiteSpace();
+            externalLogin.ProviderSubjectHashVersion.Should().Be(1);
+            externalLogin.MigrationStatus.Should().Be(1);
         }
     }
 

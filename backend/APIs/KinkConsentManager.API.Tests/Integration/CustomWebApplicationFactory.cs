@@ -18,6 +18,8 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     private readonly string _databaseName = $"InMemoryTestDb-{Guid.NewGuid()}";
     private readonly string _jwtSecret = Convert.ToHexString(RandomNumberGenerator.GetBytes(40));
     private readonly string _aesGcmKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+    private readonly string _kcmPepperKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+    private readonly string _kcmKekKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
     private readonly Dictionary<string, string?> _previousEnvironmentValues = new();
     private readonly int _externalAuthPermitLimit;
 
@@ -46,6 +48,11 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             ["TokenConfigurations:DaysToExpiry"] = "7",
             ["SecuritySettings:CryptoType"] = "AesGcm",
             ["SecuritySettings:AesGcmSettings:Key"] = _aesGcmKey,
+            ["KcmCrypto:Provider"] = "Configuration",
+            ["KcmCrypto:Pepper:CurrentVersion"] = "1",
+            ["KcmCrypto:Pepper:Keys:1"] = _kcmPepperKey,
+            ["KcmCrypto:Kek:CurrentVersion"] = "1",
+            ["KcmCrypto:Kek:Keys:1"] = _kcmKekKey,
             ["ChecklistProtection:EnableCompress"] = "true",
             ["ChecklistProtection:EnableCryptography"] = "true",
             ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
