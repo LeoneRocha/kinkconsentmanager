@@ -10,25 +10,27 @@
 **Atualizado em:** 08/12/2026
 
 **Regras:**
-- as ondas 1 a 9 **só adicionam**; nenhuma coluna ou caminho legado é removido antes da **Onda 10**;
+- as ondas 1 a 10 **só adicionam**; nenhuma coluna ou caminho legado é removido antes da **Onda 11**;
+- as ondas **6, 7 e 8** são **opcionais / aplicação futura** e **não devem ser implementadas** sem confirmação explícita do usuário ao agente de IA;
 - a Onda 5 corresponde à "sexta onda" do pedido original (não havia quinta);
 - marque a caixa e troque o status ao concluir; registre a data na coluna "Obs." quando fizer sentido.
 
 ## Visão geral
 
-| Onda | Tema | Depende de | Status geral |
-|---|---|---|---|
-| 0 | Pré-requisitos | — | ⬜ |
-| 1 | Hash com pepper do login externo (`ProviderSubject`) e do e-mail (`EmailHash`) | 0 | ⬜ |
-| 2 | Criptografia do checklist | 0, 1 | ⬜ |
-| 3 | Criptografia do perfil | 2 | ⬜ |
-| 4 | Nome do perfil e login cifrados | 1, 2, 3 | ⬜ |
-| 5 | Expiração do compartilhamento e regra Free (um link) / Paid (vários, histórico) | — (paralela) | ⬜ |
-| 6 | Snapshots imutáveis e revogação | 2 | ⬜ |
-| 7 | Rate limit, cabeçalhos e logs | — | ⬜ |
-| 8 | Sessão e armazenamento no navegador | — | ⬜ |
-| 9 | LGPD | 4 | ⬜ |
-| **10** | **Expurgo final dos legados** | 1 a 9 | ⬜ |
+| Onda | Tema | Arquivo dedicado | Depende de | Status geral |
+|---|---|---|---|---|
+| 0 | Pré-requisitos | [ONDA_00_PRE_REQUISITOS.md](./ondas/ONDA_00_PRE_REQUISITOS.md) | — | ⬜ |
+| 1 | Hash com pepper do login externo (`ProviderSubject`) e do e-mail (`EmailHash`) | [ONDA_01_HASH_PEPPER_LOGIN_EXTERNO_E_EMAIL.md](./ondas/ONDA_01_HASH_PEPPER_LOGIN_EXTERNO_E_EMAIL.md) | 0 | ⬜ |
+| 2 | Criptografia do checklist | [ONDA_02_CRIPTOGRAFIA_CHECKLIST.md](./ondas/ONDA_02_CRIPTOGRAFIA_CHECKLIST.md) | 0, 1 | ⬜ |
+| 3 | Criptografia do perfil | [ONDA_03_CRIPTOGRAFIA_PERFIL.md](./ondas/ONDA_03_CRIPTOGRAFIA_PERFIL.md) | 2 | ⬜ |
+| 4 | Nome do perfil e login cifrados | [ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md](./ondas/ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md) | 1, 2, 3 | ⬜ |
+| 5 | Expiração do compartilhamento e regra Free (um link) / Paid (vários, histórico) | [ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md](./ondas/ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md) | — (paralela) | ⬜ |
+| 6 | Snapshots imutáveis e revogação *(Opcional / futura — exige confirmação explícita)* | [ONDA_06_SNAPSHOTS_IMUTAVEIS_E_REVOGACAO.md](./ondas/ONDA_06_SNAPSHOTS_IMUTAVEIS_E_REVOGACAO.md) | 2 | ⬜ (Opcional) |
+| 7 | Rate limit, cabeçalhos e logs *(Opcional — exige confirmação explícita)* | [ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md](./ondas/ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md) | — | ⬜ (Opcional) |
+| 8 | Sessão e armazenamento no navegador *(Opcional — exige confirmação explícita)* | [ONDA_08_SESSAO_E_ARMAZENAMENTO_NAVEGADOR.md](./ondas/ONDA_08_SESSAO_E_ARMAZENAMENTO_NAVEGADOR.md) | — | ⬜ (Opcional) |
+| 9 | LGPD | [ONDA_09_LGPD.md](./ondas/ONDA_09_LGPD.md) | 4 | ⬜ |
+| **10** | **Assistente de migração, geração de chaves e validador na inicialização** | [ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | 1 a 9 | ⬜ |
+| **11** | **Expurgo final dos legados** | [ONDA_11_EXPURGO_FINAL_LEGADOS.md](./ondas/ONDA_11_EXPURGO_FINAL_LEGADOS.md) | 1 a 10 | ⬜ |
 
 ## Decisões
 
@@ -188,30 +190,42 @@
 | O9-05 | [ ] | FE: consentimento, exportar meus dados, textos do perfil e `privacy-page` | FE §7 | ⬜ | |
 | O9-06 | [ ] | RIPD, encarregado e canal publicados, plano de incidentes, revisão jurídica (não é aconselhamento jurídico) | BE Onda 9 | ⬜ | |
 
-## Onda 10 — FINAL: expurgo de colunas e caminhos legados
+## Onda 10 — Assistente de Migração, Geração de Chaves e Validador na Inicialização
 
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
-| O10-02 | [ ] | Conferir e registrar (data e resultado) as pré-condições da tabela 10.2, uma por item | BE Onda 10.2 | ⬜ | |
-| O10-03 | [ ] | Versão N: remover do código os acessos legados (leitores v0, JSON puro, lookups legados, converters antigos, SHA-256 legado do e-mail em `EmailHashHelper`) | BE Onda 10.4 | ⬜ | |
-| O10-04 | [ ] | Versão N: remover a configuração legada (`ChecklistProtection:EnableCryptography/EnableCompress/CryptoAlgorithm`, `SecuritySettings:AesGcmSettings:Key` e variantes, flags `KcmProtection:*` de transição, jobs de migração) | BE Onda 10.4 | ⬜ | |
-| O10-05 | [ ] | Migration `DropAnswersJsonGinIndex` | BE Onda 10.3 | ⬜ | |
-| O10-06 | [ ] | Migration `DropChecklistLegacyAnswersJson` (coluna legada `AnswersJson` + GIN já removido) | BE Onda 10.3 | ⬜ | |
-| O10-07 | [ ] | Migration `DropExternalLoginProviderSubject` (+ `ProviderSubjectHash` NOT NULL) | BE Onda 10.3 | ⬜ | |
-| O10-08 | [ ] | Migration `DropUserProfileLegacyMetadataAndDisplayName` (+ `DropShareLegacyProfileSnapshot`) | BE Onda 10.3 | ⬜ | |
-| O10-09 | [ ] | Migration `DropUserKinkPlainLogin` (+ ajuste do `HasData` semeado de `Login`/`NormalizedLogin`) e `DropUserKinkLegacyEmailHash` (só com pré-condição 0 e política D-03) | BE Onda 10.3 | ⬜ | |
-| O10-11 | [ ] | FE: remover compatibilidades e a flag `ShareExpirationUiV2` | FE §8 | ⬜ | |
-| O10-12 | [ ] | Ensaio em homologação; conferir que a versão anterior do código ainda lê o legado antes do `DROP` | BE Onda 10.6 | ⬜ | |
-| O10-13 | [ ] | Varredura sem referências às colunas removidas; suites completas verdes | BE Onda 10.6 | ⬜ | |
-| O10-14 | [ ] | Atualizar `docs/` e `CHANGELOG.md`; aposentar a chave v0 só depois do período de observação | BE Onda 10.4–10.5 | ⬜ | |
+| O10-01 | [ ] | Criar núcleo reutilizável (`IDataMigrationAssistant`, `IDataMigrationStep`, `IDataMigrationValidator`, `IDataMigrationKeyBootstrap`, `DataMigrationOptions`, registro via DI) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
+| O10-02 | [ ] | Implementar `StartupDataMigrationHostedService` com lock distribuído (`pg_try_advisory_lock`) e modos `DryRun`/`MigrateOnly`/`MigrateAndValidate`/`ValidateOnly` | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
+| O10-03 | [ ] | Implementar `KcmCryptoKeyBootstrap` (validação de Pepper, KEK e v0 no startup; geração segura opt-in apenas em Development) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
+| O10-04 | [ ] | Implementar os 5 steps isolados de migração para novas colunas (external login, checklist, perfil/snapshot share, account `Login`/`DisplayName`, backfill de snapshots) sem alterar o legado | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
+| O10-05 | [ ] | Implementar os validadores pós-migração isolados + `DataMigrationReport` com `ReadyForPurge` | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
+| O10-06 | [ ] | Rodar em homologação no startup (`MigrateAndValidate`) e validar `ReadyForPurge == true` (zero pendências/falhas e leitura comparativa OK) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
+| O10-07 | [ ] | Testes unitários e de integração do assistente, bootstrap, steps, validadores e hosted service | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
+
+## Onda 11 — FINAL: expurgo de colunas e caminhos legados
+
+| ID | Feito | Item | Ref. | Status | Obs. |
+|---|---|---|---|---|---|
+| O11-02 | [ ] | Conferir e registrar (data e resultado) o `DataMigrationReport` (Onda 10) e as pré-condições da tabela 10.2, uma por item | Onda 10 / BE §10.2 | ⬜ | |
+| O11-03 | [ ] | Versão N: remover do código os acessos legados (leitores v0, JSON puro, lookups legados, converters antigos, SHA-256 legado do e-mail em `EmailHashHelper`) | BE Onda 10.4 | ⬜ | |
+| O11-04 | [ ] | Versão N: remover a configuração legada (`ChecklistProtection:EnableCryptography/EnableCompress/CryptoAlgorithm`, `SecuritySettings:AesGcmSettings:Key` e variantes, flags `KcmProtection:*` de transição, steps específicos de migração legada) | BE Onda 10.4 | ⬜ | |
+| O11-05 | [ ] | Migration `DropAnswersJsonGinIndex` | BE Onda 10.3 | ⬜ | |
+| O11-06 | [ ] | Migration `DropChecklistLegacyAnswersJson` (coluna legada `AnswersJson` + GIN já removido) | BE Onda 10.3 | ⬜ | |
+| O11-07 | [ ] | Migration `DropExternalLoginProviderSubject` (+ `ProviderSubjectHash` NOT NULL) | BE Onda 10.3 | ⬜ | |
+| O11-08 | [ ] | Migration `DropUserProfileLegacyMetadataAndDisplayName` (+ `DropShareLegacyProfileSnapshot`) | BE Onda 10.3 | ⬜ | |
+| O11-09 | [ ] | Migration `DropUserKinkPlainLogin` (+ ajuste do `HasData` semeado de `Login`/`NormalizedLogin`) e `DropUserKinkLegacyEmailHash` (só com pré-condição 0 e política D-03) | BE Onda 10.3 | ⬜ | |
+| O11-11 | [ ] | FE: remover compatibilidades e a flag `ShareExpirationUiV2` | FE §8 | ⬜ | |
+| O11-12 | [ ] | Ensaio em homologação; conferir que a versão anterior do código ainda lê o legado antes do `DROP` | BE Onda 10.6 | ⬜ | |
+| O11-13 | [ ] | Varredura sem referências às colunas removidas; suites completas verdes | BE Onda 10.6 | ⬜ | |
+| O11-14 | [ ] | Atualizar `docs/` e `CHANGELOG.md`; aposentar a chave v0 só depois do período de observação | BE Onda 10.4–10.5 | ⬜ | |
 
 ## Grupos transversais (referência rápida)
 
 | Grupo | IDs |
 |---|---|
-| Backend | O1 (exceto testes), O2-01…O2-10, O2-12, O3-01…O3-06, O4-01…O4-03, O4-05…O4-09, O4-11, O4-14, O5-01…O5-04, O5-13…O5-16, O6-01…O6-05, O7, O9, O10 (código e migrations) |
-| Frontend | O5-06…O5-12, O5-17, O6-06, O8, O9-05, O10-11 |
-| Testes | O1-11, O2-11, O3-07, O4-12, O5-05, O5-12, O6-07, O7-05, O8-06, O10-12, O10-13 |
+| Backend | O1 (exceto testes), O2-01…O2-10, O2-12, O3-01…O3-06, O4-01…O4-03, O4-05…O4-09, O4-11, O4-14, O5-01…O5-04, O5-13…O5-16, O6-01…O6-05, O7, O9, O10 (assistente e validador), O11 (código e migrations) |
+| Frontend | O5-06…O5-12, O5-17, O6-06, O8, O9-05, O11-11 |
+| Testes | O1-11, O2-11, O3-07, O4-12, O5-05, O5-12, O6-07, O7-05, O8-06, O10-07, O11-12, O11-13 |
 | LGPD | O9-01…O9-06, O0-06 |
-| Migrations (ordem) | O1-03 → O1-12 → O2-03 → O3-01 → O4-01 → O6-01 → O9-01 → **remoções da Onda 10** |
+| Migrations (ordem) | O1-03 → O1-12 → O2-03 → O3-01 → O4-01 → O6-01 → O9-01 → **Onda 10 (Assistente + Validador)** → **remoções da Onda 11** |
 | Decisões do usuário | D-05 (apelido e nome do perfil cifrados em repouso, Onda 4); D-06 (e-mail só hash, com pepper, Onda 1); D-07 (token sem hash); D-08 (sem Key Vault agora); D-09 (Free um link / Paid vários); D-10 (sem backup; colunas novas) |
