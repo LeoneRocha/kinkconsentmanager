@@ -13,11 +13,12 @@ type SupportCfg = typeof environment.supportFeedback;
 
 describe('SupportFeedbackPageComponent', () => {
   let fixture: ComponentFixture<SupportFeedbackPageComponent>;
-  const originalConfig = structuredClone(environment.supportFeedback);
+  const originalConfig = JSON.parse(JSON.stringify(environment.supportFeedback)) as SupportCfg;
 
   afterEach(() => {
-    (environment as { supportFeedback: SupportCfg }).supportFeedback =
-      structuredClone(originalConfig);
+    (environment as { supportFeedback: SupportCfg }).supportFeedback = JSON.parse(
+      JSON.stringify(originalConfig),
+    ) as SupportCfg;
     sessionStorage.clear();
     TestBed.resetTestingModule();
   });

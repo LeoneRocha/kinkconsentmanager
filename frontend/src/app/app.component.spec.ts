@@ -165,6 +165,7 @@ describe('App', () => {
       'download',
       'about',
       'help',
+      'support/feedback',
       'privacy',
       'privacidade',
       'terms',

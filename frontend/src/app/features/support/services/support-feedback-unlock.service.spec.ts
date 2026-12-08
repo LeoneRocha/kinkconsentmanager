@@ -24,6 +24,7 @@ describe('SupportFeedbackUnlockService', () => {
       enabled,
       invitePassword,
     };
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [SupportFeedbackUnlockService, StorageService],
     });

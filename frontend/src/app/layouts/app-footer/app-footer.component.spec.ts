@@ -97,7 +97,11 @@ describe('AppFooterComponent', () => {
   });
 
   it('should show feedback footer link only when supportFeedback.enabled is true', async () => {
-    const original = structuredClone(environment.supportFeedback);
+    const original = {
+      ...environment.supportFeedback,
+      suggestion: { ...environment.supportFeedback.suggestion },
+      bugReport: { ...environment.supportFeedback.bugReport },
+    };
     (environment as { supportFeedback: typeof original }).supportFeedback = {
       ...original,
       enabled: true,
