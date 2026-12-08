@@ -50,7 +50,7 @@
     "themeSoberDesc": "Black and white only — no color accents",
     "themeSoberActive": "Light black and white theme enabled.",
     "themeLightLabel": "Light (Red)",
-    "themeLightDesc": "Light palette with red accents",
+    "themeLightDesc": "Light palette with red accents",
     "themeDarkRedLabel": "Dark (Red)",
     "themeDarkRedDesc": "Dark palette with red accents",
     "themeDarkRedActive": "Dark red theme enabled.",
@@ -106,6 +106,7 @@
     "footerLinksAriaLabel": "Help and privacy links",
     "infoMenuLabel": "Help, about, privacy and terms",
     "footerHelpLink": "Help",
+    "footerFeedbackLink": "Feedback",
     "footerPrivacyLink": "Privacy",
     "footerTermsLink": "Terms",
     "a11yReadIcons": "Enable reading",

@@ -50,7 +50,7 @@
     "themeSoberDesc": "Branco e preto, sem cores de destaque",
     "themeSoberActive": "Tema claro preto e branco ativado.",
     "themeLightLabel": "Claro (Vermelho)",
-    "themeLightDesc": "Visual claro com destaques em vermelho",
+    "themeLightDesc": "Visual claro com destaques em vermelho",
     "themeDarkRedLabel": "Escuro (Vermelho)",
     "themeDarkRedDesc": "Visual escuro com destaques em vermelho",
     "themeDarkRedActive": "Tema escuro vermelho ativado.",
@@ -106,6 +106,7 @@
     "footerLinksAriaLabel": "Links de ajuda e privacidade",
     "infoMenuLabel": "Ajuda, sobre nós, privacidade e termos",
     "footerHelpLink": "Ajuda",
+    "footerFeedbackLink": "Feedback",
     "footerPrivacyLink": "Privacidade",
     "footerTermsLink": "Termos",
     "a11yReadIcons": "Ativar leitura",

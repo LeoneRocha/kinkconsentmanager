@@ -4,8 +4,11 @@ import { environment } from '../../../environments/environment';
 import { APP_ROUTE_COMMANDS } from '../../core/routes';
 import { AuthService } from '../../core/services';
 import { SchemaTranslatePipe } from '../../shared/pipes';
-import { SHELL_FOOTER_COLUMNS, ShellFooterColumn } from '../shell-footer.config';
-import { isShellNavVisible } from '../shell-nav.config';
+import {
+  isShellFooterLinkVisible,
+  SHELL_FOOTER_COLUMNS,
+  ShellFooterColumn,
+} from '../shell-footer.config';
 
 @Component({
   selector: 'app-footer',
@@ -30,7 +33,7 @@ export class AppFooterComponent {
     const authenticated = this.isAuthenticated();
     return SHELL_FOOTER_COLUMNS.map((column) => ({
       ...column,
-      links: column.links.filter((link) => isShellNavVisible(link, authenticated)),
+      links: column.links.filter((link) => isShellFooterLinkVisible(link, authenticated)),
     })).filter((column) => column.links.length > 0);
   });
 }

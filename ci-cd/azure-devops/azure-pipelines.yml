@@ -88,6 +88,18 @@ variables:
     value: 'false'
   - name: kcmGoogleClientId
     value: ''
+  - name: kcmSupportFeedbackEnabled
+    value: 'false'
+  - name: kcmSupportFeedbackInvitePassword
+    value: ''
+  - name: kcmSupportFeedbackSuggestionEnabled
+    value: 'true'
+  - name: kcmSupportFeedbackSuggestionEmbedUrl
+    value: ''
+  - name: kcmSupportFeedbackBugReportEnabled
+    value: 'true'
+  - name: kcmSupportFeedbackBugReportEmbedUrl
+    value: ''
   - name: azureBackendWebAppName
     value: 'kinkconsentmanagerappapi'
   - name: azureBackendWebAppType
@@ -234,6 +246,12 @@ stages:
               BUILD_ID: '$(Build.BuildId)'
               KCM_GOOGLE_ENABLED: '$(kcmGoogleEnabled)'
               KCM_GOOGLE_CLIENT_ID: '$(kcmGoogleClientId)'
+              KCM_SUPPORT_FEEDBACK_ENABLED: '$(kcmSupportFeedbackEnabled)'
+              KCM_SUPPORT_FEEDBACK_INVITE_PASSWORD: '$(kcmSupportFeedbackInvitePassword)'
+              KCM_SUPPORT_FEEDBACK_SUGGESTION_ENABLED: '$(kcmSupportFeedbackSuggestionEnabled)'
+              KCM_SUPPORT_FEEDBACK_SUGGESTION_EMBED_URL: '$(kcmSupportFeedbackSuggestionEmbedUrl)'
+              KCM_SUPPORT_FEEDBACK_BUG_REPORT_ENABLED: '$(kcmSupportFeedbackBugReportEnabled)'
+              KCM_SUPPORT_FEEDBACK_BUG_REPORT_EMBED_URL: '$(kcmSupportFeedbackBugReportEmbedUrl)'
 
           - task: Npm@1
             displayName: 'Testes unitários e cobertura Jest (test:ci)'

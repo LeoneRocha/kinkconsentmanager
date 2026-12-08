@@ -49,6 +49,28 @@ export interface AppExternalIdentityConfig {
   };
 }
 
+/** Canal de feedback convidado (Tally embeds + gate por senha local). */
+export interface AppSupportFeedbackConfig {
+  /** Master switch: false esconde footer link e desativa a página. */
+  readonly enabled: boolean;
+  /**
+   * Senha de convite esperada (comparada no cliente).
+   * Vazia + enabled=true ⇒ gate nunca libera (fail-closed).
+   */
+  readonly invitePassword: string;
+  /** Formulário A — sugestão de melhoria. */
+  readonly suggestion: {
+    readonly enabled: boolean;
+    /** URL de embed Tally (Standard), ex.: https://tally.so/embed/xxxx?... */
+    readonly embedUrl: string;
+  };
+  /** Formulário B — reporte de erro. */
+  readonly bugReport: {
+    readonly enabled: boolean;
+    readonly embedUrl: string;
+  };
+}
+
 export interface AppEnvironment {
   readonly production: boolean;
   readonly appName: string;
@@ -66,6 +88,7 @@ export interface AppEnvironment {
   readonly uiMotion: AppUiMotionConfig;
   readonly authWait: AppAuthWaitConfig;
   readonly externalIdentity: AppExternalIdentityConfig;
+  readonly supportFeedback: AppSupportFeedbackConfig;
 }
 
 export const environment: AppEnvironment = {
@@ -104,5 +127,18 @@ export const environment: AppEnvironment = {
   externalIdentity: {
     google: { enabled: false, clientId: '' },
     microsoft: { enabled: true },
+  },
+  supportFeedback: {
+    enabled: false,
+    invitePassword: '',
+    // Dev: enabled=true + invitePassword preenchida para testar localmente.
+    suggestion: {
+      enabled: true,
+      embedUrl: '',
+    },
+    bugReport: {
+      enabled: true,
+      embedUrl: '',
+    },
   },
 };

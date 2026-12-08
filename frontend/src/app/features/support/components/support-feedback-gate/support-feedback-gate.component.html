@@ -1,0 +1,52 @@
+<section
+  class="support-gate"
+  data-testid="support-feedback-gate"
+  [attr.aria-label]="'supportFeedbackGateRegionLabel' | schemaTranslate: 'ui'"
+>
+  <form class="support-gate__form" (ngSubmit)="onSubmit()" novalidate>
+    <label
+      class="support-gate__label"
+      for="kcm-support-feedback-password"
+      [attr.title]="'supportFeedbackPasswordLabel' | schemaTranslate: 'ui'"
+    >
+      {{ 'supportFeedbackPasswordLabel' | schemaTranslate: 'ui' }}
+    </label>
+    <input
+      #passwordInput
+      id="kcm-support-feedback-password"
+      type="password"
+      class="support-gate__input"
+      autocomplete="off"
+      data-testid="support-feedback-password"
+      [ngModel]="password()"
+      (ngModelChange)="password.set($event)"
+      name="supportFeedbackPassword"
+      [placeholder]="'supportFeedbackPasswordPlaceholder' | schemaTranslate: 'ui'"
+      [attr.title]="'supportFeedbackPasswordLabel' | schemaTranslate: 'ui'"
+      [attr.aria-invalid]="showError()"
+      [attr.aria-describedby]="showError() ? 'kcm-support-feedback-unlock-error' : null"
+    />
+
+    @if (showError()) {
+      <p
+        id="kcm-support-feedback-unlock-error"
+        class="support-gate__error"
+        role="alert"
+        data-testid="support-feedback-unlock-error"
+        [attr.title]="'supportFeedbackUnlockError' | schemaTranslate: 'ui'"
+      >
+        {{ 'supportFeedbackUnlockError' | schemaTranslate: 'ui' }}
+      </p>
+    }
+
+    <button
+      type="submit"
+      class="support-gate__submit"
+      data-testid="support-feedback-unlock-btn"
+      [attr.aria-label]="'supportFeedbackUnlockCta' | schemaTranslate: 'ui'"
+      [attr.title]="'supportFeedbackUnlockCta' | schemaTranslate: 'ui'"
+    >
+      {{ 'supportFeedbackUnlockCta' | schemaTranslate: 'ui' }}
+    </button>
+  </form>
+</section>

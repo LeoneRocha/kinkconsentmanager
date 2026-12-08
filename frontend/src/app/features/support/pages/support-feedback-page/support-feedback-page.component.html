@@ -1,0 +1,134 @@
+@if (isFeatureEnabled()) {
+  <section
+    class="support-page"
+    data-testid="support-feedback-page"
+    [attr.aria-label]="'supportFeedbackTitle' | schemaTranslate: 'ui'"
+  >
+    <nav class="support-page__nav" [attr.aria-label]="'backToHome' | schemaTranslate: 'ui'">
+      <a
+        class="support-page__back-link"
+        data-testid="support-feedback-back-home"
+        [routerLink]="homeRoute"
+        [attr.title]="'backToHome' | schemaTranslate: 'ui'"
+      >
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+        <span>{{ 'backToHome' | schemaTranslate: 'ui' }}</span>
+      </a>
+    </nav>
+
+    <header class="support-page__header">
+      <span class="support-page__icon" aria-hidden="true">
+        <i class="fa-solid fa-comments"></i>
+      </span>
+      <div class="support-page__header-copy">
+        <h1 class="support-page__title" [attr.title]="'supportFeedbackTitle' | schemaTranslate: 'ui'">
+          {{ 'supportFeedbackTitle' | schemaTranslate: 'ui' }}
+        </h1>
+        <p
+          class="support-page__subtitle"
+          [attr.title]="'supportFeedbackSubtitle' | schemaTranslate: 'ui'"
+        >
+          {{ 'supportFeedbackSubtitle' | schemaTranslate: 'ui' }}
+        </p>
+      </div>
+      @if (isUnlocked()) {
+        <button
+          type="button"
+          class="support-page__lock-btn"
+          data-testid="support-feedback-lock-btn"
+          [attr.aria-label]="'supportFeedbackLockCta' | schemaTranslate: 'ui'"
+          [attr.title]="'supportFeedbackLockCta' | schemaTranslate: 'ui'"
+          (click)="lockAgain()"
+        >
+          {{ 'supportFeedbackLockCta' | schemaTranslate: 'ui' }}
+        </button>
+      }
+    </header>
+
+    @if (!isUnlocked()) {
+      <app-support-feedback-gate />
+    } @else {
+      <aside
+        class="support-page__notice support-page__notice--warning"
+        data-testid="support-feedback-print-privacy"
+        [attr.title]="'supportFeedbackPrintPrivacyTitle' | schemaTranslate: 'ui'"
+      >
+        <h2
+          class="support-page__notice-title"
+          [attr.title]="'supportFeedbackPrintPrivacyTitle' | schemaTranslate: 'ui'"
+        >
+          {{ 'supportFeedbackPrintPrivacyTitle' | schemaTranslate: 'ui' }}
+        </h2>
+        <p
+          class="support-page__notice-body"
+          [attr.title]="'supportFeedbackPrintPrivacyBody' | schemaTranslate: 'ui'"
+        >
+          {{ 'supportFeedbackPrintPrivacyBody' | schemaTranslate: 'ui' }}
+        </p>
+      </aside>
+
+      @if (showTabs()) {
+        <div
+          class="support-page__tabs"
+          role="tablist"
+          [attr.aria-label]="'supportFeedbackTitle' | schemaTranslate: 'ui'"
+        >
+          @for (form of activeForms(); track form.id) {
+            <button
+              type="button"
+              class="support-page__tab"
+              role="tab"
+              [attr.data-testid]="form.tabTestId"
+              [class.support-page__tab--active]="selectedForm()?.id === form.id"
+              [attr.aria-selected]="selectedForm()?.id === form.id"
+              [attr.title]="form.labelKey | schemaTranslate: 'ui'"
+              [attr.aria-label]="form.labelKey | schemaTranslate: 'ui'"
+              (click)="selectTab(form.id)"
+            >
+              {{ form.labelKey | schemaTranslate: 'ui' }}
+            </button>
+          }
+        </div>
+      }
+
+      @if (selectedForm(); as form) {
+        <app-support-tally-embed [embedUrl]="form.embedUrl" [testId]="form.embedTestId" />
+      } @else {
+        <p
+          class="support-page__unavailable"
+          data-testid="support-feedback-unavailable"
+          [attr.title]="'supportFeedbackUnavailable' | schemaTranslate: 'ui'"
+        >
+          {{ 'supportFeedbackUnavailable' | schemaTranslate: 'ui' }}
+        </p>
+      }
+
+      <aside
+        class="support-page__notice"
+        data-testid="support-feedback-privacy-contact"
+        [attr.title]="'supportFeedbackPrivacyContactTitle' | schemaTranslate: 'ui'"
+      >
+        <h2
+          class="support-page__notice-title"
+          [attr.title]="'supportFeedbackPrivacyContactTitle' | schemaTranslate: 'ui'"
+        >
+          {{ 'supportFeedbackPrivacyContactTitle' | schemaTranslate: 'ui' }}
+        </h2>
+        <p class="support-page__notice-body">
+          <span [attr.title]="'supportFeedbackPrivacyContactBody' | schemaTranslate: 'ui'">
+            {{ 'supportFeedbackPrivacyContactBody' | schemaTranslate: 'ui' }}
+          </span>
+          <a
+            class="support-page__mail"
+            [href]="supportMailto"
+            data-testid="support-feedback-privacy-email"
+            [attr.title]="supportEmail"
+            [attr.aria-label]="supportEmail"
+          >
+            {{ supportEmail }}
+          </a>
+        </p>
+      </aside>
+    }
+  </section>
+}

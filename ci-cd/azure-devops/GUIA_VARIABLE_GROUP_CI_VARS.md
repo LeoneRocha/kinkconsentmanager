@@ -78,6 +78,12 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `AZURE_WEBAPP_URL` | *(fallback para `azureWebAppUrl`)* | Não *(Opcional)* | Variável de ambiente lida prioritariamente no script de smoke test (`${AZURE_WEBAPP_URL:-$(azureWebAppUrl)}`) |
 | `kcmGoogleEnabled` | `'false'` | Opcional *(Sim para login Google)* | Flag explícita (`'true'`/`'false'`) injetada como `KCM_GOOGLE_ENABLED` em `npm run build:prod`. Mesmo com `kcmGoogleClientId` preenchido, mantém o botão e o fluxo Google ocultos quando `'false'`. |
 | `kcmGoogleClientId` | `''` *(vazio)* | Opcional *(Sim para login Google)* | Client ID OAuth Web do Google injetado como `KCM_GOOGLE_CLIENT_ID` no `npm run build:prod` e nos `--build-arg` Docker. Público (não marcar como Secret); vazio mantém o botão oculto. Deve coincidir com `Authentication__ExternalIdentity__Providers__Google__ClientIds__0` no App Service da API. |
+| `kcmSupportFeedbackEnabled` | `'false'` | Opcional *(Sim para `/support/feedback`)* | Flag (`'true'`/`'false'`) → `KCM_SUPPORT_FEEDBACK_ENABLED`. Controla link no footer e a página de feedback. |
+| `kcmSupportFeedbackInvitePassword` | `''` | Opcional *(Sim para liberar convidados)* | **Secret** recomendado → `KCM_SUPPORT_FEEDBACK_INVITE_PASSWORD`. Senha de convite comparada no frontend (semi-secreta no bundle). |
+| `kcmSupportFeedbackSuggestionEnabled` | `'true'` | Não *(Opcional)* | → `KCM_SUPPORT_FEEDBACK_SUGGESTION_ENABLED` |
+| `kcmSupportFeedbackSuggestionEmbedUrl` | `''` | Opcional *(Sim com feature on)* | → `KCM_SUPPORT_FEEDBACK_SUGGESTION_EMBED_URL` (URL Standard embed Tally `https://tally.so/embed/...`) |
+| `kcmSupportFeedbackBugReportEnabled` | `'true'` | Não *(Opcional)* | → `KCM_SUPPORT_FEEDBACK_BUG_REPORT_ENABLED` |
+| `kcmSupportFeedbackBugReportEmbedUrl` | `''` | Opcional *(Sim com feature on)* | → `KCM_SUPPORT_FEEDBACK_BUG_REPORT_EMBED_URL` |
 
 ### 3.3.1 Azure Static Web App Frontend (`CD_Deploy_Azure_Static_Web_App`)
 

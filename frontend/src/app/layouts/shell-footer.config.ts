@@ -1,5 +1,6 @@
+import { environment } from '../../environments/environment';
 import { APP_ROUTE_COMMANDS } from '../core/routes';
-import { ShellNavAuthVisibility, ShellNavItem } from './shell-nav.config';
+import { isShellNavVisible, ShellNavAuthVisibility, ShellNavItem } from './shell-nav.config';
 
 /**
  * Footer column definition — append columns/links here for maintenance.
@@ -71,6 +72,12 @@ export const SHELL_FOOTER_COLUMNS: readonly ShellFooterColumn[] = [
         route: APP_ROUTE_COMMANDS.help,
         testId: 'footer-help-link',
       },
+      {
+        id: 'feedback',
+        labelKey: 'footerFeedbackLink',
+        route: APP_ROUTE_COMMANDS.supportFeedback,
+        testId: 'footer-feedback-link',
+      },
     ],
   },
   {
@@ -92,3 +99,14 @@ export const SHELL_FOOTER_COLUMNS: readonly ShellFooterColumn[] = [
     ],
   },
 ];
+
+/** Visibilidade de link do footer (auth + feature flags). */
+export function isShellFooterLinkVisible(
+  item: ShellNavItem,
+  isAuthenticated: boolean,
+): boolean {
+  if (item.id === 'feedback' && environment.supportFeedback.enabled !== true) {
+    return false;
+  }
+  return isShellNavVisible(item, isAuthenticated);
+}

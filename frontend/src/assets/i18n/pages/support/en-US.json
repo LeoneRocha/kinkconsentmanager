@@ -1,0 +1,21 @@
+{
+  "ui": {
+    "supportFeedbackTitle": "Suggestions and reports",
+    "supportFeedbackSubtitle": "Invite-only channel. No account required: enter the invite password to unlock the forms. Submissions go to the team’s Notion triage — they are not stored in your checklist.",
+    "supportFeedbackPasswordLabel": "Invite password",
+    "supportFeedbackPasswordPlaceholder": "Enter the password",
+    "supportFeedbackUnlockCta": "Unlock access",
+    "supportFeedbackUnlockError": "Could not unlock access.",
+    "supportFeedbackLockCta": "Lock again",
+    "supportFeedbackTabSuggestion": "Suggest an improvement",
+    "supportFeedbackTabBug": "Report a bug",
+    "supportFeedbackUnavailable": "Forms are unavailable right now.",
+    "supportFeedbackOpenInNewTab": "Open form in a new tab",
+    "supportFeedbackEmbedTitle": "Tally form",
+    "supportFeedbackPrintPrivacyTitle": "Before sending screenshots",
+    "supportFeedbackPrintPrivacyBody": "If you attach screenshots, hide or avoid real names, faces, personal emails, ID numbers, and any identifiable data. Prefer crops that show only the product UI.",
+    "supportFeedbackPrivacyContactTitle": "Privacy and data protection",
+    "supportFeedbackPrivacyContactBody": "For privacy or personal-data requests, email",
+    "supportFeedbackGateRegionLabel": "Invite password unlock"
+  }
+}

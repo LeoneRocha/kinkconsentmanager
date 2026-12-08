@@ -1,0 +1,181 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.support-page {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 0.5rem 0 2rem;
+
+  &__nav {
+    display: flex;
+    align-items: center;
+  }
+
+  &__back-link {
+    @include m.touch-target;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 9999px;
+    border: 1px solid v.$border-strong;
+    background-color: v.$surface-card;
+    color: v.$text-primary;
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 700;
+
+    &:hover {
+      background-color: v.$accent-soft;
+      border-color: v.$accent-primary;
+      color: v.$accent-text;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring;
+    }
+  }
+
+  &__header {
+    @include m.card-surface;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.25rem 1.4rem;
+    background-color: v.$surface-card;
+  }
+
+  &__icon {
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: v.$radius-md;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background-color: v.$accent-soft;
+    color: v.$accent-text;
+    border: 1px solid v.$border-color;
+    font-size: 1.2rem;
+  }
+
+  &__header-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: v.$text-primary;
+  }
+
+  &__subtitle {
+    margin: 0.45rem 0 0;
+    color: v.$text-secondary;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  &__lock-btn {
+    @include m.touch-target;
+    flex-shrink: 0;
+    border-radius: v.$radius-sm;
+    border: 1px solid v.$border-strong;
+    background: transparent;
+    color: v.$text-primary;
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    padding: 0.45rem 0.75rem;
+    cursor: pointer;
+
+    &:hover {
+      background-color: v.$accent-soft;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring;
+    }
+  }
+
+  &__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  &__tab {
+    @include m.touch-target;
+    border-radius: v.$radius-sm;
+    border: 1px solid v.$border-strong;
+    background: v.$surface-card;
+    color: v.$text-primary;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    padding: 0.55rem 0.9rem;
+    cursor: pointer;
+
+    &--active {
+      border-color: v.$accent-primary;
+      background-color: v.$accent-soft;
+      color: v.$accent-text;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring;
+    }
+  }
+
+  &__notice {
+    @include m.card-surface;
+    padding: 1rem 1.15rem;
+    background-color: v.$surface-card;
+    border: 1px solid v.$border-color;
+
+    &--warning {
+      border-color: v.$scale-soft-limit;
+      background-color: color-mix(in srgb, v.$scale-soft-limit 12%, v.$surface-card);
+    }
+  }
+
+  &__notice-title {
+    margin: 0 0 0.4rem;
+    font-size: 1rem;
+    font-weight: 800;
+    color: v.$text-primary;
+  }
+
+  &__notice-body {
+    margin: 0;
+    color: v.$text-secondary;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  &__mail {
+    margin-left: 0.35rem;
+    font-weight: 700;
+    color: v.$accent-text;
+    word-break: break-all;
+
+    &:focus-visible {
+      @include m.focus-ring;
+    }
+  }
+
+  &__unavailable {
+    @include m.card-surface;
+    margin: 0;
+    padding: 1rem 1.15rem;
+    background-color: v.$surface-card;
+    color: v.$text-secondary;
+    font-weight: 600;
+  }
+}

@@ -1,0 +1,23 @@
+@if (safeUrl(); as url) {
+  <div class="support-tally" [attr.data-testid]="testId()">
+    <iframe
+      class="support-tally__frame"
+      [src]="url"
+      loading="lazy"
+      [attr.title]="'supportFeedbackEmbedTitle' | schemaTranslate: 'ui'"
+      [attr.aria-label]="'supportFeedbackEmbedTitle' | schemaTranslate: 'ui'"
+      allow="clipboard-write"
+    ></iframe>
+    <a
+      class="support-tally__fallback"
+      [href]="allowedUrl()!"
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid="support-feedback-open-new-tab"
+      [attr.title]="'supportFeedbackOpenInNewTab' | schemaTranslate: 'ui'"
+      [attr.aria-label]="'supportFeedbackOpenInNewTab' | schemaTranslate: 'ui'"
+    >
+      {{ 'supportFeedbackOpenInNewTab' | schemaTranslate: 'ui' }}
+    </a>
+  </div>
+}

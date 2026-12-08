@@ -50,7 +50,7 @@
     "themeSoberDesc": "Solo blanco y negro, sin acentos de color",
     "themeSoberActive": "Tema claro negro y blanco activado.",
     "themeLightLabel": "Claro (Rojo)",
-    "themeLightDesc": "Estilo claro con acentos en rojo",
+    "themeLightDesc": "Estilo claro con acentos en rojo",
     "themeDarkRedLabel": "Oscuro (Rojo)",
     "themeDarkRedDesc": "Estilo oscuro con acentos en rojo",
     "themeDarkRedActive": "Tema oscuro rojo activado.",
@@ -106,6 +106,7 @@
     "footerLinksAriaLabel": "Enlaces de ayuda y privacidad",
     "infoMenuLabel": "Ayuda, sobre nosotros, privacidad y términos",
     "footerHelpLink": "Ayuda",
+    "footerFeedbackLink": "Feedback",
     "footerPrivacyLink": "Privacidad",
     "footerTermsLink": "Términos",
     "a11yReadIcons": "Activar lectura",

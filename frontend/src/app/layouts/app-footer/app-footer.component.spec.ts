@@ -23,6 +23,7 @@ describe('AppFooterComponent', () => {
         footerLinksAriaLabel: 'Links de ajuda e privacidade',
         footerAboutLink: 'Sobre nós',
         footerHelpLink: 'Ajuda',
+        footerFeedbackLink: 'Feedback',
         footerPrivacyLink: 'Privacidade',
         footerTermsLink: 'Termos',
         footerCopyright: 'Todos os direitos reservados.',
@@ -86,12 +87,34 @@ describe('AppFooterComponent', () => {
         ?.querySelector<HTMLAnchorElement>('[data-testid="footer-nav-signup"]')
         ?.getAttribute('href'),
     ).toBe('/sign_up');
+    expect(footer?.querySelector('[data-testid="footer-feedback-link"]')).toBeNull();
     expect(footer?.textContent).toContain(String(new Date().getFullYear()));
     expect(footer?.textContent).toContain(environment.appName);
     expect(footer?.textContent).toContain('Todos os direitos reservados.');
     expect(footer?.textContent).toContain(
       `Versão ${environment.version} (build ${environment.buildDate})`,
     );
+  });
+
+  it('should show feedback footer link only when supportFeedback.enabled is true', async () => {
+    const original = structuredClone(environment.supportFeedback);
+    (environment as { supportFeedback: typeof original }).supportFeedback = {
+      ...original,
+      enabled: true,
+    };
+
+    const fixture = TestBed.createComponent(AppFooterComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      '[data-testid="footer-feedback-link"]',
+    );
+    expect(link).not.toBeNull();
+    expect(link?.getAttribute('href')).toBe('/support/feedback');
+    expect(link?.textContent).toContain('Feedback');
+
+    (environment as { supportFeedback: typeof original }).supportFeedback = original;
   });
 
   it('should allow custom inputs for appName, appVersion, buildDate, and currentYear', async () => {

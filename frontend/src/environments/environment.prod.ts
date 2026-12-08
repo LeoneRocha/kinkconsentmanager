@@ -19,6 +19,19 @@ export interface AppAuthWaitConfig {
   readonly passwordRecoveryCooldownSeconds: number;
 }
 
+export interface AppSupportFeedbackConfig {
+  readonly enabled: boolean;
+  readonly invitePassword: string;
+  readonly suggestion: {
+    readonly enabled: boolean;
+    readonly embedUrl: string;
+  };
+  readonly bugReport: {
+    readonly enabled: boolean;
+    readonly embedUrl: string;
+  };
+}
+
 export const environment = {
   production: true,
   appName: 'Kink Consent Manager',
@@ -55,5 +68,11 @@ export const environment = {
   externalIdentity: {
     google: { enabled: false, clientId: '' },
     microsoft: { enabled: false },
+  },
+  supportFeedback: {
+    enabled: false,
+    invitePassword: '',
+    suggestion: { enabled: true, embedUrl: '' },
+    bugReport: { enabled: true, embedUrl: '' },
   },
 };

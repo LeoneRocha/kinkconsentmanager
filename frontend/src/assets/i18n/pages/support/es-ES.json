@@ -1,0 +1,21 @@
+{
+  "ui": {
+    "supportFeedbackTitle": "Sugerencias e informes",
+    "supportFeedbackSubtitle": "Canal exclusivo para invitados. No hace falta tener cuenta: escribe la contraseña de invitación para liberar los formularios. Las respuestas van a la triaje del equipo en Notion — no se guardan en tu checklist.",
+    "supportFeedbackPasswordLabel": "Contraseña de invitación",
+    "supportFeedbackPasswordPlaceholder": "Escribe la contraseña",
+    "supportFeedbackUnlockCta": "Liberar acceso",
+    "supportFeedbackUnlockError": "No se pudo liberar el acceso.",
+    "supportFeedbackLockCta": "Bloquear de nuevo",
+    "supportFeedbackTabSuggestion": "Sugerir mejora",
+    "supportFeedbackTabBug": "Reportar error",
+    "supportFeedbackUnavailable": "Formularios no disponibles por ahora.",
+    "supportFeedbackOpenInNewTab": "Abrir formulario en una pestaña nueva",
+    "supportFeedbackEmbedTitle": "Formulario Tally",
+    "supportFeedbackPrintPrivacyTitle": "Antes de enviar capturas de pantalla",
+    "supportFeedbackPrintPrivacyBody": "Si adjuntas capturas, oculta o evita nombres reales, rostros, correos personales, números de documento y cualquier dato identificable. Prefiere recortes solo de la interfaz del producto.",
+    "supportFeedbackPrivacyContactTitle": "Privacidad y protección de datos",
+    "supportFeedbackPrivacyContactBody": "Para solicitudes de privacidad o datos personales, escribe a",
+    "supportFeedbackGateRegionLabel": "Desbloqueo con contraseña de invitación"
+  }
+}

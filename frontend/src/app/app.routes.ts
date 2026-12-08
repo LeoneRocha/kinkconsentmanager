@@ -66,6 +66,13 @@ export const routes: Routes = [
     loadChildren: () => import('./features/info/pages/help-page').then((m) => m.HELP_PAGE_ROUTES),
   },
   {
+    path: APP_ROUTE_SEGMENTS.supportFeedback,
+    loadChildren: () =>
+      import('./features/support/pages/support-feedback-page').then(
+        (m) => m.SUPPORT_FEEDBACK_PAGE_ROUTES,
+      ),
+  },
+  {
     path: APP_ROUTE_SEGMENTS.privacy,
     loadChildren: () =>
       import('./features/info/pages/privacy-page').then((m) => m.PRIVACY_PAGE_ROUTES),

@@ -1,0 +1,21 @@
+{
+  "ui": {
+    "supportFeedbackTitle": "Sugestões e reportes",
+    "supportFeedbackSubtitle": "Canal exclusivo para convidados. Não é necessário ter conta: digite a senha de convite para liberar os formulários. As respostas vão para a triagem da equipe no Notion — não ficam no seu checklist.",
+    "supportFeedbackPasswordLabel": "Senha de convite",
+    "supportFeedbackPasswordPlaceholder": "Digite a senha",
+    "supportFeedbackUnlockCta": "Liberar acesso",
+    "supportFeedbackUnlockError": "Não foi possível liberar o acesso.",
+    "supportFeedbackLockCta": "Bloquear novamente",
+    "supportFeedbackTabSuggestion": "Sugestão de melhoria",
+    "supportFeedbackTabBug": "Reportar erro",
+    "supportFeedbackUnavailable": "Formulários indisponíveis no momento.",
+    "supportFeedbackOpenInNewTab": "Abrir formulário em nova aba",
+    "supportFeedbackEmbedTitle": "Formulário Tally",
+    "supportFeedbackPrintPrivacyTitle": "Antes de enviar capturas de tela",
+    "supportFeedbackPrintPrivacyBody": "Se anexar prints, oculte ou evite nomes reais, rostos, e-mails pessoais, números de documento e qualquer dado identificável. Prefira recortes só da interface do produto.",
+    "supportFeedbackPrivacyContactTitle": "Privacidade e LGPD",
+    "supportFeedbackPrivacyContactBody": "Para pedidos relacionados a privacidade ou dados pessoais, escreva para",
+    "supportFeedbackGateRegionLabel": "Liberação por senha de convite"
+  }
+}

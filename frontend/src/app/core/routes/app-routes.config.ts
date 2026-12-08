@@ -22,6 +22,7 @@ export const APP_ROUTE_SEGMENTS = {
   help: 'help',
   privacy: 'privacy',
   terms: 'terms',
+  supportFeedback: 'support/feedback',
 } as const;
 
 export const APP_ROUTE_URLS = {
@@ -43,6 +44,7 @@ export const APP_ROUTE_URLS = {
   help: `/${APP_ROUTE_SEGMENTS.help}`,
   privacy: `/${APP_ROUTE_SEGMENTS.privacy}`,
   terms: `/${APP_ROUTE_SEGMENTS.terms}`,
+  supportFeedback: `/${APP_ROUTE_SEGMENTS.supportFeedback}`,
 } as const;
 
 export const APP_ROUTE_COMMANDS = {
@@ -70,6 +72,7 @@ export const APP_ROUTE_COMMANDS = {
   help: [APP_ROUTE_URLS.help] as readonly string[],
   privacy: [APP_ROUTE_URLS.privacy] as readonly string[],
   terms: [APP_ROUTE_URLS.terms] as readonly string[],
+  supportFeedback: [APP_ROUTE_URLS.supportFeedback] as readonly string[],
 } as const;
 
 export const APP_ROUTE_TITLES = {
@@ -90,4 +93,5 @@ export const APP_ROUTE_TITLES = {
   help: 'Ajuda — Kink Consent Manager',
   privacy: 'Política de Privacidade — Kink Consent Manager',
   terms: 'Termos de Uso — Kink Consent Manager',
+  supportFeedback: 'Sugestões e reportes — Kink Consent Manager',
 } as const;

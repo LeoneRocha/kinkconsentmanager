@@ -6,6 +6,14 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## 0.0.3 Suporte: Sugestões e reportes (Tally + Notion) — frontend (`2026-12-07`)
+
+- **Página** `/support/feedback` com gate por senha de convite (`environment.supportFeedback`), embeds Tally só após unlock e sync operacional via Notion.
+- **Config:** `enabled`, `invitePassword`, `suggestion`/`bugReport` (`enabled` + `embedUrl`); inject de build `KCM_SUPPORT_FEEDBACK_*`; link no footer só com feature on; CSP `frame-src` inclui `tally.so`.
+- **Docs:** [LEVANTAMENTO](./Features/SuporteFeedbackTallyNotion/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [PLANO](./Features/SuporteFeedbackTallyNotion/PLANO_IMPLEMENTACAO.md).
+
+---
+
 ## 0.0.2 Landing e login minimalistas — Entrar único + Google genérico (`2026-12-07`)
 
 - **CTA único “Entrar”:** header e footer deixam de exibir “Criar conta”; o hero da landing usa “Entrar” apontando para `/signin` (mesmo fluxo do botão do topo). Cadastro permanece acessível via “Não tem cadastro? Clique aqui” na tela de login e via login social (conta criada sob demanda).
