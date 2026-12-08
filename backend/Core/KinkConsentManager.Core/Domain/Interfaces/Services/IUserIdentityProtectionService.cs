@@ -69,7 +69,7 @@ public interface IUserIdentityProtectionService
     /// </summary>
     /// <param name="user">Entidade do usuário.</param>
     /// <param name="email">Value Object de e-mail validado.</param>
-    /// <returns><see langword="true"/> quando os campos foram preenchidos.</returns>
+    /// <returns><see langword="true"/> quando algum campo foi atualizado (novo backfill ou atualização de versão do pepper); <see langword="false"/> se já estava atualizado.</returns>
     bool ApplyEmailPepper(UserKink user, Email email);
 
     /// <summary>

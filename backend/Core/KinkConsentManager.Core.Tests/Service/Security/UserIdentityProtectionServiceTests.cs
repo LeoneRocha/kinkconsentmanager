@@ -160,26 +160,38 @@ public sealed class UserIdentityProtectionServiceTests
     }
 
     [Test]
-    public void ApplyEmailPepperAndHashes_ShouldPopulatePepperedFieldsAndSupportRotation()
+    public void ApplyEmailPepperAndHashes_ShouldPopulatePepperedFieldsBeIdempotentAndSupportRotation()
     {
         var email = new Email("Alex.Silva@Example.com");
         var user = new UserKink();
         user.SetEmail(email);
 
-        var applied = _sutV1.ApplyEmailPepper(user, email);
+        var appliedV1 = _sutV1.ApplyEmailPepper(user, email);
+        var hashV1 = user.EmailHashPeppered;
+        var reappliedSameV1 = _sutV1.ApplyEmailPepper(user, email);
 
         using (Assert.EnterMultipleScope())
         {
-            applied.Should().BeTrue();
+            appliedV1.Should().BeTrue();
+            reappliedSameV1.Should().BeFalse();
             user.EmailHash.Should().Be(_sutV1.ComputeLegacyEmailHash(email));
-            user.EmailHashPeppered.Should().HaveLength(64);
+            hashV1.Should().HaveLength(64);
             user.EmailHashPepperedVersion.Should().Be(1);
             user.EmailHashMigrationStatus.Should().Be(1);
         }
 
         var rotatedHashes = _sutV2.ComputePepperedEmailHashes(new Email("alex.silva@example.com"));
         rotatedHashes.Should().HaveCount(2);
-        rotatedHashes.Should().Contain(user.EmailHashPeppered!);
+        rotatedHashes.Should().Contain(hashV1!);
+
+        var upgradedToV2 = _sutV2.ApplyEmailPepper(user, email);
+        using (Assert.EnterMultipleScope())
+        {
+            upgradedToV2.Should().BeTrue();
+            user.EmailHashPepperedVersion.Should().Be(2);
+            user.EmailHashPeppered.Should().NotBe(hashV1);
+            user.EmailHashMigrationStatus.Should().Be(1);
+        }
     }
 
     [TestCase("alex@example.com", true)]

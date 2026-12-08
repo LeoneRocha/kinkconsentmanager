@@ -128,10 +128,13 @@ public sealed class UserIdentityProtectionService : IUserIdentityProtectionServi
         ArgumentNullException.ThrowIfNull(email);
 
         var (hash, version) = ComputeCurrentPepperedEmailHash(email);
+        var changed = !string.Equals(user.EmailHashPeppered, hash, StringComparison.Ordinal)
+                      || user.EmailHashPepperedVersion != version
+                      || user.EmailHashMigrationStatus != 1;
         user.EmailHashPeppered = hash;
         user.EmailHashPepperedVersion = version;
         user.EmailHashMigrationStatus = 1;
-        return true;
+        return changed;
     }
 
     /// <inheritdoc />

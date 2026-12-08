@@ -205,6 +205,7 @@ public sealed partial class AuthenticationService
             user.PasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword(request.NewPassword);
             user.TemporaryPasswordHash = null;
             user.TemporaryPasswordExpiresAtUtc = null;
+            _identityProtection.ApplyEmailPepper(user, new Email(plainEmail));
             user.UpdateTimestamp();
 
             await _userKinkRepository.UpdateAsync(user, cancellationToken);
@@ -292,7 +293,7 @@ public sealed partial class AuthenticationService
 
         try
         {
-            _ = new Email(candidate);
+            var email = new Email(candidate);
 
             var needsNewToken = string.IsNullOrEmpty(user.ActivationTokenHash)
                 || user.ActivationTokenExpiresAtUtc is null
@@ -301,6 +302,11 @@ public sealed partial class AuthenticationService
             if (needsNewToken)
             {
                 await IssueAndDispatchActivationAsync(user, candidate, cancellationToken);
+            }
+            else if (_identityProtection.ApplyEmailPepper(user, email))
+            {
+                user.UpdateTimestamp();
+                await _userKinkRepository.UpdateAsync(user, cancellationToken);
             }
         }
         catch (OperationCanceledException)
@@ -319,6 +325,7 @@ public sealed partial class AuthenticationService
         CancellationToken cancellationToken)
     {
         var rawToken = ApplyNewActivationToken(user);
+        _identityProtection.ApplyEmailPepper(user, new Email(plainEmail));
         await _userKinkRepository.UpdateAsync(user, cancellationToken);
         await DispatchActivationEmailAsync(plainEmail, user.Login, rawToken, cancellationToken);
     }
@@ -341,6 +348,7 @@ public sealed partial class AuthenticationService
         // A senha definitiva (PasswordHash) permanece intacta até o reset confirmado (RN-AE-10/11).
         user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword(temporaryPassword);
         user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(minutes);
+        _identityProtection.ApplyEmailPepper(user, new Email(plainEmail));
         user.UpdateTimestamp();
         await _userKinkRepository.UpdateAsync(user, cancellationToken);
 

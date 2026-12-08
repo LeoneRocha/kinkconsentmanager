@@ -26,20 +26,6 @@ public interface IUserKinkRepository : IGenericRepository<UserKink>
         string legacyEmailHash,
         CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Atualiza <c>EmailHashPeppered</c>, <c>EmailHashPepperedVersion</c> e <c>EmailHashMigrationStatus</c>
-    /// no banco quando <c>EmailHashPeppered</c> ainda está nulo (backfill preguiçoso).
-    /// </summary>
-    /// <param name="userKinkId">Identificador do usuário.</param>
-    /// <param name="pepperedHash">Hash HMAC com pepper calculado.</param>
-    /// <param name="version">Versão do pepper utilizada.</param>
-    /// <param name="cancellationToken">Token de cancelamento.</param>
-    Task UpdateEmailPepperAsync(
-        long userKinkId,
-        string pepperedHash,
-        short version,
-        CancellationToken cancellationToken = default);
-
     /// <summary>Verifica se já existe usuário com algum dos índices cegos de login informados.</summary>
     /// <param name="blindIndexes">Índices cegos HMAC pré-calculados.</param>
     /// <param name="cancellationToken">Token de cancelamento.</param>

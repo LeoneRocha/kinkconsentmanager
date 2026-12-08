@@ -206,7 +206,19 @@ public sealed partial class AuthenticationService : IAuthenticationService
             }
 
             var utcNow = DateTime.UtcNow;
+            var trimmedIdentifier = request.LoginOrEmail.Trim();
+            var validatedEmail = trimmedIdentifier.Contains('@')
+                && _identityProtection.TryParseEmail(trimmedIdentifier, out var parsedEmail)
+                ? parsedEmail
+                : null;
+
             user.LastLoginAt = utcNow;
+            if (validatedEmail is not null)
+            {
+                _identityProtection.ApplyEmailPepper(user, validatedEmail);
+            }
+
+            user.UpdateTimestamp();
             await _userKinkRepository.UpdateAsync(user, cancellationToken);
 
             var (rawRefreshToken, refreshTokenHash) = _jwtTokenService.GenerateSecureRefreshToken();
@@ -491,11 +503,6 @@ public sealed partial class AuthenticationService : IAuthenticationService
         var legacyHash = _identityProtection.ComputeLegacyEmailHash(email);
         var user = await _userKinkRepository.GetByEmailHashesAsync(pepperedHashes, legacyHash, cancellationToken);
 
-        if (user is not null && user.EmailHashPeppered is null)
-        {
-            await BackfillEmailPepperAsync(user, email, cancellationToken);
-        }
-
         return _identityProtection.HydrateLogin(user);
     }
 
@@ -520,21 +527,6 @@ public sealed partial class AuthenticationService : IAuthenticationService
         }
 
         return await FindUserByLoginAsync(trimmed, cancellationToken);
-    }
-
-    private async Task BackfillEmailPepperAsync(UserKink user, Email email, CancellationToken cancellationToken)
-    {
-        _identityProtection.ApplyEmailPepper(user, email);
-        if (string.IsNullOrWhiteSpace(user.EmailHashPeppered) || !user.EmailHashPepperedVersion.HasValue)
-        {
-            return;
-        }
-
-        await _userKinkRepository.UpdateEmailPepperAsync(
-            user.Id,
-            user.EmailHashPeppered,
-            user.EmailHashPepperedVersion.Value,
-            cancellationToken);
     }
 
     private bool VerifyPassword(string password, string hash)

@@ -1330,6 +1330,131 @@ public sealed class AuthenticationServiceTests
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
             Times.Never);
 
+    [Test]
+    public async Task LoginAsync_WhenLegacyUserAuthenticatesByEmail_ShouldUpdateEmailPepperAndVersion()
+    {
+        var user = CreateActiveUser(id: 61, login: "Legacy_User", email: "legacy@example.com", password: "Strong@Password1");
+        user.EmailHashPeppered = null;
+        user.EmailHashPepperedVersion = null;
+        user.EmailHashMigrationStatus = 0;
+
+        SetupGetByEmail("legacy@example.com", user);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _refreshTokenRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkRefreshToken>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkRefreshToken t, CancellationToken _) => t);
+
+        var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "  LEGACY@example.com ", Password = "Strong@Password1" });
+
+        var (expectedHash, expectedVersion) = _identityProtection.ComputeCurrentPepperedEmailHash(new Email("legacy@example.com"));
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            user.EmailHashPeppered.Should().Be(expectedHash);
+            user.EmailHashPepperedVersion.Should().Be(expectedVersion);
+            user.EmailHashMigrationStatus.Should().Be(1);
+        }
+        _userRepositoryMock.Verify(r => r.UpdateAsync(user, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task LoginAsync_WhenLegacyUserProvidesWrongPassword_ShouldNotUpdateEmailPepper()
+    {
+        var user = CreateActiveUser(id: 62, login: "Legacy_User", email: "legacy@example.com", password: "Strong@Password1");
+        user.EmailHashPeppered = null;
+        user.EmailHashPepperedVersion = null;
+        user.EmailHashMigrationStatus = 0;
+
+        SetupGetByEmail("legacy@example.com", user);
+
+        var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "legacy@example.com", Password = "Wrong@Password1" });
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(401);
+            user.EmailHashPeppered.Should().BeNull();
+            user.EmailHashPepperedVersion.Should().BeNull();
+            user.EmailHashMigrationStatus.Should().Be(0);
+        }
+        _userRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task ForgotPasswordAsync_WhenLegacyActiveUserRequestsRecovery_ShouldUpdateEmailPepperAndVersion()
+    {
+        var user = CreateActiveUser(id: 63, login: "Legacy_User", email: "legacy@example.com", password: "Strong@Password1");
+        user.EmailHashPeppered = null;
+        user.EmailHashPepperedVersion = null;
+        user.EmailHashMigrationStatus = 0;
+
+        SetupGetByEmail("legacy@example.com", user);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.ForgotPasswordAsync(new ForgotPasswordRequestDto("legacy@example.com"));
+
+        var (expectedHash, expectedVersion) = _identityProtection.ComputeCurrentPepperedEmailHash(new Email("legacy@example.com"));
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            user.EmailHashPeppered.Should().Be(expectedHash);
+            user.EmailHashPepperedVersion.Should().Be(expectedVersion);
+            user.EmailHashMigrationStatus.Should().Be(1);
+        }
+        _userRepositoryMock.Verify(r => r.UpdateAsync(user, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task ResetPasswordWithTemporaryAsync_WhenLegacyUserCompletesReset_ShouldUpdateEmailPepperAndVersion()
+    {
+        var user = CreateActiveUser(id: 64, login: "Legacy_User", email: "legacy@example.com", password: "Strong@Password1");
+        user.EmailHashPeppered = null;
+        user.EmailHashPepperedVersion = null;
+        user.EmailHashMigrationStatus = 0;
+        user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
+        user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
+
+        SetupGetByEmail("legacy@example.com", user);
+        _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _sut.ResetPasswordWithTemporaryAsync(
+            new ResetPasswordWithTemporaryRequestDto("legacy@example.com", "Temp@Password9", "Brand@NewPass1", "Brand@NewPass1"));
+
+        var (expectedHash, expectedVersion) = _identityProtection.ComputeCurrentPepperedEmailHash(new Email("legacy@example.com"));
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            user.EmailHashPeppered.Should().Be(expectedHash);
+            user.EmailHashPepperedVersion.Should().Be(expectedVersion);
+            user.EmailHashMigrationStatus.Should().Be(1);
+        }
+        _userRepositoryMock.Verify(r => r.UpdateAsync(user, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task ResetPasswordWithTemporaryAsync_WhenLegacyUserProvidesWrongTempPassword_ShouldNotUpdateEmailPepper()
+    {
+        var user = CreateActiveUser(id: 65, login: "Legacy_User", email: "legacy@example.com", password: "Strong@Password1");
+        user.EmailHashPeppered = null;
+        user.EmailHashPepperedVersion = null;
+        user.EmailHashMigrationStatus = 0;
+        user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
+        user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
+
+        SetupGetByEmail("legacy@example.com", user);
+
+        var response = await _sut.ResetPasswordWithTemporaryAsync(
+            new ResetPasswordWithTemporaryRequestDto("legacy@example.com", "Wrong@Password9", "Brand@NewPass1", "Brand@NewPass1"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(400);
+            user.EmailHashPeppered.Should().BeNull();
+            user.EmailHashPepperedVersion.Should().BeNull();
+            user.EmailHashMigrationStatus.Should().Be(0);
+        }
+        _userRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     private void SetupActiveLoginExists(string login, bool exists)
     {
         var indexes = _identityProtection.ComputeLoginBlindIndexes(login);

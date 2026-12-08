@@ -75,35 +75,6 @@ public sealed class UserKinkRepository
     }
 
     /// <inheritdoc />
-    public async Task UpdateEmailPepperAsync(
-        long userKinkId,
-        string pepperedHash,
-        short version,
-        CancellationToken cancellationToken = default)
-    {
-        if (userKinkId <= 0 || string.IsNullOrWhiteSpace(pepperedHash) || !_context.Database.IsRelational())
-        {
-            return;
-        }
-
-        try
-        {
-            await _dbSet
-                .Where(u => u.Id == userKinkId && u.EmailHashPeppered == null)
-                .ExecuteUpdateAsync(
-                    s => s
-                        .SetProperty(u => u.EmailHashPeppered, pepperedHash)
-                        .SetProperty(u => u.EmailHashPepperedVersion, version)
-                        .SetProperty(u => u.EmailHashMigrationStatus, (short)1),
-                    cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            // Corrida concorrente de backfill é inofensiva.
-        }
-    }
-
-    /// <inheritdoc />
     public Task<bool> LoginBlindIndexExistsAsync(
         IReadOnlyCollection<string> blindIndexes,
         CancellationToken cancellationToken = default)
