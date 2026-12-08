@@ -13,6 +13,7 @@ using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;
 using KinkConsentManager.Core.Service.Mappings;
 using KinkConsentManager.Core.Service.Security;
+using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -570,7 +571,7 @@ public sealed partial class ExternalAuthenticationServicesTests
     [Test]
     public void RedirectCodeStore_ShouldConsumeOnceAndRejectReplayOrExpired()
     {
-        var store = new InMemoryExternalRedirectCodeStore();
+        var store = new InMemoryExternalRedirectCodeStore<ExternalLoginResponseDto>();
         var user = new UserKinkDto(1, "amber_fox_1234", true, DateTime.UtcNow, null)
         {
             HasPassword = false,

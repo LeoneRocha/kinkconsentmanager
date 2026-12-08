@@ -1,10 +1,8 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
-using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Options;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Queries;
 using Microsoft.AspNetCore.Authentication;
@@ -27,10 +25,9 @@ namespace KinkConsentManager.API.Controllers.V1;
 public sealed class AuthController : BaseApiController
 {
     private const string InvalidTokenMessage = "The authentication token is invalid or missing.";
-    private const string GoogleCsrfCookieName = "g_csrf_token";
 
     private readonly IApplicationDispatcher _dispatcher;
-    private readonly IExternalRedirectCodeStore _redirectCodeStore;
+    private readonly IExternalRedirectCodeStore<ExternalLoginResponseDto> _redirectCodeStore;
     private readonly ApplicationUrlsOptions _urlOptions;
     private readonly IAuthenticationSchemeProvider _schemeProvider;
     private readonly IOptionsMonitor<ExternalIdentityOptions> _externalIdentityOptions;
@@ -46,7 +43,7 @@ public sealed class AuthController : BaseApiController
     /// <exception cref="ArgumentNullException">Lançada quando alguma dependência obrigatória for nula.</exception>
     public AuthController(
         IApplicationDispatcher dispatcher,
-        IExternalRedirectCodeStore redirectCodeStore,
+        IExternalRedirectCodeStore<ExternalLoginResponseDto> redirectCodeStore,
         IOptions<ApplicationUrlsOptions> urlOptions,
         IAuthenticationSchemeProvider schemeProvider,
         IOptionsMonitor<ExternalIdentityOptions> externalIdentityOptions)
@@ -272,20 +269,15 @@ public sealed class AuthController : BaseApiController
     {
         var signinBaseUrl = BuildSigninBaseUrl();
 
-        if (Request.Cookies.TryGetValue(GoogleCsrfCookieName, out var cookieCsrf) &&
-            !string.IsNullOrEmpty(cookieCsrf))
+        Request.Cookies.TryGetValue(GoogleOidcDefaults.RedirectCsrfCookieName, out var cookieCsrf);
+        if (!GoogleOidcDefaults.ValidateRedirectCsrfToken(cookieCsrf, csrfToken))
         {
-            var cookieBytes = Encoding.UTF8.GetBytes(cookieCsrf);
-            var formBytes = Encoding.UTF8.GetBytes(csrfToken ?? string.Empty);
-            if (!CryptographicOperations.FixedTimeEquals(cookieBytes, formBytes))
-            {
-                return Redirect($"{signinBaseUrl}#ext_error=csrf_mismatch");
-            }
+            return Redirect(ExternalAuthRedirectHelper.BuildErrorRedirectUrl(signinBaseUrl, "csrf_mismatch"));
         }
 
         if (string.IsNullOrWhiteSpace(credential))
         {
-            return Redirect($"{signinBaseUrl}#ext_error=invalid_token");
+            return Redirect(ExternalAuthRedirectHelper.BuildErrorRedirectUrl(signinBaseUrl, "invalid_token"));
         }
 
         if (!ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider))
@@ -300,11 +292,8 @@ public sealed class AuthController : BaseApiController
         return RedirectToFrontendExternalResult(signinBaseUrl, response);
     }
 
-    private string BuildSigninBaseUrl()
-    {
-        var frontendBase = (_urlOptions.FrontendPublicBaseUrl ?? string.Empty).Trim().TrimEnd('/');
-        return $"{frontendBase}{ApplicationUrlsOptions.LoginPath}";
-    }
+    private string BuildSigninBaseUrl() =>
+        ExternalAuthRedirectHelper.BuildSigninBaseUrl(_urlOptions.FrontendPublicBaseUrl, ApplicationUrlsOptions.LoginPath);
 
     private RedirectResult RedirectToFrontendExternalResult(
         string signinBaseUrl,
@@ -313,18 +302,11 @@ public sealed class AuthController : BaseApiController
         if (response.Success && response.Data is not null)
         {
             var code = _redirectCodeStore.Store(response.Data);
-            return Redirect($"{signinBaseUrl}#ext_code={Uri.EscapeDataString(code)}");
+            return Redirect(ExternalAuthRedirectHelper.BuildSuccessRedirectUrl(signinBaseUrl, code));
         }
 
-        var errorCode = response.StatusCode switch
-        {
-            StatusCodes.Status403Forbidden => "account_inactive",
-            StatusCodes.Status404NotFound => "not_supported",
-            StatusCodes.Status429TooManyRequests => "too_many_attempts",
-            StatusCodes.Status503ServiceUnavailable => "provider_unavailable",
-            _ => "failed",
-        };
-        return Redirect($"{signinBaseUrl}#ext_error={errorCode}");
+        var errorCode = ExternalAuthRedirectHelper.MapStatusCodeToErrorCode(response.StatusCode);
+        return Redirect(ExternalAuthRedirectHelper.BuildErrorRedirectUrl(signinBaseUrl, errorCode));
     }
 
     /// <summary>

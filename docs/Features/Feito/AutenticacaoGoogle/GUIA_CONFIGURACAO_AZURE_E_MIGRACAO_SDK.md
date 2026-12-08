@@ -331,8 +331,8 @@ Todos os 19 tipos públicos da seção 7 (mais `ExternalIdentityOptionsValidator
 - [ ] `ApplicationUrls__FrontendPublicBaseUrl` correto
 - [ ] Smoke tests da seção 6
 
-**Migração SDK (GA-B5)**
-- [x] SDK publicado (`20261207.303.0`) e versão atualizada
-- [x] `using`/registro trocados (`AddSmartCoreHubExternalIdentity(...).AddGoogle()`); zero `KCMEXT001`
-- [x] Cópia local, testes duplicados, `OpenIdConnect` e `WarningsNotAsErrors` removidos
-- [x] `dotnet test` verde (Core 433/433 + API 80/80)
+**Migração SDK (GA-B5 + KCMEXT003)**
+- [x] SDK publicado (`20261207.303.0` → `20261207.2357.0`) e versão atualizada
+- [x] `using`/registro trocados (`AddSmartCoreHubExternalIdentity(...).AddGoogle().AddMicrosoft()`, `AddSmartCoreHubJwtAuthentication`, `AddSmartCoreHubExternalAuthRateLimiting`, `InMemoryExternalRedirectCodeStore<T>`, `GeneratedLoginFactory`, `ExternalAuthRedirectHelper`, `GoogleOidcDefaults.ValidateRedirectCsrfToken`); zero `KCMEXT001`/`KCMEXT002`/`KCMEXT003`
+- [x] Cópias locais removidas
+- [x] `dotnet test` verde (Core 445/445 + API 86/86)

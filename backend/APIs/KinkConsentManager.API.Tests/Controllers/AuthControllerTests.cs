@@ -2,12 +2,10 @@ using System.Net;
 using System.Security.Claims;
 using KinkConsentManager.API.Controllers.V1;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
-using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Queries;
-using KinkConsentManager.Core.Service.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -17,6 +15,7 @@ using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
 
 namespace KinkConsentManager.API.Tests.Controllers;
 
@@ -24,7 +23,7 @@ namespace KinkConsentManager.API.Tests.Controllers;
 public sealed class AuthControllerTests
 {
     private Mock<IApplicationDispatcher> _dispatcherMock = null!;
-    private IExternalRedirectCodeStore _redirectCodeStore = null!;
+    private IExternalRedirectCodeStore<ExternalLoginResponseDto> _redirectCodeStore = null!;
     private IOptions<ApplicationUrlsOptions> _urlOptions = null!;
     private Mock<IAuthenticationSchemeProvider> _schemeProviderMock = null!;
     private Mock<IOptionsMonitor<ExternalIdentityOptions>> _externalOptionsMock = null!;
@@ -34,7 +33,7 @@ public sealed class AuthControllerTests
     public void SetUp()
     {
         _dispatcherMock = new Mock<IApplicationDispatcher>(MockBehavior.Strict);
-        _redirectCodeStore = new InMemoryExternalRedirectCodeStore();
+        _redirectCodeStore = new InMemoryExternalRedirectCodeStore<ExternalLoginResponseDto>();
         _urlOptions = Options.Create(new ApplicationUrlsOptions { FrontendPublicBaseUrl = "http://localhost:4200" });
         _schemeProviderMock = new Mock<IAuthenticationSchemeProvider>();
         _externalOptionsMock = new Mock<IOptionsMonitor<ExternalIdentityOptions>>();

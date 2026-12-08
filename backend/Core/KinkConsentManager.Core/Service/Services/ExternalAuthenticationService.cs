@@ -5,6 +5,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Security;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;

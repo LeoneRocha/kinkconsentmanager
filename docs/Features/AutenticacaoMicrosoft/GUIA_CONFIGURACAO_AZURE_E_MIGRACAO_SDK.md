@@ -52,13 +52,13 @@ Destino: `C:\git\SmartCoreHub\backend\Core\SmartCoreHub.Core.SDK` (TFMs `net8.0`
 
 ---
 
-## 4. Migração da Bridge Local (`KCMEXT002` concluída / `KCMEXT003` pendente de publicação NuGet)
+## 4. Migração da Bridge Local (`KCMEXT002` e `KCMEXT003`) para o SDK
 
 **Status `KCMEXT002`:** ✅ Concluída em `SmartCoreHub.Core.SDK` **`20261207.2209.0`**.
 
-**Status `KCMEXT003` (todos os itens Google + Microsoft OIDC acima):** já implementados no código-fonte de `SmartCoreHub.Core.SDK` e marcados com `[Obsolete(..., DiagnosticId = "KCMEXT003")]` no KCM; a troca ocorre assim que a próxima versão NuGet do SDK for publicada:
-1. Atualizar a versão de `SmartCoreHub.Core.SDK` em `backend/Directory.Packages.props`.
-2. Trocar os `using` e remover as cópias locais marcadas com `KCMEXT003`: `MicrosoftOidcAuthenticationOptions`, `ExternalAuthRateLimitOptions`, `RateLimitingExtensions` (`AddKcmRateLimiting` → `AddSmartCoreHubExternalAuthRateLimiting`), `IExternalRedirectCodeStore` / `InMemoryExternalRedirectCodeStore<ExternalLoginResponseDto>`, `GeneratedLoginFactory`, `ExternalLoginRequestDto`, `ExternalRedirectExchangeRequestDto`, `ExternalProvidersResponseDto`.
-3. Em `AuthenticationExtensions.cs`, substituir a configuração local de JWT + Microsoft OIDC por `services.AddSmartCoreHubJwtAuthentication(configuration, ...)`.
-4. Em `AuthController.cs`, usar `GoogleOidcDefaults.ValidateRedirectCsrfToken(...)` e `ExternalAuthRedirectHelper`.
-5. Remover `KCMEXT003` de `backend/Directory.Build.props`.
+**Status `KCMEXT003`:** ✅ Concluída em `SmartCoreHub.Core.SDK` **`20261207.2357.0`**:
+1. [x] Versão de `SmartCoreHub.Core.SDK` atualizada para `20261207.2357.0` em `backend/Directory.Packages.props`.
+2. [x] `AuthenticationExtensions.cs` migrado para `AddSmartCoreHubJwtAuthentication(...)` (JWT + Microsoft OIDC Zero-PII).
+3. [x] `WebApplicationBuilderServicesConfigure.cs` migrado para `AddSmartCoreHubExternalAuthRateLimiting` e `IExternalRedirectCodeStore<ExternalLoginResponseDto>` / `InMemoryExternalRedirectCodeStore<ExternalLoginResponseDto>`.
+4. [x] `AuthController.cs` e `ExternalAuthenticationService.cs` migrados para `GoogleOidcDefaults.ValidateRedirectCsrfToken`, `ExternalAuthRedirectHelper`, `GeneratedLoginFactory` e DTOs do SDK.
+5. [x] Removidos todos os 9 arquivos temporários locais e removido `KCMEXT003` de `backend/Directory.Build.props`.

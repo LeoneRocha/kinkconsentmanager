@@ -103,6 +103,6 @@ export const environment: AppEnvironment = {
   },
   externalIdentity: {
     google: { enabled: false, clientId: '' },
-    microsoft: { enabled: false },
+    microsoft: { enabled: true },
   },
 };
