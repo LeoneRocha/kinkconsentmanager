@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Security;
 using SmartCoreHub.Core.SDK.Domain.Entities.Common;
@@ -10,7 +11,8 @@ namespace KinkConsentManager.Core.Domain.Entities;
 /// </summary>
 public class UserKink : LongEntityBase
 {
-    /// <summary>Identificador único de login (preserva grafia original de exibição).</summary>
+    /// <summary>Identificador único de login em memória (descriptografado de <see cref="LoginProtected"/>; nunca persistido no banco).</summary>
+    [NotMapped]
     public string Login { get; set; } = string.Empty;
 
     /// <summary>Tipo de conta (General/Admin). Persistido; sem enforcement nesta fase.</summary>
@@ -18,9 +20,6 @@ public class UserKink : LongEntityBase
 
     /// <summary>Plano comercial (Free/Paid). Persistido; sem enforcement nesta fase.</summary>
     public PlanTier PlanTier { get; set; } = PlanTier.Free;
-
-    /// <summary>Login normalizado em minúsculas (legado; mantido intacto até a Onda 11).</summary>
-    public string NormalizedLogin { get; set; } = string.Empty;
 
     /// <summary>Identificador estável gerado pela aplicação usado no AAD de <see cref="LoginProtected"/> e <c>DisplayNameProtected</c> (Onda 4).</summary>
     public Guid PayloadId { get; set; } = Guid.NewGuid();
@@ -34,14 +33,11 @@ public class UserKink : LongEntityBase
     /// <summary>Versão do pepper usada em <see cref="LoginBlindIndex"/>.</summary>
     public short? LoginBlindIndexVersion { get; set; }
 
-    /// <summary>Formato da proteção da conta: 0 = legado, 1 = <c>KCM1</c>.</summary>
-    public short ProtectionFormat { get; set; }
+    /// <summary>Formato da proteção da conta: 1 = <c>KCM1</c>.</summary>
+    public short ProtectionFormat { get; set; } = 1;
 
     /// <summary>Versão da KEK usada em <see cref="LoginProtected"/>.</summary>
     public short? KekVersion { get; set; }
-
-    /// <summary>Status de migração do login: 0 pendente, 1 migrado e verificado, 2 falhou.</summary>
-    public short LoginMigrationStatus { get; set; }
 
     /// <summary>
     /// Hash criptográfico SHA-256 do e-mail normalizado do usuário (LGPD — e-mail em texto plano nunca é persistido).
@@ -103,12 +99,11 @@ public class UserKink : LongEntityBase
     /// <summary>Indica se a conta possui ao menos um meio de acesso (senha ou identidade externa carregada).</summary>
     public bool HasAnySignInMethod => HasPassword || ExternalLogins.Count > 0;
 
-    /// <summary>Define o login de exibição e mantém <see cref="NormalizedLogin"/> sincronizado.</summary>
+    /// <summary>Define o login de exibição em memória (<see cref="Login"/>).</summary>
     /// <param name="login">Login informado pelo usuário.</param>
     public void SetLogin(string login)
     {
         Login = (login ?? string.Empty).Trim();
-        NormalizedLogin = Login.ToLowerInvariant();
     }
 
     /// <summary>Calcula e armazena apenas o hash irreversível do Value Object <see cref="Email"/> (LGPD).</summary>

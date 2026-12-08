@@ -15,15 +15,13 @@ internal sealed class SharedChecklistCacheEntry
 
     public string Language { get; set; } = "pt-BR";
 
-    public string AnswersJson { get; set; } = "{}";
-
     public Guid PayloadId { get; set; }
 
-    public string? AnswersJsonProtected { get; set; }
+    public string AnswersJsonProtected { get; set; } = string.Empty;
 
-    public short PayloadFormat { get; set; }
+    public short PayloadFormat { get; set; } = 1;
 
-    public short MigrationStatus { get; set; }
+    public short? KekVersion { get; set; }
 
     public DateTime ClientUpdatedAtUtc { get; set; }
 
@@ -45,9 +43,17 @@ internal sealed class SharedChecklistCacheEntry
 
     public DateTime UpdatedAt { get; set; }
 
-    public string OwnerLogin { get; set; } = string.Empty;
+    public Guid OwnerPayloadId { get; set; }
+
+    public string? OwnerLoginProtected { get; set; }
 
     public bool IncludeProfile { get; set; }
 
-    public string? ProfileSnapshotJson { get; set; }
+    public Guid ProfileSnapshotPayloadId { get; set; }
+
+    public string? ProfileSnapshotProtected { get; set; }
+
+    public short ProfileSnapshotFormat { get; set; }
+
+    public short? ProfileSnapshotKekVersion { get; set; }
 }

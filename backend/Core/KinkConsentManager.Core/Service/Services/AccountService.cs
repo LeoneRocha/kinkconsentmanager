@@ -25,6 +25,7 @@ public sealed class AccountService : IAccountService
     private readonly IUserKinkRepository _userKinkRepository;
     private readonly IExternalIdentityService _externalIdentityService;
     private readonly IUserKinkExternalLoginRepository _externalLoginRepository;
+    private readonly IUserIdentityProtectionService _identityProtection;
     private readonly IUserKinkRefreshTokenRepository _refreshTokenRepository;
     private readonly ISharedChecklistCacheService _sharedChecklistCacheService;
     private readonly IValidator<ChangePasswordRequestDto> _changePasswordValidator;
@@ -52,6 +53,7 @@ public sealed class AccountService : IAccountService
 
         _externalIdentityService = externalIdentity.ExternalIdentityService;
         _externalLoginRepository = externalIdentity.ExternalLoginRepository;
+        _identityProtection = externalIdentity.IdentityProtection;
 
         _userKinkRepository = persistence.UserKinkRepository;
         _refreshTokenRepository = persistence.RefreshTokenRepository;
@@ -250,7 +252,7 @@ public sealed class AccountService : IAccountService
         }
 
         var link = await _externalLoginRepository.GetByUserAndProviderAsync(user.Id, provider, cancellationToken);
-        if (link is null || !_externalLoginRepository.SubjectMatches(link, validation.Principal.Subject))
+        if (link is null || !_identityProtection.ExternalSubjectMatches(link, validation.Principal.Subject))
         {
             return BuildUnauthorizedResponse(
                 AuthenticationMessageKeys.ExternalReauthMismatch,

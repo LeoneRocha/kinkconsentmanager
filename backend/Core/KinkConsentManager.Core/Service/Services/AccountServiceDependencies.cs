@@ -48,17 +48,23 @@ public sealed class AccountExternalIdentityDependencies
     /// <summary>Repositório dos vínculos externos.</summary>
     public IUserKinkExternalLoginRepository ExternalLoginRepository { get; }
 
+    /// <summary>Serviço especializado de proteção de identidade dos usuários.</summary>
+    public IUserIdentityProtectionService IdentityProtection { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AccountExternalIdentityDependencies"/>.
     /// </summary>
     public AccountExternalIdentityDependencies(
         IExternalIdentityService externalIdentityService,
-        IUserKinkExternalLoginRepository externalLoginRepository)
+        IUserKinkExternalLoginRepository externalLoginRepository,
+        IUserIdentityProtectionService identityProtection)
     {
         ExternalIdentityService = externalIdentityService
             ?? throw new ArgumentNullException(nameof(externalIdentityService));
         ExternalLoginRepository = externalLoginRepository
             ?? throw new ArgumentNullException(nameof(externalLoginRepository));
+        IdentityProtection = identityProtection
+            ?? throw new ArgumentNullException(nameof(identityProtection));
     }
 }
 

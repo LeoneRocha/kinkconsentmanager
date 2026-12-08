@@ -9,7 +9,6 @@ using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Domain.Security;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
@@ -45,8 +44,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private readonly IChecklistCompletionService _completionService;
     private readonly IChecklistPlanLimitService _planLimitService;
     private readonly IChecklistSharePlanLimitService _sharePlanLimitService;
-    private readonly IOptions<KcmProtectionOptions>? _protection;
-    private readonly IProfilePayloadProtector? _profileProtector;
+    private readonly IProfilePayloadProtector _profileProtector;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkChecklistService"/>.
@@ -55,15 +53,13 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     /// <param name="policy">Dependências de proteção de payload, completude e limites de plano.</param>
     /// <param name="validation">Dependências de validação e localização.</param>
     /// <param name="logger">Logger transversal da aplicação.</param>
-    /// <param name="protection">Flags <c>KcmProtection</c> (opcional).</param>
-    /// <param name="profileProtector">Protetor de envelope <c>KCM1</c> para snapshot/nome do perfil (opcional).</param>
+    /// <param name="profileProtector">Protetor de envelope <c>KCM1</c> para snapshot e nome do perfil.</param>
     public UserKinkChecklistService(
         UserKinkChecklistPersistenceDependencies persistence,
         UserKinkChecklistPolicyDependencies policy,
         UserKinkChecklistValidationDependencies validation,
         IAppLogger logger,
-        IOptions<KcmProtectionOptions>? protection = null,
-        IProfilePayloadProtector? profileProtector = null)
+        IProfilePayloadProtector profileProtector)
     {
         ArgumentNullException.ThrowIfNull(persistence);
         ArgumentNullException.ThrowIfNull(policy);
@@ -77,8 +73,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         _completionService = policy.CompletionService;
         _planLimitService = policy.PlanLimitService;
         _sharePlanLimitService = policy.SharePlanLimitService;
-        _protection = protection;
-        _profileProtector = profileProtector;
+        _profileProtector = profileProtector ?? throw new ArgumentNullException(nameof(profileProtector));
         _validator = validation.UpsertValidator;
         _generateShareValidator = validation.GenerateShareValidator;
         _shareMetadataValidator = validation.ShareMetadataValidator;
@@ -545,7 +540,15 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 }
 
                 activeOnChecklist.IncludeProfile = requestedInclude;
-                activeOnChecklist.ProfileSnapshot = snapshot;
+                if (requestedInclude)
+                {
+                    ApplyProtectedProfileSnapshot(activeOnChecklist, snapshot);
+                }
+                else
+                {
+                    ClearProtectedProfileSnapshot(activeOnChecklist);
+                }
+
                 activeOnChecklist.UpdateTimestamp();
 
                 var updated = await _shareRepository.UpdateAsync(activeOnChecklist, cancellationToken);
@@ -583,8 +586,15 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         var previousToken = activeOnChecklist.ShareToken;
         activeOnChecklist.ShareToken = Guid.NewGuid();
         activeOnChecklist.IncludeProfile = regenIncludeProfile;
-        activeOnChecklist.ProfileSnapshot = regenSnapshot;
-        ApplyProtectedProfileSnapshot(activeOnChecklist, regenSnapshot);
+        if (regenIncludeProfile)
+        {
+            ApplyProtectedProfileSnapshot(activeOnChecklist, regenSnapshot);
+        }
+        else
+        {
+            ClearProtectedProfileSnapshot(activeOnChecklist);
+        }
+
         ApplyExpirationIfAllowed(activeOnChecklist, request, canEditMetadata);
         activeOnChecklist.UpdateTimestamp();
 
@@ -647,8 +657,15 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 latestFreeShare.ExpiresAtUtc = ResolveExpirationIfAllowed(request, canEditMetadata);
                 latestFreeShare.RevokedAtUtc = null;
                 latestFreeShare.IncludeProfile = includeProfile;
-                latestFreeShare.ProfileSnapshot = snapshot;
-                ApplyProtectedProfileSnapshot(latestFreeShare, snapshot);
+                if (includeProfile)
+                {
+                    ApplyProtectedProfileSnapshot(latestFreeShare, snapshot);
+                }
+                else
+                {
+                    ClearProtectedProfileSnapshot(latestFreeShare);
+                }
+
                 latestFreeShare.IsActive = true;
                 latestFreeShare.UpdateTimestamp();
 
@@ -684,10 +701,12 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             Label = UserKinkChecklistShare.CreateDefaultLabel(createdAtUtc),
             ExpiresAtUtc = ResolveExpirationIfAllowed(request, canEditMetadata),
             IncludeProfile = includeProfile,
-            ProfileSnapshot = snapshot,
             IsActive = true
         };
-        ApplyProtectedProfileSnapshot(newShare, snapshot);
+        if (includeProfile)
+        {
+            ApplyProtectedProfileSnapshot(newShare, snapshot);
+        }
 
         var createdShare = await _shareRepository.AddAsync(newShare, cancellationToken);
 
@@ -917,7 +936,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 ? publicProfile.DisplayName
                 : await ResolvePublicOwnerNameAsync(
                     existing.UserKinkId,
-                    existing.UserKink?.Login,
+                    existing.UserKink,
                     cancellationToken);
 
             return ServiceResponse<SharedChecklistPublicDto>.Ok(
@@ -959,9 +978,13 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         }
 
         var profile = await _profileRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
-        return profile is not null
-            && profile.IsActive
-            && (profile.Metadata?.IncludeProfileInShareByDefault ?? false);
+        if (profile is null || !profile.IsActive || string.IsNullOrEmpty(profile.MetadataProtected))
+        {
+            return false;
+        }
+
+        var metadata = _profileProtector.UnprotectMetadata(profile.MetadataProtected, profile.UserKinkId);
+        return metadata.IncludeProfileInShareByDefault;
     }
 
     private async Task<(SharedProfileSnapshot? Snapshot, ServiceResponse<ChecklistShareDto>? Error)>
@@ -976,7 +999,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         }
 
         var profile = await _profileRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
-        if (profile is null || !profile.IsActive)
+        if (profile is null || !profile.IsActive || string.IsNullOrEmpty(profile.MetadataProtected))
         {
             return (
                 null,
@@ -986,41 +1009,76 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     422));
         }
 
-        return (SharedProfileSnapshot.FromProfile(profile, DateTime.UtcNow), null);
+        var metadata = _profileProtector.UnprotectMetadata(profile.MetadataProtected, profile.UserKinkId);
+        var displayName = ResolveProfileDisplayName(profile, profile.UserKinkId);
+        return (SharedProfileSnapshot.FromMetadata(displayName, metadata, DateTime.UtcNow), null);
     }
 
     /// <summary>
-    /// Nome público do dono: DisplayName do perfil quando existir; senão Login (nunca e-mail).
+    /// Nome público do dono: DisplayName do perfil quando existir; senão Login decifrado (nunca e-mail).
     /// </summary>
     private async Task<string> ResolvePublicOwnerNameAsync(
         long userKinkId,
-        string? loginFallback,
+        UserKink? ownerUser,
         CancellationToken cancellationToken)
     {
-        var fallback = (loginFallback ?? string.Empty).Trim();
+        var fallback = ResolveOwnerLoginFallback(ownerUser);
         if (userKinkId <= 0)
         {
             return fallback;
         }
 
         var profile = await _profileRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
-        if (profile is not null
-            && profile.DisplayNameMigrationStatus == 1
-            && !string.IsNullOrEmpty(profile.DisplayNameProtected)
-            && _profileProtector is not null)
+        if (profile is not null)
         {
-            var payloadId = profile.UserKink?.PayloadId ?? Guid.Empty;
-            if (payloadId != Guid.Empty)
+            var protectedDisplayName = ResolveProfileDisplayName(profile, userKinkId);
+            if (!string.IsNullOrWhiteSpace(protectedDisplayName))
             {
-                var protectedDisplayName = _profileProtector.UnprotectText(
-                    profile.DisplayNameProtected,
-                    new PayloadContext(PayloadContext.DisplayNameKind, payloadId, userKinkId)).Trim();
-                return string.IsNullOrWhiteSpace(protectedDisplayName) ? fallback : protectedDisplayName;
+                return protectedDisplayName;
             }
         }
 
-        var displayName = profile?.DisplayName?.Trim();
-        return string.IsNullOrWhiteSpace(displayName) ? fallback : displayName;
+        return fallback;
+    }
+
+    private string ResolveProfileDisplayName(UserKinkProfile profile, long userKinkId)
+    {
+        if (string.IsNullOrEmpty(profile.DisplayNameProtected))
+        {
+            return string.Empty;
+        }
+
+        var payloadId = profile.UserKink?.PayloadId ?? Guid.Empty;
+        if (payloadId == Guid.Empty)
+        {
+            return string.Empty;
+        }
+
+        return _profileProtector.UnprotectText(
+            profile.DisplayNameProtected,
+            new PayloadContext(PayloadContext.DisplayNameKind, payloadId, userKinkId)).Trim();
+    }
+
+    private string ResolveOwnerLoginFallback(UserKink? ownerUser)
+    {
+        if (ownerUser is null)
+        {
+            return string.Empty;
+        }
+
+        if (!string.IsNullOrWhiteSpace(ownerUser.Login))
+        {
+            return ownerUser.Login.Trim();
+        }
+
+        if (!string.IsNullOrEmpty(ownerUser.LoginProtected) && ownerUser.PayloadId != Guid.Empty)
+        {
+            return _profileProtector.UnprotectText(
+                ownerUser.LoginProtected,
+                new PayloadContext(PayloadContext.LoginKind, ownerUser.PayloadId, 0)).Trim();
+        }
+
+        return string.Empty;
     }
 
     private static void ApplyCompletionStatus(UserKinkCheclist entity, ChecklistCompletionResult completion)
@@ -1053,33 +1111,21 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
     private void ApplyProtectedAnswers(UserKinkCheclist entity, string plainAnswersJson)
     {
-        entity.AnswersJson = _payloadProtector.Protect(plainAnswersJson);
-        if (_protection?.Value.Checklist.EnvelopeWrite == true)
+        if (entity.PayloadId == Guid.Empty)
         {
-            if (entity.PayloadId == Guid.Empty)
-            {
-                entity.PayloadId = Guid.NewGuid();
-            }
-
-            var context = new PayloadContext(PayloadContext.ChecklistKind, entity.PayloadId, entity.UserKinkId);
-            entity.AnswersJsonProtected = _payloadProtector.ProtectEnvelope(plainAnswersJson, context, out var kekVersion);
-            entity.PayloadFormat = 1;
-            entity.KekVersion = kekVersion;
-            entity.MigrationStatus = 1;
+            entity.PayloadId = Guid.NewGuid();
         }
+
+        var context = new PayloadContext(PayloadContext.ChecklistKind, entity.PayloadId, entity.UserKinkId);
+        entity.AnswersJsonProtected = _payloadProtector.ProtectEnvelope(plainAnswersJson, context, out var kekVersion);
+        entity.PayloadFormat = 1;
+        entity.KekVersion = kekVersion;
     }
 
     private string ReadPlainAnswers(UserKinkCheclist entity)
     {
         var context = new PayloadContext(PayloadContext.ChecklistKind, entity.PayloadId, entity.UserKinkId);
-        if (entity.PayloadFormat == 1
-            && entity.MigrationStatus == 1
-            && !string.IsNullOrEmpty(entity.AnswersJsonProtected))
-        {
-            return _payloadProtector.Unprotect(entity.AnswersJsonProtected, context);
-        }
-
-        return _payloadProtector.Unprotect(entity.AnswersJson, context);
+        return _payloadProtector.Unprotect(entity.AnswersJsonProtected, context);
     }
 
     private async Task<UserKinkChecklistDto> MapWithPlainAnswersAsync(
@@ -1159,9 +1205,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
     private void ApplyProtectedProfileSnapshot(UserKinkChecklistShare share, SharedProfileSnapshot? snapshot)
     {
-        if (snapshot is null
-            || _profileProtector is null
-            || _protection?.Value.Profile.EnvelopeWrite != true)
+        if (snapshot is null)
         {
             return;
         }
@@ -1178,15 +1222,18 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             out var kekVersion);
         share.ProfileSnapshotFormat = 1;
         share.ProfileSnapshotKekVersion = kekVersion;
-        share.ProfileSnapshotMigrationStatus = 1;
+    }
+
+    private static void ClearProtectedProfileSnapshot(UserKinkChecklistShare share)
+    {
+        share.ProfileSnapshotProtected = null;
+        share.ProfileSnapshotFormat = 0;
+        share.ProfileSnapshotKekVersion = null;
     }
 
     private SharedProfileSnapshot? ReadProfileSnapshot(UserKinkChecklistShare share)
     {
-        if (share.ProfileSnapshotFormat == 1
-            && share.ProfileSnapshotMigrationStatus == 1
-            && !string.IsNullOrEmpty(share.ProfileSnapshotProtected)
-            && _profileProtector is not null)
+        if (share.ProfileSnapshotFormat == 1 && !string.IsNullOrEmpty(share.ProfileSnapshotProtected))
         {
             return _profileProtector.UnprotectSnapshot(
                 share.ProfileSnapshotProtected,
@@ -1194,7 +1241,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 share.UserKinkId);
         }
 
-        return share.ProfileSnapshot;
+        return null;
     }
 
     private static ChecklistShareDto MapShareDto(

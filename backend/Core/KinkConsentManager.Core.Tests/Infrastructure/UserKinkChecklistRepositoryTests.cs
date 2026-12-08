@@ -29,6 +29,7 @@ public sealed class UserKinkChecklistRepositoryTests
 
         var user = new UserKink
         {
+            LoginProtected = "\"KCM1:owner\"",
             PasswordHash = "$2a$11$hashedpasswordvalue",
             IsActive = true
         };
@@ -56,7 +57,7 @@ public sealed class UserKinkChecklistRepositoryTests
             UserKinkId = _userId,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
+            AnswersJsonProtected = "\"KCM1:item_rope\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
             IsActive = true
@@ -68,7 +69,7 @@ public sealed class UserKinkChecklistRepositoryTests
 
         found.Should().NotBeNull();
         found!.UserKinkId.Should().Be(_userId);
-        found.AnswersJson.Should().Contain("item_rope");
+        found.AnswersJsonProtected.Should().Contain("item_rope");
         found.Version.Should().Be(1);
     }
 
@@ -95,7 +96,7 @@ public sealed class UserKinkChecklistRepositoryTests
             UserKinkId = _userId,
             SchemaVersion = "1.0.0",
             Language = "en-US",
-            AnswersJson = "{\"item_cuffs\":{\"primaryScale\":\"favorite\"}}",
+            AnswersJsonProtected = "\"KCM1:item_cuffs\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 2,
             ShareToken = shareToken,
@@ -122,7 +123,7 @@ public sealed class UserKinkChecklistRepositoryTests
             UserKinkId = _userId,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{\"item_rope\":{\"primaryScale\":\"curious\"}}",
+            AnswersJsonProtected = "\"KCM1:reinserted\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
             IsActive = true
@@ -144,7 +145,7 @@ public sealed class UserKinkChecklistRepositoryTests
             UserKinkId = _userId,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
+            AnswersJsonProtected = "\"KCM1:shared\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
             Status = ChecklistCompletionStatus.Completed,
@@ -165,7 +166,7 @@ public sealed class UserKinkChecklistRepositoryTests
             found!.ShareToken.Should().Be(token);
             found.Status.Should().Be(ChecklistCompletionStatus.Completed);
             found.UserKink.Should().NotBeNull();
-            found.UserKink.Login.Should().NotBeNullOrWhiteSpace();
+            found.UserKink.LoginProtected.Should().NotBeNullOrWhiteSpace();
         }
     }
 
@@ -185,7 +186,7 @@ public sealed class UserKinkChecklistRepositoryTests
             UserKinkId = _userId,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{}",
+            AnswersJsonProtected = "\"KCM1:empty\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
             Status = status,

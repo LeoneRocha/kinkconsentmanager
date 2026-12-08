@@ -31,6 +31,7 @@ public sealed class AccountServiceTests
     private Mock<IAppLogger> _loggerMock = null!;
     private Mock<IExternalIdentityService> _externalIdentityMock = null!;
     private Mock<IUserKinkExternalLoginRepository> _externalLoginRepositoryMock = null!;
+    private Mock<IUserIdentityProtectionService> _identityProtectionMock = null!;
     private AccountService _sut = null!;
 
     [SetUp]
@@ -75,13 +76,15 @@ public sealed class AccountServiceTests
 
         _externalIdentityMock = new Mock<IExternalIdentityService>();
         _externalLoginRepositoryMock = new Mock<IUserKinkExternalLoginRepository>();
-        _externalLoginRepositoryMock
-            .Setup(r => r.SubjectMatches(It.IsAny<UserKinkExternalLogin>(), It.IsAny<string>()))
+        _identityProtectionMock = new Mock<IUserIdentityProtectionService>();
+        _identityProtectionMock
+            .Setup(s => s.ExternalSubjectMatches(It.IsAny<UserKinkExternalLogin>(), It.IsAny<string>()))
             .Returns((UserKinkExternalLogin link, string sub) =>
-                string.Equals(link.ProviderSubject, sub, StringComparison.Ordinal));
+                string.Equals(link.ProviderSubjectHash, sub, StringComparison.Ordinal));
         var externalIdentity = new AccountExternalIdentityDependencies(
             _externalIdentityMock.Object,
-            _externalLoginRepositoryMock.Object);
+            _externalLoginRepositoryMock.Object,
+            _identityProtectionMock.Object);
 
         _sut = new AccountService(persistence, validation, externalIdentity, _loggerMock.Object);
     }
@@ -402,7 +405,7 @@ public sealed class AccountServiceTests
             {
                 UserKinkId = userId,
                 Provider = ExternalIdentityProvider.Google,
-                ProviderSubject = linkedSubject
+                ProviderSubjectHash = linkedSubject
             });
         _externalIdentityMock
             .Setup(s => s.ValidateAsync(ExternalIdentityProvider.Google, "id-token", It.IsAny<CancellationToken>()))

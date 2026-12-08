@@ -8,7 +8,7 @@ using SmartCoreHub.Core.SDK.EntityFrameworkCore.Repositories;
 namespace KinkConsentManager.Core.Infrastructure.Repositories;
 
 /// <summary>
-/// Repositório de refresh tokens com suporte a busca com carregamento de usuário e revogação em lote por sessão.
+/// Repositório puro de acesso EF Core para refresh tokens com suporte a carregamento de usuário e revogação em lote por sessão.
 /// </summary>
 public sealed class UserKinkRefreshTokenRepository
     : GenericRepository<UserKinkRefreshToken, KinkConsentManagerDbContext>, IUserKinkRefreshTokenRepository
@@ -18,22 +18,24 @@ public sealed class UserKinkRefreshTokenRepository
     /// </summary>
     /// <param name="dbScope">Escopo EF Core do contexto <see cref="KinkConsentManagerDbContext"/>.</param>
     /// <param name="logger">Logger transversal da aplicação.</param>
-    public UserKinkRefreshTokenRepository(IKinkConsentManagerDbScope dbScope, IAppLogger logger)
+    public UserKinkRefreshTokenRepository(
+        IKinkConsentManagerDbScope dbScope,
+        IAppLogger logger)
         : base(dbScope, logger)
     {
     }
 
     /// <inheritdoc />
-    public Task<UserKinkRefreshToken?> GetByTokenHashAsync(string tokenHash, CancellationToken cancellationToken = default)
+    public async Task<UserKinkRefreshToken?> GetByTokenHashAsync(string tokenHash, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(tokenHash))
         {
-            return Task.FromResult<UserKinkRefreshToken?>(null);
+            return null;
         }
 
         // Include de UserKink + ExternalLogins: IdentityResolution mantém grafo coerente sem change tracker.
         // Mutações posteriores usam UpdateAsync (_dbSet.Update).
-        return _dbSet
+        return await _dbSet
             .AsNoTrackingWithIdentityResolution()
             .Include(t => t.UserKink.ExternalLogins)
             .FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);

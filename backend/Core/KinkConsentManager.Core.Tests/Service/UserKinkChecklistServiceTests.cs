@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Entities;
@@ -7,6 +8,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Domain.Validators.Checklists;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Infrastructure.Schemas;
@@ -19,7 +21,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NUnit.Framework;
-using SmartCoreHub.Core.SDK.Domain.Helpers.Security;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
@@ -109,11 +110,11 @@ public sealed class UserKinkChecklistServiceTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["SecuritySettings:CryptoType"] = "AesGcm",
-                ["SecuritySettings:AesGcmSettings:Key"] = AesKeyGeneratorHelper.GenerateKey(),
-                ["ChecklistProtection:EnableCompress"] = "true",
-                ["ChecklistProtection:EnableCryptography"] = "true",
-                ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
+                ["KcmCrypto:Provider"] = "Configuration",
+                ["KcmCrypto:Pepper:CurrentVersion"] = "1",
+                ["KcmCrypto:Pepper:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+                ["KcmCrypto:Kek:CurrentVersion"] = "1",
+                ["KcmCrypto:Kek:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
                 ["Compression:Algorithm"] = "Zstd"
             })
             .Build();
@@ -122,7 +123,7 @@ public sealed class UserKinkChecklistServiceTests
         services.AddSingleton<IConfiguration>(configuration);
         services.AddLogging();
         services.AddApplicationCompression(configuration);
-        services.AddChecklistPayloadProtection(configuration);
+        services.AddKcmCrypto(configuration);
         services.AddSmartCoreHubFunctionalMessages(
             options =>
             {
@@ -164,7 +165,12 @@ public sealed class UserKinkChecklistServiceTests
             _serviceProvider.GetRequiredService<IValidationMessageService>(),
             _serviceProvider.GetRequiredService<IErrorGetLocalizationService>());
 
-        _sut = new UserKinkChecklistService(persistence, policy, validation, _loggerMock.Object);
+        _sut = new UserKinkChecklistService(
+            persistence,
+            policy,
+            validation,
+            _loggerMock.Object,
+            _serviceProvider.GetRequiredService<IProfilePayloadProtector>());
     }
 
     [TearDown]
@@ -178,13 +184,16 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: Registro ativo existente na tabela UserKinkCheclists para o usuário 42.
         // Objetivo: Retornar HTTP 200 com UserKinkChecklistDto e MessageKey Checklist.Retrieved.
+        const string plainAnswers = "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}";
+        var payloadId = Guid.NewGuid();
         var entity = new UserKinkCheclist
         {
             Id = 15,
             UserKinkId = 42,
+            PayloadId = payloadId,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
+            AnswersJsonProtected = ProtectTestAnswers(plainAnswers, 42, payloadId),
             ClientUpdatedAtUtc = new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc),
             Version = 3,
             IsActive = true
@@ -202,7 +211,7 @@ public sealed class UserKinkChecklistServiceTests
         response.Data.Should().NotBeNull();
         response.Data!.Id.Should().Be(15);
         response.Data.Version.Should().Be(3);
-        response.Data.AnswersJson.Should().Be(entity.AnswersJson);
+        response.Data.AnswersJson.Should().Be(plainAnswers);
     }
 
     [Test]
@@ -294,7 +303,7 @@ public sealed class UserKinkChecklistServiceTests
             UserKinkId = 7,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{\"item_rope\":{\"primaryScale\":\"curious\"}}",
+            AnswersJsonProtected = "\"KCM1:initial\"",
             ClientUpdatedAtUtc = DateTime.UtcNow.AddMinutes(-5),
             Version = 1,
             IsActive = true
@@ -335,7 +344,7 @@ public sealed class UserKinkChecklistServiceTests
             UserKinkId = 7,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{}",
+            AnswersJsonProtected = "\"KCM1:empty\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 3,
             IsActive = true
@@ -373,7 +382,7 @@ public sealed class UserKinkChecklistServiceTests
             UserKinkId = 7,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{}",
+            AnswersJsonProtected = "\"KCM1:empty\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 2,
             IsActive = true
@@ -526,13 +535,15 @@ public sealed class UserKinkChecklistServiceTests
     public async Task GenerateShareTokenAsync_WhenCompleteAndNoActiveShare_ShouldCreateShareRow()
     {
         var completeAnswers = BuildMinimalCompleteAnswersJson();
+        var payloadId = Guid.NewGuid();
         var entity = new UserKinkCheclist
         {
             Id = 55,
             UserKinkId = 42,
+            PayloadId = payloadId,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = completeAnswers,
+            AnswersJsonProtected = ProtectTestAnswers(completeAnswers, 42, payloadId),
             Status = ChecklistCompletionStatus.Completed,
             CompletedAtUtc = DateTime.UtcNow,
             IsActive = true,
@@ -571,14 +582,13 @@ public sealed class UserKinkChecklistServiceTests
     [Test]
     public async Task GenerateShareTokenAsync_WhenFreeRequestsExpiry_ShouldAllowExpirationPerWave5()
     {
-        var completeAnswers = BuildMinimalCompleteAnswersJson();
         var entity = new UserKinkCheclist
         {
             Id = 55,
             UserKinkId = 42,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = completeAnswers,
+            AnswersJsonProtected = "\"KCM1:complete\"",
             Status = ChecklistCompletionStatus.Completed,
             CompletedAtUtc = DateTime.UtcNow,
             IsActive = true,
@@ -615,13 +625,15 @@ public sealed class UserKinkChecklistServiceTests
                 Array.Empty<FluentValidation.Results.ValidationFailure>()));
 
         var completeAnswers = BuildMinimalCompleteAnswersJson();
+        var payloadId = Guid.NewGuid();
         var entity = new UserKinkCheclist
         {
             Id = 55,
             UserKinkId = 42,
+            PayloadId = payloadId,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = completeAnswers,
+            AnswersJsonProtected = ProtectTestAnswers(completeAnswers, 42, payloadId),
             Status = ChecklistCompletionStatus.Completed,
             CompletedAtUtc = DateTime.UtcNow,
             IsActive = true,
@@ -663,7 +675,7 @@ public sealed class UserKinkChecklistServiceTests
             UserKinkId = 42,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{}",
+            AnswersJsonProtected = "\"KCM1:empty\"",
             Status = ChecklistCompletionStatus.Completed,
             IsActive = true
         };
@@ -709,7 +721,7 @@ public sealed class UserKinkChecklistServiceTests
             UserKinkId = 42,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{}",
+            AnswersJsonProtected = "\"KCM1:empty\"",
             Status = ChecklistCompletionStatus.Completed,
             IsActive = true
         };
@@ -771,7 +783,7 @@ public sealed class UserKinkChecklistServiceTests
             UserKinkId = 42,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{}",
+            AnswersJsonProtected = "\"KCM1:empty\"",
             Status = ChecklistCompletionStatus.Completed,
             IsActive = true
         };
@@ -804,6 +816,10 @@ public sealed class UserKinkChecklistServiceTests
         response.Success.Should().BeTrue();
         response.Data!.ExpiresAtUtc.Should().BeNull();
     }
+
+    private string ProtectTestAnswers(string plainAnswersJson, long userKinkId, Guid payloadId) =>
+        _serviceProvider.GetRequiredService<IChecklistPayloadProtector>()
+            .ProtectEnvelope(plainAnswersJson, new PayloadContext(PayloadContext.ChecklistKind, payloadId, userKinkId), out _);
 
     private string BuildMinimalCompleteAnswersJson()
     {

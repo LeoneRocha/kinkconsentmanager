@@ -56,18 +56,23 @@ public sealed class AuthenticationSecurityDependencies
     /// <summary>Scheduler fire-and-forget da limpeza de refresh tokens.</summary>
     public IRefreshTokenCleanupScheduler RefreshTokenCleanupScheduler { get; }
 
+    /// <summary>Serviço especializado de proteção e lookup criptográfico de identidade.</summary>
+    public IUserIdentityProtectionService IdentityProtection { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AuthenticationSecurityDependencies"/>.
     /// </summary>
     public AuthenticationSecurityDependencies(
         IJwtTokenService jwtTokenService,
         ITokenConfigurationDto tokenConfig,
-        IRefreshTokenCleanupScheduler refreshTokenCleanupScheduler)
+        IRefreshTokenCleanupScheduler refreshTokenCleanupScheduler,
+        IUserIdentityProtectionService identityProtection)
     {
         JwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
         TokenConfig = tokenConfig ?? throw new ArgumentNullException(nameof(tokenConfig));
         RefreshTokenCleanupScheduler = refreshTokenCleanupScheduler
             ?? throw new ArgumentNullException(nameof(refreshTokenCleanupScheduler));
+        IdentityProtection = identityProtection ?? throw new ArgumentNullException(nameof(identityProtection));
     }
 }
 

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
@@ -16,9 +17,7 @@ using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Client.Notifications;
 using SmartCoreHub.Core.SDK.Client.Notifications.Abstractions;
-using SmartCoreHub.Core.SDK.Domain.Helpers.Security;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
-using SmartCoreHub.Core.SDK.Domain.Interfaces.Security;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -42,11 +41,11 @@ public sealed class DependencyInjectionGraphTests
                 ["TokenConfigurations:Audience"] = "KinkConsentManager.Client",
                 ["TokenConfigurations:Minutes"] = "60",
                 ["TokenConfigurations:DaysToExpiry"] = "7",
-                ["SecuritySettings:CryptoType"] = "AesGcm",
-                ["SecuritySettings:AesGcmSettings:Key"] = AesKeyGeneratorHelper.GenerateKey(),
-                ["ChecklistProtection:EnableCompress"] = "true",
-                ["ChecklistProtection:EnableCryptography"] = "true",
-                ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
+                ["KcmCrypto:Provider"] = "Configuration",
+                ["KcmCrypto:Pepper:CurrentVersion"] = "1",
+                ["KcmCrypto:Pepper:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+                ["KcmCrypto:Kek:CurrentVersion"] = "1",
+                ["KcmCrypto:Kek:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
                 ["Compression:Algorithm"] = "Zstd",
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4200",
                 ["DataProtection:KeysPath"] = tempKeysPath,
@@ -70,7 +69,6 @@ public sealed class DependencyInjectionGraphTests
             sp.GetRequiredService<IUserKinkChecklistShareRepository>().Should().NotBeNull();
             sp.GetRequiredService<ISharedChecklistCacheService>().Should().NotBeNull();
             sp.GetRequiredService<SmartCoreHub.Core.SDK.Domain.Interfaces.Common.ICacheService>().Should().NotBeNull();
-            sp.GetRequiredService<ICryptoService>().Should().NotBeNull();
             sp.GetRequiredService<ICompressionService>().Should().NotBeNull();
             sp.GetRequiredService<IChecklistPayloadProtector>().Should().NotBeNull();
             sp.GetRequiredService<IApplicationDispatcher>().Should().NotBeNull();
@@ -120,11 +118,11 @@ public sealed class DependencyInjectionGraphTests
                 ["TokenConfigurations:Audience"] = "KinkConsentManager.Client",
                 ["TokenConfigurations:Minutes"] = "60",
                 ["TokenConfigurations:DaysToExpiry"] = "7",
-                ["SecuritySettings:CryptoType"] = "AesGcm",
-                ["SecuritySettings:AesGcmSettings:Key"] = AesKeyGeneratorHelper.GenerateKey(),
-                ["ChecklistProtection:EnableCompress"] = "true",
-                ["ChecklistProtection:EnableCryptography"] = "true",
-                ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
+                ["KcmCrypto:Provider"] = "Configuration",
+                ["KcmCrypto:Pepper:CurrentVersion"] = "1",
+                ["KcmCrypto:Pepper:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+                ["KcmCrypto:Kek:CurrentVersion"] = "1",
+                ["KcmCrypto:Kek:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
                 ["Compression:Algorithm"] = "Zstd",
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4200",
                 ["DataProtection:KeysPath"] = tempKeysPath,
@@ -170,8 +168,11 @@ public sealed class DependencyInjectionGraphTests
                 ["TokenConfigurations:Audience"] = "KinkConsentManager.Client",
                 ["TokenConfigurations:Minutes"] = "60",
                 ["TokenConfigurations:DaysToExpiry"] = "7",
-                ["SecuritySettings:CryptoType"] = "AesGcm",
-                ["SecuritySettings:AesGcmSettings:Key"] = AesKeyGeneratorHelper.GenerateKey(),
+                ["KcmCrypto:Provider"] = "Configuration",
+                ["KcmCrypto:Pepper:CurrentVersion"] = "1",
+                ["KcmCrypto:Pepper:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+                ["KcmCrypto:Kek:CurrentVersion"] = "1",
+                ["KcmCrypto:Kek:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4200",
                 ["DataProtection:KeysPath"] = tempKeysPath
             });

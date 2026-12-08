@@ -6,13 +6,17 @@ namespace KinkConsentManager.Core.Domain.Interfaces.Repositories;
 
 /// <summary>
 /// Contrato de repositório dos vínculos de identidade externa (<see cref="UserKinkExternalLogin"/>).
+/// Contém apenas operações puras de acesso ao banco via EF Core.
 /// </summary>
 public interface IUserKinkExternalLoginRepository : IGenericRepository<UserKinkExternalLogin>
 {
-    /// <summary>Busca o vínculo pela identidade externa.</summary>
-    Task<UserKinkExternalLogin?> GetByProviderSubjectAsync(
+    /// <summary>Busca o vínculo correspondente a um dos hashes HMAC pré-calculados para o provedor.</summary>
+    /// <param name="provider">Provedor de identidade externa.</param>
+    /// <param name="subjectHashes">Hashes HMAC pré-calculados para as versões de pepper disponíveis.</param>
+    /// <param name="cancellationToken">Token de cancelamento.</param>
+    Task<UserKinkExternalLogin?> GetByProviderSubjectHashesAsync(
         ExternalIdentityProvider provider,
-        string providerSubject,
+        IReadOnlyCollection<string> subjectHashes,
         CancellationToken cancellationToken = default);
 
     /// <summary>Busca o vínculo do usuário para o provedor informado.</summary>
@@ -28,18 +32,4 @@ public interface IUserKinkExternalLoginRepository : IGenericRepository<UserKinkE
 
     /// <summary>Remove fisicamente o vínculo informado.</summary>
     Task RemoveAsync(UserKinkExternalLogin externalLogin, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Onda 1: preenche <c>ProviderSubjectHash</c> (+ versão e status) no vínculo, quando a proteção está ligada.
-    /// Para <paramref name="isNewLink"/> o <c>ProviderSubject</c> em texto deixa de ser gravado (somente hash);
-    /// em vínculos legados já existentes a coluna legada <b>não é alterada</b>.
-    /// </summary>
-    /// <returns><c>true</c> quando algum campo foi alterado.</returns>
-    bool ApplySubjectHash(UserKinkExternalLogin link, string providerSubject, bool isNewLink);
-
-    /// <summary>
-    /// Confere se o vínculo corresponde ao <c>sub</c> informado (hash primeiro, texto legado como fallback),
-    /// em tempo constante para o hash.
-    /// </summary>
-    bool SubjectMatches(UserKinkExternalLogin link, string providerSubject);
 }

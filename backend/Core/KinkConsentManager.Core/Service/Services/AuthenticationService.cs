@@ -37,6 +37,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
     private readonly IJwtTokenService _jwtTokenService;
     private readonly ITokenConfigurationDto _tokenConfig;
     private readonly IRefreshTokenCleanupScheduler _refreshTokenCleanupScheduler;
+    private readonly IUserIdentityProtectionService _identityProtection;
     private readonly ISmartCoreHubMapper _mapper;
     private readonly IAppLogger _logger;
     private readonly IExecutionStrategyTransactionExecutor _transactionExecutor;
@@ -81,6 +82,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
         _jwtTokenService = security.JwtTokenService;
         _tokenConfig = security.TokenConfig;
         _refreshTokenCleanupScheduler = security.RefreshTokenCleanupScheduler;
+        _identityProtection = security.IdentityProtection;
         _registerValidator = validation.RegisterValidator;
         _loginValidator = validation.LoginValidator;
         _refreshTokenValidator = validation.RefreshTokenValidator;
@@ -129,13 +131,14 @@ public sealed partial class AuthenticationService : IAuthenticationService
                 PlanTier = Domain.Enums.PlanTier.Free
             };
             user.SetLogin(request.Login);
-            _userKinkRepository.ApplyLoginProtection(user);
+            _identityProtection.ApplyLoginProtection(user);
             user.SetEmail(email);
             // Onda 1: dual-write do hash com pepper (EmailHash legado permanece).
-            _userKinkRepository.ApplyEmailPepper(user, email);
+            _identityProtection.ApplyEmailPepper(user, email);
             var rawActivationToken = ApplyNewActivationToken(user);
 
             var persisted = await _userKinkRepository.AddAsync(user, cancellationToken);
+            _identityProtection.HydrateLogin(persisted);
             var dto = _mapper.Map<UserKinkDto>(persisted);
 
             _logger.LogInfo("UserKink registered with ID {UserKinkId} and is pending activation.", persisted.Id);
@@ -304,6 +307,8 @@ public sealed partial class AuthenticationService : IAuthenticationService
                     "User account is inactive.");
             }
 
+            _identityProtection.HydrateLogin(user);
+
             var (newRawRefreshToken, newRefreshTokenHash) = _jwtTokenService.GenerateSecureRefreshToken();
             var refreshExpiresAtUtc = CalculateRefreshTokenExpiryUtc(utcNow);
 
@@ -423,6 +428,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
                     "User account is inactive.");
             }
 
+            _identityProtection.HydrateLogin(user);
             var dto = _mapper.Map<UserKinkDto>(user);
 
             return ServiceResponse<UserKinkDto>.Ok(
@@ -449,7 +455,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
         CancellationToken cancellationToken)
     {
         // Retorna usuários ativos e pendentes de ativação; o chamador decide o desfecho após validar a senha.
-        var user = await _userKinkRepository.GetByLoginOrEmailAsync(loginOrEmail, cancellationToken);
+        var user = await FindUserByLoginOrEmailAsync(loginOrEmail, cancellationToken);
         if (user is null)
         {
             // Verificação dummy mantém tempo de resposta constante para evitar enumeração por latência.
@@ -465,6 +471,70 @@ public sealed partial class AuthenticationService : IAuthenticationService
         }
 
         return VerifyPassword(password, user.PasswordHash!) ? user : null;
+    }
+
+    private async Task<UserKink?> FindUserByLoginAsync(string login, CancellationToken cancellationToken)
+    {
+        var blindIndexes = _identityProtection.ComputeLoginBlindIndexes(login);
+        if (blindIndexes.Count == 0)
+        {
+            return null;
+        }
+
+        var user = await _userKinkRepository.GetByLoginBlindIndexesAsync(blindIndexes, cancellationToken);
+        return _identityProtection.HydrateLogin(user);
+    }
+
+    private async Task<UserKink?> FindUserByEmailAsync(Email email, CancellationToken cancellationToken)
+    {
+        var pepperedHashes = _identityProtection.ComputePepperedEmailHashes(email);
+        var legacyHash = _identityProtection.ComputeLegacyEmailHash(email);
+        var user = await _userKinkRepository.GetByEmailHashesAsync(pepperedHashes, legacyHash, cancellationToken);
+
+        if (user is not null && user.EmailHashPeppered is null)
+        {
+            await BackfillEmailPepperAsync(user, email, cancellationToken);
+        }
+
+        return _identityProtection.HydrateLogin(user);
+    }
+
+    private async Task<UserKink?> FindUserByLoginOrEmailAsync(string loginOrEmail, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(loginOrEmail))
+        {
+            return null;
+        }
+
+        var trimmed = loginOrEmail.Trim();
+
+        // Como Login nunca aceita '@', a presença de '@' identifica e-mail deterministicamente.
+        if (trimmed.Contains('@'))
+        {
+            if (!_identityProtection.TryParseEmail(trimmed, out var email))
+            {
+                return null;
+            }
+
+            return await FindUserByEmailAsync(email!, cancellationToken);
+        }
+
+        return await FindUserByLoginAsync(trimmed, cancellationToken);
+    }
+
+    private async Task BackfillEmailPepperAsync(UserKink user, Email email, CancellationToken cancellationToken)
+    {
+        _identityProtection.ApplyEmailPepper(user, email);
+        if (string.IsNullOrWhiteSpace(user.EmailHashPeppered) || !user.EmailHashPepperedVersion.HasValue)
+        {
+            return;
+        }
+
+        await _userKinkRepository.UpdateEmailPepperAsync(
+            user.Id,
+            user.EmailHashPeppered,
+            user.EmailHashPepperedVersion.Value,
+            cancellationToken);
     }
 
     private bool VerifyPassword(string password, string hash)

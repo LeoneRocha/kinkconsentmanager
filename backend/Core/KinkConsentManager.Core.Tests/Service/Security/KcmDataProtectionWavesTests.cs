@@ -1,24 +1,15 @@
-using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using NUnit.Framework;
-using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.DTOs.Compression;
-using KinkConsentManager.Core.Domain.Entities;
-using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Service.Security;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Moq;
-using SmartCoreHub.Core.SDK.Domain.Enums;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
-using SmartCoreHub.Core.SDK.Domain.Interfaces.Security;
 using SmartCoreHub.Core.SDK.Service.Compression.DI;
-using SmartCoreHub.Core.SDK.Service.DependenciesCollection.Extensions;
 
 namespace KinkConsentManager.Core.Tests.Service.Security;
 
@@ -118,29 +109,6 @@ public sealed class KcmDataProtectionWavesTests
         var tampered = EnvelopePayloadCipher.Prefix + Convert.ToBase64String(raw);
         Action tamperAct = () => cipher.Decrypt(tampered, ctx);
         tamperAct.Should().Throw<PayloadUnreadableException>();
-    }
-
-    [Test]
-    public void LegacyPayloadReader_ShouldReadPlainJsonZstdAndV0Encrypted()
-    {
-        using var sp = new ServiceCollection()
-            .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
-            .AddCompressionServices()
-            .AddCoreCrypto()
-            .BuildServiceProvider();
-        var crypto = sp.GetRequiredService<ICryptoService>();
-        var compression = sp.GetRequiredService<ICompressionService>();
-        var v0Key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-        var reader = new LegacyPayloadReader(crypto, compression, v0Key);
-
-        const string sample = "{\"a\":1}";
-        reader.Read(sample).Should().Be(sample);
-
-        var zstdBytes = compression.Compress(Encoding.UTF8.GetBytes(sample), ECompressionType.Zstd, CompressionLevel.Optimal);
-        reader.Read($"\"{Convert.ToBase64String(zstdBytes)}\"").Should().Be(sample);
-
-        var v0Encrypted = crypto.EncryptBytes(zstdBytes, v0Key, ECryptoServiceType.AesGcm);
-        reader.Read($"\"{Convert.ToBase64String(v0Encrypted)}\"").Should().Be(sample);
     }
 
     [Test]

@@ -57,8 +57,6 @@ public static class UserKinkMockData
             {
                 Id = UserIds.Admin,
                 PayloadId = SeedAdminPayloadId,
-                Login = "admin",
-                NormalizedLogin = "admin",
                 EmailHash = SeedAdminEmailHash,
                 PasswordHash = SeedAdminPasswordHash,
                 AccountKind = AccountKind.Admin,
@@ -74,8 +72,6 @@ public static class UserKinkMockData
             {
                 Id = UserIds.DemoUserKink,
                 PayloadId = SeedUserKinkPayloadId,
-                Login = "user.kink",
-                NormalizedLogin = "user.kink",
                 EmailHash = SeedUserKinkEmailHash,
                 PasswordHash = SeedUserKinkPasswordHash,
                 AccountKind = AccountKind.General,

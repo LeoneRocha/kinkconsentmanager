@@ -53,7 +53,7 @@ public sealed class KinkConsentManagerDbContextTests
     public void Model_ShouldConfigureAllRequiredUniqueIndexes()
     {
         // Cenário: Inspeção dos índices configurados nas entidades UserKink, UserKinkRefreshToken e UserKinkCheclist.
-        // Objetivo: Garantir unicidade para EmailHash (LGPD), NormalizedLogin, Login, TokenHash e um current por UserKinkId.
+        // Objetivo: Garantir unicidade para EmailHash (LGPD), EmailHashPeppered, LoginBlindIndex, TokenHash e um current por UserKinkId.
         using var context = CreateInMemoryContext();
 
         var userKinkEntity = context.Model.FindEntityType(typeof(UserKink))!;
@@ -62,12 +62,16 @@ public sealed class KinkConsentManagerDbContextTests
 
         userKinkEntity.FindProperty("Email").Should().BeNull();
         userKinkEntity.FindProperty("Name").Should().BeNull();
+        userKinkEntity.FindProperty("Login").Should().BeNull();
+        userKinkEntity.FindProperty("NormalizedLogin").Should().BeNull();
         HasUniqueIndexOn(userKinkEntity, nameof(UserKink.EmailHash)).Should().BeTrue();
-        HasUniqueIndexOn(userKinkEntity, nameof(UserKink.NormalizedLogin)).Should().BeTrue();
-        HasUniqueIndexOn(userKinkEntity, nameof(UserKink.Login)).Should().BeTrue();
+        HasUniqueIndexOn(userKinkEntity, nameof(UserKink.EmailHashPeppered)).Should().BeTrue();
+        HasUniqueIndexOn(userKinkEntity, nameof(UserKink.LoginBlindIndex)).Should().BeTrue();
         HasUniqueIndexOn(refreshTokenEntity, nameof(UserKinkRefreshToken.TokenHash)).Should().BeTrue();
         HasUniqueIndexOn(checklistEntity, nameof(UserKinkCheclist.UserKinkId)).Should().BeTrue();
         checklistEntity.FindProperty(nameof(UserKinkCheclist.IsCurrent)).Should().NotBeNull();
+        checklistEntity.FindProperty(nameof(UserKinkCheclist.AnswersJsonProtected)).Should().NotBeNull();
+        checklistEntity.FindProperty("AnswersJson").Should().BeNull();
         var currentIndex = checklistEntity.GetIndexes()
             .Single(i => i.GetDatabaseName() == "IX_UserKinkCheclists_UserKinkId_Current");
         currentIndex.IsUnique.Should().BeTrue();
@@ -75,19 +79,18 @@ public sealed class KinkConsentManagerDbContextTests
     }
 
     [Test]
-    public void Model_ShouldConfigureGinIndexOnUserKinkCheclistAnswersJson()
+    public void Model_ShouldUseProtectedColumnsAcrossWaves1To4()
     {
-        // Cenário: Inspeção do índice da propriedade AnswersJson em UserKinkCheclist.
-        // Objetivo: Validar anotação PostgreSQL Npgsql:IndexMethod == "gin" para buscas jsonb.
         using var context = CreateInMemoryContext();
 
-        var checklistEntity = context.Model.FindEntityType(typeof(UserKinkCheclist))!;
-        var answersIndex = checklistEntity.GetIndexes()
-            .SingleOrDefault(i => i.Properties.Any(p => p.Name == nameof(UserKinkCheclist.AnswersJson)));
+        var extEntity = context.Model.FindEntityType(typeof(UserKinkExternalLogin))!;
+        extEntity.FindProperty("ProviderSubject").Should().BeNull();
+        HasUniqueIndexOn(extEntity, nameof(UserKinkExternalLogin.Provider), nameof(UserKinkExternalLogin.ProviderSubjectHash)).Should().BeTrue();
 
-        answersIndex.Should().NotBeNull();
-        answersIndex!.GetDatabaseName().Should().Be("IX_UserKinkCheclists_AnswersJson_Gin");
-        answersIndex.FindAnnotation("Npgsql:IndexMethod")?.Value.Should().Be("gin");
+        var profileEntity = context.Model.FindEntityType(typeof(UserKinkProfile))!;
+        profileEntity.FindProperty("DisplayName").Should().BeNull();
+        profileEntity.FindProperty("Metadata").Should().BeNull();
+        profileEntity.FindProperty(nameof(UserKinkProfile.MetadataProtected)).Should().NotBeNull();
     }
 
     [Test]
@@ -162,10 +165,12 @@ public sealed class KinkConsentManagerDbContextTests
         }
     }
 
-    private static bool HasUniqueIndexOn(Microsoft.EntityFrameworkCore.Metadata.IEntityType entityType, string propertyName)
+    private static bool HasUniqueIndexOn(Microsoft.EntityFrameworkCore.Metadata.IEntityType entityType, params string[] propertyNames)
     {
         return entityType.GetIndexes()
-            .Any(i => i.IsUnique && i.Properties.Count == 1 && i.Properties[0].Name == propertyName);
+            .Any(i => i.IsUnique
+                      && i.Properties.Count == propertyNames.Length
+                      && i.Properties.Select(p => p.Name).SequenceEqual(propertyNames));
     }
 
     private static string[] GetPublicConstantValues(Type type)

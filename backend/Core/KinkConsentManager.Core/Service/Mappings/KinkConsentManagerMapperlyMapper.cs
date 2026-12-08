@@ -45,6 +45,7 @@ public sealed partial class KinkConsentManagerMapperlyMapper
     /// <param name="source">Entidade de checklist persistido.</param>
     /// <returns>DTO completo do checklist com status de completude calculado.</returns>
     [MapProperty(nameof(UserKinkCheclist.Status), nameof(UserKinkChecklistDto.IsComplete), Use = nameof(MapIsComplete))]
+    [MapProperty(nameof(UserKinkCheclist.AnswersJsonProtected), nameof(UserKinkChecklistDto.AnswersJson))]
     [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ShareLabel))]
     [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ShareExpiresAtUtc))]
     [MapperIgnoreTarget(nameof(UserKinkChecklistDto.CanEditShareMetadata))]

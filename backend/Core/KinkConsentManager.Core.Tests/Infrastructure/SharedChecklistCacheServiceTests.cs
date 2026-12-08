@@ -34,10 +34,11 @@ public sealed class SharedChecklistCacheServiceTests
         var owner = new UserKink
         {
             Id = 42,
+            PayloadId = Guid.NewGuid(),
+            LoginProtected = "\"KCM1:owner-envelope\"",
             IsActive = true,
             PasswordHash = "hash"
         };
-        owner.SetLogin("share_owner");
 
         var entity = new UserKinkCheclist
         {
@@ -45,7 +46,7 @@ public sealed class SharedChecklistCacheServiceTests
             UserKinkId = 42,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
+            AnswersJsonProtected = "\"KCM1:checklist-envelope\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 3,
             Status = ChecklistCompletionStatus.Completed,
@@ -65,8 +66,9 @@ public sealed class SharedChecklistCacheServiceTests
             cached.Should().NotBeNull();
             cached!.ShareToken.Should().Be(token);
             cached.UserKinkId.Should().Be(42);
-            cached.UserKink.Login.Should().Be("share_owner");
-            cached.AnswersJson.Should().Contain("item_rope");
+            cached.UserKink.PayloadId.Should().Be(owner.PayloadId);
+            cached.UserKink.LoginProtected.Should().Be("\"KCM1:owner-envelope\"");
+            cached.AnswersJsonProtected.Should().Be("\"KCM1:checklist-envelope\"");
             (await _cacheService.ExistsAsync($"checklist:share:{token:N}")).Should().BeTrue();
         }
     }
@@ -83,7 +85,7 @@ public sealed class SharedChecklistCacheServiceTests
             UserKinkId = 7,
             SchemaVersion = "1.0.0",
             Language = "en-US",
-            AnswersJson = "{}",
+            AnswersJsonProtected = "\"KCM1:empty\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
             Status = ChecklistCompletionStatus.Completed,
@@ -119,7 +121,7 @@ public sealed class SharedChecklistCacheServiceTests
         {
             Id = 1,
             UserKinkId = 1,
-            AnswersJson = "{}",
+            AnswersJsonProtected = "\"KCM1:empty\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             ShareToken = token,
             IsShareEnabled = true,

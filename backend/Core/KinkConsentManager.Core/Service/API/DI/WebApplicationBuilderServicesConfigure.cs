@@ -146,8 +146,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IUserKinkProfileService, UserKinkProfileService>();
         builder.Services.AddApplicationCompression(builder.Configuration);
         builder.Services.AddKcmCrypto(builder.Configuration);
-builder.Services.AddChecklistPayloadProtection(builder.Configuration);
-builder.Services.AddKcmProtectionMigrationSuite(builder.Configuration);
+        builder.Services.AddDataMigrationAssistant(builder.Configuration);
         builder.Services.AddJwtAuthentication(builder.Configuration);
 
         // Enums tipados no wire JSON (snake_case via JsonStringEnumMemberName; AccountKind/PlanTier = PascalCase).

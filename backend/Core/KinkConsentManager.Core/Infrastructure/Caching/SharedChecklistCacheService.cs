@@ -1,7 +1,5 @@
-using System.Text.Json;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
-using KinkConsentManager.Core.Domain.Models;
 using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Enums;
@@ -103,11 +101,10 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
             UserKinkId = entity.UserKinkId,
             SchemaVersion = entity.SchemaVersion,
             Language = entity.Language,
-            AnswersJson = entity.AnswersJson,
             PayloadId = entity.PayloadId,
             AnswersJsonProtected = entity.AnswersJsonProtected,
             PayloadFormat = entity.PayloadFormat,
-            MigrationStatus = entity.MigrationStatus,
+            KekVersion = entity.KekVersion,
             ClientUpdatedAtUtc = entity.ClientUpdatedAtUtc,
             Version = entity.Version,
             Status = entity.Status,
@@ -118,11 +115,13 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
             IsActive = entity.IsActive,
             CreatedAt = entity.CreatedAt,
             UpdatedAt = entity.UpdatedAt,
-            OwnerLogin = entity.UserKink?.Login ?? string.Empty,
+            OwnerPayloadId = entity.UserKink?.PayloadId ?? Guid.Empty,
+            OwnerLoginProtected = entity.UserKink?.LoginProtected,
             IncludeProfile = share?.IncludeProfile ?? false,
-            ProfileSnapshotJson = share?.ProfileSnapshot is null
-                ? null
-                : ProfileJsonPayloadSerializer.SerializeCompressed(share.ProfileSnapshot)
+            ProfileSnapshotPayloadId = share?.PayloadId ?? Guid.Empty,
+            ProfileSnapshotProtected = share?.ProfileSnapshotProtected,
+            ProfileSnapshotFormat = share?.ProfileSnapshotFormat ?? 0,
+            ProfileSnapshotKekVersion = share?.ProfileSnapshotKekVersion
         };
     }
 
@@ -131,19 +130,11 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
         var owner = new UserKink
         {
             Id = entry.UserKinkId,
+            PayloadId = entry.OwnerPayloadId,
+            LoginProtected = entry.OwnerLoginProtected,
             IsActive = true,
             PasswordHash = string.Empty
         };
-        if (!string.IsNullOrWhiteSpace(entry.OwnerLogin))
-        {
-            owner.SetLogin(entry.OwnerLogin);
-        }
-
-        SharedProfileSnapshot? snapshot = null;
-        if (entry.IncludeProfile && !string.IsNullOrWhiteSpace(entry.ProfileSnapshotJson))
-        {
-            snapshot = ProfileJsonPayloadSerializer.Deserialize<SharedProfileSnapshot>(entry.ProfileSnapshotJson);
-        }
 
         var checklist = new UserKinkCheclist
         {
@@ -151,11 +142,10 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
             UserKinkId = entry.UserKinkId,
             SchemaVersion = entry.SchemaVersion,
             Language = entry.Language,
-            AnswersJson = entry.AnswersJson,
             PayloadId = entry.PayloadId,
             AnswersJsonProtected = entry.AnswersJsonProtected,
             PayloadFormat = entry.PayloadFormat,
-            MigrationStatus = entry.MigrationStatus,
+            KekVersion = entry.KekVersion,
             ClientUpdatedAtUtc = entry.ClientUpdatedAtUtc,
             Version = entry.Version,
             Status = entry.Status,
@@ -177,7 +167,10 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
                 UserKinkId = entry.UserKinkId,
                 ShareToken = token,
                 IncludeProfile = entry.IncludeProfile,
-                ProfileSnapshot = snapshot,
+                PayloadId = entry.ProfileSnapshotPayloadId,
+                ProfileSnapshotProtected = entry.ProfileSnapshotProtected,
+                ProfileSnapshotFormat = entry.ProfileSnapshotFormat,
+                ProfileSnapshotKekVersion = entry.ProfileSnapshotKekVersion,
                 IsActive = true
             });
         }

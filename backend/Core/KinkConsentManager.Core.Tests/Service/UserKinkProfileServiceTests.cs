@@ -1,22 +1,30 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using FluentValidation;
+using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.DTOs.Profiles;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
+using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Domain.Validators.Profiles;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;
+using KinkConsentManager.Core.Service.Security;
 using KinkConsentManager.Core.Service.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
+using SmartCoreHub.Core.SDK.Service.Compression.DI;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -27,6 +35,7 @@ public sealed class UserKinkProfileServiceTests
     private Mock<IUserKinkProfileRepository> _profileRepositoryMock = null!;
     private Mock<IUserKinkRepository> _userRepositoryMock = null!;
     private Mock<IAppLogger> _loggerMock = null!;
+    private IProfilePayloadProtector _profileProtector = null!;
     private UserKinkProfileService _sut = null!;
 
     [SetUp]
@@ -54,9 +63,28 @@ public sealed class UserKinkProfileServiceTests
         services.AddScoped<IErrorGetLocalizationService>(sp =>
             (ValidationMessageService)sp.GetRequiredService<IValidationMessageService>());
         services.AddValidatorsFromAssemblyContaining<UpsertUserKinkProfileRequestValidator>();
+        services.AddCompressionServices();
         services.AddSingleton<IAppLogger>(_ => _loggerMock.Object);
 
         _serviceProvider = services.BuildServiceProvider();
+
+        var crypto = new KcmCryptoOptions
+        {
+            Pepper = new KcmKeyRingOptions
+            {
+                CurrentVersion = 1,
+                Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
+            },
+            Kek = new KcmKeyRingOptions
+            {
+                CurrentVersion = 1,
+                Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
+            }
+        };
+        var cipher = new EnvelopePayloadCipher(
+            new ConfigurationVersionedKeyProvider(Options.Create(crypto)),
+            _serviceProvider.GetRequiredService<ICompressionService>());
+        _profileProtector = new ProfilePayloadProtector(cipher, Options.Create(new ApplicationCompressionOptions()));
 
         _sut = new UserKinkProfileService(
             _profileRepositoryMock.Object,
@@ -64,7 +92,8 @@ public sealed class UserKinkProfileServiceTests
             _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkProfileRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidationMessageService>(),
             _serviceProvider.GetRequiredService<IErrorGetLocalizationService>(),
-            _loggerMock.Object);
+            _loggerMock.Object,
+            _profileProtector);
     }
 
     [TearDown]
@@ -121,8 +150,8 @@ public sealed class UserKinkProfileServiceTests
         {
             Id = 55,
             UserKinkId = 10,
-            DisplayName = "Old",
-            Metadata = new UserKinkProfileMetadata(),
+            MetadataProtected = _profileProtector.ProtectMetadata(new UserKinkProfileMetadata(), 10, out _),
+            DisplayNameProtected = _profileProtector.ProtectText("Old", new PayloadContext(PayloadContext.DisplayNameKind, user.PayloadId, 10), out _),
             IsActive = true,
             UserKink = user
         };
@@ -176,7 +205,9 @@ public sealed class UserKinkProfileServiceTests
         response.Data!.IncludeProfileInShareByDefault.Should().BeTrue();
         _profileRepositoryMock.Verify(
             r => r.AddAsync(
-                It.Is<UserKinkProfile>(p => p.Metadata.IncludeProfileInShareByDefault),
+                It.Is<UserKinkProfile>(p =>
+                    !string.IsNullOrEmpty(p.MetadataProtected)
+                    && _profileProtector.UnprotectMetadata(p.MetadataProtected, 10).IncludeProfileInShareByDefault),
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -347,8 +378,8 @@ public sealed class UserKinkProfileServiceTests
         new()
         {
             Id = id,
+            PayloadId = Guid.NewGuid(),
             Login = "user",
-            NormalizedLogin = "user",
             EmailHash = "hash",
             PasswordHash = "pwd",
             IsActive = true,

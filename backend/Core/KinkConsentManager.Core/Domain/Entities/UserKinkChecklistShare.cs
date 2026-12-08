@@ -55,23 +55,17 @@ public class UserKinkChecklistShare : LongEntityBase
     /// <summary>Indica se o dono optou por anexar snapshot do perfil a este link.</summary>
     public bool IncludeProfile { get; set; }
 
-    /// <summary>Snapshot Zero-PII das preferências do perfil capturado no momento do share (legado até Onda 11).</summary>
-    public SharedProfileSnapshot? ProfileSnapshot { get; set; }
-
     /// <summary>Identificador estável usado no AAD de <see cref="ProfileSnapshotProtected"/> (Onda 3).</summary>
     public Guid PayloadId { get; set; } = Guid.NewGuid();
 
-    /// <summary>Coluna nova (Onda 3) com o snapshot cifrado em <c>KCM1</c> (<c>jsonb</c>).</summary>
+    /// <summary>Snapshot Zero-PII cifrado em <c>KCM1</c> (<c>jsonb</c>).</summary>
     public string? ProfileSnapshotProtected { get; set; }
 
-    /// <summary>Formato do snapshot: 0 = legado, 1 = <c>KCM1</c>.</summary>
+    /// <summary>Formato do snapshot: 1 = <c>KCM1</c>.</summary>
     public short ProfileSnapshotFormat { get; set; }
 
     /// <summary>Versão da KEK usada em <see cref="ProfileSnapshotProtected"/>.</summary>
     public short? ProfileSnapshotKekVersion { get; set; }
-
-    /// <summary>Status de migração do snapshot: 0 pendente, 1 migrado e verificado, 2 falhou.</summary>
-    public short ProfileSnapshotMigrationStatus { get; set; }
 
     /// <summary>Checklist associado.</summary>
     public virtual UserKinkCheclist UserKinkCheclist { get; set; } = null!;

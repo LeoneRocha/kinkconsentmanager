@@ -3,6 +3,7 @@ using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Security;
 using SmartCoreHub.Core.SDK.Application.Transactions;
@@ -54,11 +55,13 @@ public sealed class ExternalAuthenticationSecurityDependencies
     public ExternalAuthenticationSecurityDependencies(
         IExternalIdentityService externalIdentityService,
         IUserSessionIssuer sessionIssuer,
-        IJwtTokenService jwtTokenService)
+        IJwtTokenService jwtTokenService,
+        IUserIdentityProtectionService identityProtection)
     {
         ExternalIdentityService = externalIdentityService ?? throw new ArgumentNullException(nameof(externalIdentityService));
         SessionIssuer = sessionIssuer ?? throw new ArgumentNullException(nameof(sessionIssuer));
         JwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
+        IdentityProtection = identityProtection ?? throw new ArgumentNullException(nameof(identityProtection));
     }
 
     /// <summary>Facade de validação de ID tokens externos.</summary>
@@ -69,6 +72,9 @@ public sealed class ExternalAuthenticationSecurityDependencies
 
     /// <summary>Serviço JWT (hash do refresh token da sessão atual).</summary>
     public IJwtTokenService JwtTokenService { get; }
+
+    /// <summary>Serviço de proteção e lookup criptográfico de identidade.</summary>
+    public IUserIdentityProtectionService IdentityProtection { get; }
 }
 
 /// <summary>
@@ -133,6 +139,7 @@ public sealed class ExternalAuthenticationDependencies
         TransactionExecutor = persistence.TransactionExecutor;
         SessionIssuer = security.SessionIssuer;
         JwtTokenService = security.JwtTokenService;
+        IdentityProtection = security.IdentityProtection;
         ExternalLoginValidator = validation.ExternalLoginValidator;
         LinkValidator = validation.LinkValidator;
         ChangeLoginValidator = validation.ChangeLoginValidator;
@@ -160,6 +167,9 @@ public sealed class ExternalAuthenticationDependencies
 
     /// <summary>Serviço JWT (hash do refresh token da sessão atual).</summary>
     public IJwtTokenService JwtTokenService { get; }
+
+    /// <summary>Serviço de proteção e lookup criptográfico de identidade.</summary>
+    public IUserIdentityProtectionService IdentityProtection { get; }
 
     /// <summary>Validador do login externo.</summary>
     public IValidator<ExternalLoginRequestDto> ExternalLoginValidator { get; }

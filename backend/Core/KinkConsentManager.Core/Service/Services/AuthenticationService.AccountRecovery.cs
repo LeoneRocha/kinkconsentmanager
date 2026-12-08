@@ -35,7 +35,8 @@ public sealed partial class AuthenticationService
             }
 
             var tokenHash = _account.ActivationTokenGenerator.ComputeHash(request.Token.Trim());
-            var user = await _userKinkRepository.GetByActivationTokenHashAsync(tokenHash, cancellationToken);
+            var user = _identityProtection.HydrateLogin(
+                await _userKinkRepository.GetByActivationTokenHashAsync(tokenHash, cancellationToken));
             if (user is null)
             {
                 return BuildActivationTokenFailure(
@@ -98,7 +99,7 @@ public sealed partial class AuthenticationService
             }
 
             var plainEmail = request.Email.Trim();
-            var user = await _userKinkRepository.GetByEmailAsync(new Email(plainEmail), cancellationToken);
+            var user = await FindUserByEmailAsync(new Email(plainEmail), cancellationToken);
             if (user is not null && !user.IsActive)
             {
                 await IssueAndDispatchActivationAsync(user, plainEmail, cancellationToken);
@@ -139,7 +140,7 @@ public sealed partial class AuthenticationService
             }
 
             var plainEmail = request.Email.Trim();
-            var user = await _userKinkRepository.GetByEmailAsync(new Email(plainEmail), cancellationToken);
+            var user = await FindUserByEmailAsync(new Email(plainEmail), cancellationToken);
             if (user is not null && user.IsActive)
             {
                 await IssueAndDispatchTemporaryPasswordAsync(user, plainEmail, cancellationToken);
@@ -181,7 +182,7 @@ public sealed partial class AuthenticationService
             }
 
             var plainEmail = request.Email.Trim();
-            var user = await _userKinkRepository.GetByEmailAsync(new Email(plainEmail), cancellationToken);
+            var user = await FindUserByEmailAsync(new Email(plainEmail), cancellationToken);
             if (user is null || !user.IsActive || string.IsNullOrEmpty(user.TemporaryPasswordHash))
             {
                 return BuildTemporaryPasswordInvalidResponse();
@@ -245,8 +246,8 @@ public sealed partial class AuthenticationService
         Email email,
         CancellationToken cancellationToken)
     {
-        var byEmail = await _userKinkRepository.GetByEmailAsync(email, cancellationToken);
-        var byLogin = await _userKinkRepository.GetByLoginAsync(request.Login.Trim(), cancellationToken);
+        var byEmail = await FindUserByEmailAsync(email, cancellationToken);
+        var byLogin = await FindUserByLoginAsync(request.Login.Trim(), cancellationToken);
 
         UserKink? pending = null;
         if (byEmail is { IsActive: false })

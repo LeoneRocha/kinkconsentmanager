@@ -153,16 +153,16 @@ public sealed class ChecklistsApiIntegrationTests
         put1Body.Data!.Version.Should().Be(1);
         put1Body.Data.AnswersJson.Should().Contain("item_rope");
 
-        // 2b. Verifica privacidade em repouso no banco: AnswersJson gravado apenas como payload Base64 (sem objeto envelope nem texto claro)
+        // 2b. Verifica privacidade em repouso no banco: AnswersJsonProtected gravado como envelope KCM1 (sem texto claro)
         using (var scope = _factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
             var stored = await db.UserKinkCheclists.AsNoTracking().SingleAsync(c => c.Id == put1Body.Data.Id);
-            using var storedDoc = JsonDocument.Parse(stored.AnswersJson);
+            using var storedDoc = JsonDocument.Parse(stored.AnswersJsonProtected);
             storedDoc.RootElement.ValueKind.Should().Be(JsonValueKind.String);
-            stored.AnswersJson.Should().NotContain("__kcmProtected");
-            stored.AnswersJson.Should().NotContain("AesGcm");
-            stored.AnswersJson.Should().NotContain("item_rope");
+            storedDoc.RootElement.GetString().Should().StartWith("KCM1:");
+            stored.AnswersJsonProtected.Should().NotContain("__kcmProtected");
+            stored.AnswersJsonProtected.Should().NotContain("item_rope");
         }
 
         // 3. GET -> 200

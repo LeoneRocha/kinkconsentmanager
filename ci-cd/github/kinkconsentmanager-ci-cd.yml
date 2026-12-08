@@ -404,7 +404,6 @@ jobs:
             -e Database__SkipInitialization=true \
             -e DataMigration__Enabled=false \
             -e TokenConfigurations__Secret=KinkConsentManagerCiSmokeTestSecretKeyOnlyForValidation2026_1234567890 \
-            -e SecuritySettings__AesGcmSettings__Key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
             -e KcmCrypto__Pepper__Keys__1=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE= \
             -e KcmCrypto__Kek__Keys__1=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI= \
             "$IMAGE"

@@ -22,6 +22,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
     private readonly IExternalIdentityService _externalIdentityService;
     private readonly IUserKinkRepository _userKinkRepository;
     private readonly IUserKinkExternalLoginRepository _externalLoginRepository;
+    private readonly IUserIdentityProtectionService _identityProtection;
     private readonly IUserKinkRefreshTokenRepository _refreshTokenRepository;
     private readonly IExecutionStrategyTransactionExecutor _transactionExecutor;
     private readonly IJwtTokenService _jwtTokenService;
@@ -44,6 +45,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         _externalIdentityService = dependencies.ExternalIdentityService;
         _userKinkRepository = dependencies.UserKinkRepository;
         _externalLoginRepository = dependencies.ExternalLoginRepository;
+        _identityProtection = dependencies.IdentityProtection;
         _refreshTokenRepository = dependencies.RefreshTokenRepository;
         _transactionExecutor = dependencies.TransactionExecutor;
         _jwtTokenService = dependencies.JwtTokenService;
@@ -80,9 +82,10 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             var principal = validation.Principal;
             var providerName = principal.Provider.ToString();
 
-            var existing = await _externalLoginRepository.GetByProviderSubjectAsync(
+            var subjectHashes = _identityProtection.ComputeExternalSubjectHashes(principal.Provider, principal.Subject);
+            var existing = await _externalLoginRepository.GetByProviderSubjectHashesAsync(
                 principal.Provider,
-                principal.Subject,
+                subjectHashes,
                 cancellationToken);
 
             if (existing is not null)
@@ -137,6 +140,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             return (null, UserNotFound());
         }
 
+        _identityProtection.HydrateLogin(user);
         return (user, null);
     }
 
@@ -150,11 +154,9 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         {
             UserKinkId = user.Id,
             Provider = principal.Provider,
-            ProviderSubject = principal.Subject,
             LinkedAtUtc = DateTime.UtcNow
         };
-        // Onda 1: vínculo novo grava somente o hash (quando a proteção está ligada).
-        _externalLoginRepository.ApplySubjectHash(link, principal.Subject, isNewLink: true);
+        _identityProtection.ApplyExternalSubjectHash(link, principal.Subject);
 
         try
         {
@@ -182,9 +184,10 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         string providerName,
         CancellationToken cancellationToken)
     {
-        var concurrent = await _externalLoginRepository.GetByProviderSubjectAsync(
+        var concurrentHashes = _identityProtection.ComputeExternalSubjectHashes(principal.Provider, principal.Subject);
+        var concurrent = await _externalLoginRepository.GetByProviderSubjectHashesAsync(
             principal.Provider,
-            principal.Subject,
+            concurrentHashes,
             cancellationToken);
 
         if (concurrent is null)
@@ -221,6 +224,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
                 return UserNotFound();
             }
 
+            _identityProtection.HydrateLogin(user);
             var providerName = provider.ToString();
             var link = user.ExternalLogins.FirstOrDefault(l => l.Provider == provider);
             if (link is null)
@@ -296,12 +300,16 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             }
 
             var newLogin = request.Login.Trim();
+            var currentLogin = _identityProtection.ReadLogin(user);
             var isSameAccountLogin = string.Equals(
                 newLogin.ToLowerInvariant(),
-                user.NormalizedLogin,
+                currentLogin.Trim().ToLowerInvariant(),
                 StringComparison.Ordinal);
 
-            if (!isSameAccountLogin && await _userKinkRepository.LoginExistsAsync(newLogin, cancellationToken))
+            if (!isSameAccountLogin
+                && await _userKinkRepository.LoginBlindIndexExistsAsync(
+                    _identityProtection.ComputeLoginBlindIndexes(newLogin),
+                    cancellationToken))
             {
                 return LoginAlreadyExists();
             }
@@ -309,7 +317,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             var linkedProviders = _mapper.Map<UserKinkDto>(user).LinkedProviders;
             user.ExternalLogins.Clear();
             user.SetLogin(newLogin);
-            _userKinkRepository.ApplyLoginProtection(user);
+            _identityProtection.ApplyLoginProtection(user);
             user.UpdateTimestamp();
 
             try

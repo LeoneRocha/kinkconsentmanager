@@ -1,5 +1,4 @@
 using KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
-using KinkConsentManager.Core.Infrastructure.Migrations.Assistant.Kcm;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -7,8 +6,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace KinkConsentManager.Core.Service.API.DI;
 
 /// <summary>
-/// Registro genérico do assistente reutilizável de migração e validação pós-migração (Onda 10)
-/// e da suíte específica de proteção de dados do KinkConsentManager.
+/// Registro genérico do assistente reutilizável de migração e validação pós-migração (Onda 10).
 /// </summary>
 public static class DataMigrationAssistantExtensions
 {
@@ -43,28 +41,6 @@ public static class DataMigrationAssistantExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddEnumerable(ServiceDescriptor.Scoped<IDataMigrationValidator, TValidator>());
-        return services;
-    }
-
-    /// <summary>Registra o assistente junto com o bootstrap, 4 steps e 5 validadores das ondas 1–4 do KCM.</summary>
-    public static IServiceCollection AddKcmProtectionMigrationSuite(
-        this IServiceCollection services,
-        IConfiguration configuration)
-    {
-        services.AddDataMigrationAssistant(configuration);
-        services.TryAddScoped<IDataMigrationKeyBootstrap, KcmCryptoKeyBootstrap>();
-
-        services.AddDataMigrationStep<ExternalLoginSubjectHashMigrationStep>()
-                .AddDataMigrationStep<ChecklistReencryptionMigrationStep>()
-                .AddDataMigrationStep<ProfilePayloadReencryptionMigrationStep>()
-                .AddDataMigrationStep<AccountProtectionMigrationStep>();
-
-        services.AddDataMigrationValidator<ExternalLoginMigrationValidator>()
-                .AddDataMigrationValidator<EmailHashMigrationValidator>()
-                .AddDataMigrationValidator<ChecklistMigrationValidator>()
-                .AddDataMigrationValidator<ProfileAndShareMigrationValidator>()
-                .AddDataMigrationValidator<AccountProtectionMigrationValidator>();
-
         return services;
     }
 }

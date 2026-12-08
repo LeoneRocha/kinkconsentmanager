@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
@@ -9,6 +10,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
+using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Domain.Validators.Checklists;
 using KinkConsentManager.Core.Infrastructure.Caching;
 using KinkConsentManager.Core.Infrastructure.Data;
@@ -22,7 +24,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
-using SmartCoreHub.Core.SDK.Domain.Helpers.Security;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
@@ -40,6 +41,7 @@ public sealed class UserKinkChecklistShareProfileTests
     private Mock<IChecklistSharePlanLimitService> _shareLimitMock = null!;
     private ISharedChecklistCacheService _realShareCache = null!;
     private IChecklistPayloadProtector _payloadProtector = null!;
+    private IProfilePayloadProtector _profileProtector = null!;
     private IChecklistSchemaCatalog _schemaCatalog = null!;
     private UserKinkChecklistService _sut = null!;
 
@@ -62,11 +64,11 @@ public sealed class UserKinkChecklistShareProfileTests
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
             {
-                ["SecuritySettings:CryptoType"] = "AesGcm",
-                ["SecuritySettings:AesGcmSettings:Key"] = AesKeyGeneratorHelper.GenerateKey(),
-                ["ChecklistProtection:EnableCompress"] = "true",
-                ["ChecklistProtection:EnableCryptography"] = "true",
-                ["ChecklistProtection:CryptoAlgorithm"] = "AesGcm",
+                ["KcmCrypto:Provider"] = "Configuration",
+                ["KcmCrypto:Pepper:CurrentVersion"] = "1",
+                ["KcmCrypto:Pepper:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+                ["KcmCrypto:Kek:CurrentVersion"] = "1",
+                ["KcmCrypto:Kek:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
                 ["Compression:Algorithm"] = "Zstd"
             })
             .Build();
@@ -90,10 +92,11 @@ public sealed class UserKinkChecklistShareProfileTests
         services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
         services.AddValidatorsFromAssemblyContaining<UpsertUserKinkChecklistRequestValidator>();
         services.AddApplicationCompression(configuration);
-        services.AddChecklistPayloadProtection(configuration);
+        services.AddKcmCrypto(configuration);
 
         _serviceProvider = services.BuildServiceProvider();
         _payloadProtector = _serviceProvider.GetRequiredService<IChecklistPayloadProtector>();
+        _profileProtector = _serviceProvider.GetRequiredService<IProfilePayloadProtector>();
         _schemaCatalog = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>();
         _realShareCache = new SharedChecklistCacheService(
             new TestCacheService(),
@@ -120,7 +123,8 @@ public sealed class UserKinkChecklistShareProfileTests
                 _serviceProvider.GetRequiredService<IValidator<UpdateChecklistShareMetadataRequestDto>>(),
                 _serviceProvider.GetRequiredService<IValidationMessageService>(),
                 _serviceProvider.GetRequiredService<IErrorGetLocalizationService>()),
-            new Mock<IAppLogger>().Object);
+            new Mock<IAppLogger>().Object,
+            _profileProtector);
     }
 
     [TearDown]
@@ -186,7 +190,7 @@ public sealed class UserKinkChecklistShareProfileTests
             response.Data!.IncludeProfile.Should().BeFalse();
             savedShare.Should().NotBeNull();
             savedShare!.IncludeProfile.Should().BeFalse();
-            savedShare.ProfileSnapshot.Should().BeNull();
+            savedShare.ProfileSnapshotProtected.Should().BeNull();
         }
 
         _profileRepoMock.Verify(
@@ -225,8 +229,9 @@ public sealed class UserKinkChecklistShareProfileTests
         genRes.Success.Should().BeTrue();
         genRes.Data!.IncludeProfile.Should().BeTrue();
         savedShare!.IncludeProfile.Should().BeTrue();
-        savedShare.ProfileSnapshot.Should().NotBeNull();
-        savedShare.ProfileSnapshot!.DisplayName.Should().Be("LunaSafe");
+        savedShare.ProfileSnapshotProtected.Should().NotBeNullOrEmpty();
+        var savedSnapshot = _profileProtector.UnprotectSnapshot(savedShare.ProfileSnapshotProtected!, savedShare.PayloadId, savedShare.UserKinkId);
+        savedSnapshot!.DisplayName.Should().Be("LunaSafe");
 
         _shareRepoMock
             .Setup(r => r.GetActiveWithChecklistByTokenAsync(savedShare.ShareToken, It.IsAny<CancellationToken>()))
@@ -280,8 +285,9 @@ public sealed class UserKinkChecklistShareProfileTests
             response.Data!.IncludeProfile.Should().BeTrue();
             savedShare.Should().NotBeNull();
             savedShare!.IncludeProfile.Should().BeTrue();
-            savedShare.ProfileSnapshot.Should().NotBeNull();
-            savedShare.ProfileSnapshot!.DisplayName.Should().Be("DefaultActive");
+            savedShare.ProfileSnapshotProtected.Should().NotBeNullOrEmpty();
+            var savedSnapshot = _profileProtector.UnprotectSnapshot(savedShare.ProfileSnapshotProtected!, savedShare.PayloadId, savedShare.UserKinkId);
+            savedSnapshot!.DisplayName.Should().Be("DefaultActive");
         }
     }
 
@@ -313,7 +319,7 @@ public sealed class UserKinkChecklistShareProfileTests
             response.Data!.IncludeProfile.Should().BeFalse();
             savedShare.Should().NotBeNull();
             savedShare!.IncludeProfile.Should().BeFalse();
-            savedShare.ProfileSnapshot.Should().BeNull();
+            savedShare.ProfileSnapshotProtected.Should().BeNull();
         }
     }
 
@@ -333,17 +339,23 @@ public sealed class UserKinkChecklistShareProfileTests
             };
         }
 
-        var protectedAnswers = _payloadProtector.Protect(JsonSerializer.Serialize(map));
-        var owner = new UserKink { Id = userKinkId, IsActive = true, PasswordHash = "hash" };
+        var payloadId = Guid.NewGuid();
+        var protectedAnswers = _payloadProtector.ProtectEnvelope(
+            JsonSerializer.Serialize(map),
+            new PayloadContext(PayloadContext.ChecklistKind, payloadId, userKinkId),
+            out var kekVersion);
+        var owner = new UserKink { Id = userKinkId, PayloadId = Guid.NewGuid(), IsActive = true, PasswordHash = "hash" };
         owner.SetLogin($"login_{userKinkId}");
 
         return new UserKinkCheclist
         {
             Id = 500,
+            PayloadId = payloadId,
+            KekVersion = kekVersion,
             UserKinkId = userKinkId,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = protectedAnswers,
+            AnswersJsonProtected = protectedAnswers,
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
             Status = ChecklistCompletionStatus.Completed,
@@ -354,27 +366,38 @@ public sealed class UserKinkChecklistShareProfileTests
         };
     }
 
-    private static UserKinkProfile CreateProfile(
+    private UserKinkProfile CreateProfile(
         long userKinkId,
         string displayName,
-        bool includeProfileInShareByDefault = false) =>
-        new()
+        bool includeProfileInShareByDefault = false)
+    {
+        var userPayloadId = Guid.NewGuid();
+        var metadata = new UserKinkProfileMetadata
+        {
+            Roles = ["top", "switch"],
+            PainTolerance = ProfilePainTolerance.Medium,
+            TheoreticalExperience = ProfileExperienceLevel.Years0To3,
+            PracticalExperience = ProfileExperienceLevel.Custom,
+            PracticalExperienceYears = 4,
+            RelationshipTypes = [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Monogamy }],
+            Locations = [new ProfileLocation { Kind = ProfileLocationKind.Private }],
+            InterestCategories = [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }],
+            IncludeProfileInShareByDefault = includeProfileInShareByDefault
+        };
+
+        return new UserKinkProfile
         {
             Id = 99,
             UserKinkId = userKinkId,
-            DisplayName = displayName,
+            DisplayNameProtected = _profileProtector.ProtectText(
+                displayName,
+                new PayloadContext(PayloadContext.DisplayNameKind, userPayloadId, userKinkId),
+                out var kekVersion),
+            MetadataProtected = _profileProtector.ProtectMetadata(metadata, userKinkId, out _),
+            PayloadFormat = 1,
+            KekVersion = kekVersion,
             IsActive = true,
-            Metadata = new UserKinkProfileMetadata
-            {
-                Roles = ["top", "switch"],
-                PainTolerance = ProfilePainTolerance.Medium,
-                TheoreticalExperience = ProfileExperienceLevel.Years0To3,
-                PracticalExperience = ProfileExperienceLevel.Custom,
-                PracticalExperienceYears = 4,
-                RelationshipTypes = [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Monogamy }],
-                Locations = [new ProfileLocation { Kind = ProfileLocationKind.Private }],
-                InterestCategories = [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }],
-                IncludeProfileInShareByDefault = includeProfileInShareByDefault
-            }
+            UserKink = new UserKink { Id = userKinkId, PayloadId = userPayloadId, IsActive = true }
         };
+    }
 }

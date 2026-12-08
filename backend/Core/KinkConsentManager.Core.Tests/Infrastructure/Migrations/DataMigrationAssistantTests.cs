@@ -1,10 +1,4 @@
 using System.Security.Cryptography;
-using NUnit.Framework;
-using KinkConsentManager.Core.Domain.DTOs.Checklists;
-using KinkConsentManager.Core.Domain.DTOs.Compression;
-using KinkConsentManager.Core.Domain.Entities;
-using KinkConsentManager.Core.Domain.Interfaces.Services;
-using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
@@ -15,156 +9,124 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
-using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
-using SmartCoreHub.Core.SDK.Service.DependenciesCollection.Extensions;
 
 namespace KinkConsentManager.Core.Tests.Infrastructure.Migrations;
 
 [TestFixture]
 public sealed class DataMigrationAssistantTests
 {
-    private static ServiceProvider BuildProvider(
-        string dbName,
-        bool configureValidKeys = true,
-        bool enableStartup = false)
+    private sealed class RecordingStep : IDataMigrationStep
     {
-        var dict = new Dictionary<string, string?>
-        {
-            ["DataMigration:Enabled"] = enableStartup ? "true" : "false",
-            ["DataMigration:RunOnStartup"] = enableStartup ? "true" : "false",
-            ["DataMigration:Mode"] = nameof(DataMigrationRunMode.MigrateAndValidate),
-            ["DataMigration:BatchSize"] = "50",
-            ["DataMigration:MaxBatchesPerRun"] = "20",
-        };
+        private readonly List<string> _log;
+        private readonly bool _fail;
 
-        if (configureValidKeys)
+        public RecordingStep(string name, int order, IReadOnlyCollection<string> dependsOn, List<string> log, bool fail = false)
         {
-            dict["KcmCrypto:Pepper:CurrentVersion"] = "1";
-            dict["KcmCrypto:Pepper:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-            dict["KcmCrypto:Kek:CurrentVersion"] = "1";
-            dict["KcmCrypto:Kek:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            Name = name;
+            Order = order;
+            DependsOn = dependsOn;
+            _log = log;
+            _fail = fail;
         }
 
-        var config = new ConfigurationBuilder().AddInMemoryCollection(dict).Build();
+        public string Name { get; }
+        public int Order { get; }
+        public IReadOnlyCollection<string> DependsOn { get; }
+
+        public Task<DataMigrationStepResult> ExecuteAsync(DataMigrationContext context, CancellationToken cancellationToken)
+        {
+            _log.Add($"{Name}:{context.Mode}");
+            if (_fail)
+            {
+                return Task.FromResult(new DataMigrationStepResult(Name, false, 1, 0, 1, "Simulated failure"));
+            }
+
+            return Task.FromResult(new DataMigrationStepResult(Name, true, 1, context.Mode == DataMigrationRunMode.DryRun ? 0 : 1, 0));
+        }
+    }
+
+    private sealed class FixedValidator : IDataMigrationValidator
+    {
+        public FixedValidator(string name, int order, bool isValid, bool requiredForPurge)
+        {
+            Name = name;
+            Order = order;
+            IsValid = isValid;
+            RequiredForPurge = requiredForPurge;
+        }
+
+        public string Name { get; }
+        public int Order { get; }
+        public bool IsValid { get; }
+        public bool RequiredForPurge { get; }
+
+        public Task<DataMigrationValidationResult> ValidateAsync(DataMigrationContext context, CancellationToken cancellationToken) =>
+            Task.FromResult(new DataMigrationValidationResult(Name, IsValid, RequiredForPurge, 1, IsValid ? 1 : 0, IsValid ? 0 : 1, 0));
+    }
+
+    [Test]
+    public async Task RunAsync_ShouldRespectStepDependenciesAndModesAndComputeReadyForPurge()
+    {
+        var executionLog = new List<string>();
+        var config = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["DataMigration:Enabled"] = "false",
+                ["DataMigration:RunOnStartup"] = "false",
+                ["DataMigration:BatchSize"] = "50",
+                ["KcmCrypto:Pepper:CurrentVersion"] = "1",
+                ["KcmCrypto:Pepper:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+                ["KcmCrypto:Kek:CurrentVersion"] = "1",
+                ["KcmCrypto:Kek:Keys:1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            })
+            .Build();
+
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(config);
         services.AddSingleton(new Mock<IAppLogger>().Object);
-        services.AddDbContext<KinkConsentManagerDbContext>(o => o.UseInMemoryDatabase(dbName));
-        services.AddOptions<ApplicationCompressionOptions>();
-        services.AddOptions<ChecklistPayloadProtectionOptions>();
+        services.AddDbContext<KinkConsentManagerDbContext>(o => o.UseInMemoryDatabase($"kcm-mig-{Guid.NewGuid():N}"));
         services.AddApplicationCompression(config);
-        services.AddCoreCrypto();
         services.AddKcmCrypto(config);
-        services.AddSingleton<IChecklistPayloadProtector, ChecklistPayloadProtector>();
-        services.AddKcmProtectionMigrationSuite(config);
+        services.AddDataMigrationAssistant(config);
+        services.AddScoped<IDataMigrationKeyBootstrap, KcmCryptoKeyBootstrap>();
+        services.AddScoped<IDataMigrationStep>(_ => new RecordingStep("StepB", 10, ["StepA"], executionLog));
+        services.AddScoped<IDataMigrationStep>(_ => new RecordingStep("StepA", 20, Array.Empty<string>(), executionLog));
+        services.AddScoped<IDataMigrationValidator>(_ => new FixedValidator("RequiredOk", 10, isValid: true, requiredForPurge: true));
+        services.AddScoped<IDataMigrationValidator>(_ => new FixedValidator("OptionalPending", 20, isValid: false, requiredForPurge: false));
 
-        return services.BuildServiceProvider();
-    }
-
-    [Test]
-    public async Task RunAsync_MigrateAndValidate_ShouldMigrateAllWaves1To4WithoutTouchingLegacyAndPassPurgeCheck()
-    {
-        await using var sp = BuildProvider($"kcm-mig-{Guid.NewGuid():N}");
-
-        await using (var seedScope = sp.CreateAsyncScope())
-        {
-            var db = seedScope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
-            var user = new UserKink
-            {
-                IsActive = true,
-                EmailHash = EmailHashHelper.ComputeHash("alice@example.com"),
-            };
-            user.SetLogin("Alice");
-            db.UserKinks.Add(user);
-            await db.SaveChangesAsync();
-
-            db.UserKinkExternalLogins.Add(new UserKinkExternalLogin
-            {
-                UserKinkId = user.Id,
-                Provider = ExternalIdentityProvider.Google,
-                ProviderSubject = "google-sub-001",
-                LinkedAtUtc = DateTime.UtcNow,
-            });
-            db.UserKinkCheclists.Add(new UserKinkCheclist
-            {
-                UserKinkId = user.Id,
-                AnswersJson = "{\"q1\":2}",
-                IsCurrent = true,
-            });
-            db.UserKinkProfiles.Add(new UserKinkProfile
-            {
-                UserKinkId = user.Id,
-                DisplayName = "Alice Display",
-                Metadata = new UserKinkProfileMetadata { Roles = ["Switch"] },
-            });
-            db.UserKinkChecklistShares.Add(new UserKinkChecklistShare
-            {
-                UserKinkCheclistId = 1,
-                UserKinkId = user.Id,
-                ShareToken = Guid.NewGuid(),
-                Label = "Default",
-                IncludeProfile = true,
-                ProfileSnapshot = new SharedProfileSnapshot { DisplayName = "Alice Display" },
-            });
-            await db.SaveChangesAsync();
-        }
-
+        await using var sp = services.BuildServiceProvider();
         var assistant = sp.GetRequiredService<IDataMigrationAssistant>();
 
-        // DryRun não grava
-        var dryReport = await assistant.RunAsync(DataMigrationRunMode.DryRun);
-        dryReport.LockAcquired.Should().BeTrue();
-        dryReport.StepResults.Should().AllSatisfy(r => r.Success.Should().BeTrue());
-
-        await using (var checkDry = sp.CreateAsyncScope())
-        {
-            var db = checkDry.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
-            (await db.UserKinkCheclists.SingleAsync()).MigrationStatus.Should().Be(0);
-        }
-
-        // MigrateAndValidate grava novas colunas, preserva legadas intactas e valida ReadyForPurge
         var report = await assistant.RunAsync(DataMigrationRunMode.MigrateAndValidate);
+
         report.LockAcquired.Should().BeTrue();
         report.BootstrapResult!.Success.Should().BeTrue();
-        report.StepResults.Should().HaveCount(4);
-        report.StepResults.Should().AllSatisfy(r => r.Success.Should().BeTrue());
+        executionLog.Should().Equal("StepA:MigrateAndValidate", "StepB:MigrateAndValidate");
         report.ReadyForPurge.Should().BeTrue();
 
-        await using var verifyScope = sp.CreateAsyncScope();
-        var verifyDb = verifyScope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
-        var ext = await verifyDb.UserKinkExternalLogins.SingleAsync();
-        ext.ProviderSubject.Should().Be("google-sub-001");
-        ext.ProviderSubjectHash.Should().NotBeNullOrEmpty();
-        ext.MigrationStatus.Should().Be(1);
-
-        var chk = await verifyDb.UserKinkCheclists.SingleAsync();
-        chk.AnswersJson.Should().Be("{\"q1\":2}");
-        chk.AnswersJsonProtected.Should().Contain("KCM1:");
-        chk.MigrationStatus.Should().Be(1);
-
-        var prof = await verifyDb.UserKinkProfiles.SingleAsync();
-        prof.DisplayName.Should().Be("Alice Display");
-        prof.DisplayNameProtected.Should().StartWith("KCM1:");
-        prof.MetadataProtected.Should().Contain("KCM1:");
-
-        var usr = await verifyDb.UserKinks.SingleAsync();
-        usr.Login.Should().Be("Alice");
-        usr.LoginProtected.Should().StartWith("KCM1:");
-        usr.LoginBlindIndex.Should().HaveLength(64);
-        usr.LoginMigrationStatus.Should().Be(1);
+        var validateOnly = await assistant.RunAsync(DataMigrationRunMode.ValidateOnly);
+        validateOnly.StepResults.Should().BeEmpty();
+        validateOnly.ValidationResults.Should().HaveCount(2);
+        validateOnly.ReadyForPurge.Should().BeTrue();
     }
 
     [Test]
-    public async Task RunAsync_WhenKeysMissing_ShouldFailBootstrapAndNotSetReadyForPurge()
+    public async Task KeyBootstrap_WhenKeysMissing_ShouldReturnFailure()
     {
-        await using var sp = BuildProvider($"kcm-nokey-{Guid.NewGuid():N}", configureValidKeys: false);
-        var assistant = sp.GetRequiredService<IDataMigrationAssistant>();
+        var opts = new KcmCryptoOptions();
+        var keyProvider = new ConfigurationVersionedKeyProvider(Microsoft.Extensions.Options.Options.Create(opts));
+        var bootstrap = new KcmCryptoKeyBootstrap(
+            keyProvider,
+            Microsoft.Extensions.Options.Options.Create(opts),
+            Microsoft.Extensions.Options.Options.Create(new DataMigrationOptions()));
 
-        var report = await assistant.RunAsync(DataMigrationRunMode.MigrateAndValidate);
-        report.BootstrapResult.Should().NotBeNull();
-        report.BootstrapResult!.Success.Should().BeFalse();
-        report.ReadyForPurge.Should().BeFalse();
+        var result = await bootstrap.EnsureReadyAsync(
+            new DataMigrationContext(new ServiceCollection().BuildServiceProvider(), DataMigrationRunMode.MigrateAndValidate, 10, 10),
+            CancellationToken.None);
+
+        result.Success.Should().BeFalse();
     }
 
     [Test]

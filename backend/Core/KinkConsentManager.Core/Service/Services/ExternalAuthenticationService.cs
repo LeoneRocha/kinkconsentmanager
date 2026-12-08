@@ -23,6 +23,7 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
     private readonly IExternalIdentityService _externalIdentityService;
     private readonly IUserKinkRepository _userKinkRepository;
     private readonly IUserKinkExternalLoginRepository _externalLoginRepository;
+    private readonly IUserIdentityProtectionService _identityProtection;
     private readonly IUserSessionIssuer _sessionIssuer;
     private readonly IValidator<ExternalLoginRequestDto> _validator;
     private readonly LocalizedResponseBuilder _responses;
@@ -38,6 +39,7 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         _externalIdentityService = dependencies.ExternalIdentityService;
         _userKinkRepository = dependencies.UserKinkRepository;
         _externalLoginRepository = dependencies.ExternalLoginRepository;
+        _identityProtection = dependencies.IdentityProtection;
         _sessionIssuer = dependencies.SessionIssuer;
         _validator = dependencies.ExternalLoginValidator;
         _responses = new LocalizedResponseBuilder(dependencies.ValidationMessages, dependencies.ErrorLocalizationService);
@@ -137,9 +139,10 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
     {
         var utcNow = DateTime.UtcNow;
 
-        var existingLink = await _externalLoginRepository.GetByProviderSubjectAsync(
+        var subjectHashes = _identityProtection.ComputeExternalSubjectHashes(principal.Provider, principal.Subject);
+        var existingLink = await _externalLoginRepository.GetByProviderSubjectHashesAsync(
             principal.Provider,
-            principal.Subject,
+            subjectHashes,
             cancellationToken);
 
         if (existingLink is not null)
@@ -169,6 +172,7 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
                 403);
         }
 
+        _identityProtection.HydrateLogin(user);
         user.LastLoginAt = utcNow;
         user.UpdateTimestamp();
         var link = user.ExternalLogins.FirstOrDefault(l => l.Provider == provider);
@@ -183,8 +187,7 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         link.UpdateTimestamp();
         if (subjectForHashBackfill is not null)
         {
-            // Onda 1: preenche o hash novo no login legado; a coluna legada ProviderSubject não é alterada.
-            _externalLoginRepository.ApplySubjectHash(link, subjectForHashBackfill, isNewLink: false);
+            _identityProtection.ApplyExternalSubjectHash(link, subjectForHashBackfill);
         }
 
         await _userKinkRepository.UpdateAsync(user, cancellationToken);
@@ -223,16 +226,14 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
                 LastLoginAt = utcNow
             };
             user.SetLogin(login);
-            _userKinkRepository.ApplyLoginProtection(user);
+            _identityProtection.ApplyLoginProtection(user);
             var newLink = new UserKinkExternalLogin
             {
                 Provider = principal.Provider,
-                ProviderSubject = principal.Subject,
                 LinkedAtUtc = utcNow,
                 LastUsedAtUtc = utcNow
             };
-            // Onda 1: contas novas gravam somente o hash (quando a proteção está ligada).
-            _externalLoginRepository.ApplySubjectHash(newLink, principal.Subject, isNewLink: true);
+            _identityProtection.ApplyExternalSubjectHash(newLink, principal.Subject);
             user.ExternalLogins.Add(newLink);
 
             try
@@ -255,9 +256,10 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
                     constraintName ?? "unknown");
 
                 // Corrida de primeiro login simultâneo para o mesmo (Provider, Subject): entra na conta recém-criada.
-                var concurrentLink = await _externalLoginRepository.GetByProviderSubjectAsync(
+                var concurrentHashes = _identityProtection.ComputeExternalSubjectHashes(principal.Provider, principal.Subject);
+                var concurrentLink = await _externalLoginRepository.GetByProviderSubjectHashesAsync(
                     principal.Provider,
-                    principal.Subject,
+                    concurrentHashes,
                     cancellationToken);
                 if (concurrentLink is not null)
                 {
@@ -278,7 +280,8 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         for (var attempt = 0; attempt < GeneratedLoginFactory.MaxAttempts; attempt++)
         {
             var candidate = GeneratedLoginFactory.Create();
-            if (!await _userKinkRepository.LoginExistsAsync(candidate, cancellationToken))
+            var blindIndexes = _identityProtection.ComputeLoginBlindIndexes(candidate);
+            if (!await _userKinkRepository.LoginBlindIndexExistsAsync(blindIndexes, cancellationToken))
             {
                 return candidate;
             }

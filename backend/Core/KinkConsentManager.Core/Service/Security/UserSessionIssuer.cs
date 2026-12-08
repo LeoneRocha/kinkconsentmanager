@@ -3,6 +3,7 @@ using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Security;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Entities;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 
@@ -34,6 +35,7 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
     private readonly IUserKinkRefreshTokenRepository _refreshTokenRepository;
     private readonly ISmartCoreHubMapper _mapper;
     private readonly IRefreshTokenCleanupScheduler? _cleanupScheduler;
+    private readonly IUserIdentityProtectionService? _identityProtection;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserSessionIssuer"/>.
@@ -43,13 +45,15 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
         ITokenConfigurationDto tokenConfig,
         IUserKinkRefreshTokenRepository refreshTokenRepository,
         ISmartCoreHubMapper mapper,
-        IRefreshTokenCleanupScheduler? cleanupScheduler = null)
+        IRefreshTokenCleanupScheduler? cleanupScheduler = null,
+        IUserIdentityProtectionService? identityProtection = null)
     {
         _jwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
         _tokenConfig = tokenConfig ?? throw new ArgumentNullException(nameof(tokenConfig));
         _refreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         _cleanupScheduler = cleanupScheduler;
+        _identityProtection = identityProtection;
     }
 
     /// <inheritdoc />
@@ -77,6 +81,8 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
 
         _cleanupScheduler?.ScheduleTrimUserActiveTokens(user.Id);
         _cleanupScheduler?.TrySchedule();
+
+        _identityProtection?.HydrateLogin(user);
 
         var accessToken = _jwtTokenService.GenerateAccessToken(user);
 

@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
+using System.Security.Cryptography;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
@@ -26,10 +28,12 @@ using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Entities;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
 using SmartCoreHub.Core.SDK.Domain.ValueObjects;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
 using SmartCoreHub.Core.SDK.Infrastructure.Helpers.Security;
 using SmartCoreHub.Core.SDK.Infrastructure.Security;
+using SmartCoreHub.Core.SDK.Service.Compression.DI;
 using SmartCoreHub.Core.SDK.Service.Security;
 
 namespace KinkConsentManager.Core.Tests.Service;
@@ -46,6 +50,7 @@ public sealed class AuthenticationServiceTests
     private Mock<IRefreshTokenCleanupScheduler> _refreshTokenCleanupSchedulerMock = null!;
     private Mock<IAccountEmailDispatchService> _emailDispatchMock = null!;
     private ActivationTokenGenerator _activationTokenGenerator = null!;
+    private IUserIdentityProtectionService _identityProtection = null!;
     private JwtTokenService? _jwtTokenService;
     private AuthenticationService _sut = null!;
 
@@ -107,11 +112,33 @@ public sealed class AuthenticationServiceTests
         services.AddScoped<IValidationMessageService, ValidationMessageService>();
         services.AddScoped<IErrorGetLocalizationService>(sp =>
             (ValidationMessageService)sp.GetRequiredService<IValidationMessageService>());
+        services.AddCompressionServices();
         services.AddSingleton(_userRepositoryMock.Object);
+        var crypto = new KcmCryptoOptions
+        {
+            Pepper = new KcmKeyRingOptions
+            {
+                CurrentVersion = 1,
+                Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
+            },
+            Kek = new KcmKeyRingOptions
+            {
+                CurrentVersion = 1,
+                Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
+            }
+        };
+        var keyProvider = new ConfigurationVersionedKeyProvider(Options.Create(crypto));
+        services.AddSingleton<IVersionedKeyProvider>(keyProvider);
+        services.AddSingleton<IIdentifierHasher, IdentifierHasher>();
+        services.AddSingleton<EnvelopePayloadCipher>();
+        services.AddSingleton(Options.Create(new ApplicationCompressionOptions()));
+        services.AddSingleton<IProfilePayloadProtector, ProfilePayloadProtector>();
+        services.AddSingleton<IUserIdentityProtectionService, UserIdentityProtectionService>();
         services.AddValidatorsFromAssemblyContaining<RegisterUserKinkRequestValidator>();
 
         _serviceProvider = services.BuildServiceProvider();
 
+        _identityProtection = _serviceProvider.GetRequiredService<IUserIdentityProtectionService>();
         var mapper = _serviceProvider.GetRequiredService<ISmartCoreHubMapper>();
         var validationMessages = _serviceProvider.GetRequiredService<IValidationMessageService>();
         var errorLocalization = _serviceProvider.GetRequiredService<IErrorGetLocalizationService>();
@@ -131,7 +158,8 @@ public sealed class AuthenticationServiceTests
             new AuthenticationSecurityDependencies(
                 JwtTokens,
                 tokenConfig,
-                _refreshTokenCleanupSchedulerMock.Object),
+                _refreshTokenCleanupSchedulerMock.Object,
+                _identityProtection),
             new AuthenticationValidationDependencies(
                 registerValidator,
                 loginValidator,
@@ -168,8 +196,8 @@ public sealed class AuthenticationServiceTests
         UserKink? persistedEntity = null;
         string? dispatchedToken = null;
         string? dispatchedEmail = null;
-        _userRepositoryMock.Setup(r => r.ActiveLoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(false);
-        _userRepositoryMock.Setup(r => r.ActiveEmailExistsAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        SetupActiveLoginExists("Alex_Silva", false);
+        SetupActiveEmailExists("Alex.Silva@Example.com", false);
         _emailDispatchMock
             .Setup(d => d.SendActivationAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
@@ -213,7 +241,7 @@ public sealed class AuthenticationServiceTests
         persistedEntity.ActivationTokenExpiresAtUtc.Should()
             .BeCloseTo(DateTime.UtcNow.AddHours(24), TimeSpan.FromMinutes(1));
         persistedEntity.TemporaryPasswordHash.Should().BeNull();
-        persistedEntity!.NormalizedLogin.Should().Be("alex_silva");
+        persistedEntity!.Login.Should().Be("Alex_Silva");
         persistedEntity.EmailHash.Should().NotBe("alex.silva@example.com");
         persistedEntity.EmailHash.Should().Be(EmailHashHelper.ComputeHash("alex.silva@example.com"));
         EmailHashHelper.VerifyEmail("Alex.Silva@Example.com", persistedEntity.EmailHash).Should().BeTrue();
@@ -249,7 +277,7 @@ public sealed class AuthenticationServiceTests
     {
         // Cenário: Cadastro tentando utilizar um login já existente na base.
         // Objetivo: Garantir retorno HTTP 409 com MessageKey LoginAlreadyExists.
-        _userRepositoryMock.Setup(r => r.ActiveLoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        SetupActiveLoginExists("Alex_Silva", true);
 
         var request = new RegisterUserKinkRequestDto(
             Login: "Alex_Silva",
@@ -270,8 +298,8 @@ public sealed class AuthenticationServiceTests
     {
         // Cenário: Cadastro com login inédito mas e-mail já cadastrado.
         // Objetivo: Garantir retorno HTTP 409 com MessageKey EmailAlreadyExists.
-        _userRepositoryMock.Setup(r => r.ActiveLoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(false);
-        _userRepositoryMock.Setup(r => r.ActiveEmailExistsAsync(new Email("alex@example.com"), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        SetupActiveLoginExists("Alex_Silva", false);
+        SetupActiveEmailExists("alex@example.com", true);
 
         var request = new RegisterUserKinkRequestDto(
             Login: "Alex_Silva",
@@ -292,8 +320,8 @@ public sealed class AuthenticationServiceTests
     {
         // Cenário: Cadastro com login e e-mail simultaneamente já cadastrados na base.
         // Objetivo: Garantir retorno HTTP 409 reportando ambos os erros de unicidade de forma independente.
-        _userRepositoryMock.Setup(r => r.ActiveLoginExistsAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(true);
-        _userRepositoryMock.Setup(r => r.ActiveEmailExistsAsync(new Email("alex@example.com"), It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        SetupActiveLoginExists("Alex_Silva", true);
+        SetupActiveEmailExists("alex@example.com", true);
 
         var request = new RegisterUserKinkRequestDto(
             Login: "Alex_Silva",
@@ -322,9 +350,7 @@ public sealed class AuthenticationServiceTests
         var user = CreateActiveUser(id: 55, login: "Alex_Silva", email: "alex.silva@example.com", password: "Strong@Password1");
         UserKinkRefreshToken? savedToken = null;
 
-        _userRepositoryMock
-            .Setup(r => r.GetByLoginOrEmailAsync(loginOrEmail, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
+        SetupGetByLoginOrEmail(loginOrEmail, user);
         _userRepositoryMock
             .Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>()))
             .ReturnsAsync(user);
@@ -363,9 +389,7 @@ public sealed class AuthenticationServiceTests
         // Cenário: Tentativa de login com senha incorreta para usuário ativo existente.
         // Objetivo: Retornar HTTP 401 com chave anti-enumeração InvalidCredentials.
         var user = CreateActiveUser(id: 55, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
-        _userRepositoryMock
-            .Setup(r => r.GetByLoginOrEmailAsync("Alex_Silva", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
+        SetupGetByLogin("Alex_Silva", user);
 
         var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "Alex_Silva", Password = "Wrong@Password1" });
 
@@ -381,9 +405,7 @@ public sealed class AuthenticationServiceTests
     {
         // Cenário: Tentativa de login com identificador inexistente.
         // Objetivo: Retornar HTTP 401 com chave anti-enumeração InvalidCredentials.
-        _userRepositoryMock
-            .Setup(r => r.GetByLoginOrEmailAsync("unknown_user", It.IsAny<CancellationToken>()))
-            .ReturnsAsync((UserKink?)null);
+        SetupGetByLogin("unknown_user", null);
 
         var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "unknown_user", Password = "Strong@Password1" });
 
@@ -400,9 +422,7 @@ public sealed class AuthenticationServiceTests
         // Objetivo: RN-EX-09 — 401 genérico (anti-enumeração) sem emissão de tokens.
         var user = new UserKink { Id = 77, IsActive = true, PasswordHash = null, EmailHash = null };
         user.SetLogin("user_ab12cd34");
-        _userRepositoryMock
-            .Setup(r => r.GetByLoginOrEmailAsync("user_ab12cd34", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
+        SetupGetByLogin("user_ab12cd34", user);
 
         var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "user_ab12cd34", Password = "Strong@Password1" });
 
@@ -421,9 +441,7 @@ public sealed class AuthenticationServiceTests
         var user = CreateActiveUser(id: 55, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         user.Deactivate();
 
-        _userRepositoryMock
-            .Setup(r => r.GetByLoginOrEmailAsync("Alex_Silva", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
+        SetupGetByLogin("Alex_Silva", user);
 
         var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "Alex_Silva", Password = "Strong@Password1" });
 
@@ -445,9 +463,7 @@ public sealed class AuthenticationServiceTests
         user.ActivationTokenHash = "OLDHASH";
         user.ActivationTokenExpiresAtUtc = DateTime.UtcNow.AddHours(-1);
 
-        _userRepositoryMock
-            .Setup(r => r.GetByLoginOrEmailAsync("alex@example.com", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
+        SetupGetByEmail("alex@example.com", user);
         _userRepositoryMock
             .Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>()))
             .ReturnsAsync(user);
@@ -470,9 +486,7 @@ public sealed class AuthenticationServiceTests
         // Objetivo: Preservar anti-enumeração (401 InvalidCredentials) e não enviar e-mail.
         var user = CreateActiveUser(id: 55, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         user.Deactivate();
-        _userRepositoryMock
-            .Setup(r => r.GetByLoginOrEmailAsync("alex@example.com", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
+        SetupGetByEmail("alex@example.com", user);
 
         var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "alex@example.com", Password = "Wrong@Password1" });
 
@@ -489,9 +503,7 @@ public sealed class AuthenticationServiceTests
         var user = CreateActiveUser(id: 55, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
         user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
-        _userRepositoryMock
-            .Setup(r => r.GetByLoginOrEmailAsync("Alex_Silva", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
+        SetupGetByLogin("Alex_Silva", user);
 
         var response = await _sut.LoginAsync(new LoginDto { LoginOrEmail = "Alex_Silva", Password = "Temp@Password9" });
 
@@ -507,7 +519,7 @@ public sealed class AuthenticationServiceTests
         var pending = CreateActiveUser(id: 77, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         pending.Deactivate();
         pending.ActivationTokenHash = "OLDHASH";
-        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(pending);
+        SetupGetByEmail("alex@example.com", pending);
         _userRepositoryMock.Setup(r => r.UpdateAsync(pending, It.IsAny<CancellationToken>())).ReturnsAsync(pending);
 
         var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
@@ -530,7 +542,7 @@ public sealed class AuthenticationServiceTests
         // Objetivo: Retornar 409 AccountPendingActivation sem reenviar link (e-mail não comprova posse).
         var pending = CreateActiveUser(id: 77, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         pending.Deactivate();
-        _userRepositoryMock.Setup(r => r.GetByLoginAsync("Alex_Silva", It.IsAny<CancellationToken>())).ReturnsAsync(pending);
+        SetupGetByLogin("Alex_Silva", pending);
 
         var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
             "Alex_Silva", "other@example.com", "Strong@Password1", "Strong@Password1"));
@@ -652,7 +664,7 @@ public sealed class AuthenticationServiceTests
         user.Deactivate();
         user.ActivationTokenHash = "OLDHASH";
         user.ActivationTokenExpiresAtUtc = DateTime.UtcNow.AddHours(-5);
-        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        SetupGetByEmail("alex@example.com", user);
         _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
         var response = await _sut.ResendActivationAsync(new ResendActivationRequestDto("alex@example.com"));
@@ -673,12 +685,8 @@ public sealed class AuthenticationServiceTests
         // Cenário: Reenvio para e-mail inexistente e para conta já ativa.
         // Objetivo: Respostas idênticas e genéricas (anti-enumeração) sem envio de e-mail.
         var active = CreateActiveUser(id: 6, login: "Active_User", email: "active@example.com", password: "Strong@Password1");
-        _userRepositoryMock
-            .Setup(r => r.GetByEmailAsync(new Email("missing@example.com"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((UserKink?)null);
-        _userRepositoryMock
-            .Setup(r => r.GetByEmailAsync(new Email("active@example.com"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(active);
+        SetupGetByEmail("missing@example.com", null);
+        SetupGetByEmail("active@example.com", active);
 
         var missing = await _sut.ResendActivationAsync(new ResendActivationRequestDto("missing@example.com"));
         var alreadyActive = await _sut.ResendActivationAsync(new ResendActivationRequestDto("active@example.com"));
@@ -711,7 +719,7 @@ public sealed class AuthenticationServiceTests
         var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         var originalPasswordHash = user.PasswordHash;
         string? temporaryPassword = null;
-        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        SetupGetByEmail("alex@example.com", user);
         _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
         _emailDispatchMock
             .Setup(d => d.SendTemporaryPasswordAsync(
@@ -743,12 +751,8 @@ public sealed class AuthenticationServiceTests
         // Objetivo: Mesma resposta genérica e nenhum e-mail enviado (RN-AE-09).
         var pending = CreateActiveUser(id: 6, login: "Pending_User", email: "pending@example.com", password: "Strong@Password1");
         pending.Deactivate();
-        _userRepositoryMock
-            .Setup(r => r.GetByEmailAsync(new Email("missing@example.com"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((UserKink?)null);
-        _userRepositoryMock
-            .Setup(r => r.GetByEmailAsync(new Email("pending@example.com"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(pending);
+        SetupGetByEmail("missing@example.com", null);
+        SetupGetByEmail("pending@example.com", pending);
 
         var missing = await _sut.ForgotPasswordAsync(new ForgotPasswordRequestDto("missing@example.com"));
         var inactive = await _sut.ForgotPasswordAsync(new ForgotPasswordRequestDto("pending@example.com"));
@@ -771,7 +775,7 @@ public sealed class AuthenticationServiceTests
         // Cenário: Falha inesperada no despacho durante o forgot.
         // Objetivo: Resposta pública permanece genérica (sem vazar a falha).
         var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
-        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        SetupGetByEmail("alex@example.com", user);
         _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
         _emailDispatchMock
             .Setup(d => d.SendTemporaryPasswordAsync(
@@ -793,7 +797,7 @@ public sealed class AuthenticationServiceTests
         var hasher = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt);
         user.TemporaryPasswordHash = hasher.HashPassword("Temp@Password9");
         user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
-        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        SetupGetByEmail("alex@example.com", user);
         _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
         var response = await _sut.ResetPasswordWithTemporaryAsync(
@@ -832,7 +836,7 @@ public sealed class AuthenticationServiceTests
         var userFail = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         userFail.TemporaryPasswordHash = hasher.HashPassword("Temp@Password9");
         userFail.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
-        _userRepositoryMock.Setup(r => r.GetByEmailAsync(new Email("alex@example.com"), It.IsAny<CancellationToken>())).ReturnsAsync(userFail);
+        SetupGetByEmail("alex@example.com", userFail);
         _userRepositoryMock.Setup(r => r.UpdateAsync(userFail, It.IsAny<CancellationToken>())).ReturnsAsync(userFail);
         _emailDispatchMock
             .Setup(d => d.SendPasswordChangedConfirmationAsync(
@@ -853,7 +857,7 @@ public sealed class AuthenticationServiceTests
         var userThrow = CreateActiveUser(id: 6, login: "Alex_Two", email: "alextwo@example.com", password: "Strong@Password1");
         userThrow.TemporaryPasswordHash = hasher.HashPassword("Temp@Password9");
         userThrow.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
-        _userRepositoryMock.Setup(r => r.GetByEmailAsync(new Email("alextwo@example.com"), It.IsAny<CancellationToken>())).ReturnsAsync(userThrow);
+        SetupGetByEmail("alextwo@example.com", userThrow);
         _userRepositoryMock.Setup(r => r.UpdateAsync(userThrow, It.IsAny<CancellationToken>())).ReturnsAsync(userThrow);
         _emailDispatchMock
             .Setup(d => d.SendPasswordChangedConfirmationAsync(
@@ -881,7 +885,7 @@ public sealed class AuthenticationServiceTests
         var originalHash = user.PasswordHash;
         user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
         user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(-1);
-        _userRepositoryMock.Setup(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        SetupGetByEmail("alex@example.com", user);
 
         var response = await _sut.ResetPasswordWithTemporaryAsync(new ResetPasswordWithTemporaryRequestDto(
             "alex@example.com", "Temp@Password9", "Brand@NewPass1", "Brand@NewPass1"));
@@ -904,12 +908,8 @@ public sealed class AuthenticationServiceTests
         var user = CreateActiveUser(id: 5, login: "Alex_Silva", email: "alex@example.com", password: "Strong@Password1");
         user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
         user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
-        _userRepositoryMock
-            .Setup(r => r.GetByEmailAsync(new Email("alex@example.com"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
-        _userRepositoryMock
-            .Setup(r => r.GetByEmailAsync(new Email("missing@example.com"), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((UserKink?)null);
+        SetupGetByEmail("alex@example.com", user);
+        SetupGetByEmail("missing@example.com", null);
 
         var wrong = await _sut.ResetPasswordWithTemporaryAsync(new ResetPasswordWithTemporaryRequestDto(
             "alex@example.com", "Wrong@Password9", "Brand@NewPass1", "Brand@NewPass1"));
@@ -937,7 +937,9 @@ public sealed class AuthenticationServiceTests
         response.StatusCode.Should().Be(400);
         response.MessageKey.Should().Be(ValidationMessageKeys.Failed);
         response.Errors.Should().NotBeEmpty();
-        _userRepositoryMock.Verify(r => r.GetByEmailAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()), Times.Never);
+        _userRepositoryMock.Verify(
+            r => r.GetByEmailHashesAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
         VerifyPasswordChangedConfirmationNeverSent();
     }
 
@@ -1235,7 +1237,7 @@ public sealed class AuthenticationServiceTests
         {
             UserKinkId = 56,
             Provider = ExternalIdentityProvider.Google,
-            ProviderSubject = "google-sub-secret"
+            ProviderSubjectHash = "google-sub-secret-hash"
         });
         _userRepositoryMock.Setup(r => r.GetByIdWithExternalLoginsAsync(56, It.IsAny<CancellationToken>())).ReturnsAsync(user);
 
@@ -1281,9 +1283,9 @@ public sealed class AuthenticationServiceTests
         {
             UserKinkId = 92,
             Provider = ExternalIdentityProvider.Google,
-            ProviderSubject = "sub-92"
+            ProviderSubjectHash = "sub-92-hash"
         });
-        _userRepositoryMock.Setup(r => r.GetByLoginOrEmailAsync("Alex_Ext", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        SetupGetByLogin("Alex_Ext", user);
         _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
         _refreshTokenRepositoryMock.Setup(r => r.AddAsync(It.IsAny<UserKinkRefreshToken>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((UserKinkRefreshToken t, CancellationToken _) => t);
@@ -1327,6 +1329,64 @@ public sealed class AuthenticationServiceTests
             d => d.SendPasswordChangedConfirmationAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
             Times.Never);
+
+    private void SetupActiveLoginExists(string login, bool exists)
+    {
+        var indexes = _identityProtection.ComputeLoginBlindIndexes(login);
+        _userRepositoryMock
+            .Setup(r => r.ActiveLoginBlindIndexExistsAsync(
+                It.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(indexes)),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(exists);
+    }
+
+    private void SetupActiveEmailExists(string email, bool exists)
+    {
+        var vo = new Email(email);
+        var peppered = _identityProtection.ComputePepperedEmailHashes(vo);
+        var legacy = _identityProtection.ComputeLegacyEmailHash(vo);
+        _userRepositoryMock
+            .Setup(r => r.ActiveEmailHashExistsAsync(
+                It.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(peppered)),
+                legacy,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(exists);
+    }
+
+    private void SetupGetByLogin(string login, UserKink? user)
+    {
+        var indexes = _identityProtection.ComputeLoginBlindIndexes(login);
+        _userRepositoryMock
+            .Setup(r => r.GetByLoginBlindIndexesAsync(
+                It.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(indexes)),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+    }
+
+    private void SetupGetByEmail(string email, UserKink? user)
+    {
+        var vo = new Email(email);
+        var peppered = _identityProtection.ComputePepperedEmailHashes(vo);
+        var legacy = _identityProtection.ComputeLegacyEmailHash(vo);
+        _userRepositoryMock
+            .Setup(r => r.GetByEmailHashesAsync(
+                It.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(peppered)),
+                legacy,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+    }
+
+    private void SetupGetByLoginOrEmail(string loginOrEmail, UserKink? user)
+    {
+        if (loginOrEmail.Contains('@'))
+        {
+            SetupGetByEmail(loginOrEmail, user);
+        }
+        else
+        {
+            SetupGetByLogin(loginOrEmail, user);
+        }
+    }
 
     private static UserKink CreateActiveUser(long id, string login, string email, string password)
     {

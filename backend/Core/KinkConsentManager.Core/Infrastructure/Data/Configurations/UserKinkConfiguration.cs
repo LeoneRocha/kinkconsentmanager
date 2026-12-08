@@ -20,15 +20,13 @@ public sealed class UserKinkConfiguration : IEntityTypeConfiguration<UserKink>
         entity.HasKey(u => u.Id);
         entity.Property(u => u.Id).ValueGeneratedOnAdd();
 
-        entity.Property(u => u.Login).IsRequired().HasMaxLength(50);
-        entity.Property(u => u.NormalizedLogin).IsRequired().HasMaxLength(50);
+        entity.Ignore(u => u.Login);
         entity.Property(u => u.PayloadId).IsRequired().HasDefaultValueSql("gen_random_uuid()");
         entity.Property(u => u.LoginProtected).IsRequired(false);
         entity.Property(u => u.LoginBlindIndex).IsRequired(false).HasMaxLength(64);
         entity.Property(u => u.LoginBlindIndexVersion).IsRequired(false);
-        entity.Property(u => u.ProtectionFormat).IsRequired().HasDefaultValue((short)0);
+        entity.Property(u => u.ProtectionFormat).IsRequired().HasDefaultValue((short)1);
         entity.Property(u => u.KekVersion).IsRequired(false);
-        entity.Property(u => u.LoginMigrationStatus).IsRequired().HasDefaultValue((short)0);
         // Opcionais: contas criadas por identidade externa não possuem e-mail nem senha.
         entity.Property(u => u.EmailHash).IsRequired(false).HasMaxLength(128);
         entity.Property(u => u.EmailHashPeppered).IsRequired(false).HasMaxLength(64);
@@ -54,7 +52,7 @@ public sealed class UserKinkConfiguration : IEntityTypeConfiguration<UserKink>
             .IsRequired()
             .HasDefaultValue(PlanTier.Free);
 
-        // No PostgreSQL (Supabase), índices UNIQUE em EmailHash e NormalizedLogin garantem unicidade e busca B-Tree case-insensitive sem expor o e-mail em texto plano (LGPD).
+        // No PostgreSQL (Supabase), índices UNIQUE em EmailHash / EmailHashPeppered e LoginBlindIndex garantem unicidade sem expor dados em claro (LGPD).
         entity.HasIndex(u => u.EmailHash)
             .IsUnique()
             .HasFilter("\"EmailHash\" IS NOT NULL")
@@ -63,12 +61,10 @@ public sealed class UserKinkConfiguration : IEntityTypeConfiguration<UserKink>
             .IsUnique()
             .HasFilter("\"EmailHashPeppered\" IS NOT NULL")
             .HasDatabaseName("IX_UserKinks_EmailHashPeppered");
-        entity.HasIndex(u => u.NormalizedLogin).IsUnique().HasDatabaseName("IX_UserKinks_NormalizedLogin");
         entity.HasIndex(u => u.LoginBlindIndex)
             .IsUnique()
             .HasFilter("\"LoginBlindIndex\" IS NOT NULL")
             .HasDatabaseName("IX_UserKinks_LoginBlindIndex");
-        entity.HasIndex(u => u.Login).IsUnique().HasDatabaseName("IX_UserKinks_Login");
         entity.HasIndex(u => u.IsActive).HasDatabaseName("IX_UserKinks_IsActive");
 
         // Token de ativação (apenas hash SHA-256): único somente quando preenchido (índice filtrado do PostgreSQL).

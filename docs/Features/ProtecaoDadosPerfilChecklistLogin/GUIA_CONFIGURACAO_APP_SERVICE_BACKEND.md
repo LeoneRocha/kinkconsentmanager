@@ -1,9 +1,9 @@
 # Guia de Configuração — Azure App Service (`KinkConsentManager.API`)
 
-Este guia detalha **exclusivamente as novas variáveis de ambiente** introduzidas pelas Ondas 0–5 e 10 de proteção de dados (`KcmCrypto`, `KcmProtection` e `DataMigration`) para o backend `KinkConsentManager.API` no **Azure App Service**, diferenciando:
+Este guia detalha **exclusivamente as variáveis novas** introduzidas pelas Ondas 0–5, 10 e 11 (`KcmCrypto` e `DataMigration`) para o backend `KinkConsentManager.API` no **Azure App Service** após o expurgo da Onda 11.
 
-- **Obrigatórias:** as chaves criptográficas (`KcmCrypto__Pepper__Keys__1` e `KcmCrypto__Kek__Keys__1`) que **não existem** no `appsettings.json` (ficam vazias `""` no repositório).
-- **Opcionais (já vêm configuradas no `appsettings.json`):** flags de `KcmProtection`, parâmetros de `DataMigration` e versões `CurrentVersion = 1` de `KcmCrypto` já possuem padrão no repositório; só cadastre no App Service quando quiser **sobrescrever** (ex.: desligar `DataMigration` após a primeira migração, fazer rollback de alguma flag ou rotacionar chaves).
+> [!NOTE]
+> Após a **Onda 11 (Expurgo Final)**, as seções legadas `KcmProtection`, `ChecklistProtection` e `SecuritySettings` (`SecuritySettings__AesGcmSettings__Key`) foram removidas do código. Caso existam no App Service, `SecuritySettings__AesGcmSettings__Key` e as flags `KcmProtection__*` podem ser removidas com segurança após o deploy desta versão.
 
 > [!CAUTION]
 > **Nunca** copie chaves reais, senhas ou *connection strings* para este guia ou para o repositório Git. Todos os valores abaixo são **apenas exemplos / placeholders**.
@@ -12,21 +12,19 @@ Este guia detalha **exclusivamente as novas variáveis de ambiente** introduzida
 
 ## 1. Convenção de Nomes no Azure App Service
 
-O `KinkConsentManager.API` roda em App Service (Linux ou Windows). Para garantir compatibilidade em ambos os sistemas operacionais, **substitua sempre `:` por `__` (duplo underscore)** ao cadastrar variáveis hierárquicas em `Settings -> Environment variables -> App settings`:
+O `KinkConsentManager.API` roda em App Service (Linux ou Windows). Para compatibilidade em ambos os sistemas operacionais, **substitua sempre `:` por `__` (duplo underscore)** ao cadastrar variáveis hierárquicas em `Settings -> Environment variables -> App settings`:
 
 | Estrutura JSON (`appsettings.json`) | Nome no Azure App Service |
 | :--- | :--- |
 | `KcmCrypto:Pepper:Keys:1` | `KcmCrypto__Pepper__Keys__1` |
-| `KcmProtection:Checklist:EnvelopeWrite` | `KcmProtection__Checklist__EnvelopeWrite` |
-| `DataMigration:Mode` | `DataMigration__Mode` |
+| `KcmCrypto:Kek:Keys:1` | `KcmCrypto__Kek__Keys__1` |
+| `DataMigration:Enabled` | `DataMigration__Enabled` |
 
 ---
 
 ## 2. Proteção de Dados e Chaves Criptográficas (`KcmCrypto`)
 
-Como `KcmProtection` e `DataMigration` já vêm ativos por padrão no `appsettings.json`, a API valida as chaves no startup (`KcmCryptoOptions`) e **falha ao iniciar** se as chaves da versão corrente não estiverem configuradas.
-
-### Obrigatórias vs. Opcionais (`KcmCrypto`)
+A aplicação valida no startup (`KcmCryptoExtensions` + `KcmCryptoOptions`) a presença das chaves correspondentes a `Pepper:CurrentVersion` e `Kek:CurrentVersion`, falhando rápido se estiverem ausentes.
 
 | Variável | Status | Padrão no `appsettings.json` | Exemplo / Placeholder no App Service | Descrição |
 | :--- | :---: | :---: | :--- | :--- |
@@ -53,56 +51,32 @@ openssl rand -base64 32
 ```
 
 > [!WARNING]
-> **Regras Críticas de Chaves:**
-> 1. **Mantenha `SecuritySettings__AesGcmSettings__Key` (chave v0 legada):** não remova nem altere a chave v0 enquanto houver registros antigos ou durante a leitura/re-cifragem da Onda 10.
-> 2. **Nunca perca as chaves que cifraram o banco:** se você já migrou um banco (ex.: Supabase/PostgreSQL conectado em homologação ou produção), o App Service que acessa esse mesmo banco **precisa** receber exatamente as mesmas `KcmCrypto__Pepper__Keys__1` e `KcmCrypto__Kek__Keys__1` usadas na migração. Caso contrário, os dados cifrados não poderão ser decifrados nem os hashes validados.
-> 3. **Não confundir com `DataProtection__KeysPath`:** o anel `DataProtection` é do ASP.NET Core (cookies/tokens antiforgery); `KcmCrypto` é exclusivo dos envelopes `KCM1` e HMACs da aplicação.
+> **Nunca perca as chaves que cifraram o banco:** o App Service conectado ao banco migrado **precisa** manter exatamente as mesmas `KcmCrypto__Pepper__Keys__1` e `KcmCrypto__Kek__Keys__1` usadas na migração. Caso contrário, logins, perfis, checklists e vínculos externos existentes não poderão ser lidos.
 
 ---
 
-## 3. Flags de Proteção (`KcmProtection`) — Todas Opcionais (já ativas no `appsettings.json`)
+## 3. Assistente Reutilizável de Migração (`DataMigration`) — Opcional (Desativado por Padrão)
 
-As flags das Ondas 1–4 **já vêm ligadas (`true`) no `appsettings.json`**, mantendo *dual-write* com as colunas legadas (decisão D-10). Você **não precisa** cadastrá-las no App Service, a menos que precise desligar alguma em caso de rollback (`false`) ou habilitar o job periódico opcional.
+Após a Onda 11, o núcleo reutilizável `IDataMigrationAssistant` permanece registrado com todos os parâmetros desligados por padrão no `appsettings.json` para uso em futuras migrações ou validações.
 
-| Variável | Status | Padrão no `appsettings.json` | Quando sobrescrever |
+| Variável | Status | Padrão no `appsettings.json` | Descrição |
 | :--- | :---: | :---: | :--- |
-| `KcmProtection__ExternalLogin__Enabled` | Opcional | `true` | Definir `false` apenas em rollback de `ProviderSubjectHash` (Onda 1). |
-| `KcmProtection__EmailHash__Enabled` | Opcional | `true` | Definir `false` apenas em rollback de `EmailHashPeppered` (Onda 1 / D-03). |
-| `KcmProtection__Checklist__EnvelopeWrite` | Opcional | `true` | Definir `false` apenas em rollback de `AnswersJsonProtected` (Onda 2). |
-| `KcmProtection__Profile__EnvelopeWrite` | Opcional | `true` | Definir `false` apenas em rollback de `ProfileSnapshotProtected` / perfil protegido (Onda 3). |
-| `KcmProtection__Account__LoginBlindIndex` | Opcional | `true` | Definir `false` apenas em rollback de `LoginProtected` + `LoginBlindIndex` (Onda 4). |
-| `KcmProtection__Account__EncryptDisplayName` | Opcional | `true` | Definir `false` apenas em rollback de `DisplayNameProtected` (Onda 4). |
-| `KcmProtection__Migration__Enabled` | Opcional | `false` | Apenas se quiser ligar o `BackgroundService` periódico além do `DataMigration` de startup. |
-| `KcmProtection__Migration__DryRun` | Opcional | `false` | Quando `true` (com job habilitado), apenas lê e contabiliza sem gravar. |
-| `KcmProtection__Migration__BatchSize` | Opcional | `200` | Ajuste de lote do job periódico. |
-| `KcmProtection__Migration__IntervalMinutes` | Opcional | `5` | Intervalo do job periódico em minutos. |
+| `DataMigration__Enabled` | Opcional | `false` | Habilita o pipeline do assistente quando houver novos *steps* registrados. |
+| `DataMigration__RunOnStartup` | Opcional | `false` | Executa o assistente automaticamente durante o boot da API. |
+| `DataMigration__Mode` | Opcional | `MigrateAndValidate` | Modos válidos: `DryRun`, `MigrateOnly`, `ValidateOnly`, `MigrateAndValidate`. |
+| `DataMigration__BlockStartupUntilComplete` | Opcional | `false` | Aguarda conclusão antes de liberar tráfego HTTP. |
+| `DataMigration__BatchSize` | Opcional | `200` | Tamanho do lote por execução de cada *step*. |
+| `DataMigration__MaxBatchesPerRun` | Opcional | `100` | Limite máximo de lotes por *step* por inicialização. |
+| `DataMigration__ContinueOnStepFailure` | Opcional | `false` | Continua nos próximos *steps* mesmo após falha em um *step*. |
+| `DataMigration__GenerateMissingKeysInDevelopment` | Opcional | `false` | Ignorado fora de `Development`; mantenha `false`. |
+| `DataMigration__AdvisoryLockKey` | Opcional | `7420910001` | Chave numérica do lock distribuído no PostgreSQL. |
+| `DataMigration__LockTimeoutSeconds` | Opcional | `30` | Timeout em segundos para adquirir o lock. |
 
 ---
 
-## 4. Assistente de Migração e Validação (`DataMigration`) — Opcional no 1º Deploy (Override pós-migração)
+## 4. Bloco JSON Mínimo Obrigatório para *Advanced Edit* (Azure Portal)
 
-O `appsettings.json` **já vem configurado** para executar a migração e validação automaticamente na inicialização (`Enabled = true`, `RunOnStartup = true`, `Mode = "MigrateAndValidate"`, `BlockStartupUntilComplete = true`). O assistente usa *advisory lock* no PostgreSQL (`pg_try_advisory_lock`) para evitar concorrência entre instâncias.
-
-| Variável | Status | Padrão no `appsettings.json` | Pós-migração sugerido | Observação |
-| :--- | :---: | :---: | :---: | :--- |
-| `DataMigration__Enabled` | Opcional | `true` | `false` | Desative no App Service depois que confirmar nos logs `Failed=0` e `ReadyForPurge=True`. |
-| `DataMigration__RunOnStartup` | Opcional | `true` | `false` | Alternativa: manter `Enabled=true`, `RunOnStartup=false` ou `Mode=ValidateOnly`. |
-| `DataMigration__Mode` | Opcional | `MigrateAndValidate` | `ValidateOnly` | Modos válidos: `DryRun`, `MigrateOnly`, `ValidateOnly`, `MigrateAndValidate`. |
-| `DataMigration__BlockStartupUntilComplete` | Opcional | `true` | `false` | Se o banco for grande e puder estourar o timeout de *startup probe* do App Service, defina `false` antes do deploy. |
-| `DataMigration__BatchSize` | Opcional | `200` | `200` | Tamanho do lote por execução de cada *step*. |
-| `DataMigration__MaxBatchesPerRun` | Opcional | `100` | `100` | Limite máximo de lotes por *step* por inicialização. |
-| `DataMigration__ContinueOnStepFailure` | Opcional | `false` | `false` | Se `true`, executa os próximos *steps* mesmo após erro em um *step*. |
-| `DataMigration__GenerateMissingKeysInDevelopment` | Opcional | `false` | `false` | Ignorado fora de `Development`; mantenha `false`. |
-| `DataMigration__AdvisoryLockKey` | Opcional | `7420910001` | `7420910001` | Chave numérica do lock distribuído no PostgreSQL. |
-| `DataMigration__LockTimeoutSeconds` | Opcional | `30` | `30` | Timeout em segundos para adquirir o lock. |
-
----
-
-## 5. Modelos Prontos para *Advanced Edit* (Azure Portal)
-
-### A) Mínimo Obrigatório (Somente as Novas Chaves)
-
-Como `KcmProtection` e `DataMigration` já vêm ativos no `appsettings.json`, este bloco contém **apenas as duas novas chaves obrigatórias** a adicionar no App Service:
+Em **Environment variables -> App settings -> Advanced edit**, apenas estas duas chaves novas são obrigatórias:
 
 ```json
 [
@@ -111,40 +85,16 @@ Como `KcmProtection` e `DataMigration` já vêm ativos no `appsettings.json`, es
 ]
 ```
 
-### B) Override Opcional Pós-Migração (Desligar Migração Automática Depois do 1º Boot)
-
-Após validar nos logs que a migração inicial concluiu com `ReadyForPurge=True`, adicione estas chaves no App Service para evitar reexecução na inicialização sem precisar alterar código:
-
-```json
-[
-  { "name": "DataMigration__Enabled", "value": "false", "slotSetting": false },
-  { "name": "DataMigration__RunOnStartup", "value": "false", "slotSetting": false }
-]
-```
-
 > [!NOTE]
-> Se o App Service possuir *deployment slots* (ex.: `staging` e `production`), ajuste `"slotSetting": true` nas variáveis específicas de cada ambiente (como chaves distintas por ambiente).
+> Se você já cadastrou `KcmCrypto__Pepper__Keys__1` e `KcmCrypto__Kek__Keys__1` no App Service durante a migração, nenhuma variável nova precisa ser adicionada para a Onda 11. Opcionalmente, você pode limpar `SecuritySettings__AesGcmSettings__Key`, `KcmProtection__*` e `DataMigration__*` após a atualização.
 
 ---
 
-## 6. Verificação Pós-Deploy e Rotação de Chaves
-
-### Checklist de Logs no Primeiro Boot
-
-Confirme no **Log Stream** do App Service (ou arquivo em `/home/LogKinkConsentManagerAPI/...`):
-
-1. `DataMigration key bootstrap completed (Success=True, ...)`
-2. Todos os *steps* (`Kcm.ExternalLoginSubjectHash`, `Kcm.ChecklistReencryption`, `Kcm.ProfilePayloadReencryption`, `Kcm.AccountProtection`) finalizando com `Success=True` e `Failed=0`.
-3. Validadores obrigatórios (`Kcm.ExternalLoginValidator`, `Kcm.ChecklistValidator`, `Kcm.ProfileAndShareValidator`, `Kcm.AccountProtectionValidator`) com `Valid=True, Pending=0, Failed=0`.
-4. `Kcm.EmailHashValidator` pode exibir `Valid=False` com `Pending > 0` caso existam contas legadas dormentes que ainda não fizeram login após a ativação da Onda 1 — isso é esperado pela regra D-03 (`RequiredForPurge = false`).
-5. Linha final: `DataMigrationAssistant finished (MigrateAndValidate): ReadyForPurge=True.`
-6. Endpoints `GET /health` e `GET /ready` respondendo HTTP `200`.
-
-### Como Rotacionar `Pepper` ou `Kek` Sem Downtime
+## 5. Como Rotacionar `Pepper` ou `Kek` Sem Downtime
 
 1. **Adicione a nova versão** mantendo a antiga no App Service:
    - Ex.: adicione `KcmCrypto__Kek__Keys__2 = <NOVA_CHAVE_KEK_V2_BASE64_32_BYTES>` **sem remover** `KcmCrypto__Kek__Keys__1`.
-2. **Atualize a versão corrente** para gravar usando a chave nova:
+2. **Atualize a versão corrente** para gravar novos registros usando a chave nova:
    - `KcmCrypto__Kek__CurrentVersion = 2`.
-3. **Re-cifre gradualmente** reativando `DataMigration__Enabled = true`, `DataMigration__RunOnStartup = true`, `DataMigration__Mode = MigrateAndValidate` para atualizar registros ainda vinculados à versão `1`.
-4. **Só remova `Keys__1`** após validar nos dados e nos validadores que nenhum registro ativo depende mais da versão anterior.
+3. **Leitura retrocompatível automática:** `IdentifierHasher` e `EnvelopePayloadCipher` continuam lendo registros gravados com `Keys__1` enquanto novas gravações usam `Keys__2`.
+4. **Só remova `Keys__1`** após re-cifrar ou confirmar que nenhum registro ativo depende mais da versão anterior.

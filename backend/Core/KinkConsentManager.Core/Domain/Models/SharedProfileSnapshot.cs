@@ -45,16 +45,18 @@ public sealed class SharedProfileSnapshot
     public DateTime CapturedAtUtc { get; set; }
 
     /// <summary>
-    /// Captura uma cópia imutável e Zero-PII do perfil atual para persistência no share.
+    /// Captura uma cópia imutável e Zero-PII dos dados decifrados do perfil atual para persistência no share.
     /// </summary>
-    public static SharedProfileSnapshot FromProfile(UserKinkProfile profile, DateTime capturedAtUtc)
+    public static SharedProfileSnapshot FromMetadata(
+        string? displayName,
+        UserKinkProfileMetadata metadata,
+        DateTime capturedAtUtc)
     {
-        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(metadata);
 
-        var metadata = profile.Metadata ?? new UserKinkProfileMetadata();
         return new SharedProfileSnapshot
         {
-            DisplayName = (profile.DisplayName ?? string.Empty).Trim(),
+            DisplayName = (displayName ?? string.Empty).Trim(),
             Roles = [.. metadata.Roles],
             PainTolerance = metadata.PainTolerance,
             TheoreticalExperience = metadata.TheoreticalExperience,

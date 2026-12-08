@@ -8,7 +8,6 @@ using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Domain.Security;
-using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
@@ -27,8 +26,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
     private readonly IValidationMessageService _validationMessages;
     private readonly IErrorGetLocalizationService _errorLocalizationService;
     private readonly IAppLogger _logger;
-    private readonly IProfilePayloadProtector? _profileProtector;
-    private readonly IOptions<KcmProtectionOptions>? _protection;
+    private readonly IProfilePayloadProtector _profileProtector;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkProfileService"/>.
@@ -40,8 +38,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         IValidationMessageService validationMessages,
         IErrorGetLocalizationService errorLocalizationService,
         IAppLogger logger,
-        IProfilePayloadProtector? profileProtector = null,
-        IOptions<KcmProtectionOptions>? protection = null)
+        IProfilePayloadProtector profileProtector)
     {
         _profileRepository = profileRepository ?? throw new ArgumentNullException(nameof(profileRepository));
         _userKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
@@ -50,8 +47,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         _errorLocalizationService = errorLocalizationService
             ?? throw new ArgumentNullException(nameof(errorLocalizationService));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-        _profileProtector = profileProtector;
-        _protection = protection;
+        _profileProtector = profileProtector ?? throw new ArgumentNullException(nameof(profileProtector));
     }
 
     /// <inheritdoc />
@@ -133,8 +129,6 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
                 var entity = new UserKinkProfile
                 {
                     UserKinkId = userKinkId,
-                    DisplayName = displayName,
-                    Metadata = metadata,
                     IsActive = true
                 };
                 ApplyProtectedProfile(entity, user.PayloadId, metadata, displayName);
@@ -150,8 +144,6 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
                     ProfileMessageKeys.ProfileSaved);
             }
 
-            existing.DisplayName = displayName;
-            existing.Metadata = metadata;
             existing.IsActive = true;
             ApplyProtectedProfile(existing, user.PayloadId, metadata, displayName);
             existing.UpdateTimestamp();
@@ -240,44 +232,24 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         UserKinkProfileMetadata metadata,
         string displayName)
     {
-        if (_profileProtector is null)
-        {
-            return;
-        }
+        entity.MetadataProtected = _profileProtector.ProtectMetadata(metadata, entity.UserKinkId, out var kekVersion);
+        entity.PayloadFormat = 1;
+        entity.KekVersion = kekVersion;
 
-        if (_protection?.Value.Profile.EnvelopeWrite == true)
-        {
-            entity.MetadataProtected = _profileProtector.ProtectMetadata(metadata, entity.UserKinkId, out var kekVersion);
-            entity.PayloadFormat = 1;
-            entity.KekVersion = kekVersion;
-            entity.MigrationStatus = 1;
-        }
-
-        if (_protection?.Value.Account.EncryptDisplayName == true)
-        {
-            var context = new PayloadContext(PayloadContext.DisplayNameKind, userPayloadId, entity.UserKinkId);
-            entity.DisplayNameProtected = _profileProtector.ProtectText(displayName, context, out var kekVersion);
-            entity.KekVersion ??= kekVersion;
-            entity.DisplayNameMigrationStatus = 1;
-        }
+        var context = new PayloadContext(PayloadContext.DisplayNameKind, userPayloadId, entity.UserKinkId);
+        entity.DisplayNameProtected = string.IsNullOrWhiteSpace(displayName)
+            ? null
+            : _profileProtector.ProtectText(displayName, context, out _);
     }
 
     private UserKinkProfileDto MapToDto(UserKinkProfile profile, UserKink user)
     {
-        var metadata = profile.PayloadFormat == 1
-                       && profile.MigrationStatus == 1
-                       && !string.IsNullOrEmpty(profile.MetadataProtected)
-                       && _profileProtector is not null
-            ? _profileProtector.UnprotectMetadata(profile.MetadataProtected, profile.UserKinkId)
-            : profile.Metadata ?? new UserKinkProfileMetadata();
-
-        var displayName = profile.DisplayNameMigrationStatus == 1
-                          && !string.IsNullOrEmpty(profile.DisplayNameProtected)
-                          && _profileProtector is not null
+        var metadata = _profileProtector.UnprotectMetadata(profile.MetadataProtected, profile.UserKinkId);
+        var displayName = !string.IsNullOrEmpty(profile.DisplayNameProtected)
             ? _profileProtector.UnprotectText(
                 profile.DisplayNameProtected,
                 new PayloadContext(PayloadContext.DisplayNameKind, user.PayloadId, profile.UserKinkId))
-            : profile.DisplayName;
+            : string.Empty;
 
         return new UserKinkProfileDto(
             profile.Id,

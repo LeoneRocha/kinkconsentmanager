@@ -15,7 +15,6 @@ services:
       DataMigration__Enabled: ${DATA_MIGRATION_ENABLED:-false}
       ConnectionStrings__DefaultConnection: ${KINKCONSENT_CONNECTION_STRING:-}
       TokenConfigurations__Secret: ${KINKCONSENT_TOKEN_SECRET:-KinkConsentManagerLocalDockerTestingSecretKeyOnlyForDev2026_1234567890}
-      SecuritySettings__AesGcmSettings__Key: ${KINKCONSENT_AES_GCM_KEY:-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
       KcmCrypto__Provider: ${KCM_CRYPTO_PROVIDER:-Configuration}
       KcmCrypto__Pepper__CurrentVersion: ${KCM_CRYPTO_PEPPER_CURRENT_VERSION:-1}
       KcmCrypto__Pepper__Keys__1: ${KCM_CRYPTO_PEPPER_KEY_1:-AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=}

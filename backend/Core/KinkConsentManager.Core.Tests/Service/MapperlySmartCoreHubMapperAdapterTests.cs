@@ -82,7 +82,7 @@ public sealed class MapperlySmartCoreHubMapperAdapterTests
             UserKinkId = 42,
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
-            AnswersJson = "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
+            AnswersJsonProtected = "\"KCM1:test\"",
             ClientUpdatedAtUtc = now,
             Version = 3,
             Status = status,

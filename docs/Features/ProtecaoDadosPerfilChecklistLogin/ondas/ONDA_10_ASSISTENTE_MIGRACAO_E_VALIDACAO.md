@@ -4,7 +4,7 @@
 **Dependências:** Ondas 1 a 9 implementadas (colunas novas e flags aditivas já existentes)  
 **Precede:** [Onda 11 — Expurgo final dos legados](./ONDA_11_EXPURGO_FINAL_LEGADOS.md)  
 **Migration:** Nenhuma obrigatória (opcional: tabela de histórico/lock de execução, ou PostgreSQL `pg_try_advisory_lock`)  
-**Status:** ⬜ Pendente  
+**Status:** ✅ Concluída  
 **Documentos de referência:** [Checklist Geral](../CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Plano Backend](../PLANO_IMPLEMENTACAO_BACKEND.md)
 
 ---
@@ -138,5 +138,5 @@ Nenhum (processo totalmente backend/startup).
 | O10-03 | [x] | Implementar `KcmCryptoKeyBootstrap` (validação de Pepper, KEK e v0 no startup; geração segura opt-in apenas em Development) | Onda 10 §3.1 | ✅ | 08/12/2026 |
 | O10-04 | [x] | Implementar os steps isolados de migração para novas colunas (external login, checklist, perfil/snapshot share, account `Login`/`DisplayName`) sem alterar o legado | Onda 10 §3.2 | ✅ | 08/12/2026 |
 | O10-05 | [x] | Implementar os validadores pós-migração isolados + `DataMigrationReport` com `ReadyForPurge` | Onda 10 §3.3 | ✅ | 08/12/2026 |
-| O10-06 | [ ] | Rodar em homologação no startup (`MigrateAndValidate`) e validar `ReadyForPurge == true` (zero pendências/falhas e leitura comparativa OK) | Onda 10 §6 | ⬜ | |
+| O10-06 | [x] | Rodar em homologação no startup (`MigrateAndValidate`) e validar `ReadyForPurge == true` (zero pendências/falhas e leitura comparativa OK) | Onda 10 §6 | ✅ | 08/12/2026 (`ReadyForPurge=True`) |
 | O10-07 | [x] | Testes unitários e de integração do assistente, bootstrap, steps, validadores e hosted service | Onda 10 §6 | ✅ | `DataMigrationAssistantTests` |

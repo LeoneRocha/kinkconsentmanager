@@ -1,13 +1,22 @@
+using System.Security.Cryptography;
 using Bogus;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
 using KinkConsentManager.Core.Domain.Validators.Extensions;
+using KinkConsentManager.Core.Service.Security;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
 using SmartCoreHub.Core.SDK.Domain.ValueObjects;
+using SmartCoreHub.Core.SDK.Service.Compression.DI;
 
 namespace KinkConsentManager.Core.Tests.Domain.Validators;
 
@@ -15,6 +24,8 @@ namespace KinkConsentManager.Core.Tests.Domain.Validators;
 public sealed class RegisterUserKinkRequestValidatorTests
 {
     private readonly Faker _faker = new();
+    private ServiceProvider _compressionProvider = null!;
+    private IUserIdentityProtectionService _identityProtection = null!;
     private Mock<IUserKinkRepository> _userRepositoryMock = null!;
     private RegisterUserKinkRequestValidator _validator = null!;
 
@@ -23,30 +34,58 @@ public sealed class RegisterUserKinkRequestValidatorTests
     {
         var messages = NullValidationMessageService.Instance;
         var passwordValidator = new PasswordValidator(messages);
+
+        var crypto = new KcmCryptoOptions
+        {
+            Pepper = new KcmKeyRingOptions
+            {
+                CurrentVersion = 1,
+                Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
+            },
+            Kek = new KcmKeyRingOptions
+            {
+                CurrentVersion = 1,
+                Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
+            }
+        };
+        var keyProvider = new ConfigurationVersionedKeyProvider(Options.Create(crypto));
+        _compressionProvider = new ServiceCollection().AddCompressionServices().BuildServiceProvider();
+        var cipher = new EnvelopePayloadCipher(keyProvider, _compressionProvider.GetRequiredService<ICompressionService>());
+        _identityProtection = new UserIdentityProtectionService(
+            new IdentifierHasher(keyProvider),
+            new ProfilePayloadProtector(cipher, Options.Create(new ApplicationCompressionOptions())));
+
         _userRepositoryMock = new Mock<IUserKinkRepository>();
         _userRepositoryMock
-            .Setup(r => r.ActiveLoginExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveLoginBlindIndexExistsAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
         _userRepositoryMock
-            .Setup(r => r.ActiveEmailExistsAsync(It.IsAny<Email>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveEmailHashExistsAsync(
+                It.IsAny<IReadOnlyCollection<string>>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
 
         _validator = new RegisterUserKinkRequestValidator(
             passwordValidator,
             messages,
-            _userRepositoryMock.Object);
+            _userRepositoryMock.Object,
+            _identityProtection);
     }
 
+    [TearDown]
+    public void TearDown() => _compressionProvider.Dispose();
+
     [Test]
-    public void Constructor_WhenRepositoryIsNull_ShouldThrowArgumentNullException()
+    public void Constructor_WhenRepositoryOrIdentityProtectionIsNull_ShouldThrowArgumentNullException()
     {
-        // Cenário: Construção de RegisterUserKinkRequestValidator sem repositório de usuários.
-        // Objetivo: Garantir que ArgumentNullException seja lançada para dependência obrigatória.
         var messages = NullValidationMessageService.Instance;
         var passwordValidator = new PasswordValidator(messages);
 
         Assert.Throws<ArgumentNullException>(() =>
-            new RegisterUserKinkRequestValidator(passwordValidator, messages, null!));
+            new RegisterUserKinkRequestValidator(passwordValidator, messages, null!, _identityProtection));
+        Assert.Throws<ArgumentNullException>(() =>
+            new RegisterUserKinkRequestValidator(passwordValidator, messages, _userRepositoryMock.Object, null!));
     }
 
     [Test]
@@ -199,8 +238,11 @@ public sealed class RegisterUserKinkRequestValidatorTests
         // Cenário: Cadastro informando apenas login duplicado (e-mail único).
         // Objetivo: Garantir rejeição independente de Login com ErrorCode e MessageKey LoginAlreadyExists.
         var request = CreateValidRequest();
+        var expectedBlindIndexes = _identityProtection.ComputeLoginBlindIndexes(request.Login);
         _userRepositoryMock
-            .Setup(r => r.ActiveLoginExistsAsync(request.Login, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveLoginBlindIndexExistsAsync(
+                It.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(expectedBlindIndexes)),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(request);
@@ -218,8 +260,14 @@ public sealed class RegisterUserKinkRequestValidatorTests
         // Cenário: Cadastro informando apenas e-mail duplicado (login único).
         // Objetivo: Garantir rejeição independente de Email com ErrorCode e MessageKey EmailAlreadyExists.
         var request = CreateValidRequest();
+        var emailVo = new Email(request.Email);
+        var expectedPeppered = _identityProtection.ComputePepperedEmailHashes(emailVo);
+        var expectedLegacy = _identityProtection.ComputeLegacyEmailHash(emailVo);
         _userRepositoryMock
-            .Setup(r => r.ActiveEmailExistsAsync(new Email(request.Email), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveEmailHashExistsAsync(
+                It.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(expectedPeppered)),
+                expectedLegacy,
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(request);
@@ -237,11 +285,20 @@ public sealed class RegisterUserKinkRequestValidatorTests
         // Cenário: Cadastro em que tanto o Login quanto o E-mail já existem na base.
         // Objetivo: Garantir que ambas as regras de unicidade sejam avaliadas e reportadas de forma independente.
         var request = CreateValidRequest();
+        var expectedBlindIndexes = _identityProtection.ComputeLoginBlindIndexes(request.Login);
+        var emailVo = new Email(request.Email);
+        var expectedPeppered = _identityProtection.ComputePepperedEmailHashes(emailVo);
+        var expectedLegacy = _identityProtection.ComputeLegacyEmailHash(emailVo);
         _userRepositoryMock
-            .Setup(r => r.ActiveLoginExistsAsync(request.Login, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveLoginBlindIndexExistsAsync(
+                It.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(expectedBlindIndexes)),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         _userRepositoryMock
-            .Setup(r => r.ActiveEmailExistsAsync(new Email(request.Email), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveEmailHashExistsAsync(
+                It.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(expectedPeppered)),
+                expectedLegacy,
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(request);
@@ -264,8 +321,11 @@ public sealed class RegisterUserKinkRequestValidatorTests
         // Cenário: E-mail omitido (vazio) e login já existente informado.
         // Objetivo: Garantir que a unicidade de Login continue sendo validada de forma independente mesmo sem Email válido.
         var request = CreateValidRequest() with { Email = string.Empty };
+        var expectedBlindIndexes = _identityProtection.ComputeLoginBlindIndexes(request.Login);
         _userRepositoryMock
-            .Setup(r => r.ActiveLoginExistsAsync(request.Login, It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveLoginBlindIndexExistsAsync(
+                It.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(expectedBlindIndexes)),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(request);
@@ -288,8 +348,14 @@ public sealed class RegisterUserKinkRequestValidatorTests
         // Cenário: Login omitido (vazio) e e-mail já existente informado.
         // Objetivo: Garantir que a unicidade de Email continue sendo validada de forma independente mesmo sem Login informado.
         var request = CreateValidRequest() with { Login = string.Empty };
+        var emailVo = new Email(request.Email);
+        var expectedPeppered = _identityProtection.ComputePepperedEmailHashes(emailVo);
+        var expectedLegacy = _identityProtection.ComputeLegacyEmailHash(emailVo);
         _userRepositoryMock
-            .Setup(r => r.ActiveEmailExistsAsync(new Email(request.Email), It.IsAny<CancellationToken>()))
+            .Setup(r => r.ActiveEmailHashExistsAsync(
+                It.Is<IReadOnlyCollection<string>>(c => c.SequenceEqual(expectedPeppered)),
+                expectedLegacy,
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
         var result = await _validator.ValidateAsync(request);

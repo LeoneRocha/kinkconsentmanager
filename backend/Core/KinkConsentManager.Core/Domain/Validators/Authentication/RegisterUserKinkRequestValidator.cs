@@ -2,9 +2,9 @@ using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Validators.Extensions;
-using SmartCoreHub.Core.SDK.Domain.ValueObjects;
 
 namespace KinkConsentManager.Core.Domain.Validators.Authentication;
 
@@ -26,14 +26,17 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
     /// <param name="passwordValidator">Validador centralizado de senha forte.</param>
     /// <param name="messages">Serviço centralizado de localização.</param>
     /// <param name="userKinkRepository">Repositório utilizado para validar unicidade independente de login e e-mail.</param>
+    /// <param name="identityProtection">Serviço de proteção e cálculo de índices/hashes de identidade.</param>
     public RegisterUserKinkRequestValidator(
         IValidator<string> passwordValidator,
         IValidationMessageService messages,
-        IUserKinkRepository userKinkRepository)
+        IUserKinkRepository userKinkRepository,
+        IUserIdentityProtectionService identityProtection)
     {
         ArgumentNullException.ThrowIfNull(passwordValidator);
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(userKinkRepository);
+        ArgumentNullException.ThrowIfNull(identityProtection);
 
         RuleFor(x => x.Login)
             .NotEmpty()
@@ -53,7 +56,10 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
                 .WithErrorCode("KinkConsentManager.Domain.RegisterUserKinkValidator.LoginChars")
                 .WithMessageKey(ValidationMessageKeys.LoginInvalidCharacters)
             .MustAsync(async (login, cancellationToken) =>
-                !await userKinkRepository.ActiveLoginExistsAsync(login.Trim(), cancellationToken))
+            {
+                var blindIndexes = identityProtection.ComputeLoginBlindIndexes(login);
+                return !await userKinkRepository.ActiveLoginBlindIndexExistsAsync(blindIndexes, cancellationToken);
+            })
                 .When(x => !string.IsNullOrWhiteSpace(x.Login), ApplyConditionTo.CurrentValidator)
                 .WithMessage(_ => messages.GetMessage(AuthenticationMessageKeys.LoginAlreadyExists, "Login is already in use."))
                 .WithErrorCode(LoginAlreadyExistsErrorCode)
@@ -74,12 +80,14 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
                 .WithMessageKey(ValidationMessageKeys.MaximumLength)
             .MustAsync(async (email, cancellationToken) =>
             {
-                if (!TryCreateEmail(email, out var emailVo))
+                if (!identityProtection.TryParseEmail(email, out var emailVo))
                 {
                     return true;
                 }
 
-                return !await userKinkRepository.ActiveEmailExistsAsync(emailVo!, cancellationToken);
+                var peppered = identityProtection.ComputePepperedEmailHashes(emailVo!);
+                var legacyHash = identityProtection.ComputeLegacyEmailHash(emailVo!);
+                return !await userKinkRepository.ActiveEmailHashExistsAsync(peppered, legacyHash, cancellationToken);
             })
                 .When(x => !string.IsNullOrWhiteSpace(x.Email), ApplyConditionTo.CurrentValidator)
                 .WithMessage(_ => messages.GetMessage(AuthenticationMessageKeys.EmailAlreadyExists, "Email is already in use."))
@@ -93,24 +101,5 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
                 .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.PasswordsDoNotMatch, "The passwords do not match."))
                 .WithErrorCode("KinkConsentManager.Domain.RegisterUserKinkValidator.PasswordMatch")
                 .WithMessageKey(ValidationMessageKeys.PasswordsDoNotMatch);
-    }
-
-    private static bool TryCreateEmail(string rawEmail, out Email? email)
-    {
-        try
-        {
-            email = new Email(rawEmail.Trim());
-            return true;
-        }
-        catch (ArgumentException)
-        {
-            email = null;
-            return false;
-        }
-        catch (FormatException)
-        {
-            email = null;
-            return false;
-        }
     }
 }
