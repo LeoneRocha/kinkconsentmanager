@@ -19,17 +19,17 @@
 
 | Onda | Tema | Arquivo dedicado | Depende de | Status geral |
 |---|---|---|---|---|
-| 0 | Pré-requisitos | [ONDA_00_PRE_REQUISITOS.md](./ondas/ONDA_00_PRE_REQUISITOS.md) | — | ⬜ |
-| 1 | Hash com pepper do login externo (`ProviderSubject`) e do e-mail (`EmailHash`) | [ONDA_01_HASH_PEPPER_LOGIN_EXTERNO_E_EMAIL.md](./ondas/ONDA_01_HASH_PEPPER_LOGIN_EXTERNO_E_EMAIL.md) | 0 | ⬜ |
-| 2 | Criptografia do checklist | [ONDA_02_CRIPTOGRAFIA_CHECKLIST.md](./ondas/ONDA_02_CRIPTOGRAFIA_CHECKLIST.md) | 0, 1 | ⬜ |
-| 3 | Criptografia do perfil | [ONDA_03_CRIPTOGRAFIA_PERFIL.md](./ondas/ONDA_03_CRIPTOGRAFIA_PERFIL.md) | 2 | ⬜ |
-| 4 | Nome do perfil e login cifrados | [ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md](./ondas/ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md) | 1, 2, 3 | ⬜ |
-| 5 | Expiração do compartilhamento e regra Free (um link) / Paid (vários, histórico) | [ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md](./ondas/ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md) | — (paralela) | ⬜ |
+| 0 | Pré-requisitos | [ONDA_00_PRE_REQUISITOS.md](./ondas/ONDA_00_PRE_REQUISITOS.md) | — | 🟨 |
+| 1 | Hash com pepper do login externo (`ProviderSubject`) e do e-mail (`EmailHash`) | [ONDA_01_HASH_PEPPER_LOGIN_EXTERNO_E_EMAIL.md](./ondas/ONDA_01_HASH_PEPPER_LOGIN_EXTERNO_E_EMAIL.md) | 0 | 🟨 |
+| 2 | Criptografia do checklist | [ONDA_02_CRIPTOGRAFIA_CHECKLIST.md](./ondas/ONDA_02_CRIPTOGRAFIA_CHECKLIST.md) | 0, 1 | 🟨 |
+| 3 | Criptografia do perfil | [ONDA_03_CRIPTOGRAFIA_PERFIL.md](./ondas/ONDA_03_CRIPTOGRAFIA_PERFIL.md) | 2 | 🟨 |
+| 4 | Nome do perfil e login cifrados | [ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md](./ondas/ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md) | 1, 2, 3 | 🟨 |
+| 5 | Expiração do compartilhamento e regra Free (um link) / Paid (vários, histórico) | [ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md](./ondas/ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md) | — (paralela) | 🟨 |
 | 6 | Snapshots imutáveis e revogação *(Opcional / futura — exige confirmação explícita)* | [ONDA_06_SNAPSHOTS_IMUTAVEIS_E_REVOGACAO.md](./ondas/ONDA_06_SNAPSHOTS_IMUTAVEIS_E_REVOGACAO.md) | 2 | ⬜ (Opcional) |
 | 7 | Rate limit, cabeçalhos e logs *(Opcional — exige confirmação explícita)* | [ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md](./ondas/ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md) | — | ⬜ (Opcional) |
 | 8 | Sessão e armazenamento no navegador *(Opcional — exige confirmação explícita)* | [ONDA_08_SESSAO_E_ARMAZENAMENTO_NAVEGADOR.md](./ondas/ONDA_08_SESSAO_E_ARMAZENAMENTO_NAVEGADOR.md) | — | ⬜ (Opcional) |
 | 9 | LGPD | [ONDA_09_LGPD.md](./ondas/ONDA_09_LGPD.md) | 4 | ⬜ |
-| **10** | **Assistente de migração, geração de chaves e validador na inicialização** | [ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | 1 a 9 | ⬜ |
+| **10** | **Assistente de migração, geração de chaves e validador na inicialização** | [ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | 1 a 9 | 🟨 |
 | **11** | **Expurgo final dos legados** | [ONDA_11_EXPURGO_FINAL_LEGADOS.md](./ondas/ONDA_11_EXPURGO_FINAL_LEGADOS.md) | 1 a 10 | ⬜ |
 
 ## Decisões
@@ -194,13 +194,13 @@
 
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
-| O10-01 | [ ] | Criar núcleo reutilizável (`IDataMigrationAssistant`, `IDataMigrationStep`, `IDataMigrationValidator`, `IDataMigrationKeyBootstrap`, `DataMigrationOptions`, registro via DI) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
-| O10-02 | [ ] | Implementar `StartupDataMigrationHostedService` com lock distribuído (`pg_try_advisory_lock`) e modos `DryRun`/`MigrateOnly`/`MigrateAndValidate`/`ValidateOnly` | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
-| O10-03 | [ ] | Implementar `KcmCryptoKeyBootstrap` (validação de Pepper, KEK e v0 no startup; geração segura opt-in apenas em Development) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
-| O10-04 | [ ] | Implementar os 5 steps isolados de migração para novas colunas (external login, checklist, perfil/snapshot share, account `Login`/`DisplayName`, backfill de snapshots) sem alterar o legado | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
-| O10-05 | [ ] | Implementar os validadores pós-migração isolados + `DataMigrationReport` com `ReadyForPurge` | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
+| O10-01 | [x] | Criar núcleo reutilizável (`IDataMigrationAssistant`, `IDataMigrationStep`, `IDataMigrationValidator`, `IDataMigrationKeyBootstrap`, `DataMigrationOptions`, registro via DI) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ✅ | 08/12/2026 |
+| O10-02 | [x] | Implementar `StartupDataMigrationHostedService` com lock distribuído (`pg_try_advisory_lock`) e modos `DryRun`/`MigrateOnly`/`MigrateAndValidate`/`ValidateOnly` | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ✅ | 08/12/2026 |
+| O10-03 | [x] | Implementar `KcmCryptoKeyBootstrap` (validação de Pepper, KEK e v0 no startup; geração segura opt-in apenas em Development) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ✅ | 08/12/2026 |
+| O10-04 | [x] | Implementar os steps isolados de migração para novas colunas (external login, checklist, perfil/snapshot share, account `Login`/`DisplayName`) sem alterar o legado | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ✅ | 08/12/2026 |
+| O10-05 | [x] | Implementar os validadores pós-migração isolados + `DataMigrationReport` com `ReadyForPurge` | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ✅ | 08/12/2026 |
 | O10-06 | [ ] | Rodar em homologação no startup (`MigrateAndValidate`) e validar `ReadyForPurge == true` (zero pendências/falhas e leitura comparativa OK) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
-| O10-07 | [ ] | Testes unitários e de integração do assistente, bootstrap, steps, validadores e hosted service | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ | |
+| O10-07 | [x] | Testes unitários e de integração do assistente, bootstrap, steps, validadores e hosted service | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ✅ | `DataMigrationAssistantTests` |
 
 ## Onda 11 — FINAL: expurgo de colunas e caminhos legados
 

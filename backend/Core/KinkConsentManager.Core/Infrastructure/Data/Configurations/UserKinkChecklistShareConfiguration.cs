@@ -26,6 +26,11 @@ public sealed class UserKinkChecklistShareConfiguration : IEntityTypeConfigurati
         entity.Property(s => s.ExpiresAtUtc);
         entity.Property(s => s.LastAccessedAtUtc);
         entity.Property(s => s.IncludeProfile).IsRequired().HasDefaultValue(false);
+        entity.Property(s => s.PayloadId).IsRequired().HasDefaultValueSql("gen_random_uuid()");
+        entity.Property(s => s.ProfileSnapshotProtected).HasColumnType("jsonb").IsRequired(false);
+        entity.Property(s => s.ProfileSnapshotFormat).IsRequired().HasDefaultValue((short)0);
+        entity.Property(s => s.ProfileSnapshotKekVersion).IsRequired(false);
+        entity.Property(s => s.ProfileSnapshotMigrationStatus).IsRequired().HasDefaultValue((short)0);
         entity.Property(s => s.ProfileSnapshot)
             .HasColumnName("ProfileSnapshotJson")
             .HasColumnType("jsonb")

@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <RootNamespace>KinkConsentManager.API</RootNamespace>
@@ -7,6 +7,7 @@
     <BuildDate>$([System.DateTime]::UtcNow.ToString("yyyy.MM.dd.HH"))</BuildDate>
     <AssemblyVersion>$(BuildDate)</AssemblyVersion>
     <FileVersion>$(BuildDate)</FileVersion>
+    <UserSecretsId>53859f18-07fe-40b5-9728-1c98a2c3ba74</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

@@ -51,11 +51,13 @@
           [attr.title]="expiresFieldLabel()"
           [attr.aria-label]="expiresFieldLabel()"
         >
-          <option value="none">{{ expiresNoneLabel() }}</option>
+          <option value="1">{{ expires1Label() }}</option>
+          <option value="7">{{ expires7Label() }}</option>
           <option value="30">{{ expires30Label() }}</option>
           <option value="60">{{ expires60Label() }}</option>
           <option value="90">{{ expires90Label() }}</option>
           <option value="custom">{{ expiresCustomLabel() }}</option>
+          <option value="none">{{ expiresNoneLabel() }}</option>
         </select>
         @if (draftCreateExpiresPreset() === 'custom') {
           <input
@@ -304,11 +306,13 @@
           [attr.title]="expiresFieldLabel()"
           [attr.aria-label]="expiresFieldLabel()"
         >
-          <option value="none">{{ expiresNoneLabel() }}</option>
+          <option value="1">{{ expires1Label() }}</option>
+          <option value="7">{{ expires7Label() }}</option>
           <option value="30">{{ expires30Label() }}</option>
           <option value="60">{{ expires60Label() }}</option>
           <option value="90">{{ expires90Label() }}</option>
           <option value="custom">{{ expiresCustomLabel() }}</option>
+          <option value="none">{{ expiresNoneLabel() }}</option>
         </select>
         @if (draftExpiresPreset() === 'custom') {
           <input

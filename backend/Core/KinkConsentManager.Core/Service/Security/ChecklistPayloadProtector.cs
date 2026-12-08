@@ -3,6 +3,7 @@ using System.Text.Json;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.Enums;
@@ -24,6 +25,8 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
     private readonly ChecklistPayloadProtectionOptions _options;
     private readonly ApplicationCompressionOptions _compressionOptions;
     private readonly string? _configuredKey;
+    private readonly EnvelopePayloadCipher? _envelopeCipher;
+    private readonly LegacyPayloadReader _legacyReader;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="ChecklistPayloadProtector"/>.
@@ -33,12 +36,14 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
     /// <param name="options">Opções de proteção de payload da seção <c>ChecklistProtection</c>.</param>
     /// <param name="compressionOptions">Definição única de compressão da aplicação (seção <c>Compression</c>).</param>
     /// <param name="configuration">Configuração da aplicação contendo <c>SecuritySettings</c>.</param>
+    /// <param name="envelopeCipher">Cifrador do envelope <c>KCM1</c> (opcional, Onda 2).</param>
     public ChecklistPayloadProtector(
         ICryptoService cryptoService,
         ICompressionService compressionService,
         IOptions<ChecklistPayloadProtectionOptions> options,
         IOptions<ApplicationCompressionOptions> compressionOptions,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        EnvelopePayloadCipher? envelopeCipher = null)
     {
         _cryptoService = cryptoService ?? throw new ArgumentNullException(nameof(cryptoService));
         _compressionService = compressionService ?? throw new ArgumentNullException(nameof(compressionService));
@@ -49,6 +54,8 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
         _options = options.Value ?? new ChecklistPayloadProtectionOptions();
         _compressionOptions = compressionOptions.Value ?? new ApplicationCompressionOptions();
         _configuredKey = ResolveConfiguredKey(configuration);
+        _envelopeCipher = envelopeCipher;
+        _legacyReader = new LegacyPayloadReader(_cryptoService, _compressionService, _configuredKey);
     }
 
     private bool ShouldCompress => _options.EnableCompress && _compressionOptions.IsEnabled;
@@ -126,6 +133,59 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
         }
 
         return Encoding.UTF8.GetString(payloadBytes);
+    }
+
+    /// <inheritdoc />
+    public string ProtectEnvelope(string plainAnswersJson, PayloadContext context, out short kekVersion)
+    {
+        ArgumentNullException.ThrowIfNull(plainAnswersJson);
+        if (_envelopeCipher is null)
+        {
+            throw new InvalidOperationException("EnvelopePayloadCipher is not configured.");
+        }
+
+        var envelope = _envelopeCipher.Encrypt(
+            Encoding.UTF8.GetBytes(plainAnswersJson),
+            context,
+            _compressionOptions.IsEnabled,
+            out kekVersion);
+        return JsonSerializer.Serialize(envelope);
+    }
+
+    /// <inheritdoc />
+    public string Unprotect(string storedAnswersJson, PayloadContext context)
+    {
+        ArgumentNullException.ThrowIfNull(storedAnswersJson);
+        var trimmed = storedAnswersJson.Trim();
+        if (trimmed.Length == 0)
+        {
+            return storedAnswersJson;
+        }
+
+        if (trimmed[0] == '"')
+        {
+            var inner = JsonSerializer.Deserialize<string>(trimmed);
+            if (EnvelopePayloadCipher.IsEnvelope(inner))
+            {
+                if (_envelopeCipher is null)
+                {
+                    throw new PayloadUnreadableException("EnvelopePayloadCipher is not configured.");
+                }
+
+                return Encoding.UTF8.GetString(_envelopeCipher.Decrypt(inner!, context));
+            }
+        }
+        else if (EnvelopePayloadCipher.IsEnvelope(trimmed))
+        {
+            if (_envelopeCipher is null)
+            {
+                throw new PayloadUnreadableException("EnvelopePayloadCipher is not configured.");
+            }
+
+            return Encoding.UTF8.GetString(_envelopeCipher.Decrypt(trimmed, context));
+        }
+
+        return _legacyReader.Read(storedAnswersJson);
     }
 
     /// <summary>

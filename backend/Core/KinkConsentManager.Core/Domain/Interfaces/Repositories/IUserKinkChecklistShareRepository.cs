@@ -28,6 +28,14 @@ public interface IUserKinkChecklistShareRepository : IGenericRepository<UserKink
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Onda 5 (D-09): obtém o link mais recente da conta incluindo expirados e revogados,
+    /// permitindo ao plano Free reutilizar o mesmo registro ao gerar novo link.
+    /// </summary>
+    Task<UserKinkChecklistShare?> GetLatestByUserKinkIdAsync(
+        long userKinkId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Resolve share ativo + checklist completo pelo token público.
     /// </summary>
     Task<(UserKinkChecklistShare Share, UserKinkCheclist Checklist)?> GetActiveWithChecklistByTokenAsync(

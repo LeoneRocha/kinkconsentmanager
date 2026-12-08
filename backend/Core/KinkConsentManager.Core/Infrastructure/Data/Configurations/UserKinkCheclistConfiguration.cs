@@ -21,6 +21,11 @@ public sealed class UserKinkCheclistConfiguration : IEntityTypeConfiguration<Use
         entity.Property(r => r.Id).ValueGeneratedOnAdd();
 
         entity.Property(r => r.AnswersJson).HasColumnType("jsonb").IsRequired();
+        entity.Property(r => r.PayloadId).IsRequired().HasDefaultValueSql("gen_random_uuid()");
+        entity.Property(r => r.AnswersJsonProtected).HasColumnType("jsonb").IsRequired(false);
+        entity.Property(r => r.PayloadFormat).IsRequired().HasDefaultValue((short)0);
+        entity.Property(r => r.KekVersion).IsRequired(false);
+        entity.Property(r => r.MigrationStatus).IsRequired().HasDefaultValue((short)0);
         entity.Property(r => r.SchemaVersion).HasMaxLength(20).IsRequired();
         entity.Property(r => r.Language).HasMaxLength(10).IsRequired();
         entity.Property(r => r.ClientUpdatedAtUtc).IsRequired();

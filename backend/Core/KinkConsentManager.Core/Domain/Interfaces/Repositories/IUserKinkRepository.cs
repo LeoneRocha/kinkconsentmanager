@@ -15,6 +15,24 @@ public interface IUserKinkRepository : IGenericRepository<UserKink>
     /// <summary>Busca usuário pelo Value Object de e-mail normalizado.</summary>
     Task<UserKink?> GetByEmailAsync(Email email, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Onda 1 (D-06): preenche <c>EmailHashPeppered</c> (+ versão e status) no usuário quando
+    /// <c>KcmProtection:EmailHash:Enabled</c> está ligado. O <c>EmailHash</c> legado não é alterado.
+    /// </summary>
+    /// <returns><c>true</c> quando os campos foram preenchidos.</returns>
+    bool ApplyEmailPepper(UserKink user, Email email);
+
+    /// <summary>
+    /// Onda 4 (D-05): preenche <c>LoginBlindIndex</c> e <c>LoginProtected</c> no usuário quando
+    /// <c>KcmProtection:Account:LoginBlindIndex</c> está ligado. As colunas legadas permanecem intactas.
+    /// </summary>
+    bool ApplyLoginProtection(UserKink user);
+
+    /// <summary>
+    /// Onda 4: lê o apelido de login decifrado de <c>LoginProtected</c> quando migrado, ou o legado <c>Login</c>.
+    /// </summary>
+    string ReadLogin(UserKink user);
+
     /// <summary>Busca usuário pelo login ou e-mail informado, tratando com segurança valores malformados.</summary>
     Task<UserKink?> GetByLoginOrEmailAsync(string loginOrEmail, CancellationToken cancellationToken = default);
 

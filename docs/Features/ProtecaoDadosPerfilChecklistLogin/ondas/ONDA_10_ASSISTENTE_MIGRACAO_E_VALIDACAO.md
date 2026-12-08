@@ -133,10 +133,10 @@ Nenhum (processo totalmente backend/startup).
 
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
-| O10-01 | [ ] | Criar núcleo reutilizável (`IDataMigrationAssistant`, `IDataMigrationStep`, `IDataMigrationValidator`, `IDataMigrationKeyBootstrap`, `DataMigrationOptions`, registro via DI) | Onda 10 §2 | ⬜ | |
-| O10-02 | [ ] | Implementar `StartupDataMigrationHostedService` com lock distribuído (`pg_try_advisory_lock`) e modos `DryRun`/`MigrateOnly`/`MigrateAndValidate`/`ValidateOnly` | Onda 10 §2.2 | ⬜ | |
-| O10-03 | [ ] | Implementar `KcmCryptoKeyBootstrap` (validação de Pepper, KEK e v0 no startup; geração segura opt-in apenas em Development) | Onda 10 §3.1 | ⬜ | |
-| O10-04 | [ ] | Implementar os 5 steps isolados de migração para novas colunas (external login, checklist, perfil/snapshot share, account `Login`/`DisplayName`, backfill de snapshots) sem alterar o legado | Onda 10 §3.2 | ⬜ | |
-| O10-05 | [ ] | Implementar os validadores pós-migração isolados + `DataMigrationReport` com `ReadyForPurge` | Onda 10 §3.3 | ⬜ | |
+| O10-01 | [x] | Criar núcleo reutilizável (`IDataMigrationAssistant`, `IDataMigrationStep`, `IDataMigrationValidator`, `IDataMigrationKeyBootstrap`, `DataMigrationOptions`, registro via DI) | Onda 10 §2 | ✅ | 08/12/2026 |
+| O10-02 | [x] | Implementar `StartupDataMigrationHostedService` com lock distribuído (`pg_try_advisory_lock`) e modos `DryRun`/`MigrateOnly`/`MigrateAndValidate`/`ValidateOnly` | Onda 10 §2.2 | ✅ | 08/12/2026 |
+| O10-03 | [x] | Implementar `KcmCryptoKeyBootstrap` (validação de Pepper, KEK e v0 no startup; geração segura opt-in apenas em Development) | Onda 10 §3.1 | ✅ | 08/12/2026 |
+| O10-04 | [x] | Implementar os steps isolados de migração para novas colunas (external login, checklist, perfil/snapshot share, account `Login`/`DisplayName`) sem alterar o legado | Onda 10 §3.2 | ✅ | 08/12/2026 |
+| O10-05 | [x] | Implementar os validadores pós-migração isolados + `DataMigrationReport` com `ReadyForPurge` | Onda 10 §3.3 | ✅ | 08/12/2026 |
 | O10-06 | [ ] | Rodar em homologação no startup (`MigrateAndValidate`) e validar `ReadyForPurge == true` (zero pendências/falhas e leitura comparativa OK) | Onda 10 §6 | ⬜ | |
-| O10-07 | [ ] | Testes unitários e de integração do assistente, bootstrap, steps, validadores e hosted service | Onda 10 §6 | ⬜ | |
+| O10-07 | [x] | Testes unitários e de integração do assistente, bootstrap, steps, validadores e hosted service | Onda 10 §6 | ✅ | `DataMigrationAssistantTests` |

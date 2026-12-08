@@ -38,6 +38,12 @@ public static class UserKinkMockData
         public const long DemoUserKink = 2L;
     }
 
+    /// <summary>PayloadId determinístico do administrador para seed/AAD.</summary>
+    public static readonly Guid SeedAdminPayloadId = new("11111111-1111-4111-8111-111111111101");
+
+    /// <summary>PayloadId determinístico do usuário de exemplo para seed/AAD.</summary>
+    public static readonly Guid SeedUserKinkPayloadId = new("11111111-1111-4111-8111-111111111102");
+
     /// <summary>
     /// Cria a coleção de usuários de exemplo determinísticos para a plataforma KinkConsentManager.
     /// </summary>
@@ -50,6 +56,7 @@ public static class UserKinkMockData
             new UserKink
             {
                 Id = UserIds.Admin,
+                PayloadId = SeedAdminPayloadId,
                 Login = "admin",
                 NormalizedLogin = "admin",
                 EmailHash = SeedAdminEmailHash,
@@ -66,6 +73,7 @@ public static class UserKinkMockData
             new UserKink
             {
                 Id = UserIds.DemoUserKink,
+                PayloadId = SeedUserKinkPayloadId,
                 Login = "user.kink",
                 NormalizedLogin = "user.kink",
                 EmailHash = SeedUserKinkEmailHash,

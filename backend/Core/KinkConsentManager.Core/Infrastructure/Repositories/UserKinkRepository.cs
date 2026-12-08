@@ -1,8 +1,10 @@
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Domain.ValueObjects;
 using SmartCoreHub.Core.SDK.EntityFrameworkCore.Repositories;
@@ -15,39 +17,196 @@ namespace KinkConsentManager.Core.Infrastructure.Repositories;
 public sealed class UserKinkRepository
     : GenericRepository<UserKink, KinkConsentManagerDbContext>, IUserKinkRepository
 {
+    private readonly IIdentifierHasher? _hasher;
+    private readonly IOptions<KcmProtectionOptions>? _protection;
+    private readonly IProfilePayloadProtector? _profileProtector;
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkRepository"/>.
     /// </summary>
     /// <param name="dbScope">Escopo EF Core do contexto <see cref="KinkConsentManagerDbContext"/>.</param>
     /// <param name="logger">Logger transversal da aplicação.</param>
-    public UserKinkRepository(IKinkConsentManagerDbScope dbScope, IAppLogger logger)
+    /// <param name="hasher">Hasher com pepper (opcional; sem ele só o hash SHA-256 legado existe).</param>
+    /// <param name="protection">Flags <c>KcmProtection</c> (opcional).</param>
+    /// <param name="profileProtector">Protetor de envelope para <c>LoginProtected</c> (opcional).</param>
+    public UserKinkRepository(
+        IKinkConsentManagerDbScope dbScope,
+        IAppLogger logger,
+        IIdentifierHasher? hasher = null,
+        IOptions<KcmProtectionOptions>? protection = null,
+        IProfilePayloadProtector? profileProtector = null)
         : base(dbScope, logger)
     {
+        _hasher = hasher;
+        _protection = protection;
+        _profileProtector = profileProtector;
+    }
+
+    private bool EmailPepperEnabled => _hasher is not null && _protection?.Value.EmailHash.Enabled == true;
+    private bool LoginBlindIndexEnabled => _hasher is not null && _protection?.Value.Account.LoginBlindIndex == true;
+
+    private string[] LoginBlindIndexes(string normalizedLogin) =>
+        _hasher!.AvailableVersions
+            .Select(v => _hasher.Compute(KeyPurposes.Login, normalizedLogin, v))
+            .ToArray();
+
+    /// <inheritdoc />
+    public bool ApplyLoginProtection(UserKink user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        if (!LoginBlindIndexEnabled || string.IsNullOrWhiteSpace(user.NormalizedLogin))
+        {
+            return false;
+        }
+
+        if (user.PayloadId == Guid.Empty)
+        {
+            user.PayloadId = Guid.NewGuid();
+        }
+
+        var version = _hasher!.CurrentVersion;
+        user.LoginBlindIndex = _hasher.Compute(KeyPurposes.Login, user.NormalizedLogin, version);
+        user.LoginBlindIndexVersion = (short)version;
+
+        if (_profileProtector is not null)
+        {
+            var context = new PayloadContext(PayloadContext.LoginKind, user.PayloadId, 0);
+            user.LoginProtected = _profileProtector.ProtectText(user.Login, context, out var kekVersion);
+            user.ProtectionFormat = 1;
+            user.KekVersion = kekVersion;
+        }
+
+        user.LoginMigrationStatus = 1;
+        return true;
     }
 
     /// <inheritdoc />
-    public Task<UserKink?> GetByLoginAsync(string login, CancellationToken cancellationToken = default)
+    public string ReadLogin(UserKink user)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        if (user.LoginMigrationStatus == 1
+            && !string.IsNullOrEmpty(user.LoginProtected)
+            && _profileProtector is not null)
+        {
+            var context = new PayloadContext(PayloadContext.LoginKind, user.PayloadId, 0);
+            return _profileProtector.UnprotectText(user.LoginProtected, context);
+        }
+
+        return user.Login;
+    }
+
+    private string[] PepperedEmailHashes(Email email) =>
+        _hasher!.AvailableVersions
+            .Select(v => _hasher.Compute(KeyPurposes.Email, email.Value, v))
+            .ToArray();
+
+    /// <inheritdoc />
+    public bool ApplyEmailPepper(UserKink user, Email email)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        ArgumentNullException.ThrowIfNull(email);
+        if (!EmailPepperEnabled)
+        {
+            return false;
+        }
+
+        var version = _hasher!.CurrentVersion;
+        user.EmailHashPeppered = _hasher.Compute(KeyPurposes.Email, email.Value, version);
+        user.EmailHashPepperedVersion = (short)version;
+        user.EmailHashMigrationStatus = 1;
+        return true;
+    }
+
+    private async Task BackfillEmailPepperAsync(UserKink user, Email email, CancellationToken cancellationToken)
+    {
+        // Preenchimento preguiçoso (Onda 1): o e-mail em texto só existe agora, na requisição. A coluna legada não muda.
+        ApplyEmailPepper(user, email);
+        if (!_context.Database.IsRelational())
+        {
+            return;
+        }
+
+        var hash = user.EmailHashPeppered!;
+        var version = user.EmailHashPepperedVersion;
+        try
+        {
+            await _dbSet
+                .Where(u => u.Id == user.Id && u.EmailHashPeppered == null)
+                .ExecuteUpdateAsync(
+                    s => s
+                        .SetProperty(u => u.EmailHashPeppered, hash)
+                        .SetProperty(u => u.EmailHashPepperedVersion, version)
+                        .SetProperty(u => u.EmailHashMigrationStatus, (short)1),
+                    cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Colisão improvável no índice único do hash novo: mantém o legado e segue (status continua pendente).
+            user.EmailHashPeppered = null;
+            user.EmailHashPepperedVersion = null;
+            user.EmailHashMigrationStatus = 0;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<UserKink?> GetByLoginAsync(string login, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(login))
         {
-            return Task.FromResult<UserKink?>(null);
+            return null;
         }
 
         var normalized = login.Trim().ToLowerInvariant();
+        if (LoginBlindIndexEnabled)
+        {
+            var indexes = LoginBlindIndexes(normalized);
+            var byBlindIndex = await _dbSet.AsNoTrackingWithIdentityResolution()
+                .Include(u => u.ExternalLogins)
+                .FirstOrDefaultAsync(
+                    u => u.LoginBlindIndex != null && indexes.Contains(u.LoginBlindIndex),
+                    cancellationToken);
+            if (byBlindIndex is not null)
+            {
+                return byBlindIndex;
+            }
+        }
+
         // AsNoTrackingWithIdentityResolution: mantém ExternalLogins para LinkedProviders; UpdateAsync anexa via _dbSet.Update.
-        return _dbSet.AsNoTrackingWithIdentityResolution()
+        return await _dbSet.AsNoTrackingWithIdentityResolution()
             .Include(u => u.ExternalLogins)
             .FirstOrDefaultAsync(u => u.NormalizedLogin == normalized, cancellationToken);
     }
 
     /// <inheritdoc />
-    public Task<UserKink?> GetByEmailAsync(Email email, CancellationToken cancellationToken = default)
+    public async Task<UserKink?> GetByEmailAsync(Email email, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(email);
+
+        if (EmailPepperEnabled)
+        {
+            var peppered = PepperedEmailHashes(email);
+            var byPepper = await _dbSet.AsNoTrackingWithIdentityResolution()
+                .Include(u => u.ExternalLogins)
+                .FirstOrDefaultAsync(
+                    u => u.EmailHashPeppered != null && peppered.Contains(u.EmailHashPeppered),
+                    cancellationToken);
+            if (byPepper is not null)
+            {
+                return byPepper;
+            }
+        }
+
         var emailHash = EmailHashHelper.ComputeHash(email);
-        return _dbSet.AsNoTrackingWithIdentityResolution()
+        var legacy = await _dbSet.AsNoTrackingWithIdentityResolution()
             .Include(u => u.ExternalLogins)
             .FirstOrDefaultAsync(u => u.EmailHash == emailHash, cancellationToken);
+
+        if (legacy is not null && EmailPepperEnabled && legacy.EmailHashPeppered is null)
+        {
+            await BackfillEmailPepperAsync(legacy, email, cancellationToken);
+        }
+
+        return legacy;
     }
 
     /// <inheritdoc />
@@ -84,6 +243,15 @@ public sealed class UserKinkRepository
         }
 
         var normalized = login.Trim().ToLowerInvariant();
+        if (LoginBlindIndexEnabled)
+        {
+            var indexes = LoginBlindIndexes(normalized);
+            return _dbSet.AnyAsync(
+                u => u.NormalizedLogin == normalized
+                     || (u.LoginBlindIndex != null && indexes.Contains(u.LoginBlindIndex)),
+                cancellationToken);
+        }
+
         // AnyAsync não materializa entidades; tracking não se aplica.
         return _dbSet.AnyAsync(u => u.NormalizedLogin == normalized, cancellationToken);
     }
@@ -93,6 +261,15 @@ public sealed class UserKinkRepository
     {
         ArgumentNullException.ThrowIfNull(email);
         var emailHash = EmailHashHelper.ComputeHash(email);
+        if (EmailPepperEnabled)
+        {
+            var peppered = PepperedEmailHashes(email);
+            return _dbSet.AnyAsync(
+                u => u.EmailHash == emailHash
+                     || (u.EmailHashPeppered != null && peppered.Contains(u.EmailHashPeppered)),
+                cancellationToken);
+        }
+
         return _dbSet.AnyAsync(u => u.EmailHash == emailHash, cancellationToken);
     }
 
@@ -105,6 +282,16 @@ public sealed class UserKinkRepository
         }
 
         var normalized = login.Trim().ToLowerInvariant();
+        if (LoginBlindIndexEnabled)
+        {
+            var indexes = LoginBlindIndexes(normalized);
+            return _dbSet.AnyAsync(
+                u => u.IsActive
+                     && (u.NormalizedLogin == normalized
+                         || (u.LoginBlindIndex != null && indexes.Contains(u.LoginBlindIndex))),
+                cancellationToken);
+        }
+
         return _dbSet.AnyAsync(u => u.NormalizedLogin == normalized && u.IsActive, cancellationToken);
     }
 
@@ -113,6 +300,16 @@ public sealed class UserKinkRepository
     {
         ArgumentNullException.ThrowIfNull(email);
         var emailHash = EmailHashHelper.ComputeHash(email);
+        if (EmailPepperEnabled)
+        {
+            var peppered = PepperedEmailHashes(email);
+            return _dbSet.AnyAsync(
+                u => u.IsActive
+                     && (u.EmailHash == emailHash
+                         || (u.EmailHashPeppered != null && peppered.Contains(u.EmailHashPeppered))),
+                cancellationToken);
+        }
+
         return _dbSet.AnyAsync(u => u.EmailHash == emailHash && u.IsActive, cancellationToken);
     }
 

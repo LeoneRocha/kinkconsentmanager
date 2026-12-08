@@ -39,7 +39,7 @@ export interface StartNewCloudChecklistRequest {
   readonly language?: SupportedLanguage;
 }
 
-export type ChecklistShareExpiresPreset = 'none' | '30' | '60' | '90' | 'custom';
+export type ChecklistShareExpiresPreset = 'none' | '1' | '7' | '30' | '60' | '90' | 'custom';
 
 export interface GenerateChecklistShareRequest {
   readonly regenerate?: boolean;

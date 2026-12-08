@@ -63,7 +63,7 @@ public sealed class UpdateChecklistShareMetadataRequestValidatorTests
     public async Task Validate_WhenInvalidPreset_ShouldFail()
     {
         var result = await _sut.ValidateAsync(
-            new UpdateChecklistShareMetadataRequestDto(ExpiresPreset: "7"));
+            new UpdateChecklistShareMetadataRequestDto(ExpiresPreset: "15"));
         result.IsValid.Should().BeFalse();
     }
 

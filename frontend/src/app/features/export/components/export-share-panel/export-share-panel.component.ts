@@ -68,6 +68,8 @@ export class ExportSharePanelComponent {
   readonly labelFieldLabel = input<string>('');
   readonly expiresFieldLabel = input<string>('');
   readonly expiresNoneLabel = input<string>('');
+  readonly expires1Label = input<string>('1 dia');
+  readonly expires7Label = input<string>('7 dias');
   readonly expires30Label = input<string>('');
   readonly expires60Label = input<string>('');
   readonly expires90Label = input<string>('');
@@ -110,7 +112,7 @@ export class ExportSharePanelComponent {
   );
 
   protected readonly showCreateExpiresOptions = computed<boolean>(
-    () => !this.hasActiveShare() && this.canEditShareMetadata() && this.canGenerate(),
+    () => !this.hasActiveShare() && this.canGenerate(),
   );
 
   protected readonly canGenerate = computed<boolean>(

@@ -1,0 +1,27 @@
+namespace KinkConsentManager.Core.Domain.Security;
+
+/// <summary>Tipo de material de chave gerenciado por <see cref="IVersionedKeyProvider"/>.</summary>
+public enum KeyKind
+{
+    /// <summary>Segredo (pepper) usado em HMAC de identificadores (e-mail, <c>sub</c>, apelido).</summary>
+    Pepper = 1,
+
+    /// <summary>Chave de embrulho (KEK) das chaves de dados (DEK) por registro.</summary>
+    Kek = 2,
+}
+
+/// <summary>Finalidades (domínio de separação HKDF) das chaves derivadas do pepper e da KEK.</summary>
+public static class KeyPurposes
+{
+    /// <summary>Hash do identificador imutável de provedores externos (<c>{provider}|{sub}</c>).</summary>
+    public const string ExternalLogin = "external-login";
+
+    /// <summary>Hash do e-mail normalizado.</summary>
+    public const string Email = "email";
+
+    /// <summary>Índice cego do apelido de login normalizado.</summary>
+    public const string Login = "login";
+
+    /// <summary>Embrulho/desembrulho de DEK pela KEK.</summary>
+    public const string KekWrap = "kek-wrap";
+}

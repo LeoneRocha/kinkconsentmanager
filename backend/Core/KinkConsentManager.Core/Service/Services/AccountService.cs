@@ -250,7 +250,7 @@ public sealed class AccountService : IAccountService
         }
 
         var link = await _externalLoginRepository.GetByUserAndProviderAsync(user.Id, provider, cancellationToken);
-        if (link is null || !string.Equals(link.ProviderSubject, validation.Principal.Subject, StringComparison.Ordinal))
+        if (link is null || !_externalLoginRepository.SubjectMatches(link, validation.Principal.Subject))
         {
             return BuildUnauthorizedResponse(
                 AuthenticationMessageKeys.ExternalReauthMismatch,

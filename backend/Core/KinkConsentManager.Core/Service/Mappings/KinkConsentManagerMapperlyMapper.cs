@@ -49,6 +49,9 @@ public sealed partial class KinkConsentManagerMapperlyMapper
     [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ShareExpiresAtUtc))]
     [MapperIgnoreTarget(nameof(UserKinkChecklistDto.CanEditShareMetadata))]
     [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ShareIncludeProfile))]
+    [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ShareStatus))]
+    [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ShareExpiredAtUtc))]
+    [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ServerUtcNow))]
     public partial UserKinkChecklistDto MapToUserKinkChecklistDto(UserKinkCheclist source);
 
     private static bool MapIsComplete(ChecklistCompletionStatus status) =>

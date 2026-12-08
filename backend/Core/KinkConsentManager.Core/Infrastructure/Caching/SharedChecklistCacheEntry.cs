@@ -17,6 +17,14 @@ internal sealed class SharedChecklistCacheEntry
 
     public string AnswersJson { get; set; } = "{}";
 
+    public Guid PayloadId { get; set; }
+
+    public string? AnswersJsonProtected { get; set; }
+
+    public short PayloadFormat { get; set; }
+
+    public short MigrationStatus { get; set; }
+
     public DateTime ClientUpdatedAtUtc { get; set; }
 
     public int Version { get; set; }

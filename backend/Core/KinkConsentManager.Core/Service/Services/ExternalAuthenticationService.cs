@@ -144,7 +144,8 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
 
         if (existingLink is not null)
         {
-            return await SignInLinkedAccountAsync(existingLink.UserKinkId, principal.Provider, remoteIp, utcNow, cancellationToken);
+            return await SignInLinkedAccountAsync(
+                existingLink.UserKinkId, principal.Provider, remoteIp, utcNow, cancellationToken, principal.Subject);
         }
 
         return await CreateAccountAndSignInAsync(principal, remoteIp, utcNow, cancellationToken);
@@ -155,7 +156,8 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         ExternalIdentityProvider provider,
         string? remoteIp,
         DateTime utcNow,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? subjectForHashBackfill = null)
     {
         var user = await _userKinkRepository.GetByIdWithExternalLoginsAsync(userKinkId, cancellationToken);
         if (user is null || !user.IsActive)
@@ -179,6 +181,12 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
 
         link.LastUsedAtUtc = utcNow;
         link.UpdateTimestamp();
+        if (subjectForHashBackfill is not null)
+        {
+            // Onda 1: preenche o hash novo no login legado; a coluna legada ProviderSubject não é alterada.
+            _externalLoginRepository.ApplySubjectHash(link, subjectForHashBackfill, isNewLink: false);
+        }
+
         await _userKinkRepository.UpdateAsync(user, cancellationToken);
 
         var session = await _sessionIssuer.IssueAsync(user, remoteIp, cancellationToken);
@@ -215,13 +223,17 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
                 LastLoginAt = utcNow
             };
             user.SetLogin(login);
-            user.ExternalLogins.Add(new UserKinkExternalLogin
+            _userKinkRepository.ApplyLoginProtection(user);
+            var newLink = new UserKinkExternalLogin
             {
                 Provider = principal.Provider,
                 ProviderSubject = principal.Subject,
                 LinkedAtUtc = utcNow,
                 LastUsedAtUtc = utcNow
-            });
+            };
+            // Onda 1: contas novas gravam somente o hash (quando a proteção está ligada).
+            _externalLoginRepository.ApplySubjectHash(newLink, principal.Subject, isNewLink: true);
+            user.ExternalLogins.Add(newLink);
 
             try
             {
@@ -249,7 +261,8 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
                     cancellationToken);
                 if (concurrentLink is not null)
                 {
-                    return await SignInLinkedAccountAsync(concurrentLink.UserKinkId, principal.Provider, remoteIp, utcNow, cancellationToken);
+                    return await SignInLinkedAccountAsync(
+                        concurrentLink.UserKinkId, principal.Provider, remoteIp, utcNow, cancellationToken, principal.Subject);
                 }
 
                 // Caso contrário houve colisão no login gerado; tenta outro login até o limite de tentativas.

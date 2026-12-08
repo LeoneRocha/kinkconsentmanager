@@ -28,4 +28,18 @@ public interface IUserKinkExternalLoginRepository : IGenericRepository<UserKinkE
 
     /// <summary>Remove fisicamente o vínculo informado.</summary>
     Task RemoveAsync(UserKinkExternalLogin externalLogin, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Onda 1: preenche <c>ProviderSubjectHash</c> (+ versão e status) no vínculo, quando a proteção está ligada.
+    /// Para <paramref name="isNewLink"/> o <c>ProviderSubject</c> em texto deixa de ser gravado (somente hash);
+    /// em vínculos legados já existentes a coluna legada <b>não é alterada</b>.
+    /// </summary>
+    /// <returns><c>true</c> quando algum campo foi alterado.</returns>
+    bool ApplySubjectHash(UserKinkExternalLogin link, string providerSubject, bool isNewLink);
+
+    /// <summary>
+    /// Confere se o vínculo corresponde ao <c>sub</c> informado (hash primeiro, texto legado como fallback),
+    /// em tempo constante para o hash.
+    /// </summary>
+    bool SubjectMatches(UserKinkExternalLogin link, string providerSubject);
 }

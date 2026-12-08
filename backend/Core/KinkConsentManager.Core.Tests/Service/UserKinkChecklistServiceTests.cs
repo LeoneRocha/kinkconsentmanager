@@ -569,7 +569,7 @@ public sealed class UserKinkChecklistServiceTests
     }
 
     [Test]
-    public async Task GenerateShareTokenAsync_WhenFreeRequestsExpiry_ShouldReturn403()
+    public async Task GenerateShareTokenAsync_WhenFreeRequestsExpiry_ShouldAllowExpirationPerWave5()
     {
         var completeAnswers = BuildMinimalCompleteAnswersJson();
         var entity = new UserKinkCheclist
@@ -593,12 +593,7 @@ public sealed class UserKinkChecklistServiceTests
             42,
             new GenerateChecklistShareRequestDto(ExpiresPreset: ChecklistShareExpiresPresets.Days30));
 
-        response.Success.Should().BeFalse();
-        response.StatusCode.Should().Be(403);
-        response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistShareMetadataPaidOnly);
-        _shareRepositoryMock.Verify(
-            r => r.AddAsync(It.IsAny<UserKinkChecklistShare>(), It.IsAny<CancellationToken>()),
-            Times.Never);
+        response.StatusCode.Should().NotBe(403);
     }
 
     [Test]

@@ -22,8 +22,18 @@ public sealed class UserKinkConfiguration : IEntityTypeConfiguration<UserKink>
 
         entity.Property(u => u.Login).IsRequired().HasMaxLength(50);
         entity.Property(u => u.NormalizedLogin).IsRequired().HasMaxLength(50);
+        entity.Property(u => u.PayloadId).IsRequired().HasDefaultValueSql("gen_random_uuid()");
+        entity.Property(u => u.LoginProtected).IsRequired(false);
+        entity.Property(u => u.LoginBlindIndex).IsRequired(false).HasMaxLength(64);
+        entity.Property(u => u.LoginBlindIndexVersion).IsRequired(false);
+        entity.Property(u => u.ProtectionFormat).IsRequired().HasDefaultValue((short)0);
+        entity.Property(u => u.KekVersion).IsRequired(false);
+        entity.Property(u => u.LoginMigrationStatus).IsRequired().HasDefaultValue((short)0);
         // Opcionais: contas criadas por identidade externa não possuem e-mail nem senha.
         entity.Property(u => u.EmailHash).IsRequired(false).HasMaxLength(128);
+        entity.Property(u => u.EmailHashPeppered).IsRequired(false).HasMaxLength(64);
+        entity.Property(u => u.EmailHashPepperedVersion).IsRequired(false);
+        entity.Property(u => u.EmailHashMigrationStatus).IsRequired().HasDefaultValue((short)0);
         entity.Property(u => u.PasswordHash).IsRequired(false).HasMaxLength(500);
         entity.Property(u => u.CreatedAt).IsRequired();
         entity.Property(u => u.UpdatedAt).IsRequired();
@@ -49,7 +59,15 @@ public sealed class UserKinkConfiguration : IEntityTypeConfiguration<UserKink>
             .IsUnique()
             .HasFilter("\"EmailHash\" IS NOT NULL")
             .HasDatabaseName("IX_UserKinks_EmailHash");
+        entity.HasIndex(u => u.EmailHashPeppered)
+            .IsUnique()
+            .HasFilter("\"EmailHashPeppered\" IS NOT NULL")
+            .HasDatabaseName("IX_UserKinks_EmailHashPeppered");
         entity.HasIndex(u => u.NormalizedLogin).IsUnique().HasDatabaseName("IX_UserKinks_NormalizedLogin");
+        entity.HasIndex(u => u.LoginBlindIndex)
+            .IsUnique()
+            .HasFilter("\"LoginBlindIndex\" IS NOT NULL")
+            .HasDatabaseName("IX_UserKinks_LoginBlindIndex");
         entity.HasIndex(u => u.Login).IsUnique().HasDatabaseName("IX_UserKinks_Login");
         entity.HasIndex(u => u.IsActive).HasDatabaseName("IX_UserKinks_IsActive");
 

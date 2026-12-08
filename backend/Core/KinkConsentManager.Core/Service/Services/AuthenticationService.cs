@@ -129,7 +129,10 @@ public sealed partial class AuthenticationService : IAuthenticationService
                 PlanTier = Domain.Enums.PlanTier.Free
             };
             user.SetLogin(request.Login);
+            _userKinkRepository.ApplyLoginProtection(user);
             user.SetEmail(email);
+            // Onda 1: dual-write do hash com pepper (EmailHash legado permanece).
+            _userKinkRepository.ApplyEmailPepper(user, email);
             var rawActivationToken = ApplyNewActivationToken(user);
 
             var persisted = await _userKinkRepository.AddAsync(user, cancellationToken);

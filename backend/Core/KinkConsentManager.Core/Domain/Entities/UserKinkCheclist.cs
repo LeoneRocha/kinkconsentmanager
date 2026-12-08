@@ -22,8 +22,23 @@ public class UserKinkCheclist : LongEntityBase
     /// <summary>Idioma preferido do rascunho ("pt-BR", "en-US" ou "es-ES").</summary>
     public string Language { get; set; } = "pt-BR";
 
-    /// <summary>Payload JSON das respostas (mapeado como coluna nativa jsonb no PostgreSQL).</summary>
+    /// <summary>Payload JSON das respostas legado (mapeado como coluna nativa jsonb no PostgreSQL).</summary>
     public string AnswersJson { get; set; } = "{}";
+
+    /// <summary>Identificador estável gerado pela aplicação usado no AAD do envelope <c>KCM1</c> (Onda 2).</summary>
+    public Guid PayloadId { get; set; } = Guid.NewGuid();
+
+    /// <summary>Coluna nova (Onda 2) com o payload protegido no formato <c>KCM1</c> (<c>jsonb</c>).</summary>
+    public string? AnswersJsonProtected { get; set; }
+
+    /// <summary>Formato do payload: 0 = legado, 1 = <c>KCM1</c> presente em <see cref="AnswersJsonProtected"/>.</summary>
+    public short PayloadFormat { get; set; }
+
+    /// <summary>Versão da KEK usada para embrulhar a DEK de <see cref="AnswersJsonProtected"/>.</summary>
+    public short? KekVersion { get; set; }
+
+    /// <summary>Status de migração: 0 pendente, 1 migrado e verificado, 2 falhou.</summary>
+    public short MigrationStatus { get; set; }
 
     /// <summary>Timestamp UTC da última modificação no cliente.</summary>
     public DateTime ClientUpdatedAtUtc { get; set; } = DateTime.UtcNow;

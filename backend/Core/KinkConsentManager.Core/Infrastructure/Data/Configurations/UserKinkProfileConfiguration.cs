@@ -19,6 +19,12 @@ public sealed class UserKinkProfileConfiguration : IEntityTypeConfiguration<User
         entity.Property(p => p.Id).ValueGeneratedOnAdd();
 
         entity.Property(p => p.DisplayName).IsRequired().HasMaxLength(80);
+        entity.Property(p => p.DisplayNameProtected).IsRequired(false);
+        entity.Property(p => p.DisplayNameMigrationStatus).IsRequired().HasDefaultValue((short)0);
+        entity.Property(p => p.MetadataProtected).HasColumnType("jsonb").IsRequired(false);
+        entity.Property(p => p.PayloadFormat).IsRequired().HasDefaultValue((short)0);
+        entity.Property(p => p.KekVersion).IsRequired(false);
+        entity.Property(p => p.MigrationStatus).IsRequired().HasDefaultValue((short)0);
         entity.Property(p => p.CreatedAt).IsRequired();
         entity.Property(p => p.UpdatedAt).IsRequired();
         entity.Property(p => p.IsActive).IsRequired().HasDefaultValue(true);

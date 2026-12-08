@@ -110,7 +110,9 @@ describe('ExportSharePanelComponent', () => {
     fixture.componentRef.setInput('expires90Label', '90');
     fixture.componentRef.setInput('expiresCustomLabel', 'Custom');
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[data-section="share-create-expires"]')).toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-section="share-create-expires"]'),
+    ).toBeTruthy();
 
     fixture.componentRef.setInput('canEditShareMetadata', true);
     fixture.detectChanges();

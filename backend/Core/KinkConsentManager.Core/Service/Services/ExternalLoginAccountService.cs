@@ -153,6 +153,8 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             ProviderSubject = principal.Subject,
             LinkedAtUtc = DateTime.UtcNow
         };
+        // Onda 1: vínculo novo grava somente o hash (quando a proteção está ligada).
+        _externalLoginRepository.ApplySubjectHash(link, principal.Subject, isNewLink: true);
 
         try
         {
@@ -307,6 +309,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             var linkedProviders = _mapper.Map<UserKinkDto>(user).LinkedProviders;
             user.ExternalLogins.Clear();
             user.SetLogin(newLogin);
+            _userKinkRepository.ApplyLoginProtection(user);
             user.UpdateTimestamp();
 
             try

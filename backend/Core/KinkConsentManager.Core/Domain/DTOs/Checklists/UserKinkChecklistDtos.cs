@@ -51,6 +51,9 @@ public sealed record StartNewUserKinkChecklistRequestDto(
 /// <param name="ShareExpiresAtUtc">Expiração UTC do link ativo (nulo = sem expiração ou sem share).</param>
 /// <param name="CanEditShareMetadata">True quando o plano permite editar Label/Expires (pago).</param>
 /// <param name="ShareIncludeProfile">Indica se o link ativo inclui snapshot público do perfil.</param>
+/// <param name="ShareStatus">Estado do compartilhamento (<c>none</c>, <c>active</c>, <c>expiring</c>, <c>expired</c>, <c>revoked</c>).</param>
+/// <param name="ShareExpiredAtUtc">Data/hora UTC em que o link expirou (quando aplicável).</param>
+/// <param name="ServerUtcNow">Relógio UTC do servidor para contagem regressiva precisa.</param>
 public sealed record UserKinkChecklistDto(
     long Id,
     string SchemaVersion,
@@ -70,7 +73,10 @@ public sealed record UserKinkChecklistDto(
     string? ShareLabel = null,
     DateTime? ShareExpiresAtUtc = null,
     bool CanEditShareMetadata = false,
-    bool ShareIncludeProfile = false);
+    bool ShareIncludeProfile = false,
+    string? ShareStatus = null,
+    DateTime? ShareExpiredAtUtc = null,
+    DateTime? ServerUtcNow = null);
 
 /// <summary>Requisição para habilitar ou regenerar o token de compartilhamento.</summary>
 /// <param name="Regenerate">Quando true, gera um novo GUID invalidando o token anterior.</param>
@@ -126,6 +132,12 @@ public static class ChecklistShareExpiresPresets
     /// <summary>Remove a expiração automática.</summary>
     public const string None = "none";
 
+    /// <summary>Expira em 1 dia a partir de agora (UTC).</summary>
+    public const string Days1 = "1";
+
+    /// <summary>Expira em 7 dias a partir de agora (UTC).</summary>
+    public const string Days7 = "7";
+
     /// <summary>Expira em 30 dias a partir de agora (UTC).</summary>
     public const string Days30 = "30";
 
@@ -142,6 +154,8 @@ public static class ChecklistShareExpiresPresets
     public static readonly ImmutableHashSet<string> All = ImmutableHashSet.Create(
         StringComparer.OrdinalIgnoreCase,
         None,
+        Days1,
+        Days7,
         Days30,
         Days60,
         Days90,

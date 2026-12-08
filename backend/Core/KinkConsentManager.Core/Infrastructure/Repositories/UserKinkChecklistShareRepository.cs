@@ -82,6 +82,22 @@ public sealed class UserKinkChecklistShareRepository
     }
 
     /// <inheritdoc />
+    public Task<UserKinkChecklistShare?> GetLatestByUserKinkIdAsync(
+        long userKinkId,
+        CancellationToken cancellationToken = default)
+    {
+        if (userKinkId <= 0)
+        {
+            return Task.FromResult<UserKinkChecklistShare?>(null);
+        }
+
+        return _dbSet
+            .OrderByDescending(s => s.UpdatedAt)
+            .ThenByDescending(s => s.Id)
+            .FirstOrDefaultAsync(s => s.UserKinkId == userKinkId, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<(UserKinkChecklistShare Share, UserKinkCheclist Checklist)?> GetActiveWithChecklistByTokenAsync(
         Guid shareToken,
         CancellationToken cancellationToken = default)

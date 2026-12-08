@@ -75,6 +75,10 @@ public sealed class AccountServiceTests
 
         _externalIdentityMock = new Mock<IExternalIdentityService>();
         _externalLoginRepositoryMock = new Mock<IUserKinkExternalLoginRepository>();
+        _externalLoginRepositoryMock
+            .Setup(r => r.SubjectMatches(It.IsAny<UserKinkExternalLogin>(), It.IsAny<string>()))
+            .Returns((UserKinkExternalLogin link, string sub) =>
+                string.Equals(link.ProviderSubject, sub, StringComparison.Ordinal));
         var externalIdentity = new AccountExternalIdentityDependencies(
             _externalIdentityMock.Object,
             _externalLoginRepositoryMock.Object);
