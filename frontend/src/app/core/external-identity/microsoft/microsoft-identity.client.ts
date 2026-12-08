@@ -89,7 +89,7 @@ export class MicrosoftIdentityClient implements ExternalIdentityClient {
 
     const button = doc.createElement('button');
     button.type = 'button';
-    button.setAttribute('data-testid', 'microsoft-sign-in-button');
+    button.dataset['testid'] = 'microsoft-sign-in-button';
     button.setAttribute('aria-label', labelText);
     button.setAttribute('title', labelText);
     button.style.display = 'inline-flex';

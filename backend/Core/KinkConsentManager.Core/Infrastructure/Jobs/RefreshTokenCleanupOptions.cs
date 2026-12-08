@@ -57,8 +57,18 @@ public sealed class RefreshTokenCleanupOptions
     public int EffectiveExpiredRetentionHours => ExpiredRetentionHours >= 0 ? ExpiredRetentionHours : 0;
 
     /// <summary>Retenção efetiva para tokens revogados/inativos (em horas; fallback via <see cref="RetentionDays"/> ou 24h).</summary>
-    public int EffectiveRevokedRetentionHours =>
-        RevokedRetentionHours > 0 ? RevokedRetentionHours : (RetentionDays > 0 ? RetentionDays * 24 : 24);
+    public int EffectiveRevokedRetentionHours
+    {
+        get
+        {
+            if (RevokedRetentionHours > 0)
+            {
+                return RevokedRetentionHours;
+            }
+
+            return EffectiveRetentionDays * 24;
+        }
+    }
 
     /// <summary>Teto efetivo de tokens revogados mantidos por usuário (fallback 2).</summary>
     public int EffectiveMaxRetainedRevokedPerUser => MaxRetainedRevokedPerUser >= 0 ? MaxRetainedRevokedPerUser : 2;

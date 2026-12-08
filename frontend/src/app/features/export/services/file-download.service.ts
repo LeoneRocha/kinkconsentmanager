@@ -168,7 +168,7 @@ export class FileDownloadService {
     const binary = atob(payload);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) {
-      bytes[i] = binary.charCodeAt(i);
+      bytes[i] = binary.codePointAt(i) ?? 0;
     }
     return new Blob([bytes], { type: mimeType });
   }

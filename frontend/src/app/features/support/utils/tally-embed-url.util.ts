@@ -24,7 +24,7 @@ export function isAllowedTallyEmbedUrl(rawUrl: string): boolean {
 export function fingerprintInvitePassword(password: string): string {
   let hash = 5381;
   for (let i = 0; i < password.length; i++) {
-    hash = ((hash << 5) + hash) ^ password.charCodeAt(i);
+    hash = ((hash << 5) + hash) ^ (password.codePointAt(i) ?? 0);
   }
   return `${password.length}:${hash >>> 0}`;
 }

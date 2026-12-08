@@ -37,9 +37,10 @@ export const PNG_RENDERER = new InjectionToken<PngRendererFn>('PNG_RENDERER', {
     async (element: HTMLElement): Promise<string> => {
       const { toPng } = await import('html-to-image');
       try {
-        if (document.fonts?.ready) {
+        const fonts = document.fonts;
+        if (fonts) {
           await Promise.race([
-            document.fonts.ready,
+            fonts.ready,
             new Promise<void>((resolve) => setTimeout(resolve, 250)),
           ]);
         }

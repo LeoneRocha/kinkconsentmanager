@@ -68,7 +68,7 @@ export class SupportFeedbackUnlockService {
     const saved = this.storage.getSession<SupportFeedbackUnlockEnvelope>(
       SUPPORT_FEEDBACK_UNLOCK_STORAGE_KEY,
     );
-    if (!saved || saved.unlocked !== true) {
+    if (saved?.unlocked !== true) {
       this.unlockedState.set(false);
       return;
     }
