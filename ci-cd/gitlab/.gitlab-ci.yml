@@ -280,7 +280,7 @@ cd_backend_docker_build_push:
     - when: never
   script:
     - docker build -f backend/APIs/KinkConsentManager.API/Dockerfile -t "$BACKEND_DOCKER_IMAGE:$CI_COMMIT_SHORT_SHA" -t "$BACKEND_DOCKER_IMAGE:latest" backend
-    - docker run -d --name kcm-api-smoke -p 18081:8080 -e ASPNETCORE_ENVIRONMENT=Development -e DatabaseProvider=InMemory -e Database__SkipInitialization=true -e TokenConfigurations__Secret=KinkConsentManagerCiSmokeTestSecretKeyOnlyForValidation2026_1234567890 -e SecuritySettings__AesGcmSettings__Key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= "$BACKEND_DOCKER_IMAGE:$CI_COMMIT_SHORT_SHA"
+    - docker run -d --name kcm-api-smoke -p 18081:8080 -e ASPNETCORE_ENVIRONMENT=Development -e DatabaseProvider=InMemory -e Database__SkipInitialization=true -e DataMigration__Enabled=false -e TokenConfigurations__Secret=KinkConsentManagerCiSmokeTestSecretKeyOnlyForValidation2026_1234567890 -e SecuritySettings__AesGcmSettings__Key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= -e KcmCrypto__Pepper__Keys__1=AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE= -e KcmCrypto__Kek__Keys__1=AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI= "$BACKEND_DOCKER_IMAGE:$CI_COMMIT_SHORT_SHA"
     - |
       ok=0
       for attempt in $(seq 1 15); do

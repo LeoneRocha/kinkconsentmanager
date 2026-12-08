@@ -1,9 +1,8 @@
 # Guia de Configuração — Azure App Service (`KinkConsentManager.API`)
 
-Este guia detalha o que precisa ser cadastrado nas **Environment variables (App settings / Connection strings)** do **Azure App Service** para o backend `KinkConsentManager.API`, diferenciando claramente:
+Este guia detalha **exclusivamente as novas variáveis de ambiente** introduzidas pelas Ondas 0–5 e 10 de proteção de dados (`KcmCrypto`, `KcmProtection` e `DataMigration`) para o backend `KinkConsentManager.API` no **Azure App Service**, diferenciando:
 
-- **Obrigatórias:** chaves criptográficas, segredos, *connection strings* e URLs de produção que **não existem** no `appsettings.json` (ficam vazias ou apontam para `localhost`).
-- **Condicionais:** obrigatórias apenas se o respectivo recurso estiver habilitado em produção (ex.: login Microsoft/Google, disparo de notificações).
+- **Obrigatórias:** as chaves criptográficas (`KcmCrypto__Pepper__Keys__1` e `KcmCrypto__Kek__Keys__1`) que **não existem** no `appsettings.json` (ficam vazias `""` no repositório).
 - **Opcionais (já vêm configuradas no `appsettings.json`):** flags de `KcmProtection`, parâmetros de `DataMigration` e versões `CurrentVersion = 1` de `KcmCrypto` já possuem padrão no repositório; só cadastre no App Service quando quiser **sobrescrever** (ex.: desligar `DataMigration` após a primeira migração, fazer rollback de alguma flag ou rotacionar chaves).
 
 > [!CAUTION]
@@ -20,9 +19,6 @@ O `KinkConsentManager.API` roda em App Service (Linux ou Windows). Para garantir
 | `KcmCrypto:Pepper:Keys:1` | `KcmCrypto__Pepper__Keys__1` |
 | `KcmProtection:Checklist:EnvelopeWrite` | `KcmProtection__Checklist__EnvelopeWrite` |
 | `DataMigration:Mode` | `DataMigration__Mode` |
-| `Cors:AllowedOrigins:0` | `Cors__AllowedOrigins__0` |
-
-> **Nota sobre `ConnectionStrings`:** No App Service, `ConnectionStrings__DefaultConnection` pode ser cadastrada tanto em **App settings** quanto na aba **Connection strings** (tipo `PostgreSQL` ou `Custom`, nome `DefaultConnection`).
 
 ---
 
@@ -102,56 +98,18 @@ O `appsettings.json` **já vem configurado** para executar a migração e valida
 
 ---
 
-## 5. Demais Variáveis do Backend no App Service
+## 5. Modelos Prontos para *Advanced Edit* (Azure Portal)
 
-| Categoria | Variável | Status | Padrão no `appsettings.json` | Exemplo / Placeholder no App Service | Observação |
-| :--- | :--- | :---: | :---: | :--- | :--- |
-| **Ambiente** | `ASPNETCORE_ENVIRONMENT` | **Obrigatória** | *(runtime default)* | `Production` (ou `Staging`) | Define o ambiente ASP.NET Core no App Service. |
-| **Banco** | `ConnectionStrings__DefaultConnection` | **Obrigatória** | `""` | `<POSTGRES_CONNECTION_STRING>` | String de conexão PostgreSQL/Supabase com SSL. |
-| **JWT** | `TokenConfigurations__Secret` | **Obrigatória** | `""` | `<JWT_SECRET_BASE64_MIN_64_BYTES>` | Chave de assinatura dos tokens JWT. |
-| **Cripto v0** | `SecuritySettings__AesGcmSettings__Key` | **Obrigatória** | `""` | `<CHAVE_LEGADA_V0_BASE64_32_BYTES>` | Chave legada v0 necessária para decifrar/migrar registros antigos. |
-| **URLs / CORS** | `ApplicationUrls__FrontendPublicBaseUrl` | **Obrigatória** | `http://localhost:4200` | `https://<SEU_FRONTEND_DOMINIO>` | Necessária em produção para links de ativação e recuperação de senha. |
-| **URLs / CORS** | `Cors__AllowedOrigins__0` | **Obrigatória** | `http://localhost:4200` | `https://<SEU_FRONTEND_DOMINIO>` | Origem permitida para o frontend em produção (`__1`, `__2` para origens extras). |
-| **Auth Microsoft** | `Authentication__Microsoft__Enabled` | Condicional | `false` | `true` | Defina `true` se usar OAuth Microsoft. |
-| **Auth Microsoft** | `Authentication__Microsoft__ClientId` | Condicional | `""` | `<MICROSOFT_CLIENT_ID>` | Obrigatória se `Microsoft__Enabled = true`. |
-| **Auth Microsoft** | `Authentication__Microsoft__ClientSecret` | Condicional | `""` | `<MICROSOFT_CLIENT_SECRET>` | Obrigatória se `Microsoft__Enabled = true`. |
-| **Auth Externa** | `Authentication__ExternalIdentity__Providers__Microsoft__Enabled` | Condicional | `false` | `true` | Validação de ID token Microsoft. |
-| **Auth Externa** | `Authentication__ExternalIdentity__Providers__Microsoft__ClientIds__0` | Condicional | `[]` | `<MICROSOFT_CLIENT_ID>` | Obrigatória se provedor Microsoft externo estiver `true`. |
-| **Auth Externa** | `Authentication__ExternalIdentity__Providers__Google__Enabled` | Condicional | `false` | `true` | Habilita Google Sign-In. |
-| **Auth Externa** | `Authentication__ExternalIdentity__Providers__Google__ClientIds__0` | Condicional | `[]` | `<GOOGLE_CLIENT_ID>` | Obrigatória se provedor Google estiver `true`. |
-| **Notificações** | `SmartCoreHub__NotificationDispatch__ServiceEndpointUrl` | Condicional | `""` | `https://<URL_SERVICO_NOTIFICACAO>` | URL do serviço de envio de e-mails (ativação/recuperação). |
-| **Notificações** | `SmartCoreHub__NotificationDispatch__ApiKey` | Condicional | `""` | `<SMARTCOREHUB_API_KEY>` | Chave da API de notificações (se exigida pelo serviço). |
-| **Notificações** | `SmartCoreHub__NotificationDispatch__CryptographyKey` | Condicional | `""` | `<SMARTCOREHUB_CRYPTO_KEY>` | Apenas se `CryptographyType != None`. |
-| **DataProtection** | `DataProtection__KeysPath` | Recomendada (Linux) | `data-protection-keys` | `/home/site/data-protection-keys` | Garante persistência das chaves ASP.NET entre restarts no App Service Linux. |
-| **Banco** | `DatabaseProvider` | Opcional | `PostgreSQL` | `PostgreSQL` | Já configurado no `appsettings.json`. |
-| **Banco** | `Database__SkipInitialization` | Opcional | `false` | `false` | Já configurado no `appsettings.json`. |
-| **JWT** | `TokenConfigurations__Issuer` / `Audience` | Opcional | `KinkConsentManager.API` / `KinkConsentManager.Client` | *(manter padrão)* | Só altere se usar outro emissor/audiência. |
-| **Cripto v0** | `SecuritySettings__CryptoType` | Opcional | `AesGcm` | `AesGcm` | Já configurado no `appsettings.json`. |
-| **Checklist** | `ChecklistProtection__EnableCompress` / `EnableCryptography` / `CryptoAlgorithm` | Opcional | `true` / `true` / `AesGcm` | *(manter padrão)* | Já configurado no `appsettings.json`. |
+### A) Mínimo Obrigatório (Somente as Novas Chaves)
 
----
-
-## 6. Modelos Prontos para *Advanced Edit* (Azure Portal)
-
-### A) Configuração Mínima Obrigatória (Primeiro Deploy)
-
-Como `KcmProtection` e `DataMigration` já vêm ativos no `appsettings.json`, este bloco contém **apenas o que é obrigatório** informar no App Service:
+Como `KcmProtection` e `DataMigration` já vêm ativos no `appsettings.json`, este bloco contém **apenas as duas novas chaves obrigatórias** a adicionar no App Service:
 
 ```json
 [
-  { "name": "ASPNETCORE_ENVIRONMENT", "value": "Production", "slotSetting": false },
-  { "name": "ConnectionStrings__DefaultConnection", "value": "<POSTGRES_CONNECTION_STRING>", "slotSetting": false },
-  { "name": "TokenConfigurations__Secret", "value": "<JWT_SECRET_BASE64_MIN_64_BYTES>", "slotSetting": false },
-  { "name": "SecuritySettings__AesGcmSettings__Key", "value": "<CHAVE_LEGADA_V0_BASE64_32_BYTES>", "slotSetting": false },
   { "name": "KcmCrypto__Pepper__Keys__1", "value": "<CHAVE_PEPPER_V1_BASE64_32_BYTES>", "slotSetting": false },
-  { "name": "KcmCrypto__Kek__Keys__1", "value": "<CHAVE_KEK_V1_BASE64_32_BYTES>", "slotSetting": false },
-  { "name": "ApplicationUrls__FrontendPublicBaseUrl", "value": "https://<SEU_FRONTEND_DOMINIO>", "slotSetting": false },
-  { "name": "Cors__AllowedOrigins__0", "value": "https://<SEU_FRONTEND_DOMINIO>", "slotSetting": false },
-  { "name": "DataProtection__KeysPath", "value": "/home/site/data-protection-keys", "slotSetting": false }
+  { "name": "KcmCrypto__Kek__Keys__1", "value": "<CHAVE_KEK_V1_BASE64_32_BYTES>", "slotSetting": false }
 ]
 ```
-
-*(Adicione também as variáveis **Condicionais** de `Authentication__*` e `SmartCoreHub__NotificationDispatch__*` caso utilize login social e envio de e-mails nesse ambiente.)*
 
 ### B) Override Opcional Pós-Migração (Desligar Migração Automática Depois do 1º Boot)
 
@@ -165,11 +123,11 @@ Após validar nos logs que a migração inicial concluiu com `ReadyForPurge=True
 ```
 
 > [!NOTE]
-> Se o App Service possuir *deployment slots* (ex.: `staging` e `production`), ajuste `"slotSetting": true` nas variáveis específicas de cada ambiente (como URLs de frontend, `ConnectionStrings__DefaultConnection` e chaves distintas por ambiente).
+> Se o App Service possuir *deployment slots* (ex.: `staging` e `production`), ajuste `"slotSetting": true` nas variáveis específicas de cada ambiente (como chaves distintas por ambiente).
 
 ---
 
-## 7. Verificação Pós-Deploy e Rotação de Chaves
+## 6. Verificação Pós-Deploy e Rotação de Chaves
 
 ### Checklist de Logs no Primeiro Boot
 
