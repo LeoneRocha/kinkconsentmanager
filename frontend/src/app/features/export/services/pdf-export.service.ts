@@ -12,6 +12,7 @@ import { FileDownloadService } from './file-download.service';
 
 export interface PdfCreatedDocument {
   download(defaultFileName?: string): Promise<void> | void;
+  getBlob?(callback?: (blob: Blob) => void): Promise<Blob> | void;
 }
 
 export interface PdfMakerInstance {
@@ -113,7 +114,13 @@ export class PdfExportService {
 
       const docDef = this.buildDocumentDefinition(schema, rows, texts, layout);
       const pdfMake = await this.pdfMakerLoader();
-      await pdfMake.createPdf(docDef).download(resolvedFilename);
+      const created = pdfMake.createPdf(docDef);
+      if (typeof created.getBlob === 'function') {
+        const blob = await this.readPdfBlob(created);
+        this.fileDownload.downloadBlob(blob, resolvedFilename);
+      } else {
+        await created.download(resolvedFilename);
+      }
 
       return {
         format: 'pdf',
@@ -130,6 +137,19 @@ export class PdfExportService {
         errorMessage,
       };
     }
+  }
+
+  private readPdfBlob(created: PdfCreatedDocument): Promise<Blob> {
+    return new Promise<Blob>((resolve, reject) => {
+      try {
+        const maybePromise = created.getBlob?.((blob: Blob) => resolve(blob));
+        if (maybePromise && typeof (maybePromise as Promise<Blob>).then === 'function') {
+          (maybePromise as Promise<Blob>).then(resolve, reject);
+        }
+      } catch (error: unknown) {
+        reject(error);
+      }
+    });
   }
 
   private resolveFilename(filename?: string): string {

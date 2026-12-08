@@ -4,6 +4,29 @@ import { FileDownloadService } from './file-download.service';
 
 export type PngRendererFn = (element: HTMLElement) => Promise<string>;
 
+const MAX_IOS_CANVAS_PIXELS = 12_000_000;
+const MAX_IOS_CANVAS_DIMENSION = 4096;
+
+function isIosBrowser(): boolean {
+  if (typeof navigator === 'undefined') {
+    return false;
+  }
+  const ua = navigator.userAgent ?? '';
+  return /iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints ?? 0) > 1);
+}
+
+export function resolvePngPixelRatio(width: number, height: number): number {
+  if (!isIosBrowser()) {
+    return 2;
+  }
+  const areaScale = Math.sqrt(MAX_IOS_CANVAS_PIXELS / Math.max(width * height, 1));
+  const dimScale = Math.min(
+    MAX_IOS_CANVAS_DIMENSION / Math.max(width, 1),
+    MAX_IOS_CANVAS_DIMENSION / Math.max(height, 1),
+  );
+  return Math.max(0.5, Math.min(1.5, areaScale, dimScale));
+}
+
 /**
  * Injectable PNG rendering adapter wrapping `html-to-image` dynamic import for clean testability.
  */
@@ -14,15 +37,21 @@ export const PNG_RENDERER = new InjectionToken<PngRendererFn>('PNG_RENDERER', {
     async (element: HTMLElement): Promise<string> => {
       const { toPng } = await import('html-to-image');
       try {
-        await document.fonts?.ready;
+        if (document.fonts?.ready) {
+          await Promise.race([
+            document.fonts.ready,
+            new Promise<void>((resolve) => setTimeout(resolve, 250)),
+          ]);
+        }
       } catch {
         // Ignore font readiness failures in restricted environments
       }
 
       const width = Math.max(element.scrollWidth, element.offsetWidth, 1200);
       const height = Math.max(element.scrollHeight, element.offsetHeight, 1);
+      const pixelRatio = resolvePngPixelRatio(width, height);
       const options = {
-        pixelRatio: 2,
+        pixelRatio,
         backgroundColor: '#ffffff',
         width,
         height,

@@ -288,4 +288,84 @@ describe('PdfExportService', () => {
       success: true,
     });
   });
+
+  it('should route main-thread pdfmake fallback through FileDownloadService.downloadBlob when getBlob is supported', async () => {
+    const downloadBlobMock = jest.fn();
+    const fallbackDownloadMock = jest.fn();
+    const expectedBlob = new Blob(['%PDF-1.7'], { type: 'application/pdf' });
+    const getBlobMock = jest.fn((cb?: (blob: Blob) => void) => {
+      cb?.(expectedBlob);
+    });
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: PDF_MAKER_LOADER,
+          useValue: async () => ({
+            createPdf: () => ({
+              download: fallbackDownloadMock,
+              getBlob: getBlobMock,
+            }),
+          }),
+        },
+        {
+          provide: FileDownloadService,
+          useValue: { downloadBlob: downloadBlobMock, downloadDataUrl: jest.fn() },
+        },
+      ],
+    });
+
+    const fallbackPdfService = TestBed.inject(PdfExportService);
+    const result = await fallbackPdfService.exportPdf(
+      MOCK_SCHEMA,
+      MOCK_ROWS,
+      MOCK_TEXTS,
+      'ios-fallback',
+    );
+
+    expect(getBlobMock).toHaveBeenCalledTimes(1);
+    expect(fallbackDownloadMock).not.toHaveBeenCalled();
+    expect(downloadBlobMock).toHaveBeenCalledWith(expectedBlob, 'ios-fallback.pdf');
+    expect(result).toEqual({
+      format: 'pdf',
+      filename: 'ios-fallback.pdf',
+      success: true,
+    });
+  });
+
+  it('should support Promise-returning getBlob in main-thread pdfmake fallback', async () => {
+    const downloadBlobMock = jest.fn();
+    const expectedBlob = new Blob(['%PDF-1.7'], { type: 'application/pdf' });
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: PDF_MAKER_LOADER,
+          useValue: async () => ({
+            createPdf: () => ({
+              download: jest.fn(),
+              getBlob: () => Promise.resolve(expectedBlob),
+            }),
+          }),
+        },
+        {
+          provide: FileDownloadService,
+          useValue: { downloadBlob: downloadBlobMock, downloadDataUrl: jest.fn() },
+        },
+      ],
+    });
+
+    const fallbackPdfService = TestBed.inject(PdfExportService);
+    const result = await fallbackPdfService.exportPdf(
+      MOCK_SCHEMA,
+      MOCK_ROWS,
+      MOCK_TEXTS,
+      'promise-blob.pdf',
+    );
+
+    expect(downloadBlobMock).toHaveBeenCalledWith(expectedBlob, 'promise-blob.pdf');
+    expect(result.success).toBe(true);
+  });
 });

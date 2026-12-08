@@ -90,16 +90,28 @@ export function resolveEnvironmentTimingConfig(
   };
 }
 
+function isIosWebKit(): boolean {
+  if (typeof navigator === 'undefined') {
+    return false;
+  }
+  const ua = navigator.userAgent ?? '';
+  return (
+    /iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints ?? 0) > 1)
+  );
+}
+
 /**
  * Configuração padrão de cadência visual lida de `environment.workerLoading` (3000ms padrão).
- * Em ambientes sem `Worker` (ex.: testes Jest), os atrasos padrão são zerados para manter a suíte rápida.
+ * Em ambientes sem `Worker` (ex.: testes Jest) ou no iOS/iPadOS (onde a janela de ativação de
+ * gesto do usuário no WebKit expira rápido e bloquearia downloads/Web Share), os atrasos
+ * artificiais são zerados.
  */
 export const BACKGROUND_TASK_TIMING_CONFIG = new InjectionToken<BackgroundTaskTimingConfig>(
   'BACKGROUND_TASK_TIMING_CONFIG',
   {
     providedIn: 'root',
     factory: () =>
-      typeof Worker !== 'undefined'
+      typeof Worker !== 'undefined' && !isIosWebKit()
         ? resolveEnvironmentTimingConfig(environment.workerLoading)
         : {
             startDelayMs: 0,

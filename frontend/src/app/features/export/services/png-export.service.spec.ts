@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { FileDownloadService } from './file-download.service';
-import { PNG_RENDERER, PngExportService } from './png-export.service';
+import { PNG_RENDERER, PngExportService, resolvePngPixelRatio } from './png-export.service';
 
 describe('PngExportService', () => {
   let service: PngExportService;
@@ -86,5 +86,22 @@ describe('PngExportService', () => {
     expect(rendererMock).not.toHaveBeenCalled();
     expect(result.success).toBe(false);
     expect(result.filename).toBe('missing.png');
+  });
+
+  it('should use pixelRatio 2 on non-iOS and cap canvas dimensions/area on iOS/iPadOS', () => {
+    const uaSpy = jest.spyOn(navigator, 'userAgent', 'get');
+
+    uaSpy.mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64)');
+    expect(resolvePngPixelRatio(1200, 8000)).toBe(2);
+
+    uaSpy.mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X)');
+    expect(resolvePngPixelRatio(1200, 1200)).toBe(1.5);
+
+    const tallIosRatio = resolvePngPixelRatio(1200, 8000);
+    expect(tallIosRatio).toBeLessThan(1.5);
+    expect(1200 * tallIosRatio * (8000 * tallIosRatio)).toBeLessThanOrEqual(12_000_000);
+    expect(8000 * tallIosRatio).toBeLessThanOrEqual(4096);
+
+    uaSpy.mockRestore();
   });
 });

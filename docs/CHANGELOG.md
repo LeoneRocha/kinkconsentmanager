@@ -6,6 +6,17 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## 0.0.4 Compatibilidade de downloads no iPhone/iOS (PDF, PNG, XLSX, CSV, JSON) (`2026-12-07`)
+
+- **Entrega de arquivos no iOS/iPadOS ([`FileDownloadService`](../frontend/src/app/features/export/services/file-download.service.ts)):**
+  - Revogação postergada de `objectUrl` (`60s` em vez de síncrona no `finally`), evitando invalidação do `Blob` antes de o WebKit iniciar o download.
+  - Conversão de `Data URL` (`data:image/png;base64,...`) para `Blob` em dispositivos iOS/iPadOS, contornando restrições de tamanho/URL no `<a download>`.
+  - Uso prioritário da **Web Share API** (`navigator.share({ files })` quando suportada) para abrir a folha nativa de compartilhamento do iOS (*Salvar em Arquivos* / *Salvar Imagem*), com fallback para nova aba (`window.open(..., '_blank', 'noopener')`) ou `<a download>`.
+- **PNG dentro do limite de `<canvas>` do WebKit ([`PngExportService`](../frontend/src/app/features/export/services/png-export.service.ts)):** `pixelRatio` ajustado dinamicamente no iOS/iPadOS para respeitar o teto de `12.000.000` pixels e `4096px` por dimensão.
+- **Fallback de PDF na main thread ([`PdfExportService`](../frontend/src/app/features/export/services/pdf-export.service.ts)):** quando `getBlob` está disponível no `pdfmake`, o PDF é roteado pelo [`FileDownloadService`](../frontend/src/app/features/export/services/file-download.service.ts) em vez de `created.download()`.
+
+---
+
 ## 0.0.3 Suporte: Sugestões e reportes (Tally + Notion) — frontend (`2026-12-07`)
 
 - **Página** `/support/feedback` com gate por senha de convite (`environment.supportFeedback`), embeds Tally só após unlock e sync operacional via Notion.
