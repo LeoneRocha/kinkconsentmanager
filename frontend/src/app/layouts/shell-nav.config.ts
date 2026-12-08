@@ -55,7 +55,10 @@ export const SHELL_PRIMARY_NAV: readonly ShellNavItem[] = [
   },
 ];
 
-/** Auth CTAs shown only for guests (user menu covers authenticated session). */
+/**
+ * Auth CTA único para visitantes: Entrar (login; cadastro fica no fluxo da tela de login).
+ * Menu autenticado cobre a sessão logada.
+ */
 export const SHELL_HEADER_CTAS: readonly ShellNavItem[] = [
   {
     id: 'signin',
@@ -64,14 +67,6 @@ export const SHELL_HEADER_CTAS: readonly ShellNavItem[] = [
     authVisibility: 'guest',
     kind: 'cta-secondary',
     testId: 'header-nav-signin',
-  },
-  {
-    id: 'signup',
-    labelKey: 'navSignUp',
-    route: APP_ROUTE_COMMANDS.signUp,
-    authVisibility: 'guest',
-    kind: 'cta-primary',
-    testId: 'header-nav-signup',
   },
 ];
 

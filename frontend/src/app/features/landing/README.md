@@ -76,6 +76,6 @@ Initial repo assets are **abstract SVG placeholders** (no copyrighted stock phot
 
 - Real photography or short muted looping video behind the hero overlay.
 - Social proof / quotes (only with clear consent to publish).
-- A/B variants for primary CTA (checklist-first vs sign-up-first).
+- A/B variants for primary CTA (checklist-first vs sign-in-first).
 - Locale-specific hero imagery if messaging diverges by language.
 - Lazy-load below-the-fold media with blur-up placeholders.

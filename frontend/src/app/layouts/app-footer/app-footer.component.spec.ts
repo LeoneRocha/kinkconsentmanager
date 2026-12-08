@@ -81,6 +81,11 @@ describe('AppFooterComponent', () => {
     expect(footer?.textContent).toContain('Termos');
     expect(footer?.textContent).toContain('Entrar');
     expect(footer?.textContent).toContain('Criar conta');
+    expect(
+      footer
+        ?.querySelector<HTMLAnchorElement>('[data-testid="footer-nav-signup"]')
+        ?.getAttribute('href'),
+    ).toBe('/sign_up');
     expect(footer?.textContent).toContain(String(new Date().getFullYear()));
     expect(footer?.textContent).toContain(environment.appName);
     expect(footer?.textContent).toContain('Todos os direitos reservados.');

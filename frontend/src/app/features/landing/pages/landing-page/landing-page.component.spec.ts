@@ -33,8 +33,8 @@ describe('LandingPageComponent', () => {
         a11yReadAloudItem: 'Ouvir leitura deste item',
         landingHeroHeadline: 'Seus limites, com estrutura.',
         landingHeroSub: 'Checklist privado de desejos, limites e acordos.',
-        landingCtaSignUp: 'Criar conta',
-        landingCtaChecklist: 'Abrir checklist',
+        landingCtaSignIn: 'Entrar',
+        landingCtaChecklist: 'Iniciar checklist',
         landingCtaDownload: 'Instalar / Download',
         landingHeroPrivacy: 'Grátis para começar.',
         landingStoryCarouselRegion: 'Histórias e ideias do checklist',
@@ -116,10 +116,12 @@ describe('LandingPageComponent', () => {
       'Kink Consent Manager',
     );
 
-    const signUp = el.querySelector<HTMLAnchorElement>('[data-testid="landing-cta-signup"]');
+    const signIn = el.querySelector<HTMLAnchorElement>('[data-testid="landing-cta-signin"]');
     const checklist = el.querySelector<HTMLAnchorElement>('[data-testid="landing-cta-checklist"]');
-    expect(signUp?.getAttribute('href')).toBe(APP_ROUTE_URLS.signUp);
+    expect(signIn?.getAttribute('href')).toBe(APP_ROUTE_URLS.signin);
+    expect(signIn?.textContent?.trim()).toBe('Entrar');
     expect(checklist?.getAttribute('href')).toBe(APP_ROUTE_URLS.checklist);
+    expect(checklist?.textContent?.trim()).toBe('Iniciar checklist');
   });
 
   it('should render story carousel with preferred problem slide first', () => {
@@ -133,7 +135,7 @@ describe('LandingPageComponent', () => {
     expect(el.querySelectorAll('[data-story-id]')).toHaveLength(LANDING_STORY_SLIDES.length);
   });
 
-  it('should render steps, privacy, and final download CTA', () => {
+  it('should render steps, privacy, and only the final checklist CTA', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('#landing-steps-title')?.textContent).toContain('Três passos');
     expect(
@@ -143,9 +145,10 @@ describe('LandingPageComponent', () => {
     ).toBe(APP_ROUTE_URLS.privacy);
     expect(
       el
-        .querySelector<HTMLAnchorElement>('[data-testid="landing-cta-final-download"]')
+        .querySelector<HTMLAnchorElement>('[data-testid="landing-cta-final-checklist"]')
         ?.getAttribute('href'),
-    ).toBe(APP_ROUTE_URLS.download);
+    ).toBe(APP_ROUTE_URLS.checklist);
+    expect(el.querySelector('[data-testid="landing-cta-final-download"]')).toBeNull();
   });
 
   it('should apply media fallback class when an image fails to load', () => {
@@ -212,8 +215,8 @@ describe('LandingPageComponent when authenticated', () => {
         a11yReadAloudItem: 'Ouvir leitura deste item',
         landingHeroHeadline: 'Seus limites, com estrutura.',
         landingHeroSub: 'Checklist privado de desejos, limites e acordos.',
-        landingCtaSignUp: 'Criar conta',
-        landingCtaChecklist: 'Abrir checklist',
+        landingCtaSignIn: 'Entrar',
+        landingCtaChecklist: 'Iniciar checklist',
         landingHeroPrivacy: 'Grátis para começar.',
       },
     });
@@ -226,9 +229,9 @@ describe('LandingPageComponent when authenticated', () => {
     localStorage.clear();
   });
 
-  it('should hide the sign-up CTA and keep the checklist CTA', () => {
+  it('should hide the sign-in CTA and keep the checklist CTA', () => {
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="landing-cta-signup"]')).toBeNull();
+    expect(el.querySelector('[data-testid="landing-cta-signin"]')).toBeNull();
     expect(el.querySelector('[data-testid="landing-cta-checklist"]')).not.toBeNull();
   });
 });

@@ -16,14 +16,12 @@ import { joinInfoSpeechParts } from '../../../info/pages/info-page-speech.util';
 export class LandingFinalCtaComponent {
   private readonly i18n = inject(I18nService);
   protected readonly checklistRoute = APP_ROUTE_COMMANDS.checklist;
-  protected readonly downloadRoute = APP_ROUTE_COMMANDS.download;
 
   protected speechForFinal(): string {
     return joinInfoSpeechParts(
       this.i18n.translateUi('landingFinalHeadline'),
       this.i18n.translateUi('landingFinalBody'),
       this.i18n.translateUi('landingCtaChecklist'),
-      this.i18n.translateUi('landingCtaDownload'),
     );
   }
 }

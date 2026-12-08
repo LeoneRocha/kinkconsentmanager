@@ -148,7 +148,7 @@ describe('AppHeaderComponent', () => {
     expect(el.querySelector('[data-testid="header-nav-download"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="header-nav-help"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="header-nav-signin"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="header-nav-signup"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="header-nav-signup"]')).toBeNull();
     expect(el.querySelector('[data-testid="header-mobile-nav-toggle"]')).not.toBeNull();
   });
 

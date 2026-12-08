@@ -50,7 +50,7 @@ export const SHELL_FOOTER_COLUMNS: readonly ShellFooterColumn[] = [
         id: 'signup',
         labelKey: 'navSignUp',
         route: APP_ROUTE_COMMANDS.signUp,
-        authVisibility: 'guest',
+        authVisibility: 'guest' satisfies ShellNavAuthVisibility,
         testId: 'footer-nav-signup',
       },
     ],

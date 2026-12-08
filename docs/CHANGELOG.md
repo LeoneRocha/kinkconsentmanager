@@ -6,6 +6,15 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## 0.0.2 Landing e login minimalistas — Entrar único + Google genérico (`2026-12-07`)
+
+- **CTA único “Entrar”:** header e footer deixam de exibir “Criar conta”; o hero da landing usa “Entrar” apontando para `/signin` (mesmo fluxo do botão do topo). Cadastro permanece acessível via “Não tem cadastro? Clique aqui” na tela de login e via login social (conta criada sob demanda).
+- **Ordem no login:** “Não tem cadastro? Clique aqui” passa a aparecer **antes** do divisor “ou” e dos botões Google/Microsoft.
+- **Google genérico:** `GoogleIdentityClient` renderiza o botão GIS em `size: medium` + `continue_with`, desativando o botão personalizado (“Fazer login como…”) — alinhado ao Microsoft. No perfil, conta vinculada continua mostrando status “Vinculado”; se não vinculada, o botão de vínculo permanece genérico.
+- **CTA final da landing:** seção “Da dúvida à sessão segura…” fica só com **INICIAR checklist** (removido “Instalar / Download”); copy do corpo sem menção ao Chrome.
+
+---
+
 ## 0.0.1 Compressão com definição única no `appsettings` (`2026-12-06`)
 
 - **Seção `Compression`:** novo [`ApplicationCompressionOptions`](../backend/Core/KinkConsentManager.Core/Domain/DTOs/Compression/ApplicationCompressionOptions.cs) (`Algorithm`, `Level`; padrão `Zstd`/`Optimal`) registrado por [`AddApplicationCompression`](../backend/Core/KinkConsentManager.Core/Service/API/DI/ApplicationCompressionExtensions.cs) — uma única definição para toda a aplicação.

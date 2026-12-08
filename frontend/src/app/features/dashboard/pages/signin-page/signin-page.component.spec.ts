@@ -245,7 +245,7 @@ describe('SigninPageComponent', () => {
     expect(hostEl.querySelector<HTMLInputElement>('#kcm-resend-email')!.value).toBe('');
   });
 
-  it('should render external auth section inside the login card between form and footer', () => {
+  it('should render external auth section inside the login card after form and footer', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const card = hostEl.querySelector('.auth-card')!;
     const children = Array.from(card.children);
@@ -255,8 +255,8 @@ describe('SigninPageComponent', () => {
     const footer = card.querySelector('.auth-card__footer')!;
 
     expect(external).not.toBeNull();
-    expect(children.indexOf(externalHost)).toBeGreaterThan(children.indexOf(form));
-    expect(children.indexOf(externalHost)).toBeLessThan(children.indexOf(footer));
+    expect(children.indexOf(footer)).toBeGreaterThan(children.indexOf(form));
+    expect(children.indexOf(externalHost)).toBeGreaterThan(children.indexOf(footer));
   });
 
   it('should exchange #ext_code from redirect callback, clear hash, and navigate to dashboard', async () => {

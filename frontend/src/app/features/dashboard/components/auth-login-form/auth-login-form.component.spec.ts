@@ -79,6 +79,18 @@ describe('AuthLoginFormComponent', () => {
     });
   });
 
+  it('should place the no-account switch before the external auth projection slot', () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const footer = hostEl.querySelector('.auth-card__footer');
+    const form = hostEl.querySelector('form.auth-card__form');
+    expect(footer).not.toBeNull();
+    expect(form).not.toBeNull();
+    expect(
+      form!.compareDocumentPosition(footer!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(hostEl.querySelector('[data-testid="auth-switch-to-register-btn"]')).not.toBeNull();
+  });
+
   // Cenário: Clique nos botões de cadastro e voltar, além de exibição de erro externo.
   // Objetivo: Garantir emissão de switchToRegister e backRequested e renderização de role="alert".
   it('should emit switchToRegister, backRequested, and display API error alert', async () => {

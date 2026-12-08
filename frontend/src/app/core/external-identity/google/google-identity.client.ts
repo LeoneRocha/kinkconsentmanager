@@ -23,9 +23,13 @@ export const GOOGLE_IDENTITY_CLIENT_ID = new InjectionToken<string>('GOOGLE_IDEN
   factory: () => environment.externalIdentity.google.clientId,
 });
 
+/**
+ * Sempre `continue_with`: texto genérico alinhado ao Microsoft ("Continuar com…").
+ * `size: medium` abaixo desativa o botão personalizado (nome/foto/e-mail da sessão Google).
+ */
 const BUTTON_TEXT: Readonly<Record<ExternalSignInMode, GoogleButtonConfiguration['text']>> = {
-  signin: 'signin_with',
-  signup: 'signup_with',
+  signin: 'continue_with',
+  signup: 'continue_with',
   link: 'continue_with',
   reauth: 'continue_with',
 };
@@ -58,8 +62,9 @@ export function toGoogleLocale(locale: string): string {
 }
 
 /**
- * Implementação Google Identity Services (botão oficial em popup + FedCM). Somente a credencial
- * (`id_token`) é repassada; o token não é decodificado na UI (e-mail/nome/foto nunca são lidos).
+ * Implementação Google Identity Services (botão oficial em popup + FedCM).
+ * Botão sempre genérico (`size: medium` + `continue_with`) — sem nome/foto/e-mail da sessão Google.
+ * Somente a credencial (`id_token`) é repassada; o token não é decodificado na UI.
  */
 @Injectable({ providedIn: 'root' })
 export class GoogleIdentityClient implements ExternalIdentityClient {
@@ -131,10 +136,12 @@ export class GoogleIdentityClient implements ExternalIdentityClient {
       });
     }
 
+    // `medium` (ou `small` / width < 200) impede o botão personalizado do GIS
+    // ("Fazer login como…"); mantém rótulo genérico como o botão Microsoft.
     google.accounts.id.renderButton(host, {
       type: 'standard',
       theme: options.theme === 'dark' ? 'filled_black' : 'outline',
-      size: 'large',
+      size: 'medium',
       shape: 'rectangular',
       logo_alignment: options.theme === 'dark' ? 'left' : 'center',
       text: BUTTON_TEXT[options.mode],

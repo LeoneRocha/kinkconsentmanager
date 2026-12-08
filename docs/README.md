@@ -105,7 +105,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 | `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Visão Completa |
 | `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e fazer backup/restore |
 | `/checklist/shared/:token` | Visualizar em modo somente leitura um checklist publicado por outra pessoa |
-| `/signin`, `/sign_up` | Entrar na conta opcional ou criar um novo cadastro |
+| `/signin`, `/sign_up` | Entrar (CTA único na landing/header); cadastro via “Não tem cadastro?” no login ou login social |
 | `/auth/activate` | Ativar a conta pelo código/link de e-mail ou solicitar reenvio |
 | `/auth/forgot-password`, `/auth/reset-password` | Solicitar senha temporária e definir uma nova senha |
 | `/help`, `/privacy` | Consultar a central de ajuda e a política de privacidade |

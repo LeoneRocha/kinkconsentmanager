@@ -161,8 +161,6 @@
     </div>
   </form>
 
-  <ng-content select="[authExternal]" />
-
   <footer class="auth-card__footer">
     <span
       class="auth-card__footer-text"
@@ -181,4 +179,6 @@
       {{ 'authNoAccountCta' | schemaTranslate: 'ui' }}
     </button>
   </footer>
+
+  <ng-content select="[authExternal]" />
 </section>

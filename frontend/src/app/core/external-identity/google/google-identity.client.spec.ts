@@ -66,7 +66,7 @@ describe('GoogleIdentityClient', () => {
     expect(loader.load).not.toHaveBeenCalled();
   });
 
-  it('should initialize GIS in popup + FedCM mode and render the official button', async () => {
+  it('should initialize GIS in popup + FedCM mode and render a generic medium button', async () => {
     const client = create('client.apps.googleusercontent.com');
     const host = document.createElement('div');
 
@@ -81,7 +81,8 @@ describe('GoogleIdentityClient', () => {
     expect(google.accounts.id.renderButton).toHaveBeenCalledWith(
       host,
       expect.objectContaining({
-        text: 'signup_with',
+        text: 'continue_with',
+        size: 'medium',
         locale: 'pt-BR',
         width: 280,
         theme: 'outline',
@@ -105,6 +106,8 @@ describe('GoogleIdentityClient', () => {
       host,
       expect.objectContaining({
         theme: 'filled_black',
+        size: 'medium',
+        text: 'continue_with',
         shape: 'rectangular',
         logo_alignment: 'left',
         width: 320,
@@ -129,7 +132,7 @@ describe('GoogleIdentityClient', () => {
     expect(onIdToken).toHaveBeenCalledTimes(1);
     expect(onIdToken).toHaveBeenCalledWith('id.token.value');
     expect(google.accounts.id.renderButton.mock.calls[0][1]).toEqual(
-      expect.objectContaining({ text: 'continue_with', locale: 'es' }),
+      expect.objectContaining({ text: 'continue_with', size: 'medium', locale: 'es' }),
     );
   });
 

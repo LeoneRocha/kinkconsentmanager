@@ -19,7 +19,7 @@ export class LandingHeroComponent {
   protected readonly auth = inject(AuthService);
   protected readonly mediaService = inject(LandingMediaService);
 
-  protected readonly signUpRoute = APP_ROUTE_COMMANDS.signUp;
+  protected readonly signInRoute = APP_ROUTE_COMMANDS.signin;
   protected readonly checklistRoute = APP_ROUTE_COMMANDS.checklist;
 
   protected speechForHero(): string {
@@ -31,7 +31,7 @@ export class LandingHeroComponent {
       this.i18n.translateUi('landingCtaChecklist'),
     ];
     if (!this.auth.isAuthenticated()) {
-      parts.push(this.i18n.translateUi('landingCtaSignUp'));
+      parts.push(this.i18n.translateUi('landingCtaSignIn'));
     }
     return joinInfoSpeechParts(...parts);
   }

@@ -50,11 +50,11 @@
       @if (!auth.isAuthenticated()) {
         <a
           class="landing-btn landing-btn--ghost"
-          [routerLink]="signUpRoute"
-          data-testid="landing-cta-signup"
-          [attr.title]="'landingCtaSignUp' | schemaTranslate: 'ui'"
+          [routerLink]="signInRoute"
+          data-testid="landing-cta-signin"
+          [attr.title]="'landingCtaSignIn' | schemaTranslate: 'ui'"
         >
-          {{ 'landingCtaSignUp' | schemaTranslate: 'ui' }}
+          {{ 'landingCtaSignIn' | schemaTranslate: 'ui' }}
         </a>
       }
     </div>
