@@ -54,9 +54,6 @@ public class UserKink : LongEntityBase
     /// <summary>Versão do pepper usada em <see cref="EmailHashPeppered"/>.</summary>
     public short? EmailHashPepperedVersion { get; set; }
 
-    /// <summary>Status de migração do e-mail: 0 pendente, 1 migrado e verificado, 2 falhou.</summary>
-    public short EmailHashMigrationStatus { get; set; }
-
     /// <summary>
     /// Hash criptográfico BCrypt da senha do usuário (com salt embutido).
     /// <see langword="null"/> em contas criadas por identidade externa sem senha definida.

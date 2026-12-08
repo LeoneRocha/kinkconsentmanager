@@ -177,7 +177,6 @@ public sealed class UserIdentityProtectionServiceTests
             user.EmailHash.Should().Be(_sutV1.ComputeLegacyEmailHash(email));
             hashV1.Should().HaveLength(64);
             user.EmailHashPepperedVersion.Should().Be(1);
-            user.EmailHashMigrationStatus.Should().Be(1);
         }
 
         var rotatedHashes = _sutV2.ComputePepperedEmailHashes(new Email("alex.silva@example.com"));
@@ -190,7 +189,6 @@ public sealed class UserIdentityProtectionServiceTests
             upgradedToV2.Should().BeTrue();
             user.EmailHashPepperedVersion.Should().Be(2);
             user.EmailHashPeppered.Should().NotBe(hashV1);
-            user.EmailHashMigrationStatus.Should().Be(1);
         }
     }
 

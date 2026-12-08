@@ -129,11 +129,9 @@ public sealed class UserIdentityProtectionService : IUserIdentityProtectionServi
 
         var (hash, version) = ComputeCurrentPepperedEmailHash(email);
         var changed = !string.Equals(user.EmailHashPeppered, hash, StringComparison.Ordinal)
-                      || user.EmailHashPepperedVersion != version
-                      || user.EmailHashMigrationStatus != 1;
+                      || user.EmailHashPepperedVersion != version;
         user.EmailHashPeppered = hash;
         user.EmailHashPepperedVersion = version;
-        user.EmailHashMigrationStatus = 1;
         return changed;
     }
 

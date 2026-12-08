@@ -31,7 +31,6 @@ public sealed class UserKinkConfiguration : IEntityTypeConfiguration<UserKink>
         entity.Property(u => u.EmailHash).IsRequired(false).HasMaxLength(128);
         entity.Property(u => u.EmailHashPeppered).IsRequired(false).HasMaxLength(64);
         entity.Property(u => u.EmailHashPepperedVersion).IsRequired(false);
-        entity.Property(u => u.EmailHashMigrationStatus).IsRequired().HasDefaultValue((short)0);
         entity.Property(u => u.PasswordHash).IsRequired(false).HasMaxLength(500);
         entity.Property(u => u.CreatedAt).IsRequired();
         entity.Property(u => u.UpdatedAt).IsRequired();

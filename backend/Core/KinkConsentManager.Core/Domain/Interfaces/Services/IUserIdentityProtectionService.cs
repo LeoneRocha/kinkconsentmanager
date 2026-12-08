@@ -64,8 +64,8 @@ public interface IUserIdentityProtectionService
     (string Hash, short Version) ComputeCurrentPepperedEmailHash(Email email);
 
     /// <summary>
-    /// Preenche <see cref="UserKink.EmailHashPeppered"/>, <see cref="UserKink.EmailHashPepperedVersion"/>
-    /// e <see cref="UserKink.EmailHashMigrationStatus"/> na entidade. O <see cref="UserKink.EmailHash"/> legado permanece preservado.
+    /// Preenche <see cref="UserKink.EmailHashPeppered"/> e <see cref="UserKink.EmailHashPepperedVersion"/>
+    /// na entidade. O <see cref="UserKink.EmailHash"/> legado permanece preservado.
     /// </summary>
     /// <param name="user">Entidade do usuário.</param>
     /// <param name="email">Value Object de e-mail validado.</param>

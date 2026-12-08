@@ -50,11 +50,6 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)");
 
-                    b.Property<short>("EmailHashMigrationStatus")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("smallint")
-                        .HasDefaultValue((short)0);
-
                     b.Property<string>("EmailHashPeppered")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
@@ -144,7 +139,6 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                             AccountKind = (short)1,
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             EmailHash = "FFDD3421B537E0C70CB8D8931772925F40CD76561DDC566B6CDD017E420A2810",
-                            EmailHashMigrationStatus = (short)0,
                             IsActive = true,
                             PasswordHash = "$2a$11$Avil9NTw2WW2CiU1ey5q8OSOaidQnX7lKEhhPqyq4gkAkXHEpOorC",
                             PayloadId = new Guid("11111111-1111-4111-8111-111111111101"),
@@ -158,7 +152,6 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                             AccountKind = (short)0,
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             EmailHash = "5BA24FBC3AC450EC1740200753BC7C607D869AB010935DFBB1121D3315553A15",
-                            EmailHashMigrationStatus = (short)0,
                             IsActive = true,
                             PasswordHash = "$2a$11$DfVa0L0kLOnn3fD31R1BcOV5ByNv3OOG/cyO7mXP4DXJSA7q3nCZO",
                             PayloadId = new Guid("11111111-1111-4111-8111-111111111102"),

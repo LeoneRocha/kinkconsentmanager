@@ -200,4 +200,41 @@ public sealed class UserKinkRepositoryTests
         unknown.Should().BeNull();
         blank.Should().BeNull();
     }
+
+    [Test]
+    public async Task GetByEmailHashesAsync_ThenApplyEmailPepperAndUpdateAsync_ShouldPersistPepperedHashAndVersion()
+    {
+        var legacyEmail = new Email("legacy.migration@example.com");
+        var legacyUser = new UserKink
+        {
+            PasswordHash = "$2a$11$legacy",
+            IsActive = true,
+            EmailHashPeppered = null,
+            EmailHashPepperedVersion = null
+        };
+        legacyUser.SetLogin("Legacy_Migrator");
+        _identityProtection.ApplyLoginProtection(legacyUser);
+        legacyUser.SetEmail(legacyEmail);
+        _dbContext.UserKinks.Add(legacyUser);
+        await _dbContext.SaveChangesAsync();
+        var userId = legacyUser.Id;
+        _dbContext.ChangeTracker.Clear();
+
+        var loaded = await _repository.GetByEmailHashesAsync(
+            _identityProtection.ComputePepperedEmailHashes(legacyEmail),
+            _identityProtection.ComputeLegacyEmailHash(legacyEmail));
+        loaded.Should().NotBeNull();
+        loaded!.EmailHashPeppered.Should().BeNull();
+
+        _identityProtection.ApplyEmailPepper(loaded, legacyEmail).Should().BeTrue();
+        loaded.LastLoginAt = DateTime.UtcNow;
+        loaded.UpdateTimestamp();
+        await _repository.UpdateAsync(loaded);
+        _dbContext.ChangeTracker.Clear();
+
+        var persisted = await _dbContext.UserKinks.AsNoTracking().SingleAsync(u => u.Id == userId);
+        var (expectedHash, expectedVersion) = _identityProtection.ComputeCurrentPepperedEmailHash(legacyEmail);
+        persisted.EmailHashPeppered.Should().Be(expectedHash);
+        persisted.EmailHashPepperedVersion.Should().Be(expectedVersion);
+    }
 }

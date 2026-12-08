@@ -1336,7 +1336,6 @@ public sealed class AuthenticationServiceTests
         var user = CreateActiveUser(id: 61, login: "Legacy_User", email: "legacy@example.com", password: "Strong@Password1");
         user.EmailHashPeppered = null;
         user.EmailHashPepperedVersion = null;
-        user.EmailHashMigrationStatus = 0;
 
         SetupGetByEmail("legacy@example.com", user);
         _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
@@ -1352,7 +1351,6 @@ public sealed class AuthenticationServiceTests
             response.Success.Should().BeTrue();
             user.EmailHashPeppered.Should().Be(expectedHash);
             user.EmailHashPepperedVersion.Should().Be(expectedVersion);
-            user.EmailHashMigrationStatus.Should().Be(1);
         }
         _userRepositoryMock.Verify(r => r.UpdateAsync(user, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -1363,7 +1361,6 @@ public sealed class AuthenticationServiceTests
         var user = CreateActiveUser(id: 62, login: "Legacy_User", email: "legacy@example.com", password: "Strong@Password1");
         user.EmailHashPeppered = null;
         user.EmailHashPepperedVersion = null;
-        user.EmailHashMigrationStatus = 0;
 
         SetupGetByEmail("legacy@example.com", user);
 
@@ -1374,7 +1371,6 @@ public sealed class AuthenticationServiceTests
             response.StatusCode.Should().Be(401);
             user.EmailHashPeppered.Should().BeNull();
             user.EmailHashPepperedVersion.Should().BeNull();
-            user.EmailHashMigrationStatus.Should().Be(0);
         }
         _userRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -1385,7 +1381,6 @@ public sealed class AuthenticationServiceTests
         var user = CreateActiveUser(id: 63, login: "Legacy_User", email: "legacy@example.com", password: "Strong@Password1");
         user.EmailHashPeppered = null;
         user.EmailHashPepperedVersion = null;
-        user.EmailHashMigrationStatus = 0;
 
         SetupGetByEmail("legacy@example.com", user);
         _userRepositoryMock.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
@@ -1398,7 +1393,6 @@ public sealed class AuthenticationServiceTests
             response.Success.Should().BeTrue();
             user.EmailHashPeppered.Should().Be(expectedHash);
             user.EmailHashPepperedVersion.Should().Be(expectedVersion);
-            user.EmailHashMigrationStatus.Should().Be(1);
         }
         _userRepositoryMock.Verify(r => r.UpdateAsync(user, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -1409,7 +1403,6 @@ public sealed class AuthenticationServiceTests
         var user = CreateActiveUser(id: 64, login: "Legacy_User", email: "legacy@example.com", password: "Strong@Password1");
         user.EmailHashPeppered = null;
         user.EmailHashPepperedVersion = null;
-        user.EmailHashMigrationStatus = 0;
         user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
         user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
 
@@ -1425,7 +1418,6 @@ public sealed class AuthenticationServiceTests
             response.Success.Should().BeTrue();
             user.EmailHashPeppered.Should().Be(expectedHash);
             user.EmailHashPepperedVersion.Should().Be(expectedVersion);
-            user.EmailHashMigrationStatus.Should().Be(1);
         }
         _userRepositoryMock.Verify(r => r.UpdateAsync(user, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -1436,7 +1428,6 @@ public sealed class AuthenticationServiceTests
         var user = CreateActiveUser(id: 65, login: "Legacy_User", email: "legacy@example.com", password: "Strong@Password1");
         user.EmailHashPeppered = null;
         user.EmailHashPepperedVersion = null;
-        user.EmailHashMigrationStatus = 0;
         user.TemporaryPasswordHash = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt).HashPassword("Temp@Password9");
         user.TemporaryPasswordExpiresAtUtc = DateTime.UtcNow.AddMinutes(10);
 
@@ -1450,7 +1441,6 @@ public sealed class AuthenticationServiceTests
             response.StatusCode.Should().Be(400);
             user.EmailHashPeppered.Should().BeNull();
             user.EmailHashPepperedVersion.Should().BeNull();
-            user.EmailHashMigrationStatus.Should().Be(0);
         }
         _userRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
     }
