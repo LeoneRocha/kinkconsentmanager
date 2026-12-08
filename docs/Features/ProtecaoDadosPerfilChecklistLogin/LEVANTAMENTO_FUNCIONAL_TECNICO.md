@@ -110,6 +110,7 @@
   - cria `UserKinkChecklistShare` com `ShareToken = Guid.NewGuid()`;
   - opcionalmente gera `ProfileSnapshot = SharedProfileSnapshot.FromProfile(profile, agora)`;
   - plano Free: no máximo 1 link ativo (`ChecklistSharePlanLimitService`);
+  - **expiração já existe no backend, só para o plano pago** (`CanEditShareMetadataAsync`): presets `none`, `30`, `60`, `90` e `custom` (`ChecklistShareExpiresPresets`), validados por `GenerateChecklistShareRequestValidator` e `UpdateChecklistShareMetadataRequestValidator`; a tela já tem o seletor (`export-share-panel`);
   - permite regenerar o token (novo Guid) e editar rótulo/perfil (`UpdateChecklistShareMetadataCommand`).
 - `GET /shared-checklists/{token}` → `GetSharedChecklistByTokenQuery`:
   - consulta o cache por token e depois `UserKinkChecklistShareRepository.GetActiveWithChecklistByTokenAsync`, com filtros `IsActive`, `RevokedAtUtc == null`, `ExpiresAtUtc` nulo ou futuro, checklist ativo e `Status == Completed`;
@@ -122,7 +123,7 @@
 
 - **Visitante:** rascunho cifrado em `localStorage` com AES-GCM 256 via Web Crypto (`checklist-local-autosave.service.ts`, `crypto.service.ts`). A chave de sessão é **extraível** e fica em `sessionStorage` (`kcm_session_crypto_key_v1`).
 - **Autenticado:** "nunca grava respostas de usuários autenticados em `localStorage`" (`checklist-cloud-autosave.service.ts`).
-- **Sessão:** `auth.service.ts` mantém `accessToken`/`refreshToken` em signal. A persistência entre recargas ainda precisa ser confirmada no código.
+- **Sessão:** `auth.service.ts` mantém `accessToken`/`refreshToken` em signal **e os persiste em `localStorage`** (`AUTH_SESSION_STORAGE_KEY = 'kcm_auth_session_v1'`, via `StorageService.setLocal`). Confirmado na releitura do código.
 - **Link público:** rota `${APP_ROUTE_SEGMENTS.checklistShared}/:token` → `SharedChecklistPageComponent` → `shared-checklist-api.service.ts` (`api/v1/shared-checklists/{token}`). O `auth.interceptor.ts` trata a rota pública (`PUBLIC_SHARED_CHECKLIST_REGEX`).
 - **`index.html`:** `robots=index, follow` e `referrer=strict-origin-when-cross-origin` valem para todas as páginas, inclusive a do link compartilhado.
 - **Analytics:** nenhuma biblioteca de analytics/tag (gtag, Clarity etc.) foi encontrada no `package.json` ou em `src/app`.
@@ -153,7 +154,7 @@
 | R-05 | **Aceite de JSON puro legado na leitura** (`{` → retorna sem decifrar): pode haver linhas antigas em texto puro, e uma escrita direta no banco injetaria conteúdo não autenticado | `Unprotect`, `ProfileJsonPayloadSerializer.Deserialize` | Média |
 | R-06 | **Tokens de link em texto puro** (Guid v4, cerca de 122 bits) em `UserKinkChecklistShares.ShareToken` e na coluna legada `UserKinkCheclists.ShareToken`: um vazamento do banco expõe todos os links ativos | entidades/configurações de share | **Alta** |
 | R-07 | **Link mostra o checklist ao vivo**, não um snapshot: editar o checklist muda o que o destinatário vê (e, se ficar incompleto, o link para de funcionar) | `GetSharedChecklistByTokenAsync` | Média (funcional + privacidade) |
-| R-08 | **Revogação apaga a linha**: sem trilha de auditoria (`RevokedAtUtc` sem uso). Expiração existe no modelo (`ExpiresAtUtc`) mas ainda não é oferecida (SEC-07) | `UserKinkChecklistShareRepository` | Média |
+| R-08 | **Revogação apaga a linha**: sem trilha de auditoria (`RevokedAtUtc` sem uso). A expiração já existe (`ExpiresAtUtc`, presets 30/60/90/custom), mas só para o plano pago e sem estado "expirado" na tela | `UserKinkChecklistShareRepository` | Média |
 | R-09 | **`sub` externo em texto puro** (`ProviderSubject`): identificador estável e correlacionável com a conta Google/Microsoft | `UserKinkExternalLogin` | Média-Alta |
 | R-10 | **`EmailHash` = SHA-256 sem sal/pepper**: permite confirmar se um e-mail conhecido tem conta (ataque de dicionário) quem tiver acesso ao banco | `EmailHashHelper` | Média |
 | R-11 | **Rate limit**: login, registro, recuperação de senha e a rota pública `shared-checklists` sem política dedicada (só o global, 100/min) | `AuthController`, `SharedChecklistsController` (SEC-02) | **Alta** |
@@ -161,6 +162,7 @@
 | R-13 | **Chave de cache contém o token completo** (`checklist:share:{token:N}`): hoje fica só em memória; vira risco se o cache passar para Redis | `SharedChecklistCacheService` | Baixa |
 | R-14 | **Índice GIN em `AnswersJson`** cifrado: não tem utilidade (o conteúdo é uma string base64) e custa escrita | `UserKinkCheclistConfiguration` | Baixa |
 | R-15 | **Frontend**: página do link indexável (`robots index, follow`) e com `Referrer-Policy` que envia a origem; chave do rascunho de visitante extraível no `sessionStorage` (exposta a XSS) | `index.html`, `crypto.service.ts` | Média |
+| R-18 | **Sessão no navegador**: `accessToken` e `refreshToken` em `localStorage` (`kcm_auth_session_v1`), legíveis por qualquer script em caso de XSS | `auth.service.ts` | **Alta** |
 | R-16 | **`CreatedByIp`** em texto nos refresh tokens (dado pessoal); mitigado pela retenção do job de limpeza | `UserKinkRefreshToken` | Baixa |
 | R-17 | **`DisplayName` do perfil em texto** (pode conter nome real) | `UserKinkProfile` | Média |
 
@@ -172,25 +174,62 @@
 |---|---|---|---|---|
 | Respostas do checklist | `UserKinkCheclists.AnswersJson` | Sensível (vida sexual) | AES-GCM com chave única | Envelope com DEK por registro + AAD |
 | Metadados do perfil | `UserKinkProfiles.Metadata` | Sensível | só compressão | Envelope com DEK + AAD |
-| Nome de exibição | `UserKinkProfiles.DisplayName` | Pessoal | texto | Envelope (junto do perfil) |
+| Nome de exibição | `UserKinkProfiles.DisplayName` | Pessoal | texto | coluna nova `DisplayNameProtected` (envelope); exibido decifrado pelo backend (Onda 4, D-05) |
 | Snapshot de perfil no link | `UserKinkChecklistShares.ProfileSnapshotJson` | Sensível | só compressão | Envelope com DEK do snapshot |
-| Token do link | `UserKinkChecklistShares.ShareToken` | Credencial de acesso | texto | HMAC-SHA256 com pepper |
+| Token do link | `UserKinkChecklistShares.ShareToken` | Credencial de acesso | texto | manter em texto (decisão aceita) |
 | `sub` Google/Microsoft | `UserKinkExternalLogins.ProviderSubject` | Pessoal (identificador) | texto | HMAC-SHA256 com pepper |
-| E-mail | `UserKinks.EmailHash` | Pessoal | SHA-256 sem sal | HMAC-SHA256 com pepper (fase posterior) |
+| E-mail | `UserKinks.EmailHash` | Pessoal | SHA-256 sem sal | coluna nova `EmailHashPeppered` (HMAC-SHA256 com pepper; Onda 1, D-06) |
 | Senha | `UserKinks.PasswordHash` | Credencial | BCrypt | manter |
-| Login/apelido | `UserKinks.Login` | Pessoal | texto (necessário) | manter |
+| Login/apelido | `UserKinks.Login`, `NormalizedLogin` | Pessoal | texto | colunas novas `LoginProtected` (envelope) + `LoginBlindIndex` (busca/unicidade); exibido decifrado pelo backend (Onda 4, D-05) |
 | IP da sessão | `UserKinkRefreshTokens.CreatedByIp` | Pessoal | texto + retenção | manter com retenção, ou truncar/hashear |
 | Rascunho de visitante | `localStorage` (navegador) | Sensível | AES-GCM com chave de sessão | chave não extraível (IndexedDB) |
 
 ---
 
-## 8. Conclusão
+## 8. Ondas de implementação
+
+O trabalho foi dividido em **ondas** entregáveis separadamente (detalhes em `PLANO_IMPLEMENTACAO_BACKEND.md` e `PLANO_IMPLEMENTACAO_FRONTEND.md`; progresso em `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`). As ondas 1 a 9 **só adicionam** (colunas, tabelas, índices, código, flags) e mantêm o legado funcionando; **todo o expurgo** fica na Onda 10.
+
+| Onda | Tema | Riscos tratados |
+|---|---|---|
+| 0 | Pré-requisitos: provedor de chaves e configuração (`KcmCrypto`), segredos fora do Git, decisões (sem backup, D-10) | R-12 |
+| 1 | Hash com pepper dos identificadores de login: `sub` externo (`ProviderSubjectHash`) e e-mail das contas de e-mail/senha (`EmailHashPeppered`), HMAC-SHA256 com pepper versionado; fundação de chaves | R-09, R-10 |
+| 2 | Criptografia do checklist (`AnswersJson`): DEK por registro, KEK versionada, AAD, formato `KCM1`, independente das flags | R-03, R-04, R-05 |
+| 3 | Criptografia do perfil (`Metadata`) e do snapshot do link (`ProfileSnapshotJson`) | R-01, R-02 |
+| 4 | Apelido de login e nome do perfil criptografados em repouso, em colunas novas (`LoginProtected`, `LoginBlindIndex`, `DisplayNameProtected`), exibidos decifrados pelo backend (D-05) | R-17 |
+| 5 | Ajuste de tela para o tempo de expiração do compartilhamento; Free com um único compartilhamento (novo link atualiza o mesmo registro), Pago com vários e histórico de expirados/revogados (D-09) | R-08 (parcial) |
+| 6 | Snapshots imutáveis e revogação sem apagar a linha | R-07, R-08 |
+| 7 | Rate limit, cabeçalhos e redação de logs | R-11 |
+| 8 | Sessão e armazenamento no navegador | R-15, R-18 |
+| 9 | LGPD: consentimento, exportação, retenção, RIPD, IP | R-16 |
+| **10** | **Expurgo final** das colunas e caminhos legados (com pré-condições por coluna: 0 pendentes/falhos; sem backup) | R-14 e o legado de todas as ondas |
+
+**Onda 5:** o pedido original listava as ondas "1, 2, 3, 4 e sexta"; como não havia quinta, a de expiração é a Onda 5.
+
+**O que "login" cobre na Onda 4:** o apelido de login (`UserKink.Login`/`NormalizedLogin`, cifrado com índice cego para busca e unicidade) e o nome do perfil (`DisplayName`). O apelido e o nome do perfil são cifrados só em repouso; ao exibir, o backend decifra e devolve normalmente, pois a comunicação é HTTPS (D-05). O e-mail das contas de e-mail/senha continua só como hash, que passa a ser HMAC com pepper na Onda 1 (D-06). O identificador do login externo é da Onda 1. Senhas (BCrypt) e hashes de tokens ficam como estão.
+
+### Decisões do usuário (08/12/2026)
+
+| # | Decisão | Efeito nas ondas |
+|---|---|---|
+| D-01 | Escolha de expiração do link para **todos os planos** | O código atual bloqueia a expiração em todos os planos (`canEditShareMetadata` sempre `false`); a Onda 5 libera |
+| D-05 | **Apelido `Login` e nome do perfil `DisplayName` criptografados em repouso**; ao exibir, o backend decifra e devolve normalmente (HTTPS) | Onda 4: colunas novas `LoginProtected`, `LoginBlindIndex` (HMAC com pepper para busca e unicidade) e `DisplayNameProtected`; legado intacto até a Onda 10. Valores decifrados para exibição, e os campos que carregam o apelido (claim `login` do JWT, sessão em `localStorage`, `Owner` público), continuam expostos em trânsito e na sessão |
+| D-06 | **E-mail das contas de e-mail/senha** continua guardado **só como hash**, que passa a ser **HMAC-SHA256 com pepper versionado** (mesmo provedor de chaves do `sub` externo) | Onda 1: coluna nova `EmailHashPeppered`; troca preguiçosa (lazy) quando o usuário informa o e-mail, porque o e-mail em texto não está no banco. Reduz R-10 (ataque de dicionário sobre o SHA-256 sem sal). Contas dormentes com hash legado: D-03 (a confirmar) |
+| D-07 | **Token de compartilhamento mantido sem hash** | A antiga Onda 6 (tokens de link só com hash) saiu, e o expurgo final não remove tokens em texto. Risco residual (R-06 e R-13): um vazamento do banco expõe os links ativos; continuam valendo a revogação, a expiração, o rate limit da rota pública e a regra de não registrar o token completo nos logs |
+| D-08 | **Azure Key Vault não será implementado agora**, mas o desenho deixa fácil implementar depois | A antiga Onda 11 saiu como onda. A versão da KEK e a rotação continuam; as chaves ficam em configuração/variáveis de ambiente atrás de uma interface de provedor, e um provedor do Key Vault pode ser plugado depois por DI, sem mudar dados, schema ou formato (plano de backend, seção 2.5) |
+| D-09 | **Compartilhamento por plano:** escolha de expiração para todos; **Free** = um único compartilhamento (expirado, novo link atualiza o mesmo registro: novo token e nova expiração, ou nenhuma); **Paid** = vários links, e os expirados/revogados ficam no histórico | Ondas 5 e 6. Uma tabela para os dois planos; regra de plano no serviço, sem restrição única no banco. Hoje o código insere nova linha quando o link anterior expirou |
+| D-10 | **Sem backup de migração:** só o processo de migração para colunas novas com os dados criptografados ou com hash | Todas as ondas gravam em colunas novas e deixam o legado intacto até a Onda 10; jobs verificam linha a linha (`MigrationStatus`). Sem backup, as colunas legadas são o único rollback, e depois do `DROP` da Onda 10 não há recuperação do conteúdo legado |
+| D-11 | Downgrade Paid → Free: o que fazer com os links do histórico | **A confirmar.** Padrão proposto: histórico somente leitura; só o link ativo mais recente continua ativo; os demais ativos são revogados sem apagar a linha |
+
+---
+
+## 9. Conclusão
 
 A base é boa: o checklist já é cifrado, o e-mail é hash e as senhas usam BCrypt. As maiores lacunas são:
 1. o **perfil sensível sem criptografia** (R-01, R-02);
 2. a **chave única sem versão nem AAD**, com formato dependente de flags (R-03, R-04);
-3. os **identificadores em texto puro** (tokens de link e `sub`) (R-06, R-09);
+3. o **`sub` externo em texto puro** (R-09); o token de link em texto (R-06) foi aceito como está por decisão do usuário;
 4. os **segredos versionados** (R-12);
 5. o **rate limit** fraco nas rotas sensíveis (R-11).
 
-O plano de backend trata isso com envelope encryption (DEK por registro, KEK versionada, chave atual como `v0` legado), hash HMAC dos identificadores, snapshots imutáveis e tokens com hash, sempre com migração aditiva e **sem perda de dados**.
+O plano de backend trata isso com envelope encryption (DEK por registro, KEK versionada, chave atual como `v0` legado), hash HMAC do identificador do login externo, snapshots imutáveis e cifragem do apelido e do nome do perfil, sempre com migração aditiva e **sem perda de dados**.
