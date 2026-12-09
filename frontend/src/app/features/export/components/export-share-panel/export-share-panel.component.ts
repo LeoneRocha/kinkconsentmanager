@@ -233,7 +233,7 @@ export class ExportSharePanelComponent {
     customLocal: string,
   ): ShareGeneratePayload {
     const includeProfile = this.hasProfile() && this.draftIncludeProfile();
-    if (!this.canEditShareMetadata() || preset === 'none') {
+    if (preset === 'none') {
       return { expiresPreset: 'none', expiresAtUtc: null, includeProfile };
     }
     return {

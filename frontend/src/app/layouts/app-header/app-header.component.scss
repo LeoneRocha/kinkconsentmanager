@@ -10,8 +10,8 @@
 
 .app-shell__topbar {
   // Solid on small screens so `position: fixed` popovers (a11y panel) are not trapped
-  // by a backdrop-filter containing block.
-  background-color: color-mix(in srgb, v.$topbar-bg 96%, transparent);
+  // by a backdrop-filter containing block and underlying content cannot bleed through.
+  background-color: v.$topbar-bg;
   border-bottom: 1px solid v.$border-color;
   box-shadow: v.$shadow-sm;
   overflow: visible;

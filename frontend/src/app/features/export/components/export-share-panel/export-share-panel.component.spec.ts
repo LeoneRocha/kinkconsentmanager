@@ -287,4 +287,28 @@ describe('ExportSharePanelComponent', () => {
       includeProfile: false,
     });
   });
+
+  it('should emit selected expiration preset even when canEditShareMetadata is false', () => {
+    const generateSpy = jest.fn();
+    component.generateShare.subscribe(generateSpy);
+
+    fixture.componentRef.setInput('isAuthenticated', true);
+    fixture.componentRef.setInput('isServerCompleted', true);
+    fixture.componentRef.setInput('canEditShareMetadata', false);
+    fixture.detectChanges();
+
+    const select = fixture.nativeElement.querySelector(
+      '#share-create-expires-preset',
+    ) as HTMLSelectElement;
+    select.value = '7';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+
+    fixture.nativeElement.querySelector('[data-action="generate"]').click();
+    expect(generateSpy).toHaveBeenCalledWith({
+      expiresPreset: '7',
+      expiresAtUtc: null,
+      includeProfile: false,
+    });
+  });
 });

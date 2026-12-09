@@ -25,6 +25,15 @@
           >
             {{ texts().generatedAtLabel }}: {{ texts().generatedAtValue }}
           </span>
+          @if (!printMode() && expiresAtValue(); as expiresValue) {
+            <span
+              class="classic-preview__date classic-preview__expires"
+              data-testid="preview-expires-at"
+              [attr.title]="(expiresAtLabel() ?? '') + ': ' + expiresValue"
+            >
+              {{ expiresAtLabel() }}: {{ expiresValue }}
+            </span>
+          }
         </div>
       </div>
 
@@ -159,6 +168,19 @@
             {{ texts().generatedAtValue }}
           </span>
         </div>
+        @if (!printMode() && expiresAtValue(); as expiresValue) {
+          <div
+            class="full-grid-preview__meta-item full-grid-preview__meta-item--expires"
+            data-testid="preview-expires-at"
+          >
+            <span class="full-grid-preview__meta-label" [attr.title]="expiresAtLabel() ?? ''">
+              {{ expiresAtLabel() }}:
+            </span>
+            <span class="full-grid-preview__meta-value" [attr.title]="expiresValue">
+              {{ expiresValue }}
+            </span>
+          </div>
+        }
       </div>
     </header>
 
@@ -208,7 +230,10 @@
                   </th>
 
                   @if (row.type === 'scale_matrix' && row.isDualRole) {
-                    <td class="preview-row__value preview-row__value--dual">
+                    <td
+                      class="preview-row__value preview-row__value--dual"
+                      [attr.data-role]="row.primaryRoleLabel"
+                    >
                       @if (row.showRoleHint) {
                         <span class="preview-row__role-hint" [attr.title]="row.primaryRoleLabel"
                           >{{ row.primaryRoleLabel }}:</span
@@ -238,7 +263,10 @@
                         }
                       }
                     </td>
-                    <td class="preview-row__value preview-row__value--dual">
+                    <td
+                      class="preview-row__value preview-row__value--dual"
+                      [attr.data-role]="row.secondaryRoleLabel"
+                    >
                       @if (row.showRoleHint && row.secondaryRoleLabel) {
                         <span class="preview-row__role-hint" [attr.title]="row.secondaryRoleLabel"
                           >{{ row.secondaryRoleLabel }}:</span

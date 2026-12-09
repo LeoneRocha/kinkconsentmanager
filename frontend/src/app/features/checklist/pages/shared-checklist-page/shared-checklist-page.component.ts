@@ -131,6 +131,37 @@ export class SharedChecklistPageComponent implements OnInit {
     }
   });
 
+  protected readonly expiresAtDisplay = computed<string | null>(() => {
+    const raw = this.sharedMeta()?.expiresAtUtc;
+    if (!raw) {
+      return null;
+    }
+
+    const expiresDate = new Date(raw);
+    if (Number.isNaN(expiresDate.getTime())) {
+      return null;
+    }
+
+    const lang = this.i18n.currentLang();
+    let formattedDate: string;
+    try {
+      formattedDate = new Intl.DateTimeFormat(lang, {
+        dateStyle: 'short',
+        timeStyle: 'short',
+      }).format(expiresDate);
+    } catch {
+      formattedDate = expiresDate.toISOString().slice(0, 16).replace('T', ' ');
+    }
+
+    const diffMs = Math.max(0, expiresDate.getTime() - Date.now());
+    const totalHours = Math.floor(diffMs / 3_600_000);
+    const days = Math.floor(totalHours / 24);
+    const hours = totalHours % 24;
+    const countdown = this.i18n.translateUi('sharedExpiresCountdown', { days, hours });
+
+    return `${formattedDate} ${countdown}`;
+  });
+
   protected readonly previewTexts = computed<ResolvedPreviewTexts | null>(() => {
     const activeSchema = this.schema();
     if (!activeSchema) {

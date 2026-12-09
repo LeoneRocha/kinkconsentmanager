@@ -60,10 +60,19 @@
 
   &__actions {
     display: flex;
+    flex-direction: column;
+    align-items: stretch;
     flex-wrap: wrap;
-    align-items: center;
     gap: 0.625rem;
-    flex: 0 0 auto;
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+
+    @include m.respond-sm {
+      flex: 0 1 auto;
+      flex-direction: row;
+      align-items: center;
+    }
   }
 }
 
@@ -71,8 +80,17 @@
   .completion-banner__secondary-btn,
   .completion-banner__primary-btn {
     min-height: v.$min-touch-target;
+    width: 100%;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 0.45rem;
+    white-space: normal;
+    text-align: center;
+
+    @include m.respond-sm {
+      width: auto;
+      white-space: nowrap;
+    }
   }
 }

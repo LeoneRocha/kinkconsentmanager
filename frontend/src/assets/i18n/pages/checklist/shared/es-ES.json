@@ -10,6 +10,8 @@
     "sharedPageNotFoundTitle": "Enlace no disponible",
     "sharedPageNotFoundMessage": "Este enlace para compartir no es válido, fue desactivado o el checklist aún no está completo.",
     "sharedPageErrorMessage": "No se pudo cargar el checklist compartido. Inténtalo de nuevo.",
-    "sharedPageCreateOwnCta": "Crear mi propio checklist"
+    "sharedPageCreateOwnCta": "Crear mi propio checklist",
+    "sharedExpiresAtLabel": "Expira el",
+    "sharedExpiresCountdown": "({{days}}d {{hours}}h restantes)"
   }
 }

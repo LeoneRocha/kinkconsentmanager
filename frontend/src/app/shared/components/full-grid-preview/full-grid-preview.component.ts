@@ -65,6 +65,8 @@ export class FullGridPreviewComponent {
   readonly texts = input.required<ResolvedPreviewTexts>();
   readonly layout = input<ExportPreviewLayout>('modern');
   readonly printMode = input<boolean>(false);
+  readonly expiresAtLabel = input<string | null>(null);
+  readonly expiresAtValue = input<string | null>(null);
 
   protected readonly orderedScales = computed<readonly ScaleOption[]>(() =>
     resolveOrderedScales(this.schema().scales),

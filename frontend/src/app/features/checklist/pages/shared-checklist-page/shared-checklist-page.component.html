@@ -246,6 +246,8 @@
               [texts]="texts"
               [layout]="selectedLayout()"
               [printMode]="false"
+              [expiresAtLabel]="t('sharedExpiresAtLabel')"
+              [expiresAtValue]="expiresAtDisplay()"
             />
             @if (sharedProfileSection(); as profileSection) {
               <app-profile-interests-preview [section]="profileSection" [printMode]="false" />

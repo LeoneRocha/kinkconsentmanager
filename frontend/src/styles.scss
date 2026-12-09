@@ -415,10 +415,21 @@ html.app-contrast-dark .app-shell__segment-btn--active {
   color: #000000;
 }
 
+:root {
+  --kcm-header-height: 3.6rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --kcm-header-height: 4.1875rem;
+  }
+}
+
 html {
   --kcm-font-scale-percent: 100;
   font-size: 100%;
   scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--kcm-header-height) + env(safe-area-inset-top, 0px) + 0.5rem);
 }
 
 // Presets legados (também cobertos por --kcm-font-scale-percent / style inline).

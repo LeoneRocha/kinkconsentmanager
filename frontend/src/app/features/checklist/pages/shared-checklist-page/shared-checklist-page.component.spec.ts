@@ -179,5 +179,41 @@ describe('SharedChecklistPageComponent', () => {
     expect(profilePreview?.textContent).not.toContain('Luna');
     expect(hostEl.querySelector('[data-testid="share-include-profile-toggle"]')).toBeNull();
     expect(fixture.componentInstance['previewTexts']()?.profileSection?.fields.length).toBe(7);
+    expect(hostEl.querySelector('[data-testid="preview-expires-at"]')).toBeNull();
+  });
+
+  it('should render expiration date and countdown only in visible HTML preview when expiresAtUtc is present', () => {
+    const futureIso = new Date(Date.now() + (2 * 24 + 5) * 3_600_000 + 60_000).toISOString();
+    fixture.detectChanges();
+
+    const req = httpMock.expectOne(
+      '/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111',
+    );
+    req.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '1.0.0',
+        language: 'pt-BR',
+        answersJson: '{"item_rope":{"primaryScale":"enjoy"}}',
+        completedAtUtc: '2026-11-28T12:00:00.000Z',
+        updatedAt: '2026-11-28T12:00:00.000Z',
+        owner: 'Luna',
+        expiresAtUtc: futureIso,
+      },
+    });
+    fixture.detectChanges();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const htmlExpires = hostEl.querySelector(
+      '.shared-page__preview-scroll [data-testid="preview-expires-at"]',
+    );
+    const pngExpires = hostEl.querySelector(
+      '#pngCaptureContainer [data-testid="preview-expires-at"]',
+    );
+
+    expect(htmlExpires).not.toBeNull();
+    expect(pngExpires).toBeNull();
+    expect(fixture.componentInstance['expiresAtDisplay']()).toBeTruthy();
   });
 });

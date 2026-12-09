@@ -76,6 +76,8 @@ export interface SharedChecklistPublicDto {
   readonly owner: string;
   /** Optional Zero-PII profile interests snapshot attached by the owner. */
   readonly profile?: SharedProfilePublicDto | null;
+  /** Optional UTC expiration timestamp for this share link. */
+  readonly expiresAtUtc?: string | null;
 }
 
 export interface RestoredChecklistPayload {

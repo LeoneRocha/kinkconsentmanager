@@ -40,7 +40,12 @@
     width: 100%;
     justify-content: center;
     gap: 0.5rem;
-    white-space: nowrap;
+    white-space: normal;
+    text-align: center;
+
+    @include m.respond-sm {
+      white-space: nowrap;
+    }
 
     @include m.respond-md {
       width: auto;
