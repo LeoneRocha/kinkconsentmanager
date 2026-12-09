@@ -525,51 +525,75 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             return null;
         }
 
-        if (!request.Regenerate)
+        if (request.Regenerate)
         {
-            if (request.IncludeProfile.HasValue && activeOnChecklist.IncludeProfile != request.IncludeProfile.Value)
-            {
-                var requestedInclude = request.IncludeProfile.Value;
-                var (snapshot, snapshotError) = await ResolveProfileSnapshotForShareAsync(
-                    userKinkId,
-                    requestedInclude,
-                    cancellationToken);
-                if (snapshotError is not null)
-                {
-                    return snapshotError;
-                }
-
-                activeOnChecklist.IncludeProfile = requestedInclude;
-                if (requestedInclude)
-                {
-                    ApplyProtectedProfileSnapshot(activeOnChecklist, snapshot);
-                }
-                else
-                {
-                    ClearProtectedProfileSnapshot(activeOnChecklist);
-                }
-
-                activeOnChecklist.UpdateTimestamp();
-
-                var updated = await _shareRepository.UpdateAsync(activeOnChecklist, cancellationToken);
-                await _sharedChecklistCache.InvalidateAsync(updated.ShareToken, cancellationToken);
-
-                var toggleKey = updated.IncludeProfile
-                    ? ChecklistMessageKeys.ChecklistShareProfileIncluded
-                    : ChecklistMessageKeys.ChecklistShareProfileExcluded;
-                var toggleFallback = updated.IncludeProfile
-                    ? "Profile interests included in the sharing link."
-                    : "Profile interests excluded from the sharing link.";
-
-                return ServiceResponse<ChecklistShareDto>.Ok(
-                    MapShareDto(updated, existing.Status, canEditMetadata),
-                    _validationMessages.GetMessage(toggleKey, toggleFallback),
-                    toggleKey);
-            }
-
-            return BuildShareEnabledOk(activeOnChecklist, existing.Status, canEditMetadata);
+            return await RegenerateExistingShareAsync(
+                activeOnChecklist,
+                existing.Status,
+                request,
+                canEditMetadata,
+                userKinkId,
+                cancellationToken);
         }
 
+        if (request.IncludeProfile.HasValue && activeOnChecklist.IncludeProfile != request.IncludeProfile.Value)
+        {
+            return await UpdateExistingShareIncludeProfileAsync(
+                activeOnChecklist,
+                existing.Status,
+                request.IncludeProfile.Value,
+                canEditMetadata,
+                userKinkId,
+                cancellationToken);
+        }
+
+        return BuildShareEnabledOk(activeOnChecklist, existing.Status, canEditMetadata);
+    }
+
+    private async Task<ServiceResponse<ChecklistShareDto>> UpdateExistingShareIncludeProfileAsync(
+        UserKinkChecklistShare activeOnChecklist,
+        ChecklistCompletionStatus status,
+        bool requestedInclude,
+        bool canEditMetadata,
+        long userKinkId,
+        CancellationToken cancellationToken)
+    {
+        var (snapshot, snapshotError) = await ResolveProfileSnapshotForShareAsync(
+            userKinkId,
+            requestedInclude,
+            cancellationToken);
+        if (snapshotError is not null)
+        {
+            return snapshotError;
+        }
+
+        ApplyShareProfileSnapshot(activeOnChecklist, requestedInclude, snapshot);
+        activeOnChecklist.UpdateTimestamp();
+
+        var updated = await _shareRepository.UpdateAsync(activeOnChecklist, cancellationToken);
+        await _sharedChecklistCache.InvalidateAsync(updated.ShareToken, cancellationToken);
+
+        var toggleKey = updated.IncludeProfile
+            ? ChecklistMessageKeys.ChecklistShareProfileIncluded
+            : ChecklistMessageKeys.ChecklistShareProfileExcluded;
+        var toggleFallback = updated.IncludeProfile
+            ? "Profile interests included in the sharing link."
+            : "Profile interests excluded from the sharing link.";
+
+        return ServiceResponse<ChecklistShareDto>.Ok(
+            MapShareDto(updated, status, canEditMetadata),
+            _validationMessages.GetMessage(toggleKey, toggleFallback),
+            toggleKey);
+    }
+
+    private async Task<ServiceResponse<ChecklistShareDto>> RegenerateExistingShareAsync(
+        UserKinkChecklistShare activeOnChecklist,
+        ChecklistCompletionStatus status,
+        GenerateChecklistShareRequestDto request,
+        bool canEditMetadata,
+        long userKinkId,
+        CancellationToken cancellationToken)
+    {
         var regenIncludeProfile = await ResolveEffectiveIncludeProfileAsync(
             userKinkId,
             request.IncludeProfile,
@@ -585,17 +609,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
         var previousToken = activeOnChecklist.ShareToken;
         activeOnChecklist.ShareToken = Guid.NewGuid();
-        activeOnChecklist.IncludeProfile = regenIncludeProfile;
-        if (regenIncludeProfile)
-        {
-            ApplyProtectedProfileSnapshot(activeOnChecklist, regenSnapshot);
-        }
-        else
-        {
-            ClearProtectedProfileSnapshot(activeOnChecklist);
-        }
-
-        ApplyExpirationIfAllowed(activeOnChecklist, request, canEditMetadata);
+        ApplyShareProfileSnapshot(activeOnChecklist, regenIncludeProfile, regenSnapshot);
+        ApplyExpirationIfAllowed(activeOnChecklist, request);
         activeOnChecklist.UpdateTimestamp();
 
         var regenerated = await _shareRepository.UpdateAsync(activeOnChecklist, cancellationToken);
@@ -606,7 +621,23 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             userKinkId,
             regenerated.ShareToken.ToString("N")[..8]);
 
-        return BuildShareEnabledOk(regenerated, existing.Status, canEditMetadata);
+        return BuildShareEnabledOk(regenerated, status, canEditMetadata);
+    }
+
+    private void ApplyShareProfileSnapshot(
+        UserKinkChecklistShare share,
+        bool includeProfile,
+        SharedProfileSnapshot? snapshot)
+    {
+        share.IncludeProfile = includeProfile;
+        if (includeProfile)
+        {
+            ApplyProtectedProfileSnapshot(share, snapshot);
+        }
+        else
+        {
+            ClearProtectedProfileSnapshot(share);
+        }
     }
 
     private async Task<ServiceResponse<ChecklistShareDto>> CreateShareUnderPlanLimitsAsync(
@@ -654,17 +685,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 latestFreeShare.UserKinkCheclistId = existing.Id;
                 latestFreeShare.ShareToken = Guid.NewGuid();
                 latestFreeShare.Label = UserKinkChecklistShare.CreateDefaultLabel(DateTime.UtcNow);
-                latestFreeShare.ExpiresAtUtc = ResolveExpirationIfAllowed(request, canEditMetadata);
+                latestFreeShare.ExpiresAtUtc = ResolveExpirationIfAllowed(request);
                 latestFreeShare.RevokedAtUtc = null;
-                latestFreeShare.IncludeProfile = includeProfile;
-                if (includeProfile)
-                {
-                    ApplyProtectedProfileSnapshot(latestFreeShare, snapshot);
-                }
-                else
-                {
-                    ClearProtectedProfileSnapshot(latestFreeShare);
-                }
+                ApplyShareProfileSnapshot(latestFreeShare, includeProfile, snapshot);
 
                 latestFreeShare.IsActive = true;
                 latestFreeShare.UpdateTimestamp();
@@ -699,7 +722,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             UserKinkId = userKinkId,
             ShareToken = Guid.NewGuid(),
             Label = UserKinkChecklistShare.CreateDefaultLabel(createdAtUtc),
-            ExpiresAtUtc = ResolveExpirationIfAllowed(request, canEditMetadata),
+            ExpiresAtUtc = ResolveExpirationIfAllowed(request),
             IncludeProfile = includeProfile,
             IsActive = true
         };
@@ -732,8 +755,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
     private static void ApplyExpirationIfAllowed(
         UserKinkChecklistShare share,
-        GenerateChecklistShareRequestDto request,
-        bool _)
+        GenerateChecklistShareRequestDto request)
     {
         if (string.IsNullOrWhiteSpace(request.ExpiresPreset))
         {
@@ -743,9 +765,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         share.ExpiresAtUtc = ResolveExpiresAtUtc(request.ExpiresPreset.Trim(), request.ExpiresAtUtc);
     }
 
-    private static DateTime? ResolveExpirationIfAllowed(
-        GenerateChecklistShareRequestDto request,
-        bool _)
+    private static DateTime? ResolveExpirationIfAllowed(GenerateChecklistShareRequestDto request)
     {
         if (string.IsNullOrWhiteSpace(request.ExpiresPreset))
         {
@@ -1257,18 +1277,6 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             share.ExpiresAtUtc,
             canEditMetadata,
             share.IncludeProfile);
-
-    private static bool RequestsExpirationChoice(GenerateChecklistShareRequestDto request)
-    {
-        if (string.IsNullOrWhiteSpace(request.ExpiresPreset))
-        {
-            return false;
-        }
-
-        return !request.ExpiresPreset.Trim().Equals(
-            ChecklistShareExpiresPresets.None,
-            StringComparison.OrdinalIgnoreCase);
-    }
 
     private static DateTime? ResolveExpiresAtUtc(string preset, DateTime? customExpiresAtUtc)
     {

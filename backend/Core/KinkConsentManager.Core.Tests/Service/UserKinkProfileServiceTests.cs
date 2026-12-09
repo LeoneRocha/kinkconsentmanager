@@ -35,7 +35,7 @@ public sealed class UserKinkProfileServiceTests
     private Mock<IUserKinkProfileRepository> _profileRepositoryMock = null!;
     private Mock<IUserKinkRepository> _userRepositoryMock = null!;
     private Mock<IAppLogger> _loggerMock = null!;
-    private IProfilePayloadProtector _profileProtector = null!;
+    private ProfilePayloadProtector _profileProtector = null!;
     private UserKinkProfileService _sut = null!;
 
     [SetUp]

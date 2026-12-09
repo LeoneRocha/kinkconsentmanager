@@ -4,7 +4,6 @@ using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
-using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
@@ -25,7 +24,7 @@ public sealed class RegisterUserKinkRequestValidatorTests
 {
     private readonly Faker _faker = new();
     private ServiceProvider _compressionProvider = null!;
-    private IUserIdentityProtectionService _identityProtection = null!;
+    private UserIdentityProtectionService _identityProtection = null!;
     private Mock<IUserKinkRepository> _userRepositoryMock = null!;
     private RegisterUserKinkRequestValidator _validator = null!;
 
