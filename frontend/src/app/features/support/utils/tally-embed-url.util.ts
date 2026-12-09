@@ -1,23 +1,34 @@
 /**
- * Valida se a URL é um embed Tally permitido (`https://tally.so/...` ou subdomínio).
- * Rejeita qualquer outro protocolo/host.
+ * Valida e normaliza a URL se for um embed Tally permitido (`https://tally.so/...` ou subdomínio).
+ * Rejeita qualquer outro protocolo/host retornando `null`.
  */
-export function isAllowedTallyEmbedUrl(rawUrl: string): boolean {
+export function normalizeAllowedTallyEmbedUrl(rawUrl: string): string | null {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
-    return false;
+    return null;
   }
 
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== 'https:') {
-      return false;
+      return null;
     }
     const host = parsed.hostname.toLowerCase();
-    return host === 'tally.so' || host.endsWith('.tally.so');
+    if (host !== 'tally.so' && !host.endsWith('.tally.so')) {
+      return null;
+    }
+    return parsed.href;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/**
+ * Valida se a URL é um embed Tally permitido (`https://tally.so/...` ou subdomínio).
+ * Rejeita qualquer outro protocolo/host.
+ */
+export function isAllowedTallyEmbedUrl(rawUrl: string): boolean {
+  return normalizeAllowedTallyEmbedUrl(rawUrl) !== null;
 }
 
 /** Fingerprint curto não criptográfico da senha de config (não armazena a senha). */

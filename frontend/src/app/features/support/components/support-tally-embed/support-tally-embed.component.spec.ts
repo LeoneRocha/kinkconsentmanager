@@ -32,7 +32,11 @@ describe('SupportTallyEmbedComponent', () => {
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('iframe')).not.toBeNull();
+    const iframe = host.querySelector('iframe');
+    expect(iframe).not.toBeNull();
+    expect(iframe?.getAttribute('src')).toBe(
+      'https://tally.so/embed/1Wl26b?alignLeft=1&hideTitle=1',
+    );
     expect(host.querySelector('[data-testid="support-feedback-tally-suggestion"]')).not.toBeNull();
     expect(
       host.querySelector<HTMLAnchorElement>('[data-testid="support-feedback-open-new-tab"]')?.href,
@@ -46,5 +50,16 @@ describe('SupportTallyEmbedComponent', () => {
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelector('iframe')).toBeNull();
     expect(host.querySelector('a')).toBeNull();
+  });
+
+  it('should reject non-https schemes such as javascript or http', () => {
+    for (const unsafeUrl of ['javascript:alert(1)', 'http://tally.so/embed/1Wl26b']) {
+      fixture.componentRef.setInput('embedUrl', unsafeUrl);
+      fixture.detectChanges();
+
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.querySelector('iframe')).toBeNull();
+      expect(host.querySelector('a')).toBeNull();
+    }
   });
 });

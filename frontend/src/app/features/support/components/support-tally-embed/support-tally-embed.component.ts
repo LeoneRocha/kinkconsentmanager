@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Renderer2,
+  computed,
+  effect,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
-import { isAllowedTallyEmbedUrl } from '../../utils/tally-embed-url.util';
+import { normalizeAllowedTallyEmbedUrl } from '../../utils/tally-embed-url.util';
 
 @Component({
   selector: 'app-support-tally-embed',
@@ -11,21 +20,23 @@ import { isAllowedTallyEmbedUrl } from '../../utils/tally-embed-url.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SupportTallyEmbedComponent {
-  private readonly sanitizer = inject(DomSanitizer);
+  private readonly renderer = inject(Renderer2);
+  private readonly frameRef = viewChild<ElementRef<HTMLIFrameElement>>('tallyFrame');
 
   readonly embedUrl = input.required<string>();
   readonly testId = input<string>('support-feedback-tally-embed');
 
-  protected readonly allowedUrl = computed(() => {
-    const raw = this.embedUrl().trim();
-    return isAllowedTallyEmbedUrl(raw) ? raw : null;
-  });
+  protected readonly allowedUrl = computed<string | null>(() =>
+    normalizeAllowedTallyEmbedUrl(this.embedUrl()),
+  );
 
-  protected readonly safeUrl = computed<SafeResourceUrl | null>(() => {
-    const allowed = this.allowedUrl();
-    if (!allowed) {
-      return null;
-    }
-    return this.sanitizer.bypassSecurityTrustResourceUrl(allowed);
-  });
+  constructor() {
+    effect(() => {
+      const frame = this.frameRef()?.nativeElement;
+      const url = this.allowedUrl();
+      if (frame && url) {
+        this.renderer.setAttribute(frame, 'src', url);
+      }
+    });
+  }
 }
