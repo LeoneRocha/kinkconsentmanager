@@ -1,8 +1,8 @@
 # Plano de Implementação — Frontend (Angular 22)
 
-**Tema:** preparar as perguntas fixas para o futuro editor de checklist dinâmico (sem construir o editor).  
-**Data:** 09/12/2026 · **Base:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md` (D-01 a D-21, G-xx) e `PLANO_IMPLEMENTACAO_BACKEND.md` (BE).  
-**Regra:** este documento é só plano. Nenhum código foi alterado.
+**Tema:** catálogo do checklist com UIDs e `languageStringKey`; carregamento por orquestrador com adapters; textos por serviço próprio com providers; ordenação centralizada; revisão de respostas pré-preenchidas.  
+**Data:** 09/12/2026 · **Base:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md` (D-01 a D-25, G-xx) e `PLANO_IMPLEMENTACAO_BACKEND.md` (BE).  
+**Regra:** documento de plano; nenhum código foi alterado.
 
 Caminhos relativos a `frontend/src/app/` salvo indicação.
 
@@ -10,165 +10,211 @@ Caminhos relativos a `frontend/src/app/` salvo indicação.
 
 ## 1. Princípios
 
-1. **A ordem vem só do catálogo** (`order`), aplicada num único ponto (normalização do schema ao carregar). Nenhum componente ordena por conta própria nem confia na posição do array (D-02).
-2. **Os dois IDs juntos (D-10):** cada resposta guarda o ID legível legado e o `uid`; a chave do mapa `answers` continua sendo o ID legível. O `AnswerKeyResolver` (ID legível ↔ `uid`) aceita qualquer um dos dois na leitura; nenhum componente usa `answers[...]` sem passar pelo resolver.
-3. **Revisão sem botão novo (D-08):** a pergunta pré-preenchida é só mostrada; o clique em "Próximo" a marca como revisada.
-4. **Compatibilidade:** o app continua lendo respostas v1 e v2 e usa o cabeçalho `X-KCM-Answers-Format: 2` ao falar com a API (BE §5.3).
-5. **Editor fora de escopo.** Nenhuma tela de edição de perguntas, grupos ou opções.
+1. **Ordem só do catálogo** (`order`), aplicada num único ponto (normalização do orquestrador). Nenhum componente ordena nem confia na posição do array (D-02).
+2. **Identidade por UID, texto por `languageStringKey`.** Dados e lógica usam `groupUid`/`questionUid`/`optionUid`; a tela traduz por `languageStringKey` (D-22). O UID nunca aparece na tela.
+3. **Carregar via orquestrador** (D-23): nenhum componente nem serviço de estado conhece de onde o catálogo vem.
+4. **Traduzir via `QuestionTextService`** (D-24): componentes de checklist não chamam `TranslateService` para perguntas, opções e grupos.
+5. **Revisão sem botão novo (D-08).**
+6. **Compatibilidade:** lê respostas v1 e v2; envia `X-KCM-Answers-Format: 2`.
+7. **Editor fora de escopo.**
 
 ---
 
-## 2. Modelos e catálogo
+## 2. Catálogo: modelos, orquestrador e adapters
 
-### 2.1 `core/models/checklist-schema.model.ts`
+### 2.1 Modelos (`core/models/checklist-schema.model.ts`)
 
-- `GroupDefinition`, `ItemDefinition`, `ChoiceOptionDefinition`: acrescentar `uid: string`; `ItemDefinition.order: number` (novo); `origin?: 'base' | 'custom'`; `ItemDefinition.profileEligible?: boolean`.
-- Manter `id` (chaves de tradução, `groupId`, rótulos).
+| Tipo | Acrescentar |
+|---|---|
+| `GroupDefinition` | `groupUid`, `languageStringKey`, `origin?` (mantém `id` legado e `order`) |
+| `ItemDefinition` | `questionUid`, `groupUid`, `languageStringKey`, **`order`**, `origin?`, `profileEligible?` (mantém `id` legado) |
+| `ChoiceOptionDefinition` | `optionUid`, `questionUid`, `languageStringKey` (mantém `id`, `value`, `order`) |
 
-### 2.2 `core/models/checklist-answer.model.ts`
+### 2.2 Orquestrador `ChecklistCatalogService` (novo, `core/services/checklist-catalog.service.ts`)
 
-- `ItemResponseValue`: acrescentar `id?: string` e `uid?: string` (par da pergunta, D-10), `selectedOptionUid?: string | null` e `selectedOptionUids?: readonly (string | null)[]` (par das opções), `origin?: 'base' | 'custom'` e `reviewStatus?: 'prefilled' | 'reviewed'`.
-- Novo tipo `ChecklistAnswersPayload { formatVersion: 2; answers: Record<string, ItemResponseValue> }`.
-- Corrigir/centralizar `OTHER_OPTION_VALUE` (`'__other__'`) e alinhar com o BE (G-11).
+Substitui o acesso direto a `ISchemaRepository`. API:
 
-### 2.3 `core/repositories/static-json-schema.repository.ts`
+```ts
+load(request: ChecklistCatalogRequest): Observable<ChecklistSchema>
+```
 
-`validateSchema` passa a **normalizar**: ordenar `groups` por `order`, `items` por `order` (com *fallback* para a posição quando um catálogo antigo não tem `order`), `options` por `order` (já existe `resolveOrderedChoiceOptions`), e validar `uid`/`order` únicos. O resultado é imutável e é o que o estado recebe. O arquivo `assets/schemas/checklist-v1.json` recebe o catálogo `1.1.0` (cópia fiel do BE).
+```ts
+interface ChecklistCatalogRequest {
+  version: string;                                  // '1.1.0'
+  source: 'static' | 'api' | 'blob' | 'cdn';        // padrão vindo da configuração do app
+  reference?: string;                               // caminho, endpoint ou URL (SAS) conforme a origem
+}
+```
 
-### 2.4 `AnswerKeyResolver` (novo, `core/services/answer-key-resolver.service.ts`)
+Responsabilidades do **orquestrador** (iguais para qualquer origem):
+1. escolher o adapter pelo `source` entre os registrados em `CHECKLIST_CATALOG_ADAPTERS` (multi-provider);
+2. **normalizar e validar** o JSON recebido (`schemaVersion` aceita `1.0.0` e `1.1.0`, padrão e unicidade dos UIDs, `groupUid` do item existente, `languageStringKey` presente);
+3. **ordenar** grupos, itens e opções por `order` (com *fallback* à posição em catálogo antigo sem `order`);
+4. cache em memória por `version+source` com `shareReplay`, evicção existente do repositório atual e **fallback** para `static` se uma origem remota falhar;
+5. devolver o schema **imutável** (`Object.freeze`) ao estado.
 
-- `toUid(idOrUid)`, `toLegacyId(uid)`, `itemByKey(key)`, `optionUid(itemUid, idOrUid)`, `optionLegacyId(itemKey, uidOrId)`.
-- Alimentado pelo schema carregado; aceita v1 e v2 na leitura e resolve pergunta/opção por ID legível, `id` interno ou `uid`.
-- `normalizePair(answer)`: completa o par que faltar e, se `id` e `uid` discordarem, mantém o `uid` e corrige o `id` pelo par congelado do catálogo (R-08).
+### 2.3 Adapters (`core/repositories/catalog-adapters/`)
+
+```ts
+interface ChecklistCatalogAdapter {
+  readonly kind: ChecklistCatalogRequest['source'];
+  supports(request: ChecklistCatalogRequest): boolean;
+  fetch(request: ChecklistCatalogRequest): Observable<unknown>;   // JSON bruto, sem validar
+}
+```
+
+| Adapter | Estado | Observação |
+|---|---|---|
+| `StaticJsonCatalogAdapter` | **Agora** | Evolução do `StaticJsonSchemaRepository`: lê `assets/schemas/checklist-v1.json` |
+| `ApiCatalogAdapter` | Futuro | Endpoint do BE (registro base versionado, D-01) |
+| `BlobSasCatalogAdapter` | Futuro | URL com SAS **emitida pela API** (curta), nunca persistida nem logada |
+| `CdnCatalogAdapter` | Futuro | URL versionada em CDN; hash de integridade |
+
+Para origens remotas (futuro): *allowlist* de hosts, validação de esquema e versão no orquestrador, timeout, retentativa e *fallback* `static` (R-11). `ISchemaRepository` / `SCHEMA_REPOSITORY_TOKEN` ficam como **fachada de compatibilidade** que delega ao `ChecklistCatalogService` até os consumidores migrarem (CD-16); depois são removidos.
+
+Configuração: `source` padrão e `reference` em `environments/*` (hoje `static`).
+
+### 2.4 `AnswerKeyResolver` (`core/services/answer-key-resolver.service.ts`)
+`toQuestionUid(idOrUid)`, `toLegacyId(uid)`, `itemByKey(key)`, `optionUid(questionUid, idOrUid)`, `optionLegacyId(questionUid, uidOrId)`; alimentado pelo schema do orquestrador; aceita v1 (ID legado) e v2 (UID). `normalizePair(answer)` completa o par e, se discordarem, mantém o UID (R-08).
+
+### 2.5 Respostas (`core/models/checklist-answer.model.ts`)
+`ItemResponseValue` ganha `questionUid`, `legacyId`, `selectedOptionUid`, `selectedOptionUids` (`readonly (string | null)[]`), `origin?`, `reviewStatus?: 'prefilled' | 'reviewed'`. `answers` passa a ser chaveado por **`questionUid`**. Novo `ChecklistAnswersPayload { formatVersion: 2; answers: Record<string, ItemResponseValue> }`. `OTHER_OPTION_VALUE = '__other__'` centralizado e alinhado ao BE (D-17).
 
 ---
 
-## 3. Estado (`core/services/checklist-state.service.ts`)
+## 3. Textos: `QuestionTextService` e providers (D-24)
+
+### 3.1 Serviço (`core/services/question-text.service.ts`, novo)
+Evolui o atual `QuestionTranslationsService` (e `question-translations.repository.ts`), que passa a ser a base do provider i18n.
+
+```ts
+text(languageStringKey: string, params?: Record<string, unknown>): Signal<string> | Observable<string>
+groupTitle(group), groupDescription(group), questionLabel(item), questionHelp(item), optionLabel(option)
+   // atalhos que usam o languageStringKey de cada entidade
+preload(languageStringKeys: readonly string[]): Observable<void>   // para providers remotos
+```
+
+Responsabilidades do orquestrador de textos:
+1. escolher o provider pela fonte configurada (e, no futuro, por pergunta/checklist);
+2. reagir à troca de idioma (`I18nService`);
+3. **cadeia de fallback:** idioma pedido → idioma padrão → a própria `languageStringKey` (visível/avisada só em desenvolvimento);
+4. cache e deduplicação de requisições para providers remotos.
+
+### 3.2 Providers (`core/services/question-text-providers/`)
+
+```ts
+interface QuestionTextProvider {
+  readonly kind: 'i18n' | 'translation-service';
+  resolve(languageStringKey: string, language: string, params?): Observable<string | null>;
+}
+```
+
+| Provider | Estado | Observação |
+|---|---|---|
+| `I18nQuestionTextProvider` | **Agora** | Usa `@ngx-translate` / arquivos `assets/i18n/questions/**` pela `languageStringKey` (que no `1.1.0` coincide com o ID legado: arquivos de tradução **não mudam**) |
+| `TranslationApiQuestionTextProvider` | Futuro | Serviço de tradução (texto de perguntas criadas pelo usuário) |
+
+### 3.3 Regra de código
+Nos componentes de checklist (`dynamic-question-item`, stepper, classic, full, quick-fill, export, página compartilhada, painel do perfil) **proibido** `translate.instant/get/stream` para pergunta/opção/grupo: usar `QuestionTextService`. Textos de **interface** (botões, mensagens) continuam no i18n normal. Verificação por regra de lint/teste (§8).
+
+---
+
+## 4. Estado (`core/services/checklist-state.service.ts`)
 
 | Mudança | Motivo |
 |---|---|
-| `DEFAULT_SCHEMA_VERSION` deixa de ser `'1.0.0'` fixo: aceitar `1.0.0` (convertido) e `1.1.0` (D-18); `restoreFromEncryptedAutosave` e `hydrateFromPersistence` não rejeitam mais `1.0.0` | G-09, D-18 |
-| `normalizeResponse` preserva `id`, `uid`, `selectedOptionUid(s)`, `origin` e `reviewStatus` (hoje descarta campos desconhecidos) | G-09, D-10 |
-| `answers` continua chaveado pelo **ID legível**; cada resposta carrega `id` + `uid` (D-10); `importDraft`/`exportDraftSnapshot` gravam e leem o par (D-20) | D-10, D-20 |
-| `isItemAnswered`: pergunta com `reviewStatus = 'prefilled'` **não** conta como respondida; novo `isItemFilled` (tem valor, inclusive pré-preenchida) para o **portão** do "Próximo" | D-08 |
-| `answeredItemsCount`/`progressPercentage`: contam só respondidas/revisadas | D-08 |
-| Novo `markItemsReviewed(itemUids)` e `applyPrefill(answers)` | D-08 |
-| `activeCategoryIndex` continua, mas passa a existir também `activeGroupUid` persistido; ao restaurar, o `uid` tem prioridade e o índice é *fallback* | G-10 |
-| `filteredGroups`: itera o schema já ordenado; nada a ordenar aqui | D-02 |
+| Obtém o schema do `ChecklistCatalogService`; remove `DEFAULT_SCHEMA_VERSION` fixo; `restoreFromEncryptedAutosave` e `hydrateFromPersistence` aceitam `1.0.0` (convertido) e `1.1.0` | G-12, D-18 |
+| `normalizeResponse` preserva `questionUid`, `legacyId`, `selectedOptionUid(s)`, `origin`, `reviewStatus` | G-12 |
+| `answers` chaveado por `questionUid`; `importDraft`/`exportDraftSnapshot` gravam e leem o par (D-20); drafts antigos convertidos pelo resolver | D-10, D-20 |
+| `isItemAnswered`: `prefilled` **não** conta; novo `isItemFilled` (tem valor, inclusive pré-preenchida) para o portão do "Próximo" | D-08 |
+| `answeredItemsCount`/`progressPercentage`: só respondidas/revisadas | D-08 |
+| Novos `markItemsReviewed(questionUids)` e `applyPrefill(answers)` | D-08 |
+| Persistir `activeGroupUid`; o `activeCategoryIndex` vira *fallback* | G-13, R-06 |
+| `filteredGroups` itera o schema já ordenado | D-02 |
 
-Persistência local (`persistCurrentState`) continua sem respostas em claro (comportamento atual). O `PersistedChecklistState` ganha só `activeGroupUid`.
+Persistência local continua sem respostas em claro; `PersistedChecklistState` ganha `activeGroupUid`.
 
 ---
 
-## 4. Ordenação na exibição e no fluxo (D-02)
+## 5. Ordenação na exibição e no fluxo (D-02)
 
 | Componente | Ajuste |
 |---|---|
-| `checklist-stepper.component.ts/html` | Passos = `groups()` já ordenados; itens do grupo na ordem de `order`; trocar a lógica baseada em índice por `groupUid` onde há persistência |
-| `checklist-step-rail.component.ts` | Trilho na ordem do catálogo |
-| `classic-kink-sheet`, `full-view-container`, `full-view-category-nav`, `category-accordion` | Usam `filteredGroups` (ordenado); remover qualquer ordenação própria |
-| `quick-fill-wizard-modal.component.ts` | Sequência de passos montada a partir do schema ordenado |
-| `features/export/services/checklist-flatten.service.ts`, `shared/components/full-grid-preview`, workers (`pdf-*`, `xlsx-export`) | Já ordenam grupos por `order`; passar também a ordenar **itens** por `order` e usar o `AnswerKeyResolver` para ler respostas |
-| `shared-checklist-page.component.ts` | `parseAnswersJson` aceita v1 e v2; mostra na ordem do catálogo |
+| `checklist-stepper` | Passos = grupos já ordenados; itens por `order`; persistência por `groupUid` |
+| `checklist-step-rail` | Ordem do catálogo |
+| `classic-kink-sheet`, `full-view-container`, `full-view-category-nav`, `category-accordion` | Usam `filteredGroups`; remover ordenação própria |
+| `quick-fill-wizard-modal` | Sequência a partir do schema ordenado |
+| `export/services/checklist-flatten.service.ts`, `full-grid-preview`, workers `pdf-*`/`xlsx-export` | Remover `sort` próprio; ler respostas pelo resolver |
+| `shared-checklist-page` | `parseAnswersJson` v1/v2; ordem do catálogo |
 
-> Regra de código: ordenar **apenas** na normalização do schema (§2.3). Qualquer `sort` por `order` fora disso é dívida a remover.
-
----
-
-## 5. Pré-preenchimento do perfil e revisão em "Próximo" (D-08)
-
-### 5.1 Origem do pré-preenchimento
-
-O pré-preenchimento é feito **pelo backend** ao iniciar o checklist (BE §6.3): o frontend recebe as respostas com `reviewStatus = 'prefilled'` dentro do `answersJson` (v2), cada uma com o par `id` + `uid` (D-10). É uma **cópia** feita no início: mudar o perfil depois não altera um checklist em andamento (D-14). O modo local/visitante (sem conta) não tem perfil e fica **sem pré-preenchimento** (D-16). Não há chamada extra do FE ao perfil durante o checklist.
-
-### 5.2 Como a pergunta pré-preenchida aparece
-
-- `shared/components/dynamic-question-item/*`: mostra as seleções/textos já preenchidos **sem botão novo**. Marcação visual discreta de "pré-preenchida do perfil" (rótulo curto, ícone, `aria-label`), sem poluir (pedido do dono do produto). O usuário pode editar normalmente.
-- Textos novos (pt-BR/en-US/es-ES) em `assets/i18n/pages/checklist/fill/*.json` e checagem por `check-i18n-keys.mjs`.
-
-### 5.3 Regra do "Próximo"
-
-No stepper (um passo = um grupo):
-
-1. **Portão para avançar** (`canAdvanceCurrentStep`): todas as perguntas do grupo têm valor (`isItemFilled`) — **respondidas ou pré-preenchidas**. Hoje o portão exige `isGroupCompleted`; sem esse ajuste, uma pergunta pré-preenchida (que ainda não conta como respondida) travaria o botão. As perguntas Dar/Receber continuam exigindo resposta do usuário, como hoje.
-2. **Ao clicar "Próximo"** (`goNextStep`), antes de emitir `activeStepChange`, chamar `checklistState.markItemsReviewed(...)` para as perguntas **do passo atual** que estão `prefilled`. O estado dispara o autosave normal (nuvem), que grava `reviewStatus = 'reviewed'`.
-3. **Salto pelo trilho** (`selectStep` com `clamped > currentStep`): `canAdvanceTo` passa a exigir que os grupos anteriores estejam **respondidos e revisados**; ao sair de um passo por esse caminho, aplica a mesma marcação do passo atual. Assim não é possível "pular" a revisão.
-4. **Voltar** ("Anterior") não altera o status.
-5. **Editar** uma resposta pré-preenchida mantém `prefilled` até o clique em "Próximo" (o valor novo é o que será revisado).
-6. **Finalização:** a tela de conclusão e o botão de finalizar só aparecem quando `areAllGroupsCompleted` (todas **respondidas/revisadas**). A barra de progresso não conta as pré-preenchidas ainda não revisadas.
-7. **Sem botão extra de revisão** (D-08): nada de "Confirmar", "Revisar" ou *checkbox* por pergunta.
-
-### 5.4 Outros modos: revisão por visibilidade (D-13)
-
-`classic`, `full` e `quick-fill` não têm "Próximo" por grupo. **Decisão (D-13):** nesses modos, a pergunta pré-preenchida vira **"revisada" quando aparece na tela** (fica visível na área visível do navegador). **No stepper**, continua sendo no clique em **"Próximo"** (§5.3).
-
-Implementação sugerida:
-
-1. **Diretiva** `appReviewOnVisible` (nova, `shared/directives/review-on-visible.directive.ts`) aplicada ao elemento de cada pergunta em `classic-kink-sheet`, `full-view-container` e no passo atual do `quick-fill-wizard-modal`. Usa `IntersectionObserver` com limiar mínimo (ex.: 50 % do elemento visível) e só considera com a aba visível (`document.visibilityState === 'visible'`).
-2. Ao ficar visível, se a resposta daquela pergunta estiver `prefilled`, chama `checklistState.markItemsReviewed([id])`; o estado dispara o autosave normal. Uma vez `reviewed`, a diretiva não volta a disparar.
-3. Perguntas dentro de grupos **recolhidos** (acordeão) ou em abas/páginas não exibidas **não** contam até serem expandidas/exibidas (R-09).
-4. **Quick-fill:** cada passo mostra uma pergunta; ao aparecer o passo da pergunta pré-preenchida, ela é marcada como revisada.
-5. **Troca de modo:** o status fica salvo na resposta; uma pergunta revisada em classic continua revisada no stepper, e vice-versa.
-6. **Sem botão extra** e sem mudar a marca visual discreta de "pré-preenchida" (§5.2): ao virar revisada, a marca some.
-7. **Modo local/visitante:** sem pré-preenchimento (D-16), então não há o que revisar.
+> Qualquer `sort` por `order` fora do orquestrador é dívida a remover.
 
 ---
 
-## 6. Área do perfil para respostas estáveis (D-08)
+## 6. Pré-preenchimento e revisão (D-08, D-13)
 
-### 6.1 Onde
+### 6.1 Origem
+O BE pré-preenche ao iniciar o checklist (BE §6.3): o FE recebe respostas `reviewStatus = 'prefilled'` no `answersJson` v2. Cópia no início (D-14). Modo local/visitante: sem pré-preenchimento (D-16). Sem chamada extra ao perfil.
 
-`features/profile/pages/profile-page/profile-page.component.{ts,html}` ganha uma nova seção **"Respostas padrão do checklist"** (título e textos em i18n), abaixo das seções atuais. Alternativa para evitar um componente gigante (o `.html` já tem ~22 KB): extrair para `features/profile/components/checklist-defaults-panel/` seguindo o padrão dos painéis existentes (`change-login-panel`, `linked-accounts-panel`, com `index.ts`, `.html`, `.scss`, `.spec.ts`).
+### 6.2 Aparência
+`dynamic-question-item` mostra a resposta já preenchida **sem botão novo**, com marca discreta ("pré-preenchida do perfil": rótulo curto, ícone, `aria-label`). Textos de interface em `assets/i18n/pages/checklist/fill/*.json` (pt-BR/en-US/es-ES), verificados por `check-i18n-keys.mjs`.
 
-### 6.2 O que mostra
+### 6.3 Stepper ("Próximo")
+1. **Portão** (`canAdvanceCurrentStep`): todas as perguntas do grupo com valor (`isItemFilled`); Dar/Receber continuam exigindo resposta.
+2. **"Próximo"** (`goNextStep`): antes de emitir `activeStepChange`, chama `markItemsReviewed(...)` nas `prefilled` do passo atual; o autosave grava `reviewed`.
+3. **Salto pelo trilho** exige grupos anteriores respondidos **e** revisados e aplica a mesma marcação ao sair do passo.
+4. "Anterior" não altera status; editar mantém `prefilled` até "Próximo".
+5. Conclusão só com todos os grupos respondidos/revisados; progresso não conta `prefilled`.
+6. Sem botão extra de revisão.
 
-- Uma pergunta por linha, na **ordem do catálogo**, apenas as `profileEligible` (as **6** de hoje, D-12: as 4 de segurança/saúde em `grp_safety_health`, `item_bondage_materials` e `item_impact_tools`).
-- Reaproveita `DynamicQuestionItemComponent` (escolha única, múltipla, "outro" e texto) para não duplicar UI; rótulos/opções vêm de `assets/i18n/questions/*.json` pela `QuestionTranslationsService`.
-- Aviso curto de privacidade nas perguntas de saúde (alergias e gatilhos): "não aparece no link público".
-- Botão **Salvar** do perfil existente; sem botão novo de revisão; opção de limpar uma resposta padrão.
-
-### 6.3 Integração
-
-- `core/models/user-profile.model.ts`: `UserProfileDto` e `UpsertUserProfileRequest` ganham `checklistDefaults?: Record<string, ProfileChecklistDefault>` (chave = ID legível; cada item com `id` + `uid` e opções com par legível + `uid`, D-10).
-- `core/services/profile-api.service.ts` e `user-profile-state.service.ts`: transportar o campo; `features/profile/utils/profile-form-diff.helpers.ts`: incluir a seção no cálculo de "alterado".
-- **Nunca** incluir em `SharedProfilePublicDto`, `features/export/utils/profile-export-section.builder.ts`, `shared/components/profile-interests-preview` nem em logs/telemetria.
-- Plano Free/Paid: sem limite novo (conjunto fixo).
+### 6.4 Outros modos (revisão por visibilidade)
+Diretiva `appReviewOnVisible` (`shared/directives/review-on-visible.directive.ts`) em `classic-kink-sheet`, `full-view-container` e no passo atual do `quick-fill-wizard-modal`: `IntersectionObserver` (≥ 50 %), só com `document.visibilityState === 'visible'`; ao ficar visível e `prefilled`, chama `markItemsReviewed([questionUid])`; dispara uma vez; grupos recolhidos ou páginas não exibidas **não** contam (R-09). O status é compartilhado entre modos. A marca visual some ao virar revisada.
 
 ---
 
-## 7. Compatibilidade
+## 7. Perfil: "Respostas padrão do checklist" (D-08, D-12)
+
+- `features/profile/pages/profile-page/*` ganha a seção (ou painel extraído `features/profile/components/checklist-defaults-panel/`, no padrão de `change-login-panel`).
+- Uma pergunta por linha, na ordem do catálogo (vindo do orquestrador), só as `profileEligible` (as 6); reaproveita `DynamicQuestionItemComponent`; textos via `QuestionTextService`.
+- Aviso de privacidade nas de saúde ("não aparece no link público"); botão **Salvar** existente; opção de limpar.
+- `user-profile.model.ts`, `profile-api.service.ts`, `user-profile-state.service.ts`, `profile-form-diff.helpers.ts`: transportar `checklistDefaults` (chave `questionUid`; `optionUid`).
+- **Nunca** em `SharedProfilePublicDto`, `profile-export-section.builder.ts`, `profile-interests-preview` nem logs/telemetria.
+
+---
+
+## 8. Compatibilidade
 
 | Item | Tratamento |
 |---|---|
-| Cliente chamando API | Enviar `X-KCM-Answers-Format: 2` em `checklist-cloud-api.service.ts` e `shared-checklist-api.service.ts`; montar `answersJson` como `{ formatVersion: 2, answers }` em `checklist-cloud-autosave.service.ts` (hoje `JSON.stringify(draft.answers)`) |
-| Respostas recebidas | `parseAnswersJson` (autosave e página compartilhada) aceita v1 (mapa plano) e v2; resolve pergunta e opção por ID legível ou `uid` (D-10) |
-| Rascunho JSON exportado (`ChecklistDraft`) | Inclui o **ID legível e o `uid` juntos** em cada resposta e opção (D-20), com `formatVersion: 2`; a chave do mapa continua sendo o ID legível. A importação aceita o formato antigo (só legível) e o novo, e completa o par pelo catálogo |
-| Autosave local cifrado (`checklist-local-autosave.service.ts`, `storage.service.ts`) | Ler v1 antigo e regravar em v2; sem perda |
-| Idiomas | Chaves de tradução continuam sendo os IDs legíveis; `uid` nunca aparece na tela |
-| Deploy separado de SPA e API | Ordem: BE com compatibilidade → FE novo → (depois) tornar v2 padrão no BE |
-| URLs/rotas | Sem mudança (`/checklist`, `/profile`) |
+| API | Enviar `X-KCM-Answers-Format: 2` em `checklist-cloud-api.service.ts` e `shared-checklist-api.service.ts`; montar `{ formatVersion: 2, answers }` em `checklist-cloud-autosave.service.ts` |
+| Respostas recebidas | `parseAnswersJson` aceita v1 (chave legada) e v2 (chave UID) e resolve por UID ou ID legado |
+| Rascunho JSON (`ChecklistDraft`) | Exporta `questionUid` + `legacyId` e `optionUid` + ID legado, `formatVersion: 2`; importa antigo e novo (D-20) |
+| Autosave local cifrado | Lê v1 e regrava v2 |
+| Idiomas | `languageStringKey` = chave de tradução; UID nunca na tela |
+| Deploy separado SPA/API | BE com compatibilidade → FE novo → (depois) v2 padrão |
+| Rotas | Sem mudança |
 
 ---
 
-## 8. Testes (Vitest/Jasmine conforme o projeto; arquivos `*.spec.ts` ao lado do código)
+## 9. Testes (Jest/Vitest conforme o projeto; `*.spec.ts` ao lado do código)
 
 | Área | Casos |
 |---|---|
-| Schema | `static-json-schema.repository.spec.ts`: ordena grupos/itens/opções; falha com `uid`/`order` duplicado; catálogo antigo sem `order` usa posição. `schema-integrity.spec.ts`: `uid` únicos, `order` únicos por pai, prefixo `custom_question_` ausente, paridade i18n; catálogo `1.1.0` com `1.0.0` aceito (D-18) |
-| Resolver | `answer-key-resolver.service.spec.ts`: ida e volta uid ↔ id, opções, chave desconhecida; `normalizePair` completa e corrige par divergente |
-| Revisão por visibilidade | `review-on-visible.directive.spec.ts` e specs de classic/full/quick-fill: marca revisada só quando visível; grupo recolhido não conta; aba oculta não conta; stepper não usa a diretiva |
-| Estado | `checklist-state.service.spec.ts`: preserva `origin`/`reviewStatus`; `prefilled` não conta no progresso; `isItemFilled`; `markItemsReviewed`; restauração com `1.0.0` e `1.1.0`; `activeGroupUid` |
-| Stepper | `checklist-stepper.component.spec.ts`: "Próximo" habilitado com pré-preenchidas; marca como revisadas só as do passo atual; salto pelo trilho exige revisão dos anteriores; "Anterior" não muda status; Dar/Receber continua bloqueando; sem botão extra no DOM |
-| Pergunta | `dynamic-question-item.component.spec.ts`: marca visual e acessibilidade da pré-preenchida |
-| Perfil | `profile-page.component.spec.ts` / painel novo: lista só elegíveis, ordem do catálogo, salvar, limpar; `profile-form-diff.helpers.spec.ts`; `profile-export-section.builder.spec.ts` **não** exporta os defaults |
-| Compatibilidade | `checklist-cloud-autosave.service.spec.ts` e `checklist-cloud-api.service.spec.ts`: v1 e v2; cabeçalho enviado; `shared-checklist-page`: v1 e v2, sem `origin`/`reviewStatus` se o BE os omitir (D-21) |
-| Rascunho JSON | specs de `json-draft.service.ts`: exporta o par `id` + `uid`; importa antigo e novo (D-20) |
-| Exportação | specs de `checklist-flatten.service`, PDF/XLSX: ordem de itens por `order` e leitura via resolver |
-| i18n | `npm run check:i18n` para as chaves novas nos 3 idiomas |
-| Responsivo | revisar a nova seção do perfil no mobile (ver `docs/bug/AJUSTES_LAYOUT_MOBILE.md`) |
+| Orquestrador | `checklist-catalog.service.spec.ts`: escolhe adapter por `source`; adapter *fake* alternativo; ordena e valida; UID/`order` duplicado falha; catálogo antigo sem `order` usa posição; cache; *fallback* para `static`; origem desconhecida |
+| Adapters | `static-json-catalog.adapter.spec.ts` (e *stubs* dos futuros no contrato `ChecklistCatalogAdapter`) |
+| Integridade | `schema-integrity.spec.ts`: UIDs únicos, GUID válido e prefixo coerente com o tipo, `groupUid` válido, `order` único por pai, `origin = base`, `languageStringKey` existente nos 3 idiomas (cruza catálogo × i18n), `1.0.0` aceito |
+| Textos | `question-text.service.spec.ts`: provider i18n; provider *fake*; troca de idioma; cadeia de fallback; atalhos por entidade. Teste/lint que falha se componente de checklist usar `TranslateService` para perguntas |
+| Resolver | ida e volta UID ↔ ID legado, opções, chave desconhecida, `normalizePair` |
+| Revisão por visibilidade | `review-on-visible.directive.spec.ts` e specs classic/full/quick-fill: só visível; recolhido não conta; aba oculta não conta; stepper não usa a diretiva |
+| Estado | preserva `origin`/`reviewStatus`/UIDs; `prefilled` fora do progresso; `isItemFilled`; `markItemsReviewed`; restauração `1.0.0`/`1.1.0`; `activeGroupUid` |
+| Stepper | "Próximo" habilitado com pré-preenchidas; marca só as do passo atual; trilho exige revisão; "Anterior" não muda; Dar/Receber bloqueia; sem botão extra |
+| Pergunta | marca visual e acessibilidade |
+| Perfil | só elegíveis, ordem do catálogo, salvar, limpar; diff; exportação do perfil **não** inclui defaults |
+| Compatibilidade | autosave e API v1/v2, cabeçalho; página compartilhada v1/v2 sem `origin`/`reviewStatus` |
+| Rascunho | exporta e importa o par de IDs |
+| Exportação | ordem de itens por `order`; leitura via resolver |
+| i18n | `npm run check:i18n` |
+| Responsivo | seção do perfil no mobile (`docs/bug/AJUSTES_LAYOUT_MOBILE.md`) |
 
----
-
-## 9. Fora de escopo (futuro, editor)
-
-Tela de edição/clonagem de checklist; arrastar-e-soltar de grupos/perguntas; criação de perguntas `custom_question_*`; seleção de idiomas do checklist personalizado; qualquer tela que altere o catálogo base.
+## 10. Fora de escopo (futuro)
+Tela de edição/clonagem; arrastar-e-soltar; criação de grupos, perguntas e opções pelo usuário (`origin = custom`); adapters `api`/`blob`/`cdn` e provider de tradução remoto (só a interface e o ponto de registro entram agora); idiomas do checklist personalizado.

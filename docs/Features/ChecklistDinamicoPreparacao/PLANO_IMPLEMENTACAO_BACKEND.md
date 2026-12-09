@@ -1,87 +1,64 @@
 # Plano de Implementação — Backend (.NET 10 + EF Core)
 
-**Tema:** preparar as perguntas fixas para o futuro editor de checklist dinâmico (sem construir o editor).  
-**Data:** 09/12/2026 · **Base:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md` (decisões D-01 a D-21, lacunas G-xx). As perguntas Q-01 a Q-12 foram respondidas em 09/12/2026 e viraram D-10 a D-21 (Levantamento §6).  
-**Regra:** este documento é só plano. Nenhum código foi alterado.
+**Tema:** catálogo do checklist com UIDs, `languageStringKey` e carregamento por orquestrador; novo formato de respostas; perfil com respostas estáveis.  
+**Data:** 09/12/2026 · **Base:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md` (D-01 a D-25, G-xx).  
+**Regra:** documento de plano; nenhum código foi alterado.
 
-Caminhos abaixo são relativos a `backend/Core/KinkConsentManager.Core/` salvo indicação.
+Caminhos relativos a `backend/Core/KinkConsentManager.Core/` salvo indicação.
 
 ---
 
 ## 1. Princípios
 
-1. **Uma coluna só (D-07).** O formato novo vive dentro do JSON que já é cifrado em `UserKinkCheclist.AnswersJsonProtected`. Nada de `AnswersJsonV2`.
-2. **Versão do formato dentro do JSON, antes da cifragem.** `formatVersion` no JSON plano; o `PayloadFormat` do envelope `KCM1` não muda.
-3. **Aditivo e reversível.** Aceitar v1 e v2 na leitura; gravar sempre v2. Reverter = gravar v1 a partir de v2 (ver §6.4).
-4. **IDs imutáveis e pareados (D-10, D-11).** `uid` = GUID gerado uma vez e congelado no catálogo; cada resposta guarda **o ID legível legado e o `uid` juntos** (§3.1).
-5. **Um adaptador só.** Todo código que lê respostas passa por `ChecklistAnswersDocument` (nada de `TryGetProperty(item.Id)` espalhado).
-6. **Editor fora de escopo.** `origin = custom` e IDs `custom_question_*` são aceitos pelo parser e **rejeitados** pelo validador enquanto não houver editor.
+1. **Uma coluna só (D-07).** O formato novo vive dentro do JSON cifrado em `UserKinkCheclist.AnswersJsonProtected`.
+2. **`formatVersion` dentro do JSON, antes da cifragem.** O `PayloadFormat` do envelope `KCM1` não muda.
+3. **Aditivo e reversível.** Lê v1 e v2; grava sempre v2; reverter = conversão reversa (§6.4).
+4. **UIDs fixos e pareados com o ID legado (D-10, D-11).** UID = prefixo do tipo + GUID (`group_<guid>`, `question_<guid>`, `option_<guid>`; Levantamento §3.2), gravado no catálogo e congelado por teste *golden*.
+5. **Um adaptador de leitura.** Todo código que lê respostas passa por `ChecklistAnswersDocument`.
+6. **Um orquestrador de catálogo (D-23).** Ninguém lê o JSON embutido direto: tudo passa por `IChecklistSchemaCatalog`, que delega a *providers*.
+7. **Editor fora de escopo.** `origin = custom` são aceitos pelo parser e **rejeitados** pelo validador (o UID em si tem o mesmo formato para base e usuário).
 
 ---
 
-## 2. Modelo de dados do catálogo (grupos, perguntas, opções)
+## 2. Catálogo (grupos, perguntas, opções)
 
-### 2.1 Arquivo do catálogo (`Infrastructure/Schemas/checklist-v1.json`, cópia em `frontend/src/assets/schemas/checklist-v1.json`)
+### 2.1 Arquivo (`Infrastructure/Schemas/checklist-v1.json`, cópia idêntica em `frontend/src/assets/schemas/checklist-v1.json`)
 
-Mantém o mesmo nome de arquivo; muda `schemaVersion` para `1.1.0` (D-18). Campos novos em **negrito**.
-
-```json
-{
-  "schemaVersion": "1.1.0",
-  "supersedes": ["1.0.0"],
-  "groups": [
-    {
-      "uid": "<guid congelado>",
-      "id": "grp_safety_health",
-      "order": 1,
-      "origin": "base",
-      "items": [
-        {
-          "uid": "<guid congelado>",
-          "id": "item_safeword_system",
-          "groupId": "grp_safety_health",
-          "order": 1,
-          "origin": "base",
-          "type": "single_choice",
-          "profileEligible": true,
-          "options": [
-            { "uid": "<guid congelado>", "id": "opt_sw_traffic_light", "value": "opt_sw_traffic_light", "order": 1 }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
+Mesmo nome; `schemaVersion` = `1.1.0` (D-18). Estrutura de exemplo: Levantamento §3.3.
 
 | Campo | Onde | Regra |
 |---|---|---|
-| `uid` | grupo, pergunta, opção | Autogerado **uma vez** por script de manutenção e gravado no JSON; imutável; único no catálogo inteiro; formato GUID minúsculo (D-11) |
-| `id` | grupo, pergunta, opção | **Mantido** (chaves de tradução, `groupId`, rótulos); equivalente 1:1 ao `uid` |
-| `order` | grupo, **pergunta (novo)**, opção | Inteiro ≥ 1, único dentro do pai; a ordem de exibição **e** do fluxo vem **só** daqui (D-02) |
-| `origin` | grupo, pergunta | `base` (sempre, nesta rodada); `custom` reservado (D-04) |
-| `profileEligible` | pergunta | `true` nas perguntas aceitas para o perfil (D-08); `false`/ausente nas `scale_matrix` |
-| `supersedes` | raiz | Versões antigas que este catálogo substitui (mapa de equivalência por `id`) |
+| `groupUid` / `questionUid` / `optionUid` | grupo / pergunta / opção | Padrão `^(group\|question\|option)_<guid minúsculo>$`, com o prefixo igual ao tipo da entidade; gerado **uma vez** por script; imutável; único no catálogo inteiro; nunca reaproveitado |
+| `groupUid` | **item** | UID do grupo pai; deve existir |
+| `questionUid` | **opção** | UID da pergunta pai |
+| `id` | grupo, pergunta, opção | **ID legado** mantido só como alias de compatibilidade; equivalência 1:1 com o UID |
+| `languageStringKey` | grupo, pergunta, opção | Chave do i18n (D-22). No `1.1.0` = valor do ID legado, para não alterar os arquivos de tradução |
+| `order` | grupo, **pergunta (novo)**, opção | Inteiro ≥ 1, único dentro do pai; única fonte da ordem (D-02) |
+| `origin` | grupo, pergunta | `base` agora; `custom` reservado |
+| `profileEligible` | pergunta | `true` nas 6 não-`scale_matrix` |
+| `supersedes` | raiz | Versões substituídas (equivalência por `id`) |
 
-**Equivalência 1:1 (D-05):** para todo `id` legado existe exatamente um `uid`, e o inverso. Um teste *golden* congela o par `id ↔ uid` e falha se algum `uid` mudar, sumir ou se repetir.
+**Testes de integridade:** `*Uid` únicos, GUID válido e prefixo coerente com o tipo; `origin = base` em todo o catálogo base; `languageStringKey` não vazio; `groupUid` do item existe; `order` único por pai; *golden* `id ↔ uid` falha se algum UID mudar, sumir ou repetir.
 
-**Reserva do padrão personalizado (D-03):** o catálogo base **não pode** conter `id` iniciado por `custom_question_`; o teste de integridade falha se houver.
-
-### 2.2 Tipos do catálogo no backend
+### 2.2 Tipos
 
 Ampliar `Domain/DTOs/Checklists/ChecklistCompletionModels.cs`:
 
 ```csharp
-public sealed record ChecklistSchemaOptionDefinition(string Uid, string Id, int Order);
-public sealed record ChecklistSchemaGroupDefinition(string Uid, string Id, int Order);
+public sealed record ChecklistSchemaOptionDefinition(
+    string OptionUid, string QuestionUid, string LegacyId, string LanguageStringKey, int Order);
+
+public sealed record ChecklistSchemaGroupDefinition(
+    string GroupUid, string LegacyId, string LanguageStringKey, int Order, string Origin);
 
 public sealed record ChecklistSchemaItemDefinition(
-    string Id,                 // legado (mantido)
-    string Type,
-    string Uid,
+    string QuestionUid,
     string GroupUid,
+    string LegacyId,
+    string LanguageStringKey,
+    string Type,
     int Order,
-    string Origin,             // "base" agora
+    string Origin,                 // "base" agora
     bool ProfileEligible,
     IReadOnlyList<ChecklistSchemaOptionDefinition> Options);
 
@@ -92,61 +69,66 @@ public sealed record ChecklistSchemaDefinition(
     IReadOnlyList<ChecklistSchemaItemDefinition> Items);   // já ordenados por (grupo.Order, item.Order)
 ```
 
-`IChecklistSchemaCatalog` ganha:
+`IChecklistSchemaCatalog` (orquestrador, §2.3) expõe:
 
 ```csharp
-ChecklistSchemaDefinition? GetSchema(string schemaVersion);          // aceita 1.0.0 e 1.1.0
-bool TryResolveItem(string schemaVersion, string idOrUid, out ChecklistSchemaItemDefinition item);
-string? ToUid(string schemaVersion, string legacyId);                // grupo, pergunta ou opção
+ChecklistSchemaDefinition? GetSchema(string schemaVersion);                       // 1.0.0 e 1.1.0
+bool TryResolveItem(string schemaVersion, string uidOrLegacyId, out ChecklistSchemaItemDefinition item);
+string? ToUid(string schemaVersion, string legacyId);                             // grupo, pergunta ou opção
 string? ToLegacyId(string schemaVersion, string uid);
 ```
 
-`EmbeddedChecklistSchemaCatalog` hoje só carrega `1.0.0` (`EnsureLoaded`): passa a carregar `1.1.0` do recurso embutido e a montar `1.0.0` como **visão de compatibilidade** (mesmas perguntas, mapeadas por `id`), sem segundo arquivo.
+### 2.3 Orquestrador e providers de catálogo (D-23)
 
-> **Registro base versionado no banco (D-01) fica para o futuro.** Quando existir, é esta mesma estrutura carregada em tabela; por isso o catálogo já tem versão, `uid`, `order` e `origin`.
+| Componente | Caminho sugerido | Responsabilidade |
+|---|---|---|
+| `IChecklistSchemaCatalog` / `ChecklistSchemaCatalog` | `Infrastructure/Schemas/` | **Orquestrador**: recebe `ChecklistCatalogRequest(SchemaVersion, Source?)`, escolhe o provider, valida, normaliza, ordena e mantém cache em memória por versão |
+| `IChecklistCatalogProvider` | `Infrastructure/Schemas/Providers/` | Contrato: `string Kind`, `bool Supports(request)`, `Task<RawChecklistCatalog> LoadAsync(request, ct)` |
+| `EmbeddedChecklistCatalogProvider` | idem | **Agora.** Recurso embutido; substitui a leitura direta do `EmbeddedChecklistSchemaCatalog` |
+| `DatabaseChecklistCatalogProvider` | idem | **Futuro.** Registro base versionado em tabela (D-01) |
+| `BlobChecklistCatalogProvider` | idem | **Futuro.** Blob Storage com URL SAS ou identidade gerenciada |
+
+Regras:
+- Providers só **entregam o JSON bruto**; validação, ordenação, visão de compatibilidade `1.0.0` (mesmas perguntas, mapeadas por `id`) e cache ficam no orquestrador, para que todas as origens se comportem igual.
+- Seleção do provider por configuração (`ChecklistCatalog:Source`, padrão `embedded`) e, no futuro, por requisição. Providers registrados por DI como `IEnumerable<IChecklistCatalogProvider>`.
+- Origens remotas (futuro): host em *allowlist*, hash de integridade, SAS nunca em log, falha → *fallback* para o catálogo embutido.
+- O BE **não traduz**: `languageStringKey` só é validado e repassado; mensagens de erro continuam nos `.resx`.
 
 ---
 
-## 3. Novo formato de `AnswersJson` (v2)
+## 3. Formato v2 de `AnswersJson`
 
-### 3.1 Estrutura (D-10: os dois IDs juntos)
+### 3.1 Estrutura (D-10)
 
-A chave do mapa `answers` continua sendo o **ID legível legado** (igual ao v1). Cada resposta passa a carregar o par `id` + `uid`, e as opções ganham o par legível + `uid`.
+A **chave do mapa `answers` passa a ser o `questionUid`**. O ID legado vem dentro da resposta (`legacyId`) para compatibilidade e leitura por quem ainda usa o ID antigo.
 
 ```json
 {
   "formatVersion": 2,
   "answers": {
-    "item_cuddling_affection": {
-      "id": "item_cuddling_affection",
-      "uid": "<guid congelado da pergunta>",
+    "question_c3f81a67-2d90-4e5b-b714-6a0e9d2f4c35": {
+      "questionUid": "question_c3f81a67-2d90-4e5b-b714-6a0e9d2f4c35",
+      "legacyId": "item_cuddling_affection",
       "origin": "base",
       "primaryScale": "enjoy",
       "secondaryScale": "curious"
     },
-    "item_safeword_system": {
-      "id": "item_safeword_system",
-      "uid": "<guid congelado da pergunta>",
+    "question_0e4a7d91-3c52-4b8f-a6d1-92f4b7c3e801": {
+      "questionUid": "question_0e4a7d91-3c52-4b8f-a6d1-92f4b7c3e801",
+      "legacyId": "item_safeword_system",
       "origin": "base",
+      "selectedOptionUid": "option_9a2e5b13-7f4c-4d68-a0b2-3e1c8f6d7a41",
       "selectedOption": "opt_sw_traffic_light",
-      "selectedOptionUid": "<guid congelado da opção>",
       "reviewStatus": "prefilled"
     },
-    "item_aftercare_preferences": {
-      "id": "item_aftercare_preferences",
-      "uid": "<guid congelado da pergunta>",
+    "question_7c9d1e24-5a6b-4f03-8e17-d0a4c2b95f12": {
+      "questionUid": "question_7c9d1e24-5a6b-4f03-8e17-d0a4c2b95f12",
+      "legacyId": "item_aftercare_preferences",
       "origin": "base",
+      "selectedOptionUids": ["option_4d7b0c86-1e93-4a25-9f3c-b8e2a5d61c07", "__other__"],
       "selectedOptions": ["opt_ac_cuddling", "__other__"],
-      "selectedOptionUids": ["<guid congelado da opção>", null],
       "otherText": "…",
       "reviewStatus": "reviewed"
-    },
-    "item_medical_allergies": {
-      "id": "item_medical_allergies",
-      "uid": "<guid congelado da pergunta>",
-      "origin": "base",
-      "customText": "…",
-      "reviewStatus": "prefilled"
     }
   }
 }
@@ -154,36 +136,27 @@ A chave do mapa `answers` continua sendo o **ID legível legado** (igual ao v1).
 
 | Campo | Regra |
 |---|---|
-| `formatVersion` | Inteiro. Ausente na raiz **e** sem o objeto `answers` = **v1** (mapa plano atual). `2` = este formato. Valores maiores que o conhecido → erro `422` de formato não suportado |
-| chave de `answers` | **ID legível legado** da pergunta (`item_*`), igual ao v1 (D-10). Para perguntas personalizadas futuras, a chave é o `custom_question_*` (D-03) |
-| `id` | ID legível da pergunta, repetido dentro do objeto para que a resposta seja autossuficiente quando exportada em lista (rascunho, D-20) |
-| `uid` | GUID congelado da pergunta (D-11); equivalente 1:1 ao `id` |
-| `origin` | `base` (D-04). `custom` aceito pelo parser e rejeitado pelo validador até existir o editor |
-| `reviewStatus` | Só nas perguntas **elegíveis ao perfil** (D-08, D-12). `prefilled` = pré-preenchida, **não respondida**; `reviewed` = revisada. Ausente = pergunta respondida pelo usuário no próprio checklist (equivale a `reviewed`) |
-| `selectedOption` / `selectedOptions` | Continuam com o **ID legível da opção** (`opt_*`) ou o sentinela `__other__` |
-| `selectedOptionUid` | `uid` da opção escolhida; `null` quando a escolha é `__other__` ou quando a opção não existe mais no catálogo |
-| `selectedOptionUids` | Lista paralela a `selectedOptions` (mesma posição e tamanho); `null` nas posições `__other__` |
-| escalas (`primaryScale`/`secondaryScale`) | **Sem mudança** (valores `hard_limit`, `enjoy`… não são IDs deste escopo) |
-| `otherText`, `customText` | Sem mudança |
+| `formatVersion` | Ausente (mapa plano) = **v1**; `2` = este formato; maior que o conhecido → `422` |
+| chave de `answers` | `questionUid` (`question_<guid>`). A leitura também aceita o ID legado como chave e normaliza |
+| `questionUid` / `legacyId` | Par equivalente (D-10). Divergência → vale o `questionUid` e o `legacyId` é corrigido pelo catálogo (R-08) |
+| `origin` | `base`; `custom` aceito pelo parser, rejeitado pelo validador até existir o editor |
+| `reviewStatus` | Só em perguntas `profileEligible`: `prefilled` = não respondida; `reviewed` = revisada; ausente = respondida |
+| `selectedOptionUid(s)` | **Primários.** `optionUid` da opção; `__other__` permanece o sentinela de "outro" |
+| `selectedOption(s)` | ID legado da opção, paralelo ao UID (mesma posição/tamanho); mantido para compatibilidade |
+| escalas, `otherText`, `customText` | Sem mudança |
 
-**Leitura aceitando qualquer um dos dois (D-10):** `ChecklistAnswersDocument.Parse` resolve a pergunta por **chave**, por `id` ou por `uid`; e a opção por ID legível ou por `uid`. Ao gravar, o servidor **normaliza o par** pelo catálogo: se `id` e `uid` discordarem, vale o `uid` e o `id` é corrigido pelo par congelado (R-08).
+`schemaVersion` e `language` continuam nas colunas existentes. D-07 não é violado: é o mesmo JSON na mesma coluna, com o par de equivalência (custo ≈ 20–25 bytes por identificador; limite de 512 KB folgado).
 
-**Por que a chave continua legível:** mantém o formato básico existente (D-05), e o `uid` entra **ao lado**, como dado da resposta. D-07 (sem coluna duplicada) não é violado: é o mesmo JSON, na mesma coluna, com o par de equivalência (ver Levantamento §6.1).
-
-`schemaVersion` e `language` continuam nas colunas existentes (`SchemaVersion`, `Language`) e **não** são repetidos no JSON.
-
-### 3.2 Regras de "respondida" (completude)
+### 3.2 Completude
 
 | Tipo | Respondida quando |
 |---|---|
-| `scale_matrix` | `primaryScale` ou `secondaryScale` válidos (sem mudança) |
-| escolha / texto **sem** `reviewStatus` | Regras atuais |
-| escolha / texto **com** `reviewStatus = prefilled` | **Não** respondida (D-08) |
-| escolha / texto **com** `reviewStatus = reviewed` | Regras atuais sobre os valores |
+| `scale_matrix` | `primaryScale` ou `secondaryScale` válidos |
+| escolha/texto sem `reviewStatus` | Regras atuais |
+| escolha/texto com `prefilled` | **Não** respondida (D-08) |
+| escolha/texto com `reviewed` | Regras atuais sobre os valores |
 
-`ChecklistCompletionValidator` passa a usar o `ChecklistAnswersDocument` (ver §4) e `IsItemAnswered` inclui a regra do `reviewStatus`. O código de erro `QuestionUnanswered` continua o mesmo.
-
-> **Correção junto (G-11, D-17):** `OtherOptionValue` passa a aceitar `"__other__"` (usado pelo frontend) além de `"other"`.
+`ChecklistCompletionValidator` usa o `ChecklistAnswersDocument`; `QuestionUnanswered` permanece. `OtherOptionValue` aceita `other` **e** `__other__` (D-17). Listas de pendência (`MissingItemIds`) saem na ordem do catálogo e em `questionUid`.
 
 ---
 
@@ -191,165 +164,114 @@ A chave do mapa `answers` continua sendo o **ID legível legado** (igual ao v1).
 
 | Componente | Caminho sugerido | Responsabilidade |
 |---|---|---|
-| `ChecklistAnswersDocument` | `Domain/Models/Checklists/ChecklistAnswersDocument.cs` | Tipo imutável: `FormatVersion`, `Answers` (chave = ID legível; cada resposta com `id` + `uid`, D-10). `Parse(string json, schema)` aceita v1 e v2 e resolve por chave, `id` ou `uid`; `ToJson()` grava sempre v2 com o par normalizado; `ToLegacyView(schema)` gera o mapa plano v1; `ToPublicView(schema)` gera a visão do link público sem `origin`/`reviewStatus` (D-21) |
-| `IChecklistAnswersFormatMigrator` / `ChecklistAnswersFormatMigrator` | `Service/Services/` | Converte v1 → v2 **sem trocar a chave**: mantém o ID legível como chave, acrescenta `id`, `uid`, `selectedOptionUid(s)` e `origin = base`; para perguntas elegíveis ao perfil **não** inventa `reviewStatus` (resposta antiga = respondida) |
-| `ChecklistAnswerKeyResolver` | `Service/Services/` | Resolve `idOrUid` para pergunta/opção usando o catálogo; usado por validador, completude, exportação |
-| `IChecklistProfilePrefillService` / `ChecklistProfilePrefillService` | `Service/Services/` | Monta as respostas `prefilled` a partir do perfil (§6) |
-| Opções | `Infrastructure/...` | `ChecklistFormat:PersistOnRead` (bool), `ChecklistFormat:AcceptLegacyWrites` (bool, padrão `true`), `ChecklistFormat:BackfillJobEnabled` (bool) |
+| `ChecklistAnswersDocument` | `Domain/Models/Checklists/` | Imutável: `FormatVersion`, `Answers` por `questionUid`. `Parse(json, schema)` (v1 e v2; resolve por UID ou ID legado), `ToJson()` (sempre v2, par normalizado), `ToLegacyView(schema)` (mapa plano v1), `ToPublicView(schema)` (sem `origin`/`reviewStatus`, D-21) |
+| `IChecklistAnswersFormatMigrator` | `Service/Services/` | v1 → v2: troca a chave legada por `questionUid`, grava `legacyId`, `selectedOptionUid(s)`, `origin = base`; não inventa `reviewStatus`; idempotente |
+| `ChecklistAnswerKeyResolver` | `Service/Services/` | `uidOrLegacyId` → pergunta/opção pelo orquestrador de catálogo |
+| `IChecklistProfilePrefillService` | `Service/Services/` | Monta respostas `prefilled` a partir do perfil (§6) |
+| Opções | `Infrastructure/...` | `ChecklistFormat:PersistOnRead`, `ChecklistFormat:AcceptLegacyWrites` (padrão `true`), `ChecklistFormat:BackfillJobEnabled`, `ChecklistCatalog:Source` |
 
-Todos com *summary* em pt-BR (padrão do repositório) e registrados no DI; atualizar `DependencyInjectionGraphTests`.
+*Summary* em pt-BR, registro no DI, atualizar `DependencyInjectionGraphTests`.
 
 ---
 
-## 5. Conversão ao carregar (D-06) e modo de compatibilidade (D-05)
+## 5. Conversão e compatibilidade
 
 ### 5.1 Leitura (`GetCurrentAsync`, `StartNewAsync`, link público)
-
-1. `ReadPlainAnswers(entity)` (já existente) devolve o JSON plano.
-2. `ChecklistAnswersDocument.Parse` detecta `formatVersion`:
-   - **ausente** → v1: `ChecklistAnswersFormatMigrator` converte em memória para v2;
-   - **2** → usa direto.
-3. **Persistir ao abrir (D-15):** se o registro era v1 e `ChecklistFormat:PersistOnRead = true`, regrava `AnswersJsonProtected` em v2 via `ApplyProtectedAnswers`, com *compare-and-swap* em `Version` (sem incrementar `Version` nem `ClientUpdatedAtUtc`, para não disparar conflito no autosave do cliente) e **invalida** a entrada de `SharedChecklistCacheService` do registro.
-4. Se o CAS falhar (outro salvamento ganhou), ignora: o dado já veio em v2 do outro salvamento ou a próxima leitura converte.
-5. **Job em lote `ChecklistAnswersFormatBackfillJob` (D-15, obrigatório):** lotes, idempotente, retomável, com `DryRun` e verificação por linha, no mesmo estilo dos jobs de migração do plano de proteção. Converte **todos** os registros legados, inclusive os de contas que nunca abrem o checklist. Usa o mesmo CAS do item 3, de modo que job e conversão ao abrir possam rodar juntos sem conflito.
-6. **Fim da conversão:** contagem de registros ainda em v1 = 0 (medida por leitura com decifragem, sem gravar conteúdo em log). Enquanto houver v1, a leitura continua aceitando os dois formatos.
+1. `ReadPlainAnswers` devolve o JSON plano.
+2. `Parse` detecta `formatVersion`: ausente → migra v1 → v2 em memória.
+3. **Persistir ao abrir (D-15):** se era v1 e `PersistOnRead = true`, regrava via `ApplyProtectedAnswers` com CAS em `Version` (sem incrementar `Version` nem `ClientUpdatedAtUtc`) e **invalida** o `SharedChecklistCacheService`.
+4. CAS falhou → ignora (próxima leitura converte).
+5. **Job em lote `ChecklistAnswersFormatBackfillJob`:** lotes, idempotente, retomável, `DryRun`, verificação por linha; mesmo CAS; meta final: v1 = 0 (medida sem logar conteúdo).
 
 ### 5.2 Escrita (`UpsertCurrentAsync`)
+Corpo v2 → valida e grava. Corpo v1 (cliente antigo) → converte e grava; tudo que ele envia vale como respondido. Sempre grava v2.
 
-- Corpo v2 → valida e grava.
-- Corpo v1 (cliente antigo em cache, §5.3) → converte para v2 e grava. Como o cliente antigo não conhece `reviewStatus`, tudo que ele envia vale como **respondido/revisado**.
-- Sempre grava v2.
-
-### 5.3 Modo de compatibilidade com clientes antigos
-
-O SPA (Static Web Apps) e a API (App Service) são publicados separados; haverá janela com cliente antigo:
-
-- A resposta usa v1 (mapa plano, IDs legíveis, sem `reviewStatus`/`origin`) **por padrão** para quem **não** enviar o cabeçalho `X-KCM-Answers-Format: 2`.
-- Quem enviar `X-KCM-Answers-Format: 2` recebe v2.
-- Quando não houver mais clientes v1 em produção (medido por contador de requisições sem o cabeçalho), tornar v2 o padrão e, depois, remover `ToLegacyView`.
-
-`ChecklistsController`, `SharedChecklistsController` e os DTOs (`UserKinkChecklistDtos.cs`) não mudam de contrato: `answersJson` continua string.
+### 5.3 Clientes antigos
+SPA e API são publicados separados. Sem cabeçalho `X-KCM-Answers-Format: 2` → resposta em v1 (`ToLegacyView`); com ele → v2. Quando o contador de requisições sem cabeçalho zerar, v2 vira padrão e `ToLegacyView` é removido (decisão futura). `answersJson` continua string nos DTOs.
 
 ### 5.4 Link público
-
-`GetSharedByTokenAsync` devolve **sem** `reviewStatus` e sem `origin` (D-21) e no formato pedido pelo cabeçalho (padrão v1 na janela de compatibilidade). `SharedChecklistCacheEntry` não ganha campos.
+`GetSharedByTokenAsync` devolve sem `reviewStatus`/`origin` (D-21) no formato pedido. `SharedChecklistCacheEntry` não ganha campos.
 
 ---
 
 ## 6. Perfil: respostas estáveis (D-08)
 
 ### 6.1 Modelo
-
 Estender `Domain/Models/UserKinkProfileMetadata.cs` (já cifrado em `MetadataProtected`; **sem coluna nova**):
 
 ```csharp
-/// <summary>Respostas padrão do checklist (somente perguntas elegíveis ao perfil), por pergunta; a chave é o ID legível legado e cada item carrega também o `uid` (D-10).</summary>
+/// <summary>Respostas padrão do checklist (somente perguntas elegíveis); chave = questionUid.</summary>
 public Dictionary<string, ProfileChecklistDefault> ChecklistDefaults { get; set; } = new();
 
 public sealed class ProfileChecklistDefault
 {
-    public string? Id { get; set; }                           // ID legível da pergunta
-    public string? Uid { get; set; }                          // GUID congelado da pergunta
-    public string? SelectedOption { get; set; }              // ID legível da opção
-    public string? SelectedOptionUid { get; set; }           // GUID congelado da opção
-    public List<string>? SelectedOptions { get; set; }       // IDs legíveis das opções
-    public List<string?>? SelectedOptionUids { get; set; }   // uids paralelos
+    public string? QuestionUid { get; set; }
+    public string? LegacyId { get; set; }
+    public string? SelectedOptionUid { get; set; }
+    public List<string>? SelectedOptionUids { get; set; }
     public string? OtherText { get; set; }
     public string? CustomText { get; set; }
 }
 ```
-
-Serialização: `ProfileMetadataJsonOptions.Default` (camelCase, `WhenWritingNull`). Registros sem a seção leem como vazio (compatível).
+Registros sem a seção leem como vazio.
 
 ### 6.2 API e validação
+- `UserKinkProfileDtos.cs`: `ChecklistDefaults` opcional em request e DTO.
+- `UpsertUserKinkProfileRequestValidator`: chave existe no catálogo, `profileEligible`, valor respeita o tipo, `optionUid` válido da pergunta, `customText` ≤ `maxLength`, `__other__` exige `otherText`. Mensagens em `ChecklistMessages*.resx`/`ValidationMessageKeys`.
+- Sem limite Free/Paid novo (6 perguntas fixas, D-12).
+- **Nunca** em `SharedProfileSnapshot`, `SharedProfilePublicDto`, exportação do perfil ou logs.
 
-- `UserKinkProfileDtos.cs`: `UpsertUserKinkProfileRequestDto` e `UserKinkProfileDto` ganham `ChecklistDefaults` (opcional).
-- `UpsertUserKinkProfileRequestValidator`: cada chave deve existir no catálogo, ser `profileEligible`, e o valor deve respeitar o tipo (`single_choice`/`multiple_choice` com `uid` de opção válido; `restricted_text` com `customText` ≤ `maxLength`; `__other__` exige `otherText`). Mensagens localizadas em `ChecklistMessages*.resx` / `ValidationMessageKeys`.
-- Sem limite Free/Paid novo nesta rodada (conjunto fixo das **6** perguntas elegíveis, D-12).
-- **Nunca** entra em `SharedProfileSnapshot`, `SharedProfilePublicDto` nem na exportação do perfil; **nunca** em logs.
-
-### 6.3 Pré-preenchimento ao iniciar o checklist
-
-`StartNewAsync` (hoje grava `"{}"`) chama `ChecklistProfilePrefillService`:
-
-1. Lê o perfil ativo (`UnprotectMetadata`).
-2. Para cada `ChecklistDefaults` elegível e ainda válido no catálogo atual, cria a resposta v2 com `reviewStatus = "prefilled"` e `origin = "base"`.
-3. Respostas de perfil que apontam para opção/pergunta que deixou de existir são **descartadas** (e contadas em log sem conteúdo).
-4. O pré-preenchimento é uma **cópia**: editar o perfil depois não altera checklists já iniciados (D-14).
-5. Sem perfil ou sem defaults: comportamento atual (`{ "formatVersion": 2, "answers": {} }`).
-6. **Modo local/visitante (D-16):** não há conta nem perfil, logo não há pré-preenchimento; o BE não participa desse modo.
-
-Passagem `prefilled` → `reviewed`: feita pelo **cliente** no salvamento normal (`PUT current`): no stepper, ao clicar em "Próximo"; em classic, full e quick-fill, quando a pergunta aparece na tela (D-13; ver FE §5). O backend **não** muda o status sozinho; apenas valida o valor e conta como respondida quando `reviewed`.
+### 6.3 Pré-preenchimento ao iniciar
+`StartNewAsync` (hoje grava `"{}"`) chama `ChecklistProfilePrefillService`: lê o perfil; cria respostas `prefilled`/`origin=base` para defaults ainda válidos no catálogo atual; descarta os inválidos (contagem em log, sem conteúdo); é uma **cópia** (D-14); sem perfil → `{ "formatVersion": 2, "answers": {} }`; modo local/visitante não passa pelo BE (D-16). A passagem `prefilled` → `reviewed` é feita pelo **cliente** no `PUT current`.
 
 ### 6.4 Rollback
-
-- `ChecklistFormat:PersistOnRead = false` para a gravação preguiçosa.
-- Para voltar ao formato antigo: `ChecklistAnswersDocument.ToLegacyView` já existe; um script gera v1 a partir de v2 (perde `origin`/`reviewStatus`, que não existiam). Como não há coluna duplicada, não há "dado legado intacto" para voltar: o rollback é por conversão reversa e deve ser **testado** em homologação antes de ligar `PersistOnRead` em produção.
+`PersistOnRead = false` para parar a gravação preguiçosa; conversão reversa por script (perde `origin`/`reviewStatus`); **ensaiar em homologação** antes de ligar em produção.
 
 ---
 
 ## 7. Validação do upsert
 
-`UpsertUserKinkChecklistRequestValidator`: manter regras atuais (objeto JSON, ≤ 512 KB) e acrescentar, **após** detectar o formato:
+`UpsertUserKinkChecklistRequestValidator` mantém objeto JSON ≤ 512 KB e acrescenta (após detectar o formato):
+- v2: `formatVersion == 2`, `answers` objeto, chaves = `questionUid` existente na `SchemaVersion` (ID legado aceito e normalizado);
+- `questionUid`/`legacyId` coerentes (normaliza pelo UID, R-08); `selectedOptionUid(s)` e `selectedOption(s)` paralelos;
+- `origin ∈ { base }`; `reviewStatus ∈ { prefilled, reviewed }` só em `profileEligible`;
+- opções = `optionUid` da pergunta (ou legado), `__other__`/`other` se `allowOtherOption`;
+- `origin = custom` → erro "origem não suportada" até existir o editor; UID com prefixo diferente do tipo esperado ou GUID inválido → erro de validação.
 
-- v2: `formatVersion == 2`; `answers` é objeto; chaves = **ID legível** de pergunta existente no catálogo da `SchemaVersion` informada (chave = `uid` também aceita e normalizada para o ID legível);
-- `id`/`uid` internos coerentes com a chave e com o catálogo (divergência → normalizar pelo `uid`, R-08);
-- `selectedOptionUid(s)` coerentes com `selectedOption(s)` (paralelos, mesmo tamanho);
-- `origin ∈ { base }` (`custom` → erro "origem não suportada" até existir o editor);
-- `reviewStatus ∈ { prefilled, reviewed }` e só em pergunta `profileEligible`;
-- opções = IDs legíveis válidos da pergunta ou seus `uid` (ou `__other__`/`other` quando `allowOtherOption`, D-17);
-- tamanho: o par `id` + `uid` aumenta o JSON (≈ 36 bytes por identificador, ≈ 51 perguntas); o limite de 512 KB permanece.
-
----
-
-## 8. Ordenação no backend (D-02)
-
-- O catálogo expõe `Groups`/`Items` **já ordenados**; nenhum código do BE depende da posição no array do JSON.
-- Mensagens e relatórios de pendência (`MissingItemIds`) saem na ordem do catálogo.
-- O BE não decide fluxo de tela; só garante ordem estável e `order` único.
-
----
+## 8. Ordenação
+O catálogo expõe `Groups`/`Items` **já ordenados**; nenhum código do BE depende da posição no array; relatórios de pendência saem na ordem do catálogo.
 
 ## 9. Migrações de banco
+**Nenhuma migration de esquema** (checklist e perfil). Dados: conversão ao abrir e job em lote.
 
-- **Nenhuma migration de esquema** no checklist (D-07).
-- **Nenhuma migration de esquema** no perfil (a seção entra no `MetadataProtected` já existente).
-- Dados: conversão ao abrir (§5.1) e job em lote (D-15). Sem backup de migração, como decidido no plano de proteção (D-10 **daquele** plano; não confundir com o D-10 deste documento): por isso o rollback por conversão reversa deve ser ensaiado antes.
+## 10. Testes (NUnit + FluentAssertions)
 
----
-
-## 10. Testes
-
-| Área | Testes (NUnit + FluentAssertions, padrão do repositório) |
+| Área | Testes |
 |---|---|
-| Catálogo | `ChecklistSchemaParityTests` ampliado (D-19): `uid`, `order`, grupos, opções e `profileEligible` iguais entre FE e BE; `EmbeddedChecklistSchemaCatalog` carrega `1.0.0` e `1.1.0`; IDs/`uid` únicos; `order` único por pai; prefixo `custom_question_` ausente; *golden* de `id ↔ uid` |
-| Documento | `ChecklistAnswersDocumentTests`: parse v1, parse v2, `formatVersion` desconhecido, ida e volta v1 → v2 → v1 sem perda, `__other__`; chave = ID legível; par `id`/`uid` presente; leitura por `uid` e por ID legível; par divergente normalizado pelo `uid`; `selectedOptionUids` paralelo a `selectedOptions` |
-| Migrador | `ChecklistAnswersFormatMigratorTests`: corpus legado (arquivo `examplejson/kink-consent-checklist-classic-2026-11-23.json` e fixtures), chave legível preservada, `uid` acrescentado, opções com par, escalas intactas, idempotência (v2 → v2) |
-| Completude | `ChecklistCompletionValidatorTests` e `ChecklistCompletionServiceTests`: `prefilled` não conta; `reviewed` conta; 100 % em v1 e em v2 dão o mesmo resultado; `other`/`__other__` |
-| Backfill | `ChecklistAnswersFormatBackfillJobTests` (D-15): lotes, retomada, `DryRun`, idempotência, concorrência com a conversão ao abrir (CAS), contagem final de v1 = 0 |
-| Serviço | `UserKinkChecklistServiceTests`: `GetCurrent` converte e persiste com CAS sem incrementar `Version`; falha de CAS é ignorada; `StartNew` pré-preenche do perfil; perfil sem defaults; opção removida do catálogo é descartada; write v1 vira v2; cabeçalho de formato |
-| Link público | `SharedChecklistsControllerTests` / `UserKinkChecklistShareProfileTests`: sem `reviewStatus`/`origin`; cache invalidado após conversão |
-| Perfil | `UserKinkProfileServiceTests`, `ProfilesApiIntegrationTests`, `ShareProfileApiIntegrationTests`: defaults gravados cifrados; validação de elegibilidade e opções; **snapshot público não contém defaults** |
-| Proteção | `ChecklistPayloadProtectorTests`: round-trip do JSON v2; nenhum campo novo em texto claro; AAD inalterado |
-| Integração | `ChecklistsApiIntegrationTests`: fluxo completo v1 antigo → leitura → v2 → completar → compartilhar |
-| Logs | Teste/inspeção: nenhum log contém respostas, `uid` de pergunta sensível ou texto de perfil |
+| Catálogo | `ChecklistSchemaParityTests` ampliado (D-19): UIDs, `languageStringKey`, `order`, `groupUid`/`questionUid` pais, opções e `profileEligible` iguais FE × BE; *golden*; padrão e unicidade |
+| Orquestrador | `ChecklistSchemaCatalogTests`: escolha do provider por `Kind`; provider *fake*; cache; *fallback* ao embutido; origem desconhecida → erro claro; carrega `1.0.0` e `1.1.0` |
+| Documento | parse v1/v2, `formatVersion` desconhecido, ida e volta v1→v2→v1, `__other__`, leitura por UID e por ID legado, par divergente, listas paralelas |
+| Migrador | corpus legado (`examplejson/kink-consent-checklist-classic-2026-11-23.json` e fixtures), chave trocada por UID, `legacyId` preservado, escalas intactas, idempotência |
+| Completude | `prefilled` não conta; `reviewed` conta; v1 e v2 equivalentes; `other`/`__other__` |
+| Backfill | lotes, retomada, `DryRun`, idempotência, concorrência com conversão ao abrir (CAS), v1 = 0 |
+| Serviço | `GetCurrent` converte com CAS sem incrementar `Version`; falha de CAS ignorada; `StartNew` pré-preenche; opção removida descartada; write v1 vira v2; cabeçalho |
+| Link público | sem `reviewStatus`/`origin`; cache invalidado |
+| Perfil | defaults cifrados; elegibilidade; **snapshot público sem defaults** |
+| Proteção | `ChecklistPayloadProtectorTests`: round-trip v2; AAD inalterado |
+| Integração | `ChecklistsApiIntegrationTests`: v1 antigo → leitura → v2 → completar → compartilhar |
+| Logs | nenhum log contém respostas, UID de pergunta sensível ou texto de perfil |
 
----
-
-## 11. Ordem de execução (ondas)
+## 11. Ordem de execução
 
 | Onda | Conteúdo | Depende de |
 |---|---|---|
-| CD-W1 | Catálogo: `uid`, `order` de pergunta, `profileEligible`, `1.1.0`, catálogo BE ampliado, testes de integridade/paridade | — |
-| CD-W2 | `ChecklistAnswersDocument`, migrador, resolver, completude e validador de upsert em v1 **e** v2 (leitura aceita os dois; ainda grava v1) | W1 |
-| CD-W3 | Gravação em v2, conversão ao carregar com CAS, cabeçalho de compatibilidade, link público sem campos internos | W2 |
-| CD-W4 | Perfil: `ChecklistDefaults`, API, validação, pré-preenchimento em `StartNewAsync`, regra `prefilled`/`reviewed` na completude | W1, W2 |
-| CD-W5 | Job em lote de backfill (D-15), correção `other`/`__other__` (D-17), métricas de clientes v1, tornar v2 o padrão e remover compatibilidade (decisão futura) | W3, W4 |
+| CD-W1 | Catálogo `1.1.0` (UIDs, `languageStringKey`, `order`, `groupUid`), tipos, **orquestrador + provider embutido**, testes de integridade/paridade | — |
+| CD-W2 | `ChecklistAnswersDocument`, migrador, resolver, completude e validador em v1 **e** v2 | W1 |
+| CD-W3 | Gravação v2, conversão ao abrir com CAS, cabeçalho, link público | W2 |
+| CD-W4 | Perfil: `ChecklistDefaults`, API, validação, pré-preenchimento, regra `prefilled`/`reviewed` | W1, W2 |
+| CD-W5 | Job em lote, `other`/`__other__`, métricas de clientes v1, v2 como padrão | W3, W4 |
 
-Ordem sugerida com o frontend: W1 BE + FE (catálogo e ordenação) → W2 BE → W3 BE + FE (formato e cabeçalho) → W4 BE + FE (perfil e revisão).
+Com o frontend: W1 BE + FE → W2 BE → W3 BE + FE → W4 BE + FE.
 
----
-
-## 12. Fora de escopo (futuro, editor)
-
-Tabela do registro base versionado e clonagem por usuário; `custom_question_*`; `origin = custom`; idiomas por checklist personalizado; permissões/planos do editor; migração de clones quando o catálogo base mudar de versão.
+## 12. Fora de escopo (futuro)
+Tabela do registro base e clonagem por usuário; providers de banco e blob; criação de grupos/perguntas/opções pelo usuário (`origin = custom`); idiomas por checklist personalizado; permissões/planos do editor; migração de clones quando o catálogo base mudar de versão.
