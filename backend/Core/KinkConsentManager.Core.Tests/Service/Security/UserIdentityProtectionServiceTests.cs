@@ -118,6 +118,7 @@ public sealed class UserIdentityProtectionServiceTests
             applied.Should().BeTrue();
             user.PayloadId.Should().NotBe(Guid.Empty);
             user.Login.Should().Be("Alex_Silva");
+            user.LoginUnProtected.Should().Be("Alex_Silva");
             user.LoginBlindIndex.Should().HaveLength(64);
             user.LoginBlindIndexVersion.Should().Be(1);
             user.ProtectionFormat.Should().Be(1);

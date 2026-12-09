@@ -16,6 +16,7 @@ public sealed class UserKinkProfileConfiguration : IEntityTypeConfiguration<User
         entity.HasKey(p => p.Id);
         entity.Property(p => p.Id).ValueGeneratedOnAdd();
 
+        entity.Property(p => p.DisplayNameUnProtected).IsRequired(false).HasMaxLength(80);
         entity.Property(p => p.DisplayNameProtected).IsRequired(false);
         entity.Property(p => p.MetadataProtected).HasColumnType("jsonb").IsRequired();
         entity.Property(p => p.PayloadFormat).IsRequired().HasDefaultValue((short)1);

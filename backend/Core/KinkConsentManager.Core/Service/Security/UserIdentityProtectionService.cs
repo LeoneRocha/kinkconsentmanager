@@ -60,6 +60,7 @@ public sealed class UserIdentityProtectionService : IUserIdentityProtectionServi
 
         var version = _hasher.CurrentVersion;
         user.Login = trimmed;
+        user.LoginUnProtected = trimmed.Length > 50 ? trimmed[..50] : trimmed;
         user.LoginBlindIndex = _hasher.Compute(KeyPurposes.Login, normalized, version);
         user.LoginBlindIndexVersion = (short)version;
 

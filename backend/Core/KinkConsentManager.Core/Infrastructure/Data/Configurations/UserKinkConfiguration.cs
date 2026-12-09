@@ -22,6 +22,7 @@ public sealed class UserKinkConfiguration : IEntityTypeConfiguration<UserKink>
 
         entity.Ignore(u => u.Login);
         entity.Property(u => u.PayloadId).IsRequired().HasDefaultValueSql("gen_random_uuid()");
+        entity.Property(u => u.LoginUnProtected).IsRequired(false).HasMaxLength(50);
         entity.Property(u => u.LoginProtected).IsRequired(false);
         entity.Property(u => u.LoginBlindIndex).IsRequired(false).HasMaxLength(64);
         entity.Property(u => u.LoginBlindIndexVersion).IsRequired(false);

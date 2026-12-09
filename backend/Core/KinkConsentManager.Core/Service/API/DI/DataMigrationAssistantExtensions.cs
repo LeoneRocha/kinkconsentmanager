@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
+using KinkConsentManager.Core.Infrastructure.Migrations.Assistant.Kcm;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -21,6 +22,8 @@ public static class DataMigrationAssistantExtensions
         services.Configure<DataMigrationOptions>(configuration.GetSection(DataMigrationOptions.SectionName));
         services.TryAddSingleton<IDataMigrationLockProvider, PostgreSqlAdvisoryMigrationLockProvider>();
         services.TryAddSingleton<IDataMigrationAssistant, DataMigrationAssistant>();
+        services.AddDataMigrationStep<UserKinkLoginUnProtectedBackfillStep>();
+        services.AddDataMigrationStep<UserKinkProfileDisplayNameUnProtectedBackfillStep>();
         services.AddHostedService<StartupDataMigrationHostedService>();
 
         return services;

@@ -24,6 +24,9 @@ public class UserKink : LongEntityBase
     /// <summary>Identificador estável gerado pela aplicação usado no AAD de <see cref="LoginProtected"/> e <c>DisplayNameProtected</c> (Onda 4).</summary>
     public Guid PayloadId { get; set; } = Guid.NewGuid();
 
+    /// <summary>Cópia visual sem criptografia do login apenas para inspeção manual no banco (nunca usada em autenticação).</summary>
+    public string? LoginUnProtected { get; set; }
+
     /// <summary>Apelido de login cifrado no formato <c>KCM1</c> (Onda 4, D-05).</summary>
     public string? LoginProtected { get; set; }
 

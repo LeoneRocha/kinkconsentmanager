@@ -236,10 +236,18 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         entity.PayloadFormat = 1;
         entity.KekVersion = kekVersion;
 
+        var trimmedDisplayName = (displayName ?? string.Empty).Trim();
         var context = new PayloadContext(PayloadContext.DisplayNameKind, userPayloadId, entity.UserKinkId);
-        entity.DisplayNameProtected = string.IsNullOrWhiteSpace(displayName)
-            ? null
-            : _profileProtector.ProtectText(displayName, context, out _);
+        if (string.IsNullOrWhiteSpace(trimmedDisplayName))
+        {
+            entity.DisplayNameUnProtected = null;
+            entity.DisplayNameProtected = null;
+        }
+        else
+        {
+            entity.DisplayNameUnProtected = trimmedDisplayName.Length > 80 ? trimmedDisplayName[..80] : trimmedDisplayName;
+            entity.DisplayNameProtected = _profileProtector.ProtectText(trimmedDisplayName, context, out _);
+        }
     }
 
     private UserKinkProfileDto MapToDto(UserKinkProfile profile, UserKink user)

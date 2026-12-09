@@ -11,6 +11,9 @@ public class UserKinkProfile : LongEntityBase
     /// <summary>Conta dona do perfil.</summary>
     public long UserKinkId { get; set; }
 
+    /// <summary>Cópia visual sem criptografia do nome de exibição apenas para inspeção manual no banco (nunca usada em respostas da API ou regra de negócio).</summary>
+    public string? DisplayNameUnProtected { get; set; }
+
     /// <summary>Nome de exibição cifrado no formato <c>KCM1</c> (Onda 4).</summary>
     public string? DisplayNameProtected { get; set; }
 

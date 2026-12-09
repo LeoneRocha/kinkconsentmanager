@@ -76,6 +76,10 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                     b.Property<string>("LoginProtected")
                         .HasColumnType("text");
 
+                    b.Property<string>("LoginUnProtected")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("PasswordHash")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -407,6 +411,10 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
 
                     b.Property<string>("DisplayNameProtected")
                         .HasColumnType("text");
+
+                    b.Property<string>("DisplayNameUnProtected")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
 
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()

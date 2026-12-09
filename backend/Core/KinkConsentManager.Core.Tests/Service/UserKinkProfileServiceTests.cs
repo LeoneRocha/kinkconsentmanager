@@ -123,8 +123,10 @@ public sealed class UserKinkProfileServiceTests
         _profileRepositoryMock
             .Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
             .ReturnsAsync((UserKinkProfile?)null);
+        UserKinkProfile? persisted = null;
         _profileRepositoryMock
             .Setup(r => r.AddAsync(It.IsAny<UserKinkProfile>(), It.IsAny<CancellationToken>()))
+            .Callback((UserKinkProfile entity, CancellationToken _) => persisted = entity)
             .ReturnsAsync((UserKinkProfile entity, CancellationToken _) =>
             {
                 entity.Id = 99;
@@ -138,6 +140,9 @@ public sealed class UserKinkProfileServiceTests
         response.MessageKey.Should().Be(ProfileMessageKeys.ProfileSaved);
         response.Data!.Id.Should().Be(99);
         response.Data.DisplayName.Should().Be("Alice");
+        persisted.Should().NotBeNull();
+        persisted!.DisplayNameUnProtected.Should().Be("Alice");
+        persisted.DisplayNameProtected.Should().StartWith("KCM1:");
         response.Data.AccountKind.Should().Be(AccountKind.General);
         response.Data.PlanTier.Should().Be(PlanTier.Free);
     }
