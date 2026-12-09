@@ -967,7 +967,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     existing.CompletedAtUtc,
                     existing.UpdatedAt,
                     owner,
-                    publicProfile),
+                    publicProfile,
+                    activeShare?.ExpiresAtUtc),
                 _validationMessages.GetMessage(
                     ChecklistMessageKeys.ChecklistSharedRetrieved,
                     "Shared checklist retrieved successfully."),

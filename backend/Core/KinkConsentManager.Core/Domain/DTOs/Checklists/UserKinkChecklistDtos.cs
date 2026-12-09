@@ -187,6 +187,7 @@ public sealed record SharedProfilePublicDto(
 /// <param name="UpdatedAt">Data/hora UTC da última atualização do registro.</param>
 /// <param name="Owner">Nome público do dono (DisplayName do perfil; fallback Login — nunca e-mail).</param>
 /// <param name="Profile">Snapshot público opt-in das preferências do perfil (nulo se não incluso).</param>
+/// <param name="ExpiresAtUtc">Data/hora UTC de expiração do link compartilhado (nulo quando não expira).</param>
 public sealed record SharedChecklistPublicDto(
     string SchemaVersion,
     string Language,
@@ -194,4 +195,5 @@ public sealed record SharedChecklistPublicDto(
     DateTime? CompletedAtUtc,
     DateTime UpdatedAt,
     string Owner,
-    SharedProfilePublicDto? Profile = null);
+    SharedProfilePublicDto? Profile = null,
+    DateTime? ExpiresAtUtc = null);
