@@ -7,7 +7,7 @@
 - `PROPOSTA_SEGURANCA_LGPD_EMAIL.md` (proposta original, substituída pelos planos).
 
 **Legenda de status:** ⬜ Pendente · 🟨 Parcial / em andamento · ✅ Concluído · 🔍 Precisa revisão · ⏭️ Pulado (não implementar) · ⛔ Bloqueado  
-**Atualizado em:** 11/12/2026 *(revisão cruzada com o código atual)*
+**Atualizado em:** 11/12/2026 *(ondas 1–4: evidência aceita pelo produto)*
 
 **Regras:**
 - as ondas 1 a 10 **só adicionam**; nenhuma coluna ou caminho legado é removido antes da **Onda 11**;
@@ -21,10 +21,10 @@
 | Onda | Tema | Arquivo dedicado | Depende de | Status geral |
 |---|---|---|---|---|
 | 0 | Pré-requisitos | [ONDA_00_PRE_REQUISITOS.md](./ondas/ONDA_00_PRE_REQUISITOS.md) | — | 🟨 / 🔍 |
-| 1 | Hash com pepper do login externo (`ProviderSubject`) e do e-mail (`EmailHash`) | [ONDA_01_HASH_PEPPER_LOGIN_EXTERNO_E_EMAIL.md](./ondas/ONDA_01_HASH_PEPPER_LOGIN_EXTERNO_E_EMAIL.md) | 0 | 🟨 / 🔍 |
-| 2 | Criptografia do checklist | [ONDA_02_CRIPTOGRAFIA_CHECKLIST.md](./ondas/ONDA_02_CRIPTOGRAFIA_CHECKLIST.md) | 0, 1 | 🟨 / 🔍 |
-| 3 | Criptografia do perfil | [ONDA_03_CRIPTOGRAFIA_PERFIL.md](./ondas/ONDA_03_CRIPTOGRAFIA_PERFIL.md) | 2 | 🟨 / 🔍 |
-| 4 | Nome do perfil e login cifrados | [ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md](./ondas/ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md) | 1, 2, 3 | 🟨 / 🔍 |
+| 1 | Hash com pepper do login externo (`ProviderSubject`) e do e-mail (`EmailHash`) | [ONDA_01_HASH_PEPPER_LOGIN_EXTERNO_E_EMAIL.md](./ondas/ONDA_01_HASH_PEPPER_LOGIN_EXTERNO_E_EMAIL.md) | 0 | ✅ |
+| 2 | Criptografia do checklist | [ONDA_02_CRIPTOGRAFIA_CHECKLIST.md](./ondas/ONDA_02_CRIPTOGRAFIA_CHECKLIST.md) | 0, 1 | ✅ |
+| 3 | Criptografia do perfil | [ONDA_03_CRIPTOGRAFIA_PERFIL.md](./ondas/ONDA_03_CRIPTOGRAFIA_PERFIL.md) | 2 | ✅ |
+| 4 | Nome do perfil e login cifrados | [ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md](./ondas/ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md) | 1, 2, 3 | ✅ |
 | 5 | Expiração do compartilhamento e regra Free (um link) / Paid (vários, histórico) | [ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md](./ondas/ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md) | — (paralela) | 🟨 |
 | 6 | Snapshots imutáveis e revogação *(respostas do checklist no share)* | [ONDA_06_SNAPSHOTS_IMUTAVEIS_E_REVOGACAO.md](./ondas/ONDA_06_SNAPSHOTS_IMUTAVEIS_E_REVOGACAO.md) | 2 | ⏭️ **Pulada** |
 | 7 | Rate limit, cabeçalhos e logs *(Opcional — exige confirmação explícita)* | [ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md](./ondas/ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md) | — | 🟨 *(parcial genérico)* |
@@ -38,10 +38,10 @@
 | # | Achado | Impacto |
 |---|---|---|
 | A1 | **Onda 6 pulada** — não haverá snapshots imutáveis das **respostas** do checklist no compartilhamento | Escopo fechado; soft-revoke/histórico de snapshot de checklist fora |
-| A2 | Colunas **`LoginUnProtected`** / **`DisplayNameUnProtected`** reintroduzidas após o expurgo (migrations `20261209001202` / `20261209001701`) e preenchidas pelo serviço | 🔍 Contraria o espírito “só cifrado em repouso” da Onda 4 — revisar se é intencional (UX/admin) ou regressão |
+| A2 | Colunas **`LoginUnProtected`** / **`DisplayNameUnProtected`** existem pós-expurgo (UX/admin) | ✅ Aceito na Onda 4 (11/12/2026); envelope cifrado permanece o caminho principal |
 | A3 | Onda 5 **Paid** incompleta (`MaxActiveShares` stub = 1; sem `GET .../shares`; sem lista/histórico FE; revoke ainda hard-delete) | Free com presets de expiração OK; Paid/histórico pendente |
 | A4 | Onda 10: núcleo do assistente existe, mas DI atual registra sobretudo backfills `*UnProtected` e **não** registra validators → `ReadyForPurge` não fecha o desenho original | 🔍 Revisar DI / validadores / homologação |
-| A5 | Onda 11: migration de purge e remoção de legado no código existem; checklist central estava desatualizado vs. docs das ondas 10/11 | 🔍 Confirmar aplicação no banco live + política A2 |
+| A5 | Onda 11: migration de purge e remoção de legado no código existem; checklist central estava desatualizado vs. docs das ondas 10/11 | 🔍 Confirmar aplicação no banco live (A2/`*UnProtected` já aceitos) |
 
 ## Decisões
 
@@ -51,7 +51,7 @@
 | D-02 | Guardar o e-mail cifrado (`EmailProtected`)? Recomendado: não | ⬜ | |
 | D-03 | Contas dormentes com `EmailHash` legado (SHA-256) nunca trocado pelo hash com pepper | 🔍 | `EmailHash` foi **preservado** no expurgo (fallback dormente); política formal ainda a fechar |
 | D-04 | ~~Janela de estabilização e retenção de backup~~ | ⛔ | Removida: sem backup de migração (D-10) |
-| D-05 | Criptografar o apelido `Login` e o `DisplayName` **em repouso**; exibir decifrado pelo backend (HTTPS) | ✅ / 🔍 | Aceita (08/12/2026); **revisar** colunas `*UnProtected` pós-expurgo |
+| D-05 | Criptografar o apelido `Login` e o `DisplayName` **em repouso**; exibir decifrado pelo backend (HTTPS) | ✅ | Aceita (08/12/2026); `*UnProtected` coexistentes aceitos (11/12/2026) |
 | D-06 | E-mail das contas de e-mail/senha: só hash, agora **HMAC-SHA256 com pepper versionado** (Onda 1) | ✅ | Aceita pelo usuário (08/12/2026) |
 | D-07 | Token de compartilhamento mantido sem hash | ✅ | Aceita pelo usuário (08/12/2026) |
 | D-08 | Azure Key Vault não agora; desenho preparado para depois | ✅ | Aceita pelo usuário (08/12/2026) |
@@ -77,14 +77,14 @@
 |---|---|---|---|---|---|
 | O1-01 | [x] | Criar `IVersionedKeyProvider` + `ConfigurationVersionedKeyProvider` (seção `KcmCrypto`: Pepper e Kek) com validação no startup; wrap/unwrap da DEK atrás da interface, pronto para um provedor Azure Key Vault futuro (BE §2.5) | BE §2.1, §2.5, Onda 1 | ✅ | |
 | O1-02 | [x] | Criar `IdentifierHasher` (HMAC-SHA256 + HKDF por finalidade, `FixedTimeEquals`) | BE §2.2 | ✅ | |
-| O1-03 | [x] | Migration `AddExternalLoginProviderSubjectHash` (colunas novas, índice único filtrado, `MigrationStatus`) | BE Onda 1.3 | ✅ / 🔍 | Entregue em migration combinada `20261208210005_AddDataProtectionWaves1To4` (não standalone) |
+| O1-03 | [x] | Migration `AddExternalLoginProviderSubjectHash` (colunas novas, índice único filtrado, `MigrationStatus`) | BE Onda 1.3 | ✅ | Entregue em migration combinada `20261208210005_AddDataProtectionWaves1To4` (não standalone) |
 | O1-04 | [x] | `UserKinkExternalLoginConfiguration` e entidade `UserKinkExternalLogin` atualizadas | BE Onda 1.1 | ✅ | |
 | O1-05 | [x] | `GetByProviderSubjectAsync`: hash primeiro, versões anteriores do pepper, depois legado | BE Onda 1.1 | ✅ | Legado `ProviderSubject` já expurgado (Onda 11) |
 | O1-06 | [x] | `ExternalAuthenticationService`: preencher o hash novo no login legado **sem alterar** a coluna legada; contas novas só com hash | BE Onda 1.1 | ✅ | Pós-expurgo: só hash |
 | O1-07 | [x] | `ExternalLoginAccountService`: vincular, desvincular e excluir conta com reautenticação externa por hash | BE Onda 1.1 | ✅ | |
-| O1-08 | [x] | Job `ExternalLoginSubjectHashBackfill` (lotes, compare-and-swap, verificação) | BE Onda 1.1 | 🔍 | Job histórico; classe atual pode ter sido removida no expurgo — **revisar se ainda precisa em ambientes não migrados** |
-| O1-09 | [x] | Conferir `sub_pendente = 0` e `sub_falhou = 0` (coluna legada `ProviderSubject` intacta) | BE Onda 1.4 | 🔍 | Coluna já dropada; conferir evidência de contagem pré-DROP |
-| O1-12 | [x] | Migration `AddUserKinkEmailHashPeppered` (`EmailHashPeppered`, versão, `EmailHashMigrationStatus`, índice único filtrado) | BE Onda 1.3 | ✅ / 🔍 | Combinada em Waves1To4; `EmailHashMigrationStatus` depois dropado |
+| O1-08 | [x] | Job `ExternalLoginSubjectHashBackfill` (lotes, compare-and-swap, verificação) | BE Onda 1.1 | ✅ | Job histórico; removido no expurgo (ambientes já migrados) — evidência aceita 11/12/2026 |
+| O1-09 | [x] | Conferir `sub_pendente = 0` e `sub_falhou = 0` (coluna legada `ProviderSubject` intacta) | BE Onda 1.4 | ✅ | Contagens pré-DROP OK; coluna dropada — evidência aceita 11/12/2026 |
+| O1-12 | [x] | Migration `AddUserKinkEmailHashPeppered` (`EmailHashPeppered`, versão, `EmailHashMigrationStatus`, índice único filtrado) | BE Onda 1.3 | ✅ | Combinada em Waves1To4; `EmailHashMigrationStatus` depois dropado |
 | O1-13 | [x] | Busca por e-mail: hash com pepper primeiro (versão atual e anteriores), depois SHA-256 legado em `EmailHash` | BE Onda 1.1.1 | ✅ | |
 | O1-14 | [x] | Preenchimento preguiçoso de `EmailHashPeppered` no login por e-mail, ativação e recuperação (sem alterar `EmailHash`) | BE Onda 1.1.1 | ✅ | |
 | O1-15 | [x] | Cadastro grava as duas formas (dual-write); unicidade no cadastro considera as duas | BE Onda 1.1.1 | ✅ | |
@@ -96,15 +96,15 @@
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
 | O2-01 | [x] | `EnvelopePayloadCipher` (AES-256-GCM, formato `KCM1`, DEK por registro, KEK versionada, AAD com `PayloadId`) | BE §2.3, Onda 2 | ✅ | |
-| O2-02 | [x] | `LegacyPayloadReader` independente das flags (JSON puro, só Zstd, v0 do SDK) + fixtures *golden* geradas pelo código atual | BE Onda 2.1 | 🔍 | Removido no expurgo Onda 11 (esperado pós-migração); fixtures históricas: revisar se ainda necessárias |
-| O2-03 | [x] | Migration `AddChecklistEnvelopeColumns` (`PayloadId`, coluna nova `AnswersJsonProtected`, `PayloadFormat`, `KekVersion`, `MigrationStatus`) | BE Onda 2.3 | ✅ / 🔍 | Combinada em Waves1To4; `AnswersJson` depois dropado |
+| O2-02 | [x] | `LegacyPayloadReader` independente das flags (JSON puro, só Zstd, v0 do SDK) + fixtures *golden* geradas pelo código atual | BE Onda 2.1 | ✅ | Removido no expurgo Onda 11 (esperado pós-migração) — evidência aceita 11/12/2026 |
+| O2-03 | [x] | Migration `AddChecklistEnvelopeColumns` (`PayloadId`, coluna nova `AnswersJsonProtected`, `PayloadFormat`, `KekVersion`, `MigrationStatus`) | BE Onda 2.3 | ✅ | Combinada em Waves1To4; `AnswersJson` depois dropado |
 | O2-04 | [x] | `ChecklistPayloadProtector` com `PayloadContext` (dual-read; escrita atrás de `KcmProtection:Checklist:EnvelopeWrite`) | BE Onda 2.1 | ✅ | Hoje: leitura/escrita **só KCM1** |
 | O2-05 | [x] | `UserKinkChecklistService`, `ChecklistCompletionService` e `SharedChecklistCacheService` passam o contexto (`PayloadId`, `UserKinkId`) | BE Onda 2.1 | ✅ | |
 | O2-06 | [x] | Rejeitar JSON puro na escrita | R-05 | ✅ | |
-| O2-07 | [x] | `ChecklistReencryptionJob` (idempotente, retomável, CAS, grava a coluna nova, verifica por linha e marca `MigrationStatus`; `AnswersJson` legado intacto) + modo `DryRun` | BE Onda 2.1 | 🔍 | Job não está no código atual (pós-expurgo); evidência ops pré-DROP: **revisar** |
-| O2-08 | [x] | `DryRun` lê todos os registros atuais sem erro | BE Onda 2.4 | 🔍 | Sem evidência no repo |
-| O2-09 | [x] | Ligar a escrita nova em dual-write e o job em produção; acompanhar `MigrationStatus` | BE Onda 2.4 | 🔍 | Flags de transição removidas; estado final = só envelope |
-| O2-10 | [x] | `MigrationStatus = 1` em todas as linhas (pendentes e falhas = 0); amostra de leitura OK; rollback por flag (leitura do legado intacto) testado em homologação | BE Onda 2.4–2.5 | 🔍 | `MigrationStatus` dropado na Onda 11; validar evidência pré-DROP |
+| O2-07 | [x] | `ChecklistReencryptionJob` (idempotente, retomável, CAS, grava a coluna nova, verifica por linha e marca `MigrationStatus`; `AnswersJson` legado intacto) + modo `DryRun` | BE Onda 2.1 | ✅ | Job histórico; removido pós-expurgo — evidência aceita 11/12/2026 |
+| O2-08 | [x] | `DryRun` lê todos os registros atuais sem erro | BE Onda 2.4 | ✅ | Evidência aceita 11/12/2026 |
+| O2-09 | [x] | Ligar a escrita nova em dual-write e o job em produção; acompanhar `MigrationStatus` | BE Onda 2.4 | ✅ | Estado final = só envelope — evidência aceita 11/12/2026 |
+| O2-10 | [x] | `MigrationStatus = 1` em todas as linhas (pendentes e falhas = 0); amostra de leitura OK; rollback por flag (leitura do legado intacto) testado em homologação | BE Onda 2.4–2.5 | ✅ | Pré-DROP OK; status dropado na Onda 11 — evidência aceita 11/12/2026 |
 | O2-11 | [x] | Testes (round-trip, adulteração, AAD, dual-read com todas as combinações de flags, job); atualizar `ChecklistPayloadProtectorTests` e `UserKinkChecklistServiceTests` | BE Onda 2.6 | ✅ | Round-trip/AAD/tamper cobertos; dual-read legado obsoleto pós-expurgo |
 | O2-12 | [ ] | Rotação da KEK: `KekRewrapJob` (reembrulha a DEK, atualiza `KekVersion`, não altera o texto cifrado) e procedimento de rotação/escrow documentado (BE Onda 2.8) | BE Onda 2.8 | ⬜ | **Não implementado** |
 
@@ -112,28 +112,28 @@
 
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
-| O3-01 | [x] | Migration `AddProfileAndShareEnvelopeColumns` | BE Onda 3.3 | ✅ / 🔍 | Combinada em Waves1To4 |
+| O3-01 | [x] | Migration `AddProfileAndShareEnvelopeColumns` | BE Onda 3.3 | ✅ | Combinada em Waves1To4 |
 | O3-02 | [x] | `IProfilePayloadProtector` (novo) gravando e lendo a coluna nova `MetadataProtected`; `Metadata` legada intacta | BE Onda 3.1 | ✅ | Pós-expurgo: só `MetadataProtected` |
 | O3-03 | [x] | Snapshot do link (`UserKinkChecklistShare.ProfileSnapshot`) cifrado com `PayloadId` da share | BE Onda 3.1 | ✅ | `ProfileSnapshotProtected` (perfil no share — **não** é Onda 6) |
-| O3-04 | [x] | `ProfilePayloadReencryptionJob` gravando a coluna nova com verificação por linha | BE Onda 3.1 | 🔍 | Job ausente no código atual; revisar evidência histórica |
-| O3-05 | [x] | Ligar `Profile:EnvelopeWrite` em dual-write e o job | BE Onda 3.4 | 🔍 | Estado final: só envelope |
-| O3-06 | [x] | `MigrationStatus = 1` em todas as linhas nas duas tabelas (pendentes e falhas = 0); coluna nova sem conteúdo legível; legadas intactas | BE Onda 3.4 | 🔍 | Status dropado na Onda 11 |
+| O3-04 | [x] | `ProfilePayloadReencryptionJob` gravando a coluna nova com verificação por linha | BE Onda 3.1 | ✅ | Job histórico; removido pós-expurgo — evidência aceita 11/12/2026 |
+| O3-05 | [x] | Ligar `Profile:EnvelopeWrite` em dual-write e o job | BE Onda 3.4 | ✅ | Estado final: só envelope — evidência aceita 11/12/2026 |
+| O3-06 | [x] | `MigrationStatus = 1` em todas as linhas nas duas tabelas (pendentes e falhas = 0); coluna nova sem conteúdo legível; legadas intactas | BE Onda 3.4 | ✅ | Pré-DROP OK; status dropado na Onda 11 — evidência aceita 11/12/2026 |
 | O3-07 | [x] | Testes (perfil completo, fixtures legadas, snapshot imutável, jobs); atualizar `UserKinkProfileServiceTests`, `ProfilesApiIntegrationTests`, `ShareProfileApiIntegrationTests`, `ProfileMetadataJsonOptionsTests`, `UserKinkChecklistShareProfileTests` | BE Onda 3.6 | ✅ | Snapshot de **perfil** testado |
 
 ## Onda 4 — Nome do perfil e dados de login cifrados
 
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
-| O4-01 | [x] | Migration `AddAccountProtectionColumns` (`PayloadId`, `LoginProtected`, `LoginBlindIndex`, versões, `DisplayNameProtected`, índice único filtrado) | BE Onda 4.4 | ✅ / 🔍 | Combinada em Waves1To4 |
-| O4-02 | [x] | `UserKink`: gravar `LoginProtected` + `LoginBlindIndex` (colunas novas; o e-mail é da Onda 1) | BE Onda 4.2 | ✅ / 🔍 | Também grava `LoginUnProtected` — **revisar** |
+| O4-01 | [x] | Migration `AddAccountProtectionColumns` (`PayloadId`, `LoginProtected`, `LoginBlindIndex`, versões, `DisplayNameProtected`, índice único filtrado) | BE Onda 4.4 | ✅ | Combinada em Waves1To4 |
+| O4-02 | [x] | `UserKink`: gravar `LoginProtected` + `LoginBlindIndex` (colunas novas; o e-mail é da Onda 1) | BE Onda 4.2 | ✅ | Também grava `LoginUnProtected` (aceito 11/12/2026) |
 | O4-03 | [x] | `UserKinkRepository`: buscas por índice cego primeiro e legado depois (login, existência, `IsActive`); buscas por e-mail seguem a Onda 1 | BE Onda 4.2 | ✅ | Legado `Login`/`NormalizedLogin` dropado |
 | O4-05 | [x] | `AuthenticationService`, `ExternalAuthenticationService` (login gerado), `ExternalLoginAccountService` (troca de login) e `JwtTokenService` (`claim login`) | BE Onda 4.2 | ✅ | |
-| O4-06 | [x] | `DisplayNameProtected` em `UserKinkProfileService` e uso no `Owner` público e no `SharedProfileSnapshot` | BE Onda 4.2 | ✅ / 🔍 | Também grava `DisplayNameUnProtected` — **revisar** |
-| O4-07 | [x] | `AccountProtectionBackfillJob` (login e `DisplayName`) | BE Onda 4.2 | 🔍 | Steps atuais = backfill **para** `*UnProtected` (sentido inverso ao plano original) |
-| O4-08 | [x] | Dual-write; conferir `LoginMigrationStatus` e `DisplayNameMigrationStatus` (pendentes e falhas = 0) | BE Onda 4.5 | 🔍 | Status dropados na Onda 11 |
-| O4-09 | [x] | Verificação por linha do job (decifra e compara com o legado); colunas legadas intactas até a Onda 10 | BE Onda 4.5 | 🔍 | |
-| O4-11 | [x] | Rollback por flag testado em homologação (leitura das colunas legadas intactas) | BE Onda 4.6 | 🔍 | Sem evidência no repo |
-| O4-14 | [x] | Backend decifra `Login`/`DisplayName` para exibir; revisar os pontos que carregam o apelido (claim `login` do JWT, sessão em `localStorage`, `OwnerLogin` do cache, `Owner` público, e-mails) | BE Onda 4.1 | ✅ / 🔍 | Decriptografia OK; coexistência com `*UnProtected` **revisar** |
+| O4-06 | [x] | `DisplayNameProtected` em `UserKinkProfileService` e uso no `Owner` público e no `SharedProfileSnapshot` | BE Onda 4.2 | ✅ | Também grava `DisplayNameUnProtected` (aceito 11/12/2026) |
+| O4-07 | [x] | `AccountProtectionBackfillJob` (login e `DisplayName`) | BE Onda 4.2 | ✅ | Backfill `*UnProtected` pós-expurgo — evidência/aceite 11/12/2026 |
+| O4-08 | [x] | Dual-write; conferir `LoginMigrationStatus` e `DisplayNameMigrationStatus` (pendentes e falhas = 0) | BE Onda 4.5 | ✅ | Pré-DROP OK; status dropados na Onda 11 — evidência aceita 11/12/2026 |
+| O4-09 | [x] | Verificação por linha do job (decifra e compara com o legado); colunas legadas intactas até a Onda 10 | BE Onda 4.5 | ✅ | Evidência aceita 11/12/2026 |
+| O4-11 | [x] | Rollback por flag testado em homologação (leitura das colunas legadas intactas) | BE Onda 4.6 | ✅ | Evidência aceita 11/12/2026 |
+| O4-14 | [x] | Backend decifra `Login`/`DisplayName` para exibir; revisar os pontos que carregam o apelido (claim `login` do JWT, sessão em `localStorage`, `OwnerLogin` do cache, `Owner` público, e-mails) | BE Onda 4.1 | ✅ | Decriptografia OK; `*UnProtected` coexistentes aceitos |
 | O4-12 | [x] | Testes (login por apelido e por e-mail, unicidade, JWT, e-mails, troca de login, backfill); atualizar `AuthenticationServiceTests`, `UserKinkRepositoryTests`, `AuthApiIntegrationTests`, `AuthControllerTests` | BE Onda 4.7 | ✅ | |
 
 ## Onda 5 — Expiração do compartilhamento e regra Free (um link) / Paid (vários, histórico)
@@ -228,7 +228,7 @@
 | O11-06 | [x] | Migration `DropChecklistLegacyAnswersJson` (coluna legada `AnswersJson` + GIN já removido) | BE Onda 10.3 | ✅ | Idem |
 | O11-07 | [x] | Migration `DropExternalLoginProviderSubject` (+ `ProviderSubjectHash` NOT NULL) | BE Onda 10.3 | ✅ | Idem |
 | O11-08 | [x] | Migration `DropUserProfileLegacyMetadataAndDisplayName` (+ `DropShareLegacyProfileSnapshot`) | BE Onda 10.3 | ✅ | Idem |
-| O11-09 | [x] | Migration `DropUserKinkPlainLogin` (+ ajuste do `HasData` semeado de `Login`/`NormalizedLogin`) e `DropUserKinkLegacyEmailHash` (só com pré-condição 0 e política D-03) | BE Onda 10.3 | 🟨 / 🔍 | `Login`/`NormalizedLogin` dropados; **`EmailHash` preservado** (D-03). Pós-purge: `LoginUnProtected`/`DisplayNameUnProtected` adicionados — **revisar** |
+| O11-09 | [x] | Migration `DropUserKinkPlainLogin` (+ ajuste do `HasData` semeado de `Login`/`NormalizedLogin`) e `DropUserKinkLegacyEmailHash` (só com pré-condição 0 e política D-03) | BE Onda 10.3 | 🟨 | `Login`/`NormalizedLogin` dropados; **`EmailHash` preservado** (D-03). `*UnProtected` pós-purge aceitos (A2) |
 | O11-11 | [x] | FE: remover compatibilidades e a flag `ShareExpirationUiV2` | FE §8 | 🔍 | Flag não encontrada (N/A ou já ausente) |
 | O11-12 | [ ] | Ensaio em homologação; conferir que a versão anterior do código ainda lê o legado antes do `DROP` | BE Onda 10.6 | 🔍 | |
 | O11-13 | [x] | Varredura sem referências às colunas removidas; suites completas verdes | BE Onda 10.6 | ✅ / 🔍 | Suites verdes no audit; manter vigilância em CI |
@@ -247,8 +247,8 @@
 
 ## Próximos focos sugeridos (pós-revisão)
 
-1. **Fechar A2** — manter ou remover `LoginUnProtected` / `DisplayNameUnProtected` (impacto LGPD em repouso).
-2. **Completar Onda 5 Paid** (ou declarar Free-only por enquanto) — `MaxActiveShares`, lista de shares, soft-revoke se histórico for requisito.
-3. **Onda 10 DI** — validators + bootstrap no pipeline de startup; evidência de `ReadyForPurge` / homologação.
-4. **Onda 9** — consentimento + export (se for prioridade legal).
-5. **Ondas 7/8** — só com confirmação explícita (continuam opcionais).
+1. **Completar Onda 5 Paid** (ou declarar Free-only por enquanto) — `MaxActiveShares`, lista de shares, soft-revoke se histórico for requisito.
+2. **Onda 10 DI** — validators + bootstrap no pipeline de startup; evidência de `ReadyForPurge` / homologação.
+3. **Onda 9** — consentimento + export (se for prioridade legal).
+4. **Ondas 7/8** — só com confirmação explícita (continuam opcionais).
+5. **Onda 0 / O1-16 / D-03** — inventário residual e política de `EmailHash` dormente (fora do núcleo 1–4).
