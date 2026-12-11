@@ -4,7 +4,7 @@
 **Dependências:** [Onda 2](./ONDA_02_CRIPTOGRAFIA_CHECKLIST.md) (envelope `KCM1`); alinhada com a [Onda 5](./ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md) (regra Free/Paid)  
 **Migration (só adiciona):** `AddChecklistSnapshots`  
 **Expurgo do legado:** [Onda 11](./ONDA_11_EXPURGO_FINAL_LEGADOS.md)  
-**Status:** ⬜ Opcional / Aplicação futura (não implementar por enquanto)  
+**Status:** ⏭️ **Pulada** — decisão de produto 11/12/2026: **não implementar** snapshots imutáveis das respostas do checklist no compartilhamento (ver D-12 no [checklist](../CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)). Não confundir com `ProfileSnapshotProtected` (Onda 3).  
 **Documentos de referência:** [Checklist Geral](../CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Plano Backend](../PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano Frontend](../PLANO_IMPLEMENTACAO_FRONTEND.md)
 
 > [!CAUTION]
