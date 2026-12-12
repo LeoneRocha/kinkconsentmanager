@@ -19,8 +19,10 @@
 ## 2. Redirect URIs e Rede de Saída (Backend)
 
 ### Redirect URIs no Entra ID (tipo **Web**)
-- **Produção:** `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net/signin-microsoft` *(e domínio customizado da API, se configurado)*
+- **Produção:** `https://api.kinkconsentmanager.com/signin-microsoft`
+- **Produção, host antigo (enquanto o App Service existir):** `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net/signin-microsoft`
 - **Desenvolvimento local:** `https://localhost:64589/signin-microsoft`
+- O Entra ID compara a URI inteira. `http://api.kinkconsentmanager.com/signin-microsoft` não vale no lugar da URI HTTPS.
 
 ### Saída HTTPS do App Service
 O backend precisa de conectividade HTTPS de saída para:
@@ -29,7 +31,9 @@ O backend precisa de conectividade HTTPS de saída para:
 - `https://login.microsoftonline.com/common/oauth2/v2.0/token`
 
 ### Proxy Reverso & Cookies
-- `UseForwardedHeaders` já está ativo no pipeline do SDK (`UseSdkNetworkAndCrossCutting()`) para `X-Forwarded-Proto` e `X-Forwarded-For`, garantindo que o `OpenIdConnectHandler` monte o `redirect_uri` com `https://` atrás do reverse proxy do Azure App Service.
+- `UseForwardedHeaders` já está ativo no pipeline do SDK (`UseSdkNetworkAndCrossCutting()`) para `X-Forwarded-Proto` e `X-Forwarded-For`. O `OpenIdConnectHandler` monta o `redirect_uri` com o esquema que a API enxerga.
+- No App Service, o proxy da plataforma costuma ser aceito pelo host. No **Container Apps**, em `Production`, cadastre `ForwardedHeaders__KnownNetworks__0` = `100.64.0.0/10`. Sem isso o ingress entrega HTTP, o `redirect_uri` sai `http://` e o Entra ID responde `invalid_request`. Passo no portal: [PASSO_A_PASSO](../../ApiAzureContainerApps/PASSO_A_PASSO_CRIAR_PLANO_E_SERVICO_AZURE.md), seção 5.2.1.
+- Com Cloudflare na frente de `api.kinkconsentmanager.com`, o SSL fica em **Full** ou **Full (strict)**.
 - Os cookies `CorrelationCookie`, `NonceCookie` e `External.Microsoft` usam `SecurePolicy = CookieSecurePolicy.Always`.
 
 ---

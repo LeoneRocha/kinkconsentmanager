@@ -36,6 +36,7 @@
 | ACA-15 | [ ] | Criar Container App `kinkconsentmanager-api` com imagem Docker Hub | ⬜ | Portal; min=1 max=1 |
 | ACA-16 | [ ] | Pull Docker Hub configurado no Container App | ⬜ | Portal; credenciais só se o repo for privado |
 | ACA-17 | [ ] | Copiar secrets/env do App Service (sem Git) | ⬜ | Portal; inclui `KcmCrypto`, JWT, DB, OIDC |
+| ACA-17b | [ ] | `ForwardedHeaders__KnownNetworks__0` = `100.64.0.0/10` | ⬜ | Portal, passo 5.2.1; challenge Microsoft com `redirect_uri` HTTPS |
 | ACA-18 | [ ] | Probes `/health` e `/ready` | ⬜ | Portal |
 | ACA-19 | [ ] | `GET https://<fqdn>/health` OK | ⬜ | |
 | ACA-20 | [ ] | Ensaio login + checklist + share no FQDN | ⬜ | Site ainda no App Service |

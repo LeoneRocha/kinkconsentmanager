@@ -149,11 +149,44 @@ Cadastre secrets e depois aponte a variável para o secret (`secretref`), ou col
 | `Cors__AllowedOrigins__1` | texto | `https://www.kinkconsentmanager.com` |
 | `ApplicationUrls__FrontendPublicBaseUrl` | texto | `https://kinkconsentmanager.com` |
 
-**Também copie** do App Service, se já existirem lá: Google/Microsoft (`Authentication__ExternalIdentity__...`), e-mail (`SmartCoreHub__NotificationDispatch__...`), Application Insights (`APPLICATIONINSIGHTS_CONNECTION_STRING`) e qualquer outra variável de produção.
+**Também copie** do App Service, se já existirem lá: Google/Microsoft (`Authentication__ExternalIdentity__...` e `Authentication__Microsoft__...`), e-mail (`SmartCoreHub__NotificationDispatch__...`), Application Insights (`APPLICATIONINSIGHTS_CONNECTION_STRING`) e qualquer outra variável de produção.
+
+**Obrigatória no Container App**, mesmo que o App Service ainda não tenha:
+
+| Nome no Container App | Tipo | Valor |
+|---|---|---|
+| `ForwardedHeaders__KnownNetworks__0` | texto | `100.64.0.0/10` |
+
+Sem essa variável, em `Production` a API ignora `X-Forwarded-Proto`. O ingress entrega o pedido em HTTP na porta 8080, o login Microsoft monta `redirect_uri` com `http://` e o Entra ID recusa. O passo a passo dessa variável está em **5.2.1**.
 
 Os nomes usam `__` no lugar de `:`. A lista completa está no [guia de variáveis do App Service](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 
 Salve. O Container App cria uma revisão nova.
+
+### 5.2.1 HTTPS atrás do ingress (`ForwardedHeaders__KnownNetworks__0`)
+
+O Container Apps termina o HTTPS no ingress e encaminha HTTP para a API. O cabeçalho `X-Forwarded-Proto: https` só é aceito se a rede do proxy estiver declarada. Em `Production` o SDK não confia em proxy anônimo.
+
+1. Portal → Container App `kinkconsentmanager-api` → **Application** → **Containers** (ou **Containers**).
+2. **Edit and deploy** → selecione o container `api`.
+3. Aba **Environment variables** → **Add**.
+4. Preencha:
+   - Name: `ForwardedHeaders__KnownNetworks__0`
+   - Source: **Manual entry**
+   - Value: `100.64.0.0/10`
+5. **Save** / **Create**. Espere a revisão nova ficar **Running**.
+6. Se o Log stream mostrar `Unknown proxy` com um IP **fora** de `100.64.0.0/10`, troque o valor pelo CIDR que contém **esse** IP do proxy. O IP do navegador ou da Cloudflare não entra nessa variável. A porta 8080 só recebe conexão do ingress.
+
+Conferência, depois da revisão nova:
+
+1. Abra `https://<application-url>/api/v1/auth/external/microsoft/challenge` (ou o mesmo caminho em `https://api.kinkconsentmanager.com`, se o domínio já apontar para este app).
+2. No redirecionamento para a Microsoft, o parâmetro `redirect_uri` precisa ser `https://<host-da-api>/signin-microsoft`.
+3. No Entra ID, essa URI HTTPS já precisa estar em **Authentication** → **Redirect URIs**, tipo **Web**. Não cadastre a versão `http://`.
+
+Se o host público estiver na Cloudflare (`api.kinkconsentmanager.com`):
+
+1. Cloudflare → o domínio → **SSL/TLS** → **Overview**.
+2. Modo **Full** ou **Full (strict)**. **Flexible** faz a Cloudflare falar HTTP com a Azure; o ingress então marca o protocolo como `http` e o `redirect_uri` continua errado mesmo com a variável acima.
 
 ### 5.3 Health probes
 
@@ -196,7 +229,7 @@ Ensaio opcional (Postman ou similar):
 
 O Static Web Apps **continua** no App Service.
 
-Cadastre no Google/Microsoft o callback `https://<application-url>/api/v1/auth/external/google/callback` **somente** se for ensaiar login social nesse host.
+Cadastre no Google o callback `https://<application-url>/api/v1/auth/external/google/callback` e no Entra ID a URI `https://<application-url>/signin-microsoft` **somente** se for ensaiar login social nesse host. O `redirect_uri` da Microsoft precisa sair em HTTPS; confira o passo **5.2.1**.
 
 ---
 
@@ -275,11 +308,12 @@ Esses passos ficam para o corte, com pedido explícito.
 
 ## 9. Corte (quando o produto pedir)
 
-1. Cloudflare / `api.kinkconsentmanager.com`, ou CNAME temporário para a Application Url
-2. Cadastrar `kcmApiBaseUrl` (Azure DevOps) ou `KCM_API_BASE_URL` (GitHub) com a Application Url ou `https://api.kinkconsentmanager.com` e republicar o Static Web Apps. O `staticwebapp.config.json` atual não tem CSP; não precisa editar `connect-src` neste corte.
-3. Atualizar redirect URIs Google/Microsoft para o host público final
-4. Observar logs do Container App
-5. Só então parar o App Service da API
+1. Cloudflare / `api.kinkconsentmanager.com`, ou CNAME temporário para a Application Url. SSL da Cloudflare em **Full** ou **Full (strict)**.
+2. No Container App, `ForwardedHeaders__KnownNetworks__0` = `100.64.0.0/10` (passo **5.2.1**).
+3. Cadastrar `kcmApiBaseUrl` (Azure DevOps) ou `KCM_API_BASE_URL` (GitHub) com a Application Url ou `https://api.kinkconsentmanager.com` e republicar o Static Web Apps. O `staticwebapp.config.json` atual não tem CSP; não precisa editar `connect-src` neste corte.
+4. Atualizar redirect URIs Google/Microsoft para o host público final. Microsoft: `https://api.kinkconsentmanager.com/signin-microsoft`. Conferir que o challenge envia essa URI em HTTPS.
+5. Observar logs do Container App
+6. Só então parar o App Service da API
 
 ---
 
@@ -301,5 +335,6 @@ Esses passos ficam para o corte, com pedido explícito.
 | `/health` ok e `/ready` 503 | Connection string, firewall do PostgreSQL/Supabase, `Database__SkipInitialization` |
 | Pipeline não atualiza o app | Container App já criado; `enableBackendContainerAppsDeploy=true`; service connection Azure com permissão no RG; aprovação `production` |
 | Pipeline não autentica no Hub | `dockerRegistryServiceConnection` preenchida e autorizada no pipeline |
+| Login Microsoft: Entra ID diz que `redirect_uri` é inválido | O challenge está enviando `http://<host>/signin-microsoft`. Confira `ForwardedHeaders__KnownNetworks__0` (passo **5.2.1**), SSL Cloudflare **Full** e a URI HTTPS no App Registration |
 | Login Microsoft falha após nova revisão | Data Protection em disco da revisão; refazer o login |
 | Custo inesperado | `minReplicas=1` ligado o mês todo; Consumption cobra além da franquia |

@@ -11,8 +11,10 @@
    - **Name:** `Kink Consent Manager` (ou `Kink Consent Manager Dev` para local)
    - **Supported account types:** **Accounts in any organizational directory (Any Microsoft Entra ID tenant - Multitenant) and personal Microsoft accounts (e.g. Skype, Xbox)** *(obrigatório para usar `common/v2.0`)*
    - **Redirect URI (Web):**
-     - **Produção:** `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net/signin-microsoft`
+     - **Produção:** `https://api.kinkconsentmanager.com/signin-microsoft`
+     - **Produção, host antigo da API (enquanto existir):** `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net/signin-microsoft`
      - **Desenvolvimento local:** `https://localhost:64589/signin-microsoft`
+   - A URI precisa ser **HTTPS** e igual à que a API envia. Se o challenge mandar `http://api.kinkconsentmanager.com/signin-microsoft`, o Entra ID recusa. No Container App isso se corrige com `ForwardedHeaders__KnownNetworks__0` = `100.64.0.0/10` ([passo 5.2.1](../../ApiAzureContainerApps/PASSO_A_PASSO_CRIAR_PLANO_E_SERVICO_AZURE.md)).
 2. Copie **Application (client) ID** na tela **Overview**.
 3. Vá em **Certificates & secrets → Client secrets → New client secret**:
    - Copie imediatamente o **Value** do segredo (não o *Secret ID*).

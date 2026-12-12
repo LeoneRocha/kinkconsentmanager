@@ -171,7 +171,7 @@ Hoje o login por e-mail/senha, o cadastro, o “esqueci a senha” e o link comp
 
 1. Empacotar a API no container que o projeto já sabe gerar (porta 8080, exame `/health`).
 2. Guardar a imagem num registro da Azure.
-3. Criar o Container Apps e copiar para lá as **mesmas senhas e configurações** que hoje estão no App Service da API (banco, login, chaves). Nada disso vai para o Git.
+3. Criar o Container Apps e copiar para lá as **mesmas senhas e configurações** que hoje estão no App Service da API (banco, login, chaves). Nada disso vai para o Git. Inclua `ForwardedHeaders__KnownNetworks__0` = `100.64.0.0/10`, para a API reconhecer HTTPS atrás do Container Apps e o login Microsoft enviar `redirect_uri` em `https://`. O clique a clique está no [passo a passo do Container Apps](../../ApiAzureContainerApps/PASSO_A_PASSO_CRIAR_PLANO_E_SERVICO_AZURE.md), seção 5.2.1.
 4. Ligar o exame de saúde (`/health` e `/ready`).
 5. Começar com **uma** cópia da API sempre ligada. Várias cópias ao mesmo tempo, hoje, podem quebrar o login Google/Microsoft (o “código temporário” fica só na memória de uma máquina).
 6. Testar no endereço temporário do Container Apps: entrar, salvar, gerar link, abrir o link.
