@@ -264,7 +264,7 @@ O workflow continua em `workflow_dispatch` até você ligar o trigger automátic
 
 ## 8. O que este guia não faz
 
-- Não troca `apiBaseUrl` do Static Web Apps
+- Não troca a URL da API no site. No corte, cadastre `kcmApiBaseUrl` / `KCM_API_BASE_URL` na pipeline do frontend; não edite `environment.prod.ts`
 - Não aponta DNS / Cloudflare
 - Não desliga o App Service da API
 - Não cria ACR
@@ -276,7 +276,7 @@ Esses passos ficam para o corte, com pedido explícito.
 ## 9. Corte (quando o produto pedir)
 
 1. Cloudflare / `api.kinkconsentmanager.com`, ou CNAME temporário para a Application Url
-2. Trocar `apiBaseUrl` e CSP do Static Web Apps
+2. Cadastrar `kcmApiBaseUrl` (Azure DevOps) ou `KCM_API_BASE_URL` (GitHub) com a Application Url ou `https://api.kinkconsentmanager.com`, republicar o Static Web Apps e ajustar CSP `connect-src` se o host novo ainda não estiver liberado
 3. Atualizar redirect URIs Google/Microsoft para o host público final
 4. Observar logs do Container App
 5. Só então parar o App Service da API

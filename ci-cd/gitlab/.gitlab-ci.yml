@@ -50,6 +50,7 @@ variables:
   AZURE_RESOURCE_GROUP: "kinkconsentmanagerrg"
   DOCKER_IMAGE: "leonecr/kinkconsentmanager-ui"
   BACKEND_DOCKER_IMAGE: "leonecr/kinkconsentmanager-api"
+  KCM_API_BASE_URL: ""
   GIT_DEPTH: "0"
 
 workflow:

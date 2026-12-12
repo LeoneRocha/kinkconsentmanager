@@ -138,6 +138,7 @@ O workflow possui valores padrão embutidos, mas você pode sobrescrevê-los sem
 | `AZURE_CONTAINERAPP_NAME` | `kinkconsentmanager-api` | Container App já criado |
 | `AZURE_CONTAINERAPP_URL` | *(vazio)* | URL para smoke `/health` |
 | `AZURE_CONTAINER_REGISTRY_NAME` | *(vazio)* | Obrigatório só se `CONTAINER_IMAGE_SOURCE=acr` |
+| `KCM_API_BASE_URL` | *(vazio)* | URL da API no bundle de produção. Vazio mantém `environment.prod.ts`. Ex.: Application Url do Container App |
 
 > **Dica:** Na captura de Visão Geral do Azure, confirme a URL completa em **Domínios padrão** (alguns App Services novos usam subdomínios regionais como `...-brazilsouth-01.azurewebsites.net`). Copie essa URL exata para `AZURE_WEBAPP_URL` para o smoke test e o link do Environment no GitHub apontarem para o endereço certo.
 

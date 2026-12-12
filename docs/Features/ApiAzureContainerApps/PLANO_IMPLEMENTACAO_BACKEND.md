@@ -98,7 +98,7 @@ Pré-requisitos do estágio novo:
 
 1. Smoke verde no FQDN.
 2. Atualizar Google/Microsoft redirect para o host público escolhido.
-3. Trocar `apiBaseUrl` do frontend e CSP `connect-src`.
+3. Publicar o frontend com `KCM_API_BASE_URL` / `kcmApiBaseUrl` (sem editar `environment.prod.ts`) e ajustar CSP `connect-src` se o host novo ainda não estiver liberado.
 4. Preferir `https://api.kinkconsentmanager.com` (Cloudflare) em vez do FQDN cru.
 5. Observar.
 6. Parar o App Service da API; manter o recurso alguns dias para rollback.

@@ -116,6 +116,7 @@ jobs:
         working-directory: ${{ env.FRONTEND_DIR }}
         env:
           BUILD_ID: ${{ github.run_number }}
+          KCM_API_BASE_URL: ${{ vars.KCM_API_BASE_URL }}
         run: npm run build:prod
 
       - name: Executar testes unitários e cobertura Jest (test:ci)
@@ -338,7 +339,9 @@ jobs:
           file: frontend/Dockerfile
           load: true
           tags: ${{ vars.DOCKER_IMAGE || 'leonecr/kinkconsentmanager-ui' }}:smoke
-          build-args: BUILD_ID=${{ github.run_number }}
+          build-args: |
+            BUILD_ID=${{ github.run_number }}
+            KCM_API_BASE_URL=${{ vars.KCM_API_BASE_URL }}
 
       - name: Smoke test do container Nginx (/health e SPA)
         run: |
@@ -366,7 +369,9 @@ jobs:
           tags: |
             ${{ vars.DOCKER_IMAGE || 'leonecr/kinkconsentmanager-ui' }}:${{ github.sha }}
             ${{ vars.DOCKER_IMAGE || 'leonecr/kinkconsentmanager-ui' }}:latest
-          build-args: BUILD_ID=${{ github.run_number }}
+          build-args: |
+            BUILD_ID=${{ github.run_number }}
+            KCM_API_BASE_URL=${{ vars.KCM_API_BASE_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

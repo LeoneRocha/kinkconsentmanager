@@ -88,6 +88,8 @@ variables:
     value: 'false'
   - name: kcmGoogleClientId
     value: ''
+  - name: kcmApiBaseUrl
+    value: ''
   - name: kcmSupportFeedbackEnabled
     value: 'false'
   - name: kcmSupportFeedbackInvitePassword
@@ -266,6 +268,7 @@ stages:
               BUILD_ID: '$(Build.BuildId)'
               KCM_GOOGLE_ENABLED: '$(kcmGoogleEnabled)'
               KCM_GOOGLE_CLIENT_ID: '$(kcmGoogleClientId)'
+              KCM_API_BASE_URL: '$(kcmApiBaseUrl)'
               KCM_SUPPORT_FEEDBACK_ENABLED: '$(kcmSupportFeedbackEnabled)'
               KCM_SUPPORT_FEEDBACK_INVITE_PASSWORD: '$(kcmSupportFeedbackInvitePassword)'
               KCM_SUPPORT_FEEDBACK_SUGGESTION_ENABLED: '$(kcmSupportFeedbackSuggestionEnabled)'
@@ -651,7 +654,7 @@ stages:
               Dockerfile: '$(frontendDir)/Dockerfile'
               buildContext: '$(frontendDir)'
               repository: '$(dockerImageRepository)'
-              arguments: '--build-arg BUILD_ID=$(Build.BuildId) --build-arg KCM_GOOGLE_CLIENT_ID=$(kcmGoogleClientId)'
+              arguments: '--build-arg BUILD_ID=$(Build.BuildId) --build-arg KCM_GOOGLE_CLIENT_ID=$(kcmGoogleClientId) --build-arg KCM_API_BASE_URL=$(kcmApiBaseUrl)'
               tags: |
                 $(Build.BuildId)
                 latest

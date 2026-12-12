@@ -11,6 +11,7 @@ const { updateTelemetryConfig } = require('./telemetry-config-updater');
 const { updateWorkerLoadingConfig } = require('./worker-loading-config-updater');
 const { updateExternalIdentityConfig } = require('./external-identity-config-updater');
 const { updateSupportFeedbackConfig } = require('./support-feedback-config-updater');
+const { updateApiBaseUrlConfig } = require('./api-base-url-config-updater');
 
 let env = null;
 for (const arg of process.argv) {
@@ -47,3 +48,6 @@ updateExternalIdentityConfig(envPath, envFile);
 
 // Passo 6: injetar supportFeedback (enabled, senha de convite, embeds Tally)
 updateSupportFeedbackConfig(envPath, envFile);
+
+// Passo 7: injetar apiBaseUrl (KCM_API_BASE_URL); vazio mantém o valor do arquivo
+updateApiBaseUrlConfig(envPath, envFile);
