@@ -9,7 +9,8 @@
 
 Guia técnico: [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md).  
 Variáveis da API: [GUIA_VARIAVEIS_APP_SERVICE.md](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).  
-Flags da pipeline: [GUIA_VARIABLE_GROUP_CI_VARS.md](../../../ci-cd/azure-devops/GUIA_VARIABLE_GROUP_CI_VARS.md).
+Flags da pipeline: [GUIA_VARIABLE_GROUP_CI_VARS.md](../../../ci-cd/azure-devops/GUIA_VARIABLE_GROUP_CI_VARS.md).  
+Logs em arquivo, volume e retenção de 3 dias: [LOGS_SERILOG_VOLUME_E_RETENCAO.md](./LOGS_SERILOG_VOLUME_E_RETENCAO.md).
 
 ---
 
@@ -158,6 +159,8 @@ Cadastre secrets e depois aponte a variável para o secret (`secretref`), ou col
 | `ForwardedHeaders__KnownNetworks__0` | texto | `100.64.0.0/10` |
 
 Sem essa variável, em `Production` a API ignora `X-Forwarded-Proto`. O ingress entrega o pedido em HTTP na porta 8080, o login Microsoft monta `redirect_uri` com `http://` e o Entra ID recusa. O passo a passo dessa variável está em **5.2.1**.
+
+Pasta do Serilog, só neste Container App: `Serilog__WriteTo__1__Args__path` = `/app/logs/KinkConsentManagerAPI_logs.txt`, com retenção de 3 dias. Storage, file share e limpeza: [LOGS_SERILOG_VOLUME_E_RETENCAO.md](./LOGS_SERILOG_VOLUME_E_RETENCAO.md).
 
 Os nomes usam `__` no lugar de `:`. A lista completa está no [guia de variáveis do App Service](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 
