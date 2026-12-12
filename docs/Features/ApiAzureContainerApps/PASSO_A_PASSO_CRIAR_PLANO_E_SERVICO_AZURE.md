@@ -276,7 +276,7 @@ Esses passos ficam para o corte, com pedido explícito.
 ## 9. Corte (quando o produto pedir)
 
 1. Cloudflare / `api.kinkconsentmanager.com`, ou CNAME temporário para a Application Url
-2. Cadastrar `kcmApiBaseUrl` (Azure DevOps) ou `KCM_API_BASE_URL` (GitHub) com a Application Url ou `https://api.kinkconsentmanager.com`, republicar o Static Web Apps e ajustar CSP `connect-src` se o host novo ainda não estiver liberado
+2. Cadastrar `kcmApiBaseUrl` (Azure DevOps) ou `KCM_API_BASE_URL` (GitHub) com a Application Url ou `https://api.kinkconsentmanager.com` e republicar o Static Web Apps. O `staticwebapp.config.json` atual não tem CSP; não precisa editar `connect-src` neste corte.
 3. Atualizar redirect URIs Google/Microsoft para o host público final
 4. Observar logs do Container App
 5. Só então parar o App Service da API

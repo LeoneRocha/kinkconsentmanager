@@ -296,8 +296,9 @@ Quando `apiBaseUrl` deixar o `azurewebsites.net`:
 | Artefato | Ajuste |
 |---|---|
 | Frontend | **Continua** no Azure Static Web Apps |
-| `frontend/src/environments/environment.prod.ts` | `https://api.kinkconsentmanager.com` |
-| CSP Nginx / Static Web App | `connect-src` inclui o novo host da API |
+| `frontend/src/environments/environment.prod.ts` | Manter o App Service versionado; no corte, injetar `KCM_API_BASE_URL` / `kcmApiBaseUrl` com `https://api.kinkconsentmanager.com` |
+| CSP Static Web App | Hoje `staticwebapp.config.json` **não** envia `Content-Security-Policy`. Trocar a URL da API não exige editar esse arquivo. Se a CSP for ligada depois, `connect-src` precisa listar o host da API. |
+| CSP Nginx (`frontend/nginx.conf`) | Vale só se o site for servido pelo container Nginx. O `connect-src` atual não lista o App Service. |
 | `Cors__AllowedOrigins__*` | Continua só o **site**, não a URL da API |
 | Google / Microsoft | Redirect URIs e origens JS no **novo** host da API |
 | `ci-cd/.../GUIA_VARIAVEIS_APP_SERVICE.md` | Enquanto a API estiver no App Service: `OriginVerify__*` e `ForwardedHeaders`. Depois: guia equivalente para Container Apps (secrets, probes, réplicas) |
