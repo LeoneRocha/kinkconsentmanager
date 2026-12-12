@@ -42,7 +42,7 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `azureServiceConnection` | Sim *(para CD Azure)* | `azure-kinkconsentmanager-oidc` | Não | Service Connection Azure Resource Manager (OIDC) usada pela task `AzureWebApp@1` (Frontend e Backend) |
 | `sonarCloudServiceConnection` | **Sim** | `SonarCloud` | Não | Nome da Service Connection do SonarCloud usada por `SonarCloudPrepare@3` |
 | `snykServiceConnection` | **Sim** | `Snyk` | Não | Nome da Service Connection do Snyk usada por `SnykSecurityScan@1` |
-| `dockerRegistryServiceConnection` | Não *(só se publicar Docker)* | `dockerhub-leonecr` | Não | Service Connection Docker Hub / ACR usada em `Docker@2` (`push`) |
+| `dockerRegistryServiceConnection` | Não *(só se publicar Docker ou puxar Docker Hub privado no Container Apps)* | `dockerhub-leonecr` | Não | Service Connection Docker Hub usada em `Docker@2` (`login` / `push`). Padrão de autenticação Docker Hub do pipeline |
 
 ### 3.2 Versões (Parâmetros do Run) & Flags de Execução (`kinkconsentmanager-ci-vars`)
 
@@ -61,6 +61,7 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `enableFrontendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure` (Deploy ZIP SPA Frontend no Azure App Service na branch `main` — sujeito a `requireCdApproval`) |
 | `enableFrontendStaticWebAppDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Static_Web_App` (Deploy SPA Frontend no Azure Static Web Apps `kinkconsentmanagerui` na branch `main` — sujeito a `requireCdApproval`) |
 | `enableBackendAzureDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_Backend` (Deploy ZIP API Backend no Azure na branch `main` — sujeito a `requireCdApproval`) |
+| `enableBackendContainerAppsDeploy` | `false` | Variável *(Opcional)* | Habilita estágio `CD_Deploy_Azure_ContainerApps_Backend` (atualiza a imagem do Container App — sujeito a `requireCdApproval`). Padrão: Docker Hub. **Não cria** o app; ver [passo a passo](../../docs/Features/ApiAzureContainerApps/PASSO_A_PASSO_CRIAR_PLANO_E_SERVICO_AZURE.md) |
 | `enableFrontendPostDeploySmokeTest` | `false` | Variável *(Opcional)* | Habilita o step de *Smoke test pós-deploy HTTPS* no Frontend (ZIP, Docker e Static Web App) |
 | `enableBackendPostDeploySmokeTest` | `false` | Variável *(Opcional)* | Habilita o step de *Smoke test pós-deploy HTTPS (`/health`)* no Backend (ZIP e Docker) |
 | `requireCdApproval` | `true` | Variável *(Opcional)* | `true` exige aprovação única em `CD_Approval_Production` **apenas para deploys no Azure** (ZIP, Docker ou Static Web App); `false` pula a aprovação e faz deploy automático |
@@ -110,6 +111,22 @@ A tela **Run pipeline** exibe apenas **2 parâmetros** de versão (`nodeVersion`
 | `azureBackendDeploymentMethod` | `zipDeploy` | Não *(Opcional)* | Método de deploy da task `AzureWebApp@1` (`zipDeploy` é o padrão e remove `WEBSITE_RUN_FROM_PACKAGE` para extração direta em `wwwroot`; também aceita `auto` ou `runFromPackage`) |
 | `azureBackendWebAppUrl` | `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net` | Não *(Opcional)* | URL padrão do Backend para o smoke test `/health` pós-deploy |
 | `AZURE_BACKEND_WEBAPP_URL` | *(fallback para `azureBackendWebAppUrl`)* | Não *(Opcional)* | Variável de ambiente lida prioritariamente no script de smoke test (`${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}`) |
+
+### 3.4b Container Apps Backend (`CD_Deploy_Azure_ContainerApps_Backend`)
+
+| Nome da Variável | Valor Padrão no YAML | Obrigatória Cadastrar? | Finalidade |
+| --- | --- | --- | --- |
+| `enableBackendContainerAppsDeploy` | `false` | Não *(Opcional)* | Liga o estágio de deploy no Container Apps |
+| `azureResourceGroup` | `kinkconsentmanagerrg` | Não *(Opcional)* | Resource group do Container App |
+| `azureContainerAppName` | `kinkconsentmanager-api` | Não *(Opcional)* | Nome do Container App já criado |
+| `azureContainerAppsEnvironment` | `kinkconsentmanager-cae` | Não *(Opcional)* | Nome do ambiente (documentação; o update usa o app) |
+| `containerImageSource` | `dockerhub` | Não *(Opcional)* | `dockerhub` (padrão) ou `acr` |
+| `backendDockerImageRepository` | `leonecr/kinkconsentmanager-api` | Não *(Opcional)* | Repositório Docker Hub da API |
+| `azureContainerRegistryName` | `''` | Não neste corte | Deixe vazio. ACR não é usado; a API puxa do Docker Hub |
+| `dockerRegistryServiceConnection` | *(já usado no push Docker)* | Sim se o repositório for privado | Login Docker Hub padrão do estágio (mesma conexão do `Docker@2`) |
+| `dockerHubUsername` | `''` | Não *(Opcional)* | Override: usuário Docker Hub se não quiser usar a service connection |
+| `dockerHubPassword` | `''` | Não *(Opcional)* | Override: token Docker Hub. Só entra se usuário e senha estiverem preenchidos. Marque como Secret |
+| `azureContainerAppUrl` | `''` | Não *(Opcional)* | `https://<fqdn>` para smoke; vazio lê o FQDN no Azure |
 
 ### 3.5 SonarCloud, Snyk & Imagens Docker
 
@@ -201,6 +218,20 @@ Adicione ou ajuste no Variable Group `kinkconsentmanager-ci-vars` (mantenha `ena
 - `enableDockerPublish` = `true` *(publica a imagem Docker Frontend no Azure Web App for Containers)*
 - `enableBackendDockerBuildPush` = `true` *(faz build, smoke test e push da imagem Backend no Registry)*
 - `enableBackendDockerPublish` = `true` *(publica a imagem Docker Backend no Azure Web App for Containers)*
+
+### Receita G — Deploy da API no Azure Container Apps (imagem Docker Hub)
+
+O Container App precisa existir (script ou portal). CD continua opt-in e com aprovação:
+
+- `enableBackendContainerAppsDeploy` = `true`
+- `containerImageSource` = `dockerhub` *(já é default)*
+- `backendDockerImageRepository` = `leonecr/kinkconsentmanager-api`
+- `enableBackendDockerBuildPush` = `true` *(recomendado: publica a tag `$(Build.BuildId)` no Docker Hub antes do update)*
+- `dockerRegistryServiceConnection` = a mesma conexão Docker Hub já usada no push *(padrão de autenticação)*
+- `dockerHubUsername` e `dockerHubPassword` *(opcional; só se quiser sobrescrever a service connection)*
+- `azureContainerAppName`, `azureResourceGroup`, `azureServiceConnection`
+- `enableBackendPostDeploySmokeTest` = `true` *(recomendado)*
+- `azureContainerRegistryName` permanece vazio (sem ACR neste corte)
 
 ### Receita E — Se Migrar o App Service Backend de Windows para Linux no Futuro
 Altere apenas estas variáveis no `kinkconsentmanager-ci-vars`, sem precisar editar [`azure-pipelines.yml`](./azure-pipelines.yml):

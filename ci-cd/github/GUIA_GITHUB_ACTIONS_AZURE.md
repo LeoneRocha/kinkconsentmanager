@@ -117,8 +117,8 @@ Como o projeto utiliza **uma única branch (`main`)**, este passo garante que ne
 | Nome do Secret | Valor | Obrigatório |
 | -------------- | ----- | ----------- |
 | `SONAR_TOKEN` | Token gerado no SonarCloud (`My Account → Security`) | Sim (se `run_sonarcloud: true`) |
-| `DOCKER_USERNAME` | Usuário do Docker Hub / Registry | Somente se `run_docker_publish: true` |
-| `DOCKER_PASSWORD` | Access Token do Docker Hub / Registry | Somente se `run_docker_publish: true` |
+| `DOCKER_USERNAME` | Usuário do Docker Hub / Registry | Padrão de autenticação Docker Hub (push e Container Apps) |
+| `DOCKER_PASSWORD` | Access Token do Docker Hub / Registry | Padrão de autenticação Docker Hub (push e Container Apps) |
 | `SNYK_TOKEN` | Token de API do Snyk | Opcional |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Connection String do Azure Application Insights (injetada no build em `environment.prod.ts` para `AppEvents`/`AppMetrics`/`AppPageViews`) | Opcional (telemetria) |
 
@@ -132,6 +132,12 @@ O workflow possui valores padrão embutidos, mas você pode sobrescrevê-los sem
 | `AZURE_WEBAPP_URL` | `https://kinkconsentmanagerapp.azurewebsites.net` | URL exata exibida na Visão Geral do Azure (para o smoke test HTTPS pós-deploy) |
 | `DOCKER_REGISTRY` | `docker.io` | Se usar ACR (`*.azurecr.io`) ou GHCR (`ghcr.io`) |
 | `DOCKER_IMAGE` | `leonecr/kinkconsentmanager-ui` | Se publicar imagem em outro namespace/repositório |
+| `BACKEND_DOCKER_IMAGE` | `leonecr/kinkconsentmanager-api` | Imagem da API no Docker Hub (Container Apps e push backend) |
+| `ENABLE_BACKEND_CONTAINER_APPS_DEPLOY` | `false` | Liga o update do Container App na `main`, com aprovação em `production` |
+| `CONTAINER_IMAGE_SOURCE` | `dockerhub` | `dockerhub` (padrão) ou `acr` |
+| `AZURE_CONTAINERAPP_NAME` | `kinkconsentmanager-api` | Container App já criado |
+| `AZURE_CONTAINERAPP_URL` | *(vazio)* | URL para smoke `/health` |
+| `AZURE_CONTAINER_REGISTRY_NAME` | *(vazio)* | Obrigatório só se `CONTAINER_IMAGE_SOURCE=acr` |
 
 > **Dica:** Na captura de Visão Geral do Azure, confirme a URL completa em **Domínios padrão** (alguns App Services novos usam subdomínios regionais como `...-brazilsouth-01.azurewebsites.net`). Copie essa URL exata para `AZURE_WEBAPP_URL` para o smoke test e o link do Environment no GitHub apontarem para o endereço certo.
 

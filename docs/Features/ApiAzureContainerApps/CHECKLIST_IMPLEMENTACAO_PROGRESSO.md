@@ -1,0 +1,51 @@
+# Checklist de Implementação e Progresso — API no Azure Container Apps
+
+**Atualizado em:** 12/12/2026  
+**Legenda:** ⬜ Pendente · 🟨 Parcial · ✅ Concluído · 🔍 Revisar · ⏭️ Fora deste pacote
+
+## Visão geral
+
+| Onda | Tema | Status |
+|---|---|---|
+| ACA-B0 | Imagem Docker pronta para Container Apps | ✅ |
+| ACA-B1 | Scripts e modelo em `ci-cd/azure-container-apps/` | ✅ |
+| ACA-B2 | Pipelines com flag desligada | ✅ |
+| ACA-B3 | Criar recursos no Azure | ⬜ operação |
+| ACA-B4 | Secrets no Container App | ⬜ operação |
+| ACA-B5 | Smoke e ensaio no FQDN | ⬜ operação |
+| ACA-B6 | Corte de produção / desligar App Service | ⏭️ depois |
+
+## Itens
+
+| ID | Feito | Item | Status | Obs. |
+|---|---|---|---|---|
+| ACA-01 | [x] | Dockerfile: porta 8080, usuário não-root, HEALTHCHECK `/health`, `DataProtection__KeysPath` | ✅ | 12/12/2026 |
+| ACA-02 | [x] | `.dockerignore` ignora projetos de teste | ✅ | |
+| ACA-03 | [x] | `containerapp.template.yaml` (ingress 8080, probes, 1 réplica) | ✅ | Sem segredos |
+| ACA-04 | [x] | `env.containerapps.example` | ✅ | Copiar para arquivo local |
+| ACA-05 | [x] | `deploy-containerapp.sh` e `.ps1` | ✅ | Docker Hub; reutiliza tag já publicada (`BUILD_AND_PUSH=false`) |
+| ACA-06 | [x] | `update-containerapp-image.sh` para pipeline | ✅ | Login Docker Hub pela service connection; user/senha opcional |
+| ACA-07 | [x] | Azure DevOps: `enableBackendContainerAppsDeploy` default `false` + estágio | ✅ | Não cria recursos |
+| ACA-08 | [x] | GitHub Actions + espelho `.github/workflows` | ✅ | Flag `ENABLE_BACKEND_CONTAINER_APPS_DEPLOY` |
+| ACA-09 | [x] | GitLab CI job equivalente | ✅ | Pipeline GitLab continua `PIPELINE_ENABLED=false` |
+| ACA-10 | [x] | Guias `ci-cd/README.md` e Variable Group | ✅ | |
+| ACA-11 | [x] | Documentos levantamento, plano, passo a passo, este checklist | ✅ | |
+| ACA-12 | [ ] | `az login` e escolher assinatura/RG/região | ⬜ | Operação |
+| ACA-13 | [ ] | Criar Log Analytics + ambiente `kinkconsentmanager-cae` | ⬜ | Script ou portal |
+| ACA-14 | [ ] | Publicar `leonecr/kinkconsentmanager-api` no Docker Hub | ⬜ | `docker push` ou pipeline `enableBackendDockerBuildPush` |
+| ACA-15 | [ ] | Criar Container App `kinkconsentmanager-api` com imagem Docker Hub | ⬜ | min=1 max=1 |
+| ACA-16 | [ ] | Pull Docker Hub configurado no Container App | ⬜ | Credenciais só se o repo for privado |
+| ACA-17 | [ ] | Copiar secrets/env do App Service (sem Git) | ⬜ | Inclui `KcmCrypto`, JWT, DB, OIDC |
+| ACA-18 | [ ] | Probes `/health` e `/ready` | ⬜ | Portal ou já no create CLI |
+| ACA-19 | [ ] | `GET https://<fqdn>/health` OK | ⬜ | |
+| ACA-20 | [ ] | Ensaio login + checklist + share no FQDN | ⬜ | Site ainda no App Service |
+| ACA-21 | [ ] | Cadastrar flags CI e testar estágio (opcional) | ⬜ | Só com aprovação |
+| ACA-22 | [ ] | Corte `apiBaseUrl` / DNS / desligar App Service | ⏭️ | Pedido explícito + preferir Cloudflare |
+
+## Decisões rápidas
+
+- Frontend: Static Web Apps — **não migrar**.
+- App Service da API: **manter** até ACA-22.
+- Réplicas: **1** neste corte.
+- CD: **desligado** até flag `true`.
+- Imagem: **Docker Hub** `leonecr/kinkconsentmanager-api` (já publicado pelo projeto). Sem ACR neste corte.

@@ -1,6 +1,8 @@
 **/bin/
 **/obj/
 **/TestResults/
+**/*Tests/
+**/*Tests.csproj
 **/.vs/
 **/.idea/
 **/node_modules/

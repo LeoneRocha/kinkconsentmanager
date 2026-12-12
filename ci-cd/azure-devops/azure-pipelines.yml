@@ -161,6 +161,26 @@ variables:
     value: 'false'
   - name: enableBackendPostDeploySmokeTest
     value: 'false'
+  - name: enableBackendContainerAppsDeploy
+    value: 'false'
+  - name: azureResourceGroup
+    value: 'kinkconsentmanagerrg'
+  - name: azureContainerAppName
+    value: 'kinkconsentmanager-api'
+  - name: azureContainerAppsEnvironment
+    value: 'kinkconsentmanager-cae'
+  - name: azureContainerRegistryName
+    value: ''
+  - name: containerImageSource
+    value: 'dockerhub'
+  - name: dockerRegistryServiceConnection
+    value: ''
+  - name: dockerHubUsername
+    value: ''
+  - name: dockerHubPassword
+    value: ''
+  - name: azureContainerAppUrl
+    value: ''
   - name: requireCdApproval
     value: 'true'
   - group: kinkconsentmanager-ci-vars
@@ -584,18 +604,24 @@ stages:
                 NORMALIZED_BACKEND_DOCKER_BUILD_PUSH=$(echo "$(enableBackendDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
                 NORMALIZED_BACKEND_DOCKER_PUBLISH=$(echo "$(enableBackendDockerPublish)" | tr '[:upper:]' '[:lower:]')
                 NORMALIZED_BACKEND_AZURE=$(echo "$(enableBackendAzureDeploy)" | tr '[:upper:]' '[:lower:]')
+                NORMALIZED_BACKEND_ACA=$(echo "$(enableBackendContainerAppsDeploy)" | tr '[:upper:]' '[:lower:]')
                 echo "dotnetVersion=$(dotnetVersion)"
                 echo "sonarBranchName=$(sonarBranchName)"
                 echo "enableSnykScan=$(enableSnykScan)"
                 echo "enableBackendDockerBuildPush=$NORMALIZED_BACKEND_DOCKER_BUILD_PUSH"
                 echo "enableBackendDockerPublish=$NORMALIZED_BACKEND_DOCKER_PUBLISH"
                 echo "enableBackendAzureDeploy=$NORMALIZED_BACKEND_AZURE"
+                echo "enableBackendContainerAppsDeploy=$NORMALIZED_BACKEND_ACA"
                 echo "azureBackendWebAppName=$(azureBackendWebAppName)"
                 echo "azureBackendWebAppType=$(azureBackendWebAppType)"
                 echo "azureBackendWebAppUrl=$(azureBackendWebAppUrl)"
+                echo "azureContainerAppName=$(azureContainerAppName)"
+                echo "azureContainerRegistryName=$(azureContainerRegistryName)"
+                echo "containerImageSource=$(containerImageSource)"
                 echo "##vso[task.setvariable variable=enableBackendDockerBuildPush;isOutput=true]$NORMALIZED_BACKEND_DOCKER_BUILD_PUSH"
                 echo "##vso[task.setvariable variable=enableBackendDockerPublish;isOutput=true]$NORMALIZED_BACKEND_DOCKER_PUBLISH"
                 echo "##vso[task.setvariable variable=enableBackendAzureDeploy;isOutput=true]$NORMALIZED_BACKEND_AZURE"
+                echo "##vso[task.setvariable variable=enableBackendContainerAppsDeploy;isOutput=true]$NORMALIZED_BACKEND_ACA"
 
   # ============================================================================
   # ESTÁGIO 2A — CD Frontend: Build, Smoke Test e Push da Imagem Docker (sem aprovação)
@@ -732,6 +758,7 @@ stages:
           eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableFrontendAzureDeploy'], 'true'),
           eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableFrontendStaticWebAppDeploy'], 'true'),
           eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendAzureDeploy'], 'true'),
+          eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendContainerAppsDeploy'], 'true'),
           eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.enableDockerPublish'], 'true'),
           eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerPublish'], 'true')
         )
@@ -1124,3 +1151,91 @@ stages:
                 URL="${AZURE_BACKEND_WEBAPP_URL:-$(azureBackendWebAppUrl)}"
                 echo "Verificando disponibilidade em $URL/health ..."
                 curl -fsS --retry 5 --retry-delay 10 "$URL/health"
+
+  # ============================================================================
+  # ESTÁGIO 3G — CD Backend: Deploy no Azure Container Apps (enableBackendContainerAppsDeploy)
+  # Não cria o Container App. Criação: docs/Features/ApiAzureContainerApps/
+  # ============================================================================
+  - stage: CD_Deploy_Azure_ContainerApps_Backend
+    displayName: 'CD Backend — Deploy Azure Container Apps'
+    dependsOn:
+      - CI_Build_Quality
+      - CD_Approval_Production
+      - CD_Docker_Image_Backend
+    condition: |
+      and(
+        eq(dependencies.CI_Build_Quality.result, 'Succeeded'),
+        or(
+          eq(dependencies.CD_Approval_Production.result, 'Succeeded'),
+          and(
+            eq(dependencies.CD_Approval_Production.result, 'Skipped'),
+            eq(dependencies.CI_Build_Quality.outputs['BuildAndTestFrontend.ResolveCdFlags.requireCdApproval'], 'false')
+          )
+        ),
+        or(
+          eq(dependencies.CD_Docker_Image_Backend.result, 'Succeeded'),
+          and(
+            eq(dependencies.CD_Docker_Image_Backend.result, 'Skipped'),
+            ne(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendDockerBuildPush'], 'true')
+          )
+        ),
+        eq(dependencies.CI_Build_Quality.outputs['BuildAndTestBackend.ResolveBackendCdFlags.enableBackendContainerAppsDeploy'], 'true'),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main')
+      )
+    pool:
+      vmImage: 'ubuntu-latest'
+    jobs:
+      - job: DeployAzureContainerAppsBackend
+        displayName: 'Atualizar Container App ($(azureContainerAppName)) com imagem Docker Hub/ACR'
+        steps:
+          - checkout: self
+            clean: true
+
+          - task: Docker@2
+            displayName: 'Login Docker Hub via service connection'
+            condition: and(succeeded(), ne(lower(variables['containerImageSource']), 'acr'), ne(variables['dockerRegistryServiceConnection'], ''), or(eq(variables['dockerHubUsername'], ''), eq(variables['dockerHubPassword'], '')))
+            inputs:
+              command: 'login'
+              containerRegistry: '$(dockerRegistryServiceConnection)'
+
+          - task: AzureCLI@2
+            displayName: 'containerapp update (Docker Hub por padrão; ACR se containerImageSource=acr)'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                set -euo pipefail
+                az extension add --name containerapp --upgrade --only-show-errors >/dev/null
+                SOURCE=$(echo "$(containerImageSource)" | tr '[:upper:]' '[:lower:]')
+                IMAGE_TAG="$(Build.BuildId)"
+                BUILD_PUSH=$(echo "$(enableBackendDockerBuildPush)" | tr '[:upper:]' '[:lower:]')
+                if [ "$SOURCE" = "acr" ]; then
+                  if [ -z "$(azureContainerRegistryName)" ]; then
+                    echo "azureContainerRegistryName é obrigatório quando containerImageSource=acr" >&2
+                    exit 1
+                  fi
+                  az acr build \
+                    --registry "$(azureContainerRegistryName)" \
+                    --image "kinkconsentmanager-api:${IMAGE_TAG}" \
+                    --image "kinkconsentmanager-api:latest" \
+                    --file "$(backendDir)/APIs/KinkConsentManager.API/Dockerfile" \
+                    "$(backendDir)"
+                  LOGIN_SERVER=$(az acr show --name "$(azureContainerRegistryName)" --query loginServer -o tsv)
+                  IMAGE_REF="${LOGIN_SERVER}/kinkconsentmanager-api:${IMAGE_TAG}"
+                else
+                  if [ "$BUILD_PUSH" = "true" ]; then
+                    IMAGE_REF="$(backendDockerImageRepository):${IMAGE_TAG}"
+                  else
+                    IMAGE_REF="$(backendDockerImageRepository):latest"
+                  fi
+                fi
+                export AZURE_RESOURCE_GROUP="$(azureResourceGroup)"
+                export AZURE_CONTAINERAPP_NAME="$(azureContainerAppName)"
+                export CONTAINER_IMAGE="${IMAGE_REF}"
+                export AZURE_CONTAINERAPP_URL="$(azureContainerAppUrl)"
+                export ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST="$(enableBackendPostDeploySmokeTest)"
+                export DOCKERHUB_USERNAME="$(dockerHubUsername)"
+                export DOCKERHUB_PASSWORD="$(dockerHubPassword)"
+                bash "$(Build.SourcesDirectory)/ci-cd/azure-container-apps/update-containerapp-image.sh"
+

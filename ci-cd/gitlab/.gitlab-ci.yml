@@ -31,8 +31,14 @@ variables:
   ENABLE_BACKEND_DOCKER_PUBLISH: "false"
   ENABLE_FRONTEND_AZURE_DEPLOY: "false"
   ENABLE_BACKEND_AZURE_DEPLOY: "false"
+  ENABLE_BACKEND_CONTAINER_APPS_DEPLOY: "false"
   ENABLE_FRONTEND_POST_DEPLOY_SMOKE_TEST: "false"
   ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST: "false"
+  AZURE_CONTAINERAPP_NAME: "kinkconsentmanager-api"
+  AZURE_CONTAINERAPPS_ENVIRONMENT: "kinkconsentmanager-cae"
+  AZURE_CONTAINER_REGISTRY_NAME: ""
+  CONTAINER_IMAGE_SOURCE: "dockerhub"
+  AZURE_CONTAINERAPP_URL: ""
   REQUIRE_CD_APPROVAL: "true"
   FRONTEND_DIR: "frontend"
   DIST_BROWSER_DIR: "frontend/dist/kinkconsentmanager/browser"
@@ -316,10 +322,10 @@ cd_approval_production:
     - job: ci_snyk_scan_backend
       optional: true
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main" && $REQUIRE_CD_APPROVAL != "false" && ($ENABLE_FRONTEND_AZURE_DEPLOY == "true" || $ENABLE_BACKEND_AZURE_DEPLOY == "true" || $ENABLE_DOCKER_PUBLISH == "true" || $ENABLE_BACKEND_DOCKER_PUBLISH == "true")'
+    - if: '$CI_COMMIT_BRANCH == "main" && $REQUIRE_CD_APPROVAL != "false" && ($ENABLE_FRONTEND_AZURE_DEPLOY == "true" || $ENABLE_BACKEND_AZURE_DEPLOY == "true" || $ENABLE_DOCKER_PUBLISH == "true" || $ENABLE_BACKEND_DOCKER_PUBLISH == "true" || $ENABLE_BACKEND_CONTAINER_APPS_DEPLOY == "true")'
       when: manual
       allow_failure: false
-    - if: '$CI_COMMIT_BRANCH == "main" && $REQUIRE_CD_APPROVAL == "false" && ($ENABLE_FRONTEND_AZURE_DEPLOY == "true" || $ENABLE_BACKEND_AZURE_DEPLOY == "true" || $ENABLE_DOCKER_PUBLISH == "true" || $ENABLE_BACKEND_DOCKER_PUBLISH == "true")'
+    - if: '$CI_COMMIT_BRANCH == "main" && $REQUIRE_CD_APPROVAL == "false" && ($ENABLE_FRONTEND_AZURE_DEPLOY == "true" || $ENABLE_BACKEND_AZURE_DEPLOY == "true" || $ENABLE_DOCKER_PUBLISH == "true" || $ENABLE_BACKEND_DOCKER_PUBLISH == "true" || $ENABLE_BACKEND_CONTAINER_APPS_DEPLOY == "true")'
       when: on_success
     - when: never
   script:
@@ -458,4 +464,54 @@ cd_deploy_azure_docker_backend:
       if [ "$ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST" = "true" ]; then
         curl -fsS --retry 5 --retry-delay 10 "${AZURE_BACKEND_WEBAPP_URL}/health" || true
       fi
+    - az logout
+
+# ==============================================================================
+# ESTÁGIO 5E — CD Backend: Deploy no Azure Container Apps
+# ==============================================================================
+cd_deploy_azure_containerapps_backend:
+  stage: deploy_azure
+  image: mcr.microsoft.com/azure-cli:latest
+  needs:
+    - job: ci_backend_build_and_test
+    - job: cd_approval_production
+    - job: cd_backend_docker_build_push
+      optional: true
+  environment:
+    name: production
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" && $ENABLE_BACKEND_CONTAINER_APPS_DEPLOY == "true"'
+      when: on_success
+    - when: never
+  script:
+    - apk add --no-cache bash curl python3
+    - az login --service-principal -u "$AZURE_CLIENT_ID" -p "$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID"
+    - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+    - |
+      set -euo pipefail
+      az extension add --name containerapp --upgrade --only-show-errors >/dev/null
+      SOURCE=$(echo "${CONTAINER_IMAGE_SOURCE:-dockerhub}" | tr '[:upper:]' '[:lower:]')
+      if [ "$SOURCE" = "acr" ]; then
+        if [ -z "${AZURE_CONTAINER_REGISTRY_NAME}" ]; then
+          echo "AZURE_CONTAINER_REGISTRY_NAME é obrigatório quando CONTAINER_IMAGE_SOURCE=acr" >&2
+          exit 1
+        fi
+        az acr build \
+          --registry "${AZURE_CONTAINER_REGISTRY_NAME}" \
+          --image "kinkconsentmanager-api:${CI_COMMIT_SHORT_SHA}" \
+          --image "kinkconsentmanager-api:latest" \
+          --file "${BACKEND_DIR}/APIs/KinkConsentManager.API/Dockerfile" \
+          "${BACKEND_DIR}"
+        LOGIN_SERVER=$(az acr show --name "${AZURE_CONTAINER_REGISTRY_NAME}" --query loginServer -o tsv)
+        export CONTAINER_IMAGE="${LOGIN_SERVER}/kinkconsentmanager-api:${CI_COMMIT_SHORT_SHA}"
+      else
+        if [ "$ENABLE_BACKEND_DOCKER_BUILD_PUSH" = "true" ]; then
+          export CONTAINER_IMAGE="${BACKEND_DOCKER_IMAGE}:${CI_COMMIT_SHORT_SHA}"
+        else
+          export CONTAINER_IMAGE="${BACKEND_DOCKER_IMAGE}:latest"
+        fi
+        export DOCKERHUB_USERNAME="${DOCKER_USERNAME:-}"
+        export DOCKERHUB_PASSWORD="${DOCKER_PASSWORD:-}"
+      fi
+      bash ci-cd/azure-container-apps/update-containerapp-image.sh
     - az logout

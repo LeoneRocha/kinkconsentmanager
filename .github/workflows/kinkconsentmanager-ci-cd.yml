@@ -444,7 +444,7 @@ jobs:
     needs:
       - ci_build_quality
       - ci_backend_build_test
-    if: ${{ github.ref == 'refs/heads/main' && vars.REQUIRE_CD_APPROVAL != 'false' && (vars.ENABLE_FRONTEND_AZURE_DEPLOY == 'true' || vars.ENABLE_BACKEND_AZURE_DEPLOY == 'true' || vars.ENABLE_DOCKER_PUBLISH == 'true' || vars.ENABLE_BACKEND_DOCKER_PUBLISH == 'true') }}
+    if: ${{ github.ref == 'refs/heads/main' && vars.REQUIRE_CD_APPROVAL != 'false' && (vars.ENABLE_FRONTEND_AZURE_DEPLOY == 'true' || vars.ENABLE_BACKEND_AZURE_DEPLOY == 'true' || vars.ENABLE_DOCKER_PUBLISH == 'true' || vars.ENABLE_BACKEND_DOCKER_PUBLISH == 'true' || vars.ENABLE_BACKEND_CONTAINER_APPS_DEPLOY == 'true') }}
     runs-on: ubuntu-latest
     # Environment `production` no GitHub Settings -> Environments:
     # - Habilitar "Required reviewers" (apenas 1 aprovação libera todos os deploys Azure habilitados)
@@ -661,6 +661,85 @@ jobs:
         run: |
           URL="${{ vars.AZURE_BACKEND_WEBAPP_URL || 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net' }}"
           curl -fsS --retry 5 --retry-delay 10 "$URL/health"
+
+      - name: Encerrar sessão Azure CLI
+        if: always()
+        run: az logout || true
+
+  # ============================================================================
+  # ESTÁGIO 3G — CD Backend: Deploy no Azure Container Apps
+  # ============================================================================
+  cd_deploy_azure_containerapps_backend:
+    name: 'CD Backend — Deploy Azure Container Apps'
+    needs:
+      - ci_backend_build_test
+      - cd_approval_production
+      - cd_backend_docker_image
+    if: ${{ always() && !cancelled() && needs.ci_backend_build_test.result == 'success' && (needs.cd_approval_production.result == 'success' || (needs.cd_approval_production.result == 'skipped' && vars.REQUIRE_CD_APPROVAL == 'false')) && (needs.cd_backend_docker_image.result == 'success' || (needs.cd_backend_docker_image.result == 'skipped' && vars.ENABLE_BACKEND_DOCKER_BUILD_PUSH != 'true')) && github.ref == 'refs/heads/main' && vars.ENABLE_BACKEND_CONTAINER_APPS_DEPLOY == 'true' }}
+    runs-on: ubuntu-latest
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Autenticar no Azure via OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Login no Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+          DOCKER_REGISTRY: ${{ vars.DOCKER_REGISTRY || 'docker.io' }}
+        run: |
+          set -euo pipefail
+          if [ -n "${DOCKERHUB_USERNAME}" ] && [ -n "${DOCKERHUB_PASSWORD}" ]; then
+            echo "${DOCKERHUB_PASSWORD}" | docker login "${DOCKER_REGISTRY}" -u "${DOCKERHUB_USERNAME}" --password-stdin
+          fi
+
+      - name: Update do Container App (Docker Hub por padrão)
+        env:
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP || 'kinkconsentmanagerrg' }}
+          AZURE_CONTAINERAPP_NAME: ${{ vars.AZURE_CONTAINERAPP_NAME || 'kinkconsentmanager-api' }}
+          AZURE_CONTAINER_REGISTRY_NAME: ${{ vars.AZURE_CONTAINER_REGISTRY_NAME }}
+          CONTAINER_IMAGE_SOURCE: ${{ vars.CONTAINER_IMAGE_SOURCE || 'dockerhub' }}
+          BACKEND_DOCKER_IMAGE: ${{ vars.BACKEND_DOCKER_IMAGE || 'leonecr/kinkconsentmanager-api' }}
+          AZURE_CONTAINERAPP_URL: ${{ vars.AZURE_CONTAINERAPP_URL }}
+          ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST: ${{ vars.ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST || 'false' }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          DOCKERHUB_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+        run: |
+          set -euo pipefail
+          az extension add --name containerapp --upgrade --only-show-errors >/dev/null
+          SOURCE=$(echo "${CONTAINER_IMAGE_SOURCE}" | tr '[:upper:]' '[:lower:]')
+          if [ "$SOURCE" = "acr" ]; then
+            if [ -z "${AZURE_CONTAINER_REGISTRY_NAME}" ]; then
+              echo "AZURE_CONTAINER_REGISTRY_NAME é obrigatório quando CONTAINER_IMAGE_SOURCE=acr" >&2
+              exit 1
+            fi
+            az acr build \
+              --registry "${AZURE_CONTAINER_REGISTRY_NAME}" \
+              --image "kinkconsentmanager-api:${GITHUB_SHA}" \
+              --image "kinkconsentmanager-api:latest" \
+              --file backend/APIs/KinkConsentManager.API/Dockerfile \
+              backend
+            LOGIN_SERVER=$(az acr show --name "${AZURE_CONTAINER_REGISTRY_NAME}" --query loginServer -o tsv)
+            export CONTAINER_IMAGE="${LOGIN_SERVER}/kinkconsentmanager-api:${GITHUB_SHA}"
+          else
+            if [ "${{ vars.ENABLE_BACKEND_DOCKER_BUILD_PUSH }}" = "true" ]; then
+              export CONTAINER_IMAGE="${BACKEND_DOCKER_IMAGE}:${GITHUB_SHA}"
+            else
+              export CONTAINER_IMAGE="${BACKEND_DOCKER_IMAGE}:latest"
+            fi
+          fi
+          bash ci-cd/azure-container-apps/update-containerapp-image.sh
 
       - name: Encerrar sessão Azure CLI
         if: always()

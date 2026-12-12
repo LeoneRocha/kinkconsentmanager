@@ -18,6 +18,7 @@ Esta pasta centraliza os pipelines e scripts de **Integração Contínua (CI)** 
 | [`github/kinkconsentmanager-ci-cd.yml`](./github/kinkconsentmanager-ci-cd.yml) | GitHub Actions (`ci_build_quality` + `ci_backend_build_test` -> `cd_docker_image` / `cd_backend_docker_image` / `cd_deploy_azure`) | **CI automático comentado (`workflow_dispatch`); Docker Frontend/Backend `false`** |
 | [`gitlab/.gitlab-ci.yml`](./gitlab/.gitlab-ci.yml) | GitLab CI/CD (Frontend + Backend .NET 10 + Cobertura + Sonar + Docker Frontend/Backend desativados + Azure manual) | **Desativado** (`PIPELINE_ENABLED: "false"`) |
 | [`scripts/ci-build-test.sh`](./scripts/ci-build-test.sh) | Script Bash portável para Frontend e Backend (`RUN_BACKEND_DOCKER=false` por padrão) | Sob demanda |
+| [`azure-container-apps/`](./azure-container-apps/) | Scripts, YAML e exemplo de env para publicar a API no Azure Container Apps | Criação manual; CD do pipeline **false** por padrão |
 
 ---
 
@@ -37,6 +38,7 @@ Baseado no App Service provisionado e nos arquivos de container em [`frontend/`]
 | **Runtime & Solution Backend** | `.NET 10` (`net10.0`, SDK `10.0.x`), [`KinkConsentManager.sln`](../backend/KinkConsentManager.sln) (4 projetos: `API`, `API.Tests`, `Core`, `Core.Tests`) |
 | **Modo 1 — Publicação Tradicional Backend (ZIP)** | `dotnet publish ... /p:UseAppHost=false` gerando `kinkconsentmanager-api*.zip` com `KinkConsentManager.API.dll`, `web.config` e `appsettings.json` na raiz do ZIP para Azure Web App `kinkconsentmanagerappapi` (`Windows`, `F1 Free`, `Brazil South`, `.NET 10 (LTS)`, Application Insights `kinkconsentmanagerappapi`, URL `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net` — CD desativado por padrão) |
 | **Modo 2 — Imagem Docker (Backend)** | `leonecr/kinkconsentmanager-api` (ASP.NET Core 10 na porta `8080`, healthcheck `/health`, Compose [`docker-compose.prod.yml`](../backend/APIs/KinkConsentManager.API/docker-compose.prod.yml) — **CD desativado por padrão**) |
+| **Modo 3 — Azure Container Apps (Backend)** | App `kinkconsentmanager-api`, ambiente `kinkconsentmanager-cae`, imagem **Docker Hub** `leonecr/kinkconsentmanager-api` (já publicada pelo projeto; sem ACR neste corte), 1 réplica, probes `/health` e `/ready`. Frontend **permanece** no Static Web Apps. Passo a passo: [`docs/Features/ApiAzureContainerApps/PASSO_A_PASSO_CRIAR_PLANO_E_SERVICO_AZURE.md`](../docs/Features/ApiAzureContainerApps/PASSO_A_PASSO_CRIAR_PLANO_E_SERVICO_AZURE.md). Flag `enableBackendContainerAppsDeploy` / `ENABLE_BACKEND_CONTAINER_APPS_DEPLOY` = `false` |
 | **Projeto SonarCloud** | `sonar.projectKey=lionscorp_kinkconsentmanager-ui` · `sonar.organization=lionscorp` ([`sonar-project.properties`](../frontend/sonar-project.properties)) |
 
 ---
@@ -94,7 +96,7 @@ Nenhum GUID de assinatura, Client ID, Tenant ID ou token foi fixado nos arquivos
   - `sonarCloudServiceConnection` (nome da Service Connection do SonarCloud)
   - `sonarOrganization` (`lionscorp`)
   - `snykServiceConnection` (opcional, se `enableSnykScan=true`)
-  - `dockerRegistryServiceConnection` (Service Connection Docker Hub / ACR)
+  - `dockerRegistryServiceConnection` (Service Connection Docker Hub; padrão de login Docker Hub, inclusive no Container Apps)
   - `dockerImageRepository` (`leonecr/kinkconsentmanager-ui`)
   - `backendDockerImageRepository` (`leonecr/kinkconsentmanager-api` — usado apenas se `enableBackendDockerPublish=true`)
   - `azureServiceConnection` (Azure Resource Manager Service Connection com acesso ao RG `kinkconsentmanagerrg`)
@@ -112,18 +114,30 @@ Nenhum GUID de assinatura, Client ID, Tenant ID ou token foi fixado nos arquivos
     - `azureBackendStartupCommand` (default `''` em Windows; ex. `dotnet KinkConsentManager.API.dll` em Linux)
     - `azureBackendDeploymentMethod` (default `auto`)
     - `azureBackendWebAppUrl` (default `https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.brazilsouth-01.azurewebsites.net`)
+  - **Container Apps Backend** *(CD desligado por padrão)*:
+    - `enableBackendContainerAppsDeploy` (default `false`)
+    - `azureResourceGroup` (default `kinkconsentmanagerrg`)
+    - `azureContainerAppName` (default `kinkconsentmanager-api`)
+    - `azureContainerAppsEnvironment` (default `kinkconsentmanager-cae`)
+    - `containerImageSource` (default `dockerhub`; use `acr` só quando for puxar do ACR)
+    - `backendDockerImageRepository` (default `leonecr/kinkconsentmanager-api`)
+    - `azureContainerRegistryName` (obrigatório só se `containerImageSource=acr`)
+    - `dockerRegistryServiceConnection` (padrão: autenticação Docker Hub do pipeline)
+    - `dockerHubUsername` / `dockerHubPassword` (opcional; override da service connection)
+    - `azureContainerAppUrl` (opcional; smoke `/health`)
   - `AZURE_WEBAPP_URL` e `AZURE_BACKEND_WEBAPP_URL` *(opcionais — precedência no script de smoke test sobre `azureWebAppUrl`/`azureBackendWebAppUrl`)*
 
 ### GitHub Actions (`kinkconsentmanager-ci-cd.yml`)
 - **Repository / Environment (`production`) Secrets:**
   - `SONAR_TOKEN`
   - `SNYK_TOKEN` *(opcional)*
-  - `DOCKER_USERNAME` e `DOCKER_PASSWORD` *(quando `run_docker_publish=true` ou `run_backend_docker_publish=true`)*
+  - `DOCKER_USERNAME` e `DOCKER_PASSWORD` *(padrão de autenticação Docker Hub no GitHub; o mesmo par usado no push e no Container Apps)*
   - `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` *(OIDC Federated Credentials no Azure AD / Entra ID para o Environment `production`)*
 - **Repository / Environment Variables (`vars`):**
   - `AZURE_WEBAPP_NAME` (padrão `kinkconsentmanagerapp`) e `AZURE_BACKEND_WEBAPP_NAME` (padrão `kinkconsentmanagerappapi`)
   - `AZURE_WEBAPP_URL` e `AZURE_BACKEND_WEBAPP_URL` (URLs completas `https://...azurewebsites.net`)
   - `DOCKER_REGISTRY` (padrão `docker.io`), `DOCKER_IMAGE` (padrão `leonecr/kinkconsentmanager-ui`) e `BACKEND_DOCKER_IMAGE` (padrão `leonecr/kinkconsentmanager-api`)
+  - `ENABLE_BACKEND_CONTAINER_APPS_DEPLOY` (padrão `false`), `CONTAINER_IMAGE_SOURCE` (padrão `dockerhub`), `BACKEND_DOCKER_IMAGE` (padrão `leonecr/kinkconsentmanager-api`), `AZURE_CONTAINER_REGISTRY_NAME` (só se `CONTAINER_IMAGE_SOURCE=acr`), `AZURE_CONTAINERAPP_NAME`, `AZURE_CONTAINERAPP_URL`, `AZURE_RESOURCE_GROUP`
 
 ### Geração Manual do Pacote `.zip` Tradicional do Backend (PowerShell)
 ```powershell

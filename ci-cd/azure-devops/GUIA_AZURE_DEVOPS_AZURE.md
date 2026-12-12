@@ -172,9 +172,10 @@ O repositório já possui [`frontend/sonar-project.properties`](../frontend/sona
 5. Cole o token em **SonarCloud Token**, nomeie a conexão (ex.: `sonarcloud-lionscorp`) e clique em **Verify and save**.
 
 ### 4.3 Docker Registry (`dockerRegistryServiceConnection`) — *Opcional*
-Necessária apenas quando você quiser rodar com `enableDockerPublish: true`:
+Usada no `Docker@2` (`push`) e, por padrão, no deploy do Container Apps (login Docker Hub):
 1. Clique em **New service connection → Docker Registry**.
-2. Escolha **Docker Hub** (ou **Azure Container Registry** / outro registry), informe usuário/token e salve com o nome desejado (ex.: `dockerhub-leonecr`).
+2. Escolha **Docker Hub**, informe usuário/token e salve com o nome desejado (ex.: `dockerhub-leonecr`).
+3. `dockerHubUsername` / `dockerHubPassword` ficam opcionais, só como override.
 
 ### 4.4 Snyk (`snykServiceConnection`) — *Opcional*
 Necessária apenas quando você quiser rodar com `enableSnykScan: true`:
@@ -199,7 +200,7 @@ O arquivo [`azure-pipelines.yml`](./azure-pipelines.yml) referencia explicitamen
 | Service Connection | `azureServiceConnection` | Sim (se usar Deploy Azure) | `azure-kinkconsentmanager-oidc` *(ou nome exato da sua conexão no Passo 4.1)* | Não | Conexão Azure Resource Manager (OIDC) para `AzureWebApp@1` (Frontend e Backend) |
 | Service Connection | `sonarCloudServiceConnection` | **Sim** | `SonarCloud` *(ou nome exato da sua conexão no Passo 4.2)* | Não | Mantenha cadastrada mesmo com Sonar em `false`, para validação inicial do YAML |
 | Service Connection | `snykServiceConnection` | **Sim** | `Snyk` *(ou nome exato da sua conexão no Passo 4.4)* | Não | Mantenha cadastrada mesmo com Snyk em `false`, para validação inicial do YAML |
-| Service Connection | `dockerRegistryServiceConnection` | Não *(só se publicar Docker)* | `Docker HUB` *(ou nome exato da sua conexão no Passo 4.3)* | Não | Conexão com Docker Hub / ACR para `Docker@2` (`push`) |
+| Service Connection | `dockerRegistryServiceConnection` | Não *(só se publicar Docker ou puxar Hub privado no Container Apps)* | `Docker HUB` *(ou nome exato da sua conexão no Passo 4.3)* | Não | Conexão Docker Hub padrão para `Docker@2` (`login` / `push`) e autenticação do Container Apps |
 | Controle (Parâmetro) | `nodeVersion` | Não *(Opcional)* | `24.x` | Não | Versão do Node.js no Frontend (se cadastrada, prevalece sobre o parâmetro) |
 | Controle (Parâmetro) | `dotnetVersion` | Não *(Opcional)* | `10.0.x` | Não | Versão do .NET SDK no Backend (se cadastrada, prevalece sobre o parâmetro) |
 | Controle (Parâmetro) | `useLegacyPeerDeps` | Não *(Opcional)* | `true` | Não | `true` = `npm ci --legacy-peer-deps`; `false` = `npm ci` estrito (se cadastrada, prevalece) |

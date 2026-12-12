@@ -1,0 +1,67 @@
+# Modelo declarativo do Container App da API (sem segredos).
+# Imagem padrão: Docker Hub. Para ACR, troque image/registries.
+#
+#   az containerapp create --yaml ci-cd/azure-container-apps/containerapp.template.yaml
+# Ou: ci-cd/azure-container-apps/deploy-containerapp.sh|.ps1
+#
+# Docker Hub privado: autentique com a service connection do pipeline, ou preencha
+# username/passwordSecretRef só como override.
+
+name: kinkconsentmanager-api
+location: brazilsouth
+resourceGroup: kinkconsentmanagerrg
+type: Microsoft.App/containerApps
+properties:
+  managedEnvironmentId: /subscriptions/<SUBSCRIPTION_ID>/resourceGroups/kinkconsentmanagerrg/providers/Microsoft.App/managedEnvironments/kinkconsentmanager-cae
+  configuration:
+    activeRevisionsMode: Single
+    ingress:
+      external: true
+      allowInsecure: false
+      targetPort: 8080
+      transport: http
+      traffic:
+        - latestRevision: true
+          weight: 100
+    registries:
+      - server: docker.io
+        # username: <DOCKERHUB_USERNAME>
+        # passwordSecretRef: dockerhub-password
+  template:
+    containers:
+      - name: api
+        image: leonecr/kinkconsentmanager-api:latest
+        resources:
+          cpu: 0.5
+          memory: 1Gi
+        probes:
+          - type: Liveness
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          - type: Readiness
+            httpGet:
+              path: /ready
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+        env:
+          - name: ASPNETCORE_ENVIRONMENT
+            value: Production
+          - name: ASPNETCORE_URLS
+            value: http://+:8080
+          - name: DataProtection__KeysPath
+            value: /app/data-protection-keys
+          - name: DatabaseProvider
+            value: PostgreSQL
+          - name: Database__SkipInitialization
+            value: "true"
+    scale:
+      minReplicas: 1
+      maxReplicas: 1
