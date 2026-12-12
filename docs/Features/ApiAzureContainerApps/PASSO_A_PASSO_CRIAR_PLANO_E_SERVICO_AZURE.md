@@ -10,7 +10,8 @@
 Guia técnico: [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md).  
 Variáveis da API: [GUIA_VARIAVEIS_APP_SERVICE.md](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).  
 Flags da pipeline: [GUIA_VARIABLE_GROUP_CI_VARS.md](../../../ci-cd/azure-devops/GUIA_VARIABLE_GROUP_CI_VARS.md).  
-Logs em arquivo, volume e retenção de 3 dias: [LOGS_SERILOG_VOLUME_E_RETENCAO.md](./LOGS_SERILOG_VOLUME_E_RETENCAO.md).
+Logs em arquivo, volume e retenção de 3 dias: [LOGS_SERILOG_VOLUME_E_RETENCAO.md](./LOGS_SERILOG_VOLUME_E_RETENCAO.md).  
+Restringir a API à Cloudflare e fechar o FQDN `azurecontainerapps.io`: [RESTRINGIR_API_CLOUDFLARE_E_DOMINIO.md](./RESTRINGIR_API_CLOUDFLARE_E_DOMINIO.md).
 
 ---
 

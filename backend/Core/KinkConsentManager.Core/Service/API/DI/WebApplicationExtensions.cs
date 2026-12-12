@@ -3,8 +3,11 @@ using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using SmartCoreHub.Core.SDK.Infrastructure.Middleware;
 using SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations;
+using SmartCoreHub.Core.SDK.Service.API.DI.Cors.Extensions;
+using SmartCoreHub.Core.SDK.Service.API.DI.Documentation.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Documentation.Options;
 using SmartCoreHub.Core.SDK.Service.API.DI.Health.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Hosting.Extensions;
@@ -35,7 +38,18 @@ public static class WebApplicationExtensions
 
         var docs = app.Services.GetService<OpenApiDocumentationOptions>()
             ?? KinkConsentManagerDocumentationOptions.Branding.CreateDocumentation(app.Configuration);
-        app.UseSdkCorsAndDocumentation(docs, KinkConsentManagerDocumentationOptions.Branding.CreateCors());
+
+        // CORS permanece em todos os ambientes. Swagger, OpenAPI e as UIs só entram fora de Production,
+        // para a superfície de rotas não ficar exposta a varredura de bot.
+        CorsExtensions.SetupCors(app, KinkConsentManagerDocumentationOptions.Branding.CreateCors());
+        if (app.Environment.IsProduction())
+        {
+            app.Use(BlockApiDocumentationInProduction);
+        }
+        else
+        {
+            app.UseAndMapApiDocumentation(docs);
+        }
 
         app.UseAuthentication();
         app.UseMiddleware<MfaValidationMiddleware>();
@@ -48,6 +62,30 @@ public static class WebApplicationExtensions
         app.InitializeDatabaseAtStartup<KinkConsentManagerDbContext>(routines);
         app.UseSdkRequestLogging();
     }
+
+    /// <summary>
+    /// Em <c>Production</c>, responde 404 para Swagger, OpenAPI e as UIs de documentação.
+    /// </summary>
+    private static Task BlockApiDocumentationInProduction(HttpContext context, RequestDelegate next)
+    {
+        if (IsApiDocumentationPath(context.Request.Path))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        }
+
+        return next(context);
+    }
+
+    /// <summary>
+    /// Rotas publicadas pelo SDK para Swagger UI, documento OpenAPI, Scalar, ReDoc e RapiDoc.
+    /// </summary>
+    private static bool IsApiDocumentationPath(PathString path) =>
+        path.StartsWithSegments("/swagger")
+        || path.StartsWithSegments("/openapi")
+        || path.StartsWithSegments("/scalar")
+        || path.StartsWithSegments("/redoc")
+        || path.StartsWithSegments("/rapidoc");
 
     /// <summary>
     /// Mapeia <c>/ready</c>: 503 em modo degradado (<c>DatabaseStartupRecoveryState</c>) ou sem conexão; 200 quando pronto.

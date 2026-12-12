@@ -43,6 +43,7 @@
 | ACA-20 | [ ] | Ensaio login + checklist + share no FQDN | ⬜ | Site ainda no App Service |
 | ACA-21 | [ ] | Ligar flags da pipeline e publicar/atualizar a imagem | ⬜ | Só com aprovação; a pipeline não cria o app |
 | ACA-22 | [ ] | Corte `apiBaseUrl` / DNS / desligar App Service | ⏭️ | Pedido explícito + preferir Cloudflare |
+| ACA-23 | [ ] | Ingress só com IPv4 da Cloudflare; FQDN direto recusado | ⬜ | [RESTRINGIR_API_CLOUDFLARE_E_DOMINIO.md](./RESTRINGIR_API_CLOUDFLARE_E_DOMINIO.md) |
 
 ## Decisões rápidas
 

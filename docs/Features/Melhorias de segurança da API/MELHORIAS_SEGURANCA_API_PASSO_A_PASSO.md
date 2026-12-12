@@ -175,7 +175,7 @@ Hoje o login por e-mail/senha, o cadastro, o “esqueci a senha” e o link comp
 4. Ligar o exame de saúde (`/health` e `/ready`).
 5. Começar com **uma** cópia da API sempre ligada. Várias cópias ao mesmo tempo, hoje, podem quebrar o login Google/Microsoft (o “código temporário” fica só na memória de uma máquina).
 6. Testar no endereço temporário do Container Apps: entrar, salvar, gerar link, abrir o link.
-7. Quando estiver verde, apontar `api.kinkconsentmanager.com` para o Container Apps (a Cloudflare continua na frente).
+7. Quando estiver verde, apontar `api.kinkconsentmanager.com` para o Container Apps (a Cloudflare continua na frente). Em seguida, no Container App, **Rede → Ingresso → Restrições de IP**, liberar só as faixas IPv4 oficiais da Cloudflare. O passo a passo está em [RESTRINGIR_API_CLOUDFLARE_E_DOMINIO.md](../../ApiAzureContainerApps/RESTRINGIR_API_CLOUDFLARE_E_DOMINIO.md). O Static Web Apps não tem IP fixo para essa regra: a chamada da API sai do navegador e, com a Cloudflare na frente, a origem vê o IP da Cloudflare.
 8. Atualizar a publicação automática (hoje ela manda a API para o App Service).
 9. Observar alguns dias. Só então desligar o App Service da API. Se algo falhar, apontar de volta para o App Service.
 
