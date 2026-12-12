@@ -17,7 +17,7 @@ Não há mudança de controllers, CQRS nem migrations. O trabalho é **empacotar
 | ACA-B0 | Dockerfile, HEALTHCHECK, KeysPath, `.dockerignore` | Código no repositório |
 | ACA-B1 | Scripts e modelo YAML em `ci-cd/azure-container-apps/` | Código no repositório |
 | ACA-B2 | Estágios de pipeline (ADO / GitHub / GitLab), flags `false` | Código no repositório |
-| ACA-B3 | Criar recursos Azure (RG, LAW, ambiente, Container App) puxando Docker Hub | Operação — passo a passo |
+| ACA-B3 | Criar no portal: LAW, ambiente e Container App puxando Docker Hub | Operação — passo a passo (portal) |
 | ACA-B4 | Copiar secrets do App Service para o Container App | Operação |
 | ACA-B5 | Smoke no FQDN; ensaio de login/share | Operação |
 | ACA-B6 | Corte: `apiBaseUrl`, CORS já ok, DNS/`api.` , desligar App Service | **Depois**, com Cloudflare se o plano de segurança avançar |
@@ -64,7 +64,7 @@ O código C# **não** precisa de rota nova. `/health` e `/ready` já existem.
    - padrão `containerImageSource=dockerhub`: `az containerapp update --image leonecr/kinkconsentmanager-api:<tag>`;
    - se `containerImageSource=acr`: `az acr build` e update com a imagem do ACR;
    - smoke `/health` se `enableBackendPostDeploySmokeTest=true`.
-4. O estágio **não cria** o Container App. A criação é o passo a passo Azure (ACA-B3).
+4. O estágio **não cria** o Container App. A criação é no portal, pelo passo a passo (ACA-B3). A pipeline só publica a imagem e atualiza o app.
 5. `enableBackendAzureDeploy` (ZIP no App Service) permanece independente — os dois podem coexistir até o corte.
 
 Pré-requisitos do estágio novo:

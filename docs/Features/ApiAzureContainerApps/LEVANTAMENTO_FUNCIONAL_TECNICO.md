@@ -64,7 +64,7 @@ O produto **não** pede mudança de contrato REST (`api/v1`). Login, sync e shar
 | RF-02 | O Static Web Apps continua servindo o SPA; CORS lista só as origens do site. |
 | RF-03 | Login e-mail/senha, Google e Microsoft funcionam com os mesmos secrets/config do App Service. |
 | RF-04 | Share público `GET /api/v1/shared-checklists/{token}` permanece anônimo. |
-| RF-05 | Operador consegue criar o ambiente Azure (plano Consumption + Container App) pelo passo a passo. |
+| RF-05 | Operador cria o ambiente Azure (plano Consumption + Container App) no portal, pelo passo a passo. A pipeline publica a imagem. |
 | RF-06 | Pipeline atualiza a imagem do Container App **somente** com flag explícita e aprovação de produção. |
 | RF-07 | Smoke `/health` no FQDN `*.azurecontainerapps.io` após o deploy. |
 | RF-08 | Rollback: manter App Service e poder apontar o DNS de volta. |

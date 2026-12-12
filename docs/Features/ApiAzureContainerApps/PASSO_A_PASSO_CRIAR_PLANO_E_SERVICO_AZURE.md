@@ -1,225 +1,305 @@
-# Passo a passo — criar o plano e o serviço da API no Azure Container Apps
+# Passo a passo — criar a API no Azure Container Apps (portal)
 
-**Público:** quem vai clicar no portal ou rodar o Azure CLI.  
-**Frontend:** continua no Static Web Apps. **Não** recrie o site.  
+**Como usar este guia:** você cria o ambiente e o Container App **só no portal Azure**.  
+**Publicação das próximas imagens:** a **pipeline**. Este documento não pede Azure CLI, Docker local nem script.
+
+**Frontend:** continua no Static Web Apps. Não recrie o site.  
 **API hoje:** App Service `kinkconsentmanagerappapi`. Deixe ligado até o corte.  
-**Imagem:** Docker Hub `leonecr/kinkconsentmanager-api`, onde a API já é publicada. Este guia **não** cria Azure Container Registry (serviço pago).
+**Imagem:** Docker Hub `leonecr/kinkconsentmanager-api`. Não crie Azure Container Registry.
 
-Guia técnico: [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md).
-
----
-
-## 0. O que você vai ter no final deste guia
-
-- Um **ambiente** Container Apps (o “plano” onde os containers rodam).
-- Um **Container App** com a API .NET 10.
-- A imagem da API no **Docker Hub** (`leonecr/kinkconsentmanager-api`).
-- Um endereço `https://<nome>.<região>.azurecontainerapps.io` respondendo `/health`.
-
-Ainda **não** é obrigatório trocar o site para esse endereço.
+Guia técnico: [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md).  
+Variáveis da API: [GUIA_VARIAVEIS_APP_SERVICE.md](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).  
+Flags da pipeline: [GUIA_VARIABLE_GROUP_CI_VARS.md](../../../ci-cd/azure-devops/GUIA_VARIABLE_GROUP_CI_VARS.md).
 
 ---
 
-## 1. Pré-requisitos
+## 0. O que fica pronto
 
-1. Assinatura Azure com permissão de criar recursos no grupo `kinkconsentmanagerrg` (ou outro RG).
-2. [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli) instalado.
-3. [Docker](https://docs.docker.com/get-docker/) só se for rebuild local e novo push.
-4. Login: `az login`
-5. `docker login` só se for publicar de novo ou se o repositório for privado.
-6. Anote a assinatura: `az account show --query id -o tsv`
-7. Tenha à mão as **mesmas** configurações do App Service da API (connection string, JWT, `KcmCrypto`, CORS, Google/Microsoft, e-mail). Copie do portal: App Service → Environment variables. **Não** cole esses valores em arquivo versionado.
+No portal:
 
-Região sugerida: a mesma do restante (`brazilsouth` ou a região já usada pelo App Service da API). Use **uma** região para o ambiente e o app.
+- Resource group já usado: `kinkconsentmanagerrg`
+- Log Analytics: `kinkconsentmanager-law`
+- Ambiente Container Apps (o “plano”): `kinkconsentmanager-cae`
+- Container App da API: `kinkconsentmanager-api`
+- URL `https://<nome>.<região>.azurecontainerapps.io` respondendo `/health`
 
----
+Na pipeline, **depois** que o app existir:
 
-## 2. Caminho A — script do repositório (recomendado)
+- Push da imagem no Docker Hub
+- Update da imagem no Container App
+- Smoke `/health`
 
-No PowerShell, na raiz do repositório:
-
-```powershell
-Copy-Item ci-cd\azure-container-apps\env.containerapps.example .env.containerapps
-```
-
-Edite `.env.containerapps`:
-
-- `AZURE_SUBSCRIPTION_ID`
-- `CONTAINER_IMAGE_SOURCE=dockerhub` (já é o padrão)
-- `CONTAINER_IMAGE_REPOSITORY=leonecr/kinkconsentmanager-api`
-- `BUILD_AND_PUSH=false` para reutilizar a imagem **já publicada** no Docker Hub
-- `BUILD_AND_PUSH=true` só se quiser rebuild local e novo push
-- Repositório privado no script local: `docker login` (padrão) **ou** `DOCKERHUB_USERNAME` / `DOCKERHUB_PASSWORD` opcionais
-- secrets da API
-- `CREATE_ACR=false` (padrão)
-
-Carregue as variáveis e rode:
-
-```powershell
-Get-Content .env.containerapps | ForEach-Object {
-  if ($_ -match '^\s*#' -or $_ -match '^\s*$') { return }
-  $k,$v = $_.Split('=',2)
-  Set-Item -Path "Env:$k" -Value $v
-}
-.\ci-cd\azure-container-apps\deploy-containerapp.ps1
-```
-
-No Linux/macOS/Git Bash:
-
-```bash
-cp ci-cd/azure-container-apps/env.containerapps.example .env.containerapps
-# editar o arquivo
-set -a && source .env.containerapps && set +a
-bash ci-cd/azure-container-apps/deploy-containerapp.sh
-```
-
-O script:
-
-1. Cria o resource group se faltar  
-2. Usa a tag já publicada no Docker Hub (ou faz `docker build` + `docker push` se `BUILD_AND_PUSH=true`)  
-3. Cria Log Analytics + ambiente Container Apps  
-4. Cria ou atualiza o Container App (`minReplicas=1`, `maxReplicas=1`, porta 8080, imagem Docker Hub)  
-5. Se o repositório for privado, configura o registry `docker.io` no app  
-6. Testa `https://<fqdn>/health`
-
-Guarde o FQDN impresso no final.
-
-### Caminhos Docker Hub (sem ACR)
-
-1. **Imagem já no Hub** (recomendado neste corte): `BUILD_AND_PUSH=false` e tag `latest` ou a tag que vocês já publicam.  
-2. **Build local**: Docker ligado, `docker login`, `BUILD_AND_PUSH=true`.  
-3. **Pipeline**: `enableBackendDockerBuildPush=true` publica `leonecr/kinkconsentmanager-api:<BuildId|SHA>` e `:latest`; o estágio Container Apps só aponta o app para essa tag.
+O site `kinkconsentmanager.com` continua falando com o App Service até o corte.
 
 ---
 
-## 3. Caminho B — portal Azure (se preferir clicar)
+## 1. Antes de abrir o portal
 
-### 3.1 Resource group
+1. Conta Azure com permissão para criar recursos em `kinkconsentmanagerrg`.
+2. Acesso ao [portal Azure](https://portal.azure.com).
+3. Confirme no [Docker Hub](https://hub.docker.com/r/leonecr/kinkconsentmanager-api) que a tag `latest` da API existe. A primeira criação usa essa imagem.
+4. Abra o App Service da API → **Environment variables** e deixe a aba pronta para copiar os valores. Use os **mesmos** nomes e valores no Container App. Não cole esses valores em arquivo versionado.
+5. Região: a mesma do restante da API (em geral `Brazil South`). Ambiente e app na **mesma** região.
 
-Portal → Resource groups → o grupo já usado (`kinkconsentmanagerrg`) ou um novo.
-
-### 3.2 Confirmar a imagem no Docker Hub
-
-Abra [Docker Hub](https://hub.docker.com/r/leonecr/kinkconsentmanager-api) e confira a tag que o Container App vai puxar (`latest` ou outra).
-
-Se precisar publicar de novo, no repositório, com Docker em execução e `docker login`:
-
-```powershell
-docker build -f backend/APIs/KinkConsentManager.API/Dockerfile -t leonecr/kinkconsentmanager-api:latest backend
-docker push leonecr/kinkconsentmanager-api:latest
-```
-
-### 3.3 Log Analytics
-
-1. Create → Log Analytics workspace  
-2. Nome: `kinkconsentmanager-law`  
-3. Mesma região  
-
-### 3.4 Ambiente Container Apps (o “plano”)
-
-1. Create → Container Apps Environment (ou “Container App” e crie o ambiente no assistente)  
-2. Nome: `kinkconsentmanager-cae`  
-3. Plano: **Consumption**  
-4. Monitoring: o workspace do passo 3.3  
-5. Create  
-
-Não é um App Service Plan. No Container Apps o “plano” é este **ambiente** + Consumption.
-
-### 3.5 Container App
-
-1. Create → Container App  
-2. Nome: `kinkconsentmanager-api`  
-3. Environment: `kinkconsentmanager-cae`  
-4. Container: imagem `leonecr/kinkconsentmanager-api:latest`  
-5. Registry: **Docker Hub** (`docker.io`). Repositório público: sem credencial. Privado: usuário + token.  
-6. Ingress: **Enabled**, **External**, target port **8080**, insecure **off**  
-7. CPU 0.5 · memória 1 Gi  
-8. Scale: min 1, max 1  
-9. Identity pode ficar desligada neste corte: o pull é do Docker Hub.
-
-### 3.6 Variáveis e secrets
-
-Container App → Containers → Environment variables / Secrets:
-
-- Secrets: connection string, JWT, pepper, KEK, Application Insights  
-- Env: `ASPNETCORE_ENVIRONMENT=Production`, `Database__SkipInitialization=true`, CORS, URLs do frontend, flags Google/Microsoft, **os mesmos nomes** do App Service (`TokenConfigurations__Secret`, etc.)
-
-### 3.7 Probes
-
-Containers → Health probes:
-
-- Liveness: HTTP GET `/health` porta 8080  
-- Readiness: HTTP GET `/ready` porta 8080  
-
-### 3.8 Teste
-
-Abra `https://<fqdn>/health` — deve responder sucesso.  
-`https://<fqdn>/ready` — 200 se o banco estiver ok; 503 se degradado.
+Não é um App Service Plan. No Container Apps o “plano” é o **ambiente** + **Consumption**.
 
 ---
 
-## 4. Ensaio sem cortar produção
+## 2. Criar o Log Analytics
 
-1. No Postman ou navegador: `GET https://<fqdn>/health`  
-2. `POST https://<fqdn>/api/v1/auth/login` com conta de teste  
-3. Com o token: `GET https://<fqdn>/api/v1/checklists/current`  
-4. Se houver link: `GET https://<fqdn>/api/v1/shared-checklists/<token>`  
+1. Portal → **Create a resource**
+2. Busque **Log Analytics workspace** → **Create**
+3. Preencha:
+   - Subscription: a mesma do restante
+   - Resource group: `kinkconsentmanagerrg`
+   - Name: `kinkconsentmanager-law`
+   - Region: `Brazil South` (ou a região da API)
+4. **Review + create** → **Create**
+5. Espere o status **Succeeded**
 
-O site em `kinkconsentmanager.com` **continua** falando com o App Service até você mudar `apiBaseUrl`.
-
-Cadastre no Google/Microsoft o callback `https://<fqdn>/api/v1/auth/external/google/callback` **somente** se for ensaiar login social nesse host.
-
----
-
-## 5. Ligar o deploy automático (opcional)
-
-Só depois do Container App existir:
-
-**Azure DevOps** — Variable Group `kinkconsentmanager-ci-vars`:
-
-- `containerImageSource` = `dockerhub`  
-- `backendDockerImageRepository` = `leonecr/kinkconsentmanager-api`  
-- `enableBackendDockerBuildPush` = `true` (publica a tag do build no Docker Hub)  
-- `azureContainerAppName` = `kinkconsentmanager-api`  
-- `azureResourceGroup` = RG  
-- `enableBackendContainerAppsDeploy` = `true`  
-- `enableBackendPostDeploySmokeTest` = `true` (recomendado)  
-- Autenticação Docker Hub: `dockerRegistryServiceConnection` (padrão, a mesma do push)  
-- `dockerHubUsername` e `dockerHubPassword`: opcionais, só como override  
-- `azureContainerRegistryName` permanece vazio neste corte
-
-**GitHub:** as mesmas ideias em Variables (`ENABLE_BACKEND_CONTAINER_APPS_DEPLOY=true`, `CONTAINER_IMAGE_SOURCE=dockerhub`, `ENABLE_BACKEND_DOCKER_BUILD_PUSH=true`). Autenticação Docker Hub: secrets `DOCKER_USERNAME` / `DOCKER_PASSWORD` já usados no push. OIDC continua o do deploy atual.
-
-O estágio pede aprovação no Environment `production`, como os outros deploys Azure.
+Se o workspace já existir com esse nome, pule este passo.
 
 ---
 
-## 6. Corte (quando o produto pedir)
+## 3. Criar o ambiente Container Apps (o plano)
 
-1. Cloudflare / `api.kinkconsentmanager.com` (plano de segurança), **ou** CNAME temporário para o FQDN.  
-2. Trocar `apiBaseUrl` e CSP do Static Web Apps.  
-3. Atualizar redirect URIs Google/Microsoft para o host público final.  
-4. Observar logs do Container App.  
-5. Só então parar o App Service da API.
+1. Portal → **Create a resource**
+2. Busque **Container Apps Environment** → **Create**
+3. Aba **Basics**:
+   - Subscription: a mesma
+   - Resource group: `kinkconsentmanagerrg`
+   - Environment name: `kinkconsentmanager-cae`
+   - Region: a mesma do Log Analytics
+   - Zone redundancy: **Disabled** (neste corte)
+4. Aba **Monitoring**:
+   - Logs destination: **Log Analytics**
+   - Log Analytics workspace: `kinkconsentmanager-law`
+5. Aba **Networking**: deixe o padrão público. Sem VNet neste corte.
+6. Aba **Workload profiles**: **Consumption**
+7. **Review + create** → **Create**
+8. Espere **Succeeded** e anote o nome `kinkconsentmanager-cae`
 
 ---
 
-## 7. Rollback
+## 4. Criar o Container App
 
-1. Site volta a usar a URL do App Service (`apiBaseUrl` antigo).  
-2. DNS volta ao App Service.  
-3. App Service não deve ter sido apagado neste guia.
+1. Portal → **Create a resource**
+2. Busque **Container App** → **Create**
+3. Aba **Basics**:
+   - Resource group: `kinkconsentmanagerrg`
+   - Container app name: `kinkconsentmanager-api`
+   - Region: a mesma do ambiente
+   - Container Apps Environment: `kinkconsentmanager-cae`
+4. Aba **Container**:
+   - Desmarque **Use quickstart image**
+   - Name: `api`
+   - Image source: **Docker Hub or other registries**
+   - Image type: **Public** se o repositório for público; **Private** se for privado
+   - Registry login server: `docker.io`
+   - Image and tag: `leonecr/kinkconsentmanager-api:latest`
+   - Se **Private**: Docker Hub username + token (o mesmo da service connection da pipeline)
+   - CPU: **0.5**
+   - Memory: **1 Gi**
+5. Aba **Ingress**:
+   - Ingress: **Enabled**
+   - Ingress traffic: **Accepting traffic from anywhere**
+   - Ingress type: **HTTP**
+   - Target port: **8080**
+   - Insecure connections: **Disabled**
+6. **Review + create** → **Create**
+7. Espere **Succeeded**
+8. Abra o recurso `kinkconsentmanager-api` → **Overview** e copie **Application Url** (`https://....azurecontainerapps.io`)
 
 ---
 
-## 8. Problemas comuns
+## 5. Ajustar o container depois de criar
 
-| Sintoma | O que conferir |
+Abra `kinkconsentmanager-api` → **Application** → **Containers** (ou **Containers** no menu).
+
+### 5.1 Scale
+
+Em **Scale** / **Scale and replicas**:
+
+- Min replicas: **1**
+- Max replicas: **1**
+
+Uma réplica neste corte: o código de login externo e o Data Protection ainda são locais à instância.
+
+### 5.2 Variáveis de ambiente e secrets
+
+Em **Containers** → edite o container `api` → **Environment variables**.
+
+Cadastre secrets e depois aponte a variável para o secret (`secretref`), ou cole o valor só no portal (não no Git).
+
+**Obrigatórias** (copie do App Service):
+
+| Nome no Container App | Tipo | Valor |
+|---|---|---|
+| `ASPNETCORE_ENVIRONMENT` | texto | `Production` |
+| `ASPNETCORE_URLS` | texto | `http://+:8080` |
+| `DatabaseProvider` | texto | `PostgreSQL` |
+| `Database__SkipInitialization` | texto | `true` (se o schema já estiver no banco) |
+| `DataProtection__KeysPath` | texto | `/app/data-protection-keys` |
+| `ConnectionStrings__DefaultConnection` | secret | mesma connection string do App Service |
+| `TokenConfigurations__Secret` | secret | mesmo JWT do App Service |
+| `SecuritySettings__AesGcmSettings__Key` | secret | mesma chave AES do App Service |
+| `KcmCrypto__Pepper__Keys__1` | secret | mesmo pepper do App Service |
+| `KcmCrypto__Kek__Keys__1` | secret | mesmo KEK do App Service |
+| `Cors__AllowedOrigins__0` | texto | `https://kinkconsentmanager.com` |
+| `Cors__AllowedOrigins__1` | texto | `https://www.kinkconsentmanager.com` |
+| `ApplicationUrls__FrontendPublicBaseUrl` | texto | `https://kinkconsentmanager.com` |
+
+**Também copie** do App Service, se já existirem lá: Google/Microsoft (`Authentication__ExternalIdentity__...`), e-mail (`SmartCoreHub__NotificationDispatch__...`), Application Insights (`APPLICATIONINSIGHTS_CONNECTION_STRING`) e qualquer outra variável de produção.
+
+Os nomes usam `__` no lugar de `:`. A lista completa está no [guia de variáveis do App Service](../../../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
+
+Salve. O Container App cria uma revisão nova.
+
+### 5.3 Health probes
+
+No mesmo container, **Health probes**:
+
+| Probe | Protocolo | Caminho | Porta | Atraso inicial | Período |
+|---|---|---|---|---|---|
+| Liveness | HTTP | `/health` | 8080 | 15 s | 30 s |
+| Readiness | HTTP | `/ready` | 8080 | 10 s | 15 s |
+
+Salve.
+
+### 5.4 Ingress (conferência)
+
+**Application** → **Ingress**:
+
+- Enabled
+- External
+- Target port **8080**
+- HTTPS only
+
+### 5.5 Logs
+
+**Monitoring** → **Log stream** (ou **Logs**): o processo deve subir sem erro de JWT/pepper/KEK.
+
+---
+
+## 6. Teste no FQDN (ainda sem cortar o site)
+
+Abra no navegador:
+
+1. `https://<application-url>/health` — sucesso
+2. `https://<application-url>/ready` — `200` se o banco responder; `503` se degradado
+
+Ensaio opcional (Postman ou similar):
+
+1. `POST https://<application-url>/api/v1/auth/login` com conta de teste
+2. Com o token: `GET https://<application-url>/api/v1/checklists/current`
+3. Se houver link: `GET https://<application-url>/api/v1/shared-checklists/<token>`
+
+O Static Web Apps **continua** no App Service.
+
+Cadastre no Google/Microsoft o callback `https://<application-url>/api/v1/auth/external/google/callback` **somente** se for ensaiar login social nesse host.
+
+---
+
+## 7. Publicação pela pipeline
+
+A pipeline **não cria** o Container App. Ela só publica a imagem e atualiza o app que você criou no portal.
+
+Deixe as flags em `false` até o `/health` do passo 6 estar ok.
+
+### 7.1 Azure DevOps — Variable Group `kinkconsentmanager-ci-vars`
+
+| Variável | Valor |
 |---|---|
-| Container não inicia | Logs do Container App; secret JWT/pepper/KEK ausente; `CrashLoop` |
-| Pull da imagem falha | Confira se a tag existe no Docker Hub; se o repositório for privado, usuário e token no registry do app |
-| `/health` ok e `/ready` 503 | Connection string, firewall do PostgreSQL/Supabase, `SkipInitialization` |
-| Login Microsoft falha após nova revisão | Data Protection em disco efêmero — refazer o login; persistência Blob é melhoria futura |
-| 429 estranho | Ainda não é este guia; ver rate limit e IP encaminhado |
-| Custo inesperado | minReplicas 1 ligado o mês todo; Consumption cobra além da franquia |
-| Script pede Docker | `BUILD_AND_PUSH=true` exige Docker local; com a imagem já no Hub use `BUILD_AND_PUSH=false` |
+| `azureServiceConnection` | conexão Azure já usada no deploy atual (precisa de update no Container App) |
+| `dockerRegistryServiceConnection` | conexão Docker Hub já usada no push |
+| `containerImageSource` | `dockerhub` |
+| `backendDockerImageRepository` | `leonecr/kinkconsentmanager-api` |
+| `azureResourceGroup` | `kinkconsentmanagerrg` |
+| `azureContainerAppName` | `kinkconsentmanager-api` |
+| `azureContainerAppUrl` | a Application Url do passo 4 (opcional; se vazio, a pipeline lê o FQDN) |
+| `enableBackendDockerBuildPush` | `true` quando quiser a pipeline publicar a imagem |
+| `enableBackendContainerAppsDeploy` | `true` quando quiser a pipeline atualizar o Container App |
+| `enableBackendPostDeploySmokeTest` | `true` (recomendado) |
+| `dockerHubUsername` / `dockerHubPassword` | deixe vazios; só preencha se quiser sobrescrever a service connection |
+| `azureContainerRegistryName` | vazio |
+| `enableBackendAzureDeploy` | pode continuar `true` ou `false`; o App Service não é desligado por este estágio |
+
+Rode a pipeline na `main`. O estágio de Container Apps pede aprovação no Environment `production`.
+
+O que a pipeline faz:
+
+1. CI (build + testes)
+2. Se `enableBackendDockerBuildPush=true`: build, smoke `/health` e push `leonecr/kinkconsentmanager-api:<BuildId>` e `:latest` no Docker Hub, com login pela `dockerRegistryServiceConnection`
+3. Aprovação de produção
+4. Se `enableBackendContainerAppsDeploy=true`: login Docker Hub pela mesma service connection, `containerapp update` para a tag nova, smoke `/health` se a flag de smoke estiver ligada
+
+Sem o push, o update usa `:latest` já publicado no Hub.
+
+### 7.2 GitHub Actions
+
+Variables:
+
+- `ENABLE_BACKEND_DOCKER_BUILD_PUSH` = `true`
+- `ENABLE_BACKEND_CONTAINER_APPS_DEPLOY` = `true`
+- `CONTAINER_IMAGE_SOURCE` = `dockerhub`
+- `BACKEND_DOCKER_IMAGE` = `leonecr/kinkconsentmanager-api`
+- `AZURE_CONTAINERAPP_NAME` = `kinkconsentmanager-api`
+- `AZURE_RESOURCE_GROUP` = `kinkconsentmanagerrg`
+- `AZURE_CONTAINERAPP_URL` = Application Url (opcional)
+- `ENABLE_BACKEND_POST_DEPLOY_SMOKE_TEST` = `true`
+
+Secrets já usados no push: `DOCKER_USERNAME` e `DOCKER_PASSWORD`. OIDC Azure permanece o do deploy atual.
+
+O workflow continua em `workflow_dispatch` até você ligar o trigger automático.
+
+### 7.3 Conferir o deploy da pipeline
+
+1. Estágio Docker Backend verde (imagem nova no Hub)
+2. Aprovação `production`
+3. Estágio Container Apps verde
+4. No portal: Container App → **Revisions** mostra revisão nova com a tag publicada
+5. `GET https://<application-url>/health` ok
+
+---
+
+## 8. O que este guia não faz
+
+- Não troca `apiBaseUrl` do Static Web Apps
+- Não aponta DNS / Cloudflare
+- Não desliga o App Service da API
+- Não cria ACR
+
+Esses passos ficam para o corte, com pedido explícito.
+
+---
+
+## 9. Corte (quando o produto pedir)
+
+1. Cloudflare / `api.kinkconsentmanager.com`, ou CNAME temporário para a Application Url
+2. Trocar `apiBaseUrl` e CSP do Static Web Apps
+3. Atualizar redirect URIs Google/Microsoft para o host público final
+4. Observar logs do Container App
+5. Só então parar o App Service da API
+
+---
+
+## 10. Rollback
+
+1. Site volta a usar a URL do App Service (`apiBaseUrl` antigo)
+2. DNS volta ao App Service
+3. App Service permanece no ar neste guia
+
+---
+
+## 11. Problemas comuns
+
+| Sintoma | O que conferir no portal |
+|---|---|
+| Create falha no ambiente | Região igual à do Log Analytics; nome `kinkconsentmanager-cae` livre no RG |
+| Revisão não inicia | **Log stream**; secret JWT/pepper/KEK/AES ausente; `CrashLoop` |
+| Pull da imagem falha | Tag `leonecr/kinkconsentmanager-api:latest` no Docker Hub; se privado, username + token no registry do app |
+| `/health` ok e `/ready` 503 | Connection string, firewall do PostgreSQL/Supabase, `Database__SkipInitialization` |
+| Pipeline não atualiza o app | Container App já criado; `enableBackendContainerAppsDeploy=true`; service connection Azure com permissão no RG; aprovação `production` |
+| Pipeline não autentica no Hub | `dockerRegistryServiceConnection` preenchida e autorizada no pipeline |
+| Login Microsoft falha após nova revisão | Data Protection em disco da revisão; refazer o login |
+| Custo inesperado | `minReplicas=1` ligado o mês todo; Consumption cobra além da franquia |
