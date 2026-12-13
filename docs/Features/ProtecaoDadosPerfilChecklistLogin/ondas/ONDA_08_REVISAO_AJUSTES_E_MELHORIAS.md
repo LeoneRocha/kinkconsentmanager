@@ -50,7 +50,7 @@ Consolidar em um único registro **o que foi originalmente implementado na Onda 
 
 ### M6. Remoção de `using` órfãos e notação de evolução para `SmartCoreHub.Core.SDK`
 - Removidos `using SmartCoreHub.Core.SDK.Service.API.DI.Cors.Extensions;` não utilizados em [WebApplicationBuilderServicesConfigure.cs](file:///c:/git/kinkconsentmanager/backend/Core/KinkConsentManager.Core/Service/API/DI/WebApplicationBuilderServicesConfigure.cs) e [WebApplicationExtensions.cs](file:///c:/git/kinkconsentmanager/backend/Core/KinkConsentManager.Core/Service/API/DI/WebApplicationExtensions.cs).
-- Mantida anotação `TODO(SmartCoreHub.Core.SDK)` em [AuthCookieService.cs](file:///c:/git/kinkconsentmanager/backend/Core/KinkConsentManager.Core/Service/API/Security/AuthCookieService.cs) para futura extração ao pacote compartilhado (junto com avaliação do suporte a `AllowCredentials` em `CorsHostingOptions` no SDK, que hoje justifica a permanência de `KcmCorsExtensions.cs`).
+- Mantida anotação `WARNING: MIGRATE TO SmartCoreHub.Core.SDK` em [AuthCookieService.cs](file:///c:/git/kinkconsentmanager/backend/Core/KinkConsentManager.Core/Service/API/Security/AuthCookieService.cs) para futura extração ao pacote compartilhado (junto com avaliação do suporte a `AllowCredentials` em `CorsHostingOptions` no SDK, que hoje justifica a permanência de `KcmCorsExtensions.cs`).
 
 ---
 
