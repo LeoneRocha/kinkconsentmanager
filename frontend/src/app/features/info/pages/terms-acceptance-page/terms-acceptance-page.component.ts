@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  effect,
   inject,
   OnInit,
   signal,
@@ -52,6 +53,15 @@ export class TermsAcceptancePageComponent implements OnInit {
   protected readonly isSubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly returnUrl = signal<string>(APP_ROUTE_URLS.dashboard);
+  private hasAutoAcceptedOnScroll = false;
+
+  constructor() {
+    effect(() => {
+      if (!this.authService.isAuthenticated()) {
+        void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
+      }
+    });
+  }
 
   ngOnInit(): void {
     if (this.document) {
@@ -77,6 +87,24 @@ export class TermsAcceptancePageComponent implements OnInit {
     const target = event.target as HTMLInputElement | null;
     this.accepted.set(Boolean(target?.checked));
     this.errorMessage.set(null);
+  }
+
+  protected onTermsScroll(event: Event): void {
+    if (this.hasAutoAcceptedOnScroll || this.accepted() || this.isSubmitting()) {
+      return;
+    }
+
+    const container = event.target as HTMLElement | null;
+    if (!container || container.scrollHeight <= container.clientHeight) {
+      return;
+    }
+
+    const thresholdPx = 16;
+    if (container.scrollTop + container.clientHeight >= container.scrollHeight - thresholdPx) {
+      this.hasAutoAcceptedOnScroll = true;
+      this.accepted.set(true);
+      this.errorMessage.set(null);
+    }
   }
 
   protected onIgnore(): void {

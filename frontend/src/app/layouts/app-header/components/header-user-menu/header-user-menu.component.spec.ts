@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AUTH_SESSION_STORAGE_KEY, AuthService } from '../../../../core/services';
 import { HeaderUserMenuComponent } from './header-user-menu.component';
@@ -60,6 +60,8 @@ describe('HeaderUserMenuComponent', () => {
 
     const fixture = TestBed.createComponent(HeaderUserMenuComponent);
     const authService = TestBed.inject(AuthService);
+    const router = TestBed.inject(Router);
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
     const httpTesting = TestBed.inject(HttpTestingController);
 
     let toggled = 0;
@@ -123,6 +125,7 @@ describe('HeaderUserMenuComponent', () => {
 
     expect(authService.user()).toBeNull();
     expect(el.querySelector('[data-testid="header-user-btn"]')).toBeNull();
+    expect(navigateSpy).toHaveBeenCalledWith(['/'], { replaceUrl: true });
     httpTesting.verify();
   });
 });

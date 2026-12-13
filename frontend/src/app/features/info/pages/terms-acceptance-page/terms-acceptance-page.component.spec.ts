@@ -179,4 +179,48 @@ describe('TermsAcceptancePageComponent', () => {
     await createFixture('//evil.example');
     expect(navigateByUrlSpy).toHaveBeenCalledWith('/dashboard', { replaceUrl: true });
   });
+
+  // Cenário: Usuário lê os termos rolando o container até o final.
+  // Objetivo: Marcar o checkbox e liberar o botão automaticamente ao atingir o fim do scroll, respeitando desmarcação manual posterior.
+  it('should auto-check acceptance when scrolling to the bottom and respect manual uncheck afterward', async () => {
+    await createFixture('/dashboard');
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const scrollBox = hostEl.querySelector<HTMLElement>(
+      '[data-testid="terms-acceptance-page-scroll"]',
+    )!;
+    const checkbox = hostEl.querySelector<HTMLInputElement>(
+      '[data-testid="terms-acceptance-page-checkbox"]',
+    )!;
+    const confirmBtn = hostEl.querySelector<HTMLButtonElement>(
+      '[data-testid="terms-acceptance-page-confirm-btn"]',
+    )!;
+
+    Object.defineProperty(scrollBox, 'scrollHeight', { value: 600, configurable: true });
+    Object.defineProperty(scrollBox, 'clientHeight', { value: 200, configurable: true });
+    Object.defineProperty(scrollBox, 'scrollTop', {
+      value: 150,
+      writable: true,
+      configurable: true,
+    });
+
+    scrollBox.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+    expect(checkbox.checked).toBe(false);
+    expect(confirmBtn.disabled).toBe(true);
+
+    scrollBox.scrollTop = 390;
+    scrollBox.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+    expect(checkbox.checked).toBe(true);
+    expect(confirmBtn.disabled).toBe(false);
+
+    checkbox.checked = false;
+    checkbox.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    scrollBox.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+    expect(checkbox.checked).toBe(false);
+    expect(confirmBtn.disabled).toBe(true);
+  });
 });

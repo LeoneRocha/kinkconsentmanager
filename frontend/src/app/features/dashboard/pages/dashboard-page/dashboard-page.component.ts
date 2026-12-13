@@ -259,6 +259,7 @@ export class DashboardPageComponent implements OnInit {
           this.autosave.handleLogoutCleanup();
           this.profileState.clearCache();
           this.feedback.success(this.i18n.translateUi('authLogoutSuccess'));
+          void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
         },
       });
   }

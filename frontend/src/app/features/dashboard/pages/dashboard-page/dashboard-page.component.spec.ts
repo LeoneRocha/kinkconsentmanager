@@ -287,6 +287,7 @@ describe('DashboardPageComponent', () => {
 
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.textContent).toContain('Bem-vindo(a) de volta');
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
 
     hostEl.querySelector<HTMLButtonElement>('.cloud-banner__ghost-btn')!.click();
     const logoutReq = httpMock.expectOne('https://api.example.test/api/v1/auth/logout');
@@ -295,6 +296,7 @@ describe('DashboardPageComponent', () => {
     fixture.detectChanges();
 
     expect(feedbackMock.success).toHaveBeenCalledWith('Sessão encerrada.');
+    expect(navigateSpy).toHaveBeenCalledWith(['/'], { replaceUrl: true });
     expect(hostEl.querySelector('[data-testid="cloud-advance-login-btn"]')).not.toBeNull();
     expect(checklistState.answers()).toEqual({});
   });

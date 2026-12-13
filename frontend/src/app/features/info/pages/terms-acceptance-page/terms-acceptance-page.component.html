@@ -29,9 +29,11 @@
 
     <div
       class="terms-acceptance-page__terms-scroll"
+      data-testid="terms-acceptance-page-scroll"
       tabindex="0"
       role="region"
       [attr.aria-label]="'termsPageTitle' | schemaTranslate: 'ui'"
+      (scroll)="onTermsScroll($event)"
     >
       <app-terms-content [embedded]="true" />
     </div>

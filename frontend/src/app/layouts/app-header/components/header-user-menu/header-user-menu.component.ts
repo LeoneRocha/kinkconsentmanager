@@ -7,7 +7,7 @@ import {
   output,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { take } from 'rxjs';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
@@ -37,6 +37,7 @@ export class HeaderUserMenuComponent {
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly i18n = inject(I18nService);
   private readonly feedback = inject(UiFeedbackHostService);
+  private readonly router = inject(Router);
 
   protected readonly profileRoute = APP_ROUTE_COMMANDS.profile;
 
@@ -54,6 +55,7 @@ export class HeaderUserMenuComponent {
           this.autosave.handleLogoutCleanup();
           this.profileState.clearCache();
           this.feedback.info(this.i18n.translateUi('authLogoutSuccess'));
+          void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
         },
       });
   }
