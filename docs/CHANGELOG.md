@@ -6,6 +6,12 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Menu de acessibilidade com nome explícito (`2026-12-13`)
+
+- O menu do cabeçalho deixa a abreviação `a11y` e passa a se chamar [`HeaderAccessibilityMenuComponent`](../frontend/src/app/layouts/app-header/components/header-accessibility-menu/header-accessibility-menu.component.ts) (`app-header-accessibility-menu`). Classes, ids e o atributo de leitura ao passar o mouse usam `accessibility`. As chaves de tradução do painel, legendas e leitura em voz alta também passam de `a11y*` para `accessibility*` em `pt-BR`, `en-US` e `es-ES`. O texto visível continua o mesmo: **Acessibilidade e leitura audiovisual**.
+
+---
+
 ## Verificação de build, pacote criptográfico e saída da API (`2026-12-13`)
 
 - [`Directory.Packages.props`](../backend/Directory.Packages.props) fixa `Microsoft.Bcl.Cryptography` em `10.0.16`, versão corrigida do aviso NU1903 / GHSA-jhxf-6qff-p2jg.

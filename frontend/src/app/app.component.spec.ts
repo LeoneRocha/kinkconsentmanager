@@ -76,29 +76,29 @@ describe('App', () => {
         langPtBr: 'Português (Brasil)',
         langEnUs: 'English (US)',
         languageChanged: 'Idioma alterado para Português (Brasil).',
-        a11yButtonLabel: 'Acessibilidade e leitura audiovisual',
-        a11yPanelTitle: 'Acessibilidade & Audiovisual',
-        a11yAudioAssist: 'Leitura em voz alta automática',
-        a11yAudioAssistHint: 'Lê itens via navegador.',
-        a11yVisualCaptions: 'Legendas visuais ao vivo',
-        a11yVisualCaptionsHint: 'Exibe barra de legenda.',
-        a11ySpeechRate: 'Velocidade da voz',
-        a11ySpeechSlow: 'Lenta',
-        a11ySpeechNormal: 'Normal',
-        a11ySpeechFast: 'Rápida',
-        a11yHighContrast: 'Alto contraste (WCAG AAA)',
-        a11yHighContrastHint: 'Reforça bordas.',
-        a11yFontSize: 'Tamanho do texto',
-        a11yFontNormal: 'Padrão',
-        a11yFontLarge: 'Grande',
-        a11yFontXLarge: 'Extra',
-        a11yReducedMotion: 'Reduzir animações',
-        a11yReducedMotionHint: 'Desativa transições.',
-        a11yReset: 'Restaurar padrões',
-        a11yCaptionTitle: 'Legenda Audiovisual',
-        a11yCaptionDismiss: 'Fechar legenda',
-        a11yClosePanel: 'Fechar painel',
-        a11ySpeechUnsupported: 'Síntese indisponível.',
+        accessibilityButtonLabel: 'Acessibilidade e leitura audiovisual',
+        accessibilityPanelTitle: 'Acessibilidade & Audiovisual',
+        accessibilityAudioAssist: 'Leitura em voz alta automática',
+        accessibilityAudioAssistHint: 'Lê itens via navegador.',
+        accessibilityVisualCaptions: 'Legendas visuais ao vivo',
+        accessibilityVisualCaptionsHint: 'Exibe barra de legenda.',
+        accessibilitySpeechRate: 'Velocidade da voz',
+        accessibilitySpeechSlow: 'Lenta',
+        accessibilitySpeechNormal: 'Normal',
+        accessibilitySpeechFast: 'Rápida',
+        accessibilityHighContrast: 'Alto contraste (WCAG AAA)',
+        accessibilityHighContrastHint: 'Reforça bordas.',
+        accessibilityFontSize: 'Tamanho do texto',
+        accessibilityFontNormal: 'Padrão',
+        accessibilityFontLarge: 'Grande',
+        accessibilityFontXLarge: 'Extra',
+        accessibilityReducedMotion: 'Reduzir animações',
+        accessibilityReducedMotionHint: 'Desativa transições.',
+        accessibilityReset: 'Restaurar padrões',
+        accessibilityCaptionTitle: 'Legenda Audiovisual',
+        accessibilityCaptionDismiss: 'Fechar legenda',
+        accessibilityClosePanel: 'Fechar painel',
+        accessibilitySpeechUnsupported: 'Síntese indisponível.',
         infoMenuLabel: 'Ajuda, privacidade e termos',
         footerHelpLink: 'Ajuda',
         footerPrivacyLink: 'Privacidade',
@@ -183,7 +183,7 @@ describe('App', () => {
   it('should switch themes via topbar theme menu and announce change', async () => {
     const fixture = TestBed.createComponent(App);
     const themeService = TestBed.inject(ThemeService);
-    const a11yService = TestBed.inject(AccessibilityService);
+    const accessibilityService = TestBed.inject(AccessibilityService);
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -204,7 +204,7 @@ describe('App', () => {
 
     expect(themeService.theme()).toBe('sober');
     expect(document.documentElement.classList.contains('app-theme-sober')).toBe(true);
-    expect(a11yService.liveAnnouncement()).toBe('Tema claro preto e branco ativado.');
+    expect(accessibilityService.liveAnnouncement()).toBe('Tema claro preto e branco ativado.');
 
     themeBtn.click();
     await fixture.whenStable();
@@ -216,7 +216,7 @@ describe('App', () => {
 
     expect(themeService.isDark()).toBe(true);
     expect(document.documentElement.classList.contains('app-dark')).toBe(true);
-    expect(a11yService.liveAnnouncement()).toBe('Tema escuro vermelho ativado.');
+    expect(accessibilityService.liveAnnouncement()).toBe('Tema escuro vermelho ativado.');
   });
 
   // Cenário: Abertura do menu de globo e seleção de idioma na barra superior.
@@ -249,21 +249,21 @@ describe('App', () => {
   // Objetivo: Renderizar a barra de legenda flutuante e aplicar a classe `app-high-contrast`.
   it('should open accessibility panel, toggle high contrast and visual captions, and render caption bar', async () => {
     const fixture = TestBed.createComponent(App);
-    const a11yService = TestBed.inject(AccessibilityService);
+    const accessibilityService = TestBed.inject(AccessibilityService);
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const a11yBtn = fixture.nativeElement.querySelector(
-      '.app-shell__icon-btn--a11y',
+    const accessibilityBtn = fixture.nativeElement.querySelector(
+      '.app-shell__icon-btn--accessibility',
     ) as HTMLButtonElement;
-    a11yBtn.click();
+    accessibilityBtn.click();
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('#a11y-control-panel')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#accessibility-control-panel')).not.toBeNull();
 
-    a11yService.toggleVisualCaptions();
-    a11yService.toggleHighContrast();
-    a11yService.announce('Item de teste anunciado');
+    accessibilityService.toggleVisualCaptions();
+    accessibilityService.toggleHighContrast();
+    accessibilityService.announce('Item de teste anunciado');
     await fixture.whenStable();
 
     expect(document.documentElement.classList.contains('app-high-contrast')).toBe(true);
@@ -276,8 +276,8 @@ describe('App', () => {
   // Objetivo: Capturar `focusin` no componente raiz e encaminhar ao `AccessibilityService.announceElement`.
   it('should announce focused controls via AccessibilityService when captions are active', async () => {
     const fixture = TestBed.createComponent(App);
-    const a11yService = TestBed.inject(AccessibilityService);
-    a11yService.toggleVisualCaptions();
+    const accessibilityService = TestBed.inject(AccessibilityService);
+    accessibilityService.toggleVisualCaptions();
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -287,7 +287,7 @@ describe('App', () => {
     themeBtn.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     await fixture.whenStable();
 
-    expect(a11yService.liveAnnouncement()).toBe('Alterar tema');
+    expect(accessibilityService.liveAnnouncement()).toBe('Alterar tema');
   });
 
   // Cenário: Clique no título `.app-shell__brand-title` no shell principal após navegação para `/checklist`.

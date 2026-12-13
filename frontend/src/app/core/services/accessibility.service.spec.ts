@@ -293,7 +293,7 @@ describe('AccessibilityService', () => {
     expect(service.liveAnnouncement()).toBe('Checklist');
 
     const audioRow = document.createElement('div');
-    audioRow.setAttribute('data-a11y-hover-read', '');
+    audioRow.setAttribute('data-accessibility-hover-read', '');
     audioRow.setAttribute('aria-label', 'Leitura em voz alta automática');
     document.body.appendChild(audioRow);
     service.announceHoveredElement(audioRow);

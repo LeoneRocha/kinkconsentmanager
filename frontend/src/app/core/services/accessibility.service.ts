@@ -70,7 +70,7 @@ const HOVER_READABLE_SELECTOR = [
   '[role="switch"]',
   '[role="checkbox"]',
   '[role="radio"]',
-  '[data-a11y-hover-read]',
+  '[data-accessibility-hover-read]',
   '.classic-block__header',
   '.checklist-header',
   'mat-slide-toggle',

@@ -15,9 +15,9 @@ describe('AppAccessibilityOverlayComponent', () => {
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
       ui: {
-        a11yCaptionTitle: 'Legenda Audiovisual',
-        a11yCaptionDismiss: 'Fechar legenda',
-        a11yStopReading: 'Parar leitura',
+        accessibilityCaptionTitle: 'Legenda Audiovisual',
+        accessibilityCaptionDismiss: 'Fechar legenda',
+        accessibilityStopReading: 'Parar leitura',
       },
     });
   });
@@ -29,8 +29,8 @@ describe('AppAccessibilityOverlayComponent', () => {
 
   it('should render live announcement in polite status region even when visual captions are off', async () => {
     const fixture = TestBed.createComponent(AppAccessibilityOverlayComponent);
-    const a11yService = TestBed.inject(AccessibilityService);
-    a11yService.announce('Item salvo com sucesso');
+    const accessibilityService = TestBed.inject(AccessibilityService);
+    accessibilityService.announce('Item salvo com sucesso');
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -42,9 +42,9 @@ describe('AppAccessibilityOverlayComponent', () => {
 
   it('should render caption bar when visual captions are enabled and dismiss when closed', async () => {
     const fixture = TestBed.createComponent(AppAccessibilityOverlayComponent);
-    const a11yService = TestBed.inject(AccessibilityService);
-    a11yService.toggleVisualCaptions();
-    a11yService.announce('Texto em legenda ao vivo');
+    const accessibilityService = TestBed.inject(AccessibilityService);
+    accessibilityService.toggleVisualCaptions();
+    accessibilityService.announce('Texto em legenda ao vivo');
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -53,7 +53,7 @@ describe('AppAccessibilityOverlayComponent', () => {
     expect(captionBar).not.toBeNull();
     expect(captionBar?.textContent).toContain('Texto em legenda ao vivo');
 
-    const dismissSpy = jest.spyOn(a11yService, 'dismissCaption');
+    const dismissSpy = jest.spyOn(accessibilityService, 'dismissCaption');
     const dismissBtn = el.querySelector('button[aria-label="Fechar legenda"]') as HTMLButtonElement;
     dismissBtn.click();
     fixture.detectChanges();
@@ -64,11 +64,11 @@ describe('AppAccessibilityOverlayComponent', () => {
 
   it('should show stop-reading button while speaking and call stopSpeaking on click', async () => {
     const fixture = TestBed.createComponent(AppAccessibilityOverlayComponent);
-    const a11yService = TestBed.inject(AccessibilityService);
-    a11yService.toggleVisualCaptions();
-    a11yService.announce('Leitura em andamento');
-    jest.spyOn(a11yService, 'isSpeaking').mockReturnValue(true);
-    const stopSpy = jest.spyOn(a11yService, 'stopSpeaking');
+    const accessibilityService = TestBed.inject(AccessibilityService);
+    accessibilityService.toggleVisualCaptions();
+    accessibilityService.announce('Leitura em andamento');
+    jest.spyOn(accessibilityService, 'isSpeaking').mockReturnValue(true);
+    const stopSpy = jest.spyOn(accessibilityService, 'stopSpeaking');
 
     fixture.detectChanges();
     await fixture.whenStable();

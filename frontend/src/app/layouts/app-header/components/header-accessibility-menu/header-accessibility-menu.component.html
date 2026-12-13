@@ -1,15 +1,15 @@
 <div class="app-shell__popover-anchor">
   <button
     type="button"
-    class="app-shell__icon-btn app-shell__icon-btn--a11y"
+    class="app-shell__icon-btn app-shell__icon-btn--accessibility"
     [class.app-shell__icon-btn--active]="
       isOpen() || accessibility.hasActiveAssists() || accessibility.isSpeaking()
     "
     [attr.aria-expanded]="isOpen()"
-    [attr.aria-controls]="'a11y-control-panel'"
-    [attr.aria-label]="'a11yButtonLabel' | schemaTranslate: 'ui'"
-    [attr.title]="'a11yButtonLabel' | schemaTranslate: 'ui'"
-    [matTooltip]="'a11yButtonLabel' | schemaTranslate: 'ui'"
+    [attr.aria-controls]="'accessibility-control-panel'"
+    [attr.aria-label]="'accessibilityButtonLabel' | schemaTranslate: 'ui'"
+    [attr.title]="'accessibilityButtonLabel' | schemaTranslate: 'ui'"
+    [matTooltip]="'accessibilityButtonLabel' | schemaTranslate: 'ui'"
     matTooltipPosition="below"
     (click)="toggleRequested.emit()"
   >
@@ -17,13 +17,13 @@
       class="fa-solid"
       [class.fa-volume-high]="accessibility.audioAssistEnabled() || accessibility.isSpeaking()"
       [class.fa-headphones]="!accessibility.audioAssistEnabled() && !accessibility.isSpeaking()"
-      [attr.title]="'a11yButtonLabel' | schemaTranslate: 'ui'"
+      [attr.title]="'accessibilityButtonLabel' | schemaTranslate: 'ui'"
       aria-hidden="true"
     ></i>
     @if (accessibility.hasActiveAssists() || accessibility.isSpeaking()) {
       <span
         class="app-shell__status-dot"
-        [attr.title]="'a11yButtonLabel' | schemaTranslate: 'ui'"
+        [attr.title]="'accessibilityButtonLabel' | schemaTranslate: 'ui'"
         aria-hidden="true"
       ></span>
     }
@@ -31,29 +31,32 @@
 
   @if (isOpen()) {
     <section
-      id="a11y-control-panel"
+      id="accessibility-control-panel"
       class="app-shell__popover app-shell__popover--panel"
-      [attr.aria-label]="'a11yPanelTitle' | schemaTranslate: 'ui'"
+      [attr.aria-label]="'accessibilityPanelTitle' | schemaTranslate: 'ui'"
     >
       <div class="app-shell__panel-header">
-        <h2 class="app-shell__panel-title" [attr.title]="'a11yPanelTitle' | schemaTranslate: 'ui'">
+        <h2
+          class="app-shell__panel-title"
+          [attr.title]="'accessibilityPanelTitle' | schemaTranslate: 'ui'"
+        >
           <i
             class="fa-solid fa-headphones"
-            [attr.title]="'a11yPanelTitle' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityPanelTitle' | schemaTranslate: 'ui'"
             aria-hidden="true"
           ></i>
-          <span>{{ 'a11yPanelTitle' | schemaTranslate: 'ui' }}</span>
+          <span>{{ 'accessibilityPanelTitle' | schemaTranslate: 'ui' }}</span>
         </h2>
         <button
           type="button"
           class="app-shell__panel-close"
-          [attr.aria-label]="'a11yClosePanel' | schemaTranslate: 'ui'"
-          [attr.title]="'a11yClosePanel' | schemaTranslate: 'ui'"
+          [attr.aria-label]="'accessibilityClosePanel' | schemaTranslate: 'ui'"
+          [attr.title]="'accessibilityClosePanel' | schemaTranslate: 'ui'"
           (click)="closed.emit()"
         >
           <i
             class="fa-solid fa-xmark"
-            [attr.title]="'a11yClosePanel' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityClosePanel' | schemaTranslate: 'ui'"
             aria-hidden="true"
           ></i>
         </button>
@@ -62,60 +65,60 @@
       <div class="app-shell__panel-list">
         <div
           class="app-shell__panel-row"
-          data-a11y-hover-read
-          [attr.aria-label]="'a11yReadIcons' | schemaTranslate: 'ui'"
-          [attr.title]="'a11yReadIcons' | schemaTranslate: 'ui'"
+          data-accessibility-hover-read
+          [attr.aria-label]="'accessibilityReadIcons' | schemaTranslate: 'ui'"
+          [attr.title]="'accessibilityReadIcons' | schemaTranslate: 'ui'"
         >
           <div class="app-shell__panel-copy">
             <label
               class="app-shell__panel-label"
-              for="a11y-read-icons-switch"
-              [attr.title]="'a11yReadIcons' | schemaTranslate: 'ui'"
+              for="accessibility-read-icons-switch"
+              [attr.title]="'accessibilityReadIcons' | schemaTranslate: 'ui'"
             >
-              {{ 'a11yReadIcons' | schemaTranslate: 'ui' }}
+              {{ 'accessibilityReadIcons' | schemaTranslate: 'ui' }}
             </label>
             <span
               class="app-shell__panel-hint"
-              [attr.title]="'a11yReadIconsHint' | schemaTranslate: 'ui'"
+              [attr.title]="'accessibilityReadIconsHint' | schemaTranslate: 'ui'"
             >
-              {{ 'a11yReadIconsHint' | schemaTranslate: 'ui' }}
+              {{ 'accessibilityReadIconsHint' | schemaTranslate: 'ui' }}
             </span>
           </div>
           <mat-slide-toggle
-            id="a11y-read-icons-switch"
+            id="accessibility-read-icons-switch"
             [checked]="accessibility.readAloudIconsEnabled()"
-            [attr.title]="'a11yReadIcons' | schemaTranslate: 'ui'"
-            [attr.aria-label]="'a11yReadIcons' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityReadIcons' | schemaTranslate: 'ui'"
+            [attr.aria-label]="'accessibilityReadIcons' | schemaTranslate: 'ui'"
             (change)="accessibility.toggleReadAloudIcons()"
           />
         </div>
 
         <div
           class="app-shell__panel-row"
-          data-a11y-hover-read
-          [attr.aria-label]="'a11yAudioAssist' | schemaTranslate: 'ui'"
-          [attr.title]="'a11yAudioAssist' | schemaTranslate: 'ui'"
+          data-accessibility-hover-read
+          [attr.aria-label]="'accessibilityAudioAssist' | schemaTranslate: 'ui'"
+          [attr.title]="'accessibilityAudioAssist' | schemaTranslate: 'ui'"
         >
           <div class="app-shell__panel-copy">
             <label
               class="app-shell__panel-label"
-              for="a11y-audio-switch"
-              [attr.title]="'a11yAudioAssist' | schemaTranslate: 'ui'"
+              for="accessibility-audio-switch"
+              [attr.title]="'accessibilityAudioAssist' | schemaTranslate: 'ui'"
             >
-              {{ 'a11yAudioAssist' | schemaTranslate: 'ui' }}
+              {{ 'accessibilityAudioAssist' | schemaTranslate: 'ui' }}
             </label>
             <span
               class="app-shell__panel-hint"
-              [attr.title]="'a11yAudioAssistHint' | schemaTranslate: 'ui'"
+              [attr.title]="'accessibilityAudioAssistHint' | schemaTranslate: 'ui'"
             >
-              {{ 'a11yAudioAssistHint' | schemaTranslate: 'ui' }}
+              {{ 'accessibilityAudioAssistHint' | schemaTranslate: 'ui' }}
             </span>
           </div>
           <mat-slide-toggle
-            id="a11y-audio-switch"
+            id="accessibility-audio-switch"
             [checked]="accessibility.audioAssistEnabled()"
-            [attr.title]="'a11yAudioAssist' | schemaTranslate: 'ui'"
-            [attr.aria-label]="'a11yAudioAssist' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityAudioAssist' | schemaTranslate: 'ui'"
+            [attr.aria-label]="'accessibilityAudioAssist' | schemaTranslate: 'ui'"
             (change)="accessibility.toggleAudioAssist()"
           />
         </div>
@@ -124,9 +127,9 @@
           <p
             class="app-shell__panel-note"
             role="note"
-            [attr.title]="'a11ySpeechUnsupported' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilitySpeechUnsupported' | schemaTranslate: 'ui'"
           >
-            {{ 'a11ySpeechUnsupported' | schemaTranslate: 'ui' }}
+            {{ 'accessibilitySpeechUnsupported' | schemaTranslate: 'ui' }}
           </p>
         }
 
@@ -134,15 +137,15 @@
           <button
             type="button"
             class="app-shell__stop-btn"
-            [attr.title]="'a11yStopReading' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityStopReading' | schemaTranslate: 'ui'"
             (click)="accessibility.stopSpeaking()"
           >
             <i
               class="fa-solid fa-stop"
-              [attr.title]="'a11yStopReading' | schemaTranslate: 'ui'"
+              [attr.title]="'accessibilityStopReading' | schemaTranslate: 'ui'"
               aria-hidden="true"
             ></i>
-            <span>{{ 'a11yStopReading' | schemaTranslate: 'ui' }}</span>
+            <span>{{ 'accessibilityStopReading' | schemaTranslate: 'ui' }}</span>
           </button>
         }
 
@@ -150,22 +153,22 @@
           <div class="app-shell__panel-copy">
             <label
               class="app-shell__panel-label"
-              for="a11y-captions-switch"
-              [attr.title]="'a11yVisualCaptions' | schemaTranslate: 'ui'"
+              for="accessibility-captions-switch"
+              [attr.title]="'accessibilityVisualCaptions' | schemaTranslate: 'ui'"
             >
-              {{ 'a11yVisualCaptions' | schemaTranslate: 'ui' }}
+              {{ 'accessibilityVisualCaptions' | schemaTranslate: 'ui' }}
             </label>
             <span
               class="app-shell__panel-hint"
-              [attr.title]="'a11yVisualCaptionsHint' | schemaTranslate: 'ui'"
+              [attr.title]="'accessibilityVisualCaptionsHint' | schemaTranslate: 'ui'"
             >
-              {{ 'a11yVisualCaptionsHint' | schemaTranslate: 'ui' }}
+              {{ 'accessibilityVisualCaptionsHint' | schemaTranslate: 'ui' }}
             </span>
           </div>
           <mat-slide-toggle
-            id="a11y-captions-switch"
+            id="accessibility-captions-switch"
             [checked]="accessibility.visualCaptionsEnabled()"
-            [attr.title]="'a11yVisualCaptions' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityVisualCaptions' | schemaTranslate: 'ui'"
             (change)="accessibility.toggleVisualCaptions()"
           />
         </div>
@@ -173,9 +176,9 @@
         <div class="app-shell__panel-block">
           <span
             class="app-shell__panel-label"
-            [attr.title]="'a11ySpeechRate' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilitySpeechRate' | schemaTranslate: 'ui'"
           >
-            {{ 'a11ySpeechRate' | schemaTranslate: 'ui' }}
+            {{ 'accessibilitySpeechRate' | schemaTranslate: 'ui' }}
           </span>
           <div class="app-shell__segmented">
             @for (rate of speechRates; track rate.value) {
@@ -193,23 +196,23 @@
           </div>
         </div>
 
-        <div class="app-shell__panel-block" data-a11y-hover-read>
+        <div class="app-shell__panel-block" data-accessibility-hover-read>
           <span
             class="app-shell__panel-label"
-            [attr.title]="'a11yHighContrast' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityHighContrast' | schemaTranslate: 'ui'"
           >
-            {{ 'a11yHighContrast' | schemaTranslate: 'ui' }}
+            {{ 'accessibilityHighContrast' | schemaTranslate: 'ui' }}
           </span>
           <span
             class="app-shell__panel-hint"
-            [attr.title]="'a11yHighContrastHint' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityHighContrastHint' | schemaTranslate: 'ui'"
           >
-            {{ 'a11yHighContrastHint' | schemaTranslate: 'ui' }}
+            {{ 'accessibilityHighContrastHint' | schemaTranslate: 'ui' }}
           </span>
           <div
             class="app-shell__segmented"
             role="group"
-            [attr.aria-label]="'a11yHighContrast' | schemaTranslate: 'ui'"
+            [attr.aria-label]="'accessibilityHighContrast' | schemaTranslate: 'ui'"
           >
             @for (mode of contrastModes; track mode.value) {
               <button
@@ -231,28 +234,28 @@
         <div class="app-shell__panel-block">
           <span
             class="app-shell__panel-label"
-            [attr.title]="'a11yFontSize' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityFontSize' | schemaTranslate: 'ui'"
           >
-            {{ 'a11yFontSize' | schemaTranslate: 'ui' }}
+            {{ 'accessibilityFontSize' | schemaTranslate: 'ui' }}
           </span>
           <div
             class="app-shell__font-stepper"
             role="group"
-            [attr.aria-label]="'a11yFontSize' | schemaTranslate: 'ui'"
+            [attr.aria-label]="'accessibilityFontSize' | schemaTranslate: 'ui'"
           >
             <button
               type="button"
               class="app-shell__segment-btn app-shell__font-step"
               [disabled]="!accessibility.canDecreaseFont()"
-              [attr.aria-label]="'a11yFontDecrease' | schemaTranslate: 'ui'"
-              [attr.title]="'a11yFontDecrease' | schemaTranslate: 'ui'"
+              [attr.aria-label]="'accessibilityFontDecrease' | schemaTranslate: 'ui'"
+              [attr.title]="'accessibilityFontDecrease' | schemaTranslate: 'ui'"
               (click)="accessibility.decreaseFontScale()"
             >
               <strong>A−</strong>
             </button>
             <span
               class="app-shell__font-percent"
-              [attr.title]="'a11yFontSize' | schemaTranslate: 'ui'"
+              [attr.title]="'accessibilityFontSize' | schemaTranslate: 'ui'"
             >
               {{ accessibility.fontScalePercent() }}%
             </span>
@@ -260,8 +263,8 @@
               type="button"
               class="app-shell__segment-btn app-shell__font-step"
               [disabled]="!accessibility.canIncreaseFont()"
-              [attr.aria-label]="'a11yFontIncrease' | schemaTranslate: 'ui'"
-              [attr.title]="'a11yFontIncrease' | schemaTranslate: 'ui'"
+              [attr.aria-label]="'accessibilityFontIncrease' | schemaTranslate: 'ui'"
+              [attr.title]="'accessibilityFontIncrease' | schemaTranslate: 'ui'"
               (click)="accessibility.increaseFontScale()"
             >
               <strong>A+</strong>
@@ -288,22 +291,22 @@
           <div class="app-shell__panel-copy">
             <label
               class="app-shell__panel-label"
-              for="a11y-motion-switch"
-              [attr.title]="'a11yReducedMotion' | schemaTranslate: 'ui'"
+              for="accessibility-motion-switch"
+              [attr.title]="'accessibilityReducedMotion' | schemaTranslate: 'ui'"
             >
-              {{ 'a11yReducedMotion' | schemaTranslate: 'ui' }}
+              {{ 'accessibilityReducedMotion' | schemaTranslate: 'ui' }}
             </label>
             <span
               class="app-shell__panel-hint"
-              [attr.title]="'a11yReducedMotionHint' | schemaTranslate: 'ui'"
+              [attr.title]="'accessibilityReducedMotionHint' | schemaTranslate: 'ui'"
             >
-              {{ 'a11yReducedMotionHint' | schemaTranslate: 'ui' }}
+              {{ 'accessibilityReducedMotionHint' | schemaTranslate: 'ui' }}
             </span>
           </div>
           <mat-slide-toggle
-            id="a11y-motion-switch"
+            id="accessibility-motion-switch"
             [checked]="accessibility.reducedMotion()"
-            [attr.title]="'a11yReducedMotion' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityReducedMotion' | schemaTranslate: 'ui'"
             (change)="accessibility.toggleReducedMotion()"
           />
         </div>
@@ -314,15 +317,15 @@
           type="button"
           class="app-shell__reset-btn"
           [disabled]="!accessibility.hasActiveAssists()"
-          [attr.title]="'a11yReset' | schemaTranslate: 'ui'"
+          [attr.title]="'accessibilityReset' | schemaTranslate: 'ui'"
           (click)="accessibility.resetPreferences()"
         >
           <i
             class="fa-solid fa-rotate-left"
-            [attr.title]="'a11yReset' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityReset' | schemaTranslate: 'ui'"
             aria-hidden="true"
           ></i>
-          <span>{{ 'a11yReset' | schemaTranslate: 'ui' }}</span>
+          <span>{{ 'accessibilityReset' | schemaTranslate: 'ui' }}</span>
         </button>
       </div>
     </section>

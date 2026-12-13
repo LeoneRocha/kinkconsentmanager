@@ -20,7 +20,7 @@ export class ReadAloudButtonComponent {
 
   /** Plain text to speak (already resolved translations). */
   readonly text = input.required<string>();
-  /** Optional override for accessible label; defaults to a11yReadAloudItem. */
+  /** Optional override for accessible label; defaults to accessibilityReadAloudItem. */
   readonly label = input<string>('');
   readonly testId = input<string | null>(null);
 
@@ -31,7 +31,7 @@ export class ReadAloudButtonComponent {
     if (custom.length > 0) {
       return custom;
     }
-    return this.i18n.translateUi('a11yReadAloudItem') || 'Ouvir leitura deste item';
+    return this.i18n.translateUi('accessibilityReadAloudItem') || 'Ouvir leitura deste item';
   });
 
   protected onRead(): void {

@@ -43,7 +43,7 @@ describe('HeaderThemeMenuComponent', () => {
   it('should emit toggleRequested when button is clicked and switch themes when menu is open', async () => {
     const fixture = TestBed.createComponent(HeaderThemeMenuComponent);
     const themeService = TestBed.inject(ThemeService);
-    const a11yService = TestBed.inject(AccessibilityService);
+    const accessibilityService = TestBed.inject(AccessibilityService);
 
     let toggled = 0;
     let closedCount = 0;
@@ -77,7 +77,7 @@ describe('HeaderThemeMenuComponent', () => {
 
     options[0].click();
     expect(themeService.theme()).toBe('sober');
-    expect(a11yService.liveAnnouncement()).toBe('Tema claro preto e branco ativado.');
+    expect(accessibilityService.liveAnnouncement()).toBe('Tema claro preto e branco ativado.');
     expect(closedCount).toBe(1);
   });
 });

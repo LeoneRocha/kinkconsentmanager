@@ -6,19 +6,19 @@
   <aside
     class="app-shell__caption-bar"
     role="region"
-    [attr.aria-label]="'a11yCaptionTitle' | schemaTranslate: 'ui'"
-    [attr.title]="'a11yCaptionTitle' | schemaTranslate: 'ui'"
+    [attr.aria-label]="'accessibilityCaptionTitle' | schemaTranslate: 'ui'"
+    [attr.title]="'accessibilityCaptionTitle' | schemaTranslate: 'ui'"
   >
     <div class="app-shell__caption-content">
       <span
         class="app-shell__caption-badge"
         [class.app-shell__caption-badge--pulse]="accessibility.isSpeaking()"
-        [attr.title]="'a11yCaptionTitle' | schemaTranslate: 'ui'"
+        [attr.title]="'accessibilityCaptionTitle' | schemaTranslate: 'ui'"
         aria-hidden="true"
       >
         <i
           class="fa-solid fa-volume-high"
-          [attr.title]="'a11yCaptionTitle' | schemaTranslate: 'ui'"
+          [attr.title]="'accessibilityCaptionTitle' | schemaTranslate: 'ui'"
         ></i>
       </span>
       <p class="app-shell__caption-text" [attr.title]="accessibility.liveAnnouncement()">
@@ -31,13 +31,13 @@
         <button
           type="button"
           class="app-shell__caption-btn"
-          [attr.aria-label]="'a11yStopReading' | schemaTranslate: 'ui'"
-          [attr.title]="'a11yStopReading' | schemaTranslate: 'ui'"
+          [attr.aria-label]="'accessibilityStopReading' | schemaTranslate: 'ui'"
+          [attr.title]="'accessibilityStopReading' | schemaTranslate: 'ui'"
           (click)="accessibility.stopSpeaking()"
         >
           <i
             class="fa-solid fa-stop"
-            [attr.title]="'a11yStopReading' | schemaTranslate: 'ui'"
+            [attr.title]="'accessibilityStopReading' | schemaTranslate: 'ui'"
             aria-hidden="true"
           ></i>
         </button>
@@ -45,13 +45,13 @@
       <button
         type="button"
         class="app-shell__caption-btn"
-        [attr.aria-label]="'a11yCaptionDismiss' | schemaTranslate: 'ui'"
-        [attr.title]="'a11yCaptionDismiss' | schemaTranslate: 'ui'"
+        [attr.aria-label]="'accessibilityCaptionDismiss' | schemaTranslate: 'ui'"
+        [attr.title]="'accessibilityCaptionDismiss' | schemaTranslate: 'ui'"
         (click)="accessibility.dismissCaption()"
       >
         <i
           class="fa-solid fa-xmark"
-          [attr.title]="'a11yCaptionDismiss' | schemaTranslate: 'ui'"
+          [attr.title]="'accessibilityCaptionDismiss' | schemaTranslate: 'ui'"
           aria-hidden="true"
         ></i>
       </button>

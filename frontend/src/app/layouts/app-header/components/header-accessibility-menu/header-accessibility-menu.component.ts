@@ -34,13 +34,13 @@ interface ContrastOption {
  * Isolated accessibility and audiovisual controls button and panel in the topbar utilities.
  */
 @Component({
-  selector: 'app-header-a11y-menu',
+  selector: 'app-header-accessibility-menu',
   imports: [FormsModule, MatSlideToggleModule, MatTooltipModule, SchemaTranslatePipe],
-  templateUrl: './header-a11y-menu.component.html',
-  styleUrl: './header-a11y-menu.component.scss',
+  templateUrl: './header-accessibility-menu.component.html',
+  styleUrl: './header-accessibility-menu.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class HeaderA11yMenuComponent {
+export class HeaderAccessibilityMenuComponent {
   protected readonly accessibility = inject(AccessibilityService);
 
   readonly isOpen = input<boolean>(false);
@@ -48,35 +48,35 @@ export class HeaderA11yMenuComponent {
   readonly closed = output<void>();
 
   protected readonly speechRates: readonly SpeechRateOption[] = [
-    { value: 0.85, labelKey: 'a11ySpeechSlow', tag: '0.85x' },
-    { value: 1, labelKey: 'a11ySpeechNormal', tag: '1x' },
-    { value: 1.2, labelKey: 'a11ySpeechFast', tag: '1.2x' },
+    { value: 0.85, labelKey: 'accessibilitySpeechSlow', tag: '0.85x' },
+    { value: 1, labelKey: 'accessibilitySpeechNormal', tag: '1x' },
+    { value: 1.2, labelKey: 'accessibilitySpeechFast', tag: '1.2x' },
   ];
 
   protected readonly fontScales: readonly FontScaleOption[] = [
-    { value: 'small', labelKey: 'a11yFontSmall', badge: 'A−' },
-    { value: 'normal', labelKey: 'a11yFontNormal', badge: 'A' },
-    { value: 'large', labelKey: 'a11yFontLarge', badge: 'A+' },
-    { value: 'xlarge', labelKey: 'a11yFontXLarge', badge: 'A++' },
+    { value: 'small', labelKey: 'accessibilityFontSmall', badge: 'A−' },
+    { value: 'normal', labelKey: 'accessibilityFontNormal', badge: 'A' },
+    { value: 'large', labelKey: 'accessibilityFontLarge', badge: 'A+' },
+    { value: 'xlarge', labelKey: 'accessibilityFontXLarge', badge: 'A++' },
   ];
 
   protected readonly contrastModes: readonly ContrastOption[] = [
     {
       value: 'off',
-      labelKey: 'a11yContrastOff',
-      descriptionKey: 'a11yContrastOffDesc',
+      labelKey: 'accessibilityContrastOff',
+      descriptionKey: 'accessibilityContrastOffDesc',
       icon: 'fa-circle',
     },
     {
       value: 'light',
-      labelKey: 'a11yContrastLight',
-      descriptionKey: 'a11yContrastLightDesc',
+      labelKey: 'accessibilityContrastLight',
+      descriptionKey: 'accessibilityContrastLightDesc',
       icon: 'fa-circle-half-stroke',
     },
     {
       value: 'dark',
-      labelKey: 'a11yContrastDark',
-      descriptionKey: 'a11yContrastDarkDesc',
+      labelKey: 'accessibilityContrastDark',
+      descriptionKey: 'accessibilityContrastDarkDesc',
       icon: 'fa-eye-low-vision',
     },
   ];

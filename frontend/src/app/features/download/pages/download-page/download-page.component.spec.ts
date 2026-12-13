@@ -48,7 +48,7 @@ describe('DownloadPageComponent', () => {
       ui: {
         title: 'Kink Consent Manager',
         backToHome: 'Voltar ao início',
-        a11yReadAloudItem: 'Ouvir leitura deste item',
+        accessibilityReadAloudItem: 'Ouvir leitura deste item',
         downloadPageTitle: 'Leve o checklist com você',
         downloadPageLead: 'Escolha como instalar.',
         downloadIosLabel: 'Download para iOS',

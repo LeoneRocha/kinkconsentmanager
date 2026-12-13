@@ -334,7 +334,7 @@ export class ChecklistPageComponent implements OnInit {
 
   protected readonly readAloudLabel = computed<string>(() => {
     this.i18n.currentLang();
-    return this.translateWithFallback('a11yReadAloudItem', 'Ouvir leitura deste item');
+    return this.translateWithFallback('accessibilityReadAloudItem', 'Ouvir leitura deste item');
   });
 
   protected readonly autosaveStatusText = computed<string>(() => {
@@ -637,7 +637,7 @@ export class ChecklistPageComponent implements OnInit {
         void this.autosave.clearAutosave();
         this.telemetry.trackEvent('checklist_cleared', { answeredCount: clearedCount });
         this.accessibility.announce(
-          this.translateWithFallback('a11yClearedStatus', 'Todas as respostas foram limpas.'),
+          this.translateWithFallback('accessibilityClearedStatus', 'Todas as respostas foram limpas.'),
         );
       });
   }

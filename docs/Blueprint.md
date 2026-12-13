@@ -148,7 +148,7 @@ frontend/
     │   │   ├── themes/                   # ThemeColorTokens, THEME_CSS_VAR_MAP, THEME_PRESETS ('sober', 'light', 'dark')
     │   │   ├── workers/                  # background-tasks.worker, pdf, csv, draft-import e xlsx/ (Moderno & Clássico)
     │   │   └── services/                 # BaseState, BaseData, BaseCrud, ChecklistState, Autosave, Crypto, I18n, LocaleCatalog, QuestionTranslations, CompositeTranslateLoader, Theme, Accessibility, BackgroundTaskWorker, Telemetry, Storage
-    │   ├── layouts/                      # app-header (marca, menu 3 temas, idioma, a11y), app-footer, app-accessibility-overlay
+    │   ├── layouts/                      # app-header (marca, menu 3 temas, idioma, acessibilidade), app-footer, app-accessibility-overlay
     │   ├── shared/
     │   │   ├── components/               # app-icon, confirm-dialog, dynamic-question-item, full-grid-preview, import-loading-overlay, legend-bar, popper-popover, popup-host, progress-indicator, scale-selector, sweet-alert-trigger, toast-container
     │   │   └── pipes/                    # SchemaTranslatePipe

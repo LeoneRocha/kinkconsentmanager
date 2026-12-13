@@ -83,7 +83,7 @@ frontend/src/app/
 │   ├── themes/                            # ThemeColorTokens, THEME_CSS_VAR_MAP, THEME_PRESETS ('sober', 'light', 'dark')
 │   ├── workers/                           # background-tasks.worker.ts, processors (draft, csv, pdf, xlsx + xlsx/ submódulos Moderno & Clássico) e worker factory
 │   └── services/                          # BaseStateService, BaseDataService, BaseCrudService, ChecklistStateService, ChecklistAutosaveService, CryptoService, I18nService, LocaleCatalogService, ThemeService, AccessibilityService, BackgroundTaskWorkerService, DraftImportWorkerService, NotificationService, SweetAlertService, UiFeedbackHostService, TelemetryService
-├── layouts/                               # AppHeaderComponent (logo + menu 3 temas + idioma + painel a11y), AppFooterComponent, AppAccessibilityOverlayComponent
+├── layouts/                               # AppHeaderComponent (logo + menu 3 temas + idioma + painel de acessibilidade), AppFooterComponent, AppAccessibilityOverlayComponent
 ├── shared/
 │   ├── components/                        # Dumb Components (4+1): app-icon, confirm-dialog, dynamic-question-item, full-grid-preview, import-loading-overlay, legend-bar, popper-popover, popup-host, progress-indicator, scale-selector, sweet-alert-trigger, toast-container
 │   └── pipes/                             # SchemaTranslatePipe (resolução reativa de chaves do schema)

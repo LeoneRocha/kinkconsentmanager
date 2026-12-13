@@ -11,7 +11,7 @@ describe('ReadAloudButtonComponent', () => {
     }).compileComponents();
 
     TestBed.inject(TranslateService).setTranslation('pt-BR', {
-      ui: { a11yReadAloudItem: 'Ouvir leitura deste item' },
+      ui: { accessibilityReadAloudItem: 'Ouvir leitura deste item' },
     });
   });
 

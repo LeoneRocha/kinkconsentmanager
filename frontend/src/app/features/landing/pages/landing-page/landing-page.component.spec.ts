@@ -27,7 +27,7 @@ describe('LandingPageComponent', () => {
     translate.setTranslation('pt-BR', {
       ui: {
         title: 'Kink Consent Manager',
-        a11yReadAloudItem: 'Ouvir leitura deste item',
+        accessibilityReadAloudItem: 'Ouvir leitura deste item',
         landingHeroHeadline: 'Seus limites, com estrutura.',
         landingHeroSub: 'Checklist privado de desejos, limites e acordos.',
         landingCtaSignIn: 'Entrar',
@@ -210,7 +210,7 @@ describe('LandingPageComponent when authenticated', () => {
     TestBed.inject(TranslateService).setTranslation('pt-BR', {
       ui: {
         title: 'Kink Consent Manager',
-        a11yReadAloudItem: 'Ouvir leitura deste item',
+        accessibilityReadAloudItem: 'Ouvir leitura deste item',
         landingHeroHeadline: 'Seus limites, com estrutura.',
         landingHeroSub: 'Checklist privado de desejos, limites e acordos.',
         landingCtaSignIn: 'Entrar',

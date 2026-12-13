@@ -84,28 +84,28 @@ describe('AppHeaderComponent', () => {
         themeDarkMonoActive: 'Tema escuro monocromático ativado.',
         languageMenuLabel: 'Alterar idioma',
         languageChanged: 'Idioma alterado para Português (Brasil).',
-        a11yButtonLabel: 'Acessibilidade e leitura audiovisual',
-        a11yPanelTitle: 'Acessibilidade & Audiovisual',
-        a11yAudioAssist: 'Leitura em voz alta automática',
-        a11yAudioAssistHint: 'Lê itens via navegador.',
-        a11yVisualCaptions: 'Legendas visuais ao vivo',
-        a11yVisualCaptionsHint: 'Exibe barra de legenda.',
-        a11ySpeechRate: 'Velocidade da voz',
-        a11ySpeechSlow: 'Lenta',
-        a11ySpeechNormal: 'Normal',
-        a11ySpeechFast: 'Rápida',
-        a11yHighContrast: 'Alto contraste (WCAG AAA)',
-        a11yHighContrastHint: 'Reforça bordas.',
-        a11yFontSize: 'Tamanho do texto',
-        a11yFontNormal: 'Padrão',
-        a11yFontLarge: 'Grande',
-        a11yFontXLarge: 'Extra',
-        a11yReducedMotion: 'Reduzir animações',
-        a11yReducedMotionHint: 'Desativa transições.',
-        a11yReset: 'Restaurar padrões',
-        a11yStopReading: 'Parar leitura',
-        a11yClosePanel: 'Fechar painel',
-        a11ySpeechUnsupported: 'Síntese indisponível.',
+        accessibilityButtonLabel: 'Acessibilidade e leitura audiovisual',
+        accessibilityPanelTitle: 'Acessibilidade & Audiovisual',
+        accessibilityAudioAssist: 'Leitura em voz alta automática',
+        accessibilityAudioAssistHint: 'Lê itens via navegador.',
+        accessibilityVisualCaptions: 'Legendas visuais ao vivo',
+        accessibilityVisualCaptionsHint: 'Exibe barra de legenda.',
+        accessibilitySpeechRate: 'Velocidade da voz',
+        accessibilitySpeechSlow: 'Lenta',
+        accessibilitySpeechNormal: 'Normal',
+        accessibilitySpeechFast: 'Rápida',
+        accessibilityHighContrast: 'Alto contraste (WCAG AAA)',
+        accessibilityHighContrastHint: 'Reforça bordas.',
+        accessibilityFontSize: 'Tamanho do texto',
+        accessibilityFontNormal: 'Padrão',
+        accessibilityFontLarge: 'Grande',
+        accessibilityFontXLarge: 'Extra',
+        accessibilityReducedMotion: 'Reduzir animações',
+        accessibilityReducedMotionHint: 'Desativa transições.',
+        accessibilityReset: 'Restaurar padrões',
+        accessibilityStopReading: 'Parar leitura',
+        accessibilityClosePanel: 'Fechar painel',
+        accessibilitySpeechUnsupported: 'Síntese indisponível.',
         authUserMenuLabel: 'Conta do usuário',
         authLogoutButton: 'Sair da conta',
         authLogoutSuccess: 'Sessão encerrada com sucesso.',
@@ -206,7 +206,7 @@ describe('AppHeaderComponent', () => {
   it('should open theme menu with 4 fixed presets, apply sober/dark-red themes, and announce selection', async () => {
     const fixture = TestBed.createComponent(AppHeaderComponent);
     const themeService = TestBed.inject(ThemeService);
-    const a11yService = TestBed.inject(AccessibilityService);
+    const accessibilityService = TestBed.inject(AccessibilityService);
     fixture.detectChanges();
     await fixture.whenStable();
 
@@ -237,7 +237,7 @@ describe('AppHeaderComponent', () => {
     expect(themeService.isSober()).toBe(true);
     expect(document.documentElement.classList.contains('app-theme-sober')).toBe(true);
     expect(document.documentElement.getAttribute('data-theme')).toBe('sober');
-    expect(a11yService.liveAnnouncement()).toBe('Tema claro preto e branco ativado.');
+    expect(accessibilityService.liveAnnouncement()).toBe('Tema claro preto e branco ativado.');
     expect(fixture.nativeElement.querySelector('.app-shell__popover--theme-menu')).toBeNull();
 
     themeBtn.click();
@@ -250,7 +250,7 @@ describe('AppHeaderComponent', () => {
 
     expect(themeService.isDark()).toBe(true);
     expect(document.documentElement.classList.contains('app-dark')).toBe(true);
-    expect(a11yService.liveAnnouncement()).toBe('Tema escuro vermelho ativado.');
+    expect(accessibilityService.liveAnnouncement()).toBe('Tema escuro vermelho ativado.');
   });
 
   it('should open language menu, switch language, and close on escape or outside click', async () => {
@@ -285,21 +285,21 @@ describe('AppHeaderComponent', () => {
 
   it('should open accessibility panel and reset preferences', async () => {
     const fixture = TestBed.createComponent(AppHeaderComponent);
-    const a11yService = TestBed.inject(AccessibilityService);
+    const accessibilityService = TestBed.inject(AccessibilityService);
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const a11yBtn = fixture.nativeElement.querySelector(
-      '.app-shell__icon-btn--a11y',
+    const accessibilityBtn = fixture.nativeElement.querySelector(
+      '.app-shell__icon-btn--accessibility',
     ) as HTMLButtonElement;
-    a11yBtn.click();
+    accessibilityBtn.click();
     await fixture.whenStable();
 
-    expect(fixture.nativeElement.querySelector('#a11y-control-panel')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('#accessibility-control-panel')).not.toBeNull();
 
-    a11yService.toggleHighContrast();
+    accessibilityService.toggleHighContrast();
     await fixture.whenStable();
-    expect(a11yService.highContrast()).toBe(true);
+    expect(accessibilityService.highContrast()).toBe(true);
 
     const resetBtn = fixture.nativeElement.querySelector(
       '.app-shell__reset-btn',
@@ -308,7 +308,7 @@ describe('AppHeaderComponent', () => {
     resetBtn.click();
     await fixture.whenStable();
 
-    expect(a11yService.highContrast()).toBe(false);
+    expect(accessibilityService.highContrast()).toBe(false);
   });
 
   // Cenário: Usuário autenticado visualizando a barra superior nos quatro temas.

@@ -14,9 +14,9 @@
     (toggleRequested)="togglePopover('info')"
     (closed)="closePopovers()"
   />
-  <app-header-a11y-menu
-    [isOpen]="activePopover() === 'a11y'"
-    (toggleRequested)="togglePopover('a11y')"
+  <app-header-accessibility-menu
+    [isOpen]="activePopover() === 'accessibility'"
+    (toggleRequested)="togglePopover('accessibility')"
     (closed)="closePopovers()"
   />
   <app-header-user-menu

@@ -6,13 +6,13 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { HeaderA11yMenuComponent } from '../header-a11y-menu';
+import { HeaderAccessibilityMenuComponent } from '../header-accessibility-menu';
 import { HeaderInfoMenuComponent } from '../header-info-menu';
 import { HeaderLanguageMenuComponent } from '../header-language-menu';
 import { HeaderThemeMenuComponent } from '../header-theme-menu';
 import { HeaderUserMenuComponent } from '../header-user-menu';
 
-export type HeaderPopoverId = 'theme' | 'language' | 'a11y' | 'info' | 'user' | null;
+export type HeaderPopoverId = 'theme' | 'language' | 'accessibility' | 'info' | 'user' | null;
 
 /**
  * Orchestrates the topbar utility icons and ensures mutually exclusive popover state.
@@ -22,7 +22,7 @@ export type HeaderPopoverId = 'theme' | 'language' | 'a11y' | 'info' | 'user' | 
   imports: [
     HeaderThemeMenuComponent,
     HeaderLanguageMenuComponent,
-    HeaderA11yMenuComponent,
+    HeaderAccessibilityMenuComponent,
     HeaderInfoMenuComponent,
     HeaderUserMenuComponent,
   ],

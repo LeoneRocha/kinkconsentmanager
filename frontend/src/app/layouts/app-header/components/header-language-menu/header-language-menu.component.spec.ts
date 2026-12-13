@@ -27,7 +27,7 @@ describe('HeaderLanguageMenuComponent', () => {
   it('should render language pill, emit toggleRequested, and switch language cleanly', async () => {
     const fixture = TestBed.createComponent(HeaderLanguageMenuComponent);
     const i18nService = TestBed.inject(I18nService);
-    const a11yService = TestBed.inject(AccessibilityService);
+    const accessibilityService = TestBed.inject(AccessibilityService);
 
     let toggled = 0;
     let closedCount = 0;
@@ -55,7 +55,7 @@ describe('HeaderLanguageMenuComponent', () => {
 
     expect(i18nService.currentLang()).toBe('en-US');
     expect(closedCount).toBe(1);
-    expect(a11yService.liveAnnouncement().length).toBeGreaterThan(0);
+    expect(accessibilityService.liveAnnouncement().length).toBeGreaterThan(0);
 
     items[2].click();
     fixture.detectChanges();
