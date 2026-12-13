@@ -183,5 +183,6 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 | Ativação e recuperação de senha por e-mail | [Levantamento de ativação e recuperação](./Features/AtivacaoContaERecuperacaoSenha/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Auth, sync e share | [Documento funcional](./Backend/others/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md) · [Catálogo da feature](./Features/BACKEND_AUTENTICACAO_E_RESPOSTAS.md) |
 | Checklist personalizável e filtros por perfil (roadmap) | [Especificação futura](./Features/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md) |
+| Backup, replicação e failover do banco (Supabase → Neon) | [Levantamento](./Features/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/BackupReplicacaoFailoverBanco/PLANO_IMPLEMENTACAO.md) · [Progresso](./Features/BackupReplicacaoFailoverBanco/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Melhorias de experiência já incorporadas | [CHANGELOG.md](./CHANGELOG.md) |
 | Stack, execução, testes e operação | [README-TECNICO.md](./README-TECNICO.md) |

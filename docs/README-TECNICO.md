@@ -150,6 +150,7 @@ Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS
 | Cobertura e code smells | [Diretrizes Jest](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) · [code smells](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md) |
 | Pacotes frontend | [guia](./Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md) · [homologado 2026-11-29](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) |
 | Pacotes backend | [guia](./Backend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManager.md) · [travas](./Backend/UpdatePackages/TravasTecnologicas-Conflitos-BreakingChanges.md) · [homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
+| Backup, replicação e failover do banco | [levantamento](./Features/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [plano](./Features/BackupReplicacaoFailoverBanco/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/BackupReplicacaoFailoverBanco/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Logs e disco no App Service | [logs](./Backend/GUIA_COLETA_LOGS_APP_SERVICE.md) · [limpeza](./Backend/GUIA_LIMPEZA_DISCO_APP_SERVICE.md) |
 | Angular CLI do app | [frontend/README.md](../frontend/README.md) |
 

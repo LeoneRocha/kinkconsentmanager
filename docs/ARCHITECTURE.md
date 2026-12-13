@@ -331,6 +331,7 @@ it('should serialize current state into a versioned JSON Blob', async () => {
 - [Conjunto Homologado Frontend (2026-11-29)](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md)
 - [Documento Funcional Auth & Sync](./Backend/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md)
 - [Guia de Variáveis — Azure App Service](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md)
+- [Backup, replicação e failover do banco](./Features/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [plano](./Features/BackupReplicacaoFailoverBanco/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/BackupReplicacaoFailoverBanco/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
 ---
 

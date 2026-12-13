@@ -31,6 +31,7 @@ Aplicação web responsiva (*mobile-first*, largura `100%` em mobile e `90%` em 
   * **Motor de Geração de Contratos D/s** (conversão assistida das respostas em cláusulas formais).
   * **Custom Builder** (editor visual multilíngue para criar/editar/remover grupos, perguntas e traduções próprias).
   * **Gestão de Play Partners e Compartilhamento E2E Zero-Knowledge** (criptografia de ponta a ponta total, comparação entre perfis).
+  * **Backup, replicação e failover do banco:** processo desacoplado para backup portátil, secundário por replicação lógica e troca de provedor (Supabase → Neon), com rollback. Levantamento em [BackupReplicacaoFailoverBanco](./Features/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md). Ainda não implementado.
 
 ---
 

@@ -6,6 +6,14 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Documentação — Backup, replicação e failover do banco (`2026-12-13`)
+
+- Levantamento das alternativas de backup, réplica secundária, corte Supabase → Neon e rollback, ainda **sem implementação**.
+- Pasta: [BackupReplicacaoFailoverBanco](./Features/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [plano](./Features/BackupReplicacaoFailoverBanco/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/BackupReplicacaoFailoverBanco/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
+- A API continua no PostgreSQL/Supabase até o corte descrito nesse plano.
+
+---
+
 ## 0.0.6 Endurecimento de API: Rate Limit, Cabeçalhos e Redação de Logs (Onda 7) (`2026-12-12`)
 
 - **Rate limiting dedicado por endpoint e `ForwardedHeaders` restrito (`O7-01`):**

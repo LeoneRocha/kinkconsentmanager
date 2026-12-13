@@ -158,6 +158,7 @@ kinkconsentmanager/
 | Backend REST Auth + Sync criptografado + Share público + Cache Memory | **Entregue (V2)** | `backend/` · [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) |
 | Perfil do usuário (`/profile` + `GET`/`PUT api/v1/profile` + `UserKinkProfiles`) | **Entregue (V2)** | `frontend/src/app/features/profile/` · [PerfilUsuario](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Questionários Filtrados / Custom Builder / Contratos D/s / E2E ZK total | **Coming Soon** | Ver [Blueprint.md](./Blueprint.md) |
+| Backup, replicação e failover do banco (Supabase → Neon) | **Levantamento** | [BackupReplicacaoFailoverBanco](./Features/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 
 ---
 
