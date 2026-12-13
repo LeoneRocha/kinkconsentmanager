@@ -89,12 +89,28 @@
 
   // Seletor duplo para vencer o `align-self` de `&__actions`, declarado depois.
   &__actions#{&}__quick-start-actions {
+    flex-direction: column;
+    align-items: stretch;
     align-self: stretch;
+    gap: 0.75rem;
+
+    @include m.respond-sm {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5rem;
+    }
   }
 
   &__quick-start-actions {
+    // No mobile o selo vem antes dos botões; não recebe foco, então o teclado não muda.
     .mode-selector__saved-banner {
-      margin-left: auto;
+      order: -1;
+      justify-content: center;
+
+      @include m.respond-sm {
+        order: 0;
+        margin-left: auto;
+      }
     }
 
     .mode-selector__cta:hover,
