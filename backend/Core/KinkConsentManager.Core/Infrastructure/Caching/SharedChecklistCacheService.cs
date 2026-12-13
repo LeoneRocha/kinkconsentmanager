@@ -52,21 +52,28 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
     }
 
     /// <inheritdoc />
-    public async Task SetAsync(UserKinkCheclist entity, CancellationToken cancellationToken = default)
+    public async Task SetAsync(
+        UserKinkCheclist entity,
+        Guid shareToken,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(entity);
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!_options.IsEffective
-            || entity.ShareToken is not Guid shareToken
-            || shareToken == Guid.Empty)
+        if (!_options.IsEffective || shareToken == Guid.Empty)
+        {
+            return;
+        }
+
+        var share = entity.Shares.FirstOrDefault(s => s.ShareToken == shareToken);
+        if (share is null)
         {
             return;
         }
 
         await _cacheService.SetAsync(
             BuildKey(shareToken),
-            MapToCacheEntry(entity),
+            MapToCacheEntry(entity, share),
             new CacheEntryOptions
             {
                 AbsoluteExpirationRelativeToNow = _options.AbsoluteExpiration
@@ -90,11 +97,8 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
     private static string BuildKey(Guid shareToken) =>
         $"{SharedChecklistCacheKeyPrefix}{shareToken:N}";
 
-    private static SharedChecklistCacheEntry MapToCacheEntry(UserKinkCheclist entity)
+    private static SharedChecklistCacheEntry MapToCacheEntry(UserKinkCheclist entity, UserKinkChecklistShare share)
     {
-        var share = entity.Shares.FirstOrDefault(s => entity.ShareToken.HasValue && s.ShareToken == entity.ShareToken.Value)
-            ?? entity.Shares.FirstOrDefault();
-
         return new SharedChecklistCacheEntry
         {
             Id = entity.Id,
@@ -109,19 +113,19 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
             Version = entity.Version,
             Status = entity.Status,
             CompletedAtUtc = entity.CompletedAtUtc,
-            IsShareEnabled = entity.IsShareEnabled,
-            ShareToken = entity.ShareToken,
-            SharedAtUtc = entity.SharedAtUtc,
+            IsShareEnabled = true,
+            ShareToken = share.ShareToken,
+            SharedAtUtc = share.CreatedAt,
             IsActive = entity.IsActive,
             CreatedAt = entity.CreatedAt,
             UpdatedAt = entity.UpdatedAt,
             OwnerPayloadId = entity.UserKink?.PayloadId ?? Guid.Empty,
             OwnerLoginProtected = entity.UserKink?.LoginProtected,
-            IncludeProfile = share?.IncludeProfile ?? false,
-            ProfileSnapshotPayloadId = share?.PayloadId ?? Guid.Empty,
-            ProfileSnapshotProtected = share?.ProfileSnapshotProtected,
-            ProfileSnapshotFormat = share?.ProfileSnapshotFormat ?? 0,
-            ProfileSnapshotKekVersion = share?.ProfileSnapshotKekVersion
+            IncludeProfile = share.IncludeProfile,
+            ProfileSnapshotPayloadId = share.PayloadId,
+            ProfileSnapshotProtected = share.ProfileSnapshotProtected,
+            ProfileSnapshotFormat = share.ProfileSnapshotFormat,
+            ProfileSnapshotKekVersion = share.ProfileSnapshotKekVersion
         };
     }
 
@@ -150,9 +154,6 @@ public sealed class SharedChecklistCacheService : ISharedChecklistCacheService
             Version = entry.Version,
             Status = entry.Status,
             CompletedAtUtc = entry.CompletedAtUtc,
-            IsShareEnabled = entry.IsShareEnabled,
-            ShareToken = entry.ShareToken,
-            SharedAtUtc = entry.SharedAtUtc,
             IsActive = entry.IsActive,
             CreatedAt = entry.CreatedAt,
             UpdatedAt = entry.UpdatedAt,

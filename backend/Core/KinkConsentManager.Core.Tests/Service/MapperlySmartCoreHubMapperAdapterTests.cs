@@ -73,8 +73,7 @@ public sealed class MapperlySmartCoreHubMapperAdapterTests
         bool expectedIsComplete)
     {
         // Cenário: Mapeamento de UserKinkCheclist em andamento e completo para UserKinkChecklistDto.
-        // Objetivo: Validar propriedade derivada IsComplete e campos de compartilhamento.
-        var shareToken = Guid.NewGuid();
+        // Objetivo: Validar propriedade derivada IsComplete. O estado do link vem da tabela de shares, não do checklist.
         var now = DateTime.UtcNow;
         var entity = new UserKinkCheclist
         {
@@ -87,9 +86,6 @@ public sealed class MapperlySmartCoreHubMapperAdapterTests
             Version = 3,
             Status = status,
             CompletedAtUtc = expectedIsComplete ? now : null,
-            IsShareEnabled = expectedIsComplete,
-            ShareToken = expectedIsComplete ? shareToken : null,
-            SharedAtUtc = expectedIsComplete ? now : null,
             CreatedAt = now.AddHours(-2),
             UpdatedAt = now
         };
@@ -102,7 +98,9 @@ public sealed class MapperlySmartCoreHubMapperAdapterTests
         dto.Version.Should().Be(3);
         dto.Status.Should().Be(status);
         dto.IsComplete.Should().Be(expectedIsComplete);
-        dto.ShareToken.Should().Be(expectedIsComplete ? shareToken : null);
+        dto.IsShareEnabled.Should().BeFalse();
+        dto.ShareToken.Should().BeNull();
+        dto.SharedAtUtc.Should().BeNull();
     }
 
     [Test]

@@ -77,13 +77,18 @@ public sealed class UserKinkChecklistRepository
             return Task.FromResult<UserKinkCheclist?>(null);
         }
 
+        var now = DateTime.UtcNow;
         return _dbSet.AsNoTrackingWithIdentityResolution()
             .Include(c => c.UserKink)
+            .Include(c => c.Shares)
             .FirstOrDefaultAsync(
-                c => c.ShareToken == shareToken
-                     && c.IsActive
-                     && c.IsShareEnabled
-                     && c.Status == ChecklistCompletionStatus.Completed,
+                c => c.IsActive
+                     && c.Status == ChecklistCompletionStatus.Completed
+                     && c.Shares.Any(s =>
+                         s.ShareToken == shareToken
+                         && s.IsActive
+                         && s.RevokedAtUtc == null
+                         && (s.ExpiresAtUtc == null || s.ExpiresAtUtc > now)),
                 cancellationToken);
     }
 
@@ -105,7 +110,10 @@ public sealed class UserKinkChecklistRepository
             return (false, null);
         }
 
-        var shareToken = existing.ShareToken;
+        var shareToken = await _context.Set<UserKinkChecklistShare>()
+            .Where(s => s.UserKinkCheclistId == existing.Id && s.IsActive && s.ShareToken != Guid.Empty)
+            .Select(s => (Guid?)s.ShareToken)
+            .FirstOrDefaultAsync(cancellationToken);
         _dbSet.Remove(existing);
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -130,10 +138,12 @@ public sealed class UserKinkChecklistRepository
             return Array.Empty<Guid>();
         }
 
-        var shareTokens = existing
-            .Where(c => c.ShareToken.HasValue)
-            .Select(c => c.ShareToken!.Value)
-            .ToList();
+        var checklistIds = existing.Select(c => c.Id).ToList();
+        var shareTokens = await _context.Set<UserKinkChecklistShare>()
+            .Where(s => checklistIds.Contains(s.UserKinkCheclistId) && s.ShareToken != Guid.Empty)
+            .Select(s => s.ShareToken)
+            .Distinct()
+            .ToListAsync(cancellationToken);
 
         _dbSet.RemoveRange(existing);
         await _context.SaveChangesAsync(cancellationToken);

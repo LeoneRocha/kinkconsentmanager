@@ -221,7 +221,6 @@ public sealed class UserKinkRepository
 
         var shareTokens = allShares
             .Select(s => s.ShareToken)
-            .Concat(user.Checklists.Where(c => c.ShareToken.HasValue).Select(c => c.ShareToken!.Value))
             .Where(token => token != Guid.Empty)
             .Distinct()
             .ToList();

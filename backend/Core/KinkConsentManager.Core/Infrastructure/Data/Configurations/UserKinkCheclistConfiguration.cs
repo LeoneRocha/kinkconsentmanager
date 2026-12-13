@@ -30,9 +30,6 @@ public sealed class UserKinkCheclistConfiguration : IEntityTypeConfiguration<Use
         entity.Property(r => r.Version).IsConcurrencyToken().HasDefaultValue(1);
         entity.Property(r => r.Status).HasConversion<int>().IsRequired().HasDefaultValue(ChecklistCompletionStatus.InProgress);
         entity.Property(r => r.CompletedAtUtc);
-        entity.Property(r => r.IsShareEnabled).IsRequired().HasDefaultValue(false);
-        entity.Property(r => r.ShareToken);
-        entity.Property(r => r.SharedAtUtc);
         entity.Property(r => r.IsCurrent).IsRequired().HasDefaultValue(true);
         entity.Property(r => r.CreatedAt).IsRequired();
         entity.Property(r => r.UpdatedAt).IsRequired();
@@ -43,10 +40,6 @@ public sealed class UserKinkCheclistConfiguration : IEntityTypeConfiguration<Use
             .IsUnique()
             .HasFilter("\"IsCurrent\" = TRUE")
             .HasDatabaseName("IX_UserKinkCheclists_UserKinkId_Current");
-        entity.HasIndex(r => r.ShareToken)
-            .IsUnique()
-            .HasFilter("\"ShareToken\" IS NOT NULL")
-            .HasDatabaseName("IX_UserKinkCheclists_ShareToken");
 
         entity.HasOne(r => r.UserKink)
             .WithMany(u => u.Checklists)

@@ -20,8 +20,9 @@ public interface ISharedChecklistCacheService
     /// Grava (ou atualiza) o snapshot do checklist público no cache Memory, respeitando o TTL configurado.
     /// </summary>
     /// <param name="entity">Entidade elegível para exibição pública (já carregada do banco).</param>
+    /// <param name="shareToken">Token do link que originou a leitura. Plano pago pode ter vários links ativos no mesmo checklist.</param>
     /// <param name="cancellationToken">Token para cancelamento assíncrono.</param>
-    Task SetAsync(UserKinkCheclist entity, CancellationToken cancellationToken = default);
+    Task SetAsync(UserKinkCheclist entity, Guid shareToken, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Remove a entrada de cache associada ao token informado (no-op se vazio ou cache desligado).

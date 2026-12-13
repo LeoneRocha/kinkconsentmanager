@@ -331,11 +331,6 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
-                    b.Property<bool>("IsShareEnabled")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
                     b.Property<short?>("KekVersion")
                         .HasColumnType("smallint");
 
@@ -359,12 +354,6 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<Guid?>("ShareToken")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime?>("SharedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<int>("Status")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -383,11 +372,6 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .HasDefaultValue(1);
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ShareToken")
-                        .IsUnique()
-                        .HasDatabaseName("IX_UserKinkCheclists_ShareToken")
-                        .HasFilter("\"ShareToken\" IS NOT NULL");
 
                     b.HasIndex("UserKinkId")
                         .IsUnique()

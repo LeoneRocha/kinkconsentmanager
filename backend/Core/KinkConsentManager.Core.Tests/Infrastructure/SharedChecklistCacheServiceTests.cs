@@ -51,20 +51,25 @@ public sealed class SharedChecklistCacheServiceTests
             Version = 3,
             Status = ChecklistCompletionStatus.Completed,
             CompletedAtUtc = DateTime.UtcNow,
-            IsShareEnabled = true,
-            ShareToken = token,
-            SharedAtUtc = DateTime.UtcNow,
             IsActive = true,
             UserKink = owner
         };
+        entity.Shares.Add(new UserKinkChecklistShare
+        {
+            UserKinkCheclistId = entity.Id,
+            UserKinkId = entity.UserKinkId,
+            ShareToken = token,
+            Label = "share",
+            IsActive = true
+        });
 
-        await _sut.SetAsync(entity);
+        await _sut.SetAsync(entity, token);
         var cached = await _sut.TryGetAsync(token);
 
         using (Assert.EnterMultipleScope())
         {
             cached.Should().NotBeNull();
-            cached!.ShareToken.Should().Be(token);
+            cached!.Shares.Should().ContainSingle(s => s.ShareToken == token);
             cached.UserKinkId.Should().Be(42);
             cached.UserKink.PayloadId.Should().Be(owner.PayloadId);
             cached.UserKink.LoginProtected.Should().Be("\"KCM1:owner-envelope\"");
@@ -89,12 +94,18 @@ public sealed class SharedChecklistCacheServiceTests
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
             Status = ChecklistCompletionStatus.Completed,
-            IsShareEnabled = true,
-            ShareToken = token,
             IsActive = true
         };
+        entity.Shares.Add(new UserKinkChecklistShare
+        {
+            UserKinkCheclistId = entity.Id,
+            UserKinkId = entity.UserKinkId,
+            ShareToken = token,
+            Label = "share",
+            IsActive = true
+        });
 
-        await _sut.SetAsync(entity);
+        await _sut.SetAsync(entity, token);
         (await _cacheService.ExistsAsync($"checklist:share:{token:N}")).Should().BeTrue();
 
         await _sut.InvalidateAsync(token);
@@ -117,22 +128,78 @@ public sealed class SharedChecklistCacheServiceTests
             }));
 
         var token = Guid.NewGuid();
-        await disabled.SetAsync(new UserKinkCheclist
+        var disabledEntity = new UserKinkCheclist
         {
             Id = 1,
             UserKinkId = 1,
             AnswersJsonProtected = "\"KCM1:empty\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
-            ShareToken = token,
-            IsShareEnabled = true,
             Status = ChecklistCompletionStatus.Completed,
             IsActive = true
+        };
+        disabledEntity.Shares.Add(new UserKinkChecklistShare
+        {
+            ShareToken = token,
+            Label = "share",
+            IsActive = true
         });
+        await disabled.SetAsync(disabledEntity, token);
 
         using (Assert.EnterMultipleScope())
         {
             (await disabled.TryGetAsync(token)).Should().BeNull();
             (await _cacheService.ExistsAsync($"checklist:share:{token:N}")).Should().BeFalse();
+        }
+    }
+
+    [Test]
+    public async Task SetAsync_WhenChecklistHasMultipleActiveShares_ShouldCacheOnlyTheRequestedToken()
+    {
+        // Cenário: Plano pago com dois links ativos no mesmo checklist, cada um com snapshot próprio.
+        // Objetivo: A chave do cache e o snapshot gravado devem ser os do token pedido, não do primeiro link ativo.
+        var firstToken = Guid.NewGuid();
+        var secondToken = Guid.NewGuid();
+        var entity = new UserKinkCheclist
+        {
+            Id = 20,
+            UserKinkId = 9,
+            SchemaVersion = "1.0.0",
+            Language = "pt-BR",
+            AnswersJsonProtected = "\"KCM1:paid-shares\"",
+            ClientUpdatedAtUtc = DateTime.UtcNow,
+            Version = 1,
+            Status = ChecklistCompletionStatus.Completed,
+            CompletedAtUtc = DateTime.UtcNow,
+            IsActive = true
+        };
+        entity.Shares.Add(new UserKinkChecklistShare
+        {
+            ShareToken = firstToken,
+            Label = "first",
+            IncludeProfile = true,
+            ProfileSnapshotProtected = "\"KCM1:first-profile\"",
+            IsActive = true
+        });
+        entity.Shares.Add(new UserKinkChecklistShare
+        {
+            ShareToken = secondToken,
+            Label = "second",
+            IncludeProfile = false,
+            IsActive = true
+        });
+
+        await _sut.SetAsync(entity, secondToken);
+
+        var cachedSecond = await _sut.TryGetAsync(secondToken);
+        var cachedFirst = await _sut.TryGetAsync(firstToken);
+
+        using (Assert.EnterMultipleScope())
+        {
+            cachedSecond.Should().NotBeNull();
+            cachedSecond!.Shares.Should().ContainSingle(s => s.ShareToken == secondToken && !s.IncludeProfile);
+            cachedFirst.Should().BeNull();
+            (await _cacheService.ExistsAsync($"checklist:share:{secondToken:N}")).Should().BeTrue();
+            (await _cacheService.ExistsAsync($"checklist:share:{firstToken:N}")).Should().BeFalse();
         }
     }
 }

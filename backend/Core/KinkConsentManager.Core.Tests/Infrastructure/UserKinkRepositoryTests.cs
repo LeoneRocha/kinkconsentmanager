@@ -266,8 +266,7 @@ public sealed class UserKinkRepositoryTests
         {
             UserKinkId = targetUser.Id,
             IsCurrent = true,
-            AnswersJsonProtected = "KCM1:checklist",
-            ShareToken = checklistShareToken
+            AnswersJsonProtected = "KCM1:checklist"
         };
         _dbContext.UserKinkCheclists.Add(checklist);
         await _dbContext.SaveChangesAsync();
@@ -276,6 +275,14 @@ public sealed class UserKinkRepositoryTests
         {
             UserKinkId = targetUser.Id,
             MetadataProtected = "KCM1:profile"
+        });
+        _dbContext.UserKinkChecklistShares.Add(new UserKinkChecklistShare
+        {
+            UserKinkCheclistId = checklist.Id,
+            UserKinkId = targetUser.Id,
+            ShareToken = checklistShareToken,
+            Label = "legacy-share",
+            IsActive = true
         });
         _dbContext.UserKinkChecklistShares.Add(new UserKinkChecklistShare
         {

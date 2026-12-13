@@ -303,9 +303,6 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 Version = 1,
                 Status = ChecklistCompletionStatus.InProgress,
                 CompletedAtUtc = null,
-                IsShareEnabled = false,
-                ShareToken = null,
-                SharedAtUtc = null,
                 IsActive = true
             };
             ApplyProtectedAnswers(entity, EmptyAnswersJson);
@@ -926,12 +923,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 if (resolved is not null)
                 {
                     existing = resolved.Value.Checklist;
-                    // Hidrata token e snapshot em memória para o cache e mapeamento público.
-                    existing.ShareToken = resolved.Value.Share.ShareToken;
-                    existing.IsShareEnabled = true;
-                    existing.SharedAtUtc = resolved.Value.Share.CreatedAt;
+                    // Cada token tem a própria chave. Plano pago pode manter vários links ativos no mesmo checklist.
                     existing.Shares = new List<UserKinkChecklistShare> { resolved.Value.Share };
-                    await _sharedChecklistCache.SetAsync(existing, cancellationToken);
+                    await _sharedChecklistCache.SetAsync(existing, shareToken, cancellationToken);
                 }
             }
 
@@ -945,9 +939,16 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     404);
             }
 
+            var activeShare = existing.Shares.FirstOrDefault(s => s.ShareToken == shareToken);
+            if (activeShare is null)
+            {
+                return BuildLocalizedFailResponse<SharedChecklistPublicDto>(
+                    ChecklistMessageKeys.ChecklistSharedNotFound,
+                    "The shared checklist link is invalid, expired, or no longer available.",
+                    404);
+            }
+
             var plainAnswers = ReadPlainAnswers(existing);
-            var activeShare = existing.Shares.FirstOrDefault(s => s.ShareToken == shareToken)
-                ?? existing.Shares.FirstOrDefault();
             var resolvedSnapshot = activeShare is { IncludeProfile: true }
                 ? ReadProfileSnapshot(activeShare)
                 : null;

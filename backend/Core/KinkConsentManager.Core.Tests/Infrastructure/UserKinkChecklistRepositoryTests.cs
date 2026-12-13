@@ -99,11 +99,19 @@ public sealed class UserKinkChecklistRepositoryTests
             AnswersJsonProtected = "\"KCM1:item_cuffs\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 2,
-            ShareToken = shareToken,
             IsActive = true
         };
 
         await _repository.AddAsync(entity);
+        _dbContext.UserKinkChecklistShares.Add(new UserKinkChecklistShare
+        {
+            UserKinkCheclistId = entity.Id,
+            UserKinkId = _userId,
+            ShareToken = shareToken,
+            Label = "share",
+            IsActive = true
+        });
+        await _dbContext.SaveChangesAsync();
 
         var (deletedFirst, deletedShareToken) = await _repository.DeleteByUserKinkIdAsync(_userId);
         var afterDelete = await _repository.GetByUserKinkIdAsync(_userId);
@@ -150,20 +158,26 @@ public sealed class UserKinkChecklistRepositoryTests
             Version = 1,
             Status = ChecklistCompletionStatus.Completed,
             CompletedAtUtc = DateTime.UtcNow,
-            IsShareEnabled = true,
-            ShareToken = token,
-            SharedAtUtc = DateTime.UtcNow,
             IsActive = true
         };
 
         await _repository.AddAsync(entity);
+        _dbContext.UserKinkChecklistShares.Add(new UserKinkChecklistShare
+        {
+            UserKinkCheclistId = entity.Id,
+            UserKinkId = _userId,
+            ShareToken = token,
+            Label = "share",
+            IsActive = true
+        });
+        await _dbContext.SaveChangesAsync();
 
         var found = await _repository.GetByShareTokenAsync(token);
 
         using (Assert.EnterMultipleScope())
         {
             found.Should().NotBeNull();
-            found!.ShareToken.Should().Be(token);
+            found!.Shares.Should().ContainSingle(s => s.ShareToken == token);
             found.Status.Should().Be(ChecklistCompletionStatus.Completed);
             found.UserKink.Should().NotBeNull();
             found.UserKink.LoginProtected.Should().NotBeNullOrWhiteSpace();
@@ -175,10 +189,10 @@ public sealed class UserKinkChecklistRepositoryTests
     [TestCase(ChecklistCompletionStatus.Completed, true, false)]
     public async Task GetByShareTokenAsync_WhenNotEligible_ShouldReturnNull(
         ChecklistCompletionStatus status,
-        bool isShareEnabled,
+        bool shareActive,
         bool isActive)
     {
-        // Cenário: Registro com token preenchido, mas incompleto, com compartilhamento desligado ou inativo.
+        // Cenário: Token na tabela de shares, mas checklist incompleto, link inativo ou checklist inativo.
         // Objetivo: Garantir que GetByShareTokenAsync nunca exponha checklists inelegíveis.
         var token = Guid.NewGuid();
         var entity = new UserKinkCheclist
@@ -190,12 +204,19 @@ public sealed class UserKinkChecklistRepositoryTests
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
             Status = status,
-            IsShareEnabled = isShareEnabled,
-            ShareToken = token,
             IsActive = isActive
         };
 
         await _repository.AddAsync(entity);
+        _dbContext.UserKinkChecklistShares.Add(new UserKinkChecklistShare
+        {
+            UserKinkCheclistId = entity.Id,
+            UserKinkId = _userId,
+            ShareToken = token,
+            Label = "share",
+            IsActive = shareActive
+        });
+        await _dbContext.SaveChangesAsync();
 
         var found = await _repository.GetByShareTokenAsync(token);
         var emptyFound = await _repository.GetByShareTokenAsync(Guid.Empty);

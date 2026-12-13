@@ -67,17 +67,27 @@ public sealed partial class KinkConsentManagerMapperlyMapper
 
     /// <summary>Mapeia <see cref="UserKinkCheclist"/> para <see cref="UserKinkChecklistDto"/>.</summary>
     /// <param name="source">Entidade de checklist persistido.</param>
-    /// <returns>DTO completo do checklist com status de completude calculado.</returns>
-    [MapProperty(nameof(UserKinkCheclist.Status), nameof(UserKinkChecklistDto.IsComplete), Use = nameof(MapIsComplete))]
-    [MapProperty(nameof(UserKinkCheclist.AnswersJsonProtected), nameof(UserKinkChecklistDto.AnswersJson))]
-    [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ShareLabel))]
-    [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ShareExpiresAtUtc))]
-    [MapperIgnoreTarget(nameof(UserKinkChecklistDto.CanEditShareMetadata))]
-    [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ShareIncludeProfile))]
-    [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ShareStatus))]
-    [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ShareExpiredAtUtc))]
-    [MapperIgnoreTarget(nameof(UserKinkChecklistDto.ServerUtcNow))]
-    public partial UserKinkChecklistDto MapToUserKinkChecklistDto(UserKinkCheclist source);
+    /// <returns>DTO do checklist. Campos de compartilhamento ficam vazios; o service preenche a partir de <see cref="UserKinkChecklistShare"/>.</returns>
+    public UserKinkChecklistDto MapToUserKinkChecklistDto(UserKinkCheclist source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return new UserKinkChecklistDto(
+            source.Id,
+            source.SchemaVersion,
+            source.Language,
+            source.AnswersJsonProtected,
+            source.ClientUpdatedAtUtc,
+            source.Version,
+            source.Status,
+            MapIsComplete(source.Status),
+            source.CompletedAtUtc,
+            false,
+            null,
+            null,
+            source.CreatedAt,
+            source.UpdatedAt,
+            source.IsCurrent);
+    }
 
     private static bool MapIsComplete(ChecklistCompletionStatus status) =>
         status == ChecklistCompletionStatus.Completed;
