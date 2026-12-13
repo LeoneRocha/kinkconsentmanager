@@ -20,7 +20,7 @@ internal static class AuthFlowTestHelper
     {
         var registerResponse = await client.PostAsJsonAsync(
             "/api/v1/auth/register",
-            new RegisterUserKinkRequestDto(login, email, password, password));
+            new RegisterUserKinkRequestDto(login, email, password, password, AcceptTerms: true));
         registerResponse.StatusCode.Should().Be(HttpStatusCode.Created);
 
         await ActivateAsync(client, factory, email);

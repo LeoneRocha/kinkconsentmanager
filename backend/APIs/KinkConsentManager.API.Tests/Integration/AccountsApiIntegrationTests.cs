@@ -201,6 +201,7 @@ public sealed class AccountsApiIntegrationTests
             (await db.UserKinkCheclists.CountAsync(c => c.UserKinkId == userKinkId)).Should().Be(0);
             (await db.UserKinkChecklistShares.CountAsync(s => s.UserKinkId == userKinkId)).Should().Be(0);
             (await db.UserKinkRefreshTokens.CountAsync(t => t.UserKinkId == userKinkId)).Should().Be(0);
+            (await db.UserKinkAcceptedTerms.CountAsync(c => c.UserKinkId == userKinkId)).Should().Be(0);
         }
     }
 

@@ -19,6 +19,11 @@ export interface AppAuthWaitConfig {
   readonly passwordRecoveryCooldownSeconds: number;
 }
 
+export interface AppTermsAcceptanceConfig {
+  readonly enabled: boolean;
+  readonly currentVersion: string;
+}
+
 export interface AppSupportFeedbackConfig {
   readonly enabled: boolean;
   readonly invitePassword: string;
@@ -74,5 +79,9 @@ export const environment = {
     invitePassword: '',
     suggestion: { enabled: true, embedUrl: '' },
     bugReport: { enabled: true, embedUrl: '' },
+  },
+  termsAcceptance: {
+    enabled: true,
+    currentVersion: '1.0.0',
   },
 };

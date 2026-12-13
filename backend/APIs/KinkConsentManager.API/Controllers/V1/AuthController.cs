@@ -73,7 +73,9 @@ public sealed class AuthController : BaseApiController
         [FromBody] RegisterUserKinkRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        var response = await _dispatcher.SendAsync(new RegisterUserKinkCommand(request), cancellationToken);
+        var response = await _dispatcher.SendAsync(
+            new RegisterUserKinkCommand(request, GetApplicationIp()),
+            cancellationToken);
         return StatusCode(response.StatusCode, response);
     }
 

@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { TERMS_ACCEPTANCE_CONFIG } from '../../../../core/services/terms-acceptance.config';
 import { AuthRegisterFormComponent } from './auth-register-form.component';
 
 describe('AuthRegisterFormComponent', () => {
@@ -40,6 +41,9 @@ describe('AuthRegisterFormComponent', () => {
         authValidationEmailInvalid: 'E-mail inválido.',
         authValidationPasswordPolicy: 'Senha fraca.',
         authValidationPasswordMismatch: 'As senhas não conferem.',
+        authRegisterTermsCheckboxLabel: 'Li e concordo com os Termos de Uso.',
+        authValidationTermsRequired: 'Aceite obrigatório.',
+        termsReadLinkLabel: 'Ler termos de uso',
       },
     });
     translate.use('pt-BR');
@@ -64,6 +68,9 @@ describe('AuthRegisterFormComponent', () => {
     const emailInput = hostEl.querySelector<HTMLInputElement>('#kcm-register-email')!;
     const passInput = hostEl.querySelector<HTMLInputElement>('#kcm-register-password')!;
     const confirmInput = hostEl.querySelector<HTMLInputElement>('#kcm-register-confirm-password')!;
+    const termsCheckbox = hostEl.querySelector<HTMLInputElement>(
+      '[data-testid="auth-register-accept-terms"]',
+    )!;
 
     // Act
     loginInput.value = 'new.user';
@@ -79,6 +86,12 @@ describe('AuthRegisterFormComponent', () => {
     const submitBtn = hostEl.querySelector<HTMLButtonElement>(
       '[data-testid="auth-register-submit-btn"]',
     )!;
+    expect(submitBtn.disabled).toBe(true);
+
+    termsCheckbox.checked = true;
+    termsCheckbox.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
     expect(submitBtn.disabled).toBe(false);
     hostEl.querySelector('form')!.dispatchEvent(new Event('submit'));
     await fixture.whenStable();
@@ -92,7 +105,20 @@ describe('AuthRegisterFormComponent', () => {
       email: 'new.user@example.com',
       password: 'Strong@123',
       confirmPassword: 'Strong@123',
+      acceptTerms: true,
+      termsVersion: '1.0.0',
     });
+  });
+
+  it('should emit readTermsRequested when read terms link is clicked', () => {
+    const readSpy = jest.spyOn(component.readTermsRequested, 'emit');
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    hostEl
+      .querySelector<HTMLButtonElement>('[data-testid="auth-register-read-terms-btn"]')!
+      .click();
+
+    expect(readSpy).toHaveBeenCalledTimes(1);
   });
 
   // Cenário: Divergência entre senha e confirmação e clique nos links de navegação.
@@ -124,5 +150,56 @@ describe('AuthRegisterFormComponent', () => {
     expect(submitBtn.disabled).toBe(true);
     expect(switchSpy).toHaveBeenCalledTimes(1);
     expect(backSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should hide terms checkbox and allow submit when TERMS_ACCEPTANCE_CONFIG.enabled is false', async () => {
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({
+      imports: [AuthRegisterFormComponent],
+      providers: [
+        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
+        {
+          provide: TERMS_ACCEPTANCE_CONFIG,
+          useValue: { enabled: false, currentVersion: '1.0.0' },
+        },
+      ],
+    }).compileComponents();
+    TestBed.inject(TranslateService).use('pt-BR');
+
+    const disabledFixture = TestBed.createComponent(AuthRegisterFormComponent);
+    const disabledComponent = disabledFixture.componentInstance;
+    const submitSpy = jest.spyOn(disabledComponent.submitted, 'emit');
+    await disabledFixture.whenStable();
+
+    const hostEl = disabledFixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelector('[data-testid="auth-register-accept-terms"]')).toBeNull();
+    expect(hostEl.querySelector('[data-testid="auth-register-read-terms-btn"]')).toBeNull();
+
+    const loginInput = hostEl.querySelector<HTMLInputElement>('#kcm-register-login')!;
+    const emailInput = hostEl.querySelector<HTMLInputElement>('#kcm-register-email')!;
+    const passInput = hostEl.querySelector<HTMLInputElement>('#kcm-register-password')!;
+    const confirmInput = hostEl.querySelector<HTMLInputElement>('#kcm-register-confirm-password')!;
+
+    loginInput.value = 'new.user';
+    loginInput.dispatchEvent(new Event('input'));
+    emailInput.value = 'new.user@example.com';
+    emailInput.dispatchEvent(new Event('input'));
+    passInput.value = 'Strong@123';
+    passInput.dispatchEvent(new Event('input'));
+    confirmInput.value = 'Strong@123';
+    confirmInput.dispatchEvent(new Event('input'));
+    await disabledFixture.whenStable();
+
+    hostEl.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await disabledFixture.whenStable();
+
+    expect(submitSpy).toHaveBeenCalledWith({
+      login: 'new.user',
+      email: 'new.user@example.com',
+      password: 'Strong@123',
+      confirmPassword: 'Strong@123',
+      acceptTerms: false,
+    });
+    disabledFixture.destroy();
   });
 });

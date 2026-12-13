@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
@@ -433,6 +434,61 @@ public sealed class ExternalAuthApiIntegrationTests
             providersBody.Data.Providers.Should().Contain(ExternalIdentityProvider.Microsoft);
             challengeResponse.StatusCode.Should().Be(HttpStatusCode.Redirect);
             challengeResponse.Headers.Location?.ToString().Should().Be("http://localhost:4200/signin#ext_error=not_supported");
+        }
+    }
+
+    [Test]
+    public async Task ExternalLogin_TermsAcceptanceFlow_ShouldStartFalseAndPersistWithoutSnapshotsThenReturnTrueOnNextLogins()
+    {
+        // Cenário: Novo usuário via Google entra sem aceite prévio, tenta aceitar inválido (422), depois aceita válido (200) e faz novo login.
+        // Objetivo: Garantir HasAcceptedCurrentTerms=false no início, registro sem LoginSnapshot/EmailSnapshot ao aceitar, e HasAcceptedCurrentTerms=true nos logins seguintes.
+        var subject = NewSubject();
+
+        var firstResponse = await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject));
+        var firstBody = await ReadAsync<ExternalLoginResponseDto>(firstResponse);
+
+        firstResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        firstBody.Data!.User.HasAcceptedCurrentTerms.Should().BeFalse();
+
+        var invalidAcceptResponse = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/account/terms/accept",
+            firstBody.Data.AccessToken,
+            new AcceptTermsRequestDto(false));
+        invalidAcceptResponse.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+
+        var acceptResponse = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/account/terms/accept",
+            firstBody.Data.AccessToken,
+            new AcceptTermsRequestDto(true));
+        var acceptBody = await ReadAsync<UserKinkDto>(acceptResponse);
+
+        acceptResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        acceptBody.Data!.HasAcceptedCurrentTerms.Should().BeTrue();
+        acceptBody.Data.AcceptedTermsVersion.Should().Be("1.0.0");
+
+        var secondResponse = await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject));
+        var secondBody = await ReadAsync<ExternalLoginResponseDto>(secondResponse);
+        secondResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        secondBody.Data!.User.HasAcceptedCurrentTerms.Should().BeTrue();
+
+        var meResponse = await SendAuthorizedAsync(HttpMethod.Get, "/api/v1/auth/me", secondBody.Data.AccessToken);
+        var meBody = await ReadAsync<UserKinkDto>(meResponse);
+        meBody.Data!.HasAcceptedCurrentTerms.Should().BeTrue();
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
+        var acceptedTerm = await db.UserKinkAcceptedTerms.SingleAsync(t => t.UserKinkId == firstBody.Data.User.Id);
+        using (Assert.EnterMultipleScope())
+        {
+            acceptedTerm.Accepted.Should().BeTrue();
+            acceptedTerm.ConsentType.Should().Be(TermsConsentType.TermsOfUse);
+            acceptedTerm.ConsentVersion.Should().Be(TermsConsentVersion.V1_0_0);
+            acceptedTerm.Source.Should().Be(TermsAcceptanceSource.ExternalLoginPrompt);
+            acceptedTerm.LoginSnapshot.Should().BeNull();
+            acceptedTerm.EmailHashSnapshot.Should().BeNull();
+            acceptedTerm.AcceptedAtUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(2));
         }
     }
 

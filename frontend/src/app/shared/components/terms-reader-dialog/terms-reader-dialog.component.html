@@ -1,0 +1,53 @@
+<h2
+  mat-dialog-title
+  class="terms-reader-dialog__title"
+  [attr.title]="'termsPageTitle' | schemaTranslate: 'ui'"
+>
+  <span class="terms-reader-dialog__icon-badge" aria-hidden="true">
+    <i
+      class="fa-solid fa-file-contract"
+      [attr.title]="'termsPageTitle' | schemaTranslate: 'ui'"
+    ></i>
+  </span>
+  <span class="terms-reader-dialog__title-text">
+    {{ 'termsPageTitle' | schemaTranslate: 'ui' }}
+  </span>
+  <button
+    type="button"
+    class="terms-reader-dialog__close-icon"
+    data-testid="terms-reader-close-x"
+    [attr.aria-label]="'termsReaderCloseAction' | schemaTranslate: 'ui'"
+    [attr.title]="'termsReaderCloseAction' | schemaTranslate: 'ui'"
+    (click)="onClose()"
+  >
+    <i
+      class="fa-solid fa-xmark"
+      [attr.title]="'termsReaderCloseAction' | schemaTranslate: 'ui'"
+      aria-hidden="true"
+    ></i>
+  </button>
+</h2>
+
+<mat-dialog-content class="terms-reader-dialog__content">
+  <p
+    class="terms-reader-dialog__subtitle"
+    [attr.title]="'termsPageSubtitle' | schemaTranslate: 'ui'"
+  >
+    {{ 'termsPageSubtitle' | schemaTranslate: 'ui' }}
+  </p>
+  <app-terms-content [embedded]="true" />
+</mat-dialog-content>
+
+<mat-dialog-actions class="terms-reader-dialog__actions">
+  <button
+    mat-flat-button
+    type="button"
+    class="terms-reader-dialog__close-btn"
+    data-testid="terms-reader-close-btn"
+    [attr.aria-label]="'termsReaderCloseAction' | schemaTranslate: 'ui'"
+    [attr.title]="'termsReaderCloseAction' | schemaTranslate: 'ui'"
+    (click)="onClose()"
+  >
+    {{ 'termsReaderCloseAction' | schemaTranslate: 'ui' }}
+  </button>
+</mat-dialog-actions>

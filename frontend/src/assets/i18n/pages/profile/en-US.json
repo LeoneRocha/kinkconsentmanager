@@ -191,6 +191,9 @@
         "errorFallback": "Could not change your username. Please try again.",
         "validationRequired": "This field is required.",
         "validationFormat": "Use 3 to 50 characters: letters, numbers, hyphen, or underscore."
+      },
+      "terms": {
+        "errorFallback": "Could not record your acceptance of the Terms of Use. Please try again."
       }
     }
   }

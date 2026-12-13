@@ -13,6 +13,7 @@ import {
 import { APP_ROUTE_URLS } from '../routes';
 import { AUTH_SESSION_STORAGE_KEY, AuthService } from './auth.service';
 import { API_BASE_URL } from './base-data.service';
+import { TERMS_ACCEPTANCE_CONFIG } from './terms-acceptance.config';
 
 const MOCK_USER: AuthUser = {
   id: 1,
@@ -170,6 +171,7 @@ describe('AuthService', () => {
         email: 'user.kink@example.com',
         password: 'Strong@123',
         confirmPassword: 'Strong@123',
+        acceptTerms: true,
       })
       .subscribe((outcome) => {
         createdOutcome = outcome;
@@ -187,6 +189,7 @@ describe('AuthService', () => {
         email: 'user.kink@example.com',
         password: 'Strong@123',
         confirmPassword: 'Strong@123',
+        acceptTerms: true,
       })
       .subscribe({
         error: (err: Error) => {
@@ -337,6 +340,7 @@ describe('AuthService', () => {
         email: 'user.kink@example.com',
         password: 'Strong@123',
         confirmPassword: 'Strong@123',
+        acceptTerms: true,
       })
       .subscribe((value) => {
         outcome = value;
@@ -373,6 +377,7 @@ describe('AuthService', () => {
         email: 'user.kink@example.com',
         password: 'Strong@123',
         confirmPassword: 'Strong@123',
+        acceptTerms: true,
       })
       .subscribe({
         next: (value) => (outcome = value),
@@ -526,5 +531,67 @@ describe('AuthService', () => {
     expect(errors[0].messageKey).toBe(AUTH_MESSAGE_KEYS.activationTokenExpired);
     expect(errors[0].status).toBe(410);
     expect(service.isLoading()).toBe(false);
+  });
+
+  // Cenário: Sinais reativos de aceitação dos Termos de Uso no AuthService.
+  // Objetivo: Garantir que hasAcceptedTerms e needsTermsAcceptance refletem a sessão atual.
+  it('should compute hasAcceptedTerms and needsTermsAcceptance based on current user', () => {
+    setupTestBed();
+    expect(service.hasAcceptedTerms()).toBe(false);
+    expect(service.needsTermsAcceptance()).toBe(false);
+
+    service.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+    httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        accessToken: 'jwt',
+        refreshToken: 'ref',
+        expiresAtUtc: FUTURE_EXPIRY,
+        refreshTokenExpiresAtUtc: FUTURE_EXPIRY,
+        user: { ...MOCK_USER, hasAcceptedCurrentTerms: false },
+      },
+    });
+
+    expect(service.hasAcceptedTerms()).toBe(false);
+    expect(service.needsTermsAcceptance()).toBe(true);
+
+    service.updateCurrentUser({ ...MOCK_USER, hasAcceptedCurrentTerms: true });
+    expect(service.hasAcceptedTerms()).toBe(true);
+    expect(service.needsTermsAcceptance()).toBe(false);
+  });
+
+  it('should keep needsTermsAcceptance false when TERMS_ACCEPTANCE_CONFIG.enabled is false', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
+        { provide: API_BASE_URL, useValue: 'https://api.example.test' },
+        {
+          provide: TERMS_ACCEPTANCE_CONFIG,
+          useValue: { enabled: false, currentVersion: '1.0.0' },
+        },
+      ],
+    });
+    service = TestBed.inject(AuthService);
+    httpMock = TestBed.inject(HttpTestingController);
+
+    service.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+    httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        accessToken: 'jwt',
+        refreshToken: 'ref',
+        expiresAtUtc: FUTURE_EXPIRY,
+        refreshTokenExpiresAtUtc: FUTURE_EXPIRY,
+        user: { ...MOCK_USER, hasAcceptedCurrentTerms: false },
+      },
+    });
+
+    expect(service.termsAcceptanceEnabled).toBe(false);
+    expect(service.needsTermsAcceptance()).toBe(false);
   });
 });

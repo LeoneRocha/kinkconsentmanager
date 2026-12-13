@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { AccessibilityService, I18nService } from '../../../core/services';
+import { AccessibilityService } from '../../../core/services/accessibility.service';
+import { I18nService } from '../../../core/services/i18n.service';
 
 /**
  * Circular speaker control that reads the provided text via Web Speech (force=true).

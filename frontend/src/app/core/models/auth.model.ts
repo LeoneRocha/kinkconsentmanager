@@ -12,6 +12,12 @@ export interface AuthUser {
   readonly hasEmail?: boolean;
   /** Provedores externos vinculados (nunca expõe o identificador do provedor). */
   readonly linkedProviders?: readonly ExternalIdentityProvider[];
+  /** Indica se a conta já aceitou a versão vigente dos Termos de Uso. */
+  readonly hasAcceptedCurrentTerms?: boolean;
+  /** Versão dos Termos de Uso aceita pela conta, quando houver. */
+  readonly acceptedTermsVersion?: string | null;
+  /** Data/hora UTC do aceite dos Termos de Uso, quando houver. */
+  readonly termsAcceptedAtUtc?: string | null;
 }
 
 export interface LoginRequest {
@@ -24,6 +30,8 @@ export interface RegisterRequest {
   readonly email: string;
   readonly password: string;
   readonly confirmPassword: string;
+  readonly acceptTerms: boolean;
+  readonly termsVersion?: string;
 }
 
 export interface ForgotPasswordRequest {

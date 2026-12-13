@@ -29,6 +29,8 @@ export * from './notification.service';
 export * from './alert-factory.service';
 export * from './modal-factory.service';
 export * from './ui-feedback-host.service';
+export * from './terms-acceptance.config';
+export * from './terms-acceptance-modal.service';
 export * from './telemetry.service';
 export * from './telemetry-error.handler';
 export * from './pwa-install.service';

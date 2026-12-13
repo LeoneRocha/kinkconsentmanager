@@ -191,6 +191,9 @@
         "errorFallback": "No se pudo cambiar tu usuario. Inténtalo de nuevo.",
         "validationRequired": "Este campo es obligatorio.",
         "validationFormat": "Usa de 3 a 50 caracteres: letras, números, guion o guion bajo."
+      },
+      "terms": {
+        "errorFallback": "No se pudo registrar la aceptación de los Términos de Uso. Inténtalo de nuevo."
       }
     }
   }

@@ -88,7 +88,7 @@ public sealed class RefreshTokenCleanupSupabaseSmokeTests
 
         var registerResponse = await _client.PostAsJsonAsync(
             "/api/v1/auth/register",
-            new RegisterUserKinkRequestDto(login, email, password, password));
+            new RegisterUserKinkRequestDto(login, email, password, password, AcceptTerms: true));
         registerResponse.StatusCode.Should().Be(HttpStatusCode.Created);
 
         // O cadastro cria conta inativa e o e-mail de ativação não é capturável neste smoke real:

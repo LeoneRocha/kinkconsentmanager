@@ -1,0 +1,107 @@
+<h2
+  mat-dialog-title
+  class="terms-acceptance-dialog__title"
+  [attr.title]="'termsAcceptanceDialogTitle' | schemaTranslate: 'ui'"
+>
+  <span class="terms-acceptance-dialog__icon-badge" aria-hidden="true">
+    <i
+      class="fa-solid fa-file-signature"
+      [attr.title]="'termsAcceptanceDialogTitle' | schemaTranslate: 'ui'"
+    ></i>
+  </span>
+  <span class="terms-acceptance-dialog__title-text">
+    {{ 'termsAcceptanceDialogTitle' | schemaTranslate: 'ui' }}
+  </span>
+</h2>
+
+<mat-dialog-content class="terms-acceptance-dialog__content">
+  <p
+    class="terms-acceptance-dialog__subtitle"
+    [attr.title]="'termsAcceptanceDialogSubtitle' | schemaTranslate: 'ui'"
+  >
+    {{ 'termsAcceptanceDialogSubtitle' | schemaTranslate: 'ui' }}
+  </p>
+
+  <div class="terms-acceptance-dialog__terms-scroll" tabindex="0">
+    <app-terms-content [embedded]="true" />
+  </div>
+
+  <div class="terms-acceptance-dialog__read-row">
+    <button
+      type="button"
+      class="terms-acceptance-dialog__read-link"
+      data-testid="terms-acceptance-read-btn"
+      [attr.aria-label]="'termsReadLinkLabel' | schemaTranslate: 'ui'"
+      [attr.title]="'termsReadLinkLabel' | schemaTranslate: 'ui'"
+      (click)="onReadTerms()"
+    >
+      <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+      <span>{{ 'termsReadLinkLabel' | schemaTranslate: 'ui' }}</span>
+    </button>
+  </div>
+
+  <label class="terms-acceptance-dialog__checkbox-row" for="kcm-terms-acceptance-checkbox">
+    <input
+      id="kcm-terms-acceptance-checkbox"
+      type="checkbox"
+      class="terms-acceptance-dialog__checkbox"
+      data-testid="terms-acceptance-checkbox"
+      [checked]="accepted()"
+      [disabled]="isSubmitting()"
+      [attr.title]="'termsAcceptanceCheckboxLabel' | schemaTranslate: 'ui'"
+      (change)="onToggleAccepted($event)"
+    />
+    <span
+      class="terms-acceptance-dialog__checkbox-label"
+      [attr.title]="'termsAcceptanceCheckboxLabel' | schemaTranslate: 'ui'"
+    >
+      {{ 'termsAcceptanceCheckboxLabel' | schemaTranslate: 'ui' }}
+    </span>
+  </label>
+
+  @if (errorMessage(); as errorText) {
+    <div class="terms-acceptance-dialog__alert" role="alert" [attr.title]="errorText">
+      <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+      <span>{{ errorText }}</span>
+    </div>
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions class="terms-acceptance-dialog__actions">
+  <button
+    mat-stroked-button
+    type="button"
+    class="terms-acceptance-dialog__later-btn"
+    data-testid="terms-acceptance-later-btn"
+    [disabled]="isSubmitting()"
+    [attr.aria-label]="'termsAcceptanceLaterAction' | schemaTranslate: 'ui'"
+    [attr.title]="'termsAcceptanceLaterAction' | schemaTranslate: 'ui'"
+    (click)="onIgnore()"
+  >
+    {{ 'termsAcceptanceLaterAction' | schemaTranslate: 'ui' }}
+  </button>
+
+  <button
+    mat-flat-button
+    type="button"
+    class="terms-acceptance-dialog__confirm-btn"
+    data-testid="terms-acceptance-confirm-btn"
+    [disabled]="!accepted() || isSubmitting()"
+    [attr.aria-label]="
+      (isSubmitting() ? 'termsAcceptanceSubmitting' : 'termsAcceptanceConfirmAction')
+        | schemaTranslate: 'ui'
+    "
+    [attr.title]="
+      (isSubmitting() ? 'termsAcceptanceSubmitting' : 'termsAcceptanceConfirmAction')
+        | schemaTranslate: 'ui'
+    "
+    (click)="onConfirm()"
+  >
+    @if (isSubmitting()) {
+      <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+      <span>{{ 'termsAcceptanceSubmitting' | schemaTranslate: 'ui' }}</span>
+    } @else {
+      <span>{{ 'termsAcceptanceConfirmAction' | schemaTranslate: 'ui' }}</span>
+    }
+  </button>
+</mat-dialog-actions>

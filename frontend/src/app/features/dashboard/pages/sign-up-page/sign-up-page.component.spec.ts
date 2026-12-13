@@ -3,7 +3,11 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { API_BASE_URL, UiFeedbackHostService } from '../../../../core/services';
+import {
+  API_BASE_URL,
+  TermsAcceptanceModalService,
+  UiFeedbackHostService,
+} from '../../../../core/services';
 import { SignUpPageComponent } from './sign-up-page.component';
 
 describe('SignUpPageComponent', () => {
@@ -73,6 +77,9 @@ describe('SignUpPageComponent', () => {
     const regEmail = hostEl.querySelector<HTMLInputElement>('#kcm-register-email')!;
     const regPass = hostEl.querySelector<HTMLInputElement>('#kcm-register-password')!;
     const regConfirm = hostEl.querySelector<HTMLInputElement>('#kcm-register-confirm-password')!;
+    const regTerms = hostEl.querySelector<HTMLInputElement>(
+      '[data-testid="auth-register-accept-terms"]',
+    )!;
 
     regLogin.value = 'user.kink';
     regLogin.dispatchEvent(new Event('input'));
@@ -82,6 +89,8 @@ describe('SignUpPageComponent', () => {
     regPass.dispatchEvent(new Event('input'));
     regConfirm.value = 'Strong@123';
     regConfirm.dispatchEvent(new Event('input'));
+    regTerms.checked = true;
+    regTerms.dispatchEvent(new Event('change'));
     await fixture.whenStable();
 
     hostEl.querySelector('app-auth-register-form form')!.dispatchEvent(new Event('submit'));
@@ -119,10 +128,27 @@ describe('SignUpPageComponent', () => {
       input.value = value;
       input.dispatchEvent(new Event('input'));
     }
+    const regTerms = hostEl.querySelector<HTMLInputElement>(
+      '[data-testid="auth-register-accept-terms"]',
+    )!;
+    regTerms.checked = true;
+    regTerms.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     hostEl.querySelector('app-auth-register-form form')!.dispatchEvent(new Event('submit'));
     return hostEl;
   }
+
+  it('should open terms reader modal when read terms link is clicked', () => {
+    const termsModal = TestBed.inject(TermsAcceptanceModalService);
+    const openSpy = jest.spyOn(termsModal, 'openTermsReader').mockImplementation(() => undefined);
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    hostEl
+      .querySelector<HTMLButtonElement>('[data-testid="auth-register-read-terms-btn"]')!
+      .click();
+
+    expect(openSpy).toHaveBeenCalledTimes(1);
+  });
 
   // Cenário: Cadastro retorna 201 pendente de ativação (Auth.UserRegisteredPendingActivation, sem JWT).
   // Objetivo: Não navegar para /signin, exibir painel de reenvio com o e-mail digitado e permitir reenviar.

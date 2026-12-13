@@ -256,6 +256,66 @@
     color: v.$text-secondary;
   }
 
+  &__terms {
+    gap: 0.35rem;
+  }
+
+  &__terms-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: v.$radius-sm;
+    border: 1px solid v.$border-color;
+    background-color: v.$surface-subtle;
+  }
+
+  &__terms-checkbox {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.15rem;
+    accent-color: v.$accent-primary;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  &__terms-copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.4rem;
+    min-width: 0;
+  }
+
+  &__terms-label {
+    font-size: 0.84rem;
+    font-weight: 650;
+    line-height: 1.45;
+    color: v.$text-primary;
+    cursor: pointer;
+  }
+
+  &__terms-link {
+    border: none;
+    background: transparent;
+    padding: 0.1rem 0.25rem;
+    border-radius: v.$radius-sm;
+    color: v.$accent-text;
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 800;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:hover {
+      background-color: v.$accent-soft;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring;
+    }
+  }
+
   &__actions {
     display: flex;
     align-items: center;

@@ -98,6 +98,18 @@
     "authForgotExternalNote": "Accounts created with Google (or another external provider) have no e-mail or password: use the provider button on the sign-in page.",
     "authProviderNameGoogle": "Google",
     "authProviderNameMicrosoft": "Microsoft",
-    "authProviderNameApple": "Apple"
+    "authProviderNameApple": "Apple",
+    "authRegisterTermsCheckboxLabel": "I have read and agree to the platform Terms of Use and Policy.",
+    "authValidationTermsRequired": "You must accept the Terms of Use to create your account.",
+    "termsReadLinkLabel": "Read Terms of Use",
+    "termsReaderCloseAction": "Close",
+    "termsAcceptanceDialogTitle": "Terms of Use Acceptance",
+    "termsAcceptanceDialogSubtitle": "To continue filling out your checklist, profile, or using other account features, please read and accept the platform Terms of Use.",
+    "termsAcceptanceCheckboxLabel": "I have read and accept the platform and site Terms of Use.",
+    "termsAcceptanceLaterAction": "Not now",
+    "termsAcceptanceConfirmAction": "Accept and continue",
+    "termsAcceptanceSubmitting": "Saving...",
+    "termsAcceptanceSavedSuccess": "Terms of Use accepted successfully!",
+    "termsAcceptanceBlockedNotice": "Accept the Terms of Use to access your checklist, profile, and account features."
   }
 }

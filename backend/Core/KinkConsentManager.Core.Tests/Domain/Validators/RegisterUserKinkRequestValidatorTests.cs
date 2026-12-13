@@ -5,6 +5,7 @@ using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
 using KinkConsentManager.Core.Domain.Validators.Extensions;
@@ -371,6 +372,40 @@ public sealed class RegisterUserKinkRequestValidatorTests
             AuthenticationMessageKeys.EmailAlreadyExists);
     }
 
+    [Test]
+    public async Task ValidateAsync_WhenTermsNotAccepted_ShouldFailWithTermsAcceptanceRequired()
+    {
+        // Cenário: Cadastro sem marcação do checkbox obrigatório de aceitação dos Termos de Uso.
+        // Objetivo: Garantir que AcceptTerms = false falha com Validation.TermsAcceptanceRequired.
+        var request = CreateValidRequest() with { AcceptTerms = false };
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertFailure(
+            result,
+            nameof(RegisterUserKinkRequestDto.AcceptTerms),
+            RegisterUserKinkRequestValidator.TermsRequiredErrorCode,
+            ValidationMessageKeys.TermsAcceptanceRequired);
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenTermsDisabledGlobally_ShouldAllowAcceptTermsFalse()
+    {
+        // Cenário: TermsOfUse:Enabled = false na configuração global.
+        // Objetivo: Permitir cadastro mesmo com AcceptTerms = false quando os termos estiverem desativados.
+        var disabledValidator = new RegisterUserKinkRequestValidator(
+            new PasswordValidator(NullValidationMessageService.Instance),
+            NullValidationMessageService.Instance,
+            _userRepositoryMock.Object,
+            _identityProtection,
+            Options.Create(new TermsOfUseOptions { Enabled = false }));
+
+        var request = CreateValidRequest() with { AcceptTerms = false };
+        var result = await disabledValidator.ValidateAsync(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
     private RegisterUserKinkRequestDto CreateValidRequest()
     {
         const string password = "Strong@Password1";
@@ -379,7 +414,8 @@ public sealed class RegisterUserKinkRequestValidatorTests
             Login: login,
             Email: _faker.Internet.Email(),
             Password: password,
-            ConfirmPassword: password);
+            ConfirmPassword: password,
+            AcceptTerms: true);
     }
 
     private static void AssertFailure(

@@ -1,15 +1,8 @@
 import { inject, Pipe, PipeTransform } from '@angular/core';
-import { I18nService } from '../../core/services';
+import { I18nService } from '../../core/services/i18n.service';
 
 export type SchemaTranslationCategory =
-  | 'ui'
-  | 'profile'
-  | 'scale'
-  | 'groupTitle'
-  | 'groupDesc'
-  | 'itemLabel'
-  | 'itemTooltip'
-  | 'option';
+  'ui' | 'profile' | 'scale' | 'groupTitle' | 'groupDesc' | 'itemLabel' | 'itemTooltip' | 'option';
 
 /**
  * Impure reactive pipe resolving schema and UI translations using I18nService signals.

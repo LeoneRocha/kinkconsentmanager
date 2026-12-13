@@ -1,0 +1,160 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+}
+
+.terms-acceptance-dialog {
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 1.25rem 1.5rem 0.65rem;
+    color: v.$text-primary;
+    font-size: 1.18rem;
+    font-weight: 800;
+
+    &::before {
+      display: none;
+      content: none;
+    }
+  }
+
+  &__icon-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.35rem;
+    height: 2.35rem;
+    border-radius: v.$radius-md;
+    background-color: v.$accent-soft;
+    color: v.$accent-text;
+    border: 1px solid v.$border-color;
+  }
+
+  &__title-text {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.25rem 1.5rem 1rem;
+  }
+
+  &__subtitle {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: v.$text-secondary;
+  }
+
+  &__terms-scroll {
+    max-height: 14rem;
+    overflow-y: auto;
+    padding: 0.65rem;
+    border-radius: v.$radius-md;
+    border: 1px solid v.$border-color;
+    background-color: v.$surface-subtle;
+
+    &:focus-visible {
+      @include m.focus-ring;
+    }
+  }
+
+  &__read-row {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  &__read-link {
+    @include m.touch-target;
+    border: none;
+    background: transparent;
+    padding: 0.25rem 0.5rem;
+    border-radius: v.$radius-sm;
+    color: v.$accent-text;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 750;
+    text-decoration: underline;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+
+    &:hover {
+      background-color: v.$accent-soft;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring;
+    }
+  }
+
+  &__checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: v.$radius-sm;
+    border: 1px solid v.$border-strong;
+    background-color: v.$surface-card;
+    cursor: pointer;
+  }
+
+  &__checkbox {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.15rem;
+    accent-color: v.$accent-primary;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  &__checkbox-label {
+    font-size: 0.88rem;
+    font-weight: 650;
+    line-height: 1.45;
+    color: v.$text-primary;
+  }
+
+  &__alert {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: v.$radius-sm;
+    background-color: rgba(211, 47, 47, 0.12);
+    border: 1px solid rgba(211, 47, 47, 0.45);
+    color: v.$text-primary;
+    font-size: 0.85rem;
+    font-weight: 600;
+
+    i {
+      color: #ef4444;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.9rem 1.5rem 1.25rem;
+    border-top: 1px solid v.$border-color;
+  }
+
+  &__later-btn,
+  &__confirm-btn {
+    min-height: 2.5rem;
+    padding: 0.5rem 1.2rem;
+    font-weight: 700;
+  }
+}

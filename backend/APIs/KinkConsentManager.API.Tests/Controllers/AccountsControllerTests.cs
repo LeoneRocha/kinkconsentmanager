@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using KinkConsentManager.API.Controllers.V1;
 using KinkConsentManager.Core.Domain.DTOs.Account;
+using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Service.Cqrs.Account.Commands;
 using Microsoft.AspNetCore.Http;
@@ -83,6 +84,37 @@ public sealed class AccountsControllerTests
             .ReturnsAsync(response);
 
         var actionResult = await _controller.DeleteAccount(request, CancellationToken.None);
+
+        var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(200);
+        objectResult.Value.Should().BeSameAs(response);
+        _dispatcherMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task AcceptTerms_WhenAuthenticated_ShouldDispatchCommandAndReturn200()
+    {
+        SetAuthenticatedUser(77);
+        var request = new AcceptTermsRequestDto(true, "1.0.0");
+        var userDto = new UserKinkDto(77, "alex_silva", true, DateTime.UtcNow, null)
+        {
+            HasAcceptedCurrentTerms = true,
+            AcceptedTermsVersion = "1.0.0",
+            TermsAcceptedAtUtc = DateTime.UtcNow
+        };
+        var response = ServiceResponse<UserKinkDto>.Ok(
+            userDto,
+            "Terms of Use accepted successfully.",
+            AccountMessageKeys.TermsAccepted);
+
+        _dispatcherMock
+            .Setup(d => d.SendAsync(
+                It.Is<AcceptTermsCommand>(c =>
+                    c.UserKinkId == 77 && c.Request.Accepted && c.Request.ConsentVersion == "1.0.0"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
+
+        var actionResult = await _controller.AcceptTerms(request, CancellationToken.None);
 
         var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
         objectResult.StatusCode.Should().Be(200);

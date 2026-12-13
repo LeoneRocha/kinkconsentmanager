@@ -21,6 +21,7 @@ import {
   AuthService,
   ChecklistAutosaveService,
   I18nService,
+  TermsAcceptanceModalService,
   UiFeedbackHostService,
   UserProfileStateService,
 } from '../../../../core/services';
@@ -56,6 +57,7 @@ export class SigninPageComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly profileState = inject(UserProfileStateService);
+  private readonly termsModal = inject(TermsAcceptanceModalService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
@@ -129,9 +131,11 @@ export class SigninPageComponent implements OnInit {
           } else {
             this.feedback.success(this.i18n.translateUi('authLoginSuccess'));
           }
-          void this.autosave.syncOnSessionStarted();
-          void this.profileState.prefetchOnLoginAsync();
           void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
+          this.termsModal.handlePostLoginTerms(session.user.hasAcceptedCurrentTerms, () => {
+            void this.autosave.syncOnSessionStarted();
+            void this.profileState.prefetchOnLoginAsync();
+          });
         },
         error: () => undefined,
       });
@@ -142,11 +146,13 @@ export class SigninPageComponent implements OnInit {
       .login(payload)
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (user) => {
           this.feedback.success(this.i18n.translateUi('authLoginSuccess'));
-          void this.autosave.syncOnSessionStarted();
-          void this.profileState.prefetchOnLoginAsync();
           void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
+          this.termsModal.handlePostLoginTerms(user.hasAcceptedCurrentTerms, () => {
+            void this.autosave.syncOnSessionStarted();
+            void this.profileState.prefetchOnLoginAsync();
+          });
         },
         error: (error: unknown) => {
           if (

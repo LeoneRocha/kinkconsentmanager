@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RegisterRequest } from '../../../../core/models';
+import { TERMS_ACCEPTANCE_CONFIG } from '../../../../core/services/terms-acceptance.config';
 import {
   passwordPolicyValidator,
   passwordsMatchValidator,
@@ -21,6 +22,7 @@ const LOGIN_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/;
 })
 export class AuthRegisterFormComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly termsConfig = inject(TERMS_ACCEPTANCE_CONFIG);
 
   readonly isLoading = input<boolean>(false);
   readonly errorMessage = input<string | null>(null);
@@ -28,7 +30,9 @@ export class AuthRegisterFormComponent {
   readonly submitted = output<RegisterRequest>();
   readonly switchToLogin = output<void>();
   readonly backRequested = output<void>();
+  readonly readTermsRequested = output<void>();
 
+  protected readonly termsEnabled = this.termsConfig.enabled;
   protected readonly showPassword = signal<boolean>(false);
   protected readonly showConfirmPassword = signal<boolean>(false);
 
@@ -38,6 +42,7 @@ export class AuthRegisterFormComponent {
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, passwordPolicyValidator()]],
       confirmPassword: ['', [Validators.required]],
+      acceptTerms: [false, this.termsEnabled ? [Validators.requiredTrue] : []],
     },
     { validators: passwordsMatchValidator() },
   );
@@ -66,7 +71,15 @@ export class AuthRegisterFormComponent {
       email: raw.email.trim(),
       password: raw.password,
       confirmPassword: raw.confirmPassword,
+      acceptTerms: this.termsEnabled ? raw.acceptTerms : false,
+      ...(this.termsEnabled && this.termsConfig.currentVersion
+        ? { termsVersion: this.termsConfig.currentVersion }
+        : {}),
     });
+  }
+
+  protected onReadTerms(): void {
+    this.readTermsRequested.emit();
   }
 
   protected onSwitchToLogin(): void {

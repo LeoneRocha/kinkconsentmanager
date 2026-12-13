@@ -5,6 +5,7 @@ using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
@@ -220,9 +221,10 @@ public sealed class AuthenticationServiceTests
             Login: "Alex_Silva",
             Email: "Alex.Silva@Example.com",
             Password: "Strong@Password1",
-            ConfirmPassword: "Strong@Password1");
+            ConfirmPassword: "Strong@Password1",
+            AcceptTerms: true);
 
-        var response = await _sut.RegisterAsync(request);
+        var response = await _sut.RegisterAsync(request, "203.0.113.42");
 
         response.Success.Should().BeTrue();
         response.StatusCode.Should().Be(201);
@@ -231,8 +233,22 @@ public sealed class AuthenticationServiceTests
         response.Data!.Id.Should().Be(101);
         response.Data.Login.Should().Be("Alex_Silva");
         response.Data.IsActive.Should().BeFalse();
+        response.Data.HasAcceptedCurrentTerms.Should().BeTrue();
+        response.Data.AcceptedTermsVersion.Should().Be("1.0.0");
+        response.Data.TermsAcceptedAtUtc.Should().NotBeNull();
 
         persistedEntity.Should().NotBeNull();
+        persistedEntity!.AcceptedTerm.Should().NotBeNull();
+        var acceptedTerm = persistedEntity.AcceptedTerm!;
+        acceptedTerm.ConsentType.Should().Be(TermsConsentType.TermsOfUse);
+        acceptedTerm.ConsentVersion.Should().Be(TermsConsentVersion.V1_0_0);
+        acceptedTerm.Accepted.Should().BeTrue();
+        acceptedTerm.AcceptedIp.Should().Be("203.0.113.42");
+        acceptedTerm.Source.Should().Be(TermsAcceptanceSource.EmailRegistration);
+        acceptedTerm.LoginSnapshot.Should().Be("Alex_Silva");
+        acceptedTerm.EmailHashSnapshot.Should().Be(persistedEntity.EmailHashPeppered);
+        acceptedTerm.EmailHashSnapshot.Should().NotBeNullOrWhiteSpace();
+        acceptedTerm.EmailHashSnapshot.Should().NotBe("Alex.Silva@Example.com");
         persistedEntity!.IsActive.Should().BeFalse();
         dispatchedToken.Should().NotBeNullOrWhiteSpace();
         dispatchedEmail.Should().Be("Alex.Silva@Example.com");
@@ -283,7 +299,8 @@ public sealed class AuthenticationServiceTests
             Login: "Alex_Silva",
             Email: "alex@example.com",
             Password: "Strong@Password1",
-            ConfirmPassword: "Strong@Password1");
+            ConfirmPassword: "Strong@Password1",
+            AcceptTerms: true);
 
         var response = await _sut.RegisterAsync(request);
 
@@ -305,7 +322,8 @@ public sealed class AuthenticationServiceTests
             Login: "Alex_Silva",
             Email: "alex@example.com",
             Password: "Strong@Password1",
-            ConfirmPassword: "Strong@Password1");
+            ConfirmPassword: "Strong@Password1",
+            AcceptTerms: true);
 
         var response = await _sut.RegisterAsync(request);
 
@@ -327,7 +345,8 @@ public sealed class AuthenticationServiceTests
             Login: "Alex_Silva",
             Email: "alex@example.com",
             Password: "Strong@Password1",
-            ConfirmPassword: "Strong@Password1");
+            ConfirmPassword: "Strong@Password1",
+            AcceptTerms: true);
 
         var response = await _sut.RegisterAsync(request);
 
@@ -523,7 +542,7 @@ public sealed class AuthenticationServiceTests
         _userRepositoryMock.Setup(r => r.UpdateAsync(pending, It.IsAny<CancellationToken>())).ReturnsAsync(pending);
 
         var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
-            "Another_Login", "alex@example.com", "Strong@Password1", "Strong@Password1"));
+            "Another_Login", "alex@example.com", "Strong@Password1", "Strong@Password1", AcceptTerms: true));
 
         response.Success.Should().BeFalse();
         response.StatusCode.Should().Be(409);
@@ -545,7 +564,7 @@ public sealed class AuthenticationServiceTests
         SetupGetByLogin("Alex_Silva", pending);
 
         var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
-            "Alex_Silva", "other@example.com", "Strong@Password1", "Strong@Password1"));
+            "Alex_Silva", "other@example.com", "Strong@Password1", "Strong@Password1", AcceptTerms: true));
 
         response.StatusCode.Should().Be(409);
         response.MessageKey.Should().Be(AuthenticationMessageKeys.AccountPendingActivation);
@@ -567,11 +586,31 @@ public sealed class AuthenticationServiceTests
             .ReturnsAsync(new AccountEmailDispatchResult(false, 503));
 
         var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
-            "Alex_Silva", "alex@example.com", "Strong@Password1", "Strong@Password1"));
+            "Alex_Silva", "alex@example.com", "Strong@Password1", "Strong@Password1", AcceptTerms: true));
 
         response.Success.Should().BeTrue();
         response.StatusCode.Should().Be(201);
         _userRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task RegisterAsync_WhenTermsNotAccepted_ShouldReturn400WithoutPersisting()
+    {
+        // Cenário: Tentativa de cadastro por e-mail sem marcar o aceite dos Termos de Uso.
+        // Objetivo: Bloquear persistência com 400 BadRequest e erro TermsAcceptanceRequired.
+        var request = new RegisterUserKinkRequestDto(
+            Login: "Alex_Silva",
+            Email: "alex@example.com",
+            Password: "Strong@Password1",
+            ConfirmPassword: "Strong@Password1",
+            AcceptTerms: false);
+
+        var response = await _sut.RegisterAsync(request);
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(400);
+        response.Errors.Should().Contain(e => e.MessageKey == ValidationMessageKeys.TermsAcceptanceRequired);
+        _userRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Test]

@@ -62,7 +62,8 @@ public sealed class AuthApiIntegrationTests
             login,
             email,
             password,
-            password);
+            password,
+            AcceptTerms: true);
 
         var registerResponse = await _client.PostAsJsonAsync("/api/v1/auth/register", registerRequest);
         var rawJson = await registerResponse.Content.ReadAsStringAsync();
@@ -89,6 +90,8 @@ public sealed class AuthApiIntegrationTests
         envelope.Data!.Id.Should().BeGreaterThan(0);
         envelope.Data.Login.Should().Be(login);
         envelope.Data.IsActive.Should().BeFalse("o cadastro cria conta pendente de ativação");
+        envelope.Data.HasAcceptedCurrentTerms.Should().BeTrue();
+        envelope.Data.AcceptedTermsVersion.Should().Be("1.0.0");
         envelope.MessageKey.Should().Be(AuthenticationMessageKeys.UserRegisteredPendingActivation);
 
         // Enquanto a conta está pendente, nova tentativa com o mesmo login/e-mail devolve 409 AccountPendingActivation.
@@ -104,7 +107,8 @@ public sealed class AuthApiIntegrationTests
             login,
             $"other_{suffix}@example.com",
             password,
-            password);
+            password,
+            AcceptTerms: true);
         var duplicateLoginResponse = await _client.PostAsJsonAsync("/api/v1/auth/register", duplicateLoginRequest);
         var duplicateLoginBody = await duplicateLoginResponse.Content.ReadFromJsonAsync<ServiceResponse<UserKinkDto>>(JsonOptions);
 
@@ -116,7 +120,8 @@ public sealed class AuthApiIntegrationTests
             $"other_{suffix}",
             email,
             password,
-            password);
+            password,
+            AcceptTerms: true);
         var duplicateEmailResponse = await _client.PostAsJsonAsync("/api/v1/auth/register", duplicateEmailRequest);
         var duplicateEmailBody = await duplicateEmailResponse.Content.ReadFromJsonAsync<ServiceResponse<UserKinkDto>>(JsonOptions);
 
@@ -179,6 +184,27 @@ public sealed class AuthApiIntegrationTests
     }
 
     [Test]
+    public async Task Register_WithoutAcceptingTerms_ShouldReturn400WithTermsAcceptanceRequired()
+    {
+        // Cenário: Tentativa de cadastro por e-mail sem marcar o aceite dos Termos de Uso.
+        // Objetivo: Retornar 400 BadRequest com Validation.TermsAcceptanceRequired sem criar usuário.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var request = new RegisterUserKinkRequestDto(
+            $"noterms_{suffix}",
+            $"noterms_{suffix}@example.com",
+            "Str0ng!Password1",
+            "Str0ng!Password1",
+            AcceptTerms: false);
+
+        var response = await _client.PostAsJsonAsync("/api/v1/auth/register", request);
+        var body = await response.Content.ReadFromJsonAsync<ServiceResponse<UserKinkDto>>(JsonOptions);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        body!.Success.Should().BeFalse();
+        body.Errors.Should().Contain(e => e.MessageKey == ValidationMessageKeys.TermsAcceptanceRequired);
+    }
+
+    [Test]
     public async Task Login_DualCaseInsensitiveLoginAndEmail_ShouldReturn200WithJwtBearer()
     {
         // Cenário: Usuário cadastrado como "Alex_Silva" / "alex@example.com" autentica usando "ALEX_SILVA" e "ALEX@EXAMPLE.COM".
@@ -188,7 +214,8 @@ public sealed class AuthApiIntegrationTests
             "Alex_Silva",
             "alex@example.com",
             password,
-            password);
+            password,
+            AcceptTerms: true);
 
         await AuthFlowTestHelper.RegisterAndActivateAsync(
             _client, _factory, registerRequest.Login, registerRequest.Email, password);
@@ -375,7 +402,7 @@ public sealed class AuthApiIntegrationTests
 
         var registerResponse = await _client.PostAsJsonAsync(
             "/api/v1/auth/register",
-            new RegisterUserKinkRequestDto(login, email, password, password));
+            new RegisterUserKinkRequestDto(login, email, password, password, AcceptTerms: true));
         registerResponse.StatusCode.Should().Be(HttpStatusCode.Created);
         _factory.Notifications.GetLatestActivationToken(email).Should().NotBeNullOrWhiteSpace();
 
@@ -436,7 +463,7 @@ public sealed class AuthApiIntegrationTests
 
         await _client.PostAsJsonAsync(
             "/api/v1/auth/register",
-            new RegisterUserKinkRequestDto($"resend_{suffix}", pendingEmail, password, password));
+            new RegisterUserKinkRequestDto($"resend_{suffix}", pendingEmail, password, password, AcceptTerms: true));
         var firstToken = _factory.Notifications.GetLatestActivationToken(pendingEmail)!;
 
         var pendingResponse = await _client.PostAsJsonAsync(
@@ -565,7 +592,7 @@ public sealed class AuthApiIntegrationTests
 
         await _client.PostAsJsonAsync(
             "/api/v1/auth/register",
-            new RegisterUserKinkRequestDto($"forgotpending_{suffix}", pendingEmail, password, password));
+            new RegisterUserKinkRequestDto($"forgotpending_{suffix}", pendingEmail, password, password, AcceptTerms: true));
 
         foreach (var email in new[] { $"ghost_{suffix}@example.com", pendingEmail })
         {

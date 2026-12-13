@@ -8,6 +8,7 @@ import { FakeExternalIdentityClient } from '../../../../core/external-identity/f
 import { LoginResponse } from '../../../../core/models';
 import {
   API_BASE_URL,
+  TermsAcceptanceModalService,
   UiFeedbackHostService,
   USER_PROFILE_ENCRYPTED_CACHE_KEY,
   UserProfileStateService,
@@ -18,14 +19,16 @@ describe('SigninPageComponent', () => {
   let fixture: ComponentFixture<SigninPageComponent>;
   let router: Router;
   let httpMock: HttpTestingController;
-  let feedbackMock: jest.Mocked<Pick<UiFeedbackHostService, 'success' | 'info' | 'error'>>;
+  let feedbackMock: jest.Mocked<
+    Pick<UiFeedbackHostService, 'success' | 'info' | 'warning' | 'error'>
+  >;
   let googleClient: FakeExternalIdentityClient;
 
   beforeEach(async () => {
     localStorage.clear();
     sessionStorage.clear();
     window.location.hash = '';
-    feedbackMock = { success: jest.fn(), info: jest.fn(), error: jest.fn() };
+    feedbackMock = { success: jest.fn(), info: jest.fn(), warning: jest.fn(), error: jest.fn() };
     googleClient = new FakeExternalIdentityClient('Google');
 
     await TestBed.configureTestingModule({
@@ -105,6 +108,7 @@ describe('SigninPageComponent', () => {
         isActive: true,
         createdAt: '2026-01-01T00:00:00Z',
         lastLoginAt: null,
+        hasAcceptedCurrentTerms: true,
       },
     };
 
@@ -287,6 +291,7 @@ describe('SigninPageComponent', () => {
           isActive: true,
           createdAt: '2026-01-01T00:00:00Z',
           lastLoginAt: null,
+          hasAcceptedCurrentTerms: true,
         },
       },
     });
@@ -313,5 +318,56 @@ describe('SigninPageComponent', () => {
     expect(window.location.hash).toBe('');
     expect(feedbackMock.error).toHaveBeenCalledWith('Esta conta está inativa.');
     errorFixture.destroy();
+  });
+
+  it('should invoke terms acceptance modal on external redirect when terms were not accepted yet', async () => {
+    const termsModal = TestBed.inject(TermsAcceptanceModalService);
+    const profileState = TestBed.inject(UserProfileStateService);
+    const postLoginSpy = jest
+      .spyOn(termsModal, 'handlePostLoginTerms')
+      .mockImplementation((_accepted, _onAccepted) => undefined);
+    const prefetchSpy = jest.spyOn(profileState, 'prefetchOnLoginAsync');
+
+    window.location.hash = '#ext_code=pending-terms-code';
+    const redirectFixture = TestBed.createComponent(SigninPageComponent);
+    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    redirectFixture.detectChanges();
+
+    const exchangeReq = httpMock.expectOne(
+      'https://api.example.test/api/v1/auth/external/exchange',
+    );
+    const futureExpiry = new Date(Date.now() + 3600_000).toISOString();
+    exchangeReq.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        accessToken: 'jwt-token',
+        refreshToken: 'refresh-token',
+        expiresAtUtc: futureExpiry,
+        refreshTokenExpiresAtUtc: futureExpiry,
+        isNewAccount: true,
+        user: {
+          id: 12,
+          login: 'velvet_fox_9999',
+          isActive: true,
+          createdAt: '2026-01-01T00:00:00Z',
+          lastLoginAt: null,
+          hasAcceptedCurrentTerms: false,
+        },
+      },
+    });
+    await redirectFixture.whenStable();
+
+    // UserProfileStateService.effect() dispara ensureLoadedAsync() ao autenticar; drena a requisição pendente.
+    const profileRequests = httpMock.match('https://api.example.test/api/v1/profile');
+    profileRequests.forEach((req) =>
+      req.flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' }),
+    );
+
+    expect(postLoginSpy).toHaveBeenCalledWith(false, expect.any(Function));
+    expect(prefetchSpy).not.toHaveBeenCalled();
+    httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
+    redirectFixture.destroy();
   });
 });

@@ -98,6 +98,18 @@
     "authForgotExternalNote": "Contas criadas com o Google (ou outro provedor externo) não possuem e-mail nem senha: use o botão do provedor na página de login.",
     "authProviderNameGoogle": "Google",
     "authProviderNameMicrosoft": "Microsoft",
-    "authProviderNameApple": "Apple"
+    "authProviderNameApple": "Apple",
+    "authRegisterTermsCheckboxLabel": "Li e concordo com os Termos de Uso e Política da plataforma.",
+    "authValidationTermsRequired": "Você precisa aceitar os Termos de Uso para criar sua conta.",
+    "termsReadLinkLabel": "Ler termos de uso",
+    "termsReaderCloseAction": "Fechar",
+    "termsAcceptanceDialogTitle": "Aceite dos Termos de Uso",
+    "termsAcceptanceDialogSubtitle": "Para continuar preenchendo seu checklist, perfil ou usar os demais recursos da sua conta, leia e aceite os Termos de Uso da plataforma.",
+    "termsAcceptanceCheckboxLabel": "Li e aceito os Termos de Uso da plataforma e do site.",
+    "termsAcceptanceLaterAction": "Agora não",
+    "termsAcceptanceConfirmAction": "Aceitar e continuar",
+    "termsAcceptanceSubmitting": "Registrando...",
+    "termsAcceptanceSavedSuccess": "Termos de Uso aceitos com sucesso!",
+    "termsAcceptanceBlockedNotice": "Aceite os Termos de Uso para acessar seu checklist, perfil e recursos da conta."
   }
 }

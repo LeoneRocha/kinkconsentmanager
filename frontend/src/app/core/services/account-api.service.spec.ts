@@ -25,6 +25,7 @@ describe('AccountApiService', () => {
         account: {
           changePassword: { errorFallback: 'Could not change password.' },
           delete: { errorFallback: 'Could not delete account.' },
+          terms: { errorFallback: 'Could not accept terms.' },
           errors: {
             currentPasswordInvalid: 'Current password is incorrect.',
             newPasswordMustDiffer: 'New password must be different.',
@@ -158,5 +159,30 @@ describe('AccountApiService', () => {
     expect(caught).toBeInstanceOf(AccountApiError);
     expect(caught?.status).toBe(422);
     expect(caught?.message).toBe('Type DELETE to confirm.');
+  });
+
+  it('should call POST /api/v1/account/terms/accept and return updated user', () => {
+    let returnedLogin: string | undefined;
+    service.acceptTerms('1.0.0').subscribe((user) => {
+      returnedLogin = user.login;
+    });
+
+    const req = httpMock.expectOne('https://api.example.test/api/v1/account/terms/accept');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ accepted: true, consentVersion: '1.0.0' });
+    req.flush({
+      isSuccess: true,
+      statusCode: 200,
+      messageKey: ACCOUNT_MESSAGE_KEYS.termsAccepted,
+      data: {
+        id: 10,
+        login: 'ext_user',
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+        hasAcceptedCurrentTerms: true,
+      },
+    });
+
+    expect(returnedLogin).toBe('ext_user');
   });
 });

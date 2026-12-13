@@ -23,6 +23,7 @@ import {
   ChecklistAutosaveService,
   I18nService,
   StorageService,
+  TermsAcceptanceModalService,
   UiFeedbackHostService,
   UserProfileStateService,
 } from '../../../../core/services';
@@ -49,6 +50,7 @@ export class AuthExternalSectionComponent {
   private readonly authService = inject(AuthService);
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly profileState = inject(UserProfileStateService);
+  private readonly termsModal = inject(TermsAcceptanceModalService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly storage = inject(StorageService);
@@ -113,9 +115,11 @@ export class AuthExternalSectionComponent {
           } else {
             this.feedback.success(this.i18n.translateUi('authLoginSuccess'));
           }
-          void this.autosave.syncOnSessionStarted();
-          void this.profileState.prefetchOnLoginAsync();
           void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
+          this.termsModal.handlePostLoginTerms(session.user.hasAcceptedCurrentTerms, () => {
+            void this.autosave.syncOnSessionStarted();
+            void this.profileState.prefetchOnLoginAsync();
+          });
         },
         error: () => {
           this.isSubmitting.set(false);

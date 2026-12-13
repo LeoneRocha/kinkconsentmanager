@@ -38,6 +38,14 @@ export interface AppAuthWaitConfig {
   readonly passwordRecoveryCooldownSeconds: number;
 }
 
+/** Controle global de exigência e versão dos Termos de Uso. */
+export interface AppTermsAcceptanceConfig {
+  /** Master switch: `false` desativa globalmente a exigência de aceite dos Termos de Uso. */
+  readonly enabled: boolean;
+  /** Versão vigente enviada ao backend ao registrar o aceite. */
+  readonly currentVersion: string;
+}
+
 /** Provedores de identidade externa. Requer `enabled: true` (e `clientId` no Google) para exibir o provedor na UI. */
 export interface AppExternalIdentityConfig {
   readonly google: {
@@ -89,6 +97,7 @@ export interface AppEnvironment {
   readonly authWait: AppAuthWaitConfig;
   readonly externalIdentity: AppExternalIdentityConfig;
   readonly supportFeedback: AppSupportFeedbackConfig;
+  readonly termsAcceptance: AppTermsAcceptanceConfig;
 }
 
 export const environment: AppEnvironment = {
@@ -140,5 +149,9 @@ export const environment: AppEnvironment = {
       enabled: true,
       embedUrl: '',
     },
+  },
+  termsAcceptance: {
+    enabled: true,
+    currentVersion: '1.0.0',
   },
 };

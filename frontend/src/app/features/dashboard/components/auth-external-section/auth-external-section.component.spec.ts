@@ -9,6 +9,7 @@ import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AuthService,
   ChecklistAutosaveService,
+  TermsAcceptanceModalService,
   UiFeedbackHostService,
   UserProfileStateService,
 } from '../../../../core/services';
@@ -23,16 +24,23 @@ describe('AuthExternalSectionComponent', () => {
   let authService: { loginWithExternalProvider: jest.Mock };
   let autosave: { syncOnSessionStarted: jest.Mock };
   let profileState: { prefetchOnLoginAsync: jest.Mock };
-  let feedback: { success: jest.Mock; info: jest.Mock; error: jest.Mock };
+  let feedback: { success: jest.Mock; info: jest.Mock; warning: jest.Mock; error: jest.Mock };
   let router: { navigate: jest.Mock };
+  let termsModal: { handlePostLoginTerms: jest.Mock };
   let fixture: ComponentFixture<AuthExternalSectionComponent>;
 
-  function session(isNewAccount: boolean) {
+  function session(isNewAccount: boolean, hasAcceptedCurrentTerms = true) {
     return {
       accessToken: 'a',
       refreshToken: 'r',
       expiresAtUtc: '',
-      user: { id: 1, login: 'user_ab12cd34', isActive: true, createdAt: '' },
+      user: {
+        id: 1,
+        login: 'user_ab12cd34',
+        isActive: true,
+        createdAt: '',
+        hasAcceptedCurrentTerms,
+      },
       isNewAccount,
     };
   }
@@ -54,8 +62,13 @@ describe('AuthExternalSectionComponent', () => {
     authService = { loginWithExternalProvider: jest.fn(() => of(session(false))) };
     autosave = { syncOnSessionStarted: jest.fn(() => Promise.resolve()) };
     profileState = { prefetchOnLoginAsync: jest.fn(() => Promise.resolve()) };
-    feedback = { success: jest.fn(), info: jest.fn(), error: jest.fn() };
+    feedback = { success: jest.fn(), info: jest.fn(), warning: jest.fn(), error: jest.fn() };
     router = { navigate: jest.fn(() => Promise.resolve(true)) };
+    termsModal = {
+      handlePostLoginTerms: jest.fn((_accepted: boolean | undefined, onAccepted: () => void) =>
+        onAccepted(),
+      ),
+    };
 
     await TestBed.configureTestingModule({
       imports: [AuthExternalSectionComponent],
@@ -65,6 +78,7 @@ describe('AuthExternalSectionComponent', () => {
         { provide: ChecklistAutosaveService, useValue: autosave },
         { provide: UserProfileStateService, useValue: profileState },
         { provide: UiFeedbackHostService, useValue: feedback },
+        { provide: TermsAcceptanceModalService, useValue: termsModal },
         { provide: Router, useValue: router },
         { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: google, multi: true },
         { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: microsoft, multi: true },
@@ -167,5 +181,17 @@ describe('AuthExternalSectionComponent', () => {
     expect(el.querySelector('[data-testid="external-sign-in-Microsoft"]')).not.toBeNull();
     expect(el.querySelectorAll('[data-testid="auth-external-mode-toggle"]')).toHaveLength(1);
     expect(microsoft.renders).toHaveLength(1);
+  });
+
+  it('should defer sync and profile prefetch until terms acceptance completes when hasAcceptedCurrentTerms is false', async () => {
+    termsModal.handlePostLoginTerms.mockImplementationOnce(() => undefined);
+    authService.loginWithExternalProvider.mockReturnValue(of(session(true, false)));
+    await render('signup');
+
+    google.emitIdToken('id-token');
+
+    expect(termsModal.handlePostLoginTerms).toHaveBeenCalledWith(false, expect.any(Function));
+    expect(autosave.syncOnSessionStarted).not.toHaveBeenCalled();
+    expect(profileState.prefetchOnLoginAsync).not.toHaveBeenCalled();
   });
 });

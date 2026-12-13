@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, tap, throwError } from 'rxjs';
 import {
+  AcceptTermsRequest,
   ACCOUNT_MESSAGE_KEYS,
   AccountApiError,
   ApiServiceResponse,
@@ -17,12 +18,14 @@ import { trimTrailingSlashes } from '../utils/url-path.helpers';
 import { AuthService } from './auth.service';
 import { API_BASE_URL } from './base-data.service';
 import { I18nService } from './i18n.service';
+import { TERMS_ACCEPTANCE_CONFIG } from './terms-acceptance.config';
 
 type AccountFallbackKey =
   | 'account.changePassword.errorFallback'
   | 'account.delete.errorFallback'
   | 'account.linkedAccounts.errorFallback'
-  | 'account.changeLogin.errorFallback';
+  | 'account.changeLogin.errorFallback'
+  | 'account.terms.errorFallback';
 
 /**
  * Serviço HTTP das operações autenticadas de conta em `/api/v1/account`.
@@ -33,6 +36,7 @@ export class AccountApiService {
   private readonly apiBaseUrl = inject(API_BASE_URL);
   private readonly i18n = inject(I18nService);
   private readonly authService = inject(AuthService);
+  private readonly termsConfig = inject(TERMS_ACCEPTANCE_CONFIG);
 
   /**
    * Recarrega o usuário autenticado (`/auth/me`) com flags de credencial e provedores vinculados,
@@ -139,6 +143,28 @@ export class AccountApiService {
         map((response) => this.unwrapSuccess(response, 'account.delete.errorFallback')),
         catchError((error: unknown) =>
           throwError(() => this.buildAccountError(error, 'account.delete.errorFallback')),
+        ),
+      );
+  }
+
+  /**
+   * Registra o aceite explícito e versionado dos Termos de Uso pelo usuário autenticado.
+   */
+  acceptTerms(consentVersion?: string): Observable<AuthUser> {
+    const resolvedVersion = consentVersion ?? this.termsConfig.currentVersion;
+    const payload: AcceptTermsRequest = resolvedVersion
+      ? { accepted: true, consentVersion: resolvedVersion }
+      : { accepted: true };
+
+    return this.http
+      .post<ApiServiceResponse<AuthUser>>(this.buildUrl('terms/accept'), payload, {
+        headers: this.buildLocaleHeaders(),
+      })
+      .pipe(
+        map((response) => this.unwrapUser(response, 'account.terms.errorFallback')),
+        tap((user) => this.authService.updateCurrentUser(user)),
+        catchError((error: unknown) =>
+          throwError(() => this.buildAccountError(error, 'account.terms.errorFallback')),
         ),
       );
   }
@@ -273,6 +299,8 @@ export class AccountApiService {
         return this.i18n.translateProfile('account.errors.externalProviderUnavailable');
       case AUTH_MESSAGE_KEYS.externalProviderNotSupported:
         return this.i18n.translateProfile('account.errors.externalProviderNotSupported');
+      case ACCOUNT_MESSAGE_KEYS.termsAcceptFailed:
+        return this.i18n.translateProfile('account.terms.errorFallback');
       default:
         return null;
     }

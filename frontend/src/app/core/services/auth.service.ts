@@ -27,6 +27,7 @@ import { API_BASE_URL } from './base-data.service';
 import { BaseStateService } from './base-state.service';
 import { I18nService } from './i18n.service';
 import { StorageService } from './storage.service';
+import { TERMS_ACCEPTANCE_CONFIG } from './terms-acceptance.config';
 
 export const AUTH_SESSION_STORAGE_KEY = 'kcm_auth_session_v1';
 
@@ -65,13 +66,21 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   private readonly storage = inject(StorageService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
+  private readonly termsConfig = inject(TERMS_ACCEPTANCE_CONFIG);
 
   readonly user = this.select('user');
   readonly accessToken = this.select('accessToken');
   readonly isLoading = this.select('isLoading');
   readonly errorMessage = this.select('errorMessage');
+  readonly termsAcceptanceEnabled = this.termsConfig.enabled;
   readonly isAuthenticated = computed(
     () => this.stateSignal().user !== null && this.stateSignal().accessToken !== null,
+  );
+  readonly hasAcceptedTerms = computed(
+    () => this.stateSignal().user?.hasAcceptedCurrentTerms === true,
+  );
+  readonly needsTermsAcceptance = computed(
+    () => this.termsConfig.enabled && this.isAuthenticated() && !this.hasAcceptedTerms(),
   );
 
   private refreshInFlight$: Observable<string> | null = null;
@@ -116,9 +125,12 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     provider: ExternalIdentityProvider,
     idToken: string,
   ): Observable<ExternalLoginResponse> {
-    return this.postExternalSignIn(this.buildAuthUrl('external', EXTERNAL_PROVIDER_ROUTE[provider]), {
-      idToken,
-    });
+    return this.postExternalSignIn(
+      this.buildAuthUrl('external', EXTERNAL_PROVIDER_ROUTE[provider]),
+      {
+        idToken,
+      },
+    );
   }
 
   /**

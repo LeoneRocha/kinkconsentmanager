@@ -1,17 +1,22 @@
 using System.Globalization;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Account;
+using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Options;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Domain.Validators.Account;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;
+using KinkConsentManager.Core.Service.Mappings;
 using KinkConsentManager.Core.Service.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
@@ -26,6 +31,7 @@ public sealed class AccountServiceTests
 {
     private ServiceProvider _serviceProvider = null!;
     private Mock<IUserKinkRepository> _userRepositoryMock = null!;
+    private Mock<IUserKinkAcceptedTermRepository> _acceptedTermRepositoryMock = null!;
     private Mock<IUserKinkRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
     private Mock<ISharedChecklistCacheService> _shareCacheMock = null!;
     private Mock<IAppLogger> _loggerMock = null!;
@@ -38,12 +44,14 @@ public sealed class AccountServiceTests
     public void SetUp()
     {
         _userRepositoryMock = new Mock<IUserKinkRepository>();
+        _acceptedTermRepositoryMock = new Mock<IUserKinkAcceptedTermRepository>();
         _refreshTokenRepositoryMock = new Mock<IUserKinkRefreshTokenRepository>();
         _shareCacheMock = new Mock<ISharedChecklistCacheService>();
         _loggerMock = new Mock<IAppLogger>();
 
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddKinkConsentManagerMapper();
         services.AddSmartCoreHubFunctionalMessages(
             options =>
             {
@@ -67,12 +75,16 @@ public sealed class AccountServiceTests
         var persistence = new AccountPersistenceDependencies(
             _userRepositoryMock.Object,
             _refreshTokenRepositoryMock.Object,
-            _shareCacheMock.Object);
+            _shareCacheMock.Object,
+            _acceptedTermRepositoryMock.Object,
+            _serviceProvider.GetRequiredService<ISmartCoreHubMapper>(),
+            Options.Create(new TermsOfUseOptions()));
         var validation = new AccountValidationDependencies(
             _serviceProvider.GetRequiredService<IValidator<ChangePasswordRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidator<DeleteAccountRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidationMessageService>(),
-            _serviceProvider.GetRequiredService<IErrorGetLocalizationService>());
+            _serviceProvider.GetRequiredService<IErrorGetLocalizationService>(),
+            _serviceProvider.GetRequiredService<IValidator<AcceptTermsRequestDto>>());
 
         _externalIdentityMock = new Mock<IExternalIdentityService>();
         _externalLoginRepositoryMock = new Mock<IUserKinkExternalLoginRepository>();
@@ -393,6 +405,132 @@ public sealed class AccountServiceTests
             response.StatusCode.Should().Be(422);
             response.MessageKey.Should().Be(AccountMessageKeys.DeleteRequiresCredential);
         }
+    }
+
+    [Test]
+    public async Task AcceptTermsAsync_WhenAcceptedTrue_ShouldPersistAcceptedTermWithoutLoginOrEmailSnapshots()
+    {
+        // Cenário: Usuário externo autenticado aceita os Termos de Uso no popup pós-login.
+        // Objetivo: Persistir UserKinkAcceptedTerm sem LoginSnapshot nem EmailHashSnapshot e devolver HasAcceptedCurrentTerms = true.
+        var user = new UserKink { Id = 88, IsActive = true };
+        user.SetLogin("kcm_ext_01");
+        _userRepositoryMock
+            .Setup(r => r.GetByIdWithExternalLoginsAsync(88, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _acceptedTermRepositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(88, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkAcceptedTerm?)null);
+
+        UserKinkAcceptedTerm? savedTerm = null;
+        _acceptedTermRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()))
+            .Callback<UserKinkAcceptedTerm, CancellationToken>((t, _) =>
+            {
+                t.Id = 500;
+                savedTerm = t;
+            })
+            .ReturnsAsync((UserKinkAcceptedTerm t, CancellationToken _) => t);
+
+        var response = await _sut.AcceptTermsAsync(88, new AcceptTermsRequestDto(true), "198.51.100.10");
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.StatusCode.Should().Be(200);
+            response.MessageKey.Should().Be(AccountMessageKeys.TermsAccepted);
+            response.Data!.HasAcceptedCurrentTerms.Should().BeTrue();
+            response.Data.AcceptedTermsVersion.Should().Be("1.0.0");
+            savedTerm.Should().NotBeNull();
+            savedTerm!.Source.Should().Be(TermsAcceptanceSource.ExternalLoginPrompt);
+            savedTerm.AcceptedIp.Should().Be("198.51.100.10");
+            savedTerm.LoginSnapshot.Should().BeNull();
+            savedTerm.EmailHashSnapshot.Should().BeNull();
+        }
+    }
+
+    [Test]
+    public async Task AcceptTermsAsync_WhenAlreadyAccepted_ShouldBeIdempotentWithoutDuplicatingOrUpdatingRow()
+    {
+        // Cenário: Usuário já possui aceitação ativa para a versão atual.
+        // Objetivo: Não inserir nem atualizar linha e devolver 200 OK com HasAcceptedCurrentTerms = true.
+        var existing = new UserKinkAcceptedTerm
+        {
+            Id = 501,
+            UserKinkId = 89,
+            ConsentType = TermsConsentType.TermsOfUse,
+            ConsentVersion = TermsConsentVersion.V1_0_0,
+            Accepted = true,
+            AcceptedAtUtc = DateTime.UtcNow.AddMinutes(-10),
+            Source = TermsAcceptanceSource.ExternalLoginPrompt
+        };
+        var user = new UserKink { Id = 89, IsActive = true, AcceptedTerm = existing };
+        user.SetLogin("kcm_ext_02");
+
+        _userRepositoryMock
+            .Setup(r => r.GetByIdWithExternalLoginsAsync(89, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _acceptedTermRepositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(89, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+
+        var response = await _sut.AcceptTermsAsync(89, new AcceptTermsRequestDto(true));
+
+        response.Success.Should().BeTrue();
+        response.Data!.HasAcceptedCurrentTerms.Should().BeTrue();
+        _acceptedTermRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);
+        _acceptedTermRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task AcceptTermsAsync_WhenOlderVersionExists_ShouldUpdateSingleRecordInPlace()
+    {
+        // Cenário: Usuário possui aceitação anterior divergente da versão vigente ("1.0.0").
+        // Objetivo: Atualizar o registro único (0..1) via UpdateAsync sem chamar AddAsync.
+        var existing = new UserKinkAcceptedTerm
+        {
+            Id = 502,
+            UserKinkId = 91,
+            ConsentType = TermsConsentType.TermsOfUse,
+            ConsentVersion = TermsConsentVersion.None,
+            Accepted = true,
+            AcceptedAtUtc = DateTime.UtcNow.AddDays(-30),
+            Source = TermsAcceptanceSource.EmailRegistration
+        };
+        var user = new UserKink { Id = 91, IsActive = true, AcceptedTerm = existing };
+        user.SetLogin("kcm_ext_03");
+
+        _userRepositoryMock
+            .Setup(r => r.GetByIdWithExternalLoginsAsync(91, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _acceptedTermRepositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(91, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+
+        var response = await _sut.AcceptTermsAsync(91, new AcceptTermsRequestDto(true, "1.0.0"), "203.0.113.77");
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.HasAcceptedCurrentTerms.Should().BeTrue();
+            response.Data.AcceptedTermsVersion.Should().Be("1.0.0");
+            existing.ConsentVersion.Should().Be(TermsConsentVersion.V1_0_0);
+            existing.AcceptedIp.Should().Be("203.0.113.77");
+            existing.Source.Should().Be(TermsAcceptanceSource.ExternalLoginPrompt);
+        }
+
+        _acceptedTermRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);
+        _acceptedTermRepositoryMock.Verify(r => r.UpdateAsync(existing, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task AcceptTermsAsync_WhenAcceptedFalse_ShouldReturn422WithoutPersisting()
+    {
+        var response = await _sut.AcceptTermsAsync(90, new AcceptTermsRequestDto(false));
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(422);
+        response.Errors.Should().Contain(e => e.MessageKey == ValidationMessageKeys.TermsAcceptanceRequired);
+        _acceptedTermRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private void ArrangeExternalAccount(long userId, string linkedSubject, DateTimeOffset issuedAt, string tokenSubject)

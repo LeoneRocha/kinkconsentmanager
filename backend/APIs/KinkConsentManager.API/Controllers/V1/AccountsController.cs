@@ -195,6 +195,33 @@ public sealed class AccountsController : BaseApiController
         return StatusCode(response.StatusCode, response);
     }
 
+    /// <summary>
+    /// Registra o aceite explícito e versionado dos Termos de Uso pelo usuário autenticado.
+    /// </summary>
+    /// <param name="request">Confirmação obrigatória (<c>accepted = true</c>) e versão opcional.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Envelope com o usuário atualizado (<c>hasAcceptedCurrentTerms = true</c>).</returns>
+    [HttpPost("terms/accept")]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> AcceptTerms(
+        [FromBody] AcceptTermsRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        if (TryGetAuthenticatedUserId<UserKinkDto>(out var userKinkId) is { } unauthorized)
+        {
+            return unauthorized;
+        }
+
+        var response = await _dispatcher.SendAsync(
+            new AcceptTermsCommand(userKinkId, request, GetApplicationIp()),
+            cancellationToken);
+
+        return StatusCode(response.StatusCode, response);
+    }
+
     private UnauthorizedObjectResult? TryGetAuthenticatedUserId(out long userKinkId) =>
         TryGetAuthenticatedUserId<bool>(out userKinkId);
 

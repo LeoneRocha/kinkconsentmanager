@@ -21,6 +21,11 @@ export interface ChangeLoginRequest {
   readonly login: string;
 }
 
+export interface AcceptTermsRequest {
+  readonly accepted: boolean;
+  readonly consentVersion?: string;
+}
+
 /**
  * Chaves de mensagem (`messageKey`) retornadas pela API de conta (`/api/v1/account`).
  */
@@ -37,6 +42,8 @@ export const ACCOUNT_MESSAGE_KEYS = {
   loginChanged: 'Account.LoginChanged',
   loginChangeFailed: 'Account.LoginChangeFailed',
   deleteRequiresCredential: 'Account.DeleteRequiresCredential',
+  termsAccepted: 'Account.TermsAccepted',
+  termsAcceptFailed: 'Account.TermsAcceptFailed',
 } as const;
 
 /**

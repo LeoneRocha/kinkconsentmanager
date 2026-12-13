@@ -268,6 +268,51 @@
       }
     </div>
 
+    @if (termsEnabled) {
+      <div class="auth-card__field auth-card__terms">
+        <div class="auth-card__terms-row">
+          <input
+            id="kcm-register-accept-terms"
+            type="checkbox"
+            class="auth-card__terms-checkbox"
+            data-testid="auth-register-accept-terms"
+            formControlName="acceptTerms"
+            [attr.title]="'authRegisterTermsCheckboxLabel' | schemaTranslate: 'ui'"
+            [attr.aria-invalid]="
+              form.controls.acceptTerms.invalid && form.controls.acceptTerms.touched
+            "
+          />
+          <div class="auth-card__terms-copy">
+            <label
+              class="auth-card__terms-label"
+              for="kcm-register-accept-terms"
+              [attr.title]="'authRegisterTermsCheckboxLabel' | schemaTranslate: 'ui'"
+            >
+              {{ 'authRegisterTermsCheckboxLabel' | schemaTranslate: 'ui' }}
+            </label>
+            <button
+              type="button"
+              class="auth-card__terms-link"
+              data-testid="auth-register-read-terms-btn"
+              [attr.aria-label]="'termsReadLinkLabel' | schemaTranslate: 'ui'"
+              [attr.title]="'termsReadLinkLabel' | schemaTranslate: 'ui'"
+              (click)="onReadTerms()"
+            >
+              {{ 'termsReadLinkLabel' | schemaTranslate: 'ui' }}
+            </button>
+          </div>
+        </div>
+        @if (form.controls.acceptTerms.touched && form.controls.acceptTerms.invalid) {
+          <span
+            class="auth-card__error"
+            [attr.title]="'authValidationTermsRequired' | schemaTranslate: 'ui'"
+          >
+            {{ 'authValidationTermsRequired' | schemaTranslate: 'ui' }}
+          </span>
+        }
+      </div>
+    }
+
     <div class="auth-card__actions">
       <button
         type="submit"

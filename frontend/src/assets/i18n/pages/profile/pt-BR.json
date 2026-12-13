@@ -191,6 +191,9 @@
         "errorFallback": "Não foi possível alterar seu login. Tente novamente.",
         "validationRequired": "Este campo é obrigatório.",
         "validationFormat": "Use 3 a 50 caracteres: letras, números, hífen ou sublinhado."
+      },
+      "terms": {
+        "errorFallback": "Não foi possível registrar o aceite dos Termos de Uso. Tente novamente."
       }
     }
   }

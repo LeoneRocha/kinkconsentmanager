@@ -17,7 +17,7 @@ import { TERMS_PAGE_ROUTES } from '../../features/info/pages/terms-page';
 import { DOWNLOAD_ROUTES } from '../../features/download/download.routes';
 import { LANDING_ROUTES } from '../../features/landing/landing.routes';
 import { SUPPORT_FEEDBACK_PAGE_ROUTES } from '../../features/support/pages/support-feedback-page';
-import { authGuard } from '../guards';
+import { authGuard, termsAcceptanceGuard } from '../guards';
 import { PROFILE_ROUTES } from '../../features/profile/profile.routes';
 import { PROFILE_PAGE_ROUTES } from '../../features/profile/pages/profile-page';
 import {
@@ -78,7 +78,7 @@ describe('app-routes.config', () => {
     expect(APP_ROUTE_COMMANDS.profile).toEqual(['/profile']);
     expect(PROFILE_ROUTES).toEqual([...PROFILE_PAGE_ROUTES]);
     expect(PROFILE_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.profile);
-    expect(PROFILE_PAGE_ROUTES[0]?.canActivate).toEqual([authGuard]);
+    expect(PROFILE_PAGE_ROUTES[0]?.canActivate).toEqual([authGuard, termsAcceptanceGuard]);
 
     expect(APP_ROUTE_URLS.download).toBe('/download');
     expect(APP_ROUTE_URLS.about).toBe('/about');
@@ -118,7 +118,7 @@ describe('app-routes.config', () => {
     ]);
     expect(CHECKLIST_ROUTES[0]?.path).toBe(APP_ROUTE_SEGMENTS.checklistStart);
     expect(CHECKLIST_ROUTES[1]?.path).toBe(APP_ROUTE_SEGMENTS.checklistFill);
-    expect(CHECKLIST_ROUTES[1]?.canActivate).toEqual([checklistFillGuard]);
+    expect(CHECKLIST_ROUTES[1]?.canActivate).toEqual([termsAcceptanceGuard, checklistFillGuard]);
     expect(CHECKLIST_ROUTES[2]?.path).toBe(APP_ROUTE_SEGMENTS.checklistExport);
     expect(typeof CHECKLIST_ROUTES[2]?.loadChildren).toBe('function');
 

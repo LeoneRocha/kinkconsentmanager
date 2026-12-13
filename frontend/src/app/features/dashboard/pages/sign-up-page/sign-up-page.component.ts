@@ -16,7 +16,12 @@ import {
   ResendActivationRequest,
 } from '../../../../core/models';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES, APP_ROUTE_URLS } from '../../../../core/routes';
-import { AuthService, I18nService, UiFeedbackHostService } from '../../../../core/services';
+import {
+  AuthService,
+  I18nService,
+  TermsAcceptanceModalService,
+  UiFeedbackHostService,
+} from '../../../../core/services';
 import {
   AuthExternalSectionComponent,
   AuthRegisterFormComponent,
@@ -40,6 +45,7 @@ import {
 export class SignUpPageComponent implements OnInit {
   private readonly authService = inject(AuthService);
   private readonly feedback = inject(UiFeedbackHostService);
+  private readonly termsModal = inject(TermsAcceptanceModalService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -92,6 +98,10 @@ export class SignUpPageComponent implements OnInit {
   protected goToDashboard(): void {
     this.authService.clearError();
     void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
+  }
+
+  protected openTermsReader(): void {
+    this.termsModal.openTermsReader();
   }
 
   private handleRegisterOutcome(outcome: RegisterOutcome): void {
