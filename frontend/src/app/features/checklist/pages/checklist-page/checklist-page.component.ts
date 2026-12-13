@@ -35,6 +35,10 @@ import {
 } from '../../../../core/services';
 import { ChecklistHeaderComponent, ChecklistHeaderLabels } from '../../components/checklist-header';
 import {
+  ChecklistCategoriesSectionComponent,
+  ChecklistCategoriesSectionLabels,
+} from '../../components/checklist-categories-section';
+import {
   ChecklistLegendSectionComponent,
   ChecklistLegendSectionLabels,
 } from '../../components/checklist-legend-section';
@@ -42,6 +46,10 @@ import {
   ChecklistProgressBarComponent,
   ChecklistProgressBarLabels,
 } from '../../components/checklist-progress-bar';
+import {
+  ChecklistViewSectionComponent,
+  ChecklistViewSectionLabels,
+} from '../../components/checklist-view-section';
 import {
   ChecklistStepRailComponent,
   ChecklistStepperComponent,
@@ -65,8 +73,10 @@ import {
   imports: [
     MatButtonModule,
     ChecklistHeaderComponent,
+    ChecklistCategoriesSectionComponent,
     ChecklistLegendSectionComponent,
     ChecklistProgressBarComponent,
+    ChecklistViewSectionComponent,
     ChecklistStepRailComponent,
     ChecklistStepperComponent,
     ClassicKinkSheetComponent,
@@ -110,7 +120,6 @@ export class ChecklistPageComponent implements OnInit {
   protected readonly answers = this.checklistState.answers;
   protected readonly viewMode = this.checklistState.viewMode;
   protected readonly searchQuery = this.checklistState.searchQuery;
-  protected readonly onlyUnanswered = this.checklistState.onlyUnanswered;
   protected readonly answeredCount = this.checklistState.answeredItemsCount;
   protected readonly totalCount = this.checklistState.totalItemsCount;
   protected readonly progressPercentage = this.checklistState.progressPercentage;
@@ -155,31 +164,19 @@ export class ChecklistPageComponent implements OnInit {
     return {
       title: this.translateWithFallback('navChecklist', 'Checklist'),
       subtitle: this.i18n.translateUi('subtitle'),
-      languageLabel: this.i18n.translateUi('languageLabel'),
-      accordionMode: this.i18n.translateUi('accordionMode'),
+    };
+  });
+
+  protected readonly viewSectionLabels = computed<ChecklistViewSectionLabels>(() => {
+    this.i18n.currentLang();
+    return {
+      title: this.translateWithFallback('headerControlsSection', 'Visualização'),
+      showLabel: this.translateWithFallback('viewShow', 'Expandir visualização'),
+      hideLabel: this.translateWithFallback('viewHide', 'Ocultar visualização'),
+      quickFillMode: this.i18n.translateUi('quickFillButton'),
       stepperMode: this.translateWithFallback('stepperMode', 'Guiado (Passos)'),
       classicMode: this.translateWithFallback('classicMode', 'Modo Clássico'),
       fullMode: this.i18n.translateUi('fullMode'),
-      quickFillButton: this.i18n.translateUi('quickFillButton'),
-      searchPlaceholder: this.i18n.translateUi('searchPlaceholder'),
-      onlyUnanswered: this.i18n.translateUi('onlyUnanswered'),
-      clearAll: this.i18n.translateUi('clearAll'),
-      legendTitle: this.i18n.translateUi('legendTitle'),
-      clearSearch: this.i18n.translateUi('clearSelection'),
-      controlsSectionTitle: this.translateWithFallback(
-        'headerControlsSection',
-        'Visualização, Filtros e Ações',
-      ),
-      hideHeaderLabel: this.translateWithFallback('headerHide', 'Ocultar detalhes'),
-      showHeaderLabel: this.translateWithFallback('headerShow', 'Expandir detalhes e opções'),
-      hideHeaderAriaLabel: this.translateWithFallback(
-        'headerHideAriaLabel',
-        'Ocultar detalhes e opções do checklist',
-      ),
-      showHeaderAriaLabel: this.translateWithFallback(
-        'headerShowAriaLabel',
-        'Expandir detalhes e opções do checklist',
-      ),
     };
   });
 
@@ -193,6 +190,7 @@ export class ChecklistPageComponent implements OnInit {
         ? this.translateWithFallback('autosaveOnlineSaveNow', 'Salvar agora (on-line)')
         : this.translateWithFallback('autosaveSaveNow', 'Salvar agora'),
       exportButton: this.i18n.translateUi('navExport'),
+      clearButton: this.translateWithFallback('clearAll', 'Apagar preenchimento'),
       autosaveToggleLabel: isOnline
         ? this.translateWithFallback('autosaveOnlineToggleLabel', 'Salvamento automático (on-line)')
         : this.translateWithFallback('autosaveToggleLabel', 'Salvamento automático'),
@@ -204,6 +202,15 @@ export class ChecklistPageComponent implements OnInit {
         'progressCompactDisable',
         'Expandir detalhes do progresso',
       ),
+    };
+  });
+
+  protected readonly categoriesSectionLabels = computed<ChecklistCategoriesSectionLabels>(() => {
+    this.i18n.currentLang();
+    return {
+      title: this.quickNavTitle(),
+      showLabel: this.translateWithFallback('categoriesShow', 'Expandir categorias'),
+      hideLabel: this.translateWithFallback('categoriesHide', 'Ocultar categorias'),
     };
   });
 
@@ -516,9 +523,6 @@ export class ChecklistPageComponent implements OnInit {
   }
 
   protected onReviewChecklist(): void {
-    if (this.onlyUnanswered()) {
-      this.checklistState.setOnlyUnanswered(false);
-    }
     if (this.searchQuery().trim().length > 0) {
       this.checklistState.setSearchQuery('');
     }
@@ -556,13 +560,6 @@ export class ChecklistPageComponent implements OnInit {
     this.reviewStepActive.set(false);
     this.reviewPanelActive.set(false);
     this.checklistState.setSearchQuery(query);
-  }
-
-  protected onOnlyUnansweredChange(enabled: boolean): void {
-    this.hasStepperUserNavigated = true;
-    this.reviewStepActive.set(false);
-    this.reviewPanelActive.set(false);
-    this.checklistState.setOnlyUnanswered(enabled);
   }
 
   protected onActiveStepChange(stepIndex: number): void {
@@ -632,7 +629,7 @@ export class ChecklistPageComponent implements OnInit {
         title: this.i18n.translateUi('clearConfirmTitle'),
         message: this.i18n.translateUi('clearConfirmMessage'),
         icon: 'fa-solid fa-triangle-exclamation',
-        confirmLabel: this.i18n.translateUi('confirmYes'),
+        confirmLabel: this.translateWithFallback('clearConfirmYes', 'Sim, apagar'),
         cancelLabel: this.i18n.translateUi('confirmNo'),
         danger: true,
       })

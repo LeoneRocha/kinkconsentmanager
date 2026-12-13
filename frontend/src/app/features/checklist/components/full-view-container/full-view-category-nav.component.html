@@ -1,10 +1,13 @@
 <nav
   class="full-view__quick-nav"
   [class.full-view__quick-nav--embedded]="embedded()"
+  [class.full-view__quick-nav--untitled]="!showTitle()"
   [attr.aria-label]="title()"
 >
   <div class="full-view__quick-nav-header">
-    <span class="full-view__quick-nav-label" [attr.title]="title()">{{ title() }}</span>
+    @if (showTitle()) {
+      <span class="full-view__quick-nav-label" [attr.title]="title()">{{ title() }}</span>
+    }
     <button
       type="button"
       class="full-view__toggle-all-btn"

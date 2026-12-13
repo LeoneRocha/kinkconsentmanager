@@ -1,0 +1,33 @@
+<section class="checklist-categories-section" [attr.aria-label]="labels().title">
+  <div class="checklist-categories-section__header">
+    <h2 class="checklist-categories-section__title" [attr.title]="labels().title">
+      {{ labels().title }}
+    </h2>
+
+    <button
+      type="button"
+      class="checklist-categories-section__toggle"
+      aria-controls="checklist-categories-section-body"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-label]="toggleLabel()"
+      [attr.title]="toggleLabel()"
+      (click)="toggleExpanded()"
+    >
+      <span>{{ toggleLabel() }}</span>
+      <i
+        class="fa-solid checklist-categories-section__toggle-icon"
+        [class.fa-angles-up]="expanded()"
+        [class.fa-angles-down]="!expanded()"
+        aria-hidden="true"
+      ></i>
+    </button>
+  </div>
+
+  <div
+    id="checklist-categories-section-body"
+    class="checklist-categories-section__body"
+    [hidden]="!expanded()"
+  >
+    <ng-content />
+  </div>
+</section>

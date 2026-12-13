@@ -85,6 +85,19 @@
           ></i>
           <span>{{ labels().exportButton }}</span>
         </button>
+
+        <button
+          mat-flat-button
+          type="button"
+          class="checklist-progress-bar__clear-btn"
+          [disabled]="!hasAnswers()"
+          [attr.title]="labels().clearButton"
+          [attr.aria-label]="labels().clearButton"
+          (click)="clearAll.emit()"
+        >
+          <i class="fa-solid fa-trash" [attr.title]="labels().clearButton" aria-hidden="true"></i>
+          <span>{{ labels().clearButton }}</span>
+        </button>
       </div>
 
       <div class="checklist-progress-bar__autosave-row">

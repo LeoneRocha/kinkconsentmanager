@@ -62,6 +62,30 @@ describe('ChecklistProgressBarComponent', () => {
     expect(progress?.textContent).toContain('5 / 20 (25%)');
   });
 
+  it('should render the clear button after Export, disable it without answers, and emit clearAll', async () => {
+    // Arrange
+    await expandProgress();
+    const clearSpy = jest.fn<void, []>();
+    component.clearAll.subscribe(clearSpy);
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const clearBtn = hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__clear-btn')!;
+    const exportBtn = hostEl.querySelector('.checklist-progress-bar__export-btn')!;
+
+    // Assert
+    expect(clearBtn.textContent).toContain('Apagar preenchimento');
+    expect(clearBtn.previousElementSibling).toBe(exportBtn);
+    expect(clearBtn.disabled).toBe(true);
+
+    // Act
+    fixture.componentRef.setInput('hasAnswers', true);
+    await fixture.whenStable();
+    clearBtn.click();
+
+    // Assert
+    expect(clearBtn.disabled).toBe(false);
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('should disable Save button when clean, enable green button when dirty, show spinner while saving, and emit saveNow', async () => {
     await expandProgress();
     await setBaseInputs({

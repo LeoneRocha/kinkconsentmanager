@@ -22,21 +22,31 @@ describe('ChecklistLegendSectionComponent', () => {
     hostEl = fixture.nativeElement as HTMLElement;
   });
 
-  it('should start collapsed with the legend hidden', () => {
+  it('should start expanded with the legend visible', () => {
     // Arrange
     const toggle = hostEl.querySelector<HTMLButtonElement>('.checklist-legend-section__toggle')!;
     const body = hostEl.querySelector<HTMLElement>('.checklist-legend-section__body')!;
 
     // Assert
-    expect(body.hidden).toBe(true);
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(toggle.textContent).toContain('Expandir legenda');
+    expect(body.hidden).toBe(false);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.textContent).toContain('Ocultar legenda');
+    expect(body.textContent).toContain('Hard Limit');
   });
 
-  it('should show and hide the legend when the toggle is clicked', async () => {
+  it('should hide and show the legend when the toggle is clicked', async () => {
     // Arrange
     const toggle = hostEl.querySelector<HTMLButtonElement>('.checklist-legend-section__toggle')!;
     const body = hostEl.querySelector<HTMLElement>('.checklist-legend-section__body')!;
+
+    // Act
+    toggle.click();
+    await fixture.whenStable();
+
+    // Assert
+    expect(body.hidden).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toContain('Expandir legenda');
 
     // Act
     toggle.click();
@@ -44,15 +54,5 @@ describe('ChecklistLegendSectionComponent', () => {
 
     // Assert
     expect(body.hidden).toBe(false);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(toggle.textContent).toContain('Ocultar legenda');
-    expect(body.textContent).toContain('Hard Limit');
-
-    // Act
-    toggle.click();
-    await fixture.whenStable();
-
-    // Assert
-    expect(body.hidden).toBe(true);
   });
 });

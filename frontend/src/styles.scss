@@ -24,6 +24,9 @@
   --kcm-btn-disabled-bg: #cbd5e1;
   --kcm-btn-disabled-fg: #64748b;
   --kcm-btn-disabled-border: #cbd5e1;
+  --kcm-btn-danger-color: #b91c1c;
+  --kcm-btn-danger-fill: #dc2626;
+  --kcm-btn-danger-fill-fg: #ffffff;
   --kcm-font-family: 'Nunito', ui-rounded, 'Segoe UI', system-ui, -apple-system, sans-serif;
   --kcm-topbar-bg: rgba(255, 255, 255, 0.88);
   --kcm-shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.05);
@@ -112,6 +115,9 @@ html.app-dark {
   --kcm-btn-disabled-bg: #3b4a5f;
   --kcm-btn-disabled-fg: #cbd5e1;
   --kcm-btn-disabled-border: #64748b;
+  --kcm-btn-danger-color: #f87171;
+  --kcm-btn-danger-fill: #dc2626;
+  --kcm-btn-danger-fill-fg: #ffffff;
   --mat-sys-primary: var(--kcm-accent-primary);
   --mat-sys-on-primary: #ffffff;
   --mat-sys-surface: var(--kcm-surface-card);
@@ -344,6 +350,9 @@ html.app-contrast-light {
   --kcm-btn-disabled-bg: #ffffff;
   --kcm-btn-disabled-fg: #000000;
   --kcm-btn-disabled-border: #000000;
+  --kcm-btn-danger-color: #000000;
+  --kcm-btn-danger-fill: #000000;
+  --kcm-btn-danger-fill-fg: #ffffff;
   --mat-sys-primary: #000000;
   --mat-sys-on-primary: #ffffff;
   --mat-sys-on-surface: #000000;
@@ -386,6 +395,9 @@ html.app-contrast-dark {
   --kcm-btn-disabled-bg: #000000;
   --kcm-btn-disabled-fg: #ffffff;
   --kcm-btn-disabled-border: #ffffff;
+  --kcm-btn-danger-color: #ffff00;
+  --kcm-btn-danger-fill: #ffff00;
+  --kcm-btn-danger-fill-fg: #000000;
   --mat-sys-primary: #ffff00;
   --mat-sys-on-primary: #000000;
   --mat-sys-on-surface: #ffffff;

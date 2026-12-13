@@ -71,8 +71,7 @@ const PT_BR_TRANSLATIONS = {
     fullMode: 'Visão Completa',
     quickFillButton: 'Preenchimento Rápido',
     searchPlaceholder: 'Buscar prática...',
-    onlyUnanswered: 'Apenas não respondidos',
-    clearAll: 'Limpar tudo',
+    clearAll: 'Apagar preenchimento',
     clearConfirmTitle: 'Limpar todas as respostas?',
     clearConfirmMessage: 'Todas as marcações serão removidas.',
     confirmYes: 'Sim, limpar',
@@ -152,8 +151,7 @@ const EN_US_TRANSLATIONS = {
     fullMode: 'Full View',
     quickFillButton: 'Quick Fill',
     searchPlaceholder: 'Search practice...',
-    onlyUnanswered: 'Only unanswered',
-    clearAll: 'Clear all',
+    clearAll: 'Erase responses',
     clearConfirmTitle: 'Clear all responses?',
     clearConfirmMessage: 'All selections will be removed.',
     confirmYes: 'Yes, clear all',
@@ -396,11 +394,11 @@ describe('ChecklistPageComponent', () => {
     await fixture.whenStable();
     expect(detailsSlot.hidden).toBe(false);
 
-    // Expand header via subtitle title to switch across classic, full, and quick_fill views
-    hostEl.querySelector<HTMLButtonElement>('.checklist-header__subtitle-toggle')?.click();
+    // Expand the view section to switch across classic, full, and quick_fill views
+    hostEl.querySelector<HTMLButtonElement>('.checklist-view-section__toggle')?.click();
     await fixture.whenStable();
     const modeButtons = hostEl.querySelectorAll<HTMLElement>(
-      '.checklist-header__mode-select mat-button-toggle button',
+      '.checklist-view-section__mode-select mat-button-toggle button',
     );
     expect(modeButtons).toHaveLength(4);
 
@@ -418,9 +416,17 @@ describe('ChecklistPageComponent', () => {
     expect(hostEl.querySelector('app-classic-kink-sheet')).toBeNull();
     expect(hostEl.querySelector('app-checklist-progress-bar')).not.toBeNull();
 
-    // Categories quick-nav is hosted inside Visualização, Filtros e Ações when in full view
-    const headerControlsPanel = hostEl.querySelector('.checklist-header__controls-panel')!;
-    const hostedCategoryNav = headerControlsPanel.querySelector('app-full-view-category-nav');
+    // Categories quick-nav is hosted in its own section when in full view
+    const viewSectionBody = hostEl.querySelector<HTMLElement>('.checklist-view-section__body')!;
+    const categoriesSection = hostEl.querySelector('app-checklist-categories-section')!;
+    expect(
+      Boolean(
+        categoriesSection.compareDocumentPosition(
+          hostEl.querySelector('app-checklist-legend-section')!,
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    const hostedCategoryNav = categoriesSection.querySelector('app-full-view-category-nav');
     expect(hostedCategoryNav).not.toBeNull();
     expect(hostEl.querySelector('app-full-view-container app-full-view-category-nav')).toBeNull();
 
@@ -444,13 +450,13 @@ describe('ChecklistPageComponent', () => {
     expect(checklistState.viewMode()).toBe('quick_fill');
     expect(hostEl.querySelector('.quick-fill-inline')).not.toBeNull();
     expect(hostEl.querySelector('app-full-view-container')).toBeNull();
-    expect(headerControlsPanel.querySelector('app-full-view-category-nav')).toBeNull();
+    expect(hostEl.querySelector('app-checklist-categories-section')).toBeNull();
     expect(hostEl.querySelector('app-checklist-progress-bar')).not.toBeNull();
 
-    // Collapse header via subtitle title -> subtitle stays; expanded progress details remain available
-    hostEl.querySelector<HTMLButtonElement>('.checklist-header__subtitle-toggle')?.click();
+    // Collapse the view section -> header stays; expanded progress details remain available
+    hostEl.querySelector<HTMLButtonElement>('.checklist-view-section__toggle')?.click();
     await fixture.whenStable();
-    expect(hostEl.querySelector('#checklist-header-body')).toBeNull();
+    expect(viewSectionBody.hidden).toBe(true);
     expect(hostEl.querySelector('.checklist-header__subtitle')).not.toBeNull();
     expect(hostEl.querySelector('app-checklist-progress-bar')).not.toBeNull();
     expect(hostEl.querySelector('.checklist-progress-bar__save-btn')).not.toBeNull();
@@ -611,9 +617,7 @@ describe('ChecklistPageComponent', () => {
     await fixture.whenStable();
     expect(autosaveService.isEnabled()).toBe(true);
 
-    hostEl.querySelector<HTMLButtonElement>('.checklist-header__subtitle-toggle')?.click();
-    await fixture.whenStable();
-    const clearBtn = hostEl.querySelector<HTMLButtonElement>('.checklist-header__clear-btn');
+    const clearBtn = hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__clear-btn');
     expect(clearBtn?.disabled).toBe(false);
 
     // Reject first -> answers remain
@@ -788,10 +792,8 @@ describe('ChecklistPageComponent', () => {
       'Salvo on-line às',
     );
 
-    hostEl.querySelector<HTMLButtonElement>('.checklist-header__subtitle-toggle')?.click();
-    await fixture.whenStable();
     jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
-    hostEl.querySelector<HTMLButtonElement>('.checklist-header__clear-btn')!.click();
+    hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__clear-btn')!.click();
 
     const deleteReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     expect(deleteReq.request.method).toBe('DELETE');

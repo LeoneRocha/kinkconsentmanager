@@ -38,7 +38,6 @@ function createInitialChecklistState(): ChecklistState {
     viewMode: 'stepper',
     activeCategoryIndex: 0,
     searchQuery: '',
-    onlyUnanswered: false,
     lastUpdatedAt: null,
   };
 }
@@ -68,7 +67,6 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   readonly viewMode = this.select('viewMode');
   readonly activeCategoryIndex = this.select('activeCategoryIndex');
   readonly searchQuery = this.select('searchQuery');
-  readonly onlyUnanswered = this.select('onlyUnanswered');
   readonly lastUpdatedAt = this.select('lastUpdatedAt');
 
   readonly canEnterFillRoute = computed<boolean>(
@@ -121,32 +119,19 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     }
 
     const query = this.searchQuery().trim().toLowerCase();
-    const onlyUnanswered = this.onlyUnanswered();
-    const answers = this.answers();
     const labels = this.searchableLabelsSignal();
 
-    if (!query && !onlyUnanswered) {
+    if (!query) {
       return schema.groups;
     }
 
     return schema.groups
       .map((group) => {
         const items = group.items.filter((item) => {
-          if (onlyUnanswered) {
-            const answer = hasOwn(answers, item.id) ? answers[item.id] : undefined;
-            if (this.isItemAnswered(item, answer)) {
-              return false;
-            }
-          }
-
-          if (query.length > 0) {
-            const matchesId = item.id.toLowerCase().includes(query);
-            const label = hasOwn(labels, item.id) ? labels[item.id] : undefined;
-            const matchesLabel = label ? label.toLowerCase().includes(query) : false;
-            return matchesId || matchesLabel;
-          }
-
-          return true;
+          const matchesId = item.id.toLowerCase().includes(query);
+          const label = hasOwn(labels, item.id) ? labels[item.id] : undefined;
+          const matchesLabel = label ? label.toLowerCase().includes(query) : false;
+          return matchesId || matchesLabel;
         });
 
         return { ...group, items };
@@ -271,13 +256,6 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   }
 
   /**
-   * Toggles filtering to show only unanswered items.
-   */
-  setOnlyUnanswered(enabled: boolean): void {
-    this.setState({ onlyUnanswered: enabled });
-  }
-
-  /**
    * Registers localized item labels keyed by item ID so search matches translated text.
    */
   setSearchableLabels(labels: Readonly<Record<string, string>>): void {
@@ -381,7 +359,6 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       activeCategoryIndex: 0,
       lastUpdatedAt: null,
       searchQuery: '',
-      onlyUnanswered: false,
     });
     this.hasPersistedStateSignal.set(false);
     this.startModeConfirmedSignal.set(false);

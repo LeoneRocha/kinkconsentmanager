@@ -78,7 +78,6 @@ const REQUIRED_UI_KEYS: readonly string[] = [
   'fullMode',
   'quickFillButton',
   'searchPlaceholder',
-  'onlyUnanswered',
   'clearAll',
   'clearConfirmTitle',
   'clearConfirmMessage',

@@ -144,7 +144,8 @@
 
 :host ::ng-deep {
   .checklist-progress-bar__save-btn,
-  .checklist-progress-bar__export-btn {
+  .checklist-progress-bar__export-btn,
+  .checklist-progress-bar__clear-btn {
     height: 32px;
     min-height: 32px;
     padding: 0 0.75rem;
@@ -176,6 +177,25 @@
 
     &:hover {
       --mat-button-filled-container-color: var(--kcm-btn-enabled-hover);
+    }
+  }
+
+  // Seletor com a classe do Material para vencer o verde global dos botões preenchidos.
+  .mat-mdc-unelevated-button.checklist-progress-bar__clear-btn:not(:disabled) {
+    --mat-button-filled-container-color: transparent;
+    --mat-button-filled-label-text-color: var(--kcm-btn-danger-color);
+    --mat-button-filled-state-layer-color: transparent;
+    background-color: transparent;
+    color: var(--kcm-btn-danger-color);
+    border: 1px solid var(--kcm-btn-danger-color);
+
+    &:hover,
+    &:focus-visible {
+      --mat-button-filled-container-color: var(--kcm-btn-danger-fill);
+      --mat-button-filled-label-text-color: var(--kcm-btn-danger-fill-fg);
+      background-color: var(--kcm-btn-danger-fill);
+      color: var(--kcm-btn-danger-fill-fg);
+      border-color: var(--kcm-btn-danger-fill);
     }
   }
 

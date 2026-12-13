@@ -29,7 +29,7 @@ export class ChecklistLegendSectionComponent {
   readonly scaleLabels = input.required<Readonly<Record<string, string>>>();
   readonly labels = input<ChecklistLegendSectionLabels>(DEFAULT_CHECKLIST_LEGEND_SECTION_LABELS);
 
-  protected readonly expanded = signal<boolean>(false);
+  protected readonly expanded = signal<boolean>(true);
 
   protected readonly toggleLabel = computed<string>(() =>
     this.expanded() ? this.labels().hideLabel : this.labels().showLabel,

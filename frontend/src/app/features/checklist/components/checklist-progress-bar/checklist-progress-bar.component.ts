@@ -12,6 +12,7 @@ export interface ChecklistProgressBarLabels {
   readonly saveButton: string;
   readonly saveNowTooltip: string;
   readonly exportButton: string;
+  readonly clearButton: string;
   readonly autosaveToggleLabel: string;
   readonly compactEnableLabel?: string;
   readonly compactDisableLabel?: string;
@@ -22,13 +23,14 @@ export const DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS: ChecklistProgressBarLabels =
   saveButton: 'Salvar',
   saveNowTooltip: 'Salvar agora (criptografado)',
   exportButton: 'Exportar',
+  clearButton: 'Apagar preenchimento',
   autosaveToggleLabel: 'Salvamento automático',
   compactEnableLabel: 'Ocultar detalhes do progresso',
   compactDisableLabel: 'Expandir detalhes do progresso',
 };
 
 /**
- * Always-visible checklist progress bar hosting encrypted Save, Export, and Autosave controls
+ * Always-visible checklist progress bar hosting encrypted Save, Export, Clear, and Autosave controls
  * alongside optional projected step-rail chrome, with a compact-mode toggle.
  */
 @Component({
@@ -53,10 +55,12 @@ export class ChecklistProgressBarComponent {
   readonly hasUnsavedChanges = input<boolean>(false);
   readonly autosaveEnabled = input<boolean>(true);
   readonly isOnlineAutosave = input<boolean>(false);
+  readonly hasAnswers = input<boolean>(false);
   readonly labels = input<ChecklistProgressBarLabels>(DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS);
 
   readonly saveNow = output<void>();
   readonly goToExport = output<void>();
+  readonly clearAll = output<void>();
   readonly autosaveEnabledChange = output<boolean>();
 
   protected readonly compactMode = signal<boolean>(true);

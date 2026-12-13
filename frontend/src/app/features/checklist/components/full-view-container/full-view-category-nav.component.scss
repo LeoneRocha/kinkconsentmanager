@@ -34,6 +34,17 @@
   }
 }
 
+// Sem rótulo: pílulas à esquerda e o botão de expandir/recolher na mesma linha, à direita.
+.full-view__quick-nav--untitled {
+  flex-direction: row-reverse;
+  align-items: flex-start;
+
+  .full-view__pills {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}
+
 .full-view__quick-nav-header {
   display: flex;
   align-items: center;

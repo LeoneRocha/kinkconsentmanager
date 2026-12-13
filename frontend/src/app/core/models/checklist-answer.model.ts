@@ -22,7 +22,6 @@ export interface ChecklistState {
   readonly viewMode: ChecklistViewMode;
   readonly activeCategoryIndex: number;
   readonly searchQuery: string;
-  readonly onlyUnanswered: boolean;
   readonly lastUpdatedAt: string | null;
 }
 

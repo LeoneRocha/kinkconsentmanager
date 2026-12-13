@@ -5,7 +5,7 @@ import { countGroupAnsweredItems, getGroupTitle } from '../../utils/checklist-vi
 
 /**
  * Reusable quick-jump category pill bar and global expand/collapse toggle for Full View mode.
- * Can render standalone inside `app-full-view-container` or embedded inside `app-checklist-header`.
+ * Can render standalone inside `app-full-view-container` or embedded inside `app-checklist-categories-section`.
  */
 @Component({
   selector: 'app-full-view-category-nav',
@@ -23,6 +23,8 @@ export class FullViewCategoryNavComponent {
   readonly expandAllLabel = input<string>('Expandir tudo');
   readonly collapseAllLabel = input<string>('Recolher tudo');
   readonly embedded = input<boolean>(false);
+  /** Oculta o rótulo quando a seção hospedeira já exibe o título. */
+  readonly showTitle = input<boolean>(true);
 
   readonly groupSelect = output<string>();
   readonly toggleAll = output<void>();

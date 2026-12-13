@@ -54,32 +54,13 @@
       </div>
 
       <div class="checklist-page__sticky-top">
-        <app-checklist-header
-          [currentLang]="i18n.currentLang()"
+        <app-checklist-header [labels]="headerLabels()" />
+
+        <app-checklist-view-section
           [viewMode]="viewMode()"
-          [onlyUnanswered]="onlyUnanswered()"
-          [hasAnswers]="hasAnswers()"
-          [labels]="headerLabels()"
+          [labels]="viewSectionLabels()"
           (viewModeChange)="onViewModeChange($event)"
-          (onlyUnansweredChange)="onOnlyUnansweredChange($event)"
-          (clearAll)="onClearAll()"
-        >
-          @if (viewMode() === 'full' && filteredGroups().length > 0) {
-            <app-full-view-category-nav
-              headerExtra
-              [groups]="filteredGroups()"
-              [answers]="answers()"
-              [texts]="texts"
-              [title]="quickNavTitle()"
-              [allExpanded]="areFullViewGroupsExpanded()"
-              [expandAllLabel]="expandAllLabel()"
-              [collapseAllLabel]="collapseAllLabel()"
-              [embedded]="true"
-              (groupSelect)="fullViewRef()?.jumpToGroup($event)"
-              (toggleAll)="fullViewRef()?.toggleAllGroups()"
-            />
-          }
-        </app-checklist-header>
+        />
 
         <app-checklist-progress-bar
           [answeredCount]="answeredCount()"
@@ -90,9 +71,11 @@
           [hasUnsavedChanges]="autosave.hasUnsavedChanges()"
           [autosaveEnabled]="autosave.isEnabled()"
           [isOnlineAutosave]="autosave.isOnlineMode()"
+          [hasAnswers]="hasAnswers()"
           [labels]="progressBarLabels()"
           (saveNow)="onSaveNow()"
           (goToExport)="onFinishChecklist()"
+          (clearAll)="onClearAll()"
           (autosaveEnabledChange)="onAutosaveEnabledChange($event)"
         >
           @if (viewMode() === 'stepper' && filteredGroups().length > 0) {
@@ -117,6 +100,24 @@
             />
           }
         </app-checklist-progress-bar>
+
+        @if (viewMode() === 'full' && filteredGroups().length > 0) {
+          <app-checklist-categories-section [labels]="categoriesSectionLabels()">
+            <app-full-view-category-nav
+              [groups]="filteredGroups()"
+              [answers]="answers()"
+              [texts]="texts"
+              [title]="quickNavTitle()"
+              [showTitle]="false"
+              [allExpanded]="areFullViewGroupsExpanded()"
+              [expandAllLabel]="expandAllLabel()"
+              [collapseAllLabel]="collapseAllLabel()"
+              [embedded]="true"
+              (groupSelect)="fullViewRef()?.jumpToGroup($event)"
+              (toggleAll)="fullViewRef()?.toggleAllGroups()"
+            />
+          </app-checklist-categories-section>
+        }
 
         <app-checklist-legend-section
           [scales]="activeSchema.scales"

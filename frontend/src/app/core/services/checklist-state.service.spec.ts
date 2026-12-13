@@ -99,7 +99,6 @@ describe('ChecklistStateService', () => {
     expect(service.viewMode()).toBe('stepper');
     expect(service.activeCategoryIndex()).toBe(0);
     expect(service.searchQuery()).toBe('');
-    expect(service.onlyUnanswered()).toBe(false);
     expect(service.lastUpdatedAt()).toBeNull();
     expect(service.totalItemsCount()).toBe(0);
     expect(service.answeredItemsCount()).toBe(0);
@@ -294,7 +293,7 @@ describe('ChecklistStateService', () => {
     expect(service.progressPercentage()).toBe(100);
   });
 
-  it('should filter groups by searchQuery (ID and translated labels) and onlyUnanswered simultaneously', () => {
+  it('should filter groups by searchQuery (ID and translated labels)', () => {
     service.initializeSchema(TEST_SCHEMA);
     service.setSearchableLabels({
       rope_bondage: 'Bondage com Cordas',
@@ -304,21 +303,9 @@ describe('ChecklistStateService', () => {
       medical_notes: 'Notas Médicas',
     });
 
-    service.setItemAnswer('rope_bondage', { primaryScale: 'enjoy' });
-
-    // Only unanswered hides rope_bondage, leaving cuffs in bondage + 3 items in safety
-    service.setOnlyUnanswered(true);
-    let groups = service.filteredGroups();
-    expect(groups).toHaveLength(2);
-    expect(groups[0].items.map((i) => i.id)).toEqual(['cuffs']);
-
-    // Combined searchQuery matching translated label of answered item yields empty
+    // Search by translated label
     service.setSearchQuery('cordas');
-    expect(service.filteredGroups()).toHaveLength(0);
-
-    // Disabling onlyUnanswered reveals rope_bondage via label match
-    service.setOnlyUnanswered(false);
-    groups = service.filteredGroups();
+    let groups = service.filteredGroups();
     expect(groups).toHaveLength(1);
     expect(groups[0].id).toBe('bondage');
     expect(groups[0].items.map((i) => i.id)).toEqual(['rope_bondage']);

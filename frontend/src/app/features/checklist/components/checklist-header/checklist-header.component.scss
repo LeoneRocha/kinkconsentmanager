@@ -1,25 +1,11 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
-@keyframes checklistHeaderReveal {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .checklist-header {
   @include m.card-surface;
   position: relative;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-  padding: 1rem 1.25rem;
+  padding: 0.75rem 1.25rem;
 
   &::before {
     content: '';
@@ -30,29 +16,10 @@
   }
 
   @include m.respond-md {
-    padding: 1.125rem 1.5rem;
-  }
-
-  &--collapsed {
-    gap: 0.35rem;
-    padding: 0.75rem 1.25rem;
-
-    @include m.respond-md {
-      padding: 0.875rem 1.5rem;
-    }
-  }
-
-  &__top {
-    display: flex;
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 0.75rem;
-    flex-wrap: wrap;
+    padding: 0.875rem 1.5rem;
   }
 
   &__brand {
-    flex: 1 1 auto;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -66,65 +33,9 @@
     width: 100%;
   }
 
-  &__title-row .checklist-header__title {
+  &__title {
     flex: 1 1 auto;
     min-width: 0;
-  }
-
-  &__speak {
-    margin-left: auto;
-    flex-shrink: 0;
-  }
-
-  &__subtitle-toggle {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.3rem;
-    width: 100%;
-    max-width: 100%;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    color: inherit;
-
-    &:hover .checklist-header__expand-hint {
-      color: v.$accent-text;
-    }
-
-    &:hover .checklist-header__toggle-icon {
-      color: v.$accent-text;
-    }
-
-    &:focus-visible {
-      @include m.focus-ring(v.$accent-primary);
-      border-radius: v.$radius-sm;
-    }
-  }
-
-  &__expand-hint {
-    display: inline-flex;
-    align-items: center;
-    justify-content: flex-end;
-    align-self: flex-end;
-    gap: 0.4rem;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: v.$text-muted;
-    transition: color 0.15s ease;
-  }
-
-  &__toggle-icon {
-    font-size: 0.78rem;
-    line-height: 1;
-    color: v.$text-secondary;
-    transition: color 0.15s ease;
-  }
-
-  &__title {
     margin: 0;
     font-size: 1.375rem;
     font-weight: 700;
@@ -136,137 +47,15 @@
     }
   }
 
+  &__speak {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
   &__subtitle {
     margin: 0;
     font-size: 0.9rem;
     color: v.$text-secondary;
     line-height: 1.4;
-  }
-
-  &__body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.875rem;
-    animation: checklistHeaderReveal 0.18s ease-out;
-  }
-
-  &__controls-panel {
-    border: 1px solid v.$border-color;
-    border-radius: v.$radius-md;
-    background-color: v.$surface-subtle;
-    padding: 0.75rem 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  &__section-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.625rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: v.$text-primary;
-  }
-
-  &__controls-row {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-
-    @include m.respond-lg {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-    }
-  }
-
-  &__right-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.875rem;
-
-    @include m.respond-lg {
-      justify-content: flex-end;
-    }
-  }
-
-  &__filter {
-    display: inline-flex;
-    align-items: center;
-    min-height: v.$min-touch-target;
-  }
-
-  &__filter-label {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: v.$text-primary;
-  }
-
-  &__cta-group {
-    display: inline-flex;
-    align-items: center;
-    width: auto;
-  }
-
-  &__extra {
-    display: block;
-    width: 100%;
-    min-width: 0;
-    padding-top: 0.75rem;
-    border-top: 1px solid v.$border-color;
-
-    &:empty {
-      display: none;
-    }
-  }
-}
-
-:host-context(html.app-reduced-motion) .checklist-header__body {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .checklist-header__body {
-    animation: none;
-  }
-}
-
-:host ::ng-deep {
-  .checklist-header__quick-fill-btn,
-  .checklist-header__clear-btn,
-  .mat-button-toggle-button {
-    min-height: v.$min-touch-target;
-  }
-
-  .checklist-header__quick-fill-btn,
-  .checklist-header__clear-btn {
-    width: 100%;
-    gap: 0.45rem;
-
-    @include m.respond-sm {
-      width: auto;
-    }
-  }
-
-  .checklist-header__mode-select {
-    width: 100%;
-    display: flex;
-    flex-wrap: wrap;
-
-    .mat-button-toggle {
-      flex: 1 1 auto;
-    }
-
-    @include m.respond-sm {
-      width: auto;
-      flex-wrap: nowrap;
-
-      .mat-button-toggle {
-        flex: 0 1 auto;
-      }
-    }
   }
 }

@@ -1,0 +1,51 @@
+<section class="checklist-view-section" [attr.aria-label]="labels().title">
+  <div class="checklist-view-section__header">
+    <i
+      class="fa-solid fa-sliders checklist-view-section__icon"
+      [attr.title]="labels().title"
+      aria-hidden="true"
+    ></i>
+    <h2 class="checklist-view-section__title" [attr.title]="labels().title">
+      {{ labels().title }}
+    </h2>
+    @if (!expanded()) {
+      <span class="checklist-view-section__current" [attr.title]="activeModeLabel()">
+        {{ activeModeLabel() }}
+      </span>
+    }
+
+    <button
+      type="button"
+      class="checklist-view-section__toggle"
+      aria-controls="checklist-view-section-body"
+      [attr.aria-expanded]="expanded()"
+      [attr.aria-label]="toggleLabel()"
+      [attr.title]="toggleLabel()"
+      (click)="toggleExpanded()"
+    >
+      <span>{{ toggleLabel() }}</span>
+      <i
+        class="fa-solid checklist-view-section__toggle-icon"
+        [class.fa-angles-up]="expanded()"
+        [class.fa-angles-down]="!expanded()"
+        aria-hidden="true"
+      ></i>
+    </button>
+  </div>
+
+  <div id="checklist-view-section-body" class="checklist-view-section__body" [hidden]="!expanded()">
+    <mat-button-toggle-group
+      class="checklist-view-section__mode-select"
+      [hideSingleSelectionIndicator]="true"
+      [value]="viewMode()"
+      [attr.aria-label]="labels().title"
+      (change)="onViewModeModelChange($event.value)"
+    >
+      @for (option of viewModeOptions(); track option.value) {
+        <mat-button-toggle [value]="option.value" [attr.title]="option.label">
+          {{ option.label }}
+        </mat-button-toggle>
+      }
+    </mat-button-toggle-group>
+  </div>
+</section>

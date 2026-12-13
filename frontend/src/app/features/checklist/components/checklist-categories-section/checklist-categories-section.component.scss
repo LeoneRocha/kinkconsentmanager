@@ -1,0 +1,72 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.checklist-categories-section {
+  @include m.card-surface;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding: 0.6rem 1.25rem;
+
+    @include m.respond-md {
+      padding: 0.6rem 1.5rem;
+    }
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: v.$text-primary;
+  }
+
+  &__toggle {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: v.$text-muted;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.15s ease;
+
+    &:hover,
+    &[aria-expanded='true'] {
+      color: v.$accent-text;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring(v.$accent-primary);
+      border-radius: v.$radius-sm;
+    }
+  }
+
+  &__toggle-icon {
+    font-size: 0.78rem;
+    line-height: 1;
+  }
+
+  &__body {
+    padding: 0.55rem 1.25rem;
+    border-top: 1px solid v.$border-color;
+
+    @include m.respond-md {
+      padding: 0.5rem 1.5rem;
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}

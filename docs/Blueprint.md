@@ -113,7 +113,7 @@ O JSON contém **apenas estrutura lógica e IDs**, sem textos fixos, garantindo 
   * `ChecklistStartPageComponent` + `ChecklistModeSelectorComponent` apresentam um atalho para começar no **Modo Clássico** e a seção **Modos de preenchimento** com os 4 modos ordenados (**Preenchimento Rápido** *Recomendado*, **Guiado (Passos)**, **Modo Clássico** e **Visão Completa**), descrição e guia **Como preencher**, indicador de progresso salvo localmente e opção de **Importar JSON**.
 
 * `/checklist/fill` — **Preenchimento Interativo (protegido por `checklistFillGuard`):**
-  * Cabeçalho (`ChecklistHeaderComponent`), barra de **Progresso**, trilha circular de **Steps** (`ChecklistStepRailComponent`, no modo Guiado) e **Legenda da Escala** (em seção própria recolhível, abaixo do Progresso) permanecem fixos em bloco `sticky` abaixo da topbar enquanto a página rola externamente pelo navegador.
+  * Cabeçalho (`ChecklistHeaderComponent`), seção recolhível de **Visualização** (`ChecklistViewSectionComponent`), barra de **Progresso**, trilha circular de **Steps** (`ChecklistStepRailComponent`, no modo Guiado) e **Legenda da Escala** (em seção própria recolhível, abaixo do Progresso) permanecem fixos em bloco `sticky` abaixo da topbar enquanto a página rola externamente pelo navegador.
   * **Guiado (Passos)** exige preenchimento completo do passo atual antes de avançar e culmina na **Revisão Final** em accordion.
 
 * `/checklist/export` — **Pré-visualização, Impressão e Exportação (3 Seções):**

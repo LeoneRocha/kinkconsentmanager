@@ -1,0 +1,114 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.checklist-view-section {
+  @include m.card-surface;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+
+  &__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.625rem;
+    padding: 0.6rem 1.25rem;
+
+    @include m.respond-md {
+      padding: 0.6rem 1.5rem;
+    }
+  }
+
+  &__icon {
+    font-size: 0.875rem;
+    color: v.$text-primary;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: v.$text-primary;
+  }
+
+  &__current {
+    padding: 0.2rem 0.65rem;
+    border: 1px solid v.$border-color;
+    border-radius: 9999px;
+    background-color: v.$surface-subtle;
+    font-size: 0.75rem;
+    color: v.$text-secondary;
+  }
+
+  &__toggle {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: v.$text-muted;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.15s ease;
+
+    &:hover,
+    &[aria-expanded='true'] {
+      color: v.$accent-text;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring(v.$accent-primary);
+      border-radius: v.$radius-sm;
+    }
+  }
+
+  &__toggle-icon {
+    font-size: 0.78rem;
+    line-height: 1;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid v.$border-color;
+
+    @include m.respond-md {
+      padding: 0.75rem 1.5rem;
+    }
+
+    &[hidden] {
+      display: none;
+    }
+  }
+}
+
+:host ::ng-deep {
+  .mat-button-toggle-button {
+    min-height: v.$min-touch-target;
+  }
+
+  .checklist-view-section__mode-select {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+
+    .mat-button-toggle {
+      flex: 1 1 auto;
+    }
+
+    @include m.respond-sm {
+      align-self: flex-start;
+      width: auto;
+      flex-wrap: nowrap;
+
+      .mat-button-toggle {
+        flex: 0 1 auto;
+      }
+    }
+  }
+}
