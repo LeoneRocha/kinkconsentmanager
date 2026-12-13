@@ -76,36 +76,6 @@
     }
   }
 
-  &__read-row {
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  &__read-link {
-    @include m.touch-target;
-    border: none;
-    background: transparent;
-    padding: 0.25rem 0.5rem;
-    border-radius: v.$radius-sm;
-    color: v.$accent-text;
-    font-family: inherit;
-    font-size: 0.88rem;
-    font-weight: 750;
-    text-decoration: underline;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    cursor: pointer;
-
-    &:hover {
-      background-color: v.$accent-soft;
-    }
-
-    &:focus-visible {
-      @include m.focus-ring;
-    }
-  }
-
   &__checkbox-row {
     display: flex;
     align-items: flex-start;

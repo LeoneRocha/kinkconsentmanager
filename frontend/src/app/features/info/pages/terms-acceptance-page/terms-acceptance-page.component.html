@@ -36,20 +36,6 @@
       <app-terms-content [embedded]="true" />
     </div>
 
-    <div class="terms-acceptance-page__read-row">
-      <button
-        type="button"
-        class="terms-acceptance-page__read-link"
-        data-testid="terms-acceptance-page-read-btn"
-        [attr.aria-label]="'termsReadLinkLabel' | schemaTranslate: 'ui'"
-        [attr.title]="'termsReadLinkLabel' | schemaTranslate: 'ui'"
-        (click)="onReadTerms()"
-      >
-        <i class="fa-solid fa-book-open" aria-hidden="true"></i>
-        <span>{{ 'termsReadLinkLabel' | schemaTranslate: 'ui' }}</span>
-      </button>
-    </div>
-
     <label
       class="terms-acceptance-page__checkbox-row"
       for="kcm-terms-acceptance-page-checkbox"

@@ -8,7 +8,6 @@ import {
   AuthService,
   ChecklistAutosaveService,
   TERMS_ACCEPTANCE_CONFIG,
-  TermsAcceptanceModalService,
   UiFeedbackHostService,
   UserProfileStateService,
 } from '../../../../core/services';
@@ -22,7 +21,6 @@ describe('TermsAcceptancePageComponent', () => {
   let acceptTermsMock: jest.Mock;
   let syncOnSessionStartedMock: jest.Mock;
   let prefetchOnLoginAsyncMock: jest.Mock;
-  let openTermsReaderMock: jest.Mock;
   let successMock: jest.Mock;
   let warningMock: jest.Mock;
   let currentReturnUrl: string | null;
@@ -40,7 +38,6 @@ describe('TermsAcceptancePageComponent', () => {
     acceptTermsMock = jest.fn(() => of({ hasAcceptedCurrentTerms: true }));
     syncOnSessionStartedMock = jest.fn().mockResolvedValue(undefined);
     prefetchOnLoginAsyncMock = jest.fn().mockResolvedValue(undefined);
-    openTermsReaderMock = jest.fn();
     successMock = jest.fn();
     warningMock = jest.fn();
     currentReturnUrl = null;
@@ -78,10 +75,6 @@ describe('TermsAcceptancePageComponent', () => {
         {
           provide: UserProfileStateService,
           useValue: { prefetchOnLoginAsync: prefetchOnLoginAsyncMock },
-        },
-        {
-          provide: TermsAcceptanceModalService,
-          useValue: { openTermsReader: openTermsReaderMock },
         },
         {
           provide: UiFeedbackHostService,
@@ -133,11 +126,6 @@ describe('TermsAcceptancePageComponent', () => {
     )!;
 
     expect(confirmBtn.disabled).toBe(true);
-
-    hostEl
-      .querySelector<HTMLButtonElement>('[data-testid="terms-acceptance-page-read-btn"]')
-      ?.click();
-    expect(openTermsReaderMock).toHaveBeenCalledTimes(1);
 
     checkbox.checked = true;
     checkbox.dispatchEvent(new Event('change'));

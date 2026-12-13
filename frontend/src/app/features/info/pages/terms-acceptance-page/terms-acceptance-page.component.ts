@@ -18,7 +18,6 @@ import {
   ChecklistAutosaveService,
   I18nService,
   TERMS_ACCEPTANCE_CONFIG,
-  TermsAcceptanceModalService,
   UiFeedbackHostService,
   UserProfileStateService,
 } from '../../../../core/services';
@@ -44,7 +43,6 @@ export class TermsAcceptancePageComponent implements OnInit {
   private readonly accountApi = inject(AccountApiService);
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly profileState = inject(UserProfileStateService);
-  private readonly termsModal = inject(TermsAcceptanceModalService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly termsConfig = inject(TERMS_ACCEPTANCE_CONFIG);
@@ -79,10 +77,6 @@ export class TermsAcceptancePageComponent implements OnInit {
     const target = event.target as HTMLInputElement | null;
     this.accepted.set(Boolean(target?.checked));
     this.errorMessage.set(null);
-  }
-
-  protected onReadTerms(): void {
-    this.termsModal.openTermsReader();
   }
 
   protected onIgnore(): void {
