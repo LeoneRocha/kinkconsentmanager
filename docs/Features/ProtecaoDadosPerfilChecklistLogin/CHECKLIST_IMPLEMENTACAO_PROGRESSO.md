@@ -178,7 +178,7 @@
 
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
-| O7-01 | [x] | Políticas `auth` e `shared-public` + `ForwardedHeaders` restrito (SEC-02, SEC-05) | R-11 | ✅ | 12/12/2026 — `ApiRateLimitingExtensions` + `[EnableRateLimiting]` em `AuthController` (`auth`) e `SharedChecklistsController` (`shared-public`), `429` + `Retry-After` e `ForwardedHeaders` restrito |
+| O7-01 | [x] | Políticas `auth` e `shared-public` + `ForwardedHeaders` restrito (SEC-02, SEC-05) | R-11 | ✅ | 12/12/2026 — `ApiRateLimitingExtensions` + lista genérica `RateLimiting:Policies` (`ApiRateLimitPolicyType` + `EndpointRateLimitPolicyOptions`) + `[EnableRateLimiting]` em `AuthController` (`auth`) e `SharedChecklistsController` (`shared-public`), `429` + `Retry-After` e `ForwardedHeaders` restrito |
 | O7-02 | [x] | `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag` na rota pública (SEC-03) | BE Onda 7 | ✅ | 12/12/2026 — `ApiSecurityHeadersMiddleware` aplicado a `/api/v1/shared-checklists/*` (inclusive em `404` e `429`) |
 | O7-03 | [x] | Swagger/OpenAPI só em Development (SEC-04); `Permissions-Policy` e CSP de API (SEC-06) | BE Onda 7 | ✅ | 12/12/2026 — `WebApplicationExtensions` bloqueia docs em `Production` (`IsProduction()`); `ApiSecurityHeadersMiddleware` emite `Permissions-Policy` e `Content-Security-Policy` |
 | O7-04 | [x] | Redação de dados sensíveis no Serilog; `EnableSensitiveDataLogging` desligado | BE Onda 7 | ✅ | 12/12/2026 — `SensitiveDataRedactionEnricher` em `Program.cs` + `EnableSensitiveDataLogging(false)` explícito em `DatabaseExtensions` |

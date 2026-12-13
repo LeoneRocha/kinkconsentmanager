@@ -17,8 +17,8 @@ public static class ApiRateLimitingExtensions
 {
     private const int DefaultWindowSeconds = 60;
 
-    private static readonly IReadOnlyDictionary<ApiRateLimitPolicyType, (int PermitLimit, int WindowSeconds)> DefaultLimits =
-        new Dictionary<ApiRateLimitPolicyType, (int PermitLimit, int WindowSeconds)>
+    private static readonly Dictionary<ApiRateLimitPolicyType, (int PermitLimit, int WindowSeconds)> DefaultLimits =
+        new()
         {
             [ApiRateLimitPolicyType.Auth] = (10, DefaultWindowSeconds),
             [ApiRateLimitPolicyType.SharedPublic] = (30, DefaultWindowSeconds)

@@ -219,15 +219,15 @@ flowchart TD
 - **Camadas:** `APIs/KinkConsentManager.API` (host, controllers v1) + `Core` (`Domain` / `Infrastructure` / `Service`) com CQRS MediatR, FluentValidation multi-idioma e Mapperly. Mensagens de autenticação, checklist, perfil e validação ficam em [`backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`](../backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/).
 - **Persistência:** EF Core 9 + Npgsql no schema `kink_consent`; perfil opcional `UserKinkProfiles` (0..1, `Metadata` jsonb tipado); shares públicos via `UserKinkChecklistShares` (`IncludeProfile`, `ProfileSnapshotJson` jsonb tipado como `SharedProfileSnapshot`, `GetActiveWithChecklistByTokenAsync`, `AsNoTrackingWithIdentityResolution`); `GetByUserKinkIdAsync` mantém tracking porque `Version` é concurrency token e o fluxo é read-modify-write; delete carrega com tracking para `Remove`.
 - **Compressão (definição única):** seção `Compression` (`Algorithm`/`Level`, padrão `Zstd`/`Optimal`) via `ApplicationCompressionOptions` + `AddApplicationCompression`; vale para `AnswersJson` (`ChecklistPayloadProtector`), `Metadata` do perfil e `ProfileSnapshotJson` (`ProfileJsonPayloadSerializer`). `ChecklistProtection:EnableCompress` só liga/desliga a compressão do checklist.
-- **Segurança em repouso:** `ChecklistProtection` (compressão `Compression` + AES-256-GCM); JWT HS512; Data Protection; rate limiting e CORS via `PerformanceTuning` / `Cors`. Snapshot público do perfil nunca inclui login, e-mail, `AccountKind`, `PlanTier` ou `UserKinkId`.
+- **Segurança em repouso e endurecimento HTTP (Onda 7):** `ChecklistProtection` / envelopes `KCM1` (`KcmCrypto` + compressão `Compression` + AES-256-GCM); JWT HS512; Data Protection; CORS e rate limiting global via `PerformanceTuning` + políticas nomeadas por enum/lista (`RateLimiting:Policies` via `ApiRateLimitPolicyType` — `Auth` 10 req/min em `register`/`login`/`activate/resend`/`password/forgot`/`refresh` e `SharedPublic` 30 req/min em `shared-checklists`, retornando `429` + `Retry-After`, com `ForwardedHeaders` restrito a `KnownProxies`/`KnownNetworks`). `ApiSecurityHeadersMiddleware` adiciona `Permissions-Policy`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (preservando UI de docs fora de `Production`) e, na rota pública `/api/v1/shared-checklists/*`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` e `X-Robots-Tag: noindex, nofollow`; Swagger/OpenAPI bloqueados (`404`) em `Production`; Serilog com `SensitiveDataRedactionEnricher` e `EnableSensitiveDataLogging(false)` explícito no EF Core. Snapshot público do perfil nunca inclui login, e-mail, `AccountKind`, `PlanTier` ou `UserKinkId`.
 - **Cache de share:** `ISharedChecklistCacheService` (`SharedChecklistCacheService`) sobre `CacheConfig` / `ChecklistSharing:Cache` (entry serializa `ProfileSnapshotJson` quando `IncludeProfile`); repositório só acessa o banco; `UserKinkChecklistService` orquestra TryGet/Set/Invalidate.
 - **Qualidade:** NUnit 4 + AwesomeAssertions; Sonar isolado em `backend/sonar-project.properties` (separado do frontend no monorepo).
 
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
 
 - **Runner:** **Jest 30** com **`jest-preset-angular` 17** (`setupZonelessTestEnv()`) e **`jest-environment-jsdom`**.
-- **Suíte Verificada (`v1.2.4` — `2026-11-29`):** **96 suítes `.spec.ts`**, **377 testes unitários aprovados (100%)**, cobertura global de **89,50% Statements / 89,20% Lines / 90,52% Functions / 72,96% Branches** (`npm.cmd run test:coverage`).
-- **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**66/66** chaves) e Prettier.
+- **Suíte Verificada (`2026-12-13`):** Frontend Jest **144 suítes `.spec.ts`**, **629 testes unitários aprovados (100%)**, cobertura global de **88,95% Statements / 88,74% Lines / 89,70% Functions / 72,38% Branches** (`npm.cmd run test:ci`); Backend NUnit **482 Core + 111 API** aprovados.
+- **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**738** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
 
 ---
 
@@ -359,8 +359,8 @@ Fontes vivas: [frontend/package.json](../frontend/package.json), [backend/Direct
 | Runtime & Host | .NET 10 (`net10.0`), ASP.NET Core, OpenAPI/Swagger, health `/health` `/ready` |
 | SDK & Persistência | `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (incl. `INotificationDispatchClient`, resiliência/auto-recuperação de startup e `EnableRetryOnFailure`), EF Core **`9.0.23`** + Npgsql **`9.0.4`**, schema `kink_consent` (Supabase) — [Conjunto Homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
 | Auth & Checklist | JWT HS512, refresh rotation, upsert/get criptografado, share token público |
-| Cache & Perf | `CacheConfig` (Memory), `ChecklistSharing:Cache`, `PerformanceTuning` (Kestrel, pool, rate limit) |
-| Testes & Sonar | NUnit 4 + AwesomeAssertions; `backend/sonar-project.properties` (escopo isolado do FE) |
+| Cache & Perf | `CacheConfig` (Memory), `ChecklistSharing:Cache`, `PerformanceTuning` (Kestrel, pool, rate limit), `RateLimiting:Policies` (`ApiRateLimitPolicyType`), `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher` |
+| Testes & Sonar | NUnit 4 + AwesomeAssertions (**482 Core + 111 API**); `backend/sonar-project.properties` (escopo isolado do FE) |
 | Roadmap restante | E2E Zero-Knowledge total, custom builder, contratos D/s — ver [Blueprint.md](./Blueprint.md) |
 
 ---

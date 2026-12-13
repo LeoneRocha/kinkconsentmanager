@@ -22,9 +22,9 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Testes frontend | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0` |
 | Qualidade | Prettier `^3.10.1`, SonarCloud, `jest-junit`, `jest-sonar`, `jest-stare`, `jest-html-reporter`, `jest-html-reporters` |
 | Containers | Docker multi-stage ([Dockerfile](../frontend/Dockerfile)), Nginx Alpine com CSP e `/health` ([nginx.conf](../frontend/nginx.conf)), Compose e DevContainers |
-| Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261206.2346.0` (resiliência/auto-recuperação de startup) + EF Core 9 / Supabase (`EnableRetryOnFailure`), JWT, sync cifrado, share com `ChecklistSharing:Cache`, Sonar em `backend/sonar-project.properties` |
+| Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261206.2346.0` (resiliência/auto-recuperação de startup) + EF Core 9 / Supabase (`EnableRetryOnFailure` + `EnableSensitiveDataLogging(false)`), JWT, sync cifrado `KCM1`, share com `ChecklistSharing:Cache`, Onda 7 (`RateLimiting:Policies` via `ApiRateLimitPolicyType`, `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher`, Swagger bloqueado em `Production`), Sonar em `backend/sonar-project.properties` |
 
-**Baseline verificado (`v1.2.4` — `2026-11-29`):** **96 suítes `.spec.ts`** / **377 testes unitários aprovados (100%)**, cobertura global Jest de **89,50% Statements / 89,20% Lines / 90,52% Functions / 72,96% Branches**, builds `build` e `build:prod` limpos e `npm audit --omit=dev` com **0** vulnerabilidades.
+**Baseline verificado (`2026-12-13`):** Frontend Jest **144 suítes `.spec.ts`** / **629 testes unitários aprovados (100%)**, cobertura global Jest de **88,95% Statements / 88,74% Lines / 89,70% Functions / 72,38% Branches**, **738** chaves i18n sincronizadas, builds `build:prod` + Docker limpos; Backend NUnit **482 Core + 111 API** aprovados (`0` erros de compilação).
 
 ---
 
@@ -169,6 +169,7 @@ Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS
 ## Segurança de implementação e Git
 
 - Templates não usam `[innerHTML]` bruto. O Nginx de produção aplica CSP.
+- Endurecimento HTTP da API (Onda 7): rate limiting por IP (`RateLimiting:Policies` via `ApiRateLimitPolicyType` com `429` + `Retry-After` e `ForwardedHeaders` restrito), cabeçalhos de segurança (`ApiSecurityHeadersMiddleware` + anti-indexação `no-store`/`no-referrer`/`noindex, nofollow` em `shared-checklists`), Swagger/OpenAPI bloqueado (`404`) em `Production`, `SensitiveDataRedactionEnricher` no Serilog e `EnableSensitiveDataLogging(false)` no EF Core.
 - Senhas, tokens, certificados e connection strings reais não entram em Markdown, JSON versionado ou Compose.
 - `R-GOV-GIT`: mudanças ficam no working directory para revisão. Commit, push, troca de branch e abertura de PR não são automáticos.
 

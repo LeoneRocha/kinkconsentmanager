@@ -135,9 +135,10 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 - Checklist completo com 8 grupos, escala de 6 níveis, *Dual-Role* e 4 modos de preenchimento;
 - Privacidade local com criptografia no navegador e exportação *client-side* (PNG, PDF, XLSX, CSV, JSON e impressão);
 - Suporte a 3 idiomas (`pt-BR`, `en-US`, `es-ES`), 3 temas e acessibilidade audiovisual;
-- Conta opcional (*opt-in*) com ativação e recuperação por e-mail, sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação;
+- Conta opcional (*opt-in*) com ativação e recuperação por e-mail, login social (Google e Microsoft), alteração de senha, exclusão definitiva de conta e aceite versionado dos Termos de Uso (LGPD), sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação;
 - Perfil do usuário em `/profile` (`UserKinkProfiles` 0..1, `GET`/`PUT api/v1/profile`) com papéis, tolerância à dor, experiências, relacionamento, locais e interesses ([checklist](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md));
-- Inclusão **opt-in** do perfil no share público e nos exports (PDF/PNG/XLSX/CSV/Print) via snapshot Zero-PII (`IncludeProfile` + `ProfileSnapshotJson`) — [PerfilNoShareExport](./Features/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) (92%; smoke E2E pendente).
+- Inclusão **opt-in** do perfil no share público e nos exports (PDF/PNG/XLSX/CSV/Print) via snapshot Zero-PII (`IncludeProfile` + `ProfileSnapshotJson`) — [PerfilNoShareExport](./Features/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) (92%; smoke E2E pendente);
+- Endurecimento de segurança da API (Onda 7): rate limiting dedicado por IP (`auth` e `shared-public` com `Retry-After`), cabeçalhos de proteção (`Permissions-Policy`, CSP restritiva e `Cache-Control: no-store`/`Referrer-Policy: no-referrer`/`X-Robots-Tag: noindex, nofollow` na rota pública), Swagger bloqueado em `Production` e redação de dados sensíveis/tokens nos logs.
 
 ### Próximas Funcionalidades Planejadas (Em Evolução)
 
@@ -145,7 +146,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
    - Free = 1 link único (já em `UserKinkChecklistShares`); pagos = N links com rótulo/expiração ([roadmap](./Features/LinksCompartilhamento/ROADMAP.md)).
 
 1. **Evolução do Perfil e Conta**
-   - Alterar senha + apagar conta LGPD ([pasta dedicada](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md)); smoke E2E + arquivar PerfilNoShareExport em `Feito/`.
+   - Smoke E2E ao vivo + arquivar `PerfilNoShareExport` em `Feito/`; cobertura adicional de retenção/privacidade da Onda 9 LGPD.
    - Preferências pessoais persistidas (idioma, tema, acessibilidade, estilo de visualização — ondas posteriores).
    - **Questionários filtrados por perfil e subcategoria:** uso dos metadados de `participantRoles` e `groupId` já preparados no schema para exibir apenas perguntas e blocos relevantes ao perfil da pessoa.
 

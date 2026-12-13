@@ -71,9 +71,9 @@ public sealed class ApiSecurityHeadersMiddleware
         }
 
         if (!(!environment.IsProduction() && IsApiDocumentationPath(context.Request.Path))
-            && !headers.ContainsKey("Content-Security-Policy"))
+            && string.IsNullOrEmpty(headers.ContentSecurityPolicy))
         {
-            headers["Content-Security-Policy"] = ApiContentSecurityPolicyValue;
+            headers.ContentSecurityPolicy = ApiContentSecurityPolicyValue;
         }
 
         if (context.Request.Path.StartsWithSegments(SharedChecklistRoutePrefix, StringComparison.OrdinalIgnoreCase))

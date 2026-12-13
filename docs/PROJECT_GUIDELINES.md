@@ -3,7 +3,7 @@
 Documento normativo de referência para desenvolvedores e agentes de IA do **KinkConsentManager**.
 Consolida os padrões técnicos, regras de arquitetura, qualidade e governança aplicáveis à base de código atual (V1 Checklist em `frontend/` + Backend V2 em `backend/`).
 
-**Último alinhamento documental:** `2026-12-12` (Termos de Uso / Onda 9 LGPD; Regra obrigatória `R-GOV-ACCOUNT-DELETION` de exclusão definitiva de conta; Perfil opt-in no share/export com snapshot Zero-PII; Frontend Angular/Material `22.3.0`; Backend .NET 10 Auth/Sync/Share/Profile; cache `ChecklistSharing:Cache`; culturas `pt-BR`/`en-US`/`es-ES`; `R-GOV-GUIDELINES`).
+**Último alinhamento documental:** `2026-12-13` (Onda 7: rate limiting nomeado via enum/lista `RateLimiting:Policies`, `ApiSecurityHeadersMiddleware`, bloqueio de Swagger em `Production`, `SensitiveDataRedactionEnricher` e `EnableSensitiveDataLogging(false)`; Onda 9 LGPD Termos de Uso; Regra obrigatória `R-GOV-ACCOUNT-DELETION` de exclusão definitiva de conta; Perfil opt-in no share/export com snapshot Zero-PII; Frontend Angular/Material `22.3.0`; Backend .NET 10 Auth/Sync/Share/Profile; cache `ChecklistSharing:Cache`; culturas `pt-BR`/`en-US`/`es-ES`; `R-GOV-GUIDELINES`).
 
 ---
 
@@ -145,7 +145,7 @@ kinkconsentmanager/
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |
 | Runtime Verificado | Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0` |
-| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (Notification Dispatch + Resiliência/Auto-Recuperação de Startup), EF Core **`9.0.23`** + Npgsql **`9.0.4`** (`EnableRetryOnFailure`), NUnit 4 (**373** Core + **65** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-12-05](./Backend/UpdatePackages/2026-12-05-ConjuntoHomologado.md) + upgrade SDK `2026-12-06` |
+| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (Notification Dispatch + Resiliência/Auto-Recuperação de Startup), EF Core **`9.0.23`** + Npgsql **`9.0.4`** (`EnableRetryOnFailure`), NUnit 4 (**482** Core + **111** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-12-05](./Backend/UpdatePackages/2026-12-05-ConjuntoHomologado.md) + upgrade SDK `2026-12-06` |
 
 ### 2.4 Escopo Funcional V1 vs. Roadmap V2+
 
@@ -202,7 +202,8 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
 
 ### 3.4 Requisitos Operacionais e Padrões de Persistência/Cache
 
-- Endpoints `/health` e `/ready` sem dados sensíveis; OpenAPI/Swagger ativo; CORS + rate limiting (`PerformanceTuning`).
+- Endpoints `/health` e `/ready` sem dados sensíveis; OpenAPI/Swagger ativo fora de `Production` (bloqueado com `404` em `Production`); CORS + rate limiting global (`PerformanceTuning`) e políticas nomeadas via enum/lista (`RateLimiting:Policies` com `ApiRateLimitPolicyType` para `Auth` e `SharedPublic`, retornando `429` + `Retry-After`, e `ForwardedHeaders` restrito a `KnownProxies`/`KnownNetworks`).
+- Cabeçalhos de API (`ApiSecurityHeadersMiddleware`: `Permissions-Policy`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` e `Cache-Control: no-store` / `Referrer-Policy: no-referrer` / `X-Robots-Tag: noindex, nofollow` na rota pública `shared-checklists`); Serilog com `SensitiveDataRedactionEnricher` e `EnableSensitiveDataLogging(false)` explícito no EF Core.
 - **Resiliência de startup (`Core.SDK`):** `Program.cs` usa `RunResilientWebApiAsync` + `AddStandardAppConfigurationAndSerilog` + `UseHostStartupDiagnostics` (fases `[Startup]` com tempos, `[Lifecycle]`, `[FATAL]` sanitizado); `AddHostStartupResilience<KinkConsentManagerDbContext>()` ativa `BackgroundServiceExceptionBehavior.Ignore`, modo degradado (`/health` 200 · `/ready` 503) e worker `[AutoRecovery]`. Configuração em `DatabaseResilience` / `StartupResilience` ([GUIA_VARIAVEIS_APP_SERVICE.md §4.5.1](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md)).
 - **Transações sob `EnableRetryOnFailure`:** proibido `BeginTransactionAsync`/`BeginAsync` manual fora de `CreateExecutionStrategy()`; usar `IExecutionStrategyTransactionExecutor.ExecuteAsync(...)`, `dbContext.ExecuteInTransactionAsync(...)` ou `ITransactionalCommand` (CQRS). Operações devem ser idempotentes em retentativa (criar entidades fora do delegate).
 - **`/ready` mapeado localmente** em `WebApplicationExtensions.MapDatabaseReadinessProbe` (não usar `UseSdkSecurityAndEndpoints`/`MapDatabaseReadiness` do SDK `20261206.2346.0`: a lambda é resolvida como `RequestDelegate` e descarta o `IResult`, respondendo sempre `200`).
@@ -375,7 +376,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 - [ ] Nenhum `[innerHTML]` inseguro ou vazamento de subscrição RxJS foi introduzido.
 - [ ] `npx.cmd tsc -p tsconfig.app.json --noEmit` e `tsconfig.spec.json` passam com `0` erros.
 - [ ] `npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"` conclui sem violações.
-- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**96/96 suítes · 377/377 testes**).
+- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**144/144 suítes · 629/629 testes** · **738** chaves i18n).
 - [ ] `npm.cmd run build:prod` conclui sem erros gerando artefatos e assets esperados.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades em dependências de produção.
 - [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` (FE + BE) permanecem consistentes; variáveis App Service alinhadas a [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
