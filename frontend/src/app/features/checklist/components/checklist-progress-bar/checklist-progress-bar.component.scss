@@ -140,21 +140,6 @@
     line-height: 1.2;
     color: v.$text-secondary;
   }
-
-  &__legend {
-    padding: 0.55rem 1.25rem;
-    border-top: 1px solid v.$border-color;
-    background-color: v.$surface-card;
-
-    @include m.respond-md {
-      padding: 0.5rem 1.5rem;
-    }
-
-    &[hidden],
-    &:empty {
-      display: none;
-    }
-  }
 }
 
 :host ::ng-deep {

@@ -1,0 +1,41 @@
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ScaleOption } from '../../../../core/models';
+import { LegendBarComponent } from '../../../../shared/components';
+
+export interface ChecklistLegendSectionLabels {
+  readonly title: string;
+  readonly showLabel: string;
+  readonly hideLabel: string;
+}
+
+export const DEFAULT_CHECKLIST_LEGEND_SECTION_LABELS: ChecklistLegendSectionLabels = {
+  title: 'Legenda da Escala',
+  showLabel: 'Expandir legenda',
+  hideLabel: 'Ocultar legenda',
+};
+
+/**
+ * Standalone collapsible section (Ocultar/Mostrar) hosting the scale legend of the checklist.
+ */
+@Component({
+  selector: 'app-checklist-legend-section',
+  imports: [LegendBarComponent],
+  templateUrl: './checklist-legend-section.component.html',
+  styleUrl: './checklist-legend-section.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ChecklistLegendSectionComponent {
+  readonly scales = input.required<readonly ScaleOption[]>();
+  readonly scaleLabels = input.required<Readonly<Record<string, string>>>();
+  readonly labels = input<ChecklistLegendSectionLabels>(DEFAULT_CHECKLIST_LEGEND_SECTION_LABELS);
+
+  protected readonly expanded = signal<boolean>(false);
+
+  protected readonly toggleLabel = computed<string>(() =>
+    this.expanded() ? this.labels().hideLabel : this.labels().showLabel,
+  );
+
+  protected toggleExpanded(): void {
+    this.expanded.update((expanded) => !expanded);
+  }
+}

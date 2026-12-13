@@ -374,10 +374,11 @@ describe('ChecklistPageComponent', () => {
 
     const railEl = hostEl.querySelector('.stepper__rail');
     const actionsEl = hostEl.querySelector('.checklist-progress-bar__actions');
-    const legendEl = hostEl.querySelector('app-legend-bar');
+    const legendEl = hostEl.querySelector('app-checklist-legend-section');
     expect(railEl).not.toBeNull();
     expect(actionsEl).not.toBeNull();
     expect(legendEl).not.toBeNull();
+    expect(legendEl!.closest('app-checklist-progress-bar')).toBeNull();
     expect(
       Boolean(railEl!.compareDocumentPosition(actionsEl!) & Node.DOCUMENT_POSITION_FOLLOWING),
     ).toBe(true);

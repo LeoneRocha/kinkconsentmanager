@@ -167,7 +167,6 @@ describe('ChecklistProgressBarComponent', () => {
     expect(sectionEl.classList.contains('checklist-progress-bar--compact')).toBe(false);
     expect(details.hidden).toBe(false);
     expect(hostEl.querySelector('.checklist-progress-bar__save-btn')).not.toBeNull();
-    expect(hostEl.querySelector('.checklist-progress-bar__legend')).not.toBeNull();
 
     expandHint.click();
     await fixture.whenStable();

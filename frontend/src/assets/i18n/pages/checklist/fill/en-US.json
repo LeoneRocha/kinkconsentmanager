@@ -51,6 +51,8 @@
     "headerShowAriaLabel": "Expand checklist details and options",
     "progressCompactEnable": "Hide progress details",
     "progressCompactDisable": "Expand progress details",
+    "legendShow": "Expand legend",
+    "legendHide": "Hide legend",
     "checklistCompletedTitle": "Checklist complete!",
     "checklistCompletedMessage": "All visible questions have been answered. You can review your choices or export your result now.",
     "checklistCompletedReview": "Review responses",

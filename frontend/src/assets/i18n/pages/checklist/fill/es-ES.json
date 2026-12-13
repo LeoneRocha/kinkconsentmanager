@@ -51,6 +51,8 @@
     "headerShowAriaLabel": "Expandir detalles y opciones del checklist",
     "progressCompactEnable": "Ocultar detalles del progreso",
     "progressCompactDisable": "Expandir detalles del progreso",
+    "legendShow": "Expandir leyenda",
+    "legendHide": "Ocultar leyenda",
     "checklistCompletedTitle": "¡Checklist completado!",
     "checklistCompletedMessage": "Todas las preguntas visibles han sido respondidas. Ya puedes revisar tus elecciones o exportar el resultado.",
     "checklistCompletedReview": "Revisar respuestas",

@@ -29,7 +29,7 @@ export const DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS: ChecklistProgressBarLabels =
 
 /**
  * Always-visible checklist progress bar hosting encrypted Save, Export, and Autosave controls
- * alongside optional projected step-rail or scale-legend chrome, with a compact-mode toggle.
+ * alongside optional projected step-rail chrome, with a compact-mode toggle.
  */
 @Component({
   selector: 'app-checklist-progress-bar',

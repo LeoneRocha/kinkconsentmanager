@@ -116,13 +116,13 @@
               (reviewSelect)="stepperRef()?.goToReviewStep()"
             />
           }
-
-          <app-legend-bar
-            progressLegend
-            [scales]="activeSchema.scales"
-            [scaleLabels]="texts.scales"
-          />
         </app-checklist-progress-bar>
+
+        <app-checklist-legend-section
+          [scales]="activeSchema.scales"
+          [scaleLabels]="texts.scales"
+          [labels]="legendSectionLabels()"
+        />
       </div>
 
       <section

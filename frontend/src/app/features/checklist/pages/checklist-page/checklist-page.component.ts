@@ -33,8 +33,11 @@ import {
   TelemetryService,
   UiFeedbackHostService,
 } from '../../../../core/services';
-import { LegendBarComponent } from '../../../../shared/components';
 import { ChecklistHeaderComponent, ChecklistHeaderLabels } from '../../components/checklist-header';
+import {
+  ChecklistLegendSectionComponent,
+  ChecklistLegendSectionLabels,
+} from '../../components/checklist-legend-section';
 import {
   ChecklistProgressBarComponent,
   ChecklistProgressBarLabels,
@@ -61,8 +64,8 @@ import {
   selector: 'app-checklist-page',
   imports: [
     MatButtonModule,
-    LegendBarComponent,
     ChecklistHeaderComponent,
+    ChecklistLegendSectionComponent,
     ChecklistProgressBarComponent,
     ChecklistStepRailComponent,
     ChecklistStepperComponent,
@@ -201,6 +204,15 @@ export class ChecklistPageComponent implements OnInit {
         'progressCompactDisable',
         'Expandir detalhes do progresso',
       ),
+    };
+  });
+
+  protected readonly legendSectionLabels = computed<ChecklistLegendSectionLabels>(() => {
+    this.i18n.currentLang();
+    return {
+      title: this.i18n.translateUi('legendTitle'),
+      showLabel: this.translateWithFallback('legendShow', 'Expandir legenda'),
+      hideLabel: this.translateWithFallback('legendHide', 'Ocultar legenda'),
     };
   });
 
