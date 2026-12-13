@@ -22,7 +22,7 @@ namespace KinkConsentManager.Core.Tests.Service.Cqrs;
 public sealed class AuthCookieCqrsHandlersTests
 {
     private DefaultHttpContext _httpContext = null!;
-    private IHttpContextAccessor _httpContextAccessor = null!;
+    private HttpContextAccessor _httpContextAccessor = null!;
     private IAuthCookieService _authCookieService = null!;
 
     [SetUp]

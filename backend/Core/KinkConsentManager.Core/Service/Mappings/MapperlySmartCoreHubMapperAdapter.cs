@@ -68,7 +68,7 @@ public sealed class MapperlySmartCoreHubMapperAdapter : IAppMapper
             (UserKink user, var dest) when dest == typeof(UserKinkDto) =>
                 _mapper.MapToUserKinkDto(user),
             (UserKinkCheclist checklist, var dest) when dest == typeof(UserKinkChecklistDto) =>
-                _mapper.MapToUserKinkChecklistDto(checklist),
+                KinkConsentManagerMapperlyMapper.MapToUserKinkChecklistDto(checklist),
             _ => throw new NotSupportedException(
                 $"Mapping from '{source.GetType().FullName}' to '{destinationType.FullName}' is not configured in {nameof(KinkConsentManagerMapperlyMapper)}.")
         };

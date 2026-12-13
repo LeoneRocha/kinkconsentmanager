@@ -68,7 +68,7 @@ public sealed partial class KinkConsentManagerMapperlyMapper
     /// <summary>Mapeia <see cref="UserKinkCheclist"/> para <see cref="UserKinkChecklistDto"/>.</summary>
     /// <param name="source">Entidade de checklist persistido.</param>
     /// <returns>DTO do checklist. Campos de compartilhamento ficam vazios; o service preenche a partir de <see cref="UserKinkChecklistShare"/>.</returns>
-    public UserKinkChecklistDto MapToUserKinkChecklistDto(UserKinkCheclist source)
+    public static UserKinkChecklistDto MapToUserKinkChecklistDto(UserKinkCheclist source)
     {
         ArgumentNullException.ThrowIfNull(source);
         return new UserKinkChecklistDto(

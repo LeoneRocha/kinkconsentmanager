@@ -24,8 +24,7 @@ export abstract class WebStorageAdapterBase implements ISyncStorageAdapter {
 
     try {
       // Leitura simples de `length` confirma que a propriedade não lança `SecurityError`.
-      void storage.length;
-      return true;
+      return storage.length >= 0;
     } catch {
       return false;
     }

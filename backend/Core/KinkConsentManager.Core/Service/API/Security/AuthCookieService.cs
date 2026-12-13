@@ -10,7 +10,7 @@ namespace KinkConsentManager.Core.Service.API.Security;
 /// Gerencia o ciclo de vida do cookie <c>HttpOnly</c> de refresh token e a sanitização das respostas JSON.
 /// </summary>
 /// <remarks>
-/// TODO(SmartCoreHub.Core.SDK): Candidato à extração/migração para o pacote <c>SmartCoreHub.Core.SDK</c>
+/// Candidato à extração/migração futura para o pacote <c>SmartCoreHub.Core.SDK</c>
 /// (junto com <see cref="IAuthCookieService"/> e <see cref="AuthCookieOptions"/>) para reúso transversal em outras APIs.
 /// </remarks>
 public sealed class AuthCookieService : IAuthCookieService
@@ -175,7 +175,7 @@ public sealed class AuthCookieService : IAuthCookieService
         var cookieOptions = new CookieOptions
         {
             HttpOnly = true,
-            Secure = _options.Secure,
+            Secure = true,
             SameSite = _options.SameSite,
             Path = path,
             IsEssential = true

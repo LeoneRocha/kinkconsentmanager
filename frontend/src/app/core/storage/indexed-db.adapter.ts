@@ -162,12 +162,13 @@ export class IndexedDbAdapter implements IAsyncStorageAdapter, OnDestroy {
 
     try {
       const keys = await this.keysAsync();
-      let bytes = 0;
-      for (const key of keys) {
-        const value = await this.runTransaction<unknown>(db, 'readonly', (store) => store.get(key));
-        bytes += estimateEntrySizeBytes(key, value);
-      }
-      return bytes;
+      const values = await Promise.all(
+        keys.map((key) => this.runTransaction<unknown>(db, 'readonly', (store) => store.get(key))),
+      );
+      return keys.reduce(
+        (total, key, index) => total + estimateEntrySizeBytes(key, values[index]),
+        0,
+      );
     } catch {
       return 0;
     }
@@ -181,17 +182,19 @@ export class IndexedDbAdapter implements IAsyncStorageAdapter, OnDestroy {
 
     try {
       const keys = await this.keysAsync();
-      const expiredKeys: string[] = [];
-
-      for (const key of keys) {
-        const entry = await this.runTransaction<unknown>(db, 'readonly', (store) => store.get(key));
-        if (
-          (isTtlEnvelope(entry) || isEncryptedEnvelope(entry)) &&
-          isExpiredTimestamp(entry.expiresAt)
-        ) {
-          expiredKeys.push(key);
-        }
-      }
+      const entries = await Promise.all(
+        keys.map(async (key) => ({
+          key,
+          entry: await this.runTransaction<unknown>(db, 'readonly', (store) => store.get(key)),
+        })),
+      );
+      const expiredKeys = entries
+        .filter(
+          ({ entry }) =>
+            (isTtlEnvelope(entry) || isEncryptedEnvelope(entry)) &&
+            isExpiredTimestamp(entry.expiresAt),
+        )
+        .map(({ key }) => key);
 
       if (expiredKeys.length > 0) {
         await this.deleteKeysInBatch(db, expiredKeys);
@@ -239,12 +242,10 @@ export class IndexedDbAdapter implements IAsyncStorageAdapter, OnDestroy {
       return null;
     }
 
-    if (!this.dbPromise) {
-      this.dbPromise = this.openDatabase(idb).catch((err: unknown) => {
-        this.dbPromise = null;
-        throw err;
-      });
-    }
+    this.dbPromise ??= this.openDatabase(idb).catch((err: unknown) => {
+      this.dbPromise = null;
+      throw err;
+    });
 
     try {
       return await this.dbPromise;

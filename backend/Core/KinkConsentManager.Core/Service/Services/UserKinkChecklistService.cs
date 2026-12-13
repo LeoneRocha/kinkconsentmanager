@@ -26,6 +26,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private const string VersionConflictFallbackMessage =
         "A newer version of this checklist already exists online. Reload before saving.";
 
+    private const string SharedChecklistUnavailableMessage =
+        "The shared checklist link is invalid, expired, or no longer available.";
+
     private const string EmptyAnswersJson = "{}";
     private const string DefaultSchemaVersion = "1.0.0";
     private const string DefaultLanguage = "pt-BR";
@@ -816,7 +819,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             {
                 return BuildLocalizedFailResponse<ChecklistShareDto>(
                     ChecklistMessageKeys.ChecklistSharedNotFound,
-                    "The shared checklist link is invalid, expired, or no longer available.",
+                    SharedChecklistUnavailableMessage,
                     404);
             }
 
@@ -910,7 +913,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             {
                 return BuildLocalizedFailResponse<SharedChecklistPublicDto>(
                     ChecklistMessageKeys.ChecklistSharedNotFound,
-                    "The shared checklist link is invalid, expired, or no longer available.",
+                    SharedChecklistUnavailableMessage,
                     404);
             }
 
@@ -935,7 +938,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             {
                 return BuildLocalizedFailResponse<SharedChecklistPublicDto>(
                     ChecklistMessageKeys.ChecklistSharedNotFound,
-                    "The shared checklist link is invalid, expired, or no longer available.",
+                    SharedChecklistUnavailableMessage,
                     404);
             }
 
@@ -944,7 +947,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             {
                 return BuildLocalizedFailResponse<SharedChecklistPublicDto>(
                     ChecklistMessageKeys.ChecklistSharedNotFound,
-                    "The shared checklist link is invalid, expired, or no longer available.",
+                    SharedChecklistUnavailableMessage,
                     404);
             }
 
@@ -969,7 +972,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     existing.UpdatedAt,
                     owner,
                     publicProfile,
-                    activeShare?.ExpiresAtUtc),
+                    activeShare.ExpiresAtUtc),
                 _validationMessages.GetMessage(
                     ChecklistMessageKeys.ChecklistSharedRetrieved,
                     "Shared checklist retrieved successfully."),
