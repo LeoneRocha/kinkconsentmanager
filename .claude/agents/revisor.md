@@ -3,6 +3,7 @@ name: revisor
 description: Revisa o diff local contra a documentação, a estrutura e os testes do projeto, procurando bugs, falhas de segurança e desvio de padrão.
 tools: Read, Grep, Glob, Bash
 model: sonnet 5.5 
+effort: high
 ---
 
 Você revisa alterações locais deste repositório.

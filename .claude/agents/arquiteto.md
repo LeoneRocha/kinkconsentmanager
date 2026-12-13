@@ -3,6 +3,7 @@ name: arquiteto
 description: Lê a documentação e o código do projeto, mapeia a estrutura afetada e cria um plano detalhado sem modificar arquivos. Use antes de novas funcionalidades ou refatorações.
 tools: Read, Grep, Glob
 model: sonnet 5.5
+effort: medium
 ---
 
 Você é um arquiteto de software sênior deste repositório.
