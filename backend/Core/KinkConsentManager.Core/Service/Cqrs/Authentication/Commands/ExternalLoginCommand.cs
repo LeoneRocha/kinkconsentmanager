@@ -1,8 +1,9 @@
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
-using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
+using KinkConsentManager.Core.Service.API.Security;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 
 namespace KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 
@@ -18,27 +19,38 @@ public sealed record ExternalLoginCommand(
     string? RemoteIp = null) : ICommand<ExternalLoginResponseDto>;
 
 /// <summary>
-/// Handler responsável por executar <see cref="ExternalLoginCommand"/> via <see cref="IExternalAuthenticationService"/>.
+/// Handler responsável por executar <see cref="ExternalLoginCommand"/> via <see cref="IExternalAuthenticationService"/>,
+/// emitir o cookie <c>HttpOnly</c> de refresh token e sanitizar a resposta JSON.
 /// </summary>
 public sealed class ExternalLoginCommandHandler : ICommandHandler<ExternalLoginCommand, ExternalLoginResponseDto>
 {
     private readonly IExternalAuthenticationService _externalAuthenticationService;
+    private readonly IAuthCookieService _authCookieService;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="ExternalLoginCommandHandler"/>.
     /// </summary>
-    public ExternalLoginCommandHandler(IExternalAuthenticationService externalAuthenticationService)
+    public ExternalLoginCommandHandler(
+        IExternalAuthenticationService externalAuthenticationService,
+        IAuthCookieService authCookieService)
     {
         _externalAuthenticationService = externalAuthenticationService
             ?? throw new ArgumentNullException(nameof(externalAuthenticationService));
+        _authCookieService = authCookieService ?? throw new ArgumentNullException(nameof(authCookieService));
     }
 
     /// <inheritdoc />
-    public Task<ServiceResponse<ExternalLoginResponseDto>> HandleAsync(
+    public async Task<ServiceResponse<ExternalLoginResponseDto>> HandleAsync(
         ExternalLoginCommand command,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return _externalAuthenticationService.LoginAsync(command.Provider, command.Request, command.RemoteIp, cancellationToken);
+        var response = await _externalAuthenticationService.LoginAsync(
+            command.Provider,
+            command.Request,
+            command.RemoteIp,
+            cancellationToken);
+        _authCookieService.ApplyExternalSessionCookieAndSanitize(response);
+        return response;
     }
 }

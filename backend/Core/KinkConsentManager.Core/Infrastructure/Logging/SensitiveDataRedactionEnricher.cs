@@ -20,11 +20,19 @@ public sealed partial class SensitiveDataRedactionEnricher : ILogEventEnricher
         "AnswersJson",
         "Metadata",
         "Email",
-        "Login"
+        "Login",
+        "RefreshToken",
+        "Cookie",
+        "SetCookie",
+        "Set-Cookie",
+        "kcm_refresh_token"
     };
 
     [GeneratedRegex(@"(/shared-checklists/)([^/?#\s""']+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SharedChecklistTokenRegex();
+
+    [GeneratedRegex(@"(kcm_refresh_token\s*=\s*)([^;\s""',]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex RefreshCookiePairRegex();
 
     /// <summary>
     /// Mascara propriedades sensíveis e segmentos de token em URLs no evento de log atual.
@@ -65,7 +73,8 @@ public sealed partial class SensitiveDataRedactionEnricher : ILogEventEnricher
             return input ?? string.Empty;
         }
 
-        return SharedChecklistTokenRegex().Replace(input, "$1" + RedactedValue);
+        var sanitized = SharedChecklistTokenRegex().Replace(input, "$1" + RedactedValue);
+        return RefreshCookiePairRegex().Replace(sanitized, "$1" + RedactedValue);
     }
 
     private static bool TrySanitizeValue(LogEventPropertyValue value, out LogEventPropertyValue sanitized)

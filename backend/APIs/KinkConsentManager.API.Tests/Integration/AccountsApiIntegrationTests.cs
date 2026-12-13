@@ -75,7 +75,7 @@ public sealed class AccountsApiIntegrationTests
         const string initialPassword = "Str0ng!Password1";
         const string updatedPassword = "NewStr0ng!Password2";
 
-        var initialTokens = await RegisterAndLoginAsync(login, email, initialPassword);
+        var (initialTokens, initialRefreshCookie) = await RegisterAndLoginWithCookieAsync(login, email, initialPassword);
         var userKinkId = initialTokens.User.Id;
 
         // 1. Troca de senha com senha atual incorreta -> 401 sem alterar hash
@@ -99,9 +99,10 @@ public sealed class AccountsApiIntegrationTests
         changePwdBody.MessageKey.Should().Be(AccountMessageKeys.PasswordChanged);
 
         // Refresh token antigo deve falhar após a troca de senha
-        var staleRefreshRes = await _client.PostAsJsonAsync(
+        var staleRefreshRes = await AuthFlowTestHelper.PostWithRefreshCookieAsync<object>(
+            _client,
             "/api/v1/auth/refresh",
-            new RefreshTokenDto { Token = initialTokens.RefreshToken });
+            initialRefreshCookie);
         staleRefreshRes.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         // Login com a senha antiga falha; com a nova senha funciona
@@ -179,6 +180,8 @@ public sealed class AccountsApiIntegrationTests
         deleteRes.StatusCode.Should().Be(HttpStatusCode.OK);
         deleteBody!.Success.Should().BeTrue();
         deleteBody.MessageKey.Should().Be(AccountMessageKeys.Deleted);
+        var (_, deleteClearHeader) = AuthFlowTestHelper.ExtractRefreshCookie(deleteRes);
+        deleteClearHeader.ToLowerInvariant().Should().Contain("expires=thu, 01 jan 1970");
 
         // Share público deve retornar 404 (inclusive cache invalidado)
         var publicShareAfterDelete = await _client.GetAsync($"/api/v1/shared-checklists/{shareToken}");
@@ -226,7 +229,10 @@ public sealed class AccountsApiIntegrationTests
         return JsonSerializer.Serialize(map);
     }
 
-    private async Task<LoginResponseDto> RegisterAndLoginAsync(string login, string email, string password)
+    private async Task<(LoginResponseDto Data, string RefreshCookie)> RegisterAndLoginWithCookieAsync(
+        string login,
+        string email,
+        string password)
     {
         await AuthFlowTestHelper.RegisterAndActivateAsync(_client, _factory, login, email, password);
 
@@ -240,7 +246,8 @@ public sealed class AccountsApiIntegrationTests
         loginRes.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var body = await loginRes.Content.ReadFromJsonAsync<ServiceResponse<LoginResponseDto>>(JsonOptions);
-        return body!.Data!;
+        var (cookie, _) = AuthFlowTestHelper.ExtractRefreshCookie(loginRes);
+        return (body!.Data!, cookie);
     }
 
     private async Task<HttpResponseMessage> SendAuthorizedAsync(

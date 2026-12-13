@@ -1,21 +1,50 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
-import { AccountApiError } from '../../../../core/models';
-import { AccountApiService, UiFeedbackHostService } from '../../../../core/services';
+import { AccountApiError, AuthUser } from '../../../../core/models';
+import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
+import {
+  AccountApiService,
+  AuthService,
+  ChecklistSessionService,
+  UiFeedbackHostService,
+} from '../../../../core/services';
 import { ChangePasswordPanelComponent } from './change-password-panel.component';
 
 describe('ChangePasswordPanelComponent', () => {
   let accountApi: { changePassword: jest.Mock };
+  let authService: { clearSession: jest.Mock; user: ReturnType<typeof signal<AuthUser | null>> };
+  let checklistSession: { clearSessionCaches: jest.Mock };
   let feedback: { success: jest.Mock; error: jest.Mock };
+  let router: { navigate: jest.Mock };
 
   beforeEach(async () => {
     accountApi = {
       changePassword: jest.fn(() => of(undefined)),
     };
+    authService = {
+      clearSession: jest.fn(),
+      user: signal<AuthUser | null>({
+        id: 1,
+        login: 'alice',
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+        hasPassword: true,
+        hasEmail: true,
+        linkedProviders: [],
+      }),
+    };
+    checklistSession = {
+      clearSessionCaches: jest.fn(),
+    };
     feedback = {
       success: jest.fn(),
       error: jest.fn(),
+    };
+    router = {
+      navigate: jest.fn(() => Promise.resolve(true)),
     };
 
     await TestBed.configureTestingModule({
@@ -23,7 +52,10 @@ describe('ChangePasswordPanelComponent', () => {
       providers: [
         provideTranslateService({ lang: 'en-US', fallbackLang: 'en-US' }),
         { provide: AccountApiService, useValue: accountApi },
+        { provide: AuthService, useValue: authService },
+        { provide: ChecklistSessionService, useValue: checklistSession },
         { provide: UiFeedbackHostService, useValue: feedback },
+        { provide: Router, useValue: router },
       ],
     }).compileComponents();
 
@@ -114,6 +146,11 @@ describe('ChangePasswordPanelComponent', () => {
       confirmPassword: 'NewStr0ng!2',
     });
     expect(feedback.success).toHaveBeenCalledWith('Password changed.');
+    expect(checklistSession.clearSessionCaches).toHaveBeenCalledTimes(1);
+    expect(authService.clearSession).toHaveBeenCalledTimes(1);
+    expect(router.navigate).toHaveBeenCalledWith([...APP_ROUTE_COMMANDS.signin], {
+      replaceUrl: true,
+    });
     expect(component['form'].controls.currentPassword.value).toBe('');
     expect(component['form'].controls.newPassword.value).toBe('');
   });

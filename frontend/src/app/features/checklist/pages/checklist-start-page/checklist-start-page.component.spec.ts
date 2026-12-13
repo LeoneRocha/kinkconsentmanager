@@ -8,7 +8,7 @@ import { ChecklistSchema } from '../../../../core/models';
 import { ISchemaRepository, SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import {
   API_BASE_URL,
-  AUTH_SESSION_STORAGE_KEY,
+  AuthService,
   ChecklistAutosaveService,
   ChecklistStateService,
   UiFeedbackHostService,
@@ -46,23 +46,6 @@ describe('ChecklistStartPageComponent', () => {
   ): Promise<void> => {
     localStorage.clear();
     sessionStorage.clear();
-    if (options?.authenticated) {
-      localStorage.setItem(
-        AUTH_SESSION_STORAGE_KEY,
-        JSON.stringify({
-          user: {
-            id: 2,
-            login: 'user.kink',
-            isActive: true,
-            createdAt: '2026-01-01T00:00:00Z',
-            lastLoginAt: null,
-          },
-          accessToken: 'jwt-start-token',
-          refreshToken: 'refresh-start-token',
-          expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
-        }),
-      );
-    }
     getChecklistSchemaMock = jest.fn(schemaFactory);
 
     await TestBed.configureTestingModule({
@@ -79,6 +62,27 @@ describe('ChecklistStartPageComponent', () => {
         },
       ],
     }).compileComponents();
+
+    httpMock = TestBed.inject(HttpTestingController);
+    if (options?.authenticated) {
+      const authService = TestBed.inject(AuthService);
+      authService.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+      httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          user: {
+            id: 2,
+            login: 'user.kink',
+            isActive: true,
+            createdAt: '2026-01-01T00:00:00Z',
+            lastLoginAt: null,
+          },
+          accessToken: 'jwt-start-token',
+          expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
+        },
+      });
+    }
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
@@ -108,6 +112,9 @@ describe('ChecklistStartPageComponent', () => {
     httpMock = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(ChecklistStartPageComponent);
     await fixture.whenStable();
+    httpMock
+      .match((req) => req.url.endsWith('/api/v1/profile'))
+      .forEach((req) => req.flush(null, { status: 404, statusText: 'Not Found' }));
   };
 
   afterEach(() => {

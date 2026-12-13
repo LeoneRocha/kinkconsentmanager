@@ -14,6 +14,7 @@ using KinkConsentManager.Core.Infrastructure.Schemas;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Service.API.DI.Security.Extensions;
+using KinkConsentManager.Core.Service.API.Security;
 using KinkConsentManager.Core.Service.Localization;
 using KinkConsentManager.Core.Service.Mappings;
 using KinkConsentManager.Core.Service.Security;
@@ -28,7 +29,6 @@ using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
 using SmartCoreHub.Core.SDK.Infrastructure.Filters;
 using SmartCoreHub.Core.SDK.Infrastructure.Repositories.Generic;
 using SmartCoreHub.Core.SDK.Infrastructure.Security;
-using SmartCoreHub.Core.SDK.Service.API.DI.Cors.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Documentation.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Hosting.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Observability.Extensions;
@@ -73,6 +73,10 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<ISharedChecklistCacheService, SharedChecklistCacheService>();
         builder.Services.Configure<RefreshTokenCleanupOptions>(
             builder.Configuration.GetSection(RefreshTokenCleanupOptions.SectionName));
+        builder.Services.Configure<AuthCookieOptions>(
+            builder.Configuration.GetSection(AuthCookieOptions.SectionName));
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddSingleton<IAuthCookieService, AuthCookieService>();
 
         // Localização Centralizada, FluentValidation, CQRS MediatRAdapter (Core.SDK), Banco Supabase, JWT
         builder.Services.AddSmartCoreHubFunctionalMessages(
@@ -171,10 +175,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddSingleton(docs);
         builder.Services.AddCustomSwagger(docs);
         builder.Services.AddCustomOpenApi(docs);
-        builder.Services.AddCustomCors(
-            builder.Configuration,
-            builder.Environment,
-            KinkConsentManagerDocumentationOptions.Branding.CreateCors());
+        builder.Services.AddKinkConsentManagerCors(builder.Configuration);
 
         // Cross-cutting: Serilog, Mapperly Adapter (Apache-2.0), validação de grafo DI (Core.SDK)
         builder.Services.AddSerilogAppLogger();

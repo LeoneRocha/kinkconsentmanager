@@ -13,7 +13,7 @@ import { take } from 'rxjs';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AuthService,
-  ChecklistAutosaveService,
+  ChecklistSessionService,
   I18nService,
   UiFeedbackHostService,
   UserProfileStateService,
@@ -34,7 +34,7 @@ export class HeaderUserMenuComponent {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly auth = inject(AuthService);
   protected readonly profileState = inject(UserProfileStateService);
-  private readonly autosave = inject(ChecklistAutosaveService);
+  private readonly checklistSession = inject(ChecklistSessionService);
   private readonly i18n = inject(I18nService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly router = inject(Router);
@@ -52,8 +52,7 @@ export class HeaderUserMenuComponent {
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.autosave.handleLogoutCleanup();
-          this.profileState.clearCache();
+          this.checklistSession.clearSessionCaches();
           this.feedback.info(this.i18n.translateUi('authLogoutSuccess'));
           void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
         },

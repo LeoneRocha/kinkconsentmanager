@@ -76,16 +76,17 @@ export class AccountApiService {
   }
 
   /**
-   * Remove o vínculo do provedor externo. Envia o refresh token atual para que apenas as demais sessões
-   * sejam revogadas pelo servidor.
+   * Remove o vínculo do provedor externo. O backend identifica a sessão atual via cookie `HttpOnly`
+   * para manter apenas a sessão corrente e revogar as demais.
    */
   unlinkExternalProvider(provider: ExternalIdentityProvider): Observable<AuthUser> {
     return this.http
       .delete<ApiServiceResponse<AuthUser>>(
         this.buildUrl(`external-logins/${EXTERNAL_PROVIDER_ROUTE[provider]}`),
         {
-          body: { refreshToken: this.authService.getRefreshToken() },
+          body: {},
           headers: this.buildLocaleHeaders(),
+          withCredentials: true,
         },
       )
       .pipe(
@@ -121,6 +122,7 @@ export class AccountApiService {
     return this.http
       .post<ApiServiceResponse<boolean>>(this.buildUrl('password'), payload, {
         headers: this.buildLocaleHeaders(),
+        withCredentials: true,
       })
       .pipe(
         map((response) => this.unwrapSuccess(response, 'account.changePassword.errorFallback')),
@@ -138,6 +140,7 @@ export class AccountApiService {
       .delete<ApiServiceResponse<boolean>>(this.buildUrl(), {
         body: payload,
         headers: this.buildLocaleHeaders(),
+        withCredentials: true,
       })
       .pipe(
         map((response) => this.unwrapSuccess(response, 'account.delete.errorFallback')),

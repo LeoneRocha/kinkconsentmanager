@@ -20,15 +20,6 @@ describe('authInterceptor (external identity)', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    localStorage.setItem(
-      AUTH_SESSION_STORAGE_KEY,
-      JSON.stringify({
-        user: MOCK_USER,
-        accessToken: 'access-token',
-        refreshToken: 'refresh-token',
-        expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
-      }),
-    );
 
     TestBed.configureTestingModule({
       providers: [
@@ -41,6 +32,17 @@ describe('authInterceptor (external identity)', () => {
     http = TestBed.inject(HttpClient);
     httpMock = TestBed.inject(HttpTestingController);
     authService = TestBed.inject(AuthService);
+
+    authService.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+    httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        user: MOCK_USER,
+        accessToken: 'access-token',
+        expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
+      },
+    });
   });
 
   afterEach(() => {

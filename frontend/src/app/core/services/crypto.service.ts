@@ -1,17 +1,24 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import { StorageTarget } from '../storage';
+import { CRYPTO_KEY_STORE_TOKEN } from './crypto-key-store.service';
+import { StorageService } from './storage.service';
 
 export const SESSION_CRYPTO_KEY_STORAGE = 'kcm_session_crypto_key_v1';
+
+const LEGACY_KEY_STORAGE_TARGET: StorageTarget = 'session';
 
 const AES_GCM_ALGORITHM = 'AES-GCM';
 const AES_KEY_LENGTH = 256;
 const AES_GCM_IV_LENGTH = 12;
 
 /**
- * Client-side Web Crypto AES-GCM (256-bit) encryption service with per-session
- * keys persisted in browser sessionStorage.
+ * Client-side Web Crypto AES-GCM (256-bit) encryption service using non-extractable
+ * `CryptoKey` instances persisted in IndexedDB.
  */
 @Injectable({ providedIn: 'root' })
 export class CryptoService {
+  private readonly keyStore = inject(CRYPTO_KEY_STORE_TOKEN);
+  private readonly storage = inject(StorageService);
   private sessionKeyPromise: Promise<CryptoKey> | null = null;
 
   /**
@@ -23,18 +30,18 @@ export class CryptoService {
   }
 
   /**
-   * Generates an extractable 256-bit AES-GCM CryptoKey.
+   * Generates a non-extractable 256-bit AES-GCM CryptoKey (`extractable: false`).
    */
   async generateKey(): Promise<CryptoKey> {
     const subtle = this.requireSubtle();
-    return subtle.generateKey({ name: AES_GCM_ALGORITHM, length: AES_KEY_LENGTH }, true, [
+    return subtle.generateKey({ name: AES_GCM_ALGORITHM, length: AES_KEY_LENGTH }, false, [
       'encrypt',
       'decrypt',
     ]);
   }
 
   /**
-   * Exports a CryptoKey as a raw Base64-encoded string.
+   * Exports an extractable CryptoKey as a raw Base64-encoded string.
    */
   async exportKey(key: CryptoKey): Promise<string> {
     const subtle = this.requireSubtle();
@@ -43,7 +50,7 @@ export class CryptoService {
   }
 
   /**
-   * Imports a raw Base64-encoded AES-GCM 256-bit key.
+   * Imports a raw Base64-encoded AES-GCM 256-bit key as non-extractable (`extractable: false`).
    */
   async importKey(base64Key: string): Promise<CryptoKey> {
     const subtle = this.requireSubtle();
@@ -52,14 +59,13 @@ export class CryptoService {
       'raw',
       rawBytes,
       { name: AES_GCM_ALGORITHM, length: AES_KEY_LENGTH },
-      true,
+      false,
       ['encrypt', 'decrypt'],
     );
   }
 
   /**
-   * Returns the active session CryptoKey, importing an existing key from sessionStorage
-   * when available or generating and persisting a fresh key for the current session.
+   * Returns the active non-extractable CryptoKey from IndexedDB (or generates and stores a fresh one).
    */
   getOrInitializeSessionKey(): Promise<CryptoKey> {
     this.sessionKeyPromise ??= this.resolveOrCreateSessionKey().catch((error: unknown) => {
@@ -70,20 +76,54 @@ export class CryptoService {
   }
 
   /**
-   * Clears the cached session key and removes its stored copy from sessionStorage.
+   * Indica se existe uma chave legada em `sessionStorage` (`kcm_session_crypto_key_v1`).
    */
-  resetSessionKey(): void {
-    this.sessionKeyPromise = null;
-    const storage = this.getSessionStorage();
-    if (!storage) {
-      return;
+  hasLegacySessionKey(): boolean {
+    const value = this.storage.getSync<string>(
+      LEGACY_KEY_STORAGE_TARGET,
+      SESSION_CRYPTO_KEY_STORAGE,
+    );
+    return typeof value === 'string' && value.trim().length > 0;
+  }
+
+  /**
+   * Importa a chave legada em `sessionStorage` para migração transparente do rascunho;
+   * remove a entrada se estiver corrompida.
+   */
+  async importLegacySessionKey(): Promise<CryptoKey | null> {
+    if (!this.isSupported()) {
+      return null;
     }
 
     try {
-      storage.removeItem(SESSION_CRYPTO_KEY_STORAGE);
+      const persistedBase64 = this.storage.getSync<string>(
+        LEGACY_KEY_STORAGE_TARGET,
+        SESSION_CRYPTO_KEY_STORAGE,
+      );
+      if (typeof persistedBase64 !== 'string' || persistedBase64.trim().length === 0) {
+        return null;
+      }
+      return await this.importKey(persistedBase64.trim());
     } catch {
-      // Ignore storage errors in restricted browsing contexts.
+      this.clearLegacySessionKey();
+      return null;
     }
+  }
+
+  /**
+   * Remove a chave legada do `sessionStorage`.
+   */
+  clearLegacySessionKey(): void {
+    this.storage.removeSync(LEGACY_KEY_STORAGE_TARGET, SESSION_CRYPTO_KEY_STORAGE);
+  }
+
+  /**
+   * Clears the cached key and removes stored keys from IndexedDB and legacy sessionStorage.
+   */
+  async resetSessionKey(): Promise<void> {
+    this.sessionKeyPromise = null;
+    this.clearLegacySessionKey();
+    await this.keyStore.deleteKey();
   }
 
   /**
@@ -134,33 +174,13 @@ export class CryptoService {
   }
 
   private async resolveOrCreateSessionKey(): Promise<CryptoKey> {
-    const storage = this.getSessionStorage();
-    if (storage) {
-      try {
-        const persistedBase64 = storage.getItem(SESSION_CRYPTO_KEY_STORAGE);
-        if (persistedBase64 && persistedBase64.trim().length > 0) {
-          return await this.importKey(persistedBase64);
-        }
-      } catch {
-        try {
-          storage.removeItem(SESSION_CRYPTO_KEY_STORAGE);
-        } catch {
-          // Ignore cleanup errors when storage access is denied.
-        }
-      }
+    const existing = await this.keyStore.getKey();
+    if (existing) {
+      return existing;
     }
 
     const generatedKey = await this.generateKey();
-
-    if (storage) {
-      try {
-        const exported = await this.exportKey(generatedKey);
-        storage.setItem(SESSION_CRYPTO_KEY_STORAGE, exported);
-      } catch {
-        // Fallback: keep key in memory for the current session lifecycle.
-      }
-    }
-
+    await this.keyStore.saveKey(generatedKey);
     return generatedKey;
   }
 
@@ -173,17 +193,6 @@ export class CryptoService {
 
   private requireSubtle(): SubtleCrypto {
     return this.requireCrypto().subtle;
-  }
-
-  private getSessionStorage(): Storage | null {
-    try {
-      if (typeof globalThis !== 'undefined' && 'sessionStorage' in globalThis) {
-        return globalThis.sessionStorage ?? null;
-      }
-      return null;
-    } catch {
-      return null;
-    }
   }
 
   private bytesToBase64(bytes: Uint8Array): string {

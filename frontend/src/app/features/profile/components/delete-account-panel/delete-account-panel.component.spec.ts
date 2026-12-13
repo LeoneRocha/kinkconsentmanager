@@ -10,9 +10,8 @@ import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccountApiService,
   AuthService,
-  ChecklistAutosaveService,
+  ChecklistSessionService,
   UiFeedbackHostService,
-  UserProfileStateService,
 } from '../../../../core/services';
 import { DeleteAccountPanelComponent } from './delete-account-panel.component';
 
@@ -20,8 +19,7 @@ describe('DeleteAccountPanelComponent', () => {
   let accountApi: { deleteAccount: jest.Mock };
   let authService: { clearSession: jest.Mock; user: ReturnType<typeof signal<AuthUser | null>> };
   let googleClient: FakeExternalIdentityClient;
-  let checklistAutosave: { handleLogoutCleanup: jest.Mock; clearLocalOnly: jest.Mock };
-  let profileState: { clearCache: jest.Mock };
+  let checklistSession: { clearSessionCaches: jest.Mock };
   let feedback: { success: jest.Mock; error: jest.Mock };
   let router: { navigate: jest.Mock };
 
@@ -42,12 +40,8 @@ describe('DeleteAccountPanelComponent', () => {
       }),
     };
     googleClient = new FakeExternalIdentityClient('Google');
-    checklistAutosave = {
-      handleLogoutCleanup: jest.fn(),
-      clearLocalOnly: jest.fn(() => Promise.resolve()),
-    };
-    profileState = {
-      clearCache: jest.fn(),
+    checklistSession = {
+      clearSessionCaches: jest.fn(),
     };
     feedback = {
       success: jest.fn(),
@@ -63,8 +57,7 @@ describe('DeleteAccountPanelComponent', () => {
         provideTranslateService({ lang: 'en-US', fallbackLang: 'en-US' }),
         { provide: AccountApiService, useValue: accountApi },
         { provide: AuthService, useValue: authService },
-        { provide: ChecklistAutosaveService, useValue: checklistAutosave },
-        { provide: UserProfileStateService, useValue: profileState },
+        { provide: ChecklistSessionService, useValue: checklistSession },
         { provide: UiFeedbackHostService, useValue: feedback },
         { provide: Router, useValue: router },
         { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: googleClient, multi: true },
@@ -187,9 +180,7 @@ describe('DeleteAccountPanelComponent', () => {
       currentPassword: 'Str0ng!Password1',
       confirmation: 'DELETE',
     });
-    expect(checklistAutosave.handleLogoutCleanup).toHaveBeenCalled();
-    expect(profileState.clearCache).toHaveBeenCalled();
-    expect(checklistAutosave.clearLocalOnly).toHaveBeenCalled();
+    expect(checklistSession.clearSessionCaches).toHaveBeenCalledTimes(1);
     expect(authService.clearSession).toHaveBeenCalled();
     expect(feedback.success).toHaveBeenCalledWith('Account deleted.');
     expect(router.navigate).toHaveBeenCalledWith([...APP_ROUTE_COMMANDS.landing], {

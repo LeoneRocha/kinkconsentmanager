@@ -1,9 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { AUTH_SESSION_STORAGE_KEY } from '../../../../core/services';
+import { AuthService } from '../../../../core/services';
 import { HeaderUtilitiesComponent } from './header-utilities.component';
 
 describe('HeaderUtilitiesComponent', () => {
@@ -74,9 +74,13 @@ describe('HeaderUtilitiesComponent', () => {
   });
 
   it('should coordinate mutually exclusive popovers and close on Escape or outside click', async () => {
-    localStorage.setItem(
-      AUTH_SESSION_STORAGE_KEY,
-      JSON.stringify({
+    const authService = TestBed.inject(AuthService);
+    const httpTesting = TestBed.inject(HttpTestingController);
+    authService.login({ loginOrEmail: 'ana', password: 'Strong@123' }).subscribe();
+    httpTesting.expectOne('/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
         user: {
           id: 9,
           login: 'ana',
@@ -84,10 +88,9 @@ describe('HeaderUtilitiesComponent', () => {
           createdAt: '2026-11-26T00:00:00Z',
         },
         accessToken: 'token',
-        refreshToken: 'refresh',
         expiresAtUtc: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      }),
-    );
+      },
+    });
 
     const fixture = TestBed.createComponent(HeaderUtilitiesComponent);
     fixture.detectChanges();

@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
@@ -7,7 +7,7 @@ import { of, throwError } from 'rxjs';
 import { UserProfileDto } from '../../../../core/models';
 import {
   API_BASE_URL,
-  AUTH_SESSION_STORAGE_KEY,
+  AuthService,
   ProfileApiService,
   UiFeedbackHostService,
   USER_PROFILE_ENCRYPTED_CACHE_KEY,
@@ -34,9 +34,13 @@ const MOCK_PROFILE: UserProfileDto = {
 };
 
 function seedAuthenticatedSession(): void {
-  localStorage.setItem(
-    AUTH_SESSION_STORAGE_KEY,
-    JSON.stringify({
+  const authService = TestBed.inject(AuthService);
+  const httpMock = TestBed.inject(HttpTestingController);
+  authService.login({ loginOrEmail: 'nick.login', password: 'Strong@123' }).subscribe();
+  httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+    isSuccess: true,
+    statusCode: 200,
+    data: {
       user: {
         id: 10,
         login: 'nick.login',
@@ -44,10 +48,9 @@ function seedAuthenticatedSession(): void {
         createdAt: '2026-01-01T00:00:00Z',
       },
       accessToken: 'jwt-token',
-      refreshToken: 'refresh-token',
       expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
-    }),
-  );
+    },
+  });
 }
 
 describe('ProfilePageComponent', () => {
@@ -56,7 +59,6 @@ describe('ProfilePageComponent', () => {
   beforeEach(async () => {
     localStorage.clear();
     sessionStorage.clear();
-    seedAuthenticatedSession();
 
     profileApi = {
       getProfile: jest.fn(() => of(null)),
@@ -87,6 +89,8 @@ describe('ProfilePageComponent', () => {
         },
       ],
     }).compileComponents();
+
+    seedAuthenticatedSession();
 
     TestBed.inject(TranslateService).setTranslation('en-US', {
       profile: {

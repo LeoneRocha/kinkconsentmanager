@@ -41,15 +41,35 @@ export class ChecklistLocalAutosaveService {
   private readonly enabledSignal = signal<boolean>(this.readInitialEnabled());
   private readonly encryptedSignal = signal<boolean>(this.crypto.isSupported());
   private hasAttemptedRestore = false;
+  private legacyMigrationPromise: Promise<boolean> | null = null;
 
   readonly isEnabled = this.enabledSignal.asReadonly();
   readonly isEncrypted = this.encryptedSignal.asReadonly();
 
   /**
-   * Inicializa a chave criptográfica de sessão no `sessionStorage` em segundo plano.
+   * Inicializa a chave criptográfica não extraível em IndexedDB e executa migração transparente
+   * caso exista uma chave legada em `sessionStorage`.
    */
   initializeSessionKey(): void {
-    void this.crypto.getOrInitializeSessionKey().catch(() => undefined);
+    void this.migrateLegacyDraftIfNeeded()
+      .then(() => this.crypto.getOrInitializeSessionKey())
+      .catch(() => undefined);
+  }
+
+  /**
+   * Migra de forma transparente o rascunho cifrado com a chave legada (`sessionStorage`)
+   * para a nova chave não extraível armazenada em IndexedDB e remove a chave antiga.
+   */
+  migrateLegacyDraftIfNeeded(): Promise<boolean> {
+    if (!this.crypto.hasLegacySessionKey()) {
+      return Promise.resolve(false);
+    }
+
+    this.legacyMigrationPromise ??= this.executeLegacyMigration().finally(() => {
+      this.legacyMigrationPromise = null;
+    });
+
+    return this.legacyMigrationPromise;
   }
 
   /**
@@ -84,11 +104,15 @@ export class ChecklistLocalAutosaveService {
 
   /**
    * Descriptografa e retorna o rascunho armazenado no `localStorage`, quando legível.
+   * Executa migração transparente da chave legada de `sessionStorage`, se presente.
    */
   async readEncryptedDraft(): Promise<ChecklistEncryptedAutosavePayload | null> {
     if (!this.hasStoredDraft()) {
+      this.crypto.clearLegacySessionKey();
       return null;
     }
+
+    await this.migrateLegacyDraftIfNeeded();
 
     return this.storageRepository.getEncrypted<ChecklistEncryptedAutosavePayload>(
       CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
@@ -163,6 +187,61 @@ export class ChecklistLocalAutosaveService {
    */
   resetRestoreAttempt(): void {
     this.hasAttemptedRestore = false;
+  }
+
+  private async executeLegacyMigration(): Promise<boolean> {
+    const legacyKey = await this.crypto.importLegacySessionKey();
+    if (!legacyKey) {
+      this.crypto.clearLegacySessionKey();
+      return false;
+    }
+
+    if (!this.hasStoredDraft()) {
+      this.crypto.clearLegacySessionKey();
+      return false;
+    }
+
+    try {
+      const envelope = this.storageRepository.get<unknown>(
+        CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
+        'local',
+      );
+      if (!this.isEncryptedEnvelopeRecord(envelope)) {
+        this.crypto.clearLegacySessionKey();
+        return false;
+      }
+
+      const decryptedJson = await this.crypto.decrypt(envelope.payload, legacyKey);
+      const parsed = JSON.parse(decryptedJson) as ChecklistEncryptedAutosavePayload;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        this.crypto.clearLegacySessionKey();
+        return false;
+      }
+
+      const reEncrypted = await this.storageRepository.setEncrypted(
+        CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
+        parsed,
+        undefined,
+        'local',
+      );
+      this.crypto.clearLegacySessionKey();
+      return reEncrypted;
+    } catch {
+      this.crypto.clearLegacySessionKey();
+      return false;
+    }
+  }
+
+  private isEncryptedEnvelopeRecord(value: unknown): value is { readonly payload: string } {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      return false;
+    }
+    const record = value as Record<string, unknown>;
+    return (
+      record['__kcmEncryptedEnvelope'] === true &&
+      typeof record['payload'] === 'string' &&
+      record['payload'].length > 0
+    );
   }
 
   private readInitialEnabled(): boolean {

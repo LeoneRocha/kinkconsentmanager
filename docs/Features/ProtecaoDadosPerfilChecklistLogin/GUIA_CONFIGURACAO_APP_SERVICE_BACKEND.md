@@ -98,3 +98,19 @@ Em **Environment variables -> App settings -> Advanced edit**, apenas estas duas
    - `KcmCrypto__Kek__CurrentVersion = 2`.
 3. **Leitura retrocompatível automática:** `IdentifierHasher` e `EnvelopePayloadCipher` continuam lendo registros gravados com `Keys__1` enquanto novas gravações usam `Keys__2`.
 4. **Só remova `Keys__1`** após re-cifrar ou confirmar que nenhum registro ativo depende mais da versão anterior.
+
+---
+
+## 6. Cookie `HttpOnly` de Refresh Token (`AuthCookie`) e CORS (Onda 8)
+
+A partir da **Onda 8**, o refresh token é trafegado em cookie `HttpOnly` (`kcm_refresh_token`) e a API exige CORS explícito com `AllowCredentials` (`Cors__AllowedOrigins__0`, sem curingas `*`). Os padrões em `appsettings.json` já atendem ao cenário *same-site* (`kinkconsentmanager.com` + `api.kinkconsentmanager.com`):
+
+| Variável | Status | Padrão no `appsettings.json` | Descrição |
+| :--- | :---: | :---: | :--- |
+| `Cors__AllowedOrigins__0` | **Obrigatória** | `http://localhost:4200` | Origem exata do frontend (ex.: `https://kinkconsentmanager.com`) para liberar `Access-Control-Allow-Credentials: true`. |
+| `AuthCookie__CookieName` | Opcional | `kcm_refresh_token` | Nome do cookie `HttpOnly` emitido por `/api/v1/auth/*`. |
+| `AuthCookie__Path` | Opcional | `/api/v1` | Escopo de caminho do cookie. |
+| `AuthCookie__Domain` | Opcional | `null` | Domínio explícito apenas se API e SPA precisarem compartilhar o cookie explicitamente. |
+| `AuthCookie__SameSite` | Opcional | `Strict` | Use `Strict` quando SPA e API estiverem no mesmo site; use `None` (com `Secure=true`) somente em desenvolvimento/homologação cross-site. |
+| `AuthCookie__Secure` | Opcional | `true` | Mantém envio restrito a HTTPS. |
+| `AuthCookie__ExposeRefreshTokenInBody` | Opcional | `false` | Mantém `refreshToken` vazio no JSON de resposta (apenas cookie `HttpOnly`). |

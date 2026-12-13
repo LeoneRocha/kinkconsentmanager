@@ -5,9 +5,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { UserProfileDto } from '../models';
 import {
-  AUTH_SESSION_STORAGE_KEY,
   AuthService,
+  CRYPTO_KEY_STORE_TOKEN,
   CryptoService,
+  ICryptoKeyStore,
   USER_PROFILE_ENCRYPTED_CACHE_KEY,
   UserProfileStateService,
 } from './index';
@@ -32,16 +33,34 @@ const MOCK_PROFILE: UserProfileDto = {
 };
 
 describe('UserProfileStateService', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    sessionStorage.clear();
+  let persistedStoreKey: CryptoKey | null;
+  let sharedKeyStoreMock: ICryptoKeyStore;
+
+  const configureModule = (): void => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
+        { provide: CRYPTO_KEY_STORE_TOKEN, useValue: sharedKeyStoreMock },
       ],
     });
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    persistedStoreKey = null;
+    sharedKeyStoreMock = {
+      getKey: jest.fn(async () => persistedStoreKey),
+      saveKey: jest.fn(async (key: CryptoKey) => {
+        persistedStoreKey = key;
+      }),
+      deleteKey: jest.fn(async () => {
+        persistedStoreKey = null;
+      }),
+    };
+    configureModule();
   });
 
   afterEach(() => {
@@ -51,9 +70,13 @@ describe('UserProfileStateService', () => {
   });
 
   function seedAuthenticatedSession(userId = 1, login = 'senhorleo'): void {
-    localStorage.setItem(
-      AUTH_SESSION_STORAGE_KEY,
-      JSON.stringify({
+    const authService = TestBed.inject(AuthService);
+    const http = TestBed.inject(HttpTestingController);
+    authService.login({ loginOrEmail: login, password: 'Strong@123' }).subscribe();
+    http.expectOne('/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
         user: {
           id: userId,
           login,
@@ -61,10 +84,9 @@ describe('UserProfileStateService', () => {
           createdAt: '2026-01-01T00:00:00Z',
         },
         accessToken: 'token',
-        refreshToken: 'refresh',
         expiresAtUtc: new Date(Date.now() + 60_000).toISOString(),
-      }),
-    );
+      },
+    });
   }
 
   // Cenário: Sessão autenticada sem perfil salvo (404).
@@ -127,13 +149,8 @@ describe('UserProfileStateService', () => {
 
     // Nova instância na mesma sessão descriptografa o cache local sem disparar GET /api/v1/profile.
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
-      ],
-    });
+    configureModule();
+    seedAuthenticatedSession(1, 'senhorleo');
 
     const freshService = TestBed.inject(UserProfileStateService);
     const freshHttp = TestBed.inject(HttpTestingController);
@@ -155,16 +172,11 @@ describe('UserProfileStateService', () => {
     expect(localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY)).not.toBeNull();
 
     // Troca a chave de sessão para simular cache ilegível após nova sessão de navegador.
-    TestBed.inject(CryptoService).resetSessionKey();
+    await TestBed.inject(CryptoService).resetSessionKey();
 
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
-        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
-      ],
-    });
+    configureModule();
+    seedAuthenticatedSession(1, 'user1');
 
     const recoveredService = TestBed.inject(UserProfileStateService);
     const http = TestBed.inject(HttpTestingController);

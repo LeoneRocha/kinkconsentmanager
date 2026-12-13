@@ -6,7 +6,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { AuthUser, CloudChecklistDto } from '../models';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
-import { AUTH_SESSION_STORAGE_KEY, AuthService } from './auth.service';
+import { AuthService } from './auth.service';
 import { API_BASE_URL } from './base-data.service';
 import { ChecklistStateService } from './checklist-state.service';
 import {
@@ -17,6 +17,7 @@ import {
   DEFAULT_AUTOSAVE_INTERVAL_MS,
   DEFAULT_ONLINE_DEBOUNCE_MS,
 } from './checklist-autosave.service';
+import { CRYPTO_KEY_STORE_TOKEN, ICryptoKeyStore } from './crypto-key-store.service';
 import { CryptoService, SESSION_CRYPTO_KEY_STORAGE } from './crypto.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
 
@@ -37,16 +38,18 @@ const MOCK_AUTH_USER: AuthUser = {
   lastLoginAt: null,
 };
 
-function seedAuthenticatedSession(): void {
-  localStorage.setItem(
-    AUTH_SESSION_STORAGE_KEY,
-    JSON.stringify({
+function authenticateInMemory(httpMock: HttpTestingController): void {
+  const authService = TestBed.inject(AuthService);
+  authService.login({ loginOrEmail: MOCK_AUTH_USER.login, password: 'Strong@123' }).subscribe();
+  httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+    isSuccess: true,
+    statusCode: 200,
+    data: {
       user: MOCK_AUTH_USER,
       accessToken: 'jwt-online-token',
-      refreshToken: 'refresh-online-token',
       expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
-    }),
-  );
+    },
+  });
 }
 
 describe('ChecklistAutosaveService', () => {
@@ -55,6 +58,8 @@ describe('ChecklistAutosaveService', () => {
   let cryptoService: CryptoService;
   let httpMock: HttpTestingController;
   let feedbackHost: UiFeedbackHostService;
+  let persistedStoreKey: CryptoKey | null;
+  let sharedKeyStoreMock: ICryptoKeyStore;
 
   const configureAutosaveModule = (): void => {
     TestBed.configureTestingModule({
@@ -64,6 +69,7 @@ describe('ChecklistAutosaveService', () => {
         provideHttpClientTesting(),
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
+        { provide: CRYPTO_KEY_STORE_TOKEN, useValue: sharedKeyStoreMock },
       ],
     });
 
@@ -89,12 +95,22 @@ describe('ChecklistAutosaveService', () => {
     jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
     localStorage.clear();
     sessionStorage.clear();
+    persistedStoreKey = null;
+    sharedKeyStoreMock = {
+      getKey: jest.fn(async () => persistedStoreKey),
+      saveKey: jest.fn(async (key: CryptoKey) => {
+        persistedStoreKey = key;
+      }),
+      deleteKey: jest.fn(async () => {
+        persistedStoreKey = null;
+      }),
+    };
     configureAutosaveModule();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     service.stop();
-    cryptoService.resetSessionKey();
+    await cryptoService.resetSessionKey();
     httpMock.verify();
     TestBed.resetTestingModule();
     localStorage.clear();
@@ -103,18 +119,19 @@ describe('ChecklistAutosaveService', () => {
     jest.restoreAllMocks();
   });
 
-  // Cenário: Autosave periódico a cada 1 minuto (60.000 ms) com chave de sessão persistida e payload cifrado.
-  // Objetivo: Garantir salvamento em JSON criptografado apenas quando há alterações e pular ticks ociosos.
+  // Cenário: Autosave periódico a cada 1 minuto (60.000 ms) com chave não extraível e payload cifrado.
+  // Objetivo: Garantir salvamento em JSON criptografado apenas quando há alterações, sem gravar chave em sessionStorage.
   it('should save encrypted full JSON every 1 minute when dirty and skip idle ticks', async () => {
     const repo = TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
     const setEncryptedSpy = jest.spyOn(repo, 'setEncrypted');
 
     service.start();
-    await cryptoService.getOrInitializeSessionKey();
+    const activeKey = await cryptoService.getOrInitializeSessionKey();
 
     expect(service.isRunning()).toBe(true);
     expect(service.isEncrypted()).toBe(true);
-    expect(sessionStorage.getItem(SESSION_CRYPTO_KEY_STORAGE)).toBeTruthy();
+    expect(activeKey.extractable).toBe(false);
+    expect(sessionStorage.getItem(SESSION_CRYPTO_KEY_STORAGE)).toBeNull();
 
     // Primeiro tick sem respostas -> não grava
     await jest.advanceTimersByTimeAsync(DEFAULT_AUTOSAVE_INTERVAL_MS);
@@ -262,9 +279,7 @@ describe('ChecklistAutosaveService', () => {
   // Cenário: Usuário autenticado preenche respostas com debounce on-line (2,5s) sem gravar em localStorage.
   // Objetivo: Confirmar persistência via PUT /api/v1/checklists/current, ausência de gravação local e exclusão via DELETE.
   it('should save online with debounce when authenticated, skip localStorage, and delete on clearAutosave()', async () => {
-    TestBed.resetTestingModule();
-    seedAuthenticatedSession();
-    configureAutosaveModule();
+    authenticateInMemory(httpMock);
 
     expect(service.persistenceMode()).toBe('online');
     expect(service.isOnlineMode()).toBe(true);
@@ -331,9 +346,7 @@ describe('ChecklistAutosaveService', () => {
   // Cenário: Usuário logado desliga o switch on-line e usa o botão Salvar manualmente, além de tratar erro de rede.
   // Objetivo: Garantir que switch desligado bloqueie autosave automático mas mantenha saveNow() funcional.
   it('should respect disabled online toggle for auto-save while keeping manual saveNow() and capturing network errors', async () => {
-    TestBed.resetTestingModule();
-    seedAuthenticatedSession();
-    configureAutosaveModule();
+    authenticateInMemory(httpMock);
 
     service.setEnabled(false);
     expect(service.isEnabled()).toBe(false);
@@ -462,10 +475,15 @@ describe('ChecklistAutosaveService', () => {
     expect(await conflictSavePromise).toBe(true);
     expect(service.remoteVersion()).toBe(3);
 
-    // 4. Logout limpa respostas da memória e versão remota
+    // 4. Logout limpa respostas da memória, versão remota, rascunhos, chave e sessionStorage
+    sessionStorage.setItem('temp_session_entry', 'sensitive');
+    const resetKeySpy = jest.spyOn(cryptoService, 'resetSessionKey');
     service.handleLogoutCleanup();
     expect(checklistState.answers()).toEqual({});
     expect(service.remoteVersion()).toBeNull();
     expect(service.lastAutosavedAt()).toBeNull();
+    expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
+    expect(sessionStorage.getItem('temp_session_entry')).toBeNull();
+    expect(resetKeySpy).toHaveBeenCalled();
   });
 });

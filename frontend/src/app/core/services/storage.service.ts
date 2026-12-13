@@ -1,55 +1,43 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, Injector } from '@angular/core';
+import {
+  IndexedDbAdapter,
+  isEncryptedEnvelope,
+  isExpiredTimestamp,
+  isSyncStorageAdapter,
+  IStorageAdapter,
+  ISyncStorageAdapter,
+  LocalStorageAdapter,
+  MemoryStorageAdapter,
+  SessionStorageAdapter,
+  STORAGE_ADAPTERS,
+  StorageEncryptedEnvelope,
+  StorageOptions,
+  StorageTarget,
+} from '../storage';
 import { CryptoService } from './crypto.service';
 
+export type { StorageOptions } from '../storage';
 export type StorageScope = 'local' | 'session';
 
-export interface StorageOptions {
-  readonly expiresInMs?: number;
-}
-
-interface StorageTtlEnvelope<T> {
-  readonly __kcmStorageEnvelope: true;
-  readonly value: T;
-  readonly expiresAt: number;
-}
-
-interface StorageEncryptedEnvelope {
-  readonly __kcmEncryptedEnvelope: true;
-  readonly v: 1;
-  readonly alg: 'AES-GCM';
-  readonly payload: string;
-  readonly expiresAt?: number;
-}
-
-function isTtlEnvelope(value: unknown): value is StorageTtlEnvelope<unknown> {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value) &&
-    (value as Record<string, unknown>)['__kcmStorageEnvelope'] === true
-  );
-}
-
-function isEncryptedEnvelope(value: unknown): value is StorageEncryptedEnvelope {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return false;
-  }
-  const record = value as Record<string, unknown>;
-  return (
-    record['__kcmEncryptedEnvelope'] === true &&
-    record['v'] === 1 &&
-    record['alg'] === 'AES-GCM' &&
-    typeof record['payload'] === 'string'
-  );
-}
-
 /**
- * Unified, fault-tolerant browser storage service supporting localStorage, sessionStorage,
- * typed convenience accessors, AES-GCM encrypted storage, and optional TTL expiration envelopes.
+ * Orquestrador / Facade pura de persistência no navegador.
+ * Apenas resolve o adapter adequado em `STORAGE_ADAPTERS` e delega diretamente os métodos
+ * CRUD da interface (`IStorageAdapter` / `ISyncStorageAdapter`), mantendo zero lógica de
+ * implementação concreta ou acesso direto às APIs nativas do navegador.
  */
 @Injectable({ providedIn: 'root' })
 export class StorageService {
-  private readonly crypto = inject(CryptoService);
+  private readonly injector = inject(Injector);
+  private readonly fallbackMemoryAdapter = inject(MemoryStorageAdapter);
+  private readonly defaultAdapters: readonly IStorageAdapter[] = [
+    inject(LocalStorageAdapter),
+    inject(SessionStorageAdapter),
+    inject(IndexedDbAdapter),
+    this.fallbackMemoryAdapter,
+  ];
+  private readonly injectedAdapters = inject(STORAGE_ADAPTERS, { optional: true }) ?? [];
+  private readonly adapters = new Map<StorageTarget, IStorageAdapter>();
+
   readonly convenience = {
     local: {
       setString: (key: string, value: string, options?: StorageOptions): boolean =>
@@ -87,146 +75,209 @@ export class StorageService {
     },
   };
 
-  setLocal<T>(key: string, value: T, options?: StorageOptions): boolean {
-    return this.writeToStorage('localStorage', key, value, options);
-  }
+  constructor() {
+    for (const adapter of this.defaultAdapters) {
+      this.adapters.set(adapter.target, adapter);
+    }
 
-  getLocal<T>(key: string): T | null {
-    return this.readFromStorage<T>('localStorage', key, true);
-  }
-
-  getLocalJson<T>(key: string): T | null {
-    return this.readFromStorage<T>('localStorage', key, false);
-  }
-
-  removeLocal(key: string): void {
-    this.removeFromStorage('localStorage', key);
-  }
-
-  clearLocal(): void {
-    this.clearStorage('localStorage');
-  }
-
-  getLocalStorageKeys(): string[] {
-    return this.listStorageKeys('localStorage');
-  }
-
-  getLocalStorageSize(): number {
-    return this.measureStorageSize('localStorage');
-  }
-
-  cleanupExpiredLocal(): number {
-    return this.cleanupExpired('localStorage');
-  }
-
-  setSession<T>(key: string, value: T, options?: StorageOptions): boolean {
-    return this.writeToStorage('sessionStorage', key, value, options);
-  }
-
-  getSession<T>(key: string): T | null {
-    return this.readFromStorage<T>('sessionStorage', key);
-  }
-
-  removeSession(key: string): void {
-    this.removeFromStorage('sessionStorage', key);
-  }
-
-  clearSession(): void {
-    this.clearStorage('sessionStorage');
-  }
-
-  getSessionStorageKeys(): string[] {
-    return this.listStorageKeys('sessionStorage');
-  }
-
-  getSessionStorageSize(): number {
-    return this.measureStorageSize('sessionStorage');
-  }
-
-  cleanupExpiredSession(): number {
-    return this.cleanupExpired('sessionStorage');
-  }
-
-  /**
-   * Encrypts `value` as JSON using the active AES-GCM session key and stores it in localStorage.
-   */
-  setLocalEncrypted<T>(key: string, value: T, options?: StorageOptions): Promise<boolean> {
-    return this.writeEncryptedToStorage('localStorage', key, value, options);
-  }
-
-  /**
-   * Reads and decrypts an AES-GCM encrypted entry from localStorage using the active session key.
-   */
-  getLocalEncrypted<T>(key: string): Promise<T | null> {
-    return this.readEncryptedFromStorage<T>('localStorage', key);
-  }
-
-  /**
-   * Encrypts `value` as JSON using the active AES-GCM session key and stores it in sessionStorage.
-   */
-  setSessionEncrypted<T>(key: string, value: T, options?: StorageOptions): Promise<boolean> {
-    return this.writeEncryptedToStorage('sessionStorage', key, value, options);
-  }
-
-  /**
-   * Reads and decrypts an AES-GCM encrypted entry from sessionStorage using the active session key.
-   */
-  getSessionEncrypted<T>(key: string): Promise<T | null> {
-    return this.readEncryptedFromStorage<T>('sessionStorage', key);
-  }
-
-  private getStorage(area: 'localStorage' | 'sessionStorage'): Storage | null {
-    try {
-      if (typeof globalThis !== 'undefined' && area in globalThis) {
-        return globalThis[area] ?? null;
-      }
-      return null;
-    } catch {
-      return null;
+    // Adapters injetados via STORAGE_ADAPTERS sobrescrevem ou ampliam os alvos padrão (Open/Closed).
+    for (const adapter of this.injectedAdapters) {
+      this.adapters.set(adapter.target, adapter);
     }
   }
 
-  private writeToStorage<T>(
-    area: 'localStorage' | 'sessionStorage',
+  private get crypto(): CryptoService {
+    return this.injector.get(CryptoService);
+  }
+
+  hasAdapter(target: StorageTarget): boolean {
+    return this.adapters.has(target);
+  }
+
+  getAdapter(target: StorageTarget): IStorageAdapter {
+    const adapter = this.adapters.get(target);
+    if (adapter?.isAvailable()) {
+      return adapter;
+    }
+
+    const memoryAdapter = this.adapters.get('memory');
+    return memoryAdapter?.isAvailable() ? memoryAdapter : this.fallbackMemoryAdapter;
+  }
+
+  getAsync<T>(target: StorageTarget, key: string): Promise<T | null> {
+    return this.getAdapter(target).getAsync<T>(key);
+  }
+
+  setAsync<T>(
+    target: StorageTarget,
     key: string,
     value: T,
     options?: StorageOptions,
-  ): boolean {
-    const storage = this.getStorage(area);
-    if (!storage || !key) {
-      return false;
-    }
-
-    try {
-      const payload: unknown =
-        options?.expiresInMs !== undefined && Number.isFinite(options.expiresInMs)
-          ? ({
-              __kcmStorageEnvelope: true,
-              value,
-              expiresAt: Date.now() + Math.max(0, options.expiresInMs),
-            } satisfies StorageTtlEnvelope<T>)
-          : value;
-
-      const serialized = JSON.stringify(payload);
-      if (typeof serialized !== 'string') {
-        return false;
-      }
-
-      storage.setItem(key, serialized);
-      return true;
-    } catch {
-      return false;
-    }
+  ): Promise<void> {
+    return this.getAdapter(target).setAsync(key, value, options);
   }
 
-  private async writeEncryptedToStorage<T>(
-    area: 'localStorage' | 'sessionStorage',
+  hasAsync(target: StorageTarget, key: string): Promise<boolean> {
+    return this.getAdapter(target).hasAsync(key);
+  }
+
+  removeAsync(target: StorageTarget, key: string): Promise<void> {
+    return this.getAdapter(target).removeAsync(key);
+  }
+
+  clearAsync(target: StorageTarget, prefix?: string): Promise<void> {
+    return this.getAdapter(target).clearAsync(prefix);
+  }
+
+  keysAsync(target: StorageTarget, prefix?: string): Promise<string[]> {
+    return this.getAdapter(target).keysAsync(prefix);
+  }
+
+  getSizeBytesAsync(target: StorageTarget): Promise<number> {
+    return this.getAdapter(target).getSizeBytesAsync();
+  }
+
+  cleanupExpiredAsync(target: StorageTarget): Promise<number> {
+    return this.getAdapter(target).cleanupExpiredAsync();
+  }
+
+  getSync<T>(target: StorageTarget, key: string): T | null {
+    return this.resolveSyncAdapterWithFallback(target).getSync<T>(key);
+  }
+
+  getJsonSync<T>(target: StorageTarget, key: string): T | null {
+    return this.resolveSyncAdapterWithFallback(target).getJsonSync<T>(key);
+  }
+
+  setSync<T>(target: StorageTarget, key: string, value: T, options?: StorageOptions): boolean {
+    return this.resolveSyncAdapterWithFallback(target).setSync(key, value, options);
+  }
+
+  hasSync(target: StorageTarget, key: string): boolean {
+    return this.resolveSyncAdapterWithFallback(target).hasSync(key);
+  }
+
+  removeSync(target: StorageTarget, key: string): boolean {
+    return this.resolveSyncAdapterWithFallback(target).removeSync(key);
+  }
+
+  clearSync(target: StorageTarget, prefix?: string): boolean {
+    return this.resolveSyncAdapterWithFallback(target).clearSync(prefix);
+  }
+
+  keysSync(target: StorageTarget, prefix?: string): string[] {
+    return this.resolveSyncAdapterWithFallback(target).keysSync(prefix);
+  }
+
+  getSizeBytesSync(target: StorageTarget): number {
+    return this.resolveSyncAdapterWithFallback(target).getSizeBytesSync();
+  }
+
+  cleanupExpiredSync(target: StorageTarget): number {
+    return this.resolveSyncAdapterWithFallback(target).cleanupExpiredSync();
+  }
+
+  setLocal<T>(key: string, value: T, options?: StorageOptions): boolean {
+    return this.getExactAvailableSyncAdapter('local')?.setSync(key, value, options) ?? false;
+  }
+
+  getLocal<T>(key: string): T | null {
+    return this.getExactAvailableSyncAdapter('local')?.getSync<T>(key) ?? null;
+  }
+
+  getLocalJson<T>(key: string): T | null {
+    return this.getExactAvailableSyncAdapter('local')?.getJsonSync<T>(key) ?? null;
+  }
+
+  removeLocal(key: string): void {
+    this.getExactAvailableSyncAdapter('local')?.removeSync(key);
+  }
+
+  clearLocal(): void {
+    this.getExactAvailableSyncAdapter('local')?.clearSync();
+  }
+
+  getLocalStorageKeys(): string[] {
+    return this.getExactAvailableSyncAdapter('local')?.keysSync() ?? [];
+  }
+
+  getLocalStorageSize(): number {
+    return this.getExactAvailableSyncAdapter('local')?.getSizeBytesSync() ?? 0;
+  }
+
+  cleanupExpiredLocal(): number {
+    return this.getExactAvailableSyncAdapter('local')?.cleanupExpiredSync() ?? 0;
+  }
+
+  setSession<T>(key: string, value: T, options?: StorageOptions): boolean {
+    return this.getExactAvailableSyncAdapter('session')?.setSync(key, value, options) ?? false;
+  }
+
+  getSession<T>(key: string): T | null {
+    return this.getExactAvailableSyncAdapter('session')?.getSync<T>(key) ?? null;
+  }
+
+  removeSession(key: string): void {
+    this.getExactAvailableSyncAdapter('session')?.removeSync(key);
+  }
+
+  clearSession(): void {
+    this.getExactAvailableSyncAdapter('session')?.clearSync();
+  }
+
+  getSessionStorageKeys(): string[] {
+    return this.getExactAvailableSyncAdapter('session')?.keysSync() ?? [];
+  }
+
+  getSessionStorageSize(): number {
+    return this.getExactAvailableSyncAdapter('session')?.getSizeBytesSync() ?? 0;
+  }
+
+  cleanupExpiredSession(): number {
+    return this.getExactAvailableSyncAdapter('session')?.cleanupExpiredSync() ?? 0;
+  }
+
+  setLocalEncrypted<T>(key: string, value: T, options?: StorageOptions): Promise<boolean> {
+    return this.writeEncryptedToExactTarget('local', key, value, options);
+  }
+
+  getLocalEncrypted<T>(key: string): Promise<T | null> {
+    return this.readEncryptedFromExactTarget<T>('local', key);
+  }
+
+  setSessionEncrypted<T>(key: string, value: T, options?: StorageOptions): Promise<boolean> {
+    return this.writeEncryptedToExactTarget('session', key, value, options);
+  }
+
+  getSessionEncrypted<T>(key: string): Promise<T | null> {
+    return this.readEncryptedFromExactTarget<T>('session', key);
+  }
+
+  private getExactAvailableSyncAdapter(target: StorageScope): ISyncStorageAdapter | null {
+    const adapter = this.adapters.get(target);
+    return adapter && isSyncStorageAdapter(adapter) && adapter.isAvailable() ? adapter : null;
+  }
+
+  private resolveSyncAdapterWithFallback(target: StorageTarget): ISyncStorageAdapter {
+    const adapter = this.adapters.get(target);
+    if (adapter && isSyncStorageAdapter(adapter) && adapter.isAvailable()) {
+      return adapter;
+    }
+
+    const memoryAdapter = this.adapters.get('memory');
+    return memoryAdapter && isSyncStorageAdapter(memoryAdapter) && memoryAdapter.isAvailable()
+      ? memoryAdapter
+      : this.fallbackMemoryAdapter;
+  }
+
+  private async writeEncryptedToExactTarget<T>(
+    target: StorageScope,
     key: string,
     value: T,
     options?: StorageOptions,
   ): Promise<boolean> {
-    const storage = this.getStorage(area);
-    if (!storage || !key || !this.crypto.isSupported()) {
+    const adapter = this.getExactAvailableSyncAdapter(target);
+    if (!adapter || !key || !this.crypto.isSupported()) {
       return false;
     }
 
@@ -247,35 +298,29 @@ export class StorageService {
         ...(hasExpiry ? { expiresAt: Date.now() + Math.max(0, options.expiresInMs!) } : {}),
       };
 
-      storage.setItem(key, JSON.stringify(envelope));
-      return true;
+      return adapter.setSync(key, envelope);
     } catch {
       return false;
     }
   }
 
-  private async readEncryptedFromStorage<T>(
-    area: 'localStorage' | 'sessionStorage',
+  private async readEncryptedFromExactTarget<T>(
+    target: StorageScope,
     key: string,
   ): Promise<T | null> {
-    const storage = this.getStorage(area);
-    if (!storage || !key || !this.crypto.isSupported()) {
+    const adapter = this.getExactAvailableSyncAdapter(target);
+    if (!adapter || !key || !this.crypto.isSupported()) {
       return null;
     }
 
     try {
-      const raw = storage.getItem(key);
-      if (raw === null) {
-        return null;
-      }
-
-      const parsed: unknown = JSON.parse(raw);
+      const parsed = adapter.getSync<unknown>(key);
       if (!isEncryptedEnvelope(parsed)) {
         return null;
       }
 
-      if (typeof parsed.expiresAt === 'number' && Date.now() > parsed.expiresAt) {
-        storage.removeItem(key);
+      if (isExpiredTimestamp(parsed.expiresAt)) {
+        adapter.removeSync(key);
         return null;
       }
 
@@ -284,139 +329,5 @@ export class StorageService {
     } catch {
       return null;
     }
-  }
-
-  private readFromStorage<T>(
-    area: 'localStorage' | 'sessionStorage',
-    key: string,
-    fallbackToRaw = true,
-  ): T | null {
-    const storage = this.getStorage(area);
-    if (!storage || !key) {
-      return null;
-    }
-
-    try {
-      const raw = storage.getItem(key);
-      if (raw === null) {
-        return null;
-      }
-
-      try {
-        const parsed: unknown = JSON.parse(raw);
-        if (isTtlEnvelope(parsed)) {
-          if (typeof parsed.expiresAt === 'number' && Date.now() > parsed.expiresAt) {
-            storage.removeItem(key);
-            return null;
-          }
-          return parsed.value as T;
-        }
-        return parsed as T;
-      } catch {
-        // Fallback for non-JSON plain strings when caller allows raw string values.
-        return fallbackToRaw ? (raw as unknown as T) : null;
-      }
-    } catch {
-      return null;
-    }
-  }
-
-  private removeFromStorage(area: 'localStorage' | 'sessionStorage', key: string): void {
-    const storage = this.getStorage(area);
-    if (!storage || !key) {
-      return;
-    }
-
-    try {
-      storage.removeItem(key);
-    } catch {
-      // Ignore storage access errors in restricted browsing contexts.
-    }
-  }
-
-  private clearStorage(area: 'localStorage' | 'sessionStorage'): void {
-    const storage = this.getStorage(area);
-    if (!storage) {
-      return;
-    }
-
-    try {
-      storage.clear();
-    } catch {
-      // Ignore storage access errors in restricted browsing contexts.
-    }
-  }
-
-  private listStorageKeys(area: 'localStorage' | 'sessionStorage'): string[] {
-    const storage = this.getStorage(area);
-    if (!storage) {
-      return [];
-    }
-
-    try {
-      const keys: string[] = [];
-      for (let i = 0; i < storage.length; i += 1) {
-        const key = storage.key(i);
-        if (key !== null) {
-          keys.push(key);
-        }
-      }
-      return keys;
-    } catch {
-      return [];
-    }
-  }
-
-  private measureStorageSize(area: 'localStorage' | 'sessionStorage'): number {
-    const storage = this.getStorage(area);
-    if (!storage) {
-      return 0;
-    }
-
-    try {
-      let bytes = 0;
-      for (let i = 0; i < storage.length; i += 1) {
-        const key = storage.key(i);
-        if (key !== null) {
-          const val = storage.getItem(key) ?? '';
-          bytes += (key.length + val.length) * 2;
-        }
-      }
-      return bytes;
-    } catch {
-      return 0;
-    }
-  }
-
-  private cleanupExpired(area: 'localStorage' | 'sessionStorage'): number {
-    const storage = this.getStorage(area);
-    if (!storage) {
-      return 0;
-    }
-
-    let removed = 0;
-    const keys = this.listStorageKeys(area);
-
-    for (const key of keys) {
-      try {
-        const raw = storage.getItem(key);
-        if (!raw) {
-          continue;
-        }
-        const parsed: unknown = JSON.parse(raw);
-        if (
-          (isTtlEnvelope(parsed) || isEncryptedEnvelope(parsed)) &&
-          typeof parsed.expiresAt === 'number' &&
-          Date.now() > parsed.expiresAt
-        ) {
-          storage.removeItem(key);
-          removed += 1;
-        }
-      } catch {
-        // Non-JSON entries do not carry expiration envelopes.
-      }
-    }
-
-    return removed;
   }
 }

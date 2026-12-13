@@ -6,6 +6,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  OnDestroy,
   OnInit,
   signal,
   viewChild,
@@ -13,6 +14,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, forkJoin, of, take } from 'rxjs';
 import {
@@ -68,9 +70,10 @@ const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-
   styleUrl: './shared-checklist-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SharedChecklistPageComponent implements OnInit {
+export class SharedChecklistPageComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly meta = inject(Meta);
   private readonly sharedApi = inject(SharedChecklistApiService);
   private readonly schemaRepository = inject(SCHEMA_REPOSITORY_TOKEN);
   private readonly i18n = inject(I18nService);
@@ -175,8 +178,14 @@ export class SharedChecklistPageComponent implements OnInit {
   });
 
   private currentToken = '';
+  private previousRobotsContent: string | null = null;
+  private hadRobotsTag = false;
+  private previousReferrerContent: string | null = null;
+  private hadReferrerTag = false;
 
   ngOnInit(): void {
+    this.applyPrivacyMetaTags();
+
     if (typeof document !== 'undefined') {
       document.title = APP_ROUTE_TITLES.checklistShared;
     }
@@ -196,6 +205,10 @@ export class SharedChecklistPageComponent implements OnInit {
 
     this.currentToken = this.route.snapshot.paramMap.get('token')?.trim() ?? '';
     this.loadSharedChecklist(this.currentToken);
+  }
+
+  ngOnDestroy(): void {
+    this.restorePrivacyMetaTags();
   }
 
   protected t(key: string): string {
@@ -381,6 +394,32 @@ export class SharedChecklistPageComponent implements OnInit {
           this.status.set('error');
         },
       });
+  }
+
+  private applyPrivacyMetaTags(): void {
+    const robotsTag = this.meta.getTag('name="robots"');
+    this.hadRobotsTag = robotsTag !== null;
+    this.previousRobotsContent = robotsTag?.getAttribute('content') ?? null;
+    this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+
+    const referrerTag = this.meta.getTag('name="referrer"');
+    this.hadReferrerTag = referrerTag !== null;
+    this.previousReferrerContent = referrerTag?.getAttribute('content') ?? null;
+    this.meta.updateTag({ name: 'referrer', content: 'no-referrer' });
+  }
+
+  private restorePrivacyMetaTags(): void {
+    if (this.hadRobotsTag && this.previousRobotsContent !== null) {
+      this.meta.updateTag({ name: 'robots', content: this.previousRobotsContent });
+    } else {
+      this.meta.removeTag('name="robots"');
+    }
+
+    if (this.hadReferrerTag && this.previousReferrerContent !== null) {
+      this.meta.updateTag({ name: 'referrer', content: this.previousReferrerContent });
+    } else {
+      this.meta.removeTag('name="referrer"');
+    }
   }
 
   private parseAnswersJson(rawJson: string): Readonly<Record<string, ItemResponseValue>> {

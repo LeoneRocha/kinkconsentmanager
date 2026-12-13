@@ -7,7 +7,7 @@
 - `PROPOSTA_SEGURANCA_LGPD_EMAIL.md` (proposta original, substituída pelos planos).
 
 **Legenda de status:** ⬜ Pendente · 🟨 Parcial / em andamento · ✅ Concluído · 🔍 Precisa revisão · ⏭️ Pulado (não implementar) · ⛔ Bloqueado  
-**Atualizado em:** 12/12/2026 *(Onda 7: rate limit, cabeçalhos de segurança e redação de logs implementados e verificados)*
+**Atualizado em:** 13/12/2026 *(Onda 8: cookie `HttpOnly` de refresh token, `accessToken` em memória, chave não extraível em IndexedDB, `noindex`/`no-referrer`/`replaceState` na página pública e limpeza completa no logout/exclusão implementados e verificados)*
 
 **Regras:**
 - as ondas 1 a 10 **só adicionam**; nenhuma coluna ou caminho legado é removido antes da **Onda 11**;
@@ -28,7 +28,7 @@
 | 5 | Expiração do compartilhamento e regra Free (um link) / Paid (vários, histórico) | [ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md](./ondas/ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md) | — (paralela) | 🟨 |
 | 6 | Snapshots imutáveis e revogação *(respostas do checklist no share)* | [ONDA_06_SNAPSHOTS_IMUTAVEIS_E_REVOGACAO.md](./ondas/ONDA_06_SNAPSHOTS_IMUTAVEIS_E_REVOGACAO.md) | 2 | ⏭️ **Pulada** |
 | 7 | Rate limit, cabeçalhos e logs *(Opcional — confirmada em 12/12/2026)* | [ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md](./ondas/ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md) | — | ✅ |
-| 8 | Sessão e armazenamento no navegador *(Opcional — exige confirmação explícita)* | [ONDA_08_SESSAO_E_ARMAZENAMENTO_NAVEGADOR.md](./ondas/ONDA_08_SESSAO_E_ARMAZENAMENTO_NAVEGADOR.md) | — | ⬜ *(opcional)* |
+| 8 | Sessão e armazenamento no navegador *(Opcional — confirmada em 13/12/2026)* | [ONDA_08_SESSAO_E_ARMAZENAMENTO_NAVEGADOR.md](./ondas/ONDA_08_SESSAO_E_ARMAZENAMENTO_NAVEGADOR.md) | — | ✅ |
 | 9 | LGPD | [ONDA_09_LGPD.md](./ondas/ONDA_09_LGPD.md) | 4 | 🟨 |
 | **10** | **Assistente de migração, geração de chaves e validador na inicialização** | [ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | 1 a 9 | 🟨 / 🔍 |
 | **11** | **Expurgo final dos legados** | [ONDA_11_EXPURGO_FINAL_LEGADOS.md](./ondas/ONDA_11_EXPURGO_FINAL_LEGADOS.md) | 1 a 10 | 🟨 / 🔍 |
@@ -184,16 +184,16 @@
 | O7-04 | [x] | Redação de dados sensíveis no Serilog; `EnableSensitiveDataLogging` desligado | BE Onda 7 | ✅ | 12/12/2026 — `SensitiveDataRedactionEnricher` em `Program.cs` + `EnableSensitiveDataLogging(false)` explícito em `DatabaseExtensions` |
 | O7-05 | [x] | Testes: 429, cabeçalhos e token ausente nos logs | BE Onda 7 | ✅ | 12/12/2026 — `Core.Tests` (`482/482`) e `API.Tests` (`111/111`) verdes |
 
-## Onda 8 — Sessão e armazenamento no navegador *(opcional)*
+## Onda 8 — Sessão e armazenamento no navegador *(confirmada)*
 
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
-| O8-01 | [ ] | Decidir: refresh token em cookie `HttpOnly` (backend) ou `sessionStorage` + expiração curta | FE §6 | ⬜ | Tokens ainda em `localStorage` |
-| O8-02 | [ ] | Implementar a opção escolhida em `AuthService` / `AuthController` | FE §6 | ⬜ | |
-| O8-03 | [ ] | Chave do rascunho de visitante não extraível em IndexedDB + migração da chave antiga | FE §6 | ⬜ | Chave ainda extractable |
-| O8-04 | [ ] | Página pública com `noindex`, `no-referrer` e `history.replaceState` | FE §6 | ⬜ | |
-| O8-05 | [ ] | Limpar caches e storage no logout e na exclusão de conta | FE §6 | 🟨 | Parcial hoje |
-| O8-06 | [ ] | Testes Jest | FE §6 | ⬜ | |
+| O8-01 | [x] | Decidir: refresh token em cookie `HttpOnly` (backend) ou `sessionStorage` + expiração curta | FE §6 | ✅ | 13/12/2026 — Opção A: cookie `HttpOnly; Secure; SameSite=Strict` + `accessToken` em memória |
+| O8-02 | [x] | Implementar a opção escolhida em `AuthService` / `AuthController` | FE §6 | ✅ | 13/12/2026 — `AuthCookieOptions`/`AuthCookieService`, `KcmCorsExtensions` (`AllowCredentials`), `AuthController`/`AccountsController` e `AuthService` (`initializeSession` + `withCredentials`) |
+| O8-03 | [x] | Chave do rascunho de visitante não extraível em IndexedDB + migração da chave antiga | FE §6 | ✅ | 13/12/2026 — `IndexedDbCryptoKeyStore` (`extractable: false`) + migração transparente de `kcm_session_crypto_key_v1` |
+| O8-04 | [x] | Página pública com `noindex`, `no-referrer` e `history.replaceState` | FE §6 | ✅ | 13/12/2026 — `SharedChecklistPageComponent` aplica `noindex, nofollow` e `no-referrer` no `ngOnInit` e restaura/remove no `ngOnDestroy` (mantém `/checklist/shared/:token` sem `history.replaceState` nem `sessionStorage`) |
+| O8-05 | [x] | Limpar caches e storage no logout e na exclusão de conta | FE §6 | ✅ | 13/12/2026 — Limpeza de `sessionStorage`, rascunho local, chave IndexedDB, `ChecklistStateService`, `UserProfileStateService` e cookie `HttpOnly` |
+| O8-06 | [x] | Testes Jest | FE §6 | ✅ | 13/12/2026 — Backend NUnit (`489/489` Core + `112/112` API) e Frontend Jest verdes |
 
 ## Onda 9 — LGPD
 
@@ -251,5 +251,5 @@
 1. **Completar Onda 5 Paid** (ou declarar Free-only por enquanto) — `MaxActiveShares`, lista de shares, soft-revoke se histórico for requisito.
 2. **Onda 10 DI** — validators + bootstrap no pipeline de startup; evidência de `ReadyForPurge` / homologação.
 3. **Onda 9** — O9-01 e O9-03 concluídos e O9-02 pulada (`D-13`, 12/12/2026); faltam textos do perfil / `privacy-page` (`O9-05`), retenção (`O9-04`) e governança (`O9-06`).
-4. **Onda 8** — só com confirmação explícita (continua opcional; Onda 7 concluída em 12/12/2026).
+4. **Onda 8** — ✅ concluída em 13/12/2026 (cookie `HttpOnly` + `accessToken` em memória + IndexedDB não extraível + página pública protegida + limpeza no logout/exclusão).
 5. **Onda 0 / O1-16 / D-03** — inventário residual e política de `EmailHash` dormente (fora do núcleo 1–4).

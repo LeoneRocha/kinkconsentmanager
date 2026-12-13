@@ -8,11 +8,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
 import { take } from 'rxjs';
 import { AccountApiError } from '../../../../core/models';
+import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccountApiService,
   AuthService,
+  ChecklistSessionService,
   I18nService,
   UiFeedbackHostService,
 } from '../../../../core/services';
@@ -40,6 +43,8 @@ export class ChangePasswordPanelComponent {
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly auth = inject(AuthService);
+  private readonly checklistSession = inject(ChecklistSessionService);
+  private readonly router = inject(Router);
 
   /** Contas criadas via provedor externo não possuem senha (sem e-mail não há como defini-la). */
   protected readonly hasPassword = computed(() => this.auth.user()?.hasPassword !== false);
@@ -105,6 +110,9 @@ export class ChangePasswordPanelComponent {
             confirmPassword: '',
           });
           this.feedback.success(this.i18n.translateProfile('account.changePassword.success'));
+          this.checklistSession.clearSessionCaches();
+          this.auth.clearSession();
+          void this.router.navigate([...APP_ROUTE_COMMANDS.signin], { replaceUrl: true });
         },
         error: (err: unknown) => {
           this.isSubmitting.set(false);

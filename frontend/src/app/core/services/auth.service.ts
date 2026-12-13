@@ -1,7 +1,17 @@
 import { HttpBackend, HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { computed, inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  firstValueFrom,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  tap,
+  throwError,
+} from 'rxjs';
 import { isAuthRequiredUrl } from '../guards/auth-required-routes';
 import {
   ActivateAccountRequest,
@@ -30,13 +40,6 @@ import { StorageService } from './storage.service';
 import { TERMS_ACCEPTANCE_CONFIG } from './terms-acceptance.config';
 
 export const AUTH_SESSION_STORAGE_KEY = 'kcm_auth_session_v1';
-
-interface PersistedAuthSession {
-  readonly user: AuthUser;
-  readonly accessToken: string;
-  readonly refreshToken: string;
-  readonly expiresAtUtc: string;
-}
 
 type AuthErrorFallbackKey =
   | 'authErrorLoginFailed'
@@ -84,14 +87,35 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   );
 
   private refreshInFlight$: Observable<string> | null = null;
+  private initSessionPromise: Promise<void> | null = null;
 
   constructor() {
     super(INITIAL_AUTH_STATE);
-    this.restoreSession();
+    this.purgeLegacyPersistedSession();
   }
 
   /**
-   * Autentica o usuário via login ou e-mail e persiste a sessão localmente.
+   * Restaura silenciosamente a sessão autenticada no startup utilizando o cookie `HttpOnly`
+   * de refresh token (`POST /api/v1/auth/refresh` com `withCredentials: true`).
+   */
+  initializeSession(): Promise<void> {
+    if (this.isAuthenticated()) {
+      return Promise.resolve();
+    }
+
+    this.initSessionPromise ??= firstValueFrom(this.refreshAccessToken())
+      .then(() => undefined)
+      .catch(() => undefined)
+      .finally(() => {
+        this.initSessionPromise = null;
+      });
+
+    return this.initSessionPromise;
+  }
+
+  /**
+   * Autentica o usuário via login ou e-mail mantendo o `accessToken` apenas em memória
+   * (o `refreshToken` é mantido pelo servidor em cookie `HttpOnly`).
    */
   login(payload: LoginRequest): Observable<AuthUser> {
     this.setState({ isLoading: true, errorMessage: null });
@@ -99,6 +123,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     return this.http
       .post<ApiServiceResponse<LoginResponse>>(this.buildAuthUrl('login'), payload, {
         headers: this.buildLocaleHeaders(),
+        withCredentials: true,
       })
       .pipe(
         map((response) => this.unwrapLoginResponse(response)),
@@ -146,6 +171,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     return this.http
       .post<ApiServiceResponse<ExternalLoginResponse>>(url, body, {
         headers: this.buildLocaleHeaders(),
+        withCredentials: true,
       })
       .pipe(
         map((response) => {
@@ -170,16 +196,14 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   }
 
   /**
-   * Atualiza o usuário da sessão atual (ex.: após vincular provedor ou alterar login) mantendo os tokens.
+   * Atualiza o usuário da sessão atual em memória (ex.: após vincular provedor ou alterar login).
    */
   updateCurrentUser(user: AuthUser): void {
-    const { accessToken, refreshToken, expiresAtUtc } = this.stateSignal();
-    if (!accessToken || !refreshToken || !expiresAtUtc) {
+    const { accessToken, expiresAtUtc } = this.stateSignal();
+    if (!accessToken || !expiresAtUtc) {
       return;
     }
 
-    const session: PersistedAuthSession = { user, accessToken, refreshToken, expiresAtUtc };
-    this.storage.setLocal(AUTH_SESSION_STORAGE_KEY, session);
     this.setState({ user });
   }
 
@@ -249,10 +273,11 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   }
 
   /**
-   * Encerra a sessão ativa no servidor (quando há token) e limpa o estado local persistido.
+   * Encerra a sessão ativa no servidor (revogando o cookie `HttpOnly` quando autenticado)
+   * e limpa o estado em memória.
    */
   logout(): Observable<void> {
-    const { accessToken, refreshToken } = this.stateSignal();
+    const { accessToken } = this.stateSignal();
     this.setState({ isLoading: true, errorMessage: null });
 
     if (!accessToken) {
@@ -263,7 +288,11 @@ export class AuthService extends BaseStateService<AuthSessionState> {
 
     const headers = this.buildLocaleHeaders().set('Authorization', `Bearer ${accessToken}`);
     return this.http
-      .post<ApiServiceResponse<boolean>>(this.buildAuthUrl('logout'), { refreshToken }, { headers })
+      .post<ApiServiceResponse<boolean>>(
+        this.buildAuthUrl('logout'),
+        {},
+        { headers, withCredentials: true },
+      )
       .pipe(
         map(() => undefined),
         catchError(() => of(undefined)),
@@ -274,31 +303,26 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   }
 
   /**
-   * Retorna o refresh token atual em memória quando disponível.
+   * Retorna `null` (na Onda 8 o refresh token reside exclusivamente em cookie `HttpOnly`).
    */
   getRefreshToken(): string | null {
     return this.stateSignal().refreshToken;
   }
 
   /**
-   * Renova o access token utilizando o refresh token atual de forma deduplicada entre requisições concorrentes.
+   * Renova o access token utilizando o cookie `HttpOnly` de refresh token de forma deduplicada
+   * entre requisições concorrentes.
    */
   refreshAccessToken(): Observable<string> {
     if (this.refreshInFlight$) {
       return this.refreshInFlight$;
     }
 
-    const refreshToken = this.stateSignal().refreshToken;
-    if (!refreshToken) {
-      this.clearLocalSession();
-      return throwError(() => new Error('No refresh token available.'));
-    }
-
     this.refreshInFlight$ = this.http
       .post<ApiServiceResponse<LoginResponse>>(
         this.buildAuthUrl('refresh'),
-        { token: refreshToken },
-        { headers: this.buildLocaleHeaders() },
+        {},
+        { headers: this.buildLocaleHeaders(), withCredentials: true },
       )
       .pipe(
         map((response) => this.unwrapLoginResponse(response)),
@@ -334,45 +358,23 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   }
 
   private persistSessionState(loginData: LoginResponse): void {
-    const session: PersistedAuthSession = {
-      user: loginData.user,
-      accessToken: loginData.accessToken,
-      refreshToken: loginData.refreshToken,
-      expiresAtUtc: loginData.expiresAtUtc,
-    };
-    this.storage.setLocal(AUTH_SESSION_STORAGE_KEY, session);
+    this.purgeLegacyPersistedSession();
     this.setState({
       user: loginData.user,
       accessToken: loginData.accessToken,
-      refreshToken: loginData.refreshToken,
+      refreshToken: null,
       expiresAtUtc: loginData.expiresAtUtc,
       errorMessage: null,
     });
   }
 
-  private restoreSession(): void {
-    const saved = this.storage.getLocalJson<PersistedAuthSession>(AUTH_SESSION_STORAGE_KEY);
-    if (!this.isValidSavedSession(saved)) {
-      this.storage.removeLocal(AUTH_SESSION_STORAGE_KEY);
-      return;
-    }
-
-    const expiresMs = Date.parse(saved.expiresAtUtc);
-    if (Number.isNaN(expiresMs) || expiresMs <= Date.now()) {
-      this.storage.removeLocal(AUTH_SESSION_STORAGE_KEY);
-      return;
-    }
-
-    this.setState({
-      user: saved.user,
-      accessToken: saved.accessToken,
-      refreshToken: saved.refreshToken,
-      expiresAtUtc: saved.expiresAtUtc,
-    });
+  private purgeLegacyPersistedSession(): void {
+    this.storage.removeLocal(AUTH_SESSION_STORAGE_KEY);
+    this.storage.removeSession(AUTH_SESSION_STORAGE_KEY);
   }
 
   private clearLocalSession(): void {
-    this.storage.removeLocal(AUTH_SESSION_STORAGE_KEY);
+    this.purgeLegacyPersistedSession();
     this.resetState(INITIAL_AUTH_STATE);
     this.redirectAwayFromAuthRequiredRoutes();
   }
@@ -665,24 +667,6 @@ export class AuthService extends BaseStateService<AuthSessionState> {
       normalized.includes('cors') ||
       normalized.includes('timeout') ||
       normalized === 'fetch failed'
-    );
-  }
-
-  private isValidSavedSession(value: unknown): value is PersistedAuthSession {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      return false;
-    }
-    const record = value as Record<string, unknown>;
-    const user = record['user'];
-    return (
-      typeof record['accessToken'] === 'string' &&
-      record['accessToken'].length > 0 &&
-      typeof record['refreshToken'] === 'string' &&
-      typeof record['expiresAtUtc'] === 'string' &&
-      user !== null &&
-      typeof user === 'object' &&
-      !Array.isArray(user) &&
-      typeof (user as Record<string, unknown>)['login'] === 'string'
     );
   }
 }

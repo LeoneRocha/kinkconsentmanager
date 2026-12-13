@@ -47,6 +47,10 @@ public sealed class SensitiveDataRedactionEnricherTests
     [TestCase("Metadata")]
     [TestCase("Email")]
     [TestCase("Login")]
+    [TestCase("RefreshToken")]
+    [TestCase("Cookie")]
+    [TestCase("SetCookie")]
+    [TestCase("kcm_refresh_token")]
     public void Enrich_WhenLogEventHasSensitiveProperty_ShouldRedactValueCaseInsensitively(string propertyName)
     {
         // Cenário: Propriedade sensível registrada no nível raiz do evento (independente de maiúsculas/minúsculas).
@@ -97,6 +101,7 @@ public sealed class SensitiveDataRedactionEnricherTests
             Extras = new Dictionary<string, string>
             {
                 ["AnswersJson"] = "{\"q1\":\"enjoy\"}",
+                ["Set-Cookie"] = "kcm_refresh_token=secret-cookie",
                 ["Culture"] = "pt-BR"
             }
         };
@@ -110,6 +115,7 @@ public sealed class SensitiveDataRedactionEnricherTests
         {
             rendered.Should().NotContain("alice@example.com");
             rendered.Should().NotContain("\"alice\"");
+            rendered.Should().NotContain("secret-cookie");
             rendered.Should().NotContain(token);
             rendered.Should().NotContain("enjoy");
             rendered.Should().Contain("corr-123");
@@ -135,6 +141,11 @@ public sealed class SensitiveDataRedactionEnricherTests
             sanitized.Should().NotContain(token1);
             sanitized.Should().NotContain(token2);
             sanitized.Should().Be("a=/api/v1/shared-checklists/[REDACTED] b=/api/v1/shared-checklists/[REDACTED]");
+
+            var sanitizedCookie = SensitiveDataRedactionEnricher.SanitizeText(
+                "Cookie: other=1; kcm_refresh_token=super-secret-refresh-123; Path=/api/v1");
+            sanitizedCookie.Should().NotContain("super-secret-refresh-123");
+            sanitizedCookie.Should().Be("Cookie: other=1; kcm_refresh_token=[REDACTED]; Path=/api/v1");
         }
     }
 

@@ -2,7 +2,12 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AuthUser } from '../../../../core/models';
-import { AccountApiService, AuthService, UiFeedbackHostService } from '../../../../core/services';
+import {
+  AccountApiService,
+  AuthService,
+  ChecklistSessionService,
+  UiFeedbackHostService,
+} from '../../../../core/services';
 import { ChangePasswordPanelComponent } from './change-password-panel.component';
 
 describe('ChangePasswordPanelComponent (account without password)', () => {
@@ -25,7 +30,8 @@ describe('ChangePasswordPanelComponent (account without password)', () => {
       providers: [
         provideTranslateService({ lang: 'en-US', fallbackLang: 'en-US' }),
         { provide: AccountApiService, useValue: accountApi },
-        { provide: AuthService, useValue: { user } },
+        { provide: AuthService, useValue: { user, clearSession: jest.fn() } },
+        { provide: ChecklistSessionService, useValue: { clearSessionCaches: jest.fn() } },
         { provide: UiFeedbackHostService, useValue: { success: jest.fn(), error: jest.fn() } },
       ],
     }).compileComponents();

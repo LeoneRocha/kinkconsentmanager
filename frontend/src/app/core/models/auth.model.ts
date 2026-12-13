@@ -116,9 +116,9 @@ export class AuthApiError extends Error {
 
 export interface LoginResponse {
   readonly accessToken: string;
-  readonly refreshToken: string;
+  readonly refreshToken?: string;
   readonly expiresAtUtc: string;
-  readonly refreshTokenExpiresAtUtc: string;
+  readonly refreshTokenExpiresAtUtc?: string;
   readonly user: AuthUser;
   readonly tokenType?: string;
 }

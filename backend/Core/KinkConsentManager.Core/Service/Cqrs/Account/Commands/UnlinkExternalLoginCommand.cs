@@ -1,8 +1,9 @@
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
-using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
+using KinkConsentManager.Core.Service.API.Security;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 
 namespace KinkConsentManager.Core.Service.Cqrs.Account.Commands;
 
@@ -22,18 +23,23 @@ public sealed record UnlinkExternalLoginCommand(
 }
 
 /// <summary>
-/// Handler responsável por executar <see cref="UnlinkExternalLoginCommand"/> via <see cref="IExternalLoginAccountService"/>.
+/// Handler responsável por executar <see cref="UnlinkExternalLoginCommand"/> via <see cref="IExternalLoginAccountService"/>
+/// resolvendo o refresh token atual a partir do cookie <c>HttpOnly</c> quando presente.
 /// </summary>
 public sealed class UnlinkExternalLoginCommandHandler : ICommandHandler<UnlinkExternalLoginCommand, UserKinkDto>
 {
     private readonly IExternalLoginAccountService _service;
+    private readonly IAuthCookieService _authCookieService;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UnlinkExternalLoginCommandHandler"/>.
     /// </summary>
-    public UnlinkExternalLoginCommandHandler(IExternalLoginAccountService service)
+    public UnlinkExternalLoginCommandHandler(
+        IExternalLoginAccountService service,
+        IAuthCookieService authCookieService)
     {
         _service = service ?? throw new ArgumentNullException(nameof(service));
+        _authCookieService = authCookieService ?? throw new ArgumentNullException(nameof(authCookieService));
     }
 
     /// <inheritdoc />
@@ -42,6 +48,7 @@ public sealed class UnlinkExternalLoginCommandHandler : ICommandHandler<UnlinkEx
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return _service.UnlinkAsync(command.UserKinkId, command.Provider, command.CurrentRefreshToken, cancellationToken);
+        var currentRefreshToken = _authCookieService.ReadRefreshToken() ?? command.CurrentRefreshToken;
+        return _service.UnlinkAsync(command.UserKinkId, command.Provider, currentRefreshToken, cancellationToken);
     }
 }

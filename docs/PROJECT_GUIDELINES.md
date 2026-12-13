@@ -3,7 +3,7 @@
 Documento normativo de referência para desenvolvedores e agentes de IA do **KinkConsentManager**.
 Consolida os padrões técnicos, regras de arquitetura, qualidade e governança aplicáveis à base de código atual (V1 Checklist em `frontend/` + Backend V2 em `backend/`).
 
-**Último alinhamento documental:** `2026-12-13` (Onda 7: rate limiting nomeado via enum/lista `RateLimiting:Policies`, `ApiSecurityHeadersMiddleware`, bloqueio de Swagger em `Production`, `SensitiveDataRedactionEnricher` e `EnableSensitiveDataLogging(false)`; Onda 9 LGPD Termos de Uso; Regra obrigatória `R-GOV-ACCOUNT-DELETION` de exclusão definitiva de conta; Perfil opt-in no share/export com snapshot Zero-PII; Frontend Angular/Material `22.3.0`; Backend .NET 10 Auth/Sync/Share/Profile; cache `ChecklistSharing:Cache`; culturas `pt-BR`/`en-US`/`es-ES`; `R-GOV-GUIDELINES`).
+**Último alinhamento documental:** `2026-12-13` (Onda 8: refresh token em cookie `HttpOnly; Secure; SameSite=Strict` + `accessToken` em memória, chave AES-GCM não extraível em IndexedDB com migração transparente, `noindex`/`no-referrer` na página pública `/checklist/shared/:token` e limpeza completa no logout/exclusão; Onda 7: rate limiting nomeado via enum/lista `RateLimiting:Policies`, `ApiSecurityHeadersMiddleware`, bloqueio de Swagger em `Production`, `SensitiveDataRedactionEnricher` e `EnableSensitiveDataLogging(false)`; Onda 9 LGPD Termos de Uso; Regra obrigatória `R-GOV-ACCOUNT-DELETION` de exclusão definitiva de conta; Perfil opt-in no share/export com snapshot Zero-PII; Frontend Angular/Material `22.3.0`; Backend .NET 10 Auth/Sync/Share/Profile; cache `ChecklistSharing:Cache`; culturas `pt-BR`/`en-US`/`es-ES`; `R-GOV-GUIDELINES`).
 
 ---
 
@@ -184,7 +184,7 @@ kinkconsentmanager/
   - Hashing de senhas com `PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt)` (`BcryptPasswordHasher` com salt embutido e verificação *timing-safe*);
   - **Validadores Desacoplados e Multi-Idioma (Obrigatório para TODOS os validadores):** `PasswordValidator` e todos os demais validadores `FluentValidation` devem injetar `IValidationMessageService` (Domain), usar avaliação dinâmica por requisição (`.WithMessage(_ => ...)`), `.WithErrorCode(...)` e `.WithMessageKey(...)`, com resolução centralizada em `ValidationMessageService` (`Service`) sobre os arquivos `.resx` da `Infrastructure` + `IFunctionalMessageProvider` / `LocalizationHeaderCultureMiddleware` do `SmartCoreHub.Core.SDK`;
   - Validação rigorosa de senha (8–100 caracteres, maiúscula, minúscula, dígito, caractere especial, sem espaços);
-  - Autenticação JWT Bearer via `IJwtAccessTokenService` / `JwtTokenAdapter` (**assinatura `HS512`** lendo a seção `TokenConfigurations`, exigindo `Secret` ≥ 64 bytes) e **Refresh Tokens** persistidos apenas em hash SHA-256 com *Rotation* e *Reuse Detection*.
+  - Autenticação JWT Bearer via `IJwtAccessTokenService` / `JwtTokenAdapter` (**assinatura `HS512`** lendo a seção `TokenConfigurations`, exigindo `Secret` ≥ 64 bytes) e **Refresh Tokens** persistidos apenas em hash SHA-256 com *Rotation* e *Reuse Detection*, emitidos/rotacionados/limpos via cookie `HttpOnly; Secure; SameSite=Strict` (`IAuthCookieService` / `AuthCookieOptions`).
 
 ### 3.2 Integração com Supabase (PostgreSQL 16) e EF Core 9
 
@@ -226,7 +226,7 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
   - Serviços de domínio com regras pré/pós-operação devem estender `BaseCrudService<T, TId, TCreate, TUpdate>`.
   - Repositórios com cache/invalidação devem estender `BaseCrudRepository<T, TId, TCreate, TUpdate>` e expor tokens tipados com `createCrudRepositoryToken`.
 - **Estado Reativo:** novos containers de estado em Signals devem estender `BaseStateService<T>`, expondo somente `Signal` readonly para componentes.
-- **Armazenamento Local:** todo acesso a `localStorage`/`sessionStorage` deve passar por serviço dedicado com `try/catch` (`LocalStoragePersistenceService`), prevenindo falhas em ambientes sem storage disponível ou com cota esgotada.
+- **Armazenamento Local e Sessão:** `accessToken` permanece apenas em memória (`AuthService` + restauração silenciosa via cookie `HttpOnly` no `provideAppInitializer`); todo acesso a `localStorage`, `sessionStorage` ou `IndexedDB` deve ser encapsulado em adapters dedicados em `core/storage/` (`LocalStorageAdapter`, `SessionStorageAdapter`, `IndexedDbAdapter` via Structured Clone e `MemoryStorageAdapter`, registrados via token multi-provider `STORAGE_ADAPTERS`) e orquestrado pelo `StorageService` (Facade pura sem acesso direto às APIs nativas do navegador) ou `LocalStoragePersistenceService`; a chave AES-GCM do rascunho de visitante é não extraível em IndexedDB (`IndexedDbCryptoKeyStore` / `CryptoService`).
 
 ### 4.2 Arquitetura Schema-Driven e Internacionalização (i18n)
 

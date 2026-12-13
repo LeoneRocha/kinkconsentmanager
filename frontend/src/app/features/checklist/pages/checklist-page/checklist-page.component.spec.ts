@@ -8,7 +8,7 @@ import { ChecklistSchema, ChecklistViewMode } from '../../../../core/models';
 import { ISchemaRepository, SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
 import {
   API_BASE_URL,
-  AUTH_SESSION_STORAGE_KEY,
+  AuthService,
   ChecklistAutosaveService,
   ChecklistStateService,
   I18nService,
@@ -238,23 +238,6 @@ describe('ChecklistPageComponent', () => {
   ): Promise<void> => {
     localStorage.clear();
     sessionStorage.clear();
-    if (options?.authenticated) {
-      localStorage.setItem(
-        AUTH_SESSION_STORAGE_KEY,
-        JSON.stringify({
-          user: {
-            id: 2,
-            login: 'user.kink',
-            isActive: true,
-            createdAt: '2026-01-01T00:00:00Z',
-            lastLoginAt: null,
-          },
-          accessToken: 'jwt-page-token',
-          refreshToken: 'refresh-page-token',
-          expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
-        }),
-      );
-    }
     getChecklistSchemaMock = jest.fn(schemaFactory);
     const repoMock: ISchemaRepository = {
       getChecklistSchema: getChecklistSchemaMock,
@@ -278,6 +261,26 @@ describe('ChecklistPageComponent', () => {
 
     checklistState = TestBed.inject(ChecklistStateService);
     autosaveService = TestBed.inject(ChecklistAutosaveService);
+    httpMock = TestBed.inject(HttpTestingController);
+    if (options?.authenticated) {
+      const authService = TestBed.inject(AuthService);
+      authService.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+      httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          user: {
+            id: 2,
+            login: 'user.kink',
+            isActive: true,
+            createdAt: '2026-01-01T00:00:00Z',
+            lastLoginAt: null,
+          },
+          accessToken: 'jwt-page-token',
+          expiresAtUtc: new Date(Date.now() + 3600_000).toISOString(),
+        },
+      });
+    }
     i18nService = TestBed.inject(I18nService);
     feedbackHost = TestBed.inject(UiFeedbackHostService);
     router = TestBed.inject(Router);

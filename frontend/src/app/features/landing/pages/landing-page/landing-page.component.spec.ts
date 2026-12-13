@@ -1,9 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { APP_ROUTE_URLS } from '../../../../core/routes';
-import { AccessibilityService, AUTH_SESSION_STORAGE_KEY } from '../../../../core/services';
+import { AccessibilityService, AuthService } from '../../../../core/services';
 import { LANDING_MEDIA } from '../../landing-media.config';
 import { LANDING_STORY_SLIDES } from '../../landing-story.config';
 import { LandingPageComponent } from './landing-page.component';
@@ -182,9 +183,25 @@ describe('LandingPageComponent when authenticated', () => {
 
   beforeEach(async () => {
     localStorage.clear();
-    localStorage.setItem(
-      AUTH_SESSION_STORAGE_KEY,
-      JSON.stringify({
+    document.documentElement.classList.remove('app-read-aloud-icons');
+
+    await TestBed.configureTestingModule({
+      imports: [LandingPageComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
+      ],
+    }).compileComponents();
+
+    const authService = TestBed.inject(AuthService);
+    const httpMock = TestBed.inject(HttpTestingController);
+    authService.login({ loginOrEmail: 'guest.logged', password: 'Strong@123' }).subscribe();
+    httpMock.expectOne('/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
         user: {
           id: 7,
           login: 'guest.logged',
@@ -192,20 +209,9 @@ describe('LandingPageComponent when authenticated', () => {
           createdAt: '2026-12-05T00:00:00Z',
         },
         accessToken: 'jwt-access-token',
-        refreshToken: 'jwt-refresh-token',
         expiresAtUtc: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      }),
-    );
-    document.documentElement.classList.remove('app-read-aloud-icons');
-
-    await TestBed.configureTestingModule({
-      imports: [LandingPageComponent],
-      providers: [
-        provideHttpClient(),
-        provideRouter([]),
-        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
-      ],
-    }).compileComponents();
+      },
+    });
 
     TestBed.inject(TranslateService).setTranslation('pt-BR', {
       ui: {

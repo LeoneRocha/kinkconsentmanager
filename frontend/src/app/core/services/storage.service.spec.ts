@@ -1,4 +1,11 @@
 import { TestBed } from '@angular/core/testing';
+import {
+  IStorageAdapter,
+  MemoryStorageAdapter,
+  STORAGE_ADAPTERS,
+  StorageOptions,
+  StorageTarget,
+} from '../storage';
 import { CryptoService } from './crypto.service';
 import { StorageService } from './storage.service';
 
@@ -21,7 +28,7 @@ describe('StorageService', () => {
     jest.restoreAllMocks();
   });
 
-  // Cenário: Escrita e leitura JSON/texto plano no localStorage e sessionStorage.
+  // Cenário: Escrita e leitura JSON/texto plano no localStorage e sessionStorage via adapters.
   // Objetivo: Garantir persistência estruturada, listagem de chaves, cálculo de tamanho e remoção.
   it('should read, write, list keys, measure size, and remove items for local and session storage', () => {
     expect(service.setLocal('kcm_obj', { a: 1 })).toBe(true);
@@ -30,6 +37,7 @@ describe('StorageService', () => {
 
     expect(service.getLocal<{ a: number }>('kcm_obj')).toEqual({ a: 1 });
     expect(service.getLocal<string>('kcm_plain')).toBe('dark');
+    expect(service.getLocalJson<string>('kcm_plain')).toBeNull();
     expect(service.getSession<{ b: number }>('kcm_sess')).toEqual({ b: 2 });
 
     expect(service.getLocalStorageKeys()).toContain('kcm_obj');
@@ -50,7 +58,7 @@ describe('StorageService', () => {
     expect(service.getSessionStorageKeys()).toEqual([]);
   });
 
-  // Cenário: Armazenamento com tempo de expiração (TTL) e limpeza de expirados.
+  // Cenário: Armazenamento com tempo de expiração (TTL) e limpeza de expirados delegados aos adapters.
   // Objetivo: Garantir que entradas expiradas retornem null e sejam removidas pelo cleanup.
   it('should respect TTL expiration envelopes and purge expired entries', () => {
     const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
@@ -98,7 +106,7 @@ describe('StorageService', () => {
   });
 
   // Cenário: Navegador sem acesso ao localStorage/sessionStorage (modo privado restrito ou SSR).
-  // Objetivo: Retornar valores padrão seguros sem propagar exceções.
+  // Objetivo: Retornar valores padrão seguros nos métodos legados e aplicar fallback para memória em getAdapter.
   it('should degrade gracefully without throwing when browser storage access fails', () => {
     const localDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
     Object.defineProperty(globalThis, 'localStorage', {
@@ -116,11 +124,105 @@ describe('StorageService', () => {
       expect(service.cleanupExpiredLocal()).toBe(0);
       expect(() => service.removeLocal('k')).not.toThrow();
       expect(() => service.clearLocal()).not.toThrow();
+
+      // getAdapter e operações roteadas aplicam fallback controlado para 'memory'.
+      expect(service.getAdapter('local').target).toBe('memory');
+      expect(service.setSync('local', 'fallback_key', 'safe')).toBe(true);
+      expect(service.hasSync('local', 'fallback_key')).toBe(true);
+      expect(service.getSync<string>('local', 'fallback_key')).toBe('safe');
     } finally {
       if (localDescriptor) {
         Object.defineProperty(globalThis, 'localStorage', localDescriptor);
       }
     }
+  });
+
+  // Cenário: Roteamento síncrono e assíncrono completo pela API de Orquestrador.
+  // Objetivo: Garantir delegação direta para has, getJson, TTL, tamanho, limpeza e remoção no adapter alvo.
+  it('should delegate full CRUD async and sync operations to the requested target adapter', async () => {
+    expect(service.hasAdapter('local')).toBe(true);
+    expect(service.hasAdapter('session')).toBe(true);
+    expect(service.hasAdapter('indexeddb')).toBe(true);
+    expect(service.hasAdapter('memory')).toBe(true);
+
+    await service.setAsync('memory', 'mem_1', { ok: true });
+    await service.setAsync('memory', 'other_1', 'x');
+    expect(await service.hasAsync('memory', 'mem_1')).toBe(true);
+    expect(await service.getAsync<{ ok: boolean }>('memory', 'mem_1')).toEqual({ ok: true });
+    expect(await service.keysAsync('memory', 'mem_')).toEqual(['mem_1']);
+    expect(await service.getSizeBytesAsync('memory')).toBeGreaterThan(0);
+
+    await service.clearAsync('memory', 'mem_');
+    expect(await service.keysAsync('memory')).toEqual(['other_1']);
+    await service.removeAsync('memory', 'other_1');
+    expect(await service.getAsync('memory', 'other_1')).toBeNull();
+
+    expect(service.setSync('memory', 'sync_1', 123)).toBe(true);
+    expect(service.hasSync('memory', 'sync_1')).toBe(true);
+    expect(service.getSync<number>('memory', 'sync_1')).toBe(123);
+    expect(service.getJsonSync<number>('memory', 'sync_1')).toBe(123);
+    expect(service.getSizeBytesSync('memory')).toBeGreaterThan(0);
+    expect(service.keysSync('memory')).toEqual(['sync_1']);
+    expect(service.cleanupExpiredSync('memory')).toBe(0);
+    expect(service.removeSync('memory', 'sync_1')).toBe(true);
+    expect(service.clearSync('memory')).toBe(true);
+  });
+
+  // Cenário: Extensibilidade Open/Closed registrando adapter customizado via STORAGE_ADAPTERS.
+  // Objetivo: Permitir acoplar novos alvos completos sem modificar StorageService.
+  it('should resolve custom adapters registered through STORAGE_ADAPTERS multi-provider', async () => {
+    const customTarget: StorageTarget = 'custom-cookie';
+    const customStore = new Map<string, unknown>();
+    const customAdapter: IStorageAdapter = {
+      target: customTarget,
+      isAvailable: () => true,
+      getAsync: async <T>(key: string) => (customStore.get(key) as T | undefined) ?? null,
+      setAsync: async <T>(key: string, value: T, _options?: StorageOptions) => {
+        customStore.set(key, value);
+      },
+      hasAsync: async (key: string) => customStore.has(key),
+      removeAsync: async (key: string) => {
+        customStore.delete(key);
+      },
+      clearAsync: async (prefix?: string) => {
+        if (!prefix) {
+          customStore.clear();
+          return;
+        }
+        for (const k of Array.from(customStore.keys())) {
+          if (k.startsWith(prefix)) {
+            customStore.delete(k);
+          }
+        }
+      },
+      keysAsync: async (prefix?: string) =>
+        Array.from(customStore.keys()).filter((k) => !prefix || k.startsWith(prefix)),
+      getSizeBytesAsync: async () => customStore.size * 16,
+      cleanupExpiredAsync: async () => 0,
+    };
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: STORAGE_ADAPTERS, useValue: customAdapter, multi: true },
+        {
+          provide: STORAGE_ADAPTERS,
+          useClass: MemoryStorageAdapter,
+          multi: true,
+        },
+      ],
+    });
+
+    const extensibleService = TestBed.inject(StorageService);
+    expect(extensibleService.hasAdapter(customTarget)).toBe(true);
+    expect(extensibleService.getAdapter(customTarget)).toBe(customAdapter);
+
+    await extensibleService.setAsync(customTarget, 'pref_lang', 'pt-BR');
+    expect(await extensibleService.hasAsync(customTarget, 'pref_lang')).toBe(true);
+    expect(await extensibleService.getAsync<string>(customTarget, 'pref_lang')).toBe('pt-BR');
+    expect(await extensibleService.keysAsync(customTarget, 'pref_')).toEqual(['pref_lang']);
+    expect(await extensibleService.getSizeBytesAsync(customTarget)).toBe(16);
+    expect(await extensibleService.cleanupExpiredAsync(customTarget)).toBe(0);
   });
 
   // Cenário: Escrita e leitura JSON criptografada via AES-GCM com chave de sessão.

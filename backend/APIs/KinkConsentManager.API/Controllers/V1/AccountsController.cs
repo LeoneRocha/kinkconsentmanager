@@ -1,6 +1,6 @@
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
-using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
+using KinkConsentManager.Core.Service.API.Security;
 using KinkConsentManager.Core.Service.Cqrs.Account.Commands;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Security;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Service.API.Generic;
 
 namespace KinkConsentManager.API.Controllers.V1;
@@ -88,10 +89,9 @@ public sealed class AccountsController : BaseApiController
             return unauthorized;
         }
 
-        if (!ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider))
-        {
-            parsedProvider = ExternalIdentityProvider.None;
-        }
+        var parsedProvider = ExternalIdentityProviderParser.TryParse(provider, out var resolvedProvider)
+            ? resolvedProvider
+            : ExternalIdentityProvider.None;
 
         var response = await _dispatcher.SendAsync(
             new LinkExternalLoginCommand(userKinkId, parsedProvider, request),
@@ -102,7 +102,7 @@ public sealed class AccountsController : BaseApiController
 
     /// <summary>
     /// Remove o vínculo com o provedor externo, desde que a conta mantenha outro meio de acesso,
-    /// e revoga as demais sessões (preserva a sessão do refresh token informado no corpo, quando houver).
+    /// e revoga as demais sessões (preserva a sessão do refresh token atual).
     /// </summary>
     /// <param name="provider">Nome do provedor (case-insensitive).</param>
     /// <param name="request">Corpo opcional com o refresh token da sessão atual.</param>
@@ -123,10 +123,9 @@ public sealed class AccountsController : BaseApiController
             return unauthorized;
         }
 
-        if (!ExternalIdentityProviderParser.TryParse(provider, out var parsedProvider))
-        {
-            parsedProvider = ExternalIdentityProvider.None;
-        }
+        var parsedProvider = ExternalIdentityProviderParser.TryParse(provider, out var resolvedProvider)
+            ? resolvedProvider
+            : ExternalIdentityProvider.None;
 
         var response = await _dispatcher.SendAsync(
             new UnlinkExternalLoginCommand(userKinkId, parsedProvider, request?.RefreshToken),

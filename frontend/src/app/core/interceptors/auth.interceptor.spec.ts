@@ -45,16 +45,6 @@ describe('authInterceptor', () => {
     localStorage.clear();
     sessionStorage.clear();
 
-    localStorage.setItem(
-      AUTH_SESSION_STORAGE_KEY,
-      JSON.stringify({
-        user: MOCK_USER,
-        accessToken: 'initial-access-token',
-        refreshToken: 'initial-refresh-token',
-        expiresAtUtc: FUTURE_EXPIRY,
-      }),
-    );
-
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
@@ -67,6 +57,17 @@ describe('authInterceptor', () => {
     http = TestBed.inject(HttpClient);
     httpMock = TestBed.inject(HttpTestingController);
     authService = TestBed.inject(AuthService);
+
+    authService.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+    httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        user: MOCK_USER,
+        accessToken: 'initial-access-token',
+        expiresAtUtc: FUTURE_EXPIRY,
+      },
+    });
   });
 
   afterEach(() => {
@@ -157,7 +158,8 @@ describe('authInterceptor', () => {
 
     const refreshReq = httpMock.expectOne('https://api.example.test/api/v1/auth/refresh');
     expect(refreshReq.request.method).toBe('POST');
-    expect(refreshReq.request.body).toEqual({ token: 'initial-refresh-token' });
+    expect(refreshReq.request.withCredentials).toBe(true);
+    expect(refreshReq.request.body).toEqual({});
 
     const refreshedLogin: LoginResponse = {
       accessToken: 'refreshed-access-token',

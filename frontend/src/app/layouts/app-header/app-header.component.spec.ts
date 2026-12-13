@@ -6,7 +6,6 @@ import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import {
   AccessibilityService,
-  AUTH_SESSION_STORAGE_KEY,
   AuthService,
   I18nService,
   ThemeService,
@@ -314,9 +313,16 @@ describe('AppHeaderComponent', () => {
   // Cenário: Usuário autenticado visualizando a barra superior nos quatro temas.
   // Objetivo: Exibir o botão de usuário com ícone temático e permitir abrir o menu da conta e encerrar a sessão.
   it('should render themed user icon when authenticated, open account menu, and sign out', async () => {
-    localStorage.setItem(
-      AUTH_SESSION_STORAGE_KEY,
-      JSON.stringify({
+    const themeService = TestBed.inject(ThemeService);
+    const authService = TestBed.inject(AuthService);
+    const profileState = TestBed.inject(UserProfileStateService);
+    const httpTesting = TestBed.inject(HttpTestingController);
+
+    authService.login({ loginOrEmail: 'ana.silva', password: 'Strong@123' }).subscribe();
+    httpTesting.expectOne('/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
         user: {
           id: 42,
           login: 'ana.silva',
@@ -324,16 +330,11 @@ describe('AppHeaderComponent', () => {
           createdAt: '2026-11-26T00:00:00Z',
         },
         accessToken: 'jwt-access-token',
-        refreshToken: 'jwt-refresh-token',
         expiresAtUtc: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      }),
-    );
+      },
+    });
 
     const fixture = TestBed.createComponent(AppHeaderComponent);
-    const themeService = TestBed.inject(ThemeService);
-    const authService = TestBed.inject(AuthService);
-    const profileState = TestBed.inject(UserProfileStateService);
-    const httpTesting = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
     await fixture.whenStable();
 

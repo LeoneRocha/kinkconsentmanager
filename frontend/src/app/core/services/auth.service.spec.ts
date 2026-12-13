@@ -76,13 +76,13 @@ describe('AuthService', () => {
   });
 
   // Cenário: Autenticação bem-sucedida de usuário via login/e-mail e senha.
-  // Objetivo: Garantir chamada POST /api/v1/auth/login, atualização de estado reativo e persistência local da sessão.
-  it('should authenticate user, update state signals, and persist session on login', () => {
+  // Objetivo: Garantir chamada POST /api/v1/auth/login com withCredentials, estado apenas em memória e zero vazamento para localStorage/sessionStorage.
+  it('should authenticate user in memory with withCredentials and never persist session in localStorage or sessionStorage', () => {
     // Arrange
     setupTestBed();
     const loginData: LoginResponse = {
       accessToken: 'jwt-access-token',
-      refreshToken: 'refresh-token-123',
+      refreshToken: '',
       expiresAtUtc: FUTURE_EXPIRY,
       refreshTokenExpiresAtUtc: FUTURE_EXPIRY,
       user: MOCK_USER,
@@ -97,16 +97,63 @@ describe('AuthService', () => {
 
     const req = httpMock.expectOne('https://api.example.test/api/v1/auth/login');
     expect(req.request.method).toBe('POST');
+    expect(req.request.withCredentials).toBe(true);
     expect(req.request.headers.get('Accept-Language')).toBe('pt-BR');
     req.flush({ isSuccess: true, statusCode: 200, data: loginData });
 
     // Assert
     expect(receivedUser).toEqual(MOCK_USER);
     expect(service.isAuthenticated()).toBe(true);
+    expect(service.accessToken()).toBe('jwt-access-token');
     expect(service.user()).toEqual(MOCK_USER);
     expect(service.isLoading()).toBe(false);
     expect(service.errorMessage()).toBeNull();
-    expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toContain('jwt-access-token');
+    expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
+    expect(sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
+  });
+
+  // Cenário: Inicialização silenciosa via cookie HttpOnly (initializeSession) e limpeza de resíduo legado.
+  // Objetivo: Purgar eventual chave legada do localStorage e restaurar sessão via POST /auth/refresh com withCredentials.
+  it('should purge legacy localStorage session on startup and restore session silently via initializeSession()', async () => {
+    localStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: 'legacy-token' }));
+
+    setupTestBed();
+    expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
+    expect(service.isAuthenticated()).toBe(false);
+
+    const initPromise = service.initializeSession();
+    const refreshReq = httpMock.expectOne('https://api.example.test/api/v1/auth/refresh');
+    expect(refreshReq.request.method).toBe('POST');
+    expect(refreshReq.request.withCredentials).toBe(true);
+    expect(refreshReq.request.body).toEqual({});
+    refreshReq.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        accessToken: 'bootstrapped-access-token',
+        expiresAtUtc: FUTURE_EXPIRY,
+        user: MOCK_USER,
+      },
+    });
+
+    await initPromise;
+    expect(service.isAuthenticated()).toBe(true);
+    expect(service.accessToken()).toBe('bootstrapped-access-token');
+    expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
+  });
+
+  // Cenário: Falha silenciosa de initializeSession() quando não há cookie HttpOnly válido.
+  // Objetivo: Permanecer não autenticado sem exibir mensagem de erro na UI.
+  it('should fail silently in initializeSession() when refresh returns 401', async () => {
+    setupTestBed();
+    const initPromise = service.initializeSession();
+
+    const refreshReq = httpMock.expectOne('https://api.example.test/api/v1/auth/refresh');
+    refreshReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    await initPromise;
+    expect(service.isAuthenticated()).toBe(false);
+    expect(service.errorMessage()).toBeNull();
   });
 
   // Cenário: Falha de rede (ex.: API indisponível / Failed to fetch).
@@ -208,21 +255,21 @@ describe('AuthService', () => {
     expect(service.errorMessage()).toBe('Login já cadastrado.');
   });
 
-  // Cenário: Restauração de sessão válida persistida e logout com Bearer token.
-  // Objetivo: Garantir restauração automática no startup e limpeza completa ao deslogar.
-  it('should restore valid session from localStorage and clear on logout', () => {
+  // Cenário: Sessão autenticada em memória e logout com Bearer token + cookie HttpOnly.
+  // Objetivo: Garantir envio de logout com withCredentials e limpeza completa da sessão em memória.
+  it('should clear in-memory session on logout with withCredentials', () => {
     // Arrange
-    localStorage.setItem(
-      AUTH_SESSION_STORAGE_KEY,
-      JSON.stringify({
-        user: MOCK_USER,
-        accessToken: 'saved-jwt-token',
-        refreshToken: 'saved-refresh',
-        expiresAtUtc: FUTURE_EXPIRY,
-      }),
-    );
-
     setupTestBed();
+    service.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+    httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        accessToken: 'saved-jwt-token',
+        expiresAtUtc: FUTURE_EXPIRY,
+        user: MOCK_USER,
+      },
+    });
     expect(service.isAuthenticated()).toBe(true);
     expect(service.user()?.login).toBe('user.kink');
 
@@ -234,6 +281,8 @@ describe('AuthService', () => {
 
     const req = httpMock.expectOne('https://api.example.test/api/v1/auth/logout');
     expect(req.request.method).toBe('POST');
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.body).toEqual({});
     expect(req.request.headers.get('Authorization')).toBe('Bearer saved-jwt-token');
     req.flush({ isSuccess: true, statusCode: 200, data: true });
 
@@ -247,17 +296,17 @@ describe('AuthService', () => {
   // Cenário: Logout enquanto o usuário está em `/profile`.
   // Objetivo: Limpar a sessão e redirecionar para a home raiz (`/`).
   it('should navigate to landing when logging out from an auth-required route', () => {
-    localStorage.setItem(
-      AUTH_SESSION_STORAGE_KEY,
-      JSON.stringify({
-        user: MOCK_USER,
-        accessToken: 'saved-jwt-token',
-        refreshToken: 'saved-refresh',
-        expiresAtUtc: FUTURE_EXPIRY,
-      }),
-    );
-
     setupTestBed();
+    service.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+    httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        accessToken: 'saved-jwt-token',
+        expiresAtUtc: FUTURE_EXPIRY,
+        user: MOCK_USER,
+      },
+    });
     const router = TestBed.inject(Router);
     jest.spyOn(router, 'url', 'get').mockReturnValue(APP_ROUTE_URLS.profile);
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -272,19 +321,19 @@ describe('AuthService', () => {
   });
 
   // Cenário: Renovação de access token com deduplicação de chamadas concorrentes e limpeza em falha.
-  // Objetivo: Garantir que chamadas paralelas a refreshAccessToken() disparem apenas 1 POST /api/v1/auth/refresh.
+  // Objetivo: Garantir que chamadas paralelas a refreshAccessToken() disparem apenas 1 POST /api/v1/auth/refresh com withCredentials.
   it('should deduplicate concurrent refreshAccessToken() calls and clear session on failure', () => {
-    localStorage.setItem(
-      AUTH_SESSION_STORAGE_KEY,
-      JSON.stringify({
-        user: MOCK_USER,
-        accessToken: 'old-access-token',
-        refreshToken: 'old-refresh-token',
-        expiresAtUtc: FUTURE_EXPIRY,
-      }),
-    );
-
     setupTestBed();
+    service.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+    httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        accessToken: 'old-access-token',
+        expiresAtUtc: FUTURE_EXPIRY,
+        user: MOCK_USER,
+      },
+    });
 
     let tokenA: string | undefined;
     let tokenB: string | undefined;
@@ -294,22 +343,22 @@ describe('AuthService', () => {
 
     const refreshReq = httpMock.expectOne('https://api.example.test/api/v1/auth/refresh');
     expect(refreshReq.request.method).toBe('POST');
-    expect(refreshReq.request.body).toEqual({ token: 'old-refresh-token' });
+    expect(refreshReq.request.withCredentials).toBe(true);
+    expect(refreshReq.request.body).toEqual({});
     refreshReq.flush({
       isSuccess: true,
       statusCode: 200,
       data: {
         accessToken: 'new-access-token',
-        refreshToken: 'new-refresh-token',
         expiresAtUtc: FUTURE_EXPIRY,
-        refreshTokenExpiresAtUtc: FUTURE_EXPIRY,
         user: MOCK_USER,
       },
     });
 
     expect(tokenA).toBe('new-access-token');
     expect(tokenB).toBe('new-access-token');
-    expect(service.getRefreshToken()).toBe('new-refresh-token');
+    expect(service.accessToken()).toBe('new-access-token');
+    expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
 
     let refreshFailed = false;
     service.refreshAccessToken().subscribe({

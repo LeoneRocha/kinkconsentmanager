@@ -233,8 +233,12 @@ public sealed class AuthApiIntegrationTests
         loginByUpperLoginBody.Data.Should().NotBeNull();
         loginByUpperLoginBody.Data!.TokenType.Should().Be("Bearer");
         loginByUpperLoginBody.Data.AccessToken.Should().NotBeNullOrWhiteSpace();
-        loginByUpperLoginBody.Data.RefreshToken.Should().NotBeNullOrWhiteSpace();
+        loginByUpperLoginBody.Data.RefreshToken.Should().BeEmpty("refresh token deve ser emitido apenas via cookie HttpOnly");
         loginByUpperLoginBody.Data.User.Login.Should().Be("Alex_Silva");
+
+        var (cookieValue, cookieHeader) = AuthFlowTestHelper.ExtractRefreshCookie(loginByUpperLogin);
+        cookieValue.Should().NotBeNullOrWhiteSpace();
+        cookieHeader.ToLowerInvariant().Should().Contain("httponly").And.Contain("secure").And.Contain("samesite=strict").And.Contain("path=/api/v1");
 
         var loginByUpperEmail = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginDto
         {
@@ -326,34 +330,44 @@ public sealed class AuthApiIntegrationTests
         const string password = "Str0ng!Password1";
 
         await RegisterUserAsync(login, email, password);
-        var initialTokens = await LoginAsync(login, password);
+        var (initialTokens, initialRefreshCookie) = await LoginWithCookieAsync(login, password);
+        initialTokens.RefreshToken.Should().BeEmpty();
+        initialRefreshCookie.Should().NotBeNullOrWhiteSpace();
 
-        var rotateResponse = await _client.PostAsJsonAsync(
+        var rotateResponse = await AuthFlowTestHelper.PostWithRefreshCookieAsync<object>(
+            _client,
             "/api/v1/auth/refresh",
-            new RefreshTokenDto { Token = initialTokens.RefreshToken });
+            initialRefreshCookie);
         var rotateBody = await rotateResponse.Content.ReadFromJsonAsync<ServiceResponse<LoginResponseDto>>(JsonOptions);
+        var (rotatedRefreshCookie, rotatedRawHeader) = AuthFlowTestHelper.ExtractRefreshCookie(rotateResponse);
 
         rotateResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         rotateBody.Should().NotBeNull();
         rotateBody!.Success.Should().BeTrue();
         rotateBody.Data.Should().NotBeNull();
         rotateBody.Data!.AccessToken.Should().NotBeNullOrWhiteSpace();
-        rotateBody.Data.RefreshToken.Should().NotBeNullOrWhiteSpace();
-        rotateBody.Data.RefreshToken.Should().NotBe(initialTokens.RefreshToken);
+        rotateBody.Data.RefreshToken.Should().BeEmpty();
+        rotatedRefreshCookie.Should().NotBeNullOrWhiteSpace();
+        rotatedRefreshCookie.Should().NotBe(initialRefreshCookie);
+        rotatedRawHeader.ToLowerInvariant().Should().Contain("httponly").And.Contain("secure").And.Contain("samesite=strict");
 
-        var reuseResponse = await _client.PostAsJsonAsync(
+        var reuseResponse = await AuthFlowTestHelper.PostWithRefreshCookieAsync<object>(
+            _client,
             "/api/v1/auth/refresh",
-            new RefreshTokenDto { Token = initialTokens.RefreshToken });
+            initialRefreshCookie);
         var reuseBody = await reuseResponse.Content.ReadFromJsonAsync<ServiceResponse<LoginResponseDto>>(JsonOptions);
+        var (_, reuseClearHeader) = AuthFlowTestHelper.ExtractRefreshCookie(reuseResponse);
 
         reuseResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         reuseBody.Should().NotBeNull();
         reuseBody!.Success.Should().BeFalse();
         reuseBody.MessageKey.Should().Be(AuthenticationMessageKeys.RefreshTokenReused);
+        reuseClearHeader.ToLowerInvariant().Should().Contain("expires=thu, 01 jan 1970");
 
-        var rotatedAfterReuseResponse = await _client.PostAsJsonAsync(
+        var rotatedAfterReuseResponse = await AuthFlowTestHelper.PostWithRefreshCookieAsync<object>(
+            _client,
             "/api/v1/auth/refresh",
-            new RefreshTokenDto { Token = rotateBody.Data.RefreshToken });
+            rotatedRefreshCookie);
         rotatedAfterReuseResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -368,25 +382,27 @@ public sealed class AuthApiIntegrationTests
         const string password = "Str0ng!Password1";
 
         await RegisterUserAsync(login, email, password);
-        var tokens = await LoginAsync(login, password);
+        var (tokens, refreshCookie) = await LoginWithCookieAsync(login, password);
 
-        using var logoutRequest = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/logout")
-        {
-            Content = JsonContent.Create(new LogoutRequestDto(tokens.RefreshToken))
-        };
-        logoutRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
-
-        var logoutResponse = await _client.SendAsync(logoutRequest);
+        var logoutResponse = await AuthFlowTestHelper.PostWithRefreshCookieAsync(
+            _client,
+            "/api/v1/auth/logout",
+            refreshCookie,
+            new LogoutRequestDto(null),
+            tokens.AccessToken);
         var logoutBody = await logoutResponse.Content.ReadFromJsonAsync<ServiceResponse<bool>>(JsonOptions);
+        var (_, logoutClearHeader) = AuthFlowTestHelper.ExtractRefreshCookie(logoutResponse);
 
         logoutResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         logoutBody.Should().NotBeNull();
         logoutBody!.Success.Should().BeTrue();
         logoutBody.Data.Should().BeTrue();
+        logoutClearHeader.ToLowerInvariant().Should().Contain("expires=thu, 01 jan 1970");
 
-        var refreshAfterLogoutResponse = await _client.PostAsJsonAsync(
+        var refreshAfterLogoutResponse = await AuthFlowTestHelper.PostWithRefreshCookieAsync<object>(
+            _client,
             "/api/v1/auth/refresh",
-            new RefreshTokenDto { Token = tokens.RefreshToken });
+            refreshCookie);
         refreshAfterLogoutResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
@@ -510,7 +526,7 @@ public sealed class AuthApiIntegrationTests
         const string newPassword = "N3w!Password99";
 
         await RegisterUserAsync(login, email, password);
-        var session = await LoginAsync(login, password);
+        var (_, sessionCookie) = await LoginWithCookieAsync(login, password);
 
         var forgotResponse = await _client.PostAsJsonAsync(
             "/api/v1/auth/password/forgot",
@@ -575,10 +591,27 @@ public sealed class AuthApiIntegrationTests
             new LoginDto { LoginOrEmail = login, Password = password });
         loginWithPreviousPassword.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        var refreshWithRevokedSession = await _client.PostAsJsonAsync(
+        var refreshWithRevokedSession = await AuthFlowTestHelper.PostWithRefreshCookieAsync<object>(
+            _client,
             "/api/v1/auth/refresh",
-            new RefreshTokenDto { Token = session.RefreshToken });
+            sessionCookie);
         refreshWithRevokedSession.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Test]
+    public async Task CorsPreflight_ForAllowedOrigin_ShouldReturnAllowCredentialsAndSpecificOrigin()
+    {
+        // Cenário: Preflight CORS da origem configurada http://localhost:4200 para POST /api/v1/auth/refresh.
+        // Objetivo: Garantir Access-Control-Allow-Credentials=true e Access-Control-Allow-Origin específico (nunca '*').
+        using var request = new HttpRequestMessage(HttpMethod.Options, "/api/v1/auth/refresh");
+        request.Headers.Add("Origin", "http://localhost:4200");
+        request.Headers.Add("Access-Control-Request-Method", "POST");
+
+        var response = await _client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        response.Headers.GetValues("Access-Control-Allow-Origin").Should().ContainSingle().Which.Should().Be("http://localhost:4200");
+        response.Headers.GetValues("Access-Control-Allow-Credentials").Should().ContainSingle().Which.Should().Be("true");
     }
 
     [Test]
@@ -644,6 +677,14 @@ public sealed class AuthApiIntegrationTests
 
     private async Task<LoginResponseDto> LoginAsync(string loginOrEmail, string password)
     {
+        var (data, _) = await LoginWithCookieAsync(loginOrEmail, password);
+        return data;
+    }
+
+    private async Task<(LoginResponseDto Data, string RefreshCookie)> LoginWithCookieAsync(
+        string loginOrEmail,
+        string password)
+    {
         var response = await _client.PostAsJsonAsync(
             "/api/v1/auth/login",
             new LoginDto
@@ -656,6 +697,7 @@ public sealed class AuthApiIntegrationTests
         var body = await response.Content.ReadFromJsonAsync<ServiceResponse<LoginResponseDto>>(JsonOptions);
         body.Should().NotBeNull();
         body!.Data.Should().NotBeNull();
-        return body.Data!;
+        var (cookie, _) = AuthFlowTestHelper.ExtractRefreshCookie(response);
+        return (body.Data!, cookie);
     }
 }

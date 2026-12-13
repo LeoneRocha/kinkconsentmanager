@@ -7,7 +7,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SmartCoreHub.Core.SDK.Infrastructure.Middleware;
 using SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations;
-using SmartCoreHub.Core.SDK.Service.API.DI.Cors.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Documentation.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Documentation.Options;
 using SmartCoreHub.Core.SDK.Service.API.DI.Health.Extensions;
@@ -41,9 +40,9 @@ public static class WebApplicationExtensions
         var docs = app.Services.GetService<OpenApiDocumentationOptions>()
             ?? KinkConsentManagerDocumentationOptions.Branding.CreateDocumentation(app.Configuration);
 
-        // CORS permanece em todos os ambientes. Swagger, OpenAPI e as UIs só entram fora de Production,
+        // CORS com AllowCredentials permanece em todos os ambientes. Swagger, OpenAPI e as UIs só entram fora de Production,
         // para a superfície de rotas não ficar exposta a varredura de bot.
-        CorsExtensions.SetupCors(app, KinkConsentManagerDocumentationOptions.Branding.CreateCors());
+        app.UseCors(KinkConsentManagerDocumentationOptions.Branding.CorsPrivatePolicyName!);
         if (app.Environment.IsProduction())
         {
             app.Use(BlockApiDocumentationInProduction);

@@ -23,8 +23,10 @@ import {
 } from './core/repositories';
 import { provideExternalIdentity, withGoogle, withMicrosoft } from './core/external-identity';
 import { authInterceptor } from './core/interceptors';
+import { provideStorageAdapters } from './core/storage';
 import {
   API_BASE_URL,
+  AuthService,
   CompositeTranslateLoader,
   I18nService,
   TelemetryErrorHandler,
@@ -42,10 +44,12 @@ export const appConfig: ApplicationConfig = {
       inject(ThemeService);
       return inject(I18nService).initialize();
     }),
+    provideAppInitializer(() => inject(AuthService).initializeSession()),
     { provide: ErrorHandler, useClass: TelemetryErrorHandler },
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor])),
     { provide: API_BASE_URL, useValue: environment.apiBaseUrl },
+    provideStorageAdapters(),
     provideExternalIdentity(withGoogle(), withMicrosoft()),
     importProvidersFrom(MatDialogModule, MatSnackBarModule),
     provideTranslateService({

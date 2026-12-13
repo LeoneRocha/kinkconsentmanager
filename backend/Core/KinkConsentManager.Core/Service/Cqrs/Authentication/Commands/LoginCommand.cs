@@ -1,5 +1,6 @@
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Service.API.Security;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 
@@ -18,27 +19,35 @@ public sealed record LoginCommand(LoginDto Request, string? RemoteIp = null)
 }
 
 /// <summary>
-/// Handler responsável por executar <see cref="LoginCommand"/> via <see cref="IAuthenticationService"/>.
+/// Handler responsável por executar <see cref="LoginCommand"/> via <see cref="IAuthenticationService"/>,
+/// gravar o cookie <c>HttpOnly</c> de refresh token e sanitizar a resposta.
 /// </summary>
 public sealed class LoginCommandHandler : ICommandHandler<LoginCommand, LoginResponseDto>
 {
     private readonly IAuthenticationService _authenticationService;
+    private readonly IAuthCookieService _authCookieService;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="LoginCommandHandler"/>.
     /// </summary>
     /// <param name="authenticationService">Serviço de autenticação de usuários.</param>
-    public LoginCommandHandler(IAuthenticationService authenticationService)
+    /// <param name="authCookieService">Serviço responsável pelo cookie de refresh token e sanitização do DTO.</param>
+    public LoginCommandHandler(
+        IAuthenticationService authenticationService,
+        IAuthCookieService authCookieService)
     {
         _authenticationService = authenticationService ?? throw new ArgumentNullException(nameof(authenticationService));
+        _authCookieService = authCookieService ?? throw new ArgumentNullException(nameof(authCookieService));
     }
 
     /// <inheritdoc />
-    public Task<ServiceResponse<LoginResponseDto>> HandleAsync(
+    public async Task<ServiceResponse<LoginResponseDto>> HandleAsync(
         LoginCommand command,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return _authenticationService.LoginAsync(command.Request, command.RemoteIp, cancellationToken);
+        var response = await _authenticationService.LoginAsync(command.Request, command.RemoteIp, cancellationToken);
+        _authCookieService.ApplySessionCookieAndSanitize(response);
+        return response;
     }
 }

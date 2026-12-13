@@ -3,19 +3,15 @@ using System.Security.Claims;
 using KinkConsentManager.API.Controllers.V1;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
-using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Queries;
-using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
-using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
 
 namespace KinkConsentManager.API.Tests.Controllers;
 
@@ -23,27 +19,13 @@ namespace KinkConsentManager.API.Tests.Controllers;
 public sealed class AuthControllerTests
 {
     private Mock<IApplicationDispatcher> _dispatcherMock = null!;
-    private IExternalRedirectCodeStore<ExternalLoginResponseDto> _redirectCodeStore = null!;
-    private IOptions<ApplicationUrlsOptions> _urlOptions = null!;
-    private Mock<IAuthenticationSchemeProvider> _schemeProviderMock = null!;
-    private Mock<IOptionsMonitor<ExternalIdentityOptions>> _externalOptionsMock = null!;
     private AuthController _controller = null!;
 
     [SetUp]
     public void SetUp()
     {
         _dispatcherMock = new Mock<IApplicationDispatcher>(MockBehavior.Strict);
-        _redirectCodeStore = new InMemoryExternalRedirectCodeStore<ExternalLoginResponseDto>();
-        _urlOptions = Options.Create(new ApplicationUrlsOptions { FrontendPublicBaseUrl = "http://localhost:4200" });
-        _schemeProviderMock = new Mock<IAuthenticationSchemeProvider>();
-        _externalOptionsMock = new Mock<IOptionsMonitor<ExternalIdentityOptions>>();
-        _externalOptionsMock.Setup(m => m.CurrentValue).Returns(new ExternalIdentityOptions());
-        _controller = new AuthController(
-            _dispatcherMock.Object,
-            _redirectCodeStore,
-            _urlOptions,
-            _schemeProviderMock.Object,
-            _externalOptionsMock.Object)
+        _controller = new AuthController(_dispatcherMock.Object)
         {
             ControllerContext = new ControllerContext
             {
@@ -57,12 +39,7 @@ public sealed class AuthControllerTests
     {
         // Cenário: Instanciação de AuthController recebendo dispatcher nulo.
         // Objetivo: Garantir que a dependência obrigatória IApplicationDispatcher seja validada no construtor.
-        var act = () => new AuthController(
-            null!,
-            _redirectCodeStore,
-            _urlOptions,
-            _schemeProviderMock.Object,
-            _externalOptionsMock.Object);
+        var act = () => new AuthController(null!);
 
         act.Should().Throw<ArgumentNullException>()
             .WithParameterName("dispatcher");
@@ -120,8 +97,9 @@ public sealed class AuthControllerTests
             "Str0ng!Pass");
 
         var serviceResponse = ServiceResponse<UserKinkDto>.Fail(
-            AuthenticationMessageKeys.LoginAlreadyExists,
+            "Login already exists.",
             StatusCodes.Status409Conflict);
+        serviceResponse.MessageKey = AuthenticationMessageKeys.LoginAlreadyExists;
 
         _dispatcherMock
             .Setup(d => d.SendAsync(
@@ -143,7 +121,7 @@ public sealed class AuthControllerTests
     public async Task Login_WhenCredentialsAreValid_ShouldReturn200AndForwardRemoteIp()
     {
         // Cenário: Requisição de login com HttpContext possuindo RemoteIpAddress configurado e dispatcher retornando 200.
-        // Objetivo: Verificar que AuthController.Login envia LoginCommand com o IP do cliente e retorna HTTP 200.
+        // Objetivo: Verificar que AuthController.Login envia LoginCommand com o IP do cliente e propaga o envelope sem duplicar lógica.
         const string clientIp = "203.0.113.10";
         _controller.ControllerContext.HttpContext.Connection.RemoteIpAddress = IPAddress.Parse(clientIp);
 
@@ -156,7 +134,7 @@ public sealed class AuthControllerTests
         var userDto = new UserKinkDto(1, "alex_silva", true, DateTime.UtcNow, DateTime.UtcNow);
         var loginResponse = new LoginResponseDto(
             "jwt-access-token",
-            "opaque-refresh-token",
+            string.Empty,
             DateTime.UtcNow.AddHours(1),
             DateTime.UtcNow.AddDays(7),
             userDto);
@@ -176,9 +154,7 @@ public sealed class AuthControllerTests
 
         var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
         objectResult.StatusCode.Should().Be(StatusCodes.Status200OK);
-        var payload = objectResult.Value.Should().BeOfType<ServiceResponse<LoginResponseDto>>().Subject;
-        payload.Success.Should().BeTrue();
-        payload.Data.Should().Be(loginResponse);
+        objectResult.Value.Should().BeSameAs(serviceResponse);
         _dispatcherMock.VerifyAll();
     }
 
@@ -219,7 +195,7 @@ public sealed class AuthControllerTests
     public async Task Refresh_WhenRefreshTokenIsValid_ShouldReturn200WithNewTokens()
     {
         // Cenário: Requisição de rotação de refresh token bem-sucedida retornando StatusCode 200 do dispatcher.
-        // Objetivo: Verificar que AuthController.Refresh envia RefreshTokenCommand com IP e retorna HTTP 200.
+        // Objetivo: Verificar que AuthController.Refresh envia RefreshTokenCommand com IP e propaga HTTP 200.
         const string clientIp = "192.0.2.44";
         _controller.ControllerContext.HttpContext.Connection.RemoteIpAddress = IPAddress.Parse(clientIp);
 
@@ -227,7 +203,7 @@ public sealed class AuthControllerTests
         var userDto = new UserKinkDto(1, "alex_silva", true, DateTime.UtcNow, DateTime.UtcNow);
         var loginResponse = new LoginResponseDto(
             "new-access-token",
-            "new-refresh-token",
+            string.Empty,
             DateTime.UtcNow.AddHours(1),
             DateTime.UtcNow.AddDays(7),
             userDto);
@@ -247,9 +223,7 @@ public sealed class AuthControllerTests
 
         var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
         objectResult.StatusCode.Should().Be(StatusCodes.Status200OK);
-        var payload = objectResult.Value.Should().BeOfType<ServiceResponse<LoginResponseDto>>().Subject;
-        payload.Success.Should().BeTrue();
-        payload.Data.Should().Be(loginResponse);
+        objectResult.Value.Should().BeSameAs(serviceResponse);
         _dispatcherMock.VerifyAll();
     }
 
@@ -316,9 +290,7 @@ public sealed class AuthControllerTests
 
         var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
         objectResult.StatusCode.Should().Be(StatusCodes.Status200OK);
-        var payload = objectResult.Value.Should().BeOfType<ServiceResponse<bool>>().Subject;
-        payload.Success.Should().BeTrue();
-        payload.Data.Should().BeTrue();
+        objectResult.Value.Should().BeSameAs(serviceResponse);
         _dispatcherMock.VerifyAll();
     }
 
@@ -491,40 +463,65 @@ public sealed class AuthControllerTests
     }
 
     [Test]
-    public async Task GetExternalProviders_WhenGoogleAndMicrosoftEnabled_ShouldReturnBoth()
+    public async Task GetExternalProviders_WhenDispatched_ShouldReturnActiveProvidersFromQuery()
     {
-        _externalOptionsMock.Setup(m => m.CurrentValue).Returns(new ExternalIdentityOptions
-        {
-            Providers =
-            {
-                [ExternalIdentityProvider.Google] = new OidcProviderOptions { Enabled = true, ClientIds = ["g-id"] }
-            }
-        });
-        _schemeProviderMock
-            .Setup(s => s.GetSchemeAsync(MicrosoftOidcAuthenticationOptions.SchemeName))
-            .ReturnsAsync(new AuthenticationScheme(
-                MicrosoftOidcAuthenticationOptions.SchemeName,
-                MicrosoftOidcAuthenticationOptions.SchemeName,
-                typeof(IAuthenticationHandler)));
+        var expected = ServiceResponse<ExternalProvidersResponseDto>.Ok(
+            new ExternalProvidersResponseDto([ExternalIdentityProvider.Google, ExternalIdentityProvider.Microsoft]),
+            "Active external providers.");
 
-        var actionResult = await _controller.GetExternalProviders();
+        _dispatcherMock
+            .Setup(d => d.QueryAsync(It.IsAny<GetExternalProvidersQuery>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expected);
 
-        var okResult = actionResult.Should().BeOfType<OkObjectResult>().Subject;
-        var payload = okResult.Value.Should().BeOfType<ServiceResponse<ExternalProvidersResponseDto>>().Subject;
+        var actionResult = await _controller.GetExternalProviders(CancellationToken.None);
+
+        var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        var payload = objectResult.Value.Should().BeOfType<ServiceResponse<ExternalProvidersResponseDto>>().Subject;
         payload.Data!.Providers.Should().Equal(ExternalIdentityProvider.Google, ExternalIdentityProvider.Microsoft);
+        _dispatcherMock.VerifyAll();
     }
 
     [Test]
-    public async Task ExternalLoginChallenge_WhenMicrosoftSchemeIsMissing_ShouldRedirectWithNotSupported()
+    public async Task ExternalLoginChallenge_WhenHandlerReturnsFallbackRedirect_ShouldRedirect()
     {
-        _schemeProviderMock
-            .Setup(s => s.GetSchemeAsync(MicrosoftOidcAuthenticationOptions.SchemeName))
-            .ReturnsAsync((AuthenticationScheme?)null);
+        _dispatcherMock
+            .Setup(d => d.SendAsync(
+                It.Is<StartExternalLoginChallengeCommand>(c => c.Provider == "microsoft"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<ExternalAuthChallengeResultDto>.Ok(
+                new ExternalAuthChallengeResultDto(
+                    ShouldChallenge: false,
+                    FallbackRedirectUrl: "http://localhost:4200/signin#ext_error=not_supported")));
 
-        var actionResult = await _controller.ExternalLoginChallenge("microsoft");
+        var actionResult = await _controller.ExternalLoginChallenge("microsoft", CancellationToken.None);
 
         var redirect = actionResult.Should().BeOfType<RedirectResult>().Subject;
         redirect.Url.Should().Be("http://localhost:4200/signin#ext_error=not_supported");
+        _dispatcherMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task ExchangeExternalCode_WhenDispatched_ShouldPropagateResponse()
+    {
+        var request = new ExternalRedirectExchangeRequestDto("code-123");
+        var userDto = new UserKinkDto(1, "alex", true, DateTime.UtcNow, null);
+        var expected = ServiceResponse<ExternalLoginResponseDto>.Ok(
+            new ExternalLoginResponseDto("jwt", string.Empty, DateTime.UtcNow.AddHours(1), DateTime.UtcNow.AddDays(7), userDto, true),
+            "Signed in successfully.");
+
+        _dispatcherMock
+            .Setup(d => d.SendAsync(
+                It.Is<ExchangeExternalCodeCommand>(c => c.Request == request),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(expected);
+
+        var actionResult = await _controller.ExchangeExternalCode(request, CancellationToken.None);
+
+        var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
+        objectResult.StatusCode.Should().Be(StatusCodes.Status200OK);
+        objectResult.Value.Should().BeSameAs(expected);
+        _dispatcherMock.VerifyAll();
     }
 
     private void SetAuthenticatedUser(long userId)

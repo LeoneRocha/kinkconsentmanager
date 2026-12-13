@@ -20,7 +20,9 @@ import {
   ChecklistLocalAutosaveService,
 } from './checklist-local-autosave.service';
 import { ChecklistStateService } from './checklist-state.service';
+import { CryptoService } from './crypto.service';
 import { I18nService } from './i18n.service';
+import { StorageService } from './storage.service';
 
 export {
   CHECKLIST_AUTOSAVE_ENABLED_KEY,
@@ -61,6 +63,8 @@ export class ChecklistAutosaveService {
   private readonly auth = inject(AuthService);
   private readonly localAutosave = inject(ChecklistLocalAutosaveService);
   private readonly cloudAutosave = inject(ChecklistCloudAutosaveService);
+  private readonly crypto = inject(CryptoService);
+  private readonly storage = inject(StorageService);
   private readonly intervalMs = inject(CHECKLIST_AUTOSAVE_INTERVAL_MS);
   private readonly onlineDebounceMs = inject(CHECKLIST_ONLINE_DEBOUNCE_MS);
 
@@ -288,13 +292,18 @@ export class ChecklistAutosaveService {
   }
 
   /**
-   * Limpa respostas em memória e estado de sincronização ao encerrar a sessão autenticada.
+   * Limpa respostas em memória, rascunhos locais, chave em IndexedDB, `sessionStorage`
+   * e estado de sincronização ao encerrar a sessão autenticada ou excluir a conta.
    */
   handleLogoutCleanup(): void {
     this.stop();
     this.checklistState.resetAllAnswers();
+    this.checklistState.clearStartModeConfirmation();
+    this.localAutosave.clear();
     this.cloudAutosave.resetSessionState();
     this.localAutosave.resetRestoreAttempt();
+    void this.crypto.resetSessionKey();
+    this.storage.clearSession();
     this.lastAutosavedAtSignal.set(null);
     this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
   }

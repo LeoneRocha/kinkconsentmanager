@@ -22,10 +22,9 @@ import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccountApiService,
   AuthService,
-  ChecklistAutosaveService,
+  ChecklistSessionService,
   I18nService,
   UiFeedbackHostService,
-  UserProfileStateService,
 } from '../../../../core/services';
 import { ExternalSignInButtonComponent } from '../../../../shared/components/external-sign-in-button';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
@@ -45,8 +44,7 @@ export class DeleteAccountPanelComponent {
   private readonly fb = inject(FormBuilder);
   private readonly accountApi = inject(AccountApiService);
   private readonly auth = inject(AuthService);
-  private readonly checklistAutosave = inject(ChecklistAutosaveService);
-  private readonly profileState = inject(UserProfileStateService);
+  private readonly checklistSession = inject(ChecklistSessionService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
@@ -180,9 +178,7 @@ export class DeleteAccountPanelComponent {
           this.isDeleting.set(false);
           this.isModalOpen.set(false);
           this.reauthToken.set(null);
-          this.checklistAutosave.handleLogoutCleanup();
-          this.profileState.clearCache();
-          void this.checklistAutosave.clearLocalOnly();
+          this.checklistSession.clearSessionCaches();
           this.auth.clearSession();
           this.feedback.success(this.i18n.translateProfile('account.delete.success'));
           void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });

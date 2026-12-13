@@ -20,7 +20,6 @@ import {
   I18nService,
   TelemetryService,
   UiFeedbackHostService,
-  UserProfileStateService,
 } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { CloudBenefitsBannerComponent, DEFAULT_CLOUD_BENEFITS } from '../../components';
@@ -54,7 +53,6 @@ export class DashboardPageComponent implements OnInit {
   private readonly checklistSession = inject(ChecklistSessionService);
   private readonly schemaRepository = inject(SCHEMA_REPOSITORY_TOKEN);
   private readonly authService = inject(AuthService);
-  private readonly profileState = inject(UserProfileStateService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly accessibility = inject(AccessibilityService);
   private readonly i18n = inject(I18nService);
@@ -256,8 +254,7 @@ export class DashboardPageComponent implements OnInit {
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.autosave.handleLogoutCleanup();
-          this.profileState.clearCache();
+          this.checklistSession.clearSessionCaches();
           this.feedback.success(this.i18n.translateUi('authLogoutSuccess'));
           void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
         },

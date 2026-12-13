@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { AUTH_SESSION_STORAGE_KEY, AuthService } from '../../../../core/services';
+import { AuthService } from '../../../../core/services';
 import { HeaderUserMenuComponent } from './header-user-menu.component';
 
 describe('HeaderUserMenuComponent', () => {
@@ -43,9 +43,16 @@ describe('HeaderUserMenuComponent', () => {
   });
 
   it('should render themed user icon when authenticated and sign out cleanly', async () => {
-    localStorage.setItem(
-      AUTH_SESSION_STORAGE_KEY,
-      JSON.stringify({
+    const authService = TestBed.inject(AuthService);
+    const router = TestBed.inject(Router);
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const httpTesting = TestBed.inject(HttpTestingController);
+
+    authService.login({ loginOrEmail: 'carlos.m', password: 'Strong@123' }).subscribe();
+    httpTesting.expectOne('/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
         user: {
           id: 7,
           login: 'carlos.m',
@@ -53,16 +60,11 @@ describe('HeaderUserMenuComponent', () => {
           createdAt: '2026-11-26T00:00:00Z',
         },
         accessToken: 'jwt-access-token',
-        refreshToken: 'jwt-refresh-token',
         expiresAtUtc: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
-      }),
-    );
+      },
+    });
 
     const fixture = TestBed.createComponent(HeaderUserMenuComponent);
-    const authService = TestBed.inject(AuthService);
-    const router = TestBed.inject(Router);
-    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
-    const httpTesting = TestBed.inject(HttpTestingController);
 
     let toggled = 0;
     let closedCount = 0;

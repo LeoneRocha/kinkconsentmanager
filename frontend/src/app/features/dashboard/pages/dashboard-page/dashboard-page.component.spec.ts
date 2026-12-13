@@ -10,6 +10,7 @@ import {
   AccessibilityService,
   API_BASE_URL,
   AuthService,
+  ChecklistAutosaveService,
   ChecklistSessionService,
   ChecklistStateService,
   UiFeedbackHostService,
@@ -49,7 +50,9 @@ describe('DashboardPageComponent', () => {
   let router: Router;
   let httpMock: HttpTestingController;
   let feedbackMock: jest.Mocked<Pick<UiFeedbackHostService, 'success' | 'error' | 'confirm'>>;
-  let checklistSessionMock: jest.Mocked<Pick<ChecklistSessionService, 'startNew'>>;
+  let checklistSessionMock: jest.Mocked<
+    Pick<ChecklistSessionService, 'startNew' | 'clearSessionCaches'>
+  >;
   let getChecklistSchemaMock: jest.Mock<Observable<ChecklistSchema>, [version?: string]>;
 
   beforeEach(async () => {
@@ -68,6 +71,9 @@ describe('DashboardPageComponent', () => {
     };
     checklistSessionMock = {
       startNew: jest.fn(async () => true),
+      clearSessionCaches: jest.fn(() =>
+        TestBed.inject(ChecklistAutosaveService).handleLogoutCleanup(),
+      ),
     };
 
     await TestBed.configureTestingModule({
@@ -295,6 +301,7 @@ describe('DashboardPageComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
+    expect(checklistSessionMock.clearSessionCaches).toHaveBeenCalledTimes(1);
     expect(feedbackMock.success).toHaveBeenCalledWith('Sessão encerrada.');
     expect(navigateSpy).toHaveBeenCalledWith(['/'], { replaceUrl: true });
     expect(hostEl.querySelector('[data-testid="cloud-advance-login-btn"]')).not.toBeNull();

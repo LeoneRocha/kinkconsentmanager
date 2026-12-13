@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
+using KinkConsentManager.Core.Domain.Options;
 
 namespace KinkConsentManager.API.Tests.Integration;
 
@@ -10,6 +11,56 @@ namespace KinkConsentManager.API.Tests.Integration;
 /// </summary>
 internal static class AuthFlowTestHelper
 {
+    /// <summary>Extrai o valor e o header bruto do cookie <c>kcm_refresh_token</c> emitido em <c>Set-Cookie</c>.</summary>
+    public static (string Value, string RawHeader) ExtractRefreshCookie(
+        HttpResponseMessage response,
+        string cookieName = AuthCookieOptions.DefaultCookieName)
+    {
+        if (!response.Headers.TryGetValues("Set-Cookie", out var setCookies))
+        {
+            return (string.Empty, string.Empty);
+        }
+
+        var prefix = cookieName + "=";
+        foreach (var header in setCookies)
+        {
+            if (header.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                var valuePart = header[prefix.Length..].Split(';', 2)[0];
+                return (Uri.UnescapeDataString(valuePart), header);
+            }
+        }
+
+        return (string.Empty, string.Empty);
+    }
+
+    /// <summary>Envia uma requisição HTTP anexando o cookie de refresh token no header <c>Cookie</c>.</summary>
+    public static Task<HttpResponseMessage> PostWithRefreshCookieAsync<T>(
+        HttpClient client,
+        string uri,
+        string refreshToken,
+        T? payload = default,
+        string? bearerAccessToken = null,
+        string cookieName = AuthCookieOptions.DefaultCookieName)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, uri);
+        if (!string.IsNullOrEmpty(refreshToken))
+        {
+            request.Headers.Add("Cookie", $"{cookieName}={Uri.EscapeDataString(refreshToken)}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(bearerAccessToken))
+        {
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearerAccessToken);
+        }
+
+        if (payload is not null)
+        {
+            request.Content = JsonContent.Create(payload);
+        }
+
+        return client.SendAsync(request);
+    }
     /// <summary>Cadastra o usuário (201) e ativa a conta usando o token enviado por e-mail (capturado).</summary>
     public static async Task RegisterAndActivateAsync(
         HttpClient client,

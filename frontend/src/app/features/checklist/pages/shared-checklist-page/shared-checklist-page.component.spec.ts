@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed, ComponentFixture } from '@angular/core/testing';
+import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -19,8 +20,10 @@ const MOCK_SCHEMA = {
 describe('SharedChecklistPageComponent', () => {
   let fixture: ComponentFixture<SharedChecklistPageComponent>;
   let httpMock: HttpTestingController;
+  let meta: Meta;
 
   beforeEach(async () => {
+    sessionStorage.clear();
     await TestBed.configureTestingModule({
       imports: [SharedChecklistPageComponent],
       providers: [
@@ -52,12 +55,20 @@ describe('SharedChecklistPageComponent', () => {
       ],
     }).compileComponents();
 
+    meta = TestBed.inject(Meta);
+    meta.updateTag({ name: 'robots', content: 'index, follow' });
+    meta.updateTag({ name: 'referrer', content: 'strict-origin-when-cross-origin' });
+
     fixture = TestBed.createComponent(SharedChecklistPageComponent);
     httpMock = TestBed.inject(HttpTestingController);
   });
 
   afterEach(() => {
     httpMock.verify();
+    sessionStorage.clear();
+    meta.removeTag('name="robots"');
+    meta.removeTag('name="referrer"');
+    jest.restoreAllMocks();
   });
 
   it('should load shared checklist and use classic layout from query param', () => {
@@ -215,5 +226,41 @@ describe('SharedChecklistPageComponent', () => {
     expect(htmlExpires).not.toBeNull();
     expect(pngExpires).toBeNull();
     expect(fixture.componentInstance['expiresAtDisplay']()).toBeTruthy();
+  });
+
+  // Cenário: Metas de privacidade (`noindex, nofollow` e `no-referrer`) aplicadas ao entrar e restauradas ao sair.
+  // Objetivo: Garantir que a rota pública não seja indexada nem vaze referer, restaurando metas anteriores no destroy sem alterar a URL.
+  it('should apply noindex and no-referrer meta tags on init and restore previous tags on destroy without modifying URL', () => {
+    const replaceStateSpy = jest.spyOn(window.history, 'replaceState');
+
+    fixture.detectChanges();
+
+    const req = httpMock.expectOne(
+      '/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111',
+    );
+    req.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '1.0.0',
+        language: 'pt-BR',
+        answersJson: '{"item_rope":{"primaryScale":"enjoy"}}',
+        completedAtUtc: '2026-11-28T12:00:00.000Z',
+        updatedAt: '2026-11-28T12:00:00.000Z',
+        owner: 'user.kink',
+      },
+    });
+    fixture.detectChanges();
+
+    expect(meta.getTag('name="robots"')?.getAttribute('content')).toBe('noindex, nofollow');
+    expect(meta.getTag('name="referrer"')?.getAttribute('content')).toBe('no-referrer');
+    expect(replaceStateSpy).not.toHaveBeenCalled();
+
+    fixture.destroy();
+
+    expect(meta.getTag('name="robots"')?.getAttribute('content')).toBe('index, follow');
+    expect(meta.getTag('name="referrer"')?.getAttribute('content')).toBe(
+      'strict-origin-when-cross-origin',
+    );
   });
 });

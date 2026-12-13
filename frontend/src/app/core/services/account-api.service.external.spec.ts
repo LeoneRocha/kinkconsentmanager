@@ -79,14 +79,15 @@ describe('AccountApiService (external identity)', () => {
     expect(auth.updateCurrentUser).toHaveBeenCalledWith(USER);
   });
 
-  it('should send the current refresh token when unlinking (keeps this session)', () => {
+  it('should send empty body with withCredentials when unlinking (cookie carries refresh token)', () => {
     service.unlinkExternalProvider('Google').subscribe();
 
     const req = httpMock.expectOne(
       'https://api.example.test/api/v1/account/external-logins/google',
     );
     expect(req.request.method).toBe('DELETE');
-    expect(req.request.body).toEqual({ refreshToken: 'current-refresh' });
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.body).toEqual({});
     req.flush({ isSuccess: true, data: { ...USER, linkedProviders: [] } });
 
     expect(auth.updateCurrentUser).toHaveBeenCalledWith({ ...USER, linkedProviders: [] });

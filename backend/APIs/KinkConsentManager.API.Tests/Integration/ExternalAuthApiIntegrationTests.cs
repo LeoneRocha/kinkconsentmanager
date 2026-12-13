@@ -176,7 +176,7 @@ public sealed class ExternalAuthApiIntegrationTests
     {
         // Cenário: conta com senha vincula Google no perfil, entra via Google e depois desvincula.
         var suffix = Guid.NewGuid().ToString("N")[..8];
-        var tokens = await RegisterAndLoginAsync($"lnk_{suffix}", $"lnk_{suffix}@example.com", "Str0ng!Password1");
+        var (tokens, currentRefreshCookie) = await RegisterAndLoginWithCookieAsync($"lnk_{suffix}", $"lnk_{suffix}@example.com", "Str0ng!Password1");
         var subject = NewSubject();
 
         var link = await SendAuthorizedAsync(
@@ -191,21 +191,24 @@ public sealed class ExternalAuthApiIntegrationTests
             new LoginDto { LoginOrEmail = $"lnk_{suffix}", Password = "Str0ng!Password1" });
         var passwordLoginBody = await ReadAsync<LoginResponseDto>(passwordLoginAfterLink);
 
-        var googleSignIn = await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject)));
-        var refreshedGoogle = await _client.PostAsJsonAsync(
+        var googleSignInRes = await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject));
+        var googleSignIn = await ReadAsync<ExternalLoginResponseDto>(googleSignInRes);
+        var (googleCookie, _) = AuthFlowTestHelper.ExtractRefreshCookie(googleSignInRes);
+        var refreshedGoogle = await AuthFlowTestHelper.PostWithRefreshCookieAsync<object>(
+            _client,
             "/api/v1/auth/refresh",
-            new RefreshTokenDto { Token = googleSignIn.Data!.RefreshToken });
+            googleCookie);
         var refreshedGoogleBody = await ReadAsync<LoginResponseDto>(refreshedGoogle);
+        var (refreshedGoogleCookie, _) = AuthFlowTestHelper.ExtractRefreshCookie(refreshedGoogle);
 
-        var unlink = await SendAuthorizedAsync(
-            HttpMethod.Delete,
-            "/api/v1/account/external-logins/google",
-            tokens.AccessToken,
-            new UnlinkExternalLoginRequestDto(tokens.RefreshToken));
+        using var unlinkRequest = new HttpRequestMessage(HttpMethod.Delete, "/api/v1/account/external-logins/google");
+        unlinkRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.AccessToken);
+        unlinkRequest.Headers.Add("Cookie", $"kcm_refresh_token={Uri.EscapeDataString(currentRefreshCookie)}");
+        var unlink = await _client.SendAsync(unlinkRequest);
         var unlinkBody = await ReadAsync<UserKinkDto>(unlink);
 
-        var currentRefresh = await _client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshTokenDto { Token = tokens.RefreshToken });
-        var googleSessionRefresh = await _client.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshTokenDto { Token = refreshedGoogleBody.Data!.RefreshToken });
+        var currentRefresh = await AuthFlowTestHelper.PostWithRefreshCookieAsync<object>(_client, "/api/v1/auth/refresh", currentRefreshCookie);
+        var googleSessionRefresh = await AuthFlowTestHelper.PostWithRefreshCookieAsync<object>(_client, "/api/v1/auth/refresh", refreshedGoogleCookie);
         var unlinkAgain = await SendAuthorizedAsync(HttpMethod.Delete, "/api/v1/account/external-logins/google", tokens.AccessToken);
 
         using (Assert.EnterMultipleScope())
@@ -217,7 +220,7 @@ public sealed class ExternalAuthApiIntegrationTests
             passwordLoginBody.Data!.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
             refreshedGoogle.StatusCode.Should().Be(HttpStatusCode.OK);
             refreshedGoogleBody.Data!.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
-            googleSignIn.Data.IsNewAccount.Should().BeFalse();
+            googleSignIn.Data!.IsNewAccount.Should().BeFalse();
             googleSignIn.Data.User.Id.Should().Be(tokens.User.Id);
 
             unlink.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -362,12 +365,15 @@ public sealed class ExternalAuthApiIntegrationTests
         var code = Uri.UnescapeDataString(location!.Split("#ext_code=", 2)[1]);
         var exchangeResponse = await _client.PostAsJsonAsync("/api/v1/auth/external/exchange", new ExternalRedirectExchangeRequestDto(code));
         var exchangeBody = await ReadAsync<ExternalLoginResponseDto>(exchangeResponse);
+        var (exchangeCookie, _) = AuthFlowTestHelper.ExtractRefreshCookie(exchangeResponse);
         var replayResponse = await _client.PostAsJsonAsync("/api/v1/auth/external/exchange", new ExternalRedirectExchangeRequestDto(code));
 
         using (Assert.EnterMultipleScope())
         {
             exchangeResponse.StatusCode.Should().Be(HttpStatusCode.OK);
             exchangeBody.Data!.IsNewAccount.Should().BeTrue();
+            exchangeBody.Data.RefreshToken.Should().BeEmpty();
+            exchangeCookie.Should().NotBeNullOrWhiteSpace();
             exchangeBody.Data.User.Login.Should().MatchRegex(GeneratedLoginFactory.Pattern);
             exchangeBody.Data.User.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
             replayResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -504,10 +510,17 @@ public sealed class ExternalAuthApiIntegrationTests
 
     private async Task<LoginResponseDto> RegisterAndLoginAsync(string login, string email, string password)
     {
+        var (data, _) = await RegisterAndLoginWithCookieAsync(login, email, password);
+        return data;
+    }
+
+    private async Task<(LoginResponseDto Data, string RefreshCookie)> RegisterAndLoginWithCookieAsync(string login, string email, string password)
+    {
         await AuthFlowTestHelper.RegisterAndActivateAsync(_client, _factory, login, email, password);
         var response = await _client.PostAsJsonAsync("/api/v1/auth/login", new LoginDto { LoginOrEmail = login, Password = password });
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        return (await ReadAsync<LoginResponseDto>(response)).Data!;
+        var (cookie, _) = AuthFlowTestHelper.ExtractRefreshCookie(response);
+        return ((await ReadAsync<LoginResponseDto>(response)).Data!, cookie);
     }
 
     private async Task<HttpResponseMessage> SendAuthorizedAsync(HttpMethod method, string uri, string accessToken, object? payload = null)

@@ -67,6 +67,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
 
   const currentToken = authService.accessToken();
+  const hasBearerCredential = Boolean(currentToken) || req.headers.has('Authorization');
   const outgoingReq =
     currentToken && !req.headers.has('Authorization')
       ? req.clone({
@@ -86,7 +87,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         !isUnauthorized ||
         alreadyRetried ||
         isLogout ||
-        !authService.getRefreshToken() ||
+        !hasBearerCredential ||
         (error instanceof HttpErrorResponse && isCredentialRejectedError(error))
       ) {
         return throwError(() => error);

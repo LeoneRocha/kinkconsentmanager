@@ -111,8 +111,9 @@ public sealed class RefreshTokenCleanupSupabaseSmokeTests
         var loginResult = await loginResponse.Content.ReadFromJsonAsync<ServiceResponse<LoginResponseDto>>(JsonOptions);
         loginResult.Should().NotBeNull();
         loginResult!.Data.Should().NotBeNull();
-        var validRawToken1 = loginResult.Data!.RefreshToken;
-        var userKinkId = loginResult.Data.User.Id;
+        var (validRawToken1, _) = AuthFlowTestHelper.ExtractRefreshCookie(loginResponse);
+        validRawToken1.Should().NotBeNullOrWhiteSpace();
+        var userKinkId = loginResult.Data!.User.Id;
 
         await using (var scope1 = _factory.Services.CreateAsyncScope())
         {
@@ -166,17 +167,19 @@ public sealed class RefreshTokenCleanupSupabaseSmokeTests
                 .SingleAsync();
         }
 
-        var refreshResponse = await _client.PostAsJsonAsync(
+        var refreshResponse = await AuthFlowTestHelper.PostWithRefreshCookieAsync<object>(
+            _client,
             "/api/v1/auth/refresh",
-            new RefreshTokenDto { Token = validRawToken1 });
+            validRawToken1);
 
         refreshResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var refreshResult = await refreshResponse.Content.ReadFromJsonAsync<ServiceResponse<LoginResponseDto>>(JsonOptions);
         refreshResult.Should().NotBeNull();
         refreshResult!.Success.Should().BeTrue();
         refreshResult.Data.Should().NotBeNull();
-        refreshResult.Data!.RefreshToken.Should().NotBeNullOrWhiteSpace();
-        refreshResult.Data.RefreshToken.Should().NotBe(validRawToken1);
+        var (rotatedCookie, _) = AuthFlowTestHelper.ExtractRefreshCookie(refreshResponse);
+        rotatedCookie.Should().NotBeNullOrWhiteSpace();
+        rotatedCookie.Should().NotBe(validRawToken1);
 
         // Aguarda o fire-and-forget do purge
         UserKinkRefreshToken? tokenACheck = null;

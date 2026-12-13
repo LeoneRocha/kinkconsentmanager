@@ -55,9 +55,9 @@ describe('AuthService (external identity)', () => {
     localStorage.clear();
   });
 
-  it('should POST the id_token to auth/external/google and persist the session', () => {
+  it('should POST the id_token to auth/external/google with withCredentials and keep session in memory', () => {
     // Cenário: GA-F1 — login externo bem-sucedido criando conta nova.
-    // Objetivo: URL por provedor, payload apenas { idToken }, sessão persistida, isNewAccount repassado.
+    // Objetivo: URL por provedor, payload apenas { idToken }, withCredentials, zero localStorage/sessionStorage.
     let result: ExternalLoginResponse | undefined;
     service
       .loginWithExternalProvider('Google', 'header.payload.sig')
@@ -65,13 +65,14 @@ describe('AuthService (external identity)', () => {
 
     const req = httpMock.expectOne('https://api.example.test/api/v1/auth/external/google');
     expect(req.request.method).toBe('POST');
+    expect(req.request.withCredentials).toBe(true);
     expect(req.request.body).toEqual({ idToken: 'header.payload.sig' });
     expect(req.request.headers.has('Authorization')).toBe(false);
     req.flush({
       isSuccess: true,
       data: {
         accessToken: 'access',
-        refreshToken: 'refresh',
+        refreshToken: '',
         expiresAtUtc: FUTURE_EXPIRY,
         refreshTokenExpiresAtUtc: FUTURE_EXPIRY,
         user: EXTERNAL_USER,
@@ -81,10 +82,10 @@ describe('AuthService (external identity)', () => {
 
     expect(result?.isNewAccount).toBe(true);
     expect(service.isAuthenticated()).toBe(true);
+    expect(service.accessToken()).toBe('access');
     expect(service.user()?.linkedProviders).toEqual(['Google']);
-    const persisted = localStorage.getItem(AUTH_SESSION_STORAGE_KEY) ?? '';
-    expect(persisted).toContain('"accessToken":"access"');
-    expect(persisted).not.toContain('header.payload.sig');
+    expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
+    expect(sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
   });
 
   it.each([
@@ -132,7 +133,7 @@ describe('AuthService (external identity)', () => {
 
     expect(service.user()?.login).toBe('renamed');
     expect(service.accessToken()).toBe('access');
-    expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toContain('"login":"renamed"');
+    expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
   });
 
   it('should ignore updateCurrentUser without an active session', () => {

@@ -1,5 +1,6 @@
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Service.API.Security;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 
@@ -15,26 +16,33 @@ public sealed record ChangePasswordCommand(
     ChangePasswordRequestDto Request) : ICommand<bool>;
 
 /// <summary>
-/// Handler responsável por executar <see cref="ChangePasswordCommand"/> via <see cref="IAccountService"/>.
+/// Handler responsável por executar <see cref="ChangePasswordCommand"/> via <see cref="IAccountService"/>
+/// e revogar o cookie de refresh token quando a alteração é concluída.
 /// </summary>
 public sealed class ChangePasswordCommandHandler : ICommandHandler<ChangePasswordCommand, bool>
 {
     private readonly IAccountService _accountService;
+    private readonly IAuthCookieService _authCookieService;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="ChangePasswordCommandHandler"/>.
     /// </summary>
-    public ChangePasswordCommandHandler(IAccountService accountService)
+    public ChangePasswordCommandHandler(
+        IAccountService accountService,
+        IAuthCookieService authCookieService)
     {
         _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
+        _authCookieService = authCookieService ?? throw new ArgumentNullException(nameof(authCookieService));
     }
 
     /// <inheritdoc />
-    public Task<ServiceResponse<bool>> HandleAsync(
+    public async Task<ServiceResponse<bool>> HandleAsync(
         ChangePasswordCommand command,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return _accountService.ChangePasswordAsync(command.UserKinkId, command.Request, cancellationToken);
+        var response = await _accountService.ChangePasswordAsync(command.UserKinkId, command.Request, cancellationToken);
+        _authCookieService.ClearRefreshTokenCookieOnSuccess(response);
+        return response;
     }
 }
