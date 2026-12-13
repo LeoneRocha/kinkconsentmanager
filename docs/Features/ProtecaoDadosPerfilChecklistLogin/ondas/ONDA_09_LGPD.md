@@ -17,8 +17,8 @@ Atender aos requisitos de LGPD para dados sensíveis ("vida sexual"): consentime
 ## 2. Escopo Backend
 
 - **Aceite versionado dos Termos de Uso (0..1 por usuário):** entidade [`UserKinkAcceptedTerm`](../../../../backend/Core/KinkConsentManager.Core/Domain/Entities/UserKinkAcceptedTerm.cs) mapeada para `kink_consent."UserKinkAcceptedTerms"` com índice único em `UserKinkId`, colunas compactas `: short` (`TermsConsentType`, `TermsAcceptanceSource`, `TermsConsentVersion`), `AcceptedAtUtc`, `AcceptedIp`, e no cadastro por e-mail `LoginSnapshot` (texto claro para auditoria) + `EmailHashSnapshot` (apenas hash, sem e-mail legível ou cifrado reversível). Exigido no cadastro por e-mail e registrável via `POST /api/v1/account/terms/accept` após login externo (ou atualização de versão in-place), controlado globalmente por `TermsOfUse:Enabled`.
-- **Portabilidade / Exportação:** novo endpoint `GET /api/v1/account/export` retornando perfil, checklist, metadados de links e provedores vinculados (**sem** segredos).
-- **Exclusão de conta (`DeleteAccountCommand`):** garantir cobertura dos snapshots e destruição das DEKs.
+- **Portabilidade / Exportação:** ~~novo endpoint `GET /api/v1/account/export`~~ **⏭️ Pulada (D-13, 12/12/2026):** não existe exportação separada de conta porque o checklist já possui exportação própria.
+- **Exclusão de conta (`DeleteAccountCommand` / `HardDeleteWithCascadeAsync`):** cobre todas as 7 tabelas do usuário (`UserKinks`, `UserKinkProfiles`, `UserKinkCheclists`, `UserKinkChecklistShares` incluindo `ProfileSnapshotProtected`, `UserKinkRefreshTokens`, `UserKinkExternalLogins` e `UserKinkAcceptedTerms`, além dos envelopes KCM1 com DEKs inline) + invalidação de cache e limpeza local no frontend; regra obrigatória `R-GOV-ACCOUNT-DELETION` formalizada em [`PROJECT_GUIDELINES.md`](../../../PROJECT_GUIDELINES.md).
 - **Retenção:**
   - links revogados/expirados (`ChecklistSharing:RevokedRetentionDays`);
   - `UserKinkRefreshToken.CreatedByIp` (truncar ou hashear ao fim da retenção do `RefreshTokenCleanup*`);
@@ -35,7 +35,7 @@ Atender aos requisitos de LGPD para dados sensíveis ("vida sexual"): consentime
   - Controle global via `environment.termsAcceptance` (`TERMS_ACCEPTANCE_CONFIG` no runtime do Angular).
 - **Perfil:** aviso de que os dados são cifrados e de que o nome de exibição pode ser um apelido.
 - **"Incluir perfil no link":** pré-visualização do que será exibido.
-- **Conta:** ação **Exportar meus dados** (`GET /api/v1/account/export`) e texto na **Excluir conta** explicando o que é apagado (links e snapshots).
+- **Conta:** ~~ação **Exportar meus dados** (`GET /api/v1/account/export`)~~ *(N/A por D-13: checklist já possui exportação)* e texto na **Excluir conta** explicando a exclusão definitiva dos dados, tokens, perfil, termos aceitos e links compartilhados.
 - **`privacy-page`:** atualizar com criptografia por registro, hash dos identificadores, retenção, encarregado, contato e direitos do titular.
 
 ---
@@ -57,8 +57,8 @@ Atender aos requisitos de LGPD para dados sensíveis ("vida sexual"): consentime
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
 | O9-01 | [x] | Migration `AddUserKinkAcceptedTerms` (`UserKinkAcceptedTerm` 0..1) e aceite versionado (cadastro e 1º login externo) | BE Onda 9 | ✅ | 12/12/2026 — tabela `UserKinkAcceptedTerms` com índice único `UserKinkId`, enums `: short`, `LoginSnapshot` + `EmailHashSnapshot`, `POST /api/v1/account/terms/accept` e `TermsOfUse:Enabled` |
-| O9-02 | [ ] | Endpoint `GET /api/v1/account/export` | BE Onda 9 | ⬜ | |
-| O9-03 | [x] | Exclusão de conta cobrindo snapshots e destruição das DEKs | BE Onda 9 | 🟨 / 🔍 | Hard-delete cascade inclui `AcceptedTerm`; snapshots Onda 6 N/A |
+| O9-02 | [ ] | Endpoint `GET /api/v1/account/export` | BE Onda 9 | ⏭️ | Não implementar (D-13, 12/12/2026): checklist já possui exportação |
+| O9-03 | [x] | Exclusão de conta cobrindo snapshots e destruição das DEKs | BE Onda 9 | ✅ | 12/12/2026 — revisado: `HardDeleteWithCascadeAsync` apaga todas as 7 tabelas do usuário + cache + limpeza local FE; regra `R-GOV-ACCOUNT-DELETION` em `PROJECT_GUIDELINES.md` e testada em `UserKinkRepositoryTests` |
 | O9-04 | [ ] | Retenção: links revogados/expirados, `CreatedByIp`, logs, backups | R-16 | ⬜ | |
-| O9-05 | [ ] | FE: consentimento, exportar meus dados, textos do perfil e `privacy-page` | FE §7 | 🟨 | Fluxo dos Termos de Uso + `termsAcceptanceGuard` + toggle global `environment.termsAcceptance` concluídos (12/12/2026); exportação/perfil/privacy pendentes |
+| O9-05 | [ ] | FE: consentimento, exportar meus dados, textos do perfil e `privacy-page` | FE §7 | 🟨 | Termos + `termsAcceptanceGuard` + `environment.termsAcceptance` concluídos (12/12/2026); exportar dados N/A (`D-13`); textos de perfil e `privacy-page` pendentes |
 | O9-06 | [ ] | RIPD, encarregado e canal publicados, plano de incidentes, revisão jurídica (não é aconselhamento jurídico) | BE Onda 9 | ⬜ | |

@@ -3,7 +3,7 @@
 Documento normativo de referência para desenvolvedores e agentes de IA do **KinkConsentManager**.
 Consolida os padrões técnicos, regras de arquitetura, qualidade e governança aplicáveis à base de código atual (V1 Checklist em `frontend/` + Backend V2 em `backend/`).
 
-**Último alinhamento documental:** `2026-12-05` (Perfil opt-in no share/export com snapshot Zero-PII; Frontend Angular/Material `22.3.0`; Backend .NET 10 Auth/Sync/Share/Profile; cache `ChecklistSharing:Cache`; culturas `pt-BR`/`en-US`/`es-ES`; `R-GOV-GUIDELINES`).
+**Último alinhamento documental:** `2026-12-12` (Termos de Uso / Onda 9 LGPD; Regra obrigatória `R-GOV-ACCOUNT-DELETION` de exclusão definitiva de conta; Perfil opt-in no share/export com snapshot Zero-PII; Frontend Angular/Material `22.3.0`; Backend .NET 10 Auth/Sync/Share/Profile; cache `ChecklistSharing:Cache`; culturas `pt-BR`/`en-US`/`es-ES`; `R-GOV-GUIDELINES`).
 
 ---
 
@@ -61,6 +61,16 @@ Quando houver divergência entre documentos:
 
 - **Escopo Universal:** qualquer **novo desenvolvimento, funcionalidade, serviço, utilitário ou criação/refatoração de componente** — seja por desenvolvedor ou agente de IA — **deve obrigatoriamente seguir todas as regras deste `PROJECT_GUIDELINES.md`**.
 - **Inconformidade Bloqueante:** componentes ou serviços criados fora do padrão **4+1**, sem `ChangeDetectionStrategy.OnPush`, com imagens sem `alt` descritivo, botões/ícones/textos interativos sem `title` (`[attr.title]`) ou atributos ARIA adequados, com strings visíveis ou atributos de acessibilidade **hardcoded fora de `frontend/src/assets/i18n/`**, sem encapsulamento de terceiros ou sem testes unitários Jest são considerados fora de conformidade e devem ser ajustados antes de concluir a entrega.
+
+### 1.7 Governança de Exclusão Definitiva de Conta — LGPD (`R-GOV-ACCOUNT-DELETION`)
+
+- **Escopo Universal:** toda nova funcionalidade, entidade/tabela EF Core, coluna vinculada ao usuário, entrada de cache, token, arquivo ou chave de armazenamento no navegador (`localStorage`, `sessionStorage`, `IndexedDB`) criada para o usuário **deve obrigatoriamente ser integrada ao processo de exclusão definitiva da conta (`DeleteAccount`)** antes de concluir a entrega.
+- **Backend (`DELETE /api/v1/account`):**
+  - Configurar o relacionamento na Fluent API com `OnDelete(DeleteBehavior.Cascade)` e garantir a inclusão/remoção explícita em `UserKinkRepository.HardDeleteWithCascadeAsync` (mantendo compatibilidade também com provedores sem cascata nativa como EF InMemory).
+  - Garantir invalidação de cache e revogação/limpeza de tokens e registros derivados em `AccountService.DeleteAccountAsync`.
+  - Atualizar a cobertura de regressão em `UserKinkRepositoryTests` sempre que uma nova entidade vinculada a `UserKink` for adicionada.
+- **Frontend (`DeleteAccountPanelComponent`):**
+  - Garantir limpeza de estado em memória (`Signals`), caches e chaves locais vinculadas ao usuário em `DeleteAccountPanelComponent.onConfirmDelete` (seguindo o mesmo ciclo de limpeza do logout).
 
 ---
 
@@ -346,6 +356,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 | Factories UI (Host -> Factory -> Adapter) | Telas e componentes chamam exclusivamente o Host central (`UiFeedbackHostService` / `<app-popup-host>`) informando `kind` e `provider`; os adaptadores especializados (`Toast`, `SnackBar`, `SweetAlert2`, `Material Dialog`, `Popper.js`) ficam registrados nas Factories (`AlertFactoryService`, `ModalFactoryService`), nunca acoplados diretamente às features. |
 | Assinaturas RxJS | `take(1)` em chamadas finitas; `takeUntilDestroyed()` em streams contínuos (`typescript:S3800`). |
 | Segurança & Privacidade | Zero `[innerHTML]` bruto; CSP em `nginx.conf`; validação de `schemaVersion` no JSON; UTF-8 BOM + escape RFC-4180 no CSV; telemetria Zero-Knowledge (`TelemetryService` nunca envia respostas/notas/rascunhos). |
+| Exclusão de Conta (LGPD) | **`R-GOV-ACCOUNT-DELETION`:** toda nova tabela/coluna/cache/token/chave local vinculada ao usuário deve ser incluída em `UserKinkRepository.HardDeleteWithCascadeAsync`, `AccountService.DeleteAccountAsync`, `UserKinkRepositoryTests` e `DeleteAccountPanelComponent.onConfirmDelete`. |
 | Layout Classic PDF/PNG | **`R-GOV-CLASSIC-LAYOUT`:** PDF Classic deve espelhar o PNG Classic; alterações de layout exigem aprovação explícita e testes em `pdf-classic-layout.builder.spec.ts`. |
 | Testes Frontend | **Jest 30 + `jest-preset-angular` 17** (zoneless), AAA, `jest.restoreAllMocks()`, `HttpTestingController` para HTTP. |
 | Backend | **Coming Soon (Roadmap V2+)** — manter contratos REST/JSON compatíveis com `BaseDataService` / `PageResult<T>` e privacidade E2E. |
@@ -356,6 +367,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 ## 7. Checklist Rápido de Entrega
 
 - [ ] Todo novo desenvolvimento ou criação de componente seguiu integralmente este `PROJECT_GUIDELINES.md` (**R-GOV-GUIDELINES**).
+- [ ] Qualquer nova entidade, cache, token ou storage vinculada ao usuário foi atualizada e testada no fluxo de exclusão definitiva da conta (**R-GOV-ACCOUNT-DELETION**).
 - [ ] Alterações no schema preservam compatibilidade ou evoluem `schemaVersion`, mantendo paridade total com todos os dicionários de cultura (**R-GOV-SCHEMA**).
 - [ ] Todos os novos componentes seguem o padrão **4+1 arquivos**, usam `OnPush` e não possuem template inline (`template:`).
 - [ ] Componentes em `shared/components/` permanecem 100% Dumb (bibliotecas de terceiros como Popper/SweetAlert2/Toast/FontAwesome permanecem encapsuladas).

@@ -59,6 +59,7 @@
 | D-10 | Sem backup de migração; migrar para colunas novas; legado intacto até a Onda 10 (único rollback) | ✅ | Aceita pelo usuário (08/12/2026); expurgo Onda 11 já no código |
 | D-11 | Downgrade Paid → Free: histórico somente leitura; só o link ativo mais recente continua ativo | ⬜ | A confirmar (padrão proposto); implementação ausente |
 | D-12 | **Snapshots imutáveis das respostas no share (Onda 6)** | ⏭️ | **Não implementar** (decisão 11/12/2026) |
+| D-13 | **Endpoint `GET /api/v1/account/export` (Onda 9)** | ⏭️ | **Não implementar** (decisão 12/12/2026): não existe exportação separada da conta, pois o checklist já possui exportação |
 
 
 ## Onda 0 — Pré-requisitos
@@ -199,10 +200,10 @@
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
 | O9-01 | [x] | Migration `AddUserKinkAcceptedTerms` (`UserKinkAcceptedTerm` 0..1) e aceite versionado (cadastro e 1º login externo) | BE Onda 9 | ✅ | 12/12/2026 — tabela `kink_consent."UserKinkAcceptedTerms"` (`20261213005845_AddUserKinkAcceptedTerms`, índice único `UserKinkId`), enums `: short` (`TermsConsentType`, `TermsAcceptanceSource`, `TermsConsentVersion`), `LoginSnapshot` em texto claro + `EmailHashSnapshot` apenas hash no cadastro por e-mail, `POST /api/v1/account/terms/accept`, flag global `TermsOfUse:Enabled` |
-| O9-02 | [ ] | Endpoint `GET /api/v1/account/export` | BE Onda 9 | ⬜ | |
-| O9-03 | [x] | Exclusão de conta cobrindo snapshots e destruição das DEKs | BE Onda 9 | 🟨 / 🔍 | Hard-delete cascade OK (inclui `AcceptedTerm`); “destruição de DEKs” / snapshots Onda 6 N/A |
+| O9-02 | [ ] | Endpoint `GET /api/v1/account/export` | BE Onda 9 | ⏭️ | Não implementar (D-13, 12/12/2026): checklist já possui exportação |
+| O9-03 | [x] | Exclusão de conta cobrindo snapshots e destruição das DEKs | BE Onda 9 | ✅ | 12/12/2026 — revisado: `HardDeleteWithCascadeAsync` apaga todas as 7 tabelas do usuário (`UserKinks`, `UserKinkProfiles`, `UserKinkCheclists`, `UserKinkChecklistShares`/`ProfileSnapshotProtected`, `UserKinkRefreshTokens`, `UserKinkExternalLogins`, `UserKinkAcceptedTerms`, com DEKs inline nos envelopes KCM1) + invalidação de cache + limpeza local FE; regra `R-GOV-ACCOUNT-DELETION` adicionada em `PROJECT_GUIDELINES.md` e coberta em `UserKinkRepositoryTests` |
 | O9-04 | [ ] | Retenção: links revogados/expirados, `CreatedByIp`, logs, backups | R-16 | ⬜ / 🔍 | Retenção de refresh tokens existe; política de share/IP incompleta |
-| O9-05 | [ ] | FE: consentimento, exportar meus dados, textos do perfil e `privacy-page` | FE §7 | 🟨 | **Termos ✅ (12/12/2026):** checkbox + dialog reutilizável (`TermsContentComponent`) no cadastro por e-mail, popup pós-login Google/Microsoft, guard extensível `termsAcceptanceGuard`, toggle global `environment.termsAcceptance` (`TERMS_ACCEPTANCE_CONFIG`), i18n pt-BR/en-US/es-ES. **Pendente:** exportar dados, textos do perfil e atualização de `privacy-page` |
+| O9-05 | [ ] | FE: consentimento, exportar meus dados, textos do perfil e `privacy-page` | FE §7 | 🟨 | **Termos ✅ (12/12/2026):** checkbox + dialog reutilizável (`TermsContentComponent`) no cadastro por e-mail, popup pós-login Google/Microsoft, guard extensível `termsAcceptanceGuard`, toggle global `environment.termsAcceptance` (`TERMS_ACCEPTANCE_CONFIG`), i18n pt-BR/en-US/es-ES. **Exportar meus dados N/A (D-13):** checklist já possui exportação. **Pendente:** textos do perfil e atualização de `privacy-page` |
 | O9-06 | [ ] | RIPD, encarregado e canal publicados, plano de incidentes, revisão jurídica (não é aconselhamento jurídico) | BE Onda 9 | ⬜ | |
 
 ## Onda 10 — Assistente de Migração, Geração de Chaves e Validador na Inicialização
@@ -243,12 +244,12 @@
 | Testes | O1-11, O2-11, O3-07, O4-12, O5-05, O5-12, ~~O6-07~~ ⏭️, O7-05, O8-06, O10-07, O11-12, O11-13 |
 | LGPD | O9-01…O9-06, O0-06 |
 | Migrations (ordem) | O1-03 → O1-12 → O2-03 → O3-01 → O4-01 → ~~O6-01~~ ⏭️ → O9-01 → **Onda 10 (Assistente + Validador)** → **remoções da Onda 11** → *(pós)* `LoginUnProtected` / `DisplayNameUnProtected` |
-| Decisões do usuário | D-05 (apelido/nome cifrados); D-06 (e-mail com pepper); D-07 (token sem hash); D-08 (sem Key Vault agora); D-09 (Free um link / Paid vários); D-10 (sem backup); **D-12 (pular Onda 6)** |
+| Decisões do usuário | D-05 (apelido/nome cifrados); D-06 (e-mail com pepper); D-07 (token sem hash); D-08 (sem Key Vault agora); D-09 (Free um link / Paid vários); D-10 (sem backup); **D-12 (pular Onda 6)**; **D-13 (pular exportação de conta — checklist já possui)** |
 
 ## Próximos focos sugeridos (pós-revisão)
 
 1. **Completar Onda 5 Paid** (ou declarar Free-only por enquanto) — `MaxActiveShares`, lista de shares, soft-revoke se histórico for requisito.
 2. **Onda 10 DI** — validators + bootstrap no pipeline de startup; evidência de `ReadyForPurge` / homologação.
-3. **Onda 9** — O9-01 e fluxo de Termos de Uso no FE concluídos (12/12/2026); falta `export` (`O9-02`) e demais textos/privacy (`O9-05`).
+3. **Onda 9** — O9-01 e O9-03 concluídos e O9-02 pulada (`D-13`, 12/12/2026); faltam textos do perfil / `privacy-page` (`O9-05`), retenção (`O9-04`) e governança (`O9-06`).
 4. **Ondas 7/8** — só com confirmação explícita (continuam opcionais).
 5. **Onda 0 / O1-16 / D-03** — inventário residual e política de `EmailHash` dormente (fora do núcleo 1–4).

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Infrastructure.Repositories;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Options;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Domain.ValueObjects;
 using SmartCoreHub.Core.SDK.Service.Compression.DI;
 
@@ -236,5 +238,94 @@ public sealed class UserKinkRepositoryTests
         var (expectedHash, expectedVersion) = _identityProtection.ComputeCurrentPepperedEmailHash(legacyEmail);
         persisted.EmailHashPeppered.Should().Be(expectedHash);
         persisted.EmailHashPepperedVersion.Should().Be(expectedVersion);
+    }
+
+    [Test]
+    public async Task HardDeleteWithCascadeAsync_WhenUserHasAllAssociatedRecords_ShouldRemoveAllUserTablesAndReturnAllShareTokens()
+    {
+        // Cenário: Usuário possui registros em todas as tabelas vinculadas (Profile, Checklist, Share, RefreshToken, ExternalLogin, AcceptedTerm).
+        // Objetivo: Garantir remoção integral em cascata (R-GOV-ACCOUNT-DELETION) sem resíduos no banco e sem afetar outros usuários.
+        var bystanderId = await _dbContext.UserKinks.Select(u => u.Id).SingleAsync();
+        var targetEmail = new Email("delete.me@example.com");
+        var checklistShareToken = Guid.NewGuid();
+        var activeShareToken = Guid.NewGuid();
+
+        var targetUser = new UserKink
+        {
+            PasswordHash = "$2a$11$deletehash",
+            IsActive = true
+        };
+        targetUser.SetLogin("Delete_Target");
+        _identityProtection.ApplyLoginProtection(targetUser);
+        targetUser.SetEmail(targetEmail);
+        _identityProtection.ApplyEmailPepper(targetUser, targetEmail);
+        _dbContext.UserKinks.Add(targetUser);
+        await _dbContext.SaveChangesAsync();
+
+        var checklist = new UserKinkCheclist
+        {
+            UserKinkId = targetUser.Id,
+            IsCurrent = true,
+            AnswersJsonProtected = "KCM1:checklist",
+            ShareToken = checklistShareToken
+        };
+        _dbContext.UserKinkCheclists.Add(checklist);
+        await _dbContext.SaveChangesAsync();
+
+        _dbContext.UserKinkProfiles.Add(new UserKinkProfile
+        {
+            UserKinkId = targetUser.Id,
+            MetadataProtected = "KCM1:profile"
+        });
+        _dbContext.UserKinkChecklistShares.Add(new UserKinkChecklistShare
+        {
+            UserKinkCheclistId = checklist.Id,
+            UserKinkId = targetUser.Id,
+            ShareToken = activeShareToken,
+            Label = "2026-12-12 22:00 UTC",
+            IncludeProfile = true
+        });
+        _dbContext.UserKinkRefreshTokens.Add(new UserKinkRefreshToken
+        {
+            UserKinkId = targetUser.Id,
+            TokenHash = "REFRESH_TOKEN_HASH_DELETE_TEST",
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(7)
+        });
+        _dbContext.UserKinkExternalLogins.Add(new UserKinkExternalLogin
+        {
+            UserKinkId = targetUser.Id,
+            Provider = ExternalIdentityProvider.Google,
+            ProviderSubjectHash = "GOOGLE_SUBJECT_HASH_DELETE_TEST",
+            LinkedAtUtc = DateTime.UtcNow
+        });
+        _dbContext.UserKinkAcceptedTerms.Add(new UserKinkAcceptedTerm
+        {
+            UserKinkId = targetUser.Id,
+            ConsentType = TermsConsentType.TermsOfUse,
+            ConsentVersion = TermsConsentVersion.V1_0_0,
+            Accepted = true,
+            AcceptedAtUtc = DateTime.UtcNow,
+            Source = TermsAcceptanceSource.EmailRegistration,
+            LoginSnapshot = "Delete_Target",
+            EmailHashSnapshot = targetUser.EmailHashPeppered
+        });
+        await _dbContext.SaveChangesAsync();
+        _dbContext.ChangeTracker.Clear();
+
+        var returnedTokens = await _repository.HardDeleteWithCascadeAsync(targetUser.Id);
+        _dbContext.ChangeTracker.Clear();
+
+        using (Assert.EnterMultipleScope())
+        {
+            returnedTokens.Should().BeEquivalentTo([checklistShareToken, activeShareToken]);
+            (await _dbContext.UserKinks.AnyAsync(u => u.Id == targetUser.Id)).Should().BeFalse();
+            (await _dbContext.UserKinkProfiles.AnyAsync(p => p.UserKinkId == targetUser.Id)).Should().BeFalse();
+            (await _dbContext.UserKinkCheclists.AnyAsync(c => c.UserKinkId == targetUser.Id)).Should().BeFalse();
+            (await _dbContext.UserKinkChecklistShares.AnyAsync(s => s.UserKinkId == targetUser.Id)).Should().BeFalse();
+            (await _dbContext.UserKinkRefreshTokens.AnyAsync(r => r.UserKinkId == targetUser.Id)).Should().BeFalse();
+            (await _dbContext.UserKinkExternalLogins.AnyAsync(l => l.UserKinkId == targetUser.Id)).Should().BeFalse();
+            (await _dbContext.UserKinkAcceptedTerms.AnyAsync(t => t.UserKinkId == targetUser.Id)).Should().BeFalse();
+            (await _dbContext.UserKinks.AnyAsync(u => u.Id == bystanderId)).Should().BeTrue();
+        }
     }
 }
