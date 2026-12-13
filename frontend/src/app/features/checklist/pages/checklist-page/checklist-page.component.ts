@@ -637,7 +637,10 @@ export class ChecklistPageComponent implements OnInit {
         void this.autosave.clearAutosave();
         this.telemetry.trackEvent('checklist_cleared', { answeredCount: clearedCount });
         this.accessibility.announce(
-          this.translateWithFallback('accessibilityClearedStatus', 'Todas as respostas foram limpas.'),
+          this.translateWithFallback(
+            'accessibilityClearedStatus',
+            'Todas as respostas foram limpas.',
+          ),
         );
       });
   }
