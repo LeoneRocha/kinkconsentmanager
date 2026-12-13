@@ -119,6 +119,16 @@ export class ChecklistStartPageComponent implements OnInit {
             'Progresso on-line encontrado',
           )
         : this.translateWithFallback('modePickerExistingProgress', 'Progresso local encontrado'),
+      completedMessage: this.translateWithFallback(
+        'modePickerCompletedMessage',
+        'Você respondeu todas as questões. Exporte ou compartilhe seu resultado, ou continue respondendo quando quiser.',
+      ),
+      completedLabel: this.translateWithFallback('modePickerCompletedLabel', 'Checklist concluído'),
+      reviewButton: this.translateWithFallback(
+        'modePickerCompletedReview',
+        'Continuar respondendo',
+      ),
+      exportButton: this.translateWithFallback('modePickerCompletedExport', 'Exportar'),
       stepperTitle: this.translateWithFallback('stepperMode', 'Guiado (Passos)'),
       stepperBadge: this.translateWithFallback('modePickerStepperBadge', 'Por etapas'),
       stepperDesc: this.translateWithFallback(
@@ -216,6 +226,11 @@ export class ChecklistStartPageComponent implements OnInit {
     this.checklistState.confirmStartMode(mode);
     this.telemetry.trackEvent('checklist_mode_selected', { mode, source: 'mode_selector' });
     void this.router.navigate(APP_ROUTE_COMMANDS.checklistFill);
+  }
+
+  protected onExportResult(): void {
+    this.telemetry.trackEvent('checklist_export_opened', { source: 'mode_selector' });
+    void this.router.navigate(APP_ROUTE_COMMANDS.checklistExport);
   }
 
   protected onStartNewChecklist(mode: ChecklistViewMode): void {

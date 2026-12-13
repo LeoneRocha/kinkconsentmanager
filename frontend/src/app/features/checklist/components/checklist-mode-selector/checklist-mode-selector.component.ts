@@ -45,10 +45,23 @@ export class ChecklistModeSelectorComponent {
   readonly selectMode = output<ChecklistViewMode>();
   readonly startNew = output<ChecklistViewMode>();
   readonly importJsonFile = output<File>();
+  readonly exportResult = output<void>();
 
   private readonly jsonFileInput = viewChild<ElementRef<HTMLInputElement>>('jsonFileInput');
 
   protected readonly hasSavedProgress = computed<boolean>(() => this.answeredCount() > 0);
+
+  protected readonly isCompleted = computed<boolean>(
+    () => this.totalCount() > 0 && this.answeredCount() >= this.totalCount(),
+  );
+
+  protected readonly quickStartText = computed<string>(() =>
+    this.isCompleted() ? this.labels().completedMessage : this.labels().quickStartMessage,
+  );
+
+  protected readonly progressBannerLabel = computed<string>(() =>
+    this.isCompleted() ? this.labels().completedLabel : this.labels().existingProgressLabel,
+  );
 
   protected readonly modeCards = computed<readonly ChecklistModeOption[]>(() =>
     buildChecklistModeOptions(this.labels()),
@@ -68,11 +81,14 @@ export class ChecklistModeSelectorComponent {
     this.hasSavedProgress() ? this.labels().continueButton : this.labels().startButton,
   );
 
-  protected readonly quickStartButtonLabel = computed(() =>
-    this.hasSavedProgress()
+  protected readonly quickStartButtonLabel = computed(() => {
+    if (this.isCompleted()) {
+      return this.labels().reviewButton;
+    }
+    return this.hasSavedProgress()
       ? this.labels().quickStartContinueButton
-      : this.labels().quickStartButton,
-  );
+      : this.labels().quickStartButton;
+  });
 
   protected speechForHero(): string {
     const labels = this.labels();
@@ -82,9 +98,10 @@ export class ChecklistModeSelectorComponent {
   protected speechForQuickStart(): string {
     const labels = this.labels();
     return this.joinSpeech(
-      labels.quickStartMessage,
+      this.quickStartText(),
       this.hasSavedProgress() ? labels.startNewButton : null,
       this.quickStartButtonLabel(),
+      this.isCompleted() ? labels.exportButton : null,
     );
   }
 
@@ -111,6 +128,10 @@ export class ChecklistModeSelectorComponent {
 
   protected onQuickStartClassic(): void {
     this.selectMode.emit('classic');
+  }
+
+  protected onExportClick(): void {
+    this.exportResult.emit();
   }
 
   protected onStartNewClick(event: Event, mode: ChecklistViewMode): void {

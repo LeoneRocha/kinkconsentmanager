@@ -21,6 +21,10 @@ const MOCK_LABELS: ChecklistModeSelectorLabels = {
   continueButton: 'Continuar neste modo',
   startNewButton: 'Iniciar novo',
   existingProgressLabel: 'Progresso local encontrado',
+  completedMessage: 'Você respondeu todas as questões.',
+  completedLabel: 'Checklist concluído',
+  reviewButton: 'Continuar respondendo',
+  exportButton: 'Exportar',
   stepperTitle: 'Guiado (Passos)',
   stepperBadge: 'Por etapas',
   stepperDesc: 'Avance uma categoria por vez.',
@@ -118,6 +122,32 @@ describe('ChecklistModeSelectorComponent', () => {
     expect(emitted).toEqual(['classic', 'quick_fill', 'stepper', 'classic', 'full']);
   });
 
+  it('should offer review and export when every question is answered', async () => {
+    // Arrange
+    const exportSpy = jest.fn<void, []>();
+    component.exportResult.subscribe(exportSpy);
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    // Act
+    fixture.componentRef.setInput('answeredCount', 51);
+    fixture.componentRef.setInput('totalCount', 51);
+    fixture.componentRef.setInput('progressPercentage', 100);
+    await fixture.whenStable();
+    hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start-export"]')!.click();
+
+    // Assert
+    expect(hostEl.querySelector('.mode-selector__quick-start-text')?.textContent).toContain(
+      'Você respondeu todas as questões.',
+    );
+    expect(hostEl.querySelector('.mode-selector__saved-banner')?.textContent).toContain(
+      'Checklist concluído',
+    );
+    expect(hostEl.querySelector('[data-action="quick-start-classic"]')?.textContent).toContain(
+      'Continuar respondendo',
+    );
+    expect(exportSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('should show saved progress banner and start-new beside continue CTA when answeredCount > 0', async () => {
     fixture.componentRef.setInput('answeredCount', 12);
     fixture.componentRef.setInput('totalCount', 51);
@@ -127,6 +157,7 @@ describe('ChecklistModeSelectorComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const banner = hostEl.querySelector('.mode-selector__saved-banner');
     expect(banner?.textContent).toContain('12 / 51 (24%)');
+    expect(hostEl.querySelector('[data-action="quick-start-export"]')).toBeNull();
     expect(banner?.closest('.mode-selector__quick-start')).not.toBeNull();
     expect(hostEl.querySelector('.mode-selector__hero .mode-selector__saved-banner')).toBeNull();
 

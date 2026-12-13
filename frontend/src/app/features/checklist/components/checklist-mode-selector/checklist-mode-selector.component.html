@@ -22,9 +22,9 @@
       <p
         id="mode-selector-quick-start"
         class="mode-selector__quick-start-text"
-        [attr.title]="labels().quickStartMessage"
+        [attr.title]="quickStartText()"
       >
-        {{ labels().quickStartMessage }}
+        {{ quickStartText() }}
       </p>
       <app-read-aloud-button
         class="mode-selector__quick-start-speak"
@@ -54,6 +54,7 @@
       <button
         type="button"
         class="mode-selector__cta mode-selector__quick-start-cta"
+        [class.mode-selector__cta--secondary]="isCompleted()"
         data-action="quick-start-classic"
         [attr.title]="quickStartButtonLabel()"
         [attr.aria-label]="quickStartButtonLabel()"
@@ -66,12 +67,26 @@
           aria-hidden="true"
         ></i>
       </button>
+      @if (isCompleted()) {
+        <button
+          type="button"
+          class="mode-selector__cta mode-selector__cta--secondary mode-selector__quick-start-cta"
+          data-action="quick-start-export"
+          [attr.title]="labels().exportButton"
+          [attr.aria-label]="labels().exportButton"
+          (click)="onExportClick()"
+        >
+          <span>{{ labels().exportButton }}</span>
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </button>
+      }
       @if (hasSavedProgress()) {
         <div
           class="mode-selector__saved-banner"
+          [class.mode-selector__saved-banner--completed]="isCompleted()"
           role="status"
           [attr.title]="
-            labels().existingProgressLabel +
+            progressBannerLabel() +
             ': ' +
             answeredCount() +
             ' / ' +
@@ -82,12 +97,14 @@
           "
         >
           <i
-            class="fa-solid fa-clock-rotate-left"
-            [attr.title]="labels().existingProgressLabel"
+            class="fa-solid"
+            [class.fa-clock-rotate-left]="!isCompleted()"
+            [class.fa-circle-check]="isCompleted()"
+            [attr.title]="progressBannerLabel()"
             aria-hidden="true"
           ></i>
           <span>
-            {{ labels().existingProgressLabel }}:
+            {{ progressBannerLabel() }}:
             <strong
               >{{ answeredCount() }} / {{ totalCount() }} ({{ progressPercentage() }}%)</strong
             >

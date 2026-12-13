@@ -180,6 +180,23 @@ describe('ChecklistStartPageComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
   });
 
+  // Cenário: Usuário com o checklist concluído volta para `/checklist`.
+  // Objetivo: O botão principal abre `/checklist/export`.
+  it('should navigate to /checklist/export from the completed quick-start card', async () => {
+    // Arrange
+    await setup();
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
+    await fixture.whenStable();
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    // Act
+    hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start-export"]')!.click();
+
+    // Assert
+    expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'export']);
+  });
+
   // Cenário: Importação de JSON válido vs inválido na tela inicial `/checklist`.
   // Objetivo: Permanecer em `/checklist` com erro quando JSON inválido e navegar para `/checklist/fill` ao restaurar JSON válido.
   it('should stay on /checklist on invalid JSON import and navigate to /checklist/fill on valid JSON import', async () => {
@@ -239,7 +256,7 @@ describe('ChecklistStartPageComponent', () => {
 
   // Cenário: Usuário autenticado acessa /checklist ("Como você prefere preencher o checklist?") com dados salvos em UserKinkCheclists.
   // Objetivo: Hidratar respostas on-line, exibir "Progresso on-line encontrado" e todos os 4 botões com "Continuar neste modo".
-  it('should hydrate online checklist on /checklist when authenticated and display online progress banner and Continue buttons', async () => {
+  it('should hydrate online checklist on /checklist when authenticated and display the completed banner with review and export actions', async () => {
     await setup(() => of(MOCK_SCHEMA), { authenticated: true });
 
     const restorePromise = autosaveService.restoreFromAutosave();
@@ -268,7 +285,7 @@ describe('ChecklistStartPageComponent', () => {
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const banner = hostEl.querySelector('.mode-selector__saved-banner');
-    expect(banner?.textContent).toContain('Progresso on-line encontrado');
+    expect(banner?.textContent).toContain('Checklist concluído');
     expect(banner?.textContent).toContain('1 / 1 (100%)');
 
     const continueCtas = hostEl.querySelectorAll(
@@ -278,8 +295,9 @@ describe('ChecklistStartPageComponent', () => {
     expect(continueCtas).toHaveLength(4);
     expect(startNewCtas).toHaveLength(5);
     expect(hostEl.querySelector('[data-action="quick-start-classic"]')?.textContent).toContain(
-      'Continuar a preencher',
+      'Continuar respondendo',
     );
+    expect(hostEl.querySelector('[data-action="quick-start-export"]')).not.toBeNull();
     expect(hostEl.querySelector('[data-quick-start-new="classic"]')?.textContent).toContain(
       'Iniciar novo',
     );

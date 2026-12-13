@@ -87,9 +87,12 @@
     min-height: v.$min-touch-target;
   }
 
-  &__quick-start-actions {
+  // Seletor duplo para vencer o `align-self` de `&__actions`, declarado depois.
+  &__actions#{&}__quick-start-actions {
     align-self: stretch;
+  }
 
+  &__quick-start-actions {
     .mode-selector__saved-banner {
       margin-left: auto;
     }
@@ -152,6 +155,10 @@
     background-color: rgba(22, 163, 74, 0.14);
     border: 1px solid rgba(22, 163, 74, 0.45);
     color: v.$text-primary;
+  }
+
+  &__saved-banner--completed i {
+    color: v.$btn-enabled-bg;
   }
 
   &__card {
