@@ -27,7 +27,6 @@ public sealed class UserKinkAcceptedTermConfiguration : IEntityTypeConfiguration
         entity.Property(t => t.AcceptedIp).IsRequired(false).HasMaxLength(64);
         entity.Property(t => t.Source).HasConversion<short>().IsRequired();
         entity.Property(t => t.LoginSnapshot).IsRequired(false).HasMaxLength(100);
-        entity.Property(t => t.EmailHashSnapshot).IsRequired(false).HasMaxLength(128);
         entity.Property(t => t.CreatedAt).IsRequired();
         entity.Property(t => t.UpdatedAt).IsRequired();
         entity.Property(t => t.IsActive).IsRequired().HasDefaultValue(true);

@@ -246,9 +246,6 @@ public sealed class AuthenticationServiceTests
         acceptedTerm.AcceptedIp.Should().Be("203.0.113.42");
         acceptedTerm.Source.Should().Be(TermsAcceptanceSource.EmailRegistration);
         acceptedTerm.LoginSnapshot.Should().Be("Alex_Silva");
-        acceptedTerm.EmailHashSnapshot.Should().Be(persistedEntity.EmailHashPeppered);
-        acceptedTerm.EmailHashSnapshot.Should().NotBeNullOrWhiteSpace();
-        acceptedTerm.EmailHashSnapshot.Should().NotBe("Alex.Silva@Example.com");
         persistedEntity!.IsActive.Should().BeFalse();
         dispatchedToken.Should().NotBeNullOrWhiteSpace();
         dispatchedEmail.Should().Be("Alex.Silva@Example.com");

@@ -262,6 +262,9 @@ public sealed class AccountService : IAccountService
                     404);
             }
 
+            _identityProtection.HydrateLogin(user);
+            var loginSnapshot = string.IsNullOrWhiteSpace(user.Login) ? null : user.Login.Trim();
+
             var targetVersion = TermsConsentHelper.ResolveVersion(request.ConsentVersion, _termsOptions);
             var existing = await _acceptedTermRepository.GetByUserKinkIdAsync(user.Id, cancellationToken);
 
@@ -276,8 +279,7 @@ public sealed class AccountService : IAccountService
                     AcceptedAtUtc = DateTime.UtcNow,
                     AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp),
                     Source = TermsAcceptanceSource.ExternalLoginPrompt,
-                    LoginSnapshot = null,
-                    EmailHashSnapshot = null
+                    LoginSnapshot = loginSnapshot
                 };
 
                 var persistedTerm = await _acceptedTermRepository.AddAsync(acceptedTerm, cancellationToken);
@@ -298,6 +300,7 @@ public sealed class AccountService : IAccountService
                 existing.AcceptedAtUtc = DateTime.UtcNow;
                 existing.AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp);
                 existing.Source = TermsAcceptanceSource.ExternalLoginPrompt;
+                existing.LoginSnapshot = loginSnapshot;
                 existing.IsActive = true;
                 existing.UpdateTimestamp();
 
@@ -305,7 +308,6 @@ public sealed class AccountService : IAccountService
                 user.AcceptedTerm = existing;
             }
 
-            _identityProtection.HydrateLogin(user);
             var dto = TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _termsOptions);
 
             _logger.LogInfo(

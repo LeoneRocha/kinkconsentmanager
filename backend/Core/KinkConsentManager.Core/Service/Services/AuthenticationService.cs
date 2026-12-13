@@ -140,7 +140,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
             var rawActivationToken = ApplyNewActivationToken(user);
 
             // Onda 9 (LGPD): grava aceite explícito dos Termos de Uso no cadastro por e-mail,
-            // registrando login, e-mail, IP e data/hora UTC apenas neste fluxo.
+            // registrando login em texto claro, IP e data/hora UTC.
             if (_account.TermsOptions.Enabled && request.AcceptTerms)
             {
                 var utcNow = DateTime.UtcNow;
@@ -152,8 +152,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
                     AcceptedAtUtc = utcNow,
                     AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp),
                     Source = TermsAcceptanceSource.EmailRegistration,
-                    LoginSnapshot = user.Login,
-                    EmailHashSnapshot = user.EmailHashPeppered ?? user.EmailHash
+                    LoginSnapshot = user.Login
                 };
             }
 

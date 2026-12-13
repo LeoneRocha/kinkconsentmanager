@@ -441,7 +441,7 @@ public sealed class ExternalAuthApiIntegrationTests
     public async Task ExternalLogin_TermsAcceptanceFlow_ShouldStartFalseAndPersistWithoutSnapshotsThenReturnTrueOnNextLogins()
     {
         // Cenário: Novo usuário via Google entra sem aceite prévio, tenta aceitar inválido (422), depois aceita válido (200) e faz novo login.
-        // Objetivo: Garantir HasAcceptedCurrentTerms=false no início, registro sem LoginSnapshot/EmailSnapshot ao aceitar, e HasAcceptedCurrentTerms=true nos logins seguintes.
+        // Objetivo: Garantir HasAcceptedCurrentTerms=false no início, registro com LoginSnapshot descriptografado ao aceitar, e HasAcceptedCurrentTerms=true nos logins seguintes.
         var subject = NewSubject();
 
         var firstResponse = await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject));
@@ -486,8 +486,7 @@ public sealed class ExternalAuthApiIntegrationTests
             acceptedTerm.ConsentType.Should().Be(TermsConsentType.TermsOfUse);
             acceptedTerm.ConsentVersion.Should().Be(TermsConsentVersion.V1_0_0);
             acceptedTerm.Source.Should().Be(TermsAcceptanceSource.ExternalLoginPrompt);
-            acceptedTerm.LoginSnapshot.Should().BeNull();
-            acceptedTerm.EmailHashSnapshot.Should().BeNull();
+            acceptedTerm.LoginSnapshot.Should().Be(firstBody.Data.User.Login);
             acceptedTerm.AcceptedAtUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(2));
         }
     }

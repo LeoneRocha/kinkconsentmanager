@@ -306,8 +306,7 @@ public sealed class UserKinkRepositoryTests
             Accepted = true,
             AcceptedAtUtc = DateTime.UtcNow,
             Source = TermsAcceptanceSource.EmailRegistration,
-            LoginSnapshot = "Delete_Target",
-            EmailHashSnapshot = targetUser.EmailHashPeppered
+            LoginSnapshot = "Delete_Target"
         });
         await _dbContext.SaveChangesAsync();
         _dbContext.ChangeTracker.Clear();

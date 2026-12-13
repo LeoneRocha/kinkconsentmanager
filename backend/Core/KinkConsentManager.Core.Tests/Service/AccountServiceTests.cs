@@ -408,10 +408,10 @@ public sealed class AccountServiceTests
     }
 
     [Test]
-    public async Task AcceptTermsAsync_WhenAcceptedTrue_ShouldPersistAcceptedTermWithoutLoginOrEmailSnapshots()
+    public async Task AcceptTermsAsync_WhenAcceptedTrue_ShouldPersistAcceptedTermWithLoginSnapshot()
     {
         // Cenário: Usuário externo autenticado aceita os Termos de Uso no popup pós-login.
-        // Objetivo: Persistir UserKinkAcceptedTerm sem LoginSnapshot nem EmailHashSnapshot e devolver HasAcceptedCurrentTerms = true.
+        // Objetivo: Persistir UserKinkAcceptedTerm com LoginSnapshot descriptografado e devolver HasAcceptedCurrentTerms = true.
         var user = new UserKink { Id = 88, IsActive = true };
         user.SetLogin("kcm_ext_01");
         _userRepositoryMock
@@ -443,8 +443,7 @@ public sealed class AccountServiceTests
             savedTerm.Should().NotBeNull();
             savedTerm!.Source.Should().Be(TermsAcceptanceSource.ExternalLoginPrompt);
             savedTerm.AcceptedIp.Should().Be("198.51.100.10");
-            savedTerm.LoginSnapshot.Should().BeNull();
-            savedTerm.EmailHashSnapshot.Should().BeNull();
+            savedTerm.LoginSnapshot.Should().Be("kcm_ext_01");
         }
     }
 
@@ -516,6 +515,7 @@ public sealed class AccountServiceTests
             existing.ConsentVersion.Should().Be(TermsConsentVersion.V1_0_0);
             existing.AcceptedIp.Should().Be("203.0.113.77");
             existing.Source.Should().Be(TermsAcceptanceSource.ExternalLoginPrompt);
+            existing.LoginSnapshot.Should().Be("kcm_ext_03");
         }
 
         _acceptedTermRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);

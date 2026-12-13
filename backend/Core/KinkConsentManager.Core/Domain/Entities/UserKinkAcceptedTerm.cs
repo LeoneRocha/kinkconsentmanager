@@ -30,16 +30,10 @@ public class UserKinkAcceptedTerm : LongEntityBase
     public TermsAcceptanceSource Source { get; set; } = TermsAcceptanceSource.EmailRegistration;
 
     /// <summary>
-    /// Snapshot do login em texto claro no momento do aceite para auditoria e rastreabilidade;
-    /// preenchido <b>somente</b> no fluxo de cadastro por e-mail.
+    /// Snapshot do login descriptografado em texto claro no momento do aceite para auditoria e rastreabilidade
+    /// (preenchido no cadastro por e-mail e no aceite pós-login).
     /// </summary>
     public string? LoginSnapshot { get; set; }
-
-    /// <summary>
-    /// Snapshot apenas do hash irreversível do e-mail no momento do aceite (LGPD — sem e-mail em texto ou cifrado reversível);
-    /// preenchido <b>somente</b> no fluxo de cadastro por e-mail.
-    /// </summary>
-    public string? EmailHashSnapshot { get; set; }
 
     /// <summary>Navegação para o usuário titular.</summary>
     public virtual UserKink? UserKink { get; set; }
