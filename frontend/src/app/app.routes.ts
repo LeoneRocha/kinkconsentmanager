@@ -83,6 +83,13 @@ export const routes: Routes = [
       import('./features/info/pages/privacy-page').then((m) => m.PRIVACY_PAGE_ROUTES),
   },
   {
+    path: APP_ROUTE_SEGMENTS.termsAccept,
+    loadChildren: () =>
+      import('./features/info/pages/terms-acceptance-page').then(
+        (m) => m.TERMS_ACCEPTANCE_PAGE_ROUTES,
+      ),
+  },
+  {
     path: APP_ROUTE_SEGMENTS.terms,
     loadChildren: () => import('./features/info/pages/terms-page').then((m) => m.TERMS_PAGE_ROUTES),
   },

@@ -6,6 +6,7 @@ import { APP_ROUTE_URLS } from '../routes';
  * e aplicar `termsAcceptanceGuard` na definição de rotas da feature.
  */
 export const TERMS_REQUIRED_ROUTE_URLS = [
+  APP_ROUTE_URLS.dashboard,
   APP_ROUTE_URLS.checklist,
   APP_ROUTE_URLS.profile,
 ] as const;

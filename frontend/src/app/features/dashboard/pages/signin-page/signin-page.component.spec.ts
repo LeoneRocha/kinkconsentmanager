@@ -330,7 +330,7 @@ describe('SigninPageComponent', () => {
 
     window.location.hash = '#ext_code=pending-terms-code';
     const redirectFixture = TestBed.createComponent(SigninPageComponent);
-    jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
 
     redirectFixture.detectChanges();
 
@@ -366,6 +366,7 @@ describe('SigninPageComponent', () => {
     );
 
     expect(postLoginSpy).toHaveBeenCalledWith(false, expect.any(Function));
+    expect(navigateSpy).not.toHaveBeenCalledWith(['/dashboard']);
     expect(prefetchSpy).not.toHaveBeenCalled();
     httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
     redirectFixture.destroy();

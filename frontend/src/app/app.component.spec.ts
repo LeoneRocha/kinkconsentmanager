@@ -168,6 +168,7 @@ describe('App', () => {
       'support/feedback',
       'privacy',
       'privacidade',
+      'terms/accept',
       'terms',
       'termos',
       '**',

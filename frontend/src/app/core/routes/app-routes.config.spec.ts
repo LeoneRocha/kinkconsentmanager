@@ -13,6 +13,7 @@ import { EXPORT_PAGE_ROUTES } from '../../features/export/pages/export-page';
 import { ABOUT_PAGE_ROUTES } from '../../features/info/pages/about-page';
 import { HELP_PAGE_ROUTES } from '../../features/info/pages/help-page';
 import { PRIVACY_PAGE_ROUTES } from '../../features/info/pages/privacy-page';
+import { TERMS_ACCEPTANCE_PAGE_ROUTES } from '../../features/info/pages/terms-acceptance-page';
 import { TERMS_PAGE_ROUTES } from '../../features/info/pages/terms-page';
 import { DOWNLOAD_ROUTES } from '../../features/download/download.routes';
 import { LANDING_ROUTES } from '../../features/landing/landing.routes';
@@ -65,6 +66,7 @@ describe('app-routes.config', () => {
       APP_ROUTE_SEGMENTS.supportFeedback,
       APP_ROUTE_SEGMENTS.privacy,
       'privacidade',
+      APP_ROUTE_SEGMENTS.termsAccept,
       APP_ROUTE_SEGMENTS.terms,
       'termos',
       '**',
@@ -86,17 +88,20 @@ describe('app-routes.config', () => {
     expect(APP_ROUTE_URLS.supportFeedback).toBe('/support/feedback');
     expect(APP_ROUTE_URLS.privacy).toBe('/privacy');
     expect(APP_ROUTE_URLS.terms).toBe('/terms');
+    expect(APP_ROUTE_URLS.termsAccept).toBe('/terms/accept');
     expect(APP_ROUTE_COMMANDS.download).toEqual(['/download']);
     expect(APP_ROUTE_COMMANDS.about).toEqual(['/about']);
     expect(APP_ROUTE_COMMANDS.help).toEqual(['/help']);
     expect(APP_ROUTE_COMMANDS.supportFeedback).toEqual(['/support/feedback']);
     expect(APP_ROUTE_COMMANDS.privacy).toEqual(['/privacy']);
     expect(APP_ROUTE_COMMANDS.terms).toEqual(['/terms']);
+    expect(APP_ROUTE_COMMANDS.termsAccept).toEqual(['/terms/accept']);
     expect(DOWNLOAD_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.download);
     expect(ABOUT_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.about);
     expect(HELP_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.help);
     expect(SUPPORT_FEEDBACK_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.supportFeedback);
     expect(PRIVACY_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.privacy);
+    expect(TERMS_ACCEPTANCE_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.termsAccept);
     expect(TERMS_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.terms);
 
     expect(APP_ROUTE_URLS.authForgotPassword).toBe('/auth/forgot-password');

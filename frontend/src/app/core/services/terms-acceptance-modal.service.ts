@@ -1,5 +1,7 @@
 import { inject, Injectable } from '@angular/core';
-import { finalize, map, Observable, of, shareReplay, take, tap } from 'rxjs';
+import { Router } from '@angular/router';
+import { finalize, map, Observable, of, shareReplay, tap } from 'rxjs';
+import { APP_ROUTE_COMMANDS } from '../routes';
 import {
   TermsAcceptanceDialogComponent,
   TermsAcceptanceDialogData,
@@ -22,6 +24,7 @@ export class TermsAcceptanceModalService {
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly termsConfig = inject(TERMS_ACCEPTANCE_CONFIG);
+  private readonly router = inject(Router);
 
   private activeAcceptance$: Observable<boolean> | null = null;
 
@@ -90,9 +93,13 @@ export class TermsAcceptanceModalService {
 
   /**
    * Executa a rotina pós-login imediatamente quando o usuário já aceitou os termos,
-   * ou exibe o popup de aceite e só executa após a confirmação.
+   * ou redireciona para a tela centralizada `/terms/accept` sem entrar no painel antes do aceite.
    */
-  handlePostLoginTerms(hasAccepted: boolean | undefined, onAccepted: () => void): void {
+  handlePostLoginTerms(
+    hasAccepted: boolean | undefined,
+    onAccepted: () => void,
+    returnUrl?: string,
+  ): void {
     if (
       !this.termsConfig.enabled ||
       hasAccepted === true ||
@@ -102,14 +109,12 @@ export class TermsAcceptanceModalService {
       return;
     }
 
-    this.ensureTermsAccepted()
-      .pipe(take(1))
-      .subscribe((accepted) => {
-        if (accepted) {
-          onAccepted();
-        } else {
-          this.feedback.warning(this.i18n.translateUi('termsAcceptanceBlockedNotice'));
-        }
-      });
+    const safeReturnUrl =
+      returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : undefined;
+
+    void this.router.navigate([...APP_ROUTE_COMMANDS.termsAccept], {
+      queryParams: safeReturnUrl ? { returnUrl: safeReturnUrl } : undefined,
+      replaceUrl: true,
+    });
   }
 }

@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
 import { firstValueFrom, of, Subject } from 'rxjs';
 import {
   TermsAcceptanceDialogComponent,
@@ -28,6 +29,7 @@ describe('TermsAcceptanceModalService', () => {
 
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         TermsAcceptanceModalService,
         {
           provide: AuthService,
@@ -118,10 +120,29 @@ describe('TermsAcceptanceModalService', () => {
     expect(accepted).toBe(false);
   });
 
+  // Cenário: Pós-login sem aceite vigente dos termos.
+  // Objetivo: Redirecionar diretamente para /terms/accept (sem executar onAccepted nem abrir popup).
+  it('should navigate to /terms/accept on handlePostLoginTerms when terms acceptance is pending', () => {
+    needsTermsSignal.set(true);
+    const router = TestBed.inject(Router);
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const onAccepted = jest.fn();
+
+    service.handlePostLoginTerms(false, onAccepted, '/profile');
+
+    expect(onAccepted).not.toHaveBeenCalled();
+    expect(openCustomModalMock).not.toHaveBeenCalled();
+    expect(navigateSpy).toHaveBeenCalledWith(['/terms/accept'], {
+      queryParams: { returnUrl: '/profile' },
+      replaceUrl: true,
+    });
+  });
+
   it('should bypass acceptance modal and invoke post-login callback when disabled in environment config', async () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         TermsAcceptanceModalService,
         {
           provide: TERMS_ACCEPTANCE_CONFIG,

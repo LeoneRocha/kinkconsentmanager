@@ -31,7 +31,7 @@ Atender aos requisitos de LGPD para dados sensíveis ("vida sexual"): consentime
 
 - **Aceite de Termos de Uso (reutilizável e extensível):**
   - Cadastro por e-mail (`auth-register-form` / `sign-up-page`): checkbox obrigatório e link *Ler termos de uso* abrindo dialog modal com [`TermsContentComponent`](../../../../frontend/src/app/shared/components/terms-content/terms-content.component.ts) reutilizável.
-  - Login externo Google/Microsoft e rotas autenticadas: popup de aceitação pós-login reutilizando [`TermsContentComponent`](../../../../frontend/src/app/shared/components/terms-content/terms-content.component.ts), persistindo via `POST /api/v1/account/terms/accept` (sem popup nos logins seguintes quando já aceito); se ignorado, o guard extensível `termsAcceptanceGuard` bloqueia o acesso às rotas protegidas (`/checklist`, `/checklist/fill`, `/checklist/export`, `/profile` e futuras features).
+  - Login externo Google/Microsoft e rotas autenticadas: tela centralizada pós-login (`/terms/accept`) reutilizando [`TermsContentComponent`](../../../../frontend/src/app/shared/components/terms-content/terms-content.component.ts), persistindo via `POST /api/v1/account/terms/accept` (sem passar por ela nos logins seguintes quando já aceito); se ignorada ou acessada rota protegida sem aceite, o guard extensível `termsAcceptanceGuard` redireciona imediatamente para `/terms/accept` bloqueando `/dashboard`, `/checklist`, `/checklist/fill`, `/checklist/export`, `/profile` e futuras features.
   - Controle global via `environment.termsAcceptance` (`TERMS_ACCEPTANCE_CONFIG` no runtime do Angular).
 - **Perfil:** aviso de que os dados são cifrados e de que o nome de exibição pode ser um apelido.
 - **"Incluir perfil no link":** pré-visualização do que será exibido.

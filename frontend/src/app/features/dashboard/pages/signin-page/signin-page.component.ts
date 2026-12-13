@@ -131,8 +131,8 @@ export class SigninPageComponent implements OnInit {
           } else {
             this.feedback.success(this.i18n.translateUi('authLoginSuccess'));
           }
-          void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
           this.termsModal.handlePostLoginTerms(session.user.hasAcceptedCurrentTerms, () => {
+            void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
             void this.autosave.syncOnSessionStarted();
             void this.profileState.prefetchOnLoginAsync();
           });
@@ -148,8 +148,8 @@ export class SigninPageComponent implements OnInit {
       .subscribe({
         next: (user) => {
           this.feedback.success(this.i18n.translateUi('authLoginSuccess'));
-          void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
           this.termsModal.handlePostLoginTerms(user.hasAcceptedCurrentTerms, () => {
+            void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
             void this.autosave.syncOnSessionStarted();
             void this.profileState.prefetchOnLoginAsync();
           });

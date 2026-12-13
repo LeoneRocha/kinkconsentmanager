@@ -1,0 +1,121 @@
+<main class="terms-acceptance-page">
+  <section
+    class="terms-acceptance-page__card"
+    aria-labelledby="terms-acceptance-page-title"
+  >
+    <header class="terms-acceptance-page__header">
+      <span class="terms-acceptance-page__icon-badge" aria-hidden="true">
+        <i
+          class="fa-solid fa-file-signature"
+          [attr.title]="'termsAcceptanceDialogTitle' | schemaTranslate: 'ui'"
+        ></i>
+      </span>
+      <div class="terms-acceptance-page__titles">
+        <h1
+          id="terms-acceptance-page-title"
+          class="terms-acceptance-page__title"
+          [attr.title]="'termsAcceptanceDialogTitle' | schemaTranslate: 'ui'"
+        >
+          {{ 'termsAcceptanceDialogTitle' | schemaTranslate: 'ui' }}
+        </h1>
+        <p
+          class="terms-acceptance-page__subtitle"
+          [attr.title]="'termsAcceptanceDialogSubtitle' | schemaTranslate: 'ui'"
+        >
+          {{ 'termsAcceptanceDialogSubtitle' | schemaTranslate: 'ui' }}
+        </p>
+      </div>
+    </header>
+
+    <div
+      class="terms-acceptance-page__terms-scroll"
+      tabindex="0"
+      role="region"
+      [attr.aria-label]="'termsPageTitle' | schemaTranslate: 'ui'"
+    >
+      <app-terms-content [embedded]="true" />
+    </div>
+
+    <div class="terms-acceptance-page__read-row">
+      <button
+        type="button"
+        class="terms-acceptance-page__read-link"
+        data-testid="terms-acceptance-page-read-btn"
+        [attr.aria-label]="'termsReadLinkLabel' | schemaTranslate: 'ui'"
+        [attr.title]="'termsReadLinkLabel' | schemaTranslate: 'ui'"
+        (click)="onReadTerms()"
+      >
+        <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+        <span>{{ 'termsReadLinkLabel' | schemaTranslate: 'ui' }}</span>
+      </button>
+    </div>
+
+    <label
+      class="terms-acceptance-page__checkbox-row"
+      for="kcm-terms-acceptance-page-checkbox"
+    >
+      <input
+        id="kcm-terms-acceptance-page-checkbox"
+        type="checkbox"
+        class="terms-acceptance-page__checkbox"
+        data-testid="terms-acceptance-page-checkbox"
+        [checked]="accepted()"
+        [disabled]="isSubmitting()"
+        [attr.title]="'termsAcceptanceCheckboxLabel' | schemaTranslate: 'ui'"
+        (change)="onToggleAccepted($event)"
+      />
+      <span
+        class="terms-acceptance-page__checkbox-label"
+        [attr.title]="'termsAcceptanceCheckboxLabel' | schemaTranslate: 'ui'"
+      >
+        {{ 'termsAcceptanceCheckboxLabel' | schemaTranslate: 'ui' }}
+      </span>
+    </label>
+
+    @if (errorMessage(); as errorText) {
+      <div class="terms-acceptance-page__alert" role="alert" [attr.title]="errorText">
+        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+        <span>{{ errorText }}</span>
+      </div>
+    }
+
+    <footer class="terms-acceptance-page__actions">
+      <button
+        mat-stroked-button
+        type="button"
+        class="terms-acceptance-page__later-btn"
+        data-testid="terms-acceptance-page-later-btn"
+        [disabled]="isSubmitting()"
+        [attr.aria-label]="'termsAcceptanceLaterAction' | schemaTranslate: 'ui'"
+        [attr.title]="'termsAcceptanceLaterAction' | schemaTranslate: 'ui'"
+        (click)="onIgnore()"
+      >
+        {{ 'termsAcceptanceLaterAction' | schemaTranslate: 'ui' }}
+      </button>
+
+      <button
+        mat-flat-button
+        type="button"
+        class="terms-acceptance-page__confirm-btn"
+        data-testid="terms-acceptance-page-confirm-btn"
+        [disabled]="!accepted() || isSubmitting()"
+        [attr.aria-label]="
+          (isSubmitting() ? 'termsAcceptanceSubmitting' : 'termsAcceptanceConfirmAction')
+            | schemaTranslate: 'ui'
+        "
+        [attr.title]="
+          (isSubmitting() ? 'termsAcceptanceSubmitting' : 'termsAcceptanceConfirmAction')
+            | schemaTranslate: 'ui'
+        "
+        (click)="onConfirm()"
+      >
+        @if (isSubmitting()) {
+          <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+          <span>{{ 'termsAcceptanceSubmitting' | schemaTranslate: 'ui' }}</span>
+        } @else {
+          <span>{{ 'termsAcceptanceConfirmAction' | schemaTranslate: 'ui' }}</span>
+        }
+      </button>
+    </footer>
+  </section>
+</main>
