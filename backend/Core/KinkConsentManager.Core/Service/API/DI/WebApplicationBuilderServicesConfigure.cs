@@ -139,6 +139,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IExternalAuthenticationService, ExternalAuthenticationService>();
         builder.Services.AddScoped<IExternalLoginAccountService, ExternalLoginAccountService>();
         builder.Services.AddSmartCoreHubExternalAuthRateLimiting(builder.Configuration);
+        builder.Services.AddKinkConsentManagerRateLimiting(builder.Configuration);
         builder.Services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
         builder.Services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
         builder.Services.AddScoped<IChecklistPlanLimitService, ChecklistPlanLimitService>();

@@ -7,7 +7,7 @@
 - `PROPOSTA_SEGURANCA_LGPD_EMAIL.md` (proposta original, substituída pelos planos).
 
 **Legenda de status:** ⬜ Pendente · 🟨 Parcial / em andamento · ✅ Concluído · 🔍 Precisa revisão · ⏭️ Pulado (não implementar) · ⛔ Bloqueado  
-**Atualizado em:** 12/12/2026 *(Onda 9: aceite de Termos de Uso BE + FE implementado e verificado)*
+**Atualizado em:** 12/12/2026 *(Onda 7: rate limit, cabeçalhos de segurança e redação de logs implementados e verificados)*
 
 **Regras:**
 - as ondas 1 a 10 **só adicionam**; nenhuma coluna ou caminho legado é removido antes da **Onda 11**;
@@ -27,7 +27,7 @@
 | 4 | Nome do perfil e login cifrados | [ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md](./ondas/ONDA_04_NOME_PERFIL_E_LOGIN_CIFRADOS.md) | 1, 2, 3 | ✅ |
 | 5 | Expiração do compartilhamento e regra Free (um link) / Paid (vários, histórico) | [ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md](./ondas/ONDA_05_EXPIRACAO_E_COMPARTILHAMENTO_POR_PLANO.md) | — (paralela) | 🟨 |
 | 6 | Snapshots imutáveis e revogação *(respostas do checklist no share)* | [ONDA_06_SNAPSHOTS_IMUTAVEIS_E_REVOGACAO.md](./ondas/ONDA_06_SNAPSHOTS_IMUTAVEIS_E_REVOGACAO.md) | 2 | ⏭️ **Pulada** |
-| 7 | Rate limit, cabeçalhos e logs *(Opcional — exige confirmação explícita)* | [ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md](./ondas/ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md) | — | 🟨 *(parcial genérico)* |
+| 7 | Rate limit, cabeçalhos e logs *(Opcional — confirmada em 12/12/2026)* | [ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md](./ondas/ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md) | — | ✅ |
 | 8 | Sessão e armazenamento no navegador *(Opcional — exige confirmação explícita)* | [ONDA_08_SESSAO_E_ARMAZENAMENTO_NAVEGADOR.md](./ondas/ONDA_08_SESSAO_E_ARMAZENAMENTO_NAVEGADOR.md) | — | ⬜ *(opcional)* |
 | 9 | LGPD | [ONDA_09_LGPD.md](./ondas/ONDA_09_LGPD.md) | 4 | 🟨 |
 | **10** | **Assistente de migração, geração de chaves e validador na inicialização** | [ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | 1 a 9 | 🟨 / 🔍 |
@@ -174,15 +174,15 @@
 | O6-06 | [ ] | FE: Free cartão único e Paid lista/histórico, com aviso de "foto do momento" e revogação | FE §5 | ⏭️ | Não implementar |
 | O6-07 | [ ] | Testes: editar o checklist não altera o snapshot; update é rejeitado | BE Onda 6 | ⏭️ | Não implementar |
 
-## Onda 7 — Rate limit, cabeçalhos e logs *(opcional)*
+## Onda 7 — Rate limit, cabeçalhos e logs *(confirmada)*
 
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
-| O7-01 | [ ] | Políticas `auth` e `shared-public` + `ForwardedHeaders` restrito (SEC-02, SEC-05) | R-11 | 🟨 | Rate limit genérico / `external-auth` existem; políticas nomeadas do plano **não** |
-| O7-02 | [ ] | `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag` na rota pública (SEC-03) | BE Onda 7 | 🟨 | `Referrer-Policy` genérico; headers específicos da rota shared **faltam** |
-| O7-03 | [ ] | Swagger/OpenAPI só em Development (SEC-04); `Permissions-Policy` e CSP de API (SEC-06) | BE Onda 7 | 🔍 | Depende do SDK; revisar evidência |
-| O7-04 | [ ] | Redação de dados sensíveis no Serilog; `EnableSensitiveDataLogging` desligado | BE Onda 7 | 🟨 / 🔍 | Logs evitam token completo em vários pontos; filtro Serilog dedicado **não** visto |
-| O7-05 | [ ] | Testes: 429, cabeçalhos e token ausente nos logs | BE Onda 7 | 🟨 | 429/headers genéricos cobertos |
+| O7-01 | [x] | Políticas `auth` e `shared-public` + `ForwardedHeaders` restrito (SEC-02, SEC-05) | R-11 | ✅ | 12/12/2026 — `ApiRateLimitingExtensions` + `[EnableRateLimiting]` em `AuthController` (`auth`) e `SharedChecklistsController` (`shared-public`), `429` + `Retry-After` e `ForwardedHeaders` restrito |
+| O7-02 | [x] | `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag` na rota pública (SEC-03) | BE Onda 7 | ✅ | 12/12/2026 — `ApiSecurityHeadersMiddleware` aplicado a `/api/v1/shared-checklists/*` (inclusive em `404` e `429`) |
+| O7-03 | [x] | Swagger/OpenAPI só em Development (SEC-04); `Permissions-Policy` e CSP de API (SEC-06) | BE Onda 7 | ✅ | 12/12/2026 — `WebApplicationExtensions` bloqueia docs em `Production` (`IsProduction()`); `ApiSecurityHeadersMiddleware` emite `Permissions-Policy` e `Content-Security-Policy` |
+| O7-04 | [x] | Redação de dados sensíveis no Serilog; `EnableSensitiveDataLogging` desligado | BE Onda 7 | ✅ | 12/12/2026 — `SensitiveDataRedactionEnricher` em `Program.cs` + `EnableSensitiveDataLogging(false)` explícito em `DatabaseExtensions` |
+| O7-05 | [x] | Testes: 429, cabeçalhos e token ausente nos logs | BE Onda 7 | ✅ | 12/12/2026 — `Core.Tests` (`482/482`) e `API.Tests` (`111/111`) verdes |
 
 ## Onda 8 — Sessão e armazenamento no navegador *(opcional)*
 
@@ -251,5 +251,5 @@
 1. **Completar Onda 5 Paid** (ou declarar Free-only por enquanto) — `MaxActiveShares`, lista de shares, soft-revoke se histórico for requisito.
 2. **Onda 10 DI** — validators + bootstrap no pipeline de startup; evidência de `ReadyForPurge` / homologação.
 3. **Onda 9** — O9-01 e O9-03 concluídos e O9-02 pulada (`D-13`, 12/12/2026); faltam textos do perfil / `privacy-page` (`O9-05`), retenção (`O9-04`) e governança (`O9-06`).
-4. **Ondas 7/8** — só com confirmação explícita (continuam opcionais).
+4. **Onda 8** — só com confirmação explícita (continua opcional; Onda 7 concluída em 12/12/2026).
 5. **Onda 0 / O1-16 / D-03** — inventário residual e política de `EmailHash` dormente (fora do núcleo 1–4).

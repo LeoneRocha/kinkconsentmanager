@@ -1,3 +1,4 @@
+using KinkConsentManager.Core.Infrastructure.Logging;
 using KinkConsentManager.Core.Service.API.DI;
 using Serilog;
 using SmartCoreHub.Core.SDK.Service.API.DI.Hosting.Extensions;
@@ -53,7 +54,8 @@ public partial class Program
     internal static WebApplicationBuilder CreateConfiguredBuilder(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args)
-            .AddStandardAppConfigurationAndSerilog();
+            .AddStandardAppConfigurationAndSerilog(loggerConfiguration =>
+                loggerConfiguration.Enrich.With<SensitiveDataRedactionEnricher>());
 
         builder.Host.UseSerilog();
 
@@ -89,6 +91,7 @@ public partial class Program
         new LoggerConfiguration()
             .MinimumLevel.Information()
             .Enrich.FromLogContext()
+            .Enrich.With<SensitiveDataRedactionEnricher>()
             .WriteTo.Console()
             .CreateLogger();
 }

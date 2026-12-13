@@ -64,11 +64,14 @@ public sealed class AuthController : BaseApiController
     /// <response code="201">Usuário cadastrado com conta pendente de ativação por e-mail.</response>
     /// <response code="400">Dados de entrada inválidos.</response>
     /// <response code="409">Login ou e-mail já cadastrado (ativo) ou conta pendente de ativação.</response>
+    /// <response code="429">Limite de tentativas excedido.</response>
     [AllowAnonymous]
+    [EnableRateLimiting(ApiRateLimitPolicies.Auth)]
     [HttpPost("register")]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Register(
         [FromBody] RegisterUserKinkRequestDto request,
         CancellationToken cancellationToken = default)
@@ -91,6 +94,7 @@ public sealed class AuthController : BaseApiController
     /// <response code="403">Credenciais válidas, porém a conta ainda não foi ativada por e-mail.</response>
     /// <response code="429">Limite de tentativas excedido.</response>
     [AllowAnonymous]
+    [EnableRateLimiting(ApiRateLimitPolicies.Auth)]
     [HttpPost("login")]
     [ProducesResponseType(typeof(ServiceResponse<LoginResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ServiceResponse<LoginResponseDto>), StatusCodes.Status400BadRequest)]
@@ -372,6 +376,7 @@ public sealed class AuthController : BaseApiController
     /// <response code="400">E-mail ausente ou em formato inválido.</response>
     /// <response code="429">Limite de tentativas excedido.</response>
     [AllowAnonymous]
+    [EnableRateLimiting(ApiRateLimitPolicies.Auth)]
     [HttpPost("activate/resend")]
     [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status400BadRequest)]
@@ -394,6 +399,7 @@ public sealed class AuthController : BaseApiController
     /// <response code="400">E-mail ausente ou em formato inválido.</response>
     /// <response code="429">Limite de tentativas excedido.</response>
     [AllowAnonymous]
+    [EnableRateLimiting(ApiRateLimitPolicies.Auth)]
     [HttpPost("password/forgot")]
     [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ServiceResponse<bool>), StatusCodes.Status400BadRequest)]
@@ -439,11 +445,14 @@ public sealed class AuthController : BaseApiController
     /// <response code="200">Sessão renovada com sucesso.</response>
     /// <response code="400">Refresh token ausente ou em formato inválido.</response>
     /// <response code="401">Refresh token inválido, expirado ou reutilizado.</response>
+    /// <response code="429">Limite de tentativas excedido.</response>
     [AllowAnonymous]
+    [EnableRateLimiting(ApiRateLimitPolicies.Auth)]
     [HttpPost("refresh")]
     [ProducesResponseType(typeof(ServiceResponse<LoginResponseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ServiceResponse<LoginResponseDto>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ServiceResponse<LoginResponseDto>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Refresh(
         [FromBody] RefreshTokenDto refreshTokenDto,
         CancellationToken cancellationToken = default)

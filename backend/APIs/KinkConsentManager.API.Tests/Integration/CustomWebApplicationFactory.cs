@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Cryptography;
+using KinkConsentManager.Core.Domain.Options;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
@@ -21,11 +22,20 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     private readonly string _kcmKekKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
     private readonly Dictionary<string, string?> _previousEnvironmentValues = new();
     private readonly int _externalAuthPermitLimit;
+    private readonly int _authPermitLimit;
+    private readonly int _sharedPublicPermitLimit;
 
     /// <param name="externalAuthPermitLimit">Limite da policy <c>external-auth</c> (alto por padrão para não interferir).</param>
-    public CustomWebApplicationFactory(int externalAuthPermitLimit = 10_000)
+    /// <param name="authPermitLimit">Limite da policy <c>auth</c> (alto por padrão para não interferir).</param>
+    /// <param name="sharedPublicPermitLimit">Limite da policy <c>shared-public</c> (alto por padrão para não interferir).</param>
+    public CustomWebApplicationFactory(
+        int externalAuthPermitLimit = 10_000,
+        int authPermitLimit = 10_000,
+        int sharedPublicPermitLimit = 10_000)
     {
         _externalAuthPermitLimit = externalAuthPermitLimit;
+        _authPermitLimit = authPermitLimit;
+        _sharedPublicPermitLimit = sharedPublicPermitLimit;
     }
 
     /// <summary>Despachos de e-mail capturados (ativação e senha temporária) durante os testes.</summary>
@@ -64,7 +74,15 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             ["Authentication:ExternalIdentity:Providers:Microsoft:ClientIds:0"] = "00000000-0000-0000-0000-000000000001",
             ["RateLimiting:ExternalAuth:Enabled"] = "true",
             ["RateLimiting:ExternalAuth:PermitLimit"] = _externalAuthPermitLimit.ToString(CultureInfo.InvariantCulture),
-            ["RateLimiting:ExternalAuth:WindowSeconds"] = "60"
+            ["RateLimiting:ExternalAuth:WindowSeconds"] = "60",
+            ["RateLimiting:Policies:0:Policy"] = nameof(ApiRateLimitPolicyType.Auth),
+            ["RateLimiting:Policies:0:Enabled"] = "true",
+            ["RateLimiting:Policies:0:PermitLimit"] = _authPermitLimit.ToString(CultureInfo.InvariantCulture),
+            ["RateLimiting:Policies:0:WindowSeconds"] = "60",
+            ["RateLimiting:Policies:1:Policy"] = nameof(ApiRateLimitPolicyType.SharedPublic),
+            ["RateLimiting:Policies:1:Enabled"] = "true",
+            ["RateLimiting:Policies:1:PermitLimit"] = _sharedPublicPermitLimit.ToString(CultureInfo.InvariantCulture),
+            ["RateLimiting:Policies:1:WindowSeconds"] = "60"
         };
 
         // Program.cs constrói o WebApplicationBuilder e chama Configure(builder) antes de builder.Build(),

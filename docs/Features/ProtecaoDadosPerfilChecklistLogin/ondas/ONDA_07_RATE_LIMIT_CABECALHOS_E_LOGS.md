@@ -3,13 +3,11 @@
 **Projeto:** KinkConsentManager · **Tema:** Proteção de dados do perfil, do checklist e do login  
 **Dependências:** Nenhuma (independente)  
 **Migration:** Nenhuma  
-**Status:** ⬜ Opcional / Aplicação futura (não implementar por enquanto)  
+**Status:** ✅ Concluído (`12/12/2026`)  
 **Documentos de referência:** [Checklist Geral](../CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Plano Backend](../PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano Frontend](../PLANO_IMPLEMENTACAO_FRONTEND.md)
 
-> [!CAUTION]
-> **REGRA PARA AGENTE DE IA — CONFIRMAÇÃO EXPLÍCITA OBRIGATÓRIA:**
-> Esta onda é **OPCIONAL** e **NÃO deve ser implementada por enquanto**.
-> Antes de escrever código, alterar middlewares (`AddRateLimiter`, `ForwardedHeaders`, cabeçalhos HTTP, Swagger ou filtros/enrichers do Serilog) ou mexer em qualquer arquivo referente à Onda 7, o agente de IA **DEVE parar e solicitar confirmação explícita do usuário** de que deseja prosseguir com esta implementação.
+> [!NOTE]
+> Implementada em **12/12/2026** após confirmação explícita do usuário.
 
 ---
 
@@ -52,8 +50,8 @@ Nenhum (apenas cabeçalhos do servidor; metas no navegador ficam na [Onda 8](./O
 
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
-| O7-01 | [ ] | Políticas `auth` e `shared-public` + `ForwardedHeaders` restrito (SEC-02, SEC-05) | R-11 | ⬜ | |
-| O7-02 | [ ] | `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag` na rota pública (SEC-03) | BE Onda 7 | ⬜ | |
-| O7-03 | [ ] | Swagger/OpenAPI só em Development (SEC-04); `Permissions-Policy` e CSP de API (SEC-06) | BE Onda 7 | ⬜ | |
-| O7-04 | [ ] | Redação de dados sensíveis no Serilog; `EnableSensitiveDataLogging` desligado | BE Onda 7 | ⬜ | |
-| O7-05 | [ ] | Testes: 429, cabeçalhos e token ausente nos logs | BE Onda 7 | ⬜ | |
+| O7-01 | [x] | Políticas `auth` e `shared-public` + `ForwardedHeaders` restrito (SEC-02, SEC-05) | R-11 | ✅ | 12/12/2026 — `ApiRateLimitingOptions` + `ApiRateLimitingExtensions` (`auth`: 10/min, `shared-public`: 30/min, `429` + `Retry-After`) + `ForwardedHeaders` restrito (`KnownProxies`/`KnownNetworks`) |
+| O7-02 | [x] | `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Robots-Tag` na rota pública (SEC-03) | BE Onda 7 | ✅ | 12/12/2026 — `ApiSecurityHeadersMiddleware` em `/api/v1/shared-checklists/*` (inclusive em respostas `404` e `429`) |
+| O7-03 | [x] | Swagger/OpenAPI só em Development (SEC-04); `Permissions-Policy` e CSP de API (SEC-06) | BE Onda 7 | ✅ | 12/12/2026 — `WebApplicationExtensions` bloqueia documentação em `Production` (`IsProduction()`) e libera fora de produção; `ApiSecurityHeadersMiddleware` (`Permissions-Policy` e `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`) |
+| O7-04 | [x] | Redação de dados sensíveis no Serilog; `EnableSensitiveDataLogging` desligado | BE Onda 7 | ✅ | 12/12/2026 — `SensitiveDataRedactionEnricher` registrado em `Program.cs` + `EnableSensitiveDataLogging(false)` explícito em `DatabaseExtensions` |
+| O7-05 | [x] | Testes: 429, cabeçalhos e token ausente nos logs | BE Onda 7 | ✅ | 12/12/2026 — `SensitiveDataRedactionEnricherTests` (`Core.Tests` 482/482) + `RateLimitingAndLogRedactionIntegrationTests`, `SecurityMiddlewareIntegrationTests`, `SwaggerProductionAccessIntegrationTests`, `SharedChecklistsControllerTests` (`API.Tests` 111/111) |

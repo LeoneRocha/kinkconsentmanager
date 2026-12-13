@@ -1,0 +1,150 @@
+using KinkConsentManager.Core.Infrastructure.Logging;
+using NUnit.Framework;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
+
+namespace KinkConsentManager.Core.Tests.Infrastructure.Logging;
+
+[TestFixture]
+public sealed class SensitiveDataRedactionEnricherTests
+{
+    [Test]
+    public void Enrich_WhenLogEventHasSharedChecklistsUrl_ShouldMaskTokenInPath()
+    {
+        // Cenário: Evento de log com RequestPath e URL completa contendo token em /shared-checklists/{token}.
+        // Objetivo: Garantir que o GUID/token nunca apareça em texto claro nas propriedades nem na mensagem renderizada.
+        var token = Guid.NewGuid().ToString();
+        var sink = new CapturingSink();
+        using var logger = new LoggerConfiguration()
+            .MinimumLevel.Debug()
+            .Enrich.With<SensitiveDataRedactionEnricher>()
+            .WriteTo.Sink(sink)
+            .CreateLogger();
+
+        logger.Information(
+            "HTTP {RequestMethod} {RequestPath} responded {StatusCode}",
+            "GET",
+            $"/api/v1/shared-checklists/{token}?culture=pt-BR",
+            200);
+
+        var logEvent = sink.Events.Should().ContainSingle().Subject;
+        var rendered = logEvent.RenderMessage();
+
+        using (Assert.EnterMultipleScope())
+        {
+            rendered.Should().NotContain(token);
+            rendered.Should().Contain("/api/v1/shared-checklists/[REDACTED]?culture=pt-BR");
+            logEvent.Properties["RequestMethod"].ToString().Should().Be("\"GET\"");
+            logEvent.Properties["StatusCode"].ToString().Should().Be("200");
+        }
+    }
+
+    [TestCase("ShareToken")]
+    [TestCase("sharetoken")]
+    [TestCase("Subject")]
+    [TestCase("AnswersJson")]
+    [TestCase("Metadata")]
+    [TestCase("Email")]
+    [TestCase("Login")]
+    public void Enrich_WhenLogEventHasSensitiveProperty_ShouldRedactValueCaseInsensitively(string propertyName)
+    {
+        // Cenário: Propriedade sensível registrada no nível raiz do evento (independente de maiúsculas/minúsculas).
+        // Objetivo: Substituir o valor pelo marcador [REDACTED] sem alterar propriedades não sensíveis.
+        const string secretValue = "sensitive-secret-payload-value";
+        var sink = new CapturingSink();
+        using var logger = new LoggerConfiguration()
+            .MinimumLevel.Debug()
+            .Enrich.With<SensitiveDataRedactionEnricher>()
+            .WriteTo.Sink(sink)
+            .CreateLogger();
+
+        logger.Information(
+            "Processing {Operation} with {" + propertyName + "}",
+            "ChecklistSync",
+            secretValue);
+
+        var logEvent = sink.Events.Should().ContainSingle().Subject;
+        var rendered = logEvent.RenderMessage();
+
+        using (Assert.EnterMultipleScope())
+        {
+            rendered.Should().NotContain(secretValue);
+            rendered.Should().Contain(SensitiveDataRedactionEnricher.RedactedValue);
+            logEvent.Properties["Operation"].ToString().Should().Be("\"ChecklistSync\"");
+        }
+    }
+
+    [Test]
+    public void Enrich_WhenLogEventHasNestedStructuresAndDictionaries_ShouldRedactRecursively()
+    {
+        // Cenário: Propriedades sensíveis e URL com token aninhadas em StructureValue, DictionaryValue e SequenceValue.
+        // Objetivo: Garantir sanitização recursiva preservando campos seguros adjacentes.
+        var token = Guid.NewGuid().ToString();
+        var sink = new CapturingSink();
+        using var logger = new LoggerConfiguration()
+            .MinimumLevel.Debug()
+            .Enrich.With<SensitiveDataRedactionEnricher>()
+            .WriteTo.Sink(sink)
+            .CreateLogger();
+
+        var payload = new
+        {
+            CorrelationId = "corr-123",
+            Email = "alice@example.com",
+            Login = "alice",
+            Links = new[] { $"https://app.local/shared-checklists/{token}" },
+            Extras = new Dictionary<string, string>
+            {
+                ["AnswersJson"] = "{\"q1\":\"enjoy\"}",
+                ["Culture"] = "pt-BR"
+            }
+        };
+
+        logger.Information("Audit {@Payload}", payload);
+
+        var logEvent = sink.Events.Should().ContainSingle().Subject;
+        var rendered = logEvent.RenderMessage();
+
+        using (Assert.EnterMultipleScope())
+        {
+            rendered.Should().NotContain("alice@example.com");
+            rendered.Should().NotContain("\"alice\"");
+            rendered.Should().NotContain(token);
+            rendered.Should().NotContain("enjoy");
+            rendered.Should().Contain("corr-123");
+            rendered.Should().Contain("pt-BR");
+            rendered.Should().Contain(SensitiveDataRedactionEnricher.RedactedValue);
+        }
+    }
+
+    [Test]
+    public void SanitizeText_ShouldHandleNullEmptyAndMultipleTokens()
+    {
+        var token1 = Guid.NewGuid().ToString();
+        var token2 = Guid.NewGuid().ToString();
+
+        using (Assert.EnterMultipleScope())
+        {
+            SensitiveDataRedactionEnricher.SanitizeText(null).Should().BeEmpty();
+            SensitiveDataRedactionEnricher.SanitizeText(string.Empty).Should().BeEmpty();
+            SensitiveDataRedactionEnricher.SanitizeText("/health").Should().Be("/health");
+
+            var sanitized = SensitiveDataRedactionEnricher.SanitizeText(
+                $"a=/api/v1/shared-checklists/{token1} b=/api/v1/shared-checklists/{token2}");
+            sanitized.Should().NotContain(token1);
+            sanitized.Should().NotContain(token2);
+            sanitized.Should().Be("a=/api/v1/shared-checklists/[REDACTED] b=/api/v1/shared-checklists/[REDACTED]");
+        }
+    }
+
+    private sealed class CapturingSink : ILogEventSink
+    {
+        public List<LogEvent> Events { get; } = [];
+
+        public void Emit(LogEvent logEvent)
+        {
+            Events.Add(logEvent);
+        }
+    }
+}

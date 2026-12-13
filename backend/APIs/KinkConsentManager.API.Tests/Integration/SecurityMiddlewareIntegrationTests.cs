@@ -1,6 +1,8 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
+using KinkConsentManager.Core.Service.API.Middleware;
+using Microsoft.AspNetCore.Hosting;
 using NUnit.Framework;
 
 namespace KinkConsentManager.API.Tests.Integration;
@@ -24,7 +26,62 @@ public sealed class SecurityMiddlewareIntegrationTests
         response.Headers.GetValues("Referrer-Policy").Should().Contain("no-referrer");
         response.Headers.GetValues("X-XSS-Protection").Should().Contain("1; mode=block");
         response.Headers.GetValues("Strict-Transport-Security").Should().Contain("max-age=31536000; includeSubDomains");
+        response.Headers.GetValues("Permissions-Policy").Should().Contain(ApiSecurityHeadersMiddleware.PermissionsPolicyValue);
+        response.Headers.GetValues("Content-Security-Policy").Should().Contain(ApiSecurityHeadersMiddleware.ApiContentSecurityPolicyValue);
         response.Headers.Contains("X-Correlation-Id").Should().BeTrue();
+    }
+
+    [Test]
+    public async Task SharedPublicRoute_ShouldEmitNoStoreNoReferrerNoIndexAndSecurityHeaders()
+    {
+        // Cenário: Requisição anônima à rota pública de compartilhamento /api/v1/shared-checklists/{token}.
+        // Objetivo: Garantir Cache-Control: no-store, Referrer-Policy: no-referrer, X-Robots-Tag: noindex, nofollow,
+        // Permissions-Policy e CSP restritiva (SEC-03 e SEC-06).
+        using var factory = new CustomWebApplicationFactory();
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/v1/shared-checklists/{Guid.NewGuid()}");
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+            response.Headers.CacheControl?.NoStore.Should().BeTrue();
+            response.Headers.GetValues("Referrer-Policy").Should().Contain(ApiSecurityHeadersMiddleware.ReferrerPolicyNoReferrerValue);
+            response.Headers.GetValues("X-Robots-Tag").Should().Contain(ApiSecurityHeadersMiddleware.RobotsNoIndexValue);
+            response.Headers.GetValues("Permissions-Policy").Should().Contain(ApiSecurityHeadersMiddleware.PermissionsPolicyValue);
+            response.Headers.GetValues("Content-Security-Policy").Should().Contain(ApiSecurityHeadersMiddleware.ApiContentSecurityPolicyValue);
+        }
+    }
+
+    [Test]
+    public async Task SecurityHeadersMiddleware_InDevelopmentEnvironment_ShouldOmitStrictCspOnSwaggerUi()
+    {
+        // Cenário: Acesso à UI do Swagger em ambiente Development.
+        // Objetivo: Preservar o funcionamento da UI do Swagger em Development sem aplicar default-src 'none' nas rotas de docs.
+        var previousEnv = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        try
+        {
+            using var baseFactory = new CustomWebApplicationFactory();
+            using var devFactory = baseFactory.WithWebHostBuilder(builder =>
+            {
+                Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development");
+                builder.UseEnvironment("Development");
+            });
+            using var client = devFactory.CreateClient();
+
+            var response = await client.GetAsync("/swagger/index.html");
+
+            using (Assert.EnterMultipleScope())
+            {
+                response.StatusCode.Should().Be(HttpStatusCode.OK);
+                response.Headers.GetValues("Permissions-Policy").Should().Contain(ApiSecurityHeadersMiddleware.PermissionsPolicyValue);
+                response.Headers.Contains("Content-Security-Policy").Should().BeFalse();
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", previousEnv);
+        }
     }
 
     [Test]

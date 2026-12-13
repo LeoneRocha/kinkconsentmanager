@@ -6,6 +6,21 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## 0.0.6 Endurecimento de API: Rate Limit, Cabeçalhos e Redação de Logs (Onda 7) (`2026-12-12`)
+
+- **Rate limiting dedicado por endpoint e `ForwardedHeaders` restrito (`O7-01`):**
+  - Novas políticas nomeadas configuráveis em [`ApiRateLimitingOptions`](../backend/Core/KinkConsentManager.Core/Domain/Options/ApiRateLimitingOptions.cs) e [`ApiRateLimitingExtensions`](../backend/Core/KinkConsentManager.Core/Service/API/DI/ApiRateLimitingExtensions.cs): `auth` (`10 req/min` por IP em `register`, `login`, `activate/resend`, `password/forgot` e `refresh`) e `shared-public` (`30 req/min` por IP em `GET /api/v1/shared-checklists/{token}`), respondendo `429 Too Many Requests` com cabeçalho `Retry-After`.
+  - Seção `ForwardedHeaders` (`KnownProxies`/`KnownNetworks`) formalizada em `appsettings.json` e documentada no [Guia de Variáveis](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
+- **Cabeçalhos de segurança e bloqueio de documentação fora de `Development` (`O7-02`, `O7-03`):**
+  - Novo middleware [`ApiSecurityHeadersMiddleware`](../backend/Core/KinkConsentManager.Core/Service/API/Middleware/ApiSecurityHeadersMiddleware.cs) emitindo `Permissions-Policy` e `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (preservando a UI de documentação fora de `Production`), além de `Cache-Control: no-store`, `Referrer-Policy: no-referrer` e `X-Robots-Tag: noindex, nofollow` na rota pública `/api/v1/shared-checklists/*` (inclusive em respostas `404` e `429`).
+  - [`WebApplicationExtensions`](../backend/Core/KinkConsentManager.Core/Service/API/DI/WebApplicationExtensions.cs) mantém Swagger/OpenAPI/Scalar/ReDoc/RapiDoc bloqueados (`404`) em `Production` e acessíveis fora de produção.
+- **Redação de logs no Serilog e proteção EF Core (`O7-04`):**
+  - Novo [`SensitiveDataRedactionEnricher`](../backend/Core/KinkConsentManager.Core/Infrastructure/Logging/SensitiveDataRedactionEnricher.cs) acoplado ao [`Program.cs`](../backend/APIs/KinkConsentManager.API/Program.cs), mascarando segmentos `/shared-checklists/{token}` e propriedades `ShareToken`, `Subject`, `AnswersJson`, `Metadata`, `Email` e `Login` (em raiz, estruturas, dicionários e sequências) com `[REDACTED]`.
+  - `EnableSensitiveDataLogging(false)` definido explicitamente em [`DatabaseExtensions`](../backend/Core/KinkConsentManager.Core/Service/API/DI/DatabaseExtensions.cs).
+- **Verificação:** Backend Release build (`0 Erro(s)`), `KinkConsentManager.Core.Tests` (`482/482`) e `KinkConsentManager.API.Tests` (`111/111`) aprovados. · [Onda 7](./Features/ProtecaoDadosPerfilChecklistLogin/ondas/ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md)
+
+---
+
 ## 0.0.5 Aceitação dos Termos de Uso (Onda 9 LGPD) — Backend e Frontend (`2026-12-12`)
 
 - **Modelo 0..1 e auditoria LGPD sem exposição de e-mail:**

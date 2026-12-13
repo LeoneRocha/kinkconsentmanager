@@ -52,11 +52,15 @@ public static class DatabaseExtensions
         {
             case DatabaseProviderNameHelper.InMemory:
                 services.AddConfiguredDbContext<KinkConsentManagerDbContext>(options =>
-                    options.UseInMemoryDatabase("KinkConsentManagerTestDb"));
+                {
+                    options.UseInMemoryDatabase("KinkConsentManagerTestDb");
+                    options.EnableSensitiveDataLogging(false);
+                });
                 break;
 
             case DatabaseProviderNameHelper.PostgreSql:
                 services.AddConfiguredDbContext<KinkConsentManagerDbContext, KinkConsentManagerDbContextPostgreSql>(options =>
+                {
                     options.UseNpgsql(
                         connectionString,
                         x =>
@@ -67,7 +71,9 @@ public static class DatabaseExtensions
                                 KinkConsentManagerDbContext.DefaultSchema);
                             resilienceOptions.ApplyTransientFaultResilience((maxRetryCount, maxRetryDelay) =>
                                 x.EnableRetryOnFailure(maxRetryCount, maxRetryDelay, errorCodesToAdd: null));
-                        }));
+                        });
+                    options.EnableSensitiveDataLogging(false);
+                });
                 break;
 
             default:

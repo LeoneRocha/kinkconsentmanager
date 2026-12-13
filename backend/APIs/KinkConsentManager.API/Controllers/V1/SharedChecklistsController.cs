@@ -1,7 +1,9 @@
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Service.Cqrs.Checklists.Queries;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Service.API.Generic;
@@ -35,9 +37,12 @@ public sealed class SharedChecklistsController : BaseApiController
     /// <returns>Envelope Zero-PII com as respostas descriptografadas ou 404 uniforme.</returns>
     /// <response code="200">Checklist compartilhado recuperado com sucesso.</response>
     /// <response code="404">Link inválido, revogado, incompleto ou inexistente.</response>
+    /// <response code="429">Limite de consultas excedido.</response>
+    [EnableRateLimiting(ApiRateLimitPolicies.SharedPublic)]
     [HttpGet("{token:guid}")]
     [ProducesResponseType(typeof(ServiceResponse<SharedChecklistPublicDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ServiceResponse<SharedChecklistPublicDto>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> GetByToken(
         [FromRoute] Guid token,
         CancellationToken cancellationToken = default)

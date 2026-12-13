@@ -252,6 +252,14 @@ Implementada via `SmartCoreHub.Core.SDK` (≥ `20261207.303.0`) com arquitetura 
 | `Authentication:ExternalIdentity:Providers:Google:SubjectClaimType` | `Authentication__ExternalIdentity__Providers__Google__SubjectClaimType` | `Authentication__ExternalIdentity__Providers__Google__SubjectClaimType` | `sub` | Não | Claim usada como identificador imutável do provedor (padrão `sub`). |
 | `Authentication:ExternalIdentity:Providers:Google:ClockSkew` | `Authentication__ExternalIdentity__Providers__Google__ClockSkew` | `Authentication__ExternalIdentity__Providers__Google__ClockSkew` | `00:02:00` | Não | Tolerância de relógio (`TimeSpan`) na validação de vida útil do token. |
 | `Authentication:ExternalIdentity:Providers:Google:MaxTokenLength` | `Authentication__ExternalIdentity__Providers__Google__MaxTokenLength` | `Authentication__ExternalIdentity__Providers__Google__MaxTokenLength` | `4096` | Não | Tamanho máximo em caracteres aceito para o `idToken` antes do parse. |
+| `RateLimiting:Policies:0:Policy` | `RateLimiting__Policies__0__Policy` | `RateLimiting__Policies__0__Policy` | `Auth` | Não | Identificador enumerado (`ApiRateLimitPolicyType`: `Auth` ou `SharedPublic`) da primeira política na lista genérica `RateLimiting:Policies`. |
+| `RateLimiting:Policies:0:Enabled` | `RateLimiting__Policies__0__Enabled` | `RateLimiting__Policies__0__Enabled` | `true` | Não | Habilita a política `Auth` nos endpoints `register`, `login`, `activate/resend`, `password/forgot` e `refresh` (Onda 7). |
+| `RateLimiting:Policies:0:PermitLimit` | `RateLimiting__Policies__0__PermitLimit` | `RateLimiting__Policies__0__PermitLimit` | `10` | Não | Máximo de requisições por janela e por IP para a política `Auth` (retorna `429` + `Retry-After`). |
+| `RateLimiting:Policies:0:WindowSeconds` | `RateLimiting__Policies__0__WindowSeconds` | `RateLimiting__Policies__0__WindowSeconds` | `60` | Não | Janela fixa da política `Auth`, em segundos. |
+| `RateLimiting:Policies:1:Policy` | `RateLimiting__Policies__1__Policy` | `RateLimiting__Policies__1__Policy` | `SharedPublic` | Não | Identificador enumerado (`ApiRateLimitPolicyType`) da segunda política na lista genérica `RateLimiting:Policies`. |
+| `RateLimiting:Policies:1:Enabled` | `RateLimiting__Policies__1__Enabled` | `RateLimiting__Policies__1__Enabled` | `true` | Não | Habilita a política `SharedPublic` em `GET /api/v1/shared-checklists/{token}` (Onda 7). |
+| `RateLimiting:Policies:1:PermitLimit` | `RateLimiting__Policies__1__PermitLimit` | `RateLimiting__Policies__1__PermitLimit` | `30` | Não | Máximo de consultas por janela e por IP para a política `SharedPublic` (retorna `429` + `Retry-After`). |
+| `RateLimiting:Policies:1:WindowSeconds` | `RateLimiting__Policies__1__WindowSeconds` | `RateLimiting__Policies__1__WindowSeconds` | `60` | Não | Janela fixa da política `SharedPublic`, em segundos. |
 | `RateLimiting:ExternalAuth:Enabled` | `RateLimiting__ExternalAuth__Enabled` | `RateLimiting__ExternalAuth__Enabled` | `true` | Não | Habilita o rate limiting dedicado (`external-auth`) em `POST auth/external/{provider}`, `POST account/external-logins/{provider}` e `DELETE account`. |
 | `RateLimiting:ExternalAuth:PermitLimit` | `RateLimiting__ExternalAuth__PermitLimit` | `RateLimiting__ExternalAuth__PermitLimit` | `10` | Não | Máximo de requisições por janela, particionado por IP do cliente (`RemoteIpAddress`). |
 | `RateLimiting:ExternalAuth:WindowSeconds` | `RateLimiting__ExternalAuth__WindowSeconds` | `RateLimiting__ExternalAuth__WindowSeconds` | `60` | Não | Janela fixa do rate limiting `external-auth`, em segundos. |
@@ -331,6 +339,14 @@ az webapp config appsettings set \
     RefreshTokenCleanup__HostedService__Enabled="false" \
     Authentication__ExternalIdentity__Providers__Google__Enabled="true" \
     Authentication__ExternalIdentity__Providers__Google__ClientIds__0="<CLIENT_ID>.apps.googleusercontent.com" \
+    RateLimiting__Policies__0__Policy="Auth" \
+    RateLimiting__Policies__0__Enabled="true" \
+    RateLimiting__Policies__0__PermitLimit="10" \
+    RateLimiting__Policies__0__WindowSeconds="60" \
+    RateLimiting__Policies__1__Policy="SharedPublic" \
+    RateLimiting__Policies__1__Enabled="true" \
+    RateLimiting__Policies__1__PermitLimit="30" \
+    RateLimiting__Policies__1__WindowSeconds="60" \
     RateLimiting__ExternalAuth__Enabled="true" \
     RateLimiting__ExternalAuth__PermitLimit="10" \
     RateLimiting__ExternalAuth__WindowSeconds="60" \

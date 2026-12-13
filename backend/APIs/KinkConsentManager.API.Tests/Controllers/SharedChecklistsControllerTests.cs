@@ -1,9 +1,12 @@
+using System.Reflection;
 using KinkConsentManager.API.Controllers.V1;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Service.Cqrs.Checklists.Queries;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
@@ -72,5 +75,17 @@ public sealed class SharedChecklistsControllerTests
         var objectResult = actionResult.Should().BeOfType<ObjectResult>().Subject;
         objectResult.StatusCode.Should().Be(StatusCodes.Status404NotFound);
         _dispatcherMock.VerifyAll();
+    }
+
+    [Test]
+    public void GetByToken_ShouldDeclareSharedPublicRateLimitingPolicy()
+    {
+        // Cenário: Inspeção do atributo EnableRateLimiting no endpoint público de compartilhamento.
+        // Objetivo: Garantir que a rota pública mantenha a política dedicada shared-public (Onda 7).
+        var method = typeof(SharedChecklistsController).GetMethod(nameof(SharedChecklistsController.GetByToken));
+        var attribute = method?.GetCustomAttribute<EnableRateLimitingAttribute>();
+
+        attribute.Should().NotBeNull();
+        attribute!.PolicyName.Should().Be(ApiRateLimitPolicies.SharedPublic);
     }
 }
