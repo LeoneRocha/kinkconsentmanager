@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Domain.DTOs.Account;
+using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 
 namespace KinkConsentManager.Core.Domain.Interfaces.Services;
@@ -22,5 +23,14 @@ public interface IAccountService
     Task<ServiceResponse<bool>> DeleteAccountAsync(
         long userKinkId,
         DeleteAccountRequestDto request,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Registra o aceite explícito e versionado dos Termos de Uso pelo usuário autenticado (sem snapshots de login/e-mail).
+    /// </summary>
+    Task<ServiceResponse<UserKinkDto>> AcceptTermsAsync(
+        long userKinkId,
+        AcceptTermsRequestDto request,
+        string? remoteIp = null,
         CancellationToken cancellationToken = default);
 }

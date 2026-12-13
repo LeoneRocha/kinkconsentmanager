@@ -8,9 +8,10 @@ namespace KinkConsentManager.Core.Domain.Interfaces.Services;
 /// </summary>
 public interface IAuthenticationService
 {
-    /// <summary>Cadastra um novo usuário com validação de unicidade e hash BCrypt.</summary>
+    /// <summary>Cadastra um novo usuário com validação de unicidade, aceite dos Termos de Uso e hash BCrypt.</summary>
     Task<ServiceResponse<UserKinkDto>> RegisterAsync(
         RegisterUserKinkRequestDto request,
+        string? remoteIp = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Autentica por login ou e-mail e emite AccessToken HS512 e RefreshToken.</summary>

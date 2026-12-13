@@ -141,6 +141,9 @@ public sealed class AuthenticationAccountDependencies
     /// <summary>Opções de recuperação de senha.</summary>
     public PasswordRecoveryOptions RecoveryOptions { get; }
 
+    /// <summary>Opções de versionamento dos Termos de Uso.</summary>
+    public TermsOfUseOptions TermsOptions { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AuthenticationAccountDependencies"/>.
     /// </summary>
@@ -149,7 +152,8 @@ public sealed class AuthenticationAccountDependencies
         IActivationTokenGenerator activationTokenGenerator,
         ITemporaryPasswordGenerator temporaryPasswordGenerator,
         IOptions<AccountActivationOptions> activationOptions,
-        IOptions<PasswordRecoveryOptions> recoveryOptions)
+        IOptions<PasswordRecoveryOptions> recoveryOptions,
+        IOptions<TermsOfUseOptions>? termsOptions = null)
     {
         EmailDispatch = emailDispatch ?? throw new ArgumentNullException(nameof(emailDispatch));
         ActivationTokenGenerator = activationTokenGenerator
@@ -158,6 +162,7 @@ public sealed class AuthenticationAccountDependencies
             ?? throw new ArgumentNullException(nameof(temporaryPasswordGenerator));
         ActivationOptions = activationOptions?.Value ?? throw new ArgumentNullException(nameof(activationOptions));
         RecoveryOptions = recoveryOptions?.Value ?? throw new ArgumentNullException(nameof(recoveryOptions));
+        TermsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
     }
 }
 

@@ -97,4 +97,7 @@
   <data name="Validation.Checklist.QuestionUnanswered" xml:space="preserve">
     <value>All checklist questions must be answered to mark it as complete.</value>
   </data>
+  <data name="Validation.TermsAcceptanceRequired" xml:space="preserve">
+    <value>You must accept the Terms of Use to continue.</value>
+  </data>
 </root>

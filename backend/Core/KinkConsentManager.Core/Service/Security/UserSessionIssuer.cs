@@ -3,7 +3,9 @@ using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Security;
+using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Entities;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 
@@ -36,6 +38,7 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
     private readonly ISmartCoreHubMapper _mapper;
     private readonly IRefreshTokenCleanupScheduler? _cleanupScheduler;
     private readonly IUserIdentityProtectionService? _identityProtection;
+    private readonly TermsOfUseOptions _termsOptions;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserSessionIssuer"/>.
@@ -46,7 +49,8 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
         IUserKinkRefreshTokenRepository refreshTokenRepository,
         ISmartCoreHubMapper mapper,
         IRefreshTokenCleanupScheduler? cleanupScheduler = null,
-        IUserIdentityProtectionService? identityProtection = null)
+        IUserIdentityProtectionService? identityProtection = null,
+        IOptions<TermsOfUseOptions>? termsOptions = null)
     {
         _jwtTokenService = jwtTokenService ?? throw new ArgumentNullException(nameof(jwtTokenService));
         _tokenConfig = tokenConfig ?? throw new ArgumentNullException(nameof(tokenConfig));
@@ -54,6 +58,7 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         _cleanupScheduler = cleanupScheduler;
         _identityProtection = identityProtection;
+        _termsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
     }
 
     /// <inheritdoc />
@@ -91,7 +96,7 @@ public sealed class UserSessionIssuer : IUserSessionIssuer
             RefreshToken: rawRefreshToken,
             ExpiresAtUtc: ResolveAccessTokenExpiryUtc(accessToken, utcNow),
             RefreshTokenExpiresAtUtc: refreshExpiresAtUtc,
-            User: _mapper.Map<UserKinkDto>(user));
+            User: TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _termsOptions));
     }
 
     private DateTime ResolveAccessTokenExpiryUtc(string accessToken, DateTime utcNow)

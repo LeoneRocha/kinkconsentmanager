@@ -40,4 +40,10 @@ public static class AccountMessageKeys
 
     /// <summary>Exclusão exige exatamente um modo de reautenticação válido (senha ou provedor externo).</summary>
     public const string DeleteRequiresCredential = "Account.DeleteRequiresCredential";
+
+    /// <summary>Aceite dos Termos de Uso registrado com sucesso.</summary>
+    public const string TermsAccepted = "Account.TermsAccepted";
+
+    /// <summary>Falha ao registrar o aceite dos Termos de Uso.</summary>
+    public const string TermsAcceptFailed = "Account.TermsAcceptFailed";
 }

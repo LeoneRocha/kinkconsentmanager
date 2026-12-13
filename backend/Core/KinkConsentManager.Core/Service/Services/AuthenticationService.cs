@@ -2,6 +2,7 @@ using System.IdentityModel.Tokens.Jwt;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
@@ -96,6 +97,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
     /// <inheritdoc />
     public async Task<ServiceResponse<UserKinkDto>> RegisterAsync(
         RegisterUserKinkRequestDto request,
+        string? remoteIp = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -137,9 +139,27 @@ public sealed partial class AuthenticationService : IAuthenticationService
             _identityProtection.ApplyEmailPepper(user, email);
             var rawActivationToken = ApplyNewActivationToken(user);
 
+            // Onda 9 (LGPD): grava aceite explícito dos Termos de Uso no cadastro por e-mail,
+            // registrando login, e-mail, IP e data/hora UTC apenas neste fluxo.
+            if (_account.TermsOptions.Enabled && request.AcceptTerms)
+            {
+                var utcNow = DateTime.UtcNow;
+                user.AcceptedTerm = new UserKinkAcceptedTerm
+                {
+                    ConsentType = TermsConsentType.TermsOfUse,
+                    ConsentVersion = TermsConsentHelper.ResolveVersion(request.TermsVersion, _account.TermsOptions),
+                    Accepted = true,
+                    AcceptedAtUtc = utcNow,
+                    AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp),
+                    Source = TermsAcceptanceSource.EmailRegistration,
+                    LoginSnapshot = user.Login,
+                    EmailHashSnapshot = user.EmailHashPeppered ?? user.EmailHash
+                };
+            }
+
             var persisted = await _userKinkRepository.AddAsync(user, cancellationToken);
             _identityProtection.HydrateLogin(persisted);
-            var dto = _mapper.Map<UserKinkDto>(persisted);
+            var dto = TermsConsentHelper.MapWithCurrentTerms(_mapper, persisted, _account.TermsOptions);
 
             _logger.LogInfo("UserKink registered with ID {UserKinkId} and is pending activation.", persisted.Id);
 
@@ -441,7 +461,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
             }
 
             _identityProtection.HydrateLogin(user);
-            var dto = _mapper.Map<UserKinkDto>(user);
+            var dto = TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _account.TermsOptions);
 
             return ServiceResponse<UserKinkDto>.Ok(
                 dto,
@@ -587,7 +607,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
         DateTime refreshExpiresAtUtc,
         DateTime utcNow)
     {
-        var userDto = _mapper.Map<UserKinkDto>(user);
+        var userDto = TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _account.TermsOptions);
         var accessExpiresAtUtc = ResolveAccessTokenExpiryUtc(accessToken, utcNow);
 
         return new LoginResponseDto(

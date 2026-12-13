@@ -6,6 +6,20 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## 0.0.5 Aceitação dos Termos de Uso (Onda 9 LGPD) — Backend e Frontend (`2026-12-12`)
+
+- **Modelo 0..1 e auditoria LGPD sem exposição de e-mail:**
+  - Nova entidade [`UserKinkAcceptedTerm`](../backend/Core/KinkConsentManager.Core/Domain/Entities/UserKinkAcceptedTerm.cs) (`UserKink.AcceptedTerm`) na tabela `kink_consent."UserKinkAcceptedTerms"` ([migration `20261213005845_AddUserKinkAcceptedTerms`](../backend/Core/KinkConsentManager.Core/Infrastructure/Migrations/PostgreSql/20261213005845_AddUserKinkAcceptedTerms.cs)) com índice único em `UserKinkId`, configuração em [`UserKinkAcceptedTermConfiguration`](../backend/Core/KinkConsentManager.Core/Infrastructure/Data/Configurations/UserKinkAcceptedTermConfiguration.cs) e colunas compactas `: short` (`smallint`): [`TermsConsentType`](../backend/Core/KinkConsentManager.Core/Domain/Enums/TermsConsentType.cs), [`TermsAcceptanceSource`](../backend/Core/KinkConsentManager.Core/Domain/Enums/TermsAcceptanceSource.cs) e [`TermsConsentVersion`](../backend/Core/KinkConsentManager.Core/Domain/Enums/TermsConsentVersion.cs).
+  - No **cadastro por e-mail** ([`AuthenticationService`](../backend/Core/KinkConsentManager.Core/Service/Services/AuthenticationService.cs)), quando `TermsOfUse:Enabled` está ativo e o usuário marca o aceite, grava `ConsentVersion`, `AcceptedAtUtc`, `AcceptedIp`, `Source = EmailRegistration`, `LoginSnapshot` em texto claro para auditoria e `EmailHashSnapshot` (apenas hash — sem e-mail em texto claro ou cifrado reversível).
+  - No **aceite pós-login externo / atualização de versão** via `POST /api/v1/account/terms/accept` ([`AccountService`](../backend/Core/KinkConsentManager.Core/Service/Services/AccountService.cs) + [`TermsConsentHelper`](../backend/Core/KinkConsentManager.Core/Service/Security/TermsConsentHelper.cs)), registra ou atualiza no lugar (`UpdateAsync`) sem `LoginSnapshot` nem `EmailHashSnapshot`; logins subsequentes retornam `hasAcceptedCurrentTerms = true` em `UserKinkDto`.
+- **Frontend Angular (fluxo reutilizável, guard extensível e toggle global):**
+  - Componente reutilizável [`TermsContentComponent`](../frontend/src/app/shared/components/terms-content/terms-content.component.ts) compartilhado entre a página de termos, o modal de leitura no cadastro por e-mail ([`TermsReaderDialogComponent`](../frontend/src/app/shared/components/terms-reader-dialog/terms-reader-dialog.component.ts)) e o popup bloqueante pós-login Google/Microsoft ([`TermsAcceptanceDialogComponent`](../frontend/src/app/shared/components/terms-acceptance-dialog/terms-acceptance-dialog.component.ts) via [`TermsAcceptanceModalService`](../frontend/src/app/core/services/terms-acceptance-modal.service.ts)).
+  - Guard extensível [`termsAcceptanceGuard`](../frontend/src/app/core/guards/terms-acceptance.guard.ts) (rotas protegidas configuradas em [`terms-acceptance-routes.ts`](../frontend/src/app/core/guards/terms-acceptance-routes.ts)) impede usuários autenticados sem aceite vigente de avançar para `/checklist`, `/checklist/fill`, `/checklist/export`, `/profile` e novas rotas protegidas caso ignorem o popup.
+  - Toggle global de ativação/desativação dos termos via `environment.termsAcceptance` e token `TERMS_ACCEPTANCE_CONFIG` em [`terms-acceptance.config.ts`](../frontend/src/app/core/services/terms-acceptance.config.ts) (espelhado no backend por `TermsOfUse:Enabled`), com chaves i18n sincronizadas em `pt-BR`, `en-US` e `es-ES`.
+- **Verificação:** Backend Release build (`0 Erro(s)`), `KinkConsentManager.Core.Tests` (`471/471`), `KinkConsentManager.API.Tests` (`97/97`), Frontend `tsc` + `check:i18n` (`738` chaves) + `test:ci` (`143/143` suítes, `625/625` testes) + `build:prod`, builds Docker e stacks Docker Compose verificados verdes. · [Onda 9 LGPD](./Features/ProtecaoDadosPerfilChecklistLogin/ondas/ONDA_09_LGPD.md)
+
+---
+
 ## 0.0.4 Compatibilidade de downloads no iPhone/iOS (PDF, PNG, XLSX, CSV, JSON) (`2026-12-07`)
 
 - **Entrega de arquivos no iOS/iPadOS ([`FileDownloadService`](../frontend/src/app/features/export/services/file-download.service.ts)):**

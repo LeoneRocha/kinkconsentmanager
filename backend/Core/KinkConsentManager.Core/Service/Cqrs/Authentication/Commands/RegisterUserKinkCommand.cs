@@ -9,7 +9,10 @@ namespace KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 /// Comando CQRS para cadastro de um novo usuário na plataforma.
 /// </summary>
 /// <param name="Request">Dados de entrada para cadastro do usuário.</param>
-public sealed record RegisterUserKinkCommand(RegisterUserKinkRequestDto Request)
+/// <param name="RemoteIp">Endereço IP de origem para registro auditável do aceite dos termos (LGPD).</param>
+public sealed record RegisterUserKinkCommand(
+    RegisterUserKinkRequestDto Request,
+    string? RemoteIp = null)
     : ICommand<UserKinkDto>;
 
 /// <summary>
@@ -34,6 +37,6 @@ public sealed class RegisterUserKinkCommandHandler : ICommandHandler<RegisterUse
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return _authenticationService.RegisterAsync(command.Request, cancellationToken);
+        return _authenticationService.RegisterAsync(command.Request, command.RemoteIp, cancellationToken);
     }
 }

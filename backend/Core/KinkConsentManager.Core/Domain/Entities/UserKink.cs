@@ -90,6 +90,9 @@ public class UserKink : LongEntityBase
     /// <summary>Identidades externas vinculadas (no máximo uma por provedor).</summary>
     public virtual ICollection<UserKinkExternalLogin> ExternalLogins { get; set; } = new List<UserKinkExternalLogin>();
 
+    /// <summary>Registro auditável 0..1 de aceitação dos Termos de Uso pelo usuário (Onda 9 LGPD).</summary>
+    public virtual UserKinkAcceptedTerm? AcceptedTerm { get; set; }
+
     /// <summary>Indica se a conta possui senha local definida.</summary>
     public bool HasPassword => !string.IsNullOrEmpty(PasswordHash);
 

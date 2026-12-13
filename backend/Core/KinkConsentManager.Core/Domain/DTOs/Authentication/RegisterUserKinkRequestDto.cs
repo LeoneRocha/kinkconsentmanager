@@ -5,9 +5,13 @@ namespace KinkConsentManager.Core.Domain.DTOs.Authentication;
 /// <param name="Email">Endereço de e-mail (processado apenas via hash criptográfico LGPD).</param>
 /// <param name="Password">Senha em texto plano para hashing seguro.</param>
 /// <param name="ConfirmPassword">Confirmação da senha.</param>
+/// <param name="AcceptTerms">Indica que o usuário marcou o aceite explícito dos Termos de Uso.</param>
+/// <param name="TermsVersion">Versão dos Termos de Uso apresentada ao usuário (opcional; padrão versão vigente).</param>
 public sealed record RegisterUserKinkRequestDto(
     string Login,
     string Email,
     string Password,
-    string ConfirmPassword
+    string ConfirmPassword,
+    bool AcceptTerms = false,
+    string? TermsVersion = null
 );

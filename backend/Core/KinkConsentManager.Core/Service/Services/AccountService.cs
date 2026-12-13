@@ -1,10 +1,14 @@
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Account;
+using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Options;
+using KinkConsentManager.Core.Service.Security;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
@@ -23,13 +27,17 @@ public sealed class AccountService : IAccountService
     public static readonly TimeSpan ExternalReauthMaxAge = TimeSpan.FromMinutes(5);
 
     private readonly IUserKinkRepository _userKinkRepository;
+    private readonly IUserKinkAcceptedTermRepository? _acceptedTermRepository;
     private readonly IExternalIdentityService _externalIdentityService;
     private readonly IUserKinkExternalLoginRepository _externalLoginRepository;
     private readonly IUserIdentityProtectionService _identityProtection;
     private readonly IUserKinkRefreshTokenRepository _refreshTokenRepository;
     private readonly ISharedChecklistCacheService _sharedChecklistCacheService;
+    private readonly ISmartCoreHubMapper? _mapper;
+    private readonly TermsOfUseOptions _termsOptions;
     private readonly IValidator<ChangePasswordRequestDto> _changePasswordValidator;
     private readonly IValidator<DeleteAccountRequestDto> _deleteAccountValidator;
+    private readonly IValidator<AcceptTermsRequestDto>? _acceptTermsValidator;
     private readonly IValidationMessageService _validationMessages;
     private readonly IErrorGetLocalizationService _errorLocalizationService;
     private readonly IAppLogger _logger;
@@ -56,10 +64,14 @@ public sealed class AccountService : IAccountService
         _identityProtection = externalIdentity.IdentityProtection;
 
         _userKinkRepository = persistence.UserKinkRepository;
+        _acceptedTermRepository = persistence.AcceptedTermRepository;
         _refreshTokenRepository = persistence.RefreshTokenRepository;
         _sharedChecklistCacheService = persistence.SharedChecklistCacheService;
+        _mapper = persistence.Mapper;
+        _termsOptions = persistence.TermsOptions;
         _changePasswordValidator = validation.ChangePasswordValidator;
         _deleteAccountValidator = validation.DeleteAccountValidator;
+        _acceptTermsValidator = validation.AcceptTermsValidator;
         _validationMessages = validation.ValidationMessages;
         _errorLocalizationService = validation.ErrorLocalizationService;
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -215,6 +227,117 @@ public sealed class AccountService : IAccountService
         }
     }
 
+    /// <inheritdoc />
+    public async Task<ServiceResponse<UserKinkDto>> AcceptTermsAsync(
+        long userKinkId,
+        AcceptTermsRequestDto request,
+        string? remoteIp = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            ArgumentNullException.ThrowIfNull(request);
+
+            if (_acceptedTermRepository is null || _mapper is null || _acceptTermsValidator is null)
+            {
+                throw new InvalidOperationException("Terms acceptance dependencies are not configured.");
+            }
+
+            var validationResult = await _acceptTermsValidator.ValidateAsync(request, cancellationToken);
+            if (!validationResult.IsValid)
+            {
+                return await BuildValidationErrorResponseAsync<UserKinkDto>(
+                    validationResult.Errors,
+                    AccountMessageKeys.TermsAcceptFailed,
+                    "Unable to record your acceptance of the Terms of Use.",
+                    cancellationToken);
+            }
+
+            var user = await _userKinkRepository.GetByIdWithExternalLoginsAsync(userKinkId, cancellationToken);
+            if (user is null || !user.IsActive)
+            {
+                return BuildLocalizedFailResponse<UserKinkDto>(
+                    AccountMessageKeys.UserNotFound,
+                    "Authenticated account was not found or is inactive.",
+                    404);
+            }
+
+            var targetVersion = TermsConsentHelper.ResolveVersion(request.ConsentVersion, _termsOptions);
+            var existing = await _acceptedTermRepository.GetByUserKinkIdAsync(user.Id, cancellationToken);
+
+            if (existing is null)
+            {
+                var acceptedTerm = new UserKinkAcceptedTerm
+                {
+                    UserKinkId = user.Id,
+                    ConsentType = TermsConsentType.TermsOfUse,
+                    ConsentVersion = targetVersion,
+                    Accepted = true,
+                    AcceptedAtUtc = DateTime.UtcNow,
+                    AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp),
+                    Source = TermsAcceptanceSource.ExternalLoginPrompt,
+                    LoginSnapshot = null,
+                    EmailHashSnapshot = null
+                };
+
+                var persistedTerm = await _acceptedTermRepository.AddAsync(acceptedTerm, cancellationToken);
+                user.AcceptedTerm = persistedTerm;
+            }
+            else if (existing.IsActive &&
+                     existing.Accepted &&
+                     existing.ConsentType == TermsConsentType.TermsOfUse &&
+                     existing.ConsentVersion == targetVersion)
+            {
+                user.AcceptedTerm = existing;
+            }
+            else
+            {
+                existing.ConsentType = TermsConsentType.TermsOfUse;
+                existing.ConsentVersion = targetVersion;
+                existing.Accepted = true;
+                existing.AcceptedAtUtc = DateTime.UtcNow;
+                existing.AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp);
+                existing.Source = TermsAcceptanceSource.ExternalLoginPrompt;
+                existing.IsActive = true;
+                existing.UpdateTimestamp();
+
+                await _acceptedTermRepository.UpdateAsync(existing, cancellationToken);
+                user.AcceptedTerm = existing;
+            }
+
+            _identityProtection.HydrateLogin(user);
+            var dto = TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _termsOptions);
+
+            _logger.LogInfo(
+                "Terms of Use acceptance recorded for UserKinkId {UserKinkId} (Version {Version}).",
+                user.Id,
+                targetVersion);
+
+            return ServiceResponse<UserKinkDto>.Ok(
+                dto,
+                _validationMessages.GetMessage(
+                    AccountMessageKeys.TermsAccepted,
+                    "Terms of Use accepted successfully."),
+                AccountMessageKeys.TermsAccepted);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (ArgumentNullException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error recording Terms of Use acceptance for UserKinkId {UserKinkId}.", userKinkId);
+            return BuildLocalizedFailResponse<UserKinkDto>(
+                ValidationMessageKeys.Failed,
+                "An unexpected error occurred while processing the request.",
+                500);
+        }
+    }
+
     private async Task<ServiceResponse<bool>?> VerifyDeleteCredentialAsync(
         UserKink user,
         DeleteAccountRequestDto request,
@@ -292,7 +415,14 @@ public sealed class AccountService : IAccountService
         }
     }
 
-    private async Task<ServiceResponse<bool>> BuildValidationErrorResponseAsync(
+    private Task<ServiceResponse<bool>> BuildValidationErrorResponseAsync(
+        IEnumerable<FluentValidation.Results.ValidationFailure> failures,
+        string messageKey,
+        string fallbackMessage,
+        CancellationToken cancellationToken) =>
+        BuildValidationErrorResponseAsync<bool>(failures, messageKey, fallbackMessage, cancellationToken);
+
+    private async Task<ServiceResponse<T>> BuildValidationErrorResponseAsync<T>(
         IEnumerable<FluentValidation.Results.ValidationFailure> failures,
         string messageKey,
         string fallbackMessage,
@@ -305,7 +435,7 @@ public sealed class AccountService : IAccountService
             cancellationToken);
 
         var message = _validationMessages.GetMessage(messageKey, fallbackMessage);
-        var response = ServiceResponse<bool>.Error(errors, message, messageKey);
+        var response = ServiceResponse<T>.Error(errors, message, messageKey);
         response.StatusCode = 422;
         return response;
     }
@@ -327,10 +457,16 @@ public sealed class AccountService : IAccountService
     private ServiceResponse<bool> BuildLocalizedFailResponse(
         string messageKey,
         string fallbackMessage,
+        int statusCode) =>
+        BuildLocalizedFailResponse<bool>(messageKey, fallbackMessage, statusCode);
+
+    private ServiceResponse<T> BuildLocalizedFailResponse<T>(
+        string messageKey,
+        string fallbackMessage,
         int statusCode)
     {
         var localized = _validationMessages.GetMessage(messageKey, fallbackMessage);
-        var response = ServiceResponse<bool>.Fail(messageKey, statusCode);
+        var response = ServiceResponse<T>.Fail(messageKey, statusCode);
         response.Message = localized;
 
         if (response.Errors.Count > 0)

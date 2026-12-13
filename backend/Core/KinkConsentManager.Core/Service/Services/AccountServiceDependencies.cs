@@ -3,8 +3,11 @@ using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Options;
+using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 
 namespace KinkConsentManager.Core.Service.Services;
 
@@ -22,18 +25,33 @@ public sealed class AccountPersistenceDependencies
     /// <summary>Serviço de cache de checklists públicos compartilhados.</summary>
     public ISharedChecklistCacheService SharedChecklistCacheService { get; }
 
+    /// <summary>Repositório de aceitações dos Termos de Uso (opcional em testes legados).</summary>
+    public IUserKinkAcceptedTermRepository? AcceptedTermRepository { get; }
+
+    /// <summary>Mapeador de entidades para DTOs públicos.</summary>
+    public ISmartCoreHubMapper? Mapper { get; }
+
+    /// <summary>Opções de versionamento dos Termos de Uso.</summary>
+    public TermsOfUseOptions TermsOptions { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AccountPersistenceDependencies"/>.
     /// </summary>
     public AccountPersistenceDependencies(
         IUserKinkRepository userKinkRepository,
         IUserKinkRefreshTokenRepository refreshTokenRepository,
-        ISharedChecklistCacheService sharedChecklistCacheService)
+        ISharedChecklistCacheService sharedChecklistCacheService,
+        IUserKinkAcceptedTermRepository? acceptedTermRepository = null,
+        ISmartCoreHubMapper? mapper = null,
+        IOptions<TermsOfUseOptions>? termsOptions = null)
     {
         UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
         RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
         SharedChecklistCacheService = sharedChecklistCacheService
             ?? throw new ArgumentNullException(nameof(sharedChecklistCacheService));
+        AcceptedTermRepository = acceptedTermRepository;
+        Mapper = mapper;
+        TermsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
     }
 }
 
@@ -79,6 +97,9 @@ public sealed class AccountValidationDependencies
     /// <summary>Validador de exclusão definitiva da conta.</summary>
     public IValidator<DeleteAccountRequestDto> DeleteAccountValidator { get; }
 
+    /// <summary>Validador de aceite dos Termos de Uso.</summary>
+    public IValidator<AcceptTermsRequestDto>? AcceptTermsValidator { get; }
+
     /// <summary>Serviço centralizado de mensagens localizadas.</summary>
     public IValidationMessageService ValidationMessages { get; }
 
@@ -92,7 +113,8 @@ public sealed class AccountValidationDependencies
         IValidator<ChangePasswordRequestDto> changePasswordValidator,
         IValidator<DeleteAccountRequestDto> deleteAccountValidator,
         IValidationMessageService validationMessages,
-        IErrorGetLocalizationService errorLocalizationService)
+        IErrorGetLocalizationService errorLocalizationService,
+        IValidator<AcceptTermsRequestDto>? acceptTermsValidator = null)
     {
         ChangePasswordValidator = changePasswordValidator
             ?? throw new ArgumentNullException(nameof(changePasswordValidator));
@@ -101,5 +123,6 @@ public sealed class AccountValidationDependencies
         ValidationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
         ErrorLocalizationService = errorLocalizationService
             ?? throw new ArgumentNullException(nameof(errorLocalizationService));
+        AcceptTermsValidator = acceptTermsValidator;
     }
 }

@@ -3,8 +3,10 @@ using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Enums;
-using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
+using KinkConsentManager.Core.Domain.Options;
+using KinkConsentManager.Core.Service.Security;
 using Riok.Mapperly.Abstractions;
+using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 
 namespace KinkConsentManager.Core.Service.Mappings;
 
@@ -18,8 +20,11 @@ public sealed partial class KinkConsentManagerMapperlyMapper
 {
     /// <summary>Mapeia <see cref="UserKink"/> para <see cref="UserKinkDto"/>.</summary>
     /// <param name="source">Entidade de usuário.</param>
-    /// <returns>DTO público do usuário (somente provedores vinculados; nunca o identificador externo).</returns>
+    /// <returns>DTO público do usuário (somente provedores vinculados e status dos termos; nunca o identificador externo).</returns>
     [MapProperty(nameof(UserKink.ExternalLogins), nameof(UserKinkDto.LinkedProviders), Use = nameof(MapLinkedProviders))]
+    [MapProperty(nameof(UserKink.AcceptedTerm), nameof(UserKinkDto.HasAcceptedCurrentTerms), Use = nameof(MapHasAcceptedCurrentTerms))]
+    [MapProperty(nameof(UserKink.AcceptedTerm), nameof(UserKinkDto.AcceptedTermsVersion), Use = nameof(MapAcceptedTermsVersion))]
+    [MapProperty(nameof(UserKink.AcceptedTerm), nameof(UserKinkDto.TermsAcceptedAtUtc), Use = nameof(MapTermsAcceptedAtUtc))]
     public partial UserKinkDto MapToUserKinkDto(UserKink source);
 
     [SuppressMessage(
@@ -40,6 +45,25 @@ public sealed partial class KinkConsentManagerMapperlyMapper
             .Order()
             .ToArray();
     }
+
+    private static bool MapHasAcceptedCurrentTerms(UserKinkAcceptedTerm? acceptedTerm)
+    {
+        return IsActiveTermsAcceptance(acceptedTerm) &&
+               acceptedTerm!.ConsentVersion == TermsConsentVersion.V1_0_0;
+    }
+
+    private static string? MapAcceptedTermsVersion(UserKinkAcceptedTerm? acceptedTerm) =>
+        IsActiveTermsAcceptance(acceptedTerm) ? TermsConsentHelper.ToVersionString(acceptedTerm!.ConsentVersion) : null;
+
+    private static DateTime? MapTermsAcceptedAtUtc(UserKinkAcceptedTerm? acceptedTerm) =>
+        IsActiveTermsAcceptance(acceptedTerm) ? acceptedTerm!.AcceptedAtUtc : null;
+
+    private static bool IsActiveTermsAcceptance(UserKinkAcceptedTerm? acceptedTerm) =>
+        acceptedTerm is not null &&
+        acceptedTerm.IsActive &&
+        acceptedTerm.Accepted &&
+        acceptedTerm.ConsentType == TermsConsentType.TermsOfUse &&
+        acceptedTerm.ConsentVersion != TermsConsentVersion.None;
 
     /// <summary>Mapeia <see cref="UserKinkCheclist"/> para <see cref="UserKinkChecklistDto"/>.</summary>
     /// <param name="source">Entidade de checklist persistido.</param>

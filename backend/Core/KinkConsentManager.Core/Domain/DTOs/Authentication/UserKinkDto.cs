@@ -24,4 +24,13 @@ public sealed record UserKinkDto(
 
     /// <summary>Provedores externos vinculados (somente o provedor; o identificador nunca é exposto).</summary>
     public IReadOnlyList<ExternalIdentityProvider> LinkedProviders { get; init; } = [];
+
+    /// <summary>Indica se o usuário já aceitou a versão vigente dos Termos de Uso.</summary>
+    public bool HasAcceptedCurrentTerms { get; init; }
+
+    /// <summary>Versão dos Termos de Uso aceita mais recentemente pelo usuário, quando houver.</summary>
+    public string? AcceptedTermsVersion { get; init; }
+
+    /// <summary>Data e hora (UTC) do aceite dos Termos de Uso mais recente, quando houver.</summary>
+    public DateTime? TermsAcceptedAtUtc { get; init; }
 }

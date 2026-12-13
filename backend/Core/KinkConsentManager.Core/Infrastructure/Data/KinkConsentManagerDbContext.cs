@@ -52,6 +52,11 @@ public class KinkConsentManagerDbContext : DbContext
     /// </summary>
     public DbSet<UserKinkExternalLogin> UserKinkExternalLogins => Set<UserKinkExternalLogin>();
 
+    /// <summary>
+    /// Conjunto de registros auditáveis (0..1 por usuário) de aceitação dos Termos de Uso (Onda 9 LGPD).
+    /// </summary>
+    public DbSet<UserKinkAcceptedTerm> UserKinkAcceptedTerms => Set<UserKinkAcceptedTerm>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

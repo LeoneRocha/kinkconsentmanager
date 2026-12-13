@@ -4,6 +4,7 @@ using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
 using KinkConsentManager.Core.Infrastructure.Caching;
 using KinkConsentManager.Core.Infrastructure.Data;
@@ -90,7 +91,10 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
         builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(KinkConsentManagerGenericRepository<>));
         builder.Services.AddScoped<IUserKinkRepository, UserKinkRepository>();
+        builder.Services.AddScoped<IUserKinkAcceptedTermRepository, UserKinkAcceptedTermRepository>();
         builder.Services.AddScoped<IUserKinkRefreshTokenRepository, UserKinkRefreshTokenRepository>();
+        builder.Services.Configure<TermsOfUseOptions>(
+            builder.Configuration.GetSection(TermsOfUseOptions.SectionName));
         builder.Services.AddScoped<IUserKinkChecklistRepository, UserKinkChecklistRepository>();
         builder.Services.AddScoped<IUserKinkChecklistShareRepository, UserKinkChecklistShareRepository>();
         builder.Services.AddScoped<IUserKinkProfileRepository, UserKinkProfileRepository>();

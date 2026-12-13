@@ -4,7 +4,9 @@ using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Validators.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace KinkConsentManager.Core.Domain.Validators.Authentication;
 
@@ -22,21 +24,28 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
     public const string EmailAlreadyExistsErrorCode =
         "KinkConsentManager.Domain.RegisterUserKinkValidator.EmailAlreadyExists";
 
+    /// <summary>Código de erro emitido quando o aceite dos Termos de Uso não foi confirmado.</summary>
+    public const string TermsRequiredErrorCode =
+        "KinkConsentManager.Domain.RegisterUserKinkValidator.TermsRequired";
+
     /// <summary>Inicializa as regras de cadastro com suporte dinâmico a idiomas via <see cref="IValidationMessageService"/> e validação de unicidade.</summary>
     /// <param name="passwordValidator">Validador centralizado de senha forte.</param>
     /// <param name="messages">Serviço centralizado de localização.</param>
     /// <param name="userKinkRepository">Repositório utilizado para validar unicidade independente de login e e-mail.</param>
     /// <param name="identityProtection">Serviço de proteção e cálculo de índices/hashes de identidade.</param>
+    /// <param name="termsOptions">Opções de habilitação e versão dos Termos de Uso.</param>
     public RegisterUserKinkRequestValidator(
         IValidator<string> passwordValidator,
         IValidationMessageService messages,
         IUserKinkRepository userKinkRepository,
-        IUserIdentityProtectionService identityProtection)
+        IUserIdentityProtectionService identityProtection,
+        IOptions<TermsOfUseOptions>? termsOptions = null)
     {
         ArgumentNullException.ThrowIfNull(passwordValidator);
         ArgumentNullException.ThrowIfNull(messages);
         ArgumentNullException.ThrowIfNull(userKinkRepository);
         ArgumentNullException.ThrowIfNull(identityProtection);
+        var resolvedTermsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
 
         RuleFor(x => x.Login)
             .NotEmpty()
@@ -101,5 +110,19 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
                 .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.PasswordsDoNotMatch, "The passwords do not match."))
                 .WithErrorCode("KinkConsentManager.Domain.RegisterUserKinkValidator.PasswordMatch")
                 .WithMessageKey(ValidationMessageKeys.PasswordsDoNotMatch);
+
+        RuleFor(x => x.AcceptTerms)
+            .Equal(true)
+                .When(_ => resolvedTermsOptions.Enabled)
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.TermsAcceptanceRequired, "You must accept the Terms of Use to continue."))
+                .WithErrorCode(TermsRequiredErrorCode)
+                .WithMessageKey(ValidationMessageKeys.TermsAcceptanceRequired);
+
+        RuleFor(x => x.TermsVersion)
+            .MaximumLength(32)
+                .When(x => !string.IsNullOrWhiteSpace(x.TermsVersion))
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.MaximumLength, "{PropertyName} must not exceed {MaxLength} characters.", "TermsVersion", 32))
+                .WithErrorCode("KinkConsentManager.Domain.RegisterUserKinkValidator.TermsVersionMax")
+                .WithMessageKey(ValidationMessageKeys.MaximumLength);
     }
 }

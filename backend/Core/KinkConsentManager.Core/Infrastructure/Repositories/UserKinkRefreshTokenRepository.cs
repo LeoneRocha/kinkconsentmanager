@@ -33,11 +33,12 @@ public sealed class UserKinkRefreshTokenRepository
             return null;
         }
 
-        // Include de UserKink + ExternalLogins: IdentityResolution mantém grafo coerente sem change tracker.
+        // Include de UserKink + ExternalLogins + AcceptedTerm: IdentityResolution mantém grafo coerente sem change tracker.
         // Mutações posteriores usam UpdateAsync (_dbSet.Update).
         return await _dbSet
             .AsNoTrackingWithIdentityResolution()
             .Include(t => t.UserKink.ExternalLogins)
+            .Include(t => t.UserKink.AcceptedTerm)
             .FirstOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
     }
 

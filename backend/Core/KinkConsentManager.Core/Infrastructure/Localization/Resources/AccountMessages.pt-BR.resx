@@ -16,4 +16,6 @@
   <data name="Account.LoginChanged" xml:space="preserve"><value>Login alterado com sucesso.</value></data>
   <data name="Account.LoginChangeFailed" xml:space="preserve"><value>Não foi possível alterar seu login.</value></data>
   <data name="Account.DeleteRequiresCredential" xml:space="preserve"><value>Confirme com sua senha atual ou entrando com o provedor vinculado.</value></data>
+  <data name="Account.TermsAccepted" xml:space="preserve"><value>Termos de Uso aceitos com sucesso.</value></data>
+  <data name="Account.TermsAcceptFailed" xml:space="preserve"><value>Não foi possível registrar a aceitação dos Termos de Uso.</value></data>
 </root>

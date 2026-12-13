@@ -38,6 +38,7 @@ public sealed class UserKinkRepository
 
         return await _dbSet.AsNoTrackingWithIdentityResolution()
             .Include(u => u.ExternalLogins)
+            .Include(u => u.AcceptedTerm)
             .FirstOrDefaultAsync(
                 u => u.LoginBlindIndex != null && blindIndexes.Contains(u.LoginBlindIndex),
                 cancellationToken);
@@ -55,6 +56,7 @@ public sealed class UserKinkRepository
         {
             var byPepper = await _dbSet.AsNoTrackingWithIdentityResolution()
                 .Include(u => u.ExternalLogins)
+                .Include(u => u.AcceptedTerm)
                 .FirstOrDefaultAsync(
                     u => u.EmailHashPeppered != null && pepperedHashes.Contains(u.EmailHashPeppered),
                     cancellationToken);
@@ -71,6 +73,7 @@ public sealed class UserKinkRepository
 
         return await _dbSet.AsNoTrackingWithIdentityResolution()
             .Include(u => u.ExternalLogins)
+            .Include(u => u.AcceptedTerm)
             .FirstOrDefaultAsync(u => u.EmailHash == legacyEmailHash, cancellationToken);
     }
 
@@ -162,6 +165,7 @@ public sealed class UserKinkRepository
         // AsNoTrackingWithIdentityResolution: UpdateAsync do GenericRepository anexa via _dbSet.Update.
         return await _dbSet.AsNoTrackingWithIdentityResolution()
             .Include(u => u.ExternalLogins)
+            .Include(u => u.AcceptedTerm)
             .FirstOrDefaultAsync(u => u.Id == userKinkId, cancellationToken);
     }
 
@@ -196,6 +200,7 @@ public sealed class UserKinkRepository
                 .ThenInclude(c => c.Shares)
             .Include(u => u.RefreshTokens)
             .Include(u => u.ExternalLogins)
+            .Include(u => u.AcceptedTerm)
             .AsSplitQuery()
             .FirstOrDefaultAsync(u => u.Id == userKinkId, cancellationToken);
 
@@ -240,6 +245,11 @@ public sealed class UserKinkRepository
         if (user.ExternalLogins.Count > 0)
         {
             _context.Set<UserKinkExternalLogin>().RemoveRange(user.ExternalLogins);
+        }
+
+        if (user.AcceptedTerm is not null)
+        {
+            _context.Set<UserKinkAcceptedTerm>().Remove(user.AcceptedTerm);
         }
 
         if (user.Profile is not null)

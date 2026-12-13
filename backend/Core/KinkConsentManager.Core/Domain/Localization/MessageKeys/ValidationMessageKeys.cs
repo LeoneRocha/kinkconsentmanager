@@ -65,4 +65,7 @@ public static class ValidationMessageKeys
 
     /// <summary>Questão do checklist sem resposta válida para marcá-lo como completo.</summary>
     public const string ChecklistQuestionUnanswered = "Validation.Checklist.QuestionUnanswered";
+
+    /// <summary>Aceite explícito dos Termos de Uso é obrigatório.</summary>
+    public const string TermsAcceptanceRequired = "Validation.TermsAcceptanceRequired";
 }

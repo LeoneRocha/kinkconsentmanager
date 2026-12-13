@@ -7,7 +7,7 @@
 - `PROPOSTA_SEGURANCA_LGPD_EMAIL.md` (proposta original, substituída pelos planos).
 
 **Legenda de status:** ⬜ Pendente · 🟨 Parcial / em andamento · ✅ Concluído · 🔍 Precisa revisão · ⏭️ Pulado (não implementar) · ⛔ Bloqueado  
-**Atualizado em:** 11/12/2026 *(ondas 1–4: evidência aceita pelo produto)*
+**Atualizado em:** 12/12/2026 *(Onda 9: aceite de Termos de Uso BE + FE implementado e verificado)*
 
 **Regras:**
 - as ondas 1 a 10 **só adicionam**; nenhuma coluna ou caminho legado é removido antes da **Onda 11**;
@@ -198,11 +198,11 @@
 
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
-| O9-01 | [ ] | Migration `AddUserConsents` e consentimento versionado (cadastro e 1º login externo) | BE Onda 9 | ⬜ | |
+| O9-01 | [x] | Migration `AddUserKinkAcceptedTerms` (`UserKinkAcceptedTerm` 0..1) e aceite versionado (cadastro e 1º login externo) | BE Onda 9 | ✅ | 12/12/2026 — tabela `kink_consent."UserKinkAcceptedTerms"` (`20261213005845_AddUserKinkAcceptedTerms`, índice único `UserKinkId`), enums `: short` (`TermsConsentType`, `TermsAcceptanceSource`, `TermsConsentVersion`), `LoginSnapshot` em texto claro + `EmailHashSnapshot` apenas hash no cadastro por e-mail, `POST /api/v1/account/terms/accept`, flag global `TermsOfUse:Enabled` |
 | O9-02 | [ ] | Endpoint `GET /api/v1/account/export` | BE Onda 9 | ⬜ | |
-| O9-03 | [x] | Exclusão de conta cobrindo snapshots e destruição das DEKs | BE Onda 9 | 🟨 / 🔍 | Hard-delete cascade OK; “destruição de DEKs” / snapshots Onda 6 N/A |
+| O9-03 | [x] | Exclusão de conta cobrindo snapshots e destruição das DEKs | BE Onda 9 | 🟨 / 🔍 | Hard-delete cascade OK (inclui `AcceptedTerm`); “destruição de DEKs” / snapshots Onda 6 N/A |
 | O9-04 | [ ] | Retenção: links revogados/expirados, `CreatedByIp`, logs, backups | R-16 | ⬜ / 🔍 | Retenção de refresh tokens existe; política de share/IP incompleta |
-| O9-05 | [ ] | FE: consentimento, exportar meus dados, textos do perfil e `privacy-page` | FE §7 | ⬜ | |
+| O9-05 | [ ] | FE: consentimento, exportar meus dados, textos do perfil e `privacy-page` | FE §7 | 🟨 | **Termos ✅ (12/12/2026):** checkbox + dialog reutilizável (`TermsContentComponent`) no cadastro por e-mail, popup pós-login Google/Microsoft, guard extensível `termsAcceptanceGuard`, toggle global `environment.termsAcceptance` (`TERMS_ACCEPTANCE_CONFIG`), i18n pt-BR/en-US/es-ES. **Pendente:** exportar dados, textos do perfil e atualização de `privacy-page` |
 | O9-06 | [ ] | RIPD, encarregado e canal publicados, plano de incidentes, revisão jurídica (não é aconselhamento jurídico) | BE Onda 9 | ⬜ | |
 
 ## Onda 10 — Assistente de Migração, Geração de Chaves e Validador na Inicialização
@@ -249,6 +249,6 @@
 
 1. **Completar Onda 5 Paid** (ou declarar Free-only por enquanto) — `MaxActiveShares`, lista de shares, soft-revoke se histórico for requisito.
 2. **Onda 10 DI** — validators + bootstrap no pipeline de startup; evidência de `ReadyForPurge` / homologação.
-3. **Onda 9** — consentimento + export (se for prioridade legal).
+3. **Onda 9** — O9-01 e fluxo de Termos de Uso no FE concluídos (12/12/2026); falta `export` (`O9-02`) e demais textos/privacy (`O9-05`).
 4. **Ondas 7/8** — só com confirmação explícita (continuam opcionais).
 5. **Onda 0 / O1-16 / D-03** — inventário residual e política de `EmailHash` dormente (fora do núcleo 1–4).
