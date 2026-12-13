@@ -81,14 +81,7 @@ function appendModernLegendRows(
   texts: XlsxLayoutBuildContext['input']['texts'],
   legendTitle: string,
 ): number {
-  let rowIndex = pushMergedRow(
-    rows,
-    merges,
-    startRow,
-    24,
-    legendTitle,
-    XLSX_STYLES.LEGEND_HEADER,
-  );
+  let rowIndex = pushMergedRow(rows, merges, startRow, 24, legendTitle, XLSX_STYLES.LEGEND_HEADER);
 
   const legendEntries: { text: string; styleId: number }[] = orderedScales.map((scale, idx) => ({
     text: texts.scales[scale.id] ?? scale.id,
@@ -158,14 +151,7 @@ function appendModernGroupHeader(params: ModernGroupRenderParams): number {
     secondaryColumnHeader,
   } = params;
   const groupTitle = texts.groups[group.groupId]?.title ?? group.groupTitle;
-  let rowIndex = pushMergedRow(
-    rows,
-    merges,
-    startRow,
-    25,
-    groupTitle,
-    XLSX_STYLES.CATEGORY_TITLE,
-  );
+  let rowIndex = pushMergedRow(rows, merges, startRow, 25, groupTitle, XLSX_STYLES.CATEGORY_TITLE);
 
   const groupDescription = texts.groups[group.groupId]?.description;
   if (groupDescription && groupDescription.trim().length > 0) {
@@ -282,16 +268,12 @@ function appendModernTextItemRow(
   notAnsweredLabel: string,
 ): void {
   const formattedText = formatNonScaleTextValue(row, notAnsweredLabel);
-  const isUnanswered =
-    formattedText === notAnsweredLabel && row.customNote.trim().length === 0;
+  const isUnanswered = formattedText === notAnsweredLabel && row.customNote.trim().length === 0;
   const cellStyle = isUnanswered ? XLSX_STYLES.UNANSWERED_LEFT : XLSX_STYLES.TEXT_VALUE;
 
   rows.push({
     rowIndex,
-    height: Math.max(
-      estimateRowHeight(row.itemLabel, 40),
-      estimateRowHeight(formattedText, 50),
-    ),
+    height: Math.max(estimateRowHeight(row.itemLabel, 40), estimateRowHeight(formattedText, 50)),
     cells: [
       { col: 1, value: row.itemLabel, styleId: XLSX_STYLES.ITEM_LABEL },
       { col: 2, value: formattedText, styleId: cellStyle },

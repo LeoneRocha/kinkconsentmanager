@@ -39,9 +39,9 @@ public partial class Program
     {
         return args.RunResilientWebApiAsync(
             ApiName,
-            CreateConfiguredBuilder,
-            BuildConfiguredApplication,
-            RunApplicationAsync,
+            args => FailStartupOnException(() => CreateConfiguredBuilder(args)),
+            builder => FailStartupOnException(() => BuildConfiguredApplication(builder)),
+            (app, token) => FailStartupOnExceptionAsync(() => RunApplicationAsync(app, token)),
             CreateBootstrapLogger,
             cancellationToken);
     }
@@ -85,6 +85,39 @@ public partial class Program
     internal static Task RunApplicationAsync(WebApplication app, CancellationToken cancellationToken = default)
     {
         return app.RunAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Marca o processo com código de saída 1 quando uma fase do host falha,
+    /// mesmo que o bootstrap do SDK encerre sem relançar a exceção.
+    /// </summary>
+    private static T FailStartupOnException<T>(Func<T> action)
+    {
+        try
+        {
+            return action();
+        }
+        catch
+        {
+            Environment.ExitCode = 1;
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// Mesma marcação de falha para a fase assíncrona de execução do host.
+    /// </summary>
+    private static async Task FailStartupOnExceptionAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch
+        {
+            Environment.ExitCode = 1;
+            throw;
+        }
     }
 
     private static Serilog.ILogger CreateBootstrapLogger() =>

@@ -84,9 +84,9 @@ describe('DownloadPageComponent', () => {
       'download-android-soon',
       'download-ios-soon',
     ]);
-    expect(
-      el.querySelector<HTMLButtonElement>('[data-testid="download-ios-soon"]')?.disabled,
-    ).toBe(true);
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="download-ios-soon"]')?.disabled).toBe(
+      true,
+    );
     expect(
       el.querySelector<HTMLButtonElement>('[data-testid="download-android-soon"]')?.disabled,
     ).toBe(true);

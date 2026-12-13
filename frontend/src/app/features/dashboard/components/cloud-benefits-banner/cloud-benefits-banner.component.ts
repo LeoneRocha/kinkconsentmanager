@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { AuthUser } from '../../../../core/models';
 import { I18nService, UserProfileStateService } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
@@ -103,8 +111,7 @@ export class CloudBenefitsBannerComponent {
 
   protected speechForBenefit(benefit: CloudBenefitItem): string {
     this.i18n.currentLang();
-    const statusKey =
-      benefit.status === 'available' ? 'authAvailableBadge' : 'authComingSoonBadge';
+    const statusKey = benefit.status === 'available' ? 'authAvailableBadge' : 'authComingSoonBadge';
     return this.joinSpeech(
       this.i18n.translateUi(benefit.labelKey),
       this.i18n.translateUi(statusKey),

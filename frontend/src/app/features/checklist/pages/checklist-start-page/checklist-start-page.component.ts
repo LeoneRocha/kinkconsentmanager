@@ -90,6 +90,22 @@ export class ChecklistStartPageComponent implements OnInit {
         'modePickerSubtitle',
         'Escolha o formato mais confortável para o seu ritmo. Navegue pelos modos com as setas laterais ou pelos números abaixo; você pode alternar a qualquer momento sem perder suas respostas.',
       ),
+      quickStartMessage: this.translateWithFallback(
+        'modePickerQuickStartMessage',
+        'Você já pode começar a preencher agora no modo clássico, igual às outras checklists. Clique no botão abaixo. Se preferir outro formato, escolha um dos modos de preenchimento mais abaixo.',
+      ),
+      quickStartButton: this.translateWithFallback(
+        'modePickerQuickStartButton',
+        'Começar a preencher',
+      ),
+      quickStartContinueButton: this.translateWithFallback(
+        'modePickerQuickStartContinueButton',
+        'Continuar a preencher',
+      ),
+      modesSectionTitle: this.translateWithFallback(
+        'modePickerModesSectionTitle',
+        'Modos de preenchimento',
+      ),
       howToFillLabel: this.translateWithFallback('modePickerHowToFillLabel', 'Como preencher'),
       startButton: this.translateWithFallback('modePickerStartButton', 'Começar neste modo'),
       continueButton: this.translateWithFallback(

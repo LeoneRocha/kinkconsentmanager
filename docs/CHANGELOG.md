@@ -6,6 +6,27 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Verificação de build, pacote criptográfico e saída da API (`2026-12-13`)
+
+- [`Directory.Packages.props`](../backend/Directory.Packages.props) fixa `Microsoft.Bcl.Cryptography` em `10.0.16`, versão corrigida do aviso NU1903 / GHSA-jhxf-6qff-p2jg.
+- [`Program.cs`](../backend/APIs/KinkConsentManager.API/Program.cs) marca código de saída `1` quando uma fase de startup ou execução falha, para o processo e o container não encerrarem como sucesso depois de um erro fatal.
+- O check oficial do Prettier no frontend volta a passar: [`.prettierrc`](../frontend/.prettierrc) usa `endOfLine: "auto"` para o checkout Windows com `core.autocrlf`, e os arquivos que ainda tinham diferença real de formatação foram alinhados.
+
+---
+
+## Rótulos de download na exportação (`2026-12-13`)
+
+- Na barra [`ExportActionsToolbarComponent`](../frontend/src/app/features/export/components/export-actions-toolbar/export-actions-toolbar.component.ts), os botões passam a **Baixar em imagem**, **Baixar PDF**, **Baixar Excel** e **Baixar CSV**. O verbo **Baixar** fica no lugar de misturar **Baixar** e **Exportar**, e **PNG** vira **imagem** para quem não reconhece o formato. JSON de backup continua como **Exportar JSON**.
+
+---
+
+## Entrada simplificada em `/checklist` (`2026-12-13`)
+
+- A tela [`ChecklistModeSelectorComponent`](../frontend/src/app/features/checklist/components/checklist-mode-selector/checklist-mode-selector.component.ts) passa a oferecer, abaixo do subtítulo, uma mensagem e o botão **Começar a preencher** (ou **Continuar a preencher** quando já há progresso) no mesmo padrão visual de `.mode-selector__cta`, abrindo o **Modo Clássico**. Com progresso salvo, o atalho também mostra **Iniciar novo**, igual aos cards do carrossel.
+- O carrossel dos quatro modos fica na seção **Modos de preenchimento**, para quem quiser outro formato. Textos em `pt-BR`, `en-US` e `es-ES`.
+
+---
+
 ## Documentação — Backup, replicação e failover do banco (`2026-12-13`)
 
 - Levantamento das alternativas de backup, réplica secundária, corte Supabase → Neon e rollback, ainda **sem implementação**.

@@ -2,6 +2,10 @@
   "ui": {
     "modePickerTitle": "How would you like to fill out the checklist?",
     "modePickerSubtitle": "Choose the layout that best fits your pace. Browse modes with the side arrows or the numbered buttons below; you can switch anytime without losing your answers.",
+    "modePickerQuickStartMessage": "You can start filling right away in Classic mode, the same format used by other checklists. Click the button below. If you prefer another layout, choose one of the filling modes further down.",
+    "modePickerQuickStartButton": "Start filling",
+    "modePickerQuickStartContinueButton": "Continue filling",
+    "modePickerModesSectionTitle": "Filling modes",
     "modePickerHowToFillLabel": "How to fill",
     "modePickerStartButton": "Start in this mode",
     "modePickerContinueButton": "Continue in this mode",

@@ -113,9 +113,11 @@ describe('CardCarouselComponent', () => {
 
     expect(hostEl.querySelectorAll('.host-slide')).toHaveLength(3);
     expect(indicators).toHaveLength(3);
-    expect(
-      Array.from(indicators).map((indicator) => indicator.textContent?.trim()),
-    ).toEqual(['1', '2', '3']);
+    expect(Array.from(indicators).map((indicator) => indicator.textContent?.trim())).toEqual([
+      '1',
+      '2',
+      '3',
+    ]);
     expect(host.activeIndex).toBe(0);
     expect(indicators[0].classList.contains('is-active')).toBe(true);
 

@@ -3,10 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { APP_ROUTE_URLS } from '../../../../core/routes';
-import {
-  AccessibilityService,
-  AUTH_SESSION_STORAGE_KEY,
-} from '../../../../core/services';
+import { AccessibilityService, AUTH_SESSION_STORAGE_KEY } from '../../../../core/services';
 import { LANDING_MEDIA } from '../../landing-media.config';
 import { LANDING_STORY_SLIDES } from '../../landing-story.config';
 import { LandingPageComponent } from './landing-page.component';
@@ -42,7 +39,8 @@ describe('LandingPageComponent', () => {
         landingStoryCarouselNext: 'Próximo slide',
         landingStoryCarouselGoTo: 'Ir para: {title}',
         landingStoryProblemKicker: 'O problema',
-        landingStoryProblemHeadline: 'Consentimento frágil começa quando o acordo some no meio do caminho.',
+        landingStoryProblemHeadline:
+          'Consentimento frágil começa quando o acordo some no meio do caminho.',
         landingStoryProblemBody:
           'Listas soltas e mensagens espalhadas geram dúvida. Uma estrutura compartilhada deixa o consentimento explícito e revisável.',
         landingStoryProblemQuote: 'Gastávamos mais energia organizando.',
@@ -139,9 +137,9 @@ describe('LandingPageComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('#landing-steps-title')?.textContent).toContain('Três passos');
     expect(
-      el.querySelector<HTMLAnchorElement>('[data-testid="landing-link-privacy"]')?.getAttribute(
-        'href',
-      ),
+      el
+        .querySelector<HTMLAnchorElement>('[data-testid="landing-link-privacy"]')
+        ?.getAttribute('href'),
     ).toBe(APP_ROUTE_URLS.privacy);
     expect(
       el

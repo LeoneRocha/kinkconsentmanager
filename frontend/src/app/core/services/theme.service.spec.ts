@@ -153,12 +153,7 @@ describe('ThemeService', () => {
   it('should support sober preset and custom color token overrides for future customization', () => {
     const service = TestBed.inject(ThemeService);
 
-    expect(service.presets.map((p) => p.id)).toEqual([
-      'sober',
-      'light',
-      'dark-mono',
-      'dark-red',
-    ]);
+    expect(service.presets.map((p) => p.id)).toEqual(['sober', 'light', 'dark-mono', 'dark-red']);
 
     service.setTheme('sober');
     expect(service.theme()).toBe('sober');

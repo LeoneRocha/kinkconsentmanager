@@ -20,11 +20,11 @@ export class ExportActionsToolbarComponent {
   readonly showBackButton = input<boolean>(true);
 
   readonly backLabel = input<string>('Voltar ao Checklist');
-  readonly pngLabel = input<string>('Baixar PNG');
+  readonly pngLabel = input<string>('Baixar em imagem');
   readonly pdfLabel = input<string>('Baixar PDF');
   readonly printLabel = input<string>('Imprimir');
-  readonly csvLabel = input<string>('Exportar CSV');
-  readonly xlsxLabel = input<string>('Exportar Excel');
+  readonly csvLabel = input<string>('Baixar CSV');
+  readonly xlsxLabel = input<string>('Baixar Excel');
 
   readonly backToChecklist = output<void>();
   readonly exportPng = output<void>();

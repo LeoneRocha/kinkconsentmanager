@@ -10,7 +10,5 @@ export const AUTH_REQUIRED_ROUTE_URLS = [APP_ROUTE_URLS.profile] as const;
  */
 export function isAuthRequiredUrl(url: string): boolean {
   const path = (url.split('?')[0] ?? '').split('#')[0] ?? '';
-  return AUTH_REQUIRED_ROUTE_URLS.some(
-    (route) => path === route || path.startsWith(`${route}/`),
-  );
+  return AUTH_REQUIRED_ROUTE_URLS.some((route) => path === route || path.startsWith(`${route}/`));
 }

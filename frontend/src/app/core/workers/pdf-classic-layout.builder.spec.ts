@@ -16,7 +16,13 @@ const MOCK_SCHEMA: ChecklistSchema = {
       contrastColor: '#FFFFFF',
       icon: 'fa-solid fa-circle-minus',
     },
-    { id: 'hard_limit', order: 2, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'fa-solid fa-ban' },
+    {
+      id: 'hard_limit',
+      order: 2,
+      color: '#D32F2F',
+      contrastColor: '#FFFFFF',
+      icon: 'fa-solid fa-ban',
+    },
     {
       id: 'soft_limit',
       order: 3,
@@ -31,8 +37,20 @@ const MOCK_SCHEMA: ChecklistSchema = {
       contrastColor: '#111827',
       icon: 'fa-solid fa-circle-question',
     },
-    { id: 'enjoy', order: 5, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'fa-solid fa-circle-check' },
-    { id: 'favorite', order: 6, color: '#7B1FA2', contrastColor: '#FFFFFF', icon: 'fa-solid fa-heart' },
+    {
+      id: 'enjoy',
+      order: 5,
+      color: '#388E3C',
+      contrastColor: '#FFFFFF',
+      icon: 'fa-solid fa-circle-check',
+    },
+    {
+      id: 'favorite',
+      order: 6,
+      color: '#7B1FA2',
+      contrastColor: '#FFFFFF',
+      icon: 'fa-solid fa-heart',
+    },
   ],
   groups: [
     {

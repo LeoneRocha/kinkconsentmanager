@@ -53,9 +53,7 @@ export function buildClassicPdfDocumentDefinition(
     groupedRows,
     CLASSIC_PDF_LAYOUT_CONTRACT.columnCount,
     (group) => estimateGroupWeight(group, itemSchemaMap),
-  ).map((columnGroups) =>
-    buildColumnStack(columnGroups, texts, groupSchemaMap, itemSchemaMap),
-  );
+  ).map((columnGroups) => buildColumnStack(columnGroups, texts, groupSchemaMap, itemSchemaMap));
 
   const legendParts: Content[] = [
     {
@@ -355,9 +353,7 @@ function buildColumnStack(
   groupSchemaMap: ReadonlyMap<string, ChecklistSchema['groups'][number]>,
   itemSchemaMap: ReadonlyMap<string, ItemDefinition>,
 ): Content[] {
-  return groups.map((group) =>
-    buildClassicGroupStack(group, texts, groupSchemaMap, itemSchemaMap),
-  );
+  return groups.map((group) => buildClassicGroupStack(group, texts, groupSchemaMap, itemSchemaMap));
 }
 
 function buildScaleRowContent(row: FlattenedChecklistRow): Content {
@@ -422,10 +418,7 @@ function buildTextRowContent(
   ];
 }
 
-function formatNonScaleTextValue(
-  row: FlattenedChecklistRow,
-  notAnsweredLabel: string,
-): string {
+function formatNonScaleTextValue(row: FlattenedChecklistRow, notAnsweredLabel: string): string {
   const parts: string[] = [];
   if (row.primaryValueLabel.trim().length > 0) {
     parts.push(row.primaryValueLabel.trim());

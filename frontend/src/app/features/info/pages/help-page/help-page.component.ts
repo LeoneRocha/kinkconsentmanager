@@ -64,11 +64,7 @@ export class HelpPageComponent {
     },
   ];
 
-  protected speechForKeys(
-    titleKey: string,
-    bodyKey: string,
-    itemKeys?: readonly string[],
-  ): string {
+  protected speechForKeys(titleKey: string, bodyKey: string, itemKeys?: readonly string[]): string {
     const items = (itemKeys ?? []).map((key) => this.i18n.translateUi(key));
     return joinInfoSpeechParts(
       this.i18n.translateUi(titleKey),

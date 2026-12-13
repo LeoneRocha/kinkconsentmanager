@@ -70,10 +70,7 @@ export const SHELL_HEADER_CTAS: readonly ShellNavItem[] = [
   },
 ];
 
-export function isShellNavVisible(
-  item: ShellNavItem,
-  isAuthenticated: boolean,
-): boolean {
+export function isShellNavVisible(item: ShellNavItem, isAuthenticated: boolean): boolean {
   const visibility = item.authVisibility ?? 'always';
   if (visibility === 'guest') {
     return !isAuthenticated;

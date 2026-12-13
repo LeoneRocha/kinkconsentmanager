@@ -12,7 +12,9 @@ function isIosBrowser(): boolean {
     return false;
   }
   const ua = navigator.userAgent ?? '';
-  return /iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints ?? 0) > 1);
+  return (
+    /iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints ?? 0) > 1)
+  );
 }
 
 export function resolvePngPixelRatio(width: number, height: number): number {

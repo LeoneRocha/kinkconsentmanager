@@ -206,7 +206,11 @@
           >
             {{ 'a11yHighContrastHint' | schemaTranslate: 'ui' }}
           </span>
-          <div class="app-shell__segmented" role="group" [attr.aria-label]="'a11yHighContrast' | schemaTranslate: 'ui'">
+          <div
+            class="app-shell__segmented"
+            role="group"
+            [attr.aria-label]="'a11yHighContrast' | schemaTranslate: 'ui'"
+          >
             @for (mode of contrastModes; track mode.value) {
               <button
                 type="button"
@@ -231,7 +235,11 @@
           >
             {{ 'a11yFontSize' | schemaTranslate: 'ui' }}
           </span>
-          <div class="app-shell__font-stepper" role="group" [attr.aria-label]="'a11yFontSize' | schemaTranslate: 'ui'">
+          <div
+            class="app-shell__font-stepper"
+            role="group"
+            [attr.aria-label]="'a11yFontSize' | schemaTranslate: 'ui'"
+          >
             <button
               type="button"
               class="app-shell__segment-btn app-shell__font-step"

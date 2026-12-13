@@ -2,7 +2,10 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { ProgressIndicatorComponent, ReadAloudButtonComponent } from '../../../../shared/components';
+import {
+  ProgressIndicatorComponent,
+  ReadAloudButtonComponent,
+} from '../../../../shared/components';
 
 export interface ChecklistProgressBarLabels {
   readonly progressLabel: string;

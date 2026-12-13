@@ -7,11 +7,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export type PwaInstallOutcome =
-  | 'prompted'
-  | 'accepted'
-  | 'dismissed'
-  | 'already-installed'
-  | 'unavailable';
+  'prompted' | 'accepted' | 'dismissed' | 'already-installed' | 'unavailable';
 
 /**
  * Captures Chrome/Edge `beforeinstallprompt` and exposes install helpers for the Download page.

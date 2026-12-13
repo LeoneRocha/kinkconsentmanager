@@ -98,7 +98,7 @@ describe('AppImportLoadingOverlayComponent', () => {
     await fixture.whenStable();
 
     expect(hostEl.querySelector('.import-overlay__title')?.textContent?.trim()).toBe(
-      'Gerando imagem PNG...',
+      'Gerando imagem...',
     );
     expect(hostEl.querySelector('.import-overlay__core i')?.className).toContain('fa-image');
 

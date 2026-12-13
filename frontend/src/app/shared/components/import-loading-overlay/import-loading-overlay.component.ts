@@ -70,7 +70,7 @@ export class AppImportLoadingOverlayComponent {
     }
     switch (this.worker.taskKind()) {
       case 'export_png':
-        return this.translateWithFallback('exportPngLoadingTitle', 'Gerando imagem PNG...');
+        return this.translateWithFallback('exportPngLoadingTitle', 'Gerando imagem...');
       case 'export_pdf':
         return this.translateWithFallback('exportPdfLoadingTitle', 'Gerando documento PDF...');
       case 'export_xlsx':

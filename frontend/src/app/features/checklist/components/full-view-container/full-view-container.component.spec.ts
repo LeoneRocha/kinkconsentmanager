@@ -186,7 +186,9 @@ describe('FullViewContainerComponent', () => {
     const pills = hostEl.querySelectorAll<HTMLButtonElement>('.full-view__pill');
     pills[1].click();
 
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
 
     expect(scrollToSpy).toHaveBeenCalledWith(
       expect.objectContaining({ behavior: 'smooth', top: expect.any(Number) }),
@@ -239,7 +241,9 @@ describe('FullViewContainerComponent', () => {
     const scrollToSpy = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
     hostEl.querySelectorAll<HTMLButtonElement>('.full-view__pill')[1].click();
     await fixture.whenStable();
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
 
     expect(sectionToggleBtns[1].getAttribute('aria-expanded')).toBe('true');
     expect(sections[1].querySelector('.full-view__items')).not.toBeNull();

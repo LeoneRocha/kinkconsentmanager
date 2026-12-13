@@ -156,6 +156,23 @@ describe('ChecklistStartPageComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
   });
 
+  // Cenário: Usuário só quer entrar e preencher, sem escolher um modo no carrossel.
+  // Objetivo: O atalho clássico confirma o modo clássico e abre `/checklist/fill`.
+  it('should start classic fill from the quick-start button', async () => {
+    await setup();
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    expect(hostEl.querySelector('.mode-selector__modes-title')?.textContent).toContain(
+      'Modos de preenchimento',
+    );
+    hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start-classic"]')?.click();
+
+    expect(checklistState.viewMode()).toBe('classic');
+    expect(checklistState.hasConfirmedStartMode()).toBe(true);
+    expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
+  });
+
   // Cenário: Importação de JSON válido vs inválido na tela inicial `/checklist`.
   // Objetivo: Permanecer em `/checklist` com erro quando JSON inválido e navegar para `/checklist/fill` ao restaurar JSON válido.
   it('should stay on /checklist on invalid JSON import and navigate to /checklist/fill on valid JSON import', async () => {
@@ -247,10 +264,18 @@ describe('ChecklistStartPageComponent', () => {
     expect(banner?.textContent).toContain('Progresso on-line encontrado');
     expect(banner?.textContent).toContain('1 / 1 (100%)');
 
-    const continueCtas = hostEl.querySelectorAll('.mode-selector__cta:not([data-action="start-new-checklist"])');
+    const continueCtas = hostEl.querySelectorAll(
+      '.mode-selector__card .mode-selector__actions .mode-selector__cta:not([data-action="start-new-checklist"])',
+    );
     const startNewCtas = hostEl.querySelectorAll('[data-action="start-new-checklist"]');
     expect(continueCtas).toHaveLength(4);
-    expect(startNewCtas).toHaveLength(4);
+    expect(startNewCtas).toHaveLength(5);
+    expect(hostEl.querySelector('[data-action="quick-start-classic"]')?.textContent).toContain(
+      'Continuar a preencher',
+    );
+    expect(hostEl.querySelector('[data-quick-start-new="classic"]')?.textContent).toContain(
+      'Iniciar novo',
+    );
     continueCtas.forEach((cta) => {
       expect(cta.textContent).toContain('Continuar neste modo');
     });

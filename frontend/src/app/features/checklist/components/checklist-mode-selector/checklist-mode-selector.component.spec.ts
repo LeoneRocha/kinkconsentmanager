@@ -11,6 +11,11 @@ import { buildChecklistModeOptions } from './checklist-mode-options';
 const MOCK_LABELS: ChecklistModeSelectorLabels = {
   pageTitle: 'Como você prefere preencher o checklist?',
   pageSubtitle: 'Escolha o formato mais confortável.',
+  quickStartMessage:
+    'Você já pode começar a preencher agora no modo clássico, igual às outras checklists. Clique no botão abaixo.',
+  quickStartButton: 'Começar a preencher',
+  quickStartContinueButton: 'Continuar a preencher',
+  modesSectionTitle: 'Modos de preenchimento',
   howToFillLabel: 'Como preencher',
   startButton: 'Começar neste modo',
   continueButton: 'Continuar neste modo',
@@ -90,15 +95,27 @@ describe('ChecklistModeSelectorComponent', () => {
     expect(hostEl.querySelector('.mode-selector__privacy')).toBeNull();
     expect(hostEl.querySelector('.mode-selector__saved-banner')).toBeNull();
     expect(hostEl.querySelector('[data-testid="mode-selector-read-hero"]')).toBeNull();
+    expect(hostEl.querySelector('.mode-selector__quick-start-text')?.textContent).toContain(
+      'modo clássico',
+    );
+    expect(hostEl.querySelector('.mode-selector__modes-title')?.textContent).toContain(
+      'Modos de preenchimento',
+    );
+    expect(
+      hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start-classic"]')?.textContent,
+    ).toContain('Começar a preencher');
+    expect(hostEl.querySelector('[data-quick-start-new="classic"]')).toBeNull();
 
     TestBed.inject(AccessibilityService).toggleReadAloudIcons();
     fixture.detectChanges();
     expect(hostEl.querySelector('[data-testid="mode-selector-read-hero"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="mode-selector-read-quick-start"]')).not.toBeNull();
     expect(hostEl.querySelector('[data-testid="mode-selector-read-import"]')).not.toBeNull();
     expect(hostEl.querySelector('[data-testid="mode-selector-read-quick_fill"]')).not.toBeNull();
 
+    hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start-classic"]')?.click();
     cards.forEach((card) => card.click());
-    expect(emitted).toEqual(['quick_fill', 'stepper', 'classic', 'full']);
+    expect(emitted).toEqual(['classic', 'quick_fill', 'stepper', 'classic', 'full']);
   });
 
   it('should show saved progress banner and start-new beside continue CTA when answeredCount > 0', async () => {
@@ -110,27 +127,36 @@ describe('ChecklistModeSelectorComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const banner = hostEl.querySelector('.mode-selector__saved-banner');
     expect(banner?.textContent).toContain('12 / 51 (24%)');
-    expect(hostEl.querySelector('.mode-selector__hero-meta [data-action="start-new-checklist"]')).toBeNull();
-
-    const actions = hostEl.querySelector('.mode-selector__actions');
-    expect(actions).not.toBeNull();
     expect(
-      actions?.querySelector('[data-action="start-new-checklist"]')?.textContent,
-    ).toContain('Iniciar novo');
+      hostEl.querySelector('.mode-selector__hero-meta [data-action="start-new-checklist"]'),
+    ).toBeNull();
+
+    const actions = hostEl.querySelector('.mode-selector__card .mode-selector__actions');
+    expect(actions).not.toBeNull();
+    expect(actions?.querySelector('[data-action="start-new-checklist"]')?.textContent).toContain(
+      'Iniciar novo',
+    );
     expect(actions?.querySelector('.mode-selector__cta:not([data-action])')?.textContent).toContain(
       'Continuar neste modo',
     );
+    expect(
+      hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start-classic"]')?.textContent,
+    ).toContain('Continuar a preencher');
+    expect(
+      hostEl.querySelector<HTMLButtonElement>('[data-quick-start-new="classic"]')?.textContent,
+    ).toContain('Iniciar novo');
 
     const started: string[] = [];
     component.startNew.subscribe((mode) => started.push(mode));
+    hostEl.querySelector<HTMLButtonElement>('[data-quick-start-new="classic"]')?.click();
     actions?.querySelector<HTMLButtonElement>('[data-action="start-new-checklist"]')?.click();
-    expect(started).toEqual(['quick_fill']);
+    expect(started).toEqual(['classic', 'quick_fill']);
   });
 
   it('should trigger hidden file input on import button click, emit selected File, and reset input value', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const fileInput = hostEl.querySelector<HTMLInputElement>('input[type="file"]')!;
-    const clickSpy = jest.spyOn(fileInput, 'click').mockImplementation(() => { });
+    const clickSpy = jest.spyOn(fileInput, 'click').mockImplementation(() => {});
 
     expect(fileInput.accept).toBe('.json,application/json');
 

@@ -125,8 +125,7 @@ export class FullViewContainerComponent {
     }
 
     const sticky = this.document.querySelector('.checklist-page__sticky-top');
-    const stickyBottom =
-      sticky instanceof HTMLElement ? sticky.getBoundingClientRect().bottom : 0;
+    const stickyBottom = sticky instanceof HTMLElement ? sticky.getBoundingClientRect().bottom : 0;
     const gap = 12;
     const top = window.scrollY + target.getBoundingClientRect().top - stickyBottom - gap;
 

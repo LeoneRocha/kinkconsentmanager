@@ -78,9 +78,12 @@ export class CardCarouselComponent<T extends CardCarouselItem = CardCarouselItem
         return;
       }
 
-      const id = window.setInterval(() => {
-        this.goNext();
-      }, Math.max(2200, intervalMs));
+      const id = window.setInterval(
+        () => {
+          this.goNext();
+        },
+        Math.max(2200, intervalMs),
+      );
 
       onCleanup(() => window.clearInterval(id));
     });
@@ -90,9 +93,7 @@ export class CardCarouselComponent<T extends CardCarouselItem = CardCarouselItem
     });
   }
 
-  protected readonly slideTemplate = computed(
-    () => this.slideDirective().template as never,
-  );
+  protected readonly slideTemplate = computed(() => this.slideDirective().template as never);
 
   protected readonly trackTransform = computed(
     () => `translate3d(-${this.activeIndex() * 100}%, 0, 0)`,

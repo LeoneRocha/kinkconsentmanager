@@ -57,11 +57,7 @@ export class DownloadPageComponent {
   }
 
   protected speechForHero(): string {
-    return this.join(
-      this.t('title'),
-      this.t('downloadPageTitle'),
-      this.t('downloadPageLead'),
-    );
+    return this.join(this.t('title'), this.t('downloadPageTitle'), this.t('downloadPageLead'));
   }
 
   protected speechForOptions(): string {

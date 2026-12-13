@@ -13,10 +13,7 @@ describe('authGuard', () => {
     auth = { isAuthenticated: jest.fn() };
 
     TestBed.configureTestingModule({
-      providers: [
-        provideRouter([]),
-        { provide: AuthService, useValue: auth },
-      ],
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
     });
 
     router = TestBed.inject(Router);

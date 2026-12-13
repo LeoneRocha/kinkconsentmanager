@@ -290,8 +290,8 @@ describe('FullGridPreviewComponent', () => {
     expect(hostEl.querySelector('[data-testid="preview-owner"]')?.textContent?.trim()).toBe(
       'admin',
     );
-    expect(
-      hostEl.querySelector('[data-testid="preview-owner-label"]')?.textContent?.trim(),
-    ).toBe('Checklist preenchido por');
+    expect(hostEl.querySelector('[data-testid="preview-owner-label"]')?.textContent?.trim()).toBe(
+      'Checklist preenchido por',
+    );
   });
 });

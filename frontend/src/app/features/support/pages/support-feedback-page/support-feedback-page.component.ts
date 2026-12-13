@@ -71,8 +71,7 @@ export class SupportFeedbackPageComponent implements OnInit {
 
     const bugUrl = cfg.bugReport.embedUrl.trim();
     if (cfg.bugReport.enabled === true && isAllowedTallyEmbedUrl(bugUrl)) {
-      const duplicate =
-        forms.length === 1 && forms[0]!.embedUrl === bugUrl;
+      const duplicate = forms.length === 1 && forms[0]!.embedUrl === bugUrl;
       if (!duplicate) {
         forms.push({
           id: 'bugReport',

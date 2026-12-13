@@ -101,10 +101,7 @@ export const SHELL_FOOTER_COLUMNS: readonly ShellFooterColumn[] = [
 ];
 
 /** Visibilidade de link do footer (auth + feature flags). */
-export function isShellFooterLinkVisible(
-  item: ShellNavItem,
-  isAuthenticated: boolean,
-): boolean {
+export function isShellFooterLinkVisible(item: ShellNavItem, isAuthenticated: boolean): boolean {
   if (item.id === 'feedback' && environment.supportFeedback.enabled !== true) {
     return false;
   }

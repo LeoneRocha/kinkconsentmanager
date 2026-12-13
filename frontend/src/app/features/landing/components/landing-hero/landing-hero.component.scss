@@ -44,7 +44,12 @@
       rgba(2, 6, 23, 0.55) 55%,
       rgba(2, 6, 23, 0.82) 100%
     ),
-    linear-gradient(180deg, rgba(2, 6, 23, 0.28) 0%, rgba(2, 6, 23, 0.55) 50%, rgba(2, 6, 23, 0.88) 100%);
+    linear-gradient(
+      180deg,
+      rgba(2, 6, 23, 0.28) 0%,
+      rgba(2, 6, 23, 0.55) 50%,
+      rgba(2, 6, 23, 0.88) 100%
+    );
   pointer-events: none;
 }
 

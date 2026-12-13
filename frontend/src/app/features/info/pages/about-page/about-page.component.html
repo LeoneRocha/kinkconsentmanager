@@ -1,4 +1,8 @@
-<section class="info-page" data-testid="about-page" [attr.aria-label]="'aboutPageTitle' | schemaTranslate: 'ui'">
+<section
+  class="info-page"
+  data-testid="about-page"
+  [attr.aria-label]="'aboutPageTitle' | schemaTranslate: 'ui'"
+>
   <nav class="info-page__nav" [attr.aria-label]="'backToDashboard' | schemaTranslate: 'ui'">
     <a
       class="info-page__back-link"
@@ -78,10 +82,7 @@
 
     <article class="info-page__card info-page__card--closing" data-section-id="closing">
       <div class="info-page__card-heading">
-        <p
-          class="info-page__closing"
-          [attr.title]="'aboutClosing' | schemaTranslate: 'ui'"
-        >
+        <p class="info-page__closing" [attr.title]="'aboutClosing' | schemaTranslate: 'ui'">
           {{ 'aboutClosing' | schemaTranslate: 'ui' }}
         </p>
         <app-read-aloud-button [text]="speechForClosing()" testId="about-read-closing" />

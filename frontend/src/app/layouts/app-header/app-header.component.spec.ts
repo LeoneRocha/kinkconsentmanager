@@ -17,7 +17,7 @@ import { AppHeaderComponent } from './app-header.component';
 @Component({
   template: '',
 })
-class DummyRouteComponent { }
+class DummyRouteComponent {}
 
 describe('AppHeaderComponent', () => {
   const clearRootClasses = (): void => {

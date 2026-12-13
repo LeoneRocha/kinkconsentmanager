@@ -15,12 +15,7 @@ import { HeaderPrimaryNavComponent, HeaderUtilitiesComponent } from './component
 
 @Component({
   selector: 'app-header',
-  imports: [
-    RouterLink,
-    SchemaTranslatePipe,
-    HeaderUtilitiesComponent,
-    HeaderPrimaryNavComponent,
-  ],
+  imports: [RouterLink, SchemaTranslatePipe, HeaderUtilitiesComponent, HeaderPrimaryNavComponent],
   templateUrl: './app-header.component.html',
   styleUrl: './app-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

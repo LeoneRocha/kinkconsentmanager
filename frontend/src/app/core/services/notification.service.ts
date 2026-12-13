@@ -125,10 +125,7 @@ export class NotificationService {
     const defaultPos = this._defaultPosition();
     const resolvedPosition: Required<NotificationPosition> = {
       vertical: config?.verticalPosition ?? defaultPos.vertical,
-      horizontal: resolveHorizontalPosition(
-        config?.horizontalPosition,
-        defaultPos.horizontal,
-      ),
+      horizontal: resolveHorizontalPosition(config?.horizontalPosition, defaultPos.horizontal),
     };
     const finalConfig: NotificationConfig = {
       duration: 4000,

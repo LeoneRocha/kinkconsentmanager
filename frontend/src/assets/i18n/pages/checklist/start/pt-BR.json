@@ -2,6 +2,10 @@
   "ui": {
     "modePickerTitle": "Como você prefere preencher o checklist?",
     "modePickerSubtitle": "Escolha o formato mais confortável para o seu ritmo. Navegue pelos modos com as setas laterais ou pelos números abaixo; você pode alternar a qualquer momento sem perder suas respostas.",
+    "modePickerQuickStartMessage": "Você já pode começar a preencher agora no modo clássico, igual às outras checklists. Clique no botão abaixo. Se preferir outro formato, escolha um dos modos de preenchimento mais abaixo.",
+    "modePickerQuickStartButton": "Começar a preencher",
+    "modePickerQuickStartContinueButton": "Continuar a preencher",
+    "modePickerModesSectionTitle": "Modos de preenchimento",
     "modePickerHowToFillLabel": "Como preencher",
     "modePickerStartButton": "Começar neste modo",
     "modePickerContinueButton": "Continuar neste modo",

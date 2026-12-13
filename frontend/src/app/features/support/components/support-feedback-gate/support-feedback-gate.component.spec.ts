@@ -46,7 +46,9 @@ describe('SupportFeedbackGateComponent', () => {
   it('should emit unlocked and hide error on valid password', () => {
     const unlockedSpy = jest.spyOn(fixture.componentInstance.unlocked, 'emit');
     const host = fixture.nativeElement as HTMLElement;
-    const input = host.querySelector<HTMLInputElement>('[data-testid="support-feedback-password"]')!;
+    const input = host.querySelector<HTMLInputElement>(
+      '[data-testid="support-feedback-password"]',
+    )!;
 
     input.value = 'gate-secret';
     input.dispatchEvent(new Event('input'));
@@ -60,7 +62,9 @@ describe('SupportFeedbackGateComponent', () => {
 
   it('should show generic alert on invalid password', () => {
     const host = fixture.nativeElement as HTMLElement;
-    const input = host.querySelector<HTMLInputElement>('[data-testid="support-feedback-password"]')!;
+    const input = host.querySelector<HTMLInputElement>(
+      '[data-testid="support-feedback-password"]',
+    )!;
 
     input.value = 'wrong';
     input.dispatchEvent(new Event('input'));

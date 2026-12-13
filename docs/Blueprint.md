@@ -18,7 +18,7 @@ Aplicação web responsiva (*mobile-first*, largura `100%` em mobile e `90%` em 
   * Painel Inicial (`/dashboard`) e rotas modulares carregadas sob demanda (`core/routes/app-routes.config.ts`): `/dashboard`, `/checklist`, `/checklist/fill` (com `checklistFillGuard`) e `/checklist/export`.
   * Checklist dinâmico orientado a JSON (`schemaVersion: "1.0.0"`) com **6 opções de escala** (incluindo **`not_applicable` — *Não se aplica***), suporte a **Dual-Role** (*Dar* / *Receber*, *Dominante* / *Submisso(a)*, *Em Mim* / *No(a) Parceiro(a)*) e **Papel Geral**, além de metadados **`participantRoles`** e **`groupId`** já populados em todos os grupos e perguntas para suportar questionários específicos futuros.
   * Autodetecção inicial de idioma do navegador (`navigator.languages` / `navigator.language`) e tema do dispositivo/navegador (`prefers-color-scheme`) via `provideAppInitializer`, com troca de idioma em tempo real (**somente `pt-BR`**, **`en-US`** e **`es-ES`** por enquanto), **3 presets fixos de tema** por tokens (`sober` Preto & Branco com azul/degradê, `light` Vermelho e `dark` Vermelho), recursos de acessibilidade audiovisual (leitura automática por foco `(focusin)`, Web Speech API, legendas visuais ao vivo, alto contraste WCAG AAA, tamanho do texto, redução de animações, `alt` e `[attr.title]`) e padronização de botões (verde habilitado / cinza desabilitado em formulários vs. transparente/vazado em navegação e entrada).
-  * Tela inicial de entrada (`ChecklistModeSelectorComponent`) para escolher o modo de preenchimento com descrição e guia **Como preencher** ou importar rascunho `.json`.
+  * Tela inicial de entrada (`ChecklistModeSelectorComponent`) com atalho para começar no **Modo Clássico**, seção **Modos de preenchimento** com descrição e guia **Como preencher**, ou importar rascunho `.json`.
   * Quatro modos de preenchimento inline ordenados: **1. Preenchimento Rápido** (*Recomendado*, atalhos `1–6`, `0`, `↑/↓`), **2. Guiado (Passos)** (*Por etapas*, trilha circular com validação antes de avançar e Revisão Final), **3. Modo Clássico** (folha tradicional em colunas com círculos) e **4. Visão Completa** (página única).
   * Autosave local criptografado (Web Crypto AES-GCM 256-bit) com chave liga/desliga e botão **Salvar** condicional.
   * Exportação e impressão 100% Client-Side com Web Worker unificado (`core/workers/`, delay configurável por variável de ambiente `WORKER_LOADING_DELAY_MS` padrão `3000ms`) e prévia em 2 etapas (**Visualização Moderna** ou **Visualização Clássica**): **PNG** (`html-to-image`), **PDF** vetorial (`pdfmake`), **XLSX** OOXML modular (Moderno pastel e Clássico paisagem), **Imprimir** (`window.print()` + `@media print`), **JSON** (rascunho portátil export/import) e **CSV** UTF-8 BOM.
@@ -110,7 +110,7 @@ O JSON contém **apenas estrutura lógica e IDs**, sem textos fixos, garantindo 
   * `DashboardPageComponent` exibe a seção **Ferramentas** e o cartão inicial do Checklist (com progresso salvo e acesso rápido; retorno direto pelo clique em `.app-shell__brand-title` no topo).
 
 * `/checklist` — **Seleção Inicial de Modo & Importação JSON:**
-  * `ChecklistStartPageComponent` + `ChecklistModeSelectorComponent` apresentam os 4 modos ordenados (**Preenchimento Rápido** *Recomendado*, **Guiado (Passos)**, **Modo Clássico** e **Visão Completa**) com descrição e guia **Como preencher**, indicador de progresso salvo localmente e opção de **Importar JSON**.
+  * `ChecklistStartPageComponent` + `ChecklistModeSelectorComponent` apresentam um atalho para começar no **Modo Clássico** e a seção **Modos de preenchimento** com os 4 modos ordenados (**Preenchimento Rápido** *Recomendado*, **Guiado (Passos)**, **Modo Clássico** e **Visão Completa**), descrição e guia **Como preencher**, indicador de progresso salvo localmente e opção de **Importar JSON**.
 
 * `/checklist/fill` — **Preenchimento Interativo (protegido por `checklistFillGuard`):**
   * Cabeçalho (`ChecklistHeaderComponent`), barra de **Progresso**, trilha circular de **Steps** (`ChecklistStepRailComponent`, no modo Guiado) e **Legenda da Escala** permanecem fixos em bloco `sticky` abaixo da topbar enquanto a página rola externamente pelo navegador.
@@ -118,7 +118,7 @@ O JSON contém **apenas estrutura lógica e IDs**, sem textos fixos, garantindo 
 
 * `/checklist/export` — **Pré-visualização, Impressão e Exportação (3 Seções):**
   * **Seção 1:** O usuário seleciona entre **Visualização Moderna** (tabelas detalhadas com pílulas coloridas) ou **Visualização Clássica** (folha compacta em colunas com círculos).
-  * **Seção 2 — Exporte seu checklist:** liberação em verde dos botões **Baixar PNG**, **Baixar PDF**, **Imprimir**, **Exportar CSV** e **Exportar XLSX**, além do botão **Voltar ao Checklist** vazado.
+  * **Seção 2 — Exporte seu checklist:** liberação em verde dos botões **Baixar em imagem**, **Baixar PDF**, **Baixar Excel**, **Baixar CSV** e **Imprimir**, além do botão **Voltar ao Checklist** vazado.
   * **Seção 3 — Backup e Restore:** botões **Exportar JSON** e **Importar JSON** em área dedicada para backup portátil e restauração do rascunho.
 
 ---

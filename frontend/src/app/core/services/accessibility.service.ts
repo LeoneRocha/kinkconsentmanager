@@ -17,12 +17,7 @@ import { I18nService } from './i18n.service';
 import { ThemeService } from './theme.service';
 
 export { PREF_ACCESSIBILITY_KEY as ACCESSIBILITY_STORAGE_KEY } from '../repositories/user-preferences.repository';
-export type {
-  AccessibilityPreferences,
-  ContrastMode,
-  FontScale,
-  SpeechRate,
-};
+export type { AccessibilityPreferences, ContrastMode, FontScale, SpeechRate };
 
 export interface AccessibilityState extends AccessibilityPreferences {
   readonly isSpeaking: boolean;
@@ -490,14 +485,11 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
   }
 
   private applyFontPercent(nextPercent: number): void {
-    const clamped = Math.min(
-      FONT_SCALE_PERCENT_MAX,
-      Math.max(FONT_SCALE_PERCENT_MIN, nextPercent),
-    );
+    const clamped = Math.min(FONT_SCALE_PERCENT_MAX, Math.max(FONT_SCALE_PERCENT_MIN, nextPercent));
     const rounded = Math.round(clamped / FONT_SCALE_PERCENT_STEP) * FONT_SCALE_PERCENT_STEP;
-    const matchedPreset = (Object.entries(FONT_SCALE_PRESET_PERCENT) as Array<
-      [FontScale, number]
-    >).find(([, percent]) => percent === rounded)?.[0];
+    const matchedPreset = (
+      Object.entries(FONT_SCALE_PRESET_PERCENT) as Array<[FontScale, number]>
+    ).find(([, percent]) => percent === rounded)?.[0];
 
     this.updatePreferences({
       fontScalePercent: rounded,
@@ -546,8 +538,14 @@ export class AccessibilityService extends BaseStateService<AccessibilityState> {
     root.classList.toggle('app-contrast-light', state.contrastMode === 'light');
     root.classList.toggle('app-contrast-dark', state.contrastMode === 'dark');
     root.classList.toggle('app-read-aloud-icons', state.readAloudIconsEnabled);
-    root.classList.toggle('app-font-small', state.fontScalePercent === FONT_SCALE_PRESET_PERCENT.small);
-    root.classList.toggle('app-font-large', state.fontScalePercent === FONT_SCALE_PRESET_PERCENT.large);
+    root.classList.toggle(
+      'app-font-small',
+      state.fontScalePercent === FONT_SCALE_PRESET_PERCENT.small,
+    );
+    root.classList.toggle(
+      'app-font-large',
+      state.fontScalePercent === FONT_SCALE_PRESET_PERCENT.large,
+    );
     root.classList.toggle(
       'app-font-xlarge',
       state.fontScalePercent === FONT_SCALE_PRESET_PERCENT.xlarge,

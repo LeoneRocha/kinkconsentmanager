@@ -265,9 +265,12 @@ describe('ChecklistStepperComponent', () => {
     expect(hostEl.querySelector('.stepper__completion-title')?.textContent?.trim()).toBe(
       'Guiado (Passos)',
     );
-    expect(hostEl.querySelector('.stepper__completion-counter')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      '2 / 2',
-    );
+    expect(
+      hostEl
+        .querySelector('.stepper__completion-counter')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim(),
+    ).toBe('2 / 2');
     expect(hostEl.querySelector('mat-accordion')).toBeNull();
     expect(hostEl.textContent).toContain('Checklist concluído!');
     expect(

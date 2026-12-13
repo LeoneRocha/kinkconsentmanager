@@ -85,9 +85,7 @@ describe('AuthLoginFormComponent', () => {
     const form = hostEl.querySelector('form.auth-card__form');
     expect(footer).not.toBeNull();
     expect(form).not.toBeNull();
-    expect(
-      form!.compareDocumentPosition(footer!) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(form!.compareDocumentPosition(footer!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(hostEl.querySelector('[data-testid="auth-switch-to-register-btn"]')).not.toBeNull();
   });
 

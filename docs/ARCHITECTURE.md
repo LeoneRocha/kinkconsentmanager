@@ -27,7 +27,7 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
 - **Escopo oficial da V1 (implementado em `frontend/`):**
   - Aplicação SPA **100% client-side** em **Angular 22** (Standalone Components, Signals e execução *zoneless*), com **Angular Material 22.3**, **Font Awesome 7**, `sweetalert2`, `@popperjs/core` e tipografia `Nunito`.
   - Registro global de rotas (`core/routes/app-routes.config.ts`) com rotas modulares por página carregadas sob demanda (*lazy loading*): `/dashboard` (rota padrão com seção **Ferramentas**), `/checklist` (escolha do modo + importação JSON), `/checklist/fill` (preenchimento protegido por `checklistFillGuard`), `/checklist/export` (prévia e exportação) e `/profile` (preferências autenticadas com `authGuard`).
-  - Tela inicial de entrada em `/checklist` (`ChecklistModeSelectorComponent`) com descrição e guia **Como preencher** dos 4 modos e opção de **Importar JSON** em background.
+  - Tela inicial de entrada em `/checklist` (`ChecklistModeSelectorComponent`) com atalho **Começar a preencher** no **Modo Clássico**, seção **Modos de preenchimento** com descrição e guia **Como preencher** dos 4 modos, e opção de **Importar JSON** em background.
   - Arquitetura **Schema-Driven UI** (`checklist-v1.json` com **6 escalas**, incluindo **`not_applicable` — *Não se aplica***, além de metadados **`participantRoles`** e **`groupId`** em todos os grupos e itens preparando futuros questionários específicos), completamente separada dos dicionários de internacionalização (`@ngx-translate/core` 18 + `CompositeTranslateLoader` em `pt-BR`, `en-US` e `es-ES`, com `questions/groups/` e `questions/` isolados e chaves estáticas de UI sincronizadas via `check:i18n`).
   - Quatro modos complementares de preenchimento inline ordenados por prioridade de uso: *Preenchimento Rápido* (`QuickFillWizardModalComponent` com atalhos `1–6`, marcado como **Recomendado**), *Guiado (Passos)* (`ChecklistStepperComponent` + `ChecklistStepRailComponent` com validação de conclusão e Revisão Final), *Modo Clássico* (`ClassicKinkSheetComponent`) e *Visão Completa* (`FullViewContainerComponent`).
   - Cabeçalho, barra de **Progresso**, **Steps** e **Legenda da Escala** unificados em bloco `sticky` único no topo com rolagem externa nativa do navegador em telas `>= 768px`, e navegação direta ao `/dashboard` pelo clique em `.app-shell__brand-title` no topo.
@@ -201,7 +201,7 @@ flowchart TD
 ### 5.3 Features V1 (`src/app/features/`)
 
 - **Feature `dashboard/`:** rota `/dashboard` com `DashboardPageComponent` exibindo a seção **Ferramentas** e o cartão de entrada do Checklist (com status e progresso salvo).
-- **Feature `checklist/`:** rota `/checklist` (`ChecklistStartPageComponent` + `ChecklistModeSelectorComponent` para seleção de modo e importação JSON), guarda `checklistFillGuard`, rota `/checklist/fill` (`ChecklistPageComponent`, `ChecklistHeaderComponent`, `ChecklistProgressBarComponent`, `ChecklistStepRailComponent`, `ChecklistStepperComponent`, `ClassicKinkSheetComponent`, `FullViewContainerComponent`, `QuickFillWizardModalComponent`, `CategoryAccordionComponent` e `checklist-view.helpers.ts`).
+- **Feature `checklist/`:** rota `/checklist` (`ChecklistStartPageComponent` + `ChecklistModeSelectorComponent` com atalho clássico, seleção de modo e importação JSON), guarda `checklistFillGuard`, rota `/checklist/fill` (`ChecklistPageComponent`, `ChecklistHeaderComponent`, `ChecklistProgressBarComponent`, `ChecklistStepRailComponent`, `ChecklistStepperComponent`, `ClassicKinkSheetComponent`, `FullViewContainerComponent`, `QuickFillWizardModalComponent`, `CategoryAccordionComponent` e `checklist-view.helpers.ts`).
 - **Feature `export/`:** rota aninhada `/checklist/export` (`ExportPageComponent` em 3 seções), barra `ExportActionsToolbarComponent` (PNG, PDF, XLSX, Imprimir e CSV), painel `ExportSharePanelComponent` (link + toggle `includeProfile`), toggle local de perfil nos exports autenticados, seção dedicada `ExportBackupRestoreComponent` (**Backup e Restore**: Exportar/Importar JSON) e serviços/workers com bloco opcional de perfil após o checklist.
 - **Feature `profile/`:** rota `/profile` protegida por `authGuard` (`ProfilePageComponent` + `ProfileApiService`), formulário de preferências (nick, papéis, dor, experiências, relacionamento, locais, interesses) e área Conta reservada (senha/exclusão na trilha dedicada).
 
@@ -226,8 +226,8 @@ flowchart TD
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
 
 - **Runner:** **Jest 30** com **`jest-preset-angular` 17** (`setupZonelessTestEnv()`) e **`jest-environment-jsdom`**.
-- **Suíte Verificada (`2026-12-13`):** Frontend Jest **144 suítes `.spec.ts`**, **629 testes unitários aprovados (100%)**, cobertura global de **88,95% Statements / 88,74% Lines / 89,70% Functions / 72,38% Branches** (`npm.cmd run test:ci`); Backend NUnit **482 Core + 111 API** aprovados.
-- **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**738** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
+- **Suíte Verificada (`2026-12-13`):** Frontend Jest **144 suítes `.spec.ts`**, **630 testes unitários aprovados (100%)**, cobertura global de **88,95% Statements / 88,74% Lines / 89,72% Functions / 72,39% Branches** (`npm.cmd run test:ci`); Backend NUnit **482 Core + 111 API** aprovados.
+- **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**742** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
 
 ---
 
@@ -387,7 +387,7 @@ Oito grupos:
 | Vestimenta, Fetiche e Brinquedos | Visual, roleplay e acessórios |
 | Práticas de Borda e Alto Risco (RACK) | Atividades de risco elevado com consentimento informado |
 
-Cada item pode ser escala, escolha simples ou múltipla, texto livre ou papel duplo. O preenchimento tem quatro modos na mesma rota `/checklist/fill`, depois que a pessoa confirma o modo em `/checklist`:
+Cada item pode ser escala, escolha simples ou múltipla, texto livre ou papel duplo. Em `/checklist` a pessoa pode começar direto no **Modo Clássico** pelo atalho de entrada ou escolher um dos quatro modos da seção **Modos de preenchimento**. O preenchimento segue na mesma rota `/checklist/fill`, depois dessa confirmação:
 
 - **Preenchimento Rápido** — assistente com atalhos `1–6`.
 - **Guiado (Passos)** — um passo por vez, com revisão final.

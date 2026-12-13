@@ -29,7 +29,10 @@
             class="app-shell__footer-column"
             [attr.aria-label]="column.titleKey | schemaTranslate: 'ui'"
           >
-            <h2 class="app-shell__footer-column-title" [attr.title]="column.titleKey | schemaTranslate: 'ui'">
+            <h2
+              class="app-shell__footer-column-title"
+              [attr.title]="column.titleKey | schemaTranslate: 'ui'"
+            >
               {{ column.titleKey | schemaTranslate: 'ui' }}
             </h2>
             <ul class="app-shell__footer-list">

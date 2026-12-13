@@ -499,7 +499,10 @@ describe('ChecklistPageComponent', () => {
       'Guiado (Passos)',
     );
     expect(
-      hostEl.querySelector('.stepper__completion-counter')?.textContent?.replace(/\s+/g, ' ').trim(),
+      hostEl
+        .querySelector('.stepper__completion-counter')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim(),
     ).toBe('2 / 2');
     expect(hostEl.textContent).toContain('Checklist concluído!');
     expect(hostEl.textContent).toContain(

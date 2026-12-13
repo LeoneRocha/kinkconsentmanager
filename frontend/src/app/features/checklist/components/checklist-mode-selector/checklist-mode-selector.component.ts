@@ -68,9 +68,24 @@ export class ChecklistModeSelectorComponent {
     this.hasSavedProgress() ? this.labels().continueButton : this.labels().startButton,
   );
 
+  protected readonly quickStartButtonLabel = computed(() =>
+    this.hasSavedProgress()
+      ? this.labels().quickStartContinueButton
+      : this.labels().quickStartButton,
+  );
+
   protected speechForHero(): string {
     const labels = this.labels();
     return this.joinSpeech(labels.pageTitle, labels.pageSubtitle);
+  }
+
+  protected speechForQuickStart(): string {
+    const labels = this.labels();
+    return this.joinSpeech(
+      labels.quickStartMessage,
+      this.hasSavedProgress() ? labels.startNewButton : null,
+      this.quickStartButtonLabel(),
+    );
   }
 
   protected speechForMode(card: ChecklistModeOption): string {
@@ -92,6 +107,10 @@ export class ChecklistModeSelectorComponent {
 
   protected onSelectMode(mode: ChecklistViewMode): void {
     this.selectMode.emit(mode);
+  }
+
+  protected onQuickStartClassic(): void {
+    this.selectMode.emit('classic');
   }
 
   protected onStartNewClick(event: Event, mode: ChecklistViewMode): void {

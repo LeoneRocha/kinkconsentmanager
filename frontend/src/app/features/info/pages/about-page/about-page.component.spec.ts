@@ -33,9 +33,7 @@ describe('AboutPageComponent', () => {
   it('should render mission, tools, practice, and closing copy', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.querySelector('[data-testid="about-page"]')).not.toBeNull();
-    expect(hostEl.querySelector('h1')?.textContent).toContain(
-      aboutTranslations.ui.aboutPageTitle,
-    );
+    expect(hostEl.querySelector('h1')?.textContent).toContain(aboutTranslations.ui.aboutPageTitle);
     expect(hostEl.querySelector('[data-section-id="mission"]')?.textContent).toContain(
       aboutTranslations.ui.aboutMissionBody,
     );
