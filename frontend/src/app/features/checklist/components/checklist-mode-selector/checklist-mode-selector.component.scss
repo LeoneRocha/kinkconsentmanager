@@ -28,9 +28,6 @@
     }
 
     @include m.respond-lg {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
       padding: 1.5rem 1.75rem;
     }
   }
@@ -91,6 +88,12 @@
   }
 
   &__quick-start-actions {
+    align-self: stretch;
+
+    .mode-selector__saved-banner {
+      margin-left: auto;
+    }
+
     .mode-selector__cta:hover,
     .mode-selector__cta:focus-visible {
       background-color: v.$accent-soft;
@@ -136,14 +139,6 @@
     font-size: 0.9375rem;
     line-height: 1.5;
     color: v.$text-secondary;
-  }
-
-  &__hero-meta {
-    flex-shrink: 0;
-
-    @include m.respond-lg {
-      align-self: center;
-    }
   }
 
   &__saved-banner {

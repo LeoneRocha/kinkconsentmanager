@@ -127,9 +127,8 @@ describe('ChecklistModeSelectorComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const banner = hostEl.querySelector('.mode-selector__saved-banner');
     expect(banner?.textContent).toContain('12 / 51 (24%)');
-    expect(
-      hostEl.querySelector('.mode-selector__hero-meta [data-action="start-new-checklist"]'),
-    ).toBeNull();
+    expect(banner?.closest('.mode-selector__quick-start')).not.toBeNull();
+    expect(hostEl.querySelector('.mode-selector__hero .mode-selector__saved-banner')).toBeNull();
 
     const actions = hostEl.querySelector('.mode-selector__card .mode-selector__actions');
     expect(actions).not.toBeNull();

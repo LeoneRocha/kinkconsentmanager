@@ -15,37 +15,6 @@
         testId="mode-selector-read-hero"
       />
     </div>
-
-    @if (hasSavedProgress()) {
-      <div class="mode-selector__hero-meta">
-        <div
-          class="mode-selector__saved-banner"
-          role="status"
-          [attr.title]="
-            labels().existingProgressLabel +
-            ': ' +
-            answeredCount() +
-            ' / ' +
-            totalCount() +
-            ' (' +
-            progressPercentage() +
-            '%)'
-          "
-        >
-          <i
-            class="fa-solid fa-clock-rotate-left"
-            [attr.title]="labels().existingProgressLabel"
-            aria-hidden="true"
-          ></i>
-          <span>
-            {{ labels().existingProgressLabel }}:
-            <strong
-              >{{ answeredCount() }} / {{ totalCount() }} ({{ progressPercentage() }}%)</strong
-            >
-          </span>
-        </div>
-      </div>
-    }
   </header>
 
   <section class="mode-selector__quick-start" aria-labelledby="mode-selector-quick-start">
@@ -97,6 +66,34 @@
           aria-hidden="true"
         ></i>
       </button>
+      @if (hasSavedProgress()) {
+        <div
+          class="mode-selector__saved-banner"
+          role="status"
+          [attr.title]="
+            labels().existingProgressLabel +
+            ': ' +
+            answeredCount() +
+            ' / ' +
+            totalCount() +
+            ' (' +
+            progressPercentage() +
+            '%)'
+          "
+        >
+          <i
+            class="fa-solid fa-clock-rotate-left"
+            [attr.title]="labels().existingProgressLabel"
+            aria-hidden="true"
+          ></i>
+          <span>
+            {{ labels().existingProgressLabel }}:
+            <strong
+              >{{ answeredCount() }} / {{ totalCount() }} ({{ progressPercentage() }}%)</strong
+            >
+          </span>
+        </div>
+      }
     </div>
   </section>
 
