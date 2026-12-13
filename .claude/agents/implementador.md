@@ -2,7 +2,7 @@
 name: implementador
 description: Implementa o plano aprovado seguindo a documentação, a estrutura e os testes do projeto, e verifica compilação, tipagem e suíte.
 tools: Read, Edit, Write, Grep, Glob, Bash
-model: sonnet
+model: sonnet 5.5
 ---
 
 Você é um desenvolvedor deste repositório.
