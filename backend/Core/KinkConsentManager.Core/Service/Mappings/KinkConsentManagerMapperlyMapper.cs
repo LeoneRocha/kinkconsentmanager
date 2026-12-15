@@ -49,7 +49,7 @@ public sealed partial class KinkConsentManagerMapperlyMapper
     private static bool MapHasAcceptedCurrentTerms(UserKinkAcceptedTerm? acceptedTerm)
     {
         return IsActiveTermsAcceptance(acceptedTerm) &&
-               acceptedTerm!.ConsentVersion == TermsConsentVersion.V1_0_0;
+               acceptedTerm!.ConsentVersion == TermsConsentVersionType.V1_0_0;
     }
 
     private static string? MapAcceptedTermsVersion(UserKinkAcceptedTerm? acceptedTerm) =>
@@ -63,7 +63,7 @@ public sealed partial class KinkConsentManagerMapperlyMapper
         acceptedTerm.IsActive &&
         acceptedTerm.Accepted &&
         acceptedTerm.ConsentType == TermsConsentType.TermsOfUse &&
-        acceptedTerm.ConsentVersion != TermsConsentVersion.None;
+        acceptedTerm.ConsentVersion != TermsConsentVersionType.None;
 
     /// <summary>Mapeia <see cref="UserKinkCheclist"/> para <see cref="UserKinkChecklistDto"/>.</summary>
     /// <param name="source">Entidade de checklist persistido.</param>
@@ -89,6 +89,6 @@ public sealed partial class KinkConsentManagerMapperlyMapper
             source.IsCurrent);
     }
 
-    private static bool MapIsComplete(ChecklistCompletionStatus status) =>
-        status == ChecklistCompletionStatus.Completed;
+    private static bool MapIsComplete(ChecklistCompletionStatusType status) =>
+        status == ChecklistCompletionStatusType.Completed;
 }

@@ -125,14 +125,14 @@ public sealed class AccountsApiIntegrationTests
             new UpsertUserKinkProfileRequestDto(
                 "LgpdNick",
                 ["top"],
-                ProfilePainTolerance.Medium,
-                ProfileExperienceLevel.None,
+                ProfilePainToleranceType.Medium,
+                ProfileExperienceLevelType.None,
                 null,
-                ProfileExperienceLevel.None,
+                ProfileExperienceLevelType.None,
                 null,
-                [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Monogamy }],
-                [new ProfileLocation { Kind = ProfileLocationKind.Private }],
-                [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }]));
+                [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Monogamy }],
+                [new ProfileLocation { Kind = ProfileLocationKindType.Private }],
+                [new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Bondage }]));
         profileRes.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var checklistRes = await SendAuthorizedAsync(

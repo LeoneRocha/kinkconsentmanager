@@ -2,12 +2,7 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import {
-  ANSWERS_FORMAT_HEADER_NAME,
-  ANSWERS_FORMAT_HEADER_VALUE,
-  CloudChecklistDto,
-  UpsertCloudChecklistRequest,
-} from '../models';
+import { CloudChecklistDto, UpsertCloudChecklistRequest } from '../models';
 import { API_BASE_URL } from './base-data.service';
 import { ChecklistCloudApiService } from './checklist-cloud-api.service';
 
@@ -205,19 +200,17 @@ describe('ChecklistCloudApiService', () => {
   });
 
   // Cenário: Qualquer chamada de checklist (GET, PUT, DELETE) sai da API on-line.
-  // Objetivo: Garantir que o cabeçalho X-KCM-Answers-Format: 3 acompanha as requisições da conta, pedindo a resposta em v3.
-  it('should send the answers format header on every checklist call', () => {
+  // Objetivo: Garantir que só o Accept-Language acompanha as requisições da conta; o formato vem do conteúdo, sem cabeçalho customizado.
+  it('should not send any custom answers format header on checklist calls', () => {
     service.getCurrentChecklist().subscribe();
     const getReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
-    expect(getReq.request.headers.get(ANSWERS_FORMAT_HEADER_NAME)).toBe('3');
+    expect(getReq.request.headers.has('X-KCM-Answers-Format')).toBe(false);
     expect(getReq.request.headers.get('Accept-Language')).toBe('pt-BR');
     getReq.flush({ isSuccess: true, statusCode: 200, data: MOCK_CLOUD_CHECKLIST });
 
     service.deleteCurrentChecklist().subscribe();
     const delReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
-    expect(delReq.request.headers.get(ANSWERS_FORMAT_HEADER_NAME)).toBe(
-      ANSWERS_FORMAT_HEADER_VALUE,
-    );
+    expect(delReq.request.headers.has('X-KCM-Answers-Format')).toBe(false);
     delReq.flush({ isSuccess: true, statusCode: 200, data: true });
   });
 });

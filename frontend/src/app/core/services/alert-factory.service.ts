@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { I18nService } from './i18n.service';
 import {
-  NotificationChannel,
+  NotificationChannelType,
   NotificationConfig,
   NotificationPosition,
   NotificationService,
@@ -55,14 +55,14 @@ export class AlertFactoryService {
   readonly defaultProvider = this._defaultEngine.asReadonly();
 
   constructor() {
-    this.registerProvider('toast', this.createNotificationAdapter(NotificationChannel.Toast));
+    this.registerProvider('toast', this.createNotificationAdapter(NotificationChannelType.Toast));
     this.registerProvider(
       'snackbar',
-      this.createNotificationAdapter(NotificationChannel.MatSnackBar),
+      this.createNotificationAdapter(NotificationChannelType.MatSnackBar),
     );
     this.registerProvider(
       'sweetalert',
-      this.createNotificationAdapter(NotificationChannel.SweetAlert2),
+      this.createNotificationAdapter(NotificationChannelType.SweetAlert2),
     );
   }
 
@@ -122,7 +122,7 @@ export class AlertFactoryService {
     return this.notifications.setDefaultPosition(position);
   }
 
-  private createNotificationAdapter(channel: NotificationChannel): AlertProviderAdapter {
+  private createNotificationAdapter(channel: NotificationChannelType): AlertProviderAdapter {
     return {
       open: (resolved) => {
         const config: NotificationConfig = {

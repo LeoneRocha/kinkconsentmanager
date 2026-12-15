@@ -3,7 +3,7 @@
 namespace KinkConsentManager.Core.Domain.Enums;
 
 /// <summary>Tolerância à dor no perfil (wire JSON snake_case).</summary>
-public enum ProfilePainTolerance : short
+public enum ProfilePainToleranceType : short
 {
     /// <summary>Wire JSON: `dont_know`.</summary>
     [JsonStringEnumMemberName("dont_know")]

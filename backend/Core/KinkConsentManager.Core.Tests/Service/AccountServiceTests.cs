@@ -441,7 +441,7 @@ public sealed class AccountServiceTests
             response.Data!.HasAcceptedCurrentTerms.Should().BeTrue();
             response.Data.AcceptedTermsVersion.Should().Be("1.0.0");
             savedTerm.Should().NotBeNull();
-            savedTerm!.Source.Should().Be(TermsAcceptanceSource.ExternalLoginPrompt);
+            savedTerm!.Source.Should().Be(TermsAcceptanceSourceType.ExternalLoginPrompt);
             savedTerm.AcceptedIp.Should().Be("198.51.100.10");
             savedTerm.LoginSnapshot.Should().Be("kcm_ext_01");
         }
@@ -457,10 +457,10 @@ public sealed class AccountServiceTests
             Id = 501,
             UserKinkId = 89,
             ConsentType = TermsConsentType.TermsOfUse,
-            ConsentVersion = TermsConsentVersion.V1_0_0,
+            ConsentVersion = TermsConsentVersionType.V1_0_0,
             Accepted = true,
             AcceptedAtUtc = DateTime.UtcNow.AddMinutes(-10),
-            Source = TermsAcceptanceSource.ExternalLoginPrompt
+            Source = TermsAcceptanceSourceType.ExternalLoginPrompt
         };
         var user = new UserKink { Id = 89, IsActive = true, AcceptedTerm = existing };
         user.SetLogin("kcm_ext_02");
@@ -490,10 +490,10 @@ public sealed class AccountServiceTests
             Id = 502,
             UserKinkId = 91,
             ConsentType = TermsConsentType.TermsOfUse,
-            ConsentVersion = TermsConsentVersion.None,
+            ConsentVersion = TermsConsentVersionType.None,
             Accepted = true,
             AcceptedAtUtc = DateTime.UtcNow.AddDays(-30),
-            Source = TermsAcceptanceSource.EmailRegistration
+            Source = TermsAcceptanceSourceType.EmailRegistration
         };
         var user = new UserKink { Id = 91, IsActive = true, AcceptedTerm = existing };
         user.SetLogin("kcm_ext_03");
@@ -512,9 +512,9 @@ public sealed class AccountServiceTests
             response.Success.Should().BeTrue();
             response.Data!.HasAcceptedCurrentTerms.Should().BeTrue();
             response.Data.AcceptedTermsVersion.Should().Be("1.0.0");
-            existing.ConsentVersion.Should().Be(TermsConsentVersion.V1_0_0);
+            existing.ConsentVersion.Should().Be(TermsConsentVersionType.V1_0_0);
             existing.AcceptedIp.Should().Be("203.0.113.77");
-            existing.Source.Should().Be(TermsAcceptanceSource.ExternalLoginPrompt);
+            existing.Source.Should().Be(TermsAcceptanceSourceType.ExternalLoginPrompt);
             existing.LoginSnapshot.Should().Be("kcm_ext_03");
         }
 

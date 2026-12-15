@@ -9,9 +9,9 @@ import {
   RawScaleOption,
 } from '../models/checklist-catalog.raw.model';
 import {
-  ChecklistItemOrigin,
-  ChecklistParticipantRole,
-  ChecklistRolePair,
+  ChecklistItemOriginType,
+  ChecklistParticipantRoleType,
+  ChecklistRolePairType,
   parseOrigin,
   parseParticipantRole,
   parseQuestionType,
@@ -37,9 +37,9 @@ const SUPPORTED_SCHEMA_VERSIONS: ReadonlySet<string> = new Set(['1.0.0', '1.1.0'
 /** Origem usada como alternativa quando a origem pedida falha. */
 const FALLBACK_SOURCE = 'static' as const;
 /** Origem atribuída a grupos e perguntas que não informam uma (ou informam uma não mapeada). */
-const DEFAULT_ORIGIN = ChecklistItemOrigin.Base;
+const DEFAULT_ORIGIN = ChecklistItemOriginType.Base;
 /** Par de papéis atribuído a grupos cujo `rolePairId` não é mapeado. */
-const DEFAULT_ROLE_PAIR = ChecklistRolePair.General;
+const DEFAULT_ROLE_PAIR = ChecklistRolePairType.General;
 
 /** Corpo de um UUID v4, compartilhado pelos padrões de UID. */
 const UID_BODY = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
@@ -90,7 +90,7 @@ function omit<T extends object, K extends keyof T>(source: T, keys: readonly K[]
 }
 
 /**
- * Converte as escalas cruas (string legada 2.0 ou número 3.0) em `ScaleOption` com `ChecklistScaleLevel`,
+ * Converte as escalas cruas (string legada 2.0 ou número 3.0) em `ScaleOption` com `ChecklistScaleLevelType`,
  * copiando-as para que o schema normalizado não compartilhe referências com o catálogo cru.
  * Escala não mapeada ou com `id` diferente de `value` invalida o catálogo; o 0 é válido.
  */
@@ -112,17 +112,17 @@ function normalizeScales(scales: readonly RawScaleOption[]): ScaleOption[] {
 /** Converte uma lista crua de papéis de participante, descartando os não mapeados. */
 function normalizeParticipantRoles(
   roles: readonly RawEnumValue[] | undefined,
-): ChecklistParticipantRole[] | undefined {
+): ChecklistParticipantRoleType[] | undefined {
   if (roles === undefined) {
     return undefined;
   }
   return roles
     .map((role) => parseParticipantRole(role))
-    .filter((role): role is ChecklistParticipantRole => role !== null);
+    .filter((role): role is ChecklistParticipantRoleType => role !== null);
 }
 
 /** Converte o par de papéis cru; não mapeado ou ausente devolve `undefined`. */
-function normalizeRolePair(raw: RawEnumValue | undefined): ChecklistRolePair | undefined {
+function normalizeRolePair(raw: RawEnumValue | undefined): ChecklistRolePairType | undefined {
   return parseRolePair(raw) ?? undefined;
 }
 

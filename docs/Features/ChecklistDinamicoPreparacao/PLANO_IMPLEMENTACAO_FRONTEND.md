@@ -1,5 +1,7 @@
 # Plano de Implementação — Frontend (Angular 22)
 
+> **Histórico:** este registro descreve o cabeçalho `X-KCM-Answers-Format`, removido em 14/12/2026 (a API responde sempre em v3, identificada pelo conteúdo). Veja `docs/Features/EnumeradoresChecklist/PLANO_SIMPLIFICACAO_FORMATO.md`.
+
 **Tema:** catálogo do checklist com UIDs e `languageStringKey`; carregamento por orquestrador com adapters; textos por serviço próprio com providers; ordenação centralizada; revisão de respostas pré-preenchidas.  
 **Data:** 09/12/2026 · **Base:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md` (D-01 a D-25, G-xx) e `PLANO_IMPLEMENTACAO_BACKEND.md` (BE).  
 **Regra:** documento de plano; nenhum código foi alterado.

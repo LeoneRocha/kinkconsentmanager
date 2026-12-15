@@ -1,4 +1,4 @@
-import { ChecklistQuestionType, ChecklistReviewStatus } from '../../../core/models/enums';
+import { ChecklistQuestionType, ChecklistReviewStatusType } from '../../../core/models/enums';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -83,7 +83,7 @@ export class DynamicQuestionItemComponent {
   /** Indica se a resposta é pré-preenchida do perfil e a marca deve ser exibida. */
   protected readonly isPrefilled = computed(
     () =>
-      this.answer()?.reviewStatus === ChecklistReviewStatus.Prefilled &&
+      this.answer()?.reviewStatus === ChecklistReviewStatusType.Prefilled &&
       this.prefilledLabel().trim().length > 0,
   );
   /** Texto acessível da marca de pré-preenchida, com fallback para o texto curto. */

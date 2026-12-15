@@ -6,7 +6,11 @@ import {
   isQuestionAnswered,
   isQuestionFilled,
 } from './checklist-view.helpers';
-import { ChecklistQuestionType, ChecklistReviewStatus, ChecklistScaleLevel } from '../models/enums';
+import {
+  ChecklistQuestionType,
+  ChecklistReviewStatusType,
+  ChecklistScaleLevelType,
+} from '../models/enums';
 
 describe('checklist-view.helpers (prefilled)', () => {
   const group: GroupDefinition = buildGroup({
@@ -27,7 +31,7 @@ describe('checklist-view.helpers (prefilled)', () => {
   it('should treat a prefilled value as filled but not answered', () => {
     const answer: ItemResponseValue = {
       customText: 'x',
-      reviewStatus: ChecklistReviewStatus.Prefilled,
+      reviewStatus: ChecklistReviewStatusType.Prefilled,
     };
 
     expect(isQuestionFilled(textItem, answer)).toBe(true);
@@ -40,7 +44,7 @@ describe('checklist-view.helpers (prefilled)', () => {
     expect(
       isQuestionAnswered(textItem, {
         customText: 'x',
-        reviewStatus: ChecklistReviewStatus.Reviewed,
+        reviewStatus: ChecklistReviewStatusType.Reviewed,
       }),
     ).toBe(true);
     expect(isQuestionAnswered(textItem, { customText: 'x' })).toBe(true);
@@ -50,7 +54,7 @@ describe('checklist-view.helpers (prefilled)', () => {
   // Objetivo: nem preenchida nem respondida.
   it('should not fill or answer missing and value-less entries', () => {
     expect(isQuestionFilled(textItem, undefined)).toBe(false);
-    expect(isQuestionFilled(textItem, { reviewStatus: ChecklistReviewStatus.Prefilled })).toBe(
+    expect(isQuestionFilled(textItem, { reviewStatus: ChecklistReviewStatusType.Prefilled })).toBe(
       false,
     );
     expect(isQuestionAnswered(textItem, undefined)).toBe(false);
@@ -60,7 +64,7 @@ describe('checklist-view.helpers (prefilled)', () => {
   // Objetivo: o grupo está preenchido, mas a contagem de respondidas ignora a pré-preenchida.
   it('should fill the group with prefilled values while counting only answered items', () => {
     const answers: Record<string, ItemResponseValue> = {
-      notes: { customText: 'x', reviewStatus: ChecklistReviewStatus.Prefilled },
+      notes: { customText: 'x', reviewStatus: ChecklistReviewStatusType.Prefilled },
       safeword: { selectedOption: 'traffic_light' },
     };
 
@@ -77,15 +81,15 @@ describe('checklist-view.helpers (prefilled)', () => {
       items: [{ id: 'rope', type: ChecklistQuestionType.ScaleMatrix }],
     }).items[0];
 
-    expect(isQuestionFilled(scaleItem, { primaryScale: ChecklistScaleLevel.NotApplicable })).toBe(
-      true,
-    );
-    expect(isQuestionFilled(scaleItem, { secondaryScale: ChecklistScaleLevel.NotApplicable })).toBe(
-      true,
-    );
-    expect(isQuestionAnswered(scaleItem, { primaryScale: ChecklistScaleLevel.NotApplicable })).toBe(
-      true,
-    );
+    expect(
+      isQuestionFilled(scaleItem, { primaryScale: ChecklistScaleLevelType.NotApplicable }),
+    ).toBe(true);
+    expect(
+      isQuestionFilled(scaleItem, { secondaryScale: ChecklistScaleLevelType.NotApplicable }),
+    ).toBe(true);
+    expect(
+      isQuestionAnswered(scaleItem, { primaryScale: ChecklistScaleLevelType.NotApplicable }),
+    ).toBe(true);
     expect(isQuestionFilled(scaleItem, {})).toBe(false);
   });
 });

@@ -132,7 +132,7 @@ Projetos: `KinkConsentManager.API`, `KinkConsentManager.Core`, `KinkConsentManag
 | `ChecklistAnswersBackfill:DryRun` | `true` | Lê e conta sem gravar. |
 | `ChecklistAnswersBackfill:BatchSize`, `StartAfterId`, `InitialDelaySeconds` | `200`, `0`, `30` | Tamanho do lote, cursor de retomada e atraso inicial. |
 
-O cabeçalho `X-KCM-Answers-Format: 3` faz `GET`, `PUT` e `start-new` responderem em v3 (enumeradores numéricos). O valor `2` pede v2 (strings), chaveado por `questionUid`; o link público aceita `2` e rebaixa `3` para `2`. Sem o cabeçalho, a resposta sai em v1 via `ToLegacyView` (compatibilidade a remover na CD-63). O link público nunca expõe `origin` nem `reviewStatus`. O job não altera `Version` nem `UpdatedAt`, e os logs trazem só contagens.
+`GET`, `PUT`, `start-new` e o link público respondem sempre em v3 (enumeradores numéricos), sem cabeçalho de formato. A leitura aceita v1, v2 e v3 pelo `formatVersion` do corpo; o link público nunca expõe `origin` nem `reviewStatus`. O job não altera `Version` nem `UpdatedAt`, e os logs trazem só contagens.
 
 ### API
 

@@ -41,7 +41,7 @@ public class UserKinkCheclist : LongEntityBase
     public int Version { get; set; } = 1;
 
     /// <summary>Status de completude calculado exclusivamente no servidor.</summary>
-    public ChecklistCompletionStatus Status { get; set; } = ChecklistCompletionStatus.InProgress;
+    public ChecklistCompletionStatusType Status { get; set; } = ChecklistCompletionStatusType.InProgress;
 
     /// <summary>Data/hora UTC da primeira conclusão completa (nulo enquanto incompleto).</summary>
     public DateTime? CompletedAtUtc { get; set; }

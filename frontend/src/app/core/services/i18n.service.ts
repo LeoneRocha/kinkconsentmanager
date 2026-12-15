@@ -3,9 +3,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateService } from '@ngx-translate/core';
 import { catchError, map, Observable, of, shareReplay, take } from 'rxjs';
 import {
-  ChecklistParticipantRole,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistParticipantRoleType,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
   participantRoleToLegacyKey,
   ChecklistSchema,
   getScaleAnswerValue,
@@ -152,7 +152,7 @@ export class I18nService {
    * Rótulo localizado da escala. Aceita o nível numérico (o 0 é válido, resolvido por `scaleLevelToLegacyKey`) ou a
    * chave legada; sem tradução, devolve a chave legada.
    */
-  getScaleLabel(scaleId: ChecklistScaleLevel | string): string {
+  getScaleLabel(scaleId: ChecklistScaleLevelType | string): string {
     const key = typeof scaleId === 'number' ? scaleLevelToLegacyKey(scaleId) : scaleId;
     return this.resolveRaw(`scales.${key}`) ?? key;
   }
@@ -161,16 +161,16 @@ export class I18nService {
    * Rótulo localizado do papel do participante. Aceita o enum (o 0 é válido, resolvido por `participantRoleToLegacyKey`)
    * ou a chave legada gravada no perfil; sem tradução, devolve a chave legada.
    */
-  getParticipantRoleLabel(roleId: ChecklistParticipantRole | string): string {
+  getParticipantRoleLabel(roleId: ChecklistParticipantRoleType | string): string {
     const key = typeof roleId === 'number' ? participantRoleToLegacyKey(roleId) : roleId;
     return this.resolveRaw(`participantRoles.${key}`) ?? key;
   }
 
   /** Rótulos principal e, quando existir, secundário do par de papéis informado. */
-  getRoleLabels(pairId: ChecklistRolePair): ResolvedRolePairLabels {
+  getRoleLabels(pairId: ChecklistRolePairType): ResolvedRolePairLabels {
     const legacyKey = rolePairToLegacyKey(pairId);
     const primary = this.resolveRaw(`roles.${legacyKey}.primary`) ?? legacyKey;
-    if (pairId === ChecklistRolePair.General) {
+    if (pairId === ChecklistRolePairType.General) {
       return { primary };
     }
 
@@ -313,11 +313,11 @@ export class I18nService {
 
   /** Monta os rótulos de todos os pares de papéis usados pelo schema, além dos pares padrão. */
   private buildRoleLabelsMap(schema: ChecklistSchema): Record<string, ResolvedRolePairLabels> {
-    const rolePairIds = new Set<ChecklistRolePair>([
-      ChecklistRolePair.GivingReceiving,
-      ChecklistRolePair.DominantSubmissive,
-      ChecklistRolePair.SelfPartner,
-      ChecklistRolePair.General,
+    const rolePairIds = new Set<ChecklistRolePairType>([
+      ChecklistRolePairType.GivingReceiving,
+      ChecklistRolePairType.DominantSubmissive,
+      ChecklistRolePairType.SelfPartner,
+      ChecklistRolePairType.General,
     ]);
     for (const group of schema.groups) {
       rolePairIds.add(group.rolePairId);

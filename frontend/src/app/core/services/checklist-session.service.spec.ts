@@ -1,4 +1,8 @@
-import { ChecklistItemOrigin, ChecklistReviewStatus, ChecklistScaleLevel } from '../models/enums';
+import {
+  ChecklistItemOriginType,
+  ChecklistReviewStatusType,
+  ChecklistScaleLevelType,
+} from '../models/enums';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -37,9 +41,9 @@ const PREFILLED_V3 = JSON.stringify({
     [ROPE_UID]: {
       questionUid: ROPE_UID,
       legacyId: 'item_rope',
-      origin: ChecklistItemOrigin.Base,
-      reviewStatus: ChecklistReviewStatus.Prefilled,
-      primaryScale: ChecklistScaleLevel.Enjoy,
+      origin: ChecklistItemOriginType.Base,
+      reviewStatus: ChecklistReviewStatusType.Prefilled,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
     },
   },
 });
@@ -86,19 +90,19 @@ describe('ChecklistSessionService', () => {
   });
 
   // Cenário: usuário logado escolhe "Iniciar novo".
-  // Objetivo: o POST leva o cabeçalho v3 e a resposta prefilled é aplicada, sem contar no progresso.
-  it('should POST with the v3 header and apply prefilled answers when logged in', async () => {
+  // Objetivo: o POST não leva cabeçalho customizado de formato e a resposta prefilled é aplicada, sem contar no progresso.
+  it('should POST without a custom format header and apply prefilled answers when logged in', async () => {
     const promise = service.startNew();
 
     const req = httpMock.expectOne(COLLECTION_URL);
     expect(req.request.method).toBe('POST');
-    expect(req.request.headers.get('X-KCM-Answers-Format')).toBe('3');
+    expect(req.request.headers.has('X-KCM-Answers-Format')).toBe(false);
     req.flush(createdDto(PREFILLED_V3));
 
     expect(await promise).toBe(true);
     expect(state.answers()['item_rope']).toMatchObject({
-      primaryScale: ChecklistScaleLevel.Enjoy,
-      reviewStatus: ChecklistReviewStatus.Prefilled,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+      reviewStatus: ChecklistReviewStatusType.Prefilled,
     });
     expect(state.answeredItemsCount()).toBe(0);
   });
@@ -135,11 +139,11 @@ describe('ChecklistSessionService', () => {
 
     state.applyPrefill({
       item_rope: {
-        primaryScale: ChecklistScaleLevel.HardLimit,
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        primaryScale: ChecklistScaleLevelType.HardLimit,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       },
     });
 
-    expect(state.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevel.Enjoy);
+    expect(state.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevelType.Enjoy);
   });
 });

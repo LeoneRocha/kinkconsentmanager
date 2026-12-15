@@ -1,7 +1,7 @@
 import { RawEnumValue } from './checklist-catalog.raw.model';
-import { ChecklistItemOrigin } from './enums/checklist-item-origin';
-import { ChecklistReviewStatus } from './enums/checklist-review-status';
-import { ChecklistScaleLevel } from './enums/checklist-scale-level';
+import { ChecklistItemOriginType } from './enums/checklist-item-origin-type';
+import { ChecklistReviewStatusType } from './enums/checklist-review-status-type';
+import { ChecklistScaleLevelType } from './enums/checklist-scale-level-type';
 
 /** Idiomas suportados pela interface e pelos rascunhos. */
 export type SupportedLanguage = 'pt-BR' | 'en-US' | 'es-ES';
@@ -21,8 +21,8 @@ export const OTHER_OPTION_VALUE = '__other__' as const;
 export interface ItemResponseValue {
   readonly questionUid?: string;
   readonly legacyId?: string;
-  readonly primaryScale?: ChecklistScaleLevel;
-  readonly secondaryScale?: ChecklistScaleLevel;
+  readonly primaryScale?: ChecklistScaleLevelType;
+  readonly secondaryScale?: ChecklistScaleLevelType;
   /** Valor de `primaryScale` que não pertence ao mapa de escalas; nunca é enviado à API. */
   readonly rawPrimaryScale?: RawEnumValue;
   /** Valor de `secondaryScale` que não pertence ao mapa de escalas; nunca é enviado à API. */
@@ -35,11 +35,11 @@ export interface ItemResponseValue {
   readonly otherText?: string;
   readonly customText?: string;
   /** Origem da resposta: pergunta do catálogo base (0) ou personalizada (1). */
-  readonly origin?: ChecklistItemOrigin;
+  readonly origin?: ChecklistItemOriginType;
   /** Valor de `origin` fora do mapa; nunca é enviado à API. */
   readonly rawOrigin?: RawEnumValue;
   /** Situação de revisão: `Prefilled` (0) veio do perfil e ainda não foi confirmada; `Reviewed` (1) já foi. */
-  readonly reviewStatus?: ChecklistReviewStatus;
+  readonly reviewStatus?: ChecklistReviewStatusType;
   /** Valor de `reviewStatus` fora do mapa; nunca é enviado à API. */
   readonly rawReviewStatus?: RawEnumValue;
 }

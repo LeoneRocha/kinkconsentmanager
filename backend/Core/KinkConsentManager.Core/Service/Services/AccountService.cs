@@ -278,7 +278,7 @@ public sealed class AccountService : IAccountService
                     Accepted = true,
                     AcceptedAtUtc = DateTime.UtcNow,
                     AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp),
-                    Source = TermsAcceptanceSource.ExternalLoginPrompt,
+                    Source = TermsAcceptanceSourceType.ExternalLoginPrompt,
                     LoginSnapshot = loginSnapshot
                 };
 
@@ -299,7 +299,7 @@ public sealed class AccountService : IAccountService
                 existing.Accepted = true;
                 existing.AcceptedAtUtc = DateTime.UtcNow;
                 existing.AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp);
-                existing.Source = TermsAcceptanceSource.ExternalLoginPrompt;
+                existing.Source = TermsAcceptanceSourceType.ExternalLoginPrompt;
                 existing.LoginSnapshot = loginSnapshot;
                 existing.IsActive = true;
                 existing.UpdateTimestamp();

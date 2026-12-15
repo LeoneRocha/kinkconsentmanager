@@ -28,7 +28,7 @@ public sealed class UserKinkCheclistConfiguration : IEntityTypeConfiguration<Use
         entity.Property(r => r.Language).HasMaxLength(10).IsRequired();
         entity.Property(r => r.ClientUpdatedAtUtc).IsRequired();
         entity.Property(r => r.Version).IsConcurrencyToken().HasDefaultValue(1);
-        entity.Property(r => r.Status).HasConversion<int>().IsRequired().HasDefaultValue(ChecklistCompletionStatus.InProgress);
+        entity.Property(r => r.Status).HasConversion<int>().IsRequired().HasDefaultValue(ChecklistCompletionStatusType.InProgress);
         entity.Property(r => r.CompletedAtUtc);
         entity.Property(r => r.IsCurrent).IsRequired().HasDefaultValue(true);
         entity.Property(r => r.CreatedAt).IsRequired();

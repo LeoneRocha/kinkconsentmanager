@@ -13,11 +13,11 @@ import {
 import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
 import { ChecklistCatalogService, normalizeChecklistCatalog } from './checklist-catalog.service';
 import {
-  ChecklistItemOrigin,
-  ChecklistParticipantRole,
+  ChecklistItemOriginType,
+  ChecklistParticipantRoleType,
   ChecklistQuestionType,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
   originToLegacyKey,
   participantRoleToLegacyKey,
   questionTypeToLegacyKey,
@@ -371,7 +371,7 @@ describe('ChecklistCatalogService', () => {
     /** Converte o catálogo real 3.0 (números) em strings legadas, como no catálogo 2.0. */
     function toLegacyStrings(): unknown {
       const legacyRoles = (roles: readonly number[]): string[] =>
-        roles.map((role) => participantRoleToLegacyKey(role as ChecklistParticipantRole));
+        roles.map((role) => participantRoleToLegacyKey(role as ChecklistParticipantRoleType));
       const clone = JSON.parse(JSON.stringify(rawCatalog)) as unknown as {
         schemaVersion: string;
         participantRoles: number[] | string[];
@@ -391,19 +391,19 @@ describe('ChecklistCatalogService', () => {
       clone.schemaVersion = '2.0';
       clone.participantRoles = legacyRoles(clone.participantRoles as number[]);
       for (const scale of clone.scales) {
-        scale.id = scaleLevelToLegacyKey(scale.id as ChecklistScaleLevel);
+        scale.id = scaleLevelToLegacyKey(scale.id as ChecklistScaleLevelType);
         scale.value = scale.id;
       }
       for (const group of clone.groups) {
-        group.origin = originToLegacyKey(group.origin as ChecklistItemOrigin);
-        group.rolePairId = rolePairToLegacyKey(group.rolePairId as ChecklistRolePair);
+        group.origin = originToLegacyKey(group.origin as ChecklistItemOriginType);
+        group.rolePairId = rolePairToLegacyKey(group.rolePairId as ChecklistRolePairType);
         if (group.participantRoles)
           group.participantRoles = legacyRoles(group.participantRoles as number[]);
         for (const item of group.items) {
           item.type = questionTypeToLegacyKey(item.type as ChecklistQuestionType);
-          item.origin = originToLegacyKey(item.origin as ChecklistItemOrigin);
+          item.origin = originToLegacyKey(item.origin as ChecklistItemOriginType);
           if (item.rolePairId !== undefined) {
-            item.rolePairId = rolePairToLegacyKey(item.rolePairId as ChecklistRolePair);
+            item.rolePairId = rolePairToLegacyKey(item.rolePairId as ChecklistRolePairType);
           }
           if (item.participantRoles)
             item.participantRoles = legacyRoles(item.participantRoles as number[]);
@@ -429,7 +429,7 @@ describe('ChecklistCatalogService', () => {
         ...fromNumbers,
         supersedes: undefined,
       });
-      expect(fromNumbers.groups[0].origin).toBe(ChecklistItemOrigin.Base);
+      expect(fromNumbers.groups[0].origin).toBe(ChecklistItemOriginType.Base);
       expect(typeof fromNumbers.groups[0].rolePairId).toBe('number');
       expect(fromNumbers.scales.map((scale) => scale.id)).toEqual([0, 1, 2, 3, 4, 5]);
     });
@@ -441,8 +441,8 @@ describe('ChecklistCatalogService', () => {
       const schema = normalizeChecklistCatalog(rawCatalog);
 
       // Assert
-      expect(schema.scales[0].id).toBe(ChecklistScaleLevel.NotApplicable);
-      expect(schema.scales[0].value).toBe(ChecklistScaleLevel.NotApplicable);
+      expect(schema.scales[0].id).toBe(ChecklistScaleLevelType.NotApplicable);
+      expect(schema.scales[0].value).toBe(ChecklistScaleLevelType.NotApplicable);
     });
 
     it.each([99, -1, 1.5, 'banana', null])('should throw when the question type is %p', (type) => {
@@ -493,16 +493,16 @@ describe('ChecklistCatalogService', () => {
       const item = catalog.groups[0].items[0];
       item.origin = 77;
       item.rolePairId = 'unknown_pair';
-      item.participantRoles = [ChecklistParticipantRole.Top, 99, 'ghost'];
+      item.participantRoles = [ChecklistParticipantRoleType.Top, 99, 'ghost'];
 
       // Act
       const schema = normalizeChecklistCatalog(catalog);
 
       // Assert
       const normalized = schema.groups[0].items[0];
-      expect(normalized.origin).toBe(ChecklistItemOrigin.Base);
+      expect(normalized.origin).toBe(ChecklistItemOriginType.Base);
       expect(normalized.rolePairId).toBeUndefined();
-      expect(normalized.participantRoles).toEqual([ChecklistParticipantRole.Top]);
+      expect(normalized.participantRoles).toEqual([ChecklistParticipantRoleType.Top]);
     });
   });
 });

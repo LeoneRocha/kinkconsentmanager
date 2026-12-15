@@ -13,16 +13,16 @@ public sealed class UserKinkProfileMetadata
     public List<string> Roles { get; set; } = new();
 
     /// <summary>Tolerância à dor.</summary>
-    public ProfilePainTolerance PainTolerance { get; set; }
+    public ProfilePainToleranceType PainTolerance { get; set; }
 
     /// <summary>Experiência teórica.</summary>
-    public ProfileExperienceLevel TheoreticalExperience { get; set; }
+    public ProfileExperienceLevelType TheoreticalExperience { get; set; }
 
     /// <summary>Anos quando TheoreticalExperience = Custom.</summary>
     public int? TheoreticalExperienceYears { get; set; }
 
     /// <summary>Experiência prática.</summary>
-    public ProfileExperienceLevel PracticalExperience { get; set; }
+    public ProfileExperienceLevelType PracticalExperience { get; set; }
 
     /// <summary>Anos quando PracticalExperience = Custom.</summary>
     public int? PracticalExperienceYears { get; set; }
@@ -75,7 +75,7 @@ public sealed class ProfileChecklistDefault
 public sealed class ProfileRelationshipType
 {
     /// <summary>Discriminador do tipo.</summary>
-    public ProfileRelationshipTypeKind Kind { get; set; }
+    public ProfileRelationshipTypeKindType Kind { get; set; }
 
     /// <summary>Texto livre quando Kind = Custom.</summary>
     public string? CustomText { get; set; }
@@ -85,7 +85,7 @@ public sealed class ProfileRelationshipType
 public sealed class ProfileLocation
 {
     /// <summary>Discriminador do local.</summary>
-    public ProfileLocationKind Kind { get; set; }
+    public ProfileLocationKindType Kind { get; set; }
 
     /// <summary>Texto livre quando Kind = Custom.</summary>
     public string? CustomText { get; set; }
@@ -95,7 +95,7 @@ public sealed class ProfileLocation
 public sealed class ProfileInterestCategory
 {
     /// <summary>Discriminador da categoria.</summary>
-    public ProfileInterestCategoryKind Kind { get; set; }
+    public ProfileInterestCategoryKindType Kind { get; set; }
 
     /// <summary>Texto livre quando Kind = Custom.</summary>
     public string? CustomText { get; set; }
@@ -174,7 +174,7 @@ public static class ProfileMetadataJsonOptions
 }
 
 /// <summary>
-/// Serializa <c>Roles</c> como códigos numéricos (<see cref="ProfileParticipantRole"/>) para economizar
+/// Serializa <c>Roles</c> como códigos numéricos (<see cref="ProfileParticipantRoleType"/>) para economizar
 /// espaço no JSONB, mantendo desserialização compatível com role IDs legados em string.
 /// </summary>
 public sealed class ProfileRolesCompactJsonConverter : JsonConverter<List<string>>

@@ -6,7 +6,11 @@ import {
   ResolvedPreviewTexts,
   ResolvedRolePairLabels,
 } from '../models';
-import { ChecklistQuestionType, ChecklistReviewStatus, rolePairToLegacyKey } from '../models/enums';
+import {
+  ChecklistQuestionType,
+  ChecklistReviewStatusType,
+  rolePairToLegacyKey,
+} from '../models/enums';
 
 /** Verifica propriedade própria sem depender do protótipo do objeto. */
 function hasOwnKey(obj: object, key: string): boolean {
@@ -112,7 +116,9 @@ export function isQuestionAnswered(
   item: ItemDefinition,
   answer: ItemResponseValue | undefined,
 ): boolean {
-  return isQuestionFilled(item, answer) && answer?.reviewStatus !== ChecklistReviewStatus.Prefilled;
+  return (
+    isQuestionFilled(item, answer) && answer?.reviewStatus !== ChecklistReviewStatusType.Prefilled
+  );
 }
 
 /** Indica se todas as perguntas do grupo têm valor (pré-preenchimentos incluídos). */

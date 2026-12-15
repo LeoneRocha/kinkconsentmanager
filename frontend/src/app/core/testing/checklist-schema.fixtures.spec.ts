@@ -5,7 +5,7 @@ import {
   buildSchema,
   fixtureUid,
 } from './checklist-schema.fixtures';
-import { ChecklistItemOrigin, ChecklistQuestionType } from '../models/enums';
+import { ChecklistItemOriginType, ChecklistQuestionType } from '../models/enums';
 
 const GUID_V4 = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
 
@@ -37,7 +37,7 @@ describe('checklist-schema fixtures', () => {
     expect(item.options?.map((o) => o.questionUid)).toEqual([item.questionUid, item.questionUid]);
     expect(item.options?.map((o) => o.order)).toEqual([1, 2]);
     expect(buildOption({ id: 'opt_x' }).languageStringKey).toBe('opt_x');
-    expect(buildItem({ id: 'solo' }).origin).toBe(ChecklistItemOrigin.Base);
+    expect(buildItem({ id: 'solo' }).origin).toBe(ChecklistItemOriginType.Base);
     expect(buildSchema().schemaVersion).toBe('2.0');
   });
 });

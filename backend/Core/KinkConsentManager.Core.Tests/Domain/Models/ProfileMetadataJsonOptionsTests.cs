@@ -16,24 +16,24 @@ public sealed class ProfileMetadataJsonOptionsTests
         var metadata = new UserKinkProfileMetadata
         {
             Roles = ["top", "rigger"],
-            PainTolerance = ProfilePainTolerance.DontKnow,
-            TheoreticalExperience = ProfileExperienceLevel.Years10Plus,
-            PracticalExperience = ProfileExperienceLevel.Custom,
+            PainTolerance = ProfilePainToleranceType.DontKnow,
+            TheoreticalExperience = ProfileExperienceLevelType.Years10Plus,
+            PracticalExperience = ProfileExperienceLevelType.Custom,
             PracticalExperienceYears = 12,
             RelationshipTypes =
             [
-                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Tpe },
-                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = "Contrato D/s" }
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Tpe },
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Custom, CustomText = "Contrato D/s" }
             ],
             Locations =
             [
-                new ProfileLocation { Kind = ProfileLocationKind.Private },
-                new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "Dungeon privada" }
+                new ProfileLocation { Kind = ProfileLocationKindType.Private },
+                new ProfileLocation { Kind = ProfileLocationKindType.Custom, CustomText = "Dungeon privada" }
             ],
             InterestCategories =
             [
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.SexualActs },
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "Pet play" }
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.SexualActs },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Custom, CustomText = "Pet play" }
             ],
             IncludeProfileInShareByDefault = true
         };
@@ -107,25 +107,25 @@ public sealed class ProfileMetadataJsonOptionsTests
         using (Assert.EnterMultipleScope())
         {
             deserialized!.Roles.Should().BeEquivalentTo(["top", "rigger"]);
-            deserialized.PainTolerance.Should().Be(ProfilePainTolerance.DontKnow);
-            deserialized.TheoreticalExperience.Should().Be(ProfileExperienceLevel.Years10Plus);
-            deserialized.PracticalExperience.Should().Be(ProfileExperienceLevel.Years10Plus);
+            deserialized.PainTolerance.Should().Be(ProfilePainToleranceType.DontKnow);
+            deserialized.TheoreticalExperience.Should().Be(ProfileExperienceLevelType.Years10Plus);
+            deserialized.PracticalExperience.Should().Be(ProfileExperienceLevelType.Years10Plus);
             deserialized.Locations.Should().HaveCount(2);
-            deserialized.Locations[0].Kind.Should().Be(ProfileLocationKind.Private);
-            deserialized.Locations[1].Kind.Should().Be(ProfileLocationKind.Custom);
+            deserialized.Locations[0].Kind.Should().Be(ProfileLocationKindType.Private);
+            deserialized.Locations[1].Kind.Should().Be(ProfileLocationKindType.Custom);
             deserialized.Locations[1].CustomText.Should().Be("Clube privado");
-            deserialized.RelationshipTypes.Should().ContainSingle(r => r.Kind == ProfileRelationshipTypeKind.Tpe);
+            deserialized.RelationshipTypes.Should().ContainSingle(r => r.Kind == ProfileRelationshipTypeKindType.Tpe);
             deserialized.InterestCategories.Select(i => i.Kind).Should().BeEquivalentTo(
             [
-                ProfileInterestCategoryKind.SexualActs,
-                ProfileInterestCategoryKind.ShibariRope,
-                ProfileInterestCategoryKind.SadismMasochism,
-                ProfileInterestCategoryKind.DominationSubmission,
-                ProfileInterestCategoryKind.RolePlay,
-                ProfileInterestCategoryKind.People,
-                ProfileInterestCategoryKind.RestraintEquipment,
-                ProfileInterestCategoryKind.StimulationEquipment,
-                ProfileInterestCategoryKind.BodilyFluids
+                ProfileInterestCategoryKindType.SexualActs,
+                ProfileInterestCategoryKindType.ShibariRope,
+                ProfileInterestCategoryKindType.SadismMasochism,
+                ProfileInterestCategoryKindType.DominationSubmission,
+                ProfileInterestCategoryKindType.RolePlay,
+                ProfileInterestCategoryKindType.People,
+                ProfileInterestCategoryKindType.RestraintEquipment,
+                ProfileInterestCategoryKindType.StimulationEquipment,
+                ProfileInterestCategoryKindType.BodilyFluids
             ]);
         }
     }
@@ -137,16 +137,16 @@ public sealed class ProfileMetadataJsonOptionsTests
         {
             DisplayName = "Senhor Leo",
             Roles = ["top", "rigger"],
-            PainTolerance = ProfilePainTolerance.Medium,
-            TheoreticalExperience = ProfileExperienceLevel.Years5To10,
-            PracticalExperience = ProfileExperienceLevel.Years10Plus,
+            PainTolerance = ProfilePainToleranceType.Medium,
+            TheoreticalExperience = ProfileExperienceLevelType.Years5To10,
+            PracticalExperience = ProfileExperienceLevelType.Years10Plus,
             RelationshipTypes =
             [
-                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Tpe },
-                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = "Acordo livre" }
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Tpe },
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Custom, CustomText = "Acordo livre" }
             ],
-            Locations = [new ProfileLocation { Kind = ProfileLocationKind.Private }],
-            InterestCategories = [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }],
+            Locations = [new ProfileLocation { Kind = ProfileLocationKindType.Private }],
+            InterestCategories = [new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Bondage }],
             CapturedAtUtc = new DateTime(2026, 12, 5, 20, 0, 0, DateTimeKind.Utc)
         };
 
@@ -181,29 +181,29 @@ public sealed class ProfileMetadataJsonOptionsTests
         var metadata = new UserKinkProfileMetadata
         {
             Roles = ["top", "dominant", "sadist", "rigger"],
-            PainTolerance = ProfilePainTolerance.High,
-            TheoreticalExperience = ProfileExperienceLevel.Years10Plus,
-            PracticalExperience = ProfileExperienceLevel.Custom,
+            PainTolerance = ProfilePainToleranceType.High,
+            TheoreticalExperience = ProfileExperienceLevelType.Years10Plus,
+            PracticalExperience = ProfileExperienceLevelType.Custom,
             PracticalExperienceYears = 15,
             RelationshipTypes =
             [
-                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Tpe },
-                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Polyamory },
-                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = "Contrato consensuado de longo prazo" }
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Tpe },
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Polyamory },
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Custom, CustomText = "Contrato consensuado de longo prazo" }
             ],
             Locations =
             [
-                new ProfileLocation { Kind = ProfileLocationKind.Private },
-                new ProfileLocation { Kind = ProfileLocationKind.ClubsMeetings },
-                new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "Espaco privado equipado para shibari" }
+                new ProfileLocation { Kind = ProfileLocationKindType.Private },
+                new ProfileLocation { Kind = ProfileLocationKindType.ClubsMeetings },
+                new ProfileLocation { Kind = ProfileLocationKindType.Custom, CustomText = "Espaco privado equipado para shibari" }
             ],
             InterestCategories =
             [
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.SexualActs },
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.ShibariRope },
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.SadismMasochism },
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.DominationSubmission },
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "Pet play e suspensão avançada" }
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.SexualActs },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.ShibariRope },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.SadismMasochism },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.DominationSubmission },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Custom, CustomText = "Pet play e suspensão avançada" }
             ],
             IncludeProfileInShareByDefault = true
         };
@@ -231,23 +231,23 @@ public sealed class ProfileMetadataJsonOptionsTests
         {
             DisplayName = "Senhor Leo",
             Roles = ["top", "rigger", "sadist"],
-            PainTolerance = ProfilePainTolerance.Medium,
-            TheoreticalExperience = ProfileExperienceLevel.Years5To10,
-            PracticalExperience = ProfileExperienceLevel.Years10Plus,
+            PainTolerance = ProfilePainToleranceType.Medium,
+            TheoreticalExperience = ProfileExperienceLevelType.Years5To10,
+            PracticalExperience = ProfileExperienceLevelType.Years10Plus,
             RelationshipTypes =
             [
-                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Tpe },
-                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = "Acordo livre" }
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Tpe },
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Custom, CustomText = "Acordo livre" }
             ],
             Locations =
             [
-                new ProfileLocation { Kind = ProfileLocationKind.Private },
-                new ProfileLocation { Kind = ProfileLocationKind.PublicControlled }
+                new ProfileLocation { Kind = ProfileLocationKindType.Private },
+                new ProfileLocation { Kind = ProfileLocationKindType.PublicControlled }
             ],
             InterestCategories =
             [
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage },
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.ShibariRope }
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Bondage },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.ShibariRope }
             ],
             CapturedAtUtc = new DateTime(2026, 12, 5, 20, 0, 0, DateTimeKind.Utc)
         };
@@ -287,12 +287,12 @@ public sealed class ProfileMetadataJsonOptionsTests
 
         deserialized.Should().NotBeNull();
         deserialized!.Roles.Should().BeEquivalentTo(["top", "rigger"]);
-        deserialized.PainTolerance.Should().Be(ProfilePainTolerance.Medium);
-        deserialized.TheoreticalExperience.Should().Be(ProfileExperienceLevel.Years5To10);
-        deserialized.PracticalExperience.Should().Be(ProfileExperienceLevel.Years10Plus);
-        deserialized.Locations.Should().ContainSingle(l => l.Kind == ProfileLocationKind.Private);
-        deserialized.RelationshipTypes.Should().ContainSingle(r => r.Kind == ProfileRelationshipTypeKind.Tpe);
-        deserialized.InterestCategories.Should().ContainSingle(i => i.Kind == ProfileInterestCategoryKind.ShibariRope);
+        deserialized.PainTolerance.Should().Be(ProfilePainToleranceType.Medium);
+        deserialized.TheoreticalExperience.Should().Be(ProfileExperienceLevelType.Years5To10);
+        deserialized.PracticalExperience.Should().Be(ProfileExperienceLevelType.Years10Plus);
+        deserialized.Locations.Should().ContainSingle(l => l.Kind == ProfileLocationKindType.Private);
+        deserialized.RelationshipTypes.Should().ContainSingle(r => r.Kind == ProfileRelationshipTypeKindType.Tpe);
+        deserialized.InterestCategories.Should().ContainSingle(i => i.Kind == ProfileInterestCategoryKindType.ShibariRope);
     }
 
     [Test]
@@ -307,7 +307,7 @@ public sealed class ProfileMetadataJsonOptionsTests
             var metadata = new UserKinkProfileMetadata
             {
                 Roles = ["top"],
-                PainTolerance = ProfilePainTolerance.Medium
+                PainTolerance = ProfilePainToleranceType.Medium
             };
 
             var stored = ProfileJsonPayloadSerializer.SerializeCompressed(metadata);

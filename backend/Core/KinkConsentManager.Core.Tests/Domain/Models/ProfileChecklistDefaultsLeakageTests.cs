@@ -75,7 +75,7 @@ public sealed class ProfileChecklistDefaultsLeakageTests
         var metadata = new UserKinkProfileMetadata
         {
             Roles = ["top"],
-            PainTolerance = ProfilePainTolerance.Low,
+            PainTolerance = ProfilePainToleranceType.Low,
             ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>
             {
                 ["question_11111111-1111-4111-8111-111111111111"] = new() { CustomText = SensitiveText },

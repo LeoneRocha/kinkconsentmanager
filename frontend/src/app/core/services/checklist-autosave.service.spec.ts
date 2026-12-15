@@ -23,7 +23,7 @@ import {
 import { CRYPTO_KEY_STORE_TOKEN, ICryptoKeyStore } from './crypto-key-store.service';
 import { CryptoService, SESSION_CRYPTO_KEY_STORAGE } from './crypto.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
-import { ChecklistQuestionType, ChecklistScaleLevel } from '../models/enums';
+import { ChecklistQuestionType, ChecklistScaleLevelType } from '../models/enums';
 
 @Component({
   selector: 'app-autosave-host-stub',
@@ -195,8 +195,8 @@ describe('ChecklistAutosaveService', () => {
   // Objetivo: Descriptografar e hidratar respostas, idioma/viewMode e timestamp na ChecklistStateService.
   it('should decrypt and restore full filling JSON within the same browser session', async () => {
     checklistState.setItemAnswer('item_rope', {
-      primaryScale: ChecklistScaleLevel.Enjoy,
-      secondaryScale: ChecklistScaleLevel.Curious,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+      secondaryScale: ChecklistScaleLevelType.Curious,
     });
     checklistState.setViewMode('full');
     checklistState.setActiveCategory(2);
@@ -217,8 +217,8 @@ describe('ChecklistAutosaveService', () => {
     expect(ok).toBe(true);
     expect(restoredChecklistState.answers()).toEqual({
       item_rope: {
-        primaryScale: ChecklistScaleLevel.Enjoy,
-        secondaryScale: ChecklistScaleLevel.Curious,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.Curious,
       },
     });
     expect(restoredChecklistState.viewMode()).toBe('full');
@@ -232,7 +232,7 @@ describe('ChecklistAutosaveService', () => {
   // Cenário: Nova sessão sem a chave anterior (simulada com resetSessionKey).
   // Objetivo: Falhar de forma segura na descriptografia, remover o blob ilegível e não lançar exceção.
   it('should return false and remove unreadable autosave blob when session key is rotated', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Favorite });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
     expect(await service.saveNow()).toBe(true);
     expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).not.toBeNull();
 
@@ -256,7 +256,7 @@ describe('ChecklistAutosaveService', () => {
     await Promise.resolve();
     expect(autosave.isRunning()).toBe(true);
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     expect(await autosave.saveNow()).toBe(true);
     expect(autosave.lastAutosavedAt()).not.toBeNull();
 
@@ -297,7 +297,7 @@ describe('ChecklistAutosaveService', () => {
     expect(service.isRunning()).toBe(true);
     expect(repo.get<boolean>(CHECKLIST_AUTOSAVE_ENABLED_KEY, 'local')).toBe(true);
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await jest.advanceTimersByTimeAsync(DEFAULT_AUTOSAVE_INTERVAL_MS);
     const pendingSave = setEncryptedSpy.mock.results[1]?.value as Promise<boolean> | undefined;
     expect(pendingSave).toBeDefined();
@@ -330,7 +330,7 @@ describe('ChecklistAutosaveService', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     expect(service.hasUnsavedChanges()).toBe(true);
 
     // Avança 2,5s do debounce reativo -> dispara PUT sem tocar no localStorage
@@ -389,7 +389,7 @@ describe('ChecklistAutosaveService', () => {
     expect(service.isEnabled()).toBe(false);
     expect(localStorage.getItem(CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY)).toBe('false');
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Favorite });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
     expect(await service.saveIfDirty()).toBe(false);
     httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
 
@@ -430,7 +430,7 @@ describe('ChecklistAutosaveService', () => {
   it('should migrate local draft when cloud is empty, resolve conflicts, and clear memory on logout', async () => {
     loadRopeCatalog();
     // 1. Preenche anônimo antes do login
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Curious });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
     expect(await service.saveNow()).toBe(true);
     expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).not.toBeNull();
 
@@ -482,7 +482,7 @@ describe('ChecklistAutosaveService', () => {
 
     // 3. Simula conflito 409 ao salvar e usuário escolhe manter versão local e sobrescrever
     jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(false));
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Favorite });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
     const conflictSavePromise = service.saveNow();
     await Promise.resolve();
 

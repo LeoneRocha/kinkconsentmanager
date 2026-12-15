@@ -1,8 +1,10 @@
 # Plano de implementação — Enumeradores no JSON do checklist
 
+> **Histórico:** este registro descreve o cabeçalho `X-KCM-Answers-Format`, removido em 14/12/2026 (a API responde sempre em v3, identificada pelo conteúdo). Veja `docs/Features/EnumeradoresChecklist/PLANO_SIMPLIFICACAO_FORMATO.md`.
+
 **Feature:** `docs/Features/EnumeradoresChecklist/` · **Data:** 14/12/2026
 **Base:** `LEVANTAMENTO_E_PLANO.md` + código ativo (caminhos confirmados por glob/grep; corpo lido em profundidade: `ChecklistAnswersDocument.cs`, `ChecklistAnswersFormatHeader.cs`, `generate-checklist-uids.mjs`). O implementador confirma os métodos citados antes de editar cada arquivo.
-**Documentos irmãos:** `LEVANTAMENTO_E_PLANO.md`, `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`.
+**Documentos irmãos:** `LEVANTAMENTO_E_PLANO.md`, `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`, [PLANO_SIMPLIFICACAO_FORMATO.md](PLANO_SIMPLIFICACAO_FORMATO.md).
 
 ## 1. Resumo das decisões
 
@@ -11,7 +13,7 @@
 | 1 | Numeração | Base 0, sem `Unknown`, valores congelados (§2.1) | Usuário |
 | 2 | Valor não mapeado | Leitura: ignora e preserva o bruto. Entrada (upsert/import): rejeita com a chave de erro existente. Catálogo: `type` não mapeado falha a carga. 0 é válido e nunca é falsy | Usuário |
 | 3 | Compatibilidade | Leitura v1, v2 e v3 por tempo indeterminado (D-05) | Usuário |
-| 4 | Escalas híbridas | Em `scales`, `id` e `value` viram o número de `ChecklistScaleLevel`; `order`, `color`, `contrastColor`, `icon` iguais; chaves i18n `scales.${id}` via helper único enum→chave legada; nenhuma chave i18n muda | Usuário (D-03) |
+| 4 | Escalas híbridas | Em `scales`, `id` e `value` viram o número de `ChecklistScaleLevelType`; `order`, `color`, `contrastColor`, `icon` iguais; chaves i18n `scales.${id}` via helper único enum→chave legada; nenhuma chave i18n muda | Usuário (D-03) |
 | 5 | D-01 Escopo | Catálogo, respostas, rascunho e defaults do perfil | Recomendado, aguardando ok |
 | 6 | D-02 API por cabeçalho | `X-KCM-Answers-Format`: `3` números, `2` strings, ausente v1; link público em strings | Recomendado, aguardando ok |
 | 7 | D-04 Catálogo estático | Numérico, `schemaVersion "3.0"`, nas duas cópias | Recomendado, aguardando ok |
@@ -28,25 +30,25 @@ Se D-02 mudar, só B3 e F3 mudam. Se D-04 virar "só o persistido", só B5 e F2 
 | Enum | Valores |
 |---|---|
 | `ChecklistQuestionType` | SingleChoice=0, MultipleChoice=1, RestrictedText=2, ScaleMatrix=3 |
-| `ChecklistItemOrigin` | Base=0, Custom=1 (reservado: não é gravado nem aceito na entrada) |
-| `ChecklistRolePair` | General=0, GivingReceiving=1, DominantSubmissive=2, SelfPartner=3 |
-| `ChecklistParticipantRole` | Top=0, Bottom=1, Switch=2, Dominant=3, Submissive=4, Sadist=5, Masochist=6, Fetishist=7, Rigger=8, Bunny=9, Other=10 |
-| `ChecklistScaleLevel` | NotApplicable=0, HardLimit=1, SoftLimit=2, Curious=3, Enjoy=4, Favorite=5 |
-| `ChecklistReviewStatus` | Prefilled=0, Reviewed=1 |
+| `ChecklistItemOriginType` | Base=0, Custom=1 (reservado: não é gravado nem aceito na entrada) |
+| `ChecklistRolePairType` | General=0, GivingReceiving=1, DominantSubmissive=2, SelfPartner=3 |
+| `ChecklistParticipantRoleType` | Top=0, Bottom=1, Switch=2, Dominant=3, Submissive=4, Sadist=5, Masochist=6, Fetishist=7, Rigger=8, Bunny=9, Other=10 |
+| `ChecklistScaleLevelType` | NotApplicable=0, HardLimit=1, SoftLimit=2, Curious=3, Enjoy=4, Favorite=5 |
+| `ChecklistReviewStatusType` | Prefilled=0, Reviewed=1 |
 
 `ChecklistEnumWire` (classe estática): mapas `FrozenDictionary` string↔valor e, por enum:
 ```csharp
-bool TryParse(string? wire, out ChecklistScaleLevel value)   // string legada
-bool TryFromNumber(int n, out ChecklistScaleLevel value)     // Enum.IsDefined
-string ToLegacy(ChecklistScaleLevel value)                   // view v2 e i18n
-bool TryReadScale(JsonElement e, out ChecklistScaleLevel? v, out string? raw)
+bool TryParse(string? wire, out ChecklistScaleLevelType value)   // string legada
+bool TryFromNumber(int n, out ChecklistScaleLevelType value)     // Enum.IsDefined
+string ToLegacy(ChecklistScaleLevelType value)                   // view v2 e i18n
+bool TryReadScale(JsonElement e, out ChecklistScaleLevelType? v, out string? raw)
 ```
-Leitor tolerante por `JsonValueKind`: String → mapa legado; Number → `TryGetInt32` + `IsDefined`; outro ou fora do mapa → não mapeado, com `raw = GetRawText()`. Ausência é sempre `null` (`ChecklistScaleLevel?`); comparar com `HasValue`, nunca com `default`.
+Leitor tolerante por `JsonValueKind`: String → mapa legado; Number → `TryGetInt32` + `IsDefined`; outro ou fora do mapa → não mapeado, com `raw = GetRawText()`. Ausência é sempre `null` (`ChecklistScaleLevelType?`); comparar com `HasValue`, nunca com `default`.
 
 **TypeScript** em `frontend/src/app/core/models/enums/` (um arquivo por enum + `checklist-enum-wire.ts` + `index.ts`), `export enum` regular (não `const enum`, por `isolatedModules`):
 ```ts
-parseScaleLevel(raw: unknown): ChecklistScaleLevel | null
-scaleLevelToLegacyKey(v: ChecklistScaleLevel): string   // helper único das chaves i18n
+parseScaleLevel(raw: unknown): ChecklistScaleLevelType | null
+scaleLevelToLegacyKey(v: ChecklistScaleLevelType): string   // helper único das chaves i18n
 ```
 Número aceito só se `Number.isInteger` e estiver no mapa. Proibido `if (value)`; usar `!== null && !== undefined`. Funções simétricas: `parseQuestionType`, `parseOrigin`, `parseRolePair`, `parseParticipantRole`, `parseReviewStatus`.
 
@@ -54,8 +56,8 @@ Número aceito só se `Number.isInteger` e estiver no mapa. Proibido `if (value)
 Sem `JsonConverter` global: o backend lê e escreve esses JSONs por `JsonDocument`/`Utf8JsonWriter` e por parser próprio, e o requisito de preservar o bruto não cabe num converter tipado. `ChecklistEnumJsonConverter<T>` só é criado se, em B4, `ChecklistDefaults` for desserializado por `JsonSerializer`.
 
 ### 2.3 Views v1, v2 e v3 (backend)
-- `ChecklistAnswersFormat`: mantém `Legacy` (v1) e `Current` (v2 em strings, doc atualizada) e ganha `Numeric` (v3). Extensão `IsKeyed()` = `!= Legacy`; comparações `== Current` que significam "estrutura por UID" viram `IsKeyed()`.
-- `ChecklistAnswerEntry`: `PrimaryScale`/`SecondaryScale` → `ChecklistScaleLevel?`; `Origin` → `ChecklistItemOrigin`; `ReviewStatus` → `ChecklistReviewStatus?`; campos `Raw*` para o bruto não mapeado; o writer escreve o bruto quando o enum é nulo.
+- `ChecklistAnswersFormatType`: mantém `Legacy` (v1) e `Current` (v2 em strings, doc atualizada) e ganha `Numeric` (v3). Extensão `IsKeyed()` = `!= Legacy`; comparações `== Current` que significam "estrutura por UID" viram `IsKeyed()`.
+- `ChecklistAnswerEntry`: `PrimaryScale`/`SecondaryScale` → `ChecklistScaleLevelType?`; `Origin` → `ChecklistItemOriginType`; `ReviewStatus` → `ChecklistReviewStatusType?`; campos `Raw*` para o bruto não mapeado; o writer escreve o bruto quando o enum é nulo.
 - `ChecklistAnswersDocument`: `NumericFormatVersion = 3`, `StringsFormatVersion = 2`; `DetectFormat` (ausente=Legacy, 2=Current, 3=Numeric, outro=`UnknownFormatVersion`); `EntryReader.ReadEntry` com `TryRead*`; `Write` nos 3 formatos; `ToJson()` = v3 (persistência); `ToLegacyView()` = v1; novo `ToStringsView()` = v2; `ToPublicView(format)` sem `origin`/`reviewStatus`; novo `ToView(format)`; `HasUnmappedValues`.
 - `UserKinkChecklistService`: gatilho do PersistOnRead passa a `SourceFormat != Numeric && !HasUnmappedValues`; switch de 3 formatos; `EmptyAnswersJson` v3 e `EmptyStringsAnswersJson` v2; link público rebaixa `Numeric` para `Current` (D-02).
 - `ChecklistAnswersFormatHeader`: `"2"` → Current, `"3"` → Numeric, resto → Legacy; parâmetro `allowNumeric: false` para o link público.
@@ -79,7 +81,7 @@ O golden (`id → uid`) continua válido. Paridade FE×BE do catálogo em `Check
 **B1 — Enums e mapas**
 | Arquivo | Mudança | Testes |
 |---|---|---|
-| `Domain/Enums/ChecklistQuestionType.cs`, `ChecklistItemOrigin.cs`, `ChecklistRolePair.cs`, `ChecklistParticipantRole.cs`, `ChecklistScaleLevel.cs`, `ChecklistReviewStatus.cs` (novos) | Enums da §2.1 | `ChecklistEnumWireTests` |
+| `Domain/Enums/ChecklistQuestionType.cs`, `ChecklistItemOriginType.cs`, `ChecklistRolePairType.cs`, `ChecklistParticipantRoleType.cs`, `ChecklistScaleLevelType.cs`, `ChecklistReviewStatusType.cs` (novos) | Enums da §2.1 | `ChecklistEnumWireTests` |
 | `Domain/Enums/ChecklistEnumWire.cs` (novo) | Mapas, `TryParse`, `TryFromNumber`, `ToLegacy`, `TryRead*`, `Write*` | `Core.Tests/Domain/Enums/ChecklistEnumWireTests.cs` (novo) |
 | `Domain/Catalogs/UserProfileCatalogs.cs` | Lista de 11 papéis derivada do mapa (ou teste de igualdade) | teste de igualdade |
 
@@ -87,8 +89,8 @@ O golden (`id → uid`) continua válido. Paridade FE×BE do catálogo em `Check
 | Arquivo | Mudança | Testes |
 |---|---|---|
 | `Domain/Models/Checklists/ChecklistAnswerEntry.cs` | Tipos enum nulos, campos `Raw*`, `HasUnmappedValues` | testes que constroem a entrada |
-| `Domain/Models/Checklists/ChecklistAnswersDocument.cs` | Constantes de versão, `DetectFormat`, `EntryReader.ReadEntry`, `Write`/`WriteEntry`, `ToJson` (v3), `ToStringsView` (novo), `ToLegacyView`, `ToPublicView`, `ToView` (novo); troca `BaseOrigin` string por `ChecklistItemOrigin.Base` | `ChecklistAnswersDocumentTests`: fixtures v1/v2/v3, round-trip v3, escrita v2, bruto preservado, valor 0 |
-| `Domain/Models/Checklists/ChecklistAnswersFormat.cs` | Membro `Numeric`, extensão `IsKeyed` | testes das extensões |
+| `Domain/Models/Checklists/ChecklistAnswersDocument.cs` | Constantes de versão, `DetectFormat`, `EntryReader.ReadEntry`, `Write`/`WriteEntry`, `ToJson` (v3), `ToStringsView` (novo), `ToLegacyView`, `ToPublicView`, `ToView` (novo); troca `BaseOrigin` string por `ChecklistItemOriginType.Base` | `ChecklistAnswersDocumentTests`: fixtures v1/v2/v3, round-trip v3, escrita v2, bruto preservado, valor 0 |
+| `Domain/Models/Checklists/ChecklistAnswersFormatType.cs` | Membro `Numeric`, extensão `IsKeyed` | testes das extensões |
 
 **B3 — Negociação e serviço**
 | Arquivo | Mudança | Testes |
@@ -103,7 +105,7 @@ O golden (`id → uid`) continua válido. Paridade FE×BE do catálogo em `Check
 | Arquivo | Mudança | Testes |
 |---|---|---|
 | `Domain/Validators/Checklists/UpsertUserKinkChecklistRequestValidator.cs` | Remove `AllowedReviewStatuses` string; rejeita `ReviewStatus`/escala não mapeados com a chave existente; `Origin` ≠ Base rejeitado; usa `IsKeyed` | testes de rejeição; revisar os casos de origin `custom` |
-| `Domain/Validators/Checklists/ChecklistCompletionValidator.cs`, `DTOs/Checklists/ChecklistCompletionModels.cs` | `"prefilled"` vira `ChecklistReviewStatus.Prefilled`; `Type` do item vira enum | `ChecklistCompletionValidatorTests` com reviewStatus 0 |
+| `Domain/Validators/Checklists/ChecklistCompletionValidator.cs`, `DTOs/Checklists/ChecklistCompletionModels.cs` | `"prefilled"` vira `ChecklistReviewStatusType.Prefilled`; `Type` do item vira enum | `ChecklistCompletionValidatorTests` com reviewStatus 0 |
 | `Domain/Validators/Profiles/ProfileChecklistDefaultsRules.cs` | Aceita string ou número, normaliza para enum, rejeita não mapeado | `UpsertUserKinkProfileRequestValidatorTests` |
 | `Service/Services/ChecklistProfilePrefillService.cs` | Lê enum; grava `Prefilled` | `ChecklistProfilePrefillServiceTests` |
 | `StartNewUserKinkChecklistCommand.cs` | Pré-preenchimento com enums | testes do comando |
@@ -136,7 +138,7 @@ Transversais: redaction sem regressão (não logar o bruto); `DependencyInjectio
 **F2 — Catálogo**
 | Arquivo | Mudança | Testes |
 |---|---|---|
-| `core/models/checklist-schema.model.ts` | `QuestionType`, `RolePairId`, `origin` e escalas viram enums; `ChecklistScale.id`/`value` = `ChecklistScaleLevel` | `tsc` |
+| `core/models/checklist-schema.model.ts` | `QuestionType`, `RolePairId`, `origin` e escalas viram enums; `ChecklistScale.id`/`value` = `ChecklistScaleLevelType` | `tsc` |
 | `core/repositories/catalog-adapters/static-json-catalog.adapter.ts` | Normaliza string ou número com `parse*`; `type` não mapeado lança | spec com 2.0 e 3.0 |
 | `core/services/checklist-catalog.service.ts` | Ordenação/busca de escala por enum; `participantRoles` como enums | spec |
 | `src/assets/schemas/checklist-v1.json` | Regenerado (3.0), idêntico ao do BE | `catalog:uids --check` |
@@ -279,6 +281,6 @@ No fim, suíte completa de backend e frontend, roteiro `docs/CHECK.txt` e Docker
 **Dúvidas:**
 1. Confirmar D-01, D-02, D-04 e D-06.
 2. R-1: manter o catálogo 2.0 carregável por `GetSchema("2.0")` ou o 3.0 substitui o 2.0 e as respostas antigas resolvem pelos mesmos UIDs? Recomendado: manter os dois carregáveis, com o 2.0 como resource embutido.
-3. Renomear `ChecklistAnswersFormat.Current` para `V2`/`V3`? Recomendado: não renomear.
+3. Renomear `ChecklistAnswersFormatType.Current` para `V2`/`V3`? Recomendado: não renomear.
 4. Quando e onde rodar o backfill (D-06)? O plano só deixa o alvo v3 pronto.
 5. Defaults do perfil: gravar sempre números mesmo sem `formatVersion`? Recomendado: sim, com leitura tolerante.

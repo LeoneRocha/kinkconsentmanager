@@ -74,7 +74,7 @@ public sealed class UserKinkLoginUnProtectedBackfillStepTests
         await _dbContext.SaveChangesAsync();
         _dbContext.ChangeTracker.Clear();
 
-        var context = new DataMigrationContext(_compressionProvider, DataMigrationRunMode.MigrateOnly, batchSize: 1, maxBatchesPerRun: 10);
+        var context = new DataMigrationContext(_compressionProvider, DataMigrationRunModeType.MigrateOnly, batchSize: 1, maxBatchesPerRun: 10);
         var result = await _step.ExecuteAsync(context, CancellationToken.None);
 
         result.Success.Should().BeTrue();
@@ -94,7 +94,7 @@ public sealed class UserKinkLoginUnProtectedBackfillStepTests
         await _dbContext.SaveChangesAsync();
         _dbContext.ChangeTracker.Clear();
 
-        var context = new DataMigrationContext(_compressionProvider, DataMigrationRunMode.DryRun, batchSize: 10, maxBatchesPerRun: 5);
+        var context = new DataMigrationContext(_compressionProvider, DataMigrationRunModeType.DryRun, batchSize: 10, maxBatchesPerRun: 5);
         var result = await _step.ExecuteAsync(context, CancellationToken.None);
 
         result.Success.Should().BeTrue();

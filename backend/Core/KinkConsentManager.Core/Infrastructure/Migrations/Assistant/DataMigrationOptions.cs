@@ -16,7 +16,7 @@ public sealed class DataMigrationOptions
     public bool RunOnStartup { get; set; }
 
     /// <summary>Modo de execução na inicialização.</summary>
-    public DataMigrationRunMode Mode { get; set; } = DataMigrationRunMode.MigrateAndValidate;
+    public DataMigrationRunModeType Mode { get; set; } = DataMigrationRunModeType.MigrateAndValidate;
 
     /// <summary>Tamanho padrão dos lotes em cada step.</summary>
     public int BatchSize { get; set; } = 200;

@@ -1,7 +1,7 @@
 import { ItemResponseValue, OTHER_OPTION_VALUE } from '../models/checklist-answer.model';
 import { RawEnumValue } from '../models/checklist-catalog.raw.model';
 import { parseOrigin, parseReviewStatus, parseScaleLevel } from '../models/enums';
-import { ChecklistScaleLevel } from '../models/enums/checklist-scale-level';
+import { ChecklistScaleLevelType } from '../models/enums/checklist-scale-level-type';
 
 /** Alias legado de `__other__` (D-17: os dois são equivalentes e o canônico é `__other__`). */
 const OTHER_ALIAS = 'other';
@@ -78,7 +78,7 @@ function assignScale(
   field: 'primaryScale' | 'secondaryScale',
   value: unknown,
   previousRaw: unknown,
-  isValidScale: (value: ChecklistScaleLevel) => boolean,
+  isValidScale: (value: ChecklistScaleLevelType) => boolean,
 ): void {
   const parsed = parseScaleLevel(value);
   if (parsed !== null) {
@@ -105,7 +105,7 @@ function assignScale(
  */
 export function sanitizeResponseFields(
   raw: Record<string, unknown>,
-  isValidScale: (value: ChecklistScaleLevel) => boolean = () => true,
+  isValidScale: (value: ChecklistScaleLevelType) => boolean = () => true,
 ): ItemResponseValue {
   const cleaned: MutableResponse = {};
 

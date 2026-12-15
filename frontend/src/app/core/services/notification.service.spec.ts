@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { NotificationChannel, NotificationService } from './notification.service';
+import { NotificationChannelType, NotificationService } from './notification.service';
 import { SweetAlertService } from './sweet-alert.service';
 
 describe('NotificationService', () => {
@@ -51,7 +51,7 @@ describe('NotificationService', () => {
   });
 
   it('should default to Toast channel at top-center position', () => {
-    expect(service.defaultChannel()).toBe(NotificationChannel.Toast);
+    expect(service.defaultChannel()).toBe(NotificationChannelType.Toast);
     expect(service.defaultPosition()).toEqual({ vertical: 'top', horizontal: 'center' });
 
     service.success('Rascunho importado', 'OK');
@@ -89,7 +89,7 @@ describe('NotificationService', () => {
       'Aviso via SnackBar',
       'Fechar',
       { duration: 2500 },
-      NotificationChannel.MatSnackBar,
+      NotificationChannelType.MatSnackBar,
     );
 
     expect(snackBarMock.open).toHaveBeenCalledWith(
@@ -99,13 +99,13 @@ describe('NotificationService', () => {
         duration: 2500,
         verticalPosition: 'top',
         horizontalPosition: 'center',
-        channel: NotificationChannel.MatSnackBar,
+        channel: NotificationChannelType.MatSnackBar,
       }),
     );
   });
 
   it('should delegate to SweetAlertService with translated title when channel is SweetAlert2', () => {
-    const restore = service.setChannel(NotificationChannel.SweetAlert2);
+    const restore = service.setChannel(NotificationChannelType.SweetAlert2);
     service.warning('Atenção ao limite', 'Entendi', { duration: 4500 });
 
     expect(sweetAlertMock.fire).toHaveBeenCalledWith(
@@ -120,6 +120,6 @@ describe('NotificationService', () => {
     );
 
     restore();
-    expect(service.defaultChannel()).toBe(NotificationChannel.Toast);
+    expect(service.defaultChannel()).toBe(NotificationChannelType.Toast);
   });
 });

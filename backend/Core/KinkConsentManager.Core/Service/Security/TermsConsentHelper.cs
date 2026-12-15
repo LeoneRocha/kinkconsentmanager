@@ -11,7 +11,7 @@ namespace KinkConsentManager.Core.Service.Security;
 /// </summary>
 internal static class TermsConsentHelper
 {
-    internal static TermsConsentVersion ResolveVersion(string? requestedVersion, TermsOfUseOptions? options)
+    internal static TermsConsentVersionType ResolveVersion(string? requestedVersion, TermsOfUseOptions? options)
     {
         if (TryParseVersion(requestedVersion, out var requested))
         {
@@ -21,43 +21,43 @@ internal static class TermsConsentHelper
         return ResolveCurrentVersion(options);
     }
 
-    internal static TermsConsentVersion ResolveCurrentVersion(TermsOfUseOptions? options) =>
+    internal static TermsConsentVersionType ResolveCurrentVersion(TermsOfUseOptions? options) =>
         TryParseVersion(options?.CurrentVersion, out var configured)
             ? configured
-            : TermsConsentVersion.V1_0_0;
+            : TermsConsentVersionType.V1_0_0;
 
-    internal static bool TryParseVersion(string? raw, out TermsConsentVersion version)
+    internal static bool TryParseVersion(string? raw, out TermsConsentVersionType version)
     {
         var trimmed = raw?.Trim();
         if (string.IsNullOrEmpty(trimmed))
         {
-            version = TermsConsentVersion.None;
+            version = TermsConsentVersionType.None;
             return false;
         }
 
         if (string.Equals(trimmed, TermsOfUseOptions.DefaultVersion, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(trimmed, $"v{TermsOfUseOptions.DefaultVersion}", StringComparison.OrdinalIgnoreCase))
         {
-            version = TermsConsentVersion.V1_0_0;
+            version = TermsConsentVersionType.V1_0_0;
             return true;
         }
 
-        if (Enum.TryParse<TermsConsentVersion>(trimmed, ignoreCase: true, out var parsed) &&
+        if (Enum.TryParse<TermsConsentVersionType>(trimmed, ignoreCase: true, out var parsed) &&
             Enum.IsDefined(parsed) &&
-            parsed != TermsConsentVersion.None)
+            parsed != TermsConsentVersionType.None)
         {
             version = parsed;
             return true;
         }
 
-        version = TermsConsentVersion.None;
+        version = TermsConsentVersionType.None;
         return false;
     }
 
-    internal static string? ToVersionString(TermsConsentVersion version) => version switch
+    internal static string? ToVersionString(TermsConsentVersionType version) => version switch
     {
-        TermsConsentVersion.V1_0_0 => TermsOfUseOptions.DefaultVersion,
-        TermsConsentVersion.None => null,
+        TermsConsentVersionType.V1_0_0 => TermsOfUseOptions.DefaultVersion,
+        TermsConsentVersionType.None => null,
         _ => null
     };
 
@@ -79,7 +79,7 @@ internal static class TermsConsentHelper
     {
         var dto = mapper.Map<UserKinkDto>(user);
         var currentVersion = ResolveCurrentVersion(options);
-        if (currentVersion == TermsConsentVersion.V1_0_0)
+        if (currentVersion == TermsConsentVersionType.V1_0_0)
         {
             return dto;
         }

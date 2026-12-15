@@ -1,5 +1,7 @@
 # Plano de Implementação — Backend (.NET 10 + EF Core)
 
+> **Histórico:** este registro descreve o cabeçalho `X-KCM-Answers-Format`, removido em 14/12/2026 (a API responde sempre em v3, identificada pelo conteúdo). Veja `docs/Features/EnumeradoresChecklist/PLANO_SIMPLIFICACAO_FORMATO.md`.
+
 **Tema:** catálogo do checklist com UIDs, `languageStringKey` e carregamento por orquestrador; novo formato de respostas; perfil com respostas estáveis.  
 **Data:** 09/12/2026 · **Base:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md` (D-01 a D-25, G-xx).  
 **Regra:** documento de plano; nenhum código foi alterado.

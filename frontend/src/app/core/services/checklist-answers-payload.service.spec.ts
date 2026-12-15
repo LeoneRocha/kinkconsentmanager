@@ -6,10 +6,10 @@ import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import {
-  ChecklistItemOrigin,
+  ChecklistItemOriginType,
   ChecklistQuestionType,
-  ChecklistReviewStatus,
-  ChecklistScaleLevel,
+  ChecklistReviewStatusType,
+  ChecklistScaleLevelType,
 } from '../models/enums';
 
 const CATALOG = buildSchema({
@@ -70,7 +70,7 @@ describe('ChecklistAnswersPayloadService', () => {
 
     expect(Object.keys(result)).toEqual(['q_scale', 'q_single']);
     expect(result['q_scale']).toMatchObject({
-      primaryScale: ChecklistScaleLevel.Enjoy,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
       questionUid: UID_SCALE,
     });
     expect(result['q_single']).toMatchObject({ selectedOption: 'opt_a', selectedOptionUid: OPT_A });
@@ -97,11 +97,11 @@ describe('ChecklistAnswersPayloadService', () => {
     // Cenário: payload v2 cujo mapa usa o ID legado como chave.
     // Objetivo: a resposta é lida da mesma forma.
     const result = service.parse(
-      wrapV2({ q_scale: { primaryScale: ChecklistScaleLevel.Curious } }),
+      wrapV2({ q_scale: { primaryScale: ChecklistScaleLevelType.Curious } }),
     );
 
     expect(result['q_scale']).toMatchObject({
-      primaryScale: ChecklistScaleLevel.Curious,
+      primaryScale: ChecklistScaleLevelType.Curious,
       questionUid: UID_SCALE,
     });
   });
@@ -123,7 +123,7 @@ describe('ChecklistAnswersPayloadService', () => {
         [UID_SINGLE]: {
           questionUid: UID_SINGLE,
           legacyId: 'q_scale',
-          primaryScale: ChecklistScaleLevel.Enjoy,
+          primaryScale: ChecklistScaleLevelType.Enjoy,
         },
       }),
     );
@@ -170,8 +170,8 @@ describe('ChecklistAnswersPayloadService', () => {
     // Objetivo: são descartadas.
     const result = service.parse(
       JSON.stringify({
-        unknown_item: { primaryScale: ChecklistScaleLevel.Enjoy },
-        question_unknown: { primaryScale: ChecklistScaleLevel.Enjoy },
+        unknown_item: { primaryScale: ChecklistScaleLevelType.Enjoy },
+        question_unknown: { primaryScale: ChecklistScaleLevelType.Enjoy },
       }),
     );
 
@@ -187,12 +187,12 @@ describe('ChecklistAnswersPayloadService', () => {
 
     const result = bare.parse(
       JSON.stringify({
-        any_item: { primaryScale: ChecklistScaleLevel.Enjoy },
-        [UID_SCALE]: { primaryScale: ChecklistScaleLevel.Enjoy },
+        any_item: { primaryScale: ChecklistScaleLevelType.Enjoy },
+        [UID_SCALE]: { primaryScale: ChecklistScaleLevelType.Enjoy },
       }),
     );
 
-    expect(result).toEqual({ any_item: { primaryScale: ChecklistScaleLevel.Enjoy } });
+    expect(result).toEqual({ any_item: { primaryScale: ChecklistScaleLevelType.Enjoy } });
   });
 
   it('should serialize to v3 keyed by question UID in catalog order with __other__ as a string', () => {
@@ -200,8 +200,8 @@ describe('ChecklistAnswersPayloadService', () => {
     // Objetivo: payload v3 numérico por UID, na ordem do catálogo, sem inventar UID.
     const answers: Record<string, ItemResponseValue> = {
       q_multi: { selectedOptions: ['opt_c', '__other__'], otherText: 'x' },
-      q_scale: { primaryScale: ChecklistScaleLevel.Enjoy },
-      unknown_item: { primaryScale: ChecklistScaleLevel.Enjoy },
+      q_scale: { primaryScale: ChecklistScaleLevelType.Enjoy },
+      unknown_item: { primaryScale: ChecklistScaleLevelType.Enjoy },
     };
 
     const payload = JSON.parse(service.serialize(answers)) as {
@@ -214,7 +214,7 @@ describe('ChecklistAnswersPayloadService', () => {
     expect(payload.answers[UID_SCALE]).toEqual({
       questionUid: UID_SCALE,
       legacyId: 'q_scale',
-      primaryScale: ChecklistScaleLevel.Enjoy,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
     });
     expect(payload.answers[UID_MULTI]).toEqual({
       questionUid: UID_MULTI,
@@ -230,10 +230,10 @@ describe('ChecklistAnswersPayloadService', () => {
     // Objetivo: mesma resposta (forma canônica) e leitura idempotente.
     const answers: Record<string, ItemResponseValue> = {
       q_scale: {
-        primaryScale: ChecklistScaleLevel.Enjoy,
-        secondaryScale: ChecklistScaleLevel.Curious,
-        origin: ChecklistItemOrigin.Base,
-        reviewStatus: ChecklistReviewStatus.Reviewed,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.Curious,
+        origin: ChecklistItemOriginType.Base,
+        reviewStatus: ChecklistReviewStatusType.Reviewed,
       },
       q_single: { selectedOption: '__other__', otherText: 'custom' },
       q_multi: { selectedOptions: ['opt_d', '__other__'] },
@@ -256,14 +256,14 @@ describe('ChecklistAnswersPayloadService', () => {
         legacyId: 'q_single',
       },
       q_scale: {
-        secondaryScale: ChecklistScaleLevel.Curious,
-        primaryScale: ChecklistScaleLevel.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.Curious,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
       },
     };
     const plain: Record<string, ItemResponseValue> = {
       q_scale: {
-        primaryScale: ChecklistScaleLevel.Enjoy,
-        secondaryScale: ChecklistScaleLevel.Curious,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.Curious,
       },
       q_single: { selectedOption: 'opt_a' },
     };
@@ -298,11 +298,28 @@ describe('ChecklistAnswersPayloadService', () => {
 
       expect(v3).toEqual(v2);
       expect(v3['q_scale']).toMatchObject({
-        primaryScale: ChecklistScaleLevel.NotApplicable,
-        secondaryScale: ChecklistScaleLevel.Favorite,
-        origin: ChecklistItemOrigin.Base,
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        primaryScale: ChecklistScaleLevelType.NotApplicable,
+        secondaryScale: ChecklistScaleLevelType.Favorite,
+        origin: ChecklistItemOriginType.Base,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       });
+    });
+
+    // Cenário: payload v3 do link público (numérico, sem origin e reviewStatus), com escala 0 e 4.
+    // Objetivo: o leitor identifica o formato pelo formatVersion do conteúdo e mantém o 0 (SF-01).
+    it('should parse a public v3 payload without origin and reviewStatus keeping the 0 values', () => {
+      const parsed = service.parse(
+        JSON.stringify({
+          formatVersion: 3,
+          answers: { q_scale: { primaryScale: 0, secondaryScale: 4 } },
+        }),
+      );
+
+      expect(parsed['q_scale']).toMatchObject({
+        primaryScale: ChecklistScaleLevelType.NotApplicable,
+        secondaryScale: ChecklistScaleLevelType.Enjoy,
+      });
+      expect(parsed['q_scale'].reviewStatus).toBeUndefined();
     });
 
     // Cenário: estado com NotApplicable (0), Base (0) e Prefilled (0) serializado.
@@ -311,9 +328,9 @@ describe('ChecklistAnswersPayloadService', () => {
       const payload = JSON.parse(
         service.serialize({
           q_scale: {
-            primaryScale: ChecklistScaleLevel.NotApplicable,
-            origin: ChecklistItemOrigin.Base,
-            reviewStatus: ChecklistReviewStatus.Prefilled,
+            primaryScale: ChecklistScaleLevelType.NotApplicable,
+            origin: ChecklistItemOriginType.Base,
+            reviewStatus: ChecklistReviewStatusType.Prefilled,
           },
         }),
       ) as { formatVersion: number; answers: Record<string, Record<string, unknown>> };

@@ -6,7 +6,7 @@ public sealed class DataMigrationContext
     /// <summary>Inicializa o contexto da execução atual.</summary>
     public DataMigrationContext(
         IServiceProvider services,
-        DataMigrationRunMode mode,
+        DataMigrationRunModeType mode,
         int batchSize,
         int maxBatchesPerRun)
     {
@@ -20,10 +20,10 @@ public sealed class DataMigrationContext
     public IServiceProvider Services { get; }
 
     /// <summary>Modo efetivo da execução.</summary>
-    public DataMigrationRunMode Mode { get; }
+    public DataMigrationRunModeType Mode { get; }
 
-    /// <summary>Indica se a execução está em simulação (<see cref="DataMigrationRunMode.DryRun"/>).</summary>
-    public bool IsDryRun => Mode == DataMigrationRunMode.DryRun;
+    /// <summary>Indica se a execução está em simulação (<see cref="DataMigrationRunModeType.DryRun"/>).</summary>
+    public bool IsDryRun => Mode == DataMigrationRunModeType.DryRun;
 
     /// <summary>Tamanho de lote efetivo.</summary>
     public int BatchSize { get; }
@@ -60,7 +60,7 @@ public sealed record DataMigrationValidationResult(
 
 /// <summary>Relatório consolidado do assistente de migração e prontidão para o expurgo (Onda 11).</summary>
 public sealed record DataMigrationReport(
-    DataMigrationRunMode Mode,
+    DataMigrationRunModeType Mode,
     bool LockAcquired,
     DateTime StartedAtUtc,
     DateTime FinishedAtUtc,

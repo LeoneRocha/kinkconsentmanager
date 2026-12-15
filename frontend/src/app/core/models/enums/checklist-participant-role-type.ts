@@ -1,9 +1,9 @@
 /**
  * Papel de participante que uma pergunta ou grupo pode contemplar.
  * Valores congelados: nunca renumerar nem reutilizar (contrato de persistência e de API).
- * Espelha `Domain/Enums/ChecklistParticipantRole.cs` do backend; usa `enum` regular (não `const enum`) por causa de `isolatedModules`.
+ * Espelha `Domain/Enums/ChecklistParticipantRoleType.cs` do backend; usa `enum` regular (não `const enum`) por causa de `isolatedModules`.
  */
-export enum ChecklistParticipantRole {
+export enum ChecklistParticipantRoleType {
   /** `top`. */
   Top = 0,
   /** `bottom`. */

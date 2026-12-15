@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import rawCatalog from '../../../../assets/schemas/checklist-v1.json';
 import golden from '../../../core/models/__tests__/checklist-uid-golden.json';
 import { ChecklistDraft, DraftAnswerEntry } from '../../../core/models';
-import { ChecklistScaleLevel, parseScaleLevel } from '../../../core/models/enums';
+import { ChecklistScaleLevelType, parseScaleLevel } from '../../../core/models/enums';
 import { RawChecklistCatalog } from '../../../core/models/checklist-catalog.raw.model';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../../../core/repositories/catalog-adapters/catalog-adapter.contract';
 import { ChecklistCatalogService, ChecklistStateService } from '../../../core/services';
@@ -96,8 +96,8 @@ describe('JsonDraftService format 3 and legacy compatibility', () => {
     expect(Object.keys(draft.answers)).toHaveLength(EXPECTED_ANSWER_COUNT);
     expect(Object.keys(answers)).toHaveLength(EXPECTED_ANSWER_COUNT);
     expect(answers['item_sensory_massage']).toMatchObject({
-      primaryScale: ChecklistScaleLevel.Curious,
-      secondaryScale: ChecklistScaleLevel.SoftLimit,
+      primaryScale: ChecklistScaleLevelType.Curious,
+      secondaryScale: ChecklistScaleLevelType.SoftLimit,
     });
     expect(answers['item_safeword_system']).toMatchObject({ selectedOption: 'opt_sw_custom_word' });
     expect(answers['item_aftercare_preferences']).toMatchObject({

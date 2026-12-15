@@ -16,8 +16,8 @@ namespace KinkConsentManager.Core.Domain.Models.Checklists;
 /// <param name="SelectedOptions">IDs legados das opções escolhidas, paralelo a <paramref name="SelectedOptionUids"/>.</param>
 /// <param name="OtherText">Texto livre de "outro".</param>
 /// <param name="CustomText">Texto de perguntas <c>restricted_text</c>.</param>
-/// <param name="Origin">Origem da pergunta (<see cref="ChecklistItemOrigin.Base"/> por padrão).</param>
-/// <param name="ReviewStatus"><see cref="ChecklistReviewStatus.Prefilled"/>, <see cref="ChecklistReviewStatus.Reviewed"/> ou <c>null</c> (nunca inventado na migração).</param>
+/// <param name="Origin">Origem da pergunta (<see cref="ChecklistItemOriginType.Base"/> por padrão).</param>
+/// <param name="ReviewStatus"><see cref="ChecklistReviewStatusType.Prefilled"/>, <see cref="ChecklistReviewStatusType.Reviewed"/> ou <c>null</c> (nunca inventado na migração).</param>
 /// <param name="RawPrimaryScale">Texto JSON bruto da escala primária quando não mapeada; senão <c>null</c>.</param>
 /// <param name="RawSecondaryScale">Texto JSON bruto da escala secundária quando não mapeada; senão <c>null</c>.</param>
 /// <param name="RawOrigin">Texto JSON bruto da origem quando não mapeada; senão <c>null</c>.</param>
@@ -25,16 +25,16 @@ namespace KinkConsentManager.Core.Domain.Models.Checklists;
 public sealed record ChecklistAnswerEntry(
     string QuestionUid,
     string LegacyId,
-    ChecklistScaleLevel? PrimaryScale,
-    ChecklistScaleLevel? SecondaryScale,
+    ChecklistScaleLevelType? PrimaryScale,
+    ChecklistScaleLevelType? SecondaryScale,
     string? SelectedOptionUid,
     string? SelectedOption,
     IReadOnlyList<string>? SelectedOptionUids,
     IReadOnlyList<string>? SelectedOptions,
     string? OtherText,
     string? CustomText,
-    ChecklistItemOrigin Origin,
-    ChecklistReviewStatus? ReviewStatus,
+    ChecklistItemOriginType Origin,
+    ChecklistReviewStatusType? ReviewStatus,
     string? RawPrimaryScale = null,
     string? RawSecondaryScale = null,
     string? RawOrigin = null,

@@ -8,8 +8,8 @@ import {
 } from '../../../core/models';
 import {
   ChecklistQuestionType,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
   scaleLevelToLegacyKey,
 } from '../../../core/models/enums';
 import { buildGroup } from '../../../core/testing/checklist-schema.fixtures';
@@ -19,12 +19,12 @@ import { ChecklistFlattenService } from './checklist-flatten.service';
 
 /** As 6 escalas, na ordem do enum, cada uma com cor e rótulo próprios (o 0 é `NotApplicable`). */
 const SCALES: readonly ScaleOption[] = [
-  { level: ChecklistScaleLevel.NotApplicable, color: '#546E7A', label: 'Não se aplica' },
-  { level: ChecklistScaleLevel.HardLimit, color: '#D32F2F', label: 'Limite Rígido' },
-  { level: ChecklistScaleLevel.SoftLimit, color: '#F57C00', label: 'Limite Flexível' },
-  { level: ChecklistScaleLevel.Curious, color: '#FBC02D', label: 'Curioso' },
-  { level: ChecklistScaleLevel.Enjoy, color: '#388E3C', label: 'Gosto' },
-  { level: ChecklistScaleLevel.Favorite, color: '#7B1FA2', label: 'Favorito' },
+  { level: ChecklistScaleLevelType.NotApplicable, color: '#546E7A', label: 'Não se aplica' },
+  { level: ChecklistScaleLevelType.HardLimit, color: '#D32F2F', label: 'Limite Rígido' },
+  { level: ChecklistScaleLevelType.SoftLimit, color: '#F57C00', label: 'Limite Flexível' },
+  { level: ChecklistScaleLevelType.Curious, color: '#FBC02D', label: 'Curioso' },
+  { level: ChecklistScaleLevelType.Enjoy, color: '#388E3C', label: 'Gosto' },
+  { level: ChecklistScaleLevelType.Favorite, color: '#7B1FA2', label: 'Favorito' },
 ].map((entry, index) => ({
   id: entry.level,
   value: entry.level,
@@ -35,12 +35,12 @@ const SCALES: readonly ScaleOption[] = [
 }));
 
 const LABEL_BY_LEVEL: Readonly<Record<number, string>> = {
-  [ChecklistScaleLevel.NotApplicable]: 'Não se aplica',
-  [ChecklistScaleLevel.HardLimit]: 'Limite Rígido',
-  [ChecklistScaleLevel.SoftLimit]: 'Limite Flexível',
-  [ChecklistScaleLevel.Curious]: 'Curioso',
-  [ChecklistScaleLevel.Enjoy]: 'Gosto',
-  [ChecklistScaleLevel.Favorite]: 'Favorito',
+  [ChecklistScaleLevelType.NotApplicable]: 'Não se aplica',
+  [ChecklistScaleLevelType.HardLimit]: 'Limite Rígido',
+  [ChecklistScaleLevelType.SoftLimit]: 'Limite Flexível',
+  [ChecklistScaleLevelType.Curious]: 'Curioso',
+  [ChecklistScaleLevelType.Enjoy]: 'Gosto',
+  [ChecklistScaleLevelType.Favorite]: 'Favorito',
 };
 
 const SCHEMA: ChecklistSchema = {
@@ -51,7 +51,7 @@ const SCHEMA: ChecklistSchema = {
       id: 'group_scales',
       order: 1,
       defaultDualRole: true,
-      rolePairId: ChecklistRolePair.GivingReceiving,
+      rolePairId: ChecklistRolePairType.GivingReceiving,
       items: [
         { id: 'item_a', type: ChecklistQuestionType.ScaleMatrix },
         { id: 'item_b', type: ChecklistQuestionType.ScaleMatrix },
@@ -80,16 +80,16 @@ const TEXTS: ResolvedPreviewTexts = {
 /** Cada escala aparece exatamente uma vez: item_a (0 e 1), item_b (2 e 3), item_c (4 e 5). */
 const ANSWERS: Readonly<Record<string, ItemResponseValue>> = {
   item_a: {
-    primaryScale: ChecklistScaleLevel.NotApplicable,
-    secondaryScale: ChecklistScaleLevel.HardLimit,
+    primaryScale: ChecklistScaleLevelType.NotApplicable,
+    secondaryScale: ChecklistScaleLevelType.HardLimit,
   },
   item_b: {
-    primaryScale: ChecklistScaleLevel.SoftLimit,
-    secondaryScale: ChecklistScaleLevel.Curious,
+    primaryScale: ChecklistScaleLevelType.SoftLimit,
+    secondaryScale: ChecklistScaleLevelType.Curious,
   },
   item_c: {
-    primaryScale: ChecklistScaleLevel.Enjoy,
-    secondaryScale: ChecklistScaleLevel.Favorite,
+    primaryScale: ChecklistScaleLevelType.Enjoy,
+    secondaryScale: ChecklistScaleLevelType.Favorite,
   },
 };
 

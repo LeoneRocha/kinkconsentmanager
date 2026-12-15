@@ -40,7 +40,7 @@ import {
 } from '../../utils/checklist-view.helpers';
 import {
   ChecklistQuestionType,
-  ChecklistReviewStatus,
+  ChecklistReviewStatusType,
   scaleLevelToLegacyKey,
 } from '../../../../core/models/enums';
 
@@ -376,7 +376,7 @@ export class ClassicKinkSheetComponent {
   protected isReviewPending(item: ItemDefinition): boolean {
     return (
       item.profileEligible &&
-      this.itemAnswer(item.id)?.reviewStatus === ChecklistReviewStatus.Prefilled
+      this.itemAnswer(item.id)?.reviewStatus === ChecklistReviewStatusType.Prefilled
     );
   }
 

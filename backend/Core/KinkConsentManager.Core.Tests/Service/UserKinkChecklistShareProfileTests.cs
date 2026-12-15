@@ -10,6 +10,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
+using KinkConsentManager.Core.Domain.Models.Checklists;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Domain.Validators.Checklists;
@@ -260,7 +261,7 @@ public sealed class UserKinkChecklistShareProfileTests
             firstPublic.Data.Profile.Should().NotBeNull();
             firstPublic.Data.Profile!.DisplayName.Should().Be("LunaSafe");
             firstPublic.Data.Profile.Roles.Should().BeEquivalentTo(["top", "switch"]);
-            firstPublic.Data.Profile.PainTolerance.Should().Be(ProfilePainTolerance.Medium);
+            firstPublic.Data.Profile.PainTolerance.Should().Be(ProfilePainToleranceType.Medium);
             secondPublic.Success.Should().BeTrue();
             secondPublic.Data!.Profile.Should().NotBeNull();
             secondPublic.Data.Profile!.DisplayName.Should().Be("LunaSafe");
@@ -370,7 +371,7 @@ public sealed class UserKinkChecklistShareProfileTests
             AnswersJsonProtected = protectedAnswers,
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             CompletedAtUtc = DateTime.UtcNow,
             IsActive = true,
             IsCurrent = true,
@@ -387,13 +388,13 @@ public sealed class UserKinkChecklistShareProfileTests
         var metadata = new UserKinkProfileMetadata
         {
             Roles = ["top", "switch"],
-            PainTolerance = ProfilePainTolerance.Medium,
-            TheoreticalExperience = ProfileExperienceLevel.Years0To3,
-            PracticalExperience = ProfileExperienceLevel.Custom,
+            PainTolerance = ProfilePainToleranceType.Medium,
+            TheoreticalExperience = ProfileExperienceLevelType.Years0To3,
+            PracticalExperience = ProfileExperienceLevelType.Custom,
             PracticalExperienceYears = 4,
-            RelationshipTypes = [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Monogamy }],
-            Locations = [new ProfileLocation { Kind = ProfileLocationKind.Private }],
-            InterestCategories = [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }],
+            RelationshipTypes = [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Monogamy }],
+            Locations = [new ProfileLocation { Kind = ProfileLocationKindType.Private }],
+            InterestCategories = [new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Bondage }],
             IncludeProfileInShareByDefault = includeProfileInShareByDefault
         };
 

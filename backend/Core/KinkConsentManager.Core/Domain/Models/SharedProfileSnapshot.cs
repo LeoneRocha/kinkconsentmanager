@@ -18,16 +18,16 @@ public sealed class SharedProfileSnapshot
     public List<string> Roles { get; set; } = new();
 
     /// <summary>Tolerância à dor.</summary>
-    public ProfilePainTolerance PainTolerance { get; set; }
+    public ProfilePainToleranceType PainTolerance { get; set; }
 
     /// <summary>Experiência teórica.</summary>
-    public ProfileExperienceLevel TheoreticalExperience { get; set; }
+    public ProfileExperienceLevelType TheoreticalExperience { get; set; }
 
     /// <summary>Anos quando <see cref="TheoreticalExperience"/> = Custom.</summary>
     public int? TheoreticalExperienceYears { get; set; }
 
     /// <summary>Experiência prática.</summary>
-    public ProfileExperienceLevel PracticalExperience { get; set; }
+    public ProfileExperienceLevelType PracticalExperience { get; set; }
 
     /// <summary>Anos quando <see cref="PracticalExperience"/> = Custom.</summary>
     public int? PracticalExperienceYears { get; set; }

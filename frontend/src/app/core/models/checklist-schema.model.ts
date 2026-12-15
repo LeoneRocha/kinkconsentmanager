@@ -1,44 +1,44 @@
-import { ChecklistItemOrigin } from './enums/checklist-item-origin';
-import { ChecklistParticipantRole } from './enums/checklist-participant-role';
+import { ChecklistItemOriginType } from './enums/checklist-item-origin-type';
+import { ChecklistParticipantRoleType } from './enums/checklist-participant-role-type';
 import { ChecklistQuestionType } from './enums/checklist-question-type';
-import { ChecklistRolePair } from './enums/checklist-role-pair';
-import { ChecklistScaleLevel } from './enums/checklist-scale-level';
+import { ChecklistRolePairType } from './enums/checklist-role-pair-type';
+import { ChecklistScaleLevelType } from './enums/checklist-scale-level-type';
 
 /** Identificador de uma escala nas respostas: o nível numérico congelado (o 0 é válido). */
-export type ScaleId = ChecklistScaleLevel;
+export type ScaleId = ChecklistScaleLevelType;
 
 /** Lista das escalas nativas, usada como padrão quando o catálogo não declara escalas. */
-export const BUILT_IN_SCALE_IDS: readonly ChecklistScaleLevel[] = [
-  ChecklistScaleLevel.NotApplicable,
-  ChecklistScaleLevel.HardLimit,
-  ChecklistScaleLevel.SoftLimit,
-  ChecklistScaleLevel.Curious,
-  ChecklistScaleLevel.Enjoy,
-  ChecklistScaleLevel.Favorite,
+export const BUILT_IN_SCALE_IDS: readonly ChecklistScaleLevelType[] = [
+  ChecklistScaleLevelType.NotApplicable,
+  ChecklistScaleLevelType.HardLimit,
+  ChecklistScaleLevelType.SoftLimit,
+  ChecklistScaleLevelType.Curious,
+  ChecklistScaleLevelType.Enjoy,
+  ChecklistScaleLevelType.Favorite,
 ];
 
 /** Todos os papéis de participante, na ordem de exibição. */
-export const ALL_PARTICIPANT_ROLES: readonly ChecklistParticipantRole[] = [
-  ChecklistParticipantRole.Top,
-  ChecklistParticipantRole.Bottom,
-  ChecklistParticipantRole.Switch,
-  ChecklistParticipantRole.Dominant,
-  ChecklistParticipantRole.Submissive,
-  ChecklistParticipantRole.Sadist,
-  ChecklistParticipantRole.Masochist,
-  ChecklistParticipantRole.Fetishist,
-  ChecklistParticipantRole.Rigger,
-  ChecklistParticipantRole.Bunny,
-  ChecklistParticipantRole.Other,
+export const ALL_PARTICIPANT_ROLES: readonly ChecklistParticipantRoleType[] = [
+  ChecklistParticipantRoleType.Top,
+  ChecklistParticipantRoleType.Bottom,
+  ChecklistParticipantRoleType.Switch,
+  ChecklistParticipantRoleType.Dominant,
+  ChecklistParticipantRoleType.Submissive,
+  ChecklistParticipantRoleType.Sadist,
+  ChecklistParticipantRoleType.Masochist,
+  ChecklistParticipantRoleType.Fetishist,
+  ChecklistParticipantRoleType.Rigger,
+  ChecklistParticipantRoleType.Bunny,
+  ChecklistParticipantRoleType.Other,
 ];
 
 /**
  * Opção de escala de resposta, com ordem, cores e ícone de exibição.
- * No modo híbrido do catálogo 3.0, `id` e `value` são o mesmo `ChecklistScaleLevel` (o 0 é válido).
+ * No modo híbrido do catálogo 3.0, `id` e `value` são o mesmo `ChecklistScaleLevelType` (o 0 é válido).
  */
 export interface ScaleOption {
-  readonly id: ChecklistScaleLevel;
-  readonly value?: ChecklistScaleLevel;
+  readonly id: ChecklistScaleLevelType;
+  readonly value?: ChecklistScaleLevelType;
   readonly order: number;
   readonly label?: string;
   readonly color: string;
@@ -63,14 +63,14 @@ export interface ItemDefinition {
   readonly groupUid: string;
   readonly languageStringKey: string;
   readonly order: number;
-  readonly origin: ChecklistItemOrigin;
+  readonly origin: ChecklistItemOriginType;
   readonly profileEligible: boolean;
   readonly id: string;
   readonly groupId?: string;
-  readonly participantRoles?: readonly ChecklistParticipantRole[];
+  readonly participantRoles?: readonly ChecklistParticipantRoleType[];
   readonly type: ChecklistQuestionType;
   readonly dualRole?: boolean;
-  readonly rolePairId?: ChecklistRolePair;
+  readonly rolePairId?: ChecklistRolePairType;
   readonly scaleRef?: string;
   readonly scales?: readonly ScaleOption[];
   readonly options?: readonly ChoiceOptionDefinition[];
@@ -82,12 +82,12 @@ export interface ItemDefinition {
 export interface GroupDefinition {
   readonly groupUid: string;
   readonly languageStringKey: string;
-  readonly origin: ChecklistItemOrigin;
+  readonly origin: ChecklistItemOriginType;
   readonly id: string;
   readonly order: number;
   readonly defaultDualRole: boolean;
-  readonly rolePairId: ChecklistRolePair;
-  readonly participantRoles?: readonly ChecklistParticipantRole[];
+  readonly rolePairId: ChecklistRolePairType;
+  readonly participantRoles?: readonly ChecklistParticipantRoleType[];
   readonly items: readonly ItemDefinition[];
 }
 
@@ -95,7 +95,7 @@ export interface GroupDefinition {
 export interface ChecklistSchema {
   readonly schemaVersion: string;
   readonly supersedes?: readonly string[];
-  readonly participantRoles?: readonly ChecklistParticipantRole[];
+  readonly participantRoles?: readonly ChecklistParticipantRoleType[];
   readonly scales: readonly ScaleOption[];
   readonly scaleSets?: Readonly<Record<string, readonly ScaleOption[]>>;
   readonly groups: readonly GroupDefinition[];

@@ -80,7 +80,7 @@ public sealed class ChecklistCompletionValidator : AbstractValidator<ChecklistCo
     private static bool IsItemAnswered(
         ChecklistSchemaItemDefinition item,
         ChecklistAnswersDocument answers,
-        IReadOnlySet<ChecklistScaleLevel> validScales)
+        IReadOnlySet<ChecklistScaleLevelType> validScales)
     {
         if (!answers.Answers.TryGetValue(item.QuestionUid, out var answer))
         {
@@ -88,7 +88,7 @@ public sealed class ChecklistCompletionValidator : AbstractValidator<ChecklistCo
         }
 
         // Resposta pré-preenchida pelo perfil ainda aguarda revisão explícita (CD-32).
-        if (answer.ReviewStatus == ChecklistReviewStatus.Prefilled)
+        if (answer.ReviewStatus == ChecklistReviewStatusType.Prefilled)
         {
             return false;
         }
@@ -105,7 +105,7 @@ public sealed class ChecklistCompletionValidator : AbstractValidator<ChecklistCo
     }
 
     /// <summary>Indica se o valor é uma escala válida do schema.</summary>
-    private static bool HasValidScale(ChecklistScaleLevel? value, IReadOnlySet<ChecklistScaleLevel> validScales)
+    private static bool HasValidScale(ChecklistScaleLevelType? value, IReadOnlySet<ChecklistScaleLevelType> validScales)
     {
         return value.HasValue && validScales.Contains(value.Value);
     }

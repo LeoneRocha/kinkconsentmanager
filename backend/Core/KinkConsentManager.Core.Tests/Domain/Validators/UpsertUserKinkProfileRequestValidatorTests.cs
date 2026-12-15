@@ -100,8 +100,8 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         {
             RelationshipTypes =
             [
-                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.NotInformed },
-                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Monogamy }
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.NotInformed },
+                new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Monogamy }
             ]
         });
         result.IsValid.Should().BeFalse();
@@ -114,7 +114,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         {
             Locations =
             [
-                new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = null }
+                new ProfileLocation { Kind = ProfileLocationKindType.Custom, CustomText = null }
             ]
         });
         result.IsValid.Should().BeFalse();
@@ -127,7 +127,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         {
             Locations =
             [
-                new ProfileLocation { Kind = ProfileLocationKind.Private, CustomText = "nope" }
+                new ProfileLocation { Kind = ProfileLocationKindType.Private, CustomText = "nope" }
             ]
         });
         result.IsValid.Should().BeFalse();
@@ -140,8 +140,8 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         {
             InterestCategories =
             [
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage },
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Bondage },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Bondage }
             ]
         });
         result.IsValid.Should().BeFalse();
@@ -152,7 +152,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
     {
         var result = await _sut.ValidateAsync(CreateValidRequest() with
         {
-            TheoreticalExperience = ProfileExperienceLevel.Custom,
+            TheoreticalExperience = ProfileExperienceLevelType.Custom,
             TheoreticalExperienceYears = null
         });
         result.IsValid.Should().BeFalse();
@@ -163,7 +163,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
     {
         var result = await _sut.ValidateAsync(CreateValidRequest() with
         {
-            PracticalExperience = ProfileExperienceLevel.Years0To3,
+            PracticalExperience = ProfileExperienceLevelType.Years0To3,
             PracticalExperienceYears = 2
         });
         result.IsValid.Should().BeFalse();
@@ -265,7 +265,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         // Objetivo: Rejeitar com a chave de "Outro" não permitido.
         const string questionUid = "question_33333333-3333-4333-8333-333333333333";
         var question = new ChecklistSchemaItemDefinition(
-            questionUid, "group_x", "legacy_q", "legacy_q", type, 1, ChecklistItemOrigin.Base, true, [], AllowOtherOption: false, MaxLength: 50);
+            questionUid, "group_x", "legacy_q", "legacy_q", type, 1, ChecklistItemOriginType.Base, true, [], AllowOtherOption: false, MaxLength: 50);
         var resolver = new Mock<IChecklistAnswerKeyResolver>();
         resolver
             .Setup(r => r.TryResolveQuestion(Version, questionUid, out It.Ref<ChecklistSchemaItemDefinition?>.IsAny))
@@ -321,7 +321,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         // Objetivo: Aceitar até 300 caracteres e rejeitar 301 com a chave de texto longo demais.
         const string questionUid = "question_44444444-4444-4444-8444-444444444444";
         var question = new ChecklistSchemaItemDefinition(
-            questionUid, "group_x", "legacy_q", "legacy_q", RestrictedText, 1, ChecklistItemOrigin.Base, true, [], AllowOtherOption: false, MaxLength: null);
+            questionUid, "group_x", "legacy_q", "legacy_q", RestrictedText, 1, ChecklistItemOriginType.Base, true, [], AllowOtherOption: false, MaxLength: null);
         var resolver = new Mock<IChecklistAnswerKeyResolver>();
         resolver
             .Setup(r => r.TryResolveQuestion(Version, questionUid, out It.Ref<ChecklistSchemaItemDefinition?>.IsAny))
@@ -444,18 +444,18 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         new(
             "Nick",
             ["top", "switch"],
-            ProfilePainTolerance.Medium,
-            ProfileExperienceLevel.Years3To5,
+            ProfilePainToleranceType.Medium,
+            ProfileExperienceLevelType.Years3To5,
             null,
-            ProfileExperienceLevel.Custom,
+            ProfileExperienceLevelType.Custom,
             7,
-            [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.NotInformed }],
-            [new ProfileLocation { Kind = ProfileLocationKind.Private }],
+            [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.NotInformed }],
+            [new ProfileLocation { Kind = ProfileLocationKindType.Private }],
             [
-                new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage },
+                new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Bondage },
                 new ProfileInterestCategory
                 {
-                    Kind = ProfileInterestCategoryKind.Custom,
+                    Kind = ProfileInterestCategoryKindType.Custom,
                     CustomText = "Impact play soft"
                 }
             ]);

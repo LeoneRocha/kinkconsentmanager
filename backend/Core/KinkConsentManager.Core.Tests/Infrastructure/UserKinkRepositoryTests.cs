@@ -309,10 +309,10 @@ public sealed class UserKinkRepositoryTests
         {
             UserKinkId = targetUser.Id,
             ConsentType = TermsConsentType.TermsOfUse,
-            ConsentVersion = TermsConsentVersion.V1_0_0,
+            ConsentVersion = TermsConsentVersionType.V1_0_0,
             Accepted = true,
             AcceptedAtUtc = DateTime.UtcNow,
-            Source = TermsAcceptanceSource.EmailRegistration,
+            Source = TermsAcceptanceSourceType.EmailRegistration,
             LoginSnapshot = "Delete_Target"
         });
         await _dbContext.SaveChangesAsync();

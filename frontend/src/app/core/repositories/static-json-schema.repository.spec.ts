@@ -6,14 +6,18 @@ import { buildGroup, buildSchema } from '../testing/checklist-schema.fixtures';
 import { CHECKLIST_CATALOG_ADAPTERS, StaticJsonCatalogAdapter } from './catalog-adapters';
 import { SCHEMA_REPOSITORY_TOKEN } from './schema.repository';
 import { StaticJsonSchemaRepository } from './static-json-schema.repository';
-import { ChecklistQuestionType, ChecklistRolePair, ChecklistScaleLevel } from '../models/enums';
+import {
+  ChecklistQuestionType,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
+} from '../models/enums';
 
 const ASSET_URL = 'assets/schemas/checklist-v1.json';
 
 const VALID_SCHEMA: ChecklistSchema = buildSchema({
   scales: [
     {
-      id: ChecklistScaleLevel.HardLimit,
+      id: ChecklistScaleLevelType.HardLimit,
       order: 1,
       color: '#d32f2f',
       contrastColor: '#ffffff',
@@ -25,7 +29,7 @@ const VALID_SCHEMA: ChecklistSchema = buildSchema({
       id: 'safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: ChecklistRolePair.General,
+      rolePairId: ChecklistRolePairType.General,
       items: [{ id: 'safeword', type: ChecklistQuestionType.RestrictedText, maxLength: 200 }],
     }),
   ],

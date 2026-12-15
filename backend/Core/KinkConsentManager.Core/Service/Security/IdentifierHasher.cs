@@ -16,10 +16,10 @@ public sealed class IdentifierHasher : IIdentifierHasher
     }
 
     /// <inheritdoc />
-    public int CurrentVersion => _keys.GetCurrentVersion(KeyKind.Pepper);
+    public int CurrentVersion => _keys.GetCurrentVersion(KeyKindType.Pepper);
 
     /// <inheritdoc />
-    public IReadOnlyList<int> AvailableVersions => _keys.GetAvailableVersions(KeyKind.Pepper);
+    public IReadOnlyList<int> AvailableVersions => _keys.GetAvailableVersions(KeyKindType.Pepper);
 
     /// <inheritdoc />
     public string Compute(string purpose, string canonicalInput, int? pepperVersion = null)

@@ -10,14 +10,14 @@ import { ChecklistStepRailComponent } from './checklist-step-rail.component';
 import { DEFAULT_CHECKLIST_STEPPER_LABELS } from './checklist-stepper.component';
 import {
   ChecklistQuestionType,
-  ChecklistReviewStatus,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistReviewStatusType,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
   {
-    id: ChecklistScaleLevel.Enjoy,
+    id: ChecklistScaleLevelType.Enjoy,
     order: 1,
     color: '#388E3C',
     contrastColor: '#FFFFFF',
@@ -30,7 +30,7 @@ const MOCK_GROUPS: readonly GroupDefinition[] = [
     id: 'grp_safety',
     order: 1,
     defaultDualRole: false,
-    rolePairId: ChecklistRolePair.General,
+    rolePairId: ChecklistRolePairType.General,
     items: [
       { id: 'item_safeword', type: ChecklistQuestionType.SingleChoice, options: ['opt_traffic'] },
     ],
@@ -39,7 +39,7 @@ const MOCK_GROUPS: readonly GroupDefinition[] = [
     id: 'grp_bondage',
     order: 2,
     defaultDualRole: true,
-    rolePairId: ChecklistRolePair.GivingReceiving,
+    rolePairId: ChecklistRolePairType.GivingReceiving,
     items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
   }),
 ];
@@ -105,7 +105,7 @@ describe('ChecklistStepRailComponent', () => {
     await setInputs({
       item_safeword: {
         selectedOption: 'opt_traffic',
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       },
     });
 

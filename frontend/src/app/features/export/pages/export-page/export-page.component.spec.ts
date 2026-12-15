@@ -29,22 +29,22 @@ import { ExportPageComponent } from './export-page.component';
 import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
     {
-      id: ChecklistScaleLevel.HardLimit,
+      id: ChecklistScaleLevelType.HardLimit,
       order: 1,
       color: '#D32F2F',
       contrastColor: '#FFFFFF',
       icon: 'pi pi-ban',
     },
     {
-      id: ChecklistScaleLevel.Enjoy,
+      id: ChecklistScaleLevelType.Enjoy,
       order: 2,
       color: '#388E3C',
       contrastColor: '#FFFFFF',
@@ -56,7 +56,7 @@ const MOCK_SCHEMA: ChecklistSchema = {
       id: 'grp_safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: ChecklistRolePair.General,
+      rolePairId: ChecklistRolePairType.General,
       items: [
         { id: 'item_safeword', type: ChecklistQuestionType.SingleChoice, options: ['opt_traffic'] },
       ],
@@ -65,7 +65,7 @@ const MOCK_SCHEMA: ChecklistSchema = {
       id: 'grp_bondage',
       order: 2,
       defaultDualRole: true,
-      rolePairId: ChecklistRolePair.GivingReceiving,
+      rolePairId: ChecklistRolePairType.GivingReceiving,
       items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix }],
     }),
   ],
@@ -378,7 +378,7 @@ describe('ExportPageComponent', () => {
 
   it('should export PDF, JSON draft, CSV, and XLSX with success snackbars respecting selected layout', async () => {
     const successSpy = jest.spyOn(feedbackHost, 'success');
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await createPage();
 
     const hostEl = fixture.nativeElement as HTMLElement;
@@ -444,8 +444,8 @@ describe('ExportPageComponent', () => {
       answers: {
         item_safeword: { selectedOption: 'opt_traffic' },
         item_rope: {
-          primaryScale: ChecklistScaleLevel.Enjoy,
-          secondaryScale: ChecklistScaleLevel.HardLimit,
+          primaryScale: ChecklistScaleLevelType.Enjoy,
+          secondaryScale: ChecklistScaleLevelType.HardLimit,
         },
       },
     });
@@ -462,8 +462,8 @@ describe('ExportPageComponent', () => {
 
     expect(checklistState.answers()['item_safeword']).toEqual({ selectedOption: 'opt_traffic' });
     expect(checklistState.answers()['item_rope']).toEqual({
-      primaryScale: ChecklistScaleLevel.Enjoy,
-      secondaryScale: ChecklistScaleLevel.HardLimit,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+      secondaryScale: ChecklistScaleLevelType.HardLimit,
     });
     expect(successSpy).toHaveBeenCalledWith(
       expect.stringContaining('Rascunho JSON importado e restaurado com sucesso.'),
@@ -472,7 +472,7 @@ describe('ExportPageComponent', () => {
   });
 
   it('should show specific error snackbars for invalid JSON syntax vs incompatible schema version on import', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     const errorSpy = jest.spyOn(feedbackHost, 'error');
     await createPage();
 
@@ -518,12 +518,12 @@ describe('ExportPageComponent', () => {
     );
     // Existing answers preserved on invalid import
     expect(checklistState.answers()['item_rope']).toEqual({
-      primaryScale: ChecklistScaleLevel.Enjoy,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
     });
   });
 
   it('should switch preview and PNG capture container between modern and classic layouts', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await createPage();
 
     const hostEl = fixture.nativeElement as HTMLElement;
@@ -558,7 +558,7 @@ describe('ExportPageComponent', () => {
   });
 
   it('should trigger window.print with layout-tagged document title and restore original title afterwards', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await createPage();
 
     const originalTitle = document.title;
@@ -588,8 +588,8 @@ describe('ExportPageComponent', () => {
   it('should allow exporting JSON draft before choosing a visual layout, round-trip into import, and trigger autosave', async () => {
     checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
     checklistState.setItemAnswer('item_rope', {
-      primaryScale: ChecklistScaleLevel.Enjoy,
-      secondaryScale: ChecklistScaleLevel.HardLimit,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+      secondaryScale: ChecklistScaleLevelType.HardLimit,
     });
     const autosave = TestBed.inject(ChecklistAutosaveService);
     const saveNowSpy = jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
@@ -637,8 +637,8 @@ describe('ExportPageComponent', () => {
     expect(checklistState.answers()).toEqual({
       item_safeword: { selectedOption: 'opt_traffic' },
       item_rope: {
-        primaryScale: ChecklistScaleLevel.Enjoy,
-        secondaryScale: ChecklistScaleLevel.HardLimit,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.HardLimit,
       },
     });
     expect(saveNowSpy).toHaveBeenCalledTimes(1);

@@ -10,10 +10,8 @@ namespace KinkConsentManager.Core.Service.Cqrs.Checklists.Queries;
 /// Consulta CQRS para obtenção do checklist salvo on-line do usuário autenticado.
 /// </summary>
 /// <param name="UserKinkId">Identificador do usuário autenticado.</param>
-/// <param name="AnswersFormat">Formato de <c>answersJson</c> pedido na resposta (cabeçalho <c>X-KCM-Answers-Format</c>).</param>
 public sealed record GetCurrentUserKinkChecklistQuery(
-    long UserKinkId,
-    ChecklistAnswersFormat AnswersFormat = ChecklistAnswersFormat.Legacy)
+    long UserKinkId)
     : IQuery<UserKinkChecklistDto>;
 
 /// <summary>
@@ -39,6 +37,6 @@ public sealed class GetCurrentUserKinkChecklistQueryHandler
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
-        return _checklistService.GetCurrentAsync(query.UserKinkId, cancellationToken, query.AnswersFormat);
+        return _checklistService.GetCurrentAsync(query.UserKinkId, cancellationToken);
     }
 }

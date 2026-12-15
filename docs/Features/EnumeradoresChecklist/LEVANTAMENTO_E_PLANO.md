@@ -1,11 +1,13 @@
 # Levantamento e Plano — Enumeradores no JSON do checklist (catálogo, respostas e rascunho)
 
+> **Histórico:** este registro descreve o cabeçalho `X-KCM-Answers-Format`, removido em 14/12/2026 (a API responde sempre em v3, identificada pelo conteúdo). Veja `docs/Features/EnumeradoresChecklist/PLANO_SIMPLIFICACAO_FORMATO.md`.
+
 **Projeto:** KinkConsentManager · **Tema:** trocar strings enumeráveis (`type`, `origin`, `rolePairId`, `participantRoles`, `value` das escalas, `reviewStatus`) por enumeradores numéricos no JSON novo, mantendo leitura de tudo que já foi salvo ou exportado.
 **Data:** 14/12/2026 · **Escopo:** catálogo, respostas persistidas, rascunho exportado e defaults do perfil.
 
 > **Nota de verificação (14/12/2026):** os valores listados neste documento foram confirmados por grep em 14/12/2026 no catálogo `frontend/src/assets/schemas/checklist-v1.json`, no modelo `frontend/src/app/core/models/checklist-schema.model.ts`, na lista de papéis `backend/Core/KinkConsentManager.Core/Domain/Catalogs/UserProfileCatalogs.cs` e nas chaves i18n e estilos de `frontend/src/assets/i18n` e `frontend/src/styles`. A seção 2 registra o resultado.
 
-**Documentos irmãos:** `LEVANTAMENTO_E_PLANO.md` (este) e `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`.
+**Documentos irmãos:** `LEVANTAMENTO_E_PLANO.md` (este) e `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`, [PLANO_SIMPLIFICACAO_FORMATO.md](PLANO_SIMPLIFICACAO_FORMATO.md).
 **Documentos do projeto a atualizar ao concluir:** `docs/ARCHITECTURE.md`, `docs/CHANGELOG.md`, `docs/CHECK.txt`, `docs/PROJECT_GUIDELINES.md`, `docs/README-TECNICO.md`, `docs/README.md`.
 **Relacionados:** `docs/Features/ChecklistDinamicoPreparacao/` (UIDs, formato v2, PersistOnRead, backfill); `docs/Features/Feito/ProtecaoDadosPerfilChecklistLogin/` (envelope KCM1).
 
@@ -33,7 +35,7 @@ Resultado dos greps de 14/12/2026:
 | `rolePairId` no catálogo | `general` (3), `giving_receiving` (5), `dominant_submissive` (1), `self_partner` (1). O union `RolePairId` do TS tem os mesmos quatro |
 | `participantRoles` no catálogo | 11 papéis no total, lista de 11 em `UserProfileCatalogs.cs` (`top`, `bottom`, `switch`, `dominant`, `submissive`, `sadist`, `masochist`, `fetishist`, `rigger`, `bunny`, `other`). Não existem `giver` nem `receiver` |
 | `schemaVersion` | `"2.0"` |
-| Escalas (`scales`) | objetos com `id`, `value` (string hoje, iguais entre si), `order`, `color`, `contrastColor` e `icon`. Modo híbrido (decisão do usuário): `id` e `value` viram número do `ChecklistScaleLevel`; `order`, `color`, `contrastColor` e `icon` não mudam |
+| Escalas (`scales`) | objetos com `id`, `value` (string hoje, iguais entre si), `order`, `color`, `contrastColor` e `icon`. Modo híbrido (decisão do usuário): `id` e `value` viram número do `ChecklistScaleLevelType`; `order`, `color`, `contrastColor` e `icon` não mudam |
 
 Resultado de i18n (`frontend/src/assets/i18n`):
 
@@ -73,7 +75,7 @@ Inventário:
 Regra de numeração: os valores começam em 0 e seguem a ordem atual. Valores são congelados: nunca reordenar, reutilizar ou renumerar. Valor novo entra só no final. O número da escala segue a ordem atual por conveniência, não é critério de ordenação. Cada enum tem um mapa único string↔número (ToWire/TryParse) em cada lado e teste de paridade BE/FE.
 
 Valor não mapeado (fora do mapa ou tipo JSON inesperado):
-- Não existe valor `Unknown`. O tipo fica nullable (`ChecklistScaleLevel?` em C#, `ChecklistScaleLevel | null` em TS) ou o parser usa `TryParse`, que retorna falso.
+- Não existe valor `Unknown`. O tipo fica nullable (`ChecklistScaleLevelType?` em C#, `ChecklistScaleLevelType | null` em TS) ou o parser usa `TryParse`, que retorna falso.
 - Na leitura de arquivo, banco ou rascunho: o campo não mapeado é ignorado e o valor bruto é preservado em regravação. Nunca sobrescrever com null ou 0.
 - Na entrada (Upsert e import): é rejeitado com a chave de erro existente.
 - No catálogo: `type` não mapeado faz a carga falhar com erro explícito.
@@ -90,37 +92,37 @@ Tabela de enums (valores de 0 em diante):
 | ChecklistQuestionType | MultipleChoice | 1 | `multiple_choice` |
 | ChecklistQuestionType | RestrictedText | 2 | `restricted_text` |
 | ChecklistQuestionType | ScaleMatrix | 3 | `scale_matrix` |
-| ChecklistItemOrigin | Base | 0 | `base` |
-| ChecklistItemOrigin | Custom | 1 | `custom` (reservado; sem uso em produção) |
-| ChecklistRolePair | General | 0 | `general` |
-| ChecklistRolePair | GivingReceiving | 1 | `giving_receiving` |
-| ChecklistRolePair | DominantSubmissive | 2 | `dominant_submissive` |
-| ChecklistRolePair | SelfPartner | 3 | `self_partner` |
-| ChecklistParticipantRole | Top | 0 | `top` |
-| ChecklistParticipantRole | Bottom | 1 | `bottom` |
-| ChecklistParticipantRole | Switch | 2 | `switch` |
-| ChecklistParticipantRole | Dominant | 3 | `dominant` |
-| ChecklistParticipantRole | Submissive | 4 | `submissive` |
-| ChecklistParticipantRole | Sadist | 5 | `sadist` |
-| ChecklistParticipantRole | Masochist | 6 | `masochist` |
-| ChecklistParticipantRole | Fetishist | 7 | `fetishist` |
-| ChecklistParticipantRole | Rigger | 8 | `rigger` |
-| ChecklistParticipantRole | Bunny | 9 | `bunny` |
-| ChecklistParticipantRole | Other | 10 | `other` |
-| ChecklistScaleLevel | NotApplicable | 0 | `not_applicable` |
-| ChecklistScaleLevel | HardLimit | 1 | `hard_limit` |
-| ChecklistScaleLevel | SoftLimit | 2 | `soft_limit` |
-| ChecklistScaleLevel | Curious | 3 | `curious` |
-| ChecklistScaleLevel | Enjoy | 4 | `enjoy` |
-| ChecklistScaleLevel | Favorite | 5 | `favorite` |
-| ChecklistReviewStatus | Prefilled | 0 | `prefilled` |
-| ChecklistReviewStatus | Reviewed | 1 | `reviewed` |
+| ChecklistItemOriginType | Base | 0 | `base` |
+| ChecklistItemOriginType | Custom | 1 | `custom` (reservado; sem uso em produção) |
+| ChecklistRolePairType | General | 0 | `general` |
+| ChecklistRolePairType | GivingReceiving | 1 | `giving_receiving` |
+| ChecklistRolePairType | DominantSubmissive | 2 | `dominant_submissive` |
+| ChecklistRolePairType | SelfPartner | 3 | `self_partner` |
+| ChecklistParticipantRoleType | Top | 0 | `top` |
+| ChecklistParticipantRoleType | Bottom | 1 | `bottom` |
+| ChecklistParticipantRoleType | Switch | 2 | `switch` |
+| ChecklistParticipantRoleType | Dominant | 3 | `dominant` |
+| ChecklistParticipantRoleType | Submissive | 4 | `submissive` |
+| ChecklistParticipantRoleType | Sadist | 5 | `sadist` |
+| ChecklistParticipantRoleType | Masochist | 6 | `masochist` |
+| ChecklistParticipantRoleType | Fetishist | 7 | `fetishist` |
+| ChecklistParticipantRoleType | Rigger | 8 | `rigger` |
+| ChecklistParticipantRoleType | Bunny | 9 | `bunny` |
+| ChecklistParticipantRoleType | Other | 10 | `other` |
+| ChecklistScaleLevelType | NotApplicable | 0 | `not_applicable` |
+| ChecklistScaleLevelType | HardLimit | 1 | `hard_limit` |
+| ChecklistScaleLevelType | SoftLimit | 2 | `soft_limit` |
+| ChecklistScaleLevelType | Curious | 3 | `curious` |
+| ChecklistScaleLevelType | Enjoy | 4 | `enjoy` |
+| ChecklistScaleLevelType | Favorite | 5 | `favorite` |
+| ChecklistReviewStatusType | Prefilled | 0 | `prefilled` |
+| ChecklistReviewStatusType | Reviewed | 1 | `reviewed` |
 
 Observações:
 - `reviewStatus` ausente continua `null` (ausência, não valor de enum).
-- `participantRoles` é lista de `ChecklistParticipantRole`.
-- `ChecklistItemOrigin.Custom` fica reservado. Não é gravado nem aceito como entrada até a decisão do editor futuro (CD-F03).
-- `ChecklistScaleLevel` cobre `id` e `value` das escalas do catálogo (modo híbrido) e `primaryScale`/`secondaryScale` das respostas. Os valores numéricos são os mesmos nos dois campos.
+- `participantRoles` é lista de `ChecklistParticipantRoleType`.
+- `ChecklistItemOriginType.Custom` fica reservado. Não é gravado nem aceito como entrada até a decisão do editor futuro (CD-F03).
+- `ChecklistScaleLevelType` cobre `id` e `value` das escalas do catálogo (modo híbrido) e `primaryScale`/`secondaryScale` das respostas. Os valores numéricos são os mesmos nos dois campos.
 
 ## 4. Formatos e versões
 | Artefato | Hoje | Novo | Leitor |
@@ -155,7 +157,7 @@ Import de JSON antigo: draft-import.processor.ts aceita formatVersion 1, 2 e 3 e
 
 Banco: sem migração de schema (conteúdo em coluna protegida). PersistOnRead regrava v1/v2 como v3 sob as mesmas condições de hoje e não regrava se houver valor não mapeado (o bruto é preservado). Backfill com alvo v3, idempotente, rodado por decisão (D-06); o leitor tolerante garante funcionamento enquanto isso.
 
-Header X-KCM-Answers-Format: ausente/inválido = v1 (ToLegacyView); 2 = v2 em strings (nova view que converte números para strings legadas); 3 = v3 numérico. ChecklistAnswersFormat ganha um terceiro membro; ChecklistAnswersFormatHeader aceita 2 e 3; o FE novo envia 3.
+Header X-KCM-Answers-Format: ausente/inválido = v1 (ToLegacyView); 2 = v2 em strings (nova view que converte números para strings legadas); 3 = v3 numérico. ChecklistAnswersFormatType ganha um terceiro membro; ChecklistAnswersFormatHeader aceita 2 e 3; o FE novo envia 3.
 
 Link público: ToPublicView não negocia por header; recomendação manter strings atuais (D-02).
 
@@ -181,7 +183,7 @@ Clientes antigos (PWA em cache): continuam enviando v2 e header 2; a API aceita 
 |---|---|---|---|
 | D-01 | Campos incluídos | (A) só catálogo; (B) catálogo + respostas + rascunho + defaults; (C) B sem escalas | Recomendação (B), pendente de confirmação |
 | D-02 | O que a API devolve | (A) sempre número; (B) por header (3 número, 2 string, v1 legado) e link público em string; (C) sempre string | Recomendação (B), pendente de confirmação |
-| D-03 | Escalas entram | (A) sim, mesmo bloco; (B) sim, bloco separado depois; (C) não | **Decidida pelo usuário (versão atual, substitui a anterior):** escalas entram em modo híbrido. `id` e `value` das escalas passam a ser o número do `ChecklistScaleLevel`; `order`, `color`, `contrastColor` e `icon` ficam como hoje. Leitor aceita `id`/`value` em string (2.0) ou número (3.0) |
+| D-03 | Escalas entram | (A) sim, mesmo bloco; (B) sim, bloco separado depois; (C) não | **Decidida pelo usuário (versão atual, substitui a anterior):** escalas entram em modo híbrido. `id` e `value` das escalas passam a ser o número do `ChecklistScaleLevelType`; `order`, `color`, `contrastColor` e `icon` ficam como hoje. Leitor aceita `id`/`value` em string (2.0) ou número (3.0) |
 | D-04 | Catálogo estático | (A) vira numérico 3.0; (B) só o persistido | Recomendação (A), pendente de confirmação |
 | D-05 | Suporte a v1/v2 | (A) indefinido; (B) com prazo de corte | **Decidida pelo usuário:** (A), leitura de v1, v2 e v3 indefinidamente |
 | D-06 | Backfill | (A) só PersistOnRead; (B) job em lote depois; (C) job imediato | Recomendação (B), pendente de confirmação |
@@ -192,7 +194,7 @@ Clientes antigos (PWA em cache): continuam enviando v2 e header 2; a API aceita 
 Backend:
 - B1: enums e mapas em Core/Domain/Enums (pronto: NUnit ida, volta e valor não mapeado; teste com valor 0).
 - B2: ChecklistAnswersDocument e ChecklistAnswerEntry (leitor tolerante, escritor v3; pronto: fixtures v1/v2/v3, round-trip v3).
-- B3: ChecklistAnswersFormat, ChecklistAnswersFormatHeader, ToLegacyView, nova view v2, ToPublicView, UserKinkChecklistService (pronto: controller e integração com header ausente, 2 e 3; link público estável).
+- B3: ChecklistAnswersFormatType, ChecklistAnswersFormatHeader, ToLegacyView, nova view v2, ToPublicView, UserKinkChecklistService (pronto: controller e integração com header ausente, 2 e 3; link público estável).
 - B4: UpsertUserKinkChecklistRequestValidator, ChecklistCompletionValidator, ProfileChecklistDefaultsRules, ChecklistProfilePrefillService, StartNewUserKinkChecklistCommand (pronto: testes verdes, entrada v2 e v3).
 - B5: ChecklistCatalogParser, ChecklistSchemaCatalog, catálogo 3.0 BE, `id` e `value` numéricos das escalas no modo híbrido, leitor aceita string (2.0) e número (3.0) (pronto: golden e paridade).
 - B6: PersistOnRead e backfill alvo v3 (pronto: idempotência e não regravar com valor não mapeado).

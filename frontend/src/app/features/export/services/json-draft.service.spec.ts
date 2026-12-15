@@ -1,4 +1,4 @@
-import { ChecklistScaleLevel } from '../../../core/models/enums';
+import { ChecklistScaleLevelType } from '../../../core/models/enums';
 import { TestBed } from '@angular/core/testing';
 import { ChecklistDraft } from '../../../core/models';
 import { FileDownloadService } from './file-download.service';
@@ -31,8 +31,8 @@ describe('JsonDraftService', () => {
       language: 'en-US',
       answers: {
         item_rope: {
-          primaryScale: ChecklistScaleLevel.Enjoy,
-          secondaryScale: ChecklistScaleLevel.Favorite,
+          primaryScale: ChecklistScaleLevelType.Enjoy,
+          secondaryScale: ChecklistScaleLevelType.Favorite,
         },
       },
     };
@@ -96,7 +96,7 @@ describe('JsonDraftService', () => {
       exportedAt: '2026-11-22T18:10:00.000Z',
       language: 'en-US',
       answers: {
-        item_rope: { primaryScale: ChecklistScaleLevel.Curious },
+        item_rope: { primaryScale: ChecklistScaleLevelType.Curious },
       },
     });
   });
@@ -153,8 +153,8 @@ describe('JsonDraftService', () => {
       language: 'pt-BR',
       answers: {
         item_bondage: {
-          primaryScale: ChecklistScaleLevel.NotApplicable,
-          secondaryScale: ChecklistScaleLevel.Favorite,
+          primaryScale: ChecklistScaleLevelType.NotApplicable,
+          secondaryScale: ChecklistScaleLevelType.Favorite,
         },
         item_safeword: { selectedOption: '__other__', otherText: 'Two taps' },
         item_aftercare: { selectedOptions: ['opt_water', '__other__'], otherText: 'Tea' },

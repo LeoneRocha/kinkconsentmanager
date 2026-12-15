@@ -22,7 +22,7 @@ public sealed record ChecklistSchemaOptionDefinition(
 /// <param name="LegacyId">ID legado do grupo, mantido por compatibilidade.</param>
 /// <param name="LanguageStringKey">Chave do i18n do grupo.</param>
 /// <param name="Order">Posição do grupo no catálogo (base 1).</param>
-/// <param name="Origin">Origem do grupo (<see cref="ChecklistItemOrigin.Base"/> hoje; <see cref="ChecklistItemOrigin.Custom"/> reservado).</param>
+/// <param name="Origin">Origem do grupo (<see cref="ChecklistItemOriginType.Base"/> hoje; <see cref="ChecklistItemOriginType.Custom"/> reservado).</param>
 /// <param name="RolePairId">Par de papéis do grupo, quando declarado.</param>
 /// <param name="ParticipantRoles">Papéis de participante do grupo (vazio quando não declarados).</param>
 public sealed record ChecklistSchemaGroupDefinition(
@@ -30,9 +30,9 @@ public sealed record ChecklistSchemaGroupDefinition(
     string LegacyId,
     string LanguageStringKey,
     int Order,
-    ChecklistItemOrigin Origin,
-    ChecklistRolePair? RolePairId = null,
-    IReadOnlyList<ChecklistParticipantRole>? ParticipantRoles = null);
+    ChecklistItemOriginType Origin,
+    ChecklistRolePairType? RolePairId = null,
+    IReadOnlyList<ChecklistParticipantRoleType>? ParticipantRoles = null);
 
 /// <summary>Definição estrutural de um item (pergunta) do catálogo do checklist.</summary>
 /// <param name="QuestionUid">UID estável da pergunta (<c>question_&lt;guid&gt;</c>).</param>
@@ -41,7 +41,7 @@ public sealed record ChecklistSchemaGroupDefinition(
 /// <param name="LanguageStringKey">Chave do i18n da pergunta.</param>
 /// <param name="Type">Tipo da questão (<see cref="ChecklistQuestionType"/>).</param>
 /// <param name="Order">Posição da pergunta dentro do grupo (base 1).</param>
-/// <param name="Origin">Origem da pergunta (<see cref="ChecklistItemOrigin.Base"/> hoje; <see cref="ChecklistItemOrigin.Custom"/> reservado).</param>
+/// <param name="Origin">Origem da pergunta (<see cref="ChecklistItemOriginType.Base"/> hoje; <see cref="ChecklistItemOriginType.Custom"/> reservado).</param>
 /// <param name="ProfileEligible">Indica se a pergunta pode ter resposta padrão no perfil.</param>
 /// <param name="Options">Opções da pergunta, ordenadas (vazio quando o tipo não usa opções).</param>
 /// <param name="AllowOtherOption">Indica se a pergunta aceita a opção "outro" (<c>__other__</c>).</param>
@@ -55,13 +55,13 @@ public sealed record ChecklistSchemaItemDefinition(
     string LanguageStringKey,
     ChecklistQuestionType Type,
     int Order,
-    ChecklistItemOrigin Origin,
+    ChecklistItemOriginType Origin,
     bool ProfileEligible,
     IReadOnlyList<ChecklistSchemaOptionDefinition> Options,
     bool AllowOtherOption = false,
     int? MaxLength = null,
-    ChecklistRolePair? RolePairId = null,
-    IReadOnlyList<ChecklistParticipantRole>? ParticipantRoles = null)
+    ChecklistRolePairType? RolePairId = null,
+    IReadOnlyList<ChecklistParticipantRoleType>? ParticipantRoles = null)
 {
     /// <summary>Alias de <see cref="LegacyId"/>: identificador legado usado como chave nas respostas v1.</summary>
     public string Id => LegacyId;
@@ -74,7 +74,7 @@ public sealed record ChecklistSchemaItemDefinition(
 /// <param name="Items">Itens ordenados por (ordem do grupo, ordem do item).</param>
 public sealed record ChecklistSchemaDefinition(
     string SchemaVersion,
-    IReadOnlySet<ChecklistScaleLevel> ValidScales,
+    IReadOnlySet<ChecklistScaleLevelType> ValidScales,
     IReadOnlyList<ChecklistSchemaGroupDefinition> Groups,
     IReadOnlyList<ChecklistSchemaItemDefinition> Items);
 

@@ -151,7 +151,7 @@ public sealed partial class AuthenticationService : IAuthenticationService
                     Accepted = true,
                     AcceptedAtUtc = utcNow,
                     AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp),
-                    Source = TermsAcceptanceSource.EmailRegistration,
+                    Source = TermsAcceptanceSourceType.EmailRegistration,
                     LoginSnapshot = user.Login
                 };
             }

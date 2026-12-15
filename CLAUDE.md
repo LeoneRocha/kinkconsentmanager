@@ -70,7 +70,9 @@ Rode só os comandos do escopo alterado quando a mudança for localizada, e a su
 ## Subagentes
 
 - `arquiteto`: lê a documentação e o código, mapeia impacto e entrega o plano. Não altera arquivos.
-- `implementador`: implementa o plano aprovado seguindo a documentação e valida build e testes.
+- `implementador`: implementa o plano aprovado seguindo a documentação e valida build e testes do escopo afetado.
+- `auxiliar`: executa a validação oficial (build, testes e teste de subida) uma vez por entrega e reporta; não corrige.
 - `revisor`: lê a documentação, inspeciona `git diff` e `git status` e aponta desvios. Não altera arquivos.
+- `qa`: sobe a aplicação e executa testes de integração/E2E, reportando APROVADO ou REPROVADO. Não altera arquivos.
 
-Fluxo: o arquiteto mapeia a mudança, a implementação começa depois da aprovação, e o revisor confere o diff local antes do commit manual.
+Fluxo: arquiteto → implementador → auxiliar (validação) → qa (quando aplicável) → revisor → commit manual.

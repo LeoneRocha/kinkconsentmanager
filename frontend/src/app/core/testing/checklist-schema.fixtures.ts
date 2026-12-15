@@ -4,7 +4,11 @@ import {
   GroupDefinition,
   ItemDefinition,
 } from '../models/checklist-schema.model';
-import { ChecklistItemOrigin, ChecklistQuestionType, ChecklistRolePair } from '../models/enums';
+import {
+  ChecklistItemOriginType,
+  ChecklistQuestionType,
+  ChecklistRolePairType,
+} from '../models/enums';
 
 /** Tipos de entidade com UID. Os builders deste arquivo (somente specs) geram UIDs válidos e determinísticos a partir do `id`. */
 type UidKind = 'group' | 'question' | 'option';
@@ -80,7 +84,7 @@ export function buildItem(partial: ItemFixture): ItemDefinition {
     groupUid: fixtureUid('group', rest.groupId ?? 'group_of_' + rest.id),
     languageStringKey: rest.id,
     order: 1,
-    origin: ChecklistItemOrigin.Base,
+    origin: ChecklistItemOriginType.Base,
     profileEligible: false,
     type: ChecklistQuestionType.ScaleMatrix,
     ...rest,
@@ -97,10 +101,10 @@ export function buildGroup(partial: GroupFixture): GroupDefinition {
   return {
     groupUid,
     languageStringKey: partial.id,
-    origin: ChecklistItemOrigin.Base,
+    origin: ChecklistItemOriginType.Base,
     order: 1,
     defaultDualRole: false,
-    rolePairId: ChecklistRolePair.General,
+    rolePairId: ChecklistRolePairType.General,
     ...partial,
     items,
   };

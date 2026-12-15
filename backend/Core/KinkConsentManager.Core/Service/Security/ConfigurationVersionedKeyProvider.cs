@@ -27,7 +27,7 @@ public sealed class ConfigurationVersionedKeyProvider : IVersionedKeyProvider
     }
 
     /// <inheritdoc />
-    public int GetCurrentVersion(KeyKind kind)
+    public int GetCurrentVersion(KeyKindType kind)
     {
         var ring = GetRing(kind);
         if (ring.CurrentVersion <= 0)
@@ -39,7 +39,7 @@ public sealed class ConfigurationVersionedKeyProvider : IVersionedKeyProvider
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<int> GetAvailableVersions(KeyKind kind) =>
+    public IReadOnlyList<int> GetAvailableVersions(KeyKindType kind) =>
         GetRing(kind).Keys.Keys
             .Select(k => int.TryParse(k, NumberStyles.None, CultureInfo.InvariantCulture, out var v) ? v : 0)
             .Where(v => v > 0)
@@ -51,7 +51,7 @@ public sealed class ConfigurationVersionedKeyProvider : IVersionedKeyProvider
     public byte[] DerivePepperKey(int version, string purpose)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(purpose);
-        var secret = GetKeyMaterial(KeyKind.Pepper, version);
+        var secret = GetKeyMaterial(KeyKindType.Pepper, version);
         return HKDF.DeriveKey(HashAlgorithmName.SHA256, secret, 32, salt: null, info: Encoding.UTF8.GetBytes(purpose));
     }
 
@@ -63,7 +63,7 @@ public sealed class ConfigurationVersionedKeyProvider : IVersionedKeyProvider
             throw new ArgumentException("DEK must have 32 bytes.", nameof(dek));
         }
 
-        kekVersion = GetCurrentVersion(KeyKind.Kek);
+        kekVersion = GetCurrentVersion(KeyKindType.Kek);
         var key = DeriveKek(kekVersion);
         var nonce = RandomNumberGenerator.GetBytes(NonceLength);
         var wrapped = new byte[IVersionedKeyProvider.WrappedDekLength];
@@ -106,7 +106,7 @@ public sealed class ConfigurationVersionedKeyProvider : IVersionedKeyProvider
     /// <inheritdoc />
     public void ValidateConfiguration()
     {
-        foreach (var kind in new[] { KeyKind.Pepper, KeyKind.Kek })
+        foreach (var kind in new[] { KeyKindType.Pepper, KeyKindType.Kek })
         {
             var current = GetCurrentVersion(kind);
             var versions = GetAvailableVersions(kind);
@@ -125,12 +125,12 @@ public sealed class ConfigurationVersionedKeyProvider : IVersionedKeyProvider
 
     private byte[] DeriveKek(int version)
     {
-        var secret = GetKeyMaterial(KeyKind.Kek, version);
+        var secret = GetKeyMaterial(KeyKindType.Kek, version);
         return HKDF.DeriveKey(
             HashAlgorithmName.SHA256, secret, 32, salt: null, info: Encoding.UTF8.GetBytes(KeyPurposes.KekWrap));
     }
 
-    private byte[] GetKeyMaterial(KeyKind kind, int version)
+    private byte[] GetKeyMaterial(KeyKindType kind, int version)
     {
         var ring = GetRing(kind);
         if (!ring.Keys.TryGetValue(version.ToString(CultureInfo.InvariantCulture), out var base64)
@@ -158,10 +158,10 @@ public sealed class ConfigurationVersionedKeyProvider : IVersionedKeyProvider
         return bytes;
     }
 
-    private KcmKeyRingOptions GetRing(KeyKind kind) => kind switch
+    private KcmKeyRingOptions GetRing(KeyKindType kind) => kind switch
     {
-        KeyKind.Pepper => _options.Pepper,
-        KeyKind.Kek => _options.Kek,
+        KeyKindType.Pepper => _options.Pepper,
+        KeyKindType.Kek => _options.Kek,
         _ => throw new ArgumentOutOfRangeException(nameof(kind)),
     };
 }

@@ -1,4 +1,3 @@
-using KinkConsentManager.API.Controllers.Support;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Service.Cqrs.Checklists.Queries;
@@ -49,7 +48,7 @@ public sealed class SharedChecklistsController : BaseApiController
         CancellationToken cancellationToken = default)
     {
         var response = await _dispatcher.QueryAsync(
-            new GetSharedChecklistByTokenQuery(token, ChecklistAnswersFormatHeader.Parse(Request, allowNumeric: false)),
+            new GetSharedChecklistByTokenQuery(token),
             cancellationToken);
 
         return StatusCode(response.StatusCode, response);

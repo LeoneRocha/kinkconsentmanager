@@ -1,9 +1,9 @@
-import { ChecklistItemOrigin } from './checklist-item-origin';
-import { ChecklistParticipantRole } from './checklist-participant-role';
+import { ChecklistItemOriginType } from './checklist-item-origin-type';
+import { ChecklistParticipantRoleType } from './checklist-participant-role-type';
 import { ChecklistQuestionType } from './checklist-question-type';
-import { ChecklistReviewStatus } from './checklist-review-status';
-import { ChecklistRolePair } from './checklist-role-pair';
-import { ChecklistScaleLevel } from './checklist-scale-level';
+import { ChecklistReviewStatusType } from './checklist-review-status-type';
+import { ChecklistRolePairType } from './checklist-role-pair-type';
+import { ChecklistScaleLevelType } from './checklist-scale-level-type';
 import {
   originToLegacyKey,
   parseOrigin,
@@ -43,8 +43,8 @@ const CASES: readonly EnumCase[] = [
     parse: parseOrigin,
     toLegacy: originToLegacyKey as (value: never) => string,
     members: [
-      [ChecklistItemOrigin.Base, 'base'],
-      [ChecklistItemOrigin.Custom, 'custom'],
+      [ChecklistItemOriginType.Base, 'base'],
+      [ChecklistItemOriginType.Custom, 'custom'],
     ],
   },
   {
@@ -52,10 +52,10 @@ const CASES: readonly EnumCase[] = [
     parse: parseRolePair,
     toLegacy: rolePairToLegacyKey as (value: never) => string,
     members: [
-      [ChecklistRolePair.General, 'general'],
-      [ChecklistRolePair.GivingReceiving, 'giving_receiving'],
-      [ChecklistRolePair.DominantSubmissive, 'dominant_submissive'],
-      [ChecklistRolePair.SelfPartner, 'self_partner'],
+      [ChecklistRolePairType.General, 'general'],
+      [ChecklistRolePairType.GivingReceiving, 'giving_receiving'],
+      [ChecklistRolePairType.DominantSubmissive, 'dominant_submissive'],
+      [ChecklistRolePairType.SelfPartner, 'self_partner'],
     ],
   },
   {
@@ -63,17 +63,17 @@ const CASES: readonly EnumCase[] = [
     parse: parseParticipantRole,
     toLegacy: participantRoleToLegacyKey as (value: never) => string,
     members: [
-      [ChecklistParticipantRole.Top, 'top'],
-      [ChecklistParticipantRole.Bottom, 'bottom'],
-      [ChecklistParticipantRole.Switch, 'switch'],
-      [ChecklistParticipantRole.Dominant, 'dominant'],
-      [ChecklistParticipantRole.Submissive, 'submissive'],
-      [ChecklistParticipantRole.Sadist, 'sadist'],
-      [ChecklistParticipantRole.Masochist, 'masochist'],
-      [ChecklistParticipantRole.Fetishist, 'fetishist'],
-      [ChecklistParticipantRole.Rigger, 'rigger'],
-      [ChecklistParticipantRole.Bunny, 'bunny'],
-      [ChecklistParticipantRole.Other, 'other'],
+      [ChecklistParticipantRoleType.Top, 'top'],
+      [ChecklistParticipantRoleType.Bottom, 'bottom'],
+      [ChecklistParticipantRoleType.Switch, 'switch'],
+      [ChecklistParticipantRoleType.Dominant, 'dominant'],
+      [ChecklistParticipantRoleType.Submissive, 'submissive'],
+      [ChecklistParticipantRoleType.Sadist, 'sadist'],
+      [ChecklistParticipantRoleType.Masochist, 'masochist'],
+      [ChecklistParticipantRoleType.Fetishist, 'fetishist'],
+      [ChecklistParticipantRoleType.Rigger, 'rigger'],
+      [ChecklistParticipantRoleType.Bunny, 'bunny'],
+      [ChecklistParticipantRoleType.Other, 'other'],
     ],
   },
   {
@@ -81,12 +81,12 @@ const CASES: readonly EnumCase[] = [
     parse: parseScaleLevel,
     toLegacy: scaleLevelToLegacyKey as (value: never) => string,
     members: [
-      [ChecklistScaleLevel.NotApplicable, 'not_applicable'],
-      [ChecklistScaleLevel.HardLimit, 'hard_limit'],
-      [ChecklistScaleLevel.SoftLimit, 'soft_limit'],
-      [ChecklistScaleLevel.Curious, 'curious'],
-      [ChecklistScaleLevel.Enjoy, 'enjoy'],
-      [ChecklistScaleLevel.Favorite, 'favorite'],
+      [ChecklistScaleLevelType.NotApplicable, 'not_applicable'],
+      [ChecklistScaleLevelType.HardLimit, 'hard_limit'],
+      [ChecklistScaleLevelType.SoftLimit, 'soft_limit'],
+      [ChecklistScaleLevelType.Curious, 'curious'],
+      [ChecklistScaleLevelType.Enjoy, 'enjoy'],
+      [ChecklistScaleLevelType.Favorite, 'favorite'],
     ],
   },
   {
@@ -94,8 +94,8 @@ const CASES: readonly EnumCase[] = [
     parse: parseReviewStatus,
     toLegacy: reviewStatusToLegacyKey as (value: never) => string,
     members: [
-      [ChecklistReviewStatus.Prefilled, 'prefilled'],
-      [ChecklistReviewStatus.Reviewed, 'reviewed'],
+      [ChecklistReviewStatusType.Prefilled, 'prefilled'],
+      [ChecklistReviewStatusType.Reviewed, 'reviewed'],
     ],
   },
 ];

@@ -175,7 +175,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
                         .WithMessageKey(ProfileMessageKeys.ProfileValidationFailed);
 
                 item.RuleFor(i => i.CustomText)
-                    .Must((i, text) => IsValidCustomText(i.Kind == ProfileRelationshipTypeKind.Custom, text))
+                    .Must((i, text) => IsValidCustomText(i.Kind == ProfileRelationshipTypeKindType.Custom, text))
                         .WithMessage(_ => messages.GetMessage(
                             ProfileMessageKeys.ProfileValidationFailed,
                             $"CustomText is required (1–{CustomTextMaxLength}) only when Kind is Custom."))
@@ -212,7 +212,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
                         .WithMessageKey(ProfileMessageKeys.ProfileValidationFailed);
 
                 item.RuleFor(i => i.CustomText)
-                    .Must((i, text) => IsValidCustomText(i.Kind == ProfileLocationKind.Custom, text))
+                    .Must((i, text) => IsValidCustomText(i.Kind == ProfileLocationKindType.Custom, text))
                         .WithMessage(_ => messages.GetMessage(
                             ProfileMessageKeys.ProfileValidationFailed,
                             $"CustomText is required (1–{CustomTextMaxLength}) only when Kind is Custom."))
@@ -249,7 +249,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
                         .WithMessageKey(ProfileMessageKeys.ProfileValidationFailed);
 
                 item.RuleFor(i => i.CustomText)
-                    .Must((i, text) => IsValidCustomText(i.Kind == ProfileInterestCategoryKind.Custom, text))
+                    .Must((i, text) => IsValidCustomText(i.Kind == ProfileInterestCategoryKindType.Custom, text))
                         .WithMessage(_ => messages.GetMessage(
                             ProfileMessageKeys.ProfileValidationFailed,
                             $"CustomText is required (1–{CustomTextMaxLength}) only when Kind is Custom."))
@@ -259,9 +259,9 @@ public sealed class UpsertUserKinkProfileRequestValidator
     }
 
     /// <summary>Indica se os anos de experiência são coerentes com o nível: obrigatórios no nível personalizado e proibidos nos demais.</summary>
-    private static bool IsValidExperienceYears(ProfileExperienceLevel level, int? years)
+    private static bool IsValidExperienceYears(ProfileExperienceLevelType level, int? years)
     {
-        if (level == ProfileExperienceLevel.Custom)
+        if (level == ProfileExperienceLevelType.Custom)
         {
             return years is >= 0 and <= ExperienceYearsMax;
         }
@@ -283,15 +283,15 @@ public sealed class UpsertUserKinkProfileRequestValidator
 
     /// <summary>Indica se não há tipos repetidos nem textos personalizados duplicados em relacionamentos.</summary>
     private static bool HaveUniqueKinds(IReadOnlyList<ProfileRelationshipType>? items) =>
-        HaveUniqueKinds(items, i => i.Kind, ProfileRelationshipTypeKind.Custom, i => i.CustomText);
+        HaveUniqueKinds(items, i => i.Kind, ProfileRelationshipTypeKindType.Custom, i => i.CustomText);
 
     /// <summary>Indica se não há tipos repetidos nem textos personalizados duplicados em locais.</summary>
     private static bool HaveUniqueKinds(IReadOnlyList<ProfileLocation>? items) =>
-        HaveUniqueKinds(items, i => i.Kind, ProfileLocationKind.Custom, i => i.CustomText);
+        HaveUniqueKinds(items, i => i.Kind, ProfileLocationKindType.Custom, i => i.CustomText);
 
     /// <summary>Indica se não há tipos repetidos nem textos personalizados duplicados em interesses.</summary>
     private static bool HaveUniqueKinds(IReadOnlyList<ProfileInterestCategory>? items) =>
-        HaveUniqueKinds(items, i => i.Kind, ProfileInterestCategoryKind.Custom, i => i.CustomText);
+        HaveUniqueKinds(items, i => i.Kind, ProfileInterestCategoryKindType.Custom, i => i.CustomText);
 
     /// <summary>Indica se os tipos são únicos, se os textos personalizados não se repetem (sem diferenciar maiúsculas) e se o total de itens personalizados respeita <see cref="PaidPlanMaxCustomItems"/>.</summary>
     private static bool HaveUniqueKinds<TItem, TKind>(
@@ -347,7 +347,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
             return true;
         }
 
-        var hasNotInformed = items.Any(i => i.Kind == ProfileRelationshipTypeKind.NotInformed);
+        var hasNotInformed = items.Any(i => i.Kind == ProfileRelationshipTypeKindType.NotInformed);
         return !hasNotInformed || items.Count == 1;
     }
 }

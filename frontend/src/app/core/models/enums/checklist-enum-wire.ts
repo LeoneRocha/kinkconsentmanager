@@ -1,9 +1,9 @@
-import { ChecklistItemOrigin } from './checklist-item-origin';
-import { ChecklistParticipantRole } from './checklist-participant-role';
+import { ChecklistItemOriginType } from './checklist-item-origin-type';
+import { ChecklistParticipantRoleType } from './checklist-participant-role-type';
 import { ChecklistQuestionType } from './checklist-question-type';
-import { ChecklistReviewStatus } from './checklist-review-status';
-import { ChecklistRolePair } from './checklist-role-pair';
-import { ChecklistScaleLevel } from './checklist-scale-level';
+import { ChecklistReviewStatusType } from './checklist-review-status-type';
+import { ChecklistRolePairType } from './checklist-role-pair-type';
+import { ChecklistScaleLevelType } from './checklist-scale-level-type';
 
 /**
  * Mapas e leitores de fio (wire) dos enumeradores do checklist. O fio aceita a string legada (v1/v2/catálogo 2.0)
@@ -24,44 +24,44 @@ const QUESTION_TYPE_BY_LEGACY: LegacyMap<ChecklistQuestionType> = {
   scale_matrix: ChecklistQuestionType.ScaleMatrix,
 };
 
-const ORIGIN_BY_LEGACY: LegacyMap<ChecklistItemOrigin> = {
-  base: ChecklistItemOrigin.Base,
-  custom: ChecklistItemOrigin.Custom,
+const ORIGIN_BY_LEGACY: LegacyMap<ChecklistItemOriginType> = {
+  base: ChecklistItemOriginType.Base,
+  custom: ChecklistItemOriginType.Custom,
 };
 
-const ROLE_PAIR_BY_LEGACY: LegacyMap<ChecklistRolePair> = {
-  general: ChecklistRolePair.General,
-  giving_receiving: ChecklistRolePair.GivingReceiving,
-  dominant_submissive: ChecklistRolePair.DominantSubmissive,
-  self_partner: ChecklistRolePair.SelfPartner,
+const ROLE_PAIR_BY_LEGACY: LegacyMap<ChecklistRolePairType> = {
+  general: ChecklistRolePairType.General,
+  giving_receiving: ChecklistRolePairType.GivingReceiving,
+  dominant_submissive: ChecklistRolePairType.DominantSubmissive,
+  self_partner: ChecklistRolePairType.SelfPartner,
 };
 
-const PARTICIPANT_ROLE_BY_LEGACY: LegacyMap<ChecklistParticipantRole> = {
-  top: ChecklistParticipantRole.Top,
-  bottom: ChecklistParticipantRole.Bottom,
-  switch: ChecklistParticipantRole.Switch,
-  dominant: ChecklistParticipantRole.Dominant,
-  submissive: ChecklistParticipantRole.Submissive,
-  sadist: ChecklistParticipantRole.Sadist,
-  masochist: ChecklistParticipantRole.Masochist,
-  fetishist: ChecklistParticipantRole.Fetishist,
-  rigger: ChecklistParticipantRole.Rigger,
-  bunny: ChecklistParticipantRole.Bunny,
-  other: ChecklistParticipantRole.Other,
+const PARTICIPANT_ROLE_BY_LEGACY: LegacyMap<ChecklistParticipantRoleType> = {
+  top: ChecklistParticipantRoleType.Top,
+  bottom: ChecklistParticipantRoleType.Bottom,
+  switch: ChecklistParticipantRoleType.Switch,
+  dominant: ChecklistParticipantRoleType.Dominant,
+  submissive: ChecklistParticipantRoleType.Submissive,
+  sadist: ChecklistParticipantRoleType.Sadist,
+  masochist: ChecklistParticipantRoleType.Masochist,
+  fetishist: ChecklistParticipantRoleType.Fetishist,
+  rigger: ChecklistParticipantRoleType.Rigger,
+  bunny: ChecklistParticipantRoleType.Bunny,
+  other: ChecklistParticipantRoleType.Other,
 };
 
-const SCALE_LEVEL_BY_LEGACY: LegacyMap<ChecklistScaleLevel> = {
-  not_applicable: ChecklistScaleLevel.NotApplicable,
-  hard_limit: ChecklistScaleLevel.HardLimit,
-  soft_limit: ChecklistScaleLevel.SoftLimit,
-  curious: ChecklistScaleLevel.Curious,
-  enjoy: ChecklistScaleLevel.Enjoy,
-  favorite: ChecklistScaleLevel.Favorite,
+const SCALE_LEVEL_BY_LEGACY: LegacyMap<ChecklistScaleLevelType> = {
+  not_applicable: ChecklistScaleLevelType.NotApplicable,
+  hard_limit: ChecklistScaleLevelType.HardLimit,
+  soft_limit: ChecklistScaleLevelType.SoftLimit,
+  curious: ChecklistScaleLevelType.Curious,
+  enjoy: ChecklistScaleLevelType.Enjoy,
+  favorite: ChecklistScaleLevelType.Favorite,
 };
 
-const REVIEW_STATUS_BY_LEGACY: LegacyMap<ChecklistReviewStatus> = {
-  prefilled: ChecklistReviewStatus.Prefilled,
-  reviewed: ChecklistReviewStatus.Reviewed,
+const REVIEW_STATUS_BY_LEGACY: LegacyMap<ChecklistReviewStatusType> = {
+  prefilled: ChecklistReviewStatusType.Prefilled,
+  reviewed: ChecklistReviewStatusType.Reviewed,
 };
 
 /** Inverte um mapa string legada -> valor. */
@@ -104,27 +104,27 @@ export function parseQuestionType(raw: unknown): ChecklistQuestionType | null {
 }
 
 /** Lê a origem (string legada ou número); não mapeado devolve `null`. */
-export function parseOrigin(raw: unknown): ChecklistItemOrigin | null {
+export function parseOrigin(raw: unknown): ChecklistItemOriginType | null {
   return parseWire(raw, ORIGIN_BY_LEGACY, ORIGIN_KEYS);
 }
 
 /** Lê o par de papéis (string legada ou número); não mapeado devolve `null`. */
-export function parseRolePair(raw: unknown): ChecklistRolePair | null {
+export function parseRolePair(raw: unknown): ChecklistRolePairType | null {
   return parseWire(raw, ROLE_PAIR_BY_LEGACY, ROLE_PAIR_KEYS);
 }
 
 /** Lê o papel de participante (string legada ou número); não mapeado devolve `null`. */
-export function parseParticipantRole(raw: unknown): ChecklistParticipantRole | null {
+export function parseParticipantRole(raw: unknown): ChecklistParticipantRoleType | null {
   return parseWire(raw, PARTICIPANT_ROLE_BY_LEGACY, PARTICIPANT_ROLE_KEYS);
 }
 
 /** Lê o nível de escala (string legada ou número); não mapeado devolve `null`. */
-export function parseScaleLevel(raw: unknown): ChecklistScaleLevel | null {
+export function parseScaleLevel(raw: unknown): ChecklistScaleLevelType | null {
   return parseWire(raw, SCALE_LEVEL_BY_LEGACY, SCALE_LEVEL_KEYS);
 }
 
 /** Lê o status de revisão (string legada ou número); não mapeado devolve `null`. */
-export function parseReviewStatus(raw: unknown): ChecklistReviewStatus | null {
+export function parseReviewStatus(raw: unknown): ChecklistReviewStatusType | null {
   return parseWire(raw, REVIEW_STATUS_BY_LEGACY, REVIEW_STATUS_KEYS);
 }
 
@@ -134,26 +134,26 @@ export function questionTypeToLegacyKey(value: ChecklistQuestionType): string {
 }
 
 /** Devolve a string legada da origem. */
-export function originToLegacyKey(value: ChecklistItemOrigin): string {
+export function originToLegacyKey(value: ChecklistItemOriginType): string {
   return ORIGIN_KEYS[value];
 }
 
 /** Devolve a string legada do par de papéis (chave i18n `roles.<par>`). */
-export function rolePairToLegacyKey(value: ChecklistRolePair): string {
+export function rolePairToLegacyKey(value: ChecklistRolePairType): string {
   return ROLE_PAIR_KEYS[value];
 }
 
 /** Devolve a string legada do papel de participante (chave i18n `participantRoles.<papel>`). */
-export function participantRoleToLegacyKey(value: ChecklistParticipantRole): string {
+export function participantRoleToLegacyKey(value: ChecklistParticipantRoleType): string {
   return PARTICIPANT_ROLE_KEYS[value];
 }
 
 /** Devolve a string legada do nível de escala (view v2 e chave i18n `scales.<id>`). */
-export function scaleLevelToLegacyKey(value: ChecklistScaleLevel): string {
+export function scaleLevelToLegacyKey(value: ChecklistScaleLevelType): string {
   return SCALE_LEVEL_KEYS[value];
 }
 
 /** Devolve a string legada do status de revisão. */
-export function reviewStatusToLegacyKey(value: ChecklistReviewStatus): string {
+export function reviewStatusToLegacyKey(value: ChecklistReviewStatusType): string {
   return REVIEW_STATUS_KEYS[value];
 }

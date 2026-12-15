@@ -53,5 +53,5 @@ public interface IDataMigrationLockProvider
 public interface IDataMigrationAssistant
 {
     /// <summary>Executa o pipeline no modo especificado e retorna o relatório consolidado.</summary>
-    Task<DataMigrationReport> RunAsync(DataMigrationRunMode mode, CancellationToken cancellationToken = default);
+    Task<DataMigrationReport> RunAsync(DataMigrationRunModeType mode, CancellationToken cancellationToken = default);
 }

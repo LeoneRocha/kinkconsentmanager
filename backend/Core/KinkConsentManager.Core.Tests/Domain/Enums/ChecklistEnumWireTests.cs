@@ -19,7 +19,7 @@ public sealed class ChecklistEnumWireTests
             ChecklistEnumWire.ToLegacy,
             ChecklistEnumWire.TryReadQuestionType,
             ChecklistEnumWire.WriteQuestionType));
-        yield return Case(new WireCase<ChecklistItemOrigin>(
+        yield return Case(new WireCase<ChecklistItemOriginType>(
             "ItemOrigin",
             [(0, "base"), (1, "custom")],
             ChecklistEnumWire.TryParse,
@@ -27,7 +27,7 @@ public sealed class ChecklistEnumWireTests
             ChecklistEnumWire.ToLegacy,
             ChecklistEnumWire.TryReadOrigin,
             ChecklistEnumWire.WriteOrigin));
-        yield return Case(new WireCase<ChecklistRolePair>(
+        yield return Case(new WireCase<ChecklistRolePairType>(
             "RolePair",
             [(0, "general"), (1, "giving_receiving"), (2, "dominant_submissive"), (3, "self_partner")],
             ChecklistEnumWire.TryParse,
@@ -35,7 +35,7 @@ public sealed class ChecklistEnumWireTests
             ChecklistEnumWire.ToLegacy,
             ChecklistEnumWire.TryReadRolePair,
             ChecklistEnumWire.WriteRolePair));
-        yield return Case(new WireCase<ChecklistParticipantRole>(
+        yield return Case(new WireCase<ChecklistParticipantRoleType>(
             "ParticipantRole",
             [
                 (0, "top"), (1, "bottom"), (2, "switch"), (3, "dominant"), (4, "submissive"), (5, "sadist"),
@@ -46,7 +46,7 @@ public sealed class ChecklistEnumWireTests
             ChecklistEnumWire.ToLegacy,
             ChecklistEnumWire.TryReadParticipantRole,
             ChecklistEnumWire.WriteParticipantRole));
-        yield return Case(new WireCase<ChecklistScaleLevel>(
+        yield return Case(new WireCase<ChecklistScaleLevelType>(
             "ScaleLevel",
             [(0, "not_applicable"), (1, "hard_limit"), (2, "soft_limit"), (3, "curious"), (4, "enjoy"), (5, "favorite")],
             ChecklistEnumWire.TryParse,
@@ -54,7 +54,7 @@ public sealed class ChecklistEnumWireTests
             ChecklistEnumWire.ToLegacy,
             ChecklistEnumWire.TryReadScale,
             ChecklistEnumWire.WriteScale));
-        yield return Case(new WireCase<ChecklistReviewStatus>(
+        yield return Case(new WireCase<ChecklistReviewStatusType>(
             "ReviewStatus",
             [(0, "prefilled"), (1, "reviewed")],
             ChecklistEnumWire.TryParse,

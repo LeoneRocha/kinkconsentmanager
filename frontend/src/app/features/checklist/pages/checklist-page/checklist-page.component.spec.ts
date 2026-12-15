@@ -26,43 +26,43 @@ import { ChecklistPageComponent } from './checklist-page.component';
 import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
     {
-      id: ChecklistScaleLevel.HardLimit,
+      id: ChecklistScaleLevelType.HardLimit,
       order: 1,
       color: '#D32F2F',
       contrastColor: '#FFFFFF',
       icon: 'pi pi-ban',
     },
     {
-      id: ChecklistScaleLevel.SoftLimit,
+      id: ChecklistScaleLevelType.SoftLimit,
       order: 2,
       color: '#F57C00',
       contrastColor: '#111827',
       icon: 'pi pi-exclamation-triangle',
     },
     {
-      id: ChecklistScaleLevel.Curious,
+      id: ChecklistScaleLevelType.Curious,
       order: 3,
       color: '#FBC02D',
       contrastColor: '#111827',
       icon: 'pi pi-question-circle',
     },
     {
-      id: ChecklistScaleLevel.Enjoy,
+      id: ChecklistScaleLevelType.Enjoy,
       order: 4,
       color: '#388E3C',
       contrastColor: '#FFFFFF',
       icon: 'pi pi-thumbs-up',
     },
     {
-      id: ChecklistScaleLevel.Favorite,
+      id: ChecklistScaleLevelType.Favorite,
       order: 5,
       color: '#7B1FA2',
       contrastColor: '#FFFFFF',
@@ -74,7 +74,7 @@ const MOCK_SCHEMA: ChecklistSchema = {
       id: 'grp_safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: ChecklistRolePair.General,
+      rolePairId: ChecklistRolePairType.General,
       items: [
         {
           id: 'item_safeword',
@@ -87,7 +87,7 @@ const MOCK_SCHEMA: ChecklistSchema = {
       id: 'grp_bondage',
       order: 2,
       defaultDualRole: true,
-      rolePairId: ChecklistRolePair.GivingReceiving,
+      rolePairId: ChecklistRolePairType.GivingReceiving,
       items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
     }),
   ],
@@ -521,7 +521,7 @@ describe('ChecklistPageComponent', () => {
     await createTestModule(() => of(MOCK_SCHEMA));
     await fixture.whenStable();
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await fixture.whenStable();
 
     // Initially pt-BR: searching English label "Rope Restraint" yields no match
@@ -536,7 +536,7 @@ describe('ChecklistPageComponent', () => {
     expect(i18nService.currentLang()).toBe('en-US');
     // Answers preserved
     expect(checklistState.answers()['item_rope']).toEqual({
-      primaryScale: ChecklistScaleLevel.Enjoy,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
     });
     // Searchable labels updated via effect -> English search matches item_rope!
     expect(checklistState.filteredGroups()).toHaveLength(1);
@@ -550,8 +550,8 @@ describe('ChecklistPageComponent', () => {
 
     checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
     checklistState.setItemAnswer('item_rope', {
-      primaryScale: ChecklistScaleLevel.Enjoy,
-      secondaryScale: ChecklistScaleLevel.Favorite,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+      secondaryScale: ChecklistScaleLevelType.Favorite,
     });
     fixture.detectChanges();
     await fixture.whenStable();
@@ -604,7 +604,7 @@ describe('ChecklistPageComponent', () => {
     expect(navigateSpy).not.toHaveBeenCalled();
 
     // Complete Step 2 -> completion screen (banner with Revisar / Exportar)
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await fixture.whenStable();
     hostEl.querySelector<HTMLButtonElement>('.stepper__next-btn')?.click();
     await fixture.whenStable();
@@ -711,7 +711,7 @@ describe('ChecklistPageComponent', () => {
 
     expect(checklistState.answers()['item_safeword']).toEqual({ selectedOption: 'opt_traffic' });
     expect(checklistState.answers()['item_rope']).toEqual({
-      primaryScale: ChecklistScaleLevel.Favorite,
+      primaryScale: ChecklistScaleLevelType.Favorite,
     });
   });
 
@@ -737,15 +737,15 @@ describe('ChecklistPageComponent', () => {
 
     // Answering only primaryScale on dual-role item keeps QuickFill on the unanswered secondary step without an outer banner
     checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await fixture.whenStable();
     expect(hostEl.querySelector('.quick-fill--completed')).toBeNull();
     expect(hostEl.querySelector('app-completion-banner')).toBeNull();
 
     // Completing both roles finishes all QuickFill steps and displays the banner inside the QuickFill body
     checklistState.setItemAnswer('item_rope', {
-      primaryScale: ChecklistScaleLevel.Enjoy,
-      secondaryScale: ChecklistScaleLevel.Favorite,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+      secondaryScale: ChecklistScaleLevelType.Favorite,
     });
     await fixture.whenStable();
 

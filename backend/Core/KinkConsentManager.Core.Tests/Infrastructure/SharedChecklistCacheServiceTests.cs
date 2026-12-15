@@ -49,7 +49,7 @@ public sealed class SharedChecklistCacheServiceTests
             AnswersJsonProtected = "\"KCM1:checklist-envelope\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 3,
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             CompletedAtUtc = DateTime.UtcNow,
             IsActive = true,
             UserKink = owner
@@ -93,7 +93,7 @@ public sealed class SharedChecklistCacheServiceTests
             AnswersJsonProtected = "\"KCM1:empty\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             IsActive = true
         };
         entity.Shares.Add(new UserKinkChecklistShare
@@ -134,7 +134,7 @@ public sealed class SharedChecklistCacheServiceTests
             UserKinkId = 1,
             AnswersJsonProtected = "\"KCM1:empty\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             IsActive = true
         };
         disabledEntity.Shares.Add(new UserKinkChecklistShare
@@ -168,7 +168,7 @@ public sealed class SharedChecklistCacheServiceTests
             AnswersJsonProtected = "\"KCM1:paid-shares\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             CompletedAtUtc = DateTime.UtcNow,
             IsActive = true
         };

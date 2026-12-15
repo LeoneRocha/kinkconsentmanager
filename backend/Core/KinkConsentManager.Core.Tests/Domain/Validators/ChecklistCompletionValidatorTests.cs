@@ -232,7 +232,7 @@ public sealed class ChecklistCompletionValidatorTests
 
         var result = await _validator.ValidateAsync(new ChecklistCompletionValidationInput(schema.SchemaVersion, schema, document));
 
-        document.SourceFormat.Should().Be(ChecklistAnswersFormat.Numeric);
+        document.SourceFormat.Should().Be(ChecklistAnswersFormatType.Numeric);
         result.IsValid.Should().BeFalse();
         result.Errors.Should().ContainSingle(e => e.PropertyName == eligible.Id);
     }
@@ -264,7 +264,7 @@ public sealed class ChecklistCompletionValidatorTests
         var v1Result = await _validator.ValidateAsync(new ChecklistCompletionValidationInput(CurrentVersion, schema, v1Document));
         var v2Result = await _validator.ValidateAsync(new ChecklistCompletionValidationInput(CurrentVersion, schema, v2Document));
 
-        v2Document.SourceFormat.Should().Be(ChecklistAnswersFormat.Current);
+        v2Document.SourceFormat.Should().Be(ChecklistAnswersFormatType.Current);
         v1Result.Errors.Select(e => e.PropertyName).Should().Equal(v2Result.Errors.Select(e => e.PropertyName));
     }
 

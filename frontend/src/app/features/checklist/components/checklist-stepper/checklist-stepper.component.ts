@@ -19,7 +19,7 @@ import {
   ResolvedRolePairLabels,
   ScaleOption,
 } from '../../../../core/models';
-import { ChecklistReviewStatus } from '../../../../core/models/enums';
+import { ChecklistReviewStatusType } from '../../../../core/models/enums';
 import {
   CompletionBannerComponent,
   DynamicQuestionItemComponent,
@@ -319,7 +319,8 @@ export class ChecklistStepperComponent {
     const answers = this.answers();
     return group.items
       .filter(
-        (item) => getItemAnswer(answers, item.id)?.reviewStatus === ChecklistReviewStatus.Prefilled,
+        (item) =>
+          getItemAnswer(answers, item.id)?.reviewStatus === ChecklistReviewStatusType.Prefilled,
       )
       .map((item) => item.id);
   }

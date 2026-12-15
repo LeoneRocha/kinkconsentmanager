@@ -117,7 +117,7 @@ public sealed class UserKinkChecklistShareRepository
                      && s.RevokedAtUtc == null
                      && (s.ExpiresAtUtc == null || s.ExpiresAtUtc > now)
                      && s.UserKinkCheclist.IsActive
-                     && s.UserKinkCheclist.Status == ChecklistCompletionStatus.Completed,
+                     && s.UserKinkCheclist.Status == ChecklistCompletionStatusType.Completed,
                 cancellationToken);
 
         if (share is null)

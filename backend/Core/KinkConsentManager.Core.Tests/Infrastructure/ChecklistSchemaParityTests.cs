@@ -43,7 +43,7 @@ public sealed class ChecklistSchemaParityTests
                 Id: g.GetProperty("id").GetString()!,
                 Key: g.GetProperty("languageStringKey").GetString()!,
                 Order: g.GetProperty("order").GetInt32(),
-                Origin: (ChecklistItemOrigin)g.GetProperty("origin").GetInt32()))
+                Origin: (ChecklistItemOriginType)g.GetProperty("origin").GetInt32()))
             .OrderBy(g => g.Uid, StringComparer.Ordinal)
             .ToArray();
         var embeddedGroupRows = embedded.Groups
@@ -63,7 +63,7 @@ public sealed class ChecklistSchemaParityTests
                 Type: (ChecklistQuestionType)i.GetProperty("type").GetInt32(),
                 Order: i.GetProperty("order").GetInt32(),
                 Eligible: i.GetProperty("profileEligible").GetBoolean(),
-                Origin: (ChecklistItemOrigin)i.GetProperty("origin").GetInt32(),
+                Origin: (ChecklistItemOriginType)i.GetProperty("origin").GetInt32(),
                 AllowOther: i.TryGetProperty("allowOtherOption", out var allowOther) && allowOther.GetBoolean(),
                 MaxLength: i.TryGetProperty("maxLength", out var maxLength) ? maxLength.GetInt32() : (int?)null))
             .OrderBy(i => i.Uid, StringComparer.Ordinal)
@@ -111,9 +111,9 @@ public sealed class ChecklistSchemaParityTests
         using (Assert.EnterMultipleScope())
         {
             frontendScales.Should().OnlyContain(s => s.GetProperty("id").GetInt32() == s.GetProperty("value").GetInt32());
-            frontendScales.Select(s => (ChecklistScaleLevel)s.GetProperty("value").GetInt32())
+            frontendScales.Select(s => (ChecklistScaleLevelType)s.GetProperty("value").GetInt32())
                 .Should().BeEquivalentTo(embedded.ValidScales);
-            frontendRootRoles.Should().Equal(Enum.GetValues<ChecklistParticipantRole>().Select(r => (int)r));
+            frontendRootRoles.Should().Equal(Enum.GetValues<ChecklistParticipantRoleType>().Select(r => (int)r));
             embeddedNodeRows.Should().Equal(frontendNodeRows);
             embeddedGroupRows.Should().Equal(frontendGroupRows.Select(g => (g.Uid, g.Id, g.Key, g.Order, g.Origin)));
             embeddedItemRows.Should().Equal(frontendItemRows.Select(i => (i.Uid, i.GroupUid, i.Id, i.Key, i.Type, i.Order, i.Eligible, i.Origin, i.AllowOther, i.MaxLength)));

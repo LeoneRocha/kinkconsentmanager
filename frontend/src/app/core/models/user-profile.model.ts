@@ -3,7 +3,7 @@ export type AccountKind = 'General' | 'Admin';
 /** Plano da conta, que define os limites de itens personalizados. */
 export type PlanTier = 'Free' | 'Paid';
 
-/** IDs JSON do enum `ProfilePainTolerance` (formato de transporte). */
+/** IDs JSON do enum `ProfilePainToleranceType` (formato de transporte). */
 export type ProfilePainToleranceId =
   'dont_know' | 'very_low' | 'low' | 'medium' | 'high' | 'very_high';
 
@@ -17,7 +17,7 @@ export const PROFILE_PAIN_TOLERANCES = [
   'very_high',
 ] as const satisfies readonly ProfilePainToleranceId[];
 
-/** IDs JSON do enum `ProfileExperienceLevel` (formato de transporte). */
+/** IDs JSON do enum `ProfileExperienceLevelType` (formato de transporte). */
 export type ProfileExperienceLevelId = 'none' | '0_3' | '3_5' | '5_10' | '10_plus' | 'custom';
 
 /** Lista dos IDs de nível de experiência, na ordem de exibição. */
@@ -30,7 +30,7 @@ export const PROFILE_EXPERIENCE_LEVELS = [
   'custom',
 ] as const satisfies readonly ProfileExperienceLevelId[];
 
-/** IDs dos tipos de relacionamento (`ProfileRelationshipTypeKind`). */
+/** IDs dos tipos de relacionamento (`ProfileRelationshipTypeKindType`). */
 export type ProfileRelationshipTypeKindId =
   | 'not_informed'
   | 'casual_sessions'
@@ -63,7 +63,7 @@ export const PROFILE_RELATIONSHIP_TYPE_KINDS = [
   'custom',
 ] as const satisfies readonly ProfileRelationshipTypeKindId[];
 
-/** IDs dos tipos de local (`ProfileLocationKind`). */
+/** IDs dos tipos de local (`ProfileLocationKindType`). */
 export type ProfileLocationKindId = 'private' | 'public_controlled' | 'clubs_meetings' | 'custom';
 
 /** Lista dos IDs de tipo de local, na ordem de exibição. */
@@ -74,7 +74,7 @@ export const PROFILE_LOCATION_KINDS = [
   'custom',
 ] as const satisfies readonly ProfileLocationKindId[];
 
-/** IDs das categorias de interesse (`ProfileInterestCategoryKind`). */
+/** IDs das categorias de interesse (`ProfileInterestCategoryKindType`). */
 export type ProfileInterestCategoryKindId =
   | 'sexual_acts'
   | 'bondage'

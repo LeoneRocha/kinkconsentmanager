@@ -1,4 +1,4 @@
-import { ChecklistScaleLevel } from '../models/enums';
+import { ChecklistScaleLevelType } from '../models/enums';
 import { parseAndValidateDraftContent, processDraftImportPayload } from './draft-import.processor';
 
 describe('draft-import.processor', () => {
@@ -75,8 +75,8 @@ describe('draft-import.processor', () => {
     expect(validResult.valid).toBe(true);
     expect(validResult.draft?.answers['empty_entry']).toBeUndefined();
     expect(validResult.draft?.answers['item_bondage']).toEqual({
-      primaryScale: ChecklistScaleLevel.NotApplicable,
-      secondaryScale: ChecklistScaleLevel.Enjoy,
+      primaryScale: ChecklistScaleLevelType.NotApplicable,
+      secondaryScale: ChecklistScaleLevelType.Enjoy,
     });
     expect(validResult.draft?.answers['item_safeword']).toEqual({
       selectedOption: '__other__',
@@ -149,7 +149,9 @@ describe('draft-import.processor', () => {
       const result = parseWithUids([null, null]);
 
       expect(result.valid).toBe(true);
-      expect(result.draft?.answers['item_a']).toEqual({ primaryScale: ChecklistScaleLevel.Enjoy });
+      expect(result.draft?.answers['item_a']).toEqual({
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+      });
     });
   });
 
@@ -182,8 +184,8 @@ describe('draft-import.processor', () => {
       expect(result.valid).toBe(true);
       expect(result.draft?.formatVersion).toBe(formatVersion);
       expect(result.draft?.answers['item_a']).toEqual({
-        primaryScale: ChecklistScaleLevel.HardLimit,
-        secondaryScale: ChecklistScaleLevel.Favorite,
+        primaryScale: ChecklistScaleLevelType.HardLimit,
+        secondaryScale: ChecklistScaleLevelType.Favorite,
       });
     });
 
@@ -197,7 +199,7 @@ describe('draft-import.processor', () => {
 
       expect(result.valid).toBe(true);
       expect(result.draft?.answers['item_a']).toEqual({
-        primaryScale: ChecklistScaleLevel.NotApplicable,
+        primaryScale: ChecklistScaleLevelType.NotApplicable,
       });
     });
 

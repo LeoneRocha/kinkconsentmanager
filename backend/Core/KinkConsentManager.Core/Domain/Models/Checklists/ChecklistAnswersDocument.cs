@@ -75,7 +75,7 @@ public sealed class ChecklistAnswersDocument
     /// <param name="discardedUnknownKeys">Quantidade de chaves v1 descartadas.</param>
     /// <param name="discardedUnknownOptions">Quantidade de opções v1 descartadas.</param>
     private ChecklistAnswersDocument(
-        ChecklistAnswersFormat sourceFormat,
+        ChecklistAnswersFormatType sourceFormat,
         ChecklistSchemaDefinition schema,
         IReadOnlyDictionary<string, ChecklistAnswerEntry> answers,
         int discardedUnknownKeys,
@@ -89,7 +89,7 @@ public sealed class ChecklistAnswersDocument
     }
 
     /// <summary>Formato do JSON de origem (v1, v2 ou v3).</summary>
-    public ChecklistAnswersFormat SourceFormat { get; }
+    public ChecklistAnswersFormatType SourceFormat { get; }
 
     /// <summary>Versão do schema do documento.</summary>
     public string SchemaVersion => _schema.SchemaVersion;
@@ -125,7 +125,7 @@ public sealed class ChecklistAnswersDocument
         ArgumentNullException.ThrowIfNull(resolver);
 
         var schema = catalog.GetSchema(schemaVersion)
-            ?? throw new ChecklistAnswersFormatException(ChecklistAnswersFormatError.UnsupportedSchemaVersion);
+            ?? throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.UnsupportedSchemaVersion);
 
         JsonDocument parsed;
         try
@@ -135,7 +135,7 @@ public sealed class ChecklistAnswersDocument
         catch (JsonException)
         {
             // Não propaga a exceção original: a mensagem poderia carregar trechos do conteúdo.
-            throw new ChecklistAnswersFormatException(ChecklistAnswersFormatError.InvalidJson);
+            throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.InvalidJson);
         }
 
         using (parsed)
@@ -143,7 +143,7 @@ public sealed class ChecklistAnswersDocument
             var root = parsed.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
             {
-                throw new ChecklistAnswersFormatException(ChecklistAnswersFormatError.InvalidJson);
+                throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.InvalidJson);
             }
 
             var format = DetectFormat(root);
@@ -153,7 +153,7 @@ public sealed class ChecklistAnswersDocument
                 if (!root.TryGetProperty(AnswersProperty, out answersElement)
                     || answersElement.ValueKind != JsonValueKind.Object)
                 {
-                    throw new ChecklistAnswersFormatException(ChecklistAnswersFormatError.InvalidStructure);
+                    throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.InvalidStructure);
                 }
             }
 
@@ -180,7 +180,7 @@ public sealed class ChecklistAnswersDocument
         ArgumentNullException.ThrowIfNull(entries);
 
         var schema = catalog.GetSchema(schemaVersion)
-            ?? throw new ChecklistAnswersFormatException(ChecklistAnswersFormatError.UnsupportedSchemaVersion);
+            ?? throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.UnsupportedSchemaVersion);
 
         var answers = new Dictionary<string, ChecklistAnswerEntry>(StringComparer.Ordinal);
         foreach (var entry in entries)
@@ -188,81 +188,54 @@ public sealed class ChecklistAnswersDocument
             answers[entry.QuestionUid] = entry;
         }
 
-        return new ChecklistAnswersDocument(ChecklistAnswersFormat.Numeric, schema, answers, 0, 0);
+        return new ChecklistAnswersDocument(ChecklistAnswersFormatType.Numeric, schema, answers, 0, 0);
     }
 
     /// <summary>Serializa em v3 (numérico) determinístico, na ordem dos itens do catálogo, com o par UID/ID legado normalizado. É o formato persistido.</summary>
     public string ToJson()
     {
-        return Write(ChecklistAnswersFormat.Numeric, includeInternalFields: true);
+        return Write(includeInternalFields: true);
     }
 
-    /// <summary>Serializa em v2 (enumeradores em string), com <c>origin</c> e <c>reviewStatus</c>, para clientes que ainda não falam v3.</summary>
-    public string ToStringsView()
+    /// <summary>Visão pública (D-21): v3 numérico determinístico, sem <c>origin</c> e <c>reviewStatus</c>.</summary>
+    public string ToPublicJson()
     {
-        return Write(ChecklistAnswersFormat.Current, includeInternalFields: true);
-    }
-
-    /// <summary>
-    /// Mapa v1 chaveado por ID legado, sem UIDs, <c>origin</c> e <c>reviewStatus</c>, com o mesmo conteúdo de resposta.
-    /// </summary>
-    public string ToLegacyView()
-    {
-        return Write(ChecklistAnswersFormat.Legacy, includeInternalFields: false);
-    }
-
-    /// <summary>Visão pública (D-21): sem <c>origin</c> e <c>reviewStatus</c>, no formato pedido.</summary>
-    /// <param name="format">v1 (<see cref="ChecklistAnswersFormat.Legacy"/>), v2 (<see cref="ChecklistAnswersFormat.Current"/>) ou v3 (<see cref="ChecklistAnswersFormat.Numeric"/>).</param>
-    public string ToPublicView(ChecklistAnswersFormat format)
-    {
-        return Write(format, includeInternalFields: false);
-    }
-
-    /// <summary>Visão completa (com <c>origin</c> e <c>reviewStatus</c> nos formatos chaveados) no formato pedido.</summary>
-    /// <param name="format">v1 (sem campos internos), v2 (strings) ou v3 (números).</param>
-    public string ToView(ChecklistAnswersFormat format)
-    {
-        return Write(format, includeInternalFields: format.IsKeyed());
+        return Write(includeInternalFields: false);
     }
 
     /// <summary>Detecta o formato pelo <c>formatVersion</c>: ausente é v1, <c>2</c> é v2, <c>3</c> é v3 e qualquer outro valor lança <see cref="ChecklistAnswersFormatException"/>.</summary>
-    private static ChecklistAnswersFormat DetectFormat(JsonElement root)
+    private static ChecklistAnswersFormatType DetectFormat(JsonElement root)
     {
         if (!root.TryGetProperty(FormatVersionProperty, out var version))
         {
-            return ChecklistAnswersFormat.Legacy;
+            return ChecklistAnswersFormatType.Legacy;
         }
 
         if (version.ValueKind == JsonValueKind.Number && version.TryGetInt32(out var number))
         {
             if (number == StringsFormatVersion)
             {
-                return ChecklistAnswersFormat.Current;
+                return ChecklistAnswersFormatType.Current;
             }
 
             if (number == NumericFormatVersion)
             {
-                return ChecklistAnswersFormat.Numeric;
+                return ChecklistAnswersFormatType.Numeric;
             }
         }
 
-        throw new ChecklistAnswersFormatException(ChecklistAnswersFormatError.UnknownFormatVersion);
+        throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.UnknownFormatVersion);
     }
 
-    /// <summary>Serializa as respostas em JSON determinístico, na ordem do schema, no formato pedido; os campos internos só saem em v2 e v3 quando solicitados.</summary>
-    private string Write(ChecklistAnswersFormat format, bool includeInternalFields)
+    /// <summary>Serializa as respostas em v3 (numérico) determinístico, na ordem do schema; <c>origin</c> e <c>reviewStatus</c> só saem quando solicitados.</summary>
+    private string Write(bool includeInternalFields)
     {
         var buffer = new ArrayBufferWriter<byte>();
         using (var writer = new Utf8JsonWriter(buffer))
         {
-            var isCurrent = format.IsKeyed();
-            var numeric = format == ChecklistAnswersFormat.Numeric;
             writer.WriteStartObject();
-            if (isCurrent)
-            {
-                writer.WriteNumber(FormatVersionProperty, numeric ? NumericFormatVersion : StringsFormatVersion);
-                writer.WriteStartObject(AnswersProperty);
-            }
+            writer.WriteNumber(FormatVersionProperty, NumericFormatVersion);
+            writer.WriteStartObject(AnswersProperty);
 
             foreach (var item in _schema.Items)
             {
@@ -271,49 +244,36 @@ public sealed class ChecklistAnswersDocument
                     continue;
                 }
 
-                writer.WriteStartObject(isCurrent ? entry.QuestionUid : entry.LegacyId);
-                WriteEntry(writer, entry, isCurrent, numeric, includeInternalFields);
+                writer.WriteStartObject(entry.QuestionUid);
+                WriteEntry(writer, entry, includeInternalFields);
                 writer.WriteEndObject();
             }
 
-            if (isCurrent)
-            {
-                writer.WriteEndObject();
-            }
-
+            writer.WriteEndObject();
             writer.WriteEndObject();
         }
 
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
-    /// <summary>Escreve os campos de uma resposta, omitindo os opcionais ausentes e os exclusivos de v2/v3 quando o formato é v1; enumeradores saem como número em v3 e string nos demais.</summary>
-    private static void WriteEntry(Utf8JsonWriter writer, ChecklistAnswerEntry entry, bool isCurrent, bool numeric, bool includeInternalFields)
+    /// <summary>Escreve os campos de uma resposta, omitindo os opcionais ausentes; enumeradores saem como número (v3).</summary>
+    private static void WriteEntry(Utf8JsonWriter writer, ChecklistAnswerEntry entry, bool includeInternalFields)
     {
-        if (isCurrent)
-        {
-            writer.WriteString(QuestionUidProperty, entry.QuestionUid);
-            writer.WriteString(LegacyIdProperty, entry.LegacyId);
-        }
+        writer.WriteString(QuestionUidProperty, entry.QuestionUid);
+        writer.WriteString(LegacyIdProperty, entry.LegacyId);
 
-        WriteScale(writer, PrimaryScaleProperty, entry.PrimaryScale, entry.RawPrimaryScale, numeric);
-        WriteScale(writer, SecondaryScaleProperty, entry.SecondaryScale, entry.RawSecondaryScale, numeric);
+        WriteScale(writer, PrimaryScaleProperty, entry.PrimaryScale, entry.RawPrimaryScale);
+        WriteScale(writer, SecondaryScaleProperty, entry.SecondaryScale, entry.RawSecondaryScale);
         WriteOptionalString(writer, SelectedOptionProperty, entry.SelectedOption);
-        if (isCurrent)
-        {
-            WriteOptionalString(writer, SelectedOptionUidProperty, entry.SelectedOptionUid);
-        }
+        WriteOptionalString(writer, SelectedOptionUidProperty, entry.SelectedOptionUid);
 
         WriteOptionalList(writer, SelectedOptionsProperty, entry.SelectedOptions);
-        if (isCurrent)
-        {
-            WriteOptionalList(writer, SelectedOptionUidsProperty, entry.SelectedOptionUids);
-        }
+        WriteOptionalList(writer, SelectedOptionUidsProperty, entry.SelectedOptionUids);
 
         WriteOptionalString(writer, OtherTextProperty, entry.OtherText);
         WriteOptionalString(writer, CustomTextProperty, entry.CustomText);
 
-        if (isCurrent && includeInternalFields)
+        if (includeInternalFields)
         {
             if (entry.RawOrigin is not null)
             {
@@ -322,7 +282,7 @@ public sealed class ChecklistAnswersDocument
             }
             else
             {
-                ChecklistEnumWire.WriteOrigin(writer, OriginProperty, entry.Origin, numeric);
+                ChecklistEnumWire.WriteOrigin(writer, OriginProperty, entry.Origin, numeric: true);
             }
 
             if (entry.RawReviewStatus is not null)
@@ -332,13 +292,13 @@ public sealed class ChecklistAnswersDocument
             }
             else if (entry.ReviewStatus.HasValue)
             {
-                ChecklistEnumWire.WriteReviewStatus(writer, ReviewStatusProperty, entry.ReviewStatus.Value, numeric);
+                ChecklistEnumWire.WriteReviewStatus(writer, ReviewStatusProperty, entry.ReviewStatus.Value, numeric: true);
             }
         }
     }
 
-    /// <summary>Escreve a escala mapeada (número ou string conforme o formato) ou, se não mapeada, o bruto preservado; ausente não é escrita (0 é valor válido).</summary>
-    private static void WriteScale(Utf8JsonWriter writer, string name, ChecklistScaleLevel? value, string? raw, bool numeric)
+    /// <summary>Escreve a escala mapeada (número, v3) ou, se não mapeada, o bruto preservado; ausente não é escrita (0 é valor válido).</summary>
+    private static void WriteScale(Utf8JsonWriter writer, string name, ChecklistScaleLevelType? value, string? raw)
     {
         if (raw is not null)
         {
@@ -347,7 +307,7 @@ public sealed class ChecklistAnswersDocument
         }
         else if (value.HasValue)
         {
-            ChecklistEnumWire.WriteScale(writer, name, value.Value, numeric);
+            ChecklistEnumWire.WriteScale(writer, name, value.Value, numeric: true);
         }
     }
 
@@ -411,13 +371,13 @@ public sealed class ChecklistAnswersDocument
             {
                 if (!_resolver.TryResolveQuestion(_schemaVersion, property.Name, out var question))
                 {
-                    Discard(ChecklistAnswersFormatError.UnknownQuestionKey, isOption: false);
+                    Discard(ChecklistAnswersFormatErrorType.UnknownQuestionKey, isOption: false);
                     continue;
                 }
 
                 if (property.Value.ValueKind != JsonValueKind.Object)
                 {
-                    Discard(ChecklistAnswersFormatError.InvalidStructure, isOption: false);
+                    Discard(ChecklistAnswersFormatErrorType.InvalidStructure, isOption: false);
                     continue;
                 }
 
@@ -445,7 +405,7 @@ public sealed class ChecklistAnswersDocument
                 }
                 else
                 {
-                    Discard(ChecklistAnswersFormatError.UnknownQuestionKey, isOption: false);
+                    Discard(ChecklistAnswersFormatErrorType.UnknownQuestionKey, isOption: false);
                     if (!_strict)
                     {
                         return null;
@@ -480,7 +440,7 @@ public sealed class ChecklistAnswersDocument
         }
 
         /// <summary>Lê uma escala; ausente ou <c>null</c> JSON é <c>null</c> (0 é válido) e o valor fora do mapa fica no bruto.</summary>
-        private static (ChecklistScaleLevel? Value, string? Raw) ReadScale(JsonElement element, string name)
+        private static (ChecklistScaleLevelType? Value, string? Raw) ReadScale(JsonElement element, string name)
         {
             if (!TryGetPresent(element, name, out var property))
             {
@@ -491,21 +451,21 @@ public sealed class ChecklistAnswersDocument
             return (value, raw);
         }
 
-        /// <summary>Lê a origem; ausente, <c>null</c> ou texto vazio é <see cref="ChecklistItemOrigin.Base"/> e o valor fora do mapa fica no bruto.</summary>
-        private static (ChecklistItemOrigin Value, string? Raw) ReadOrigin(JsonElement element)
+        /// <summary>Lê a origem; ausente, <c>null</c> ou texto vazio é <see cref="ChecklistItemOriginType.Base"/> e o valor fora do mapa fica no bruto.</summary>
+        private static (ChecklistItemOriginType Value, string? Raw) ReadOrigin(JsonElement element)
         {
             if (!TryGetPresent(element, OriginProperty, out var property)
                 || (property.ValueKind == JsonValueKind.String && string.IsNullOrWhiteSpace(property.GetString())))
             {
-                return (ChecklistItemOrigin.Base, null);
+                return (ChecklistItemOriginType.Base, null);
             }
 
             ChecklistEnumWire.TryReadOrigin(property, out var value, out var raw);
-            return (value ?? ChecklistItemOrigin.Base, raw);
+            return (value ?? ChecklistItemOriginType.Base, raw);
         }
 
-        /// <summary>Lê o status de revisão; ausente ou <c>null</c> JSON é <c>null</c> (0 é <see cref="ChecklistReviewStatus.Prefilled"/>) e o valor fora do mapa fica no bruto.</summary>
-        private static (ChecklistReviewStatus? Value, string? Raw) ReadReviewStatus(JsonElement element)
+        /// <summary>Lê o status de revisão; ausente ou <c>null</c> JSON é <c>null</c> (0 é <see cref="ChecklistReviewStatusType.Prefilled"/>) e o valor fora do mapa fica no bruto.</summary>
+        private static (ChecklistReviewStatusType? Value, string? Raw) ReadReviewStatus(JsonElement element)
         {
             if (!TryGetPresent(element, ReviewStatusProperty, out var property))
             {
@@ -585,13 +545,13 @@ public sealed class ChecklistAnswersDocument
                 return true;
             }
 
-            Discard(ChecklistAnswersFormatError.UnknownOption, isOption: true);
+            Discard(ChecklistAnswersFormatErrorType.UnknownOption, isOption: true);
             resolved = default;
             return false;
         }
 
         /// <summary>Registra o descarte contando-o no modo tolerante ou lançando <see cref="ChecklistAnswersFormatException"/> no modo estrito.</summary>
-        private void Discard(ChecklistAnswersFormatError error, bool isOption)
+        private void Discard(ChecklistAnswersFormatErrorType error, bool isOption)
         {
             if (_strict)
             {

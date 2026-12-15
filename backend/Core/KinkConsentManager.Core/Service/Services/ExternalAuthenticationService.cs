@@ -148,7 +148,7 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         if (existingLink is not null)
         {
             return await SignInLinkedAccountAsync(
-                existingLink.UserKinkId, principal.Provider, remoteIp, utcNow, cancellationToken, principal.Subject);
+                existingLink.UserKinkId, principal.Provider, remoteIp, utcNow, principal.Subject, cancellationToken);
         }
 
         return await CreateAccountAndSignInAsync(principal, remoteIp, utcNow, cancellationToken);
@@ -159,8 +159,8 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         ExternalIdentityProvider provider,
         string? remoteIp,
         DateTime utcNow,
-        CancellationToken cancellationToken,
-        string? subjectForHashBackfill = null)
+        string? subjectForHashBackfill,
+        CancellationToken cancellationToken)
     {
         var user = await _userKinkRepository.GetByIdWithExternalLoginsAsync(userKinkId, cancellationToken);
         if (user is null || !user.IsActive)
@@ -264,7 +264,7 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
                 if (concurrentLink is not null)
                 {
                     return await SignInLinkedAccountAsync(
-                        concurrentLink.UserKinkId, principal.Provider, remoteIp, utcNow, cancellationToken, principal.Subject);
+                        concurrentLink.UserKinkId, principal.Provider, remoteIp, utcNow, principal.Subject, cancellationToken);
                 }
 
                 // Caso contrário houve colisão no login gerado; tenta outro login até o limite de tentativas.

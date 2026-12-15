@@ -19,44 +19,44 @@ public static class ChecklistEnumWire
         (ChecklistQuestionType.ScaleMatrix, "scale_matrix"));
 
     /// <summary>Mapa da origem da pergunta.</summary>
-    private static readonly EnumMap<ChecklistItemOrigin> Origins = new(
-        (ChecklistItemOrigin.Base, "base"),
-        (ChecklistItemOrigin.Custom, "custom"));
+    private static readonly EnumMap<ChecklistItemOriginType> Origins = new(
+        (ChecklistItemOriginType.Base, "base"),
+        (ChecklistItemOriginType.Custom, "custom"));
 
     /// <summary>Mapa do par de papéis.</summary>
-    private static readonly EnumMap<ChecklistRolePair> RolePairs = new(
-        (ChecklistRolePair.General, "general"),
-        (ChecklistRolePair.GivingReceiving, "giving_receiving"),
-        (ChecklistRolePair.DominantSubmissive, "dominant_submissive"),
-        (ChecklistRolePair.SelfPartner, "self_partner"));
+    private static readonly EnumMap<ChecklistRolePairType> RolePairs = new(
+        (ChecklistRolePairType.General, "general"),
+        (ChecklistRolePairType.GivingReceiving, "giving_receiving"),
+        (ChecklistRolePairType.DominantSubmissive, "dominant_submissive"),
+        (ChecklistRolePairType.SelfPartner, "self_partner"));
 
     /// <summary>Mapa do papel de participante.</summary>
-    private static readonly EnumMap<ChecklistParticipantRole> ParticipantRoles = new(
-        (ChecklistParticipantRole.Top, "top"),
-        (ChecklistParticipantRole.Bottom, "bottom"),
-        (ChecklistParticipantRole.Switch, "switch"),
-        (ChecklistParticipantRole.Dominant, "dominant"),
-        (ChecklistParticipantRole.Submissive, "submissive"),
-        (ChecklistParticipantRole.Sadist, "sadist"),
-        (ChecklistParticipantRole.Masochist, "masochist"),
-        (ChecklistParticipantRole.Fetishist, "fetishist"),
-        (ChecklistParticipantRole.Rigger, "rigger"),
-        (ChecklistParticipantRole.Bunny, "bunny"),
-        (ChecklistParticipantRole.Other, "other"));
+    private static readonly EnumMap<ChecklistParticipantRoleType> ParticipantRoles = new(
+        (ChecklistParticipantRoleType.Top, "top"),
+        (ChecklistParticipantRoleType.Bottom, "bottom"),
+        (ChecklistParticipantRoleType.Switch, "switch"),
+        (ChecklistParticipantRoleType.Dominant, "dominant"),
+        (ChecklistParticipantRoleType.Submissive, "submissive"),
+        (ChecklistParticipantRoleType.Sadist, "sadist"),
+        (ChecklistParticipantRoleType.Masochist, "masochist"),
+        (ChecklistParticipantRoleType.Fetishist, "fetishist"),
+        (ChecklistParticipantRoleType.Rigger, "rigger"),
+        (ChecklistParticipantRoleType.Bunny, "bunny"),
+        (ChecklistParticipantRoleType.Other, "other"));
 
     /// <summary>Mapa do nível de escala.</summary>
-    private static readonly EnumMap<ChecklistScaleLevel> ScaleLevels = new(
-        (ChecklistScaleLevel.NotApplicable, "not_applicable"),
-        (ChecklistScaleLevel.HardLimit, "hard_limit"),
-        (ChecklistScaleLevel.SoftLimit, "soft_limit"),
-        (ChecklistScaleLevel.Curious, "curious"),
-        (ChecklistScaleLevel.Enjoy, "enjoy"),
-        (ChecklistScaleLevel.Favorite, "favorite"));
+    private static readonly EnumMap<ChecklistScaleLevelType> ScaleLevels = new(
+        (ChecklistScaleLevelType.NotApplicable, "not_applicable"),
+        (ChecklistScaleLevelType.HardLimit, "hard_limit"),
+        (ChecklistScaleLevelType.SoftLimit, "soft_limit"),
+        (ChecklistScaleLevelType.Curious, "curious"),
+        (ChecklistScaleLevelType.Enjoy, "enjoy"),
+        (ChecklistScaleLevelType.Favorite, "favorite"));
 
     /// <summary>Mapa do status de revisão.</summary>
-    private static readonly EnumMap<ChecklistReviewStatus> ReviewStatuses = new(
-        (ChecklistReviewStatus.Prefilled, "prefilled"),
-        (ChecklistReviewStatus.Reviewed, "reviewed"));
+    private static readonly EnumMap<ChecklistReviewStatusType> ReviewStatuses = new(
+        (ChecklistReviewStatusType.Prefilled, "prefilled"),
+        (ChecklistReviewStatusType.Reviewed, "reviewed"));
 
     /// <summary>IDs legados dos papéis de participante, em ordem numérica.</summary>
     public static IReadOnlyList<string> ParticipantRoleLegacyIds => ParticipantRoles.LegacyIds;
@@ -69,27 +69,27 @@ public static class ChecklistEnumWire
     /// <summary>Converte a string legada em origem.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryParse(string? wire, out ChecklistItemOrigin value) => Origins.TryParseLegacy(wire, out value);
+    public static bool TryParse(string? wire, out ChecklistItemOriginType value) => Origins.TryParseLegacy(wire, out value);
 
     /// <summary>Converte a string legada em par de papéis.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryParse(string? wire, out ChecklistRolePair value) => RolePairs.TryParseLegacy(wire, out value);
+    public static bool TryParse(string? wire, out ChecklistRolePairType value) => RolePairs.TryParseLegacy(wire, out value);
 
     /// <summary>Converte a string legada em papel de participante.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryParse(string? wire, out ChecklistParticipantRole value) => ParticipantRoles.TryParseLegacy(wire, out value);
+    public static bool TryParse(string? wire, out ChecklistParticipantRoleType value) => ParticipantRoles.TryParseLegacy(wire, out value);
 
     /// <summary>Converte a string legada em nível de escala.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryParse(string? wire, out ChecklistScaleLevel value) => ScaleLevels.TryParseLegacy(wire, out value);
+    public static bool TryParse(string? wire, out ChecklistScaleLevelType value) => ScaleLevels.TryParseLegacy(wire, out value);
 
     /// <summary>Converte a string legada em status de revisão.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryParse(string? wire, out ChecklistReviewStatus value) => ReviewStatuses.TryParseLegacy(wire, out value);
+    public static bool TryParse(string? wire, out ChecklistReviewStatusType value) => ReviewStatuses.TryParseLegacy(wire, out value);
 
     /// <summary>Converte o número do fio em tipo de pergunta; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
@@ -99,27 +99,27 @@ public static class ChecklistEnumWire
     /// <summary>Converte o número do fio em origem; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryFromNumber(int number, out ChecklistItemOrigin value) => Origins.TryMapNumber(number, out value);
+    public static bool TryFromNumber(int number, out ChecklistItemOriginType value) => Origins.TryMapNumber(number, out value);
 
     /// <summary>Converte o número do fio em par de papéis; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryFromNumber(int number, out ChecklistRolePair value) => RolePairs.TryMapNumber(number, out value);
+    public static bool TryFromNumber(int number, out ChecklistRolePairType value) => RolePairs.TryMapNumber(number, out value);
 
     /// <summary>Converte o número do fio em papel de participante; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryFromNumber(int number, out ChecklistParticipantRole value) => ParticipantRoles.TryMapNumber(number, out value);
+    public static bool TryFromNumber(int number, out ChecklistParticipantRoleType value) => ParticipantRoles.TryMapNumber(number, out value);
 
     /// <summary>Converte o número do fio em nível de escala; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryFromNumber(int number, out ChecklistScaleLevel value) => ScaleLevels.TryMapNumber(number, out value);
+    public static bool TryFromNumber(int number, out ChecklistScaleLevelType value) => ScaleLevels.TryMapNumber(number, out value);
 
     /// <summary>Converte o número do fio em status de revisão; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryFromNumber(int number, out ChecklistReviewStatus value) => ReviewStatuses.TryMapNumber(number, out value);
+    public static bool TryFromNumber(int number, out ChecklistReviewStatusType value) => ReviewStatuses.TryMapNumber(number, out value);
 
     /// <summary>Devolve a string legada do tipo de pergunta.</summary>
     /// <param name="value">Valor do enum.</param>
@@ -127,23 +127,23 @@ public static class ChecklistEnumWire
 
     /// <summary>Devolve a string legada da origem.</summary>
     /// <param name="value">Valor do enum.</param>
-    public static string ToLegacy(ChecklistItemOrigin value) => Origins.GetLegacy(value);
+    public static string ToLegacy(ChecklistItemOriginType value) => Origins.GetLegacy(value);
 
     /// <summary>Devolve a string legada do par de papéis.</summary>
     /// <param name="value">Valor do enum.</param>
-    public static string ToLegacy(ChecklistRolePair value) => RolePairs.GetLegacy(value);
+    public static string ToLegacy(ChecklistRolePairType value) => RolePairs.GetLegacy(value);
 
     /// <summary>Devolve a string legada do papel de participante.</summary>
     /// <param name="value">Valor do enum.</param>
-    public static string ToLegacy(ChecklistParticipantRole value) => ParticipantRoles.GetLegacy(value);
+    public static string ToLegacy(ChecklistParticipantRoleType value) => ParticipantRoles.GetLegacy(value);
 
     /// <summary>Devolve a string legada do nível de escala (view v2 e chaves i18n).</summary>
     /// <param name="value">Valor do enum.</param>
-    public static string ToLegacy(ChecklistScaleLevel value) => ScaleLevels.GetLegacy(value);
+    public static string ToLegacy(ChecklistScaleLevelType value) => ScaleLevels.GetLegacy(value);
 
     /// <summary>Devolve a string legada do status de revisão.</summary>
     /// <param name="value">Valor do enum.</param>
-    public static string ToLegacy(ChecklistReviewStatus value) => ReviewStatuses.GetLegacy(value);
+    public static string ToLegacy(ChecklistReviewStatusType value) => ReviewStatuses.GetLegacy(value);
 
     /// <summary>Lê o tipo de pergunta do JSON (string legada ou número); não mapeado devolve o bruto.</summary>
     /// <param name="element">Elemento JSON.</param>
@@ -156,35 +156,35 @@ public static class ChecklistEnumWire
     /// <param name="element">Elemento JSON.</param>
     /// <param name="value">Valor mapeado ou <c>null</c>.</param>
     /// <param name="raw">Texto bruto quando não mapeado; senão <c>null</c>. Nunca deve ser logado.</param>
-    public static bool TryReadOrigin(JsonElement element, out ChecklistItemOrigin? value, out string? raw)
+    public static bool TryReadOrigin(JsonElement element, out ChecklistItemOriginType? value, out string? raw)
         => Origins.TryRead(element, out value, out raw);
 
     /// <summary>Lê o par de papéis do JSON (string legada ou número); não mapeado devolve o bruto.</summary>
     /// <param name="element">Elemento JSON.</param>
     /// <param name="value">Valor mapeado ou <c>null</c>.</param>
     /// <param name="raw">Texto bruto quando não mapeado; senão <c>null</c>. Nunca deve ser logado.</param>
-    public static bool TryReadRolePair(JsonElement element, out ChecklistRolePair? value, out string? raw)
+    public static bool TryReadRolePair(JsonElement element, out ChecklistRolePairType? value, out string? raw)
         => RolePairs.TryRead(element, out value, out raw);
 
     /// <summary>Lê o papel de participante do JSON (string legada ou número); não mapeado devolve o bruto.</summary>
     /// <param name="element">Elemento JSON.</param>
     /// <param name="value">Valor mapeado ou <c>null</c>.</param>
     /// <param name="raw">Texto bruto quando não mapeado; senão <c>null</c>. Nunca deve ser logado.</param>
-    public static bool TryReadParticipantRole(JsonElement element, out ChecklistParticipantRole? value, out string? raw)
+    public static bool TryReadParticipantRole(JsonElement element, out ChecklistParticipantRoleType? value, out string? raw)
         => ParticipantRoles.TryRead(element, out value, out raw);
 
     /// <summary>Lê o nível de escala do JSON (string legada ou número); não mapeado devolve o bruto.</summary>
     /// <param name="element">Elemento JSON.</param>
     /// <param name="value">Valor mapeado ou <c>null</c>.</param>
     /// <param name="raw">Texto bruto quando não mapeado; senão <c>null</c>. Nunca deve ser logado.</param>
-    public static bool TryReadScale(JsonElement element, out ChecklistScaleLevel? value, out string? raw)
+    public static bool TryReadScale(JsonElement element, out ChecklistScaleLevelType? value, out string? raw)
         => ScaleLevels.TryRead(element, out value, out raw);
 
     /// <summary>Lê o status de revisão do JSON (string legada ou número); não mapeado devolve o bruto.</summary>
     /// <param name="element">Elemento JSON.</param>
     /// <param name="value">Valor mapeado ou <c>null</c>.</param>
     /// <param name="raw">Texto bruto quando não mapeado; senão <c>null</c>. Nunca deve ser logado.</param>
-    public static bool TryReadReviewStatus(JsonElement element, out ChecklistReviewStatus? value, out string? raw)
+    public static bool TryReadReviewStatus(JsonElement element, out ChecklistReviewStatusType? value, out string? raw)
         => ReviewStatuses.TryRead(element, out value, out raw);
 
     /// <summary>Escreve o tipo de pergunta como número (v3) ou string legada (v2).</summary>
@@ -200,7 +200,7 @@ public static class ChecklistEnumWire
     /// <param name="name">Nome da propriedade.</param>
     /// <param name="value">Valor do enum.</param>
     /// <param name="numeric"><c>true</c> para número.</param>
-    public static void WriteOrigin(Utf8JsonWriter writer, string name, ChecklistItemOrigin value, bool numeric)
+    public static void WriteOrigin(Utf8JsonWriter writer, string name, ChecklistItemOriginType value, bool numeric)
         => Origins.Write(writer, name, value, numeric);
 
     /// <summary>Escreve o par de papéis como número (v3) ou string legada (v2).</summary>
@@ -208,7 +208,7 @@ public static class ChecklistEnumWire
     /// <param name="name">Nome da propriedade.</param>
     /// <param name="value">Valor do enum.</param>
     /// <param name="numeric"><c>true</c> para número.</param>
-    public static void WriteRolePair(Utf8JsonWriter writer, string name, ChecklistRolePair value, bool numeric)
+    public static void WriteRolePair(Utf8JsonWriter writer, string name, ChecklistRolePairType value, bool numeric)
         => RolePairs.Write(writer, name, value, numeric);
 
     /// <summary>Escreve o papel de participante como número (v3) ou string legada (v2).</summary>
@@ -216,7 +216,7 @@ public static class ChecklistEnumWire
     /// <param name="name">Nome da propriedade.</param>
     /// <param name="value">Valor do enum.</param>
     /// <param name="numeric"><c>true</c> para número.</param>
-    public static void WriteParticipantRole(Utf8JsonWriter writer, string name, ChecklistParticipantRole value, bool numeric)
+    public static void WriteParticipantRole(Utf8JsonWriter writer, string name, ChecklistParticipantRoleType value, bool numeric)
         => ParticipantRoles.Write(writer, name, value, numeric);
 
     /// <summary>Escreve o nível de escala como número (v3) ou string legada (v2).</summary>
@@ -224,7 +224,7 @@ public static class ChecklistEnumWire
     /// <param name="name">Nome da propriedade.</param>
     /// <param name="value">Valor do enum.</param>
     /// <param name="numeric"><c>true</c> para número.</param>
-    public static void WriteScale(Utf8JsonWriter writer, string name, ChecklistScaleLevel value, bool numeric)
+    public static void WriteScale(Utf8JsonWriter writer, string name, ChecklistScaleLevelType value, bool numeric)
         => ScaleLevels.Write(writer, name, value, numeric);
 
     /// <summary>Escreve o status de revisão como número (v3) ou string legada (v2).</summary>
@@ -232,7 +232,7 @@ public static class ChecklistEnumWire
     /// <param name="name">Nome da propriedade.</param>
     /// <param name="value">Valor do enum.</param>
     /// <param name="numeric"><c>true</c> para número.</param>
-    public static void WriteReviewStatus(Utf8JsonWriter writer, string name, ChecklistReviewStatus value, bool numeric)
+    public static void WriteReviewStatus(Utf8JsonWriter writer, string name, ChecklistReviewStatusType value, bool numeric)
         => ReviewStatuses.Write(writer, name, value, numeric);
 
     /// <summary>Mapa bidirecional string legada, número e valor de um enum <c>byte</c>.</summary>

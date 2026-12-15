@@ -15,23 +15,23 @@ import {
 } from '../checklist-schema.model';
 import { resolveOrderedChoiceOptions } from '../checklist-options.helpers';
 import {
-  ChecklistItemOrigin,
-  ChecklistParticipantRole,
+  ChecklistItemOriginType,
+  ChecklistParticipantRoleType,
   ChecklistQuestionType,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
   participantRoleToLegacyKey,
   rolePairToLegacyKey,
   scaleLevelToLegacyKey,
 } from '../enums';
 
-const VALID_SCALE_IDS: readonly ChecklistScaleLevel[] = [
-  ChecklistScaleLevel.NotApplicable,
-  ChecklistScaleLevel.HardLimit,
-  ChecklistScaleLevel.SoftLimit,
-  ChecklistScaleLevel.Curious,
-  ChecklistScaleLevel.Enjoy,
-  ChecklistScaleLevel.Favorite,
+const VALID_SCALE_IDS: readonly ChecklistScaleLevelType[] = [
+  ChecklistScaleLevelType.NotApplicable,
+  ChecklistScaleLevelType.HardLimit,
+  ChecklistScaleLevelType.SoftLimit,
+  ChecklistScaleLevelType.Curious,
+  ChecklistScaleLevelType.Enjoy,
+  ChecklistScaleLevelType.Favorite,
 ];
 
 const VALID_QUESTION_TYPES: readonly ChecklistQuestionType[] = [
@@ -41,17 +41,17 @@ const VALID_QUESTION_TYPES: readonly ChecklistQuestionType[] = [
   ChecklistQuestionType.RestrictedText,
 ];
 
-const VALID_ROLE_PAIR_IDS: readonly ChecklistRolePair[] = [
-  ChecklistRolePair.GivingReceiving,
-  ChecklistRolePair.DominantSubmissive,
-  ChecklistRolePair.SelfPartner,
-  ChecklistRolePair.General,
+const VALID_ROLE_PAIR_IDS: readonly ChecklistRolePairType[] = [
+  ChecklistRolePairType.GivingReceiving,
+  ChecklistRolePairType.DominantSubmissive,
+  ChecklistRolePairType.SelfPartner,
+  ChecklistRolePairType.General,
 ];
 
-const DUAL_ROLE_PAIR_IDS: readonly ChecklistRolePair[] = [
-  ChecklistRolePair.GivingReceiving,
-  ChecklistRolePair.DominantSubmissive,
-  ChecklistRolePair.SelfPartner,
+const DUAL_ROLE_PAIR_IDS: readonly ChecklistRolePairType[] = [
+  ChecklistRolePairType.GivingReceiving,
+  ChecklistRolePairType.DominantSubmissive,
+  ChecklistRolePairType.SelfPartner,
 ];
 
 const REQUIRED_UI_KEYS: readonly string[] = [
@@ -144,7 +144,7 @@ interface CatalogItemView {
   readonly groupUid: string;
   readonly languageStringKey: string;
   readonly order: number;
-  readonly origin: ChecklistItemOrigin;
+  readonly origin: ChecklistItemOriginType;
   readonly profileEligible: boolean;
   readonly options?: readonly CatalogOptionView[];
 }
@@ -154,7 +154,7 @@ interface CatalogGroupView {
   readonly groupUid: string;
   readonly languageStringKey: string;
   readonly order: number;
-  readonly origin: ChecklistItemOrigin;
+  readonly origin: ChecklistItemOriginType;
   readonly items: readonly CatalogItemView[];
 }
 
@@ -313,7 +313,7 @@ describe('Checklist Schema & i18n Integrity', () => {
         expect(item.participantRoles?.length ?? 0).toBeGreaterThan(0);
         expect(new Set(item.participantRoles).size).toBe(item.participantRoles?.length);
         for (const roleId of item.participantRoles ?? []) {
-          expect(ALL_PARTICIPANT_ROLES).toContain(roleId as ChecklistParticipantRole);
+          expect(ALL_PARTICIPANT_ROLES).toContain(roleId as ChecklistParticipantRoleType);
         }
 
         expect(VALID_QUESTION_TYPES).toContain(item.type);
@@ -380,7 +380,7 @@ describe('Checklist Schema & i18n Integrity', () => {
 
     const safetyGroup = schema.groups.find((g) => g.id === 'grp_safety_health');
     expect(safetyGroup).toBeDefined();
-    expect(safetyGroup?.rolePairId).toBe(ChecklistRolePair.General);
+    expect(safetyGroup?.rolePairId).toBe(ChecklistRolePairType.General);
     expect(safetyGroup?.defaultDualRole).toBe(false);
     expect(
       safetyGroup?.items.some(
@@ -431,7 +431,7 @@ describe('Checklist Schema & i18n Integrity', () => {
 
     for (const group of catalog.groups) {
       expect(group.groupUid).toMatch(GROUP_UID_REGEX);
-      expect(group.origin).toBe(ChecklistItemOrigin.Base);
+      expect(group.origin).toBe(ChecklistItemOriginType.Base);
       expect(group.languageStringKey).toBe(group.id);
       allUids.push(group.groupUid);
 
@@ -442,7 +442,7 @@ describe('Checklist Schema & i18n Integrity', () => {
       for (const item of group.items) {
         expect(item.questionUid).toMatch(QUESTION_UID_REGEX);
         expect(item.groupUid).toBe(group.groupUid);
-        expect(item.origin).toBe(ChecklistItemOrigin.Base);
+        expect(item.origin).toBe(ChecklistItemOriginType.Base);
         expect(item.languageStringKey).toBe(item.id);
         expect(typeof item.profileEligible).toBe('boolean');
         allUids.push(item.questionUid);

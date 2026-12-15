@@ -1,9 +1,9 @@
 /**
  * Nível da escala de resposta (`NotApplicable` = 0 é válido e nunca é ausência).
  * Valores congelados: nunca renumerar nem reutilizar (contrato de persistência e de API).
- * Espelha `Domain/Enums/ChecklistScaleLevel.cs` do backend; usa `enum` regular (não `const enum`) por causa de `isolatedModules`.
+ * Espelha `Domain/Enums/ChecklistScaleLevelType.cs` do backend; usa `enum` regular (não `const enum`) por causa de `isolatedModules`.
  */
-export enum ChecklistScaleLevel {
+export enum ChecklistScaleLevelType {
   /** `not_applicable`. */
   NotApplicable = 0,
   /** `hard_limit`. */

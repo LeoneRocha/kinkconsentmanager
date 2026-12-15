@@ -102,7 +102,7 @@ public sealed class UserKinkChecklistRepository
             .Include(c => c.Shares)
             .FirstOrDefaultAsync(
                 c => c.IsActive
-                     && c.Status == ChecklistCompletionStatus.Completed
+                     && c.Status == ChecklistCompletionStatusType.Completed
                      && c.Shares.Any(s =>
                          s.ShareToken == shareToken
                          && s.IsActive

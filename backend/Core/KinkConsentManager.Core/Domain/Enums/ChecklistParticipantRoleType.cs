@@ -1,7 +1,7 @@
 namespace KinkConsentManager.Core.Domain.Enums;
 
 /// <summary>Papel de participante do checklist. Valores congelados: nunca renumerar nem reutilizar (contrato de persistência e de API).</summary>
-public enum ChecklistParticipantRole : byte
+public enum ChecklistParticipantRoleType : byte
 {
     /// <summary><c>top</c>.</summary>
     Top = 0,

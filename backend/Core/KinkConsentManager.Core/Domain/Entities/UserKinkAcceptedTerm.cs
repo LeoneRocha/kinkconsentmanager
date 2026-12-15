@@ -14,8 +14,8 @@ public class UserKinkAcceptedTerm : LongEntityBase
     /// <summary>Categoria do consentimento (ex.: <see cref="TermsConsentType.TermsOfUse"/>).</summary>
     public TermsConsentType ConsentType { get; set; } = TermsConsentType.TermsOfUse;
 
-    /// <summary>Versão aceita do documento (ex.: <see cref="TermsConsentVersion.V1_0_0"/>).</summary>
-    public TermsConsentVersion ConsentVersion { get; set; } = TermsConsentVersion.V1_0_0;
+    /// <summary>Versão aceita do documento (ex.: <see cref="TermsConsentVersionType.V1_0_0"/>).</summary>
+    public TermsConsentVersionType ConsentVersion { get; set; } = TermsConsentVersionType.V1_0_0;
 
     /// <summary>Indica se os termos foram aceitos (<see langword="true"/>).</summary>
     public bool Accepted { get; set; } = true;
@@ -26,8 +26,8 @@ public class UserKinkAcceptedTerm : LongEntityBase
     /// <summary>Endereço IP de origem registrado no momento da aceitação.</summary>
     public string? AcceptedIp { get; set; }
 
-    /// <summary>Fluxo de origem do registro (<see cref="TermsAcceptanceSource"/>).</summary>
-    public TermsAcceptanceSource Source { get; set; } = TermsAcceptanceSource.EmailRegistration;
+    /// <summary>Fluxo de origem do registro (<see cref="TermsAcceptanceSourceType"/>).</summary>
+    public TermsAcceptanceSourceType Source { get; set; } = TermsAcceptanceSourceType.EmailRegistration;
 
     /// <summary>
     /// Snapshot do login descriptografado em texto claro no momento do aceite para auditoria e rastreabilidade

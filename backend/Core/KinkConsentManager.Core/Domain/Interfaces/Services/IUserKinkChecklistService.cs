@@ -14,11 +14,9 @@ public interface IUserKinkChecklistService
     /// </summary>
     /// <param name="userKinkId">Identificador do usuário autenticado.</param>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
-    /// <param name="answersFormat">Formato do <c>AnswersJson</c> devolvido (v1 por padrão, v2 quando pedido pelo cliente).</param>
     Task<ServiceResponse<UserKinkChecklistDto>> GetCurrentAsync(
         long userKinkId,
-        CancellationToken cancellationToken = default,
-        ChecklistAnswersFormat answersFormat = ChecklistAnswersFormat.Legacy);
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Cria ou atualiza o checklist <c>current</c> do usuário autenticado, avaliando completude no servidor.
@@ -26,12 +24,10 @@ public interface IUserKinkChecklistService
     /// <param name="userKinkId">Identificador do usuário autenticado.</param>
     /// <param name="request">Dados do checklist; <c>ExpectedVersion</c> habilita a detecção de conflito.</param>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
-    /// <param name="answersFormat">Formato do <c>AnswersJson</c> devolvido (v1 por padrão, v2 quando pedido pelo cliente).</param>
     Task<ServiceResponse<UserKinkChecklistDto>> UpsertCurrentAsync(
         long userKinkId,
         UpsertUserKinkChecklistRequestDto request,
-        CancellationToken cancellationToken = default,
-        ChecklistAnswersFormat answersFormat = ChecklistAnswersFormat.Legacy);
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Inicia uma nova sessão de checklist vazia como <c>current</c>, respeitando o limite do plano.
@@ -39,12 +35,10 @@ public interface IUserKinkChecklistService
     /// <param name="userKinkId">Identificador do usuário autenticado.</param>
     /// <param name="request">Schema e idioma opcionais; a política create/replace é interna.</param>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
-    /// <param name="answersFormat">Formato do <c>AnswersJson</c> devolvido (v1 por padrão, v2 quando pedido pelo cliente).</param>
     Task<ServiceResponse<UserKinkChecklistDto>> StartNewAsync(
         long userKinkId,
         StartNewUserKinkChecklistRequestDto request,
-        CancellationToken cancellationToken = default,
-        ChecklistAnswersFormat answersFormat = ChecklistAnswersFormat.Legacy);
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Exclui de forma idempotente o checklist <c>current</c> salvo on-line para o usuário autenticado.
@@ -77,9 +71,7 @@ public interface IUserKinkChecklistService
     /// </summary>
     /// <param name="shareToken">Token público opaco do compartilhamento.</param>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
-    /// <param name="answersFormat">Formato do <c>AnswersJson</c> devolvido (v1 por padrão, v2 quando pedido pelo cliente).</param>
     Task<ServiceResponse<SharedChecklistPublicDto>> GetSharedByTokenAsync(
         Guid shareToken,
-        CancellationToken cancellationToken = default,
-        ChecklistAnswersFormat answersFormat = ChecklistAnswersFormat.Legacy);
+        CancellationToken cancellationToken = default);
 }

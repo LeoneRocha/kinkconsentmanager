@@ -43,7 +43,7 @@ public sealed class DataMigrationAssistantTests
                 return Task.FromResult(new DataMigrationStepResult(Name, false, 1, 0, 1, "Simulated failure"));
             }
 
-            return Task.FromResult(new DataMigrationStepResult(Name, true, 1, context.Mode == DataMigrationRunMode.DryRun ? 0 : 1, 0));
+            return Task.FromResult(new DataMigrationStepResult(Name, true, 1, context.Mode == DataMigrationRunModeType.DryRun ? 0 : 1, 0));
         }
     }
 
@@ -99,14 +99,14 @@ public sealed class DataMigrationAssistantTests
         await using var sp = services.BuildServiceProvider();
         var assistant = sp.GetRequiredService<IDataMigrationAssistant>();
 
-        var report = await assistant.RunAsync(DataMigrationRunMode.MigrateAndValidate);
+        var report = await assistant.RunAsync(DataMigrationRunModeType.MigrateAndValidate);
 
         report.LockAcquired.Should().BeTrue();
         report.BootstrapResult!.Success.Should().BeTrue();
         executionLog.Should().Equal("StepA:MigrateAndValidate", "StepB:MigrateAndValidate");
         report.ReadyForPurge.Should().BeTrue();
 
-        var validateOnly = await assistant.RunAsync(DataMigrationRunMode.ValidateOnly);
+        var validateOnly = await assistant.RunAsync(DataMigrationRunModeType.ValidateOnly);
         validateOnly.StepResults.Should().BeEmpty();
         validateOnly.ValidationResults.Should().HaveCount(2);
         validateOnly.ReadyForPurge.Should().BeTrue();
@@ -123,7 +123,7 @@ public sealed class DataMigrationAssistantTests
             Microsoft.Extensions.Options.Options.Create(new DataMigrationOptions()));
 
         var result = await bootstrap.EnsureReadyAsync(
-            new DataMigrationContext(new ServiceCollection().BuildServiceProvider(), DataMigrationRunMode.MigrateAndValidate, 10, 10),
+            new DataMigrationContext(new ServiceCollection().BuildServiceProvider(), DataMigrationRunModeType.MigrateAndValidate, 10, 10),
             CancellationToken.None);
 
         result.Success.Should().BeFalse();
@@ -140,7 +140,7 @@ public sealed class DataMigrationAssistantTests
 
         await hosted.StartAsync(CancellationToken.None);
         assistantMock.Verify(
-            a => a.RunAsync(It.IsAny<DataMigrationRunMode>(), It.IsAny<CancellationToken>()),
+            a => a.RunAsync(It.IsAny<DataMigrationRunModeType>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 }

@@ -1,7 +1,7 @@
 namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
 
 /// <summary>Modo de execução do assistente de migração de dados.</summary>
-public enum DataMigrationRunMode
+public enum DataMigrationRunModeType
 {
     /// <summary>Apenas simula e contabiliza sem gravar no banco.</summary>
     DryRun = 0,

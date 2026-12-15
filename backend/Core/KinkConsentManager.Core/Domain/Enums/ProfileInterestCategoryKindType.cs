@@ -3,7 +3,7 @@
 namespace KinkConsentManager.Core.Domain.Enums;
 
 /// <summary>Kind de subcategoria / interesse no perfil.</summary>
-public enum ProfileInterestCategoryKind : short
+public enum ProfileInterestCategoryKindType : short
 {
     /// <summary>Wire JSON: `sexual_acts`.</summary>
     [JsonStringEnumMemberName("sexual_acts")]

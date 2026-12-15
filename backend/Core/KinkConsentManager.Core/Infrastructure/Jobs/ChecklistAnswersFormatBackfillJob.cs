@@ -40,7 +40,7 @@ public sealed class ChecklistAnswersFormatBackfillJob
     /// <summary>
     /// Resultado do processamento de um checklist no backfill.
     /// </summary>
-    private enum RowOutcome
+    private enum RowOutcomeType
     {
         /// <summary>Checklist não encontrado (removido durante a execução).</summary>
         Missing,
@@ -109,7 +109,7 @@ public sealed class ChecklistAnswersFormatBackfillJob
                 cancellationToken.ThrowIfCancellationRequested();
                 var outcome = await ProcessRowAsync(id, convert: !dryRun, cancellationToken);
                 cursor = id;
-                if (outcome == RowOutcome.Missing)
+                if (outcome == RowOutcomeType.Missing)
                 {
                     continue;
                 }
@@ -168,24 +168,24 @@ public sealed class ChecklistAnswersFormatBackfillJob
         /// <summary>
         /// Contabiliza o resultado de um checklist lido.
         /// </summary>
-        public void Record(RowOutcome outcome)
+        public void Record(RowOutcomeType outcome)
         {
             Scanned++;
             switch (outcome)
             {
-                case RowOutcome.Converted:
+                case RowOutcomeType.Converted:
                     Converted++;
                     break;
-                case RowOutcome.Legacy:
+                case RowOutcomeType.Legacy:
                     WouldConvert++;
                     break;
-                case RowOutcome.AlreadyCurrent:
+                case RowOutcomeType.AlreadyCurrent:
                     AlreadyCurrent++;
                     break;
-                case RowOutcome.Conflict:
+                case RowOutcomeType.Conflict:
                     Conflicts++;
                     break;
-                case RowOutcome.Unreadable:
+                case RowOutcomeType.Unreadable:
                     Unreadable++;
                     break;
             }
@@ -224,7 +224,7 @@ public sealed class ChecklistAnswersFormatBackfillJob
             foreach (var id in ids)
             {
                 cursor = id;
-                if (await ProcessRowAsync(id, convert: false, cancellationToken) == RowOutcome.Legacy)
+                if (await ProcessRowAsync(id, convert: false, cancellationToken) == RowOutcomeType.Legacy)
                 {
                     remaining++;
                 }
@@ -237,14 +237,14 @@ public sealed class ChecklistAnswersFormatBackfillJob
     /// <summary>
     /// Processa um checklist em escopo próprio: lê, classifica o formato e, quando <paramref name="convert"/> é verdadeiro, converte para v3.
     /// </summary>
-    private async Task<RowOutcome> ProcessRowAsync(long id, bool convert, CancellationToken cancellationToken)
+    private async Task<RowOutcomeType> ProcessRowAsync(long id, bool convert, CancellationToken cancellationToken)
     {
         using var scope = _scopeFactory.CreateScope();
         var repository = scope.ServiceProvider.GetRequiredService<IUserKinkChecklistRepository>();
         var entity = await repository.GetByIdAsync(id, cancellationToken);
         if (entity is null)
         {
-            return RowOutcome.Missing;
+            return RowOutcomeType.Missing;
         }
 
         ChecklistAnswersDocument document;
@@ -260,26 +260,26 @@ public sealed class ChecklistAnswersFormatBackfillJob
                 "Checklist answers backfill skipped unreadable payload for ChecklistId {ChecklistId} (Error {ErrorType}).",
                 id,
                 ex is ChecklistAnswersFormatException formatEx ? formatEx.Error.ToString() : ex.GetType().Name);
-            return RowOutcome.Unreadable;
+            return RowOutcomeType.Unreadable;
         }
 
-        if (document.SourceFormat == ChecklistAnswersFormat.Numeric || document.HasUnmappedValues)
+        if (document.SourceFormat == ChecklistAnswersFormatType.Numeric || document.HasUnmappedValues)
         {
-            return RowOutcome.AlreadyCurrent;
+            return RowOutcomeType.AlreadyCurrent;
         }
 
         if (!convert)
         {
-            return RowOutcome.Legacy;
+            return RowOutcomeType.Legacy;
         }
 
         return await TryPersistAsync(scope.ServiceProvider, repository, entity, document, cancellationToken);
     }
 
     /// <summary>
-    /// Regrava o checklist em v3 com controle de concorrência e invalida o cache do link ativo. Falhas de gravação viram <see cref="RowOutcome.Conflict"/> sem derrubar o job.
+    /// Regrava o checklist em v3 com controle de concorrência e invalida o cache do link ativo. Falhas de gravação viram <see cref="RowOutcomeType.Conflict"/> sem derrubar o job.
     /// </summary>
-    private async Task<RowOutcome> TryPersistAsync(
+    private async Task<RowOutcomeType> TryPersistAsync(
         IServiceProvider services,
         IUserKinkChecklistRepository repository,
         UserKinkCheclist entity,
@@ -298,7 +298,7 @@ public sealed class ChecklistAnswersFormatBackfillJob
             _logger.LogWarning(
                 "Checklist answers backfill skipped by a concurrent write for ChecklistId {ChecklistId}.",
                 entity.Id);
-            return RowOutcome.Conflict;
+            return RowOutcomeType.Conflict;
         }
         catch (DbUpdateException ex)
         {
@@ -307,7 +307,7 @@ public sealed class ChecklistAnswersFormatBackfillJob
                 "Checklist answers backfill failed to persist ChecklistId {ChecklistId} ({ExceptionType}).",
                 entity.Id,
                 ex.GetType().Name);
-            return RowOutcome.Conflict;
+            return RowOutcomeType.Conflict;
         }
 
         var shareRepository = services.GetRequiredService<IUserKinkChecklistShareRepository>();
@@ -318,6 +318,6 @@ public sealed class ChecklistAnswersFormatBackfillJob
             await cache.InvalidateAsync(activeShare.ShareToken, cancellationToken);
         }
 
-        return RowOutcome.Converted;
+        return RowOutcomeType.Converted;
     }
 }

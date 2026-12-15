@@ -13,6 +13,7 @@ using KinkConsentManager.Core.Tests.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using KinkConsentManager.Core.Tests.Domain.Models;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
@@ -97,7 +98,7 @@ public sealed class ChecklistProfilePrefillServiceTests
         {
             result.DiscardedCount.Should().Be(0);
             entries.Should().HaveCount(3);
-            entries.Values.Should().OnlyContain(e => e.ReviewStatus == ChecklistReviewStatus.Prefilled && e.Origin == ChecklistItemOrigin.Base);
+            entries.Values.Should().OnlyContain(e => e.ReviewStatus == ChecklistReviewStatusType.Prefilled && e.Origin == ChecklistItemOriginType.Base);
             entries[single.QuestionUid].LegacyId.Should().Be(single.LegacyId);
             entries[single.QuestionUid].SelectedOptionUid.Should().Be(ChecklistAnswersDocument.OtherOptionSentinel);
             entries[single.QuestionUid].SelectedOption.Should().Be(ChecklistAnswersDocument.OtherOptionSentinel);
@@ -188,20 +189,19 @@ public sealed class ChecklistProfilePrefillServiceTests
     public void FromEntries_ShouldSerializeV3WithPrefilledAndOriginInCatalogOrder()
     {
         // Cenário: Documento montado a partir de entradas prefilled.
-        // Objetivo: ToJson mantém origin/reviewStatus; ToLegacyView e ToPublicView os omitem.
+        // Objetivo: ToJson mantém origin/reviewStatus; ToPublicJson o omite.
         var text = Eligible(ChecklistQuestionType.RestrictedText);
         var entry = new ChecklistAnswerEntry(
-            text.QuestionUid, text.LegacyId, null, null, null, null, null, null, null, SecretText, ChecklistItemOrigin.Base, ChecklistReviewStatus.Prefilled);
+            text.QuestionUid, text.LegacyId, null, null, null, null, null, null, null, SecretText, ChecklistItemOriginType.Base, ChecklistReviewStatusType.Prefilled);
 
         var document = ChecklistAnswersDocument.FromEntries(SchemaVersion, _catalog, [entry]);
 
         using (Assert.EnterMultipleScope())
         {
-            document.SourceFormat.Should().Be(ChecklistAnswersFormat.Numeric);
+            document.SourceFormat.Should().Be(ChecklistAnswersFormatType.Numeric);
             document.ToJson().Should().Contain("\"reviewStatus\":0").And.Contain("\"origin\":0");
             document.ToStringsView().Should().Contain("\"reviewStatus\":\"prefilled\"").And.Contain("\"origin\":\"base\"");
-            document.ToLegacyView().Should().NotContain("reviewStatus").And.NotContain("origin").And.Contain(text.LegacyId);
-            document.ToPublicView(ChecklistAnswersFormat.Current).Should().NotContain("reviewStatus").And.NotContain("origin");
+            document.ToPublicJson().Should().NotContain("reviewStatus").And.NotContain("origin");
         }
     }
 
@@ -213,7 +213,7 @@ public sealed class ChecklistProfilePrefillServiceTests
         var act = () => ChecklistAnswersDocument.FromEntries("9.9", _catalog, []);
 
         act.Should().Throw<ChecklistAnswersFormatException>()
-            .Which.Error.Should().Be(ChecklistAnswersFormatError.UnsupportedSchemaVersion);
+            .Which.Error.Should().Be(ChecklistAnswersFormatErrorType.UnsupportedSchemaVersion);
     }
 
     private ChecklistSchemaItemDefinition Eligible(ChecklistQuestionType type) =>

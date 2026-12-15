@@ -3,7 +3,7 @@
 namespace KinkConsentManager.Core.Domain.Enums;
 
 /// <summary>Faixa de experiência teórica ou prática (wire JSON snake_case).</summary>
-public enum ProfileExperienceLevel : short
+public enum ProfileExperienceLevelType : short
 {
     /// <summary>Wire JSON: `none`.</summary>
     [JsonStringEnumMemberName("none")]

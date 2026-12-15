@@ -241,10 +241,10 @@ public sealed class AuthenticationServiceTests
         persistedEntity!.AcceptedTerm.Should().NotBeNull();
         var acceptedTerm = persistedEntity.AcceptedTerm!;
         acceptedTerm.ConsentType.Should().Be(TermsConsentType.TermsOfUse);
-        acceptedTerm.ConsentVersion.Should().Be(TermsConsentVersion.V1_0_0);
+        acceptedTerm.ConsentVersion.Should().Be(TermsConsentVersionType.V1_0_0);
         acceptedTerm.Accepted.Should().BeTrue();
         acceptedTerm.AcceptedIp.Should().Be("203.0.113.42");
-        acceptedTerm.Source.Should().Be(TermsAcceptanceSource.EmailRegistration);
+        acceptedTerm.Source.Should().Be(TermsAcceptanceSourceType.EmailRegistration);
         acceptedTerm.LoginSnapshot.Should().Be("Alex_Silva");
         persistedEntity!.IsActive.Should().BeFalse();
         dispatchedToken.Should().NotBeNullOrWhiteSpace();

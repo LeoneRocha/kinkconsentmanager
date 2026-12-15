@@ -2,8 +2,6 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of, throwError } from 'rxjs';
 import {
-  ANSWERS_FORMAT_HEADER_NAME,
-  ANSWERS_FORMAT_HEADER_VALUE,
   ApiServiceResponse,
   ChecklistShareDto,
   CloudChecklistDto,
@@ -152,11 +150,10 @@ export class ChecklistCloudApiService {
     throw new Error('Invalid checklist share response payload.');
   }
 
-  /** Monta os cabeçalhos de idioma (`Accept-Language`) e de formato das respostas. */
+  /** Monta o cabeçalho de idioma (`Accept-Language`); o formato das respostas vem do conteúdo (`formatVersion`). */
   private buildLocaleHeaders(): HttpHeaders {
     return new HttpHeaders({
       'Accept-Language': this.i18n.currentLang(),
-      [ANSWERS_FORMAT_HEADER_NAME]: ANSWERS_FORMAT_HEADER_VALUE,
     });
   }
 

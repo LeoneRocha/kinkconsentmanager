@@ -415,7 +415,7 @@ public sealed class ChecklistSchemaCatalogTests
         // Objetivo: Garantir que o 0 é uma escala válida (nunca tratado como ausente) e que o conjunto tem as 6 escalas.
         var schema = LoadSchema(ReadEmbeddedJson());
 
-        schema.ValidScales.Should().Contain(ChecklistScaleLevel.NotApplicable);
+        schema.ValidScales.Should().Contain(ChecklistScaleLevelType.NotApplicable);
         schema.ValidScales.Should().HaveCount(6);
     }
 
@@ -456,7 +456,7 @@ public sealed class ChecklistSchemaCatalogTests
         {
             schema.ValidScales.Should().HaveCount(6);
             schema.Groups[0].RolePairId.Should().BeNull();
-            schema.Groups[0].Origin.Should().Be(ChecklistItemOrigin.Base);
+            schema.Groups[0].Origin.Should().Be(ChecklistItemOriginType.Base);
             schema.Groups[0].ParticipantRoles.Should().HaveCount(11);
             loggedArgs.Should().ContainSingle();
             loggedArgs[0].Should().Contain(4);
@@ -474,14 +474,14 @@ public sealed class ChecklistSchemaCatalogTests
     private static void ToLegacyStrings(JsonNode root)
     {
         static JsonNode Roles(JsonNode? roles) =>
-            new JsonArray(roles!.AsArray().Select(r => (JsonNode?)ChecklistEnumWire.ToLegacy((ChecklistParticipantRole)r!.GetValue<int>())).ToArray());
+            new JsonArray(roles!.AsArray().Select(r => (JsonNode?)ChecklistEnumWire.ToLegacy((ChecklistParticipantRoleType)r!.GetValue<int>())).ToArray());
 
         static void Node(JsonNode node)
         {
-            node["origin"] = ChecklistEnumWire.ToLegacy((ChecklistItemOrigin)node["origin"]!.GetValue<int>());
+            node["origin"] = ChecklistEnumWire.ToLegacy((ChecklistItemOriginType)node["origin"]!.GetValue<int>());
             if (node["rolePairId"] is { } pair)
             {
-                node["rolePairId"] = ChecklistEnumWire.ToLegacy((ChecklistRolePair)pair.GetValue<int>());
+                node["rolePairId"] = ChecklistEnumWire.ToLegacy((ChecklistRolePairType)pair.GetValue<int>());
             }
 
             if (node["participantRoles"] is { } roles)
@@ -495,7 +495,7 @@ public sealed class ChecklistSchemaCatalogTests
         root["participantRoles"] = Roles(root["participantRoles"]);
         foreach (var scale in root["scales"]!.AsArray())
         {
-            var legacy = ChecklistEnumWire.ToLegacy((ChecklistScaleLevel)scale!["id"]!.GetValue<int>());
+            var legacy = ChecklistEnumWire.ToLegacy((ChecklistScaleLevelType)scale!["id"]!.GetValue<int>());
             scale["id"] = legacy;
             scale["value"] = legacy;
         }

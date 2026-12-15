@@ -1,5 +1,7 @@
 # Checklist de Implementação e Progresso — Catálogo do checklist preparado para o editor dinâmico
 
+> **Histórico:** este registro descreve o cabeçalho `X-KCM-Answers-Format`, removido em 14/12/2026 (a API responde sempre em v3, identificada pelo conteúdo). Veja `docs/Features/EnumeradoresChecklist/PLANO_SIMPLIFICACAO_FORMATO.md`.
+
 **Projeto:** KinkConsentManager · **Tema:** UIDs, `languageStringKey`, orquestradores de catálogo e de textos, novo formato de respostas e perfil.  
 **Referências:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md`, `PLANO_IMPLEMENTACAO_BACKEND.md` (BE), `PLANO_IMPLEMENTACAO_FRONTEND.md` (FE).  
 **Legenda:** ⬜ Pendente · 🟨 Em andamento · ✅ Concluído · ⛔ Bloqueado  

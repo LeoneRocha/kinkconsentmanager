@@ -34,7 +34,7 @@ public sealed class DataMigrationAssistant : IDataMigrationAssistant
 
     /// <inheritdoc />
     public async Task<DataMigrationReport> RunAsync(
-        DataMigrationRunMode mode,
+        DataMigrationRunModeType mode,
         CancellationToken cancellationToken = default)
     {
         var startedAt = DateTime.UtcNow;
@@ -65,7 +65,7 @@ public sealed class DataMigrationAssistant : IDataMigrationAssistant
             _options.MaxBatchesPerRun);
 
         KeyBootstrapResult? bootstrapResult = null;
-        if (mode != DataMigrationRunMode.ValidateOnly)
+        if (mode != DataMigrationRunModeType.ValidateOnly)
         {
             var bootstrap = scope.ServiceProvider.GetService<IDataMigrationKeyBootstrap>();
             if (bootstrap is not null)
@@ -90,9 +90,9 @@ public sealed class DataMigrationAssistant : IDataMigrationAssistant
         }
 
         var stepResults = new List<DataMigrationStepResult>();
-        if (mode is DataMigrationRunMode.DryRun
-            or DataMigrationRunMode.MigrateOnly
-            or DataMigrationRunMode.MigrateAndValidate)
+        if (mode is DataMigrationRunModeType.DryRun
+            or DataMigrationRunModeType.MigrateOnly
+            or DataMigrationRunModeType.MigrateAndValidate)
         {
             var orderedSteps = SortSteps(scope.ServiceProvider.GetServices<IDataMigrationStep>());
             foreach (var step in orderedSteps)
@@ -129,7 +129,7 @@ public sealed class DataMigrationAssistant : IDataMigrationAssistant
         }
 
         var validationResults = new List<DataMigrationValidationResult>();
-        if (mode is DataMigrationRunMode.MigrateAndValidate or DataMigrationRunMode.ValidateOnly)
+        if (mode is DataMigrationRunModeType.MigrateAndValidate or DataMigrationRunModeType.ValidateOnly)
         {
             var validators = scope.ServiceProvider.GetServices<IDataMigrationValidator>()
                 .OrderBy(v => v.Order)

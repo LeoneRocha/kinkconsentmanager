@@ -11,13 +11,13 @@ public interface IVersionedKeyProvider
     public const int WrappedDekLength = 60;
 
     /// <summary>Versão corrente configurada para <paramref name="kind"/>.</summary>
-    int GetCurrentVersion(KeyKind kind);
+    int GetCurrentVersion(KeyKindType kind);
 
     /// <summary>Versões disponíveis para <paramref name="kind"/>, da mais nova para a mais antiga.</summary>
-    IReadOnlyList<int> GetAvailableVersions(KeyKind kind);
+    IReadOnlyList<int> GetAvailableVersions(KeyKindType kind);
 
     /// <summary>
-    /// Deriva (HKDF-SHA256) a chave de uso de 32 bytes do <see cref="KeyKind.Pepper"/> para uma finalidade.
+    /// Deriva (HKDF-SHA256) a chave de uso de 32 bytes do <see cref="KeyKindType.Pepper"/> para uma finalidade.
     /// </summary>
     byte[] DerivePepperKey(int version, string purpose);
 

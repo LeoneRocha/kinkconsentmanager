@@ -1,7 +1,7 @@
 namespace KinkConsentManager.Core.Domain.Enums;
 
 /// <summary>Par de papéis de uma pergunta ou grupo. Valores congelados: nunca renumerar nem reutilizar (contrato de persistência e de API).</summary>
-public enum ChecklistRolePair : byte
+public enum ChecklistRolePairType : byte
 {
     /// <summary>Geral (<c>general</c>).</summary>
     General = 0,

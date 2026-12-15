@@ -1,7 +1,7 @@
 namespace KinkConsentManager.Core.Domain.Models.Checklists;
 
-/// <summary>Formato de serialização do <c>AnswersJson</c> do checklist.</summary>
-public enum ChecklistAnswersFormat
+/// <summary>Formato do <c>AnswersJson</c> detectado na leitura pelo <c>formatVersion</c> do conteúdo (a API sempre responde em v3).</summary>
+public enum ChecklistAnswersFormatType
 {
     /// <summary>v1: mapa plano chaveado por ID legado, sem <c>formatVersion</c>.</summary>
     Legacy = 1,
@@ -13,16 +13,16 @@ public enum ChecklistAnswersFormat
     Numeric = 3
 }
 
-/// <summary>Extensões de <see cref="ChecklistAnswersFormat"/>.</summary>
+/// <summary>Extensões de <see cref="ChecklistAnswersFormatType"/>.</summary>
 public static class ChecklistAnswersFormatExtensions
 {
     /// <summary>Indica se o formato é chaveado por <c>questionUid</c> (v2 ou v3), isto é, diferente do v1.</summary>
     /// <param name="format">Formato do <c>AnswersJson</c>.</param>
-    public static bool IsKeyed(this ChecklistAnswersFormat format) => format != ChecklistAnswersFormat.Legacy;
+    public static bool IsKeyed(this ChecklistAnswersFormatType format) => format != ChecklistAnswersFormatType.Legacy;
 }
 
 /// <summary>Categoria da falha de formato ao ler um <c>AnswersJson</c>.</summary>
-public enum ChecklistAnswersFormatError
+public enum ChecklistAnswersFormatErrorType
 {
     /// <summary>O texto não é um JSON objeto válido.</summary>
     InvalidJson = 1,
@@ -50,12 +50,12 @@ public sealed class ChecklistAnswersFormatException : Exception
 {
     /// <summary>Inicializa uma nova instância de <see cref="ChecklistAnswersFormatException"/>.</summary>
     /// <param name="error">Categoria da falha.</param>
-    public ChecklistAnswersFormatException(ChecklistAnswersFormatError error)
+    public ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType error)
         : base($"Checklist answers format error: {error}.")
     {
         Error = error;
     }
 
     /// <summary>Categoria da falha.</summary>
-    public ChecklistAnswersFormatError Error { get; }
+    public ChecklistAnswersFormatErrorType Error { get; }
 }

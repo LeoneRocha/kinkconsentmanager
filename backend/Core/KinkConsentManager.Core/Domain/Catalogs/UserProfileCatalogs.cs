@@ -16,17 +16,17 @@ public static class UserProfileCatalogs
     /// <summary>Mapeamento canônico de role ID (wire) para código numérico compacto no banco.</summary>
     public static readonly FrozenDictionary<string, short> RoleIdToCode = new Dictionary<string, short>(StringComparer.Ordinal)
     {
-        ["top"] = (short)ProfileParticipantRole.Top,
-        ["bottom"] = (short)ProfileParticipantRole.Bottom,
-        ["switch"] = (short)ProfileParticipantRole.Switch,
-        ["dominant"] = (short)ProfileParticipantRole.Dominant,
-        ["submissive"] = (short)ProfileParticipantRole.Submissive,
-        ["sadist"] = (short)ProfileParticipantRole.Sadist,
-        ["masochist"] = (short)ProfileParticipantRole.Masochist,
-        ["fetishist"] = (short)ProfileParticipantRole.Fetishist,
-        ["rigger"] = (short)ProfileParticipantRole.Rigger,
-        ["bunny"] = (short)ProfileParticipantRole.Bunny,
-        ["other"] = (short)ProfileParticipantRole.Other
+        ["top"] = (short)ProfileParticipantRoleType.Top,
+        ["bottom"] = (short)ProfileParticipantRoleType.Bottom,
+        ["switch"] = (short)ProfileParticipantRoleType.Switch,
+        ["dominant"] = (short)ProfileParticipantRoleType.Dominant,
+        ["submissive"] = (short)ProfileParticipantRoleType.Submissive,
+        ["sadist"] = (short)ProfileParticipantRoleType.Sadist,
+        ["masochist"] = (short)ProfileParticipantRoleType.Masochist,
+        ["fetishist"] = (short)ProfileParticipantRoleType.Fetishist,
+        ["rigger"] = (short)ProfileParticipantRoleType.Rigger,
+        ["bunny"] = (short)ProfileParticipantRoleType.Bunny,
+        ["other"] = (short)ProfileParticipantRoleType.Other
     }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>Mapeamento reverso de código numérico compacto para role ID (wire).</summary>
@@ -34,24 +34,24 @@ public static class UserProfileCatalogs
         RoleIdToCode.ToFrozenDictionary(kv => kv.Value, kv => kv.Key);
 
     /// <summary>Valores válidos de tolerância à dor.</summary>
-    public static readonly FrozenSet<ProfilePainTolerance> PainTolerances =
-        Enum.GetValues<ProfilePainTolerance>().ToFrozenSet();
+    public static readonly FrozenSet<ProfilePainToleranceType> PainTolerances =
+        Enum.GetValues<ProfilePainToleranceType>().ToFrozenSet();
 
     /// <summary>Valores válidos de experiência.</summary>
-    public static readonly FrozenSet<ProfileExperienceLevel> ExperienceLevels =
-        Enum.GetValues<ProfileExperienceLevel>().ToFrozenSet();
+    public static readonly FrozenSet<ProfileExperienceLevelType> ExperienceLevels =
+        Enum.GetValues<ProfileExperienceLevelType>().ToFrozenSet();
 
     /// <summary>Kinds válidos de relacionamento.</summary>
-    public static readonly FrozenSet<ProfileRelationshipTypeKind> RelationshipTypeKinds =
-        Enum.GetValues<ProfileRelationshipTypeKind>().ToFrozenSet();
+    public static readonly FrozenSet<ProfileRelationshipTypeKindType> RelationshipTypeKinds =
+        Enum.GetValues<ProfileRelationshipTypeKindType>().ToFrozenSet();
 
     /// <summary>Kinds válidos de local.</summary>
-    public static readonly FrozenSet<ProfileLocationKind> LocationKinds =
-        Enum.GetValues<ProfileLocationKind>().ToFrozenSet();
+    public static readonly FrozenSet<ProfileLocationKindType> LocationKinds =
+        Enum.GetValues<ProfileLocationKindType>().ToFrozenSet();
 
     /// <summary>Kinds válidos de interesse.</summary>
-    public static readonly FrozenSet<ProfileInterestCategoryKind> InterestCategoryKinds =
-        Enum.GetValues<ProfileInterestCategoryKind>().ToFrozenSet();
+    public static readonly FrozenSet<ProfileInterestCategoryKindType> InterestCategoryKinds =
+        Enum.GetValues<ProfileInterestCategoryKindType>().ToFrozenSet();
 
     /// <summary>Indica se o role ID pertence ao catálogo de participantRoles.</summary>
     public static bool IsValidRole(string? roleId) =>

@@ -3,7 +3,7 @@
 namespace KinkConsentManager.Core.Domain.Enums;
 
 /// <summary>Kind de interesse em local no perfil.</summary>
-public enum ProfileLocationKind : short
+public enum ProfileLocationKindType : short
 {
     /// <summary>Wire JSON: `private`.</summary>
     [JsonStringEnumMemberName("private")]

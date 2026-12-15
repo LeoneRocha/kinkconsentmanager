@@ -10,7 +10,7 @@ import {
   buildGroup,
   buildSchema,
 } from '../../../../core/testing/checklist-schema.fixtures';
-import { ChecklistScaleLevel } from '../../../../core/models/enums';
+import { ChecklistScaleLevelType } from '../../../../core/models/enums';
 import { API_BASE_URL, ChecklistCatalogService } from '../../../../core/services';
 import { SharedChecklistPageComponent } from './shared-checklist-page.component';
 
@@ -153,7 +153,7 @@ describe('SharedChecklistPageComponent', () => {
 
     const answers = fixture.componentInstance['answers']();
     expect(Object.keys(answers)).toEqual(['item_rope']);
-    expect(answers['item_rope'].primaryScale).toBe(ChecklistScaleLevel.Enjoy);
+    expect(answers['item_rope'].primaryScale).toBe(ChecklistScaleLevelType.Enjoy);
   });
 
   it('should show not found for invalid token without calling API', async () => {

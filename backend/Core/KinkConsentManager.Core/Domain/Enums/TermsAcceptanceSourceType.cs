@@ -1,7 +1,7 @@
 namespace KinkConsentManager.Core.Domain.Enums;
 
 /// <summary>Origem do registro de aceitação dos Termos de Uso.</summary>
-public enum TermsAcceptanceSource : short
+public enum TermsAcceptanceSourceType : short
 {
     /// <summary>Valor não informado/inválido.</summary>
     None = 0,

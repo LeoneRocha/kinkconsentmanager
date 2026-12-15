@@ -1,7 +1,7 @@
 namespace KinkConsentManager.Core.Domain.Enums;
 
 /// <summary>Nível da escala de resposta. Valores congelados: nunca renumerar nem reutilizar (contrato de persistência e de API).</summary>
-public enum ChecklistScaleLevel : byte
+public enum ChecklistScaleLevelType : byte
 {
     /// <summary>Não se aplica (<c>not_applicable</c>); 0 é válido e nunca é ausência.</summary>
     NotApplicable = 0,

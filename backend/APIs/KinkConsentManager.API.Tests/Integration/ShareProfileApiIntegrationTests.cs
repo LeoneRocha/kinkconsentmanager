@@ -229,14 +229,14 @@ public sealed class ShareProfileApiIntegrationTests
         new(
             displayName,
             roles,
-            ProfilePainTolerance.Medium,
-            ProfileExperienceLevel.Years0To3,
+            ProfilePainToleranceType.Medium,
+            ProfileExperienceLevelType.Years0To3,
             null,
-            ProfileExperienceLevel.Custom,
+            ProfileExperienceLevelType.Custom,
             4,
-            [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Monogamy }],
-            [new ProfileLocation { Kind = ProfileLocationKind.Private }],
-            [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }],
+            [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Monogamy }],
+            [new ProfileLocation { Kind = ProfileLocationKindType.Private }],
+            [new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Bondage }],
             includeProfileInShareByDefault);
 
     private string BuildCompleteAnswersJson()

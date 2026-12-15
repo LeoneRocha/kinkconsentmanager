@@ -3,7 +3,7 @@
 namespace KinkConsentManager.Core.Domain.Enums;
 
 /// <summary>Kind de tipo de relacionamento no perfil.</summary>
-public enum ProfileRelationshipTypeKind : short
+public enum ProfileRelationshipTypeKindType : short
 {
     /// <summary>Wire JSON: `not_informed`.</summary>
     [JsonStringEnumMemberName("not_informed")]

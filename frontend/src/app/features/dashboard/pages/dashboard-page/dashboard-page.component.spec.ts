@@ -23,15 +23,15 @@ import { DashboardPageComponent } from './dashboard-page.component';
 import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
     {
-      id: ChecklistScaleLevel.Enjoy,
+      id: ChecklistScaleLevelType.Enjoy,
       order: 1,
       color: '#388E3C',
       contrastColor: '#FFFFFF',
@@ -43,7 +43,7 @@ const MOCK_SCHEMA: ChecklistSchema = {
       id: 'grp_bondage',
       order: 1,
       defaultDualRole: true,
-      rolePairId: ChecklistRolePair.GivingReceiving,
+      rolePairId: ChecklistRolePairType.GivingReceiving,
       items: [
         { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix },
         { id: 'item_cuffs', type: ChecklistQuestionType.ScaleMatrix },
@@ -228,7 +228,7 @@ describe('DashboardPageComponent', () => {
     expect(hostEl.querySelector('[data-testid="dashboard-read-checklist"]')).not.toBeNull();
     expect(hostEl.querySelector('[data-testid="cloud-read-promo"]')).not.toBeNull();
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -243,7 +243,7 @@ describe('DashboardPageComponent', () => {
   it('should start a new checklist from dashboard CTA and open the mode picker', async () => {
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
     checklistState.initializeSchema(MOCK_SCHEMA);
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     fixture.detectChanges();
 
     const hostEl = fixture.nativeElement as HTMLElement;
@@ -297,7 +297,7 @@ describe('DashboardPageComponent', () => {
     };
 
     checklistState.initializeSchema(MOCK_SCHEMA);
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
 
     const auth = TestBed.inject(AuthService);
     auth.login({ loginOrEmail: 'user.kink', password: 'Password1!' }).subscribe();

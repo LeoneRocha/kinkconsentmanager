@@ -8,39 +8,39 @@ import {
 import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import {
-  ChecklistItemOrigin,
+  ChecklistItemOriginType,
   ChecklistQuestionType,
-  ChecklistReviewStatus,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistReviewStatusType,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../models/enums';
 
 const TEST_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
     {
-      id: ChecklistScaleLevel.HardLimit,
+      id: ChecklistScaleLevelType.HardLimit,
       order: 1,
       color: '#d32f2f',
       contrastColor: '#ffffff',
       icon: 'pi pi-ban',
     },
     {
-      id: ChecklistScaleLevel.Curious,
+      id: ChecklistScaleLevelType.Curious,
       order: 2,
       color: '#fbc02d',
       contrastColor: '#000000',
       icon: 'pi pi-question',
     },
     {
-      id: ChecklistScaleLevel.Enjoy,
+      id: ChecklistScaleLevelType.Enjoy,
       order: 3,
       color: '#388e3c',
       contrastColor: '#ffffff',
       icon: 'pi pi-check',
     },
     {
-      id: ChecklistScaleLevel.Favorite,
+      id: ChecklistScaleLevelType.Favorite,
       order: 4,
       color: '#1976d2',
       contrastColor: '#ffffff',
@@ -52,7 +52,7 @@ const TEST_SCHEMA: ChecklistSchema = {
       id: 'bondage',
       order: 1,
       defaultDualRole: true,
-      rolePairId: ChecklistRolePair.GivingReceiving,
+      rolePairId: ChecklistRolePairType.GivingReceiving,
       items: [
         { id: 'rope_bondage', type: ChecklistQuestionType.ScaleMatrix, dualRole: true },
         { id: 'cuffs', type: ChecklistQuestionType.ScaleMatrix, dualRole: false },
@@ -62,7 +62,7 @@ const TEST_SCHEMA: ChecklistSchema = {
       id: 'safety',
       order: 2,
       defaultDualRole: false,
-      rolePairId: ChecklistRolePair.General,
+      rolePairId: ChecklistRolePairType.General,
       items: [
         {
           id: 'safeword_system',
@@ -124,8 +124,8 @@ describe('ChecklistStateService', () => {
         schemaVersion: '1.0.0',
         answers: {
           rope_bondage: {
-            primaryScale: ChecklistScaleLevel.Enjoy,
-            secondaryScale: ChecklistScaleLevel.Curious,
+            primaryScale: ChecklistScaleLevelType.Enjoy,
+            secondaryScale: ChecklistScaleLevelType.Curious,
           },
         },
         viewMode: 'full',
@@ -159,7 +159,7 @@ describe('ChecklistStateService', () => {
       CHECKLIST_STORAGE_KEY,
       JSON.stringify({
         schemaVersion: '0.9.0',
-        answers: { rope_bondage: { primaryScale: ChecklistScaleLevel.Enjoy } },
+        answers: { rope_bondage: { primaryScale: ChecklistScaleLevelType.Enjoy } },
         viewMode: 'full',
         activeCategoryIndex: 3,
       }),
@@ -197,11 +197,13 @@ describe('ChecklistStateService', () => {
     (schemaVersion) => {
       service.restoreFromEncryptedAutosave({
         schemaVersion,
-        answers: { cuffs: { primaryScale: ChecklistScaleLevel.Favorite } },
+        answers: { cuffs: { primaryScale: ChecklistScaleLevelType.Favorite } },
         viewMode: 'full',
       });
 
-      expect(service.answers()).toEqual({ cuffs: { primaryScale: ChecklistScaleLevel.Favorite } });
+      expect(service.answers()).toEqual({
+        cuffs: { primaryScale: ChecklistScaleLevelType.Favorite },
+      });
       expect(service.viewMode()).toBe('full');
     },
   );
@@ -250,13 +252,13 @@ describe('ChecklistStateService', () => {
   it('should update primaryScale without overwriting secondaryScale in dual-role mode and avoid plaintext storage', () => {
     service.initializeSchema(TEST_SCHEMA);
 
-    service.setItemAnswer('rope_bondage', { primaryScale: ChecklistScaleLevel.Enjoy });
-    service.setItemAnswer('rope_bondage', { secondaryScale: ChecklistScaleLevel.Curious });
-    service.setItemAnswer('rope_bondage', { primaryScale: ChecklistScaleLevel.Favorite });
+    service.setItemAnswer('rope_bondage', { primaryScale: ChecklistScaleLevelType.Enjoy });
+    service.setItemAnswer('rope_bondage', { secondaryScale: ChecklistScaleLevelType.Curious });
+    service.setItemAnswer('rope_bondage', { primaryScale: ChecklistScaleLevelType.Favorite });
 
     expect(service.answers()['rope_bondage']).toEqual({
-      primaryScale: ChecklistScaleLevel.Favorite,
-      secondaryScale: ChecklistScaleLevel.Curious,
+      primaryScale: ChecklistScaleLevelType.Favorite,
+      secondaryScale: ChecklistScaleLevelType.Curious,
     });
     expect(service.lastUpdatedAt()).not.toBeNull();
 
@@ -268,8 +270,8 @@ describe('ChecklistStateService', () => {
     service.initializeSchema(TEST_SCHEMA);
 
     service.setItemAnswer('rope_bondage', {
-      primaryScale: ChecklistScaleLevel.Enjoy,
-      secondaryScale: ChecklistScaleLevel.Curious,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+      secondaryScale: ChecklistScaleLevelType.Curious,
     });
     service.setItemAnswer('rope_bondage', {
       primaryScale: undefined,
@@ -277,8 +279,8 @@ describe('ChecklistStateService', () => {
     });
     expect(service.answers()['rope_bondage']).toBeUndefined();
 
-    service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevel.HardLimit });
-    expect(service.answers()['cuffs']).toEqual({ primaryScale: ChecklistScaleLevel.HardLimit });
+    service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevelType.HardLimit });
+    expect(service.answers()['cuffs']).toEqual({ primaryScale: ChecklistScaleLevelType.HardLimit });
 
     service.clearItemAnswer('cuffs');
     expect(service.answers()['cuffs']).toBeUndefined();
@@ -307,7 +309,7 @@ describe('ChecklistStateService', () => {
     expect(service.progressPercentage()).toBe(0);
 
     // 1. scale_matrix dual-role (either primary or secondary counts)
-    service.setItemAnswer('rope_bondage', { secondaryScale: ChecklistScaleLevel.Curious });
+    service.setItemAnswer('rope_bondage', { secondaryScale: ChecklistScaleLevelType.Curious });
     expect(service.answeredItemsCount()).toBe(1);
     expect(service.progressPercentage()).toBe(20);
 
@@ -344,7 +346,7 @@ describe('ChecklistStateService', () => {
     expect(service.progressPercentage()).toBe(80);
 
     // 5. Complete last item
-    service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevel.Enjoy });
+    service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevelType.Enjoy });
     expect(service.answeredItemsCount()).toBe(5);
     expect(service.progressPercentage()).toBe(100);
   });
@@ -401,7 +403,7 @@ describe('ChecklistStateService', () => {
       exportedAt: '2026-11-22T09:00:00.000Z',
       language: 'en-US',
       answers: {
-        cuffs: { primaryScale: ChecklistScaleLevel.Favorite },
+        cuffs: { primaryScale: ChecklistScaleLevelType.Favorite },
         aftercare_prefs: { selectedOptions: ['cuddling', 'water'] },
       },
     };
@@ -425,7 +427,7 @@ describe('ChecklistStateService', () => {
     // Incompatible schema version is ignored
     service.restoreFromEncryptedAutosave({
       schemaVersion: '9.9.9',
-      answers: { cuffs: { primaryScale: ChecklistScaleLevel.HardLimit } },
+      answers: { cuffs: { primaryScale: ChecklistScaleLevelType.HardLimit } },
     });
     expect(service.answers()).toEqual(draft.answers);
 
@@ -434,8 +436,8 @@ describe('ChecklistStateService', () => {
       schemaVersion: '1.0.0',
       answers: {
         rope_bondage: {
-          primaryScale: ChecklistScaleLevel.Enjoy,
-          secondaryScale: ChecklistScaleLevel.Curious,
+          primaryScale: ChecklistScaleLevelType.Enjoy,
+          secondaryScale: ChecklistScaleLevelType.Curious,
         },
       },
       viewMode: 'classic',
@@ -444,8 +446,8 @@ describe('ChecklistStateService', () => {
     });
     expect(service.answers()).toEqual({
       rope_bondage: {
-        primaryScale: ChecklistScaleLevel.Enjoy,
-        secondaryScale: ChecklistScaleLevel.Curious,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.Curious,
       },
     });
     expect(service.viewMode()).toBe('classic');
@@ -550,7 +552,7 @@ describe('ChecklistStateService', () => {
     const persistedBefore = TestBed.inject(LocalStoragePersistenceService);
 
     legacy.initializeSchema(TEST_SCHEMA);
-    legacy.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevel.Enjoy });
+    legacy.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevelType.Enjoy });
 
     const persisted = persistedBefore.load<Record<string, unknown>>();
     expect(persisted?.['activeGroupUid']).toBe(fixtureUid('group', 'safety'));
@@ -595,7 +597,7 @@ describe('ChecklistStateService', () => {
 
   it('should clear answers, reset activeCategoryIndex to 0, and clear persistence on resetAllAnswers()', () => {
     service.initializeSchema(TEST_SCHEMA);
-    service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevel.Enjoy });
+    service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevelType.Enjoy });
     service.setActiveCategory(1);
 
     expect(persistence.load()).not.toBeNull();
@@ -616,8 +618,8 @@ describe('ChecklistStateService', () => {
       ...TEST_SCHEMA,
       scales: [
         {
-          id: ChecklistScaleLevel.NotApplicable,
-          value: ChecklistScaleLevel.NotApplicable,
+          id: ChecklistScaleLevelType.NotApplicable,
+          value: ChecklistScaleLevelType.NotApplicable,
           order: 0,
           color: '#546E7A',
           contrastColor: '#FFFFFF',
@@ -628,13 +630,13 @@ describe('ChecklistStateService', () => {
     });
 
     service.setItemAnswer('rope_bondage', {
-      primaryScale: ChecklistScaleLevel.NotApplicable,
-      secondaryScale: ChecklistScaleLevel.Favorite,
+      primaryScale: ChecklistScaleLevelType.NotApplicable,
+      secondaryScale: ChecklistScaleLevelType.Favorite,
     });
 
     expect(service.answers()['rope_bondage']).toEqual({
-      primaryScale: ChecklistScaleLevel.NotApplicable,
-      secondaryScale: ChecklistScaleLevel.Favorite,
+      primaryScale: ChecklistScaleLevelType.NotApplicable,
+      secondaryScale: ChecklistScaleLevelType.Favorite,
     });
     expect(service.answeredItemsCount()).toBe(1);
 
@@ -643,24 +645,26 @@ describe('ChecklistStateService', () => {
       exportedAt: '2026-11-25T12:30:00.000Z',
       language: 'pt-BR',
       answers: {
-        cuffs: { primaryScale: ChecklistScaleLevel.NotApplicable },
+        cuffs: { primaryScale: ChecklistScaleLevelType.NotApplicable },
       },
     };
     service.importDraft(draft);
-    expect(service.answers()['cuffs']).toEqual({ primaryScale: ChecklistScaleLevel.NotApplicable });
+    expect(service.answers()['cuffs']).toEqual({
+      primaryScale: ChecklistScaleLevelType.NotApplicable,
+    });
 
     service.restoreFromEncryptedAutosave({
       schemaVersion: '1.0.0',
       answers: {
         rope_bondage: {
-          primaryScale: ChecklistScaleLevel.NotApplicable,
-          secondaryScale: ChecklistScaleLevel.Enjoy,
+          primaryScale: ChecklistScaleLevelType.NotApplicable,
+          secondaryScale: ChecklistScaleLevelType.Enjoy,
         },
       },
     });
     expect(service.answers()['rope_bondage']).toEqual({
-      primaryScale: ChecklistScaleLevel.NotApplicable,
-      secondaryScale: ChecklistScaleLevel.Enjoy,
+      primaryScale: ChecklistScaleLevelType.NotApplicable,
+      secondaryScale: ChecklistScaleLevelType.Enjoy,
     });
   });
 
@@ -671,8 +675,8 @@ describe('ChecklistStateService', () => {
       schemaVersion: '1.0.0',
       scales: [
         {
-          id: ChecklistScaleLevel.Favorite,
-          value: ChecklistScaleLevel.Favorite,
+          id: ChecklistScaleLevelType.Favorite,
+          value: ChecklistScaleLevelType.Favorite,
           order: 1,
           label: 'Yes',
           color: '#16A34A',
@@ -683,8 +687,8 @@ describe('ChecklistStateService', () => {
       scaleSets: {
         extra: [
           {
-            id: ChecklistScaleLevel.Curious,
-            value: ChecklistScaleLevel.Curious,
+            id: ChecklistScaleLevelType.Curious,
+            value: ChecklistScaleLevelType.Curious,
             order: 1,
             color: '#FBC02D',
             contrastColor: '#111827',
@@ -697,15 +701,15 @@ describe('ChecklistStateService', () => {
           id: 'grp_custom',
           order: 1,
           defaultDualRole: false,
-          rolePairId: ChecklistRolePair.General,
+          rolePairId: ChecklistRolePairType.General,
           items: [
             {
               id: 'q_custom',
               type: ChecklistQuestionType.ScaleMatrix,
               scales: [
                 {
-                  id: ChecklistScaleLevel.NotApplicable,
-                  value: ChecklistScaleLevel.NotApplicable,
+                  id: ChecklistScaleLevelType.NotApplicable,
+                  value: ChecklistScaleLevelType.NotApplicable,
                   order: 1,
                   color: '#7B1FA2',
                   contrastColor: '#FFFFFF',
@@ -725,14 +729,14 @@ describe('ChecklistStateService', () => {
       language: 'pt-BR',
       answers: {
         q_custom: {
-          primaryScale: ChecklistScaleLevel.NotApplicable,
-          secondaryScale: 'unknown_scale' as unknown as ChecklistScaleLevel,
+          primaryScale: ChecklistScaleLevelType.NotApplicable,
+          secondaryScale: 'unknown_scale' as unknown as ChecklistScaleLevelType,
         },
       },
     });
 
     expect(service.answers()['q_custom']).toEqual({
-      primaryScale: ChecklistScaleLevel.NotApplicable,
+      primaryScale: ChecklistScaleLevelType.NotApplicable,
       rawSecondaryScale: 'unknown_scale',
     });
 
@@ -740,14 +744,14 @@ describe('ChecklistStateService', () => {
       schemaVersion: '1.0.0',
       answers: {
         q_custom: {
-          primaryScale: ChecklistScaleLevel.Favorite,
-          secondaryScale: ChecklistScaleLevel.Curious,
+          primaryScale: ChecklistScaleLevelType.Favorite,
+          secondaryScale: ChecklistScaleLevelType.Curious,
         },
       },
     });
     expect(service.answers()['q_custom']).toEqual({
-      primaryScale: ChecklistScaleLevel.Favorite,
-      secondaryScale: ChecklistScaleLevel.Curious,
+      primaryScale: ChecklistScaleLevelType.Favorite,
+      secondaryScale: ChecklistScaleLevelType.Curious,
     });
   });
 
@@ -760,8 +764,8 @@ describe('ChecklistStateService', () => {
         legacyId: 'item_a',
         selectedOptions: ['opt_1', 'opt_2'],
         selectedOptionUids: ['option_1', 'option_2'],
-        origin: ChecklistItemOrigin.Custom,
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        origin: ChecklistItemOriginType.Custom,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       });
 
       expect(service.answers()['item_a']).toEqual({
@@ -769,8 +773,8 @@ describe('ChecklistStateService', () => {
         legacyId: 'item_a',
         selectedOptions: ['opt_1', 'opt_2'],
         selectedOptionUids: ['option_1', 'option_2'],
-        origin: ChecklistItemOrigin.Custom,
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        origin: ChecklistItemOriginType.Custom,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       });
     });
 
@@ -778,13 +782,13 @@ describe('ChecklistStateService', () => {
       // Cenário: origin e reviewStatus fora do conjunto permitido.
       // Objetivo: os valores inválidos não viram enum; ficam só como valores brutos (`raw*`), sem uso na interface.
       service.setItemAnswer('item_a', {
-        primaryScale: ChecklistScaleLevel.Enjoy,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
         origin: 'alien' as never,
         reviewStatus: 'done' as never,
       });
 
       expect(service.answers()['item_a']).toEqual({
-        primaryScale: ChecklistScaleLevel.Enjoy,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
         rawOrigin: 'alien',
         rawReviewStatus: 'done',
       });
@@ -830,12 +834,12 @@ describe('ChecklistStateService', () => {
     // Objetivo: Restaura chaveado pelo ID legado, com o UID da pergunta preenchido.
     it('should restore a v1 snapshot keyed by legacy id', () => {
       service.restoreFromEncryptedAutosave({
-        answers: { item_rope: { primaryScale: ChecklistScaleLevel.Enjoy } },
+        answers: { item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy } },
       });
 
       expect(Object.keys(service.answers())).toEqual(['item_rope']);
       expect(service.answers()['item_rope']).toMatchObject({
-        primaryScale: ChecklistScaleLevel.Enjoy,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
         questionUid: ROPE_UID,
       });
     });
@@ -845,12 +849,14 @@ describe('ChecklistStateService', () => {
     it('should restore a v2 snapshot keyed by question UID', () => {
       service.restoreFromEncryptedAutosave({
         formatVersion: 2,
-        answers: { [ROPE_UID]: { questionUid: ROPE_UID, primaryScale: ChecklistScaleLevel.Enjoy } },
+        answers: {
+          [ROPE_UID]: { questionUid: ROPE_UID, primaryScale: ChecklistScaleLevelType.Enjoy },
+        },
       });
 
       expect(Object.keys(service.answers())).toEqual(['item_rope']);
       expect(service.answers()['item_rope']).toMatchObject({
-        primaryScale: ChecklistScaleLevel.Enjoy,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
         legacyId: 'item_rope',
       });
     });
@@ -866,7 +872,7 @@ describe('ChecklistStateService', () => {
     it('should keep prefilled answers out of the progress while counting them as filled', () => {
       service.setItemAnswer('safeword_system', {
         selectedOption: 'traffic_light',
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       });
       const item = TEST_SCHEMA.groups[1].items[0];
 
@@ -881,14 +887,14 @@ describe('ChecklistStateService', () => {
     it('should mark prefilled items as reviewed and count them afterwards', () => {
       service.setItemAnswer('safeword_system', {
         selectedOption: 'traffic_light',
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       });
 
       service.markItemsReviewed(['safeword_system']);
 
       expect(service.answers()['safeword_system']).toMatchObject({
         selectedOption: 'traffic_light',
-        reviewStatus: ChecklistReviewStatus.Reviewed,
+        reviewStatus: ChecklistReviewStatusType.Reviewed,
       });
       expect(service.answeredItemsCount()).toBe(1);
       expect(service.lastUpdatedAt()).not.toBeNull();
@@ -899,9 +905,9 @@ describe('ChecklistStateService', () => {
     it('should not touch the state when markItemsReviewed changes nothing', () => {
       service.setItemAnswer('safeword_system', {
         selectedOption: 'traffic_light',
-        reviewStatus: ChecklistReviewStatus.Reviewed,
+        reviewStatus: ChecklistReviewStatusType.Reviewed,
       });
-      service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevel.Enjoy });
+      service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevelType.Enjoy });
       const before = service.answers();
       const stamp = service.lastUpdatedAt();
 
@@ -916,14 +922,14 @@ describe('ChecklistStateService', () => {
     it('should keep prefilled status when the user edits the answer', () => {
       service.setItemAnswer('aftercare_prefs', {
         selectedOptions: ['cuddling'],
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       });
 
       service.setItemAnswer('aftercare_prefs', { selectedOptions: ['cuddling', 'water'] });
 
       expect(service.answers()['aftercare_prefs']).toMatchObject({
         selectedOptions: ['cuddling', 'water'],
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       });
     });
 
@@ -932,8 +938,8 @@ describe('ChecklistStateService', () => {
     it('should drop the whole entry when only reviewStatus, origin or UIDs remain', () => {
       service.setItemAnswer('aftercare_prefs', {
         selectedOptions: ['cuddling'],
-        reviewStatus: ChecklistReviewStatus.Prefilled,
-        origin: ChecklistItemOrigin.Base,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
+        origin: ChecklistItemOriginType.Base,
         questionUid: 'question_x',
       });
 
@@ -948,19 +954,19 @@ describe('ChecklistStateService', () => {
       service.applyPrefill({
         safeword_system: {
           selectedOption: 'traffic_light',
-          reviewStatus: ChecklistReviewStatus.Prefilled,
+          reviewStatus: ChecklistReviewStatusType.Prefilled,
         },
-        medical_notes: { reviewStatus: ChecklistReviewStatus.Prefilled },
+        medical_notes: { reviewStatus: ChecklistReviewStatusType.Prefilled },
         cuffs: {
-          primaryScale: ChecklistScaleLevel.Enjoy,
-          reviewStatus: ChecklistReviewStatus.Reviewed,
+          primaryScale: ChecklistScaleLevelType.Enjoy,
+          reviewStatus: ChecklistReviewStatusType.Reviewed,
         },
       });
 
       expect(Object.keys(service.answers())).toEqual(['safeword_system']);
 
       service.applyPrefill({
-        medical_notes: { customText: 'x', reviewStatus: ChecklistReviewStatus.Prefilled },
+        medical_notes: { customText: 'x', reviewStatus: ChecklistReviewStatusType.Prefilled },
       });
 
       expect(Object.keys(service.answers())).toEqual(['safeword_system']);

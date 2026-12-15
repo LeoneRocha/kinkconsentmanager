@@ -490,8 +490,8 @@ public sealed class ExternalAuthApiIntegrationTests
         {
             acceptedTerm.Accepted.Should().BeTrue();
             acceptedTerm.ConsentType.Should().Be(TermsConsentType.TermsOfUse);
-            acceptedTerm.ConsentVersion.Should().Be(TermsConsentVersion.V1_0_0);
-            acceptedTerm.Source.Should().Be(TermsAcceptanceSource.ExternalLoginPrompt);
+            acceptedTerm.ConsentVersion.Should().Be(TermsConsentVersionType.V1_0_0);
+            acceptedTerm.Source.Should().Be(TermsAcceptanceSourceType.ExternalLoginPrompt);
             acceptedTerm.LoginSnapshot.Should().Be(firstBody.Data.User.Login);
             acceptedTerm.AcceptedAtUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(2));
         }

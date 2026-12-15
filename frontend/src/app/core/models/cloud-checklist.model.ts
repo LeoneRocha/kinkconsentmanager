@@ -4,15 +4,8 @@ import { SharedProfilePublicDto } from './user-profile.model';
 /** Destino do autosave: `local` (visitante) ou `online` (usuário autenticado). */
 export type AutosavePersistenceMode = 'local' | 'online';
 
-/** Versão do formato de respostas: 1 = mapa plano pelo ID legado; 2 = envelope por UID (strings); 3 = envelope por UID (números). */
+/** Versão do formato de respostas, lida do `formatVersion` do conteúdo: 1 = mapa plano pelo ID legado; 2 = envelope por UID (strings); 3 = envelope por UID (números). A API responde sempre em v3. */
 export type AnswersFormatVersion = 1 | 2 | 3;
-
-/** Cabeçalho que pede à API o formato (`answersJson`) das respostas. Sem ele a API responde em v1. */
-export const ANSWERS_FORMAT_HEADER_NAME = 'X-KCM-Answers-Format';
-/** Valor do cabeçalho da conta autenticada: seleciona o formato v3 (enumeradores numéricos). */
-export const ANSWERS_FORMAT_HEADER_VALUE = '3';
-/** Valor do cabeçalho do link público, que continua em v2 (strings). */
-export const ANSWERS_FORMAT_PUBLIC_VALUE = '2';
 
 /** Situação de conclusão do checklist, aceita por nome ou por valor numérico. */
 export type ChecklistCompletionStatus = 'InProgress' | 'Completed' | 0 | 1;

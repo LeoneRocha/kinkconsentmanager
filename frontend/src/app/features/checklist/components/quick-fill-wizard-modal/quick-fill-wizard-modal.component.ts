@@ -40,7 +40,7 @@ import {
 } from '../../utils/checklist-view.helpers';
 import {
   ChecklistQuestionType,
-  ChecklistReviewStatus,
+  ChecklistReviewStatusType,
   scaleLevelToLegacyKey,
 } from '../../../../core/models/enums';
 
@@ -401,7 +401,7 @@ export class QuickFillWizardModalComponent {
   /** Só a pergunta do passo atual, com a janela visível, pode ser marcada como revisada. */
   protected readonly isCurrentStepPrefilled = computed<boolean>(
     () =>
-      this.currentAnswer()?.reviewStatus === ChecklistReviewStatus.Prefilled &&
+      this.currentAnswer()?.reviewStatus === ChecklistReviewStatusType.Prefilled &&
       this.currentStep() !== null,
   );
 

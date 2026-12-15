@@ -1,39 +1,39 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ScaleId, ScaleOption } from '../../../core/models';
 import { ScaleSelectorComponent } from './scale-selector.component';
-import { ChecklistScaleLevel, scaleLevelToLegacyKey } from '../../../core/models/enums';
+import { ChecklistScaleLevelType, scaleLevelToLegacyKey } from '../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
   {
-    id: ChecklistScaleLevel.HardLimit,
+    id: ChecklistScaleLevelType.HardLimit,
     order: 1,
     color: '#D32F2F',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-ban',
   },
   {
-    id: ChecklistScaleLevel.SoftLimit,
+    id: ChecklistScaleLevelType.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: ChecklistScaleLevel.Curious,
+    id: ChecklistScaleLevelType.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
   {
-    id: ChecklistScaleLevel.Enjoy,
+    id: ChecklistScaleLevelType.Enjoy,
     order: 4,
     color: '#388E3C',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-thumbs-up',
   },
   {
-    id: ChecklistScaleLevel.Favorite,
+    id: ChecklistScaleLevelType.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
@@ -96,11 +96,11 @@ describe('ScaleSelectorComponent', () => {
     buttons[3].click();
 
     expect(emitSpy).toHaveBeenCalledTimes(1);
-    expect(emitSpy).toHaveBeenCalledWith(ChecklistScaleLevel.Enjoy);
+    expect(emitSpy).toHaveBeenCalledWith(ChecklistScaleLevelType.Enjoy);
   });
 
   it('should emit undefined when clicking the currently selected scale', async () => {
-    fixture.componentRef.setInput('selectedScale', ChecklistScaleLevel.Curious);
+    fixture.componentRef.setInput('selectedScale', ChecklistScaleLevelType.Curious);
     await fixture.whenStable();
 
     const emitSpy = jest.fn<void, [ScaleId | undefined]>();
@@ -120,7 +120,7 @@ describe('ScaleSelectorComponent', () => {
   it('should select, emit and unselect the NotApplicable scale (0)', async () => {
     const withZero: readonly ScaleOption[] = [
       {
-        id: ChecklistScaleLevel.NotApplicable,
+        id: ChecklistScaleLevelType.NotApplicable,
         order: 0,
         color: '#9E9E9E',
         contrastColor: '#111827',
@@ -137,9 +137,9 @@ describe('ScaleSelectorComponent', () => {
     );
 
     buttons[0].click();
-    expect(emitSpy).toHaveBeenLastCalledWith(ChecklistScaleLevel.NotApplicable);
+    expect(emitSpy).toHaveBeenLastCalledWith(ChecklistScaleLevelType.NotApplicable);
 
-    fixture.componentRef.setInput('selectedScale', ChecklistScaleLevel.NotApplicable);
+    fixture.componentRef.setInput('selectedScale', ChecklistScaleLevelType.NotApplicable);
     await fixture.whenStable();
     expect(buttons[0].getAttribute('aria-checked')).toBe('true');
     expect(buttons[0].getAttribute('tabindex')).toBe('0');
@@ -165,7 +165,7 @@ describe('ScaleSelectorComponent', () => {
   });
 
   it('should set aria-checked="true" only on the selected button', async () => {
-    fixture.componentRef.setInput('selectedScale', ChecklistScaleLevel.Favorite);
+    fixture.componentRef.setInput('selectedScale', ChecklistScaleLevelType.Favorite);
     await fixture.whenStable();
 
     const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(

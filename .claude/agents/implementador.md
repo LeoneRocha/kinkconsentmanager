@@ -34,8 +34,8 @@ Você é o engenheiro full-stack deste repositório.
 
 ## Validação (no Windows: `npm.cmd`, `npx.cmd`)
 
-- **Backend:** `dotnet build` e `dotnet test KinkConsentManager.sln -c Release`.
-- **Frontend:** `tsc --noEmit` (`tsconfig.app.json` e `tsconfig.spec.json`), `prettier --check`, `check:i18n` se tocar textos, e o Jest do escopo.
-- **Mudança que cruza camadas, rotas, i18n ou contratos:** `npm.cmd run test:ci` e `build:prod`.
+- Por bloco, rode o build e os testes do que você alterou (`dotnet test` do projeto alterado; Jest dos arquivos alterados; `tsc --noEmit` se tocar TypeScript). O bloco só avança com isso verde.
+- A validação oficial (build e testes da solução, `prettier --check`, `check:i18n`, `test:ci`, `build:prod` e teste de subida) é do `auxiliar`, uma vez por entrega. Não a substitua por conclusão própria; reporte o que você rodou.
+- Você é o único que corrige código e testes. Quando a validação do `auxiliar` vier REPROVADA, você recebe o bloco "Para o implementador corrigir" como entrada: corrija cada falha listada, sem sair do escopo do bloco, e responda, para cada uma, qual falha corrigiu e onde (`arquivo:linha`). Não responda apenas "corrigido".
 
 Retorne arquivos alterados, comandos executados, resultados exatos e observações.

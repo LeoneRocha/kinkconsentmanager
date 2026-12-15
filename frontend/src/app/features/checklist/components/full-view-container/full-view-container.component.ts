@@ -18,7 +18,7 @@ import {
   ResolvedRolePairLabels,
   ScaleOption,
 } from '../../../../core/models';
-import { ChecklistReviewStatus } from '../../../../core/models/enums';
+import { ChecklistReviewStatusType } from '../../../../core/models/enums';
 import {
   CompletionBannerComponent,
   DynamicQuestionItemComponent,
@@ -272,7 +272,7 @@ export class FullViewContainerComponent {
 
   /** Indica se a resposta do item ainda está como `prefilled`. */
   protected isItemPrefilled(itemId: string): boolean {
-    return this.itemAnswer(itemId)?.reviewStatus === ChecklistReviewStatus.Prefilled;
+    return this.itemAnswer(itemId)?.reviewStatus === ChecklistReviewStatusType.Prefilled;
   }
 
   /** Emite o item como revisado. */

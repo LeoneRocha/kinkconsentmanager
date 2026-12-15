@@ -6,10 +6,10 @@ import { ChecklistStateService } from './checklist-state.service';
 import { I18nService, LANGUAGE_STORAGE_KEY } from './i18n.service';
 import { buildGroup } from '../testing/checklist-schema.fixtures';
 import {
-  ChecklistParticipantRole,
+  ChecklistParticipantRoleType,
   ChecklistQuestionType,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../models/enums';
 
 const PT_BR_TRANSLATIONS = {
@@ -120,14 +120,14 @@ const SAMPLE_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
     {
-      id: ChecklistScaleLevel.HardLimit,
+      id: ChecklistScaleLevelType.HardLimit,
       order: 1,
       color: '#d32f2f',
       contrastColor: '#ffffff',
       icon: 'pi pi-ban',
     },
     {
-      id: ChecklistScaleLevel.Enjoy,
+      id: ChecklistScaleLevelType.Enjoy,
       order: 2,
       color: '#388e3c',
       contrastColor: '#ffffff',
@@ -139,14 +139,14 @@ const SAMPLE_SCHEMA: ChecklistSchema = {
       id: 'bondage',
       order: 1,
       defaultDualRole: true,
-      rolePairId: ChecklistRolePair.GivingReceiving,
+      rolePairId: ChecklistRolePairType.GivingReceiving,
       items: [{ id: 'rope_bondage', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
     }),
     buildGroup({
       id: 'safety',
       order: 2,
       defaultDualRole: false,
-      rolePairId: ChecklistRolePair.General,
+      rolePairId: ChecklistRolePairType.General,
       items: [
         {
           id: 'safeword_system',
@@ -248,22 +248,22 @@ describe('I18nService', () => {
       true,
     );
 
-    expect(service.getScaleLabel(ChecklistScaleLevel.NotApplicable)).toBe('Não se aplica');
-    expect(service.getScaleLabel(ChecklistScaleLevel.HardLimit)).toBe('Limite Rígido');
-    expect(service.getScaleLabel(ChecklistScaleLevel.SoftLimit)).toBe('Limite Flexível');
-    expect(service.getScaleLabel(ChecklistScaleLevel.Curious)).toBe('Curioso');
-    expect(service.getScaleLabel(ChecklistScaleLevel.Enjoy)).toBe('Gosto');
-    expect(service.getScaleLabel(ChecklistScaleLevel.Favorite)).toBe('Favorito');
+    expect(service.getScaleLabel(ChecklistScaleLevelType.NotApplicable)).toBe('Não se aplica');
+    expect(service.getScaleLabel(ChecklistScaleLevelType.HardLimit)).toBe('Limite Rígido');
+    expect(service.getScaleLabel(ChecklistScaleLevelType.SoftLimit)).toBe('Limite Flexível');
+    expect(service.getScaleLabel(ChecklistScaleLevelType.Curious)).toBe('Curioso');
+    expect(service.getScaleLabel(ChecklistScaleLevelType.Enjoy)).toBe('Gosto');
+    expect(service.getScaleLabel(ChecklistScaleLevelType.Favorite)).toBe('Favorito');
     expect(service.getScaleLabel(1)).toBe(service.getScaleLabel('hard_limit'));
 
-    expect(service.getParticipantRoleLabel(ChecklistParticipantRole.Top)).toBe('Top');
-    expect(service.getParticipantRoleLabel(ChecklistParticipantRole.Bottom)).toBe('Bottom');
-    expect(service.getParticipantRoleLabel(ChecklistParticipantRole.Submissive)).toBe(
+    expect(service.getParticipantRoleLabel(ChecklistParticipantRoleType.Top)).toBe('Top');
+    expect(service.getParticipantRoleLabel(ChecklistParticipantRoleType.Bottom)).toBe('Bottom');
+    expect(service.getParticipantRoleLabel(ChecklistParticipantRoleType.Submissive)).toBe(
       'Submisso(a)',
     );
-    expect(service.getParticipantRoleLabel(ChecklistParticipantRole.Rigger)).toBe('Rigger');
+    expect(service.getParticipantRoleLabel(ChecklistParticipantRoleType.Rigger)).toBe('Rigger');
     expect(service.getParticipantRoleLabel(8)).toBe(service.getParticipantRoleLabel('rigger'));
-    expect(service.getParticipantRoleLabel(ChecklistParticipantRole.Other)).toBe('Outro');
+    expect(service.getParticipantRoleLabel(ChecklistParticipantRoleType.Other)).toBe('Outro');
   });
 
   it('should return empty string for missing item tooltip and group description', () => {
@@ -289,28 +289,28 @@ describe('I18nService', () => {
   });
 
   it('should resolve all 4 RolePairId values accurately', () => {
-    expect(service.getRoleLabels(ChecklistRolePair.GivingReceiving)).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePairType.GivingReceiving)).toEqual({
       primary: 'Praticar (Dar)',
       secondary: 'Receber',
     });
-    expect(service.getRoleLabels(ChecklistRolePair.DominantSubmissive)).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePairType.DominantSubmissive)).toEqual({
       primary: 'Dominador(a)',
       secondary: 'Submisso(a)',
     });
-    expect(service.getRoleLabels(ChecklistRolePair.SelfPartner)).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePairType.SelfPartner)).toEqual({
       primary: 'Em mim',
       secondary: 'No(a) parceiro(a)',
     });
-    expect(service.getRoleLabels(ChecklistRolePair.General)).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePairType.General)).toEqual({
       primary: 'Avaliação Geral',
     });
 
     service.setLanguage('en-US');
-    expect(service.getRoleLabels(ChecklistRolePair.GivingReceiving)).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePairType.GivingReceiving)).toEqual({
       primary: 'Giving',
       secondary: 'Receiving',
     });
-    expect(service.getRoleLabels(ChecklistRolePair.General)).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePairType.General)).toEqual({
       primary: 'General Rating',
     });
   });
@@ -362,8 +362,8 @@ describe('I18nService', () => {
   it('should NOT modify or reset ChecklistStateService answers when language changes', () => {
     checklistState.initializeSchema(SAMPLE_SCHEMA);
     checklistState.setItemAnswer('rope_bondage', {
-      primaryScale: ChecklistScaleLevel.Enjoy,
-      secondaryScale: ChecklistScaleLevel.HardLimit,
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+      secondaryScale: ChecklistScaleLevelType.HardLimit,
     });
     checklistState.setItemAnswer('safeword_system', { selectedOption: 'traffic_light' });
 
@@ -397,7 +397,7 @@ describe('I18nService', () => {
       schemaVersion: '1.0.0',
       scales: [
         {
-          id: ChecklistScaleLevel.Enjoy,
+          id: ChecklistScaleLevelType.Enjoy,
           order: 1,
           color: '#388e3c',
           contrastColor: '#ffffff',
@@ -409,13 +409,13 @@ describe('I18nService', () => {
           id: 'g1',
           order: 1,
           defaultDualRole: false,
-          rolePairId: ChecklistRolePair.General,
+          rolePairId: ChecklistRolePairType.General,
           items: [
             {
               id: 'i1',
               type: ChecklistQuestionType.ScaleMatrix,
               dualRole: true,
-              rolePairId: ChecklistRolePair.DominantSubmissive,
+              rolePairId: ChecklistRolePairType.DominantSubmissive,
             },
           ],
         }),

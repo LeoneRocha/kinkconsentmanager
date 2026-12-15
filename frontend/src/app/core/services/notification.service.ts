@@ -15,7 +15,7 @@ export interface NotificationPosition {
   readonly horizontal?: 'left' | 'center' | 'right';
 }
 
-export enum NotificationChannel {
+export enum NotificationChannelType {
   Toast = 'Toast',
   MatSnackBar = 'MatSnackBar',
   SweetAlert2 = 'SweetAlert2',
@@ -23,7 +23,7 @@ export enum NotificationChannel {
 
 export interface NotificationConfig extends MatSnackBarConfig {
   type?: NotificationType;
-  channel?: NotificationChannel;
+  channel?: NotificationChannelType;
   onAction?: () => void;
 }
 
@@ -67,7 +67,7 @@ export class NotificationService {
   private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
 
   private readonly _toasts = signal<readonly ToastNotification[]>([]);
-  private readonly _defaultChannel = signal<NotificationChannel>(NotificationChannel.Toast);
+  private readonly _defaultChannel = signal<NotificationChannelType>(NotificationChannelType.Toast);
   private readonly _defaultPosition = signal<Required<NotificationPosition>>({
     vertical: 'top',
     horizontal: 'center',
@@ -136,7 +136,7 @@ export class NotificationService {
 
     const channel = finalConfig.channel ?? this._defaultChannel();
 
-    if (channel === NotificationChannel.SweetAlert2) {
+    if (channel === NotificationChannelType.SweetAlert2) {
       const type = finalConfig.type ?? 'info';
       const timer =
         typeof finalConfig.duration === 'number' && finalConfig.duration > 0
@@ -155,7 +155,7 @@ export class NotificationService {
       return undefined;
     }
 
-    if (channel === NotificationChannel.MatSnackBar) {
+    if (channel === NotificationChannelType.MatSnackBar) {
       return this.snackBar.open(message, action, finalConfig);
     }
 
@@ -180,7 +180,7 @@ export class NotificationService {
     message: string,
     action: string | undefined,
     config: NotificationConfig | undefined,
-    channel: NotificationChannel,
+    channel: NotificationChannelType,
   ): MatSnackBarRef<TextOnlySnackBar> | undefined;
   open(
     message: string,
@@ -192,14 +192,14 @@ export class NotificationService {
     message: string,
     action: string | undefined,
     config: NotificationConfig | undefined,
-    channel: NotificationChannel,
+    channel: NotificationChannelType,
     position: NotificationPosition,
   ): MatSnackBarRef<TextOnlySnackBar> | undefined;
   open(
     message: string,
     action?: string,
     config?: NotificationConfig,
-    channelOrPosition?: NotificationChannel | NotificationPosition,
+    channelOrPosition?: NotificationChannelType | NotificationPosition,
     positionArg?: NotificationPosition,
   ): MatSnackBarRef<TextOnlySnackBar> | undefined {
     const channel = typeof channelOrPosition === 'string' ? channelOrPosition : undefined;
@@ -235,7 +235,7 @@ export class NotificationService {
     this.dismiss(toastId);
   }
 
-  setChannel(channel: NotificationChannel): () => void {
+  setChannel(channel: NotificationChannelType): () => void {
     const previous = this._defaultChannel();
     this._defaultChannel.set(channel);
     return () => {

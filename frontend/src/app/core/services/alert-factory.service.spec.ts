@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AlertFactoryService } from './alert-factory.service';
-import { NotificationChannel, NotificationService } from './notification.service';
+import { NotificationChannelType, NotificationService } from './notification.service';
 
 describe('AlertFactoryService', () => {
   let factory: AlertFactoryService;
@@ -51,7 +51,7 @@ describe('AlertFactoryService', () => {
       'Operação concluída',
       'OK',
       expect.objectContaining({
-        channel: NotificationChannel.Toast,
+        channel: NotificationChannelType.Toast,
         duration: 4000,
       }),
     );
@@ -67,7 +67,7 @@ describe('AlertFactoryService', () => {
       'Falha crítica',
       'Fechar',
       expect.objectContaining({
-        channel: NotificationChannel.SweetAlert2,
+        channel: NotificationChannelType.SweetAlert2,
         duration: 5000,
       }),
     );
@@ -80,7 +80,7 @@ describe('AlertFactoryService', () => {
       'Aviso importante',
       'OK',
       expect.objectContaining({
-        channel: NotificationChannel.MatSnackBar,
+        channel: NotificationChannelType.MatSnackBar,
         verticalPosition: 'top',
         horizontalPosition: 'left',
       }),

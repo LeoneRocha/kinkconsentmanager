@@ -12,11 +12,9 @@ namespace KinkConsentManager.Core.Service.Cqrs.Checklists.Commands;
 /// </summary>
 /// <param name="UserKinkId">Identificador do usuário autenticado.</param>
 /// <param name="Request">Opções de start-new (schema/idioma opcionais).</param>
-/// <param name="AnswersFormat">Formato de <c>answersJson</c> pedido na resposta (cabeçalho <c>X-KCM-Answers-Format</c>).</param>
 public sealed record StartNewUserKinkChecklistCommand(
     long UserKinkId,
-    StartNewUserKinkChecklistRequestDto Request,
-    ChecklistAnswersFormat AnswersFormat = ChecklistAnswersFormat.Legacy)
+    StartNewUserKinkChecklistRequestDto Request)
     : ICommand<UserKinkChecklistDto>;
 
 /// <summary>
@@ -42,6 +40,6 @@ public sealed class StartNewUserKinkChecklistCommandHandler
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return _checklistService.StartNewAsync(command.UserKinkId, command.Request, cancellationToken, command.AnswersFormat);
+        return _checklistService.StartNewAsync(command.UserKinkId, command.Request, cancellationToken);
     }
 }

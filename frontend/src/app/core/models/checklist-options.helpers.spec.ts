@@ -15,12 +15,12 @@ import {
   resolveScaleLabel,
 } from './checklist-options.helpers';
 import { buildGroup, buildItem, buildOption } from '../testing/checklist-schema.fixtures';
-import { ChecklistQuestionType, ChecklistRolePair, ChecklistScaleLevel } from './enums';
+import { ChecklistQuestionType, ChecklistRolePairType, ChecklistScaleLevelType } from './enums';
 
 const BASE_SCALES: readonly ScaleOption[] = [
   {
-    id: ChecklistScaleLevel.Enjoy,
-    value: ChecklistScaleLevel.Enjoy,
+    id: ChecklistScaleLevelType.Enjoy,
+    value: ChecklistScaleLevelType.Enjoy,
     order: 2,
     label: 'Gosto',
     color: '#388E3C',
@@ -28,8 +28,8 @@ const BASE_SCALES: readonly ScaleOption[] = [
     icon: 'fa-solid fa-check',
   },
   {
-    id: ChecklistScaleLevel.HardLimit,
-    value: ChecklistScaleLevel.HardLimit,
+    id: ChecklistScaleLevelType.HardLimit,
+    value: ChecklistScaleLevelType.HardLimit,
     order: 1,
     label: 'Não',
     color: '#D32F2F',
@@ -71,8 +71,8 @@ describe('Checklist Options Helpers', () => {
   it('should resolve scales dynamically by priority (item > scaleRef > default) and sort by order', () => {
     const customItemScales: readonly ScaleOption[] = [
       {
-        id: ChecklistScaleLevel.Favorite,
-        value: ChecklistScaleLevel.Favorite,
+        id: ChecklistScaleLevelType.Favorite,
+        value: ChecklistScaleLevelType.Favorite,
         order: 2,
         label: 'Sim',
         color: '#388E3C',
@@ -80,8 +80,8 @@ describe('Checklist Options Helpers', () => {
         icon: 'fa-solid fa-check',
       },
       {
-        id: ChecklistScaleLevel.NotApplicable,
-        value: ChecklistScaleLevel.NotApplicable,
+        id: ChecklistScaleLevelType.NotApplicable,
+        value: ChecklistScaleLevelType.NotApplicable,
         order: 1,
         label: 'Não',
         color: '#D32F2F',
@@ -91,8 +91,8 @@ describe('Checklist Options Helpers', () => {
     ];
     const scaleSetBinary: readonly ScaleOption[] = [
       {
-        id: ChecklistScaleLevel.Curious,
-        value: ChecklistScaleLevel.Curious,
+        id: ChecklistScaleLevelType.Curious,
+        value: ChecklistScaleLevelType.Curious,
         order: 1,
         label: 'Concordo',
         color: '#16A34A',
@@ -120,18 +120,18 @@ describe('Checklist Options Helpers', () => {
       resolveItemScales(BASE_SCALES, itemWithOwnScales, { binary: scaleSetBinary }).map((s) =>
         getScaleAnswerValue(s),
       ),
-    ).toEqual([ChecklistScaleLevel.NotApplicable, ChecklistScaleLevel.Favorite]);
+    ).toEqual([ChecklistScaleLevelType.NotApplicable, ChecklistScaleLevelType.Favorite]);
     expect(
       resolveItemScales(BASE_SCALES, itemWithRef, { binary: scaleSetBinary }).map((s) =>
         getScaleAnswerValue(s),
       ),
-    ).toEqual([ChecklistScaleLevel.Curious]);
+    ).toEqual([ChecklistScaleLevelType.Curious]);
     expect(
       resolveItemScales(BASE_SCALES, defaultItem, { binary: scaleSetBinary }).map((s) => s.id),
-    ).toEqual([ChecklistScaleLevel.HardLimit, ChecklistScaleLevel.Enjoy]);
+    ).toEqual([ChecklistScaleLevelType.HardLimit, ChecklistScaleLevelType.Enjoy]);
     expect(resolveOrderedScales(BASE_SCALES).map((s) => s.id)).toEqual([
-      ChecklistScaleLevel.HardLimit,
-      ChecklistScaleLevel.Enjoy,
+      ChecklistScaleLevelType.HardLimit,
+      ChecklistScaleLevelType.Enjoy,
     ]);
     expect(resolveScaleLabel(BASE_SCALES[0], {})).toBe('Gosto');
     expect(resolveScaleLabel(BASE_SCALES[0], { enjoy: 'Apreciado' })).toBe('Apreciado');
@@ -140,7 +140,7 @@ describe('Checklist Options Helpers', () => {
   // Cenário: Coleta de valores de escala aceitos dinamicamente a partir do schema ativo.
   // Objetivo: Incluir os níveis de schema.scales, scaleSets e item.scales (com fallback built-in quando null); o 0 (not_applicable) é válido.
   it('should collect all valid scale IDs and values dynamically across schema, scaleSets, and items', () => {
-    expect(collectValidScaleValues(null).has(ChecklistScaleLevel.NotApplicable)).toBe(true);
+    expect(collectValidScaleValues(null).has(ChecklistScaleLevelType.NotApplicable)).toBe(true);
 
     const dynamicSchema: ChecklistSchema = {
       schemaVersion: '1.0.0',
@@ -148,8 +148,8 @@ describe('Checklist Options Helpers', () => {
       scaleSets: {
         custom_set: [
           {
-            id: ChecklistScaleLevel.SoftLimit,
-            value: ChecklistScaleLevel.SoftLimit,
+            id: ChecklistScaleLevelType.SoftLimit,
+            value: ChecklistScaleLevelType.SoftLimit,
             order: 1,
             color: '#000000',
             contrastColor: '#FFFFFF',
@@ -162,15 +162,15 @@ describe('Checklist Options Helpers', () => {
           id: 'g1',
           order: 1,
           defaultDualRole: false,
-          rolePairId: ChecklistRolePair.General,
+          rolePairId: ChecklistRolePairType.General,
           items: [
             {
               id: 'q1',
               type: ChecklistQuestionType.ScaleMatrix,
               scales: [
                 {
-                  id: ChecklistScaleLevel.NotApplicable,
-                  value: ChecklistScaleLevel.NotApplicable,
+                  id: ChecklistScaleLevelType.NotApplicable,
+                  value: ChecklistScaleLevelType.NotApplicable,
                   order: 1,
                   color: '#111111',
                   contrastColor: '#FFFFFF',
@@ -184,10 +184,10 @@ describe('Checklist Options Helpers', () => {
     };
 
     const valid = collectValidScaleValues(dynamicSchema);
-    expect(valid.has(ChecklistScaleLevel.HardLimit)).toBe(true);
-    expect(valid.has(ChecklistScaleLevel.Enjoy)).toBe(true);
-    expect(valid.has(ChecklistScaleLevel.SoftLimit)).toBe(true);
-    expect(valid.has(ChecklistScaleLevel.NotApplicable)).toBe(true);
-    expect(valid.has(ChecklistScaleLevel.Favorite)).toBe(false);
+    expect(valid.has(ChecklistScaleLevelType.HardLimit)).toBe(true);
+    expect(valid.has(ChecklistScaleLevelType.Enjoy)).toBe(true);
+    expect(valid.has(ChecklistScaleLevelType.SoftLimit)).toBe(true);
+    expect(valid.has(ChecklistScaleLevelType.NotApplicable)).toBe(true);
+    expect(valid.has(ChecklistScaleLevelType.Favorite)).toBe(false);
   });
 });

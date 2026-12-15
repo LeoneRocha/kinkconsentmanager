@@ -173,9 +173,9 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
     /// Indica se alguma lista do perfil excede o máximo de itens personalizados.
     /// </summary>
     private static bool ExceedsCustomItemLimit(UpsertUserKinkProfileRequestDto request, int maxCustom) =>
-        request.RelationshipTypes.Count(i => i.Kind == ProfileRelationshipTypeKind.Custom) > maxCustom
-        || request.Locations.Count(i => i.Kind == ProfileLocationKind.Custom) > maxCustom
-        || request.InterestCategories.Count(i => i.Kind == ProfileInterestCategoryKind.Custom) > maxCustom;
+        request.RelationshipTypes.Count(i => i.Kind == ProfileRelationshipTypeKindType.Custom) > maxCustom
+        || request.Locations.Count(i => i.Kind == ProfileLocationKindType.Custom) > maxCustom
+        || request.InterestCategories.Count(i => i.Kind == ProfileInterestCategoryKindType.Custom) > maxCustom;
 
     /// <summary>
     /// Semântica do PUT: <c>null</c> preserva os defaults atuais; <c>{}</c> limpa; objeto preenchido substitui.
@@ -243,11 +243,11 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
                 .ToList(),
             PainTolerance = request.PainTolerance,
             TheoreticalExperience = request.TheoreticalExperience,
-            TheoreticalExperienceYears = request.TheoreticalExperience == ProfileExperienceLevel.Custom
+            TheoreticalExperienceYears = request.TheoreticalExperience == ProfileExperienceLevelType.Custom
                 ? request.TheoreticalExperienceYears
                 : null,
             PracticalExperience = request.PracticalExperience,
-            PracticalExperienceYears = request.PracticalExperience == ProfileExperienceLevel.Custom
+            PracticalExperienceYears = request.PracticalExperience == ProfileExperienceLevelType.Custom
                 ? request.PracticalExperienceYears
                 : null,
             RelationshipTypes = NormalizeRelationshipTypes(request.RelationshipTypes),
@@ -264,7 +264,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         items.Select(i => new ProfileRelationshipType
         {
             Kind = i.Kind,
-            CustomText = i.Kind == ProfileRelationshipTypeKind.Custom
+            CustomText = i.Kind == ProfileRelationshipTypeKindType.Custom
                 ? i.CustomText?.Trim()
                 : null
         }).ToList();
@@ -276,7 +276,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         items.Select(i => new ProfileLocation
         {
             Kind = i.Kind,
-            CustomText = i.Kind == ProfileLocationKind.Custom
+            CustomText = i.Kind == ProfileLocationKindType.Custom
                 ? i.CustomText?.Trim()
                 : null
         }).ToList();
@@ -289,7 +289,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         items.Select(i => new ProfileInterestCategory
         {
             Kind = i.Kind,
-            CustomText = i.Kind == ProfileInterestCategoryKind.Custom
+            CustomText = i.Kind == ProfileInterestCategoryKindType.Custom
                 ? i.CustomText?.Trim()
                 : null
         }).ToList();

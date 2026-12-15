@@ -127,9 +127,9 @@ internal static class ChecklistCatalogParser
     /// Lê o conjunto de escalas válidas (string legada ou número). <c>id</c> e <c>value</c> precisam ser o mesmo
     /// nível; escalas não mapeadas são ignoradas e apenas contadas. Ausência resulta em conjunto vazio.
     /// </summary>
-    private static HashSet<ChecklistScaleLevel> ParseScales(JsonElement root, ParseContext context)
+    private static HashSet<ChecklistScaleLevelType> ParseScales(JsonElement root, ParseContext context)
     {
-        var scales = new HashSet<ChecklistScaleLevel>();
+        var scales = new HashSet<ChecklistScaleLevelType>();
         if (!root.TryGetProperty("scales", out var scalesElement) || scalesElement.ValueKind != JsonValueKind.Array)
         {
             return scales;
@@ -139,7 +139,7 @@ internal static class ChecklistCatalogParser
         foreach (var scale in scalesElement.EnumerateArray())
         {
             var path = $"scales[{index++}]";
-            var value = ReadEnum<ChecklistScaleLevel>(scale, "value", ChecklistEnumWire.TryReadScale, context);
+            var value = ReadEnum<ChecklistScaleLevelType>(scale, "value", ChecklistEnumWire.TryReadScale, context);
             if (value is null)
             {
                 continue;
@@ -183,9 +183,9 @@ internal static class ChecklistCatalogParser
     }
 
     /// <summary>Lê uma lista de papéis de participante; entradas não mapeadas são ignoradas e contadas.</summary>
-    private static List<ChecklistParticipantRole> ReadParticipantRoles(JsonElement element, ParseContext context)
+    private static List<ChecklistParticipantRoleType> ReadParticipantRoles(JsonElement element, ParseContext context)
     {
-        var roles = new List<ChecklistParticipantRole>();
+        var roles = new List<ChecklistParticipantRoleType>();
         if (element.ValueKind != JsonValueKind.Object
             || !element.TryGetProperty(ParticipantRolesProperty, out var property)
             || property.ValueKind != JsonValueKind.Array)
@@ -252,8 +252,8 @@ internal static class ChecklistCatalogParser
                 legacyId!,
                 key!,
                 order.Value,
-                ReadEnum<ChecklistItemOrigin>(element, OriginProperty, ChecklistEnumWire.TryReadOrigin, context) ?? ChecklistItemOrigin.Base,
-                ReadEnum<ChecklistRolePair>(element, RolePairProperty, ChecklistEnumWire.TryReadRolePair, context),
+                ReadEnum<ChecklistItemOriginType>(element, OriginProperty, ChecklistEnumWire.TryReadOrigin, context) ?? ChecklistItemOriginType.Base,
+                ReadEnum<ChecklistRolePairType>(element, RolePairProperty, ChecklistEnumWire.TryReadRolePair, context),
                 ReadParticipantRoles(element, context).AsReadOnly())
             : null;
     }
@@ -327,12 +327,12 @@ internal static class ChecklistCatalogParser
             key!,
             type!.Value,
             order.Value,
-            ReadEnum<ChecklistItemOrigin>(element, OriginProperty, ChecklistEnumWire.TryReadOrigin, context) ?? ChecklistItemOrigin.Base,
+            ReadEnum<ChecklistItemOriginType>(element, OriginProperty, ChecklistEnumWire.TryReadOrigin, context) ?? ChecklistItemOriginType.Base,
             profileEligible,
             options.AsReadOnly(),
             element.TryGetProperty("allowOtherOption", out var allowOther) && allowOther.ValueKind == JsonValueKind.True,
             ReadMaxLength(element),
-            ReadEnum<ChecklistRolePair>(element, RolePairProperty, ChecklistEnumWire.TryReadRolePair, context),
+            ReadEnum<ChecklistRolePairType>(element, RolePairProperty, ChecklistEnumWire.TryReadRolePair, context),
             ReadParticipantRoles(element, context).AsReadOnly());
     }
 

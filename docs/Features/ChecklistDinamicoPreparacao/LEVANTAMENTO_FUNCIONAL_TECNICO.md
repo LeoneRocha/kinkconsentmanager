@@ -1,5 +1,7 @@
 # Levantamento Funcional e Técnico — Catálogo do Checklist preparado para o editor dinâmico
 
+> **Histórico:** este registro descreve o cabeçalho `X-KCM-Answers-Format`, removido em 14/12/2026 (a API responde sempre em v3, identificada pelo conteúdo). Veja `docs/Features/EnumeradoresChecklist/PLANO_SIMPLIFICACAO_FORMATO.md`.
+
 **Projeto:** KinkConsentManager · **Tema:** melhoria do **checklist**: catálogo de perguntas (grupos, perguntas, opções) com identificadores estáveis, chave de tradução própria, carregamento e tradução por serviços expansíveis, e respostas estáveis levadas ao perfil.  
 **Data:** 09/12/2026 (revisado após novas decisões do dono do produto) · **Escopo:** somente o checklist e a sua arquitetura.
 

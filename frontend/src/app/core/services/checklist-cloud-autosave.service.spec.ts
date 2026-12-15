@@ -21,10 +21,10 @@ import { CryptoService } from './crypto.service';
 import { TelemetryService } from './telemetry.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
 import {
-  ChecklistItemOrigin,
+  ChecklistItemOriginType,
   ChecklistQuestionType,
-  ChecklistReviewStatus,
-  ChecklistScaleLevel,
+  ChecklistReviewStatusType,
+  ChecklistScaleLevelType,
 } from '../models/enums';
 
 describe('ChecklistCloudAutosaveService', () => {
@@ -87,7 +87,7 @@ describe('ChecklistCloudAutosaveService', () => {
       buildSchema({ groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })] }),
     );
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
 
     const savePromise = service.save();
     await Promise.resolve();
@@ -150,7 +150,7 @@ describe('ChecklistCloudAutosaveService', () => {
       item_rope: {
         questionUid: fixtureUid('question', 'item_rope'),
         legacyId: 'item_rope',
-        primaryScale: ChecklistScaleLevel.Favorite,
+        primaryScale: ChecklistScaleLevelType.Favorite,
       },
     });
 
@@ -176,7 +176,7 @@ describe('ChecklistCloudAutosaveService', () => {
       .mockReturnValue('{"answers":{}}');
 
     const serialized = service['serializeAnswers']({
-      item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
+      item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
     });
 
     expect(serialized).toBe('{"answers":{}}');
@@ -187,7 +187,7 @@ describe('ChecklistCloudAutosaveService', () => {
   // Cenário: Divergência entre rascunho local e registro na nuvem durante restauração no login.
   // Objetivo: Exibir modal de confirmação e aplicar a versão escolhida removendo o rascunho local do localStorage.
   it('should resolve divergent local draft vs cloud checklist via confirmation dialog', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Curious });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
     await localAutosave.save();
     expect(localAutosave.hasStoredDraft()).toBe(true);
 
@@ -213,7 +213,7 @@ describe('ChecklistCloudAutosaveService', () => {
     const restored = await restorePromise;
     expect(restored.restored).toBe(true);
     expect(checklistState.answers()).toEqual({
-      item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
+      item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
     });
     expect(localAutosave.hasStoredDraft()).toBe(false);
     expect(service.remoteVersion()).toBe(2);
@@ -236,7 +236,7 @@ describe('ChecklistCloudAutosaveService', () => {
     ];
     checklistState.initializeSchema(buildSchema({ groups }));
     checklistState.setActiveCategory(1);
-    checklistState.setItemAnswer('item_alpha', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setItemAnswer('item_alpha', { primaryScale: ChecklistScaleLevelType.Enjoy });
 
     const draftPromise = service['readPendingAnonymousDraft']();
 
@@ -262,7 +262,7 @@ describe('ChecklistCloudAutosaveService', () => {
           [fixtureUid('question', 'item_rope')]: {
             questionUid: fixtureUid('question', 'item_rope'),
             legacyId: 'item_rope',
-            primaryScale: ChecklistScaleLevel.Favorite,
+            primaryScale: ChecklistScaleLevelType.Favorite,
           },
         },
       }),
@@ -295,7 +295,9 @@ describe('ChecklistCloudAutosaveService', () => {
     const restored = await restorePromise;
     expect(restored.restored).toBe(true);
     expect(Object.keys(checklistState.answers())).toEqual(['item_rope']);
-    expect(checklistState.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevel.Favorite);
+    expect(checklistState.answers()['item_rope'].primaryScale).toBe(
+      ChecklistScaleLevelType.Favorite,
+    );
   });
 
   describe('answers format v3', () => {
@@ -333,7 +335,7 @@ describe('ChecklistCloudAutosaveService', () => {
         [ROPE_UID]: {
           questionUid: ROPE_UID,
           legacyId: 'item_rope',
-          primaryScale: ChecklistScaleLevel.Favorite,
+          primaryScale: ChecklistScaleLevelType.Favorite,
         },
       },
     });
@@ -342,7 +344,7 @@ describe('ChecklistCloudAutosaveService', () => {
     // Objetivo: O PUT envia answersJson v3 chaveado por questionUid.
     it('should send answersJson in v3 keyed by question UID on save', async () => {
       loadRopeCatalog();
-      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
 
       const savePromise = service.save();
       await Promise.resolve();
@@ -355,7 +357,7 @@ describe('ChecklistCloudAutosaveService', () => {
       expect(Object.keys(sent.answers)).toEqual([ROPE_UID]);
       expect(sent.answers[ROPE_UID]).toMatchObject({
         legacyId: 'item_rope',
-        primaryScale: ChecklistScaleLevel.Enjoy,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
       });
     });
 
@@ -368,7 +370,7 @@ describe('ChecklistCloudAutosaveService', () => {
     // Cenário: Respostas no estado e catálogo ainda não carregado no momento do PUT.
     // Objetivo: O PUT nunca envia answers vazio; aguarda o catálogo e então envia o v3 completo.
     it('should wait for the catalog and send a complete v3 payload', async () => {
-      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
       const schema = buildSchema({
         groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
       });
@@ -393,7 +395,7 @@ describe('ChecklistCloudAutosaveService', () => {
     // Cenário: Respostas no estado e o carregamento do catálogo falha.
     // Objetivo: O PUT cai no mapa legado v1 em vez de enviar answers vazio.
     it('should fall back to the legacy v1 map when the catalog fails to load', async () => {
-      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
       mockCatalogLoad(throwError(() => new Error('catalog down')));
 
       const savePromise = service.save();
@@ -403,7 +405,7 @@ describe('ChecklistCloudAutosaveService', () => {
       await savePromise;
 
       expect(sent.formatVersion).toBeUndefined();
-      expect(sent['item_rope']).toMatchObject({ primaryScale: ChecklistScaleLevel.Enjoy });
+      expect(sent['item_rope']).toMatchObject({ primaryScale: ChecklistScaleLevelType.Enjoy });
     });
 
     async function waitForPut(): Promise<ReturnType<HttpTestingController['expectOne']>> {
@@ -438,7 +440,7 @@ describe('ChecklistCloudAutosaveService', () => {
     // Objetivo: Diferença só de forma não abre o diálogo de conflito e o rascunho local é descartado.
     it('should not prompt a conflict when local and remote differ only in shape', async () => {
       loadRopeCatalog();
-      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Favorite });
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
       await localAutosave.save();
       const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
 
@@ -458,7 +460,7 @@ describe('ChecklistCloudAutosaveService', () => {
     // Objetivo: O diálogo de conflito ainda é exibido.
     it('should still prompt a conflict when the content really differs', async () => {
       loadRopeCatalog();
-      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Curious });
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
       await localAutosave.save();
       const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
 
@@ -469,7 +471,9 @@ describe('ChecklistCloudAutosaveService', () => {
       await restorePromise;
 
       expect(confirmSpy).toHaveBeenCalledTimes(1);
-      expect(checklistState.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevel.Favorite);
+      expect(checklistState.answers()['item_rope'].primaryScale).toBe(
+        ChecklistScaleLevelType.Favorite,
+      );
     });
   });
 
@@ -483,9 +487,9 @@ describe('ChecklistCloudAutosaveService', () => {
         [ROPE_UID]: {
           questionUid: ROPE_UID,
           legacyId: 'item_rope',
-          origin: ChecklistItemOrigin.Base,
-          reviewStatus: ChecklistReviewStatus.Prefilled,
-          primaryScale: ChecklistScaleLevel.Enjoy,
+          origin: ChecklistItemOriginType.Base,
+          reviewStatus: ChecklistReviewStatusType.Prefilled,
+          primaryScale: ChecklistScaleLevelType.Enjoy,
         },
       },
     });
@@ -517,7 +521,7 @@ describe('ChecklistCloudAutosaveService', () => {
 
     // Cenário: usuário logado sem checklist na nuvem (GET 404).
     // Objetivo: o POST leva o cabeçalho v3, aplica prefilled e não conta no progresso.
-    it('should POST with the v3 header and apply prefilled answers when there is no checklist', async () => {
+    it('should POST without a custom format header and apply prefilled answers when there is no checklist', async () => {
       loadRopeCatalog();
 
       const restorePromise = service.restore({ force: true });
@@ -525,13 +529,13 @@ describe('ChecklistCloudAutosaveService', () => {
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       const post = httpMock.expectOne(COLLECTION_URL);
       expect(post.request.method).toBe('POST');
-      expect(post.request.headers.get('X-KCM-Answers-Format')).toBe('3');
+      expect(post.request.headers.has('X-KCM-Answers-Format')).toBe(false);
       post.flush(dto(PREFILLED_V2, 1));
       await restorePromise;
 
       expect(checklistState.answers()['item_rope']).toMatchObject({
-        primaryScale: ChecklistScaleLevel.Enjoy,
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       });
       expect(checklistState.answeredItemsCount()).toBe(0);
       expect(service.remoteVersion()).toBe(1);
@@ -562,7 +566,9 @@ describe('ChecklistCloudAutosaveService', () => {
       await restorePromise;
 
       httpMock.expectNone(COLLECTION_URL);
-      expect(checklistState.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevel.Favorite);
+      expect(checklistState.answers()['item_rope'].primaryScale).toBe(
+        ChecklistScaleLevelType.Favorite,
+      );
       expect(checklistState.answers()['item_rope'].reviewStatus).toBeUndefined();
     });
   });

@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace KinkConsentManager.Core.Domain.Enums;
 
 /// <summary>Papéis selecionáveis no perfil do usuário (armazenamento compacto numérico).</summary>
-public enum ProfileParticipantRole : short
+public enum ProfileParticipantRoleType : short
 {
     /// <summary>Wire ID: `top`.</summary>
     [JsonStringEnumMemberName("top")]

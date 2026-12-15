@@ -7,29 +7,29 @@ import { PDF_MAKER_LOADER, PdfExportService, PdfMakerInstance } from './pdf-expo
 import { buildGroup } from '../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
     {
-      id: ChecklistScaleLevel.HardLimit,
+      id: ChecklistScaleLevelType.HardLimit,
       order: 1,
       color: '#D32F2F',
       contrastColor: '#FFFFFF',
       icon: 'pi pi-ban',
     },
     {
-      id: ChecklistScaleLevel.Curious,
+      id: ChecklistScaleLevelType.Curious,
       order: 3,
       color: '#FBC02D',
       contrastColor: '#111827',
       icon: 'pi pi-question-circle',
     },
     {
-      id: ChecklistScaleLevel.Enjoy,
+      id: ChecklistScaleLevelType.Enjoy,
       order: 4,
       color: '#388E3C',
       contrastColor: '#FFFFFF',
@@ -41,7 +41,7 @@ const MOCK_SCHEMA: ChecklistSchema = {
       id: 'grp_safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: ChecklistRolePair.General,
+      rolePairId: ChecklistRolePairType.General,
       items: [
         { id: 'item_sw', type: ChecklistQuestionType.SingleChoice, options: ['opt_traffic'] },
         { id: 'item_notes', type: ChecklistQuestionType.RestrictedText, maxLength: 300 },
@@ -51,14 +51,14 @@ const MOCK_SCHEMA: ChecklistSchema = {
       id: 'grp_bondage',
       order: 2,
       defaultDualRole: true,
-      rolePairId: ChecklistRolePair.GivingReceiving,
+      rolePairId: ChecklistRolePairType.GivingReceiving,
       items: [
         { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix },
         {
           id: 'item_self',
           type: ChecklistQuestionType.ScaleMatrix,
           dualRole: false,
-          rolePairId: ChecklistRolePair.General,
+          rolePairId: ChecklistRolePairType.General,
         },
       ],
     }),

@@ -1,5 +1,5 @@
 import { DraftAnswerEntry, DraftValidationResult, SupportedLanguage } from '../models';
-import { ChecklistScaleLevel, parseScaleLevel } from '../models/enums';
+import { ChecklistScaleLevelType, parseScaleLevel } from '../models/enums';
 
 /** Etapas da importação, usadas para informar o progresso. */
 export type DraftImportWorkerStage = 'reading' | 'parsing' | 'validating' | 'complete';
@@ -67,8 +67,8 @@ function sanitizeAnswerEntry(
   const cleaned: {
     questionUid?: string;
     legacyId?: string;
-    primaryScale?: ChecklistScaleLevel;
-    secondaryScale?: ChecklistScaleLevel;
+    primaryScale?: ChecklistScaleLevelType;
+    secondaryScale?: ChecklistScaleLevelType;
     selectedOption?: string;
     selectedOptionUid?: string;
     selectedOptions?: readonly string[];
@@ -130,7 +130,7 @@ function sanitizeAnswerEntry(
 function sanitizeScaleFields(
   itemId: string,
   raw: Record<string, unknown>,
-  cleaned: { primaryScale?: ChecklistScaleLevel; secondaryScale?: ChecklistScaleLevel },
+  cleaned: { primaryScale?: ChecklistScaleLevelType; secondaryScale?: ChecklistScaleLevelType },
   errors: string[],
 ): void {
   for (const field of SCALE_FIELDS) {

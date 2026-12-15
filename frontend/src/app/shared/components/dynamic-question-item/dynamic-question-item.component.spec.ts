@@ -13,41 +13,41 @@ import { DynamicQuestionItemComponent } from './dynamic-question-item.component'
 import { buildItem } from '../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
-  ChecklistReviewStatus,
-  ChecklistScaleLevel,
+  ChecklistReviewStatusType,
+  ChecklistScaleLevelType,
 } from '../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
   {
-    id: ChecklistScaleLevel.HardLimit,
+    id: ChecklistScaleLevelType.HardLimit,
     order: 1,
     color: '#D32F2F',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-ban',
   },
   {
-    id: ChecklistScaleLevel.SoftLimit,
+    id: ChecklistScaleLevelType.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: ChecklistScaleLevel.Curious,
+    id: ChecklistScaleLevelType.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
   {
-    id: ChecklistScaleLevel.Enjoy,
+    id: ChecklistScaleLevelType.Enjoy,
     order: 4,
     color: '#388E3C',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-thumbs-up',
   },
   {
-    id: ChecklistScaleLevel.Favorite,
+    id: ChecklistScaleLevelType.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
@@ -147,8 +147,8 @@ describe('DynamicQuestionItemComponent', () => {
     secondaryButtons[4].click();
 
     expect(emitted).toEqual([
-      { primaryScale: ChecklistScaleLevel.Enjoy },
-      { secondaryScale: ChecklistScaleLevel.Favorite },
+      { primaryScale: ChecklistScaleLevelType.Enjoy },
+      { secondaryScale: ChecklistScaleLevelType.Favorite },
     ]);
   });
 
@@ -173,7 +173,7 @@ describe('DynamicQuestionItemComponent', () => {
     buttons[2].click();
 
     expect(emitSpy).toHaveBeenCalledTimes(1);
-    expect(emitSpy).toHaveBeenCalledWith({ primaryScale: ChecklistScaleLevel.Curious });
+    expect(emitSpy).toHaveBeenCalledWith({ primaryScale: ChecklistScaleLevelType.Curious });
   });
 
   it('should render radio options and emit selectedOption for single_choice', async () => {
@@ -462,7 +462,7 @@ describe('DynamicQuestionItemComponent', () => {
     // Objetivo: mostra a marca acessível (role note, aria-label e title) com o ícone oculto.
     it('should render an accessible badge when the answer is prefilled', async () => {
       await setBaseInputs(textItem(), {
-        answer: { customText: 'x', reviewStatus: ChecklistReviewStatus.Prefilled },
+        answer: { customText: 'x', reviewStatus: ChecklistReviewStatusType.Prefilled },
       });
       fixture.componentRef.setInput('prefilledLabel', 'Prefilled');
       fixture.componentRef.setInput('prefilledAriaLabel', 'Prefilled from your profile');
@@ -483,7 +483,7 @@ describe('DynamicQuestionItemComponent', () => {
     // Objetivo: a marca não aparece.
     it('should not render the badge for reviewed, plain or label-less answers', async () => {
       await setBaseInputs(textItem(), {
-        answer: { customText: 'x', reviewStatus: ChecklistReviewStatus.Reviewed },
+        answer: { customText: 'x', reviewStatus: ChecklistReviewStatusType.Reviewed },
       });
       fixture.componentRef.setInput('prefilledLabel', 'Prefilled');
       await fixture.whenStable();
@@ -496,7 +496,7 @@ describe('DynamicQuestionItemComponent', () => {
 
       fixture.componentRef.setInput('answer', {
         customText: 'x',
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       });
       fixture.componentRef.setInput('prefilledLabel', '');
       await fixture.whenStable();

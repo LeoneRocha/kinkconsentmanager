@@ -11,42 +11,42 @@ import { FakeIntersectionObserver } from '../../../../core/testing/fake-intersec
 import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
-  ChecklistReviewStatus,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistReviewStatusType,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
   {
-    id: ChecklistScaleLevel.HardLimit,
+    id: ChecklistScaleLevelType.HardLimit,
     order: 1,
     color: '#D32F2F',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-ban',
   },
   {
-    id: ChecklistScaleLevel.SoftLimit,
+    id: ChecklistScaleLevelType.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: ChecklistScaleLevel.Curious,
+    id: ChecklistScaleLevelType.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
   {
-    id: ChecklistScaleLevel.Enjoy,
+    id: ChecklistScaleLevelType.Enjoy,
     order: 4,
     color: '#388E3C',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-thumbs-up',
   },
   {
-    id: ChecklistScaleLevel.Favorite,
+    id: ChecklistScaleLevelType.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
@@ -59,7 +59,7 @@ const MOCK_GROUPS: readonly GroupDefinition[] = [
     id: 'grp_safety',
     order: 1,
     defaultDualRole: false,
-    rolePairId: ChecklistRolePair.General,
+    rolePairId: ChecklistRolePairType.General,
     items: [
       {
         id: 'item_safeword',
@@ -87,7 +87,7 @@ const MOCK_GROUPS: readonly GroupDefinition[] = [
     id: 'grp_bondage',
     order: 2,
     defaultDualRole: true,
-    rolePairId: ChecklistRolePair.GivingReceiving,
+    rolePairId: ChecklistRolePairType.GivingReceiving,
     items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
   }),
 ];
@@ -273,7 +273,7 @@ describe('QuickFillWizardModalComponent', () => {
 
     expect(emitted[0]).toEqual({
       itemId: 'item_checkin',
-      patch: { primaryScale: ChecklistScaleLevel.Enjoy },
+      patch: { primaryScale: ChecklistScaleLevelType.Enjoy },
     });
     expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 6');
     expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe(
@@ -287,7 +287,7 @@ describe('QuickFillWizardModalComponent', () => {
 
     expect(emitted[1]).toEqual({
       itemId: 'item_rope',
-      patch: { primaryScale: ChecklistScaleLevel.Favorite },
+      patch: { primaryScale: ChecklistScaleLevelType.Favorite },
     });
     expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
     expect(hostEl.querySelector('.quick-fill__current-role')?.textContent?.trim()).toBe(
@@ -299,11 +299,11 @@ describe('QuickFillWizardModalComponent', () => {
   // Objetivo: o 0 é resposta válida: o passo conta como respondido, mostra o rótulo escolhido e marca o botão da escala.
   it('should treat NotApplicable (0) as an answered scale step and show its label', async () => {
     await setBaseInputs({
-      answers: { item_checkin: { primaryScale: ChecklistScaleLevel.NotApplicable } },
+      answers: { item_checkin: { primaryScale: ChecklistScaleLevelType.NotApplicable } },
     });
     fixture.componentRef.setInput('scales', [
       {
-        id: ChecklistScaleLevel.NotApplicable,
+        id: ChecklistScaleLevelType.NotApplicable,
         order: 0,
         color: '#546E7A',
         contrastColor: '#FFFFFF',
@@ -338,8 +338,8 @@ describe('QuickFillWizardModalComponent', () => {
     await setBaseInputs({
       answers: {
         item_rope: {
-          primaryScale: ChecklistScaleLevel.Enjoy,
-          secondaryScale: ChecklistScaleLevel.SoftLimit,
+          primaryScale: ChecklistScaleLevelType.Enjoy,
+          secondaryScale: ChecklistScaleLevelType.SoftLimit,
         },
       },
     });
@@ -444,8 +444,8 @@ describe('QuickFillWizardModalComponent', () => {
         item_safeword: { selectedOption: 'opt_a' },
         item_aftercare: { selectedOptions: ['opt_c'] },
         item_allergies: { customText: 'None' },
-        item_checkin: { primaryScale: ChecklistScaleLevel.Enjoy },
-        item_rope: { primaryScale: ChecklistScaleLevel.Curious },
+        item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
+        item_rope: { primaryScale: ChecklistScaleLevelType.Curious },
       },
     });
 
@@ -469,10 +469,10 @@ describe('QuickFillWizardModalComponent', () => {
       item_safeword: { selectedOption: 'opt_a' },
       item_aftercare: { selectedOptions: ['opt_c'] },
       item_allergies: { customText: 'None' },
-      item_checkin: { primaryScale: ChecklistScaleLevel.Enjoy },
+      item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
       item_rope: {
-        primaryScale: ChecklistScaleLevel.Curious,
-        secondaryScale: ChecklistScaleLevel.Favorite,
+        primaryScale: ChecklistScaleLevelType.Curious,
+        secondaryScale: ChecklistScaleLevelType.Favorite,
       },
     };
 
@@ -549,7 +549,7 @@ describe('QuickFillWizardModalComponent', () => {
     let restoreObserver: (() => void) | null = null;
     const PREFILLED: ItemResponseValue = {
       selectedOption: 'opt_a',
-      reviewStatus: ChecklistReviewStatus.Prefilled,
+      reviewStatus: ChecklistReviewStatusType.Prefilled,
     };
 
     beforeEach(() => {
@@ -583,7 +583,7 @@ describe('QuickFillWizardModalComponent', () => {
           item_safeword: PREFILLED,
           item_aftercare: {
             selectedOptions: ['opt_c'],
-            reviewStatus: ChecklistReviewStatus.Prefilled,
+            reviewStatus: ChecklistReviewStatusType.Prefilled,
           },
         },
       });

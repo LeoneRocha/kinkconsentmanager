@@ -10,10 +10,8 @@ namespace KinkConsentManager.Core.Service.Cqrs.Checklists.Queries;
 /// Query CQRS para recuperar o checklist compartilhado pelo token público GUID.
 /// </summary>
 /// <param name="ShareToken">Token GUID opaco de compartilhamento.</param>
-/// <param name="AnswersFormat">Formato de <c>answersJson</c> pedido na resposta (cabeçalho <c>X-KCM-Answers-Format</c>).</param>
 public sealed record GetSharedChecklistByTokenQuery(
-    Guid ShareToken,
-    ChecklistAnswersFormat AnswersFormat = ChecklistAnswersFormat.Legacy) : IQuery<SharedChecklistPublicDto>;
+    Guid ShareToken) : IQuery<SharedChecklistPublicDto>;
 
 /// <summary>
 /// Handler responsável por executar <see cref="GetSharedChecklistByTokenQuery"/>.
@@ -37,6 +35,6 @@ public sealed class GetSharedChecklistByTokenQueryHandler
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(query);
-        return _checklistService.GetSharedByTokenAsync(query.ShareToken, cancellationToken, query.AnswersFormat);
+        return _checklistService.GetSharedByTokenAsync(query.ShareToken, cancellationToken);
     }
 }

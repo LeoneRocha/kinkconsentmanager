@@ -38,7 +38,7 @@ internal sealed class SharedChecklistCacheEntry
     public int Version { get; set; }
 
     /// <summary>Status de completude do checklist.</summary>
-    public ChecklistCompletionStatus Status { get; set; }
+    public ChecklistCompletionStatusType Status { get; set; }
 
     /// <summary>Data/hora UTC da primeira conclusão completa.</summary>
     public DateTime? CompletedAtUtc { get; set; }

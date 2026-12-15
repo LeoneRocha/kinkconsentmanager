@@ -216,7 +216,7 @@ public sealed class UserKinkChecklistRepositoryTests
             AnswersJsonProtected = "\"KCM1:shared\"",
             ClientUpdatedAtUtc = DateTime.UtcNow,
             Version = 1,
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             CompletedAtUtc = DateTime.UtcNow,
             IsActive = true
         };
@@ -238,17 +238,17 @@ public sealed class UserKinkChecklistRepositoryTests
         {
             found.Should().NotBeNull();
             found!.Shares.Should().ContainSingle(s => s.ShareToken == token);
-            found.Status.Should().Be(ChecklistCompletionStatus.Completed);
+            found.Status.Should().Be(ChecklistCompletionStatusType.Completed);
             found.UserKink.Should().NotBeNull();
             found.UserKink.LoginProtected.Should().NotBeNullOrWhiteSpace();
         }
     }
 
-    [TestCase(ChecklistCompletionStatus.InProgress, true, true)]
-    [TestCase(ChecklistCompletionStatus.Completed, false, true)]
-    [TestCase(ChecklistCompletionStatus.Completed, true, false)]
+    [TestCase(ChecklistCompletionStatusType.InProgress, true, true)]
+    [TestCase(ChecklistCompletionStatusType.Completed, false, true)]
+    [TestCase(ChecklistCompletionStatusType.Completed, true, false)]
     public async Task GetByShareTokenAsync_WhenNotEligible_ShouldReturnNull(
-        ChecklistCompletionStatus status,
+        ChecklistCompletionStatusType status,
         bool shareActive,
         bool isActive)
     {

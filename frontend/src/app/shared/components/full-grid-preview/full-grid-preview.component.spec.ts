@@ -9,43 +9,43 @@ import { FullGridPreviewComponent } from './full-grid-preview.component';
 import { buildGroup } from '../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
     {
-      id: ChecklistScaleLevel.HardLimit,
+      id: ChecklistScaleLevelType.HardLimit,
       order: 1,
       color: '#D32F2F',
       contrastColor: '#FFFFFF',
       icon: 'pi pi-ban',
     },
     {
-      id: ChecklistScaleLevel.SoftLimit,
+      id: ChecklistScaleLevelType.SoftLimit,
       order: 2,
       color: '#F57C00',
       contrastColor: '#111827',
       icon: 'pi pi-exclamation-triangle',
     },
     {
-      id: ChecklistScaleLevel.Curious,
+      id: ChecklistScaleLevelType.Curious,
       order: 3,
       color: '#FBC02D',
       contrastColor: '#111827',
       icon: 'pi pi-question-circle',
     },
     {
-      id: ChecklistScaleLevel.Enjoy,
+      id: ChecklistScaleLevelType.Enjoy,
       order: 4,
       color: '#388E3C',
       contrastColor: '#FFFFFF',
       icon: 'pi pi-thumbs-up',
     },
     {
-      id: ChecklistScaleLevel.Favorite,
+      id: ChecklistScaleLevelType.Favorite,
       order: 5,
       color: '#7B1FA2',
       contrastColor: '#FFFFFF',
@@ -57,7 +57,7 @@ const MOCK_SCHEMA: ChecklistSchema = {
       id: 'group_general',
       order: 2,
       defaultDualRole: false,
-      rolePairId: ChecklistRolePair.General,
+      rolePairId: ChecklistRolePairType.General,
       items: [
         { id: 'item_single_scale', type: ChecklistQuestionType.ScaleMatrix, dualRole: false },
         {
@@ -83,7 +83,7 @@ const MOCK_SCHEMA: ChecklistSchema = {
       id: 'group_bondage',
       order: 1,
       defaultDualRole: true,
-      rolePairId: ChecklistRolePair.GivingReceiving,
+      rolePairId: ChecklistRolePairType.GivingReceiving,
       items: [
         { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix },
         { id: 'item_blindfold', type: ChecklistQuestionType.ScaleMatrix, dualRole: true },
@@ -167,10 +167,10 @@ describe('FullGridPreviewComponent', () => {
   it('should render dual-role columns for dual-role groups and single value column for single-role groups', async () => {
     const answers: Readonly<Record<string, ItemResponseValue>> = {
       item_rope: {
-        primaryScale: ChecklistScaleLevel.Enjoy,
-        secondaryScale: ChecklistScaleLevel.Favorite,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.Favorite,
       },
-      item_single_scale: { primaryScale: ChecklistScaleLevel.Curious },
+      item_single_scale: { primaryScale: ChecklistScaleLevelType.Curious },
     };
     fixture.componentRef.setInput('answers', answers);
     await fixture.whenStable();
@@ -260,10 +260,10 @@ describe('FullGridPreviewComponent', () => {
   it('should render the classic multi-column circle layout when layout is classic', async () => {
     const answers: Readonly<Record<string, ItemResponseValue>> = {
       item_rope: {
-        primaryScale: ChecklistScaleLevel.Enjoy,
-        secondaryScale: ChecklistScaleLevel.Favorite,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.Favorite,
       },
-      item_single_scale: { primaryScale: ChecklistScaleLevel.Curious },
+      item_single_scale: { primaryScale: ChecklistScaleLevelType.Curious },
       item_multi: {
         selectedOptions: ['opt_verbal', OTHER_OPTION_VALUE],
         otherText: 'Bolinha na mão',

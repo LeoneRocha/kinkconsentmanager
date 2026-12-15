@@ -29,7 +29,6 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
         Converters = { new JsonStringEnumConverter() }
     };
 
-    private const string AnswersFormatHeader = "X-KCM-Answers-Format";
     private const string StartNewUri = "/api/v1/checklists";
     private const string ChecklistCurrentUri = "/api/v1/checklists/current";
     private const string ChecklistShareUri = "/api/v1/checklists/current/share";
@@ -55,10 +54,10 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
     }
 
     [Test]
-    public async Task StartNew_WithProfileDefaultsAndV2Header_ShouldPrefillKeepCopySemanticsAndHidePrefillFromPublicLink()
+    public async Task StartNew_WithProfileDefaultsAndNoHeader_ShouldPrefillKeepCopySemanticsAndHidePrefillFromPublicLink()
     {
-        // Cenário: Perfil com defaults -> POST /checklists sem cabeçalho (legado, vazio) e com X-KCM-Answers-Format: 2
-        // (prefilled) -> perfil alterado depois (checklist intacto) -> revisão/conclusão -> link público.
+        // Cenário: Perfil com defaults -> POST /checklists sem nenhum cabeçalho de formato (prefilled, v3)
+        // -> perfil alterado depois (checklist intacto) -> revisão/conclusão -> link público.
         // Objetivo: Validar o pré-preenchimento ponta a ponta, a cópia (D-14) e que o link público nunca expõe origin/reviewStatus.
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var tokens = await RegisterAndLoginAsync($"pre_{suffix}", $"pre_{suffix}@example.com");
@@ -76,35 +75,24 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
             }));
         putProfile.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        // 1. Cliente legado (sem cabeçalho): comportamento atual, answers vazio.
-        var legacyStart = await SendAuthorizedAsync(
-            HttpMethod.Post,
-            StartNewUri,
-            tokens.AccessToken,
-            new StartNewUserKinkChecklistRequestDto());
-        var legacyBody = await legacyStart.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
-        legacyStart.StatusCode.Should().Be(HttpStatusCode.OK);
-        legacyBody!.Data!.AnswersJson.Should().Be("{}");
-
-        // 2. Com cabeçalho 2: entradas prefilled.
+        // 1. Sem cabeçalho: o pré-preenchimento é sempre tentado e a resposta é v3 (entradas prefilled).
         var start = await SendAuthorizedAsync(
             HttpMethod.Post,
             StartNewUri,
             tokens.AccessToken,
-            new StartNewUserKinkChecklistRequestDto(),
-            answersFormat: "2");
+            new StartNewUserKinkChecklistRequestDto());
         var startBody = await start.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
         start.StatusCode.Should().Be(HttpStatusCode.OK);
         var startAnswers = JsonNode.Parse(startBody!.Data!.AnswersJson)!["answers"]!.AsObject();
         using (Assert.EnterMultipleScope())
         {
             startAnswers.Select(kv => kv.Key).Should().BeEquivalentTo([text.QuestionUid, multiple.QuestionUid]);
-            startAnswers.Select(kv => (string)kv.Value!["reviewStatus"]!).Should().OnlyContain(s => s == "prefilled");
-            startAnswers.Select(kv => (string)kv.Value!["origin"]!).Should().OnlyContain(s => s == "base");
+            startAnswers.Select(kv => (int)kv.Value!["reviewStatus"]!).Should().OnlyContain(s => s == (int)ChecklistReviewStatusType.Prefilled);
+            startAnswers.Select(kv => (int)kv.Value!["origin"]!).Should().OnlyContain(s => s == (int)ChecklistItemOriginType.Base);
             ((string)startAnswers[text.QuestionUid]!["customText"]!).Should().Be(OriginalDefaultText);
         }
 
-        // 3. Editar o perfil depois não altera o checklist já criado (D-14).
+        // 2. Editar o perfil depois não altera o checklist já criado (D-14).
         var changeProfile = await SendAuthorizedAsync(
             HttpMethod.Put,
             ProfileUri,
@@ -114,18 +102,18 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
                 [text.QuestionUid] = new() { CustomText = "padrao alterado" }
             }));
         changeProfile.StatusCode.Should().Be(HttpStatusCode.OK);
-        var getV2 = await GetCurrentAsync(tokens.AccessToken, "2");
-        var getAnswers = JsonNode.Parse(getV2.AnswersJson)!["answers"]!.AsObject();
+        var getV3 = await GetCurrentAsync(tokens.AccessToken);
+        var getAnswers = JsonNode.Parse(getV3.AnswersJson)!["answers"]!.AsObject();
         using (Assert.EnterMultipleScope())
         {
-            getV2.Id.Should().Be(startBody.Data.Id);
-            getV2.IsComplete.Should().BeFalse();
+            getV3.Id.Should().Be(startBody.Data.Id);
+            getV3.IsComplete.Should().BeFalse();
             getAnswers.Count.Should().Be(2);
             ((string)getAnswers[text.QuestionUid]!["customText"]!).Should().Be(OriginalDefaultText);
-            ((string)getAnswers[text.QuestionUid]!["reviewStatus"]!).Should().Be("prefilled");
+            ((int)getAnswers[text.QuestionUid]!["reviewStatus"]!).Should().Be((int)ChecklistReviewStatusType.Prefilled);
         }
 
-        // 4. Revisão (reviewed) + demais respostas -> completo -> link público sem origin/reviewStatus.
+        // 3. Revisão (reviewed) + demais respostas -> completo -> link público sem origin/reviewStatus.
         var put = await SendAuthorizedAsync(
             HttpMethod.Put,
             ChecklistCurrentUri,
@@ -133,10 +121,9 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
             new UpsertUserKinkChecklistRequestDto(
                 "2.0",
                 "pt-BR",
-                BuildCompleteV2Json(schema, getAnswers),
+                BuildCompleteV3Json(schema, getAnswers),
                 DateTime.UtcNow,
-                ExpectedVersion: 1),
-            answersFormat: "2");
+                ExpectedVersion: 1));
         var putBody = await put.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
         put.StatusCode.Should().Be(HttpStatusCode.OK);
         putBody!.Data!.IsComplete.Should().BeTrue();
@@ -149,16 +136,13 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
         var shareBody = await share.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
         share.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        foreach (var format in new string?[] { null, "2" })
-        {
-            var publicResponse = await GetPublicAsync(shareBody!.Data!.ShareToken, format);
-            publicResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-            var publicBody = await publicResponse.Content.ReadFromJsonAsync<ServiceResponse<SharedChecklistPublicDto>>(JsonOptions);
-            publicBody!.Data!.AnswersJson.Should()
-                .NotContain("origin")
-                .And.NotContain("reviewStatus")
-                .And.Contain(OriginalDefaultText);
-        }
+        var publicResponse = await GetPublicAsync(shareBody!.Data!.ShareToken);
+        publicResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var publicBody = await publicResponse.Content.ReadFromJsonAsync<ServiceResponse<SharedChecklistPublicDto>>(JsonOptions);
+        publicBody!.Data!.AnswersJson.Should()
+            .NotContain("origin")
+            .And.NotContain("reviewStatus")
+            .And.Contain(OriginalDefaultText);
     }
 
     private ChecklistSchemaDefinition ResolveSchema(string version)
@@ -172,18 +156,18 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
         new(
             "Nick",
             ["top", "switch"],
-            ProfilePainTolerance.Medium,
-            ProfileExperienceLevel.Years0To3,
+            ProfilePainToleranceType.Medium,
+            ProfileExperienceLevelType.Years0To3,
             null,
-            ProfileExperienceLevel.Custom,
+            ProfileExperienceLevelType.Custom,
             4,
-            [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Monogamy }],
-            [new ProfileLocation { Kind = ProfileLocationKind.Private }],
-            [new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Bondage }],
+            [new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Monogamy }],
+            [new ProfileLocation { Kind = ProfileLocationKindType.Private }],
+            [new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Bondage }],
             ChecklistDefaults: defaults);
 
-    /// <summary>Documento v2 completo: entradas pré-preenchidas viram <c>reviewed</c> e as demais perguntas recebem uma resposta válida.</summary>
-    private static string BuildCompleteV2Json(ChecklistSchemaDefinition schema, JsonObject prefilledAnswers)
+    /// <summary>Documento v3 completo: entradas pré-preenchidas viram <c>reviewed</c> e as demais perguntas recebem uma resposta válida.</summary>
+    private static string BuildCompleteV3Json(ChecklistSchemaDefinition schema, JsonObject prefilledAnswers)
     {
         var answers = new JsonObject();
         foreach (var item in schema.Items)
@@ -191,7 +175,7 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
             if (prefilledAnswers[item.QuestionUid] is JsonObject prefilled)
             {
                 var reviewed = (JsonObject)prefilled.DeepClone();
-                reviewed["reviewStatus"] = "reviewed";
+                reviewed["reviewStatus"] = (int)ChecklistReviewStatusType.Reviewed;
                 answers[item.QuestionUid] = reviewed;
                 continue;
             }
@@ -200,7 +184,7 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
             {
                 ["questionUid"] = item.QuestionUid,
                 ["legacyId"] = item.LegacyId,
-                ["origin"] = "base"
+                ["origin"] = (int)ChecklistItemOriginType.Base
             };
             switch (item.Type)
             {
@@ -216,32 +200,27 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
                     entry["customText"] = "Safety note";
                     break;
                 default:
-                    entry["primaryScale"] = "enjoy";
+                    entry["primaryScale"] = (int)ChecklistScaleLevelType.Enjoy;
                     break;
             }
 
             answers[item.QuestionUid] = entry;
         }
 
-        return new JsonObject { ["formatVersion"] = 2, ["answers"] = answers }.ToJsonString();
+        return new JsonObject { ["formatVersion"] = 3, ["answers"] = answers }.ToJsonString();
     }
 
-    private async Task<UserKinkChecklistDto> GetCurrentAsync(string accessToken, string? answersFormat)
+    private async Task<UserKinkChecklistDto> GetCurrentAsync(string accessToken)
     {
-        var response = await SendAuthorizedAsync(HttpMethod.Get, ChecklistCurrentUri, accessToken, answersFormat: answersFormat);
+        var response = await SendAuthorizedAsync(HttpMethod.Get, ChecklistCurrentUri, accessToken);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
         return body!.Data!;
     }
 
-    private async Task<HttpResponseMessage> GetPublicAsync(Guid token, string? answersFormat)
+    private async Task<HttpResponseMessage> GetPublicAsync(Guid token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/shared-checklists/{token}");
-        if (answersFormat is not null)
-        {
-            request.Headers.Add(AnswersFormatHeader, answersFormat);
-        }
-
         return await _client.SendAsync(request);
     }
 
@@ -266,14 +245,9 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
         HttpMethod method,
         string uri,
         string accessToken,
-        object? payload = null,
-        string? answersFormat = null)
+        object? payload = null)
     {
         using var request = new HttpRequestMessage(method, uri);
-        if (answersFormat is not null)
-        {
-            request.Headers.Add(AnswersFormatHeader, answersFormat);
-        }
 
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         if (payload is not null)

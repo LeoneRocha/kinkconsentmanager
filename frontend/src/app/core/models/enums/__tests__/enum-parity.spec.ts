@@ -1,11 +1,11 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { ChecklistItemOrigin } from '../checklist-item-origin';
-import { ChecklistParticipantRole } from '../checklist-participant-role';
+import { ChecklistItemOriginType } from '../checklist-item-origin-type';
+import { ChecklistParticipantRoleType } from '../checklist-participant-role-type';
 import { ChecklistQuestionType } from '../checklist-question-type';
-import { ChecklistReviewStatus } from '../checklist-review-status';
-import { ChecklistRolePair } from '../checklist-role-pair';
-import { ChecklistScaleLevel } from '../checklist-scale-level';
+import { ChecklistReviewStatusType } from '../checklist-review-status-type';
+import { ChecklistRolePairType } from '../checklist-role-pair-type';
+import { ChecklistScaleLevelType } from '../checklist-scale-level-type';
 import {
   originToLegacyKey,
   participantRoleToLegacyKey,
@@ -38,32 +38,32 @@ const CASES: readonly ParityCase[] = [
     mapName: 'QUESTION_TYPE_MAP',
   },
   {
-    csFile: 'ChecklistItemOrigin.cs',
-    tsEnum: ChecklistItemOrigin,
+    csFile: 'ChecklistItemOriginType.cs',
+    tsEnum: ChecklistItemOriginType,
     toLegacy: originToLegacyKey as (value: never) => string,
     mapName: 'ORIGIN_MAP',
   },
   {
-    csFile: 'ChecklistRolePair.cs',
-    tsEnum: ChecklistRolePair,
+    csFile: 'ChecklistRolePairType.cs',
+    tsEnum: ChecklistRolePairType,
     toLegacy: rolePairToLegacyKey as (value: never) => string,
     mapName: 'ROLE_PAIR_MAP',
   },
   {
-    csFile: 'ChecklistParticipantRole.cs',
-    tsEnum: ChecklistParticipantRole,
+    csFile: 'ChecklistParticipantRoleType.cs',
+    tsEnum: ChecklistParticipantRoleType,
     toLegacy: participantRoleToLegacyKey as (value: never) => string,
     mapName: 'PARTICIPANT_ROLE_MAP',
   },
   {
-    csFile: 'ChecklistScaleLevel.cs',
-    tsEnum: ChecklistScaleLevel,
+    csFile: 'ChecklistScaleLevelType.cs',
+    tsEnum: ChecklistScaleLevelType,
     toLegacy: scaleLevelToLegacyKey as (value: never) => string,
     mapName: 'SCALE_LEVEL_MAP',
   },
   {
-    csFile: 'ChecklistReviewStatus.cs',
-    tsEnum: ChecklistReviewStatus,
+    csFile: 'ChecklistReviewStatusType.cs',
+    tsEnum: ChecklistReviewStatusType,
     toLegacy: reviewStatusToLegacyKey as (value: never) => string,
     mapName: 'REVIEW_STATUS_MAP',
   },

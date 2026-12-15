@@ -230,7 +230,7 @@ public sealed class UserKinkProfileServiceTests
             10,
             CreateValidRequest("Nick") with
             {
-                TheoreticalExperience = ProfileExperienceLevel.Custom,
+                TheoreticalExperience = ProfileExperienceLevelType.Custom,
                 TheoreticalExperienceYears = invalidYears
             });
 
@@ -254,9 +254,9 @@ public sealed class UserKinkProfileServiceTests
             10,
             CreateValidRequest("Nick") with
             {
-                TheoreticalExperience = ProfileExperienceLevel.Custom,
+                TheoreticalExperience = ProfileExperienceLevelType.Custom,
                 TheoreticalExperienceYears = validYears,
-                PracticalExperience = ProfileExperienceLevel.Custom,
+                PracticalExperience = ProfileExperienceLevelType.Custom,
                 PracticalExperienceYears = validYears
             });
 
@@ -282,21 +282,21 @@ public sealed class UserKinkProfileServiceTests
             {
                 RelationshipTypes =
                 [
-                    new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = longText },
-                    new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = "Acordo B" },
-                    new ProfileRelationshipType { Kind = ProfileRelationshipTypeKind.Custom, CustomText = "Acordo C" }
+                    new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Custom, CustomText = longText },
+                    new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Custom, CustomText = "Acordo B" },
+                    new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Custom, CustomText = "Acordo C" }
                 ],
                 Locations =
                 [
-                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "Local 1" },
-                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "Local 2" },
-                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "Local 3" }
+                    new ProfileLocation { Kind = ProfileLocationKindType.Custom, CustomText = "Local 1" },
+                    new ProfileLocation { Kind = ProfileLocationKindType.Custom, CustomText = "Local 2" },
+                    new ProfileLocation { Kind = ProfileLocationKindType.Custom, CustomText = "Local 3" }
                 ],
                 InterestCategories =
                 [
-                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "Interesse 1" },
-                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "Interesse 2" },
-                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "Interesse 3" }
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Custom, CustomText = "Interesse 1" },
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Custom, CustomText = "Interesse 2" },
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Custom, CustomText = "Interesse 3" }
                 ]
             });
 
@@ -318,10 +318,10 @@ public sealed class UserKinkProfileServiceTests
             {
                 Locations =
                 [
-                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "L1" },
-                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "L2" },
-                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "L3" },
-                    new ProfileLocation { Kind = ProfileLocationKind.Custom, CustomText = "L4" }
+                    new ProfileLocation { Kind = ProfileLocationKindType.Custom, CustomText = "L1" },
+                    new ProfileLocation { Kind = ProfileLocationKindType.Custom, CustomText = "L2" },
+                    new ProfileLocation { Kind = ProfileLocationKindType.Custom, CustomText = "L3" },
+                    new ProfileLocation { Kind = ProfileLocationKindType.Custom, CustomText = "L4" }
                 ]
             });
 
@@ -348,10 +348,10 @@ public sealed class UserKinkProfileServiceTests
             {
                 InterestCategories =
                 [
-                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "I1" },
-                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "I2" },
-                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "I3" },
-                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKind.Custom, CustomText = "I4" }
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Custom, CustomText = "I1" },
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Custom, CustomText = "I2" },
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Custom, CustomText = "I3" },
+                    new ProfileInterestCategory { Kind = ProfileInterestCategoryKindType.Custom, CustomText = "I4" }
                 ]
             });
 
@@ -370,7 +370,7 @@ public sealed class UserKinkProfileServiceTests
                 [
                     new ProfileRelationshipType
                     {
-                        Kind = ProfileRelationshipTypeKind.Custom,
+                        Kind = ProfileRelationshipTypeKindType.Custom,
                         CustomText = new string(
                             'x',
                             UpsertUserKinkProfileRequestValidator.CustomTextMaxLength + 1)
@@ -575,10 +575,10 @@ public sealed class UserKinkProfileServiceTests
         new(
             displayName,
             ["top"],
-            ProfilePainTolerance.Low,
-            ProfileExperienceLevel.None,
+            ProfilePainToleranceType.Low,
+            ProfileExperienceLevelType.None,
             null,
-            ProfileExperienceLevel.None,
+            ProfileExperienceLevelType.None,
             null,
             [],
             [],

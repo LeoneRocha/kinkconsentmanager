@@ -66,10 +66,10 @@ public sealed class MapperlySmartCoreHubMapperAdapterTests
         typedDto.Should().Be(dto);
     }
 
-    [TestCase(ChecklistCompletionStatus.InProgress, false)]
-    [TestCase(ChecklistCompletionStatus.Completed, true)]
+    [TestCase(ChecklistCompletionStatusType.InProgress, false)]
+    [TestCase(ChecklistCompletionStatusType.Completed, true)]
     public void Map_UserKinkCheclistToDto_ShouldComputeIsCompleteCorrectly(
-        ChecklistCompletionStatus status,
+        ChecklistCompletionStatusType status,
         bool expectedIsComplete)
     {
         // Cenário: Mapeamento de UserKinkCheclist em andamento e completo para UserKinkChecklistDto.

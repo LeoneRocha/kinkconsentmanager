@@ -173,14 +173,14 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
     }
 
     /// <summary>Converte a falha de formato do documento na chave de mensagem; retorna <c>null</c> quando outra regra já a reporta.</summary>
-    private static string? MapFormatError(ChecklistAnswersFormatError error)
+    private static string? MapFormatError(ChecklistAnswersFormatErrorType error)
     {
         return error switch
         {
-            ChecklistAnswersFormatError.UnknownFormatVersion => ValidationMessageKeys.ChecklistUnsupportedFormatVersion,
-            ChecklistAnswersFormatError.UnknownQuestionKey => ValidationMessageKeys.ChecklistUnknownQuestion,
-            ChecklistAnswersFormatError.UnknownOption => ValidationMessageKeys.ChecklistInvalidOption,
-            ChecklistAnswersFormatError.InvalidStructure => ValidationMessageKeys.ChecklistInvalidJson,
+            ChecklistAnswersFormatErrorType.UnknownFormatVersion => ValidationMessageKeys.ChecklistUnsupportedFormatVersion,
+            ChecklistAnswersFormatErrorType.UnknownQuestionKey => ValidationMessageKeys.ChecklistUnknownQuestion,
+            ChecklistAnswersFormatErrorType.UnknownOption => ValidationMessageKeys.ChecklistInvalidOption,
+            ChecklistAnswersFormatErrorType.InvalidStructure => ValidationMessageKeys.ChecklistInvalidJson,
             // InvalidJson e UnsupportedSchemaVersion já são reportados pelas regras de JSON e de versão.
             _ => null
         };
@@ -201,7 +201,7 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
             AddOnce(violations, ValidationMessageKeys.ChecklistInvalidOption);
         }
 
-        if (entry.Origin != ChecklistItemOrigin.Base || entry.RawOrigin is not null)
+        if (entry.Origin != ChecklistItemOriginType.Base || entry.RawOrigin is not null)
         {
             AddOnce(violations, ValidationMessageKeys.ChecklistUnsupportedOrigin);
         }

@@ -229,7 +229,7 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
     }
 
     /// <summary>
-    /// Cria a resposta marcada como pré-preenchida (<see cref="ChecklistReviewStatus.Prefilled"/>) com a origem base.
+    /// Cria a resposta marcada como pré-preenchida (<see cref="ChecklistReviewStatusType.Prefilled"/>) com a origem base.
     /// </summary>
     private static ChecklistAnswerEntry CreateEntry(
         ChecklistSchemaItemDefinition question,
@@ -250,6 +250,6 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
             selectedOptions,
             otherText,
             customText,
-            ChecklistItemOrigin.Base,
-            ChecklistReviewStatus.Prefilled);
+            ChecklistItemOriginType.Base,
+            ChecklistReviewStatusType.Prefilled);
 }

@@ -1,7 +1,7 @@
 namespace KinkConsentManager.Core.Domain.Security;
 
 /// <summary>Tipo de material de chave gerenciado por <see cref="IVersionedKeyProvider"/>.</summary>
-public enum KeyKind
+public enum KeyKindType
 {
     /// <summary>Segredo (pepper) usado em HMAC de identificadores (e-mail, <c>sub</c>, apelido).</summary>
     Pepper = 1,

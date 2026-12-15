@@ -233,7 +233,7 @@ public sealed class UserKinkChecklistServiceTests
         response.Data.Should().NotBeNull();
         response.Data!.Id.Should().Be(15);
         response.Data.Version.Should().Be(3);
-        response.Data.AnswersJson.Should().Be(plainAnswers);
+        response.Data.AnswersJson.Should().Be(ToV3(plainAnswers, "1.0.0"));
     }
 
     [Test]
@@ -341,7 +341,7 @@ public sealed class UserKinkChecklistServiceTests
 
         response.Success.Should().BeTrue();
         response.Data!.SchemaVersion.Should().Be("1.0.0");
-        response.Data.AnswersJson.Should().Be(plainAnswers);
+        response.Data.AnswersJson.Should().Be(ToV3(plainAnswers, "1.0.0"));
     }
 
     [Test]
@@ -382,7 +382,7 @@ public sealed class UserKinkChecklistServiceTests
         response.Data.Should().NotBeNull();
         response.Data!.Version.Should().Be(2);
         response.Data.Language.Should().Be("en-US");
-        response.Data.AnswersJson.Should().Contain("favorite");
+        response.Data.AnswersJson.Should().Contain("\"primaryScale\":" + (int)ChecklistScaleLevelType.Favorite);
     }
 
     [Test]
@@ -479,7 +479,7 @@ public sealed class UserKinkChecklistServiceTests
     public async Task StartNewAsync_WhenUnderLimit_ShouldClearCurrentFlagsAndCreateEmptyCurrent()
     {
         // Cenário: Conta sem checklist ativo (count=0) inicia nova sessão.
-        // Objetivo: Criar current vazio Version=1 com AnswersJson="{}" e MessageKey Checklist.Started.
+        // Objetivo: Criar current vazio Version=1 com AnswersJson v3 vazio e MessageKey Checklist.Started.
         _repositoryMock
             .Setup(r => r.CountActiveByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
             .ReturnsAsync(0);
@@ -499,7 +499,7 @@ public sealed class UserKinkChecklistServiceTests
         response.Data.Should().NotBeNull();
         response.Data!.Id.Should().Be(501);
         response.Data.Version.Should().Be(1);
-        response.Data.AnswersJson.Should().Be("{}");
+        response.Data.AnswersJson.Should().Be("{\"formatVersion\":3,\"answers\":{}}");
         response.Data.IsCurrent.Should().BeTrue();
         response.Data.SchemaVersion.Should().Be("3.0");
         _repositoryMock.Verify(
@@ -541,7 +541,7 @@ public sealed class UserKinkChecklistServiceTests
         response.StatusCode.Should().Be(200);
         response.Data!.Id.Should().Be(777);
         response.Data.Language.Should().Be("en-US");
-        response.Data.AnswersJson.Should().Be("{}");
+        response.Data.AnswersJson.Should().Be("{\"formatVersion\":3,\"answers\":{}}");
         _repositoryMock.Verify(
             r => r.DeleteAllByUserKinkIdAsync(7, It.IsAny<CancellationToken>()),
             Times.Once);
@@ -611,7 +611,7 @@ public sealed class UserKinkChecklistServiceTests
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
             AnswersJsonProtected = ProtectTestAnswers(completeAnswers, 42, payloadId),
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             CompletedAtUtc = DateTime.UtcNow,
             IsActive = true,
             Version = 1
@@ -656,7 +656,7 @@ public sealed class UserKinkChecklistServiceTests
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
             AnswersJsonProtected = "\"KCM1:complete\"",
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             CompletedAtUtc = DateTime.UtcNow,
             IsActive = true,
             Version = 1
@@ -701,7 +701,7 @@ public sealed class UserKinkChecklistServiceTests
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
             AnswersJsonProtected = ProtectTestAnswers(completeAnswers, 42, payloadId),
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             CompletedAtUtc = DateTime.UtcNow,
             IsActive = true,
             Version = 1
@@ -743,7 +743,7 @@ public sealed class UserKinkChecklistServiceTests
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
             AnswersJsonProtected = "\"KCM1:empty\"",
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             IsActive = true
         };
         var share = new UserKinkChecklistShare
@@ -789,7 +789,7 @@ public sealed class UserKinkChecklistServiceTests
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
             AnswersJsonProtected = "\"KCM1:empty\"",
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             IsActive = true
         };
         var share = new UserKinkChecklistShare
@@ -851,7 +851,7 @@ public sealed class UserKinkChecklistServiceTests
             SchemaVersion = "1.0.0",
             Language = "pt-BR",
             AnswersJsonProtected = "\"KCM1:empty\"",
-            Status = ChecklistCompletionStatus.Completed,
+            Status = ChecklistCompletionStatusType.Completed,
             IsActive = true
         };
         var share = new UserKinkChecklistShare
@@ -960,7 +960,7 @@ public sealed class UserKinkChecklistServiceTests
 
         response.Success.Should().BeTrue();
         response.StatusCode.Should().Be(200);
-        JsonNode.DeepEquals(JsonNode.Parse(response.Data!.AnswersJson), JsonNode.Parse(corpus)).Should().BeTrue();
+        JsonNode.DeepEquals(JsonNode.Parse(response.Data!.AnswersJson), JsonNode.Parse(ToV3(corpus))).Should().BeTrue();
         entity.AnswersJsonProtected.Should().Be(originalProtected);
         _sharedChecklistCacheMock.Verify(
             c => c.InvalidateAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
@@ -995,7 +995,7 @@ public sealed class UserKinkChecklistServiceTests
 
         response.Success.Should().BeTrue();
         response.StatusCode.Should().Be(200);
-        JsonNode.DeepEquals(JsonNode.Parse(response.Data!.AnswersJson), JsonNode.Parse(corpus)).Should().BeTrue();
+        JsonNode.DeepEquals(JsonNode.Parse(response.Data!.AnswersJson), JsonNode.Parse(ToV3(corpus))).Should().BeTrue();
         entity.AnswersJsonProtected.Should().Be(originalProtected);
         entity.PayloadFormat.Should().Be(originalFormat);
         entity.KekVersion.Should().Be(originalKek);
@@ -1056,7 +1056,7 @@ public sealed class UserKinkChecklistServiceTests
         var entity = CreateStoredChecklist(42, v3);
         ArrangeGetAndUpdate(entity);
 
-        var response = await _sut.GetCurrentAsync(42, default, ChecklistAnswersFormat.Numeric);
+        var response = await _sut.GetCurrentAsync(42);
 
         response.Success.Should().BeTrue();
         JsonNode.Parse(response.Data!.AnswersJson)!["formatVersion"]!.GetValue<int>().Should().Be(3);
@@ -1076,7 +1076,7 @@ public sealed class UserKinkChecklistServiceTests
         var originalProtected = entity.AnswersJsonProtected;
         ArrangeGetAndUpdate(entity);
 
-        var response = await _sut.GetCurrentAsync(42, default, ChecklistAnswersFormat.Current);
+        var response = await _sut.GetCurrentAsync(42);
 
         response.Success.Should().BeTrue();
         entity.AnswersJsonProtected.Should().Be(originalProtected);
@@ -1086,45 +1086,47 @@ public sealed class UserKinkChecklistServiceTests
     }
 
     [Test]
-    public async Task GetCurrentAsync_WithoutHeader_ShouldReturnLegacyView()
+    public async Task GetCurrentAsync_WhenStoredV2_ShouldAlwaysReturnV3()
     {
-        // Cenário: Registro v2 lido sem o cabeçalho X-KCM-Answers-Format (formato padrão Legacy).
-        // Objetivo: Responder o mapa v1 por ID legado, sem formatVersion, UIDs, origin e reviewStatus.
+        // Cenário: Registro v2 lido pelo dono (sem nenhum parâmetro de formato).
+        // Objetivo: Responder sempre o documento v3 numérico, chaveado por questionUid, com origin e reviewStatus.
         var entity = CreateStoredChecklist(42, BuildStoredV2Json());
         ArrangeGetAndUpdate(entity);
 
         var response = await _sut.GetCurrentAsync(42);
 
         var root = JsonNode.Parse(response.Data!.AnswersJson)!.AsObject();
-        root.ContainsKey("formatVersion").Should().BeFalse();
-        var entry = root[EdgingLegacyId]!.AsObject();
-        entry["primaryScale"]!.GetValue<string>().Should().Be("enjoy");
-        entry.ContainsKey("questionUid").Should().BeFalse();
-        entry.ContainsKey("origin").Should().BeFalse();
-        entry.ContainsKey("reviewStatus").Should().BeFalse();
+        root["formatVersion"]!.GetValue<int>().Should().Be(ChecklistAnswersDocument.NumericFormatVersion);
+        var entry = root["answers"]!.AsObject().Single(kv => kv.Value!["legacyId"]!.GetValue<string>() == EdgingLegacyId).Value!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            entry["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Enjoy);
+            entry.ContainsKey("questionUid").Should().BeTrue();
+            entry.ContainsKey("origin").Should().BeTrue();
+        }
     }
 
     [Test]
-    public async Task GetCurrentAsync_WithHeader2_ShouldReturnV2()
+    public async Task GetCurrentAsync_WhenStoredV1_ShouldReturnV3ByUid()
     {
-        // Cenário: Registro v1 lido com o cabeçalho X-KCM-Answers-Format: 2 (AnswersFormat.Current).
-        // Objetivo: Responder o documento v2 chaveado por questionUid.
+        // Cenário: Registro v1 (mapa por ID legado) lido pelo dono.
+        // Objetivo: Responder v3 chaveado por questionUid com o legacyId preservado.
         var entity = CreateStoredChecklist(42, "{\"" + EdgingLegacyId + "\":{\"primaryScale\":\"enjoy\"}}");
         ArrangeGetAndUpdate(entity);
 
-        var response = await _sut.GetCurrentAsync(42, default, ChecklistAnswersFormat.Current);
+        var response = await _sut.GetCurrentAsync(42);
 
         var root = JsonNode.Parse(response.Data!.AnswersJson)!.AsObject();
-        root["formatVersion"]!.GetValue<int>().Should().Be(2);
+        root["formatVersion"]!.GetValue<int>().Should().Be(ChecklistAnswersDocument.NumericFormatVersion);
         root["answers"]!.AsObject().Should().ContainSingle();
         root["answers"]!.AsObject().First().Value!["legacyId"]!.GetValue<string>().Should().Be(EdgingLegacyId);
     }
 
     [Test]
-    public async Task GetCurrentAsync_WhenV1PersistedThenReadWithoutPersistAndHeader_ShouldReturnEquivalentOriginal()
+    public async Task GetCurrentAsync_WhenV1PersistedThenReadWithoutPersist_ShouldReturnSameV3()
     {
-        // Cenário: CD-45 local: v1 gravado, GetCurrent com PersistOnRead (grava v2), depois GetCurrent com PersistOnRead desligado e sem cabeçalho.
-        // Objetivo: A resposta v1 final é equivalente (JSON parseado) ao corpus original.
+        // Cenário: CD-45 local: v1 gravado, GetCurrent com PersistOnRead (grava v2), depois GetCurrent com PersistOnRead desligado.
+        // Objetivo: A resposta v3 final é equivalente (JSON parseado) ao corpus original convertido.
         var corpus = ChecklistTestCorpus.LoadLegacyAnswersV1();
         var entity = CreateStoredChecklist(42, corpus);
         ArrangeGetAndUpdate(entity);
@@ -1136,7 +1138,7 @@ public sealed class UserKinkChecklistServiceTests
         _formatOptions.PersistOnRead = false;
         var response = await _sut.GetCurrentAsync(42);
 
-        JsonNode.DeepEquals(JsonNode.Parse(response.Data!.AnswersJson), JsonNode.Parse(corpus)).Should().BeTrue();
+        JsonNode.DeepEquals(JsonNode.Parse(response.Data!.AnswersJson), JsonNode.Parse(ToV3(corpus))).Should().BeTrue();
     }
 
     [Test]
@@ -1187,7 +1189,7 @@ public sealed class UserKinkChecklistServiceTests
     public async Task UpsertCurrentAsync_WhenLegacyBody_ShouldStoreV3()
     {
         // Cenário: Cliente antigo envia corpo v1 no PUT.
-        // Objetivo: Gravar v3 no banco e responder v1 (sem cabeçalho) equivalente ao corpo enviado.
+        // Objetivo: Gravar v3 no banco e responder v3 equivalente ao corpo enviado.
         const string legacyBody = "{\"item_edging\":{\"primaryScale\":\"enjoy\",\"otherText\":\"nota\"}}";
         UserKinkCheclist? added = null;
         _repositoryMock
@@ -1210,7 +1212,7 @@ public sealed class UserKinkChecklistServiceTests
         added.Should().NotBeNull();
         ReadStoredPlain(added!).Should().Contain("\"formatVersion\":3");
         added!.PayloadFormat.Should().Be(1);
-        JsonNode.DeepEquals(JsonNode.Parse(response.Data!.AnswersJson), JsonNode.Parse(legacyBody)).Should().BeTrue();
+        response.Data!.AnswersJson.Should().Be(ToV3(legacyBody));
     }
 
     [Test]
@@ -1240,10 +1242,10 @@ public sealed class UserKinkChecklistServiceTests
     }
 
     [Test]
-    public async Task UpsertCurrentAsync_WhenAcceptLegacyWritesFalseAndV2Body_ShouldAcceptAndReturnV2WithHeader()
+    public async Task UpsertCurrentAsync_WhenAcceptLegacyWritesFalseAndV2Body_ShouldAcceptAndReturnV3()
     {
-        // Cenário: AcceptLegacyWrites desligado e corpo v2 no PUT, pedindo resposta v2.
-        // Objetivo: Aceitar o corpo v2 e responder o documento v2.
+        // Cenário: AcceptLegacyWrites desligado e corpo v2 no PUT.
+        // Objetivo: Aceitar o corpo v2 e responder o documento v3.
         _formatOptions.AcceptLegacyWrites = false;
         _repositoryMock
             .Setup(r => r.GetByUserKinkIdAsync(7, It.IsAny<CancellationToken>()))
@@ -1258,19 +1260,17 @@ public sealed class UserKinkChecklistServiceTests
                 FormatSchemaVersion,
                 "pt-BR",
                 BuildStoredV2Json().Replace(",\"reviewStatus\":\"reviewed\"", string.Empty, StringComparison.Ordinal),
-                DateTime.UtcNow),
-            default,
-            ChecklistAnswersFormat.Current);
+                DateTime.UtcNow));
 
         response.Success.Should().BeTrue();
-        JsonNode.Parse(response.Data!.AnswersJson)!["formatVersion"]!.GetValue<int>().Should().Be(2);
+        JsonNode.Parse(response.Data!.AnswersJson)!["formatVersion"]!.GetValue<int>().Should().Be(3);
     }
 
     [Test]
     public async Task StartNewAsync_ShouldStoreEmptyV3()
     {
         // Cenário: Início de nova sessão de checklist.
-        // Objetivo: Persistir {"formatVersion":3,"answers":{}} e responder "{}" no formato v1 padrão e v2 com o cabeçalho.
+        // Objetivo: Persistir {"formatVersion":3,"answers":{}} e responder o mesmo v3 vazio.
         UserKinkCheclist? added = null;
         _repositoryMock
             .Setup(r => r.AddAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()))
@@ -1280,22 +1280,16 @@ public sealed class UserKinkChecklistServiceTests
                 return entity;
             });
 
-        var legacyResponse = await _sut.StartNewAsync(42, new StartNewUserKinkChecklistRequestDto());
-        var currentResponse = await _sut.StartNewAsync(
-            42,
-            new StartNewUserKinkChecklistRequestDto(),
-            default,
-            ChecklistAnswersFormat.Current);
+        var response = await _sut.StartNewAsync(42, new StartNewUserKinkChecklistRequestDto());
 
         ReadStoredPlain(added!).Should().Be("{\"formatVersion\":3,\"answers\":{}}");
-        legacyResponse.Data!.AnswersJson.Should().Be("{}");
-        currentResponse.Data!.AnswersJson.Should().Be("{\"formatVersion\":2,\"answers\":{}}");
+        response.Data!.AnswersJson.Should().Be("{\"formatVersion\":3,\"answers\":{}}");
     }
 
     [Test]
-    public async Task StartNewAsync_WhenProfileHasDefaultsAndV2Requested_ShouldStoreAndReturnPrefilledEntries()
+    public async Task StartNewAsync_WhenProfileHasDefaults_ShouldStoreAndReturnPrefilledEntries()
     {
-        // Cenário: Perfil com default de texto restrito e de múltipla escolha; início de checklist com X-KCM-Answers-Format: 2.
+        // Cenário: Perfil com default de texto restrito e de múltipla escolha; início de checklist sem nenhum parâmetro de formato.
         // Objetivo: Gravar e devolver entradas prefilled com origin base e UIDs corretos; o status segue InProgress.
         var schema = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>().GetSchema("2.0")!;
         var text = schema.Items.First(i => i.ProfileEligible && i.Type == ChecklistQuestionType.RestrictedText);
@@ -1309,74 +1303,44 @@ public sealed class UserKinkChecklistServiceTests
 
         var response = await _sut.StartNewAsync(
             42,
-            new StartNewUserKinkChecklistRequestDto(),
-            default,
-            ChecklistAnswersFormat.Current);
+            new StartNewUserKinkChecklistRequestDto());
 
         var returned = JsonNode.Parse(response.Data!.AnswersJson)!["answers"]!.AsObject();
         var stored = JsonNode.Parse(ReadStoredPlain(added.Value!))!["answers"]!.AsObject();
         using (Assert.EnterMultipleScope())
         {
             response.Success.Should().BeTrue();
-            response.Data.Status.Should().Be(ChecklistCompletionStatus.InProgress);
+            response.Data.Status.Should().Be(ChecklistCompletionStatusType.InProgress);
             returned.Select(kv => kv.Key).Should().BeEquivalentTo([text.QuestionUid, multiple.QuestionUid]);
             returned[text.QuestionUid]!["customText"]!.GetValue<string>().Should().Be(SensitiveMarker);
             returned[multiple.QuestionUid]!["selectedOptionUids"]!.AsArray()[0]!.GetValue<string>().Should().Be(multiple.Options[0].OptionUid);
             returned[multiple.QuestionUid]!["selectedOptions"]!.AsArray()[0]!.GetValue<string>().Should().Be(multiple.Options[0].LegacyId);
-            returned.Select(kv => kv.Value!["reviewStatus"]!.GetValue<string>()).Should().OnlyContain(s => s == "prefilled");
-            returned.Select(kv => kv.Value!["origin"]!.GetValue<string>()).Should().OnlyContain(s => s == "base");
-            // O armazenamento é v3 (enumeradores numéricos); a resposta v2 traz as strings equivalentes.
+            returned.Select(kv => kv.Value!["reviewStatus"]!.GetValue<int>()).Should().OnlyContain(n => n == (int)ChecklistReviewStatusType.Prefilled);
+            returned.Select(kv => kv.Value!["origin"]!.GetValue<int>()).Should().OnlyContain(n => n == (int)ChecklistItemOriginType.Base);
+            // Armazenamento e resposta são v3 (enumeradores numéricos).
             stored.Select(kv => kv.Key).Should().BeEquivalentTo(returned.Select(kv => kv.Key));
-            stored.Select(kv => kv.Value!["reviewStatus"]!.GetValue<int>()).Should().OnlyContain(n => n == (int)ChecklistReviewStatus.Prefilled);
-            stored.Select(kv => kv.Value!["origin"]!.GetValue<int>()).Should().OnlyContain(n => n == (int)ChecklistItemOrigin.Base);
+            stored.Select(kv => kv.Value!["reviewStatus"]!.GetValue<int>()).Should().OnlyContain(n => n == (int)ChecklistReviewStatusType.Prefilled);
+            stored.Select(kv => kv.Value!["origin"]!.GetValue<int>()).Should().OnlyContain(n => n == (int)ChecklistItemOriginType.Base);
             stored[text.QuestionUid]!["customText"]!.GetValue<string>().Should().Be(SensitiveMarker);
             LoggedArguments().Should().NotContain(a => a.Contains(SensitiveMarker, StringComparison.Ordinal));
         }
     }
 
     [Test]
-    public async Task StartNewAsync_WhenProfileHasDefaultsButClientIsLegacy_ShouldKeepAnswersEmptyAndSkipProfile()
+    public async Task StartNewAsync_WhenProfileHasNoDefaults_ShouldReturnEmptyAnswers()
     {
-        // Cenário: Perfil com defaults, mas a requisição não envia X-KCM-Answers-Format (cliente legado).
-        // Objetivo: Manter o comportamento atual (answers vazio, resposta "{}") sem nem ler o perfil.
-        var text = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>().GetSchema("2.0")!
-            .Items.First(i => i.ProfileEligible && i.Type == ChecklistQuestionType.RestrictedText);
-        ArrangeProfileDefaults(42, new Dictionary<string, ProfileChecklistDefault>
-        {
-            [text.QuestionUid] = new() { CustomText = SensitiveMarker }
-        });
-        var added = ArrangeAddCapture();
-
-        var response = await _sut.StartNewAsync(42, new StartNewUserKinkChecklistRequestDto());
-
-        using (Assert.EnterMultipleScope())
-        {
-            response.Data!.AnswersJson.Should().Be("{}");
-            ReadStoredPlain(added.Value!).Should().Be("{\"formatVersion\":3,\"answers\":{}}");
-        }
-
-        _profileRepositoryMock.Verify(
-            r => r.GetByUserKinkIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Test]
-    public async Task StartNewAsync_WhenProfileHasNoDefaultsAndV2Requested_ShouldReturnEmptyAnswers()
-    {
-        // Cenário: Perfil existente sem defaults e cabeçalho 2.
+        // Cenário: Perfil existente sem defaults.
         // Objetivo: answers vazio no armazenamento e na resposta.
         ArrangeProfileDefaults(42, new Dictionary<string, ProfileChecklistDefault>());
         var added = ArrangeAddCapture();
 
         var response = await _sut.StartNewAsync(
             42,
-            new StartNewUserKinkChecklistRequestDto(),
-            default,
-            ChecklistAnswersFormat.Current);
+            new StartNewUserKinkChecklistRequestDto());
 
         using (Assert.EnterMultipleScope())
         {
-            response.Data!.AnswersJson.Should().Be("{\"formatVersion\":2,\"answers\":{}}");
+            response.Data!.AnswersJson.Should().Be("{\"formatVersion\":3,\"answers\":{}}");
             ReadStoredPlain(added.Value!).Should().Be("{\"formatVersion\":3,\"answers\":{}}");
         }
     }
@@ -1393,7 +1357,7 @@ public sealed class UserKinkChecklistServiceTests
             [text.QuestionUid] = new() { CustomText = "original" }
         });
         var added = ArrangeAddCapture();
-        await _sut.StartNewAsync(42, new StartNewUserKinkChecklistRequestDto(), default, ChecklistAnswersFormat.Current);
+        await _sut.StartNewAsync(42, new StartNewUserKinkChecklistRequestDto());
         var storedBefore = ReadStoredPlain(added.Value!);
         var profileProtectedBeforeEdit = profile.MetadataProtected;
 
@@ -1416,7 +1380,7 @@ public sealed class UserKinkChecklistServiceTests
             "{\"formatVersion\":2,\"answers\":{\"" + text.QuestionUid + "\":{\"customText\":\"editado no checklist\","
             + "\"origin\":\"base\",\"reviewStatus\":\"reviewed\"}}}",
             DateTime.UtcNow);
-        var upsert = await _sut.UpsertCurrentAsync(42, edited, default, ChecklistAnswersFormat.Current);
+        var upsert = await _sut.UpsertCurrentAsync(42, edited);
 
         using (Assert.EnterMultipleScope())
         {
@@ -1452,7 +1416,7 @@ public sealed class UserKinkChecklistServiceTests
         ArrangeProfileDefaults(42, defaults);
         var added = ArrangeAddCapture();
 
-        await _sut.StartNewAsync(42, new StartNewUserKinkChecklistRequestDto(), default, ChecklistAnswersFormat.Current);
+        await _sut.StartNewAsync(42, new StartNewUserKinkChecklistRequestDto());
         var completion = await _serviceProvider.GetRequiredService<IChecklistCompletionService>()
             .EvaluateAsync("2.0", ReadStoredPlain(added.Value!));
 
@@ -1465,15 +1429,14 @@ public sealed class UserKinkChecklistServiceTests
         }
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task GetSharedByTokenAsync_ShouldReturnPublicViewWithoutOriginAndReviewStatusAndNeverPersist(bool v2Requested)
+    [Test]
+    public async Task GetSharedByTokenAsync_ShouldReturnV3PublicViewWithoutOriginAndReviewStatusAndNeverPersist()
     {
-        // Cenário: Link público de um registro v2 que guarda origin e reviewStatus, em v1 e em v2.
-        // Objetivo: Responder sem origin/reviewStatus no formato pedido e nunca gravar nada.
+        // Cenário: Link público de um registro v2 que guarda origin e reviewStatus.
+        // Objetivo: Responder sempre em v3, sem origin/reviewStatus, e nunca gravar nada.
         var token = Guid.NewGuid();
         var entity = CreateStoredChecklist(42, BuildStoredV2Json());
-        entity.Status = ChecklistCompletionStatus.Completed;
+        entity.Status = ChecklistCompletionStatusType.Completed;
         entity.CompletedAtUtc = DateTime.UtcNow;
         entity.Shares = new List<UserKinkChecklistShare>
         {
@@ -1484,19 +1447,13 @@ public sealed class UserKinkChecklistServiceTests
             .ReturnsAsync(entity);
 
         var response = await _sut.GetSharedByTokenAsync(
-            token,
-            default,
-            v2Requested ? ChecklistAnswersFormat.Current : ChecklistAnswersFormat.Legacy);
+            token);
 
         response.Success.Should().BeTrue();
         var json = response.Data!.AnswersJson;
         json.Should().NotContain("origin").And.NotContain("reviewStatus");
         var root = JsonNode.Parse(json)!.AsObject();
-        root.ContainsKey("formatVersion").Should().Be(v2Requested);
-        if (!v2Requested)
-        {
-            root.ContainsKey(EdgingLegacyId).Should().BeTrue();
-        }
+        root["formatVersion"]!.GetValue<int>().Should().Be(ChecklistAnswersDocument.NumericFormatVersion);
 
         _repositoryMock.Verify(
             r => r.UpdateAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()),
@@ -1504,14 +1461,14 @@ public sealed class UserKinkChecklistServiceTests
     }
 
     [Test]
-    public async Task GetSharedByTokenAsync_WhenStoredLegacyV1_ShouldStayReadableWithoutPersisting()
+    public async Task GetSharedByTokenAsync_WhenStoredLegacyV1_ShouldReturnV3WithoutPersisting()
     {
         // Cenário: Registro antigo ainda em v1 acessado pelo link público, com PersistOnRead ligado.
-        // Objetivo: Continuar legível em v1 e nunca persistir a conversão na rota pública (CD-43).
+        // Objetivo: Responder v3 legível e nunca persistir a conversão na rota pública (CD-43).
         _formatOptions.PersistOnRead = true;
         var token = Guid.NewGuid();
         var entity = CreateStoredChecklist(42, "{\"" + EdgingLegacyId + "\":{\"primaryScale\":\"enjoy\"}}");
-        entity.Status = ChecklistCompletionStatus.Completed;
+        entity.Status = ChecklistCompletionStatusType.Completed;
         entity.Shares = new List<UserKinkChecklistShare> { new() { Id = 3, ShareToken = token, IsActive = true } };
         _sharedChecklistCacheMock
             .Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
@@ -1520,7 +1477,7 @@ public sealed class UserKinkChecklistServiceTests
         var response = await _sut.GetSharedByTokenAsync(token);
 
         response.Success.Should().BeTrue();
-        JsonNode.Parse(response.Data!.AnswersJson)![EdgingLegacyId]!["primaryScale"]!.GetValue<string>().Should().Be("enjoy");
+        JsonNode.Parse(response.Data!.AnswersJson)!["answers"]!.AsObject().Single().Value!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Enjoy);
         _repositoryMock.Verify(
             r => r.UpdateConvertedAnswersAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()),
             Times.Never);
@@ -1533,7 +1490,7 @@ public sealed class UserKinkChecklistServiceTests
         // Objetivo: Responder o 404 uniforme (sem 500 e sem expor o texto bruto) e não logar conteúdo.
         var token = Guid.NewGuid();
         var entity = CreateStoredChecklist(42, "{broken " + SensitiveMarker);
-        entity.Status = ChecklistCompletionStatus.Completed;
+        entity.Status = ChecklistCompletionStatusType.Completed;
         entity.Shares = new List<UserKinkChecklistShare> { new() { Id = 3, ShareToken = token, IsActive = true } };
         _sharedChecklistCacheMock
             .Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
@@ -1546,6 +1503,14 @@ public sealed class UserKinkChecklistServiceTests
         response.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistSharedNotFound);
         LoggedArguments().Should().NotContain(a => a.Contains(SensitiveMarker, StringComparison.Ordinal));
     }
+
+    /// <summary>Converte o JSON (v1, v2 ou v3) para o v3 esperado na resposta, usando o mesmo catálogo do serviço.</summary>
+    private string ToV3(string json, string schemaVersion = FormatSchemaVersion) =>
+        ChecklistAnswersDocument.Parse(
+            json,
+            schemaVersion,
+            _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>(),
+            _serviceProvider.GetRequiredService<IChecklistAnswerKeyResolver>()).ToJson();
 
     private UserKinkCheclist CreateStoredChecklist(long userKinkId, string plainAnswersJson)
     {

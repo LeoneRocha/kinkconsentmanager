@@ -9,42 +9,42 @@ import { ChecklistStepperComponent } from './checklist-stepper.component';
 import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
-  ChecklistReviewStatus,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistReviewStatusType,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
   {
-    id: ChecklistScaleLevel.HardLimit,
+    id: ChecklistScaleLevelType.HardLimit,
     order: 1,
     color: '#D32F2F',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-ban',
   },
   {
-    id: ChecklistScaleLevel.SoftLimit,
+    id: ChecklistScaleLevelType.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: ChecklistScaleLevel.Curious,
+    id: ChecklistScaleLevelType.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
   {
-    id: ChecklistScaleLevel.Enjoy,
+    id: ChecklistScaleLevelType.Enjoy,
     order: 4,
     color: '#388E3C',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-thumbs-up',
   },
   {
-    id: ChecklistScaleLevel.Favorite,
+    id: ChecklistScaleLevelType.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
@@ -57,7 +57,7 @@ const MOCK_GROUPS: readonly GroupDefinition[] = [
     id: 'grp_safety',
     order: 1,
     defaultDualRole: false,
-    rolePairId: ChecklistRolePair.General,
+    rolePairId: ChecklistRolePairType.General,
     items: [
       { id: 'item_safeword', type: ChecklistQuestionType.SingleChoice, options: ['opt_traffic'] },
     ],
@@ -66,7 +66,7 @@ const MOCK_GROUPS: readonly GroupDefinition[] = [
     id: 'grp_bondage',
     order: 2,
     defaultDualRole: true,
-    rolePairId: ChecklistRolePair.GivingReceiving,
+    rolePairId: ChecklistRolePairType.GivingReceiving,
     items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
   }),
 ];
@@ -201,7 +201,7 @@ describe('ChecklistStepperComponent', () => {
     fixture.componentRef.setInput('activeStep', 1);
     fixture.componentRef.setInput('answers', {
       item_safeword: { selectedOption: 'opt_traffic' },
-      item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
+      item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
     });
     await fixture.whenStable();
 
@@ -260,7 +260,7 @@ describe('ChecklistStepperComponent', () => {
       activeStep: 2,
       answers: {
         item_safeword: { selectedOption: 'opt_traffic' },
-        item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
+        item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
       },
     });
     // Já na revisão detalhada: permanece no acordeão e habilita finalizar.
@@ -281,7 +281,7 @@ describe('ChecklistStepperComponent', () => {
       totalCount: 2,
       answers: {
         item_safeword: { selectedOption: 'opt_traffic' },
-        item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
+        item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
       },
     });
 
@@ -368,7 +368,7 @@ describe('ChecklistStepperComponent', () => {
   describe('prefilled review', () => {
     const PREFILLED_SAFEWORD: ItemResponseValue = {
       selectedOption: 'opt_traffic',
-      reviewStatus: ChecklistReviewStatus.Prefilled,
+      reviewStatus: ChecklistReviewStatusType.Prefilled,
     };
 
     const collectEvents = (): string[] => {
@@ -406,8 +406,8 @@ describe('ChecklistStepperComponent', () => {
         answers: {
           item_safeword: PREFILLED_SAFEWORD,
           item_rope: {
-            primaryScale: ChecklistScaleLevel.Enjoy,
-            reviewStatus: ChecklistReviewStatus.Prefilled,
+            primaryScale: ChecklistScaleLevelType.Enjoy,
+            reviewStatus: ChecklistReviewStatusType.Prefilled,
           },
         },
       });
@@ -436,8 +436,8 @@ describe('ChecklistStepperComponent', () => {
         answers: {
           item_safeword: PREFILLED_SAFEWORD,
           item_rope: {
-            primaryScale: ChecklistScaleLevel.Enjoy,
-            reviewStatus: ChecklistReviewStatus.Prefilled,
+            primaryScale: ChecklistScaleLevelType.Enjoy,
+            reviewStatus: ChecklistReviewStatusType.Prefilled,
           },
         },
       });
@@ -475,8 +475,8 @@ describe('ChecklistStepperComponent', () => {
         answers: {
           item_safeword: PREFILLED_SAFEWORD,
           item_rope: {
-            primaryScale: ChecklistScaleLevel.Enjoy,
-            reviewStatus: ChecklistReviewStatus.Prefilled,
+            primaryScale: ChecklistScaleLevelType.Enjoy,
+            reviewStatus: ChecklistReviewStatusType.Prefilled,
           },
         },
       });
@@ -512,8 +512,8 @@ describe('ChecklistStepperComponent', () => {
         answers: {
           item_safeword: PREFILLED_SAFEWORD,
           item_rope: {
-            primaryScale: ChecklistScaleLevel.Enjoy,
-            reviewStatus: ChecklistReviewStatus.Prefilled,
+            primaryScale: ChecklistScaleLevelType.Enjoy,
+            reviewStatus: ChecklistReviewStatusType.Prefilled,
           },
         },
       });
@@ -559,7 +559,7 @@ describe('ChecklistStepperComponent', () => {
         answers: {
           item_safeword: {
             selectedOption: 'opt_traffic',
-            reviewStatus: ChecklistReviewStatus.Reviewed,
+            reviewStatus: ChecklistReviewStatusType.Reviewed,
           },
         },
       });

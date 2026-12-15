@@ -11,11 +11,9 @@ namespace KinkConsentManager.Core.Service.Cqrs.Checklists.Commands;
 /// </summary>
 /// <param name="UserKinkId">Identificador do usuário autenticado.</param>
 /// <param name="Request">Dados do checklist a persistir.</param>
-/// <param name="AnswersFormat">Formato de <c>answersJson</c> pedido na resposta (cabeçalho <c>X-KCM-Answers-Format</c>).</param>
 public sealed record UpsertUserKinkChecklistCommand(
     long UserKinkId,
-    UpsertUserKinkChecklistRequestDto Request,
-    ChecklistAnswersFormat AnswersFormat = ChecklistAnswersFormat.Legacy) : ICommand<UserKinkChecklistDto>;
+    UpsertUserKinkChecklistRequestDto Request) : ICommand<UserKinkChecklistDto>;
 
 /// <summary>
 /// Handler responsável por executar <see cref="UpsertUserKinkChecklistCommand"/> via <see cref="IUserKinkChecklistService"/>.
@@ -40,6 +38,6 @@ public sealed class UpsertUserKinkChecklistCommandHandler
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return _checklistService.UpsertCurrentAsync(command.UserKinkId, command.Request, cancellationToken, command.AnswersFormat);
+        return _checklistService.UpsertCurrentAsync(command.UserKinkId, command.Request, cancellationToken);
     }
 }

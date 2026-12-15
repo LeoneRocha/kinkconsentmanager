@@ -1,12 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import {
-  ANSWERS_FORMAT_HEADER_NAME,
-  ANSWERS_FORMAT_PUBLIC_VALUE,
-  ApiServiceResponse,
-  SharedChecklistPublicDto,
-} from '../models';
+import { ApiServiceResponse, SharedChecklistPublicDto } from '../models';
 import { trimTrailingSlashes } from '../utils/url-path.helpers';
 import { API_BASE_URL } from './base-data.service';
 import { I18nService } from './i18n.service';
@@ -38,11 +33,10 @@ export class SharedChecklistApiService {
     return base ? `${base}/${path}` : `/${path}`;
   }
 
-  /** Monta os cabeçalhos de idioma (`Accept-Language`) e de formato das respostas. */
+  /** Monta o cabeçalho de idioma (`Accept-Language`); o formato das respostas vem do conteúdo (`formatVersion`). */
   private buildLocaleHeaders(): HttpHeaders {
     return new HttpHeaders({
       'Accept-Language': this.i18n.currentLang(),
-      [ANSWERS_FORMAT_HEADER_NAME]: ANSWERS_FORMAT_PUBLIC_VALUE,
     });
   }
 

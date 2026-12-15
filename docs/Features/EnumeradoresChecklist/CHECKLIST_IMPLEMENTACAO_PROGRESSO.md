@@ -1,10 +1,14 @@
 # Checklist de Implementação e Progresso — Enumeradores no JSON do checklist
 
+> **Histórico:** este registro descreve o cabeçalho `X-KCM-Answers-Format`, removido em 14/12/2026 (a API responde sempre em v3, identificada pelo conteúdo). Veja `docs/Features/EnumeradoresChecklist/PLANO_SIMPLIFICACAO_FORMATO.md`.
+
 **Projeto:** KinkConsentManager · **Tema:** trocar strings enumeráveis por enumeradores numéricos no catálogo, nas respostas, no rascunho e nos defaults do perfil, mantendo leitura de v1, v2 e v3.
 **Referências:** `LEVANTAMENTO_E_PLANO.md` (esta pasta).
 **Legenda:** ⬜ Pendente · 🟨 Em andamento · ✅ Concluído · ⛔ Bloqueado
 Status das decisões = implementação, não aprovação; % = itens EN concluídos ÷ itens ligados.
 **Atualizado em:** 14/12/2026 (feature fechada: EN-30, EN-60 e EN-61 concluídos)
+
+> Documento irmão: [PLANO_SIMPLIFICACAO_FORMATO.md](PLANO_SIMPLIFICACAO_FORMATO.md) — plano (não implementado) para remover o cabeçalho X-KCM-Answers-Format e mover o CancellationToken para o último parâmetro.
 
 **Regras:**
 - nenhum valor de enum é renumerado, reordenado ou reutilizado (0 é valor válido e congelado);
@@ -35,8 +39,8 @@ Status das decisões = implementação, não aprovação; % = itens EN concluíd
 | ID | Feito | % | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|---|
 | EN-10 | [x] | 100 | B1: enums e mapas em `Domain/Enums` (ida, volta, valor não mapeado e valor 0) | Levantamento §3, §8 | ✅ | 14/12/2026. 6 enums `: byte` base 0 em `Domain/Enums/` e `ChecklistEnumWire` (`FrozenDictionary`, `TryParse`, `TryFromNumber`, `ToLegacy`, `TryRead*`, `Write*`). Testes: `ChecklistEnumWireTests` e `UserProfileCatalogsTests`. |
-| EN-11 | [x] | 100 | B2: `ChecklistAnswersDocument` e `ChecklistAnswerEntry` (leitor tolerante v1, v2, v3; escritor v3) | Levantamento §5, §8 | ✅ | 14/12/2026. `ChecklistAnswerEntry` com enums e campos `Raw*` (`HasUnmappedValues`), `ChecklistAnswersFormat.Numeric` com `IsKeyed()`, e `ChecklistAnswersDocument` com v1, v2 e v3, `ToJson` em v3, `ToStringsView`, `ToView` e `ToPublicView`. Backend: 880 testes verdes, build com 0 avisos. |
-| EN-12 | [x] | 100 | B3: `ChecklistAnswersFormat`, header 2 e 3, `ToLegacyView`, view v2, `ToPublicView` | Levantamento §5, §8 | ✅ | 14/12/2026. `ChecklistAnswersFormatHeader`: 2 = v2, 3 = v3, resto = v1; `allowNumeric: false` no link público (3 vira 2). Serviço: PersistOnRead só para não v3 e sem valor não mapeado; upsert e StartNew gravam v3. Integração cobre header ausente/2/3, PUT v2 e v3 e cliente antigo. |
+| EN-11 | [x] | 100 | B2: `ChecklistAnswersDocument` e `ChecklistAnswerEntry` (leitor tolerante v1, v2, v3; escritor v3) | Levantamento §5, §8 | ✅ | 14/12/2026. `ChecklistAnswerEntry` com enums e campos `Raw*` (`HasUnmappedValues`), `ChecklistAnswersFormatType.Numeric` com `IsKeyed()`, e `ChecklistAnswersDocument` com v1, v2 e v3, `ToJson` em v3, `ToStringsView`, `ToView` e `ToPublicView`. Backend: 880 testes verdes, build com 0 avisos. |
+| EN-12 | [x] | 100 | B3: `ChecklistAnswersFormatType`, header 2 e 3, `ToLegacyView`, view v2, `ToPublicView` | Levantamento §5, §8 | ✅ | 14/12/2026. `ChecklistAnswersFormatHeader`: 2 = v2, 3 = v3, resto = v1; `allowNumeric: false` no link público (3 vira 2). Serviço: PersistOnRead só para não v3 e sem valor não mapeado; upsert e StartNew gravam v3. Integração cobre header ausente/2/3, PUT v2 e v3 e cliente antigo. |
 | EN-13 | [x] | 100 | B4: validadores, `ChecklistCompletionValidator`, defaults do perfil e pré-preenchimento | Levantamento §8 | ✅ | 14/12/2026. Upsert rejeita escala não mapeada (`InvalidOption`) e `reviewStatus` fora do mapa (5); 0 e 1 válidos; `Prefilled` (0) não conta como respondida. `ProfileChecklistDefault` só guarda UIDs de opção e textos (sem enumeráveis): metadata lê e grava via `ProfileMetadataJsonOptions`, sem `ChecklistEnumJsonConverter<T>`. |
 | EN-14 | [x] | 100 | B5: `ChecklistCatalogParser`, `ChecklistSchemaCatalog`, catálogo 3.0 BE com `id` e `value` numéricos nas escalas (leitor aceita string 2.0 e número 3.0) | Levantamento §4, §8 | ✅ | 14/12/2026. Catálogo 3.0 numérico nas duas cópias; parser por `JsonValueKind`; 2.0 e 3.0 resolvem; backend com 890 testes. |
 | EN-15 | [x] | 100 | B6: `PersistOnRead` e backfill alvo v3 (idempotente; não regrava com valor não mapeado) | Levantamento §5, §8 | ✅ | 14/12/2026. Backfill ignora v3 e valor não mapeado, alvo v3, idempotente, `DryRun` mantido; `PersistOnRead` segue `false`. Backend: 922 testes verdes, build com 0 avisos. |

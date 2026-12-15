@@ -11,7 +11,7 @@ import {
   ItemResponseValue,
   SupportedLanguage,
 } from '../models';
-import { ChecklistReviewStatus } from '../models/enums/checklist-review-status';
+import { ChecklistReviewStatusType } from '../models/enums/checklist-review-status-type';
 import { sanitizeResponseFields } from '../utils/checklist-answer-sanitizer';
 import { AnswerKeyResolver } from './answer-key-resolver.service';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
@@ -515,7 +515,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
 
     for (const itemId of itemIds) {
       const existing = hasOwn(currentAnswers, itemId) ? currentAnswers[itemId] : undefined;
-      if (existing?.reviewStatus !== ChecklistReviewStatus.Prefilled) {
+      if (existing?.reviewStatus !== ChecklistReviewStatusType.Prefilled) {
         continue;
       }
       const definition = schema?.groups
@@ -525,7 +525,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
         continue;
       }
       nextAnswers ??= { ...currentAnswers };
-      nextAnswers[itemId] = { ...existing, reviewStatus: ChecklistReviewStatus.Reviewed };
+      nextAnswers[itemId] = { ...existing, reviewStatus: ChecklistReviewStatusType.Reviewed };
     }
 
     if (nextAnswers === null) {
@@ -541,7 +541,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     }
     const nextAnswers: Record<string, ItemResponseValue> = {};
     for (const [itemId, response] of Object.entries(answers)) {
-      if (response.reviewStatus !== ChecklistReviewStatus.Prefilled) {
+      if (response.reviewStatus !== ChecklistReviewStatusType.Prefilled) {
         continue;
       }
       const normalized = this.normalizeResponse(response);

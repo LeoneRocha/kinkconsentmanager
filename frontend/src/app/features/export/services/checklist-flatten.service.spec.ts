@@ -8,46 +8,46 @@ import {
 import { ChecklistFlattenService } from './checklist-flatten.service';
 import { buildGroup } from '../../../core/testing/checklist-schema.fixtures';
 import {
-  ChecklistItemOrigin,
+  ChecklistItemOriginType,
   ChecklistQuestionType,
-  ChecklistReviewStatus,
-  ChecklistRolePair,
-  ChecklistScaleLevel,
+  ChecklistReviewStatusType,
+  ChecklistRolePairType,
+  ChecklistScaleLevelType,
 } from '../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
     {
-      id: ChecklistScaleLevel.HardLimit,
+      id: ChecklistScaleLevelType.HardLimit,
       order: 1,
       color: '#D32F2F',
       contrastColor: '#FFFFFF',
       icon: 'pi pi-ban',
     },
     {
-      id: ChecklistScaleLevel.SoftLimit,
+      id: ChecklistScaleLevelType.SoftLimit,
       order: 2,
       color: '#F57C00',
       contrastColor: '#111827',
       icon: 'pi pi-exclamation-triangle',
     },
     {
-      id: ChecklistScaleLevel.Curious,
+      id: ChecklistScaleLevelType.Curious,
       order: 3,
       color: '#FBC02D',
       contrastColor: '#111827',
       icon: 'pi pi-question-circle',
     },
     {
-      id: ChecklistScaleLevel.Enjoy,
+      id: ChecklistScaleLevelType.Enjoy,
       order: 4,
       color: '#388E3C',
       contrastColor: '#FFFFFF',
       icon: 'pi pi-check-circle',
     },
     {
-      id: ChecklistScaleLevel.Favorite,
+      id: ChecklistScaleLevelType.Favorite,
       order: 5,
       color: '#7B1FA2',
       contrastColor: '#FFFFFF',
@@ -59,19 +59,19 @@ const MOCK_SCHEMA: ChecklistSchema = {
       id: 'grp_bondage',
       order: 2,
       defaultDualRole: true,
-      rolePairId: ChecklistRolePair.GivingReceiving,
+      rolePairId: ChecklistRolePairType.GivingReceiving,
       items: [
         { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix },
         {
           id: 'item_collar',
           type: ChecklistQuestionType.ScaleMatrix,
-          rolePairId: ChecklistRolePair.DominantSubmissive,
+          rolePairId: ChecklistRolePairType.DominantSubmissive,
         },
         {
           id: 'item_self_tie',
           type: ChecklistQuestionType.ScaleMatrix,
           dualRole: false,
-          rolePairId: ChecklistRolePair.General,
+          rolePairId: ChecklistRolePairType.General,
         },
       ],
     }),
@@ -79,7 +79,7 @@ const MOCK_SCHEMA: ChecklistSchema = {
       id: 'grp_safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: ChecklistRolePair.General,
+      rolePairId: ChecklistRolePairType.General,
       items: [
         {
           id: 'item_safeword',
@@ -170,11 +170,11 @@ describe('ChecklistFlattenService', () => {
   it('should resolve dual-role and single-role scale_matrix items with colors and notAnsweredLabel', () => {
     const answers: Readonly<Record<string, ItemResponseValue>> = {
       item_rope: {
-        primaryScale: ChecklistScaleLevel.Enjoy,
-        secondaryScale: ChecklistScaleLevel.Favorite,
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.Favorite,
       },
-      item_collar: { primaryScale: ChecklistScaleLevel.Curious },
-      item_self_tie: { primaryScale: ChecklistScaleLevel.HardLimit },
+      item_collar: { primaryScale: ChecklistScaleLevelType.Curious },
+      item_self_tie: { primaryScale: ChecklistScaleLevelType.HardLimit },
     };
 
     const rows = service.flatten(MOCK_SCHEMA, answers, MOCK_TEXTS);
@@ -308,12 +308,12 @@ describe('ChecklistFlattenService', () => {
     const prefilled: Readonly<Record<string, ItemResponseValue>> = {
       item_safeword: {
         selectedOption: 'opt_traffic',
-        reviewStatus: ChecklistReviewStatus.Prefilled,
-        origin: ChecklistItemOrigin.Base,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
+        origin: ChecklistItemOriginType.Base,
       },
       item_allergies: {
         customText: 'No latex gloves',
-        reviewStatus: ChecklistReviewStatus.Prefilled,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
       },
     };
 
