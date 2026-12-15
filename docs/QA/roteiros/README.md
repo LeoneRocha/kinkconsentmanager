@@ -22,6 +22,8 @@ Os roteiros desta pasta descrevem cenários de teste de interface. O agente `qa`
 | ------- | ---- | --------------- |
 | `ROTEIRO_CHECKLIST_PREENCHIMENTO_IMPORT_EXPORT.md` | Checklist: preenchimento, persistência, import e export | Obrigatório em mudanças do checklist, formato, import/export ou persistência |
 
+**Relatórios:** [QA_2026-12-15_SIMPLIFICACAO_FORMATO.md](../relatorios/QA_2026-12-15_SIMPLIFICACAO_FORMATO.md)
+
 ## Regras gerais
 
 - Não registrar credenciais, tokens nem respostas sensíveis do checklist; usar só contagens e IDs técnicos.

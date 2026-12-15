@@ -6,7 +6,7 @@
 **Referências:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md`, `PLANO_IMPLEMENTACAO_BACKEND.md` (BE), `PLANO_IMPLEMENTACAO_FRONTEND.md` (FE).  
 **Legenda:** ⬜ Pendente · 🟨 Em andamento · ✅ Concluído · ⛔ Bloqueado  
 Status das decisões = implementação, não aprovação; % = itens CD ligados concluídos ÷ itens ligados.  
-**Atualizado em:** 14/12/2026 (CD-03, CD-5A, CD-60, CD-61, CD-64, CD-65 e PEND-08 concluídos; CD-62 e CD-63 bloqueadas; W3 88%; W4 100%; W5 67%; Total 94%)
+**Atualizado em:** 15/12/2026 (CD-03, CD-5A, CD-60, CD-61, CD-62 dispensado, CD-64, CD-65 e PEND-08 concluídos; CD-63 parcial; W3 88%; W4 100%; W5 83%; Total 96%)
 
 **Regras:**
 - o **editor não faz parte** desta entrega (D-09);
@@ -23,8 +23,8 @@ Status das decisões = implementação, não aprovação; % = itens CD ligados c
 | CD-W2 | Novo formato de respostas (leitura v1 e v2) | W1 | 7/7 | 100 | ✅ |
 | CD-W3 | Gravação v2, conversão ao carregar, compatibilidade | W2 | 7/8 | 88 | 🟨 (CD-45 em andamento; CD-47 antecipado) |
 | CD-W4 | Perfil, pré-preenchimento e revisão | W1, W2 | 11/11 | 100 | ✅ |
-| CD-W5 | Endurecimento, backfill e limpeza | W3, W4 | 4/6 | 67 | 🟨 (CD-62 e CD-63 bloqueadas) |
-| Total (W0–W5) | — | — | 45/48 | 94 | 🟨 |
+| CD-W5 | Endurecimento, backfill e limpeza | W3, W4 | 5/6 | 83 | 🟨 (CD-63 parcial) |
+| Total (W0–W5) | — | — | 46/48 | 96 | 🟨 |
 | Pendências finais (PEND) | Pendências registradas ao final | — | 2/8 | 25 | 🟨 |
 
 ## Decisões (D-01 a D-25)
@@ -143,8 +143,8 @@ Status das decisões = implementação, não aprovação; % = itens CD ligados c
 |---|---|---|---|---|---|---|
 | CD-60 | [x] | 100 | **Atualizar documentação** (ver tabela abaixo) | Levantamento §9 | ✅ | 14/12/2026. Atualizados ARCHITECTURE, PROJECT_GUIDELINES (§1.4 e §4.2), README-TECNICO, README e CHANGELOG (entrada das ondas W2 a W5). `CHECK.txt` fica para a CD-65 |
 | CD-61 | [x] | 100 | `ChecklistAnswersFormatBackfillJob` em lote (`DryRun`, retomada, verificação); v1 = 0 | BE §5.1, D-15 | ✅ | 14/12/2026. Job desligado (`ChecklistAnswersBackfill:Enabled` = false) e em `DryRun` por padrão; 6 testes em `ChecklistAnswersFormatBackfillJobTests`. A execução real em produção (e a contagem v1 = 0) depende de decisão operacional |
-| CD-62 | [ ] | 0 | Medir requisições sem cabeçalho; quando zeradas, v2 padrão | BE §5.3 | ⛔ | Bloqueado: precisa de medição em produção das requisições sem o cabeçalho `X-KCM-Answers-Format`. Sem essa medição não há base para tornar o v2 padrão |
-| CD-63 | [ ] | 0 | Remover `ToLegacyView`/`AcceptLegacyWrites` e a fachada `ISchemaRepository` (decisão futura) | BE §11 / FE §2.3 | ⛔ | Bloqueado: decisão futura, depende da CD-62 |
+| CD-62 | [x] | 100 | Medir requisições sem cabeçalho; quando zeradas, v2 padrão | BE §5.3 | ✅ | 15/12/2026. Dispensado por decisão: o cabeçalho `X-KCM-Answers-Format` foi removido e a API identifica o formato pelo conteúdo (`docs/Features/EnumeradoresChecklist/PLANO_SIMPLIFICACAO_FORMATO.md`). Não há mais medição a fazer |
+| CD-63 | [ ] | 50 | Remover `ToLegacyView`/`AcceptLegacyWrites` e a fachada `ISchemaRepository` (decisão futura) | BE §11 / FE §2.3 | 🟨 | 15/12/2026. Parcial: no backend, `ToLegacyView` e `ISchemaRepository` já não existem. `AcceptLegacyWrites` continua como entrada v1 (decisão D5 de `PLANO_SIMPLIFICACAO_FORMATO.md`) |
 | CD-64 | [x] | 100 | Revisar logs: nenhuma resposta nem UID de pergunta sensível | BE §10 | ✅ | 14/12/2026. Revisão feita: nenhum log com conteúdo de resposta ou UID sensível; redator (`SensitiveDataRedactionEnricher`) ampliado com `Answers`, `AnswersJson`, `ChecklistDefaults`, `OtherText`, `CustomText` e `QuestionUid` |
 | CD-65 | [x] | 100 | Roteiro final de `docs/CHECK.txt` (build, testes, Docker, execução, encerrar portas) | CHECK.txt | ✅ | 14/12/2026. `tsc` (app e spec), Prettier, `check:i18n` (752 chaves), `catalog:uids --check` (82 UIDs), Jest 169 suítes / 853 testes, cobertura, `build:prod`, BE 683 Core + 130 API aprovados, `docker build`/`compose` de BE e FE. E2E com Postgres descartável e FE do Docker redirecionado por CDP: importação anônima e exportação `formatVersion: 2`; respostas padrão do perfil, "Iniciar novo" com badge sem contar no progresso, "Próximo Passo" do stepper vira `reviewed`, estado mantido após recarga e novo login; link compartilhado sem `origin`/`reviewStatus`; zero ocorrências do conteúdo dos defaults nos logs da API. Containers e portas encerrados |
 
@@ -184,3 +184,19 @@ Itens registrados após a validação E2E em Docker. Não bloqueiam as ondas atu
 | PEND-06 | [x] | 100 | **Snapshots de autosave (local e nuvem) ainda sem o par de UIDs.** Só o rascunho JSON exportado usa `formatVersion: 2`; os snapshots continuam chaveados pelo ID legado. Fica para a onda do CD-44 | FE §4 (`PLANO_IMPLEMENTACAO_FRONTEND.md`); CD-44; CD-47 | ✅ | 13/12/2026. Origem: revisão da Onda CD-W1 e do CD-47. Fechada em 14/12/2026 pelo CD-44 |
 | PEND-07 | [ ] | 0 | **Registro de fora de escopo: login com Google e Microsoft.** Não funciona localmente; em produção funciona. Por orientação do usuário, essas integrações não são testadas nem investigadas localmente | — | ⬜ | 13/12/2026. Origem: orientação do usuário, E2E do Bloco 9 |
 | PEND-08 | [x] | 100 | **`StartNewUserKinkChecklistRequestDto` sem validador.** Aceita qualquer `SchemaVersion` e sem limite de tamanho (coluna `varchar(20)`). Isso já existia, mas destoa da regra do upsert (`IsSupportedVersion`). Criar validador com a mesma regra | `backend/Core/KinkConsentManager.Core/Domain/DTOs/Checklists/UserKinkChecklistDtos.cs`; `UpsertUserKinkChecklistRequestValidator` | ✅ | 13/12/2026. Origem: revisão final. Fechada em 14/12/2026: `StartNewUserKinkChecklistRequestValidator` valida a versão (`IsSupportedVersion`) e o idioma; testes de serviço (`StartNewUserKinkChecklistRequestValidatorTests`) e de integração (`StartNew_WhenSchemaVersionIsNotSupported_ShouldReturn400AndNotPersist`) |
+
+## QA E2E — simplificação do formato (14–15/12/2026)
+
+Relatório: [QA_2026-12-15_SIMPLIFICACAO_FORMATO.md](../../QA/relatorios/QA_2026-12-15_SIMPLIFICACAO_FORMATO.md). Plano: [PLANO_SIMPLIFICACAO_FORMATO.md](../EnumeradoresChecklist/PLANO_SIMPLIFICACAO_FORMATO.md). Status geral: APROVADO, com ressalvas (impressão não validada no modo headless; PEND-04 segue aberto).
+
+| ID | Feito | % | Cenário | Ref. | Status | Obs. |
+|---|---|---|---|---|---|---|
+| QA-API1 | [x] | 100 | API 1: `GET /checklists/current` sem cabeçalho e com `X-KCM-Answers-Format: 2` | Relatório QA | ✅ | 15/12/2026. `formatVersion` 3 nos dois, escalas numéricas, 51 entradas; cabeçalho ignorado |
+| QA-API2 | [x] | 100 | API 2: `PUT` com corpo v1, v2 e v3 | Relatório QA | ✅ | 15/12/2026. 200 nos três; `GET` seguinte sempre em v3 |
+| QA-API3 | [ ] | 50 | API 3: `start-new` (`POST /checklists`) sem cabeçalho | Relatório QA | 🟨 | 15/12/2026. 200, 0 respostas. Pré-preenchimento pelo perfil não exercitado ao vivo (conta sem perfil); coberto por `ChecklistProfilePrefillApiIntegrationTests` (1/1) |
+| QA-API4 | [x] | 100 | API 4: link público | Relatório QA | ✅ | 15/12/2026. 200, v3 numérico, sem `origin` e sem `reviewStatus`; compartilhamento de teste criado e removido |
+| QA-A | [x] | 100 | Fluxo A, com login, pela interface: preenchimento, persistência, recarga e exports | `ROTEIRO_CHECKLIST_PREENCHIMENTO_IMPORT_EXPORT.md` | ✅ | 15/12/2026. 51/51 no modo clássico; API em v3; após recarga 51/51; exports JSON v3, CSV, XLSX, PDF e PNG |
+| QA-B | [x] | 100 | Fluxo B, sem login: rascunho local e exports | `ROTEIRO_CHECKLIST_PREENCHIMENTO_IMPORT_EXPORT.md` | ✅ | 15/12/2026. Rascunho mantido após recarga (51/51); mesmos exports |
+| QA-C | [x] | 100 | Fluxo C: importação de `examplejson/kink-consent-checklist-classic-2026-11-23.json` com e sem login | `ROTEIRO_CHECKLIST_PREENCHIMENTO_IMPORT_EXPORT.md` | ✅ | 15/12/2026. 51/51, sem pergunta faltante; distribuição igual à do arquivo; com login, persistiu em v3 após recarga |
+| QA-REDE | [x] | 100 | Rede: nenhuma requisição do frontend ao checklist com `X-KCM-Answers-Format` | Relatório QA | ✅ | 15/12/2026 |
+| QA-LOGS | [x] | 100 | Logs da API e do Nginx, e console do navegador | Relatório QA | ✅ | 15/12/2026. API sem `Exception`, `[ERR]` nem `Fatal`; Nginx sem erros; console vazio |
