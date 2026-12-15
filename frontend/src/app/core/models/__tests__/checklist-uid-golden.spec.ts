@@ -46,8 +46,8 @@ describe('Checklist UID golden', () => {
   it('should keep every id mapped to the frozen uid and register no extra entries', () => {
     const catalogMap = Object.fromEntries(entries.map((entry) => [entry.id, entry.uid]));
 
-    expect(entries).toHaveLength(82);
-    expect(Object.keys(goldenMap)).toHaveLength(82);
+    expect(entries).toHaveLength(83);
+    expect(Object.keys(goldenMap)).toHaveLength(83);
     expect(catalogMap).toEqual(goldenMap);
   });
 

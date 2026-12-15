@@ -284,6 +284,32 @@ public sealed class ChecklistSchemaCatalogTests
         }
     }
 
+    [TestCase("1.0.0", "item_bondage_materials", "question_aaf5b303-e0ec-448b-84c8-99070f83f537")]
+    [TestCase("1.1.0", "item_bondage_materials", "question_aaf5b303-e0ec-448b-84c8-99070f83f537")]
+    [TestCase("2.0", "item_bondage_materials", "question_aaf5b303-e0ec-448b-84c8-99070f83f537")]
+    [TestCase("3.0", "item_bondage_materials", "question_aaf5b303-e0ec-448b-84c8-99070f83f537")]
+    [TestCase("1.0.0", "item_impact_tools", "question_e4789647-3198-4c41-8fde-e5dffd141c3e")]
+    [TestCase("3.0", "item_impact_tools", "question_e4789647-3198-4c41-8fde-e5dffd141c3e")]
+    public void Resolution_WhenItemMovedToPreferredGroup_ShouldResolveSameQuestionInEveryVersion(
+        string version, string legacyId, string questionUid)
+    {
+        // Cenário: Itens movidos para o grupo novo, resolvidos pelo ID legado (v1) e pelo UID (v2/v3) em cada versão.
+        // Objetivo: Garantir que respostas antigas continuem apontando para a mesma pergunta após a mudança de grupo.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var byLegacy = sut.TryResolveItem(version, legacyId, out var legacyItem);
+        var byUid = sut.TryResolveItem(version, questionUid, out var uidItem);
+
+        using (Assert.EnterMultipleScope())
+        {
+            sut.IsSupportedVersion(version).Should().BeTrue();
+            byLegacy.Should().BeTrue();
+            byUid.Should().BeTrue();
+            uidItem.Should().BeSameAs(legacyItem);
+            sut.ToUid(version, legacyId).Should().Be(questionUid);
+        }
+    }
+
     [Test]
     public void Resolution_WhenKeyIsUnknown_ShouldReturnNullOrFalseWithoutThrowing()
     {

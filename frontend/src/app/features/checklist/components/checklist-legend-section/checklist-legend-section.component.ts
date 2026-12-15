@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { ScaleOption } from '../../../../core/models';
 import { LegendBarComponent } from '../../../../shared/components';
+import { HeaderToggleDirective } from '../../../../shared/directives';
 
 export interface ChecklistLegendSectionLabels {
   readonly title: string;
@@ -19,7 +20,7 @@ export const DEFAULT_CHECKLIST_LEGEND_SECTION_LABELS: ChecklistLegendSectionLabe
  */
 @Component({
   selector: 'app-checklist-legend-section',
-  imports: [LegendBarComponent],
+  imports: [HeaderToggleDirective, LegendBarComponent],
   templateUrl: './checklist-legend-section.component.html',
   styleUrl: './checklist-legend-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -6,7 +6,7 @@
 **Referências:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md`, `PLANO_IMPLEMENTACAO_BACKEND.md` (BE), `PLANO_IMPLEMENTACAO_FRONTEND.md` (FE).  
 **Legenda:** ⬜ Pendente · 🟨 Em andamento · ✅ Concluído · ⛔ Bloqueado  
 Status das decisões = implementação, não aprovação; % = itens CD ligados concluídos ÷ itens ligados.  
-**Atualizado em:** 15/12/2026 (CD-45 dispensado e CD-63 concluído; W3 100%; W5 100%; Total 100%; PEND-02 e PEND-03 concluídas; PEND-09 registrada como melhoria futura; PEND 7/9 (78%); PEND-01 em andamento)
+**Atualizado em:** 15/12/2026 (CD-45 dispensado e CD-63 concluído; W3 100%; W5 100%; Total 100%; PEND-02 e PEND-03 concluídas; PEND-09 e PEND-10 registradas como melhoria futura; PEND 7/10 (70%); PEND-01 em andamento)
 
 **Regras:**
 - o **editor não faz parte** desta entrega (D-09);
@@ -25,7 +25,7 @@ Status das decisões = implementação, não aprovação; % = itens CD ligados c
 | CD-W4 | Perfil, pré-preenchimento e revisão | W1, W2 | 11/11 | 100 | ✅ |
 | CD-W5 | Endurecimento, backfill e limpeza | W3, W4 | 6/6 | 100 | ✅ |
 | Total (W0–W5) | — | — | 48/48 | 100 | ✅ |
-| Pendências finais (PEND) | Pendências registradas ao final | — | 7/9 | 78 | 🟨 |
+| Pendências finais (PEND) | Pendências registradas ao final | — | 7/10 | 70 | 🟨 |
 
 ## Decisões (D-01 a D-25)
 
@@ -185,6 +185,7 @@ Itens registrados após a validação E2E em Docker. Não bloqueiam as ondas atu
 | PEND-07 | [x] | 100 | **Registro de fora de escopo: login com Google e Microsoft.** Não funciona localmente; em produção funciona. Por orientação do usuário, essas integrações não são testadas nem investigadas localmente | — | ✅ | 13/12/2026. Origem: orientação do usuário, E2E do Bloco 9. Dispensado em 15/12/2026: só registro de fora de escopo (login Google/Microsoft funciona em produção) |
 | PEND-08 | [x] | 100 | **`StartNewUserKinkChecklistRequestDto` sem validador.** Aceita qualquer `SchemaVersion` e sem limite de tamanho (coluna `varchar(20)`). Isso já existia, mas destoa da regra do upsert (`IsSupportedVersion`). Criar validador com a mesma regra | `backend/Core/KinkConsentManager.Core/Domain/DTOs/Checklists/UserKinkChecklistDtos.cs`; `UpsertUserKinkChecklistRequestValidator` | ✅ | 13/12/2026. Origem: revisão final. Fechada em 14/12/2026: `StartNewUserKinkChecklistRequestValidator` valida a versão (`IsSupportedVersion`) e o idioma; testes de serviço (`StartNewUserKinkChecklistRequestValidatorTests`) e de integração (`StartNew_WhenSchemaVersionIsNotSupported_ShouldReturn400AndNotPersist`) |
 | PEND-09 | [ ] | 0 | **Aceite de termos validado só no frontend; melhoria futura no backend** | [MELHORIA_ACEITE_TERMOS_BACKEND.md](../../Melhorias/MELHORIA_ACEITE_TERMOS_BACKEND.md) | ⬜ | Melhoria futura por decisão do usuário (15/12/2026); fora do escopo atual |
+| PEND-10 | [ ] | 0 | **Senhas de seed em texto no repositório; risco aceito pelo usuário.** | [MELHORIA_SENHA_SEED_USUARIOS_TESTE.md](../../Melhorias/MELHORIA_SENHA_SEED_USUARIOS_TESTE.md) | ⬜ | Melhoria futura por decisão do usuário (15/12/2026) |
 
 ## QA E2E — simplificação do formato (14–15/12/2026)
 

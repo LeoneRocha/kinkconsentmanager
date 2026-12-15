@@ -204,9 +204,161 @@
       ]
     },
     {
+      "groupUid": "group_d28f5e58-fa46-4c24-b519-aa504926bb20",
+      "id": "grp_preferred_materials_tools",
+      "order": 2,
+      "defaultDualRole": false,
+      "rolePairId": 0,
+      "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+      "languageStringKey": "grp_preferred_materials_tools",
+      "origin": 0,
+      "items": [
+        {
+          "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+          "groupUid": "group_d28f5e58-fa46-4c24-b519-aa504926bb20",
+          "id": "item_bondage_materials",
+          "groupId": "grp_preferred_materials_tools",
+          "participantRoles": [0, 1, 2, 3, 4, 8, 9, 7, 10],
+          "type": 1,
+          "dualRole": false,
+          "rolePairId": 0,
+          "allowOtherOption": true,
+          "maxLength": 120,
+          "languageStringKey": "item_bondage_materials",
+          "order": 1,
+          "origin": 0,
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_c5ba9021-9672-4625-89fe-d30b295ddc33",
+              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+              "id": "opt_mat_cotton_rope",
+              "value": "opt_mat_cotton_rope",
+              "order": 1,
+              "languageStringKey": "opt_mat_cotton_rope"
+            },
+            {
+              "optionUid": "option_193f6266-d642-42f4-af04-d3144be286de",
+              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+              "id": "opt_mat_jute_hemp",
+              "value": "opt_mat_jute_hemp",
+              "order": 2,
+              "languageStringKey": "opt_mat_jute_hemp"
+            },
+            {
+              "optionUid": "option_62aa7a5d-2c20-4347-92be-3fe6ed29e127",
+              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+              "id": "opt_mat_leather",
+              "value": "opt_mat_leather",
+              "order": 3,
+              "languageStringKey": "opt_mat_leather"
+            },
+            {
+              "optionUid": "option_7258c965-2a1f-486b-bcaa-3cb4d4941856",
+              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+              "id": "opt_mat_neoprene_padded",
+              "value": "opt_mat_neoprene_padded",
+              "order": 4,
+              "languageStringKey": "opt_mat_neoprene_padded"
+            },
+            {
+              "optionUid": "option_46ff55b9-d018-4ee9-bb4f-3d842acf23dd",
+              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+              "id": "opt_mat_silicone",
+              "value": "opt_mat_silicone",
+              "order": 5,
+              "languageStringKey": "opt_mat_silicone"
+            },
+            {
+              "optionUid": "option_dbf14031-871e-4e2f-b06a-4c44a92ff7af",
+              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+              "id": "opt_mat_metal",
+              "value": "opt_mat_metal",
+              "order": 6,
+              "languageStringKey": "opt_mat_metal"
+            },
+            {
+              "optionUid": "option_2bd9f690-a6d9-41fa-8a7c-c75fb55eb482",
+              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+              "id": "opt_mat_bondage_tape",
+              "value": "opt_mat_bondage_tape",
+              "order": 7,
+              "languageStringKey": "opt_mat_bondage_tape"
+            }
+          ]
+        },
+        {
+          "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+          "groupUid": "group_d28f5e58-fa46-4c24-b519-aa504926bb20",
+          "id": "item_impact_tools",
+          "groupId": "grp_preferred_materials_tools",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 10],
+          "type": 1,
+          "dualRole": false,
+          "rolePairId": 0,
+          "allowOtherOption": true,
+          "maxLength": 120,
+          "languageStringKey": "item_impact_tools",
+          "order": 2,
+          "origin": 0,
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_a90e87ab-f494-484e-bc86-a7634870e542",
+              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+              "id": "opt_tool_open_hand",
+              "value": "opt_tool_open_hand",
+              "order": 1,
+              "languageStringKey": "opt_tool_open_hand"
+            },
+            {
+              "optionUid": "option_f3537716-991a-4e38-9b50-b7477a366fc9",
+              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+              "id": "opt_tool_leather_paddle",
+              "value": "opt_tool_leather_paddle",
+              "order": 2,
+              "languageStringKey": "opt_tool_leather_paddle"
+            },
+            {
+              "optionUid": "option_dea6a5a9-18ef-430c-bd1b-7da9dd47daf9",
+              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+              "id": "opt_tool_suede_flogger",
+              "value": "opt_tool_suede_flogger",
+              "order": 3,
+              "languageStringKey": "opt_tool_suede_flogger"
+            },
+            {
+              "optionUid": "option_ff479103-4698-4f6b-9ceb-202ee83f56cb",
+              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+              "id": "opt_tool_riding_crop",
+              "value": "opt_tool_riding_crop",
+              "order": 4,
+              "languageStringKey": "opt_tool_riding_crop"
+            },
+            {
+              "optionUid": "option_2d0e6c1d-7cb3-4896-b5af-6d059c2e0c95",
+              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+              "id": "opt_tool_rattan_cane",
+              "value": "opt_tool_rattan_cane",
+              "order": 5,
+              "languageStringKey": "opt_tool_rattan_cane"
+            },
+            {
+              "optionUid": "option_9d727c45-7e2e-4626-857c-33ed2f5f0cd4",
+              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+              "id": "opt_tool_belt_strap",
+              "value": "opt_tool_belt_strap",
+              "order": 6,
+              "languageStringKey": "opt_tool_belt_strap"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "groupUid": "group_4b52e79b-0206-49d5-89c6-4be6beb34999",
       "id": "grp_affection_general",
-      "order": 2,
+      "order": 3,
       "defaultDualRole": true,
       "rolePairId": 1,
       "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -302,7 +454,7 @@
     {
       "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
       "id": "grp_bondage_restraint",
-      "order": 3,
+      "order": 4,
       "defaultDualRole": true,
       "rolePairId": 1,
       "participantRoles": [0, 1, 2, 3, 4, 8, 9, 7, 10],
@@ -404,87 +556,13 @@
           "order": 8,
           "origin": 0,
           "profileEligible": false
-        },
-        {
-          "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
-          "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
-          "id": "item_bondage_materials",
-          "groupId": "grp_bondage_restraint",
-          "participantRoles": [0, 1, 2, 3, 4, 8, 9, 7, 10],
-          "type": 1,
-          "dualRole": false,
-          "rolePairId": 0,
-          "allowOtherOption": true,
-          "maxLength": 120,
-          "languageStringKey": "item_bondage_materials",
-          "order": 9,
-          "origin": 0,
-          "profileEligible": true,
-          "options": [
-            {
-              "optionUid": "option_c5ba9021-9672-4625-89fe-d30b295ddc33",
-              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
-              "id": "opt_mat_cotton_rope",
-              "value": "opt_mat_cotton_rope",
-              "order": 1,
-              "languageStringKey": "opt_mat_cotton_rope"
-            },
-            {
-              "optionUid": "option_193f6266-d642-42f4-af04-d3144be286de",
-              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
-              "id": "opt_mat_jute_hemp",
-              "value": "opt_mat_jute_hemp",
-              "order": 2,
-              "languageStringKey": "opt_mat_jute_hemp"
-            },
-            {
-              "optionUid": "option_62aa7a5d-2c20-4347-92be-3fe6ed29e127",
-              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
-              "id": "opt_mat_leather",
-              "value": "opt_mat_leather",
-              "order": 3,
-              "languageStringKey": "opt_mat_leather"
-            },
-            {
-              "optionUid": "option_7258c965-2a1f-486b-bcaa-3cb4d4941856",
-              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
-              "id": "opt_mat_neoprene_padded",
-              "value": "opt_mat_neoprene_padded",
-              "order": 4,
-              "languageStringKey": "opt_mat_neoprene_padded"
-            },
-            {
-              "optionUid": "option_46ff55b9-d018-4ee9-bb4f-3d842acf23dd",
-              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
-              "id": "opt_mat_silicone",
-              "value": "opt_mat_silicone",
-              "order": 5,
-              "languageStringKey": "opt_mat_silicone"
-            },
-            {
-              "optionUid": "option_dbf14031-871e-4e2f-b06a-4c44a92ff7af",
-              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
-              "id": "opt_mat_metal",
-              "value": "opt_mat_metal",
-              "order": 6,
-              "languageStringKey": "opt_mat_metal"
-            },
-            {
-              "optionUid": "option_2bd9f690-a6d9-41fa-8a7c-c75fb55eb482",
-              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
-              "id": "opt_mat_bondage_tape",
-              "value": "opt_mat_bondage_tape",
-              "order": 7,
-              "languageStringKey": "opt_mat_bondage_tape"
-            }
-          ]
         }
       ]
     },
     {
       "groupUid": "group_ff3c0fdb-c5e4-4495-9c7f-6abdade5b7d0",
       "id": "grp_impact_play",
-      "order": 4,
+      "order": 5,
       "defaultDualRole": true,
       "rolePairId": 1,
       "participantRoles": [0, 1, 2, 3, 4, 5, 6, 10],
@@ -562,79 +640,13 @@
           "order": 6,
           "origin": 0,
           "profileEligible": false
-        },
-        {
-          "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
-          "groupUid": "group_ff3c0fdb-c5e4-4495-9c7f-6abdade5b7d0",
-          "id": "item_impact_tools",
-          "groupId": "grp_impact_play",
-          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 10],
-          "type": 1,
-          "dualRole": false,
-          "rolePairId": 0,
-          "allowOtherOption": true,
-          "maxLength": 120,
-          "languageStringKey": "item_impact_tools",
-          "order": 7,
-          "origin": 0,
-          "profileEligible": true,
-          "options": [
-            {
-              "optionUid": "option_a90e87ab-f494-484e-bc86-a7634870e542",
-              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
-              "id": "opt_tool_open_hand",
-              "value": "opt_tool_open_hand",
-              "order": 1,
-              "languageStringKey": "opt_tool_open_hand"
-            },
-            {
-              "optionUid": "option_f3537716-991a-4e38-9b50-b7477a366fc9",
-              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
-              "id": "opt_tool_leather_paddle",
-              "value": "opt_tool_leather_paddle",
-              "order": 2,
-              "languageStringKey": "opt_tool_leather_paddle"
-            },
-            {
-              "optionUid": "option_dea6a5a9-18ef-430c-bd1b-7da9dd47daf9",
-              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
-              "id": "opt_tool_suede_flogger",
-              "value": "opt_tool_suede_flogger",
-              "order": 3,
-              "languageStringKey": "opt_tool_suede_flogger"
-            },
-            {
-              "optionUid": "option_ff479103-4698-4f6b-9ceb-202ee83f56cb",
-              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
-              "id": "opt_tool_riding_crop",
-              "value": "opt_tool_riding_crop",
-              "order": 4,
-              "languageStringKey": "opt_tool_riding_crop"
-            },
-            {
-              "optionUid": "option_2d0e6c1d-7cb3-4896-b5af-6d059c2e0c95",
-              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
-              "id": "opt_tool_rattan_cane",
-              "value": "opt_tool_rattan_cane",
-              "order": 5,
-              "languageStringKey": "opt_tool_rattan_cane"
-            },
-            {
-              "optionUid": "option_9d727c45-7e2e-4626-857c-33ed2f5f0cd4",
-              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
-              "id": "opt_tool_belt_strap",
-              "value": "opt_tool_belt_strap",
-              "order": 6,
-              "languageStringKey": "opt_tool_belt_strap"
-            }
-          ]
         }
       ]
     },
     {
       "groupUid": "group_fbeabb39-5fe2-46dc-af5c-65e1a95416fd",
       "id": "grp_sensation_pain",
-      "order": 5,
+      "order": 6,
       "defaultDualRole": true,
       "rolePairId": 1,
       "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 10],
@@ -730,7 +742,7 @@
     {
       "groupUid": "group_dff237fc-f33b-4e48-a94d-5c97457725ae",
       "id": "grp_domination_power",
-      "order": 6,
+      "order": 7,
       "defaultDualRole": true,
       "rolePairId": 2,
       "participantRoles": [3, 4, 2, 0, 1, 7, 10],
@@ -826,7 +838,7 @@
     {
       "groupUid": "group_d4d3e38d-dcaf-484d-adc6-e076827a242a",
       "id": "grp_roleplay_gear",
-      "order": 7,
+      "order": 8,
       "defaultDualRole": true,
       "rolePairId": 3,
       "participantRoles": [7, 0, 1, 2, 3, 4, 10],
@@ -910,7 +922,7 @@
     {
       "groupUid": "group_a6f30b2a-9079-4730-b485-6138e615c81f",
       "id": "grp_breath_edge",
-      "order": 8,
+      "order": 9,
       "defaultDualRole": true,
       "rolePairId": 1,
       "participantRoles": [0, 1, 2, 3, 4, 5, 6, 10],

@@ -363,7 +363,7 @@ describe('ChecklistCatalogService', () => {
     const schema = normalizeChecklistCatalog(rawCatalog);
 
     expect(schema.schemaVersion).toBe('3.0');
-    expect(schema.groups).toHaveLength(8);
+    expect(schema.groups).toHaveLength(9);
     expect(schema.groups.reduce((total, group) => total + group.items.length, 0)).toBe(51);
   });
 

@@ -242,13 +242,13 @@ describe('Checklist Schema & i18n Integrity', () => {
     }
 
     expect(Array.isArray(schema.groups)).toBe(true);
-    expect(schema.groups).toHaveLength(8);
+    expect(schema.groups).toHaveLength(9);
 
     const groupIds = schema.groups.map((group) => group.id);
     const groupOrders = schema.groups.map((group) => group.order);
 
-    expect(new Set(groupIds).size).toBe(8);
-    expect(groupOrders).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(new Set(groupIds).size).toBe(9);
+    expect(groupOrders).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
 
     for (const group of schema.groups) {
       expect(group.id).toMatch(/^grp_[a-z0-9_]+$/);
@@ -400,25 +400,18 @@ describe('Checklist Schema & i18n Integrity', () => {
       ),
     ).toBe(true);
 
-    const bondageGroup = schema.groups.find((g) => g.id === 'grp_bondage_restraint');
-    expect(
-      bondageGroup?.items.some(
-        (item) =>
-          item.type === ChecklistQuestionType.MultipleChoice &&
-          item.dualRole === false &&
-          item.allowOtherOption === true,
-      ),
-    ).toBe(true);
-
-    const impactGroup = schema.groups.find((g) => g.id === 'grp_impact_play');
-    expect(
-      impactGroup?.items.some(
-        (item) =>
-          item.type === ChecklistQuestionType.MultipleChoice &&
-          item.dualRole === false &&
-          item.allowOtherOption === true,
-      ),
-    ).toBe(true);
+    const preferencesGroup = schema.groups.find((g) => g.id === 'grp_preferred_materials_tools');
+    expect(preferencesGroup?.order).toBe(2);
+    expect(preferencesGroup?.defaultDualRole).toBe(false);
+    expect(preferencesGroup?.items.map((item) => item.id)).toEqual([
+      'item_bondage_materials',
+      'item_impact_tools',
+    ]);
+    for (const item of preferencesGroup?.items ?? []) {
+      expect(item.type).toBe(ChecklistQuestionType.MultipleChoice);
+      expect(item.dualRole).toBe(false);
+      expect(item.allowOtherOption).toBe(true);
+    }
   });
 
   // Cenário: Catálogo 2.0 com UIDs, languageStringKey, order, origin e profileEligible.
@@ -462,7 +455,7 @@ describe('Checklist Schema & i18n Integrity', () => {
       }
     }
 
-    expect(allUids).toHaveLength(82);
+    expect(allUids).toHaveLength(83);
     expect(new Set(allUids).size).toBe(allUids.length);
     expect([...eligibleIds].sort()).toEqual(PROFILE_ELIGIBLE_QUESTION_IDS);
   });

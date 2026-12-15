@@ -6,6 +6,7 @@ import {
   ProgressIndicatorComponent,
   ReadAloudButtonComponent,
 } from '../../../../shared/components';
+import { HeaderToggleDirective } from '../../../../shared/directives';
 
 export interface ChecklistProgressBarLabels {
   readonly progressLabel: string;
@@ -36,6 +37,7 @@ export const DEFAULT_CHECKLIST_PROGRESS_BAR_LABELS: ChecklistProgressBarLabels =
 @Component({
   selector: 'app-checklist-progress-bar',
   imports: [
+    HeaderToggleDirective,
     MatButtonModule,
     MatSlideToggleModule,
     MatTooltipModule,

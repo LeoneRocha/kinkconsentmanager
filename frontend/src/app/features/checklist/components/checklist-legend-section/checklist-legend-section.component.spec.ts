@@ -62,4 +62,29 @@ describe('ChecklistLegendSectionComponent', () => {
     // Assert
     expect(body.hidden).toBe(false);
   });
+
+  it('should toggle once when the header area is clicked and once when the button is clicked', async () => {
+    // Cenário: clique na área do título e depois no botão de expandir/ocultar.
+    // Objetivo: cada clique alterna exatamente uma vez (sem duplo toggle) e aria-expanded acompanha.
+    const header = fixture.nativeElement.querySelector(
+      '.checklist-legend-section__header',
+    ) as HTMLElement;
+    const toggle = fixture.nativeElement.querySelector(
+      '.checklist-legend-section__toggle',
+    ) as HTMLButtonElement;
+    const body = fixture.nativeElement.querySelector(
+      '.checklist-legend-section__body',
+    ) as HTMLElement;
+    const initiallyHidden = body.hidden;
+
+    header.click();
+    await fixture.whenStable();
+    expect(body.hidden).toBe(!initiallyHidden);
+    expect(toggle.getAttribute('aria-expanded')).toBe(String(initiallyHidden));
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(body.hidden).toBe(initiallyHidden);
+    expect(toggle.getAttribute('aria-expanded')).toBe(String(!initiallyHidden));
+  });
 });

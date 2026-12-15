@@ -14,9 +14,15 @@
     justify-content: space-between;
     gap: 0.5rem 0.75rem;
     padding: 0.6rem 1.25rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
 
     @include m.respond-md {
       padding: 0.6rem 1.5rem;
+    }
+
+    &:hover {
+      background-color: v.$surface-subtle;
     }
   }
 

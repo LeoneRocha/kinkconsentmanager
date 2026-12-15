@@ -1,5 +1,9 @@
 <section class="checklist-categories-section" [attr.aria-label]="labels().title">
-  <div class="checklist-categories-section__header">
+  <div
+    class="checklist-categories-section__header"
+    appHeaderToggle
+    (headerToggle)="toggleExpanded()"
+  >
     <h2 class="checklist-categories-section__title" [attr.title]="labels().title">
       {{ labels().title }}
     </h2>

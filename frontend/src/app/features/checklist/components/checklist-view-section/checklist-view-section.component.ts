@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { ChecklistViewMode } from '../../../../core/models';
+import { HeaderToggleDirective } from '../../../../shared/directives';
 
 export interface ChecklistViewSectionLabels {
   readonly title: string;
@@ -32,7 +33,7 @@ interface ViewModeOption {
  */
 @Component({
   selector: 'app-checklist-view-section',
-  imports: [MatButtonToggleModule],
+  imports: [HeaderToggleDirective, MatButtonToggleModule],
   templateUrl: './checklist-view-section.component.html',
   styleUrl: './checklist-view-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

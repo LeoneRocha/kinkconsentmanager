@@ -1,5 +1,5 @@
 <section class="checklist-legend-section" [attr.aria-label]="labels().title">
-  <div class="checklist-legend-section__header">
+  <div class="checklist-legend-section__header" appHeaderToggle (headerToggle)="toggleExpanded()">
     <h2 class="checklist-legend-section__title" [attr.title]="labels().title">
       {{ labels().title }}
     </h2>

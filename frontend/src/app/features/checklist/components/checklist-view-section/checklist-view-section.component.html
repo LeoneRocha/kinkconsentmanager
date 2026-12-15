@@ -1,5 +1,5 @@
 <section class="checklist-view-section" [attr.aria-label]="labels().title">
-  <div class="checklist-view-section__header">
+  <div class="checklist-view-section__header" appHeaderToggle (headerToggle)="toggleExpanded()">
     <i
       class="fa-solid fa-sliders checklist-view-section__icon"
       [attr.title]="labels().title"

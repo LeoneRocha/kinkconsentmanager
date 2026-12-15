@@ -224,4 +224,49 @@ describe('ChecklistProgressBarComponent', () => {
     expect(hostEl.querySelector('.checklist-progress-bar__save-meta i.fa-cloud')).not.toBeNull();
     expect(hostEl.querySelector('.checklist-progress-bar__save-meta i.fa-lock')).toBeNull();
   });
+
+  it('should toggle once when the header area is clicked and once when the button is clicked', async () => {
+    // Cenário: clique na área do título e depois no botão de expandir/ocultar.
+    // Objetivo: cada clique alterna exatamente uma vez (sem duplo toggle) e aria-expanded acompanha.
+    const header = fixture.nativeElement.querySelector(
+      '.checklist-progress-bar__progress',
+    ) as HTMLElement;
+    const toggle = fixture.nativeElement.querySelector(
+      '.checklist-progress-bar__expand-hint',
+    ) as HTMLButtonElement;
+    const body = fixture.nativeElement.querySelector(
+      '.checklist-progress-bar__details',
+    ) as HTMLElement;
+    const initiallyHidden = body.hidden;
+
+    header.click();
+    await fixture.whenStable();
+    expect(body.hidden).toBe(!initiallyHidden);
+    expect(toggle.getAttribute('aria-expanded')).toBe(String(initiallyHidden));
+
+    toggle.click();
+    await fixture.whenStable();
+    expect(body.hidden).toBe(initiallyHidden);
+    expect(toggle.getAttribute('aria-expanded')).toBe(String(!initiallyHidden));
+  });
+
+  it('should reflect the header toggle in compact mode state', async () => {
+    // Cenário: clique na área do cabeçalho de progresso.
+    // Objetivo: o modo compacto é desligado e aria-pressed/aria-expanded acompanham.
+    const header = fixture.nativeElement.querySelector(
+      '.checklist-progress-bar__progress',
+    ) as HTMLElement;
+    const toggle = fixture.nativeElement.querySelector(
+      '.checklist-progress-bar__expand-hint',
+    ) as HTMLElement;
+    const root = fixture.nativeElement.querySelector('.checklist-progress-bar') as HTMLElement;
+    expect(root.classList.contains('checklist-progress-bar--compact')).toBe(true);
+
+    header.click();
+    await fixture.whenStable();
+
+    expect(root.classList.contains('checklist-progress-bar--compact')).toBe(false);
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
 });

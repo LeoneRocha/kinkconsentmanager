@@ -3,7 +3,11 @@
   [class.checklist-progress-bar--compact]="compactMode()"
   [attr.aria-label]="labels().progressLabel"
 >
-  <div class="checklist-progress-bar__progress">
+  <div
+    class="checklist-progress-bar__progress"
+    appHeaderToggle
+    (headerToggle)="toggleCompactMode()"
+  >
     <app-progress-indicator
       class="checklist-progress-bar__indicator"
       [answered]="answeredCount()"

@@ -62,7 +62,7 @@ const PROFILE_ELIGIBLE_IDS = new Set([
   'item_impact_tools',
 ]);
 /** Quantidades esperadas de grupos, perguntas e opções do catálogo. */
-const EXPECTED_COUNTS = { groups: 8, questions: 51, options: 23 };
+const EXPECTED_COUNTS = { groups: 9, questions: 51, options: 23 };
 /** Formato válido (GUID v4 com prefixo) de cada tipo de UID. */
 const UID_REGEX = {
   group: /^group_[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,

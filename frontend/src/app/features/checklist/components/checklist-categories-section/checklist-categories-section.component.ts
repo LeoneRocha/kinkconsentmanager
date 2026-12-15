@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { HeaderToggleDirective } from '../../../../shared/directives';
 
 export interface ChecklistCategoriesSectionLabels {
   readonly title: string;
@@ -17,6 +18,7 @@ export const DEFAULT_CHECKLIST_CATEGORIES_SECTION_LABELS: ChecklistCategoriesSec
  */
 @Component({
   selector: 'app-checklist-categories-section',
+  imports: [HeaderToggleDirective],
   templateUrl: './checklist-categories-section.component.html',
   styleUrl: './checklist-categories-section.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
