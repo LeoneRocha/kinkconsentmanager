@@ -1,3 +1,4 @@
+import { ChecklistScaleLevel } from '../../../core/models/enums';
 import { TestBed } from '@angular/core/testing';
 import { ChecklistDraft } from '../../../core/models';
 import { FileDownloadService } from './file-download.service';
@@ -29,7 +30,10 @@ describe('JsonDraftService', () => {
       exportedAt: '2026-11-22T18:00:00.000Z',
       language: 'en-US',
       answers: {
-        item_rope: { primaryScale: 'enjoy', secondaryScale: 'favorite' },
+        item_rope: {
+          primaryScale: ChecklistScaleLevel.Enjoy,
+          secondaryScale: ChecklistScaleLevel.Favorite,
+        },
       },
     };
 
@@ -46,7 +50,8 @@ describe('JsonDraftService', () => {
     expect(filename).toBe('backup-draft.json');
     expect(blob.type).toContain('application/json');
     const serialized = await blob.text();
-    expect(JSON.parse(serialized)).toEqual(draft);
+    // Formato 2: cabeçalho `formatVersion`; sem catálogo carregado, só os dados legados são exportados.
+    expect(JSON.parse(serialized)).toEqual({ ...draft, formatVersion: 3 });
   });
 
   it('should return failure ExportResult if downloadBlob throws', () => {
@@ -91,7 +96,7 @@ describe('JsonDraftService', () => {
       exportedAt: '2026-11-22T18:10:00.000Z',
       language: 'en-US',
       answers: {
-        item_rope: { primaryScale: 'curious' },
+        item_rope: { primaryScale: ChecklistScaleLevel.Curious },
       },
     });
   });
@@ -111,7 +116,7 @@ describe('JsonDraftService', () => {
 
   it('should reject incompatible major schema versions', () => {
     const raw = JSON.stringify({
-      schemaVersion: '2.0.0',
+      schemaVersion: '4.0',
       exportedAt: '2026-11-22T18:10:00.000Z',
       language: 'pt-BR',
       answers: {},
@@ -147,7 +152,10 @@ describe('JsonDraftService', () => {
       exportedAt: '2026-11-25T13:15:00.000Z',
       language: 'pt-BR',
       answers: {
-        item_bondage: { primaryScale: 'not_applicable', secondaryScale: 'favorite' },
+        item_bondage: {
+          primaryScale: ChecklistScaleLevel.NotApplicable,
+          secondaryScale: ChecklistScaleLevel.Favorite,
+        },
         item_safeword: { selectedOption: '__other__', otherText: 'Two taps' },
         item_aftercare: { selectedOptions: ['opt_water', '__other__'], otherText: 'Tea' },
         item_medical: { customText: 'Avoid pressure on knees' },
@@ -161,6 +169,6 @@ describe('JsonDraftService', () => {
     const [blob] = fileDownloadMock.downloadBlob.mock.calls[0] as [Blob, string];
     const reimported = service.parseAndValidateDraft(await blob.text(), '1.0.0');
     expect(reimported.valid).toBe(true);
-    expect(reimported.draft).toEqual(draft);
+    expect(reimported.draft).toEqual({ ...draft, formatVersion: 3 });
   });
 });

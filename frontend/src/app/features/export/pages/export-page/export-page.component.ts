@@ -23,7 +23,7 @@ import {
   ResolvedProfileExportSection,
   UserProfileDto,
 } from '../../../../core/models';
-import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
+import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_URLS } from '../../../../core/routes';
 import {
   AuthService,
@@ -36,6 +36,7 @@ import {
   TelemetryService,
   UiFeedbackHostService,
   UserProfileStateService,
+  ChecklistCatalogService,
 } from '../../../../core/services';
 import {
   ExportPreviewLayout,
@@ -60,9 +61,7 @@ import {
 } from '../../services';
 import { buildProfileExportSection } from '../../utils';
 
-/**
- * Smart container page for reviewing the completed checklist and exporting/restoring locally.
- */
+/** Página inteligente para revisar o checklist concluído, exportá-lo em vários formatos, restaurar rascunhos e gerenciar o compartilhamento. */
 @Component({
   selector: 'app-export-page',
   imports: [
@@ -88,7 +87,8 @@ export class ExportPageComponent implements OnInit {
   private readonly draftImportWorker = inject(DraftImportWorkerService);
   private readonly backgroundWorker = inject(BackgroundTaskWorkerService);
   private readonly i18n = inject(I18nService);
-  private readonly schemaRepository = inject(SCHEMA_REPOSITORY_TOKEN);
+  private readonly checklistCatalog = inject(ChecklistCatalogService);
+  private readonly catalogRequest = inject(CHECKLIST_CATALOG_DEFAULT_REQUEST);
   private readonly feedbackHost = inject(UiFeedbackHostService);
   private readonly telemetry = inject(TelemetryService);
   private readonly router = inject(Router);
@@ -100,30 +100,53 @@ export class ExportPageComponent implements OnInit {
   private readonly csvExport = inject(CsvExportService);
   private readonly xlsxExport = inject(XlsxExportService);
 
+  /** Contêiner capturado na exportação em PNG. */
   private readonly pngCaptureContainer = viewChild<ElementRef<HTMLElement>>('pngCaptureContainer');
+  /** Data de geração exibida na pré-visualização. */
   private readonly generatedAtDate = signal<Date>(new Date());
 
+  /** Indica se o schema está sendo carregado. */
   protected readonly isLoadingSchema = signal<boolean>(false);
+  /** Indica falha na carga do schema. */
   protected readonly loadError = signal<boolean>(false);
+  /** Formato de exportação em andamento, ou `null` quando ocioso. */
   protected readonly busyFormat = signal<ExportFormat | null>(null);
+  /** Layout de pré-visualização escolhido; `null` até o usuário escolher. */
   protected readonly previewLayout = signal<ExportPreviewLayout | null>(null);
+  /** Indica se um layout foi escolhido. */
   protected readonly hasSelectedLayout = computed<boolean>(() => this.previewLayout() !== null);
 
+  /** Schema do checklist carregado no estado. */
   protected readonly schema = this.checklistState.schema;
+  /** Respostas atuais do checklist. */
   protected readonly answers = this.checklistState.answers;
+  /** Indica se o schema já foi carregado. */
   protected readonly hasSchema = computed<boolean>(() => this.schema() !== null);
+  /** Indica se há sessão autenticada. */
   protected readonly isAuthenticated = this.auth.isAuthenticated;
+  /** Indica se o servidor registra o checklist como concluído. */
   protected readonly isServerCompleted = this.autosave.isServerCompleted;
+  /** Indica se há alterações ainda não salvas. */
   protected readonly hasUnsavedChanges = this.autosave.hasUnsavedChanges;
+  /** Indica se o compartilhamento está ativo. */
   protected readonly isShareEnabled = this.autosave.isShareEnabled;
+  /** Indica se os metadados do compartilhamento podem ser editados. */
   protected readonly canEditShareMetadata = this.autosave.canEditShareMetadata;
+  /** Rótulo do link de compartilhamento. */
   protected readonly shareLabel = this.autosave.shareLabel;
+  /** Data de expiração (UTC) do link de compartilhamento. */
   protected readonly shareExpiresAtUtc = this.autosave.shareExpiresAtUtc;
+  /** Indica se o link compartilhado inclui o perfil. */
   protected readonly shareIncludeProfile = this.autosave.shareIncludeProfile;
+  /** Perfil do proprietário, quando carregado. */
   protected readonly ownerProfile = signal<UserProfileDto | null>(null);
+  /** Indica se o proprietário possui perfil. */
   protected readonly hasProfile = computed<boolean>(() => this.ownerProfile() !== null);
+  /** Indica se o perfil deve entrar nas exportações e no link compartilhado. */
   protected readonly includeProfileInExport = signal<boolean>(false);
+  /** Indica se uma ação de compartilhamento está em andamento. */
   protected readonly isShareBusy = signal<boolean>(false);
+  /** Indica que o perfil foi incluído na exportação, mas o link compartilhado ainda não o inclui. */
   protected readonly shareLinkPendingProfileSync = computed<boolean>(
     () =>
       this.hasProfile() &&
@@ -131,8 +154,10 @@ export class ExportPageComponent implements OnInit {
       !this.shareIncludeProfile() &&
       this.includeProfileInExport(),
   );
+  /** Indica se o usuário já alterou manualmente a inclusão do perfil, o que impede o padrão automático. */
   private hasUserTouchedExportProfileToggle = false;
 
+  /** Seção de perfil resolvida para exportação, ou `null` quando não incluída. */
   protected readonly exportProfileSection = computed<ResolvedProfileExportSection | null>(() => {
     if (!this.includeProfileInExport()) {
       return null;
@@ -145,6 +170,7 @@ export class ExportPageComponent implements OnInit {
     return buildProfileExportSection(profile, this.i18n);
   });
 
+  /** URL pública do link compartilhado (com o layout), ou `null` sem compartilhamento ativo. */
   protected readonly shareUrl = computed<string | null>(() => {
     const token = this.autosave.shareToken();
     if (!token || !this.autosave.isShareEnabled()) {
@@ -155,8 +181,10 @@ export class ExportPageComponent implements OnInit {
     return layout ? `${base}?layout=${layout}` : base;
   });
 
+  /** Indica se o navegador suporta o compartilhamento nativo. */
   protected readonly canNativeShare = computed<boolean>(() => this.detectMobileWebShareSupport());
 
+  /** Data de geração formatada no idioma atual. */
   protected readonly generatedAtValue = computed<string>(() => {
     const date = this.generatedAtDate();
     const lang = this.i18n.currentLang();
@@ -170,6 +198,7 @@ export class ExportPageComponent implements OnInit {
     }
   });
 
+  /** Textos resolvidos da pré-visualização, incluindo proprietário e perfil. */
   protected readonly previewTexts = computed<ResolvedPreviewTexts | null>(() => {
     const activeSchema = this.schema();
     if (!activeSchema) {
@@ -178,6 +207,7 @@ export class ExportPageComponent implements OnInit {
     return this.buildPreviewTextsWithOwner(activeSchema, this.generatedAtValue());
   });
 
+  /** Carrega o perfil do proprietário quando há sessão e limpa o estado relacionado ao perfil ao sair. */
   constructor() {
     effect(() => {
       if (this.isAuthenticated()) {
@@ -190,20 +220,24 @@ export class ExportPageComponent implements OnInit {
     });
   }
 
+  /** Restaura o autosave, carrega o schema se necessário e garante o perfil público carregado. */
   ngOnInit(): void {
     void this.autosave.restoreFromAutosave();
     this.loadSchemaIfNeeded();
     void this.profileState.ensureLoadedAsync();
   }
 
+  /** Traduz uma chave de UI. */
   protected t(key: string): string {
     return this.i18n.translateUi(key);
   }
 
+  /** Texto de leitura em voz alta do cabeçalho. */
   protected speechForHeader(): string {
     return this.joinSpeech(this.t('exportTitle'), this.t('exportSubtitle'));
   }
 
+  /** Texto de leitura em voz alta da etapa 1 (layout). */
   protected speechForStep1(): string {
     return this.joinSpeech(
       this.t('exportStep1Title'),
@@ -215,6 +249,7 @@ export class ExportPageComponent implements OnInit {
     );
   }
 
+  /** Texto de leitura em voz alta da etapa 2 (exportação). */
   protected speechForStep2(): string {
     return this.joinSpeech(
       this.t('exportStep2Title'),
@@ -226,6 +261,7 @@ export class ExportPageComponent implements OnInit {
     );
   }
 
+  /** Texto de leitura em voz alta da etapa 3 (backup e restauração). */
   protected speechForStep3(): string {
     return this.joinSpeech(
       this.t('exportStep3Title'),
@@ -235,6 +271,7 @@ export class ExportPageComponent implements OnInit {
     );
   }
 
+  /** Texto de leitura em voz alta da etapa 4 (compartilhamento). */
   protected speechForStep4(): string {
     return this.joinSpeech(
       this.t('exportStep4Title'),
@@ -243,18 +280,22 @@ export class ExportPageComponent implements OnInit {
     );
   }
 
+  /** Texto de leitura em voz alta do aviso de layout não escolhido. */
   protected speechForPreviewEmpty(): string {
     return this.joinSpeech(this.t('exportSelectLayoutPrompt'));
   }
 
+  /** Texto de leitura em voz alta do título da pré-visualização. */
   protected speechForPreviewHeading(): string {
     return this.joinSpeech(this.t('previewHeading'));
   }
 
+  /** Recarrega o schema após uma falha. */
   protected retryLoadSchema(): void {
     this.loadSchemaIfNeeded(true);
   }
 
+  /** Volta ao preenchimento (ou à seleção de modos, se ainda não for possível preencher). */
   protected onBackToChecklist(): void {
     if (this.checklistState.canEnterFillRoute()) {
       void this.router.navigate(APP_ROUTE_COMMANDS.checklistFill);
@@ -263,11 +304,13 @@ export class ExportPageComponent implements OnInit {
     void this.router.navigate(APP_ROUTE_COMMANDS.checklist);
   }
 
+  /** Atualiza o layout de pré-visualização e registra a telemetria. */
   protected onPreviewLayoutChange(layout: ExportPreviewLayout): void {
     this.previewLayout.set(layout);
     this.telemetry.trackEvent('export_layout_selected', { layout });
   }
 
+  /** Altera a inclusão do perfil e sincroniza o link compartilhado ativo. */
   protected onToggleIncludeProfileInExport(checked: boolean): void {
     if (!this.hasProfile()) {
       this.includeProfileInExport.set(false);
@@ -280,10 +323,12 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Navega para a página de perfil. */
   protected onGoToProfile(): void {
     void this.router.navigate(APP_ROUTE_COMMANDS.profile);
   }
 
+  /** Gera o link de compartilhamento e informa o resultado. */
   protected async onGenerateShare(payload?: ShareGeneratePayload): Promise<void> {
     const resolvedPayload = payload ?? {
       expiresPreset: 'none' as const,
@@ -317,6 +362,7 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Salva rótulo e expiração do link compartilhado e informa o resultado. */
   protected async onSaveShareMetadata(payload: ShareMetadataSavePayload): Promise<void> {
     if (this.isShareBusy() || !this.canEditShareMetadata()) {
       return;
@@ -344,6 +390,7 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Pede confirmação e regenera o link de compartilhamento, invalidando o anterior. */
   protected onRegenerateShare(payload?: ShareGeneratePayload): void {
     const resolvedPayload = payload ?? {
       expiresPreset: 'none' as const,
@@ -378,6 +425,7 @@ export class ExportPageComponent implements OnInit {
       });
   }
 
+  /** Atualiza no link compartilhado a inclusão do perfil. */
   protected onUpdateShareIncludeProfile(includeProfile: boolean): void {
     void this.runShareAction(
       () => this.autosave.generateShareToken(false, { includeProfile }),
@@ -386,6 +434,7 @@ export class ExportPageComponent implements OnInit {
     );
   }
 
+  /** Pede confirmação e revoga o link de compartilhamento. */
   protected onRevokeShare(): void {
     this.feedbackHost
       .confirm({
@@ -409,6 +458,7 @@ export class ExportPageComponent implements OnInit {
       });
   }
 
+  /** Copia a URL compartilhada para a área de transferência e informa o resultado. */
   protected async onCopyShareUrl(): Promise<void> {
     const url = this.shareUrl();
     if (!url || typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
@@ -428,12 +478,14 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Registra a telemetria da abertura da pré-visualização pública. */
   protected onOpenSharePreview(): void {
     this.telemetry.trackEvent('share_preview_opened', {
       layout: this.previewLayout() ?? 'default',
     });
   }
 
+  /** Abre o compartilhamento nativo; se indisponível ou falhar (exceto cancelamento), copia a URL. */
   protected async onNativeShare(): Promise<void> {
     const url = this.shareUrl();
     if (!url || typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
@@ -457,14 +509,17 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Detecta suporte à API Web Share. */
   private detectMobileWebShareSupport(): boolean {
     return typeof navigator !== 'undefined' && typeof navigator.share === 'function';
   }
 
+  /** Salva as alterações pendentes antes de compartilhar. */
   protected async onSavePendingBeforeShare(): Promise<void> {
     await this.autosave.saveNow();
   }
 
+  /** Executa uma ação de compartilhamento com controle de ocupado e feedback de sucesso ou erro. */
   private async runShareAction(
     action: () => Promise<boolean>,
     successMessage: string,
@@ -492,6 +547,7 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Exporta a pré-visualização como PNG em tarefa de segundo plano. */
   protected async onExportPng(): Promise<void> {
     const captureElement = this.pngCaptureContainer()?.nativeElement;
     if (!captureElement || !this.hasSchema() || this.busyFormat() !== null) {
@@ -521,6 +577,7 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Exporta o checklist em PDF no layout escolhido. */
   protected async onExportPdf(): Promise<void> {
     if (this.busyFormat() !== null) {
       return;
@@ -548,6 +605,7 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Imprime a página usando o nome de exportação como título temporário. */
   protected async onPrint(): Promise<void> {
     if (!this.hasSchema() || !this.hasSelectedLayout() || this.busyFormat() !== null) {
       return;
@@ -577,6 +635,7 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Exporta o rascunho do checklist como arquivo JSON. */
   protected onExportJson(): void {
     if (!this.hasSchema() || this.busyFormat() !== null) {
       return;
@@ -593,6 +652,7 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Importa um rascunho JSON, restaurando as respostas, ou informa o erro encontrado. */
   protected async onImportJsonFile(file: File): Promise<void> {
     const activeSchema = this.schema();
     if (!activeSchema || this.busyFormat() !== null) {
@@ -652,6 +712,7 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Exporta o checklist em CSV em segundo plano. */
   protected async onExportCsv(): Promise<void> {
     if (this.busyFormat() !== null) {
       return;
@@ -678,6 +739,7 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Exporta o checklist em XLSX no layout escolhido. */
   protected async onExportXlsx(): Promise<void> {
     if (this.busyFormat() !== null) {
       return;
@@ -731,6 +793,7 @@ export class ExportPageComponent implements OnInit {
     };
   }
 
+  /** Atualiza o perfil quando incluído na exportação; desativa a inclusão e avisa se não for possível. */
   private async ensureProfileReadyIfIncluded(): Promise<boolean> {
     if (!this.includeProfileInExport()) {
       return true;
@@ -753,6 +816,7 @@ export class ExportPageComponent implements OnInit {
     return true;
   }
 
+  /** Recarrega o perfil do proprietário e aplica o padrão de inclusão, se o usuário ainda não decidiu. */
   private async refreshOwnerProfile(): Promise<UserProfileDto | null> {
     try {
       const profile = await firstValueFrom(this.profileApi.getProfile().pipe(take(1)));
@@ -772,10 +836,12 @@ export class ExportPageComponent implements OnInit {
     }
   }
 
+  /** Garante o perfil público carregado antes de exportar. */
   private async ensureOwnerReadyForExport(): Promise<void> {
     await this.profileState.ensureLoadedAsync();
   }
 
+  /** Monta os textos da pré-visualização com o proprietário e a seção de perfil. */
   private buildPreviewTextsWithOwner(
     activeSchema: ChecklistSchema,
     generatedAtValue: string,
@@ -788,6 +854,7 @@ export class ExportPageComponent implements OnInit {
     return profileSection ? { ...baseTexts, profileSection } : baseTexts;
   }
 
+  /** Monta os rótulos usados nas exportações tabulares (CSV e XLSX). */
   private buildTabularExportLabels(selectedLayout: ExportPreviewLayout) {
     return {
       itemHeader: this.t('itemHeader'),
@@ -798,17 +865,20 @@ export class ExportPageComponent implements OnInit {
     };
   }
 
+  /** Gera o nome-base do arquivo de exportação com layout e data. */
   private buildExportFilename(): string {
     const mode = this.previewLayout() ?? 'modern';
     const dateStamp = new Date().toISOString().slice(0, 10);
     return `kink-consent-checklist-${mode}-${dateStamp}`;
   }
 
+  /** Gera o nome do arquivo de rascunho JSON com a data. */
   private buildDraftFilename(): string {
     const dateStamp = new Date().toISOString().slice(0, 10);
     return `kink-consent-draft-${dateStamp}`;
   }
 
+  /** Carrega o schema quando ausente ou quando o recarregamento é forçado. */
   private loadSchemaIfNeeded(forceReload = false): void {
     if (!forceReload && this.checklistState.schema() !== null) {
       return;
@@ -817,8 +887,8 @@ export class ExportPageComponent implements OnInit {
     this.isLoadingSchema.set(true);
     this.loadError.set(false);
 
-    this.schemaRepository
-      .getChecklistSchema()
+    this.checklistCatalog
+      .load(this.catalogRequest)
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (loadedSchema) => {
@@ -832,6 +902,7 @@ export class ExportPageComponent implements OnInit {
       });
   }
 
+  /** Registra a telemetria da exportação e exibe o feedback de sucesso ou erro. */
   private notifyExportResult(result: ExportResult, durationMs: number): void {
     this.trackExportTelemetry(result.format, result.success ? 'success' : 'error', durationMs);
 
@@ -852,6 +923,7 @@ export class ExportPageComponent implements OnInit {
     );
   }
 
+  /** Registra o evento de exportação e as métricas de duração e de conclusão. */
   private trackExportTelemetry(
     format: ExportFormat,
     status: 'success' | 'error',
@@ -871,6 +943,7 @@ export class ExportPageComponent implements OnInit {
     });
   }
 
+  /** Junta os trechos não vazios em uma única frase para leitura em voz alta. */
   private joinSpeech(...parts: Array<string | null | undefined>): string {
     return parts
       .map((part) => part?.replace(/\s+/g, ' ').trim() ?? '')

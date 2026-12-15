@@ -9,6 +9,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Service.API.DI;
 using KinkConsentManager.Core.Service.Notifications;
+using KinkConsentManager.Core.Service.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -91,6 +92,15 @@ public sealed class DependencyInjectionGraphTests
             sp.GetRequiredService<SmartCoreHub.Core.SDK.Domain.Interfaces.Resilience.IResiliencePolicyConfig>()
                 .Should().NotBeNull();
             sp.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>().Should().NotBeNull();
+            sp.GetRequiredService<IChecklistSchemaCatalog>().GetSchema("2.0").Should().NotBeNull();
+            sp.GetRequiredService<IChecklistAnswerKeyResolver>().Should().NotBeNull();
+            sp.GetRequiredService<IChecklistProfilePrefillService>().Should().BeOfType<ChecklistProfilePrefillService>();
+            sp.GetServices<IChecklistCatalogProvider>().Should().ContainSingle(p => p.Kind == "embedded");
+            sp.GetRequiredService<IOptions<ChecklistCatalogOptions>>().Value.Source.Should().Be("embedded");
+            var formatOptions = sp.GetRequiredService<IOptions<ChecklistFormatOptions>>().Value;
+            formatOptions.PersistOnRead.Should().BeFalse();
+            formatOptions.AcceptLegacyWrites.Should().BeTrue();
+            sp.GetRequiredService<Core.Service.Services.UserKinkChecklistFormatDependencies>().Should().NotBeNull();
         }
         finally
         {

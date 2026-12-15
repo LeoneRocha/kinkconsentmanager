@@ -1,0 +1,565 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Infrastructure.Schemas;
+using KinkConsentManager.Core.Infrastructure.Schemas.Providers;
+using Moq;
+using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+
+namespace KinkConsentManager.Core.Tests.Infrastructure;
+
+[TestFixture]
+public sealed class ChecklistSchemaCatalogTests
+{
+    private const string SafewordLegacyId = "item_safeword_system";
+    private const string SafewordQuestionUid = "question_591cbd02-c955-4f49-a254-2b417284c1e3";
+    private const string SafetyGroupLegacyId = "grp_safety_health";
+    private const string SafetyGroupUid = "group_ccdf7e63-ec58-442f-be8c-f162b3248dc3";
+    private const string TrafficLightLegacyId = "opt_sw_traffic_light";
+    private const string TrafficLightOptionUid = "option_43807552-784b-4899-87bc-8ef0526694f6";
+
+    [Test]
+    public void GetSchema_WhenVersionsAreCurrentAndSuperseded_ShouldLoadBoth()
+    {
+        // Cenário: Catálogo padrão (orquestrador + provider embutido) consultado pelas versões 2.0 (atual), 1.1.0 e 1.0.0.
+        // Objetivo: Confirmar a versão atual e a visão de compatibilidade com as mesmas perguntas; versão desconhecida devolve nulo.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var current = sut.GetSchema("2.0");
+        var legacy = sut.GetSchema("1.0.0");
+        var legacy11 = sut.GetSchema("1.1.0");
+
+        Assert.Multiple(() =>
+        {
+            current.Should().NotBeNull();
+            current!.SchemaVersion.Should().Be("2.0");
+            legacy11.Should().NotBeNull();
+            legacy11!.SchemaVersion.Should().Be("1.1.0");
+            legacy11.Items.Should().BeEquivalentTo(current.Items);
+            legacy.Should().NotBeNull();
+            legacy!.SchemaVersion.Should().Be("1.0.0");
+            legacy.Items.Should().BeEquivalentTo(current.Items);
+            current.Groups.Should().NotBeEmpty();
+            sut.GetSchema("9.9.9").Should().BeNull();
+            sut.GetSchema("  ").Should().BeNull();
+        });
+    }
+
+    [Test]
+    public void GetSchema_ShouldReturnGroupsAndItemsOrderedByOrder()
+    {
+        // Cenário: Catálogo embutido carregado pelo orquestrador.
+        // Objetivo: Garantir ordenação por (ordem do grupo, ordem do item) e opções ordenadas.
+        var schema = ChecklistCatalogTestFactory.Create().GetSchema("2.0")!;
+
+        var groupOrders = schema.Groups.Select(g => g.Order).ToArray();
+        var groupOrderByUid = schema.Groups.ToDictionary(g => g.GroupUid, g => g.Order);
+        var itemKeys = schema.Items.Select(i => (groupOrderByUid[i.GroupUid], i.Order)).ToArray();
+
+        Assert.Multiple(() =>
+        {
+            groupOrders.Should().BeInAscendingOrder();
+            itemKeys.Should().BeInAscendingOrder();
+            schema.Items.SelectMany(i => i.Options.Select(o => o.Order)).Should().NotBeEmpty();
+            schema.Items.All(i => i.Options.Select(o => o.Order).SequenceEqual(i.Options.Select(o => o.Order).Order()))
+                .Should().BeTrue();
+        });
+    }
+
+    [Test]
+    public void GetSchema_WhenCalledTwice_ShouldLoadFromProviderOnlyOnce()
+    {
+        // Cenário: Provider fake contando as cargas; duas consultas (versões distintas) à mesma origem.
+        // Objetivo: Confirmar o cache por origem/versão: uma única carga bruta.
+        var fake = new FakeProvider("fake", ReadEmbeddedJson());
+        var sut = ChecklistCatalogTestFactory.Create(Mock.Of<IAppLogger>(), [fake], "fake");
+
+        sut.GetSchema("2.0");
+        sut.GetSchema("2.0");
+        sut.GetSchema("1.0.0");
+
+        fake.LoadCount.Should().Be(1);
+    }
+
+    [Test]
+    public void GetSchema_WhenSourceIsConfigured_ShouldChooseProviderBySource()
+    {
+        // Cenário: Dois providers registrados (embutido e fake) com Source = "fake" na configuração.
+        // Objetivo: Garantir que somente o provider da origem configurada seja acionado.
+        var embedded = new FakeProvider("embedded", ReadEmbeddedJson());
+        var fake = new FakeProvider("fake", ReadEmbeddedJson());
+        var sut = ChecklistCatalogTestFactory.Create(Mock.Of<IAppLogger>(), [embedded, fake], "FAKE");
+
+        var schema = sut.GetSchema("2.0");
+
+        Assert.Multiple(() =>
+        {
+            schema.Should().NotBeNull();
+            fake.LoadCount.Should().Be(1);
+            embedded.LoadCount.Should().Be(0);
+        });
+    }
+
+    [Test]
+    public void GetSchema_WhenRequestOverridesSource_ShouldUseRequestedProvider()
+    {
+        // Cenário: Configuração em "embedded", mas o pedido escolhe a origem "fake".
+        // Objetivo: Confirmar que a origem do pedido tem precedência sobre a configuração.
+        var embedded = new FakeProvider("embedded", ReadEmbeddedJson());
+        var fake = new FakeProvider("fake", ReadEmbeddedJson());
+        var sut = ChecklistCatalogTestFactory.Create(Mock.Of<IAppLogger>(), [embedded, fake], "embedded");
+
+        var schema = sut.GetSchema(new ChecklistCatalogRequest("2.0", "fake"));
+
+        Assert.Multiple(() =>
+        {
+            schema.Should().NotBeNull();
+            fake.LoadCount.Should().Be(1);
+            embedded.LoadCount.Should().Be(0);
+        });
+    }
+
+    [Test]
+    public void GetSchema_WhenAlternativeProviderThrows_ShouldFallBackToEmbeddedWithoutLoggingContent()
+    {
+        // Cenário: Origem "fake" lança exceção ao carregar.
+        // Objetivo: Cair no catálogo embutido e registrar apenas um aviso sem conteúdo do catálogo.
+        var logger = new Mock<IAppLogger>();
+        var failing = new FakeProvider("fake", exception: new InvalidOperationException("boom"));
+        var sut = ChecklistCatalogTestFactory.Create(logger.Object, [failing, new EmbeddedChecklistCatalogProvider()], "fake");
+
+        var schema = sut.GetSchema("2.0");
+
+        Assert.Multiple(() =>
+        {
+            schema.Should().NotBeNull();
+            schema!.Items.Should().HaveCount(51);
+            logger.Verify(
+                l => l.LogWarning(It.IsAny<string>(), It.IsAny<object[]>()),
+                Times.Once);
+        });
+    }
+
+    [Test]
+    public void GetSchema_WhenAlternativeProviderReturnsInvalidCatalog_ShouldFallBackToEmbedded()
+    {
+        // Cenário: Origem "fake" devolve um catálogo com UID duplicado.
+        // Objetivo: Rejeitar o catálogo inválido e usar o embutido.
+        var invalid = Mutate(root =>
+        {
+            var items = root["groups"]![0]!["items"]!.AsArray();
+            items[1]!["questionUid"] = items[0]!["questionUid"]!.GetValue<string>();
+        });
+        var sut = ChecklistCatalogTestFactory.Create(
+            Mock.Of<IAppLogger>(),
+            [new FakeProvider("fake", invalid), new EmbeddedChecklistCatalogProvider()],
+            "fake");
+
+        var schema = sut.GetSchema("2.0");
+
+        schema!.Items.Select(i => i.QuestionUid).Should().OnlyHaveUniqueItems();
+    }
+
+    [Test]
+    public void GetSchema_WhenSourceIsUnknown_ShouldThrowClearError()
+    {
+        // Cenário: Source configurada sem nenhum provider registrado que a atenda.
+        // Objetivo: Falhar com mensagem clara (erro de configuração) em vez de devolver nulo.
+        var sut = ChecklistCatalogTestFactory.Create(Mock.Of<IAppLogger>(), [new EmbeddedChecklistCatalogProvider()], "blob");
+
+        var act = () => sut.GetSchema("2.0");
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*'blob'*");
+    }
+
+    [Test]
+    public void GetSchema_WhenCatalogHasDuplicatedUid_ShouldRejectWithoutFallback()
+    {
+        // Cenário: Provider de origem embutida devolvendo duas perguntas com o mesmo UID.
+        // Objetivo: Rejeitar o catálogo (não há fallback para si mesmo).
+        var json = Mutate(root =>
+        {
+            var items = root["groups"]![0]!["items"]!.AsArray();
+            items[1]!["questionUid"] = items[0]!["questionUid"]!.GetValue<string>();
+        });
+
+        var act = () => LoadWithEmbeddedKindProvider(json);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*duplicated uid*");
+    }
+
+    [Test]
+    public void GetSchema_WhenUidPrefixDoesNotMatchEntityType_ShouldReject()
+    {
+        // Cenário: Grupo com UID de prefixo "question_" em vez de "group_".
+        // Objetivo: Rejeitar o catálogo por prefixo incoerente com o tipo.
+        var json = Mutate(root =>
+            root["groups"]![0]!["groupUid"] = "question_ccdf7e63-ec58-442f-be8c-f162b3248dc3");
+
+        var act = () => LoadWithEmbeddedKindProvider(json);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*uid must be 'group_*");
+    }
+
+    [Test]
+    public void GetSchema_WhenUidGuidIsInvalid_ShouldReject()
+    {
+        // Cenário: Opção com UID cujo sufixo não é um GUID válido em minúsculas.
+        // Objetivo: Rejeitar o catálogo por GUID inválido.
+        var json = Mutate(root =>
+            root["groups"]![0]!["items"]![0]!["options"]![0]!["optionUid"] = "option_NOT-A-GUID");
+
+        var act = () => LoadWithEmbeddedKindProvider(json);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*uid must be 'option_*");
+    }
+
+    [Test]
+    public void GetSchema_WhenOrderIsDuplicatedWithinParent_ShouldReject()
+    {
+        // Cenário: Duas perguntas do mesmo grupo com o mesmo order.
+        // Objetivo: Rejeitar o catálogo por order duplicado no pai.
+        var json = Mutate(root =>
+        {
+            var items = root["groups"]![0]!["items"]!.AsArray();
+            items[1]!["order"] = items[0]!["order"]!.GetValue<int>();
+        });
+
+        var act = () => LoadWithEmbeddedKindProvider(json);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*duplicated order*");
+    }
+
+    [Test]
+    public void GetSchema_WhenItemGroupUidDoesNotMatchParent_ShouldReject()
+    {
+        // Cenário: Pergunta cujo groupUid aponta para outro grupo.
+        // Objetivo: Rejeitar o catálogo por pai incoerente.
+        var json = Mutate(root =>
+            root["groups"]![0]!["items"]![0]!["groupUid"] = root["groups"]![1]!["groupUid"]!.GetValue<string>());
+
+        var act = () => LoadWithEmbeddedKindProvider(json);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*groupUid does not match*");
+    }
+
+    [Test]
+    public void GetSchema_WhenJsonIsMalformed_ShouldRejectWithoutEchoingContent()
+    {
+        // Cenário: Conteúdo bruto que não é JSON.
+        // Objetivo: Rejeitar com mensagem genérica, sem ecoar o conteúdo.
+        var act = () => LoadWithEmbeddedKindProvider("{ segredo-no-conteudo");
+
+        act.Should().Throw<InvalidOperationException>()
+            .Where(e => !e.Message.Contains("segredo", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public void Resolution_ShouldRoundTripUidAndLegacyIdForGroupQuestionAndOption()
+    {
+        // Cenário: Conversão ida e volta entre UID e ID legado em grupo, pergunta e opção, nas duas versões.
+        // Objetivo: Garantir equivalência 1:1 e resolução por UID ou ID legado.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        foreach (var version in new[] { "1.0.0", "1.1.0", "2.0" })
+        {
+            Assert.Multiple(() =>
+            {
+                sut.ToUid(version, SafetyGroupLegacyId).Should().Be(SafetyGroupUid);
+                sut.ToUid(version, SafewordLegacyId).Should().Be(SafewordQuestionUid);
+                sut.ToUid(version, TrafficLightLegacyId).Should().Be(TrafficLightOptionUid);
+                sut.ToLegacyId(version, SafetyGroupUid).Should().Be(SafetyGroupLegacyId);
+                sut.ToLegacyId(version, SafewordQuestionUid).Should().Be(SafewordLegacyId);
+                sut.ToLegacyId(version, TrafficLightOptionUid).Should().Be(TrafficLightLegacyId);
+                sut.TryResolveItem(version, SafewordLegacyId, out var byLegacy).Should().BeTrue();
+                sut.TryResolveItem(version, SafewordQuestionUid, out var byUid).Should().BeTrue();
+                byUid.Should().BeSameAs(byLegacy);
+                sut.TryResolveOption(version, SafewordLegacyId, TrafficLightOptionUid, out var option).Should().BeTrue();
+                option!.LegacyId.Should().Be(TrafficLightLegacyId);
+                sut.TryResolveOption(version, SafewordQuestionUid, TrafficLightLegacyId, out _).Should().BeTrue();
+            });
+        }
+    }
+
+    [Test]
+    public void Resolution_WhenKeyIsUnknown_ShouldReturnNullOrFalseWithoutThrowing()
+    {
+        // Cenário: Chaves desconhecidas, vazias ou de versão não suportada.
+        // Objetivo: Nunca lançar exceção; devolver nulo/falso.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        Assert.Multiple(() =>
+        {
+            sut.ToUid("2.0", "item_unknown").Should().BeNull();
+            sut.ToLegacyId("2.0", "question_00000000-0000-0000-0000-000000000000").Should().BeNull();
+            sut.ToUid("9.9.9", SafewordLegacyId).Should().BeNull();
+            sut.TryResolveItem("2.0", "", out _).Should().BeFalse();
+            sut.TryResolveItem("2.0", TrafficLightOptionUid, out _).Should().BeFalse();
+            sut.TryResolveOption("2.0", SafewordLegacyId, "opt_unknown", out _).Should().BeFalse();
+        });
+    }
+
+    [TestCase("2.0", true)]
+    [TestCase("1.0.0", true)]
+    [TestCase("1.1.0", true)]
+    [TestCase("1.0", true)]
+    [TestCase("1.1", true)]
+    [TestCase("9.9.9", false)]
+    [TestCase("4.0", false)]
+    [TestCase("3.0", true)]
+    [TestCase("2.0", true)]
+    [TestCase("1.2.0", false)]
+    [TestCase("", false)]
+    [TestCase(null, false)]
+    public void IsSupportedVersion_ShouldAcceptOnlyCatalogVersionsAndNormalizedAliases(string? version, bool expected)
+    {
+        // Cenário: Versões do catálogo, aliases normalizados (1.0/1.1) e valores não suportados, vazios ou nulos.
+        // Objetivo: Confirmar que apenas as versões conhecidas são aceitas, sem lançar exceção para vazio/nulo.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var result = sut.IsSupportedVersion(version!);
+
+        result.Should().Be(expected);
+    }
+
+    [Test]
+    public void GetSchema_WhenVersionIsShortAlias_ShouldNormalizeToLegacyViews()
+    {
+        // Cenário: Consulta pelas versões abreviadas "1.0" e "1.1" e resolução de item com versão "1.0".
+        // Objetivo: Garantir que o alias seja normalizado para as visões 1.0.0/1.1.0 e que TryResolveItem funcione.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var v10 = sut.GetSchema("1.0");
+        var v11 = sut.GetSchema("1.1");
+        var resolved = sut.TryResolveItem("1.0", SafewordLegacyId, out var item);
+
+        Assert.Multiple(() =>
+        {
+            v10.Should().NotBeNull();
+            v10!.SchemaVersion.Should().Be("1.0.0");
+            v11.Should().NotBeNull();
+            v11!.SchemaVersion.Should().Be("1.1.0");
+            resolved.Should().BeTrue();
+            item.Should().NotBeNull();
+            item!.QuestionUid.Should().Be(SafewordQuestionUid);
+        });
+    }
+
+    [Test]
+    public void GetSchema_WhenCatalogIsStringBased20_ShouldProduceSameSchemaAsNumeric30()
+    {
+        // Cenário: Mesmo catálogo em strings legadas (2.0) e em números (3.0), carregados por providers de origem embutida.
+        // Objetivo: Confirmar que o parser tolerante gera a mesma definição (tipos, origens, papéis e escalas) nos dois formatos.
+        var numeric = ReadEmbeddedJson();
+        var strings = Mutate(ToLegacyStrings);
+
+        var fromNumbers = LoadSchema(numeric);
+        var fromStrings = LoadSchema(strings, "2.0");
+
+        Assert.Multiple(() =>
+        {
+            fromStrings.ValidScales.Should().BeEquivalentTo(fromNumbers.ValidScales);
+            JsonSerializer.Serialize(fromStrings.Items).Should().Be(JsonSerializer.Serialize(fromNumbers.Items));
+            JsonSerializer.Serialize(fromStrings.Groups).Should().Be(JsonSerializer.Serialize(fromNumbers.Groups));
+            fromNumbers.Items.Select(i => i.Type).Distinct().Should().BeEquivalentTo(Enum.GetValues<ChecklistQuestionType>());
+        });
+    }
+
+    [Test]
+    public void GetSchema_WhenCatalogIs30_ShouldResolveVersions20And30WithSameUids()
+    {
+        // Cenário: Catálogo 3.0 numérico que declara supersedes "2.0"; consulta pelas duas versões (R-1).
+        // Objetivo: Garantir que respostas antigas em "2.0" continuam resolvendo pelos mesmos UIDs.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var current = sut.GetSchema("3.0");
+        var previous = sut.GetSchema("2.0");
+        var resolved = sut.TryResolveItem("2.0", SafewordLegacyId, out var item);
+
+        Assert.Multiple(() =>
+        {
+            current.Should().NotBeNull();
+            previous.Should().NotBeNull();
+            previous!.SchemaVersion.Should().Be("2.0");
+            previous.Items.Select(i => i.QuestionUid).Should().Equal(current!.Items.Select(i => i.QuestionUid));
+            resolved.Should().BeTrue();
+            item!.QuestionUid.Should().Be(SafewordQuestionUid);
+            sut.ToUid("2.0", SafewordLegacyId).Should().Be(sut.ToUid("3.0", SafewordLegacyId));
+        });
+    }
+
+    [TestCase(99)]
+    [TestCase(-1)]
+    [TestCase("not_a_type")]
+    public void GetSchema_WhenQuestionTypeIsUnmapped_ShouldRejectWithoutEchoingContent(object invalidType)
+    {
+        // Cenário: Pergunta com `type` fora do mapa (número desconhecido, negativo ou string desconhecida).
+        // Objetivo: Falha de carga do catálogo, sem ecoar o valor informado.
+        var json = Mutate(root =>
+            root["groups"]![0]!["items"]![0]!["type"] = JsonValue.Create(invalidType));
+
+        var act = () => LoadWithEmbeddedKindProvider(json);
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*type is not a mapped question type*")
+            .Where(e => !e.Message.Contains("not_a_type", StringComparison.Ordinal) && !e.Message.Contains("99", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public void GetSchema_WhenScaleHasValueZero_ShouldKeepNotApplicableAsValidScale()
+    {
+        // Cenário: Catálogo 3.0 numérico cuja escala NotApplicable tem id e value 0.
+        // Objetivo: Garantir que o 0 é uma escala válida (nunca tratado como ausente) e que o conjunto tem as 6 escalas.
+        var schema = LoadSchema(ReadEmbeddedJson());
+
+        schema.ValidScales.Should().Contain(ChecklistScaleLevel.NotApplicable);
+        schema.ValidScales.Should().HaveCount(6);
+    }
+
+    [Test]
+    public void GetSchema_WhenScaleIdDiffersFromValue_ShouldReject()
+    {
+        // Cenário: Escala com id 1 e value 2 (modo híbrido exige id igual a value).
+        // Objetivo: Rejeitar o catálogo na carga.
+        var json = Mutate(root => root["scales"]![1]!["value"] = 2);
+
+        var act = () => LoadWithEmbeddedKindProvider(json);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*id and value must be the same scale level*");
+    }
+
+    [Test]
+    public void GetSchema_WhenOptionalEnumsAreUnmapped_ShouldIgnoreThemAndLogOnlyTheCount()
+    {
+        // Cenário: Escala, papel de participante e rolePairId fora do mapa, em um catálogo por provider embutido.
+        // Objetivo: Carregar ignorando os valores, usando origem Base por padrão, e registrar apenas a contagem (sem o conteúdo).
+        var logger = new Mock<IAppLogger>();
+        var loggedArgs = new List<object[]>();
+        logger
+            .Setup(l => l.LogWarning(It.IsAny<string>(), It.IsAny<object[]>()))
+            .Callback<string, object[]>((_, args) => loggedArgs.Add(args));
+        var json = Mutate(root =>
+        {
+            root["scales"]!.AsArray().Add(new JsonObject { ["id"] = 77, ["value"] = 77, ["order"] = 7 });
+            root["groups"]![0]!["participantRoles"]!.AsArray().Add(88);
+            root["groups"]![0]!["rolePairId"] = "secret-pair";
+            root["groups"]![0]!["origin"] = 55;
+        });
+
+        var sut = ChecklistCatalogTestFactory.Create(logger.Object, [new FakeProvider("embedded", json)], "embedded");
+        var schema = sut.GetSchema("3.0")!;
+
+        Assert.Multiple(() =>
+        {
+            schema.ValidScales.Should().HaveCount(6);
+            schema.Groups[0].RolePairId.Should().BeNull();
+            schema.Groups[0].Origin.Should().Be(ChecklistItemOrigin.Base);
+            schema.Groups[0].ParticipantRoles.Should().HaveCount(11);
+            loggedArgs.Should().ContainSingle();
+            loggedArgs[0].Should().Contain(4);
+            loggedArgs[0].OfType<string>().Should().NotContain(text => text.Contains("secret", StringComparison.Ordinal));
+        });
+    }
+
+    private static ChecklistSchemaDefinition LoadSchema(string json, string version = "3.0")
+    {
+        var provider = new FakeProvider("embedded", json);
+        return ChecklistCatalogTestFactory.Create(Mock.Of<IAppLogger>(), [provider], "embedded").GetSchema(version)!;
+    }
+
+    /// <summary>Converte o catálogo numérico em strings legadas (formato 2.0) com `schemaVersion` "2.0".</summary>
+    private static void ToLegacyStrings(JsonNode root)
+    {
+        static JsonNode Roles(JsonNode? roles) =>
+            new JsonArray(roles!.AsArray().Select(r => (JsonNode?)ChecklistEnumWire.ToLegacy((ChecklistParticipantRole)r!.GetValue<int>())).ToArray());
+
+        static void Node(JsonNode node)
+        {
+            node["origin"] = ChecklistEnumWire.ToLegacy((ChecklistItemOrigin)node["origin"]!.GetValue<int>());
+            if (node["rolePairId"] is { } pair)
+            {
+                node["rolePairId"] = ChecklistEnumWire.ToLegacy((ChecklistRolePair)pair.GetValue<int>());
+            }
+
+            if (node["participantRoles"] is { } roles)
+            {
+                node["participantRoles"] = Roles(roles);
+            }
+        }
+
+        root["schemaVersion"] = "2.0";
+        root["supersedes"] = new JsonArray("1.0.0", "1.1.0");
+        root["participantRoles"] = Roles(root["participantRoles"]);
+        foreach (var scale in root["scales"]!.AsArray())
+        {
+            var legacy = ChecklistEnumWire.ToLegacy((ChecklistScaleLevel)scale!["id"]!.GetValue<int>());
+            scale["id"] = legacy;
+            scale["value"] = legacy;
+        }
+
+        foreach (var group in root["groups"]!.AsArray())
+        {
+            Node(group!);
+            foreach (var item in group!["items"]!.AsArray())
+            {
+                Node(item!);
+                item!["type"] = ChecklistEnumWire.ToLegacy((ChecklistQuestionType)item["type"]!.GetValue<int>());
+            }
+        }
+    }
+
+    private static string ReadEmbeddedJson()
+    {
+        var raw = new EmbeddedChecklistCatalogProvider()
+            .LoadAsync(new ChecklistCatalogRequest("2.0"), CancellationToken.None)
+            .GetAwaiter().GetResult();
+        return raw.Content;
+    }
+
+    private static string Mutate(Action<JsonNode> mutation)
+    {
+        var root = JsonNode.Parse(ReadEmbeddedJson())!;
+        mutation(root);
+        return root.ToJsonString();
+    }
+
+    private static void LoadWithEmbeddedKindProvider(string json)
+    {
+        // Provider fake com Kind "embedded": não há fallback para si mesmo, então a rejeição aflora.
+        var provider = new FakeProvider("embedded", json);
+        ChecklistCatalogTestFactory.Create(Mock.Of<IAppLogger>(), [provider], "embedded").GetSchema("2.0");
+    }
+
+    private sealed class FakeProvider : IChecklistCatalogProvider
+    {
+        private readonly string? _content;
+        private readonly Exception? _exception;
+
+        public FakeProvider(string kind, string? content = null, Exception? exception = null)
+        {
+            Kind = kind;
+            _content = content;
+            _exception = exception;
+        }
+
+        public int LoadCount { get; private set; }
+
+        public string Kind { get; }
+
+        public bool Supports(ChecklistCatalogRequest request)
+        {
+            return string.Equals(request.Source, Kind, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public Task<RawChecklistCatalog> LoadAsync(ChecklistCatalogRequest request, CancellationToken cancellationToken)
+        {
+            LoadCount++;
+            return _exception is not null
+                ? Task.FromException<RawChecklistCatalog>(_exception)
+                : Task.FromResult(new RawChecklistCatalog(Kind, _content!));
+        }
+    }
+}

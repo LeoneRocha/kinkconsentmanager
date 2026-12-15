@@ -1,14 +1,19 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Models.Checklists;
 using KinkConsentManager.Core.Domain.Validators.Checklists;
 using KinkConsentManager.Core.Infrastructure.Data;
-using KinkConsentManager.Core.Infrastructure.Schemas;
 using KinkConsentManager.Core.Service.Localization;
+using KinkConsentManager.Core.Service.Services;
+using KinkConsentManager.Core.Tests.Domain.Models;
+using KinkConsentManager.Core.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
@@ -18,8 +23,12 @@ namespace KinkConsentManager.Core.Tests.Domain.Validators;
 [TestFixture]
 public sealed class ChecklistCompletionValidatorTests
 {
+    private const string CurrentVersion = "2.0";
+    private const string Sentinel = ChecklistAnswersDocument.OtherOptionSentinel;
+
     private ServiceProvider _provider = null!;
     private IChecklistSchemaCatalog _catalog = null!;
+    private IChecklistAnswerKeyResolver _resolver = null!;
     private IValidator<ChecklistCompletionValidationInput> _validator = null!;
 
     [SetUp]
@@ -37,30 +46,38 @@ public sealed class ChecklistCompletionValidatorTests
             "KinkConsentManager.Core.Infrastructure.Localization.Resources");
         services.AddScoped<IValidationMessageService, ValidationMessageService>();
         services.AddValidatorsFromAssemblyContaining<ChecklistCompletionValidator>();
-        services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
+        services.AddSingleton<IChecklistSchemaCatalog>(ChecklistCatalogTestFactory.Create());
         _provider = services.BuildServiceProvider();
         _catalog = _provider.GetRequiredService<IChecklistSchemaCatalog>();
+        _resolver = new ChecklistAnswerKeyResolver(_catalog);
         _validator = _provider.GetRequiredService<IValidator<ChecklistCompletionValidationInput>>();
     }
 
     [TearDown]
     public void TearDown() => _provider.Dispose();
 
-    [Test]
-    public async Task Validate_WhenAllItemsAnswered_ShouldBeValid()
+    [TestCase("1.0.0")]
+    [TestCase("2.0")]
+    public async Task Validate_WhenAllItemsAnswered_ShouldBeValid(string schemaVersion)
     {
-        var schema = _catalog.GetSchema("1.0.0")!;
+        // Cenário: Todas as perguntas respondidas (mapa v1) com opções reais do catálogo.
+        // Objetivo: Garantir que o documento completo seja válido em ambas as versões aceitas.
+        var schema = _catalog.GetSchema(schemaVersion)!;
         var answers = BuildCompleteAnswers(schema);
+
         var result = await _validator.ValidateAsync(CreateInput(schema, answers));
+
         result.IsValid.Should().BeTrue();
     }
 
     [Test]
-    public async Task Validate_WhenOneScaleMatrixMissing_ShouldFailWithItemId()
+    public async Task Validate_WhenOneScaleMatrixMissing_ShouldFailWithLegacyItemId()
     {
-        var schema = _catalog.GetSchema("1.0.0")!;
+        // Cenário: Uma pergunta scale_matrix removida do documento.
+        // Objetivo: Garantir falha identificada pelo ID legado da pergunta.
+        var schema = _catalog.GetSchema(CurrentVersion)!;
         var answers = BuildCompleteAnswers(schema);
-        var missing = schema.Items.First(i => i.Type == "scale_matrix").Id;
+        var missing = schema.Items.First(i => i.Type == ChecklistQuestionType.ScaleMatrix).Id;
         answers.Remove(missing);
 
         var result = await _validator.ValidateAsync(CreateInput(schema, answers));
@@ -69,71 +86,208 @@ public sealed class ChecklistCompletionValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == missing);
     }
 
-    [Test]
-    public async Task Validate_WhenSingleChoiceOtherWithoutText_ShouldFail()
+    [TestCase("other")]
+    [TestCase(Sentinel)]
+    public async Task Validate_WhenSingleChoiceOtherWithoutText_ShouldFail(string otherValue)
     {
-        var schema = _catalog.GetSchema("1.0.0")!;
+        // Cenário: single_choice com "outro" (legado ou sentinela) sem otherText e sem outra opção.
+        // Objetivo: Garantir que conte como não respondida (CD-34).
+        var schema = _catalog.GetSchema(CurrentVersion)!;
         var answers = BuildCompleteAnswers(schema);
-        var single = schema.Items.First(i => i.Type == "single_choice").Id;
-        answers[single] = new Dictionary<string, object?>
-        {
-            ["selectedOption"] = "other"
-        };
+        var single = schema.Items.First(i => i.Type == ChecklistQuestionType.SingleChoice);
+        answers[single.Id] = new JsonObject { ["selectedOption"] = otherValue };
 
         var result = await _validator.ValidateAsync(CreateInput(schema, answers));
+
         result.IsValid.Should().BeFalse();
-        result.Errors.Should().Contain(e => e.PropertyName == single);
+        result.Errors.Should().ContainSingle(e => e.PropertyName == single.Id);
+    }
+
+    [TestCase("other")]
+    [TestCase(Sentinel)]
+    public async Task Validate_WhenSingleChoiceOtherWithText_ShouldPassItem(string otherValue)
+    {
+        // Cenário: single_choice com "outro" acompanhado de otherText.
+        // Objetivo: Garantir que conte como respondida.
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var answers = BuildCompleteAnswers(schema);
+        var single = schema.Items.First(i => i.Type == ChecklistQuestionType.SingleChoice);
+        answers[single.Id] = new JsonObject { ["selectedOption"] = otherValue, ["otherText"] = "custom safeword" };
+
+        var result = await _validator.ValidateAsync(CreateInput(schema, answers));
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [TestCase("other")]
+    [TestCase(Sentinel)]
+    public async Task Validate_WhenMultipleChoiceOnlyOtherWithoutText_ShouldFail(string otherValue)
+    {
+        // Cenário: multiple_choice apenas com "outro" (legado ou sentinela), sem texto.
+        // Objetivo: Garantir que conte como não respondida (CD-34).
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var answers = BuildCompleteAnswers(schema);
+        var multi = schema.Items.First(i => i.Type == ChecklistQuestionType.MultipleChoice);
+        answers[multi.Id] = new JsonObject { ["selectedOptions"] = new JsonArray(otherValue) };
+
+        var result = await _validator.ValidateAsync(CreateInput(schema, answers));
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().ContainSingle(e => e.PropertyName == multi.Id);
     }
 
     [Test]
-    public async Task Validate_WhenSingleChoiceOtherWithText_ShouldPassItem()
+    public async Task Validate_WhenMultipleChoiceOtherWithRegularOption_ShouldPassItem()
     {
-        var schema = _catalog.GetSchema("1.0.0")!;
+        // Cenário: multiple_choice com "outro" e uma opção regular, sem texto.
+        // Objetivo: Garantir que conte como respondida.
+        var schema = _catalog.GetSchema(CurrentVersion)!;
         var answers = BuildCompleteAnswers(schema);
-        var single = schema.Items.First(i => i.Type == "single_choice").Id;
-        answers[single] = new Dictionary<string, object?>
+        var multi = schema.Items.First(i => i.Type == ChecklistQuestionType.MultipleChoice);
+        answers[multi.Id] = new JsonObject
         {
-            ["selectedOption"] = "other",
-            ["otherText"] = "custom safeword"
+            ["selectedOptions"] = new JsonArray(Sentinel, multi.Options[0].LegacyId)
         };
 
         var result = await _validator.ValidateAsync(CreateInput(schema, answers));
+
         result.IsValid.Should().BeTrue();
     }
 
     [Test]
-    public async Task Validate_WhenMultipleChoiceOnlyOtherWithoutText_ShouldFail()
+    public async Task Validate_WhenMultipleChoiceOtherWithText_ShouldPassItem()
     {
-        var schema = _catalog.GetSchema("1.0.0")!;
+        // Cenário: multiple_choice apenas com "outro" e otherText preenchido.
+        // Objetivo: Garantir que conte como respondida.
+        var schema = _catalog.GetSchema(CurrentVersion)!;
         var answers = BuildCompleteAnswers(schema);
-        var multi = schema.Items.First(i => i.Type == "multiple_choice").Id;
-        answers[multi] = new Dictionary<string, object?>
+        var multi = schema.Items.First(i => i.Type == ChecklistQuestionType.MultipleChoice);
+        answers[multi.Id] = new JsonObject
         {
-            ["selectedOptions"] = new[] { "other" }
+            ["selectedOptions"] = new JsonArray(Sentinel),
+            ["otherText"] = "something else"
         };
 
         var result = await _validator.ValidateAsync(CreateInput(schema, answers));
-        result.IsValid.Should().BeFalse();
+
+        result.IsValid.Should().BeTrue();
     }
 
     [Test]
     public async Task Validate_WhenRestrictedTextIsWhitespace_ShouldFail()
     {
-        var schema = _catalog.GetSchema("1.0.0")!;
+        // Cenário: restricted_text com customText apenas com espaços.
+        // Objetivo: Garantir que não conte como respondida.
+        var schema = _catalog.GetSchema(CurrentVersion)!;
         var answers = BuildCompleteAnswers(schema);
-        var textItem = schema.Items.First(i => i.Type == "restricted_text").Id;
-        answers[textItem] = new Dictionary<string, object?> { ["customText"] = "   " };
+        var textItem = schema.Items.First(i => i.Type == ChecklistQuestionType.RestrictedText).Id;
+        answers[textItem] = new JsonObject { ["customText"] = "   " };
 
         var result = await _validator.ValidateAsync(CreateInput(schema, answers));
+
         result.IsValid.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Validate_WhenScaleMatrixHasOnlySecondaryScale_ShouldPassItem()
+    {
+        // Cenário: scale_matrix com apenas secondaryScale válida.
+        // Objetivo: Manter o comportamento atual: conta como respondida.
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var answers = BuildCompleteAnswers(schema);
+        var scale = schema.Items.First(i => i.Type == ChecklistQuestionType.ScaleMatrix).Id;
+        answers[scale] = new JsonObject { ["secondaryScale"] = "curious" };
+
+        var result = await _validator.ValidateAsync(CreateInput(schema, answers));
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Validate_WhenAnswerIsPrefilled_ShouldCountAsUnanswered()
+    {
+        // Cenário: pergunta elegível ao perfil respondida com reviewStatus = prefilled.
+        // Objetivo: Garantir que o pré-preenchimento não conte como respondida (CD-32).
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var eligible = schema.Items.First(i => i.ProfileEligible);
+
+        var result = await _validator.ValidateAsync(CreateV2Input(schema, eligible, "prefilled"));
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().ContainSingle(e => e.PropertyName == eligible.Id);
+    }
+
+    [Test]
+    public async Task Validate_WhenV3ReviewStatusIsZero_ShouldCountAsUnanswered()
+    {
+        // Cenário: pergunta elegível ao perfil gravada em v3 com reviewStatus numérico 0 (Prefilled).
+        // Objetivo: Garantir que o valor 0 não seja tratado como ausente e que não conte como respondida.
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var eligible = schema.Items.First(i => i.ProfileEligible);
+        var complete = ChecklistAnswersDocument.Parse(
+            BuildCompleteAnswers(schema).ToJsonString(), schema.SchemaVersion, _catalog, _resolver);
+        var root = JsonNode.Parse(complete.ToJson())!.AsObject();
+        root["answers"]![eligible.QuestionUid]!.AsObject()["reviewStatus"] = 0;
+        var document = ChecklistAnswersDocument.Parse(root.ToJsonString(), schema.SchemaVersion, _catalog, _resolver);
+
+        var result = await _validator.ValidateAsync(new ChecklistCompletionValidationInput(schema.SchemaVersion, schema, document));
+
+        document.SourceFormat.Should().Be(ChecklistAnswersFormat.Numeric);
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().ContainSingle(e => e.PropertyName == eligible.Id);
+    }
+
+    [TestCase("reviewed")]
+    [TestCase(null)]
+    public async Task Validate_WhenAnswerIsReviewedOrHasNoStatus_ShouldCountAsAnswered(string? reviewStatus)
+    {
+        // Cenário: pergunta elegível ao perfil com reviewStatus = reviewed ou ausente.
+        // Objetivo: Garantir que ambos contem como respondida.
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var eligible = schema.Items.First(i => i.ProfileEligible);
+
+        var result = await _validator.ValidateAsync(CreateV2Input(schema, eligible, reviewStatus));
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Validate_WhenV1AndV2AreEquivalent_ShouldProduceSameMissingItems()
+    {
+        // Cenário: Corpus legado v1 e sua conversão para v2 (ToJson).
+        // Objetivo: Garantir os mesmos itens pendentes nos dois formatos.
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var v1Json = ChecklistAnswersDocumentTests.LoadCorpus();
+        var v1Document = ChecklistAnswersDocument.Parse(v1Json, CurrentVersion, _catalog, _resolver);
+        var v2Document = ChecklistAnswersDocument.Parse(v1Document.ToStringsView(), CurrentVersion, _catalog, _resolver);
+
+        var v1Result = await _validator.ValidateAsync(new ChecklistCompletionValidationInput(CurrentVersion, schema, v1Document));
+        var v2Result = await _validator.ValidateAsync(new ChecklistCompletionValidationInput(CurrentVersion, schema, v2Document));
+
+        v2Document.SourceFormat.Should().Be(ChecklistAnswersFormat.Current);
+        v1Result.Errors.Select(e => e.PropertyName).Should().Equal(v2Result.Errors.Select(e => e.PropertyName));
+    }
+
+    [Test]
+    public async Task Validate_WhenAnswersDocumentIsNull_ShouldFailWithNotObjectCode()
+    {
+        // Cenário: Documento nulo (JSON inválido ou não objeto).
+        // Objetivo: Garantir a falha AnswersNotObject.
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+
+        var result = await _validator.ValidateAsync(new ChecklistCompletionValidationInput(CurrentVersion, schema, null));
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.ErrorCode.EndsWith("AnswersNotObject", StringComparison.Ordinal));
     }
 
     [Test]
     public async Task Validate_WhenSchemaUnsupported_ShouldUseLocalizedKey()
     {
+        // Cenário: Schema nulo (versão não suportada) com cultura pt-BR.
+        // Objetivo: Garantir mensagem localizada de schema não suportado.
         CultureInfo.CurrentUICulture = new CultureInfo("pt-BR");
-        var answersRoot = JsonDocument.Parse("{}").RootElement.Clone();
-        var input = new ChecklistCompletionValidationInput("9.9.9", null, answersRoot);
+        var input = new ChecklistCompletionValidationInput("9.9.9", null, null);
 
         var result = await _validator.ValidateAsync(input);
 
@@ -144,30 +298,42 @@ public sealed class ChecklistCompletionValidatorTests
         _ = ValidationMessageKeys.ChecklistUnsupportedSchema;
     }
 
-    private static ChecklistCompletionValidationInput CreateInput(
-        ChecklistSchemaDefinition schema,
-        Dictionary<string, object?> answers)
+    private ChecklistCompletionValidationInput CreateInput(ChecklistSchemaDefinition schema, JsonObject answers)
     {
-        var json = JsonSerializer.Serialize(answers);
-        using var doc = JsonDocument.Parse(json);
-        return new ChecklistCompletionValidationInput(schema.SchemaVersion, schema, doc.RootElement.Clone());
+        var document = ChecklistAnswersDocument.Parse(answers.ToJsonString(), schema.SchemaVersion, _catalog, _resolver);
+        return new ChecklistCompletionValidationInput(schema.SchemaVersion, schema, document);
     }
 
-    private static Dictionary<string, object?> BuildCompleteAnswers(ChecklistSchemaDefinition schema)
+    private ChecklistCompletionValidationInput CreateV2Input(
+        ChecklistSchemaDefinition schema,
+        ChecklistSchemaItemDefinition item,
+        string? reviewStatus)
     {
-        var answers = new Dictionary<string, object?>(StringComparer.Ordinal);
+        var complete = ChecklistAnswersDocument.Parse(
+            BuildCompleteAnswers(schema).ToJsonString(), schema.SchemaVersion, _catalog, _resolver);
+        var root = JsonNode.Parse(complete.ToJson())!.AsObject();
+        var entry = root["answers"]![item.QuestionUid]!.AsObject();
+        if (reviewStatus is not null)
+        {
+            entry["reviewStatus"] = reviewStatus;
+        }
+
+        var document = ChecklistAnswersDocument.Parse(root.ToJsonString(), schema.SchemaVersion, _catalog, _resolver);
+        return new ChecklistCompletionValidationInput(schema.SchemaVersion, schema, document);
+    }
+
+    private static JsonObject BuildCompleteAnswers(ChecklistSchemaDefinition schema)
+    {
+        var answers = new JsonObject();
         foreach (var item in schema.Items)
         {
             answers[item.Id] = item.Type switch
             {
-                "scale_matrix" => new Dictionary<string, object?> { ["primaryScale"] = "enjoy" },
-                "single_choice" => new Dictionary<string, object?> { ["selectedOption"] = "opt_sw_traffic_light" },
-                "multiple_choice" => new Dictionary<string, object?>
-                {
-                    ["selectedOptions"] = new[] { "opt_aftercare_cuddles" }
-                },
-                "restricted_text" => new Dictionary<string, object?> { ["customText"] = "ok" },
-                _ => new Dictionary<string, object?>()
+                ChecklistQuestionType.ScaleMatrix => new JsonObject { ["primaryScale"] = "enjoy" },
+                ChecklistQuestionType.SingleChoice => new JsonObject { ["selectedOption"] = item.Options[0].LegacyId },
+                ChecklistQuestionType.MultipleChoice => new JsonObject { ["selectedOptions"] = new JsonArray(item.Options[0].LegacyId) },
+                ChecklistQuestionType.RestrictedText => new JsonObject { ["customText"] = "ok" },
+                _ => new JsonObject()
             };
         }
 

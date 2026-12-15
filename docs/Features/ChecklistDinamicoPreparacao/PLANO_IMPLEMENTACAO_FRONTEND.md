@@ -40,7 +40,7 @@ load(request: ChecklistCatalogRequest): Observable<ChecklistSchema>
 
 ```ts
 interface ChecklistCatalogRequest {
-  version: string;                                  // '1.1.0'
+  version: string;                                  // '2.0'
   source: 'static' | 'api' | 'blob' | 'cdn';        // padrão vindo da configuração do app
   reference?: string;                               // caminho, endpoint ou URL (SAS) conforme a origem
 }
@@ -48,7 +48,7 @@ interface ChecklistCatalogRequest {
 
 Responsabilidades do **orquestrador** (iguais para qualquer origem):
 1. escolher o adapter pelo `source` entre os registrados em `CHECKLIST_CATALOG_ADAPTERS` (multi-provider);
-2. **normalizar e validar** o JSON recebido (`schemaVersion` aceita `1.0.0` e `1.1.0`, padrão e unicidade dos UIDs, `groupUid` do item existente, `languageStringKey` presente);
+2. **normalizar e validar** o JSON recebido (`schemaVersion` aceita `1.0.0`, `1.1.0` e `2.0`, padrão e unicidade dos UIDs, `groupUid` do item existente, `languageStringKey` presente);
 3. **ordenar** grupos, itens e opções por `order` (com *fallback* à posição em catálogo antigo sem `order`);
 4. cache em memória por `version+source` com `shareReplay`, evicção existente do repositório atual e **fallback** para `static` se uma origem remota falhar;
 5. devolver o schema **imutável** (`Object.freeze`) ao estado.
@@ -123,7 +123,7 @@ Nos componentes de checklist (`dynamic-question-item`, stepper, classic, full, q
 
 | Mudança | Motivo |
 |---|---|
-| Obtém o schema do `ChecklistCatalogService`; remove `DEFAULT_SCHEMA_VERSION` fixo; `restoreFromEncryptedAutosave` e `hydrateFromPersistence` aceitam `1.0.0` (convertido) e `1.1.0` | G-12, D-18 |
+| Obtém o schema do `ChecklistCatalogService`; remove `DEFAULT_SCHEMA_VERSION` fixo; `restoreFromEncryptedAutosave` e `hydrateFromPersistence` aceitam `1.0.0` e `1.1.0` (convertidos) e `2.0` | G-12, D-18 |
 | `normalizeResponse` preserva `questionUid`, `legacyId`, `selectedOptionUid(s)`, `origin`, `reviewStatus` | G-12 |
 | `answers` chaveado por `questionUid`; `importDraft`/`exportDraftSnapshot` gravam e leem o par (D-20); drafts antigos convertidos pelo resolver | D-10, D-20 |
 | `isItemAnswered`: `prefilled` **não** conta; novo `isItemFilled` (tem valor, inclusive pré-preenchida) para o portão do "Próximo" | D-08 |
@@ -189,6 +189,32 @@ Diretiva `appReviewOnVisible` (`shared/directives/review-on-visible.directive.ts
 | API | Enviar `X-KCM-Answers-Format: 2` em `checklist-cloud-api.service.ts` e `shared-checklist-api.service.ts`; montar `{ formatVersion: 2, answers }` em `checklist-cloud-autosave.service.ts` |
 | Respostas recebidas | `parseAnswersJson` aceita v1 (chave legada) e v2 (chave UID) e resolve por UID ou ID legado |
 | Rascunho JSON (`ChecklistDraft`) | Exporta `questionUid` + `legacyId` e `optionUid` + ID legado, `formatVersion: 2`; importa antigo e novo (D-20) |
+
+### 8.1 Forma do rascunho JSON (CD-47, entregue)
+
+O mapa `answers` continua chaveado pelo **ID legado**, para que versões anteriores do app leiam o arquivo. Os campos de resposta só aparecem quando existem; chave que o catálogo não resolve é exportada só com os dados legados (UID nunca é inventado).
+
+```json
+{
+  "formatVersion": 2,
+  "schemaVersion": "2.0",
+  "exportedAt": "2026-12-13T10:00:00.000Z",
+  "language": "pt-BR",
+  "answers": {
+    "item_aftercare_preferences": {
+      "questionUid": "question_...",
+      "legacyId": "item_aftercare_preferences",
+      "selectedOptions": ["opt_ac_cuddling", "__other__"],
+      "selectedOptionUids": ["option_...", null],
+      "otherText": "..."
+    }
+  }
+}
+```
+
+- `selectedOptionUids` fica alinhado por índice a `selectedOptions`; `null` marca opção sem UID (por exemplo, `__other__`).
+- **Importação:** aceita o formato antigo (sem `formatVersion`, `schemaVersion` `1.x`) e o novo (`formatVersion: 2`, `2.x`). A regra de major virou lista de suportados (`1` e `2`); `formatVersion` desconhecido também é rejeitado. `draft-import.processor.ts` (worker) só sanitiza e preserva os campos de UID; a resolução (`AnswerKeyResolver.normalizePair`, o UID prevalece) acontece no `ChecklistStateService.importDraft`, na thread principal, e grava o estado interno chaveado pelo ID legado.
+- **Exportação:** `JsonDraftService.exportDraft` completa os UIDs pelo `AnswerKeyResolver`. `exportDraftSnapshot` (autosaves) segue chaveado pelo ID legado.
 | Autosave local cifrado | Lê v1 e regrava v2 |
 | Idiomas | `languageStringKey` = chave de tradução; UID nunca na tela |
 | Deploy separado SPA/API | BE com compatibilidade → FE novo → (depois) v2 padrão |

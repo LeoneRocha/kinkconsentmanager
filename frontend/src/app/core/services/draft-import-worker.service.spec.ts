@@ -1,3 +1,4 @@
+import { ChecklistScaleLevel } from '../models/enums';
 import { TestBed } from '@angular/core/testing';
 import { DRAFT_IMPORT_WORKER_FACTORY, DraftImportWorkerMessage } from '../workers';
 import { DraftImportWorkerService } from './draft-import-worker.service';
@@ -36,7 +37,7 @@ describe('DraftImportWorkerService', () => {
                 schemaVersion: '1.0.0',
                 exportedAt: '2026-11-24T21:00:00.000Z',
                 language: 'pt-BR',
-                answers: { item_rope: { primaryScale: 'favorite' } },
+                answers: { item_rope: { primaryScale: ChecklistScaleLevel.Favorite } },
               },
             },
           },

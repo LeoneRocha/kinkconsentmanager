@@ -6,6 +6,45 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Enumeradores numéricos no checklist — catálogo `3.0`, respostas e rascunho v3 (`2026-12-14`)
+
+- **Catálogo `3.0`:** `type`, `origin`, `rolePairId`, `participantRoles` e `id`/`value` das escalas viram números, com enumeradores de base 0 congelados. A leitura aceita `1.0.0`, `1.1.0`, `2.0` e `3.0`.
+- **Respostas v3:** `formatVersion` 3 grava escalas, `origin` e `reviewStatus` como números. O cabeçalho `X-KCM-Answers-Format: 3` pede v3; `2` continua pedindo v2; o link público aceita `2` e rebaixa `3`. A leitura aceita v1, v2 e v3.
+- **Rascunho JSON v3:** a exportação grava `formatVersion` 3 com escalas numéricas; a importação aceita 1, 2 e 3.
+- **Zero válido:** parsers e helpers comparam com `null` e `undefined` explícitos, nunca por falsy.
+- **Ferramentas:** `npm.cmd run catalog:uids` gera UIDs só onde faltam e propaga o catálogo; `npm.cmd run catalog:uids -- --check` valida sem gravar e sai com código 1 em divergência.
+
+## Checklist dinâmico — Ondas CD-W2 a CD-W5: formato v2, pré-preenchimento e endurecimento (`2026-12-14`)
+
+- **Onda CD-W2 (leitura v1 e v2):** `ChecklistAnswersDocument` lê os dois formatos. O v2 é chaveado por `questionUid` com `legacyId`, `origin` e `reviewStatus`. A completude usa o documento e `prefilled` não conta como respondida. `OtherOptionValue` aceita `other` e `__other__`. No frontend, `ItemResponseValue` carrega UIDs e `ChecklistAnswersPayloadService` faz o parse v1 e v2 em um único lugar.
+- **Onda CD-W3 (gravação v2 e compatibilidade):** o `PUT` grava sempre v2. O cabeçalho `X-KCM-Answers-Format: 2` ativa a resposta v2; sem ele, a resposta sai em v1 via `ToLegacyView`. A conversão ao abrir fica atrás de `ChecklistFormat:PersistOnRead` (padrão desligado). O link público não expõe `origin` nem `reviewStatus`. O rascunho JSON exporta `formatVersion: 2`.
+- **Onda CD-W4 (perfil, pré-preenchimento e revisão):** `ChecklistDefaults` fica no `MetadataProtected` do perfil, chaveado por `questionUid`, só nas 6 perguntas elegíveis. O início de checklist com o cabeçalho v2 pré-preenche como cópia (`origin` `base`, `reviewStatus` `prefilled`). O painel "Respostas padrão do checklist" fica só em memória, sem cache `localStorage`. Visitante e modo local não recebem pré-preenchimento. O badge "Pré-preenchida do perfil" aparece na pergunta, "Próximo" marca as revisadas e o progresso conta só respondidas ou revisadas.
+- **Onda CD-W5 (endurecimento):** `ChecklistAnswersFormatBackfillJob` converte em lote, com `ChecklistAnswersBackfill` desligado e em `DryRun` por padrão. O job não altera `Version` nem `UpdatedAt`, e os logs trazem só contagens. `StartNewUserKinkChecklistRequestValidator` valida versão (`IsSupportedVersion`) e idioma, o que fecha a PEND-08. O redator de dados sensíveis passa a cobrir `Answers`, `AnswersJson`, `ChecklistDefaults`, `OtherText`, `CustomText` e `QuestionUid`.
+- **Pendências:** medição de requisições sem cabeçalho (CD-62) e remoção de `ToLegacyView`/`AcceptLegacyWrites` (CD-63) estão bloqueadas; o ensaio de rollback (CD-45) e o roteiro final de `CHECK.txt` (CD-65) seguem em andamento.
+
+---
+
+## Checklist dinâmico — versão de schema `2.0` e rascunho JSON no formato 2 (`2026-12-13`)
+
+- **Versão `2.0`:** o catálogo passa a `schemaVersion: "2.0"` (formato `major.minor`) com `supersedes: ["1.0.0", "1.1.0"]`; UIDs e golden inalterados. Backend e frontend aceitam `^\d+\.\d+(\.\d+)?$`, gravam `"2.0"` e continuam lendo `1.0.0` e `1.1.0` (rascunho local, autosave cifrado, checklist salva e importação JSON).
+- **CD-47 (antecipado a pedido do usuário):** o backup/rascunho JSON é exportado com `formatVersion: 2`, `questionUid` + `legacyId` e `selectedOptionUid(s)`, mantendo o mapa chaveado pelo ID legado. A importação aceita o formato antigo (sem `formatVersion`, `1.x`) e o novo (`2.x`); o UID prevalece em divergências. `schemaVersion` com major fora de `1.x`/`2.x` é rejeitado.
+
+---
+
+## Checklist dinâmico — Onda CD-W1: catálogo, UIDs e orquestradores (`2026-12-13`)
+
+- **Catálogo `1.1.0` com UIDs estáveis:** UIDs `group_<guid>`, `question_<guid>` e `option_<guid>` (GUID v4 aleatório) gerados uma única vez e congelados, com `languageStringKey` igual ao ID legado, `order` da pergunta, `origin`, `profileEligible` (as 6 perguntas elegíveis ao perfil) e `supersedes: ["1.0.0"]` (renomeado para `2.0` depois; ver entrada acima). Backend e frontend usam cópias idênticas, verificadas por paridade ampliada. Script de manutenção `npm run catalog:uids` (com `--check`) e teste *golden* em [`checklist-uid-golden.json`](../frontend/src/app/core/models/__tests__/checklist-uid-golden.json).
+- **Backend:** orquestrador [`ChecklistSchemaCatalog`](../backend/Core/KinkConsentManager.Core/Infrastructure/Schemas/ChecklistSchemaCatalog.cs) com [`ChecklistCatalogParser`](../backend/Core/KinkConsentManager.Core/Infrastructure/Schemas/ChecklistCatalogParser.cs), interface do provider em `Domain/Interfaces/Services` e resolver de chaves [`ChecklistAnswerKeyResolver`](../backend/Core/KinkConsentManager.Core/Service/Services/ChecklistAnswerKeyResolver.cs) (UID e ID legado). `EmbeddedChecklistSchemaCatalog` foi removido; a DI e o `DependencyInjectionGraphTests` acompanham a mudança.
+- **Frontend:** [`ChecklistCatalogService`](../frontend/src/app/core/services/checklist-catalog.service.ts) orquestra adapters (`ChecklistCatalogAdapter` com `StaticJsonCatalogAdapter`), com normalização, validação, ordenação, cache e *fallback*. [`AnswerKeyResolver`](../frontend/src/app/core/services/answer-key-resolver.service.ts) resolve chaves por UID e ID legado. `ISchemaRepository` permanece como fachada de compatibilidade.
+- **Consumidores migrados:** stepper, trilho, classic, full, quick-fill, exportações e página compartilhada passam a usar o orquestrador; as ordenações isoladas foram removidas.
+- **Estado persistido:** `activeGroupUid` é gravado no estado do checklist, com o índice mantido apenas como *fallback*.
+- **Versões na API e `activeGroupUid` transitório:** o upsert aceita só versões do catálogo (`2.0`, `1.0.0`, `1.1.0`; `1.0` e `1.1` normalizadas) e retorna 400 (`SchemaVersionUnsupported`) para as demais; o `activeGroupUid` passa a ser regravado imediatamente no `initializeSchema`.
+- **Textos de perguntas:** [`QuestionTextService`](../frontend/src/app/core/services/question-text.service.ts) com provider [`I18nQuestionTextProvider`](../frontend/src/app/core/services/question-text-providers/i18n-question-text.provider.ts) (evolui `QuestionTranslationsService`), usando `languageStringKey`. Teste guard proíbe `TranslateService` direto para perguntas, opções e grupos.
+- **Pendência:** o aviso de fallback de texto só em desenvolvimento ainda não foi implementado.
+- Validação E2E em Docker (importação sem login, rascunho legado, fluxo logado, exportação formato 2 e ida e volta) aprovada; pendências registradas no checklist de progresso.
+
+---
+
 ## Menu de acessibilidade com nome explícito (`2026-12-13`)
 
 - O menu do cabeçalho deixa a abreviação `a11y` e passa a se chamar [`HeaderAccessibilityMenuComponent`](../frontend/src/app/layouts/app-header/components/header-accessibility-menu/header-accessibility-menu.component.ts) (`app-header-accessibility-menu`). Classes, ids e o atributo de leitura ao passar o mouse usam `accessibility`. As chaves de tradução do painel, legendas e leitura em voz alta também passam de `a11y*` para `accessibility*` em `pt-BR`, `en-US` e `es-ES`. O texto visível continua o mesmo: **Acessibilidade e leitura audiovisual**.

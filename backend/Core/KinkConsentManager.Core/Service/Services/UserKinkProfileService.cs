@@ -120,9 +120,9 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
                     422);
             }
 
-            var metadata = BuildMetadata(request);
-            var displayName = request.DisplayName.Trim();
             var existing = await _profileRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
+            var metadata = BuildMetadata(request, ResolveChecklistDefaults(request, existing));
+            var displayName = request.DisplayName.Trim();
 
             if (existing is null)
             {
@@ -169,14 +169,73 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         }
     }
 
+    /// <summary>
+    /// Indica se alguma lista do perfil excede o máximo de itens personalizados.
+    /// </summary>
     private static bool ExceedsCustomItemLimit(UpsertUserKinkProfileRequestDto request, int maxCustom) =>
         request.RelationshipTypes.Count(i => i.Kind == ProfileRelationshipTypeKind.Custom) > maxCustom
         || request.Locations.Count(i => i.Kind == ProfileLocationKind.Custom) > maxCustom
         || request.InterestCategories.Count(i => i.Kind == ProfileInterestCategoryKind.Custom) > maxCustom;
 
-    private static UserKinkProfileMetadata BuildMetadata(UpsertUserKinkProfileRequestDto request) =>
+    /// <summary>
+    /// Semântica do PUT: <c>null</c> preserva os defaults atuais; <c>{}</c> limpa; objeto preenchido substitui.
+    /// </summary>
+    private Dictionary<string, ProfileChecklistDefault> ResolveChecklistDefaults(
+        UpsertUserKinkProfileRequestDto request,
+        UserKinkProfile? existing)
+    {
+        if (request.ChecklistDefaults is not null)
+        {
+            return NormalizeChecklistDefaults(request.ChecklistDefaults);
+        }
+
+        if (existing is null || string.IsNullOrEmpty(existing.MetadataProtected))
+        {
+            return new Dictionary<string, ProfileChecklistDefault>(StringComparer.Ordinal);
+        }
+
+        return _profileProtector.UnprotectMetadata(existing.MetadataProtected, existing.UserKinkId).ChecklistDefaults
+            ?? new Dictionary<string, ProfileChecklistDefault>(StringComparer.Ordinal);
+    }
+
+    /// <summary>
+    /// Normaliza os padrões de checklist: fixa o UID da pergunta pela chave e transforma textos em branco em <c>null</c>.
+    /// </summary>
+    private static Dictionary<string, ProfileChecklistDefault> NormalizeChecklistDefaults(
+        IReadOnlyDictionary<string, ProfileChecklistDefault> source)
+    {
+        var result = new Dictionary<string, ProfileChecklistDefault>(source.Count, StringComparer.Ordinal);
+        foreach (var (key, value) in source)
+        {
+            result[key] = new ProfileChecklistDefault
+            {
+                QuestionUid = key,
+                LegacyId = NullIfBlank(value.LegacyId),
+                SelectedOptionUid = NullIfBlank(value.SelectedOptionUid),
+                SelectedOptionUids = value.SelectedOptionUids?.ToList(),
+                OtherText = NullIfBlank(value.OtherText),
+                CustomText = NullIfBlank(value.CustomText)
+            };
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Apara o texto e devolve <c>null</c> quando vazio ou em branco.
+    /// </summary>
+    private static string? NullIfBlank(string? text) =>
+        string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    /// <summary>
+    /// Monta os metadados do perfil a partir do pedido, removendo duplicatas e limpando anos e textos que não se aplicam ao tipo escolhido.
+    /// </summary>
+    private static UserKinkProfileMetadata BuildMetadata(
+        UpsertUserKinkProfileRequestDto request,
+        Dictionary<string, ProfileChecklistDefault> checklistDefaults) =>
         new()
         {
+            ChecklistDefaults = checklistDefaults,
             Roles = request.Roles
                 .Where(r => !string.IsNullOrWhiteSpace(r))
                 .Select(r => r.Trim())
@@ -197,6 +256,9 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
             IncludeProfileInShareByDefault = request.IncludeProfileInShareByDefault
         };
 
+    /// <summary>
+    /// Normaliza os tipos de relacionamento: só mantém o texto livre nos itens personalizados.
+    /// </summary>
     private static List<ProfileRelationshipType> NormalizeRelationshipTypes(
         IReadOnlyList<ProfileRelationshipType> items) =>
         items.Select(i => new ProfileRelationshipType
@@ -207,6 +269,9 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
                 : null
         }).ToList();
 
+    /// <summary>
+    /// Normaliza os locais: só mantém o texto livre nos itens personalizados.
+    /// </summary>
     private static List<ProfileLocation> NormalizeLocations(IReadOnlyList<ProfileLocation> items) =>
         items.Select(i => new ProfileLocation
         {
@@ -216,6 +281,9 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
                 : null
         }).ToList();
 
+    /// <summary>
+    /// Normaliza as categorias de interesse: só mantém o texto livre nos itens personalizados.
+    /// </summary>
     private static List<ProfileInterestCategory> NormalizeInterestCategories(
         IReadOnlyList<ProfileInterestCategory> items) =>
         items.Select(i => new ProfileInterestCategory
@@ -226,6 +294,9 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
                 : null
         }).ToList();
 
+    /// <summary>
+    /// Protege os metadados e o nome de exibição e grava o resultado na entidade, mantendo uma cópia truncada do nome para busca e exibição.
+    /// </summary>
     private void ApplyProtectedProfile(
         UserKinkProfile entity,
         Guid userPayloadId,
@@ -233,7 +304,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         string displayName)
     {
         entity.MetadataProtected = _profileProtector.ProtectMetadata(metadata, entity.UserKinkId, out var kekVersion);
-        entity.PayloadFormat = 1;
+        entity.PayloadFormat = PayloadContext.EnvelopePayloadFormat;
         entity.KekVersion = kekVersion;
 
         var trimmedDisplayName = (displayName ?? string.Empty).Trim();
@@ -250,6 +321,9 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         }
     }
 
+    /// <summary>
+    /// Decifra os dados do perfil e monta o <see cref="UserKinkProfileDto"/>.
+    /// </summary>
     private UserKinkProfileDto MapToDto(UserKinkProfile profile, UserKink user)
     {
         var metadata = _profileProtector.UnprotectMetadata(profile.MetadataProtected, profile.UserKinkId);
@@ -275,9 +349,14 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
             user.PlanTier,
             profile.CreatedAt,
             profile.UpdatedAt,
-            metadata.IncludeProfileInShareByDefault);
+            metadata.IncludeProfileInShareByDefault,
+            metadata.ChecklistDefaults ?? new Dictionary<string, ProfileChecklistDefault>(StringComparer.Ordinal));
     }
 
+    /// <summary>
+    /// Mapeia falhas do FluentValidation para uma resposta 422 localizada.
+    /// </summary>
+    /// <typeparam name="T">Tipo do payload da resposta.</typeparam>
     private async Task<ServiceResponse<T>> BuildValidationErrorResponseAsync<T>(
         IEnumerable<FluentValidation.Results.ValidationFailure> failures,
         CancellationToken cancellationToken)
@@ -296,6 +375,10 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         return response;
     }
 
+    /// <summary>
+    /// Monta uma resposta de falha com a mensagem localizada pela chave informada.
+    /// </summary>
+    /// <typeparam name="T">Tipo do payload da resposta.</typeparam>
     private ServiceResponse<T> BuildLocalizedFailResponse<T>(
         string messageKey,
         string fallbackMessage,
@@ -314,6 +397,10 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         return response;
     }
 
+    /// <summary>
+    /// Monta a resposta 500 genérica para falhas inesperadas, sem expor detalhes internos.
+    /// </summary>
+    /// <typeparam name="T">Tipo do payload da resposta.</typeparam>
     private ServiceResponse<T> BuildUnexpectedErrorResponse<T>() =>
         BuildLocalizedFailResponse<T>(
             ValidationMessageKeys.Failed,

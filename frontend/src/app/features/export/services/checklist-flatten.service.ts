@@ -14,11 +14,18 @@ import {
   ScaleId,
   ScaleOption,
 } from '../../../core/models';
+import {
+  ChecklistQuestionType,
+  rolePairToLegacyKey,
+  scaleLevelToLegacyKey,
+} from '../../../core/models/enums';
 
+/** Verifica se a chave é propriedade própria do objeto, sem consultar o protótipo. */
 function hasOwn(obj: object, key: string): boolean {
   return Object.hasOwn(obj, key);
 }
 
+/** Dados necessários para montar a linha de um item de matriz de escala. */
 interface ScaleMatrixRowInput {
   readonly groupId: string;
   readonly groupTitle: string;
@@ -32,6 +39,7 @@ interface ScaleMatrixRowInput {
   readonly texts: ResolvedPreviewTexts;
 }
 
+/** Dados necessários para montar a linha de um item que não é matriz de escala. */
 interface NonScaleRowInput {
   readonly groupId: string;
   readonly groupTitle: string;
@@ -43,30 +51,31 @@ interface NonScaleRowInput {
   readonly resolveChoiceLabel: (optionKey: string) => string;
 }
 
+/** Resolve o rótulo e a escala de uma resposta; sem resposta, retorna o texto de "não respondido". */
 function resolveScaleValueLabel(
-  scaleId: string | undefined,
+  scaleId: ScaleId | undefined,
   scaleMap: ReadonlyMap<ScaleId, ScaleOption>,
   texts: ResolvedPreviewTexts,
 ): { readonly label: string; readonly scale: ScaleOption | undefined } {
-  if (!scaleId) {
+  // `NotApplicable` vale 0: a ausência é checada por `undefined`, nunca por valor falsy.
+  if (scaleId === undefined) {
     return { label: texts.notAnsweredLabel, scale: undefined };
   }
   const scale = scaleMap.get(scaleId);
   if (scale) {
     return { label: resolveScaleLabel(scale, texts.scales), scale };
   }
-  return { label: texts.scales[scaleId] ?? scaleId, scale: undefined };
+  const legacyKey = scaleLevelToLegacyKey(scaleId);
+  return { label: texts.scales[legacyKey] ?? legacyKey, scale: undefined };
 }
 
 /**
- * Pure transformation service that normalizes schema groups, items, answers, and resolved texts
- * into a flat sequence of rows for tabular exporters (PDF and CSV).
+ * Serviço puro que normaliza grupos, itens, respostas e textos resolvidos do schema
+ * em uma sequência plana de linhas para os exportadores tabulares (PDF, CSV e XLSX).
  */
 @Injectable({ providedIn: 'root' })
 export class ChecklistFlattenService {
-  /**
-   * Flattens checklist groups (sorted by `order`) and their items into resolved export rows.
-   */
+  /** Achata os grupos do checklist e seus itens em linhas de exportação já resolvidas. */
   flatten(
     schema: ChecklistSchema,
     answers: Readonly<Record<string, ItemResponseValue>>,
@@ -90,22 +99,25 @@ export class ChecklistFlattenService {
       }
     }
 
-    const orderedGroups = [...schema.groups].sort((a, b) => a.order - b.order);
+    const orderedGroups = schema.groups;
     const rows: FlattenedChecklistRow[] = [];
 
     for (const group of orderedGroups) {
       const groupTitle = texts.groups[group.id]?.title ?? group.id;
-      const groupRoles = texts.roles[group.rolePairId] ?? { primary: group.rolePairId };
+      const groupRolePairKey = rolePairToLegacyKey(group.rolePairId);
+      const groupRoles = texts.roles[groupRolePairKey] ?? { primary: groupRolePairKey };
 
       for (const item of group.items) {
         registerScales(item.scales);
         const answer = hasOwn(answers, item.id) ? answers[item.id] : undefined;
         const itemLabel = texts.items[item.id]?.label ?? item.id;
         const itemRolePairId = item.rolePairId ?? group.rolePairId;
-        const itemRoles = texts.roles[itemRolePairId] ?? groupRoles;
-        const isDualRole = item.type === 'scale_matrix' && (item.dualRole ?? group.defaultDualRole);
+        const itemRoles = texts.roles[rolePairToLegacyKey(itemRolePairId)] ?? groupRoles;
+        const isDualRole =
+          item.type === ChecklistQuestionType.ScaleMatrix &&
+          (item.dualRole ?? group.defaultDualRole);
 
-        if (item.type === 'scale_matrix') {
+        if (item.type === ChecklistQuestionType.ScaleMatrix) {
           rows.push(
             this.buildScaleMatrixRow({
               groupId: group.id,
@@ -140,6 +152,7 @@ export class ChecklistFlattenService {
     return rows;
   }
 
+  /** Monta a linha de matriz de escala, com valores e cores do papel primário e, se houver, do secundário. */
   private buildScaleMatrixRow(input: ScaleMatrixRowInput): FlattenedChecklistRow {
     const {
       groupId,
@@ -190,6 +203,7 @@ export class ChecklistFlattenService {
     };
   }
 
+  /** Monta uma linha sem resposta, com o texto de "não respondido". */
   private buildUnansweredRow(
     groupId: string,
     groupTitle: string,
@@ -211,6 +225,7 @@ export class ChecklistFlattenService {
     };
   }
 
+  /** Cria a função que resolve o rótulo traduzido de uma opção, por `id` ou valor. */
   private createChoiceLabelResolver(
     item: ItemDefinition,
     texts: ResolvedPreviewTexts,
@@ -229,6 +244,7 @@ export class ChecklistFlattenService {
     };
   }
 
+  /** Monta a linha de escolha única, incluindo o texto livre da opção "outro". */
   private buildSingleChoiceRow(input: NonScaleRowInput): FlattenedChecklistRow {
     const {
       groupId,
@@ -271,6 +287,7 @@ export class ChecklistFlattenService {
     };
   }
 
+  /** Monta a linha de escolha múltipla, incluindo o texto livre da opção "outro". */
   private buildMultipleChoiceRow(input: NonScaleRowInput): FlattenedChecklistRow {
     const {
       groupId,
@@ -319,6 +336,7 @@ export class ChecklistFlattenService {
     };
   }
 
+  /** Monta a linha de texto restrito, usando o texto digitado como valor e nota. */
   private buildRestrictedTextRow(input: NonScaleRowInput): FlattenedChecklistRow {
     const { groupId, groupTitle, item, itemLabel, primaryRoleLabel, answer, texts } = input;
     const rawText = answer?.customText ?? '';
@@ -336,6 +354,7 @@ export class ChecklistFlattenService {
     };
   }
 
+  /** Despacha a montagem da linha conforme o tipo do item que não é matriz de escala. */
   private buildNonScaleRow(
     groupId: string,
     groupTitle: string,
@@ -357,13 +376,13 @@ export class ChecklistFlattenService {
     };
 
     switch (item.type) {
-      case 'single_choice':
+      case ChecklistQuestionType.SingleChoice:
         return this.buildSingleChoiceRow(input);
-      case 'multiple_choice':
+      case ChecklistQuestionType.MultipleChoice:
         return this.buildMultipleChoiceRow(input);
-      case 'restricted_text':
+      case ChecklistQuestionType.RestrictedText:
         return this.buildRestrictedTextRow(input);
-      case 'scale_matrix':
+      case ChecklistQuestionType.ScaleMatrix:
         return this.buildUnansweredRow(
           groupId,
           groupTitle,

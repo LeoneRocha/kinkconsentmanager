@@ -1,3 +1,4 @@
+import { ChecklistQuestionType, ChecklistReviewStatus } from '../../../core/models/enums';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -18,8 +19,10 @@ import {
 import { UiFeedbackHostService } from '../../../core/services';
 import { ScaleSelectorComponent } from '../scale-selector';
 
+/** Contador usado para gerar identificadores únicos de DOM por instância do componente. */
 let nextQuestionUid = 0;
 
+/** Renderiza uma pergunta do checklist conforme o tipo: matriz de escala, escolha única ou múltipla (com opção "outro") e texto restrito. */
 @Component({
   selector: 'app-dynamic-question-item',
   imports: [
@@ -34,73 +37,124 @@ let nextQuestionUid = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DynamicQuestionItemComponent {
-  private readonly feedbackHost = inject(UiFeedbackHostService);
-  readonly item = input.required<ItemDefinition>();
-  readonly scales = input.required<readonly ScaleOption[]>();
-  readonly isDualRole = input.required<boolean>();
-  readonly roleLabels = input.required<ResolvedRolePairLabels>();
-  readonly itemLabel = input.required<string>();
-  readonly itemTooltip = input<string>('');
-  readonly scaleLabels = input.required<Readonly<Record<string, string>>>();
-  readonly optionLabels = input.required<Readonly<Record<string, string>>>();
-  readonly otherLabel = input<string>('Outro');
-  readonly otherPlaceholder = input<string>('Especifique...');
-  readonly readAloudLabel = input<string>('Ouvir leitura deste item');
-  readonly answer = input<ItemResponseValue | undefined>(undefined);
+  /** Expõe o enum de tipo de pergunta ao template. */
+  protected readonly ChecklistQuestionType = ChecklistQuestionType;
 
+  private readonly feedbackHost = inject(UiFeedbackHostService);
+  /** Definição da pergunta. */
+  readonly item = input.required<ItemDefinition>();
+  /** Escalas disponíveis para a pergunta. */
+  readonly scales = input.required<readonly ScaleOption[]>();
+  /** Indica se a pergunta usa dois papéis (primário e secundário). */
+  readonly isDualRole = input.required<boolean>();
+  /** Rótulos dos papéis da pergunta. */
+  readonly roleLabels = input.required<ResolvedRolePairLabels>();
+  /** Rótulo traduzido da pergunta. */
+  readonly itemLabel = input.required<string>();
+  /** Texto de ajuda da pergunta; vazio oculta o botão de informação. */
+  readonly itemTooltip = input<string>('');
+  /** Rótulos traduzidos das escalas. */
+  readonly scaleLabels = input.required<Readonly<Record<string, string>>>();
+  /** Rótulos traduzidos das opções de escolha. */
+  readonly optionLabels = input.required<Readonly<Record<string, string>>>();
+  /** Rótulo da opção "outro". */
+  readonly otherLabel = input<string>('Outro');
+  /** Placeholder do campo de texto da opção "outro". */
+  readonly otherPlaceholder = input<string>('Especifique...');
+  /** Rótulo acessível do botão de leitura em voz alta. */
+  readonly readAloudLabel = input<string>('Ouvir leitura deste item');
+  /** Resposta atual da pergunta. */
+  readonly answer = input<ItemResponseValue | undefined>(undefined);
+  /** Texto curto da marca "pré-preenchida do perfil". */
+  readonly prefilledLabel = input<string>('');
+  /** Texto acessível (aria-label/title) da marca; cai no `prefilledLabel` quando vazio. */
+  readonly prefilledAriaLabel = input<string>('');
+
+  /** Emite o patch parcial da resposta quando o usuário a altera. */
   readonly answerChange = output<Partial<ItemResponseValue>>();
+  /** Emite quando o usuário pede a leitura em voz alta da pergunta. */
   readonly readAloud = output<void>();
 
+  /** Identificador numérico único desta instância, usado nos `id` do DOM. */
   private readonly uid = ++nextQuestionUid;
+  /** Valor reservado da opção "outro". */
   protected readonly otherOptionValue = OTHER_OPTION_VALUE;
 
+  /** Indica se a resposta é pré-preenchida do perfil e a marca deve ser exibida. */
+  protected readonly isPrefilled = computed(
+    () =>
+      this.answer()?.reviewStatus === ChecklistReviewStatus.Prefilled &&
+      this.prefilledLabel().trim().length > 0,
+  );
+  /** Texto acessível da marca de pré-preenchida, com fallback para o texto curto. */
+  protected readonly effectivePrefilledAria = computed(() => {
+    const aria = this.prefilledAriaLabel().trim();
+    return aria.length > 0 ? aria : this.prefilledLabel();
+  });
+  /** Identificador do rótulo da pergunta, usado em `aria-labelledby`. */
   protected readonly questionLabelId = computed(() => `q-label-${this.uid}-${this.item().id}`);
+  /** Nome do grupo de opções de escolha única. */
   protected readonly radioGroupName = computed(() => `q-radio-${this.uid}-${this.item().id}`);
+  /** Indica se há texto de ajuda. */
   protected readonly hasTooltip = computed(() => this.itemTooltip().trim().length > 0);
+  /** Rótulo acessível da leitura em voz alta, acrescido do rótulo da pergunta. */
   protected readonly effectiveReadAloudLabel = computed(() => {
     const label = this.readAloudLabel().trim();
     const fallback = label.length > 0 ? label : 'Ouvir leitura deste item';
     return `${fallback}: ${this.itemLabel()}`;
   });
+  /** Limite de caracteres do texto restrito. */
   protected readonly maxTextLength = computed(() => this.item().maxLength ?? 300);
+  /** Quantidade de caracteres já digitados no texto restrito. */
   protected readonly customTextLength = computed(() => (this.answer()?.customText ?? '').length);
+  /** Opção selecionada na escolha única, ou `null`. */
   protected readonly selectedSingleOption = computed<string | null>(
     () => this.answer()?.selectedOption ?? null,
   );
+  /** Indica se "outro" está selecionado na escolha única. */
   protected readonly isOtherSingleSelected = computed(
     () => this.answer()?.selectedOption === OTHER_OPTION_VALUE,
   );
+  /** Indica se "outro" está marcado na escolha múltipla. */
   protected readonly isOtherMultipleSelected = computed(() =>
     (this.answer()?.selectedOptions ?? []).includes(OTHER_OPTION_VALUE),
   );
 
+  /** Escalas aplicáveis à pergunta, na ordem de exibição. */
   protected readonly effectiveScales = computed<readonly ScaleOption[]>(() =>
     resolveItemScales(this.scales(), this.item()),
   );
+  /** Opções de escolha na ordem de exibição. */
   protected readonly orderedOptions = computed<readonly ChoiceOptionDefinition[]>(() =>
     resolveOrderedChoiceOptions(this.item().options),
   );
 
+  /** Gera o `id` do campo de uma opção. */
   protected optionInputId(optionId: string): string {
     return `q-opt-${this.uid}-${this.item().id}-${optionId}`;
   }
 
+  /** Resolve o rótulo traduzido da opção. */
   protected getOptionLabel(option: ChoiceOptionDefinition): string {
     return resolveChoiceOptionLabel(option, this.optionLabels());
   }
 
+  /** Indica se a opção está marcada na escolha múltipla. */
   protected isMultipleOptionSelected(optionValue: string): boolean {
     return (this.answer()?.selectedOptions ?? []).includes(optionValue);
   }
 
+  /** Emite a escala escolhida para o papel primário. */
   protected onPrimaryScaleChange(primaryScale: ScaleId | undefined): void {
     this.answerChange.emit({ primaryScale });
   }
 
+  /** Emite a escala escolhida para o papel secundário. */
   protected onSecondaryScaleChange(secondaryScale: ScaleId | undefined): void {
     this.answerChange.emit({ secondaryScale });
   }
 
+  /** Emite a opção única escolhida, mantendo o texto de "outro" coerente. */
   protected onSingleOptionSelect(selectedOption: string): void {
     if (this.item().allowOtherOption) {
       this.answerChange.emit({
@@ -113,6 +167,7 @@ export class DynamicQuestionItemComponent {
     this.answerChange.emit({ selectedOption });
   }
 
+  /** Emite o texto de "outro" e seleciona essa opção. */
   protected onSingleOtherTextChange(otherText: string): void {
     this.answerChange.emit({
       selectedOption: OTHER_OPTION_VALUE,
@@ -120,6 +175,7 @@ export class DynamicQuestionItemComponent {
     });
   }
 
+  /** Emite a nova lista de opções marcadas, mantendo o texto de "outro" coerente. */
   protected onMultipleOptionToggle(optionId: string, checked: boolean): void {
     const current = this.answer()?.selectedOptions ?? [];
     let nextSelectedOptions: readonly string[];
@@ -145,6 +201,7 @@ export class DynamicQuestionItemComponent {
     });
   }
 
+  /** Emite o texto de "outro" e garante que a opção esteja marcada. */
   protected onMultipleOtherTextChange(otherText: string): void {
     const current = this.answer()?.selectedOptions ?? [];
     const selectedOptions = current.includes(OTHER_OPTION_VALUE)
@@ -156,6 +213,7 @@ export class DynamicQuestionItemComponent {
     });
   }
 
+  /** Abre um modal com o texto de ajuda da pergunta, se houver. */
   protected openInfoPopup(): void {
     const description = this.itemTooltip().trim();
     if (description.length === 0) {
@@ -168,6 +226,7 @@ export class DynamicQuestionItemComponent {
     });
   }
 
+  /** Emite o texto restrito, limitado ao tamanho máximo. */
   protected onCustomTextChange(customText: string): void {
     const maxLen = this.maxTextLength();
     const bounded = customText.length > maxLen ? customText.slice(0, maxLen) : customText;

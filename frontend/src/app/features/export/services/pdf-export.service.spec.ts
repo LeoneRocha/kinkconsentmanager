@@ -4,20 +4,32 @@ import { ChecklistSchema, FlattenedChecklistRow, ResolvedPreviewTexts } from '..
 import { BackgroundWorkerMessage, DRAFT_IMPORT_WORKER_FACTORY } from '../../../core/services';
 import { FileDownloadService } from './file-download.service';
 import { PDF_MAKER_LOADER, PdfExportService, PdfMakerInstance } from './pdf-export.service';
+import { buildGroup } from '../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
-    { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
     {
-      id: 'curious',
+      id: ChecklistScaleLevel.HardLimit,
+      order: 1,
+      color: '#D32F2F',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-ban',
+    },
+    {
+      id: ChecklistScaleLevel.Curious,
       order: 3,
       color: '#FBC02D',
       contrastColor: '#111827',
       icon: 'pi pi-question-circle',
     },
     {
-      id: 'enjoy',
+      id: ChecklistScaleLevel.Enjoy,
       order: 4,
       color: '#388E3C',
       contrastColor: '#FFFFFF',
@@ -25,26 +37,31 @@ const MOCK_SCHEMA: ChecklistSchema = {
     },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'grp_safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: 'general',
+      rolePairId: ChecklistRolePair.General,
       items: [
-        { id: 'item_sw', type: 'single_choice', options: ['opt_traffic'] },
-        { id: 'item_notes', type: 'restricted_text', maxLength: 300 },
+        { id: 'item_sw', type: ChecklistQuestionType.SingleChoice, options: ['opt_traffic'] },
+        { id: 'item_notes', type: ChecklistQuestionType.RestrictedText, maxLength: 300 },
       ],
-    },
-    {
+    }),
+    buildGroup({
       id: 'grp_bondage',
       order: 2,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
+      rolePairId: ChecklistRolePair.GivingReceiving,
       items: [
-        { id: 'item_rope', type: 'scale_matrix' },
-        { id: 'item_self', type: 'scale_matrix', dualRole: false, rolePairId: 'general' },
+        { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix },
+        {
+          id: 'item_self',
+          type: ChecklistQuestionType.ScaleMatrix,
+          dualRole: false,
+          rolePairId: ChecklistRolePair.General,
+        },
       ],
-    },
+    }),
   ],
 };
 

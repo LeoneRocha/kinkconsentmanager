@@ -10,26 +10,44 @@ import {
 } from '../../../core/models';
 import { UiFeedbackHostService } from '../../../core/services';
 import { DynamicQuestionItemComponent } from './dynamic-question-item.component';
+import { buildItem } from '../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistReviewStatus,
+  ChecklistScaleLevel,
+} from '../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
-  { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
   {
-    id: 'soft_limit',
+    id: ChecklistScaleLevel.HardLimit,
+    order: 1,
+    color: '#D32F2F',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-ban',
+  },
+  {
+    id: ChecklistScaleLevel.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: 'curious',
+    id: ChecklistScaleLevel.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
-  { id: 'enjoy', order: 4, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-thumbs-up' },
   {
-    id: 'favorite',
+    id: ChecklistScaleLevel.Enjoy,
+    order: 4,
+    color: '#388E3C',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-thumbs-up',
+  },
+  {
+    id: ChecklistScaleLevel.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
@@ -107,8 +125,11 @@ describe('DynamicQuestionItemComponent', () => {
 
   it('should render two scale selectors and emit primaryScale and secondaryScale independently for dual-role scale_matrix', async () => {
     await setBaseInputs(
-      { id: 'rope_bondage', type: 'scale_matrix', dualRole: true },
-      { isDualRole: true, roleLabels: DUAL_ROLE_LABELS },
+      buildItem({ id: 'rope_bondage', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }),
+      {
+        isDualRole: true,
+        roleLabels: DUAL_ROLE_LABELS,
+      },
     );
 
     const hostEl = fixture.nativeElement as HTMLElement;
@@ -125,12 +146,19 @@ describe('DynamicQuestionItemComponent', () => {
     primaryButtons[3].click();
     secondaryButtons[4].click();
 
-    expect(emitted).toEqual([{ primaryScale: 'enjoy' }, { secondaryScale: 'favorite' }]);
+    expect(emitted).toEqual([
+      { primaryScale: ChecklistScaleLevel.Enjoy },
+      { secondaryScale: ChecklistScaleLevel.Favorite },
+    ]);
   });
 
   it('should render one scale selector and emit primaryScale for single-role scale_matrix', async () => {
     await setBaseInputs(
-      { id: 'roleplay_public', type: 'scale_matrix', dualRole: false },
+      buildItem({
+        id: 'roleplay_public',
+        type: ChecklistQuestionType.ScaleMatrix,
+        dualRole: false,
+      }),
       { isDualRole: false, roleLabels: SINGLE_ROLE_LABELS },
     );
 
@@ -145,15 +173,17 @@ describe('DynamicQuestionItemComponent', () => {
     buttons[2].click();
 
     expect(emitSpy).toHaveBeenCalledTimes(1);
-    expect(emitSpy).toHaveBeenCalledWith({ primaryScale: 'curious' });
+    expect(emitSpy).toHaveBeenCalledWith({ primaryScale: ChecklistScaleLevel.Curious });
   });
 
   it('should render radio options and emit selectedOption for single_choice', async () => {
-    await setBaseInputs({
-      id: 'aftercare_pref',
-      type: 'single_choice',
-      options: ['opt_a', 'opt_b'],
-    });
+    await setBaseInputs(
+      buildItem({
+        id: 'aftercare_pref',
+        type: ChecklistQuestionType.SingleChoice,
+        options: ['opt_a', 'opt_b'],
+      }),
+    );
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const radios = hostEl.querySelectorAll<HTMLInputElement>(
@@ -171,13 +201,32 @@ describe('DynamicQuestionItemComponent', () => {
     expect(emitSpy).toHaveBeenCalledWith({ selectedOption: 'opt_b' });
   });
 
+  // Cenário: pergunta SingleChoice, cujo valor de enum é 0, selecionada no `@switch` do template.
+  // Objetivo: o 0 é um tipo válido: só o ramo de rádios é renderizado, sem seletor de escala, checkbox nem textarea.
+  it('should render only the radio branch for SingleChoice (value 0)', async () => {
+    expect(ChecklistQuestionType.SingleChoice).toBe(0);
+    await setBaseInputs(
+      buildItem({
+        id: 'single_zero',
+        type: ChecklistQuestionType.SingleChoice,
+        options: ['opt_a', 'opt_b'],
+      }),
+    );
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelectorAll('mat-radio-button')).toHaveLength(2);
+    expect(hostEl.querySelector('app-scale-selector')).toBeNull();
+    expect(hostEl.querySelector('mat-checkbox')).toBeNull();
+    expect(hostEl.querySelector('textarea')).toBeNull();
+  });
+
   it('should toggle options and emit updated selectedOptions for multiple_choice', async () => {
     await setBaseInputs(
-      {
+      buildItem({
         id: 'safeword_methods',
-        type: 'multiple_choice',
+        type: ChecklistQuestionType.MultipleChoice,
         options: ['opt_a', 'opt_b', 'opt_c'],
-      },
+      }),
       { answer: { selectedOptions: ['opt_a'] } },
     );
 
@@ -207,12 +256,12 @@ describe('DynamicQuestionItemComponent', () => {
   it('should reveal other input and emit otherText when allowOtherOption is enabled and selected', async () => {
     // 1) single_choice with allowOtherOption
     await setBaseInputs(
-      {
+      buildItem({
         id: 'checkin_style',
-        type: 'single_choice',
+        type: ChecklistQuestionType.SingleChoice,
         options: ['opt_a'],
         allowOtherOption: true,
-      },
+      }),
       { answer: undefined },
     );
 
@@ -251,12 +300,12 @@ describe('DynamicQuestionItemComponent', () => {
 
     // 2) multiple_choice with allowOtherOption
     await setBaseInputs(
-      {
+      buildItem({
         id: 'toys_material',
-        type: 'multiple_choice',
+        type: ChecklistQuestionType.MultipleChoice,
         options: ['opt_a'],
         allowOtherOption: true,
-      },
+      }),
       { answer: { selectedOptions: ['opt_a', OTHER_OPTION_VALUE], otherText: 'Wood' } },
     );
 
@@ -279,11 +328,11 @@ describe('DynamicQuestionItemComponent', () => {
 
   it('should enforce maxLength and update live character counter for restricted_text', async () => {
     await setBaseInputs(
-      {
+      buildItem({
         id: 'additional_notes',
-        type: 'restricted_text',
+        type: ChecklistQuestionType.RestrictedText,
         maxLength: 20,
-      },
+      }),
       { answer: { customText: 'Hello' } },
     );
 
@@ -306,7 +355,9 @@ describe('DynamicQuestionItemComponent', () => {
   });
 
   it('should conditionally render tooltip info icon only when itemTooltip is non-empty', async () => {
-    await setBaseInputs({ id: 'item_no_tip', type: 'scale_matrix' }, { itemTooltip: '   ' });
+    await setBaseInputs(buildItem({ id: 'item_no_tip', type: ChecklistQuestionType.ScaleMatrix }), {
+      itemTooltip: '   ',
+    });
 
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.querySelector('.fa-circle-info')).toBeNull();
@@ -323,7 +374,9 @@ describe('DynamicQuestionItemComponent', () => {
   // Cenário: Clique no botão de leitura em voz alta do item.
   // Objetivo: Emitir o evento readAloud mantendo rótulo acessível com o nome do item.
   it('should render speak button with accessible label and emit readAloud on click', async () => {
-    await setBaseInputs({ id: 'item_tts', type: 'scale_matrix' }, { itemLabel: 'Rope Bondage' });
+    await setBaseInputs(buildItem({ id: 'item_tts', type: ChecklistQuestionType.ScaleMatrix }), {
+      itemLabel: 'Rope Bondage',
+    });
 
     const speakEmitSpy = jest.fn<void, []>();
     component.readAloud.subscribe(speakEmitSpy);
@@ -340,8 +393,11 @@ describe('DynamicQuestionItemComponent', () => {
 
   it('should open feedback modal popup via UiFeedbackHostService with description when clicking the info button', async () => {
     await setBaseInputs(
-      { id: 'item_info_popup', type: 'scale_matrix' },
-      { itemLabel: 'Rope Bondage', itemTooltip: 'Helpful safety explanation' },
+      buildItem({ id: 'item_info_popup', type: ChecklistQuestionType.ScaleMatrix }),
+      {
+        itemLabel: 'Rope Bondage',
+        itemTooltip: 'Helpful safety explanation',
+      },
     );
 
     const feedbackHost = fixture.debugElement.injector.get(UiFeedbackHostService);
@@ -362,17 +418,19 @@ describe('DynamicQuestionItemComponent', () => {
     );
   });
 
-  // Cenário: Pergunta dinâmica com opções estruturadas ({ id, value, order, label }) em ordem arbitrária.
-  // Objetivo: Ordenar opções por 'order', exibir 'label' inline como fallback e emitir 'value' ao selecionar.
-  it('should render structured options ordered by order with inline label fallback and emit option.value', async () => {
-    await setBaseInputs({
-      id: 'dynamic_choice',
-      type: 'single_choice',
-      options: [
-        { id: 'dyn_2', value: 'score_20', order: 2, label: 'Second Inline' },
-        { id: 'dyn_1', value: 'score_10', order: 1, label: 'First Inline' },
-      ],
-    });
+  // Cenário: Pergunta dinâmica com opções estruturadas ({ id, value, order, label }) já ordenadas pelo catálogo.
+  // Objetivo: Preservar a ordem de entrada das opções, exibir 'label' inline como fallback e emitir 'value' ao selecionar.
+  it('should render structured options in input order with inline label fallback and emit option.value', async () => {
+    await setBaseInputs(
+      buildItem({
+        id: 'dynamic_choice',
+        type: ChecklistQuestionType.SingleChoice,
+        options: [
+          { id: 'dyn_1', value: 'score_10', order: 1, label: 'First Inline' },
+          { id: 'dyn_2', value: 'score_20', order: 2, label: 'Second Inline' },
+        ],
+      }),
+    );
 
     const hostEl = fixture.nativeElement as HTMLElement;
     const labels = Array.from(hostEl.querySelectorAll('.question-item__option-label')).map((el) =>
@@ -390,5 +448,59 @@ describe('DynamicQuestionItemComponent', () => {
     await fixture.whenStable();
 
     expect(emitted).toEqual([{ selectedOption: 'score_10' }]);
+  });
+
+  describe('prefilled badge', () => {
+    const textItem = (): ItemDefinition =>
+      buildItem({
+        id: 'medical_notes',
+        type: ChecklistQuestionType.RestrictedText,
+        maxLength: 300,
+      });
+
+    // Cenário: resposta pré-preenchida do perfil com os textos informados pelo host.
+    // Objetivo: mostra a marca acessível (role note, aria-label e title) com o ícone oculto.
+    it('should render an accessible badge when the answer is prefilled', async () => {
+      await setBaseInputs(textItem(), {
+        answer: { customText: 'x', reviewStatus: ChecklistReviewStatus.Prefilled },
+      });
+      fixture.componentRef.setInput('prefilledLabel', 'Prefilled');
+      fixture.componentRef.setInput('prefilledAriaLabel', 'Prefilled from your profile');
+      await fixture.whenStable();
+
+      const badge = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+        '.question-item__prefilled-badge',
+      );
+      expect(badge).not.toBeNull();
+      expect(badge?.getAttribute('role')).toBe('note');
+      expect(badge?.getAttribute('aria-label')).toBe('Prefilled from your profile');
+      expect(badge?.getAttribute('title')).toBe('Prefilled from your profile');
+      expect(badge?.textContent).toContain('Prefilled');
+      expect(badge?.querySelector('i')?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    // Cenário: resposta revisada, sem status ou sem texto da marca.
+    // Objetivo: a marca não aparece.
+    it('should not render the badge for reviewed, plain or label-less answers', async () => {
+      await setBaseInputs(textItem(), {
+        answer: { customText: 'x', reviewStatus: ChecklistReviewStatus.Reviewed },
+      });
+      fixture.componentRef.setInput('prefilledLabel', 'Prefilled');
+      await fixture.whenStable();
+      const host = fixture.nativeElement as HTMLElement;
+      expect(host.querySelector('.question-item__prefilled-badge')).toBeNull();
+
+      fixture.componentRef.setInput('answer', { customText: 'x' });
+      await fixture.whenStable();
+      expect(host.querySelector('.question-item__prefilled-badge')).toBeNull();
+
+      fixture.componentRef.setInput('answer', {
+        customText: 'x',
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+      });
+      fixture.componentRef.setInput('prefilledLabel', '');
+      await fixture.whenStable();
+      expect(host.querySelector('.question-item__prefilled-badge')).toBeNull();
+    });
   });
 });

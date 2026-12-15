@@ -1,0 +1,117 @@
+import {
+  ChecklistSchema,
+  ChoiceOptionDefinition,
+  GroupDefinition,
+  ItemDefinition,
+} from '../models/checklist-schema.model';
+import { ChecklistItemOrigin, ChecklistQuestionType, ChecklistRolePair } from '../models/enums';
+
+/** Tipos de entidade com UID. Os builders deste arquivo (somente specs) geram UIDs válidos e determinísticos a partir do `id`. */
+type UidKind = 'group' | 'question' | 'option';
+
+/** Hash de 32 bits determinístico, usado para derivar os UIDs das fixtures. */
+function hash32(input: string, seed: number): number {
+  let h = seed >>> 0;
+  for (let i = 0; i < input.length; i++) {
+    h = Math.imul(h ^ input.charCodeAt(i), 16777619) >>> 0;
+  }
+  return h >>> 0;
+}
+
+/** Converte o número em hexadecimal com o tamanho pedido. */
+function hex(value: number, length: number): string {
+  return value.toString(16).padStart(8, '0').repeat(2).slice(0, length);
+}
+
+/** UID `<kind>_<guid v4>` determinístico derivado de `id`. */
+export function fixtureUid(kind: UidKind, id: string): string {
+  const a = hash32(`${kind}:${id}`, 2166136261);
+  const b = hash32(`${kind}:${id}`, 16777619);
+  const c = hash32(`${kind}:${id}`, 83492791);
+  const d = hash32(`${kind}:${id}`, 2654435761);
+  const part1 = hex(a, 8);
+  const part2 = hex(b, 4);
+  const part3 = `4${hex(b >>> 4, 3)}`;
+  const part4 = `${'89ab'[c % 4]}${hex(c >>> 4, 3)}`;
+  const part5 = `${hex(d, 8)}${hex((a ^ d) >>> 0, 4)}`;
+  return `${kind}_${part1}-${part2}-${part3}-${part4}-${part5}`;
+}
+
+/** Opção de fixture parcial; só o `id` é obrigatório. */
+export type OptionFixture = Partial<ChoiceOptionDefinition> & { id: string };
+
+/** Pergunta de fixture: aceita opções como `id` simples (legado) ou parciais; o builder completa os UIDs. */
+export type ItemFixture = Omit<Partial<ItemDefinition>, 'options'> & {
+  id: string;
+  options?: readonly (string | OptionFixture)[];
+};
+
+/** Grupo de fixture parcial, com perguntas de fixture; só o `id` é obrigatório. */
+export type GroupFixture = Omit<Partial<GroupDefinition>, 'items'> & {
+  id: string;
+  items?: readonly ItemFixture[];
+};
+
+/** Monta uma opção completa com UIDs e padrões, permitindo sobrescrever qualquer campo. */
+export function buildOption(partial: OptionFixture): ChoiceOptionDefinition {
+  return {
+    optionUid: fixtureUid('option', partial.id),
+    questionUid: fixtureUid('question', 'question_of_' + partial.id),
+    languageStringKey: partial.id,
+    value: partial.id,
+    order: 1,
+    ...partial,
+  };
+}
+
+/** Monta uma pergunta completa, derivando UIDs e opções a partir do parcial informado. */
+export function buildItem(partial: ItemFixture): ItemDefinition {
+  const { options: rawOptions, ...rest } = partial;
+  const questionUid = rest.questionUid ?? fixtureUid('question', rest.id);
+  const options = rawOptions?.map((option, index) =>
+    buildOption({
+      order: index + 1,
+      ...(typeof option === 'string' ? { id: option } : option),
+      questionUid,
+    }),
+  );
+  return {
+    questionUid,
+    groupUid: fixtureUid('group', rest.groupId ?? 'group_of_' + rest.id),
+    languageStringKey: rest.id,
+    order: 1,
+    origin: ChecklistItemOrigin.Base,
+    profileEligible: false,
+    type: ChecklistQuestionType.ScaleMatrix,
+    ...rest,
+    ...(options ? { options } : {}),
+  };
+}
+
+/** Monta um grupo completo, propagando `groupUid` e `groupId` às perguntas. */
+export function buildGroup(partial: GroupFixture): GroupDefinition {
+  const groupUid = partial.groupUid ?? fixtureUid('group', partial.id);
+  const items = (partial.items ?? []).map((item, index) =>
+    buildItem({ order: index + 1, groupId: partial.id, groupUid, ...item }),
+  );
+  return {
+    groupUid,
+    languageStringKey: partial.id,
+    origin: ChecklistItemOrigin.Base,
+    order: 1,
+    defaultDualRole: false,
+    rolePairId: ChecklistRolePair.General,
+    ...partial,
+    items,
+  };
+}
+
+/** Monta um schema mínimo na versão `2.0`, permitindo sobrescrever qualquer campo. */
+export function buildSchema(partial: Partial<ChecklistSchema> = {}): ChecklistSchema {
+  return {
+    schemaVersion: '2.0',
+    scales: [],
+    groups: [],
+    ...partial,
+  };
+}

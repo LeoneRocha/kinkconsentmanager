@@ -5,6 +5,8 @@ import {
   ItemDefinition,
   ResolvedPreviewTexts,
 } from '../models';
+import { ChecklistQuestionType, rolePairToLegacyKey } from '../models/enums';
+import { resolveScaleLabel } from '../models/checklist-options.helpers';
 
 /**
  * CONTRACT — Classic PDF layout (locked to PNG Classic):
@@ -76,7 +78,7 @@ export function buildClassicPdfDocumentDefinition(
           color: scale.color,
           bold: true,
         },
-        { text: texts.scales[scale.id] ?? scale.id, color: '#0F172A' },
+        { text: resolveScaleLabel(scale, texts.scales), color: '#0F172A' },
       ],
       fontSize: 8,
       margin: [0, 0, 10, 0],
@@ -245,7 +247,11 @@ function isScaleRow(
   itemSchemaMap: ReadonlyMap<string, ItemDefinition>,
 ): boolean {
   const schemaItem = itemSchemaMap.get(row.itemId);
-  return schemaItem?.type === 'scale_matrix' || row.isDualRole || Boolean(row.primaryColor);
+  return (
+    schemaItem?.type === ChecklistQuestionType.ScaleMatrix ||
+    row.isDualRole ||
+    Boolean(row.primaryColor)
+  );
 }
 
 function estimateGroupWeight(
@@ -308,7 +314,9 @@ function resolveClassicGroupSubtitle(
   }
 
   const schemaGroup = groupSchemaMap.get(group.groupId);
-  const groupRoles = schemaGroup ? texts.roles[schemaGroup.rolePairId] : undefined;
+  const groupRoles = schemaGroup
+    ? texts.roles[rolePairToLegacyKey(schemaGroup.rolePairId)]
+    : undefined;
   const firstDualRow = group.rows.find((row) => row.isDualRole);
   const primaryRole = groupRoles?.primary ?? firstDualRow?.primaryRoleLabel ?? '';
   const secondaryRole = groupRoles?.secondary ?? firstDualRow?.secondaryRoleLabel ?? '';

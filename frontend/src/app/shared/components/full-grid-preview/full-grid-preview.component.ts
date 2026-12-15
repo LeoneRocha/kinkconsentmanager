@@ -6,7 +6,6 @@ import {
   ItemDefinition,
   ItemResponseValue,
   OTHER_OPTION_VALUE,
-  QuestionType,
   resolveChoiceOptionLabel,
   ResolvedPreviewTexts,
   resolveOrderedChoiceOptions,
@@ -16,7 +15,13 @@ import {
   ScaleOption,
 } from '../../../core/models';
 import { LegendBarComponent } from '../legend-bar';
+import {
+  ChecklistQuestionType,
+  rolePairToLegacyKey,
+  scaleLevelToLegacyKey,
+} from '../../../core/models/enums';
 
+/** Célula de escala da pré-visualização (rótulo e cores da escala respondida). */
 interface PreviewScaleCell {
   readonly answered: boolean;
   readonly label: string;
@@ -25,10 +30,11 @@ interface PreviewScaleCell {
   readonly icon?: string;
 }
 
+/** Linha da pré-visualização referente a uma pergunta. */
 interface PreviewRowViewModel {
   readonly itemId: string;
   readonly itemLabel: string;
-  readonly type: QuestionType;
+  readonly type: ChecklistQuestionType;
   readonly isDualRole: boolean;
   readonly showRoleHint: boolean;
   readonly primaryRoleLabel: string;
@@ -39,8 +45,10 @@ interface PreviewRowViewModel {
   readonly isAnswered: boolean;
 }
 
+/** Layouts disponíveis para pré-visualização e exportação. */
 export type ExportPreviewLayout = 'modern' | 'classic';
 
+/** Grupo da pré-visualização, com cabeçalhos de colunas e linhas. */
 interface PreviewGroupViewModel {
   readonly groupId: string;
   readonly title: string;
@@ -52,6 +60,7 @@ interface PreviewGroupViewModel {
   readonly rows: readonly PreviewRowViewModel[];
 }
 
+/** Pré-visualização em grade de todo o checklist, nos layouts moderno e clássico, usada na exportação e no link compartilhado. */
 @Component({
   selector: 'app-full-grid-preview',
   imports: [LegendBarComponent],
@@ -60,18 +69,30 @@ interface PreviewGroupViewModel {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FullGridPreviewComponent {
+  /** Expõe o enum de tipo de pergunta ao template. */
+  protected readonly ChecklistQuestionType = ChecklistQuestionType;
+
+  /** Schema do checklist. */
   readonly schema = input.required<ChecklistSchema>();
+  /** Respostas indexadas pelo identificador do item. */
   readonly answers = input.required<Readonly<Record<string, ItemResponseValue>>>();
+  /** Textos resolvidos (já traduzidos) da pré-visualização. */
   readonly texts = input.required<ResolvedPreviewTexts>();
+  /** Layout da pré-visualização. */
   readonly layout = input<ExportPreviewLayout>('modern');
+  /** Ativa a variação do layout otimizada para impressão. */
   readonly printMode = input<boolean>(false);
+  /** Rótulo da informação de expiração do link, quando houver. */
   readonly expiresAtLabel = input<string | null>(null);
+  /** Valor formatado da expiração do link, quando houver. */
   readonly expiresAtValue = input<string | null>(null);
 
+  /** Escalas do schema na ordem de exibição. */
   protected readonly orderedScales = computed<readonly ScaleOption[]>(() =>
     resolveOrderedScales(this.schema().scales),
   );
 
+  /** Grupos e linhas prontos para renderização, com respostas e textos resolvidos. */
   protected readonly previewGroups = computed<readonly PreviewGroupViewModel[]>(() => {
     const schema = this.schema();
     const answers = this.answers();
@@ -94,22 +115,24 @@ export class FullGridPreviewComponent {
       }
     }
 
-    const orderedGroups = [...schema.groups].sort((a, b) => a.order - b.order);
+    const orderedGroups = schema.groups;
 
     return orderedGroups.map((group) => {
       const groupTexts = texts.groups[group.id];
-      const groupRoles = texts.roles[group.rolePairId] ?? { primary: '' };
+      const groupRoles = texts.roles[rolePairToLegacyKey(group.rolePairId)] ?? { primary: '' };
 
       const rows: PreviewRowViewModel[] = group.items.map((item) => {
         registerScales(item.scales);
         const answer = answers[item.id];
         const itemLabel = texts.items[item.id]?.label ?? item.id;
-        const isDualRole = item.type === 'scale_matrix' && (item.dualRole ?? group.defaultDualRole);
+        const isDualRole =
+          item.type === ChecklistQuestionType.ScaleMatrix &&
+          (item.dualRole ?? group.defaultDualRole);
         const itemRolePairId = item.rolePairId ?? group.rolePairId;
-        const itemRoles = texts.roles[itemRolePairId] ?? groupRoles;
+        const itemRoles = texts.roles[rolePairToLegacyKey(itemRolePairId)] ?? groupRoles;
         const showRoleHint = isDualRole && itemRolePairId !== group.rolePairId;
 
-        if (item.type === 'scale_matrix') {
+        if (item.type === ChecklistQuestionType.ScaleMatrix) {
           const primaryScaleCell = this.buildScaleCell(answer?.primaryScale, scaleMap, texts);
           const secondaryScaleCell = isDualRole
             ? this.buildScaleCell(answer?.secondaryScale, scaleMap, texts)
@@ -145,7 +168,7 @@ export class FullGridPreviewComponent {
 
       const firstDualRow = rows.find((row) => row.isDualRole);
       const hasDualRoleColumns = firstDualRow !== undefined;
-      const hasScaleRows = rows.some((row) => row.type === 'scale_matrix');
+      const hasScaleRows = rows.some((row) => row.type === ChecklistQuestionType.ScaleMatrix);
 
       return {
         groupId: group.id,
@@ -160,12 +183,14 @@ export class FullGridPreviewComponent {
     });
   });
 
+  /** Monta a célula de escala; sem resposta, usa o texto de "não respondido". */
   private buildScaleCell(
     scaleId: ScaleId | undefined,
     scaleMap: ReadonlyMap<ScaleId, ScaleOption>,
     texts: ResolvedPreviewTexts,
   ): PreviewScaleCell {
-    if (!scaleId) {
+    // `NotApplicable` vale 0: a ausência é checada por `undefined`, nunca por valor falsy.
+    if (scaleId === undefined) {
       return {
         answered: false,
         label: texts.notAnsweredLabel,
@@ -176,7 +201,7 @@ export class FullGridPreviewComponent {
     if (!scale) {
       return {
         answered: true,
-        label: texts.scales[scaleId] ?? scaleId,
+        label: texts.scales[scaleLevelToLegacyKey(scaleId)] ?? scaleLevelToLegacyKey(scaleId),
       };
     }
 
@@ -190,6 +215,7 @@ export class FullGridPreviewComponent {
     };
   }
 
+  /** Formata a resposta de perguntas que não são matriz de escala e indica se foram respondidas. */
   private formatNonScaleAnswer(
     item: ItemDefinition,
     answer: ItemResponseValue | undefined,
@@ -202,7 +228,7 @@ export class FullGridPreviewComponent {
     }
 
     switch (item.type) {
-      case 'single_choice': {
+      case ChecklistQuestionType.SingleChoice: {
         const selected = answer?.selectedOption;
         if (!selected) {
           return { formatted: texts.notAnsweredLabel, answered: false };
@@ -213,7 +239,7 @@ export class FullGridPreviewComponent {
         };
       }
 
-      case 'multiple_choice': {
+      case ChecklistQuestionType.MultipleChoice: {
         const selected = answer?.selectedOptions ?? [];
         if (selected.length === 0) {
           return { formatted: texts.notAnsweredLabel, answered: false };
@@ -227,8 +253,8 @@ export class FullGridPreviewComponent {
         };
       }
 
-      case 'restricted_text':
-      case 'scale_matrix': {
+      case ChecklistQuestionType.RestrictedText:
+      case ChecklistQuestionType.ScaleMatrix: {
         const rawText = answer?.customText ?? '';
         if (rawText.trim().length === 0) {
           return { formatted: texts.notAnsweredLabel, answered: false };
@@ -241,6 +267,7 @@ export class FullGridPreviewComponent {
     }
   }
 
+  /** Formata uma opção escolhida, incluindo o texto livre de "outro". */
   private formatOptionValue(
     optionId: string,
     otherText: string | undefined,
@@ -256,5 +283,10 @@ export class FullGridPreviewComponent {
       return resolveChoiceOptionLabel(matched, texts.options);
     }
     return texts.options[optionId] ?? optionId;
+  }
+
+  /** Texto localizado da escala para legenda e dicas, pela chave legada. */
+  protected getScaleText(scale: ScaleOption): string {
+    return resolveScaleLabel(scale, this.texts().scales);
   }
 }

@@ -93,6 +93,17 @@
     "sharePreferencesSaveButton": "Save and share profile",
     "sharePreferencesActiveBadge": "Default sharing enabled",
     "sharePreferencesInactiveBadge": "Default sharing disabled",
+    "checklistDefaults": {
+      "title": "Default checklist answers",
+      "hint": "These answers automatically prefill your new checklists; you review them before they count.",
+      "privacy": "They stay protected and never appear in the shared link.",
+      "loading": "Loading questions…",
+      "empty": "No questions are available for default answers right now.",
+      "clearButton": "Clear default answers",
+      "clearAria": "Clear all default checklist answers",
+      "validationOther": "Fill in the \"Other\" text in your default checklist answers or uncheck the option.",
+      "saveError": "Could not save your default checklist answers. Review them and try again."
+    },
     "accountSecurityTitle": "Account security",
     "accountSecurityHint": "Manage your password or permanently delete your account and personal data.",
     "account": {

@@ -249,10 +249,10 @@ public sealed class ShareProfileApiIntegrationTests
         {
             map[item.Id] = item.Type switch
             {
-                "scale_matrix" => new { primaryScale = "enjoy" },
-                "single_choice" => new { selectedOption = "opt_sw_traffic_light" },
-                "multiple_choice" => new { selectedOptions = new[] { "opt_a" } },
-                "restricted_text" => new { customText = "Safety note" },
+                ChecklistQuestionType.ScaleMatrix => new { primaryScale = "enjoy" },
+                ChecklistQuestionType.SingleChoice => new { selectedOption = item.Options[0].LegacyId },
+                ChecklistQuestionType.MultipleChoice => new { selectedOptions = new[] { item.Options[0].LegacyId } },
+                ChecklistQuestionType.RestrictedText => new { customText = "Safety note" },
                 _ => new { primaryScale = "not_applicable" }
             };
         }

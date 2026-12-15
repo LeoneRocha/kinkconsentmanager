@@ -66,6 +66,30 @@ public static class ValidationMessageKeys
     /// <summary>Questão do checklist sem resposta válida para marcá-lo como completo.</summary>
     public const string ChecklistQuestionUnanswered = "Validation.Checklist.QuestionUnanswered";
 
+    /// <summary><c>formatVersion</c> das respostas do checklist não suportado.</summary>
+    public const string ChecklistUnsupportedFormatVersion = "Validation.Checklist.UnsupportedFormatVersion";
+
+    /// <summary>Resposta referencia uma pergunta inexistente no checklist.</summary>
+    public const string ChecklistUnknownQuestion = "Validation.Checklist.UnknownQuestion";
+
+    /// <summary>Resposta referencia uma opção inválida para a pergunta.</summary>
+    public const string ChecklistInvalidOption = "Validation.Checklist.InvalidOption";
+
+    /// <summary>Origem da resposta não suportada.</summary>
+    public const string ChecklistUnsupportedOrigin = "Validation.Checklist.UnsupportedOrigin";
+
+    /// <summary>Status de revisão inválido ou não permitido para a pergunta.</summary>
+    public const string ChecklistInvalidReviewStatus = "Validation.Checklist.InvalidReviewStatus";
+
+    /// <summary>Opção "outro" usada em pergunta que não a permite.</summary>
+    public const string ChecklistOtherNotAllowed = "Validation.Checklist.OtherNotAllowed";
+
+    /// <summary>Listas paralelas de opções com tamanhos diferentes.</summary>
+    public const string ChecklistInconsistentOptionLists = "Validation.Checklist.InconsistentOptionLists";
+
+    /// <summary>Corpo v1 rejeitado porque <c>ChecklistFormat:AcceptLegacyWrites</c> está desligado.</summary>
+    public const string ChecklistLegacyFormatNotAccepted = "Validation.Checklist.LegacyFormatNotAccepted";
+
     /// <summary>Aceite explícito dos Termos de Uso é obrigatório.</summary>
     public const string TermsAcceptanceRequired = "Validation.TermsAcceptanceRequired";
 }

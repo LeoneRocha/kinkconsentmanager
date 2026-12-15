@@ -1,5 +1,7 @@
 using FluentValidation;
+using FluentValidation.Results;
 using KinkConsentManager.Core.Domain.Catalogs;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.DTOs.Profiles;
 using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
@@ -15,22 +17,47 @@ namespace KinkConsentManager.Core.Domain.Validators.Profiles;
 public sealed class UpsertUserKinkProfileRequestValidator
     : AbstractValidator<UpsertUserKinkProfileRequestDto>
 {
+    /// <summary>Tamanho máximo do nome de exibição.</summary>
     private const int DisplayNameMaxLength = 80;
     /// <summary>Tamanho máximo de texto de cada item personalizado (altere aqui para ajustar o FluentValidation).</summary>
     public const int CustomTextMaxLength = 100;
+    /// <summary>Máximo de anos de experiência quando o nível é personalizado.</summary>
     private const int ExperienceYearsMax = 99;
     /// <summary>Limite de itens personalizados por seção no plano gratuito.</summary>
     public const int FreePlanMaxCustomItems = 3;
     /// <summary>Limite máximo de itens personalizados por seção no plano pago.</summary>
     public const int PaidPlanMaxCustomItems = 20;
+    /// <summary>Mensagem padrão de campo obrigatório quando a localização não está disponível.</summary>
     private const string RequiredFieldFallback = "{PropertyName} is required.";
 
     /// <summary>
     /// Inicializa as regras de validação com resolução dinâmica de mensagens por idioma.
     /// </summary>
-    public UpsertUserKinkProfileRequestValidator(IValidationMessageService messages)
+    /// <param name="messages">Serviço centralizado de localização.</param>
+    /// <param name="answerKeyResolver">Resolvedor do catálogo usado para validar as respostas padrão do checklist.</param>
+    public UpsertUserKinkProfileRequestValidator(
+        IValidationMessageService messages,
+        IChecklistAnswerKeyResolver answerKeyResolver)
     {
         ArgumentNullException.ThrowIfNull(messages);
+        ArgumentNullException.ThrowIfNull(answerKeyResolver);
+
+        RuleFor(x => x).Custom((request, context) =>
+        {
+            foreach (var messageKey in ProfileChecklistDefaultsRules.CollectViolations(
+                request.ChecklistDefaults,
+                answerKeyResolver))
+            {
+                context.AddFailure(new ValidationFailure(
+                    nameof(UpsertUserKinkProfileRequestDto.ChecklistDefaults),
+                    messages.GetMessage(messageKey, "Profile checklist defaults are invalid."))
+                {
+                    ErrorCode = "KinkConsentManager.Domain.UpsertUserKinkProfileValidator."
+                        + messageKey["Profile.".Length..],
+                    CustomState = new FunctionalMessageKeyState(messageKey)
+                });
+            }
+        });
 
         RuleFor(x => x.DisplayName)
             .Must(v => !string.IsNullOrWhiteSpace(v))
@@ -231,6 +258,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
             });
     }
 
+    /// <summary>Indica se os anos de experiência são coerentes com o nível: obrigatórios no nível personalizado e proibidos nos demais.</summary>
     private static bool IsValidExperienceYears(ProfileExperienceLevel level, int? years)
     {
         if (level == ProfileExperienceLevel.Custom)
@@ -241,6 +269,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
         return years is null;
     }
 
+    /// <summary>Indica se o texto personalizado é coerente com o tipo: obrigatório (1 a <see cref="CustomTextMaxLength"/>) quando personalizado e vazio nos demais.</summary>
     private static bool IsValidCustomText(bool isCustom, string? customText)
     {
         if (isCustom)
@@ -252,15 +281,19 @@ public sealed class UpsertUserKinkProfileRequestValidator
         return string.IsNullOrWhiteSpace(customText);
     }
 
+    /// <summary>Indica se não há tipos repetidos nem textos personalizados duplicados em relacionamentos.</summary>
     private static bool HaveUniqueKinds(IReadOnlyList<ProfileRelationshipType>? items) =>
         HaveUniqueKinds(items, i => i.Kind, ProfileRelationshipTypeKind.Custom, i => i.CustomText);
 
+    /// <summary>Indica se não há tipos repetidos nem textos personalizados duplicados em locais.</summary>
     private static bool HaveUniqueKinds(IReadOnlyList<ProfileLocation>? items) =>
         HaveUniqueKinds(items, i => i.Kind, ProfileLocationKind.Custom, i => i.CustomText);
 
+    /// <summary>Indica se não há tipos repetidos nem textos personalizados duplicados em interesses.</summary>
     private static bool HaveUniqueKinds(IReadOnlyList<ProfileInterestCategory>? items) =>
         HaveUniqueKinds(items, i => i.Kind, ProfileInterestCategoryKind.Custom, i => i.CustomText);
 
+    /// <summary>Indica se os tipos são únicos, se os textos personalizados não se repetem (sem diferenciar maiúsculas) e se o total de itens personalizados respeita <see cref="PaidPlanMaxCustomItems"/>.</summary>
     private static bool HaveUniqueKinds<TItem, TKind>(
         IReadOnlyList<TItem>? items,
         Func<TItem, TKind> getKind,
@@ -306,6 +339,7 @@ public sealed class UpsertUserKinkProfileRequestValidator
         return true;
     }
 
+    /// <summary>Indica se "não informado" aparece sozinho, sem outros tipos de relacionamento.</summary>
     private static bool HaveExclusiveNotInformed(IReadOnlyList<ProfileRelationshipType>? items)
     {
         if (items is null || items.Count == 0)

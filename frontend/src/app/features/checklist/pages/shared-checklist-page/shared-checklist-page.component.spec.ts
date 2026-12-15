@@ -5,17 +5,18 @@ import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { ChecklistSchema } from '../../../../core/models';
-import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
-import { API_BASE_URL } from '../../../../core/services';
+import {
+  fixtureUid,
+  buildGroup,
+  buildSchema,
+} from '../../../../core/testing/checklist-schema.fixtures';
+import { ChecklistScaleLevel } from '../../../../core/models/enums';
+import { API_BASE_URL, ChecklistCatalogService } from '../../../../core/services';
 import { SharedChecklistPageComponent } from './shared-checklist-page.component';
 
-const MOCK_SCHEMA = {
-  schemaVersion: '1.0.0',
-  scales: [],
-  groups: [],
-  participantRoles: [],
-} as unknown as ChecklistSchema;
+const MOCK_SCHEMA = buildSchema({
+  groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
+});
 
 describe('SharedChecklistPageComponent', () => {
   let fixture: ComponentFixture<SharedChecklistPageComponent>;
@@ -47,10 +48,8 @@ describe('SharedChecklistPageComponent', () => {
           },
         },
         {
-          provide: SCHEMA_REPOSITORY_TOKEN,
-          useValue: {
-            getChecklistSchema: () => of(MOCK_SCHEMA),
-          },
+          provide: ChecklistCatalogService,
+          useValue: { load: () => of(MOCK_SCHEMA), current: () => MOCK_SCHEMA },
         },
       ],
     }).compileComponents();
@@ -119,6 +118,44 @@ describe('SharedChecklistPageComponent', () => {
     expect(hostEl.querySelector('app-export-actions-toolbar')).not.toBeNull();
   });
 
+  it.each([
+    ['v1 payload keyed by legacy id', '{"item_rope":{"primaryScale":"enjoy"}}'],
+    [
+      'v2 payload keyed by question UID',
+      JSON.stringify({
+        formatVersion: 2,
+        answers: {
+          [fixtureUid('question', 'item_rope')]: {
+            questionUid: fixtureUid('question', 'item_rope'),
+            legacyId: 'item_rope',
+            primaryScale: 'enjoy',
+          },
+        },
+      }),
+    ],
+  ])('should read the answers from a %s', (_label, answersJson) => {
+    // Cenário: o link compartilhado traz o payload v1 (legado) ou v2 (por UID).
+    // Objetivo: ambos viram respostas chaveadas pelo ID legado.
+    fixture.detectChanges();
+
+    httpMock.expectOne('/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '2.0',
+        language: 'pt-BR',
+        answersJson,
+        completedAtUtc: '2026-11-28T12:00:00.000Z',
+        updatedAt: '2026-11-28T12:00:00.000Z',
+        owner: 'user.kink',
+      },
+    });
+
+    const answers = fixture.componentInstance['answers']();
+    expect(Object.keys(answers)).toEqual(['item_rope']);
+    expect(answers['item_rope'].primaryScale).toBe(ChecklistScaleLevel.Enjoy);
+  });
+
   it('should show not found for invalid token without calling API', async () => {
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
@@ -139,8 +176,8 @@ describe('SharedChecklistPageComponent', () => {
           },
         },
         {
-          provide: SCHEMA_REPOSITORY_TOKEN,
-          useValue: { getChecklistSchema: () => of(MOCK_SCHEMA) },
+          provide: ChecklistCatalogService,
+          useValue: { load: () => of(MOCK_SCHEMA) },
         },
       ],
     }).compileComponents();

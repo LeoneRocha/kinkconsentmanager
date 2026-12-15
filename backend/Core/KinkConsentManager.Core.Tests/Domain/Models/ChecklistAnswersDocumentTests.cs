@@ -1,0 +1,668 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Models.Checklists;
+using KinkConsentManager.Core.Infrastructure.Schemas;
+using KinkConsentManager.Core.Service.Services;
+using KinkConsentManager.Core.Tests.Infrastructure;
+using NUnit.Framework;
+
+namespace KinkConsentManager.Core.Tests.Domain.Models;
+
+[TestFixture]
+public sealed class ChecklistAnswersDocumentTests
+{
+    private const string Version = "2.0";
+    private const string ScaleLegacyId = "item_edging";
+    private const string OtherScaleLegacyId = "item_blindfold";
+    private const string SingleLegacyId = "item_safeword_system";
+    private const string MultipleLegacyId = "item_aftercare_preferences";
+    private const string TextLegacyId = "item_medical_allergies";
+    private const string Sentinel = "__other__";
+
+    private ChecklistSchemaCatalog _catalog = null!;
+    private ChecklistAnswerKeyResolver _resolver = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        _catalog = ChecklistCatalogTestFactory.Create();
+        _resolver = new ChecklistAnswerKeyResolver(_catalog);
+    }
+
+    internal static string LoadCorpus()
+    {
+        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "legacy-answers-v1.json");
+        return File.ReadAllText(path);
+    }
+
+    [Test]
+    public void Parse_WhenLegacyMap_ShouldNormalizeKeysToQuestionUid()
+    {
+        // Cenário: Mapa plano v1 chaveado por ID legado.
+        // Objetivo: Garantir que as respostas passam a ser indexadas por questionUid com o ID legado preservado.
+        var question = Question(ScaleLegacyId);
+        var json = $$$$"""{"{{{{ScaleLegacyId}}}}":{"primaryScale":"enjoy","secondaryScale":"curious"}}""";
+
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        Assert.Multiple(() =>
+        {
+            document.SourceFormat.Should().Be(ChecklistAnswersFormat.Legacy);
+            document.Answers.Should().ContainKey(question.QuestionUid);
+            document.Answers[question.QuestionUid].LegacyId.Should().Be(ScaleLegacyId);
+            document.Answers[question.QuestionUid].PrimaryScale.Should().Be(ChecklistScaleLevel.Enjoy);
+            document.Answers[question.QuestionUid].SecondaryScale.Should().Be(ChecklistScaleLevel.Curious);
+            document.Answers[question.QuestionUid].Origin.Should().Be(ChecklistItemOrigin.Base);
+            document.Answers[question.QuestionUid].ReviewStatus.Should().BeNull();
+        });
+    }
+
+    [Test]
+    public void Parse_WhenUnknownFormatVersion_ShouldThrowTypedException()
+    {
+        // Cenário: formatVersion maior que o conhecido (4).
+        // Objetivo: Garantir erro tipado UnknownFormatVersion.
+        var act = () => ChecklistAnswersDocument.Parse("""{"formatVersion":4,"answers":{}}""", Version, _catalog, _resolver);
+
+        act.Should().Throw<ChecklistAnswersFormatException>()
+            .Which.Error.Should().Be(ChecklistAnswersFormatError.UnknownFormatVersion);
+    }
+
+    [Test]
+    public void Parse_WhenPairDiverges_ShouldKeepUidAndCorrectLegacyId()
+    {
+        // Cenário: v2 com questionUid de uma pergunta e legacyId de outra.
+        // Objetivo: Garantir que o UID prevalece e o legacyId é corrigido pelo catálogo (R-08).
+        var question = Question(ScaleLegacyId);
+        var json = $$$$"""
+            {"formatVersion":2,"answers":{"{{{{question.QuestionUid}}}}":{
+              "questionUid":"{{{{question.QuestionUid}}}}","legacyId":"{{{{OtherScaleLegacyId}}}}","primaryScale":"enjoy"}}}
+            """;
+
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        Assert.Multiple(() =>
+        {
+            document.Answers.Should().ContainSingle();
+            document.Answers[question.QuestionUid].LegacyId.Should().Be(ScaleLegacyId);
+        });
+    }
+
+    [Test]
+    public void Parse_WhenV2KeyIsLegacyId_ShouldNormalizeToUid()
+    {
+        // Cenário: v2 cuja chave é o ID legado.
+        // Objetivo: Garantir a normalização para questionUid na leitura.
+        var question = Question(ScaleLegacyId);
+        var json = $$$$"""{"formatVersion":2,"answers":{"{{{{ScaleLegacyId}}}}":{"primaryScale":"enjoy"}}}""";
+
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        document.Answers.Should().ContainKey(question.QuestionUid);
+    }
+
+    [Test]
+    public void Parse_WhenV2UnknownKey_ShouldThrowTypedException()
+    {
+        // Cenário: v2 estrito com chave de pergunta inexistente.
+        // Objetivo: Garantir erro tipado UnknownQuestionKey.
+        var json = """{"formatVersion":2,"answers":{"question_00000000-0000-0000-0000-000000000000":{"primaryScale":"enjoy"}}}""";
+
+        var act = () => ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        act.Should().Throw<ChecklistAnswersFormatException>()
+            .Which.Error.Should().Be(ChecklistAnswersFormatError.UnknownQuestionKey);
+    }
+
+    [Test]
+    public void Parse_WhenV2UnknownOption_ShouldThrowTypedException()
+    {
+        // Cenário: v2 estrito com opção inexistente na pergunta.
+        // Objetivo: Garantir erro tipado UnknownOption.
+        var json = $$$$"""{"formatVersion":2,"answers":{"{{{{SingleLegacyId}}}}":{"selectedOption":"opt_does_not_exist"}}}""";
+
+        var act = () => ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        act.Should().Throw<ChecklistAnswersFormatException>()
+            .Which.Error.Should().Be(ChecklistAnswersFormatError.UnknownOption);
+    }
+
+    [Test]
+    public void Parse_WhenV1UnknownKeyAndOption_ShouldDiscardAndCount()
+    {
+        // Cenário: v1 tolerante com uma chave e uma opção desconhecidas.
+        // Objetivo: Garantir descarte e contagem, sem falhar.
+        var json = $$$$"""
+            {"item_unknown":{"primaryScale":"enjoy"},
+             "{{{{ScaleLegacyId}}}}":{"primaryScale":"enjoy"},
+             "{{{{SingleLegacyId}}}}":{"selectedOption":"opt_does_not_exist"}}
+            """;
+
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        Assert.Multiple(() =>
+        {
+            document.DiscardedUnknownKeys.Should().Be(1);
+            document.DiscardedUnknownOptions.Should().Be(1);
+            document.Answers.Should().HaveCount(2);
+            document.Answers[Question(SingleLegacyId).QuestionUid].SelectedOption.Should().BeNull();
+        });
+    }
+
+    [Test]
+    public void Parse_WhenLegacyOther_ShouldNormalizeToSentinel()
+    {
+        // Cenário: escolha única e múltipla com o legado "other".
+        // Objetivo: Garantir a normalização para "__other__" (D-17) em ID e UID.
+        var json = $$$$"""
+            {"{{{{SingleLegacyId}}}}":{"selectedOption":"other","otherText":"x"},
+             "{{{{MultipleLegacyId}}}}":{"selectedOptions":["other"],"otherText":"y"}}
+            """;
+
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        var single = document.Answers[Question(SingleLegacyId).QuestionUid];
+        var multiple = document.Answers[Question(MultipleLegacyId).QuestionUid];
+        Assert.Multiple(() =>
+        {
+            single.SelectedOption.Should().Be(Sentinel);
+            single.SelectedOptionUid.Should().Be(Sentinel);
+            multiple.SelectedOptions.Should().Equal(Sentinel);
+            multiple.SelectedOptionUids.Should().Equal(Sentinel);
+        });
+    }
+
+    [Test]
+    public void Parse_WhenSentinelOther_ShouldKeepSentinel()
+    {
+        // Cenário: escolha única com o sentinela "__other__" já gravado pelo FE.
+        // Objetivo: Garantir que o sentinela permanece.
+        var json = $$$$"""{"{{{{SingleLegacyId}}}}":{"selectedOption":"__other__","otherText":"x"}}""";
+
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        document.Answers[Question(SingleLegacyId).QuestionUid].SelectedOptionUid.Should().Be(Sentinel);
+    }
+
+    [Test]
+    public void ToJson_WhenOptionUidsContainNull_ShouldEmitSentinelString()
+    {
+        // Cenário: rascunho exportado do FE com null em selectedOptionUids.
+        // Objetivo: Garantir que o parser aceita null e a saída grava "__other__" como string.
+        var question = Question(MultipleLegacyId);
+        var option = question.Options[0];
+        var json = $$$$"""
+            {"formatVersion":2,"answers":{"{{{{question.QuestionUid}}}}":{
+              "selectedOptionUids":["{{{{option.OptionUid}}}}",null],
+              "selectedOptions":["{{{{option.LegacyId}}}}","__other__"],"otherText":"z"}}}
+            """;
+
+        var output = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver).ToJson();
+
+        var entry = JsonNode.Parse(output)!["answers"]![question.QuestionUid]!;
+        Assert.Multiple(() =>
+        {
+            entry["selectedOptionUids"]!.AsArray().Select(n => n!.GetValue<string>())
+                .Should().Equal(option.OptionUid, Sentinel);
+            entry["selectedOptions"]!.AsArray().Select(n => n!.GetValue<string>())
+                .Should().Equal(option.LegacyId, Sentinel);
+        });
+    }
+
+    [Test]
+    public void ToJson_WhenRoundTripped_ShouldBeIdempotent()
+    {
+        // Cenário: v1 -> ToJson -> Parse -> ToJson.
+        // Objetivo: Garantir que a segunda serialização é igual à primeira.
+        var first = ChecklistAnswersDocument.Parse(LoadCorpus(), Version, _catalog, _resolver).ToJson();
+
+        var second = ChecklistAnswersDocument.Parse(first, Version, _catalog, _resolver).ToJson();
+
+        JsonNode.DeepEquals(JsonNode.Parse(first), JsonNode.Parse(second)).Should().BeTrue();
+    }
+
+    [TestCase("1.0.0")]
+    [TestCase("2.0")]
+    public void ToLegacyView_WhenAfterToJson_ShouldEqualOriginalCorpus(string schemaVersion)
+    {
+        // Cenário: corpus v1 real (51 perguntas) convertido para v2 e de volta à visão legada.
+        // Objetivo: Garantir o mesmo conteúdo do mapa v1 original.
+        var corpus = LoadCorpus();
+        var v2 = ChecklistAnswersDocument.Parse(corpus, schemaVersion, _catalog, _resolver).ToJson();
+
+        var legacy = ChecklistAnswersDocument.Parse(v2, schemaVersion, _catalog, _resolver).ToLegacyView();
+
+        Assert.Multiple(() =>
+        {
+            JsonNode.Parse(corpus)!.AsObject().Should().HaveCount(51);
+            JsonNode.DeepEquals(JsonNode.Parse(corpus), JsonNode.Parse(legacy)).Should().BeTrue();
+        });
+    }
+
+    [Test]
+    public void ToJson_ShouldFollowCatalogOrderAndKeyByUid()
+    {
+        // Cenário: respostas v1 informadas fora da ordem do catálogo.
+        // Objetivo: Garantir saída determinística na ordem de Items e chaveada por UID.
+        var document = ChecklistAnswersDocument.Parse(LoadCorpus(), Version, _catalog, _resolver);
+
+        var keys = JsonNode.Parse(document.ToJson())!["answers"]!.AsObject().Select(p => p.Key).ToList();
+
+        var expected = _catalog.GetSchema(Version)!.Items.Select(i => i.QuestionUid).Where(keys.Contains).ToList();
+        keys.Should().Equal(expected);
+    }
+
+    [Test]
+    public void ToJson_ShouldNotInventReviewStatusAndShouldPreserveExistingOne()
+    {
+        // Cenário: entradas com e sem reviewStatus.
+        // Objetivo: Garantir que reviewStatus nunca é inventado e é preservado quando presente.
+        var json = $$$$"""
+            {"formatVersion":2,"answers":{
+              "{{{{SingleLegacyId}}}}":{"selectedOption":"other","otherText":"a","reviewStatus":"prefilled"},
+              "{{{{TextLegacyId}}}}":{"customText":"b"}}}
+            """;
+
+        var output = JsonNode.Parse(ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver).ToJson())!["answers"]!;
+
+        Assert.Multiple(() =>
+        {
+            output[Question(SingleLegacyId).QuestionUid]!["reviewStatus"]!.GetValue<int>().Should().Be((int)ChecklistReviewStatus.Prefilled);
+            output[Question(TextLegacyId).QuestionUid]!.AsObject().ContainsKey("reviewStatus").Should().BeFalse();
+        });
+    }
+
+    [Test]
+    public void ToPublicView_ShouldOmitOriginAndReviewStatus()
+    {
+        // Cenário: documento com origin e reviewStatus.
+        // Objetivo: Garantir que a visão pública os omite em v2 e em v1 (D-21).
+        var json = $$$$"""
+            {"formatVersion":2,"answers":{"{{{{SingleLegacyId}}}}":{"selectedOption":"other","otherText":"a","reviewStatus":"reviewed"}}}
+            """;
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        var publicV2 = JsonNode.Parse(document.ToPublicView(ChecklistAnswersFormat.Current))!;
+        var publicV1 = JsonNode.Parse(document.ToPublicView(ChecklistAnswersFormat.Legacy))!;
+
+        var uid = Question(SingleLegacyId).QuestionUid;
+        Assert.Multiple(() =>
+        {
+            publicV2["formatVersion"]!.GetValue<int>().Should().Be(2);
+            var entry = publicV2["answers"]![uid]!.AsObject();
+            entry.ContainsKey("origin").Should().BeFalse();
+            entry.ContainsKey("reviewStatus").Should().BeFalse();
+            entry["questionUid"]!.GetValue<string>().Should().Be(uid);
+            var legacyEntry = publicV1[SingleLegacyId]!.AsObject();
+            legacyEntry.ContainsKey("origin").Should().BeFalse();
+            legacyEntry.ContainsKey("reviewStatus").Should().BeFalse();
+            legacyEntry.ContainsKey("questionUid").Should().BeFalse();
+            legacyEntry.ContainsKey("selectedOptionUid").Should().BeFalse();
+        });
+    }
+
+    [TestCase("{ not json secret-content")]
+    [TestCase("")]
+    [TestCase("[1,2]")]
+    public void Parse_WhenInvalidJson_ShouldThrowWithoutContentInMessage(string json)
+    {
+        // Cenário: JSON malformado ou que não é objeto.
+        // Objetivo: Garantir erro tipado cuja mensagem não carrega conteúdo da resposta.
+        var act = () => ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        var exception = act.Should().Throw<ChecklistAnswersFormatException>().Which;
+        Assert.Multiple(() =>
+        {
+            exception.Error.Should().Be(ChecklistAnswersFormatError.InvalidJson);
+            exception.Message.Should().NotContain("secret-content");
+        });
+    }
+
+    [Test]
+    public void Parse_WhenUnsupportedSchemaVersion_ShouldThrowTypedException()
+    {
+        // Cenário: versão de schema fora do catálogo.
+        // Objetivo: Garantir erro tipado UnsupportedSchemaVersion.
+        var act = () => ChecklistAnswersDocument.Parse("{}", "9.9", _catalog, _resolver);
+
+        act.Should().Throw<ChecklistAnswersFormatException>()
+            .Which.Error.Should().Be(ChecklistAnswersFormatError.UnsupportedSchemaVersion);
+    }
+
+    [Test]
+    public void Parse_WhenV2AnswersIsNotObject_ShouldThrowInvalidStructure()
+    {
+        // Cenário: v2 sem o objeto answers.
+        // Objetivo: Garantir erro tipado InvalidStructure.
+        var act = () => ChecklistAnswersDocument.Parse("""{"formatVersion":2}""", Version, _catalog, _resolver);
+
+        act.Should().Throw<ChecklistAnswersFormatException>()
+            .Which.Error.Should().Be(ChecklistAnswersFormatError.InvalidStructure);
+    }
+
+    [Test]
+    public void Parse_WhenOptionByUidAndByLegacyId_ShouldProduceParallelLists()
+    {
+        // Cenário: lista de opções informada só por ID legado e só por UID.
+        // Objetivo: Garantir listas paralelas (UID e legado) com o mesmo conteúdo.
+        var question = Question(MultipleLegacyId);
+        var option = question.Options[0];
+        var byLegacy = $$$$"""{"{{{{MultipleLegacyId}}}}":{"selectedOptions":["{{{{option.LegacyId}}}}"]}}""";
+        var byUid = $$$$"""{"formatVersion":2,"answers":{"{{{{question.QuestionUid}}}}":{"selectedOptionUids":["{{{{option.OptionUid}}}}"]}}}""";
+
+        var fromLegacy = ChecklistAnswersDocument.Parse(byLegacy, Version, _catalog, _resolver).Answers[question.QuestionUid];
+        var fromUid = ChecklistAnswersDocument.Parse(byUid, Version, _catalog, _resolver).Answers[question.QuestionUid];
+
+        Assert.Multiple(() =>
+        {
+            fromLegacy.SelectedOptionUids.Should().Equal(option.OptionUid);
+            fromLegacy.SelectedOptions.Should().Equal(option.LegacyId);
+            fromUid.SelectedOptionUids.Should().Equal(option.OptionUid);
+            fromUid.SelectedOptions.Should().Equal(option.LegacyId);
+        });
+    }
+
+    [Test]
+    public void ToJson_WhenLegacyCorpus_ShouldKeyByUidAndPreserveContent()
+    {
+        // Cenário: corpus v1 real com 51 perguntas (escalas, escolhas e textos).
+        // Objetivo: Garantir chave por questionUid, legacyId, origin=base, UIDs de opção e conteúdo intacto.
+        var corpus = LoadCorpus();
+        var original = JsonNode.Parse(corpus)!.AsObject();
+
+        var document = ChecklistAnswersDocument.Parse(corpus, Version, _catalog, _resolver);
+
+        var answers = JsonNode.Parse(document.ToStringsView())!["answers"]!.AsObject();
+        Assert.Multiple(() =>
+        {
+            document.SourceFormat.Should().Be(ChecklistAnswersFormat.Legacy);
+            document.DiscardedUnknownKeys.Should().Be(0);
+            document.DiscardedUnknownOptions.Should().Be(0);
+            answers.Should().HaveCount(original.Count);
+            foreach (var (legacyId, value) in original)
+            {
+                var question = Question(legacyId);
+                var migrated = answers[question.QuestionUid]!.AsObject();
+                migrated["questionUid"]!.GetValue<string>().Should().Be(question.QuestionUid);
+                migrated["legacyId"]!.GetValue<string>().Should().Be(legacyId);
+                migrated["origin"]!.GetValue<string>().Should().Be("base");
+                migrated.ContainsKey("reviewStatus").Should().BeFalse();
+                foreach (var (field, fieldValue) in value!.AsObject())
+                {
+                    JsonNode.DeepEquals(fieldValue, migrated[field]).Should().BeTrue($"{legacyId}.{field}");
+                }
+
+                if (value.AsObject().ContainsKey("selectedOption"))
+                {
+                    migrated["selectedOptionUid"]!.GetValue<string>().Should().StartWith("option_");
+                }
+
+                if (value.AsObject().ContainsKey("selectedOptions"))
+                {
+                    migrated["selectedOptionUids"]!.AsArray().Should().HaveCount(value["selectedOptions"]!.AsArray().Count);
+                }
+            }
+        });
+    }
+
+    [Test]
+    public void Parse_WhenAlreadyV2_ShouldReportV2SourceAndBeIdempotent()
+    {
+        // Cenário: v1 -> v2 -> v2 -> v2.
+        // Objetivo: Garantir SourceFormat v2 a partir da segunda passagem e saída idêntica.
+        var first = ChecklistAnswersDocument.Parse(LoadCorpus(), Version, _catalog, _resolver).ToStringsView();
+
+        var secondDocument = ChecklistAnswersDocument.Parse(first, Version, _catalog, _resolver);
+        var second = secondDocument.ToStringsView();
+        var third = ChecklistAnswersDocument.Parse(second, Version, _catalog, _resolver).ToStringsView();
+
+        Assert.Multiple(() =>
+        {
+            secondDocument.SourceFormat.Should().Be(ChecklistAnswersFormat.Current);
+            JsonNode.DeepEquals(JsonNode.Parse(first), JsonNode.Parse(second)).Should().BeTrue();
+            JsonNode.DeepEquals(JsonNode.Parse(second), JsonNode.Parse(third)).Should().BeTrue();
+        });
+    }
+
+    [Test]
+    public void ToJson_WhenEmptyLegacyObject_ShouldEmitEmptyV3Document()
+    {
+        // Cenário: StartNew grava "{}".
+        // Objetivo: Garantir { formatVersion: 3, answers: {} }.
+        var output = ChecklistAnswersDocument.Parse("{}", Version, _catalog, _resolver).ToJson();
+
+        JsonNode.DeepEquals(JsonNode.Parse(output), JsonNode.Parse("""{"formatVersion":3,"answers":{}}"""))
+            .Should().BeTrue();
+    }
+
+    [Test]
+    public void ToJson_WhenSyntheticChoicesWithOther_ShouldNormalizeAndKeepOtherText()
+    {
+        // Cenário: single_choice, multiple_choice e restricted_text com "other" e "__other__".
+        // Objetivo: Garantir "__other__" em ID e UID, e textos preservados.
+        var json = """
+            {"item_safeword_system":{"selectedOption":"other","otherText":"palavra"},
+             "item_aftercare_preferences":{"selectedOptions":["opt_ac_blanket_warmth","__other__"],"otherText":"colo"},
+             "item_medical_allergies":{"customText":"nenhuma"}}
+            """;
+
+        var output = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver).ToJson();
+
+        var answers = JsonNode.Parse(output)!["answers"]!.AsObject().Select(p => p.Value!.AsObject()).ToList();
+        var single = answers.Single(a => a["legacyId"]!.GetValue<string>() == SingleLegacyId);
+        var multiple = answers.Single(a => a["legacyId"]!.GetValue<string>() == MultipleLegacyId);
+        var text = answers.Single(a => a["legacyId"]!.GetValue<string>() == TextLegacyId);
+        Assert.Multiple(() =>
+        {
+            single["selectedOption"]!.GetValue<string>().Should().Be(Sentinel);
+            single["selectedOptionUid"]!.GetValue<string>().Should().Be(Sentinel);
+            multiple["selectedOptions"]!.AsArray().Select(n => n!.GetValue<string>())
+                .Should().Equal("opt_ac_blanket_warmth", Sentinel);
+            multiple["selectedOptionUids"]!.AsArray()[1]!.GetValue<string>().Should().Be(Sentinel);
+            multiple["selectedOptionUids"]!.AsArray()[0]!.GetValue<string>().Should().StartWith("option_");
+            multiple["otherText"]!.GetValue<string>().Should().Be("colo");
+            text["customText"]!.GetValue<string>().Should().Be("nenhuma");
+        });
+    }
+
+    [TestCase("__other__", true)]
+    [TestCase("other", false)]
+    [TestCase("", false)]
+    [TestCase(null, false)]
+    public void IsOtherSentinel_ShouldMatchOnlyExactSentinel(string? value, bool expected)
+    {
+        // Cenário: valores diversos de opção.
+        // Objetivo: Garantir comparação ordinal exata com o sentinela.
+        ChecklistAnswersDocument.IsOtherSentinel(value).Should().Be(expected);
+    }
+
+    [Test]
+    public void ContainsOtherSentinel_ShouldHandleNullAndMembership()
+    {
+        // Cenário: coleção nula, sem e com o sentinela.
+        // Objetivo: Garantir false para nulo/ausente e true quando presente.
+        Assert.Multiple(() =>
+        {
+            ChecklistAnswersDocument.ContainsOtherSentinel(null).Should().BeFalse();
+            ChecklistAnswersDocument.ContainsOtherSentinel(["a", "other"]).Should().BeFalse();
+            ChecklistAnswersDocument.ContainsOtherSentinel(["a", "__other__"]).Should().BeTrue();
+        });
+    }
+
+    [Test]
+    public void Parse_WhenV1V2AndV3Fixtures_ShouldNormalizeToSameDocument()
+    {
+        // Cenário: A mesma resposta de escala (primária enjoy, secundária not_applicable) em v1, v2 e v3.
+        // Objetivo: Garantir que os três formatos geram as mesmas entradas e o mesmo JSON persistido (v3).
+        var question = Question(ScaleLegacyId);
+        var v1 = $$$$"""{"{{{{ScaleLegacyId}}}}":{"primaryScale":"enjoy","secondaryScale":"not_applicable"}}""";
+        var v2 = $$$$"""{"formatVersion":2,"answers":{"{{{{question.QuestionUid}}}}":{"primaryScale":"enjoy","secondaryScale":"not_applicable","origin":"base"}}}""";
+        var v3 = $$$$"""{"formatVersion":3,"answers":{"{{{{question.QuestionUid}}}}":{"primaryScale":4,"secondaryScale":0,"origin":0}}}""";
+
+        var d1 = ChecklistAnswersDocument.Parse(v1, Version, _catalog, _resolver);
+        var d2 = ChecklistAnswersDocument.Parse(v2, Version, _catalog, _resolver);
+        var d3 = ChecklistAnswersDocument.Parse(v3, Version, _catalog, _resolver);
+
+        Assert.Multiple(() =>
+        {
+            d1.SourceFormat.Should().Be(ChecklistAnswersFormat.Legacy);
+            d2.SourceFormat.Should().Be(ChecklistAnswersFormat.Current);
+            d3.SourceFormat.Should().Be(ChecklistAnswersFormat.Numeric);
+            d2.Answers[question.QuestionUid].Should().Be(d1.Answers[question.QuestionUid]);
+            d3.Answers[question.QuestionUid].Should().Be(d1.Answers[question.QuestionUid]);
+            d1.Answers[question.QuestionUid].SecondaryScale.Should().Be(ChecklistScaleLevel.NotApplicable);
+            d1.ToJson().Should().Be(d2.ToJson()).And.Be(d3.ToJson());
+            d1.HasUnmappedValues.Should().BeFalse();
+        });
+    }
+
+    [Test]
+    public void ToJson_WhenRoundTrippedAsV3_ShouldBeDeterministicAndNumeric()
+    {
+        // Cenário: Documento v3 com escalas 0 e 5, origin 0 e reviewStatus 0 relido e regravado duas vezes.
+        // Objetivo: Garantir saída idêntica, numérica, preservando os valores 0.
+        var question = Question(ScaleLegacyId);
+        var json = $$$$"""{"formatVersion":3,"answers":{"{{{{question.QuestionUid}}}}":{"primaryScale":0,"secondaryScale":5,"origin":0,"reviewStatus":0}}}""";
+
+        var first = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver).ToJson();
+        var second = ChecklistAnswersDocument.Parse(first, Version, _catalog, _resolver).ToJson();
+        var entry = JsonNode.Parse(second)!["answers"]![question.QuestionUid]!.AsObject();
+
+        Assert.Multiple(() =>
+        {
+            second.Should().Be(first);
+            JsonNode.Parse(first)!["formatVersion"]!.GetValue<int>().Should().Be(ChecklistAnswersDocument.NumericFormatVersion);
+            entry["primaryScale"]!.GetValue<int>().Should().Be(0);
+            entry["secondaryScale"]!.GetValue<int>().Should().Be(5);
+            entry["origin"]!.GetValue<int>().Should().Be(0);
+            entry["reviewStatus"]!.GetValue<int>().Should().Be(0);
+        });
+    }
+
+    [Test]
+    public void Parse_WhenZeroValues_ShouldKeepThemMappedAndNotNull()
+    {
+        // Cenário: v3 com primaryScale 0 (NotApplicable) e reviewStatus 0 (Prefilled).
+        // Objetivo: Garantir que 0 não é tratado como ausência.
+        var question = Question(ScaleLegacyId);
+        var json = $$$$"""{"formatVersion":3,"answers":{"{{{{question.QuestionUid}}}}":{"primaryScale":0,"reviewStatus":0}}}""";
+
+        var entry = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver).Answers[question.QuestionUid];
+
+        Assert.Multiple(() =>
+        {
+            entry.PrimaryScale.Should().Be(ChecklistScaleLevel.NotApplicable);
+            entry.SecondaryScale.Should().BeNull();
+            entry.ReviewStatus.Should().Be(ChecklistReviewStatus.Prefilled);
+            entry.HasUnmappedValues.Should().BeFalse();
+        });
+    }
+
+    [TestCase("""{"formatVersion":3,"answers":{"{0}":{"primaryScale":99,"origin":0}}}""", "99")]
+    [TestCase("""{"formatVersion":3,"answers":{"{0}":{"primaryScale":-1,"origin":0}}}""", "-1")]
+    [TestCase("""{"formatVersion":3,"answers":{"{0}":{"primaryScale":1.5,"origin":0}}}""", "1.5")]
+    [TestCase("""{"formatVersion":2,"answers":{"{0}":{"primaryScale":"bogus","origin":"base"}}}""", "\"bogus\"")]
+    [TestCase("""{"formatVersion":3,"answers":{"{0}":{"primaryScale":true,"origin":0}}}""", "true")]
+    public void Parse_WhenScaleIsUnmapped_ShouldPreserveRawAndFlagUnmappedValues(string template, string expectedRaw)
+    {
+        // Cenário: Escala fora do mapa (número desconhecido, fracionário, string desconhecida ou tipo inesperado).
+        // Objetivo: Garantir enum nulo, bruto preservado, HasUnmappedValues verdadeiro e bruto regravado sem alteração.
+        var question = Question(ScaleLegacyId);
+        var json = template.Replace("{0}", question.QuestionUid, StringComparison.Ordinal);
+
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+        var entry = document.Answers[question.QuestionUid];
+        var written = JsonNode.Parse(document.ToJson())!["answers"]![question.QuestionUid]!["primaryScale"]!;
+
+        Assert.Multiple(() =>
+        {
+            entry.PrimaryScale.Should().BeNull();
+            entry.RawPrimaryScale.Should().Be(expectedRaw);
+            entry.HasUnmappedValues.Should().BeTrue();
+            document.HasUnmappedValues.Should().BeTrue();
+            written.ToJsonString().Should().Be(expectedRaw);
+        });
+    }
+
+    [Test]
+    public void ToStringsView_ShouldConvertNumbersToLegacyStrings()
+    {
+        // Cenário: Documento v3 com primaryScale 4, secondaryScale 0, origin 0 e reviewStatus 1.
+        // Objetivo: Garantir a visão v2 com "enjoy", "not_applicable", "base" e "reviewed".
+        var question = Question(ScaleLegacyId);
+        var json = $$$$"""{"formatVersion":3,"answers":{"{{{{question.QuestionUid}}}}":{"primaryScale":4,"secondaryScale":0,"origin":0,"reviewStatus":1}}}""";
+
+        var view = JsonNode.Parse(ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver).ToStringsView())!;
+        var entry = view["answers"]![question.QuestionUid]!;
+
+        Assert.Multiple(() =>
+        {
+            view["formatVersion"]!.GetValue<int>().Should().Be(ChecklistAnswersDocument.StringsFormatVersion);
+            entry["primaryScale"]!.GetValue<string>().Should().Be("enjoy");
+            entry["secondaryScale"]!.GetValue<string>().Should().Be("not_applicable");
+            entry["origin"]!.GetValue<string>().Should().Be("base");
+            entry["reviewStatus"]!.GetValue<string>().Should().Be("reviewed");
+        });
+    }
+
+    [Test]
+    public void LegacyAndPublicViews_ShouldOmitInternalFieldsAndKeepZeroScale()
+    {
+        // Cenário: Documento v3 com origin, reviewStatus 0 e escala 0.
+        // Objetivo: Garantir que as views legada e pública não trazem origin/reviewStatus e mantêm a escala 0 no formato pedido.
+        var question = Question(ScaleLegacyId);
+        var json = $$$$"""{"formatVersion":3,"answers":{"{{{{question.QuestionUid}}}}":{"primaryScale":0,"origin":0,"reviewStatus":0}}}""";
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        var legacy = JsonNode.Parse(document.ToLegacyView())!;
+        var publicStrings = JsonNode.Parse(document.ToPublicView(ChecklistAnswersFormat.Current))!["answers"]![question.QuestionUid]!.AsObject();
+        var publicNumeric = JsonNode.Parse(document.ToPublicView(ChecklistAnswersFormat.Numeric))!["answers"]![question.QuestionUid]!.AsObject();
+
+        Assert.Multiple(() =>
+        {
+            legacy[ScaleLegacyId]!["primaryScale"]!.GetValue<string>().Should().Be("not_applicable");
+            legacy[ScaleLegacyId]!.AsObject().ContainsKey("origin").Should().BeFalse();
+            legacy[ScaleLegacyId]!.AsObject().ContainsKey("reviewStatus").Should().BeFalse();
+            legacy[ScaleLegacyId]!.AsObject().ContainsKey("questionUid").Should().BeFalse();
+            publicStrings["primaryScale"]!.GetValue<string>().Should().Be("not_applicable");
+            publicStrings.ContainsKey("origin").Should().BeFalse();
+            publicStrings.ContainsKey("reviewStatus").Should().BeFalse();
+            publicNumeric["primaryScale"]!.GetValue<int>().Should().Be(0);
+            publicNumeric.ContainsKey("origin").Should().BeFalse();
+            publicNumeric.ContainsKey("reviewStatus").Should().BeFalse();
+        });
+    }
+
+    [Test]
+    public void ToView_ShouldDispatchByFormat()
+    {
+        // Cenário: Mesmo documento renderizado nos três formatos.
+        // Objetivo: Garantir que ToView equivale a ToLegacyView, ToStringsView e ToJson.
+        var corpus = ChecklistAnswersDocument.Parse(LoadCorpus(), Version, _catalog, _resolver);
+
+        Assert.Multiple(() =>
+        {
+            corpus.ToView(ChecklistAnswersFormat.Legacy).Should().Be(corpus.ToLegacyView());
+            corpus.ToView(ChecklistAnswersFormat.Current).Should().Be(corpus.ToStringsView());
+            corpus.ToView(ChecklistAnswersFormat.Numeric).Should().Be(corpus.ToJson());
+        });
+    }
+
+    [TestCase(ChecklistAnswersFormat.Legacy, false)]
+    [TestCase(ChecklistAnswersFormat.Current, true)]
+    [TestCase(ChecklistAnswersFormat.Numeric, true)]
+    public void IsKeyed_ShouldBeTrueOnlyForV2AndV3(ChecklistAnswersFormat format, bool expected)
+    {
+        // Cenário: Cada formato de respostas.
+        // Objetivo: Garantir que só v2 e v3 são chaveados por UID.
+        format.IsKeyed().Should().Be(expected);
+    }
+
+    private ChecklistSchemaItemDefinition Question(string legacyId)
+    {
+        _catalog.TryResolveItem(Version, legacyId, out var question).Should().BeTrue();
+        return question!;
+    }
+}

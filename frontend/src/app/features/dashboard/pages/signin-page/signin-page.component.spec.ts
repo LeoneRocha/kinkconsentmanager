@@ -119,6 +119,10 @@ describe('SigninPageComponent', () => {
 
     const syncReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     syncReq.flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });
+    await fixture.whenStable();
+    httpMock
+      .expectOne('https://api.example.test/api/v1/checklists')
+      .flush({}, { status: 500, statusText: 'Server Error' });
 
     const profileReq = httpMock.expectOne('https://api.example.test/api/v1/profile');
     profileReq.flush({
@@ -300,6 +304,10 @@ describe('SigninPageComponent', () => {
     httpMock
       .expectOne('https://api.example.test/api/v1/checklists/current')
       .flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });
+    await redirectFixture.whenStable();
+    httpMock
+      .expectOne('https://api.example.test/api/v1/checklists')
+      .flush({}, { status: 500, statusText: 'Server Error' });
     httpMock
       .expectOne('https://api.example.test/api/v1/profile')
       .flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });

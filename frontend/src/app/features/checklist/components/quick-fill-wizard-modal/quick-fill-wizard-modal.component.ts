@@ -14,13 +14,13 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { CompletionBannerComponent } from '../../../../shared/components';
+import { ReviewOnVisibleDirective } from '../../../../shared/directives';
 import {
   getScaleAnswerValue,
   GroupDefinition,
   ItemDefinition,
   ItemResponseValue,
   OTHER_OPTION_VALUE,
-  QuestionType,
   resolveChoiceOptionLabel,
   ResolvedPreviewTexts,
   resolveItemScales,
@@ -38,7 +38,13 @@ import {
   isDualRoleScaleItem,
   isQuestionAnswered,
 } from '../../utils/checklist-view.helpers';
+import {
+  ChecklistQuestionType,
+  ChecklistReviewStatus,
+  scaleLevelToLegacyKey,
+} from '../../../../core/models/enums';
 
+/** Rótulos textuais do assistente de preenchimento rápido. */
 export interface QuickFillLabels {
   readonly title: string;
   readonly prev: string;
@@ -47,8 +53,11 @@ export interface QuickFillLabels {
   readonly shortcutHint: string;
   readonly empty: string;
   readonly close: string;
+  readonly prefilledBadge?: string;
+  readonly prefilledBadgeAria?: string;
 }
 
+/** Rótulos padrão do preenchimento rápido, usados quando nenhum conjunto traduzido é informado. */
 export const DEFAULT_QUICK_FILL_LABELS: QuickFillLabels = {
   title: 'Preenchimento Rápido',
   prev: 'Anterior',
@@ -60,6 +69,7 @@ export const DEFAULT_QUICK_FILL_LABELS: QuickFillLabels = {
   close: 'Fechar',
 };
 
+/** Opção de escolha apresentada no passo atual, inclusive a opção "outro". */
 export interface QuickFillChoiceOption {
   readonly id: string;
   readonly value: string;
@@ -67,6 +77,7 @@ export interface QuickFillChoiceOption {
   readonly isOther: boolean;
 }
 
+/** Passo sequencial do preenchimento rápido; matrizes de escala geram um passo por papel. */
 export interface QuickFillStep {
   readonly stepIndex: number;
   readonly key: string;
@@ -76,11 +87,12 @@ export interface QuickFillStep {
   readonly itemId: string;
   readonly itemLabel: string;
   readonly itemTooltip: string;
-  readonly itemType: QuestionType;
+  readonly itemType: ChecklistQuestionType;
   readonly roleField?: 'primaryScale' | 'secondaryScale';
   readonly roleLabel?: string;
 }
 
+/** Converte uma tecla numérica (1 a 9, linha superior ou teclado numérico) no índice zero-based da opção; `null` se não for atalho. */
 function parseShortcutIndex(event: KeyboardEvent): number | null {
   if (event.key >= '1' && event.key <= '9') {
     return Number(event.key) - 1;
@@ -94,10 +106,12 @@ function parseShortcutIndex(event: KeyboardEvent): number | null {
   return null;
 }
 
+/** Indica se a tecla pressionada é o atalho de limpar a marcação (`0`). */
 function isClearShortcut(event: KeyboardEvent): boolean {
   return event.key === '0' || event.code === 'Digit0' || event.code === 'Numpad0';
 }
 
+/** Indica se o alvo do evento é um campo de entrada, onde os atalhos devem ser ignorados. */
 function isInteractiveInputTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
     return false;
@@ -106,9 +120,7 @@ function isInteractiveInputTarget(target: EventTarget | null): boolean {
   return tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT';
 }
 
-/**
- * Minimalist keyboard-driven rapid-entry view/dialog stepping sequentially through all checklist items.
- */
+/** Visualização/diálogo minimalista, guiada por teclado, que percorre sequencialmente todos os itens do checklist. */
 @Component({
   selector: 'app-quick-fill-wizard-modal',
   imports: [
@@ -117,47 +129,81 @@ function isInteractiveInputTarget(target: EventTarget | null): boolean {
     MatButtonModule,
     MatTooltipModule,
     CompletionBannerComponent,
+    ReviewOnVisibleDirective,
   ],
   templateUrl: './quick-fill-wizard-modal.component.html',
   styleUrl: './quick-fill-wizard-modal.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuickFillWizardModalComponent {
+  /** Expõe o enum de tipo de pergunta ao template. */
+  protected readonly ChecklistQuestionType = ChecklistQuestionType;
+
+  /** Define se o assistente está aberto. */
   readonly visible = input.required<boolean>();
+  /** Renderiza o assistente embutido na página, sem diálogo e sem fechar por Escape ou clique no fundo. */
   readonly inline = input<boolean>(false);
+  /** Categorias (grupos) exibidas. */
   readonly groups = input.required<readonly GroupDefinition[]>();
+  /** Opções de escala disponíveis para as respostas. */
   readonly scales = input.required<readonly ScaleOption[]>();
+  /** Respostas atuais indexadas pelo identificador do item. */
   readonly answers = input.required<Readonly<Record<string, ItemResponseValue>>>();
+  /** Textos resolvidos (já traduzidos) usados nos títulos, descrições e rótulos. */
   readonly texts = input.required<ResolvedPreviewTexts>();
+  /** Rótulos textuais do assistente. */
   readonly labels = input<QuickFillLabels>(DEFAULT_QUICK_FILL_LABELS);
+  /** Placeholder do campo de texto livre ("outro"). */
   readonly otherPlaceholder = input<string>('Descreva brevemente sua preferência...');
+  /** Rótulo acessível do botão de leitura em voz alta. */
   readonly readAloudLabel = input<string>('Ouvir leitura deste item');
+  /** Rótulo do botão de finalização. */
   readonly finishLabel = input<string>('Finalizar e Exportar');
+  /** Rótulo da ação de revisar respostas no banner de conclusão. */
   readonly reviewLabel = input<string>('Revisar respostas');
+  /** Título do banner de conclusão. */
   readonly completionTitle = input<string>('Checklist concluído!');
+  /** Mensagem do banner de conclusão. */
   readonly completionMessage = input<string>(
     'Todas as questões visíveis foram respondidas. Você já pode revisar suas escolhas ou exportar seu resultado.',
   );
+  /** Rótulo da ação de exportar no banner de conclusão. */
   readonly exportLabel = input<string>('Exportar');
+  /** Indica explicitamente se o checklist está completo; `undefined` deixa o cálculo a cargo do componente. */
   readonly isComplete = input<boolean | undefined>(undefined);
 
+  /** Emite o novo estado de visibilidade (`false` ao fechar). */
   readonly visibleChange = output<boolean>();
+  /** Emite o patch de resposta de um item alterado. */
   readonly answerChange = output<{ itemId: string; patch: Partial<ItemResponseValue> }>();
+  /** Emite o texto do passo atual para leitura em voz alta. */
   readonly readAloud = output<string>();
+  /** Emite os IDs dos itens pré-preenchidos marcados como revisados. */
+  readonly itemsReviewed = output<readonly string[]>();
+  /** Emite quando o usuário pede para revisar as respostas. */
   readonly reviewChecklist = output<void>();
+  /** Emite quando o usuário finaliza o checklist. */
   readonly finishChecklist = output<void>();
+  /** Emite se a tela de conclusão está visível. */
   readonly completionScreenChange = output<boolean>();
 
+  /** Valor reservado da opção "outro". */
   protected readonly otherOptionValue = OTHER_OPTION_VALUE;
+  /** Índice bruto do passo atual; pode igualar o total de passos para indicar a tela de conclusão. */
   private readonly currentIndex = signal(0);
+  /** Visibilidade anterior, para detectar a abertura do assistente. */
   private wasVisible = false;
+  /** Indica se o usuário já interagiu desde a abertura, o que desativa o retorno automático ao primeiro passo pendente. */
   private hasUserInteracted = false;
+  /** Estado anterior de "todos os passos respondidos", para detectar quando uma resposta é limpa. */
   private wasAllStepsAnswered = false;
 
+  /** Escalas aplicáveis ao item do passo atual, na ordem de exibição. */
   protected readonly orderedScales = computed<readonly ScaleOption[]>(() =>
     resolveItemScales(this.scales(), this.currentStep()?.item),
   );
 
+  /** Sequência de passos derivada dos grupos e itens (matrizes de papéis duplos geram dois passos). */
   protected readonly steps = computed<readonly QuickFillStep[]>(() => {
     const texts = this.texts();
     const result: QuickFillStep[] = [];
@@ -170,7 +216,7 @@ export class QuickFillWizardModalComponent {
         const itemLabel = getItemLabel(item, texts);
         const itemTooltip = getItemTooltip(item, texts);
 
-        if (item.type === 'scale_matrix') {
+        if (item.type === ChecklistQuestionType.ScaleMatrix) {
           const roleLabels = getItemRoleLabels(group, item, texts);
           const dualRole = isDualRoleScaleItem(group, item);
 
@@ -223,6 +269,7 @@ export class QuickFillWizardModalComponent {
     return result;
   });
 
+  /** Indica se todos os passos possuem resposta. */
   protected readonly allStepsAnswered = computed<boolean>(() => {
     const steps = this.steps();
     if (steps.length === 0) {
@@ -232,10 +279,12 @@ export class QuickFillWizardModalComponent {
     return steps.every((step) => this.isStepAnswered(step, answers));
   });
 
+  /** Indica se o índice atual ultrapassou o último passo e a tela de conclusão está visível. */
   protected readonly isShowingCompletionScreen = computed<boolean>(
     () => this.steps().length > 0 && this.currentIndex() >= this.steps().length,
   );
 
+  /** Índice do passo atual limitado ao intervalo válido. */
   protected readonly safeIndex = computed<number>(() => {
     const total = this.steps().length;
     if (total === 0) {
@@ -244,6 +293,7 @@ export class QuickFillWizardModalComponent {
     return Math.min(Math.max(0, this.currentIndex()), total - 1);
   });
 
+  /** Passo atual, ou `null` sem passos ou na tela de conclusão. */
   protected readonly currentStep = computed<QuickFillStep | null>(() => {
     const steps = this.steps();
     if (steps.length === 0 || this.isShowingCompletionScreen()) {
@@ -252,6 +302,7 @@ export class QuickFillWizardModalComponent {
     return steps[this.safeIndex()] ?? null;
   });
 
+  /** Resposta do item do passo atual. */
   protected readonly currentAnswer = computed<ItemResponseValue | undefined>(() => {
     const step = this.currentStep();
     if (!step) {
@@ -260,17 +311,22 @@ export class QuickFillWizardModalComponent {
     return getItemAnswer(this.answers(), step.itemId);
   });
 
+  /** Escala selecionada no passo atual (apenas matrizes de escala). */
   protected readonly currentScaleId = computed<ScaleId | undefined>(() => {
     const step = this.currentStep();
-    if (step?.itemType !== 'scale_matrix' || !step.roleField) {
+    if (step?.itemType !== ChecklistQuestionType.ScaleMatrix || !step.roleField) {
       return undefined;
     }
     return this.getStepScaleId(step);
   });
 
+  /** Opções de escolha do passo atual, acrescidas de "outro" quando permitido. */
   protected readonly currentChoiceOptions = computed<readonly QuickFillChoiceOption[]>(() => {
     const step = this.currentStep();
-    if (step?.itemType !== 'single_choice' && step?.itemType !== 'multiple_choice') {
+    if (
+      step?.itemType !== ChecklistQuestionType.SingleChoice &&
+      step?.itemType !== ChecklistQuestionType.MultipleChoice
+    ) {
       return [];
     }
     const texts = this.texts();
@@ -293,54 +349,71 @@ export class QuickFillWizardModalComponent {
     return list;
   });
 
+  /** Indica se a opção "outro" está selecionada no passo atual. */
   protected readonly isOtherOptionSelected = computed<boolean>(() => {
     const step = this.currentStep();
     const answer = this.currentAnswer();
     if (!step || !answer) {
       return false;
     }
-    if (step.itemType === 'single_choice') {
+    if (step.itemType === ChecklistQuestionType.SingleChoice) {
       return answer.selectedOption === OTHER_OPTION_VALUE;
     }
-    if (step.itemType === 'multiple_choice') {
+    if (step.itemType === ChecklistQuestionType.MultipleChoice) {
       return (answer.selectedOptions ?? []).includes(OTHER_OPTION_VALUE);
     }
     return false;
   });
 
+  /** Texto livre da opção "outro" do passo atual. */
   protected readonly currentOtherText = computed<string>(
     () => this.currentAnswer()?.otherText ?? '',
   );
 
+  /** Texto livre do passo atual (perguntas de texto restrito). */
   protected readonly currentCustomText = computed<string>(
     () => this.currentAnswer()?.customText ?? '',
   );
 
+  /** Limite de caracteres do texto restrito do passo atual. */
   protected readonly currentMaxTextLength = computed<number>(
     () => this.currentStep()?.item.maxLength ?? 300,
   );
 
+  /** Limite de caracteres do texto da opção "outro". */
   protected readonly currentOtherMaxLength = computed<number>(
     () => this.currentStep()?.item.maxLength ?? 120,
   );
 
+  /** Indica se o passo atual já possui resposta. */
   protected readonly isCurrentStepAnswered = computed<boolean>(() => {
     const step = this.currentStep();
     if (!step) {
       return false;
     }
-    if (step.itemType === 'scale_matrix') {
-      return Boolean(this.currentScaleId());
+    if (step.itemType === ChecklistQuestionType.ScaleMatrix) {
+      // `NotApplicable` vale 0: respondida significa escala definida, nunca valor truthy.
+      return this.currentScaleId() !== undefined;
     }
     return isQuestionAnswered(step.item, this.currentAnswer());
   });
 
+  /** Só a pergunta do passo atual, com a janela visível, pode ser marcada como revisada. */
+  protected readonly isCurrentStepPrefilled = computed<boolean>(
+    () =>
+      this.currentAnswer()?.reviewStatus === ChecklistReviewStatus.Prefilled &&
+      this.currentStep() !== null,
+  );
+
+  /** Indica se existe passo anterior (inclusive a partir da tela de conclusão). */
   protected readonly canGoPrev = computed<boolean>(() =>
     this.isShowingCompletionScreen() ? this.steps().length > 0 : this.safeIndex() > 0,
   );
+  /** Indica se existe próximo passo. */
   protected readonly canGoNext = computed<boolean>(
     () => !this.isShowingCompletionScreen() && this.safeIndex() < this.steps().length - 1,
   );
+  /** Indica se o checklist pode ser finalizado (valor explícito ou todos os itens respondidos). */
   protected readonly isReadyToFinish = computed<boolean>(() => {
     const explicit = this.isComplete();
     if (explicit !== undefined) {
@@ -358,6 +431,10 @@ export class QuickFillWizardModalComponent {
     );
   });
 
+  /**
+   * Registra os efeitos que retomam o primeiro passo pendente ao abrir, voltam ao passo pendente
+   * quando uma resposta é limpa na conclusão e notificam a visibilidade da tela de conclusão.
+   */
   constructor() {
     effect(() => {
       const isOpen = this.visible();
@@ -389,6 +466,7 @@ export class QuickFillWizardModalComponent {
     });
   }
 
+  /** Trata os atalhos de teclado globais: Escape fecha, números respondem, `0` limpa e setas navegam. */
   @HostListener('window:keydown', ['$event'])
   protected onWindowKeydown(event: KeyboardEvent): void {
     if (!this.visible() || event.ctrlKey || event.metaKey || event.altKey) {
@@ -432,6 +510,7 @@ export class QuickFillWizardModalComponent {
     this.applyArrowNavigation(event);
   }
 
+  /** Aplica o atalho numérico ao passo atual (escala ou escolha) e indica se a tecla foi consumida. */
   private tryApplyStepShortcut(
     event: KeyboardEvent,
     step: NonNullable<ReturnType<QuickFillWizardModalComponent['currentStep']>>,
@@ -441,7 +520,7 @@ export class QuickFillWizardModalComponent {
       return false;
     }
 
-    if (step.itemType === 'scale_matrix') {
+    if (step.itemType === ChecklistQuestionType.ScaleMatrix) {
       const targetScale = this.orderedScales()[shortcutIndex];
       if (targetScale) {
         event.preventDefault();
@@ -450,11 +529,14 @@ export class QuickFillWizardModalComponent {
       return true;
     }
 
-    if (step.itemType === 'single_choice' || step.itemType === 'multiple_choice') {
+    if (
+      step.itemType === ChecklistQuestionType.SingleChoice ||
+      step.itemType === ChecklistQuestionType.MultipleChoice
+    ) {
       const targetOption = this.currentChoiceOptions()[shortcutIndex];
       if (targetOption) {
         event.preventDefault();
-        if (step.itemType === 'single_choice') {
+        if (step.itemType === ChecklistQuestionType.SingleChoice) {
           this.selectSingleOption(targetOption.value);
         } else {
           this.toggleMultipleOption(targetOption.value);
@@ -466,6 +548,7 @@ export class QuickFillWizardModalComponent {
     return false;
   }
 
+  /** Navega entre os passos pelas setas do teclado. */
   private applyArrowNavigation(event: KeyboardEvent): void {
     switch (event.key) {
       case 'ArrowUp':
@@ -481,22 +564,26 @@ export class QuickFillWizardModalComponent {
     }
   }
 
+  /** Fecha o modal quando o clique ocorre diretamente no fundo. */
   protected onBackdropClick(event: MouseEvent): void {
     if (event.target === event.currentTarget) {
       this.closeModal();
     }
   }
 
+  /** Propaga o fechamento do diálogo ao componente pai. */
   protected onDialogVisibleChange(nextVisible: boolean): void {
     if (!nextVisible) {
       this.visibleChange.emit(false);
     }
   }
 
+  /** Solicita o fechamento do assistente. */
   protected closeModal(): void {
     this.visibleChange.emit(false);
   }
 
+  /** Volta ao passo anterior (ou ao último passo, a partir da tela de conclusão). */
   protected prevStep(): void {
     this.hasUserInteracted = true;
     if (this.isShowingCompletionScreen()) {
@@ -508,6 +595,7 @@ export class QuickFillWizardModalComponent {
     }
   }
 
+  /** Avança ao próximo passo, se existir. */
   protected nextStep(): void {
     this.hasUserInteracted = true;
     if (this.canGoNext()) {
@@ -515,9 +603,10 @@ export class QuickFillWizardModalComponent {
     }
   }
 
+  /** Registra a escala escolhida no passo atual e avança. */
   protected selectScale(scaleId: ScaleId): void {
     const step = this.currentStep();
-    if (step?.itemType !== 'scale_matrix') {
+    if (step?.itemType !== ChecklistQuestionType.ScaleMatrix) {
       return;
     }
 
@@ -526,9 +615,10 @@ export class QuickFillWizardModalComponent {
     this.advanceAfterAnswer(step);
   }
 
+  /** Registra a opção única escolhida e avança, exceto para "outro". */
   protected selectSingleOption(optionId: string): void {
     const step = this.currentStep();
-    if (step?.itemType !== 'single_choice') {
+    if (step?.itemType !== ChecklistQuestionType.SingleChoice) {
       return;
     }
 
@@ -554,9 +644,10 @@ export class QuickFillWizardModalComponent {
     }
   }
 
+  /** Alterna uma opção da escolha múltipla, mantendo o texto de "outro" coerente. */
   protected toggleMultipleOption(optionId: string): void {
     const step = this.currentStep();
-    if (step?.itemType !== 'multiple_choice') {
+    if (step?.itemType !== ChecklistQuestionType.MultipleChoice) {
       return;
     }
 
@@ -585,16 +676,19 @@ export class QuickFillWizardModalComponent {
     });
   }
 
+  /** Indica se a opção está marcada na escolha múltipla atual. */
   protected isMultipleOptionSelected(optionId: string): boolean {
     return (this.currentAnswer()?.selectedOptions ?? []).includes(optionId);
   }
 
+  /** Extrai o valor do evento de entrada do texto de "outro". */
   protected onOtherTextEvent(event: Event): void {
     if (event.target instanceof HTMLInputElement) {
       this.onOtherTextInput(event.target.value);
     }
   }
 
+  /** Registra o texto de "outro" (limitado ao tamanho máximo) e seleciona a opção correspondente. */
   protected onOtherTextInput(value: string): void {
     const step = this.currentStep();
     if (!step) {
@@ -605,7 +699,7 @@ export class QuickFillWizardModalComponent {
     const maxLen = this.currentOtherMaxLength();
     const bounded = value.length > maxLen ? value.slice(0, maxLen) : value;
 
-    if (step.itemType === 'single_choice') {
+    if (step.itemType === ChecklistQuestionType.SingleChoice) {
       this.answerChange.emit({
         itemId: step.itemId,
         patch: {
@@ -616,7 +710,7 @@ export class QuickFillWizardModalComponent {
       return;
     }
 
-    if (step.itemType === 'multiple_choice') {
+    if (step.itemType === ChecklistQuestionType.MultipleChoice) {
       const current = this.currentAnswer()?.selectedOptions ?? [];
       const selectedOptions = current.includes(OTHER_OPTION_VALUE)
         ? [...current]
@@ -631,15 +725,17 @@ export class QuickFillWizardModalComponent {
     }
   }
 
+  /** Extrai o valor do evento de entrada do texto restrito. */
   protected onCustomTextEvent(event: Event): void {
     if (event.target instanceof HTMLTextAreaElement) {
       this.onCustomTextInput(event.target.value);
     }
   }
 
+  /** Registra o texto restrito do passo atual, limitado ao tamanho máximo. */
   protected onCustomTextInput(value: string): void {
     const step = this.currentStep();
-    if (step?.itemType !== 'restricted_text') {
+    if (step?.itemType !== ChecklistQuestionType.RestrictedText) {
       return;
     }
 
@@ -652,6 +748,14 @@ export class QuickFillWizardModalComponent {
     });
   }
 
+  /** Emite o item do passo como revisado e marca a interação do usuário. */
+  protected onCurrentStepReviewed(itemId: string): void {
+    // Evita que o resume automático salte as próximas pré-preenchidas sem a pessoa vê-las.
+    this.hasUserInteracted = true;
+    this.itemsReviewed.emit([itemId]);
+  }
+
+  /** Limpa a resposta do passo atual conforme o tipo da pergunta. */
   protected clearCurrentStep(): void {
     const step = this.currentStep();
     if (!step) {
@@ -661,22 +765,22 @@ export class QuickFillWizardModalComponent {
     this.hasUserInteracted = true;
 
     switch (step.itemType) {
-      case 'scale_matrix':
+      case ChecklistQuestionType.ScaleMatrix:
         this.emitStepScale(step, undefined);
         break;
-      case 'single_choice':
+      case ChecklistQuestionType.SingleChoice:
         this.answerChange.emit({
           itemId: step.itemId,
           patch: { selectedOption: undefined, otherText: undefined },
         });
         break;
-      case 'multiple_choice':
+      case ChecklistQuestionType.MultipleChoice:
         this.answerChange.emit({
           itemId: step.itemId,
           patch: { selectedOptions: [], otherText: undefined },
         });
         break;
-      case 'restricted_text':
+      case ChecklistQuestionType.RestrictedText:
         this.answerChange.emit({
           itemId: step.itemId,
           patch: { customText: '' },
@@ -685,6 +789,7 @@ export class QuickFillWizardModalComponent {
     }
   }
 
+  /** Emite o texto do passo atual (grupo, item, papel e escala escolhida) para leitura em voz alta. */
   protected emitCurrentStepReadAloud(): void {
     const step = this.currentStep();
     if (!step) {
@@ -696,20 +801,23 @@ export class QuickFillWizardModalComponent {
       parts.push(step.roleLabel);
     }
     const selectedId = this.currentScaleId();
-    if (selectedId) {
+    if (selectedId !== undefined) {
       parts.push(this.getScaleLabel(selectedId));
     }
     this.readAloud.emit(parts.join('. '));
   }
 
+  /** Retorna o valor de resposta associado à escala. */
   protected getScaleValue(scale: ScaleOption): ScaleId {
     return getScaleAnswerValue(scale);
   }
 
+  /** Resolve o rótulo traduzido da escala para exibição. */
   protected resolveScaleDisplayLabel(scale: ScaleOption): string {
     return resolveScaleLabel(scale, this.texts().scales);
   }
 
+  /** Resolve o rótulo traduzido a partir do identificador da escala. */
   protected getScaleLabel(scaleId: ScaleId): string {
     const matched = this.orderedScales().find(
       (scale) => scale.id === scaleId || getScaleAnswerValue(scale) === scaleId,
@@ -717,9 +825,11 @@ export class QuickFillWizardModalComponent {
     if (matched) {
       return resolveScaleLabel(matched, this.texts().scales);
     }
-    return this.texts().scales[scaleId] ?? scaleId;
+    const legacyKey = scaleLevelToLegacyKey(scaleId);
+    return this.texts().scales[legacyKey] ?? legacyKey;
   }
 
+  /** Obtém a escala respondida no passo, conforme o papel (primário ou secundário). */
   protected getStepScaleId(step: QuickFillStep): ScaleId | undefined {
     const answer = getItemAnswer(this.answers(), step.itemId);
     if (!answer) {
@@ -728,6 +838,7 @@ export class QuickFillWizardModalComponent {
     return step.roleField === 'primaryScale' ? answer.primaryScale : answer.secondaryScale;
   }
 
+  /** Emite o patch da escala do papel do passo. */
   private emitStepScale(step: QuickFillStep, scaleId: ScaleId | undefined): void {
     const patch: Partial<ItemResponseValue> =
       step.roleField === 'primaryScale' ? { primaryScale: scaleId } : { secondaryScale: scaleId };
@@ -735,6 +846,7 @@ export class QuickFillWizardModalComponent {
     this.answerChange.emit({ itemId: step.itemId, patch });
   }
 
+  /** Avança após responder; no último passo, abre a conclusão se todos os demais estiverem respondidos. */
   private advanceAfterAnswer(answeredStep: QuickFillStep): void {
     if (this.canGoNext()) {
       this.nextStep();
@@ -750,22 +862,25 @@ export class QuickFillWizardModalComponent {
     }
   }
 
+  /** Indica se o passo possui resposta. */
   private isStepAnswered(
     step: QuickFillStep,
     answers: Readonly<Record<string, ItemResponseValue>>,
   ): boolean {
     const answer = getItemAnswer(answers, step.itemId);
-    if (step.itemType === 'scale_matrix') {
+    if (step.itemType === ChecklistQuestionType.ScaleMatrix) {
       if (!answer) {
         return false;
       }
-      return Boolean(
-        step.roleField === 'primaryScale' ? answer.primaryScale : answer.secondaryScale,
+      return (
+        (step.roleField === 'primaryScale' ? answer.primaryScale : answer.secondaryScale) !==
+        undefined
       );
     }
     return isQuestionAnswered(step.item, answer);
   }
 
+  /** Calcula o índice do primeiro passo sem resposta (ou o total, se todos estiverem respondidos). */
   private resolveResumeIndex(
     steps: readonly QuickFillStep[],
     answers: Readonly<Record<string, ItemResponseValue>>,

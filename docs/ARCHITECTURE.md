@@ -34,7 +34,7 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
   - Controles globais de acessibilidade audiovisual (`AccessibilityService`: leitura por foco `(focusin)`, Web Speech API, legendas visuais ao vivo, alto contraste WCAG AAA, tamanho de fonte, redução de animações, `alt` em imagens e `[attr.title]` nos 31 templates), sistema modular de **3 temas fixos** por tokens (`core/themes/`: *Sóbrio Preto & Branco com azul e degradê*, *Claro Vermelho* e *Escuro Vermelho*, via `ThemeService` com autodetecção inicial de `prefers-color-scheme`), autodetecção inicial de idioma (`navigator.languages` / `navigator.language`) no `provideAppInitializer` e padronização visual de botões (verde habilitado / cinza desabilitado em formulários vs. transparente e vazado em botões de navegação e entrada).
   - Persistência local resiliente com criptografia Web Crypto AES-GCM 256-bit com chave não extraível em IndexedDB (`CryptoService`, `IndexedDbCryptoKeyStore`, `ChecklistAutosaveService`, `BrowserStorageRepository`, `LocalStoragePersistenceService`), salvamento condicional apenas quando há alterações pendentes e zero envio de respostas a servidores; sessão autenticada com `accessToken` apenas em memória (`AuthService`) e `refreshToken` em cookie `HttpOnly` (`AuthCookieService`).
   - Prévia em 3 seções (**1. Escolha do estilo**, **2. Exporte seu checklist**, **3. Backup e Restore**) e processamento em Web Worker unificado (`core/workers/`, com delay configurável por env `WORKER_LOADING_DELAY_MS` padrão `3000ms`): **PNG (`1200px` / `1360px`)**, **PDF programático** (`pdfmake`), **XLSX** OOXML modular (layouts Moderno pastel e Clássico paisagem), **Imprimir** (`window.print()` + `@media print`), **JSON Draft** e **CSV UTF-8 com BOM**.
-  - Camada genérica de contratos e acesso a dados já preparada (`ICrudOperations`, `BaseDataService`, `BaseCrudService`, `BaseCrudRepository`, `ISchemaRepository`) para futura evolução modular.
+  - Camada genérica de contratos e acesso a dados já preparada (`ICrudOperations`, `BaseDataService`, `BaseCrudService`, `BaseCrudRepository`) para futura evolução modular. O catálogo do checklist é acessado por `ChecklistCatalogService`; `ISchemaRepository` é apenas fachada de compatibilidade.
 - **Backend V2 (implementado em `backend/`):**
   - API **.NET 10** (`KinkConsentManager.API`) + Core (Domain / Infrastructure / Service) com NuGet `SmartCoreHub.Core.SDK`, PostgreSQL/Supabase (EF Core 9, schema `kink_consent`).
   - Auth (cadastro/login, JWT HS512, refresh com rotação), sync de checklist criptografado (`AnswersJson` Zstd + AES-GCM), perfil opcional (`UserKinkProfiles` + `GET`/`PUT api/v1/profile`) e compartilhamento público por token em tabela `UserKinkChecklistShares` (free = 1 link ativo; opt-in `IncludeProfile` + snapshot `ProfileSnapshotJson`).
@@ -50,7 +50,7 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
 - **Schema-Driven UI & i18n Desacoplado:** estrutura, ordem, tipos de questão e escalas residem no schema estático (`checklist-v1.json`); todos os textos legíveis residem nos dicionários modulares de [`frontend/src/assets/i18n/`](../frontend/src/assets/i18n/), validados por teste automatizado de paridade.
 - **SOLID & Separation of Concerns:** páginas inteligentes (*Smart Pages*) orquestram estado e serviços; componentes compartilhados (*Dumb Components*) permanecem desacoplados e orientados a `input()` / `output()`.
 - **Regra dos 4+1 Arquivos:** todo componente possui pasta própria com `.component.ts`, `.component.html`, `.component.scss`, `.component.spec.ts` e barrel `index.ts`, com `ChangeDetectionStrategy.OnPush` e proibição de templates inline.
-- **Repository Pattern & Camada CRUD Genérica:** contratos base reutilizáveis (`ICrudOperations`, `BaseDataService`, `BaseCrudService`, `ICrudRepository`, `BaseCrudRepository`, `ISchemaRepository`) com `InjectionToken` (`SCHEMA_REPOSITORY_TOKEN`, `API_BASE_URL`, `createCrudRepositoryToken`).
+- **Repository Pattern & Camada CRUD Genérica:** contratos base reutilizáveis (`ICrudOperations`, `BaseDataService`, `BaseCrudService`, `ICrudRepository`, `BaseCrudRepository`) com `InjectionToken` (`CHECKLIST_CATALOG_ADAPTERS`, `CHECKLIST_CATALOG_DEFAULT_REQUEST`, `API_BASE_URL`, `createCrudRepositoryToken`). `SCHEMA_REPOSITORY_TOKEN` segue provido só como fachada de compatibilidade.
 - **Reactive State com Angular Signals (`BaseStateService`):** estado imutável baseado em `signal()`, `computed()` e `asReadonly()`, em modo **Angular 22 zoneless**.
 
 ---
@@ -74,11 +74,11 @@ kinkconsentmanager/
 ```text
 frontend/src/app/
 ├── app.component.{ts,html,scss,spec.ts}   # App Shell (leitura audiovisual por focusin, header/footer/overlay globais, RouterOutlet)
-├── app.config.ts                          # Providers globais (Router, HttpClient, TranslateService, SCHEMA_REPOSITORY_TOKEN)
+├── app.config.ts                          # Providers globais (Router, HttpClient, TranslateService, CHECKLIST_CATALOG_ADAPTERS, SCHEMA_REPOSITORY_TOKEN de compatibilidade)
 ├── app.routes.ts                          # Roteamento raiz lazy (redireciona '' e '**' para /dashboard; carrega dashboard e checklist)
 ├── core/
 │   ├── models/                            # Contratos imutáveis, Schema, Respostas/ChecklistViewMode, ExportConfig, CrudModels e __tests__
-│   ├── repositories/                      # ISchemaRepository, StaticJsonSchemaRepository, BrowserStorageRepository, UserPreferencesRepository, ICrudRepository, BaseCrudRepository
+│   ├── repositories/                      # catalog-adapters/StaticJsonCatalogAdapter, ISchemaRepository (fachada de compatibilidade), BrowserStorageRepository, UserPreferencesRepository, ICrudRepository, BaseCrudRepository
 │   ├── routes/                            # APP_ROUTE_SEGMENTS, APP_ROUTE_URLS, APP_ROUTE_COMMANDS, APP_ROUTE_TITLES
 │   ├── storage/                           # StorageTarget, IStorageAdapter/ISyncStorageAdapter, STORAGE_ADAPTERS, LocalStorageAdapter, SessionStorageAdapter, IndexedDbAdapter (Structured Clone), MemoryStorageAdapter, provideStorageAdapters()
 │   ├── themes/                            # ThemeColorTokens, THEME_CSS_VAR_MAP, THEME_PRESETS ('sober', 'light', 'dark')
@@ -151,7 +151,7 @@ flowchart TD
     ExportServices --> Workers["Unified Web Worker (core/workers/: PDF, XLSX Modern/Classic, CSV, JSON Draft)"]
 
     CoreState --> Storage["BrowserStorageRepository + LocalStoragePersistenceService (AES-GCM local)"]
-    ChecklistRoute --> RepoLayer["ISchemaRepository / StaticJsonSchemaRepository"]
+    ChecklistRoute --> RepoLayer["ChecklistCatalogService / StaticJsonCatalogAdapter"]
     ExportRoute --> RepoLayer
 
     RepoLayer --> StaticAssets["Assets Estáticos (checklist-v1.json + dicionários i18n por cultura)"]
@@ -168,7 +168,9 @@ flowchart TD
 
 - **Models (`core/models/`):** contratos tipados para schema (`ChecklistSchema`, 6 escalas `ScaleId` incluindo `not_applicable`, `ParticipantRoleId` / `ALL_PARTICIPANT_ROLES`, `ItemDefinition.groupId`), respostas (`ChecklistAnswer`, `ChecklistDraft`), exportação (`ExportConfig`, `ExportResult`), paginação/CRUD genérico (`EntityId`, `QueryParams`, `PageRequest`, `PageResult<T>`, `ICrudOperations`) e suíte de integridade estrutural (`__tests__/schema-integrity.spec.ts`).
 - **Repositories (`core/repositories/`):**
-  - `ISchemaRepository` + `SCHEMA_REPOSITORY_TOKEN`: abstrai a origem do checklist schema. Na V1 é provido por `StaticJsonSchemaRepository` (com cache e evicção de erro antes do `shareReplay(1)`).
+  - Catálogo do checklist (frontend): `StaticJsonCatalogAdapter` → `ChecklistCatalogService` (valida, ordena, faz cache, fallback e freeze) → consumidores (`AnswerKeyResolver`, `ChecklistStateService`, páginas). `CHECKLIST_CATALOG_DEFAULT_REQUEST` define o request padrão (versão `2.0`, fonte `static`). `ISchemaRepository` + `SCHEMA_REPOSITORY_TOKEN` seguem apenas como fachada de compatibilidade sobre o serviço.
+  - `QuestionTextService` com `I18nQuestionTextProvider`: resolve textos de grupo, pergunta e opção pela `languageStringKey`, com fallback de idioma.
+  - Catálogo do checklist (backend): `ChecklistSchemaCatalog` + `ChecklistCatalogParser` + `IChecklistCatalogProvider` (provider embedded) + `ChecklistCatalogOptions` + `ChecklistAnswerKeyResolver` (UID e ID legado). O catálogo corrente é `2.0` (`supersedes: ["1.0.0", "1.1.0"]`) e mantém os UIDs congelados (`group_`, `question_`, `option_`) e o arquivo golden `id -> uid` (`checklist-uid-golden.json`). Regra de versões suportadas: `IChecklistSchemaCatalog.IsSupportedVersion(string)` aceita só as versões do catálogo (`2.0`, `1.0.0`, `1.1.0`), com `1.0` e `1.1` normalizadas para `1.0.0` e `1.1.0`; a mesma normalização vale para `GetSchema` e `TryResolveItem`. O upsert de checklist (`UpsertUserKinkChecklistRequestValidator`) retorna 400 para versões fora do catálogo, mesmo com formato válido (ex.: `9.9.9`, `3.0`), com código `SchemaVersionUnsupported` e mensagem `Validation.Checklist.UnsupportedSchema`.
   - `BrowserStorageRepository` & `UserPreferencesRepository`: persistência tipada com escopo para respostas e preferências locais do usuário (tema `'sober' | 'light' | 'dark'`, idioma, acessibilidade e modo de visualização).
   - `ICrudRepository<T, TId, TCreate, TUpdate>` + `BaseCrudRepository` + `createCrudRepositoryToken`: repositório genérico que delega persistência a um serviço `ICrudOperations` (ex.: `BaseDataService` ou `BaseCrudService`), com cache opcional em memória e invalidação automática em mutações.
 - **Routes (`core/routes/`):** `app-routes.config.ts` centraliza `APP_ROUTE_SEGMENTS`, `APP_ROUTE_URLS`, `APP_ROUTE_COMMANDS` e `APP_ROUTE_TITLES` sem importar componentes, mantendo o *lazy loading* de todas as páginas e seus arquivos modulares `*.routes.ts`.
@@ -223,6 +225,7 @@ flowchart TD
 - **Compressão (definição única):** seção `Compression` (`Algorithm`/`Level`, padrão `Zstd`/`Optimal`) via `ApplicationCompressionOptions` + `AddApplicationCompression`; vale para `AnswersJson` (`ChecklistPayloadProtector`), `Metadata` do perfil e `ProfileSnapshotJson` (`ProfileJsonPayloadSerializer`). `ChecklistProtection:EnableCompress` só liga/desliga a compressão do checklist.
 - **Segurança em repouso e endurecimento HTTP (Ondas 7 e 8):** `ChecklistProtection` / envelopes `KCM1` (`KcmCrypto` + compressão `Compression` + AES-256-GCM); JWT HS512 com `refreshToken` em cookie `HttpOnly; Secure; SameSite=Strict` (`IAuthCookieService` / `AuthCookieOptions`) e CORS com `AllowCredentials` restrito a `Cors:AllowedOrigins` (`KcmCorsExtensions`); Data Protection; rate limiting global via `PerformanceTuning` + políticas nomeadas por enum/lista (`RateLimiting:Policies` via `ApiRateLimitPolicyType` — `Auth` 10 req/min em `register`/`login`/`activate/resend`/`password/forgot`/`refresh` e `SharedPublic` 30 req/min em `shared-checklists`, retornando `429` + `Retry-After`, com `ForwardedHeaders` restrito a `KnownProxies`/`KnownNetworks`). `ApiSecurityHeadersMiddleware` adiciona `Permissions-Policy`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (preservando UI de docs fora de `Production`) e, na rota pública `/api/v1/shared-checklists/*`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer` e `X-Robots-Tag: noindex, nofollow`; Swagger/OpenAPI bloqueados (`404`) em `Production`; Serilog com `SensitiveDataRedactionEnricher` e `EnableSensitiveDataLogging(false)` explícito no EF Core. Snapshot público do perfil nunca inclui login, e-mail, `AccountKind`, `PlanTier` ou `UserKinkId`.
 - **Cache de share:** `ISharedChecklistCacheService` (`SharedChecklistCacheService`) sobre `CacheConfig` / `ChecklistSharing:Cache` (entry serializa `ProfileSnapshotJson` quando `IncludeProfile`); repositório só acessa o banco; `UserKinkChecklistService` orquestra TryGet/Set/Invalidate.
+- **Formato das respostas e respostas padrão do perfil (ondas CD-W2 a CD-W5):** `ChecklistAnswersDocument` lê v1 (sem `formatVersion`), v2 (strings) e v3 (`formatVersion` 3, enumeradores numéricos), chaveado por `questionUid` com `legacyId`, `origin` e `reviewStatus`. Com o cabeçalho `X-KCM-Answers-Format: 3` a API responde em v3; com `2`, em v2; sem ele (ou com valor inválido), responde em v1 via `ToLegacyView`. O link público aceita `2` e rebaixa `3` para `2`, usa `ToPublicView` e não expõe `origin` nem `reviewStatus`. As respostas padrão (`ChecklistDefaults`, só nas 6 perguntas elegíveis) ficam no `MetadataProtected` do perfil e alimentam `ChecklistProfilePrefillService`; não aparecem no link, na exportação nem nos logs. `ChecklistAnswersFormatBackfillJob` converte em lote e vem desligado por padrão.
 - **Qualidade:** NUnit 4 + AwesomeAssertions; Sonar isolado em `backend/sonar-project.properties` (separado do frontend no monorepo).
 
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
@@ -233,10 +236,29 @@ flowchart TD
 
 ---
 
+### 5.7 Enumeradores numéricos do checklist (catálogo `3.0`)
+
+Os enumeradores do checklist são numéricos no JSON novo, começam em 0 e são congelados: nunca reordenar, renumerar ou reutilizar um valor; valor novo entra só no fim. Existem em C# (`backend/Core/KinkConsentManager.Core/Domain/Enums/`) e TypeScript (`frontend/src/app/core/models/enums/`), com os mesmos valores.
+
+| Enum | Valores (base 0, congelados) |
+|---|---|
+| `ChecklistQuestionType` | `SingleChoice` 0, `MultipleChoice` 1, `RestrictedText` 2, `ScaleMatrix` 3 |
+| `ChecklistItemOrigin` | `Base` 0, `Custom` 1 (reservado, sem uso em produção) |
+| `ChecklistRolePair` | `General` 0, `GivingReceiving` 1, `DominantSubmissive` 2, `SelfPartner` 3 |
+| `ChecklistParticipantRole` | `Top` 0, `Bottom` 1, `Switch` 2, `Dominant` 3, `Submissive` 4, `Sadist` 5, `Masochist` 6, `Fetishist` 7, `Rigger` 8, `Bunny` 9, `Other` 10 |
+| `ChecklistScaleLevel` | `NotApplicable` 0, `HardLimit` 1, `SoftLimit` 2, `Curious` 3, `Enjoy` 4, `Favorite` 5 |
+| `ChecklistReviewStatus` | `Prefilled` 0, `Reviewed` 1 |
+
+- **Catálogo `3.0`:** `type`, `origin`, `rolePairId`, `participantRoles` e `id`/`value` das escalas são numéricos (`id` e `value` iguais). `order`, `color`, `contrastColor` e `icon` não mudam. O leitor aceita `2.0` (strings) e `3.0`.
+- **Respostas v3:** `formatVersion` 3 grava `primaryScale`, `secondaryScale`, `origin` e `reviewStatus` como números. `reviewStatus` ausente continua `null`. A leitura aceita v1, v2 e v3 pelo tipo JSON (string pelo mapa legado, número pelo mapa).
+- **Rascunho JSON:** a exportação grava `formatVersion` 3 (`DRAFT_FORMAT_VERSION`); a importação aceita 1, 2 e 3.
+- **Valor não mapeado:** na leitura, o campo é ignorado e o valor bruto fica nos campos `raw*`, que nunca são enviados à API nem exportados. Na entrada (upsert e importação), é rejeitado com a chave de erro existente.
+- **Zero é valor válido:** nunca é tratado como falsy ou ausente (ver `PROJECT_GUIDELINES.md`, seção 1.4).
+
 ## 6. Padrões, Segurança e Decisões Técnicas
 
 - **Separação Estrita Schema ↔ Tradução:** o arquivo `checklist-v1.json` nunca armazena textos em português/inglês diretamente; armazena IDs estáveis mapeados pelos dicionários de cada cultura suportada. Isso permite adicionar novos idiomas sem alterar o schema nem invalidar rascunhos salvos (`schemaVersion`).
-- **Prevenção de Cache Permanente de Erro:** em repositórios com `shareReplay(1)` (`StaticJsonSchemaRepository`, `BaseCrudRepository`), `catchError` limpa a referência em cache antes de propagar o erro, permitindo novas tentativas imediatas (*retry*).
+- **Prevenção de Cache Permanente de Erro:** em repositórios com `shareReplay(1)` (`BaseCrudRepository`; no catálogo, `ChecklistCatalogService`), `catchError` limpa a referência em cache antes de propagar o erro, permitindo novas tentativas imediatas (*retry*).
 - **Tokens de Injeção para Bibliotecas Pesadas e DOM:** `PNG_RENDERER` (`html-to-image`) e `PDF_MAKER_LOADER` (`pdfmake` 0.3 via `addVirtualFileSystem`) permitem *code-splitting* em produção e *mocking* determinístico no Jest sem renderização real de canvas.
 - **Portabilidade Segura de Rascunhos:** `JsonDraftService` valida estrutura e compatibilidade de `schemaVersion`; `CsvExportService` aplica `\uFEFF` (UTF-8 BOM) e escape RFC-4180 completo.
 - **Execução Zoneless:** sem dependência de `zone.js`; toda reatividade flui via Angular Signals e APIs de teste Jest compatíveis com `setupZonelessTestEnv()`.
@@ -302,9 +324,9 @@ it('should serialize current state into a versioned JSON Blob', async () => {
 > Não. A V1 Checklist/Export continua 100% client-side. O backend em `backend/` é a trilha V2 (auth, sync criptografado e share público), consumível via `API_BASE_URL` / serviços cloud do frontend quando o opt-in de nuvem estiver ativo.
 
 **2. Como trocar o schema estático atual por uma API REST?**
-> Prover uma nova implementação de `ISchemaRepository` utilizando `BaseDataService` no token `SCHEMA_REPOSITORY_TOKEN` em `app.config.ts`, mantendo as páginas e componentes intocados.
+> Prover um novo adapter de catálogo (contrato de `CHECKLIST_CATALOG_ADAPTERS`, por exemplo sobre `BaseDataService`) em `app.config.ts`, mantendo as páginas e componentes intocados.
 
-**3. Por que usar `StaticJsonSchemaRepository` + `assets/i18n/` separados?**
+**3. Por que usar `StaticJsonCatalogAdapter` + `assets/i18n/` separados?**
 > Permite validar a paridade estrutural automaticamente em build/test (`schema-integrity.spec.ts`), evoluir idiomas sem duplicar itens e preservar respostas salvas quando o usuário troca de idioma em tempo real.
 
 **4. Como executar testes e build em Windows PowerShell?**
@@ -397,6 +419,8 @@ Cada item pode ser escala, escolha simples ou múltipla, texto livre ou papel du
 - **Visão Completa** — todas as questões na mesma página.
 
 `checklistFillGuard` impede abrir o preenchimento sem essa confirmação. O painel `/dashboard` mostra o cartão da ferramenta e o progresso já salvo.
+
+Cada grupo, pergunta e opção tem UID estável (`group_<guid>`, `question_<guid>`, `option_<guid>`), congelado no catálogo `3.0`, e um `languageStringKey` que aponta para a chave de i18n. As respostas são gravadas por `questionUid`, com o ID legado como referência de compatibilidade. Quando o perfil tem respostas padrão, o checklist novo recebe a cópia delas como `prefilled`: elas exibem o badge "Pré-preenchida do perfil" e só contam como respondidas depois de revisadas (pelo botão "Próximo" ou, nos modos Clássico, Visão Completa e Preenchimento Rápido, quando a seção fica visível).
 
 ### 11.2 Guardar, exportar e ler de novo
 

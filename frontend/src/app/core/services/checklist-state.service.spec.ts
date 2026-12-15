@@ -5,33 +5,42 @@ import {
   CHECKLIST_STORAGE_KEY,
   LocalStoragePersistenceService,
 } from './local-storage-persistence.service';
+import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
+import { ChecklistCatalogService } from './checklist-catalog.service';
+import {
+  ChecklistItemOrigin,
+  ChecklistQuestionType,
+  ChecklistReviewStatus,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../models/enums';
 
 const TEST_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
     {
-      id: 'hard_limit',
+      id: ChecklistScaleLevel.HardLimit,
       order: 1,
       color: '#d32f2f',
       contrastColor: '#ffffff',
       icon: 'pi pi-ban',
     },
     {
-      id: 'curious',
+      id: ChecklistScaleLevel.Curious,
       order: 2,
       color: '#fbc02d',
       contrastColor: '#000000',
       icon: 'pi pi-question',
     },
     {
-      id: 'enjoy',
+      id: ChecklistScaleLevel.Enjoy,
       order: 3,
       color: '#388e3c',
       contrastColor: '#ffffff',
       icon: 'pi pi-check',
     },
     {
-      id: 'favorite',
+      id: ChecklistScaleLevel.Favorite,
       order: 4,
       color: '#1976d2',
       contrastColor: '#ffffff',
@@ -39,41 +48,41 @@ const TEST_SCHEMA: ChecklistSchema = {
     },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'bondage',
       order: 1,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
+      rolePairId: ChecklistRolePair.GivingReceiving,
       items: [
-        { id: 'rope_bondage', type: 'scale_matrix', dualRole: true },
-        { id: 'cuffs', type: 'scale_matrix', dualRole: false },
+        { id: 'rope_bondage', type: ChecklistQuestionType.ScaleMatrix, dualRole: true },
+        { id: 'cuffs', type: ChecklistQuestionType.ScaleMatrix, dualRole: false },
       ],
-    },
-    {
+    }),
+    buildGroup({
       id: 'safety',
       order: 2,
       defaultDualRole: false,
-      rolePairId: 'general',
+      rolePairId: ChecklistRolePair.General,
       items: [
         {
           id: 'safeword_system',
-          type: 'single_choice',
+          type: ChecklistQuestionType.SingleChoice,
           options: ['traffic_light', 'custom_word'],
           allowOtherOption: true,
         },
         {
           id: 'aftercare_prefs',
-          type: 'multiple_choice',
+          type: ChecklistQuestionType.MultipleChoice,
           options: ['cuddling', 'water', 'space'],
           allowOtherOption: true,
         },
         {
           id: 'medical_notes',
-          type: 'restricted_text',
+          type: ChecklistQuestionType.RestrictedText,
           maxLength: 300,
         },
       ],
-    },
+    }),
   ],
 };
 
@@ -114,7 +123,10 @@ describe('ChecklistStateService', () => {
       JSON.stringify({
         schemaVersion: '1.0.0',
         answers: {
-          rope_bondage: { primaryScale: 'enjoy', secondaryScale: 'curious' },
+          rope_bondage: {
+            primaryScale: ChecklistScaleLevel.Enjoy,
+            secondaryScale: ChecklistScaleLevel.Curious,
+          },
         },
         viewMode: 'full',
         activeCategoryIndex: 1,
@@ -132,10 +144,12 @@ describe('ChecklistStateService', () => {
     expect(hydratedService.lastUpdatedAt()).toBeNull();
 
     const sanitized = localPersistence.load<Record<string, unknown>>();
+    // Estado legado 1.0.0 é aceito e regravado já na versão atual do catálogo.
     expect(sanitized).toEqual({
-      schemaVersion: '1.0.0',
+      schemaVersion: '3.0',
       viewMode: 'full',
       activeCategoryIndex: 1,
+      activeGroupUid: null,
     });
   });
 
@@ -145,7 +159,7 @@ describe('ChecklistStateService', () => {
       CHECKLIST_STORAGE_KEY,
       JSON.stringify({
         schemaVersion: '0.9.0',
-        answers: { rope_bondage: { primaryScale: 'enjoy' } },
+        answers: { rope_bondage: { primaryScale: ChecklistScaleLevel.Enjoy } },
         viewMode: 'full',
         activeCategoryIndex: 3,
       }),
@@ -157,6 +171,45 @@ describe('ChecklistStateService', () => {
     expect(freshService.answers()).toEqual({});
     expect(freshService.viewMode()).toBe('stepper');
     expect(freshService.activeCategoryIndex()).toBe(0);
+  });
+
+  // Cenário: Estado de navegação salvo na versão anterior do catálogo (2.0).
+  // Objetivo: Hidratar o estado (2.0 continua aceita na restauração) e regravar na versão atual, 3.0.
+  it('should hydrate persisted navigation state saved with catalog schema 2.0', () => {
+    TestBed.resetTestingModule();
+    localStorage.setItem(
+      CHECKLIST_STORAGE_KEY,
+      JSON.stringify({ schemaVersion: '2.0', viewMode: 'classic', activeCategoryIndex: 2 }),
+    );
+
+    TestBed.configureTestingModule({});
+    const hydratedService = TestBed.inject(ChecklistStateService);
+
+    expect(hydratedService.viewMode()).toBe('classic');
+    expect(hydratedService.activeCategoryIndex()).toBe(2);
+    expect(hydratedService.state().schemaVersion).toBe('3.0');
+  });
+
+  // Cenário: Autosave criptografado antigo (1.0.0, 1.1.0 e 2.0) e atual (3.0) restaurados no mesmo serviço.
+  // Objetivo: Garantir que a ponte aceita ambas as versões e continua recusando versões desconhecidas.
+  it.each(['1.0.0', '1.1.0', '2.0', '3.0'])(
+    'should restore encrypted autosave snapshot with schemaVersion %s',
+    (schemaVersion) => {
+      service.restoreFromEncryptedAutosave({
+        schemaVersion,
+        answers: { cuffs: { primaryScale: ChecklistScaleLevel.Favorite } },
+        viewMode: 'full',
+      });
+
+      expect(service.answers()).toEqual({ cuffs: { primaryScale: ChecklistScaleLevel.Favorite } });
+      expect(service.viewMode()).toBe('full');
+    },
+  );
+
+  // Cenário: Estado local novo, sem nenhum dado persistido.
+  // Objetivo: Confirmar que a versão padrão do estado é a do catálogo 3.0.
+  it('should use catalog schema 3.0 as the default state version', () => {
+    expect(service.state().schemaVersion).toBe('3.0');
   });
 
   // Cenário: Estado legado salvo com viewMode='accordion' e troca para 'classic'.
@@ -197,13 +250,13 @@ describe('ChecklistStateService', () => {
   it('should update primaryScale without overwriting secondaryScale in dual-role mode and avoid plaintext storage', () => {
     service.initializeSchema(TEST_SCHEMA);
 
-    service.setItemAnswer('rope_bondage', { primaryScale: 'enjoy' });
-    service.setItemAnswer('rope_bondage', { secondaryScale: 'curious' });
-    service.setItemAnswer('rope_bondage', { primaryScale: 'favorite' });
+    service.setItemAnswer('rope_bondage', { primaryScale: ChecklistScaleLevel.Enjoy });
+    service.setItemAnswer('rope_bondage', { secondaryScale: ChecklistScaleLevel.Curious });
+    service.setItemAnswer('rope_bondage', { primaryScale: ChecklistScaleLevel.Favorite });
 
     expect(service.answers()['rope_bondage']).toEqual({
-      primaryScale: 'favorite',
-      secondaryScale: 'curious',
+      primaryScale: ChecklistScaleLevel.Favorite,
+      secondaryScale: ChecklistScaleLevel.Curious,
     });
     expect(service.lastUpdatedAt()).not.toBeNull();
 
@@ -214,15 +267,18 @@ describe('ChecklistStateService', () => {
   it('should remove item entry when all answer fields become empty and clear via clearItemAnswer', () => {
     service.initializeSchema(TEST_SCHEMA);
 
-    service.setItemAnswer('rope_bondage', { primaryScale: 'enjoy', secondaryScale: 'curious' });
+    service.setItemAnswer('rope_bondage', {
+      primaryScale: ChecklistScaleLevel.Enjoy,
+      secondaryScale: ChecklistScaleLevel.Curious,
+    });
     service.setItemAnswer('rope_bondage', {
       primaryScale: undefined,
       secondaryScale: undefined,
     });
     expect(service.answers()['rope_bondage']).toBeUndefined();
 
-    service.setItemAnswer('cuffs', { primaryScale: 'hard_limit' });
-    expect(service.answers()['cuffs']).toEqual({ primaryScale: 'hard_limit' });
+    service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevel.HardLimit });
+    expect(service.answers()['cuffs']).toEqual({ primaryScale: ChecklistScaleLevel.HardLimit });
 
     service.clearItemAnswer('cuffs');
     expect(service.answers()['cuffs']).toBeUndefined();
@@ -251,7 +307,7 @@ describe('ChecklistStateService', () => {
     expect(service.progressPercentage()).toBe(0);
 
     // 1. scale_matrix dual-role (either primary or secondary counts)
-    service.setItemAnswer('rope_bondage', { secondaryScale: 'curious' });
+    service.setItemAnswer('rope_bondage', { secondaryScale: ChecklistScaleLevel.Curious });
     expect(service.answeredItemsCount()).toBe(1);
     expect(service.progressPercentage()).toBe(20);
 
@@ -288,7 +344,7 @@ describe('ChecklistStateService', () => {
     expect(service.progressPercentage()).toBe(80);
 
     // 5. Complete last item
-    service.setItemAnswer('cuffs', { primaryScale: 'enjoy' });
+    service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevel.Enjoy });
     expect(service.answeredItemsCount()).toBe(5);
     expect(service.progressPercentage()).toBe(100);
   });
@@ -345,7 +401,7 @@ describe('ChecklistStateService', () => {
       exportedAt: '2026-11-22T09:00:00.000Z',
       language: 'en-US',
       answers: {
-        cuffs: { primaryScale: 'favorite' },
+        cuffs: { primaryScale: ChecklistScaleLevel.Favorite },
         aftercare_prefs: { selectedOptions: ['cuddling', 'water'] },
       },
     };
@@ -369,7 +425,7 @@ describe('ChecklistStateService', () => {
     // Incompatible schema version is ignored
     service.restoreFromEncryptedAutosave({
       schemaVersion: '9.9.9',
-      answers: { cuffs: { primaryScale: 'hard_limit' } },
+      answers: { cuffs: { primaryScale: ChecklistScaleLevel.HardLimit } },
     });
     expect(service.answers()).toEqual(draft.answers);
 
@@ -377,23 +433,169 @@ describe('ChecklistStateService', () => {
     service.restoreFromEncryptedAutosave({
       schemaVersion: '1.0.0',
       answers: {
-        rope_bondage: { primaryScale: 'enjoy', secondaryScale: 'curious' },
+        rope_bondage: {
+          primaryScale: ChecklistScaleLevel.Enjoy,
+          secondaryScale: ChecklistScaleLevel.Curious,
+        },
       },
       viewMode: 'classic',
       activeCategoryIndex: 99,
       savedAt: '2026-11-22T15:30:00.000Z',
     });
     expect(service.answers()).toEqual({
-      rope_bondage: { primaryScale: 'enjoy', secondaryScale: 'curious' },
+      rope_bondage: {
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        secondaryScale: ChecklistScaleLevel.Curious,
+      },
     });
     expect(service.viewMode()).toBe('classic');
     expect(service.activeCategoryIndex()).toBe(1);
     expect(service.lastUpdatedAt()).toBe('2026-11-22T15:30:00.000Z');
   });
 
+  // Cenário: Usuário navega para um grupo e o estado é persistido localmente.
+  // Objetivo: Gravar o UID do grupo ativo junto do índice e hidratá-lo na construção seguinte.
+  it('should persist activeGroupUid on setActiveCategory and hydrate it on construction', () => {
+    service.initializeSchema(TEST_SCHEMA);
+
+    service.setActiveCategory(1);
+
+    const safetyUid = fixtureUid('group', 'safety');
+    expect(service.state().activeGroupUid).toBe(safetyUid);
+    expect(persistence.load<Record<string, unknown>>()?.['activeGroupUid']).toBe(safetyUid);
+
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const hydrated = TestBed.inject(ChecklistStateService);
+    expect(hydrated.state().activeGroupUid).toBe(safetyUid);
+    expect(hydrated.activeCategoryIndex()).toBe(1);
+  });
+
+  // Cenário: Catálogo reordenado entre sessões, com o UID do grupo ativo salvo.
+  // Objetivo: Garantir que o passo ativo siga o UID e não o índice antigo.
+  it('should keep the active step on the same group when the catalog order changes', () => {
+    service.initializeSchema(TEST_SCHEMA);
+    service.setActiveCategory(1);
+
+    const reordered: ChecklistSchema = {
+      ...TEST_SCHEMA,
+      groups: [...TEST_SCHEMA.groups].reverse(),
+    };
+    service.initializeSchema(reordered);
+
+    expect(service.activeCategoryIndex()).toBe(0);
+    expect(service.state().activeGroupUid).toBe(fixtureUid('group', 'safety'));
+  });
+
+  // Cenário: Snapshot restaurado com UID que não existe mais no catálogo.
+  // Objetivo: Cair no índice salvo (com clamp) e regravar o UID do grupo resolvido.
+  it('should fall back to activeCategoryIndex when the restored activeGroupUid does not exist', () => {
+    service.initializeSchema(TEST_SCHEMA);
+
+    service.restoreFromEncryptedAutosave({
+      schemaVersion: '1.1.0',
+      answers: {},
+      activeCategoryIndex: 99,
+      activeGroupUid: 'group_00000000-0000-4000-8000-000000000000',
+    });
+
+    expect(service.activeCategoryIndex()).toBe(1);
+    expect(service.state().activeGroupUid).toBe(fixtureUid('group', 'safety'));
+  });
+
+  // Cenário: Snapshot restaurado com UID válido e índice divergente.
+  // Objetivo: O UID tem prioridade sobre o índice.
+  it('should resolve the restored step by activeGroupUid before the index', () => {
+    service.initializeSchema(TEST_SCHEMA);
+
+    service.restoreFromEncryptedAutosave({
+      schemaVersion: '1.1.0',
+      answers: {},
+      activeCategoryIndex: 1,
+      activeGroupUid: fixtureUid('group', 'bondage'),
+    });
+
+    expect(service.activeCategoryIndex()).toBe(0);
+    expect(service.state().activeGroupUid).toBe(fixtureUid('group', 'bondage'));
+  });
+
+  // Cenário: Estado legado persistido apenas com o índice, sem UID.
+  // Objetivo: Resolver pelo índice quando o schema for carregado e preencher o UID.
+  it('should resolve legacy state that only has activeCategoryIndex', () => {
+    TestBed.resetTestingModule();
+    localStorage.setItem(
+      CHECKLIST_STORAGE_KEY,
+      JSON.stringify({ schemaVersion: '1.0.0', viewMode: 'stepper', activeCategoryIndex: 1 }),
+    );
+    TestBed.configureTestingModule({});
+    const legacy = TestBed.inject(ChecklistStateService);
+    expect(legacy.state().activeGroupUid).toBeNull();
+
+    legacy.initializeSchema(TEST_SCHEMA);
+
+    expect(legacy.activeCategoryIndex()).toBe(1);
+    expect(legacy.state().activeGroupUid).toBe(fixtureUid('group', 'safety'));
+  });
+
+  // Cenário: Estado legado 1.0.0 só com índice, schema carregado e primeira resposta alterada.
+  // Objetivo: Nenhuma gravação sai com activeGroupUid nulo; o UID do índice já está persistido.
+  it('should never persist a null activeGroupUid for legacy state once the schema is loaded', () => {
+    TestBed.resetTestingModule();
+    localStorage.setItem(
+      CHECKLIST_STORAGE_KEY,
+      JSON.stringify({ schemaVersion: '1.0.0', viewMode: 'stepper', activeCategoryIndex: 1 }),
+    );
+    TestBed.configureTestingModule({});
+    const legacy = TestBed.inject(ChecklistStateService);
+    const persistedBefore = TestBed.inject(LocalStoragePersistenceService);
+
+    legacy.initializeSchema(TEST_SCHEMA);
+    legacy.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevel.Enjoy });
+
+    const persisted = persistedBefore.load<Record<string, unknown>>();
+    expect(persisted?.['activeGroupUid']).toBe(fixtureUid('group', 'safety'));
+  });
+
+  // Cenário: Restauração de snapshot legado (só índice) antes de o schema ser carregado.
+  // Objetivo: Ao carregar o schema, regravar o estado com o UID resolvido.
+  it('should rewrite the persisted state with the resolved UID when the schema loads after a legacy restore', () => {
+    service.restoreFromEncryptedAutosave({
+      schemaVersion: '1.0.0',
+      answers: {},
+      activeCategoryIndex: 1,
+    });
+
+    service.initializeSchema(TEST_SCHEMA);
+
+    expect(persistence.load<Record<string, unknown>>()?.['activeGroupUid']).toBe(
+      fixtureUid('group', 'safety'),
+    );
+  });
+
+  // Cenário: UID salvo antes de o schema estar carregado (hidratação na construção).
+  // Objetivo: Resolver o UID apenas em initializeSchema, ignorando o índice salvo.
+  it('should defer persisted activeGroupUid resolution until the schema is initialized', () => {
+    TestBed.resetTestingModule();
+    localStorage.setItem(
+      CHECKLIST_STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: '1.1.0',
+        viewMode: 'stepper',
+        activeCategoryIndex: 1,
+        activeGroupUid: fixtureUid('group', 'bondage'),
+      }),
+    );
+    TestBed.configureTestingModule({});
+    const hydrated = TestBed.inject(ChecklistStateService);
+
+    hydrated.initializeSchema(TEST_SCHEMA);
+
+    expect(hydrated.activeCategoryIndex()).toBe(0);
+  });
+
   it('should clear answers, reset activeCategoryIndex to 0, and clear persistence on resetAllAnswers()', () => {
     service.initializeSchema(TEST_SCHEMA);
-    service.setItemAnswer('cuffs', { primaryScale: 'enjoy' });
+    service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevel.Enjoy });
     service.setActiveCategory(1);
 
     expect(persistence.load()).not.toBeNull();
@@ -414,8 +616,8 @@ describe('ChecklistStateService', () => {
       ...TEST_SCHEMA,
       scales: [
         {
-          id: 'not_applicable',
-          value: 'not_applicable',
+          id: ChecklistScaleLevel.NotApplicable,
+          value: ChecklistScaleLevel.NotApplicable,
           order: 0,
           color: '#546E7A',
           contrastColor: '#FFFFFF',
@@ -426,13 +628,13 @@ describe('ChecklistStateService', () => {
     });
 
     service.setItemAnswer('rope_bondage', {
-      primaryScale: 'not_applicable',
-      secondaryScale: 'favorite',
+      primaryScale: ChecklistScaleLevel.NotApplicable,
+      secondaryScale: ChecklistScaleLevel.Favorite,
     });
 
     expect(service.answers()['rope_bondage']).toEqual({
-      primaryScale: 'not_applicable',
-      secondaryScale: 'favorite',
+      primaryScale: ChecklistScaleLevel.NotApplicable,
+      secondaryScale: ChecklistScaleLevel.Favorite,
     });
     expect(service.answeredItemsCount()).toBe(1);
 
@@ -441,21 +643,24 @@ describe('ChecklistStateService', () => {
       exportedAt: '2026-11-25T12:30:00.000Z',
       language: 'pt-BR',
       answers: {
-        cuffs: { primaryScale: 'not_applicable' },
+        cuffs: { primaryScale: ChecklistScaleLevel.NotApplicable },
       },
     };
     service.importDraft(draft);
-    expect(service.answers()['cuffs']).toEqual({ primaryScale: 'not_applicable' });
+    expect(service.answers()['cuffs']).toEqual({ primaryScale: ChecklistScaleLevel.NotApplicable });
 
     service.restoreFromEncryptedAutosave({
       schemaVersion: '1.0.0',
       answers: {
-        rope_bondage: { primaryScale: 'not_applicable', secondaryScale: 'enjoy' },
+        rope_bondage: {
+          primaryScale: ChecklistScaleLevel.NotApplicable,
+          secondaryScale: ChecklistScaleLevel.Enjoy,
+        },
       },
     });
     expect(service.answers()['rope_bondage']).toEqual({
-      primaryScale: 'not_applicable',
-      secondaryScale: 'enjoy',
+      primaryScale: ChecklistScaleLevel.NotApplicable,
+      secondaryScale: ChecklistScaleLevel.Enjoy,
     });
   });
 
@@ -466,8 +671,8 @@ describe('ChecklistStateService', () => {
       schemaVersion: '1.0.0',
       scales: [
         {
-          id: 'custom_yes',
-          value: 'yes_score_10',
+          id: ChecklistScaleLevel.Favorite,
+          value: ChecklistScaleLevel.Favorite,
           order: 1,
           label: 'Yes',
           color: '#16A34A',
@@ -478,8 +683,8 @@ describe('ChecklistStateService', () => {
       scaleSets: {
         extra: [
           {
-            id: 'set_maybe',
-            value: 'set_maybe_val',
+            id: ChecklistScaleLevel.Curious,
+            value: ChecklistScaleLevel.Curious,
             order: 1,
             color: '#FBC02D',
             contrastColor: '#111827',
@@ -488,19 +693,19 @@ describe('ChecklistStateService', () => {
         ],
       },
       groups: [
-        {
+        buildGroup({
           id: 'grp_custom',
           order: 1,
           defaultDualRole: false,
-          rolePairId: 'general',
+          rolePairId: ChecklistRolePair.General,
           items: [
             {
               id: 'q_custom',
-              type: 'scale_matrix',
+              type: ChecklistQuestionType.ScaleMatrix,
               scales: [
                 {
-                  id: 'item_special',
-                  value: 'special_val',
+                  id: ChecklistScaleLevel.NotApplicable,
+                  value: ChecklistScaleLevel.NotApplicable,
                   order: 1,
                   color: '#7B1FA2',
                   contrastColor: '#FFFFFF',
@@ -509,7 +714,7 @@ describe('ChecklistStateService', () => {
               ],
             },
           ],
-        },
+        }),
       ],
     };
 
@@ -519,21 +724,246 @@ describe('ChecklistStateService', () => {
       exportedAt: '2026-11-25T12:45:00.000Z',
       language: 'pt-BR',
       answers: {
-        q_custom: { primaryScale: 'special_val', secondaryScale: 'unknown_scale' },
+        q_custom: {
+          primaryScale: ChecklistScaleLevel.NotApplicable,
+          secondaryScale: 'unknown_scale' as unknown as ChecklistScaleLevel,
+        },
       },
     });
 
-    expect(service.answers()['q_custom']).toEqual({ primaryScale: 'special_val' });
+    expect(service.answers()['q_custom']).toEqual({
+      primaryScale: ChecklistScaleLevel.NotApplicable,
+      rawSecondaryScale: 'unknown_scale',
+    });
 
     service.restoreFromEncryptedAutosave({
       schemaVersion: '1.0.0',
       answers: {
-        q_custom: { primaryScale: 'yes_score_10', secondaryScale: 'set_maybe_val' },
+        q_custom: {
+          primaryScale: ChecklistScaleLevel.Favorite,
+          secondaryScale: ChecklistScaleLevel.Curious,
+        },
       },
     });
     expect(service.answers()['q_custom']).toEqual({
-      primaryScale: 'yes_score_10',
-      secondaryScale: 'set_maybe_val',
+      primaryScale: ChecklistScaleLevel.Favorite,
+      secondaryScale: ChecklistScaleLevel.Curious,
+    });
+  });
+
+  describe('answer UIDs and metadata', () => {
+    it('should preserve UIDs, origin and reviewStatus and keep selectedOptionUids aligned', () => {
+      // Cenário: resposta com UIDs, origin e reviewStatus válidos.
+      // Objetivo: os campos novos sobrevivem à normalização sem alteração.
+      service.setItemAnswer('item_a', {
+        questionUid: 'question_x',
+        legacyId: 'item_a',
+        selectedOptions: ['opt_1', 'opt_2'],
+        selectedOptionUids: ['option_1', 'option_2'],
+        origin: ChecklistItemOrigin.Custom,
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+      });
+
+      expect(service.answers()['item_a']).toEqual({
+        questionUid: 'question_x',
+        legacyId: 'item_a',
+        selectedOptions: ['opt_1', 'opt_2'],
+        selectedOptionUids: ['option_1', 'option_2'],
+        origin: ChecklistItemOrigin.Custom,
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+      });
+    });
+
+    it('should drop invalid origin and reviewStatus values', () => {
+      // Cenário: origin e reviewStatus fora do conjunto permitido.
+      // Objetivo: os valores inválidos não viram enum; ficam só como valores brutos (`raw*`), sem uso na interface.
+      service.setItemAnswer('item_a', {
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        origin: 'alien' as never,
+        reviewStatus: 'done' as never,
+      });
+
+      expect(service.answers()['item_a']).toEqual({
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        rawOrigin: 'alien',
+        rawReviewStatus: 'done',
+      });
+    });
+
+    it('should filter empty options with their UIDs and normalize other to __other__', () => {
+      // Cenário: opções com '' e o alias 'other', com UIDs alinhados por índice.
+      // Objetivo: nenhum '' sobrevive e 'other' vira '__other__' (UID null).
+      service.setItemAnswer('item_a', {
+        selectedOption: 'other',
+        selectedOptions: ['', 'opt_1', 'other'],
+        selectedOptionUids: [null, 'option_1', null],
+      });
+
+      expect(service.answers()['item_a']).toEqual({
+        selectedOption: '__other__',
+        selectedOptions: ['opt_1', '__other__'],
+        selectedOptionUids: ['option_1', null],
+      });
+    });
+
+    it('should drop stale option UIDs when the selection changes without new UIDs', () => {
+      // Cenário: a opção escolhida muda por patch sem UID.
+      // Objetivo: o UID antigo não fica associado à nova opção.
+      service.setItemAnswer('item_a', { selectedOption: 'opt_1', selectedOptionUid: 'option_1' });
+      service.setItemAnswer('item_a', { selectedOption: 'opt_2' });
+
+      expect(service.answers()['item_a']).toEqual({ selectedOption: 'opt_2' });
+    });
+  });
+
+  describe('restoreFromEncryptedAutosave answers format', () => {
+    const ROPE_UID = fixtureUid('question', 'item_rope');
+
+    beforeEach(() => {
+      const schema = buildSchema({
+        groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
+      });
+      TestBed.inject(ChecklistCatalogService)['currentSignal'].set(schema);
+    });
+
+    // Cenário: Snapshot v1 (mapa por ID legado, sem formatVersion).
+    // Objetivo: Restaura chaveado pelo ID legado, com o UID da pergunta preenchido.
+    it('should restore a v1 snapshot keyed by legacy id', () => {
+      service.restoreFromEncryptedAutosave({
+        answers: { item_rope: { primaryScale: ChecklistScaleLevel.Enjoy } },
+      });
+
+      expect(Object.keys(service.answers())).toEqual(['item_rope']);
+      expect(service.answers()['item_rope']).toMatchObject({
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        questionUid: ROPE_UID,
+      });
+    });
+
+    // Cenário: Snapshot v2 chaveado por questionUid.
+    // Objetivo: Normaliza para o estado interno chaveado pelo ID legado, igual ao v1.
+    it('should restore a v2 snapshot keyed by question UID', () => {
+      service.restoreFromEncryptedAutosave({
+        formatVersion: 2,
+        answers: { [ROPE_UID]: { questionUid: ROPE_UID, primaryScale: ChecklistScaleLevel.Enjoy } },
+      });
+
+      expect(Object.keys(service.answers())).toEqual(['item_rope']);
+      expect(service.answers()['item_rope']).toMatchObject({
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        legacyId: 'item_rope',
+      });
+    });
+  });
+
+  describe('prefilled answers and review', () => {
+    beforeEach(() => {
+      service.initializeSchema(TEST_SCHEMA);
+    });
+
+    // Cenário: resposta pré-preenchida do perfil ainda não revisada.
+    // Objetivo: ela tem valor, mas não conta no progresso.
+    it('should keep prefilled answers out of the progress while counting them as filled', () => {
+      service.setItemAnswer('safeword_system', {
+        selectedOption: 'traffic_light',
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+      });
+      const item = TEST_SCHEMA.groups[1].items[0];
+
+      expect(service.isItemFilled(item, service.answers()['safeword_system'])).toBe(true);
+      expect(service.isItemAnswered(item, service.answers()['safeword_system'])).toBe(false);
+      expect(service.answeredItemsCount()).toBe(0);
+      expect(service.progressPercentage()).toBe(0);
+    });
+
+    // Cenário: marca de revisão aplicada a uma pré-preenchida.
+    // Objetivo: vira reviewed, passa a contar no progresso e atualiza lastUpdatedAt.
+    it('should mark prefilled items as reviewed and count them afterwards', () => {
+      service.setItemAnswer('safeword_system', {
+        selectedOption: 'traffic_light',
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+      });
+
+      service.markItemsReviewed(['safeword_system']);
+
+      expect(service.answers()['safeword_system']).toMatchObject({
+        selectedOption: 'traffic_light',
+        reviewStatus: ChecklistReviewStatus.Reviewed,
+      });
+      expect(service.answeredItemsCount()).toBe(1);
+      expect(service.lastUpdatedAt()).not.toBeNull();
+    });
+
+    // Cenário: nada a marcar (sem entrada, já revisada ou sem status).
+    // Objetivo: o estado e o lastUpdatedAt não mudam, então não há autosave.
+    it('should not touch the state when markItemsReviewed changes nothing', () => {
+      service.setItemAnswer('safeword_system', {
+        selectedOption: 'traffic_light',
+        reviewStatus: ChecklistReviewStatus.Reviewed,
+      });
+      service.setItemAnswer('cuffs', { primaryScale: ChecklistScaleLevel.Enjoy });
+      const before = service.answers();
+      const stamp = service.lastUpdatedAt();
+
+      service.markItemsReviewed(['safeword_system', 'cuffs', 'unknown_item']);
+
+      expect(service.answers()).toBe(before);
+      expect(service.lastUpdatedAt()).toBe(stamp);
+    });
+
+    // Cenário: o usuário edita uma pré-preenchida.
+    // Objetivo: a edição mantém o status prefilled até a revisão.
+    it('should keep prefilled status when the user edits the answer', () => {
+      service.setItemAnswer('aftercare_prefs', {
+        selectedOptions: ['cuddling'],
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+      });
+
+      service.setItemAnswer('aftercare_prefs', { selectedOptions: ['cuddling', 'water'] });
+
+      expect(service.answers()['aftercare_prefs']).toMatchObject({
+        selectedOptions: ['cuddling', 'water'],
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+      });
+    });
+
+    // Cenário: o usuário limpa o valor de uma pré-preenchida.
+    // Objetivo: sobra só o status, a entrada fantasma é descartada e nada é pré-preenchido de novo.
+    it('should drop the whole entry when only reviewStatus, origin or UIDs remain', () => {
+      service.setItemAnswer('aftercare_prefs', {
+        selectedOptions: ['cuddling'],
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+        origin: ChecklistItemOrigin.Base,
+        questionUid: 'question_x',
+      });
+
+      service.setItemAnswer('aftercare_prefs', { selectedOptions: [] });
+
+      expect(service.answers()['aftercare_prefs']).toBeUndefined();
+    });
+
+    // Cenário: aplicar o pré-preenchimento em estado vazio e em estado já respondido.
+    // Objetivo: só entradas prefilled com valor entram, e estado com respostas é preservado.
+    it('should apply prefilled entries only on an empty state', () => {
+      service.applyPrefill({
+        safeword_system: {
+          selectedOption: 'traffic_light',
+          reviewStatus: ChecklistReviewStatus.Prefilled,
+        },
+        medical_notes: { reviewStatus: ChecklistReviewStatus.Prefilled },
+        cuffs: {
+          primaryScale: ChecklistScaleLevel.Enjoy,
+          reviewStatus: ChecklistReviewStatus.Reviewed,
+        },
+      });
+
+      expect(Object.keys(service.answers())).toEqual(['safeword_system']);
+
+      service.applyPrefill({
+        medical_notes: { customText: 'x', reviewStatus: ChecklistReviewStatus.Prefilled },
+      });
+
+      expect(Object.keys(service.answers())).toEqual(['safeword_system']);
     });
   });
 });

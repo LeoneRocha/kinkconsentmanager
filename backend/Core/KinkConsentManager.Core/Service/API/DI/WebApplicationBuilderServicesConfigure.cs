@@ -11,6 +11,7 @@ using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Infrastructure.Jobs;
 using KinkConsentManager.Core.Infrastructure.Repositories;
 using KinkConsentManager.Core.Infrastructure.Schemas;
+using KinkConsentManager.Core.Infrastructure.Schemas.Providers;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Service.API.DI.Security.Extensions;
@@ -144,13 +145,25 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IExternalLoginAccountService, ExternalLoginAccountService>();
         builder.Services.AddSmartCoreHubExternalAuthRateLimiting(builder.Configuration);
         builder.Services.AddKinkConsentManagerRateLimiting(builder.Configuration);
-        builder.Services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
+        builder.Services.Configure<ChecklistCatalogOptions>(
+            builder.Configuration.GetSection(ChecklistCatalogOptions.SectionName));
+        builder.Services.Configure<ChecklistFormatOptions>(
+            builder.Configuration.GetSection(ChecklistFormatOptions.SectionName));
+        builder.Services.AddSingleton<IChecklistCatalogProvider, EmbeddedChecklistCatalogProvider>();
+        builder.Services.AddSingleton<IChecklistSchemaCatalog, ChecklistSchemaCatalog>();
+        builder.Services.AddSingleton<IChecklistAnswerKeyResolver, ChecklistAnswerKeyResolver>();
+        builder.Services.Configure<ChecklistAnswersBackfillOptions>(
+            builder.Configuration.GetSection(ChecklistAnswersBackfillOptions.SectionName));
+        builder.Services.AddSingleton<ChecklistAnswersFormatBackfillJob>();
+        builder.Services.AddHostedService<ChecklistAnswersFormatBackfillHostedService>();
         builder.Services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
+        builder.Services.AddScoped<IChecklistProfilePrefillService, ChecklistProfilePrefillService>();
         builder.Services.AddScoped<IChecklistPlanLimitService, ChecklistPlanLimitService>();
         builder.Services.AddScoped<IChecklistSharePlanLimitService, ChecklistSharePlanLimitService>();
         builder.Services.AddScoped<UserKinkChecklistPersistenceDependencies>();
         builder.Services.AddScoped<UserKinkChecklistPolicyDependencies>();
         builder.Services.AddScoped<UserKinkChecklistValidationDependencies>();
+        builder.Services.AddScoped<UserKinkChecklistFormatDependencies>();
         builder.Services.AddScoped<IUserKinkChecklistService, UserKinkChecklistService>();
         builder.Services.AddScoped<IUserKinkProfileService, UserKinkProfileService>();
         builder.Services.AddApplicationCompression(builder.Configuration);
@@ -183,6 +196,9 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.ValidateNoCircularDependencies();
     }
 
+    /// <summary>
+    /// Lê os limites de rate limiting de <c>PerformanceTuning:RateLimiting</c>, com fallback para 100 requisições por 60 segundos quando ausentes ou inválidos.
+    /// </summary>
     private static ApiPerformanceOptions BuildApiPerformanceOptions(ConfigurationManager configuration)
     {
         var rateLimitSection = configuration.GetSection("PerformanceTuning:RateLimiting");

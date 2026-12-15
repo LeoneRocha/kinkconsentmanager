@@ -10,6 +10,24 @@ namespace KinkConsentManager.Core.Tests.Infrastructure.Logging;
 public sealed class SensitiveDataRedactionEnricherTests
 {
     [Test]
+    public void Enrich_WhenLogEventHasAnswersProperty_ShouldRedactAnswersContent()
+    {
+        // Cenário: Evento de log com a propriedade estruturada Answers carregando conteúdo de respostas do checklist.
+        // Objetivo: Garantir defesa em profundidade: o conteúdo nunca aparece em texto claro.
+        var sink = new CapturingSink();
+        using var logger = new LoggerConfiguration()
+            .MinimumLevel.Debug()
+            .Enrich.With<SensitiveDataRedactionEnricher>()
+            .WriteTo.Sink(sink)
+            .CreateLogger();
+
+        logger.Information("Checklist {Answers}", "segredo-privado-123");
+
+        var logEvent = sink.Events.Should().ContainSingle().Subject;
+        logEvent.Properties["Answers"].ToString().Should().Be("\"[REDACTED]\"");
+    }
+
+    [Test]
     public void Enrich_WhenLogEventHasSharedChecklistsUrl_ShouldMaskTokenInPath()
     {
         // Cenário: Evento de log com RequestPath e URL completa contendo token em /shared-checklists/{token}.
@@ -45,6 +63,10 @@ public sealed class SensitiveDataRedactionEnricherTests
     [TestCase("Subject")]
     [TestCase("AnswersJson")]
     [TestCase("Metadata")]
+    [TestCase("ChecklistDefaults")]
+    [TestCase("OtherText")]
+    [TestCase("CustomText")]
+    [TestCase("QuestionUid")]
     [TestCase("Email")]
     [TestCase("Login")]
     [TestCase("RefreshToken")]
@@ -120,6 +142,35 @@ public sealed class SensitiveDataRedactionEnricherTests
             rendered.Should().NotContain("enjoy");
             rendered.Should().Contain("corr-123");
             rendered.Should().Contain("pt-BR");
+            rendered.Should().Contain(SensitiveDataRedactionEnricher.RedactedValue);
+        }
+    }
+
+    [Test]
+    public void Enrich_WhenProfileMetadataIsDestructured_ShouldRedactChecklistDefaults()
+    {
+        // Cenário: Metadata do perfil (com respostas padrão sensíveis, como alergias) destruturada acidentalmente num log.
+        // Objetivo: Garantir que o conteúdo de ChecklistDefaults nunca apareça, preservando campos não sensíveis.
+        var sink = new CapturingSink();
+        using var logger = new LoggerConfiguration()
+            .MinimumLevel.Debug()
+            .Enrich.With<SensitiveDataRedactionEnricher>()
+            .WriteTo.Sink(sink)
+            .CreateLogger();
+
+        var payload = new
+        {
+            CorrelationId = "corr-456",
+            ChecklistDefaults = new Dictionary<string, string> { ["question_x"] = "alergia-a-latex" }
+        };
+
+        logger.Information("Profile {@Payload}", payload);
+
+        var rendered = sink.Events.Should().ContainSingle().Subject.RenderMessage();
+        using (Assert.EnterMultipleScope())
+        {
+            rendered.Should().NotContain("alergia-a-latex");
+            rendered.Should().Contain("corr-456");
             rendered.Should().Contain(SensitiveDataRedactionEnricher.RedactedValue);
         }
     }

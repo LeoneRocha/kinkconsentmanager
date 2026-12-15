@@ -6,26 +6,46 @@ import {
   ScaleOption,
 } from '../../../../core/models';
 import { FullViewContainerComponent } from './full-view-container.component';
+import { FakeIntersectionObserver } from '../../../../core/testing/fake-intersection-observer';
+import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistReviewStatus,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
-  { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
   {
-    id: 'soft_limit',
+    id: ChecklistScaleLevel.HardLimit,
+    order: 1,
+    color: '#D32F2F',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-ban',
+  },
+  {
+    id: ChecklistScaleLevel.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: 'curious',
+    id: ChecklistScaleLevel.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
-  { id: 'enjoy', order: 4, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-thumbs-up' },
   {
-    id: 'favorite',
+    id: ChecklistScaleLevel.Enjoy,
+    order: 4,
+    color: '#388E3C',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-thumbs-up',
+  },
+  {
+    id: ChecklistScaleLevel.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
@@ -34,20 +54,20 @@ const MOCK_SCALES: readonly ScaleOption[] = [
 ];
 
 const MOCK_GROUPS: readonly GroupDefinition[] = [
-  {
+  buildGroup({
     id: 'grp_safety',
     order: 1,
     defaultDualRole: false,
-    rolePairId: 'general',
-    items: [{ id: 'item_safeword', type: 'restricted_text', maxLength: 200 }],
-  },
-  {
+    rolePairId: ChecklistRolePair.General,
+    items: [{ id: 'item_safeword', type: ChecklistQuestionType.RestrictedText, maxLength: 200 }],
+  }),
+  buildGroup({
     id: 'grp_bondage',
     order: 2,
     defaultDualRole: true,
-    rolePairId: 'giving_receiving',
-    items: [{ id: 'item_rope', type: 'scale_matrix', dualRole: true }],
-  },
+    rolePairId: ChecklistRolePair.GivingReceiving,
+    items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
+  }),
 ];
 
 const MOCK_TEXTS: ResolvedPreviewTexts = {
@@ -139,7 +159,9 @@ describe('FullViewContainerComponent', () => {
     scaleButtons[4].click();
     await fixture.whenStable();
 
-    expect(emitted).toEqual([{ itemId: 'item_rope', patch: { primaryScale: 'favorite' } }]);
+    expect(emitted).toEqual([
+      { itemId: 'item_rope', patch: { primaryScale: ChecklistScaleLevel.Favorite } },
+    ]);
   });
 
   it('should emit finishChecklist when finish CTA button is clicked', async () => {
@@ -158,7 +180,7 @@ describe('FullViewContainerComponent', () => {
     await setBaseInputs({
       answers: {
         item_safeword: { customText: 'Vermelho' },
-        item_rope: { primaryScale: 'enjoy' },
+        item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
       },
     });
     expect(finishBtn!.classList.contains('full-view__finish-btn--ready')).toBe(true);
@@ -272,5 +294,69 @@ describe('FullViewContainerComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.querySelector('app-full-view-category-nav')).toBeNull();
     expect(hostEl.querySelectorAll('.full-view__section')).toHaveLength(2);
+  });
+
+  // Cenário: Catálogo já ordenado entregue ao modo Completo com o metadado 'order' contradizendo a sequência recebida.
+  // Objetivo: Garantir que seções e atalhos sigam a ordem do schema recebido, sem reordenar por 'order'.
+  it('should render sections and quick jump pills in the received schema order', async () => {
+    await setBaseInputs({ groups: [...MOCK_GROUPS].reverse() });
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const sections = hostEl.querySelectorAll('.full-view__section');
+    const pills = hostEl.querySelectorAll('.full-view__pill');
+    expect(sections[0].textContent).toContain('Bondage');
+    expect(sections[1].textContent).toContain('Safety & Health');
+    expect(pills[0].textContent).toContain('Bondage');
+  });
+
+  describe('review by visibility', () => {
+    let restoreObserver: (() => void) | null = null;
+
+    beforeEach(() => {
+      restoreObserver = FakeIntersectionObserver.install();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      restoreObserver?.();
+      jest.restoreAllMocks();
+    });
+
+    // Cenário: pergunta pré-preenchida visível no modo completo.
+    // Objetivo: emite a revisão do ID dela uma única vez e mostra a marca enquanto não revisada.
+    it('should review a visible prefilled question and show its badge', async () => {
+      const emitted: (readonly string[])[] = [];
+      component.itemsReviewed.subscribe((ids) => emitted.push(ids));
+      fixture.componentRef.setInput('prefilledLabel', 'Prefilled');
+      await setBaseInputs({
+        answers: {
+          item_safeword: { customText: 'x', reviewStatus: ChecklistReviewStatus.Prefilled },
+        },
+      });
+      expect(FakeIntersectionObserver.activeCount).toBe(1);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('.question-item__prefilled-badge'),
+      ).toHaveLength(1);
+
+      jest.useFakeTimers();
+      FakeIntersectionObserver.showAll();
+      jest.advanceTimersByTime(500);
+      FakeIntersectionObserver.showAll();
+      jest.advanceTimersByTime(500);
+
+      expect(emitted).toEqual([['item_safeword']]);
+    });
+
+    // Cenário: respostas normais e revisadas.
+    // Objetivo: nenhuma pergunta é observada.
+    it('should not observe answered or reviewed questions', async () => {
+      await setBaseInputs({
+        answers: {
+          item_safeword: { customText: 'x', reviewStatus: ChecklistReviewStatus.Reviewed },
+        },
+      });
+
+      expect(FakeIntersectionObserver.activeCount).toBe(0);
+    });
   });
 });

@@ -1,38 +1,39 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ScaleId, ScaleOption } from '../../../core/models';
 import { ScaleSelectorComponent } from './scale-selector.component';
+import { ChecklistScaleLevel, scaleLevelToLegacyKey } from '../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
   {
-    id: 'hard_limit',
+    id: ChecklistScaleLevel.HardLimit,
     order: 1,
     color: '#D32F2F',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-ban',
   },
   {
-    id: 'soft_limit',
+    id: ChecklistScaleLevel.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: 'curious',
+    id: ChecklistScaleLevel.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
   {
-    id: 'enjoy',
+    id: ChecklistScaleLevel.Enjoy,
     order: 4,
     color: '#388E3C',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-thumbs-up',
   },
   {
-    id: 'favorite',
+    id: ChecklistScaleLevel.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
@@ -76,7 +77,7 @@ describe('ScaleSelectorComponent', () => {
 
     MOCK_SCALES.forEach((scale, index) => {
       const btn = buttons[index];
-      expect(btn.getAttribute('aria-label')).toBe(MOCK_LABELS[scale.id]);
+      expect(btn.getAttribute('aria-label')).toBe(MOCK_LABELS[scaleLevelToLegacyKey(scale.id)]);
       const iconEl = btn.querySelector('i');
       expect(iconEl).not.toBeNull();
       for (const cls of scale.icon.split(' ')) {
@@ -95,11 +96,11 @@ describe('ScaleSelectorComponent', () => {
     buttons[3].click();
 
     expect(emitSpy).toHaveBeenCalledTimes(1);
-    expect(emitSpy).toHaveBeenCalledWith('enjoy');
+    expect(emitSpy).toHaveBeenCalledWith(ChecklistScaleLevel.Enjoy);
   });
 
   it('should emit undefined when clicking the currently selected scale', async () => {
-    fixture.componentRef.setInput('selectedScale', 'curious');
+    fixture.componentRef.setInput('selectedScale', ChecklistScaleLevel.Curious);
     await fixture.whenStable();
 
     const emitSpy = jest.fn<void, [ScaleId | undefined]>();
@@ -112,6 +113,39 @@ describe('ScaleSelectorComponent', () => {
 
     expect(emitSpy).toHaveBeenCalledTimes(1);
     expect(emitSpy).toHaveBeenCalledWith(undefined);
+  });
+
+  // Cenário: escala NotApplicable (valor 0) como primeira opção, selecionada e depois clicada de novo.
+  // Objetivo: o 0 é um valor válido: marca aria-checked, emite 0 ao selecionar e `undefined` ao desmarcar.
+  it('should select, emit and unselect the NotApplicable scale (0)', async () => {
+    const withZero: readonly ScaleOption[] = [
+      {
+        id: ChecklistScaleLevel.NotApplicable,
+        order: 0,
+        color: '#9E9E9E',
+        contrastColor: '#111827',
+        icon: 'pi pi-minus',
+      },
+      ...MOCK_SCALES,
+    ];
+    fixture.componentRef.setInput('scales', withZero);
+    await fixture.whenStable();
+    const emitSpy = jest.fn<void, [ScaleId | undefined]>();
+    component.scaleChange.subscribe(emitSpy);
+    const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+      'button[role="radio"]',
+    );
+
+    buttons[0].click();
+    expect(emitSpy).toHaveBeenLastCalledWith(ChecklistScaleLevel.NotApplicable);
+
+    fixture.componentRef.setInput('selectedScale', ChecklistScaleLevel.NotApplicable);
+    await fixture.whenStable();
+    expect(buttons[0].getAttribute('aria-checked')).toBe('true');
+    expect(buttons[0].getAttribute('tabindex')).toBe('0');
+
+    buttons[0].click();
+    expect(emitSpy).toHaveBeenLastCalledWith(undefined);
   });
 
   it('should ignore clicks when disabled is true', async () => {
@@ -131,7 +165,7 @@ describe('ScaleSelectorComponent', () => {
   });
 
   it('should set aria-checked="true" only on the selected button', async () => {
-    fixture.componentRef.setInput('selectedScale', 'favorite');
+    fixture.componentRef.setInput('selectedScale', ChecklistScaleLevel.Favorite);
     await fixture.whenStable();
 
     const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(

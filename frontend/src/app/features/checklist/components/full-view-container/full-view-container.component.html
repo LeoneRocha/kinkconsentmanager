@@ -86,6 +86,11 @@
                   [otherPlaceholder]="otherPlaceholder()"
                   [readAloudLabel]="readAloudLabel()"
                   [answer]="itemAnswer(item.id)"
+                  [prefilledLabel]="prefilledLabel()"
+                  [prefilledAriaLabel]="prefilledAriaLabel()"
+                  [appReviewOnVisible]="item.id"
+                  [reviewEnabled]="isItemPrefilled(item.id)"
+                  (reviewed)="onItemReviewed($event)"
                   (answerChange)="onItemAnswerChange(item.id, $event)"
                   (readAloud)="readItemAloud.emit(item)"
                 />

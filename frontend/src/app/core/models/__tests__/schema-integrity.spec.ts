@@ -1,73 +1,57 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import rawSchema from '../../../../assets/schemas/checklist-v1.json';
+import { DEFAULT_TRANSLATE_RESOURCE_SOURCES } from '../../services/composite-translate.loader';
 import {
-  DEFAULT_TRANSLATE_RESOURCE_SOURCES,
-  mergeTranslationObjects,
-} from '../../services/composite-translate.loader';
+  I18N_ROOT_DIR,
+  loadLocaleBundle,
+  resolveModularI18nPath,
+  SUPPORTED_I18N_LOCALES,
+} from '../../testing/i18n-bundles.fixtures';
 import {
   ALL_PARTICIPANT_ROLES,
   ChecklistSchema,
   ChoiceOptionDefinition,
-  ParticipantRoleId,
-  QuestionType,
-  RolePairId,
-  ScaleId,
 } from '../checklist-schema.model';
 import { resolveOrderedChoiceOptions } from '../checklist-options.helpers';
+import {
+  ChecklistItemOrigin,
+  ChecklistParticipantRole,
+  ChecklistQuestionType,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+  participantRoleToLegacyKey,
+  rolePairToLegacyKey,
+  scaleLevelToLegacyKey,
+} from '../enums';
 
-interface RoleTranslation {
-  readonly primary: string;
-  readonly secondary?: string;
-}
-
-interface GroupTranslation {
-  readonly title: string;
-  readonly description: string;
-}
-
-interface ItemTranslation {
-  readonly label: string;
-  readonly tooltip: string;
-}
-
-interface TranslationDictionary {
-  readonly ui: Readonly<Record<string, string>>;
-  readonly roles: Readonly<Record<string, RoleTranslation>>;
-  readonly participantRoles: Readonly<Record<string, string>>;
-  readonly scales: Readonly<Record<string, string>>;
-  readonly groups: Readonly<Record<string, GroupTranslation>>;
-  readonly items: Readonly<Record<string, ItemTranslation>>;
-  readonly options: Readonly<Record<string, string>>;
-}
-
-const VALID_SCALE_IDS: readonly ScaleId[] = [
-  'not_applicable',
-  'hard_limit',
-  'soft_limit',
-  'curious',
-  'enjoy',
-  'favorite',
+const VALID_SCALE_IDS: readonly ChecklistScaleLevel[] = [
+  ChecklistScaleLevel.NotApplicable,
+  ChecklistScaleLevel.HardLimit,
+  ChecklistScaleLevel.SoftLimit,
+  ChecklistScaleLevel.Curious,
+  ChecklistScaleLevel.Enjoy,
+  ChecklistScaleLevel.Favorite,
 ];
 
-const VALID_QUESTION_TYPES: readonly QuestionType[] = [
-  'scale_matrix',
-  'single_choice',
-  'multiple_choice',
-  'restricted_text',
+const VALID_QUESTION_TYPES: readonly ChecklistQuestionType[] = [
+  ChecklistQuestionType.ScaleMatrix,
+  ChecklistQuestionType.SingleChoice,
+  ChecklistQuestionType.MultipleChoice,
+  ChecklistQuestionType.RestrictedText,
 ];
 
-const VALID_ROLE_PAIR_IDS: readonly RolePairId[] = [
-  'giving_receiving',
-  'dominant_submissive',
-  'self_partner',
-  'general',
+const VALID_ROLE_PAIR_IDS: readonly ChecklistRolePair[] = [
+  ChecklistRolePair.GivingReceiving,
+  ChecklistRolePair.DominantSubmissive,
+  ChecklistRolePair.SelfPartner,
+  ChecklistRolePair.General,
 ];
 
-const DUAL_ROLE_PAIR_IDS: readonly RolePairId[] = [
-  'giving_receiving',
-  'dominant_submissive',
-  'self_partner',
+const DUAL_ROLE_PAIR_IDS: readonly ChecklistRolePair[] = [
+  ChecklistRolePair.GivingReceiving,
+  ChecklistRolePair.DominantSubmissive,
+  ChecklistRolePair.SelfPartner,
 ];
 
 const REQUIRED_UI_KEYS: readonly string[] = [
@@ -124,7 +108,63 @@ const REQUIRED_UI_KEYS: readonly string[] = [
   'notesHeader',
 ];
 
-const SEMVER_REGEX = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const GUID_V4 = '[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+const GROUP_UID_REGEX = new RegExp(`^group_${GUID_V4}$`);
+const QUESTION_UID_REGEX = new RegExp(`^question_${GUID_V4}$`);
+const OPTION_UID_REGEX = new RegExp(`^option_${GUID_V4}$`);
+const ALLOWED_OPTION_KEYS: readonly string[] = [
+  'id',
+  'languageStringKey',
+  'optionUid',
+  'order',
+  'questionUid',
+  'value',
+];
+const PROFILE_ELIGIBLE_QUESTION_IDS: readonly string[] = [
+  'item_aftercare_preferences',
+  'item_bondage_materials',
+  'item_impact_tools',
+  'item_medical_allergies',
+  'item_psychological_triggers',
+  'item_safeword_system',
+];
+
+/** Visão do catálogo 2.0 só para o teste; os modelos TS oficiais chegam no Bloco 3. */
+interface CatalogOptionView {
+  readonly id: string;
+  readonly optionUid: string;
+  readonly questionUid: string;
+  readonly languageStringKey: string;
+  readonly order: number;
+}
+
+interface CatalogItemView {
+  readonly id: string;
+  readonly questionUid: string;
+  readonly groupUid: string;
+  readonly languageStringKey: string;
+  readonly order: number;
+  readonly origin: ChecklistItemOrigin;
+  readonly profileEligible: boolean;
+  readonly options?: readonly CatalogOptionView[];
+}
+
+interface CatalogGroupView {
+  readonly id: string;
+  readonly groupUid: string;
+  readonly languageStringKey: string;
+  readonly order: number;
+  readonly origin: ChecklistItemOrigin;
+  readonly items: readonly CatalogItemView[];
+}
+
+interface CatalogView {
+  readonly schemaVersion: string;
+  readonly supersedes: readonly string[];
+  readonly groups: readonly CatalogGroupView[];
+}
+
+const SCHEMA_VERSION_REGEX = /^\d+\.\d+(?:\.\d+)?$/;
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
 const ICON_CLASS_REGEX = /^fa-(?:solid|regular|brands) fa-[a-z0-9-]+$/;
 
@@ -161,59 +201,17 @@ function collectKeyPaths(
   };
 }
 
-const I18N_ROOT_DIR = path.resolve(__dirname, '../../../../assets/i18n');
-const SUPPORTED_I18N_LOCALES = ['pt-BR', 'en-US', 'es-ES'] as const;
-
-interface LocaleBundle {
-  readonly lang: string;
-  readonly modules: readonly Record<string, unknown>[];
-  readonly groups: Record<string, unknown>;
-  readonly questions: Record<string, unknown>;
-  readonly mergedUi: Record<string, unknown>;
-  readonly dict: TranslationDictionary;
-}
-
-function readLocaleJson(relativePath: string): Record<string, unknown> {
-  return JSON.parse(fs.readFileSync(path.join(I18N_ROOT_DIR, relativePath), 'utf8')) as Record<
-    string,
-    unknown
-  >;
-}
-
-function loadLocaleBundle(lang: string): LocaleBundle {
-  const modules = loadModularUiDictionaries(lang);
-  const groups = readLocaleJson(path.join('questions', 'groups', `${lang}.json`));
-  const questions = readLocaleJson(path.join('questions', `${lang}.json`));
-  const mergedUi = mergeTranslationObjects(modules) as Record<string, unknown>;
-  const dict = {
-    ...mergedUi,
-    ...groups,
-    ...questions,
-  } as unknown as TranslationDictionary;
-  return { lang, modules, groups, questions, mergedUi, dict };
-}
-
-function resolveModularI18nPath(prefix: string, suffix: string, lang: string): string {
-  const relativeFolder = prefix.replace(/^\.\/assets\/i18n\//, '');
-  return path.join(I18N_ROOT_DIR, relativeFolder, `${lang}${suffix}`);
-}
-
-function loadModularUiDictionaries(lang: string): readonly Record<string, unknown>[] {
-  return DEFAULT_TRANSLATE_RESOURCE_SOURCES.map((source) => {
-    const filePath = resolveModularI18nPath(source.prefix, source.suffix, lang);
-    return JSON.parse(fs.readFileSync(filePath, 'utf8')) as Record<string, unknown>;
-  });
-}
-
 describe('Checklist Schema & i18n Integrity', () => {
   const schema = rawSchema as unknown as ChecklistSchema;
+  const catalog = rawSchema as unknown as CatalogView;
   const localeBundles = SUPPORTED_I18N_LOCALES.map((lang) => loadLocaleBundle(lang));
   const baseline = localeBundles[0];
 
-  it('should validate checklist-v1.json conforms to ChecklistSchema structure and semver', () => {
+  it('should validate checklist-v1.json conforms to ChecklistSchema structure and major.minor version', () => {
     expect(typeof schema.schemaVersion).toBe('string');
-    expect(schema.schemaVersion).toMatch(SEMVER_REGEX);
-    expect(schema.schemaVersion).toBe('1.0.0');
+    expect(schema.schemaVersion).toMatch(SCHEMA_VERSION_REGEX);
+    expect(schema.schemaVersion).toBe('3.0');
+    expect(catalog.supersedes).toEqual(['1.0.0', '1.1.0', '2.0']);
 
     expect(Array.isArray(schema.participantRoles)).toBe(true);
     expect(schema.participantRoles).toEqual(ALL_PARTICIPANT_ROLES);
@@ -268,9 +266,12 @@ describe('Checklist Schema & i18n Integrity', () => {
       // Verify schema contains no hardcoded human-readable text properties
       expect(Object.keys(group).sort()).toEqual([
         'defaultDualRole',
+        'groupUid',
         'id',
         'items',
+        'languageStringKey',
         'order',
+        'origin',
         'participantRoles',
         'rolePairId',
       ]);
@@ -279,6 +280,12 @@ describe('Checklist Schema & i18n Integrity', () => {
 
   it('should ensure every item has valid QuestionType, unique ID, groupId, participantRoles, and required properties', () => {
     const allowedItemKeys = new Set([
+      'questionUid',
+      'groupUid',
+      'languageStringKey',
+      'order',
+      'origin',
+      'profileEligible',
       'id',
       'groupId',
       'participantRoles',
@@ -294,7 +301,7 @@ describe('Checklist Schema & i18n Integrity', () => {
 
     const seenItemIds = new Set<string>();
     const seenOptionIds = new Set<string>();
-    const observedQuestionTypes = new Set<QuestionType>();
+    const observedQuestionTypes = new Set<ChecklistQuestionType>();
 
     for (const group of schema.groups) {
       for (const item of group.items) {
@@ -306,7 +313,7 @@ describe('Checklist Schema & i18n Integrity', () => {
         expect(item.participantRoles?.length ?? 0).toBeGreaterThan(0);
         expect(new Set(item.participantRoles).size).toBe(item.participantRoles?.length);
         for (const roleId of item.participantRoles ?? []) {
-          expect(ALL_PARTICIPANT_ROLES).toContain(roleId as ParticipantRoleId);
+          expect(ALL_PARTICIPANT_ROLES).toContain(roleId as ChecklistParticipantRole);
         }
 
         expect(VALID_QUESTION_TYPES).toContain(item.type);
@@ -328,7 +335,10 @@ describe('Checklist Schema & i18n Integrity', () => {
           expect(typeof item.allowOtherOption).toBe('boolean');
         }
 
-        if (item.type === 'single_choice' || item.type === 'multiple_choice') {
+        if (
+          item.type === ChecklistQuestionType.SingleChoice ||
+          item.type === ChecklistQuestionType.MultipleChoice
+        ) {
           expect(Array.isArray(item.options)).toBe(true);
           expect(item.options?.length ?? 0).toBeGreaterThan(0);
 
@@ -340,6 +350,7 @@ describe('Checklist Schema & i18n Integrity', () => {
             expect(typeof rawOption).toBe('object');
             const option = rawOption as ChoiceOptionDefinition;
             expect(option.id).toMatch(/^opt_[a-z0-9_]+$/);
+            expect(Object.keys(option).sort()).toEqual(ALLOWED_OPTION_KEYS);
             expect(option.value.trim().length).toBeGreaterThan(0);
             expect(typeof option.order).toBe('number');
             expect(itemOptionIds.has(option.id)).toBe(false);
@@ -355,7 +366,7 @@ describe('Checklist Schema & i18n Integrity', () => {
           expect(optionOrders).toEqual(optionOrders.map((_, index) => index + 1));
         }
 
-        if (item.type === 'restricted_text') {
+        if (item.type === ChecklistQuestionType.RestrictedText) {
           expect(typeof item.maxLength).toBe('number');
           expect(item.maxLength).toBeGreaterThan(0);
         }
@@ -369,27 +380,31 @@ describe('Checklist Schema & i18n Integrity', () => {
 
     const safetyGroup = schema.groups.find((g) => g.id === 'grp_safety_health');
     expect(safetyGroup).toBeDefined();
-    expect(safetyGroup?.rolePairId).toBe('general');
+    expect(safetyGroup?.rolePairId).toBe(ChecklistRolePair.General);
     expect(safetyGroup?.defaultDualRole).toBe(false);
     expect(
       safetyGroup?.items.some(
-        (item) => item.type === 'single_choice' && item.allowOtherOption === true,
+        (item) =>
+          item.type === ChecklistQuestionType.SingleChoice && item.allowOtherOption === true,
       ),
     ).toBe(true);
     expect(
       safetyGroup?.items.some(
-        (item) => item.type === 'multiple_choice' && item.allowOtherOption === true,
+        (item) =>
+          item.type === ChecklistQuestionType.MultipleChoice && item.allowOtherOption === true,
       ),
     ).toBe(true);
     expect(
-      safetyGroup?.items.some((item) => item.type === 'restricted_text' && item.maxLength === 300),
+      safetyGroup?.items.some(
+        (item) => item.type === ChecklistQuestionType.RestrictedText && item.maxLength === 300,
+      ),
     ).toBe(true);
 
     const bondageGroup = schema.groups.find((g) => g.id === 'grp_bondage_restraint');
     expect(
       bondageGroup?.items.some(
         (item) =>
-          item.type === 'multiple_choice' &&
+          item.type === ChecklistQuestionType.MultipleChoice &&
           item.dualRole === false &&
           item.allowOtherOption === true,
       ),
@@ -399,11 +414,73 @@ describe('Checklist Schema & i18n Integrity', () => {
     expect(
       impactGroup?.items.some(
         (item) =>
-          item.type === 'multiple_choice' &&
+          item.type === ChecklistQuestionType.MultipleChoice &&
           item.dualRole === false &&
           item.allowOtherOption === true,
       ),
     ).toBe(true);
+  });
+
+  // Cenário: Catálogo 2.0 com UIDs, languageStringKey, order, origin e profileEligible.
+  // Objetivo: Garantir formato e unicidade global dos UIDs, vínculo com o pai e ordem única por pai.
+  it('should enforce UID format, global uniqueness, parent links, order, origin and profileEligible', () => {
+    const allUids: string[] = [];
+    const eligibleIds: string[] = [];
+    const groupOrders = catalog.groups.map((group) => group.order);
+    expect(new Set(groupOrders).size).toBe(groupOrders.length);
+
+    for (const group of catalog.groups) {
+      expect(group.groupUid).toMatch(GROUP_UID_REGEX);
+      expect(group.origin).toBe(ChecklistItemOrigin.Base);
+      expect(group.languageStringKey).toBe(group.id);
+      allUids.push(group.groupUid);
+
+      const questionOrders = group.items.map((item) => item.order);
+      expect(questionOrders).toEqual(group.items.map((_, index) => index + 1));
+      expect(new Set(questionOrders).size).toBe(questionOrders.length);
+
+      for (const item of group.items) {
+        expect(item.questionUid).toMatch(QUESTION_UID_REGEX);
+        expect(item.groupUid).toBe(group.groupUid);
+        expect(item.origin).toBe(ChecklistItemOrigin.Base);
+        expect(item.languageStringKey).toBe(item.id);
+        expect(typeof item.profileEligible).toBe('boolean');
+        allUids.push(item.questionUid);
+        if (item.profileEligible) {
+          eligibleIds.push(item.id);
+        }
+
+        const optionOrders = (item.options ?? []).map((option) => option.order);
+        expect(new Set(optionOrders).size).toBe(optionOrders.length);
+
+        for (const option of item.options ?? []) {
+          expect(option.optionUid).toMatch(OPTION_UID_REGEX);
+          expect(option.questionUid).toBe(item.questionUid);
+          expect(option.languageStringKey).toBe(option.id);
+          allUids.push(option.optionUid);
+        }
+      }
+    }
+
+    expect(allUids).toHaveLength(82);
+    expect(new Set(allUids).size).toBe(allUids.length);
+    expect([...eligibleIds].sort()).toEqual(PROFILE_ELIGIBLE_QUESTION_IDS);
+  });
+
+  // Cenário: languageStringKey de grupo, pergunta e opção cruzado com os 3 idiomas.
+  // Objetivo: Garantir que toda chave do catálogo tem texto não vazio em pt-BR, en-US e es-ES.
+  it('should resolve every languageStringKey in all supported locales', () => {
+    for (const { dict } of localeBundles) {
+      for (const group of catalog.groups) {
+        expect(dict.groups[group.languageStringKey]?.title.trim().length ?? 0).toBeGreaterThan(0);
+        for (const item of group.items) {
+          expect(dict.items[item.languageStringKey]?.label.trim().length ?? 0).toBeGreaterThan(0);
+          for (const option of item.options ?? []) {
+            expect(dict.options[option.languageStringKey]?.trim().length ?? 0).toBeGreaterThan(0);
+          }
+        }
+      }
+    }
   });
 
   it('should guarantee 100% recursive key parity and non-empty strings across every supported locale, with groups in questions/groups/ and items/options in questions/', () => {
@@ -458,15 +535,17 @@ describe('Checklist Schema & i18n Integrity', () => {
   it('should verify every scale, rolePairId, group, item, and option ID in checklist-v1.json exists in every supported locale', () => {
     for (const { dict } of localeBundles) {
       for (const scale of schema.scales) {
-        expect(dict.scales[scale.id]?.trim().length ?? 0).toBeGreaterThan(0);
+        expect(dict.scales[scaleLevelToLegacyKey(scale.id)]?.trim().length ?? 0).toBeGreaterThan(0);
       }
 
       for (const participantRoleId of ALL_PARTICIPANT_ROLES) {
-        expect(dict.participantRoles[participantRoleId]?.trim().length ?? 0).toBeGreaterThan(0);
+        expect(
+          dict.participantRoles[participantRoleToLegacyKey(participantRoleId)]?.trim().length ?? 0,
+        ).toBeGreaterThan(0);
       }
 
       for (const rolePairId of VALID_ROLE_PAIR_IDS) {
-        const roleEntry = dict.roles[rolePairId];
+        const roleEntry = dict.roles[rolePairToLegacyKey(rolePairId)];
         expect(roleEntry).toBeDefined();
         expect(roleEntry?.primary.trim().length ?? 0).toBeGreaterThan(0);
 

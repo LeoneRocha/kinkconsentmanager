@@ -1,0 +1,122 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { ChecklistItemOrigin } from '../checklist-item-origin';
+import { ChecklistParticipantRole } from '../checklist-participant-role';
+import { ChecklistQuestionType } from '../checklist-question-type';
+import { ChecklistReviewStatus } from '../checklist-review-status';
+import { ChecklistRolePair } from '../checklist-role-pair';
+import { ChecklistScaleLevel } from '../checklist-scale-level';
+import {
+  originToLegacyKey,
+  participantRoleToLegacyKey,
+  questionTypeToLegacyKey,
+  reviewStatusToLegacyKey,
+  rolePairToLegacyKey,
+  scaleLevelToLegacyKey,
+} from '../checklist-enum-wire';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const enumMaps = require('../../../../../../scripts/checklist-enum-maps.mjs') as unknown;
+
+const ENUMS_DIR = path.resolve(
+  process.cwd(),
+  '../backend/Core/KinkConsentManager.Core/Domain/Enums',
+);
+
+interface ParityCase {
+  readonly csFile: string;
+  readonly tsEnum: Record<string, string | number>;
+  readonly toLegacy: (value: never) => string;
+  readonly mapName: string;
+}
+
+const CASES: readonly ParityCase[] = [
+  {
+    csFile: 'ChecklistQuestionType.cs',
+    tsEnum: ChecklistQuestionType,
+    toLegacy: questionTypeToLegacyKey as (value: never) => string,
+    mapName: 'QUESTION_TYPE_MAP',
+  },
+  {
+    csFile: 'ChecklistItemOrigin.cs',
+    tsEnum: ChecklistItemOrigin,
+    toLegacy: originToLegacyKey as (value: never) => string,
+    mapName: 'ORIGIN_MAP',
+  },
+  {
+    csFile: 'ChecklistRolePair.cs',
+    tsEnum: ChecklistRolePair,
+    toLegacy: rolePairToLegacyKey as (value: never) => string,
+    mapName: 'ROLE_PAIR_MAP',
+  },
+  {
+    csFile: 'ChecklistParticipantRole.cs',
+    tsEnum: ChecklistParticipantRole,
+    toLegacy: participantRoleToLegacyKey as (value: never) => string,
+    mapName: 'PARTICIPANT_ROLE_MAP',
+  },
+  {
+    csFile: 'ChecklistScaleLevel.cs',
+    tsEnum: ChecklistScaleLevel,
+    toLegacy: scaleLevelToLegacyKey as (value: never) => string,
+    mapName: 'SCALE_LEVEL_MAP',
+  },
+  {
+    csFile: 'ChecklistReviewStatus.cs',
+    tsEnum: ChecklistReviewStatus,
+    toLegacy: reviewStatusToLegacyKey as (value: never) => string,
+    mapName: 'REVIEW_STATUS_MAP',
+  },
+];
+
+/** Extrai `Nome = valor` de um enum C# por regex (ignora comentários XML). */
+function readCsMembers(file: string): Record<string, number> {
+  const content = fs.readFileSync(path.join(ENUMS_DIR, file), 'utf8');
+  const members: Record<string, number> = {};
+  for (const match of content.matchAll(/^\s*([A-Z][A-Za-z]*)\s*=\s*(\d+)\s*,?\s*$/gm)) {
+    members[match[1]] = Number(match[2]);
+  }
+  return members;
+}
+
+/** Membros numéricos de um enum TS (descarta o mapa reverso). */
+function readTsMembers(tsEnum: Record<string, string | number>): Record<string, number> {
+  return Object.fromEntries(
+    Object.entries(tsEnum).filter(
+      (entry): entry is [string, number] => typeof entry[1] === 'number',
+    ),
+  );
+}
+
+describe('enum parity FE x BE', () => {
+  describe.each(CASES)('$csFile', ({ csFile, tsEnum, toLegacy, mapName }) => {
+    it('should have the same member names and numbers as the C# enum', () => {
+      // Cenário: o arquivo .cs do backend lido por regex contra o enum TypeScript.
+      // Objetivo: nomes e valores idênticos (inclusive o 0), sem membros a mais ou a menos.
+      // Arrange
+      const csMembers = readCsMembers(csFile);
+
+      // Act
+      const tsMembers = readTsMembers(tsEnum);
+
+      // Assert
+      expect(Object.keys(csMembers).length).toBeGreaterThan(0);
+      expect(tsMembers).toEqual(csMembers);
+    });
+
+    it('should keep the script map (string -> number) equal to the wire helpers', () => {
+      // Cenário: o mapa do script do catálogo contra os helpers `*ToLegacyKey` do frontend.
+      // Objetivo: o script gera os mesmos números que o frontend e o backend leem.
+      // Arrange
+      const map = (enumMaps as Record<string, Record<string, number>>)[mapName];
+
+      // Act
+      const viaHelper = Object.fromEntries(
+        Object.values(readTsMembers(tsEnum)).map((value) => [toLegacy(value as never), value]),
+      );
+
+      // Assert
+      expect(map).toEqual(viaHelper);
+    });
+  });
+});

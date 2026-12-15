@@ -51,11 +51,16 @@ Quando houver divergência entre documentos:
 - O arquivo [checklist-v1.json](../frontend/src/assets/schemas/checklist-v1.json) define o contrato estrutural da V1 (`schemaVersion`, escalas, grupos, papéis e itens).
 - Toda inclusão, remoção ou renomeação de ID no schema exige atualização simultânea em **todos** os arquivos de tradução (`pt-BR`, `en-US`, `es-ES`) e aprovação automática do teste [schema-integrity.spec.ts](../frontend/src/app/core/models/__tests__/schema-integrity.spec.ts).
 - Alterações incompatíveis com rascunhos salvos exigem evolução explícita de `schemaVersion`.
+- **UIDs congelados (D-03, D-11):** grupos, perguntas e opções têm UID `group_<guid>`, `question_<guid>` e `option_<guid>`, gerado uma única vez por `npm.cmd run catalog:uids` e gravado no catálogo. Nunca gere UID em tempo de execução. O golden [checklist-uid-golden.json](../frontend/src/app/core/models/__tests__/checklist-uid-golden.json) (`id -> uid`) não pode mudar.
+- **Catálogo `3.0` (D-18):** valores novos são gravados como `"3.0"`, com enumeradores numéricos. `1.0.0`, `1.1.0` e `2.0` seguem aceitas na leitura e são convertidas. Regex aceito: `^\d+\.\d+(\.\d+)?$`.
+- **Enums congelados (EN):** os enumeradores do checklist (`ChecklistQuestionType`, `ChecklistItemOrigin`, `ChecklistRolePair`, `ChecklistParticipantRole`, `ChecklistScaleLevel`, `ChecklistReviewStatus`) começam em 0 e são congelados. Nunca reordene, renumere ou reutilize um valor; valor novo entra só no fim. Os enums C# (`Domain/Enums/`) e TypeScript (`core/models/enums/`) devem ter os mesmos valores. Valor não mapeado: a leitura ignora e preserva o bruto; a entrada rejeita.
+- **Regra do 0 (EN):** 0 é valor válido em todos os enums e nunca pode ser tratado como falsy ou ausente. No TS use `value !== null && value !== undefined`, nunca `if (value)`. No C# compare com `null` explícito (`HasValue`), nunca com `default`.
 
 ### 1.5 Governança de Controle de Versão e Git (R-GOV-GIT)
 
 - **Proibido** executar `git commit`, `git push`, criar/alternar `branch` ou abrir Pull Requests (PRs) de forma autônoma por assistentes ou automações.
 - **Isolamento Local Obrigatório:** todas as alterações permanecem exclusivamente na árvore de trabalho local (*working directory* / *stage*) para revisão, validação de diffs e versionamento pelo desenvolvedor responsável.
+- **Stage parcial:** o procedimento de stage ao fim da demanda (o que entra e o que fica fora) está em [GIT_STAGING_GUIDELINES.md](./GIT_STAGING_GUIDELINES.md).
 
 ### 1.6 Adesão Obrigatória às Diretrizes para Todo Novo Desenvolvimento (`R-GOV-GUIDELINES`)
 
@@ -145,7 +150,7 @@ kinkconsentmanager/
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |
 | Runtime Verificado | Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0` |
-| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (Notification Dispatch + Resiliência/Auto-Recuperação de Startup), EF Core **`9.0.23`** + Npgsql **`9.0.4`** (`EnableRetryOnFailure`), NUnit 4 (**482** Core + **111** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-12-05](./Backend/UpdatePackages/2026-12-05-ConjuntoHomologado.md) + upgrade SDK `2026-12-06` |
+| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (Notification Dispatch + Resiliência/Auto-Recuperação de Startup), EF Core **`9.0.23`** + Npgsql **`9.0.4`** (`EnableRetryOnFailure`), NUnit 4 (**688** Core + **130** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-12-05](./Backend/UpdatePackages/2026-12-05-ConjuntoHomologado.md) + upgrade SDK `2026-12-06` |
 
 ### 2.4 Escopo Funcional V1 vs. Roadmap V2+
 
@@ -220,7 +225,7 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
 
 ### 4.1 Camada de Dados, Repositórios e Serviços Genéricos
 
-- **Dados Estáticos / Schema (`ISchemaRepository`):** sempre acessar o schema via `SCHEMA_REPOSITORY_TOKEN`, permitindo trocar `StaticJsonSchemaRepository` por outra fonte sem alterar componentes.
+- **Dados Estáticos / Catálogo do checklist:** acessar o catálogo sempre via `ChecklistCatalogService` (com `CHECKLIST_CATALOG_DEFAULT_REQUEST` para o request padrão), alimentado por adapters (`StaticJsonCatalogAdapter`), sem acoplar componentes à fonte. `ISchemaRepository` permanece apenas como fachada de compatibilidade. Textos de pergunta, grupo e opção são resolvidos por `QuestionTextService` (via `languageStringKey`), nunca lidos direto do schema.
 - **Operações CRUD Genéricas (Preparado para APIs/Extensões):**
   - Serviços HTTP de recurso devem estender `BaseDataService<T, TId, TCreate, TUpdate>` em vez de duplicar chamadas `HttpClient`, normalização de `API_BASE_URL` ou construção de `HttpParams`.
   - Serviços de domínio com regras pré/pós-operação devem estender `BaseCrudService<T, TId, TCreate, TUpdate>`.
@@ -234,6 +239,7 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
 - **Zero Strings Hardcoded (inclusive em ARIA e Alerts):** **100% dos textos de interface, tooltips, `aria-label`, botões de ação (`OK`, `Confirmar`, `Cancelar`, `Fechar`), títulos de alertas/modais e rótulos de versão** em qualquer componente ou serviço devem ser resolvidos via `SchemaTranslatePipe` (`'chave' | schemaTranslate: 'ui'`) ou `I18nService.translateUi('chave')` com chaves sincronizadas em todos os dicionários de cultura.
 - **Resolução Reativa e Validação Automática:** usar `provided` `SchemaTranslatePipe` / `I18nService` e validar paridade com `npm.cmd run check:i18n` antes de concluir qualquer entrega.
 - **Zero Perda na Troca de Idioma:** alternar entre as culturas suportadas deve re-renderizar rótulos mantendo 100% das respostas e notas preenchidas no `ChecklistStateService`.
+- **Textos de perguntas, opções e grupos (D-24):** resolva por `QuestionTextService` a partir de `languageStringKey` (provider `I18nQuestionTextProvider`). É proibido usar `TranslateService` diretamente para esses textos.
 
 ### 4.3 Governança Estrita de Componentes (Regra 4+1 e Zero Template Inline)
 
@@ -297,7 +303,7 @@ A referência viva de pacotes e versões é [frontend/package.json](../frontend/
 - **Isolamento Determinístico:**
   - Zero chamadas HTTP reais: usar `provideHttpClient()` + `provideHttpClientTesting()` com `HttpTestingController`.
   - Sempre restaurar spies ao fim de cada teste (`afterEach(() => jest.restoreAllMocks())`).
-  - Usar os `InjectionToken` de teste (`SCHEMA_REPOSITORY_TOKEN`, `PNG_RENDERER`, `PDF_MAKER_LOADER`, `createCrudRepositoryToken`) em vez de monkey-patching global.
+  - Usar os `InjectionToken` de teste (`CHECKLIST_CATALOG_ADAPTERS`, `CHECKLIST_CATALOG_DEFAULT_REQUEST`, `PNG_RENDERER`, `PDF_MAKER_LOADER`, `createCrudRepositoryToken`) em vez de monkey-patching global.
   - Em componentes `OnPush` no ambiente zoneless, usar `fixture.componentRef.setInput(...)` e `await fixture.whenStable()`.
 
 ### 5.2 Comandos Oficiais de Verificação (Windows PowerShell)
@@ -354,7 +360,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 | Componentes UI | Padrão **4+1 arquivos**, `ChangeDetectionStrategy.OnPush`, `inject()`, **proibido template inline** (`template:`). |
 | Shared Kit | Componentes em `src/app/shared/components/` 100% Dumb (`input()` / `output()`, zero dependência de estado global). |
 | Estado | Container imutável via Angular Signals estendendo `BaseStateService<T>`; persistência local protegida por `try/catch`. |
-| Repositórios & Serviços | Abstrações `ISchemaRepository`, `BaseCrudRepository`, `BaseDataService` e `BaseCrudService`; evicção de cache em `catchError`. |
+| Repositórios & Serviços | `ChecklistCatalogService` e `QuestionTextService` (`ISchemaRepository` só como fachada de compatibilidade), abstrações `BaseCrudRepository`, `BaseDataService` e `BaseCrudService`; evicção de cache em `catchError`. |
 | Factories UI (Host -> Factory -> Adapter) | Telas e componentes chamam exclusivamente o Host central (`UiFeedbackHostService` / `<app-popup-host>`) informando `kind` e `provider`; os adaptadores especializados (`Toast`, `SnackBar`, `SweetAlert2`, `Material Dialog`, `Popper.js`) ficam registrados nas Factories (`AlertFactoryService`, `ModalFactoryService`), nunca acoplados diretamente às features. |
 | Assinaturas RxJS | `take(1)` em chamadas finitas; `takeUntilDestroyed()` em streams contínuos (`typescript:S3800`). |
 | Segurança & Privacidade | Zero `[innerHTML]` bruto; CSP em `nginx.conf`; validação de `schemaVersion` no JSON; UTF-8 BOM + escape RFC-4180 no CSV; telemetria Zero-Knowledge (`TelemetryService` nunca envia respostas/notas/rascunhos). |
@@ -377,7 +383,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 - [ ] Nenhum `[innerHTML]` inseguro ou vazamento de subscrição RxJS foi introduzido.
 - [ ] `npx.cmd tsc -p tsconfig.app.json --noEmit` e `tsconfig.spec.json` passam com `0` erros.
 - [ ] `npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"` conclui sem violações.
-- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**144/144 suítes · 630/630 testes** · **742** chaves i18n).
+- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**169/169 suítes · 854/854 testes** · **742** chaves i18n).
 - [ ] `npm.cmd run build:prod` conclui sem erros gerando artefatos e assets esperados.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades em dependências de produção.
 - [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` (FE + BE) permanecem consistentes; variáveis App Service alinhadas a [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).

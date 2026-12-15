@@ -16,6 +16,8 @@ import {
   XlsxRowSpec,
   XlsxSheetConfig,
 } from './xlsx-workbook.types';
+import { ChecklistQuestionType, rolePairToLegacyKey } from '../../models/enums';
+import { resolveScaleLabel } from '../../models/checklist-options.helpers';
 
 function formatClassicDotCell(
   color: string | undefined,
@@ -52,7 +54,9 @@ function resolveClassicTrackSubtitle(
   }
 
   const schemaGroup = groupSchemaMap.get(group.groupId);
-  const groupRoles = schemaGroup ? texts.roles[schemaGroup.rolePairId] : undefined;
+  const groupRoles = schemaGroup
+    ? texts.roles[rolePairToLegacyKey(schemaGroup.rolePairId)]
+    : undefined;
   const firstDualRow = group.rows.find((row) => row.isDualRole);
   const primaryRole = groupRoles?.primary ?? firstDualRow?.primaryRoleLabel ?? '';
   const secondaryRole = groupRoles?.secondary ?? firstDualRow?.secondaryRoleLabel ?? '';
@@ -237,7 +241,7 @@ export const classicXlsxLayoutProcessor: XlsxLayoutProcessor = {
       { text: `${input.texts.notAnsweredLabel}`, colorArgb: BLACK_ARGB, size: 9.5 },
     ];
     for (const scale of orderedScales) {
-      const label = input.texts.scales[scale.id] ?? scale.id;
+      const label = resolveScaleLabel(scale, input.texts.scales);
       legendRuns.push(
         { text: '    ● ', bold: true, colorArgb: toArgb(scale.color, BLACK_ARGB), size: 11 },
         { text: label, colorArgb: BLACK_ARGB, size: 9.5 },
@@ -252,7 +256,11 @@ export const classicXlsxLayoutProcessor: XlsxLayoutProcessor = {
 
     const isScaleRow = (row: FlattenedChecklistRow): boolean => {
       const schemaItem = itemSchemaMap.get(row.itemId);
-      return schemaItem?.type === 'scale_matrix' || row.isDualRole || Boolean(row.primaryColor);
+      return (
+        schemaItem?.type === ChecklistQuestionType.ScaleMatrix ||
+        row.isDualRole ||
+        Boolean(row.primaryColor)
+      );
     };
 
     const estimateGroupLines = (group: XlsxGroupedRows): number => {

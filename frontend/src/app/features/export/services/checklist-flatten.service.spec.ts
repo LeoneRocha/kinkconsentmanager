@@ -6,34 +6,48 @@ import {
   ResolvedPreviewTexts,
 } from '../../../core/models';
 import { ChecklistFlattenService } from './checklist-flatten.service';
+import { buildGroup } from '../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistItemOrigin,
+  ChecklistQuestionType,
+  ChecklistReviewStatus,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
-    { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
     {
-      id: 'soft_limit',
+      id: ChecklistScaleLevel.HardLimit,
+      order: 1,
+      color: '#D32F2F',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-ban',
+    },
+    {
+      id: ChecklistScaleLevel.SoftLimit,
       order: 2,
       color: '#F57C00',
       contrastColor: '#111827',
       icon: 'pi pi-exclamation-triangle',
     },
     {
-      id: 'curious',
+      id: ChecklistScaleLevel.Curious,
       order: 3,
       color: '#FBC02D',
       contrastColor: '#111827',
       icon: 'pi pi-question-circle',
     },
     {
-      id: 'enjoy',
+      id: ChecklistScaleLevel.Enjoy,
       order: 4,
       color: '#388E3C',
       contrastColor: '#FFFFFF',
       icon: 'pi pi-check-circle',
     },
     {
-      id: 'favorite',
+      id: ChecklistScaleLevel.Favorite,
       order: 5,
       color: '#7B1FA2',
       contrastColor: '#FFFFFF',
@@ -41,51 +55,51 @@ const MOCK_SCHEMA: ChecklistSchema = {
     },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'grp_bondage',
       order: 2,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
+      rolePairId: ChecklistRolePair.GivingReceiving,
       items: [
-        { id: 'item_rope', type: 'scale_matrix' },
+        { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix },
         {
           id: 'item_collar',
-          type: 'scale_matrix',
-          rolePairId: 'dominant_submissive',
+          type: ChecklistQuestionType.ScaleMatrix,
+          rolePairId: ChecklistRolePair.DominantSubmissive,
         },
         {
           id: 'item_self_tie',
-          type: 'scale_matrix',
+          type: ChecklistQuestionType.ScaleMatrix,
           dualRole: false,
-          rolePairId: 'general',
+          rolePairId: ChecklistRolePair.General,
         },
       ],
-    },
-    {
+    }),
+    buildGroup({
       id: 'grp_safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: 'general',
+      rolePairId: ChecklistRolePair.General,
       items: [
         {
           id: 'item_safeword',
-          type: 'single_choice',
+          type: ChecklistQuestionType.SingleChoice,
           options: ['opt_traffic', 'opt_custom'],
           allowOtherOption: true,
         },
         {
           id: 'item_aftercare',
-          type: 'multiple_choice',
+          type: ChecklistQuestionType.MultipleChoice,
           options: ['opt_cuddle', 'opt_water'],
           allowOtherOption: true,
         },
         {
           id: 'item_allergies',
-          type: 'restricted_text',
+          type: ChecklistQuestionType.RestrictedText,
           maxLength: 300,
         },
       ],
-    },
+    }),
   ],
 };
 
@@ -136,26 +150,31 @@ describe('ChecklistFlattenService', () => {
     service = TestBed.inject(ChecklistFlattenService);
   });
 
-  it('should sort groups by order without mutating the source schema', () => {
+  // Cenário: Schema recebido do catálogo já ordenado.
+  // Objetivo: Garantir que o consumidor preserve a ordem de entrada dos grupos, sem reordenar nem mutar o schema.
+  it('should preserve the input group order without mutating the source schema', () => {
     const originalFirstGroupId = MOCK_SCHEMA.groups[0].id;
     const rows = service.flatten(MOCK_SCHEMA, {}, MOCK_TEXTS);
 
     expect(MOCK_SCHEMA.groups[0].id).toBe(originalFirstGroupId);
     expect(rows.map((row) => row.itemId)).toEqual([
-      'item_safeword',
-      'item_aftercare',
-      'item_allergies',
       'item_rope',
       'item_collar',
       'item_self_tie',
+      'item_safeword',
+      'item_aftercare',
+      'item_allergies',
     ]);
   });
 
   it('should resolve dual-role and single-role scale_matrix items with colors and notAnsweredLabel', () => {
     const answers: Readonly<Record<string, ItemResponseValue>> = {
-      item_rope: { primaryScale: 'enjoy', secondaryScale: 'favorite' },
-      item_collar: { primaryScale: 'curious' },
-      item_self_tie: { primaryScale: 'hard_limit' },
+      item_rope: {
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        secondaryScale: ChecklistScaleLevel.Favorite,
+      },
+      item_collar: { primaryScale: ChecklistScaleLevel.Curious },
+      item_self_tie: { primaryScale: ChecklistScaleLevel.HardLimit },
     };
 
     const rows = service.flatten(MOCK_SCHEMA, answers, MOCK_TEXTS);
@@ -277,5 +296,31 @@ describe('ChecklistFlattenService', () => {
     expect(aftercare?.selectedOptionsLabels).toEqual([]);
     expect(allergies?.primaryValueLabel).toBe('Not answered');
     expect(allergies?.customNote).toBe('');
+  });
+
+  // Cenário: respostas pré-preenchidas do perfil, revisadas e sem status.
+  // Objetivo: a exportação trata a pré-preenchida como resposta normal e a marca visual não entra nas linhas.
+  it('should export prefilled answers exactly like regular answers without any badge text', () => {
+    const plain: Readonly<Record<string, ItemResponseValue>> = {
+      item_safeword: { selectedOption: 'opt_traffic' },
+      item_allergies: { customText: 'No latex gloves' },
+    };
+    const prefilled: Readonly<Record<string, ItemResponseValue>> = {
+      item_safeword: {
+        selectedOption: 'opt_traffic',
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+        origin: ChecklistItemOrigin.Base,
+      },
+      item_allergies: {
+        customText: 'No latex gloves',
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+      },
+    };
+
+    const plainRows = service.flatten(MOCK_SCHEMA, plain, MOCK_TEXTS);
+    const prefilledRows = service.flatten(MOCK_SCHEMA, prefilled, MOCK_TEXTS);
+
+    expect(prefilledRows).toEqual(plainRows);
+    expect(JSON.stringify(prefilledRows).toLowerCase()).not.toContain('prefilled');
   });
 });

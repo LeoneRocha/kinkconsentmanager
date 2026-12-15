@@ -130,7 +130,7 @@
 
             <div class="classic-block__rows">
               @for (item of group.items; track item.id) {
-                @if (item.type === 'scale_matrix') {
+                @if (item.type === ChecklistQuestionType.ScaleMatrix) {
                   @let itemRoles = roleLabels(group, item);
                   <div class="classic-row">
                     <div class="classic-row__item-meta">
@@ -278,7 +278,12 @@
                     </div>
                   </div>
                 } @else {
-                  <div class="classic-row classic-row--complex">
+                  <div
+                    class="classic-row classic-row--complex"
+                    [appReviewOnVisible]="item.id"
+                    [reviewEnabled]="isReviewPending(item)"
+                    (reviewed)="onItemReviewed($event)"
+                  >
                     <app-dynamic-question-item
                       [item]="item"
                       [scales]="scales()"
@@ -292,6 +297,8 @@
                       [otherPlaceholder]="otherPlaceholder()"
                       [readAloudLabel]="readAloudLabel()"
                       [answer]="itemAnswer(item.id)"
+                      [prefilledLabel]="prefilledLabel()"
+                      [prefilledAriaLabel]="prefilledAriaLabel()"
                       (answerChange)="onComplexAnswerChange(item.id, $event)"
                       (readAloud)="readItemAloud.emit(item)"
                     />

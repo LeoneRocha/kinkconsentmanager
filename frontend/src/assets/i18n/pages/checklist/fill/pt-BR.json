@@ -34,6 +34,8 @@
     "quickFillEmpty": "Não há itens de escala disponíveis para preenchimento rápido.",
     "quickFillClose": "Fechar",
     "stepIncompleteAlert": "Preencha todos os itens deste passo antes de avançar.",
+    "prefilledBadge": "Pré-preenchida do perfil",
+    "prefilledBadgeAria": "Resposta pré-preenchida do seu perfil, ainda não revisada",
     "saveButton": "Salvar",
     "autosaveToggleLabel": "Salvamento automático",
     "autosaveDisabled": "Salvamento automático desativado",

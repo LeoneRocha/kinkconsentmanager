@@ -1,0 +1,87 @@
+<section
+  class="checklist-defaults"
+  data-testid="checklist-defaults-panel"
+  [attr.aria-label]="'checklistDefaults.title' | schemaTranslate: 'profile'"
+>
+  <header class="checklist-defaults__header">
+    <h2
+      class="checklist-defaults__title"
+      [attr.title]="'checklistDefaults.title' | schemaTranslate: 'profile'"
+    >
+      {{ 'checklistDefaults.title' | schemaTranslate: 'profile' }}
+    </h2>
+    <p
+      class="checklist-defaults__hint"
+      [attr.title]="'checklistDefaults.hint' | schemaTranslate: 'profile'"
+    >
+      {{ 'checklistDefaults.hint' | schemaTranslate: 'profile' }}
+    </p>
+    <p
+      class="checklist-defaults__privacy"
+      role="note"
+      data-testid="checklist-defaults-privacy"
+      [attr.aria-label]="'checklistDefaults.privacy' | schemaTranslate: 'profile'"
+      [attr.title]="'checklistDefaults.privacy' | schemaTranslate: 'profile'"
+    >
+      <i class="fa-solid fa-lock" aria-hidden="true"></i>
+      <span>{{ 'checklistDefaults.privacy' | schemaTranslate: 'profile' }}</span>
+    </p>
+  </header>
+
+  @if (isLoading()) {
+    <p
+      class="checklist-defaults__status"
+      role="status"
+      [attr.title]="'checklistDefaults.loading' | schemaTranslate: 'profile'"
+    >
+      {{ 'checklistDefaults.loading' | schemaTranslate: 'profile' }}
+    </p>
+  } @else if (rows().length === 0) {
+    <p
+      class="checklist-defaults__status"
+      role="status"
+      data-testid="checklist-defaults-empty"
+      [attr.title]="'checklistDefaults.empty' | schemaTranslate: 'profile'"
+    >
+      {{ 'checklistDefaults.empty' | schemaTranslate: 'profile' }}
+    </p>
+  } @else {
+    <ul class="checklist-defaults__list">
+      @for (row of rows(); track row.item.questionUid) {
+        <li class="checklist-defaults__row" data-testid="checklist-defaults-row">
+          <app-dynamic-question-item
+            [item]="row.item"
+            [scales]="scales"
+            [isDualRole]="false"
+            [roleLabels]="roleLabels"
+            [itemLabel]="row.label"
+            [itemTooltip]="row.tooltip"
+            [scaleLabels]="scaleLabels"
+            [optionLabels]="row.optionLabels"
+            [otherLabel]="otherLabel()"
+            [otherPlaceholder]="otherPlaceholder()"
+            [readAloudLabel]="readAloudLabel()"
+            [answer]="row.answer"
+            (answerChange)="onAnswerChange(row.item, $event)"
+            (readAloud)="onReadAloud(row)"
+          />
+        </li>
+      }
+    </ul>
+
+    <div class="checklist-defaults__actions">
+      <button
+        type="button"
+        class="checklist-defaults__clear"
+        data-testid="checklist-defaults-clear"
+        [disabled]="!hasAnyAnswer()"
+        [attr.aria-label]="'checklistDefaults.clearAria' | schemaTranslate: 'profile'"
+        [attr.title]="'checklistDefaults.clearButton' | schemaTranslate: 'profile'"
+        (click)="onClear()"
+      >
+        <i class="fa-solid fa-eraser" aria-hidden="true"></i>
+        <span>{{ 'checklistDefaults.clearButton' | schemaTranslate: 'profile' }}</span>
+      </button>
+    </div>
+  }
+</section>

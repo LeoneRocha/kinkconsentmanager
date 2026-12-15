@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ScaleOption } from '../../../core/models';
 import { SchemaTranslatePipe } from '../../pipes';
+import { resolveScaleLabel } from '../../../core/models/checklist-options.helpers';
 
 @Component({
   selector: 'app-legend-bar',
@@ -18,6 +19,6 @@ export class LegendBarComponent {
   );
 
   protected getScaleLabel(scale: ScaleOption): string {
-    return this.scaleLabels()[scale.id] ?? scale.id;
+    return resolveScaleLabel(scale, this.scaleLabels());
   }
 }

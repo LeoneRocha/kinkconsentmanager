@@ -5,47 +5,49 @@ import {
   CLASSIC_PDF_LAYOUT_CONTRACT,
 } from './pdf-classic-layout.builder';
 import { buildPdfDocumentDefinition } from './pdf-document.builder';
+import { buildGroup } from '../testing/checklist-schema.fixtures';
+import { ChecklistQuestionType, ChecklistRolePair, ChecklistScaleLevel } from '../models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
     {
-      id: 'not_applicable',
+      id: ChecklistScaleLevel.NotApplicable,
       order: 1,
       color: '#546E7A',
       contrastColor: '#FFFFFF',
       icon: 'fa-solid fa-circle-minus',
     },
     {
-      id: 'hard_limit',
+      id: ChecklistScaleLevel.HardLimit,
       order: 2,
       color: '#D32F2F',
       contrastColor: '#FFFFFF',
       icon: 'fa-solid fa-ban',
     },
     {
-      id: 'soft_limit',
+      id: ChecklistScaleLevel.SoftLimit,
       order: 3,
       color: '#F57C00',
       contrastColor: '#111827',
       icon: 'fa-solid fa-triangle-exclamation',
     },
     {
-      id: 'curious',
+      id: ChecklistScaleLevel.Curious,
       order: 4,
       color: '#FBC02D',
       contrastColor: '#111827',
       icon: 'fa-solid fa-circle-question',
     },
     {
-      id: 'enjoy',
+      id: ChecklistScaleLevel.Enjoy,
       order: 5,
       color: '#388E3C',
       contrastColor: '#FFFFFF',
       icon: 'fa-solid fa-circle-check',
     },
     {
-      id: 'favorite',
+      id: ChecklistScaleLevel.Favorite,
       order: 6,
       color: '#7B1FA2',
       contrastColor: '#FFFFFF',
@@ -53,40 +55,40 @@ const MOCK_SCHEMA: ChecklistSchema = {
     },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'grp_safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: 'general',
+      rolePairId: ChecklistRolePair.General,
       items: [
-        { id: 'item_sw', type: 'single_choice', options: ['opt_traffic'] },
-        { id: 'item_notes', type: 'restricted_text', maxLength: 300 },
+        { id: 'item_sw', type: ChecklistQuestionType.SingleChoice, options: ['opt_traffic'] },
+        { id: 'item_notes', type: ChecklistQuestionType.RestrictedText, maxLength: 300 },
       ],
-    },
-    {
+    }),
+    buildGroup({
       id: 'grp_bondage',
       order: 2,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
+      rolePairId: ChecklistRolePair.GivingReceiving,
       items: [
-        { id: 'item_rope', type: 'scale_matrix' },
-        { id: 'item_cuffs', type: 'scale_matrix' },
+        { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix },
+        { id: 'item_cuffs', type: ChecklistQuestionType.ScaleMatrix },
       ],
-    },
-    {
+    }),
+    buildGroup({
       id: 'grp_impact',
       order: 3,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
-      items: [{ id: 'item_spanking', type: 'scale_matrix' }],
-    },
-    {
+      rolePairId: ChecklistRolePair.GivingReceiving,
+      items: [{ id: 'item_spanking', type: ChecklistQuestionType.ScaleMatrix }],
+    }),
+    buildGroup({
       id: 'grp_sensation',
       order: 4,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
-      items: [{ id: 'item_wax', type: 'scale_matrix' }],
-    },
+      rolePairId: ChecklistRolePair.GivingReceiving,
+      items: [{ id: 'item_wax', type: ChecklistQuestionType.ScaleMatrix }],
+    }),
   ],
 };
 

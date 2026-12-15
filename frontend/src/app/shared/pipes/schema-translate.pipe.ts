@@ -1,12 +1,13 @@
 import { inject, Pipe, PipeTransform } from '@angular/core';
+import { ChecklistCatalogService } from '../../core/services/checklist-catalog.service';
 import { I18nService } from '../../core/services/i18n.service';
+import { QuestionTextService } from '../../core/services/question-text.service';
 
+/** Categorias de tradução suportadas pelo pipe. */
 export type SchemaTranslationCategory =
   'ui' | 'profile' | 'scale' | 'groupTitle' | 'groupDesc' | 'itemLabel' | 'itemTooltip' | 'option';
 
-/**
- * Impure reactive pipe resolving schema and UI translations using I18nService signals.
- */
+/** Pipe impuro e reativo que resolve traduções de UI e do schema a partir dos signals do `I18nService`. */
 @Pipe({
   name: 'schemaTranslate',
   standalone: true,
@@ -14,13 +15,16 @@ export type SchemaTranslationCategory =
 })
 export class SchemaTranslatePipe implements PipeTransform {
   private readonly i18nService = inject(I18nService);
+  private readonly questionText = inject(QuestionTextService);
+  private readonly catalog = inject(ChecklistCatalogService);
 
+  /** Traduz o `id` conforme a categoria; retorna texto vazio quando o `id` é vazio. */
   transform(
     id: string,
     category: SchemaTranslationCategory,
     params?: Record<string, string | number>,
   ): string {
-    // Subscribe template consumers to reactive language changes under OnPush/zoneless CD.
+    // Inscreve os consumidores do template nas trocas de idioma em OnPush/zoneless.
     this.i18nService.currentLang();
 
     if (!id) {
@@ -35,15 +39,30 @@ export class SchemaTranslatePipe implements PipeTransform {
       case 'scale':
         return this.i18nService.getScaleLabel(id);
       case 'groupTitle':
-        return this.i18nService.getGroupTitle(id);
+        return this.questionText.groupTitle(this.resolveGroupKey(id));
       case 'groupDesc':
-        return this.i18nService.getGroupDescription(id);
+        return this.questionText.groupDescription(this.resolveGroupKey(id));
       case 'itemLabel':
-        return this.i18nService.getItemLabel(id);
+        return this.questionText.questionLabel(this.resolveItemKey(id));
       case 'itemTooltip':
-        return this.i18nService.getItemTooltip(id);
+        return this.questionText.questionHelp(this.resolveItemKey(id));
       case 'option':
-        return this.i18nService.getOptionLabel(id);
+        return this.questionText.optionLabel(this.resolveOptionKey(id));
     }
+  }
+
+  /** Resolve a `languageStringKey` do grupo por ID legado ou UID; sem catálogo, usa o próprio ID. */
+  private resolveGroupKey(id: string): string {
+    return this.catalog.keyIndex()?.groups.get(id) ?? id;
+  }
+
+  /** Resolve a `languageStringKey` da pergunta por ID legado ou UID; sem catálogo, usa o próprio ID. */
+  private resolveItemKey(id: string): string {
+    return this.catalog.keyIndex()?.items.get(id) ?? id;
+  }
+
+  /** Resolve a `languageStringKey` da opção por ID legado ou UID; sem catálogo, usa o próprio ID. */
+  private resolveOptionKey(id: string): string {
+    return this.catalog.keyIndex()?.options.get(id) ?? id;
   }
 }

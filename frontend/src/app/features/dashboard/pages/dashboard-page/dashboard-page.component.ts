@@ -9,7 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
-import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
+import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccessibilityService,
@@ -20,10 +20,12 @@ import {
   I18nService,
   TelemetryService,
   UiFeedbackHostService,
+  ChecklistCatalogService,
 } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { CloudBenefitsBannerComponent, DEFAULT_CLOUD_BENEFITS } from '../../components';
 
+/** Cartão de ferramenta exibido no painel inicial. */
 export interface DashboardFeatureCard {
   readonly id: string;
   readonly route: readonly string[];
@@ -51,7 +53,8 @@ export class DashboardPageComponent implements OnInit {
   private readonly checklistState = inject(ChecklistStateService);
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly checklistSession = inject(ChecklistSessionService);
-  private readonly schemaRepository = inject(SCHEMA_REPOSITORY_TOKEN);
+  private readonly checklistCatalog = inject(ChecklistCatalogService);
+  private readonly catalogRequest = inject(CHECKLIST_CATALOG_DEFAULT_REQUEST);
   private readonly authService = inject(AuthService);
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly accessibility = inject(AccessibilityService);
@@ -60,18 +63,25 @@ export class DashboardPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Total de itens respondidos no checklist atual. */
   protected readonly answeredCount = this.checklistState.answeredItemsCount;
+  /** Total de itens do checklist. */
   protected readonly totalCount = this.checklistState.totalItemsCount;
+  /** Percentual de progresso (0 a 100). */
   protected readonly progressPercentage = this.checklistState.progressPercentage;
 
+  /** Usuário autenticado, quando houver. */
   protected readonly currentUser = this.authService.user;
+  /** Indica se a autenticação está sendo resolvida. */
   protected readonly isAuthLoading = this.authService.isLoading;
 
+  /** Título da página. */
   protected readonly pageTitle = computed<string>(() => {
     this.i18n.currentLang();
     return this.translateWithFallback('dashboardTitle', 'Painel Inicial');
   });
 
+  /** Subtítulo da página. */
   protected readonly pageSubtitle = computed<string>(() => {
     this.i18n.currentLang();
     return this.translateWithFallback(
@@ -80,16 +90,19 @@ export class DashboardPageComponent implements OnInit {
     );
   });
 
+  /** Título da seção de ferramentas. */
   protected readonly sectionTitle = computed<string>(() => {
     this.i18n.currentLang();
     return this.translateWithFallback('dashboardSectionTitle', 'Ferramentas');
   });
 
+  /** Título da seção de salvamento on-line. */
   protected readonly cloudSectionTitle = computed<string>(() => {
     this.i18n.currentLang();
     return this.translateWithFallback('authCloudBadge', 'Salvar On-line');
   });
 
+  /** Cartões de ferramentas; o do checklist mostra o progresso e a opção de iniciar novo quando já há respostas. */
   protected readonly featureCards = computed<readonly DashboardFeatureCard[]>(() => {
     this.i18n.currentLang();
     const answered = this.answeredCount();
@@ -127,11 +140,12 @@ export class DashboardPageComponent implements OnInit {
     ];
   });
 
+  /** Restaura o autosave e carrega o schema do checklist, se ainda não estiver no estado. */
   ngOnInit(): void {
     void this.autosave.restoreFromAutosave();
     if (this.checklistState.schema() === null) {
-      this.schemaRepository
-        .getChecklistSchema('v1')
+      this.checklistCatalog
+        .load(this.catalogRequest)
         .pipe(take(1), takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (loadedSchema) => {
@@ -142,10 +156,12 @@ export class DashboardPageComponent implements OnInit {
     }
   }
 
+  /** Texto de leitura em voz alta do cabeçalho. */
   protected speechForHero(): string {
     return this.joinSpeech(this.pageTitle(), this.pageSubtitle());
   }
 
+  /** Texto de leitura em voz alta da seção de salvamento on-line e seus benefícios. */
   protected speechForCloudSection(): string {
     this.i18n.currentLang();
     const benefitLabels = DEFAULT_CLOUD_BENEFITS.map((benefit) =>
@@ -163,6 +179,7 @@ export class DashboardPageComponent implements OnInit {
     );
   }
 
+  /** Texto de leitura em voz alta da seção de ferramentas. */
   protected speechForToolsSection(): string {
     const cards = this.featureCards();
     return this.joinSpeech(
@@ -171,15 +188,18 @@ export class DashboardPageComponent implements OnInit {
     );
   }
 
+  /** Texto de leitura em voz alta de um cartão de ferramenta. */
   protected speechForFeatureCard(card: DashboardFeatureCard): string {
     return this.joinSpeech(card.title, card.description, card.startNewLabel, card.ctaLabel);
   }
 
+  /** Registra a telemetria e navega para a ferramenta do cartão. */
   protected openFeature(card: DashboardFeatureCard): void {
     this.telemetry.trackEvent('dashboard_feature_opened', { feature: card.id });
     void this.router.navigate(card.route);
   }
 
+  /** Pede confirmação e, se aceita, inicia um novo preenchimento. */
   protected onStartNewChecklist(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
@@ -211,6 +231,7 @@ export class DashboardPageComponent implements OnInit {
       });
   }
 
+  /** Reinicia a sessão do checklist, informa o resultado e navega para a seleção de modos. */
   private async executeStartNewChecklist(): Promise<void> {
     const started = await this.checklistSession.startNew();
     if (!started) {
@@ -243,11 +264,13 @@ export class DashboardPageComponent implements OnInit {
     void this.router.navigate(APP_ROUTE_COMMANDS.checklist);
   }
 
+  /** Limpa o erro de autenticação e navega para o login. */
   protected goToSignIn(): void {
     this.authService.clearError();
     void this.router.navigate(APP_ROUTE_COMMANDS.signin);
   }
 
+  /** Encerra a sessão, limpa os caches da sessão e volta à página inicial. */
   protected handleLogout(): void {
     this.authService
       .logout()
@@ -261,11 +284,13 @@ export class DashboardPageComponent implements OnInit {
       });
   }
 
+  /** Traduz a chave de UI, usando o texto de fallback quando a chave não existe. */
   private translateWithFallback(key: string, fallback: string): string {
     const resolved = this.i18n.translateUi(key);
     return resolved === `ui.${key}` ? fallback : resolved;
   }
 
+  /** Junta os trechos não vazios em uma única frase para leitura em voz alta. */
   private joinSpeech(...parts: Array<string | null | undefined>): string {
     return parts
       .map((part) => part?.replace(/\s+/g, ' ').trim() ?? '')

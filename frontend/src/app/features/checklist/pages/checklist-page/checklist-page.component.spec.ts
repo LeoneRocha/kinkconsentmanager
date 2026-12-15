@@ -1,11 +1,18 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  TestRequest,
+} from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, of, throwError } from 'rxjs';
 import { ChecklistSchema, ChecklistViewMode } from '../../../../core/models';
-import { ISchemaRepository, SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
+import {
+  ChecklistCatalogRequest,
+  DEFAULT_CHECKLIST_CATALOG_REQUEST,
+} from '../../../../core/repositories';
 import {
   API_BASE_URL,
   AuthService,
@@ -13,30 +20,49 @@ import {
   ChecklistStateService,
   I18nService,
   UiFeedbackHostService,
+  ChecklistCatalogService,
 } from '../../../../core/services';
 import { ChecklistPageComponent } from './checklist-page.component';
+import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
-    { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
     {
-      id: 'soft_limit',
+      id: ChecklistScaleLevel.HardLimit,
+      order: 1,
+      color: '#D32F2F',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-ban',
+    },
+    {
+      id: ChecklistScaleLevel.SoftLimit,
       order: 2,
       color: '#F57C00',
       contrastColor: '#111827',
       icon: 'pi pi-exclamation-triangle',
     },
     {
-      id: 'curious',
+      id: ChecklistScaleLevel.Curious,
       order: 3,
       color: '#FBC02D',
       contrastColor: '#111827',
       icon: 'pi pi-question-circle',
     },
-    { id: 'enjoy', order: 4, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-thumbs-up' },
     {
-      id: 'favorite',
+      id: ChecklistScaleLevel.Enjoy,
+      order: 4,
+      color: '#388E3C',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-thumbs-up',
+    },
+    {
+      id: ChecklistScaleLevel.Favorite,
       order: 5,
       color: '#7B1FA2',
       contrastColor: '#FFFFFF',
@@ -44,20 +70,26 @@ const MOCK_SCHEMA: ChecklistSchema = {
     },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'grp_safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: 'general',
-      items: [{ id: 'item_safeword', type: 'single_choice', options: ['opt_traffic', 'opt_word'] }],
-    },
-    {
+      rolePairId: ChecklistRolePair.General,
+      items: [
+        {
+          id: 'item_safeword',
+          type: ChecklistQuestionType.SingleChoice,
+          options: ['opt_traffic', 'opt_word'],
+        },
+      ],
+    }),
+    buildGroup({
       id: 'grp_bondage',
       order: 2,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
-      items: [{ id: 'item_rope', type: 'scale_matrix', dualRole: true }],
-    },
+      rolePairId: ChecklistRolePair.GivingReceiving,
+      items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
+    }),
   ],
 };
 
@@ -222,7 +254,23 @@ describe('ChecklistPageComponent', () => {
   let feedbackHost: UiFeedbackHostService;
   let router: Router;
   let httpMock: HttpTestingController;
-  let getChecklistSchemaMock: jest.Mock<Observable<ChecklistSchema>, [version?: string]>;
+  let getChecklistSchemaMock: jest.Mock<
+    Observable<ChecklistSchema>,
+    [request?: ChecklistCatalogRequest]
+  >;
+
+  /** Espera (sem depender de contagem de ticks) a requisição aparecer; o envio passa por WebCrypto/microtasks. */
+  const awaitRequest = async (method: string, url: string): Promise<TestRequest> => {
+    for (let attempt = 0; attempt < 50; attempt++) {
+      const found = httpMock.match((req) => req.url === url && req.method === method);
+      if (found.length > 0) {
+        expect(found).toHaveLength(1);
+        return found[0];
+      }
+      await new Promise<void>((resolve) => setTimeout(resolve));
+    }
+    throw new Error(`Request ${method} ${url} was not issued`);
+  };
 
   const startInMode = async (mode: ChecklistViewMode = 'stepper'): Promise<HTMLElement> => {
     checklistState.setViewMode(mode);
@@ -237,9 +285,6 @@ describe('ChecklistPageComponent', () => {
     localStorage.clear();
     sessionStorage.clear();
     getChecklistSchemaMock = jest.fn(schemaFactory);
-    const repoMock: ISchemaRepository = {
-      getChecklistSchema: getChecklistSchemaMock,
-    };
 
     await TestBed.configureTestingModule({
       imports: [ChecklistPageComponent],
@@ -249,7 +294,10 @@ describe('ChecklistPageComponent', () => {
         provideHttpClientTesting(),
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
-        { provide: SCHEMA_REPOSITORY_TOKEN, useValue: repoMock },
+        {
+          provide: ChecklistCatalogService,
+          useValue: { load: getChecklistSchemaMock, current: () => MOCK_SCHEMA },
+        },
       ],
     }).compileComponents();
 
@@ -286,6 +334,11 @@ describe('ChecklistPageComponent', () => {
     fixture = TestBed.createComponent(ChecklistPageComponent);
   };
 
+  beforeEach(() => {
+    // jsdom não implementa `window.scrollTo`; evita o `console.error: Not implemented` ruidoso.
+    jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+  });
+
   afterEach(() => {
     feedbackHost?.dismissAll();
     autosaveService?.stop();
@@ -310,7 +363,7 @@ describe('ChecklistPageComponent', () => {
     schemaSubject.complete();
     await fixture.whenStable();
 
-    expect(getChecklistSchemaMock).toHaveBeenCalledWith('v1');
+    expect(getChecklistSchemaMock).toHaveBeenCalledWith(DEFAULT_CHECKLIST_CATALOG_REQUEST);
     expect(hostEl.querySelectorAll('.kcm-skeleton')).toHaveLength(0);
     expect(hostEl.querySelector('app-checklist-header')).not.toBeNull();
     expect(hostEl.querySelector('app-checklist-stepper')).not.toBeNull();
@@ -468,7 +521,7 @@ describe('ChecklistPageComponent', () => {
     await createTestModule(() => of(MOCK_SCHEMA));
     await fixture.whenStable();
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     await fixture.whenStable();
 
     // Initially pt-BR: searching English label "Rope Restraint" yields no match
@@ -482,7 +535,9 @@ describe('ChecklistPageComponent', () => {
 
     expect(i18nService.currentLang()).toBe('en-US');
     // Answers preserved
-    expect(checklistState.answers()['item_rope']).toEqual({ primaryScale: 'enjoy' });
+    expect(checklistState.answers()['item_rope']).toEqual({
+      primaryScale: ChecklistScaleLevel.Enjoy,
+    });
     // Searchable labels updated via effect -> English search matches item_rope!
     expect(checklistState.filteredGroups()).toHaveLength(1);
     expect(checklistState.filteredGroups()[0].items[0].id).toBe('item_rope');
@@ -495,8 +550,8 @@ describe('ChecklistPageComponent', () => {
 
     checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
     checklistState.setItemAnswer('item_rope', {
-      primaryScale: 'enjoy',
-      secondaryScale: 'favorite',
+      primaryScale: ChecklistScaleLevel.Enjoy,
+      secondaryScale: ChecklistScaleLevel.Favorite,
     });
     fixture.detectChanges();
     await fixture.whenStable();
@@ -549,7 +604,7 @@ describe('ChecklistPageComponent', () => {
     expect(navigateSpy).not.toHaveBeenCalled();
 
     // Complete Step 2 -> completion screen (banner with Revisar / Exportar)
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     await fixture.whenStable();
     hostEl.querySelector<HTMLButtonElement>('.stepper__next-btn')?.click();
     await fixture.whenStable();
@@ -655,7 +710,9 @@ describe('ChecklistPageComponent', () => {
     await fixture.whenStable();
 
     expect(checklistState.answers()['item_safeword']).toEqual({ selectedOption: 'opt_traffic' });
-    expect(checklistState.answers()['item_rope']).toEqual({ primaryScale: 'favorite' });
+    expect(checklistState.answers()['item_rope']).toEqual({
+      primaryScale: ChecklistScaleLevel.Favorite,
+    });
   });
 
   it('should navigate back to /checklist (mode selector) without a dashboard button in top route nav', async () => {
@@ -680,15 +737,15 @@ describe('ChecklistPageComponent', () => {
 
     // Answering only primaryScale on dual-role item keeps QuickFill on the unanswered secondary step without an outer banner
     checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     await fixture.whenStable();
     expect(hostEl.querySelector('.quick-fill--completed')).toBeNull();
     expect(hostEl.querySelector('app-completion-banner')).toBeNull();
 
     // Completing both roles finishes all QuickFill steps and displays the banner inside the QuickFill body
     checklistState.setItemAnswer('item_rope', {
-      primaryScale: 'enjoy',
-      secondaryScale: 'favorite',
+      primaryScale: ChecklistScaleLevel.Enjoy,
+      secondaryScale: ChecklistScaleLevel.Favorite,
     });
     await fixture.whenStable();
 
@@ -753,6 +810,11 @@ describe('ChecklistPageComponent', () => {
     expect(getReq.request.method).toBe('GET');
     getReq.flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' });
     await fixture.whenStable();
+    // Primeiro checklist logado: o POST de pré-preenchimento falha e o fluxo segue vazio.
+    // A leitura do rascunho local usa WebCrypto (assíncrono real): espera a requisição aparecer.
+    const prefillReq = await awaitRequest('POST', 'https://api.example.test/api/v1/checklists');
+    prefillReq.flush({}, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
 
     hostEl.querySelector<HTMLButtonElement>('.checklist-progress-bar__expand-hint')?.click();
     await fixture.whenStable();
@@ -770,8 +832,7 @@ describe('ChecklistPageComponent', () => {
     expect(saveBtn.textContent).toContain('Salvar');
     saveBtn.click();
 
-    const putReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
-    expect(putReq.request.method).toBe('PUT');
+    const putReq = await awaitRequest('PUT', 'https://api.example.test/api/v1/checklists/current');
     putReq.flush({
       isSuccess: true,
       statusCode: 200,
@@ -786,6 +847,7 @@ describe('ChecklistPageComponent', () => {
         updatedAt: '2026-11-27T14:00:00.000Z',
       },
     });
+    await new Promise<void>((resolve) => setTimeout(resolve));
     await fixture.whenStable();
 
     expect(hostEl.querySelector('.checklist-progress-bar__save-meta')?.textContent).toContain(

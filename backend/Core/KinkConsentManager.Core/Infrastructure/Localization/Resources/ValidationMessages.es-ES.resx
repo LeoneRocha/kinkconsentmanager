@@ -97,7 +97,30 @@
   <data name="Validation.Checklist.QuestionUnanswered" xml:space="preserve">
     <value>Todas las preguntas del checklist deben ser respondidas para marcarlo como completo.</value>
   </data>
-  <data name="Validation.TermsAcceptanceRequired" xml:space="preserve">
+  <data name="Validation.Checklist.UnsupportedFormatVersion" xml:space="preserve">
+    <value>La versión del formato de las respuestas del checklist no es compatible.</value>
+  </data>
+  <data name="Validation.Checklist.UnknownQuestion" xml:space="preserve">
+    <value>AnswersJson hace referencia a una pregunta que no existe en el checklist.</value>
+  </data>
+  <data name="Validation.Checklist.InvalidOption" xml:space="preserve">
+    <value>AnswersJson hace referencia a una opción no válida para la pregunta.</value>
+  </data>
+  <data name="Validation.Checklist.UnsupportedOrigin" xml:space="preserve">
+    <value>AnswersJson contiene un origen de respuesta no compatible.</value>
+  </data>
+  <data name="Validation.Checklist.InvalidReviewStatus" xml:space="preserve">
+    <value>AnswersJson contiene un estado de revisión no válido.</value>
+  </data>
+  <data name="Validation.Checklist.OtherNotAllowed" xml:space="preserve">
+    <value>AnswersJson usa la opción &quot;otro&quot; en una pregunta que no la permite.</value>
+  </data>
+  <data name="Validation.Checklist.InconsistentOptionLists" xml:space="preserve">
+    <value>AnswersJson tiene listas de opciones con tamaños inconsistentes.</value>
+  </data>
+  <data name="Validation.Checklist.LegacyFormatNotAccepted" xml:space="preserve">
+    <value>El formato heredado de las respuestas del checklist ya no se acepta. Actualiza la aplicación e inténtalo de nuevo.</value>
+  </data>  <data name="Validation.TermsAcceptanceRequired" xml:space="preserve">
     <value>Debes aceptar los Términos de Uso para continuar.</value>
   </data>
 </root>

@@ -40,6 +40,25 @@ public sealed class UserKinkChecklistRepository
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<long>> ListIdsAfterAsync(
+        long afterId,
+        int take,
+        CancellationToken cancellationToken = default)
+    {
+        if (take <= 0)
+        {
+            return Array.Empty<long>();
+        }
+
+        return await _dbSet.AsNoTracking()
+            .Where(c => c.Id > afterId)
+            .OrderBy(c => c.Id)
+            .Select(c => c.Id)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task<int> CountActiveByUserKinkIdAsync(long userKinkId, CancellationToken cancellationToken = default)
     {
         if (userKinkId <= 0)
@@ -172,5 +191,23 @@ public sealed class UserKinkChecklistRepository
         {
             await _context.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    /// <inheritdoc />
+    public async Task UpdateConvertedAnswersAsync(UserKinkCheclist entity, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entity);
+
+        // Sem UpdateTimestamp/UpdateAsync da base: preserva UpdatedAt, Version e ClientUpdatedAtUtc.
+        if (_context.Entry(entity).State == EntityState.Detached)
+        {
+            _dbSet.Attach(entity);
+            _context.Entry(entity).Property(c => c.AnswersJsonProtected).IsModified = true;
+            _context.Entry(entity).Property(c => c.PayloadFormat).IsModified = true;
+            _context.Entry(entity).Property(c => c.KekVersion).IsModified = true;
+            _context.Entry(entity).Property(c => c.PayloadId).IsModified = true;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
     }
 }

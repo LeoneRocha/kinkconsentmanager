@@ -38,6 +38,37 @@ public sealed class UserKinkProfileMetadata
 
     /// <summary>Preferência padrão do usuário para incluir seus interesses ao compartilhar ou exportar checklists.</summary>
     public bool IncludeProfileInShareByDefault { get; set; }
+
+    /// <summary>
+    /// Respostas padrão do checklist (somente perguntas <c>profileEligible</c>); chave = <c>questionUid</c>.
+    /// Dado sensível: vive só na parte protegida do perfil e nunca entra em snapshot público, exportação ou log.
+    /// </summary>
+    public Dictionary<string, ProfileChecklistDefault> ChecklistDefaults { get; set; } = new(StringComparer.Ordinal);
+}
+
+/// <summary>
+/// Resposta padrão de uma pergunta elegível do checklist, no formato v2 sem <c>origin</c>/<c>reviewStatus</c>
+/// (esses campos são atribuídos no pré-preenchimento).
+/// </summary>
+public sealed class ProfileChecklistDefault
+{
+    /// <summary>UID da pergunta (<c>question_&lt;guid&gt;</c>); quando informado, precisa coincidir com a chave.</summary>
+    public string? QuestionUid { get; set; }
+
+    /// <summary>ID legado da pergunta (opcional; se informado, precisa coincidir com o catálogo).</summary>
+    public string? LegacyId { get; set; }
+
+    /// <summary>Opção escolhida (<c>option_&lt;guid&gt;</c> ou <c>__other__</c>) em perguntas de escolha única.</summary>
+    public string? SelectedOptionUid { get; set; }
+
+    /// <summary>Opções escolhidas (<c>option_&lt;guid&gt;</c> ou <c>__other__</c>) em perguntas de múltipla escolha.</summary>
+    public List<string>? SelectedOptionUids { get; set; }
+
+    /// <summary>Texto de "Outro", exigido quando <c>__other__</c> está selecionada.</summary>
+    public string? OtherText { get; set; }
+
+    /// <summary>Texto livre de perguntas <c>restricted_text</c>.</summary>
+    public string? CustomText { get; set; }
 }
 
 /// <summary>Item de relacionamento. CustomText só quando Kind = Custom.</summary>
@@ -82,6 +113,7 @@ public static class ProfileMetadataJsonOptions
     /// <summary>Instância compartilhada (camelCase + escrita numérica de enums com leitura retrocompatível).</summary>
     public static JsonSerializerOptions Default { get; } = Create();
 
+    /// <summary>Cria as opções JSON compartilhadas (camelCase, sem nulos e enums numéricos).</summary>
     private static JsonSerializerOptions Create()
     {
         var options = new JsonSerializerOptions
@@ -94,12 +126,15 @@ public static class ProfileMetadataJsonOptions
         return options;
     }
 
+    /// <summary>Fábrica de conversor que grava enums como número e lê número ou string.</summary>
     private sealed class NumericWriteCompatibleEnumConverterFactory : JsonConverterFactory
     {
         private readonly JsonStringEnumConverter _stringFallbackFactory = new();
 
+        /// <summary>Indica que o conversor atende qualquer tipo enum.</summary>
         public override bool CanConvert(Type typeToConvert) => typeToConvert.IsEnum;
 
+        /// <summary>Cria o conversor numérico específico para o enum, com fallback de leitura por string.</summary>
         public override JsonConverter CreateConverter(Type typeToConvert, JsonSerializerOptions options)
         {
             var fallback = _stringFallbackFactory.CreateConverter(typeToConvert, options)
@@ -110,10 +145,12 @@ public static class ProfileMetadataJsonOptions
         }
     }
 
+    /// <summary>Conversor que grava o enum como inteiro e lê tanto números quanto nomes legados em string.</summary>
     private sealed class NumericWriteCompatibleEnumConverter<TEnum>(JsonConverter<TEnum> stringFallback)
         : JsonConverter<TEnum>
         where TEnum : struct, Enum
     {
+        /// <summary>Lê o enum a partir de número ou, na ausência dele, pelo conversor de string.</summary>
         public override TEnum Read(
             ref Utf8JsonReader reader,
             Type typeToConvert,
@@ -127,6 +164,7 @@ public static class ProfileMetadataJsonOptions
             return stringFallback.Read(ref reader, typeToConvert, options);
         }
 
+        /// <summary>Grava o valor do enum como inteiro.</summary>
         public override void Write(
             Utf8JsonWriter writer,
             TEnum value,

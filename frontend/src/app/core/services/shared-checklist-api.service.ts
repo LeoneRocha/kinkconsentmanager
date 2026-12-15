@@ -1,7 +1,12 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
-import { ApiServiceResponse, SharedChecklistPublicDto } from '../models';
+import {
+  ANSWERS_FORMAT_HEADER_NAME,
+  ANSWERS_FORMAT_PUBLIC_VALUE,
+  ApiServiceResponse,
+  SharedChecklistPublicDto,
+} from '../models';
 import { trimTrailingSlashes } from '../utils/url-path.helpers';
 import { API_BASE_URL } from './base-data.service';
 import { I18nService } from './i18n.service';
@@ -26,18 +31,22 @@ export class SharedChecklistApiService {
       .pipe(map((response) => this.unwrapSharedResponse(response)));
   }
 
+  /** Monta a URL pública do checklist compartilhado, codificando o token. */
   private buildSharedUrl(token: string): string {
     const base = trimTrailingSlashes(this.apiBaseUrl.trim());
     const path = `api/v1/shared-checklists/${encodeURIComponent(token)}`;
     return base ? `${base}/${path}` : `/${path}`;
   }
 
+  /** Monta os cabeçalhos de idioma (`Accept-Language`) e de formato das respostas. */
   private buildLocaleHeaders(): HttpHeaders {
     return new HttpHeaders({
       'Accept-Language': this.i18n.currentLang(),
+      [ANSWERS_FORMAT_HEADER_NAME]: ANSWERS_FORMAT_PUBLIC_VALUE,
     });
   }
 
+  /** Extrai o DTO público do envelope da API; lança erro quando o payload é inválido. */
   private unwrapSharedResponse(
     response: ApiServiceResponse<SharedChecklistPublicDto>,
   ): SharedChecklistPublicDto {

@@ -2,7 +2,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { SharedChecklistPublicDto } from '../models';
+import {
+  ANSWERS_FORMAT_HEADER_NAME,
+  ANSWERS_FORMAT_PUBLIC_VALUE,
+  SharedChecklistPublicDto,
+} from '../models';
 import { API_BASE_URL } from './base-data.service';
 import { SharedChecklistApiService } from './shared-checklist-api.service';
 
@@ -82,5 +86,28 @@ describe('SharedChecklistApiService', () => {
     const req = httpMock.expectOne(`https://api.example.test/api/v1/shared-checklists/${token}`);
     req.flush({ isSuccess: true, statusCode: 200, data: dto });
     expect(result?.profile?.displayName).toBe('Luna');
+  });
+
+  // Cenário: Consulta pública de checklist compartilhado.
+  // Objetivo: Garantir que o cabeçalho X-KCM-Answers-Format: 2 é enviado, pedindo a resposta em v2.
+  it('should send the answers format header when reading a shared checklist', () => {
+    const token = '33333333-3333-4333-8333-333333333333';
+
+    service.getSharedChecklist(token).subscribe();
+
+    const req = httpMock.expectOne(`https://api.example.test/api/v1/shared-checklists/${token}`);
+    expect(req.request.headers.get(ANSWERS_FORMAT_HEADER_NAME)).toBe(ANSWERS_FORMAT_PUBLIC_VALUE);
+    req.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '2.0',
+        language: 'pt-BR',
+        answersJson: '{}',
+        completedAtUtc: null,
+        updatedAt: '2026-12-05T12:00:00.000Z',
+        owner: 'user.kink',
+      },
+    });
   });
 });

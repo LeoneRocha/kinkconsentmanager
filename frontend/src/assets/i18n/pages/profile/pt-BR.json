@@ -93,6 +93,17 @@
     "sharePreferencesSaveButton": "Salvar e compartilhar perfil",
     "sharePreferencesActiveBadge": "Compartilhamento padrão ativo",
     "sharePreferencesInactiveBadge": "Compartilhamento padrão desativado",
+    "checklistDefaults": {
+      "title": "Respostas padrão do checklist",
+      "hint": "Essas respostas preenchem automaticamente seus novos checklists; você revisa antes de contar.",
+      "privacy": "Ficam protegidas e nunca aparecem no link compartilhado.",
+      "loading": "Carregando perguntas…",
+      "empty": "Nenhuma pergunta disponível para respostas padrão no momento.",
+      "clearButton": "Limpar respostas padrão",
+      "clearAria": "Limpar todas as respostas padrão do checklist",
+      "validationOther": "Preencha o texto de \"Outro\" nas respostas padrão do checklist ou desmarque a opção.",
+      "saveError": "Não foi possível salvar as respostas padrão do checklist. Revise-as e tente novamente."
+    },
     "accountSecurityTitle": "Segurança da conta",
     "accountSecurityHint": "Gerencie sua senha ou solicite a exclusão definitiva da sua conta (LGPD).",
     "account": {

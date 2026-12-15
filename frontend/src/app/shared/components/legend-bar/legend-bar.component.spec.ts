@@ -1,38 +1,39 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ScaleOption } from '../../../core/models';
 import { LegendBarComponent } from './legend-bar.component';
+import { ChecklistScaleLevel } from '../../../core/models/enums';
 
 const UNORDERED_SCALES: readonly ScaleOption[] = [
   {
-    id: 'favorite',
+    id: ChecklistScaleLevel.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-heart-fill',
   },
   {
-    id: 'hard_limit',
+    id: ChecklistScaleLevel.HardLimit,
     order: 1,
     color: '#D32F2F',
     contrastColor: '#FFFFFF',
     icon: 'pi pi-ban',
   },
   {
-    id: 'curious',
+    id: ChecklistScaleLevel.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
   {
-    id: 'soft_limit',
+    id: ChecklistScaleLevel.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: 'enjoy',
+    id: ChecklistScaleLevel.Enjoy,
     order: 4,
     color: '#388E3C',
     contrastColor: '#FFFFFF',

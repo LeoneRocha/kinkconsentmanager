@@ -1,3 +1,4 @@
+import { ChecklistScaleLevel } from '../models/enums';
 import { parseAndValidateDraftContent, processDraftImportPayload } from './draft-import.processor';
 
 describe('draft-import.processor', () => {
@@ -44,11 +45,11 @@ describe('draft-import.processor', () => {
 
     const incompatible = parseAndValidateDraftContent(
       JSON.stringify({
-        schemaVersion: '2.0.0',
+        schemaVersion: '4.0',
         exportedAt: '2026-11-24T21:00:00.000Z',
         answers: {},
       }),
-      '1.0.0',
+      '2.0',
     );
     expect(incompatible.valid).toBe(false);
     expect(incompatible.errors.some((e) => e.toLowerCase().includes('incompatible'))).toBe(true);
@@ -74,8 +75,8 @@ describe('draft-import.processor', () => {
     expect(validResult.valid).toBe(true);
     expect(validResult.draft?.answers['empty_entry']).toBeUndefined();
     expect(validResult.draft?.answers['item_bondage']).toEqual({
-      primaryScale: 'not_applicable',
-      secondaryScale: 'enjoy',
+      primaryScale: ChecklistScaleLevel.NotApplicable,
+      secondaryScale: ChecklistScaleLevel.Enjoy,
     });
     expect(validResult.draft?.answers['item_safeword']).toEqual({
       selectedOption: '__other__',
@@ -98,5 +99,130 @@ describe('draft-import.processor', () => {
       'Invalid "primaryScale" value for item "item_a".',
       'Invalid "selectedOptions" array for item "item_b".',
     ]);
+  });
+
+  describe('selectedOptionUids sanitization', () => {
+    const parseWithUids = (selectedOptionUids: unknown) =>
+      parseAndValidateDraftContent(
+        JSON.stringify({
+          schemaVersion: '2.0',
+          exportedAt: '2026-11-25T13:10:00.000Z',
+          answers: { item_a: { primaryScale: 'enjoy', selectedOptionUids } },
+        }),
+        '2.0',
+      );
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    // Cenário: selectedOptionUids informado como string em vez de array.
+    // Objetivo: rejeitar o campo com erro descritivo.
+    it('should reject selectedOptionUids that is not an array', () => {
+      const result = parseWithUids('option_x');
+
+      expect(result.valid).toBe(false);
+      expect(result.errors).toEqual(['Invalid "selectedOptionUids" array for item "item_a".']);
+    });
+
+    // Cenário: array com elemento que não é string nem null.
+    // Objetivo: rejeitar o array inteiro com erro descritivo.
+    it('should reject entries that are neither string nor null', () => {
+      const result = parseWithUids(['option_x', 42]);
+
+      expect(result.valid).toBe(false);
+      expect(result.errors).toEqual(['Invalid "selectedOptionUids" array for item "item_a".']);
+    });
+
+    // Cenário: UID com mais de 200 caracteres.
+    // Objetivo: rejeitar o array por exceder o tamanho máximo da chave.
+    it('should reject entries longer than 200 characters', () => {
+      const result = parseWithUids(['x'.repeat(201)]);
+
+      expect(result.valid).toBe(false);
+      expect(result.errors).toEqual(['Invalid "selectedOptionUids" array for item "item_a".']);
+    });
+
+    // Cenário: array só com null, sem nenhum UID útil.
+    // Objetivo: descartar o campo sem erro, mantendo o restante da resposta.
+    it('should drop an array made only of null entries', () => {
+      const result = parseWithUids([null, null]);
+
+      expect(result.valid).toBe(true);
+      expect(result.draft?.answers['item_a']).toEqual({ primaryScale: ChecklistScaleLevel.Enjoy });
+    });
+  });
+
+  describe('formats 1, 2 and 3 and scale normalization', () => {
+    /** Monta um rascunho com o formato e as respostas informados. */
+    const buildDraft = (
+      formatVersion: number | undefined,
+      answers: Record<string, unknown>,
+    ): string =>
+      JSON.stringify({
+        ...(formatVersion === undefined ? {} : { formatVersion }),
+        schemaVersion: formatVersion === 3 ? '3.0' : '2.0',
+        exportedAt: '2026-12-14T10:00:00.000Z',
+        language: 'pt-BR',
+        answers,
+      });
+
+    // Cenário: rascunhos nos formatos 1 (sem formatVersion), 2 (strings) e 3 (números) com as mesmas respostas.
+    // Objetivo: todos viram o mesmo enum, preservando formatVersion como veio.
+    it.each([
+      [undefined, 'hard_limit', 'favorite'],
+      [2, 'hard_limit', 'favorite'],
+      [3, 1, 5],
+    ])('should normalize scales from format %s', (formatVersion, primary, secondary) => {
+      const result = parseAndValidateDraftContent(
+        buildDraft(formatVersion, { item_a: { primaryScale: primary, secondaryScale: secondary } }),
+        '3.0',
+      );
+
+      expect(result.valid).toBe(true);
+      expect(result.draft?.formatVersion).toBe(formatVersion);
+      expect(result.draft?.answers['item_a']).toEqual({
+        primaryScale: ChecklistScaleLevel.HardLimit,
+        secondaryScale: ChecklistScaleLevel.Favorite,
+      });
+    });
+
+    // Cenário: formato 3 com NotApplicable (0) em primaryScale e null em secondaryScale.
+    // Objetivo: o 0 é resposta válida e não é descartado; null equivale a ausência.
+    it('should keep NotApplicable (0) and ignore null scales in format 3', () => {
+      const result = parseAndValidateDraftContent(
+        buildDraft(3, { item_a: { primaryScale: 0, secondaryScale: null } }),
+        '3.0',
+      );
+
+      expect(result.valid).toBe(true);
+      expect(result.draft?.answers['item_a']).toEqual({
+        primaryScale: ChecklistScaleLevel.NotApplicable,
+      });
+    });
+
+    // Cenário: números fora do mapa (6, -1, 1.5) e string desconhecida em primaryScale.
+    // Objetivo: rejeitar com a mensagem de erro já existente para o campo e o item.
+    it.each([6, -1, 1.5, 'unknown_scale', true])(
+      'should reject the out-of-map scale value %p with the existing error message',
+      (value) => {
+        const result = parseAndValidateDraftContent(
+          buildDraft(3, { item_a: { primaryScale: value } }),
+          '3.0',
+        );
+
+        expect(result.valid).toBe(false);
+        expect(result.errors).toEqual(['Invalid "primaryScale" value for item "item_a".']);
+      },
+    );
+
+    // Cenário: formatVersion 4 (futuro).
+    // Objetivo: continuar rejeitando formatos não suportados.
+    it('should reject an unsupported formatVersion', () => {
+      const result = parseAndValidateDraftContent(buildDraft(4, {}), '3.0');
+
+      expect(result.valid).toBe(false);
+      expect(result.errors).toEqual(['Incompatible formatVersion "4".']);
+    });
   });
 });

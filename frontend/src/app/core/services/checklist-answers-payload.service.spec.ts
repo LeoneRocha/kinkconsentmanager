@@ -1,0 +1,354 @@
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { ItemResponseValue } from '../models';
+import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
+import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
+import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
+import { ChecklistCatalogService } from './checklist-catalog.service';
+import {
+  ChecklistItemOrigin,
+  ChecklistQuestionType,
+  ChecklistReviewStatus,
+  ChecklistScaleLevel,
+} from '../models/enums';
+
+const CATALOG = buildSchema({
+  groups: [
+    buildGroup({
+      id: 'g1',
+      items: [
+        { id: 'q_scale', type: ChecklistQuestionType.ScaleMatrix },
+        { id: 'q_single', type: ChecklistQuestionType.SingleChoice, options: ['opt_a', 'opt_b'] },
+        { id: 'q_multi', type: ChecklistQuestionType.MultipleChoice, options: ['opt_c', 'opt_d'] },
+      ],
+    }),
+  ],
+});
+
+const UID_SCALE = fixtureUid('question', 'q_scale');
+const UID_SINGLE = fixtureUid('question', 'q_single');
+const UID_MULTI = fixtureUid('question', 'q_multi');
+const OPT_A = fixtureUid('option', 'opt_a');
+const OPT_C = fixtureUid('option', 'opt_c');
+const OPT_D = fixtureUid('option', 'opt_d');
+
+function wrapV2(answers: Record<string, unknown>): string {
+  return JSON.stringify({ formatVersion: 2, answers });
+}
+
+describe('ChecklistAnswersPayloadService', () => {
+  let service: ChecklistAnswersPayloadService;
+
+  function loadCatalog(): void {
+    TestBed.inject(ChecklistCatalogService).load({ version: '2.0', source: 'static' }).subscribe();
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CHECKLIST_CATALOG_ADAPTERS,
+          useValue: { kind: 'static', load: () => of(CATALOG) },
+          multi: true,
+        },
+      ],
+    });
+    loadCatalog();
+    service = TestBed.inject(ChecklistAnswersPayloadService);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('should parse a v1 payload keyed by legacy id', () => {
+    // Cenário: mapa plano legado, sem UIDs.
+    // Objetivo: resposta mantida, chaveada pelo ID legado e com o par de UIDs preenchido.
+    const result = service.parse(
+      '{"q_scale":{"primaryScale":"enjoy"},"q_single":{"selectedOption":"opt_a"}}',
+    );
+
+    expect(Object.keys(result)).toEqual(['q_scale', 'q_single']);
+    expect(result['q_scale']).toMatchObject({
+      primaryScale: ChecklistScaleLevel.Enjoy,
+      questionUid: UID_SCALE,
+    });
+    expect(result['q_single']).toMatchObject({ selectedOption: 'opt_a', selectedOptionUid: OPT_A });
+  });
+
+  it('should parse a v2 payload keyed by question UID', () => {
+    // Cenário: payload v2 chaveado por UID, com opção e múltipla escolha.
+    // Objetivo: o resultado vem chaveado pelo ID legado, com as opções legadas resolvidas.
+    const raw = wrapV2({
+      [UID_SINGLE]: { questionUid: UID_SINGLE, selectedOptionUid: OPT_A },
+      [UID_MULTI]: { questionUid: UID_MULTI, selectedOptionUids: [OPT_C, OPT_D] },
+    });
+
+    const result = service.parse(raw);
+
+    expect(result['q_single']).toMatchObject({ selectedOption: 'opt_a', legacyId: 'q_single' });
+    expect(result['q_multi']).toMatchObject({
+      selectedOptions: ['opt_c', 'opt_d'],
+      selectedOptionUids: [OPT_C, OPT_D],
+    });
+  });
+
+  it('should parse a v2 payload keyed by legacy id', () => {
+    // Cenário: payload v2 cujo mapa usa o ID legado como chave.
+    // Objetivo: a resposta é lida da mesma forma.
+    const result = service.parse(
+      wrapV2({ q_scale: { primaryScale: ChecklistScaleLevel.Curious } }),
+    );
+
+    expect(result['q_scale']).toMatchObject({
+      primaryScale: ChecklistScaleLevel.Curious,
+      questionUid: UID_SCALE,
+    });
+  });
+
+  it.each([null, undefined, '', '{', '[]', '"text"', '{}'])(
+    'should return an empty map for %p',
+    (raw) => {
+      // Cenário: JSON ausente, inválido, fora de forma ou vazio.
+      // Objetivo: devolver {} sem lançar erro.
+      expect(service.parse(raw)).toEqual({});
+    },
+  );
+
+  it('should let the UID prevail when UID and legacy id diverge', () => {
+    // Cenário: questionUid aponta para q_single e legacyId para q_scale.
+    // Objetivo: a resposta vai para q_single.
+    const result = service.parse(
+      wrapV2({
+        [UID_SINGLE]: {
+          questionUid: UID_SINGLE,
+          legacyId: 'q_scale',
+          primaryScale: ChecklistScaleLevel.Enjoy,
+        },
+      }),
+    );
+
+    expect(Object.keys(result)).toEqual(['q_single']);
+    expect(result['q_single'].legacyId).toBe('q_single');
+  });
+
+  it.each([
+    ['null', null],
+    ['string', '__other__'],
+  ])('should read __other__ in selectedOptionUids as %s', (_label, otherUid) => {
+    // Cenário: o UID de __other__ chega como null ou como a string "__other__".
+    // Objetivo: as duas formas resultam na mesma resposta, com UID null no estado.
+    const result = service.parse(
+      wrapV2({
+        [UID_MULTI]: {
+          selectedOptions: ['opt_c', '__other__'],
+          selectedOptionUids: [OPT_C, otherUid],
+        },
+      }),
+    );
+
+    expect(result['q_multi'].selectedOptions).toEqual(['opt_c', '__other__']);
+    expect(result['q_multi'].selectedOptionUids).toEqual([OPT_C, null]);
+  });
+
+  it('should normalize other to __other__ and filter empty options', () => {
+    // Cenário: alias 'other' e opções vazias.
+    // Objetivo: '__other__' canônico e nenhum '' no resultado.
+    const result = service.parse(
+      JSON.stringify({
+        q_single: { selectedOption: 'other' },
+        q_multi: { selectedOptions: ['', 'other', 'opt_c'] },
+      }),
+    );
+
+    expect(result['q_single'].selectedOption).toBe('__other__');
+    expect(result['q_multi'].selectedOptions).toEqual(['__other__', 'opt_c']);
+  });
+
+  it('should discard unknown keys when the catalog is loaded', () => {
+    // Cenário: chaves que não existem no catálogo, por UID e por ID legado.
+    // Objetivo: são descartadas.
+    const result = service.parse(
+      JSON.stringify({
+        unknown_item: { primaryScale: ChecklistScaleLevel.Enjoy },
+        question_unknown: { primaryScale: ChecklistScaleLevel.Enjoy },
+      }),
+    );
+
+    expect(result).toEqual({});
+  });
+
+  it('should keep legacy-keyed entries when the catalog is not loaded', () => {
+    // Cenário: catálogo ainda não carregado.
+    // Objetivo: entradas por ID legado passam, mas as chaveadas por UID são descartadas.
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const bare = TestBed.inject(ChecklistAnswersPayloadService);
+
+    const result = bare.parse(
+      JSON.stringify({
+        any_item: { primaryScale: ChecklistScaleLevel.Enjoy },
+        [UID_SCALE]: { primaryScale: ChecklistScaleLevel.Enjoy },
+      }),
+    );
+
+    expect(result).toEqual({ any_item: { primaryScale: ChecklistScaleLevel.Enjoy } });
+  });
+
+  it('should serialize to v3 keyed by question UID in catalog order with __other__ as a string', () => {
+    // Cenário: estado interno com escala, escolha única e múltipla com __other__, fora da ordem do catálogo.
+    // Objetivo: payload v3 numérico por UID, na ordem do catálogo, sem inventar UID.
+    const answers: Record<string, ItemResponseValue> = {
+      q_multi: { selectedOptions: ['opt_c', '__other__'], otherText: 'x' },
+      q_scale: { primaryScale: ChecklistScaleLevel.Enjoy },
+      unknown_item: { primaryScale: ChecklistScaleLevel.Enjoy },
+    };
+
+    const payload = JSON.parse(service.serialize(answers)) as {
+      formatVersion: number;
+      answers: Record<string, ItemResponseValue>;
+    };
+
+    expect(payload.formatVersion).toBe(3);
+    expect(Object.keys(payload.answers)).toEqual([UID_SCALE, UID_MULTI]);
+    expect(payload.answers[UID_SCALE]).toEqual({
+      questionUid: UID_SCALE,
+      legacyId: 'q_scale',
+      primaryScale: ChecklistScaleLevel.Enjoy,
+    });
+    expect(payload.answers[UID_MULTI]).toEqual({
+      questionUid: UID_MULTI,
+      legacyId: 'q_multi',
+      selectedOptions: ['opt_c', '__other__'],
+      selectedOptionUids: [OPT_C, '__other__'],
+      otherText: 'x',
+    });
+  });
+
+  it('should round-trip serialize and parse to the same state', () => {
+    // Cenário: estado interno serializado e lido de volta.
+    // Objetivo: mesma resposta (forma canônica) e leitura idempotente.
+    const answers: Record<string, ItemResponseValue> = {
+      q_scale: {
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        secondaryScale: ChecklistScaleLevel.Curious,
+        origin: ChecklistItemOrigin.Base,
+        reviewStatus: ChecklistReviewStatus.Reviewed,
+      },
+      q_single: { selectedOption: '__other__', otherText: 'custom' },
+      q_multi: { selectedOptions: ['opt_d', '__other__'] },
+    };
+
+    const parsed = service.parse(service.serialize(answers));
+
+    expect(service.canonicalize(parsed)).toEqual(service.canonicalize(answers));
+    expect(service.parse(service.serialize(parsed))).toEqual(parsed);
+  });
+
+  it('should canonicalize with stable key order and without derived UID fields', () => {
+    // Cenário: o mesmo conteúdo em ordens diferentes, com e sem UIDs derivados.
+    // Objetivo: a forma canônica é idêntica nos dois casos.
+    const withUids: Record<string, ItemResponseValue> = {
+      q_single: {
+        selectedOptionUid: OPT_A,
+        selectedOption: 'opt_a',
+        questionUid: UID_SINGLE,
+        legacyId: 'q_single',
+      },
+      q_scale: {
+        secondaryScale: ChecklistScaleLevel.Curious,
+        primaryScale: ChecklistScaleLevel.Enjoy,
+      },
+    };
+    const plain: Record<string, ItemResponseValue> = {
+      q_scale: {
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        secondaryScale: ChecklistScaleLevel.Curious,
+      },
+      q_single: { selectedOption: 'opt_a' },
+    };
+
+    const a = JSON.stringify(service.canonicalize(withUids));
+    const b = JSON.stringify(service.canonicalize(plain));
+
+    expect(a).toBe(b);
+    expect(Object.keys(service.canonicalize(withUids))).toEqual(['q_scale', 'q_single']);
+  });
+
+  describe('enumerators in v2 (strings) and v3 (numbers)', () => {
+    // Cenário: o mesmo conteúdo em v2 (strings) e v3 (números), com NotApplicable (0), Base (0) e Prefilled (0).
+    // Objetivo: as duas leituras dão o mesmo estado interno e o 0 sobrevive em todos os campos.
+    it('should parse v2 and v3 into the same enums, keeping every 0 value', () => {
+      const v2 = service.parse(
+        wrapV2({
+          q_scale: {
+            primaryScale: 'not_applicable',
+            secondaryScale: 'favorite',
+            origin: 'base',
+            reviewStatus: 'prefilled',
+          },
+        }),
+      );
+      const v3 = service.parse(
+        JSON.stringify({
+          formatVersion: 3,
+          answers: { q_scale: { primaryScale: 0, secondaryScale: 5, origin: 0, reviewStatus: 0 } },
+        }),
+      );
+
+      expect(v3).toEqual(v2);
+      expect(v3['q_scale']).toMatchObject({
+        primaryScale: ChecklistScaleLevel.NotApplicable,
+        secondaryScale: ChecklistScaleLevel.Favorite,
+        origin: ChecklistItemOrigin.Base,
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+      });
+    });
+
+    // Cenário: estado com NotApplicable (0), Base (0) e Prefilled (0) serializado.
+    // Objetivo: o payload v3 grava os zeros como número, nunca os omite como "falsy".
+    it('should serialize v3 numbers and keep the 0 values', () => {
+      const payload = JSON.parse(
+        service.serialize({
+          q_scale: {
+            primaryScale: ChecklistScaleLevel.NotApplicable,
+            origin: ChecklistItemOrigin.Base,
+            reviewStatus: ChecklistReviewStatus.Prefilled,
+          },
+        }),
+      ) as { formatVersion: number; answers: Record<string, Record<string, unknown>> };
+
+      expect(payload.formatVersion).toBe(3);
+      expect(payload.answers[UID_SCALE]).toEqual({
+        questionUid: UID_SCALE,
+        legacyId: 'q_scale',
+        primaryScale: 0,
+        origin: 0,
+        reviewStatus: 0,
+      });
+    });
+
+    // Cenário: valores fora do mapa (número 9, string desconhecida) numa resposta lida da API.
+    // Objetivo: ficam em `raw*`, não viram enum e nunca voltam no payload enviado.
+    it('should keep unmapped values in raw fields and never send them back', () => {
+      const parsed = service.parse(
+        JSON.stringify({
+          formatVersion: 3,
+          answers: {
+            q_scale: { primaryScale: 9, secondaryScale: 'ultra', origin: 7, reviewStatus: 'x' },
+          },
+        }),
+      );
+
+      expect(parsed['q_scale']).toEqual({
+        questionUid: UID_SCALE,
+        legacyId: 'q_scale',
+        rawPrimaryScale: 9,
+        rawSecondaryScale: 'ultra',
+        rawOrigin: 7,
+        rawReviewStatus: 'x',
+      });
+      expect(service.serialize(parsed)).toBe(JSON.stringify({ formatVersion: 3, answers: {} }));
+    });
+  });
+});

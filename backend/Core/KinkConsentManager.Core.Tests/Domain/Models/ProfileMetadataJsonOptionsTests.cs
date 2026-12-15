@@ -321,4 +321,42 @@ public sealed class ProfileMetadataJsonOptionsTests
             ProfileJsonPayloadSerializer.Configure(previous);
         }
     }
+
+    [Test]
+    public void ChecklistDefaults_RoundTrip_ShouldPreserveOptionsAndText()
+    {
+        // Cenário: Perfil com respostas padrão (opções por UID e textos) serializado e lido de volta.
+        // Objetivo: Garantir round-trip sem perda e sem nenhum enumerável em string no JSON gravado.
+        var metadata = new UserKinkProfileMetadata();
+        metadata.ChecklistDefaults["question_a"] = new ProfileChecklistDefault
+        {
+            QuestionUid = "question_a",
+            SelectedOptionUids = ["option_1", "__other__"],
+            OtherText = "texto livre"
+        };
+        metadata.ChecklistDefaults["question_b"] = new ProfileChecklistDefault { CustomText = "restrito" };
+
+        var json = JsonSerializer.Serialize(metadata, ProfileMetadataJsonOptions.Default);
+        var roundTrip = JsonSerializer.Deserialize<UserKinkProfileMetadata>(json, ProfileMetadataJsonOptions.Default)!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            json.Should().NotContain("primaryScale");
+            json.Should().NotContain("reviewStatus");
+            roundTrip.ChecklistDefaults.Should().BeEquivalentTo(metadata.ChecklistDefaults);
+        }
+    }
+
+    [TestCase("\"primaryScale\":\"enjoy\",\"reviewStatus\":\"prefilled\"")]
+    [TestCase("\"primaryScale\":4,\"reviewStatus\":0")]
+    public void ChecklistDefaults_WhenStoredWithStringOrNumericEnumerables_ShouldReadAndIgnoreThem(string extraFields)
+    {
+        // Cenário: Metadata antiga (strings) ou nova (números) com campos enumeráveis nos defaults.
+        // Objetivo: Garantir leitura sem erro nos dois formatos; o modelo só guarda opções e textos.
+        var json = "{\"checklistDefaults\":{\"question_a\":{\"selectedOptionUid\":\"option_1\"," + extraFields + "}}}";
+
+        var metadata = JsonSerializer.Deserialize<UserKinkProfileMetadata>(json, ProfileMetadataJsonOptions.Default)!;
+
+        metadata.ChecklistDefaults["question_a"].SelectedOptionUid.Should().Be("option_1");
+    }
 }

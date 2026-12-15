@@ -53,11 +53,11 @@ Tune in `src/environments/environment.ts` / `environment.prod.ts`:
 
 Config: [`landing-media.config.ts`](./landing-media.config.ts)
 
-| Slot | Default path | Suggested size | Notes |
-| --- | --- | --- | --- |
-| `hero` | `/assets/landing/hero.svg` | 1920×1080 | Full-bleed background; dark overlay applied in CSS |
-| `problem` | `/assets/landing/problem.svg` | 1200×900 | Section visual |
-| `featurePrivacy` | `/assets/landing/feature-privacy.svg` | 1200×900 | Privacy feature media |
+| Slot             | Default path                          | Suggested size | Notes                                              |
+| ---------------- | ------------------------------------- | -------------- | -------------------------------------------------- |
+| `hero`           | `/assets/landing/hero.svg`            | 1920×1080      | Full-bleed background; dark overlay applied in CSS |
+| `problem`        | `/assets/landing/problem.svg`         | 1200×900       | Section visual                                     |
+| `featurePrivacy` | `/assets/landing/feature-privacy.svg` | 1200×900       | Privacy feature media                              |
 
 Folder: `src/assets/landing/`
 

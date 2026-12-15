@@ -151,4 +151,37 @@ describe('profile-form-diff.helpers', () => {
     );
     expect(zeroYearsVsNull).toBe(false);
   });
+  // Cenário: respostas padrão do checklist entram no diff do formulário.
+  // Objetivo: detectar alteração e reversão, tratando `{}` e ausência como equivalentes.
+  it('should include checklist defaults in the snapshot comparison', () => {
+    const baseline = buildProfileSnapshotFromDto({
+      ...SAMPLE_PROFILE,
+      checklistDefaults: { question_a: { customText: 'Latex' } },
+    });
+    const formInput = createEmptyFormInput({
+      displayName: 'Senhor Leo',
+      roles: ['switch', 'top'],
+      painTolerance: 'medium',
+      theoreticalExperience: 'custom',
+      theoreticalExperienceYears: 4,
+      practicalExperience: '0_3',
+      relationshipKindsSelected: ['monogamy', 'custom'],
+      relationshipCustomItems: ['DSN'],
+      locationKindsSelected: ['private'],
+      interestKindsSelected: ['bondage'],
+      includeProfileInShareByDefault: true,
+    });
+
+    const same = buildProfileSnapshotFromForm({
+      ...formInput,
+      checklistDefaults: { question_a: { customText: 'Latex' } },
+    });
+    const cleared = buildProfileSnapshotFromForm({ ...formInput, checklistDefaults: {} });
+
+    expect(areProfileSnapshotsEqual(same, baseline)).toBe(true);
+    expect(areProfileSnapshotsEqual(cleared, baseline)).toBe(false);
+    expect(
+      areProfileSnapshotsEqual(cleared, buildProfileSnapshotFromDto({ ...SAMPLE_PROFILE })),
+    ).toBe(true);
+  });
 });

@@ -6,8 +6,10 @@ using System.Text.Json.Serialization;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Profiles;
 using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 
@@ -94,6 +96,65 @@ public sealed class ProfilesApiIntegrationTests
         put2.StatusCode.Should().Be(HttpStatusCode.OK);
         put2Body!.Data!.Id.Should().Be(createdId);
         put2Body.Data.DisplayName.Should().Be("SecondNick");
+    }
+
+    [Test]
+    public async Task ProfileChecklistDefaults_PutGetPreserveClearAndInvalid_ShouldFollowSemantics()
+    {
+        // Cenário: Dono grava defaults, relê, reenvia sem o campo (preserva), com dado inválido (422) e com {} (limpa).
+        // Objetivo: Validar ponta a ponta a semântica de ChecklistDefaults no PUT/GET do perfil.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"profd_{suffix}", $"profd_{suffix}@example.com", "Str0ng!Password1");
+        var catalog = _factory.Services.GetRequiredService<IChecklistSchemaCatalog>().GetSchema("2.0")!;
+        var textQuestion = catalog.Items.First(i => i.ProfileEligible && i.Type == ChecklistQuestionType.RestrictedText);
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            [textQuestion.QuestionUid] = new() { CustomText = "texto padrao" }
+        };
+
+        var put = await PutProfileAsync(tokens.AccessToken, CreateValidRequest("Nick") with { ChecklistDefaults = defaults });
+        var getAfterPut = await GetProfileAsync(tokens.AccessToken);
+        var putWithoutField = await PutProfileAsync(tokens.AccessToken, CreateValidRequest("Nick2"));
+        var getAfterPreserve = await GetProfileAsync(tokens.AccessToken);
+        var putInvalid = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            "/api/v1/profile",
+            tokens.AccessToken,
+            CreateValidRequest("Nick3") with
+            {
+                ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>
+                {
+                    ["question_00000000-0000-4000-8000-000000000000"] = new() { CustomText = "x" }
+                }
+            });
+        var putCleared = await PutProfileAsync(
+            tokens.AccessToken,
+            CreateValidRequest("Nick4") with { ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>() });
+        var getAfterClear = await GetProfileAsync(tokens.AccessToken);
+
+        using (Assert.EnterMultipleScope())
+        {
+            put.Success.Should().BeTrue();
+            getAfterPut.ChecklistDefaults![textQuestion.QuestionUid].CustomText.Should().Be("texto padrao");
+            putWithoutField.Success.Should().BeTrue();
+            getAfterPreserve.ChecklistDefaults![textQuestion.QuestionUid].CustomText.Should().Be("texto padrao");
+            putInvalid.StatusCode.Should().Be((HttpStatusCode)422);
+            putCleared.Success.Should().BeTrue();
+            getAfterClear.ChecklistDefaults.Should().BeEmpty();
+        }
+    }
+
+    private async Task<ServiceResponse<UserKinkProfileDto>> PutProfileAsync(string accessToken, UpsertUserKinkProfileRequestDto request)
+    {
+        var response = await SendAuthorizedAsync(HttpMethod.Put, "/api/v1/profile", accessToken, request);
+        return (await response.Content.ReadFromJsonAsync<ServiceResponse<UserKinkProfileDto>>(JsonOptions))!;
+    }
+
+    private async Task<UserKinkProfileDto> GetProfileAsync(string accessToken)
+    {
+        var response = await SendAuthorizedAsync(HttpMethod.Get, "/api/v1/profile", accessToken);
+        var body = await response.Content.ReadFromJsonAsync<ServiceResponse<UserKinkProfileDto>>(JsonOptions);
+        return body!.Data!;
     }
 
     private static UpsertUserKinkProfileRequestDto CreateValidRequest(string displayName) =>

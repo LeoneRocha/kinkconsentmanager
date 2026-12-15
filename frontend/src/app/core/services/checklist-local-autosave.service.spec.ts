@@ -1,14 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
+import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
 import {
   CHECKLIST_AUTOSAVE_ENABLED_KEY,
   CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
   ChecklistLocalAutosaveService,
 } from './checklist-local-autosave.service';
+import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistStateService } from './checklist-state.service';
 import { CRYPTO_KEY_STORE_TOKEN, ICryptoKeyStore } from './crypto-key-store.service';
 import { CryptoService, SESSION_CRYPTO_KEY_STORAGE } from './crypto.service';
+import { ChecklistQuestionType, ChecklistScaleLevel } from '../models/enums';
 
 describe('ChecklistLocalAutosaveService', () => {
   let service: ChecklistLocalAutosaveService;
@@ -59,7 +62,7 @@ describe('ChecklistLocalAutosaveService', () => {
     expect(key.extractable).toBe(false);
     expect(sessionStorage.getItem(SESSION_CRYPTO_KEY_STORAGE)).toBeNull();
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     checklistState.setViewMode('classic');
     checklistState.setActiveCategory(1);
 
@@ -77,9 +80,45 @@ describe('ChecklistLocalAutosaveService', () => {
 
     const restoreResult = await service.restore();
     expect(restoreResult.restored).toBe(true);
-    expect(checklistState.answers()).toEqual({ item_rope: { primaryScale: 'enjoy' } });
+    expect(checklistState.answers()).toEqual({
+      item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
+    });
     expect(checklistState.viewMode()).toBe('classic');
     expect(checklistState.activeCategoryIndex()).toBe(1);
+  });
+
+  // Cenário: Rascunho local cifrado com o grupo ativo selecionado.
+  // Objetivo: Garantir que o payload carregue o activeGroupUid e que o restore o resolva mesmo com o catálogo reordenado.
+  it('should preserve activeGroupUid in the encrypted payload and restore it after the catalog is reordered', async () => {
+    service.initializeSessionKey();
+    const groups = [
+      buildGroup({
+        id: 'group_alpha',
+        order: 1,
+        items: [{ id: 'item_alpha', type: ChecklistQuestionType.ScaleMatrix }],
+      }),
+      buildGroup({
+        id: 'group_beta',
+        order: 2,
+        items: [{ id: 'item_beta', type: ChecklistQuestionType.ScaleMatrix }],
+      }),
+    ];
+    checklistState.initializeSchema(buildSchema({ groups }));
+    checklistState.setItemAnswer('item_alpha', { primaryScale: ChecklistScaleLevel.Enjoy });
+    checklistState.setActiveCategory(1);
+
+    expect(service.buildPayload().activeGroupUid).toBe(fixtureUid('group', 'group_beta'));
+    expect((await service.save()).saved).toBe(true);
+
+    checklistState.resetAllAnswers();
+    service.resetRestoreAttempt();
+    checklistState.initializeSchema(buildSchema({ groups: [...groups].reverse() }));
+
+    const restoreResult = await service.restore();
+
+    expect(restoreResult.restored).toBe(true);
+    expect(checklistState.activeCategoryIndex()).toBe(0);
+    expect(checklistState.state().activeGroupUid).toBe(fixtureUid('group', 'group_beta'));
   });
 
   // Cenário: Migração transparente de rascunho cifrado com a chave legada em sessionStorage (`kcm_session_crypto_key_v1`).
@@ -102,6 +141,7 @@ describe('ChecklistLocalAutosaveService', () => {
       language: 'pt-BR',
       viewMode: 'classic',
       activeCategoryIndex: 2,
+      // Snapshot legado: o valor gravado era a string (v1/v2), lida sem conversão.
       answers: { item_rope: { primaryScale: 'favorite' } },
     };
     const encryptedLegacyPayload = await cryptoService.encrypt(
@@ -121,7 +161,9 @@ describe('ChecklistLocalAutosaveService', () => {
     const restoreResult = await service.restore();
 
     expect(restoreResult.restored).toBe(true);
-    expect(checklistState.answers()).toEqual({ item_rope: { primaryScale: 'favorite' } });
+    expect(checklistState.answers()).toEqual({
+      item_rope: { primaryScale: ChecklistScaleLevel.Favorite },
+    });
     expect(sessionStorage.getItem(SESSION_CRYPTO_KEY_STORAGE)).toBeNull();
     expect(storedKey).not.toBeNull();
     expect(storedKey?.extractable).toBe(false);
@@ -133,13 +175,15 @@ describe('ChecklistLocalAutosaveService', () => {
     service.resetRestoreAttempt();
     const secondRestore = await service.restore();
     expect(secondRestore.restored).toBe(true);
-    expect(checklistState.answers()).toEqual({ item_rope: { primaryScale: 'favorite' } });
+    expect(checklistState.answers()).toEqual({
+      item_rope: { primaryScale: ChecklistScaleLevel.Favorite },
+    });
   });
 
   // Cenário: Rotação de chave de sessão tornando blob anterior ilegível e alternância de preferência local.
   // Objetivo: Remover blob ilegível com segurança e persistir preferência booleana em localStorage.
   it('should remove unreadable blob after session key rotation and persist enabled preference', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'favorite' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Favorite });
     await service.save();
 
     await cryptoService.resetSessionKey();
@@ -157,5 +201,76 @@ describe('ChecklistLocalAutosaveService', () => {
     service.setEnabled(true);
     expect(service.isEnabled()).toBe(true);
     expect(repo.get<boolean>(CHECKLIST_AUTOSAVE_ENABLED_KEY, 'local')).toBe(true);
+  });
+
+  describe('snapshot format v3', () => {
+    function loadRopeCatalog(): void {
+      const schema = buildSchema({
+        groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
+      });
+      TestBed.inject(ChecklistCatalogService)['currentSignal'].set(schema);
+      checklistState.initializeSchema(schema);
+    }
+
+    // Cenário: Snapshot antigo (v1, sem formatVersion e sem UIDs) gravado por uma versão anterior do app.
+    // Objetivo: O snapshot é lido, restaurado e regravado em v3 (números) com o par de UIDs.
+    it('should read a legacy v1 snapshot and rewrite it as v3', async () => {
+      loadRopeCatalog();
+      service.initializeSessionKey();
+      await cryptoService.getOrInitializeSessionKey();
+      const storage = TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
+      await storage.setEncrypted(
+        CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
+        {
+          schemaVersion: '2.0',
+          savedAt: '2026-12-12T10:00:00.000Z',
+          language: 'pt-BR',
+          viewMode: 'classic',
+          activeCategoryIndex: 0,
+          // Snapshot legado: o valor gravado era a string (v1/v2), lida sem conversão.
+          answers: { item_rope: { primaryScale: 'favorite' } },
+        },
+        undefined,
+        'local',
+      );
+
+      const legacy = await service.readEncryptedDraft();
+      expect(legacy?.formatVersion).toBeUndefined();
+      // A leitura normaliza a string legada para o enum.
+      expect(legacy?.answers['item_rope'].primaryScale).toBe(ChecklistScaleLevel.Favorite);
+
+      expect((await service.restore()).restored).toBe(true);
+      expect(checklistState.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevel.Favorite);
+
+      expect((await service.save()).saved).toBe(true);
+      const rewritten = await service.readEncryptedDraft();
+      expect(rewritten?.formatVersion).toBe(3);
+      expect(rewritten?.answers['item_rope']).toMatchObject({
+        primaryScale: ChecklistScaleLevel.Favorite,
+        legacyId: 'item_rope',
+        questionUid: fixtureUid('question', 'item_rope'),
+      });
+    });
+
+    // Cenário: Ida e volta de um snapshot v2 (save, limpeza do estado, restore).
+    // Objetivo: As respostas voltam idênticas e o payload gravado declara formatVersion 3.
+    it('should round-trip a v3 snapshot', async () => {
+      loadRopeCatalog();
+      service.initializeSessionKey();
+      await cryptoService.getOrInitializeSessionKey();
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        secondaryScale: ChecklistScaleLevel.Curious,
+      });
+      const before = checklistState.answers();
+      expect(service.buildPayload().formatVersion).toBe(3);
+
+      expect((await service.save()).saved).toBe(true);
+      checklistState.resetAllAnswers();
+      service.resetRestoreAttempt();
+
+      expect((await service.restore()).restored).toBe(true);
+      expect(checklistState.answers()).toMatchObject(before);
+    });
   });
 });

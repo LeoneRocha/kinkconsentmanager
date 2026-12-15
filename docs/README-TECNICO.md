@@ -16,7 +16,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Design system | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome Free** `^7.3.1`, `sweetalert2` `^11.26.26`, `@popperjs/core` `^2.11.8`, fonte `Nunito`, três temas em `core/themes/` |
 | Rotas e acessibilidade | `core/routes/app-routes.config.ts`, `checklistFillGuard`, `authGuard` (`/profile`), leitura por `(focusin)` + Web Speech API |
 | i18n | `@ngx-translate/core` `^18.1.0` e `@ngx-translate/http-loader` `^18.1.0` com `CompositeTranslateLoader`. **Culturas suportadas por enquanto:** `pt-BR`, `en-US`, `es-ES` (UI + API). UI em `frontend/src/assets/i18n/{common,questions,questions/groups,pages}`; API em `Resources/`. Verificação: `npm.cmd run check:i18n` |
-| Schema e armazenamento local | `checklist-v1.json` (`ISchemaRepository`), Web Crypto AES-GCM (`CryptoService`, `ChecklistAutosaveService`, `BrowserStorageRepository`), `UserPreferencesRepository` |
+| Schema e armazenamento local | `checklist-v1.json` (`ChecklistCatalogService`), Web Crypto AES-GCM (`CryptoService`, `ChecklistAutosaveService`, `BrowserStorageRepository`), `UserPreferencesRepository` |
 | Exportação | Worker em `core/workers/` (`WORKER_LOADING_DELAY_MS`, padrão `3000`): PNG (`html-to-image` `^1.11.13`), PDF (`pdfmake` `^0.3.15`), XLSX OOXML, impressão, JSON Draft, CSV UTF-8 BOM |
 | CRUD genérico | `ICrudOperations`, `BaseDataService`, `BaseCrudService`, `ICrudRepository`, `BaseCrudRepository`, `API_BASE_URL` |
 | Testes frontend | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0` |
@@ -24,7 +24,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Containers | Docker multi-stage ([Dockerfile](../frontend/Dockerfile)), Nginx Alpine com CSP e `/health` ([nginx.conf](../frontend/nginx.conf)), Compose e DevContainers |
 | Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261206.2346.0` (resiliência/auto-recuperação de startup) + EF Core 9 / Supabase (`EnableRetryOnFailure` + `EnableSensitiveDataLogging(false)`), JWT, sync cifrado `KCM1`, share com `ChecklistSharing:Cache`, Onda 7 (`RateLimiting:Policies` via `ApiRateLimitPolicyType`, `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher`, Swagger bloqueado em `Production`), Sonar em `backend/sonar-project.properties` |
 
-**Baseline verificado (`2026-12-13`):** Frontend Jest **144 suítes `.spec.ts`** / **630 testes unitários aprovados (100%)**, cobertura global Jest de **88,95% Statements / 88,74% Lines / 89,72% Functions / 72,39% Branches**, **742** chaves i18n sincronizadas, builds `build:prod` + Docker limpos; Backend NUnit **482 Core + 111 API** aprovados (`0` erros de compilação).
+**Baseline verificado (`2026-12-14`):** Frontend Jest **169 suítes `.spec.ts`** / **854 testes unitários aprovados (100%)**, cobertura global Jest de **88,95% Statements / 88,74% Lines / 89,72% Functions / 72,39% Branches**, **742** chaves i18n sincronizadas, builds `build:prod` + Docker limpos; Backend NUnit **688 Core + 130 API (818)** aprovados (`0` erros de compilação).
 
 ---
 
@@ -113,6 +113,27 @@ Projetos: `KinkConsentManager.API`, `KinkConsentManager.Core`, `KinkConsentManag
 
 `/health` no Nginx responde `200 OK`.
 
+#### Catálogo do checklist e UIDs
+
+| Comando (em `frontend/`) | Quando usar |
+| ------------------------ | ----------- |
+| `npm.cmd run catalog:uids` (`node scripts/generate-checklist-uids.mjs`) | Ao editar o catálogo `checklist-v1.json`: gera UIDs só onde faltam, preserva os existentes (UIDs são congelados), propaga o catálogo `3.0` para as cópias de frontend e backend e atualiza o golden `id -> uid`. A API aceita `schemaVersion` `3.0`, `2.0`, `1.0.0` e `1.1.0` (`1.0` e `1.1` normalizadas). |
+| `npm.cmd run catalog:uids -- --check` (ou `node scripts/generate-checklist-uids.mjs --check`) | Validação sem gravar (CI e antes de commit): sai com código 1 se catálogo, cópia do backend ou golden divergirem. Nunca gera nem regenera UIDs. |
+
+`ChecklistCatalog:Source` (padrão `embedded`, em `ChecklistCatalogOptions`) escolhe o provider de catálogo do backend. A chave não está no `appsettings.json`, então vale o padrão.
+
+#### Formato de respostas e flags
+
+| Chave | Padrão | Efeito |
+| ----- | ------ | ------ |
+| `ChecklistFormat:PersistOnRead` | `false` | Ao ler uma resposta v1, regrava em v2 com CAS, sem alterar `Version` nem `UpdatedAt`, e invalida o cache do link. Ligar só após o ensaio de rollback (CD-45). |
+| `ChecklistFormat:AcceptLegacyWrites` | `true` | Aceita corpo v1 no `PUT`. Com `false`, responde 400 `Validation.Checklist.LegacyFormatNotAccepted`. |
+| `ChecklistAnswersBackfill:Enabled` | `false` | Liga o `ChecklistAnswersFormatBackfillJob` (hosted service). |
+| `ChecklistAnswersBackfill:DryRun` | `true` | Lê e conta sem gravar. |
+| `ChecklistAnswersBackfill:BatchSize`, `StartAfterId`, `InitialDelaySeconds` | `200`, `0`, `30` | Tamanho do lote, cursor de retomada e atraso inicial. |
+
+O cabeçalho `X-KCM-Answers-Format: 3` faz `GET`, `PUT` e `start-new` responderem em v3 (enumeradores numéricos). O valor `2` pede v2 (strings), chaveado por `questionUid`; o link público aceita `2` e rebaixa `3` para `2`. Sem o cabeçalho, a resposta sai em v1 via `ToLegacyView` (compatibilidade a remover na CD-63). O link público nunca expõe `origin` nem `reviewStatus`. O job não altera `Version` nem `UpdatedAt`, e os logs trazem só contagens.
+
 ### API
 
 Compose em `backend/APIs/KinkConsentManager.API`: `http://localhost:8081` (`8081:8080`). Health do processo: `/health` e `/ready`.
@@ -120,8 +141,8 @@ Compose em `backend/APIs/KinkConsentManager.API`: `http://localhost:8081` (`8081
 Contratos:
 
 1. `api/v1/auth`: `register`, `login`, `activate`, `activate/resend`, `password/forgot`, `password/reset`, `refresh`, `logout`, `me`.
-2. `api/v1/profile` (autenticado): `GET` / `PUT` — perfil opcional (`UserKinkProfiles`); 404 até o primeiro save.
-3. `api/v1/checklists` (autenticado): `GET` / `PUT` / `DELETE current`. Corpo `AnswersJson` comprimido (algoritmo único da seção `Compression` do `appsettings`, padrão Zstd) + AES-GCM; o mesmo `Compression` vale para `Metadata` do perfil e `ProfileSnapshotJson` do share.
+2. `api/v1/profile` (autenticado): `GET` / `PUT` — perfil opcional (`UserKinkProfiles`); 404 até o primeiro save. `ChecklistDefaults` (respostas padrão, só nas 6 perguntas elegíveis) ficam em `MetadataProtected`; no `PUT`, `null` preserva e `{}` limpa. Erros usam as chaves `Profile.ChecklistDefaults.*`.
+3. `api/v1/checklists` (autenticado): `GET` / `PUT` / `DELETE current`. O conteúdo das respostas fica em `AnswersJsonProtected` (envelope `KCM1`: comprimido com o algoritmo único da seção `Compression` do `appsettings`, padrão Zstd, e cifrado com AES-GCM; a coluna antiga `AnswersJson` foi removida na Onda 11); o mesmo `Compression` vale para `Metadata` do perfil e `ProfileSnapshotJson` do share. O conteúdo gravado é o formato v2 (`formatVersion: 2`, chaveado por `questionUid`); `POST` com o cabeçalho v2 aplica o pré-preenchimento do perfil como cópia (`origin` `base`, `reviewStatus` `prefilled`).
 4. Share (F0 + perfil opt-in): links em `UserKinkChecklistShares` (limite free = 1 no service); `POST` / `DELETE api/v1/checklists/current/share` com `includeProfile`; `GET api/v1/shared-checklists/{token}` pode devolver `profile` (snapshot Zero-PII) ou `null`.
 
 Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).

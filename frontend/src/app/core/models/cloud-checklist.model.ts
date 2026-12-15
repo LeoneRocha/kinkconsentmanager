@@ -1,10 +1,23 @@
 import { ItemResponseValue, SupportedLanguage } from './checklist-answer.model';
 import { SharedProfilePublicDto } from './user-profile.model';
 
+/** Destino do autosave: `local` (visitante) ou `online` (usuário autenticado). */
 export type AutosavePersistenceMode = 'local' | 'online';
 
+/** Versão do formato de respostas: 1 = mapa plano pelo ID legado; 2 = envelope por UID (strings); 3 = envelope por UID (números). */
+export type AnswersFormatVersion = 1 | 2 | 3;
+
+/** Cabeçalho que pede à API o formato (`answersJson`) das respostas. Sem ele a API responde em v1. */
+export const ANSWERS_FORMAT_HEADER_NAME = 'X-KCM-Answers-Format';
+/** Valor do cabeçalho da conta autenticada: seleciona o formato v3 (enumeradores numéricos). */
+export const ANSWERS_FORMAT_HEADER_VALUE = '3';
+/** Valor do cabeçalho do link público, que continua em v2 (strings). */
+export const ANSWERS_FORMAT_PUBLIC_VALUE = '2';
+
+/** Situação de conclusão do checklist, aceita por nome ou por valor numérico. */
 export type ChecklistCompletionStatus = 'InProgress' | 'Completed' | 0 | 1;
 
+/** Checklist salvo na conta do usuário, com versão para concorrência otimista e dados de compartilhamento. */
 export interface CloudChecklistDto {
   readonly id: number;
   readonly schemaVersion: string;
@@ -26,6 +39,7 @@ export interface CloudChecklistDto {
   readonly shareIncludeProfile?: boolean;
 }
 
+/** Corpo do salvamento do checklist; `expectedVersion` ativa a concorrência otimista. */
 export interface UpsertCloudChecklistRequest {
   readonly schemaVersion: string;
   readonly language: SupportedLanguage;
@@ -34,27 +48,33 @@ export interface UpsertCloudChecklistRequest {
   readonly expectedVersion?: number | null;
 }
 
+/** Corpo da criação de um novo checklist; os campos são opcionais. */
 export interface StartNewCloudChecklistRequest {
   readonly schemaVersion?: string;
   readonly language?: SupportedLanguage;
 }
 
+/** Prazos predefinidos de expiração do link, em dias, ou `custom` para data própria. */
 export type ChecklistShareExpiresPreset = 'none' | '1' | '7' | '30' | '60' | '90' | 'custom';
 
+/** Corpo da geração ou regeneração do link de compartilhamento. */
 export interface GenerateChecklistShareRequest {
   readonly regenerate?: boolean;
-  /** Paid only; omit or `none` = no expiration (default for free and paid). */
+  /** Disponível só em plano pago; omitido ou `none` significa sem expiração. */
   readonly expiresPreset?: ChecklistShareExpiresPreset | null;
+  /** Data UTC opcional de expiração deste link. */
   readonly expiresAtUtc?: string | null;
   readonly includeProfile?: boolean;
 }
 
+/** Corpo da atualização de rótulo e expiração do link ativo. */
 export interface UpdateChecklistShareMetadataRequest {
   readonly label?: string | null;
   readonly expiresPreset?: ChecklistShareExpiresPreset | null;
   readonly expiresAtUtc?: string | null;
 }
 
+/** Dados do link de compartilhamento do checklist. */
 export interface ChecklistShareDto {
   readonly shareToken: string;
   readonly isShareEnabled: boolean;
@@ -66,20 +86,22 @@ export interface ChecklistShareDto {
   readonly includeProfile?: boolean;
 }
 
+/** Checklist compartilhado visto publicamente, sem dados pessoais. */
 export interface SharedChecklistPublicDto {
   readonly schemaVersion: string;
   readonly language: SupportedLanguage;
   readonly answersJson: string;
   readonly completedAtUtc: string | null;
   readonly updatedAt: string;
-  /** Public nick/login of the checklist owner (never email). */
+  /** Nick ou login público do dono do checklist; nunca o e-mail. */
   readonly owner: string;
-  /** Optional Zero-PII profile interests snapshot attached by the owner. */
+  /** Resumo opcional dos interesses do perfil, sem dados pessoais, anexado pelo dono. */
   readonly profile?: SharedProfilePublicDto | null;
-  /** Optional UTC expiration timestamp for this share link. */
+  /** Data UTC opcional de expiração do link de compartilhamento. */
   readonly expiresAtUtc?: string | null;
 }
 
+/** Respostas restauradas de uma fonte persistida, com idioma, data e versão. */
 export interface RestoredChecklistPayload {
   readonly schemaVersion: string;
   readonly language: SupportedLanguage;

@@ -4,6 +4,7 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { UserProfileDto } from '../models';
+import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
 import {
   AuthService,
   CRYPTO_KEY_STORE_TOKEN,
@@ -228,5 +229,48 @@ describe('UserProfileStateService', () => {
     expect(service.loadState()).toBe('idle');
     expect(localStorage.getItem(USER_PROFILE_ENCRYPTED_CACHE_KEY)).toBeNull();
     http.verify();
+  });
+  // Cenário: Perfil da API traz respostas padrão do checklist (dado sensível, LGPD).
+  // Objetivo: Manter os defaults só em memória; o cache criptografado nunca os grava e o perfil lido do cache volta sem hidratar os defaults.
+  it('should keep checklist defaults in memory only and never write them to the encrypted cache', async () => {
+    const withDefaults: UserProfileDto = {
+      ...MOCK_PROFILE,
+      checklistDefaults: { question_x: { customText: 'Latex allergy' } },
+    };
+    seedAuthenticatedSession(1, 'senhorleo');
+    const service = TestBed.inject(UserProfileStateService);
+    const http = TestBed.inject(HttpTestingController);
+
+    const loadPromise = service.ensureLoadedAsync();
+    http
+      .expectOne('/api/v1/profile')
+      .flush({ isSuccess: true, statusCode: 200, data: withDefaults });
+    await loadPromise;
+
+    expect(service.profile()?.checklistDefaults).toEqual(withDefaults.checklistDefaults);
+    expect(service.checklistDefaultsHydrated()).toBe(true);
+
+    const stored = await TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).getEncrypted<{
+      profile: UserProfileDto;
+    }>(USER_PROFILE_ENCRYPTED_CACHE_KEY, 'local');
+    expect(stored?.profile.displayName).toBe('Senhor Leo');
+    expect(stored?.profile.checklistDefaults).toBeUndefined();
+    expect(JSON.stringify(stored)).not.toContain('Latex allergy');
+
+    await service.updateCachedProfile(withDefaults);
+    const storedAfterUpdate = await TestBed.inject(BROWSER_STORAGE_REPOSITORY_TOKEN).getEncrypted<{
+      profile: UserProfileDto;
+    }>(USER_PROFILE_ENCRYPTED_CACHE_KEY, 'local');
+    expect(JSON.stringify(storedAfterUpdate)).not.toContain('Latex allergy');
+    http.verify();
+
+    TestBed.resetTestingModule();
+    configureModule();
+    seedAuthenticatedSession(1, 'senhorleo');
+    const freshService = TestBed.inject(UserProfileStateService);
+    const hydrated = await freshService.ensureLoadedAsync();
+
+    expect(hydrated?.checklistDefaults).toBeUndefined();
+    expect(freshService.checklistDefaultsHydrated()).toBe(false);
   });
 });

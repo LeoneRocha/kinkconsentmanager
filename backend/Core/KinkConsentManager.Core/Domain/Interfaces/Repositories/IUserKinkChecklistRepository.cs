@@ -15,6 +15,15 @@ public interface IUserKinkChecklistRepository : IGenericRepository<UserKinkChecl
     Task<UserKinkCheclist?> GetByUserKinkIdAsync(long userKinkId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Lista, em ordem crescente, os identificadores de checklists com <c>Id</c> maior que o cursor (sem tracking).
+    /// Usado pelo backfill em lote para paginação por cursor.
+    /// </summary>
+    Task<IReadOnlyList<long>> ListIdsAfterAsync(
+        long afterId,
+        int take,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Conta checklists ativos do usuário (para limites de plano).
     /// </summary>
     Task<int> CountActiveByUserKinkIdAsync(long userKinkId, CancellationToken cancellationToken = default);
@@ -34,6 +43,7 @@ public interface IUserKinkChecklistRepository : IGenericRepository<UserKinkChecl
     /// <summary>
     /// Remove o checklist <c>current</c> do usuário, caso exista.
     /// </summary>
+    /// <returns>Se houve remoção e o token de compartilhamento removido, para invalidar o cache.</returns>
     Task<(bool Deleted, Guid? ShareToken)> DeleteByUserKinkIdAsync(
         long userKinkId,
         CancellationToken cancellationToken = default);
@@ -41,6 +51,7 @@ public interface IUserKinkChecklistRepository : IGenericRepository<UserKinkChecl
     /// <summary>
     /// Remove todos os checklists ativos do usuário (política free/replace).
     /// </summary>
+    /// <returns>Tokens de compartilhamento removidos, para invalidar o cache.</returns>
     Task<IReadOnlyList<Guid>> DeleteAllByUserKinkIdAsync(
         long userKinkId,
         CancellationToken cancellationToken = default);
@@ -49,4 +60,10 @@ public interface IUserKinkChecklistRepository : IGenericRepository<UserKinkChecl
     /// Desmarca <c>IsCurrent</c> em todos os checklists ativos do usuário.
     /// </summary>
     Task ClearCurrentFlagsAsync(long userKinkId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Grava só a conversão de formato das respostas (PersistOnRead/backfill) sem carimbar <c>UpdatedAt</c>
+    /// e sem incrementar <c>Version</c>; o <c>Version</c> atual segue como concurrency token (CAS).
+    /// </summary>
+    Task UpdateConvertedAnswersAsync(UserKinkCheclist entity, CancellationToken cancellationToken = default);
 }

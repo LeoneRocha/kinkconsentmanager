@@ -7,8 +7,11 @@ using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
+using KinkConsentManager.Core.Domain.Models.Checklists;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
@@ -23,14 +26,23 @@ namespace KinkConsentManager.Core.Service.Services;
 /// </summary>
 public sealed class UserKinkChecklistService : IUserKinkChecklistService
 {
+    /// <summary>Mensagem padrão (fallback) para conflito de versão otimista no upsert.</summary>
     private const string VersionConflictFallbackMessage =
         "A newer version of this checklist already exists online. Reload before saving.";
 
+    /// <summary>Mensagem padrão (fallback) quando o link compartilhado não está disponível.</summary>
     private const string SharedChecklistUnavailableMessage =
         "The shared checklist link is invalid, expired, or no longer available.";
 
-    private const string EmptyAnswersJson = "{}";
-    private const string DefaultSchemaVersion = "1.0.0";
+    /// <summary><c>AnswersJson</c> vazio no formato persistido (v3).</summary>
+    private const string EmptyAnswersJson = "{\"formatVersion\":3,\"answers\":{}}";
+    /// <summary><c>AnswersJson</c> vazio no formato v2 (enumeradores em string).</summary>
+    private const string EmptyStringsAnswersJson = "{\"formatVersion\":2,\"answers\":{}}";
+    /// <summary><c>AnswersJson</c> vazio no formato legado (v1).</summary>
+    private const string EmptyLegacyAnswersJson = "{}";
+    /// <summary>Versão de schema usada quando o cliente não informa uma.</summary>
+    private const string DefaultSchemaVersion = "3.0";
+    /// <summary>Idioma usado quando o cliente não informa um.</summary>
     private const string DefaultLanguage = "pt-BR";
 
     private readonly IUserKinkChecklistRepository _checklistRepository;
@@ -39,6 +51,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private readonly IUserKinkProfileRepository _profileRepository;
     private readonly IAppLogger _logger;
     private readonly IValidator<UpsertUserKinkChecklistRequestDto> _validator;
+    private readonly IValidator<StartNewUserKinkChecklistRequestDto> _startNewValidator;
     private readonly IValidator<GenerateChecklistShareRequestDto> _generateShareValidator;
     private readonly IValidator<UpdateChecklistShareMetadataRequestDto> _shareMetadataValidator;
     private readonly IValidationMessageService _validationMessages;
@@ -46,8 +59,12 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private readonly IChecklistPayloadProtector _payloadProtector;
     private readonly IChecklistCompletionService _completionService;
     private readonly IChecklistPlanLimitService _planLimitService;
+    private readonly IChecklistProfilePrefillService _prefillService;
     private readonly IChecklistSharePlanLimitService _sharePlanLimitService;
     private readonly IProfilePayloadProtector _profileProtector;
+    private readonly IChecklistSchemaCatalog _schemaCatalog;
+    private readonly IChecklistAnswerKeyResolver _answerKeyResolver;
+    private readonly ChecklistFormatOptions _formatOptions;
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkChecklistService"/>.
@@ -55,18 +72,21 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     /// <param name="persistence">Dependências de repositório, cache e perfil.</param>
     /// <param name="policy">Dependências de proteção de payload, completude e limites de plano.</param>
     /// <param name="validation">Dependências de validação e localização.</param>
+    /// <param name="format">Dependências de formato do <c>AnswersJson</c> (catálogo, resolvedor e opções).</param>
     /// <param name="logger">Logger transversal da aplicação.</param>
     /// <param name="profileProtector">Protetor de envelope <c>KCM1</c> para snapshot e nome do perfil.</param>
     public UserKinkChecklistService(
         UserKinkChecklistPersistenceDependencies persistence,
         UserKinkChecklistPolicyDependencies policy,
         UserKinkChecklistValidationDependencies validation,
+        UserKinkChecklistFormatDependencies format,
         IAppLogger logger,
         IProfilePayloadProtector profileProtector)
     {
         ArgumentNullException.ThrowIfNull(persistence);
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(validation);
+        ArgumentNullException.ThrowIfNull(format);
 
         _checklistRepository = persistence.ChecklistRepository;
         _shareRepository = persistence.ShareRepository;
@@ -75,9 +95,14 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         _payloadProtector = policy.PayloadProtector;
         _completionService = policy.CompletionService;
         _planLimitService = policy.PlanLimitService;
+        _prefillService = policy.ProfilePrefillService;
         _sharePlanLimitService = policy.SharePlanLimitService;
         _profileProtector = profileProtector ?? throw new ArgumentNullException(nameof(profileProtector));
+        _schemaCatalog = format.SchemaCatalog;
+        _answerKeyResolver = format.AnswerKeyResolver;
+        _formatOptions = format.FormatOptions.Value;
         _validator = validation.UpsertValidator;
+        _startNewValidator = validation.StartNewValidator;
         _generateShareValidator = validation.GenerateShareValidator;
         _shareMetadataValidator = validation.ShareMetadataValidator;
         _validationMessages = validation.ValidationMessages;
@@ -88,7 +113,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     /// <inheritdoc />
     public async Task<ServiceResponse<UserKinkChecklistDto>> GetCurrentAsync(
         long userKinkId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        ChecklistAnswersFormat answersFormat = ChecklistAnswersFormat.Legacy)
     {
         try
         {
@@ -103,7 +129,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
             var activeShare = await _shareRepository.GetActiveByChecklistIdAsync(existing.Id, cancellationToken);
             return ServiceResponse<UserKinkChecklistDto>.Ok(
-                await MapWithDecryptedAnswersAsync(existing, activeShare, cancellationToken),
+                await MapWithDecryptedAnswersAsync(existing, activeShare, answersFormat, cancellationToken),
                 _validationMessages.GetMessage(ChecklistMessageKeys.ChecklistRetrieved, "Checklist retrieved successfully."),
                 ChecklistMessageKeys.ChecklistRetrieved);
         }
@@ -122,7 +148,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     public async Task<ServiceResponse<UserKinkChecklistDto>> UpsertCurrentAsync(
         long userKinkId,
         UpsertUserKinkChecklistRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        ChecklistAnswersFormat answersFormat = ChecklistAnswersFormat.Legacy)
     {
         try
         {
@@ -139,98 +166,32 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             var normalizedClientUpdatedAtUtc = NormalizeUtc(request.ClientUpdatedAtUtc);
             var normalizedSchemaVersion = request.SchemaVersion.Trim();
             var normalizedLanguage = request.Language.Trim();
+
+            var (document, rejection) = ParseAndGuardLegacy(request.AnswersJson, normalizedSchemaVersion);
+            if (rejection is not null)
+            {
+                return rejection;
+            }
+
+            LogDiscardedCounters(userKinkId, document!);
+            var storedAnswersJson = document!.ToJson();
             var completion = await _completionService.EvaluateAsync(
                 normalizedSchemaVersion,
-                request.AnswersJson,
+                storedAnswersJson,
                 cancellationToken);
             var existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
+            var payload = new ChecklistUpsertPayload(
+                normalizedSchemaVersion,
+                normalizedLanguage,
+                normalizedClientUpdatedAtUtc,
+                document,
+                storedAnswersJson,
+                completion,
+                answersFormat);
 
-            if (existing is null)
-            {
-                var entity = new UserKinkCheclist
-                {
-                    UserKinkId = userKinkId,
-                    IsCurrent = true,
-                    SchemaVersion = normalizedSchemaVersion,
-                    Language = normalizedLanguage,
-                    ClientUpdatedAtUtc = normalizedClientUpdatedAtUtc,
-                    Version = 1,
-                    IsActive = true
-                };
-                ApplyProtectedAnswers(entity, request.AnswersJson);
-                ApplyCompletionStatus(entity, completion);
-
-                var created = await _checklistRepository.AddAsync(entity, cancellationToken);
-                _logger.LogInfo(
-                    "Created online checklist for UserKinkId {UserKinkId} (Version {Version}, SchemaVersion {SchemaVersion}, Status {Status}).",
-                    userKinkId,
-                    created.Version,
-                    created.SchemaVersion,
-                    created.Status);
-
-                return ServiceResponse<UserKinkChecklistDto>.Ok(
-                    await MapWithPlainAnswersAsync(created, request.AnswersJson, null, cancellationToken),
-                    _validationMessages.GetMessage(ChecklistMessageKeys.ChecklistSaved, "Checklist saved online successfully."),
-                    ChecklistMessageKeys.ChecklistSaved);
-            }
-
-            if (request.ExpectedVersion.HasValue && request.ExpectedVersion.Value != existing.Version)
-            {
-                _logger.LogWarning(
-                    "Checklist version conflict for UserKinkId {UserKinkId}: expected {ExpectedVersion}, current {ActualVersion}.",
-                    userKinkId,
-                    request.ExpectedVersion.Value,
-                    existing.Version);
-
-                return BuildLocalizedFailResponse<UserKinkChecklistDto>(
-                    ChecklistMessageKeys.ChecklistVersionConflict,
-                    VersionConflictFallbackMessage,
-                    409);
-            }
-
-            existing.SchemaVersion = normalizedSchemaVersion;
-            existing.Language = normalizedLanguage;
-            ApplyProtectedAnswers(existing, request.AnswersJson);
-            existing.ClientUpdatedAtUtc = normalizedClientUpdatedAtUtc;
-            existing.Version += 1;
-            existing.IsActive = true;
-            ApplyCompletionStatus(existing, completion);
-            existing.UpdateTimestamp();
-
-            var activeShareBeforeUpdate = await _shareRepository.GetActiveByChecklistIdAsync(
-                existing.Id,
-                cancellationToken);
-            try
-            {
-                var updated = await _checklistRepository.UpdateAsync(existing, cancellationToken);
-                if (activeShareBeforeUpdate is not null)
-                {
-                    await _sharedChecklistCache.InvalidateAsync(activeShareBeforeUpdate.ShareToken, cancellationToken);
-                }
-
-                _logger.LogInfo(
-                    "Updated online checklist for UserKinkId {UserKinkId} to Version {Version} (SchemaVersion {SchemaVersion}, Status {Status}).",
-                    userKinkId,
-                    updated.Version,
-                    updated.SchemaVersion,
-                    updated.Status);
-
-                return ServiceResponse<UserKinkChecklistDto>.Ok(
-                    await MapWithPlainAnswersAsync(updated, request.AnswersJson, activeShareBeforeUpdate, cancellationToken),
-                    _validationMessages.GetMessage(ChecklistMessageKeys.ChecklistSaved, "Checklist saved online successfully."),
-                    ChecklistMessageKeys.ChecklistSaved);
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                _logger.LogWarning(
-                    "Optimistic concurrency exception while saving checklist for UserKinkId {UserKinkId}.",
-                    userKinkId);
-
-                return BuildLocalizedFailResponse<UserKinkChecklistDto>(
-                    ChecklistMessageKeys.ChecklistVersionConflict,
-                    VersionConflictFallbackMessage,
-                    409);
-            }
+            return existing is null
+                ? await CreateFirstChecklistAsync(userKinkId, payload, cancellationToken)
+                : await UpdateExistingChecklistAsync(userKinkId, existing, request.ExpectedVersion, payload, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -247,15 +208,169 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         }
     }
 
+    /// <summary>
+    /// Dados já validados e normalizados de um upsert, prontos para criar ou atualizar o checklist.
+    /// </summary>
+    /// <param name="SchemaVersion">Versão do schema do checklist.</param>
+    /// <param name="Language">Idioma do checklist.</param>
+    /// <param name="ClientUpdatedAtUtc">Instante da última edição informado pelo cliente (UTC).</param>
+    /// <param name="Document">Documento de respostas já interpretado.</param>
+    /// <param name="StoredAnswersJson">JSON v3 em texto plano que será protegido antes de gravar.</param>
+    /// <param name="Completion">Resultado da avaliação de completude.</param>
+    /// <param name="AnswersFormat">Formato de <c>answersJson</c> a devolver na resposta.</param>
+    private sealed record ChecklistUpsertPayload(
+        string SchemaVersion,
+        string Language,
+        DateTime ClientUpdatedAtUtc,
+        ChecklistAnswersDocument Document,
+        string StoredAnswersJson,
+        ChecklistCompletionResult Completion,
+        ChecklistAnswersFormat AnswersFormat);
+
+    /// <summary>
+    /// O validador já aceitou o corpo; o Parse normaliza v1, v2 e v3 e o banco passa a guardar sempre v3 (CD-40).
+    /// Devolve a rejeição 400 quando o formato legado não é mais aceito.
+    /// </summary>
+    private (ChecklistAnswersDocument? Document, ServiceResponse<UserKinkChecklistDto>? Rejection) ParseAndGuardLegacy(
+        string answersJson,
+        string schemaVersion)
+    {
+        var document = ParseStoredDocument(answersJson, schemaVersion);
+        if (document.SourceFormat == ChecklistAnswersFormat.Legacy && !_formatOptions.AcceptLegacyWrites)
+        {
+            return (
+                null,
+                BuildLocalizedFailResponse<UserKinkChecklistDto>(
+                    ValidationMessageKeys.ChecklistLegacyFormatNotAccepted,
+                    "The legacy checklist answers format is no longer accepted.",
+                    400));
+        }
+
+        return (document, null);
+    }
+
+    /// <summary>
+    /// Cria o primeiro checklist atual do usuário (versão 1) a partir do payload do upsert.
+    /// </summary>
+    private async Task<ServiceResponse<UserKinkChecklistDto>> CreateFirstChecklistAsync(
+        long userKinkId,
+        ChecklistUpsertPayload payload,
+        CancellationToken cancellationToken)
+    {
+        var entity = new UserKinkCheclist
+        {
+            UserKinkId = userKinkId,
+            IsCurrent = true,
+            SchemaVersion = payload.SchemaVersion,
+            Language = payload.Language,
+            ClientUpdatedAtUtc = payload.ClientUpdatedAtUtc,
+            Version = 1,
+            IsActive = true
+        };
+        _payloadProtector.ProtectAnswers(entity, payload.StoredAnswersJson);
+        ApplyCompletionStatus(entity, payload.Completion);
+
+        var created = await _checklistRepository.AddAsync(entity, cancellationToken);
+        _logger.LogInfo(
+            "Created online checklist for UserKinkId {UserKinkId} (Version {Version}, SchemaVersion {SchemaVersion}, Status {Status}).",
+            userKinkId,
+            created.Version,
+            created.SchemaVersion,
+            created.Status);
+
+        return ServiceResponse<UserKinkChecklistDto>.Ok(
+            await MapWithPlainAnswersAsync(created, RenderAnswers(payload.Document, payload.AnswersFormat), null, cancellationToken),
+            _validationMessages.GetMessage(ChecklistMessageKeys.ChecklistSaved, "Checklist saved online successfully."),
+            ChecklistMessageKeys.ChecklistSaved);
+    }
+
+    /// <summary>
+    /// Atualiza o checklist atual com controle de concorrência otimista: devolve 409 quando a versão esperada diverge e invalida o cache do link ativo após gravar.
+    /// </summary>
+    private async Task<ServiceResponse<UserKinkChecklistDto>> UpdateExistingChecklistAsync(
+        long userKinkId,
+        UserKinkCheclist existing,
+        int? expectedVersion,
+        ChecklistUpsertPayload payload,
+        CancellationToken cancellationToken)
+    {
+        if (expectedVersion.HasValue && expectedVersion.Value != existing.Version)
+        {
+            _logger.LogWarning(
+                "Checklist version conflict for UserKinkId {UserKinkId}: expected {ExpectedVersion}, current {ActualVersion}.",
+                userKinkId,
+                expectedVersion.Value,
+                existing.Version);
+
+            return BuildLocalizedFailResponse<UserKinkChecklistDto>(
+                ChecklistMessageKeys.ChecklistVersionConflict,
+                VersionConflictFallbackMessage,
+                409);
+        }
+
+        existing.SchemaVersion = payload.SchemaVersion;
+        existing.Language = payload.Language;
+        _payloadProtector.ProtectAnswers(existing, payload.StoredAnswersJson);
+        existing.ClientUpdatedAtUtc = payload.ClientUpdatedAtUtc;
+        existing.Version += 1;
+        existing.IsActive = true;
+        ApplyCompletionStatus(existing, payload.Completion);
+        existing.UpdateTimestamp();
+
+        var activeShareBeforeUpdate = await _shareRepository.GetActiveByChecklistIdAsync(
+            existing.Id,
+            cancellationToken);
+        try
+        {
+            var updated = await _checklistRepository.UpdateAsync(existing, cancellationToken);
+            if (activeShareBeforeUpdate is not null)
+            {
+                await _sharedChecklistCache.InvalidateAsync(activeShareBeforeUpdate.ShareToken, cancellationToken);
+            }
+
+            _logger.LogInfo(
+                "Updated online checklist for UserKinkId {UserKinkId} to Version {Version} (SchemaVersion {SchemaVersion}, Status {Status}).",
+                userKinkId,
+                updated.Version,
+                updated.SchemaVersion,
+                updated.Status);
+
+            return ServiceResponse<UserKinkChecklistDto>.Ok(
+                await MapWithPlainAnswersAsync(updated, RenderAnswers(payload.Document, payload.AnswersFormat), activeShareBeforeUpdate, cancellationToken),
+                _validationMessages.GetMessage(ChecklistMessageKeys.ChecklistSaved, "Checklist saved online successfully."),
+                ChecklistMessageKeys.ChecklistSaved);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _logger.LogWarning(
+                "Optimistic concurrency exception while saving checklist for UserKinkId {UserKinkId}.",
+                userKinkId);
+
+            return BuildLocalizedFailResponse<UserKinkChecklistDto>(
+                ChecklistMessageKeys.ChecklistVersionConflict,
+                VersionConflictFallbackMessage,
+                409);
+        }
+    }
+
     /// <inheritdoc />
     public async Task<ServiceResponse<UserKinkChecklistDto>> StartNewAsync(
         long userKinkId,
         StartNewUserKinkChecklistRequestDto request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        ChecklistAnswersFormat answersFormat = ChecklistAnswersFormat.Legacy)
     {
         try
         {
             ArgumentNullException.ThrowIfNull(request);
+
+            var validationResult = await _startNewValidator.ValidateAsync(request, cancellationToken);
+            if (!validationResult.IsValid)
+            {
+                return await BuildValidationErrorResponseAsync<UserKinkChecklistDto>(
+                    validationResult.Errors,
+                    cancellationToken);
+            }
 
             var activeCount = await _checklistRepository.CountActiveByUserKinkIdAsync(userKinkId, cancellationToken);
             var planLimit = await _planLimitService.EvaluateStartNewAsync(
@@ -271,22 +386,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     409);
             }
 
-            // RequiresReplace / create adicional: decisão exclusiva do plan limit service.
-            if (planLimit.RequiresReplace)
-            {
-                var revokedShareTokens = await _shareRepository.RevokeAllActiveByUserKinkIdAsync(
-                    userKinkId,
-                    cancellationToken);
-                await InvalidateShareTokensAsync(revokedShareTokens, cancellationToken);
-                var removedShareTokens = await _checklistRepository.DeleteAllByUserKinkIdAsync(
-                    userKinkId,
-                    cancellationToken);
-                await InvalidateShareTokensAsync(removedShareTokens, cancellationToken);
-            }
-            else if (activeCount > 0)
-            {
-                await _checklistRepository.ClearCurrentFlagsAsync(userKinkId, cancellationToken);
-            }
+            await ApplyPlanLimitReplaceOrClearAsync(userKinkId, planLimit.RequiresReplace, activeCount, cancellationToken);
 
             var schemaVersion = string.IsNullOrWhiteSpace(request.SchemaVersion)
                 ? DefaultSchemaVersion
@@ -308,7 +408,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 CompletedAtUtc = null,
                 IsActive = true
             };
-            ApplyProtectedAnswers(entity, EmptyAnswersJson);
+            var initialAnswers = await BuildInitialAnswersAsync(userKinkId, schemaVersion, answersFormat, cancellationToken);
+            _payloadProtector.ProtectAnswers(entity, initialAnswers.StoredJson);
 
             var created = await _checklistRepository.AddAsync(entity, cancellationToken);
             _logger.LogInfo(
@@ -319,7 +420,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 planLimit.MaxChecklists);
 
             return ServiceResponse<UserKinkChecklistDto>.Ok(
-                await MapWithPlainAnswersAsync(created, EmptyAnswersJson, null, cancellationToken),
+                await MapWithPlainAnswersAsync(created, initialAnswers.ResponseJson, null, cancellationToken),
                 _validationMessages.GetMessage(
                     ChecklistMessageKeys.ChecklistStarted,
                     "New checklist session started successfully."),
@@ -337,6 +438,30 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         {
             _logger.LogError(ex, "Error starting new online checklist for UserKinkId {UserKinkId}.", userKinkId);
             return BuildUnexpectedErrorResponse<UserKinkChecklistDto>();
+        }
+    }
+
+    /// <summary>RequiresReplace / create adicional: decisão exclusiva do plan limit service.</summary>
+    private async Task ApplyPlanLimitReplaceOrClearAsync(
+        long userKinkId,
+        bool requiresReplace,
+        int activeCount,
+        CancellationToken cancellationToken)
+    {
+        if (requiresReplace)
+        {
+            var revokedShareTokens = await _shareRepository.RevokeAllActiveByUserKinkIdAsync(
+                userKinkId,
+                cancellationToken);
+            await InvalidateShareTokensAsync(revokedShareTokens, cancellationToken);
+            var removedShareTokens = await _checklistRepository.DeleteAllByUserKinkIdAsync(
+                userKinkId,
+                cancellationToken);
+            await InvalidateShareTokensAsync(removedShareTokens, cancellationToken);
+        }
+        else if (activeCount > 0)
+        {
+            await _checklistRepository.ClearCurrentFlagsAsync(userKinkId, cancellationToken);
         }
     }
 
@@ -452,6 +577,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         }
     }
 
+    /// <summary>
+    /// Valida as opções de geração do link; devolve <c>null</c> quando válidas ou a resposta 422 quando inválidas.
+    /// </summary>
     private async Task<ServiceResponse<ChecklistShareDto>?> ValidateGenerateShareGateAsync(
         GenerateChecklistShareRequestDto request,
         CancellationToken cancellationToken)
@@ -470,11 +598,14 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             422);
     }
 
+    /// <summary>
+    /// Reavalia a completude do checklist e sincroniza <c>Status</c>/<c>CompletedAtUtc</c>. Devolve <c>null</c> quando completo ou a resposta 422 quando o compartilhamento ainda não é permitido.
+    /// </summary>
     private async Task<ServiceResponse<ChecklistShareDto>?> EnsureChecklistReadyForShareAsync(
         UserKinkCheclist existing,
         CancellationToken cancellationToken)
     {
-        var plainAnswers = ReadPlainAnswers(existing);
+        var plainAnswers = _payloadProtector.ReadAnswers(existing);
         var completion = await _completionService.EvaluateAsync(
             existing.SchemaVersion,
             plainAnswers,
@@ -509,6 +640,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return null;
     }
 
+    /// <summary>
+    /// Trata o caso de já existir link ativo no checklist (regenerar, alternar inclusão do perfil ou devolver o atual). Devolve <c>null</c> quando não há link ativo e um novo deve ser criado.
+    /// </summary>
     private async Task<ServiceResponse<ChecklistShareDto>?> TryHandleExistingShareAsync(
         UserKinkCheclist existing,
         GenerateChecklistShareRequestDto request,
@@ -550,6 +684,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return BuildShareEnabledOk(activeOnChecklist, existing.Status, canEditMetadata);
     }
 
+    /// <summary>
+    /// Alterna a inclusão do perfil em um link ativo, regravando o snapshot protegido e invalidando o cache do token.
+    /// </summary>
     private async Task<ServiceResponse<ChecklistShareDto>> UpdateExistingShareIncludeProfileAsync(
         UserKinkChecklistShare activeOnChecklist,
         ChecklistCompletionStatus status,
@@ -586,6 +723,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             toggleKey);
     }
 
+    /// <summary>
+    /// Troca o token de um link ativo por um novo, reaplica snapshot e expiração e invalida o cache do token anterior.
+    /// </summary>
     private async Task<ServiceResponse<ChecklistShareDto>> RegenerateExistingShareAsync(
         UserKinkChecklistShare activeOnChecklist,
         ChecklistCompletionStatus status,
@@ -624,6 +764,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return BuildShareEnabledOk(regenerated, status, canEditMetadata);
     }
 
+    /// <summary>
+    /// Define <c>IncludeProfile</c> no link e grava ou limpa o snapshot protegido do perfil conforme o caso.
+    /// </summary>
     private void ApplyShareProfileSnapshot(
         UserKinkChecklistShare share,
         bool includeProfile,
@@ -640,6 +783,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         }
     }
 
+    /// <summary>
+    /// Cria um link novo respeitando o limite do plano: reaproveita o último link no plano gratuito, revoga os ativos quando o plano exige substituição e recusa com 409 quando o limite foi atingido.
+    /// </summary>
     private async Task<ServiceResponse<ChecklistShareDto>> CreateShareUnderPlanLimitsAsync(
         UserKinkCheclist existing,
         GenerateChecklistShareRequestDto request,
@@ -742,6 +888,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return BuildShareEnabledOk(createdShare, existing.Status, canEditMetadata);
     }
 
+    /// <summary>
+    /// Monta a resposta de sucesso padrão de link de compartilhamento habilitado.
+    /// </summary>
     private ServiceResponse<ChecklistShareDto> BuildShareEnabledOk(
         UserKinkChecklistShare share,
         ChecklistCompletionStatus status,
@@ -753,6 +902,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 "Checklist sharing link generated successfully."),
             ChecklistMessageKeys.ChecklistShareEnabled);
 
+    /// <summary>
+    /// Aplica ao link a expiração pedida; sem preset informado, mantém a expiração atual.
+    /// </summary>
     private static void ApplyExpirationIfAllowed(
         UserKinkChecklistShare share,
         GenerateChecklistShareRequestDto request)
@@ -765,6 +917,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         share.ExpiresAtUtc = ResolveExpiresAtUtc(request.ExpiresPreset.Trim(), request.ExpiresAtUtc);
     }
 
+    /// <summary>
+    /// Resolve a expiração (UTC) do pedido para um link novo; <c>null</c> significa sem expiração.
+    /// </summary>
     private static DateTime? ResolveExpirationIfAllowed(GenerateChecklistShareRequestDto request)
     {
         if (string.IsNullOrWhiteSpace(request.ExpiresPreset))
@@ -905,7 +1060,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     /// <inheritdoc />
     public async Task<ServiceResponse<SharedChecklistPublicDto>> GetSharedByTokenAsync(
         Guid shareToken,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        ChecklistAnswersFormat answersFormat = ChecklistAnswersFormat.Legacy)
     {
         try
         {
@@ -951,7 +1107,16 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     404);
             }
 
-            var plainAnswers = ReadPlainAnswers(existing);
+            // Visão pública (D-21): parse em memória, sem origin/reviewStatus e sem persistir nada (CD-43).
+            var publicAnswers = TryBuildPublicAnswers(existing, shareToken, answersFormat);
+            if (publicAnswers is null)
+            {
+                return BuildLocalizedFailResponse<SharedChecklistPublicDto>(
+                    ChecklistMessageKeys.ChecklistSharedNotFound,
+                    SharedChecklistUnavailableMessage,
+                    404);
+            }
+
             var resolvedSnapshot = activeShare is { IncludeProfile: true }
                 ? ReadProfileSnapshot(activeShare)
                 : null;
@@ -967,7 +1132,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 new SharedChecklistPublicDto(
                     existing.SchemaVersion,
                     existing.Language,
-                    plainAnswers,
+                    publicAnswers,
                     existing.CompletedAtUtc,
                     existing.UpdatedAt,
                     owner,
@@ -992,6 +1157,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         }
     }
 
+    /// <summary>
+    /// Decide se o link inclui o perfil: usa o valor pedido ou, na ausência, o padrão salvo no perfil (falso quando não há perfil ativo).
+    /// </summary>
     private async Task<bool> ResolveEffectiveIncludeProfileAsync(
         long userKinkId,
         bool? requestedIncludeProfile,
@@ -1012,6 +1180,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return metadata.IncludeProfileInShareByDefault;
     }
 
+    /// <summary>
+    /// Monta o snapshot do perfil para o link. Devolve erro 422 quando a inclusão foi pedida mas não há perfil ativo salvo.
+    /// </summary>
     private async Task<(SharedProfileSnapshot? Snapshot, ServiceResponse<ChecklistShareDto>? Error)>
         ResolveProfileSnapshotForShareAsync(
             long userKinkId,
@@ -1066,6 +1237,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return fallback;
     }
 
+    /// <summary>
+    /// Decifra o nome de exibição do perfil; devolve vazio quando ausente ou sem <c>PayloadId</c> do usuário.
+    /// </summary>
     private string ResolveProfileDisplayName(UserKinkProfile profile, long userKinkId)
     {
         if (string.IsNullOrEmpty(profile.DisplayNameProtected))
@@ -1084,6 +1258,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             new PayloadContext(PayloadContext.DisplayNameKind, payloadId, userKinkId)).Trim();
     }
 
+    /// <summary>
+    /// Obtém o login do dono para uso como nome público de último recurso (nunca o e-mail).
+    /// </summary>
     private string ResolveOwnerLoginFallback(UserKink? ownerUser)
     {
         if (ownerUser is null)
@@ -1106,6 +1283,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return string.Empty;
     }
 
+    /// <summary>
+    /// Atualiza <c>Status</c> e <c>CompletedAtUtc</c> da entidade conforme o resultado de completude.
+    /// </summary>
     private static void ApplyCompletionStatus(UserKinkCheclist entity, ChecklistCompletionResult completion)
     {
         if (completion.IsComplete)
@@ -1119,40 +1299,207 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         entity.CompletedAtUtc = null;
     }
 
+    /// <summary>
+    /// Converte a entidade em DTO lendo e decifrando as respostas armazenadas no formato pedido.
+    /// </summary>
     private async Task<UserKinkChecklistDto> MapWithDecryptedAnswersAsync(
         UserKinkCheclist entity,
         UserKinkChecklistShare? activeShare,
+        ChecklistAnswersFormat answersFormat,
         CancellationToken cancellationToken)
     {
         var canEdit = await _sharePlanLimitService.CanEditShareMetadataAsync(
             entity.UserKinkId,
             cancellationToken);
-        return MapToDto(
-            entity,
-            ReadPlainAnswers(entity),
-            activeShare,
-            canEdit);
+        var answersJson = await ResolveAnswersForReadAsync(entity, activeShare, answersFormat, cancellationToken);
+        return MapToDto(entity, answersJson, activeShare, canEdit);
     }
 
-    private void ApplyProtectedAnswers(UserKinkCheclist entity, string plainAnswersJson)
+    /// <summary>
+    /// Leitura do dono (CD-41): converte v1 e v2 em memória e, com <c>PersistOnRead</c>, regrava v3 sem alterar
+    /// <c>Version</c>, <c>UpdatedAt</c> nem <c>ClientUpdatedAtUtc</c>. Documento já v3 ou com valor não mapeado nunca é regravado. JSON ilegível devolve o texto plano atual, sem persistir.
+    /// </summary>
+    private async Task<string> ResolveAnswersForReadAsync(
+        UserKinkCheclist entity,
+        UserKinkChecklistShare? activeShare,
+        ChecklistAnswersFormat answersFormat,
+        CancellationToken cancellationToken)
     {
-        if (entity.PayloadId == Guid.Empty)
+        var plainAnswers = _payloadProtector.ReadAnswers(entity);
+        ChecklistAnswersDocument document;
+        try
         {
-            entity.PayloadId = Guid.NewGuid();
+            document = ParseStoredDocument(plainAnswers, entity.SchemaVersion);
+        }
+        catch (ChecklistAnswersFormatException ex)
+        {
+            // Nunca derruba a leitura nem loga conteúdo: só a categoria do erro e o identificador do usuário.
+            _logger.LogWarning(
+                "Stored checklist answers could not be parsed for UserKinkId {UserKinkId} (Error {FormatError}); returning stored payload unchanged.",
+                entity.UserKinkId,
+                ex.Error);
+            return plainAnswers;
         }
 
-        var context = new PayloadContext(PayloadContext.ChecklistKind, entity.PayloadId, entity.UserKinkId);
-        entity.AnswersJsonProtected = _payloadProtector.ProtectEnvelope(plainAnswersJson, context, out var kekVersion);
-        entity.PayloadFormat = 1;
-        entity.KekVersion = kekVersion;
+        if (_formatOptions.PersistOnRead
+            && document.SourceFormat != ChecklistAnswersFormat.Numeric
+            && !document.HasUnmappedValues)
+        {
+            await TryPersistConvertedAnswersAsync(entity, document, activeShare, cancellationToken);
+        }
+
+        return RenderAnswers(document, answersFormat);
     }
 
-    private string ReadPlainAnswers(UserKinkCheclist entity)
+    /// <summary>
+    /// Regrava as respostas convertidas para v3 sem alterar <c>Version</c>. Em conflito ou falha de gravação reverte a entidade em memória e não interrompe a leitura.
+    /// </summary>
+    private async Task TryPersistConvertedAnswersAsync(
+        UserKinkCheclist entity,
+        ChecklistAnswersDocument document,
+        UserKinkChecklistShare? activeShare,
+        CancellationToken cancellationToken)
     {
-        var context = new PayloadContext(PayloadContext.ChecklistKind, entity.PayloadId, entity.UserKinkId);
-        return _payloadProtector.Unprotect(entity.AnswersJsonProtected, context);
+        var previousProtected = entity.AnswersJsonProtected;
+        var previousPayloadFormat = entity.PayloadFormat;
+        var previousKekVersion = entity.KekVersion;
+        try
+        {
+            // CAS pelo concurrency token Version, que não é incrementado: um upsert concorrente faz este save falhar.
+            _payloadProtector.ProtectAnswers(entity, document.ToJson());
+            await _checklistRepository.UpdateConvertedAnswersAsync(entity, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            entity.AnswersJsonProtected = previousProtected;
+            entity.PayloadFormat = previousPayloadFormat;
+            entity.KekVersion = previousKekVersion;
+            _logger.LogWarning(
+                "Checklist format conversion on read skipped by a concurrent write for UserKinkId {UserKinkId}.",
+                entity.UserKinkId);
+            return;
+        }
+        catch (DbUpdateException ex)
+        {
+            // A leitura nunca falha por causa da conversão: reverte e loga só o tipo da exceção (sem conteúdo).
+            entity.AnswersJsonProtected = previousProtected;
+            entity.PayloadFormat = previousPayloadFormat;
+            entity.KekVersion = previousKekVersion;
+            _logger.LogWarning(
+                "Checklist format conversion on read failed to persist for UserKinkId {UserKinkId} ({ExceptionType}).",
+                entity.UserKinkId,
+                ex.GetType().Name);
+            return;
+        }
+
+        if (activeShare is not null)
+        {
+            await _sharedChecklistCache.InvalidateAsync(activeShare.ShareToken, cancellationToken);
+        }
+
+        LogDiscardedCounters(entity.UserKinkId, document);
     }
 
+    /// <summary>
+    /// Gera a visão pública das respostas para o link compartilhado; devolve <c>null</c> quando o conteúdo armazenado é ilegível.
+    /// </summary>
+    private string? TryBuildPublicAnswers(UserKinkCheclist entity, Guid shareToken, ChecklistAnswersFormat answersFormat)
+    {
+        try
+        {
+            var document = ParseStoredDocument(_payloadProtector.ReadAnswers(entity), entity.SchemaVersion);
+            return document.ToPublicView(answersFormat);
+        }
+        catch (ChecklistAnswersFormatException ex)
+        {
+            // Sem fallback para o texto bruto: ele poderia expor origin/reviewStatus no link público.
+            _logger.LogWarning(
+                "Shared checklist answers could not be parsed for TokenPrefix {TokenPrefix} (Error {FormatError}).",
+                shareToken.ToString("N")[..8],
+                ex.Error);
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Serializa o documento no formato pedido: v3 (numérico), v2 (strings) ou visão legada (v1).
+    /// </summary>
+    private static string RenderAnswers(ChecklistAnswersDocument document, ChecklistAnswersFormat format) =>
+        document.ToView(format);
+
+    /// <summary>
+    /// Devolve o JSON de respostas vazio no formato pedido.
+    /// </summary>
+    private static string RenderEmptyAnswers(ChecklistAnswersFormat format) =>
+        format switch
+        {
+            ChecklistAnswersFormat.Numeric => EmptyAnswersJson,
+            ChecklistAnswersFormat.Current => EmptyStringsAnswersJson,
+            _ => EmptyLegacyAnswersJson
+        };
+
+    /// <summary>
+    /// Respostas iniciais do checklist novo. Só os formatos chaveados (v2 e v3) recebem o pré-preenchimento do perfil (D-08/D-14);
+    /// cliente legado mantém answers vazio. O armazenamento é sempre v3.
+    /// </summary>
+    private async Task<(string StoredJson, string ResponseJson)> BuildInitialAnswersAsync(
+        long userKinkId,
+        string schemaVersion,
+        ChecklistAnswersFormat answersFormat,
+        CancellationToken cancellationToken)
+    {
+        if (!answersFormat.IsKeyed())
+        {
+            return (EmptyAnswersJson, RenderEmptyAnswers(answersFormat));
+        }
+
+        var prefill = await _prefillService.BuildAsync(userKinkId, schemaVersion, cancellationToken);
+        if (prefill.Entries.Count == 0)
+        {
+            return (EmptyAnswersJson, RenderEmptyAnswers(answersFormat));
+        }
+
+        try
+        {
+            var document = ChecklistAnswersDocument.FromEntries(schemaVersion, _schemaCatalog, prefill.Entries);
+            return (document.ToJson(), document.ToView(answersFormat));
+        }
+        catch (ChecklistAnswersFormatException ex)
+        {
+            _logger.LogWarning(
+                "Profile prefill dropped for UserKinkId {UserKinkId} (Error {FormatError}).",
+                userKinkId,
+                ex.Error);
+            return (EmptyAnswersJson, RenderEmptyAnswers(answersFormat));
+        }
+    }
+
+    /// <summary>
+    /// Registra, sem conteúdo, quantas chaves e opções desconhecidas foram descartadas na conversão do formato legado.
+    /// </summary>
+    private void LogDiscardedCounters(long userKinkId, ChecklistAnswersDocument document)
+    {
+        if (document.DiscardedUnknownKeys == 0 && document.DiscardedUnknownOptions == 0)
+        {
+            return;
+        }
+
+        _logger.LogInfo(
+            "Legacy checklist answers discarded unknown entries for UserKinkId {UserKinkId} (Keys {DiscardedKeys}, Options {DiscardedOptions}).",
+            userKinkId,
+            document.DiscardedUnknownKeys,
+            document.DiscardedUnknownOptions);
+    }
+
+    /// <summary>
+    /// Interpreta o JSON armazenado (v1 ou v2) normalizando-o para o documento atual.
+    /// </summary>
+    private ChecklistAnswersDocument ParseStoredDocument(string answersJson, string schemaVersion) =>
+        ChecklistAnswersDocument.Parse(answersJson, schemaVersion, _schemaCatalog, _answerKeyResolver);
+
+    /// <summary>
+    /// Converte a entidade em DTO usando respostas em texto plano já disponíveis (sem nova leitura do banco).
+    /// </summary>
     private async Task<UserKinkChecklistDto> MapWithPlainAnswersAsync(
         UserKinkCheclist entity,
         string plainAnswersJson,
@@ -1165,6 +1512,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return MapToDto(entity, plainAnswersJson, activeShare, canEdit);
     }
 
+    /// <summary>
+    /// Monta o <see cref="UserKinkChecklistDto"/> com os dados do checklist e o estado do link ativo.
+    /// </summary>
     private static UserKinkChecklistDto MapToDto(
         UserKinkCheclist entity,
         string answersJson,
@@ -1200,6 +1550,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             utcNow);
     }
 
+    /// <summary>
+    /// Classifica o link como <c>none</c>, <c>revoked</c>, <c>expired</c>, <c>expiring</c> (menos de 24 h) ou <c>active</c>.
+    /// </summary>
     private static string ResolveShareStatus(UserKinkChecklistShare? share, DateTime utcNow)
     {
         if (share is null)
@@ -1228,6 +1581,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return "active";
     }
 
+    /// <summary>
+    /// Protege e grava no link o snapshot do perfil; sem snapshot, não altera nada.
+    /// </summary>
     private void ApplyProtectedProfileSnapshot(UserKinkChecklistShare share, SharedProfileSnapshot? snapshot)
     {
         if (snapshot is null)
@@ -1249,6 +1605,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         share.ProfileSnapshotKekVersion = kekVersion;
     }
 
+    /// <summary>
+    /// Remove do link o snapshot protegido do perfil e seus metadados de formato e chave.
+    /// </summary>
     private static void ClearProtectedProfileSnapshot(UserKinkChecklistShare share)
     {
         share.ProfileSnapshotProtected = null;
@@ -1256,6 +1615,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         share.ProfileSnapshotKekVersion = null;
     }
 
+    /// <summary>
+    /// Decifra o snapshot do perfil gravado no link; <c>null</c> quando não há snapshot.
+    /// </summary>
     private SharedProfileSnapshot? ReadProfileSnapshot(UserKinkChecklistShare share)
     {
         if (share.ProfileSnapshotFormat == 1 && !string.IsNullOrEmpty(share.ProfileSnapshotProtected))
@@ -1269,6 +1631,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return null;
     }
 
+    /// <summary>
+    /// Monta o <see cref="ChecklistShareDto"/> de um link ativo.
+    /// </summary>
     private static ChecklistShareDto MapShareDto(
         UserKinkChecklistShare share,
         ChecklistCompletionStatus status,
@@ -1283,6 +1648,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             canEditMetadata,
             share.IncludeProfile);
 
+    /// <summary>
+    /// Converte o preset de expiração em data UTC; <c>null</c> para sem expiração ou preset personalizado sem data.
+    /// </summary>
     private static DateTime? ResolveExpiresAtUtc(string preset, DateTime? customExpiresAtUtc)
     {
         var now = DateTime.UtcNow;
@@ -1325,6 +1693,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return null;
     }
 
+    /// <summary>
+    /// Invalida no cache público cada token informado, ignorando tokens vazios.
+    /// </summary>
     private async Task InvalidateShareTokensAsync(
         IReadOnlyList<Guid> shareTokens,
         CancellationToken cancellationToken)
@@ -1338,6 +1709,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         }
     }
 
+    /// <summary>
+    /// Converte a data para UTC (data sem <c>Kind</c> é tratada como UTC).
+    /// </summary>
     private static DateTime NormalizeUtc(DateTime value) =>
         value.Kind switch
         {
@@ -1346,6 +1720,10 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
         };
 
+    /// <summary>
+    /// Mapeia falhas do FluentValidation para uma resposta de erro localizada com o status informado (400 por padrão).
+    /// </summary>
+    /// <typeparam name="T">Tipo do payload da resposta.</typeparam>
     private async Task<ServiceResponse<T>> BuildValidationErrorResponseAsync<T>(
         IEnumerable<FluentValidation.Results.ValidationFailure> failures,
         CancellationToken cancellationToken,
@@ -1366,6 +1744,10 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return response;
     }
 
+    /// <summary>
+    /// Monta uma resposta de falha com a mensagem localizada pela chave informada.
+    /// </summary>
+    /// <typeparam name="T">Tipo do payload da resposta.</typeparam>
     private ServiceResponse<T> BuildLocalizedFailResponse<T>(
         string messageKey,
         string fallbackMessage,
@@ -1384,6 +1766,10 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         return response;
     }
 
+    /// <summary>
+    /// Monta a resposta 500 genérica para falhas inesperadas, sem expor detalhes internos.
+    /// </summary>
+    /// <typeparam name="T">Tipo do payload da resposta.</typeparam>
     private ServiceResponse<T> BuildUnexpectedErrorResponse<T>() =>
         BuildLocalizedFailResponse<T>(
             ValidationMessageKeys.Failed,

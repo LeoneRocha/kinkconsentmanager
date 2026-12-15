@@ -7,26 +7,46 @@ import {
   ScaleOption,
 } from '../../../../core/models';
 import { QuickFillWizardModalComponent } from './quick-fill-wizard-modal.component';
+import { FakeIntersectionObserver } from '../../../../core/testing/fake-intersection-observer';
+import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistReviewStatus,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
-  { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
   {
-    id: 'soft_limit',
+    id: ChecklistScaleLevel.HardLimit,
+    order: 1,
+    color: '#D32F2F',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-ban',
+  },
+  {
+    id: ChecklistScaleLevel.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: 'curious',
+    id: ChecklistScaleLevel.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
-  { id: 'enjoy', order: 4, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-thumbs-up' },
   {
-    id: 'favorite',
+    id: ChecklistScaleLevel.Enjoy,
+    order: 4,
+    color: '#388E3C',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-thumbs-up',
+  },
+  {
+    id: ChecklistScaleLevel.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
@@ -35,41 +55,41 @@ const MOCK_SCALES: readonly ScaleOption[] = [
 ];
 
 const MOCK_GROUPS: readonly GroupDefinition[] = [
-  {
+  buildGroup({
     id: 'grp_safety',
     order: 1,
     defaultDualRole: false,
-    rolePairId: 'general',
+    rolePairId: ChecklistRolePair.General,
     items: [
       {
         id: 'item_safeword',
-        type: 'single_choice',
+        type: ChecklistQuestionType.SingleChoice,
         options: ['opt_a', 'opt_b'],
         allowOtherOption: true,
         maxLength: 120,
       },
       {
         id: 'item_aftercare',
-        type: 'multiple_choice',
+        type: ChecklistQuestionType.MultipleChoice,
         options: ['opt_c', 'opt_d'],
         allowOtherOption: true,
         maxLength: 120,
       },
       {
         id: 'item_allergies',
-        type: 'restricted_text',
+        type: ChecklistQuestionType.RestrictedText,
         maxLength: 150,
       },
-      { id: 'item_checkin', type: 'scale_matrix', dualRole: false },
+      { id: 'item_checkin', type: ChecklistQuestionType.ScaleMatrix, dualRole: false },
     ],
-  },
-  {
+  }),
+  buildGroup({
     id: 'grp_bondage',
     order: 2,
     defaultDualRole: true,
-    rolePairId: 'giving_receiving',
-    items: [{ id: 'item_rope', type: 'scale_matrix', dualRole: true }],
-  },
+    rolePairId: ChecklistRolePair.GivingReceiving,
+    items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
+  }),
 ];
 
 const MOCK_TEXTS: ResolvedPreviewTexts = {
@@ -251,7 +271,10 @@ describe('QuickFillWizardModalComponent', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' }));
     await fixture.whenStable();
 
-    expect(emitted[0]).toEqual({ itemId: 'item_checkin', patch: { primaryScale: 'enjoy' } });
+    expect(emitted[0]).toEqual({
+      itemId: 'item_checkin',
+      patch: { primaryScale: ChecklistScaleLevel.Enjoy },
+    });
     expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 6');
     expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe(
       'Rope Bondage',
@@ -262,11 +285,51 @@ describe('QuickFillWizardModalComponent', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '5', code: 'Numpad5' }));
     await fixture.whenStable();
 
-    expect(emitted[1]).toEqual({ itemId: 'item_rope', patch: { primaryScale: 'favorite' } });
+    expect(emitted[1]).toEqual({
+      itemId: 'item_rope',
+      patch: { primaryScale: ChecklistScaleLevel.Favorite },
+    });
     expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
     expect(hostEl.querySelector('.quick-fill__current-role')?.textContent?.trim()).toBe(
       'Receiving',
     );
+  });
+
+  // Cenário: item de escala respondido só com NotApplicable (valor 0), com a escala 0 disponível no catálogo.
+  // Objetivo: o 0 é resposta válida: o passo conta como respondido, mostra o rótulo escolhido e marca o botão da escala.
+  it('should treat NotApplicable (0) as an answered scale step and show its label', async () => {
+    await setBaseInputs({
+      answers: { item_checkin: { primaryScale: ChecklistScaleLevel.NotApplicable } },
+    });
+    fixture.componentRef.setInput('scales', [
+      {
+        id: ChecklistScaleLevel.NotApplicable,
+        order: 0,
+        color: '#546E7A',
+        contrastColor: '#FFFFFF',
+        icon: 'pi pi-minus',
+      },
+      ...MOCK_SCALES,
+    ]);
+    fixture.componentRef.setInput('texts', {
+      ...MOCK_TEXTS,
+      scales: { ...MOCK_TEXTS.scales, not_applicable: 'Not applicable' },
+    });
+    await fixture.whenStable();
+
+    for (let i = 0; i < 3; i++) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+    }
+    await fixture.whenStable();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('4 / 6');
+    expect(hostEl.querySelector('.quick-fill__current-selected')?.textContent?.trim()).toBe(
+      'Not applicable',
+    );
+    expect(
+      hostEl.querySelectorAll('.quick-fill__scale-btn--selected[aria-pressed="true"]'),
+    ).toHaveLength(1);
   });
 
   // Cenário: Limpeza da resposta atual com tecla 0 sem avançar o índice.
@@ -274,7 +337,10 @@ describe('QuickFillWizardModalComponent', () => {
   it('should clear current step answer on key 0 without advancing', async () => {
     await setBaseInputs({
       answers: {
-        item_rope: { primaryScale: 'enjoy', secondaryScale: 'soft_limit' },
+        item_rope: {
+          primaryScale: ChecklistScaleLevel.Enjoy,
+          secondaryScale: ChecklistScaleLevel.SoftLimit,
+        },
       },
     });
 
@@ -378,8 +444,8 @@ describe('QuickFillWizardModalComponent', () => {
         item_safeword: { selectedOption: 'opt_a' },
         item_aftercare: { selectedOptions: ['opt_c'] },
         item_allergies: { customText: 'None' },
-        item_checkin: { primaryScale: 'enjoy' },
-        item_rope: { primaryScale: 'curious' },
+        item_checkin: { primaryScale: ChecklistScaleLevel.Enjoy },
+        item_rope: { primaryScale: ChecklistScaleLevel.Curious },
       },
     });
 
@@ -403,8 +469,11 @@ describe('QuickFillWizardModalComponent', () => {
       item_safeword: { selectedOption: 'opt_a' },
       item_aftercare: { selectedOptions: ['opt_c'] },
       item_allergies: { customText: 'None' },
-      item_checkin: { primaryScale: 'enjoy' },
-      item_rope: { primaryScale: 'curious', secondaryScale: 'favorite' },
+      item_checkin: { primaryScale: ChecklistScaleLevel.Enjoy },
+      item_rope: {
+        primaryScale: ChecklistScaleLevel.Curious,
+        secondaryScale: ChecklistScaleLevel.Favorite,
+      },
     };
 
     await setBaseInputs({ visible: false, answers: completeAnswers });
@@ -463,5 +532,96 @@ describe('QuickFillWizardModalComponent', () => {
     await setBaseInputs({ visible: true, answers: {} });
     expect(hostEl.querySelector('.quick-fill--completed')).toBeNull();
     expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('1 / 6');
+  });
+
+  // Cenário: Catálogo já ordenado entregue ao Preenchimento Rápido com o metadado 'order' contradizendo a sequência recebida.
+  // Objetivo: Garantir que a fila de passos comece pelo primeiro item do primeiro grupo recebido.
+  it('should build the step queue following the received schema order', async () => {
+    await setBaseInputs({ groups: [...MOCK_GROUPS].reverse() });
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe(
+      'Rope Bondage',
+    );
+  });
+
+  describe('review by visibility', () => {
+    let restoreObserver: (() => void) | null = null;
+    const PREFILLED: ItemResponseValue = {
+      selectedOption: 'opt_a',
+      reviewStatus: ChecklistReviewStatus.Prefilled,
+    };
+
+    beforeEach(() => {
+      restoreObserver = FakeIntersectionObserver.install();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      restoreObserver?.();
+      jest.restoreAllMocks();
+    });
+
+    // Cenário: o passo atual do preenchimento rápido é uma pergunta pré-preenchida.
+    // Objetivo: só o passo atual é observado; ao ficar visível, emite a revisão e mostra a marca antes disso.
+    it('should review only the current prefilled step when it becomes visible', async () => {
+      const emitted: (readonly string[])[] = [];
+      component.itemsReviewed.subscribe((ids) => emitted.push(ids));
+      fixture.componentRef.setInput('labels', {
+        title: 't',
+        prev: 'p',
+        next: 'n',
+        clearKey: 'c',
+        shortcutHint: 'h',
+        empty: 'e',
+        close: 'x',
+        prefilledBadge: 'Prefilled',
+        prefilledBadgeAria: 'Prefilled from profile',
+      });
+      await setBaseInputs({
+        answers: {
+          item_safeword: PREFILLED,
+          item_aftercare: {
+            selectedOptions: ['opt_c'],
+            reviewStatus: ChecklistReviewStatus.Prefilled,
+          },
+        },
+      });
+      const hostEl = fixture.nativeElement as HTMLElement;
+      expect(hostEl.querySelector('.quick-fill__prefilled-badge')).not.toBeNull();
+      expect(FakeIntersectionObserver.activeCount).toBe(1);
+
+      jest.useFakeTimers();
+      FakeIntersectionObserver.showAll();
+      jest.advanceTimersByTime(500);
+
+      expect(emitted).toEqual([['item_safeword']]);
+    });
+
+    // Cenário: passo atual pré-preenchido, mas o usuário pula antes do debounce.
+    // Objetivo: "Pular" não marca a pergunta como revisada.
+    it('should not review a step that is skipped before it is seen', async () => {
+      const emitted: (readonly string[])[] = [];
+      component.itemsReviewed.subscribe((ids) => emitted.push(ids));
+      await setBaseInputs({ answers: { item_safeword: PREFILLED } });
+      jest.useFakeTimers();
+      FakeIntersectionObserver.showAll();
+
+      jest.advanceTimersByTime(100);
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('.quick-fill__next-btn')
+        ?.click();
+      jest.advanceTimersByTime(500);
+
+      expect(emitted).toEqual([]);
+    });
+
+    // Cenário: janela do preenchimento rápido fechada.
+    // Objetivo: nada é observado nem marcado.
+    it('should not observe while the dialog is hidden', async () => {
+      await setBaseInputs({ visible: false, answers: { item_safeword: PREFILLED } });
+
+      expect(FakeIntersectionObserver.activeCount).toBe(0);
+    });
   });
 });

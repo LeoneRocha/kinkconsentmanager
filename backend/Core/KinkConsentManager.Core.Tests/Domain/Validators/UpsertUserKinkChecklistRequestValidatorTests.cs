@@ -1,10 +1,15 @@
 using System.Globalization;
+using System.Text.Json.Nodes;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Validators.Checklists;
 using KinkConsentManager.Core.Domain.Validators.Extensions;
 using KinkConsentManager.Core.Infrastructure.Data;
+using KinkConsentManager.Core.Infrastructure.Schemas;
+using KinkConsentManager.Core.Service.Services;
+using KinkConsentManager.Core.Tests.Infrastructure;
 using KinkConsentManager.Core.Service.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
@@ -16,6 +21,7 @@ namespace KinkConsentManager.Core.Tests.Domain.Validators;
 public sealed class UpsertUserKinkChecklistRequestValidatorTests
 {
     private ServiceProvider _serviceProvider = null!;
+    private ChecklistSchemaCatalog _catalog = null!;
     private UpsertUserKinkChecklistRequestValidator _validator = null!;
 
     [SetUp]
@@ -37,9 +43,10 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
             "KinkConsentManager.Core.Infrastructure.Localization.Resources");
         services.AddScoped<IValidationMessageService, ValidationMessageService>();
 
+        _catalog = ChecklistCatalogTestFactory.Create();
         _serviceProvider = services.BuildServiceProvider();
         var messages = _serviceProvider.GetRequiredService<IValidationMessageService>();
-        _validator = new UpsertUserKinkChecklistRequestValidator(messages);
+        _validator = new UpsertUserKinkChecklistRequestValidator(messages, _catalog, new ChecklistAnswerKeyResolver(_catalog));
     }
 
     [TearDown]
@@ -53,7 +60,7 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     [TestCase("es-ES")]
     public async Task ValidateAsync_WhenPayloadIsValid_ShouldSucceed(string supportedLanguage)
     {
-        // Cenário: Payload válido com SemVer, idioma suportado, objeto JSON e ExpectedVersion positivo.
+        // Cenário: Payload válido com versão de schema, idioma suportado, objeto JSON e ExpectedVersion positivo.
         // Objetivo: Garantir aprovação sem falhas de validação.
         var request = new UpsertUserKinkChecklistRequestDto(
             "1.0.0",
@@ -67,12 +74,55 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
-    [TestCase("v1")]
+    [TestCase("2.0")]
     [TestCase("1.0")]
-    [TestCase("abc")]
-    public async Task ValidateAsync_WhenSchemaVersionIsNotSemVer_ShouldFailWithInvalidFormat(string invalidVersion)
+    [TestCase("1.0.0")]
+    [TestCase("1.1.0")]
+    public async Task ValidateAsync_WhenSchemaVersionHasTwoOrThreeParts_ShouldSucceed(string validVersion)
     {
-        // Cenário: SchemaVersion fora do padrão SemVer (ex.: "1.0" ou "v1").
+        // Cenário: SchemaVersion no formato atual de dois números ("2.0") ou no legado de três ("1.0.0", "1.1.0").
+        // Objetivo: Aceitar as duas formas sem falha de validação.
+        var request = new UpsertUserKinkChecklistRequestDto(
+            validVersion,
+            "pt-BR",
+            "{}",
+            DateTime.UtcNow);
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [TestCase("9.9.9")]
+    [TestCase("4.0")]
+    [TestCase("1.2.0")]
+    public async Task ValidateAsync_WhenSchemaVersionHasValidFormatButIsNotSupported_ShouldFailWithUnsupportedSchema(string unsupportedVersion)
+    {
+        // Cenário: SchemaVersion com formato válido, mas fora do catálogo (corrente 2.0 e substituídas 1.0.0/1.1.0).
+        // Objetivo: Rejeitar com ValidationMessageKeys.ChecklistUnsupportedSchema e o código de erro dedicado.
+        var request = new UpsertUserKinkChecklistRequestDto(
+            unsupportedVersion,
+            "pt-BR",
+            "{}",
+            DateTime.UtcNow);
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().ContainSingle();
+        result.Errors[0].PropertyName.Should().Be(nameof(UpsertUserKinkChecklistRequestDto.SchemaVersion));
+        result.Errors[0].ErrorCode.Should().Be("KinkConsentManager.Domain.UpsertUserKinkChecklistValidator.SchemaVersionUnsupported");
+        (result.Errors[0].CustomState as FunctionalMessageKeyState)?.MessageKey.Should().Be(ValidationMessageKeys.ChecklistUnsupportedSchema);
+    }
+
+    [TestCase("v1")]
+    [TestCase("1")]
+    [TestCase("1.0.0.0")]
+    [TestCase("abc")]
+    [TestCase("")]
+    public async Task ValidateAsync_WhenSchemaVersionHasUnsupportedFormat_ShouldFailWithInvalidFormat(string invalidVersion)
+    {
+        // Cenário: SchemaVersion fora do formato major.minor[.patch] (ex.: "v1", "1" ou "1.0.0.0").
         // Objetivo: Rejeitar com ValidationMessageKeys.InvalidFormat.
         var request = new UpsertUserKinkChecklistRequestDto(
             invalidVersion,
@@ -181,5 +231,318 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == nameof(UpsertUserKinkChecklistRequestDto.ExpectedVersion));
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenV1HasUnknownKey_ShouldSucceed()
+    {
+        // Cenário: Corpo v1 (mapa plano) com uma chave inexistente no catálogo.
+        // Objetivo: Garantir a política tolerante de v1: aceita e descarta a chave, sem falha de validação.
+        var request = CreateRequest("{\"item_does_not_exist\":{\"primaryScale\":\"enjoy\"}}");
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenV2IsValid_ShouldSucceed()
+    {
+        // Cenário: Corpo v2 com perguntas conhecidas, origin base e reviewStatus válido em pergunta elegível.
+        // Objetivo: Garantir aprovação sem falhas.
+        var scale = Item(i => i.Type == ChecklistQuestionType.ScaleMatrix);
+        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.SingleChoice);
+        var request = CreateV2Request(new JsonObject
+        {
+            [scale.QuestionUid] = new JsonObject { ["primaryScale"] = "enjoy", ["origin"] = "base" },
+            [eligible.QuestionUid] = new JsonObject
+            {
+                ["selectedOptionUid"] = eligible.Options[0].OptionUid,
+                ["reviewStatus"] = "prefilled"
+            }
+        });
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenFormatVersionIsUnknown_ShouldFailWithUnsupportedFormatVersion()
+    {
+        // Cenário: formatVersion = 4.
+        // Objetivo: Rejeitar com Validation.Checklist.UnsupportedFormatVersion.
+        var request = CreateRequest("{\"formatVersion\":4,\"answers\":{}}");
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistUnsupportedFormatVersion);
+    }
+
+    [TestCase("item_does_not_exist")]
+    [TestCase("option_11111111-1111-4111-8111-111111111111")]
+    [TestCase("question_not-a-guid")]
+    [TestCase("question_11111111-1111-4111-8111-111111111111")]
+    public async Task ValidateAsync_WhenV2HasUnknownOrMalformedQuestionKey_ShouldFailWithUnknownQuestion(string key)
+    {
+        // Cenário: Corpo v2 com chave desconhecida, UID com prefixo errado, GUID inválido ou GUID inexistente.
+        // Objetivo: Rejeitar com Validation.Checklist.UnknownQuestion.
+        var request = CreateV2Request(new JsonObject { [key] = new JsonObject { ["primaryScale"] = "enjoy" } });
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistUnknownQuestion);
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenV2OptionDoesNotBelongToQuestion_ShouldFailWithInvalidOption()
+    {
+        // Cenário: Corpo v2 com opção inexistente na pergunta.
+        // Objetivo: Rejeitar com Validation.Checklist.InvalidOption.
+        var single = Item(i => i.Type == ChecklistQuestionType.SingleChoice);
+        var request = CreateV2Request(new JsonObject
+        {
+            [single.QuestionUid] = new JsonObject { ["selectedOption"] = "opt_does_not_exist" }
+        });
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidOption);
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenOriginIsNotBase_ShouldFailWithUnsupportedOrigin()
+    {
+        // Cenário: Resposta v2 com origin = custom (reservado para o futuro).
+        // Objetivo: Rejeitar com Validation.Checklist.UnsupportedOrigin.
+        var scale = Item(i => i.Type == ChecklistQuestionType.ScaleMatrix);
+        var request = CreateV2Request(new JsonObject
+        {
+            [scale.QuestionUid] = new JsonObject { ["primaryScale"] = "enjoy", ["origin"] = "custom" }
+        });
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistUnsupportedOrigin);
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenReviewStatusIsOutsideAllowedSet_ShouldFailWithInvalidReviewStatus()
+    {
+        // Cenário: reviewStatus = approved em pergunta elegível ao perfil.
+        // Objetivo: Rejeitar com Validation.Checklist.InvalidReviewStatus.
+        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.SingleChoice);
+        var request = CreateV2Request(new JsonObject
+        {
+            [eligible.QuestionUid] = new JsonObject
+            {
+                ["selectedOptionUid"] = eligible.Options[0].OptionUid,
+                ["reviewStatus"] = "approved"
+            }
+        });
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidReviewStatus);
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenReviewStatusIsOnNonEligibleQuestion_ShouldFailWithInvalidReviewStatus()
+    {
+        // Cenário: reviewStatus válido (reviewed) em pergunta que não é ProfileEligible.
+        // Objetivo: Rejeitar com Validation.Checklist.InvalidReviewStatus.
+        var scale = Item(i => i.Type == ChecklistQuestionType.ScaleMatrix && !i.ProfileEligible);
+        var request = CreateV2Request(new JsonObject
+        {
+            [scale.QuestionUid] = new JsonObject { ["primaryScale"] = "enjoy", ["reviewStatus"] = "reviewed" }
+        });
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidReviewStatus);
+    }
+
+    [TestCase(2, 99)]
+    [TestCase(3, 99)]
+    [TestCase(3, -1)]
+    [TestCase(2, "bogus")]
+    public async Task ValidateAsync_WhenScaleIsUnmapped_ShouldFailWithInvalidOption(int formatVersion, object scale)
+    {
+        // Cenário: Corpo v2 ou v3 com escala primária fora do mapa de enumeradores (número ou texto desconhecido).
+        // Objetivo: Rejeitar com a chave existente Validation.Checklist.InvalidOption, sem eco do valor.
+        var item = Item(i => i.Type == ChecklistQuestionType.ScaleMatrix);
+        var entry = new JsonObject();
+        entry["primaryScale"] = scale is int number ? JsonValue.Create(number) : JsonValue.Create((string)scale);
+        var request = CreateVersionedRequest(formatVersion, new JsonObject { [item.QuestionUid] = entry });
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidOption);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public async Task ValidateAsync_WhenV3ReviewStatusIsPrefilledOrReviewed_ShouldSucceed(int reviewStatus)
+    {
+        // Cenário: Corpo v3 numérico com reviewStatus 0 (Prefilled) ou 1 (Reviewed) em pergunta elegível.
+        // Objetivo: Garantir que o valor 0 não seja tratado como ausente e que ambos sejam aceitos.
+        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.SingleChoice);
+        var request = CreateVersionedRequest(3, new JsonObject
+        {
+            [eligible.QuestionUid] = new JsonObject
+            {
+                ["selectedOptionUid"] = eligible.Options[0].OptionUid,
+                ["origin"] = 0,
+                ["reviewStatus"] = reviewStatus
+            }
+        });
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenV3ReviewStatusIsOutsideTheMap_ShouldFailWithInvalidReviewStatus()
+    {
+        // Cenário: Corpo v3 com reviewStatus 5 (fora do mapa) em pergunta elegível.
+        // Objetivo: Rejeitar com Validation.Checklist.InvalidReviewStatus.
+        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.SingleChoice);
+        var request = CreateVersionedRequest(3, new JsonObject
+        {
+            [eligible.QuestionUid] = new JsonObject
+            {
+                ["selectedOptionUid"] = eligible.Options[0].OptionUid,
+                ["reviewStatus"] = 5
+            }
+        });
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidReviewStatus);
+    }
+
+    [TestCase("__other__")]
+    [TestCase("other")]
+    public async Task ValidateAsync_WhenOtherIsUsedInQuestionWithoutAllowOtherOption_ShouldFailWithOtherNotAllowed(string otherValue)
+    {
+        // Cenário: "outro" (sentinela ou legado) em pergunta sem AllowOtherOption.
+        // Objetivo: Rejeitar com Validation.Checklist.OtherNotAllowed.
+        var scale = Item(i => i.Type == ChecklistQuestionType.ScaleMatrix && !i.AllowOtherOption);
+        var request = CreateV2Request(new JsonObject
+        {
+            [scale.QuestionUid] = new JsonObject { ["selectedOption"] = otherValue }
+        });
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistOtherNotAllowed);
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenOtherIsUsedInQuestionThatAllowsIt_ShouldSucceed()
+    {
+        // Cenário: "outro" em pergunta com AllowOtherOption.
+        // Objetivo: Garantir aprovação.
+        var multi = Item(i => i.Type == ChecklistQuestionType.MultipleChoice && i.AllowOtherOption);
+        var request = CreateV2Request(new JsonObject
+        {
+            [multi.QuestionUid] = new JsonObject
+            {
+                ["selectedOptionUids"] = new JsonArray("__other__"),
+                ["selectedOptions"] = new JsonArray("__other__"),
+                ["otherText"] = "texto"
+            }
+        });
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenOptionListsHaveDifferentSizes_ShouldFailWithInconsistentOptionLists()
+    {
+        // Cenário: selectedOptionUids com 1 item e selectedOptions com 2 itens.
+        // Objetivo: Rejeitar com Validation.Checklist.InconsistentOptionLists.
+        var multi = Item(i => i.Type == ChecklistQuestionType.MultipleChoice);
+        var request = CreateV2Request(new JsonObject
+        {
+            [multi.QuestionUid] = new JsonObject
+            {
+                ["selectedOptionUids"] = new JsonArray(multi.Options[0].OptionUid),
+                ["selectedOptions"] = new JsonArray(multi.Options[0].LegacyId, multi.Options[1].LegacyId)
+            }
+        });
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInconsistentOptionLists);
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenAnswersAreRejected_ShouldNotEchoAnswerContentInMessage()
+    {
+        // Cenário: Corpo v2 rejeitado cuja chave e texto carregam um marcador sensível.
+        // Objetivo: Garantir que nenhuma mensagem de erro contenha o conteúdo enviado.
+        const string marker = "SENSITIVE_MARKER_123";
+        var request = CreateV2Request(new JsonObject
+        {
+            [marker] = new JsonObject { ["customText"] = marker }
+        });
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().NotContain(e => e.ErrorMessage.Contains(marker, StringComparison.Ordinal));
+    }
+
+    [TestCase("pt-BR", "questão")]
+    [TestCase("es-ES", "pregunta")]
+    [TestCase("en-US", "question")]
+    public async Task ValidateAsync_WhenQuestionIsUnknown_ShouldLocalizeMessage(string culture, string expectedFragment)
+    {
+        // Cenário: Chave v2 desconhecida com cultura ativa pt-BR, es-ES e en-US.
+        // Objetivo: Garantir mensagem localizada para Validation.Checklist.UnknownQuestion.
+        CultureInfo.CurrentUICulture = new CultureInfo(culture);
+        var request = CreateV2Request(new JsonObject { ["item_does_not_exist"] = new JsonObject() });
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.Errors.Should().ContainSingle()
+            .Which.ErrorMessage.Should().Contain(expectedFragment);
+    }
+
+    private static void AssertSingleAnswersFailure(FluentValidation.Results.ValidationResult result, string messageKey)
+    {
+        Assert.Multiple(() =>
+        {
+            result.IsValid.Should().BeFalse();
+            result.Errors.Should().ContainSingle();
+            result.Errors[0].PropertyName.Should().Be(nameof(UpsertUserKinkChecklistRequestDto.AnswersJson));
+            (result.Errors[0].CustomState as FunctionalMessageKeyState)?.MessageKey.Should().Be(messageKey);
+        });
+    }
+
+    private ChecklistSchemaItemDefinition Item(Func<ChecklistSchemaItemDefinition, bool> predicate)
+    {
+        return _catalog.GetSchema("2.0")!.Items.First(predicate);
+    }
+
+    private static UpsertUserKinkChecklistRequestDto CreateRequest(string answersJson, string schemaVersion = "2.0")
+    {
+        return new UpsertUserKinkChecklistRequestDto(schemaVersion, "pt-BR", answersJson, DateTime.UtcNow);
+    }
+
+    private static UpsertUserKinkChecklistRequestDto CreateVersionedRequest(int formatVersion, JsonObject answers)
+    {
+        var root = new JsonObject { ["formatVersion"] = formatVersion, ["answers"] = answers };
+        return CreateRequest(root.ToJsonString());
+    }
+
+    private static UpsertUserKinkChecklistRequestDto CreateV2Request(JsonObject answers)
+    {
+        var root = new JsonObject { ["formatVersion"] = 2, ["answers"] = answers };
+        return CreateRequest(root.ToJsonString());
     }
 }

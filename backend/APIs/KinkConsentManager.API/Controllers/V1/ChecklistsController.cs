@@ -1,3 +1,4 @@
+using KinkConsentManager.API.Controllers.Support;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Service.Cqrs.Checklists.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Checklists.Queries;
@@ -51,7 +52,7 @@ public sealed class ChecklistsController : BaseApiController
         var payload = request ?? new StartNewUserKinkChecklistRequestDto();
 
         var response = await _dispatcher.SendAsync(
-            new StartNewUserKinkChecklistCommand(userKinkId, payload),
+            new StartNewUserKinkChecklistCommand(userKinkId, payload, ChecklistAnswersFormatHeader.Parse(Request)),
             cancellationToken);
 
         return StatusCode(response.StatusCode, response);
@@ -74,7 +75,7 @@ public sealed class ChecklistsController : BaseApiController
         var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
 
         var response = await _dispatcher.QueryAsync(
-            new GetCurrentUserKinkChecklistQuery(userKinkId),
+            new GetCurrentUserKinkChecklistQuery(userKinkId, ChecklistAnswersFormatHeader.Parse(Request)),
             cancellationToken);
 
         return StatusCode(response.StatusCode, response);
@@ -102,7 +103,7 @@ public sealed class ChecklistsController : BaseApiController
         var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
 
         var response = await _dispatcher.SendAsync(
-            new UpsertUserKinkChecklistCommand(userKinkId, request),
+            new UpsertUserKinkChecklistCommand(userKinkId, request, ChecklistAnswersFormatHeader.Parse(Request)),
             cancellationToken);
 
         return StatusCode(response.StatusCode, response);

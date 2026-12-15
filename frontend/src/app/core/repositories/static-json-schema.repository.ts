@@ -1,73 +1,31 @@
-import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, shareReplay, throwError } from 'rxjs';
+import { Observable } from 'rxjs';
 import { ChecklistSchema } from '../models';
+import { ChecklistCatalogService } from '../services/checklist-catalog.service';
+import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from './catalog-adapters/catalog-adapter.contract';
 import { ISchemaRepository } from './schema.repository';
 
+/** Alias legado da versão padrão, tratado como pedido sem versão. */
+const LEGACY_DEFAULT_VERSION = 'v1';
+
 /**
- * Loads static JSON checklist schemas from application assets with per-version in-memory caching.
+ * Fachada de compatibilidade: delega ao `ChecklistCatalogService` até os consumidores migrarem.
+ * O fetch do asset estático vive no `StaticJsonCatalogAdapter`.
  */
 @Injectable({ providedIn: 'root' })
 export class StaticJsonSchemaRepository implements ISchemaRepository {
-  private readonly http = inject(HttpClient);
-  private readonly cache = new Map<string, Observable<ChecklistSchema>>();
+  private readonly catalog = inject(ChecklistCatalogService);
+  /** Origem e versão usadas quando a versão pedida é o alias legado ou está ausente. */
+  private readonly defaultRequest = inject(CHECKLIST_CATALOG_DEFAULT_REQUEST);
 
   /**
-   * Fetches and validates a checklist schema by version, reusing the cached stream on repeat calls.
+   * Carrega o catálogo pelo orquestrador. A versão legada `v1` (ou ausente) usa o request padrão.
    */
   getChecklistSchema(version?: string): Observable<ChecklistSchema> {
-    const resolvedVersion = version?.trim() || 'v1';
-    const cached$ = this.cache.get(resolvedVersion);
-    if (cached$) {
-      return cached$;
+    const requested = version?.trim();
+    if (!requested || requested === LEGACY_DEFAULT_VERSION) {
+      return this.catalog.load(this.defaultRequest);
     }
-
-    const request$ = this.http
-      .get<unknown>(`assets/schemas/checklist-${resolvedVersion}.json`)
-      .pipe(
-        map((payload) => this.validateSchema(payload, resolvedVersion)),
-        catchError((error: unknown) => {
-          // Evict failed requests so callers can retry later.
-          this.cache.delete(resolvedVersion);
-          return throwError(() => error);
-        }),
-        shareReplay(1),
-      );
-
-    this.cache.set(resolvedVersion, request$);
-    return request$;
-  }
-
-  private validateSchema(payload: unknown, version: string): ChecklistSchema {
-    if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
-      throw new Error(
-        `Malformed checklist schema for version "${version}": expected a JSON object.`,
-      );
-    }
-
-    const record = payload as Record<string, unknown>;
-    const schemaVersion = record['schemaVersion'];
-    const scales = record['scales'];
-    const groups = record['groups'];
-
-    if (typeof schemaVersion !== 'string' || schemaVersion.trim().length === 0) {
-      throw new Error(
-        `Malformed checklist schema for version "${version}": missing or invalid "schemaVersion".`,
-      );
-    }
-
-    if (!Array.isArray(scales)) {
-      throw new TypeError(
-        `Malformed checklist schema for version "${version}": missing or invalid "scales" array.`,
-      );
-    }
-
-    if (!Array.isArray(groups)) {
-      throw new TypeError(
-        `Malformed checklist schema for version "${version}": missing or invalid "groups" array.`,
-      );
-    }
-
-    return payload as ChecklistSchema;
+    return this.catalog.load({ ...this.defaultRequest, version: requested });
   }
 }

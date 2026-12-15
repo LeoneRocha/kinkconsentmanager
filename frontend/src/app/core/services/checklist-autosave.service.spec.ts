@@ -5,9 +5,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { AuthUser, CloudChecklistDto } from '../models';
+import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
+import { buildGroup, buildSchema } from '../testing/checklist-schema.fixtures';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
 import { AuthService } from './auth.service';
 import { API_BASE_URL } from './base-data.service';
+import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistStateService } from './checklist-state.service';
 import {
   CHECKLIST_AUTOSAVE_ENABLED_KEY,
@@ -20,6 +23,7 @@ import {
 import { CRYPTO_KEY_STORE_TOKEN, ICryptoKeyStore } from './crypto-key-store.service';
 import { CryptoService, SESSION_CRYPTO_KEY_STORAGE } from './crypto.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
+import { ChecklistQuestionType, ChecklistScaleLevel } from '../models/enums';
 
 @Component({
   selector: 'app-autosave-host-stub',
@@ -28,6 +32,20 @@ import { UiFeedbackHostService } from './ui-feedback-host.service';
 class AutosaveHostStubComponent {
   readonly autosave = inject(ChecklistAutosaveService);
   readonly destroyRef = inject(DestroyRef);
+}
+
+const ROPE_CATALOG = buildSchema({
+  groups: [
+    buildGroup({
+      id: 'g_rope',
+      items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix }],
+    }),
+  ],
+});
+
+/** O payload v2 só leva respostas com UID resolvível, então o catálogo precisa estar carregado. */
+function loadRopeCatalog(): void {
+  TestBed.inject(ChecklistCatalogService).load({ version: '2.0', source: 'static' }).subscribe();
 }
 
 const MOCK_AUTH_USER: AuthUser = {
@@ -70,6 +88,11 @@ describe('ChecklistAutosaveService', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
         { provide: CRYPTO_KEY_STORE_TOKEN, useValue: sharedKeyStoreMock },
+        {
+          provide: CHECKLIST_CATALOG_ADAPTERS,
+          useValue: { kind: 'static', load: () => of(ROPE_CATALOG) },
+          multi: true,
+        },
       ],
     });
 
@@ -171,7 +194,10 @@ describe('ChecklistAutosaveService', () => {
   // Cenário: Restauração do preenchimento criptografado dentro da mesma sessão do navegador.
   // Objetivo: Descriptografar e hidratar respostas, idioma/viewMode e timestamp na ChecklistStateService.
   it('should decrypt and restore full filling JSON within the same browser session', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy', secondaryScale: 'curious' });
+    checklistState.setItemAnswer('item_rope', {
+      primaryScale: ChecklistScaleLevel.Enjoy,
+      secondaryScale: ChecklistScaleLevel.Curious,
+    });
     checklistState.setViewMode('full');
     checklistState.setActiveCategory(2);
 
@@ -190,7 +216,10 @@ describe('ChecklistAutosaveService', () => {
     const ok = await restoredAutosave.restoreFromAutosave();
     expect(ok).toBe(true);
     expect(restoredChecklistState.answers()).toEqual({
-      item_rope: { primaryScale: 'enjoy', secondaryScale: 'curious' },
+      item_rope: {
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        secondaryScale: ChecklistScaleLevel.Curious,
+      },
     });
     expect(restoredChecklistState.viewMode()).toBe('full');
     expect(restoredChecklistState.activeCategoryIndex()).toBe(2);
@@ -203,7 +232,7 @@ describe('ChecklistAutosaveService', () => {
   // Cenário: Nova sessão sem a chave anterior (simulada com resetSessionKey).
   // Objetivo: Falhar de forma segura na descriptografia, remover o blob ilegível e não lançar exceção.
   it('should return false and remove unreadable autosave blob when session key is rotated', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'favorite' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Favorite });
     expect(await service.saveNow()).toBe(true);
     expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).not.toBeNull();
 
@@ -227,7 +256,7 @@ describe('ChecklistAutosaveService', () => {
     await Promise.resolve();
     expect(autosave.isRunning()).toBe(true);
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     expect(await autosave.saveNow()).toBe(true);
     expect(autosave.lastAutosavedAt()).not.toBeNull();
 
@@ -268,7 +297,7 @@ describe('ChecklistAutosaveService', () => {
     expect(service.isRunning()).toBe(true);
     expect(repo.get<boolean>(CHECKLIST_AUTOSAVE_ENABLED_KEY, 'local')).toBe(true);
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     await jest.advanceTimersByTimeAsync(DEFAULT_AUTOSAVE_INTERVAL_MS);
     const pendingSave = setEncryptedSpy.mock.results[1]?.value as Promise<boolean> | undefined;
     expect(pendingSave).toBeDefined();
@@ -279,6 +308,7 @@ describe('ChecklistAutosaveService', () => {
   // Cenário: Usuário autenticado preenche respostas com debounce on-line (2,5s) sem gravar em localStorage.
   // Objetivo: Confirmar persistência via PUT /api/v1/checklists/current, ausência de gravação local e exclusão via DELETE.
   it('should save online with debounce when authenticated, skip localStorage, and delete on clearAutosave()', async () => {
+    loadRopeCatalog();
     authenticateInMemory(httpMock);
 
     expect(service.persistenceMode()).toBe('online');
@@ -292,10 +322,15 @@ describe('ChecklistAutosaveService', () => {
       { isSuccess: false, statusCode: 404 },
       { status: 404, statusText: 'Not Found' },
     );
+    await jest.advanceTimersByTimeAsync(0);
+    // Primeiro checklist logado: o POST de pré-preenchimento falha e o fluxo segue vazio.
+    httpMock
+      .expectOne('https://api.example.test/api/v1/checklists')
+      .flush({}, { status: 500, statusText: 'Server Error' });
     await Promise.resolve();
     await Promise.resolve();
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     expect(service.hasUnsavedChanges()).toBe(true);
 
     // Avança 2,5s do debounce reativo -> dispara PUT sem tocar no localStorage
@@ -303,6 +338,7 @@ describe('ChecklistAutosaveService', () => {
     const putReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     expect(putReq.request.method).toBe('PUT');
     expect(putReq.request.body.expectedVersion).toBeNull();
+    expect(JSON.parse(putReq.request.body.answersJson).formatVersion).toBe(3);
     expect(putReq.request.body.answersJson).toContain('item_rope');
 
     const cloudDto: CloudChecklistDto = {
@@ -346,18 +382,20 @@ describe('ChecklistAutosaveService', () => {
   // Cenário: Usuário logado desliga o switch on-line e usa o botão Salvar manualmente, além de tratar erro de rede.
   // Objetivo: Garantir que switch desligado bloqueie autosave automático mas mantenha saveNow() funcional.
   it('should respect disabled online toggle for auto-save while keeping manual saveNow() and capturing network errors', async () => {
+    loadRopeCatalog();
     authenticateInMemory(httpMock);
 
     service.setEnabled(false);
     expect(service.isEnabled()).toBe(false);
     expect(localStorage.getItem(CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY)).toBe('false');
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'favorite' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Favorite });
     expect(await service.saveIfDirty()).toBe(false);
     httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
 
     // Falha de rede no saveNow manual mantém syncError=true e hasUnsavedChanges=true
     const failedSavePromise = service.saveNow();
+    await Promise.resolve();
     const failPut = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     failPut.error(new ProgressEvent('error'));
     expect(await failedSavePromise).toBe(false);
@@ -366,6 +404,7 @@ describe('ChecklistAutosaveService', () => {
 
     // Retry manual bem-sucedido limpa syncError
     const retrySavePromise = service.saveNow();
+    await Promise.resolve();
     const okPut = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     okPut.flush({
       isSuccess: true,
@@ -389,8 +428,9 @@ describe('ChecklistAutosaveService', () => {
   // Cenário: Transição Anônimo -> Logado com rascunho local e banco vazio, seguida de conflito e logout.
   // Objetivo: Migrar rascunho anônimo para a nuvem no login, resolver conflito 409/local e limpar tudo no logout.
   it('should migrate local draft when cloud is empty, resolve conflicts, and clear memory on logout', async () => {
+    loadRopeCatalog();
     // 1. Preenche anônimo antes do login
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'curious' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Curious });
     expect(await service.saveNow()).toBe(true);
     expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).not.toBeNull();
 
@@ -442,8 +482,9 @@ describe('ChecklistAutosaveService', () => {
 
     // 3. Simula conflito 409 ao salvar e usuário escolhe manter versão local e sobrescrever
     jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(false));
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'favorite' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Favorite });
     const conflictSavePromise = service.saveNow();
+    await Promise.resolve();
 
     const putConflict = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     expect(putConflict.request.body.expectedVersion).toBe(1);
@@ -451,6 +492,7 @@ describe('ChecklistAutosaveService', () => {
       { isSuccess: false, statusCode: 409, messageKey: 'Checklist.VersionConflict' },
       { status: 409, statusText: 'Conflict' },
     );
+    await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();

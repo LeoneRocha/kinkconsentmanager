@@ -4,6 +4,13 @@ import { firstValueFrom } from 'rxjs';
 import { ChecklistSchema } from '../models';
 import { ChecklistStateService } from './checklist-state.service';
 import { I18nService, LANGUAGE_STORAGE_KEY } from './i18n.service';
+import { buildGroup } from '../testing/checklist-schema.fixtures';
+import {
+  ChecklistParticipantRole,
+  ChecklistQuestionType,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../models/enums';
 
 const PT_BR_TRANSLATIONS = {
   ui: {
@@ -113,14 +120,14 @@ const SAMPLE_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
     {
-      id: 'hard_limit',
+      id: ChecklistScaleLevel.HardLimit,
       order: 1,
       color: '#d32f2f',
       contrastColor: '#ffffff',
       icon: 'pi pi-ban',
     },
     {
-      id: 'enjoy',
+      id: ChecklistScaleLevel.Enjoy,
       order: 2,
       color: '#388e3c',
       contrastColor: '#ffffff',
@@ -128,26 +135,26 @@ const SAMPLE_SCHEMA: ChecklistSchema = {
     },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'bondage',
       order: 1,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
-      items: [{ id: 'rope_bondage', type: 'scale_matrix', dualRole: true }],
-    },
-    {
+      rolePairId: ChecklistRolePair.GivingReceiving,
+      items: [{ id: 'rope_bondage', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
+    }),
+    buildGroup({
       id: 'safety',
       order: 2,
       defaultDualRole: false,
-      rolePairId: 'general',
+      rolePairId: ChecklistRolePair.General,
       items: [
         {
           id: 'safeword_system',
-          type: 'single_choice',
+          type: ChecklistQuestionType.SingleChoice,
           options: ['traffic_light'],
         },
       ],
-    },
+    }),
   ],
 };
 
@@ -220,6 +227,45 @@ describe('I18nService', () => {
     expect(service.translateUi('nonexistent')).toBe('ui.nonexistent');
   });
 
+  // Cenário: rótulos pedidos pelo valor numérico do enum (escalas 0 a 5 e papéis 0 a 10), não pela chave legada.
+  // Objetivo: o i18n resolve `scales.<chave>` e `participantRoles.<chave>` pelo mapa do enum, incluindo o 0.
+  it('should resolve scale and participant role labels from numeric enum values, including 0', () => {
+    translateService.setTranslation(
+      'pt-BR',
+      {
+        scales: { soft_limit: 'Limite Flexível', curious: 'Curioso', favorite: 'Favorito' },
+        participantRoles: {
+          switch: 'Switch',
+          dominant: 'Dominante',
+          sadist: 'Sádico(a)',
+          masochist: 'Masoquista',
+          fetishist: 'Fetichista',
+          rigger: 'Rigger',
+          bunny: 'Bunny',
+          other: 'Outro',
+        },
+      },
+      true,
+    );
+
+    expect(service.getScaleLabel(ChecklistScaleLevel.NotApplicable)).toBe('Não se aplica');
+    expect(service.getScaleLabel(ChecklistScaleLevel.HardLimit)).toBe('Limite Rígido');
+    expect(service.getScaleLabel(ChecklistScaleLevel.SoftLimit)).toBe('Limite Flexível');
+    expect(service.getScaleLabel(ChecklistScaleLevel.Curious)).toBe('Curioso');
+    expect(service.getScaleLabel(ChecklistScaleLevel.Enjoy)).toBe('Gosto');
+    expect(service.getScaleLabel(ChecklistScaleLevel.Favorite)).toBe('Favorito');
+    expect(service.getScaleLabel(1)).toBe(service.getScaleLabel('hard_limit'));
+
+    expect(service.getParticipantRoleLabel(ChecklistParticipantRole.Top)).toBe('Top');
+    expect(service.getParticipantRoleLabel(ChecklistParticipantRole.Bottom)).toBe('Bottom');
+    expect(service.getParticipantRoleLabel(ChecklistParticipantRole.Submissive)).toBe(
+      'Submisso(a)',
+    );
+    expect(service.getParticipantRoleLabel(ChecklistParticipantRole.Rigger)).toBe('Rigger');
+    expect(service.getParticipantRoleLabel(8)).toBe(service.getParticipantRoleLabel('rigger'));
+    expect(service.getParticipantRoleLabel(ChecklistParticipantRole.Other)).toBe('Outro');
+  });
+
   it('should return empty string for missing item tooltip and group description', () => {
     expect(service.getItemTooltip('rope_bondage')).toBe('Uso de cordas de algodão ou juta');
     expect(service.getItemTooltip('safeword_system')).toBe('');
@@ -230,29 +276,41 @@ describe('I18nService', () => {
     expect(service.getGroupDescription('missing_group')).toBe('');
   });
 
+  // Cenário: chave de texto qualificada do catálogo, com e sem idioma explícito.
+  // Objetivo: translateKey resolve no idioma pedido sem fallback e devolve null quando ausente.
+  it('should translate qualified catalog keys in the requested language through translateKey', () => {
+    // Act / Assert
+    expect(service.translateKey('groups.bondage.title')).toBe('Bondage');
+    expect(service.translateKey('items.en_only_item.label', undefined, 'pt-BR')).toBeNull();
+    expect(service.translateKey('items.en_only_item.label', undefined, 'en-US')).toBe(
+      'Fallback Item Label',
+    );
+    expect(service.translateKey('items.unknown.label')).toBeNull();
+  });
+
   it('should resolve all 4 RolePairId values accurately', () => {
-    expect(service.getRoleLabels('giving_receiving')).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePair.GivingReceiving)).toEqual({
       primary: 'Praticar (Dar)',
       secondary: 'Receber',
     });
-    expect(service.getRoleLabels('dominant_submissive')).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePair.DominantSubmissive)).toEqual({
       primary: 'Dominador(a)',
       secondary: 'Submisso(a)',
     });
-    expect(service.getRoleLabels('self_partner')).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePair.SelfPartner)).toEqual({
       primary: 'Em mim',
       secondary: 'No(a) parceiro(a)',
     });
-    expect(service.getRoleLabels('general')).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePair.General)).toEqual({
       primary: 'Avaliação Geral',
     });
 
     service.setLanguage('en-US');
-    expect(service.getRoleLabels('giving_receiving')).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePair.GivingReceiving)).toEqual({
       primary: 'Giving',
       secondary: 'Receiving',
     });
-    expect(service.getRoleLabels('general')).toEqual({
+    expect(service.getRoleLabels(ChecklistRolePair.General)).toEqual({
       primary: 'General Rating',
     });
   });
@@ -304,8 +362,8 @@ describe('I18nService', () => {
   it('should NOT modify or reset ChecklistStateService answers when language changes', () => {
     checklistState.initializeSchema(SAMPLE_SCHEMA);
     checklistState.setItemAnswer('rope_bondage', {
-      primaryScale: 'enjoy',
-      secondaryScale: 'hard_limit',
+      primaryScale: ChecklistScaleLevel.Enjoy,
+      secondaryScale: ChecklistScaleLevel.HardLimit,
     });
     checklistState.setItemAnswer('safeword_system', { selectedOption: 'traffic_light' });
 
@@ -339,7 +397,7 @@ describe('I18nService', () => {
       schemaVersion: '1.0.0',
       scales: [
         {
-          id: 'enjoy',
+          id: ChecklistScaleLevel.Enjoy,
           order: 1,
           color: '#388e3c',
           contrastColor: '#ffffff',
@@ -347,20 +405,20 @@ describe('I18nService', () => {
         },
       ],
       groups: [
-        {
+        buildGroup({
           id: 'g1',
           order: 1,
           defaultDualRole: false,
-          rolePairId: 'general',
+          rolePairId: ChecklistRolePair.General,
           items: [
             {
               id: 'i1',
-              type: 'scale_matrix',
+              type: ChecklistQuestionType.ScaleMatrix,
               dualRole: true,
-              rolePairId: 'dominant_submissive',
+              rolePairId: ChecklistRolePair.DominantSubmissive,
             },
           ],
-        },
+        }),
       ],
     };
 

@@ -103,6 +103,8 @@
                 [otherPlaceholder]="labels().otherPlaceholder"
                 [readAloudLabel]="labels().readAloud"
                 [answer]="itemAnswer(item.id)"
+                [prefilledLabel]="labels().prefilledBadge ?? ''"
+                [prefilledAriaLabel]="labels().prefilledBadgeAria ?? ''"
                 (answerChange)="onItemAnswerChange(item.id, $event)"
                 (readAloud)="readItemAloud.emit(item)"
               />
@@ -367,6 +369,8 @@
                       [otherPlaceholder]="labels().otherPlaceholder"
                       [readAloudLabel]="labels().readAloud"
                       [answer]="itemAnswer(item.id)"
+                      [prefilledLabel]="labels().prefilledBadge ?? ''"
+                      [prefilledAriaLabel]="labels().prefilledBadgeAria ?? ''"
                       (answerChange)="onItemAnswerChange(item.id, $event)"
                       (readAloud)="readItemAloud.emit(item)"
                     />

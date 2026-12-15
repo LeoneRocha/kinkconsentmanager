@@ -4,6 +4,12 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Profile.ChecklistDefaults.InvalidOption" xml:space="preserve"><value>Una respuesta predeterminada del checklist usa una opción que no es válida para la pregunta.</value></data>
+  <data name="Profile.ChecklistDefaults.InvalidValue" xml:space="preserve"><value>Una respuesta predeterminada del checklist no corresponde al tipo de la pregunta.</value></data>
+  <data name="Profile.ChecklistDefaults.NotEligible" xml:space="preserve"><value>Se informó una respuesta predeterminada para una pregunta que no puede tener valor predeterminado en el perfil.</value></data>
+  <data name="Profile.ChecklistDefaults.OtherNotAllowed" xml:space="preserve"><value>Una respuesta predeterminada del checklist usa la opción "Otro" en una pregunta que no la permite.</value></data>
+  <data name="Profile.ChecklistDefaults.TextTooLong" xml:space="preserve"><value>El texto de una respuesta predeterminada del checklist excede el tamaño máximo permitido por la pregunta.</value></data>
+  <data name="Profile.ChecklistDefaults.UnknownQuestion" xml:space="preserve"><value>Una respuesta predeterminada del checklist hace referencia a una pregunta que no existe en el checklist.</value></data>
   <data name="Profile.Experience.Custom" xml:space="preserve"><value>Custom (enter years)</value></data>
   <data name="Profile.Experience.None" xml:space="preserve"><value>None / beginner</value></data>
   <data name="Profile.Experience.Years0To3" xml:space="preserve"><value>0-3 years</value></data>

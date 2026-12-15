@@ -10,6 +10,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
+using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Domain.Validators.Checklists;
 using KinkConsentManager.Core.Infrastructure.Caching;
@@ -88,7 +89,8 @@ public sealed class UserKinkChecklistShareProfileTests
         services.AddScoped<IValidationMessageService, ValidationMessageService>();
         services.AddScoped<IErrorGetLocalizationService>(sp =>
             (ValidationMessageService)sp.GetRequiredService<IValidationMessageService>());
-        services.AddSingleton<IChecklistSchemaCatalog, EmbeddedChecklistSchemaCatalog>();
+        services.AddSingleton<IChecklistSchemaCatalog>(ChecklistCatalogTestFactory.Create());
+        services.AddSingleton<IChecklistAnswerKeyResolver, ChecklistAnswerKeyResolver>();
         services.AddScoped<IChecklistCompletionService, ChecklistCompletionService>();
         services.AddValidatorsFromAssemblyContaining<UpsertUserKinkChecklistRequestValidator>();
         services.AddApplicationCompression(configuration);
@@ -116,13 +118,23 @@ public sealed class UserKinkChecklistShareProfileTests
                 _payloadProtector,
                 _serviceProvider.GetRequiredService<IChecklistCompletionService>(),
                 _planLimitMock.Object,
-                _shareLimitMock.Object),
+                _shareLimitMock.Object,
+                new ChecklistProfilePrefillService(
+                    _profileRepoMock.Object,
+                    _profileProtector,
+                    _serviceProvider.GetRequiredService<IChecklistAnswerKeyResolver>(),
+                    new Mock<IAppLogger>().Object)),
             new UserKinkChecklistValidationDependencies(
                 _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
+                _serviceProvider.GetRequiredService<IValidator<StartNewUserKinkChecklistRequestDto>>(),
                 _serviceProvider.GetRequiredService<IValidator<GenerateChecklistShareRequestDto>>(),
                 _serviceProvider.GetRequiredService<IValidator<UpdateChecklistShareMetadataRequestDto>>(),
                 _serviceProvider.GetRequiredService<IValidationMessageService>(),
                 _serviceProvider.GetRequiredService<IErrorGetLocalizationService>()),
+            new UserKinkChecklistFormatDependencies(
+                _schemaCatalog,
+                _serviceProvider.GetRequiredService<IChecklistAnswerKeyResolver>(),
+                Options.Create(new ChecklistFormatOptions())),
             new Mock<IAppLogger>().Object,
             _profileProtector);
     }
@@ -331,10 +343,10 @@ public sealed class UserKinkChecklistShareProfileTests
         {
             map[item.Id] = item.Type switch
             {
-                "scale_matrix" => new { primaryScale = "enjoy" },
-                "single_choice" => new { selectedOption = "opt_sw_traffic_light" },
-                "multiple_choice" => new { selectedOptions = new[] { "opt_a" } },
-                "restricted_text" => new { customText = "Safe" },
+                ChecklistQuestionType.ScaleMatrix => new { primaryScale = "enjoy" },
+                ChecklistQuestionType.SingleChoice => new { selectedOption = item.Options[0].LegacyId },
+                ChecklistQuestionType.MultipleChoice => new { selectedOptions = new[] { item.Options[0].LegacyId } },
+                ChecklistQuestionType.RestrictedText => new { customText = "Safe" },
                 _ => new { primaryScale = "not_applicable" }
             };
         }

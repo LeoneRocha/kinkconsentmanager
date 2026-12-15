@@ -1,8 +1,21 @@
 <div class="question-item" role="group" [attr.aria-labelledby]="questionLabelId()">
   <div class="question-item__header">
-    <span class="question-item__label" [id]="questionLabelId()" [attr.title]="itemLabel()">
-      {{ itemLabel() }}
-    </span>
+    <div class="question-item__title">
+      <span class="question-item__label" [id]="questionLabelId()" [attr.title]="itemLabel()">
+        {{ itemLabel() }}
+      </span>
+      @if (isPrefilled()) {
+        <span
+          class="question-item__prefilled-badge"
+          role="note"
+          [attr.aria-label]="effectivePrefilledAria()"
+          [attr.title]="effectivePrefilledAria()"
+        >
+          <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+          {{ prefilledLabel() }}
+        </span>
+      }
+    </div>
     <div class="question-item__actions">
       @if (hasTooltip()) {
         <button
@@ -37,7 +50,7 @@
 
   <div class="question-item__control">
     @switch (item().type) {
-      @case ('scale_matrix') {
+      @case (ChecklistQuestionType.ScaleMatrix) {
         @if (isDualRole()) {
           <div class="question-item__dual-scales">
             <app-scale-selector
@@ -66,7 +79,7 @@
         }
       }
 
-      @case ('single_choice') {
+      @case (ChecklistQuestionType.SingleChoice) {
         <mat-radio-group
           class="question-item__options"
           [name]="radioGroupName()"
@@ -110,6 +123,7 @@
                   [attr.title]="otherLabel()"
                   [placeholder]="otherPlaceholder()"
                   [ngModel]="answer()?.otherText ?? ''"
+                  [ngModelOptions]="{ standalone: true }"
                   (ngModelChange)="onSingleOtherTextChange($event)"
                 />
               </div>
@@ -118,7 +132,7 @@
         </mat-radio-group>
       }
 
-      @case ('multiple_choice') {
+      @case (ChecklistQuestionType.MultipleChoice) {
         <div class="question-item__options">
           @for (opt of orderedOptions(); track opt.id) {
             @let optLabel = getOptionLabel(opt);
@@ -159,6 +173,7 @@
                   [attr.title]="otherLabel()"
                   [placeholder]="otherPlaceholder()"
                   [ngModel]="answer()?.otherText ?? ''"
+                  [ngModelOptions]="{ standalone: true }"
                   (ngModelChange)="onMultipleOtherTextChange($event)"
                 />
               </div>
@@ -167,7 +182,7 @@
         </div>
       }
 
-      @case ('restricted_text') {
+      @case (ChecklistQuestionType.RestrictedText) {
         <div class="question-item__text-area-wrapper">
           <textarea
             rows="3"
@@ -176,6 +191,7 @@
             [attr.title]="itemLabel()"
             [maxlength]="maxTextLength()"
             [ngModel]="answer()?.customText ?? ''"
+            [ngModelOptions]="{ standalone: true }"
             (ngModelChange)="onCustomTextChange($event)"
           ></textarea>
           <div

@@ -1,9 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ScaleOption } from '../../../../core/models';
 import { ChecklistLegendSectionComponent } from './checklist-legend-section.component';
+import { ChecklistScaleLevel } from '../../../../core/models/enums';
 
 const SCALES: readonly ScaleOption[] = [
-  { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
+  {
+    id: ChecklistScaleLevel.HardLimit,
+    order: 1,
+    color: '#D32F2F',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-ban',
+  },
 ];
 
 describe('ChecklistLegendSectionComponent', () => {

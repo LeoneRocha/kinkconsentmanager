@@ -27,6 +27,7 @@ import {
   CompletionBannerComponent,
   DynamicQuestionItemComponent,
 } from '../../../../shared/components';
+import { ReviewOnVisibleDirective } from '../../../../shared/directives';
 import {
   countGroupAnsweredItems,
   getGroupDescription,
@@ -37,10 +38,13 @@ import {
   getItemTooltip,
   isDualRoleScaleItem,
 } from '../../utils/checklist-view.helpers';
+import {
+  ChecklistQuestionType,
+  ChecklistReviewStatus,
+  scaleLevelToLegacyKey,
+} from '../../../../core/models/enums';
 
-/**
- * Classic KinkSheet-inspired multi-column grouped block checklist view with row dividers and role headers.
- */
+/** Visualização clássica inspirada no KinkSheet: blocos agrupados em várias colunas, com divisórias de linha e cabeçalhos de papéis. */
 @Component({
   selector: 'app-classic-kink-sheet',
   imports: [
@@ -48,51 +52,87 @@ import {
     MatTooltipModule,
     CompletionBannerComponent,
     DynamicQuestionItemComponent,
+    ReviewOnVisibleDirective,
   ],
   templateUrl: './classic-kink-sheet.component.html',
   styleUrl: './classic-kink-sheet.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClassicKinkSheetComponent {
+  /** Expõe o enum de tipo de pergunta ao template. */
+  protected readonly ChecklistQuestionType = ChecklistQuestionType;
+
   private readonly feedbackHost = inject(UiFeedbackHostService);
 
+  /** Categorias (grupos) exibidas. */
   readonly groups = input.required<readonly GroupDefinition[]>();
+  /** Opções de escala disponíveis para as respostas. */
   readonly scales = input.required<readonly ScaleOption[]>();
+  /** Respostas atuais indexadas pelo identificador do item. */
   readonly answers = input.required<Readonly<Record<string, ItemResponseValue>>>();
+  /** Textos resolvidos (já traduzidos) usados nos títulos, descrições e rótulos. */
   readonly texts = input.required<ResolvedPreviewTexts>();
+  /** Mensagem exibida quando os filtros não retornam itens. */
   readonly noResultsText = input<string>('Nenhum item encontrado para os filtros aplicados.');
+  /** Rótulo do botão de finalização. */
   readonly finishLabel = input<string>('Finalizar e Exportar');
+  /** Placeholder do campo de texto livre ("outro"). */
   readonly otherPlaceholder = input<string>('Descreva brevemente sua preferência...');
+  /** Rótulo acessível do botão de leitura em voz alta. */
   readonly readAloudLabel = input<string>('Ouvir leitura deste item');
+  /** Rótulo da ação de expandir todas as categorias. */
   readonly expandAllLabel = input<string>('Expandir tudo');
+  /** Rótulo da ação de recolher todas as categorias. */
   readonly collapseAllLabel = input<string>('Recolher tudo');
+  /** Rótulo da ação de expandir uma categoria. */
   readonly expandCategoryLabel = input<string>('Expandir categoria');
+  /** Rótulo da ação de recolher uma categoria. */
   readonly collapseCategoryLabel = input<string>('Recolher categoria');
+  /** Indica explicitamente se o checklist está completo; `undefined` deixa o cálculo a cargo do componente. */
   readonly isComplete = input<boolean | undefined>(undefined);
+  /** Título do banner de conclusão. */
   readonly completionTitle = input<string>('Checklist concluído!');
+  /** Mensagem do banner de conclusão. */
   readonly completionMessage = input<string>(
     'Todas as questões visíveis foram respondidas. Você já pode revisar suas escolhas ou exportar seu resultado.',
   );
+  /** Rótulo da ação de revisar respostas no banner de conclusão. */
   readonly reviewLabel = input<string>('Revisar respostas');
+  /** Rótulo da ação de exportar no banner de conclusão. */
   readonly exportLabel = input<string>('Exportar');
+  /** Texto do selo exibido em itens pré-preenchidos. */
+  readonly prefilledLabel = input<string>('');
+  /** Rótulo acessível do selo de item pré-preenchido. */
+  readonly prefilledAriaLabel = input<string>('');
+  /** Dica exibida explicando como marcar ou desmarcar as escalas pelos círculos. */
   readonly classicHint = input<string>(
     'Visualização clássica em blocos por categoria: clique nos círculos para marcar ou desmarcar cada escala.',
   );
 
+  /** Emite o patch de resposta de um item alterado. */
   readonly answerChange = output<{ itemId: string; patch: Partial<ItemResponseValue> }>();
+  /** Emite o item cuja leitura em voz alta foi solicitada. */
   readonly readItemAloud = output<ItemDefinition>();
+  /** Emite os IDs dos itens pré-preenchidos marcados como revisados. */
+  readonly itemsReviewed = output<readonly string[]>();
+  /** Emite o grupo cuja leitura em voz alta foi solicitada. */
   readonly readGroupAloud = output<GroupDefinition>();
+  /** Emite quando o usuário pede para revisar as respostas. */
   readonly reviewChecklist = output<void>();
+  /** Emite quando o usuário finaliza o checklist. */
   readonly finishChecklist = output<void>();
 
+  /** Grupos atualmente recolhidos. */
   protected readonly collapsedGroupIds = signal<ReadonlySet<string>>(new Set());
 
+  /** Indica se todos os grupos estão expandidos. */
   protected readonly areAllGroupsExpanded = computed<boolean>(() => {
     const groups = this.groups();
     const collapsed = this.collapsedGroupIds();
     return groups.length > 0 && groups.every((group) => !collapsed.has(group.id));
   });
 
+  /** Indica se o checklist pode ser finalizado (valor explícito ou todos os grupos respondidos). */
   protected readonly isReadyToFinish = computed<boolean>(() => {
     const explicit = this.isComplete();
     if (explicit !== undefined) {
@@ -107,14 +147,17 @@ export class ClassicKinkSheetComponent {
     );
   });
 
+  /** Rótulo do botão que alterna expandir/recolher tudo. */
   protected readonly toggleAllLabel = computed<string>(() =>
     this.areAllGroupsExpanded() ? this.collapseAllLabel() : this.expandAllLabel(),
   );
 
+  /** Indica se o grupo está recolhido. */
   protected isGroupCollapsed(groupId: string): boolean {
     return this.collapsedGroupIds().has(groupId);
   }
 
+  /** Alterna o estado recolhido/expandido do grupo. */
   protected toggleGroupCollapsed(groupId: string): void {
     this.collapsedGroupIds.update((prev) => {
       const next = new Set(prev);
@@ -127,16 +170,19 @@ export class ClassicKinkSheetComponent {
     });
   }
 
+  /** Alterna o grupo sem propagar o clique ao painel pai. */
   protected onGroupToggleButtonClick(event: MouseEvent, groupId: string): void {
     event.stopPropagation();
     this.toggleGroupCollapsed(groupId);
   }
 
+  /** Abre o popup de informação sem propagar o clique. */
   protected onInfoButtonClick(event: MouseEvent, title: string, description: string): void {
     event.stopPropagation();
     this.openInfoPopup(title, description);
   }
 
+  /** Recolhe todos os grupos se estiverem expandidos; caso contrário, expande todos. */
   protected toggleAllGroups(): void {
     if (this.areAllGroupsExpanded()) {
       this.collapsedGroupIds.set(new Set(this.groups().map((group) => group.id)));
@@ -145,16 +191,19 @@ export class ClassicKinkSheetComponent {
     this.collapsedGroupIds.set(new Set());
   }
 
+  /** Retorna o tooltip de expandir/recolher conforme o estado do grupo. */
   protected groupToggleTooltip(group: GroupDefinition): string {
     return this.isGroupCollapsed(group.id)
       ? this.expandCategoryLabel()
       : this.collapseCategoryLabel();
   }
 
+  /** Retorna o rótulo acessível do botão de expandir/recolher, com o título do grupo. */
   protected groupToggleAriaLabel(group: GroupDefinition): string {
     return `${this.groupToggleTooltip(group)}: ${this.groupTitle(group)}`;
   }
 
+  /** Exibe um modal informativo com a descrição, ignorando textos vazios. */
   protected openInfoPopup(title: string, description: string): void {
     const trimmed = description.trim();
     if (trimmed.length === 0) {
@@ -167,28 +216,35 @@ export class ClassicKinkSheetComponent {
     });
   }
 
+  /** Retorna as escalas na ordem de exibição. */
   protected orderedScales(): readonly ScaleOption[] {
     return resolveOrderedScales(this.scales());
   }
 
+  /** Retorna as escalas aplicáveis ao item. */
   protected itemScales(item: ItemDefinition): readonly ScaleOption[] {
     return resolveItemScales(this.scales(), item);
   }
 
+  /** Retorna o valor de resposta associado à escala. */
   protected scaleValue(scale: ScaleOption): ScaleId {
     return getScaleAnswerValue(scale);
   }
 
+  /** Indica se o grupo possui itens de matriz de escala. */
   protected hasScaleItems(group: GroupDefinition): boolean {
-    return group.items.some((item) => item.type === 'scale_matrix');
+    return group.items.some((item) => item.type === ChecklistQuestionType.ScaleMatrix);
   }
 
+  /** Monta o cabeçalho de papéis do grupo a partir do primeiro item de matriz de escala. */
   protected groupRoleHeader(group: GroupDefinition): {
     readonly primary: string;
     readonly secondary?: string;
     readonly isDual: boolean;
   } {
-    const firstMatrixItem = group.items.find((item) => item.type === 'scale_matrix');
+    const firstMatrixItem = group.items.find(
+      (item) => item.type === ChecklistQuestionType.ScaleMatrix,
+    );
     if (!firstMatrixItem) {
       return { primary: '', isDual: false };
     }
@@ -201,6 +257,7 @@ export class ClassicKinkSheetComponent {
     };
   }
 
+  /** Seleciona a escala do papel; clicar na escala já ativa a desmarca. */
   protected selectRoleScale(
     itemId: string,
     roleField: 'primaryScale' | 'secondaryScale',
@@ -216,6 +273,7 @@ export class ClassicKinkSheetComponent {
     });
   }
 
+  /** Indica se a escala está selecionada para o papel do item. */
   protected isRoleScaleSelected(
     itemId: string,
     roleField: 'primaryScale' | 'secondaryScale',
@@ -226,6 +284,7 @@ export class ClassicKinkSheetComponent {
     return active === scaleId;
   }
 
+  /** Navega entre as escalas por teclado (setas, Home e End) e seleciona a escala alvo. */
   protected onClassicDotKeydown(
     event: KeyboardEvent,
     item: ItemDefinition,
@@ -259,46 +318,70 @@ export class ClassicKinkSheetComponent {
     }
   }
 
+  /** Repassa a alteração de resposta de itens complexos ao componente pai. */
   protected onComplexAnswerChange(itemId: string, patch: Partial<ItemResponseValue>): void {
     this.answerChange.emit({ itemId, patch });
   }
 
+  /** Resolve o rótulo traduzido da escala. */
   protected scaleLabel(scale: ScaleOption | ScaleId): string {
-    if (typeof scale !== 'string') {
+    if (typeof scale !== 'number') {
       return resolveScaleLabel(scale, this.texts().scales);
     }
-    return this.texts().scales[scale] ?? scale;
+    const legacyKey = scaleLevelToLegacyKey(scale);
+    return this.texts().scales[legacyKey] ?? legacyKey;
   }
 
+  /** Resolve o título traduzido do grupo. */
   protected groupTitle(group: GroupDefinition): string {
     return getGroupTitle(group, this.texts());
   }
 
+  /** Resolve a descrição traduzida do grupo. */
   protected groupDescription(group: GroupDefinition): string {
     return getGroupDescription(group, this.texts());
   }
 
+  /** Conta os itens respondidos do grupo. */
   protected groupAnsweredCount(group: GroupDefinition): number {
     return countGroupAnsweredItems(group, this.answers());
   }
 
+  /** Indica se o item usa escala de papéis duplos. */
   protected isDualRole(group: GroupDefinition, item: ItemDefinition): boolean {
     return isDualRoleScaleItem(group, item);
   }
 
+  /** Resolve os rótulos de papéis do item. */
   protected roleLabels(group: GroupDefinition, item: ItemDefinition): ResolvedRolePairLabels {
     return getItemRoleLabels(group, item, this.texts());
   }
 
+  /** Resolve o rótulo traduzido do item. */
   protected itemLabel(item: ItemDefinition): string {
     return getItemLabel(item, this.texts());
   }
 
+  /** Resolve o tooltip traduzido do item. */
   protected itemTooltip(item: ItemDefinition): string {
     return getItemTooltip(item, this.texts());
   }
 
+  /** Obtém a resposta atual de um item, se houver. */
   protected itemAnswer(itemId: string): ItemResponseValue | undefined {
     return getItemAnswer(this.answers(), itemId);
+  }
+
+  /** Indica se o item é elegível ao perfil e ainda `prefilled`; só esses entram na revisão por visibilidade. */
+  protected isReviewPending(item: ItemDefinition): boolean {
+    return (
+      item.profileEligible &&
+      this.itemAnswer(item.id)?.reviewStatus === ChecklistReviewStatus.Prefilled
+    );
+  }
+
+  /** Emite o item como revisado. */
+  protected onItemReviewed(itemId: string): void {
+    this.itemsReviewed.emit([itemId]);
   }
 }

@@ -23,15 +23,17 @@ import {
   ResolvedPreviewTexts,
   SupportedLanguage,
 } from '../../../../core/models';
-import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
+import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccessibilityService,
   ChecklistAutosaveService,
   ChecklistStateService,
   I18nService,
+  QuestionTextService,
   TelemetryService,
   UiFeedbackHostService,
+  ChecklistCatalogService,
 } from '../../../../core/services';
 import { ChecklistHeaderComponent, ChecklistHeaderLabels } from '../../components/checklist-header';
 import {
@@ -65,9 +67,7 @@ import {
   QuickFillWizardModalComponent,
 } from '../../components/quick-fill-wizard-modal';
 
-/**
- * Smart container coordinating checklist schema loading, stepper/classic/full view modes, localization, and navigation.
- */
+/** Contêiner inteligente da página de checklist: carrega o schema, alterna os modos stepper/clássico/completo, aplica a localização e coordena a navegação. */
 @Component({
   selector: 'app-checklist-page',
   imports: [
@@ -89,47 +89,70 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChecklistPageComponent implements OnInit {
-  private readonly schemaRepository = inject(SCHEMA_REPOSITORY_TOKEN);
+  private readonly checklistCatalog = inject(ChecklistCatalogService);
+  private readonly catalogRequest = inject(CHECKLIST_CATALOG_DEFAULT_REQUEST);
   protected readonly checklistState = inject(ChecklistStateService);
   protected readonly autosave = inject(ChecklistAutosaveService);
   protected readonly i18n = inject(I18nService);
+  private readonly questionText = inject(QuestionTextService);
   private readonly accessibility = inject(AccessibilityService);
   private readonly feedbackHost = inject(UiFeedbackHostService);
   private readonly telemetry = inject(TelemetryService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Referência ao contêiner de conteúdo da página. */
   private readonly contentContainer = viewChild<ElementRef<HTMLElement>>('contentContainer');
+  /** Referência ao stepper, quando renderizado. */
   protected readonly stepperRef = viewChild(ChecklistStepperComponent);
+  /** Referência à visualização completa, quando renderizada. */
   protected readonly fullViewRef = viewChild(FullViewContainerComponent);
+  /** Assinatura da carga do schema em andamento, cancelada ao recarregar. */
   private loadSubscription: Subscription | null = null;
 
+  /** Indica se o schema está sendo carregado. */
   private readonly isLoading = signal<boolean>(true);
+  /** Indica falha na carga do schema. */
   protected readonly loadError = signal<boolean>(false);
+  /** Indica se o passo final de revisão do stepper está ativo. */
   private readonly reviewStepActive = signal<boolean>(false);
   /** Painel de revisão sobre o modo atual (não troca o viewMode). */
   protected readonly reviewPanelActive = signal<boolean>(false);
+  /** Estado anterior de conclusão, usado para anunciar a conclusão uma única vez. */
   private wasChecklistComplete = false;
   /** Evita reabrir a revisão final enquanto o usuário navega o stepper nesta sessão de modo. */
   private hasStepperUserNavigated = false;
+  /** Modo de visualização da sessão atual do stepper, para reiniciar a navegação ao trocar de modo. */
   private stepperSessionMode: ChecklistViewMode | null = null;
+  /** Conjunto vazio de passos inválidos repassado à trilha de passos. */
   protected readonly emptyInvalidStepIds: ReadonlySet<string> = new Set();
 
+  /** Schema do checklist carregado no estado. */
   protected readonly schema = this.checklistState.schema;
+  /** Grupos visíveis após busca e filtros. */
   protected readonly filteredGroups = this.checklistState.filteredGroups;
+  /** Respostas atuais do checklist. */
   protected readonly answers = this.checklistState.answers;
+  /** Modo de visualização ativo. */
   protected readonly viewMode = this.checklistState.viewMode;
+  /** Texto da busca atual. */
   protected readonly searchQuery = this.checklistState.searchQuery;
+  /** Total de itens respondidos. */
   protected readonly answeredCount = this.checklistState.answeredItemsCount;
+  /** Total de itens do checklist. */
   protected readonly totalCount = this.checklistState.totalItemsCount;
+  /** Percentual de progresso (0 a 100). */
   protected readonly progressPercentage = this.checklistState.progressPercentage;
 
+  /** Indica se existe ao menos uma resposta. */
   protected readonly hasAnswers = computed<boolean>(() => Object.keys(this.answers()).length > 0);
 
+  /** Indica se todos os itens foram respondidos. */
   protected readonly isChecklistComplete = computed<boolean>(
     () => this.totalCount() > 0 && this.answeredCount() >= this.totalCount(),
   );
 
+  /** Indica se todos os grupos da visualização completa estão expandidos. */
   protected readonly areFullViewGroupsExpanded = computed<boolean>(() => {
     const groups = this.filteredGroups();
     const collapsed = this.fullViewRef()?.collapsedIds();
@@ -139,6 +162,7 @@ export class ChecklistPageComponent implements OnInit {
     return groups.length > 0 && groups.every((group) => !collapsed.has(group.id));
   });
 
+  /** Passo ativo do stepper (o índice após o último grupo é a revisão). */
   protected readonly activeStepperStep = computed<number>(() => {
     const groups = this.filteredGroups();
     if (groups.length === 0) {
@@ -150,6 +174,7 @@ export class ChecklistPageComponent implements OnInit {
     return Math.min(this.checklistState.activeCategoryIndex(), groups.length - 1);
   });
 
+  /** Textos do schema resolvidos para o idioma atual. */
   protected readonly resolvedTexts = computed<ResolvedPreviewTexts | null>(() => {
     const currentSchema = this.schema();
     this.i18n.currentLang();
@@ -159,6 +184,7 @@ export class ChecklistPageComponent implements OnInit {
     return this.i18n.buildResolvedPreviewTexts(currentSchema, '');
   });
 
+  /** Rótulos traduzidos de cabeçalho da página. */
   protected readonly headerLabels = computed<ChecklistHeaderLabels>(() => {
     this.i18n.currentLang();
     return {
@@ -167,6 +193,7 @@ export class ChecklistPageComponent implements OnInit {
     };
   });
 
+  /** Rótulos traduzidos de seção de modos de visualização. */
   protected readonly viewSectionLabels = computed<ChecklistViewSectionLabels>(() => {
     this.i18n.currentLang();
     return {
@@ -180,6 +207,7 @@ export class ChecklistPageComponent implements OnInit {
     };
   });
 
+  /** Rótulos traduzidos de barra de progresso, que variam conforme o modo on-line ou local. */
   protected readonly progressBarLabels = computed<ChecklistProgressBarLabels>(() => {
     this.i18n.currentLang();
     const isOnline = this.autosave.isOnlineMode();
@@ -205,6 +233,7 @@ export class ChecklistPageComponent implements OnInit {
     };
   });
 
+  /** Rótulos traduzidos de seção de categorias. */
   protected readonly categoriesSectionLabels = computed<ChecklistCategoriesSectionLabels>(() => {
     this.i18n.currentLang();
     return {
@@ -214,6 +243,7 @@ export class ChecklistPageComponent implements OnInit {
     };
   });
 
+  /** Rótulos traduzidos de seção de legenda. */
   protected readonly legendSectionLabels = computed<ChecklistLegendSectionLabels>(() => {
     this.i18n.currentLang();
     return {
@@ -223,26 +253,31 @@ export class ChecklistPageComponent implements OnInit {
     };
   });
 
+  /** Rótulo de expandir todas as categorias. */
   protected readonly expandAllLabel = computed<string>(() => {
     this.i18n.currentLang();
     return this.translateWithFallback('expandAllCategories', 'Expandir tudo');
   });
 
+  /** Rótulo de recolher todas as categorias. */
   protected readonly collapseAllLabel = computed<string>(() => {
     this.i18n.currentLang();
     return this.translateWithFallback('collapseAllCategories', 'Recolher tudo');
   });
 
+  /** Rótulo de expandir uma categoria. */
   protected readonly expandCategoryLabel = computed<string>(() => {
     this.i18n.currentLang();
     return this.translateWithFallback('expandCategory', 'Expandir categoria');
   });
 
+  /** Rótulo de recolher uma categoria. */
   protected readonly collapseCategoryLabel = computed<string>(() => {
     this.i18n.currentLang();
     return this.translateWithFallback('collapseCategory', 'Recolher categoria');
   });
 
+  /** Rótulos traduzidos de stepper. */
   protected readonly stepperLabels = computed<ChecklistStepperLabels>(() => {
     this.i18n.currentLang();
     return {
@@ -269,9 +304,27 @@ export class ChecklistPageComponent implements OnInit {
         'stepIncompleteAlert',
         'Preencha todos os itens deste passo antes de avançar.',
       ),
+      prefilledBadge: this.prefilledBadgeLabel(),
+      prefilledBadgeAria: this.prefilledBadgeAriaLabel(),
     };
   });
 
+  /** Texto do selo de resposta pré-preenchida do perfil. */
+  protected readonly prefilledBadgeLabel = computed<string>(() => {
+    this.i18n.currentLang();
+    return this.translateWithFallback('prefilledBadge', 'Pré-preenchida do perfil');
+  });
+
+  /** Rótulo acessível do selo de resposta pré-preenchida. */
+  protected readonly prefilledBadgeAriaLabel = computed<string>(() => {
+    this.i18n.currentLang();
+    return this.translateWithFallback(
+      'prefilledBadgeAria',
+      'Resposta pré-preenchida do seu perfil, ainda não revisada',
+    );
+  });
+
+  /** Rótulos traduzidos de preenchimento rápido. */
   protected readonly quickFillLabels = computed<QuickFillLabels>(() => {
     this.i18n.currentLang();
     return {
@@ -282,9 +335,12 @@ export class ChecklistPageComponent implements OnInit {
       shortcutHint: this.i18n.translateUi('quickFillShortcutHint'),
       empty: this.i18n.translateUi('quickFillEmpty'),
       close: this.i18n.translateUi('quickFillClose'),
+      prefilledBadge: this.prefilledBadgeLabel(),
+      prefilledBadgeAria: this.prefilledBadgeAriaLabel(),
     };
   });
 
+  /** Dica de uso da visualização clássica. */
   protected readonly classicHint = computed<string>(() => {
     this.i18n.currentLang();
     return this.translateWithFallback(
@@ -293,16 +349,19 @@ export class ChecklistPageComponent implements OnInit {
     );
   });
 
+  /** Rótulo do botão de voltar à seleção de modos do checklist. */
   protected readonly backToChecklistModesLabel = computed<string>(() => {
     this.i18n.currentLang();
     return this.translateWithFallback('backToChecklistModes', 'Voltar ao Checklist');
   });
 
+  /** Rótulo do botão de finalizar e exportar. */
   protected readonly finishLabel = computed<string>(() => {
     this.i18n.currentLang();
     return this.i18n.translateUi('finishAndExport');
   });
 
+  /** Textos do banner de conclusão do checklist. */
   protected readonly completionLabels = computed<{
     title: string;
     message: string;
@@ -321,41 +380,49 @@ export class ChecklistPageComponent implements OnInit {
     };
   });
 
+  /** Mensagem de nenhum resultado para os filtros. */
   protected readonly noResultsText = computed<string>(() => {
     this.i18n.currentLang();
     return this.i18n.translateUi('noResults');
   });
 
+  /** Placeholder do campo de texto livre ("outro"). */
   protected readonly otherPlaceholder = computed<string>(() => {
     this.i18n.currentLang();
     return this.i18n.translateUi('otherOptionPlaceholder');
   });
 
+  /** Título da navegação rápida por categorias. */
   protected readonly quickNavTitle = computed<string>(() => {
     this.i18n.currentLang();
     return this.i18n.translateUi('quickNavTitle');
   });
 
+  /** Mensagem de erro na carga do schema. */
   protected readonly loadingErrorText = computed<string>(() => {
     this.i18n.currentLang();
     return this.i18n.translateUi('loadingError');
   });
 
+  /** Rótulo do botão de tentar novamente. */
   protected readonly retryLabel = computed<string>(() => {
     this.i18n.currentLang();
     return this.i18n.translateUi('retry');
   });
 
+  /** Mensagem exibida durante a carga do schema. */
   protected readonly loadingSchemaLabel = computed<string>(() => {
     this.i18n.currentLang();
     return this.i18n.translateUi('loadingSchema');
   });
 
+  /** Rótulo acessível do botão de leitura em voz alta. */
   protected readonly readAloudLabel = computed<string>(() => {
     this.i18n.currentLang();
     return this.translateWithFallback('accessibilityReadAloudItem', 'Ouvir leitura deste item');
   });
 
+  /** Texto de status do salvamento automático (salvando, erro, desativado ou horário do último salvamento). */
   protected readonly autosaveStatusText = computed<string>(() => {
     const lang = this.i18n.currentLang();
     const isOnline = this.autosave.isOnlineMode();
@@ -397,6 +464,10 @@ export class ChecklistPageComponent implements OnInit {
       : this.translateWithFallback('autosaveActive', 'Salvamento automático ativo (a cada 1 min)');
   });
 
+  /**
+   * Registra os efeitos que indexam rótulos para busca, anunciam a conclusão do checklist
+   * e abrem a revisão final no stepper quando o checklist já chega completo.
+   */
   constructor() {
     effect(() => {
       const currentSchema = this.schema();
@@ -407,9 +478,9 @@ export class ChecklistPageComponent implements OnInit {
 
       const labels: Record<string, string> = {};
       for (const group of currentSchema.groups) {
-        const groupTitle = this.i18n.getGroupTitle(group.id);
+        const groupTitle = this.questionText.groupTitle(group);
         for (const item of group.items) {
-          labels[item.id] = `${this.i18n.getItemLabel(item.id)} ${groupTitle}`.trim();
+          labels[item.id] = `${this.questionText.questionLabel(item)} ${groupTitle}`.trim();
         }
       }
 
@@ -458,6 +529,7 @@ export class ChecklistPageComponent implements OnInit {
     });
   }
 
+  /** Inicia o autosave e carrega o schema, a menos que o estado já o possua. */
   ngOnInit(): void {
     this.autosave.start(this.destroyRef);
     if (this.checklistState.schema() !== null) {
@@ -468,13 +540,14 @@ export class ChecklistPageComponent implements OnInit {
     this.loadSchema();
   }
 
+  /** Carrega o schema do catálogo e inicializa o estado, sinalizando falhas. */
   protected loadSchema(): void {
     this.loadSubscription?.unsubscribe();
     this.isLoading.set(true);
     this.loadError.set(false);
 
-    this.loadSubscription = this.schemaRepository
-      .getChecklistSchema('v1')
+    this.loadSubscription = this.checklistCatalog
+      .load(this.catalogRequest)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (loadedSchema) => {
@@ -489,6 +562,7 @@ export class ChecklistPageComponent implements OnInit {
       });
   }
 
+  /** Salva imediatamente e anuncia o resultado (sucesso ou erro on-line) por acessibilidade. */
   protected async onSaveNow(): Promise<void> {
     const isOnline = this.autosave.isOnlineMode();
     const saved = await this.autosave.saveNow();
@@ -514,6 +588,7 @@ export class ChecklistPageComponent implements OnInit {
     }
   }
 
+  /** Troca o modo de visualização, reinicia a revisão e registra a telemetria. */
   protected onViewModeChange(mode: ChecklistViewMode): void {
     this.hasStepperUserNavigated = false;
     this.reviewStepActive.set(false);
@@ -522,6 +597,7 @@ export class ChecklistPageComponent implements OnInit {
     this.telemetry.trackEvent('checklist_mode_selected', { mode, source: 'toolbar' });
   }
 
+  /** Abre a revisão sobre o modo atual (no stepper, vai ao passo final) e registra a telemetria. */
   protected onReviewChecklist(): void {
     if (this.searchQuery().trim().length > 0) {
       this.checklistState.setSearchQuery('');
@@ -545,16 +621,19 @@ export class ChecklistPageComponent implements OnInit {
     this.reviewPanelActive.set(true);
   }
 
+  /** Fecha o painel de revisão quando o usuário volta a um passo de categoria. */
   protected onReviewPanelStepChange(stepIndex: number): void {
     if (stepIndex < this.filteredGroups().length) {
       this.reviewPanelActive.set(false);
     }
   }
 
+  /** Navega de volta à seleção de modos do checklist. */
   protected onBackToModeSelector(): void {
     void this.router.navigate(APP_ROUTE_COMMANDS.checklist);
   }
 
+  /** Aplica a busca e encerra a revisão ativa. */
   protected onSearchQueryChange(query: string): void {
     this.hasStepperUserNavigated = true;
     this.reviewStepActive.set(false);
@@ -562,6 +641,7 @@ export class ChecklistPageComponent implements OnInit {
     this.checklistState.setSearchQuery(query);
   }
 
+  /** Atualiza o passo ativo, anuncia o título da categoria ou da revisão e rola ao topo. */
   protected onActiveStepChange(stepIndex: number): void {
     this.hasStepperUserNavigated = true;
     const groups = this.filteredGroups();
@@ -576,53 +656,66 @@ export class ChecklistPageComponent implements OnInit {
     this.checklistState.setActiveCategory(stepIndex);
     const group = groups[stepIndex];
     if (group) {
-      this.accessibility.announce(this.i18n.getGroupTitle(group.id), false);
+      this.accessibility.announce(this.questionText.groupTitle(group), false);
     }
     this.scrollToContentTop();
   }
 
+  /** Marca os itens pré-preenchidos como revisados. */
+  protected onItemsReviewed(itemIds: readonly string[]): void {
+    this.checklistState.markItemsReviewed(itemIds);
+  }
+
+  /** Grava a resposta do item e anuncia o valor escolhido quando recursos de áudio ou legenda estão ativos. */
   protected onAnswerChange(event: { itemId: string; patch: Partial<ItemResponseValue> }): void {
     this.checklistState.setItemAnswer(event.itemId, event.patch);
     if (this.accessibility.audioAssistEnabled() || this.accessibility.visualCaptionsEnabled()) {
-      const label = this.i18n.getItemLabel(event.itemId);
+      const item = this.schema()
+        ?.groups.flatMap((group) => group.items)
+        .find((candidate) => candidate.id === event.itemId);
+      const label = this.questionText.questionLabel(item ?? event.itemId);
       const scaleId = event.patch.primaryScale ?? event.patch.secondaryScale;
-      const valueText = scaleId ? this.i18n.getScaleLabel(scaleId) : '';
+      const valueText = scaleId === undefined ? '' : this.i18n.getScaleLabel(scaleId);
       const message = valueText.length > 0 ? `${label}: ${valueText}` : label;
       this.accessibility.announce(message);
     }
   }
 
+  /** Lê em voz alta o item (rótulo, ajuda e escalas respondidas). */
   protected onReadItemAloud(item: ItemDefinition): void {
-    const label = this.i18n.getItemLabel(item.id);
-    const tooltip = this.i18n.getItemTooltip(item.id);
+    const label = this.questionText.questionLabel(item);
+    const tooltip = this.questionText.questionHelp(item);
     const answer = this.answers()[item.id];
     const parts = [label];
     if (tooltip.length > 0) {
       parts.push(tooltip);
     }
-    if (answer?.primaryScale) {
+    if (answer?.primaryScale !== undefined) {
       parts.push(this.i18n.getScaleLabel(answer.primaryScale));
     }
-    if (answer?.secondaryScale) {
+    if (answer?.secondaryScale !== undefined) {
       parts.push(this.i18n.getScaleLabel(answer.secondaryScale));
     }
     this.accessibility.speak(parts.join('. '), { force: true });
   }
 
+  /** Lê em voz alta o grupo (título, descrição e rótulos dos itens). */
   protected onReadGroupAloud(group: GroupDefinition): void {
-    const title = this.i18n.getGroupTitle(group.id);
-    const description = this.i18n.getGroupDescription(group.id);
-    const itemLabels = group.items.map((item) => this.i18n.getItemLabel(item.id));
+    const title = this.questionText.groupTitle(group);
+    const description = this.questionText.groupDescription(group);
+    const itemLabels = group.items.map((item) => this.questionText.questionLabel(item));
     const parts = [title, description, ...itemLabels].filter(
       (part) => typeof part === 'string' && part.trim().length > 0,
     );
     this.accessibility.speak(parts.join('. '), { force: true });
   }
 
+  /** Lê em voz alta um texto livre. */
   protected onReadTextAloud(text: string): void {
     this.accessibility.speak(text, { force: true });
   }
 
+  /** Confirma e apaga todas as respostas, limpando o autosave e registrando a telemetria. */
   protected onClearAll(): void {
     this.feedbackHost
       .confirm({
@@ -654,10 +747,12 @@ export class ChecklistPageComponent implements OnInit {
       });
   }
 
+  /** Ativa ou desativa o salvamento automático. */
   protected onAutosaveEnabledChange(enabled: boolean): void {
     this.autosave.setEnabled(enabled);
   }
 
+  /** Salva, se houver respostas, e navega para a exportação. */
   protected onFinishChecklist(): void {
     if (this.hasAnswers()) {
       void this.autosave.saveNow();
@@ -665,11 +760,13 @@ export class ChecklistPageComponent implements OnInit {
     void this.router.navigate(APP_ROUTE_COMMANDS.checklistExport);
   }
 
+  /** Traduz a chave de UI, usando o texto de fallback quando a chave não existe. */
   private translateWithFallback(key: string, fallback: string): string {
     const resolved = this.i18n.translateUi(key);
     return resolved === `ui.${key}` ? fallback : resolved;
   }
 
+  /** Formata o horário do último salvamento no idioma atual (hora e minuto). */
   private formatSavedTime(isoTimestamp: string, lang: SupportedLanguage): string {
     const parsed = new Date(isoTimestamp);
     if (Number.isNaN(parsed.getTime())) {
@@ -685,12 +782,13 @@ export class ChecklistPageComponent implements OnInit {
     }
   }
 
+  /** Rola suavemente ao topo da página, ignorando ambientes sem suporte. */
   private scrollToContentTop(): void {
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
       try {
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } catch {
-        // Ignore unimplemented window.scrollTo in non-browser DOM test environments.
+        // Ignora window.scrollTo não implementado em ambientes de teste sem navegador.
       }
     }
   }

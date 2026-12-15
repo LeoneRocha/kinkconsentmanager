@@ -3,6 +3,7 @@ using KinkConsentManager.API.Controllers.V1;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Models.Checklists;
 using KinkConsentManager.Core.Service.Cqrs.Checklists.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Checklists.Queries;
 using Microsoft.AspNetCore.Http;
@@ -84,6 +85,46 @@ public sealed class ChecklistsControllerTests
         var payload = objectResult.Value.Should().BeOfType<ServiceResponse<UserKinkChecklistDto>>().Subject;
         payload.Success.Should().BeTrue();
         payload.Data.Should().Be(dto);
+        _dispatcherMock.VerifyAll();
+    }
+
+    [TestCase("2", ChecklistAnswersFormat.Current)]
+    [TestCase("3", ChecklistAnswersFormat.Numeric)]
+    [TestCase("4", ChecklistAnswersFormat.Legacy)]
+    [TestCase(null, ChecklistAnswersFormat.Legacy)]
+    public async Task OwnerEndpoints_ShouldForwardAnswersFormatHeaderToCommandsAndQueries(
+        string? headerValue,
+        ChecklistAnswersFormat expected)
+    {
+        // Cenário: GET current, PUT current e POST (start-new) com o cabeçalho X-KCM-Answers-Format válido, inválido ou ausente.
+        // Objetivo: Repassar o formato no comando/query via dispatcher; 2 = Current, 3 = Numeric; valor inválido equivale a ausente (Legacy).
+        SetAuthenticatedUser(42);
+        if (headerValue is not null)
+        {
+            _controller.ControllerContext.HttpContext.Request.Headers["X-KCM-Answers-Format"] = headerValue;
+        }
+
+        var request = new UpsertUserKinkChecklistRequestDto("1.0.0", "pt-BR", "{}", DateTime.UtcNow, 1);
+        _dispatcherMock
+            .Setup(d => d.QueryAsync(
+                It.Is<GetCurrentUserKinkChecklistQuery>(q => q.AnswersFormat == expected),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<UserKinkChecklistDto>.Fail(ChecklistMessageKeys.ChecklistNotFound, 404));
+        _dispatcherMock
+            .Setup(d => d.SendAsync(
+                It.Is<UpsertUserKinkChecklistCommand>(c => c.AnswersFormat == expected),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<UserKinkChecklistDto>.Fail(ChecklistMessageKeys.ChecklistVersionConflict, 409));
+        _dispatcherMock
+            .Setup(d => d.SendAsync(
+                It.Is<StartNewUserKinkChecklistCommand>(c => c.AnswersFormat == expected),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<UserKinkChecklistDto>.Fail(ChecklistMessageKeys.ChecklistPlanLimitReached, 409));
+
+        await _controller.GetCurrent(CancellationToken.None);
+        await _controller.UpsertCurrent(request, CancellationToken.None);
+        await _controller.StartNew(null, CancellationToken.None);
+
         _dispatcherMock.VerifyAll();
     }
 

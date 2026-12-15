@@ -12,6 +12,8 @@ import {
   XlsxRowSpec,
   XlsxSheetConfig,
 } from './xlsx-workbook.types';
+import { rolePairToLegacyKey } from '../../models/enums';
+import { resolveScaleLabel } from '../../models/checklist-options.helpers';
 
 function formatModernScaleCellValue(
   valueLabel: string,
@@ -84,7 +86,7 @@ function appendModernLegendRows(
   let rowIndex = pushMergedRow(rows, merges, startRow, 24, legendTitle, XLSX_STYLES.LEGEND_HEADER);
 
   const legendEntries: { text: string; styleId: number }[] = orderedScales.map((scale, idx) => ({
-    text: texts.scales[scale.id] ?? scale.id,
+    text: resolveScaleLabel(scale, texts.scales),
     styleId: FIRST_DYNAMIC_SCALE_STYLE_INDEX + idx,
   }));
   legendEntries.push({
@@ -116,7 +118,9 @@ function resolveModernRoleHeaders(
   groupSchemaMap: ReadonlyMap<string, XlsxLayoutBuildContext['input']['schema']['groups'][number]>,
 ): { readonly primary: string; readonly secondary: string } {
   const schemaGroup = groupSchemaMap.get(group.groupId);
-  const groupRoles = schemaGroup ? texts.roles[schemaGroup.rolePairId] : undefined;
+  const groupRoles = schemaGroup
+    ? texts.roles[rolePairToLegacyKey(schemaGroup.rolePairId)]
+    : undefined;
   const firstDualRow = group.rows.find((row) => row.isDualRole);
   return {
     primary: groupRoles?.primary ?? firstDualRow?.primaryRoleLabel ?? '',

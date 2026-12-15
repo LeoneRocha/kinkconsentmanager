@@ -4,8 +4,14 @@ namespace KinkConsentManager.Core.Domain.Security;
 /// Contexto imutável de um payload protegido pelo envelope <c>KCM1</c>, usado para compor o AAD
 /// (<c>kcm|{Kind}|{PayloadId}|{UserKinkId}|f{FormatVersion}</c>) e impedir cópia entre linhas.
 /// </summary>
+/// <param name="Kind">Tipo do payload (ex.: <see cref="ChecklistKind"/>).</param>
+/// <param name="PayloadId">Identificador do payload gravado na linha.</param>
+/// <param name="UserKinkId">Identificador do usuário dono do payload.</param>
 public readonly record struct PayloadContext(string Kind, Guid PayloadId, long UserKinkId)
 {
+    /// <summary>Valor gravado em <c>PayloadFormat</c> para payloads no envelope <c>KCM1</c>.</summary>
+    public const short EnvelopePayloadFormat = 1;
+
     /// <summary>Payload de respostas do checklist (<c>UserKinkCheclist.AnswersJsonProtected</c>).</summary>
     public const string ChecklistKind = "checklist";
 

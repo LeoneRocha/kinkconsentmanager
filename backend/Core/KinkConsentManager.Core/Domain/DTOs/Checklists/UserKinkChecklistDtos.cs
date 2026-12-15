@@ -7,7 +7,7 @@ namespace KinkConsentManager.Core.Domain.DTOs.Checklists;
 /// <summary>
 /// Dados de entrada para criação ou atualização (upsert) do checklist único do usuário autenticado.
 /// </summary>
-/// <param name="SchemaVersion">Versão SemVer do schema do checklist (ex.: "1.0.0").</param>
+/// <param name="SchemaVersion">Versão do schema do checklist (ex.: "3.0"; aceita também "2.0", "1.0.0" e "1.1.0").</param>
 /// <param name="Language">Idioma ativo no preenchimento ("pt-BR", "en-US" ou "es-ES").</param>
 /// <param name="AnswersJson">Objeto JSON serializado contendo apenas IDs e respostas do checklist.</param>
 /// <param name="ClientUpdatedAtUtc">Data/hora UTC da última edição no cliente.</param>
@@ -23,7 +23,7 @@ public sealed record UpsertUserKinkChecklistRequestDto(
 /// Dados de entrada para iniciar uma nova sessão de checklist (current vazio).
 /// A política create-vs-replace é decidida internamente pelo service/plano — não pelo cliente.
 /// </summary>
-/// <param name="SchemaVersion">Versão SemVer opcional do schema (padrão "1.0.0").</param>
+/// <param name="SchemaVersion">Versão opcional do schema (padrão "3.0").</param>
 /// <param name="Language">Idioma opcional do novo preenchimento (padrão "pt-BR").</param>
 public sealed record StartNewUserKinkChecklistRequestDto(
     string? SchemaVersion = null,
@@ -33,7 +33,7 @@ public sealed record StartNewUserKinkChecklistRequestDto(
 /// Representação pública do checklist persistido na tabela <c>kink_consent.UserKinkCheclists</c>.
 /// </summary>
 /// <param name="Id">Identificador único do checklist persistido.</param>
-/// <param name="SchemaVersion">Versão SemVer do schema do checklist.</param>
+/// <param name="SchemaVersion">Versão do schema do checklist.</param>
 /// <param name="Language">Idioma ativo no preenchimento ("pt-BR", "en-US" ou "es-ES").</param>
 /// <param name="AnswersJson">Objeto JSON serializado contendo apenas IDs e respostas do checklist.</param>
 /// <param name="ClientUpdatedAtUtc">Data/hora UTC da última edição registrada pelo cliente.</param>
@@ -163,6 +163,17 @@ public static class ChecklistShareExpiresPresets
 }
 
 /// <summary>Perfil anexado ao checklist compartilhado — sem dados de conta (Zero-PII).</summary>
+/// <param name="DisplayName">Nome de exibição público do perfil.</param>
+/// <param name="Roles">IDs dos papéis do participante.</param>
+/// <param name="PainTolerance">Tolerância à dor.</param>
+/// <param name="TheoreticalExperience">Nível de experiência teórica.</param>
+/// <param name="TheoreticalExperienceYears">Anos de experiência teórica, quando informados.</param>
+/// <param name="PracticalExperience">Nível de experiência prática.</param>
+/// <param name="PracticalExperienceYears">Anos de experiência prática, quando informados.</param>
+/// <param name="RelationshipTypes">Tipos de relacionamento de interesse.</param>
+/// <param name="Locations">Locais de interesse.</param>
+/// <param name="InterestCategories">Categorias de interesse.</param>
+/// <param name="CapturedAtUtc">Data/hora UTC em que o snapshot foi capturado.</param>
 public sealed record SharedProfilePublicDto(
     string DisplayName,
     IReadOnlyList<string> Roles,
@@ -180,7 +191,7 @@ public sealed record SharedProfilePublicDto(
 /// Payload público devolvido pela rota anônima para visualização somente leitura.
 /// Expõe apenas o nick/login de exibição do dono — nunca e-mail, IDs ou hashes.
 /// </summary>
-/// <param name="SchemaVersion">Versão SemVer do schema do checklist.</param>
+/// <param name="SchemaVersion">Versão do schema do checklist.</param>
 /// <param name="Language">Idioma preferido do preenchimento.</param>
 /// <param name="AnswersJson">Objeto JSON descriptografado contendo apenas IDs e respostas.</param>
 /// <param name="CompletedAtUtc">Data/hora UTC da conclusão completa.</param>

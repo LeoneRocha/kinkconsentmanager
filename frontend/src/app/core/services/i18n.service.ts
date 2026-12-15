@@ -1,26 +1,32 @@
-import { computed, DOCUMENT, inject, Injectable, signal } from '@angular/core';
+import { computed, DOCUMENT, inject, Injectable, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateService } from '@ngx-translate/core';
 import { catchError, map, Observable, of, shareReplay, take } from 'rxjs';
 import {
+  ChecklistParticipantRole,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+  participantRoleToLegacyKey,
   ChecklistSchema,
   getScaleAnswerValue,
   BuildResolvedPreviewTextsOptions,
   ResolvedPreviewTexts,
   ResolvedRolePairLabels,
   resolveOrderedChoiceOptions,
-  RolePairId,
+  rolePairToLegacyKey,
   ScaleOption,
+  scaleLevelToLegacyKey,
   SupportedLanguage,
 } from '../models';
 import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../repositories/user-preferences.repository';
 import { LocaleCatalogService, LocaleMetadata } from './locale-catalog.service';
+import { QuestionTextService } from './question-text.service';
 
 export { PREF_LANGUAGE_KEY as LANGUAGE_STORAGE_KEY } from '../repositories/user-preferences.repository';
 
 /**
- * Facade over ngx-translate, `LocaleCatalogService`, and `UserPreferencesRepository`
- * managing persistent interface language, document `lang` attribute, and reactive schema lookups.
+ * Fachada sobre o ngx-translate, o `LocaleCatalogService` e o repositório de preferências.
+ * Gerencia o idioma persistido da interface, o atributo `lang` do documento e as consultas reativas ao schema.
  */
 @Injectable({ providedIn: 'root' })
 export class I18nService {
@@ -28,18 +34,27 @@ export class I18nService {
   private readonly translateService = inject(TranslateService, { optional: true });
   private readonly preferencesRepo = inject(USER_PREFERENCES_REPOSITORY_TOKEN);
   private readonly localeCatalog = inject(LocaleCatalogService);
+  private readonly injector = inject(Injector);
 
+  /** Idioma salvo pelo usuário; `null` quando segue o idioma do navegador. */
   private readonly savedLangSignal = signal<SupportedLanguage | null>(
     this.preferencesRepo.getLanguage(),
   );
+  /** Idioma ativo da interface. */
   private readonly currentLangSignal = signal<SupportedLanguage>('pt-BR');
+  /** Contador incrementado a cada troca ou recarga de traduções, para reavaliar leituras reativas. */
   private readonly translationRevisionSignal = signal(0);
+  /** Carregamento inicial das traduções, compartilhado por quem aguarda a inicialização. */
   private readonly initialLoad$: Observable<void>;
 
+  /** Idiomas disponíveis, vindos do catálogo de locales. */
   readonly availableLocales: readonly LocaleMetadata[] = this.localeCatalog.getFallbackLocales();
+  /** Idioma ativo da interface (somente leitura). */
   readonly currentLang = this.currentLangSignal.asReadonly();
+  /** Indica que nenhum idioma foi salvo e vale o do navegador. */
   readonly isBrowserDefault = computed<boolean>(() => this.savedLangSignal() === null);
 
+  /** Define o idioma inicial (salvo, o do serviço de tradução ou o do navegador), sincroniza o `lang` do documento e inicia o carregamento. */
   constructor() {
     this.translateService?.onLangChange?.pipe(takeUntilDestroyed()).subscribe((event) => {
       if (this.localeCatalog.isSupportedLocale(event.lang)) {
@@ -77,16 +92,17 @@ export class I18nService {
     }
   }
 
-  /**
-   * Awaits initial translation loading for the detected or persisted language during app startup.
-   */
+  /** Resolve `QuestionTextService` sob demanda, porque ele depende deste serviço (via `I18nQuestionTextProvider`) e a injeção direta criaria ciclo. */
+  private get questionText(): QuestionTextService {
+    return this.injector.get(QuestionTextService);
+  }
+
+  /** Aguarda o carregamento inicial das traduções do idioma detectado ou persistido na partida da aplicação. */
   initialize(): Observable<void> {
     return this.initialLoad$;
   }
 
-  /**
-   * Switches active application language and persists it cleanly without mutating checklist answers.
-   */
+  /** Troca o idioma da aplicação e o persiste, sem alterar as respostas do checklist. */
   setLanguage(lang: SupportedLanguage): void {
     this.savedLangSignal.set(lang);
     this.currentLangSignal.set(lang);
@@ -99,9 +115,7 @@ export class I18nService {
     this.translationRevisionSignal.update((rev) => rev + 1);
   }
 
-  /**
-   * Clears any saved language override and reverts to the browser's detected preferred locale.
-   */
+  /** Remove o idioma salvo e volta ao idioma preferido detectado no navegador. */
   clearSavedLanguage(): void {
     this.preferencesRepo.clearLanguage();
     this.savedLangSignal.set(null);
@@ -115,93 +129,109 @@ export class I18nService {
     this.translationRevisionSignal.update((rev) => rev + 1);
   }
 
+  /** Atualiza o atributo `lang` do elemento raiz do documento. */
   private syncDocumentLang(lang: SupportedLanguage): void {
     if (this.document?.documentElement) {
       this.document.documentElement.lang = lang;
     }
   }
 
-  /**
-   * Translates a UI key under the `ui.` namespace with optional interpolation parameters.
-   */
+  /** Traduz uma chave do namespace `ui.` com parâmetros de interpolação opcionais; sem tradução, devolve a chave completa. */
   translateUi(key: string, params?: Record<string, string | number>): string {
     const fullKey = `ui.${key}`;
     return this.resolveRaw(fullKey, params) ?? fullKey;
   }
 
-  /**
-   * Translates a profile page key under the `profile.` namespace (form labels and enum catalogs).
-   */
+  /** Traduz uma chave do namespace `profile.` (rótulos do formulário e catálogos de enums); sem tradução, devolve a chave completa. */
   translateProfile(key: string, params?: Record<string, string | number>): string {
     const fullKey = `profile.${key}`;
     return this.resolveRaw(fullKey, params) ?? fullKey;
   }
 
   /**
-   * Resolves a localized scale label or falls back to the raw scale ID.
+   * Rótulo localizado da escala. Aceita o nível numérico (o 0 é válido, resolvido por `scaleLevelToLegacyKey`) ou a
+   * chave legada; sem tradução, devolve a chave legada.
    */
-  getScaleLabel(scaleId: string): string {
-    return this.resolveRaw(`scales.${scaleId}`) ?? scaleId;
+  getScaleLabel(scaleId: ChecklistScaleLevel | string): string {
+    const key = typeof scaleId === 'number' ? scaleLevelToLegacyKey(scaleId) : scaleId;
+    return this.resolveRaw(`scales.${key}`) ?? key;
   }
 
   /**
-   * Resolves a localized participant role label or falls back to the raw role ID.
+   * Rótulo localizado do papel do participante. Aceita o enum (o 0 é válido, resolvido por `participantRoleToLegacyKey`)
+   * ou a chave legada gravada no perfil; sem tradução, devolve a chave legada.
    */
-  getParticipantRoleLabel(roleId: string): string {
-    return this.resolveRaw(`participantRoles.${roleId}`) ?? roleId;
+  getParticipantRoleLabel(roleId: ChecklistParticipantRole | string): string {
+    const key = typeof roleId === 'number' ? participantRoleToLegacyKey(roleId) : roleId;
+    return this.resolveRaw(`participantRoles.${key}`) ?? key;
   }
 
-  /**
-   * Resolves primary and optional secondary role labels for a given role pair identifier.
-   */
-  getRoleLabels(pairId: RolePairId): ResolvedRolePairLabels {
-    const primary = this.resolveRaw(`roles.${pairId}.primary`) ?? pairId;
-    if (pairId === 'general') {
+  /** Rótulos principal e, quando existir, secundário do par de papéis informado. */
+  getRoleLabels(pairId: ChecklistRolePair): ResolvedRolePairLabels {
+    const legacyKey = rolePairToLegacyKey(pairId);
+    const primary = this.resolveRaw(`roles.${legacyKey}.primary`) ?? legacyKey;
+    if (pairId === ChecklistRolePair.General) {
       return { primary };
     }
 
-    const secondary = this.resolveRaw(`roles.${pairId}.secondary`);
+    const secondary = this.resolveRaw(`roles.${legacyKey}.secondary`);
     return secondary !== null ? { primary, secondary } : { primary };
   }
 
   /**
-   * Resolves a localized group title or falls back to the group ID.
+   * Traduz uma chave de texto do catálogo já qualificada (ex.: `groups.<languageStringKey>.title`).
+   * É a porta de entrada do `I18nQuestionTextProvider`, mantendo o `TranslateService` encapsulado aqui.
+   * Com `lang`, a busca vai direto àquele idioma, sem a cadeia de fallback do ngx-translate; sem tradução, devolve `null`.
    */
-  getGroupTitle(groupId: string): string {
-    return this.resolveRaw(`groups.${groupId}.title`) ?? groupId;
+  translateKey(
+    key: string,
+    params?: Record<string, string | number>,
+    lang?: string,
+  ): string | null {
+    return this.resolveRaw(key, params, lang);
   }
 
   /**
-   * Resolves an optional group description, returning an empty string when absent.
+   * Título localizado do grupo, com fallback para a chave.
+   * @deprecated Componentes devem usar `QuestionTextService.groupTitle`; mantido como delegação interna.
    */
-  getGroupDescription(groupId: string): string {
-    return this.resolveRaw(`groups.${groupId}.description`) ?? '';
+  getGroupTitle(groupKey: string): string {
+    return this.questionText.groupTitle(groupKey);
   }
 
   /**
-   * Resolves a localized item label or falls back to the item ID.
+   * Descrição opcional do grupo; vazia quando não há tradução.
+   * @deprecated Componentes devem usar `QuestionTextService.groupDescription`.
    */
-  getItemLabel(itemId: string): string {
-    return this.resolveRaw(`items.${itemId}.label`) ?? itemId;
+  getGroupDescription(groupKey: string): string {
+    return this.questionText.groupDescription(groupKey);
   }
 
   /**
-   * Resolves an optional item tooltip, returning an empty string when absent.
+   * Rótulo localizado da pergunta, com fallback para a chave.
+   * @deprecated Componentes devem usar `QuestionTextService.questionLabel`.
    */
-  getItemTooltip(itemId: string): string {
-    return this.resolveRaw(`items.${itemId}.tooltip`) ?? '';
+  getItemLabel(itemKey: string): string {
+    return this.questionText.questionLabel(itemKey);
   }
 
   /**
-   * Resolves a localized option label or falls back to the option ID.
+   * Dica opcional da pergunta; vazia quando não há tradução.
+   * @deprecated Componentes devem usar `QuestionTextService.questionHelp`.
    */
-  getOptionLabel(optionId: string): string {
-    return this.resolveRaw(`options.${optionId}`) ?? optionId;
+  getItemTooltip(itemKey: string): string {
+    return this.questionText.questionHelp(itemKey);
   }
 
   /**
-   * Pre-resolves all localized text maps required by pure export/preview components.
+   * Rótulo localizado da opção, com fallback para a chave.
+   * @deprecated Componentes devem usar `QuestionTextService.optionLabel`.
    */
+  getOptionLabel(optionKey: string): string {
+    return this.questionText.optionLabel(optionKey);
+  }
+
+  /** Resolve de antemão todos os mapas de texto localizado de que os componentes puros de exportação e prévia precisam. */
   buildResolvedPreviewTexts(
     schema: ChecklistSchema,
     generatedAtValue: string,
@@ -213,10 +243,12 @@ export class I18nService {
         return;
       }
       for (const scale of list) {
-        const translated = this.resolveRaw(`scales.${scale.id}`);
-        const resolved = translated ?? scale.label ?? scale.id;
-        scales[scale.id] = resolved;
-        scales[getScaleAnswerValue(scale)] = resolved;
+        const legacyKey = scaleLevelToLegacyKey(scale.id);
+        const translated = this.resolveRaw(`scales.${legacyKey}`);
+        const resolved = translated ?? scale.label ?? legacyKey;
+        // Os textos são indexados pela chave legada (respostas v1/v2 e i18n).
+        scales[legacyKey] = resolved;
+        scales[scaleLevelToLegacyKey(getScaleAnswerValue(scale))] = resolved;
       }
     };
 
@@ -279,17 +311,18 @@ export class I18nService {
     };
   }
 
+  /** Monta os rótulos de todos os pares de papéis usados pelo schema, além dos pares padrão. */
   private buildRoleLabelsMap(schema: ChecklistSchema): Record<string, ResolvedRolePairLabels> {
-    const rolePairIds = new Set<RolePairId>([
-      'giving_receiving',
-      'dominant_submissive',
-      'self_partner',
-      'general',
+    const rolePairIds = new Set<ChecklistRolePair>([
+      ChecklistRolePair.GivingReceiving,
+      ChecklistRolePair.DominantSubmissive,
+      ChecklistRolePair.SelfPartner,
+      ChecklistRolePair.General,
     ]);
     for (const group of schema.groups) {
       rolePairIds.add(group.rolePairId);
       for (const item of group.items) {
-        if (item.rolePairId) {
+        if (item.rolePairId !== undefined) {
           rolePairIds.add(item.rolePairId);
         }
       }
@@ -297,11 +330,13 @@ export class I18nService {
 
     const roles: Record<string, ResolvedRolePairLabels> = {};
     for (const pairId of rolePairIds) {
-      roles[pairId] = this.getRoleLabels(pairId);
+      const labels = this.getRoleLabels(pairId);
+      roles[rolePairToLegacyKey(pairId)] = labels;
     }
     return roles;
   }
 
+  /** Resolve títulos, descrições, rótulos, dicas e opções do schema, indexados pelo ID legado. */
   private buildLocalizedSchemaMaps(
     schema: ChecklistSchema,
     registerScaleLabels: (list: readonly ScaleOption[] | undefined) => void,
@@ -314,14 +349,16 @@ export class I18nService {
     const items: Record<string, { readonly label: string; readonly tooltip?: string }> = {};
     const options: Record<string, string> = {};
 
+    const texts = this.questionText;
+    // As chaves dos mapas continuam sendo o ID legado; o texto é resolvido pela languageStringKey.
     for (const group of schema.groups) {
-      const description = this.getGroupDescription(group.id);
-      const title = this.getGroupTitle(group.id);
+      const description = texts.groupDescription(group);
+      const title = texts.groupTitle(group);
       groups[group.id] = description.length > 0 ? { title, description } : { title };
 
       for (const item of group.items) {
-        const tooltip = this.getItemTooltip(item.id);
-        const label = this.getItemLabel(item.id);
+        const tooltip = texts.questionHelp(item);
+        const label = texts.questionLabel(item);
         items[item.id] = tooltip.length > 0 ? { label, tooltip } : { label };
 
         registerScaleLabels(item.scales);
@@ -330,7 +367,7 @@ export class I18nService {
           continue;
         }
         for (const opt of resolveOrderedChoiceOptions(item.options)) {
-          const translated = this.resolveRaw(`options.${opt.id}`);
+          const translated = texts.tryField('optionLabel', opt);
           const resolved = translated ?? opt.label ?? opt.value;
           options[opt.id] = resolved;
           options[opt.value] = resolved;
@@ -341,6 +378,7 @@ export class I18nService {
     return { groups, items, options };
   }
 
+  /** Monta o nome do autor e seu rótulo localizado; sem autor, devolve objeto vazio. */
   private buildOwnerPreviewFields(
     rawOwner: string | null | undefined,
     lang: SupportedLanguage,
@@ -362,6 +400,7 @@ export class I18nService {
     };
   }
 
+  /** Escolhe o texto de contingência do idioma informado. */
   private pickLocalizedFallback(
     lang: SupportedLanguage,
     labels: Readonly<Record<SupportedLanguage, string>>,
@@ -369,6 +408,7 @@ export class I18nService {
     return labels[lang];
   }
 
+  /** Devolve a primeira tradução existente entre as chaves `ui.` candidatas, ou o fallback. */
   private resolveFirstUiKey(keys: readonly string[], fallback: string): string {
     for (const key of keys) {
       const resolved = this.resolveRaw(`ui.${key}`);
@@ -379,7 +419,15 @@ export class I18nService {
     return fallback;
   }
 
-  private resolveRaw(fullKey: string, params?: Record<string, string | number>): string | null {
+  /**
+   * Resolve uma chave completa no ngx-translate; devolve `null` sem serviço, sem chave ou sem tradução.
+   * Lê os signals de idioma e revisão para que quem chama reaja às trocas.
+   */
+  private resolveRaw(
+    fullKey: string,
+    params?: Record<string, string | number>,
+    lang?: string,
+  ): string | null {
     this.currentLangSignal();
     this.translationRevisionSignal();
 
@@ -389,12 +437,12 @@ export class I18nService {
 
     if (
       typeof this.translateService.hasTranslationKey === 'function' &&
-      !this.translateService.hasTranslationKey(fullKey)
+      !this.translateService.hasTranslationKey(fullKey, lang)
     ) {
       return null;
     }
 
-    const translated: unknown = this.translateService.instant(fullKey, params);
+    const translated: unknown = this.translateService.instant(fullKey, params, lang);
     if (typeof translated !== 'string' || translated === fullKey) {
       return null;
     }

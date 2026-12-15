@@ -17,6 +17,7 @@ module.exports = {
     '!src/app/**/*.worker.ts',
     '!src/app/**/*worker.factory.ts',
     '!src/app/**/__tests__/**',
+    '!src/app/core/testing/**',
     '!src/app/**/*.mock.ts',
     '!src/app/**/*.routes.ts',
     '!src/app/**/index.ts',

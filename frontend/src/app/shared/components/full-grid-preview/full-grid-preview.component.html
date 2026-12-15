@@ -47,17 +47,14 @@
           <span>{{ texts().notAnsweredLabel }}</span>
         </li>
         @for (scale of orderedScales(); track scale.id) {
-          <li
-            class="classic-preview__legend-item"
-            [attr.title]="texts().scales[scale.id] ?? scale.id"
-          >
+          <li class="classic-preview__legend-item" [attr.title]="getScaleText(scale)">
             <span
               class="classic-preview__legend-dot"
               [style.background-color]="scale.color"
-              [attr.title]="texts().scales[scale.id] ?? scale.id"
+              [attr.title]="getScaleText(scale)"
               aria-hidden="true"
             ></span>
-            <span>{{ texts().scales[scale.id] ?? scale.id }}</span>
+            <span>{{ getScaleText(scale) }}</span>
           </li>
         }
       </ul>
@@ -86,7 +83,7 @@
 
           <ul class="classic-preview__rows">
             @for (row of group.rows; track row.itemId) {
-              @if (row.type === 'scale_matrix') {
+              @if (row.type === ChecklistQuestionType.ScaleMatrix) {
                 <li class="classic-preview__row" [attr.data-item-id]="row.itemId">
                   <span class="classic-preview__dots">
                     @if (row.primaryScaleCell; as cell) {
@@ -229,7 +226,7 @@
                     {{ row.itemLabel }}
                   </th>
 
-                  @if (row.type === 'scale_matrix' && row.isDualRole) {
+                  @if (row.type === ChecklistQuestionType.ScaleMatrix && row.isDualRole) {
                     <td
                       class="preview-row__value preview-row__value--dual"
                       [attr.data-role]="row.primaryRoleLabel"
@@ -296,7 +293,7 @@
                         }
                       }
                     </td>
-                  } @else if (row.type === 'scale_matrix') {
+                  } @else if (row.type === ChecklistQuestionType.ScaleMatrix) {
                     <td
                       class="preview-row__value preview-row__value--single"
                       [attr.colspan]="group.hasDualRoleColumns ? 2 : null"
@@ -333,7 +330,7 @@
                       @if (row.isAnswered) {
                         <span
                           [class]="
-                            row.type === 'restricted_text'
+                            row.type === ChecklistQuestionType.RestrictedText
                               ? 'preview-free-text'
                               : 'preview-options-text'
                           "

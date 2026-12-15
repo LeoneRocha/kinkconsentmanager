@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { I18nService } from '../../core/services';
+import { buildGroup, buildSchema } from '../../core/testing/checklist-schema.fixtures';
+import { ChecklistCatalogService, I18nService } from '../../core/services';
 import { SchemaTranslatePipe } from './schema-translate.pipe';
+import { ChecklistQuestionType } from '../../core/models/enums';
 
 @Component({
   standalone: true,
@@ -92,5 +94,38 @@ describe('SchemaTranslatePipe', () => {
     expect(pipe.transform('', 'itemLabel')).toBe('');
     expect(pipe.transform('hello', 'ui', { user: 'Sam' })).toBe('Olá Sam');
     expect(pipe.transform('missing', 'itemTooltip')).toBe('');
+  });
+
+  it('should resolve group, item and option texts by languageStringKey from the loaded catalog', () => {
+    // Cenário: catálogo carregado em que o ID legado/UID difere da languageStringKey.
+    // Objetivo: o pipe resolve o texto pela languageStringKey, aceitando ID legado ou UID.
+    const schema = buildSchema({
+      groups: [
+        buildGroup({
+          id: 'group_legacy',
+          languageStringKey: 'bondage',
+          items: [
+            {
+              id: 'item_legacy',
+              languageStringKey: 'rope',
+              type: ChecklistQuestionType.SingleChoice,
+              options: [{ id: 'opt_legacy', languageStringKey: 'cotton' }],
+            },
+          ],
+        }),
+      ],
+    });
+    TestBed.inject(ChecklistCatalogService)['currentSignal'].set(schema);
+    const pipe = TestBed.runInInjectionContext(() => new SchemaTranslatePipe());
+    const group = schema.groups[0];
+    const item = group.items[0];
+
+    expect(pipe.transform('group_legacy', 'groupTitle')).toBe('Bondage PT');
+    expect(pipe.transform(group.groupUid, 'groupDesc')).toBe('Descrição PT');
+    expect(pipe.transform('item_legacy', 'itemLabel')).toBe('Cordas');
+    expect(pipe.transform(item.questionUid, 'itemTooltip')).toBe('Dica Cordas');
+    expect(pipe.transform('opt_legacy', 'option')).toBe('Algodão');
+    expect(pipe.transform(item.options![0].optionUid, 'option')).toBe('Algodão');
+    expect(pipe.transform('bondage', 'groupTitle')).toBe('Bondage PT');
   });
 });

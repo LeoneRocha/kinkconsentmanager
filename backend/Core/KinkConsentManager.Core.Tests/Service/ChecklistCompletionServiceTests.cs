@@ -1,7 +1,10 @@
 using System.Text.Json;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Validators.Checklists;
 using KinkConsentManager.Core.Infrastructure.Schemas;
+using KinkConsentManager.Core.Tests.Infrastructure;
 using KinkConsentManager.Core.Service.Services;
 using Moq;
 using NUnit.Framework;
@@ -12,8 +15,9 @@ namespace KinkConsentManager.Core.Tests.Service;
 [TestFixture]
 public sealed class ChecklistCompletionServiceTests
 {
-    private EmbeddedChecklistSchemaCatalog _catalog = null!;
+    private IChecklistSchemaCatalog _catalog = null!;
     private ChecklistCompletionService _sut = null!;
+    private Mock<IAppLogger> _loggerMock = null!;
 
     [SetUp]
     public void SetUp()
@@ -23,10 +27,10 @@ public sealed class ChecklistCompletionServiceTests
             .Setup(m => m.GetMessage(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<object[]>()))
             .Returns((string _, string fallback, object[] _) => fallback);
 
-        _catalog = new EmbeddedChecklistSchemaCatalog();
+        _catalog = ChecklistCatalogTestFactory.Create();
         var validator = new ChecklistCompletionValidator(messagesMock.Object);
-        var loggerMock = new Mock<IAppLogger>();
-        _sut = new ChecklistCompletionService(_catalog, validator, loggerMock.Object);
+        _loggerMock = new Mock<IAppLogger>();
+        _sut = new ChecklistCompletionService(_catalog, new ChecklistAnswerKeyResolver(_catalog), validator, _loggerMock.Object);
     }
 
     [Test]
@@ -41,6 +45,22 @@ public sealed class ChecklistCompletionServiceTests
         result.IsComplete.Should().BeTrue();
         result.TotalQuestions.Should().Be(51);
         result.AnsweredQuestions.Should().Be(51);
+        result.MissingItemIds.Should().BeEmpty();
+        result.ValidationFailures.Should().BeEmpty();
+    }
+
+    [TestCase("1.0.0")]
+    [TestCase("1.1.0")]
+    [TestCase("2.0")]
+    public async Task EvaluateAsync_WhenAllQuestionsAnsweredInAcceptedVersion_ShouldReturnComplete(string schemaVersion)
+    {
+        // Cenário: Checklist salvo como 1.0.0 / 1.1.0 (legadas) ou 2.0 (atual) com todas as perguntas respondidas.
+        // Objetivo: Garantir que as duas versões aceitas sejam avaliadas como completas.
+        var completeJson = BuildCompleteAnswersJson(schemaVersion);
+
+        var result = await _sut.EvaluateAsync(schemaVersion, completeJson);
+
+        result.IsComplete.Should().BeTrue();
         result.MissingItemIds.Should().BeEmpty();
         result.ValidationFailures.Should().BeEmpty();
     }
@@ -74,18 +94,35 @@ public sealed class ChecklistCompletionServiceTests
         unsupportedSchemaResult.ValidationFailures.Should().NotBeEmpty();
     }
 
-    private string BuildCompleteAnswersJson()
+    [Test]
+    public async Task EvaluateAsync_WhenV2HasUnknownKey_ShouldReturnIncompleteWithoutLoggingContent()
     {
-        var schema = _catalog.GetSchema("1.0.0")!;
+        // Cenário: Documento v2 com chave desconhecida contendo um marcador de conteúdo sensível.
+        // Objetivo: Garantir resultado incompleto sem exceção e sem eco do conteúdo no log.
+        const string marker = "SENSITIVE_MARKER_123";
+        var json = "{\"formatVersion\":2,\"answers\":{\"" + marker + "\":{\"primaryScale\":\"enjoy\"}}}";
+
+        var result = await _sut.EvaluateAsync("2.0", json);
+
+        result.IsComplete.Should().BeFalse();
+        result.ValidationFailures.Should().NotBeEmpty();
+        _loggerMock.Invocations
+            .SelectMany(i => i.Arguments.Select(a => a?.ToString() ?? string.Empty))
+            .Should().NotContain(a => a.Contains(marker, StringComparison.Ordinal));
+    }
+
+    private string BuildCompleteAnswersJson(string schemaVersion = "1.0.0")
+    {
+        var schema = _catalog.GetSchema(schemaVersion)!;
         var map = new Dictionary<string, object>(StringComparer.Ordinal);
         foreach (var item in schema.Items)
         {
             map[item.Id] = item.Type switch
             {
-                "scale_matrix" => new { primaryScale = "enjoy" },
-                "single_choice" => new { selectedOption = "opt_sw_traffic_light" },
-                "multiple_choice" => new { selectedOptions = new[] { "opt_a" } },
-                "restricted_text" => new { customText = "Nota de segurança" },
+                ChecklistQuestionType.ScaleMatrix => new { primaryScale = "enjoy" },
+                ChecklistQuestionType.SingleChoice => new { selectedOption = item.Options[0].LegacyId },
+                ChecklistQuestionType.MultipleChoice => new { selectedOptions = new[] { item.Options[0].LegacyId } },
+                ChecklistQuestionType.RestrictedText => new { customText = "Nota de segurança" },
                 _ => new { primaryScale = "not_applicable" }
             };
         }

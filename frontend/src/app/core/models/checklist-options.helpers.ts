@@ -2,49 +2,36 @@ import {
   BUILT_IN_SCALE_IDS,
   ChecklistSchema,
   ChoiceOptionDefinition,
-  ChoiceOptionInput,
   ItemDefinition,
   ScaleId,
   ScaleOption,
 } from './checklist-schema.model';
+import { scaleLevelToLegacyKey } from './enums/checklist-enum-wire';
 
 /**
- * Resolves the persisted answer value for a scale option, falling back to `scale.id`.
+ * Nível gravado nas respostas para uma escala: o `value` quando informado; senão o `id`.
+ * O 0 (`NotApplicable`) é válido: a escolha usa `??`, nunca checagem falsy.
  */
 export function getScaleAnswerValue(scale: ScaleOption): ScaleId {
-  if (typeof scale.value === 'string') {
-    const trimmed = scale.value.trim();
-    if (trimmed.length > 0) {
-      return trimmed as ScaleId;
-    }
-  }
-  if (typeof scale.value === 'number' && Number.isFinite(scale.value)) {
-    return String(scale.value) as ScaleId;
-  }
-  return scale.id;
+  return scale.value ?? scale.id;
 }
 
-/**
- * Returns scale options stably sorted by numeric `order`.
- */
+/** Devolve as escalas ordenadas por `order`, sem alterar a lista original. */
 export function resolveOrderedScales(scales: readonly ScaleOption[]): readonly ScaleOption[] {
   return [...scales].sort((a, b) => a.order - b.order);
 }
 
-/**
- * Resolves the localized display label for a scale option, falling back to inline `scale.label` or `scale.id`.
- */
+/** Rótulo da escala: tradução pela chave legada do `id` ou do valor, depois `label` do catálogo e, por fim, a chave legada. */
 export function resolveScaleLabel(
   scale: ScaleOption,
   scaleLabels: Readonly<Record<string, string>>,
 ): string {
-  const value = getScaleAnswerValue(scale);
-  return scaleLabels[scale.id] ?? scaleLabels[value] ?? scale.label ?? scale.id;
+  const value = scaleLevelToLegacyKey(getScaleAnswerValue(scale));
+  const key = scaleLevelToLegacyKey(scale.id);
+  return scaleLabels[key] ?? scaleLabels[value] ?? scale.label ?? key;
 }
 
-/**
- * Resolves effective ordered scale options for an item (`item.scales` -> `scaleSets[item.scaleRef]` -> `defaultScales`).
- */
+/** Escalas efetivas do item, por precedência: `item.scales`, `scaleSets[item.scaleRef]` e as escalas padrão, sempre ordenadas. */
 export function resolveItemScales(
   defaultScales: readonly ScaleOption[],
   item?: ItemDefinition,
@@ -62,15 +49,13 @@ export function resolveItemScales(
   return resolveOrderedScales(defaultScales);
 }
 
-/**
- * Collects all accepted scale IDs and values declared in a schema (falling back to built-in scales when unloaded).
- */
-export function collectValidScaleValues(schema: ChecklistSchema | null): ReadonlySet<string> {
+/** Reúne os níveis das escalas aceitas pelo schema; sem schema, ou sem escalas, usa as escalas nativas. */
+export function collectValidScaleValues(schema: ChecklistSchema | null): ReadonlySet<ScaleId> {
   if (!schema) {
-    return new Set<string>(BUILT_IN_SCALE_IDS);
+    return new Set<ScaleId>(BUILT_IN_SCALE_IDS);
   }
 
-  const values = new Set<string>();
+  const values = new Set<ScaleId>();
   const addScales = (scales: readonly ScaleOption[] | undefined): void => {
     if (!scales) {
       return;
@@ -93,24 +78,18 @@ export function collectValidScaleValues(schema: ChecklistSchema | null): Readonl
     }
   }
 
-  return values.size > 0 ? values : new Set<string>(BUILT_IN_SCALE_IDS);
+  return values.size > 0 ? values : new Set<ScaleId>(BUILT_IN_SCALE_IDS);
 }
 
-/**
- * Normalizes a choice option (plain string ID or structured object) into a `ChoiceOptionDefinition`.
- */
+/** Normaliza uma opção de escolha, preservando UIDs e `languageStringKey` e completando `value` e `order` quando ausentes. */
 export function normalizeChoiceOption(
-  option: ChoiceOptionInput,
+  option: ChoiceOptionDefinition,
   fallbackOrder: number,
 ): ChoiceOptionDefinition {
-  if (typeof option === 'string') {
-    return {
-      id: option,
-      value: option,
-      order: fallbackOrder,
-    };
-  }
   return {
+    optionUid: option.optionUid,
+    questionUid: option.questionUid,
+    languageStringKey: option.languageStringKey,
     id: option.id,
     value: option.value.trim().length > 0 ? option.value : option.id,
     order: Number.isFinite(option.order) ? option.order : fallbackOrder,
@@ -118,23 +97,17 @@ export function normalizeChoiceOption(
   };
 }
 
-/**
- * Normalizes and stably sorts choice options by `order`.
- */
+/** Normaliza as opções mantendo a ordem recebida, já que o catálogo as entrega ordenadas por `order`. */
 export function resolveOrderedChoiceOptions(
-  options?: readonly ChoiceOptionInput[],
+  options?: readonly ChoiceOptionDefinition[],
 ): readonly ChoiceOptionDefinition[] {
   if (!options || options.length === 0) {
     return [];
   }
-  return options
-    .map((option, index) => normalizeChoiceOption(option, index + 1))
-    .sort((a, b) => a.order - b.order);
+  return options.map((option, index) => normalizeChoiceOption(option, index + 1));
 }
 
-/**
- * Resolves the display label for a structured choice option from translation maps, inline `label`, or `value`.
- */
+/** Rótulo da opção: tradução por ID ou valor, depois `label` do catálogo e, por fim, o `value`. */
 export function resolveChoiceOptionLabel(
   option: ChoiceOptionDefinition,
   optionLabels: Readonly<Record<string, string>>,

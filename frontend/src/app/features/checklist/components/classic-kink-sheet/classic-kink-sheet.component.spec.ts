@@ -10,26 +10,46 @@ import {
 } from '../../../../core/models';
 import { UiFeedbackHostService } from '../../../../core/services';
 import { ClassicKinkSheetComponent } from './classic-kink-sheet.component';
+import { FakeIntersectionObserver } from '../../../../core/testing/fake-intersection-observer';
+import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistReviewStatus,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
-  { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
   {
-    id: 'soft_limit',
+    id: ChecklistScaleLevel.HardLimit,
+    order: 1,
+    color: '#D32F2F',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-ban',
+  },
+  {
+    id: ChecklistScaleLevel.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: 'curious',
+    id: ChecklistScaleLevel.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
-  { id: 'enjoy', order: 4, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-thumbs-up' },
   {
-    id: 'favorite',
+    id: ChecklistScaleLevel.Enjoy,
+    order: 4,
+    color: '#388E3C',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-thumbs-up',
+  },
+  {
+    id: ChecklistScaleLevel.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
@@ -38,23 +58,25 @@ const MOCK_SCALES: readonly ScaleOption[] = [
 ];
 
 const MOCK_GROUPS: readonly GroupDefinition[] = [
-  {
+  buildGroup({
     id: 'grp_safety',
     order: 1,
     defaultDualRole: false,
-    rolePairId: 'general',
-    items: [{ id: 'item_safeword', type: 'single_choice', options: ['opt_traffic'] }],
-  },
-  {
+    rolePairId: ChecklistRolePair.General,
+    items: [
+      { id: 'item_safeword', type: ChecklistQuestionType.SingleChoice, options: ['opt_traffic'] },
+    ],
+  }),
+  buildGroup({
     id: 'grp_bondage',
     order: 2,
     defaultDualRole: true,
-    rolePairId: 'giving_receiving',
+    rolePairId: ChecklistRolePair.GivingReceiving,
     items: [
-      { id: 'item_rope', type: 'scale_matrix', dualRole: true },
-      { id: 'item_cuffs', type: 'scale_matrix', dualRole: false },
+      { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix, dualRole: true },
+      { id: 'item_cuffs', type: ChecklistQuestionType.ScaleMatrix, dualRole: false },
     ],
-  },
+  }),
 ];
 
 const MOCK_TEXTS: ResolvedPreviewTexts = {
@@ -165,10 +187,13 @@ describe('ClassicKinkSheetComponent', () => {
     const primaryDots = dotGroups[0].querySelectorAll<HTMLButtonElement>('.classic-row__dot');
 
     primaryDots[3].click();
-    expect(emitted[0]).toEqual({ itemId: 'item_rope', patch: { primaryScale: 'enjoy' } });
+    expect(emitted[0]).toEqual({
+      itemId: 'item_rope',
+      patch: { primaryScale: ChecklistScaleLevel.Enjoy },
+    });
 
     await setBaseInputs({
-      answers: { item_rope: { primaryScale: 'enjoy' } },
+      answers: { item_rope: { primaryScale: ChecklistScaleLevel.Enjoy } },
     });
 
     const refreshedPrimaryDots = hostEl
@@ -193,8 +218,8 @@ describe('ClassicKinkSheetComponent', () => {
     await setBaseInputs({
       answers: {
         item_safeword: { selectedOption: 'opt_traffic' },
-        item_rope: { primaryScale: 'enjoy' },
-        item_cuffs: { primaryScale: 'enjoy' },
+        item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
+        item_cuffs: { primaryScale: ChecklistScaleLevel.Enjoy },
       },
     });
     expect(finishBtn.classList.contains('classic-sheet__finish-btn--ready')).toBe(true);
@@ -281,5 +306,96 @@ describe('ClassicKinkSheetComponent', () => {
     await fixture.whenStable();
     expect(blocks.every((b) => b.querySelector('.classic-block__rows') !== null)).toBe(true);
     expect(toggleAllBtn.querySelector('i.fa-angles-up')).not.toBeNull();
+  });
+
+  // Cenário: Catálogo já ordenado entregue ao modo Clássico com o metadado 'order' contradizendo a sequência recebida.
+  // Objetivo: Garantir que os blocos sigam a ordem do schema recebido, sem reordenar por 'order'.
+  it('should render category blocks in the received schema order', async () => {
+    await setBaseInputs({ groups: [...MOCK_GROUPS].reverse() });
+
+    const blocks = (fixture.nativeElement as HTMLElement).querySelectorAll('.classic-block');
+    expect(blocks[0].textContent).toContain('Bondage');
+    expect(blocks[1].textContent).toContain('Safety');
+  });
+
+  describe('review by visibility', () => {
+    let restoreObserver: (() => void) | null = null;
+    const REVIEW_GROUPS: readonly GroupDefinition[] = [
+      buildGroup({
+        id: 'grp_profile',
+        order: 1,
+        defaultDualRole: false,
+        rolePairId: ChecklistRolePair.General,
+        items: [
+          {
+            id: 'item_eligible',
+            type: ChecklistQuestionType.SingleChoice,
+            options: ['opt_traffic'],
+            profileEligible: true,
+          },
+          {
+            id: 'item_regular',
+            type: ChecklistQuestionType.SingleChoice,
+            options: ['opt_traffic'],
+          },
+        ],
+      }),
+    ];
+    const PREFILLED: ItemResponseValue = {
+      selectedOption: 'opt_traffic',
+      reviewStatus: ChecklistReviewStatus.Prefilled,
+    };
+
+    beforeEach(() => {
+      restoreObserver = FakeIntersectionObserver.install();
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      restoreObserver?.();
+      jest.restoreAllMocks();
+    });
+
+    // Cenário: pergunta elegível ao perfil pré-preenchida, ao lado de outra não elegível também pré-preenchida.
+    // Objetivo: só a elegível é observada e, ao ficar visível, emite a revisão com o ID dela.
+    it('should review only the profile-eligible prefilled question once it becomes visible', async () => {
+      const emitted: (readonly string[])[] = [];
+      component.itemsReviewed.subscribe((ids) => emitted.push(ids));
+      await setBaseInputs({
+        groups: REVIEW_GROUPS,
+        answers: { item_eligible: PREFILLED, item_regular: PREFILLED },
+      });
+      expect(FakeIntersectionObserver.activeCount).toBe(1);
+
+      jest.useFakeTimers();
+      FakeIntersectionObserver.showAll();
+      jest.advanceTimersByTime(500);
+
+      expect(emitted).toEqual([['item_eligible']]);
+    });
+
+    // Cenário: pergunta elegível já revisada.
+    // Objetivo: nenhum observador é criado.
+    it('should not observe questions that are already reviewed', async () => {
+      await setBaseInputs({
+        groups: REVIEW_GROUPS,
+        answers: { item_eligible: { ...PREFILLED, reviewStatus: ChecklistReviewStatus.Reviewed } },
+      });
+
+      expect(FakeIntersectionObserver.activeCount).toBe(0);
+    });
+
+    // Cenário: o host informa os textos da marca para uma pergunta pré-preenchida.
+    // Objetivo: a marca aparece na linha complexa do modo clássico.
+    it('should render the prefilled badge in the complex row', async () => {
+      fixture.componentRef.setInput('prefilledLabel', 'Prefilled');
+      fixture.componentRef.setInput('prefilledAriaLabel', 'Prefilled from profile');
+      await setBaseInputs({ groups: REVIEW_GROUPS, answers: { item_eligible: PREFILLED } });
+
+      const badges = (fixture.nativeElement as HTMLElement).querySelectorAll(
+        '.classic-row--complex .question-item__prefilled-badge',
+      );
+      expect(badges).toHaveLength(1);
+    });
   });
 });

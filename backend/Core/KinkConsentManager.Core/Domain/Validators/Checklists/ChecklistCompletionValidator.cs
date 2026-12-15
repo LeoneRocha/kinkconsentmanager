@@ -1,9 +1,10 @@
-using System.Text.Json;
 using FluentValidation;
 using FluentValidation.Results;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Models.Checklists;
 using KinkConsentManager.Core.Domain.Validators.Extensions;
 
 namespace KinkConsentManager.Core.Domain.Validators.Checklists;
@@ -13,7 +14,7 @@ namespace KinkConsentManager.Core.Domain.Validators.Checklists;
 /// </summary>
 public sealed class ChecklistCompletionValidator : AbstractValidator<ChecklistCompletionValidationInput>
 {
-    private const string OtherOptionValue = "other";
+    /// <summary>Status de revisão de uma resposta pré-preenchida pelo perfil e ainda não revisada.</summary>
 
     /// <summary>Código de erro canônico para questão obrigatória ainda não respondida.</summary>
     public const string UnansweredErrorCode =
@@ -35,8 +36,8 @@ public sealed class ChecklistCompletionValidator : AbstractValidator<ChecklistCo
             .WithErrorCode("KinkConsentManager.Domain.ChecklistCompletionValidator.UnsupportedSchema")
             .WithMessageKey(ValidationMessageKeys.ChecklistUnsupportedSchema);
 
-        RuleFor(x => x.AnswersRoot)
-            .Must(root => root.ValueKind == JsonValueKind.Object)
+        RuleFor(x => x.Answers)
+            .NotNull()
             .WithMessage(_ => messages.GetMessage(
                 ValidationMessageKeys.ChecklistInvalidJson,
                 "AnswersJson must be a valid JSON object."))
@@ -45,7 +46,7 @@ public sealed class ChecklistCompletionValidator : AbstractValidator<ChecklistCo
 
         RuleFor(x => x).Custom((input, context) =>
         {
-            if (input.Schema is null || input.AnswersRoot.ValueKind != JsonValueKind.Object)
+            if (input.Schema is null || input.Answers is null)
             {
                 return;
             }
@@ -56,11 +57,12 @@ public sealed class ChecklistCompletionValidator : AbstractValidator<ChecklistCo
 
             foreach (var item in input.Schema.Items)
             {
-                if (IsItemAnswered(item, input.AnswersRoot, input.Schema.ValidScales))
+                if (IsItemAnswered(item, input.Answers, input.Schema.ValidScales))
                 {
                     continue;
                 }
 
+                // O ID legado continua sendo o identificador exposto em MissingItemIds.
                 var failure = new ValidationFailure(item.Id, unansweredMessage)
                 {
                     ErrorCode = UnansweredErrorCode,
@@ -74,74 +76,59 @@ public sealed class ChecklistCompletionValidator : AbstractValidator<ChecklistCo
         });
     }
 
+    /// <summary>Indica se a pergunta está respondida conforme o seu tipo; respostas <c>prefilled</c> ainda não contam.</summary>
     private static bool IsItemAnswered(
         ChecklistSchemaItemDefinition item,
-        JsonElement answersRoot,
-        IReadOnlySet<string> validScales)
+        ChecklistAnswersDocument answers,
+        IReadOnlySet<ChecklistScaleLevel> validScales)
     {
-        if (!answersRoot.TryGetProperty(item.Id, out var answer) || answer.ValueKind != JsonValueKind.Object)
+        if (!answers.Answers.TryGetValue(item.QuestionUid, out var answer))
+        {
+            return false;
+        }
+
+        // Resposta pré-preenchida pelo perfil ainda aguarda revisão explícita (CD-32).
+        if (answer.ReviewStatus == ChecklistReviewStatus.Prefilled)
         {
             return false;
         }
 
         return item.Type switch
         {
-            "scale_matrix" => HasValidScale(answer, "primaryScale", validScales)
-                             || HasValidScale(answer, "secondaryScale", validScales),
-            "single_choice" => IsSingleChoiceAnswered(answer),
-            "multiple_choice" => IsMultipleChoiceAnswered(answer),
-            "restricted_text" => HasNonEmptyString(answer, "customText"),
+            ChecklistQuestionType.ScaleMatrix => HasValidScale(answer.PrimaryScale, validScales)
+                             || HasValidScale(answer.SecondaryScale, validScales),
+            ChecklistQuestionType.SingleChoice => IsSingleChoiceAnswered(answer),
+            ChecklistQuestionType.MultipleChoice => IsMultipleChoiceAnswered(answer),
+            ChecklistQuestionType.RestrictedText => !string.IsNullOrWhiteSpace(answer.CustomText),
             _ => false
         };
     }
 
-    private static bool HasValidScale(JsonElement answer, string propertyName, IReadOnlySet<string> validScales)
+    /// <summary>Indica se o valor é uma escala válida do schema.</summary>
+    private static bool HasValidScale(ChecklistScaleLevel? value, IReadOnlySet<ChecklistScaleLevel> validScales)
     {
-        if (!answer.TryGetProperty(propertyName, out var scaleElement)
-            || scaleElement.ValueKind != JsonValueKind.String)
-        {
-            return false;
-        }
-
-        var value = scaleElement.GetString();
-        return !string.IsNullOrWhiteSpace(value) && validScales.Contains(value);
+        return value.HasValue && validScales.Contains(value.Value);
     }
 
-    private static bool IsSingleChoiceAnswered(JsonElement answer)
+    /// <summary>Indica se a escolha única foi respondida; "outro" exige texto livre.</summary>
+    private static bool IsSingleChoiceAnswered(ChecklistAnswerEntry answer)
     {
-        if (!answer.TryGetProperty("selectedOption", out var selected)
-            || selected.ValueKind != JsonValueKind.String)
-        {
-            return false;
-        }
-
-        var option = selected.GetString();
+        var option = answer.SelectedOption;
         if (string.IsNullOrWhiteSpace(option))
         {
             return false;
         }
 
-        if (string.Equals(option, OtherOptionValue, StringComparison.Ordinal))
-        {
-            return HasNonEmptyString(answer, "otherText");
-        }
-
-        return true;
+        // "Outro" sem texto conta como não respondida (CD-34).
+        return !ChecklistAnswersDocument.IsOtherSentinel(option)
+            || !string.IsNullOrWhiteSpace(answer.OtherText);
     }
 
-    private static bool IsMultipleChoiceAnswered(JsonElement answer)
+    /// <summary>Indica se há ao menos uma escolha respondida; "outro" sozinho exige texto livre.</summary>
+    private static bool IsMultipleChoiceAnswered(ChecklistAnswerEntry answer)
     {
-        if (!answer.TryGetProperty("selectedOptions", out var selectedOptions)
-            || selectedOptions.ValueKind != JsonValueKind.Array)
-        {
-            return false;
-        }
-
-        var options = selectedOptions.EnumerateArray()
-            .Where(o => o.ValueKind == JsonValueKind.String)
-            .Select(o => o.GetString())
+        var options = (answer.SelectedOptions ?? [])
             .Where(o => !string.IsNullOrWhiteSpace(o))
-            .Cast<string>()
             .ToArray();
 
         if (options.Length == 0)
@@ -149,23 +136,8 @@ public sealed class ChecklistCompletionValidator : AbstractValidator<ChecklistCo
             return false;
         }
 
-        if (!options.Contains(OtherOptionValue, StringComparer.Ordinal))
-        {
-            return true;
-        }
-
-        var hasRegularOption = options.Any(o => !string.Equals(o, OtherOptionValue, StringComparison.Ordinal));
-        return hasRegularOption || HasNonEmptyString(answer, "otherText");
-    }
-
-    private static bool HasNonEmptyString(JsonElement answer, string propertyName)
-    {
-        if (!answer.TryGetProperty(propertyName, out var textElement)
-            || textElement.ValueKind != JsonValueKind.String)
-        {
-            return false;
-        }
-
-        return !string.IsNullOrWhiteSpace(textElement.GetString());
+        // "Outro" sozinho sem texto e sem opção regular conta como não respondida (CD-34).
+        var hasRegularOption = options.Any(o => !ChecklistAnswersDocument.IsOtherSentinel(o));
+        return hasRegularOption || !string.IsNullOrWhiteSpace(answer.OtherText);
     }
 }

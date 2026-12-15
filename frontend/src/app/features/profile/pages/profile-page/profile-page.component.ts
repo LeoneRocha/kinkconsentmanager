@@ -18,6 +18,7 @@ import {
   PROFILE_PAIN_TOLERANCES,
   PROFILE_PARTICIPANT_ROLE_IDS,
   PROFILE_RELATIONSHIP_TYPE_KINDS,
+  ProfileChecklistDefaults,
   ProfileExperienceLevelId,
   ProfileInterestCategoryKindId,
   ProfileLocationKindId,
@@ -37,6 +38,7 @@ import { SchemaTranslatePipe } from '../../../../shared/pipes';
 import {
   ChangeLoginPanelComponent,
   ChangePasswordPanelComponent,
+  ChecklistDefaultsPanelComponent,
   DeleteAccountPanelComponent,
   LinkedAccountsPanelComponent,
 } from '../../components';
@@ -44,8 +46,12 @@ import {
   areProfileSnapshotsEqual,
   buildProfileSnapshotFromDto,
   buildProfileSnapshotFromForm,
+  canonicalizeChecklistDefaults,
+  ChecklistDefaultsDraft,
+  extractProfileValidationMessage,
 } from '../../utils';
 
+/** Seções do perfil que aceitam itens personalizados. */
 type CustomSectionKey = 'relationship' | 'location' | 'interest';
 
 /**
@@ -59,6 +65,7 @@ type CustomSectionKey = 'relationship' | 'location' | 'interest';
     LinkedAccountsPanelComponent,
     ChangeLoginPanelComponent,
     ChangePasswordPanelComponent,
+    ChecklistDefaultsPanelComponent,
     DeleteAccountPanelComponent,
   ],
   templateUrl: './profile-page.component.html',
@@ -72,32 +79,58 @@ export class ProfilePageComponent implements OnInit {
   private readonly feedback = inject(UiFeedbackHostService);
   private readonly i18n = inject(I18nService);
   private readonly destroyRef = inject(DestroyRef);
+  /** Indica se o componente foi destruído, para abortar carregamentos assíncronos pendentes. */
   private isDestroyed = false;
 
+  /** Opções de tolerância à dor. */
   protected readonly painTolerances = PROFILE_PAIN_TOLERANCES;
+  /** Opções de nível de experiência. */
   protected readonly experienceLevels = PROFILE_EXPERIENCE_LEVELS;
+  /** Opções de tipo de relacionamento. */
   protected readonly relationshipKinds = PROFILE_RELATIONSHIP_TYPE_KINDS;
+  /** Opções de local. */
   protected readonly locationKinds = PROFILE_LOCATION_KINDS;
+  /** Opções de categoria de interesse. */
   protected readonly interestKinds = PROFILE_INTEREST_CATEGORY_KINDS;
+  /** Papéis de participante disponíveis. */
   protected readonly roleIds = PROFILE_PARTICIPANT_ROLE_IDS;
 
+  /** Indica se o perfil está sendo carregado. */
   protected readonly isLoading = signal(true);
+  /** Indica se o salvamento está em andamento. */
   protected readonly isSaving = signal(false);
+  /** Mensagem de erro da carga do perfil, ou `null`. */
   protected readonly loadError = signal<string | null>(null);
+  /** Tamanho máximo de um item personalizado. */
   protected readonly customTextMaxLength = PROFILE_CUSTOM_LIMITS.maxTextLength;
+  /** Itens personalizados de relacionamento já confirmados. */
   protected readonly relationshipCustomItems = signal<readonly string[]>([]);
+  /** Itens personalizados de local já confirmados. */
   protected readonly locationCustomItems = signal<readonly string[]>([]);
+  /** Itens personalizados de interesse já confirmados. */
   protected readonly interestCustomItems = signal<readonly string[]>([]);
+  /** Identificação, tipo de conta e plano do perfil carregado. */
   protected readonly profileMeta = signal<Pick<
     UserProfileDto,
     'id' | 'accountKind' | 'planTier'
   > | null>(null);
+  /**
+   * Edição pendente das respostas padrão do checklist (só em memória, nunca em cache persistente).
+   * `null` = o usuário não mexeu; vale o baseline do perfil e o PUT omite o campo (preserva).
+   */
+  protected readonly checklistDefaultsDraft = signal<ChecklistDefaultsDraft | null>(null);
+  /** Respostas padrão do checklist salvas no perfil (baseline). */
+  protected readonly baselineChecklistDefaults = computed<ProfileChecklistDefaults | null>(
+    () => this.profileState.profile()?.checklistDefaults ?? null,
+  );
+  /** Limite de itens personalizados por seção, conforme o plano. */
   protected readonly maxCustomItems = computed<number>(() =>
     this.profileMeta()?.planTier === 'Paid'
       ? PROFILE_CUSTOM_LIMITS.paidMaxItemsPerSection
       : PROFILE_CUSTOM_LIMITS.freeMaxItemsPerSection,
   );
 
+  /** Formulário reativo do perfil. */
   protected readonly form = this.fb.nonNullable.group({
     displayName: ['', [Validators.required, Validators.maxLength(80)]],
     roles: this.fb.nonNullable.control<string[]>([]),
@@ -121,15 +154,18 @@ export class ProfilePageComponent implements OnInit {
     includeProfileInShareByDefault: this.fb.nonNullable.control<boolean>(false),
   });
 
+  /** Valor atual do formulário como signal. */
   private readonly formValue = toSignal(
     this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
     { initialValue: this.form.getRawValue() },
   );
 
+  /** Snapshot canônico do perfil salvo, usado como referência de comparação. */
   private readonly cachedBaselineSnapshot = computed(() =>
     buildProfileSnapshotFromDto(this.profileState.profile()),
   );
 
+  /** Snapshot canônico do estado atual do formulário e das respostas padrão. */
   private readonly currentFormSnapshot = computed(() => {
     const value = this.formValue();
     return buildProfileSnapshotFromForm({
@@ -137,15 +173,20 @@ export class ProfilePageComponent implements OnInit {
       relationshipCustomItems: this.relationshipCustomItems(),
       locationCustomItems: this.locationCustomItems(),
       interestCustomItems: this.interestCustomItems(),
+      checklistDefaults:
+        this.checklistDefaultsDraft()?.defaults ?? this.baselineChecklistDefaults(),
     });
   });
 
+  /** Indica se o formulário difere do perfil salvo. */
   protected readonly hasChanges = computed<boolean>(
     () => !areProfileSnapshotsEqual(this.currentFormSnapshot(), this.cachedBaselineSnapshot()),
   );
 
+  /** Indica se o salvamento está habilitado (sem salvar em andamento e com alterações). */
   protected readonly canSave = computed<boolean>(() => !this.isSaving() && this.hasChanges());
 
+  /** Define o título da página, registra a destruição do componente e carrega o perfil. */
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => {
       this.isDestroyed = true;
@@ -156,26 +197,32 @@ export class ProfilePageComponent implements OnInit {
     void this.loadProfile();
   }
 
+  /** Indica se a experiência teórica é personalizada (exige anos). */
   protected isTheoreticalCustom(): boolean {
     return this.form.controls.theoreticalExperience.value === 'custom';
   }
 
+  /** Indica se a experiência prática é personalizada (exige anos). */
   protected isPracticalCustom(): boolean {
     return this.form.controls.practicalExperience.value === 'custom';
   }
 
+  /** Indica se "personalizado" está marcado em relacionamentos. */
   protected hasRelationshipCustom(): boolean {
     return this.form.controls.relationshipKindsSelected.value.includes('custom');
   }
 
+  /** Indica se "personalizado" está marcado em locais. */
   protected hasLocationCustom(): boolean {
     return this.form.controls.locationKindsSelected.value.includes('custom');
   }
 
+  /** Indica se "personalizado" está marcado em interesses. */
   protected hasInterestCustom(): boolean {
     return this.form.controls.interestKindsSelected.value.includes('custom');
   }
 
+  /** Marca ou desmarca um papel de participante. */
   protected toggleRole(roleId: string, checked: boolean): void {
     const current = this.form.controls.roles.value;
     const next = checked
@@ -184,6 +231,7 @@ export class ProfilePageComponent implements OnInit {
     this.form.controls.roles.setValue(next);
   }
 
+  /** Marca ou desmarca um tipo de relacionamento; "não informado" é exclusivo e "personalizado" desmarcado limpa os itens. */
   protected toggleRelationshipKind(kind: ProfileRelationshipTypeKindId, checked: boolean): void {
     const control = this.form.controls.relationshipKindsSelected;
     if (kind === 'not_informed' && checked) {
@@ -201,6 +249,7 @@ export class ProfilePageComponent implements OnInit {
     }
   }
 
+  /** Marca ou desmarca um local; desmarcar "personalizado" limpa os itens personalizados. */
   protected toggleLocationKind(kind: ProfileLocationKindId, checked: boolean): void {
     const control = this.form.controls.locationKindsSelected;
     const next = checked
@@ -212,6 +261,7 @@ export class ProfilePageComponent implements OnInit {
     }
   }
 
+  /** Marca ou desmarca um interesse; desmarcar "personalizado" limpa os itens personalizados. */
   protected toggleInterestKind(kind: ProfileInterestCategoryKindId, checked: boolean): void {
     const control = this.form.controls.interestKindsSelected;
     const next = checked
@@ -223,6 +273,7 @@ export class ProfilePageComponent implements OnInit {
     }
   }
 
+  /** Adiciona o rascunho como item personalizado, respeitando limite e duplicidade; retorna `false` quando bloqueado. */
   protected addCustomItem(section: CustomSectionKey): boolean {
     const draftControl = this.customDraftControl(section);
     const trimmed = draftControl.value.trim().slice(0, PROFILE_CUSTOM_LIMITS.maxTextLength);
@@ -248,45 +299,55 @@ export class ProfilePageComponent implements OnInit {
     return true;
   }
 
+  /** Remove um item personalizado pelo índice. */
   protected removeCustomItem(section: CustomSectionKey, index: number): void {
     const listSignal = this.customItemsSignal(section);
     listSignal.set(listSignal().filter((_, idx) => idx !== index));
   }
 
+  /** Indica se há rascunho e espaço para novo item personalizado. */
   protected canAddCustomItem(section: CustomSectionKey): boolean {
     const draft = this.customDraftControl(section).value.trim();
     return draft.length > 0 && this.customItemsSignal(section)().length < this.maxCustomItems();
   }
 
+  /** Adiciona o item personalizado ao pressionar Enter, sem enviar o formulário. */
   protected onCustomDraftEnter(section: CustomSectionKey, event: Event): void {
     event.preventDefault();
     this.addCustomItem(section);
   }
 
+  /** Indica se o papel está selecionado. */
   protected isRoleSelected(roleId: string): boolean {
     return this.form.controls.roles.value.includes(roleId);
   }
 
+  /** Indica se o tipo de relacionamento está selecionado. */
   protected isRelationshipSelected(kind: ProfileRelationshipTypeKindId): boolean {
     return this.form.controls.relationshipKindsSelected.value.includes(kind);
   }
 
+  /** Indica se o local está selecionado. */
   protected isLocationSelected(kind: ProfileLocationKindId): boolean {
     return this.form.controls.locationKindsSelected.value.includes(kind);
   }
 
+  /** Indica se o interesse está selecionado. */
   protected isInterestSelected(kind: ProfileInterestCategoryKindId): boolean {
     return this.form.controls.interestKindsSelected.value.includes(kind);
   }
 
+  /** Indica se o perfil entra por padrão nos links compartilhados. */
   protected isShareDefaultEnabled(): boolean {
     return this.form.controls.includeProfileInShareByDefault.value;
   }
 
+  /** Resolve o rótulo traduzido do papel. */
   protected roleLabel(roleId: string): string {
     return this.i18n.getParticipantRoleLabel(roleId);
   }
 
+  /** Bloqueia teclas não numéricas no campo de anos, preservando navegação e atalhos. */
   protected onExperienceYearsKeydown(event: KeyboardEvent): void {
     if (event.ctrlKey || event.metaKey || event.altKey) {
       return;
@@ -312,6 +373,7 @@ export class ProfilePageComponent implements OnInit {
     }
   }
 
+  /** Mantém apenas até dois dígitos no campo de anos e atualiza o controle. */
   protected onExperienceYearsInput(
     controlName: 'theoreticalExperienceYears' | 'practicalExperienceYears',
     event: Event,
@@ -326,6 +388,12 @@ export class ProfilePageComponent implements OnInit {
     });
   }
 
+  /** Guarda o rascunho emitido pelo painel de respostas padrão. */
+  protected onChecklistDefaultsChange(draft: ChecklistDefaultsDraft): void {
+    this.checklistDefaultsDraft.set(draft);
+  }
+
+  /** Valida e salva o perfil; ao final atualiza o formulário, o cache e exibe o feedback. */
   protected onSubmit(): void {
     if (this.isSaving() || !this.hasChanges()) {
       return;
@@ -354,6 +422,11 @@ export class ProfilePageComponent implements OnInit {
       return;
     }
 
+    if (this.checklistDefaultsDraft()?.hasIncompleteOther) {
+      this.feedback.error(this.i18n.translateProfile('checklistDefaults.validationOther'));
+      return;
+    }
+
     if (!this.commitPendingCustomDrafts()) {
       return;
     }
@@ -370,29 +443,36 @@ export class ProfilePageComponent implements OnInit {
           this.feedback.success(this.i18n.translateProfile('saveSuccess'));
           this.isSaving.set(false);
         },
-        error: () => {
-          this.feedback.error(this.i18n.translateProfile('saveError'));
+        error: (error: unknown) => {
+          this.feedback.error(this.resolveSaveErrorMessage(error, payload));
           this.isSaving.set(false);
         },
       });
   }
 
+  /** Carrega o perfil, buscando as respostas padrão na API quando o cache não as contém. */
   private async loadProfile(): Promise<void> {
     this.loadError.set(null);
 
-    if (this.profileState.isLoaded()) {
-      const cached = this.profileState.profile();
-      if (cached) {
-        this.applyProfile(cached);
+    if (!this.profileState.isLoaded()) {
+      this.isLoading.set(true);
+      await this.profileState.ensureLoadedAsync({ retryOnError: true });
+      if (this.isDestroyed) {
+        return;
       }
-      this.isLoading.set(false);
-      return;
     }
 
-    this.isLoading.set(true);
-    const profile = await this.profileState.ensureLoadedAsync({ retryOnError: true });
-    if (this.isDestroyed) {
-      return;
+    // O cache criptografado nunca guarda as respostas padrão (LGPD): se o perfil veio dele,
+    // busca uma vez na API para trazê-las para a memória.
+    if (
+      this.profileState.profile() &&
+      !this.profileState.hasError() &&
+      !this.profileState.checklistDefaultsHydrated()
+    ) {
+      await this.profileState.ensureLoadedAsync({ forceRefresh: true });
+      if (this.isDestroyed) {
+        return;
+      }
     }
 
     if (this.profileState.hasError()) {
@@ -401,13 +481,16 @@ export class ProfilePageComponent implements OnInit {
       return;
     }
 
+    const profile = this.profileState.profile();
     if (profile) {
       this.applyProfile(profile);
     }
     this.isLoading.set(false);
   }
 
+  /** Aplica o perfil salvo ao formulário e zera o rascunho das respostas padrão. */
   private applyProfile(profile: UserProfileDto): void {
+    this.checklistDefaultsDraft.set(null);
     this.profileMeta.set({
       id: profile.id,
       accountKind: profile.accountKind,
@@ -436,6 +519,7 @@ export class ProfilePageComponent implements OnInit {
     });
   }
 
+  /** Monta o payload do PUT a partir do formulário. */
   private buildRequest(): UpsertUserProfileRequest {
     const value = this.form.getRawValue();
     const theoreticalExperience = value.theoreticalExperience;
@@ -461,9 +545,38 @@ export class ProfilePageComponent implements OnInit {
         this.interestCustomItems(),
       ),
       includeProfileInShareByDefault: value.includeProfileInShareByDefault,
+      ...this.buildChecklistDefaultsField(),
     };
   }
 
+  /**
+   * Semântica do PUT: campo ausente preserva; `{}` limpa; objeto substitui.
+   * Só envia quando as respostas padrão realmente diferem do baseline.
+   */
+  private buildChecklistDefaultsField(): Pick<UpsertUserProfileRequest, 'checklistDefaults'> {
+    const draft = this.checklistDefaultsDraft();
+    if (
+      !draft ||
+      canonicalizeChecklistDefaults(draft.defaults) ===
+        canonicalizeChecklistDefaults(this.baselineChecklistDefaults())
+    ) {
+      return {};
+    }
+    return { checklistDefaults: draft.defaults };
+  }
+
+  /** Resolve a mensagem de erro do salvamento, priorizando a validação localizada da API. */
+  private resolveSaveErrorMessage(error: unknown, payload: UpsertUserProfileRequest): string {
+    const validationMessage = extractProfileValidationMessage(error);
+    if (validationMessage) {
+      return validationMessage;
+    }
+    return payload.checklistDefaults
+      ? this.i18n.translateProfile('checklistDefaults.saveError')
+      : this.i18n.translateProfile('saveError');
+  }
+
+  /** Valida os anos (inteiro de 0 a 99) quando o nível é personalizado. */
   private isValidCustomYears(level: ProfileExperienceLevelId, value: number | null): boolean {
     if (level !== 'custom') {
       return true;
@@ -471,11 +584,13 @@ export class ProfilePageComponent implements OnInit {
     return value !== null && Number.isInteger(value) && value >= 0 && value <= 99;
   }
 
+  /** Limpa o rascunho e os itens personalizados da seção. */
   private clearCustomSection(section: CustomSectionKey): void {
     this.customDraftControl(section).setValue('');
     this.customItemsSignal(section).set([]);
   }
 
+  /** Confirma os rascunhos pendentes das seções personalizadas ativas; retorna `false` se algum for bloqueado. */
   private commitPendingCustomDrafts(): boolean {
     const activeSections: Array<[CustomSectionKey, boolean]> = [
       ['relationship', this.hasRelationshipCustom()],
@@ -490,6 +605,7 @@ export class ProfilePageComponent implements OnInit {
     return true;
   }
 
+  /** Retorna o signal dos itens personalizados da seção. */
   private customItemsSignal(section: CustomSectionKey) {
     switch (section) {
       case 'relationship':
@@ -501,6 +617,7 @@ export class ProfilePageComponent implements OnInit {
     }
   }
 
+  /** Retorna o controle do rascunho de texto da seção. */
   private customDraftControl(section: CustomSectionKey) {
     switch (section) {
       case 'relationship':
@@ -512,6 +629,7 @@ export class ProfilePageComponent implements OnInit {
     }
   }
 
+  /** Extrai os textos dos itens personalizados do perfil salvo. */
   private extractCustomTexts<TKind extends string>(
     items: ReadonlyArray<{ readonly kind: TKind; readonly customText: string | null }>,
   ): string[] {

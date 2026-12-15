@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
@@ -24,6 +25,12 @@ public sealed class ChecklistsApiIntegrationTests
         PropertyNameCaseInsensitive = true,
         Converters = { new JsonStringEnumConverter() }
     };
+
+    private const string AnswersFormatHeader = "X-KCM-Answers-Format";
+    private const string SchemaVersion = "1.0.0";
+    private const string ChecklistCurrentUri = "/api/v1/checklists/current";
+    private const string ChecklistShareUri = "/api/v1/checklists/current/share";
+    private const string StrongPassword = "Str0ng!Password1";
 
     private CustomWebApplicationFactory _factory = null!;
     private HttpClient _client = null!;
@@ -62,6 +69,45 @@ public sealed class ChecklistsApiIntegrationTests
         startNewResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [TestCase("9.9.9")]
+    [TestCase("4.0")]
+    public async Task PutCurrent_WhenSchemaVersionIsNotSupported_ShouldReturn400AndNotPersist(string unsupportedVersion)
+    {
+        // Cenário: PUT /current com SchemaVersion de formato válido, mas fora do catálogo (2.0, 1.0.0 e 1.1.0).
+        // Objetivo: Rejeitar com 400 e não gravar checklist em andamento.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"unsup_{suffix}", $"unsup_{suffix}@example.com", "Str0ng!Password1");
+
+        var put = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            "/api/v1/checklists/current",
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(unsupportedVersion, "pt-BR", "{}", DateTime.UtcNow));
+        var getCurrent = await SendAuthorizedAsync(HttpMethod.Get, "/api/v1/checklists/current", tokens.AccessToken);
+
+        put.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        getCurrent.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task StartNew_WhenSchemaVersionIsNotSupported_ShouldReturn400AndNotPersist()
+    {
+        // Cenário: POST /checklists com SchemaVersion de formato válido, mas fora do catálogo.
+        // Objetivo: Rejeitar com 400 e não criar checklist.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"startbad_{suffix}", $"startbad_{suffix}@example.com", "Str0ng!Password1");
+
+        var post = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            "/api/v1/checklists",
+            tokens.AccessToken,
+            new StartNewUserKinkChecklistRequestDto("9.9.9"));
+        var getCurrent = await SendAuthorizedAsync(HttpMethod.Get, "/api/v1/checklists/current", tokens.AccessToken);
+
+        post.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        getCurrent.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     [Test]
     public async Task StartNew_FreePlan_ShouldReplaceCurrentAndPointGetCurrentToNewest()
     {
@@ -78,7 +124,7 @@ public sealed class ChecklistsApiIntegrationTests
             new UpsertUserKinkChecklistRequestDto(
                 "1.0.0",
                 "pt-BR",
-                "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
+                "{\"item_rope_shibari\":{\"primaryScale\":\"enjoy\"}}",
                 DateTime.UtcNow));
         var putBody = await putExisting.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
         putExisting.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -143,7 +189,7 @@ public sealed class ChecklistsApiIntegrationTests
             new UpsertUserKinkChecklistRequestDto(
                 "1.0.0",
                 "pt-BR",
-                "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}",
+                "{\"item_rope_shibari\":{\"primaryScale\":\"enjoy\"}}",
                 DateTime.UtcNow));
         var put1Body = await put1.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
 
@@ -151,7 +197,7 @@ public sealed class ChecklistsApiIntegrationTests
         put1Body!.Success.Should().BeTrue();
         put1Body.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistSaved);
         put1Body.Data!.Version.Should().Be(1);
-        put1Body.Data.AnswersJson.Should().Contain("item_rope");
+        put1Body.Data.AnswersJson.Should().Contain("item_rope_shibari");
 
         // 2b. Verifica privacidade em repouso no banco: AnswersJsonProtected gravado como envelope KCM1 (sem texto claro)
         using (var scope = _factory.Services.CreateScope())
@@ -162,7 +208,7 @@ public sealed class ChecklistsApiIntegrationTests
             storedDoc.RootElement.ValueKind.Should().Be(JsonValueKind.String);
             storedDoc.RootElement.GetString().Should().StartWith("KCM1:");
             stored.AnswersJsonProtected.Should().NotContain("__kcmProtected");
-            stored.AnswersJsonProtected.Should().NotContain("item_rope");
+            stored.AnswersJsonProtected.Should().NotContain("item_rope_shibari");
         }
 
         // 3. GET -> 200
@@ -171,7 +217,7 @@ public sealed class ChecklistsApiIntegrationTests
 
         getAfterPut1.StatusCode.Should().Be(HttpStatusCode.OK);
         getBody!.Data!.Version.Should().Be(1);
-        getBody.Data.AnswersJson.Should().Contain("item_rope");
+        getBody.Data.AnswersJson.Should().Contain("item_rope_shibari");
 
         // 4. PUT atualização com ExpectedVersion=1 -> 200 (Version = 2)
         var put2 = await SendAuthorizedAsync(
@@ -181,7 +227,7 @@ public sealed class ChecklistsApiIntegrationTests
             new UpsertUserKinkChecklistRequestDto(
                 "1.0.0",
                 "en-US",
-                "{\"item_rope\":{\"primaryScale\":\"favorite\"}}",
+                "{\"item_rope_shibari\":{\"primaryScale\":\"favorite\"}}",
                 DateTime.UtcNow,
                 ExpectedVersion: 1));
         var put2Body = await put2.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
@@ -198,7 +244,7 @@ public sealed class ChecklistsApiIntegrationTests
             new UpsertUserKinkChecklistRequestDto(
                 "1.0.0",
                 "en-US",
-                "{\"item_rope\":{\"primaryScale\":\"curious\"}}",
+                "{\"item_rope_shibari\":{\"primaryScale\":\"curious\"}}",
                 DateTime.UtcNow,
                 ExpectedVersion: 1));
         var conflictBody = await conflictPut.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
@@ -215,7 +261,7 @@ public sealed class ChecklistsApiIntegrationTests
             new UpsertUserKinkChecklistRequestDto(
                 "1.0.0",
                 "pt-BR",
-                "{\"item_cuffs\":{\"primaryScale\":\"enjoy\"}}",
+                "{\"item_cuffs_light\":{\"primaryScale\":\"enjoy\"}}",
                 DateTime.UtcNow,
                 ExpectedVersion: null));
         var forceBody = await forcePut.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
@@ -277,7 +323,7 @@ public sealed class ChecklistsApiIntegrationTests
             new UpsertUserKinkChecklistRequestDto(
                 "1.0.0",
                 "pt-BR",
-                "{\"item_rope\":{\"primaryScale\":\"hard_limit\"}}",
+                "{\"item_rope_shibari\":{\"primaryScale\":\"hard_limit\"}}",
                 DateTime.UtcNow));
         putA.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -291,13 +337,13 @@ public sealed class ChecklistsApiIntegrationTests
             new UpsertUserKinkChecklistRequestDto(
                 "1.0.0",
                 "en-US",
-                "{\"item_cuffs\":{\"primaryScale\":\"favorite\"}}",
+                "{\"item_cuffs_light\":{\"primaryScale\":\"favorite\"}}",
                 DateTime.UtcNow));
         putB.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var getA = await SendAuthorizedAsync(HttpMethod.Get, "/api/v1/checklists/current", tokensA.AccessToken);
         var bodyA = await getA.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
-        bodyA!.Data!.AnswersJson.Should().Contain("item_rope").And.NotContain("item_cuffs");
+        bodyA!.Data!.AnswersJson.Should().Contain("item_rope_shibari").And.NotContain("item_cuffs_light");
     }
 
     [Test]
@@ -315,7 +361,7 @@ public sealed class ChecklistsApiIntegrationTests
             HttpMethod.Put,
             "/api/v1/checklists/current",
             tokens.AccessToken,
-            new UpsertUserKinkChecklistRequestDto("1.0.0", "pt-BR", "{\"item_rope\":{\"primaryScale\":\"enjoy\"}}", DateTime.UtcNow));
+            new UpsertUserKinkChecklistRequestDto("1.0.0", "pt-BR", "{\"item_rope_shibari\":{\"primaryScale\":\"enjoy\"}}", DateTime.UtcNow));
         var partialBody = await partialPut.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
         partialPut.StatusCode.Should().Be(HttpStatusCode.OK);
         partialBody!.Data!.Status.Should().Be(ChecklistCompletionStatus.InProgress);
@@ -400,6 +446,213 @@ public sealed class ChecklistsApiIntegrationTests
         afterRevokeRes.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Test]
+    public async Task AnswersFormatLifecycle_V1CorpusToV2EditShareAndRevoke_ShouldFollowDualFormatContract()
+    {
+        // Cenário: PUT v1 com o corpus legado de 51 perguntas -> GET v1 e v2 -> PUT v2 editado -> PUT com versão antiga (409)
+        // -> share (200) -> GET público sem e com cabeçalho -> revogação (404).
+        // Objetivo: Validar de ponta a ponta a coexistência v1/v2, o controle otimista e o Zero-PII do link público.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"fmt_{suffix}", $"fmt_{suffix}@example.com", StrongPassword);
+        var corpusJson = await File.ReadAllTextAsync(
+            Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "legacy-answers-v1.json"));
+        var corpus = JsonNode.Parse(corpusJson)!;
+        corpus.AsObject().Count.Should().Be(51);
+
+        // 1. PUT v1 com o corpus completo
+        var put1 = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(SchemaVersion, "pt-BR", corpusJson, DateTime.UtcNow));
+        var put1Body = await put1.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        put1.StatusCode.Should().Be(HttpStatusCode.OK);
+        put1Body!.Data!.Version.Should().Be(1);
+        put1Body.Data.IsComplete.Should().BeTrue();
+
+        // 2. GET sem cabeçalho -> v1 equivalente; com cabeçalho 2 -> v2 por UID com legacyId
+        var getV1 = await GetCurrentAsync(tokens.AccessToken, null);
+        JsonNode.DeepEquals(JsonNode.Parse(getV1.AnswersJson), corpus).Should().BeTrue();
+
+        var getV2 = await GetCurrentAsync(tokens.AccessToken, "2");
+        var v2Root = JsonNode.Parse(getV2.AnswersJson)!.AsObject();
+        ((int)v2Root["formatVersion"]!).Should().Be(2);
+        var v2Answers = v2Root["answers"]!.AsObject();
+        v2Answers.Count.Should().Be(51);
+        foreach (var (key, entry) in v2Answers)
+        {
+            ((string)entry!["questionUid"]!).Should().Be(key);
+            ((string?)entry["legacyId"]).Should().NotBeNullOrWhiteSpace();
+            ((string?)entry["origin"]).Should().Be("base");
+        }
+
+        // 3. PUT v2 alterando uma resposta, com ExpectedVersion correto
+        var edited = v2Answers.First(kv => kv.Value!["primaryScale"] is not null);
+        var editedLegacyId = (string)edited.Value!["legacyId"]!;
+        edited.Value["primaryScale"] = "favorite";
+        var put2 = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(SchemaVersion, "pt-BR", v2Root.ToJsonString(), DateTime.UtcNow, ExpectedVersion: 1),
+            answersFormat: "2");
+        var put2Body = await put2.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        put2.StatusCode.Should().Be(HttpStatusCode.OK);
+        put2Body!.Data!.Version.Should().Be(2);
+        JsonNode.Parse(put2Body.Data.AnswersJson)!["formatVersion"]!.GetValue<int>().Should().Be(2);
+
+        var afterEditV1 = await GetCurrentAsync(tokens.AccessToken, null);
+        JsonNode.Parse(afterEditV1.AnswersJson)![editedLegacyId]!["primaryScale"]!.GetValue<string>().Should().Be("favorite");
+
+        // 3b. PUT com versão antiga -> 409
+        var stalePut = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(SchemaVersion, "pt-BR", v2Root.ToJsonString(), DateTime.UtcNow, ExpectedVersion: 1),
+            answersFormat: "2");
+        stalePut.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        // 4. POST share com checklist completo -> 200
+        var share = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            ChecklistShareUri,
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto(false));
+        var shareBody = await share.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
+        share.StatusCode.Should().Be(HttpStatusCode.OK);
+        var token = shareBody!.Data!.ShareToken;
+
+        // 5. GET público sem e com cabeçalho: sem origin/reviewStatus
+        var publicV1 = await GetPublicAsync(token, null);
+        publicV1.StatusCode.Should().Be(HttpStatusCode.OK);
+        var publicV1Answers = (await ReadPublicAsync(publicV1)).AnswersJson;
+        publicV1Answers.Should().NotContain("origin").And.NotContain("reviewStatus").And.NotContain("questionUid");
+        JsonNode.Parse(publicV1Answers)![editedLegacyId]!["primaryScale"]!.GetValue<string>().Should().Be("favorite");
+
+        var publicV2 = await GetPublicAsync(token, "2");
+        publicV2.StatusCode.Should().Be(HttpStatusCode.OK);
+        var publicV2Answers = (await ReadPublicAsync(publicV2)).AnswersJson;
+        publicV2Answers.Should().NotContain("origin").And.NotContain("reviewStatus");
+        var publicV2Root = JsonNode.Parse(publicV2Answers)!.AsObject();
+        ((int)publicV2Root["formatVersion"]!).Should().Be(2);
+        publicV2Root["answers"]!.AsObject().Count.Should().Be(51);
+        publicV2Root["answers"]!.AsObject().First().Value!["legacyId"].Should().NotBeNull();
+
+        // 6. Revogação -> 404
+        var revoke = await SendAuthorizedAsync(HttpMethod.Delete, ChecklistShareUri, tokens.AccessToken);
+        revoke.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await GetPublicAsync(token, null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await GetPublicAsync(token, "2")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task PutCurrent_WhenV2BodyHasUnknownKey_ShouldReturn400AndNotPersist()
+    {
+        // Cenário: PUT com corpo v2 (formatVersion 2) contendo uma chave de pergunta desconhecida.
+        // Objetivo: Confirmar a política estrita do v2: 400 e nada gravado.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"v2u_{suffix}", $"v2u_{suffix}@example.com", StrongPassword);
+        const string body = "{\"formatVersion\":2,\"answers\":{\"q_unknown_uid\":{\"primaryScale\":\"enjoy\"}}}";
+
+        var put = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(SchemaVersion, "pt-BR", body, DateTime.UtcNow),
+            answersFormat: "2");
+        var getCurrent = await SendAuthorizedAsync(HttpMethod.Get, ChecklistCurrentUri, tokens.AccessToken);
+
+        put.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        getCurrent.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Test]
+    public async Task PutCurrent_WhenV1BodyHasUnknownKey_ShouldReturn200AndDropKeyOnRead()
+    {
+        // Cenário: PUT com corpo v1 contendo uma chave desconhecida ao lado de uma resposta válida.
+        // Objetivo: Confirmar a tolerância do v1: 200 e a chave desconhecida não aparece em nenhum GET.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"v1u_{suffix}", $"v1u_{suffix}@example.com", StrongPassword);
+        const string body = "{\"item_rope_shibari\":{\"primaryScale\":\"enjoy\"},\"item_ghost_unknown\":{\"primaryScale\":\"enjoy\"}}";
+
+        var put = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(SchemaVersion, "pt-BR", body, DateTime.UtcNow));
+        put.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var getV1 = await GetCurrentAsync(tokens.AccessToken, null);
+        var getV2 = await GetCurrentAsync(tokens.AccessToken, "2");
+
+        var expected = JsonNode.Parse("{\"item_rope_shibari\":{\"primaryScale\":\"enjoy\"}}");
+        JsonNode.DeepEquals(JsonNode.Parse(getV1.AnswersJson), expected).Should().BeTrue();
+        getV1.AnswersJson.Should().NotContain("item_ghost_unknown");
+        getV2.AnswersJson.Should().NotContain("item_ghost_unknown");
+    }
+
+    [Test]
+    public async Task Share_WhenOtherOptionHasNoText_ShouldReturn422IncompleteForShare()
+    {
+        // Cenário: corpus completo em que a pergunta com opção "Outro" (item_safeword_system) é marcada sem texto livre.
+        // Objetivo: "Outro" sem texto conta como pendente: status InProgress e o share falha com 422 (IncompleteForShare).
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"oth_{suffix}", $"oth_{suffix}@example.com", StrongPassword);
+        var corpus = JsonNode.Parse(await File.ReadAllTextAsync(
+            Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "legacy-answers-v1.json")))!.AsObject();
+        corpus["item_safeword_system"] = new JsonObject { ["selectedOption"] = "other" };
+
+        var put = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            ChecklistCurrentUri,
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(SchemaVersion, "pt-BR", corpus.ToJsonString(), DateTime.UtcNow));
+        var putBody = await put.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        put.StatusCode.Should().Be(HttpStatusCode.OK);
+        putBody!.Data!.IsComplete.Should().BeFalse();
+        putBody.Data.Status.Should().Be(ChecklistCompletionStatus.InProgress);
+
+        var share = await SendAuthorizedAsync(
+            HttpMethod.Post,
+            ChecklistShareUri,
+            tokens.AccessToken,
+            new GenerateChecklistShareRequestDto(false));
+        var shareBody = await share.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions);
+
+        share.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        shareBody!.MessageKey.Should().Be(ChecklistMessageKeys.ChecklistIncompleteForShare);
+    }
+
+    private async Task<UserKinkChecklistDto> GetCurrentAsync(string accessToken, string? answersFormat)
+    {
+        var response = await SendAuthorizedAsync(
+            HttpMethod.Get,
+            ChecklistCurrentUri,
+            accessToken,
+            answersFormat: answersFormat);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadFromJsonAsync<ServiceResponse<UserKinkChecklistDto>>(JsonOptions);
+        return body!.Data!;
+    }
+
+    private async Task<HttpResponseMessage> GetPublicAsync(Guid token, string? answersFormat)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/shared-checklists/{token}");
+        if (answersFormat is not null)
+        {
+            request.Headers.Add(AnswersFormatHeader, answersFormat);
+        }
+
+        return await _client.SendAsync(request);
+    }
+
+    private static async Task<SharedChecklistPublicDto> ReadPublicAsync(HttpResponseMessage response)
+    {
+        var body = await response.Content.ReadFromJsonAsync<ServiceResponse<SharedChecklistPublicDto>>(JsonOptions);
+        return body!.Data!;
+    }
+
     private string BuildCompleteAnswersJson()
     {
         using var scope = _factory.Services.CreateScope();
@@ -410,10 +663,10 @@ public sealed class ChecklistsApiIntegrationTests
         {
             map[item.Id] = item.Type switch
             {
-                "scale_matrix" => new { primaryScale = "enjoy" },
-                "single_choice" => new { selectedOption = "opt_sw_traffic_light" },
-                "multiple_choice" => new { selectedOptions = new[] { "opt_a" } },
-                "restricted_text" => new { customText = "Safety note" },
+                ChecklistQuestionType.ScaleMatrix => new { primaryScale = "enjoy" },
+                ChecklistQuestionType.SingleChoice => new { selectedOption = item.Options[0].LegacyId },
+                ChecklistQuestionType.MultipleChoice => new { selectedOptions = new[] { item.Options[0].LegacyId } },
+                ChecklistQuestionType.RestrictedText => new { customText = "Safety note" },
                 _ => new { primaryScale = "not_applicable" }
             };
         }
@@ -443,9 +696,15 @@ public sealed class ChecklistsApiIntegrationTests
         string uri,
         string accessToken,
         object? payload = null,
-        string? acceptLanguage = null)
+        string? acceptLanguage = null,
+        string? answersFormat = null)
     {
         using var request = new HttpRequestMessage(method, uri);
+        if (answersFormat is not null)
+        {
+            request.Headers.Add(AnswersFormatHeader, answersFormat);
+        }
+
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         if (!string.IsNullOrWhiteSpace(acceptLanguage))
         {

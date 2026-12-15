@@ -2,9 +2,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { defer, of, throwError } from 'rxjs';
 import { CloudChecklistDto } from '../models';
+import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
 import { API_BASE_URL } from './base-data.service';
+import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
+import { ChecklistCatalogService } from './checklist-catalog.service';
 import {
   CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
   ChecklistCloudAutosaveService,
@@ -15,7 +18,14 @@ import {
 } from './checklist-local-autosave.service';
 import { ChecklistStateService } from './checklist-state.service';
 import { CryptoService } from './crypto.service';
+import { TelemetryService } from './telemetry.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
+import {
+  ChecklistItemOrigin,
+  ChecklistQuestionType,
+  ChecklistReviewStatus,
+  ChecklistScaleLevel,
+} from '../models/enums';
 
 describe('ChecklistCloudAutosaveService', () => {
   let service: ChecklistCloudAutosaveService;
@@ -73,10 +83,14 @@ describe('ChecklistCloudAutosaveService', () => {
     expect(service.isEnabled()).toBe(false);
     expect(localStorage.getItem(CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY)).toBe('false');
     service.setEnabled(true);
+    TestBed.inject(ChecklistCatalogService)['currentSignal'].set(
+      buildSchema({ groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })] }),
+    );
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
 
     const savePromise = service.save();
+    await Promise.resolve();
     const put1 = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     expect(put1.request.method).toBe('PUT');
     put1.flush({
@@ -102,6 +116,7 @@ describe('ChecklistCloudAutosaveService', () => {
     // Conflito 409 escolhendo "Usar on-line"
     jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
     const conflictPromise = service.save();
+    await Promise.resolve();
     const putConflict = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     expect(putConflict.request.body.expectedVersion).toBe(1);
     putConflict.flush({}, { status: 409, statusText: 'Conflict' });
@@ -131,7 +146,13 @@ describe('ChecklistCloudAutosaveService', () => {
     expect(conflictResult.saved).toBe(false);
     expect(conflictResult.reloadedFromCloud).toBe(true);
     expect(service.remoteVersion()).toBe(4);
-    expect(checklistState.answers()).toEqual({ item_rope: { primaryScale: 'favorite' } });
+    expect(checklistState.answers()).toEqual({
+      item_rope: {
+        questionUid: fixtureUid('question', 'item_rope'),
+        legacyId: 'item_rope',
+        primaryScale: ChecklistScaleLevel.Favorite,
+      },
+    });
 
     const deletePromise = service.deleteRemote();
     const delReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
@@ -144,10 +165,29 @@ describe('ChecklistCloudAutosaveService', () => {
     expect(service.syncError()).toBe(false);
   });
 
+  // Cenário: O serializador v2 omite respostas que o catálogo não reconhece.
+  // Objetivo: Reportar só a contagem via telemetria, sem console.warn nem conteúdo das respostas.
+  it('should track only the omitted answers count when the v2 payload drops answers', () => {
+    const telemetry = TestBed.inject(TelemetryService);
+    const trackSpy = jest.spyOn(telemetry, 'trackEvent').mockImplementation(() => undefined);
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    jest
+      .spyOn(TestBed.inject(ChecklistAnswersPayloadService), 'serialize')
+      .mockReturnValue('{"answers":{}}');
+
+    const serialized = service['serializeAnswers']({
+      item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
+    });
+
+    expect(serialized).toBe('{"answers":{}}');
+    expect(trackSpy).toHaveBeenCalledWith('checklist_answers_omitted', { omittedCount: 1 });
+    expect(warnSpy).not.toHaveBeenCalled();
+  });
+
   // Cenário: Divergência entre rascunho local e registro na nuvem durante restauração no login.
   // Objetivo: Exibir modal de confirmação e aplicar a versão escolhida removendo o rascunho local do localStorage.
   it('should resolve divergent local draft vs cloud checklist via confirmation dialog', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'curious' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Curious });
     await localAutosave.save();
     expect(localAutosave.hasStoredDraft()).toBe(true);
 
@@ -172,8 +212,358 @@ describe('ChecklistCloudAutosaveService', () => {
 
     const restored = await restorePromise;
     expect(restored.restored).toBe(true);
-    expect(checklistState.answers()).toEqual({ item_rope: { primaryScale: 'enjoy' } });
+    expect(checklistState.answers()).toEqual({
+      item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
+    });
     expect(localAutosave.hasStoredDraft()).toBe(false);
     expect(service.remoteVersion()).toBe(2);
+  });
+
+  // Cenário: Rascunho local pendente é lido do estado em memória e reaplicado após a reordenação do catálogo.
+  // Objetivo: Garantir que o activeGroupUid acompanhe o rascunho local (sem ir para a API) e prevaleça sobre o índice.
+  it('should carry activeGroupUid in the local pending draft and apply it before the index', () => {
+    const groups = [
+      buildGroup({
+        id: 'group_alpha',
+        order: 1,
+        items: [{ id: 'item_alpha', type: ChecklistQuestionType.ScaleMatrix }],
+      }),
+      buildGroup({
+        id: 'group_beta',
+        order: 2,
+        items: [{ id: 'item_beta', type: ChecklistQuestionType.ScaleMatrix }],
+      }),
+    ];
+    checklistState.initializeSchema(buildSchema({ groups }));
+    checklistState.setActiveCategory(1);
+    checklistState.setItemAnswer('item_alpha', { primaryScale: ChecklistScaleLevel.Enjoy });
+
+    const draftPromise = service['readPendingAnonymousDraft']();
+
+    return draftPromise.then((draft) => {
+      expect(draft?.activeGroupUid).toBe(fixtureUid('group', 'group_beta'));
+
+      checklistState.resetAllAnswers();
+      checklistState.initializeSchema(buildSchema({ groups: [...groups].reverse() }));
+      service['ensureDraftAppliedToState'](draft!);
+
+      expect(checklistState.activeCategoryIndex()).toBe(0);
+      expect(checklistState.state().activeGroupUid).toBe(fixtureUid('group', 'group_beta'));
+    });
+  });
+
+  it.each([
+    ['v1 payload keyed by legacy id', '{"item_rope":{"primaryScale":"favorite"}}'],
+    [
+      'v2 payload keyed by question UID',
+      JSON.stringify({
+        formatVersion: 2,
+        answers: {
+          [fixtureUid('question', 'item_rope')]: {
+            questionUid: fixtureUid('question', 'item_rope'),
+            legacyId: 'item_rope',
+            primaryScale: ChecklistScaleLevel.Favorite,
+          },
+        },
+      }),
+    ],
+  ])('should restore the remote checklist from a %s', async (_label, answersJson) => {
+    // Cenário: a nuvem devolve o payload v1 (legado) ou v2 (por UID) com o catálogo carregado.
+    // Objetivo: o estado local fica chaveado pelo ID legado com a resposta restaurada.
+    const schema = buildSchema({
+      groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
+    });
+    TestBed.inject(ChecklistCatalogService)['currentSignal'].set(schema);
+    checklistState.initializeSchema(schema);
+
+    const restorePromise = service.restore({ force: true });
+    httpMock.expectOne('https://api.example.test/api/v1/checklists/current').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        id: 3,
+        schemaVersion: '2.0',
+        language: 'pt-BR',
+        answersJson,
+        clientUpdatedAtUtc: '2026-11-27T12:20:00.000Z',
+        version: 3,
+        createdAt: '2026-11-27T12:00:00.000Z',
+        updatedAt: '2026-11-27T12:20:00.000Z',
+      },
+    });
+
+    const restored = await restorePromise;
+    expect(restored.restored).toBe(true);
+    expect(Object.keys(checklistState.answers())).toEqual(['item_rope']);
+    expect(checklistState.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevel.Favorite);
+  });
+
+  describe('answers format v3', () => {
+    const ROPE_UID = fixtureUid('question', 'item_rope');
+
+    function loadRopeCatalog(): void {
+      const schema = buildSchema({
+        groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
+      });
+      TestBed.inject(ChecklistCatalogService)['currentSignal'].set(schema);
+      checklistState.initializeSchema(schema);
+    }
+
+    function remoteDto(answersJson: string): Record<string, unknown> {
+      return {
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 5,
+          schemaVersion: '2.0',
+          language: 'pt-BR',
+          answersJson,
+          clientUpdatedAtUtc: '2026-11-27T12:20:00.000Z',
+          version: 5,
+          createdAt: '2026-11-27T12:00:00.000Z',
+          updatedAt: '2026-11-27T12:20:00.000Z',
+        },
+      };
+    }
+
+    const REMOTE_V1 = '{"item_rope":{"primaryScale":"favorite"}}';
+    const REMOTE_V2 = JSON.stringify({
+      formatVersion: 2,
+      answers: {
+        [ROPE_UID]: {
+          questionUid: ROPE_UID,
+          legacyId: 'item_rope',
+          primaryScale: ChecklistScaleLevel.Favorite,
+        },
+      },
+    });
+
+    // Cenário: Salvamento on-line com o catálogo carregado.
+    // Objetivo: O PUT envia answersJson v3 chaveado por questionUid.
+    it('should send answersJson in v3 keyed by question UID on save', async () => {
+      loadRopeCatalog();
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+
+      const savePromise = service.save();
+      await Promise.resolve();
+      const put = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
+      const sent = JSON.parse(put.request.body.answersJson);
+      put.flush(remoteDto(put.request.body.answersJson));
+      await savePromise;
+
+      expect(sent.formatVersion).toBe(3);
+      expect(Object.keys(sent.answers)).toEqual([ROPE_UID]);
+      expect(sent.answers[ROPE_UID]).toMatchObject({
+        legacyId: 'item_rope',
+        primaryScale: ChecklistScaleLevel.Enjoy,
+      });
+    });
+
+    function mockCatalogLoad(result: unknown): jest.SpyInstance {
+      return jest
+        .spyOn(TestBed.inject(ChecklistCatalogService), 'load')
+        .mockImplementation(() => result as never);
+    }
+
+    // Cenário: Respostas no estado e catálogo ainda não carregado no momento do PUT.
+    // Objetivo: O PUT nunca envia answers vazio; aguarda o catálogo e então envia o v3 completo.
+    it('should wait for the catalog and send a complete v3 payload', async () => {
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+      const schema = buildSchema({
+        groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
+      });
+      const loadSpy = mockCatalogLoad(
+        defer(() => {
+          TestBed.inject(ChecklistCatalogService)['currentSignal'].set(schema);
+          return of(schema);
+        }),
+      );
+
+      const savePromise = service.save();
+      const put = await waitForPut();
+      const sent = JSON.parse(put.request.body.answersJson);
+      put.flush(remoteDto(put.request.body.answersJson));
+      await savePromise;
+
+      expect(loadSpy).toHaveBeenCalledTimes(1);
+      expect(sent.formatVersion).toBe(3);
+      expect(Object.keys(sent.answers)).toEqual([ROPE_UID]);
+    });
+
+    // Cenário: Respostas no estado e o carregamento do catálogo falha.
+    // Objetivo: O PUT cai no mapa legado v1 em vez de enviar answers vazio.
+    it('should fall back to the legacy v1 map when the catalog fails to load', async () => {
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
+      mockCatalogLoad(throwError(() => new Error('catalog down')));
+
+      const savePromise = service.save();
+      const put = await waitForPut();
+      const sent = JSON.parse(put.request.body.answersJson);
+      put.flush(remoteDto(put.request.body.answersJson));
+      await savePromise;
+
+      expect(sent.formatVersion).toBeUndefined();
+      expect(sent['item_rope']).toMatchObject({ primaryScale: ChecklistScaleLevel.Enjoy });
+    });
+
+    async function waitForPut(): Promise<ReturnType<HttpTestingController['expectOne']>> {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      return httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
+    }
+
+    // Cenário: A nuvem devolve a mesma resposta em v1 (por ID legado) e em v2 (por UID).
+    // Objetivo: Os dois formatos geram exatamente o mesmo estado local.
+    it('should produce the same state from a v1 GET and a v2 GET', async () => {
+      loadRopeCatalog();
+
+      const firstRestore = service.restore({ force: true });
+      httpMock
+        .expectOne('https://api.example.test/api/v1/checklists/current')
+        .flush(remoteDto(REMOTE_V1));
+      await firstRestore;
+      const stateFromV1 = checklistState.answers();
+
+      checklistState.resetAllAnswers();
+      const secondRestore = service.restore({ force: true });
+      httpMock
+        .expectOne('https://api.example.test/api/v1/checklists/current')
+        .flush(remoteDto(REMOTE_V2));
+      await secondRestore;
+
+      expect(checklistState.answers()).toEqual(stateFromV1);
+      expect(Object.keys(stateFromV1)).toEqual(['item_rope']);
+    });
+
+    // Cenário: Rascunho local (por ID legado) e nuvem (v2 por UID) com o mesmo conteúdo.
+    // Objetivo: Diferença só de forma não abre o diálogo de conflito e o rascunho local é descartado.
+    it('should not prompt a conflict when local and remote differ only in shape', async () => {
+      loadRopeCatalog();
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Favorite });
+      await localAutosave.save();
+      const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+
+      const restorePromise = service.restore({ force: true });
+      httpMock
+        .expectOne('https://api.example.test/api/v1/checklists/current')
+        .flush(remoteDto(REMOTE_V2));
+      const result = await restorePromise;
+
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(result.restored).toBe(true);
+      expect(service.remoteVersion()).toBe(5);
+      expect(localAutosave.hasStoredDraft()).toBe(false);
+    });
+
+    // Cenário: Rascunho local e nuvem com respostas realmente diferentes.
+    // Objetivo: O diálogo de conflito ainda é exibido.
+    it('should still prompt a conflict when the content really differs', async () => {
+      loadRopeCatalog();
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Curious });
+      await localAutosave.save();
+      const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
+
+      const restorePromise = service.restore({ force: true });
+      httpMock
+        .expectOne('https://api.example.test/api/v1/checklists/current')
+        .flush(remoteDto(REMOTE_V2));
+      await restorePromise;
+
+      expect(confirmSpy).toHaveBeenCalledTimes(1);
+      expect(checklistState.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevel.Favorite);
+    });
+  });
+
+  describe('first checklist prefill', () => {
+    const COLLECTION_URL = 'https://api.example.test/api/v1/checklists';
+    const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+    const ROPE_UID = fixtureUid('question', 'item_rope');
+    const PREFILLED_V2 = JSON.stringify({
+      formatVersion: 2,
+      answers: {
+        [ROPE_UID]: {
+          questionUid: ROPE_UID,
+          legacyId: 'item_rope',
+          origin: ChecklistItemOrigin.Base,
+          reviewStatus: ChecklistReviewStatus.Prefilled,
+          primaryScale: ChecklistScaleLevel.Enjoy,
+        },
+      },
+    });
+
+    function dto(answersJson: string, version: number): Record<string, unknown> {
+      return {
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 7,
+          schemaVersion: '2.0',
+          language: 'pt-BR',
+          answersJson,
+          clientUpdatedAtUtc: '2026-12-14T12:00:00.000Z',
+          version,
+          createdAt: '2026-12-14T12:00:00.000Z',
+          updatedAt: '2026-12-14T12:00:00.000Z',
+        },
+      };
+    }
+
+    function loadRopeCatalog(): void {
+      const schema = buildSchema({
+        groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
+      });
+      TestBed.inject(ChecklistCatalogService)['currentSignal'].set(schema);
+      checklistState.initializeSchema(schema);
+    }
+
+    // Cenário: usuário logado sem checklist na nuvem (GET 404).
+    // Objetivo: o POST leva o cabeçalho v3, aplica prefilled e não conta no progresso.
+    it('should POST with the v3 header and apply prefilled answers when there is no checklist', async () => {
+      loadRopeCatalog();
+
+      const restorePromise = service.restore({ force: true });
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 404, statusText: 'Not Found' });
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      const post = httpMock.expectOne(COLLECTION_URL);
+      expect(post.request.method).toBe('POST');
+      expect(post.request.headers.get('X-KCM-Answers-Format')).toBe('3');
+      post.flush(dto(PREFILLED_V2, 1));
+      await restorePromise;
+
+      expect(checklistState.answers()['item_rope']).toMatchObject({
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        reviewStatus: ChecklistReviewStatus.Prefilled,
+      });
+      expect(checklistState.answeredItemsCount()).toBe(0);
+      expect(service.remoteVersion()).toBe(1);
+    });
+
+    // Cenário: o POST do primeiro checklist falha.
+    // Objetivo: o usuário segue com o checklist vazio, sem bloqueio.
+    it('should continue empty when the POST fails', async () => {
+      loadRopeCatalog();
+
+      const restorePromise = service.restore({ force: true });
+      httpMock.expectOne(CURRENT_URL).flush({}, { status: 404, statusText: 'Not Found' });
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      httpMock.expectOne(COLLECTION_URL).flush({}, { status: 500, statusText: 'Server Error' });
+      const result = await restorePromise;
+
+      expect(result.restored).toBe(false);
+      expect(checklistState.answers()).toEqual({});
+    });
+
+    // Cenário: checklist já existe na nuvem.
+    // Objetivo: nunca chama o POST nem pré-preenche; vale o conteúdo salvo.
+    it('should not POST nor prefill when a checklist already exists', async () => {
+      loadRopeCatalog();
+
+      const restorePromise = service.restore({ force: true });
+      httpMock.expectOne(CURRENT_URL).flush(dto('{"item_rope":{"primaryScale":"favorite"}}', 3));
+      await restorePromise;
+
+      httpMock.expectNone(COLLECTION_URL);
+      expect(checklistState.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevel.Favorite);
+      expect(checklistState.answers()['item_rope'].reviewStatus).toBeUndefined();
+    });
   });
 });

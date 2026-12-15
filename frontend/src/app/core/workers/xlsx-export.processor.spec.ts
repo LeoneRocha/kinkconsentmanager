@@ -4,45 +4,66 @@ import {
   processXlsxExportPayload,
   XlsxExportLabels,
 } from './xlsx-export.processor';
+import { buildGroup } from '../testing/checklist-schema.fixtures';
+import { ChecklistQuestionType, ChecklistRolePair, ChecklistScaleLevel } from '../models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
-    { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
     {
-      id: 'curious',
+      id: ChecklistScaleLevel.HardLimit,
+      order: 1,
+      color: '#D32F2F',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-ban',
+    },
+    {
+      id: ChecklistScaleLevel.Curious,
       order: 2,
       color: '#FBC02D',
       contrastColor: '#111827',
       icon: 'pi pi-question-circle',
     },
-    { id: 'enjoy', order: 3, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-check' },
+    {
+      id: ChecklistScaleLevel.Enjoy,
+      order: 3,
+      color: '#388E3C',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-check',
+    },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'grp_safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: 'general',
-      items: [{ id: 'item_sw', type: 'single_choice', options: ['opt_traffic'] }],
-    },
-    {
+      rolePairId: ChecklistRolePair.General,
+      items: [
+        { id: 'item_sw', type: ChecklistQuestionType.SingleChoice, options: ['opt_traffic'] },
+      ],
+    }),
+    buildGroup({
       id: 'grp_bondage',
       order: 2,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
+      rolePairId: ChecklistRolePair.GivingReceiving,
       items: [
-        { id: 'item_rope', type: 'scale_matrix' },
-        { id: 'item_self', type: 'scale_matrix', dualRole: false, rolePairId: 'general' },
+        { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix },
+        {
+          id: 'item_self',
+          type: ChecklistQuestionType.ScaleMatrix,
+          dualRole: false,
+          rolePairId: ChecklistRolePair.General,
+        },
       ],
-    },
-    {
+    }),
+    buildGroup({
       id: 'grp_impact',
       order: 3,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
-      items: [{ id: 'item_spank', type: 'scale_matrix' }],
-    },
+      rolePairId: ChecklistRolePair.GivingReceiving,
+      items: [{ id: 'item_spank', type: ChecklistQuestionType.ScaleMatrix }],
+    }),
   ],
 };
 

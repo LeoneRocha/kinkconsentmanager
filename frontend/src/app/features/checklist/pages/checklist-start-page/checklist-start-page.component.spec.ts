@@ -1,33 +1,52 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { ChecklistSchema } from '../../../../core/models';
-import { ISchemaRepository, SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
+import {
+  ChecklistCatalogRequest,
+  DEFAULT_CHECKLIST_CATALOG_REQUEST,
+} from '../../../../core/repositories';
 import {
   API_BASE_URL,
   AuthService,
   ChecklistAutosaveService,
   ChecklistStateService,
   UiFeedbackHostService,
+  ChecklistCatalogService,
 } from '../../../../core/services';
 import { ChecklistStartPageComponent } from './checklist-start-page.component';
+import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
-    { id: 'enjoy', order: 1, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-check' },
+    {
+      id: ChecklistScaleLevel.Enjoy,
+      order: 1,
+      color: '#388E3C',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-check',
+    },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'grp_safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: 'general',
-      items: [{ id: 'item_safeword', type: 'single_choice', options: ['opt_traffic'] }],
-    },
+      rolePairId: ChecklistRolePair.General,
+      items: [
+        { id: 'item_safeword', type: ChecklistQuestionType.SingleChoice, options: ['opt_traffic'] },
+      ],
+    }),
   ],
 };
 
@@ -38,7 +57,10 @@ describe('ChecklistStartPageComponent', () => {
   let feedbackHost: UiFeedbackHostService;
   let router: Router;
   let httpMock: HttpTestingController;
-  let getChecklistSchemaMock: jest.Mock<Observable<ChecklistSchema>, [version?: string]>;
+  let getChecklistSchemaMock: jest.Mock<
+    Observable<ChecklistSchema>,
+    [request?: ChecklistCatalogRequest]
+  >;
 
   const setup = async (
     schemaFactory: () => Observable<ChecklistSchema> = () => of(MOCK_SCHEMA),
@@ -57,8 +79,8 @@ describe('ChecklistStartPageComponent', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
         {
-          provide: SCHEMA_REPOSITORY_TOKEN,
-          useValue: { getChecklistSchema: getChecklistSchemaMock } as ISchemaRepository,
+          provide: ChecklistCatalogService,
+          useValue: { load: getChecklistSchemaMock, current: signal<ChecklistSchema | null>(null) },
         },
       ],
     }).compileComponents();
@@ -144,6 +166,7 @@ describe('ChecklistStartPageComponent', () => {
     await fixture.whenStable();
 
     expect(getChecklistSchemaMock).toHaveBeenCalledTimes(2);
+    expect(getChecklistSchemaMock).toHaveBeenCalledWith(DEFAULT_CHECKLIST_CATALOG_REQUEST);
     expect(hostEl.querySelector('.checklist-start__error')).toBeNull();
     expect(hostEl.querySelector('app-checklist-mode-selector')).not.toBeNull();
   });

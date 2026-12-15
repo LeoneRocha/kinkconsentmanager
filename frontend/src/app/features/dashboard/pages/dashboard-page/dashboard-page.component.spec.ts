@@ -5,7 +5,10 @@ import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Observable, of } from 'rxjs';
 import { AuthUser, ChecklistSchema, LoginResponse } from '../../../../core/models';
-import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
+import {
+  ChecklistCatalogRequest,
+  DEFAULT_CHECKLIST_CATALOG_REQUEST,
+} from '../../../../core/repositories';
 import {
   AccessibilityService,
   API_BASE_URL,
@@ -14,25 +17,38 @@ import {
   ChecklistSessionService,
   ChecklistStateService,
   UiFeedbackHostService,
+  ChecklistCatalogService,
 } from '../../../../core/services';
 import { DashboardPageComponent } from './dashboard-page.component';
+import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
-    { id: 'enjoy', order: 1, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-check' },
+    {
+      id: ChecklistScaleLevel.Enjoy,
+      order: 1,
+      color: '#388E3C',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-check',
+    },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'grp_bondage',
       order: 1,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
+      rolePairId: ChecklistRolePair.GivingReceiving,
       items: [
-        { id: 'item_rope', type: 'scale_matrix' },
-        { id: 'item_cuffs', type: 'scale_matrix' },
+        { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix },
+        { id: 'item_cuffs', type: ChecklistQuestionType.ScaleMatrix },
       ],
-    },
+    }),
   ],
 };
 
@@ -53,7 +69,10 @@ describe('DashboardPageComponent', () => {
   let checklistSessionMock: jest.Mocked<
     Pick<ChecklistSessionService, 'startNew' | 'clearSessionCaches'>
   >;
-  let getChecklistSchemaMock: jest.Mock<Observable<ChecklistSchema>, [version?: string]>;
+  let getChecklistSchemaMock: jest.Mock<
+    Observable<ChecklistSchema>,
+    [request?: ChecklistCatalogRequest]
+  >;
 
   beforeEach(async () => {
     localStorage.clear();
@@ -85,8 +104,8 @@ describe('DashboardPageComponent', () => {
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
         {
-          provide: SCHEMA_REPOSITORY_TOKEN,
-          useValue: { getChecklistSchema: getChecklistSchemaMock },
+          provide: ChecklistCatalogService,
+          useValue: { load: getChecklistSchemaMock },
         },
         {
           provide: UiFeedbackHostService,
@@ -191,6 +210,7 @@ describe('DashboardPageComponent', () => {
   // Cenário: Exibição do Dashboard inicial com cartão do Checklist sem progresso salvo e com progresso local.
   // Objetivo: Garantir carregamento inicial do schema para contagem, exibição do cartão funcional e badge de progresso quando houver respostas.
   it('should render Checklist feature card and update badge/CTA when local progress exists', async () => {
+    expect(getChecklistSchemaMock).toHaveBeenCalledWith(DEFAULT_CHECKLIST_CATALOG_REQUEST);
     const hostEl = fixture.nativeElement as HTMLElement;
     const card = hostEl.querySelector<HTMLElement>('[data-feature-id="checklist"]')!;
     expect(card).not.toBeNull();
@@ -208,7 +228,7 @@ describe('DashboardPageComponent', () => {
     expect(hostEl.querySelector('[data-testid="dashboard-read-checklist"]')).not.toBeNull();
     expect(hostEl.querySelector('[data-testid="cloud-read-promo"]')).not.toBeNull();
 
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -223,7 +243,7 @@ describe('DashboardPageComponent', () => {
   it('should start a new checklist from dashboard CTA and open the mode picker', async () => {
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
     checklistState.initializeSchema(MOCK_SCHEMA);
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     fixture.detectChanges();
 
     const hostEl = fixture.nativeElement as HTMLElement;
@@ -277,7 +297,7 @@ describe('DashboardPageComponent', () => {
     };
 
     checklistState.initializeSchema(MOCK_SCHEMA);
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
 
     const auth = TestBed.inject(AuthService);
     auth.login({ loginOrEmail: 'user.kink', password: 'Password1!' }).subscribe();

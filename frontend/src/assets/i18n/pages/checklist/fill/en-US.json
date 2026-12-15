@@ -34,6 +34,8 @@
     "quickFillEmpty": "No scale items are available for quick fill.",
     "quickFillClose": "Close",
     "stepIncompleteAlert": "Please complete all items in this step before continuing.",
+    "prefilledBadge": "Prefilled from profile",
+    "prefilledBadgeAria": "Answer prefilled from your profile, not yet reviewed",
     "saveButton": "Save",
     "autosaveToggleLabel": "Auto-save",
     "autosaveDisabled": "Auto-save disabled",

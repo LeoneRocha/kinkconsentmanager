@@ -1,5 +1,6 @@
 import {
   PROFILE_CUSTOM_LIMITS,
+  ProfileChecklistDefaults,
   ProfileExperienceLevelId,
   ProfileInterestCategoryKindId,
   ProfileLocationKindId,
@@ -7,7 +8,9 @@ import {
   ProfileRelationshipTypeKindId,
   UserProfileDto,
 } from '../../../core/models';
+import { canonicalizeChecklistDefaults } from './profile-checklist-defaults.helpers';
 
+/** Forma canônica do perfil, usada para comparar o salvo com o formulário. */
 export interface ProfileComparableSnapshot {
   readonly displayName: string;
   readonly roles: readonly string[];
@@ -20,8 +23,11 @@ export interface ProfileComparableSnapshot {
   readonly locations: readonly string[];
   readonly interestCategories: readonly string[];
   readonly includeProfileInShareByDefault: boolean;
+  /** Forma canônica das respostas padrão do checklist (nunca persistida; só comparação em memória). */
+  readonly checklistDefaults: string;
 }
 
+/** Estado bruto do formulário de `/profile` necessário para montar o snapshot comparável. */
 export interface ProfileFormComparableInput {
   readonly displayName: string;
   readonly roles: readonly string[];
@@ -40,8 +46,10 @@ export interface ProfileFormComparableInput {
   readonly interestCustomText: string;
   readonly interestCustomItems: readonly string[];
   readonly includeProfileInShareByDefault: boolean;
+  readonly checklistDefaults?: ProfileChecklistDefaults | null;
 }
 
+/** Snapshot usado quando ainda não existe perfil salvo. */
 const DEFAULT_EMPTY_SNAPSHOT: ProfileComparableSnapshot = {
   displayName: '',
   roles: [],
@@ -54,6 +62,7 @@ const DEFAULT_EMPTY_SNAPSHOT: ProfileComparableSnapshot = {
   locations: [],
   interestCategories: [],
   includeProfileInShareByDefault: false,
+  checklistDefaults: canonicalizeChecklistDefaults(null),
 };
 
 /**
@@ -84,6 +93,7 @@ export function buildProfileSnapshotFromDto(
     locations: canonicalizeDtoItems(profile.locations),
     interestCategories: canonicalizeDtoItems(profile.interestCategories),
     includeProfileInShareByDefault: Boolean(profile.includeProfileInShareByDefault),
+    checklistDefaults: canonicalizeChecklistDefaults(profile.checklistDefaults),
   };
 }
 
@@ -123,6 +133,7 @@ export function buildProfileSnapshotFromForm(
       input.interestCustomText,
     ),
     includeProfileInShareByDefault: Boolean(input.includeProfileInShareByDefault),
+    checklistDefaults: canonicalizeChecklistDefaults(input.checklistDefaults),
   };
 }
 
@@ -141,6 +152,7 @@ export function areProfileSnapshotsEqual(
     a.practicalExperience === b.practicalExperience &&
     a.practicalExperienceYears === b.practicalExperienceYears &&
     a.includeProfileInShareByDefault === b.includeProfileInShareByDefault &&
+    a.checklistDefaults === b.checklistDefaults &&
     areStringArraysEqual(a.roles, b.roles) &&
     areStringArraysEqual(a.relationshipTypes, b.relationshipTypes) &&
     areStringArraysEqual(a.locations, b.locations) &&
@@ -148,12 +160,14 @@ export function areProfileSnapshotsEqual(
   );
 }
 
+/** Remove espaços, descarta vazios e duplicados e ordena os textos. */
 function normalizeSortedStrings(values: readonly string[]): string[] {
   return Array.from(
     new Set(values.map((value) => value.trim()).filter((value) => value.length > 0)),
   ).sort((left, right) => left.localeCompare(right));
 }
 
+/** Mantém os anos apenas para o nível `custom`; nos demais níveis (ou valor inválido) retorna `null`. */
 function normalizeExperienceYears(
   level: ProfileExperienceLevelId,
   years: number | null | undefined,
@@ -164,6 +178,7 @@ function normalizeExperienceYears(
   return Number(years);
 }
 
+/** Converte os itens do perfil salvo em tokens ordenados e sem duplicados (`kind` ou `custom:<texto>`). */
 function canonicalizeDtoItems<TKind extends string>(
   items: ReadonlyArray<{ readonly kind: TKind; readonly customText: string | null }>,
 ): string[] {
@@ -181,6 +196,7 @@ function canonicalizeDtoItems<TKind extends string>(
   return Array.from(new Set(tokens)).sort((left, right) => left.localeCompare(right));
 }
 
+/** Converte as seleções do formulário em tokens canônicos, incluindo itens personalizados e o rascunho de texto pendente. */
 function canonicalizeFormItems<TKind extends string>(
   kinds: readonly TKind[],
   customItems: readonly string[],
@@ -206,6 +222,7 @@ function canonicalizeFormItems<TKind extends string>(
   return Array.from(new Set(tokens)).sort((left, right) => left.localeCompare(right));
 }
 
+/** Compara dois arrays de textos posição a posição. */
 function areStringArraysEqual(left: readonly string[], right: readonly string[]): boolean {
   if (left.length !== right.length) {
     return false;

@@ -2,6 +2,8 @@ import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of, throwError } from 'rxjs';
 import {
+  ANSWERS_FORMAT_HEADER_NAME,
+  ANSWERS_FORMAT_HEADER_VALUE,
   ApiServiceResponse,
   ChecklistShareDto,
   CloudChecklistDto,
@@ -125,20 +127,24 @@ export class ChecklistCloudApiService {
       .pipe(map((response) => Boolean(response?.data ?? true)));
   }
 
+  /** Monta a URL da coleção de checklists a partir da base da API. */
   private buildCollectionUrl(): string {
     const base = trimTrailingSlashes(this.apiBaseUrl.trim());
     const path = 'api/v1/checklists';
     return base ? `${base}/${path}` : `/${path}`;
   }
 
+  /** Monta a URL do checklist `current` do usuário autenticado. */
   private buildCurrentUrl(): string {
     return `${this.buildCollectionUrl()}/current`;
   }
 
+  /** Monta a URL do compartilhamento do checklist `current`. */
   private buildShareUrl(): string {
     return `${this.buildCurrentUrl()}/share`;
   }
 
+  /** Extrai o DTO de compartilhamento do envelope da API; lança erro quando o payload é inválido. */
   private unwrapShareResponse(response: ApiServiceResponse<ChecklistShareDto>): ChecklistShareDto {
     if (response?.data && typeof response.data.shareToken === 'string') {
       return response.data;
@@ -146,12 +152,15 @@ export class ChecklistCloudApiService {
     throw new Error('Invalid checklist share response payload.');
   }
 
+  /** Monta os cabeçalhos de idioma (`Accept-Language`) e de formato das respostas. */
   private buildLocaleHeaders(): HttpHeaders {
     return new HttpHeaders({
       'Accept-Language': this.i18n.currentLang(),
+      [ANSWERS_FORMAT_HEADER_NAME]: ANSWERS_FORMAT_HEADER_VALUE,
     });
   }
 
+  /** Extrai o DTO do checklist do envelope da API, garantindo `answersJson` como string; lança erro se inválido. */
   private unwrapChecklistResponse(
     response: ApiServiceResponse<CloudChecklistDto>,
   ): CloudChecklistDto {

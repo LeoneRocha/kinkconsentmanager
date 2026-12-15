@@ -3,6 +3,8 @@ using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Options;
+using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Service.Validation;
 
@@ -58,6 +60,9 @@ public sealed class UserKinkChecklistPolicyDependencies
     /// <summary>Limites de quantidade de links de compartilhamento por plano.</summary>
     public IChecklistSharePlanLimitService SharePlanLimitService { get; }
 
+    /// <summary>Pré-preenchimento de checklist novo a partir dos padrões do perfil (D-08/D-14).</summary>
+    public IChecklistProfilePrefillService ProfilePrefillService { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="UserKinkChecklistPolicyDependencies"/>.
     /// </summary>
@@ -65,8 +70,10 @@ public sealed class UserKinkChecklistPolicyDependencies
         IChecklistPayloadProtector payloadProtector,
         IChecklistCompletionService completionService,
         IChecklistPlanLimitService planLimitService,
-        IChecklistSharePlanLimitService sharePlanLimitService)
+        IChecklistSharePlanLimitService sharePlanLimitService,
+        IChecklistProfilePrefillService profilePrefillService)
     {
+        ProfilePrefillService = profilePrefillService ?? throw new ArgumentNullException(nameof(profilePrefillService));
         PayloadProtector = payloadProtector ?? throw new ArgumentNullException(nameof(payloadProtector));
         CompletionService = completionService ?? throw new ArgumentNullException(nameof(completionService));
         PlanLimitService = planLimitService ?? throw new ArgumentNullException(nameof(planLimitService));
@@ -81,6 +88,9 @@ public sealed class UserKinkChecklistValidationDependencies
 {
     /// <summary>Validador de upsert do checklist.</summary>
     public IValidator<UpsertUserKinkChecklistRequestDto> UpsertValidator { get; }
+
+    /// <summary>Validador de POST start-new (schema/idioma opcionais).</summary>
+    public IValidator<StartNewUserKinkChecklistRequestDto> StartNewValidator { get; }
 
     /// <summary>Validador de POST generate/regenerate share (expiração opcional).</summary>
     public IValidator<GenerateChecklistShareRequestDto> GenerateShareValidator { get; }
@@ -99,12 +109,14 @@ public sealed class UserKinkChecklistValidationDependencies
     /// </summary>
     public UserKinkChecklistValidationDependencies(
         IValidator<UpsertUserKinkChecklistRequestDto> upsertValidator,
+        IValidator<StartNewUserKinkChecklistRequestDto> startNewValidator,
         IValidator<GenerateChecklistShareRequestDto> generateShareValidator,
         IValidator<UpdateChecklistShareMetadataRequestDto> shareMetadataValidator,
         IValidationMessageService validationMessages,
         IErrorGetLocalizationService errorLocalizationService)
     {
         UpsertValidator = upsertValidator ?? throw new ArgumentNullException(nameof(upsertValidator));
+        StartNewValidator = startNewValidator ?? throw new ArgumentNullException(nameof(startNewValidator));
         GenerateShareValidator = generateShareValidator
             ?? throw new ArgumentNullException(nameof(generateShareValidator));
         ShareMetadataValidator = shareMetadataValidator
@@ -112,5 +124,33 @@ public sealed class UserKinkChecklistValidationDependencies
         ValidationMessages = validationMessages ?? throw new ArgumentNullException(nameof(validationMessages));
         ErrorLocalizationService = errorLocalizationService
             ?? throw new ArgumentNullException(nameof(errorLocalizationService));
+    }
+}
+
+/// <summary>
+/// Dependências de formato do <c>AnswersJson</c> (catálogo, resolvedor de chaves e opções) do <see cref="UserKinkChecklistService"/>.
+/// </summary>
+public sealed class UserKinkChecklistFormatDependencies
+{
+    /// <summary>Catálogo estrutural dos schemas.</summary>
+    public IChecklistSchemaCatalog SchemaCatalog { get; }
+
+    /// <summary>Resolvedor de chaves de resposta (UID ou ID legado).</summary>
+    public IChecklistAnswerKeyResolver AnswerKeyResolver { get; }
+
+    /// <summary>Opções <c>ChecklistFormat</c> (persistir ao ler, aceitar escrita legada).</summary>
+    public IOptions<ChecklistFormatOptions> FormatOptions { get; }
+
+    /// <summary>
+    /// Inicializa uma nova instância de <see cref="UserKinkChecklistFormatDependencies"/>.
+    /// </summary>
+    public UserKinkChecklistFormatDependencies(
+        IChecklistSchemaCatalog schemaCatalog,
+        IChecklistAnswerKeyResolver answerKeyResolver,
+        IOptions<ChecklistFormatOptions> formatOptions)
+    {
+        SchemaCatalog = schemaCatalog ?? throw new ArgumentNullException(nameof(schemaCatalog));
+        AnswerKeyResolver = answerKeyResolver ?? throw new ArgumentNullException(nameof(answerKeyResolver));
+        FormatOptions = formatOptions ?? throw new ArgumentNullException(nameof(formatOptions));
     }
 }

@@ -1,27 +1,44 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { ChecklistViewMode, ItemResponseValue, SupportedLanguage } from '../models';
+import {
+  AnswersFormatVersion,
+  ChecklistViewMode,
+  ItemResponseValue,
+  SupportedLanguage,
+} from '../models';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
+import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistStateService } from './checklist-state.service';
 import { CryptoService } from './crypto.service';
 import { I18nService } from './i18n.service';
 
+/** Chave de `localStorage` do snapshot cifrado do autosave local. */
 export const CHECKLIST_ENCRYPTED_AUTOSAVE_KEY = 'kcm_checklist_autosave_enc_v1';
+/** Chave de `localStorage` da preferência (booleana) do autosave local. */
 export const CHECKLIST_AUTOSAVE_ENABLED_KEY = 'kcm_checklist_autosave_enabled_v1';
 
+/** Formato das respostas gravado nos snapshots atuais (envelope por UID, enumeradores numéricos); a leitura aceita v1, v2 e v3. */
+const ANSWERS_SNAPSHOT_FORMAT_VERSION: AnswersFormatVersion = 3;
+
+/** Conteúdo do snapshot cifrado: respostas, idioma, modo de visualização e categoria ativa. */
 export interface ChecklistEncryptedAutosavePayload {
+  /** Ausente em snapshots antigos (v1); a gravação atual usa sempre 3. */
+  readonly formatVersion?: AnswersFormatVersion;
   readonly schemaVersion: string;
   readonly savedAt: string;
   readonly language: SupportedLanguage;
   readonly viewMode: ChecklistViewMode;
   readonly activeCategoryIndex: number;
+  readonly activeGroupUid?: string | null;
   readonly answers: Readonly<Record<string, ItemResponseValue>>;
 }
 
+/** Resultado de `save`: se gravou e a data do snapshot. */
 export interface ChecklistLocalAutosaveResult {
   readonly saved: boolean;
   readonly savedAt: string | null;
 }
 
+/** Resultado de `restore`: se houve restauração e a data do snapshot. */
 export interface ChecklistLocalRestoreResult {
   readonly restored: boolean;
   readonly savedAt: string | null;
@@ -34,16 +51,23 @@ export interface ChecklistLocalRestoreResult {
 @Injectable({ providedIn: 'root' })
 export class ChecklistLocalAutosaveService {
   private readonly checklistState = inject(ChecklistStateService);
+  private readonly answersPayload = inject(ChecklistAnswersPayloadService);
   private readonly i18n = inject(I18nService);
   private readonly storageRepository = inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
   private readonly crypto = inject(CryptoService);
 
+  /** Preferência do usuário pelo autosave local; ligada por padrão. */
   private readonly enabledSignal = signal<boolean>(this.readInitialEnabled());
+  /** Indica se o navegador suporta criptografia (Web Crypto). */
   private readonly encryptedSignal = signal<boolean>(this.crypto.isSupported());
+  /** Evita repetir a restauração na mesma sessão, salvo quando forçada. */
   private hasAttemptedRestore = false;
+  /** Migração da chave legada em andamento, compartilhada entre chamadas concorrentes. */
   private legacyMigrationPromise: Promise<boolean> | null = null;
 
+  /** Autosave local habilitado (somente leitura). */
   readonly isEnabled = this.enabledSignal.asReadonly();
+  /** Indica se o snapshot é gravado cifrado (somente leitura). */
   readonly isEncrypted = this.encryptedSignal.asReadonly();
 
   /**
@@ -85,12 +109,16 @@ export class ChecklistLocalAutosaveService {
    */
   buildPayload(): ChecklistEncryptedAutosavePayload {
     const draft = this.checklistState.exportDraftSnapshot(this.i18n.currentLang());
+    // Chave pelo ID legado (mesma forma do estado interno, lida por `parse` e por versões antigas do app);
+    // cada resposta já carrega `questionUid`/`legacyId` e os UIDs das opções.
     return {
+      formatVersion: ANSWERS_SNAPSHOT_FORMAT_VERSION,
       schemaVersion: draft.schemaVersion,
       savedAt: new Date().toISOString(),
       language: draft.language,
       viewMode: this.checklistState.viewMode(),
       activeCategoryIndex: this.checklistState.activeCategoryIndex(),
+      activeGroupUid: this.checklistState.state().activeGroupUid ?? null,
       answers: draft.answers,
     };
   }
@@ -114,10 +142,11 @@ export class ChecklistLocalAutosaveService {
 
     await this.migrateLegacyDraftIfNeeded();
 
-    return this.storageRepository.getEncrypted<ChecklistEncryptedAutosavePayload>(
+    const stored = await this.storageRepository.getEncrypted<ChecklistEncryptedAutosavePayload>(
       CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
       'local',
     );
+    return stored ? this.normalizeStoredPayload(stored) : null;
   }
 
   /**
@@ -163,9 +192,11 @@ export class ChecklistLocalAutosaveService {
 
     this.checklistState.restoreFromEncryptedAutosave({
       schemaVersion: payload.schemaVersion,
+      formatVersion: payload.formatVersion,
       answers: payload.answers,
       viewMode: payload.viewMode,
       activeCategoryIndex: payload.activeCategoryIndex,
+      activeGroupUid: payload.activeGroupUid ?? null,
       savedAt: payload.savedAt,
     });
 
@@ -189,6 +220,21 @@ export class ChecklistLocalAutosaveService {
     this.hasAttemptedRestore = false;
   }
 
+  /** Lê snapshots v1 (sem `formatVersion`), v2 e v3, devolvendo as respostas chaveadas pelo ID legado. */
+  private normalizeStoredPayload(
+    stored: ChecklistEncryptedAutosavePayload,
+  ): ChecklistEncryptedAutosavePayload {
+    const raw: unknown =
+      stored.formatVersion === ANSWERS_SNAPSHOT_FORMAT_VERSION
+        ? { formatVersion: stored.formatVersion, answers: stored.answers }
+        : stored.answers;
+    return { ...stored, answers: this.answersPayload.parseObject(raw) };
+  }
+
+  /**
+   * Recifra o rascunho gravado com a chave legada de `sessionStorage` usando a nova chave e descarta a antiga.
+   * Devolve `false` quando não há o que migrar ou a migração falha.
+   */
   private async executeLegacyMigration(): Promise<boolean> {
     const legacyKey = await this.crypto.importLegacySessionKey();
     if (!legacyKey) {
@@ -232,6 +278,7 @@ export class ChecklistLocalAutosaveService {
     }
   }
 
+  /** Type guard do envelope cifrado gravado no armazenamento (`payload` não vazio). */
   private isEncryptedEnvelopeRecord(value: unknown): value is { readonly payload: string } {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       return false;
@@ -244,6 +291,7 @@ export class ChecklistLocalAutosaveService {
     );
   }
 
+  /** Lê a preferência persistida; só `false` explícito desabilita. */
   private readInitialEnabled(): boolean {
     const stored = this.storageRepository.get<boolean | string>(
       CHECKLIST_AUTOSAVE_ENABLED_KEY,

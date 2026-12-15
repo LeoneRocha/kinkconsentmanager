@@ -19,6 +19,7 @@ import {
   ResolvedRolePairLabels,
   ScaleOption,
 } from '../../../../core/models';
+import { ChecklistReviewStatus } from '../../../../core/models/enums';
 import {
   CompletionBannerComponent,
   DynamicQuestionItemComponent,
@@ -32,9 +33,11 @@ import {
   getItemRoleLabels,
   getItemTooltip,
   isDualRoleScaleItem,
+  isGroupFilled,
 } from '../../utils/checklist-view.helpers';
 import { ChecklistStepRailComponent } from './checklist-step-rail.component';
 
+/** Rótulos textuais exibidos pelo stepper do checklist. */
 export interface ChecklistStepperLabels {
   readonly modeTitle: string;
   readonly stepLabel: string;
@@ -53,8 +56,11 @@ export interface ChecklistStepperLabels {
   readonly noResults: string;
   readonly readAloud: string;
   readonly stepIncompleteAlert?: string;
+  readonly prefilledBadge?: string;
+  readonly prefilledBadgeAria?: string;
 }
 
+/** Rótulos padrão do stepper, usados quando nenhum conjunto traduzido é informado. */
 export const DEFAULT_CHECKLIST_STEPPER_LABELS: ChecklistStepperLabels = {
   modeTitle: 'Guiado (Passos)',
   stepLabel: 'Passo',
@@ -76,9 +82,7 @@ export const DEFAULT_CHECKLIST_STEPPER_LABELS: ChecklistStepperLabels = {
   stepIncompleteAlert: 'Preencha todos os itens deste passo antes de avançar.',
 };
 
-/**
- * Multi-step category wizard culminating in an expanded-by-default collapsible accordion review step.
- */
+/** Assistente de categorias em passos que termina em uma revisão com acordeão expandido por padrão. */
 @Component({
   selector: 'app-checklist-stepper',
   imports: [
@@ -94,52 +98,84 @@ export const DEFAULT_CHECKLIST_STEPPER_LABELS: ChecklistStepperLabels = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChecklistStepperComponent {
+  /** Categorias que formam os passos. */
   readonly groups = input.required<readonly GroupDefinition[]>();
+  /** Opções de escala disponíveis para as respostas. */
   readonly scales = input.required<readonly ScaleOption[]>();
+  /** Respostas atuais indexadas pelo identificador do item. */
   readonly answers = input.required<Readonly<Record<string, ItemResponseValue>>>();
+  /** Índice do passo ativo (o último índice é a revisão). */
   readonly activeStep = input.required<number>();
+  /** Textos resolvidos (já traduzidos) usados nos títulos e rótulos. */
   readonly texts = input.required<ResolvedPreviewTexts>();
+  /** Rótulos do stepper. */
   readonly labels = input<ChecklistStepperLabels>(DEFAULT_CHECKLIST_STEPPER_LABELS);
+  /** Total de itens respondidos. */
   readonly answeredCount = input<number>(0);
+  /** Total de itens do checklist. */
   readonly totalCount = input<number>(0);
+  /** Percentual de progresso (0 a 100). */
   readonly progressPercentage = input<number>(0);
+  /** Rótulo do indicador de progresso. */
   readonly progressLabel = input<string>('Progresso');
+  /** Indica que a moldura (progresso e trilha) é renderizada por um host externo. */
   readonly externalChromeHost = input<boolean>(false);
+  /** Título do banner de conclusão. */
   readonly completionTitle = input<string>('Checklist concluído!');
+  /** Mensagem do banner de conclusão. */
   readonly completionMessage = input<string>(
     'Todas as questões visíveis foram respondidas. Você já pode revisar suas escolhas ou exportar seu resultado.',
   );
+  /** Rótulo da ação de revisar respostas no banner de conclusão. */
   readonly reviewLabel = input<string>('Revisar respostas');
+  /** Rótulo da ação de exportar no banner de conclusão. */
   readonly exportLabel = input<string>('Exportar');
-  /** When true on the final step, open the accordion review instead of the completion banner. */
+  /** Quando verdadeiro no passo final, abre a revisão em acordeão em vez do banner de conclusão. */
   readonly preferReviewDetail = input<boolean>(false);
 
+  /** Emite o novo passo ativo. */
   readonly activeStepChange = output<number>();
+  /** IDs dos itens pré-preenchidos do passo deixado ao avançar; emitido antes de `activeStepChange`. */
+  readonly itemsReviewed = output<readonly string[]>();
+  /** Emite o patch de resposta de um item alterado. */
   readonly answerChange = output<{ itemId: string; patch: Partial<ItemResponseValue> }>();
+  /** Emite o item cuja leitura em voz alta foi solicitada. */
   readonly readItemAloud = output<ItemDefinition>();
+  /** Emite o grupo cuja leitura em voz alta foi solicitada. */
   readonly readGroupAloud = output<GroupDefinition>();
+  /** Emite um texto livre para leitura em voz alta. */
   readonly readTextAloud = output<string>();
+  /** Emite quando o usuário finaliza o checklist. */
   readonly finishChecklist = output<void>();
 
+  /** Identificadores dos passos bloqueados por itens não preenchidos. */
   readonly invalidStepIds = signal<ReadonlySet<string>>(new Set());
+  /** Grupos recolhidos manualmente no passo atual. */
   protected readonly collapsedGroupIds = signal<ReadonlySet<string>>(new Set());
+  /** Índices dos painéis expandidos na revisão. */
   protected readonly expandedReviewValues = signal<number[]>([]);
+  /** Controla o alerta de passo incompleto. */
   protected readonly showIncompleteAlert = signal<boolean>(false);
-  /** When false on the final step and checklist is complete, show the quick-fill-like completion banner only. */
+  /** Quando falso no passo final com checklist completo, exibe apenas o banner de conclusão (estilo quick-fill). */
   protected readonly showReviewDetail = signal<boolean>(false);
+  /** Indica se o passo anterior já era o de revisão, para detectar a entrada nele. */
   private wasOnReviewStep = false;
 
+  /** Índice do passo de revisão, posicionado após o último grupo. */
   protected readonly reviewStepIndex = computed<number>(() => this.groups().length);
 
+  /** Passo ativo limitado ao intervalo válido. */
   protected readonly safeStep = computed<number>(() => {
     const maxStep = this.groups().length;
     return Math.min(Math.max(0, this.activeStep()), maxStep);
   });
 
+  /** Indica se o passo ativo é o de revisão. */
   protected readonly isReviewStep = computed<boolean>(
     () => this.groups().length > 0 && this.safeStep() >= this.groups().length,
   );
 
+  /** Grupo do passo ativo, ou `null` na revisão. */
   protected readonly currentGroup = computed<GroupDefinition | null>(() => {
     if (this.isReviewStep()) {
       return null;
@@ -147,31 +183,42 @@ export class ChecklistStepperComponent {
     return this.groups()[this.safeStep()] ?? null;
   });
 
+  /** Indica se existe passo anterior. */
   protected readonly canGoPrev = computed<boolean>(() => this.safeStep() > 0);
 
+  /** O passo atual só precisa de valores (inclusive pré-preenchidos) para liberar o avanço. */
   protected readonly isCurrentStepCompleted = computed<boolean>(() => {
     const group = this.currentGroup();
-    return group ? this.isGroupCompleted(group) : true;
+    return group ? this.isGroupFilledStep(group) : true;
   });
 
+  /** Indica se o usuário pode avançar a partir do passo atual. */
   protected readonly canAdvanceCurrentStep = computed<boolean>(() => this.isCurrentStepCompleted());
 
+  /** Indica se todos os grupos estão completamente respondidos. */
   protected readonly areAllGroupsCompleted = computed<boolean>(
     () => this.groups().length > 0 && this.groups().every((group) => this.isGroupCompleted(group)),
   );
 
+  /** Indica se o banner de conclusão está visível no lugar da revisão detalhada. */
   protected readonly isShowingCompletionScreen = computed<boolean>(
     () => this.isReviewStep() && this.areAllGroupsCompleted() && !this.showReviewDetail(),
   );
 
+  /** Indica se todos os painéis da revisão estão expandidos. */
   protected readonly areAllReviewPanelsExpanded = computed<boolean>(
     () => this.groups().length > 0 && this.expandedReviewValues().length >= this.groups().length,
   );
 
+  /** Rótulo do botão que alterna expandir/recolher tudo na revisão. */
   protected readonly reviewToggleLabel = computed<string>(() =>
     this.areAllReviewPanelsExpanded() ? this.labels().collapseAll : this.labels().expandAll,
   );
 
+  /**
+   * Registra os efeitos que controlam a entrada no passo de revisão e
+   * o desbloqueio dos passos inválidos conforme as respostas mudam.
+   */
   constructor() {
     effect(() => {
       const groups = this.groups();
@@ -219,10 +266,11 @@ export class ChecklistStepperComponent {
           let changed = false;
           const next = new Set(currentInvalid);
           for (const group of groups) {
-            if (
-              next.has(group.id) &&
-              countGroupAnsweredItems(group, answers) >= group.items.length
-            ) {
+            const unblocked =
+              group.id === current?.id
+                ? isGroupFilled(group, answers)
+                : countGroupAnsweredItems(group, answers) >= group.items.length;
+            if (next.has(group.id) && unblocked) {
               next.delete(group.id);
               changed = true;
             }
@@ -232,13 +280,14 @@ export class ChecklistStepperComponent {
           }
         }
 
-        if (current && countGroupAnsweredItems(current, answers) >= current.items.length) {
+        if (current && isGroupFilled(current, answers)) {
           this.showIncompleteAlert.set(false);
         }
       });
     });
   }
 
+  /** Indica se é possível ir ao passo alvo sem pular grupos incompletos. */
   protected canAdvanceTo(targetIndex: number): boolean {
     const currentStep = this.safeStep();
     if (targetIndex <= currentStep) {
@@ -248,13 +297,37 @@ export class ChecklistStepperComponent {
     const groups = this.groups();
     const limit = Math.min(targetIndex, groups.length);
     for (let i = 0; i < limit; i++) {
-      if (!this.isGroupCompleted(groups[i])) {
+      const passes =
+        i === currentStep ? this.isGroupFilledStep(groups[i]) : this.isGroupCompleted(groups[i]);
+      if (!passes) {
         return false;
       }
     }
     return true;
   }
 
+  /** Indica se o grupo não vazio já possui valores em todos os itens (pré-preenchidos contam). */
+  private isGroupFilledStep(group: GroupDefinition): boolean {
+    return group.items.length > 0 && isGroupFilled(group, this.answers());
+  }
+
+  /** Lista os IDs dos itens pré-preenchidos do grupo. */
+  private prefilledItemIds(group: GroupDefinition | null): readonly string[] {
+    if (!group) {
+      return [];
+    }
+    const answers = this.answers();
+    return group.items
+      .filter(
+        (item) => getItemAnswer(answers, item.id)?.reviewStatus === ChecklistReviewStatus.Prefilled,
+      )
+      .map((item) => item.id);
+  }
+
+  /**
+   * Navega para o passo informado; bloqueia o avanço, marca o passo inválido e exibe o alerta
+   * quando há itens pendentes, e emite os itens pré-preenchidos revisados ao avançar.
+   */
   selectStep(stepIndex: number): void {
     const groups = this.groups();
     const maxStep = groups.length;
@@ -264,7 +337,7 @@ export class ChecklistStepperComponent {
     if (clamped > currentStep && !this.canAdvanceTo(clamped)) {
       const current = this.currentGroup();
       const blockingGroup =
-        current && !this.isGroupCompleted(current)
+        current && !this.isGroupFilledStep(current)
           ? current
           : groups
               .slice(0, Math.min(clamped, groups.length))
@@ -289,9 +362,16 @@ export class ChecklistStepperComponent {
     }
 
     this.showIncompleteAlert.set(false);
+    if (clamped > currentStep) {
+      const reviewedIds = this.prefilledItemIds(this.currentGroup());
+      if (reviewedIds.length > 0) {
+        this.itemsReviewed.emit(reviewedIds);
+      }
+    }
     this.activeStepChange.emit(clamped);
   }
 
+  /** Volta ao passo anterior (ou ao último grupo, se estiver no banner de conclusão). */
   protected goPrevStep(): void {
     if (this.isShowingCompletionScreen()) {
       this.selectStep(this.groups().length - 1);
@@ -302,6 +382,7 @@ export class ChecklistStepperComponent {
     }
   }
 
+  /** Avança ao próximo passo, se existir. */
   protected goNextStep(): void {
     const next = this.safeStep() + 1;
     if (next <= this.groups().length) {
@@ -309,23 +390,28 @@ export class ChecklistStepperComponent {
     }
   }
 
+  /** Navega para o passo de revisão. */
   goToReviewStep(): void {
     this.selectStep(this.reviewStepIndex());
   }
 
+  /** Abre a revisão detalhada com todos os painéis expandidos. */
   openReviewDetail(): void {
     this.showReviewDetail.set(true);
     this.expandedReviewValues.set(this.groups().map((_, index) => index));
   }
 
+  /** Expande todos os painéis da revisão. */
   protected expandAllReviewPanels(): void {
     this.expandedReviewValues.set(this.groups().map((_, index) => index));
   }
 
+  /** Recolhe todos os painéis da revisão. */
   protected collapseAllReviewPanels(): void {
     this.expandedReviewValues.set([]);
   }
 
+  /** Alterna entre expandir e recolher todos os painéis da revisão. */
   protected toggleAllReviewPanels(): void {
     if (this.areAllReviewPanelsExpanded()) {
       this.collapseAllReviewPanels();
@@ -334,10 +420,12 @@ export class ChecklistStepperComponent {
     this.expandAllReviewPanels();
   }
 
+  /** Indica se o painel de revisão do índice está expandido. */
   protected isReviewPanelExpanded(index: number): boolean {
     return this.expandedReviewValues().includes(index);
   }
 
+  /** Sincroniza o estado de expansão de um painel da revisão. */
   protected onReviewPanelToggled(index: number, expanded: boolean): void {
     this.expandedReviewValues.update((current) => {
       const exists = current.includes(index);
@@ -351,14 +439,17 @@ export class ChecklistStepperComponent {
     });
   }
 
+  /** Repassa a alteração de resposta de um item ao componente pai. */
   protected onItemAnswerChange(itemId: string, patch: Partial<ItemResponseValue>): void {
     this.answerChange.emit({ itemId, patch });
   }
 
+  /** Indica se o grupo está recolhido. */
   protected isGroupCollapsed(groupId: string): boolean {
     return this.collapsedGroupIds().has(groupId);
   }
 
+  /** Alterna o estado recolhido/expandido do grupo. */
   protected toggleGroupCollapsed(groupId: string): void {
     this.collapsedGroupIds.update((prev) => {
       const next = new Set(prev);
@@ -371,11 +462,13 @@ export class ChecklistStepperComponent {
     });
   }
 
+  /** Alterna o grupo sem propagar o clique ao painel pai. */
   protected onGroupToggleButtonClick(event: MouseEvent, groupId: string): void {
     event.stopPropagation();
     this.toggleGroupCollapsed(groupId);
   }
 
+  /** Monta o texto da revisão (título, subtítulo e grupos) e solicita sua leitura em voz alta. */
   protected onReadReviewAloud(): void {
     const labels = this.labels();
     const groupTitles = this.groups().map((group) => this.groupTitle(group));
@@ -386,48 +479,59 @@ export class ChecklistStepperComponent {
     this.readTextAloud.emit(text);
   }
 
+  /** Retorna o tooltip de expandir/recolher conforme o estado do grupo. */
   protected groupToggleTooltip(group: GroupDefinition): string {
     return this.isGroupCollapsed(group.id)
       ? (this.labels().expandCategory ?? DEFAULT_CHECKLIST_STEPPER_LABELS.expandCategory!)
       : (this.labels().collapseCategory ?? DEFAULT_CHECKLIST_STEPPER_LABELS.collapseCategory!);
   }
 
+  /** Retorna o rótulo acessível do botão de expandir/recolher, com o título do grupo. */
   protected groupToggleAriaLabel(group: GroupDefinition): string {
     return `${this.groupToggleTooltip(group)}: ${this.groupTitle(group)}`;
   }
 
+  /** Indica se todos os itens do grupo (não vazio) foram respondidos. */
   protected isGroupCompleted(group: GroupDefinition): boolean {
     return group.items.length > 0 && this.groupAnsweredCount(group) >= group.items.length;
   }
 
+  /** Resolve o título traduzido do grupo. */
   protected groupTitle(group: GroupDefinition): string {
     return getGroupTitle(group, this.texts());
   }
 
+  /** Resolve a descrição traduzida do grupo. */
   protected groupDescription(group: GroupDefinition): string {
     return getGroupDescription(group, this.texts());
   }
 
+  /** Conta os itens respondidos do grupo. */
   protected groupAnsweredCount(group: GroupDefinition): number {
     return countGroupAnsweredItems(group, this.answers());
   }
 
+  /** Indica se o item usa escala de papéis duplos. */
   protected isDualRole(group: GroupDefinition, item: ItemDefinition): boolean {
     return isDualRoleScaleItem(group, item);
   }
 
+  /** Resolve os rótulos de papéis do item. */
   protected roleLabels(group: GroupDefinition, item: ItemDefinition): ResolvedRolePairLabels {
     return getItemRoleLabels(group, item, this.texts());
   }
 
+  /** Resolve o rótulo traduzido do item. */
   protected itemLabel(item: ItemDefinition): string {
     return getItemLabel(item, this.texts());
   }
 
+  /** Resolve o tooltip traduzido do item. */
   protected itemTooltip(item: ItemDefinition): string {
     return getItemTooltip(item, this.texts());
   }
 
+  /** Obtém a resposta atual de um item, se houver. */
   protected itemAnswer(itemId: string): ItemResponseValue | undefined {
     return getItemAnswer(this.answers(), itemId);
   }

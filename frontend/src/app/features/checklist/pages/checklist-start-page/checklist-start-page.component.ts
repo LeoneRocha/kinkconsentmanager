@@ -12,7 +12,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { Subscription, take } from 'rxjs';
 import { ChecklistViewMode } from '../../../../core/models';
-import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
+import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccessibilityService,
@@ -23,6 +23,7 @@ import {
   I18nService,
   TelemetryService,
   UiFeedbackHostService,
+  ChecklistCatalogService,
 } from '../../../../core/services';
 import {
   ChecklistModeSelectorComponent,
@@ -41,7 +42,8 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChecklistStartPageComponent implements OnInit {
-  private readonly schemaRepository = inject(SCHEMA_REPOSITORY_TOKEN);
+  private readonly checklistCatalog = inject(ChecklistCatalogService);
+  private readonly catalogRequest = inject(CHECKLIST_CATALOG_DEFAULT_REQUEST);
   protected readonly checklistState = inject(ChecklistStateService);
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly checklistSession = inject(ChecklistSessionService);
@@ -53,32 +55,44 @@ export class ChecklistStartPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
+  /** Assinatura da carga do schema em andamento, cancelada ao recarregar. */
   private loadSubscription: Subscription | null = null;
 
+  /** Indica se o schema está sendo carregado. */
   protected readonly isLoading = signal<boolean>(true);
+  /** Indica falha na carga do schema. */
   protected readonly loadError = signal<boolean>(false);
+  /** Indica se uma importação de rascunho JSON está em andamento. */
   protected readonly isImportingJson = signal<boolean>(false);
 
+  /** Schema do checklist carregado no estado. */
   protected readonly schema = this.checklistState.schema;
+  /** Total de itens respondidos. */
   protected readonly answeredCount = this.checklistState.answeredItemsCount;
+  /** Total de itens do checklist. */
   protected readonly totalCount = this.checklistState.totalItemsCount;
+  /** Percentual de progresso (0 a 100). */
   protected readonly progressPercentage = this.checklistState.progressPercentage;
 
+  /** Mensagem exibida durante a carga do schema. */
   protected readonly loadingSchemaLabel = computed<string>(() => {
     this.i18n.currentLang();
     return this.i18n.translateUi('loadingSchema');
   });
 
+  /** Mensagem de erro na carga do schema. */
   protected readonly loadingErrorText = computed<string>(() => {
     this.i18n.currentLang();
     return this.i18n.translateUi('loadingError');
   });
 
+  /** Rótulo do botão de tentar novamente. */
   protected readonly retryLabel = computed<string>(() => {
     this.i18n.currentLang();
     return this.i18n.translateUi('retry');
   });
 
+  /** Rótulos traduzidos do seletor de modos de preenchimento, com texto padrão quando a chave não existe. */
   protected readonly modeSelectorLabels = computed<ChecklistModeSelectorLabels>(() => {
     this.i18n.currentLang();
     return {
@@ -188,6 +202,7 @@ export class ChecklistStartPageComponent implements OnInit {
     };
   });
 
+  /** Inicia o autosave, restaura o preenchimento on-line quando não há respostas e carrega o schema se necessário. */
   ngOnInit(): void {
     this.autosave.start(this.destroyRef);
     if (this.autosave.isOnlineMode() && Object.keys(this.checklistState.answers()).length === 0) {
@@ -201,13 +216,14 @@ export class ChecklistStartPageComponent implements OnInit {
     this.loadSchema();
   }
 
+  /** Carrega o schema do catálogo e inicializa o estado, sinalizando falhas. */
   protected loadSchema(): void {
     this.loadSubscription?.unsubscribe();
     this.isLoading.set(true);
     this.loadError.set(false);
 
-    this.loadSubscription = this.schemaRepository
-      .getChecklistSchema('v1')
+    this.loadSubscription = this.checklistCatalog
+      .load(this.catalogRequest)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (loadedSchema) => {
@@ -222,17 +238,20 @@ export class ChecklistStartPageComponent implements OnInit {
       });
   }
 
+  /** Confirma o modo escolhido, registra a telemetria e segue para o preenchimento. */
   protected onStartModeSelected(mode: ChecklistViewMode): void {
     this.checklistState.confirmStartMode(mode);
     this.telemetry.trackEvent('checklist_mode_selected', { mode, source: 'mode_selector' });
     void this.router.navigate(APP_ROUTE_COMMANDS.checklistFill);
   }
 
+  /** Registra a telemetria e navega para a exportação. */
   protected onExportResult(): void {
     this.telemetry.trackEvent('checklist_export_opened', { source: 'mode_selector' });
     void this.router.navigate(APP_ROUTE_COMMANDS.checklistExport);
   }
 
+  /** Pede confirmação e, se aceita, inicia um novo preenchimento no modo escolhido. */
   protected onStartNewChecklist(mode: ChecklistViewMode): void {
     this.feedbackHost
       .confirm({
@@ -261,6 +280,7 @@ export class ChecklistStartPageComponent implements OnInit {
       });
   }
 
+  /** Reinicia a sessão do checklist, informa o resultado e segue para o preenchimento. */
   private async executeStartNewChecklist(mode: ChecklistViewMode): Promise<void> {
     const started = await this.checklistSession.startNew();
     if (!started) {
@@ -294,6 +314,7 @@ export class ChecklistStartPageComponent implements OnInit {
     void this.router.navigate(APP_ROUTE_COMMANDS.checklistFill);
   }
 
+  /** Importa um rascunho JSON, restaurando as respostas e navegando ao preenchimento, ou informa o erro encontrado. */
   protected async onImportJsonFile(file: File): Promise<void> {
     const activeSchema = this.schema();
     if (!activeSchema || this.isImportingJson()) {
@@ -373,6 +394,7 @@ export class ChecklistStartPageComponent implements OnInit {
     }
   }
 
+  /** Traduz a chave de UI, usando o texto de fallback quando a chave não existe. */
   private translateWithFallback(key: string, fallback: string): string {
     const resolved = this.i18n.translateUi(key);
     return resolved === `ui.${key}` ? fallback : resolved;

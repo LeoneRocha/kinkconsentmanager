@@ -1,11 +1,15 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal, type WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Observable, of, throwError } from 'rxjs';
 import { ChecklistSchema } from '../../../../core/models';
-import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
+import {
+  ChecklistCatalogRequest,
+  DEFAULT_CHECKLIST_CATALOG_REQUEST,
+} from '../../../../core/repositories';
 import {
   AccessibilityService,
   AuthService,
@@ -13,6 +17,7 @@ import {
   ChecklistStateService,
   ProfileApiService,
   UiFeedbackHostService,
+  ChecklistCatalogService,
 } from '../../../../core/services';
 import {
   FileDownloadService,
@@ -21,13 +26,25 @@ import {
   PNG_RENDERER,
 } from '../../services';
 import { ExportPageComponent } from './export-page.component';
+import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
-    { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
     {
-      id: 'enjoy',
+      id: ChecklistScaleLevel.HardLimit,
+      order: 1,
+      color: '#D32F2F',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-ban',
+    },
+    {
+      id: ChecklistScaleLevel.Enjoy,
       order: 2,
       color: '#388E3C',
       contrastColor: '#FFFFFF',
@@ -35,20 +52,22 @@ const MOCK_SCHEMA: ChecklistSchema = {
     },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'grp_safety',
       order: 1,
       defaultDualRole: false,
-      rolePairId: 'general',
-      items: [{ id: 'item_safeword', type: 'single_choice', options: ['opt_traffic'] }],
-    },
-    {
+      rolePairId: ChecklistRolePair.General,
+      items: [
+        { id: 'item_safeword', type: ChecklistQuestionType.SingleChoice, options: ['opt_traffic'] },
+      ],
+    }),
+    buildGroup({
       id: 'grp_bondage',
       order: 2,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
-      items: [{ id: 'item_rope', type: 'scale_matrix' }],
-    },
+      rolePairId: ChecklistRolePair.GivingReceiving,
+      items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix }],
+    }),
   ],
 };
 
@@ -171,7 +190,8 @@ describe('ExportPageComponent', () => {
   let router: Router;
 
   let schemaRepoMock: {
-    getChecklistSchema: jest.Mock<Observable<ChecklistSchema>, [version?: string]>;
+    load: jest.Mock<Observable<ChecklistSchema>, [request?: ChecklistCatalogRequest]>;
+    current: WritableSignal<ChecklistSchema | null>;
   };
   let fileDownloadMock: { downloadBlob: jest.Mock; downloadDataUrl: jest.Mock };
   let pngRendererMock: jest.Mock<Promise<string>, [HTMLElement]>;
@@ -183,9 +203,10 @@ describe('ExportPageComponent', () => {
     document.documentElement.classList.remove('app-read-aloud-icons');
 
     schemaRepoMock = {
-      getChecklistSchema: jest
-        .fn<Observable<ChecklistSchema>, [string?]>()
+      load: jest
+        .fn<Observable<ChecklistSchema>, [ChecklistCatalogRequest?]>()
         .mockReturnValue(of(MOCK_SCHEMA)),
+      current: signal<ChecklistSchema | null>(null),
     };
     fileDownloadMock = {
       downloadBlob: jest.fn(),
@@ -206,7 +227,7 @@ describe('ExportPageComponent', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'pt-BR' }),
-        { provide: SCHEMA_REPOSITORY_TOKEN, useValue: schemaRepoMock },
+        { provide: ChecklistCatalogService, useValue: schemaRepoMock },
         { provide: FileDownloadService, useValue: fileDownloadMock },
         { provide: PNG_RENDERER, useValue: pngRendererMock },
         { provide: PDF_MAKER_LOADER, useValue: pdfLoaderMock },
@@ -237,7 +258,8 @@ describe('ExportPageComponent', () => {
     expect(checklistState.schema()).toBeNull();
     await createPage();
 
-    expect(schemaRepoMock.getChecklistSchema).toHaveBeenCalledTimes(1);
+    expect(schemaRepoMock.load).toHaveBeenCalledTimes(1);
+    expect(schemaRepoMock.load).toHaveBeenCalledWith(DEFAULT_CHECKLIST_CATALOG_REQUEST);
     expect(checklistState.schema()).toEqual(MOCK_SCHEMA);
 
     const hostEl = fixture.nativeElement as HTMLElement;
@@ -277,11 +299,11 @@ describe('ExportPageComponent', () => {
     checklistState.initializeSchema(MOCK_SCHEMA);
     await createPage();
 
-    expect(schemaRepoMock.getChecklistSchema).not.toHaveBeenCalled();
+    expect(schemaRepoMock.load).not.toHaveBeenCalled();
   });
 
   it('should display an error state and allow retrying when schema loading fails', async () => {
-    schemaRepoMock.getChecklistSchema
+    schemaRepoMock.load
       .mockReturnValueOnce(throwError(() => new Error('Network failure')))
       .mockReturnValueOnce(of(MOCK_SCHEMA));
 
@@ -294,7 +316,7 @@ describe('ExportPageComponent', () => {
     retryBtn.click();
     await fixture.whenStable();
 
-    expect(schemaRepoMock.getChecklistSchema).toHaveBeenCalledTimes(2);
+    expect(schemaRepoMock.load).toHaveBeenCalledTimes(2);
     expect(checklistState.schema()).toEqual(MOCK_SCHEMA);
     expect(hostEl.querySelector('.export-page__error')).toBeNull();
   });
@@ -356,7 +378,7 @@ describe('ExportPageComponent', () => {
 
   it('should export PDF, JSON draft, CSV, and XLSX with success snackbars respecting selected layout', async () => {
     const successSpy = jest.spyOn(feedbackHost, 'success');
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     await createPage();
 
     const hostEl = fixture.nativeElement as HTMLElement;
@@ -421,7 +443,10 @@ describe('ExportPageComponent', () => {
       language: 'pt-BR',
       answers: {
         item_safeword: { selectedOption: 'opt_traffic' },
-        item_rope: { primaryScale: 'enjoy', secondaryScale: 'hard_limit' },
+        item_rope: {
+          primaryScale: ChecklistScaleLevel.Enjoy,
+          secondaryScale: ChecklistScaleLevel.HardLimit,
+        },
       },
     });
     const file = createFileWithText(payload, 'restored.json');
@@ -437,8 +462,8 @@ describe('ExportPageComponent', () => {
 
     expect(checklistState.answers()['item_safeword']).toEqual({ selectedOption: 'opt_traffic' });
     expect(checklistState.answers()['item_rope']).toEqual({
-      primaryScale: 'enjoy',
-      secondaryScale: 'hard_limit',
+      primaryScale: ChecklistScaleLevel.Enjoy,
+      secondaryScale: ChecklistScaleLevel.HardLimit,
     });
     expect(successSpy).toHaveBeenCalledWith(
       expect.stringContaining('Rascunho JSON importado e restaurado com sucesso.'),
@@ -447,7 +472,7 @@ describe('ExportPageComponent', () => {
   });
 
   it('should show specific error snackbars for invalid JSON syntax vs incompatible schema version on import', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     const errorSpy = jest.spyOn(feedbackHost, 'error');
     await createPage();
 
@@ -469,7 +494,7 @@ describe('ExportPageComponent', () => {
 
     const incompatibleFile = createFileWithText(
       JSON.stringify({
-        schemaVersion: '2.0.0',
+        schemaVersion: '4.0',
         exportedAt: '2026-11-22T18:30:00.000Z',
         language: 'pt-BR',
         answers: {},
@@ -492,11 +517,13 @@ describe('ExportPageComponent', () => {
       expect.objectContaining({ actionLabel: 'OK', duration: 5000 }),
     );
     // Existing answers preserved on invalid import
-    expect(checklistState.answers()['item_rope']).toEqual({ primaryScale: 'enjoy' });
+    expect(checklistState.answers()['item_rope']).toEqual({
+      primaryScale: ChecklistScaleLevel.Enjoy,
+    });
   });
 
   it('should switch preview and PNG capture container between modern and classic layouts', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     await createPage();
 
     const hostEl = fixture.nativeElement as HTMLElement;
@@ -531,7 +558,7 @@ describe('ExportPageComponent', () => {
   });
 
   it('should trigger window.print with layout-tagged document title and restore original title afterwards', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: 'enjoy' });
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevel.Enjoy });
     await createPage();
 
     const originalTitle = document.title;
@@ -561,8 +588,8 @@ describe('ExportPageComponent', () => {
   it('should allow exporting JSON draft before choosing a visual layout, round-trip into import, and trigger autosave', async () => {
     checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
     checklistState.setItemAnswer('item_rope', {
-      primaryScale: 'enjoy',
-      secondaryScale: 'hard_limit',
+      primaryScale: ChecklistScaleLevel.Enjoy,
+      secondaryScale: ChecklistScaleLevel.HardLimit,
     });
     const autosave = TestBed.inject(ChecklistAutosaveService);
     const saveNowSpy = jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
@@ -609,7 +636,10 @@ describe('ExportPageComponent', () => {
 
     expect(checklistState.answers()).toEqual({
       item_safeword: { selectedOption: 'opt_traffic' },
-      item_rope: { primaryScale: 'enjoy', secondaryScale: 'hard_limit' },
+      item_rope: {
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        secondaryScale: ChecklistScaleLevel.HardLimit,
+      },
     });
     expect(saveNowSpy).toHaveBeenCalledTimes(1);
   });

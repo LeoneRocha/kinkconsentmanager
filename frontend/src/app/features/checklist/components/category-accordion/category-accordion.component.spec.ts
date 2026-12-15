@@ -6,26 +6,44 @@ import {
   ScaleOption,
 } from '../../../../core/models';
 import { CategoryAccordionComponent } from './category-accordion.component';
+import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
-  { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
   {
-    id: 'soft_limit',
+    id: ChecklistScaleLevel.HardLimit,
+    order: 1,
+    color: '#D32F2F',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-ban',
+  },
+  {
+    id: ChecklistScaleLevel.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: 'curious',
+    id: ChecklistScaleLevel.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
-  { id: 'enjoy', order: 4, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-thumbs-up' },
   {
-    id: 'favorite',
+    id: ChecklistScaleLevel.Enjoy,
+    order: 4,
+    color: '#388E3C',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-thumbs-up',
+  },
+  {
+    id: ChecklistScaleLevel.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
@@ -34,20 +52,26 @@ const MOCK_SCALES: readonly ScaleOption[] = [
 ];
 
 const MOCK_GROUPS: readonly GroupDefinition[] = [
-  {
+  buildGroup({
     id: 'grp_safety',
     order: 1,
     defaultDualRole: false,
-    rolePairId: 'general',
-    items: [{ id: 'item_safeword', type: 'single_choice', options: ['opt_traffic', 'opt_word'] }],
-  },
-  {
+    rolePairId: ChecklistRolePair.General,
+    items: [
+      {
+        id: 'item_safeword',
+        type: ChecklistQuestionType.SingleChoice,
+        options: ['opt_traffic', 'opt_word'],
+      },
+    ],
+  }),
+  buildGroup({
     id: 'grp_bondage',
     order: 2,
     defaultDualRole: true,
-    rolePairId: 'giving_receiving',
-    items: [{ id: 'item_rope', type: 'scale_matrix', dualRole: true }],
-  },
+    rolePairId: ChecklistRolePair.GivingReceiving,
+    items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
+  }),
 ];
 
 const MOCK_TEXTS: ResolvedPreviewTexts = {
@@ -193,7 +217,7 @@ describe('CategoryAccordionComponent', () => {
       activeIndex: 1,
       answers: {
         item_safeword: { selectedOption: 'opt_traffic' },
-        item_rope: { primaryScale: 'enjoy' },
+        item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
       },
     });
     expect(finishBtn!.classList.contains('category-accordion__finish-btn--ready')).toBe(true);
@@ -213,7 +237,9 @@ describe('CategoryAccordionComponent', () => {
     scaleButtons[3].click();
     await fixture.whenStable();
 
-    expect(emitted).toEqual([{ itemId: 'item_rope', patch: { primaryScale: 'enjoy' } }]);
+    expect(emitted).toEqual([
+      { itemId: 'item_rope', patch: { primaryScale: ChecklistScaleLevel.Enjoy } },
+    ]);
   });
 
   it('should display empty state when groups is empty', async () => {

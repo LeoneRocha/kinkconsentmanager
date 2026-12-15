@@ -1,3 +1,4 @@
+export * from './catalog-adapters';
 export * from './schema.repository';
 export * from './static-json-schema.repository';
 export * from './question-translations.repository';

@@ -6,26 +6,45 @@ import {
   ScaleOption,
 } from '../../../../core/models';
 import { ChecklistStepperComponent } from './checklist-stepper.component';
+import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistReviewStatus,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../../core/models/enums';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
-  { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
   {
-    id: 'soft_limit',
+    id: ChecklistScaleLevel.HardLimit,
+    order: 1,
+    color: '#D32F2F',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-ban',
+  },
+  {
+    id: ChecklistScaleLevel.SoftLimit,
     order: 2,
     color: '#F57C00',
     contrastColor: '#111827',
     icon: 'pi pi-exclamation-triangle',
   },
   {
-    id: 'curious',
+    id: ChecklistScaleLevel.Curious,
     order: 3,
     color: '#FBC02D',
     contrastColor: '#111827',
     icon: 'pi pi-question-circle',
   },
-  { id: 'enjoy', order: 4, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-thumbs-up' },
   {
-    id: 'favorite',
+    id: ChecklistScaleLevel.Enjoy,
+    order: 4,
+    color: '#388E3C',
+    contrastColor: '#FFFFFF',
+    icon: 'pi pi-thumbs-up',
+  },
+  {
+    id: ChecklistScaleLevel.Favorite,
     order: 5,
     color: '#7B1FA2',
     contrastColor: '#FFFFFF',
@@ -34,20 +53,22 @@ const MOCK_SCALES: readonly ScaleOption[] = [
 ];
 
 const MOCK_GROUPS: readonly GroupDefinition[] = [
-  {
+  buildGroup({
     id: 'grp_safety',
     order: 1,
     defaultDualRole: false,
-    rolePairId: 'general',
-    items: [{ id: 'item_safeword', type: 'single_choice', options: ['opt_traffic'] }],
-  },
-  {
+    rolePairId: ChecklistRolePair.General,
+    items: [
+      { id: 'item_safeword', type: ChecklistQuestionType.SingleChoice, options: ['opt_traffic'] },
+    ],
+  }),
+  buildGroup({
     id: 'grp_bondage',
     order: 2,
     defaultDualRole: true,
-    rolePairId: 'giving_receiving',
-    items: [{ id: 'item_rope', type: 'scale_matrix', dualRole: true }],
-  },
+    rolePairId: ChecklistRolePair.GivingReceiving,
+    items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
+  }),
 ];
 
 const MOCK_TEXTS: ResolvedPreviewTexts = {
@@ -116,6 +137,10 @@ describe('ChecklistStepperComponent', () => {
     await setBaseInputs();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   // Cenário: Renderização inicial do stepper com passos numerados e etapa final de revisão.
   // Objetivo: Garantir navegação entre passos via botões e seleção direta na barra superior.
   it('should render yellow active step, block advance & show red invalid state until filled, turn green on completion, and allow advance', async () => {
@@ -176,7 +201,7 @@ describe('ChecklistStepperComponent', () => {
     fixture.componentRef.setInput('activeStep', 1);
     fixture.componentRef.setInput('answers', {
       item_safeword: { selectedOption: 'opt_traffic' },
-      item_rope: { primaryScale: 'enjoy' },
+      item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
     });
     await fixture.whenStable();
 
@@ -235,7 +260,7 @@ describe('ChecklistStepperComponent', () => {
       activeStep: 2,
       answers: {
         item_safeword: { selectedOption: 'opt_traffic' },
-        item_rope: { primaryScale: 'enjoy' },
+        item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
       },
     });
     // Já na revisão detalhada: permanece no acordeão e habilita finalizar.
@@ -256,7 +281,7 @@ describe('ChecklistStepperComponent', () => {
       totalCount: 2,
       answers: {
         item_safeword: { selectedOption: 'opt_traffic' },
-        item_rope: { primaryScale: 'enjoy' },
+        item_rope: { primaryScale: ChecklistScaleLevel.Enjoy },
       },
     });
 
@@ -325,5 +350,220 @@ describe('ChecklistStepperComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.querySelector('.stepper__empty')).not.toBeNull();
     expect(hostEl.querySelector('.stepper__rail')).toBeNull();
+  });
+
+  // Cenário: Catálogo já ordenado entregue ao stepper com o metadado 'order' contradizendo a sequência recebida.
+  // Objetivo: Garantir que o trilho e o painel sigam a ordem do schema recebido, sem reordenar por 'order'.
+  it('should follow the received schema order in the rail and the active panel', async () => {
+    await setBaseInputs({ groups: [...MOCK_GROUPS].reverse(), activeStep: 0 });
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const titles = Array.from(hostEl.querySelectorAll('.stepper__step-title')).map((el) =>
+      el.textContent?.trim(),
+    );
+    expect(titles.slice(0, 2)).toEqual(['Bondage', 'Safety & Health']);
+    expect(hostEl.querySelector('.stepper__panel-title')?.textContent).toContain('Bondage');
+  });
+
+  describe('prefilled review', () => {
+    const PREFILLED_SAFEWORD: ItemResponseValue = {
+      selectedOption: 'opt_traffic',
+      reviewStatus: ChecklistReviewStatus.Prefilled,
+    };
+
+    const collectEvents = (): string[] => {
+      const events: string[] = [];
+      component.itemsReviewed.subscribe((ids) => events.push(`reviewed:${ids.join(',')}`));
+      component.activeStepChange.subscribe((step) => events.push(`step:${step}`));
+      return events;
+    };
+
+    const clickNext = async (): Promise<void> => {
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('.stepper__next-btn')
+        ?.click();
+      await fixture.whenStable();
+    };
+
+    // Cenário: o passo atual só tem respostas pré-preenchidas do perfil.
+    // Objetivo: "Próximo" avança, sem alerta, e marca as pré-preenchidas antes de mudar de passo.
+    it('should advance with prefilled answers and emit itemsReviewed before activeStepChange', async () => {
+      await setBaseInputs({ answers: { item_safeword: PREFILLED_SAFEWORD } });
+      const events = collectEvents();
+
+      await clickNext();
+
+      expect(events).toEqual(['reviewed:item_safeword', 'step:1']);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.stepper__validation-alert'),
+      ).toBeNull();
+    });
+
+    // Cenário: pré-preenchidas no passo atual e em outro passo.
+    // Objetivo: só as do passo que está sendo deixado são marcadas.
+    it('should review only the prefilled answers of the step being left', async () => {
+      await setBaseInputs({
+        answers: {
+          item_safeword: PREFILLED_SAFEWORD,
+          item_rope: {
+            primaryScale: ChecklistScaleLevel.Enjoy,
+            reviewStatus: ChecklistReviewStatus.Prefilled,
+          },
+        },
+      });
+      const events = collectEvents();
+
+      await clickNext();
+
+      expect(events).toEqual(['reviewed:item_safeword', 'step:1']);
+    });
+
+    // Cenário: passo atual sem pré-preenchidas.
+    // Objetivo: nada é emitido em itemsReviewed, só a mudança de passo.
+    it('should not emit itemsReviewed when the step has no prefilled answers', async () => {
+      await setBaseInputs({ answers: { item_safeword: { selectedOption: 'opt_traffic' } } });
+      const events = collectEvents();
+
+      await clickNext();
+
+      expect(events).toEqual(['step:1']);
+    });
+
+    // Cenário: salto pelo trilho com o passo atual pré-preenchido e o passo intermediário não respondido.
+    // Objetivo: o trilho exige "respondido" nos passos anteriores e não marca nada quando bloqueia.
+    it('should block rail jumps over steps that are not answered', async () => {
+      await setBaseInputs({
+        answers: {
+          item_safeword: PREFILLED_SAFEWORD,
+          item_rope: {
+            primaryScale: ChecklistScaleLevel.Enjoy,
+            reviewStatus: ChecklistReviewStatus.Prefilled,
+          },
+        },
+      });
+      const events = collectEvents();
+      const tabs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+        '.stepper__step-btn',
+      );
+
+      tabs[2].click();
+      await fixture.whenStable();
+
+      expect(events).toEqual([]);
+    });
+
+    // Cenário: salto pelo trilho para o passo seguinte com o atual pré-preenchido.
+    // Objetivo: a saída do passo marca as pré-preenchidas, como no "Próximo".
+    it('should review the prefilled answers when leaving the step through the rail', async () => {
+      await setBaseInputs({ answers: { item_safeword: PREFILLED_SAFEWORD } });
+      const events = collectEvents();
+      const tabs = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+        '.stepper__step-btn',
+      );
+
+      tabs[1].click();
+      await fixture.whenStable();
+
+      expect(events).toEqual(['reviewed:item_safeword', 'step:1']);
+    });
+
+    // Cenário: "Anterior" e clique no mesmo passo com respostas pré-preenchidas.
+    // Objetivo: nenhuma marcação de revisão é emitida.
+    it('should not review anything on Previous or when selecting the same step', async () => {
+      await setBaseInputs({
+        activeStep: 1,
+        answers: {
+          item_safeword: PREFILLED_SAFEWORD,
+          item_rope: {
+            primaryScale: ChecklistScaleLevel.Enjoy,
+            reviewStatus: ChecklistReviewStatus.Prefilled,
+          },
+        },
+      });
+      const events = collectEvents();
+      const hostEl = fixture.nativeElement as HTMLElement;
+
+      hostEl.querySelectorAll<HTMLButtonElement>('.stepper__step-btn')[1].click();
+      hostEl.querySelector<HTMLButtonElement>('.stepper__prev-btn')?.click();
+      await fixture.whenStable();
+
+      expect(events).toEqual(['step:1', 'step:0']);
+    });
+
+    // Cenário: passo Dar/Receber sem nenhuma resposta.
+    // Objetivo: "Próximo" continua bloqueado e nada é marcado.
+    it('should keep blocking Next on a dual-role step without any answer', async () => {
+      await setBaseInputs({ activeStep: 1, answers: { item_safeword: PREFILLED_SAFEWORD } });
+      const events = collectEvents();
+
+      await clickNext();
+
+      expect(events).toEqual([]);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.stepper__validation-alert'),
+      ).not.toBeNull();
+    });
+
+    // Cenário: passo de revisão com pré-preenchidas.
+    // Objetivo: o acordeão de revisão não marca nada e não há botão extra de revisão.
+    it('should not review anything on the review step and add no extra review button', async () => {
+      await setBaseInputs({
+        activeStep: 2,
+        answers: {
+          item_safeword: PREFILLED_SAFEWORD,
+          item_rope: {
+            primaryScale: ChecklistScaleLevel.Enjoy,
+            reviewStatus: ChecklistReviewStatus.Prefilled,
+          },
+        },
+      });
+      const events = collectEvents();
+      const hostEl = fixture.nativeElement as HTMLElement;
+
+      expect(events).toEqual([]);
+      expect(hostEl.querySelectorAll('.stepper__footer button')).toHaveLength(2);
+
+      await setBaseInputs({ activeStep: 0, answers: { item_safeword: PREFILLED_SAFEWORD } });
+      const footerButtons = Array.from(hostEl.querySelectorAll('.stepper__footer button')).map(
+        (button) => button.className.split(' ')[0],
+      );
+      expect(footerButtons).toHaveLength(3);
+    });
+
+    // Cenário: o host informa os textos da marca e a resposta está pré-preenchida.
+    // Objetivo: a marca aparece no passo atual e some quando a resposta vira revisada.
+    it('should show the prefilled badge until the answer is reviewed', async () => {
+      fixture.componentRef.setInput('labels', {
+        modeTitle: '',
+        stepLabel: '',
+        stepOfLabel: '',
+        prevStep: 'Prev',
+        nextStep: 'Next',
+        goToReview: '',
+        reviewTitle: '',
+        reviewSubtitle: '',
+        expandAll: '',
+        collapseAll: '',
+        finish: '',
+        otherPlaceholder: '',
+        noResults: '',
+        readAloud: '',
+        prefilledBadge: 'Prefilled',
+        prefilledBadgeAria: 'Prefilled from profile',
+      });
+      await setBaseInputs({ answers: { item_safeword: PREFILLED_SAFEWORD } });
+      const hostEl = fixture.nativeElement as HTMLElement;
+      expect(hostEl.querySelector('.question-item__prefilled-badge')).not.toBeNull();
+
+      await setBaseInputs({
+        answers: {
+          item_safeword: {
+            selectedOption: 'opt_traffic',
+            reviewStatus: ChecklistReviewStatus.Reviewed,
+          },
+        },
+      });
+      expect(hostEl.querySelector('.question-item__prefilled-badge')).toBeNull();
+    });
   });
 });

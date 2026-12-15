@@ -78,6 +78,8 @@
                 [otherPlaceholder]="otherPlaceholder()"
                 [readAloudLabel]="readAloudLabel()"
                 [answer]="itemAnswer(item.id)"
+                [prefilledLabel]="prefilledLabel()"
+                [prefilledAriaLabel]="prefilledAriaLabel()"
                 (answerChange)="onItemAnswerChange(item.id, $event)"
                 (readAloud)="readItemAloud.emit(item)"
               />

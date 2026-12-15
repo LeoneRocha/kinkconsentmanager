@@ -91,6 +91,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 7. **Senha esquecida vira senha temporária.** O e-mail entrega uma credencial de uso curto e a pessoa define a nova senha na tela de redefinição.
 8. **Link compartilhado é somente leitura.** Tokens vivem em `UserKinkChecklistShares` (não mais embutidos só na checklist). Quem possui o token visualiza a versão publicada sem poder editá-la; inclusão do perfil no link é **opt-in** (snapshot imutável até regenerar). No plano free a conta mantém **um único link ativo**; planos pagos poderão ter vários — ver [Links](./Features/LinksCompartilhamento/ROADMAP.md) e [PerfilNoShareExport](./Features/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 9. **A escala é única para todo item avaliável.** Todas as questões de escala seguem os mesmos seis níveis: *não se aplica*, *limite rígido*, *limite flexível*, *curiosidade*, *gosta* e *favorito*.
+10. **Respostas padrão do perfil pré-preenchem o checklist novo.** Só quem está logado recebe o pré-preenchimento, no primeiro checklist ou em "Iniciar novo", sempre como cópia. Visitante e modo local não recebem, e um checklist existente nunca muda ao alterar o perfil. Respostas pré-preenchidas são marcadas e só contam como respondidas depois de revisadas. As respostas padrão não aparecem no link compartilhado, na exportação do perfil nem nos logs.
 
 ---
 
@@ -173,6 +174,8 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 | Visão do produto e roadmap conceitual | [Blueprint.md](./Blueprint.md) |
 | Funcionalidades na arquitetura | [ARCHITECTURE.md — seção 11](./ARCHITECTURE.md#11-funcionalidades-de-negócio) |
 | Checklist V1 | [Levantamento funcional V1](./Features/Feito/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
+| Enumeradores numéricos do checklist (catálogo `3.0`, respostas e rascunho v3) | [Progresso](./Features/EnumeradoresChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/EnumeradoresChecklist/LEVANTAMENTO_E_PLANO.md) · [Plano](./Features/EnumeradoresChecklist/PLANO_IMPLEMENTACAO.md) |
+| Checklist dinâmico (UIDs, formatos v2 e v3 e respostas padrão do perfil) | [Progresso](./Features/ChecklistDinamicoPreparacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/ChecklistDinamicoPreparacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano BE](./Features/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano FE](./Features/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_FRONTEND.md) |
 | Salvamento on-line (uma cópia por conta) | [Levantamento de salvamento on-line](./Features/Feito/SalvamentoOnline/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Compartilhamento por link (V1) | [Levantamento de compartilhamento](./Features/CompartilhamentoChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Histórico de checklists (current + limite por plano) | [Levantamento](./Features/HistoricoChecklists/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/HistoricoChecklists/PLANO_IMPLEMENTACAO.md) · [Roadmap](./Features/HistoricoChecklists/ROADMAP.md) |

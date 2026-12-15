@@ -2,7 +2,12 @@ import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
-import { CloudChecklistDto, UpsertCloudChecklistRequest } from '../models';
+import {
+  ANSWERS_FORMAT_HEADER_NAME,
+  ANSWERS_FORMAT_HEADER_VALUE,
+  CloudChecklistDto,
+  UpsertCloudChecklistRequest,
+} from '../models';
 import { API_BASE_URL } from './base-data.service';
 import { ChecklistCloudApiService } from './checklist-cloud-api.service';
 
@@ -197,5 +202,22 @@ describe('ChecklistCloudApiService', () => {
     expect(req.request.method).toBe('DELETE');
     req.flush({ isSuccess: true, statusCode: 200, data: true });
     expect(revoked).toBe(true);
+  });
+
+  // Cenário: Qualquer chamada de checklist (GET, PUT, DELETE) sai da API on-line.
+  // Objetivo: Garantir que o cabeçalho X-KCM-Answers-Format: 3 acompanha as requisições da conta, pedindo a resposta em v3.
+  it('should send the answers format header on every checklist call', () => {
+    service.getCurrentChecklist().subscribe();
+    const getReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
+    expect(getReq.request.headers.get(ANSWERS_FORMAT_HEADER_NAME)).toBe('3');
+    expect(getReq.request.headers.get('Accept-Language')).toBe('pt-BR');
+    getReq.flush({ isSuccess: true, statusCode: 200, data: MOCK_CLOUD_CHECKLIST });
+
+    service.deleteCurrentChecklist().subscribe();
+    const delReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
+    expect(delReq.request.headers.get(ANSWERS_FORMAT_HEADER_NAME)).toBe(
+      ANSWERS_FORMAT_HEADER_VALUE,
+    );
+    delReq.flush({ isSuccess: true, statusCode: 200, data: true });
   });
 });

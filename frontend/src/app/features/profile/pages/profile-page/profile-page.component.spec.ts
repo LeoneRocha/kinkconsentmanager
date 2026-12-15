@@ -1,19 +1,27 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
-import { UserProfileDto } from '../../../../core/models';
+import { ChecklistSchema, UserProfileDto } from '../../../../core/models';
+import {
+  buildGroup,
+  buildSchema,
+  fixtureUid,
+} from '../../../../core/testing/checklist-schema.fixtures';
 import {
   API_BASE_URL,
   AuthService,
+  ChecklistCatalogService,
   ProfileApiService,
   UiFeedbackHostService,
   USER_PROFILE_ENCRYPTED_CACHE_KEY,
   UserProfileStateService,
 } from '../../../../core/services';
 import { ProfilePageComponent } from './profile-page.component';
+import { ChecklistQuestionType } from '../../../../core/models/enums';
 
 const MOCK_PROFILE: UserProfileDto = {
   id: 3,
@@ -32,6 +40,32 @@ const MOCK_PROFILE: UserProfileDto = {
   createdAt: '2026-12-05T12:00:00.000Z',
   updatedAt: '2026-12-05T12:00:00.000Z',
 };
+
+const DEFAULTS_SCHEMA: ChecklistSchema = buildSchema({
+  groups: [
+    buildGroup({
+      id: 'grp_safety',
+      items: [
+        {
+          id: 'item_safeword',
+          type: ChecklistQuestionType.SingleChoice,
+          profileEligible: true,
+          options: ['opt_red', 'opt_yellow'],
+        },
+        {
+          id: 'item_allergies',
+          type: ChecklistQuestionType.RestrictedText,
+          profileEligible: true,
+          maxLength: 300,
+        },
+        { id: 'item_not_eligible', type: ChecklistQuestionType.RestrictedText },
+      ],
+    }),
+  ],
+});
+const SAFEWORD_UID = fixtureUid('question', 'item_safeword');
+const ALLERGIES_UID = fixtureUid('question', 'item_allergies');
+const OPT_RED_UID = fixtureUid('option', 'opt_red');
 
 function seedAuthenticatedSession(): void {
   const authService = TestBed.inject(AuthService);
@@ -79,6 +113,10 @@ describe('ProfilePageComponent', () => {
         provideTranslateService({ lang: 'en-US', fallbackLang: 'en-US' }),
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
         { provide: ProfileApiService, useValue: profileApi },
+        {
+          provide: ChecklistCatalogService,
+          useValue: { load: () => of(DEFAULTS_SCHEMA), current: () => DEFAULTS_SCHEMA },
+        },
         {
           provide: UiFeedbackHostService,
           useValue: {
@@ -140,6 +178,16 @@ describe('ProfilePageComponent', () => {
         sharePreferencesSaveButton: 'Save and share profile',
         sharePreferencesActiveBadge: 'Default sharing enabled',
         sharePreferencesInactiveBadge: 'Default sharing disabled',
+        checklistDefaults: {
+          title: 'Default checklist answers',
+          hint: 'Prefill hint',
+          privacy: 'Protected, never in the shared link.',
+          empty: 'Nothing here.',
+          clearButton: 'Clear default answers',
+          clearAria: 'Clear all default answers',
+          validationOther: 'Fill the Other text.',
+          saveError: 'Could not save defaults.',
+        },
         account: {
           changePassword: {
             title: 'Change password',
@@ -473,5 +521,214 @@ describe('ProfilePageComponent', () => {
         ],
       }),
     );
+  });
+  describe('checklist defaults', () => {
+    const PROFILE_WITH_DEFAULTS: UserProfileDto = {
+      ...MOCK_PROFILE,
+      checklistDefaults: {
+        [SAFEWORD_UID]: { selectedOptionUid: OPT_RED_UID },
+        [ALLERGIES_UID]: { customText: 'Latex' },
+      },
+    };
+
+    async function submit(fixture: Awaited<ReturnType<typeof renderLoadedProfilePage>>) {
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('[data-testid="profile-save"]')!
+        .click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      fixture.detectChanges();
+    }
+
+    function editName(fixture: Awaited<ReturnType<typeof renderLoadedProfilePage>>) {
+      const nameInput = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        '[data-testid="profile-display-name"]',
+      )!;
+      nameInput.value = 'Nick Edited';
+      nameInput.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    }
+
+    // Cenário: perfil carregado com defaults e catálogo com 2 perguntas elegíveis e 1 não.
+    // Objetivo: o painel fica dentro do <form>, antes do botão Salvar, e renderiza só as elegíveis.
+    it('should render the defaults panel inside the form before the save button with eligible questions only', async () => {
+      profileApi.getProfile.mockReturnValue(of(PROFILE_WITH_DEFAULTS));
+      const fixture = await renderLoadedProfilePage();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const form = el.querySelector('form')!;
+      const panel = form.querySelector('[data-testid="checklist-defaults-panel"]')!;
+      const save = form.querySelector('[data-testid="profile-save"]')!;
+
+      expect(panel).not.toBeNull();
+      expect(panel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(panel.querySelectorAll('app-dynamic-question-item')).toHaveLength(2);
+      expect(panel.textContent).toContain('Protected, never in the shared link.');
+    });
+
+    // Cenário: usuário altera só o nome, sem mexer nas respostas padrão.
+    // Objetivo: o PUT omite `checklistDefaults` (preserva no servidor) e o save não é habilitado só pelos defaults.
+    it('should omit checklistDefaults from the PUT when the defaults were not changed', async () => {
+      profileApi.getProfile.mockReturnValue(of(PROFILE_WITH_DEFAULTS));
+      const fixture = await renderLoadedProfilePage();
+      const saveBtn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '[data-testid="profile-save"]',
+      )!;
+      expect(saveBtn.disabled).toBe(true);
+
+      editName(fixture);
+      await submit(fixture);
+
+      const payload = profileApi.upsertProfile.mock.calls[0][0];
+      expect(payload.displayName).toBe('Nick Edited');
+      expect('checklistDefaults' in payload).toBe(false);
+    });
+
+    // Cenário: usuário altera uma resposta padrão (ID legado na UI, UID no payload).
+    // Objetivo: o dirty considera os defaults e o PUT envia o conjunto completo com UIDs.
+    it('should enable save on a defaults change and send option UIDs in the PUT', async () => {
+      profileApi.getProfile.mockReturnValue(of(PROFILE_WITH_DEFAULTS));
+      const fixture = await renderLoadedProfilePage();
+      const el = fixture.nativeElement as HTMLElement;
+      const saveBtn = el.querySelector<HTMLButtonElement>('[data-testid="profile-save"]')!;
+
+      const items = fixture.debugElement.queryAll(By.css('app-dynamic-question-item'));
+      const safeword = items.find((i) => i.componentInstance.item().id === 'item_safeword')!;
+      safeword.triggerEventHandler('answerChange', { selectedOption: 'opt_yellow' });
+      fixture.detectChanges();
+      expect(saveBtn.disabled).toBe(false);
+
+      // Reverter para o valor salvo desabilita novamente.
+      safeword.triggerEventHandler('answerChange', { selectedOption: 'opt_red' });
+      fixture.detectChanges();
+      expect(saveBtn.disabled).toBe(true);
+
+      safeword.triggerEventHandler('answerChange', { selectedOption: 'opt_yellow' });
+      fixture.detectChanges();
+      await submit(fixture);
+
+      expect(profileApi.upsertProfile.mock.calls[0][0].checklistDefaults).toEqual({
+        [SAFEWORD_UID]: { selectedOptionUid: fixtureUid('option', 'opt_yellow') },
+        [ALLERGIES_UID]: { customText: 'Latex' },
+      });
+    });
+
+    // Cenário: clique em "Limpar respostas padrão" com defaults salvos.
+    // Objetivo: habilitar Salvar e enviar `{}` para limpar no servidor.
+    it('should send an empty object when clearing the default answers', async () => {
+      profileApi.getProfile.mockReturnValue(of(PROFILE_WITH_DEFAULTS));
+      const fixture = await renderLoadedProfilePage();
+      const el = fixture.nativeElement as HTMLElement;
+
+      el.querySelector<HTMLButtonElement>('[data-testid="checklist-defaults-clear"]')!.click();
+      fixture.detectChanges();
+      expect(el.querySelector<HTMLButtonElement>('[data-testid="profile-save"]')!.disabled).toBe(
+        false,
+      );
+      await submit(fixture);
+
+      expect(profileApi.upsertProfile.mock.calls[0][0].checklistDefaults).toEqual({});
+    });
+
+    // Cenário: PUT rejeitado com 422 e mensagem já localizada pela API para os defaults.
+    // Objetivo: exibir a mensagem localizada e manter Salvar habilitado para nova tentativa.
+    it('should show the localized API message on a 422 response', async () => {
+      profileApi.getProfile.mockReturnValue(of(PROFILE_WITH_DEFAULTS));
+      profileApi.upsertProfile.mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 422,
+              error: {
+                isSuccess: false,
+                errors: [{ description: 'A resposta padrão excede o limite de 300 caracteres.' }],
+              },
+            }),
+        ),
+      );
+      const fixture = await renderLoadedProfilePage();
+      const el = fixture.nativeElement as HTMLElement;
+
+      el.querySelector<HTMLButtonElement>('[data-testid="checklist-defaults-clear"]')!.click();
+      fixture.detectChanges();
+      await submit(fixture);
+
+      expect(TestBed.inject(UiFeedbackHostService).error).toHaveBeenCalledWith(
+        'A resposta padrão excede o limite de 300 caracteres.',
+      );
+      expect(el.querySelector<HTMLButtonElement>('[data-testid="profile-save"]')!.disabled).toBe(
+        false,
+      );
+    });
+
+    // Cenário: falha genérica ao salvar junto com alteração dos defaults.
+    // Objetivo: usar a mensagem específica de erro dos defaults.
+    it('should use the defaults-specific error message on a generic failure', async () => {
+      profileApi.getProfile.mockReturnValue(of(PROFILE_WITH_DEFAULTS));
+      profileApi.upsertProfile.mockReturnValue(throwError(() => new Error('boom')));
+      const fixture = await renderLoadedProfilePage();
+
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('[data-testid="checklist-defaults-clear"]')!
+        .click();
+      fixture.detectChanges();
+      await submit(fixture);
+
+      expect(TestBed.inject(UiFeedbackHostService).error).toHaveBeenCalledWith(
+        'Could not save defaults.',
+      );
+    });
+
+    // Cenário: salvar e carregar o perfil com defaults (LGPD).
+    // Objetivo: nada de defaults em localStorage/sessionStorage nem no console; só em memória.
+    it('should keep the defaults out of browser storage and the console', async () => {
+      const setItem = jest.spyOn(Storage.prototype, 'setItem');
+      const consoleSpies = [
+        jest.spyOn(console, 'log').mockImplementation(() => undefined),
+        jest.spyOn(console, 'warn').mockImplementation(() => undefined),
+        jest.spyOn(console, 'error').mockImplementation(() => undefined),
+      ];
+      profileApi.getProfile.mockReturnValue(of(PROFILE_WITH_DEFAULTS));
+      const fixture = await renderLoadedProfilePage();
+
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('[data-testid="checklist-defaults-clear"]')!
+        .click();
+      fixture.detectChanges();
+      await submit(fixture);
+
+      const stored = [...setItem.mock.calls].map(([key, value]) => `${key}=${value}`).join('\n');
+      expect(stored).not.toContain('Latex');
+      expect(stored).not.toContain(SAFEWORD_UID);
+      expect(stored).not.toContain(OPT_RED_UID);
+      expect(sessionStorage.length).toBe(0);
+      for (const spy of consoleSpies) {
+        expect(spy).not.toHaveBeenCalled();
+      }
+    });
+
+    // Cenário: perfil vindo só do cache criptografado (sem defaults) ao abrir /profile.
+    // Objetivo: buscar uma vez na API para hidratar os defaults em memória.
+    it('should refresh from the API once when the profile came from the encrypted cache', async () => {
+      profileApi.getProfile.mockReturnValue(of(PROFILE_WITH_DEFAULTS));
+      const state = TestBed.inject(UserProfileStateService);
+      await state.ensureLoadedAsync();
+      // Simula perfil lido do cache criptografado (sem defaults, não hidratado).
+      const cached: UserProfileDto = { ...PROFILE_WITH_DEFAULTS, checklistDefaults: undefined };
+      state['setState']({ profile: cached, checklistDefaultsHydrated: false });
+      profileApi.getProfile.mockClear();
+
+      const fixture = TestBed.createComponent(ProfilePageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      fixture.detectChanges();
+
+      expect(profileApi.getProfile).toHaveBeenCalledTimes(1);
+      expect(state.checklistDefaultsHydrated()).toBe(true);
+      expect(state.profile()?.checklistDefaults).toEqual(PROFILE_WITH_DEFAULTS.checklistDefaults);
+      expect(fixture.debugElement.queryAll(By.css('app-dynamic-question-item'))).toHaveLength(2);
+    });
   });
 });

@@ -1,13 +1,21 @@
 using System.Globalization;
 using FluentValidation;
+using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.DTOs.Profiles;
 using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
+using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
+using KinkConsentManager.Core.Domain.Models.Checklists;
+using KinkConsentManager.Core.Domain.Validators.Extensions;
 using KinkConsentManager.Core.Domain.Validators.Profiles;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;
+using KinkConsentManager.Core.Service.Services;
+using KinkConsentManager.Core.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
 
@@ -16,7 +24,13 @@ namespace KinkConsentManager.Core.Tests.Domain.Validators;
 [TestFixture]
 public sealed class UpsertUserKinkProfileRequestValidatorTests
 {
+    private const string Version = "3.0";
+    private const ChecklistQuestionType SingleChoice = ChecklistQuestionType.SingleChoice;
+    private const ChecklistQuestionType MultipleChoice = ChecklistQuestionType.MultipleChoice;
+    private const ChecklistQuestionType RestrictedText = ChecklistQuestionType.RestrictedText;
+
     private ServiceProvider _serviceProvider = null!;
+    private IChecklistSchemaCatalog _catalog = null!;
     private IValidator<UpsertUserKinkProfileRequestDto> _sut = null!;
 
     [SetUp]
@@ -38,8 +52,11 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
             "KinkConsentManager.Core.Infrastructure.Localization.Resources");
         services.AddScoped<IValidationMessageService, ValidationMessageService>();
         services.AddValidatorsFromAssemblyContaining<UpsertUserKinkProfileRequestValidator>();
+        services.AddSingleton<IChecklistSchemaCatalog>(ChecklistCatalogTestFactory.Create());
+        services.AddSingleton<IChecklistAnswerKeyResolver, ChecklistAnswerKeyResolver>();
 
         _serviceProvider = services.BuildServiceProvider();
+        _catalog = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>();
         _sut = _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkProfileRequestDto>>();
     }
 
@@ -150,6 +167,277 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
             PracticalExperienceYears = 2
         });
         result.IsValid.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsAreValidForAllEligibleQuestions_ShouldSucceed()
+    {
+        // Cenário: Defaults preenchidos para as 6 perguntas elegíveis (escolha única, múltipla e texto restrito).
+        // Objetivo: Garantir que payload coerente com o catálogo seja aceito.
+        var defaults = BuildValidDefaultsForAllEligible();
+
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        using (Assert.EnterMultipleScope())
+        {
+            defaults.Should().HaveCount(6);
+            result.IsValid.Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsAreNullOrEmpty_ShouldSucceed()
+    {
+        // Cenário: Campo ausente (preserva) e objeto vazio (limpa).
+        // Objetivo: Ambos são válidos; a semântica é tratada no serviço.
+        var absent = await _sut.ValidateAsync(CreateValidRequest());
+        var empty = await _sut.ValidateAsync(CreateValidRequest() with
+        {
+            ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>()
+        });
+
+        using (Assert.EnterMultipleScope())
+        {
+            absent.IsValid.Should().BeTrue();
+            empty.IsValid.Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsQuestionIsUnknown_ShouldFailWithUnknownQuestionKey()
+    {
+        // Cenário: Chave que não existe no catálogo e chave pelo ID legado (só vale o questionUid).
+        // Objetivo: Rejeitar com a chave de mensagem de pergunta desconhecida.
+        var eligible = GetEligible(SingleChoice);
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            ["question_00000000-0000-4000-8000-000000000000"] = new() { CustomText = "x" },
+            [eligible.LegacyId] = new() { SelectedOptionUid = eligible.Options[0].OptionUid }
+        };
+
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsUnknownQuestion);
+    }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsQuestionIsNotEligible_ShouldFailWithNotEligibleKey()
+    {
+        // Cenário: Pergunta scale_matrix (Dar/Receber), que não é elegível ao perfil.
+        // Objetivo: Rejeitar com a chave de não elegível.
+        var notEligible = _catalog.GetSchema(Version)!.Items.First(i => !i.ProfileEligible);
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            [notEligible.QuestionUid] = new() { SelectedOptionUid = "option_x" }
+        };
+
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsNotEligible);
+    }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsOptionIsInvalid_ShouldFailWithInvalidOptionKey()
+    {
+        // Cenário: Opção inexistente, opção de outra pergunta e ID legado da opção (só vale o optionUid).
+        // Objetivo: Rejeitar com a chave de opção inválida.
+        var single = GetEligible(SingleChoice);
+        var multiple = GetEligible(MultipleChoice);
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            [single.QuestionUid] = new() { SelectedOptionUid = "option_00000000-0000-4000-8000-000000000000" },
+            [multiple.QuestionUid] = new()
+            {
+                SelectedOptionUids = [single.Options[0].OptionUid, multiple.Options[0].LegacyId]
+            }
+        };
+
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsInvalidOption);
+    }
+
+    [TestCase(SingleChoice)]
+    [TestCase(MultipleChoice)]
+    public async Task Validate_WhenChecklistDefaultsUseOtherInQuestionThatForbidsIt_ShouldFailWithOtherNotAllowedKey(ChecklistQuestionType type)
+    {
+        // Cenário: "__other__" em pergunta elegível sem allowOtherOption (catálogo atual sempre permite, então usa resolver simulado).
+        // Objetivo: Rejeitar com a chave de "Outro" não permitido.
+        const string questionUid = "question_33333333-3333-4333-8333-333333333333";
+        var question = new ChecklistSchemaItemDefinition(
+            questionUid, "group_x", "legacy_q", "legacy_q", type, 1, ChecklistItemOrigin.Base, true, [], AllowOtherOption: false, MaxLength: 50);
+        var resolver = new Mock<IChecklistAnswerKeyResolver>();
+        resolver
+            .Setup(r => r.TryResolveQuestion(Version, questionUid, out It.Ref<ChecklistSchemaItemDefinition?>.IsAny))
+            .Returns(new TryResolveQuestionCallback((string _, string? _, out ChecklistSchemaItemDefinition? q) =>
+            {
+                q = question;
+                return true;
+            }));
+        var sut = new UpsertUserKinkProfileRequestValidator(
+            _serviceProvider.GetRequiredService<IValidationMessageService>(),
+            resolver.Object);
+        var value = type == SingleChoice
+            ? new ProfileChecklistDefault { SelectedOptionUid = ChecklistAnswersDocument.OtherOptionSentinel, OtherText = "x" }
+            : new ProfileChecklistDefault { SelectedOptionUids = [ChecklistAnswersDocument.OtherOptionSentinel], OtherText = "x" };
+
+        var result = await sut.ValidateAsync(CreateValidRequest() with
+        {
+            ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault> { [questionUid] = value }
+        });
+
+        AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsOtherNotAllowed);
+    }
+
+    private delegate bool TryResolveQuestionCallback(string schemaVersion, string? uid, out ChecklistSchemaItemDefinition? question);
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsTextExceedsMaxLength_ShouldFailWithTextTooLongKey()
+    {
+        // Cenário: Texto de "Outro" e texto livre acima do maxLength declarado no catálogo.
+        // Objetivo: Rejeitar com a chave de texto longo demais.
+        var single = GetEligible(SingleChoice);
+        var text = GetEligible(RestrictedText);
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            [single.QuestionUid] = new()
+            {
+                SelectedOptionUid = ChecklistAnswersDocument.OtherOptionSentinel,
+                OtherText = new string('a', single.MaxLength!.Value + 1)
+            },
+            [text.QuestionUid] = new() { CustomText = new string('b', text.MaxLength!.Value + 1) }
+        };
+
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsTextTooLong);
+    }
+
+    [TestCase(300, true)]
+    [TestCase(301, false)]
+    public async Task Validate_WhenQuestionHasNoMaxLength_ShouldApplyDefaultCeilingOf300(int length, bool expectedValid)
+    {
+        // Cenário: Pergunta de texto livre sem maxLength no catálogo e texto no limite / acima do teto padrão de segurança.
+        // Objetivo: Aceitar até 300 caracteres e rejeitar 301 com a chave de texto longo demais.
+        const string questionUid = "question_44444444-4444-4444-8444-444444444444";
+        var question = new ChecklistSchemaItemDefinition(
+            questionUid, "group_x", "legacy_q", "legacy_q", RestrictedText, 1, ChecklistItemOrigin.Base, true, [], AllowOtherOption: false, MaxLength: null);
+        var resolver = new Mock<IChecklistAnswerKeyResolver>();
+        resolver
+            .Setup(r => r.TryResolveQuestion(Version, questionUid, out It.Ref<ChecklistSchemaItemDefinition?>.IsAny))
+            .Returns(new TryResolveQuestionCallback((string _, string? _, out ChecklistSchemaItemDefinition? q) =>
+            {
+                q = question;
+                return true;
+            }));
+        var sut = new UpsertUserKinkProfileRequestValidator(
+            _serviceProvider.GetRequiredService<IValidationMessageService>(),
+            resolver.Object);
+
+        var result = await sut.ValidateAsync(CreateValidRequest() with
+        {
+            ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>
+            {
+                [questionUid] = new() { CustomText = new string('c', length) }
+            }
+        });
+
+        result.IsValid.Should().Be(expectedValid);
+        if (!expectedValid)
+        {
+            AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsTextTooLong);
+        }
+    }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsTextIsAtMaxLength_ShouldSucceed()
+    {
+        // Cenário: Texto exatamente no limite do catálogo.
+        // Objetivo: O limite é inclusivo.
+        var text = GetEligible(RestrictedText);
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            [text.QuestionUid] = new() { CustomText = new string('b', text.MaxLength!.Value) }
+        };
+
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsShapeMismatchesQuestionType_ShouldFailWithInvalidValueKey()
+    {
+        // Cenário: Escolha única sem opção, múltipla com lista vazia, texto sem conteúdo,
+        // "Outro" sem OtherText, OtherText sem "Outro" e identidade divergente da chave.
+        // Objetivo: Cada formato incoerente com o tipo da pergunta é rejeitado como valor inválido.
+        var single = GetEligible(SingleChoice);
+        var multiple = GetEligible(MultipleChoice);
+        var text = GetEligible(RestrictedText);
+
+        var cases = new Dictionary<string, ProfileChecklistDefault>[]
+        {
+            new() { [single.QuestionUid] = new() },
+            new() { [multiple.QuestionUid] = new() { SelectedOptionUids = [] } },
+            new() { [text.QuestionUid] = new() { CustomText = "   " } },
+            new() { [single.QuestionUid] = new() { SelectedOptionUid = ChecklistAnswersDocument.OtherOptionSentinel } },
+            new() { [single.QuestionUid] = new() { SelectedOptionUid = single.Options[0].OptionUid, OtherText = "x" } },
+            new() { [single.QuestionUid] = new() { QuestionUid = multiple.QuestionUid, SelectedOptionUid = single.Options[0].OptionUid } },
+            new() { [multiple.QuestionUid] = new() { SelectedOptionUids = [multiple.Options[0].OptionUid, multiple.Options[0].OptionUid] } },
+            new() { [text.QuestionUid] = new() { SelectedOptionUid = single.Options[0].OptionUid, CustomText = "x" } }
+        };
+
+        foreach (var defaults in cases)
+        {
+            var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+            AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsInvalidValue);
+        }
+    }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsFail_ShouldNotLeakAnswerContentInMessages()
+    {
+        // Cenário: Texto sensível inválido (acima do limite) enviado nos defaults.
+        // Objetivo: A mensagem de erro nunca carrega o conteúdo informado (LGPD).
+        var text = GetEligible(RestrictedText);
+        var secret = new string('s', text.MaxLength!.Value + 1);
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            [text.QuestionUid] = new() { CustomText = secret }
+        };
+
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        result.Errors.Should().NotContain(e => e.ErrorMessage.Contains(secret));
+    }
+
+    private ChecklistSchemaItemDefinition GetEligible(ChecklistQuestionType type) =>
+        _catalog.GetSchema(Version)!.Items.First(i => i.ProfileEligible && i.Type == type);
+
+    private Dictionary<string, ProfileChecklistDefault> BuildValidDefaultsForAllEligible()
+    {
+        var result = new Dictionary<string, ProfileChecklistDefault>();
+        foreach (var item in _catalog.GetSchema(Version)!.Items.Where(i => i.ProfileEligible))
+        {
+            result[item.QuestionUid] = item.Type switch
+            {
+                ChecklistQuestionType.SingleChoice => new ProfileChecklistDefault { SelectedOptionUid = item.Options[0].OptionUid },
+                ChecklistQuestionType.MultipleChoice => new ProfileChecklistDefault { SelectedOptionUids = [item.Options[0].OptionUid] },
+                _ => new ProfileChecklistDefault { CustomText = "texto" }
+            };
+        }
+
+        return result;
+    }
+
+    private static void AssertSingleKey(FluentValidation.Results.ValidationResult result, string expectedKey)
+    {
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().OnlyContain(e =>
+            e.PropertyName == nameof(UpsertUserKinkProfileRequestDto.ChecklistDefaults)
+            && e.CustomState is FunctionalMessageKeyState
+            && ((FunctionalMessageKeyState)e.CustomState).MessageKey == expectedKey);
     }
 
     private static UpsertUserKinkProfileRequestDto CreateValidRequest() =>

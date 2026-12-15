@@ -4,6 +4,12 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Profile.ChecklistDefaults.InvalidOption" xml:space="preserve"><value>A default checklist answer uses an option that is not valid for the question.</value></data>
+  <data name="Profile.ChecklistDefaults.InvalidValue" xml:space="preserve"><value>A default checklist answer does not match the question type.</value></data>
+  <data name="Profile.ChecklistDefaults.NotEligible" xml:space="preserve"><value>A default checklist answer was provided for a question that cannot have profile defaults.</value></data>
+  <data name="Profile.ChecklistDefaults.OtherNotAllowed" xml:space="preserve"><value>A default checklist answer uses the "other" option in a question that does not allow it.</value></data>
+  <data name="Profile.ChecklistDefaults.TextTooLong" xml:space="preserve"><value>A default checklist answer text exceeds the maximum length allowed by the question.</value></data>
+  <data name="Profile.ChecklistDefaults.UnknownQuestion" xml:space="preserve"><value>A default checklist answer references a question that does not exist in the checklist.</value></data>
   <data name="Profile.Experience.Custom" xml:space="preserve"><value>Custom (enter years)</value></data>
   <data name="Profile.Experience.None" xml:space="preserve"><value>None / beginner</value></data>
   <data name="Profile.Experience.Years0To3" xml:space="preserve"><value>0-3 years</value></data>

@@ -8,6 +8,7 @@ import {
 } from '../models';
 import { BackgroundTaskStage, ExportCsvWorkerRequest } from './background-task-worker.types';
 import { formatNonScaleTextValue, groupRowsByCategory } from './xlsx/xlsx-workbook.types';
+import { rolePairToLegacyKey } from '../models/enums';
 
 const UTF8_BOM = '\uFEFF';
 
@@ -163,7 +164,8 @@ function appendCsvGroupSection(
   }
 
   const hasDualRoleColumns = group.rows.some((row) => row.isDualRole);
-  const groupRoles = schemaGroup && texts ? texts.roles[schemaGroup.rolePairId] : undefined;
+  const groupRoles =
+    schemaGroup && texts ? texts.roles[rolePairToLegacyKey(schemaGroup.rolePairId)] : undefined;
   const firstDualRow = group.rows.find((row) => row.isDualRole);
   const primaryColumnHeader =
     groupRoles?.primary ?? firstDualRow?.primaryRoleLabel ?? labels.valueHeader;

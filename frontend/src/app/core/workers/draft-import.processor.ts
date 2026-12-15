@@ -1,7 +1,10 @@
-import { DraftValidationResult, ItemResponseValue, SupportedLanguage } from '../models';
+import { DraftAnswerEntry, DraftValidationResult, SupportedLanguage } from '../models';
+import { ChecklistScaleLevel, parseScaleLevel } from '../models/enums';
 
+/** Etapas da importação, usadas para informar o progresso. */
 export type DraftImportWorkerStage = 'reading' | 'parsing' | 'validating' | 'complete';
 
+/** Pedido de importação: o arquivo ou o conteúdo bruto, com a versão de schema esperada. */
 export interface DraftImportWorkerRequest {
   readonly requestId: string;
   readonly expectedSchemaVersion: string;
@@ -9,12 +12,14 @@ export interface DraftImportWorkerRequest {
   readonly rawContent?: string;
 }
 
+/** Resumo da importação: resultado da validação, duração e quantidade de respostas válidas. */
 export interface DraftImportProcessSummary {
   readonly validation: DraftValidationResult;
   readonly durationMs: number;
   readonly answeredCount: number;
 }
 
+/** Mensagens trocadas com o Web Worker: progresso por etapa, resultado final ou erro. */
 export type DraftImportWorkerMessage =
   | {
       readonly type: 'progress';
@@ -33,30 +38,50 @@ export type DraftImportWorkerMessage =
       readonly message: string;
     };
 
+/** Chaves proibidas nas respostas, para evitar poluição de protótipo. */
 const FORBIDDEN_KEYS = new Set<string>(['__proto__', 'constructor', 'prototype']);
 
+/** Versões principais do `schemaVersion` aceitas na importação: `1.x` e `2.x` (legados) e `3.x` (atual). */
+const SUPPORTED_SCHEMA_MAJORS: ReadonlySet<string> = new Set(['1', '2', '3']);
+/** Formatos do rascunho aceitos: 1 (sem `formatVersion`), 2 (com UIDs, strings) e 3 (enumeradores numéricos). */
+const SUPPORTED_FORMAT_VERSIONS: ReadonlySet<number> = new Set([1, 2, 3]);
+/** Campos de escala do rascunho, lidos como string legada (v1/v2) ou número (v3). */
+const SCALE_FIELDS = ['primaryScale', 'secondaryScale'] as const;
+/** Tamanho máximo aceito para cada UID de opção do rascunho. */
+const MAX_KEY_LENGTH = 200;
+
+/** Indica se o valor é um objeto literal (não nulo e não array). */
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+/**
+ * Valida e limpa uma entrada de resposta, registrando em `errors` cada campo inválido.
+ * Devolve `null` quando não sobra valor de resposta.
+ */
 function sanitizeAnswerEntry(
   itemId: string,
   raw: Record<string, unknown>,
   errors: string[],
-): ItemResponseValue | null {
+): DraftAnswerEntry | null {
   const cleaned: {
-    primaryScale?: string;
-    secondaryScale?: string;
+    questionUid?: string;
+    legacyId?: string;
+    primaryScale?: ChecklistScaleLevel;
+    secondaryScale?: ChecklistScaleLevel;
     selectedOption?: string;
+    selectedOptionUid?: string;
     selectedOptions?: readonly string[];
+    selectedOptionUids?: readonly (string | null)[];
     otherText?: string;
     customText?: string;
   } = {};
 
   const stringFields = [
-    'primaryScale',
-    'secondaryScale',
+    'questionUid',
+    'legacyId',
     'selectedOption',
+    'selectedOptionUid',
     'otherText',
     'customText',
   ] as const;
@@ -75,6 +100,8 @@ function sanitizeAnswerEntry(
     }
   }
 
+  sanitizeScaleFields(itemId, raw, cleaned, errors);
+
   const rawSelectedOptions = raw['selectedOptions'];
   if (rawSelectedOptions !== undefined) {
     if (
@@ -90,14 +117,72 @@ function sanitizeAnswerEntry(
     }
   }
 
-  return Object.keys(cleaned).length > 0 ? cleaned : null;
+  sanitizeOptionUids(itemId, raw['selectedOptionUids'], cleaned, errors);
+
+  return hasAnswerValue(cleaned) ? (cleaned as DraftAnswerEntry) : null;
 }
 
+/**
+ * Normaliza as escalas para o enum: aceita a string legada (v1/v2) e o número (v3); `null` e ausência são ignorados.
+ * Valor de outro tipo, string desconhecida ou número fora do mapa gera o erro `Invalid "<campo>" value`.
+ * O 0 (`NotApplicable`) é válido: a checagem é por `null`, nunca por valor falsy.
+ */
+function sanitizeScaleFields(
+  itemId: string,
+  raw: Record<string, unknown>,
+  cleaned: { primaryScale?: ChecklistScaleLevel; secondaryScale?: ChecklistScaleLevel },
+  errors: string[],
+): void {
+  for (const field of SCALE_FIELDS) {
+    const value = raw[field];
+    if (value === undefined || value === null || value === '') {
+      continue;
+    }
+    const parsed = parseScaleLevel(value);
+    if (parsed === null) {
+      errors.push(`Invalid "${field}" value for item "${itemId}".`);
+      continue;
+    }
+    cleaned[field] = parsed;
+  }
+}
+
+/** Valida a lista de UIDs de opção e a copia para a entrada limpa, trocando vazios por `null`. */
+function sanitizeOptionUids(
+  itemId: string,
+  rawUids: unknown,
+  cleaned: { selectedOptionUids?: readonly (string | null)[] },
+  errors: string[],
+): void {
+  if (rawUids === undefined) {
+    return;
+  }
+  if (
+    !Array.isArray(rawUids) ||
+    !rawUids.every(
+      (entry) => entry === null || (typeof entry === 'string' && entry.length <= MAX_KEY_LENGTH),
+    )
+  ) {
+    errors.push(`Invalid "selectedOptionUids" array for item "${itemId}".`);
+    return;
+  }
+  if (rawUids.some((entry) => entry !== null && entry.length > 0)) {
+    cleaned.selectedOptionUids = rawUids.map((entry) => (entry ? entry : null));
+  }
+}
+
+/** Uma entrada só conta se trouxer valor de resposta; as chaves de identificação sozinhas não bastam. */
+function hasAnswerValue(entry: Record<string, unknown>): boolean {
+  return Object.keys(entry).some((key) => key !== 'questionUid' && key !== 'legacyId');
+}
+
+/** Extrai a versão principal de um `schemaVersion` (aceita prefixo `v`); `null` se não reconhecer. */
 function extractMajorVersion(version: string): string | null {
   const match = /^\s*v?(\d+)(?:\.|$)/.exec(version);
   return match ? match[1] : null;
 }
 
+/** Lê o arquivo como texto UTF-8, com alternativa por `FileReader` quando `File.text` não existe. */
 async function readTextFromFile(file: File): Promise<string> {
   if (typeof file.text === 'function') {
     return file.text();
@@ -115,6 +200,22 @@ async function readTextFromFile(file: File): Promise<string> {
   });
 }
 
+/** Valida o campo `formatVersion`; ausente é aceito, e valor incompatível gera erro. */
+function validateFormatVersionField(
+  rawFormatVersion: unknown,
+  errors: string[],
+): number | undefined {
+  if (rawFormatVersion === undefined) {
+    return undefined;
+  }
+  if (typeof rawFormatVersion !== 'number' || !SUPPORTED_FORMAT_VERSIONS.has(rawFormatVersion)) {
+    errors.push(`Incompatible formatVersion "${String(rawFormatVersion)}".`);
+    return undefined;
+  }
+  return rawFormatVersion;
+}
+
+/** Valida o `schemaVersion`: precisa existir e ter versão principal suportada. */
 function validateSchemaVersionField(
   rawSchemaVersion: unknown,
   expectedSchemaVersion: string,
@@ -126,25 +227,26 @@ function validateSchemaVersionField(
   }
 
   const actualMajor = extractMajorVersion(rawSchemaVersion);
-  const expectedMajor = extractMajorVersion(expectedSchemaVersion);
-  if (actualMajor === null || expectedMajor === null || actualMajor !== expectedMajor) {
+  if (actualMajor === null || !SUPPORTED_SCHEMA_MAJORS.has(actualMajor)) {
     errors.push(
       `Incompatible schemaVersion "${rawSchemaVersion}" for expected version "${expectedSchemaVersion}".`,
     );
   }
 }
 
+/** Valida que `exportedAt` existe e não está vazio. */
 function validateExportedAtField(rawExportedAt: unknown, errors: string[]): void {
   if (typeof rawExportedAt !== 'string' || rawExportedAt.trim().length === 0) {
     errors.push('Missing or invalid "exportedAt" field.');
   }
 }
 
+/** Valida o mapa de respostas, ignorando chaves proibidas ou vazias e acumulando os erros. */
 function sanitizeAnswersObject(
   rawAnswers: unknown,
   errors: string[],
-): Record<string, ItemResponseValue> {
-  const validatedAnswers: Record<string, ItemResponseValue> = {};
+): Record<string, DraftAnswerEntry> {
+  const validatedAnswers: Record<string, DraftAnswerEntry> = {};
   if (!isPlainObject(rawAnswers)) {
     errors.push('Missing or invalid "answers" object.');
     return validatedAnswers;
@@ -167,15 +269,14 @@ function sanitizeAnswersObject(
   return validatedAnswers;
 }
 
+/** Devolve o idioma do rascunho quando suportado; caso contrário, `pt-BR`. */
 function resolveDraftLanguage(rawLanguage: unknown): SupportedLanguage {
   return rawLanguage === 'pt-BR' || rawLanguage === 'en-US' || rawLanguage === 'es-ES'
     ? rawLanguage
     : 'pt-BR';
 }
 
-/**
- * Faz o parse do texto JSON bruto e valida sua estrutura e compatibilidade de versão principal do schema.
- */
+/** Faz o parse do JSON bruto e valida estrutura, formato (1, 2 ou 3) e versão principal do schema (`1.x` ou `2.x`). */
 export function parseAndValidateDraftContent(
   rawContent: string,
   expectedSchemaVersion: string,
@@ -200,6 +301,7 @@ export function parseAndValidateDraftContent(
 
   const errors: string[] = [];
   const rawSchemaVersion = parsed['schemaVersion'];
+  const formatVersion = validateFormatVersionField(parsed['formatVersion'], errors);
   validateSchemaVersionField(rawSchemaVersion, expectedSchemaVersion, errors);
   validateExportedAtField(parsed['exportedAt'], errors);
   const validatedAnswers = sanitizeAnswersObject(parsed['answers'], errors);
@@ -215,6 +317,7 @@ export function parseAndValidateDraftContent(
     valid: true,
     errors: [],
     draft: {
+      ...(formatVersion === undefined ? {} : { formatVersion }),
       schemaVersion: (rawSchemaVersion as string).trim(),
       exportedAt: (parsed['exportedAt'] as string).trim(),
       language: resolveDraftLanguage(parsed['language']),
@@ -224,8 +327,8 @@ export function parseAndValidateDraftContent(
 }
 
 /**
- * Executa o pipeline de leitura, parse e validação do rascunho JSON com reporte de progresso por etapa.
- * Usado tanto no Web Worker dedicado quanto no fallback em memória quando Workers não estiverem disponíveis.
+ * Executa leitura, parse e validação do rascunho JSON, informando o progresso por etapa.
+ * Serve tanto ao Web Worker dedicado quanto ao fallback em memória quando Workers não estão disponíveis.
  */
 export async function processDraftImportPayload(
   request: DraftImportWorkerRequest,
@@ -252,6 +355,7 @@ export async function processDraftImportPayload(
   };
 }
 
+/** Obtém o texto do rascunho a partir do conteúdo bruto ou do arquivo; sem nenhum, devolve vazio. */
 async function resolveDraftRawContent(request: DraftImportWorkerRequest): Promise<string> {
   if (typeof request.rawContent === 'string') {
     return request.rawContent;

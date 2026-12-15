@@ -68,7 +68,13 @@
     </div>
   } @else if (currentStep(); as activeStep) {
     <div class="quick-fill">
-      <div class="quick-fill__current" aria-live="polite">
+      <div
+        class="quick-fill__current"
+        aria-live="polite"
+        [appReviewOnVisible]="activeStep.itemId"
+        [reviewEnabled]="visible() && isCurrentStepPrefilled()"
+        (reviewed)="onCurrentStepReviewed($event)"
+      >
         <div class="quick-fill__current-top">
           <div class="quick-fill__current-group" [attr.title]="activeStep.groupTitle">
             {{ activeStep.groupTitle }}
@@ -92,17 +98,29 @@
         <div class="quick-fill__current-item" [attr.title]="activeStep.itemLabel">
           {{ activeStep.itemLabel }}
         </div>
+        @if (isCurrentStepPrefilled() && labels().prefilledBadge) {
+          <span
+            class="quick-fill__prefilled-badge"
+            role="note"
+            [attr.aria-label]="labels().prefilledBadgeAria || labels().prefilledBadge"
+            [attr.title]="labels().prefilledBadgeAria || labels().prefilledBadge"
+          >
+            <i class="fa-solid fa-user-check" aria-hidden="true"></i>
+            {{ labels().prefilledBadge }}
+          </span>
+        }
         @if (activeStep.itemTooltip) {
           <p class="quick-fill__current-desc" [attr.title]="activeStep.itemTooltip">
             {{ activeStep.itemTooltip }}
           </p>
         }
-        @if (activeStep.itemType === 'scale_matrix' && activeStep.roleLabel) {
+        @if (activeStep.itemType === ChecklistQuestionType.ScaleMatrix && activeStep.roleLabel) {
           <div class="quick-fill__current-meta">
             <span class="quick-fill__current-role" [attr.title]="activeStep.roleLabel">
               {{ activeStep.roleLabel }}
             </span>
-            @if (currentScaleId(); as selectedId) {
+            @let selectedId = currentScaleId();
+            @if (selectedId !== undefined) {
               <span class="quick-fill__current-selected" [attr.title]="getScaleLabel(selectedId)">
                 {{ getScaleLabel(selectedId) }}
               </span>
@@ -112,7 +130,7 @@
       </div>
 
       @switch (activeStep.itemType) {
-        @case ('scale_matrix') {
+        @case (ChecklistQuestionType.ScaleMatrix) {
           <div class="quick-fill__scales" role="group" [attr.aria-label]="activeStep.itemLabel">
             @for (scale of orderedScales(); track scale.id; let idx = $index) {
               @let scaleVal = getScaleValue(scale);
@@ -151,7 +169,7 @@
           </div>
         }
 
-        @case ('single_choice') {
+        @case (ChecklistQuestionType.SingleChoice) {
           <div
             class="quick-fill__options"
             role="radiogroup"
@@ -209,7 +227,7 @@
           }
         }
 
-        @case ('multiple_choice') {
+        @case (ChecklistQuestionType.MultipleChoice) {
           <div class="quick-fill__options" role="group" [attr.aria-label]="activeStep.itemLabel">
             @for (opt of currentChoiceOptions(); track opt.id; let idx = $index) {
               @let selected = isMultipleOptionSelected(opt.value);
@@ -263,7 +281,7 @@
           }
         }
 
-        @case ('restricted_text') {
+        @case (ChecklistQuestionType.RestrictedText) {
           <div class="quick-fill__text-wrap">
             <textarea
               class="quick-fill__textarea"

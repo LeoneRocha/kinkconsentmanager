@@ -10,12 +10,14 @@ using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
+using KinkConsentManager.Core.Domain.Models.Checklists;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Domain.Validators.Profiles;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;
 using KinkConsentManager.Core.Service.Security;
 using KinkConsentManager.Core.Service.Services;
+using KinkConsentManager.Core.Tests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -63,6 +65,8 @@ public sealed class UserKinkProfileServiceTests
         services.AddScoped<IErrorGetLocalizationService>(sp =>
             (ValidationMessageService)sp.GetRequiredService<IValidationMessageService>());
         services.AddValidatorsFromAssemblyContaining<UpsertUserKinkProfileRequestValidator>();
+        services.AddSingleton<IChecklistSchemaCatalog>(ChecklistCatalogTestFactory.Create());
+        services.AddSingleton<IChecklistAnswerKeyResolver, ChecklistAnswerKeyResolver>();
         services.AddCompressionServices();
         services.AddSingleton<IAppLogger>(_ => _loggerMock.Object);
 
@@ -377,6 +381,181 @@ public sealed class UserKinkProfileServiceTests
         response.Success.Should().BeFalse();
         response.StatusCode.Should().Be(422);
         response.MessageKey.Should().Be(ProfileMessageKeys.ProfileValidationFailed);
+    }
+
+    [Test]
+    public async Task UpsertAsync_WhenChecklistDefaultsAreNull_ShouldPreserveExistingDefaults()
+    {
+        // Cenário: PUT sem o campo ChecklistDefaults (cliente antigo ou formulário que não o edita).
+        // Objetivo: Preservar os defaults já gravados no metadata protegido.
+        var (existing, saved) = SetupExistingProfileWithDefaults();
+
+        var response = await _sut.UpsertAsync(10, CreateValidRequest("Nick"));
+
+        response.Success.Should().BeTrue();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Data!.ChecklistDefaults.Should().ContainKey(saved.Key);
+            _profileProtector.UnprotectMetadata(existing.MetadataProtected, 10)
+                .ChecklistDefaults[saved.Key].CustomText.Should().Be("texto padrao");
+        }
+    }
+
+    [Test]
+    public async Task UpsertAsync_WhenChecklistDefaultsAreEmpty_ShouldClearExistingDefaults()
+    {
+        // Cenário: PUT com ChecklistDefaults = {}.
+        // Objetivo: Limpar os defaults existentes.
+        var (existing, _) = SetupExistingProfileWithDefaults();
+
+        var response = await _sut.UpsertAsync(
+            10,
+            CreateValidRequest("Nick") with { ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>() });
+
+        response.Success.Should().BeTrue();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Data!.ChecklistDefaults.Should().BeEmpty();
+            _profileProtector.UnprotectMetadata(existing.MetadataProtected, 10).ChecklistDefaults.Should().BeEmpty();
+        }
+    }
+
+    [Test]
+    public async Task UpsertAsync_WhenChecklistDefaultsAreFilled_ShouldReplaceAndNormalize()
+    {
+        // Cenário: PUT com defaults diferentes dos existentes, com espaços no texto de "Outro".
+        // Objetivo: Substituir o conjunto inteiro, normalizando texto (trim) e chave canônica.
+        var (existing, saved) = SetupExistingProfileWithDefaults();
+        var catalog = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>().GetSchema("2.0")!;
+        var multiple = catalog.Items.First(i => i.ProfileEligible && i.Type == ChecklistQuestionType.MultipleChoice);
+        var optionUid = multiple.Options[0].OptionUid;
+
+        var response = await _sut.UpsertAsync(
+            10,
+            CreateValidRequest("Nick") with
+            {
+                ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>
+                {
+                    [multiple.QuestionUid] = new()
+                    {
+                        SelectedOptionUids = [optionUid, ChecklistAnswersDocument.OtherOptionSentinel],
+                        OtherText = "  outro  "
+                    }
+                }
+            });
+
+        response.Success.Should().BeTrue();
+        var stored = _profileProtector.UnprotectMetadata(existing.MetadataProtected, 10).ChecklistDefaults;
+        using (Assert.EnterMultipleScope())
+        {
+            stored.Should().ContainSingle();
+            stored.Should().NotContainKey(saved.Key);
+            stored[multiple.QuestionUid].QuestionUid.Should().Be(multiple.QuestionUid);
+            stored[multiple.QuestionUid].SelectedOptionUids.Should().Equal(optionUid, ChecklistAnswersDocument.OtherOptionSentinel);
+            stored[multiple.QuestionUid].OtherText.Should().Be("outro");
+            response.Data!.ChecklistDefaults.Should().ContainKey(multiple.QuestionUid);
+        }
+    }
+
+    [Test]
+    public async Task UpsertAsync_WhenChecklistDefaultsAreInvalid_ShouldReturn422AndNotPersist()
+    {
+        // Cenário: PUT com default de pergunta inexistente no catálogo.
+        // Objetivo: Rejeitar com 422 sem gravar nada.
+        var response = await _sut.UpsertAsync(
+            10,
+            CreateValidRequest("Nick") with
+            {
+                ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>
+                {
+                    ["question_00000000-0000-4000-8000-000000000000"] = new() { CustomText = "x" }
+                }
+            });
+
+        response.Success.Should().BeFalse();
+        response.StatusCode.Should().Be(422);
+        _profileRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKinkProfile>(), It.IsAny<CancellationToken>()), Times.Never);
+        _profileRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKinkProfile>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task GetAsync_WhenProfileHasChecklistDefaults_ShouldReturnThemToOwner()
+    {
+        // Cenário: Dono lê o próprio perfil que possui defaults.
+        // Objetivo: O GET do dono devolve os defaults (e vazio quando o perfil não os tem).
+        var (_, saved) = SetupExistingProfileWithDefaults();
+
+        var response = await _sut.GetAsync(10);
+
+        response.Success.Should().BeTrue();
+        response.Data!.ChecklistDefaults.Should().ContainKey(saved.Key);
+    }
+
+    [Test]
+    public async Task UpsertAsync_WhenSavingDefaults_ShouldNotLogAnswerContent()
+    {
+        // Cenário: Gravação de defaults com texto sensível.
+        // Objetivo: Nenhum log de informação carrega o conteúdo das respostas (LGPD).
+        var text = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>().GetSchema("2.0")!
+            .Items.First(i => i.ProfileEligible && i.Type == ChecklistQuestionType.RestrictedText);
+        const string secret = "alergia-sensivel-xyz";
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(CreateUser(10));
+        _profileRepositoryMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile?)null);
+        _profileRepositoryMock.Setup(r => r.AddAsync(It.IsAny<UserKinkProfile>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile e, CancellationToken _) => e);
+        var logged = new List<string>();
+        _loggerMock
+            .Setup(l => l.LogInfo(It.IsAny<string>(), It.IsAny<object[]>()))
+            .Callback((string message, object[] args) => logged.Add(message + string.Join('|', args)));
+
+        var response = await _sut.UpsertAsync(
+            10,
+            CreateValidRequest("Nick") with
+            {
+                ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault>
+                {
+                    [text.QuestionUid] = new() { CustomText = secret }
+                }
+            });
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            logged.Should().NotBeEmpty();
+            logged.Should().NotContain(l => l.Contains(secret));
+        }
+    }
+
+    private (UserKinkProfile Profile, KeyValuePair<string, ProfileChecklistDefault> Saved) SetupExistingProfileWithDefaults()
+    {
+        var user = CreateUser(10);
+        var text = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>().GetSchema("2.0")!
+            .Items.First(i => i.ProfileEligible && i.Type == ChecklistQuestionType.RestrictedText);
+        var saved = new KeyValuePair<string, ProfileChecklistDefault>(
+            text.QuestionUid,
+            new ProfileChecklistDefault { QuestionUid = text.QuestionUid, CustomText = "texto padrao" });
+        var metadata = new UserKinkProfileMetadata
+        {
+            Roles = ["top"],
+            ChecklistDefaults = new Dictionary<string, ProfileChecklistDefault> { [saved.Key] = saved.Value }
+        };
+        var existing = new UserKinkProfile
+        {
+            Id = 55,
+            UserKinkId = 10,
+            MetadataProtected = _profileProtector.ProtectMetadata(metadata, 10, out _),
+            DisplayNameProtected = _profileProtector.ProtectText("Old", new PayloadContext(PayloadContext.DisplayNameKind, user.PayloadId, 10), out _),
+            IsActive = true,
+            UserKink = user
+        };
+
+        _userRepositoryMock.Setup(r => r.GetByIdAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _profileRepositoryMock.Setup(r => r.GetByUserKinkIdAsync(10, It.IsAny<CancellationToken>())).ReturnsAsync(existing);
+        _profileRepositoryMock
+            .Setup(r => r.UpdateAsync(It.IsAny<UserKinkProfile>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkProfile entity, CancellationToken _) => entity);
+        return (existing, saved);
     }
 
     private static UserKink CreateUser(long id) =>

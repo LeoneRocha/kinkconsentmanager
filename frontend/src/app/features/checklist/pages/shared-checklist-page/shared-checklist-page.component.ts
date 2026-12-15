@@ -26,7 +26,7 @@ import {
   ResolvedProfileExportSection,
   SharedChecklistPublicDto,
 } from '../../../../core/models';
-import { SCHEMA_REPOSITORY_TOKEN } from '../../../../core/repositories';
+import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES } from '../../../../core/routes';
 import {
   BackgroundTaskWorkerService,
@@ -34,6 +34,8 @@ import {
   SharedChecklistApiService,
   TelemetryService,
   UiFeedbackHostService,
+  ChecklistAnswersPayloadService,
+  ChecklistCatalogService,
 } from '../../../../core/services';
 import {
   ExportPreviewLayout,
@@ -50,13 +52,13 @@ import {
   XlsxExportService,
 } from '../../../export/services';
 
+/** Estados da página pública: carregando, pronta, link inexistente ou erro. */
 type SharedPageStatus = 'loading' | 'ready' | 'not_found' | 'error';
 
+/** Valida o formato GUID do token de compartilhamento antes de consultar a API. */
 const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/**
- * Public read-only page for shared checklists with modern/classic preview and export actions.
- */
+/** Página pública somente leitura de checklists compartilhados, com pré-visualização moderna ou clássica e ações de exportação. */
 @Component({
   selector: 'app-shared-checklist-page',
   imports: [
@@ -75,7 +77,9 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly meta = inject(Meta);
   private readonly sharedApi = inject(SharedChecklistApiService);
-  private readonly schemaRepository = inject(SCHEMA_REPOSITORY_TOKEN);
+  private readonly checklistCatalog = inject(ChecklistCatalogService);
+  private readonly answersPayload = inject(ChecklistAnswersPayloadService);
+  private readonly catalogRequest = inject(CHECKLIST_CATALOG_DEFAULT_REQUEST);
   private readonly i18n = inject(I18nService);
   private readonly feedbackHost = inject(UiFeedbackHostService);
   private readonly telemetry = inject(TelemetryService);
@@ -87,23 +91,37 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
   private readonly csvExport = inject(CsvExportService);
   private readonly xlsxExport = inject(XlsxExportService);
 
+  /** Contêiner capturado na exportação em PNG. */
   private readonly pngCaptureContainer = viewChild<ElementRef<HTMLElement>>('pngCaptureContainer');
+  /** Data de geração exibida na pré-visualização (conclusão do checklist, quando informada). */
   private readonly generatedAtDate = signal<Date>(new Date());
 
+  /** Estado atual de carregamento da página. */
   protected readonly status = signal<SharedPageStatus>('loading');
+  /** Schema do checklist carregado. */
   protected readonly schema = signal<ChecklistSchema | null>(null);
+  /** Respostas do checklist compartilhado. */
   protected readonly answers = signal<Readonly<Record<string, ItemResponseValue>>>({});
+  /** Metadados públicos do compartilhamento (proprietário, perfil e expiração). */
   protected readonly sharedMeta = signal<SharedChecklistPublicDto | null>(null);
+  /** Formato de exportação em andamento, ou `null` quando ocioso. */
   protected readonly busyFormat = signal<ExportFormat | null>(null);
+  /** Layout de pré-visualização e exportação selecionado. */
   protected readonly selectedLayout = signal<ExportPreviewLayout>('modern');
+  /** Indica se a etapa de escolha de estilo está expandida. */
   protected readonly styleStepExpanded = signal(false);
+  /** Indica se a etapa de exportação está expandida. */
   protected readonly exportStepExpanded = signal(false);
 
+  /** Indica se o schema já foi carregado. */
   protected readonly hasSchema = computed<boolean>(() => this.schema() !== null);
+  /** Indica se a página está pronta para exportar. */
   protected readonly exportReady = computed<boolean>(() => this.status() === 'ready');
 
+  /** Nome do proprietário do checklist, sem espaços nas extremidades. */
   protected readonly owner = computed<string>(() => (this.sharedMeta()?.owner ?? '').trim());
 
+  /** Seção de perfil resolvida para exibição, quando o compartilhamento inclui perfil. */
   protected readonly sharedProfileSection = computed<ResolvedProfileExportSection | null>(() => {
     const profile = this.sharedMeta()?.profile;
     if (!profile) {
@@ -113,14 +131,17 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     return buildProfileExportSection(profile, this.i18n);
   });
 
+  /** Rótulo do botão que expande ou oculta a etapa de estilo. */
   protected readonly styleStepToggleLabel = computed<string>(() =>
     this.styleStepExpanded() ? this.t('headerHide') : this.t('headerShow'),
   );
 
+  /** Rótulo do botão que expande ou oculta a etapa de exportação. */
   protected readonly exportStepToggleLabel = computed<string>(() =>
     this.exportStepExpanded() ? this.t('headerHide') : this.t('headerShow'),
   );
 
+  /** Data de geração formatada no idioma atual. */
   protected readonly generatedAtValue = computed<string>(() => {
     const date = this.generatedAtDate();
     const lang = this.i18n.currentLang();
@@ -134,6 +155,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     }
   });
 
+  /** Data de expiração formatada com a contagem regressiva em dias e horas, ou `null` se inválida ou ausente. */
   protected readonly expiresAtDisplay = computed<string | null>(() => {
     const raw = this.sharedMeta()?.expiresAtUtc;
     if (!raw) {
@@ -165,6 +187,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     return `${formattedDate} ${countdown}`;
   });
 
+  /** Textos resolvidos da pré-visualização, incluindo a seção de perfil. */
   protected readonly previewTexts = computed<ResolvedPreviewTexts | null>(() => {
     const activeSchema = this.schema();
     if (!activeSchema) {
@@ -177,12 +200,18 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     return profileSection ? { ...baseTexts, profileSection } : baseTexts;
   });
 
+  /** Token de compartilhamento da rota atual. */
   private currentToken = '';
+  /** Conteúdo anterior da meta tag `robots`, restaurado ao sair da página. */
   private previousRobotsContent: string | null = null;
+  /** Indica se a meta tag `robots` já existia antes da página. */
   private hadRobotsTag = false;
+  /** Conteúdo anterior da meta tag `referrer`, restaurado ao sair da página. */
   private previousReferrerContent: string | null = null;
+  /** Indica se a meta tag `referrer` já existia antes da página. */
   private hadReferrerTag = false;
 
+  /** Aplica as metas de privacidade, lê o layout inicial da URL e carrega o checklist pelo token da rota. */
   ngOnInit(): void {
     this.applyPrivacyMetaTags();
 
@@ -207,34 +236,42 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     this.loadSharedChecklist(this.currentToken);
   }
 
+  /** Restaura as metas de privacidade alteradas pela página. */
   ngOnDestroy(): void {
     this.restorePrivacyMetaTags();
   }
 
+  /** Traduz uma chave de UI. */
   protected t(key: string): string {
     return this.i18n.translateUi(key);
   }
 
+  /** Recarrega o checklist compartilhado. */
   protected onRetry(): void {
     this.loadSharedChecklist(this.currentToken);
   }
 
+  /** Navega para o painel para o visitante criar o próprio checklist. */
   protected onCreateOwnChecklist(): void {
     void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
   }
 
+  /** Atualiza o layout de pré-visualização. */
   protected onPreviewLayoutChange(layout: ExportPreviewLayout): void {
     this.selectedLayout.set(layout);
   }
 
+  /** Alterna a etapa de estilo. */
   protected toggleStyleStep(): void {
     this.styleStepExpanded.update((open) => !open);
   }
 
+  /** Alterna a etapa de exportação. */
   protected toggleExportStep(): void {
     this.exportStepExpanded.update((open) => !open);
   }
 
+  /** Exporta a pré-visualização como PNG em tarefa de segundo plano. */
   protected async onExportPng(): Promise<void> {
     const captureElement = this.pngCaptureContainer()?.nativeElement;
     if (!captureElement || !this.hasSchema() || this.busyFormat() !== null) {
@@ -258,6 +295,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Exporta o checklist em PDF no layout selecionado. */
   protected async onExportPdf(): Promise<void> {
     const activeSchema = this.schema();
     const texts = this.previewTexts();
@@ -281,6 +319,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Imprime a página usando o nome de exportação como título temporário. */
   protected onPrint(): void {
     if (!this.hasSchema() || this.busyFormat() !== null) {
       return;
@@ -303,6 +342,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Exporta o checklist em CSV em segundo plano. */
   protected async onExportCsv(): Promise<void> {
     const activeSchema = this.schema();
     const texts = this.previewTexts();
@@ -326,6 +366,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Exporta o checklist em XLSX no layout selecionado. */
   protected async onExportXlsx(): Promise<void> {
     const activeSchema = this.schema();
     const texts = this.previewTexts();
@@ -351,6 +392,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Valida o token e carrega o schema e o checklist compartilhado; 404 resulta em "não encontrado". */
   private loadSharedChecklist(token: string): void {
     if (!GUID_REGEX.test(token)) {
       this.status.set('not_found');
@@ -360,7 +402,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     this.status.set('loading');
 
     forkJoin({
-      schema: this.schemaRepository.getChecklistSchema(),
+      schema: this.checklistCatalog.load(this.catalogRequest),
       shared: this.sharedApi.getSharedChecklist(token).pipe(
         catchError((error: unknown) => {
           if (error instanceof HttpErrorResponse && error.status === 404) {
@@ -379,7 +421,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
             return;
           }
 
-          const parsed = this.parseAnswersJson(shared.answersJson);
+          const parsed = this.answersPayload.parse(shared.answersJson);
           this.answers.set(parsed);
           this.sharedMeta.set(shared);
           if (shared.completedAtUtc) {
@@ -396,6 +438,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
       });
   }
 
+  /** Impede indexação e envio de referrer enquanto a página está aberta. */
   private applyPrivacyMetaTags(): void {
     const robotsTag = this.meta.getTag('name="robots"');
     this.hadRobotsTag = robotsTag !== null;
@@ -408,6 +451,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     this.meta.updateTag({ name: 'referrer', content: 'no-referrer' });
   }
 
+  /** Restaura (ou remove) as metas `robots` e `referrer` ao estado anterior. */
   private restorePrivacyMetaTags(): void {
     if (this.hadRobotsTag && this.previousRobotsContent !== null) {
       this.meta.updateTag({ name: 'robots', content: this.previousRobotsContent });
@@ -422,18 +466,7 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  private parseAnswersJson(rawJson: string): Readonly<Record<string, ItemResponseValue>> {
-    try {
-      const parsed = JSON.parse(rawJson) as unknown;
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        return {};
-      }
-      return parsed as Record<string, ItemResponseValue>;
-    } catch {
-      return {};
-    }
-  }
-
+  /** Monta os rótulos usados nas exportações tabulares (CSV e XLSX). */
   private buildTabularExportLabels(selectedLayout: ExportPreviewLayout) {
     return {
       itemHeader: this.t('itemHeader'),
@@ -444,12 +477,14 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
     };
   }
 
+  /** Gera o nome-base do arquivo de exportação com layout e data. */
   private buildExportFilename(): string {
     const mode = this.selectedLayout();
     const dateStamp = new Date().toISOString().slice(0, 10);
     return `kink-consent-shared-${mode}-${dateStamp}`;
   }
 
+  /** Registra a telemetria da exportação e exibe o feedback de sucesso ou erro. */
   private notifyExportResult(result: ExportResult): void {
     this.telemetry.trackEvent('export_completed', {
       format: result.format,

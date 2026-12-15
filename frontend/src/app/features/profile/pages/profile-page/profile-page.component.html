@@ -393,6 +393,12 @@
           }
         </fieldset>
 
+        <app-checklist-defaults-panel
+          class="profile-page__section"
+          [defaults]="baselineChecklistDefaults()"
+          (defaultsChange)="onChecklistDefaultsChange($event)"
+        />
+
         @if (profileMeta(); as meta) {
           <p class="profile-page__meta">
             <span [attr.title]="'accountKindLabel' | schemaTranslate: 'profile'"

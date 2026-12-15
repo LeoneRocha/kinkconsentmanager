@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from './auth.service';
+import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistAutosaveService } from './checklist-autosave.service';
 import { ChecklistCloudApiService } from './checklist-cloud-api.service';
 import { ChecklistStateService } from './checklist-state.service';
@@ -18,6 +19,7 @@ export class ChecklistSessionService {
   private readonly cloudApi = inject(ChecklistCloudApiService);
   private readonly auth = inject(AuthService);
   private readonly telemetry = inject(TelemetryService);
+  private readonly answersPayload = inject(ChecklistAnswersPayloadService);
   private readonly profileState = inject(UserProfileStateService);
 
   /**
@@ -51,7 +53,8 @@ export class ChecklistSessionService {
     }
 
     try {
-      await firstValueFrom(this.cloudApi.startNewChecklist());
+      const created = await firstValueFrom(this.cloudApi.startNewChecklist());
+      this.applyPrefillFromCreated(created.answersJson);
       await this.autosave.clearLocalOnly();
       this.telemetry.trackEvent('checklist_started_new', {
         mode: 'online',
@@ -65,6 +68,17 @@ export class ChecklistSessionService {
         previousAnsweredCount: answeredCount,
       });
       return false;
+    }
+  }
+
+  /**
+   * Aplica o pré-preenchimento do perfil (origem `prefilled`) em estado vazio; falhas não bloqueiam.
+   */
+  private applyPrefillFromCreated(answersJson: string): void {
+    try {
+      this.checklistState.applyPrefill(this.answersPayload.parse(answersJson));
+    } catch {
+      // Sem pré-preenchimento: o usuário segue com o checklist vazio.
     }
   }
 }

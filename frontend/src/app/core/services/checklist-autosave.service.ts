@@ -31,9 +31,12 @@ export {
 export { CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY } from './checklist-cloud-autosave.service';
 export type { ChecklistEncryptedAutosavePayload };
 
+/** Intervalo padrão, em milissegundos, do salvamento periódico. */
 export const DEFAULT_AUTOSAVE_INTERVAL_MS = 60_000;
+/** Espera padrão, em milissegundos, do debounce do salvamento on-line após uma alteração. */
 export const DEFAULT_ONLINE_DEBOUNCE_MS = 2_500;
 
+/** Token do intervalo do salvamento periódico; pode ser sobrescrito em testes. */
 export const CHECKLIST_AUTOSAVE_INTERVAL_MS = new InjectionToken<number>(
   'CHECKLIST_AUTOSAVE_INTERVAL_MS',
   {
@@ -42,6 +45,7 @@ export const CHECKLIST_AUTOSAVE_INTERVAL_MS = new InjectionToken<number>(
   },
 );
 
+/** Token do debounce do salvamento on-line; pode ser sobrescrito em testes. */
 export const CHECKLIST_ONLINE_DEBOUNCE_MS = new InjectionToken<number>(
   'CHECKLIST_ONLINE_DEBOUNCE_MS',
   {
@@ -68,40 +72,67 @@ export class ChecklistAutosaveService {
   private readonly intervalMs = inject(CHECKLIST_AUTOSAVE_INTERVAL_MS);
   private readonly onlineDebounceMs = inject(CHECKLIST_ONLINE_DEBOUNCE_MS);
 
+  /** Data ISO do último salvamento ou restauração bem-sucedidos. */
   private readonly lastAutosavedAtSignal = signal<string | null>(null);
+  /** Indica salvamento em andamento, evitando execuções concorrentes. */
   private readonly isSavingSignal = signal<boolean>(false);
+  /** Indica que os timers de autosave estão ativos. */
   private readonly isRunningSignal = signal<boolean>(false);
+  /** Impressão digital do estado na última gravação, usada para detectar alterações pendentes. */
   private readonly lastSavedFingerprintSignal = signal<string>(this.computeStateFingerprint());
 
+  /** Identificador do timer periódico. */
   private intervalHandle: ReturnType<typeof setInterval> | null = null;
+  /** Identificador do timer de debounce do modo on-line. */
   private debounceHandle: ReturnType<typeof setTimeout> | null = null;
+  /** Listener de `pagehide` que grava alterações pendentes ao sair da página. */
   private pageHideListener: (() => void) | null = null;
 
+  /** Destino do salvamento: `online` com sessão autenticada, `local` caso contrário. */
   readonly persistenceMode = computed<AutosavePersistenceMode>(() =>
     this.auth.isAuthenticated() ? 'online' : 'local',
   );
+  /** Indica se o modo ativo é on-line. */
   readonly isOnlineMode = computed<boolean>(() => this.persistenceMode() === 'online');
+  /** Indica se o autosave está habilitado no modo ativo. */
   readonly isEnabled = computed<boolean>(() =>
     this.isOnlineMode() ? this.cloudAutosave.isEnabled() : this.localAutosave.isEnabled(),
   );
+  /** Data ISO do último autosave (somente leitura). */
   readonly lastAutosavedAt = this.lastAutosavedAtSignal.asReadonly();
+  /** Indica salvamento em andamento (somente leitura). */
   readonly isSaving = this.isSavingSignal.asReadonly();
+  /** Indica se o rascunho local é gravado cifrado. */
   readonly isEncrypted = this.localAutosave.isEncrypted;
+  /** Indica timers ativos (somente leitura). */
   readonly isRunning = this.isRunningSignal.asReadonly();
+  /** Versão remota do checklist, delegada ao serviço de nuvem. */
   readonly remoteVersion = this.cloudAutosave.remoteVersion;
+  /** Indica erro de sincronização, delegado ao serviço de nuvem. */
   readonly syncError = this.cloudAutosave.syncError;
+  /** Indica restauração remota em andamento. */
   readonly isRestoringRemote = this.cloudAutosave.isRestoring;
+  /** Indica checklist concluído no servidor. */
   readonly isServerCompleted = this.cloudAutosave.isServerCompleted;
+  /** Indica compartilhamento ativo. */
   readonly isShareEnabled = this.cloudAutosave.isShareEnabled;
+  /** Token do link de compartilhamento ativo. */
   readonly shareToken = this.cloudAutosave.shareToken;
+  /** Data UTC do compartilhamento. */
   readonly sharedAtUtc = this.cloudAutosave.sharedAtUtc;
+  /** Rótulo do link de compartilhamento. */
   readonly shareLabel = this.cloudAutosave.shareLabel;
+  /** Expiração do link de compartilhamento. */
   readonly shareExpiresAtUtc = this.cloudAutosave.shareExpiresAtUtc;
+  /** Indica se rótulo e expiração do link podem ser editados. */
   readonly canEditShareMetadata = this.cloudAutosave.canEditShareMetadata;
+  /** Indica se o link inclui o perfil. */
   readonly shareIncludeProfile = this.cloudAutosave.shareIncludeProfile;
+  /** Indica alterações ainda não gravadas, comparando as impressões digitais do estado atual e do último salvo. */
   readonly hasUnsavedChanges = computed<boolean>(
     () => this.computeStateFingerprint() !== this.lastSavedFingerprintSignal(),
   );
+  /** Indica se o link pode ser gerado: modo on-line, checklist concluído no servidor, sem pendências e sem salvamento em curso. */
   readonly canShareOnline = computed<boolean>(
     () =>
       this.isOnlineMode() &&
@@ -110,6 +141,7 @@ export class ChecklistAutosaveService {
       !this.isSaving(),
   );
 
+  /** Agenda o salvamento on-line com debounce sempre que o estado muda e o autosave está ativo. */
   constructor() {
     effect(() => {
       const running = this.isRunningSignal();
@@ -382,6 +414,7 @@ export class ChecklistAutosaveService {
     return this.cloudAutosave.revokeShareToken();
   }
 
+  /** Inicia o timer periódico e o listener de `pagehide`, sem duplicá-los. */
   private startTimers(): void {
     if (this.intervalHandle === null) {
       this.intervalHandle = setInterval(() => {
@@ -398,6 +431,7 @@ export class ChecklistAutosaveService {
     }
   }
 
+  /** Cancela o debounce pendente, se houver. */
   private clearDebounceTimer(): void {
     if (this.debounceHandle !== null) {
       clearTimeout(this.debounceHandle);
@@ -405,11 +439,13 @@ export class ChecklistAutosaveService {
     }
   }
 
+  /** Serializa respostas, navegação e idioma para detectar alterações pendentes. */
   private computeStateFingerprint(): string {
     return JSON.stringify({
       answers: this.checklistState.answers(),
       viewMode: this.checklistState.viewMode(),
       activeCategoryIndex: this.checklistState.activeCategoryIndex(),
+      activeGroupUid: this.checklistState.state().activeGroupUid ?? null,
       language: this.i18n.currentLang(),
     });
   }

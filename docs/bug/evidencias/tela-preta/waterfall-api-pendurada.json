@@ -1,0 +1,332 @@
+{
+ "info": {
+  "fp": [
+   [
+    "first-paint",
+    776
+   ]
+  ],
+  "bodyText": "",
+  "appRootChildren": 0,
+  "bg": "rgb(11, 15, 22)",
+  "url": "https://kinkconsentmanager.com/"
+ },
+ "reqs": [
+  {
+   "t": 244,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/",
+   "size": 17603,
+   "type": "document"
+  },
+  {
+   "t": 398,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/cdn-cgi/speculation",
+   "size": 151,
+   "type": "other"
+  },
+  {
+   "t": 556,
+   "status": 200,
+   "url": "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092",
+   "size": 31853,
+   "type": "script"
+  },
+  {
+   "t": 771,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/styles-76DKMSGF.css",
+   "size": 133787,
+   "type": "stylesheet"
+  },
+  {
+   "t": 899,
+   "status": 302,
+   "url": "https://kinkconsentmanager.com/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a69953f68b7a8cf0",
+   "size": 0,
+   "type": "script"
+  },
+  {
+   "t": 1453,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/cdn-cgi/challenge-platform/h/b/scripts/precursor/9bc446e81c12/main.js?ray=a69953f68b7a8cf0",
+   "size": 70508,
+   "type": "script"
+  },
+  {
+   "t": 1812,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/cdn-cgi/challenge-platform/h/b/precursor/9bc446e81c12/0.569232498084654:1797204918:Cc7jQFmCIgdq4ZWhUw2K8_ye0Y",
+   "size": 18,
+   "type": "xhr"
+  },
+  {
+   "t": 2275,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/main-B3H64R5Q.js",
+   "size": 1026730,
+   "type": "script"
+  },
+  {
+   "t": 2275,
+   "status": 200,
+   "url": "https://fonts.gstatic.com/s/nunito/v32/XRXV3I6Li01BKofINeaB.woff2",
+   "size": 39128,
+   "type": "font"
+  },
+  {
+   "t": 2520,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/download/en-US.json",
+   "size": 1140,
+   "type": "fetch"
+  },
+  {
+   "t": 2520,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/dashboard/en-US.json",
+   "size": 2038,
+   "type": "fetch"
+  },
+  {
+   "t": 2520,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/checklist/shared/en-US.json",
+   "size": 897,
+   "type": "fetch"
+  },
+  {
+   "t": 2520,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/info/about/en-US.json",
+   "size": 1303,
+   "type": "fetch"
+  },
+  {
+   "t": 2522,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/info/help/en-US.json",
+   "size": 1921,
+   "type": "fetch"
+  },
+  {
+   "t": 2522,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/support/en-US.json",
+   "size": 1340,
+   "type": "fetch"
+  },
+  {
+   "t": 2523,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/download/pt-BR.json",
+   "size": 1201,
+   "type": "fetch"
+  },
+  {
+   "t": 2523,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/questions/groups/en-US.json",
+   "size": 1623,
+   "type": "fetch"
+  },
+  {
+   "t": 2524,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/dashboard/pt-BR.json",
+   "size": 2229,
+   "type": "fetch"
+  },
+  {
+   "t": 2524,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/checklist/shared/pt-BR.json",
+   "size": 1004,
+   "type": "fetch"
+  },
+  {
+   "t": 2526,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/info/help/pt-BR.json",
+   "size": 2130,
+   "type": "fetch"
+  },
+  {
+   "t": 2543,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/info/about/pt-BR.json",
+   "size": 1401,
+   "type": "fetch"
+  },
+  {
+   "t": 2748,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/auth/en-US.json",
+   "size": 8358,
+   "type": "fetch"
+  },
+  {
+   "t": 2748,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/checklist/fill/en-US.json",
+   "size": 3816,
+   "type": "fetch"
+  },
+  {
+   "t": 2748,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/checklist/start/en-US.json",
+   "size": 3356,
+   "type": "fetch"
+  },
+  {
+   "t": 2748,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/checklist/start/pt-BR.json",
+   "size": 3590,
+   "type": "fetch"
+  },
+  {
+   "t": 2748,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/auth/pt-BR.json",
+   "size": 8441,
+   "type": "fetch"
+  },
+  {
+   "t": 2750,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/export/pt-BR.json",
+   "size": 7128,
+   "type": "fetch"
+  },
+  {
+   "t": 2750,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/support/pt-BR.json",
+   "size": 1453,
+   "type": "fetch"
+  },
+  {
+   "t": 2750,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/questions/groups/pt-BR.json",
+   "size": 1722,
+   "type": "fetch"
+  },
+  {
+   "t": 2750,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/checklist/fill/pt-BR.json",
+   "size": 4192,
+   "type": "fetch"
+  },
+  {
+   "t": 2750,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/export/en-US.json",
+   "size": 6594,
+   "type": "fetch"
+  },
+  {
+   "t": 2751,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/common/en-US.json",
+   "size": 7117,
+   "type": "fetch"
+  },
+  {
+   "t": 2751,
+   "status": 204,
+   "url": "https://kinkconsentmanager.com/cdn-cgi/rum?",
+   "size": 0,
+   "type": "xhr"
+  },
+  {
+   "t": 2752,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/landing/en-US.json",
+   "size": 8294,
+   "type": "fetch"
+  },
+  {
+   "t": 2752,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/info/privacy/en-US.json",
+   "size": 9320,
+   "type": "fetch"
+  },
+  {
+   "t": 2758,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/info/terms/en-US.json",
+   "size": 6872,
+   "type": "fetch"
+  },
+  {
+   "t": 2764,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/profile/en-US.json",
+   "size": 11038,
+   "type": "fetch"
+  },
+  {
+   "t": 2781,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/questions/en-US.json",
+   "size": 11589,
+   "type": "fetch"
+  },
+  {
+   "t": 2781,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/landing/pt-BR.json",
+   "size": 8741,
+   "type": "fetch"
+  },
+  {
+   "t": 2792,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/profile/pt-BR.json",
+   "size": 11451,
+   "type": "fetch"
+  },
+  {
+   "t": 2799,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/info/terms/pt-BR.json",
+   "size": 7650,
+   "type": "fetch"
+  },
+  {
+   "t": 2806,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/pages/info/privacy/pt-BR.json",
+   "size": 9853,
+   "type": "fetch"
+  },
+  {
+   "t": 2812,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/common/pt-BR.json",
+   "size": 7452,
+   "type": "fetch"
+  },
+  {
+   "t": 2834,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/favicon.svg",
+   "size": 2146,
+   "type": "other"
+  },
+  {
+   "t": 2837,
+   "status": 200,
+   "url": "https://kinkconsentmanager.com/assets/i18n/questions/pt-BR.json",
+   "size": 12578,
+   "type": "fetch"
+  }
+ ],
+ "logs": []
+}

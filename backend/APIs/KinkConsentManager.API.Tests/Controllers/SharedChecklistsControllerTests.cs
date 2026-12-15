@@ -2,6 +2,7 @@ using System.Reflection;
 using KinkConsentManager.API.Controllers.V1;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Models.Checklists;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Service.Cqrs.Checklists.Queries;
 using Microsoft.AspNetCore.Http;
@@ -24,7 +25,13 @@ public sealed class SharedChecklistsControllerTests
     public void SetUp()
     {
         _dispatcherMock = new Mock<IApplicationDispatcher>(MockBehavior.Strict);
-        _controller = new SharedChecklistsController(_dispatcherMock.Object);
+        _controller = new SharedChecklistsController(_dispatcherMock.Object)
+        {
+            ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext()
+            }
+        };
     }
 
     [Test]
@@ -55,6 +62,33 @@ public sealed class SharedChecklistsControllerTests
         var payload = objectResult.Value.Should().BeOfType<ServiceResponse<SharedChecklistPublicDto>>().Subject;
         payload.Success.Should().BeTrue();
         payload.Data.Should().Be(dto);
+        _dispatcherMock.VerifyAll();
+    }
+
+    [TestCase("2", ChecklistAnswersFormat.Current)]
+    [TestCase("3", ChecklistAnswersFormat.Current)]
+    [TestCase("1", ChecklistAnswersFormat.Legacy)]
+    [TestCase("abc", ChecklistAnswersFormat.Legacy)]
+    [TestCase("", ChecklistAnswersFormat.Legacy)]
+    [TestCase(null, ChecklistAnswersFormat.Legacy)]
+    public async Task GetByToken_ShouldForwardAnswersFormatHeaderToQuery(string? headerValue, ChecklistAnswersFormat expected)
+    {
+        // Cenário: Requisição pública com o cabeçalho X-KCM-Answers-Format em valores válidos, inválidos ou ausente.
+        // Objetivo: Repassar Current para 2 e para 3 (o link público nunca devolve números); qualquer outro caso é tratado como ausente (Legacy).
+        var token = Guid.NewGuid();
+        if (headerValue is not null)
+        {
+            _controller.ControllerContext.HttpContext.Request.Headers["X-KCM-Answers-Format"] = headerValue;
+        }
+
+        _dispatcherMock
+            .Setup(d => d.QueryAsync(
+                It.Is<GetSharedChecklistByTokenQuery>(q => q.ShareToken == token && q.AnswersFormat == expected),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<SharedChecklistPublicDto>.Fail(ChecklistMessageKeys.ChecklistSharedNotFound, 404));
+
+        await _controller.GetByToken(token, CancellationToken.None);
+
         _dispatcherMock.VerifyAll();
     }
 

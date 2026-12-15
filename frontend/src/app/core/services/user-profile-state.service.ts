@@ -6,35 +6,61 @@ import { BaseStateService } from './base-state.service';
 import { AuthService } from './auth.service';
 import { ProfileApiService } from './profile-api.service';
 
+/** Chave de `localStorage` do cache cifrado do perfil. */
 export const USER_PROFILE_ENCRYPTED_CACHE_KEY = 'kcm_user_profile_cache_enc_v1';
 
+/** Estados do carregamento do perfil. */
 export type UserProfileLoadState = 'idle' | 'loading' | 'loaded' | 'error';
 
+/** Conteúdo do cache cifrado: perfil sem respostas padrão, dono do cache e data da gravação. */
 export interface UserProfileEncryptedCachePayload {
   readonly userId: number;
+  /** Perfil em cache, ou `null`. */
   readonly profile: UserProfileDto;
   readonly cachedAt: string;
 }
 
+/** Opções de `ensureLoadedAsync`: forçar nova consulta à API e repetir a tentativa após erro. */
 export interface EnsureProfileLoadedOptions {
   readonly forceRefresh?: boolean;
   readonly retryOnError?: boolean;
 }
 
+/** Estado reativo do cache do perfil. */
 interface UserProfileCacheState {
   readonly profile: UserProfileDto | null;
+  /** Nick do perfil, ou `null` quando vazio. */
   readonly displayName: string | null;
+  /** Estado atual do carregamento. */
   readonly loadState: UserProfileLoadState;
   readonly loadedUserId: number | null;
+  /** Indica se o perfil veio da API e, portanto, traz as respostas padrão do checklist. */
+  readonly checklistDefaultsHydrated: boolean;
 }
 
+/** Estado inicial, sem perfil carregado. */
 const INITIAL_STATE: UserProfileCacheState = {
   profile: null,
   displayName: null,
   loadState: 'idle',
   loadedUserId: null,
+  checklistDefaultsHydrated: false,
 };
 
+/** Versão mutável de `UserProfileDto`, usada para remover campos antes de gravar. */
+type MutableProfile = { -readonly [K in keyof UserProfileDto]: UserProfileDto[K] };
+
+/** Remove as respostas padrão do checklist (dado sensível) antes de qualquer persistência. */
+function withoutChecklistDefaults(profile: UserProfileDto): UserProfileDto {
+  if (profile.checklistDefaults === undefined) {
+    return profile;
+  }
+  const clone: MutableProfile = { ...profile };
+  delete clone.checklistDefaults;
+  return clone;
+}
+
+/** Valida a forma mínima de um perfil lido do cache cifrado. */
 function isValidUserProfileDto(value: unknown): value is UserProfileDto {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return false;
@@ -69,8 +95,12 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
   readonly profile = this.select('profile');
   readonly displayName = this.select('displayName');
   readonly loadState = this.select('loadState');
+  readonly checklistDefaultsHydrated = this.select('checklistDefaultsHydrated');
+  /** Indica perfil carregado. */
   readonly isLoaded = computed(() => this.loadState() === 'loaded');
+  /** Indica carregamento em andamento. */
   readonly isLoading = computed(() => this.loadState() === 'loading');
+  /** Indica falha no último carregamento. */
   readonly hasError = computed(() => this.loadState() === 'error');
 
   /**
@@ -84,8 +114,10 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
     return this.auth.user()?.login?.trim() ?? '';
   });
 
+  /** Carregamento em curso, reaproveitado por chamadas concorrentes. */
   private loadPromise: Promise<UserProfileDto | null> | null = null;
 
+  /** Reage à sessão: limpa o cache ao sair ou ao trocar de usuário e carrega o perfil quando autenticado. */
   constructor() {
     super(INITIAL_STATE);
 
@@ -126,6 +158,7 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
       displayName: nick.length > 0 ? nick : null,
       loadState: 'loaded',
       loadedUserId: currentUserId,
+      checklistDefaultsHydrated: true,
     });
     if (currentUserId !== null) {
       await this.writeEncryptedCache(currentUserId, profile);
@@ -198,6 +231,7 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
     return this.loadPromise;
   }
 
+  /** Tenta o cache cifrado do usuário e, se estiver ausente ou inválido, descarta-o e consulta a API. */
   private async loadFromEncryptedCacheOrApi(currentUserId: number): Promise<UserProfileDto | null> {
     const cached = await this.readEncryptedCache(currentUserId);
     if (!this.isSameAuthenticatedUser(currentUserId)) {
@@ -210,6 +244,7 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
         displayName: nick.length > 0 ? nick : null,
         loadState: 'loaded',
         loadedUserId: currentUserId,
+        checklistDefaultsHydrated: false,
       });
       return cached;
     }
@@ -218,6 +253,7 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
     return this.fetchAndCacheFromApi(currentUserId);
   }
 
+  /** Consulta o perfil na API e atualiza o estado e o cache cifrado; ignora o resultado se o usuário mudou no caminho. */
   private async fetchAndCacheFromApi(currentUserId: number | null): Promise<UserProfileDto | null> {
     try {
       const fetched = await firstValueFrom(this.profileApi.getProfile());
@@ -232,6 +268,7 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
           displayName: nick.length > 0 ? nick : null,
           loadState: 'loaded',
           loadedUserId: currentUserId,
+          checklistDefaultsHydrated: true,
         });
         if (currentUserId !== null) {
           await this.writeEncryptedCache(currentUserId, fetched);
@@ -244,6 +281,7 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
         displayName: null,
         loadState: 'loaded',
         loadedUserId: currentUserId,
+        checklistDefaultsHydrated: true,
       });
       this.removeStoredCache();
       return null;
@@ -255,11 +293,13 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
     }
   }
 
+  /** ID do usuário autenticado, ou `null` quando indisponível. */
   private resolveCurrentUserId(): number | null {
     const id = this.auth.user()?.id;
     return typeof id === 'number' && Number.isFinite(id) ? id : null;
   }
 
+  /** Confirma que a sessão segue autenticada e é do usuário esperado. */
   private isSameAuthenticatedUser(expectedUserId: number | null): boolean {
     if (!this.auth.isAuthenticated()) {
       return false;
@@ -270,10 +310,12 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
     return this.resolveCurrentUserId() === expectedUserId;
   }
 
+  /** Indica se há cache cifrado do perfil no `localStorage`. */
   private hasStoredCache(): boolean {
     return this.storageRepository.keys('local').includes(USER_PROFILE_ENCRYPTED_CACHE_KEY);
   }
 
+  /** Lê o cache cifrado e o devolve só se for do usuário esperado e válido, sempre sem respostas padrão. */
   private async readEncryptedCache(expectedUserId: number): Promise<UserProfileDto | null> {
     const payload = await this.storageRepository.getEncrypted<UserProfileEncryptedCachePayload>(
       USER_PROFILE_ENCRYPTED_CACHE_KEY,
@@ -287,13 +329,14 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
     ) {
       return null;
     }
-    return payload.profile;
+    return withoutChecklistDefaults(payload.profile);
   }
 
+  /** Grava o perfil no cache cifrado, sem as respostas padrão do checklist. */
   private async writeEncryptedCache(userId: number, profile: UserProfileDto): Promise<void> {
     const payload: UserProfileEncryptedCachePayload = {
       userId,
-      profile,
+      profile: withoutChecklistDefaults(profile),
       cachedAt: new Date().toISOString(),
     };
     await this.storageRepository.setEncrypted(
@@ -304,6 +347,7 @@ export class UserProfileStateService extends BaseStateService<UserProfileCacheSt
     );
   }
 
+  /** Remove o cache cifrado do perfil. */
   private removeStoredCache(): void {
     this.storageRepository.remove(USER_PROFILE_ENCRYPTED_CACHE_KEY, 'local');
   }

@@ -6,28 +6,46 @@ import {
   ResolvedPreviewTexts,
 } from '../../../core/models';
 import { FullGridPreviewComponent } from './full-grid-preview.component';
+import { buildGroup } from '../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
-    { id: 'hard_limit', order: 1, color: '#D32F2F', contrastColor: '#FFFFFF', icon: 'pi pi-ban' },
     {
-      id: 'soft_limit',
+      id: ChecklistScaleLevel.HardLimit,
+      order: 1,
+      color: '#D32F2F',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-ban',
+    },
+    {
+      id: ChecklistScaleLevel.SoftLimit,
       order: 2,
       color: '#F57C00',
       contrastColor: '#111827',
       icon: 'pi pi-exclamation-triangle',
     },
     {
-      id: 'curious',
+      id: ChecklistScaleLevel.Curious,
       order: 3,
       color: '#FBC02D',
       contrastColor: '#111827',
       icon: 'pi pi-question-circle',
     },
-    { id: 'enjoy', order: 4, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-thumbs-up' },
     {
-      id: 'favorite',
+      id: ChecklistScaleLevel.Enjoy,
+      order: 4,
+      color: '#388E3C',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-thumbs-up',
+    },
+    {
+      id: ChecklistScaleLevel.Favorite,
       order: 5,
       color: '#7B1FA2',
       contrastColor: '#FFFFFF',
@@ -35,42 +53,42 @@ const MOCK_SCHEMA: ChecklistSchema = {
     },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'group_general',
       order: 2,
       defaultDualRole: false,
-      rolePairId: 'general',
+      rolePairId: ChecklistRolePair.General,
       items: [
-        { id: 'item_single_scale', type: 'scale_matrix', dualRole: false },
+        { id: 'item_single_scale', type: ChecklistQuestionType.ScaleMatrix, dualRole: false },
         {
           id: 'item_multi',
-          type: 'multiple_choice',
+          type: ChecklistQuestionType.MultipleChoice,
           options: ['opt_verbal', 'opt_gestural'],
           allowOtherOption: true,
         },
         {
           id: 'item_single_choice',
-          type: 'single_choice',
+          type: ChecklistQuestionType.SingleChoice,
           options: ['opt_always', 'opt_sometimes'],
           allowOtherOption: true,
         },
         {
           id: 'item_notes',
-          type: 'restricted_text',
+          type: ChecklistQuestionType.RestrictedText,
           maxLength: 300,
         },
       ],
-    },
-    {
+    }),
+    buildGroup({
       id: 'group_bondage',
       order: 1,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
+      rolePairId: ChecklistRolePair.GivingReceiving,
       items: [
-        { id: 'item_rope', type: 'scale_matrix' },
-        { id: 'item_blindfold', type: 'scale_matrix', dualRole: true },
+        { id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix },
+        { id: 'item_blindfold', type: ChecklistQuestionType.ScaleMatrix, dualRole: true },
       ],
-    },
+    }),
   ],
 };
 
@@ -127,7 +145,9 @@ describe('FullGridPreviewComponent', () => {
     await fixture.whenStable();
   });
 
-  it('should render metadata header, top legend, and groups vertically in schema order', () => {
+  // Cenário: Schema recebido do catálogo já ordenado.
+  // Objetivo: Renderizar os grupos na ordem de entrada, sem reordenar por 'order'.
+  it('should render metadata header, top legend, and groups vertically in input order', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
 
     expect(hostEl.querySelector('.full-grid-preview__title')?.textContent?.trim()).toBe(
@@ -140,14 +160,17 @@ describe('FullGridPreviewComponent', () => {
 
     const groups = hostEl.querySelectorAll<HTMLElement>('.preview-group');
     expect(groups).toHaveLength(2);
-    expect(groups[0].getAttribute('data-group-id')).toBe('group_bondage');
-    expect(groups[1].getAttribute('data-group-id')).toBe('group_general');
+    expect(groups[0].getAttribute('data-group-id')).toBe('group_general');
+    expect(groups[1].getAttribute('data-group-id')).toBe('group_bondage');
   });
 
   it('should render dual-role columns for dual-role groups and single value column for single-role groups', async () => {
     const answers: Readonly<Record<string, ItemResponseValue>> = {
-      item_rope: { primaryScale: 'enjoy', secondaryScale: 'favorite' },
-      item_single_scale: { primaryScale: 'curious' },
+      item_rope: {
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        secondaryScale: ChecklistScaleLevel.Favorite,
+      },
+      item_single_scale: { primaryScale: ChecklistScaleLevel.Curious },
     };
     fixture.componentRef.setInput('answers', answers);
     await fixture.whenStable();
@@ -236,8 +259,11 @@ describe('FullGridPreviewComponent', () => {
 
   it('should render the classic multi-column circle layout when layout is classic', async () => {
     const answers: Readonly<Record<string, ItemResponseValue>> = {
-      item_rope: { primaryScale: 'enjoy', secondaryScale: 'favorite' },
-      item_single_scale: { primaryScale: 'curious' },
+      item_rope: {
+        primaryScale: ChecklistScaleLevel.Enjoy,
+        secondaryScale: ChecklistScaleLevel.Favorite,
+      },
+      item_single_scale: { primaryScale: ChecklistScaleLevel.Curious },
       item_multi: {
         selectedOptions: ['opt_verbal', OTHER_OPTION_VALUE],
         otherText: 'Bolinha na mão',

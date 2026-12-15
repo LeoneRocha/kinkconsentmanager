@@ -14,8 +14,10 @@ import { provideTranslateLoader, provideTranslateService } from '@ngx-translate/
 import {
   BROWSER_STORAGE_REPOSITORY_TOKEN,
   BrowserStorageRepository,
+  CHECKLIST_CATALOG_ADAPTERS,
   QUESTION_TRANSLATIONS_REPOSITORY_TOKEN,
   SCHEMA_REPOSITORY_TOKEN,
+  StaticJsonCatalogAdapter,
   StaticJsonQuestionTranslationsRepository,
   StaticJsonSchemaRepository,
   USER_PREFERENCES_REPOSITORY_TOKEN,
@@ -36,6 +38,10 @@ import {
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 
+/**
+ * Configuração raiz da aplicação: inicializadores (telemetria, tema, idioma e sessão), roteamento, HTTP com `authInterceptor`,
+ * armazenamento, identidade externa, ngx-translate e os tokens de repositório e de catálogo.
+ */
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
@@ -57,6 +63,11 @@ export const appConfig: ApplicationConfig = {
       langs: ['pt-BR', 'en-US', 'es-ES'],
       loader: provideTranslateLoader(CompositeTranslateLoader),
     }),
+    {
+      provide: CHECKLIST_CATALOG_ADAPTERS,
+      useExisting: StaticJsonCatalogAdapter,
+      multi: true,
+    },
     {
       provide: SCHEMA_REPOSITORY_TOKEN,
       useClass: StaticJsonSchemaRepository,

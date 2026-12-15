@@ -7,6 +7,8 @@ import {
   ResolvedProfileExportSection,
 } from '../models';
 import { buildClassicPdfDocumentDefinition } from './pdf-classic-layout.builder';
+import { rolePairToLegacyKey } from '../models/enums';
+import { resolveScaleLabel } from '../models/checklist-options.helpers';
 
 interface GroupedRows {
   readonly groupId: string;
@@ -164,7 +166,7 @@ function buildModernScaleLegend(
       dontBreakRows: true,
       body: [
         orderedScales.map((scale) => ({
-          text: texts.scales[scale.id] ?? scale.id,
+          text: resolveScaleLabel(scale, texts.scales),
           fillColor: scale.color,
           color: scale.contrastColor,
           bold: true,
@@ -210,7 +212,9 @@ function resolveGroupRoleHeaders(
   groupSchemaMap: ReadonlyMap<string, ChecklistSchema['groups'][number]>,
 ): { readonly primary: string; readonly secondary: string } {
   const schemaGroup = groupSchemaMap.get(group.groupId);
-  const groupRoles = schemaGroup ? texts.roles[schemaGroup.rolePairId] : undefined;
+  const groupRoles = schemaGroup
+    ? texts.roles[rolePairToLegacyKey(schemaGroup.rolePairId)]
+    : undefined;
   const firstDualRow = group.rows.find((row) => row.isDualRole);
   return {
     primary: groupRoles?.primary ?? firstDualRow?.primaryRoleLabel ?? '',

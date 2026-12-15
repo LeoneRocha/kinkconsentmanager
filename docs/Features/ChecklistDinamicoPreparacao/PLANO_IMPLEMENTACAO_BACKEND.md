@@ -165,7 +165,7 @@ A **chave do mapa `answers` passa a ser o `questionUid`**. O ID legado vem dentr
 | Componente | Caminho sugerido | Responsabilidade |
 |---|---|---|
 | `ChecklistAnswersDocument` | `Domain/Models/Checklists/` | Imutável: `FormatVersion`, `Answers` por `questionUid`. `Parse(json, schema)` (v1 e v2; resolve por UID ou ID legado), `ToJson()` (sempre v2, par normalizado), `ToLegacyView(schema)` (mapa plano v1), `ToPublicView(schema)` (sem `origin`/`reviewStatus`, D-21) |
-| `IChecklistAnswersFormatMigrator` | `Service/Services/` | v1 → v2: troca a chave legada por `questionUid`, grava `legacyId`, `selectedOptionUid(s)`, `origin = base`; não inventa `reviewStatus`; idempotente |
+| `IChecklistAnswersFormatMigrator` | `Service/Services/` | v1 → v2: troca a chave legada por `questionUid`, grava `legacyId`, `selectedOptionUid(s)`, `origin = base`; não inventa `reviewStatus`; idempotente Refatoração de 14/12/2026: `ChecklistAnswersFormatMigrator`/`IChecklistAnswersFormatMigrator` removido por não ter consumidor; a conversão fica em `ChecklistAnswersDocument.Parse`/`ToJson`. |
 | `ChecklistAnswerKeyResolver` | `Service/Services/` | `uidOrLegacyId` → pergunta/opção pelo orquestrador de catálogo |
 | `IChecklistProfilePrefillService` | `Service/Services/` | Monta respostas `prefilled` a partir do perfil (§6) |
 | Opções | `Infrastructure/...` | `ChecklistFormat:PersistOnRead`, `ChecklistFormat:AcceptLegacyWrites` (padrão `true`), `ChecklistFormat:BackfillJobEnabled`, `ChecklistCatalog:Source` |

@@ -48,6 +48,31 @@ public sealed class UserKinkChecklistRepositoryTests
     }
 
     [Test]
+    public async Task ListIdsAfterAsync_WhenCursorIsInformed_ShouldReturnOrderedIdsAfterCursorLimitedByTake()
+    {
+        // Cenário: Quatro checklists do usuário e cursor no Id do segundo.
+        // Objetivo: Retornar apenas Ids maiores que o cursor, em ordem crescente e limitados por take.
+        var entities = Enumerable.Range(0, 4)
+            .Select(_ => new UserKinkCheclist
+            {
+                UserKinkId = _userId,
+                IsCurrent = false,
+                SchemaVersion = "1.0.0",
+                AnswersJsonProtected = "\"KCM1:x\""
+            })
+            .ToList();
+        _dbContext.Set<UserKinkCheclist>().AddRange(entities);
+        await _dbContext.SaveChangesAsync();
+        var ordered = entities.Select(e => e.Id).OrderBy(i => i).ToList();
+
+        var ids = await _repository.ListIdsAfterAsync(ordered[1], 2);
+
+        ids.Should().Equal(ordered[2], ordered[3]);
+        (await _repository.ListIdsAfterAsync(ordered[3], 5)).Should().BeEmpty();
+        (await _repository.ListIdsAfterAsync(0, 0)).Should().BeEmpty();
+    }
+
+    [Test]
     public async Task GetByUserKinkIdAsync_WhenChecklistExists_ShouldReturnChecklist()
     {
         // Cenário: Usuário possui registro único salvo em UserKinkCheclists.
@@ -71,6 +96,41 @@ public sealed class UserKinkChecklistRepositoryTests
         found!.UserKinkId.Should().Be(_userId);
         found.AnswersJsonProtected.Should().Contain("item_rope");
         found.Version.Should().Be(1);
+    }
+
+    [Test]
+    public async Task UpdateAsync_WhenOnlyAnswersAreRewritten_ShouldPreserveVersionAndUpdatedAt()
+    {
+        // Cenário: Gravação de PersistOnRead/backfill (troca de AnswersJsonProtected/PayloadFormat/KekVersion via UpdateConvertedAnswersAsync) com EF real.
+        // Objetivo: Provar que Version, UpdatedAt e ClientUpdatedAtUtc permanecem inalterados no banco.
+        var originalUpdatedAt = new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var originalClientUpdatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        var entity = new UserKinkCheclist
+        {
+            UserKinkId = _userId,
+            SchemaVersion = "1.0.0",
+            Language = "pt-BR",
+            AnswersJsonProtected = "\"KCM1:legacy\"",
+            ClientUpdatedAtUtc = originalClientUpdatedAt,
+            Version = 7,
+            IsActive = true,
+            UpdatedAt = originalUpdatedAt
+        };
+        await _repository.AddAsync(entity);
+        var storedUpdatedAt = entity.UpdatedAt;
+        var loaded = await _repository.GetByUserKinkIdAsync(_userId);
+
+        loaded!.AnswersJsonProtected = "\"KCM1:converted\"";
+        loaded.PayloadFormat = 1;
+        loaded.KekVersion = 2;
+        await _repository.UpdateConvertedAnswersAsync(loaded);
+
+        _dbContext.ChangeTracker.Clear();
+        var reloaded = await _dbContext.Set<UserKinkCheclist>().AsNoTracking().SingleAsync(c => c.Id == entity.Id);
+        reloaded.AnswersJsonProtected.Should().Be("\"KCM1:converted\"");
+        reloaded.Version.Should().Be(7);
+        reloaded.UpdatedAt.Should().Be(storedUpdatedAt);
+        reloaded.ClientUpdatedAtUtc.Should().Be(originalClientUpdatedAt);
     }
 
     [TestCase(0L)]

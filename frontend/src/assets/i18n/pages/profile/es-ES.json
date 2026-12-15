@@ -93,6 +93,17 @@
     "sharePreferencesSaveButton": "Guardar y compartir perfil",
     "sharePreferencesActiveBadge": "Compartir por defecto activo",
     "sharePreferencesInactiveBadge": "Compartir por defecto desactivado",
+    "checklistDefaults": {
+      "title": "Respuestas predeterminadas del checklist",
+      "hint": "Estas respuestas rellenan automáticamente tus nuevos checklists; las revisas antes de que cuenten.",
+      "privacy": "Quedan protegidas y nunca aparecen en el enlace compartido.",
+      "loading": "Cargando preguntas…",
+      "empty": "No hay preguntas disponibles para respuestas predeterminadas por ahora.",
+      "clearButton": "Borrar respuestas predeterminadas",
+      "clearAria": "Borrar todas las respuestas predeterminadas del checklist",
+      "validationOther": "Completa el texto de \"Otro\" en las respuestas predeterminadas del checklist o desmarca la opción.",
+      "saveError": "No se pudieron guardar las respuestas predeterminadas del checklist. Revísalas e inténtalo de nuevo."
+    },
     "accountSecurityTitle": "Seguridad de la cuenta",
     "accountSecurityHint": "Gestiona tu contraseña o solicita la eliminación permanente de tu cuenta y datos personales.",
     "account": {

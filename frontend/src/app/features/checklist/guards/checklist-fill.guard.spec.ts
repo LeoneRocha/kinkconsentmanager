@@ -1,3 +1,4 @@
+import { ChecklistScaleLevel } from '../../../core/models/enums';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
@@ -73,7 +74,7 @@ describe('checklistFillGuard', () => {
       checklistState.restoreFromEncryptedAutosave({
         schemaVersion: '1.0.0',
         viewMode: 'full',
-        answers: { item_rope: { primaryScale: 'enjoy' } },
+        answers: { item_rope: { primaryScale: ChecklistScaleLevel.Enjoy } },
       });
       return true;
     });

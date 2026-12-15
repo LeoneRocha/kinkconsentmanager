@@ -27,6 +27,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\Core\KinkConsentManager.Core.Tests\Fixtures\legacy-answers-v1.json" Link="Fixtures\legacy-answers-v1.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\KinkConsentManager.API\KinkConsentManager.API.csproj" />
   </ItemGroup>
 

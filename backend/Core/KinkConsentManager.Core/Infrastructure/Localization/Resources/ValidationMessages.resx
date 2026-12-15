@@ -97,7 +97,30 @@
   <data name="Validation.Checklist.QuestionUnanswered" xml:space="preserve">
     <value>All checklist questions must be answered to mark it as complete.</value>
   </data>
-  <data name="Validation.TermsAcceptanceRequired" xml:space="preserve">
+  <data name="Validation.Checklist.UnsupportedFormatVersion" xml:space="preserve">
+    <value>The checklist answers format version is not supported.</value>
+  </data>
+  <data name="Validation.Checklist.UnknownQuestion" xml:space="preserve">
+    <value>AnswersJson references a question that does not exist in the checklist.</value>
+  </data>
+  <data name="Validation.Checklist.InvalidOption" xml:space="preserve">
+    <value>AnswersJson references an option that is not valid for the question.</value>
+  </data>
+  <data name="Validation.Checklist.UnsupportedOrigin" xml:space="preserve">
+    <value>AnswersJson contains an unsupported answer origin.</value>
+  </data>
+  <data name="Validation.Checklist.InvalidReviewStatus" xml:space="preserve">
+    <value>AnswersJson contains an invalid review status.</value>
+  </data>
+  <data name="Validation.Checklist.OtherNotAllowed" xml:space="preserve">
+    <value>AnswersJson uses the &quot;other&quot; option in a question that does not allow it.</value>
+  </data>
+  <data name="Validation.Checklist.InconsistentOptionLists" xml:space="preserve">
+    <value>AnswersJson has option lists with inconsistent sizes.</value>
+  </data>
+  <data name="Validation.Checklist.LegacyFormatNotAccepted" xml:space="preserve">
+    <value>The legacy checklist answers format is no longer accepted. Update the application and try again.</value>
+  </data>  <data name="Validation.TermsAcceptanceRequired" xml:space="preserve">
     <value>You must accept the Terms of Use to continue.</value>
   </data>
 </root>

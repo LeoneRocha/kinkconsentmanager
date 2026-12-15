@@ -2,20 +2,32 @@ import { TestBed } from '@angular/core/testing';
 import { ChecklistSchema, FlattenedChecklistRow, ResolvedPreviewTexts } from '../../../core/models';
 import { FileDownloadService } from './file-download.service';
 import { XlsxExportService } from './xlsx-export.service';
+import { buildGroup } from '../../../core/testing/checklist-schema.fixtures';
+import {
+  ChecklistQuestionType,
+  ChecklistRolePair,
+  ChecklistScaleLevel,
+} from '../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
   schemaVersion: '1.0.0',
   scales: [
-    { id: 'enjoy', order: 1, color: '#388E3C', contrastColor: '#FFFFFF', icon: 'pi pi-check' },
+    {
+      id: ChecklistScaleLevel.Enjoy,
+      order: 1,
+      color: '#388E3C',
+      contrastColor: '#FFFFFF',
+      icon: 'pi pi-check',
+    },
   ],
   groups: [
-    {
+    buildGroup({
       id: 'grp_bondage',
       order: 1,
       defaultDualRole: true,
-      rolePairId: 'giving_receiving',
-      items: [{ id: 'item_rope', type: 'scale_matrix' }],
-    },
+      rolePairId: ChecklistRolePair.GivingReceiving,
+      items: [{ id: 'item_rope', type: ChecklistQuestionType.ScaleMatrix }],
+    }),
   ],
 };
 

@@ -13,12 +13,18 @@ public sealed partial class SensitiveDataRedactionEnricher : ILogEventEnricher
     /// <summary>Valor substituto gravado no lugar de dados sensíveis ou tokens mascarados.</summary>
     public const string RedactedValue = "[REDACTED]";
 
+    /// <summary>Nomes de propriedades de log (sem diferenciar maiúsculas) cujo valor é sempre mascarado.</summary>
     private static readonly HashSet<string> SensitivePropertyNames = new(StringComparer.OrdinalIgnoreCase)
     {
         "ShareToken",
         "Subject",
         "AnswersJson",
+        "Answers",
         "Metadata",
+        "ChecklistDefaults",
+        "OtherText",
+        "CustomText",
+        "QuestionUid",
         "Email",
         "Login",
         "RefreshToken",
@@ -28,9 +34,11 @@ public sealed partial class SensitiveDataRedactionEnricher : ILogEventEnricher
         "kcm_refresh_token"
     };
 
+    /// <summary>Expressão que captura o token no segmento <c>/shared-checklists/{token}</c>.</summary>
     [GeneratedRegex(@"(/shared-checklists/)([^/?#\s""']+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SharedChecklistTokenRegex();
 
+    /// <summary>Expressão que captura o valor do par <c>kcm_refresh_token=valor</c> de cookies.</summary>
     [GeneratedRegex(@"(kcm_refresh_token\s*=\s*)([^;\s""',]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex RefreshCookiePairRegex();
 
@@ -62,10 +70,10 @@ public sealed partial class SensitiveDataRedactionEnricher : ILogEventEnricher
     }
 
     /// <summary>
-    /// Mascara segmentos de token em rotas <c>/shared-checklists/{token}</c> dentro de um texto livre.
+    /// Mascara o token de rotas <c>/shared-checklists/{token}</c> e o valor do cookie <c>kcm_refresh_token</c> dentro de um texto livre.
     /// </summary>
     /// <param name="input">Texto ou caminho HTTP a sanitizar.</param>
-    /// <returns>Texto com o token substituído por <c>[REDACTED]</c>, ou o valor original se não houver correspondência.</returns>
+    /// <returns>Texto com os valores sensíveis substituídos por <c>[REDACTED]</c>, ou o valor original se não houver correspondência.</returns>
     public static string SanitizeText(string? input)
     {
         if (string.IsNullOrEmpty(input))
@@ -77,6 +85,7 @@ public sealed partial class SensitiveDataRedactionEnricher : ILogEventEnricher
         return RefreshCookiePairRegex().Replace(sanitized, "$1" + RedactedValue);
     }
 
+    /// <summary>Sanitiza recursivamente um valor de log; retorna <c>true</c> quando algo foi alterado.</summary>
     private static bool TrySanitizeValue(LogEventPropertyValue value, out LogEventPropertyValue sanitized)
     {
         switch (value)
@@ -107,6 +116,7 @@ public sealed partial class SensitiveDataRedactionEnricher : ILogEventEnricher
         }
     }
 
+    /// <summary>Mascara as propriedades sensíveis de uma estrutura e sanitiza as demais; retorna <c>true</c> se houve alteração.</summary>
     private static bool TrySanitizeStructure(StructureValue structure, out LogEventPropertyValue sanitized)
     {
         var changed = false;
@@ -134,6 +144,7 @@ public sealed partial class SensitiveDataRedactionEnricher : ILogEventEnricher
         return changed;
     }
 
+    /// <summary>Mascara as entradas sensíveis de um dicionário e sanitiza as demais; retorna <c>true</c> se houve alteração.</summary>
     private static bool TrySanitizeDictionary(DictionaryValue dictionary, out LogEventPropertyValue sanitized)
     {
         var changed = false;
@@ -165,6 +176,7 @@ public sealed partial class SensitiveDataRedactionEnricher : ILogEventEnricher
         return changed;
     }
 
+    /// <summary>Sanitiza cada elemento de uma sequência; retorna <c>true</c> se houve alteração.</summary>
     private static bool TrySanitizeSequence(SequenceValue sequence, out LogEventPropertyValue sanitized)
     {
         var changed = false;

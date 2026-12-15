@@ -7,7 +7,7 @@
 - `PROPOSTA_SEGURANCA_LGPD_EMAIL.md` (proposta original, substituída pelos planos).
 
 **Legenda de status:** ⬜ Pendente · 🟨 Parcial / em andamento · ✅ Concluído · 🔍 Precisa revisão · ⏭️ Pulado (não implementar) · ⛔ Bloqueado  
-**Atualizado em:** 13/12/2026 *(Onda 8: cookie `HttpOnly` de refresh token, `accessToken` em memória, chave não extraível em IndexedDB, `noindex`/`no-referrer`/`replaceState` na página pública e limpeza completa no logout/exclusão implementados e verificados)*
+**Atualizado em:** 14/12/2026 *(código já está após a Onda 11, conferido por grep: expurgo aplicado na migration `PurgeLegacyAndMigrationColumnsWave11`; itens sem evidência de código seguem pendentes. Última entrega registrada: Onda 8: cookie `HttpOnly` de refresh token, `accessToken` em memória, chave não extraível em IndexedDB, `noindex`/`no-referrer`/`replaceState` na página pública e limpeza completa no logout/exclusão implementados e verificados)*
 
 **Regras:**
 - as ondas 1 a 10 **só adicionam**; nenhuma coluna ou caminho legado é removido antes da **Onda 11**;
@@ -107,7 +107,7 @@
 | O2-09 | [x] | Ligar a escrita nova em dual-write e o job em produção; acompanhar `MigrationStatus` | BE Onda 2.4 | ✅ | Estado final = só envelope — evidência aceita 11/12/2026 |
 | O2-10 | [x] | `MigrationStatus = 1` em todas as linhas (pendentes e falhas = 0); amostra de leitura OK; rollback por flag (leitura do legado intacto) testado em homologação | BE Onda 2.4–2.5 | ✅ | Pré-DROP OK; status dropado na Onda 11 — evidência aceita 11/12/2026 |
 | O2-11 | [x] | Testes (round-trip, adulteração, AAD, dual-read com todas as combinações de flags, job); atualizar `ChecklistPayloadProtectorTests` e `UserKinkChecklistServiceTests` | BE Onda 2.6 | ✅ | Round-trip/AAD/tamper cobertos; dual-read legado obsoleto pós-expurgo |
-| O2-12 | [ ] | Rotação da KEK: `KekRewrapJob` (reembrulha a DEK, atualiza `KekVersion`, não altera o texto cifrado) e procedimento de rotação/escrow documentado (BE Onda 2.8) | BE Onda 2.8 | ⬜ | **Não implementado** |
+| O2-12 | [ ] | Rotação da KEK: `KekRewrapJob` (reembrulha a DEK, atualiza `KekVersion`, não altera o texto cifrado) e procedimento de rotação/escrow documentado (BE Onda 2.8) | BE Onda 2.8 | ⬜ | **Não implementado.** Grep em 14/12/2026: nenhuma ocorrência de `KekRewrap` no backend |
 
 ## Onda 3 — Criptografia do perfil
 
@@ -147,8 +147,8 @@
 | O5-04 | [x] | Backend: `ShareStatus` (inclui `revoked`), `ShareExpiredAtUtc` e `ServerUtcNow` no DTO | BE Onda 5.2 | 🟨 / 🔍 | Campos existem; GET ativo tende a filtrar expirados → status pode não aparecer |
 | O5-05 | [x] | Backend: testes de validators, serviço e `ChecklistsApiIntegrationTests` | BE Onda 5.7 | 🟨 | Cobertura parcial dos novos presets |
 | O5-13 | [x] | Backend Free: `GenerateShareTokenAsync` procura a share incluindo expiradas/revogadas e **atualiza a mesma linha** (token novo, expiração escolhida ou `NULL`); garantia no serviço, sem índice único por usuário | BE Onda 5.2 | ✅ | |
-| O5-14 | [ ] | Backend Paid: `GetMaxActiveSharesAsync` por plano (`ChecklistSharing:Paid:MaxActiveShares`); novo link = linha nova; expirados/revogados ficam no histórico (soft revoke) | BE Onda 5.2 | ⬜ | Stub Free=1; soft-revoke ausente (delete físico) |
-| O5-15 | [ ] | Backend Paid: `GET /checklists/current/shares` (lista paginada com filtro por status) | BE Onda 5.2 | ⬜ | |
+| O5-14 | [ ] | Backend Paid: `GetMaxActiveSharesAsync` por plano (`ChecklistSharing:Paid:MaxActiveShares`); novo link = linha nova; expirados/revogados ficam no histórico (soft revoke) | BE Onda 5.2 | ⬜ | Grep em 14/12/2026: `ChecklistSharePlanLimitService.GetMaxActiveSharesAsync` devolve sempre o limite free, sem limite por plano; `RevokedAtUtc` existe na entidade, mas o histórico Paid não está implementado |
+| O5-15 | [ ] | Backend Paid: `GET /checklists/current/shares` (lista paginada com filtro por status) | BE Onda 5.2 | ⬜ | Grep em 14/12/2026: nenhuma rota `/shares` nos controllers |
 | O5-16 | [ ] | Backend: downgrade Paid → Free conforme D-11 (a confirmar) | BE §1.2, Onda 5.2 | ⬜ | Depende D-11 |
 | O5-06 | [x] | FE: `ChecklistShareExpiresPreset` com `'1'` e `'7'`; i18n pt-BR/en-US/es-ES (`shareExpires1`, `shareExpires7`, `shareExpiresNoneWarning`…) | FE §4.1 | ✅ | |
 | O5-07 | [x] | FE: seletor com as 7 opções (inclui "Sem expiração"), data personalizada no fuso local → UTC, `min`/`max` | FE §4.1 | 🟨 | Opções presentes; `min`/`max` no `datetime-local` **falta** |
@@ -212,9 +212,9 @@
 |---|---|---|---|---|---|
 | O10-01 | [x] | Criar núcleo reutilizável (`IDataMigrationAssistant`, `IDataMigrationStep`, `IDataMigrationValidator`, `IDataMigrationKeyBootstrap`, `DataMigrationOptions`, registro via DI) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ✅ | 08/12/2026 |
 | O10-02 | [x] | Implementar `StartupDataMigrationHostedService` com lock distribuído (`pg_try_advisory_lock`) e modos `DryRun`/`MigrateOnly`/`MigrateAndValidate`/`ValidateOnly` | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ✅ | 08/12/2026 |
-| O10-03 | [x] | Implementar `KcmCryptoKeyBootstrap` (validação de Pepper, KEK e v0 no startup; geração segura opt-in apenas em Development) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | 🔍 | Classe existe; **registro DI de produção a confirmar** |
+| O10-03 | [x] | Implementar `KcmCryptoKeyBootstrap` (validação de Pepper, KEK e v0 no startup; geração segura opt-in apenas em Development) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | 🔍 | Classe existe em `Infrastructure/Migrations/Assistant/Kcm/KcmCryptoKeyBootstrap.cs`; grep em 14/12/2026: sem registro DI. Mantém 🔍 |
 | O10-04 | [x] | Implementar os steps isolados de migração para novas colunas (external login, checklist, perfil/snapshot share, account `Login`/`DisplayName`) sem alterar o legado | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | 🔍 | Steps originais de proteção removidos/substituídos; DI atual = backfills `LoginUnProtected` / `DisplayNameUnProtected` |
-| O10-05 | [x] | Implementar os validadores pós-migração isolados + `DataMigrationReport` com `ReadyForPurge` | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | 🔍 | Relatório/`ReadyForPurge` no núcleo; **validators não registrados** na DI atual |
+| O10-05 | [x] | Implementar os validadores pós-migração isolados + `DataMigrationReport` com `ReadyForPurge` | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | 🔍 | Relatório/`ReadyForPurge` no núcleo; **validators não registrados** na DI atual (grep em 14/12/2026: `DataMigrationAssistantExtensions` registra só o assistente, o lock e o `StartupDataMigrationHostedService`) |
 | O10-06 | [ ] | Rodar em homologação no startup (`MigrateAndValidate`) e validar `ReadyForPurge == true` (zero pendências/falhas e leitura comparativa OK) | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ⬜ / 🔍 | Doc da onda marca ✅; checklist exige evidência — **revisar** |
 | O10-07 | [x] | Testes unitários e de integração do assistente, bootstrap, steps, validadores e hosted service | [Onda 10](./ondas/ONDA_10_ASSISTENTE_MIGRACAO_E_VALIDACAO.md) | ✅ | `DataMigrationAssistantTests` + steps UnProtected |
 
@@ -230,10 +230,10 @@
 | O11-07 | [x] | Migration `DropExternalLoginProviderSubject` (+ `ProviderSubjectHash` NOT NULL) | BE Onda 10.3 | ✅ | Idem |
 | O11-08 | [x] | Migration `DropUserProfileLegacyMetadataAndDisplayName` (+ `DropShareLegacyProfileSnapshot`) | BE Onda 10.3 | ✅ | Idem |
 | O11-09 | [x] | Migration `DropUserKinkPlainLogin` (+ ajuste do `HasData` semeado de `Login`/`NormalizedLogin`) e `DropUserKinkLegacyEmailHash` (só com pré-condição 0 e política D-03) | BE Onda 10.3 | 🟨 | `Login`/`NormalizedLogin` dropados; **`EmailHash` preservado** (D-03). `*UnProtected` pós-purge aceitos (A2) |
-| O11-11 | [x] | FE: remover compatibilidades e a flag `ShareExpirationUiV2` | FE §8 | 🔍 | Flag não encontrada (N/A ou já ausente) |
+| O11-11 | [x] | FE: remover compatibilidades e a flag `ShareExpirationUiV2` | FE §8 | ✅ | Grep em 14/12/2026: 0 ocorrências de `ShareExpirationUiV2` em `frontend/` e `backend/`; flag removida |
 | O11-12 | [ ] | Ensaio em homologação; conferir que a versão anterior do código ainda lê o legado antes do `DROP` | BE Onda 10.6 | 🔍 | |
 | O11-13 | [x] | Varredura sem referências às colunas removidas; suites completas verdes | BE Onda 10.6 | ✅ / 🔍 | Suites verdes no audit; manter vigilância em CI |
-| O11-14 | [ ] | Atualizar `docs/` e `CHANGELOG.md`; aposentar a chave v0 só depois do período de observação | BE Onda 10.4–10.5 | 🟨 | Docs das ondas 10/11 existem; CHANGELOG/ops da v0 **revisar** |
+| O11-14 | [ ] | Atualizar `docs/` e `CHANGELOG.md`; aposentar a chave v0 só depois do período de observação | BE Onda 10.4–10.5 | 🟨 | Docs das ondas 10/11 existem. Grep em 14/12/2026: `docs/CHANGELOG.md` não tem entrada das ondas 10 e 11; aposentadoria da chave v0 depende de operação |
 
 ## Grupos transversais (referência rápida)
 

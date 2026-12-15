@@ -10,6 +10,8 @@ import {
   UpsertCloudChecklistRequest,
 } from '../models';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
+import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
+import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistCloudApiService } from './checklist-cloud-api.service';
 import {
   ChecklistEncryptedAutosavePayload,
@@ -17,16 +19,20 @@ import {
 } from './checklist-local-autosave.service';
 import { ChecklistStateService } from './checklist-state.service';
 import { I18nService } from './i18n.service';
+import { TelemetryService } from './telemetry.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
 
+/** Chave de `localStorage` da preferência (booleana) do autosave on-line. */
 export const CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY = 'kcm_checklist_online_autosave_enabled_v1';
 
+/** Resultado de `save`: se gravou, a data efetiva e se as respostas foram recarregadas da nuvem após conflito. */
 export interface ChecklistCloudSaveResult {
   readonly saved: boolean;
   readonly savedAt: string | null;
   readonly reloadedFromCloud?: boolean;
 }
 
+/** Resultado de `restore`: se havia respostas restauradas e a data do registro usado. */
 export interface ChecklistCloudRestoreResult {
   readonly restored: boolean;
   readonly savedAt: string | null;
@@ -40,39 +46,68 @@ export interface ChecklistCloudRestoreResult {
 @Injectable({ providedIn: 'root' })
 export class ChecklistCloudAutosaveService {
   private readonly checklistState = inject(ChecklistStateService);
+  private readonly answersPayload = inject(ChecklistAnswersPayloadService);
+  private readonly catalog = inject(ChecklistCatalogService);
   private readonly i18n = inject(I18nService);
   private readonly cloudApi = inject(ChecklistCloudApiService);
   private readonly localAutosave = inject(ChecklistLocalAutosaveService);
   private readonly storageRepository = inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
   private readonly feedbackHost = inject(UiFeedbackHostService);
+  private readonly telemetry = inject(TelemetryService);
 
+  /** Preferência do usuário pelo autosave on-line; ligada por padrão. */
   private readonly enabledSignal = signal<boolean>(this.readInitialEnabled());
+  /** Versão remota conhecida, enviada como `expectedVersion` para a concorrência otimista. */
   private readonly remoteVersionSignal = signal<number | null>(null);
+  /** Indica falha na última operação de sincronização. */
   private readonly syncErrorSignal = signal<boolean>(false);
+  /** Indica restauração em andamento. */
   private readonly isRestoringSignal = signal<boolean>(false);
+  /** Indica que o servidor marcou o checklist como concluído. */
   private readonly isServerCompletedSignal = signal<boolean>(false);
+  /** Indica compartilhamento ativo. */
   private readonly isShareEnabledSignal = signal<boolean>(false);
+  /** Token do link de compartilhamento ativo, ou `null`. */
   private readonly shareTokenSignal = signal<string | null>(null);
+  /** Data UTC em que o link foi gerado. */
   private readonly sharedAtUtcSignal = signal<string | null>(null);
+  /** Rótulo do link de compartilhamento. */
   private readonly shareLabelSignal = signal<string | null>(null);
+  /** Data UTC de expiração do link. */
   private readonly shareExpiresAtUtcSignal = signal<string | null>(null);
+  /** Indica se o plano permite editar rótulo e expiração do link. */
   private readonly canEditShareMetadataSignal = signal<boolean>(false);
+  /** Indica se o link compartilha também o perfil. */
   private readonly shareIncludeProfileSignal = signal<boolean>(false);
 
+  /** Evita repetir a restauração na mesma sessão, salvo quando forçada. */
   private hasAttemptedRestore = false;
+  /** Restauração em curso, reaproveitada por chamadas concorrentes. */
   private restoreInFlightPromise: Promise<ChecklistCloudRestoreResult> | null = null;
 
+  /** Autosave on-line habilitado (somente leitura). */
   readonly isEnabled = this.enabledSignal.asReadonly();
+  /** Versão remota do registro (somente leitura). */
   readonly remoteVersion = this.remoteVersionSignal.asReadonly();
+  /** Indica erro de sincronização (somente leitura). */
   readonly syncError = this.syncErrorSignal.asReadonly();
+  /** Indica restauração em andamento (somente leitura). */
   readonly isRestoring = this.isRestoringSignal.asReadonly();
+  /** Indica checklist concluído no servidor (somente leitura). */
   readonly isServerCompleted = this.isServerCompletedSignal.asReadonly();
+  /** Indica compartilhamento ativo (somente leitura). */
   readonly isShareEnabled = this.isShareEnabledSignal.asReadonly();
+  /** Token do link ativo (somente leitura). */
   readonly shareToken = this.shareTokenSignal.asReadonly();
+  /** Data UTC do compartilhamento (somente leitura). */
   readonly sharedAtUtc = this.sharedAtUtcSignal.asReadonly();
+  /** Rótulo do link (somente leitura). */
   readonly shareLabel = this.shareLabelSignal.asReadonly();
+  /** Expiração do link (somente leitura). */
   readonly shareExpiresAtUtc = this.shareExpiresAtUtcSignal.asReadonly();
+  /** Indica se rótulo e expiração podem ser editados (somente leitura). */
   readonly canEditShareMetadata = this.canEditShareMetadataSignal.asReadonly();
+  /** Indica se o link inclui o perfil (somente leitura). */
   readonly shareIncludeProfile = this.shareIncludeProfileSignal.asReadonly();
 
   /**
@@ -224,6 +259,10 @@ export class ChecklistCloudAutosaveService {
     this.clearShareState();
   }
 
+  /**
+   * Busca o registro remoto e o rascunho anônimo pendente em paralelo e delega a reconciliação.
+   * Em falha, libera nova tentativa e devolve resultado vazio.
+   */
   private async executeRestore(): Promise<ChecklistCloudRestoreResult> {
     this.hasAttemptedRestore = true;
     this.isRestoringSignal.set(true);
@@ -246,6 +285,7 @@ export class ChecklistCloudAutosaveService {
     }
   }
 
+  /** Sem registro remoto: envia o rascunho local, quando há respostas, ou cria o primeiro checklist. */
   private async handleMissingRemoteChecklist(
     localDraft: ChecklistEncryptedAutosavePayload | null,
   ): Promise<ChecklistCloudRestoreResult> {
@@ -262,44 +302,91 @@ export class ChecklistCloudAutosaveService {
     this.localAutosave.clear();
     this.remoteVersionSignal.set(null);
     this.clearShareState();
-    return { restored: false, savedAt: null };
+    return await this.createFirstChecklistWithPrefill();
   }
 
+  /**
+   * Primeiro checklist logado: o POST cria o registro e devolve respostas `prefilled` do perfil (D-14/D-16).
+   * Qualquer falha segue sem pré-preenchimento e sem bloquear o usuário.
+   */
+  private async createFirstChecklistWithPrefill(): Promise<ChecklistCloudRestoreResult> {
+    try {
+      const created = await firstValueFrom(this.cloudApi.startNewChecklist());
+      const prefilled = this.answersPayload.parse(created.answersJson);
+      this.checklistState.applyPrefill(prefilled);
+      this.remoteVersionSignal.set(created.version);
+      this.applyShareState(created);
+      return { restored: false, savedAt: null };
+    } catch {
+      return { restored: false, savedAt: null };
+    }
+  }
+
+  /** Compara o registro remoto com o rascunho local e só abre o diálogo de conflito quando o conteúdo diverge. */
   private async reconcileRemoteChecklist(
     remote: CloudChecklistDto,
     localDraft: ChecklistEncryptedAutosavePayload | null,
   ): Promise<ChecklistCloudRestoreResult> {
-    const remoteAnswers = this.parseAnswersJson(remote.answersJson);
-    const hasLocalAnswers = Boolean(localDraft && Object.keys(localDraft.answers).length > 0);
+    const remoteAnswers = this.answersPayload.parse(remote.answersJson);
     const remoteTimestamp = remote.updatedAt || remote.clientUpdatedAtUtc;
 
-    if (!hasLocalAnswers) {
-      this.applyRemoteChecklist(remote, remoteAnswers);
-      this.localAutosave.clear();
-      return {
-        restored: Object.keys(remoteAnswers).length > 0,
-        savedAt: remoteTimestamp ?? null,
-      };
+    if (!localDraft || Object.keys(localDraft.answers).length === 0) {
+      return this.restoreFromRemoteOnly(remote, remoteAnswers, remoteTimestamp);
     }
 
-    if (JSON.stringify(localDraft!.answers) === JSON.stringify(remoteAnswers)) {
-      this.remoteVersionSignal.set(remote.version);
-      this.syncErrorSignal.set(false);
-      this.applyShareState(remote);
-      this.localAutosave.clear();
-      return {
-        restored: true,
-        savedAt: remoteTimestamp ?? null,
-      };
+    // Só conflito real de conteúdo abre o diálogo: a comparação ignora forma (v1/v2) e UIDs derivados.
+    const localCanonical = this.answersPayload.canonicalize(localDraft.answers);
+    const remoteCanonical = this.answersPayload.canonicalize(remoteAnswers);
+    if (JSON.stringify(localCanonical) === JSON.stringify(remoteCanonical)) {
+      return this.adoptRemoteVersionWhenEqual(remote, remoteTimestamp);
     }
 
+    return await this.resolveConflict(remote, remoteAnswers, localDraft, remoteTimestamp);
+  }
+
+  /** Aplica o registro remoto quando não há rascunho local relevante e limpa o autosave local. */
+  private restoreFromRemoteOnly(
+    remote: CloudChecklistDto,
+    remoteAnswers: Readonly<Record<string, ItemResponseValue>>,
+    remoteTimestamp: string | null | undefined,
+  ): ChecklistCloudRestoreResult {
+    this.applyRemoteChecklist(remote, remoteAnswers);
+    this.localAutosave.clear();
+    return {
+      restored: Object.keys(remoteAnswers).length > 0,
+      savedAt: remoteTimestamp ?? null,
+    };
+  }
+
+  /** Adota a versão remota quando local e remoto têm o mesmo conteúdo, sem sobrescrever respostas. */
+  private adoptRemoteVersionWhenEqual(
+    remote: CloudChecklistDto,
+    remoteTimestamp: string | null | undefined,
+  ): ChecklistCloudRestoreResult {
+    this.remoteVersionSignal.set(remote.version);
+    this.syncErrorSignal.set(false);
+    this.applyShareState(remote);
+    this.localAutosave.clear();
+    return {
+      restored: true,
+      savedAt: remoteTimestamp ?? null,
+    };
+  }
+
+  /** Pergunta qual versão manter: aplica a remota ou envia a local com a versão remota esperada. */
+  private async resolveConflict(
+    remote: CloudChecklistDto,
+    remoteAnswers: Readonly<Record<string, ItemResponseValue>>,
+    localDraft: ChecklistEncryptedAutosavePayload,
+    remoteTimestamp: string | null | undefined,
+  ): Promise<ChecklistCloudRestoreResult> {
     const useOnline = await this.promptSyncConflictChoice();
     let finalSavedAt: string | null = remoteTimestamp ?? null;
 
     if (useOnline) {
       this.applyRemoteChecklist(remote, remoteAnswers);
     } else {
-      this.ensureDraftAppliedToState(localDraft!);
+      this.ensureDraftAppliedToState(localDraft);
       const uploadResult = await this.uploadPayloadToCloud(remote.version);
       finalSavedAt = uploadResult.savedAt;
     }
@@ -311,14 +398,16 @@ export class ChecklistCloudAutosaveService {
     };
   }
 
+  /** Envia o snapshot atual ao servidor e atualiza versão remota e estado de compartilhamento com a resposta. */
   private async uploadPayloadToCloud(
     expectedVersion: number | null,
   ): Promise<ChecklistCloudSaveResult> {
     const draft = this.checklistState.exportDraftSnapshot(this.i18n.currentLang());
+    const answersJson = await this.buildAnswersJson(draft.answers);
     const request: UpsertCloudChecklistRequest = {
       schemaVersion: draft.schemaVersion,
       language: draft.language,
-      answersJson: JSON.stringify(draft.answers),
+      answersJson,
       clientUpdatedAtUtc: new Date().toISOString(),
       expectedVersion,
     };
@@ -331,11 +420,48 @@ export class ChecklistCloudAutosaveService {
     return { saved: true, savedAt };
   }
 
+  /**
+   * Monta o `answersJson` do PUT sem nunca apagar respostas em silêncio. Sem catálogo carregado o v2
+   * sairia vazio, então se aguarda o carregamento; se ele falhar, vai o mapa legado (v1), que a API aceita.
+   * Com catálogo, entradas sem UID são descartadas pelo `serialize`; só a contagem é registrada.
+   */
+  private async buildAnswersJson(
+    answers: Readonly<Record<string, ItemResponseValue>>,
+  ): Promise<string> {
+    if (Object.keys(answers).length === 0 || this.catalog.current() !== null) {
+      return this.serializeAnswers(answers);
+    }
+    try {
+      await firstValueFrom(this.catalog.load().pipe(take(1)));
+    } catch {
+      // Falha no carregamento: cai no formato legado abaixo.
+    }
+    return this.catalog.current() === null
+      ? JSON.stringify(answers)
+      : this.serializeAnswers(answers);
+  }
+
+  /** Serializa as respostas no formato v2 e registra telemetria da quantidade omitida, sem expor conteúdo. */
+  private serializeAnswers(answers: Readonly<Record<string, ItemResponseValue>>): string {
+    const answerCount = Object.keys(answers).length;
+    const serialized = this.answersPayload.serialize(answers);
+    const sentCount = Object.keys(
+      (JSON.parse(serialized) as { answers: Record<string, unknown> }).answers,
+    ).length;
+    if (sentCount < answerCount) {
+      this.telemetry.trackEvent('checklist_answers_omitted', {
+        omittedCount: answerCount - sentCount,
+      });
+    }
+    return serialized;
+  }
+
+  /** Recarrega o registro remoto para o estado local após conflito; devolve a data usada ou `null`. */
   private async reloadRemoteChecklist(): Promise<string | null> {
     try {
       const remote = await firstValueFrom(this.cloudApi.getCurrentChecklist());
       if (remote) {
-        this.applyRemoteChecklist(remote, this.parseAnswersJson(remote.answersJson));
+        this.applyRemoteChecklist(remote, this.answersPayload.parse(remote.answersJson));
         return remote.updatedAt || remote.clientUpdatedAtUtc || null;
       }
       return null;
@@ -345,6 +471,7 @@ export class ChecklistCloudAutosaveService {
     }
   }
 
+  /** Lê o rascunho anônimo pendente: respostas em memória têm prioridade sobre o autosave local cifrado. */
   private async readPendingAnonymousDraft(): Promise<ChecklistEncryptedAutosavePayload | null> {
     const inMemoryAnswers = this.checklistState.answers();
     if (Object.keys(inMemoryAnswers).length > 0) {
@@ -354,6 +481,7 @@ export class ChecklistCloudAutosaveService {
         language: this.i18n.currentLang(),
         viewMode: this.checklistState.viewMode(),
         activeCategoryIndex: this.checklistState.activeCategoryIndex(),
+        activeGroupUid: this.checklistState.state().activeGroupUid ?? null,
         answers: inMemoryAnswers,
       };
     }
@@ -361,6 +489,7 @@ export class ChecklistCloudAutosaveService {
     return this.localAutosave.readEncryptedDraft();
   }
 
+  /** Aplica o rascunho ao estado apenas quando ainda não há respostas em memória. */
   private ensureDraftAppliedToState(draft: ChecklistEncryptedAutosavePayload): void {
     if (Object.keys(this.checklistState.answers()).length > 0) {
       return;
@@ -370,10 +499,12 @@ export class ChecklistCloudAutosaveService {
       answers: draft.answers,
       viewMode: draft.viewMode,
       activeCategoryIndex: draft.activeCategoryIndex,
+      activeGroupUid: draft.activeGroupUid ?? null,
       savedAt: draft.savedAt,
     });
   }
 
+  /** Copia os dados de compartilhamento e conclusão do registro remoto para os sinais locais. */
   private applyShareState(remote: CloudChecklistDto): void {
     const isComplete =
       remote.isComplete === true || remote.status === 'Completed' || remote.status === 1;
@@ -387,6 +518,7 @@ export class ChecklistCloudAutosaveService {
     this.shareIncludeProfileSignal.set(Boolean(remote.shareIncludeProfile));
   }
 
+  /** Copia os dados do DTO de compartilhamento para os sinais locais. */
   private applyShareDto(share: ChecklistShareDto): void {
     this.isShareEnabledSignal.set(share.isShareEnabled);
     this.shareTokenSignal.set(share.shareToken);
@@ -397,6 +529,7 @@ export class ChecklistCloudAutosaveService {
     this.shareIncludeProfileSignal.set(Boolean(share.includeProfile));
   }
 
+  /** Zera todos os sinais de compartilhamento e conclusão. */
   private clearShareState(): void {
     this.isServerCompletedSignal.set(false);
     this.isShareEnabledSignal.set(false);
@@ -408,6 +541,7 @@ export class ChecklistCloudAutosaveService {
     this.shareIncludeProfileSignal.set(false);
   }
 
+  /** Restaura o estado a partir do registro remoto e atualiza versão e compartilhamento. */
   private applyRemoteChecklist(
     remote: CloudChecklistDto,
     parsedAnswers: Readonly<Record<string, ItemResponseValue>>,
@@ -423,18 +557,7 @@ export class ChecklistCloudAutosaveService {
     this.syncErrorSignal.set(false);
   }
 
-  private parseAnswersJson(rawJson: string): Readonly<Record<string, ItemResponseValue>> {
-    try {
-      const parsed: unknown = JSON.parse(rawJson);
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-        return parsed as Record<string, ItemResponseValue>;
-      }
-    } catch {
-      // Ignore malformed JSON payloads and fallback to empty object.
-    }
-    return {};
-  }
-
+  /** Pergunta ao usuário se mantém a versão on-line ou a local; em falha do diálogo, assume a on-line. */
   private async promptSyncConflictChoice(): Promise<boolean> {
     try {
       return await firstValueFrom(
@@ -453,6 +576,7 @@ export class ChecklistCloudAutosaveService {
     }
   }
 
+  /** Lê a preferência persistida; só `false` explícito desabilita. */
   private readInitialEnabled(): boolean {
     const stored = this.storageRepository.get<boolean | string>(
       CHECKLIST_ONLINE_AUTOSAVE_ENABLED_KEY,
