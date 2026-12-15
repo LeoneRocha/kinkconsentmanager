@@ -148,13 +148,11 @@ public sealed class ChecklistAnswersDocument
 
             var format = DetectFormat(root);
             var answersElement = root;
-            if (format.IsKeyed())
+            if (format.IsKeyed()
+                && (!root.TryGetProperty(AnswersProperty, out answersElement)
+                    || answersElement.ValueKind != JsonValueKind.Object))
             {
-                if (!root.TryGetProperty(AnswersProperty, out answersElement)
-                    || answersElement.ValueKind != JsonValueKind.Object)
-                {
-                    throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.InvalidStructure);
-                }
+                throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.InvalidStructure);
             }
 
             var reader = new EntryReader(schemaVersion, resolver, strict: format.IsKeyed());

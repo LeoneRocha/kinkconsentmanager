@@ -37,6 +37,27 @@ describe('boot initializers', () => {
     expect(initializeSession).toHaveBeenCalledTimes(1);
   });
 
+  // Cenário: O refresh em segundo plano rejeita de forma inesperada.
+  // Objetivo: A rejeição é absorvida (sem unhandled rejection) e o boot conclui.
+  it('should absorb a rejected background refresh without blocking the boot', async () => {
+    const initializeSession = jest.fn().mockRejectedValue(new Error('unexpected'));
+    const unhandled = jest.fn();
+    process.on('unhandledRejection', unhandled);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: { initializeSession } },
+        provideAppInitializer(restoreSessionInBackground),
+      ],
+    });
+
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    process.off('unhandledRejection', unhandled);
+
+    expect(initializeSession).toHaveBeenCalledTimes(1);
+    expect(unhandled).not.toHaveBeenCalled();
+  });
+
   // Cenário: A telemetria demora ou falha ao carregar o SDK.
   // Objetivo: O initializer da telemetria não bloqueia o bootstrap.
   it('should not block application initialization while telemetry is pending', async () => {

@@ -44,7 +44,10 @@ import { routes } from './app.routes';
  * bootstrap do Angular não espera pela API; a prontidão é exposta por `AuthService.sessionReady` (PEND-01 / F1).
  */
 export function restoreSessionInBackground(): void {
-  inject(AuthService).initializeSession();
+  // `initializeSession` nunca rejeita; o `catch` garante que uma rejeição inesperada não vire unhandled rejection.
+  inject(AuthService)
+    .initializeSession()
+    .catch(() => undefined);
 }
 
 /**

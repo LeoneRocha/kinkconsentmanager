@@ -96,21 +96,27 @@ internal static class ProfileChecklistDefaultsRules
         List<string> violations,
         bool multiple)
     {
-        var selected = multiple
-            ? value.SelectedOptionUids
-            : (string.IsNullOrWhiteSpace(value.SelectedOptionUid) ? null : new List<string> { value.SelectedOptionUid });
+        List<string>? selected;
+        if (multiple)
+        {
+            selected = value.SelectedOptionUids;
+        }
+        else
+        {
+            selected = string.IsNullOrWhiteSpace(value.SelectedOptionUid) ? null : new List<string> { value.SelectedOptionUid };
+        }
 
         var shapeIsValid = selected is { Count: > 0 }
             && value.CustomText is null
             && (multiple ? value.SelectedOptionUid is null : value.SelectedOptionUids is null);
-        if (!shapeIsValid)
+        if (selected is null || !shapeIsValid)
         {
             AddOnce(violations, ProfileMessageKeys.ChecklistDefaultsInvalidValue);
             return;
         }
 
         var usesOther = false;
-        foreach (var optionKey in selected!)
+        foreach (var optionKey in selected)
         {
             if (ChecklistAnswersDocument.IsOtherSentinel(optionKey))
             {

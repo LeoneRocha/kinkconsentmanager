@@ -229,11 +229,11 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
             return false;
         }
 
-        foreach (var property in answers.EnumerateObject())
+        foreach (var value in answers.EnumerateObject().Select(property => property.Value))
         {
-            if (property.Value.ValueKind == JsonValueKind.Object
-                && property.Value.TryGetProperty("selectedOptionUids", out var uids)
-                && property.Value.TryGetProperty("selectedOptions", out var legacy)
+            if (value.ValueKind == JsonValueKind.Object
+                && value.TryGetProperty("selectedOptionUids", out var uids)
+                && value.TryGetProperty("selectedOptions", out var legacy)
                 && uids.ValueKind == JsonValueKind.Array
                 && legacy.ValueKind == JsonValueKind.Array
                 && uids.GetArrayLength() != legacy.GetArrayLength())

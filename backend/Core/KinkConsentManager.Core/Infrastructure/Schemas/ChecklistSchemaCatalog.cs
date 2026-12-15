@@ -48,12 +48,6 @@ public sealed class ChecklistSchemaCatalog : IChecklistSchemaCatalog
         return FindEntry(schemaVersion)?.Definition;
     }
 
-    /// <inheritdoc />
-    public bool IsSupportedVersion(string schemaVersion)
-    {
-        return FindEntry(schemaVersion) is not null;
-    }
-
     /// <summary>
     /// Obtém a definição de uma versão a partir de um pedido que pode escolher a origem.
     /// </summary>
@@ -63,6 +57,12 @@ public sealed class ChecklistSchemaCatalog : IChecklistSchemaCatalog
     {
         ArgumentNullException.ThrowIfNull(request);
         return FindEntry(request.SchemaVersion, request.Source)?.Definition;
+    }
+
+    /// <inheritdoc />
+    public bool IsSupportedVersion(string schemaVersion)
+    {
+        return FindEntry(schemaVersion) is not null;
     }
 
     /// <inheritdoc />

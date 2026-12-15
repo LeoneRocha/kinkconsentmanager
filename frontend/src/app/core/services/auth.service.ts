@@ -154,10 +154,13 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     return new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => resolve(false), timeoutMs);
       const pending = this.initSessionPromise ?? this.initializeSession(timeoutMs);
-      pending.then(() => {
-        clearTimeout(timer);
-        resolve(true);
-      });
+      pending
+        .catch(() => undefined)
+        .then(() => {
+          clearTimeout(timer);
+          resolve(true);
+        })
+        .catch(() => undefined);
     });
   }
 
