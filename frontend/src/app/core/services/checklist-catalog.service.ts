@@ -12,7 +12,6 @@ import {
   ChecklistItemOrigin,
   ChecklistParticipantRole,
   ChecklistRolePair,
-  ChecklistScaleLevel,
   parseOrigin,
   parseParticipantRole,
   parseQuestionType,

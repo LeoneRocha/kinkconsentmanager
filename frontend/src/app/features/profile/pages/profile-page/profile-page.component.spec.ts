@@ -702,7 +702,7 @@ describe('ProfilePageComponent', () => {
       expect(stored).not.toContain('Latex');
       expect(stored).not.toContain(SAFEWORD_UID);
       expect(stored).not.toContain(OPT_RED_UID);
-      expect(sessionStorage.length).toBe(0);
+      expect(sessionStorage).toHaveLength(0);
       for (const spy of consoleSpies) {
         expect(spy).not.toHaveBeenCalled();
       }

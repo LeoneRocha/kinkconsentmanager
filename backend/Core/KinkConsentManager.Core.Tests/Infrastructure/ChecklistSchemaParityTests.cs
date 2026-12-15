@@ -108,7 +108,7 @@ public sealed class ChecklistSchemaParityTests
             .OrderBy(n => n.Uid, StringComparer.Ordinal)
             .ToArray();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             frontendScales.Should().OnlyContain(s => s.GetProperty("id").GetInt32() == s.GetProperty("value").GetInt32());
             frontendScales.Select(s => (ChecklistScaleLevel)s.GetProperty("value").GetInt32())
@@ -127,6 +127,6 @@ public sealed class ChecklistSchemaParityTests
                 compatibility!.SchemaVersion.Should().Be(superseded);
                 compatibility.Items.Select(i => i.LegacyId).Should().Equal(embedded.Items.Select(i => i.LegacyId));
             }
-        });
+        }
     }
 }

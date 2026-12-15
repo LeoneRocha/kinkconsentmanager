@@ -86,7 +86,7 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
     /// Converte os padrões do perfil em respostas ordenadas pela ordem do schema, contando os padrões descartados.
     /// </summary>
     private ChecklistProfilePrefillResult BuildEntries(
-        IReadOnlyDictionary<string, ProfileChecklistDefault> defaults,
+        Dictionary<string, ProfileChecklistDefault> defaults,
         string schemaVersion)
     {
         var built = new List<(int Order, ChecklistAnswerEntry Entry)>(defaults.Count);

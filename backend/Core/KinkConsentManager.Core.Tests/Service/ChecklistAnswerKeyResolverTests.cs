@@ -30,14 +30,14 @@ public sealed class ChecklistAnswerKeyResolverTests
         var byUid = _sut.TryResolveQuestion(Version, QuestionUid, out var fromUid);
         var byLegacy = _sut.TryResolveQuestion(Version, QuestionLegacyId, out var fromLegacy);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             byUid.Should().BeTrue();
             byLegacy.Should().BeTrue();
             fromUid.Should().BeSameAs(fromLegacy);
             fromUid!.QuestionUid.Should().Be(QuestionUid);
             fromUid.LegacyId.Should().Be(QuestionLegacyId);
-        });
+        }
     }
 
     [Test]
@@ -48,7 +48,7 @@ public sealed class ChecklistAnswerKeyResolverTests
         var byUid = _sut.TryResolveOption(Version, QuestionUid, OptionUid, out var fromUid);
         var byLegacy = _sut.TryResolveOption(Version, QuestionLegacyId, OptionLegacyId, out var fromLegacy);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             byUid.Should().BeTrue();
             byLegacy.Should().BeTrue();
@@ -56,7 +56,7 @@ public sealed class ChecklistAnswerKeyResolverTests
             fromUid!.OptionUid.Should().Be(OptionUid);
             fromUid.LegacyId.Should().Be(OptionLegacyId);
             fromUid.QuestionUid.Should().Be(QuestionUid);
-        });
+        }
     }
 
     [TestCase(null)]
@@ -81,13 +81,13 @@ public sealed class ChecklistAnswerKeyResolverTests
     {
         // Cenário: Opção válida consultada sob outra pergunta; e opção desconhecida.
         // Objetivo: Resolver a opção somente dentro da pergunta pai, sem lançar exceção.
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             _sut.TryResolveOption(Version, OtherQuestionUid, OptionUid, out _).Should().BeFalse();
             _sut.TryResolveOption(Version, QuestionUid, "opt_unknown", out _).Should().BeFalse();
             _sut.TryResolveOption(Version, QuestionUid, null, out _).Should().BeFalse();
             _sut.TryResolveOption("9.9.9", QuestionUid, OptionUid, out _).Should().BeFalse();
-        });
+        }
     }
 
     [Test]
@@ -97,12 +97,12 @@ public sealed class ChecklistAnswerKeyResolverTests
         // Objetivo: Valer o UID e devolver o par canônico do catálogo.
         var ok = _sut.TryNormalizeQuestionPair(Version, QuestionUid, "item_cuddling_affection", out var question);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             ok.Should().BeTrue();
             question!.QuestionUid.Should().Be(QuestionUid);
             question.LegacyId.Should().Be(QuestionLegacyId);
-        });
+        }
     }
 
     [Test]
@@ -110,7 +110,7 @@ public sealed class ChecklistAnswerKeyResolverTests
     {
         // Cenário: Só o ID legado, só o UID, UID desconhecido com legado válido, e nenhum válido.
         // Objetivo: Completar o par quando possível e falhar sem exceção quando não.
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             _sut.TryNormalizeQuestionPair(Version, null, QuestionLegacyId, out var fromLegacy).Should().BeTrue();
             fromLegacy!.QuestionUid.Should().Be(QuestionUid);
@@ -119,7 +119,7 @@ public sealed class ChecklistAnswerKeyResolverTests
             _sut.TryNormalizeQuestionPair(Version, "question_unknown", QuestionLegacyId, out var fallback).Should().BeTrue();
             fallback!.QuestionUid.Should().Be(QuestionUid);
             _sut.TryNormalizeQuestionPair(Version, "x", "y", out _).Should().BeFalse();
-        });
+        }
     }
 
     [Test]
@@ -127,7 +127,7 @@ public sealed class ChecklistAnswerKeyResolverTests
     {
         // Cenário: Par de opção com UID, só com legado, e divergente.
         // Objetivo: Devolver sempre o par canônico (UID vale quando resolve).
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             _sut.TryNormalizeOptionPair(Version, QuestionUid, OptionUid, null, out var a).Should().BeTrue();
             a!.LegacyId.Should().Be(OptionLegacyId);
@@ -136,6 +136,6 @@ public sealed class ChecklistAnswerKeyResolverTests
             _sut.TryNormalizeOptionPair(Version, QuestionUid, OptionUid, "opt_sw_custom_word", out var c).Should().BeTrue();
             c!.LegacyId.Should().Be(OptionLegacyId);
             _sut.TryNormalizeOptionPair(Version, QuestionUid, "x", "y", out _).Should().BeFalse();
-        });
+        }
     }
 }

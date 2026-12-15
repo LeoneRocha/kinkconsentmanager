@@ -32,7 +32,7 @@ public sealed class ChecklistSchemaCatalogTests
         var legacy = sut.GetSchema("1.0.0");
         var legacy11 = sut.GetSchema("1.1.0");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             current.Should().NotBeNull();
             current!.SchemaVersion.Should().Be("2.0");
@@ -45,7 +45,7 @@ public sealed class ChecklistSchemaCatalogTests
             current.Groups.Should().NotBeEmpty();
             sut.GetSchema("9.9.9").Should().BeNull();
             sut.GetSchema("  ").Should().BeNull();
-        });
+        }
     }
 
     [Test]
@@ -59,14 +59,14 @@ public sealed class ChecklistSchemaCatalogTests
         var groupOrderByUid = schema.Groups.ToDictionary(g => g.GroupUid, g => g.Order);
         var itemKeys = schema.Items.Select(i => (groupOrderByUid[i.GroupUid], i.Order)).ToArray();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             groupOrders.Should().BeInAscendingOrder();
             itemKeys.Should().BeInAscendingOrder();
             schema.Items.SelectMany(i => i.Options.Select(o => o.Order)).Should().NotBeEmpty();
             schema.Items.All(i => i.Options.Select(o => o.Order).SequenceEqual(i.Options.Select(o => o.Order).Order()))
                 .Should().BeTrue();
-        });
+        }
     }
 
     [Test]
@@ -95,12 +95,12 @@ public sealed class ChecklistSchemaCatalogTests
 
         var schema = sut.GetSchema("2.0");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             schema.Should().NotBeNull();
             fake.LoadCount.Should().Be(1);
             embedded.LoadCount.Should().Be(0);
-        });
+        }
     }
 
     [Test]
@@ -114,12 +114,12 @@ public sealed class ChecklistSchemaCatalogTests
 
         var schema = sut.GetSchema(new ChecklistCatalogRequest("2.0", "fake"));
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             schema.Should().NotBeNull();
             fake.LoadCount.Should().Be(1);
             embedded.LoadCount.Should().Be(0);
-        });
+        }
     }
 
     [Test]
@@ -133,14 +133,14 @@ public sealed class ChecklistSchemaCatalogTests
 
         var schema = sut.GetSchema("2.0");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             schema.Should().NotBeNull();
             schema!.Items.Should().HaveCount(51);
             logger.Verify(
                 l => l.LogWarning(It.IsAny<string>(), It.IsAny<object[]>()),
                 Times.Once);
-        });
+        }
     }
 
     [Test]
@@ -266,7 +266,7 @@ public sealed class ChecklistSchemaCatalogTests
 
         foreach (var version in new[] { "1.0.0", "1.1.0", "2.0" })
         {
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 sut.ToUid(version, SafetyGroupLegacyId).Should().Be(SafetyGroupUid);
                 sut.ToUid(version, SafewordLegacyId).Should().Be(SafewordQuestionUid);
@@ -280,7 +280,7 @@ public sealed class ChecklistSchemaCatalogTests
                 sut.TryResolveOption(version, SafewordLegacyId, TrafficLightOptionUid, out var option).Should().BeTrue();
                 option!.LegacyId.Should().Be(TrafficLightLegacyId);
                 sut.TryResolveOption(version, SafewordQuestionUid, TrafficLightLegacyId, out _).Should().BeTrue();
-            });
+            }
         }
     }
 
@@ -291,7 +291,7 @@ public sealed class ChecklistSchemaCatalogTests
         // Objetivo: Nunca lançar exceção; devolver nulo/falso.
         var sut = ChecklistCatalogTestFactory.Create();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             sut.ToUid("2.0", "item_unknown").Should().BeNull();
             sut.ToLegacyId("2.0", "question_00000000-0000-0000-0000-000000000000").Should().BeNull();
@@ -299,7 +299,7 @@ public sealed class ChecklistSchemaCatalogTests
             sut.TryResolveItem("2.0", "", out _).Should().BeFalse();
             sut.TryResolveItem("2.0", TrafficLightOptionUid, out _).Should().BeFalse();
             sut.TryResolveOption("2.0", SafewordLegacyId, "opt_unknown", out _).Should().BeFalse();
-        });
+        }
     }
 
     [TestCase("2.0", true)]
@@ -336,7 +336,7 @@ public sealed class ChecklistSchemaCatalogTests
         var v11 = sut.GetSchema("1.1");
         var resolved = sut.TryResolveItem("1.0", SafewordLegacyId, out var item);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             v10.Should().NotBeNull();
             v10!.SchemaVersion.Should().Be("1.0.0");
@@ -345,7 +345,7 @@ public sealed class ChecklistSchemaCatalogTests
             resolved.Should().BeTrue();
             item.Should().NotBeNull();
             item!.QuestionUid.Should().Be(SafewordQuestionUid);
-        });
+        }
     }
 
     [Test]
@@ -359,13 +359,13 @@ public sealed class ChecklistSchemaCatalogTests
         var fromNumbers = LoadSchema(numeric);
         var fromStrings = LoadSchema(strings, "2.0");
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             fromStrings.ValidScales.Should().BeEquivalentTo(fromNumbers.ValidScales);
             JsonSerializer.Serialize(fromStrings.Items).Should().Be(JsonSerializer.Serialize(fromNumbers.Items));
             JsonSerializer.Serialize(fromStrings.Groups).Should().Be(JsonSerializer.Serialize(fromNumbers.Groups));
             fromNumbers.Items.Select(i => i.Type).Distinct().Should().BeEquivalentTo(Enum.GetValues<ChecklistQuestionType>());
-        });
+        }
     }
 
     [Test]
@@ -379,7 +379,7 @@ public sealed class ChecklistSchemaCatalogTests
         var previous = sut.GetSchema("2.0");
         var resolved = sut.TryResolveItem("2.0", SafewordLegacyId, out var item);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             current.Should().NotBeNull();
             previous.Should().NotBeNull();
@@ -388,7 +388,7 @@ public sealed class ChecklistSchemaCatalogTests
             resolved.Should().BeTrue();
             item!.QuestionUid.Should().Be(SafewordQuestionUid);
             sut.ToUid("2.0", SafewordLegacyId).Should().Be(sut.ToUid("3.0", SafewordLegacyId));
-        });
+        }
     }
 
     [TestCase(99)]
@@ -452,7 +452,7 @@ public sealed class ChecklistSchemaCatalogTests
         var sut = ChecklistCatalogTestFactory.Create(logger.Object, [new FakeProvider("embedded", json)], "embedded");
         var schema = sut.GetSchema("3.0")!;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             schema.ValidScales.Should().HaveCount(6);
             schema.Groups[0].RolePairId.Should().BeNull();
@@ -461,7 +461,7 @@ public sealed class ChecklistSchemaCatalogTests
             loggedArgs.Should().ContainSingle();
             loggedArgs[0].Should().Contain(4);
             loggedArgs[0].OfType<string>().Should().NotContain(text => text.Contains("secret", StringComparison.Ordinal));
-        });
+        }
     }
 
     private static ChecklistSchemaDefinition LoadSchema(string json, string version = "3.0")

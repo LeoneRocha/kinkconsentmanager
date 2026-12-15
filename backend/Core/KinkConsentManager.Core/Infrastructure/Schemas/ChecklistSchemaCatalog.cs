@@ -246,16 +246,16 @@ public sealed class ChecklistSchemaCatalog : IChecklistSchemaCatalog
         public ChecklistSchemaDefinition Definition { get; }
 
         /// <summary>Perguntas indexadas por UID e por ID legado.</summary>
-        public IReadOnlyDictionary<string, ChecklistSchemaItemDefinition> ItemsByKey => _index.ItemsByKey;
+        public Dictionary<string, ChecklistSchemaItemDefinition> ItemsByKey => _index.ItemsByKey;
 
         /// <summary>Opções de cada pergunta (por UID), indexadas por UID e por ID legado.</summary>
-        public IReadOnlyDictionary<string, Dictionary<string, ChecklistSchemaOptionDefinition>> OptionsByQuestion => _index.OptionsByQuestion;
+        public Dictionary<string, Dictionary<string, ChecklistSchemaOptionDefinition>> OptionsByQuestion => _index.OptionsByQuestion;
 
         /// <summary>UID correspondente a cada ID legado.</summary>
-        public IReadOnlyDictionary<string, string> UidByLegacyId => _index.UidByLegacyId;
+        public Dictionary<string, string> UidByLegacyId => _index.UidByLegacyId;
 
         /// <summary>ID legado correspondente a cada UID.</summary>
-        public IReadOnlyDictionary<string, string> LegacyIdByUid => _index.LegacyIdByUid;
+        public Dictionary<string, string> LegacyIdByUid => _index.LegacyIdByUid;
     }
 
     /// <summary>Índices de consulta construídos uma vez a partir da definição.</summary>

@@ -9,7 +9,7 @@ namespace KinkConsentManager.Core.Tests.Domain.Enums;
 public sealed class ChecklistEnumWireTests
 {
     /// <summary>Um caso por enumerador, com os valores congelados escritos à mão (não derivados do enum).</summary>
-    public static IEnumerable<TestCaseData> Cases()
+    private static IEnumerable<TestCaseData> Cases()
     {
         yield return Case(new WireCase<ChecklistQuestionType>(
             "QuestionType",
@@ -71,14 +71,14 @@ public sealed class ChecklistEnumWireTests
         // Objetivo: Garantir ida e volta string legada, número e enum, incluindo o valor 0.
         foreach (var (number, legacy) in wire.Members)
         {
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 wire.TryParse(legacy, out var parsed).Should().BeTrue($"{wire.Name} {legacy}");
                 parsed.Should().Be(number);
                 wire.TryFromNumber(number, out var fromNumber).Should().BeTrue($"{wire.Name} {number}");
                 fromNumber.Should().Be(number);
                 wire.ToLegacy(number).Should().Be(legacy);
-            });
+            }
         }
     }
 
@@ -95,7 +95,7 @@ public sealed class ChecklistEnumWireTests
             var okString = wire.TryRead(asString.RootElement, out var fromString, out var rawString);
             var okNumber = wire.TryRead(asNumber.RootElement, out var fromNumber, out var rawNumber);
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 okString.Should().BeTrue();
                 okNumber.Should().BeTrue();
@@ -103,7 +103,7 @@ public sealed class ChecklistEnumWireTests
                 fromNumber.Should().Be(number);
                 rawString.Should().BeNull();
                 rawNumber.Should().BeNull();
-            });
+            }
         }
     }
 
@@ -114,11 +114,11 @@ public sealed class ChecklistEnumWireTests
         // Objetivo: Garantir o JSON esperado, inclusive o número 0.
         foreach (var (number, legacy) in wire.Members)
         {
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 wire.WriteJson(number, numeric: true).Should().Be($"{{\"v\":{number}}}");
                 wire.WriteJson(number, numeric: false).Should().Be($"{{\"v\":\"{legacy}\"}}");
-            });
+            }
         }
     }
 
@@ -133,12 +133,12 @@ public sealed class ChecklistEnumWireTests
 
             var mapped = wire.TryRead(document.RootElement, out var value, out var raw);
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 mapped.Should().BeFalse($"{wire.Name} {text}");
                 value.Should().BeNull();
                 raw.Should().Be(text);
-            });
+            }
         }
     }
 
@@ -154,12 +154,12 @@ public sealed class ChecklistEnumWireTests
 
             var mapped = wire.TryRead(document.RootElement, out var value, out var raw);
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 mapped.Should().BeFalse(text);
                 value.Should().BeNull();
                 raw.Should().Be(text);
-            });
+            }
         }
     }
 
@@ -174,12 +174,12 @@ public sealed class ChecklistEnumWireTests
 
             var mapped = wire.TryRead(document.RootElement, out var value, out var raw);
 
-            Assert.Multiple(() =>
+            using (Assert.EnterMultipleScope())
             {
                 mapped.Should().BeFalse(text);
                 value.Should().BeNull();
                 raw.Should().Be(text);
-            });
+            }
         }
     }
 
@@ -188,14 +188,14 @@ public sealed class ChecklistEnumWireTests
     {
         // Cenário: null, vazio, string desconhecida e números fora do mapa.
         // Objetivo: Garantir falha sem lançar exceção.
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             wire.TryParse(null, out _).Should().BeFalse();
             wire.TryParse(string.Empty, out _).Should().BeFalse();
             wire.TryParse("bogus", out _).Should().BeFalse();
             wire.TryFromNumber(99, out _).Should().BeFalse();
             wire.TryFromNumber(-1, out _).Should().BeFalse();
-        });
+        }
     }
 
     [Test]

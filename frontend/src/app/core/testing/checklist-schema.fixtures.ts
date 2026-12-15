@@ -13,7 +13,7 @@ type UidKind = 'group' | 'question' | 'option';
 function hash32(input: string, seed: number): number {
   let h = seed >>> 0;
   for (let i = 0; i < input.length; i++) {
-    h = Math.imul(h ^ input.charCodeAt(i), 16777619) >>> 0;
+    h = Math.imul(h ^ (input.codePointAt(i) ?? 0), 16777619) >>> 0;
   }
   return h >>> 0;
 }

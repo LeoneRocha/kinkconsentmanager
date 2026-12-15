@@ -164,7 +164,9 @@ export class ChecklistAnswersPayloadService {
     }
 
     const result: Record<string, ItemResponseValue> = {};
-    for (const legacyId of [...byLegacyId.keys()].sort()) {
+    for (const legacyId of [...byLegacyId.keys()].sort((left, right) =>
+      left.localeCompare(right),
+    )) {
       const sanitized = sanitizeResponseFields(
         (byLegacyId.get(legacyId) ?? {}) as Record<string, unknown>,
       );

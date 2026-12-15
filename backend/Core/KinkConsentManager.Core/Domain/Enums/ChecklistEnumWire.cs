@@ -64,86 +64,86 @@ public static class ChecklistEnumWire
     /// <summary>Converte a string legada em tipo de pergunta.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryParse(string? wire, out ChecklistQuestionType value) => QuestionTypes.TryParse(wire, out value);
+    public static bool TryParse(string? wire, out ChecklistQuestionType value) => QuestionTypes.TryParseLegacy(wire, out value);
 
     /// <summary>Converte a string legada em origem.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryParse(string? wire, out ChecklistItemOrigin value) => Origins.TryParse(wire, out value);
+    public static bool TryParse(string? wire, out ChecklistItemOrigin value) => Origins.TryParseLegacy(wire, out value);
 
     /// <summary>Converte a string legada em par de papéis.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryParse(string? wire, out ChecklistRolePair value) => RolePairs.TryParse(wire, out value);
+    public static bool TryParse(string? wire, out ChecklistRolePair value) => RolePairs.TryParseLegacy(wire, out value);
 
     /// <summary>Converte a string legada em papel de participante.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryParse(string? wire, out ChecklistParticipantRole value) => ParticipantRoles.TryParse(wire, out value);
+    public static bool TryParse(string? wire, out ChecklistParticipantRole value) => ParticipantRoles.TryParseLegacy(wire, out value);
 
     /// <summary>Converte a string legada em nível de escala.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryParse(string? wire, out ChecklistScaleLevel value) => ScaleLevels.TryParse(wire, out value);
+    public static bool TryParse(string? wire, out ChecklistScaleLevel value) => ScaleLevels.TryParseLegacy(wire, out value);
 
     /// <summary>Converte a string legada em status de revisão.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryParse(string? wire, out ChecklistReviewStatus value) => ReviewStatuses.TryParse(wire, out value);
+    public static bool TryParse(string? wire, out ChecklistReviewStatus value) => ReviewStatuses.TryParseLegacy(wire, out value);
 
     /// <summary>Converte o número do fio em tipo de pergunta; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryFromNumber(int number, out ChecklistQuestionType value) => QuestionTypes.TryFromNumber(number, out value);
+    public static bool TryFromNumber(int number, out ChecklistQuestionType value) => QuestionTypes.TryMapNumber(number, out value);
 
     /// <summary>Converte o número do fio em origem; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryFromNumber(int number, out ChecklistItemOrigin value) => Origins.TryFromNumber(number, out value);
+    public static bool TryFromNumber(int number, out ChecklistItemOrigin value) => Origins.TryMapNumber(number, out value);
 
     /// <summary>Converte o número do fio em par de papéis; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryFromNumber(int number, out ChecklistRolePair value) => RolePairs.TryFromNumber(number, out value);
+    public static bool TryFromNumber(int number, out ChecklistRolePair value) => RolePairs.TryMapNumber(number, out value);
 
     /// <summary>Converte o número do fio em papel de participante; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryFromNumber(int number, out ChecklistParticipantRole value) => ParticipantRoles.TryFromNumber(number, out value);
+    public static bool TryFromNumber(int number, out ChecklistParticipantRole value) => ParticipantRoles.TryMapNumber(number, out value);
 
     /// <summary>Converte o número do fio em nível de escala; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryFromNumber(int number, out ChecklistScaleLevel value) => ScaleLevels.TryFromNumber(number, out value);
+    public static bool TryFromNumber(int number, out ChecklistScaleLevel value) => ScaleLevels.TryMapNumber(number, out value);
 
     /// <summary>Converte o número do fio em status de revisão; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
-    public static bool TryFromNumber(int number, out ChecklistReviewStatus value) => ReviewStatuses.TryFromNumber(number, out value);
+    public static bool TryFromNumber(int number, out ChecklistReviewStatus value) => ReviewStatuses.TryMapNumber(number, out value);
 
     /// <summary>Devolve a string legada do tipo de pergunta.</summary>
     /// <param name="value">Valor do enum.</param>
-    public static string ToLegacy(ChecklistQuestionType value) => QuestionTypes.ToLegacy(value);
+    public static string ToLegacy(ChecklistQuestionType value) => QuestionTypes.GetLegacy(value);
 
     /// <summary>Devolve a string legada da origem.</summary>
     /// <param name="value">Valor do enum.</param>
-    public static string ToLegacy(ChecklistItemOrigin value) => Origins.ToLegacy(value);
+    public static string ToLegacy(ChecklistItemOrigin value) => Origins.GetLegacy(value);
 
     /// <summary>Devolve a string legada do par de papéis.</summary>
     /// <param name="value">Valor do enum.</param>
-    public static string ToLegacy(ChecklistRolePair value) => RolePairs.ToLegacy(value);
+    public static string ToLegacy(ChecklistRolePair value) => RolePairs.GetLegacy(value);
 
     /// <summary>Devolve a string legada do papel de participante.</summary>
     /// <param name="value">Valor do enum.</param>
-    public static string ToLegacy(ChecklistParticipantRole value) => ParticipantRoles.ToLegacy(value);
+    public static string ToLegacy(ChecklistParticipantRole value) => ParticipantRoles.GetLegacy(value);
 
     /// <summary>Devolve a string legada do nível de escala (view v2 e chaves i18n).</summary>
     /// <param name="value">Valor do enum.</param>
-    public static string ToLegacy(ChecklistScaleLevel value) => ScaleLevels.ToLegacy(value);
+    public static string ToLegacy(ChecklistScaleLevel value) => ScaleLevels.GetLegacy(value);
 
     /// <summary>Devolve a string legada do status de revisão.</summary>
     /// <param name="value">Valor do enum.</param>
-    public static string ToLegacy(ChecklistReviewStatus value) => ReviewStatuses.ToLegacy(value);
+    public static string ToLegacy(ChecklistReviewStatus value) => ReviewStatuses.GetLegacy(value);
 
     /// <summary>Lê o tipo de pergunta do JSON (string legada ou número); não mapeado devolve o bruto.</summary>
     /// <param name="element">Elemento JSON.</param>
@@ -265,7 +265,7 @@ public static class ChecklistEnumWire
         /// <summary>Converte a string legada (ordinal) em valor.</summary>
         /// <param name="wire">String legada.</param>
         /// <param name="value">Valor mapeado.</param>
-        public bool TryParse(string? wire, out T value)
+        public bool TryParseLegacy(string? wire, out T value)
         {
             if (wire is not null && _byLegacy.TryGetValue(wire, out value))
             {
@@ -279,7 +279,7 @@ public static class ChecklistEnumWire
         /// <summary>Converte o número do fio em valor, só se estiver no mapa.</summary>
         /// <param name="number">Número do fio.</param>
         /// <param name="value">Valor mapeado.</param>
-        public bool TryFromNumber(int number, out T value)
+        public bool TryMapNumber(int number, out T value)
         {
             if (_byNumber.TryGetValue(number, out value))
             {
@@ -292,7 +292,7 @@ public static class ChecklistEnumWire
 
         /// <summary>Devolve a string legada do valor.</summary>
         /// <param name="value">Valor do enum.</param>
-        public string ToLegacy(T value) => _toLegacy[value];
+        public string GetLegacy(T value) => _toLegacy[value];
 
         /// <summary>Leitor tolerante por <see cref="JsonValueKind"/>; não mapeado preserva o texto bruto.</summary>
         /// <param name="element">Elemento JSON.</param>
@@ -305,10 +305,10 @@ public static class ChecklistEnumWire
             switch (element.ValueKind)
             {
                 case JsonValueKind.String:
-                    mapped = TryParse(element.GetString(), out parsed);
+                    mapped = TryParseLegacy(element.GetString(), out parsed);
                     break;
                 case JsonValueKind.Number:
-                    mapped = element.TryGetInt32(out var number) && TryFromNumber(number, out parsed);
+                    mapped = element.TryGetInt32(out var number) && TryMapNumber(number, out parsed);
                     break;
                 default:
                     break;

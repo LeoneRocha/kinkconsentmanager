@@ -23,10 +23,10 @@ import { LocalStoragePersistenceService } from './local-storage-persistence.serv
 const DEFAULT_SCHEMA_VERSION = '3.0';
 /** Versões legadas (`1.0.0`, `1.1.0` e `2.0`) continuam aceitas na leitura; `3.0` é gravada. */
 const LEGACY_SCHEMA_VERSIONS: readonly string[] = ['1.0.0', '1.1.0', '2.0'];
-const ACCEPTED_SCHEMA_VERSIONS: readonly string[] = [
+const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<string> = new Set([
   ...LEGACY_SCHEMA_VERSIONS,
   DEFAULT_SCHEMA_VERSION,
-];
+]);
 
 /** Subconjunto do estado gravado em `localStorage`: só preferências de navegação, nunca respostas. */
 interface PersistedChecklistState {
@@ -116,16 +116,16 @@ function dropStaleOptionUids(
 }
 
 /** Modos de visualização aceitos ao ler estado persistido ou snapshots. */
-const CHECKLIST_VIEW_MODES: readonly ChecklistViewMode[] = [
+const CHECKLIST_VIEW_MODES: ReadonlySet<string> = new Set<ChecklistViewMode>([
   'stepper',
   'classic',
   'full',
   'quick_fill',
-];
+]);
 
 /** Type guard que confirma se o valor é um `ChecklistViewMode` válido. */
 function isChecklistViewMode(value: unknown): value is ChecklistViewMode {
-  return CHECKLIST_VIEW_MODES.some((mode) => mode === value);
+  return typeof value === 'string' && CHECKLIST_VIEW_MODES.has(value);
 }
 
 /** Devolve o índice quando é um inteiro não negativo; caso contrário, `null`. */
@@ -391,7 +391,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
    * Snapshots com versão de schema desconhecida são ignorados.
    */
   restoreFromEncryptedAutosave(snapshot: EncryptedChecklistSnapshot): void {
-    if (snapshot.schemaVersion && !ACCEPTED_SCHEMA_VERSIONS.includes(snapshot.schemaVersion)) {
+    if (snapshot.schemaVersion && !ACCEPTED_SCHEMA_VERSIONS.has(snapshot.schemaVersion)) {
       return;
     }
 
@@ -566,10 +566,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     }
 
     const persistedVersion = persisted['schemaVersion'];
-    if (
-      typeof persistedVersion !== 'string' ||
-      !ACCEPTED_SCHEMA_VERSIONS.includes(persistedVersion)
-    ) {
+    if (typeof persistedVersion !== 'string' || !ACCEPTED_SCHEMA_VERSIONS.has(persistedVersion)) {
       return;
     }
 

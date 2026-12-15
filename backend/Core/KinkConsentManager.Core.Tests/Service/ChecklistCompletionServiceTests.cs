@@ -1,7 +1,6 @@
 using System.Text.Json;
 using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Localization;
-using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Validators.Checklists;
 using KinkConsentManager.Core.Infrastructure.Schemas;
 using KinkConsentManager.Core.Tests.Infrastructure;
@@ -15,7 +14,7 @@ namespace KinkConsentManager.Core.Tests.Service;
 [TestFixture]
 public sealed class ChecklistCompletionServiceTests
 {
-    private IChecklistSchemaCatalog _catalog = null!;
+    private ChecklistSchemaCatalog _catalog = null!;
     private ChecklistCompletionService _sut = null!;
     private Mock<IAppLogger> _loggerMock = null!;
 

@@ -31,11 +31,7 @@ public sealed class ChecklistAnswersDocumentTests
         _resolver = new ChecklistAnswerKeyResolver(_catalog);
     }
 
-    internal static string LoadCorpus()
-    {
-        var path = Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "legacy-answers-v1.json");
-        return File.ReadAllText(path);
-    }
+    private static string LoadCorpus() => ChecklistTestCorpus.LoadLegacyAnswersV1();
 
     [Test]
     public void Parse_WhenLegacyMap_ShouldNormalizeKeysToQuestionUid()
@@ -47,7 +43,7 @@ public sealed class ChecklistAnswersDocumentTests
 
         var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             document.SourceFormat.Should().Be(ChecklistAnswersFormat.Legacy);
             document.Answers.Should().ContainKey(question.QuestionUid);
@@ -56,7 +52,7 @@ public sealed class ChecklistAnswersDocumentTests
             document.Answers[question.QuestionUid].SecondaryScale.Should().Be(ChecklistScaleLevel.Curious);
             document.Answers[question.QuestionUid].Origin.Should().Be(ChecklistItemOrigin.Base);
             document.Answers[question.QuestionUid].ReviewStatus.Should().BeNull();
-        });
+        }
     }
 
     [Test]
@@ -83,11 +79,11 @@ public sealed class ChecklistAnswersDocumentTests
 
         var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             document.Answers.Should().ContainSingle();
             document.Answers[question.QuestionUid].LegacyId.Should().Be(ScaleLegacyId);
-        });
+        }
     }
 
     [Test]
@@ -142,13 +138,13 @@ public sealed class ChecklistAnswersDocumentTests
 
         var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             document.DiscardedUnknownKeys.Should().Be(1);
             document.DiscardedUnknownOptions.Should().Be(1);
             document.Answers.Should().HaveCount(2);
             document.Answers[Question(SingleLegacyId).QuestionUid].SelectedOption.Should().BeNull();
-        });
+        }
     }
 
     [Test]
@@ -165,13 +161,13 @@ public sealed class ChecklistAnswersDocumentTests
 
         var single = document.Answers[Question(SingleLegacyId).QuestionUid];
         var multiple = document.Answers[Question(MultipleLegacyId).QuestionUid];
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             single.SelectedOption.Should().Be(Sentinel);
             single.SelectedOptionUid.Should().Be(Sentinel);
             multiple.SelectedOptions.Should().Equal(Sentinel);
             multiple.SelectedOptionUids.Should().Equal(Sentinel);
-        });
+        }
     }
 
     [Test]
@@ -202,13 +198,13 @@ public sealed class ChecklistAnswersDocumentTests
         var output = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver).ToJson();
 
         var entry = JsonNode.Parse(output)!["answers"]![question.QuestionUid]!;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             entry["selectedOptionUids"]!.AsArray().Select(n => n!.GetValue<string>())
                 .Should().Equal(option.OptionUid, Sentinel);
             entry["selectedOptions"]!.AsArray().Select(n => n!.GetValue<string>())
                 .Should().Equal(option.LegacyId, Sentinel);
-        });
+        }
     }
 
     [Test]
@@ -234,11 +230,11 @@ public sealed class ChecklistAnswersDocumentTests
 
         var legacy = ChecklistAnswersDocument.Parse(v2, schemaVersion, _catalog, _resolver).ToLegacyView();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             JsonNode.Parse(corpus)!.AsObject().Should().HaveCount(51);
             JsonNode.DeepEquals(JsonNode.Parse(corpus), JsonNode.Parse(legacy)).Should().BeTrue();
-        });
+        }
     }
 
     [Test]
@@ -267,11 +263,11 @@ public sealed class ChecklistAnswersDocumentTests
 
         var output = JsonNode.Parse(ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver).ToJson())!["answers"]!;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             output[Question(SingleLegacyId).QuestionUid]!["reviewStatus"]!.GetValue<int>().Should().Be((int)ChecklistReviewStatus.Prefilled);
             output[Question(TextLegacyId).QuestionUid]!.AsObject().ContainsKey("reviewStatus").Should().BeFalse();
-        });
+        }
     }
 
     [Test]
@@ -288,7 +284,7 @@ public sealed class ChecklistAnswersDocumentTests
         var publicV1 = JsonNode.Parse(document.ToPublicView(ChecklistAnswersFormat.Legacy))!;
 
         var uid = Question(SingleLegacyId).QuestionUid;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             publicV2["formatVersion"]!.GetValue<int>().Should().Be(2);
             var entry = publicV2["answers"]![uid]!.AsObject();
@@ -300,7 +296,7 @@ public sealed class ChecklistAnswersDocumentTests
             legacyEntry.ContainsKey("reviewStatus").Should().BeFalse();
             legacyEntry.ContainsKey("questionUid").Should().BeFalse();
             legacyEntry.ContainsKey("selectedOptionUid").Should().BeFalse();
-        });
+        }
     }
 
     [TestCase("{ not json secret-content")]
@@ -313,11 +309,11 @@ public sealed class ChecklistAnswersDocumentTests
         var act = () => ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
 
         var exception = act.Should().Throw<ChecklistAnswersFormatException>().Which;
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             exception.Error.Should().Be(ChecklistAnswersFormatError.InvalidJson);
             exception.Message.Should().NotContain("secret-content");
-        });
+        }
     }
 
     [Test]
@@ -355,13 +351,13 @@ public sealed class ChecklistAnswersDocumentTests
         var fromLegacy = ChecklistAnswersDocument.Parse(byLegacy, Version, _catalog, _resolver).Answers[question.QuestionUid];
         var fromUid = ChecklistAnswersDocument.Parse(byUid, Version, _catalog, _resolver).Answers[question.QuestionUid];
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             fromLegacy.SelectedOptionUids.Should().Equal(option.OptionUid);
             fromLegacy.SelectedOptions.Should().Equal(option.LegacyId);
             fromUid.SelectedOptionUids.Should().Equal(option.OptionUid);
             fromUid.SelectedOptions.Should().Equal(option.LegacyId);
-        });
+        }
     }
 
     [Test]
@@ -375,7 +371,7 @@ public sealed class ChecklistAnswersDocumentTests
         var document = ChecklistAnswersDocument.Parse(corpus, Version, _catalog, _resolver);
 
         var answers = JsonNode.Parse(document.ToStringsView())!["answers"]!.AsObject();
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             document.SourceFormat.Should().Be(ChecklistAnswersFormat.Legacy);
             document.DiscardedUnknownKeys.Should().Be(0);
@@ -404,7 +400,7 @@ public sealed class ChecklistAnswersDocumentTests
                     migrated["selectedOptionUids"]!.AsArray().Should().HaveCount(value["selectedOptions"]!.AsArray().Count);
                 }
             }
-        });
+        }
     }
 
     [Test]
@@ -418,12 +414,12 @@ public sealed class ChecklistAnswersDocumentTests
         var second = secondDocument.ToStringsView();
         var third = ChecklistAnswersDocument.Parse(second, Version, _catalog, _resolver).ToStringsView();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             secondDocument.SourceFormat.Should().Be(ChecklistAnswersFormat.Current);
             JsonNode.DeepEquals(JsonNode.Parse(first), JsonNode.Parse(second)).Should().BeTrue();
             JsonNode.DeepEquals(JsonNode.Parse(second), JsonNode.Parse(third)).Should().BeTrue();
-        });
+        }
     }
 
     [Test]
@@ -454,7 +450,7 @@ public sealed class ChecklistAnswersDocumentTests
         var single = answers.Single(a => a["legacyId"]!.GetValue<string>() == SingleLegacyId);
         var multiple = answers.Single(a => a["legacyId"]!.GetValue<string>() == MultipleLegacyId);
         var text = answers.Single(a => a["legacyId"]!.GetValue<string>() == TextLegacyId);
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             single["selectedOption"]!.GetValue<string>().Should().Be(Sentinel);
             single["selectedOptionUid"]!.GetValue<string>().Should().Be(Sentinel);
@@ -464,7 +460,7 @@ public sealed class ChecklistAnswersDocumentTests
             multiple["selectedOptionUids"]!.AsArray()[0]!.GetValue<string>().Should().StartWith("option_");
             multiple["otherText"]!.GetValue<string>().Should().Be("colo");
             text["customText"]!.GetValue<string>().Should().Be("nenhuma");
-        });
+        }
     }
 
     [TestCase("__other__", true)]
@@ -483,12 +479,12 @@ public sealed class ChecklistAnswersDocumentTests
     {
         // Cenário: coleção nula, sem e com o sentinela.
         // Objetivo: Garantir false para nulo/ausente e true quando presente.
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             ChecklistAnswersDocument.ContainsOtherSentinel(null).Should().BeFalse();
             ChecklistAnswersDocument.ContainsOtherSentinel(["a", "other"]).Should().BeFalse();
             ChecklistAnswersDocument.ContainsOtherSentinel(["a", "__other__"]).Should().BeTrue();
-        });
+        }
     }
 
     [Test]
@@ -505,7 +501,7 @@ public sealed class ChecklistAnswersDocumentTests
         var d2 = ChecklistAnswersDocument.Parse(v2, Version, _catalog, _resolver);
         var d3 = ChecklistAnswersDocument.Parse(v3, Version, _catalog, _resolver);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             d1.SourceFormat.Should().Be(ChecklistAnswersFormat.Legacy);
             d2.SourceFormat.Should().Be(ChecklistAnswersFormat.Current);
@@ -515,7 +511,7 @@ public sealed class ChecklistAnswersDocumentTests
             d1.Answers[question.QuestionUid].SecondaryScale.Should().Be(ChecklistScaleLevel.NotApplicable);
             d1.ToJson().Should().Be(d2.ToJson()).And.Be(d3.ToJson());
             d1.HasUnmappedValues.Should().BeFalse();
-        });
+        }
     }
 
     [Test]
@@ -530,7 +526,7 @@ public sealed class ChecklistAnswersDocumentTests
         var second = ChecklistAnswersDocument.Parse(first, Version, _catalog, _resolver).ToJson();
         var entry = JsonNode.Parse(second)!["answers"]![question.QuestionUid]!.AsObject();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             second.Should().Be(first);
             JsonNode.Parse(first)!["formatVersion"]!.GetValue<int>().Should().Be(ChecklistAnswersDocument.NumericFormatVersion);
@@ -538,7 +534,7 @@ public sealed class ChecklistAnswersDocumentTests
             entry["secondaryScale"]!.GetValue<int>().Should().Be(5);
             entry["origin"]!.GetValue<int>().Should().Be(0);
             entry["reviewStatus"]!.GetValue<int>().Should().Be(0);
-        });
+        }
     }
 
     [Test]
@@ -551,13 +547,13 @@ public sealed class ChecklistAnswersDocumentTests
 
         var entry = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver).Answers[question.QuestionUid];
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             entry.PrimaryScale.Should().Be(ChecklistScaleLevel.NotApplicable);
             entry.SecondaryScale.Should().BeNull();
             entry.ReviewStatus.Should().Be(ChecklistReviewStatus.Prefilled);
             entry.HasUnmappedValues.Should().BeFalse();
-        });
+        }
     }
 
     [TestCase("""{"formatVersion":3,"answers":{"{0}":{"primaryScale":99,"origin":0}}}""", "99")]
@@ -576,14 +572,14 @@ public sealed class ChecklistAnswersDocumentTests
         var entry = document.Answers[question.QuestionUid];
         var written = JsonNode.Parse(document.ToJson())!["answers"]![question.QuestionUid]!["primaryScale"]!;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             entry.PrimaryScale.Should().BeNull();
             entry.RawPrimaryScale.Should().Be(expectedRaw);
             entry.HasUnmappedValues.Should().BeTrue();
             document.HasUnmappedValues.Should().BeTrue();
             written.ToJsonString().Should().Be(expectedRaw);
-        });
+        }
     }
 
     [Test]
@@ -597,14 +593,14 @@ public sealed class ChecklistAnswersDocumentTests
         var view = JsonNode.Parse(ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver).ToStringsView())!;
         var entry = view["answers"]![question.QuestionUid]!;
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             view["formatVersion"]!.GetValue<int>().Should().Be(ChecklistAnswersDocument.StringsFormatVersion);
             entry["primaryScale"]!.GetValue<string>().Should().Be("enjoy");
             entry["secondaryScale"]!.GetValue<string>().Should().Be("not_applicable");
             entry["origin"]!.GetValue<string>().Should().Be("base");
             entry["reviewStatus"]!.GetValue<string>().Should().Be("reviewed");
-        });
+        }
     }
 
     [Test]
@@ -620,7 +616,7 @@ public sealed class ChecklistAnswersDocumentTests
         var publicStrings = JsonNode.Parse(document.ToPublicView(ChecklistAnswersFormat.Current))!["answers"]![question.QuestionUid]!.AsObject();
         var publicNumeric = JsonNode.Parse(document.ToPublicView(ChecklistAnswersFormat.Numeric))!["answers"]![question.QuestionUid]!.AsObject();
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             legacy[ScaleLegacyId]!["primaryScale"]!.GetValue<string>().Should().Be("not_applicable");
             legacy[ScaleLegacyId]!.AsObject().ContainsKey("origin").Should().BeFalse();
@@ -632,7 +628,7 @@ public sealed class ChecklistAnswersDocumentTests
             publicNumeric["primaryScale"]!.GetValue<int>().Should().Be(0);
             publicNumeric.ContainsKey("origin").Should().BeFalse();
             publicNumeric.ContainsKey("reviewStatus").Should().BeFalse();
-        });
+        }
     }
 
     [Test]
@@ -642,12 +638,12 @@ public sealed class ChecklistAnswersDocumentTests
         // Objetivo: Garantir que ToView equivale a ToLegacyView, ToStringsView e ToJson.
         var corpus = ChecklistAnswersDocument.Parse(LoadCorpus(), Version, _catalog, _resolver);
 
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             corpus.ToView(ChecklistAnswersFormat.Legacy).Should().Be(corpus.ToLegacyView());
             corpus.ToView(ChecklistAnswersFormat.Current).Should().Be(corpus.ToStringsView());
             corpus.ToView(ChecklistAnswersFormat.Numeric).Should().Be(corpus.ToJson());
-        });
+        }
     }
 
     [TestCase(ChecklistAnswersFormat.Legacy, false)]

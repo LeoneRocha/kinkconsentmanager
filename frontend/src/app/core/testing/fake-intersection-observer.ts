@@ -6,7 +6,7 @@ type ObserverCallback = (entries: Partial<IntersectionObserverEntry>[]) => void;
  */
 export class FakeIntersectionObserver {
   /** Observadores criados desde a última instalação. */
-  static instances: FakeIntersectionObserver[] = [];
+  static readonly instances: FakeIntersectionObserver[] = [];
 
   /** Espião das chamadas a `observe`. */
   readonly observe = jest.fn();
@@ -25,11 +25,11 @@ export class FakeIntersectionObserver {
   static install(): () => void {
     const target = globalThis as { IntersectionObserver?: unknown };
     const original = target.IntersectionObserver;
-    FakeIntersectionObserver.instances = [];
+    FakeIntersectionObserver.instances.length = 0;
     target.IntersectionObserver = FakeIntersectionObserver;
     return () => {
       target.IntersectionObserver = original;
-      FakeIntersectionObserver.instances = [];
+      FakeIntersectionObserver.instances.length = 0;
     };
   }
 

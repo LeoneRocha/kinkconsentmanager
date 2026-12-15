@@ -898,7 +898,7 @@ public sealed class UserKinkChecklistServiceTests
         // Cenário: Registro v1 (corpus legado) e ChecklistFormat:PersistOnRead ligado.
         // Objetivo: Regravar v2 num único UpdateAsync sem alterar Version, UpdatedAt e ClientUpdatedAtUtc.
         _formatOptions.PersistOnRead = true;
-        var corpus = ChecklistAnswersDocumentTests.LoadCorpus();
+        var corpus = ChecklistTestCorpus.LoadLegacyAnswersV1();
         var entity = CreateStoredChecklist(42, corpus);
         var originalProtected = entity.AnswersJsonProtected;
         ArrangeGetAndUpdate(entity);
@@ -922,7 +922,7 @@ public sealed class UserKinkChecklistServiceTests
         // Cenário: Registro v1 convertido na leitura enquanto existe um link compartilhado ativo.
         // Objetivo: Invalidar o cache do share ativo depois da gravação (E.5).
         _formatOptions.PersistOnRead = true;
-        var entity = CreateStoredChecklist(42, ChecklistAnswersDocumentTests.LoadCorpus());
+        var entity = CreateStoredChecklist(42, ChecklistTestCorpus.LoadLegacyAnswersV1());
         ArrangeGetAndUpdate(entity);
         var share = new UserKinkChecklistShare { Id = 9, ShareToken = Guid.NewGuid(), IsActive = true };
         _shareRepositoryMock
@@ -942,7 +942,7 @@ public sealed class UserKinkChecklistServiceTests
         // Cenário: Upsert concorrente faz o UpdateAsync da conversão lançar DbUpdateConcurrencyException.
         // Objetivo: Engolir a exceção, devolver 200 com os dados, manter o payload original e não invalidar o cache.
         _formatOptions.PersistOnRead = true;
-        var corpus = ChecklistAnswersDocumentTests.LoadCorpus();
+        var corpus = ChecklistTestCorpus.LoadLegacyAnswersV1();
         var entity = CreateStoredChecklist(42, corpus);
         var originalProtected = entity.AnswersJsonProtected;
         _repositoryMock
@@ -976,7 +976,7 @@ public sealed class UserKinkChecklistServiceTests
         // Cenário: A gravação da conversão falha com uma DbUpdateException genérica (não de concorrência).
         // Objetivo: Devolver 200 com os dados lidos, reverter os campos protegidos e não invalidar o cache.
         _formatOptions.PersistOnRead = true;
-        var corpus = ChecklistAnswersDocumentTests.LoadCorpus();
+        var corpus = ChecklistTestCorpus.LoadLegacyAnswersV1();
         var entity = CreateStoredChecklist(42, corpus);
         var originalProtected = entity.AnswersJsonProtected;
         var originalFormat = entity.PayloadFormat;
@@ -1009,7 +1009,7 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: Registro v1 com PersistOnRead desligado (padrão).
         // Objetivo: Converter só em memória, sem nenhum UpdateAsync e sem invalidar cache.
-        var entity = CreateStoredChecklist(42, ChecklistAnswersDocumentTests.LoadCorpus());
+        var entity = CreateStoredChecklist(42, ChecklistTestCorpus.LoadLegacyAnswersV1());
         var originalProtected = entity.AnswersJsonProtected;
         ArrangeGetAndUpdate(entity);
 
@@ -1125,7 +1125,7 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: CD-45 local: v1 gravado, GetCurrent com PersistOnRead (grava v2), depois GetCurrent com PersistOnRead desligado e sem cabeçalho.
         // Objetivo: A resposta v1 final é equivalente (JSON parseado) ao corpus original.
-        var corpus = ChecklistAnswersDocumentTests.LoadCorpus();
+        var corpus = ChecklistTestCorpus.LoadLegacyAnswersV1();
         var entity = CreateStoredChecklist(42, corpus);
         ArrangeGetAndUpdate(entity);
 

@@ -147,6 +147,11 @@ function sanitizeScaleFields(
   }
 }
 
+/** Verifica se o elemento de `selectedOptionUids` é nulo ou string dentro do limite. */
+function isValidOptionUidEntry(entry: unknown): entry is string | null {
+  return entry === null || (typeof entry === 'string' && entry.length <= MAX_KEY_LENGTH);
+}
+
 /** Valida a lista de UIDs de opção e a copia para a entrada limpa, trocando vazios por `null`. */
 function sanitizeOptionUids(
   itemId: string,
@@ -157,17 +162,14 @@ function sanitizeOptionUids(
   if (rawUids === undefined) {
     return;
   }
-  if (
-    !Array.isArray(rawUids) ||
-    !rawUids.every(
-      (entry) => entry === null || (typeof entry === 'string' && entry.length <= MAX_KEY_LENGTH),
-    )
-  ) {
+  if (!Array.isArray(rawUids) || !rawUids.every(isValidOptionUidEntry)) {
     errors.push(`Invalid "selectedOptionUids" array for item "${itemId}".`);
     return;
   }
   if (rawUids.some((entry) => entry !== null && entry.length > 0)) {
-    cleaned.selectedOptionUids = rawUids.map((entry) => (entry ? entry : null));
+    cleaned.selectedOptionUids = rawUids.map((entry) =>
+      entry !== null && entry.length > 0 ? entry : null,
+    );
   }
 }
 
@@ -200,6 +202,14 @@ async function readTextFromFile(file: File): Promise<string> {
   });
 }
 
+/** Formata um valor desconhecido para mensagem de erro sem cair em `[object Object]`. */
+function formatUnknownForError(value: unknown): string {
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+  return JSON.stringify(value) ?? '';
+}
+
 /** Valida o campo `formatVersion`; ausente é aceito, e valor incompatível gera erro. */
 function validateFormatVersionField(
   rawFormatVersion: unknown,
@@ -209,7 +219,7 @@ function validateFormatVersionField(
     return undefined;
   }
   if (typeof rawFormatVersion !== 'number' || !SUPPORTED_FORMAT_VERSIONS.has(rawFormatVersion)) {
-    errors.push(`Incompatible formatVersion "${String(rawFormatVersion)}".`);
+    errors.push(`Incompatible formatVersion "${formatUnknownForError(rawFormatVersion)}".`);
     return undefined;
   }
   return rawFormatVersion;

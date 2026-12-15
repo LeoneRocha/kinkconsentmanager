@@ -257,7 +257,7 @@ public sealed class ChecklistCompletionValidatorTests
         // Cenário: Corpus legado v1 e sua conversão para v2 (ToJson).
         // Objetivo: Garantir os mesmos itens pendentes nos dois formatos.
         var schema = _catalog.GetSchema(CurrentVersion)!;
-        var v1Json = ChecklistAnswersDocumentTests.LoadCorpus();
+        var v1Json = ChecklistTestCorpus.LoadLegacyAnswersV1();
         var v1Document = ChecklistAnswersDocument.Parse(v1Json, CurrentVersion, _catalog, _resolver);
         var v2Document = ChecklistAnswersDocument.Parse(v1Document.ToStringsView(), CurrentVersion, _catalog, _resolver);
 

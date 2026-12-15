@@ -515,13 +515,13 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
 
     private static void AssertSingleAnswersFailure(FluentValidation.Results.ValidationResult result, string messageKey)
     {
-        Assert.Multiple(() =>
+        using (Assert.EnterMultipleScope())
         {
             result.IsValid.Should().BeFalse();
             result.Errors.Should().ContainSingle();
             result.Errors[0].PropertyName.Should().Be(nameof(UpsertUserKinkChecklistRequestDto.AnswersJson));
             (result.Errors[0].CustomState as FunctionalMessageKeyState)?.MessageKey.Should().Be(messageKey);
-        });
+        }
     }
 
     private ChecklistSchemaItemDefinition Item(Func<ChecklistSchemaItemDefinition, bool> predicate)
