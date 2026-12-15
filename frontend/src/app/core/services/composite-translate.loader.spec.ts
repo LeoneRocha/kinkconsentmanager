@@ -20,6 +20,46 @@ describe('CompositeTranslateLoader', () => {
     jest.restoreAllMocks();
   });
 
+  // Cenário: Um dos JSONs de tradução responde 404.
+  // Objetivo: Os demais arquivos carregam e o idioma não é derrubado (arquivo faltante vira vazio).
+  it('should keep the language when one translation file returns 404', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        CompositeTranslateLoader,
+        {
+          provide: TRANSLATE_RESOURCE_SOURCES,
+          useValue: [
+            { prefix: './assets/i18n/common/', suffix: '.json' },
+            { prefix: './assets/i18n/pages/landing/', suffix: '.json' },
+          ],
+        },
+        {
+          provide: QUESTION_TRANSLATIONS_REPOSITORY_TOKEN,
+          useValue: {
+            getQuestionTranslations: () =>
+              of({ supportedLanguages: [], groups: {}, items: {}, options: {} }),
+          } as unknown as IQuestionTranslationsRepository,
+        },
+      ],
+    });
+    const loader = TestBed.inject(CompositeTranslateLoader);
+    const httpMock = TestBed.inject(HttpTestingController);
+    let result: TranslationObject | undefined;
+
+    loader.getTranslation('pt-BR').subscribe((translations) => {
+      result = translations;
+    });
+    httpMock.expectOne('./assets/i18n/common/pt-BR.json').flush({ ui: { title: 'KCM' } });
+    httpMock
+      .expectOne('./assets/i18n/pages/landing/pt-BR.json')
+      .flush('missing', { status: 404, statusText: 'Not Found' });
+
+    expect((result as { ui?: { title?: string } }).ui?.title).toBe('KCM');
+    httpMock.verify();
+  });
+
   // Cenário: Carregamento paralelo dos dicionários base (UI/estrutura) e do provider padrão de grupos e questões.
   // Objetivo: Garantir que todos os arquivos isolados sejam requisitados e mesclados em um único TranslationObject.
   it('should fetch base i18n and isolated groups/questions via default repository and merge them', () => {

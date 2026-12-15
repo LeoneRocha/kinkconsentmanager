@@ -6,11 +6,14 @@ import { isAuthRequiredUrl } from './auth-required-routes';
 import { authGuard } from './auth.guard';
 
 describe('authGuard', () => {
-  let auth: { isAuthenticated: jest.Mock };
+  let auth: { isAuthenticated: jest.Mock; waitForSessionReady: jest.Mock };
   let router: Router;
 
   beforeEach(() => {
-    auth = { isAuthenticated: jest.fn() };
+    auth = {
+      isAuthenticated: jest.fn(),
+      waitForSessionReady: jest.fn().mockResolvedValue(true),
+    };
 
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
@@ -21,25 +24,52 @@ describe('authGuard', () => {
 
   // Cenário: Sessão válida ao acessar rota protegida.
   // Objetivo: Permitir a navegação sem redirecionar.
-  it('should allow activation when the user is authenticated', () => {
+  it('should allow activation when the user is authenticated', async () => {
     auth.isAuthenticated.mockReturnValue(true);
 
-    const result = TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
+    const result = await TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
 
+    expect(auth.waitForSessionReady).toHaveBeenCalled();
     expect(result).toBe(true);
   });
 
   // Cenário: Acesso a rota protegida sem sessão.
   // Objetivo: Redirecionar para `/signin`.
-  it('should redirect to signin when the user is not authenticated', () => {
+  it('should redirect to signin when the user is not authenticated', async () => {
     auth.isAuthenticated.mockReturnValue(false);
 
-    const result = TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
+    const result = await TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
 
     expect(result).toBeInstanceOf(UrlTree);
     expect(router.serializeUrl(result as UrlTree)).toBe(
       router.serializeUrl(router.createUrlTree(APP_ROUTE_COMMANDS.signin)),
     );
+  });
+
+  // Cenário: O refresh da sessão estoura o tempo (waitForSessionReady resolve false) sem sessão.
+  // Objetivo: Não travar a navegação e seguir o fluxo de não autenticado (redirecionar ao login).
+  it('should redirect to signin when waiting for the session times out', async () => {
+    auth.waitForSessionReady.mockResolvedValue(false);
+    auth.isAuthenticated.mockReturnValue(false);
+
+    const result = await TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
+
+    expect(result).toBeInstanceOf(UrlTree);
+  });
+
+  // Cenário: A sessão é restaurada enquanto o guard aguarda sessionReady.
+  // Objetivo: Avaliar a autenticação somente depois da espera e liberar a rota.
+  it('should wait for the session before evaluating authentication', async () => {
+    let ready = false;
+    auth.waitForSessionReady.mockImplementation(async () => {
+      ready = true;
+      return true;
+    });
+    auth.isAuthenticated.mockImplementation(() => ready);
+
+    const result = await TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
+
+    expect(result).toBe(true);
   });
 });
 

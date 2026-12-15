@@ -73,6 +73,9 @@ Obrigatório em mudanças do checklist, do formato de resposta, de import/export
 - Parar apenas os processos pelo PID que o `qa` iniciou.
 - Confirmar que as portas usadas (por exemplo, `4200`, `8081` e `8082`) estão livres.
 - Apagar do scratchpad os arquivos temporários que contenham credenciais.
+- Remover os compartilhamentos criados.
+- Reaproveitar o checklist da conta de seed, sem criar checklists extras.
+- Registrar no relatório o que ficou no banco (contagens e IDs técnicos).
 
 ## Cuidados conhecidos
 

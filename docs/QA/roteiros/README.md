@@ -15,6 +15,7 @@ Os roteiros desta pasta descrevem cenários de teste de interface. O agente `qa`
 5. **Verificações transversais:** console do navegador, rede e logs da API.
 6. **Evidências:** screenshots das telas principais no scratchpad e relatório por fluxo e passo (ação, esperado, obtido, `APROVADO` ou `REPROVADO`).
 7. **Limpeza:** containers derrubados, processos encerrados pelo PID, portas livres e credenciais temporárias apagadas.
+8. **Dados gerados e limpeza:** dados criados só para o teste (compartilhamentos, registros temporários), checklist reaproveitado da conta de seed e o que ficou no banco após o teste.
 
 ## Roteiros existentes
 
@@ -22,7 +23,7 @@ Os roteiros desta pasta descrevem cenários de teste de interface. O agente `qa`
 | ------- | ---- | --------------- |
 | `ROTEIRO_CHECKLIST_PREENCHIMENTO_IMPORT_EXPORT.md` | Checklist: preenchimento, persistência, import e export | Obrigatório em mudanças do checklist, formato, import/export ou persistência |
 
-**Relatórios:** [QA_2026-12-15_SIMPLIFICACAO_FORMATO.md](../relatorios/QA_2026-12-15_SIMPLIFICACAO_FORMATO.md)
+**Relatórios:** [QA_2026-12-15_SIMPLIFICACAO_FORMATO.md](../relatorios/QA_2026-12-15_SIMPLIFICACAO_FORMATO.md) · [QA_2026-12-15_PEND01_TELA_PRETA.md](../relatorios/QA_2026-12-15_PEND01_TELA_PRETA.md)
 
 ## Regras gerais
 

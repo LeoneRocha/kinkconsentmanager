@@ -1,8 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, InjectionToken } from '@angular/core';
 import { TranslateLoader, TranslationObject } from '@ngx-translate/core';
-import { forkJoin, map, Observable, of } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, timeout } from 'rxjs';
 import { QuestionTranslationsService } from './question-translations.service';
+
+/** Tempo máximo (ms) por arquivo de tradução; ao estourar, o arquivo é tratado como vazio e o idioma segue com os demais. */
+export const TRANSLATE_FILE_TIMEOUT_MS = 10000;
 
 export interface TranslateResourceSource {
   readonly prefix: string;
@@ -93,7 +96,10 @@ export class CompositeTranslateLoader implements TranslateLoader {
         ? of([])
         : forkJoin(
             this.sources.map((source) =>
-              this.http.get<TranslationObject>(`${source.prefix}${lang}${source.suffix}`),
+              this.http.get<TranslationObject>(`${source.prefix}${lang}${source.suffix}`).pipe(
+                timeout({ first: TRANSLATE_FILE_TIMEOUT_MS }),
+                catchError(() => of({} as TranslationObject)),
+              ),
             ),
           );
 

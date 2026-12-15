@@ -38,6 +38,8 @@ export * from './modal-factory.service';
 export * from './ui-feedback-host.service';
 export * from './terms-acceptance.config';
 export * from './terms-acceptance-modal.service';
+export * from './terms-acceptance-redirect.service';
 export * from './telemetry.service';
 export * from './telemetry-error.handler';
+export * from './chunk-navigation-error.handler';
 export * from './pwa-install.service';

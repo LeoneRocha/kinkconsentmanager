@@ -74,5 +74,6 @@ Rode só os comandos do escopo alterado quando a mudança for localizada, e a su
 - `auxiliar`: executa a validação oficial (build, testes e teste de subida) uma vez por entrega e reporta; não corrige.
 - `revisor`: lê a documentação, inspeciona `git diff` e `git status` e aponta desvios. Não altera arquivos.
 - `qa`: sobe a aplicação e executa testes de integração/E2E, reportando APROVADO ou REPROVADO. Não altera arquivos.
+- `especialista`: só em casos críticos; investiga a causa raiz e sugere correções priorizadas. Não altera arquivos. Só é acionado com aprovação explícita do usuário.
 
 Fluxo: arquiteto → implementador → auxiliar (validação) → qa (quando aplicável) → revisor → commit manual.

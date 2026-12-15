@@ -1,5 +1,22 @@
 import { ErrorHandler, Injectable, inject } from '@angular/core';
+import {
+  CHUNK_RELOAD_STORAGE_KEY,
+  ChunkReloadGuard,
+  reloadOnceOnChunkError,
+  wasChunkErrorHandledByRouter,
+} from '../utils/chunk-reload.helper';
+import { StorageService } from './storage.service';
 import { TelemetryService } from './telemetry.service';
+
+/** Cria o guard de reload por chunk sobre o `StorageService` (sessão do navegador). */
+export function createStorageChunkReloadGuard(storage: StorageService): ChunkReloadGuard {
+  return {
+    read: () => storage.convenience.session.getNumber(CHUNK_RELOAD_STORAGE_KEY),
+    write: (timestamp) => {
+      storage.convenience.session.setNumber(CHUNK_RELOAD_STORAGE_KEY, timestamp);
+    },
+  };
+}
 
 /**
  * ErrorHandler global que encaminha excecoes nao tratadas para `TelemetryService`
@@ -8,9 +25,15 @@ import { TelemetryService } from './telemetry.service';
 @Injectable()
 export class TelemetryErrorHandler implements ErrorHandler {
   private readonly telemetry = inject(TelemetryService);
+  private readonly storage = inject(StorageService);
+  private readonly chunkReloadGuard: ChunkReloadGuard = createStorageChunkReloadGuard(this.storage);
 
   handleError(error: unknown): void {
     this.telemetry.trackException(error);
     console.error(error);
+    // Falha de chunk (ex.: deploy novo): recarrega uma única vez; na segunda falha não recarrega.
+    if (!wasChunkErrorHandledByRouter(error)) {
+      reloadOnceOnChunkError(error, this.chunkReloadGuard);
+    }
   }
 }

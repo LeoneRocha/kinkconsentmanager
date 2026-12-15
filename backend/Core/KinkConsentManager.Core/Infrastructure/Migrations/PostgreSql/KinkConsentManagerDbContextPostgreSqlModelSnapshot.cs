@@ -157,7 +157,7 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                             CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             EmailHash = "5BA24FBC3AC450EC1740200753BC7C607D869AB010935DFBB1121D3315553A15",
                             IsActive = true,
-                            PasswordHash = "$2a$11$DfVa0L0kLOnn3fD31R1BcOV5ByNv3OOG/cyO7mXP4DXJSA7q3nCZO",
+                            PasswordHash = "$2a$11$Buqaxv0Mvq4tJJ3WRuaUvOMkh88OU11a7f8hN556kPraL0OX3Gub.",
                             PayloadId = new Guid("11111111-1111-4111-8111-111111111102"),
                             PlanTier = (short)0,
                             ProtectionFormat = (short)1,

@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { AccessibilityService, PwaInstallService } from './core/services';
+import {
+  AccessibilityService,
+  PwaInstallService,
+  TermsAcceptanceRedirectService,
+} from './core/services';
 import {
   AppAccessibilityOverlayComponent,
   AppFooterComponent,
@@ -32,6 +36,8 @@ export class App {
   private readonly accessibility = inject(AccessibilityService);
   /** Eager listen for Chrome/Edge install prompt while the shell is alive. */
   private readonly pwaInstall = inject(PwaInstallService);
+  /** Ativa o redirecionamento ao aceite dos Termos quando a sessão chega tarde. */
+  private readonly termsRedirect = inject(TermsAcceptanceRedirectService);
 
   protected onFocusIn(event: FocusEvent): void {
     if (event.target instanceof Element) {

@@ -1,7 +1,7 @@
 import { computed, DOCUMENT, inject, Injectable, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateService } from '@ngx-translate/core';
-import { catchError, map, Observable, of, shareReplay, take } from 'rxjs';
+import { catchError, map, Observable, of, shareReplay, take, timeout } from 'rxjs';
 import {
   ChecklistParticipantRoleType,
   ChecklistRolePairType,
@@ -21,6 +21,12 @@ import {
 import { USER_PREFERENCES_REPOSITORY_TOKEN } from '../repositories/user-preferences.repository';
 import { LocaleCatalogService, LocaleMetadata } from './locale-catalog.service';
 import { QuestionTextService } from './question-text.service';
+
+/**
+ * Tempo máximo (ms) que o boot aguarda o carregamento inicial das traduções. Ao esgotar, o app renderiza com as
+ * chaves/fallback e as traduções passam a valer quando chegam (via `onLangChange`/`onTranslationRefresh`).
+ */
+export const I18N_INIT_TIMEOUT_MS = 4000;
 
 export { PREF_LANGUAGE_KEY as LANGUAGE_STORAGE_KEY } from '../repositories/user-preferences.repository';
 
@@ -97,9 +103,12 @@ export class I18nService {
     return this.injector.get(QuestionTextService);
   }
 
-  /** Aguarda o carregamento inicial das traduções do idioma detectado ou persistido na partida da aplicação. */
-  initialize(): Observable<void> {
-    return this.initialLoad$;
+  /** Aguarda, no máximo `timeoutMs`, o carregamento inicial das traduções do idioma detectado ou persistido; ao estourar o tempo segue sem bloquear. */
+  initialize(timeoutMs: number = I18N_INIT_TIMEOUT_MS): Observable<void> {
+    return this.initialLoad$.pipe(
+      timeout({ first: timeoutMs }),
+      catchError(() => of(void 0)),
+    );
   }
 
   /** Troca o idioma da aplicação e o persiste, sem alterar as respostas do checklist. */

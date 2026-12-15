@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withNavigationErrorHandler } from '@angular/router';
 import { provideTranslateLoader, provideTranslateService } from '@ngx-translate/core';
 import {
   BROWSER_STORAGE_REPOSITORY_TOKEN,
@@ -30,6 +30,7 @@ import {
   API_BASE_URL,
   AuthService,
   CompositeTranslateLoader,
+  handleChunkNavigationError,
   I18nService,
   TelemetryErrorHandler,
   TelemetryService,
@@ -39,20 +40,38 @@ import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 
 /**
+ * Dispara a restauração da sessão (`POST /auth/refresh`) em segundo plano. Não retorna a promessa, então o
+ * bootstrap do Angular não espera pela API; a prontidão é exposta por `AuthService.sessionReady` (PEND-01 / F1).
+ */
+export function restoreSessionInBackground(): void {
+  inject(AuthService).initializeSession();
+}
+
+/**
+ * Inicializa a telemetria sem bloquear o bootstrap: o carregamento do SDK é rede e não pode atrasar o render.
+ * Falhas são ignoradas (a telemetria apenas fica desligada).
+ */
+export function initializeTelemetryInBackground(): void {
+  inject(TelemetryService)
+    .initialize()
+    .catch(() => undefined);
+}
+
+/**
  * Configuração raiz da aplicação: inicializadores (telemetria, tema, idioma e sessão), roteamento, HTTP com `authInterceptor`,
  * armazenamento, identidade externa, ngx-translate e os tokens de repositório e de catálogo.
  */
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideAppInitializer(() => inject(TelemetryService).initialize()),
+    provideAppInitializer(initializeTelemetryInBackground),
     provideAppInitializer(() => {
       inject(ThemeService);
       return inject(I18nService).initialize();
     }),
-    provideAppInitializer(() => inject(AuthService).initializeSession()),
+    provideAppInitializer(restoreSessionInBackground),
     { provide: ErrorHandler, useClass: TelemetryErrorHandler },
-    provideRouter(routes),
+    provideRouter(routes, withNavigationErrorHandler(handleChunkNavigationError)),
     provideHttpClient(withInterceptors([authInterceptor])),
     { provide: API_BASE_URL, useValue: environment.apiBaseUrl },
     provideStorageAdapters(),

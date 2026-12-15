@@ -4,11 +4,13 @@ import { APP_ROUTE_COMMANDS } from '../routes';
 import { AuthService } from '../services';
 
 /**
- * Protege rotas autenticadas: redireciona para `/signin` quando não há sessão válida.
+ * Protege rotas autenticadas: aguarda `sessionReady` (com timeout) e redireciona para `/signin` quando não há sessão válida.
  */
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);
+
+  await auth.waitForSessionReady();
 
   if (auth.isAuthenticated()) {
     return true;

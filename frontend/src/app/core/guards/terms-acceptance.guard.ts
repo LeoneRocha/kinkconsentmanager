@@ -8,10 +8,14 @@ import { AuthService, TERMS_ACCEPTANCE_CONFIG } from '../services';
  * para a tela centralizada de aceitação (`/terms/accept`), preservando `returnUrl`.
  * Visitantes anônimos continuam com acesso livre ao fluxo local.
  */
-export const termsAcceptanceGuard: CanActivateFn = (_route, state) => {
+export const termsAcceptanceGuard: CanActivateFn = async (_route, state) => {
   const termsConfig = inject(TERMS_ACCEPTANCE_CONFIG);
   const auth = inject(AuthService);
   const router = inject(Router);
+
+  if (termsConfig.enabled) {
+    await auth.waitForSessionReady();
+  }
 
   if (!termsConfig.enabled || !auth.isAuthenticated() || !auth.needsTermsAcceptance()) {
     return true;

@@ -1,16 +1,18 @@
 import { HttpBackend, HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   catchError,
   finalize,
   firstValueFrom,
+  mergeMap,
   map,
   Observable,
   of,
   shareReplay,
   tap,
   throwError,
+  timeout,
 } from 'rxjs';
 import { isAuthRequiredUrl } from '../guards/auth-required-routes';
 import {
@@ -40,6 +42,23 @@ import { StorageService } from './storage.service';
 import { TERMS_ACCEPTANCE_CONFIG } from './terms-acceptance.config';
 
 export const AUTH_SESSION_STORAGE_KEY = 'kcm_auth_session_v1';
+
+/**
+ * Tempo máximo (ms) que a restauração silenciosa da sessão (`POST /auth/refresh`) pode levar antes
+ * de ser considerada concluída sem sessão. Também limita a espera dos guards por `sessionReady`.
+ */
+export const SESSION_RESTORE_TIMEOUT_MS = 8000;
+
+const STALE_REFRESH_MESSAGE = 'Session refresh result discarded: session changed during refresh.';
+
+/** Status HTTP em que o servidor rejeita o refresh e a dica de sessão deve ser apagada. */
+const SESSION_REJECTED_STATUSES: ReadonlySet<number> = new Set([400, 401, 403]);
+
+/**
+ * Dica local, não sensível (apenas `true`), gravada no login e removida no logout ou quando o servidor rejeita
+ * o refresh. Sem ela, o boot não chama `/auth/refresh`: visitantes anônimos nunca dependem da API para abrir o app.
+ */
+export const SESSION_HINT_STORAGE_KEY = 'kcm_session_hint_v1';
 
 type AuthErrorFallbackKey =
   | 'authErrorLoginFailed'
@@ -74,6 +93,9 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   readonly user = this.select('user');
   readonly accessToken = this.select('accessToken');
   readonly isLoading = this.select('isLoading');
+  private readonly sessionReadySignal = signal(false);
+  /** `true` quando a restauração inicial da sessão terminou (sucesso, falha ou timeout). */
+  readonly sessionReady = this.sessionReadySignal.asReadonly();
   readonly errorMessage = this.select('errorMessage');
   readonly termsAcceptanceEnabled = this.termsConfig.enabled;
   readonly isAuthenticated = computed(
@@ -87,6 +109,8 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   );
 
   private refreshInFlight$: Observable<string> | null = null;
+  /** Época da sessão: incrementada em login, login externo e logout para invalidar refreshes em andamento. */
+  private sessionEpoch = 0;
   private initSessionPromise: Promise<void> | null = null;
 
   constructor() {
@@ -95,22 +119,46 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   }
 
   /**
-   * Restaura silenciosamente a sessão autenticada no startup utilizando o cookie `HttpOnly`
-   * de refresh token (`POST /api/v1/auth/refresh` com `withCredentials: true`).
+   * Restaura silenciosamente a sessão autenticada utilizando o cookie `HttpOnly` de refresh token
+   * (`POST /api/v1/auth/refresh` com `withCredentials: true`). Nunca rejeita: a espera é limitada por
+   * `SESSION_RESTORE_TIMEOUT_MS` e, ao terminar (sucesso, falha ou timeout), marca `sessionReady`.
    */
-  initializeSession(): Promise<void> {
-    if (this.isAuthenticated()) {
+  initializeSession(timeoutMs: number = SESSION_RESTORE_TIMEOUT_MS): Promise<void> {
+    if (this.isAuthenticated() || !this.hasSessionHint()) {
+      this.sessionReadySignal.set(true);
       return Promise.resolve();
     }
 
-    this.initSessionPromise ??= firstValueFrom(this.refreshAccessToken())
+    this.initSessionPromise ??= firstValueFrom(
+      this.refreshAccessToken().pipe(timeout({ first: timeoutMs })),
+    )
       .then(() => undefined)
       .catch(() => undefined)
       .finally(() => {
         this.initSessionPromise = null;
+        this.sessionReadySignal.set(true);
       });
 
     return this.initSessionPromise;
+  }
+
+  /**
+   * Aguarda `sessionReady` por no máximo `timeoutMs`. Resolve `true` se a sessão ficou pronta e
+   * `false` se o tempo esgotou (o chamador deve seguir o fluxo de não autenticado).
+   */
+  waitForSessionReady(timeoutMs: number = SESSION_RESTORE_TIMEOUT_MS): Promise<boolean> {
+    if (this.sessionReadySignal()) {
+      return Promise.resolve(true);
+    }
+
+    return new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), timeoutMs);
+      const pending = this.initSessionPromise ?? this.initializeSession(timeoutMs);
+      pending.then(() => {
+        clearTimeout(timer);
+        resolve(true);
+      });
+    });
   }
 
   /**
@@ -128,6 +176,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
       .pipe(
         map((response) => this.unwrapLoginResponse(response)),
         tap((loginData) => {
+          this.sessionEpoch++;
           this.persistSessionState(loginData);
         }),
         map((loginData) => loginData.user),
@@ -182,6 +231,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
           return { ...loginData, isNewAccount: loginData.isNewAccount === true };
         }),
         tap((loginData) => {
+          this.sessionEpoch++;
           this.persistSessionState(loginData);
         }),
         catchError((error: unknown) => {
@@ -278,6 +328,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
    */
   logout(): Observable<void> {
     const { accessToken } = this.stateSignal();
+    this.sessionEpoch++;
     this.setState({ isLoading: true, errorMessage: null });
 
     if (!accessToken) {
@@ -318,6 +369,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
       return this.refreshInFlight$;
     }
 
+    const startedEpoch = this.sessionEpoch;
     this.refreshInFlight$ = this.http
       .post<ApiServiceResponse<LoginResponse>>(
         this.buildAuthUrl('refresh'),
@@ -325,19 +377,32 @@ export class AuthService extends BaseStateService<AuthSessionState> {
         { headers: this.buildLocaleHeaders(), withCredentials: true },
       )
       .pipe(
+        // O timeout vem antes do shareReplay: ao estourar, cancela o HTTP e o finalize zera o refreshInFlight$.
+        timeout({ first: SESSION_RESTORE_TIMEOUT_MS }),
         map((response) => this.unwrapLoginResponse(response)),
-        tap((loginData) => {
+        mergeMap((loginData) => {
+          if (startedEpoch !== this.sessionEpoch) {
+            // Login/logout ocorreu durante o refresh: o resultado atrasado não pode autenticar.
+            return throwError(() => new Error(STALE_REFRESH_MESSAGE));
+          }
           this.persistSessionState(loginData);
+          return of(loginData.accessToken);
         }),
-        map((loginData) => loginData.accessToken),
         catchError((error: unknown) => {
-          this.clearLocalSession();
+          if (startedEpoch !== this.sessionEpoch) {
+            // Erro atrasado de uma época antiga não pode apagar a sessão nova.
+            return throwError(() => error);
+          }
+          // Só 400/401/403 invalidam a dica; timeout, rede, 408, 429 e 5xx a preservam.
+          const rejected =
+            error instanceof HttpErrorResponse && SESSION_REJECTED_STATUSES.has(error.status);
+          this.clearLocalSession(rejected);
           return throwError(() => error);
         }),
         finalize(() => {
           this.refreshInFlight$ = null;
         }),
-        shareReplay(1),
+        shareReplay({ bufferSize: 1, refCount: false }),
       );
 
     return this.refreshInFlight$;
@@ -357,8 +422,14 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     this.setState({ errorMessage: null });
   }
 
+  private hasSessionHint(): boolean {
+    return this.storage.convenience.local.getBoolean(SESSION_HINT_STORAGE_KEY) === true;
+  }
+
   private persistSessionState(loginData: LoginResponse): void {
     this.purgeLegacyPersistedSession();
+    this.storage.convenience.local.setBoolean(SESSION_HINT_STORAGE_KEY, true);
+    this.sessionReadySignal.set(true);
     this.setState({
       user: loginData.user,
       accessToken: loginData.accessToken,
@@ -373,8 +444,11 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     this.storage.removeSession(AUTH_SESSION_STORAGE_KEY);
   }
 
-  private clearLocalSession(): void {
+  private clearLocalSession(clearHint = true): void {
     this.purgeLegacyPersistedSession();
+    if (clearHint) {
+      this.storage.removeLocal(SESSION_HINT_STORAGE_KEY);
+    }
     this.resetState(INITIAL_AUTH_STATE);
     this.redirectAwayFromAuthRequiredRoutes();
   }

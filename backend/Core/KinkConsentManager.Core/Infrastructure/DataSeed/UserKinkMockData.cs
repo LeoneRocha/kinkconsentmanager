@@ -24,7 +24,7 @@ public static class UserKinkMockData
     public const string SeedAdminPasswordHash = "$2a$11$Avil9NTw2WW2CiU1ey5q8OSOaidQnX7lKEhhPqyq4gkAkXHEpOorC"; // NOSONAR
 
     /// <summary>Hash BCrypt fixo do usuário de exemplo (user.kink / user.kink2026).</summary>
-    public const string SeedUserKinkPasswordHash = "$2a$11$DfVa0L0kLOnn3fD31R1BcOV5ByNv3OOG/cyO7mXP4DXJSA7q3nCZO"; // NOSONAR
+    public const string SeedUserKinkPasswordHash = "$2a$11$Buqaxv0Mvq4tJJ3WRuaUvOMkh88OU11a7f8hN556kPraL0OX3Gub."; // NOSONAR
     // SonarQube: enable S8215
 #pragma warning restore S2068
 

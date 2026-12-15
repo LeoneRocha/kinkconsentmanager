@@ -3,12 +3,27 @@ using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Infrastructure.DataSeed;
 using Microsoft.EntityFrameworkCore;
 using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Infrastructure.Helpers.Security;
 
 namespace KinkConsentManager.Core.Tests.Infrastructure.DataSeed;
 
 [TestFixture]
 public sealed class UserKinkDataSeederTests
 {
+    [TestCase(UserKinkMockData.SeedAdminPasswordHash, "admin1234")]
+    [TestCase(UserKinkMockData.SeedUserKinkPasswordHash, "user.kink2026")]
+    public void SeedPasswordHash_WithDocumentedPassword_ShouldValidateWithApplicationHasher(string seedHash, string documentedPassword)
+    {
+        // Cenário: Hash BCrypt de seed conferido com o mesmo hasher (BCrypt) usado pelo login da aplicação.
+        // Objetivo: Garantir que a senha documentada no seed valide contra o hash persistido (admin e user.kink).
+        var hasher = PasswordHasherFactory.GetHasher(PasswordAlgorithm.Bcrypt);
+
+        var isValid = hasher.VerifyPassword(documentedPassword, seedHash);
+
+        Assert.That(isValid, Is.True);
+    }
+
     [Test]
     public void GetMock_ShouldReturnDeterministicUsers()
     {

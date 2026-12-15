@@ -85,3 +85,12 @@ Não use a produção (`http://localhost:80`, `dockercompose.prod.yml`) para tes
 - Rate limit da API (cerca de 100 req/min): espaçar as chamadas ou agrupar cenários.
 - CSP do Nginx do frontend no Docker (`connect-src`) pode bloquear a chamada à API localmente. Se acontecer, reporte como achado e não altere a configuração.
 - Se a porta já estiver ocupada por processo que você não iniciou, pare e reporte ao `orquestrador`.
+
+## Dados de teste (mínimo necessário)
+
+- A API do Docker pode apontar para o banco de produção configurado localmente. Gere apenas o mínimo de dados para validar o cenário.
+- Use a conta de seed existente. Não crie usuários, contas ou perfis extras, a menos que o roteiro exija.
+- Reaproveite o mesmo checklist entre os cenários. Não crie vários checklists nem salve repetidamente além do necessário.
+- Tudo o que for criado só para o teste deve ser removido no fim, como links públicos/compartilhamentos e registros temporários.
+- Use somente dados fictícios; nunca dados reais de usuários.
+- No relatório, informe na linha "Dados gerados" o que ficou no banco depois do teste.

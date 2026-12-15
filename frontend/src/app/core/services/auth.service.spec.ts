@@ -11,7 +11,12 @@ import {
   RegisterOutcome,
 } from '../models';
 import { APP_ROUTE_URLS } from '../routes';
-import { AUTH_SESSION_STORAGE_KEY, AuthService } from './auth.service';
+import {
+  AUTH_SESSION_STORAGE_KEY,
+  AuthService,
+  SESSION_HINT_STORAGE_KEY,
+  SESSION_RESTORE_TIMEOUT_MS,
+} from './auth.service';
 import { API_BASE_URL } from './base-data.service';
 import { TERMS_ACCEPTANCE_CONFIG } from './terms-acceptance.config';
 
@@ -118,6 +123,7 @@ describe('AuthService', () => {
     localStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify({ accessToken: 'legacy-token' }));
 
     setupTestBed();
+    localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
     expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
     expect(service.isAuthenticated()).toBe(false);
 
@@ -142,10 +148,24 @@ describe('AuthService', () => {
     expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
   });
 
+  // Cenário: Visitante anônimo (sem dica de sessão) abre o app.
+  // Objetivo: Não chamar /auth/refresh no boot e liberar sessionReady imediatamente.
+  it('should not call refresh and should be ready when there is no session hint', async () => {
+    localStorage.removeItem(SESSION_HINT_STORAGE_KEY);
+    setupTestBed();
+
+    await service.initializeSession();
+
+    httpMock.expectNone('https://api.example.test/api/v1/auth/refresh');
+    expect(service.sessionReady()).toBe(true);
+    expect(service.isAuthenticated()).toBe(false);
+  });
+
   // Cenário: Falha silenciosa de initializeSession() quando não há cookie HttpOnly válido.
   // Objetivo: Permanecer não autenticado sem exibir mensagem de erro na UI.
   it('should fail silently in initializeSession() when refresh returns 401', async () => {
     setupTestBed();
+    localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
     const initPromise = service.initializeSession();
 
     const refreshReq = httpMock.expectOne('https://api.example.test/api/v1/auth/refresh');
@@ -154,6 +174,177 @@ describe('AuthService', () => {
     await initPromise;
     expect(service.isAuthenticated()).toBe(false);
     expect(service.errorMessage()).toBeNull();
+    expect(service.sessionReady()).toBe(true);
+  });
+
+  // Cenário: initializeSession() com refresh bem-sucedido.
+  // Objetivo: Marcar sessionReady somente quando a restauração terminar.
+  it('should set sessionReady after a successful initializeSession()', async () => {
+    setupTestBed();
+    localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+    expect(service.sessionReady()).toBe(false);
+
+    const initPromise = service.initializeSession();
+    expect(service.sessionReady()).toBe(false);
+    httpMock.expectOne('https://api.example.test/api/v1/auth/refresh').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: { accessToken: 'token', expiresAtUtc: FUTURE_EXPIRY, user: MOCK_USER },
+    });
+    await initPromise;
+
+    expect(service.sessionReady()).toBe(true);
+    expect(service.isAuthenticated()).toBe(true);
+  });
+
+  // Cenário: O refresh demora além do limite (API lenta/travada em celular).
+  // Objetivo: initializeSession() resolve sem sessão após o timeout e libera sessionReady, sem bloquear o app.
+  it('should resolve initializeSession() and set sessionReady when the refresh times out', async () => {
+    jest.useFakeTimers();
+    try {
+      localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+      setupTestBed();
+
+      const initPromise = service.initializeSession();
+      httpMock.expectOne('https://api.example.test/api/v1/auth/refresh');
+      await jest.advanceTimersByTimeAsync(SESSION_RESTORE_TIMEOUT_MS + 1);
+      await initPromise;
+
+      expect(service.sessionReady()).toBe(true);
+      expect(service.isAuthenticated()).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  // Cenário: waitForSessionReady() chamado antes e depois da restauração.
+  // Objetivo: Resolver true quando a sessão fica pronta e false quando o tempo de espera esgota.
+  it('should resolve waitForSessionReady() true when ready and false on timeout', async () => {
+    jest.useFakeTimers();
+    try {
+      localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+      setupTestBed();
+      const waiting = service.waitForSessionReady(50);
+      httpMock
+        .expectOne('https://api.example.test/api/v1/auth/refresh')
+        .flush({}, { status: 401, statusText: 'Unauthorized' });
+      await expect(waiting).resolves.toBe(true);
+      await expect(service.waitForSessionReady(50)).resolves.toBe(true);
+
+      TestBed.resetTestingModule();
+      localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+      setupTestBed();
+      const slow = service.waitForSessionReady(50);
+      httpMock.expectOne('https://api.example.test/api/v1/auth/refresh');
+      await jest.advanceTimersByTimeAsync(51);
+      await expect(slow).resolves.toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  // Cenário: O refresh pendura além do limite.
+  // Objetivo: O timeout cancela a requisição HTTP e libera o refreshInFlight$ para uma nova tentativa.
+  it('should cancel the pending refresh request on timeout and allow a new refresh', async () => {
+    jest.useFakeTimers();
+    try {
+      setupTestBed();
+      let failed = false;
+      service.refreshAccessToken().subscribe({
+        error: () => {
+          failed = true;
+        },
+      });
+      const first = httpMock.expectOne('https://api.example.test/api/v1/auth/refresh');
+
+      await jest.advanceTimersByTimeAsync(SESSION_RESTORE_TIMEOUT_MS + 1);
+
+      expect(failed).toBe(true);
+      expect(first.cancelled).toBe(true);
+      service.refreshAccessToken().subscribe({ error: () => undefined });
+      httpMock.expectOne('https://api.example.test/api/v1/auth/refresh');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  // Cenário: Login conclui enquanto um refresh antigo ainda está em andamento e depois falha com 401 atrasado.
+  // Objetivo: O 401 atrasado não pode apagar a sessão nem a dica do login novo.
+  it('should keep the new session when a stale refresh fails with 401 after login', () => {
+    localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+    setupTestBed();
+    service.refreshAccessToken().subscribe({ error: () => undefined });
+    const refreshReq = httpMock.expectOne('https://api.example.test/api/v1/auth/refresh');
+
+    service.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+    httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: { accessToken: 'new-token', expiresAtUtc: FUTURE_EXPIRY, user: MOCK_USER },
+    });
+    refreshReq.flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(service.isAuthenticated()).toBe(true);
+    expect(service.accessToken()).toBe('new-token');
+    expect(localStorage.getItem(SESSION_HINT_STORAGE_KEY)).not.toBeNull();
+  });
+
+  // Cenário: Logout acontece enquanto um refresh antigo está em andamento e ele responde 200 depois.
+  // Objetivo: O 200 atrasado não pode autenticar novamente após o logout.
+  it('should not authenticate from a stale refresh success after logout', () => {
+    localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+    setupTestBed();
+    service.refreshAccessToken().subscribe({ error: () => undefined });
+    const refreshReq = httpMock.expectOne('https://api.example.test/api/v1/auth/refresh');
+
+    service.logout().subscribe();
+    refreshReq.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: { accessToken: 'late', expiresAtUtc: FUTURE_EXPIRY, user: MOCK_USER },
+    });
+
+    expect(service.isAuthenticated()).toBe(false);
+  });
+
+  // Cenário: Refresh rejeitado com 429 (limite) e com 403.
+  // Objetivo: 429 mantém a dica; 400, 401 e 403 a apagam.
+  it('should keep the hint on 429 and clear it on 403', async () => {
+    localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+    setupTestBed();
+    const first = service.initializeSession();
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/refresh')
+      .flush({}, { status: 429, statusText: 'Too Many Requests' });
+    await first;
+    expect(localStorage.getItem(SESSION_HINT_STORAGE_KEY)).not.toBeNull();
+
+    const second = service.initializeSession();
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/refresh')
+      .flush({}, { status: 403, statusText: 'Forbidden' });
+    await second;
+    expect(localStorage.getItem(SESSION_HINT_STORAGE_KEY)).toBeNull();
+  });
+
+  // Cenário: Refresh rejeitado (401) e refresh com falha de rede.
+  // Objetivo: 401 remove a dica de sessão; falha de rede/timeout a preserva para a próxima abertura.
+  it('should clear the session hint on 401 and keep it on network failure', async () => {
+    localStorage.setItem(SESSION_HINT_STORAGE_KEY, 'true');
+    setupTestBed();
+    const first = service.initializeSession();
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/refresh')
+      .error(new ProgressEvent('error'), { status: 0 });
+    await first;
+    expect(localStorage.getItem(SESSION_HINT_STORAGE_KEY)).not.toBeNull();
+
+    const second = service.initializeSession();
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/refresh')
+      .flush({}, { status: 401, statusText: 'Unauthorized' });
+    await second;
+    expect(localStorage.getItem(SESSION_HINT_STORAGE_KEY)).toBeNull();
   });
 
   // Cenário: Falha de rede (ex.: API indisponível / Failed to fetch).
