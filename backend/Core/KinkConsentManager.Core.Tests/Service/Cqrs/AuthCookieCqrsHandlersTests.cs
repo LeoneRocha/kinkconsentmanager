@@ -3,7 +3,6 @@ using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Options;
-using KinkConsentManager.Core.Service.API.Security;
 using KinkConsentManager.Core.Service.Cqrs.Account.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 using KinkConsentManager.Core.Service.Cqrs.Authentication.Queries;
@@ -15,6 +14,7 @@ using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Service.API.Authentication.Cookies;
 
 namespace KinkConsentManager.Core.Tests.Service.Cqrs;
 
@@ -30,7 +30,7 @@ public sealed class AuthCookieCqrsHandlersTests
     {
         _httpContext = new DefaultHttpContext();
         _httpContextAccessor = new HttpContextAccessor { HttpContext = _httpContext };
-        _authCookieService = new AuthCookieService(Options.Create(new AuthCookieOptions()), _httpContextAccessor);
+        _authCookieService = new AuthCookieService(Options.Create<AuthCookieOptions>(new KcmAuthCookieOptions()), _httpContextAccessor);
     }
 
     [Test]

@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Infrastructure.Jobs;
 
 namespace KinkConsentManager.Core.Tests.Infrastructure;
 
@@ -28,6 +29,7 @@ public sealed class RefreshTokenCleanupSchedulerTests
 
         var services = new ServiceCollection();
         services.AddSingleton(cleanupMock.Object);
+        services.AddScoped<RefreshTokenCleanupJob>();
         await using var provider = services.BuildServiceProvider();
 
         var options = Options.Create(new RefreshTokenCleanupOptions
@@ -37,10 +39,7 @@ public sealed class RefreshTokenCleanupSchedulerTests
         });
         var optionsMonitor = Mock.Of<IOptionsMonitor<RefreshTokenCleanupOptions>>(m => m.CurrentValue == options.Value);
 
-        var scheduler = new RefreshTokenCleanupScheduler(
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            optionsMonitor,
-            NullAppLogger.Instance);
+        var scheduler = CreateScheduler(provider, optionsMonitor);
 
         scheduler.TrySchedule();
         await Task.Delay(150);
@@ -54,15 +53,13 @@ public sealed class RefreshTokenCleanupSchedulerTests
         var cleanupMock = new Mock<IRefreshTokenCleanupService>();
         var services = new ServiceCollection();
         services.AddSingleton(cleanupMock.Object);
+        services.AddScoped<RefreshTokenCleanupJob>();
         await using var provider = services.BuildServiceProvider();
 
         var optionsMonitor = Mock.Of<IOptionsMonitor<RefreshTokenCleanupOptions>>(m =>
             m.CurrentValue == new RefreshTokenCleanupOptions { Enabled = false, MinIntervalMinutes = 0 });
 
-        var scheduler = new RefreshTokenCleanupScheduler(
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            optionsMonitor,
-            NullAppLogger.Instance);
+        var scheduler = CreateScheduler(provider, optionsMonitor);
 
         scheduler.TrySchedule();
         await Task.Delay(100);
@@ -81,6 +78,7 @@ public sealed class RefreshTokenCleanupSchedulerTests
 
         var services = new ServiceCollection();
         services.AddSingleton(cleanupMock.Object);
+        services.AddScoped<RefreshTokenCleanupJob>();
         await using var provider = services.BuildServiceProvider();
 
         var optionsMonitor = Mock.Of<IOptionsMonitor<RefreshTokenCleanupOptions>>(m =>
@@ -90,10 +88,7 @@ public sealed class RefreshTokenCleanupSchedulerTests
                 MinIntervalMinutes = 60
             });
 
-        var scheduler = new RefreshTokenCleanupScheduler(
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            optionsMonitor,
-            NullAppLogger.Instance);
+        var scheduler = CreateScheduler(provider, optionsMonitor);
 
         scheduler.TrySchedule();
         scheduler.TrySchedule();
@@ -122,7 +117,7 @@ public sealed class RefreshTokenCleanupSchedulerTests
             MaxActiveTokensPerUser = -1,
             BatchSize = -1,
             MinIntervalMinutes = -5,
-            HostedService = new RefreshTokenCleanupHostedServiceOptions
+            HostedService = new PeriodicJobHostedServiceOptions
             {
                 Enabled = false,
                 IntervalHours = 0,
@@ -164,15 +159,13 @@ public sealed class RefreshTokenCleanupSchedulerTests
 
         var services = new ServiceCollection();
         services.AddSingleton(cleanupMock.Object);
+        services.AddScoped<RefreshTokenCleanupJob>();
         await using var provider = services.BuildServiceProvider();
 
         var optionsMonitor = Mock.Of<IOptionsMonitor<RefreshTokenCleanupOptions>>(m =>
             m.CurrentValue == new RefreshTokenCleanupOptions { Enabled = true, MinIntervalMinutes = 0 });
 
-        var scheduler = new RefreshTokenCleanupScheduler(
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            optionsMonitor,
-            NullAppLogger.Instance);
+        var scheduler = CreateScheduler(provider, optionsMonitor);
 
         scheduler.TrySchedule();
         gate.SetResult();
@@ -205,10 +198,7 @@ public sealed class RefreshTokenCleanupSchedulerTests
                 MaxActiveTokensPerUser = 3
             });
 
-        var scheduler = new RefreshTokenCleanupScheduler(
-            provider.GetRequiredService<IServiceScopeFactory>(),
-            optionsMonitor,
-            NullAppLogger.Instance);
+        var scheduler = CreateScheduler(provider, optionsMonitor);
 
         scheduler.ScheduleTrimUserActiveTokens(42L);
         await completed.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -216,5 +206,18 @@ public sealed class RefreshTokenCleanupSchedulerTests
         repoMock.Verify(
             r => r.TrimExcessActiveByUserAsync(42L, 3, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    private static RefreshTokenCleanupScheduler CreateScheduler(
+        ServiceProvider provider,
+        IOptionsMonitor<RefreshTokenCleanupOptions> optionsMonitor)
+    {
+        var scopeFactory = provider.GetRequiredService<IServiceScopeFactory>();
+        var trigger = new ThrottledBackgroundJobTrigger<RefreshTokenCleanupJob, RefreshTokenCleanupOptions>(
+            scopeFactory,
+            optionsMonitor,
+            NullAppLogger.Instance);
+
+        return new RefreshTokenCleanupScheduler(trigger, scopeFactory, optionsMonitor, NullAppLogger.Instance);
     }
 }

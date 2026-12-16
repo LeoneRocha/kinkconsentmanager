@@ -1,8 +1,8 @@
-using KinkConsentManager.Core.Infrastructure.Data;
-using KinkConsentManager.Core.Service.API.DI;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Service.API.DI.Performance.Extensions;
+using SmartCoreHub.Core.SDK.Infrastructure.Data;
 
 namespace KinkConsentManager.Core.Tests.Infrastructure;
 
@@ -16,7 +16,7 @@ public sealed class PostgreSqlConnectionPoolingHelperTests
         // Objetivo: Garantir aplicação dos defaults recomendados para Plano Free / App Service F1.
         var config = new ConfigurationBuilder().Build();
 
-        var result = PostgreSqlPerformanceExtensions.ApplyPostgreSqlPoolingDefaults(
+        var result = ApiPerformanceExtensions.ApplyPostgreSqlPoolingDefaults(
             config,
             "POSTGRESQL",
             "Host=aws-0-sa-east-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.ref;Password=secret");
@@ -49,7 +49,7 @@ public sealed class PostgreSqlConnectionPoolingHelperTests
             })
             .Build();
 
-        var result = PostgreSqlPerformanceExtensions.ApplyPostgreSqlPoolingDefaults(
+        var result = ApiPerformanceExtensions.ApplyPostgreSqlPoolingDefaults(
             config,
             "POSTGRESQL",
             "Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=secret");
@@ -74,13 +74,15 @@ public sealed class PostgreSqlConnectionPoolingHelperTests
 
         var result = PostgreSqlConnectionPoolingHelper.BuildPostgreSqlConnectionStringWithPoolingDefaults(
             original,
-            new PostgreSqlPoolingDefaults(
-                MinimumPoolSize: 0,
-                MaximumPoolSize: 10,
-                ConnectionIdleLifetimeSeconds: 30,
-                ConnectionPruningIntervalSeconds: 10,
-                TimeoutSeconds: 15,
-                CommandTimeoutSeconds: 30));
+            new PostgreSqlPoolingDefaultsOptions
+            {
+                MinimumPoolSize = 0,
+                MaximumPoolSize = 10,
+                ConnectionIdleLifetimeSeconds = 30,
+                ConnectionPruningIntervalSeconds = 10,
+                TimeoutSeconds = 15,
+                CommandTimeoutSeconds = 30
+            });
 
         var npgsqlBuilder = new NpgsqlConnectionStringBuilder(result);
         npgsqlBuilder.Pooling.Should().BeFalse();
@@ -99,8 +101,8 @@ public sealed class PostgreSqlConnectionPoolingHelperTests
         // Objetivo: Garantir retorno seguro sem modificar connection strings de outros provedores.
         var config = new ConfigurationBuilder().Build();
 
-        var nonPg = PostgreSqlPerformanceExtensions.ApplyPostgreSqlPoolingDefaults(config, "MYSQL", "Server=localhost;Database=app;");
-        var empty = PostgreSqlPerformanceExtensions.ApplyPostgreSqlPoolingDefaults(config, "POSTGRESQL", "   ");
+        var nonPg = ApiPerformanceExtensions.ApplyPostgreSqlPoolingDefaults(config, "MYSQL", "Server=localhost;Database=app;");
+        var empty = ApiPerformanceExtensions.ApplyPostgreSqlPoolingDefaults(config, "POSTGRESQL", "   ");
 
         nonPg.Should().Be("Server=localhost;Database=app;");
         empty.Should().BeEmpty();

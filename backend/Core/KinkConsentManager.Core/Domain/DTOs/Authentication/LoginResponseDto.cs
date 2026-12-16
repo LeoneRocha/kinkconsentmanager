@@ -1,3 +1,5 @@
+using SmartCoreHub.Core.SDK.Service.API.Authentication.Cookies;
+
 namespace KinkConsentManager.Core.Domain.DTOs.Authentication;
 
 /// <summary>Resposta da autenticação contendo AccessToken JWT, RefreshToken e perfil.</summary>
@@ -13,5 +15,9 @@ public sealed record LoginResponseDto(
     DateTime ExpiresAtUtc,
     DateTime RefreshTokenExpiresAtUtc,
     UserKinkDto User,
-    string TokenType = "Bearer"
-);
+    string TokenType = "Bearer")
+    : IRefreshTokenCarrier<LoginResponseDto>
+{
+    /// <inheritdoc />
+    public LoginResponseDto WithoutRefreshToken() => this with { RefreshToken = string.Empty };
+}

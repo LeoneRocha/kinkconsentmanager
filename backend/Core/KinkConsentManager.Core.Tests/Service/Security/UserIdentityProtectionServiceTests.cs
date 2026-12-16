@@ -10,6 +10,8 @@ using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Domain.ValueObjects;
 using SmartCoreHub.Core.SDK.Service.Compression.DI;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Service.Security;
 
@@ -30,23 +32,23 @@ public sealed class UserIdentityProtectionServiceTests
         var kek1 = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
         var kek2 = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
-        var cryptoV1 = new KcmCryptoOptions
+        var cryptoV1 = new CryptoKeyRingOptions
         {
-            Pepper = new KcmKeyRingOptions
+            Pepper = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = pepper1 }
             },
-            Kek = new KcmKeyRingOptions
+            Kek = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = kek1 }
             }
         };
 
-        var cryptoV2 = new KcmCryptoOptions
+        var cryptoV2 = new CryptoKeyRingOptions
         {
-            Pepper = new KcmKeyRingOptions
+            Pepper = new KeyRingOptions
             {
                 CurrentVersion = 2,
                 Keys = new Dictionary<string, string>
@@ -55,7 +57,7 @@ public sealed class UserIdentityProtectionServiceTests
                     ["2"] = pepper2
                 }
             },
-            Kek = new KcmKeyRingOptions
+            Kek = new KeyRingOptions
             {
                 CurrentVersion = 2,
                 Keys = new Dictionary<string, string>
@@ -75,11 +77,11 @@ public sealed class UserIdentityProtectionServiceTests
 
         _sutV1 = new UserIdentityProtectionService(
             new IdentifierHasher(_keyProviderV1),
-            new ProfilePayloadProtector(new EnvelopePayloadCipher(_keyProviderV1, compression), compressionOptions));
+            new ProfilePayloadProtector(new EnvelopePayloadCipher(_keyProviderV1, compression, KcmCryptoConventions.CreateEnvelopeOptions()), compressionOptions));
 
         _sutV2 = new UserIdentityProtectionService(
             new IdentifierHasher(_keyProviderV2WithFallback),
-            new ProfilePayloadProtector(new EnvelopePayloadCipher(_keyProviderV2WithFallback, compression), compressionOptions));
+            new ProfilePayloadProtector(new EnvelopePayloadCipher(_keyProviderV2WithFallback, compression, KcmCryptoConventions.CreateEnvelopeOptions()), compressionOptions));
     }
 
     [TearDown]

@@ -13,6 +13,7 @@ using Moq;
 using KinkConsentManager.Core.Tests.Domain.Models;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Infrastructure.Jobs;
 
@@ -55,12 +56,12 @@ public sealed class ChecklistAnswersFormatBackfillJobTests
         // Protetor de teste transparente: o "envelope" é o próprio JSON plano.
         _protectorMock = new Mock<IChecklistPayloadProtector>();
         _protectorMock
-            .Setup(p => p.Unprotect(It.IsAny<string>(), It.IsAny<PayloadContext>()))
-            .Returns((string stored, PayloadContext _) => stored);
+            .Setup(p => p.Unprotect(It.IsAny<string>(), It.IsAny<EnvelopeAadContext>()))
+            .Returns((string stored, EnvelopeAadContext _) => stored);
         short kek = 1;
         _protectorMock
-            .Setup(p => p.ProtectEnvelope(It.IsAny<string>(), It.IsAny<PayloadContext>(), out kek))
-            .Returns((string plain, PayloadContext _, short _) => plain);
+            .Setup(p => p.ProtectEnvelope(It.IsAny<string>(), It.IsAny<EnvelopeAadContext>(), out kek))
+            .Returns((string plain, EnvelopeAadContext _, short _) => plain);
 
         _loggerMock = new Mock<IAppLogger>();
 

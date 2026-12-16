@@ -1,5 +1,6 @@
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Domain.Security;
 
@@ -25,7 +26,7 @@ public static class ChecklistPayloadProtectorExtensions
 
         var context = BuildContext(entity);
         entity.AnswersJsonProtected = protector.ProtectEnvelope(plainAnswersJson, context, out var kekVersion);
-        entity.PayloadFormat = PayloadContext.EnvelopePayloadFormat;
+        entity.PayloadFormat = KcmCryptoConventions.EnvelopePayloadFormat;
         entity.KekVersion = kekVersion;
     }
 
@@ -41,6 +42,6 @@ public static class ChecklistPayloadProtectorExtensions
     }
 
     /// <summary>Monta o contexto canônico (tipo, <c>PayloadId</c> e usuário) usado como AAD do envelope.</summary>
-    private static PayloadContext BuildContext(UserKinkCheclist entity) =>
-        new(PayloadContext.ChecklistKind, entity.PayloadId, entity.UserKinkId);
+    private static EnvelopeAadContext BuildContext(UserKinkCheclist entity) =>
+        EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, entity.PayloadId, entity.UserKinkId);
 }

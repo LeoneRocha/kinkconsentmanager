@@ -6,7 +6,7 @@ using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Enums;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
@@ -36,6 +36,8 @@ using SmartCoreHub.Core.SDK.Infrastructure.Helpers.Security;
 using SmartCoreHub.Core.SDK.Infrastructure.Security;
 using SmartCoreHub.Core.SDK.Service.Compression.DI;
 using SmartCoreHub.Core.SDK.Service.Security;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -50,7 +52,7 @@ public sealed class AuthenticationServiceTests
     private Mock<IExecutionStrategyTransactionExecutor> _transactionExecutorMock = null!;
     private Mock<IRefreshTokenCleanupScheduler> _refreshTokenCleanupSchedulerMock = null!;
     private Mock<IAccountEmailDispatchService> _emailDispatchMock = null!;
-    private ActivationTokenGenerator _activationTokenGenerator = null!;
+    private OpaqueTokenGenerator _activationTokenGenerator = null!;
     private IUserIdentityProtectionService _identityProtection = null!;
     private JwtTokenService? _jwtTokenService;
     private AuthenticationService _sut = null!;
@@ -93,7 +95,7 @@ public sealed class AuthenticationServiceTests
             .Setup(d => d.SendPasswordChangedConfirmationAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AccountEmailDispatchResult(true, 202));
-        _activationTokenGenerator = new ActivationTokenGenerator();
+        _activationTokenGenerator = new OpaqueTokenGenerator();
 
         var services = new ServiceCollection();
         services.AddLogging();
@@ -115,14 +117,14 @@ public sealed class AuthenticationServiceTests
             (ValidationMessageService)sp.GetRequiredService<IValidationMessageService>());
         services.AddCompressionServices();
         services.AddSingleton(_userRepositoryMock.Object);
-        var crypto = new KcmCryptoOptions
+        var crypto = new CryptoKeyRingOptions
         {
-            Pepper = new KcmKeyRingOptions
+            Pepper = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
             },
-            Kek = new KcmKeyRingOptions
+            Kek = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
@@ -171,7 +173,7 @@ public sealed class AuthenticationServiceTests
             new AuthenticationAccountDependencies(
                 _emailDispatchMock.Object,
                 _activationTokenGenerator,
-                new TemporaryPasswordGenerator(),
+                new RandomPasswordGenerator(),
                 Options.Create(new AccountActivationOptions()),
                 Options.Create(new PasswordRecoveryOptions())),
             new AuthenticationAccountValidationDependencies(

@@ -1,7 +1,8 @@
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
 using KinkConsentManager.Core.Service.Security;
 using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -13,7 +14,7 @@ public sealed class AccountSecurityGeneratorsTests
     {
         // Cenário: Geração de token de ativação.
         // Objetivo: Token Base64URL (>= 32 bytes, sem padding) distinto entre chamadas e hash SHA-256 hexadecimal determinístico.
-        var sut = new ActivationTokenGenerator();
+        var sut = new OpaqueTokenGenerator();
 
         var (rawToken, tokenHash) = sut.Generate();
         var (otherToken, _) = sut.Generate();
@@ -31,7 +32,7 @@ public sealed class AccountSecurityGeneratorsTests
     {
         // Cenário: Hash de token vazio.
         // Objetivo: Garantir ArgumentException para entrada inválida.
-        var act = () => new ActivationTokenGenerator().ComputeHash(" ");
+        var act = () => new OpaqueTokenGenerator().ComputeHash(" ");
 
         act.Should().Throw<ArgumentException>();
     }
@@ -45,7 +46,7 @@ public sealed class AccountSecurityGeneratorsTests
         // Cenário: Geração repetida de senhas temporárias com vários comprimentos (inclusive fora dos limites).
         // Objetivo: Toda senha deve passar no PasswordValidator real (8–100, maiúscula, minúscula, dígito, especial, sem espaços).
         var validator = new PasswordValidator(NullValidationMessageService.Instance);
-        var sut = new TemporaryPasswordGenerator();
+        var sut = new RandomPasswordGenerator();
         var expectedLength = Math.Clamp(requestedLength, 8, 100);
 
         for (var i = 0; i < 200; i++)
@@ -62,7 +63,7 @@ public sealed class AccountSecurityGeneratorsTests
     {
         // Cenário: Duas gerações consecutivas.
         // Objetivo: Senhas distintas (entropia criptográfica).
-        var sut = new TemporaryPasswordGenerator();
+        var sut = new RandomPasswordGenerator();
 
         sut.Generate(16).Should().NotBe(sut.Generate(16));
     }

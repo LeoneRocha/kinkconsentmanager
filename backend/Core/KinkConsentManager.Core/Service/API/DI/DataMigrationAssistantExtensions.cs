@@ -1,8 +1,8 @@
-using KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
 using KinkConsentManager.Core.Infrastructure.Migrations.Assistant.Kcm;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using KinkConsentManager.Core.Infrastructure.Data;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant;
 
 namespace KinkConsentManager.Core.Service.API.DI;
 
@@ -19,33 +19,11 @@ public static class DataMigrationAssistantExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.Configure<DataMigrationOptions>(configuration.GetSection(DataMigrationOptions.SectionName));
-        services.TryAddSingleton<IDataMigrationLockProvider, PostgreSqlAdvisoryMigrationLockProvider>();
-        services.TryAddSingleton<IDataMigrationAssistant, DataMigrationAssistant>();
+        // Motor do SDK (seção DataMigration inalterada) + steps de backfill do KCM.
+        services.AddSmartCoreHubDataMigrationAssistant<KinkConsentManagerDbContext>(configuration);
         services.AddDataMigrationStep<UserKinkLoginUnProtectedBackfillStep>();
         services.AddDataMigrationStep<UserKinkProfileDisplayNameUnProtectedBackfillStep>();
-        services.AddHostedService<StartupDataMigrationHostedService>();
 
-        return services;
-    }
-
-    /// <summary>Registra um step isolado reutilizável no pipeline de migração.</summary>
-    [Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
-    public static IServiceCollection AddDataMigrationStep<TStep>(this IServiceCollection services)
-        where TStep : class, IDataMigrationStep
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDataMigrationStep, TStep>());
-        return services;
-    }
-
-    /// <summary>Registra um validador pós-migração isolado no pipeline.</summary>
-    [Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
-    public static IServiceCollection AddDataMigrationValidator<TValidator>(this IServiceCollection services)
-        where TValidator : class, IDataMigrationValidator
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        services.TryAddEnumerable(ServiceDescriptor.Scoped<IDataMigrationValidator, TValidator>());
         return services;
     }
 }

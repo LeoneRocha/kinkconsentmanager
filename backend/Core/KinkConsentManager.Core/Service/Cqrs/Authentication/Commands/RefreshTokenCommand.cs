@@ -1,9 +1,9 @@
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
-using KinkConsentManager.Core.Service.API.Security;
 using Microsoft.AspNetCore.Http;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
+using SmartCoreHub.Core.SDK.Service.API.Authentication.Cookies;
 
 namespace KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 

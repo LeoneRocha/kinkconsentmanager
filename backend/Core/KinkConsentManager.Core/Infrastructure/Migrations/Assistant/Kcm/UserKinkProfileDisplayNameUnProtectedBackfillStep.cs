@@ -3,6 +3,8 @@ using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant;
 
 namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant.Kcm;
 
@@ -76,8 +78,8 @@ public sealed class UserKinkProfileDisplayNameUnProtectedBackfillStep : IDataMig
 
                 try
                 {
-                    var payloadContext = new PayloadContext(
-                        PayloadContext.DisplayNameKind,
+                    var payloadContext = EnvelopeAadContext.Create(
+                        KcmCryptoConventions.DisplayNameKind,
                         profile.UserKink.PayloadId,
                         profile.UserKinkId);
                     var plain = (_profileProtector.UnprotectText(profile.DisplayNameProtected!, payloadContext) ?? string.Empty).Trim();

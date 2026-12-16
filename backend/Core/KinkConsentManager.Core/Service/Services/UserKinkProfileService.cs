@@ -2,7 +2,7 @@ using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Profiles;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Enums;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
@@ -12,6 +12,7 @@ using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Service.Validation;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Service.Services;
 
@@ -304,11 +305,11 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         string displayName)
     {
         entity.MetadataProtected = _profileProtector.ProtectMetadata(metadata, entity.UserKinkId, out var kekVersion);
-        entity.PayloadFormat = PayloadContext.EnvelopePayloadFormat;
+        entity.PayloadFormat = KcmCryptoConventions.EnvelopePayloadFormat;
         entity.KekVersion = kekVersion;
 
         var trimmedDisplayName = (displayName ?? string.Empty).Trim();
-        var context = new PayloadContext(PayloadContext.DisplayNameKind, userPayloadId, entity.UserKinkId);
+        var context = EnvelopeAadContext.Create(KcmCryptoConventions.DisplayNameKind, userPayloadId, entity.UserKinkId);
         if (string.IsNullOrWhiteSpace(trimmedDisplayName))
         {
             entity.DisplayNameUnProtected = null;
@@ -330,7 +331,7 @@ public sealed class UserKinkProfileService : IUserKinkProfileService
         var displayName = !string.IsNullOrEmpty(profile.DisplayNameProtected)
             ? _profileProtector.UnprotectText(
                 profile.DisplayNameProtected,
-                new PayloadContext(PayloadContext.DisplayNameKind, user.PayloadId, profile.UserKinkId))
+                EnvelopeAadContext.Create(KcmCryptoConventions.DisplayNameKind, user.PayloadId, profile.UserKinkId))
             : string.Empty;
 
         return new UserKinkProfileDto(

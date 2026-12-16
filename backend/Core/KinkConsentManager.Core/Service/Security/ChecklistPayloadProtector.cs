@@ -4,6 +4,8 @@ using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Security;
 using Microsoft.Extensions.Options;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Service.Security;
 
@@ -31,7 +33,7 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
     }
 
     /// <inheritdoc />
-    public string ProtectEnvelope(string plainAnswersJson, PayloadContext context, out short kekVersion)
+    public string ProtectEnvelope(string plainAnswersJson, EnvelopeAadContext context, out short kekVersion)
     {
         ArgumentNullException.ThrowIfNull(plainAnswersJson);
 
@@ -44,7 +46,7 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
     }
 
     /// <inheritdoc />
-    public string Unprotect(string storedAnswersJson, PayloadContext context)
+    public string Unprotect(string storedAnswersJson, EnvelopeAadContext context)
     {
         ArgumentNullException.ThrowIfNull(storedAnswersJson);
         var trimmed = storedAnswersJson.Trim();
@@ -56,12 +58,12 @@ public sealed class ChecklistPayloadProtector : IChecklistPayloadProtector
         if (trimmed[0] == '"')
         {
             var inner = JsonSerializer.Deserialize<string>(trimmed);
-            if (EnvelopePayloadCipher.IsEnvelope(inner))
+            if (EnvelopePayloadCipher.IsEnvelope(inner, KcmCryptoConventions.EnvelopePrefix))
             {
                 return Encoding.UTF8.GetString(_envelopeCipher.Decrypt(inner!, context));
             }
         }
-        else if (EnvelopePayloadCipher.IsEnvelope(trimmed))
+        else if (EnvelopePayloadCipher.IsEnvelope(trimmed, KcmCryptoConventions.EnvelopePrefix))
         {
             return Encoding.UTF8.GetString(_envelopeCipher.Decrypt(trimmed, context));
         }

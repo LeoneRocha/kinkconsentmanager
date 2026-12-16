@@ -1,7 +1,7 @@
 using System.Globalization;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Validators.Checklists;
 using KinkConsentManager.Core.Infrastructure.Data;
 using KinkConsentManager.Core.Service.Localization;

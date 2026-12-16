@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Resources;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
 using SmartCoreHub.Core.SDK.Domain.Exceptions;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;

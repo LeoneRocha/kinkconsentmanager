@@ -1,6 +1,6 @@
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Options;
@@ -11,6 +11,7 @@ using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Entities;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Service.Validation;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Service.Services;
 
@@ -130,10 +131,10 @@ public sealed class AuthenticationAccountDependencies
     public IAccountEmailDispatchService EmailDispatch { get; }
 
     /// <summary>Gerador de token de ativação (Base64URL + SHA-256).</summary>
-    public IActivationTokenGenerator ActivationTokenGenerator { get; }
+    public IOpaqueTokenGenerator ActivationTokenGenerator { get; }
 
     /// <summary>Gerador de senha temporária compatível com a política de senha.</summary>
-    public ITemporaryPasswordGenerator TemporaryPasswordGenerator { get; }
+    public IRandomPasswordGenerator TemporaryPasswordGenerator { get; }
 
     /// <summary>Opções de ativação de conta.</summary>
     public AccountActivationOptions ActivationOptions { get; }
@@ -149,8 +150,8 @@ public sealed class AuthenticationAccountDependencies
     /// </summary>
     public AuthenticationAccountDependencies(
         IAccountEmailDispatchService emailDispatch,
-        IActivationTokenGenerator activationTokenGenerator,
-        ITemporaryPasswordGenerator temporaryPasswordGenerator,
+        IOpaqueTokenGenerator activationTokenGenerator,
+        IRandomPasswordGenerator temporaryPasswordGenerator,
         IOptions<AccountActivationOptions> activationOptions,
         IOptions<PasswordRecoveryOptions> recoveryOptions,
         IOptions<TermsOfUseOptions>? termsOptions = null)

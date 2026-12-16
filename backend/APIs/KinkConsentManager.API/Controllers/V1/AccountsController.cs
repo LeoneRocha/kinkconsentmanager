@@ -1,6 +1,5 @@
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
-using KinkConsentManager.Core.Service.API.Security;
 using KinkConsentManager.Core.Service.Cqrs.Account.Commands;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,6 +10,7 @@ using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Security;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Service.API.Generic;
+using SmartCoreHub.Core.SDK.Service.API.Authentication.Cookies;
 
 namespace KinkConsentManager.API.Controllers.V1;
 

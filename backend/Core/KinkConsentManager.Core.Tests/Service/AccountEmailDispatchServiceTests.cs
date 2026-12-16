@@ -9,6 +9,8 @@ using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Resilience;
 using SmartCoreHub.Core.SDK.Infrastructure.Resilience;
+using SmartCoreHub.Core.SDK.Service.Localization;
+using SmartCoreHub.Core.SDK.Client.Notifications;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -277,7 +279,7 @@ public sealed class AccountEmailDispatchServiceTests
         string culture,
         string expected)
     {
-        EmailExpirationFormatter.Format(minutes, culture).Should().Be(expected);
+        ExpirationDurationFormatter.Format(minutes, culture).Should().Be(expected);
     }
 
     [Test]

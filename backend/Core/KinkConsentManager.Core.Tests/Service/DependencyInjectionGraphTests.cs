@@ -3,7 +3,7 @@ using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Options;
@@ -19,6 +19,7 @@ using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Client.Notifications;
 using SmartCoreHub.Core.SDK.Client.Notifications.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -80,8 +81,8 @@ public sealed class DependencyInjectionGraphTests
             sp.GetRequiredService<IValidator<ForgotPasswordRequestDto>>().Should().NotBeNull();
             sp.GetRequiredService<IValidator<ResetPasswordWithTemporaryRequestDto>>().Should().NotBeNull();
             sp.GetRequiredService<IAccountEmailDispatchService>().Should().NotBeNull();
-            sp.GetRequiredService<IActivationTokenGenerator>().Should().NotBeNull();
-            sp.GetRequiredService<ITemporaryPasswordGenerator>().Should().NotBeNull();
+            sp.GetRequiredService<IOpaqueTokenGenerator>().Should().NotBeNull();
+            sp.GetRequiredService<IRandomPasswordGenerator>().Should().NotBeNull();
             sp.GetRequiredService<IOptions<AccountActivationOptions>>().Value.TemplateKey
                 .Should().Be("kcm_UserRegisteredWelcome");
             var passwordRecoveryOptions = sp.GetRequiredService<IOptions<PasswordRecoveryOptions>>().Value;

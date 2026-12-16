@@ -15,6 +15,8 @@ using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Domain.ValueObjects;
 using SmartCoreHub.Core.SDK.Service.Compression.DI;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Infrastructure;
 
@@ -33,14 +35,14 @@ public sealed class UserKinkRepositoryTests
             .UseInMemoryDatabase($"UserKinkRepoTests_{Guid.NewGuid():N}")
             .Options;
 
-        var crypto = new KcmCryptoOptions
+        var crypto = new CryptoKeyRingOptions
         {
-            Pepper = new KcmKeyRingOptions
+            Pepper = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
             },
-            Kek = new KcmKeyRingOptions
+            Kek = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
@@ -49,7 +51,7 @@ public sealed class UserKinkRepositoryTests
         var keyProvider = new ConfigurationVersionedKeyProvider(Options.Create(crypto));
         var hasher = new IdentifierHasher(keyProvider);
         using var sp = new ServiceCollection().AddCompressionServices().BuildServiceProvider();
-        var cipher = new EnvelopePayloadCipher(keyProvider, sp.GetRequiredService<ICompressionService>());
+        var cipher = new EnvelopePayloadCipher(keyProvider, sp.GetRequiredService<ICompressionService>(), KcmCryptoConventions.CreateEnvelopeOptions());
         var profileProtector = new ProfilePayloadProtector(cipher, Options.Create(new ApplicationCompressionOptions()));
 
         _identityProtection = new UserIdentityProtectionService(hasher, profileProtector);

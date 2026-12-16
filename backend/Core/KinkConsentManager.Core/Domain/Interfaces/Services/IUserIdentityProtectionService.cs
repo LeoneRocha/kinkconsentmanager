@@ -2,6 +2,7 @@ using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Security;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Domain.ValueObjects;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Domain.Interfaces.Services;
 

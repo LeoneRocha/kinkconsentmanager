@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Options;
+using SmartCoreHub.Core.SDK.Service.API.Authentication.Cookies;
 
 namespace KinkConsentManager.API.Tests.Integration;
 
@@ -14,7 +15,7 @@ internal static class AuthFlowTestHelper
     /// <summary>Extrai o valor e o header bruto do cookie <c>kcm_refresh_token</c> emitido em <c>Set-Cookie</c>.</summary>
     public static (string Value, string RawHeader) ExtractRefreshCookie(
         HttpResponseMessage response,
-        string cookieName = AuthCookieOptions.DefaultCookieName)
+        string cookieName = KcmAuthCookieOptions.KcmCookieName)
     {
         if (!response.Headers.TryGetValues("Set-Cookie", out var setCookies))
         {
@@ -41,7 +42,7 @@ internal static class AuthFlowTestHelper
         string refreshToken,
         T? payload = default,
         string? bearerAccessToken = null,
-        string cookieName = AuthCookieOptions.DefaultCookieName)
+        string cookieName = KcmAuthCookieOptions.KcmCookieName)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, uri);
         if (!string.IsNullOrEmpty(refreshToken))

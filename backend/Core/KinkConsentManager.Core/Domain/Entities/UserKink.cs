@@ -3,6 +3,7 @@ using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Security;
 using SmartCoreHub.Core.SDK.Domain.Entities.Common;
 using SmartCoreHub.Core.SDK.Domain.ValueObjects;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Domain.Entities;
 

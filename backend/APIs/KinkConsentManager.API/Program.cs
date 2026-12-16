@@ -55,7 +55,7 @@ public partial class Program
     {
         var builder = WebApplication.CreateBuilder(args)
             .AddStandardAppConfigurationAndSerilog(loggerConfiguration =>
-                loggerConfiguration.Enrich.With<SensitiveDataRedactionEnricher>());
+                loggerConfiguration.Enrich.With(KcmLogRedaction.CreateEnricher()));
 
         builder.Host.UseSerilog();
 
@@ -124,7 +124,7 @@ public partial class Program
         new LoggerConfiguration()
             .MinimumLevel.Information()
             .Enrich.FromLogContext()
-            .Enrich.With<SensitiveDataRedactionEnricher>()
+            .Enrich.With(KcmLogRedaction.CreateEnricher())
             .WriteTo.Console()
             .CreateLogger();
 }

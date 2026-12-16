@@ -9,6 +9,8 @@ using SmartCoreHub.Core.SDK.EntityFrameworkCore;
 using SmartCoreHub.Core.SDK.Infrastructure.Data;
 using SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations;
 using SmartCoreHub.Core.SDK.Infrastructure.Data.DependencyInjection;
+using SmartCoreHub.Core.SDK.Service.API.DI.Performance.Extensions;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.PostgreSql;
 
 namespace KinkConsentManager.Core.Service.API.DI;
 
@@ -41,7 +43,7 @@ public static class DatabaseExtensions
             configuration.GetConnectionString("DefaultConnection"));
         var provider = configuration.GetValue("DatabaseProvider", DatabaseProviderNameHelper.PostgreSql);
         var normalizedProvider = DatabaseProviderNameHelper.Normalize(provider);
-        var connectionString = PostgreSqlPerformanceExtensions.ApplyPostgreSqlPoolingDefaults(
+        var connectionString = ApiPerformanceExtensions.ApplyPostgreSqlPoolingDefaults(
             configuration,
             normalizedProvider,
             normalizedConnectionString);

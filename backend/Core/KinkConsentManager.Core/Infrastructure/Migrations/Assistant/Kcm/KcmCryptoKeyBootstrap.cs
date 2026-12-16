@@ -3,6 +3,8 @@ using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Service.Security;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Hosting;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant;
 
 namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant.Kcm;
 
@@ -14,14 +16,14 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant.Kcm;
 public sealed class KcmCryptoKeyBootstrap : IDataMigrationKeyBootstrap
 {
     private readonly IVersionedKeyProvider _keyProvider;
-    private readonly IOptions<KcmCryptoOptions> _cryptoOptions;
+    private readonly IOptions<CryptoKeyRingOptions> _cryptoOptions;
     private readonly IOptions<DataMigrationOptions> _migrationOptions;
     private readonly IHostEnvironment? _hostEnvironment;
 
     /// <summary>Inicializa o bootstrap de chaves do KCM.</summary>
     public KcmCryptoKeyBootstrap(
         IVersionedKeyProvider keyProvider,
-        IOptions<KcmCryptoOptions> cryptoOptions,
+        IOptions<CryptoKeyRingOptions> cryptoOptions,
         IOptions<DataMigrationOptions> migrationOptions,
         IHostEnvironment? hostEnvironment = null)
     {
@@ -59,7 +61,7 @@ public sealed class KcmCryptoKeyBootstrap : IDataMigrationKeyBootstrap
         return Task.FromResult(new KeyBootstrapResult(true, "KcmCrypto Pepper/KEK validated.", generated));
     }
 
-    private static bool TryPopulateMissingDevelopmentKeys(KcmCryptoOptions crypto)
+    private static bool TryPopulateMissingDevelopmentKeys(CryptoKeyRingOptions crypto)
     {
         var changed = false;
         if (crypto.Pepper.CurrentVersion <= 0 || !crypto.Pepper.Keys.ContainsKey("1"))

@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Infrastructure.Data;
-using KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant;
 using KinkConsentManager.Core.Infrastructure.Migrations.Assistant.Kcm;
 using KinkConsentManager.Core.Service.API.DI;
 using KinkConsentManager.Core.Service.Security;
@@ -11,6 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Infrastructure.Migrations;
 
@@ -115,7 +117,7 @@ public sealed class DataMigrationAssistantTests
     [Test]
     public async Task KeyBootstrap_WhenKeysMissing_ShouldReturnFailure()
     {
-        var opts = new KcmCryptoOptions();
+        var opts = new CryptoKeyRingOptions();
         var keyProvider = new ConfigurationVersionedKeyProvider(Microsoft.Extensions.Options.Options.Create(opts));
         var bootstrap = new KcmCryptoKeyBootstrap(
             keyProvider,

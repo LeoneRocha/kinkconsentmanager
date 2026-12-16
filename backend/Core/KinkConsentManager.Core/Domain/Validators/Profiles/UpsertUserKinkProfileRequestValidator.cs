@@ -4,7 +4,7 @@ using KinkConsentManager.Core.Domain.Catalogs;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.DTOs.Profiles;
 using KinkConsentManager.Core.Domain.Enums;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Domain.Validators.Extensions;

@@ -11,6 +11,8 @@ using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Service.Validation;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.PostgreSql;
 
 namespace KinkConsentManager.Core.Service.Services;
 
@@ -42,7 +44,10 @@ public sealed class ExternalAuthenticationService : IExternalAuthenticationServi
         _identityProtection = dependencies.IdentityProtection;
         _sessionIssuer = dependencies.SessionIssuer;
         _validator = dependencies.ExternalLoginValidator;
-        _responses = new LocalizedResponseBuilder(dependencies.ValidationMessages, dependencies.ErrorLocalizationService);
+        _responses = new LocalizedResponseBuilder(
+            dependencies.ValidationMessages,
+            dependencies.ErrorLocalizationService,
+            ValidationMessageKeys.Failed);
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 

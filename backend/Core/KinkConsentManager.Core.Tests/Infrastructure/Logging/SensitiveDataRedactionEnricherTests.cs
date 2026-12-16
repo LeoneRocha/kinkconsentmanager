@@ -3,12 +3,16 @@ using NUnit.Framework;
 using Serilog;
 using Serilog.Core;
 using Serilog.Events;
+using SmartCoreHub.Core.SDK.Domain.Helpers;
 
 namespace KinkConsentManager.Core.Tests.Infrastructure.Logging;
 
 [TestFixture]
 public sealed class SensitiveDataRedactionEnricherTests
 {
+    // O SDK usa marcadores específicos por tipo (ex.: ***REDACTED_EMAIL***); todos começam com este prefixo.
+    private const string RedactionMarkerPrefix = "***REDACTED";
+
     [Test]
     public void Enrich_WhenLogEventHasAnswersProperty_ShouldRedactAnswersContent()
     {
@@ -17,14 +21,14 @@ public sealed class SensitiveDataRedactionEnricherTests
         var sink = new CapturingSink();
         using var logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
-            .Enrich.With<SensitiveDataRedactionEnricher>()
+            .Enrich.With(KcmLogRedaction.CreateEnricher())
             .WriteTo.Sink(sink)
             .CreateLogger();
 
         logger.Information("Checklist {Answers}", "segredo-privado-123");
 
         var logEvent = sink.Events.Should().ContainSingle().Subject;
-        logEvent.Properties["Answers"].ToString().Should().Be("\"[REDACTED]\"");
+        logEvent.Properties["Answers"].ToString().Should().Be($"\"{SensitiveDataLogSanitizer.RedactedValue}\"");
     }
 
     [Test]
@@ -36,7 +40,7 @@ public sealed class SensitiveDataRedactionEnricherTests
         var sink = new CapturingSink();
         using var logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
-            .Enrich.With<SensitiveDataRedactionEnricher>()
+            .Enrich.With(KcmLogRedaction.CreateEnricher())
             .WriteTo.Sink(sink)
             .CreateLogger();
 
@@ -52,7 +56,7 @@ public sealed class SensitiveDataRedactionEnricherTests
         using (Assert.EnterMultipleScope())
         {
             rendered.Should().NotContain(token);
-            rendered.Should().Contain("/api/v1/shared-checklists/[REDACTED]?culture=pt-BR");
+            rendered.Should().Contain($"/api/v1/shared-checklists/{SensitiveDataLogSanitizer.RedactedValue}?culture=pt-BR");
             logEvent.Properties["RequestMethod"].ToString().Should().Be("\"GET\"");
             logEvent.Properties["StatusCode"].ToString().Should().Be("200");
         }
@@ -76,12 +80,12 @@ public sealed class SensitiveDataRedactionEnricherTests
     public void Enrich_WhenLogEventHasSensitiveProperty_ShouldRedactValueCaseInsensitively(string propertyName)
     {
         // Cenário: Propriedade sensível registrada no nível raiz do evento (independente de maiúsculas/minúsculas).
-        // Objetivo: Substituir o valor pelo marcador [REDACTED] sem alterar propriedades não sensíveis.
+        // Objetivo: Substituir o valor pelo marcador de redação do SDK sem alterar propriedades não sensíveis.
         const string secretValue = "sensitive-secret-payload-value";
         var sink = new CapturingSink();
         using var logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
-            .Enrich.With<SensitiveDataRedactionEnricher>()
+            .Enrich.With(KcmLogRedaction.CreateEnricher())
             .WriteTo.Sink(sink)
             .CreateLogger();
 
@@ -96,7 +100,7 @@ public sealed class SensitiveDataRedactionEnricherTests
         using (Assert.EnterMultipleScope())
         {
             rendered.Should().NotContain(secretValue);
-            rendered.Should().Contain(SensitiveDataRedactionEnricher.RedactedValue);
+            rendered.Should().Contain(RedactionMarkerPrefix);
             logEvent.Properties["Operation"].ToString().Should().Be("\"ChecklistSync\"");
         }
     }
@@ -110,7 +114,7 @@ public sealed class SensitiveDataRedactionEnricherTests
         var sink = new CapturingSink();
         using var logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
-            .Enrich.With<SensitiveDataRedactionEnricher>()
+            .Enrich.With(KcmLogRedaction.CreateEnricher())
             .WriteTo.Sink(sink)
             .CreateLogger();
 
@@ -142,7 +146,7 @@ public sealed class SensitiveDataRedactionEnricherTests
             rendered.Should().NotContain("enjoy");
             rendered.Should().Contain("corr-123");
             rendered.Should().Contain("pt-BR");
-            rendered.Should().Contain(SensitiveDataRedactionEnricher.RedactedValue);
+            rendered.Should().Contain(SensitiveDataLogSanitizer.RedactedValue);
         }
     }
 
@@ -154,7 +158,7 @@ public sealed class SensitiveDataRedactionEnricherTests
         var sink = new CapturingSink();
         using var logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
-            .Enrich.With<SensitiveDataRedactionEnricher>()
+            .Enrich.With(KcmLogRedaction.CreateEnricher())
             .WriteTo.Sink(sink)
             .CreateLogger();
 
@@ -171,7 +175,7 @@ public sealed class SensitiveDataRedactionEnricherTests
         {
             rendered.Should().NotContain("alergia-a-latex");
             rendered.Should().Contain("corr-456");
-            rendered.Should().Contain(SensitiveDataRedactionEnricher.RedactedValue);
+            rendered.Should().Contain(SensitiveDataLogSanitizer.RedactedValue);
         }
     }
 
@@ -180,23 +184,24 @@ public sealed class SensitiveDataRedactionEnricherTests
     {
         var token1 = Guid.NewGuid().ToString();
         var token2 = Guid.NewGuid().ToString();
+        var enricher = KcmLogRedaction.CreateEnricher();
 
         using (Assert.EnterMultipleScope())
         {
-            SensitiveDataRedactionEnricher.SanitizeText(null).Should().BeEmpty();
-            SensitiveDataRedactionEnricher.SanitizeText(string.Empty).Should().BeEmpty();
-            SensitiveDataRedactionEnricher.SanitizeText("/health").Should().Be("/health");
+            enricher.SanitizeText(null).Should().BeEmpty();
+            enricher.SanitizeText(string.Empty).Should().BeEmpty();
+            enricher.SanitizeText("/health").Should().Be("/health");
 
-            var sanitized = SensitiveDataRedactionEnricher.SanitizeText(
+            var sanitized = enricher.SanitizeText(
                 $"a=/api/v1/shared-checklists/{token1} b=/api/v1/shared-checklists/{token2}");
             sanitized.Should().NotContain(token1);
             sanitized.Should().NotContain(token2);
-            sanitized.Should().Be("a=/api/v1/shared-checklists/[REDACTED] b=/api/v1/shared-checklists/[REDACTED]");
+            sanitized.Should().Be($"a=/api/v1/shared-checklists/{SensitiveDataLogSanitizer.RedactedValue} b=/api/v1/shared-checklists/{SensitiveDataLogSanitizer.RedactedValue}");
 
-            var sanitizedCookie = SensitiveDataRedactionEnricher.SanitizeText(
+            var sanitizedCookie = enricher.SanitizeText(
                 "Cookie: other=1; kcm_refresh_token=super-secret-refresh-123; Path=/api/v1");
             sanitizedCookie.Should().NotContain("super-secret-refresh-123");
-            sanitizedCookie.Should().Be("Cookie: other=1; kcm_refresh_token=[REDACTED]; Path=/api/v1");
+            sanitizedCookie.Should().Be($"Cookie: other=1; kcm_refresh_token={SensitiveDataLogSanitizer.RedactedValue}; Path=/api/v1");
         }
     }
 

@@ -5,7 +5,7 @@ using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Enums;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
@@ -29,6 +29,7 @@ using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -355,7 +356,7 @@ public sealed class UserKinkChecklistShareProfileTests
         var payloadId = Guid.NewGuid();
         var protectedAnswers = _payloadProtector.ProtectEnvelope(
             JsonSerializer.Serialize(map),
-            new PayloadContext(PayloadContext.ChecklistKind, payloadId, userKinkId),
+            EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, payloadId, userKinkId),
             out var kekVersion);
         var owner = new UserKink { Id = userKinkId, PayloadId = Guid.NewGuid(), IsActive = true, PasswordHash = "hash" };
         owner.SetLogin($"login_{userKinkId}");
@@ -404,7 +405,7 @@ public sealed class UserKinkChecklistShareProfileTests
             UserKinkId = userKinkId,
             DisplayNameProtected = _profileProtector.ProtectText(
                 displayName,
-                new PayloadContext(PayloadContext.DisplayNameKind, userPayloadId, userKinkId),
+                EnvelopeAadContext.Create(KcmCryptoConventions.DisplayNameKind, userPayloadId, userKinkId),
                 out var kekVersion),
             MetadataProtected = _profileProtector.ProtectMetadata(metadata, userKinkId, out _),
             PayloadFormat = 1,

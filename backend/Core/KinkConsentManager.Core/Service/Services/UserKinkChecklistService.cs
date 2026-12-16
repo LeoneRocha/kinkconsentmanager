@@ -2,7 +2,7 @@ using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Enums;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
@@ -16,6 +16,7 @@ using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Service.Validation;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Service.Services;
 
@@ -1245,7 +1246,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
         return _profileProtector.UnprotectText(
             profile.DisplayNameProtected,
-            new PayloadContext(PayloadContext.DisplayNameKind, payloadId, userKinkId)).Trim();
+            EnvelopeAadContext.Create(KcmCryptoConventions.DisplayNameKind, payloadId, userKinkId)).Trim();
     }
 
     /// <summary>
@@ -1267,7 +1268,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         {
             return _profileProtector.UnprotectText(
                 ownerUser.LoginProtected,
-                new PayloadContext(PayloadContext.LoginKind, ownerUser.PayloadId, 0)).Trim();
+                EnvelopeAadContext.Create(KcmCryptoConventions.LoginKind, ownerUser.PayloadId, 0)).Trim();
         }
 
         return string.Empty;

@@ -3,6 +3,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Security;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Domain.ValueObjects;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Service.Security;
 
@@ -64,7 +65,7 @@ public sealed class UserIdentityProtectionService : IUserIdentityProtectionServi
         user.LoginBlindIndex = _hasher.Compute(KeyPurposes.Login, normalized, version);
         user.LoginBlindIndexVersion = (short)version;
 
-        var context = new PayloadContext(PayloadContext.LoginKind, user.PayloadId, 0);
+        var context = EnvelopeAadContext.Create(KcmCryptoConventions.LoginKind, user.PayloadId, 0);
         user.LoginProtected = _profileProtector.ProtectText(trimmed, context, out var kekVersion);
         user.ProtectionFormat = 1;
         user.KekVersion = kekVersion;
@@ -77,7 +78,7 @@ public sealed class UserIdentityProtectionService : IUserIdentityProtectionServi
         ArgumentNullException.ThrowIfNull(user);
         if (!string.IsNullOrEmpty(user.LoginProtected) && user.PayloadId != Guid.Empty)
         {
-            var context = new PayloadContext(PayloadContext.LoginKind, user.PayloadId, 0);
+            var context = EnvelopeAadContext.Create(KcmCryptoConventions.LoginKind, user.PayloadId, 0);
             var decrypted = _profileProtector.UnprotectText(user.LoginProtected, context);
             user.Login = decrypted;
             return decrypted;

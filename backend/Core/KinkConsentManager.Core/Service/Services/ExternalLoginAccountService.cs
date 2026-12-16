@@ -13,6 +13,8 @@ using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Application.Transactions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Service.Validation;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.PostgreSql;
 
 namespace KinkConsentManager.Core.Service.Services;
 
@@ -59,7 +61,10 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         _jwtTokenService = dependencies.JwtTokenService;
         _linkValidator = dependencies.LinkValidator;
         _changeLoginValidator = dependencies.ChangeLoginValidator;
-        _responses = new LocalizedResponseBuilder(dependencies.ValidationMessages, dependencies.ErrorLocalizationService);
+        _responses = new LocalizedResponseBuilder(
+            dependencies.ValidationMessages,
+            dependencies.ErrorLocalizationService,
+            ValidationMessageKeys.Failed);
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _linkingOptions = linkingOptions ?? throw new ArgumentNullException(nameof(linkingOptions));

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
 using SmartCoreHub.Core.SDK.Infrastructure.Data;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.PostgreSql;
 
 namespace KinkConsentManager.Core.Infrastructure.Data;
 

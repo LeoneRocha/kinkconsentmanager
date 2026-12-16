@@ -2,6 +2,7 @@ using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant;
 
 namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant.Kcm;
 

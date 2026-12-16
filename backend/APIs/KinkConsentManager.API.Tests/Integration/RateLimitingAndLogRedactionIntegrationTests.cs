@@ -5,7 +5,6 @@ using KinkConsentManager.API.Controllers.V1;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Infrastructure.Logging;
-using KinkConsentManager.Core.Service.API.Middleware;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.RateLimiting;
@@ -17,6 +16,8 @@ using Serilog.Core;
 using Serilog.Events;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Security;
+using SmartCoreHub.Core.SDK.Service.API.Middleware;
+using SmartCoreHub.Core.SDK.Domain.Helpers;
 
 namespace KinkConsentManager.API.Tests.Integration;
 
@@ -184,7 +185,7 @@ public sealed class RateLimitingAndLogRedactionIntegrationTests
             Log.Logger = new LoggerConfiguration()
                 .MinimumLevel.Information()
                 .Enrich.FromLogContext()
-                .Enrich.With<SensitiveDataRedactionEnricher>()
+                .Enrich.With(KcmLogRedaction.CreateEnricher())
                 .WriteTo.Sink(sink)
                 .CreateLogger();
 
@@ -203,8 +204,8 @@ public sealed class RateLimitingAndLogRedactionIntegrationTests
             }
 
             sink.Events.Any(e =>
-                e.Properties.Values.Any(v => v.ToString().Contains("/shared-checklists/[REDACTED]", StringComparison.Ordinal))
-                || e.RenderMessage(null).Contains("/shared-checklists/[REDACTED]", StringComparison.Ordinal))
+                e.Properties.Values.Any(v => v.ToString().Contains($"/shared-checklists/{SensitiveDataLogSanitizer.RedactedValue}", StringComparison.Ordinal))
+                || e.RenderMessage(null).Contains($"/shared-checklists/{SensitiveDataLogSanitizer.RedactedValue}", StringComparison.Ordinal))
                 .Should().BeTrue();
         }
         finally

@@ -1,6 +1,6 @@
-using KinkConsentManager.Core.Infrastructure.Data;
 using Npgsql;
 using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.PostgreSql;
 
 namespace KinkConsentManager.Core.Tests.Infrastructure.Data;
 

@@ -11,6 +11,8 @@ using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Enums;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
 using SmartCoreHub.Core.SDK.Service.Compression.DI;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -39,7 +41,7 @@ public sealed class ChecklistPayloadProtectorTests
     public void ProtectEnvelopeAndUnprotect_WithZstd_ShouldRoundTripAndIsolateByContext()
     {
         var protector = CreateProtector();
-        var ctx = new PayloadContext(PayloadContext.ChecklistKind, Guid.NewGuid(), 42);
+        var ctx = EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, Guid.NewGuid(), 42);
         const string plainJson = "{\"item_bondage\":{\"primaryScale\":\"enjoy\",\"notes\":\"Ação segura e consensual\"}}";
 
         var protectedJson = protector.ProtectEnvelope(plainJson, ctx, out var kekVersion);
@@ -48,12 +50,12 @@ public sealed class ChecklistPayloadProtectorTests
         kekVersion.Should().Be(1);
         using var parsed = JsonDocument.Parse(protectedJson);
         parsed.RootElement.ValueKind.Should().Be(JsonValueKind.String);
-        parsed.RootElement.GetString().Should().StartWith(EnvelopePayloadCipher.Prefix);
+        parsed.RootElement.GetString().Should().StartWith(KcmCryptoConventions.EnvelopePrefix);
         protectedJson.Should().NotContain("item_bondage");
         protectedJson.Should().NotContain("Ação segura");
         restoredJson.Should().Be(plainJson);
 
-        var wrongCtx = new PayloadContext(PayloadContext.ChecklistKind, Guid.NewGuid(), 42);
+        var wrongCtx = EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, Guid.NewGuid(), 42);
         var wrongAct = () => protector.Unprotect(protectedJson, wrongCtx);
         wrongAct.Should().Throw<PayloadUnreadableException>();
     }
@@ -62,7 +64,7 @@ public sealed class ChecklistPayloadProtectorTests
     public void ProtectEnvelope_CalledTwiceOnSamePayload_ShouldProduceDifferentCiphertexts()
     {
         var protector = CreateProtector();
-        var ctx = new PayloadContext(PayloadContext.ChecklistKind, Guid.NewGuid(), 7);
+        var ctx = EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, Guid.NewGuid(), 7);
         const string plainJson = "{\"item_rope\":{\"primaryScale\":\"love\"}}";
 
         var first = protector.ProtectEnvelope(plainJson, ctx, out _);
@@ -77,7 +79,7 @@ public sealed class ChecklistPayloadProtectorTests
     public void ProtectEnvelope_WithLargeRepetitiveChecklist_ShouldCompressSignificantlyUsingZstd()
     {
         var protector = CreateProtector();
-        var ctx = new PayloadContext(PayloadContext.ChecklistKind, Guid.NewGuid(), 9);
+        var ctx = EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, Guid.NewGuid(), 9);
         var entries = Enumerable.Range(1, 200)
             .Select(i => $"\"item_{i:D3}\":{{\"primaryScale\":\"enjoy\",\"secondaryScale\":\"curious\",\"notes\":\"preferencia_{i % 5}\"}}");
         var largeJson = "{" + string.Join(",", entries) + "}";
@@ -92,7 +94,7 @@ public sealed class ChecklistPayloadProtectorTests
     public void ProtectEnvelope_WhenCompressionAlgorithmIsNone_ShouldEncryptWithoutCompressing()
     {
         var protector = CreateProtector(new ApplicationCompressionOptions { Algorithm = ECompressionType.None });
-        var ctx = new PayloadContext(PayloadContext.ChecklistKind, Guid.NewGuid(), 11);
+        var ctx = EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, Guid.NewGuid(), 11);
         const string plainJson = "{\"item_1\":{\"primaryScale\":\"enjoy\"}}";
 
         var protectedJson = protector.ProtectEnvelope(plainJson, ctx, out _);
@@ -105,13 +107,13 @@ public sealed class ChecklistPayloadProtectorTests
     public void Unprotect_WhenEnvelopeIsTamperedOrNotKcm1_ShouldThrowPayloadUnreadableException()
     {
         var protector = CreateProtector();
-        var ctx = new PayloadContext(PayloadContext.ChecklistKind, Guid.NewGuid(), 15);
+        var ctx = EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, Guid.NewGuid(), 15);
         var protectedJson = protector.ProtectEnvelope("{\"item_1\":{\"primaryScale\":\"limit\"}}", ctx, out _);
 
         var inner = JsonSerializer.Deserialize<string>(protectedJson)!;
-        var raw = Convert.FromBase64String(inner[EnvelopePayloadCipher.Prefix.Length..]);
+        var raw = Convert.FromBase64String(inner[KcmCryptoConventions.EnvelopePrefix.Length..]);
         raw[^1] ^= 0xFF;
-        var tamperedJson = JsonSerializer.Serialize(EnvelopePayloadCipher.Prefix + Convert.ToBase64String(raw));
+        var tamperedJson = JsonSerializer.Serialize(KcmCryptoConventions.EnvelopePrefix + Convert.ToBase64String(raw));
 
         var tamperAct = () => protector.Unprotect(tamperedJson, ctx);
         tamperAct.Should().Throw<PayloadUnreadableException>();
@@ -122,14 +124,14 @@ public sealed class ChecklistPayloadProtectorTests
 
     private ChecklistPayloadProtector CreateProtector(ApplicationCompressionOptions? compressionOptions = null)
     {
-        var crypto = new KcmCryptoOptions
+        var crypto = new CryptoKeyRingOptions
         {
-            Pepper = new KcmKeyRingOptions
+            Pepper = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
             },
-            Kek = new KcmKeyRingOptions
+            Kek = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
@@ -137,7 +139,7 @@ public sealed class ChecklistPayloadProtectorTests
         };
 
         var keyProvider = new ConfigurationVersionedKeyProvider(Options.Create(crypto));
-        var cipher = new EnvelopePayloadCipher(keyProvider, _compression);
+        var cipher = new EnvelopePayloadCipher(keyProvider, _compression, KcmCryptoConventions.CreateEnvelopeOptions());
 
         return new ChecklistPayloadProtector(
             Options.Create(compressionOptions ?? new ApplicationCompressionOptions

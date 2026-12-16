@@ -3,6 +3,8 @@ using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Service.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Service.API.DI;
 
@@ -19,18 +21,15 @@ public static class KcmCryptoExtensions
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        var cryptoSection = configuration.GetSection(KcmCryptoOptions.SectionName);
-        services.Configure<KcmCryptoOptions>(cryptoSection);
-        services.AddSingleton<IVersionedKeyProvider, ConfigurationVersionedKeyProvider>();
-        services.AddSingleton<IIdentifierHasher, IdentifierHasher>();
-        services.AddSingleton<EnvelopePayloadCipher>();
+        // Primitivas do SDK com a seção e o formato de envelope do KCM (KCM1 / kcm): os dados já gravados
+        // continuam legíveis. A validação das chaves (fail-fast) acontece no registro.
+        services.AddSmartCoreHubDataProtectionKeyRing(
+            configuration,
+            KcmCryptoConventions.SectionName,
+            KcmCryptoConventions.ConfigureEnvelope);
         services.AddSingleton<IProfilePayloadProtector, ProfilePayloadProtector>();
         services.AddSingleton<IChecklistPayloadProtector, ChecklistPayloadProtector>();
         services.AddSingleton<IUserIdentityProtectionService, UserIdentityProtectionService>();
-
-        var crypto = cryptoSection.Get<KcmCryptoOptions>() ?? new KcmCryptoOptions();
-        new ConfigurationVersionedKeyProvider(Microsoft.Extensions.Options.Options.Create(crypto))
-            .ValidateConfiguration();
 
         return services;
     }

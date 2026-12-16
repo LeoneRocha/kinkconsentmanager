@@ -5,6 +5,8 @@ using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Domain.Security;
 using Microsoft.Extensions.Options;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Service.Security;
 
@@ -49,7 +51,7 @@ public sealed class ProfilePayloadProtector : IProfilePayloadProtector
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var json = ProfileJsonPayloadSerializer.SerializeCompactJson(snapshot);
-        var context = new PayloadContext(PayloadContext.ProfileSnapshotKind, payloadId, userKinkId);
+        var context = EnvelopeAadContext.Create(KcmCryptoConventions.ProfileSnapshotKind, payloadId, userKinkId);
         var envelope = _cipher.Encrypt(Encoding.UTF8.GetBytes(json), context, _compressionOptions.IsEnabled, out kekVersion);
         return JsonSerializer.Serialize(envelope);
     }
@@ -58,31 +60,31 @@ public sealed class ProfilePayloadProtector : IProfilePayloadProtector
     public SharedProfileSnapshot? UnprotectSnapshot(string storedProtected, Guid payloadId, long userKinkId)
     {
         var envelope = UnwrapJsonString(storedProtected);
-        var context = new PayloadContext(PayloadContext.ProfileSnapshotKind, payloadId, userKinkId);
+        var context = EnvelopeAadContext.Create(KcmCryptoConventions.ProfileSnapshotKind, payloadId, userKinkId);
         var bytes = _cipher.Decrypt(envelope, context);
         var json = Encoding.UTF8.GetString(bytes);
         return ProfileJsonPayloadSerializer.Deserialize<SharedProfileSnapshot>(json);
     }
 
     /// <inheritdoc />
-    public string ProtectText(string plainText, PayloadContext context, out short kekVersion)
+    public string ProtectText(string plainText, EnvelopeAadContext context, out short kekVersion)
     {
         ArgumentNullException.ThrowIfNull(plainText);
         return _cipher.Encrypt(Encoding.UTF8.GetBytes(plainText), context, compress: false, out kekVersion);
     }
 
     /// <inheritdoc />
-    public string UnprotectText(string storedProtected, PayloadContext context)
+    public string UnprotectText(string storedProtected, EnvelopeAadContext context)
     {
         var bytes = _cipher.Decrypt(storedProtected, context);
         return Encoding.UTF8.GetString(bytes);
     }
 
-    private static PayloadContext BuildProfileContext(long userKinkId)
+    private static EnvelopeAadContext BuildProfileContext(long userKinkId)
     {
         Span<byte> bytes = stackalloc byte[16];
         BitConverter.TryWriteBytes(bytes, userKinkId);
-        return new PayloadContext(PayloadContext.ProfileKind, new Guid(bytes), userKinkId);
+        return EnvelopeAadContext.Create(KcmCryptoConventions.ProfileKind, new Guid(bytes), userKinkId);
     }
 
     private static string UnwrapJsonString(string stored)

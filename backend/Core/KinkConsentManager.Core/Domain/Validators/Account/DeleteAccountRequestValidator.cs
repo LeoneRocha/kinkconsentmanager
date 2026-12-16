@@ -1,6 +1,6 @@
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Account;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Domain.Validators.Extensions;

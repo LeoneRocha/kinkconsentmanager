@@ -10,6 +10,10 @@ using SmartCoreHub.Core.SDK.Client.Notifications.Abstractions;
 using SmartCoreHub.Core.SDK.Client.Notifications.Extensions;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Resilience;
 using SmartCoreHub.Core.SDK.Infrastructure.Resilience;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using SmartCoreHub.Core.SDK.Client.Notifications;
 
 namespace KinkConsentManager.Core.Service.API.DI;
 
@@ -57,8 +61,8 @@ public static class AccountNotificationExtensions
             services.AddSingleton<INotificationDispatchClient, NullNotificationDispatchClient>();
         }
 
-        services.AddSingleton<IActivationTokenGenerator, ActivationTokenGenerator>();
-        services.AddSingleton<ITemporaryPasswordGenerator, TemporaryPasswordGenerator>();
+        services.TryAddSingleton<IOpaqueTokenGenerator, OpaqueTokenGenerator>();
+        services.TryAddSingleton<IRandomPasswordGenerator, RandomPasswordGenerator>();
         services.AddScoped<IAccountEmailDispatchService, AccountEmailDispatchService>();
         services.AddScoped<AuthenticationAccountDependencies>();
         services.AddScoped<AuthenticationAccountValidationDependencies>();

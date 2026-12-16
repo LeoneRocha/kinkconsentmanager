@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
-using KinkConsentManager.Core.Service.API.Middleware;
 using Microsoft.AspNetCore.Hosting;
 using NUnit.Framework;
+using SmartCoreHub.Core.SDK.Service.API.Middleware;
 
 namespace KinkConsentManager.API.Tests.Integration;
 
@@ -26,8 +26,8 @@ public sealed class SecurityMiddlewareIntegrationTests
         response.Headers.GetValues("Referrer-Policy").Should().Contain("no-referrer");
         response.Headers.GetValues("X-XSS-Protection").Should().Contain("1; mode=block");
         response.Headers.GetValues("Strict-Transport-Security").Should().Contain("max-age=31536000; includeSubDomains");
-        response.Headers.GetValues("Permissions-Policy").Should().Contain(ApiSecurityHeadersMiddleware.PermissionsPolicyValue);
-        response.Headers.GetValues("Content-Security-Policy").Should().Contain(ApiSecurityHeadersMiddleware.ApiContentSecurityPolicyValue);
+        response.Headers.GetValues("Permissions-Policy").Should().Contain(ApiSecurityHeadersOptions.DefaultPermissionsPolicy);
+        response.Headers.GetValues("Content-Security-Policy").Should().Contain(ApiSecurityHeadersOptions.DefaultApiContentSecurityPolicy);
         response.Headers.Contains("X-Correlation-Id").Should().BeTrue();
     }
 
@@ -48,8 +48,8 @@ public sealed class SecurityMiddlewareIntegrationTests
             response.Headers.CacheControl?.NoStore.Should().BeTrue();
             response.Headers.GetValues("Referrer-Policy").Should().Contain(ApiSecurityHeadersMiddleware.ReferrerPolicyNoReferrerValue);
             response.Headers.GetValues("X-Robots-Tag").Should().Contain(ApiSecurityHeadersMiddleware.RobotsNoIndexValue);
-            response.Headers.GetValues("Permissions-Policy").Should().Contain(ApiSecurityHeadersMiddleware.PermissionsPolicyValue);
-            response.Headers.GetValues("Content-Security-Policy").Should().Contain(ApiSecurityHeadersMiddleware.ApiContentSecurityPolicyValue);
+            response.Headers.GetValues("Permissions-Policy").Should().Contain(ApiSecurityHeadersOptions.DefaultPermissionsPolicy);
+            response.Headers.GetValues("Content-Security-Policy").Should().Contain(ApiSecurityHeadersOptions.DefaultApiContentSecurityPolicy);
         }
     }
 
@@ -74,7 +74,7 @@ public sealed class SecurityMiddlewareIntegrationTests
             using (Assert.EnterMultipleScope())
             {
                 response.StatusCode.Should().Be(HttpStatusCode.OK);
-                response.Headers.GetValues("Permissions-Policy").Should().Contain(ApiSecurityHeadersMiddleware.PermissionsPolicyValue);
+                response.Headers.GetValues("Permissions-Policy").Should().Contain(ApiSecurityHeadersOptions.DefaultPermissionsPolicy);
                 response.Headers.Contains("Content-Security-Policy").Should().BeFalse();
             }
         }

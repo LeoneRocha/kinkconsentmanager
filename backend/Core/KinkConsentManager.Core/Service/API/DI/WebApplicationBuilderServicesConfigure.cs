@@ -1,7 +1,7 @@
 using System.Text.Json.Serialization;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Options;
@@ -15,7 +15,6 @@ using KinkConsentManager.Core.Infrastructure.Schemas.Providers;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Service.API.DI.Security.Extensions;
-using KinkConsentManager.Core.Service.API.Security;
 using KinkConsentManager.Core.Service.Localization;
 using KinkConsentManager.Core.Service.Mappings;
 using KinkConsentManager.Core.Service.Security;
@@ -38,6 +37,11 @@ using SmartCoreHub.Core.SDK.Service.API.DI.Performance.Options;
 using SmartCoreHub.Core.SDK.Service.API.DI.Primitives.Extensions;
 using SmartCoreHub.Core.SDK.Service.DependenciesCollection.Extensions;
 using SmartCoreHub.Core.SDK.Service.Security;
+using SmartCoreHub.Core.SDK.Service.API.Authentication.Cookies;
+using SmartCoreHub.Core.SDK.Service.API.DI.Cors.Extensions;
+using SmartCoreHub.Core.SDK.Service.API.DI.Cors.Options;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.DependencyInjection;
+using SmartCoreHub.Core.SDK.Infrastructure.Jobs;
 
 namespace KinkConsentManager.Core.Service.API.DI;
 
@@ -72,14 +76,10 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.Configure<ChecklistSharingCacheOptions>(
             builder.Configuration.GetSection(ChecklistSharingCacheOptions.SectionName));
         builder.Services.AddScoped<ISharedChecklistCacheService, SharedChecklistCacheService>();
-        builder.Services.Configure<RefreshTokenCleanupOptions>(
-            builder.Configuration.GetSection(RefreshTokenCleanupOptions.SectionName));
         builder.Services.Configure<ExternalLinkingOptions>(
             builder.Configuration.GetSection(ExternalLinkingOptions.SectionName));
-        builder.Services.Configure<AuthCookieOptions>(
-            builder.Configuration.GetSection(AuthCookieOptions.SectionName));
-        builder.Services.AddHttpContextAccessor();
-        builder.Services.AddSingleton<IAuthCookieService, AuthCookieService>();
+        // Cookie de refresh token do SDK com o nome e as chaves atuais do KCM (seção AuthCookie inalterada).
+        builder.Services.AddSmartCoreHubAuthCookies<KcmAuthCookieOptions>(builder.Configuration);
 
         // Localização Centralizada, FluentValidation, CQRS MediatRAdapter (Core.SDK), Banco Supabase, JWT
         builder.Services.AddSmartCoreHubFunctionalMessages(
@@ -92,7 +92,7 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddValidatorsFromAssemblyContaining<RegisterUserKinkRequestValidator>();
         builder.Services.AddSmartCoreHubMediatRAdapter(typeof(WebApplicationBuilderServicesConfigure).Assembly);
         builder.Services.AddDatabase(builder.Configuration);
-        builder.Services.AddMigrationHistoryProtectionTrigger();
+        builder.Services.AddMigrationHistoryProtectionTrigger(KcmMigrationHistoryProtection.CreateOptions());
         builder.Services.AddScoped<ISecurityTokenAdapterFactory, SecurityTokenAdapterFactory>();
         builder.Services.AddScoped<IJwtAccessTokenService, JwtAccessTokenService>();
         builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
@@ -107,7 +107,10 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IUserKinkProfileRepository, UserKinkProfileRepository>();
         builder.Services.AddScoped<IRefreshTokenCleanupService, RefreshTokenCleanupService>();
         builder.Services.AddSingleton<IRefreshTokenCleanupScheduler, RefreshTokenCleanupScheduler>();
-        builder.Services.AddHostedService<RefreshTokenCleanupBackgroundService>();
+        // Motor de jobs do SDK: gatilho anti-stampede + ciclo periódico opcional (seção RefreshTokenCleanup inalterada).
+        builder.Services.AddThrottledBackgroundJob<RefreshTokenCleanupJob, RefreshTokenCleanupOptions>(
+            builder.Configuration,
+            RefreshTokenCleanupOptions.SectionName);
         builder.Services.AddScoped<AuthenticationPersistenceDependencies>();
         builder.Services.AddScoped<AuthenticationSecurityDependencies>();
         builder.Services.AddScoped<AuthenticationValidationDependencies>();
@@ -146,7 +149,9 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<IExternalAuthenticationService, ExternalAuthenticationService>();
         builder.Services.AddScoped<IExternalLoginAccountService, ExternalLoginAccountService>();
         builder.Services.AddSmartCoreHubExternalAuthRateLimiting(builder.Configuration);
-        builder.Services.AddKinkConsentManagerRateLimiting(builder.Configuration);
+        builder.Services.AddSmartCoreHubNamedRateLimiting<KcmRateLimitPolicyOptions>(
+            builder.Configuration,
+            ApiRateLimitPolicies.Defaults);
         builder.Services.Configure<ChecklistCatalogOptions>(
             builder.Configuration.GetSection(ChecklistCatalogOptions.SectionName));
         builder.Services.Configure<ChecklistFormatOptions>(
@@ -190,7 +195,15 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddSingleton(docs);
         builder.Services.AddCustomSwagger(docs);
         builder.Services.AddCustomOpenApi(docs);
-        builder.Services.AddKinkConsentManagerCors(builder.Configuration);
+        builder.Services.AddCredentialedCors(
+            builder.Configuration,
+            new CredentialedCorsOptions
+            {
+                PolicyName = KinkConsentManagerDocumentationOptions.Branding.CorsPrivatePolicyName ?? "AllowFrontendApp"
+            });
+        builder.Services.AddApiSecurityHeaders(
+            builder.Configuration,
+            options => options.SensitiveNoStoreRoutePrefixes.Add(KcmApiRoutes.SharedChecklistRoutePrefix));
 
         // Cross-cutting: Serilog, Mapperly Adapter (Apache-2.0), validação de grafo DI (Core.SDK)
         builder.Services.AddSerilogAppLogger();

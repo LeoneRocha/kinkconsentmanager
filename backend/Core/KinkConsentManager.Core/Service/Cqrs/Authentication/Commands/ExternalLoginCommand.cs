@@ -1,9 +1,9 @@
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
-using KinkConsentManager.Core.Service.API.Security;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
+using SmartCoreHub.Core.SDK.Service.API.Authentication.Cookies;
 
 namespace KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 
@@ -50,7 +50,7 @@ public sealed class ExternalLoginCommandHandler : ICommandHandler<ExternalLoginC
             command.Request,
             command.RemoteIp,
             cancellationToken);
-        _authCookieService.ApplyExternalSessionCookieAndSanitize(response);
+        _authCookieService.ApplySessionCookieAndSanitize(response);
         return response;
     }
 }

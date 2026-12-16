@@ -10,6 +10,8 @@ using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Resilience;
 using SmartCoreHub.Core.SDK.Infrastructure.Resilience;
+using SmartCoreHub.Core.SDK.Service.Localization;
+using SmartCoreHub.Core.SDK.Client.Notifications;
 
 namespace KinkConsentManager.Core.Service.Notifications;
 
@@ -85,7 +87,7 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
             ["UserName"] = login,
             ["ActivationUrl"] = activationUrl,
             ["ExpiryMinutes"] = expiryMinutes.ToString(CultureInfo.InvariantCulture),
-            ["ExpiryLabel"] = EmailExpirationFormatter.Format(expiryMinutes, cultureCode)
+            ["ExpiryLabel"] = ExpirationDurationFormatter.Format(expiryMinutes, cultureCode)
         };
 
         return DispatchAsync(_activationOptions.TemplateKey, "activation", email, variables, cultureCode, cancellationToken);
@@ -117,7 +119,7 @@ public sealed class AccountEmailDispatchService : IAccountEmailDispatchService
             ["SenhaTemporaria"] = temporaryPassword,
             ["UrlLogin"] = $"{baseUrl}{ApplicationUrlsOptions.LoginPath}",
             ["ExpiryMinutes"] = expiryMinutes.ToString(CultureInfo.InvariantCulture),
-            ["ExpiryLabel"] = EmailExpirationFormatter.Format(expiryMinutes, cultureCode)
+            ["ExpiryLabel"] = ExpirationDurationFormatter.Format(expiryMinutes, cultureCode)
         };
 
         return DispatchAsync(_recoveryOptions.TemplateKey, "password-recovery", email, variables, cultureCode, cancellationToken);

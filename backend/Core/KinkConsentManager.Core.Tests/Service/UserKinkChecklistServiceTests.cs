@@ -5,7 +5,7 @@ using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Enums;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
@@ -31,6 +31,7 @@ using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -1580,7 +1581,7 @@ public sealed class UserKinkChecklistServiceTests
         _serviceProvider.GetRequiredService<IChecklistPayloadProtector>()
             .Unprotect(
                 entity.AnswersJsonProtected,
-                new PayloadContext(PayloadContext.ChecklistKind, entity.PayloadId, entity.UserKinkId));
+                EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, entity.PayloadId, entity.UserKinkId));
 
     /// <summary>Documento v2 com origin e reviewStatus, para provar que eles não saem na visão pública nem na legada.</summary>
     private string BuildStoredV2Json()
@@ -1615,7 +1616,7 @@ public sealed class UserKinkChecklistServiceTests
 
     private string ProtectTestAnswers(string plainAnswersJson, long userKinkId, Guid payloadId) =>
         _serviceProvider.GetRequiredService<IChecklistPayloadProtector>()
-            .ProtectEnvelope(plainAnswersJson, new PayloadContext(PayloadContext.ChecklistKind, payloadId, userKinkId), out _);
+            .ProtectEnvelope(plainAnswersJson, EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, payloadId, userKinkId), out _);
 
     private string BuildMinimalCompleteAnswersJson()
     {

@@ -10,15 +10,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
 using SmartCoreHub.Core.SDK.Service.Compression.DI;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Service.Security;
 
 [TestFixture]
 public sealed class KcmDataProtectionWavesTests
 {
-    private static KcmCryptoOptions CreateValidCryptoOptions(int pepperVersion = 1, int kekVersion = 1)
+    private static CryptoKeyRingOptions CreateValidCryptoOptions(int pepperVersion = 1, int kekVersion = 1)
     {
-        var opts = new KcmCryptoOptions();
+        var opts = new CryptoKeyRingOptions();
         for (var v = 1; v <= pepperVersion; v++)
         {
             opts.Pepper.Keys[v.ToString()] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
@@ -56,7 +58,7 @@ public sealed class KcmDataProtectionWavesTests
     [Test]
     public void ConfigurationVersionedKeyProvider_WhenCurrentVersionMissing_ShouldThrowInvalidOperation()
     {
-        var opts = new KcmCryptoOptions();
+        var opts = new CryptoKeyRingOptions();
         opts.Pepper.CurrentVersion = 2;
         opts.Pepper.Keys["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
@@ -86,27 +88,27 @@ public sealed class KcmDataProtectionWavesTests
         var provider = new ConfigurationVersionedKeyProvider(Options.Create(CreateValidCryptoOptions()));
         using var sp = new ServiceCollection().AddCompressionServices().BuildServiceProvider();
         var compression = sp.GetRequiredService<ICompressionService>();
-        var cipher = new EnvelopePayloadCipher(provider, compression);
+        var cipher = new EnvelopePayloadCipher(provider, compression, KcmCryptoConventions.CreateEnvelopeOptions());
 
-        var ctx = new PayloadContext(PayloadContext.ChecklistKind, Guid.NewGuid(), 42);
+        var ctx = EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, Guid.NewGuid(), 42);
         var plain = "{\"item_1\":3,\"note\":\"safe\"}";
 
         var envelope = cipher.Encrypt(Encoding.UTF8.GetBytes(plain), ctx, compress: true, out var kv);
-        envelope.Should().StartWith(EnvelopePayloadCipher.Prefix);
+        envelope.Should().StartWith(KcmCryptoConventions.EnvelopePrefix);
         kv.Should().Be(1);
 
         var decrypted = Encoding.UTF8.GetString(cipher.Decrypt(envelope, ctx));
         decrypted.Should().Be(plain);
 
         // Wrong AAD (copied to another row) must fail authentication
-        var wrongCtx = new PayloadContext(PayloadContext.ChecklistKind, Guid.NewGuid(), 42);
+        var wrongCtx = EnvelopeAadContext.Create(KcmCryptoConventions.ChecklistKind, Guid.NewGuid(), 42);
         Action wrongAad = () => cipher.Decrypt(envelope, wrongCtx);
         wrongAad.Should().Throw<PayloadUnreadableException>();
 
         // 1-byte tamper must fail
-        var raw = Convert.FromBase64String(envelope[EnvelopePayloadCipher.Prefix.Length..]);
+        var raw = Convert.FromBase64String(envelope[KcmCryptoConventions.EnvelopePrefix.Length..]);
         raw[^1] ^= 0xFF;
-        var tampered = EnvelopePayloadCipher.Prefix + Convert.ToBase64String(raw);
+        var tampered = KcmCryptoConventions.EnvelopePrefix + Convert.ToBase64String(raw);
         Action tamperAct = () => cipher.Decrypt(tampered, ctx);
         tamperAct.Should().Throw<PayloadUnreadableException>();
     }
@@ -117,7 +119,7 @@ public sealed class KcmDataProtectionWavesTests
         var provider = new ConfigurationVersionedKeyProvider(Options.Create(CreateValidCryptoOptions()));
         using var sp = new ServiceCollection().AddCompressionServices().BuildServiceProvider();
         var compression = sp.GetRequiredService<ICompressionService>();
-        var cipher = new EnvelopePayloadCipher(provider, compression);
+        var cipher = new EnvelopePayloadCipher(provider, compression, KcmCryptoConventions.CreateEnvelopeOptions());
         var protector = new ProfilePayloadProtector(cipher, Options.Create(new ApplicationCompressionOptions()));
 
         var meta = new UserKinkProfileMetadata { Roles = ["Switch"] };
@@ -126,7 +128,7 @@ public sealed class KcmDataProtectionWavesTests
         protector.UnprotectMetadata(protectedMeta, 77).Roles.Should().Contain("Switch");
 
         var payloadId = Guid.NewGuid();
-        var loginCtx = new PayloadContext(PayloadContext.LoginKind, payloadId, 0);
+        var loginCtx = EnvelopeAadContext.Create(KcmCryptoConventions.LoginKind, payloadId, 0);
         var protectedLogin = protector.ProtectText("Alice", loginCtx, out _);
         protector.UnprotectText(protectedLogin, loginCtx).Should().Be("Alice");
     }

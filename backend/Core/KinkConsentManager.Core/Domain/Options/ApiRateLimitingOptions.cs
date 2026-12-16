@@ -1,36 +1,36 @@
+using SmartCoreHub.Core.SDK.Service.API.DI.Security.Options;
+
 namespace KinkConsentManager.Core.Domain.Options;
 
-/// <summary>
-/// Identificadores das políticas nomeadas de rate limiting gerenciadas pela API.
-/// </summary>
-[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.4 rate limiting nomeado por IP; destino sugerido: SmartCoreHub.Core.SDK.Service.API.RateLimiting). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
+/// <summary>Políticas de rate limiting do KCM (valor da chave <c>Policy</c> em <c>RateLimiting:Policies</c>).</summary>
 public enum ApiRateLimitPolicyType
 {
-    /// <summary>Política aplicada aos endpoints públicos de autenticação e recuperação de conta.</summary>
+    /// <summary>Endpoints de autenticação.</summary>
     Auth = 1,
 
-    /// <summary>Política aplicada à leitura pública de checklists compartilhados por token.</summary>
+    /// <summary>Endpoints públicos de checklist compartilhado.</summary>
     SharedPublic = 2
 }
 
-/// <summary>
-/// Nomes das políticas de rate limiting gerenciadas pela API para uso em atributos <c>[EnableRateLimiting]</c>.
-/// </summary>
-[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.4 rate limiting nomeado por IP; destino sugerido: SmartCoreHub.Core.SDK.Service.API.RateLimiting). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
+/// <summary>Nomes das políticas usados em <c>[EnableRateLimiting]</c> e os limites padrão do KCM.</summary>
 public static class ApiRateLimitPolicies
 {
-    /// <summary>Política aplicada aos endpoints públicos de autenticação e recuperação de conta.</summary>
+    /// <summary>Política de autenticação.</summary>
     public const string Auth = "auth";
 
-    /// <summary>Política aplicada à leitura pública de checklists compartilhados por token.</summary>
+    /// <summary>Política dos endpoints públicos compartilhados.</summary>
     public const string SharedPublic = "shared-public";
 
-    /// <summary>
-    /// Resolve o nome ASP.NET Core da política correspondente ao valor de <see cref="ApiRateLimitPolicyType"/>.
-    /// </summary>
-    /// <param name="policy">Tipo enumerado da política.</param>
-    /// <returns>Nome da política registrado no <c>RateLimiter</c>.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">Lançada quando o tipo informado não é suportado.</exception>
+    /// <summary>Limites padrão (10 e 30 requisições por 60 s por IP), sobrescrevíveis por configuração.</summary>
+    public static IReadOnlyList<NamedRateLimitPolicyDescriptor> Defaults { get; } =
+    [
+        new(Auth, 10, 60),
+        new(SharedPublic, 30, 60)
+    ];
+
+    /// <summary>Converte o tipo configurado no nome da política.</summary>
+    /// <param name="policy">Tipo da política.</param>
+    /// <returns>Nome registrado no rate limiter.</returns>
     public static string GetPolicyName(ApiRateLimitPolicyType policy) => policy switch
     {
         ApiRateLimitPolicyType.Auth => Auth,
@@ -40,33 +40,21 @@ public static class ApiRateLimitPolicies
 }
 
 /// <summary>
-/// Configurações das políticas nomeadas de rate limiting (<c>RateLimiting</c>).
+/// Item de <c>RateLimiting:Policies</c> no formato do KCM. A chave legada <c>Policy</c> (<c>Auth</c>,
+/// <c>SharedPublic</c>) preenche o <see cref="NamedRateLimitPolicyOptions.Name"/> usado pelo SDK, sem mudar o
+/// <c>appsettings.json</c>.
 /// </summary>
-[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.4 rate limiting nomeado por IP; destino sugerido: SmartCoreHub.Core.SDK.Service.API.RateLimiting). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
-public sealed class ApiRateLimitingOptions
+public sealed class KcmRateLimitPolicyOptions : NamedRateLimitPolicyOptions
 {
-    /// <summary>Nome da seção de configuração em <c>appsettings.json</c>.</summary>
-    public const string SectionName = "RateLimiting";
-
-    /// <summary>Lista genérica de configurações por política enumerada em <see cref="ApiRateLimitPolicyType"/>.</summary>
-    public List<EndpointRateLimitPolicyOptions> Policies { get; set; } = [];
-}
-
-/// <summary>
-/// Parâmetros de janela fixa para uma política individual de rate limiting.
-/// </summary>
-[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.4 rate limiting nomeado por IP; destino sugerido: SmartCoreHub.Core.SDK.Service.API.RateLimiting). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
-public sealed class EndpointRateLimitPolicyOptions
-{
-    /// <summary>Identificador enumerado da política à qual estes parâmetros se aplicam.</summary>
-    public ApiRateLimitPolicyType Policy { get; set; }
-
-    /// <summary>Indica se a política está habilitada.</summary>
-    public bool Enabled { get; set; } = true;
-
-    /// <summary>Quantidade máxima de requisições permitidas por janela e por IP.</summary>
-    public int PermitLimit { get; set; }
-
-    /// <summary>Duração da janela fixa em segundos.</summary>
-    public int WindowSeconds { get; set; } = 60;
+    /// <summary>Política configurada (chave legada <c>Policy</c>).</summary>
+    public ApiRateLimitPolicyType Policy
+    {
+        get => Name switch
+        {
+            ApiRateLimitPolicies.Auth => ApiRateLimitPolicyType.Auth,
+            ApiRateLimitPolicies.SharedPublic => ApiRateLimitPolicyType.SharedPublic,
+            _ => default
+        };
+        set => Name = ApiRateLimitPolicies.GetPolicyName(value);
+    }
 }

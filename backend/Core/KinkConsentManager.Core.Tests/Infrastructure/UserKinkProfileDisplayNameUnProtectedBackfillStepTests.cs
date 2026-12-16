@@ -3,7 +3,7 @@ using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Security;
 using KinkConsentManager.Core.Infrastructure.Data;
-using KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant;
 using KinkConsentManager.Core.Infrastructure.Migrations.Assistant.Kcm;
 using KinkConsentManager.Core.Service.Security;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +13,8 @@ using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
 using SmartCoreHub.Core.SDK.Service.Compression.DI;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Infrastructure;
 
@@ -31,14 +33,14 @@ public sealed class UserKinkProfileDisplayNameUnProtectedBackfillStepTests
             .UseInMemoryDatabase($"DisplayNameUnProtectedBackfill_{Guid.NewGuid():N}")
             .Options;
 
-        var crypto = new KcmCryptoOptions
+        var crypto = new CryptoKeyRingOptions
         {
-            Pepper = new KcmKeyRingOptions
+            Pepper = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
             },
-            Kek = new KcmKeyRingOptions
+            Kek = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
@@ -46,7 +48,7 @@ public sealed class UserKinkProfileDisplayNameUnProtectedBackfillStepTests
         };
         var keyProvider = new ConfigurationVersionedKeyProvider(Options.Create(crypto));
         _compressionProvider = new ServiceCollection().AddCompressionServices().BuildServiceProvider();
-        var cipher = new EnvelopePayloadCipher(keyProvider, _compressionProvider.GetRequiredService<ICompressionService>());
+        var cipher = new EnvelopePayloadCipher(keyProvider, _compressionProvider.GetRequiredService<ICompressionService>(), KcmCryptoConventions.CreateEnvelopeOptions());
         _profileProtector = new ProfilePayloadProtector(cipher, Options.Create(new ApplicationCompressionOptions()));
 
         _dbContext = new KinkConsentManagerDbContext(dbOptions);
@@ -113,7 +115,7 @@ public sealed class UserKinkProfileDisplayNameUnProtectedBackfillStepTests
         };
         _dbContext.UserKinks.Add(user);
 
-        var context = new PayloadContext(PayloadContext.DisplayNameKind, user.PayloadId, userId);
+        var context = EnvelopeAadContext.Create(KcmCryptoConventions.DisplayNameKind, user.PayloadId, userId);
         return new UserKinkProfile
         {
             UserKinkId = userId,

@@ -1,3 +1,5 @@
+using SmartCoreHub.Core.SDK.Service.API.Authentication.Cookies;
+
 namespace KinkConsentManager.Core.Domain.DTOs.Authentication;
 
 /// <summary>Resposta do login por identidade externa: sessão emitida + indicação de conta recém-criada.</summary>
@@ -15,4 +17,9 @@ public sealed record ExternalLoginResponseDto(
     DateTime RefreshTokenExpiresAtUtc,
     UserKinkDto User,
     bool IsNewAccount,
-    string TokenType = "Bearer");
+    string TokenType = "Bearer")
+    : IRefreshTokenCarrier<ExternalLoginResponseDto>
+{
+    /// <inheritdoc />
+    public ExternalLoginResponseDto WithoutRefreshToken() => this with { RefreshToken = string.Empty };
+}

@@ -1,5 +1,6 @@
 using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Domain.Security;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
 
 namespace KinkConsentManager.Core.Domain.Interfaces.Services;
 
@@ -22,8 +23,8 @@ public interface IProfilePayloadProtector
     SharedProfileSnapshot? UnprotectSnapshot(string storedProtected, Guid payloadId, long userKinkId);
 
     /// <summary>Cifra um texto curto (<c>Login</c> ou <c>DisplayName</c>) no formato <c>KCM1</c>.</summary>
-    string ProtectText(string plainText, PayloadContext context, out short kekVersion);
+    string ProtectText(string plainText, EnvelopeAadContext context, out short kekVersion);
 
     /// <summary>Decifra um texto curto (<c>LoginProtected</c> ou <c>DisplayNameProtected</c>).</summary>
-    string UnprotectText(string storedProtected, PayloadContext context);
+    string UnprotectText(string storedProtected, EnvelopeAadContext context);
 }

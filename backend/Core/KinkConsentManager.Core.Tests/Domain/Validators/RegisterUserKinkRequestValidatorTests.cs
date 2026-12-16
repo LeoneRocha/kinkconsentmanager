@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using Bogus;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Compression;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Options;
@@ -17,6 +17,8 @@ using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
 using SmartCoreHub.Core.SDK.Domain.ValueObjects;
 using SmartCoreHub.Core.SDK.Service.Compression.DI;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Domain.Validators;
 
@@ -35,14 +37,14 @@ public sealed class RegisterUserKinkRequestValidatorTests
         var messages = NullValidationMessageService.Instance;
         var passwordValidator = new PasswordValidator(messages);
 
-        var crypto = new KcmCryptoOptions
+        var crypto = new CryptoKeyRingOptions
         {
-            Pepper = new KcmKeyRingOptions
+            Pepper = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
             },
-            Kek = new KcmKeyRingOptions
+            Kek = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
@@ -50,7 +52,7 @@ public sealed class RegisterUserKinkRequestValidatorTests
         };
         var keyProvider = new ConfigurationVersionedKeyProvider(Options.Create(crypto));
         _compressionProvider = new ServiceCollection().AddCompressionServices().BuildServiceProvider();
-        var cipher = new EnvelopePayloadCipher(keyProvider, _compressionProvider.GetRequiredService<ICompressionService>());
+        var cipher = new EnvelopePayloadCipher(keyProvider, _compressionProvider.GetRequiredService<ICompressionService>(), KcmCryptoConventions.CreateEnvelopeOptions());
         _identityProtection = new UserIdentityProtectionService(
             new IdentifierHasher(keyProvider),
             new ProfilePayloadProtector(cipher, Options.Create(new ApplicationCompressionOptions())));

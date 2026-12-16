@@ -5,7 +5,7 @@ using KinkConsentManager.Core.Domain.DTOs.Compression;
 using KinkConsentManager.Core.Domain.DTOs.Profiles;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Enums;
-using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
@@ -27,6 +27,8 @@ using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Compression;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
 using SmartCoreHub.Core.SDK.Service.Compression.DI;
+using SmartCoreHub.Core.SDK.Domain.Security.Protection;
+using SmartCoreHub.Core.SDK.Service.Security.Protection;
 
 namespace KinkConsentManager.Core.Tests.Service;
 
@@ -72,14 +74,14 @@ public sealed class UserKinkProfileServiceTests
 
         _serviceProvider = services.BuildServiceProvider();
 
-        var crypto = new KcmCryptoOptions
+        var crypto = new CryptoKeyRingOptions
         {
-            Pepper = new KcmKeyRingOptions
+            Pepper = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
             },
-            Kek = new KcmKeyRingOptions
+            Kek = new KeyRingOptions
             {
                 CurrentVersion = 1,
                 Keys = new Dictionary<string, string> { ["1"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)) }
@@ -87,7 +89,7 @@ public sealed class UserKinkProfileServiceTests
         };
         var cipher = new EnvelopePayloadCipher(
             new ConfigurationVersionedKeyProvider(Options.Create(crypto)),
-            _serviceProvider.GetRequiredService<ICompressionService>());
+            _serviceProvider.GetRequiredService<ICompressionService>(), KcmCryptoConventions.CreateEnvelopeOptions());
         _profileProtector = new ProfilePayloadProtector(cipher, Options.Create(new ApplicationCompressionOptions()));
 
         _sut = new UserKinkProfileService(
@@ -160,7 +162,7 @@ public sealed class UserKinkProfileServiceTests
             Id = 55,
             UserKinkId = 10,
             MetadataProtected = _profileProtector.ProtectMetadata(new UserKinkProfileMetadata(), 10, out _),
-            DisplayNameProtected = _profileProtector.ProtectText("Old", new PayloadContext(PayloadContext.DisplayNameKind, user.PayloadId, 10), out _),
+            DisplayNameProtected = _profileProtector.ProtectText("Old", EnvelopeAadContext.Create(KcmCryptoConventions.DisplayNameKind, user.PayloadId, 10), out _),
             IsActive = true,
             UserKink = user
         };
@@ -545,7 +547,7 @@ public sealed class UserKinkProfileServiceTests
             Id = 55,
             UserKinkId = 10,
             MetadataProtected = _profileProtector.ProtectMetadata(metadata, 10, out _),
-            DisplayNameProtected = _profileProtector.ProtectText("Old", new PayloadContext(PayloadContext.DisplayNameKind, user.PayloadId, 10), out _),
+            DisplayNameProtected = _profileProtector.ProtectText("Old", EnvelopeAadContext.Create(KcmCryptoConventions.DisplayNameKind, user.PayloadId, 10), out _),
             IsActive = true,
             UserKink = user
         };
