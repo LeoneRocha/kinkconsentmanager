@@ -3,6 +3,7 @@ namespace KinkConsentManager.Core.Domain.Options;
 /// <summary>
 /// Identificadores das políticas nomeadas de rate limiting gerenciadas pela API.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.4 rate limiting nomeado por IP; destino sugerido: SmartCoreHub.Core.SDK.Service.API.RateLimiting). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public enum ApiRateLimitPolicyType
 {
     /// <summary>Política aplicada aos endpoints públicos de autenticação e recuperação de conta.</summary>
@@ -15,6 +16,7 @@ public enum ApiRateLimitPolicyType
 /// <summary>
 /// Nomes das políticas de rate limiting gerenciadas pela API para uso em atributos <c>[EnableRateLimiting]</c>.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.4 rate limiting nomeado por IP; destino sugerido: SmartCoreHub.Core.SDK.Service.API.RateLimiting). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public static class ApiRateLimitPolicies
 {
     /// <summary>Política aplicada aos endpoints públicos de autenticação e recuperação de conta.</summary>
@@ -40,6 +42,7 @@ public static class ApiRateLimitPolicies
 /// <summary>
 /// Configurações das políticas nomeadas de rate limiting (<c>RateLimiting</c>).
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.4 rate limiting nomeado por IP; destino sugerido: SmartCoreHub.Core.SDK.Service.API.RateLimiting). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class ApiRateLimitingOptions
 {
     /// <summary>Nome da seção de configuração em <c>appsettings.json</c>.</summary>
@@ -52,6 +55,7 @@ public sealed class ApiRateLimitingOptions
 /// <summary>
 /// Parâmetros de janela fixa para uma política individual de rate limiting.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.4 rate limiting nomeado por IP; destino sugerido: SmartCoreHub.Core.SDK.Service.API.RateLimiting). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class EndpointRateLimitPolicyOptions
 {
     /// <summary>Identificador enumerado da política à qual estes parâmetros se aplicam.</summary>

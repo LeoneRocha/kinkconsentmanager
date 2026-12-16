@@ -8,6 +8,7 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
 /// Executa <see cref="IDataMigrationAssistant"/> na inicialização quando
 /// <c>DataMigration:Enabled</c> e <c>DataMigration:RunOnStartup</c> estiverem ativos.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class StartupDataMigrationHostedService : IHostedService
 {
     private readonly IDataMigrationAssistant _assistant;

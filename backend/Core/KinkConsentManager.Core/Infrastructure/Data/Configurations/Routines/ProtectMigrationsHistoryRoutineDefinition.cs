@@ -8,6 +8,7 @@ namespace KinkConsentManager.Core.Infrastructure.Data.Configurations.Routines;
 /// na tabela de histórico de migrações do Entity Framework Core, delegando a geração DDL
 /// ao <see cref="IMigrationHistoryProtectionAdapter"/> (pronto para futura promoção ao SDK).
 /// </summary>
+[Obsolete("Já existe no SmartCoreHub.Core.SDK publicado: use SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations.Routines.ProtectMigrationsHistoryRoutineDefinition (informar schema kink_consent). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK001")]
 public sealed class ProtectMigrationsHistoryRoutineDefinition : IDatabaseRoutineDefinition
 {
     private readonly IMigrationHistoryProtectionAdapter _adapter;

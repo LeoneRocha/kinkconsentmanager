@@ -5,6 +5,7 @@ namespace KinkConsentManager.Core.Domain.Security;
 /// <see cref="WrapDek"/>/<see cref="UnwrapDek"/>, o que permite trocar a implementação (ex.: Azure Key Vault)
 /// apenas por DI, sem alterar dados, schema nem formato (decisão D-08).
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.1 key ring versionado; destino sugerido: SmartCoreHub.Core.SDK.Domain.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public interface IVersionedKeyProvider
 {
     /// <summary>Tamanho em bytes da DEK embrulhada: nonce(12) + tag(16) + DEK(32).</summary>

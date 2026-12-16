@@ -7,6 +7,7 @@ namespace KinkConsentManager.Core.Service.API.DI;
 /// Extensões de tuning de pooling PostgreSQL espelhando <c>ApiPerformanceExtensions.ApplyMySqlPoolingDefaults</c>
 /// do <c>SmartCoreHub.Core.SDK</c>, com defaults recomendados para Supabase Free / App Service F1.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.2 defaults de pooling por configuração; destino sugerido: ApiPerformanceExtensions.ApplyPostgreSqlPoolingDefaults do SDK). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public static class PostgreSqlPerformanceExtensions
 {
     /// <summary>

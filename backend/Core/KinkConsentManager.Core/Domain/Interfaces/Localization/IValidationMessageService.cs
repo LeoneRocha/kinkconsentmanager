@@ -6,6 +6,7 @@ namespace KinkConsentManager.Core.Domain.Interfaces.Localization;
 /// Contrato centralizado de resolução multi-idioma e resources para validadores de domínio.
 /// Mantém o Domain desacoplado de ResourceManager, arquivos .resx e HttpContext.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (D.4 contrato de mensagens localizadas; destino sugerido: SmartCoreHub.Core.SDK.Domain.Interfaces.Localization). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public interface IValidationMessageService
 {
     /// <summary>Obtém a mensagem localizada para a cultura atual da requisição ou retorna o fallback.</summary>
@@ -25,6 +26,7 @@ public interface IValidationMessageService
 }
 
 /// <summary>Implementação neutra (Null Object) útil em testes unitários puramente estruturais.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (D.4 contrato de mensagens localizadas; destino sugerido: SmartCoreHub.Core.SDK.Domain.Interfaces.Localization). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class NullValidationMessageService : IValidationMessageService
 {
     /// <summary>Instância singleton padrão.</summary>

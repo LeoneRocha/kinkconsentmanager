@@ -13,6 +13,7 @@ namespace KinkConsentManager.Core.Service.API.Security;
 /// WARNING: MIGRATE TO SmartCoreHub.Core.SDK — Candidato à extração/migração futura para o pacote <c>SmartCoreHub.Core.SDK</c>
 /// (junto com <see cref="IAuthCookieService"/> e <see cref="AuthCookieOptions"/>) para reúso transversal em outras APIs.
 /// </remarks>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.1 cookie HttpOnly de refresh token; destino sugerido: SmartCoreHub.Core.SDK.Service.API.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class AuthCookieService : IAuthCookieService
 {
     private readonly AuthCookieOptions _options;

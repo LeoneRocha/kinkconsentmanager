@@ -3,6 +3,7 @@ namespace KinkConsentManager.Core.Service.Notifications;
 /// <summary>
 /// Formata durações de expiração em rótulos legíveis (minutos, horas ou dias) no idioma do destinatário.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (D.3 formatador de duração localizado; destino sugerido: SmartCoreHub.Core.SDK.Service.Localization). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public static class EmailExpirationFormatter
 {
     private const int MinutesPerHour = 60;

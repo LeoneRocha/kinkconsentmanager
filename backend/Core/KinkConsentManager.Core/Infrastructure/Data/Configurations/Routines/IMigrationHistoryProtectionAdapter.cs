@@ -7,6 +7,7 @@ namespace KinkConsentManager.Core.Infrastructure.Data.Configurations.Routines;
 /// de proteção contra injeção/adulteração na tabela de histórico de migrações do EF Core.
 /// Projetado para futura promoção direta ao <c>SmartCoreHub.Core.SDK</c>.
 /// </summary>
+[Obsolete("Já existe no SmartCoreHub.Core.SDK publicado: use SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations.Routines.IMigrationHistoryProtectionAdapter. Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK001")]
 public interface IMigrationHistoryProtectionAdapter
 {
     /// <summary>

@@ -5,6 +5,7 @@ namespace KinkConsentManager.Core.Infrastructure.Data;
 /// <summary>
 /// Defaults de pooling Npgsql aplicados a connection strings PostgreSQL/Supabase.
 /// </summary>
+[Obsolete("Já existe no SmartCoreHub.Core.SDK publicado: use SmartCoreHub.Core.SDK.Infrastructure.Data.PostgreSqlPoolingDefaultsOptions. Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK001")]
 public readonly record struct PostgreSqlPoolingDefaults(
     int MinimumPoolSize,
     int MaximumPoolSize,
@@ -19,6 +20,7 @@ public readonly record struct PostgreSqlPoolingDefaults(
 /// incluindo parâmetros recomendados para Supabase (Free / Session Pooler).
 /// Projetado para futura promoção direta ao <c>SmartCoreHub.Core.SDK</c>.
 /// </summary>
+[Obsolete("Já existe no SmartCoreHub.Core.SDK publicado: use SmartCoreHub.Core.SDK.Infrastructure.Data.PostgreSqlConnectionPoolingHelper. Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK001")]
 public static class PostgreSqlConnectionPoolingHelper
 {
     /// <summary>

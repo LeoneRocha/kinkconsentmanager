@@ -30,6 +30,7 @@ public static class DataMigrationAssistantExtensions
     }
 
     /// <summary>Registra um step isolado reutilizável no pipeline de migração.</summary>
+    [Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
     public static IServiceCollection AddDataMigrationStep<TStep>(this IServiceCollection services)
         where TStep : class, IDataMigrationStep
     {
@@ -39,6 +40,7 @@ public static class DataMigrationAssistantExtensions
     }
 
     /// <summary>Registra um validador pós-migração isolado no pipeline.</summary>
+    [Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
     public static IServiceCollection AddDataMigrationValidator<TValidator>(this IServiceCollection services)
         where TValidator : class, IDataMigrationValidator
     {

@@ -10,6 +10,7 @@ namespace KinkConsentManager.Core.Service.Security;
 /// Provedor de chaves lido da seção <c>KcmCrypto</c> (configuração/variáveis de ambiente).
 /// Um provedor Azure Key Vault pode substituí-lo por DI mantendo <see cref="IVersionedKeyProvider"/> (D-08).
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.1 key ring versionado; destino sugerido: SmartCoreHub.Core.SDK.Service.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class ConfigurationVersionedKeyProvider : IVersionedKeyProvider
 {
     private const int MinKeyLength = 32;

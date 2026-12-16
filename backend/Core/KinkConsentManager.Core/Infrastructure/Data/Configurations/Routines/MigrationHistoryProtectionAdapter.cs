@@ -10,6 +10,7 @@ namespace KinkConsentManager.Core.Infrastructure.Data.Configurations.Routines;
 /// Nota: não utiliza chaves quantificadoras (como <c>{12}</c>) nos scripts SQL para evitar conflito
 /// com formatadores de <c>ExecuteSqlRaw</c>.
 /// </summary>
+[Obsolete("Já existe no SmartCoreHub.Core.SDK publicado: use SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations.Routines.MigrationHistoryProtectionAdapter. Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK001")]
 public sealed partial class MigrationHistoryProtectionAdapter : IMigrationHistoryProtectionAdapter
 {
     /// <summary>Nome canônico da trigger de proteção.</summary>

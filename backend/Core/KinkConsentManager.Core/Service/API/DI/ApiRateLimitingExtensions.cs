@@ -13,6 +13,7 @@ namespace KinkConsentManager.Core.Service.API.DI;
 /// Registro genérico das políticas nomeadas de rate limiting da API (<see cref="ApiRateLimitPolicyType"/>)
 /// e emissão padronizada do cabeçalho <c>Retry-After</c> em respostas HTTP 429.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.4 rate limiting nomeado por IP; destino sugerido: SmartCoreHub.Core.SDK.Service.API.RateLimiting). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public static class ApiRateLimitingExtensions
 {
     private const int DefaultWindowSeconds = 60;

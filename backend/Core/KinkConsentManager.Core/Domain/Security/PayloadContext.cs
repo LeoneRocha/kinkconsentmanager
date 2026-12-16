@@ -7,6 +7,7 @@ namespace KinkConsentManager.Core.Domain.Security;
 /// <param name="Kind">Tipo do payload (ex.: <see cref="ChecklistKind"/>).</param>
 /// <param name="PayloadId">Identificador do payload gravado na linha.</param>
 /// <param name="UserKinkId">Identificador do usuário dono do payload.</param>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.2 envelope encryption (generalizar AAD); destino sugerido: SmartCoreHub.Core.SDK.Domain.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public readonly record struct PayloadContext(string Kind, Guid PayloadId, long UserKinkId)
 {
     /// <summary>Valor gravado em <c>PayloadFormat</c> para payloads no envelope <c>KCM1</c>.</summary>

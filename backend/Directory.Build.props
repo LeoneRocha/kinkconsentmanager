@@ -8,6 +8,15 @@
     <EnablePackagePruning>true</EnablePackagePruning>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <!--
+      Marcadores [Obsolete] de migração para o SmartCoreHub.Core.SDK
+      (docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md):
+      KCMSDK001 = já existe no SDK publicado, trocar agora; KCMSDK002 = candidato a promoção ao SDK.
+      Para listar todos os usos: dotnet build KinkConsentManager.sln -c Release -p:SuppressSdkMigrationMarkers=false
+    -->
+    <SuppressSdkMigrationMarkers Condition="'$(SuppressSdkMigrationMarkers)' == ''">true</SuppressSdkMigrationMarkers>
+    <NoWarn Condition="'$(SuppressSdkMigrationMarkers)' == 'true'">$(NoWarn);KCMSDK001;KCMSDK002</NoWarn>
+    <WarningsNotAsErrors Condition="'$(SuppressSdkMigrationMarkers)' != 'true'">$(WarningsNotAsErrors);KCMSDK001;KCMSDK002</WarningsNotAsErrors>
   </PropertyGroup>
 
   <Import Project="build\TestAssertions.props" Condition="Exists('$(MSBuildThisFileDirectory)build\TestAssertions.props')" />

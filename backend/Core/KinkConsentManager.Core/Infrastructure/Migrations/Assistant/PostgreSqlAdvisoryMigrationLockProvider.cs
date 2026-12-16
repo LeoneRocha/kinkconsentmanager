@@ -9,6 +9,7 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
 /// Lock distribuído via <c>pg_try_advisory_lock</c> quando o banco é relacional PostgreSQL,
 /// e lock em processo (<see cref="SemaphoreSlim"/>) para bancos não relacionais (ex.: EF InMemory em testes).
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 lock distribuído (genérico em TContext); destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class PostgreSqlAdvisoryMigrationLockProvider : IDataMigrationLockProvider
 {
     private readonly IServiceScopeFactory _scopeFactory;

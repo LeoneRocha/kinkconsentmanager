@@ -8,6 +8,7 @@ namespace KinkConsentManager.Core.Domain.Security;
 /// Calcula e verifica o hash criptográfico irreversível de e-mails para conformidade LGPD,
 /// utilizando SHA-256 determinístico sobre o endereço normalizado em minúsculas.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.3 hash de e-mail; destino sugerido: SmartCoreHub.Core.SDK.Domain.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public static class EmailHashHelper
 {
     /// <summary>

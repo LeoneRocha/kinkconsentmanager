@@ -7,6 +7,7 @@ namespace KinkConsentManager.Core.Service.API.DI;
 /// Configura a política CORS da API com suporte a credenciais (<c>AllowCredentials</c>) para
 /// envio do cookie <c>HttpOnly</c> de refresh token apenas às origens explicitamente autorizadas.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.2 CORS com AllowCredentials fail-closed; destino sugerido: CorsHostingOptions/AddCustomCors do SDK). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public static class KcmCorsExtensions
 {
     /// <summary>

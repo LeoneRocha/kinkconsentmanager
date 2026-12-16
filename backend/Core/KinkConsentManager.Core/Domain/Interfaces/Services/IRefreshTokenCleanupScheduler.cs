@@ -4,6 +4,7 @@ namespace KinkConsentManager.Core.Domain.Interfaces.Services;
 /// Agenda a limpeza de refresh tokens em background (fire-and-forget),
 /// sem bloquear o caller (tipicamente <c>RefreshTokenAsync</c>).
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (D.2 gatilho anti-stampede; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Jobs.ITriggerableBackgroundJob). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public interface IRefreshTokenCleanupScheduler
 {
     /// <summary>

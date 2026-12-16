@@ -7,6 +7,7 @@ namespace KinkConsentManager.Core.Service.Security;
 /// Gerador criptográfico de senhas temporárias que sempre satisfazem a política do <c>PasswordValidator</c>
 /// (maiúscula, minúscula, dígito, caractere especial, sem espaços, 8–100 caracteres).
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.4 senha aleatória; destino sugerido: SmartCoreHub.Core.SDK.Service.Security.RandomPasswordGenerator). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class TemporaryPasswordGenerator : ITemporaryPasswordGenerator
 {
     private const int MinimumLength = 8;

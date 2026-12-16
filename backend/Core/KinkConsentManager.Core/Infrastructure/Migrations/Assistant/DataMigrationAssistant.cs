@@ -11,6 +11,7 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
 /// <see cref="IDataMigrationValidator"/> registrados emitindo <see cref="DataMigrationReport"/>.
 /// Nunca registra segredos ou conteúdo sensível nos logs.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class DataMigrationAssistant : IDataMigrationAssistant
 {
     private readonly IServiceScopeFactory _scopeFactory;

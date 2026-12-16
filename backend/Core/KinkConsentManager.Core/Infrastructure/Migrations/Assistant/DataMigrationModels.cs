@@ -1,6 +1,7 @@
 namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
 
 /// <summary>Contexto compartilhado entre bootstrap, steps e validadores durante uma execução.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class DataMigrationContext
 {
     /// <summary>Inicializa o contexto da execução atual.</summary>
@@ -33,6 +34,7 @@ public sealed class DataMigrationContext
 }
 
 /// <summary>Resultado da etapa de preparação/validação de chaves.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed record KeyBootstrapResult(
     bool Success,
     string Summary,
@@ -48,6 +50,7 @@ public sealed record DataMigrationStepResult(
     string? ErrorMessage = null);
 
 /// <summary>Resultado da validação pós-migração de um <see cref="IDataMigrationValidator"/>.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed record DataMigrationValidationResult(
     string ValidatorName,
     bool IsValid,

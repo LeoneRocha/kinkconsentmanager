@@ -67,6 +67,7 @@ public static class WebApplicationExtensions
     /// <summary>
     /// Em <c>Production</c>, responde 404 para Swagger, OpenAPI e as UIs de documentação.
     /// </summary>
+    [Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.3 bloqueio de documentação em Production; destino sugerido: SmartCoreHub.Core.SDK.Service.API.Middleware). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
     private static Task BlockApiDocumentationInProduction(HttpContext context, RequestDelegate next)
     {
         if (IsApiDocumentationPath(context.Request.Path))
@@ -81,6 +82,7 @@ public static class WebApplicationExtensions
     /// <summary>
     /// Rotas publicadas pelo SDK para Swagger UI, documento OpenAPI, Scalar, ReDoc e RapiDoc.
     /// </summary>
+    [Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.3 bloqueio de documentação em Production; destino sugerido: SmartCoreHub.Core.SDK.Service.API.Middleware). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
     private static bool IsApiDocumentationPath(PathString path) =>
         path.StartsWithSegments("/swagger")
         || path.StartsWithSegments("/openapi")
@@ -95,6 +97,7 @@ public static class WebApplicationExtensions
     /// Substitui <c>UseSdkSecurityAndEndpoints</c>/<c>MapDatabaseReadiness</c> do SDK (<c>20261206.2346.0</c>), cuja lambda
     /// é resolvida como <see cref="RequestDelegate"/> e descarta o <see cref="IResult"/>, respondendo sempre 200 sem corpo.
     /// </remarks>
+    [Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.1 correção do MapDatabaseReadiness do SDK; destino sugerido: DatabaseReadinessExtensions.MapDatabaseReadiness). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
     private static void MapDatabaseReadinessProbe(this WebApplication app)
     {
         app.MapGet("/ready", async httpContext =>

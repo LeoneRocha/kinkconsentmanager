@@ -1,6 +1,7 @@
 namespace KinkConsentManager.Core.Domain.Security;
 
 /// <summary>Tipo de material de chave gerenciado por <see cref="IVersionedKeyProvider"/>.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.1 key ring versionado; destino sugerido: SmartCoreHub.Core.SDK.Domain.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public enum KeyKindType
 {
     /// <summary>Segredo (pepper) usado em HMAC de identificadores (e-mail, <c>sub</c>, apelido).</summary>

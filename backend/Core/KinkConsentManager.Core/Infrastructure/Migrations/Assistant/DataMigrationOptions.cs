@@ -4,6 +4,7 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
 /// Opções da seção <c>DataMigration</c> que controlam o assistente reutilizável de migração e validação.
 /// Padrão seguro: desligado (<c>Enabled = false</c>) até ser explicitamente ativado em homologação/produção.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class DataMigrationOptions
 {
     /// <summary>Nome da seção de configuração.</summary>

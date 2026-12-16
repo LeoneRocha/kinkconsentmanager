@@ -1,6 +1,7 @@
 namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
 
 /// <summary>Prepara e valida chaves necessárias antes dos steps de migração.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public interface IDataMigrationKeyBootstrap
 {
     /// <summary>Valida (ou prepara em Development quando autorizado) as chaves criptográficas necessárias.</summary>
@@ -24,6 +25,7 @@ public interface IDataMigrationStep
 }
 
 /// <summary>Validador pós-migração isolado que atesta integridade e prontidão para expurgo.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public interface IDataMigrationValidator
 {
     /// <summary>Nome único do validador.</summary>
@@ -40,6 +42,7 @@ public interface IDataMigrationValidator
 }
 
 /// <summary>Provedor de lock distribuído para impedir execuções simultâneas entre instâncias.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public interface IDataMigrationLockProvider
 {
     /// <summary>Tenta adquirir o lock. Retorna <c>null</c> se já estiver ocupado por outra instância.</summary>
@@ -50,6 +53,7 @@ public interface IDataMigrationLockProvider
 }
 
 /// <summary>Orquestrador reutilizável de preparação de chaves, migração em steps e validação pós-migração.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public interface IDataMigrationAssistant
 {
     /// <summary>Executa o pipeline no modo especificado e retorna o relatório consolidado.</summary>

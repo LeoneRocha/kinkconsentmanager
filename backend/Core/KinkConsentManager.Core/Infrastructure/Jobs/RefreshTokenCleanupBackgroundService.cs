@@ -11,6 +11,7 @@ namespace KinkConsentManager.Core.Infrastructure.Jobs;
 /// Com <c>HostedService:Enabled = false</c> (padrão App Service) permanece em idle sem executar purge.
 /// Quando habilitado, reutiliza o mesmo <see cref="IRefreshTokenCleanupService"/>.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (D.2 job periódico configurável; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Jobs.ConfigurablePeriodicBackgroundService<TJob>). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class RefreshTokenCleanupBackgroundService : BackgroundService
 {
     private static readonly TimeSpan DisabledPollInterval = TimeSpan.FromMinutes(1);

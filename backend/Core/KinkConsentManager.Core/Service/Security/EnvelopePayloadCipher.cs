@@ -13,6 +13,7 @@ namespace KinkConsentManager.Core.Service.Security;
 /// DEK aleatória de 32 bytes por registro, AES-256-GCM nos dados com AAD vinculado ao <see cref="PayloadContext"/>,
 /// KEK versionada via <see cref="IVersionedKeyProvider"/> e compressão Zstd opcional indicada no cabeçalho.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.2 envelope encryption (prefixo KCM1: configurável); destino sugerido: SmartCoreHub.Core.SDK.Service.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class EnvelopePayloadCipher
 {
     /// <summary>Prefixo textual do envelope armazenado em colunas <c>jsonb</c>/<c>text</c>.</summary>

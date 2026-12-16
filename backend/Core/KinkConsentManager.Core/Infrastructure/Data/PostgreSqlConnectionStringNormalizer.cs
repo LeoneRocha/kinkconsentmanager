@@ -6,6 +6,7 @@ namespace KinkConsentManager.Core.Infrastructure.Data;
 /// Normaliza strings de conexão PostgreSQL em formato URI (<c>postgres://</c> ou <c>postgresql://</c>),
 /// como as fornecidas pelo Supabase, para o formato chave-valor esperado pelo driver Npgsql.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.2 normalizador de URI postgres://; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.PostgreSql). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public static class PostgreSqlConnectionStringNormalizer
 {
     private const int DefaultPostgreSqlPort = 5432;

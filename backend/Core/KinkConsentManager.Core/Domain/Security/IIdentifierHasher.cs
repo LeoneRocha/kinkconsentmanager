@@ -4,6 +4,7 @@ namespace KinkConsentManager.Core.Domain.Security;
 /// Hash determinístico de identificadores com pepper versionado:
 /// <c>HMAC-SHA256(HKDF(pepper[v], purpose), canonicalInput)</c> em hexadecimal maiúsculo (64 caracteres).
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.3 blind index; destino sugerido: SmartCoreHub.Core.SDK.Domain.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public interface IIdentifierHasher
 {
     /// <summary>Versão corrente do pepper.</summary>

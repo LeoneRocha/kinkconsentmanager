@@ -5,6 +5,7 @@ namespace KinkConsentManager.Core.Domain.Security;
 /// <c>DataProtection:KeysPath</c> do ASP.NET. Valores reais nunca vão para o Git: usar user-secrets/App Settings
 /// (ex.: <c>KcmCrypto__Pepper__Keys__1</c>).
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.1 key ring versionado; destino sugerido: SmartCoreHub.Core.SDK.Domain.Security.CryptoKeyRingOptions). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class KcmCryptoOptions
 {
     /// <summary>Nome da seção de configuração.</summary>
@@ -21,6 +22,7 @@ public sealed class KcmCryptoOptions
 }
 
 /// <summary>Anel de chaves versionado.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.1 key ring versionado; destino sugerido: SmartCoreHub.Core.SDK.Domain.Security.CryptoKeyRingOptions). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class KcmKeyRingOptions
 {
     /// <summary>Versão usada em novas gravações.</summary>

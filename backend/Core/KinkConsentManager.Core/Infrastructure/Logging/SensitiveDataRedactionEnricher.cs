@@ -8,6 +8,7 @@ namespace KinkConsentManager.Core.Infrastructure.Logging;
 /// Enricher do Serilog que mascara tokens de compartilhamento em URLs (<c>/shared-checklists/{token}</c>)
 /// e dados sensíveis em propriedades estruturadas antes de gravar qualquer evento de log.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (D.1 redação de logs; estender o SensitiveDataLogEventEnricher do SDK com opções; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Logging.SensitiveDataLogEventEnricher). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed partial class SensitiveDataRedactionEnricher : ILogEventEnricher
 {
     /// <summary>Valor substituto gravado no lugar de dados sensíveis ou tokens mascarados.</summary>

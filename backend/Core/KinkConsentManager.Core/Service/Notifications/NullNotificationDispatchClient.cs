@@ -9,6 +9,7 @@ namespace KinkConsentManager.Core.Service.Notifications;
 /// Client de despacho nulo registrado quando <c>SmartCoreHub:NotificationDispatch</c> (ServiceEndpointUrl e ApiKey)
 /// não está configurado. Nunca lança exceção: apenas devolve <c>Success = false</c>.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (D.3 null object de notificação; destino sugerido: SmartCoreHub.Core.SDK.Client.Notifications). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class NullNotificationDispatchClient : INotificationDispatchClient
 {
     /// <summary>Chave funcional devolvida quando o despacho não está configurado.</summary>

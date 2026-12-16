@@ -5,6 +5,7 @@ namespace KinkConsentManager.Core.Infrastructure.Jobs;
 /// Configurável por <c>appsettings</c> (<see cref="SectionName"/>) ou Application Settings
 /// (ex.: <c>RefreshTokenCleanup__RevokedRetentionHours</c>, <c>RefreshTokenCleanup__MaxRetainedRevokedPerUser</c>).
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (D.2 opções de job periódico; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Jobs.PeriodicJobOptions). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class RefreshTokenCleanupOptions
 {
     /// <summary>Nome da seção de configuração.</summary>
@@ -87,6 +88,7 @@ public sealed class RefreshTokenCleanupOptions
 /// Opções do HostedService periódico de limpeza de refresh tokens.
 /// Padrão <see cref="Enabled"/> = <c>false</c> para não consumir recurso em loop no App Service da API.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (D.2 opções de job periódico; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Jobs.PeriodicJobOptions). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class RefreshTokenCleanupHostedServiceOptions
 {
     /// <summary>Opt-in do <c>BackgroundService</c>. Manter <c>false</c> no App Service da API.</summary>

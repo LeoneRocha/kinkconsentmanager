@@ -6,6 +6,7 @@ namespace KinkConsentManager.Core.Infrastructure.Data.Configurations.Routines;
 /// </summary>
 /// <param name="Schema">Schema relacional onde reside a tabela de histórico (ex.: <c>kink_consent</c> no PostgreSQL).</param>
 /// <param name="MigrationsHistoryTableName">Nome explícito da tabela de histórico; quando nulo, usa o padrão do <c>EfMigrationsHistoryHelper</c>.</param>
+[Obsolete("Já existe no SmartCoreHub.Core.SDK publicado: use SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations.Routines.MigrationHistoryProtectionOptions (informar schema kink_consent). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK001")]
 public sealed record MigrationHistoryProtectionOptions(
     string? Schema = null,
     string? MigrationsHistoryTableName = null);

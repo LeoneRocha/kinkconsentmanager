@@ -1,6 +1,7 @@
 namespace KinkConsentManager.Core.Infrastructure.Migrations.Assistant;
 
 /// <summary>Modo de execução do assistente de migração de dados.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public enum DataMigrationRunModeType
 {
     /// <summary>Apenas simula e contabiliza sem gravar no banco.</summary>

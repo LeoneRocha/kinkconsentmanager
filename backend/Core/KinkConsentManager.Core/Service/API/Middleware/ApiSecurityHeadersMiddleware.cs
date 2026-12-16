@@ -8,6 +8,7 @@ namespace KinkConsentManager.Core.Service.API.Middleware;
 /// <c>Content-Security-Policy</c>) e endurecimento específico na rota pública de
 /// compartilhamento (<c>Cache-Control</c>, <c>Referrer-Policy</c> e <c>X-Robots-Tag</c>).
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.3 security headers de API; destino sugerido: SmartCoreHub.Core.SDK.Service.API.Middleware). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class ApiSecurityHeadersMiddleware
 {
     /// <summary>Valor padrão restritivo do cabeçalho <c>Permissions-Policy</c>.</summary>

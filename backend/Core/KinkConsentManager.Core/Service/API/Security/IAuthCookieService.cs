@@ -8,6 +8,7 @@ namespace KinkConsentManager.Core.Service.API.Security;
 /// Contrato para emissão, leitura, limpeza do cookie <c>HttpOnly</c> de refresh token
 /// e sanitização dos DTOs de autenticação devolvidos no corpo JSON.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.1 cookie HttpOnly de refresh token; destino sugerido: SmartCoreHub.Core.SDK.Service.API.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public interface IAuthCookieService
 {
     /// <summary>Nome configurado do cookie de refresh token.</summary>

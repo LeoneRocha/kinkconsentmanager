@@ -10,6 +10,7 @@ namespace KinkConsentManager.Core.Infrastructure.Jobs;
 /// Scheduler singleton que dispara a limpeza de refresh tokens em fire-and-forget,
 /// com escopo DI isolado, anti-stampede e exclusão mútua de execução.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (D.2 gatilho anti-stampede; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Jobs.ThrottledBackgroundJobTrigger<TJob>). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class RefreshTokenCleanupScheduler : IRefreshTokenCleanupScheduler
 {
     private readonly IServiceScopeFactory _scopeFactory;

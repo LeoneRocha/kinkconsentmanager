@@ -5,6 +5,7 @@ using KinkConsentManager.Core.Domain.Security;
 namespace KinkConsentManager.Core.Service.Security;
 
 /// <summary>Implementação de <see cref="IIdentifierHasher"/> (HMAC-SHA256 + HKDF por finalidade).</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.3 blind index; destino sugerido: SmartCoreHub.Core.SDK.Service.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class IdentifierHasher : IIdentifierHasher
 {
     private readonly IVersionedKeyProvider _keys;

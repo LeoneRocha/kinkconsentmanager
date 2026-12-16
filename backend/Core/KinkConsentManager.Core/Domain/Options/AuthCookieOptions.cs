@@ -5,6 +5,7 @@ namespace KinkConsentManager.Core.Domain.Options;
 /// <summary>
 /// Opções de configuração do cookie <c>HttpOnly</c> que armazena o refresh token da sessão autenticada.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (A.1 cookie HttpOnly de refresh token; destino sugerido: SmartCoreHub.Core.SDK.Service.API.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class AuthCookieOptions
 {
     /// <summary>Nome da seção de configuração em <c>appsettings.json</c>.</summary>

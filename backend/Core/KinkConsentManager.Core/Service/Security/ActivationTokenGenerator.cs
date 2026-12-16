@@ -8,6 +8,7 @@ namespace KinkConsentManager.Core.Service.Security;
 /// <summary>
 /// Gerador de tokens opacos de ativação (32 bytes aleatórios em Base64URL sem padding) com hash SHA-256 hexadecimal.
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.4 token opaco; destino sugerido: SmartCoreHub.Core.SDK.Service.Security.OpaqueTokenGenerator). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed class ActivationTokenGenerator : IActivationTokenGenerator
 {
     private const int TokenSizeInBytes = 32;

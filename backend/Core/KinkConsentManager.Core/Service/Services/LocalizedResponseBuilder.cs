@@ -9,6 +9,7 @@ namespace KinkConsentManager.Core.Service.Services;
 /// <summary>
 /// Monta envelopes <see cref="ServiceResponse{T}"/> localizados (sucesso, falha, 401, validação e erro inesperado).
 /// </summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (D.4 respostas localizadas; destino sugerido: SmartCoreHub.Core.SDK.Service.Responses). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 internal sealed class LocalizedResponseBuilder
 {
     private readonly IValidationMessageService _messages;

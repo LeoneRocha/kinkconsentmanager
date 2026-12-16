@@ -12,6 +12,7 @@ namespace KinkConsentManager.Core.Service.API.DI;
 /// de migrações do EF Core (<c>AddMigrationHistoryProtectionTrigger</c>).
 /// Projetado para futura promoção direta ao <c>SmartCoreHub.Core.SDK</c>.
 /// </summary>
+[Obsolete("Já existe no SmartCoreHub.Core.SDK publicado: use SmartCoreHub.Core.SDK.Infrastructure.Data.DependencyInjection.MigrationHistoryProtectionExtensions (informar schema kink_consent). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK001")]
 public static class MigrationHistoryProtectionExtensions
 {
     /// <summary>
