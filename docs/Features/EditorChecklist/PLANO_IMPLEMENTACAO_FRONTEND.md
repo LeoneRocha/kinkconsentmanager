@@ -1,209 +1,405 @@
-# Plano de Implementação — Frontend (Angular 22 + Signals + CDK DragDrop + Mobile/PWA)
+# Plano de Implementação — Frontend (Angular 22 + Signals + `@angular/cdk/drag-drop` + Mobile/PWA)
 
 **Projeto:** KinkConsentManager · **Feature:** `EditorChecklist`  
-**Data:** 16/12/2026 · **Base:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md` (`EC-D01` a `EC-D20`) e `PLANO_IMPLEMENTACAO_BACKEND.md`  
-**Caminhos relativos a:** `frontend/src/app/` (salvo quando indicado `frontend/src/assets/`, `frontend/src/environments/`).
+**Data:** 16/12/2026 · **Versão:** 2.0 (alinhado 1:1 com `AuthService`, `CompositeTranslateLoader`, `ChecklistCatalogAdapter`, `QuestionTextProvider` e padrão 4+1)  
+**Caminhos relativos a:** `frontend/src/app/` (salvo quando indicado `frontend/src/assets/`).
 
 ---
 
-## 1. Princípios Obrigatórios (Conformidade `PROJECT_GUIDELINES.md`)
+## 1. Princípios Obrigatórios (`PROJECT_GUIDELINES.md`)
 
-1. **Regra 4+1 + `OnPush` + Zero template inline:** todo novo componente em pasta própria com `.component.ts`, `.component.html`, `.component.scss`, `.component.spec.ts` e `index.ts`.
-2. **Zoneless + Signals:** estado da listagem, editor e painel `/manager` baseado em `signal()`, `computed()` e `input()`/`output()`.
-3. **i18n completo sem hardcoded:** todos os textos visíveis, `[attr.aria-label]` e `[attr.title]` em `assets/i18n/pages/` e `assets/i18n/common/` nos 3 idiomas (`pt-BR`, `en-US`, `es-ES`), validado por `npm.cmd run check:i18n`.
-4. **Centralização de limites no `environment`:** limite máximo de 100 caracteres para perguntas/opções definido em `environment.ts` e `environment.prod.ts` e consumido pelos validadores reativos e contadores de tela.
-5. **Reaproveitamento de infraestrutura existente:**
-   - `@angular/cdk` (`^22.3.4`) já instalado — usar `@angular/cdk/drag-drop` sem instalar biblioteca externa desnecessária.
-   - Estender `ChecklistCatalogService` (`ApiCatalogAdapter` + fallback `StaticJsonCatalogAdapter`) e `QuestionTextService` (`TemplateQuestionTextProvider` + `I18nQuestionTextProvider`).
-6. **Compatibilidade Mobile (Android / iPhone) e PWA:** layout responsivo sem scroll horizontal de `320px` a `1440px+`, `safe-area-inset-*`, alvos de toque `>= 44x44px` e interação confortável para teclado virtual.
+1. **Regra 4+1 + `ChangeDetectionStrategy.OnPush` + zero template inline:** cada componente em pasta própria com `.component.ts`, `.component.html`, `.component.scss`, `.component.spec.ts` e `index.ts`.
+2. **Zoneless + Signals:** sem `NgZone`; estado local e de página via `signal()`, `computed()`, `input()` e `output()`.
+3. **i18n completo sem hardcoded:** textos visíveis, `[attr.aria-label]` e `[attr.title]` apenas nos JSONs modulares de `assets/i18n/` (`pt-BR`, `en-US`, `es-ES`), registrados em `DEFAULT_TRANSLATE_RESOURCE_SOURCES` e validados por `npm.cmd run check:i18n`.
+4. **Limites centralizados em JSON dedicado (fora do `environment.ts`):** `frontend/src/assets/config/ui-validation-rules.json` centraliza todas as regras de validação de UI (`maxQuestionTextLength: 100`, `maxOptionTextLength: 100`, etc.) sem poluir `environment.ts` / `environment.prod.ts`, sendo exposto pelo token `CHECKLIST_EDITOR_VALIDATION_RULES` (`UI_VALIDATION_RULES`).
+5. **Reaproveitamento de `@angular/cdk` (`^22.3.4` já instalado):** usar `@angular/cdk/drag-drop` (`CdkDrag`, `CdkDropList`, `CdkDragHandle`, `moveItemInArray`, `transferArrayItem`) sem dependências externas pesadas.
 
 ---
 
-## 2. Configuração de Ambiente, Modelos e Autenticação (Etapa 05)
+## 2. Regras de Validação em JSON, Enums, Auth e Rotas (Etapas 01 e 05)
 
-### 2.1 `environment.ts` e `environment.prod.ts`
+### 2.1 `assets/config/ui-validation-rules.json` e `core/config/ui-validation-rules.config.ts`
 
-Adicionar interface `AppChecklistEditorConfig`:
-
-```ts
-export interface AppChecklistEditorConfig {
-  readonly maxTemplateTitleLength: number;
-  readonly maxGroupTitleLength: number;
-  readonly maxQuestionTextLength: number;
-  readonly maxOptionTextLength: number;
-  readonly maxQuestionHelpLength: number;
-  readonly maxGroupDescriptionLength: number;
+```json
+// frontend/src/assets/config/ui-validation-rules.json
+{
+  "schemaVersion": "1.0",
+  "checklistEditor": {
+    "maxTemplateTitleLength": 100,
+    "maxTemplateDescriptionLength": 500,
+    "maxGroupTitleLength": 100,
+    "maxGroupDescriptionLength": 250,
+    "maxQuestionTextLength": 100,
+    "maxQuestionHelpLength": 300,
+    "maxOptionTextLength": 100,
+    "maxReviewNotesLength": 500,
+    "maxGroupsPerTemplate": 30,
+    "maxQuestionsPerTemplate": 250,
+    "maxOptionsPerQuestion": 30,
+    "hexColorPattern": "^#[0-9A-Fa-f]{6}$"
+  }
 }
 ```
 
-Valores padrão em `environment.ts` e `environment.prod.ts`:
+```ts
+// frontend/src/app/core/config/ui-validation-rules.config.ts
+import { inject, InjectionToken } from '@angular/core';
+import rawUiValidationRules from '../../../assets/config/ui-validation-rules.json';
+
+export interface ChecklistEditorValidationRules {
+  readonly maxTemplateTitleLength: number;
+  readonly maxTemplateDescriptionLength: number;
+  readonly maxGroupTitleLength: number;
+  readonly maxGroupDescriptionLength: number;
+  readonly maxQuestionTextLength: number;
+  readonly maxQuestionHelpLength: number;
+  readonly maxOptionTextLength: number;
+  readonly maxReviewNotesLength: number;
+  readonly maxGroupsPerTemplate: number;
+  readonly maxQuestionsPerTemplate: number;
+  readonly maxOptionsPerQuestion: number;
+  readonly hexColorPattern: string;
+}
+
+export interface UiValidationRulesConfig {
+  readonly schemaVersion: string;
+  readonly checklistEditor: ChecklistEditorValidationRules;
+}
+
+export const UI_VALIDATION_RULES_DATA: UiValidationRulesConfig = Object.freeze({
+  ...rawUiValidationRules,
+  checklistEditor: Object.freeze({ ...rawUiValidationRules.checklistEditor }),
+});
+
+export const UI_VALIDATION_RULES = new InjectionToken<UiValidationRulesConfig>(
+  'UI_VALIDATION_RULES',
+  { providedIn: 'root', factory: () => UI_VALIDATION_RULES_DATA },
+);
+
+export const CHECKLIST_EDITOR_VALIDATION_RULES = new InjectionToken<ChecklistEditorValidationRules>(
+  'CHECKLIST_EDITOR_VALIDATION_RULES',
+  { providedIn: 'root', factory: () => inject(UI_VALIDATION_RULES).checklistEditor },
+);
+```
+
+### 2.2 Enums Congelados e Parsers (Regra do `0`)
 
 ```ts
-checklistEditor: {
-  maxTemplateTitleLength: 100,
-  maxGroupTitleLength: 100,
-  maxQuestionTextLength: 100,
-  maxOptionTextLength: 100,
-  maxQuestionHelpLength: 300,
-  maxGroupDescriptionLength: 250,
-},
+// frontend/src/app/core/models/enums/checklist-template-type.ts
+export enum ChecklistTemplateType {
+  BaseTemplate = 0,
+  UserCustom = 1,
+  PracticeTemplate = 2,
+  UserSuggested = 3,
+}
+
+export function parseChecklistTemplateType(value: unknown): ChecklistTemplateType | null {
+  if (value === null || value === undefined || typeof value !== 'number') {
+    return null;
+  }
+  return Object.values(ChecklistTemplateType).includes(value)
+    ? (value as ChecklistTemplateType)
+    : null;
+}
+```
+*(Aplicar exatamente o mesmo padrão para `AccountKind`, `PlanTier`, `ChecklistTemplateStatus` e `ChecklistCategoryType`.)*
+
+### 2.3 `AuthService`, `adminGuard` e `AUTH_REQUIRED_ROUTE_URLS`
+
+Em `frontend/src/app/core/services/auth.service.ts` (que usa `readonly user = this.select('user')`):
+```ts
+readonly isAdmin = computed(() => this.user()?.accountKind === AccountKind.Admin);
+readonly planTier = computed(() => this.user()?.planTier ?? PlanTier.Free);
 ```
 
-### 2.2 Novos Enumeradores e Modelos (`core/models/`)
+Em `frontend/src/app/core/guards/admin.guard.ts`:
+```ts
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { AccountKind } from '../models/enums';
+import { APP_ROUTE_COMMANDS } from '../routes';
+import { AuthService } from '../services';
 
-- **`core/models/enums/`:**
-  - `account-kind.ts`: `AccountKind { General = 0, Admin = 1 }`
-  - `plan-tier.ts`: `PlanTier { Free = 0, Paid = 1 }`
-  - `checklist-template-type.ts`: `ChecklistTemplateType { BaseTemplate = 0, UserCustom = 1, PracticeTemplate = 2, UserSuggested = 3 }`
-  - `checklist-template-status.ts`: `ChecklistTemplateStatus { Draft = 0, Published = 1, PendingApproval = 2, Approved = 3, Rejected = 4, Archived = 5 }`
-  - `checklist-category-type.ts`: `ChecklistCategoryType { General = 0, ShibariRopePlay = 1, ImpactPlay = 2, DominanceSubmission = 3, SensoryPlay = 4, RoleplayPetPlay = 5, Fetish = 6, AftercareSafety = 7, Other = 8 }`
-- **`core/models/auth.model.ts`:**
-  - Estender `AuthUser` com `readonly accountKind?: AccountKind;` e `readonly planTier?: PlanTier;`.
-- **`core/models/checklist-template.model.ts`:**
-  - Contratos `ChecklistTemplateTranslationsBundle`, `ChecklistTemplateSummary`, `ChecklistTemplateDetail`, `ChecklistTemplateQuota`, `MyChecklistTemplatesResponse`, `UpsertChecklistTemplateRequest`, `ModerateChecklistSuggestionRequest`, `PagedChecklistTemplates`.
+export const adminGuard: CanActivateFn = async () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
 
-### 2.3 Rotas e Guards (`core/routes/` e `core/guards/`)
+  await auth.waitForSessionReady();
 
-- **`core/routes/app-routes.config.ts`:**
-  - `manager: 'manager'` (`APP_ROUTE_URLS.manager = '/manager'`)
-  - `checklistEditor: 'editor'` (`APP_ROUTE_URLS.checklistEditor = '/checklist/editor'`)
-  - `checklistEditorNew: 'new'` (`APP_ROUTE_URLS.checklistEditorNew = '/checklist/editor/new'`)
-  - `checklistEditorEdit: ':publicId'`
-- **`core/guards/admin.guard.ts`:**
-  - Aguarda `auth.waitForSessionReady()`.
-  - Se não autenticado → redireciona para `/signin`.
-  - Se autenticado e `auth.currentUser()?.accountKind === AccountKind.Admin` → `true`.
-  - Caso contrário → exibe toast/notificação de acesso restrito e redireciona para `/dashboard`.
-- **`core/services/auth.service.ts`:**
-  - Expor signals computados `isAdmin = computed(() => this.currentUser()?.accountKind === AccountKind.Admin)` e `planTier = computed(() => this.currentUser()?.planTier ?? PlanTier.Free)`.
-- **`layouts/app-header/` ou navegação do Dashboard:**
-  - Exibir link/botão discreto **"Painel Admin"** (`/manager`) apenas quando `auth.isAdmin()` for `true`.
+  if (!auth.isAuthenticated()) {
+    return router.createUrlTree(APP_ROUTE_COMMANDS.signin);
+  }
 
----
+  if (auth.isAdmin() && auth.user()?.accountKind === AccountKind.Admin) {
+    return true;
+  }
 
-## 3. Catálogo API, Traduções Dinâmicas e Utilitários do Editor (Etapa 05)
-
-### 3.1 `ApiCatalogAdapter` e `TemplateQuestionTextProvider`
-
-- **`core/repositories/catalog-adapters/api-catalog.adapter.ts`:**
-  - Busca o catálogo base ou um template específico via `GET /api/v1/checklist-templates/{publicId}` (ou endpoint base público/autenticado configurado), mantendo fallback transparente no `ChecklistCatalogService` para `StaticJsonCatalogAdapter`.
-- **`core/services/question-text-providers/template-question-text.provider.ts`:**
-  - Mantém um mapa reativo de traduções do template ativo (`TranslationsJson`), resolvendo `groupTitle`, `groupDescription`, `questionLabel`, `questionHelp`, `optionLabel` no idioma atual (`I18nService.currentLang()`), com fallback para `defaultLanguage` do template + signal de alerta (`isUsingFallbackLanguage`) para exibir o banner amigável previsto na `ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md` (Opção B).
-  - Para itens com `origin === Base (0)` cujo texto não foi sobrescrito em `TranslationsJson`, delega normalmente ao `I18nQuestionTextProvider`.
-
-### 3.2 Utilitários Puros e Testáveis (`core/utils/`)
-
-1. **`legacy-id-generator.ts`:**
-   - Função `generateMinifiedLegacyId(prefix: 'grp' | 'item' | 'opt', title: string, existingIds: ReadonlySet<string>, uidFallback: string): string`
-   - Normalização NFD, remoção de acentos, snake_case minúsculo `[a-z0-9_]`, limite de comprimento e sufixo numérico em colisões (`_2`, `_3`...).
-2. **`checklist-uid-generator.ts`:**
-   - Função `createChecklistEntityUid(kind: 'group' | 'question' | 'option'): string` usando `crypto.randomUUID()` (com fallback seguro em ambientes Jest sem WebCrypto) no formato `<kind>_<uuid>`.
-3. **`scale-color-contrast.ts`:**
-   - Função `computeWcagContrastColor(hexColor: string): '#FFFFFF' | '#111827'` baseada em luminância relativa WCAG 2.1.
-   - Função `isValidHexColor(hexColor: string): boolean` (`/^#[0-9A-Fa-f]{6}$/`).
-
----
-
-## 4. Painel Administrativo `/manager` (Etapa 06)
-
-Feature lazy em `features/manager/`:
-
-```text
-features/manager/
-├── manager.routes.ts                 # canActivate: [authGuard, adminGuard]
-├── services/
-│   └── admin-checklist-template-api.service.ts (+ .spec.ts)
-└── pages/
-    └── manager-page/                 # 4+1: .ts, .html, .scss, .spec.ts, index.ts
-        └── components/
-            ├── manager-filters-bar/        # 4+1: filtros por tipo, categoria, status, busca
-            ├── manager-template-card/      # 4+1: card bonito e limpo com badges, métricas e ações
-            └── suggestion-review-dialog/   # 4+1: modal de aprovação (escolher Practice/Base + categoria) ou rejeição (motivo)
+  return router.createUrlTree(APP_ROUTE_COMMANDS.dashboard);
+};
 ```
 
-### Comportamento Visual do `/manager`
-
-- **Cabeçalho administrativo:** título, subtítulo, resumo em KPIs (Modelos Publicados, Rascunhos, Sugestões Pendentes) e botão primário **"+ Novo Modelo Oficial"** (abre o Editor em modo Admin).
-- **Abas limpas (`MatTabs` ou segmented control):**
-  1. **Base & Modelos Oficiais** (`BaseTemplate`, `PracticeTemplate`)
-  2. **Sugestões Pendentes** (`UserSuggested`, com badge numérico quando `pendingCount > 0`)
-- **Cards responsivos (grid 3 colunas desktop, 2 tablet, 1 mobile):**
-  - Título, descrição curta, chips visuais de **Tipo**, **Categoria** e **Status** (cores semânticas acessíveis).
-  - Metadados: `versão`, `X grupos · Y perguntas`, idiomas cadastrados (`pt-BR`, `en-US`, `es-ES`), data de atualização.
-  - Ações claras com `mat-icon-button` / botões com `[attr.title]` e `[attr.aria-label]`: Editar, Duplicar, Publicar/Arquivar, Moderar (para sugestões).
-
----
-
-## 5. Editor de Checklist do Usuário e Compatibilidade Mobile/PWA (Etapa 07)
-
-Feature lazy em `features/checklist-editor/` (ou sub-feature protegida por `authGuard` sob `/checklist/editor`):
-
-```text
-features/checklist-editor/
-├── checklist-editor.routes.ts             # canActivate: [authGuard, termsAcceptanceGuard]
-├── services/
-│   ├── checklist-template-api.service.ts  (+ .spec.ts)
-│   └── checklist-editor-state.service.ts  (+ .spec.ts)  # Signals do rascunho em edição, undo/dirty, contadores
-├── pages/
-│   ├── checklist-editor-hub-page/         # 4+1: Listagem "Meus Checklists" + cota Free/Paid + "Biblioteca de Modelos"
-│   └── checklist-editor-page/             # 4+1: Tela principal do Editor (Desktop 2 colunas / Mobile canvas + bottom sheet)
-└── components/
-    ├── editor-toolbox/                    # 4+1: Arrastar & soltar / clique para adicionar Grupo e 4 tipos de Pergunta + Categoria
-    ├── editor-scales-bar/                 # 4+1: Cores das 6 escalas com botão/ícone paleta + Restaurar padrão
-    ├── editor-group-card/                 # 4+1: Grupo expansível, reordenável, título (<=100), dualRole/rolePairId
-    ├── editor-question-card/              # 4+1: Pergunta (<=100), tipo, papéis, opções inline (<=100), allowOther, profileEligible
-    └── editor-mobile-toolbox-sheet/       # 4+1: Bottom sheet mobile para adicionar perguntas/grupos sem aperto
+Em `frontend/src/app/core/guards/auth-required-routes.ts`:
+```ts
+export const AUTH_REQUIRED_ROUTE_URLS = [
+  APP_ROUTE_URLS.profile,
+  APP_ROUTE_URLS.manager,
+  APP_ROUTE_URLS.checklistEditor,
+] as const;
 ```
 
-### 5.1 Fluxo no Hub (`/checklist/editor`)
-
-- **Se não logado:** `authGuard` redireciona para `/signin`. No `/checklist` (página inicial do checklist) e `/dashboard`, o card/botão **"Editor de Checklists"** explica que é exclusivo para contas logadas e direciona ao login se visitante.
-- **Banner de cota do plano:**
-  - `Free`: exibe barra `1 / 1` ou `0 / 1` checklists personalizados ativos + mensagem amigável quando atingir o limite (orientando editar/excluir existente ou conhecer planos futuros).
-  - `Paid`: exibe `X / 3` checklists personalizados ativos.
-- **Seção 1 — Meus Checklists (`UserCustom`):** editar, usar para preencher (`/checklist/fill?template=...`), sugerir como modelo oficial, excluir.
-- **Seção 2 — Modelos Disponíveis (`BaseTemplate` & `PracticeTemplate`):** filtro por categoria (`General`, `Shibari / Rope Play`, etc.), visualizar prévia e **"Usar modelo e editar"** (clona preservando `legacyId`s e UIDs; bloqueado se cota estiver cheia).
-- **Botão "Criar do zero":** inicia editor vazio com as 6 escalas padrão herdadas e 1º grupo inicial (se cota permitir).
-
-### 5.2 Experiência do Editor (`/checklist/editor/new` e `/checklist/editor/:publicId`)
-
-- **Drag & Drop (`@angular/cdk/drag-drop`):**
-  - Toolbox possui lista de ferramentas (`Novo Grupo`, `Escala 0..5`, `Escolha Única`, `Múltipla Escolha`, `Texto Curto`).
-  - Usuário pode **arrastar** da toolbox direto para dentro da lista de grupos/perguntas **ou clicar/tocar** para inserir imediatamente (fundamental para usabilidade e acessibilidade).
-  - Grupos podem ser reordenados (`cdkDropList` vertical); perguntas podem ser reordenadas dentro do grupo e movidas entre grupos (`cdkDropListConnectedTo`).
-  - Todo item arrastável possui alça explícita `cdkDragHandle` e botões secundários `↑` / `↓` (`44x44px`) para operação confortável com uma mão no celular ou por teclado.
-- **Validação em Tempo Real (100 caracteres):**
-  - Todo campo de título de pergunta (`questionLabel`) e opção de resposta (`optionLabel`) usa `Validators.maxLength(environment.checklistEditor.maxQuestionTextLength)` (`100`) e exibe contador `XX/100` com destaque visual quando `>= 90` ou inválido.
-  - Botão **Salvar** mostra feedback claro dos campos inválidos e faz scroll automático para o primeiro erro.
-- **Cores das Escalas:**
-  - Botão/ícone de paleta em cada uma das 6 escalas; ao clicar abre seletor nativo/acessível + 8 swatches harmônicos, atualizando `color` e `contrastColor` em tempo real no preview do editor.
-- **Limpeza na exclusão de conta (`DeleteAccountPanelComponent`):**
-  - Limpar eventual rascunho em memória (`ChecklistEditorStateService.reset()`) e chaves `localStorage`/`IndexedDB` de rascunhos do editor ao excluir conta (`R-GOV-ACCOUNT-DELETION`).
-
-### 5.3 Breakpoints e Requisitos Mobile/PWA
-
-| Viewport | Layout do Editor | Toolbox | Alvos Táteis / Safe Area |
-|---|---|---|---|
-| `320px – 430px` (iPhone SE, iPhone 15, Android padrão/grande) | 1 coluna fluida (`100%`), header compacto empilhado, inputs full-width | Barra fixa inferior (`position: sticky; bottom: 0`) com botão **"+ Adicionar item"** que abre `BottomSheet` | `min-height: 44px; min-width: 44px`; `padding-bottom: env(safe-area-inset-bottom)`; `cdkDragStartDelay="{ touch: 150, mouse: 0 }"` |
-| `431px – 1023px` (Tablets / Dobráveis) | 1 coluna larga com cards em 2 sub-colunas para metadados | Barra inferior ou gaveta lateral recolhível | Idem + suporte a rotação portrait/landscape |
-| `>= 1024px` (Desktop) | Grid 2 colunas: Toolbox fixa à esquerda/direita (`300px`) + Canvas central (`1fr`) | Sidebar fixa sempre visível com `cdkDrag` conectado ao canvas | Hover states, atalhos de teclado e preview de escalas |
+### 2.4 Registro de Novos Namespaces em `CompositeTranslateLoader`
+Em `frontend/src/app/core/services/composite-translate.loader.ts`:
+```ts
+export const DEFAULT_TRANSLATE_RESOURCE_SOURCES: readonly TranslateResourceSource[] = [
+  // ...namespaces existentes
+  { prefix: './assets/i18n/pages/manager/', suffix: '.json' },
+  { prefix: './assets/i18n/pages/checklist/editor/', suffix: '.json' },
+];
+```
 
 ---
 
-## 6. Traduções (i18n) e Governança
+## 3. Catálogo API (`ChecklistCatalogAdapter`) e Textos Dinâmicos (`QuestionTextProvider`)
 
-- Criar/atualizar dicionários em `pt-BR`, `en-US` e `es-ES`:
-  - `frontend/src/assets/i18n/pages/manager/{pt-BR,en-US,es-ES}.json`
-  - `frontend/src/assets/i18n/pages/checklist-editor/{pt-BR,en-US,es-ES}.json`
-  - Chaves de categorias (`checklistCategories`), tipos (`checklistTemplateTypes`) e status (`checklistTemplateStatuses`) em `common/`.
-- Atualizar `frontend/scripts/check-i18n-keys.mjs` (se necessário para registrar os novos namespaces em `CompositeTranslateLoader`) e rodar `npm.cmd run check:i18n`.
+### 3.1 `ApiCatalogAdapter` (`core/repositories/catalog-adapters/api-catalog.adapter.ts`)
+
+```ts
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { map, Observable } from 'rxjs';
+import { RawChecklistCatalog } from '../../models/checklist-catalog.raw.model';
+import { ApiServiceResponse } from '../../models/auth.model';
+import { ChecklistTemplateDetail } from '../../models/checklist-template.model';
+import { API_BASE_URL } from '../../services/base-data.service';
+import { trimTrailingSlashes } from '../../utils/url-path.helpers';
+import { ChecklistCatalogAdapter, ChecklistCatalogRequest } from './catalog-adapter.contract';
+
+@Injectable({ providedIn: 'root' })
+export class ApiCatalogAdapter implements ChecklistCatalogAdapter {
+  readonly kind = 'api' as const;
+  private readonly http = inject(HttpClient);
+  private readonly apiBaseUrl = trimTrailingSlashes(inject(API_BASE_URL));
+
+  load(request: ChecklistCatalogRequest): Observable<RawChecklistCatalog> {
+    const ref = request.reference?.trim();
+    const url = ref
+      ? `${this.apiBaseUrl}/api/v1/checklist-templates/${encodeURIComponent(ref)}`
+      : `${this.apiBaseUrl}/api/v1/checklist-templates/base`;
+
+    return this.http.get<ApiServiceResponse<ChecklistTemplateDetail>>(url).pipe(
+      map((res) => {
+        const schema = JSON.parse(res.data.schemaJson) as RawChecklistCatalog;
+        return schema;
+      }),
+    );
+  }
+}
+```
+*(Caso a API falhe ou esteja offline, `ChecklistCatalogService` já possui fallback automático para `source = 'static'` via `StaticJsonCatalogAdapter`.)*
+
+### 3.2 `TemplateQuestionTextProvider` (`core/services/question-text-providers/template-question-text.provider.ts`)
+- Implementa `QuestionTextProvider` (`kind = 'template'`).
+- Mantém `activeTranslationsSignal = signal<ChecklistTemplateTranslationsBundle | null>(null)`.
+- `resolveSync(textKey, language)` extrai o campo e a chave (`groups.<key>.title`, `items.<key>.label`, `items.<key>.tooltip`, `options.<key>`):
+  1. Procura em `translations[language]`.
+  2. Se não encontrar e `language !== bundle.defaultLanguage`, procura em `translations[bundle.defaultLanguage]` e marca `isUsingFallbackLanguage = true` (para exibir banner amigável conforme `ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md`).
+  3. Se o item for `Origin = Base` sem override no template, retorna `null` para o `QuestionTextService` consultar o `I18nQuestionTextProvider`.
 
 ---
 
-## 7. Estratégia de Testes Jest 30 (Frontend)
+## 4. Componentes 4+1 do Editor e Painel `/manager` (Etapas 06 e 07)
 
-- `legacy-id-generator.spec.ts` e `scale-color-contrast.spec.ts`: cobertura 100% de branches.
-- `admin.guard.spec.ts`: bloqueio de visitante, bloqueio de usuário `General`, liberação de `Admin`.
-- `api-catalog.adapter.spec.ts` e `template-question-text.provider.spec.ts`: carregamento API, fallback estático, regra de idioma não cadastrado.
-- `checklist-editor-state.service.spec.ts`: criação do zero, clonagem mantendo `legacyId`, remoção/adição com novos UIDs e `legacyId` minificado, troca de cor de escala.
-- `manager-page.component.spec.ts` e `checklist-editor-page.component.spec.ts`: testes 4+1 usando `fixture.componentRef.setInput(...)`, verificação de limite de `100` chars via `environment.checklistEditor` e verificação de cota `Free = 1` / `Paid = 3`.
+### 4.1 `ChecklistEditorStateService` (Signals + Reordenação + Clonagem)
+- `template = signal<EditableChecklistDraft>(...)`
+- `dirty = signal<boolean>(false)`
+- `isValid100Chars = computed(...)` (valida toda pergunta e opção contra `CHECKLIST_EDITOR_VALIDATION_RULES.maxQuestionTextLength` e `maxOptionTextLength`)
+- Métodos:
+  - `initFromTemplate(detail, mode: 'clone' | 'edit' | 'admin-edit')`: no `clone`, preserva `groupUid`/`questionUid`/`optionUid` e `id` (`legacyId`) e marca `origin = Base (0)` nos itens existentes; cria novo `PublicId` vazio para salvar como `UserCustom`.
+  - `initBlank()`: cria rascunho com as 6 escalas padrão do `checklist-v1.json` e 1 grupo inicial.
+  - `addQuestion(groupUid, type: ChecklistQuestionType)`: cria `question_<uuid>`, gera `legacyId` inicial via `generateMinifiedLegacyId('item', ...)`, marca `origin = Custom (1)` (ou `Base` no modo admin).
+  - `reorderGroups(prevIndex, currIndex)` e `reorderQuestions(prevGroupUid, currGroupUid, prevIndex, currIndex)` usando `moveItemInArray` / `transferArrayItem` e recalculando `order = index + 1`.
+  - `updateScaleColor(scaleId, hexColor)` e `resetScaleColors()`.
+
+### 4.2 Exemplo 4+1: `EditorQuestionCardComponent` (`OnPush` + Drag & Drop + 100 Chars)
+
+```ts
+// editor-question-card.component.ts
+@Component({
+  selector: 'app-editor-question-card',
+  imports: [ReactiveFormsModule, DragDropModule, TranslatePipe, AppIconComponent],
+  templateUrl: './editor-question-card.component.html',
+  styleUrl: './editor-question-card.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class EditorQuestionCardComponent {
+  private readonly rules = inject(CHECKLIST_EDITOR_VALIDATION_RULES);
+
+  readonly item = input.required<EditableQuestionDraft>();
+  readonly index = input.required<number>();
+  readonly totalInGroup = input.required<number>();
+  readonly isFirst = computed(() => this.index() === 0);
+  readonly isLast = computed(() => this.index() >= this.totalInGroup() - 1);
+  readonly maxQuestionLength = this.rules.maxQuestionTextLength;
+  readonly maxOptionLength = this.rules.maxOptionTextLength;
+
+  readonly moveUp = output<void>();
+  readonly moveDown = output<void>();
+  readonly removeQuestion = output<void>();
+  readonly updateLabel = output<string>();
+  readonly addOption = output<void>();
+  readonly updateOptionLabel = output<{ optionUid: string; label: string }>();
+  readonly removeOption = output<string>();
+}
+```
+
+```html
+<!-- editor-question-card.component.html -->
+<article class="editor-question-card" cdkDrag [cdkDragStartDelay]="{ touch: 150, mouse: 0 }">
+  <header class="editor-question-card__header">
+    <button
+      type="button"
+      class="editor-question-card__drag-handle"
+      cdkDragHandle
+      [attr.aria-label]="'checklistEditor.actions.dragQuestion' | translate"
+      [attr.title]="'checklistEditor.actions.dragQuestion' | translate"
+    >
+      <app-icon name="fa-solid fa-grip-vertical" />
+    </button>
+
+    <div class="editor-question-card__title-wrap">
+      <input
+        type="text"
+        class="editor-question-card__input"
+        [value]="item().label"
+        [maxlength]="maxQuestionLength"
+        (input)="updateLabel.emit($any($event.target).value)"
+        [attr.aria-label]="'checklistEditor.fields.questionTitle' | translate"
+        [attr.title]="'checklistEditor.fields.questionTitle' | translate"
+      />
+      <span
+        class="editor-question-card__counter"
+        [class.is-near-limit]="item().label.length >= maxQuestionLength - 10"
+      >
+        {{ item().label.length }} / {{ maxQuestionLength }}
+      </span>
+    </div>
+
+    <div class="editor-question-card__actions">
+      <button type="button" [disabled]="isFirst()" (click)="moveUp.emit()" [attr.aria-label]="'checklistEditor.actions.moveUp' | translate" [attr.title]="'checklistEditor.actions.moveUp' | translate">↑</button>
+      <button type="button" [disabled]="isLast()" (click)="moveDown.emit()" [attr.aria-label]="'checklistEditor.actions.moveDown' | translate" [attr.title]="'checklistEditor.actions.moveDown' | translate">↓</button>
+      <button type="button" (click)="removeQuestion.emit()" [attr.aria-label]="'checklistEditor.actions.removeQuestion' | translate" [attr.title]="'checklistEditor.actions.removeQuestion' | translate">
+        <app-icon name="fa-solid fa-trash" />
+      </button>
+    </div>
+  </header>
+</article>
+```
+
+### 4.3 Estilização Mobile, Android, iPhone e Modo Aplicativo (PWA)
+
+```scss
+// Padrão responsivo compartilhado na página do Editor e Manager
+.editor-shell {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 1.25rem;
+  min-height: 100dvh;
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.editor-question-card__drag-handle,
+.editor-question-card__actions button {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+
+@media (max-width: 1023px) {
+  .editor-shell {
+    grid-template-columns: minmax(0, 1fr);
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .editor-toolbox-desktop {
+    display: none;
+  }
+
+  .editor-mobile-bar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  }
+
+  /* Evita auto-zoom no iOS Safari ao focar inputs */
+  input[type='text'],
+  textarea,
+  select {
+    font-size: 1rem;
+  }
+}
+```
+
+---
+
+## 5. Exemplo de Teste Unitário Jest 30 (`Zoneless` + `setInput`)
+
+```ts
+// editor-question-card.component.spec.ts
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideTranslateService } from '@ngx-translate/core';
+import { CHECKLIST_EDITOR_VALIDATION_RULES } from '../../../core/config/ui-validation-rules.config';
+import { ChecklistQuestionType, ChecklistItemOriginType } from '../../../core/models/enums';
+import { EditorQuestionCardComponent } from './editor-question-card.component';
+
+describe('EditorQuestionCardComponent', () => {
+  let fixture: ComponentFixture<EditorQuestionCardComponent>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [EditorQuestionCardComponent],
+      providers: [
+        provideTranslateService({ fallbackLang: 'pt-BR' }),
+        {
+          provide: CHECKLIST_EDITOR_VALIDATION_RULES,
+          useValue: {
+            maxTemplateTitleLength: 100,
+            maxTemplateDescriptionLength: 500,
+            maxGroupTitleLength: 100,
+            maxGroupDescriptionLength: 250,
+            maxQuestionTextLength: 100,
+            maxQuestionHelpLength: 300,
+            maxOptionTextLength: 100,
+            maxReviewNotesLength: 500,
+            maxGroupsPerTemplate: 30,
+            maxQuestionsPerTemplate: 250,
+            maxOptionsPerQuestion: 30,
+            hexColorPattern: '^#[0-9A-Fa-f]{6}$',
+          },
+        },
+      ],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(EditorQuestionCardComponent);
+    fixture.componentRef.setInput('index', 0);
+    fixture.componentRef.setInput('totalInGroup', 2);
+    fixture.componentRef.setInput('item', {
+      questionUid: 'question_00000000-0000-4000-8000-000000000001',
+      id: 'item_teste',
+      label: 'Pergunta de teste',
+      tooltip: '',
+      type: ChecklistQuestionType.ScaleMatrix,
+      origin: ChecklistItemOriginType.Custom,
+      options: [],
+    });
+    fixture.detectChanges();
+  });
+
+  // Cenário: exibir contador respeitando o limite configurado em ui-validation-rules.json
+  it('should render character counter based on CHECKLIST_EDITOR_VALIDATION_RULES', () => {
+    const counter = fixture.nativeElement.querySelector('.editor-question-card__counter');
+    expect(counter?.textContent?.trim()).toBe('17 / 100');
+  });
+});
+```

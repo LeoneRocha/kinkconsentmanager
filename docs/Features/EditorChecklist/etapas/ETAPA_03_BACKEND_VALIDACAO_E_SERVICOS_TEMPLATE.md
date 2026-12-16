@@ -8,7 +8,7 @@
 
 ## 1. Objetivo e Escopo
 
-Implementar toda a camada de regras de negócio, configuração (`ChecklistEditorOptions`), geração/normalização de `legacyId` minificado, validadores **FluentValidation** (limite de 100 caracteres para perguntas/opções, cores hex de escalas, UIDs, e cota por plano `Free = 1` / `Paid = 3`), recursos de localização `.resx` e os serviços/repositórios de `ChecklistTemplate`.
+Implementar configurações (`ChecklistEditorOptions`), DTOs, validadores **FluentValidation** (teto de `100` caracteres em perguntas/opções, cores hex de escalas, formato de UIDs, e cota por plano `Free = 1` / `Paid = 3`), recursos `.resx` (`en-US`, `pt-BR`, `es-ES`), `LegacyIdGenerator`, repositório e serviço de negócio (`ChecklistTemplateService`).
 
 ---
 
@@ -16,96 +16,178 @@ Implementar toda a camada de regras de negócio, configuração (`ChecklistEdito
 
 | Ação | Caminho (`backend/Core/KinkConsentManager.Core/`) | Descrição |
 |---|---|---|
-| Criar | `Domain/Options/ChecklistEditorOptions.cs` | Limites centralizados (`MaxQuestionTextLength=100`, `MaxOptionTextLength=100`, `FreePlanMaxCustomChecklists=1`, `PaidPlanMaxCustomChecklists=3`) |
-| Alterar | `backend/APIs/KinkConsentManager.API/appsettings.json` | Seção `"ChecklistEditor"` com os defaults oficiais |
-| Criar | `Domain/DTOs/Checklists/ChecklistTemplateDtos.cs` | DTOs de request/response (`Summary`, `Detail`, `Quota`, `UpsertRequest`, `CloneRequest`, `ModerateRequest`, `Paged`) |
-| Criar | `Domain/DTOs/Checklists/ChecklistTemplatePlanLimitModels.cs` | `ChecklistTemplatePlanLimitValidationInput` |
-| Criar | `Domain/Validators/Checklists/ChecklistTemplatePlanLimitValidator.cs` | Validador FluentValidation para cota de plano (`Free=1`, `Paid=3`) |
-| Criar | `Domain/Validators/Checklists/UpsertChecklistTemplateRequestValidator.cs` | Validador FluentValidation de estrutura, 100 chars, cores hex e UIDs |
-| Criar | `Domain/Validators/Checklists/ModerateChecklistSuggestionRequestValidator.cs` | Validador FluentValidation para aprovação/rejeição no `/manager` |
-| Alterar | `Infrastructure/Localization/Resources/ValidationMessages.{resx,pt-BR.resx,es-ES.resx}` e `ChecklistMessages.{resx,pt-BR.resx,es-ES.resx}` + `MessageKeys` | Chaves localizadas para todas as regras do editor |
-| Criar | `Domain/Interfaces/Repositories/IChecklistTemplateRepository.cs` e `Infrastructure/Repositories/ChecklistTemplateRepository.cs` | Queries otimizadas (`AsNoTracking` para leitura, tracking para update/delete) |
-| Criar | `Service/Services/LegacyIdGenerator.cs` | Gerador/sanitizador de `legacyId` minificado a partir do título |
-| Criar | `Service/Services/ChecklistTemplatePlanLimitService.cs` | Resolve teto por `PlanTier` e executa `ChecklistTemplatePlanLimitValidator` |
-| Criar | `Domain/Interfaces/Services/IChecklistTemplateService.cs` e `Service/Services/ChecklistTemplateService.cs` | Orquestração CRUD, Clone, Suggest e Moderate com isolamento de dono |
-| Criar | Testes em `KinkConsentManager.Core.Tests/` | Validadores, `LegacyIdGenerator`, `ChecklistTemplateService` e `ChecklistTemplatePlanLimitService` |
+| Criar | `Domain/Options/ChecklistEditorOptions.cs` | Seção `"ChecklistEditor"` (`MaxQuestionTextLength=100`, `MaxOptionTextLength=100`, `Free=1`, `Paid=3`) |
+| Alterar | `backend/APIs/KinkConsentManager.API/appsettings.json` | Bloco `"ChecklistEditor"` |
+| Criar | `Domain/DTOs/Checklists/ChecklistTemplateDtos.cs` | DTOs tipados de request/response |
+| Criar | `Domain/Validators/Checklists/ChecklistTemplatePlanLimitValidator.cs` | Validador FluentValidation para cota `Free = 1` / `Paid = 3` |
+| Criar | `Domain/Validators/Checklists/UpsertChecklistTemplateRequestValidator.cs` | Validador FluentValidation de payload, `100` chars, UIDs e cores hex |
+| Criar | `Domain/Validators/Checklists/ModerateChecklistSuggestionRequestValidator.cs` | Validador de aprovação/rejeição no `/manager` |
+| Alterar | `Domain/Localization/MessageKeys/ChecklistMessageKeys.cs` & `ValidationMessageKeys.cs` + `.resx` (`en-US`, `pt-BR`, `es-ES`) | Chaves de validação e erro |
+| Criar | `Domain/Interfaces/Repositories/IChecklistTemplateRepository.cs` e `Infrastructure/Repositories/ChecklistTemplateRepository.cs` | Acesso EF Core (`AsNoTracking` em leitura) |
+| Criar | `Service/Services/LegacyIdGenerator.cs` | Geração e deduplicação de `legacyId` minificado |
+| Criar | `Service/Services/ChecklistTemplatePlanLimitService.cs` | Avalia `PlanTier` e invoca `ChecklistTemplatePlanLimitValidator` |
+| Criar | `Domain/Interfaces/Services/IChecklistTemplateService.cs` e `Service/Services/ChecklistTemplateService.cs` | Regras de CRUD, clonagem, sugestão e moderação |
+| Criar | Testes em `KinkConsentManager.Core.Tests/` | Cobertura completa de validadores, `LegacyIdGenerator` e `ChecklistTemplateService` |
 
 ---
 
-## 3. Especificação Técnica Detalhada
+## 3. Especificação e Exemplos de Código
 
-### 3.1 `ChecklistEditorOptions`
-- `MaxTemplateTitleLength = 100`
-- `MaxGroupTitleLength = 100`
-- `MaxQuestionTextLength = 100`
-- `MaxOptionTextLength = 100`
-- `MaxQuestionHelpLength = 300`
-- `MaxGroupDescriptionLength = 250`
-- `FreePlanMaxCustomChecklists = 1`
-- `PaidPlanMaxCustomChecklists = 3`
-- `MaxGroupsPerTemplate = 30`
-- `MaxQuestionsPerTemplate = 250`
-- `MaxOptionsPerQuestion = 30`
+### 3.1 DTOs (`Domain/DTOs/Checklists/ChecklistTemplateDtos.cs`)
 
-### 3.2 `ChecklistTemplatePlanLimitValidator` & `ChecklistTemplatePlanLimitService`
-Seguir o mesmo padrão arquitetural de `ChecklistPlanLimitValidator`:
-- Receber `ChecklistTemplatePlanLimitValidationInput(AccountKind AccountKind, PlanTier PlanTier, int ActiveCustomCount, int MaxAllowedForPlan)`.
-- Para usuários criando `UserCustom`:
-  - `PlanTier.Free` → `MaxAllowedForPlan = options.FreePlanMaxCustomChecklists` (`1`).
-  - `PlanTier.Paid` → `MaxAllowedForPlan = options.PaidPlanMaxCustomChecklists` (`3`).
-- Validar `ActiveCustomCount < MaxAllowedForPlan` (ou `RuleFor(x => x).Must(x => x.ActiveCustomCount < x.MaxAllowedForPlan)`), retornando:
-  - `ErrorCode`: `"KinkConsentManager.Domain.ChecklistTemplatePlanLimitValidator.PlanLimitReached"`
-  - `MessageKey`: `ChecklistMessageKeys.ChecklistEditorPlanLimitReached`
-- `Admin` criando ou editando `BaseTemplate` / `PracticeTemplate` não passa por cota de `UserCustom`.
+```csharp
+namespace KinkConsentManager.Core.Domain.DTOs.Checklists;
 
-### 3.3 `UpsertChecklistTemplateRequestValidator`
-Injetar `IOptions<ChecklistEditorOptions>` e `IValidationMessageService`:
-- **Título do checklist (`Title`):** `NotEmpty()`, `MaximumLength(options.MaxTemplateTitleLength)` (`100`).
-- **Categoria (`Category`):** `IsInEnum()`.
-- **Idiomas:** `DefaultLanguage` deve ser `"pt-BR"`, `"en-US"` ou `"es-ES"`; `SupportedLanguages` não vazio e deve conter `DefaultLanguage`.
-- **Escalas (`Scales`):** exatamente os 6 níveis (`0..5`); `color` e `contrastColor` devem casar com `^#[0-9A-Fa-f]{6}$`.
-- **Grupos (`Groups`):**
-  - `groupUid` casa com `^group_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`.
-  - `id` (`legacyId`) obrigatório e único entre grupos.
-  - `order >= 1` único.
-  - Título do grupo no idioma padrão (`Translations[DefaultLanguage].Groups[key].Title`): obrigatório e `<= MaxGroupTitleLength` (`100`).
-- **Perguntas (`Items`):**
-  - `questionUid` casa com `^question_<uuid>$`; `groupUid` igual ao grupo pai; `type` válido em `ChecklistQuestionType` (atenção à Regra do `0`: `SingleChoice = 0` é válido!).
-  - Para cada idioma em `SupportedLanguages`: quando informado (e obrigatório em `DefaultLanguage`), `label` deve ter no máximo **`options.MaxQuestionTextLength` (`100`) caracteres** (`Validation.ChecklistTemplate.QuestionTextTooLong`).
-  - Se `type` for `SingleChoice (0)` ou `MultipleChoice (1)`:
-    - Cada opção deve ter `optionUid` (`^option_<uuid>$`), `id` não vazio, e `label` com no máximo **`options.MaxOptionTextLength` (`100`) caracteres** (`Validation.ChecklistTemplate.OptionTextTooLong`).
-    - Exigir pelo menos 1 opção quando `allowOtherOption == false`.
+public sealed record ChecklistTemplateSummaryDto(
+    Guid PublicId,
+    string? Code,
+    ChecklistTemplateType Type,
+    ChecklistTemplateStatus Status,
+    ChecklistCategoryType Category,
+    string SchemaVersion,
+    string DefaultLanguage,
+    IReadOnlyList<string> SupportedLanguages,
+    string Title,
+    string? Description,
+    int GroupCount,
+    int QuestionCount,
+    int Version,
+    string? ReviewNotes,
+    DateTime CreatedAt,
+    DateTime UpdatedAt);
 
-### 3.4 `ModerateChecklistSuggestionRequestValidator`
-- `Decision` deve ser `ChecklistTemplateStatus.Approved` ou `ChecklistTemplateStatus.Rejected`.
-- Se `Approved`: `TargetType` deve ser `BaseTemplate` ou `PracticeTemplate`; `Category` `IsInEnum()`.
-- Se `Rejected`: `ReviewNotes` obrigatório (`NotEmpty()`, `MaximumLength(500)`).
+public sealed record ChecklistTemplateDetailDto(
+    Guid PublicId,
+    string? Code,
+    ChecklistTemplateType Type,
+    ChecklistTemplateStatus Status,
+    ChecklistCategoryType Category,
+    string SchemaVersion,
+    string DefaultLanguage,
+    IReadOnlyList<string> SupportedLanguages,
+    string Title,
+    string? Description,
+    string SchemaJson,
+    string TranslationsJson,
+    int GroupCount,
+    int QuestionCount,
+    int Version,
+    string? ReviewNotes,
+    DateTime CreatedAt,
+    DateTime UpdatedAt);
 
-### 3.5 Localização (`.resx`)
-Adicionar todas as chaves nos 3 arquivos (`.resx` em inglês, `.pt-BR.resx` e `.es-ES.resx`) mantendo paridade exata entre as 3 culturas.
+public sealed record ChecklistTemplateQuotaDto(PlanTier PlanTier, int UsedCount, int MaxAllowed);
 
-### 3.6 `LegacyIdGenerator` & `ChecklistTemplateService`
-- **`LegacyIdGenerator`:**
-  - Normaliza `FormD` removendo `NonSpacingMark`, lower-case, substitui `[^a-z0-9]+` por `_`, remove `_` nas bordas, prefixa com `grp_` / `item_` / `opt_`, limita tamanho total (ex.: 48 chars), deduplica via `HashSet<string>` com sufixo `_2`, `_3`.
-- **`ChecklistTemplateService`:**
-  - `GetPublishedLibraryAsync`: retorna apenas `BaseTemplate` e `PracticeTemplate` com `Status == Published`.
-  - `GetMineAsync`: retorna `UserCustom` e `UserSuggested` onde `OwnerUserKinkId == userId` + `Quota` (`Used`, `Max`, `PlanTier`).
-  - `GetByPublicIdForUserAsync`: retorna se oficial `Published` ou se `OwnerUserKinkId == userId`; caso contrário `404`.
-  - `CreateCustomAsync` e `CloneForUserAsync`: validam cota via `ChecklistTemplatePlanLimitService` (`Free=1`, `Paid=3`); no clone preservam `groupUid`/`questionUid`/`optionUid`/`legacyId` dos itens herdados e definem `SourceTemplateId = source.Id`.
-  - `UpdateCustomAsync`: verifica `OwnerUserKinkId == userId`, recusa alteração se `Type != UserCustom` (`403`/`404`), verifica `Version` (concorrência otimista `409`) e atualiza contadores `GroupCount` e `QuestionCount`.
-  - `DeleteCustomAsync`: verifica `OwnerUserKinkId == userId && Type == UserCustom`.
-  - `SuggestAsync`: cria registro `Type = UserSuggested`, `Status = PendingApproval`, `OwnerUserKinkId = userId`.
-  - Métodos Admin (`ListAdminAsync`, `CreateOfficialAsync`, `UpdateOfficialAsync`, `ChangeStatusAsync`, `ModerateSuggestionAsync`): validam que o caller possui `AccountKind.Admin` no banco e executam fluxo de aprovação promovendo sugestão para `PracticeTemplate` ou `BaseTemplate` `Published`.
+public sealed record MyChecklistTemplatesResponseDto(
+    ChecklistTemplateQuotaDto Quota,
+    IReadOnlyList<ChecklistTemplateSummaryDto> Templates);
+
+public sealed record UpsertChecklistTemplateRequestDto(
+    string Title,
+    string? Description,
+    ChecklistCategoryType Category,
+    string DefaultLanguage,
+    IReadOnlyList<string> SupportedLanguages,
+    IReadOnlyList<ChecklistScaleInputDto> Scales,
+    IReadOnlyList<ChecklistGroupInputDto> Groups,
+    ChecklistTemplateTranslationsBundleDto Translations,
+    ChecklistTemplateType? Type = null,
+    int? ExpectedVersion = null);
+
+public sealed record ModerateChecklistSuggestionRequestDto(
+    ChecklistTemplateStatus Decision,
+    ChecklistTemplateType? TargetType,
+    ChecklistCategoryType? Category,
+    string? ReviewNotes);
+```
+
+### 3.2 `ChecklistTemplatePlanLimitService.cs`
+
+```csharp
+public sealed class ChecklistTemplatePlanLimitService : IChecklistTemplatePlanLimitService
+{
+    private readonly IValidator<ChecklistTemplatePlanLimitValidationInput> _validator;
+    private readonly IOptions<ChecklistEditorOptions> _options;
+
+    public ChecklistTemplatePlanLimitService(
+        IValidator<ChecklistTemplatePlanLimitValidationInput> validator,
+        IOptions<ChecklistEditorOptions> options)
+    {
+        _validator = validator ?? throw new ArgumentNullException(nameof(validator));
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+    }
+
+    public int ResolveMaxForPlan(PlanTier planTier) => planTier switch
+    {
+        PlanTier.Paid => _options.Value.PaidPlanMaxCustomChecklists, // 3 fixo por enquanto
+        _ => _options.Value.FreePlanMaxCustomChecklists              // 1 para Free
+    };
+
+    public async Task<ValidationResult> ValidateCanCreateCustomAsync(
+        UserKink user,
+        int activeCustomCount,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+        var maxAllowed = ResolveMaxForPlan(user.PlanTier);
+        var input = new ChecklistTemplatePlanLimitValidationInput(
+            user.AccountKind,
+            user.PlanTier,
+            ChecklistTemplateType.UserCustom,
+            Math.Max(0, activeCustomCount),
+            maxAllowed);
+
+        return await _validator.ValidateAsync(input, cancellationToken);
+    }
+}
+```
+
+### 3.3 `UpsertChecklistTemplateRequestValidator` (Exemplo de Falha Tipada com `WithErrorCode` / `WithMessageKey`)
+
+```csharp
+// Dentro do Custom validator para garantir ErrorCode e MessageKey padronizados no SDK:
+if (!string.IsNullOrEmpty(trimmedLabel) && trimmedLabel.Length > opts.MaxQuestionTextLength)
+{
+    var failure = new ValidationFailure(
+        $"Translations.{lang}.Items[{key}].Label",
+        messages.GetMessage(
+            ValidationMessageKeys.ChecklistTemplateQuestionTextTooLong,
+            "Question text must not exceed {0} characters.",
+            opts.MaxQuestionTextLength))
+    {
+        ErrorCode = "KinkConsentManager.Domain.UpsertChecklistTemplateValidator.QuestionTextTooLong"
+    };
+    failure.FormattedMessagePlaceholderValues["MessageKey"] = ValidationMessageKeys.ChecklistTemplateQuestionTextTooLong;
+    context.AddFailure(failure);
+}
+```
+> Validar também:
+> - `Scales`: deve conter exatamente 6 itens com `Id` de `0..5`, `Color` e `ContrastColor` no regex `^#[0-9A-Fa-f]{6}$`.
+> - `Groups`: `GroupUid` no regex `^group_<uuid>$`, `Id` (`legacyId`) não vazio e único, `Order >= 1` único.
+> - `Items`: `QuestionUid` no regex `^question_<uuid>$`, `Type` em `Enum.IsDefined(typeof(ChecklistQuestionType), item.Type)` (Regra do `0`: `SingleChoice = 0` é válido!), e se `Type is SingleChoice or MultipleChoice` sem `AllowOtherOption == true`, exige `Options.Count >= 1`.
+> - `Options`: `OptionUid` no regex `^option_<uuid>$`, label `<= opts.MaxOptionTextLength` (`100`).
+
+### 3.4 `ChecklistTemplateService.cs` (Regras de Clonagem & Privacidade)
+- **`CloneForUserAsync(long userId, Guid sourcePublicId, CancellationToken ct)`:**
+  1. Busca usuário (`IUserKinkRepository`) + contagem atual de `UserCustom` ativos (`IChecklistTemplateRepository.CountActiveCustomByOwnerAsync(userId)`).
+  2. Executa `ChecklistTemplatePlanLimitService.ValidateCanCreateCustomAsync` — se inválido, retorna `409 Conflict` com `ChecklistMessageKeys.ChecklistEditorPlanLimitReached`.
+  3. Carrega `source` (`Published` e `Type` igual a `BaseTemplate` ou `PracticeTemplate`) — se não encontrado, retorna `404`.
+  4. Clona `SchemaJson` e `TranslationsJson` **preservando todos os `groupUid`, `questionUid`, `optionUid`, `id` (`legacyId`) e `origin = 0`**, definindo `Type = UserCustom`, `Status = Draft`, `OwnerUserKinkId = userId`, `SourceTemplateId = source.Id`.
+- **`UpdateCustomAsync(long userId, Guid publicId, UpsertChecklistTemplateRequestDto request, CancellationToken ct)`:**
+  - Busca por `PublicId`. Se `entity.Type != UserCustom` ou `entity.OwnerUserKinkId != userId`, retorna `404`/`403` sem vazar dados de terceiros.
+  - Verifica `ExpectedVersion == entity.Version` (`409 Conflict` se divergente).
+  - Executa `UpsertChecklistTemplateRequestValidator`.
+  - Normaliza eventuais `id` vazios com `LegacyIdGenerator`.
 
 ---
 
 ## 4. Critérios de Aceite e Validação
 
-- [ ] Pergunta ou opção com 101 caracteres falha no FluentValidation com mensagem localizada nos 3 idiomas.
-- [ ] Pergunta ou opção com 100 caracteres é aceita.
-- [ ] Usuário `Free` cria 1 checklist e recebe `409`/`400` ao tentar o 2º; usuário `Paid` cria até 3 e recebe erro no 4º.
-- [ ] Usuário A nunca lê, edita ou exclui `UserCustom` de Usuário B.
-- **Comandos de validação (em `backend/`):**
+- [ ] `ChecklistTemplatePlanLimitValidatorTests`: `Free` (0/1 passa, 1/1 falha), `Paid` (2/3 passa, 3/3 falha).
+- [ ] `UpsertChecklistTemplateRequestValidatorTests`: pergunta/opção com 100 chars passa; 101 chars falha com `QuestionTextTooLong` / `OptionTextTooLong`; cor `#XYZ` falha.
+- [ ] `LegacyIdGeneratorTests`: acentos (`"Amarração & Cordas!"` -> `"item_amarracao_cordas"`), colisão gera `_2`, título vazio cai em fallback de UID.
+- [ ] `ChecklistTemplateServiceTests`: isolamento estrito de `UserCustom` por `OwnerUserKinkId`.
+- **Comandos (em `backend/`):**
   - `dotnet build KinkConsentManager.sln -c Release`
   - `dotnet test KinkConsentManager.sln -c Release`
 
@@ -113,4 +195,4 @@ Adicionar todas as chaves nos 3 arquivos (`.resx` em inglês, `.pt-BR.resx` e `.
 
 ## 5. Prompt Pronto para Delegação
 
-> Implemente a **Etapa 03** da feature `EditorChecklist` seguindo `docs/Features/EditorChecklist/etapas/ETAPA_03_BACKEND_VALIDACAO_E_SERVICOS_TEMPLATE.md` e `docs/PROJECT_GUIDELINES.md`. Crie `ChecklistEditorOptions`, DTOs, validadores FluentValidation (`UpsertChecklistTemplateRequestValidator` com teto de 100 chars, `ChecklistTemplatePlanLimitValidator` com Free=1 e Paid=3, e `ModerateChecklistSuggestionRequestValidator`), chaves `.resx` nas 3 culturas, `LegacyIdGenerator`, `ChecklistTemplateRepository` e `ChecklistTemplateService`, além da suíte de testes unitários NUnit. Atualize `EC-17` a `EC-23` em `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`.
+> Implemente a **Etapa 03** da feature `EditorChecklist` seguindo `docs/Features/EditorChecklist/etapas/ETAPA_03_BACKEND_VALIDACAO_E_SERVICOS_TEMPLATE.md` e `docs/PROJECT_GUIDELINES.md`. Crie `ChecklistEditorOptions` (`appsettings.json`), `ChecklistTemplateDtos`, validadores FluentValidation (`ChecklistTemplatePlanLimitValidator` com Free=1/Paid=3, `UpsertChecklistTemplateRequestValidator` com limite de 100 chars, e `ModerateChecklistSuggestionRequestValidator`), chaves `.resx` nas 3 culturas, `LegacyIdGenerator`, `ChecklistTemplateRepository` e `ChecklistTemplateService`, além da suíte de testes NUnit. Atualize `EC-17` a `EC-23` em `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`.

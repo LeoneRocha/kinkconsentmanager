@@ -2,13 +2,13 @@
 
 **Onda:** `EC-W4` · **Itens:** `EC-24` a `EC-30`  
 **Dependências:** Etapa 01 e Etapa 03  
-**Bloqueia:** Etapas 05, 06 e 07 (contrato API definitivo para integração FE)
+**Bloqueia:** Etapas 05, 06 e 07
 
 ---
 
 ## 1. Objetivo e Escopo
 
-Expor os endpoints REST v1 para usuários logados (`/api/v1/checklist-templates`) e administradores (`/api/v1/admin/checklist-templates` com `AdminOnly`), conectar via CQRS (`IApplicationDispatcher`), ativar o `DatabaseChecklistCatalogProvider` para que o catálogo base seja lido do banco de dados (com fallback seguro), e permitir que `ChecklistsController` inicie/valide respostas vinculadas a um `ChecklistTemplate`.
+Implementar os Commands/Queries CQRS (`ICommand<T>` / `IQuery<T>`), os dois controllers REST v1 (`ChecklistTemplatesController` e `AdminChecklistTemplatesController`), o `DatabaseChecklistCatalogProvider` para leitura do catálogo base a partir do banco de dados, o suporte a `TemplatePublicId` opcional no `ChecklistsController` e os testes de integração em `API.Tests`.
 
 ---
 
@@ -16,62 +16,195 @@ Expor os endpoints REST v1 para usuários logados (`/api/v1/checklist-templates`
 
 | Ação | Caminho (`backend/`) | Descrição |
 |---|---|---|
-| Criar | `Core/KinkConsentManager.Core/Service/Cqrs/ChecklistTemplates/Commands/*.cs` | Commands (`CreateCustom`, `Clone`, `UpdateCustom`, `DeleteCustom`, `Suggest`, `AdminCreate`, `AdminUpdate`, `AdminChangeStatus`, `AdminModerateSuggestion`, `AdminDelete`) |
-| Criar | `Core/KinkConsentManager.Core/Service/Cqrs/ChecklistTemplates/Queries/*.cs` | Queries (`GetLibrary`, `GetMine`, `GetDetail`, `AdminList`, `AdminGetDetail`) |
-| Criar | `APIs/KinkConsentManager.API/Controllers/V1/ChecklistTemplatesController.cs` | Controller `[Authorize]` para usuários logados |
-| Criar | `APIs/KinkConsentManager.API/Controllers/V1/AdminChecklistTemplatesController.cs` | Controller `[Authorize(Policy = "AdminOnly")]` para `/manager` |
-| Criar | `Core/KinkConsentManager.Core/Infrastructure/Schemas/Providers/DatabaseChecklistCatalogProvider.cs` | Provider `"database"` carregando `BaseTemplate` / `TemplatePublicId` do banco |
-| Alterar | `Core/KinkConsentManager.Core/Infrastructure/Schemas/ChecklistSchemaCatalog.cs` e `Domain/DTOs/Checklists/ChecklistCatalogModels.cs` | Suporte a `Source = "database"` e `TemplatePublicId` opcional com cache/fallback |
-| Alterar | `Core/KinkConsentManager.Core/Domain/DTOs/Checklists/UserKinkChecklistDtos.cs`, `Service/Services/UserKinkChecklistService.cs` e `Controllers/V1/ChecklistsController.cs` | Aceitar `TemplatePublicId` opcional no `StartNew` e validar respostas pelo template vinculado |
-| Alterar | `Core/KinkConsentManager.Core/Service/API/DI/WebApplicationBuilderServicesConfigure.cs` (ou extensões de DI) | Registrar validadores, repositórios, serviços, `ChecklistEditorOptions` e `DatabaseChecklistCatalogProvider` |
-| Criar | `APIs/KinkConsentManager.API.Tests/Controllers/V1/ChecklistTemplatesControllerTests.cs` e `AdminChecklistTemplatesControllerTests.cs` | Testes de integração de autorização (`401`/`403`/`200`/`201`/`409`) |
+| Criar | `Core/KinkConsentManager.Core/Service/Cqrs/ChecklistTemplates/Commands/*.cs` | Commands + Handlers (`ICommand<T>`, `ICommandHandler<TCommand, T>`) |
+| Criar | `Core/KinkConsentManager.Core/Service/Cqrs/ChecklistTemplates/Queries/*.cs` | Queries + Handlers (`IQuery<T>`, `IQueryHandler<TQuery, T>`) |
+| Criar | `APIs/KinkConsentManager.API/Controllers/V1/ChecklistTemplatesController.cs` | Endpoints `[Authorize]` para biblioteca, meus checklists, clone, CRUD e sugestão |
+| Criar | `APIs/KinkConsentManager.API/Controllers/V1/AdminChecklistTemplatesController.cs` | Endpoints `[Authorize(Policy = "AdminOnly")]` para `/manager` |
+| Criar | `Core/KinkConsentManager.Core/Infrastructure/Schemas/Providers/DatabaseChecklistCatalogProvider.cs` | Provider `"database"` com fallback seguro no `ChecklistSchemaCatalog` |
+| Alterar | `Core/KinkConsentManager.Core/Domain/DTOs/Checklists/UserKinkChecklistDtos.cs`, `Service/Services/UserKinkChecklistService.cs` e `APIs/KinkConsentManager.API/Controllers/V1/ChecklistsController.cs` | Suporte a `TemplatePublicId` opcional em `StartNew` |
+| Alterar | `Core/KinkConsentManager.Core/Service/API/DI/WebApplicationBuilderServicesConfigure.cs` | Registrar opções, validadores, repositórios, serviços e `DatabaseChecklistCatalogProvider` |
+| Criar | `APIs/KinkConsentManager.API.Tests/Controllers/V1/ChecklistTemplatesControllerTests.cs` e `AdminChecklistTemplatesControllerTests.cs` | Testes de autorização (`401`/`403`) e fluxos completos |
 
 ---
 
-## 3. Especificação Técnica Detalhada
+## 3. Especificação e Exemplos de Código
 
-### 3.1 Commands & Queries CQRS
-Seguir o padrão dos diretórios `Service/Cqrs/Checklists/` e `Service/Cqrs/Profiles/` usando `SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions`:
-- Cada Command/Query implementa `IApplicationCommand<ServiceResponse<T>>` ou `IApplicationQuery<ServiceResponse<T>>`.
-- Handlers finos delegam ao `IChecklistTemplateService` e executam FluentValidation (via pipeline behavior ou chamada explícita no handler/service seguindo o padrão existente no projeto).
+### 3.1 `ChecklistTemplatesController.cs` (`APIs/KinkConsentManager.API/Controllers/V1/`)
 
-### 3.2 `ChecklistTemplatesController` (`[Authorize]`, rota `api/v1/checklist-templates`)
-- `GET /library` (`?category=&search=`) → lista `BaseTemplate` e `PracticeTemplate` publicados.
-- `GET /mine` → lista `UserCustom` e `UserSuggested` do usuário + `Quota`.
-- `GET /{publicId:guid}` → detalhe completo (se publicado ou dono).
-- `POST /` → cria `UserCustom` do zero (FluentValidation 100 chars + cota `Free=1`/`Paid=3`).
-- `POST /{publicId:guid}/clone` → clona modelo publicado (cota `Free=1`/`Paid=3`).
-- `PUT /{publicId:guid}` → atualiza `UserCustom` do dono (concorrência + 100 chars).
-- `DELETE /{publicId:guid}` → exclui `UserCustom` do dono.
-- `POST /{publicId:guid}/suggest` → envia sugestão `UserSuggested` (`PendingApproval`).
+```csharp
+using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Service.Cqrs.ChecklistTemplates.Commands;
+using KinkConsentManager.Core.Service.Cqrs.ChecklistTemplates.Queries;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
+using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
+using SmartCoreHub.Core.SDK.Domain.Security;
+using SmartCoreHub.Core.SDK.Service.API.Generic;
 
-### 3.3 `AdminChecklistTemplatesController` (`[Authorize(Policy = "AdminOnly")]`, rota `api/v1/admin/checklist-templates`)
-- `GET /` (`?type=&category=&status=&search=&page=1&pageSize=20`) → listagem paginada para `/manager`.
-- `GET /{publicId:guid}` → detalhe completo para edição/revisão.
-- `POST /` → cria `BaseTemplate` ou `PracticeTemplate`.
-- `PUT /{publicId:guid}` → edita `BaseTemplate` ou `PracticeTemplate`.
-- `PATCH /{publicId:guid}/status` → altera entre `Draft`, `Published` e `Archived`.
-- `POST /{publicId:guid}/moderate` → aprova (`Approved` -> cria/publica modelo oficial) ou rejeita (`Rejected` + `ReviewNotes`).
-- `DELETE /{publicId:guid}` → remove rascunho administrativo (impede remoção de `BaseTemplate` publicado único).
+namespace KinkConsentManager.API.Controllers.V1;
 
-### 3.4 `DatabaseChecklistCatalogProvider` & Integração com `UserKinkChecklistService`
-- `DatabaseChecklistCatalogProvider`: `Kind = "database"`. Consulta `ChecklistTemplates` (com `AsNoTracking`) buscando o `BaseTemplate` publicado (ou por `TemplatePublicId`), retornando `RawChecklistCatalog("database", template.SchemaJson)`.
-- `ChecklistSchemaCatalog`: se o provider `"database"` falhar ou não encontrar seed ainda, registra warning estruturado (sem dados sensíveis) e faz fallback transparente para `"embedded"`.
-- `UserKinkChecklistService`: quando `StartNewUserKinkChecklistRequestDto.TemplatePublicId` for informado, associa `ChecklistTemplateId` ao `UserKinkCheclist`; na leitura/upsert/completude, carrega o schema daquele template para validar respostas.
+[Authorize]
+[Route("api/v1/checklist-templates")]
+[Produces("application/json")]
+public sealed class ChecklistTemplatesController : BaseApiController
+{
+    private readonly IApplicationDispatcher _dispatcher;
 
-### 3.5 Injeção de Dependência e Swagger
-- Registrar `ChecklistEditorOptions` via `Configure<ChecklistEditorOptions>(configuration.GetSection(ChecklistEditorOptions.SectionName))`.
-- Verificar `DependencyInjectionGraphTests` para garantir que nenhum serviço novo ficou sem registro.
+    public ChecklistTemplatesController(IApplicationDispatcher dispatcher)
+    {
+        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+    }
+
+    [HttpGet("library")]
+    [ProducesResponseType(typeof(ServiceResponse<IReadOnlyList<ChecklistTemplateSummaryDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetLibrary(
+        [FromQuery] ChecklistCategoryType? category = null,
+        [FromQuery] string? search = null,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _dispatcher.QueryAsync(
+            new GetPublishedTemplateLibraryQuery(category, search),
+            cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpGet("mine")]
+    [ProducesResponseType(typeof(ServiceResponse<MyChecklistTemplatesResponseDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMine(CancellationToken cancellationToken = default)
+    {
+        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        var response = await _dispatcher.QueryAsync(new GetMyChecklistTemplatesQuery(userKinkId), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpGet("{publicId:guid}")]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistTemplateDetailDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetDetail(Guid publicId, CancellationToken cancellationToken = default)
+    {
+        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        var response = await _dispatcher.QueryAsync(new GetChecklistTemplateDetailQuery(userKinkId, publicId), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpPost]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistTemplateDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> CreateCustom(
+        [FromBody] UpsertChecklistTemplateRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        var response = await _dispatcher.SendAsync(new CreateUserCustomTemplateCommand(userKinkId, request), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpPost("{publicId:guid}/clone")]
+    [ProducesResponseType(typeof(ServiceResponse<ChecklistTemplateDetailDto>), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Clone(
+        Guid publicId,
+        [FromBody] CloneChecklistTemplateRequestDto? request = null,
+        CancellationToken cancellationToken = default)
+    {
+        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        var response = await _dispatcher.SendAsync(new CloneChecklistTemplateCommand(userKinkId, publicId, request), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpPut("{publicId:guid}")]
+    public async Task<IActionResult> UpdateCustom(
+        Guid publicId,
+        [FromBody] UpsertChecklistTemplateRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        var response = await _dispatcher.SendAsync(new UpdateUserCustomTemplateCommand(userKinkId, publicId, request), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpDelete("{publicId:guid}")]
+    public async Task<IActionResult> DeleteCustom(Guid publicId, CancellationToken cancellationToken = default)
+    {
+        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        var response = await _dispatcher.SendAsync(new DeleteUserCustomTemplateCommand(userKinkId, publicId), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpPost("{publicId:guid}/suggest")]
+    public async Task<IActionResult> Suggest(Guid publicId, CancellationToken cancellationToken = default)
+    {
+        var userKinkId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        var response = await _dispatcher.SendAsync(new SuggestChecklistTemplateCommand(userKinkId, publicId), cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+}
+```
+
+### 3.2 `AdminChecklistTemplatesController.cs` (`AdminOnly`)
+
+```csharp
+[Authorize(Policy = AuthenticationExtensions.AdminOnlyPolicyName)]
+[Route("api/v1/admin/checklist-templates")]
+[Produces("application/json")]
+public sealed class AdminChecklistTemplatesController : BaseApiController
+{
+    private readonly IApplicationDispatcher _dispatcher;
+
+    public AdminChecklistTemplatesController(IApplicationDispatcher dispatcher)
+    {
+        _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> List(
+        [FromQuery] ChecklistTemplateType? type = null,
+        [FromQuery] ChecklistCategoryType? category = null,
+        [FromQuery] ChecklistTemplateStatus? status = null,
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var adminUserId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        var response = await _dispatcher.QueryAsync(
+            new AdminListChecklistTemplatesQuery(adminUserId, type, category, status, search, page, pageSize),
+            cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+
+    [HttpPost("{publicId:guid}/moderate")]
+    public async Task<IActionResult> Moderate(
+        Guid publicId,
+        [FromBody] ModerateChecklistSuggestionRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var adminUserId = UserClaimsHelper.TryGetUserId(User).GetValueOrDefault();
+        var response = await _dispatcher.SendAsync(
+            new AdminModerateSuggestedTemplateCommand(adminUserId, publicId, request),
+            cancellationToken);
+        return StatusCode(response.StatusCode, response);
+    }
+    // + GET {publicId:guid}, POST, PUT {publicId:guid}, PATCH {publicId:guid}/status, DELETE {publicId:guid}
+}
+```
+
+### 3.3 `DatabaseChecklistCatalogProvider.cs` & Fallback
+- Implementa `IChecklistCatalogProvider` com `Kind = "database"`.
+- Registra no DI via `services.AddSingleton<IChecklistCatalogProvider, DatabaseChecklistCatalogProvider>()` (usando `IServiceScopeFactory` para abrir escopo e consultar `IChecklistTemplateRepository` sem captive dependency no `ChecklistSchemaCatalog` singleton).
+- Em `ChecklistSchemaCatalog`: se `DatabaseChecklistCatalogProvider` lançar exceção ou não encontrar registro antes do seed, o fallback existente para `EmbeddedChecklistCatalogProvider` garante disponibilidade imediata.
 
 ---
 
 ## 4. Critérios de Aceite e Validação
 
-- [ ] Usuário `General` recebe `403 Forbidden` em qualquer rota de `/api/v1/admin/checklist-templates`.
-- [ ] Visitante sem JWT recebe `401 Unauthorized` em `/api/v1/checklist-templates/*` e `/api/v1/admin/checklist-templates/*`.
-- [ ] `DatabaseChecklistCatalogProvider` carrega o schema base do banco quando `ChecklistCatalog:Source = "database"`.
-- [ ] `DependencyInjectionGraphTests` passa 100%.
-- **Comandos de validação (em `backend/`):**
+- [ ] `AdminChecklistTemplatesController` retorna `401` sem JWT e `403` para usuário `AccountKind.General`.
+- [ ] `ChecklistTemplatesController` permite CRUD completo do próprio `UserCustom`, bloqueia excesso de cota (`Free=1`/`Paid=3`) com `409` e impede leitura de `UserCustom` de terceiros.
+- [ ] `DependencyInjectionGraphTests` passa sem erros de escopo/captive dependency.
+- **Comandos (em `backend/`):**
   - `dotnet build KinkConsentManager.sln -c Release`
   - `dotnet test KinkConsentManager.sln -c Release`
 
@@ -79,4 +212,4 @@ Seguir o padrão dos diretórios `Service/Cqrs/Checklists/` e `Service/Cqrs/Prof
 
 ## 5. Prompt Pronto para Delegação
 
-> Implemente a **Etapa 04** da feature `EditorChecklist` seguindo `docs/Features/EditorChecklist/etapas/ETAPA_04_BACKEND_ENDPOINTS_USER_E_ADMIN.md` e `docs/PROJECT_GUIDELINES.md`. Crie os handlers CQRS, `ChecklistTemplatesController`, `AdminChecklistTemplatesController` (com `AdminOnly`), `DatabaseChecklistCatalogProvider`, suporte a `TemplatePublicId` em `ChecklistsController`, registros de DI e testes de integração em `API.Tests`. Valide com `dotnet build` e `dotnet test` em Release e atualize `EC-24` a `EC-30` em `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`.
+> Implemente a **Etapa 04** da feature `EditorChecklist` seguindo `docs/Features/EditorChecklist/etapas/ETAPA_04_BACKEND_ENDPOINTS_USER_E_ADMIN.md` e `docs/PROJECT_GUIDELINES.md`. Crie os handlers CQRS (`ICommand<T>`/`IQuery<T>`), `ChecklistTemplatesController`, `AdminChecklistTemplatesController` (`AdminOnly`), `DatabaseChecklistCatalogProvider` (com `IServiceScopeFactory`), o suporte opcional a `TemplatePublicId` em `ChecklistsController`, registros no DI e testes em `API.Tests`. Valide com `dotnet build` e `dotnet test` em Release e atualize `EC-24` a `EC-30` em `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`.

@@ -8,9 +8,9 @@
 
 ## 1. Objetivo e Escopo
 
-Entregar a experiência completa do **Editor de Checklists** para **usuários logados** (e modo Admin quando acessado via `/manager`):
-- Hub `/checklist/editor` com **"Meus Checklists"** (indicador de cota `Free = 1` / `Paid = 3`), **"Biblioteca de Modelos"** (`BaseTemplate` e `PracticeTemplate` publicados, filtráveis por categoria) e criação **do zero** ou **a partir de modelo**.
-- Canvas do Editor (`/checklist/editor/new` e `/checklist/editor/:publicId`) limpo, moderno, com **Toolbox lateral (desktop) / Bottom Sheet (mobile)** usando `@angular/cdk/drag-drop` + cliques acessíveis, **customização de cores das escalas**, **geração automática de `legacyId` minificado** para novos itens, **validação de 100 caracteres via `environment.checklistEditor`**, integração com o preenchimento (`/checklist/fill`) e compatibilidade total com **Android, iPhone e modo PWA standalone**.
+Entregar a jornada completa do **Editor de Checklists** para **usuários logados** (e modo Admin quando acessado a partir de `/manager`):
+- Hub `/checklist/editor` com **"Meus Checklists"** (`UserCustom` + barra de cota `Free=1` / `Paid=3`), **"Modelos Disponíveis"** (`BaseTemplate` e `PracticeTemplate` publicados, filtráveis por categoria) e criação **do zero** ou **clonando modelo**.
+- Editor visual (`/checklist/editor/new` e `/checklist/editor/:publicId`) limpo, intuitivo, com **Toolbox lateral (`@angular/cdk/drag-drop` + clique)** no desktop e **Barra Fixa + Bottom Sheet** no mobile (Android/iPhone e modo PWA standalone), **personalização de cores das escalas**, **preservação de `legacyId` no clone + geração minificada para novos itens**, **validação de 100 caracteres via `CHECKLIST_EDITOR_VALIDATION_RULES` (`ui-validation-rules.json`)** e **limpeza LGPD em `DeleteAccountPanelComponent`**.
 
 ---
 
@@ -20,68 +20,173 @@ Em `frontend/src/app/features/checklist-editor/`:
 
 | Pasta / Arquivo | Papel |
 |---|---|
-| `checklist-editor.routes.ts` | Lazy routes protegidas por `authGuard` e `termsAcceptanceGuard` |
-| `services/checklist-template-api.service.ts` (+ `.spec.ts`) | API client para `/api/v1/checklist-templates` |
-| `services/checklist-editor-state.service.ts` (+ `.spec.ts`) | Signals do template em edição, clonagem mantendo `legacyId`, adição/remoção de grupos/perguntas/opções, troca de cor de escala, validação `100` chars |
-| `pages/checklist-editor-hub-page/` (4+1) | Hub: Meus Checklists + Barra de Cota (`1/1` Free, `X/3` Paid) + Modelos Disponíveis por categoria + CTA "Criar do zero" |
-| `pages/checklist-editor-page/` (4+1) | Tela principal do Editor: Header + Escalas + Canvas + Toolbox lateral (desktop) / Barra fixa inferior (mobile) |
-| `components/editor-toolbox/` (4+1) | Ferramentas de arrastar & soltar (`cdkDrag`) ou clicar para adicionar Grupo e os 4 `ChecklistQuestionType` + seletores de categoria |
-| `components/editor-mobile-toolbox-sheet/` (4+1) | Bottom sheet tátil para Android/iPhone adicionar grupo/pergunta confortavelmente |
-| `components/editor-scales-bar/` (4+1) | Exibe as 6 escalas herdadas com botão/ícone de paleta (`fa-palette`) para alterar cor + cálculo WCAG `contrastColor` + botão "Restaurar padrão" |
-| `components/editor-group-card/` (4+1) | Card de grupo com drag handle, botões `↑`/`↓`, título (`max 100`), `dualRole`/`rolePairId`, exclusão e lista conectada de perguntas |
-| `components/editor-question-card/` (4+1) | Card de pergunta com drag handle, `↑`/`↓`, título (`max 100` + contador `XX/100`), tipo (`0..3`), `participantRoles`, `allowOtherOption`, `profileEligible` e editor de opções (`max 100` cada) |
-| Alterar `features/checklist/` e `features/dashboard/` | Botão/atalho para `/checklist/editor` (visitantes veem CTA direcionando ao login `/signin`) e suporte a `?templatePublicId=` em `/checklist/fill` |
-| Alterar `features/profile/.../delete-account-panel/` | Limpar estado/rascunho local do editor ao confirmar exclusão definitiva da conta (`R-GOV-ACCOUNT-DELETION`) |
+| `checklist-editor.routes.ts` | Rotas lazy protegidas por `canActivate: [authGuard, termsAcceptanceGuard]` |
+| `services/checklist-template-api.service.ts` (+ `.spec.ts`) | Cliente HTTP para `/api/v1/checklist-templates` |
+| `services/checklist-editor-state.service.ts` (+ `.spec.ts`) | Signals do rascunho em edição, clone preservando `legacyId`, criação do zero, drag & drop, cores de escala |
+| `pages/checklist-editor-hub-page/` (4+1) | Hub: Meus Checklists + Barra de Cota (`Free=1`/`Paid=3`) + Biblioteca de Modelos + "Criar do zero" |
+| `pages/checklist-editor-page/` (4+1) | Tela principal do Editor (Desktop 2 colunas / Mobile canvas + barra inferior + bottom sheet) |
+| `components/editor-toolbox/` (4+1) | Sidebar com itens arrastáveis (`cdkDrag`) e clicáveis (Grupo e 4 tipos de `ChecklistQuestionType`) |
+| `components/editor-mobile-toolbox-sheet/` (4+1) | Bottom sheet para Android/iPhone adicionar grupo ou pergunta facilmente |
+| `components/editor-scales-bar/` (4+1) | 6 escalas herdadas + botão/ícone paleta (`fa-palette`) para trocar cor + cálculo WCAG + "Restaurar padrão" |
+| `components/editor-group-card/` (4+1) | Grupo reordenável (`cdkDragHandle` + `↑`/`↓`), título `<= 100`, `dualRole`/`rolePairId`, exclusão e `cdkDropList` de perguntas |
+| `components/editor-question-card/` (4+1) | Pergunta reordenável, título `<= 100` (`CHECKLIST_EDITOR_VALIDATION_RULES`), tipo (`0..3`), `participantRoles`, opções inline (`<= 100`), `allowOtherOption`, `profileEligible` |
+| Alterar `features/checklist/` e `features/dashboard/` | Atalho para `/checklist/editor` (visitantes veem CTA para `/signin`) + suporte a `templatePublicId` ao iniciar preenchimento |
+| Alterar `features/profile/.../delete-account-panel/` | Reset de `ChecklistEditorStateService` e limpeza de rascunho local ao excluir conta (`R-GOV-ACCOUNT-DELETION`) |
 
 ---
 
-## 3. Especificação Técnica e UX Detalhada
+## 3. Especificação e Exemplos de Código
 
-### 3.1 Preservação de `legacyId` no Clone vs. Criação Nova
-- **Clonando template (`BaseTemplate` ou `PracticeTemplate`):**
-  - Todos os grupos, perguntas e opções herdados mantêm exatamente os mesmos `groupUid`, `questionUid`, `optionUid` e `id` (`legacyId`) e `origin = Base (0)`.
-  - O usuário pode remover perguntas/grupos/opções que não deseja e adicionar novos.
-- **Adicionando item novo ou criando checklist do zero:**
-  - Gera novo UID via `createChecklistEntityUid(...)`.
-  - Gera `legacyId` minificado em tempo real / no commit do título via `generateMinifiedLegacyId(...)` (`grp_`, `item_`, `opt_`).
-  - Marca `origin = ChecklistItemOriginType.Custom` (ou `Base` quando o `Admin` estiver editando modelo oficial no modo `/manager`).
+### 3.1 `ChecklistEditorStateService.ts` (Clonagem, Adição, Drag & Drop e Cores)
 
-### 3.2 Cores das Escalas (`EditorScalesBarComponent`)
-- Inicializa sempre com as 6 cores oficiais do base/template.
-- Cada escala tem um chip visual mostrando ícone, nome traduzido e botão/ícone de cor (`fa-solid fa-palette`).
-- Ao escolher nova cor (`<input type="color">` + paletas rápidas):
-  - Atualiza `scale.color` e recalcula `scale.contrastColor` via `computeWcagContrastColor(color)`.
-- Botão **"Restaurar cores padrão"** restaura imediatamente as 6 cores originais do `checklist-v1.json`.
+```ts
+@Injectable({ providedIn: 'root' })
+export class ChecklistEditorStateService {
+  private readonly rules = inject(CHECKLIST_EDITOR_VALIDATION_RULES);
+  private readonly draftSignal = signal<EditableChecklistDraft | null>(null);
+  readonly draft = this.draftSignal.asReadonly();
 
-### 3.3 Limite de 100 Caracteres e Cota Free/Paid
-- `EditorGroupCardComponent` e `EditorQuestionCardComponent` aplicam `Validators.maxLength(environment.checklistEditor.maxQuestionTextLength)` (`100`) no título da pergunta e `environment.checklistEditor.maxOptionTextLength` (`100`) em cada opção de resposta, exibindo contador discreto (`95/100`) e mensagem clara de erro ao exceder.
-- No Hub, se `used >= max`:
-  - Desabilita/bloqueia criação de novo checklist com banner informativo explicando o teto do plano (`Free = 1`, `Paid = 3`) e permitindo editar ou excluir um existente (e futuramente fazer upgrade de plano).
+  readonly hasLengthViolations = computed(() => {
+    const current = this.draftSignal();
+    if (!current) return false;
+    if (current.title.trim().length > this.rules.maxTemplateTitleLength) return true;
 
-### 3.4 Compatibilidade Mobile (Android, iPhone e Modo PWA Standalone)
-1. **Sem conflito entre Drag & Scroll:**
-   - Usar `cdkDragHandle` em ícone dedicado (`fa-solid fa-grip-vertical` com alvo `44x44px`).
-   - Configurar `[cdkDragStartDelay]="{ touch: 150, mouse: 0 }"`.
-   - Sempre renderizar botões `↑` e `↓` para reordenação instantânea com um toque.
-2. **Barra de ações inferior fixa e Safe Areas:**
-   - Em `< 1024px`, toolbox vira barra inferior com `padding-bottom: calc(12px + env(safe-area-inset-bottom))` e abre `EditorMobileToolboxSheetComponent`.
-3. **Zero overflow horizontal:**
-   - Testar CSS com `min-width: 0`, `overflow-wrap: anywhere` e `box-sizing: border-box` para larguras `320px`, `360px`, `390px`, `430px`.
-4. **Teclado virtual (Android/iOS):**
-   - Inputs usam `font-size >= 16px` no mobile para evitar zoom automático no iOS Safari; focus scrolling suave para manter campo ativo visível acima da barra inferior.
+    return current.groups.some((group) => {
+      if (group.title.trim().length > this.rules.maxGroupTitleLength) return true;
+      return group.items.some((item) => {
+        if (item.label.trim().length > this.rules.maxQuestionTextLength) return true;
+        return item.options.some((opt) => opt.label.trim().length > this.rules.maxOptionTextLength);
+      });
+    });
+  });
+
+  addQuestion(groupUid: string, type: ChecklistQuestionType, isAdminOfficial: boolean): void {
+    const current = this.draftSignal();
+    if (!current) return;
+
+    const existingQuestionIds = new Set(
+      current.groups.flatMap((g) => g.items.map((i) => i.id)),
+    );
+    const questionUid = createChecklistEntityUid('question');
+    const legacyId = generateMinifiedLegacyId('item', '', existingQuestionIds, questionUid);
+    const origin = isAdminOfficial ? ChecklistItemOriginType.Base : ChecklistItemOriginType.Custom;
+
+    // Adiciona ao grupo alvo e recalcula `order` (1..N)
+    this.draftSignal.update((state) => {
+      if (!state) return state;
+      return {
+        ...state,
+        groups: state.groups.map((g) => {
+          if (g.groupUid !== groupUid) return g;
+          const nextItems = [
+            ...g.items,
+            {
+              questionUid,
+              groupUid,
+              id: legacyId,
+              languageStringKey: legacyId,
+              type,
+              order: g.items.length + 1,
+              origin,
+              profileEligible: false,
+              dualRole: g.defaultDualRole,
+              rolePairId: g.rolePairId,
+              participantRoles: [...ALL_PARTICIPANT_ROLES],
+              allowOtherOption: type === ChecklistQuestionType.SingleChoice || type === ChecklistQuestionType.MultipleChoice,
+              label: '',
+              tooltip: '',
+              options: [],
+            },
+          ];
+          return { ...g, items: nextItems };
+        }),
+      };
+    });
+  }
+
+  updateScaleColor(scaleId: ChecklistScaleLevelType, hexColor: string): void {
+    if (!isValidHexColor(hexColor)) return;
+    const contrastColor = computeWcagContrastColor(hexColor);
+    this.draftSignal.update((state) => {
+      if (!state) return state;
+      return {
+        ...state,
+        scales: state.scales.map((s) => (s.id === scaleId ? { ...s, color: hexColor, contrastColor } : s)),
+      };
+    });
+  }
+}
+```
+
+> **Regra do `legacyId` ao editar o título de uma pergunta nova:** enquanto `item.origin === ChecklistItemOriginType.Custom` e ainda não foi salvo/publicado com respostas associadas, o `id` (e `languageStringKey`) pode ser atualizado via `generateMinifiedLegacyId('item', newTitle, existingIds, item.questionUid)`. Para itens herdados (`origin === Base (0)`), o `id` e o `questionUid` **nunca são alterados** (`EC-D09`).
+
+### 3.2 `EditorScalesBarComponent` (Cores das Escalas + Botão/Ícone Paleta)
+
+```html
+<!-- editor-scales-bar.component.html -->
+<section class="scales-bar" [attr.aria-label]="'checklistEditor.scales.sectionTitle' | translate">
+  <div class="scales-bar__header">
+    <h3>{{ 'checklistEditor.scales.sectionTitle' | translate }}</h3>
+    <button
+      type="button"
+      class="scales-bar__reset-btn"
+      (click)="resetColors.emit()"
+      [attr.title]="'checklistEditor.scales.resetDefault' | translate"
+      [attr.aria-label]="'checklistEditor.scales.resetDefault' | translate"
+    >
+      <app-icon name="fa-solid fa-rotate-left" />
+      <span>{{ 'checklistEditor.scales.resetDefault' | translate }}</span>
+    </button>
+  </div>
+
+  <div class="scales-bar__list">
+    @for (scale of scales(); track scale.id) {
+      <div
+        class="scale-chip"
+        [style.background-color]="scale.color"
+        [style.color]="scale.contrastColor"
+      >
+        <app-icon [name]="scale.icon" />
+        <span>{{ ('scales.' + scale.id + '.label') | translate }}</span>
+
+        <label
+          class="scale-chip__color-btn"
+          [attr.title]="'checklistEditor.scales.pickColor' | translate"
+          [attr.aria-label]="'checklistEditor.scales.pickColor' | translate"
+        >
+          <app-icon name="fa-solid fa-palette" />
+          <input
+            type="color"
+            class="sr-only"
+            [value]="scale.color"
+            (input)="colorChanged.emit({ scaleId: scale.id, color: $any($event.target).value })"
+          />
+        </label>
+      </div>
+    }
+  </div>
+</section>
+```
+
+### 3.3 Compatibilidade Mobile (Android, iPhone e Modo PWA Standalone)
+- **Viewport `< 1024px`:**
+  - Sidebar desktop oculta; barra inferior fixa (`position: fixed; bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom))`) com botão **"+ Adicionar"** abrindo `EditorMobileToolboxSheetComponent`.
+  - Todos os botões de reordenação (`↑`/`↓`), drag handle (`cdkDragHandle`) e exclusão têm `min-width: 44px; min-height: 44px`.
+  - `[cdkDragStartDelay]="{ touch: 150, mouse: 0 }"` evita arrastar acidentalmente ao rolar a página no celular.
+  - `font-size: 1rem` (16px) em `<input>` e `<select>` evita auto-zoom indesejado no iOS Safari.
+  - `overflow-x: hidden` / `minmax(0, 1fr)` garante zero barra de rolagem horizontal em `320px`, `360px`, `390px` e `430px`.
 
 ---
 
 ## 4. Critérios de Aceite e Validação
 
-- [ ] Visitante não autenticado não acessa `/checklist/editor`; é redirecionado para `/signin`.
-- [ ] Usuário `Free` visualiza cota `X / 1` e é impedido de criar o 2º; `Paid` visualiza `X / 3`.
-- [ ] Drag & drop funciona no desktop e no touch; botões `↑`/`↓` funcionam em todos os dispositivos.
-- [ ] Ao clonar template, perguntas mantêm `legacyId` original; perguntas adicionadas geram `legacyId` minificado e `origin = 1`.
-- [ ] Limite de `100` caracteres respeitado usando `environment.checklistEditor`.
-- [ ] Cores das escalas alteram com contraste WCAG automático e podem ser restauradas.
-- [ ] `DeleteAccountPanelComponent` limpa estado/rascunho do editor ao excluir conta (`R-GOV-ACCOUNT-DELETION`).
-- **Comandos de validação (em `frontend/`):**
+- [ ] Visitante não acessa `/checklist/editor` (redirecionado para `/signin`).
+- [ ] Hub exibe cota (`X/1` Free, `X/3` Paid), modelos disponíveis por categoria e opção "Criar do zero".
+- [ ] Clone mantém `legacyId` dos itens herdados; adição cria UID v4 + `legacyId` minificado e `origin = 1`.
+- [ ] Perguntas e opções limitadas a `100` chars usando `CHECKLIST_EDITOR_VALIDATION_RULES` (`ui-validation-rules.json`).
+- [ ] Cores das escalas editáveis via ícone `fa-palette` com contraste WCAG automático e botão "Restaurar padrão".
+- [ ] `DeleteAccountPanelComponent` limpa rascunhos locais e estado do editor (`R-GOV-ACCOUNT-DELETION`).
+- **Comandos (em `frontend/`):**
   - `npx.cmd tsc -p tsconfig.app.json --noEmit`
   - `npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"`
   - `npm.cmd run check:i18n`
@@ -91,4 +196,4 @@ Em `frontend/src/app/features/checklist-editor/`:
 
 ## 5. Prompt Pronto para Delegação
 
-> Implemente a **Etapa 07** da feature `EditorChecklist` seguindo `docs/Features/EditorChecklist/etapas/ETAPA_07_FRONTEND_EDITOR_CHECKLIST_E_MOBILE.md` e `docs/PROJECT_GUIDELINES.md`. Crie a feature lazy `features/checklist-editor/` completa no padrão 4+1 + `OnPush` (`ChecklistEditorHubPageComponent`, `ChecklistEditorPageComponent`, `EditorToolboxComponent`, `EditorMobileToolboxSheetComponent`, `EditorScalesBarComponent`, `EditorGroupCardComponent`, `EditorQuestionCardComponent`, `ChecklistTemplateApiService`, `ChecklistEditorStateService`), integre o uso de templates customizados no fluxo `/checklist/fill`, adicione limpeza LGPD em `DeleteAccountPanelComponent`, garanta responsividade Android/iPhone/PWA e escreva testes Jest completos. Atualize `EC-45` a `EC-52` em `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`.
+> Implemente a **Etapa 07** da feature `EditorChecklist` seguindo `docs/Features/EditorChecklist/etapas/ETAPA_07_FRONTEND_EDITOR_CHECKLIST_E_MOBILE.md` e `docs/PROJECT_GUIDELINES.md`. Crie `features/checklist-editor/` no padrão 4+1 + `OnPush` com Hub (`Free=1`/`Paid=3` + biblioteca de modelos), Editor drag-and-drop (`@angular/cdk/drag-drop` + clique + `↑`/`↓`), `EditorScalesBarComponent` (cores + WCAG + reset), `EditorGroupCardComponent` e `EditorQuestionCardComponent` (`100` chars via `CHECKLIST_EDITOR_VALIDATION_RULES` / `ui-validation-rules.json`), bottom sheet mobile compatível com Android/iPhone/PWA, integração em `/checklist/fill` e limpeza LGPD em `DeleteAccountPanelComponent`. Escreva testes Jest e atualize `EC-45` a `EC-52` em `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`.

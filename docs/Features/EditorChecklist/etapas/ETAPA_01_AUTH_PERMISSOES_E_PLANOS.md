@@ -2,79 +2,140 @@
 
 **Onda:** `EC-W1` · **Itens:** `EC-05` a `EC-09`  
 **Dependências:** Nenhuma (etapa inicial)  
-**Paralelizável com:** Etapa 02 (desde que respeite os mesmos enums `AccountKind` e `PlanTier` já existentes)
+**Paralelizável com:** Etapa 02
 
 ---
 
 ## 1. Objetivo e Escopo
 
-Habilitar a identificação de perfil administrativo (`AccountKind.Admin`) e plano comercial (`PlanTier.Free` / `PlanTier.Paid`) tanto no token JWT e respostas de autenticação da API quanto no estado reativo do frontend (`AuthService`), criando a política `AdminOnly` no backend para proteger `/manager`.
+Habilitar a identificação de perfil administrativo (`AccountKind.Admin`) e plano comercial (`PlanTier.Free` / `PlanTier.Paid`) no JWT, no `UserKinkDto`, na política de autorização `AdminOnly` do backend e nos signals reativos do `AuthService` (`isAdmin`, `planTier`) no frontend.
 
 ---
 
-## 2. Arquivos a Alterar
+## 2. Arquivos a Criar / Alterar
 
 | Camada | Arquivo | Alteração |
 |---|---|---|
-| Backend Security | `backend/Core/KinkConsentManager.Core/Service/Security/JwtTokenService.cs` | Emitir claims `account_kind` e `plan_tier` (+ `ClaimTypes.Role` = `Admin` quando `AccountKind.Admin`) |
+| Backend Security | `backend/Core/KinkConsentManager.Core/Service/Security/JwtTokenService.cs` | Emitir claims `account_kind`, `plan_tier` e `ClaimTypes.Role = "Admin"` quando Admin |
 | Backend DTO | `backend/Core/KinkConsentManager.Core/Domain/DTOs/Authentication/UserKinkDto.cs` | Adicionar `AccountKind` e `PlanTier` |
-| Backend Mapper | `backend/Core/KinkConsentManager.Core/Service/Mappings/KinkConsentManagerMapperlyMapper.cs` | Garantir mapeamento explícito/automático de `AccountKind` e `PlanTier` |
-| Backend DI | `backend/Core/KinkConsentManager.Core/Service/API/DI/AuthenticationExtensions.cs` | Registrar política `AdminOnly` (`AdminOnlyPolicyName = "AdminOnly"`) |
-| Frontend Enums | `frontend/src/app/core/models/enums/account-kind.ts`, `plan-tier.ts`, `index.ts` | Criar enums TypeScript congelados equivalentes aos do C# |
+| Backend Mapper | `backend/Core/KinkConsentManager.Core/Service/Mappings/KinkConsentManagerMapperlyMapper.cs` | Validar mapeamento automático no `MapToUserKinkDto` |
+| Backend DI | `backend/Core/KinkConsentManager.Core/Service/API/DI/AuthenticationExtensions.cs` | Registrar política `AdminOnlyPolicyName = "AdminOnly"` |
+| Frontend Enums | `frontend/src/app/core/models/enums/account-kind.ts`, `plan-tier.ts`, `index.ts` | Criar enums congelados base 0 com parsers |
 | Frontend Model | `frontend/src/app/core/models/auth.model.ts` | Estender `AuthUser` com `accountKind?: AccountKind` e `planTier?: PlanTier` |
-| Frontend Service | `frontend/src/app/core/services/auth.service.ts` | Expor signals computados `isAdmin` e `planTier` (com fallback seguro) |
-| Testes BE | `backend/Core/KinkConsentManager.Core.Tests/Service/Security/JwtTokenServiceTests.cs` (e testes de Mapper/DI) | Validar emissão das claims e ausência de PII |
-| Testes FE | `frontend/src/app/core/services/auth.service.spec.ts` | Validar `isAdmin()` e `planTier()` para `General`/`Admin` e `Free`/`Paid` |
+| Frontend Service | `frontend/src/app/core/services/auth.service.ts` | Expor `isAdmin` e `planTier` baseados em `this.user()` |
+| Testes BE | `backend/Core/KinkConsentManager.Core.Tests/Service/Security/JwtTokenServiceTests.cs` | Testar claims para `General/Admin` e `Free/Paid` |
+| Testes FE | `frontend/src/app/core/services/auth.service.spec.ts` | Testar `isAdmin()` e `planTier()` |
 
 ---
 
-## 3. Especificação Técnica Detalhada
+## 3. Especificação e Exemplos de Código
 
-### 3.1 `JwtTokenService`
-Em `GenerateAccessToken(UserKink user)`:
-- Manter remoção estrita de e-mail (`LGPD`).
-- Adicionar:
-  - `new Claim("account_kind", ((short)user.AccountKind).ToString(CultureInfo.InvariantCulture))`
-  - `new Claim("plan_tier", ((short)user.PlanTier).ToString(CultureInfo.InvariantCulture))`
-  - Quando `user.AccountKind == AccountKind.Admin`, adicionar `new Claim(ClaimTypes.Role, nameof(AccountKind.Admin))`.
-
-### 3.2 `UserKinkDto` e Mapperly
-Em `UserKinkDto`:
+### 3.1 `JwtTokenService.cs`
 ```csharp
-public AccountKind AccountKind { get; init; } = AccountKind.General;
-public PlanTier PlanTier { get; init; } = PlanTier.Free;
+public string GenerateAccessToken(UserKink user)
+{
+    ArgumentNullException.ThrowIfNull(user);
+
+    var claims = JwtAccessTokenService
+        .BuildStandardAccessClaims(user.Id, user.Login, string.Empty)
+        .Where(c =>
+            !string.Equals(c.Type, JwtRegisteredClaimNames.Email, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(c.Type, ClaimTypes.Email, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    claims.Add(new Claim("login", user.Login));
+    claims.Add(new Claim("account_kind", ((short)user.AccountKind).ToString(CultureInfo.InvariantCulture)));
+    claims.Add(new Claim("plan_tier", ((short)user.PlanTier).ToString(CultureInfo.InvariantCulture)));
+
+    if (user.AccountKind == AccountKind.Admin)
+    {
+        claims.Add(new Claim(ClaimTypes.Role, nameof(AccountKind.Admin)));
+    }
+
+    return _accessTokens.GenerateAccessToken(claims);
+}
 ```
-No `KinkConsentManagerMapperlyMapper`: como `UserKink` possui `AccountKind` e `PlanTier`, o Mapperly mapeia automaticamente no `MapToUserKinkDto(UserKink source)`. Caso algum teste de resposta de login/sessão faça construção manual de `UserKinkDto`, garantir preenchimento consistente.
 
-### 3.3 Política `AdminOnly`
-Em `AuthenticationExtensions.cs`:
-- Declarar `public const string AdminOnlyPolicyName = "AdminOnly";`.
-- Configurar no pipeline de autorização:
-  - Exigir usuário autenticado (`RequireAuthenticatedUser()`).
-  - Exigir claim `"account_kind"` com valor `"1"` (`((short)AccountKind.Admin).ToString(CultureInfo.InvariantCulture)`).
-- Nota de segurança: `AccountKind` não é PII; nos controllers administrativos, opcionalmente revalidar `user.AccountKind == AccountKind.Admin` contra o repositório em operações sensíveis.
+### 3.2 `UserKinkDto.cs`
+```csharp
+public sealed record UserKinkDto(
+    long Id,
+    string Login,
+    bool IsActive,
+    DateTime CreatedAt,
+    DateTime? LastLoginAt)
+{
+    // ...propriedades existentes
+    public AccountKind AccountKind { get; init; } = AccountKind.General;
+    public PlanTier PlanTier { get; init; } = PlanTier.Free;
+}
+```
+> **Atenção:** `KinkConsentManagerMapperlyMapper` usa `[Mapper(RequiredMappingStrategy = RequiredMappingStrategy.Target)]`. Verificar no build que todas as propriedades de destino de `UserKinkDto` compilam sem warnings `RMG`.
 
-### 3.4 Frontend (`AuthUser`, Enums e `AuthService`)
-- `AccountKind`: `General = 0`, `Admin = 1` (Regra do `0`: usar comparação explícita `=== AccountKind.Admin`).
-- `PlanTier`: `Free = 0`, `Paid = 1` (Regra do `0`: `this.currentUser()?.planTier ?? PlanTier.Free`).
-- `AuthService`:
-  - `readonly isAdmin = computed(() => this.currentUser()?.accountKind === AccountKind.Admin);`
-  - `readonly planTier = computed(() => this.currentUser()?.planTier ?? PlanTier.Free);`
+### 3.3 `AuthenticationExtensions.cs`
+```csharp
+public static class AuthenticationExtensions
+{
+    private const string BearerPolicyName = "Bearer";
+    public const string AdminOnlyPolicyName = "AdminOnly";
+
+    public static IServiceCollection AddJwtAuthentication(
+        this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        services.AddAuthorizationBuilder()
+            .AddPolicy(AdminOnlyPolicyName, policy =>
+                policy.RequireAuthenticatedUser()
+                      .RequireClaim("account_kind", ((short)AccountKind.Admin).ToString(CultureInfo.InvariantCulture)));
+
+        return services.AddSmartCoreHubJwtAuthentication(/* parâmetros existentes */);
+    }
+}
+```
+
+### 3.4 Frontend (`account-kind.ts`, `plan-tier.ts`, `auth.model.ts`, `auth.service.ts`)
+
+```ts
+// frontend/src/app/core/models/enums/account-kind.ts
+export enum AccountKind {
+  General = 0,
+  Admin = 1,
+}
+
+// frontend/src/app/core/models/enums/plan-tier.ts
+export enum PlanTier {
+  Free = 0,
+  Paid = 1,
+}
+```
+
+```ts
+// Em frontend/src/app/core/models/auth.model.ts (interface AuthUser):
+readonly accountKind?: AccountKind;
+readonly planTier?: PlanTier;
+
+// Em frontend/src/app/core/services/auth.service.ts (usando this.user = this.select('user')):
+readonly isAdmin = computed(() => this.user()?.accountKind === AccountKind.Admin);
+readonly planTier = computed(() => this.user()?.planTier ?? PlanTier.Free);
+```
 
 ---
 
 ## 4. Critérios de Aceite e Validação
 
-- [ ] Token JWT de usuário `General` contém `account_kind = "0"` e `plan_tier = "0"` (ou `"1"`), sem claim `Role=Admin`.
-- [ ] Token JWT de usuário `Admin` contém `account_kind = "1"` e `Role = "Admin"`.
-- [ ] `GET /api/v1/auth/me` (ou login/refresh) retorna `accountKind` e `planTier` no JSON.
-- [ ] `AuthService.isAdmin()` e `AuthService.planTier()` respondem reativamente via `computed`.
-- **Comandos de validação:**
-  - Backend: `dotnet build KinkConsentManager.sln -c Release` e `dotnet test KinkConsentManager.sln -c Release` (em `backend/`).
-  - Frontend: `npx.cmd tsc -p tsconfig.app.json --noEmit` e `npm.cmd run test:ci -- auth.service.spec.ts` (em `frontend/`).
+- [ ] Token JWT para `AccountKind.General` contém `account_kind = "0"` e `plan_tier = "0"` (ou `"1"`), sem claim `Role = Admin`.
+- [ ] Token JWT para `AccountKind.Admin` contém `account_kind = "1"` e `Role = "Admin"`.
+- [ ] `AuthService.isAdmin()` retorna `true` apenas quando `this.user()?.accountKind === AccountKind.Admin`.
+- [ ] Regra do `0`: `this.user()?.planTier ?? PlanTier.Free` nunca usa falsy check (`if (planTier)`).
+- **Comandos:**
+  - `backend/`: `dotnet build KinkConsentManager.sln -c Release` e `dotnet test KinkConsentManager.sln -c Release`
+  - `frontend/`: `npx.cmd tsc -p tsconfig.app.json --noEmit` e `npm.cmd run test:ci -- auth.service.spec.ts`
 
 ---
 
 ## 5. Prompt Pronto para Delegação
 
-> Implemente a **Etapa 01** da feature `EditorChecklist` seguindo `docs/Features/EditorChecklist/etapas/ETAPA_01_AUTH_PERMISSOES_E_PLANOS.md`, `CLAUDE.md` e `docs/PROJECT_GUIDELINES.md`. Adicione as claims `account_kind` e `plan_tier` no `JwtTokenService`, exponha `AccountKind` e `PlanTier` em `UserKinkDto`, configure a política `AdminOnly` em `AuthenticationExtensions`, e crie os enums/signals equivalentes em `frontend/src/app/core/`. Ao concluir, execute os builds e testes unitários de escopo no backend e frontend e atualize os itens `EC-05` a `EC-09` em `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`.
+> Implemente a **Etapa 01** da feature `EditorChecklist` conforme `docs/Features/EditorChecklist/etapas/ETAPA_01_AUTH_PERMISSOES_E_PLANOS.md` e `docs/PROJECT_GUIDELINES.md`. Em `backend/`, emita `account_kind` e `plan_tier` em `JwtTokenService`, adicione `AccountKind` e `PlanTier` em `UserKinkDto`, e registre a política `AdminOnly` em `AuthenticationExtensions`. Em `frontend/`, crie `AccountKind` e `PlanTier`, estenda `AuthUser` e adicione `isAdmin` e `planTier` em `AuthService` usando `this.user()`. Escreva testes NUnit e Jest, valide os builds/testes e marque `EC-05` a `EC-09` em `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`.

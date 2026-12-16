@@ -1,176 +1,271 @@
-# Plano de Implementação — Backend (.NET 10 + EF Core 9 + FluentValidation)
+# Plano de Implementação — Backend (.NET 10 + EF Core 9 + FluentValidation + SmartCoreHub.Core.SDK)
 
 **Projeto:** KinkConsentManager · **Feature:** `EditorChecklist`  
-**Data:** 16/12/2026 · **Base:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md` (`EC-D01` a `EC-D20`)  
+**Data:** 16/12/2026 · **Versão:** 2.0 (alinhado 1:1 com `SmartCoreHub.Core.SDK` e contratos ativos)  
 **Caminhos relativos a:** `backend/Core/KinkConsentManager.Core/` (salvo quando indicado `backend/APIs/KinkConsentManager.API/` ou `*.Tests/`).
 
 ---
 
 ## 1. Princípios Técnicos do Backend
 
-1. **Conformidade integral com `SmartCoreHub.Core.SDK`:** reutilizar `LongEntityBase`, `IApplicationDispatcher` (CQRS MediatR), `ServiceResponse<T>`, `KinkConsentManagerGenericRepository` e `ValidationMessageService`.
-2. **Enums numéricos congelados (base 0):** todos os enums usam `short` ou `int` começando em `0`, sem nunca reutilizar valores. Comparações em C# sempre explícitas (Regra do `0`).
-3. **FluentValidation como barreira soberana:**
-   - Tamanho máximo de pergunta (`100`) e opção (`100`) validado via `ChecklistTemplatePayloadValidator`.
-   - Limite de checklists `UserCustom` por plano (`Free = 1`, `Paid = 3`) validado via `ChecklistTemplatePlanLimitValidator`, espelhando o padrão já existente em `ChecklistPlanLimitValidator`.
-   - Mensagens localizadas via `IValidationMessageService` com arquivos `.resx` em `en-US` (invariante), `pt-BR` e `es-ES`.
-4. **Segurança e Privacidade:**
-   - Endpoints do editor exigem `[Authorize]` (`Bearer`); endpoints do `/manager` exigem `[Authorize(Policy = "AdminOnly")]`.
-   - `AccountKind` e `PlanTier` vêm da entidade `UserKink` no banco para decisões críticas de cota/autorização e são emitidos como claims não-PII (`account_kind`, `plan_tier`) no JWT.
-   - Zero logging de payloads de usuários em `SensitiveDataRedactionEnricher` / `EnableSensitiveDataLogging(false)`.
-5. **Governança LGPD (`R-GOV-ACCOUNT-DELETION`):** exclusão definitiva da conta limpa `ChecklistTemplates` do usuário de forma segura.
+1. **Contratos reais do SDK:**
+   - Commands implementam `ICommand<TResponseDto>` e `ICommandHandler<TCommand, TResponseDto>` (`HandleAsync`).
+   - Queries implementam `IQuery<TResponseDto>` e `IQueryHandler<TQuery, TResponseDto>` (`HandleAsync`).
+   - Controllers herdam `BaseApiController`, injetam `IApplicationDispatcher` (`SendAsync` / `QueryAsync`) e extraem o usuário com `UserClaimsHelper.TryGetUserId(User).GetValueOrDefault()`.
+2. **Enums numéricos congelados (base 0):** todos os enums herdam `: short`, iniciam em `0` e nunca reordenam valores.
+3. **FluentValidation soberano:**
+   - Limite de `100` caracteres em pergunta e opção (`ChecklistEditorOptions` + `UpsertChecklistTemplateRequestValidator`).
+   - Cotas por plano (`Free = 1`, `Paid = 3`) via `ChecklistTemplatePlanLimitValidator`, seguindo exatamente `ChecklistPlanLimitValidator`.
+   - Mensagens via `IValidationMessageService` com `.WithErrorCode(...)` e `.WithMessageKey(...)` e `.resx` em `en-US`, `pt-BR`, `es-ES`.
+4. **Compatibilidade PostgreSQL + EF InMemory:** colunas `jsonb` funcionam em PostgreSQL; nas configurações e testes InMemory usar o mesmo padrão já adotado em `UserKinkProfileConfiguration` / `UserKinkCheclistConfiguration`.
+5. **Governança LGPD (`R-GOV-ACCOUNT-DELETION`):** `UserKinkRepository.HardDeleteWithCascadeAsync` limpa `ChecklistTemplates` do usuário excluído sem perder modelos públicos aprovados.
 
 ---
 
-## 2. Alterações de Autenticação, Claims e Permissões (Etapa 01)
+## 2. Etapa 01 — Autenticação, Claims e Política `AdminOnly`
 
-### 2.1 Claims no JWT e DTO do Usuário
+### 2.1 `Service/Security/JwtTokenService.cs`
+Adicionar claims não-PII em `GenerateAccessToken(UserKink user)`:
 
-- **`Service/Security/JwtTokenService.cs`:**
-  - Em `GenerateAccessToken(UserKink user)`, adicionar:
-    - `new Claim("account_kind", ((short)user.AccountKind).ToString(CultureInfo.InvariantCulture))`
-    - `new Claim("plan_tier", ((short)user.PlanTier).ToString(CultureInfo.InvariantCulture))`
-    - Se `user.AccountKind == AccountKind.Admin`, opcionalmente adicionar também `new Claim(ClaimTypes.Role, nameof(AccountKind.Admin))` para compatibilidade com infraestrutura ASP.NET Core.
-- **`Domain/DTOs/Authentication/UserKinkDto.cs`:**
-  - Adicionar propriedades `init`:
-    ```csharp
-    public AccountKind AccountKind { get; init; } = AccountKind.General;
-    public PlanTier PlanTier { get; init; } = PlanTier.Free;
-    ```
-- **`Service/Mappings/KinkConsentManagerMapperlyMapper.cs`:**
-  - Garantir que `MapToUserKinkDto(UserKink source)` mapeie `AccountKind` e `PlanTier` (Mapperly fará o mapeamento automático por nome igual — validar nos testes unitários).
+```csharp
+var claims = JwtAccessTokenService
+    .BuildStandardAccessClaims(user.Id, user.Login, string.Empty)
+    .Where(c =>
+        !string.Equals(c.Type, JwtRegisteredClaimNames.Email, StringComparison.OrdinalIgnoreCase) &&
+        !string.Equals(c.Type, ClaimTypes.Email, StringComparison.OrdinalIgnoreCase))
+    .ToList();
 
-### 2.2 Política `AdminOnly`
+claims.Add(new Claim("login", user.Login));
+claims.Add(new Claim("account_kind", ((short)user.AccountKind).ToString(CultureInfo.InvariantCulture)));
+claims.Add(new Claim("plan_tier", ((short)user.PlanTier).ToString(CultureInfo.InvariantCulture)));
 
-- **`Service/API/DI/AuthenticationExtensions.cs`:**
-  - Criar constante pública `public const string AdminOnlyPolicyName = "AdminOnly";`.
-  - Registrar política de autorização:
-    ```csharp
-    services.AddAuthorizationBuilder()
-        .AddPolicy(AdminOnlyPolicyName, policy =>
-            policy.RequireAuthenticatedUser()
-                  .RequireClaim("account_kind", ((short)AccountKind.Admin).ToString(CultureInfo.InvariantCulture)));
-    ```
-  - Além da claim no JWT, o handler administrativo pode validar no banco (`user.AccountKind == AccountKind.Admin`) para proteção contra revogação de privilégio antes da expiração do JWT.
+if (user.AccountKind == AccountKind.Admin)
+{
+    claims.Add(new Claim(ClaimTypes.Role, nameof(AccountKind.Admin)));
+}
+
+return _accessTokens.GenerateAccessToken(claims);
+```
+
+### 2.2 `Domain/DTOs/Authentication/UserKinkDto.cs` & `KinkConsentManagerMapperlyMapper.cs`
+
+```csharp
+// Em UserKinkDto:
+public AccountKind AccountKind { get; init; } = AccountKind.General;
+public PlanTier PlanTier { get; init; } = PlanTier.Free;
+```
+Como `UserKink` já possui `AccountKind` e `PlanTier`, `KinkConsentManagerMapperlyMapper.MapToUserKinkDto(UserKink source)` mapeia automaticamente ambos os campos em tempo de compilação.
+
+### 2.3 `Service/API/DI/AuthenticationExtensions.cs`
+
+```csharp
+public const string AdminOnlyPolicyName = "AdminOnly";
+
+// Dentro de AddJwtAuthentication:
+services.AddAuthorizationBuilder()
+    .AddPolicy(AdminOnlyPolicyName, policy =>
+        policy.RequireAuthenticatedUser()
+              .RequireClaim("account_kind", ((short)AccountKind.Admin).ToString(CultureInfo.InvariantCulture)));
+```
 
 ---
 
-## 3. Modelo de Dados, Enums, Entidades e Migration (Etapa 02)
+## 3. Etapa 02 — Enums, Entidade `ChecklistTemplate`, Migration, Seed e LGPD
 
 ### 3.1 Novos Enumeradores (`Domain/Enums/`)
 
-- **`ChecklistTemplateType.cs`:**
-  ```csharp
-  public enum ChecklistTemplateType : short
-  {
-      BaseTemplate = 0,
-      UserCustom = 1,
-      PracticeTemplate = 2,
-      UserSuggested = 3
-  }
-  ```
-- **`ChecklistTemplateStatus.cs`:**
-  ```csharp
-  public enum ChecklistTemplateStatus : short
-  {
-      Draft = 0,
-      Published = 1,
-      PendingApproval = 2,
-      Approved = 3,
-      Rejected = 4,
-      Archived = 5
-  }
-  ```
-- **`ChecklistCategoryType.cs`:**
-  ```csharp
-  public enum ChecklistCategoryType : short
-  {
-      General = 0,
-      ShibariRopePlay = 1,
-      ImpactPlay = 2,
-      DominanceSubmission = 3,
-      SensoryPlay = 4,
-      RoleplayPetPlay = 5,
-      Fetish = 6,
-      AftercareSafety = 7,
-      Other = 8
-  }
-  ```
+```csharp
+namespace KinkConsentManager.Core.Domain.Enums;
+
+/// <summary>Classificação de origem/visibilidade do modelo de checklist.</summary>
+public enum ChecklistTemplateType : short
+{
+    BaseTemplate = 0,
+    UserCustom = 1,
+    PracticeTemplate = 2,
+    UserSuggested = 3
+}
+
+/// <summary>Ciclo de vida e publicação do modelo de checklist.</summary>
+public enum ChecklistTemplateStatus : short
+{
+    Draft = 0,
+    Published = 1,
+    PendingApproval = 2,
+    Approved = 3,
+    Rejected = 4,
+    Archived = 5
+}
+
+/// <summary>Categoria temática de práticas do checklist.</summary>
+public enum ChecklistCategoryType : short
+{
+    General = 0,
+    ShibariRopePlay = 1,
+    ImpactPlay = 2,
+    DominanceSubmission = 3,
+    SensoryPlay = 4,
+    RoleplayPetPlay = 5,
+    Fetish = 6,
+    AftercareSafety = 7,
+    Other = 8
+}
+```
 
 ### 3.2 Entidade `ChecklistTemplate` (`Domain/Entities/ChecklistTemplate.cs`)
 
-Herda `LongEntityBase` (fornece `Id`, `CreatedAt`, `UpdatedAt`, `IsActive`, etc.):
+```csharp
+using KinkConsentManager.Core.Domain.Enums;
+using SmartCoreHub.Core.SDK.Domain.Entities.Common;
 
-| Propriedade | Tipo C# | Coluna PostgreSQL (`kink_consent`) | Descrição |
-|---|---|---|---|
-| `PublicId` | `Guid` | `uuid`, único | Identificador público estável para URLs/APIs e referências |
-| `Code` | `string` | `varchar(80)`, único opcional | Código amigável (ex.: `"base-general-v3"`, `"practice-shibari-v1"`) |
-| `Type` | `ChecklistTemplateType` | `smallint` | `BaseTemplate`, `UserCustom`, `PracticeTemplate`, `UserSuggested` |
-| `Status` | `ChecklistTemplateStatus` | `smallint` | `Draft`, `Published`, `PendingApproval`, `Approved`, `Rejected`, `Archived` |
-| `Category` | `ChecklistCategoryType` | `smallint` | Categoria da prática (`General = 0`, `ShibariRopePlay = 1`, etc.) |
-| `SchemaVersion` | `string` | `varchar(20)` | `"3.0"` |
-| `DefaultLanguage` | `string` | `varchar(10)` | Ex.: `"pt-BR"`, `"en-US"`, `"es-ES"` |
-| `SupportedLanguagesJson` | `string` | `jsonb` | Array JSON `["pt-BR","en-US","es-ES"]` |
-| `Title` | `string` | `varchar(100)` | Título resumido para listagens/busca |
-| `Description` | `string?` | `varchar(500)` | Descrição do modelo |
-| `SchemaJson` | `string` | `jsonb` | Estrutura completa do checklist no formato exato de `checklist-v1.json` 3.0 |
-| `TranslationsJson` | `string` | `jsonb` | Pacote de traduções `{ defaultLanguage, supportedLanguages, translations: { ... } }` |
-| `OwnerUserKinkId` | `long?` | `bigint` (FK `UserKink.Id`) | `null` para modelos oficiais seedados/admin; preenchido para `UserCustom` e `UserSuggested` |
-| `SourceTemplateId` | `long?` | `bigint` (self-FK opcional) | Template de origem quando clonado ou promovido |
-| `ReviewedByUserKinkId` | `long?` | `bigint` (FK `UserKink.Id`) | Admin que aprovou/rejeitou sugestão |
-| `ReviewedAtUtc` | `DateTime?` | `timestamptz` | Data/hora da moderação |
-| `ReviewNotes` | `string?` | `varchar(500)` | Justificativa/feedback em aprovações ou rejeições |
-| `QuestionCount` | `int` | `integer` | Contagem materializada de perguntas para listagem rápida sem desserializar `SchemaJson` |
-| `GroupCount` | `int` | `integer` | Contagem materializada de grupos |
-| `Version` | `int` | `integer` (`IsConcurrencyToken()`) | Controle de concorrência otimista |
+namespace KinkConsentManager.Core.Domain.Entities;
 
-### 3.3 Atualização em `UserKinkCheclist` e `UserKink`
+public class ChecklistTemplate : LongEntityBase
+{
+    public Guid PublicId { get; set; } = Guid.NewGuid();
+    public string? Code { get; set; }
+    public ChecklistTemplateType Type { get; set; } = ChecklistTemplateType.UserCustom;
+    public ChecklistTemplateStatus Status { get; set; } = ChecklistTemplateStatus.Draft;
+    public ChecklistCategoryType Category { get; set; } = ChecklistCategoryType.General;
+    public string SchemaVersion { get; set; } = "3.0";
+    public string DefaultLanguage { get; set; } = "pt-BR";
+    public string SupportedLanguagesJson { get; set; } = "[\"pt-BR\"]";
+    public string Title { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string SchemaJson { get; set; } = string.Empty;
+    public string TranslationsJson { get; set; } = "{}";
+    public long? OwnerUserKinkId { get; set; }
+    public long? SourceTemplateId { get; set; }
+    public long? ReviewedByUserKinkId { get; set; }
+    public DateTime? ReviewedAtUtc { get; set; }
+    public string? ReviewNotes { get; set; }
+    public int GroupCount { get; set; }
+    public int QuestionCount { get; set; }
+    public int Version { get; set; } = 1;
 
-- Em `Domain/Entities/UserKinkCheclist.cs`:
-  - Adicionar `public long? ChecklistTemplateId { get; set; }` + propriedade de navegação `public virtual ChecklistTemplate? ChecklistTemplate { get; set; }`.
-  - Quando `null`, o checklist de respostas usa o template base oficial (`Type == BaseTemplate && Status == Published`).
-- Em `Domain/Entities/UserKink.cs`:
-  - Adicionar `public virtual ICollection<ChecklistTemplate> ChecklistTemplates { get; set; } = new List<ChecklistTemplate>();`.
+    public virtual UserKink? OwnerUserKink { get; set; }
+    public virtual ChecklistTemplate? SourceTemplate { get; set; }
+    public virtual UserKink? ReviewedByUserKink { get; set; }
+    public virtual ICollection<UserKinkCheclist> UserChecklists { get; set; } = new List<UserKinkCheclist>();
+}
+```
 
-### 3.4 Configuração EF Core, Índices e Seed (`Infrastructure/Data/`)
+### 3.3 `Infrastructure/Data/Configurations/ChecklistTemplateConfiguration.cs`
 
-- **`Infrastructure/Data/Configurations/ChecklistTemplateConfiguration.cs`:**
-  - Tabela `ChecklistTemplates` no schema `kink_consent`.
-  - Índices:
-    - `IX_ChecklistTemplates_PublicId` (único)
-    - `IX_ChecklistTemplates_Type_Status_Category` (listagem pública/admin)
-    - `IX_ChecklistTemplates_OwnerUserKinkId_Type_IsActive` (listagem e contagem de cota por usuário)
-  - Relacionamentos:
-    - `OwnerUserKink` com `OnDelete(DeleteBehavior.Cascade)` (ou tratamento explícito no `HardDeleteWithCascadeAsync` — ver §3.5).
-    - `SourceTemplate` com `OnDelete(DeleteBehavior.SetNull)`.
-    - `ReviewedByUserKink` com `OnDelete(DeleteBehavior.SetNull)`.
-- **`UserKinkCheclistConfiguration`:**
-  - `ChecklistTemplate` com `OnDelete(DeleteBehavior.SetNull)`.
-- **Seed Idempotente (`Infrastructure/DataSeed/ChecklistTemplateSeeder.cs`):**
-  - Lê `Infrastructure/Schemas/checklist-v1.json` (`3.0`) e gera o registro oficial `BaseTemplate` (`Id` determinístico ou lookup por `Code = "base-general-v3"`), `Type = BaseTemplate (0)`, `Status = Published (1)`, `Category = General (0)`.
-  - Popula `TranslationsJson` inicial para `pt-BR`, `en-US` e `es-ES` (ou referencia chaves base `languageStringKey` + textos embutidos sincronizados por script/teste de paridade).
-  - **Importante:** usar abordagem compatível com PostgreSQL migrations (seed via `HasData` com JSON determinístico ou inicializador idempotente no startup via `IHostedService`/migration runner, garantindo que testes InMemory e PostgreSQL real fiquem consistentes). *Recomendação:* `ChecklistTemplateSeedInitializer` idempotente na inicialização + `HasData` apenas se estático pequeno, ou seed em startup/CLI + helper reutilizável nos testes para não inflar snapshots de migration do EF Core com JSON gigante.*
-- **Exclusão de Conta (`R-GOV-ACCOUNT-DELETION`):**
-  - Em `UserKinkRepository.HardDeleteWithCascadeAsync`:
-    - Excluir todos os `ChecklistTemplate` onde `OwnerUserKinkId == userId` e (`Type == UserCustom` ou `Status != Published` / `Type == UserSuggested && Status != Approved`).
-    - Se houver `ChecklistTemplate` já aprovado/publicado (`BaseTemplate` ou `PracticeTemplate`) cujo `OwnerUserKinkId` ou `ReviewedByUserKinkId` apontava para o usuário excluído, definir `OwnerUserKinkId = null` / `ReviewedByUserKinkId = null` para preservar o catálogo público sem manter vínculo com a conta excluída.
-    - Para qualquer `UserKinkCheclist` do usuário que referencie o template, garantir remoção antes/junto.
+```csharp
+using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-### 3.5 `DatabaseChecklistCatalogProvider` (`Infrastructure/Schemas/Providers/`)
+namespace KinkConsentManager.Core.Infrastructure.Data.Configurations;
 
-- Implementar `DatabaseChecklistCatalogProvider : IChecklistCatalogProvider` (`Kind = "database"`).
-- Atualizar `ChecklistCatalogRequest` com `long? TemplateId = null` ou `Guid? TemplatePublicId = null`.
-- Quando `ChecklistCatalog:Source` for `"database"`, carrega o `BaseTemplate` publicado do banco; em caso de falha ou banco vazio antes do seed, mantém fallback seguro para `EmbeddedChecklistCatalogProvider`.
+public sealed class ChecklistTemplateConfiguration : IEntityTypeConfiguration<ChecklistTemplate>
+{
+    public void Configure(EntityTypeBuilder<ChecklistTemplate> entity)
+    {
+        entity.ToTable("ChecklistTemplates");
+        entity.HasKey(t => t.Id);
+        entity.Property(t => t.Id).ValueGeneratedOnAdd();
+
+        entity.Property(t => t.PublicId).IsRequired().HasDefaultValueSql("gen_random_uuid()");
+        entity.Property(t => t.Code).HasMaxLength(80).IsRequired(false);
+        entity.Property(t => t.Type).HasConversion<short>().IsRequired();
+        entity.Property(t => t.Status).HasConversion<short>().IsRequired().HasDefaultValue(ChecklistTemplateStatus.Draft);
+        entity.Property(t => t.Category).HasConversion<short>().IsRequired().HasDefaultValue(ChecklistCategoryType.General);
+        entity.Property(t => t.SchemaVersion).HasMaxLength(20).IsRequired().HasDefaultValue("3.0");
+        entity.Property(t => t.DefaultLanguage).HasMaxLength(10).IsRequired().HasDefaultValue("pt-BR");
+        entity.Property(t => t.SupportedLanguagesJson).HasColumnType("jsonb").IsRequired();
+        entity.Property(t => t.Title).HasMaxLength(100).IsRequired();
+        entity.Property(t => t.Description).HasMaxLength(500).IsRequired(false);
+        entity.Property(t => t.SchemaJson).HasColumnType("jsonb").IsRequired();
+        entity.Property(t => t.TranslationsJson).HasColumnType("jsonb").IsRequired();
+        entity.Property(t => t.ReviewNotes).HasMaxLength(500).IsRequired(false);
+        entity.Property(t => t.GroupCount).IsRequired().HasDefaultValue(0);
+        entity.Property(t => t.QuestionCount).IsRequired().HasDefaultValue(0);
+        entity.Property(t => t.Version).IsConcurrencyToken().IsRequired().HasDefaultValue(1);
+        entity.Property(t => t.CreatedAt).IsRequired();
+        entity.Property(t => t.UpdatedAt).IsRequired();
+        entity.Property(t => t.IsActive).IsRequired().HasDefaultValue(true);
+
+        entity.HasIndex(t => t.PublicId).IsUnique().HasDatabaseName("IX_ChecklistTemplates_PublicId");
+        entity.HasIndex(t => t.Code).IsUnique().HasFilter("\"Code\" IS NOT NULL").HasDatabaseName("IX_ChecklistTemplates_Code");
+        entity.HasIndex(t => new { t.Type, t.Status, t.Category }).HasDatabaseName("IX_ChecklistTemplates_Type_Status_Category");
+        entity.HasIndex(t => new { t.OwnerUserKinkId, t.Type, t.IsActive }).HasDatabaseName("IX_ChecklistTemplates_Owner_Type_Active");
+
+        entity.HasOne(t => t.OwnerUserKink)
+            .WithMany(u => u.ChecklistTemplates)
+            .HasForeignKey(t => t.OwnerUserKinkId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        entity.HasOne(t => t.SourceTemplate)
+            .WithMany()
+            .HasForeignKey(t => t.SourceTemplateId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        entity.HasOne(t => t.ReviewedByUserKink)
+            .WithMany()
+            .HasForeignKey(t => t.ReviewedByUserKinkId)
+            .OnDelete(DeleteBehavior.SetNull);
+    }
+}
+```
+
+### 3.4 Exclusão LGPD em `UserKinkRepository.HardDeleteWithCascadeAsync`
+
+Em `Infrastructure/Repositories/UserKinkRepository.cs` (seguindo `R-GOV-ACCOUNT-DELETION`):
+
+```csharp
+var ownedTemplates = await _context.Set<ChecklistTemplate>()
+    .Where(t => t.OwnerUserKinkId == userKinkId)
+    .ToListAsync(cancellationToken);
+
+var templatesToRemove = ownedTemplates
+    .Where(t => t.Type == ChecklistTemplateType.UserCustom
+             || (t.Type == ChecklistTemplateType.UserSuggested && t.Status != ChecklistTemplateStatus.Approved))
+    .ToList();
+
+var templatesToAnonymize = ownedTemplates
+    .Except(templatesToRemove)
+    .ToList();
+
+foreach (var template in templatesToAnonymize)
+{
+    template.OwnerUserKinkId = null;
+}
+
+var reviewedTemplates = await _context.Set<ChecklistTemplate>()
+    .Where(t => t.ReviewedByUserKinkId == userKinkId)
+    .ToListAsync(cancellationToken);
+
+foreach (var reviewed in reviewedTemplates)
+{
+    reviewed.ReviewedByUserKinkId = null;
+}
+
+if (templatesToRemove.Count > 0)
+{
+    _context.Set<ChecklistTemplate>().RemoveRange(templatesToRemove);
+}
+```
+
+### 3.5 Seed Idempotente (`ChecklistTemplateSeeder`)
+
+- Carrega `Infrastructure/Schemas/checklist-v1.json` via `EmbeddedChecklistCatalogProvider`.
+- Faz parse em `ChecklistCatalogParser` para extrair `GroupCount` e `QuestionCount`.
+- Se `await dbContext.ChecklistTemplates.AnyAsync(t => t.Code == "base-general-v3", ct)` for `false`, insere o registro oficial `BaseTemplate` (`Status = Published`, `Category = General`, `SchemaVersion = "3.0"`, `OwnerUserKinkId = null`).
 
 ---
 
-## 4. Opções, Validadores FluentValidation e Serviços de Domínio (Etapa 03)
+## 4. Etapa 03 — Opções, Validadores FluentValidation e Serviços
 
 ### 4.1 `ChecklistEditorOptions` (`Domain/Options/ChecklistEditorOptions.cs`)
 
-Seção `"ChecklistEditor"` no `appsettings.json`:
+> **Paridade com o Frontend:** os valores padrão abaixo (`100` caracteres, etc.) devem permanecer em paridade exata com `frontend/src/assets/config/ui-validation-rules.json` (validado em teste de paridade `ChecklistValidationRulesParityTests`).
 
 ```csharp
+namespace KinkConsentManager.Core.Domain.Options;
+
 public sealed class ChecklistEditorOptions
 {
     public const string SectionName = "ChecklistEditor";
@@ -191,102 +286,280 @@ public sealed class ChecklistEditorOptions
 }
 ```
 
-### 4.2 Validadores FluentValidation (`Domain/Validators/Checklists/`)
+### 4.2 `ChecklistTemplatePlanLimitValidator` (`Domain/Validators/Checklists/`)
 
-1. **`ChecklistTemplatePlanLimitValidator`:**
-   - Input: `ChecklistTemplatePlanLimitValidationInput(AccountKind AccountKind, PlanTier PlanTier, int ActiveCustomCount, int MaxAllowedForPlan)`.
-   - Regras:
-     - Se `AccountKind == AccountKind.Admin` e a operação for em `BaseTemplate`/`PracticeTemplate`: não aplica cota de usuário.
-     - Para criação de `UserCustom`: exige `ActiveCustomCount < MaxAllowedForPlan`, onde `MaxAllowedForPlan` é resolvido pelo `ChecklistTemplatePlanLimitService` (`Free = 1`, `Paid = 3`).
-     - Código de erro: `"KinkConsentManager.Domain.ChecklistTemplatePlanLimitValidator.PlanLimitReached"` e chave `ChecklistEditor.PlanLimitReached`.
-2. **`UpsertChecklistTemplateRequestValidator`:**
-   - Valida `Title` (obrigatório, `<= MaxTemplateTitleLength` = 100), `Category` (`IsInEnum()`), `DefaultLanguage` (cultura suportada `pt-BR`/`en-US`/`es-ES`), `SupportedLanguages` (não vazio, contém `DefaultLanguage`).
-   - Valida `Scales`: 6 níveis (`0..5`), cores `color` e `contrastColor` no regex `^#[0-9A-Fa-f]{6}$`.
-   - Valida `Groups` (mínimo 1 grupo para publicar; cada grupo tem `groupUid` padrão `^group_<uuid>$`, `id` legado não vazio, `order >= 1` único, título no idioma padrão `<= MaxGroupTitleLength`).
-   - Valida cada `Item` (pergunta):
-     - `questionUid` padrão `^question_<uuid>$`, `groupUid` corresponde ao grupo pai, `type` em `ChecklistQuestionType`, `order >= 1` único no grupo.
-     - Texto da pergunta em todos os idiomas declarados em `SupportedLanguages`: obrigatório no idioma padrão e **`<= MaxQuestionTextLength` (100 caracteres)**.
-     - Se `type` for `SingleChoice (0)` ou `MultipleChoice (1)`: exige ao menos 1 opção (quando `allowOtherOption == false`) ou 0+ com `allowOtherOption == true`; máximo `MaxOptionsPerQuestion`.
-   - Valida cada `Option`:
-     - `optionUid` padrão `^option_<uuid>$`, `questionUid` corresponde à pergunta pai, `order >= 1` único na pergunta.
-     - Texto da opção em cada idioma suportado: **`<= MaxOptionTextLength` (100 caracteres)**.
-3. **`ModerateChecklistSuggestionRequestValidator`:**
-   - Valida decisão (`Approved` ou `Rejected`), `TargetType` (se aprovado: `PracticeTemplate` ou `BaseTemplate`), `Category` (`IsInEnum()`), `ReviewNotes` (`<= 500`, obrigatório quando `Rejected`).
+```csharp
+using FluentValidation;
+using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Validators.Extensions;
 
-### 4.3 Localização (`.resx`)
+namespace KinkConsentManager.Core.Domain.Validators.Checklists;
 
-Adicionar chaves em `ValidationMessages.{resx, pt-BR.resx, es-ES.resx}` e `ChecklistMessages.{resx, pt-BR.resx, es-ES.resx}`:
-- `Validation.ChecklistTemplate.QuestionTextTooLong`
-- `Validation.ChecklistTemplate.OptionTextTooLong`
-- `Validation.ChecklistTemplate.TitleRequired` / `TitleTooLong`
-- `Validation.ChecklistTemplate.InvalidScaleColor`
-- `Validation.ChecklistTemplate.InvalidUidFormat`
-- `Validation.ChecklistTemplate.DuplicateUid`
-- `ChecklistEditor.PlanLimitReached`
-- `ChecklistEditor.TemplateNotFound`
-- `ChecklistEditor.TemplateReadOnly`
-- `ChecklistEditor.SuggestionSubmitted`
-- `ChecklistEditor.SuggestionApproved`
-- `ChecklistEditor.SuggestionRejected`
+public sealed record ChecklistTemplatePlanLimitValidationInput(
+    AccountKind AccountKind,
+    PlanTier PlanTier,
+    ChecklistTemplateType TargetType,
+    int ActiveCustomCount,
+    int MaxAllowedForPlan);
 
-### 4.4 `LegacyIdGeneratorService` e `ChecklistTemplateService`
+public sealed class ChecklistTemplatePlanLimitValidator : AbstractValidator<ChecklistTemplatePlanLimitValidationInput>
+{
+    public const string PlanLimitReachedErrorCode =
+        "KinkConsentManager.Domain.ChecklistTemplatePlanLimitValidator.PlanLimitReached";
 
-- Mesmo que o frontend já gere os UIDs e `legacyId` minificado na edição, o backend disponibiliza `LegacyIdGenerator` (mesma regra de normalização ASCII + prefixo + truncamento + deduplicação) para normalizar/garantir unicidade quando um `id` vier vazio ou precisar de sanitização no servidor, e valida a integridade estrutural via `ChecklistTemplateSchemaValidator`.
-- Regras de clonagem no backend (`CloneTemplateAsync`):
-  - Valida cota `Free = 1` / `Paid = 3` via `ChecklistTemplatePlanLimitValidator`.
-  - Copia `SchemaJson`, `TranslationsJson` e `Scales` do template origem (`BaseTemplate` ou `PracticeTemplate` com `Status == Published`).
-  - Preserva todos os `groupUid`, `questionUid`, `optionUid`, `id` (`legacyId`) e `origin = Base (0)` dos itens herdados (`EC-D09`).
-  - Define `Type = UserCustom`, `Status = Draft` (ou `Published` pessoal), `OwnerUserKinkId = currentUserId`, `SourceTemplateId = source.Id`.
+    public ChecklistTemplatePlanLimitValidator(IValidationMessageService messages)
+    {
+        ArgumentNullException.ThrowIfNull(messages);
+
+        RuleFor(x => x.MaxAllowedForPlan)
+            .GreaterThanOrEqualTo(1)
+            .When(x => x.TargetType == ChecklistTemplateType.UserCustom)
+            .WithMessage(_ => messages.GetMessage(
+                ChecklistMessageKeys.ChecklistEditorPlanLimitReached,
+                "You have reached the custom checklist limit for your plan."))
+            .WithErrorCode(PlanLimitReachedErrorCode)
+            .WithMessageKey(ChecklistMessageKeys.ChecklistEditorPlanLimitReached);
+
+        RuleFor(x => x)
+            .Must(x => x.ActiveCustomCount < x.MaxAllowedForPlan)
+            .When(x => x.TargetType == ChecklistTemplateType.UserCustom)
+            .WithMessage(x => messages.GetMessage(
+                ChecklistMessageKeys.ChecklistEditorPlanLimitReached,
+                "You have reached the maximum of {0} custom checklists for your plan.",
+                x.MaxAllowedForPlan))
+            .WithErrorCode(PlanLimitReachedErrorCode)
+            .WithMessageKey(ChecklistMessageKeys.ChecklistEditorPlanLimitReached);
+    }
+}
+```
+
+### 4.3 `UpsertChecklistTemplateRequestValidator` (Limite 100 Caracteres + Cores + UIDs)
+
+```csharp
+using System.Text.RegularExpressions;
+using FluentValidation;
+using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Interfaces.Localization;
+using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Options;
+using KinkConsentManager.Core.Domain.Validators.Extensions;
+using Microsoft.Extensions.Options;
+
+namespace KinkConsentManager.Core.Domain.Validators.Checklists;
+
+public sealed partial class UpsertChecklistTemplateRequestValidator : AbstractValidator<UpsertChecklistTemplateRequestDto>
+{
+    private static readonly HashSet<string> SupportedCultures = new(StringComparer.Ordinal)
+    {
+        "pt-BR", "en-US", "es-ES"
+    };
+
+    public UpsertChecklistTemplateRequestValidator(
+        IValidationMessageService messages,
+        IOptions<ChecklistEditorOptions> editorOptions)
+    {
+        ArgumentNullException.ThrowIfNull(messages);
+        ArgumentNullException.ThrowIfNull(editorOptions);
+
+        var opts = editorOptions.Value;
+
+        RuleFor(x => x.Title)
+            .NotEmpty()
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.RequiredField, "{PropertyName} is required.", "Title"))
+                .WithErrorCode("KinkConsentManager.Domain.UpsertChecklistTemplateValidator.TitleRequired")
+                .WithMessageKey(ValidationMessageKeys.RequiredField)
+            .MaximumLength(opts.MaxTemplateTitleLength)
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.MaximumLength, "{PropertyName} must not exceed {MaxLength} characters.", "Title", opts.MaxTemplateTitleLength))
+                .WithErrorCode("KinkConsentManager.Domain.UpsertChecklistTemplateValidator.TitleMaxLength")
+                .WithMessageKey(ValidationMessageKeys.MaximumLength);
+
+        RuleFor(x => x.Category).IsInEnum();
+
+        RuleFor(x => x.DefaultLanguage)
+            .Must(lang => !string.IsNullOrWhiteSpace(lang) && SupportedCultures.Contains(lang))
+            .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.ChecklistInvalidLanguage, "Supported languages are en-US, pt-BR, and es-ES."))
+            .WithErrorCode("KinkConsentManager.Domain.UpsertChecklistTemplateValidator.DefaultLanguageInvalid")
+            .WithMessageKey(ValidationMessageKeys.ChecklistInvalidLanguage);
+
+        RuleForEach(x => x.Scales).ChildRules(scale =>
+        {
+            scale.RuleFor(s => s.Color)
+                .Matches(HexColorRegex())
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.InvalidFormat, "{PropertyName} has an invalid format.", "Color"))
+                .WithErrorCode("KinkConsentManager.Domain.UpsertChecklistTemplateValidator.ScaleColorInvalid")
+                .WithMessageKey(ValidationMessageKeys.InvalidFormat);
+
+            scale.RuleFor(s => s.ContrastColor)
+                .Matches(HexColorRegex())
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.InvalidFormat, "{PropertyName} has an invalid format.", "ContrastColor"))
+                .WithErrorCode("KinkConsentManager.Domain.UpsertChecklistTemplateValidator.ScaleContrastColorInvalid")
+                .WithMessageKey(ValidationMessageKeys.InvalidFormat);
+        });
+
+        // Valida títulos de perguntas (<= 100) e opções (<= 100) em todos os idiomas cadastrados
+        RuleFor(x => x).Custom((request, context) =>
+        {
+            foreach (var (lang, bundle) in request.Translations.Translations)
+            {
+                foreach (var (key, itemText) in bundle.Items)
+                {
+                    if (!string.IsNullOrEmpty(itemText.Label) && itemText.Label.Trim().Length > opts.MaxQuestionTextLength)
+                    {
+                        context.AddFailure(
+                            $"Translations.{lang}.Items[{key}].Label",
+                            messages.GetMessage(
+                                ValidationMessageKeys.ChecklistTemplateQuestionTextTooLong,
+                                "Question text must not exceed {0} characters.",
+                                opts.MaxQuestionTextLength));
+                    }
+                }
+
+                foreach (var (optKey, optLabel) in bundle.Options)
+                {
+                    if (!string.IsNullOrEmpty(optLabel) && optLabel.Trim().Length > opts.MaxOptionTextLength)
+                    {
+                        context.AddFailure(
+                            $"Translations.{lang}.Options[{optKey}]",
+                            messages.GetMessage(
+                                ValidationMessageKeys.ChecklistTemplateOptionTextTooLong,
+                                "Option text must not exceed {0} characters.",
+                                opts.MaxOptionTextLength));
+                    }
+                }
+            }
+        });
+    }
+
+    [GeneratedRegex("^#[0-9A-Fa-f]{6}$")]
+    private static partial Regex HexColorRegex();
+}
+```
+
+*(Na Etapa 03, incluir também validação de UIDs `^group_`, `^question_`, `^option_`, unicidade de `order`, existência de `Options` quando `type` for `SingleChoice (0)` ou `MultipleChoice (1)` sem `allowOtherOption`, e atribuição explícita de `ErrorCode` e `MessageKey` via `ValidationFailure`.)*
 
 ---
 
-## 5. Controllers, CQRS e Contratos de API (Etapa 04)
+## 5. Etapa 04 — CQRS, Controllers e `DatabaseChecklistCatalogProvider`
 
-### 5.1 Endpoints do Usuário Autenticado (`[Authorize]`) — `ChecklistTemplatesController`
+### 5.1 Padrão CQRS (`Service/Cqrs/ChecklistTemplates/Commands/`)
 
-Rota base: `api/v1/checklist-templates`
+```csharp
+using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
+using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
+using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 
-| Verbo / Rota | Ação | Resposta |
-|---|---|---|
-| `GET /api/v1/checklist-templates/library` | Lista modelos oficiais publicados (`BaseTemplate` e `PracticeTemplate`) com filtro opcional `?category=` e `?search=` | `200` `IReadOnlyList<ChecklistTemplateSummaryDto>` |
-| `GET /api/v1/checklist-templates/mine` | Lista `UserCustom` e `UserSuggested` do usuário autenticado + metadados de cota (`Quota: { Used, Max, PlanTier }`) | `200` `MyChecklistTemplatesResponseDto` |
-| `GET /api/v1/checklist-templates/{publicId:guid}` | Carrega template completo (`SchemaJson` + `TranslationsJson`). Permite se for modelo oficial `Published` ou se `OwnerUserKinkId == userId` | `200` `ChecklistTemplateDetailDto` / `404` |
-| `POST /api/v1/checklist-templates` | Cria novo `UserCustom` do zero (verifica cota via FluentValidation + valida payload 100 chars) | `201` `ChecklistTemplateDetailDto` / `400` / `409` |
-| `POST /api/v1/checklist-templates/{publicId:guid}/clone` | Clona um modelo oficial publicado para um novo `UserCustom` (verifica cota via FluentValidation) | `201` `ChecklistTemplateDetailDto` / `400` / `404` / `409` |
-| `PUT /api/v1/checklist-templates/{publicId:guid}` | Atualiza `UserCustom` do próprio usuário (concurrency token `Version` + FluentValidation 100 chars) | `200` `ChecklistTemplateDetailDto` / `400` / `403` / `404` / `409` |
-| `DELETE /api/v1/checklist-templates/{publicId:guid}` | Exclui `UserCustom` do próprio usuário (libera vaga na cota) | `200` / `403` / `404` |
-| `POST /api/v1/checklist-templates/{publicId:guid}/suggest` | Envia cópia/submissão como `UserSuggested` (`PendingApproval`) para aprovação administrativa | `201` `ChecklistTemplateSummaryDto` / `400` / `404` |
+namespace KinkConsentManager.Core.Service.Cqrs.ChecklistTemplates.Commands;
 
-### 5.2 Endpoints Administrativos (`[Authorize(Policy = "AdminOnly")]`) — `AdminChecklistTemplatesController`
+public sealed record CreateUserCustomTemplateCommand(
+    long UserKinkId,
+    UpsertChecklistTemplateRequestDto Request)
+    : ICommand<ChecklistTemplateDetailDto>;
 
-Rota base: `api/v1/admin/checklist-templates`
+public sealed class CreateUserCustomTemplateCommandHandler
+    : ICommandHandler<CreateUserCustomTemplateCommand, ChecklistTemplateDetailDto>
+{
+    private readonly IChecklistTemplateService _service;
 
-| Verbo / Rota | Ação | Resposta |
-|---|---|---|
-| `GET /api/v1/admin/checklist-templates` | Lista paginada/filtrada para `/manager` (`?type=`, `?category=`, `?status=`, `?search=`, `?page=`, `?pageSize=`) | `200` `PagedChecklistTemplatesDto` |
-| `GET /api/v1/admin/checklist-templates/{publicId:guid}` | Detalhe completo de qualquer `BaseTemplate`, `PracticeTemplate` ou `UserSuggested` | `200` `ChecklistTemplateDetailDto` / `404` |
-| `POST /api/v1/admin/checklist-templates` | Cria novo `BaseTemplate` ou `PracticeTemplate` oficial | `201` `ChecklistTemplateDetailDto` / `400` / `403` |
-| `PUT /api/v1/admin/checklist-templates/{publicId:guid}` | Edita `BaseTemplate` ou `PracticeTemplate` (ou ajusta antes de aprovar) | `200` `ChecklistTemplateDetailDto` / `400` / `403` / `404` / `409` |
-| `PATCH /api/v1/admin/checklist-templates/{publicId:guid}/status` | Publica (`Published`), volta para rascunho (`Draft`) ou arquiva (`Archived`) modelo oficial | `200` `ChecklistTemplateSummaryDto` |
-| `POST /api/v1/admin/checklist-templates/{publicId:guid}/moderate` | Aprova (`Approved` -> cria/publica `PracticeTemplate` ou `BaseTemplate`) ou rejeita (`Rejected` + `ReviewNotes`) um `UserSuggested` | `200` `ChecklistTemplateDetailDto` |
-| `DELETE /api/v1/admin/checklist-templates/{publicId:guid}` | Exclui rascunho administrativo (impede exclusão de `BaseTemplate` publicado único para não quebrar o sistema) | `200` / `400` / `404` |
+    public CreateUserCustomTemplateCommandHandler(IChecklistTemplateService service)
+    {
+        _service = service ?? throw new ArgumentNullException(nameof(service));
+    }
 
-### 5.3 Integração com `ChecklistsController` Existente
+    public Task<ServiceResponse<ChecklistTemplateDetailDto>> HandleAsync(
+        CreateUserCustomTemplateCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        return _service.CreateCustomAsync(command.UserKinkId, command.Request, cancellationToken);
+    }
+}
+```
 
-- Estender `StartNewUserKinkChecklistRequestDto` com `Guid? TemplatePublicId = null` (opcional).
-- Quando informado, `UserKinkChecklistService.StartNewAsync` resolve o template (validando acesso: publicado oficial ou `UserCustom` do usuário), grava `ChecklistTemplateId` em `UserKinkCheclist` e usa o schema daquele template para cálculo de completude (`ChecklistCompletionService`) e validação de respostas (`ChecklistAnswersDocument`).
+### 5.2 Controllers v1 (`APIs/KinkConsentManager.API/Controllers/V1/`)
+
+- **`ChecklistTemplatesController` (`[Authorize]`, `[Route("api/v1/checklist-templates")]`):**
+  - `GET library` → `GetPublishedTemplateLibraryQuery`
+  - `GET mine` → `GetMyChecklistTemplatesQuery` (retorna `Items` + `Quota { Used, Max, PlanTier }`)
+  - `GET {publicId:guid}` → `GetChecklistTemplateDetailQuery`
+  - `POST` → `CreateUserCustomTemplateCommand`
+  - `POST {publicId:guid}/clone` → `CloneChecklistTemplateCommand`
+  - `PUT {publicId:guid}` → `UpdateUserCustomTemplateCommand`
+  - `DELETE {publicId:guid}` → `DeleteUserCustomTemplateCommand`
+  - `POST {publicId:guid}/suggest` → `SuggestChecklistTemplateCommand`
+- **`AdminChecklistTemplatesController` (`[Authorize(Policy = AuthenticationExtensions.AdminOnlyPolicyName)]`, `[Route("api/v1/admin/checklist-templates")]`):**
+  - `GET` → `AdminListChecklistTemplatesQuery` (`type`, `category`, `status`, `search`, `page`, `pageSize`)
+  - `GET {publicId:guid}` → `AdminGetChecklistTemplateDetailQuery`
+  - `POST` → `AdminCreateOfficialTemplateCommand`
+  - `PUT {publicId:guid}` → `AdminUpdateOfficialTemplateCommand`
+  - `PATCH {publicId:guid}/status` → `AdminChangeTemplateStatusCommand`
+  - `POST {publicId:guid}/moderate` → `AdminModerateSuggestedTemplateCommand`
+  - `DELETE {publicId:guid}` → `AdminDeleteDraftTemplateCommand`
+
+### 5.3 `DatabaseChecklistCatalogProvider` (`Infrastructure/Schemas/Providers/`)
+
+```csharp
+public sealed class DatabaseChecklistCatalogProvider : IChecklistCatalogProvider
+{
+    public const string ProviderKind = "database";
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public DatabaseChecklistCatalogProvider(IServiceScopeFactory scopeFactory)
+    {
+        _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
+    }
+
+    public string Kind => ProviderKind;
+
+    public bool Supports(ChecklistCatalogRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return string.Equals(request.Source?.Trim(), ProviderKind, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public async Task<RawChecklistCatalog> LoadAsync(ChecklistCatalogRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IChecklistTemplateRepository>();
+
+        var baseTemplate = await repo.GetPublishedBaseTemplateAsync(request.SchemaVersion, cancellationToken)
+            ?? throw new InvalidOperationException($"No published base checklist template found for version '{request.SchemaVersion}'.");
+
+        return new RawChecklistCatalog(Kind, baseTemplate.SchemaJson);
+    }
+}
+```
 
 ---
 
-## 6. Estratégia de Testes NUnit (Backend)
+## 6. Exemplo de Teste NUnit 4 + AwesomeAssertions (`Core.Tests`)
 
-- **Unitários (`Core.Tests`):**
-  - `JwtTokenServiceTests`: emissão de `account_kind` e `plan_tier`.
-  - `ChecklistTemplatePlanLimitValidatorTests`: `Free` (0/1 permite, 1/1 bloqueia), `Paid` (2/3 permite, 3/3 bloqueia), `Admin` em template oficial.
-  - `UpsertChecklistTemplateRequestValidatorTests`: limite exato de 100 vs 101 chars em pergunta e opção, cor hex inválida, UID inválido, enum `0` válido.
-  - `LegacyIdGeneratorTests`: acentos, caracteres especiais, truncamento, prefixos `grp_`/`item_`/`opt_`, deduplicação.
-  - `ChecklistTemplateServiceTests`: clone preservando `legacyId` e UIDs, isolamento entre usuários (`UserA` não lê `UserCustom` de `UserB`), fluxo `UserSuggested` -> `Approved`/`Rejected`.
-  - `UserKinkRepositoryTests`: `HardDeleteWithCascadeAsync` removendo `UserCustom` e preservando/desvinculando modelos oficiais publicados (`R-GOV-ACCOUNT-DELETION`).
-- **Integração/API (`API.Tests`):**
-  - `AdminChecklistTemplatesControllerTests`: `401` sem token, `403` para `AccountKind.General`, `200`/`201` para `AccountKind.Admin`.
-  - `ChecklistTemplatesControllerTests`: fluxo completo library -> clone -> edit -> quota 409 -> suggest.
+```csharp
+[Test]
+public async Task ValidateAsync_ShouldFail_WhenFreeUserAlreadyHasOneCustomChecklist()
+{
+    // Cenário: usuário Free com 1 UserCustom ativo tenta criar um segundo checklist personalizado.
+    // Arrange
+    var validator = new ChecklistTemplatePlanLimitValidator(_messages);
+    var input = new ChecklistTemplatePlanLimitValidationInput(
+        AccountKind.General,
+        PlanTier.Free,
+        ChecklistTemplateType.UserCustom,
+        ActiveCustomCount: 1,
+        MaxAllowedForPlan: 1);
+
+    // Act
+    var result = await validator.ValidateAsync(input);
+
+    // Assert
+    result.IsValid.Should().BeFalse();
+    result.Errors.Should().Contain(e => e.ErrorCode == ChecklistTemplatePlanLimitValidator.PlanLimitReachedErrorCode);
+}
+```
+
+*(Incluir também `ChecklistValidationRulesParityTests` no `Core.Tests` garantindo que `ChecklistEditorOptions` padrão espelha exatamente `frontend/src/assets/config/ui-validation-rules.json` quando localizado no workspace.)*
