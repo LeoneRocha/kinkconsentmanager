@@ -7,8 +7,17 @@ ENV DataProtection__KeysPath=/app/data-protection-keys
 EXPOSE 8080
 
 # Install curl for Docker Compose healthchecks (/health)
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
+# Até 5 tentativas: o espelho do Ubuntu às vezes está sincronizando ("File has unexpected size") e o
+# apt-get update falha de forma transitória. A cada falha os índices são limpos antes de tentar de novo.
+RUN for attempt in 1 2 3 4 5; do \
+        apt-get -o Acquire::Retries=3 update \
+        && apt-get -o Acquire::Retries=3 install -y --no-install-recommends curl \
+        && break; \
+        echo "apt-get attempt ${attempt} failed; retrying in $((attempt * 10))s" >&2; \
+        rm -rf /var/lib/apt/lists/*; \
+        sleep $((attempt * 10)); \
+    done \
+    && command -v curl \
     && rm -rf /var/lib/apt/lists/*
 
 # Use the SDK image to build the application

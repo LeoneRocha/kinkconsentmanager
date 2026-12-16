@@ -273,7 +273,7 @@ Rodar a pipeline do SDK e publicar a nova versão do NuGet `SmartCoreHub.Core.SD
 Depois do aviso da versão publicada:
 
 1. Subir `SmartCoreHub.Core.SDK` em `backend/Directory.Packages.props`.
-2. Trocar os usos dos tipos `KCMSDK001` e `KCMSDK002` pelos do SDK, seguindo a tabela da seção 7 e os ajustes de configuração da seção 7.2, para preservar sessões e dados cifrados.
+2. Trocar os usos dos tipos `KCMSDK001` e `KCMSDK002` pelos do SDK, seguindo a seção 7. O `appsettings.json` não muda: onde a chave difere, o KCM usa opções derivadas (seção 7.2), para preservar sessões e dados cifrados.
 3. Apagar os arquivos locais marcados e os testes que só cobriam a cópia (a cobertura passa a ser do SDK).
 4. `dotnet build KinkConsentManager.sln -c Release` e `dotnet test KinkConsentManager.sln -c Release`.
 5. Com `git grep -n "KCMSDK00" -- backend` vazio, remover o bloco `SuppressSdkMigrationMarkers` de `backend/Directory.Build.props`.
@@ -282,7 +282,7 @@ Depois do aviso da versão publicada:
 
 | Etapa | Estado |
 | :--- | :--- |
-| 1. Portar para o SDK | Concluída em 16/12/2026 (alterações locais, sem commit). Build Release de todos os TFMs sem erros; `SmartCoreHub.Core.SDK.Tests` 2737/2737, 45 testes novos em `KcmMigration/`. |
+| 1. Portar para o SDK | Concluída em 16/12/2026 (alterações locais, sem commit). Build Release de todos os TFMs sem erros; `SmartCoreHub.Core.SDK.Tests` 2744/2744, 52 testes novos em `KcmMigration/` (incluindo compatibilidade com o `appsettings.json` atual do KCM). |
 | 2. Publicar o NuGet | Aguardando o usuário |
 | 3. Trocar no KCM | Aguardando a etapa 2 |
 
@@ -296,10 +296,10 @@ Tipos criados no código-fonte do `SmartCoreHub.Core.SDK` (ainda não publicados
 
 | # | No KCM | No SDK |
 | :-: | :--- | :--- |
-| A.1 | `AuthCookieOptions`, `IAuthCookieService`, `AuthCookieService` | `Service.API.Authentication.Cookies.{AuthCookieOptions, IAuthCookieService, AuthCookieService, IRefreshTokenCarrier<TSelf>}`; registro com `services.AddSmartCoreHubAuthCookies(configuration)`. `LoginResponseDto` e `ExternalLoginResponseDto` precisam implementar `IRefreshTokenCarrier<T>`. |
+| A.1 | `AuthCookieOptions`, `IAuthCookieService`, `AuthCookieService` | `Service.API.Authentication.Cookies.{AuthCookieOptions, IAuthCookieService, AuthCookieService, IRefreshTokenCarrier<TSelf>}`; registro com `services.AddSmartCoreHubAuthCookies<KcmAuthCookieOptions>(configuration)` (seção 7.2). `LoginResponseDto` e `ExternalLoginResponseDto` precisam implementar `IRefreshTokenCarrier<T>`. |
 | A.2 | `KcmCorsExtensions` | `Service.API.DI.Cors.Extensions.CredentialedCorsExtensions.AddCredentialedCors(configuration, CredentialedCorsOptions?)` (política padrão `AllowCredentialedOrigins`, seção `Cors:AllowedOrigins`). |
 | A.3 | `ApiSecurityHeadersMiddleware`, `BlockApiDocumentationInProduction`, `IsApiDocumentationPath` | `Service.API.Middleware.{ApiSecurityHeadersMiddleware, ApiSecurityHeadersOptions}`; `AddApiSecurityHeaders(configuration, o => ...)`, `app.UseApiSecurityHeaders()`, `app.UseApiDocumentationBlockInProduction(env)`. |
-| A.4 | `ApiRateLimitPolicyType`, `ApiRateLimitPolicies`, `ApiRateLimitingOptions`, `EndpointRateLimitPolicyOptions`, `ApiRateLimitingExtensions` | `Service.API.DI.Security.Extensions.NamedRateLimitingExtensions.AddSmartCoreHubNamedRateLimiting(configuration, [new NamedRateLimitPolicyDescriptor("auth", 10, 60), ...])`; opções em `Service.API.DI.Security.Options.NamedRateLimitingOptions`. |
+| A.4 | `ApiRateLimitPolicyType`, `ApiRateLimitPolicies`, `ApiRateLimitingOptions`, `EndpointRateLimitPolicyOptions`, `ApiRateLimitingExtensions` | `Service.API.DI.Security.Extensions.NamedRateLimitingExtensions.AddSmartCoreHubNamedRateLimiting<KcmRateLimitPolicyOptions>(configuration, [new NamedRateLimitPolicyDescriptor("Auth", 10, 60), ...])` (seção 7.2); opções em `Service.API.DI.Security.Options.NamedRateLimitingOptions`. |
 | B.1 | `KcmCryptoOptions`, `KcmKeyRingOptions`, `KeyKindType`, `IVersionedKeyProvider`, `ConfigurationVersionedKeyProvider` | `Domain.Security.Protection.{CryptoKeyRingOptions, KeyRingOptions, KeyKindType, IVersionedKeyProvider}` e `Service.Security.Protection.ConfigurationVersionedKeyProvider`. `KeyPurposes` fica no KCM. |
 | B.2 | `PayloadContext`, `PayloadUnreadableException`, `EnvelopePayloadCipher` | `Domain.Security.Protection.{EnvelopeAadContext, EnvelopeCipherOptions, PayloadUnreadableException}` e `Service.Security.Protection.EnvelopePayloadCipher`. `new PayloadContext(kind, payloadId, userKinkId)` vira `EnvelopeAadContext.Create(kind, payloadId, userKinkId)`. |
 | B.3 | `IIdentifierHasher`, `IdentifierHasher`, `EmailHashHelper` | `Domain.Security.Protection.{IIdentifierHasher, EmailHashHelper}` e `Service.Security.Protection.IdentifierHasher`. |
@@ -316,13 +316,18 @@ Tipos criados no código-fonte do `SmartCoreHub.Core.SDK` (ainda não publicados
 
 Os textos `destino sugerido` dos atributos `KCMSDK002` no código do KCM foram escritos antes da etapa 1. Quando divergirem, vale esta tabela.
 
-### 7.2 Ajustes de configuração na etapa 3
+### 7.2 Compatibilidade com o `appsettings.json` na etapa 3
 
-| Item | Ajuste no KCM |
-| :--- | :--- |
-| A.1 | Manter `AuthCookie:CookieName = "kcm_refresh_token"`. O padrão do SDK é `sch_refresh_token`. |
-| A.4 | Em `RateLimiting:Policies`, trocar `"Policy": "Auth"` / `"SharedPublic"` por `"Name": "auth"` / `"shared-public"` (ou os nomes escolhidos nos descritores), e usar os mesmos nomes em `RequireRateLimiting(...)`. |
-| B.1/B.2 | `AddSmartCoreHubDataProtectionKeyRing(configuration, "KcmCrypto", o => { o.Prefix = "KCM1:"; o.AadNamespace = "kcm"; })`. Com esses valores, o SDK lê os envelopes e confere os hashes já gravados: o teste `DataProtectionKeyRingTests` decifra vetores gerados pelo cifrador do KCM e reproduz um hash do `IdentifierHasher` do KCM. |
-| C.3a | Passar o schema `kink_consent` para `AddMigrationHistoryProtection` (seção C.3). |
-| C.4 | Manter `DataMigration:AdvisoryLockKey` explícito no `appsettings.json` (o padrão `7_420_910_001` é o mesmo do KCM). |
-| D.4 | Passar `ValidationMessageKeys.Failed` (`"SmartCoreHub.Core.SDK.Validation.Failed"`) ao construtor de `LocalizedResponseBuilder`; o padrão do SDK é `"Validation.Failed"`. |
+**Regra:** nenhuma chave do `appsettings.json` (nem dos arquivos por ambiente) muda. Quando a chave do KCM difere da do SDK, o KCM mantém uma classe de opções **derivada** do tipo do SDK, que lê a chave legada e a atribui à propriedade do SDK. O teste `KcmAppSettingsCompatibilityTests` do SDK reproduz as seções atuais do KCM.
+
+| Seção | Diferença | Como o KCM mantém a compatibilidade |
+| :--- | :--- | :--- |
+| `AuthCookie` | `Secure` não existe no SDK (o cookie é sempre `Secure`, regra Sonar S2092). Nome padrão do SDK é `sch_refresh_token`. | `KcmAuthCookieOptions : AuthCookieOptions` com `base("kcm_refresh_token")` (nome padrão da aplicação, usado também quando `CookieName` vier vazio) e a propriedade `Secure`, que continua lida. Registro: `services.AddSmartCoreHubAuthCookies<KcmAuthCookieOptions>(configuration)`. O valor atual (`true`) é o mesmo comportamento do SDK. |
+| `RateLimiting:Policies` | O KCM usa `"Policy": "Auth"`; o SDK usa `"Name"`. | `KcmRateLimitPolicyOptions : NamedRateLimitPolicyOptions` com `public string? Policy { get => Name; set => Name = value ?? string.Empty; }`. Registro: `services.AddSmartCoreHubNamedRateLimiting<KcmRateLimitPolicyOptions>(configuration, [new("Auth", 10, 60), new("SharedPublic", 30, 60)])`. Os nomes das políticas continuam `Auth` e `SharedPublic` (comparação sem diferenciar caixa). `RateLimiting:ExternalAuth` continua com a extensão que já existe no SDK. |
+| `RefreshTokenCleanup` | Chaves extras do produto (`RetentionDays`, `BatchSize`, etc.). | `RefreshTokenCleanupOptions : PeriodicJobOptions`, com as chaves extras na classe do KCM. `Enabled`, `MinIntervalMinutes` e `HostedService` vêm da base. |
+| `KcmCrypto` | Só o nome da seção. | Mesmo formato de `CryptoKeyRingOptions`. Registro: `AddSmartCoreHubDataProtectionKeyRing(configuration, "KcmCrypto", o => { o.Prefix = "KCM1:"; o.AadNamespace = "kcm"; })`. Prefixo e namespace ficam no código, não no `appsettings`. |
+| `DataMigration` | Nenhuma. | Mesmo formato e mesmo padrão de `AdvisoryLockKey`. |
+| `Cors:AllowedOrigins` | Nenhuma. | É a seção padrão de `CredentialedCorsOptions`. |
+| `PerformanceTuning:PostgreSqlPooling` | Nenhuma. | Mesmas chaves lidas por `ApiPerformanceExtensions.ApplyPostgreSqlPoolingDefaults`. |
+| `ApiSecurityHeaders` | Seção não existe no KCM. | Opcional no SDK. O prefixo sensível do KCM (`/api/v1/shared-checklists`) entra por código: `AddApiSecurityHeaders(configuration, o => o.SensitiveNoStoreRoutePrefixes.Add(...))`. |
+| C.3a e D.4 | Sem configuração. | Schema `kink_consent` passado a `AddMigrationHistoryProtection`; `ValidationMessageKeys.Failed` passado ao construtor de `LocalizedResponseBuilder`. |
