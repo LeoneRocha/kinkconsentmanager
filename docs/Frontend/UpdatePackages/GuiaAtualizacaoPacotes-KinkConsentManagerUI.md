@@ -6,8 +6,8 @@
 **Lockfile:** [package-lock.json](../../../frontend/package-lock.json)  
 **Runtime Verificado:** Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0` · Core/Material `22.3.2`  
 **Guia-Base Genérico:** [GuiaGenericoAtualizacaoPacotesFrontend.md](./GuiaGenericoAtualizacaoPacotesFrontend.md)  
-**Ciclo Homologado de Referência:** [2026-12-05-ConjuntoHomologado-Frontend.md](./2026-12-05-ConjuntoHomologado-Frontend.md)  
-**Data:** 2026-12-05  
+**Ciclo Homologado de Referência:** [2026-12-16-ConjuntoHomologado-Frontend.md](./2026-12-16-ConjuntoHomologado-Frontend.md)  
+**Data:** 2026-12-16  
 
 ---
 
@@ -185,6 +185,7 @@ npm.cmd run build:prod
 - [frontend/src/setup-jest.ts](../../../frontend/src/setup-jest.ts) — Setup zoneless e polyfills `jsdom`
 - [frontend/angular.json](../../../frontend/angular.json) — Configuração do build/serve Angular CLI
 - [GuiaGenericoAtualizacaoPacotesFrontend.md](./GuiaGenericoAtualizacaoPacotesFrontend.md) — Processo genérico master
-- [2026-12-05-ConjuntoHomologado-Frontend.md](./2026-12-05-ConjuntoHomologado-Frontend.md) — Matriz homologada atual
+- [2026-12-16-ConjuntoHomologado-Frontend.md](./2026-12-16-ConjuntoHomologado-Frontend.md) — Matriz homologada atual
+- [2026-12-05-ConjuntoHomologado-Frontend.md](./2026-12-05-ConjuntoHomologado-Frontend.md) — Ciclo histórico anterior
 - [2026-11-29-ConjuntoHomologado-Frontend.md](./2026-11-29-ConjuntoHomologado-Frontend.md) — Ciclo histórico anterior
 - [2026-11-22-ConjuntoHomologado-Frontend.md](./2026-11-22-ConjuntoHomologado-Frontend.md) — Ciclo histórico mais antigo

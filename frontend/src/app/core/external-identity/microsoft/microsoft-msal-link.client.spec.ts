@@ -99,7 +99,7 @@ describe('MicrosoftMsalLinkClient', () => {
     await client.acquireIdToken();
 
     expect(setLocal).not.toHaveBeenCalled();
-    expect(localStorage.length).toBe(0);
-    expect(sessionStorage.length).toBe(0);
+    expect(localStorage).toHaveLength(0);
+    expect(sessionStorage).toHaveLength(0);
   });
 });

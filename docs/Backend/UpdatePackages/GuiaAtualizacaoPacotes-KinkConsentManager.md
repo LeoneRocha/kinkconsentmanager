@@ -9,8 +9,8 @@
 **Guia-Base Genérico:** [GuiaGenericoAtualizacaoPacotes.md](./GuiaGenericoAtualizacaoPacotes.md)  
 **Matriz de Travas:** [TravasTecnologicas-Conflitos-BreakingChanges.md](./TravasTecnologicas-Conflitos-BreakingChanges.md)  
 **Análise de Stack de Testes:** [Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md](./Analise-StackTestes-NUnit-MicrosoftTestingPlatform.md)  
-**Ciclo Homologado de Referência:** [2026-12-05-ConjuntoHomologado.md](./2026-12-05-ConjuntoHomologado.md)  
-**Data:** 2026-12-05  
+**Ciclo Homologado de Referência:** [2026-12-16-ConjuntoHomologado.md](./2026-12-16-ConjuntoHomologado.md)  
+**Data:** 2026-12-16  
 
 ---
 
@@ -200,7 +200,7 @@ Imagens base: `mcr.microsoft.com/dotnet/aspnet:10.0` e `sdk:10.0`.
 - [ ] `dotnet test` com **363/363** aprovados.
 - [ ] Travas aplicáveis preservadas (TRV-01 EF9/Npgsql, TRV-02 MediatR via SDK, TRV-03 NUnit 4, TRV-08 Swashbuckle 10, TRV-09 Mapperly, TRV-10 pin SDK, TRV-12 `ServiceEndpointUrl`).
 - [ ] Sem introdução de AutoMapper / xUnit / MediatR 13+ direto.
-- [ ] Documento `<AAAA-MM-DD>-ConjuntoHomologado.md` atualizado (vigente: [2026-12-05-ConjuntoHomologado.md](./2026-12-05-ConjuntoHomologado.md)).
+- [ ] Documento `<AAAA-MM-DD>-ConjuntoHomologado.md` atualizado (vigente: [2026-12-16-ConjuntoHomologado.md](./2026-12-16-ConjuntoHomologado.md)).
 
 ---
 
@@ -220,7 +220,8 @@ dotnet test KinkConsentManager.sln -c Release
 
 ## 8. Referências Internas
 
-- [2026-12-05-ConjuntoHomologado.md](./2026-12-05-ConjuntoHomologado.md)
+- [2026-12-16-ConjuntoHomologado.md](./2026-12-16-ConjuntoHomologado.md)
+- [2026-12-05-ConjuntoHomologado.md](./2026-12-05-ConjuntoHomologado.md) (histórico)
 - [2026-11-29-ConjuntoHomologado.md](./2026-11-29-ConjuntoHomologado.md) (histórico)
 - [2026-11-20-ConjuntoHomologado.md](./2026-11-20-ConjuntoHomologado.md) (histórico)
 - [TravasTecnologicas-Conflitos-BreakingChanges.md](./TravasTecnologicas-Conflitos-BreakingChanges.md)
