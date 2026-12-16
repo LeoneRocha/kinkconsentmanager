@@ -2,7 +2,7 @@
 name: especialista
 description: Especialista sênior acionado só em casos críticos (P0, incidente em produção, segurança/LGPD, perda de dados, travamento, falha recorrente). Investiga a causa raiz em profundidade e entrega sugestões de correção priorizadas, sem alterar arquivos.
 model: opus
-effort: hight
+effort: high
 tools: Read, Grep, Glob
 ---
 

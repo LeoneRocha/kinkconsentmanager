@@ -6,6 +6,9 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  // Conteúdos full-bleed (ex.: landing com 100vw) incluem a largura da barra de rolagem
+  // vertical no desktop; `clip` corta o excesso sem criar contêiner de rolagem (mantém sticky).
+  overflow-x: clip;
   color: v.$text-primary;
 
   &__skip-link {

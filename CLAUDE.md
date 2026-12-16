@@ -72,8 +72,9 @@ Rode só os comandos do escopo alterado quando a mudança for localizada, e a su
 - `arquiteto`: lê a documentação e o código, mapeia impacto e entrega o plano. Não altera arquivos.
 - `implementador`: implementa o plano aprovado seguindo a documentação e valida build e testes do escopo afetado.
 - `auxiliar`: executa a validação oficial (build, testes e teste de subida) uma vez por entrega e reporta; não corrige.
+- `ux`: revisão de UX/UI (beleza, facilidade, fluidez e responsividade Android/iPhone/PWA) após alterações de frontend do `implementador`. Não altera arquivos. Só é acionado com aprovação explícita no prompt do Product Owner (usuário).
 - `revisor`: lê a documentação, inspeciona `git diff` e `git status` e aponta desvios. Não altera arquivos.
 - `qa`: sobe a aplicação e executa testes de integração/E2E, reportando APROVADO ou REPROVADO. Não altera arquivos.
 - `especialista`: só em casos críticos; investiga a causa raiz e sugere correções priorizadas. Não altera arquivos. Só é acionado com aprovação explícita do usuário.
 
-Fluxo: arquiteto → implementador → auxiliar (validação) → qa (quando aplicável) → revisor → commit manual.
+Fluxo: arquiteto → implementador → [ux (se frontend e aprovado explicitamente pelo PO)] → auxiliar (validação) → qa (quando aplicável) → revisor → commit manual.
