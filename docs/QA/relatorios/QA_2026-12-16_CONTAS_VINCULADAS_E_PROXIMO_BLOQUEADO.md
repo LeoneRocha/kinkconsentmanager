@@ -48,7 +48,7 @@
 
 ## Observações
 
-1. **Contraste do botão bloqueado no alto contraste (baixa prioridade):** cerca de 3,6:1 no tema de contraste AAA (`.stepper__next-btn--blocked` em `checklist-stepper`). A WCAG isenta controles desabilitados, mas vale avaliar.
+1. **Contraste do botão bloqueado no alto contraste (baixa prioridade):** cerca de 3,6:1 no tema de contraste AAA (`.stepper__next-btn--blocked` em `checklist-stepper`). A WCAG isenta controles desabilitados, mas foi corrigido no mesmo dia em `styles.scss`: no contraste AAA, os tokens de botão desabilitado passam a vencer os temas com `data-theme` (preto e branco, 21:1), e os botões bloqueados ou desabilitados do checklist ficam sem opacidade e com borda tracejada. Não foi retestado no navegador.
 2. **Cookie de refresh no desenvolvimento local:** com o frontend em `http` e a API em `https`, o navegador não grava o cookie `SameSite=Lax`, e recarregar a página derruba a sessão. Não é regressão desta entrega. Contorno: `AuthCookie__SameSite=None` na API local ou frontend em `https`. Docker e produção (mesma origem pelo Nginx) não foram testados.
 
 ## Dados gerados e limpeza

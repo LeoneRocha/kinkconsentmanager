@@ -411,6 +411,30 @@ html.app-contrast-dark {
   --mat-slide-toggle-selected-handle-color: #000000;
 }
 
+// Contraste AAA: os tokens de botão desabilitado precisam vencer os temas com `data-theme`
+// (`html.app-dark[data-theme=...]` tem especificidade maior que `html.app-contrast-*`).
+html.app-contrast-light[data-theme] {
+  --kcm-btn-disabled-bg: #ffffff;
+  --kcm-btn-disabled-fg: #000000;
+  --kcm-btn-disabled-border: #000000;
+}
+
+html.app-contrast-dark[data-theme] {
+  --kcm-btn-disabled-bg: #000000;
+  --kcm-btn-disabled-fg: #ffffff;
+  --kcm-btn-disabled-border: #ffffff;
+}
+
+// Contraste AAA: botão bloqueado ou desabilitado do checklist sem opacidade (a opacidade derrubava o contraste
+// para ~3,6:1); o estado bloqueado é sinalizado pela borda tracejada, sem depender só de cor.
+html.app-high-contrast .stepper__next-btn[aria-disabled='true'],
+html.app-high-contrast .quick-fill__next-btn[aria-disabled='true'],
+html.app-high-contrast .stepper__review-jump-btn:disabled,
+html.app-high-contrast .stepper__finish-btn:disabled {
+  opacity: 1;
+  border: 2px dashed var(--kcm-btn-disabled-border);
+}
+
 // Headers de bloco: texto invertido sobre fundo de acento AAA.
 html.app-contrast-dark .classic-block__header {
   color: #000000;
