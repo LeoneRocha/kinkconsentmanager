@@ -199,8 +199,8 @@ export class QuickFillWizardModalComponent {
   private wasVisible = false;
   /** Indica se o usuário já interagiu desde a abertura, o que desativa o retorno automático ao primeiro passo pendente. */
   private hasUserInteracted = false;
-  /** Estado anterior de "todos os passos respondidos", para detectar quando uma resposta é limpa. */
-  private wasAllStepsAnswered = false;
+  /** Estado anterior de "checklist concluído", para detectar quando uma resposta é limpa. */
+  private wasReadyToFinish = false;
 
   /** Escalas aplicáveis ao item do passo atual, na ordem de exibição. */
   protected readonly orderedScales = computed<readonly ScaleOption[]>(() =>
@@ -271,16 +271,6 @@ export class QuickFillWizardModalComponent {
     }
 
     return result;
-  });
-
-  /** Indica se todos os passos possuem resposta. */
-  protected readonly allStepsAnswered = computed<boolean>(() => {
-    const steps = this.steps();
-    if (steps.length === 0) {
-      return false;
-    }
-    const answers = this.answers();
-    return steps.every((step) => this.isStepAnswered(step, answers));
   });
 
   /** Indica se o índice atual ultrapassou o último passo e a tela de conclusão está visível. */
@@ -441,16 +431,7 @@ export class QuickFillWizardModalComponent {
     if (explicit !== undefined) {
       return explicit;
     }
-    const groups = this.groups();
-    const answers = this.answers();
-    return (
-      groups.length > 0 &&
-      groups.every(
-        (group) =>
-          group.items.length > 0 &&
-          group.items.every((item) => isQuestionAnswered(item, getItemAnswer(answers, item.id))),
-      )
-    );
+    return this.areAllItemsAnswered(this.groups(), this.answers());
   });
 
   /**
@@ -462,25 +443,26 @@ export class QuickFillWizardModalComponent {
       const isOpen = this.visible();
       const steps = this.steps();
       const answers = this.answers();
+      const complete = this.isReadyToFinish();
 
       if (isOpen && !this.wasVisible) {
         this.hasUserInteracted = false;
-        this.currentIndex.set(this.resolveResumeIndex(steps, answers));
+        this.currentIndex.set(this.resolveResumeIndex(steps, answers, complete));
       } else if (isOpen && this.wasVisible && !untracked(() => this.hasUserInteracted)) {
-        this.currentIndex.set(this.resolveResumeIndex(steps, answers));
+        this.currentIndex.set(this.resolveResumeIndex(steps, answers, complete));
       }
       this.wasVisible = isOpen;
     });
 
     effect(() => {
-      const allAnswered = this.allStepsAnswered();
+      const complete = this.isReadyToFinish();
       const showingCompletion = untracked(() => this.isShowingCompletionScreen());
-      if (this.wasAllStepsAnswered && !allAnswered && showingCompletion) {
+      if (this.wasReadyToFinish && !complete && showingCompletion) {
         const steps = untracked(() => this.steps());
         const answers = untracked(() => this.answers());
-        this.currentIndex.set(this.resolveResumeIndex(steps, answers));
+        this.currentIndex.set(this.resolveResumeIndex(steps, answers, false));
       }
-      this.wasAllStepsAnswered = allAnswered;
+      this.wasReadyToFinish = complete;
     });
 
     effect(() => {
@@ -879,20 +861,47 @@ export class QuickFillWizardModalComponent {
     this.answerChange.emit({ itemId: step.itemId, patch });
   }
 
-  /** Avança após responder; no último passo, abre a conclusão se todos os demais estiverem respondidos. */
+  /**
+   * Avança após responder; no último passo, abre a conclusão quando o checklist fica completo pela
+   * mesma regra do progresso e do modo Guiado (o item recém-respondido conta como respondido, pois
+   * `answers()` só é atualizado depois do patch emitido).
+   */
   private advanceAfterAnswer(answeredStep: QuickFillStep): void {
     if (this.canGoNext()) {
       this.nextStep();
       return;
     }
-    const steps = this.steps();
     const answers = this.answers();
-    const allRemainingAnswered = steps.every(
+    const allItemsAnswered = this.areAllItemsAnswered(this.groups(), answers, answeredStep.itemId);
+    const allStepsAnswered = this.steps().every(
       (candidate) => candidate.key === answeredStep.key || this.isStepAnswered(candidate, answers),
     );
-    if (allRemainingAnswered) {
-      this.currentIndex.set(steps.length);
+    if (allItemsAnswered || allStepsAnswered) {
+      this.currentIndex.set(this.steps().length);
     }
+  }
+
+  /**
+   * Indica se todas as perguntas têm resposta efetiva, com a mesma regra do progresso: na escala
+   * de papel duplo basta um papel marcado. `answeredItemId` é tratado como já respondido.
+   */
+  private areAllItemsAnswered(
+    groups: readonly GroupDefinition[],
+    answers: Readonly<Record<string, ItemResponseValue>>,
+    answeredItemId?: string,
+  ): boolean {
+    return (
+      groups.length > 0 &&
+      groups.every(
+        (group) =>
+          group.items.length > 0 &&
+          group.items.every(
+            (item) =>
+              item.id === answeredItemId ||
+              isQuestionAnswered(item, getItemAnswer(answers, item.id)),
+          ),
+      )
+    );
   }
 
   /** Indica se o passo possui resposta. */
@@ -913,13 +922,20 @@ export class QuickFillWizardModalComponent {
     return isQuestionAnswered(step.item, answer);
   }
 
-  /** Calcula o índice do primeiro passo sem resposta (ou o total, se todos estiverem respondidos). */
+  /**
+   * Calcula o índice de retomada: o total (tela de conclusão) quando o checklist está completo,
+   * como no modo Guiado; senão, o primeiro passo sem resposta.
+   */
   private resolveResumeIndex(
     steps: readonly QuickFillStep[],
     answers: Readonly<Record<string, ItemResponseValue>>,
+    complete: boolean,
   ): number {
     if (steps.length === 0) {
       return 0;
+    }
+    if (complete) {
+      return steps.length;
     }
     const firstUnanswered = steps.findIndex((step) => !this.isStepAnswered(step, answers));
     return firstUnanswered === -1 ? steps.length : firstUnanswered;

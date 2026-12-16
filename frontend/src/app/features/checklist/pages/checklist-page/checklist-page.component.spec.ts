@@ -735,18 +735,14 @@ describe('ChecklistPageComponent', () => {
 
     expect(hostEl.querySelector('app-completion-banner')).toBeNull();
 
-    // Answering only primaryScale on dual-role item keeps QuickFill on the unanswered secondary step without an outer banner
+    // Com uma pergunta ainda sem resposta, o Preenchimento Rápido segue nos passos, sem banner externo
     checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await fixture.whenStable();
     expect(hostEl.querySelector('.quick-fill--completed')).toBeNull();
     expect(hostEl.querySelector('app-completion-banner')).toBeNull();
 
-    // Completing both roles finishes all QuickFill steps and displays the banner inside the QuickFill body
-    checklistState.setItemAnswer('item_rope', {
-      primaryScale: ChecklistScaleLevelType.Enjoy,
-      secondaryScale: ChecklistScaleLevelType.Favorite,
-    });
+    // Um papel marcado na escala de papel duplo já conclui o checklist (mesma regra do progresso e do Guiado)
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await fixture.whenStable();
 
     const banner = hostEl.querySelector(

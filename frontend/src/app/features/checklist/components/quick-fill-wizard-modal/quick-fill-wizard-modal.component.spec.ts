@@ -625,11 +625,13 @@ describe('QuickFillWizardModalComponent', () => {
     );
   });
 
-  // Cenário: Retomada de preenchimento salvo com questões pendentes (incluindo segunda role em dualRole).
+  // Cenário: Retomada de preenchimento salvo com questões pendentes.
   // Objetivo: Posicionar o usuário diretamente na primeira questão não respondida ao carregar rascunho parcial.
   it('should resume on the first unanswered step when loaded with partial saved answers', async () => {
+    // Arrange
     await setBaseInputs({ visible: false, answers: {} });
 
+    // Act
     await setBaseInputs({
       visible: true,
       answers: {
@@ -637,18 +639,81 @@ describe('QuickFillWizardModalComponent', () => {
         item_aftercare: { selectedOptions: ['opt_c'] },
         item_allergies: { customText: 'None' },
         item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
+      },
+    });
+
+    // Assert
+    const hostEl = fixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelector('.quick-fill--completed')).toBeNull();
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 6');
+    expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe(
+      'Rope Bondage',
+    );
+    expect(hostEl.querySelector('.quick-fill__current-role')?.textContent?.trim()).toBe('Giving');
+  });
+
+  // Cenário: Rascunho carregado com todas as perguntas respondidas, mas só um papel marcado na escala de papel duplo.
+  // Objetivo: Abrir direto a tela "Checklist concluído!", como no modo Guiado, pois o progresso já considera 100%.
+  it('should open the completion screen on load when every item is answered even if a dual-role step is empty', async () => {
+    // Arrange
+    await setBaseInputs({ visible: false, answers: {} });
+
+    // Act
+    await setBaseInputs({
+      visible: true,
+      answers: {
+        ...FIRST_STEPS_ANSWERS,
+        item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
         item_rope: { primaryScale: ChecklistScaleLevelType.Curious },
       },
     });
 
+    // Assert
     const hostEl = fixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelector('.quick-fill--completed')).not.toBeNull();
+    expect(hostEl.querySelector('app-completion-banner')).not.toBeNull();
     expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
-    expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe(
-      'Rope Bondage',
-    );
+  });
+
+  // Cenário: Página informa o checklist como completo pelo input isComplete.
+  // Objetivo: Abrir a tela de conclusão ao carregar, seguindo a mesma regra de progresso da página.
+  it('should open the completion screen on load when isComplete is true', async () => {
+    // Arrange
+    await setBaseInputs({ visible: false, answers: {} });
+    fixture.componentRef.setInput('isComplete', true);
+
+    // Act
+    await setBaseInputs({ visible: true, answers: FIRST_STEPS_ANSWERS });
+
+    // Assert
+    const hostEl = fixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelector('.quick-fill--completed')).not.toBeNull();
+  });
+
+  // Cenário: Usuário volta da conclusão ao último passo (papel secundário vazio) e o responde.
+  // Objetivo: Ir para a tela "Checklist concluído!" ao terminar a última pergunta.
+  it('should go to the completion screen after answering the last step when every item is answered', async () => {
+    // Arrange
+    const answers: Readonly<Record<string, ItemResponseValue>> = {
+      ...FIRST_STEPS_ANSWERS,
+      item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
+      item_rope: { primaryScale: ChecklistScaleLevelType.Curious },
+    };
+    await setBaseInputs({ visible: false, answers });
+    await setBaseInputs({ visible: true, answers });
+    const hostEl = fixture.nativeElement as HTMLElement;
+    hostEl.querySelector<HTMLButtonElement>('.quick-fill__prev-btn')?.click();
+    await fixture.whenStable();
     expect(hostEl.querySelector('.quick-fill__current-role')?.textContent?.trim()).toBe(
       'Receiving',
     );
+
+    // Act
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' }));
+    await fixture.whenStable();
+
+    // Assert
+    expect(hostEl.querySelector('.quick-fill--completed')).not.toBeNull();
   });
 
   // Cenário: Carregamento com 100% respondido, conclusão ao responder a última questão e retorno com botão Anterior.
