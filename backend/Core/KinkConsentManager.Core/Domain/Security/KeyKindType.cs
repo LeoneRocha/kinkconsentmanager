@@ -12,6 +12,7 @@ public enum KeyKindType
 }
 
 /// <summary>Finalidades (domínio de separação HKDF) das chaves derivadas do pepper e da KEK.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (B.1 key ring versionado (manter as finalidades do KCM no consumidor); destino sugerido: SmartCoreHub.Core.SDK.Domain.Security). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public static class KeyPurposes
 {
     /// <summary>Hash do identificador imutável de provedores externos (<c>{provider}|{sub}</c>).</summary>

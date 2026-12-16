@@ -14,18 +14,19 @@
 
 | Situação | Itens | Marcador no código | O que fazer |
 | :--- | :-: | :-: | :--- |
-| Já existe no SDK publicado | 2 (7 tipos) | `KCMSDK001` | Trocar no KCM pelo tipo do SDK e apagar a cópia local. Não depende de nova versão do SDK. |
+| Já existe no SDK publicado | 3 (8 tipos) | `KCMSDK001` | Trocar no KCM pelo tipo do SDK e apagar a cópia local. Não depende de nova versão do SDK. |
 | Pode migrar sem ajuste de código | 9 | `KCMSDK002` | Copiar para o SDK, trocar namespace, publicar. |
 | Pode migrar com generalização | 12 | `KCMSDK002` | Tirar nomes e constantes do KCM (via `IOptions<T>` ou parâmetro) antes de copiar. |
 | Correção de bug do SDK | 1 | `KCMSDK002` | Corrigir `MapDatabaseReadiness` no SDK. O bug **continua no código-fonte atual**. |
 | Fica no KCM | — | sem marcador | Regras de negócio, DTOs, repositórios e handlers do produto. |
 
-São **63 atributos `[Obsolete]` em 48 arquivos**: 7 com `KCMSDK001` e 56 com `KCMSDK002`.
+São **67 atributos `[Obsolete]` em 48 arquivos**: 8 com `KCMSDK001` e 59 com `KCMSDK002`.
 
 ### O que mudou desde o levantamento anterior
 
-1. **Três itens já foram absorvidos pelo SDK** e estão no pacote 20261207.2357.0 que o KCM usa. As cópias locais viraram duplicatas:
+1. **Três itens já estavam no SDK** e estão no pacote 20261207.2357.0 que o KCM usa. As cópias locais viraram duplicatas:
    - `PostgreSqlConnectionPoolingHelper` e `PostgreSqlPoolingDefaults` → `SmartCoreHub.Core.SDK.Infrastructure.Data.PostgreSqlConnectionPoolingHelper` e `PostgreSqlPoolingDefaultsOptions` (mesma lógica e mesmos defaults).
+   - `PostgreSqlPerformanceExtensions.ApplyPostgreSqlPoolingDefaults` → `ApiPerformanceExtensions.ApplyPostgreSqlPoolingDefaults`, que já lê `PerformanceTuning:PostgreSqlPooling` (encontrado na etapa 1, ao portar o C.2c).
    - `MigrationHistoryProtection*` (5 arquivos) → `SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations.Routines` e `...Data.DependencyInjection`. A versão do SDK ainda valida o nome do schema e da tabela com regex (`^[A-Za-z0-9_]+$`), o que a versão do KCM não faz.
 2. **O bug do `/ready` continua no SDK.** O código atual de `DatabaseReadinessExtensions.MapDatabaseReadiness` usa `async (HttpContext httpContext) => await ResolveReadinessAsync<TContext>(...)`. Esse lambda casa com a sobrecarga `MapGet(string, RequestDelegate)` e o `IResult` é descartado, então a resposta é `200` vazia mesmo com o banco fora. O workaround do KCM (`MapDatabaseReadinessProbe`) continua necessário.
 3. **O SDK ganhou versões parciais de quatro itens.** Elas ainda não substituem as do KCM:
@@ -33,7 +34,7 @@ São **63 atributos `[Obsolete]` em 48 arquivos**: 7 com `KCMSDK001` e 56 com `K
    - Headers: `SecurityHeadersMiddleware` cobre `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `X-XSS-Protection` e HSTS. Não tem `Permissions-Policy`, CSP de API, `no-store` por prefixo nem `X-Robots-Tag`.
    - Logs: `SensitiveDataLogEventEnricher` + `SensitiveDataLogSanitizer` redigem e-mails, segredos, `Bearer` e chaves conhecidas. Não aceitam nomes de propriedade nem regex extras por aplicação.
    - Rate limiting: o SDK tem dois limitadores fixos e quase iguais (`AddSmartCoreHubExternalAuthRateLimiting` e `AddEmailDispatchRateLimiting`). O motor genérico do KCM pode unificar os dois.
-4. **Novos candidatos encontrados:** o assistente de migração de dados (`Infrastructure/Migrations/Assistant`, seção C.4), o contrato `IValidationMessageService`/`NullValidationMessageService` (D.4) e `PostgreSqlPerformanceExtensions` (C.2).
+4. **Novos candidatos encontrados:** o assistente de migração de dados (`Infrastructure/Migrations/Assistant`, seção C.4) e o contrato `IValidationMessageService`/`NullValidationMessageService` (D.4).
 5. **Conflito de nome:** o SDK já tem um `ITemporaryPasswordGenerator`, em `Domain.Security.PasswordRecovery`. A assinatura é outra: `Generate(string login, DateTime)` é determinística, para recuperação de senha. O do KCM gera senha aleatória (`Generate(int length)`) e deve entrar no SDK com outro nome, por exemplo `IRandomPasswordGenerator`.
 
 ---
@@ -93,7 +94,7 @@ Os caminhos são relativos a `backend/Core/KinkConsentManager.Core/`.
 | A.3 | Headers de API e bloqueio de docs em Production | `Service/API/Middleware/ApiSecurityHeadersMiddleware.cs`, `WebApplicationExtensions.cs` (`BlockApiDocumentationInProduction`, `IsApiDocumentationPath`) | 002 | Prefixo `/api/v1/shared-checklists` | Baixo | **1** |
 | A.4 | Rate limiting nomeado por IP | `Domain/Options/ApiRateLimitingOptions.cs`, `Service/API/DI/ApiRateLimitingExtensions.cs` | 002 | Enum `Auth`/`SharedPublic` | Baixo | **1** |
 | C.2b | Normalizador `postgres://` | `Infrastructure/Data/PostgreSqlConnectionStringNormalizer.cs` | 002 | Nenhum | Nenhum | **1** |
-| C.2c | Pooling a partir de configuração | `Service/API/DI/PostgreSqlPerformanceExtensions.cs` | 002 | Nenhum | Baixo | **1** |
+| C.2c | Pooling a partir de configuração | `Service/API/DI/PostgreSqlPerformanceExtensions.cs` | 001 | Nenhum | Trocar `using` | **0** |
 | C.3b | SQLSTATE `23505` | `Service/Services/PostgresUniqueViolationHelper.cs` | 002 | Nenhum (`internal`) | Nenhum | **2** |
 | C.4 | Assistente de migração de dados | `Infrastructure/Migrations/Assistant/*` (7) + 2 métodos de `DataMigrationAssistantExtensions.cs` | 002 | `KinkConsentManagerDbContext` no lock | Baixo | **2** |
 | B.1 | Key ring versionado (HKDF + key wrap) | `Domain/Security/{KcmCryptoOptions,KeyKindType,IVersionedKeyProvider}.cs`, `Service/Security/ConfigurationVersionedKeyProvider.cs` | 002 | Seção `KcmCrypto` | Baixo | **2** |
@@ -112,7 +113,7 @@ Os caminhos são relativos a `backend/Core/KinkConsentManager.Core/`.
 ### A — HTTP, sessão, CORS, headers e rate limiting
 
 #### A.1 Cookie `HttpOnly` de refresh token
-- **Faz:** emite, lê e expira o cookie `HttpOnly` + `Secure` + `SameSite` do refresh token via `IHttpContextAccessor`, o que mantém os controllers finos. Remove o refresh token do corpo JSON quando `IncludeRefreshTokenInResponseBody = false`, e aceita header ou corpo para clientes mobile/CLI (`AllowRequestBodyFallback`).
+- **Faz:** emite, lê e expira o cookie `HttpOnly` + `Secure` + `SameSite` do refresh token via `IHttpContextAccessor`, o que mantém os controllers finos. Remove o refresh token do corpo JSON quando `ExposeRefreshTokenInBody = false` (padrão).
 - **Generalizar:**
   1. `DefaultCookieName` passa de `"kcm_refresh_token"` para `"sch_refresh_token"`. O KCM mantém `AuthCookie:CookieName = "kcm_refresh_token"` no `appsettings.json` para não derrubar sessões ativas.
   2. Trocar os métodos ligados a `LoginResponseDto`/`ExternalLoginResponseDto` por um contrato genérico:
@@ -180,8 +181,8 @@ Os caminhos são relativos a `backend/Core/KinkConsentManager.Core/`.
 #### C.2 Pooling, normalização de URI e pooling por configuração
 - **a) `PostgreSqlConnectionPoolingHelper` (`KCMSDK001`):** o SDK já tem a mesma lógica. Trocar `PostgreSqlPoolingDefaults` (record struct posicional) por `PostgreSqlPoolingDefaultsOptions` (inicializador de objeto); os defaults são os mesmos.
 - **b) `PostgreSqlConnectionStringNormalizer`:** converte `postgres://` e `postgresql://` (Supabase, Neon, Railway, Render, Heroku) em connection string chave-valor do Npgsql. Aplica `SslMode.Require` em host remoto e lê `sslmode`, `pooling`, `timeout` e `connect_timeout` da query string. Copiar sem ajuste.
-- **c) `PostgreSqlPerformanceExtensions.ApplyPostgreSqlPoolingDefaults`:** lê `PerformanceTuning:PostgreSqlPooling` e chama o helper. É o par PostgreSQL de `ApiPerformanceExtensions.ApplyMySqlPoolingDefaults`, que o SDK já tem; deve ir para a mesma classe.
-- **Destino:** `SmartCoreHub.Core.SDK.Infrastructure.Data.PostgreSql` (b) e `ApiPerformanceExtensions` (c).
+- **c) `PostgreSqlPerformanceExtensions.ApplyPostgreSqlPoolingDefaults` (`KCMSDK001`):** o SDK já tem `ApiPerformanceExtensions.ApplyPostgreSqlPoolingDefaults`, que lê a mesma seção `PerformanceTuning:PostgreSqlPooling`. Trocar o `using`.
+- **Destino:** `SmartCoreHub.Core.SDK.Infrastructure.Data.PostgreSql` (b).
 
 #### C.3 Proteção de `__EFMigrationsHistory` e unicidade
 - **a) `MigrationHistoryProtection*` (`KCMSDK001`):** já está no SDK. Ao trocar, passar o schema do KCM de forma explícita, porque o padrão do SDK é `null`:
@@ -250,25 +251,78 @@ Os caminhos são relativos a `backend/Core/KinkConsentManager.Core/`.
 
 ## 6. Roteiro sem *breaking change*
 
-**Onda 0 — no KCM, sem esperar o SDK (`KCMSDK001`)**
-1. Trocar `PostgreSqlConnectionPoolingHelper`/`PostgreSqlPoolingDefaults` pelos tipos do SDK, em `PostgreSqlPerformanceExtensions` e nos testes.
-2. Trocar `MigrationHistoryProtection*` pelos tipos do SDK, passando o schema `kink_consent` (C.3a).
-3. Apagar os 6 arquivos locais e os testes que só cobriam a cópia (a cobertura passa a ser do SDK).
-4. `dotnet build` e `dotnet test` em Release.
+A migração acontece em uma única leva, em três etapas. O KCM só muda depois que o pacote novo estiver publicado.
 
-**Onda 1 — no SDK: HTTP, CORS, headers, rate limit, readiness e PostgreSQL** (A.1–A.4, C.1, C.2b, C.2c)
-- Portar com testes NUnit no repositório do SDK. Atenção aos `TargetFrameworks` do SDK (`net8.0;net10.0;net6.0;net48;netstandard2.1;netstandard2.0`): código ASP.NET Core e Npgsql fica sob `#if NET8_0_OR_GREATER`, como os arquivos vizinhos.
-- Marcar no SDK, com `[SdkMigratedSource("KinkConsentManager.Core", "<namespace original>")]`, cada tipo trazido do KCM. É o mesmo padrão usado para HotelWise e SmartDigitalPsico.
-- Publicar nova versão do pacote.
+### Etapa 1 — Portar tudo para o `SmartCoreHub.Core.SDK` (repositório SmartCoreHub)
 
-**Onda 2 — no SDK: criptografia, migração de dados e logs** (B.1–B.4, C.3b, C.4, D.1)
-- Para B.2, escrever primeiro os testes de compatibilidade com payloads `KCM1:` gerados pelo KCM.
+Todos os itens `KCMSDK002` da matriz (A.1–A.4, B.1–B.4, C.1, C.2b, C.3b, C.4, D.1–D.4) entram no SDK de uma vez. A API resultante está na seção 7.
 
-**Onda 3 — no SDK: jobs, notificação e respostas** (D.2–D.4)
+- Testes xUnit v3 em `SmartCoreHub.Core.SDK.Tests`, com `TestContext.Current.CancellationToken` nos métodos assíncronos.
+- `TargetFrameworks` do SDK (`net8.0;net10.0;net6.0;net48;netstandard2.1;netstandard2.0`): código ASP.NET Core, EF Core e Serilog fica restrito a `net8.0`/`net10.0`, como os arquivos vizinhos (`#if NET8_0_OR_GREATER` ou `Compile Remove` no `.csproj`).
+- **Sem dependência de `Npgsql` no SDK.** O normalizador de URI usa `DbConnectionStringBuilder`, e a detecção de `23505` usa `DbException.SqlState`, que o `PostgresException` sobrescreve.
+- Cada tipo trazido do KCM recebe `[SdkMigratedSource("KinkConsentManager.Core", "<namespace original>")]`.
+- Valores padrão do SDK neutros (`sch_refresh_token`, `SCH1:`, seção `Crypto`). O KCM mantém os seus por configuração.
+- Validação local: `dotnet build` e `dotnet test` do SDK em Release.
 
-**Depois de cada onda, no KCM**
+### Etapa 2 — Publicar o pacote (responsável: usuário)
+
+Rodar a pipeline do SDK e publicar a nova versão do NuGet `SmartCoreHub.Core.SDK`. Avisar a versão publicada.
+
+### Etapa 3 — Trocar no KCM os tipos marcados pelo SDK
+
+Depois do aviso da versão publicada:
+
 1. Subir `SmartCoreHub.Core.SDK` em `backend/Directory.Packages.props`.
-2. Trocar registros e `using` pelos do SDK, mantendo no `appsettings.json` os valores atuais (`AuthCookie:CookieName = "kcm_refresh_token"`, `EnvelopePrefix = "KCM1:"`, seção `"KcmCrypto"`), para preservar sessões e dados cifrados.
-3. Apagar arquivos e atributos `[Obsolete]` locais.
+2. Trocar os usos dos tipos `KCMSDK001` e `KCMSDK002` pelos do SDK, seguindo a tabela da seção 7 e os ajustes de configuração da seção 7.2, para preservar sessões e dados cifrados.
+3. Apagar os arquivos locais marcados e os testes que só cobriam a cópia (a cobertura passa a ser do SDK).
 4. `dotnet build KinkConsentManager.sln -c Release` e `dotnet test KinkConsentManager.sln -c Release`.
-5. Quando não restar `KCMSDK00x` (`git grep -n "KCMSDK00" -- backend` vazio), remover o bloco `SuppressSdkMigrationMarkers` de `backend/Directory.Build.props`.
+5. Com `git grep -n "KCMSDK00" -- backend` vazio, remover o bloco `SuppressSdkMigrationMarkers` de `backend/Directory.Build.props`.
+
+### Situação
+
+| Etapa | Estado |
+| :--- | :--- |
+| 1. Portar para o SDK | Concluída em 16/12/2026 (alterações locais, sem commit). Build Release de todos os TFMs sem erros; `SmartCoreHub.Core.SDK.Tests` 2737/2737, 45 testes novos em `KcmMigration/`. |
+| 2. Publicar o NuGet | Aguardando o usuário |
+| 3. Trocar no KCM | Aguardando a etapa 2 |
+
+---
+
+## 7. API do SDK depois da etapa 1
+
+Tipos criados no código-fonte do `SmartCoreHub.Core.SDK` (ainda não publicados). Todos têm `[SdkMigratedSource("KinkConsentManager.Core", ...)]`. O que depende de ASP.NET Core, EF Core ou Serilog compila só em `net8.0`/`net10.0`.
+
+### 7.1 De → para
+
+| # | No KCM | No SDK |
+| :-: | :--- | :--- |
+| A.1 | `AuthCookieOptions`, `IAuthCookieService`, `AuthCookieService` | `Service.API.Authentication.Cookies.{AuthCookieOptions, IAuthCookieService, AuthCookieService, IRefreshTokenCarrier<TSelf>}`; registro com `services.AddSmartCoreHubAuthCookies(configuration)`. `LoginResponseDto` e `ExternalLoginResponseDto` precisam implementar `IRefreshTokenCarrier<T>`. |
+| A.2 | `KcmCorsExtensions` | `Service.API.DI.Cors.Extensions.CredentialedCorsExtensions.AddCredentialedCors(configuration, CredentialedCorsOptions?)` (política padrão `AllowCredentialedOrigins`, seção `Cors:AllowedOrigins`). |
+| A.3 | `ApiSecurityHeadersMiddleware`, `BlockApiDocumentationInProduction`, `IsApiDocumentationPath` | `Service.API.Middleware.{ApiSecurityHeadersMiddleware, ApiSecurityHeadersOptions}`; `AddApiSecurityHeaders(configuration, o => ...)`, `app.UseApiSecurityHeaders()`, `app.UseApiDocumentationBlockInProduction(env)`. |
+| A.4 | `ApiRateLimitPolicyType`, `ApiRateLimitPolicies`, `ApiRateLimitingOptions`, `EndpointRateLimitPolicyOptions`, `ApiRateLimitingExtensions` | `Service.API.DI.Security.Extensions.NamedRateLimitingExtensions.AddSmartCoreHubNamedRateLimiting(configuration, [new NamedRateLimitPolicyDescriptor("auth", 10, 60), ...])`; opções em `Service.API.DI.Security.Options.NamedRateLimitingOptions`. |
+| B.1 | `KcmCryptoOptions`, `KcmKeyRingOptions`, `KeyKindType`, `IVersionedKeyProvider`, `ConfigurationVersionedKeyProvider` | `Domain.Security.Protection.{CryptoKeyRingOptions, KeyRingOptions, KeyKindType, IVersionedKeyProvider}` e `Service.Security.Protection.ConfigurationVersionedKeyProvider`. `KeyPurposes` fica no KCM. |
+| B.2 | `PayloadContext`, `PayloadUnreadableException`, `EnvelopePayloadCipher` | `Domain.Security.Protection.{EnvelopeAadContext, EnvelopeCipherOptions, PayloadUnreadableException}` e `Service.Security.Protection.EnvelopePayloadCipher`. `new PayloadContext(kind, payloadId, userKinkId)` vira `EnvelopeAadContext.Create(kind, payloadId, userKinkId)`. |
+| B.3 | `IIdentifierHasher`, `IdentifierHasher`, `EmailHashHelper` | `Domain.Security.Protection.{IIdentifierHasher, EmailHashHelper}` e `Service.Security.Protection.IdentifierHasher`. |
+| B.4 | `IActivationTokenGenerator`/`ActivationTokenGenerator`, `ITemporaryPasswordGenerator`/`TemporaryPasswordGenerator` | `IOpaqueTokenGenerator`/`OpaqueTokenGenerator` e `IRandomPasswordGenerator`/`RandomPasswordGenerator` (`Domain.Security.Protection` e `Service.Security.Protection`). |
+| B.* | `KcmCryptoExtensions.AddKcmCrypto` (parte genérica) | `services.AddSmartCoreHubDataProtectionKeyRing(configuration, sectionName, configureEnvelope)`: registra provider, hasher, cipher, gerador de token e de senha e valida as chaves no registro. Os protetores do produto continuam no `AddKcmCrypto`. |
+| C.1 | `MapDatabaseReadinessProbe` | `DatabaseReadinessExtensions.MapDatabaseReadiness<TContext>` corrigido (agora devolve `503` com o banco fora). |
+| C.2b | `PostgreSqlConnectionStringNormalizer` | `Infrastructure.Data.PostgreSql.PostgreSqlConnectionStringNormalizer` (mesma API). |
+| C.3b | `PostgresUniqueViolationHelper` | `Infrastructure.Data.PostgreSql.PostgresUniqueViolationHelper` (`public`, mais uma sobrecarga com o nome esperado da constraint). |
+| C.4 | `Infrastructure/Migrations/Assistant/*`, `AddDataMigrationStep`, `AddDataMigrationValidator` | `Infrastructure.Data.Migrations.Assistant.*` (mesmos nomes), `PostgreSqlAdvisoryMigrationLockProvider<TContext>` e `services.AddSmartCoreHubDataMigrationAssistant<KinkConsentManagerDbContext>(configuration)`. |
+| D.1 | `SensitiveDataRedactionEnricher` | `Infrastructure.Logging.SensitiveDataLogEventEnricher` + `SensitiveLogRedactionOptions`; `.Enrich.WithSensitiveDataRedaction(o => { o.AdditionalSensitivePropertyNames.Add(...); o.AdditionalTextRedactionPatterns.Add(...); })`. O padrão de regex mantém o grupo 1 e troca o resto por `***REDACTED***`. |
+| D.2 | `RefreshTokenCleanupScheduler`, `RefreshTokenCleanupBackgroundService`, `RefreshTokenCleanupOptions`, `RefreshTokenCleanupHostedServiceOptions`, `IRefreshTokenCleanupScheduler` | `Infrastructure.Jobs.{IScopedBackgroundJob, IBackgroundJobTrigger<TJob>, ThrottledBackgroundJobTrigger<TJob,TOptions>, ConfigurablePeriodicBackgroundService<TJob,TOptions>, PeriodicJobOptions, PeriodicJobHostedServiceOptions}`; `services.AddThrottledBackgroundJob<TJob, TOptions>(configuration, "RefreshTokenCleanup")`. O KCM fica com o job (`IScopedBackgroundJob` sobre `IRefreshTokenCleanupService`) e com `ScheduleTrimUserActiveTokens`, que é do produto. |
+| D.3 | `NullNotificationDispatchClient`, `EmailExpirationFormatter` | `Client.Notifications.NullNotificationDispatchClient` e `Service.Localization.ExpirationDurationFormatter.Format(minutes, culture)`. |
+| D.4 | `IValidationMessageService`, `NullValidationMessageService`, `LocalizedResponseBuilder` | `Domain.Interfaces.Localization.{IValidationMessageService, NullValidationMessageService}` e `Service.Validation.LocalizedResponseBuilder` (`public`; a chave de validação entra no construtor; `ExternalFailure` fica no KCM como extensão, porque usa `ExternalIdentityFailureMapping`). |
+
+Os textos `destino sugerido` dos atributos `KCMSDK002` no código do KCM foram escritos antes da etapa 1. Quando divergirem, vale esta tabela.
+
+### 7.2 Ajustes de configuração na etapa 3
+
+| Item | Ajuste no KCM |
+| :--- | :--- |
+| A.1 | Manter `AuthCookie:CookieName = "kcm_refresh_token"`. O padrão do SDK é `sch_refresh_token`. |
+| A.4 | Em `RateLimiting:Policies`, trocar `"Policy": "Auth"` / `"SharedPublic"` por `"Name": "auth"` / `"shared-public"` (ou os nomes escolhidos nos descritores), e usar os mesmos nomes em `RequireRateLimiting(...)`. |
+| B.1/B.2 | `AddSmartCoreHubDataProtectionKeyRing(configuration, "KcmCrypto", o => { o.Prefix = "KCM1:"; o.AadNamespace = "kcm"; })`. Com esses valores, o SDK lê os envelopes e confere os hashes já gravados: o teste `DataProtectionKeyRingTests` decifra vetores gerados pelo cifrador do KCM e reproduz um hash do `IdentifierHasher` do KCM. |
+| C.3a | Passar o schema `kink_consent` para `AddMigrationHistoryProtection` (seção C.3). |
+| C.4 | Manter `DataMigration:AdvisoryLockKey` explícito no `appsettings.json` (o padrão `7_420_910_001` é o mesmo do KCM). |
+| D.4 | Passar `ValidationMessageKeys.Failed` (`"SmartCoreHub.Core.SDK.Validation.Failed"`) ao construtor de `LocalizedResponseBuilder`; o padrão do SDK é `"Validation.Failed"`. |

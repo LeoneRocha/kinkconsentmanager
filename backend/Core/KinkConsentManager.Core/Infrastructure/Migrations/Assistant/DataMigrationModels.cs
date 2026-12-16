@@ -41,6 +41,7 @@ public sealed record KeyBootstrapResult(
     bool GeneratedInDevelopment = false);
 
 /// <summary>Resultado de execução de um <see cref="IDataMigrationStep"/>.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed record DataMigrationStepResult(
     string StepName,
     bool Success,
@@ -62,6 +63,7 @@ public sealed record DataMigrationValidationResult(
     string? Details = null);
 
 /// <summary>Relatório consolidado do assistente de migração e prontidão para o expurgo (Onda 11).</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public sealed record DataMigrationReport(
     DataMigrationRunModeType Mode,
     bool LockAcquired,

@@ -9,6 +9,7 @@ public interface IDataMigrationKeyBootstrap
 }
 
 /// <summary>Step isolado e idempotente de migração/backfill de dados em lote.</summary>
+[Obsolete("Candidato a migração para o SmartCoreHub.Core.SDK (C.4 assistente de migração de dados; destino sugerido: SmartCoreHub.Core.SDK.Infrastructure.Data.Migrations.Assistant). Ver docs/MigrateSmartCoreHubCoreSDK/CATALOGO_MIGRACAO_SMARTCOREHUB_SDK.md.", DiagnosticId = "KCMSDK002")]
 public interface IDataMigrationStep
 {
     /// <summary>Nome único do step (usado em <see cref="DependsOn"/> e logs).</summary>
