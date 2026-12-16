@@ -14,6 +14,7 @@ import { ExternalSignInButtonComponent } from './external-sign-in-button.compone
     [mode]="mode()"
     [disabled]="disabled()"
     (idToken)="tokens.push($event)"
+    (authError)="errors = errors + 1"
   />`,
 })
 class HostComponent {
@@ -21,6 +22,7 @@ class HostComponent {
   readonly mode = signal<ExternalSignInMode>('signin');
   readonly disabled = signal(false);
   readonly tokens: string[] = [];
+  errors = 0;
 }
 
 describe('ExternalSignInButtonComponent', () => {
@@ -75,6 +77,16 @@ describe('ExternalSignInButtonComponent', () => {
     google.emitIdToken('id-token-1');
 
     expect(fixture.componentInstance.tokens).toEqual(['id-token-1']);
+  });
+
+  it('AuthError_WhenProviderReportsFailure_ShouldEmitAuthErrorOutput', async () => {
+    // Cenário: o provedor falha após o clique (ex.: popup). Objetivo: o botão expõe o erro ao componente pai.
+    await render();
+
+    google.emitError();
+
+    expect(fixture.componentInstance.errors).toBe(1);
+    expect(fixture.componentInstance.tokens).toEqual([]);
   });
 
   it('should render nothing when the provider is disabled', async () => {

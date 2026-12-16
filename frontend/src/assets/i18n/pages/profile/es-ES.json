@@ -96,7 +96,7 @@
     "checklistDefaults": {
       "title": "Respuestas predeterminadas del checklist",
       "hint": "Estas respuestas rellenan automáticamente tus nuevos checklists; las revisas antes de que cuenten.",
-      "privacy": "Quedan protegidas y nunca aparecen en el enlace compartido.",
+      "privacy": "Estas respuestas forman parte de tu checklist, por lo que aparecen en el enlace compartido, como tus demás respuestas. Los valores predeterminados guardados en tu perfil nunca aparecen en el enlace compartido.",
       "loading": "Cargando preguntas…",
       "empty": "No hay preguntas disponibles para respuestas predeterminadas por ahora.",
       "clearButton": "Borrar respuestas predeterminadas",
@@ -156,7 +156,8 @@
         "externalReauthLabel": "Confirma tu identidad con {{provider}}",
         "externalReauthHint": "Por seguridad, vuelve a iniciar sesión con el proveedor justo antes de eliminar.",
         "externalReauthDone": "Identidad confirmada. Termina en menos de 5 minutos.",
-        "externalReauthUnavailable": "El proveedor vinculado a esta cuenta no está disponible ahora. Inténtalo más tarde."
+        "externalReauthUnavailable": "El proveedor vinculado a esta cuenta no está disponible ahora. Inténtalo más tarde.",
+        "externalReauthPopupError": "No se pudo abrir la ventana de inicio de sesión del proveedor. Comprueba que el navegador no bloqueó las ventanas emergentes e inténtalo de nuevo."
       },
       "errors": {
         "currentPasswordInvalid": "La contraseña actual es incorrecta.",
@@ -169,6 +170,7 @@
         "externalAlreadyLinkedToAnotherAccount": "Esta cuenta del proveedor ya está vinculada a otra cuenta.",
         "externalProviderAlreadyLinked": "Ya hay otra cuenta de este proveedor vinculada.",
         "externalUnlinkWouldLockAccount": "No puedes eliminar tu único medio de acceso.",
+        "externalMultipleLinksDisabled": "Vincular más de un método de acceso no está habilitado.",
         "externalNotLinked": "Este proveedor no está vinculado a tu cuenta.",
         "externalTokenInvalid": "No pudimos confirmar tu identidad con el proveedor. Inténtalo de nuevo.",
         "externalReauthMismatch": "Inicia sesión con la misma cuenta del proveedor vinculada a esta cuenta.",
@@ -185,7 +187,18 @@
         "cancel": "Cancelar",
         "unlinkConfirmTitle": "¿Desvincular {{provider}}?",
         "unlinkConfirmMessage": "Ya no podrás iniciar sesión con {{provider}}. Las demás sesiones activas se cerrarán.",
-        "unlinkWouldLock": "{{provider}} es tu único medio de acceso (esta cuenta no tiene contraseña), por eso no se puede desvincular.",
+        "link": "Vincular {{provider}}",
+        "unlinkAll": "Desvincular todos",
+        "unlinkAllTitle": "Quita todos los proveedores de inicio de sesión vinculados a esta cuenta",
+        "unlinkAllConfirmTitle": "¿Desvincular todos los proveedores?",
+        "unlinkAllConfirmMessage": "Se desvincularán: {{provider}}. Seguirás entrando con usuario y contraseña. Las demás sesiones activas se cerrarán.",
+        "unlinkAllSuccess": "Proveedores desvinculados con éxito: {{provider}}.",
+        "unlinkDeletesAccountHint": "Desvincular {{provider}} eliminará la cuenta, porque es tu única forma de acceso (sin contraseña).",
+        "deleteWarningTitle": "Esta acción eliminará tu cuenta",
+        "deleteWarningMessage": "Esta cuenta no tiene contraseña y este es tu último medio de acceso. Desvincular elimina de forma definitiva la cuenta, los checklists, los enlaces compartidos y todos los datos. No se puede deshacer.",
+        "deleteWarningAlternative": "Para conservar la cuenta, cancela ahora y crea una contraseña o vincula otro proveedor antes de desvincular.",
+        "deleteWarningConfirm": "Desvincular y eliminar la cuenta",
+        "popupError": "No se pudo abrir la ventana de inicio de sesión del proveedor. Comprueba que el navegador no bloqueó las ventanas emergentes e inténtalo de nuevo.",
         "linkSuccess": "{{provider}} vinculado correctamente.",
         "unlinkSuccess": "{{provider}} desvinculado correctamente.",
         "errorFallback": "No se pudieron actualizar tus cuentas vinculadas. Inténtalo de nuevo."

@@ -54,9 +54,9 @@
                 type="button"
                 class="linked-accounts__unlink"
                 [attr.data-testid]="'linked-account-unlink-' + row.provider"
-                [disabled]="row.unlinkWouldLock || busyProvider() !== null"
+                [disabled]="busy()"
                 [attr.aria-describedby]="
-                  row.unlinkWouldLock ? 'kcm-unlink-lock-' + row.provider : null
+                  row.unlinkDeletesAccount ? 'kcm-unlink-deletes-account-' + row.provider : null
                 "
                 (click)="unlink(row)"
               >
@@ -66,20 +66,21 @@
               <app-external-sign-in-button
                 [provider]="row.provider"
                 mode="link"
-                [disabled]="busyProvider() !== null"
+                [disabled]="busy()"
                 (idToken)="link(row.provider, $event)"
+                (authError)="onLinkPopupError()"
               />
             }
           </div>
 
-          @if (row.linked && row.unlinkWouldLock) {
+          @if (row.linked && row.unlinkDeletesAccount) {
             <p
               class="account-panel__hint linked-accounts__lock-hint"
-              [id]="'kcm-unlink-lock-' + row.provider"
-              [attr.data-testid]="'linked-account-lock-hint-' + row.provider"
+              [id]="'kcm-unlink-deletes-account-' + row.provider"
+              [attr.data-testid]="'linked-account-deletes-hint-' + row.provider"
             >
               {{
-                'account.linkedAccounts.unlinkWouldLock'
+                'account.linkedAccounts.unlinkDeletesAccountHint'
                   | schemaTranslate: 'profile' : { provider: row.name }
               }}
             </p>
@@ -87,5 +88,195 @@
         </li>
       }
     </ul>
+
+    @if (hasLinks()) {
+      <div class="linked-accounts__footer">
+        <button
+          type="button"
+          class="linked-accounts__unlink"
+          data-testid="linked-accounts-unlink-all"
+          [disabled]="busy()"
+          [attr.aria-label]="'account.linkedAccounts.unlinkAll' | schemaTranslate: 'profile'"
+          [attr.title]="'account.linkedAccounts.unlinkAllTitle' | schemaTranslate: 'profile'"
+          (click)="unlinkAll()"
+        >
+          {{ 'account.linkedAccounts.unlinkAll' | schemaTranslate: 'profile' }}
+        </button>
+      </div>
+    }
+
+    @if (pendingUnlink()) {
+      <div
+        class="delete-modal-backdrop"
+        data-testid="linked-accounts-deletion-backdrop"
+        (click)="onBackdropClick($event)"
+        (keydown.escape)="onEscapeKey($event)"
+      >
+        <div
+          #deletionDialog
+          class="delete-modal"
+          role="dialog"
+          aria-modal="true"
+          tabindex="-1"
+          aria-labelledby="kcm-linked-deletion-title"
+          data-testid="linked-accounts-deletion-dialog"
+        >
+          <header class="delete-modal__header">
+            <h4
+              id="kcm-linked-deletion-title"
+              class="delete-modal__title"
+              [attr.title]="
+                'account.linkedAccounts.deleteWarningTitle' | schemaTranslate: 'profile'
+              "
+            >
+              {{ 'account.linkedAccounts.deleteWarningTitle' | schemaTranslate: 'profile' }}
+            </h4>
+          </header>
+
+          <div
+            class="delete-modal__warning"
+            role="alert"
+            data-testid="linked-accounts-deletion-warning"
+          >
+            <i
+              class="fa-solid fa-triangle-exclamation"
+              [attr.title]="
+                'account.linkedAccounts.deleteWarningMessage' | schemaTranslate: 'profile'
+              "
+              aria-hidden="true"
+            ></i>
+            <span>{{
+              'account.linkedAccounts.deleteWarningMessage' | schemaTranslate: 'profile'
+            }}</span>
+          </div>
+
+          <p class="delete-modal__hint">
+            {{ 'account.linkedAccounts.deleteWarningAlternative' | schemaTranslate: 'profile' }}
+          </p>
+
+          <div class="delete-modal__list-wrap">
+            <p class="delete-modal__list-title">
+              {{ 'account.delete.whatWillBeRemovedTitle' | schemaTranslate: 'profile' }}
+            </p>
+            <ul class="delete-modal__list">
+              <li>{{ 'account.delete.removeAccountItem' | schemaTranslate: 'profile' }}</li>
+              <li>{{ 'account.delete.removeProfileItem' | schemaTranslate: 'profile' }}</li>
+              <li>{{ 'account.delete.removeChecklistsItem' | schemaTranslate: 'profile' }}</li>
+              <li>{{ 'account.delete.removeSharesItem' | schemaTranslate: 'profile' }}</li>
+              <li>{{ 'account.delete.removeSessionsItem' | schemaTranslate: 'profile' }}</li>
+            </ul>
+          </div>
+
+          @if (dialogError(); as errorText) {
+            <div
+              class="delete-modal__alert"
+              role="alert"
+              data-testid="linked-accounts-deletion-error"
+              [attr.title]="errorText"
+            >
+              <i
+                class="fa-solid fa-circle-exclamation"
+                [attr.title]="errorText"
+                aria-hidden="true"
+              ></i>
+              <span>{{ errorText }}</span>
+            </div>
+          }
+
+          <form
+            class="delete-modal__form"
+            (submit)="$event.preventDefault(); confirmAccountDeletion()"
+            novalidate
+          >
+            <app-external-reauth-field
+              testIdPrefix="linked-accounts-deletion"
+              [provider]="reauthProvider()"
+              [done]="reauthToken() !== null"
+              [disabled]="busy()"
+              (idToken)="onReauthToken($event)"
+            />
+
+            <div class="delete-modal__field">
+              <label
+                class="delete-modal__label"
+                for="kcm-linked-deletion-confirmation"
+                [attr.title]="'account.delete.typeDeleteLabel' | schemaTranslate: 'profile'"
+              >
+                {{ 'account.delete.typeDeleteLabel' | schemaTranslate: 'profile' }}
+              </label>
+              <input
+                id="kcm-linked-deletion-confirmation"
+                type="text"
+                class="delete-modal__input"
+                autocomplete="off"
+                data-testid="linked-accounts-deletion-confirmation"
+                [value]="confirmationText()"
+                [attr.placeholder]="
+                  'account.delete.typeDeletePlaceholder' | schemaTranslate: 'profile'
+                "
+                [attr.title]="'account.delete.typeDeleteLabel' | schemaTranslate: 'profile'"
+                (input)="onConfirmationInput($event)"
+              />
+              <span class="delete-modal__hint">
+                {{ 'account.delete.typeDeleteHint' | schemaTranslate: 'profile' }}
+              </span>
+            </div>
+
+            <label
+              class="delete-modal__checkbox-row"
+              [attr.title]="'account.delete.understandPermanent' | schemaTranslate: 'profile'"
+            >
+              <input
+                type="checkbox"
+                data-testid="linked-accounts-deletion-understand"
+                [checked]="understood()"
+                [attr.title]="'account.delete.understandPermanent' | schemaTranslate: 'profile'"
+                (change)="onUnderstoodChange($event)"
+              />
+              <span>{{ 'account.delete.understandPermanent' | schemaTranslate: 'profile' }}</span>
+            </label>
+
+            <footer class="delete-modal__actions">
+              <button
+                type="button"
+                class="delete-modal__cancel"
+                data-testid="linked-accounts-deletion-cancel"
+                [disabled]="busy()"
+                [attr.aria-label]="'account.delete.cancel' | schemaTranslate: 'profile'"
+                [attr.title]="'account.delete.cancel' | schemaTranslate: 'profile'"
+                (click)="closeDialog()"
+              >
+                {{ 'account.delete.cancel' | schemaTranslate: 'profile' }}
+              </button>
+              <button
+                type="submit"
+                class="delete-modal__confirm"
+                data-testid="linked-accounts-deletion-confirm"
+                [disabled]="!canConfirmDeletion()"
+                [attr.aria-label]="
+                  (busy()
+                    ? 'account.delete.confirming'
+                    : 'account.linkedAccounts.deleteWarningConfirm'
+                  ) | schemaTranslate: 'profile'
+                "
+                [attr.title]="
+                  (busy()
+                    ? 'account.delete.confirming'
+                    : 'account.linkedAccounts.deleteWarningConfirm'
+                  ) | schemaTranslate: 'profile'
+                "
+              >
+                {{
+                  (busy()
+                    ? 'account.delete.confirming'
+                    : 'account.linkedAccounts.deleteWarningConfirm'
+                  ) | schemaTranslate: 'profile'
+                }}
+              </button>
+            </footer>
+          </form>
+        </div>
+      </div>
+    }
   </section>
 }

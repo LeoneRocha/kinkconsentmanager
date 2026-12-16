@@ -25,6 +25,12 @@ export class ExternalIdentityRegistry {
       });
   }
 
+  /** O provedor está habilitado e consegue emitir um `id_token` novo (reautenticação/vínculo) neste ambiente. */
+  canObtainFreshToken(provider: ExternalIdentityProvider): boolean {
+    const client = this.get(provider);
+    return client !== undefined && (client.supportsFreshToken?.() ?? true);
+  }
+
   /** Client habilitado do provedor, ou `undefined` quando ausente/desabilitado. */
   get(provider: ExternalIdentityProvider): ExternalIdentityClient | undefined {
     return this.clients.find((client) => client.provider === provider && client.isEnabled());

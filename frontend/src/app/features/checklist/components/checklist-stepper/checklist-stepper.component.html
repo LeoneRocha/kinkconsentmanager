@@ -113,26 +113,13 @@
         }
 
         @if (showIncompleteAlert() && !isCurrentStepCompleted()) {
-          <p
-            class="stepper__validation-alert"
-            role="alert"
-            [attr.title]="
-              labels().stepIncompleteAlert ??
-              'Preencha todos os itens deste passo antes de avançar.'
-            "
-          >
+          <p class="stepper__validation-alert" role="alert" [attr.title]="stepIncompleteText()">
             <i
               class="fa-solid fa-circle-exclamation"
-              [attr.title]="
-                labels().stepIncompleteAlert ??
-                'Preencha todos os itens deste passo antes de avançar.'
-              "
+              [attr.title]="stepIncompleteText()"
               aria-hidden="true"
             ></i>
-            <span>{{
-              labels().stepIncompleteAlert ??
-                'Preencha todos os itens deste passo antes de avançar.'
-            }}</span>
+            <span>{{ stepIncompleteText() }}</span>
           </p>
         }
 
@@ -177,9 +164,10 @@
               type="button"
               class="stepper__next-btn"
               [class.stepper__ready-btn]="isCurrentStepCompleted()"
-              [attr.title]="
-                safeStep() === groups().length - 1 ? labels().reviewTitle : labels().nextStep
-              "
+              [class.stepper__next-btn--blocked]="!isCurrentStepCompleted()"
+              [aria-disabled]="!isCurrentStepCompleted()"
+              [matTooltip]="stepIncompleteText()"
+              [matTooltipDisabled]="isCurrentStepCompleted()"
               (click)="goNextStep()"
             >
               <span>{{

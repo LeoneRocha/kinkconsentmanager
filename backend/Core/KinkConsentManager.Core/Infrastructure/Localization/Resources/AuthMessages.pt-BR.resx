@@ -137,6 +137,8 @@
   <data name="Auth.ExternalUnlinked" xml:space="preserve"><value>Conta {0} desvinculada com sucesso.</value></data>
   <data name="Auth.ExternalNotLinked" xml:space="preserve"><value>Nenhuma conta {0} está vinculada à sua conta.</value></data>
   <data name="Auth.ExternalUnlinkWouldLockAccount" xml:space="preserve"><value>Defina uma senha ou vincule outro provedor antes de desvincular; caso contrário, você perderia o acesso à sua conta.</value></data>
+  <data name="Auth.ExternalMultipleLinksDisabled" xml:space="preserve"><value>Vincular mais de um provedor de login está desativado neste ambiente.</value></data>
+  <data name="Auth.ExternalAllUnlinked" xml:space="preserve"><value>Todas as contas vinculadas foram desvinculadas com sucesso.</value></data>
   <data name="Auth.ExternalReauthMismatch" xml:space="preserve"><value>Entre com a conta externa vinculada a este perfil.</value></data>
   <data name="Auth.ExternalReauthExpired" xml:space="preserve"><value>A confirmação de acesso expirou. Entre novamente pelo provedor.</value></data>
 </root>

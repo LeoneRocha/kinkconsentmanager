@@ -88,7 +88,7 @@ describe('ChecklistDefaultsPanelComponent', () => {
       profile: {
         checklistDefaults: {
           title: 'Default checklist answers',
-          privacy: 'Protected and never in the shared link.',
+          privacy: 'Part of your checklist; they appear in the shared link.',
           empty: 'Nothing to show.',
           clearButton: 'Clear default answers',
           clearAria: 'Clear all default answers',
@@ -135,7 +135,7 @@ describe('ChecklistDefaultsPanelComponent', () => {
 
     const host = fixture.nativeElement as HTMLElement;
     expect(host.querySelector('[data-testid="checklist-defaults-privacy"]')?.textContent).toContain(
-      'Protected and never in the shared link.',
+      'Part of your checklist; they appear in the shared link.',
     );
     expect(host.querySelector('[data-testid="checklist-defaults-empty"]')).toBeNull();
   });

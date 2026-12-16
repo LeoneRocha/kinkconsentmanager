@@ -89,12 +89,8 @@ public sealed class AccountsController : BaseApiController
             return unauthorized;
         }
 
-        var parsedProvider = ExternalIdentityProviderParser.TryParse(provider, out var resolvedProvider)
-            ? resolvedProvider
-            : ExternalIdentityProvider.None;
-
         var response = await _dispatcher.SendAsync(
-            new LinkExternalLoginCommand(userKinkId, parsedProvider, request),
+            new LinkExternalLoginCommand(userKinkId, provider, request),
             cancellationToken);
 
         return StatusCode(response.StatusCode, response);
@@ -105,10 +101,15 @@ public sealed class AccountsController : BaseApiController
     /// e revoga as demais sessões (preserva a sessão do refresh token atual).
     /// </summary>
     /// <param name="provider">Nome do provedor (case-insensitive).</param>
-    /// <param name="request">Corpo opcional com o refresh token da sessão atual.</param>
+    /// <param name="confirmAccountDeletion">
+    /// Query <c>?confirmAccountDeletion=true</c>: autoriza excluir a conta quando for a última forma de login (conta sem senha).
+    /// Exige no corpo <c>externalProvider</c> + <c>externalIdToken</c> recente. Sem ela, a ação responde 422 e nada é removido.
+    /// </param>
+    /// <param name="request">Corpo opcional com o refresh token da sessão atual e a reautenticação da exclusão.</param>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
-    /// <returns>Envelope com o usuário atualizado (<c>linkedProviders</c>).</returns>
+    /// <returns>Envelope com o usuário atualizado (<c>linkedProviders</c>; <c>accountDeleted</c> quando a conta foi excluída).</returns>
     [HttpDelete("external-logins/{provider}")]
+    [EnableRateLimiting(ExternalAuthRateLimitOptions.PolicyName)]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status404NotFound)]
@@ -116,6 +117,7 @@ public sealed class AccountsController : BaseApiController
     public async Task<IActionResult> UnlinkExternalLogin(
         [FromRoute] string provider,
         [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] UnlinkExternalLoginRequestDto? request,
+        [FromQuery] bool confirmAccountDeletion = false,
         CancellationToken cancellationToken = default)
     {
         if (TryGetAuthenticatedUserId<UserKinkDto>(out var userKinkId) is { } unauthorized)
@@ -123,12 +125,40 @@ public sealed class AccountsController : BaseApiController
             return unauthorized;
         }
 
-        var parsedProvider = ExternalIdentityProviderParser.TryParse(provider, out var resolvedProvider)
-            ? resolvedProvider
-            : ExternalIdentityProvider.None;
+        var response = await _dispatcher.SendAsync(
+            new UnlinkExternalLoginCommand(userKinkId, provider, request, confirmAccountDeletion),
+            cancellationToken);
+
+        return StatusCode(response.StatusCode, response);
+    }
+
+    /// <summary>
+    /// Remove todos os vínculos externos da conta e revoga as demais sessões (preserva a sessão atual).
+    /// Conta sem senha: sem <c>?confirmAccountDeletion=true</c> responde 422; com ela (e reautenticação no corpo) exclui a conta.
+    /// </summary>
+    /// <param name="confirmAccountDeletion">Query que autoriza a exclusão da conta quando não resta forma de login.</param>
+    /// <param name="request">Corpo opcional com o refresh token da sessão atual e a reautenticação da exclusão.</param>
+    /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
+    /// <returns>Envelope com o usuário atualizado (<c>accountDeleted</c> quando a conta foi excluída).</returns>
+    [HttpDelete("external-logins")]
+    [EnableRateLimiting(ExternalAuthRateLimitOptions.PolicyName)]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ServiceResponse<UserKinkDto>), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
+    public async Task<IActionResult> UnlinkAllExternalLogins(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] UnlinkExternalLoginRequestDto? request,
+        [FromQuery] bool confirmAccountDeletion = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (TryGetAuthenticatedUserId<UserKinkDto>(out var userKinkId) is { } unauthorized)
+        {
+            return unauthorized;
+        }
 
         var response = await _dispatcher.SendAsync(
-            new UnlinkExternalLoginCommand(userKinkId, parsedProvider, request?.RefreshToken),
+            new UnlinkAllExternalLoginsCommand(userKinkId, request, confirmAccountDeletion),
             cancellationToken);
 
         return StatusCode(response.StatusCode, response);

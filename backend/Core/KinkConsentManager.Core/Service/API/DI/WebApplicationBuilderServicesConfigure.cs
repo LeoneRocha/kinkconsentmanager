@@ -74,6 +74,8 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped<ISharedChecklistCacheService, SharedChecklistCacheService>();
         builder.Services.Configure<RefreshTokenCleanupOptions>(
             builder.Configuration.GetSection(RefreshTokenCleanupOptions.SectionName));
+        builder.Services.Configure<ExternalLinkingOptions>(
+            builder.Configuration.GetSection(ExternalLinkingOptions.SectionName));
         builder.Services.Configure<AuthCookieOptions>(
             builder.Configuration.GetSection(AuthCookieOptions.SectionName));
         builder.Services.AddHttpContextAccessor();

@@ -322,6 +322,13 @@
         {{ labels().shortcutHint }}
       </p>
 
+      @if (showIncompleteAlert() && nextBlocked()) {
+        <p class="quick-fill__validation-alert" role="alert">
+          <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+          <span>{{ incompleteAlertText() }}</span>
+        </p>
+      }
+
       <div class="quick-fill__nav">
         <button
           mat-stroked-button
@@ -353,8 +360,11 @@
             type="button"
             class="quick-fill__next-btn"
             [class.quick-fill__next-btn--ready]="isCurrentStepAnswered()"
-            [attr.title]="labels().next"
-            (click)="nextStep()"
+            [class.quick-fill__next-btn--blocked]="nextBlocked()"
+            [aria-disabled]="nextBlocked()"
+            [matTooltip]="nextBlockedTooltip()"
+            [matTooltipDisabled]="!nextBlocked()"
+            (click)="onNextClick()"
           >
             <span>{{ labels().next }}</span>
             <i class="fa-solid fa-arrow-right" [attr.title]="labels().next" aria-hidden="true"></i>

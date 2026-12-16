@@ -93,6 +93,68 @@ describe('AccountApiService (external identity)', () => {
     expect(auth.updateCurrentUser).toHaveBeenCalledWith({ ...USER, linkedProviders: [] });
   });
 
+  it('UnlinkAll_WithoutConfirmation_ShouldDeleteExternalLoginsWithEmptyBodyAndNoQuery', () => {
+    // Cenário: conta com senha desvincula todos os provedores. Objetivo: sem query de exclusão e sessão atualizada.
+    service.unlinkAllExternalProviders().subscribe();
+
+    const req = httpMock.expectOne('https://api.example.test/api/v1/account/external-logins');
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.withCredentials).toBe(true);
+    expect(req.request.params.has('confirmAccountDeletion')).toBe(false);
+    expect(req.request.body).toEqual({});
+    req.flush({ isSuccess: true, data: { ...USER, linkedProviders: [] } });
+
+    expect(auth.updateCurrentUser).toHaveBeenCalledWith({ ...USER, linkedProviders: [] });
+  });
+
+  it('UnlinkAll_WithAccountDeletionConfirmation_ShouldSendQueryAndFreshIdToken', () => {
+    // Cenário: conta sem senha confirma a exclusão com novo id_token. Objetivo: query true e corpo com a reautenticação.
+    service
+      .unlinkAllExternalProviders({ externalProvider: 'Google', externalIdToken: 'fresh' })
+      .subscribe();
+
+    const req = httpMock.expectOne(
+      'https://api.example.test/api/v1/account/external-logins?confirmAccountDeletion=true',
+    );
+    expect(req.request.method).toBe('DELETE');
+    expect(req.request.body).toEqual({ externalProvider: 'Google', externalIdToken: 'fresh' });
+    req.flush({ isSuccess: true, data: { ...USER, linkedProviders: [], accountDeleted: true } });
+  });
+
+  it('Unlink_WithAccountDeletionConfirmation_ShouldMapAccountDeletedAndSkipSessionUpdate', () => {
+    // Cenário: a resposta indica conta excluída. Objetivo: expor accountDeleted e não regravar o usuário na sessão.
+    let result: AuthUser | undefined;
+    service
+      .unlinkExternalProvider('Google', { externalProvider: 'Google', externalIdToken: 'fresh' })
+      .subscribe((user) => (result = user));
+
+    const req = httpMock.expectOne(
+      'https://api.example.test/api/v1/account/external-logins/google?confirmAccountDeletion=true',
+    );
+    expect(req.request.body).toEqual({ externalProvider: 'Google', externalIdToken: 'fresh' });
+    req.flush({ isSuccess: true, data: { ...USER, linkedProviders: [], accountDeleted: true } });
+
+    expect(result?.accountDeleted).toBe(true);
+    expect(auth.updateCurrentUser).not.toHaveBeenCalled();
+  });
+
+  it('UnlinkAll_WhenServerReturnsUnprocessable_ShouldLocalizeError', () => {
+    // Cenário: 422 por tentar apagar a conta sem confirmação. Objetivo: erro tipado e localizado, sem tocar na sessão.
+    let caught: AccountApiError | undefined;
+    service.unlinkAllExternalProviders().subscribe({ error: (e: AccountApiError) => (caught = e) });
+
+    httpMock
+      .expectOne('https://api.example.test/api/v1/account/external-logins')
+      .flush(
+        { isSuccess: false, messageKey: 'Auth.ExternalUnlinkWouldLockAccount' },
+        { status: 422, statusText: 'x' },
+      );
+
+    expect(caught).toBeInstanceOf(AccountApiError);
+    expect(caught?.status).toBe(422);
+    expect(auth.updateCurrentUser).not.toHaveBeenCalled();
+  });
+
   it('should PATCH account/login and update the session user', () => {
     service.changeLogin({ login: 'new_login' }).subscribe();
 

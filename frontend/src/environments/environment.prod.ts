@@ -72,7 +72,16 @@ export const environment = {
   },
   externalIdentity: {
     google: { enabled: false, clientId: '' },
-    microsoft: { enabled: false },
+    microsoft: {
+      enabled: false,
+      msal: {
+        enabled: false,
+        clientId: '',
+        authority: 'https://login.microsoftonline.com/common',
+        redirectPath: '/msal-redirect.html',
+      },
+    },
+    multipleLinks: { enabled: false },
   },
   supportFeedback: {
     enabled: false,

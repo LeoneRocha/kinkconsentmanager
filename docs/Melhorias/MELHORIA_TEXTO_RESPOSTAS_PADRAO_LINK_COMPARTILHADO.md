@@ -1,6 +1,6 @@
 # Melhoria: corrigir o aviso "Respostas padrão do checklist" no perfil sobre o link compartilhado
 
-**Status:** ⬜ não iniciado
+**Status:** ✅ concluído (15/12/2026) - texto i18n nos 3 idiomas, ícone fa-circle-info, mocks de spec, teste de integração renomeado e docs ajustadas.
 **Origem:** pedido do usuário em 15/12/2026, após revisar a seção "Respostas padrão do checklist" da tela de perfil. O usuário informou que o aviso não é verdadeiro: as respostas aparecem no link compartilhado, e devem aparecer, porque são informações do checklist.
 **Escopo:** texto de i18n da chave `checklistDefaults.privacy` (3 idiomas), ícone do aviso e documentação que repete a mesma afirmação. Nenhuma mudança de backend é necessária para corrigir o texto.
 
@@ -80,4 +80,6 @@ Observação: o texto não diz que as respostas ficam ocultas até a revisão, p
 5. Ajustar `docs/README.md:94` e, se a decisão 1 for (b), o teste de integração e o nome dele.
 6. Rodar `npm.cmd run check:i18n`, `npm.cmd run test:ci` e os comandos de validação oficial do escopo alterado.
 
-**Status:** ⬜ não iniciado (15/12/2026)
+**Status:** ✅ concluído (15/12/2026)
+
+**Decisões adotadas:** 1a (só texto; pré-preenchidas continuam no link), 2a (`fa-circle-info`), 3a (sem link de política), 4a (teste renomeado para `...ExposeAnswersWithoutInternalMetadataInPublicLink`).

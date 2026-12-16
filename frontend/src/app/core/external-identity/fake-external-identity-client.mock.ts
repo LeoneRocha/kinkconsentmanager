@@ -6,6 +6,7 @@ export class FakeExternalIdentityClient implements ExternalIdentityClient {
   readonly renders: { host: HTMLElement; options: ExternalButtonOptions }[] = [];
   disposeCount = 0;
   failRender = false;
+  freshTokenSupported = true;
   private callback: ((idToken: string) => void) | null = null;
 
   constructor(
@@ -15,6 +16,10 @@ export class FakeExternalIdentityClient implements ExternalIdentityClient {
 
   isEnabled(): boolean {
     return this.enabled;
+  }
+
+  supportsFreshToken(): boolean {
+    return this.freshTokenSupported;
   }
 
   setEnabled(enabled: boolean): void {
@@ -37,6 +42,11 @@ export class FakeExternalIdentityClient implements ExternalIdentityClient {
   /** Simula o provedor devolvendo a credencial ao último botão renderizado. */
   emitIdToken(idToken: string): void {
     this.callback?.(idToken);
+  }
+
+  /** Simula uma falha inesperada do provedor após o clique (ex.: erro do popup). */
+  emitError(error: unknown = new Error('provider failed')): void {
+    this.renders.at(-1)?.options.onError?.(error);
   }
 
   dispose(): void {

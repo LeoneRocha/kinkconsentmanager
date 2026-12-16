@@ -314,6 +314,20 @@
     color: v.$text-muted;
   }
 
+  &__validation-alert {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid v.$accent-primary;
+    border-radius: v.$radius-sm;
+    background-color: v.$accent-soft;
+    color: v.$text-primary;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
   &__nav {
     display: flex;
     flex-wrap: wrap;
@@ -358,7 +372,17 @@
     min-height: v.$min-touch-target;
   }
 
-  .quick-fill__next-btn--ready:not(:disabled),
+  .quick-fill__next-btn[aria-disabled='true'] {
+    --mat-button-filled-container-color: var(--kcm-btn-disabled-bg);
+    --mat-button-filled-label-text-color: var(--kcm-btn-disabled-fg);
+    --mat-sys-primary: var(--kcm-btn-disabled-bg);
+
+    border: 1px solid var(--kcm-btn-disabled-border);
+    opacity: 0.78;
+    cursor: not-allowed;
+  }
+
+  .quick-fill__next-btn--ready:not(:disabled):not([aria-disabled='true']),
   .quick-fill__finish-btn--ready:not(:disabled) {
     --mat-button-filled-container-color: var(--kcm-btn-enabled-bg);
     --mat-button-filled-label-text-color: var(--kcm-btn-enabled-fg);

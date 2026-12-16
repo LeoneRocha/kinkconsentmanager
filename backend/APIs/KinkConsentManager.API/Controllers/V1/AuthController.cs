@@ -105,12 +105,8 @@ public sealed class AuthController : BaseApiController
         [FromBody] ExternalLoginRequestDto request,
         CancellationToken cancellationToken = default)
     {
-        var parsedProvider = ExternalIdentityProviderParser.TryParse(provider, out var resolvedProvider)
-            ? resolvedProvider
-            : ExternalIdentityProvider.None;
-
         var response = await _dispatcher.SendAsync(
-            new ExternalLoginCommand(parsedProvider, request, GetApplicationIp()),
+            new ExternalLoginCommand(provider, request, GetApplicationIp()),
             cancellationToken);
         return StatusCode(response.StatusCode, response);
     }

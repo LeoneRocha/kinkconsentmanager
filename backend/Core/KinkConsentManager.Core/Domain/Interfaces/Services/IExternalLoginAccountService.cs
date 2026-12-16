@@ -18,13 +18,24 @@ public interface IExternalLoginAccountService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Remove o vínculo do provedor, desde que a conta mantenha outro meio de acesso, e revoga as demais sessões
-    /// (preservando a sessão do <paramref name="currentRefreshToken"/>, quando informado).
+    /// Remove o vínculo do provedor e revoga as demais sessões (preservando a sessão do <paramref name="currentRefreshToken"/>).
+    /// Se a conta não tem senha e ficaria sem forma de login: sem <paramref name="accountDeletion"/> responde 422; com ela,
+    /// exclui a conta (D-09).
     /// </summary>
     Task<ServiceResponse<UserKinkDto>> UnlinkAsync(
         long userKinkId,
         ExternalIdentityProvider provider,
         string? currentRefreshToken,
+        AccountDeletionConfirmationDto? accountDeletion = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Remove todos os vínculos externos da conta (mesma regra de última forma de login do <see cref="UnlinkAsync"/>).
+    /// </summary>
+    Task<ServiceResponse<UserKinkDto>> UnlinkAllAsync(
+        long userKinkId,
+        string? currentRefreshToken,
+        AccountDeletionConfirmationDto? accountDeletion = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>Altera o login da conta autenticada.</summary>

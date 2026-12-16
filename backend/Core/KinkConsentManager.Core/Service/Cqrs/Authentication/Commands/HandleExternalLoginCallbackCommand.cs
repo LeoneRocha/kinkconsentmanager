@@ -76,12 +76,8 @@ public sealed class HandleExternalLoginCallbackCommandHandler : ICommandHandler<
                 ExternalAuthRedirectHelper.BuildErrorRedirectUrl(signinBaseUrl, "invalid_token"));
         }
 
-        var parsedProvider = ExternalIdentityProviderParser.TryParse(command.Provider, out var resolvedProvider)
-            ? resolvedProvider
-            : ExternalIdentityProvider.None;
-
         var authResponse = await _externalAuthenticationService.LoginAsync(
-            parsedProvider,
+            ExternalProviderRouteResolver.ResolveOrNone(command.Provider),
             new ExternalLoginRequestDto(command.Credential),
             command.RemoteIp,
             cancellationToken);

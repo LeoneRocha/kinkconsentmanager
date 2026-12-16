@@ -365,6 +365,98 @@ describe('ChecklistStepperComponent', () => {
     expect(hostEl.querySelector('.stepper__panel-title')?.textContent).toContain('Bondage');
   });
 
+  describe('next button blocking', () => {
+    const getNextBtn = (): HTMLButtonElement =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '.stepper__next-btn',
+      )!;
+
+    // Cenário: passo atual incompleto.
+    // Objetivo: aria-disabled verdadeiro, sem disabled nativo, e o botão continua focável.
+    it('should expose aria-disabled without native disabled and stay focusable when the step is incomplete', () => {
+      const btn = getNextBtn();
+
+      expect(btn.getAttribute('aria-disabled')).toBe('true');
+      expect(btn.classList.contains('stepper__next-btn--blocked')).toBe(true);
+      expect(btn.disabled).toBe(false);
+      btn.focus();
+      expect(document.activeElement).toBe(btn);
+    });
+
+    // Cenário: clique em Próximo com o passo incompleto.
+    // Objetivo: mostra o alerta e não emite mudança de passo.
+    it('should show the alert and not emit a step change when clicking an incomplete step', async () => {
+      const emitted: number[] = [];
+      component.activeStepChange.subscribe((step) => emitted.push(step));
+
+      getNextBtn().click();
+      await fixture.whenStable();
+
+      expect(emitted).toEqual([]);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.stepper__validation-alert'),
+      ).not.toBeNull();
+    });
+
+    // Cenário: passo completo.
+    // Objetivo: aria-disabled falso e avanço liberado.
+    it('should release the next button when the step is complete', async () => {
+      await setBaseInputs({ answers: { item_safeword: { selectedOption: 'opt_traffic' } } });
+      const emitted: number[] = [];
+      component.activeStepChange.subscribe((step) => emitted.push(step));
+
+      expect(getNextBtn().getAttribute('aria-disabled')).toBe('false');
+      getNextBtn().click();
+      await fixture.whenStable();
+
+      expect(emitted).toEqual([1]);
+    });
+
+    // Cenário: passo com resposta apenas pré-preenchida.
+    // Objetivo: libera o avanço no guiado (regra isGroupFilled).
+    it('should release the next button for a prefilled answer', async () => {
+      await setBaseInputs({
+        answers: {
+          item_safeword: {
+            selectedOption: 'opt_traffic',
+            reviewStatus: ChecklistReviewStatusType.Prefilled,
+          },
+        },
+      });
+
+      expect(getNextBtn().getAttribute('aria-disabled')).toBe('false');
+    });
+
+    // Cenário: botão bloqueado recebe foco.
+    // Objetivo: o tooltip do Material liga o botão via aria-describedby.
+    it('should expose aria-describedby on the blocked button when the tooltip is shown', async () => {
+      const btn = getNextBtn();
+      btn.dispatchEvent(new Event('mouseenter'));
+      btn.focus();
+      btn.dispatchEvent(new Event('focus'));
+      await fixture.whenStable();
+
+      expect(btn.getAttribute('aria-describedby')).toBeTruthy();
+    });
+
+    // Cenário: botão Anterior em passo posterior com resposta ausente.
+    // Objetivo: Voltar nunca é bloqueado.
+    it('should never block the previous button', async () => {
+      await setBaseInputs({ activeStep: 1 });
+      const emitted: number[] = [];
+      component.activeStepChange.subscribe((step) => emitted.push(step));
+      const prev = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '.stepper__prev-btn',
+      )!;
+
+      expect(prev.disabled).toBe(false);
+      prev.click();
+      await fixture.whenStable();
+
+      expect(emitted).toEqual([0]);
+    });
+  });
+
   describe('prefilled review', () => {
     const PREFILLED_SAFEWORD: ItemResponseValue = {
       selectedOption: 'opt_traffic',

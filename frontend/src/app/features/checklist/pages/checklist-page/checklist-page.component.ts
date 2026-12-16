@@ -335,6 +335,8 @@ export class ChecklistPageComponent implements OnInit {
       shortcutHint: this.i18n.translateUi('quickFillShortcutHint'),
       empty: this.i18n.translateUi('quickFillEmpty'),
       close: this.i18n.translateUi('quickFillClose'),
+      nextBlocked: this.i18n.translateUi('quickFillNextBlocked'),
+      incompleteAlert: this.i18n.translateUi('quickFillIncompleteAlert'),
       prefilledBadge: this.prefilledBadgeLabel(),
       prefilledBadgeAria: this.prefilledBadgeAriaLabel(),
     };

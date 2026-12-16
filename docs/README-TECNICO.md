@@ -191,6 +191,16 @@ Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS
 ## Segurança de implementação e Git
 
 - Templates não usam `[innerHTML]` bruto. O Nginx de produção aplica CSP.
+- CSP do Nginx e Microsoft (MSAL em popup, pacote Múltiplas contas vinculadas, FE-4): `connect-src` e `frame-src` em [nginx.conf](../frontend/nginx.conf) passaram a incluir `https://login.microsoftonline.com` e `https://login.live.com` (6 ocorrências do cabeçalho). O COOP `same-origin-allow-popups` foi mantido para o popup do MSAL devolver o resultado. Ao mudar de autoridade (outro tenant ou nuvem soberana), ajuste a CSP junto.
+- Variáveis de build do frontend para vínculo múltiplo e MSAL (injetadas por [external-identity-config-updater.js](../frontend/scripts/external-identity-config-updater.js); ausente ou inválido mantém `false`/vazio, ou seja, recursos desligados):
+
+  | Variável | Efeito |
+  | -------- | ------ |
+  | `KCM_EXTERNAL_MULTIPLE_LINKS_ENABLED` | Liga o botão de vincular mais de um provedor no perfil (`externalIdentity.multipleLinks.enabled`). O backend precisa ter o flag equivalente ligado, senão responde 403. |
+  | `KCM_MICROSOFT_MSAL_ENABLED` | Liga o popup MSAL (`externalIdentity.microsoft.msal.enabled`) usado para vincular a Microsoft e reautenticar (exclusão de conta e desvínculo da última forma de login). O login continua pelo redirect. |
+  | `KCM_MICROSOFT_MSAL_CLIENT_ID` | Client ID do app registrado no Entra (plataforma SPA). Vazio mantém o MSAL desligado. |
+
+  Sem MSAL, a Microsoft não oferece "Vincular" e não serve para reautenticar: conta sem senha vinculada só à Microsoft não consegue concluir a exclusão de conta nem o desvínculo da última forma de login.
 - Endurecimento HTTP da API (Onda 7): rate limiting por IP (`RateLimiting:Policies` via `ApiRateLimitPolicyType` com `429` + `Retry-After` e `ForwardedHeaders` restrito), cabeçalhos de segurança (`ApiSecurityHeadersMiddleware` + anti-indexação `no-store`/`no-referrer`/`noindex, nofollow` em `shared-checklists`), Swagger/OpenAPI bloqueado (`404`) em `Production`, `SensitiveDataRedactionEnricher` no Serilog e `EnableSensitiveDataLogging(false)` no EF Core.
 - Senhas, tokens, certificados e connection strings reais não entram em Markdown, JSON versionado ou Compose.
 - `R-GOV-GIT`: mudanças ficam no working directory para revisão. Commit, push, troca de branch e abertura de PR não são automáticos.

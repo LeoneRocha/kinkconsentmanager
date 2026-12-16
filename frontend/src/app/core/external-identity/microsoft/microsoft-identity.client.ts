@@ -4,6 +4,7 @@ import { environment } from '../../../../environments/environment';
 import { API_BASE_URL } from '../../services/base-data.service';
 import { I18nService } from '../../services/i18n.service';
 import { ExternalButtonOptions, ExternalIdentityClient } from '../external-identity-client';
+import { MicrosoftMsalLinkClient } from './microsoft-msal-link.client';
 
 /** Flag explícita para habilitar/desabilitar o botão e o fluxo Microsoft na UI. */
 export const MICROSOFT_IDENTITY_ENABLED = new InjectionToken<boolean>(
@@ -48,6 +49,9 @@ function trimTrailingSlashes(value: string): string {
  * Implementação Microsoft OIDC via backend (`Authorization Code + PKCE`):
  * renderiza o botão neutro oficial (4 quadrados + "Continuar com Microsoft") e redireciona
  * para o endpoint de challenge da API, que devolve o `#ext_code` descartável para `/signin`.
+ *
+ * Nos modos `link` e `reauth`, com `msal.enabled`, o clique abre o popup do MSAL e entrega um `id_token`
+ * novo ao callback (o login continua intacto). Sem MSAL, o modo `link` não renderiza o botão.
  */
 @Injectable({ providedIn: 'root' })
 export class MicrosoftIdentityClient implements ExternalIdentityClient {
@@ -60,21 +64,34 @@ export class MicrosoftIdentityClient implements ExternalIdentityClient {
   private readonly i18n = inject(I18nService);
   private readonly document = inject(DOCUMENT);
   private readonly navigateTo = inject(MICROSOFT_NAVIGATION_HANDLER);
+  private readonly msal = inject(MicrosoftMsalLinkClient);
 
   private activeButton: HTMLButtonElement | null = null;
   private activeHandler: (() => void) | null = null;
+  private msalPending = false;
 
   isEnabled(): boolean {
     return this.enabled && this.apiBaseUrl.length > 0;
   }
 
+  /** O `id_token` novo (vínculo/reautenticação) só é obtido via MSAL; sem ele não há como reautenticar. */
+  supportsFreshToken(): boolean {
+    return this.msal.isEnabled();
+  }
+
   async renderButton(
     host: HTMLElement,
     options: ExternalButtonOptions,
-    _onIdToken: (idToken: string) => void,
+    onIdToken: (idToken: string) => void,
   ): Promise<void> {
     if (!this.isEnabled()) {
       throw new Error('Microsoft sign-in is not configured.');
+    }
+
+    const usesMsal =
+      (options.mode === 'link' || options.mode === 'reauth') && this.msal.isEnabled();
+    if (options.mode === 'link' && !usesMsal) {
+      throw new Error('Microsoft account linking is not configured.');
     }
 
     if (options.signal?.aborted) {
@@ -84,7 +101,12 @@ export class MicrosoftIdentityClient implements ExternalIdentityClient {
     this.dispose();
 
     const doc = host.ownerDocument ?? this.document;
-    const labelText = this.i18n.translateUi('authExternalContinueWithMicrosoft');
+    const labelText =
+      options.mode === 'link'
+        ? this.i18n.translateProfile('account.linkedAccounts.link', {
+            provider: this.i18n.translateUi('authProviderNameMicrosoft'),
+          })
+        : this.i18n.translateUi('authExternalContinueWithMicrosoft');
     const isDark = options.theme === 'dark';
 
     const button = doc.createElement('button');
@@ -135,6 +157,10 @@ export class MicrosoftIdentityClient implements ExternalIdentityClient {
     button.appendChild(span);
 
     const onClick = (): void => {
+      if (usesMsal) {
+        this.acquireWithMsal(onIdToken).catch((error: unknown) => options.onError?.(error));
+        return;
+      }
       this.startChallenge();
     };
     button.addEventListener('click', onClick);
@@ -142,6 +168,22 @@ export class MicrosoftIdentityClient implements ExternalIdentityClient {
     this.activeHandler = onClick;
 
     host.appendChild(button);
+  }
+
+  /** Abre o popup do MSAL e entrega o `id_token`; cancelamento do popup não chama o callback. */
+  private async acquireWithMsal(onIdToken: (idToken: string) => void): Promise<void> {
+    if (this.msalPending) {
+      return;
+    }
+    this.msalPending = true;
+    try {
+      const idToken = await this.msal.acquireIdToken();
+      if (idToken) {
+        onIdToken(idToken);
+      }
+    } finally {
+      this.msalPending = false;
+    }
   }
 
   /** Inicia o redirecionamento server-side OIDC para o endpoint challenge da API. */

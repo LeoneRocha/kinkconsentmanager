@@ -1,6 +1,6 @@
 # Melhoria: bloquear o botão Próximo até a resposta (preenchimento rápido e passo a passo)
 
-**Status:** ⬜ não iniciado
+**Status:** ✅ concluído (15/12/2026) - Próximo bloqueado com `aria-disabled`, tooltip Material e alerta no rápido; `aria-disabled` e tooltip no guiado; i18n e testes Jest.
 **Origem:** pedido do usuário em 15/12/2026, para melhorar a usabilidade e a UX do checklist.
 **Escopo:** frontend, componentes de preenchimento rápido e de passo a passo guiado em `frontend/src/app/features/checklist/`.
 
@@ -133,4 +133,6 @@ Os textos vão em `frontend/src/assets/i18n/pages/checklist/fill/` (`pt-BR.json`
 
 ## Status
 
-⬜ não iniciado, em 15/12/2026. Aguardando aprovação do plano pelo usuário.
+✅ concluído (15/12/2026).
+
+**Decisões adotadas:** 1b (o schema não tem campo opcional, então todas as perguntas bloqueiam; sem campo novo), 2a, 3a (sem Pular), 4b (rápido mantém `isQuestionAnswered`; guiado mantém `isGroupFilled`), 5a (mensagem só após tentativa), 6b via `matTooltip` do Angular Material (gera `aria-describedby`), 7b `aria-disabled` (sem `disabled` nativo), 8a (setas bloqueadas).

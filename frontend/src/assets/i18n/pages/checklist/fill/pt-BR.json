@@ -33,6 +33,8 @@
     "quickFillShortcutHint": "Atalhos: teclas 1–6 escolhem a escala e avançam, 0 limpa a marcação e ↑/↓ navegam entre itens.",
     "quickFillEmpty": "Não há itens de escala disponíveis para preenchimento rápido.",
     "quickFillClose": "Fechar",
+    "quickFillNextBlocked": "Responda esta pergunta para continuar.",
+    "quickFillIncompleteAlert": "Responda esta pergunta antes de avançar.",
     "stepIncompleteAlert": "Preencha todos os itens deste passo antes de avançar.",
     "prefilledBadge": "Pré-preenchida do perfil",
     "prefilledBadgeAria": "Resposta pré-preenchida do seu perfil, ainda não revisada",

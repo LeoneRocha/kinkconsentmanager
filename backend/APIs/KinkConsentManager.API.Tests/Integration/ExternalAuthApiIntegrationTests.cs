@@ -293,6 +293,94 @@ public sealed class ExternalAuthApiIntegrationTests
     }
 
     [Test]
+    public async Task ChangeLogin_WithOneLink_ShouldKeepExternalLogin()
+    {
+        // Cenário: D-05 — conta só com Google troca o login.
+        // Objetivo: o vínculo persiste no banco e a resposta o devolve.
+        var tokens = (await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(NewSubject())))).Data!;
+        var newLogin = $"Keep_{Guid.NewGuid().ToString("N")[..6]}";
+
+        var rename = await SendAuthorizedAsync(HttpMethod.Patch, "/api/v1/account/login", tokens.AccessToken, new ChangeLoginRequestDto(newLogin));
+        var body = await ReadAsync<UserKinkDto>(rename);
+
+        using (Assert.EnterMultipleScope())
+        {
+            rename.StatusCode.Should().Be(HttpStatusCode.OK);
+            body.Data!.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+        }
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
+        (await db.UserKinkExternalLogins.CountAsync(l => l.UserKinkId == tokens.User.Id)).Should().Be(1);
+    }
+
+    [Test]
+    public async Task ChangeLogin_WithTwoLinks_ShouldKeepAllExternalLogins()
+    {
+        // Cenário: D-05 — conta com Google e um vínculo Microsoft inserido direto no banco troca o login.
+        // Objetivo: os dois vínculos permanecem e a resposta lista os dois provedores.
+        var tokens = (await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(NewSubject())))).Data!;
+        await AddMicrosoftLinkAsync(tokens.User.Id);
+        var newLogin = $"Keep2_{Guid.NewGuid().ToString("N")[..6]}";
+
+        var rename = await SendAuthorizedAsync(HttpMethod.Patch, "/api/v1/account/login", tokens.AccessToken, new ChangeLoginRequestDto(newLogin));
+        var body = await ReadAsync<UserKinkDto>(rename);
+
+        using (Assert.EnterMultipleScope())
+        {
+            rename.StatusCode.Should().Be(HttpStatusCode.OK);
+            body.Data!.LinkedProviders.Should().BeEquivalentTo(
+                new[] { ExternalIdentityProvider.Google, ExternalIdentityProvider.Microsoft });
+        }
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
+        (await db.UserKinkExternalLogins.CountAsync(l => l.UserKinkId == tokens.User.Id)).Should().Be(2);
+    }
+
+    [Test]
+    public async Task ChangeLogin_WithoutPasswordAndOneLink_ShouldStillSignInWithExternalProvider()
+    {
+        // Cenário: D-05 — conta sem senha troca o login e depois entra de novo pelo Google.
+        // Objetivo: o login externo resolve a mesma conta pelo hash, sem criar conta nova.
+        var subject = NewSubject();
+        var tokens = (await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject)))).Data!;
+        var newLogin = $"Again_{Guid.NewGuid().ToString("N")[..6]}";
+
+        var rename = await SendAuthorizedAsync(HttpMethod.Patch, "/api/v1/account/login", tokens.AccessToken, new ChangeLoginRequestDto(newLogin));
+        var signInAgain = await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject)));
+
+        using (Assert.EnterMultipleScope())
+        {
+            rename.StatusCode.Should().Be(HttpStatusCode.OK);
+            signInAgain.Data!.IsNewAccount.Should().BeFalse();
+            signInAgain.Data.User.Id.Should().Be(tokens.User.Id);
+            signInAgain.Data.User.Login.Should().Be(newLogin);
+        }
+    }
+
+    [Test]
+    public async Task DeleteAccount_WithTwoLinks_ShouldRemoveAllExternalLogins()
+    {
+        // Cenário: R-GOV-ACCOUNT-DELETION — conta com 2 vínculos é excluída com reautenticação Google.
+        // Objetivo: a exclusão em cascata remove todos os vínculos da conta.
+        var subject = NewSubject();
+        var tokens = (await ReadAsync<ExternalLoginResponseDto>(await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject)))).Data!;
+        await AddMicrosoftLinkAsync(tokens.User.Id);
+
+        var ok = await DeleteAsync(tokens.AccessToken, new DeleteAccountRequestDto(null, "DELETE", ExternalIdentityProvider.Google, FakeGoogleIdentityAdapter.Valid(subject)));
+
+        ok.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
+        using (Assert.EnterMultipleScope())
+        {
+            (await db.UserKinks.CountAsync(u => u.Id == tokens.User.Id)).Should().Be(0);
+            (await db.UserKinkExternalLogins.CountAsync(l => l.UserKinkId == tokens.User.Id)).Should().Be(0);
+        }
+    }
+
+    [Test]
     public async Task DeleteExternalOnlyAccount_ShouldRequireFreshMatchingReauthAndRemoveEverything()
     {
         // Cenário: RN-EX-09 — exclusão de conta sem senha exige reautenticação recente com a mesma identidade.
@@ -499,6 +587,21 @@ public sealed class ExternalAuthApiIntegrationTests
 
     private async Task<HttpResponseMessage> ExternalLoginAsync(string idToken) =>
         await _client.PostAsJsonAsync("/api/v1/auth/external/google", new ExternalLoginRequestDto(idToken));
+
+    private async Task AddMicrosoftLinkAsync(long userId)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
+        db.UserKinkExternalLogins.Add(new KinkConsentManager.Core.Domain.Entities.UserKinkExternalLogin
+        {
+            UserKinkId = userId,
+            Provider = ExternalIdentityProvider.Microsoft,
+            ProviderSubjectHash = $"test-hash-{Guid.NewGuid():N}",
+            ProviderSubjectHashVersion = 1,
+            LinkedAtUtc = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+    }
 
     private async Task<HttpResponseMessage> DeleteAsync(string accessToken, DeleteAccountRequestDto request) =>
         await SendAuthorizedAsync(HttpMethod.Delete, "/api/v1/account", accessToken, request);

@@ -25,6 +25,9 @@ public sealed record UserKinkDto(
     /// <summary>Provedores externos vinculados (somente o provedor; o identificador nunca é exposto).</summary>
     public IReadOnlyList<ExternalIdentityProvider> LinkedProviders { get; init; } = [];
 
+    /// <summary>Indica que a conta foi excluída pela remoção da última forma de login (D-09).</summary>
+    public bool AccountDeleted { get; init; }
+
     /// <summary>Indica se o usuário já aceitou a versão vigente dos Termos de Uso.</summary>
     public bool HasAcceptedCurrentTerms { get; init; }
 

@@ -18,6 +18,8 @@ export interface AuthUser {
   readonly acceptedTermsVersion?: string | null;
   /** Data/hora UTC do aceite dos Termos de Uso, quando houver. */
   readonly termsAcceptedAtUtc?: string | null;
+  /** `true` quando desvincular a última forma de login apagou a conta (a sessão deve ser encerrada). */
+  readonly accountDeleted?: boolean;
 }
 
 export interface LoginRequest {
@@ -81,6 +83,7 @@ export const AUTH_MESSAGE_KEYS = {
   externalUnlinked: 'Auth.ExternalUnlinked',
   externalNotLinked: 'Auth.ExternalNotLinked',
   externalUnlinkWouldLockAccount: 'Auth.ExternalUnlinkWouldLockAccount',
+  externalMultipleLinksDisabled: 'Auth.ExternalMultipleLinksDisabled',
   externalReauthMismatch: 'Auth.ExternalReauthMismatch',
   externalReauthExpired: 'Auth.ExternalReauthExpired',
 } as const;

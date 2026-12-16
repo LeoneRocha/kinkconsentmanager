@@ -48,6 +48,8 @@ export class ExternalSignInButtonComponent {
   readonly disabled = input<boolean>(false);
 
   readonly idToken = output<string>();
+  /** Falha inesperada do provedor após o clique (ex.: erro do popup); cancelamento do usuário não emite. */
+  readonly authError = output<void>();
 
   private readonly host = viewChild<ElementRef<HTMLElement>>('providerHost');
 
@@ -119,6 +121,11 @@ export class ExternalSignInButtonComponent {
           theme: this.themeService.isDark() ? 'dark' : 'light',
           uxMode: this.uxMode(),
           signal: controller.signal,
+          onError: () => {
+            if (!this.destroyed) {
+              this.authError.emit();
+            }
+          },
         },
         (token) => {
           if (!this.destroyed && !this.disabled()) {

@@ -13,11 +13,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
 import { ExternalIdentityRegistry } from '../../../../core/external-identity';
-import {
-  AccountApiError,
-  DeleteAccountRequest,
-  EXTERNAL_PROVIDER_NAME_KEY,
-} from '../../../../core/models';
+import { AccountApiError, DeleteAccountRequest } from '../../../../core/models';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccountApiService,
@@ -26,8 +22,8 @@ import {
   I18nService,
   UiFeedbackHostService,
 } from '../../../../core/services';
-import { ExternalSignInButtonComponent } from '../../../../shared/components/external-sign-in-button';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
+import { ExternalReauthFieldComponent } from '../external-reauth-field';
 
 /**
  * Painel de zona de perigo e modal de consentimento em camadas para exclusão definitiva da conta (LGPD).
@@ -35,7 +31,7 @@ import { SchemaTranslatePipe } from '../../../../shared/pipes';
  */
 @Component({
   selector: 'app-delete-account-panel',
-  imports: [ReactiveFormsModule, SchemaTranslatePipe, ExternalSignInButtonComponent],
+  imports: [ReactiveFormsModule, SchemaTranslatePipe, ExternalReauthFieldComponent],
   templateUrl: './delete-account-panel.component.html',
   styleUrl: './delete-account-panel.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,16 +53,7 @@ export class DeleteAccountPanelComponent {
       return null;
     }
     const linked = this.auth.user()?.linkedProviders ?? [];
-    return linked.find((p) => this.registry.get(p) !== undefined) ?? linked[0] ?? null;
-  });
-  protected readonly canReauth = computed(() => {
-    const provider = this.reauthProvider();
-    return provider !== null && this.registry.get(provider) !== undefined;
-  });
-  protected readonly reauthProviderName = computed(() => {
-    this.i18n.currentLang();
-    const provider = this.reauthProvider();
-    return provider ? this.i18n.translateUi(EXTERNAL_PROVIDER_NAME_KEY[provider]) : '';
+    return linked.find((p) => this.registry.canObtainFreshToken(p)) ?? linked[0] ?? null;
   });
   protected readonly reauthToken = signal<string | null>(null);
 

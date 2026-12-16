@@ -137,6 +137,8 @@
   <data name="Auth.ExternalUnlinked" xml:space="preserve"><value>{0} account unlinked successfully.</value></data>
   <data name="Auth.ExternalNotLinked" xml:space="preserve"><value>No {0} account is linked to your account.</value></data>
   <data name="Auth.ExternalUnlinkWouldLockAccount" xml:space="preserve"><value>Set a password or link another provider before unlinking, otherwise you would lose access to your account.</value></data>
+  <data name="Auth.ExternalMultipleLinksDisabled" xml:space="preserve"><value>Linking more than one sign-in provider is disabled in this environment.</value></data>
+  <data name="Auth.ExternalAllUnlinked" xml:space="preserve"><value>All linked accounts were unlinked successfully.</value></data>
   <data name="Auth.ExternalReauthMismatch" xml:space="preserve"><value>Please sign in with the external account linked to this profile.</value></data>
   <data name="Auth.ExternalReauthExpired" xml:space="preserve"><value>Your confirmation sign-in is too old. Please sign in with the provider again.</value></data>
 </root>

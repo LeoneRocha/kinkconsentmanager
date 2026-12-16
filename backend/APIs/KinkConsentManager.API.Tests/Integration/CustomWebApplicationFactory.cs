@@ -24,15 +24,22 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
     private readonly int _externalAuthPermitLimit;
     private readonly int _authPermitLimit;
     private readonly int _sharedPublicPermitLimit;
+    private readonly bool _multipleProvidersEnabled;
 
     /// <param name="externalAuthPermitLimit">Limite da policy <c>external-auth</c> (alto por padrão para não interferir).</param>
     /// <param name="authPermitLimit">Limite da policy <c>auth</c> (alto por padrão para não interferir).</param>
     /// <param name="sharedPublicPermitLimit">Limite da policy <c>shared-public</c> (alto por padrão para não interferir).</param>
+    /// <param name="multipleProvidersEnabled">
+    /// Valor de <c>Authentication:ExternalLinking:MultipleProvidersEnabled</c> (aplicado também como variável de ambiente
+    /// <c>Authentication__ExternalLinking__MultipleProvidersEnabled</c>); padrão <c>false</c>.
+    /// </param>
     public CustomWebApplicationFactory(
         int externalAuthPermitLimit = 10_000,
         int authPermitLimit = 10_000,
-        int sharedPublicPermitLimit = 10_000)
+        int sharedPublicPermitLimit = 10_000,
+        bool multipleProvidersEnabled = false)
     {
+        _multipleProvidersEnabled = multipleProvidersEnabled;
         _externalAuthPermitLimit = externalAuthPermitLimit;
         _authPermitLimit = authPermitLimit;
         _sharedPublicPermitLimit = sharedPublicPermitLimit;
@@ -78,6 +85,7 @@ public sealed class CustomWebApplicationFactory : WebApplicationFactory<Program>
             ["Authentication:ExternalIdentity:Providers:Google:ClientIds:0"] = "kcm-tests.apps.googleusercontent.com",
             ["Authentication:ExternalIdentity:Providers:Microsoft:Enabled"] = "true",
             ["Authentication:ExternalIdentity:Providers:Microsoft:ClientIds:0"] = "00000000-0000-0000-0000-000000000001",
+            ["Authentication:ExternalLinking:MultipleProvidersEnabled"] = _multipleProvidersEnabled ? "true" : "false",
             ["RateLimiting:ExternalAuth:Enabled"] = "true",
             ["RateLimiting:ExternalAuth:PermitLimit"] = _externalAuthPermitLimit.ToString(CultureInfo.InvariantCulture),
             ["RateLimiting:ExternalAuth:WindowSeconds"] = "60",

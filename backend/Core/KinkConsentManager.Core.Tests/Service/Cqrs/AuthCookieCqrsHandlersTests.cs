@@ -138,15 +138,165 @@ public sealed class AuthCookieCqrsHandlersTests
         _httpContextAccessor.HttpContext = unlinkContext;
         var externalAccountMock = new Mock<IExternalLoginAccountService>(MockBehavior.Strict);
         externalAccountMock
-            .Setup(s => s.UnlinkAsync(7, ExternalIdentityProvider.Google, "session-from-cookie", It.IsAny<CancellationToken>()))
+            .Setup(s => s.UnlinkAsync(7, ExternalIdentityProvider.Google, "session-from-cookie", null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(ServiceResponse<UserKinkDto>.Ok(new UserKinkDto(7, "alex", true, DateTime.UtcNow, null)));
 
         var unlinkHandler = new UnlinkExternalLoginCommandHandler(externalAccountMock.Object, _authCookieService);
-        var unlinkResult = await unlinkHandler.HandleAsync(new UnlinkExternalLoginCommand(7, ExternalIdentityProvider.Google));
+        var unlinkResult = await unlinkHandler.HandleAsync(new UnlinkExternalLoginCommand(7, "google"));
 
         unlinkResult.Success.Should().BeTrue();
         accountServiceMock.VerifyAll();
         externalAccountMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task UnlinkHandlers_WhenUnlinkDeletesAccount_ShouldClearRefreshCookie()
+    {
+        // Cenário: desvincular a última forma de login exclui a conta (D-09), pelo botão da linha e por "Desvincular todos".
+        // Objetivo: o cookie HttpOnly de refresh é expirado, como na exclusão de conta.
+        // Arrange
+        var deletedUser = new UserKinkDto(7, "alex", true, DateTime.UtcNow, null) { AccountDeleted = true };
+        var externalAccountMock = new Mock<IExternalLoginAccountService>(MockBehavior.Strict);
+        externalAccountMock
+            .Setup(s => s.UnlinkAsync(7, ExternalIdentityProvider.Google, "session-from-cookie", It.IsAny<AccountDeletionConfirmationDto?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<UserKinkDto>.Ok(deletedUser));
+        externalAccountMock
+            .Setup(s => s.UnlinkAllAsync(7, "session-from-cookie", It.IsAny<AccountDeletionConfirmationDto?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<UserKinkDto>.Ok(deletedUser));
+        var unlinkContext = new DefaultHttpContext();
+        unlinkContext.Request.Headers.Cookie = "kcm_refresh_token=session-from-cookie";
+        var unlinkAllContext = new DefaultHttpContext();
+        unlinkAllContext.Request.Headers.Cookie = "kcm_refresh_token=session-from-cookie";
+
+        // Act
+        _httpContextAccessor.HttpContext = unlinkContext;
+        await new UnlinkExternalLoginCommandHandler(externalAccountMock.Object, _authCookieService)
+            .HandleAsync(new UnlinkExternalLoginCommand(7, "google"));
+        _httpContextAccessor.HttpContext = unlinkAllContext;
+        await new UnlinkAllExternalLoginsCommandHandler(externalAccountMock.Object, _authCookieService)
+            .HandleAsync(new UnlinkAllExternalLoginsCommand(7));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            unlinkContext.Response.Headers.SetCookie.ToString().Should().Contain("expires=Thu, 01 Jan 1970");
+            unlinkAllContext.Response.Headers.SetCookie.ToString().Should().Contain("expires=Thu, 01 Jan 1970");
+        }
+
+        externalAccountMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task UnlinkHandler_WhenAccountIsKept_ShouldNotTouchRefreshCookie()
+    {
+        // Cenário: desvínculo comum (outros métodos de login continuam).
+        // Objetivo: a sessão atual segue válida; nenhum Set-Cookie é emitido.
+        // Arrange
+        var externalAccountMock = new Mock<IExternalLoginAccountService>(MockBehavior.Strict);
+        externalAccountMock
+            .Setup(s => s.UnlinkAsync(7, ExternalIdentityProvider.Google, "session-from-cookie", null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<UserKinkDto>.Ok(new UserKinkDto(7, "alex", true, DateTime.UtcNow, null)));
+        _httpContext.Request.Headers.Cookie = "kcm_refresh_token=session-from-cookie";
+
+        // Act
+        await new UnlinkExternalLoginCommandHandler(externalAccountMock.Object, _authCookieService)
+            .HandleAsync(new UnlinkExternalLoginCommand(7, "google"));
+
+        // Assert
+        _httpContext.Response.Headers.SetCookie.ToString().Should().BeEmpty();
+        externalAccountMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task UnlinkHandlers_WithRawRouteAndBody_ShouldResolveProviderSessionAndDeletionConfirmation()
+    {
+        // Cenário: o controller só repassa rota, corpo e query; os handlers fazem a montagem (sem cookie de sessão).
+        // Objetivo: provedor resolvido sem diferenciar maiúsculas, refresh token do corpo e confirmação montada só com a query.
+        // Arrange
+        var request = new UnlinkExternalLoginRequestDto("body-refresh", ExternalIdentityProvider.Google, "id-token");
+        var externalAccountMock = new Mock<IExternalLoginAccountService>(MockBehavior.Strict);
+        externalAccountMock
+            .Setup(s => s.UnlinkAsync(
+                7,
+                ExternalIdentityProvider.Google,
+                "body-refresh",
+                It.Is<AccountDeletionConfirmationDto?>(c =>
+                    c != null && c.ExternalProvider == ExternalIdentityProvider.Google && c.ExternalIdToken == "id-token"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<UserKinkDto>.Ok(new UserKinkDto(7, "alex", true, DateTime.UtcNow, null)));
+        externalAccountMock
+            .Setup(s => s.UnlinkAllAsync(7, "body-refresh", null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<UserKinkDto>.Ok(new UserKinkDto(7, "alex", true, DateTime.UtcNow, null)));
+
+        // Act
+        var unlinkResult = await new UnlinkExternalLoginCommandHandler(externalAccountMock.Object, _authCookieService)
+            .HandleAsync(new UnlinkExternalLoginCommand(7, "GOOGLE", request, ConfirmAccountDeletion: true));
+        var unlinkAllResult = await new UnlinkAllExternalLoginsCommandHandler(externalAccountMock.Object, _authCookieService)
+            .HandleAsync(new UnlinkAllExternalLoginsCommand(7, request, ConfirmAccountDeletion: false));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            unlinkResult.Success.Should().BeTrue();
+            unlinkAllResult.Success.Should().BeTrue();
+        }
+
+        externalAccountMock.VerifyAll();
+    }
+
+    [Test]
+    public async Task LinkAndUnlinkHandlers_WithUnknownProvider_ShouldPassNoneToService()
+    {
+        // Cenário: rota com provedor inexistente.
+        // Objetivo: os handlers repassam None e o serviço decide a recusa (mesmo comportamento de antes no controller).
+        // Arrange
+        var externalAccountMock = new Mock<IExternalLoginAccountService>(MockBehavior.Strict);
+        externalAccountMock
+            .Setup(s => s.LinkAsync(7, ExternalIdentityProvider.None, It.IsAny<LinkExternalLoginRequestDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<UserKinkDto>.Fail("unsupported", 400));
+        externalAccountMock
+            .Setup(s => s.UnlinkAsync(7, ExternalIdentityProvider.None, null, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<UserKinkDto>.Fail("unsupported", 400));
+
+        // Act
+        var linkResult = await new LinkExternalLoginCommandHandler(externalAccountMock.Object)
+            .HandleAsync(new LinkExternalLoginCommand(7, "unknown-idp", new LinkExternalLoginRequestDto("token")));
+        var unlinkResult = await new UnlinkExternalLoginCommandHandler(externalAccountMock.Object, _authCookieService)
+            .HandleAsync(new UnlinkExternalLoginCommand(7, "unknown-idp"));
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            linkResult.Success.Should().BeFalse();
+            unlinkResult.Success.Should().BeFalse();
+        }
+
+        externalAccountMock.VerifyAll();
+    }
+
+    [TestCase("google", ExternalIdentityProvider.Google)]
+    [TestCase("Microsoft", ExternalIdentityProvider.Microsoft)]
+    [TestCase("unknown-idp", ExternalIdentityProvider.None)]
+    public async Task ExternalLoginCommandHandler_WithRawRouteProvider_ShouldResolveProviderBeforeCallingService(
+        string routeProvider,
+        ExternalIdentityProvider expectedProvider)
+    {
+        // Cenário: o AuthController só repassa o nome do provedor da rota; a conversão acontece no handler.
+        // Objetivo: nome reconhecido sem diferenciar maiúsculas; desconhecido vira None e o serviço decide a recusa.
+        // Arrange
+        var request = new ExternalLoginRequestDto("id-token");
+        var serviceMock = new Mock<IExternalAuthenticationService>(MockBehavior.Strict);
+        serviceMock
+            .Setup(s => s.LoginAsync(expectedProvider, request, "10.0.0.9", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ServiceResponse<ExternalLoginResponseDto>.Fail("unsupported", 400));
+        var handler = new ExternalLoginCommandHandler(serviceMock.Object, _authCookieService);
+
+        // Act
+        var result = await handler.HandleAsync(new ExternalLoginCommand(routeProvider, request, "10.0.0.9"));
+
+        // Assert
+        result.Success.Should().BeFalse();
+        serviceMock.VerifyAll();
     }
 
     [Test]

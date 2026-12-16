@@ -14,6 +14,8 @@ export interface ExternalButtonOptions {
   readonly uxMode?: ExternalAuthUxMode;
   /** Sinal opcional de cancelamento para abortar renderizações assíncronas após destruição. */
   readonly signal?: AbortSignal;
+  /** Chamado quando o provedor falha de forma inesperada após o clique (não é chamado em cancelamento do usuário). */
+  readonly onError?: (error: unknown) => void;
 }
 
 /**
@@ -35,6 +37,12 @@ export interface ExternalIdentityClient {
     options: ExternalButtonOptions,
     onIdToken: (idToken: string) => void,
   ): Promise<void>;
+
+  /**
+   * Indica se o provedor consegue emitir um `id_token` NOVO neste ambiente (vínculo e reautenticação).
+   * Quando omitido, assume-se que sim (ex.: Google). Microsoft depende do MSAL habilitado.
+   */
+  supportsFreshToken?(): boolean;
 
   /** Cancela prompts pendentes do provedor. */
   dispose(): void;

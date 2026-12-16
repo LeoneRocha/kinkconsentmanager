@@ -1,6 +1,7 @@
 # Melhoria: permitir mais de um vínculo de conta externa no perfil
 
-**Status:** ⬜ não iniciado
+**Status:** ✅ implementado em 16/12/2026 (pendente em homologação: cadastro no Entra, validação de emissor Microsoft e QA do fluxo real)
+**Implementação:** [docs/Features/ContasVinculadasMultiplas/](../Features/ContasVinculadasMultiplas/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md), com levantamento, plano, checklist e [guia do Entra](../Features/ContasVinculadasMultiplas/GUIA_CONFIGURACAO_MSAL_ENTRA.md). Decisões finais: trocar o login nunca remove vínculos; desvincular por botão em cada provedor e "Desvincular todos"; a última forma de login de conta sem senha só sai excluindo a conta, com a mesma confirmação da exclusão de conta; Microsoft via MSAL só no perfil; vínculo múltiplo desligado por padrão (API e frontend).
 **Origem:** pedido do usuário em 15/12/2026, na tela de perfil. O card "Contas vinculadas" mostra Google como "Vinculada" com botão "Desvincular", e Microsoft como "Não vinculada" sem botão para vincular. O usuário quer que a mesma conta tenha Google e Microsoft vinculados ao mesmo tempo.
 **Escopo:** frontend do card "Contas vinculadas" (regra de exibição do botão de vínculo), contrato de endpoints de vínculo, fluxo de vínculo para Microsoft e testes. A tabela de vínculos 1:N já existe no backend; a mudança principal está na UI e no fluxo de vínculo do Microsoft.
 

@@ -48,6 +48,19 @@ describe('ExternalIdentityRegistry', () => {
     expect(registry.get('Google')).toBe(google);
   });
 
+  it('CanObtainFreshToken_ShouldRequireEnabledClientThatSupportsFreshTokens', () => {
+    // Cenário: Microsoft habilitado mas sem MSAL, Google habilitado, Apple desabilitado. Objetivo: só quem emite id_token novo reautentica.
+    const google = new FakeExternalIdentityClient('Google');
+    const microsoft = new FakeExternalIdentityClient('Microsoft');
+    microsoft.freshTokenSupported = false;
+    const apple = new FakeExternalIdentityClient('Apple', false);
+    const registry = registryWith(google, microsoft, apple);
+
+    expect(registry.canObtainFreshToken('Google')).toBe(true);
+    expect(registry.canObtainFreshToken('Microsoft')).toBe(false);
+    expect(registry.canObtainFreshToken('Apple')).toBe(false);
+  });
+
   it('provideExternalIdentity(withGoogle()) should register the Google client', () => {
     TestBed.configureTestingModule({
       providers: [

@@ -181,7 +181,7 @@ describe('ProfilePageComponent', () => {
         checklistDefaults: {
           title: 'Default checklist answers',
           hint: 'Prefill hint',
-          privacy: 'Protected, never in the shared link.',
+          privacy: 'Part of your checklist; they appear in the shared link.',
           empty: 'Nothing here.',
           clearButton: 'Clear default answers',
           clearAria: 'Clear all default answers',
@@ -564,7 +564,9 @@ describe('ProfilePageComponent', () => {
       expect(panel).not.toBeNull();
       expect(panel.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(panel.querySelectorAll('app-dynamic-question-item')).toHaveLength(2);
-      expect(panel.textContent).toContain('Protected, never in the shared link.');
+      expect(panel.textContent).toContain(
+        'Part of your checklist; they appear in the shared link.',
+      );
     });
 
     // Cenário: usuário altera só o nome, sem mexer nas respostas padrão.

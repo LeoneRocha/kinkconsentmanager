@@ -1,9 +1,9 @@
+using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Service.API.Security;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
-using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 
 namespace KinkConsentManager.Core.Service.Cqrs.Account.Commands;
 
@@ -11,20 +11,23 @@ namespace KinkConsentManager.Core.Service.Cqrs.Account.Commands;
 /// Comando CQRS para desvincular uma identidade externa da conta autenticada.
 /// </summary>
 /// <param name="UserKinkId">Identificador do usuário autenticado.</param>
-/// <param name="Provider">Provedor externo.</param>
-/// <param name="CurrentRefreshToken">Refresh token da sessão atual (preservado na revogação), quando informado.</param>
+/// <param name="Provider">Nome do provedor como veio na rota (case-insensitive); resolvido no handler.</param>
+/// <param name="Request">Corpo opcional: refresh token da sessão atual e reautenticação da exclusão.</param>
+/// <param name="ConfirmAccountDeletion">Query <c>confirmAccountDeletion</c>: autoriza excluir a conta se for a última forma de login (D-09).</param>
 public sealed record UnlinkExternalLoginCommand(
     long UserKinkId,
-    ExternalIdentityProvider Provider,
-    string? CurrentRefreshToken = null) : ICommand<UserKinkDto>
+    string Provider,
+    UnlinkExternalLoginRequestDto? Request = null,
+    bool ConfirmAccountDeletion = false) : ICommand<UserKinkDto>
 {
     /// <inheritdoc />
-    public override string ToString() => $"UnlinkExternalLoginCommand {{ UserKinkId = {UserKinkId}, Provider = {Provider} }}";
+    public override string ToString() =>
+        $"UnlinkExternalLoginCommand {{ UserKinkId = {UserKinkId}, Provider = {Provider}, ConfirmAccountDeletion = {ConfirmAccountDeletion} }}";
 }
 
 /// <summary>
-/// Handler responsável por executar <see cref="UnlinkExternalLoginCommand"/> via <see cref="IExternalLoginAccountService"/>
-/// resolvendo o refresh token atual a partir do cookie <c>HttpOnly</c> quando presente.
+/// Handler responsável por executar <see cref="UnlinkExternalLoginCommand"/> via <see cref="IExternalLoginAccountService"/>:
+/// resolve o provedor, o refresh token atual (cookie <c>HttpOnly</c> primeiro) e a confirmação de exclusão.
 /// </summary>
 public sealed class UnlinkExternalLoginCommandHandler : ICommandHandler<UnlinkExternalLoginCommand, UserKinkDto>
 {
@@ -43,12 +46,23 @@ public sealed class UnlinkExternalLoginCommandHandler : ICommandHandler<UnlinkEx
     }
 
     /// <inheritdoc />
-    public Task<ServiceResponse<UserKinkDto>> HandleAsync(
+    public async Task<ServiceResponse<UserKinkDto>> HandleAsync(
         UnlinkExternalLoginCommand command,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var currentRefreshToken = _authCookieService.ReadRefreshToken() ?? command.CurrentRefreshToken;
-        return _service.UnlinkAsync(command.UserKinkId, command.Provider, currentRefreshToken, cancellationToken);
+        var provider = ExternalProviderRouteResolver.ResolveOrNone(command.Provider);
+        var currentRefreshToken = _authCookieService.ReadRefreshToken() ?? command.Request?.RefreshToken;
+        var accountDeletion = AccountDeletionConfirmationDto.FromUnlinkRequest(command.ConfirmAccountDeletion, command.Request);
+
+        var response = await _service.UnlinkAsync(command.UserKinkId, provider, currentRefreshToken, accountDeletion, cancellationToken);
+
+        // Cenário: o desvínculo da última forma de login excluiu a conta (D-09); a sessão termina também no cookie.
+        if (response.Success && response.Data?.AccountDeleted == true)
+        {
+            _authCookieService.ClearRefreshTokenCookie();
+        }
+
+        return response;
     }
 }

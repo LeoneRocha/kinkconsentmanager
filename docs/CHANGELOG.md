@@ -6,6 +6,15 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Perfil — contas vinculadas múltiplas, MSAL e bloqueio do "Próximo" (`2026-12-16`)
+
+- **Trocar o login preserva os vínculos:** `ChangeLoginAsync` não remove mais as contas externas. `ExternalLogins.Clear()` só roda em "Desvincular todos".
+- **Vários provedores na mesma conta:** o perfil permite vincular Google e Microsoft juntos quando `Authentication:ExternalLinking:MultipleProvidersEnabled` (API) e `KCM_EXTERNAL_MULTIPLE_LINKS_ENABLED` (frontend) estão ligados. O padrão é `false`; com a chave desligada, vincular um 2º provedor retorna `403` (`Auth.ExternalMultipleLinksDisabled`).
+- **Desvincular:** botão "Desvincular" por provedor e novo "Desvincular todos" (`DELETE api/v1/account/external-logins`). Na última forma de login de conta sem senha, desvincular exclui a conta, com a mesma confirmação da exclusão de conta: digitar `DELETE`, marcar a confirmação e entrar de novo no provedor (token de até 5 minutos). A sessão e o cookie de refresh são encerrados. Os dois `DELETE` usam o rate limit `ExternalAuth`.
+- **MSAL:** o vínculo e a reautenticação Microsoft no perfil usam `@azure/msal-browser` em popup (cache em memória, chunk sob demanda), ligados por `KCM_MICROSOFT_MSAL_ENABLED` e `KCM_MICROSOFT_MSAL_CLIENT_ID`. O login da tela inicial não muda. A CSP do `nginx.conf` libera `login.microsoftonline.com` e `login.live.com`. Configuração no [guia do Entra](./Features/ContasVinculadasMultiplas/GUIA_CONFIGURACAO_MSAL_ENTRA.md).
+- **Checklist — "Próximo" bloqueado sem resposta:** no passo a passo e no preenchimento rápido, o botão fica com aparência desabilitada (`aria-disabled`), explica o motivo em tooltip e mostra um alerta ao ser clicado sem resposta. O avanço automático continua.
+- **Texto de privacidade das respostas padrão:** o painel do perfil deixa de dizer que as respostas não aparecem no link compartilhado; agora explica que só as respostas padrão do perfil ficam fora.
+
 ## Checklist — API sempre em v3, sem cabeçalho de formato (`2026-12-14`)
 
 - **Remoção do `X-KCM-Answers-Format`:** `GET`, `PUT`, `start-new` e o link público respondem sempre em v3. O formato é identificado só pelo conteúdo JSON (`formatVersion`/`schemaVersion`). O frontend não envia mais cabeçalhos customizados no checklist.

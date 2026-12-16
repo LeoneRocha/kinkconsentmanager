@@ -17,6 +17,15 @@ export interface DeleteAccountRequest {
   readonly externalIdToken?: string | null;
 }
 
+/**
+ * Confirmação da exclusão de conta ao desvincular a última forma de login de uma conta sem senha:
+ * `confirmAccountDeletion` (query) + reautenticação no provedor (`externalProvider` + `externalIdToken` recente).
+ */
+export interface UnlinkAccountDeletionConfirmation {
+  readonly externalProvider: ExternalIdentityProvider;
+  readonly externalIdToken: string;
+}
+
 export interface ChangeLoginRequest {
   readonly login: string;
 }

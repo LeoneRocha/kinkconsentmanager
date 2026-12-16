@@ -1,7 +1,6 @@
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
-using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using SmartCoreHub.Core.SDK.Application.Cqrs.Abstractions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 
@@ -11,11 +10,11 @@ namespace KinkConsentManager.Core.Service.Cqrs.Account.Commands;
 /// Comando CQRS para vincular uma identidade externa à conta autenticada.
 /// </summary>
 /// <param name="UserKinkId">Identificador do usuário autenticado.</param>
-/// <param name="Provider">Provedor externo.</param>
+/// <param name="Provider">Nome do provedor como veio na rota (case-insensitive); resolvido no handler.</param>
 /// <param name="Request">ID token emitido pelo provedor.</param>
 public sealed record LinkExternalLoginCommand(
     long UserKinkId,
-    ExternalIdentityProvider Provider,
+    string Provider,
     LinkExternalLoginRequestDto Request) : ICommand<UserKinkDto>;
 
 /// <summary>
@@ -39,6 +38,7 @@ public sealed class LinkExternalLoginCommandHandler : ICommandHandler<LinkExtern
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
-        return _service.LinkAsync(command.UserKinkId, command.Provider, command.Request, cancellationToken);
+        var provider = ExternalProviderRouteResolver.ResolveOrNone(command.Provider);
+        return _service.LinkAsync(command.UserKinkId, provider, command.Request, cancellationToken);
     }
 }

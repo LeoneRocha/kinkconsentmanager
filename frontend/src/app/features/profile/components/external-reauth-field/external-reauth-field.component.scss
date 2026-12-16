@@ -1,0 +1,28 @@
+@use 'variables' as v;
+
+:host {
+  display: block;
+}
+
+.reauth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.reauth-field__label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: v.$text-primary;
+}
+
+.reauth-field__hint {
+  font-size: 0.8rem;
+  color: v.$text-secondary;
+}
+
+.reauth-field__error {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: v.$accent-text;
+}

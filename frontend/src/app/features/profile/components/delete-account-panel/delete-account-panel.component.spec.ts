@@ -19,6 +19,7 @@ describe('DeleteAccountPanelComponent', () => {
   let accountApi: { deleteAccount: jest.Mock };
   let authService: { clearSession: jest.Mock; user: ReturnType<typeof signal<AuthUser | null>> };
   let googleClient: FakeExternalIdentityClient;
+  let microsoftClient: FakeExternalIdentityClient;
   let checklistSession: { clearSessionCaches: jest.Mock };
   let feedback: { success: jest.Mock; error: jest.Mock };
   let router: { navigate: jest.Mock };
@@ -40,6 +41,7 @@ describe('DeleteAccountPanelComponent', () => {
       }),
     };
     googleClient = new FakeExternalIdentityClient('Google');
+    microsoftClient = new FakeExternalIdentityClient('Microsoft', false);
     checklistSession = {
       clearSessionCaches: jest.fn(),
     };
@@ -61,6 +63,7 @@ describe('DeleteAccountPanelComponent', () => {
         { provide: UiFeedbackHostService, useValue: feedback },
         { provide: Router, useValue: router },
         { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: googleClient, multi: true },
+        { provide: EXTERNAL_IDENTITY_CLIENTS, useValue: microsoftClient, multi: true },
       ],
     }).compileComponents();
 
@@ -326,6 +329,56 @@ describe('DeleteAccountPanelComponent', () => {
 
       expect(el.querySelector('[data-testid="delete-account-reauth"]')).not.toBeNull();
       expect(googleClient.renders.at(-1)?.options.mode).toBe('reauth');
+    });
+
+    it('Reauth_WhenOnlyMicrosoftLinkedAndMsalEnabled_ShouldReauthenticateWithMicrosoft', async () => {
+      // Cenário: conta sem senha vinculada só à Microsoft, MSAL ligado. Objetivo: reauth via Microsoft e exclusão com o id_token novo.
+      microsoftClient.setEnabled(true);
+      authService.user.set({
+        id: 4,
+        login: 'user_ms',
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+        hasPassword: false,
+        hasEmail: false,
+        linkedProviders: ['Microsoft'],
+      });
+      const { fixture, el } = await openModal();
+      fixture.componentInstance['form'].patchValue({
+        confirmation: 'DELETE',
+        understandPermanent: true,
+      });
+
+      expect(microsoftClient.renders.at(-1)?.options.mode).toBe('reauth');
+      microsoftClient.emitIdToken('ms-fresh-token');
+      fixture.detectChanges();
+      el.querySelector<HTMLButtonElement>('[data-testid="delete-account-confirm-btn"]')?.click();
+      await fixture.whenStable();
+
+      expect(accountApi.deleteAccount).toHaveBeenCalledWith({
+        confirmation: 'DELETE',
+        externalProvider: 'Microsoft',
+        externalIdToken: 'ms-fresh-token',
+      });
+    });
+
+    it('Reauth_WhenOnlyMicrosoftLinkedAndMsalDisabled_ShouldExplainUnavailableAndNotRenderButton', async () => {
+      // Cenário: Microsoft habilitado, mas sem MSAL (não emite id_token novo). Objetivo: aviso de indisponibilidade, sem botão.
+      microsoftClient.setEnabled(true);
+      microsoftClient.freshTokenSupported = false;
+      authService.user.set({
+        id: 4,
+        login: 'user_ms',
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+        hasPassword: false,
+        hasEmail: false,
+        linkedProviders: ['Microsoft'],
+      });
+      const { el } = await openModal();
+
+      expect(el.querySelector('[data-testid="delete-account-reauth-unavailable"]')).not.toBeNull();
+      expect(microsoftClient.renders).toHaveLength(0);
     });
   });
 });

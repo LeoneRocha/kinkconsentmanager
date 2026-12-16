@@ -1,0 +1,38 @@
+<div class="reauth-field" [attr.data-testid]="testIdPrefix() + '-reauth'">
+  <span class="reauth-field__label">
+    {{
+      'account.delete.externalReauthLabel'
+        | schemaTranslate: 'profile' : { provider: providerName() }
+    }}
+  </span>
+  @if (done()) {
+    <span class="reauth-field__hint" [attr.data-testid]="testIdPrefix() + '-reauth-done'">
+      <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+      {{ 'account.delete.externalReauthDone' | schemaTranslate: 'profile' }}
+    </span>
+  } @else if (available()) {
+    <app-external-sign-in-button
+      [provider]="provider()!"
+      mode="reauth"
+      [disabled]="disabled()"
+      (idToken)="onToken($event)"
+      (authError)="onAuthError()"
+    />
+    <span class="reauth-field__hint">
+      {{ 'account.delete.externalReauthHint' | schemaTranslate: 'profile' }}
+    </span>
+    @if (popupFailed()) {
+      <span
+        class="reauth-field__error"
+        role="alert"
+        [attr.data-testid]="testIdPrefix() + '-reauth-popup-error'"
+      >
+        {{ 'account.delete.externalReauthPopupError' | schemaTranslate: 'profile' }}
+      </span>
+    }
+  } @else {
+    <span class="reauth-field__hint" [attr.data-testid]="testIdPrefix() + '-reauth-unavailable'">
+      {{ 'account.delete.externalReauthUnavailable' | schemaTranslate: 'profile' }}
+    </span>
+  }
+</div>

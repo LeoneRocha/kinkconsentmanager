@@ -18,6 +18,8 @@ using SmartCoreHub.Core.SDK.Infrastructure.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using KinkConsentManager.Core.Domain.Options;
 using Moq;
 using NUnit.Framework;
 using Npgsql;
@@ -45,6 +47,9 @@ public sealed partial class ExternalAuthenticationServicesTests
     private Mock<IAppLogger> _logger = null!;
     private ExternalAuthenticationService _authSut = null!;
     private ExternalLoginAccountService _accountSut = null!;
+    private Mock<IOptionsMonitor<ExternalLinkingOptions>> _linkingOptions = null!;
+    private ExternalLinkingOptions _linkingValue = null!;
+    private Mock<IAccountService> _accountService = null!;
 
     [SetUp]
     public void SetUp()
@@ -121,8 +126,13 @@ public sealed partial class ExternalAuthenticationServicesTests
                 _serviceProvider.GetRequiredService<IValidationMessageService>(),
                 _serviceProvider.GetRequiredService<IErrorGetLocalizationService>()));
 
+        _linkingValue = new ExternalLinkingOptions();
+        _linkingOptions = new Mock<IOptionsMonitor<ExternalLinkingOptions>>();
+        _linkingOptions.SetupGet(o => o.CurrentValue).Returns(() => _linkingValue);
+        _accountService = new Mock<IAccountService>();
+
         _authSut = new ExternalAuthenticationService(dependencies, _logger.Object);
-        _accountSut = new ExternalLoginAccountService(dependencies, mapper, _logger.Object);
+        _accountSut = new ExternalLoginAccountService(dependencies, mapper, _logger.Object, _linkingOptions.Object, _accountService.Object);
     }
 
     [TearDown]
@@ -575,6 +585,54 @@ public sealed partial class ExternalAuthenticationServicesTests
             response.StatusCode.Should().Be(200);
             response.MessageKey.Should().Be(AccountMessageKeys.LoginChanged);
             user.Login.Should().Be("New_Name");
+        }
+    }
+
+    [Test]
+    public async Task ChangeLoginAsync_WithOneLink_ShouldKeepExternalLoginAndReturnItInDto()
+    {
+        // Cenário: D-05 — conta com 1 vínculo troca o login.
+        // Objetivo: o vínculo permanece na entidade e o DTO devolve o provedor persistido.
+        var user = LinkedUser(44, active: true);
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(44, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _users.Setup(r => r.LoginBlindIndexExistsAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _users.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _accountSut.ChangeLoginAsync(44, new ChangeLoginRequestDto("Another_Name"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(200);
+            user.ExternalLogins.Should().ContainSingle();
+            response.Data!.LinkedProviders.Should().Equal(ExternalIdentityProvider.Google);
+        }
+    }
+
+    [Test]
+    public async Task ChangeLoginAsync_WithTwoLinks_ShouldKeepAllExternalLogins()
+    {
+        // Cenário: D-05 — conta com 2 vínculos troca o login.
+        // Objetivo: nenhum vínculo é removido e o DTO lista os dois provedores.
+        var user = LinkedUser(45, active: true);
+        user.ExternalLogins.Add(new UserKinkExternalLogin
+        {
+            Id = 451,
+            UserKinkId = 45,
+            Provider = ExternalIdentityProvider.Microsoft,
+            ProviderSubjectHash = "hash:ms-subject"
+        });
+        _users.Setup(r => r.GetByIdWithExternalLoginsAsync(45, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+        _users.Setup(r => r.LoginBlindIndexExistsAsync(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _users.Setup(r => r.UpdateAsync(user, It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        var response = await _accountSut.ChangeLoginAsync(45, new ChangeLoginRequestDto("Another_Name"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.StatusCode.Should().Be(200);
+            user.ExternalLogins.Should().HaveCount(2);
+            response.Data!.LinkedProviders.Should().BeEquivalentTo(
+                new[] { ExternalIdentityProvider.Google, ExternalIdentityProvider.Microsoft });
         }
     }
 

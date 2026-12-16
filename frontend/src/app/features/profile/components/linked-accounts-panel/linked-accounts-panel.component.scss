@@ -71,3 +71,9 @@
 .linked-accounts__lock-hint {
   grid-column: 1 / -1;
 }
+
+.linked-accounts__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}

@@ -13,6 +13,7 @@ import {
   DeleteAccountRequest,
   EXTERNAL_PROVIDER_ROUTE,
   ExternalIdentityProvider,
+  UnlinkAccountDeletionConfirmation,
 } from '../models';
 import { trimTrailingSlashes } from '../utils/url-path.helpers';
 import { AuthService } from './auth.service';
@@ -77,25 +78,25 @@ export class AccountApiService {
 
   /**
    * Remove o vínculo do provedor externo. O backend identifica a sessão atual via cookie `HttpOnly`
-   * para manter apenas a sessão corrente e revogar as demais.
+   * para manter apenas a sessão corrente e revogar as demais. Quando a ação removeria a última forma de login
+   * de uma conta sem senha, `accountDeletion` confirma a exclusão da conta (`confirmAccountDeletion=true` +
+   * reautenticação); a resposta traz `accountDeleted: true`.
    */
-  unlinkExternalProvider(provider: ExternalIdentityProvider): Observable<AuthUser> {
-    return this.http
-      .delete<ApiServiceResponse<AuthUser>>(
-        this.buildUrl(`external-logins/${EXTERNAL_PROVIDER_ROUTE[provider]}`),
-        {
-          body: {},
-          headers: this.buildLocaleHeaders(),
-          withCredentials: true,
-        },
-      )
-      .pipe(
-        map((response) => this.unwrapUser(response, 'account.linkedAccounts.errorFallback')),
-        tap((user) => this.authService.updateCurrentUser(user)),
-        catchError((error: unknown) =>
-          throwError(() => this.buildAccountError(error, 'account.linkedAccounts.errorFallback')),
-        ),
-      );
+  unlinkExternalProvider(
+    provider: ExternalIdentityProvider,
+    accountDeletion?: UnlinkAccountDeletionConfirmation,
+  ): Observable<AuthUser> {
+    return this.sendUnlink(`external-logins/${EXTERNAL_PROVIDER_ROUTE[provider]}`, accountDeletion);
+  }
+
+  /**
+   * Remove todos os vínculos externos (único ponto que limpa a coleção no backend). Sem senha, a ação apaga a conta
+   * e exige `accountDeletion` (confirmação + reautenticação).
+   */
+  unlinkAllExternalProviders(
+    accountDeletion?: UnlinkAccountDeletionConfirmation,
+  ): Observable<AuthUser> {
+    return this.sendUnlink('external-logins', accountDeletion);
   }
 
   /**
@@ -172,12 +173,44 @@ export class AccountApiService {
       );
   }
 
+  private sendUnlink(
+    path: string,
+    accountDeletion: UnlinkAccountDeletionConfirmation | undefined,
+  ): Observable<AuthUser> {
+    return this.http
+      .delete<ApiServiceResponse<AuthUser>>(this.buildUrl(path), {
+        body: accountDeletion
+          ? {
+              externalProvider: accountDeletion.externalProvider,
+              externalIdToken: accountDeletion.externalIdToken,
+            }
+          : {},
+        params: accountDeletion ? { confirmAccountDeletion: 'true' } : {},
+        headers: this.buildLocaleHeaders(),
+        withCredentials: true,
+      })
+      .pipe(
+        map((response) => this.unwrapUser(response, 'account.linkedAccounts.errorFallback')),
+        tap((user) => {
+          if (user.accountDeleted !== true) {
+            this.authService.updateCurrentUser(user);
+          }
+        }),
+        catchError((error: unknown) =>
+          throwError(() => this.buildAccountError(error, 'account.linkedAccounts.errorFallback')),
+        ),
+      );
+  }
+
   private unwrapUser(
     response: ApiServiceResponse<AuthUser> | null | undefined,
     fallbackKey: AccountFallbackKey,
   ): AuthUser {
     this.unwrapSuccess(response as ApiServiceResponse<boolean> | null | undefined, fallbackKey);
-    if (response?.data && typeof response.data.login === 'string') {
+    if (
+      response?.data &&
+      (typeof response.data.login === 'string' || response.data.accountDeleted === true)
+    ) {
       return response.data;
     }
     throw new AccountApiError(this.i18n.translateProfile(fallbackKey));
@@ -290,6 +323,8 @@ export class AccountApiService {
         return this.i18n.translateProfile('account.errors.externalProviderAlreadyLinked');
       case AUTH_MESSAGE_KEYS.externalUnlinkWouldLockAccount:
         return this.i18n.translateProfile('account.errors.externalUnlinkWouldLockAccount');
+      case AUTH_MESSAGE_KEYS.externalMultipleLinksDisabled:
+        return this.i18n.translateProfile('account.errors.externalMultipleLinksDisabled');
       case AUTH_MESSAGE_KEYS.externalNotLinked:
         return this.i18n.translateProfile('account.errors.externalNotLinked');
       case AUTH_MESSAGE_KEYS.externalTokenInvalid:

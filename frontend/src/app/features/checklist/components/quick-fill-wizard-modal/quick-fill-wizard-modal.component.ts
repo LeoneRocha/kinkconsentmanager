@@ -55,6 +55,8 @@ export interface QuickFillLabels {
   readonly close: string;
   readonly prefilledBadge?: string;
   readonly prefilledBadgeAria?: string;
+  readonly nextBlocked?: string;
+  readonly incompleteAlert?: string;
 }
 
 /** Rótulos padrão do preenchimento rápido, usados quando nenhum conjunto traduzido é informado. */
@@ -67,6 +69,8 @@ export const DEFAULT_QUICK_FILL_LABELS: QuickFillLabels = {
     'Atalhos: teclas numéricas escolhem a resposta, 0 limpa a marcação e ↑/↓ navegam entre itens.',
   empty: 'Não há itens disponíveis para preenchimento rápido.',
   close: 'Fechar',
+  nextBlocked: 'Responda esta pergunta para continuar.',
+  incompleteAlert: 'Responda esta pergunta antes de avançar.',
 };
 
 /** Opção de escolha apresentada no passo atual, inclusive a opção "outro". */
@@ -398,6 +402,24 @@ export class QuickFillWizardModalComponent {
     return isQuestionAnswered(step.item, this.currentAnswer());
   });
 
+  /** O avanço fica bloqueado enquanto a pergunta atual não tiver resposta. */
+  protected readonly nextBlocked = computed<boolean>(
+    () => this.canGoNext() && !this.isCurrentStepAnswered(),
+  );
+
+  /** Controla o alerta exibido só após uma tentativa de avanço bloqueada. */
+  protected readonly showIncompleteAlert = signal(false);
+
+  /** Texto do tooltip do botão Próximo bloqueado. */
+  protected readonly nextBlockedTooltip = computed<string>(
+    () => this.labels().nextBlocked ?? DEFAULT_QUICK_FILL_LABELS.nextBlocked ?? '',
+  );
+
+  /** Texto do alerta exibido após tentativa de avanço sem resposta. */
+  protected readonly incompleteAlertText = computed<string>(
+    () => this.labels().incompleteAlert ?? DEFAULT_QUICK_FILL_LABELS.incompleteAlert ?? '',
+  );
+
   /** Só a pergunta do passo atual, com a janela visível, pode ser marcada como revisada. */
   protected readonly isCurrentStepPrefilled = computed<boolean>(
     () =>
@@ -559,7 +581,7 @@ export class QuickFillWizardModalComponent {
       case 'ArrowDown':
       case 'ArrowRight':
         event.preventDefault();
-        this.nextStep();
+        this.onNextClick();
         break;
     }
   }
@@ -586,6 +608,7 @@ export class QuickFillWizardModalComponent {
   /** Volta ao passo anterior (ou ao último passo, a partir da tela de conclusão). */
   protected prevStep(): void {
     this.hasUserInteracted = true;
+    this.showIncompleteAlert.set(false);
     if (this.isShowingCompletionScreen()) {
       this.currentIndex.set(Math.max(0, this.steps().length - 1));
       return;
@@ -595,9 +618,19 @@ export class QuickFillWizardModalComponent {
     }
   }
 
+  /** Clique/seta de avanço: bloqueia quando a pergunta atual não tem resposta e mostra o alerta. */
+  protected onNextClick(): void {
+    if (this.nextBlocked()) {
+      this.showIncompleteAlert.set(true);
+      return;
+    }
+    this.nextStep();
+  }
+
   /** Avança ao próximo passo, se existir. */
   protected nextStep(): void {
     this.hasUserInteracted = true;
+    this.showIncompleteAlert.set(false);
     if (this.canGoNext()) {
       this.currentIndex.set(this.safeIndex() + 1);
     }

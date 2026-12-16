@@ -129,6 +129,13 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
   },
 };
 
+/** Respostas válidas para os 3 primeiros passos (escolha única, múltipla e texto restrito). */
+const FIRST_STEPS_ANSWERS: Readonly<Record<string, ItemResponseValue>> = {
+  item_safeword: { selectedOption: 'opt_a' },
+  item_aftercare: { selectedOptions: ['opt_c'] },
+  item_allergies: { customText: 'None' },
+};
+
 describe('QuickFillWizardModalComponent', () => {
   let fixture: ComponentFixture<QuickFillWizardModalComponent>;
   let component: QuickFillWizardModalComponent;
@@ -144,6 +151,14 @@ describe('QuickFillWizardModalComponent', () => {
     fixture.componentRef.setInput('answers', overrides?.answers ?? {});
     fixture.componentRef.setInput('texts', MOCK_TEXTS);
     await fixture.whenStable();
+  };
+
+  // Marca a interação do usuário para que a retomada automática não troque o passo ao receber respostas.
+  const setAnswersKeepingFirstStep = async (
+    answers: Readonly<Record<string, ItemResponseValue>>,
+  ): Promise<void> => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    await setBaseInputs({ answers });
   };
 
   beforeEach(async () => {
@@ -254,6 +269,8 @@ describe('QuickFillWizardModalComponent', () => {
     const emitted: { itemId: string; patch: Partial<ItemResponseValue> }[] = [];
     component.answerChange.subscribe((val) => emitted.push(val));
 
+    await setAnswersKeepingFirstStep(FIRST_STEPS_ANSWERS);
+
     // Advance to Step 4/6 (item_checkin scale_matrix)
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
@@ -298,8 +315,9 @@ describe('QuickFillWizardModalComponent', () => {
   // Cenário: item de escala respondido só com NotApplicable (valor 0), com a escala 0 disponível no catálogo.
   // Objetivo: o 0 é resposta válida: o passo conta como respondido, mostra o rótulo escolhido e marca o botão da escala.
   it('should treat NotApplicable (0) as an answered scale step and show its label', async () => {
-    await setBaseInputs({
-      answers: { item_checkin: { primaryScale: ChecklistScaleLevelType.NotApplicable } },
+    await setAnswersKeepingFirstStep({
+      ...FIRST_STEPS_ANSWERS,
+      item_checkin: { primaryScale: ChecklistScaleLevelType.NotApplicable },
     });
     fixture.componentRef.setInput('scales', [
       {
@@ -335,12 +353,12 @@ describe('QuickFillWizardModalComponent', () => {
   // Cenário: Limpeza da resposta atual com tecla 0 sem avançar o índice.
   // Objetivo: Limpar secondaryScale do passo atual preservando a posição corrente.
   it('should clear current step answer on key 0 without advancing', async () => {
-    await setBaseInputs({
-      answers: {
-        item_rope: {
-          primaryScale: ChecklistScaleLevelType.Enjoy,
-          secondaryScale: ChecklistScaleLevelType.SoftLimit,
-        },
+    await setAnswersKeepingFirstStep({
+      ...FIRST_STEPS_ANSWERS,
+      item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
+      item_rope: {
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.SoftLimit,
       },
     });
 
@@ -356,13 +374,15 @@ describe('QuickFillWizardModalComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
 
+    fixture.componentRef.setInput('isComplete', false);
+    await fixture.whenStable();
+
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '0' }));
     await fixture.whenStable();
 
     expect(emitted).toEqual([{ itemId: 'item_rope', patch: { secondaryScale: undefined } }]);
     expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
     expect(hostEl.querySelector('.quick-fill__next-btn')).toBeNull();
-    expect(hostEl.querySelector('.quick-fill__review-btn')).toBeNull();
 
     const finishBtn = hostEl.querySelector<HTMLButtonElement>('.quick-fill__finish-btn')!;
     expect(finishBtn).not.toBeNull();
@@ -388,6 +408,7 @@ describe('QuickFillWizardModalComponent', () => {
   // Cenário: Navegação por teclado (ArrowUp/ArrowDown) respeitando limites.
   // Objetivo: Garantir que setas avancem/retrocedam dentro de [1..N] mesmo sem lista de contexto.
   it('should navigate between steps with ArrowUp/ArrowDown within bounds', async () => {
+    await setAnswersKeepingFirstStep(FIRST_STEPS_ANSWERS);
     const hostEl = fixture.nativeElement as HTMLElement;
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
@@ -401,6 +422,177 @@ describe('QuickFillWizardModalComponent', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
     await fixture.whenStable();
     expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('1 / 6');
+  });
+
+  describe('next button blocking', () => {
+    const getNextBtn = (): HTMLButtonElement =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '.quick-fill__next-btn',
+      )!;
+    const getCounter = (): string | undefined =>
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('.quick-fill__counter')
+        ?.textContent?.trim();
+
+    // Cenário: último passo alcançado, mas o checklist ainda não está pronto para concluir.
+    // Objetivo: o botão de revisão só aparece quando o checklist está pronto (substitui a asserção removida do teste da tecla 0).
+    it('should render the review button on the last step only when the checklist is ready', async () => {
+      await setAnswersKeepingFirstStep({
+        ...FIRST_STEPS_ANSWERS,
+        item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
+        item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
+      });
+      fixture.componentRef.setInput('isComplete', false);
+      await fixture.whenStable();
+
+      for (let i = 0; i < 5; i++) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      }
+      await fixture.whenStable();
+
+      const hostEl = fixture.nativeElement as HTMLElement;
+      expect(getCounter()).toBe('6 / 6');
+      expect(hostEl.querySelector('.quick-fill__review-btn')).toBeNull();
+
+      fixture.componentRef.setInput('isComplete', true);
+      await fixture.whenStable();
+
+      expect(hostEl.querySelector('.quick-fill__review-btn')).not.toBeNull();
+    });
+
+    // Cenário: pergunta atual sem resposta.
+    // Objetivo: o botão fica com aria-disabled e classe de bloqueio, sem disabled nativo, e continua focável.
+    it('should mark the next button as aria-disabled without native disabled when unanswered', () => {
+      const btn = getNextBtn();
+
+      expect(btn.getAttribute('aria-disabled')).toBe('true');
+      expect(btn.classList.contains('quick-fill__next-btn--blocked')).toBe(true);
+      expect(btn.disabled).toBe(false);
+      btn.focus();
+      expect(document.activeElement).toBe(btn);
+    });
+
+    // Cenário: clique em Próximo com a pergunta sem resposta.
+    // Objetivo: não avança e mostra o alerta só após a tentativa.
+    it('should not advance and should show the alert only after a blocked click', async () => {
+      const hostEl = fixture.nativeElement as HTMLElement;
+      expect(hostEl.querySelector('.quick-fill__validation-alert')).toBeNull();
+
+      getNextBtn().click();
+      await fixture.whenStable();
+
+      expect(getCounter()).toBe('1 / 6');
+      const alert = hostEl.querySelector('.quick-fill__validation-alert');
+      expect(alert?.getAttribute('role')).toBe('alert');
+      expect(alert?.textContent).toContain('Responda esta pergunta antes de avançar.');
+    });
+
+    // Cenário: bloqueio via setas do teclado.
+    // Objetivo: ArrowRight e ArrowDown não contornam o bloqueio; ArrowLeft/ArrowUp seguem livres.
+    it('should block ArrowRight and ArrowDown when unanswered but never block going back', async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      await fixture.whenStable();
+      expect(getCounter()).toBe('1 / 6');
+
+      await setAnswersKeepingFirstStep(FIRST_STEPS_ANSWERS);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      await fixture.whenStable();
+      expect(getCounter()).toBe('2 / 6');
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+      await fixture.whenStable();
+      expect(getCounter()).toBe('1 / 6');
+    });
+
+    // Cenário: pergunta atual respondida.
+    // Objetivo: libera o botão, remove aria-disabled e permite avançar.
+    it('should release the next button and advance when the question is answered', async () => {
+      await setAnswersKeepingFirstStep(FIRST_STEPS_ANSWERS);
+      const btn = getNextBtn();
+
+      expect(btn.getAttribute('aria-disabled')).toBe('false');
+      expect(btn.classList.contains('quick-fill__next-btn--blocked')).toBe(false);
+
+      btn.click();
+      await fixture.whenStable();
+      expect(getCounter()).toBe('2 / 6');
+    });
+
+    // Cenário: escala marcada como Não se aplica (0).
+    // Objetivo: o valor 0 conta como resposta e libera o avanço.
+    it('should release the next button when the scale is NotApplicable (0)', async () => {
+      await setAnswersKeepingFirstStep({
+        ...FIRST_STEPS_ANSWERS,
+        item_checkin: { primaryScale: ChecklistScaleLevelType.NotApplicable },
+      });
+      for (let i = 0; i < 3; i++) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      }
+      await fixture.whenStable();
+
+      expect(getCounter()).toBe('4 / 6');
+      expect(getNextBtn().getAttribute('aria-disabled')).toBe('false');
+    });
+
+    // Cenário: resposta pré-preenchida ainda não revisada no modo rápido.
+    // Objetivo: segue bloqueando, pois a regra exige revisão (isQuestionAnswered).
+    it('should keep blocking when the answer is prefilled and not reviewed', async () => {
+      await setAnswersKeepingFirstStep({
+        item_safeword: {
+          selectedOption: 'opt_a',
+          reviewStatus: ChecklistReviewStatusType.Prefilled,
+        },
+      });
+
+      expect(getNextBtn().getAttribute('aria-disabled')).toBe('true');
+    });
+
+    // Cenário: botão bloqueado exibido.
+    // Objetivo: o tooltip do Material liga o botão via aria-describedby ao ser exibido por foco.
+    it('should expose aria-describedby on the blocked button when the tooltip is shown', async () => {
+      const btn = getNextBtn();
+      btn.dispatchEvent(new Event('mouseenter'));
+      btn.focus();
+      btn.dispatchEvent(new Event('focus'));
+      await fixture.whenStable();
+
+      expect(btn.getAttribute('aria-describedby')).toBeTruthy();
+    });
+
+    // Cenário: botão Voltar com pergunta atual sem resposta.
+    // Objetivo: Voltar nunca é bloqueado.
+    it('should never block the previous button', async () => {
+      await setAnswersKeepingFirstStep(FIRST_STEPS_ANSWERS);
+      getNextBtn().click();
+      await fixture.whenStable();
+      expect(getCounter()).toBe('2 / 6');
+
+      expect(getNextBtn().getAttribute('aria-disabled')).toBe('false');
+      const prev = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        '.quick-fill__prev-btn',
+      )!;
+      expect(prev.disabled).toBe(false);
+      prev.click();
+      await fixture.whenStable();
+      expect(getCounter()).toBe('1 / 6');
+    });
+
+    // Cenário: escolha de escala em passo sem resposta prévia no input answers().
+    // Objetivo: o auto-avanço continua funcionando, pois não passa pela guarda do botão.
+    it('should keep auto-advancing after selecting a scale even before answers() updates', async () => {
+      await setAnswersKeepingFirstStep(FIRST_STEPS_ANSWERS);
+      for (let i = 0; i < 3; i++) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      }
+      await fixture.whenStable();
+      expect(getCounter()).toBe('4 / 6');
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '3' }));
+      await fixture.whenStable();
+
+      expect(getCounter()).toBe('5 / 6');
+    });
   });
 
   // Cenário: Fechamento do modal com Escape e bloqueio de atalhos quando oculto.
@@ -598,19 +790,26 @@ describe('QuickFillWizardModalComponent', () => {
       expect(emitted).toEqual([['item_safeword']]);
     });
 
-    // Cenário: passo atual pré-preenchido, mas o usuário pula antes do debounce.
-    // Objetivo: "Pular" não marca a pergunta como revisada.
-    it('should not review a step that is skipped before it is seen', async () => {
+    // Cenário: passo seguinte pré-preenchido, mas o usuário volta antes do debounce.
+    // Objetivo: sair do passo sem tê-lo visto pelo tempo mínimo não marca a pergunta como revisada.
+    it('should not review a step that is left before it is seen', async () => {
       const emitted: (readonly string[])[] = [];
       component.itemsReviewed.subscribe((ids) => emitted.push(ids));
-      await setBaseInputs({ answers: { item_safeword: PREFILLED } });
+      await setAnswersKeepingFirstStep({
+        item_safeword: { selectedOption: 'opt_a' },
+        item_aftercare: {
+          selectedOptions: ['opt_c'],
+          reviewStatus: ChecklistReviewStatusType.Prefilled,
+        },
+      });
+      const hostEl = fixture.nativeElement as HTMLElement;
       jest.useFakeTimers();
+      hostEl.querySelector<HTMLButtonElement>('.quick-fill__next-btn')?.click();
+      fixture.detectChanges();
       FakeIntersectionObserver.showAll();
 
       jest.advanceTimersByTime(100);
-      (fixture.nativeElement as HTMLElement)
-        .querySelector<HTMLButtonElement>('.quick-fill__next-btn')
-        ?.click();
+      hostEl.querySelector<HTMLButtonElement>('.quick-fill__prev-btn')?.click();
       jest.advanceTimersByTime(500);
 
       expect(emitted).toEqual([]);

@@ -186,6 +186,14 @@ export class ChecklistStepperComponent {
   /** Indica se existe passo anterior. */
   protected readonly canGoPrev = computed<boolean>(() => this.safeStep() > 0);
 
+  /** Texto do alerta e do tooltip de passo incompleto, vindo dos rótulos traduzidos. */
+  protected readonly stepIncompleteText = computed<string>(
+    () =>
+      this.labels().stepIncompleteAlert ??
+      DEFAULT_CHECKLIST_STEPPER_LABELS.stepIncompleteAlert ??
+      '',
+  );
+
   /** O passo atual só precisa de valores (inclusive pré-preenchidos) para liberar o avanço. */
   protected readonly isCurrentStepCompleted = computed<boolean>(() => {
     const group = this.currentGroup();

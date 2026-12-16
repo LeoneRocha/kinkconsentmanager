@@ -21,6 +21,7 @@ public sealed partial class KinkConsentManagerMapperlyMapper
     /// <summary>Mapeia <see cref="UserKink"/> para <see cref="UserKinkDto"/>.</summary>
     /// <param name="source">Entidade de usuário.</param>
     /// <returns>DTO público do usuário (somente provedores vinculados e status dos termos; nunca o identificador externo).</returns>
+    [MapperIgnoreTarget(nameof(UserKinkDto.AccountDeleted))]
     [MapProperty(nameof(UserKink.ExternalLogins), nameof(UserKinkDto.LinkedProviders), Use = nameof(MapLinkedProviders))]
     [MapProperty(nameof(UserKink.AcceptedTerm), nameof(UserKinkDto.HasAcceptedCurrentTerms), Use = nameof(MapHasAcceptedCurrentTerms))]
     [MapProperty(nameof(UserKink.AcceptedTerm), nameof(UserKinkDto.AcceptedTermsVersion), Use = nameof(MapAcceptedTermsVersion))]

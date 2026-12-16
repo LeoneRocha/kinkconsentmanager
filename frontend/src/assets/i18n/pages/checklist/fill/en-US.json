@@ -33,6 +33,8 @@
     "quickFillShortcutHint": "Shortcuts: keys 1–6 pick a scale level and advance, 0 clears the selection, and ↑/↓ navigate items.",
     "quickFillEmpty": "No scale items are available for quick fill.",
     "quickFillClose": "Close",
+    "quickFillNextBlocked": "Answer this question to continue.",
+    "quickFillIncompleteAlert": "Answer this question before moving on.",
     "stepIncompleteAlert": "Please complete all items in this step before continuing.",
     "prefilledBadge": "Prefilled from profile",
     "prefilledBadgeAria": "Answer prefilled from your profile, not yet reviewed",

@@ -54,6 +54,18 @@ export interface AppExternalIdentityConfig {
   };
   readonly microsoft: {
     readonly enabled: boolean;
+    /** Vínculo Microsoft via MSAL (popup), usado só no perfil. O login não muda. */
+    readonly msal: {
+      readonly enabled: boolean;
+      readonly clientId: string;
+      readonly authority: string;
+      /** Página estática que o popup do MSAL usa como redirect (mesma origem). */
+      readonly redirectPath: string;
+    };
+  };
+  /** Vínculo de mais de uma forma de login na mesma conta (desligado por padrão). */
+  readonly multipleLinks: {
+    readonly enabled: boolean;
   };
 }
 
@@ -135,7 +147,16 @@ export const environment: AppEnvironment = {
   },
   externalIdentity: {
     google: { enabled: false, clientId: '' },
-    microsoft: { enabled: true },
+    microsoft: {
+      enabled: true,
+      msal: {
+        enabled: false,
+        clientId: '',
+        authority: 'https://login.microsoftonline.com/common',
+        redirectPath: '/msal-redirect.html',
+      },
+    },
+    multipleLinks: { enabled: false },
   },
   supportFeedback: {
     enabled: false,

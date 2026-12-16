@@ -5,9 +5,11 @@ using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Options;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Service.Security;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Application.Transactions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
@@ -31,6 +33,10 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
     private readonly ISmartCoreHubMapper _mapper;
     private readonly LocalizedResponseBuilder _responses;
     private readonly IAppLogger _logger;
+    private readonly IOptionsMonitor<ExternalLinkingOptions> _linkingOptions;
+    private readonly IAccountService _accountService;
+
+    private const string DeleteConfirmationLiteral = "DELETE";
 
     /// <summary>
     /// Inicializa uma nova instância de <see cref="ExternalLoginAccountService"/>.
@@ -38,7 +44,9 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
     public ExternalLoginAccountService(
         ExternalAuthenticationDependencies dependencies,
         ISmartCoreHubMapper mapper,
-        IAppLogger logger)
+        IAppLogger logger,
+        IOptionsMonitor<ExternalLinkingOptions> linkingOptions,
+        IAccountService accountService)
     {
         ArgumentNullException.ThrowIfNull(dependencies);
 
@@ -54,6 +62,8 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         _responses = new LocalizedResponseBuilder(dependencies.ValidationMessages, dependencies.ErrorLocalizationService);
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _linkingOptions = linkingOptions ?? throw new ArgumentNullException(nameof(linkingOptions));
+        _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
     }
 
     /// <inheritdoc />
@@ -98,6 +108,15 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             if (user.ExternalLogins.Any(l => l.Provider == principal.Provider))
             {
                 return ProviderAlreadyLinked(providerName);
+            }
+
+            if (!_linkingOptions.CurrentValue.MultipleProvidersEnabled && user.ExternalLogins.Count > 0)
+            {
+                _logger.LogWarning(
+                    "Multiple external providers are disabled; link of {Provider} refused for UserKinkId {UserKinkId}.",
+                    principal.Provider,
+                    user.Id);
+                return MultipleLinksDisabled();
             }
 
             return await PersistExternalLinkAsync(user, principal, providerName, cancellationToken);
@@ -209,6 +228,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         long userKinkId,
         ExternalIdentityProvider provider,
         string? currentRefreshToken,
+        AccountDeletionConfirmationDto? accountDeletion = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -236,26 +256,17 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
                     providerName);
             }
 
-            if (!user.HasPassword && user.ExternalLogins.All(l => l.Provider == provider))
+            var deletionOutcome = await ResolveLastLoginDeletionAsync(
+                user,
+                remainingLinks: user.ExternalLogins.Count(l => l.Provider != provider),
+                accountDeletion,
+                cancellationToken);
+            if (deletionOutcome is not null)
             {
-                return _responses.Fail<UserKinkDto>(
-                    AuthenticationMessageKeys.ExternalUnlinkWouldLockAccount,
-                    "Set a password or link another provider before unlinking, otherwise you would lose access to your account.",
-                    422);
+                return deletionOutcome;
             }
 
-            var keepTokenHash = string.IsNullOrWhiteSpace(currentRefreshToken)
-                ? null
-                : _jwtTokenService.ComputeTokenHash(currentRefreshToken.Trim());
-
-            await _transactionExecutor.ExecuteAsync(
-                async ct =>
-                {
-                    await _externalLoginRepository.RemoveAsync(link, ct);
-                    await _refreshTokenRepository.RevokeAllActiveExceptAsync(user.Id, keepTokenHash, DateTime.UtcNow, ct);
-                    return true;
-                },
-                cancellationToken: cancellationToken);
+            await RemoveLinksAndRevokeSessionsAsync(user, [link], currentRefreshToken, cancellationToken);
 
             user.ExternalLogins.Remove(link);
             _logger.LogInfo("External identity {Provider} unlinked from UserKinkId {UserKinkId}.", provider, user.Id);
@@ -275,6 +286,126 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             _logger.LogError(ex, "Error unlinking {Provider} from UserKinkId {UserKinkId}.", provider, userKinkId);
             return OperationFailed();
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<ServiceResponse<UserKinkDto>> UnlinkAllAsync(
+        long userKinkId,
+        string? currentRefreshToken,
+        AccountDeletionConfirmationDto? accountDeletion = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var user = await _userKinkRepository.GetByIdWithExternalLoginsAsync(userKinkId, cancellationToken);
+            if (user is null || !user.IsActive)
+            {
+                return UserNotFound();
+            }
+
+            _identityProtection.HydrateLogin(user);
+            if (user.ExternalLogins.Count == 0)
+            {
+                return _responses.Ok(
+                    _mapper.Map<UserKinkDto>(user),
+                    AuthenticationMessageKeys.ExternalAllUnlinked,
+                    "All linked accounts were unlinked successfully.");
+            }
+
+            var deletionOutcome = await ResolveLastLoginDeletionAsync(user, remainingLinks: 0, accountDeletion, cancellationToken);
+            if (deletionOutcome is not null)
+            {
+                return deletionOutcome;
+            }
+
+            var providers = string.Join(",", user.ExternalLogins.Select(l => l.Provider));
+            await RemoveLinksAndRevokeSessionsAsync(user, user.ExternalLogins.ToList(), currentRefreshToken, cancellationToken);
+
+            // D-07: único ponto do código que limpa a coleção de vínculos (espelha o estado já persistido).
+            user.ExternalLogins.Clear();
+            _logger.LogInfo("All external identities ({Providers}) unlinked from UserKinkId {UserKinkId}.", providers, user.Id);
+
+            return _responses.Ok(
+                _mapper.Map<UserKinkDto>(user),
+                AuthenticationMessageKeys.ExternalAllUnlinked,
+                "All linked accounts were unlinked successfully.");
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error unlinking all external identities from UserKinkId {UserKinkId}.", userKinkId);
+            return OperationFailed();
+        }
+    }
+
+    /// <summary>
+    /// D-09: quando a ação deixaria a conta sem nenhuma forma de login (sem senha e zero vínculos), devolve 422 sem a
+    /// confirmação, ou exclui a conta (reusando <see cref="IAccountService.DeleteAccountAsync"/>, que exige reautenticação
+    /// com ID token recente). Devolve <c>null</c> quando a ação pode seguir como desvínculo comum.
+    /// </summary>
+    private async Task<ServiceResponse<UserKinkDto>?> ResolveLastLoginDeletionAsync(
+        UserKink user,
+        int remainingLinks,
+        AccountDeletionConfirmationDto? accountDeletion,
+        CancellationToken cancellationToken)
+    {
+        if (user.HasPassword || remainingLinks > 0)
+        {
+            return null;
+        }
+
+        if (accountDeletion is null)
+        {
+            return _responses.Fail<UserKinkDto>(
+                AuthenticationMessageKeys.ExternalUnlinkWouldLockAccount,
+                "Set a password or link another provider before unlinking, otherwise you would lose access to your account.",
+                422);
+        }
+
+        var deleteRequest = new DeleteAccountRequestDto(
+            null,
+            DeleteConfirmationLiteral,
+            accountDeletion.ExternalProvider,
+            accountDeletion.ExternalIdToken);
+        var deleted = await _accountService.DeleteAccountAsync(user.Id, deleteRequest, cancellationToken);
+        if (!deleted.Success)
+        {
+            return _responses.Fail<UserKinkDto>(
+                string.IsNullOrWhiteSpace(deleted.MessageKey) ? AuthenticationMessageKeys.ExternalOperationFailed : deleted.MessageKey,
+                string.IsNullOrWhiteSpace(deleted.Message) ? "Unable to complete the external sign-in operation." : deleted.Message,
+                deleted.StatusCode);
+        }
+
+        _logger.LogInfo("Account deleted by removal of the last sign-in method for UserKinkId {UserKinkId}.", user.Id);
+        var dto = _mapper.Map<UserKinkDto>(user) with { AccountDeleted = true, LinkedProviders = [] };
+        return _responses.Ok(dto, AccountMessageKeys.Deleted, "Your account and all associated data have been permanently deleted.");
+    }
+
+    private async Task RemoveLinksAndRevokeSessionsAsync(
+        UserKink user,
+        IReadOnlyList<UserKinkExternalLogin> links,
+        string? currentRefreshToken,
+        CancellationToken cancellationToken)
+    {
+        var keepTokenHash = string.IsNullOrWhiteSpace(currentRefreshToken)
+            ? null
+            : _jwtTokenService.ComputeTokenHash(currentRefreshToken.Trim());
+
+        await _transactionExecutor.ExecuteAsync(
+            async ct =>
+            {
+                foreach (var link in links)
+                {
+                    await _externalLoginRepository.RemoveAsync(link, ct);
+                }
+
+                await _refreshTokenRepository.RevokeAllActiveExceptAsync(user.Id, keepTokenHash, DateTime.UtcNow, ct);
+                return true;
+            },
+            cancellationToken: cancellationToken);
     }
 
     /// <inheritdoc />
@@ -314,8 +445,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
                 return LoginAlreadyExists();
             }
 
-            var linkedProviders = _mapper.Map<UserKinkDto>(user).LinkedProviders;
-            user.ExternalLogins.Clear();
+            // D-05: a troca de login mantém todos os vínculos externos da conta.
             user.SetLogin(newLogin);
             _identityProtection.ApplyLoginProtection(user);
             user.UpdateTimestamp();
@@ -336,7 +466,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             _logger.LogInfo("Login changed for UserKinkId {UserKinkId}.", user.Id);
 
             return _responses.Ok(
-                _mapper.Map<UserKinkDto>(user) with { LinkedProviders = linkedProviders },
+                _mapper.Map<UserKinkDto>(user),
                 AccountMessageKeys.LoginChanged,
                 "Login changed successfully.");
         }
@@ -368,6 +498,12 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             "Your account is already linked to another {0} identity.",
             409,
             providerName);
+
+    private ServiceResponse<UserKinkDto> MultipleLinksDisabled() =>
+        _responses.Fail<UserKinkDto>(
+            AuthenticationMessageKeys.ExternalMultipleLinksDisabled,
+            "Linking more than one sign-in provider is disabled in this environment.",
+            403);
 
     private ServiceResponse<UserKinkDto> AlreadyLinkedToAnotherAccount(string providerName) =>
         _responses.Fail<UserKinkDto>(

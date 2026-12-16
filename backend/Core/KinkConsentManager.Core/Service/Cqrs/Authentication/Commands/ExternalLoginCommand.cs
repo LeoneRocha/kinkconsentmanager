@@ -10,11 +10,11 @@ namespace KinkConsentManager.Core.Service.Cqrs.Authentication.Commands;
 /// <summary>
 /// Comando CQRS para login por identidade externa (cria a conta sem e-mail no primeiro acesso).
 /// </summary>
-/// <param name="Provider">Provedor externo.</param>
+/// <param name="Provider">Nome do provedor como veio na rota (case-insensitive); resolvido no handler.</param>
 /// <param name="Request">ID token emitido pelo provedor.</param>
 /// <param name="RemoteIp">Endereço IP de origem do cliente, quando disponível.</param>
 public sealed record ExternalLoginCommand(
-    ExternalIdentityProvider Provider,
+    string Provider,
     ExternalLoginRequestDto Request,
     string? RemoteIp = null) : ICommand<ExternalLoginResponseDto>;
 
@@ -46,7 +46,7 @@ public sealed class ExternalLoginCommandHandler : ICommandHandler<ExternalLoginC
     {
         ArgumentNullException.ThrowIfNull(command);
         var response = await _externalAuthenticationService.LoginAsync(
-            command.Provider,
+            ExternalProviderRouteResolver.ResolveOrNone(command.Provider),
             command.Request,
             command.RemoteIp,
             cancellationToken);

@@ -110,6 +110,12 @@ public static class AuthenticationMessageKeys
     /// <summary>Desvínculo bloqueado: a conta ficaria sem meio de acesso.</summary>
     public const string ExternalUnlinkWouldLockAccount = "Auth.ExternalUnlinkWouldLockAccount";
 
+    /// <summary>Vincular mais de um provedor está desativado no ambiente (<c>Authentication:ExternalLinking</c>).</summary>
+    public const string ExternalMultipleLinksDisabled = "Auth.ExternalMultipleLinksDisabled";
+
+    /// <summary>Todas as identidades externas foram desvinculadas.</summary>
+    public const string ExternalAllUnlinked = "Auth.ExternalAllUnlinked";
+
     /// <summary>Reautenticação externa com identidade diferente da vinculada.</summary>
     public const string ExternalReauthMismatch = "Auth.ExternalReauthMismatch";
 

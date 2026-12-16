@@ -54,7 +54,7 @@ public sealed class ChecklistProfilePrefillApiIntegrationTests
     }
 
     [Test]
-    public async Task StartNew_WithProfileDefaultsAndNoHeader_ShouldPrefillKeepCopySemanticsAndHidePrefillFromPublicLink()
+    public async Task StartNew_WithProfileDefaultsAndNoHeader_ShouldPrefillKeepCopySemanticsAndExposeAnswersWithoutInternalMetadataInPublicLink()
     {
         // Cenário: Perfil com defaults -> POST /checklists sem nenhum cabeçalho de formato (prefilled, v3)
         // -> perfil alterado depois (checklist intacto) -> revisão/conclusão -> link público.

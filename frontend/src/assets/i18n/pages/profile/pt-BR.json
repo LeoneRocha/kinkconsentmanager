@@ -96,7 +96,7 @@
     "checklistDefaults": {
       "title": "Respostas padrão do checklist",
       "hint": "Essas respostas preenchem automaticamente seus novos checklists; você revisa antes de contar.",
-      "privacy": "Ficam protegidas e nunca aparecem no link compartilhado.",
+      "privacy": "Estas respostas fazem parte do seu checklist e aparecem no link compartilhado, como as demais respostas. Os valores padrão guardados no seu perfil não aparecem no link.",
       "loading": "Carregando perguntas…",
       "empty": "Nenhuma pergunta disponível para respostas padrão no momento.",
       "clearButton": "Limpar respostas padrão",
@@ -156,7 +156,8 @@
         "externalReauthLabel": "Confirme sua identidade com {{provider}}",
         "externalReauthHint": "Por segurança, entre novamente com o provedor logo antes de excluir.",
         "externalReauthDone": "Identidade confirmada. Conclua em até 5 minutos.",
-        "externalReauthUnavailable": "O provedor vinculado a esta conta não está disponível agora. Tente novamente mais tarde."
+        "externalReauthUnavailable": "O provedor vinculado a esta conta não está disponível agora. Tente novamente mais tarde.",
+        "externalReauthPopupError": "Não foi possível abrir a janela de login do provedor. Verifique se o navegador não bloqueou pop-ups e tente novamente."
       },
       "errors": {
         "currentPasswordInvalid": "A senha atual está incorreta.",
@@ -169,6 +170,7 @@
         "externalAlreadyLinkedToAnotherAccount": "Esta conta do provedor já está vinculada a outra conta.",
         "externalProviderAlreadyLinked": "Outra conta deste provedor já está vinculada.",
         "externalUnlinkWouldLockAccount": "Você não pode remover seu único meio de acesso.",
+        "externalMultipleLinksDisabled": "Vincular mais de uma forma de login não está habilitado.",
         "externalNotLinked": "Este provedor não está vinculado à sua conta.",
         "externalTokenInvalid": "Não foi possível confirmar sua identidade com o provedor. Tente novamente.",
         "externalReauthMismatch": "Entre com a mesma conta do provedor vinculada a esta conta.",
@@ -185,7 +187,18 @@
         "cancel": "Cancelar",
         "unlinkConfirmTitle": "Desvincular {{provider}}?",
         "unlinkConfirmMessage": "Você não poderá mais entrar com {{provider}}. As outras sessões ativas serão encerradas.",
-        "unlinkWouldLock": "{{provider}} é seu único meio de acesso (esta conta não tem senha), por isso não pode ser desvinculado.",
+        "link": "Vincular {{provider}}",
+        "unlinkAll": "Desvincular todos",
+        "unlinkAllTitle": "Remove todos os provedores de login vinculados a esta conta",
+        "unlinkAllConfirmTitle": "Desvincular todos os provedores?",
+        "unlinkAllConfirmMessage": "Serão desvinculados: {{provider}}. Você continuará entrando com login e senha. As outras sessões ativas serão encerradas.",
+        "unlinkAllSuccess": "Provedores desvinculados com sucesso: {{provider}}.",
+        "unlinkDeletesAccountHint": "Desvincular {{provider}} apagará a conta, pois é sua única forma de acesso (sem senha).",
+        "deleteWarningTitle": "Esta ação apagará sua conta",
+        "deleteWarningMessage": "Esta conta não tem senha e este é o seu último meio de acesso. Desvincular apaga a conta, os checklists, os links compartilhados e todos os dados de forma definitiva. Não é possível desfazer.",
+        "deleteWarningAlternative": "Para manter a conta, cancele agora e crie uma senha ou vincule outro provedor antes de desvincular.",
+        "deleteWarningConfirm": "Desvincular e apagar a conta",
+        "popupError": "Não foi possível abrir a janela de login do provedor. Verifique se o navegador não bloqueou pop-ups e tente novamente.",
         "linkSuccess": "{{provider}} vinculado com sucesso.",
         "unlinkSuccess": "{{provider}} desvinculado com sucesso.",
         "errorFallback": "Não foi possível atualizar suas contas vinculadas. Tente novamente."

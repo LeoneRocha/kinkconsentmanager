@@ -96,7 +96,7 @@
     "checklistDefaults": {
       "title": "Default checklist answers",
       "hint": "These answers automatically prefill your new checklists; you review them before they count.",
-      "privacy": "They stay protected and never appear in the shared link.",
+      "privacy": "These answers are part of your checklist, so they appear in the shared link, like your other answers. The default values saved in your profile never appear in the shared link.",
       "loading": "Loading questions…",
       "empty": "No questions are available for default answers right now.",
       "clearButton": "Clear default answers",
@@ -156,7 +156,8 @@
         "externalReauthLabel": "Confirm your identity with {{provider}}",
         "externalReauthHint": "For your security, sign in again with the provider right before deleting.",
         "externalReauthDone": "Identity confirmed. Finish within 5 minutes.",
-        "externalReauthUnavailable": "The provider linked to this account is not available right now. Please try again later."
+        "externalReauthUnavailable": "The provider linked to this account is not available right now. Please try again later.",
+        "externalReauthPopupError": "Could not open the provider sign-in window. Check that your browser did not block pop-ups and try again."
       },
       "errors": {
         "currentPasswordInvalid": "The current password is incorrect.",
@@ -169,6 +170,7 @@
         "externalAlreadyLinkedToAnotherAccount": "This provider account is already linked to another account.",
         "externalProviderAlreadyLinked": "A different account from this provider is already linked.",
         "externalUnlinkWouldLockAccount": "You cannot remove your only sign-in method.",
+        "externalMultipleLinksDisabled": "Linking more than one sign-in method is not enabled.",
         "externalNotLinked": "This provider is not linked to your account.",
         "externalTokenInvalid": "We could not confirm your identity with the provider. Please try again.",
         "externalReauthMismatch": "Sign in with the same provider account linked to this account.",
@@ -185,7 +187,18 @@
         "cancel": "Cancel",
         "unlinkConfirmTitle": "Unlink {{provider}}?",
         "unlinkConfirmMessage": "You will no longer be able to sign in with {{provider}}. Other active sessions will be ended.",
-        "unlinkWouldLock": "{{provider}} is your only way to sign in (this account has no password), so it cannot be unlinked.",
+        "link": "Link {{provider}}",
+        "unlinkAll": "Unlink all",
+        "unlinkAllTitle": "Removes every sign-in provider linked to this account",
+        "unlinkAllConfirmTitle": "Unlink all providers?",
+        "unlinkAllConfirmMessage": "These will be unlinked: {{provider}}. You will keep signing in with login and password. Other active sessions will be ended.",
+        "unlinkAllSuccess": "Providers unlinked successfully: {{provider}}.",
+        "unlinkDeletesAccountHint": "Unlinking {{provider}} will delete the account, because it is your only way to sign in (no password).",
+        "deleteWarningTitle": "This action will delete your account",
+        "deleteWarningMessage": "This account has no password and this is your last way to sign in. Unlinking permanently deletes the account, checklists, shared links and all data. This cannot be undone.",
+        "deleteWarningAlternative": "To keep the account, cancel now and create a password or link another provider before unlinking.",
+        "deleteWarningConfirm": "Unlink and delete account",
+        "popupError": "Could not open the provider sign-in window. Check that your browser did not block pop-ups and try again.",
         "linkSuccess": "{{provider}} linked successfully.",
         "unlinkSuccess": "{{provider}} unlinked successfully.",
         "errorFallback": "Could not update your linked accounts. Please try again."

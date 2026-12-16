@@ -56,7 +56,8 @@ const NO_ROLE_LABELS: ResolvedRolePairLabels = { primary: '' };
  * Renderiza só as perguntas `profileEligible` do catálogo, na ordem do catálogo, reutilizando o
  * `DynamicQuestionItemComponent`. O estado interno usa o ID legado (contrato do componente de pergunta);
  * a conversão de/para UIDs do payload é feita pelo `AnswerKeyResolver`. As respostas ficam só em memória
- * e nunca são logadas, persistidas ou enviadas ao link compartilhado (LGPD).
+ * e nunca são logadas nem persistidas fora do perfil. Só os valores padrão do perfil (`ChecklistDefaults`)
+ * ficam fora do link compartilhado; as respostas do checklist, inclusive as pré-preenchidas, aparecem no link.
  */
 @Component({
   selector: 'app-checklist-defaults-panel',

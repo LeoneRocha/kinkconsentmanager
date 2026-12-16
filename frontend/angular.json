@@ -62,6 +62,16 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
+              },
+              {
+                "glob": "msal-redirect.{html,js}",
+                "input": "src/msal",
+                "output": "/"
+              },
+              {
+                "glob": "msal-redirect-bridge.min.js",
+                "input": "node_modules/@azure/msal-browser/lib/redirect-bridge",
+                "output": "/"
               }
             ],
             "styles": [
