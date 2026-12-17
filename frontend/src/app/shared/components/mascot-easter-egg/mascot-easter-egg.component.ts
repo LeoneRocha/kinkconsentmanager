@@ -6,12 +6,11 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { environment } from '../../../../environments/environment';
 import { MascotEasterEggService } from '../../../core/services';
 import { SchemaTranslatePipe } from '../../pipes';
 import { DevilFigureComponent } from '../app-loading/devil-figure';
 
-/** Overlay do easter egg do mascote: diabinho grande, título, versão e mensagem sorteada (estilo Android). */
+/** Overlay do easter egg do mascote: diabinho grande, título e mensagem sorteada (estilo Android). */
 @Component({
   selector: 'app-mascot-easter-egg',
   imports: [SchemaTranslatePipe, DevilFigureComponent],
@@ -24,10 +23,6 @@ import { DevilFigureComponent } from '../app-loading/devil-figure';
 })
 export class MascotEasterEggComponent {
   protected readonly egg = inject(MascotEasterEggService);
-  protected readonly versionParams = {
-    appName: environment.appName,
-    version: environment.version,
-  };
 
   private readonly closeButton = viewChild<ElementRef<HTMLButtonElement>>('closeButton');
 

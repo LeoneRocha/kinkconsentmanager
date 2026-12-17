@@ -1,6 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { environment } from '../../../../environments/environment';
 import { MASCOT_MESSAGE_RANDOM, MascotEasterEggService } from '../../../core/services';
 import { MascotEasterEggComponent } from './mascot-easter-egg.component';
 
@@ -22,7 +21,6 @@ describe('MascotEasterEggComponent', () => {
     translate.setTranslation('pt-BR', {
       ui: {
         mascotEasterEggTitle: 'Diabinho do Chicote',
-        mascotEasterEggVersion: '{{appName}} · versão {{version}}',
         mascotEasterEggClose: 'Fechar',
         mascotEasterEggMessage1: 'Sem combinado, sem chicote.',
       },
@@ -50,8 +48,8 @@ describe('MascotEasterEggComponent', () => {
   });
 
   // Cenário: overlay aberto.
-  // Objetivo: título, versão, mensagem e a11y do diálogo.
-  it('should render title, version, message and dialog a11y attributes', async () => {
+  // Objetivo: título, mensagem e a11y do diálogo, sem linha técnica de versão.
+  it('should render title, message (no version) and dialog a11y attributes', async () => {
     await openOverlay();
 
     const dialog = host.querySelector('[data-testid="mascot-easter-egg"]') as HTMLElement;
@@ -59,9 +57,7 @@ describe('MascotEasterEggComponent', () => {
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.getAttribute('aria-labelledby')).toBe('mascot-egg-title');
     expect(host.querySelector('#mascot-egg-title')?.textContent).toContain('Diabinho do Chicote');
-    expect(host.querySelector('[data-testid="mascot-egg-version"]')?.textContent).toContain(
-      `${environment.appName} · versão ${environment.version}`,
-    );
+    expect(host.querySelector('[data-testid="mascot-egg-version"]')).toBeNull();
     expect(host.querySelector('[data-testid="mascot-egg-message"]')?.textContent).toContain(
       'Sem combinado, sem chicote.',
     );
