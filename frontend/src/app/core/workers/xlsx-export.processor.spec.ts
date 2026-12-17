@@ -328,13 +328,13 @@ describe('xlsx-export.processor', () => {
       texts: {
         ...MOCK_TEXTS,
         profileSection: {
-          title: 'Profile interests',
+          title: 'Interests',
           sheetName: 'Profile',
           fieldHeader: 'Field',
           valueHeader: 'Preference',
           fields: [
-            { label: 'Display name', value: 'Luna' },
-            { label: 'Roles', value: 'Top' },
+            { label: 'Pain tolerance', value: 'Medium' },
+            { label: 'Interests', value: 'Bondage' },
           ],
         },
       },
@@ -357,7 +357,7 @@ describe('xlsx-export.processor', () => {
     expect(workbookXml).toContain('name="Profile"');
     const sheet2Xml = entries.get('xl/worksheets/sheet2.xml')!;
     assertStrictlySortedRowsAndCells(sheet2Xml);
-    expect(sheet2Xml).toContain('Profile interests');
-    expect(sheet2Xml).toContain('Luna');
+    expect(sheet2Xml).toContain('Interests');
+    expect(sheet2Xml).toContain('Medium');
   });
 });

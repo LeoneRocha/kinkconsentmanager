@@ -15,7 +15,7 @@ describe('buildProfileExportSection', () => {
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('en-US', {
       ui: {
-        exportProfileSectionTitle: 'Profile interests',
+        exportProfileSectionTitle: 'Interests',
         exportProfileSheetName: 'Profile',
         exportProfileFieldHeader: 'Field',
         exportProfileValueHeader: 'Preference',
@@ -69,21 +69,48 @@ describe('buildProfileExportSection', () => {
 
     const section = buildProfileExportSection(dto, i18n);
 
-    expect(section.title).toBe('Profile interests');
+    expect(section.title).toBe('Interests');
     expect(section.sheetName).toBe('Profile');
     expect(section.capturedAtLabel).toBe('Snapshot captured at');
     expect(section.capturedAtValue).toBeTruthy();
     expect(section.fields.some((f) => f.value === 'Luna')).toBe(false);
     expect(section.fields).toEqual([
-      { label: 'Roles', value: 'Top, Rigger' },
       { label: 'Pain tolerance', value: 'Medium' },
-      { label: 'Theoretical experience', value: '0–3 years' },
-      { label: 'Practical experience', value: 'Custom (enter years): 6' },
       { label: 'Relationship types', value: 'Monogamy, DSN, 24/7 custom agreement' },
       { label: 'Locations', value: 'Private, Dungeon privada' },
       { label: 'Interests', value: 'Bondage' },
     ]);
   });
+  it('should omit roles and theoretical/practical experience from the section', () => {
+    // Cenário: Perfil com papéis e experiências preenchidos.
+    // Objetivo: Garantir que esses campos não saem na prévia, nos exports nem no link público.
+    // Arrange
+    const dto: SharedProfilePublicDto = {
+      displayName: 'Luna',
+      roles: ['top', 'rigger'],
+      painTolerance: 'medium',
+      theoreticalExperience: 'custom',
+      theoreticalExperienceYears: 12,
+      practicalExperience: '0_3',
+      practicalExperienceYears: null,
+      relationshipTypes: [],
+      locations: [],
+      interestCategories: [],
+      capturedAtUtc: '2026-12-05T18:00:00.000Z',
+    };
+
+    // Act
+    const section = buildProfileExportSection(dto, i18n);
+
+    // Assert
+    const labels = section.fields.map((field) => field.label);
+    expect(labels).not.toContain('Roles');
+    expect(labels).not.toContain('Theoretical experience');
+    expect(labels).not.toContain('Practical experience');
+    expect(JSON.stringify(section)).not.toContain('Top');
+    expect(JSON.stringify(section)).not.toContain('0–3 years');
+  });
+
   // Cenário: Perfil do dono carrega respostas padrão do checklist em memória.
   // Objetivo: Garantir que a seção de exportação do perfil nunca inclua os defaults e que o snapshot público não os declare.
   it('should never include checklist defaults in the profile export section', () => {

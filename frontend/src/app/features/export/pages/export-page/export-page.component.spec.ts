@@ -131,7 +131,7 @@ const PT_BR_TRANSLATIONS = {
       'O link de compartilhamento ativo ainda não inclui as informações do seu perfil.',
     exportShareSyncProfileButton: 'Atualizar link com perfil',
     shareIncludeProfileLabel: 'Incluir interesses do perfil no link',
-    exportProfileSectionTitle: 'Interesses do perfil',
+    exportProfileSectionTitle: 'Interesses',
     exportProfileSheetName: 'Perfil',
     exportProfileFieldHeader: 'Campo',
     exportProfileValueHeader: 'Preferência',
@@ -685,15 +685,14 @@ describe('ExportPageComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(
-      hostEl.querySelector('[data-testid="profile-interests-preview"]')?.textContent,
-    ).toContain('Top');
-    expect(
-      hostEl.querySelector('[data-testid="profile-interests-preview"]')?.textContent,
-    ).not.toContain('Luna');
-    expect(fixture.componentInstance['previewTexts']()?.profileSection?.title).toBe(
-      'Interesses do perfil',
-    );
+    const previewText =
+      hostEl.querySelector('[data-testid="profile-interests-preview"]')?.textContent ?? '';
+    expect(previewText).toContain('Bondage');
+    expect(previewText).not.toContain('Luna');
+    expect(previewText).not.toContain('Papéis');
+    expect(previewText).not.toContain('Teórica');
+    expect(previewText).not.toContain('Prática');
+    expect(fixture.componentInstance['previewTexts']()?.profileSection?.title).toBe('Interesses');
 
     // Simula perfil removido antes do export -> aborta com feedback de erro
     const feedback = TestBed.inject(UiFeedbackHostService);

@@ -152,13 +152,13 @@ describe('pdf-export.processor', () => {
         texts: {
           ...MOCK_TEXTS,
           profileSection: {
-            title: 'Profile interests',
+            title: 'Interests',
             sheetName: 'Profile',
             fieldHeader: 'Field',
             valueHeader: 'Preference',
             fields: [
-              { label: 'Display name', value: 'Luna' },
-              { label: 'Roles', value: 'Top' },
+              { label: 'Pain tolerance', value: 'Medium' },
+              { label: 'Interests', value: 'Bondage' },
             ],
           },
         },
@@ -171,7 +171,7 @@ describe('pdf-export.processor', () => {
     const content = capturedDefs[0].content as unknown as Array<Record<string, unknown>>;
     const lastBlock = content[content.length - 1];
     expect(lastBlock['pageBreak']).toBe('before');
-    expect(JSON.stringify(lastBlock)).toContain('Profile interests');
-    expect(JSON.stringify(lastBlock)).toContain('Luna');
+    expect(JSON.stringify(lastBlock)).toContain('Interests');
+    expect(JSON.stringify(lastBlock)).toContain('Medium');
   });
 });

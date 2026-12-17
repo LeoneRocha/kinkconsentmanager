@@ -201,13 +201,13 @@ describe('csv-export.processor', () => {
       texts: {
         ...MOCK_TEXTS,
         profileSection: {
-          title: 'Profile interests',
+          title: 'Interests',
           sheetName: 'Profile',
           fieldHeader: 'Field',
           valueHeader: 'Preference',
           fields: [
-            { label: 'Display name', value: 'Luna' },
-            { label: 'Roles', value: 'Top' },
+            { label: 'Pain tolerance', value: 'Medium' },
+            { label: 'Interests', value: 'Bondage' },
           ],
         },
       },
@@ -220,10 +220,10 @@ describe('csv-export.processor', () => {
     });
 
     const checklistIdx = output.indexOf('Collar Protocol');
-    const profileIdx = output.indexOf('Profile interests');
+    const profileIdx = output.indexOf('Interests');
     expect(checklistIdx).toBeGreaterThan(-1);
     expect(profileIdx).toBeGreaterThan(checklistIdx);
     expect(output).toContain('Field,Preference');
-    expect(output).toContain('Display name,Luna');
+    expect(output).toContain('Pain tolerance,Medium');
   });
 });

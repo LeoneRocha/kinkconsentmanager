@@ -1,5 +1,4 @@
 import {
-  ProfileExperienceLevelId,
   ResolvedProfileExportField,
   ResolvedProfileExportSection,
   SharedProfilePublicDto,
@@ -8,18 +7,6 @@ import {
 import { I18nService } from '../../../core/services';
 
 type ProfileLike = UserProfileDto | SharedProfilePublicDto;
-
-function formatExperience(
-  level: ProfileExperienceLevelId,
-  years: number | null,
-  i18n: I18nService,
-): string {
-  const baseLabel = i18n.translateProfile(`experienceLevels.${level}`);
-  if (level === 'custom' && years !== null && years !== undefined) {
-    return `${baseLabel}: ${years}`;
-  }
-  return baseLabel;
-}
 
 function formatKindList<TKind extends string>(
   items: ReadonlyArray<{ readonly kind: TKind; readonly customText: string | null }>,
@@ -75,31 +62,12 @@ export function buildProfileExportSection(
   i18n: I18nService,
 ): ResolvedProfileExportSection {
   const notInformed = i18n.translateUi('exportProfileNotInformed');
-  const rolesText =
-    profile.roles.length > 0
-      ? profile.roles.map((roleId) => i18n.getParticipantRoleLabel(roleId)).join(', ')
-      : notInformed;
 
+  // Papéis e experiências (teórica/prática) ficam fora da prévia, dos exports e do link público.
   const fields: ResolvedProfileExportField[] = [
-    {
-      label: i18n.translateProfile('rolesLabel'),
-      value: rolesText,
-    },
     {
       label: i18n.translateProfile('painToleranceLabel'),
       value: i18n.translateProfile(`painTolerance.${profile.painTolerance}`),
-    },
-    {
-      label: i18n.translateProfile('theoreticalExperienceLabel'),
-      value: formatExperience(
-        profile.theoreticalExperience,
-        profile.theoreticalExperienceYears,
-        i18n,
-      ),
-    },
-    {
-      label: i18n.translateProfile('practicalExperienceLabel'),
-      value: formatExperience(profile.practicalExperience, profile.practicalExperienceYears, i18n),
     },
     {
       label: i18n.translateProfile('relationshipTypesLabel'),
