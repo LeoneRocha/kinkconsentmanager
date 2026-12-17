@@ -100,6 +100,28 @@ describe('TapTooltipDirective', () => {
     expect(tooltip.disabled).toBe(true);
   });
 
+  // Cenário: no desktop, a pessoa clica e tira o mouse logo em seguida.
+  // Objetivo: o tooltip continua visível até completar o tempo configurado, contado do clique.
+  it('should keep the tooltip visible after mouseleave until the display time ends', () => {
+    // Arrange
+    const isVisible = (): boolean =>
+      (tooltip as unknown as { _isTooltipVisible(): boolean })._isTooltipVisible();
+    icon.click();
+    icon.dispatchEvent(new MouseEvent('mouseenter'));
+    jest.advanceTimersByTime(0);
+
+    // Act
+    icon.dispatchEvent(new MouseEvent('mouseleave'));
+    jest.advanceTimersByTime(DISPLAY_MS - 1);
+    const visibleBeforeDeadline = isVisible();
+    jest.advanceTimersByTime(1);
+
+    // Assert
+    expect(visibleBeforeDeadline).toBe(true);
+    expect(tooltip.disabled).toBe(true);
+    expect(tooltip.hideDelay).toBe(0);
+  });
+
   // Cenário: segundo toque antes de o tooltip sumir.
   // Objetivo: reiniciar a contagem a partir do último toque.
   it('should restart the countdown on a new click', () => {

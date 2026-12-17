@@ -45,14 +45,19 @@ export class TapTooltipDirective {
     if ((this.appTapTooltip() ?? '').trim().length === 0) {
       return;
     }
+    const displayMs = this.resolveDisplayMs();
     this.clearHideTimer();
+    // Tirar o mouse (ou rolar) não fecha antes da hora: o Material só agenda o hide para depois de
+    // `displayMs`, e o temporizador abaixo fecha exatamente no prazo contado a partir do clique.
+    this.tooltip.hideDelay = displayMs;
     this.tooltip.disabled = false;
     this.tooltip.show(0);
     this.hideTimer = setTimeout(() => {
       this.hideTimer = null;
       // Desligar esconde o tooltip na hora e devolve o hover ao `title` nativo.
       this.tooltip.disabled = true;
-    }, this.resolveDisplayMs());
+      this.tooltip.hideDelay = 0;
+    }, displayMs);
   }
 
   private resolveDisplayMs(): number {
