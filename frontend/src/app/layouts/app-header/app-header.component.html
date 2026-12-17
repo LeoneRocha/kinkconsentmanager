@@ -37,7 +37,7 @@
           <img
             src="favicon.svg"
             [attr.alt]="'title' | schemaTranslate: 'ui'"
-            [attr.title]="'title' | schemaTranslate: 'ui'"
+            [attr.title]="campaignText() ?? ('title' | schemaTranslate: 'ui')"
             class="app-shell__brand-icon"
             width="36"
             height="36"

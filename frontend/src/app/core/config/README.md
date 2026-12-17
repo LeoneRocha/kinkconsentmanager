@@ -138,6 +138,11 @@ Precedência do pool de frases (data local): **frases do dia, depois do mês, de
 
 - A chave precisa existir nos **3 idiomas** (o `check:i18n` acusa a falta de paridade). Data inválida (mês fora de 01 a 12, dia que não existe) é ignorada, e um teste lê o resource real e quebra o CI se alguma chave estiver mal escrita.
 - Antes de as traduções carregarem (loading inicial) vale a temporada ou a padrão.
+
+### 3.2 Campanhas no tooltip da marca (só no resource)
+
+O `title` do ícone da marca (header e rodapé) usa as chaves `ui.brandCampaign*` de `assets/i18n/brand-campaigns/{pt-BR,en-US,es-ES}.json`, que **se repetem todo ano**: `brandCampaignMMDD` (dia), `brandCampaignMM` (mês inteiro) e sufixo `_N` para várias no mesmo dia (ex.: `brandCampaign1120_2`). O dia tem prioridade sobre o mês; várias campanhas viram linhas do `title`. Sem campanha, vale o título do app. Não mexe em código nem em `loading-seasons.json`.
+
 - As chaves `loadingTaglineDate20261225`, `20261225_2`, `20270101`, `202702` (Carnaval) e `202706` (namorados e festa junina) que já estão no resource são **exemplos** e podem ser apagadas depois da data (nos 3 idiomas).
 
 ---

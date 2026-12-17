@@ -98,7 +98,7 @@ kinkconsentmanager/
 │   ├── Features/
 │   └── Frontend/
 ├── frontend/                            # SPA Angular 22 + Angular Material 22.3 (V1 Checklist & Export)
-│   ├── public/                          # Favicons (SVG com o diabinho e o tridente parados; ICO/PNG e ícones PWA ainda com a silhueta antiga), manifest PWA e og-image.png
+│   ├── public/                          # Favicons (SVG, PNG 32×32 e apple-touch com o diabinho e o tridente parados; ICO e ícones PWA ainda com a silhueta antiga), manifest PWA e og-image.png
 │   ├── scripts/                         # Versionamento dinâmico amigável (X.Y.Z + buildDate), injeção de telemetria e delay de worker (ui-behavior-config-updater.js, grava core/config/ui-behavior.json) e check-i18n-keys.mjs
 │   ├── src/app/core/                    # Models, Repositories, Routes (app-routes.config.ts), Themes (theme-presets.config.ts), Workers (core/workers/ + xlsx/) e Services (State, Autosave, Crypto, I18n, Theme, Accessibility, BackgroundTaskWorker, Notification, SweetAlert, UiFeedbackHost, Telemetry)
 │   ├── src/app/layouts/                 # Shell layout desacoplado (AppHeaderComponent, AppFooterComponent, AppAccessibilityOverlayComponent)

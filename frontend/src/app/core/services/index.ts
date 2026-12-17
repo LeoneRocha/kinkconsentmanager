@@ -47,6 +47,8 @@ export * from './loading-easter-egg.service';
 export * from './mascot-easter-egg.service';
 export * from './loading-taglines.config';
 export * from './loading-tagline.service';
+export * from './brand-campaign.config';
+export * from './brand-campaign.service';
 export * from './loading-mode.service';
 export * from './seo-meta.service';
 export * from './seo-route.listener';

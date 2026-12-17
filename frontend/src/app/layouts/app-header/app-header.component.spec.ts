@@ -20,6 +20,23 @@ import { AppHeaderComponent } from './app-header.component';
 })
 class DummyRouteComponent {}
 
+const FAKE_TIMERS_EXCEPT_DATE = [
+  'hrtime',
+  'nextTick',
+  'performance',
+  'queueMicrotask',
+  'requestAnimationFrame',
+  'cancelAnimationFrame',
+  'requestIdleCallback',
+  'cancelIdleCallback',
+  'setImmediate',
+  'clearImmediate',
+  'setInterval',
+  'clearInterval',
+  'setTimeout',
+  'clearTimeout',
+] as const;
+
 describe('AppHeaderComponent', () => {
   const clearRootClasses = (): void => {
     document.documentElement.classList.remove(
@@ -121,6 +138,8 @@ describe('AppHeaderComponent', () => {
   afterEach(() => {
     localStorage.clear();
     clearRootClasses();
+    jest.useRealTimers();
+    jest.useRealTimers();
     jest.restoreAllMocks();
   });
 
@@ -480,4 +499,41 @@ describe('AppHeaderComponent', () => {
       expect(navigateSpy).not.toHaveBeenCalled();
     },
   );
+
+  // Cenário: dia com campanha cadastrada no i18n (brandCampaign*). Objetivo: o title do ícone da marca mostra o texto da campanha.
+  it('should show the campaign text in the brand icon title on a campaign day', async () => {
+    jest.useFakeTimers({ now: new Date(2031, 10, 20), doNotFake: [...FAKE_TIMERS_EXCEPT_DATE] });
+    TestBed.inject(TranslateService).setTranslation(
+      'pt-BR',
+      { ui: { brandCampaign1120: 'Consciência Negra', brandCampaign1120_2: 'Memória Trans' } },
+      true,
+    );
+    const fixture = TestBed.createComponent(AppHeaderComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const img = (fixture.nativeElement as HTMLElement).querySelector<HTMLImageElement>(
+      'img.app-shell__brand-icon',
+    );
+    expect(img?.getAttribute('title')).toBe('Consciência Negra\nMemória Trans');
+    expect(img?.getAttribute('alt')).toBe('Kink Consent Manager');
+  });
+
+  // Cenário: dia sem campanha. Objetivo: o title do ícone continua sendo o título da aplicação.
+  it('should keep the default brand icon title when there is no campaign', async () => {
+    jest.useFakeTimers({ now: new Date(2031, 3, 2), doNotFake: [...FAKE_TIMERS_EXCEPT_DATE] });
+    TestBed.inject(TranslateService).setTranslation(
+      'pt-BR',
+      { ui: { brandCampaign1120: 'Consciência Negra' } },
+      true,
+    );
+    const fixture = TestBed.createComponent(AppHeaderComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const img = (fixture.nativeElement as HTMLElement).querySelector<HTMLImageElement>(
+      'img.app-shell__brand-icon',
+    );
+    expect(img?.getAttribute('title')).toBe('Kink Consent Manager');
+  });
 });

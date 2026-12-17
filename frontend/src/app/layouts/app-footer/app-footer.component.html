@@ -15,7 +15,7 @@
               width="28"
               height="28"
               [attr.alt]="'title' | schemaTranslate: 'ui'"
-              [attr.title]="'title' | schemaTranslate: 'ui'"
+              [attr.title]="campaignText() ?? ('title' | schemaTranslate: 'ui')"
             />
             <span class="app-shell__footer-brand-devil" aria-hidden="true">
               <app-devil-figure variant="trident" />

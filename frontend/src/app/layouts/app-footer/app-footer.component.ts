@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { APP_ROUTE_COMMANDS } from '../../core/routes';
-import { AuthService } from '../../core/services';
+import { AuthService, BrandCampaignService } from '../../core/services';
 import { DevilFigureComponent } from '../../shared/components/app-loading/devil-figure';
 import { SchemaTranslatePipe } from '../../shared/pipes';
 import {
@@ -20,6 +20,7 @@ import {
 })
 export class AppFooterComponent {
   private readonly auth = inject(AuthService);
+  protected readonly campaignText = inject(BrandCampaignService).campaignText;
 
   readonly appName = input<string>(environment.appName);
   readonly appVersion = input<string>(environment.version);

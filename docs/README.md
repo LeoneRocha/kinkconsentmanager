@@ -122,10 +122,11 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 
 ### Marca, loading e easter eggs
 
-- **Ícone da marca:** o diabinho com tridente em pose parada, com fundo transparente e o rosto alinhado ao título. Aparece na aba do navegador, no header e no rodapé. Os ícones em PNG/ICO e os do PWA ainda usam a silhueta antiga.
+- **Ícone da marca:** o diabinho com tridente em pose parada, com fundo transparente e o rosto alinhado ao título. Aparece na aba do navegador (SVG e PNG 32×32), no ícone do iPhone, no header e no rodapé. O `favicon.ico` e os ícones do PWA ainda usam a silhueta antiga.
 - **Diabinho animado no hover:** ao passar o mouse (ou focar com o teclado) na marca do header ou do rodapé, o ícone parado vira o diabinho animado, e só o tridente balança. Em toque e com movimento reduzido, fica o ícone parado.
 - **Loading entre telas:** sempre o spinner sóbrio, para não distrair durante a navegação. O diabinho aparece só no loading de abertura (no modo festivo), inclusive no recarregamento depois de erro de chunk.
 - **Easter eggs:** duplo clique na marca do header abre o loading em tela cheia. Na página Sobre, o título e o ícone de coração do cabeçalho abrem o mascote, que aparece às vezes com o chicote e às vezes com o tridente (sorteio a cada abertura). O loading continua sempre com o chicote.
+- **Campanhas no ícone da marca:** em datas importantes (Dia Internacional da Mulher, Consciência Negra, Orgulho LGBTQIA+, entre outras), o tooltip do ícone da marca (header e rodapé) mostra o nome da campanha; fora delas, mostra o título do app. Para adicionar uma campanha: (1) abra `frontend/src/assets/i18n/brand-campaigns/{pt-BR,en-US,es-ES}.json`; (2) crie a chave `brandCampaignMMDD` (dia, todo ano), `brandCampaignMM` (mês inteiro) ou `brandCampaignMMDD_2` (segunda campanha no mesmo dia), com o texto nos 3 idiomas; (3) rode `npm run check:i18n`. O dia vale mais que o mês, e não precisa mexer em código.
 
 ### Ações de Conta e Nuvem
 

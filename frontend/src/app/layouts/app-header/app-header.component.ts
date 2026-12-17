@@ -11,7 +11,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { UI_BEHAVIOR_CONFIG } from '../../core/config/ui-behavior.config';
 import { APP_ROUTE_COMMANDS } from '../../core/routes';
-import { AuthService, LoadingEasterEggService } from '../../core/services';
+import { AuthService, BrandCampaignService, LoadingEasterEggService } from '../../core/services';
 import { DevilFigureComponent } from '../../shared/components/app-loading/devil-figure';
 import { SchemaTranslatePipe } from '../../shared/pipes';
 import { HeaderPrimaryNavComponent, HeaderUtilitiesComponent } from './components';
@@ -33,6 +33,7 @@ export class AppHeaderComponent {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly easterEgg = inject(LoadingEasterEggService);
+  protected readonly campaignText = inject(BrandCampaignService).campaignText;
   private readonly utilities = viewChild(HeaderUtilitiesComponent);
   private readonly uiBehavior = inject(UI_BEHAVIOR_CONFIG);
   private pendingHomeNavigation: ReturnType<typeof setTimeout> | null = null;

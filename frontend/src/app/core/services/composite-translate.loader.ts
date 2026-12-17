@@ -15,6 +15,7 @@ export interface TranslateResourceSource {
 export const DEFAULT_TRANSLATE_RESOURCE_SOURCES: readonly TranslateResourceSource[] = [
   { prefix: './assets/i18n/common/', suffix: '.json' },
   { prefix: './assets/i18n/loading-mascot/', suffix: '.json' },
+  { prefix: './assets/i18n/brand-campaigns/', suffix: '.json' },
   { prefix: './assets/i18n/pages/landing/', suffix: '.json' },
   { prefix: './assets/i18n/pages/download/', suffix: '.json' },
   { prefix: './assets/i18n/pages/dashboard/', suffix: '.json' },
