@@ -139,23 +139,56 @@ export function resolveLoadingTaglineKeys(
   return findActiveSeason(date)?.keys ?? DEFAULT_LOADING_TAGLINE_KEYS;
 }
 
-/** Chave de storage (local) da última frase do loading / easter egg de duplo clique. Não é dado sensível. */
-export const LAST_LOADING_TAGLINE_STORAGE_KEY = 'kcm:last-loading-tagline';
+/** Chave de storage (local) do "saco" de frases do loading / easter egg de duplo clique. Não é dado sensível. */
+export const LOADING_TAGLINE_BAG_STORAGE_KEY = 'kcm:loading-tagline-bag';
 
-/** Chave de storage (local) da última mensagem do mascote. Não é dado sensível. */
-export const LAST_MASCOT_MESSAGE_STORAGE_KEY = 'kcm:last-mascot-message';
+/** Chave de storage (local) do "saco" de mensagens do mascote. Não é dado sensível. */
+export const MASCOT_MESSAGE_BAG_STORAGE_KEY = 'kcm:mascot-message-bag';
+
+/** Estado do sorteio sem repetição: frases já mostradas no ciclo atual e a última mostrada. */
+export interface TaglineBagState {
+  readonly shown: readonly string[];
+  readonly last: string | null;
+}
+
+/** Estado vazio (primeiro sorteio, storage indisponível ou com lixo). */
+export const EMPTY_TAGLINE_BAG: TaglineBagState = { shown: [], last: null };
+
+/** Converte o valor lido do storage num estado válido; qualquer formato inesperado vira estado vazio. */
+export function parseTaglineBagState(value: unknown): TaglineBagState {
+  if (typeof value !== 'object' || value === null) {
+    return EMPTY_TAGLINE_BAG;
+  }
+  const candidate = value as { shown?: unknown; last?: unknown };
+  const shown = Array.isArray(candidate.shown)
+    ? candidate.shown.filter((key): key is string => typeof key === 'string')
+    : [];
+  const last = typeof candidate.last === 'string' ? candidate.last : null;
+  return { shown, last };
+}
 
 /**
- * Sorteia uma chave do pool sem repetir `last`. Se o pool tiver mais de um item e contiver `last`, ele é
- * excluído do sorteio; com um único item, devolve esse item mesmo repetindo. `random` deve estar em [0, 1).
+ * Sorteio "saco embaralhado" (shuffle bag): cada frase do pool sai uma vez por ciclo, em ordem aleatória.
+ * - Pilha de pendentes = pool atual menos as já mostradas no ciclo; sorteia uma delas e a move para as mostradas.
+ * - Quando a pilha de pendentes zera, começa um novo ciclo com o pool inteiro, exceto a última mostrada
+ *   (assim a virada de ciclo também não repete). Com um único item no pool, ele se repete.
+ * - Se o pool mudar (dia, mês ou temporada nova), as mostradas que não estão mais no pool são descartadas.
+ * `random` deve estar em [0, 1).
  */
-export function pickExcluding(
+export function pickFromBag(
   keys: readonly string[],
-  last: string | null,
+  state: TaglineBagState,
   random: () => number,
-): string {
-  const pool = keys.length > 1 && last !== null ? keys.filter((key) => key !== last) : keys;
-  const candidates = pool.length > 0 ? pool : keys;
-  const index = Math.min(Math.floor(random() * candidates.length), candidates.length - 1);
-  return candidates[Math.max(index, 0)];
+): { picked: string; state: TaglineBagState } {
+  const shownInPool = state.shown.filter((key) => keys.includes(key));
+  let pending = keys.filter((key) => !shownInPool.includes(key));
+  let shown: readonly string[] = shownInPool;
+  if (pending.length === 0) {
+    shown = [];
+    pending =
+      keys.length > 1 && state.last !== null ? keys.filter((key) => key !== state.last) : [...keys];
+  }
+  const index = Math.max(Math.min(Math.floor(random() * pending.length), pending.length - 1), 0);
+  const picked = pending[index];
+  return { picked, state: { shown: [...shown, picked], last: picked } };
 }

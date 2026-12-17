@@ -10,8 +10,11 @@ import {
 import { StorageService } from './storage.service';
 import {
   DEFAULT_LOADING_TAGLINE_KEYS,
-  LAST_LOADING_TAGLINE_STORAGE_KEY,
-  pickExcluding,
+  EMPTY_TAGLINE_BAG,
+  LOADING_TAGLINE_BAG_STORAGE_KEY,
+  parseTaglineBagState,
+  pickFromBag,
+  TaglineBagState,
   LOADING_TAGLINE_DATE_KEY_PATTERN,
   LOADING_TAGLINE_SEASONS,
   parseLoadingTaglineDateKey,
@@ -163,35 +166,95 @@ describe('resolveLoadingTaglineKeys with date keys', () => {
   });
 });
 
-describe('pickExcluding', () => {
+describe('pickFromBag', () => {
   const KEYS = ['a', 'b', 'c'];
 
-  // Cenário: a última frase está no pool.
-  // Objetivo: ela é excluída do sorteio.
-  it('should exclude the last key', () => {
-    expect(pickExcluding(KEYS, 'a', () => 0)).toBe('b');
-    expect(pickExcluding(KEYS, 'c', () => 0.99)).toBe('b');
+  /** Executa `count` sorteios encadeados, devolvendo as chaves na ordem. */
+  const drawMany = (
+    keys: readonly string[],
+    count: number,
+    random: () => number,
+    initial: TaglineBagState = EMPTY_TAGLINE_BAG,
+  ): string[] => {
+    let state = initial;
+    const picked: string[] = [];
+    for (let i = 0; i < count; i++) {
+      const result = pickFromBag(keys, state, random);
+      picked.push(result.picked);
+      state = result.state;
+    }
+    return picked;
+  };
+
+  // Cenário: um ciclo completo com random fixo.
+  // Objetivo: passar por todas as frases, sem repetir, antes de recomeçar.
+  it('should go through every key once per cycle', () => {
+    const picked = drawMany(KEYS, 3, () => 0.5);
+    expect([...picked].sort()).toEqual(KEYS);
+  });
+
+  // Cenário: vários ciclos seguidos com aleatoriedade variada.
+  // Objetivo: cada bloco de 3 contém todas as frases e nunca há repetição consecutiva (nem na virada).
+  it('should never repeat consecutively, including across cycle boundaries', () => {
+    const values = [0, 0.99, 0.5, 0, 0.99, 0.2, 0.7, 0, 0.4, 0.9, 0.1, 0.6];
+    let i = 0;
+    const picked = drawMany(KEYS, 12, () => values[i++ % values.length]);
+    for (let n = 1; n < picked.length; n++) {
+      expect(picked[n]).not.toBe(picked[n - 1]);
+    }
+    for (let start = 0; start < 12; start += 3) {
+      expect(new Set(picked.slice(start, start + 3)).size).toBe(3);
+    }
+  });
+
+  // Cenário: ciclo esgotado.
+  // Objetivo: novo ciclo começa sem a última mostrada e zera as mostradas.
+  it('should start a new cycle without the last shown key', () => {
+    const result = pickFromBag(KEYS, { shown: ['a', 'b', 'c'], last: 'c' }, () => 0.99);
+    expect(result.picked).toBe('b');
+    expect(result.state).toEqual({ shown: ['b'], last: 'b' });
   });
 
   // Cenário: pool com um único item.
   // Objetivo: devolver o item, mesmo repetindo.
   it('should return the only item even if it repeats', () => {
-    expect(pickExcluding(['a'], 'a', () => 0)).toBe('a');
+    expect(drawMany(['a'], 3, () => 0)).toEqual(['a', 'a', 'a']);
   });
 
-  // Cenário: última ausente do pool ou nula.
-  // Objetivo: sorteio sobre o pool inteiro.
-  it('should use the whole pool when last is absent or null', () => {
-    expect(pickExcluding(KEYS, 'z', () => 0)).toBe('a');
-    expect(pickExcluding(KEYS, null, () => 0.99)).toBe('c');
+  // Cenário: pool mudou (nova temporada) e o estado tem chaves antigas.
+  // Objetivo: descartar as chaves fora do pool e sortear só entre as novas.
+  it('should drop shown keys that are no longer in the pool', () => {
+    const result = pickFromBag(['x', 'y'], { shown: ['a', 'b'], last: 'b' }, () => 0);
+    expect(result.picked).toBe('x');
+    expect(result.state.shown).toEqual(['x']);
   });
 
-  // Cenário: limites do random (0 e 0,99) e valor 1 indevido.
-  // Objetivo: nunca indexar fora do pool.
+  // Cenário: limites do random (0, 0,99) e valor 1 indevido.
+  // Objetivo: nunca indexar fora da pilha de pendentes.
   it('should handle the random boundaries', () => {
-    expect(pickExcluding(KEYS, null, () => 0)).toBe('a');
-    expect(pickExcluding(KEYS, null, () => 0.99)).toBe('c');
-    expect(pickExcluding(KEYS, null, () => 1)).toBe('c');
+    expect(pickFromBag(KEYS, EMPTY_TAGLINE_BAG, () => 0).picked).toBe('a');
+    expect(pickFromBag(KEYS, EMPTY_TAGLINE_BAG, () => 0.99).picked).toBe('c');
+    expect(pickFromBag(KEYS, EMPTY_TAGLINE_BAG, () => 1).picked).toBe('c');
+  });
+});
+
+describe('parseTaglineBagState', () => {
+  // Cenário: valores inválidos vindos do storage.
+  // Objetivo: virar estado vazio, sem erro.
+  it('should turn garbage into an empty state', () => {
+    expect(parseTaglineBagState(null)).toEqual(EMPTY_TAGLINE_BAG);
+    expect(parseTaglineBagState(123)).toEqual(EMPTY_TAGLINE_BAG);
+    expect(parseTaglineBagState('a')).toEqual(EMPTY_TAGLINE_BAG);
+    expect(parseTaglineBagState({ shown: 'a', last: 5 })).toEqual(EMPTY_TAGLINE_BAG);
+  });
+
+  // Cenário: estado válido com item não-string misturado.
+  // Objetivo: manter só as strings.
+  it('should keep only string keys', () => {
+    expect(parseTaglineBagState({ shown: ['a', 1, 'b'], last: 'b' })).toEqual({
+      shown: ['a', 'b'],
+      last: 'b',
+    });
   });
 });
 
@@ -227,12 +290,23 @@ describe('LoadingTaglineService', () => {
   });
 
   // Cenário: sorteio concluído.
-  // Objetivo: gravar a chave escolhida no storage.
-  it('should persist the picked key in storage', () => {
+  // Objetivo: gravar o estado do ciclo (mostradas e última) no storage.
+  it('should persist the bag state in storage', () => {
     const picked = setup(new Date(2026, 2, 10), 0).pickTaglineKey();
-    expect(TestBed.inject(StorageService).getLocal<string>(LAST_LOADING_TAGLINE_STORAGE_KEY)).toBe(
-      picked,
-    );
+    expect(
+      TestBed.inject(StorageService).getLocal<TaglineBagState>(LOADING_TAGLINE_BAG_STORAGE_KEY),
+    ).toEqual({ shown: [picked], last: picked });
+  });
+
+  // Cenário: cinco frases padrão sorteadas em sequência, com "recarregamento" entre elas.
+  // Objetivo: passar pelas cinco sem repetir, persistindo o ciclo entre instâncias.
+  it('should go through all default taglines across reloads before repeating', () => {
+    const picked: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      TestBed.resetTestingModule();
+      picked.push(setup(new Date(2026, 2, 10), 0).pickTaglineKey());
+    }
+    expect(new Set(picked).size).toBe(5);
   });
 
   // Cenário: "recarregamento" (nova instância do serviço) com o valor já gravado.
@@ -258,11 +332,11 @@ describe('LoadingTaglineService', () => {
     expect(service.pickTaglineKey()).toBe('loadingTaglineDefault1');
   });
 
-  // Cenário: valor inválido (não string) gravado no storage.
-  // Objetivo: ignorar o lixo e sortear normalmente.
+  // Cenário: valor inválido gravado no storage.
+  // Objetivo: ignorar o lixo e começar um ciclo novo.
   it('should ignore garbage in storage', () => {
     const service = setup(new Date(2026, 2, 10), 0);
-    TestBed.inject(StorageService).setLocal(LAST_LOADING_TAGLINE_STORAGE_KEY, 123);
+    TestBed.inject(StorageService).setLocal(LOADING_TAGLINE_BAG_STORAGE_KEY, 123);
     expect(service.pickTaglineKey()).toBe('loadingTaglineDefault1');
   });
 

@@ -3,7 +3,7 @@ import { I18nService } from './i18n.service';
 import { LOADING_TAGLINE_CLOCK } from './loading-tagline.service';
 import { resolveLoadingTaglineKeys } from './loading-taglines.config';
 import { StorageService } from './storage.service';
-import { LAST_MASCOT_MESSAGE_STORAGE_KEY } from './loading-taglines.config';
+import { MASCOT_MESSAGE_BAG_STORAGE_KEY, TaglineBagState } from './loading-taglines.config';
 import {
   MASCOT_MESSAGE_KEYS,
   MASCOT_MESSAGE_RANDOM,
@@ -104,12 +104,24 @@ describe('MascotEasterEggService', () => {
   });
 
   // Cenário: abertura concluída.
-  // Objetivo: gravar a chave escolhida no storage.
-  it('should persist the picked message in storage', () => {
+  // Objetivo: gravar o estado do ciclo (mostradas e última) no storage.
+  it('should persist the bag state in storage', () => {
     service.open();
-    expect(TestBed.inject(StorageService).getLocal<string>(LAST_MASCOT_MESSAGE_STORAGE_KEY)).toBe(
-      service.messageKey(),
-    );
+    expect(
+      TestBed.inject(StorageService).getLocal<TaglineBagState>(MASCOT_MESSAGE_BAG_STORAGE_KEY),
+    ).toEqual({ shown: [service.messageKey()], last: service.messageKey() });
+  });
+
+  // Cenário: abrir o mascote tantas vezes quanto o tamanho do pool.
+  // Objetivo: mostrar todas as mensagens uma vez antes de repetir.
+  it('should show every message once before repeating', () => {
+    const poolSize = resolveMascotMessageKeys(FIXED_NOW).length;
+    const seen = new Set<string>();
+    for (let i = 0; i < poolSize; i++) {
+      service.open();
+      seen.add(service.messageKey());
+    }
+    expect(seen.size).toBe(poolSize);
   });
 
   // Cenário: "recarregamento" (nova instância) com valor gravado.

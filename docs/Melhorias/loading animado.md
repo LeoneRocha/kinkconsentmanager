@@ -138,3 +138,9 @@ Sem repetir a última frase (decisão do PO, 2026-12-17)
 - O sorteio das frases não repete a última mostrada: a chave escolhida é gravada em `localStorage` e excluída do pool no próximo sorteio (`pickExcluding` em `loading-taglines.config.ts`; `pickAndRemember` em `loading-tagline.service.ts`).
 - Chaves separadas por contexto: `kcm:last-loading-tagline` (loading festivo e easter egg de duplo clique) e `kcm:last-mascot-message` (mascote). Escolha de `localStorage` (e não `sessionStorage`) para o "não repete" valer entre recarregamentos e visitas. Não são dados sensíveis nem vinculados ao usuário, por isso ficam fora da exclusão de conta.
 - Pool com um só item devolve esse item; storage indisponível, bloqueado ou com lixo segue sem filtro e sem erro.
+
+Sorteio em ciclo sem repetição — "saco embaralhado" (decisão do PO, 2026-12-17)
+
+- Substitui o "não repete só a última": `pickFromBag` (em `loading-taglines.config.ts`) mantém duas pilhas, as pendentes (pool atual menos as já mostradas) e as mostradas. Cada sorteio tira uma frase aleatória das pendentes e a move para as mostradas; quando as pendentes zeram, novo ciclo com o pool inteiro exceto a última mostrada, para a virada não repetir.
+- Pool que muda (chave de dia/mês, temporada) é tratado: mostradas fora do pool atual são descartadas.
+- Estado `{ shown, last }` em `localStorage`, por contexto: `kcm:loading-tagline-bag` (loading festivo e duplo clique) e `kcm:mascot-message-bag` (mascote). Substituem `kcm:last-loading-tagline` e `kcm:last-mascot-message`, que deixam de ser usadas. Valor inválido no storage vira ciclo novo; storage bloqueado não gera erro.

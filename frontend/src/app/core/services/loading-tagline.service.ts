@@ -2,10 +2,12 @@ import { inject, Injectable, InjectionToken } from '@angular/core';
 import { I18nService } from './i18n.service';
 import { StorageService } from './storage.service';
 import {
-  LAST_LOADING_TAGLINE_STORAGE_KEY,
+  LOADING_TAGLINE_BAG_STORAGE_KEY,
   LOADING_TAGLINE_DATE_KEY_PREFIX,
-  pickExcluding,
+  parseTaglineBagState,
+  pickFromBag,
   resolveLoadingTaglineKeys,
+  TaglineBagState,
 } from './loading-taglines.config';
 
 /** Relógio do sorteio de frases do loading (substituível nos testes). */
@@ -21,8 +23,9 @@ export const LOADING_TAGLINE_RANDOM = new InjectionToken<() => number>('LOADING_
 });
 
 /**
- * Sorteia uma chave sem repetir a última guardada em `localStorage` (persiste entre recarregamentos) e grava a
- * escolhida. Storage indisponível, bloqueado ou com valor inválido: sorteia sem filtro, sem lançar erro.
+ * Sorteia uma chave pelo "saco embaralhado" (`pickFromBag`): passa por todas as frases do pool sem repetir
+ * antes de recomeçar. O estado fica em `localStorage` (persiste entre recarregamentos). Storage indisponível,
+ * bloqueado ou com valor inválido: começa um ciclo novo, sem lançar erro.
  */
 export function pickAndRemember(
   storage: StorageService,
@@ -30,20 +33,19 @@ export function pickAndRemember(
   keys: readonly string[],
   random: () => number,
 ): string {
-  let last: string | null = null;
+  let state: TaglineBagState;
   try {
-    const stored = storage.getLocal<unknown>(storageKey);
-    last = typeof stored === 'string' ? stored : null;
+    state = parseTaglineBagState(storage.getLocal<unknown>(storageKey));
   } catch {
-    last = null;
+    state = parseTaglineBagState(null);
   }
-  const picked = pickExcluding(keys, last, random);
+  const result = pickFromBag(keys, state, random);
   try {
-    storage.setLocal(storageKey, picked);
+    storage.setLocal(storageKey, result.state);
   } catch {
-    // Storage indisponível: o sorteio segue sem memória da última frase.
+    // Storage indisponível: o sorteio segue sem memória do ciclo.
   }
-  return picked;
+  return result.picked;
 }
 
 /** Sorteia a frase de apoio do loading entre as do dia, do mês, da temporada ativa ou as padrão. */
@@ -60,6 +62,6 @@ export class LoadingTaglineService {
       this.clock(),
       this.i18n.uiKeysMatching(LOADING_TAGLINE_DATE_KEY_PREFIX),
     );
-    return pickAndRemember(this.storage, LAST_LOADING_TAGLINE_STORAGE_KEY, keys, this.random);
+    return pickAndRemember(this.storage, LOADING_TAGLINE_BAG_STORAGE_KEY, keys, this.random);
   }
 }

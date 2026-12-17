@@ -3,7 +3,7 @@ import { LOADING_TAGLINE_CLOCK, pickAndRemember } from './loading-tagline.servic
 import { I18nService } from './i18n.service';
 import { StorageService } from './storage.service';
 import {
-  LAST_MASCOT_MESSAGE_STORAGE_KEY,
+  MASCOT_MESSAGE_BAG_STORAGE_KEY,
   LOADING_TAGLINE_DATE_KEY_PREFIX,
   resolveLoadingTaglineKeys,
 } from './loading-taglines.config';
@@ -57,7 +57,7 @@ export class MascotEasterEggService {
       this.i18n.uiKeysMatching(LOADING_TAGLINE_DATE_KEY_PREFIX),
     );
     this.messageKeyState.set(
-      pickAndRemember(this.storage, LAST_MASCOT_MESSAGE_STORAGE_KEY, keys, this.random),
+      pickAndRemember(this.storage, MASCOT_MESSAGE_BAG_STORAGE_KEY, keys, this.random),
     );
     this.visibleState.set(true);
   }
