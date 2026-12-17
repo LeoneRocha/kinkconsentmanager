@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-kcm-loader="sober">
+<html lang="pt-BR" data-kcm-loader="festive">
   <head>
     <meta charset="utf-8" />
     <title>Checklist BDSM e lista de limites — Kink Consent Manager</title>
@@ -92,9 +92,10 @@
       Loader inicial: HTML + CSS puro (sem JS, fonte, imagem nem API), substituído pelo Angular ao renderizar <app-root>.
       Fonte de verdade visual: componente `app-loading` (variantes "spinner" e "devil") em src/app/shared/components/app-loading.
       O atributo data-kcm-loader do <html> ("sober" ou "festive") escolhe, só por CSS, qual figura aparece. Ele é gravado no
-      build por scripts/boot-loader-mode-updater.js (loading.mode do ui-behavior.json ou KCM_LOADING_MODE; "auto" usa a data do build).
+      build por scripts/boot-loader-mode-updater.js (loading.mode do ui-behavior.json ou KCM_LOADING_MODE), no prebuild e no
+      prestart; o Angular lê o mesmo loading.mode, então o splash e o app mostram o mesmo modo, sem nenhum script.
       Sem o atributo, vale o sóbrio. O sóbrio mostra o spinner neutro e "Loading…", sem frase; o festivo mostra o diabinho e a frase fixa.
-      As frases sazonais (Natal, Ano Novo etc.) existem só no componente `app-loading`.
+      As frases sazonais (Natal, Ano Novo etc.) existem só no componente `app-loading`: nos dias festivos muda só a frase.
       Exceção de i18n: o texto abaixo é fixo em inglês porque o i18n ainda não existe antes do bootstrap; depois, o app usa as traduções.
       A CSP permite style-src 'unsafe-inline'.
     -->

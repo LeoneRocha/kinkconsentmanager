@@ -52,7 +52,7 @@ Status de implementação (2026-12-16)
 Entregue
 - Componente `app-loading` (`frontend/src/app/shared/components/app-loading/`): variantes `devil` (padrão) e `abstract`, tamanhos `sm`/`md`/`lg`, `showLabel`, `role="status"`, reduced motion (`prefers-reduced-motion` e `html.app-reduced-motion`).
 - Splash do `index.html` em HTML + CSS inline (variante A), com `.kcm-boot-loader` preservado e textos fixos em inglês ("Loading…" e "Kneel, server. We have guests arriving…"); as frases sazonais existem só no componente. Exceção de i18n registrada no `index.html` e em `docs/ARCHITECTURE.md`.
-- i18n: `loadingGeneric` e as frases `loadingTagline*` (tabela abaixo) em `common/{pt-BR,en-US,es-ES}.json`, namespace `ui`.
+- i18n: `loadingGeneric` e as frases `loadingTagline*` (tabela abaixo) em `loading-mascot/{pt-BR,en-US,es-ES}.json` (pasta própria, carregada no bloco inicial junto de `common/`), namespace `ui`. A mesma pasta guarda as chaves `mascotEasterEgg*` do easter egg do mascote; `aboutMeetMascotCta` fica em `pages/info/about/` por ser texto da página Sobre.
 - Frase de apoio sorteada por `LoadingTaglineService` (`frontend/src/app/core/services/loading-tagline.service.ts`), com relógio e aleatoriedade injetados por token (`LOADING_TAGLINE_CLOCK`, `LOADING_TAGLINE_RANDOM`). O componente `app-loading` sorteia uma única vez, na criação. Config em `core/services/loading-taglines.config.ts` (`LOADING_TAGLINE_SEASONS`, `DEFAULT_LOADING_TAGLINE_KEYS`, `resolveLoadingTaglineKeys`).
 - Fallback global de navegação no `app.component` (150 ms de atraso).
 - Integrações: o `app-loading` é usado só no fallback de navegação, no easter egg e na `activate-account-page`. Decisão do PO: as telas de importação (`shared-checklist-page`, `export-page`, `import-loading-overlay`) mantêm o loading existente.
@@ -60,16 +60,16 @@ Entregue
 - Testes Jest do componente, do serviço, do header, do `app.component` e do `index.html`.
 - Tempos configuráveis em `frontend/src/app/core/config/ui-behavior.json` (token `UI_BEHAVIOR_CONFIG`): `loading.navigationDelayMs` (150) e `loading.easterEggDurationMs` (15000). Importado no bundle, sem fetch.
 - Tempo mínimo inicial (decisão do PO): `loading.initialMinDisplayMs` (1600 ms, um ciclo do chicote). Em toda entrada e reload, em qualquer rota, o `app.component` mantém um overlay (`initialLoadingVisible`) até a primeira navegação terminar E o tempo desde o início da página (`performance.now()`, via token `APP_CLOCK_NOW`) chegar a 1600 ms. Em conexão lenta que já passou disso, não acrescenta espera. Some com fade de 200 ms (só `opacity`). Com movimento reduzido (`prefers-reduced-motion` ou `app-reduced-motion`) não espera nem faz fade. O overlay usa a frase `loadingTaglineDefault2` (via `taglineKey` do `app-loading`) para dar continuidade ao splash, e o fallback de navegação não aparece junto. Os demais tempos ficam como estão.
+- Atualização (2026-12-16): `loading.initialMinDisplayMs` elevado para `4800` ms (três ciclos da animação) contados a partir da montagem do `<app-root>` (sem descontar `performance.now()`) e aplicado apenas no primeiro carregamento por sessão/aba (`sessionStorage`, chave `kcm:initial-loading-seen`) em todas as rotas (incluindo `/` e páginas públicas) e em todos os modos (`sober` e `festive`), respeitando movimento reduzido; recarregamentos seguintes na mesma sessão pulam a espera extra e `loading.navigationDelayMs` volta para `150` ms.
 - Risco de SEO: o overlay pode atrasar a pintura do conteúdo da landing (LCP) em até 1,6 s em conexão rápida. Mitigação: o limite de 1,6 s é contado desde o início da página (não soma ao carregamento), o splash do `index.html` continua sendo o primeiro paint, e movimento reduzido pula a espera.
 
 Modos do loading (decisão do PO, 2026-12-16)
-- `loading.mode` em `ui-behavior.json`: `sober` (padrão), `festive` ou `auto`.
+- `loading.mode` em `ui-behavior.json`: `sober` (padrão) ou `festive`.
 - `sober`: spinner neutro (`spinner-figure`, anel que respeita o tema do app via tokens `--kcm-accent-primary`, `--kcm-border-strong` e `--kcm-text-primary`) com "Carregando…", sem boneco, sem frase e sem tempo mínimo: o loading só aparece enquanto o site realmente carrega (primeiro load e reload após erro de chunk). O fallback de navegação segue em 150 ms.
 - `festive`: comportamento anterior (diabinho, frase sorteada e tempo mínimo de 1600 ms fora das rotas indexáveis).
-- `auto`: festivo só dentro de uma temporada (`core/config/loading-seasons.json`, fonte única das datas); sóbrio no resto do ano. Decidido por `LoadingModeService` (relógio `LOADING_TAGLINE_CLOCK`).
 - `app-loading`: `variant` aceita `auto` (padrão, segue o modo), `spinner`, `devil` e `abstract`; a frase só aparece com a figura devil/abstract ou com `taglineKey`.
-- Splash do `index.html`: segue o modo no build (`scripts/boot-loader-mode-updater.js` grava `data-kcm-loader` no `<html>`; em `auto` vale a data do build). O splash não conhece o tema salvo (exigiria JS), então o spinner sóbrio é neutro (cor do texto, claro/escuro pelo sistema).
-- Como ligar o festivo: `loading.mode` = `"festive"` (ou `"auto"`) no JSON, ou a variável de build `KCM_LOADING_MODE`.
+- Splash do `index.html`: só HTML e CSS, sem JS. Segue o modo no build (`scripts/boot-loader-mode-updater.js` grava `data-kcm-loader` no `<html>`, no `prebuild` e no `prestart`). O splash não conhece o tema salvo (exigiria JS), então o spinner sóbrio é neutro (cor do texto, claro/escuro pelo sistema).
+- Como ligar o festivo: `loading.mode` = `"festive"` no JSON, ou a variável de build `KCM_LOADING_MODE`.
 - Easter egg: sempre ativo em qualquer modo, com o diabinho e a frase.
 
 Decisões do PO
@@ -118,3 +118,17 @@ Como adicionar uma temporada nova
 1. Crie as chaves `loadingTagline<Nome><N>` nos três JSONs de `frontend/src/assets/i18n/common/` (namespace `ui`), com paridade.
 2. Acrescente `{ id, keys, ranges }` em `LOADING_TAGLINE_SEASONS` (`core/services/loading-taglines.config.ts`), com datas `MM-DD` inclusivas (`from > to` cruza o ano). Em sobreposição, vale a primeira da lista.
 3. Rode `npm.cmd run check:i18n` e os specs de `loading-tagline.service.spec.ts`, que validam que toda chave configurada existe nos três idiomas.
+
+Modo só no build, sem `auto` e sem JS no splash (decisão do PO, 2026-12-17)
+
+- O modo `auto` (alternância por recarregamento, com script inline no `index.html`, hash na CSP e `localStorage`) foi removido: o splash não pode ter JS antes do bundle (risco do bug de tela preta). Ficam só `sober` e `festive`.
+- O modo vem apenas do build: `boot-loader-mode-updater` grava `data-kcm-loader` no `<html>` (`prebuild` e `prestart`); o Angular lê o mesmo `loading.mode`, então splash e app mostram o mesmo modo.
+- No `festive`, nos dias festivos de `loading-seasons.json` muda só a frase; a figura continua o diabinho.
+- Correção mantida: o `prestart` roda o orquestrador, como o `prebuild`, para o `npm start` aplicar o modo.
+- A chave `kcm:loading-auto-mode` pode ficar órfã no storage de quem já a tinha; nenhum código a lê ou grava.
+
+Frases por data no resource (decisão do PO, 2026-12-17)
+
+- Frase de data específica entra só no resource `loading-mascot/{pt-BR,en-US,es-ES}.json`, sem código nem `loading-seasons.json`: `loadingTaglineDateYYYYMMDD` (dia) ou `loadingTaglineDateYYYYMM` (mês), com sufixo `_N` para várias frases.
+- Precedência: dia, mês, temporada, padrão. O mascote usa o mesmo pool. Detalhes e exemplos em `frontend/src/app/core/config/README.md`.
+- O resource traz exemplos (Natal 2026, Ano Novo 2027, Carnaval e junho de 2027) que podem ser apagados depois da data.

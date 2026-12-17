@@ -196,6 +196,22 @@ describe('I18nService', () => {
     localStorage.clear();
   });
 
+  // Cenário: traduções carregadas com chaves de prefixo comum no namespace ui.
+  // Objetivo: uiKeysMatching devolve só as chaves com o prefixo.
+  it('should list ui keys matching a prefix', () => {
+    translateService.setTranslation('pt-BR', { ui: { fooA: 'a', fooB: 'b', bar: 'c' } }, true);
+
+    expect(service.uiKeysMatching('foo').sort()).toEqual(['fooA', 'fooB']);
+  });
+
+  // Cenário: idioma atual sem traduções carregadas.
+  // Objetivo: devolver lista vazia, sem erro.
+  it('should return no ui keys when translations are not loaded', () => {
+    translateService.setTranslation('pt-BR', {}, false);
+
+    expect(service.uiKeysMatching('foo')).toEqual([]);
+  });
+
   it('should switch language signal, invoke TranslateService.use(), and persist preference', () => {
     expect(service.currentLang()).toBe('pt-BR');
     expect(service.translateUi('greeting', { name: 'Alex' })).toBe('Olá, Alex');

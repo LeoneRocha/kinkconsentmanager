@@ -63,6 +63,6 @@ updateSiteUrlConfig(envPath, envFile);
 // Passo 9: gerar public/sitemap.xml e public/robots.txt a partir de public-seo-routes.json
 generateSeoFiles();
 
-// Passo 10: gravar data-kcm-loader no <html> do index.html conforme loading.mode (ou KCM_LOADING_MODE);
-// "auto" usa a data do build contra core/config/loading-seasons.json
+// Passo 10: gravar data-kcm-loader ("sober" ou "festive") no <html> do index.html conforme loading.mode
+// (ou KCM_LOADING_MODE); o splash não usa JS, então o modo vem só do build
 updateBootLoaderMode();

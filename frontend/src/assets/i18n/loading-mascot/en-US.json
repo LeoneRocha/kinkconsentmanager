@@ -1,0 +1,30 @@
+{
+  "ui": {
+    "loadingGeneric": "Loading…",
+    "loadingTaglineDefault1": "Calling our slave (the server) to serve you…",
+    "loadingTaglineDefault2": "Kneel, server. We have guests arriving…",
+    "loadingTaglineDefault3": "Tightening the knots… with consent, of course.",
+    "loadingTaglineDefault4": "The server begged for a few more seconds tied up…",
+    "loadingTaglineDefault5": "Checking the safeword…",
+    "loadingTaglineChristmas1": "Santa knows who's been naughty this year…",
+    "loadingTaglineChristmas2": "Unwrapping your presents… slowly.",
+    "loadingTaglineNewYear1": "New year, new (negotiated) limits…",
+    "loadingTaglineNewYear2": "Popping the champagne and cracking the whip…",
+    "loadingTaglineValentine1": "Tying hearts together… with a safety knot.",
+    "loadingTaglineHalloween1": "The little devil slipped its collar. Hold on…",
+    "loadingTaglineFetishDay1": "Happy International Fetish Day! Setting the scene…",
+    "loadingTaglineBdsmDay1": "24/7 consent. Loading…",
+    "loadingTaglineDate20261225": "Merry Christmas! The server is tying a bow on everything…",
+    "loadingTaglineDate20261225_2": "Santa made a note: this year, consent only. Loading…",
+    "loadingTaglineDate20270101": "Happy 2027! New year, new agreements. Loading…",
+    "loadingTaglineDate202702": "It's Carnival season! The server is in costume and will be right back…",
+    "loadingTaglineDate202706": "Cupid and the harvest party are in town: the server is square dancing…",
+    "mascotEasterEggTitle": "Whip Imp",
+    "mascotEasterEggVersion": "{{appName}} · version {{version}}",
+    "mascotEasterEggClose": "Close",
+    "mascotEasterEggMessage1": "Consent is my favorite fetish.",
+    "mascotEasterEggMessage2": "No agreement, no whip.",
+    "mascotEasterEggMessage3": "Safeword said, play over.",
+    "mascotEasterEggMessage4": "Here, your limit is the boss."
+  }
+}

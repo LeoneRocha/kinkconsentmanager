@@ -22,16 +22,13 @@ export interface AppUiMotionConfig {
 }
 
 /**
- * Modo do loading: `sober` (spinner neutro, sem tempo mínimo), `festive` (diabinho, frase e tempo mínimo)
- * ou `auto` (festivo só dentro de uma temporada de `loading-seasons.json`; sóbrio no resto do ano).
+ * Modo do loading: `sober` (spinner neutro) ou `festive` (diabinho com frases; nos dias festivos muda só a frase).
+ * O modo vem só da configuração/build: o splash do `index.html` e o Angular mostram sempre o mesmo.
  */
-export type LoadingMode = 'sober' | 'festive' | 'auto';
-
-/** Modo já resolvido (sem `auto`), usado para decidir o que renderizar. */
-export type EffectiveLoadingMode = 'sober' | 'festive';
+export type LoadingMode = 'sober' | 'festive';
 
 /** Valores aceitos em `loading.mode`. */
-export const LOADING_MODES: readonly LoadingMode[] = ['sober', 'festive', 'auto'];
+export const LOADING_MODES: readonly LoadingMode[] = ['sober', 'festive'];
 
 export interface AppLoadingBehaviorConfig {
   /** Modo do loading (padrão `sober`). O splash do `index.html` segue o mesmo modo, resolvido no build. */
@@ -39,9 +36,9 @@ export interface AppLoadingBehaviorConfig {
   /** Atraso antes de exibir o loading global de navegação (evita piscar). */
   readonly navigationDelayMs: number;
   /**
-   * Tempo mínimo (desde o início da página) de exibição do loading na entrada e no reload do site,
-   * equivalente a um ciclo do chicote. Em conexão lenta que já passou desse tempo, não acrescenta espera.
-   * Ignorado com movimento reduzido.
+   * Tempo mínimo (a partir da montagem do app) de exibição do loading apenas no primeiro acesso da sessão/aba,
+   * em qualquer rota e modo (4800 ms = três ciclos do chicote). Em recarregamentos seguintes da mesma sessão
+   * ou com movimento reduzido, não acrescenta espera.
    */
   readonly initialMinDisplayMs: number;
   /** Duração do easter egg do loading animado. */

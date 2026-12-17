@@ -1,0 +1,30 @@
+{
+  "ui": {
+    "loadingGeneric": "Carregando…",
+    "loadingTaglineDefault1": "Chamando nosso escravo (servidor) para te servir…",
+    "loadingTaglineDefault2": "Ajoelhe-se, servidor. Temos visitas chegando…",
+    "loadingTaglineDefault3": "Apertando os nós… com consentimento, claro.",
+    "loadingTaglineDefault4": "O servidor pediu mais uns segundinhos amarrado…",
+    "loadingTaglineDefault5": "Conferindo a palavra de segurança…",
+    "loadingTaglineChristmas1": "O Papai Noel sabe quem foi safado este ano…",
+    "loadingTaglineChristmas2": "Desembrulhando seus presentes… devagarinho.",
+    "loadingTaglineNewYear1": "Ano novo, limites novos (negociados)…",
+    "loadingTaglineNewYear2": "Estourando o champanhe e o chicote…",
+    "loadingTaglineValentine1": "Amarrando corações… com nó de segurança.",
+    "loadingTaglineHalloween1": "O diabinho escapou da coleira. Aguarde…",
+    "loadingTaglineFetishDay1": "Feliz Dia Internacional do Fetiche! Preparando a cena…",
+    "loadingTaglineBdsmDay1": "24/7 de consentimento. Carregando…",
+    "loadingTaglineDate20261225": "Feliz Natal! O servidor está embrulhando tudo com laço…",
+    "loadingTaglineDate20261225_2": "Papai Noel anotou: este ano, só com consentimento. Carregando…",
+    "loadingTaglineDate20270101": "Feliz 2027! Novo ano, novos combinados. Carregando…",
+    "loadingTaglineDate202702": "É Carnaval! O servidor está de fantasia e já volta…",
+    "loadingTaglineDate202706": "Arraiá do consentimento: o servidor está dançando quadrilha…",
+    "mascotEasterEggTitle": "Diabinho do Chicote",
+    "mascotEasterEggVersion": "{{appName}} · versão {{version}}",
+    "mascotEasterEggClose": "Fechar",
+    "mascotEasterEggMessage1": "Consentimento é o meu fetiche favorito.",
+    "mascotEasterEggMessage2": "Sem combinado, sem chicote.",
+    "mascotEasterEggMessage3": "Palavra de segurança dita, brincadeira encerrada.",
+    "mascotEasterEggMessage4": "Aqui quem manda é o seu limite."
+  }
+}

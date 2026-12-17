@@ -100,13 +100,13 @@ describe('ui-behavior.json versus ui-behavior.schema.json', () => {
   });
 
   // Cenário: loading.mode no schema.
-  // Objetivo: aceitar só sober, festive e auto, com padrão sober e descrição de cada valor.
-  it('should restrict loading.mode to the three values with sober as default', () => {
+  // Objetivo: aceitar só sober e festive, com padrão sober e descrição de cada valor.
+  it('should restrict loading.mode to the two values with sober as default', () => {
     const mode = schema.properties?.['loading']?.properties?.['mode'] as SchemaNode & {
       default?: string;
     };
 
-    expect(mode.enum).toEqual(['sober', 'festive', 'auto']);
+    expect(mode.enum).toEqual(['sober', 'festive']);
     expect(mode.default).toBe('sober');
     expect(mode.description).toContain('festive');
     expect(

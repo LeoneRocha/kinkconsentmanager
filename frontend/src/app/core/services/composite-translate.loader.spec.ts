@@ -284,6 +284,15 @@ describe('CompositeTranslateLoader', () => {
     });
   });
 
+  // Cenário: namespace do loading e do mascote registrado logo após o common.
+  // Objetivo: garantir que loading-mascot entra no carregamento inicial.
+  it('should register the loading-mascot namespace right after common', () => {
+    expect(DEFAULT_TRANSLATE_RESOURCE_SOURCES[1]).toEqual({
+      prefix: './assets/i18n/loading-mascot/',
+      suffix: '.json',
+    });
+  });
+
   // Cenário: namespace de SEO (title e description por rota) registrado nas fontes padrão.
   // Objetivo: garantir que pages/seo entra no carregamento composto.
   it('should register the pages/seo namespace in the default sources', () => {

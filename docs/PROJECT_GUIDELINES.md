@@ -108,6 +108,7 @@ kinkconsentmanager/
 │   ├── src/assets/schemas/              # checklist-v1.json (6 escalas + participantRoles + groupId)
 │   ├── src/assets/i18n/                 # traduções de UI por cultura (pt-BR, en-US, es-ES)
 │   │   ├── common/                      # chrome global: ui, roles, participantRoles, scales
+│   │   ├── loading-mascot/              # loading animado (rótulo, frases padrão e sazonais) e easter egg do mascote
 │   │   ├── questions/                   # items, options e questions/groups (títulos e descrições dos grupos)
 │   │   └── pages/                       # auth, dashboard, checklist/{start,fill,shared}, export, profile, info/{help,privacy}
 │   ├── src/setup-jest.ts                # Setup zoneless e polyfills jsdom para Jest 30
@@ -236,7 +237,7 @@ O frontend já expõe contratos genéricos em [crud.model.ts](../frontend/src/ap
 
 ### 4.2 Arquitetura Schema-Driven e Internacionalização (i18n)
 
-- **Separação Obrigatória:** IDs estruturais pertencem ao schema (`frontend/src/assets/schemas/checklist-v1.json`); textos legíveis pertencem exclusivamente a `frontend/src/assets/i18n/` (`common/`, `groups/`, `questions/` e `pages/`). Mensagens da API ficam em `backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`.
+- **Separação Obrigatória:** IDs estruturais pertencem ao schema (`frontend/src/assets/schemas/checklist-v1.json`); textos legíveis pertencem exclusivamente a `frontend/src/assets/i18n/` (`common/`, `loading-mascot/`, `groups/`, `questions/` e `pages/`). Mensagens da API ficam em `backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/`.
 - **Zero Strings Hardcoded (inclusive em ARIA e Alerts):** **100% dos textos de interface, tooltips, `aria-label`, botões de ação (`OK`, `Confirmar`, `Cancelar`, `Fechar`), títulos de alertas/modais e rótulos de versão** em qualquer componente ou serviço devem ser resolvidos via `SchemaTranslatePipe` (`'chave' | schemaTranslate: 'ui'`) ou `I18nService.translateUi('chave')` com chaves sincronizadas em todos os dicionários de cultura.
 - **Resolução Reativa e Validação Automática:** usar `provided` `SchemaTranslatePipe` / `I18nService` e validar paridade com `npm.cmd run check:i18n` antes de concluir qualquer entrega.
 - **Zero Perda na Troca de Idioma:** alternar entre as culturas suportadas deve re-renderizar rótulos mantendo 100% das respostas e notas preenchidas no `ChecklistStateService`.

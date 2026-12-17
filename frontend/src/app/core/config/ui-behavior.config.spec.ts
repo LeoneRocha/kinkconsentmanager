@@ -13,17 +13,14 @@ describe('UI_BEHAVIOR_CONFIG', () => {
     const config = TestBed.inject(UI_BEHAVIOR_CONFIG);
 
     expect(config).toEqual(uiBehaviorJson);
-    expect(config.loading.navigationDelayMs).toBe(1500);
-    expect(config.loading.easterEggDurationMs).toBe(15000);
   });
 
   // Cenário: modo do loading no ui-behavior.json.
-  // Objetivo: ser um dos 3 valores aceitos e ter o sóbrio como padrão.
-  it('should expose a valid loading mode defaulting to auto', () => {
+  // Objetivo: ser um dos 2 valores aceitos (sober ou festive).
+  it('should expose a valid loading mode', () => {
     const { mode } = TestBed.inject(UI_BEHAVIOR_CONFIG).loading;
 
     expect(LOADING_MODES).toContain(mode);
-    expect(uiBehaviorJson.loading.mode).toBe('auto');
   });
 
   // Cenário: valores de tempo configurados no JSON.

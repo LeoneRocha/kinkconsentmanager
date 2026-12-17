@@ -1,9 +1,9 @@
 {
   "$schema": "./ui-behavior.schema.json",
   "loading": {
-    "mode": "auto",
-    "navigationDelayMs": 1500,
-    "initialMinDisplayMs": 1600,
+    "mode": "festive",
+    "navigationDelayMs": 150,
+    "initialMinDisplayMs": 1500,
     "easterEggDurationMs": 15000,
     "brandDoubleClickWindowMs": 250
   },

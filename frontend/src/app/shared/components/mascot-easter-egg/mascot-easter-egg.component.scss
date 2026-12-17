@@ -1,0 +1,66 @@
+.mascot-egg {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: 1.5rem;
+  background: var(--kcm-surface-bg);
+  color: var(--kcm-text-primary);
+  cursor: pointer;
+  overflow-y: auto;
+
+  &__close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 1.15rem;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 3px solid currentColor;
+      outline-offset: 3px;
+    }
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(0.5rem, 1.2vmin, 1rem);
+    text-align: center;
+  }
+
+  // Mesmo clamp do tamanho `lg` do app-loading; a figura lê esta variável no próprio :host.
+  &__figure {
+    --app-loading-size: clamp(176px, 26vmin, 400px);
+    display: flex;
+  }
+
+  &__title {
+    margin: 0;
+    font-weight: 800;
+    font-size: clamp(1.75rem, 1.2rem + 2vmin, 3rem);
+  }
+
+  &__version {
+    margin: 0;
+    font-size: clamp(0.9rem, 0.8rem + 0.4vmin, 1.2rem);
+    opacity: 0.7;
+  }
+
+  &__message {
+    margin: 0.5rem 0 0;
+    max-width: min(90vw, 36rem);
+    font-size: clamp(1.05rem, 0.9rem + 0.7vmin, 1.6rem);
+  }
+}

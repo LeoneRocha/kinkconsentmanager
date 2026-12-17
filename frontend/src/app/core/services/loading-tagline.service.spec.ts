@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { TestBed } from '@angular/core/testing';
+import { I18nService } from './i18n.service';
 import {
   LOADING_TAGLINE_CLOCK,
   LOADING_TAGLINE_RANDOM,
@@ -8,7 +9,9 @@ import {
 } from './loading-tagline.service';
 import {
   DEFAULT_LOADING_TAGLINE_KEYS,
+  LOADING_TAGLINE_DATE_KEY_PATTERN,
   LOADING_TAGLINE_SEASONS,
+  parseLoadingTaglineDateKey,
   resolveLoadingTaglineKeys,
 } from './loading-taglines.config';
 
@@ -56,7 +59,7 @@ describe('resolveLoadingTaglineKeys', () => {
       ...LOADING_TAGLINE_SEASONS.flatMap((s) => s.keys),
     ];
     for (const lang of ['pt-BR', 'en-US', 'es-ES']) {
-      const file = join(__dirname, '../../../assets/i18n/common', `${lang}.json`);
+      const file = join(__dirname, '../../../assets/i18n/loading-mascot', `${lang}.json`);
       const ui = (JSON.parse(readFileSync(file, 'utf-8')) as { ui: Record<string, string> }).ui;
       for (const key of allKeys) {
         expect(ui[key]).toBeTruthy();
@@ -65,10 +68,103 @@ describe('resolveLoadingTaglineKeys', () => {
   });
 });
 
+describe('resolveLoadingTaglineKeys with date keys', () => {
+  const KEYS = [
+    'loadingTaglineDate20261225',
+    'loadingTaglineDate20261225_2',
+    'loadingTaglineDate202612',
+    'loadingTaglineDate202612_2',
+    'loadingTaglineDate20270101',
+    'loadingTaglineDate202702',
+  ];
+
+  // Cenário: existem chaves do dia e do mês.
+  // Objetivo: o dia vence o mês e aceita sufixo _N.
+  it('should prefer day keys over month keys', () => {
+    expect(resolveLoadingTaglineKeys(new Date(2026, 11, 25), KEYS)).toEqual([
+      'loadingTaglineDate20261225',
+      'loadingTaglineDate20261225_2',
+    ]);
+  });
+
+  // Cenário: dia sem chave própria, mas com chaves do mês (que vale mais que a temporada de Natal).
+  // Objetivo: o mês vence a temporada.
+  it('should prefer month keys over the season', () => {
+    expect(resolveLoadingTaglineKeys(new Date(2026, 11, 22), KEYS)).toEqual([
+      'loadingTaglineDate202612',
+      'loadingTaglineDate202612_2',
+    ]);
+  });
+
+  // Cenário: sem chave de data aplicável.
+  // Objetivo: cair na temporada ou na padrão.
+  it('should fall back to the season or default without applicable date keys', () => {
+    expect(resolveLoadingTaglineKeys(new Date(2026, 9, 30), KEYS)).toEqual(
+      LOADING_TAGLINE_SEASONS.find((s) => s.id === 'halloween')?.keys,
+    );
+    expect(resolveLoadingTaglineKeys(new Date(2026, 2, 10), [])).toEqual(
+      DEFAULT_LOADING_TAGLINE_KEYS,
+    );
+  });
+
+  // Cenário: chaves de outro ano ou outro dia do mesmo mês.
+  // Objetivo: serem ignoradas.
+  it('should ignore keys of another year or another day', () => {
+    expect(resolveLoadingTaglineKeys(new Date(2027, 1, 10), KEYS)).toEqual([
+      'loadingTaglineDate202702',
+    ]);
+    expect(resolveLoadingTaglineKeys(new Date(2025, 11, 25), KEYS)).not.toContain(
+      'loadingTaglineDate20261225',
+    );
+    expect(
+      resolveLoadingTaglineKeys(new Date(2026, 2, 11), ['loadingTaglineDate20260310']),
+    ).toEqual(DEFAULT_LOADING_TAGLINE_KEYS);
+  });
+
+  // Cenário: datas inválidas.
+  // Objetivo: chaves com mês ou dia inexistente são ignoradas.
+  it.each(['loadingTaglineDate20261332', 'loadingTaglineDate20260230', 'loadingTaglineDate202613'])(
+    'should ignore invalid date key %s',
+    (key) => {
+      expect(parseLoadingTaglineDateKey(key)).toBeNull();
+    },
+  );
+
+  // Cenário: chaves com prefixo parecido.
+  // Objetivo: o regex não casa.
+  it.each([
+    'loadingTaglineDates20261225',
+    'loadingTaglineDate2026122',
+    'loadingTaglineDate20261225_',
+    'loadingTaglineDate20261225x',
+    'xloadingTaglineDate20261225',
+  ])('should not match similar key %s', (key) => {
+    expect(LOADING_TAGLINE_DATE_KEY_PATTERN.test(key)).toBe(false);
+  });
+
+  // Cenário: resource real nos três idiomas.
+  // Objetivo: toda chave loadingTaglineDate* tem data válida, e há paridade entre idiomas.
+  it('should have only valid date keys in the real resources, with parity', () => {
+    const keysByLang = ['pt-BR', 'en-US', 'es-ES'].map((lang) => {
+      const file = join(__dirname, '../../../assets/i18n/loading-mascot', `${lang}.json`);
+      const ui = (JSON.parse(readFileSync(file, 'utf-8')) as { ui: Record<string, string> }).ui;
+      return Object.keys(ui).filter((key) => key.startsWith('loadingTaglineDate'));
+    });
+    for (const keys of keysByLang) {
+      expect(keys.length).toBeGreaterThan(0);
+      for (const key of keys) {
+        expect(parseLoadingTaglineDateKey(key)).not.toBeNull();
+      }
+      expect([...keys].sort()).toEqual([...keysByLang[0]].sort());
+    }
+  });
+});
+
 describe('LoadingTaglineService', () => {
-  const setup = (date: Date, random: number): LoadingTaglineService => {
+  const setup = (date: Date, random: number, dateKeys: string[] = []): LoadingTaglineService => {
     TestBed.configureTestingModule({
       providers: [
+        { provide: I18nService, useValue: { uiKeysMatching: () => dateKeys } },
         { provide: LOADING_TAGLINE_CLOCK, useValue: () => date },
         { provide: LOADING_TAGLINE_RANDOM, useValue: () => random },
       ],
@@ -97,5 +193,14 @@ describe('LoadingTaglineService', () => {
   // Objetivo: nunca indexar fora da lista.
   it('should clamp the index when random returns 1', () => {
     expect(setup(new Date(2026, 2, 10), 1).pickTaglineKey()).toBe('loadingTaglineDefault5');
+  });
+
+  // Cenário: chave de data injetada via I18nService.
+  // Objetivo: o serviço sorteia entre as chaves do dia com clock e random fixos.
+  it('should pick from date keys provided by the i18n service', () => {
+    const keys = ['loadingTaglineDate20261225', 'loadingTaglineDate20261225_2'];
+    expect(setup(new Date(2026, 11, 25), 0.99, keys).pickTaglineKey()).toBe(
+      'loadingTaglineDate20261225_2',
+    );
   });
 });

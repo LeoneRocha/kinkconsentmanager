@@ -31,7 +31,7 @@ npm.cmd run build:prod
 
 *(Em Linux/macOS, use `npm ci && npm run build:prod`.)*
 
-> **Variáveis opcionais do build (não são segredos):** `KCM_SITE_URL` (URL pública do site, ex.: `https://kinkconsentmanager.com`; vazia usa o fallback de `environment.prod.ts`) e `KCM_LOADING_MODE` (`sober`, `festive` ou `auto`; vazia usa o valor de `ui-behavior.json`, padrão `sober`). Defina-as na mesma sessão antes do build, se quiser sobrescrever:
+> **Variáveis opcionais do build (não são segredos):** `KCM_SITE_URL` (URL pública do site, ex.: `https://kinkconsentmanager.com`; vazia usa o fallback de `environment.prod.ts`) e `KCM_LOADING_MODE` (`sober` ou `festive`; vazia usa o valor de `ui-behavior.json`, padrão `sober`). Defina-as na mesma sessão antes do build, se quiser sobrescrever:
 >
 > ```powershell
 > $env:KCM_SITE_URL = 'https://kinkconsentmanager.com'

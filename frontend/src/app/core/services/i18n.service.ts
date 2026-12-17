@@ -151,6 +151,27 @@ export class I18nService {
     return this.resolveRaw(fullKey, params) ?? fullKey;
   }
 
+  /**
+   * Chaves do namespace `ui` já carregadas no idioma atual que começam com `prefix`.
+   * Sem serviço de tradução ou sem traduções carregadas (ex.: loading inicial), devolve lista vazia.
+   */
+  uiKeysMatching(prefix: string): string[] {
+    const lang = this.currentLangSignal();
+    this.translationRevisionSignal();
+
+    const service = this.translateService;
+    if (!service || typeof service.getTranslations !== 'function') {
+      return [];
+    }
+    const ui = (service.getTranslations(lang) as Record<string, unknown> | null | undefined)?.[
+      'ui'
+    ];
+    if (typeof ui !== 'object' || ui === null) {
+      return [];
+    }
+    return Object.keys(ui).filter((key) => key.startsWith(prefix));
+  }
+
   /** Traduz uma chave do namespace `profile.` (rótulos do formulário e catálogos de enums); sem tradução, devolve a chave completa. */
   translateProfile(key: string, params?: Record<string, string | number>): string {
     const fullKey = `profile.${key}`;

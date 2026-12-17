@@ -140,7 +140,7 @@ O workflow possui valores padrão embutidos, mas você pode sobrescrevê-los sem
 | `AZURE_CONTAINER_REGISTRY_NAME` | *(vazio)* | Obrigatório só se `CONTAINER_IMAGE_SOURCE=acr` |
 | `KCM_API_BASE_URL` | *(vazio)* | URL da API no bundle de produção. Vazio mantém `environment.prod.ts`. Ex.: Application Url do Container App |
 | `KCM_SITE_URL` | *(vazio)* | URL pública do site (ex.: `https://kinkconsentmanager.com`) para `environment.siteUrl`, `sitemap.xml` e `robots.txt`. Exige https (exceto localhost) e sem barra final. Vazio usa o fallback de `environment.prod.ts`. Não é Secret |
-| `KCM_LOADING_MODE` | *(vazio)* | Override de `loading.mode` do `ui-behavior.json`: `sober`, `festive` ou `auto`. Vazio mantém o valor do JSON (padrão `sober`). Valor inválido falha o build. Não é Secret |
+| `KCM_LOADING_MODE` | *(vazio)* | Override de `loading.mode` do `ui-behavior.json`: `sober` ou `festive`. Vazio mantém o valor do JSON (padrão `sober`). Valor inválido falha o build. Não é Secret |
 
 > **Dica:** Na captura de Visão Geral do Azure, confirme a URL completa em **Domínios padrão** (alguns App Services novos usam subdomínios regionais como `...-brazilsouth-01.azurewebsites.net`). Copie essa URL exata para `AZURE_WEBAPP_URL` para o smoke test e o link do Environment no GitHub apontarem para o endereço certo.
 

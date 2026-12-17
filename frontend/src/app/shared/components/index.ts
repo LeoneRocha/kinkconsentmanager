@@ -19,3 +19,4 @@ export * from './terms-content';
 export * from './terms-reader-dialog';
 export * from './terms-acceptance-dialog';
 export * from './app-loading';
+export * from './mascot-easter-egg';

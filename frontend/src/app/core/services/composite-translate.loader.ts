@@ -14,6 +14,7 @@ export interface TranslateResourceSource {
 
 export const DEFAULT_TRANSLATE_RESOURCE_SOURCES: readonly TranslateResourceSource[] = [
   { prefix: './assets/i18n/common/', suffix: '.json' },
+  { prefix: './assets/i18n/loading-mascot/', suffix: '.json' },
   { prefix: './assets/i18n/pages/landing/', suffix: '.json' },
   { prefix: './assets/i18n/pages/download/', suffix: '.json' },
   { prefix: './assets/i18n/pages/dashboard/', suffix: '.json' },
@@ -83,7 +84,7 @@ export function mergeTranslationObjects(
 
 /**
  * Loader composto do @ngx-translate/core que carrega e mescla traduções modulares da UI
- * (`./assets/i18n/common/{lang}.json` e `./assets/i18n/pages/<modulo>/{lang}.json`) com as traduções
+ * (`./assets/i18n/common/{lang}.json`, `./assets/i18n/loading-mascot/{lang}.json` e `./assets/i18n/pages/<modulo>/{lang}.json`) com as traduções
  * das questões fornecidas por `QuestionTranslationsService`.
  */
 @Injectable({ providedIn: 'root' })

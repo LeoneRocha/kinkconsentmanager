@@ -1,0 +1,30 @@
+{
+  "ui": {
+    "loadingGeneric": "Cargando…",
+    "loadingTaglineDefault1": "Llamando a nuestro esclavo (el servidor) para servirte…",
+    "loadingTaglineDefault2": "Arrodíllate, servidor. Llegan visitas…",
+    "loadingTaglineDefault3": "Apretando los nudos… con consentimiento, claro.",
+    "loadingTaglineDefault4": "El servidor pidió unos segundos más atado…",
+    "loadingTaglineDefault5": "Comprobando la palabra de seguridad…",
+    "loadingTaglineChristmas1": "Papá Noel sabe quién se portó mal este año…",
+    "loadingTaglineChristmas2": "Desenvolviendo tus regalos… despacito.",
+    "loadingTaglineNewYear1": "Año nuevo, límites nuevos (negociados)…",
+    "loadingTaglineNewYear2": "Descorchando el champán y chasqueando el látigo…",
+    "loadingTaglineValentine1": "Atando corazones… con nudo de seguridad.",
+    "loadingTaglineHalloween1": "El diablillo se soltó del collar. Espera…",
+    "loadingTaglineFetishDay1": "¡Feliz Día Internacional del Fetiche! Preparando la escena…",
+    "loadingTaglineBdsmDay1": "Consentimiento 24/7. Cargando…",
+    "loadingTaglineDate20261225": "¡Feliz Navidad! El servidor está envolviendo todo con lazo…",
+    "loadingTaglineDate20261225_2": "Papá Noel lo anotó: este año, solo con consentimiento. Cargando…",
+    "loadingTaglineDate20270101": "¡Feliz 2027! Año nuevo, acuerdos nuevos. Cargando…",
+    "loadingTaglineDate202702": "¡Es Carnaval! El servidor se puso el disfraz y ya vuelve…",
+    "loadingTaglineDate202706": "Cupido y la fiesta de San Juan están aquí: el servidor está bailando…",
+    "mascotEasterEggTitle": "Diablillo del Látigo",
+    "mascotEasterEggVersion": "{{appName}} · versión {{version}}",
+    "mascotEasterEggClose": "Cerrar",
+    "mascotEasterEggMessage1": "El consentimiento es mi fetiche favorito.",
+    "mascotEasterEggMessage2": "Sin acuerdo, no hay látigo.",
+    "mascotEasterEggMessage3": "Palabra de seguridad dicha, juego terminado.",
+    "mascotEasterEggMessage4": "Aquí manda tu límite."
+  }
+}

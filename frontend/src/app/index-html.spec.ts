@@ -20,6 +20,7 @@ describe('index.html boot splash', () => {
     const attribute = /<html[^>]*\sdata-kcm-loader="(sober|festive)"/.exec(html);
 
     expect(attribute).not.toBeNull();
+    expect(html).not.toContain('data-kcm-loader-mode');
     expect(appRoot).toContain('kcm-boot-spinner');
     expect(appRoot).toContain('kcm-boot-festive');
     expect(appRoot).toContain('Kneel, server. We have guests arriving');
@@ -57,6 +58,30 @@ describe('index.html boot splash', () => {
     expect(noscript).toContain('checklist BDSM');
     for (const href of ['/about', '/help', '/privacy', '/terms']) {
       expect(noscript).toContain(`<a href="${href}">`);
+    }
+  });
+
+  // Cenário: scripts do index.html.
+  // Objetivo: nenhum script inline executável (o JSON-LD não conta) e nenhum <script src> no head antes do bundle.
+  it('should have no executable inline script and no external script in the head', () => {
+    const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'));
+    const scripts = [...head.matchAll(/<script\b([^>]*)>/g)];
+    const executable = scripts.filter((m) => !/type="application\/ld\+json"/.test(m[1]));
+
+    expect(executable).toHaveLength(0);
+    expect(head).not.toMatch(/<script[^>]*\ssrc=/i);
+    expect(html).not.toContain('kcm:loading-auto-mode');
+  });
+
+  // Cenário: CSP do nginx.conf.
+  // Objetivo: nenhum hash sha256 de script inline, pois o splash não usa JS.
+  it('should not list any sha256 script hash in the nginx CSP', () => {
+    const nginx = readFileSync(join(__dirname, '..', '..', 'nginx.conf'), 'utf-8');
+    const policies = nginx.match(/Content-Security-Policy "[^"]*"/g) ?? [];
+
+    expect(policies.length).toBeGreaterThan(0);
+    for (const policy of policies) {
+      expect(policy).not.toContain('sha256-');
     }
   });
 });

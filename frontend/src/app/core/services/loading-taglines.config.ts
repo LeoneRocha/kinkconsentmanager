@@ -35,7 +35,7 @@ const SEASON_TAGLINE_KEYS: Readonly<Record<string, string[]>> = {
 /**
  * Temporadas do loading. As datas ficam em `core/config/loading-seasons.json` (fonte única, também lida pelos
  * scripts de build). Para adicionar uma nova:
- * 1. crie as chaves `loadingTagline<Nome><N>` em `assets/i18n/common/{pt-BR,en-US,es-ES}.json` (namespace `ui`);
+ * 1. crie as chaves `loadingTagline<Nome><N>` em `assets/i18n/loading-mascot/{pt-BR,en-US,es-ES}.json` (namespace `ui`);
  * 2. acrescente o item `{ id, ranges }` em `loading-seasons.json` (datas `MM-DD` inclusivas; `from > to` cruza o ano);
  * 3. associe o `id` às chaves em `SEASON_TAGLINE_KEYS`;
  * 4. se duas temporadas se sobrepuserem, vale a primeira da lista.
@@ -71,7 +71,70 @@ export function resolveActiveSeasonId(date: Date): string | null {
   return findActiveSeason(date)?.id ?? null;
 }
 
-/** Devolve as chaves da temporada ativa na data (data local) ou, sem temporada, as chaves padrão. */
-export function resolveLoadingTaglineKeys(date: Date): string[] {
+/** Convenção das chaves de frase por data: `loadingTaglineDateYYYYMMDD` ou `loadingTaglineDateYYYYMM`, com sufixo `_N` opcional. */
+export const LOADING_TAGLINE_DATE_KEY_PATTERN = /^loadingTaglineDate(\d{8}|\d{6})(?:_\d+)?$/;
+
+/** Prefixo comum das chaves de frase por data (usado para descobri-las no i18n). */
+export const LOADING_TAGLINE_DATE_KEY_PREFIX = 'loadingTaglineDate';
+
+interface ParsedDateKey {
+  year: number;
+  month: number;
+  day: number | null;
+}
+
+/** Interpreta uma chave de data; devolve `null` se não casar com o regex ou se a data não existir no calendário. */
+export function parseLoadingTaglineDateKey(key: string): ParsedDateKey | null {
+  const match = LOADING_TAGLINE_DATE_KEY_PATTERN.exec(key);
+  if (!match) {
+    return null;
+  }
+  const digits = match[1];
+  const year = Number(digits.slice(0, 4));
+  const month = Number(digits.slice(4, 6));
+  if (month < 1 || month > 12) {
+    return null;
+  }
+  if (digits.length === 6) {
+    return { year, month, day: null };
+  }
+  const day = Number(digits.slice(6, 8));
+  const probe = new Date(year, month - 1, day);
+  const isRealDay =
+    probe.getFullYear() === year && probe.getMonth() === month - 1 && probe.getDate() === day;
+  return isRealDay ? { year, month, day } : null;
+}
+
+/**
+ * Chaves de data (`loadingTaglineDateYYYYMMDD[_N]` / `loadingTaglineDateYYYYMM[_N]`) que valem na data local:
+ * as do dia, ou, se não houver, as do mês. Chaves inválidas ou de outra data são ignoradas.
+ */
+export function resolveDatedTaglineKeys(date: Date, availableKeys: readonly string[]): string[] {
+  const year = date.getFullYear();
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const parsed = availableKeys
+    .map((key) => ({ key, info: parseLoadingTaglineDateKey(key) }))
+    .filter((entry): entry is { key: string; info: ParsedDateKey } => entry.info !== null)
+    .filter(({ info }) => info.year === year && info.month === month);
+  const ofDay = parsed.filter(({ info }) => info.day === day).map(({ key }) => key);
+  if (ofDay.length > 0) {
+    return ofDay;
+  }
+  return parsed.filter(({ info }) => info.day === null).map(({ key }) => key);
+}
+
+/**
+ * Devolve as chaves do pool de frases na data local. Precedência: frases do dia, do mês (`availableKeys`),
+ * temporada ativa e, por fim, as padrão.
+ */
+export function resolveLoadingTaglineKeys(
+  date: Date,
+  availableKeys: readonly string[] = [],
+): string[] {
+  const dated = resolveDatedTaglineKeys(date, availableKeys);
+  if (dated.length > 0) {
+    return dated;
+  }
   return findActiveSeason(date)?.keys ?? DEFAULT_LOADING_TAGLINE_KEYS;
 }
