@@ -14,7 +14,8 @@ const CHUNK_ERROR_PATTERNS: readonly RegExp[] = [
 /** Armazena o instante do último reload automático (sessão do navegador). */
 export interface ChunkReloadGuard {
   read(): number | null;
-  write(timestamp: number): void;
+  /** Retorna `true` só se o instante foi gravado; sem gravação o reload é suprimido (falha fechada). */
+  write(timestamp: number): boolean;
 }
 
 /**
@@ -46,7 +47,9 @@ export function reloadOnceOnChunkError(
   if (last !== null && now - last < CHUNK_RELOAD_WINDOW_MS) {
     return false;
   }
-  guard.write(now);
+  if (!guard.write(now)) {
+    return false;
+  }
   reload();
   return true;
 }
@@ -78,11 +81,14 @@ export function reloadToUrlOnceOnChunkError(
 
 /**
  * Guard baseado em `sessionStorage` para uso antes da DI existir (falha no `bootstrapApplication`).
- * Qualquer erro de acesso ao storage é tratado como "sem registro anterior".
+ * Erro de leitura é "sem registro anterior"; erro de gravação (ou storage ausente) devolve `false` e impede o reload.
  */
 export function createSessionStorageChunkReloadGuard(
-  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null | undefined,
 ): ChunkReloadGuard {
+  if (!storage) {
+    return { read: () => null, write: () => false };
+  }
   return {
     read: () => {
       try {
@@ -95,8 +101,10 @@ export function createSessionStorageChunkReloadGuard(
     write: (timestamp) => {
       try {
         storage.setItem(CHUNK_RELOAD_STORAGE_KEY, String(timestamp));
+        return true;
       } catch {
-        // storage indisponível: segue sem registro.
+        // storage indisponível: sem registro não há trava, então não recarrega.
+        return false;
       }
     },
   };

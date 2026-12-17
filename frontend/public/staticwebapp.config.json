@@ -24,6 +24,26 @@
       "headers": {
         "Cache-Control": "no-store, no-cache, must-revalidate"
       }
+    },
+    {
+      "route": "/assets/*",
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
+    },
+    {
+      "route": "/*.{css,scss,js,mjs,map,ico,png,jpg,jpeg,gif,svg,webp,woff,woff2,ttf,eot,otf,json,txt,xml,webmanifest}",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/media/*",
+      "allowedRoles": ["anonymous"]
+    },
+    {
+      "route": "/*",
+      "headers": {
+        "Cache-Control": "no-store, no-cache, must-revalidate"
+      }
     }
   ],
   "globalHeaders": {

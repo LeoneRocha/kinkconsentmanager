@@ -14,9 +14,8 @@ import { TelemetryService } from './telemetry.service';
 export function createStorageChunkReloadGuard(storage: StorageService): ChunkReloadGuard {
   return {
     read: () => storage.convenience.session.getNumber(CHUNK_RELOAD_STORAGE_KEY),
-    write: (timestamp) => {
-      storage.convenience.session.setNumber(CHUNK_RELOAD_STORAGE_KEY, timestamp);
-    },
+    write: (timestamp) =>
+      storage.convenience.session.setNumber(CHUNK_RELOAD_STORAGE_KEY, timestamp),
   };
 }
 
