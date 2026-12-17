@@ -36,8 +36,7 @@
 }
 
 .fatal__copy,
-.fatal__cta,
-.fatal__link {
+.fatal__cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -50,8 +49,7 @@
   cursor: pointer;
 }
 
-.fatal__copy,
-.fatal__link {
+.fatal__copy {
   border: 1px solid currentcolor;
   background: transparent;
   color: inherit;
@@ -66,6 +64,7 @@
   border: 0;
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
 

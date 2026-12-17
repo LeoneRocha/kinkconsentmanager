@@ -2,13 +2,13 @@
 
 Esta pasta guarda tempos, limites e modos da interface que **não são sensíveis**. Os arquivos JSON são importados no bundle durante o build, então não há `fetch` na inicialização. Isso evita qualquer espera extra antes de o app abrir, que foi a causa do bug de tela preta no mobile.
 
-| Arquivo                   | Para que serve                                                                    |
-| ------------------------- | --------------------------------------------------------------------------------- |
-| `ui-behavior.json`        | Valores ativos: loading, movimentos da landing, loading de workers e resiliência. |
-| `ui-behavior.schema.json` | JSON Schema: autocomplete, descrição no hover e validação no editor.              |
-| `ui-behavior.config.ts`   | Tipos e o token `UI_BEHAVIOR_CONFIG`, que é como o código lê o JSON.              |
-| `loading-seasons.json`    | Datas comemorativas usadas só para escolher as frases do loading festivo.         |
-| `*.spec.ts`               | Testes: valores válidos, JSON conforme o schema e scripts de build.               |
+| Arquivo                   | Para que serve                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `ui-behavior.json`        | Valores ativos: loading, movimentos da landing, loading de workers, resiliência e aquecimento da API. |
+| `ui-behavior.schema.json` | JSON Schema: autocomplete, descrição no hover e validação no editor.                                  |
+| `ui-behavior.config.ts`   | Tipos e o token `UI_BEHAVIOR_CONFIG`, que é como o código lê o JSON.                                  |
+| `loading-seasons.json`    | Datas comemorativas usadas só para escolher as frases do loading festivo.                             |
+| `*.spec.ts`               | Testes: valores válidos, JSON conforme o schema e scripts de build.                                   |
 
 **Não coloque aqui:** segredos, chaves, URLs de API ou do site, nem dados de deploy. Esses valores ficam em `src/environments/` e são injetados no build.
 
@@ -149,11 +149,12 @@ O `title` do ícone da marca (header e rodapé) usa as chaves `ui.brandCampaign*
 
 ## 4. Demais blocos
 
-| Bloco           | Uso                                                                  | Observações                                                                                                                                                                                                                   |
-| --------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `uiMotion`      | Carrossel e animações de entrada da landing.                         | Valores em ms. Animações longas demais deixam a landing "lenta".                                                                                                                                                              |
-| `workerLoading` | Overlay de importação e tarefas em worker (progresso virtual).       | Aceita override no build por `WORKER_LOADING_DELAY_MS`, `WORKER_LOADING_START_DELAY_MS` e `WORKER_LOADING_COMPLETION_DELAY_MS`, aplicado por `scripts/ui-behavior-config-updater.js`. `virtualProgressCap` fica entre 1 e 99. |
-| `resilience`    | Limiares de erro grave, API fora, 429 e aviso de conexão restaurada. | Reservado para a feature StatusPages (pausada). Ainda não tem consumidor. `rateLimitMaxCooldownMs` precisa ser maior ou igual a `rateLimitDefaultCooldownMs`.                                                                 |
+| Bloco           | Uso                                                                                                             | Observações                                                                                                                                                                                                                                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `uiMotion`      | Carrossel e animações de entrada da landing.                                                                    | Valores em ms. Animações longas demais deixam a landing "lenta".                                                                                                                                                                                                                                                                                    |
+| `workerLoading` | Overlay de importação e tarefas em worker (progresso virtual).                                                  | Aceita override no build por `WORKER_LOADING_DELAY_MS`, `WORKER_LOADING_START_DELAY_MS` e `WORKER_LOADING_COMPLETION_DELAY_MS`, aplicado por `scripts/ui-behavior-config-updater.js`. `virtualProgressCap` fica entre 1 e 99.                                                                                                                       |
+| `resilience`    | Limiares de erro grave, API fora, 429 e aviso de conexão restaurada.                                            | Reservado para a feature StatusPages (pausada). Ainda não tem consumidor. `rateLimitMaxCooldownMs` precisa ser maior ou igual a `rateLimitDefaultCooldownMs`.                                                                                                                                                                                       |
+| `apiWarmup`     | Aquecimento da API: `GET /health` em segundo plano na abertura ou reload, para acordar o App Service que dorme. | `enabled` liga/desliga; `intervalMs` (padrão `1200000` = 20 min, o tempo em que o App Service Free dorme) é o tempo em que um `/health` com 200 vale. A data fica em `localStorage` (`kcm:api-warmup-last-success`); F5 antes do intervalo não chama. Overrides no build: `KCM_API_WARMUP_ENABLED` (`true`/`false`) e `KCM_API_WARMUP_INTERVAL_MS`. |
 
 ---
 

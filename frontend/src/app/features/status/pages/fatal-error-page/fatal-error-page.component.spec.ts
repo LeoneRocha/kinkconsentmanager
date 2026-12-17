@@ -58,6 +58,19 @@ describe('FatalErrorPageComponent', () => {
     expect(seoMock.applyNoIndex).toHaveBeenCalledTimes(1);
   });
 
+  // Cenário: ações da página de erro grave.
+  // Objetivo: sem botão "Tentar novamente"; só o botão de volta ao início.
+  it('should not render the retry button and keep the home action', async () => {
+    // Arrange / Act
+    const fixture = await setup(null);
+
+    // Assert
+    expect(query(fixture, 'fatal-retry')).toBeNull();
+    expect(query(fixture, 'fatal-home')?.textContent).toContain(
+      statusTranslations.ui.statusHomeCta,
+    );
+  });
+
   // Cenário: código inválido ou ausente (tentativa de injeção).
   // Objetivo: o bloco do código é omitido.
   it.each(['<img src=x>', 'abc', 'KCM-a', null])('should omit the code for %s', async (code) => {

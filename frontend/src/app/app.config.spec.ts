@@ -4,7 +4,11 @@ import { ApplicationInitStatus, Component, provideAppInitializer } from '@angula
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { initializeTelemetryInBackground, restoreSessionInBackground } from './app.config';
+import {
+  initializeTelemetryInBackground,
+  restoreSessionInBackground,
+  warmUpApiInBackground,
+} from './app.config';
 import { API_BASE_URL, AuthService, I18nService, SESSION_HINT_STORAGE_KEY } from './core/services';
 
 @Component({ selector: 'app-stub', template: '' })
@@ -125,6 +129,30 @@ describe('boot initializers', () => {
 
     expect(auth.sessionReady()).toBe(true);
     expect(auth.isAuthenticated()).toBe(false);
+  });
+
+  // Cenário: Primeira abertura com a API dormindo (o /health ainda não respondeu).
+  // Objetivo: O aquecimento dispara o GET /health em segundo plano sem bloquear o bootstrap.
+  it('should fire the API warm-up without blocking application initialization', async () => {
+    // Arrange
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: 'https://api.example.test' },
+        provideAppInitializer(warmUpApiInBackground),
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+
+    // Act
+    await TestBed.inject(ApplicationInitStatus).donePromise;
+
+    // Assert
+    const request = http.expectOne('https://api.example.test/health');
+    expect(request.request.method).toBe('GET');
+    request.flush('Healthy');
+    http.verify();
   });
 });
 

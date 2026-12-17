@@ -141,6 +141,8 @@ O workflow possui valores padrão embutidos, mas você pode sobrescrevê-los sem
 | `KCM_API_BASE_URL` | *(vazio)* | URL da API no bundle de produção. Vazio mantém `environment.prod.ts`. Ex.: Application Url do Container App |
 | `KCM_SITE_URL` | *(vazio)* | URL pública do site (ex.: `https://kinkconsentmanager.com`) para `environment.siteUrl`, `sitemap.xml` e `robots.txt`. Exige https (exceto localhost) e sem barra final. Vazio usa o fallback de `environment.prod.ts`. Não é Secret |
 | `KCM_LOADING_MODE` | *(vazio)* | Override de `loading.mode` do `ui-behavior.json`: `sober` ou `festive`. Vazio mantém o valor do JSON (padrão `sober`). Valor inválido falha o build. Não é Secret |
+| `KCM_API_WARMUP_ENABLED` | *(vazio)* | Override de `apiWarmup.enabled` do `ui-behavior.json`: `true`/`false` (ou `1`/`0`). Liga ou desliga o `GET /health` em segundo plano que acorda a API na abertura do site. Vazio ou inválido mantém o JSON (padrão `true`). Não é Secret |
+| `KCM_API_WARMUP_INTERVAL_MS` | *(vazio)* | Override de `apiWarmup.intervalMs` (ms, > 0): depois de um `/health` com 200, o site só chama de novo após esse tempo. Use o tempo em que o App Service dorme (Free/Shared ≈ 20 min = `1200000`). Vazio ou inválido mantém o JSON. Não é Secret |
 
 > **Dica:** Na captura de Visão Geral do Azure, confirme a URL completa em **Domínios padrão** (alguns App Services novos usam subdomínios regionais como `...-brazilsouth-01.azurewebsites.net`). Copie essa URL exata para `AZURE_WEBAPP_URL` para o smoke test e o link do Environment no GitHub apontarem para o endereço certo.
 

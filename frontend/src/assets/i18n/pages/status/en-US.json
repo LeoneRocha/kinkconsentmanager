@@ -18,7 +18,6 @@
     "statusFatalTitle": "The knots got tangled",
     "statusFatalMessage": "Something went wrong and it was not your fault. If needed, contact support.",
     "statusFatalQuip": "Take a breath: try again later or contact us.",
-    "statusFatalCta": "Try again",
     "statusBannerOffline": "No connection. Your checklist stays saved on this device.",
     "statusBannerRestored": "Connection restored.",
     "statusBannerMaintenance": "We are adjusting the chains. Come back in a moment.",

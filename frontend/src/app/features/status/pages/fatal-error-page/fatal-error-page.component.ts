@@ -17,7 +17,7 @@ import { SchemaTranslatePipe } from '../../../../shared/pipes';
 /** Formato aceito do código de suporte; qualquer outro valor da query é descartado. */
 export const FATAL_ERROR_CODE_PATTERN = /^KCM-[A-Z0-9-]{4,40}$/;
 
-/** Página de erro grave: exibe o código de suporte (se válido) e oferece tentar de novo e copiar o código. */
+/** Página de erro grave: exibe o código de suporte (se válido) e oferece copiar o código e voltar ao início. */
 @Component({
   selector: 'app-fatal-error-page',
   imports: [RouterLink, SchemaTranslatePipe, AppMascotComponent],
@@ -40,10 +40,6 @@ export class FatalErrorPageComponent {
     inject(SeoMetaService).applyNoIndex();
     // Ao abrir a página o foco vai ao h1 (o shell não move o foco no roteamento).
     afterNextRender(() => this.title()?.nativeElement.focus());
-  }
-
-  protected reload(): void {
-    globalThis.location.reload();
   }
 
   protected async copyCode(): Promise<void> {

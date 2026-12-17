@@ -122,6 +122,8 @@ jobs:
           KCM_API_BASE_URL: ${{ vars.KCM_API_BASE_URL }}
           KCM_SITE_URL: ${{ vars.KCM_SITE_URL }}
           KCM_LOADING_MODE: ${{ vars.KCM_LOADING_MODE }}
+          KCM_API_WARMUP_ENABLED: ${{ vars.KCM_API_WARMUP_ENABLED }}
+          KCM_API_WARMUP_INTERVAL_MS: ${{ vars.KCM_API_WARMUP_INTERVAL_MS }}
         run: npm run build:prod
 
       - name: Executar testes unitários e cobertura Jest (test:ci)
@@ -341,6 +343,8 @@ jobs:
             KCM_API_BASE_URL=${{ vars.KCM_API_BASE_URL }}
             KCM_SITE_URL=${{ vars.KCM_SITE_URL }}
             KCM_LOADING_MODE=${{ vars.KCM_LOADING_MODE }}
+            KCM_API_WARMUP_ENABLED=${{ vars.KCM_API_WARMUP_ENABLED }}
+            KCM_API_WARMUP_INTERVAL_MS=${{ vars.KCM_API_WARMUP_INTERVAL_MS }}
 
       - name: Smoke test do container Nginx (/health e SPA)
         run: |
@@ -376,6 +380,8 @@ jobs:
             KCM_API_BASE_URL=${{ vars.KCM_API_BASE_URL }}
             KCM_SITE_URL=${{ vars.KCM_SITE_URL }}
             KCM_LOADING_MODE=${{ vars.KCM_LOADING_MODE }}
+            KCM_API_WARMUP_ENABLED=${{ vars.KCM_API_WARMUP_ENABLED }}
+            KCM_API_WARMUP_INTERVAL_MS=${{ vars.KCM_API_WARMUP_INTERVAL_MS }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

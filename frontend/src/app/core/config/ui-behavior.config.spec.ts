@@ -70,4 +70,15 @@ describe('UI_BEHAVIOR_CONFIG', () => {
       'rateLimitMaxCooldownMs',
     ]);
   });
+
+  // Cenário: bloco apiWarmup do JSON.
+  // Objetivo: chave liga/desliga booleana e intervalo positivo, com o conjunto exato de chaves.
+  it('should expose a boolean switch and a positive interval for apiWarmup', () => {
+    const { apiWarmup } = TestBed.inject(UI_BEHAVIOR_CONFIG);
+
+    expect(typeof apiWarmup.enabled).toBe('boolean');
+    expect(Number.isInteger(apiWarmup.intervalMs)).toBe(true);
+    expect(apiWarmup.intervalMs).toBeGreaterThan(0);
+    expect(Object.keys(apiWarmup).sort()).toEqual(['enabled', 'intervalMs']);
+  });
 });

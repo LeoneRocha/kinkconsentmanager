@@ -75,11 +75,26 @@ export interface AppResilienceConfig {
   readonly connectionRestoredNoticeMs: number;
 }
 
+/**
+ * Aquecimento da API (`GET /health` em segundo plano na abertura ou reload do site), para acordar o
+ * App Service que dorme por inatividade antes de a pessoa precisar dele (login, sync).
+ */
+export interface AppApiWarmupConfig {
+  /** Liga ou desliga o aquecimento. */
+  readonly enabled: boolean;
+  /**
+   * Tempo (ms) em que a API é considerada acordada depois de um `/health` com 200. Antes disso, aberturas e
+   * reloads não chamam de novo. Deve acompanhar o tempo de inatividade do plano (Free/Shared ≈ 20 min).
+   */
+  readonly intervalMs: number;
+}
+
 export interface UiBehaviorConfig {
   readonly loading: AppLoadingBehaviorConfig;
   readonly uiMotion: AppUiMotionConfig;
   readonly workerLoading: AppWorkerLoadingConfig;
   readonly resilience: AppResilienceConfig;
+  readonly apiWarmup: AppApiWarmupConfig;
 }
 
 /** Relógio em ms desde o início da página; injetável para testes determinísticos. */
@@ -93,7 +108,7 @@ export const APP_CLOCK_NOW = new InjectionToken<() => number>('APP_CLOCK_NOW', {
  * Entra aqui só comportamento não sensível (tempos, limites); nunca segredos nem URLs.
  * `apiBaseUrl`, `crypto`, `telemetry`, `externalIdentity`, `supportFeedback`, `termsAcceptance`,
  * `authWait` e dados de build continuam em `environments/`.
- * Overrides de CI/CD de `workerLoading` são aplicados por `scripts/ui-behavior-config-updater.js`
+ * Overrides de CI/CD de `workerLoading` e `apiWarmup` são aplicados por `scripts/ui-behavior-config-updater.js`
  * (o bloco `resilience` não recebe override de build).
  */
 export const UI_BEHAVIOR_CONFIG = new InjectionToken<UiBehaviorConfig>('UI_BEHAVIOR_CONFIG', {

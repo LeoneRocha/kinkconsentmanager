@@ -2,7 +2,9 @@
  * Injeta configurações de comportamento de UI em `src/app/core/config/ui-behavior.json` em tempo
  * de build quando definidas por variáveis de ambiente de CI/CD ou locais.
  * Hoje cobre `workerLoading` (`WORKER_LOADING_DELAY_MS` / `APP_WORKER_LOADING_DELAY_MS`,
- * `WORKER_LOADING_START_DELAY_MS`, `WORKER_LOADING_COMPLETION_DELAY_MS`).
+ * `WORKER_LOADING_START_DELAY_MS`, `WORKER_LOADING_COMPLETION_DELAY_MS`) e `apiWarmup`
+ * (`KCM_API_WARMUP_ENABLED` = `true`/`false` e `KCM_API_WARMUP_INTERVAL_MS` > 0).
+ * Valor inválido é ignorado (vale o JSON).
  * Falha alto (exceção) se o arquivo ou o bloco alvo não existir.
  * Para novas chaves, basta acrescentar uma entrada em `UI_BEHAVIOR_OVERRIDES`.
  */
@@ -11,7 +13,10 @@ const path = require('path');
 
 const UI_BEHAVIOR_JSON_PATH = path.resolve(__dirname, '../src/app/core/config/ui-behavior.json');
 
-/** Mapa: caminho no JSON (bloco + campo) -> variáveis de ambiente (primeira definida vence). */
+/**
+ * Mapa: caminho no JSON (bloco + campo) -> variáveis de ambiente (primeira válida vence).
+ * `parse` converte o texto da variável e devolve `null` quando inválido (padrão: ms >= 0).
+ */
 const UI_BEHAVIOR_OVERRIDES = [
   {
     block: 'workerLoading',
@@ -23,6 +28,18 @@ const UI_BEHAVIOR_OVERRIDES = [
     block: 'workerLoading',
     field: 'completionDelayMs',
     envVars: ['WORKER_LOADING_COMPLETION_DELAY_MS'],
+  },
+  {
+    block: 'apiWarmup',
+    field: 'enabled',
+    envVars: ['KCM_API_WARMUP_ENABLED'],
+    parse: parseBooleanFlag,
+  },
+  {
+    block: 'apiWarmup',
+    field: 'intervalMs',
+    envVars: ['KCM_API_WARMUP_INTERVAL_MS'],
+    parse: parsePositiveMs,
   },
 ];
 
@@ -38,9 +55,29 @@ function parseNonNegativeMs(rawValue) {
   return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
 }
 
-function resolveOverrideValue(envVars, env) {
+function parsePositiveMs(rawValue) {
+  const parsed = parseNonNegativeMs(rawValue);
+  return parsed !== null && parsed > 0 ? parsed : null;
+}
+
+/** Aceita `true`/`false` (sem diferenciar maiúsculas) e `1`/`0`; qualquer outro valor é inválido. */
+function parseBooleanFlag(rawValue) {
+  if (rawValue === undefined || rawValue === null) {
+    return null;
+  }
+  const normalized = String(rawValue).trim().toLowerCase();
+  if (normalized === 'true' || normalized === '1') {
+    return true;
+  }
+  if (normalized === 'false' || normalized === '0') {
+    return false;
+  }
+  return null;
+}
+
+function resolveOverrideValue(envVars, env, parse = parseNonNegativeMs) {
   for (const name of envVars) {
-    const parsed = parseNonNegativeMs(env[name]);
+    const parsed = parse(env[name]);
     if (parsed !== null) {
       return parsed;
     }
@@ -51,15 +88,15 @@ function resolveOverrideValue(envVars, env) {
 /** Aplica os overrides sobre o objeto de config e informa se algo mudou. */
 function applyUiBehaviorOverrides(config, env = process.env) {
   let changed = false;
-  for (const { block, field, envVars } of UI_BEHAVIOR_OVERRIDES) {
-    const value = resolveOverrideValue(envVars, env);
+  for (const { block, field, envVars, parse } of UI_BEHAVIOR_OVERRIDES) {
+    const value = resolveOverrideValue(envVars, env, parse);
     if (value === null) {
       continue;
     }
     if (
       config[block] === null ||
       typeof config[block] !== 'object' ||
-      typeof config[block][field] !== 'number'
+      typeof config[block][field] !== typeof value
     ) {
       throw new Error(`ui-behavior.json: block/field "${block}.${field}" not found`);
     }
@@ -71,7 +108,7 @@ function applyUiBehaviorOverrides(config, env = process.env) {
 
 function updateUiBehaviorConfig(jsonPath = UI_BEHAVIOR_JSON_PATH, env = process.env) {
   const hasAnyOverride = UI_BEHAVIOR_OVERRIDES.some(
-    ({ envVars }) => resolveOverrideValue(envVars, env) !== null,
+    ({ envVars, parse }) => resolveOverrideValue(envVars, env, parse) !== null,
   );
   if (!hasAnyOverride) {
     return false;
@@ -93,6 +130,8 @@ module.exports = {
   UI_BEHAVIOR_JSON_PATH,
   UI_BEHAVIOR_OVERRIDES,
   applyUiBehaviorOverrides,
+  parseBooleanFlag,
   parseNonNegativeMs,
+  parsePositiveMs,
   updateUiBehaviorConfig,
 };

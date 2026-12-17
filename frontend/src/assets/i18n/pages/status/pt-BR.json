@@ -18,7 +18,6 @@
     "statusFatalTitle": "Os nós se embolaram",
     "statusFatalMessage": "Algo deu errado e não foi culpa sua. Se precisar, entre em contato com o suporte.",
     "statusFatalQuip": "Respire: tente novamente mais tarde ou nos contate.",
-    "statusFatalCta": "Tentar novamente",
     "statusBannerOffline": "Sem conexão. Seu checklist continua salvo neste aparelho.",
     "statusBannerRestored": "Conexão restaurada.",
     "statusBannerMaintenance": "Estamos ajustando as correntes. Volte em instantes.",

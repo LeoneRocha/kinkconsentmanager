@@ -18,7 +18,6 @@
     "statusFatalTitle": "Los nudos se enredaron",
     "statusFatalMessage": "Algo salió mal y no fue culpa tuya. Si lo necesitas, contacta con soporte.",
     "statusFatalQuip": "Respira: vuelve a intentarlo más tarde o contáctanos.",
-    "statusFatalCta": "Intentar de nuevo",
     "statusBannerOffline": "Sin conexión. Tu checklist sigue guardado en este dispositivo.",
     "statusBannerRestored": "Conexión restablecida.",
     "statusBannerMaintenance": "Estamos ajustando las cadenas. Vuelve en un momento.",

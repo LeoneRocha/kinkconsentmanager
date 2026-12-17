@@ -26,10 +26,7 @@
     </p>
   }
   <div class="fatal__actions">
-    <button type="button" class="fatal__cta" data-testid="fatal-retry" (click)="reload()">
-      {{ 'statusFatalCta' | schemaTranslate: 'ui' }}
-    </button>
-    <a class="fatal__link" data-testid="fatal-home" [routerLink]="homeRoute">
+    <a class="fatal__cta" data-testid="fatal-home" [routerLink]="homeRoute">
       {{ 'statusHomeCta' | schemaTranslate: 'ui' }}
     </a>
   </div>

@@ -145,4 +145,64 @@ describe('ui-behavior-config-updater', () => {
     expect(Object.keys(rewritten)[0]).toBe('$schema');
     expect(rewritten['$schema']).toBe('./ui-behavior.schema.json');
   });
+
+  describe('apiWarmup overrides', () => {
+    const WARMUP_CONFIG = { apiWarmup: { enabled: true, intervalMs: 1200000 } };
+    const readWarmup = (): { enabled: boolean; intervalMs: number } =>
+      (JSON.parse(fs.readFileSync(jsonPath, 'utf8')) as typeof WARMUP_CONFIG).apiWarmup;
+
+    // Cenário: KCM_API_WARMUP_ENABLED com valores aceitos.
+    // Objetivo: gravar o booleano correspondente em apiWarmup.enabled.
+    it.each([
+      ['false', false],
+      ['0', false],
+      ['TRUE', true],
+      ['1', true],
+    ])('should write enabled=%s as %p', (raw, expected) => {
+      writeConfig({ apiWarmup: { ...WARMUP_CONFIG.apiWarmup, enabled: !expected } });
+
+      const changed = updater.updateUiBehaviorConfig(jsonPath, { KCM_API_WARMUP_ENABLED: raw });
+
+      expect(changed).toBe(true);
+      expect(readWarmup().enabled).toBe(expected);
+    });
+
+    // Cenário: KCM_API_WARMUP_INTERVAL_MS válido.
+    // Objetivo: gravar o intervalo sem tocar em enabled.
+    it('should write a positive KCM_API_WARMUP_INTERVAL_MS', () => {
+      writeConfig(WARMUP_CONFIG);
+
+      updater.updateUiBehaviorConfig(jsonPath, { KCM_API_WARMUP_INTERVAL_MS: '900000' });
+
+      expect(readWarmup()).toEqual({ enabled: true, intervalMs: 900000 });
+    });
+
+    // Cenário: valores inválidos (flag desconhecida, intervalo zero, negativo ou texto).
+    // Objetivo: ignorar e manter o arquivo intacto.
+    it.each([
+      ['KCM_API_WARMUP_ENABLED', 'yes'],
+      ['KCM_API_WARMUP_ENABLED', ''],
+      ['KCM_API_WARMUP_INTERVAL_MS', '0'],
+      ['KCM_API_WARMUP_INTERVAL_MS', '-5'],
+      ['KCM_API_WARMUP_INTERVAL_MS', '20min'],
+    ])('should ignore %s="%s"', (envName, raw) => {
+      writeConfig(WARMUP_CONFIG);
+      const before = fs.readFileSync(jsonPath, 'utf8');
+
+      const changed = updater.updateUiBehaviorConfig(jsonPath, { [envName]: raw });
+
+      expect(changed).toBe(false);
+      expect(fs.readFileSync(jsonPath, 'utf8')).toBe(before);
+    });
+
+    // Cenário: override de apiWarmup, mas o bloco não existe no JSON.
+    // Objetivo: falhar alto citando bloco e campo.
+    it('should throw when the apiWarmup block does not exist', () => {
+      writeConfig(BASE_CONFIG);
+
+      expect(() =>
+        updater.updateUiBehaviorConfig(jsonPath, { KCM_API_WARMUP_ENABLED: 'false' }),
+      ).toThrow('apiWarmup.enabled');
+    });
+  });
 });

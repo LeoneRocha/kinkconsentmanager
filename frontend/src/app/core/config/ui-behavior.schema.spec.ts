@@ -17,7 +17,7 @@ const schema = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'ui-behavior.schema.json'), 'utf8'),
 ) as SchemaNode;
 
-/** Validador mínimo (type, enum, minimum/maximum, required, additionalProperties); devolve os erros encontrados. */
+/** Validador mínimo (type incluindo boolean, enum, minimum/maximum, required, additionalProperties); devolve os erros encontrados. */
 function validate(value: unknown, node: SchemaNode, at = '$'): string[] {
   const errors: string[] = [];
   if (node.type === 'object') {
@@ -47,6 +47,9 @@ function validate(value: unknown, node: SchemaNode, at = '$'): string[] {
   }
   if (node.type === 'string' && typeof value !== 'string') {
     errors.push(`${at}: expected string`);
+  }
+  if (node.type === 'boolean' && typeof value !== 'boolean') {
+    errors.push(`${at}: expected boolean`);
   }
   if (node.enum && !node.enum.includes(value as string)) {
     errors.push(`${at}: not in enum`);
@@ -127,5 +130,16 @@ describe('ui-behavior.json versus ui-behavior.schema.json', () => {
 
     expect(errors).toContain('$.extra: not in schema');
     expect(errors).toContain('$.resilience.fatalServerErrorThreshold: below minimum');
+  });
+
+  // Cenário: apiWarmup com tipos errados.
+  // Objetivo: rejeitar enabled não booleano e intervalMs menor que 1.
+  it('should reject a non-boolean apiWarmup.enabled and a zero interval', () => {
+    const broken = { ...uiBehaviorJson, apiWarmup: { enabled: 'yes', intervalMs: 0 } };
+
+    const errors = validate(broken, schema);
+
+    expect(errors).toContain('$.apiWarmup.enabled: expected boolean');
+    expect(errors).toContain('$.apiWarmup.intervalMs: below minimum');
   });
 });

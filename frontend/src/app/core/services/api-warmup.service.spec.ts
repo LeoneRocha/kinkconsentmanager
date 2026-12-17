@@ -1,0 +1,217 @@
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { UI_BEHAVIOR_CONFIG, UiBehaviorConfig } from '../config/ui-behavior.config';
+import uiBehaviorJson from '../config/ui-behavior.json';
+import {
+  API_WARMUP_CLOCK,
+  API_WARMUP_LAST_SUCCESS_STORAGE_KEY,
+  ApiWarmupService,
+} from './api-warmup.service';
+import { API_BASE_URL } from './base-data.service';
+import { StorageService } from './storage.service';
+
+const API_BASE = 'https://api.example.test';
+const HEALTH_URL = `${API_BASE}/health`;
+const NOW = 1_800_000_000_000;
+const INTERVAL_MS = 1_200_000;
+
+interface SetupOptions {
+  readonly enabled?: boolean;
+  readonly apiBaseUrl?: string;
+  readonly now?: number;
+}
+
+describe('ApiWarmupService', () => {
+  let interceptorCalls: number;
+
+  const setup = ({ enabled = true, apiBaseUrl = API_BASE, now = NOW }: SetupOptions = {}) => {
+    const config: UiBehaviorConfig = {
+      ...(uiBehaviorJson as UiBehaviorConfig),
+      apiWarmup: { enabled, intervalMs: INTERVAL_MS },
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(
+          withInterceptors([
+            (req, next) => {
+              interceptorCalls++;
+              return next(req);
+            },
+          ]),
+        ),
+        provideHttpClientTesting(),
+        { provide: API_BASE_URL, useValue: apiBaseUrl },
+        { provide: UI_BEHAVIOR_CONFIG, useValue: config },
+        { provide: API_WARMUP_CLOCK, useValue: () => now },
+      ],
+    });
+    return {
+      service: TestBed.inject(ApiWarmupService),
+      http: TestBed.inject(HttpTestingController),
+      storage: TestBed.inject(StorageService),
+    };
+  };
+
+  beforeEach(() => {
+    interceptorCalls = 0;
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    jest.restoreAllMocks();
+  });
+
+  // Cenário: primeira abertura do site, sem data de controle gravada.
+  // Objetivo: chamar GET /health e gravar a data atual quando a API responde 200.
+  it('should call /health and store the timestamp when the API answers 200', () => {
+    // Arrange
+    const { service, http, storage } = setup();
+
+    // Act
+    service.warmUp();
+    const request = http.expectOne(HEALTH_URL);
+    request.flush('Healthy', { status: 200, statusText: 'OK' });
+
+    // Assert
+    expect(request.request.method).toBe('GET');
+    expect(request.request.withCredentials).toBe(false);
+    expect(storage.getLocal<number>(API_WARMUP_LAST_SUCCESS_STORAGE_KEY)).toBe(NOW);
+    http.verify();
+  });
+
+  // Cenário: reload (F5) logo depois de um aquecimento com 200.
+  // Objetivo: não chamar a API enquanto o intervalo não expirou.
+  it('should skip the call while the last success is within the interval', () => {
+    // Arrange
+    const { service, http, storage } = setup();
+    storage.setLocal(API_WARMUP_LAST_SUCCESS_STORAGE_KEY, NOW - INTERVAL_MS + 1);
+
+    // Act
+    service.warmUp();
+
+    // Assert
+    http.expectNone(HEALTH_URL);
+    http.verify();
+  });
+
+  // Cenário: reload depois do tempo em que o App Service dorme.
+  // Objetivo: chamar de novo e renovar a data de controle.
+  it('should call again once the interval has expired', () => {
+    // Arrange
+    const { service, http, storage } = setup();
+    storage.setLocal(API_WARMUP_LAST_SUCCESS_STORAGE_KEY, NOW - INTERVAL_MS);
+
+    // Act
+    service.warmUp();
+    http.expectOne(HEALTH_URL).flush('Healthy');
+
+    // Assert
+    expect(storage.getLocal<number>(API_WARMUP_LAST_SUCCESS_STORAGE_KEY)).toBe(NOW);
+  });
+
+  // Cenário: data de controle no futuro (relógio do aparelho voltou) ou valor corrompido.
+  // Objetivo: tratar como expirada e chamar a API.
+  it.each([NOW + 60_000, 'garbage'])('should call when the stored value is %p', (stored) => {
+    // Arrange
+    const { service, http, storage } = setup();
+    storage.setLocal(API_WARMUP_LAST_SUCCESS_STORAGE_KEY, stored);
+
+    // Act
+    service.warmUp();
+
+    // Assert
+    http.expectOne(HEALTH_URL).flush('Healthy');
+    http.verify();
+  });
+
+  // Cenário: API acordando (503) ou inalcançável (status 0).
+  // Objetivo: não gravar a data, para a próxima abertura tentar de novo, sem propagar erro.
+  it.each([
+    [503, 'Service Unavailable'],
+    [0, 'Unknown Error'],
+  ])('should not store the timestamp when the API answers %i', (status, statusText) => {
+    // Arrange
+    const { service, http, storage } = setup();
+
+    // Act
+    service.warmUp();
+    http.expectOne(HEALTH_URL).flush('', { status, statusText });
+
+    // Assert
+    expect(storage.getLocal(API_WARMUP_LAST_SUCCESS_STORAGE_KEY)).toBeNull();
+  });
+
+  // Cenário: aquecimento desligado no ui-behavior.json ou por KCM_API_WARMUP_ENABLED=false.
+  // Objetivo: nenhuma chamada à API.
+  it('should not call the API when disabled', () => {
+    // Arrange
+    const { service, http } = setup({ enabled: false });
+
+    // Act
+    service.warmUp();
+
+    // Assert
+    http.expectNone(HEALTH_URL);
+    http.verify();
+  });
+
+  // Cenário: build sem URL da API (o /health relativo cairia no Nginx do próprio frontend).
+  // Objetivo: não chamar nada.
+  it('should not call anything when the API base URL is empty', () => {
+    // Arrange
+    const { service, http } = setup({ apiBaseUrl: '  ' });
+
+    // Act
+    service.warmUp();
+
+    // Assert
+    http.verify();
+  });
+
+  // Cenário: URL da API com barra final e warmUp chamado duas vezes na mesma página.
+  // Objetivo: montar a URL sem barra dupla e disparar uma única requisição.
+  it('should normalize the base URL and fire only once per page', () => {
+    // Arrange
+    const { service, http } = setup({ apiBaseUrl: `${API_BASE}/` });
+
+    // Act
+    service.warmUp();
+    service.warmUp();
+
+    // Assert
+    http.expectOne(HEALTH_URL).flush('Healthy');
+    http.verify();
+  });
+
+  // Cenário: aquecimento transparente.
+  // Objetivo: não passar pelos interceptors (auth e avisos de manutenção do banner).
+  it('should bypass the HTTP interceptors', () => {
+    // Arrange
+    const { service, http } = setup();
+
+    // Act
+    service.warmUp();
+    http.expectOne(HEALTH_URL).flush('', { status: 503, statusText: 'Service Unavailable' });
+
+    // Assert
+    expect(interceptorCalls).toBe(0);
+  });
+
+  // Cenário: storage indisponível ao gravar a data.
+  // Objetivo: absorver a falha sem lançar erro.
+  it('should swallow storage failures when storing the timestamp', () => {
+    // Arrange
+    const { service, http, storage } = setup();
+    jest.spyOn(storage, 'setLocal').mockImplementation(() => {
+      throw new Error('quota');
+    });
+
+    // Act
+    service.warmUp();
+
+    // Assert
+    expect(() => http.expectOne(HEALTH_URL).flush('Healthy')).not.toThrow();
+  });
+});

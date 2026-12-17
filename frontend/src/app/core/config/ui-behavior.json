@@ -30,5 +30,9 @@
     "rateLimitDefaultCooldownMs": 30000,
     "rateLimitMaxCooldownMs": 120000,
     "connectionRestoredNoticeMs": 4000
+  },
+  "apiWarmup": {
+    "enabled": true,
+    "intervalMs": 1200000
   }
 }

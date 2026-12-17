@@ -5,7 +5,7 @@
   "description": "Comportamento de UI não sensível (tempos e limites) importado no bundle do frontend. Sem segredos nem URLs.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["loading", "uiMotion", "workerLoading", "resilience"],
+  "required": ["loading", "uiMotion", "workerLoading", "resilience", "apiWarmup"],
   "properties": {
     "$schema": {
       "type": "string",
@@ -185,6 +185,25 @@
           "type": "integer",
           "minimum": 1,
           "description": "Tempo (ms) em que o aviso \"Conexão restaurada\" permanece visível."
+        }
+      }
+    },
+    "apiWarmup": {
+      "type": "object",
+      "description": "Aquecimento da API: GET /health em segundo plano na abertura ou reload do site, para acordar o App Service que dorme por inatividade. Com 200, grava a data em localStorage (kcm:api-warmup-last-success) e só chama de novo depois de intervalMs. Overrides de build: KCM_API_WARMUP_ENABLED e KCM_API_WARMUP_INTERVAL_MS.",
+      "additionalProperties": false,
+      "required": ["enabled", "intervalMs"],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Liga (true) ou desliga (false) o aquecimento da API. Override no build: KCM_API_WARMUP_ENABLED (true/false)."
+        },
+        "intervalMs": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1200000,
+          "description": "Tempo (ms) em que a API fica acordada depois de um /health com 200; ao passar desse tempo, a próxima abertura ou reload chama de novo. Use o tempo de inatividade do plano (App Service Free/Shared dorme com ~20 min = 1200000). Override no build: KCM_API_WARMUP_INTERVAL_MS."
         }
       }
     }

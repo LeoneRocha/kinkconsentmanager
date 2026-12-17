@@ -165,7 +165,7 @@ Páginas abertas direto pela URL:
 | `/not-found` | 404 por endereço fixo, para testes e links |
 | `/rota/inexistente` (qualquer caminho sem rota, inclusive aninhado, como `/pt/rota/inexistente`) | 404 com o diabinho perdido, no mesmo endereço (sem redirect), e CTA de volta ao início |
 | `/forbidden` | 403 com o diabinho bloqueado, CTA ao início e link de suporte |
-| `/error?code=KCM-TEST-1234` | Erro grave com o código copiável, botão "Tentar novamente" (recarrega) e link de volta ao início |
+| `/error?code=KCM-TEST-1234` | Erro grave com o código copiável e botão de volta ao início (sem "Tentar novamente") |
 | `/error` ou `/error?code=<script>` | Erro grave sem código (o `code` só aparece se casar com `^KCM-[A-Z0-9-]{4,40}$`) |
 | `/signin?reason=expired&returnUrl=%2Fprofile` | Signin com o diabinho dormindo e o aviso de sessão expirada; depois do login volta a `/profile` |
 | `/signin?reason=expired&returnUrl=%2F%2Fevil.com` | Mesmo aviso, mas o `returnUrl` externo é descartado e o login segue ao dashboard |

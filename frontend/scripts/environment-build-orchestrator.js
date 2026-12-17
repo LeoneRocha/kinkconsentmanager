@@ -43,7 +43,8 @@ updateCryptoKey(envPath, envFile);
 // Passo 3: injetar Application Insights Connection String se configurada no ambiente de CI/CD
 updateTelemetryConfig(envPath, envFile);
 
-// Passo 4: ajustar delays do loading de workers (WORKER_LOADING_*) em core/config/ui-behavior.json.
+// Passo 4: ajustar delays do loading de workers (WORKER_LOADING_*) e o aquecimento da API
+// (KCM_API_WARMUP_ENABLED / KCM_API_WARMUP_INTERVAL_MS) em core/config/ui-behavior.json.
 // O `worker-loading-config-updater.js` continua disponível para o environment, mas não é chamado
 // porque `workerLoading` não existe mais nos arquivos de environment.
 updateUiBehaviorConfig();

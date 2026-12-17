@@ -28,6 +28,7 @@ import { authInterceptor, resilienceInterceptor } from './core/interceptors';
 import { provideStorageAdapters } from './core/storage';
 import {
   API_BASE_URL,
+  ApiWarmupService,
   AuthService,
   CompositeTranslateLoader,
   handleChunkNavigationError,
@@ -62,6 +63,14 @@ export function initializeTelemetryInBackground(): void {
     .catch(() => undefined);
 }
 
+/**
+ * Acorda a API em segundo plano (`GET /health`) na abertura ou reload do site, sem bloquear o bootstrap.
+ * Respeita `apiWarmup` do `ui-behavior.json` (liga/desliga e intervalo entre chamadas com 200).
+ */
+export function warmUpApiInBackground(): void {
+  inject(ApiWarmupService).warmUp();
+}
+
 /** Inicia o listener que mantém o SEO do `<head>` (canonical, Open Graph, robots) em sincronia com a rota. */
 export function startSeoRouteListener(): void {
   inject(SeoRouteListener);
@@ -79,6 +88,7 @@ export const appConfig: ApplicationConfig = {
       inject(ThemeService);
       return inject(I18nService).initialize();
     }),
+    provideAppInitializer(warmUpApiInBackground),
     provideAppInitializer(restoreSessionInBackground),
     provideAppInitializer(startSeoRouteListener),
     { provide: TitleStrategy, useExisting: SeoTitleStrategy },

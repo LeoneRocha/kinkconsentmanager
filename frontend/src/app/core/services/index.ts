@@ -55,3 +55,4 @@ export * from './seo-route.listener';
 export * from './seo-title.strategy';
 export * from './resilience.service';
 export * from './network-status.service';
+export * from './api-warmup.service';
