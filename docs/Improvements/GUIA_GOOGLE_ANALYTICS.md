@@ -1,6 +1,7 @@
 # Guia: Google Analytics (GA4) no KinkConsentManager
 
-**Status:** 📝 guia e proposta (17/12/2026). **Não implementado.** Depende de decisão do PO (seção 2).
+**Status:** 🗄️ arquivado (17/12/2026). **Decisão do PO: o Google Analytics não será usado**, porque transfere ao Google o comportamento de acesso das pessoas e o produto não quer capturar dados de uso. Mantido só como registro.
+**Feature de implementação:** [ConsentimentoCookies](../Features/archived/ConsentimentoCookies/PLANO_IMPLEMENTACAO_FRONTEND.md) (arquivada junto com este guia).
 **Origem:** pedido do PO em 17/12/2026, depois do [guia do Search Console](./GUIA_GOOGLE_SEARCH_CONSOLE.md): "e para o Google Analytics?".
 **Relacionado:** `TelemetryService` (Application Insights, `frontend/src/app/core/services/telemetry.service.ts`), CSP em `frontend/nginx.conf`, política de privacidade (`frontend/src/assets/i18n/pages/info/privacy/`), regra `R-GOV-ACCOUNT-DELETION` em [PROJECT_GUIDELINES.md](../PROJECT_GUIDELINES.md).
 
