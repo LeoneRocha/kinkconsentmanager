@@ -23,11 +23,12 @@ Esta pasta guarda tempos, limites e modos da interface que **não são sensívei
 | Valor                            | O que o usuário vê                                                                          | Tempo mínimo                                                                                                                                     | Frase engraçada                                   |
 | -------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
 | `"sober"` _(padrão recomendado)_ | Spinner neutro com "Carregando…", nas cores do tema do app (P&B, vermelho, alto contraste). | Nenhum: aparece só enquanto o site realmente carrega (primeiro acesso ou reload após erro de chunk).                                             | Não                                               |
-| `"festive"`                      | Diabinho animado estalando o chicote.                                                       | `initialMinDisplayMs` no primeiro carregamento, **só fora das páginas públicas** (landing, about, help etc. continuam rápidas por causa do SEO). | Sim, sorteada, e temática nas datas comemorativas |
+| `"festive"`                      | Diabinho animado estalando o chicote.                                                       | `initialMinDisplayMs` em toda entrada e reload, **só fora das páginas públicas** (landing, about, help etc. continuam rápidas por causa do SEO). | Sim, sorteada, e temática nas datas comemorativas |
 
 Vale para todos os modos:
 
 - O **loading de navegação** (troca de página cujo código ainda está sendo baixado) só aparece depois de `navigationDelayMs`. No sóbrio ele é o spinner; no festivo, o diabinho.
+- O sorteio **não repete a última frase mostrada**: a última chave fica em `localStorage` (`kcm:last-loading-tagline` para o loading e o duplo clique; `kcm:last-mascot-message` para o mascote) e sai do pool no próximo sorteio. Com uma só frase no pool, ela se repete; storage indisponível não gera erro.
 - O **easter egg** (duplo clique na marca do cabeçalho) sempre mostra o diabinho com frase, por `easterEggDurationMs`, mesmo no modo sóbrio.
 - Com **movimento reduzido** (configuração do sistema ou botão de acessibilidade do app), não há tempo mínimo e a animação fica parada.
 

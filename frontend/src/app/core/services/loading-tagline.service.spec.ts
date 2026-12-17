@@ -7,8 +7,11 @@ import {
   LOADING_TAGLINE_RANDOM,
   LoadingTaglineService,
 } from './loading-tagline.service';
+import { StorageService } from './storage.service';
 import {
   DEFAULT_LOADING_TAGLINE_KEYS,
+  LAST_LOADING_TAGLINE_STORAGE_KEY,
+  pickExcluding,
   LOADING_TAGLINE_DATE_KEY_PATTERN,
   LOADING_TAGLINE_SEASONS,
   parseLoadingTaglineDateKey,
@@ -160,6 +163,38 @@ describe('resolveLoadingTaglineKeys with date keys', () => {
   });
 });
 
+describe('pickExcluding', () => {
+  const KEYS = ['a', 'b', 'c'];
+
+  // Cenário: a última frase está no pool.
+  // Objetivo: ela é excluída do sorteio.
+  it('should exclude the last key', () => {
+    expect(pickExcluding(KEYS, 'a', () => 0)).toBe('b');
+    expect(pickExcluding(KEYS, 'c', () => 0.99)).toBe('b');
+  });
+
+  // Cenário: pool com um único item.
+  // Objetivo: devolver o item, mesmo repetindo.
+  it('should return the only item even if it repeats', () => {
+    expect(pickExcluding(['a'], 'a', () => 0)).toBe('a');
+  });
+
+  // Cenário: última ausente do pool ou nula.
+  // Objetivo: sorteio sobre o pool inteiro.
+  it('should use the whole pool when last is absent or null', () => {
+    expect(pickExcluding(KEYS, 'z', () => 0)).toBe('a');
+    expect(pickExcluding(KEYS, null, () => 0.99)).toBe('c');
+  });
+
+  // Cenário: limites do random (0 e 0,99) e valor 1 indevido.
+  // Objetivo: nunca indexar fora do pool.
+  it('should handle the random boundaries', () => {
+    expect(pickExcluding(KEYS, null, () => 0)).toBe('a');
+    expect(pickExcluding(KEYS, null, () => 0.99)).toBe('c');
+    expect(pickExcluding(KEYS, null, () => 1)).toBe('c');
+  });
+});
+
 describe('LoadingTaglineService', () => {
   const setup = (date: Date, random: number, dateKeys: string[] = []): LoadingTaglineService => {
     TestBed.configureTestingModule({
@@ -172,8 +207,63 @@ describe('LoadingTaglineService', () => {
     return TestBed.inject(LoadingTaglineService);
   };
 
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   afterEach(() => {
+    localStorage.clear();
     jest.restoreAllMocks();
+  });
+
+  // Cenário: dois sorteios seguidos com random fixo em 0.
+  // Objetivo: o segundo não repete a frase do primeiro.
+  it('should not repeat the last tagline on consecutive picks', () => {
+    const service = setup(new Date(2026, 2, 10), 0);
+    const first = service.pickTaglineKey();
+    const second = service.pickTaglineKey();
+    expect(first).toBe('loadingTaglineDefault1');
+    expect(second).not.toBe(first);
+  });
+
+  // Cenário: sorteio concluído.
+  // Objetivo: gravar a chave escolhida no storage.
+  it('should persist the picked key in storage', () => {
+    const picked = setup(new Date(2026, 2, 10), 0).pickTaglineKey();
+    expect(TestBed.inject(StorageService).getLocal<string>(LAST_LOADING_TAGLINE_STORAGE_KEY)).toBe(
+      picked,
+    );
+  });
+
+  // Cenário: "recarregamento" (nova instância do serviço) com o valor já gravado.
+  // Objetivo: a nova instância lê a última chave e não a repete.
+  it('should read the stored key after a reload', () => {
+    const first = setup(new Date(2026, 2, 10), 0).pickTaglineKey();
+    TestBed.resetTestingModule();
+    const second = setup(new Date(2026, 2, 10), 0).pickTaglineKey();
+    expect(second).not.toBe(first);
+  });
+
+  // Cenário: storage que lança erro na leitura e na escrita.
+  // Objetivo: o sorteio segue sem filtro e sem erro.
+  it('should not break when storage throws', () => {
+    const service = setup(new Date(2026, 2, 10), 0);
+    const storage = TestBed.inject(StorageService);
+    jest.spyOn(storage, 'getLocal').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    jest.spyOn(storage, 'setLocal').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    expect(service.pickTaglineKey()).toBe('loadingTaglineDefault1');
+  });
+
+  // Cenário: valor inválido (não string) gravado no storage.
+  // Objetivo: ignorar o lixo e sortear normalmente.
+  it('should ignore garbage in storage', () => {
+    const service = setup(new Date(2026, 2, 10), 0);
+    TestBed.inject(StorageService).setLocal(LAST_LOADING_TAGLINE_STORAGE_KEY, 123);
+    expect(service.pickTaglineKey()).toBe('loadingTaglineDefault1');
   });
 
   // Cenário: sorteio com aleatoriedade e relógio injetados.

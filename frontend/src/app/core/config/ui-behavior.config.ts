@@ -36,9 +36,9 @@ export interface AppLoadingBehaviorConfig {
   /** Atraso antes de exibir o loading global de navegação (evita piscar). */
   readonly navigationDelayMs: number;
   /**
-   * Tempo mínimo (a partir da montagem do app) de exibição do loading apenas no primeiro acesso da sessão/aba,
-   * em qualquer rota e modo (4800 ms = três ciclos do chicote). Em recarregamentos seguintes da mesma sessão
-   * ou com movimento reduzido, não acrescenta espera.
+   * Tempo mínimo (desde o início da página) de exibição do loading inicial, só no modo festivo, em toda entrada
+   * e reload do site. Não vale em páginas públicas indexáveis, no modo sóbrio nem com movimento reduzido.
+   * Em conexão lenta que já passou desse tempo, não acrescenta espera.
    */
   readonly initialMinDisplayMs: number;
   /** Duração do easter egg do loading animado. */

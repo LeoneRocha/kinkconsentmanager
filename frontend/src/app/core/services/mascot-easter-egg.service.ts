@@ -1,7 +1,9 @@
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
-import { LOADING_TAGLINE_CLOCK } from './loading-tagline.service';
+import { LOADING_TAGLINE_CLOCK, pickAndRemember } from './loading-tagline.service';
 import { I18nService } from './i18n.service';
+import { StorageService } from './storage.service';
 import {
+  LAST_MASCOT_MESSAGE_STORAGE_KEY,
   LOADING_TAGLINE_DATE_KEY_PREFIX,
   resolveLoadingTaglineKeys,
 } from './loading-taglines.config';
@@ -37,6 +39,7 @@ export class MascotEasterEggService {
   private readonly random = inject(MASCOT_MESSAGE_RANDOM);
   private readonly clock = inject(LOADING_TAGLINE_CLOCK);
   private readonly i18n = inject(I18nService);
+  private readonly storage = inject(StorageService);
   private readonly visibleState = signal(false);
   private readonly messageKeyState = signal<string>(MASCOT_MESSAGE_KEYS[0]);
   private opener: HTMLElement | null = null;
@@ -53,8 +56,9 @@ export class MascotEasterEggService {
       this.clock(),
       this.i18n.uiKeysMatching(LOADING_TAGLINE_DATE_KEY_PREFIX),
     );
-    const index = Math.min(Math.floor(this.random() * keys.length), keys.length - 1);
-    this.messageKeyState.set(keys[index]);
+    this.messageKeyState.set(
+      pickAndRemember(this.storage, LAST_MASCOT_MESSAGE_STORAGE_KEY, keys, this.random),
+    );
     this.visibleState.set(true);
   }
 

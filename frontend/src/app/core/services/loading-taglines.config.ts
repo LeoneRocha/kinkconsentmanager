@@ -138,3 +138,24 @@ export function resolveLoadingTaglineKeys(
   }
   return findActiveSeason(date)?.keys ?? DEFAULT_LOADING_TAGLINE_KEYS;
 }
+
+/** Chave de storage (local) da última frase do loading / easter egg de duplo clique. Não é dado sensível. */
+export const LAST_LOADING_TAGLINE_STORAGE_KEY = 'kcm:last-loading-tagline';
+
+/** Chave de storage (local) da última mensagem do mascote. Não é dado sensível. */
+export const LAST_MASCOT_MESSAGE_STORAGE_KEY = 'kcm:last-mascot-message';
+
+/**
+ * Sorteia uma chave do pool sem repetir `last`. Se o pool tiver mais de um item e contiver `last`, ele é
+ * excluído do sorteio; com um único item, devolve esse item mesmo repetindo. `random` deve estar em [0, 1).
+ */
+export function pickExcluding(
+  keys: readonly string[],
+  last: string | null,
+  random: () => number,
+): string {
+  const pool = keys.length > 1 && last !== null ? keys.filter((key) => key !== last) : keys;
+  const candidates = pool.length > 0 ? pool : keys;
+  const index = Math.min(Math.floor(random() * candidates.length), candidates.length - 1);
+  return candidates[Math.max(index, 0)];
+}

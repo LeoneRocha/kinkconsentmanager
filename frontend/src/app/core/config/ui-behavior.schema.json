@@ -27,8 +27,8 @@
           "type": "string",
           "enum": ["sober", "festive"],
           "default": "sober",
-          "description": "Modo do loading, fixo por build. \"sober\": spinner neutro no tema do app, sem boneco e sem frase. \"festive\": diabinho animado e frase sorteada; nos dias festivos de loading-seasons.json muda só a frase. O tempo mínimo inicial (initialMinDisplayMs) vale só no primeiro acesso da sessão/aba em qualquer rota e modo, exceto com movimento reduzido. O splash do index.html segue o modo no build (KCM_LOADING_MODE sobrescreve).",
-          "markdownDescription": "Modo do loading, fixo por build.\n\n- `sober`: spinner neutro no tema do app, sem boneco e sem frase.\n- `festive`: diabinho animado e frase sorteada; nos dias festivos de `loading-seasons.json` muda só a frase.\n\nO tempo mínimo inicial (`initialMinDisplayMs`) vale apenas no primeiro acesso da sessão/aba em qualquer rota e modo, exceto com movimento reduzido. O splash do `index.html` segue o modo no build (`KCM_LOADING_MODE` sobrescreve)."
+          "description": "Modo do loading, fixo por build. \"sober\": spinner neutro no tema do app, sem boneco e sem frase. \"festive\": diabinho animado e frase sorteada; nos dias festivos de loading-seasons.json muda só a frase. O tempo mínimo inicial (initialMinDisplayMs) vale só no modo festivo, em toda entrada e reload, exceto em páginas públicas indexáveis e com movimento reduzido. O splash do index.html segue o modo no build (KCM_LOADING_MODE sobrescreve).",
+          "markdownDescription": "Modo do loading, fixo por build.\n\n- `sober`: spinner neutro no tema do app, sem boneco e sem frase.\n- `festive`: diabinho animado e frase sorteada; nos dias festivos de `loading-seasons.json` muda só a frase.\n\nO tempo mínimo inicial (`initialMinDisplayMs`) vale só no modo festivo, em toda entrada e reload, exceto em páginas públicas indexáveis e com movimento reduzido. O splash do `index.html` segue o modo no build (`KCM_LOADING_MODE` sobrescreve)."
         },
         "navigationDelayMs": {
           "type": "integer",
@@ -38,7 +38,7 @@
         "initialMinDisplayMs": {
           "type": "integer",
           "minimum": 0,
-          "description": "Tempo mínimo (ms, a partir da montagem do app) do loading inicial apenas no primeiro acesso da sessão/aba (qualquer rota e qualquer modo; 4800 ms = 3 ciclos da animação). Ignorado em recarregamentos seguintes na mesma sessão e com movimento reduzido."
+          "description": "Tempo mínimo (ms, desde o início da página) do loading inicial, só no modo festivo e em toda entrada e reload. Ignorado no modo sóbrio, em páginas públicas indexáveis e com movimento reduzido."
         },
         "easterEggDurationMs": {
           "type": "integer",

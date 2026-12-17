@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { I18nService } from './i18n.service';
 import { LOADING_TAGLINE_CLOCK } from './loading-tagline.service';
 import { resolveLoadingTaglineKeys } from './loading-taglines.config';
+import { StorageService } from './storage.service';
+import { LAST_MASCOT_MESSAGE_STORAGE_KEY } from './loading-taglines.config';
 import {
   MASCOT_MESSAGE_KEYS,
   MASCOT_MESSAGE_RANDOM,
@@ -16,7 +18,20 @@ describe('MascotEasterEggService', () => {
   let dateKeys: string[];
   let service: MascotEasterEggService;
 
+  const createService = (): MascotEasterEggService => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: MASCOT_MESSAGE_RANDOM, useValue: () => random },
+        { provide: I18nService, useValue: { uiKeysMatching: () => dateKeys } },
+        { provide: LOADING_TAGLINE_CLOCK, useValue: () => FIXED_NOW },
+      ],
+    });
+    return TestBed.inject(MascotEasterEggService);
+  };
+
   beforeEach(() => {
+    localStorage.clear();
     random = 0;
     dateKeys = [];
     TestBed.configureTestingModule({
@@ -29,7 +44,10 @@ describe('MascotEasterEggService', () => {
     service = TestBed.inject(MascotEasterEggService);
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    localStorage.clear();
+    jest.restoreAllMocks();
+  });
 
   // Cenário: serviço recém-criado.
   // Objetivo: overlay começa fechado.
@@ -70,9 +88,52 @@ describe('MascotEasterEggService', () => {
     service.open();
     expect(service.messageKey()).toBe(keys[keys.length - 1]);
 
+    // Último sorteado = keys[last]; com random 1 sobra o penúltimo (a última é excluída).
     random = 1;
     service.open();
-    expect(service.messageKey()).toBe(keys[keys.length - 1]);
+    expect(service.messageKey()).toBe(keys[keys.length - 2]);
+  });
+
+  // Cenário: duas aberturas seguidas com random fixo em 0.
+  // Objetivo: a segunda mensagem difere da primeira.
+  it('should not repeat the last message on consecutive opens', () => {
+    service.open();
+    const first = service.messageKey();
+    service.open();
+    expect(service.messageKey()).not.toBe(first);
+  });
+
+  // Cenário: abertura concluída.
+  // Objetivo: gravar a chave escolhida no storage.
+  it('should persist the picked message in storage', () => {
+    service.open();
+    expect(TestBed.inject(StorageService).getLocal<string>(LAST_MASCOT_MESSAGE_STORAGE_KEY)).toBe(
+      service.messageKey(),
+    );
+  });
+
+  // Cenário: "recarregamento" (nova instância) com valor gravado.
+  // Objetivo: a nova instância não repete a última mensagem.
+  it('should read the stored message after a reload', () => {
+    service.open();
+    const first = service.messageKey();
+    const reloaded = createService();
+    reloaded.open();
+    expect(reloaded.messageKey()).not.toBe(first);
+  });
+
+  // Cenário: storage que lança erro.
+  // Objetivo: abrir normalmente sem filtro.
+  it('should not break when storage throws', () => {
+    const storage = TestBed.inject(StorageService);
+    jest.spyOn(storage, 'getLocal').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    jest.spyOn(storage, 'setLocal').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    service.open();
+    expect(service.messageKey()).toBe(MASCOT_MESSAGE_KEYS[0]);
   });
 
   // Cenário: gatilho informado na abertura.

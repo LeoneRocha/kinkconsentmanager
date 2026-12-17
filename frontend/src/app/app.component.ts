@@ -28,15 +28,14 @@ import {
   AppToastContainerComponent,
   MascotEasterEggComponent,
 } from './shared/components';
-import { UI_BEHAVIOR_CONFIG } from './core/config/ui-behavior.config';
+import { APP_CLOCK_NOW, UI_BEHAVIOR_CONFIG } from './core/config/ui-behavior.config';
+import { findRouteSeo, isIndexable, pathFromUrl } from './core/seo/seo-routes.config';
 import { SchemaTranslatePipe } from './shared/pipes';
 
 /** Duração do fade-out do loading inicial (só opacity). */
 const INITIAL_LOADING_FADE_MS = 200;
 /** Chave i18n equivalente à frase fixa do splash do `index.html`. */
 const INITIAL_LOADING_TAGLINE_KEY = 'loadingTaglineDefault2';
-/** Chave em `sessionStorage` que marca o primeiro carregamento concluído na aba/sessão. */
-const INITIAL_LOADING_SEEN_KEY = 'kcm:initial-loading-seen';
 
 @Component({
   selector: 'app-root',
@@ -71,8 +70,8 @@ export class App {
   /** Atraso antes de exibir o loading de navegação, para não piscar em navegações rápidas. */
   private readonly loadingConfig = inject(UI_BEHAVIOR_CONFIG).loading;
   private readonly navigationDelayMs = this.loadingConfig.navigationDelayMs;
+  private readonly clockNow = inject(APP_CLOCK_NOW);
   private readonly festive = inject(LoadingModeService).isFestive;
-  private readonly isFirstSessionLoad = this.readIsFirstSessionLoad();
   private navigationTimer: ReturnType<typeof setTimeout> | null = null;
   private initialTimer: ReturnType<typeof setTimeout> | null = null;
   private initialFadeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -95,8 +94,18 @@ export class App {
   constructor() {
     this.firstNavigationDone = this.router.navigated;
     this.scheduleInitialMinDisplay();
+    if (this.firstNavigationDone && this.isIndexableRoute(this.router.url)) {
+      this.skipInitialMinDisplay();
+    }
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
       if (this.isNavigationFinished(event) && !this.isRedirectCancel(event)) {
+        if (
+          event instanceof NavigationEnd &&
+          !this.firstNavigationDone &&
+          this.isIndexableRoute(event.urlAfterRedirects)
+        ) {
+          this.skipInitialMinDisplay();
+        }
         this.firstNavigationDone = true;
         this.tryHideInitialLoading();
       }
@@ -142,15 +151,15 @@ export class App {
   }
 
   /**
-   * Agenda o fim do tempo mínimo a partir da montagem do app.
-   * Aplicado apenas no primeiro acesso da sessão/aba (em qualquer rota e modo), exceto com movimento reduzido.
+   * Agenda o fim do tempo mínimo, contado desde o início da página.
+   * No modo sóbrio não há tempo mínimo: o overlay some assim que a primeira navegação termina.
    */
   private scheduleInitialMinDisplay(): void {
-    const delayMs =
-      !this.isFirstSessionLoad || this.prefersReducedMotion()
+    const remainingMs =
+      !this.festive || this.prefersReducedMotion()
         ? 0
-        : Math.max(0, this.loadingConfig.initialMinDisplayMs);
-    if (delayMs <= 0) {
+        : Math.max(0, this.loadingConfig.initialMinDisplayMs - this.clockNow());
+    if (remainingMs <= 0) {
       this.minDisplayElapsed = true;
       return;
     }
@@ -158,29 +167,22 @@ export class App {
       this.initialTimer = null;
       this.minDisplayElapsed = true;
       this.tryHideInitialLoading();
-    }, delayMs);
+    }, remainingMs);
   }
 
-  private readIsFirstSessionLoad(): boolean {
-    if (typeof sessionStorage === 'undefined') {
-      return true;
-    }
-    try {
-      return sessionStorage.getItem(INITIAL_LOADING_SEEN_KEY) === null;
-    } catch {
-      return true;
-    }
+  /**
+   * Páginas públicas indexáveis não aguardam o tempo mínimo do loading inicial (LCP e SEO): o overlay some
+   * assim que a primeira navegação termina.
+   */
+  private isIndexableRoute(url: string): boolean {
+    const seo = findRouteSeo(this.router.routerState.snapshot.root);
+    return seo ? seo.indexable : isIndexable(pathFromUrl(url));
   }
 
-  private markInitialLoadingSeen(): void {
-    if (typeof sessionStorage === 'undefined') {
-      return;
-    }
-    try {
-      sessionStorage.setItem(INITIAL_LOADING_SEEN_KEY, '1');
-    } catch {
-      // Ignora erro de storage indisponível (modo restrito/sandbox).
-    }
+  private skipInitialMinDisplay(): void {
+    this.clearTimer(this.initialTimer);
+    this.initialTimer = null;
+    this.minDisplayElapsed = true;
   }
 
   /** Oculta o loading inicial quando a primeira navegação terminou e o tempo mínimo passou. */
@@ -193,7 +195,6 @@ export class App {
     ) {
       return;
     }
-    this.markInitialLoadingSeen();
     if (this.prefersReducedMotion()) {
       this.initialLoadingVisible.set(false);
       return;
