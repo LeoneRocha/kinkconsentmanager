@@ -3,6 +3,7 @@
   "loading": {
     "mode": "sober",
     "navigationDelayMs": 150,
+    "soberNavigationLoading": false,
     "initialMinDisplayMs": 1500,
     "easterEggDurationMs": 15000,
     "brandDoubleClickWindowMs": 250

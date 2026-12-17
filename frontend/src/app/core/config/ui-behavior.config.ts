@@ -38,6 +38,10 @@ export interface AppLoadingBehaviorConfig {
   /** Atraso antes de exibir o loading global de navegação (evita piscar). */
   readonly navigationDelayMs: number;
   /**
+   * No modo sóbrio, liga (`true`) ou desliga (`false`) o spinner entre navegações. No festivo ele aparece sempre.
+   */
+  readonly soberNavigationLoading: boolean;
+  /**
    * Tempo mínimo (desde o início da página) de exibição do loading inicial, só no modo festivo, em toda entrada
    * e reload do site. Não vale em páginas públicas indexáveis, no modo sóbrio nem com movimento reduzido.
    * Em conexão lenta que já passou desse tempo, não acrescenta espera.

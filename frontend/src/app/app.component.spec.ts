@@ -46,12 +46,15 @@ const buildTestConfig = (mode: LoadingMode): UiBehaviorConfig => ({
   loading: {
     ...uiBehaviorJson.loading,
     mode,
+    soberNavigationLoading,
     navigationDelayMs: TEST_NAVIGATION_DELAY_MS,
     initialMinDisplayMs: TEST_INITIAL_MIN_DISPLAY_MS,
   },
 });
 // Os testes de tempo mínimo e frase valem para o modo festivo; os do sóbrio trocam este valor.
 let loadingMode: LoadingMode = 'festive';
+// Spinner de navegação no modo sóbrio (padrão do JSON: desligado).
+let soberNavigationLoading = false;
 // Relógio injetado (ms desde o início da página); por padrão já passou do tempo mínimo.
 let clockMs = 2000;
 
@@ -71,6 +74,7 @@ describe('App', () => {
   beforeEach(async () => {
     clockMs = 2000;
     loadingMode = 'festive';
+    soberNavigationLoading = false;
     localStorage.clear();
     clearRootClasses();
 
@@ -617,11 +621,39 @@ describe('App', () => {
     jest.useRealTimers();
   });
 
-  // Cenário: modo sóbrio com o fallback de navegação lenta.
-  // Objetivo: manter o atraso de 150 ms (aqui o valor de teste) e usar o spinner neutro.
-  it('should show the neutral spinner as navigation fallback in sober mode', () => {
+  // Cenário: modo sóbrio com soberNavigationLoading desligado (padrão) e navegação lenta.
+  // Objetivo: trocar de página sem spinner de navegação.
+  it('should not show the navigation spinner in sober mode when soberNavigationLoading is off', () => {
+    // Arrange
     jest.useFakeTimers();
     loadingMode = 'sober';
+    soberNavigationLoading = false;
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    jest.advanceTimersByTime(INITIAL_FADE_MS);
+    fixture.detectChanges();
+
+    // Act
+    events.next(new NavigationStart(2, '/checklist'));
+    jest.advanceTimersByTime(TEST_NAVIGATION_DELAY_MS * 10);
+    fixture.detectChanges();
+
+    // Assert
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-testid="navigation-loading"]'),
+    ).toBeNull();
+    jest.useRealTimers();
+  });
+
+  // Cenário: modo sóbrio com soberNavigationLoading ligado e navegação lenta.
+  // Objetivo: manter o atraso de 150 ms (aqui o valor de teste) e usar o spinner neutro.
+  it('should show the neutral spinner as navigation fallback in sober mode when enabled', () => {
+    jest.useFakeTimers();
+    loadingMode = 'sober';
+    soberNavigationLoading = true;
     const events = new Subject<RouterEvent>();
     jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
     const fixture = TestBed.createComponent(App);

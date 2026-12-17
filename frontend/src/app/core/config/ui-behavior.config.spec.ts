@@ -28,7 +28,7 @@ describe('UI_BEHAVIOR_CONFIG', () => {
   it('should expose only positive numbers', () => {
     const config = TestBed.inject(UI_BEHAVIOR_CONFIG);
     const numbers = [
-      ...Object.values(config.loading).filter((value) => typeof value !== 'string'),
+      ...Object.values(config.loading).filter((value) => typeof value === 'number'),
       ...Object.values(config.uiMotion),
       ...Object.values(config.workerLoading),
       ...Object.values(config.resilience),

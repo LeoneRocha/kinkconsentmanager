@@ -222,6 +222,10 @@ export class App {
 
   private startNavigationLoading(): void {
     this.clearNavigationTimer();
+    // Sóbrio com `soberNavigationLoading: false`: troca de página sem spinner.
+    if (!this.festive && !this.loadingConfig.soberNavigationLoading) {
+      return;
+    }
     this.navigationTimer = setTimeout(
       () => this.navigationLoading.set(true),
       this.navigationDelayMs,

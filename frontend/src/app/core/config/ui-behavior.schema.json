@@ -18,6 +18,7 @@
       "required": [
         "mode",
         "navigationDelayMs",
+        "soberNavigationLoading",
         "initialMinDisplayMs",
         "easterEggDurationMs",
         "brandDoubleClickWindowMs"
@@ -34,6 +35,11 @@
           "type": "integer",
           "minimum": 0,
           "description": "Atraso (ms) antes de exibir o loading global de navegação, para não piscar."
+        },
+        "soberNavigationLoading": {
+          "type": "boolean",
+          "default": false,
+          "description": "No modo sober, mostra (true) ou não (false) o spinner entre as navegações (troca de página cujo código ainda está sendo baixado). No festive o spinner de navegação aparece sempre. O loading inicial e o easter egg não mudam."
         },
         "initialMinDisplayMs": {
           "type": "integer",
