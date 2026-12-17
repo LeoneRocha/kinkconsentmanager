@@ -5,6 +5,7 @@ import { resolveLoadingTaglineKeys } from './loading-taglines.config';
 import { StorageService } from './storage.service';
 import { MASCOT_MESSAGE_BAG_STORAGE_KEY, TaglineBagState } from './loading-taglines.config';
 import {
+  MASCOT_FIGURE_LAST_STORAGE_KEY,
   MASCOT_FIGURE_RANDOM,
   MASCOT_MESSAGE_KEYS,
   MASCOT_MESSAGE_RANDOM,
@@ -206,19 +207,60 @@ describe('MascotEasterEggService', () => {
     expect(service.figureVariant()).toBe('trident');
   });
 
-  // Cenário: duas aberturas com sorteios diferentes.
-  // Objetivo: a arma é sorteada de novo a cada abertura, alternando entre chicote e tridente.
-  it('should draw the figure again on every open', () => {
+  // Cenário: duas aberturas seguidas com o mesmo sorteio.
+  // Objetivo: a segunda abertura mostra a outra arma, nunca a mesma da anterior.
+  it('should show the other figure on the next open even with the same draw', () => {
     // Arrange
     figureRandom = 0.9;
     service.open();
     service.close();
-    figureRandom = 0.1;
+    const first = service.figureVariant();
+
+    // Act
+    service.open();
+
+    // Assert
+    expect(first).toBe('trident');
+    expect(service.figureVariant()).toBe('whip');
+  });
+
+  // Cenário: reload da página depois de ver o tridente (última arma no localStorage).
+  // Objetivo: a primeira abertura após o reload mostra o chicote, sem sortear.
+  it('should remember the last figure across reloads', () => {
+    // Arrange
+    localStorage.clear();
+    TestBed.inject(StorageService).setLocal(MASCOT_FIGURE_LAST_STORAGE_KEY, 'trident');
+    figureRandom = 0.9;
 
     // Act
     service.open();
 
     // Assert
     expect(service.figureVariant()).toBe('whip');
+    expect(TestBed.inject(StorageService).getLocal(MASCOT_FIGURE_LAST_STORAGE_KEY)).toBe('whip');
+  });
+
+  // Cenário: storage indisponível ao ler e gravar a última arma.
+  // Objetivo: sortear na primeira abertura e alternar em memória nas seguintes, sem erro.
+  it('should alternate in memory when the storage fails', () => {
+    // Arrange
+    const storage = TestBed.inject(StorageService);
+    jest.spyOn(storage, 'getLocal').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    jest.spyOn(storage, 'setLocal').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    figureRandom = 0.1;
+
+    // Act
+    service.open();
+    const first = service.figureVariant();
+    service.close();
+    service.open();
+
+    // Assert
+    expect(first).toBe('whip');
+    expect(service.figureVariant()).toBe('trident');
   });
 });

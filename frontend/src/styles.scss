@@ -793,3 +793,22 @@ html.app-reduced-motion {
     margin: 0 !important;
   }
 }
+
+// Tooltips do Material (matTooltip e appTapTooltip) nas cores do tema ativo, inclusive alto contraste.
+// Os tokens ficam no próprio `.mat-mdc-tooltip` (dentro do overlay) para não serem sobrescritos pelo
+// `mat.theme` de cada tema, que por padrão usa `inverse-surface` (cinza claro no tema escuro).
+.mat-mdc-tooltip {
+  --mat-tooltip-container-color: var(--kcm-surface-elevated);
+  --mat-tooltip-supporting-text-color: var(--kcm-text-primary);
+  --mat-tooltip-supporting-text-font: var(--kcm-font-family);
+  --mat-tooltip-supporting-text-size: 0.8125rem;
+  --mat-tooltip-supporting-text-line-height: 1.35;
+  --mat-tooltip-supporting-text-weight: 600;
+  --mat-tooltip-container-shape: 8px;
+
+  .mat-mdc-tooltip-surface {
+    border: 1px solid var(--kcm-border-strong);
+    box-shadow: var(--kcm-shadow-md);
+    padding: 6px 10px;
+  }
+}

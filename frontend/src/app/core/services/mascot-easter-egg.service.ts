@@ -23,6 +23,9 @@ export const MASCOT_FIGURE_RANDOM = new InjectionToken<() => number>('MASCOT_FIG
 /** Arma do mascote sorteada a cada abertura (mesmos valores do `variant` do `app-devil-figure`). */
 export type MascotFigureVariant = 'whip' | 'trident';
 
+/** Chave em `localStorage` com a última arma exibida, para a próxima abertura mostrar a outra. */
+export const MASCOT_FIGURE_LAST_STORAGE_KEY = 'kcm:mascot-figure-last';
+
 /** Chaves i18n (namespace `ui`) do pool de mensagens do mascote. */
 export const MASCOT_MESSAGE_KEYS: readonly string[] = [
   'mascotEasterEggMessage1',
@@ -54,14 +57,16 @@ export class MascotEasterEggService {
   private readonly messageKeyState = signal<string>(MASCOT_MESSAGE_KEYS[0]);
   private readonly figureVariantState = signal<MascotFigureVariant>('whip');
   private opener: HTMLElement | null = null;
+  /** Já abriu nesta página (fallback de alternância quando o storage falha). */
+  private visibleOnce = false;
 
   readonly visible = this.visibleState.asReadonly();
   /** Chave da mensagem sorteada na última abertura. */
   readonly messageKey = this.messageKeyState.asReadonly();
-  /** Arma sorteada na última abertura: às vezes o chicote, às vezes o tridente. */
+  /** Arma da última abertura: alterna entre chicote e tridente (a primeira é sorteada). */
   readonly figureVariant = this.figureVariantState.asReadonly();
 
-  /** Abre o overlay, sorteia a arma e a mensagem e guarda o gatilho para devolver o foco ao fechar. */
+  /** Abre o overlay, escolhe a arma (a outra da última vez) e a mensagem e guarda o gatilho para o foco. */
   open(trigger?: HTMLElement | null): void {
     const active = document.activeElement;
     this.opener = trigger ?? (active instanceof HTMLElement ? active : null);
@@ -72,8 +77,41 @@ export class MascotEasterEggService {
     this.messageKeyState.set(
       pickAndRemember(this.storage, MASCOT_MESSAGE_BAG_STORAGE_KEY, keys, this.random),
     );
-    this.figureVariantState.set(this.figureRandom() < 0.5 ? 'whip' : 'trident');
+    this.figureVariantState.set(this.pickFigureVariant());
+    this.visibleOnce = true;
     this.visibleState.set(true);
+  }
+
+  /**
+   * Mostra a arma diferente da última exibida (persistida entre reloads). Sem histórico ou com storage
+   * indisponível, sorteia.
+   */
+  private pickFigureVariant(): MascotFigureVariant {
+    const last = this.readLastFigure();
+    let next: MascotFigureVariant;
+    if (last === null) {
+      next = this.figureRandom() < 0.5 ? 'whip' : 'trident';
+    } else {
+      next = last === 'whip' ? 'trident' : 'whip';
+    }
+    try {
+      this.storage.setLocal(MASCOT_FIGURE_LAST_STORAGE_KEY, next);
+    } catch {
+      // Storage indisponível: segue alternando só na memória desta página.
+    }
+    return next;
+  }
+
+  private readLastFigure(): MascotFigureVariant | null {
+    try {
+      const stored = this.storage.getLocal<unknown>(MASCOT_FIGURE_LAST_STORAGE_KEY);
+      if (stored === 'whip' || stored === 'trident') {
+        return stored;
+      }
+    } catch {
+      // Storage indisponível: usa a última da memória, se houver.
+    }
+    return this.visibleOnce ? this.figureVariantState() : null;
   }
 
   /** Fecha o overlay e devolve o foco ao gatilho. */

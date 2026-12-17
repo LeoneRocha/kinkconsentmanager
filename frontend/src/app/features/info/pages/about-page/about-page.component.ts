@@ -53,18 +53,6 @@ export class AboutPageComponent {
     this.fallbackTimer = setTimeout(() => this.onMascotAnimationEnd(), MASCOT_TRIGGER_FALLBACK_MS);
   }
 
-  /**
-   * Atalho escondido: clicar no título da página também abre o mascote, sem animação de gatilho.
-   * O caminho acessível por teclado continua sendo o ícone do cabeçalho (botão).
-   */
-  protected onTitleClick(): void {
-    if (this.mascotAnimating()) {
-      return;
-    }
-    this.trigger = null;
-    this.openMascot();
-  }
-
   /** `animationend` das animações internas do diabinho também borbulha: só vale o do próprio botão. */
   protected onMascotAnimationEnd(event?: AnimationEvent): void {
     if (!this.mascotAnimating() || (event && event.target !== event.currentTarget)) {

@@ -14,6 +14,8 @@ describe('MascotEasterEggComponent', () => {
   let figureRandom: number;
 
   beforeEach(async () => {
+    // A última arma exibida fica no localStorage; cada teste começa sem histórico.
+    localStorage.clear();
     figureRandom = 0;
     await TestBed.configureTestingModule({
       imports: [MascotEasterEggComponent],
@@ -40,7 +42,10 @@ describe('MascotEasterEggComponent', () => {
     await fixture.whenStable();
   });
 
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    localStorage.clear();
+    jest.restoreAllMocks();
+  });
 
   async function openOverlay(trigger?: HTMLElement): Promise<void> {
     service.open(trigger);

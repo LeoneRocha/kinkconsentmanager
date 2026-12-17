@@ -154,27 +154,12 @@ describe('AboutPageComponent', () => {
     });
 
     // Cenário: usuário clica no título "Sobre o Kink Consent Manager".
-    // Objetivo: o mascote abre direto, sem gatilho de foco associado.
-    it('should open the mascot when the page title is clicked', () => {
+    // Objetivo: o título não abre mais o mascote (só o coração abre).
+    it('should not open the mascot when the page title is clicked', () => {
       const title = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
         '[data-testid="about-title"]',
       ) as HTMLElement;
 
-      title.click();
-
-      expect(open).toHaveBeenCalledTimes(1);
-      expect(open).toHaveBeenCalledWith(null);
-    });
-
-    // Cenário: título clicado enquanto o ícone ainda anima.
-    // Objetivo: não abre duas vezes.
-    it('should ignore title clicks while the icon animation runs', () => {
-      jest.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
-      const root = fixture.nativeElement as HTMLElement;
-      const button = root.querySelector<HTMLButtonElement>(triggerSelector) as HTMLButtonElement;
-      const title = root.querySelector<HTMLElement>('[data-testid="about-title"]') as HTMLElement;
-
-      button.click();
       title.click();
 
       expect(open).not.toHaveBeenCalled();
