@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 describe('index.html boot splash', () => {
@@ -72,14 +72,21 @@ describe('index.html boot splash', () => {
   });
 
   // Cenário: scripts do index.html.
-  // Objetivo: nenhum script inline executável (o JSON-LD não conta) e nenhum <script src> no head antes do bundle.
-  it('should have no executable inline script and no external script in the head', () => {
+  // Objetivo: exatamente um <script src="/boot-watchdog.vN.js"> síncrono no head (arquivo existente em public/) e nenhum script inline executável.
+  it('should have only the versioned boot watchdog script and no executable inline script in the head', () => {
     const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'));
     const scripts = [...head.matchAll(/<script\b([^>]*)>/g)];
     const executable = scripts.filter((m) => !/type="application\/ld\+json"/.test(m[1]));
+    const external = executable.filter((m) => /\ssrc=/.test(m[1]));
+    const inline = executable.filter((m) => !/\ssrc=/.test(m[1]));
+    const attrs = external[0]?.[1] ?? '';
+    const src = /\ssrc="(\/boot-watchdog\.v\d+\.js)"/.exec(attrs)?.[1];
 
-    expect(executable).toHaveLength(0);
-    expect(head).not.toMatch(/<script[^>]*\ssrc=/i);
+    expect(inline).toHaveLength(0);
+    expect(external).toHaveLength(1);
+    expect(src).toBeDefined();
+    expect(attrs).not.toMatch(/\b(defer|async)\b|type=/);
+    expect(existsSync(join(__dirname, '..', '..', 'public', src ?? 'missing'))).toBe(true);
     expect(html).not.toContain('kcm:loading-auto-mode');
   });
 

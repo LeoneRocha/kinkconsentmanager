@@ -41,4 +41,18 @@ describe('handleChunkNavigationError', () => {
 
     expect(assignSpy).not.toHaveBeenCalled();
   });
+
+  // Cenário: sessionStorage rejeita gravação (modo privado, quota).
+  // Objetivo: sem trava gravada, não recarrega (evita loop).
+  it('should not reload when the guard cannot be persisted', () => {
+    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+
+    TestBed.runInInjectionContext(() => {
+      handleChunkNavigationError(new NavigationError(1, '/download', chunkError), assignSpy);
+    });
+
+    expect(assignSpy).not.toHaveBeenCalled();
+  });
 });

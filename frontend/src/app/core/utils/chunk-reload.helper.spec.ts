@@ -16,6 +16,7 @@ describe('chunk-reload.helper', () => {
       read: () => state.value,
       write: (ts: number) => {
         state.value = ts;
+        return true;
       },
     } as ChunkReloadGuard & { value: number | null };
   }
@@ -104,5 +105,37 @@ describe('chunk-reload.helper', () => {
     });
     expect(broken.read()).toBeNull();
     expect(() => broken.write(1)).not.toThrow();
+  });
+
+  // Cenário: gravação da trava falha (storage cheio, bloqueado ou setItem lançando).
+  // Objetivo: write devolve false e o reload é suprimido, evitando loop sem trava.
+  it('should return false from write and not reload when the guard cannot persist', () => {
+    const reload = jest.fn();
+    const failing: ChunkReloadGuard = { read: () => null, write: () => false };
+    const throwing = createSessionStorageChunkReloadGuard({
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('quota');
+      },
+    });
+
+    expect(throwing.write(1)).toBe(false);
+    expect(reloadOnceOnChunkError(chunkError, failing, reload, 1000)).toBe(false);
+    expect(reloadOnceOnChunkError(chunkError, throwing, reload, 1000)).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  // Cenário: sessionStorage ausente (null ou undefined).
+  // Objetivo: guard lê null, grava false e nunca recarrega.
+  it('should build a closed guard when storage is null or undefined', () => {
+    const reload = jest.fn();
+
+    for (const storage of [null, undefined]) {
+      const guard = createSessionStorageChunkReloadGuard(storage);
+      expect(guard.read()).toBeNull();
+      expect(guard.write(1)).toBe(false);
+      expect(reloadOnceOnChunkError(chunkError, guard, reload, 1000)).toBe(false);
+    }
+    expect(reload).not.toHaveBeenCalled();
   });
 });

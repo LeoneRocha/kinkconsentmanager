@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { reloadOnceOnChunkError } from '../utils/chunk-reload.helper';
 import { ResilienceService } from './resilience.service';
-import { TelemetryErrorHandler } from './telemetry-error.handler';
+import { StorageService } from './storage.service';
+import { TelemetryErrorHandler, createStorageChunkReloadGuard } from './telemetry-error.handler';
 import { TelemetryService } from './telemetry.service';
 
 describe('TelemetryErrorHandler', () => {
@@ -47,5 +49,23 @@ describe('TelemetryErrorHandler', () => {
 
     expect(telemetryMock.trackException).toHaveBeenCalledWith(err);
     expect(resilienceMock.registerUnhandledError).not.toHaveBeenCalled();
+  });
+
+  // Cenário: adapter de sessão indisponível (setNumber devolve false).
+  // Objetivo: o guard repassa o false e o reload por chunk não acontece.
+  it('should not reload on chunk errors when the session adapter cannot persist', () => {
+    const setNumber = jest.fn().mockReturnValue(false);
+    const storage = {
+      convenience: { session: { getNumber: () => null, setNumber } },
+    } as unknown as StorageService;
+    const guard = createStorageChunkReloadGuard(storage);
+    const reload = jest.fn();
+    const err = new Error('Failed to fetch dynamically imported module: /chunk-ABC.js');
+
+    const result = reloadOnceOnChunkError(err, guard, reload, 1000);
+
+    expect(setNumber).toHaveBeenCalledTimes(1);
+    expect(result).toBe(false);
+    expect(reload).not.toHaveBeenCalled();
   });
 });

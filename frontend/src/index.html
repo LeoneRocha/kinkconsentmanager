@@ -4,6 +4,11 @@
     <meta charset="utf-8" />
     <title>Checklist BDSM e lista de limites — Kink Consent Manager</title>
     <base href="/" />
+    <!--
+      Exceção ao "sem script no head": watchdog externo (a CSP script-src 'self' bloqueia inline) que mostra o painel de
+      falha, ou recarrega uma única vez, se o bundle principal não carregar. O sufixo vN no nome é obrigatório (nginx: immutable).
+    -->
+    <script src="/boot-watchdog.v1.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
     <!-- SEO Primário -->
