@@ -5,6 +5,8 @@ import { UI_BEHAVIOR_CONFIG, UiBehaviorConfig } from '../config/ui-behavior.conf
 import uiBehaviorJson from '../config/ui-behavior.json';
 import {
   API_WARMUP_CLOCK,
+  API_WARMUP_LOGGER,
+  formatMinutes,
   API_WARMUP_LAST_SUCCESS_STORAGE_KEY,
   ApiWarmupService,
 } from './api-warmup.service';
@@ -24,6 +26,7 @@ interface SetupOptions {
 
 describe('ApiWarmupService', () => {
   let interceptorCalls: number;
+  let logger: { info: jest.Mock; warn: jest.Mock; debug: jest.Mock };
 
   const setup = ({ enabled = true, apiBaseUrl = API_BASE, now = NOW }: SetupOptions = {}) => {
     const config: UiBehaviorConfig = {
@@ -44,6 +47,7 @@ describe('ApiWarmupService', () => {
         { provide: API_BASE_URL, useValue: apiBaseUrl },
         { provide: UI_BEHAVIOR_CONFIG, useValue: config },
         { provide: API_WARMUP_CLOCK, useValue: () => now },
+        { provide: API_WARMUP_LOGGER, useValue: logger },
       ],
     });
     return {
@@ -55,6 +59,7 @@ describe('ApiWarmupService', () => {
 
   beforeEach(() => {
     interceptorCalls = 0;
+    logger = { info: jest.fn(), warn: jest.fn(), debug: jest.fn() };
     localStorage.clear();
   });
 
@@ -219,5 +224,87 @@ describe('ApiWarmupService', () => {
 
     // Assert
     expect(() => http.expectOne(HEALTH_URL).flush('Healthy')).not.toThrow();
+  });
+
+  // Cenário: API respondeu 200.
+  // Objetivo: log de sucesso em info com selo colorido (%c) e o próximo intervalo legível.
+  it('should log a styled success message', () => {
+    // Arrange
+    const { service, http } = setup();
+
+    // Act
+    service.warmUp();
+    http.expectOne(HEALTH_URL).flush('Healthy');
+
+    // Assert
+    expect(logger.info).toHaveBeenCalledTimes(1);
+    const [message, ...styles] = logger.info.mock.calls[0] as string[];
+    expect(message).toContain('%cKCM');
+    expect(message).toContain('API is awake');
+    expect(message).toContain('20 min');
+    expect(styles).toHaveLength(4);
+    expect(logger.warn).not.toHaveBeenCalled();
+  });
+
+  // Cenário: API inalcançável (status 0) ou ainda subindo (503).
+  // Objetivo: log de aviso em warn, explicando a causa provável e a URL, sem erro.
+  it.each([
+    [0, 'API unreachable'],
+    [503, 'API answered 503'],
+  ])('should log a styled warning when the API answers %i', (status, expected) => {
+    // Arrange
+    const { service, http } = setup();
+
+    // Act
+    service.warmUp();
+    http.expectOne(HEALTH_URL).flush('', { status, statusText: 'x' });
+
+    // Assert
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    const [message] = logger.warn.mock.calls[0] as string[];
+    expect(message).toContain(expected);
+    expect(message).toContain(HEALTH_URL);
+    expect(logger.info).not.toHaveBeenCalled();
+  });
+
+  // Cenário: chamada pulada (desligado, sem URL ou intervalo ainda válido).
+  // Objetivo: log discreto em debug com o motivo.
+  it.each([
+    ['disabled', { enabled: false }, 'apiWarmup.enabled = false'],
+    ['without API URL', { apiBaseUrl: '' }, 'no API base URL'],
+  ])('should log a debug message when %s', (_label, options, expected) => {
+    // Arrange
+    const { service } = setup(options);
+
+    // Act
+    service.warmUp();
+
+    // Assert
+    expect(logger.debug).toHaveBeenCalledTimes(1);
+    expect(logger.debug.mock.calls[0][0]).toContain(expected);
+  });
+
+  // Cenário: F5 dentro do intervalo.
+  // Objetivo: log em debug dizendo que a API foi acordada há pouco.
+  it('should log a debug message when the last success is recent', () => {
+    // Arrange
+    const { service, storage } = setup();
+    storage.setLocal(API_WARMUP_LAST_SUCCESS_STORAGE_KEY, NOW - 1000);
+
+    // Act
+    service.warmUp();
+
+    // Assert
+    expect(logger.debug.mock.calls[0][0]).toContain('less than 20 min ago');
+  });
+
+  // Cenário: formatação de tempos para o log.
+  // Objetivo: segundos abaixo de 1 min e minutos com 1 casa acima disso.
+  it.each([
+    [30_000, '30 s'],
+    [1_200_000, '20 min'],
+    [90_000, '1.5 min'],
+  ])('should format %i ms as %s', (ms, expected) => {
+    expect(formatMinutes(ms)).toBe(expected);
   });
 });

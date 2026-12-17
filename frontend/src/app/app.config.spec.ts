@@ -9,7 +9,13 @@ import {
   restoreSessionInBackground,
   warmUpApiInBackground,
 } from './app.config';
-import { API_BASE_URL, AuthService, I18nService, SESSION_HINT_STORAGE_KEY } from './core/services';
+import {
+  API_BASE_URL,
+  API_WARMUP_LOGGER,
+  AuthService,
+  I18nService,
+  SESSION_HINT_STORAGE_KEY,
+} from './core/services';
 
 @Component({ selector: 'app-stub', template: '' })
 class StubComponent {}
@@ -140,6 +146,10 @@ describe('boot initializers', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
+        {
+          provide: API_WARMUP_LOGGER,
+          useValue: { info: jest.fn(), warn: jest.fn(), debug: jest.fn() },
+        },
         provideAppInitializer(warmUpApiInBackground),
       ],
     });
