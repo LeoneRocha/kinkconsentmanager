@@ -27,7 +27,7 @@ Esta pasta guarda tempos, limites e modos da interface que **não são sensívei
 
 Vale para todos os modos:
 
-- O **loading de navegação** (troca de página cujo código ainda está sendo baixado) só aparece depois de `navigationDelayMs`. No sóbrio ele é o spinner; no festivo, o diabinho.
+- O **loading de navegação** (troca de página cujo código ainda está sendo baixado) só aparece depois de `navigationDelayMs`. Em qualquer modo ele é o spinner sóbrio; o diabinho fica só no loading inicial (inclusive após reload por erro de chunk) e no easter egg do modo festivo.
 - O sorteio é um **"saco embaralhado"**: cada frase do pool aparece uma vez, em ordem aleatória, até todas terem saído; aí começa um novo ciclo, sem repetir a última mostrada na virada. O estado do ciclo fica em `localStorage` (`kcm:loading-tagline-bag` para o loading e o duplo clique; `kcm:mascot-message-bag` para o mascote) e vale entre recarregamentos. Se o pool mudar (dia, mês ou temporada nova), o ciclo se ajusta sozinho. Com uma só frase no pool, ela se repete; storage indisponível não gera erro.
 - O **easter egg** (duplo clique na marca do cabeçalho) sempre mostra o diabinho com frase, por `easterEggDurationMs`, mesmo no modo sóbrio.
 - Com **movimento reduzido** (configuração do sistema ou botão de acessibilidade do app), não há tempo mínimo e a animação fica parada.

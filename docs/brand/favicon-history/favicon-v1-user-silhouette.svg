@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Kink Consent Manager">
+  <defs>
+    <linearGradient id="kcm-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#221230" />
+      <stop offset="55%" stop-color="#130b1c" />
+      <stop offset="100%" stop-color="#09060e" />
+    </linearGradient>
+    <linearGradient id="kcm-crimson" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#fb7185" />
+      <stop offset="48%" stop-color="#e11d48" />
+      <stop offset="100%" stop-color="#9f1239" />
+    </linearGradient>
+    <linearGradient id="kcm-horn" x1="0%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af" />
+      <stop offset="52%" stop-color="#e11d48" />
+      <stop offset="100%" stop-color="#881337" />
+    </linearGradient>
+  </defs>
+
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#kcm-bg)" stroke="#e11d48" stroke-opacity="0.55" stroke-width="1.5" />
+
+  <!-- Subtle radial aura behind the user figure -->
+  <circle cx="31" cy="34" r="22" fill="#e11d48" fill-opacity="0.14" />
+
+  <!-- Barbed Devil Tail emerging from the right side of the user silhouette -->
+  <path d="M 38.5 47.0 C 45.8 51.0, 52.8 48.2, 54.4 40.4 C 55.4 36.0, 54.6 31.8, 53.8 28.0 C 51.8 28.8, 49.6 29.4, 47.8 29.1 C 50.2 25.0, 52.4 21.4, 54.0 17.2 C 56.2 21.6, 58.2 25.6, 60.0 29.8 C 58.2 29.6, 56.6 28.8, 55.6 27.8 C 57.2 32.4, 58.0 37.4, 56.6 42.8 C 54.0 52.4, 44.8 54.0, 37.0 49.6 Z" fill="url(#kcm-crimson)" />
+
+  <!-- Curved Horns rising from the head -->
+  <path d="M 24.4 18.2 C 18.0 15.2, 15.6 9.8, 20.8 6.4 C 19.6 10.4, 21.6 13.8, 27.0 16.2 Z" fill="url(#kcm-horn)" />
+  <path d="M 33.6 18.2 C 40.0 15.2, 42.4 9.8, 37.2 6.4 C 38.4 10.4, 36.4 13.8, 31.0 16.2 Z" fill="url(#kcm-horn)" />
+
+  <!-- Stylized User Silhouette (Head + Shoulders/Torso) -->
+  <circle cx="29" cy="24.5" r="9.2" fill="url(#kcm-crimson)" />
+  <path d="M 13.5 52.2 C 13.5 41.6, 20.2 36.2, 29 36.2 C 37.8 36.2, 44.5 41.6, 44.5 52.2 C 44.5 53.9, 43.2 55.2, 41.5 55.2 L 16.5 55.2 C 14.8 55.2, 13.5 53.9, 13.5 52.2 Z" fill="url(#kcm-crimson)" />
+</svg>

@@ -640,6 +640,31 @@ describe('App', () => {
     jest.useRealTimers();
   });
 
+  // Cenário: modo festivo com navegação lenta entre rotas.
+  // Objetivo: o loading de navegação usar sempre o spinner sóbrio, sem o diabinho.
+  it('should show the neutral spinner as navigation fallback in festive mode', () => {
+    jest.useFakeTimers();
+    loadingMode = 'festive';
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    jest.advanceTimersByTime(INITIAL_FADE_MS);
+    fixture.detectChanges();
+
+    events.next(new NavigationStart(2, '/checklist'));
+    jest.advanceTimersByTime(TEST_NAVIGATION_DELAY_MS);
+    fixture.detectChanges();
+
+    const fallback = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="navigation-loading"]',
+    );
+    expect(fallback?.querySelector('app-spinner-figure')).not.toBeNull();
+    expect(fallback?.querySelector('app-devil-figure')).toBeNull();
+    jest.useRealTimers();
+  });
+
   // Cenário: modo sóbrio com o easter egg disparado.
   // Objetivo: o easter egg continuar sempre ativo, com o diabinho e a frase.
   it('should keep the easter egg with the devil and tagline in sober mode', () => {

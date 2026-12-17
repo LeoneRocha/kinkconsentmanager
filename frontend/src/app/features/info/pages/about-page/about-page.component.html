@@ -16,9 +16,18 @@
   </nav>
 
   <header class="info-page__header">
-    <span class="info-page__icon" aria-hidden="true">
-      <i class="fa-solid fa-heart"></i>
-    </span>
+    <button
+      type="button"
+      class="info-page__icon info-page__icon--action"
+      [class.info-page__icon--animating]="mascotAnimating()"
+      data-testid="about-mascot-trigger"
+      [attr.aria-label]="'aboutMeetMascotCta' | schemaTranslate: 'ui'"
+      [attr.title]="'aboutMeetMascotCta' | schemaTranslate: 'ui'"
+      (click)="onMascotClick($event)"
+      (animationend)="onMascotAnimationEnd($event)"
+    >
+      <i class="fa-solid fa-heart" aria-hidden="true"></i>
+    </button>
     <div class="info-page__header-copy">
       <h1
         class="info-page__title"
@@ -127,21 +136,4 @@
       <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
     </a>
   </footer>
-
-  <div class="info-page__mascot">
-    <button
-      type="button"
-      class="info-page__mascot-btn"
-      [class.info-page__mascot-btn--animating]="mascotAnimating()"
-      data-testid="about-mascot-trigger"
-      [attr.aria-label]="'aboutMeetMascotCta' | schemaTranslate: 'ui'"
-      [attr.title]="'aboutMeetMascotCta' | schemaTranslate: 'ui'"
-      (click)="onMascotClick($event)"
-      (animationend)="onMascotAnimationEnd($event)"
-    >
-      <span class="info-page__mascot-icon" aria-hidden="true">
-        <app-devil-figure />
-      </span>
-    </button>
-  </div>
 </section>

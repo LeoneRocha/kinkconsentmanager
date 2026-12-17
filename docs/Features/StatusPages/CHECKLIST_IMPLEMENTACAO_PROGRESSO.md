@@ -3,7 +3,7 @@
 **Projeto:** KinkConsentManager · **Feature:** `StatusPages`
 **Referências:** `LEVANTAMENTO_FUNCIONAL_TECNICO.md`, `PLANO_IMPLEMENTACAO_FRONTEND.md`
 **Legenda:** ⬜ Pendente · 🟨 Em andamento · ✅ Concluído · ⛔ Bloqueado · ⏸️ Futura
-**Atualizado em:** 17/12/2026 (B0 a B8, SP-39 e SP-41 concluídos)
+**Atualizado em:** 17/12/2026 (B0 a B9 concluídos; SP-43 futura)
 
 > ▶️ **Retomado em 17/12/2026 (B2 a B9; 404 HTTP real do host fica fora).** O código de B1 permanece como base. A rota `**` deixa de redirecionar e passa a exibir a página 404.
 
@@ -20,8 +20,8 @@
 | B6 | Interceptor de rede/API | 4/4 | 100 | ✅ |
 | B7 | Banner de status | 3/3 | 100 | ✅ |
 | B8 | Sessão expirada | 4/4 | 100 | ✅ |
-| B9 | Docs, E2E e fechamento | 2/5 | 40 | 🟨 |
-| **Total** | — | **40/43** | **93** | **🟨** |
+| B9 | Docs, E2E e fechamento | 4/5 | 80 | ✅ |
+| **Total** | — | **42/43** | **98** | **✅** (SP-43 futura) |
 
 ## B0 — Docs da feature
 
@@ -111,7 +111,7 @@
 | ID | Item | Status | Obs. |
 |---|---|---|---|
 | SP-39 | Docs globais e `CHANGELOG` | ✅ | 2026-12-17. `ARCHITECTURE`, `README`, `README-TECNICO`, `PROJECT_GUIDELINES`, `frontend/README` e `CHANGELOG`. |
-| SP-40 | E2E/QA (Android, iPhone, desktop) | ⬜ | |
+| SP-40 | E2E/QA (Android, iPhone, desktop) | ✅ | 2026-12-17. QA aprovado com ressalvas (Playwright no scratchpad, API mockada, 3 viewports). Alvo de toque do link de suporte da 403 corrigido. `returnUrl=//evil.com` coberto por spec, não por E2E. |
 | SP-41 | Validação oficial (build, `test:ci`, `build:prod`, subida) | ✅ | 2026-12-17. tsc, prettier, check:i18n, test:ci (213/1416), coverage (90,9% stmts), build:prod sem warning de budget, `app-mascot` e páginas de status em chunks lazy, subida OK (`/`, 404, `/forbidden`, `/error`). |
-| SP-42 | Revisão final | ⬜ | |
+| SP-42 | Revisão final | ✅ | 2026-12-17. APTO COM RESSALVAS, sem bloqueante. Ressalvas: `app-devil-figure` fica sempre no DOM do header e do footer (custo baixo); conferir no navegador o botão do ícone da página Sobre. |
 | SP-43 | 404 HTTP real (SEO B7: SWA sem `navigationFallback` global, rotas explícitas, nginx com `error_page 404`) | ⏸️ futura | O SPA entrega o 404 visual com noindex; o host ainda responde 200 (soft 404). Depende do host SWA/nginx. Ver `SeoIndexacao` B7. |

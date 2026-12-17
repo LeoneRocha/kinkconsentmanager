@@ -151,6 +151,30 @@ svg {
   }
 }
 
+// Variante tridente: só a arma se mexe (balanço com pivô na mão); corpo, cauda e olhos ficam parados.
+.app-loading__trident {
+  transform-origin: 68px 66px;
+  animation: trident 1.6s ease-in-out infinite;
+}
+
+:host(.app-devil-figure--trident) {
+  .app-loading__bounce,
+  .app-loading__tail,
+  .app-loading__eyes {
+    animation: none;
+  }
+}
+
+@keyframes trident {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg) translateY(-2px);
+  }
+}
+
 @mixin still {
   svg * {
     animation: none;

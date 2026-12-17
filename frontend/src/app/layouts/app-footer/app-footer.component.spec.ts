@@ -96,6 +96,27 @@ describe('AppFooterComponent', () => {
     );
   });
 
+  // Cenário: marca do rodapé com ícone estático e diabinho para o hover.
+  // Objetivo: o diabinho existe, fica oculto aos leitores de tela e o alt do ícone é preservado.
+  it('should render a decorative devil next to the footer brand icon', async () => {
+    const fixture = TestBed.createComponent(AppFooterComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector(
+      '.app-shell__footer-brand-link',
+    );
+    const devilWrapper = link?.querySelector('.app-shell__footer-brand-devil');
+    expect(devilWrapper?.getAttribute('aria-hidden')).toBe('true');
+    expect(devilWrapper?.querySelector('app-devil-figure')).not.toBeNull();
+    expect(devilWrapper?.querySelector('app-devil-figure')?.classList).toContain(
+      'app-devil-figure--trident',
+    );
+    expect(link?.querySelector('img.app-shell__footer-brand-icon')?.getAttribute('alt')).toBe(
+      'Kink Consent Manager',
+    );
+  });
+
   it('should show feedback footer link only when supportFeedback.enabled is true', async () => {
     const original = {
       ...environment.supportFeedback,

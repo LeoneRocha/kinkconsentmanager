@@ -1,26 +1,33 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { MASCOT_MESSAGE_RANDOM, MascotEasterEggService } from '../../../core/services';
+import {
+  MASCOT_FIGURE_RANDOM,
+  MASCOT_MESSAGE_RANDOM,
+  MascotEasterEggService,
+} from '../../../core/services';
 import { MascotEasterEggComponent } from './mascot-easter-egg.component';
 
 describe('MascotEasterEggComponent', () => {
   let fixture: ComponentFixture<MascotEasterEggComponent>;
   let service: MascotEasterEggService;
   let host: HTMLElement;
+  let figureRandom: number;
 
   beforeEach(async () => {
+    figureRandom = 0;
     await TestBed.configureTestingModule({
       imports: [MascotEasterEggComponent],
       providers: [
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
         { provide: MASCOT_MESSAGE_RANDOM, useValue: () => 0 },
+        { provide: MASCOT_FIGURE_RANDOM, useValue: () => figureRandom },
       ],
     }).compileComponents();
 
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('pt-BR', {
       ui: {
-        mascotEasterEggTitle: 'Diabinho do Chicote',
+        mascotEasterEggTitle: 'Diabinho Pervertido',
         mascotEasterEggClose: 'Fechar',
         mascotEasterEggMessage1: 'Sem combinado, sem chicote.',
       },
@@ -56,7 +63,7 @@ describe('MascotEasterEggComponent', () => {
     expect(dialog.getAttribute('role')).toBe('dialog');
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.getAttribute('aria-labelledby')).toBe('mascot-egg-title');
-    expect(host.querySelector('#mascot-egg-title')?.textContent).toContain('Diabinho do Chicote');
+    expect(host.querySelector('#mascot-egg-title')?.textContent).toContain('Diabinho Pervertido');
     expect(host.querySelector('[data-testid="mascot-egg-version"]')).toBeNull();
     expect(host.querySelector('[data-testid="mascot-egg-message"]')?.textContent).toContain(
       'Sem combinado, sem chicote.',
@@ -110,5 +117,36 @@ describe('MascotEasterEggComponent', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
 
     expect(service.visible()).toBe(false);
+  });
+  // Cenário: sorteio da arma caiu no chicote.
+  // Objetivo: o boneco usa a variante chicote, com o título fixo do mascote.
+  it('should render the whip figure with the fixed title when the draw picks the whip', async () => {
+    // Arrange
+    figureRandom = 0.2;
+
+    // Act
+    await openOverlay();
+
+    // Assert
+    const figure = host.querySelector('app-devil-figure') as HTMLElement;
+    expect(figure.querySelector('.app-loading__whip')).not.toBeNull();
+    expect(figure.querySelector('.app-loading__trident')).toBeNull();
+    expect(host.querySelector('#mascot-egg-title')?.textContent).toContain('Diabinho Pervertido');
+  });
+
+  // Cenário: sorteio da arma caiu no tridente.
+  // Objetivo: o boneco usa a variante tridente, com o mesmo título fixo do mascote.
+  it('should render the trident figure with the fixed title when the draw picks the trident', async () => {
+    // Arrange
+    figureRandom = 0.8;
+
+    // Act
+    await openOverlay();
+
+    // Assert
+    const figure = host.querySelector('app-devil-figure') as HTMLElement;
+    expect(figure.querySelector('.app-loading__trident')).not.toBeNull();
+    expect(figure.querySelector('.app-loading__whip')).toBeNull();
+    expect(host.querySelector('#mascot-egg-title')?.textContent).toContain('Diabinho Pervertido');
   });
 });

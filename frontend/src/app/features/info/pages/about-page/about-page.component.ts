@@ -7,7 +7,6 @@ import {
   MascotEasterEggService,
 } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
-import { DevilFigureComponent } from '../../../../shared/components/app-loading/devil-figure';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 import { joinInfoSpeechParts } from '../info-page-speech.util';
 
@@ -16,7 +15,7 @@ const MASCOT_TRIGGER_FALLBACK_MS = 700;
 
 @Component({
   selector: 'app-about-page',
-  imports: [RouterLink, SchemaTranslatePipe, ReadAloudButtonComponent, DevilFigureComponent],
+  imports: [RouterLink, SchemaTranslatePipe, ReadAloudButtonComponent],
   templateUrl: './about-page.component.html',
   styleUrl: './about-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,7 +55,7 @@ export class AboutPageComponent {
 
   /**
    * Atalho escondido: clicar no título da página também abre o mascote, sem animação de gatilho.
-   * O caminho acessível por teclado continua sendo o ícone no fim da página.
+   * O caminho acessível por teclado continua sendo o ícone do cabeçalho (botão).
    */
   protected onTitleClick(): void {
     if (this.mascotAnimating()) {

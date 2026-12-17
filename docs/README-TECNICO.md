@@ -154,6 +154,40 @@ Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS
 - `frontend/coverage/junit/test-results.xml`
 - HTML: `frontend/coverage/index.html`, `frontend/coverage/html/test-report.html`, `frontend/coverage/jest-stare/index.html`, `frontend/coverage/jest-html-reporters/test-report.html`
 
+### Testar as páginas e avisos de status (`StatusPages`)
+
+Com o frontend em `http://localhost:4200` (`npm.cmd start`). Todas essas páginas são `noindex` e não entram no sitemap.
+
+Páginas abertas direto pela URL:
+
+| URL | O que aparece |
+| --- | --- |
+| `/rota/inexistente` (qualquer caminho sem rota, inclusive aninhado, como `/pt/rota/inexistente`) | 404 com o diabinho perdido, no mesmo endereço (sem redirect), e CTA de volta ao início |
+| `/forbidden` | 403 com o diabinho bloqueado, CTA ao início e link de suporte |
+| `/error?code=KCM-TEST-1234` | Erro grave com o código copiável, botão "Tentar novamente" (recarrega) e link de volta ao início |
+| `/error` ou `/error?code=<script>` | Erro grave sem código (o `code` só aparece se casar com `^KCM-[A-Z0-9-]{4,40}$`) |
+| `/signin?reason=expired&returnUrl=%2Fprofile` | Signin com o diabinho dormindo e o aviso de sessão expirada; depois do login volta a `/profile` |
+| `/signin?reason=expired&returnUrl=%2F%2Fevil.com` | Mesmo aviso, mas o `returnUrl` externo é descartado e o login segue ao dashboard |
+
+Avisos do banner no topo (não têm rota; dependem do estado da rede ou da API):
+
+| Aviso | Como provocar |
+| --- | --- |
+| Sem conexão | DevTools → Network → throttling `Offline`. Ao voltar para `No throttling`, aparece "Conexão restaurada" e some sozinho |
+| Manutenção (API inalcançável) | Pare a API e navegue por telas que chamam a API: 2 falhas de rede seguidas (`resilience.apiUnreachableThreshold`) mostram o aviso |
+| Manutenção (503) e 429 | O DevTools não troca o status da resposta; use Playwright com `page.route` (exemplo abaixo) |
+| Sessão expirada em tela pública | Só aparece se a sessão expirar com o app em uso: entre, fique numa tela pública e faça o `auth/refresh` responder 401 (Playwright) |
+| Sessão expirada em `/profile` | Com o `auth/refresh` respondendo 401 em `/profile`, o app vai a `/signin?returnUrl=%2Fprofile&reason=expired` |
+
+```ts
+// 429 com contagem regressiva de 5 s; troque por status 503 para o aviso de manutenção.
+await page.route('**/api/v1/**', (route) =>
+  route.fulfill({ status: 429, headers: { 'Retry-After': '5' }, body: '' }),
+);
+```
+
+O erro grave também é aberto sozinho pelo app quando há 5 exceções não tratadas em 10 s ou 3 respostas 5xx em 30 s (bloco `resilience` de `ui-behavior.json`), no máximo uma vez a cada 60 s. A cobertura automatizada está nos specs de `features/status/`, `app-status-banner`, `resilience.interceptor`, `network-status.service`, `resilience.service`, `return-url.helper` e `signin-page`.
+
 ---
 
 ## Onde está cada guia técnico

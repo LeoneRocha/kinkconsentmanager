@@ -12,12 +12,19 @@ import { Router, RouterLink } from '@angular/router';
 import { UI_BEHAVIOR_CONFIG } from '../../core/config/ui-behavior.config';
 import { APP_ROUTE_COMMANDS } from '../../core/routes';
 import { AuthService, LoadingEasterEggService } from '../../core/services';
+import { DevilFigureComponent } from '../../shared/components/app-loading/devil-figure';
 import { SchemaTranslatePipe } from '../../shared/pipes';
 import { HeaderPrimaryNavComponent, HeaderUtilitiesComponent } from './components';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, SchemaTranslatePipe, HeaderUtilitiesComponent, HeaderPrimaryNavComponent],
+  imports: [
+    RouterLink,
+    SchemaTranslatePipe,
+    HeaderUtilitiesComponent,
+    HeaderPrimaryNavComponent,
+    DevilFigureComponent,
+  ],
   templateUrl: './app-header.component.html',
   styleUrl: './app-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

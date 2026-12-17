@@ -220,57 +220,29 @@
     gap: 0.65rem;
   }
 
-  &__mascot {
-    display: flex;
-    justify-content: center;
-    margin-top: 0.5rem;
-  }
-
-  &__mascot-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
+  // Ícone do cabeçalho como gatilho do mascote (só na página Sobre); visual igual ao ícone estático.
+  &__icon--action {
     padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
+    font-family: inherit;
     cursor: pointer;
-    opacity: 0.45;
-    transition: opacity 0.16s ease;
-
-    &:hover,
-    &:focus-visible {
-      opacity: 1;
-    }
 
     &:focus-visible {
       @include m.focus-ring;
     }
-
-    &--animating {
-      opacity: 1;
-      animation: mascotPop 0.5s ease-in-out;
-    }
   }
 
-  // Mini diabinho: a figura lê --app-loading-size no próprio :host.
-  &__mascot-icon {
-    --app-loading-size: 2rem;
-    display: inline-flex;
-    pointer-events: none;
+  &__icon--animating {
+    animation: mascotPop 0.5s ease-in-out;
   }
 
   @media (prefers-reduced-motion: reduce) {
     &__back-link,
     &__cross-link,
-    &__contact-link,
-    &__mascot-btn {
+    &__contact-link {
       transition: none;
     }
 
-    &__mascot-btn--animating {
+    &__icon--animating {
       animation: none;
     }
   }

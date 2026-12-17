@@ -5,6 +5,7 @@ import { resolveLoadingTaglineKeys } from './loading-taglines.config';
 import { StorageService } from './storage.service';
 import { MASCOT_MESSAGE_BAG_STORAGE_KEY, TaglineBagState } from './loading-taglines.config';
 import {
+  MASCOT_FIGURE_RANDOM,
   MASCOT_MESSAGE_KEYS,
   MASCOT_MESSAGE_RANDOM,
   MascotEasterEggService,
@@ -15,6 +16,7 @@ const FIXED_NOW = new Date(2026, 4, 12);
 
 describe('MascotEasterEggService', () => {
   let random: number;
+  let figureRandom: number;
   let dateKeys: string[];
   let service: MascotEasterEggService;
 
@@ -23,6 +25,7 @@ describe('MascotEasterEggService', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: MASCOT_MESSAGE_RANDOM, useValue: () => random },
+        { provide: MASCOT_FIGURE_RANDOM, useValue: () => figureRandom },
         { provide: I18nService, useValue: { uiKeysMatching: () => dateKeys } },
         { provide: LOADING_TAGLINE_CLOCK, useValue: () => FIXED_NOW },
       ],
@@ -33,10 +36,12 @@ describe('MascotEasterEggService', () => {
   beforeEach(() => {
     localStorage.clear();
     random = 0;
+    figureRandom = 0;
     dateKeys = [];
     TestBed.configureTestingModule({
       providers: [
         { provide: MASCOT_MESSAGE_RANDOM, useValue: () => random },
+        { provide: MASCOT_FIGURE_RANDOM, useValue: () => figureRandom },
         { provide: I18nService, useValue: { uiKeysMatching: () => dateKeys } },
         { provide: LOADING_TAGLINE_CLOCK, useValue: () => FIXED_NOW },
       ],
@@ -174,5 +179,46 @@ describe('MascotEasterEggService', () => {
     random = 0.99;
     service.open();
     expect(service.messageKey()).toBe('loadingTaglineDate20260512');
+  });
+  // Cenário: sorteio da arma com random abaixo de 0,5.
+  // Objetivo: o mascote abre com o chicote.
+  it('should open with the whip when the figure draw is below one half', () => {
+    // Arrange
+    figureRandom = 0.49;
+
+    // Act
+    service.open();
+
+    // Assert
+    expect(service.figureVariant()).toBe('whip');
+  });
+
+  // Cenário: sorteio da arma com random a partir de 0,5.
+  // Objetivo: o mascote abre com o tridente.
+  it('should open with the trident when the figure draw is one half or more', () => {
+    // Arrange
+    figureRandom = 0.5;
+
+    // Act
+    service.open();
+
+    // Assert
+    expect(service.figureVariant()).toBe('trident');
+  });
+
+  // Cenário: duas aberturas com sorteios diferentes.
+  // Objetivo: a arma é sorteada de novo a cada abertura, alternando entre chicote e tridente.
+  it('should draw the figure again on every open', () => {
+    // Arrange
+    figureRandom = 0.9;
+    service.open();
+    service.close();
+    figureRandom = 0.1;
+
+    // Act
+    service.open();
+
+    // Assert
+    expect(service.figureVariant()).toBe('whip');
   });
 });

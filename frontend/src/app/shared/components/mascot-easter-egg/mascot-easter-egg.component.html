@@ -20,7 +20,7 @@
     </button>
     <div class="mascot-egg__content">
       <div class="mascot-egg__figure" aria-hidden="true">
-        <app-devil-figure />
+        <app-devil-figure [variant]="egg.figureVariant()" />
       </div>
       <h2 id="mascot-egg-title" class="mascot-egg__title" data-testid="mascot-egg-title">
         {{ 'mascotEasterEggTitle' | schemaTranslate: 'ui' }}

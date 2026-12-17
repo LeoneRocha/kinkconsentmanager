@@ -62,10 +62,54 @@
   }
 }
 
+.app-shell__footer-brand-mark {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
 .app-shell__footer-brand-icon {
   width: 1.75rem;
   height: 1.75rem;
   object-fit: contain;
+}
+
+// Diabinho animado sobreposto ao ícone; só aparece (e anima) com hover/foco em dispositivos com hover.
+.app-shell__footer-brand-devil {
+  --app-loading-size: 100%;
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-shell__footer-brand-link:hover,
+  .app-shell__footer-brand-link:focus-visible {
+    .app-shell__footer-brand-devil {
+      display: block;
+    }
+
+    .app-shell__footer-brand-icon {
+      opacity: 0;
+    }
+  }
+
+  // Movimento reduzido pelo app: mantém o ícone estático.
+  :host-context(html.app-reduced-motion) {
+    .app-shell__footer-brand-link:hover,
+    .app-shell__footer-brand-link:focus-visible {
+      .app-shell__footer-brand-devil {
+        display: none;
+      }
+
+      .app-shell__footer-brand-icon {
+        opacity: 1;
+      }
+    }
+  }
 }
 
 .app-shell__footer-brand-title {

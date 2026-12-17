@@ -87,7 +87,7 @@ describe('AboutPageComponent', () => {
       jest.restoreAllMocks();
     });
 
-    // Cenário: ícone do mascote no fim da página.
+    // Cenário: ícone do cabeçalho como gatilho do mascote.
     // Objetivo: botão sem navegação, com aria-label e title i18n.
     it('should render a non-navigating icon button with an i18n aria-label', () => {
       const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
@@ -99,6 +99,9 @@ describe('AboutPageComponent', () => {
       expect(button?.getAttribute('aria-label')).toBe(aboutTranslations.ui.aboutMeetMascotCta);
       expect(button?.getAttribute('title')).toBe(aboutTranslations.ui.aboutMeetMascotCta);
       expect(button?.getAttribute('href')).toBeNull();
+      expect(button?.classList).toContain('info-page__icon');
+      expect(button?.closest('.info-page__header')).not.toBeNull();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.info-page__mascot')).toBeNull();
     });
 
     // Cenário: clique anima o ícone e abre só ao fim da animação.
@@ -112,7 +115,7 @@ describe('AboutPageComponent', () => {
       button.click();
       fixture.detectChanges();
 
-      expect(button.classList).toContain('info-page__mascot-btn--animating');
+      expect(button.classList).toContain('info-page__icon--animating');
       expect(open).not.toHaveBeenCalled();
 
       button.dispatchEvent(new Event('animationend'));
@@ -120,7 +123,7 @@ describe('AboutPageComponent', () => {
 
       expect(open).toHaveBeenCalledTimes(1);
       expect(open).toHaveBeenCalledWith(button);
-      expect(button.classList).not.toContain('info-page__mascot-btn--animating');
+      expect(button.classList).not.toContain('info-page__icon--animating');
     });
 
     // Cenário: animationend nunca dispara.
@@ -147,7 +150,7 @@ describe('AboutPageComponent', () => {
       button.click();
 
       expect(open).toHaveBeenCalledTimes(1);
-      expect(button.classList).not.toContain('info-page__mascot-btn--animating');
+      expect(button.classList).not.toContain('info-page__icon--animating');
     });
 
     // Cenário: usuário clica no título "Sobre o Kink Consent Manager".

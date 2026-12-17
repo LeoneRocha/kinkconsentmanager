@@ -153,6 +153,25 @@ describe('AppHeaderComponent', () => {
     expect(el.querySelector('[data-testid="header-mobile-nav-toggle"]')).not.toBeNull();
   });
 
+  // Cenário: marca do header com ícone estático e diabinho com tridente para o hover.
+  // Objetivo: o diabinho existe, fica oculto aos leitores de tela e o alt do ícone é preservado.
+  it('should render a decorative devil next to the brand icon', async () => {
+    const fixture = TestBed.createComponent(AppHeaderComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const badge = (fixture.nativeElement as HTMLElement).querySelector('.app-shell__brand-badge');
+    const devilWrapper = badge?.querySelector('.app-shell__brand-devil');
+    expect(devilWrapper?.getAttribute('aria-hidden')).toBe('true');
+    expect(devilWrapper?.querySelector('app-devil-figure')).not.toBeNull();
+    expect(devilWrapper?.querySelector('app-devil-figure')?.classList).toContain(
+      'app-devil-figure--trident',
+    );
+    expect(badge?.querySelector('img.app-shell__brand-icon')?.getAttribute('alt')).toBe(
+      'Kink Consent Manager',
+    );
+  });
+
   // Cenário: Clique direto no título `.app-shell__brand-title` estando em outra rota e com menu aberto.
   // Objetivo: Garantir que o clique navegue para `/` e feche popovers abertos do cabeçalho.
   it('should navigate to / and close open popovers when clicking app-shell__brand-title', async () => {

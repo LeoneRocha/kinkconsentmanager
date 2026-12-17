@@ -70,4 +70,29 @@ describe('DevilFigureComponent', () => {
     expect(secondId).toBeTruthy();
     expect(firstId).not.toBe(secondId);
   });
+  // Cenário: boneco renderizado com a variante tridente (marca do header e do rodapé).
+  // Objetivo: trocar o chicote pelo tridente, usar o quadro centralizado e marcar o host para parar o resto.
+  it('should render the trident instead of the whip when variant is trident', async () => {
+    // Arrange
+    fixture.componentRef.setInput('variant', 'trident');
+
+    // Act
+    await fixture.whenStable();
+
+    // Assert
+    expect(el.querySelector('.app-loading__trident')).not.toBeNull();
+    expect(el.querySelector('.app-loading__whip')).toBeNull();
+    expect(el.querySelector('.app-loading__arm')).toBeNull();
+    expect(el.querySelector('svg')?.getAttribute('viewBox')).toBe('-6 -7 98 98');
+    expect(el.classList).toContain('app-devil-figure--trident');
+  });
+
+  // Cenário: boneco sem input de variante (loading).
+  // Objetivo: manter o chicote e o quadro original, sem a classe do tridente.
+  it('should keep the whip and the default view box by default', () => {
+    // Assert
+    expect(el.querySelector('.app-loading__trident')).toBeNull();
+    expect(el.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 96 96');
+    expect(el.classList).not.toContain('app-devil-figure--trident');
+  });
 });

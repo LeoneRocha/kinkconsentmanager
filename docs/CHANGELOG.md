@@ -16,6 +16,16 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Papéis:** `AppRole` e `AuthUser.roles?` existem só no frontend; a API ainda não envia `roles`.
 - **Pendência:** 404 HTTP real (SP-43, SEO B7). O host ainda responde 200 (soft 404).
 
+### Ajustes de UI (`2026-12-17`)
+
+- **Loading de navegação sóbrio:** o fallback entre rotas usa sempre o spinner (`variant="spinner"`), inclusive no modo festivo. O diabinho fica no loading inicial (e após reload por erro de chunk) e no easter egg.
+- **Easter egg da página Sobre:** o bloco do mascote no fim da página saiu. O gatilho passou a ser o título e o ícone do cabeçalho, agora um botão com `aria-label`/`title` `aboutMeetMascotCta`, foco visível e a mesma micro-animação (movimento reduzido abre direto).
+- **Diabinho no hover da marca:** no header (`.app-shell__brand-badge`) e no rodapé (`.app-shell__footer-brand-link`, que troca `.app-shell__footer-brand-icon` por `.app-shell__footer-brand-devil`), hover e `:focus-visible` trocam o ícone pelo diabinho animado, em CSS puro, só com `(hover: hover)` e sem movimento reduzido.
+- **Página 403:** o link de suporte passou a ter alvo de toque mínimo de 44px.
+- **Variante tridente do diabinho:** `app-devil-figure` ganhou `variant` (`whip` padrão, para o loading; `trident`). No tridente só a arma balança, com pivô na mão. O hover da marca no header e no rodapé usa o tridente, e o `favicon.svg` virou o diabinho com tridente parado, no mesmo `viewBox` (`-6 -7 98 98`), sem salto de tamanho no hover. As versões anteriores do ícone foram guardadas em `docs/brand/favicon-history/`.
+- **Mascote da página Sobre alterna a arma:** a cada abertura o easter egg sorteia chicote ou tridente (50%), com título fixo (`mascotEasterEggTitle`: "Diabinho Pervertido", "Perverted Imp", "Diablillo Pervertido", no lugar de "Diabinho do Chicote"). O loading continua com o chicote.
+- **Ícone da marca (`public/favicon.svg`):** a silhueta antiga deu lugar ao diabinho do loading em pose parada (sem animação e sem os efeitos do chicote), com fundo transparente, sem moldura e com o rosto no centro vertical para alinhar com o título. Vale para a aba do navegador e para o header e o rodapé. `favicon.ico`, `favicon-32x32.png`, `apple-touch-icon.png` e os ícones do PWA (`icon-192/512.png`) ainda usam o desenho antigo.
+
 ## Perfil — contas vinculadas múltiplas, MSAL e bloqueio do "Próximo" (`2026-12-16`)
 
 - **Trocar o login preserva os vínculos:** `ChangeLoginAsync` não remove mais as contas externas. `ExternalLogins.Clear()` só roda em "Desvincular todos".

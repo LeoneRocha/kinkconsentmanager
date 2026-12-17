@@ -20,7 +20,11 @@
     [attr.aria-busy]="initialLoadingVisible() ? 'true' : null"
   >
     @if (navigationLoading() && !initialLoadingVisible()) {
-      <app-loading class="app-shell__nav-loading" data-testid="navigation-loading" />
+      <app-loading
+        class="app-shell__nav-loading"
+        variant="spinner"
+        data-testid="navigation-loading"
+      />
     }
     <router-outlet />
   </main>

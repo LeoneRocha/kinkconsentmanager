@@ -118,6 +118,14 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 - **Avisos no topo, sem tirar a pessoa da tela:** sem conexão, manutenção, excesso de tentativas (com contagem regressiva) e conexão restaurada. O aviso fica visível ao rolar.
 - **Sessão expirada:** em tela que exige login, a pessoa vai ao `/signin` com o diabinho dormindo e volta ao ponto de origem depois de entrar; em tela pública aparece um aviso com o botão "Entrar", só se a sessão expirou durante o uso. O rascunho do checklist continua no aparelho.
 - **Limite conhecido:** o servidor ainda responde 200 para endereços inexistentes (soft 404); o status 404 real fica para uma etapa futura. Ver [StatusPages](./Features/StatusPages/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
+- **Como testar:** `/rota/inexistente` (404), `/forbidden` (403), `/error?code=KCM-TEST-1234` (erro grave) e `/signin?reason=expired&returnUrl=%2Fprofile` (sessão expirada). Os avisos do banner e o passo a passo completo estão em [README-TECNICO.md](./README-TECNICO.md#testar-as-páginas-e-avisos-de-status-statuspages).
+
+### Marca, loading e easter eggs
+
+- **Ícone da marca:** o diabinho com tridente em pose parada, com fundo transparente e o rosto alinhado ao título. Aparece na aba do navegador, no header e no rodapé. Os ícones em PNG/ICO e os do PWA ainda usam a silhueta antiga.
+- **Diabinho animado no hover:** ao passar o mouse (ou focar com o teclado) na marca do header ou do rodapé, o ícone parado vira o diabinho animado, e só o tridente balança. Em toque e com movimento reduzido, fica o ícone parado.
+- **Loading entre telas:** sempre o spinner sóbrio, para não distrair durante a navegação. O diabinho aparece só no loading de abertura (no modo festivo), inclusive no recarregamento depois de erro de chunk.
+- **Easter eggs:** duplo clique na marca do header abre o loading em tela cheia. Na página Sobre, o título e o ícone de coração do cabeçalho abrem o mascote, que aparece às vezes com o chicote e às vezes com o tridente (sorteio a cada abertura). O loading continua sempre com o chicote.
 
 ### Ações de Conta e Nuvem
 

@@ -140,6 +140,7 @@
   align-items: center;
   justify-content: center;
   border-radius: v.$radius-sm;
+  position: relative;
   overflow: hidden;
   background: transparent;
   flex-shrink: 0;
@@ -155,6 +156,42 @@
   height: 100%;
   display: block;
   object-fit: contain;
+}
+
+// Diabinho animado sobreposto ao ícone; só aparece (e anima) com hover/foco em dispositivos com hover.
+.app-shell__brand-devil {
+  --app-loading-size: 100%;
+  position: absolute;
+  inset: 0;
+  display: none;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .app-shell__brand:hover,
+  .app-shell__brand:focus-visible {
+    .app-shell__brand-devil {
+      display: block;
+    }
+
+    .app-shell__brand-icon {
+      opacity: 0;
+    }
+  }
+
+  // Movimento reduzido pelo app: mantém o ícone estático.
+  :host-context(html.app-reduced-motion) {
+    .app-shell__brand:hover,
+    .app-shell__brand:focus-visible {
+      .app-shell__brand-devil {
+        display: none;
+      }
+
+      .app-shell__brand-icon {
+        opacity: 1;
+      }
+    }
+  }
 }
 
 .app-shell__brand-title {
