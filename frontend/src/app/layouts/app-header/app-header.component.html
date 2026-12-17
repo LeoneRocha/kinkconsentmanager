@@ -38,6 +38,8 @@
             src="brand-mark.svg"
             [attr.alt]="'title' | schemaTranslate: 'ui'"
             [attr.title]="campaignText() ?? ('title' | schemaTranslate: 'ui')"
+            [appTapTooltip]="campaignText() ?? ('title' | schemaTranslate: 'ui')"
+            tapTooltipPosition="below"
             class="app-shell__brand-icon"
             width="36"
             height="36"

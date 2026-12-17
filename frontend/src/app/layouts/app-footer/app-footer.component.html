@@ -16,6 +16,8 @@
               height="28"
               [attr.alt]="'title' | schemaTranslate: 'ui'"
               [attr.title]="campaignText() ?? ('title' | schemaTranslate: 'ui')"
+              [appTapTooltip]="campaignText() ?? ('title' | schemaTranslate: 'ui')"
+              tapTooltipPosition="above"
             />
             <span class="app-shell__footer-brand-devil" aria-hidden="true">
               <app-devil-figure variant="trident" />

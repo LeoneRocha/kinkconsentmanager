@@ -1,7 +1,7 @@
 {
   "$schema": "./ui-behavior.schema.json",
   "loading": {
-    "mode": "festive",
+    "mode": "sober",
     "navigationDelayMs": 150,
     "initialMinDisplayMs": 1500,
     "easterEggDurationMs": 15000,
@@ -11,7 +11,8 @@
     "storyAutoplayIntervalMs": 30000,
     "carouselTransitionMs": 1400,
     "landingRevealMs": 1000,
-    "landingRevealStaggerMs": 90
+    "landingRevealStaggerMs": 90,
+    "tapTooltipDisplayMs": 5000
   },
   "workerLoading": {
     "totalDelayMs": 3000,

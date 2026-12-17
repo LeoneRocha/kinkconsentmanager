@@ -59,10 +59,9 @@ export class SeoMetaService {
 
   /** Aplica `noindex, nofollow`, preservando o valor original apenas na primeira chamada. */
   setNoIndex(): void {
-    if (this.originalRobots === null) {
-      this.originalRobots =
-        this.meta.getTag(`name="${ROBOTS_META_NAME}"`)?.content?.trim() || ROBOTS_DEFAULT_CONTENT;
-    }
+    // Valor vazio na tag também cai no padrão (por isso `||`, e não `??`, na leitura).
+    this.originalRobots ??=
+      this.meta.getTag(`name="${ROBOTS_META_NAME}"`)?.content?.trim() || ROBOTS_DEFAULT_CONTENT;
     this.meta.updateTag({ name: ROBOTS_META_NAME, content: ROBOTS_NOINDEX_CONTENT });
   }
 

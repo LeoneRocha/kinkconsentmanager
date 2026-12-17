@@ -4,6 +4,7 @@ import { environment } from '../../../environments/environment';
 import { APP_ROUTE_COMMANDS } from '../../core/routes';
 import { AuthService, BrandCampaignService } from '../../core/services';
 import { DevilFigureComponent } from '../../shared/components/app-loading/devil-figure';
+import { TapTooltipDirective } from '../../shared/directives';
 import { SchemaTranslatePipe } from '../../shared/pipes';
 import {
   isShellFooterLinkVisible,
@@ -13,7 +14,7 @@ import {
 
 @Component({
   selector: 'app-footer',
-  imports: [RouterLink, SchemaTranslatePipe, DevilFigureComponent],
+  imports: [RouterLink, SchemaTranslatePipe, DevilFigureComponent, TapTooltipDirective],
   templateUrl: './app-footer.component.html',
   styleUrl: './app-footer.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

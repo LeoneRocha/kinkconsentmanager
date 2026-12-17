@@ -1,4 +1,5 @@
 import type { ActivatedRouteSnapshot, Data } from '@angular/router';
+import { trimSurroundingSlashes, trimTrailingSlashes } from '../utils/url-path.helpers';
 import publicSeoRoutesJson from './public-seo-routes.json';
 
 /** Frequência de atualização aceita pelo protocolo sitemap.org. */
@@ -35,12 +36,12 @@ export const PUBLIC_SEO_ROUTES: readonly PublicSeoRoute[] = (
 
 /** Remove barras finais e espaços da URL base (`https://site.com/` -> `https://site.com`). */
 export function normalizeSiteUrl(siteUrl: string): string {
-  return siteUrl.trim().replace(/\/+$/, '');
+  return trimTrailingSlashes(siteUrl.trim());
 }
 
 /** Normaliza o caminho para começar com `/` e não terminar com `/` (exceto a raiz). */
 export function normalizePath(path: string): string {
-  const trimmed = path.trim().replace(/^\/+/, '').replace(/\/+$/, '');
+  const trimmed = trimSurroundingSlashes(path.trim());
   return trimmed ? `/${trimmed}` : '/';
 }
 

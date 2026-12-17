@@ -19,6 +19,8 @@ export interface AppUiMotionConfig {
   readonly landingRevealMs: number;
   /** Atraso base entre itens do reveal da landing. */
   readonly landingRevealStaggerMs: number;
+  /** Tempo de exibição do tooltip aberto por clique/toque (`appTapTooltip`) antes de sumir sozinho. */
+  readonly tapTooltipDisplayMs: number;
 }
 
 /**

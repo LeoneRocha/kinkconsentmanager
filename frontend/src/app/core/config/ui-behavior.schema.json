@@ -60,7 +60,8 @@
         "storyAutoplayIntervalMs",
         "carouselTransitionMs",
         "landingRevealMs",
-        "landingRevealStaggerMs"
+        "landingRevealStaggerMs",
+        "tapTooltipDisplayMs"
       ],
       "properties": {
         "storyAutoplayIntervalMs": {
@@ -82,6 +83,12 @@
           "type": "integer",
           "minimum": 0,
           "description": "Atraso base (ms) entre itens do reveal da landing."
+        },
+        "tapTooltipDisplayMs": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 5000,
+          "description": "Tempo (ms) em que o tooltip aberto por clique ou toque (ex.: ícone da marca no header e no rodapé, útil no celular, que não tem hover) fica visível antes de sumir sozinho. 5000 dá tempo de ler o nome da campanha."
         }
       }
     },

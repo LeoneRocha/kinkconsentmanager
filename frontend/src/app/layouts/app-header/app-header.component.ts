@@ -13,6 +13,7 @@ import { UI_BEHAVIOR_CONFIG } from '../../core/config/ui-behavior.config';
 import { APP_ROUTE_COMMANDS } from '../../core/routes';
 import { AuthService, BrandCampaignService, LoadingEasterEggService } from '../../core/services';
 import { DevilFigureComponent } from '../../shared/components/app-loading/devil-figure';
+import { TapTooltipDirective } from '../../shared/directives';
 import { SchemaTranslatePipe } from '../../shared/pipes';
 import { HeaderPrimaryNavComponent, HeaderUtilitiesComponent } from './components';
 
@@ -24,6 +25,7 @@ import { HeaderPrimaryNavComponent, HeaderUtilitiesComponent } from './component
     HeaderUtilitiesComponent,
     HeaderPrimaryNavComponent,
     DevilFigureComponent,
+    TapTooltipDirective,
   ],
   templateUrl: './app-header.component.html',
   styleUrl: './app-header.component.scss',

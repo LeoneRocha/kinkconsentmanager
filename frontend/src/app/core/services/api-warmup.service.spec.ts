@@ -92,7 +92,7 @@ describe('ApiWarmupService', () => {
     service.warmUp();
 
     // Assert
-    http.expectNone(HEALTH_URL);
+    expect(http.match(HEALTH_URL)).toHaveLength(0);
     http.verify();
   });
 
@@ -122,7 +122,9 @@ describe('ApiWarmupService', () => {
     service.warmUp();
 
     // Assert
-    http.expectOne(HEALTH_URL).flush('Healthy');
+    const request = http.expectOne(HEALTH_URL);
+    expect(request.request.method).toBe('GET');
+    request.flush('Healthy');
     http.verify();
   });
 
@@ -153,7 +155,7 @@ describe('ApiWarmupService', () => {
     service.warmUp();
 
     // Assert
-    http.expectNone(HEALTH_URL);
+    expect(http.match(() => true)).toHaveLength(0);
     http.verify();
   });
 
@@ -167,6 +169,7 @@ describe('ApiWarmupService', () => {
     service.warmUp();
 
     // Assert
+    expect(http.match(() => true)).toHaveLength(0);
     http.verify();
   });
 
@@ -181,7 +184,10 @@ describe('ApiWarmupService', () => {
     service.warmUp();
 
     // Assert
-    http.expectOne(HEALTH_URL).flush('Healthy');
+    const requests = http.match(() => true);
+    expect(requests).toHaveLength(1);
+    expect(requests[0].request.url).toBe(HEALTH_URL);
+    requests[0].flush('Healthy');
     http.verify();
   });
 
