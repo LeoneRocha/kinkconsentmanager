@@ -7,7 +7,11 @@
     {{ 'skipToContent' | schemaTranslate: 'ui' }}
   </a>
 
-  <app-header />
+  <div class="app-shell__sticky-top">
+    <app-header />
+
+    <app-status-banner class="app-shell__status-banner" />
+  </div>
 
   <main
     id="main-content"

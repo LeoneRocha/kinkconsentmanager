@@ -4,6 +4,8 @@
     "statusRetryCta": "Intentar de nuevo",
     "statusSupportCta": "Hablar con soporte",
     "statusCodeLabel": "Código del error",
+    "statusCopyCode": "Copiar código",
+    "statusCodeCopied": "Código copiado.",
     "statusSignInCta": "Iniciar sesión",
     "statusNotFoundTitle": "Ese camino no estaba en el acuerdo",
     "statusNotFoundMessage": "Ni el diablillo encontró esta ruta. El consentimiento es claro; la dirección, no tanto.",
@@ -22,7 +24,15 @@
     "statusBannerMaintenance": "Estamos ajustando las cadenas. Vuelve en un momento.",
     "statusBannerRateLimit": "Respira hondo. Demasiados intentos, vuelve a probar en {{seconds}} s.",
     "statusBannerSessionExpired": "Tu sesión se quedó dormida.",
+    "statusBannerDismiss": "Cerrar aviso",
     "statusSessionExpiredTitle": "Tu sesión se quedó dormida",
-    "statusSessionExpiredMessage": "Por seguridad, cerramos la sesión. Inicia sesión de nuevo para continuar donde lo dejaste."
+    "statusSessionExpiredMessage": "Por seguridad, cerramos la sesión. Inicia sesión de nuevo para continuar donde lo dejaste.",
+    "statusMascotLost": "Diablillo perdido mirando alrededor",
+    "statusMascotForbidden": "Diablillo con señal de prohibido",
+    "statusMascotError": "Diablillo mareado con chispas de error",
+    "statusMascotOffline": "Diablillo sin conexión, con wifi tachado",
+    "statusMascotMaintenance": "Diablillo con una llave de mantenimiento",
+    "statusMascotRateLimit": "Diablillo con un reloj de arena pidiendo calma",
+    "statusMascotSleepy": "Diablillo durmiendo, con Zs"
   }
 }

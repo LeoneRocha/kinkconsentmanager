@@ -19,7 +19,7 @@
     padding: 0.625rem 1rem;
     border-radius: v.$radius-sm;
     background-color: v.$accent-primary;
-    color: #ffffff;
+    color: v.$on-accent;
     font-weight: 600;
     text-decoration: none;
 
@@ -100,4 +100,16 @@
   .app-shell__initial-loading {
     transition: none;
   }
+}
+
+// Header e banner de status juntos: offline e 429 continuam visíveis ao rolar.
+.app-shell__sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  flex: 0 0 auto;
+}
+
+.app-shell__status-banner {
+  display: block;
 }

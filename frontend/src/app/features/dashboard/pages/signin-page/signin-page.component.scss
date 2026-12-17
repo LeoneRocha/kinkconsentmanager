@@ -12,3 +12,23 @@
 .auth-page__slot {
   width: 100%;
 }
+
+.auth-page__expired {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+.auth-page__expired-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.auth-page__expired-message {
+  margin: 0;
+  opacity: 0.85;
+}

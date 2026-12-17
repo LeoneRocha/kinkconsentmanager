@@ -13,6 +13,7 @@
   --kcm-text-secondary: #475569;
   --kcm-text-muted: #64748b;
   --kcm-accent-primary: #dc2626;
+  --kcm-on-accent: #ffffff;
   --kcm-accent-primary-hover: #b91c1c;
   --kcm-accent-soft: rgba(220, 38, 38, 0.11);
   --kcm-accent-text: #dc2626;
@@ -97,6 +98,7 @@ html.app-dark {
   --kcm-text-secondary: #cbd5e1;
   --kcm-text-muted: #94a3b8;
   --kcm-accent-primary: #dc2626;
+  --kcm-on-accent: #ffffff;
   --kcm-accent-primary-hover: #ef4444;
   --kcm-accent-soft: rgba(220, 38, 38, 0.24);
   --kcm-accent-text: #f87171;
@@ -180,6 +182,7 @@ html[data-theme='sober'] {
   --kcm-text-secondary: #1f2937;
   --kcm-text-muted: #4b5563;
   --kcm-accent-primary: #0f172a;
+  --kcm-on-accent: #ffffff;
   --kcm-accent-primary-hover: #020617;
   --kcm-accent-soft: rgba(15, 23, 42, 0.1);
   --kcm-accent-text: #0f172a;
@@ -252,6 +255,7 @@ html.app-dark[data-theme='dark-red'] {
   --kcm-text-secondary: #cbd5e1;
   --kcm-text-muted: #94a3b8;
   --kcm-accent-primary: #dc2626;
+  --kcm-on-accent: #ffffff;
   --kcm-accent-primary-hover: #ef4444;
   --kcm-accent-soft: rgba(220, 38, 38, 0.24);
   --kcm-accent-text: #f87171;
@@ -301,6 +305,7 @@ html.app-dark[data-theme='dark-mono'] {
   --kcm-text-secondary: #e5e5e5;
   --kcm-text-muted: #a3a3a3;
   --kcm-accent-primary: #ffffff;
+  --kcm-on-accent: #000000;
   --kcm-accent-primary-hover: #e5e5e5;
   --kcm-accent-soft: rgba(255, 255, 255, 0.14);
   --kcm-accent-text: #ffffff;
@@ -333,6 +338,7 @@ html.app-contrast-light {
   --kcm-text-secondary: #000000;
   --kcm-text-muted: #000000;
   --kcm-accent-primary: #000000;
+  --kcm-on-accent: #ffffff;
   --kcm-accent-primary-hover: #000000;
   --kcm-accent-soft: #e5e5e5;
   --kcm-accent-text: #000000;
@@ -378,6 +384,7 @@ html.app-contrast-dark {
   --kcm-text-secondary: #ffffff;
   --kcm-text-muted: #ffffff;
   --kcm-accent-primary: #ffff00;
+  --kcm-on-accent: #000000;
   --kcm-accent-primary-hover: #ffff66;
   --kcm-accent-soft: #1a1a00;
   --kcm-accent-text: #ffff00;

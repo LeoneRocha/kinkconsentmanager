@@ -31,6 +31,7 @@ import {
 import { APP_CLOCK_NOW, UI_BEHAVIOR_CONFIG } from './core/config/ui-behavior.config';
 import { findRouteSeo, isIndexable, pathFromUrl } from './core/seo/seo-routes.config';
 import { SchemaTranslatePipe } from './shared/pipes';
+import { AppStatusBannerComponent } from './shared/components/app-status-banner';
 
 /** Duração do fade-out do loading inicial (só opacity). */
 const INITIAL_LOADING_FADE_MS = 200;
@@ -43,6 +44,7 @@ const INITIAL_LOADING_TAGLINE_KEY = 'loadingTaglineDefault2';
     RouterOutlet,
     SchemaTranslatePipe,
     AppHeaderComponent,
+    AppStatusBannerComponent,
     AppFooterComponent,
     AppAccessibilityOverlayComponent,
     AppToastContainerComponent,

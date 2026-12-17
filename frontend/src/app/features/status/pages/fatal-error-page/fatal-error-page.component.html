@@ -1,0 +1,36 @@
+<section class="fatal" data-testid="fatal-page" aria-labelledby="fatal-title">
+  <app-mascot pose="error" />
+  <h1 id="fatal-title" #title tabindex="-1" class="fatal__title" data-testid="fatal-title">
+    {{ 'statusFatalTitle' | schemaTranslate: 'ui' }}
+  </h1>
+  <p class="fatal__message" data-testid="fatal-message">
+    {{ 'statusFatalMessage' | schemaTranslate: 'ui' }}
+  </p>
+  <p class="fatal__quip" data-testid="fatal-quip">
+    {{ 'statusFatalQuip' | schemaTranslate: 'ui' }}
+  </p>
+  @if (code) {
+    <p class="fatal__code" data-testid="fatal-code">
+      <span class="fatal__code-label">{{ 'statusCodeLabel' | schemaTranslate: 'ui' }}:</span>
+      <code class="fatal__code-value">{{ code }}</code>
+      <button
+        type="button"
+        class="fatal__copy"
+        data-testid="fatal-copy"
+        [attr.title]="'statusCopyCode' | schemaTranslate: 'ui'"
+        [attr.aria-label]="'statusCopyCode' | schemaTranslate: 'ui'"
+        (click)="copyCode()"
+      >
+        {{ 'statusCopyCode' | schemaTranslate: 'ui' }}
+      </button>
+    </p>
+  }
+  <div class="fatal__actions">
+    <button type="button" class="fatal__cta" data-testid="fatal-retry" (click)="reload()">
+      {{ 'statusFatalCta' | schemaTranslate: 'ui' }}
+    </button>
+    <a class="fatal__link" data-testid="fatal-home" [routerLink]="homeRoute">
+      {{ 'statusHomeCta' | schemaTranslate: 'ui' }}
+    </a>
+  </div>
+</section>

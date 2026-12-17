@@ -17,6 +17,7 @@ import {
 import { isAuthRequiredUrl } from '../guards/auth-required-routes';
 import {
   ActivateAccountRequest,
+  AppRole,
   ApiServiceResponse,
   AUTH_MESSAGE_KEYS,
   AuthApiError,
@@ -34,10 +35,12 @@ import {
   ResetPasswordWithTemporaryRequest,
 } from '../models';
 import { APP_ROUTE_COMMANDS } from '../routes';
+import { sanitizeReturnUrl } from '../utils/return-url.helper';
 import { trimTrailingSlashes } from '../utils/url-path.helpers';
 import { API_BASE_URL } from './base-data.service';
 import { BaseStateService } from './base-state.service';
 import { I18nService } from './i18n.service';
+import { NetworkStatusService } from './network-status.service';
 import { StorageService } from './storage.service';
 import { TERMS_ACCEPTANCE_CONFIG } from './terms-acceptance.config';
 
@@ -88,6 +91,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   private readonly storage = inject(StorageService);
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
+  private readonly networkStatus = inject(NetworkStatusService);
   private readonly termsConfig = inject(TERMS_ACCEPTANCE_CONFIG);
 
   readonly user = this.select('user');
@@ -104,9 +108,17 @@ export class AuthService extends BaseStateService<AuthSessionState> {
   readonly hasAcceptedTerms = computed(
     () => this.stateSignal().user?.hasAcceptedCurrentTerms === true,
   );
+  /** Papéis da conta autenticada (`[]` quando ausentes). */
+  readonly roles = computed<readonly AppRole[]>(() => this.stateSignal().user?.roles ?? []);
   readonly needsTermsAcceptance = computed(
     () => this.termsConfig.enabled && this.isAuthenticated() && !this.hasAcceptedTerms(),
   );
+
+  /** `true` quando a conta possui ao menos um dos papéis informados. */
+  hasAnyRole(...roles: readonly AppRole[]): boolean {
+    const current = this.roles();
+    return roles.some((role) => current.includes(role));
+  }
 
   private refreshInFlight$: Observable<string> | null = null;
   /** Época da sessão: incrementada em login, login externo e logout para invalidar refreshes em andamento. */
@@ -399,7 +411,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
           // Só 400/401/403 invalidam a dica; timeout, rede, 408, 429 e 5xx a preservam.
           const rejected =
             error instanceof HttpErrorResponse && SESSION_REJECTED_STATUSES.has(error.status);
-          this.clearLocalSession(rejected);
+          this.clearLocalSession(rejected, rejected);
           return throwError(() => error);
         }),
         finalize(() => {
@@ -433,6 +445,7 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     this.purgeLegacyPersistedSession();
     this.storage.convenience.local.setBoolean(SESSION_HINT_STORAGE_KEY, true);
     this.sessionReadySignal.set(true);
+    this.networkStatus.clearSessionExpired();
     this.setState({
       user: loginData.user,
       accessToken: loginData.accessToken,
@@ -447,17 +460,47 @@ export class AuthService extends BaseStateService<AuthSessionState> {
     this.storage.removeSession(AUTH_SESSION_STORAGE_KEY);
   }
 
-  private clearLocalSession(clearHint = true): void {
+  /**
+   * Limpa a sessão local. `expired` indica que o servidor rejeitou a sessão (e não um logout voluntário):
+   * em rota que exige login leva a `/signin?returnUrl=...&reason=expired`; em rota pública apenas sinaliza
+   * o aviso de sessão expirada. Logout voluntário continua indo à landing.
+   */
+  private clearLocalSession(clearHint = true, expired = false): void {
+    const wasAuthenticated = this.isAuthenticated();
     this.purgeLegacyPersistedSession();
     if (clearHint) {
       this.storage.removeLocal(SESSION_HINT_STORAGE_KEY);
     }
     this.resetState(INITIAL_AUTH_STATE);
-    this.redirectAwayFromAuthRequiredRoutes();
+    if (expired) {
+      this.handleSessionExpired(wasAuthenticated);
+    } else {
+      this.redirectAwayFromAuthRequiredRoutes();
+    }
   }
 
   /**
-   * Após encerrar a sessão, envia o usuário à home raiz quando estiver em rota autenticada
+   * `wasAuthenticated` indica que o app já estava autenticado nesta execução: só então o banner de
+   * sessão expirada é exibido. No bootstrap (hint rejeitado) a dica é limpa em silêncio.
+   */
+  private handleSessionExpired(wasAuthenticated: boolean): void {
+    const currentUrl = this.router.url;
+    if (!isAuthRequiredUrl(currentUrl)) {
+      if (wasAuthenticated) {
+        this.networkStatus.markSessionExpired();
+      }
+      return;
+    }
+
+    const returnUrl = sanitizeReturnUrl(currentUrl);
+    void this.router.navigate([...APP_ROUTE_COMMANDS.signin], {
+      queryParams: { ...(returnUrl ? { returnUrl } : {}), reason: 'expired' },
+      replaceUrl: true,
+    });
+  }
+
+  /**
+   * Após logout voluntário, envia o usuário à home raiz quando estiver em rota autenticada
    * (ex.: `/profile`), evitando permanecer em tela que exige login.
    */
   private redirectAwayFromAuthRequiredRoutes(): void {

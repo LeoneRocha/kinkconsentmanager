@@ -46,6 +46,24 @@ describe('authGuard', () => {
     );
   });
 
+  // Cenário: Acesso a rota protegida sem sessão com URL de destino.
+  // Objetivo: Redirecionar para `/signin` com `returnUrl` igual à URL pedida.
+  it('should pass the requested url as returnUrl when redirecting to signin', async () => {
+    auth.isAuthenticated.mockReturnValue(false);
+
+    const result = await TestBed.runInInjectionContext(() =>
+      authGuard({} as never, { url: '/profile?tab=1' } as never),
+    );
+
+    expect(router.serializeUrl(result as UrlTree)).toBe(
+      router.serializeUrl(
+        router.createUrlTree(APP_ROUTE_COMMANDS.signin, {
+          queryParams: { returnUrl: '/profile?tab=1' },
+        }),
+      ),
+    );
+  });
+
   // Cenário: O refresh da sessão estoura o tempo (waitForSessionReady resolve false) sem sessão.
   // Objetivo: Não travar a navegação e seguir o fluxo de não autenticado (redirecionar ao login).
   it('should redirect to signin when waiting for the session times out', async () => {

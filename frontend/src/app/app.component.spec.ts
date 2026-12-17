@@ -26,6 +26,7 @@ import {
   AccessibilityService,
   I18nService,
   LoadingEasterEggService,
+  NetworkStatusService,
   ThemeService,
 } from './core/services';
 import { environment } from '../environments/environment';
@@ -218,11 +219,14 @@ describe('App', () => {
       'terms/accept',
       'terms',
       'termos',
+      'forbidden',
+      'error',
       '**',
     ]);
     expect(typeof routes[0]?.loadChildren).toBe('function');
     expect(routes[0]?.pathMatch).toBe('full');
-    expect(routes[routes.length - 1]?.redirectTo).toBe('');
+    expect(routes[routes.length - 1]?.redirectTo).toBeUndefined();
+    expect(typeof routes[routes.length - 1]?.loadChildren).toBe('function');
   });
 
   // Cenário: Seleção do tema sóbrio e escuro via menu de temas da barra superior.
@@ -653,5 +657,25 @@ describe('App', () => {
     expect(overlay?.querySelector('app-devil-figure')).not.toBeNull();
     expect(overlay?.querySelector('.app-loading__tagline')).not.toBeNull();
     jest.useRealTimers();
+  });
+
+  // Cenário: shell com o aviso de conexão restaurada ativo.
+  // Objetivo: renderizar o banner de status logo após o header e antes do conteúdo principal.
+  it('should render the status banner between the header and the main content', () => {
+    const fixture = TestBed.createComponent(App);
+    const network = TestBed.inject(NetworkStatusService);
+    window.dispatchEvent(new Event('offline'));
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const banner = root.querySelector('app-status-banner');
+    expect(banner).not.toBeNull();
+    expect(banner?.querySelector('[data-testid="status-banner"]')).not.toBeNull();
+    expect(banner?.previousElementSibling?.tagName.toLowerCase()).toBe('app-header');
+    const stickyTop = banner?.parentElement;
+    expect(stickyTop?.classList.contains('app-shell__sticky-top')).toBe(true);
+    expect(stickyTop?.nextElementSibling?.id).toBe('main-content');
+    expect(network.offline()).toBe(true);
+    window.dispatchEvent(new Event('online'));
   });
 });

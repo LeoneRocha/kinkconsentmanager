@@ -1,3 +1,4 @@
+import type { AppRole } from './app-role.model';
 import type { ExternalIdentityProvider } from './external-identity.model';
 
 export interface AuthUser {
@@ -18,6 +19,8 @@ export interface AuthUser {
   readonly acceptedTermsVersion?: string | null;
   /** Data/hora UTC do aceite dos Termos de Uso, quando houver. */
   readonly termsAcceptedAtUtc?: string | null;
+  /** Papéis da conta (opcional: a API ainda não envia; ausente equivale a nenhum papel). */
+  readonly roles?: readonly AppRole[];
   /** `true` quando desvincular a última forma de login apagou a conta (a sessão deve ser encerrada). */
   readonly accountDeleted?: boolean;
 }

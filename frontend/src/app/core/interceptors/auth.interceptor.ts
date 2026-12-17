@@ -2,7 +2,7 @@ import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn } from '@angular
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { API_BASE_URL, AuthService } from '../services';
-import { trimTrailingSlashes } from '../utils/url-path.helpers';
+import { isTargetApiUrl } from '../utils/api-url.helpers';
 
 export const AUTH_RETRY_ATTEMPTED = new HttpContextToken<boolean>(() => false);
 
@@ -28,25 +28,6 @@ function isCredentialRejectedError(error: HttpErrorResponse): boolean {
     typeof body['messageKey'] === 'string' &&
     CREDENTIAL_REJECTED_KEYS.has(body['messageKey'])
   );
-}
-
-function isStaticAssetUrl(url: string): boolean {
-  return url.startsWith('./assets/') || url.startsWith('/assets/') || url.startsWith('assets/');
-}
-
-function isTargetApiUrl(url: string, apiBaseUrl: string): boolean {
-  if (!url || isStaticAssetUrl(url)) {
-    return false;
-  }
-
-  const normalizedBase = trimTrailingSlashes(apiBaseUrl.trim());
-  if (normalizedBase.length > 0) {
-    return (
-      url === normalizedBase || url.startsWith(`${normalizedBase}/`) || url.startsWith('/api/')
-    );
-  }
-
-  return url.startsWith('/api/') || url.startsWith('api/');
 }
 
 function isPublicAuthEndpoint(url: string): boolean {

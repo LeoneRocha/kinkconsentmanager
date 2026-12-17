@@ -1,0 +1,21 @@
+<section class="not-found" data-testid="not-found-page" aria-labelledby="not-found-title">
+  <app-mascot pose="lost" />
+  <h1
+    id="not-found-title"
+    #title
+    tabindex="-1"
+    class="not-found__title"
+    data-testid="not-found-title"
+  >
+    {{ 'statusNotFoundTitle' | schemaTranslate: 'ui' }}
+  </h1>
+  <p class="not-found__message" data-testid="not-found-message">
+    {{ 'statusNotFoundMessage' | schemaTranslate: 'ui' }}
+  </p>
+  <p class="not-found__quip" data-testid="not-found-quip">
+    {{ 'statusNotFoundQuip' | schemaTranslate: 'ui' }}
+  </p>
+  <a class="not-found__cta" data-testid="not-found-cta" [routerLink]="homeRoute">
+    {{ 'statusNotFoundCta' | schemaTranslate: 'ui' }}
+  </a>
+</section>

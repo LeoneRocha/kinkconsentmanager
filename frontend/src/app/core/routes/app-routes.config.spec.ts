@@ -69,11 +69,13 @@ describe('app-routes.config', () => {
       APP_ROUTE_SEGMENTS.termsAccept,
       APP_ROUTE_SEGMENTS.terms,
       'termos',
+      APP_ROUTE_SEGMENTS.forbidden,
+      APP_ROUTE_SEGMENTS.error,
       '**',
     ]);
     expect(typeof routes[0]?.loadChildren).toBe('function');
     expect(routes[0]?.pathMatch).toBe('full');
-    expect(routes.find((route) => route.path === '**')?.redirectTo).toBe('');
+    expect(routes.find((route) => route.path === '**')?.redirectTo).toBeUndefined();
     expect(LANDING_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.landing);
 
     expect(APP_ROUTE_URLS.profile).toBe('/profile');

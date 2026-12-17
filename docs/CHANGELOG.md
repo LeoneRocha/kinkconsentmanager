@@ -6,6 +6,16 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## StatusPages — 404, 403, erro grave, banner de rede e sessão expirada (`2026-12-17`)
+
+- **Páginas novas:** `**` mostra o 404 no mesmo endereço (sem redirect), `/forbidden` (403, com `roleGuard` só de UX) e `/error?code=KCM-...` (erro grave com código copiável e trava anti-loop). Todas com noindex via `data.seo`; painel estático de falha de bootstrap no `index.html`.
+- **Mascote:** `app-mascot` com 7 poses SVG, `aria-label` i18n e `prefers-reduced-motion`. Textos em `assets/i18n/pages/status/` nos três idiomas.
+- **Rede e API:** `resilienceInterceptor` (antes do `authInterceptor`) trata status 0, 429 com `Retry-After`, 503 e 5xx; `NetworkStatusService` e `ResilienceService` guardam o estado. O `app-status-banner` fica sticky abaixo do header (offline, manutenção, 429 com contagem regressiva anunciada pelo leitor de tela só no início e no fim, sessão expirada e restaurado).
+- **Sessão expirada:** em rota protegida vai a `/signin?returnUrl=...&reason=expired` com o diabinho dormindo; em rota pública só mostra o banner, e apenas quando a sessão expira durante o uso (no bootstrap a dica é limpa em silêncio). `returnUrl` passa por `sanitizeReturnUrl`.
+- **Acessibilidade e tema:** novo token `--kcm-on-accent` garante contraste AA do texto sobre o acento em todos os temas e no alto contraste; foco do h1 ao abrir 404, 403 e erro; CTAs com foco visível.
+- **Papéis:** `AppRole` e `AuthUser.roles?` existem só no frontend; a API ainda não envia `roles`.
+- **Pendência:** 404 HTTP real (SP-43, SEO B7). O host ainda responde 200 (soft 404).
+
 ## Perfil — contas vinculadas múltiplas, MSAL e bloqueio do "Próximo" (`2026-12-16`)
 
 - **Trocar o login preserva os vínculos:** `ChangeLoginAsync` não remove mais as contas externas. `ExternalLogins.Clear()` só roda em "Desvincular todos".

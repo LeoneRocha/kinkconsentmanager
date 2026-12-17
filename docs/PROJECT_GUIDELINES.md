@@ -367,6 +367,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 | Assinaturas RxJS | `take(1)` em chamadas finitas; `takeUntilDestroyed()` em streams contínuos (`typescript:S3800`). |
 | Segurança & Privacidade | Zero `[innerHTML]` bruto; CSP em `nginx.conf`; validação de `schemaVersion` no JSON; UTF-8 BOM + escape RFC-4180 no CSV; telemetria Zero-Knowledge (`TelemetryService` nunca envia respostas/notas/rascunhos). |
 | Exclusão de Conta (LGPD) | **`R-GOV-ACCOUNT-DELETION`:** toda nova tabela/coluna/cache/token/chave local vinculada ao usuário deve ser incluída em `UserKinkRepository.HardDeleteWithCascadeAsync`, `AccountService.DeleteAccountAsync`, `UserKinkRepositoryTests` e `DeleteAccountPanelComponent.onConfirmDelete`. |
+| Status e redirecionamentos | `returnUrl` sempre passa por `sanitizeReturnUrl` (`core/utils/return-url.helper.ts`); rotas de status e telas sem conteúdo indexável usam `NOINDEX_ROUTE_DATA` em `data.seo`; `roleGuard` é só UX (a autorização real é do backend); o banner de sessão expirada só aparece quando a sessão expira durante o uso. |
 | Layout Classic PDF/PNG | **`R-GOV-CLASSIC-LAYOUT`:** PDF Classic deve espelhar o PNG Classic; alterações de layout exigem aprovação explícita e testes em `pdf-classic-layout.builder.spec.ts`. |
 | Testes Frontend | **Jest 30 + `jest-preset-angular` 17** (zoneless), AAA, `jest.restoreAllMocks()`, `HttpTestingController` para HTTP. |
 | Backend | **Coming Soon (Roadmap V2+)** — manter contratos REST/JSON compatíveis com `BaseDataService` / `PageResult<T>` e privacidade E2E. |

@@ -5,6 +5,7 @@ export * from './checklist-answer.model';
 export * from './export-config.model';
 export * from './crud.model';
 export * from './external-identity.model';
+export * from './app-role.model';
 export * from './auth.model';
 export * from './account.model';
 export * from './cloud-checklist.model';

@@ -1,0 +1,49 @@
+<div class="status-banner-host" role="status" aria-live="polite">
+  @if (kind(); as currentKind) {
+    <div
+      class="status-banner status-banner--{{ currentKind }}"
+      data-testid="status-banner"
+      [attr.data-kind]="currentKind"
+    >
+      @if (currentKind === 'rate-limit') {
+        <span class="sr-only" data-testid="status-banner-sr">
+          {{ messageKey() | schemaTranslate: 'ui' : { seconds: rateLimitStartSeconds() } }}
+        </span>
+      }
+      <span
+        class="status-banner__message"
+        data-testid="status-banner-message"
+        [attr.aria-hidden]="currentKind === 'rate-limit' ? 'true' : null"
+      >
+        {{ messageKey() | schemaTranslate: 'ui' : { seconds: rateLimitSecondsLeft() } }}
+      </span>
+      @if (currentKind === 'session-expired') {
+        <button
+          type="button"
+          class="status-banner__action"
+          data-testid="status-banner-signin"
+          (click)="signIn()"
+        >
+          {{ 'statusSignInCta' | schemaTranslate: 'ui' }}
+        </button>
+      }
+      @if (dismissible()) {
+        <button
+          type="button"
+          class="status-banner__close"
+          data-testid="status-banner-dismiss"
+          [attr.aria-label]="'statusBannerDismiss' | schemaTranslate: 'ui'"
+          [attr.title]="'statusBannerDismiss' | schemaTranslate: 'ui'"
+          (click)="dismiss()"
+        >
+          <span aria-hidden="true">&times;</span>
+        </button>
+      }
+    </div>
+  }
+  @if (rateLimitEnded() && !kind()) {
+    <span class="sr-only" data-testid="status-banner-sr-end">
+      {{ 'statusRetryCta' | schemaTranslate: 'ui' }}
+    </span>
+  }
+</div>

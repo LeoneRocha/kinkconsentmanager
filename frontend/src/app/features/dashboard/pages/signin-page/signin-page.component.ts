@@ -16,11 +16,12 @@ import {
   LoginRequest,
   ResendActivationRequest,
 } from '../../../../core/models';
-import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES } from '../../../../core/routes';
+import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES, APP_ROUTE_URLS } from '../../../../core/routes';
 import {
   AuthService,
   ChecklistAutosaveService,
   I18nService,
+  NetworkStatusService,
   TermsAcceptanceModalService,
   UiFeedbackHostService,
   UserProfileStateService,
@@ -30,6 +31,9 @@ import {
   AuthLoginFormComponent,
   AuthResendActivationFormComponent,
 } from '../../components';
+import { sanitizeReturnUrl } from '../../../../core/utils/return-url.helper';
+import { AppMascotComponent } from '../../../../shared/components/app-mascot';
+import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
 const EXTERNAL_REDIRECT_ERROR_KEYS: Readonly<Record<string, string>> = {
   account_inactive: 'authExternalAccountInactive',
@@ -44,6 +48,8 @@ const EXTERNAL_REDIRECT_ERROR_KEYS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'app-signin-page',
   imports: [
+    AppMascotComponent,
+    SchemaTranslatePipe,
     AuthLoginFormComponent,
     AuthResendActivationFormComponent,
     AuthExternalSectionComponent,
@@ -62,6 +68,7 @@ export class SigninPageComponent implements OnInit {
   private readonly i18n = inject(I18nService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly networkStatus = inject(NetworkStatusService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly isAuthLoading = this.authService.isLoading;
@@ -71,6 +78,9 @@ export class SigninPageComponent implements OnInit {
   protected readonly resendEmail = signal<string>('');
   protected readonly pendingInfo = signal<string | null>(null);
   protected readonly resendSuccess = signal<string | null>(null);
+  /** Verdadeiro quando a sessão expirou (`reason=expired`): exibe o diabinho dormindo. */
+  protected readonly sessionExpired = signal<boolean>(false);
+  private returnUrl: string | null = null;
 
   ngOnInit(): void {
     if (this.document) {
@@ -85,6 +95,9 @@ export class SigninPageComponent implements OnInit {
         ? ((history.state as { login: string }).login ?? '').trim()
         : '';
     this.prefillLogin.set(loginFromQuery || loginFromState);
+    this.sessionExpired.set(this.route.snapshot.queryParamMap.get('reason') === 'expired');
+    const candidate = sanitizeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+    this.returnUrl = candidate && !this.isSigninUrl(candidate) ? candidate : null;
     this.authService.clearError();
     this.handleExternalRedirectFragment();
   }
@@ -131,11 +144,15 @@ export class SigninPageComponent implements OnInit {
           } else {
             this.feedback.success(this.i18n.translateUi('authLoginSuccess'));
           }
-          this.termsModal.handlePostLoginTerms(session.user.hasAcceptedCurrentTerms, () => {
-            void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
-            void this.autosave.syncOnSessionStarted();
-            void this.profileState.prefetchOnLoginAsync();
-          });
+          this.termsModal.handlePostLoginTerms(
+            session.user.hasAcceptedCurrentTerms,
+            () => {
+              this.navigateAfterLogin();
+              void this.autosave.syncOnSessionStarted();
+              void this.profileState.prefetchOnLoginAsync();
+            },
+            this.returnUrl ?? undefined,
+          );
         },
         error: () => undefined,
       });
@@ -148,11 +165,15 @@ export class SigninPageComponent implements OnInit {
       .subscribe({
         next: (user) => {
           this.feedback.success(this.i18n.translateUi('authLoginSuccess'));
-          this.termsModal.handlePostLoginTerms(user.hasAcceptedCurrentTerms, () => {
-            void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
-            void this.autosave.syncOnSessionStarted();
-            void this.profileState.prefetchOnLoginAsync();
-          });
+          this.termsModal.handlePostLoginTerms(
+            user.hasAcceptedCurrentTerms,
+            () => {
+              this.navigateAfterLogin();
+              void this.autosave.syncOnSessionStarted();
+              void this.profileState.prefetchOnLoginAsync();
+            },
+            this.returnUrl ?? undefined,
+          );
         },
         error: (error: unknown) => {
           if (
@@ -163,6 +184,24 @@ export class SigninPageComponent implements OnInit {
           }
         },
       });
+  }
+
+  /** Após o login volta ao `returnUrl` sanitizado (replaceUrl); sem ele segue ao dashboard. */
+  private navigateAfterLogin(): void {
+    this.networkStatus.clearSessionExpired();
+    if (this.returnUrl) {
+      void this.router.navigateByUrl(this.returnUrl, { replaceUrl: true });
+      return;
+    }
+    void this.router.navigate(APP_ROUTE_COMMANDS.dashboard);
+  }
+
+  private isSigninUrl(url: string): boolean {
+    return (
+      url === APP_ROUTE_URLS.signin ||
+      url.startsWith(`${APP_ROUTE_URLS.signin}?`) ||
+      url.startsWith(`${APP_ROUTE_URLS.signin}/`)
+    );
   }
 
   protected handleResend(payload: ResendActivationRequest): void {

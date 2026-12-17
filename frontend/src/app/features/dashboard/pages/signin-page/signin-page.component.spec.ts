@@ -1,13 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
+import { of } from 'rxjs';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { EXTERNAL_IDENTITY_CLIENTS } from '../../../../core/external-identity';
 import { FakeExternalIdentityClient } from '../../../../core/external-identity/fake-external-identity-client.mock';
 import { LoginResponse } from '../../../../core/models';
 import {
   API_BASE_URL,
+  AuthService,
+  ChecklistAutosaveService,
+  NetworkStatusService,
   TermsAcceptanceModalService,
   UiFeedbackHostService,
   USER_PROFILE_ENCRYPTED_CACHE_KEY,
@@ -373,10 +377,124 @@ describe('SigninPageComponent', () => {
       req.flush({ isSuccess: false, statusCode: 404 }, { status: 404, statusText: 'Not Found' }),
     );
 
-    expect(postLoginSpy).toHaveBeenCalledWith(false, expect.any(Function));
+    expect(postLoginSpy).toHaveBeenCalledWith(false, expect.any(Function), undefined);
     expect(navigateSpy).not.toHaveBeenCalledWith(['/dashboard']);
     expect(prefetchSpy).not.toHaveBeenCalled();
     httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
     redirectFixture.destroy();
+  });
+});
+
+describe('SigninPageComponent with session expiry context', () => {
+  const USER = {
+    id: 2,
+    login: 'user.kink',
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00Z',
+    lastLoginAt: null,
+    hasAcceptedCurrentTerms: true,
+  };
+
+  const setup = async (
+    query: Record<string, string>,
+  ): Promise<{
+    fixture: ComponentFixture<SigninPageComponent>;
+    router: Router;
+    termsModal: { handlePostLoginTerms: jest.Mock };
+  }> => {
+    const termsModal = {
+      handlePostLoginTerms: jest.fn((_accepted: boolean, onAccepted: () => void) => onAccepted()),
+    };
+    await TestBed.configureTestingModule({
+      imports: [SigninPageComponent],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
+        { provide: API_BASE_URL, useValue: 'https://api.example.test' },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
+        },
+        { provide: TermsAcceptanceModalService, useValue: termsModal },
+        {
+          provide: ChecklistAutosaveService,
+          useValue: { syncOnSessionStarted: jest.fn().mockResolvedValue(undefined) },
+        },
+        {
+          provide: UserProfileStateService,
+          useValue: { prefetchOnLoginAsync: jest.fn().mockResolvedValue(undefined) },
+        },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(SigninPageComponent);
+    fixture.detectChanges();
+    return { fixture, router: TestBed.inject(Router), termsModal };
+  };
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  // Cenário: /signin?reason=expired.
+  // Objetivo: mostrar o diabinho dormindo (pose sleepy) com título e mensagem de sessão expirada.
+  it('should show the sleepy mascot when reason=expired', async () => {
+    const { fixture } = await setup({ reason: 'expired' });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="signin-session-expired"]')).not.toBeNull();
+    expect(el.querySelector('app-mascot [data-pose]')?.getAttribute('data-pose')).toBe('sleepy');
+  });
+
+  // Cenário: /signin sem reason.
+  // Objetivo: não exibir o bloco de sessão expirada.
+  it('should not show the expired block without reason', async () => {
+    const { fixture } = await setup({});
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-testid="signin-session-expired"]',
+      ),
+    ).toBeNull();
+  });
+
+  // Cenário: login com returnUrl válido e reason=expired.
+  // Objetivo: navegar ao returnUrl com replaceUrl e limpar o aviso de sessão expirada.
+  it('should navigate to the sanitized returnUrl with replaceUrl and clear sessionExpired after login', async () => {
+    const { fixture, router } = await setup({ returnUrl: '/profile?tab=1', reason: 'expired' });
+    const navigateByUrl = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const network = TestBed.inject(NetworkStatusService);
+    network.markSessionExpired();
+    jest.spyOn(TestBed.inject(AuthService), 'login').mockReturnValue(of(USER));
+
+    (
+      fixture.componentInstance as unknown as {
+        handleLogin: (p: { loginOrEmail: string; password: string }) => void;
+      }
+    ).handleLogin({ loginOrEmail: 'user.kink', password: 'x' });
+
+    expect(navigateByUrl).toHaveBeenCalledWith('/profile?tab=1', { replaceUrl: true });
+    expect(network.sessionExpired()).toBe(false);
+  });
+
+  // Cenário: returnUrl malicioso.
+  // Objetivo: ignorar e cair no dashboard.
+  it('should fall back to the dashboard when returnUrl is unsafe', async () => {
+    const { fixture, router } = await setup({ returnUrl: '//evil.com' });
+    const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const navigateByUrl = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    jest.spyOn(TestBed.inject(AuthService), 'login').mockReturnValue(of(USER));
+
+    (
+      fixture.componentInstance as unknown as {
+        handleLogin: (p: { loginOrEmail: string; password: string }) => void;
+      }
+    ).handleLogin({ loginOrEmail: 'user.kink', password: 'x' });
+
+    expect(navigate).toHaveBeenCalledWith(['/dashboard']);
+    expect(navigateByUrl).not.toHaveBeenCalled();
   });
 });

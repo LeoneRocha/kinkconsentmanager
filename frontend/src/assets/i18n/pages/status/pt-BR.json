@@ -4,6 +4,8 @@
     "statusRetryCta": "Tentar novamente",
     "statusSupportCta": "Falar com o suporte",
     "statusCodeLabel": "Código do erro",
+    "statusCopyCode": "Copiar código",
+    "statusCodeCopied": "Código copiado.",
     "statusSignInCta": "Entrar",
     "statusNotFoundTitle": "Esse caminho não estava no combinado",
     "statusNotFoundMessage": "Nem o diabinho achou essa rota. O consentimento é claro; o endereço, nem tanto.",
@@ -22,7 +24,15 @@
     "statusBannerMaintenance": "Estamos ajustando as correntes. Volte em instantes.",
     "statusBannerRateLimit": "Respire fundo. Muitas tentativas, tente de novo em {{seconds}} s.",
     "statusBannerSessionExpired": "Sua sessão pegou no sono.",
+    "statusBannerDismiss": "Fechar aviso",
     "statusSessionExpiredTitle": "Sua sessão pegou no sono",
-    "statusSessionExpiredMessage": "Por segurança, encerramos a sessão. Entre de novo para continuar de onde parou."
+    "statusSessionExpiredMessage": "Por segurança, encerramos a sessão. Entre de novo para continuar de onde parou.",
+    "statusMascotLost": "Diabinho perdido, olhando em volta",
+    "statusMascotForbidden": "Diabinho com sinal de proibido",
+    "statusMascotError": "Diabinho tonto, com faíscas de erro",
+    "statusMascotOffline": "Diabinho sem conexão, com sinal de wifi cortado",
+    "statusMascotMaintenance": "Diabinho com uma chave de manutenção",
+    "statusMascotRateLimit": "Diabinho com uma ampulheta, pedindo calma",
+    "statusMascotSleepy": "Diabinho dormindo, com Zs"
   }
 }

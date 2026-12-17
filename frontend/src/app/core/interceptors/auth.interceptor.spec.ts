@@ -23,6 +23,7 @@ import {
   AuthService,
   CompositeTranslateLoader,
   I18nService,
+  NetworkStatusService,
 } from '../services';
 import { authInterceptor } from './auth.interceptor';
 
@@ -203,6 +204,22 @@ describe('authInterceptor', () => {
     expect(receivedStatus).toBe(401);
     expect(authService.isAuthenticated()).toBe(false);
     expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
+  });
+
+  // Cenário: Refresh rejeitado após 401 em rota pública (router sem rota que exija login).
+  // Objetivo: Sinalizar sessionExpired para o banner, sem redirecionar.
+  it('should flag sessionExpired when the refresh is rejected after a 401', () => {
+    http.put('https://api.example.test/api/v1/checklists/current', {}).subscribe({
+      error: () => undefined,
+    });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/checklists/current')
+      .flush({}, { status: 401, statusText: 'Unauthorized' });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/refresh')
+      .flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(TestBed.inject(NetworkStatusService).sessionExpired()).toBe(true);
   });
 
   // Cenário: Endpoint autenticado /api/v1/account/password retorna 401 por senha atual incorreta.

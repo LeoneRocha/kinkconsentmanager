@@ -1,0 +1,95 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+.status-banner-host {
+  display: block;
+  width: 100%;
+}
+
+.status-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem max(0.75rem, env(safe-area-inset-right)) 0.5rem
+    max(0.75rem, env(safe-area-inset-left));
+  background-color: v.$accent-primary;
+  color: v.$on-accent;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  text-align: center;
+  animation: status-banner-in 180ms ease-out;
+
+  &--offline,
+  &--maintenance {
+    background-color: #92400e;
+    color: #ffffff;
+  }
+
+  &--rate-limit {
+    background-color: #7c2d12;
+    color: #ffffff;
+  }
+
+  &--restored {
+    background-color: #166534;
+    color: #ffffff;
+  }
+
+  &__message {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__action,
+  &__close {
+    @include m.touch-target;
+    border: 1px solid currentcolor;
+    border-radius: v.$radius-sm;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid currentcolor;
+      outline-offset: 2px;
+    }
+  }
+
+  &__action {
+    padding: 0 0.875rem;
+    font-weight: 600;
+  }
+
+  &__close {
+    padding: 0 0.625rem;
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+}
+
+@keyframes status-banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-banner {
+    animation: none;
+  }
+}
+
+:host-context(html.app-reduced-motion) .status-banner {
+  animation: none;
+}

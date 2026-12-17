@@ -1,0 +1,22 @@
+@use 'status-page' as sp;
+
+.not-found {
+  @include sp.status-page-layout;
+}
+
+.not-found__title {
+  @include sp.status-page-title;
+}
+
+.not-found__message,
+.not-found__quip {
+  @include sp.status-page-text;
+}
+
+.not-found__quip {
+  @include sp.status-page-quip;
+}
+
+.not-found__cta {
+  @include sp.status-page-cta;
+}

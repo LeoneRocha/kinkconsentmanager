@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { finalize, map, Observable, of, shareReplay, tap } from 'rxjs';
 import { APP_ROUTE_COMMANDS } from '../routes';
+import { sanitizeReturnUrl } from '../utils/return-url.helper';
 import {
   TermsAcceptanceDialogComponent,
   TermsAcceptanceDialogData,
@@ -109,8 +110,7 @@ export class TermsAcceptanceModalService {
       return;
     }
 
-    const safeReturnUrl =
-      returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : undefined;
+    const safeReturnUrl = sanitizeReturnUrl(returnUrl) ?? undefined;
 
     void this.router.navigate([...APP_ROUTE_COMMANDS.termsAccept], {
       queryParams: safeReturnUrl ? { returnUrl: safeReturnUrl } : undefined,

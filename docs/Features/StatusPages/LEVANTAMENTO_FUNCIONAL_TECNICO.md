@@ -27,6 +27,7 @@ Dar um destino claro, elegante e bem-humorado para os estados de exceção do ap
 | Rotas | Só em inglês (`/forbidden`, `/error`), sem aliases em português. |
 | i18n | Namespace novo `assets/i18n/pages/status/{pt-BR,en-US,es-ES}.json`, registrado no `CompositeTranslateLoader`. |
 | Config | Bloco `resilience` em `core/config/ui-behavior.json`, sem override de build. |
+| Decisões revisadas (2026-12-17) | (1) noindex vem de `data.seo` (`NOINDEX_ROUTE_DATA`) aplicado pelo listener de SEO nas rotas `**` e `/forbidden`; `SeoMetaService.applyNoIndex()` fica só no `/error` (defesa em profundidade). (2) O banner de sessão expirada só aparece quando a sessão expira **durante o uso**; no bootstrap com hint rejeitado a dica é limpa em silêncio. (3) Papéis só no frontend: a API ainda não envia `roles`, e o `roleGuard` é só UX. |
 | Tamanho | Mascote e textos responsivos (desktop Full HD ou maior e mobile, um pouco maiores que o loading). |
 
 ## 3. Estado atual do código (antes da feature)

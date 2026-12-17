@@ -1,0 +1,24 @@
+<section class="forbidden" data-testid="forbidden-page" aria-labelledby="forbidden-title">
+  <app-mascot pose="forbidden" />
+  <h1
+    id="forbidden-title"
+    #title
+    tabindex="-1"
+    class="forbidden__title"
+    data-testid="forbidden-title"
+  >
+    {{ 'statusForbiddenTitle' | schemaTranslate: 'ui' }}
+  </h1>
+  <p class="forbidden__message" data-testid="forbidden-message">
+    {{ 'statusForbiddenMessage' | schemaTranslate: 'ui' }}
+  </p>
+  <p class="forbidden__quip" data-testid="forbidden-quip">
+    {{ 'statusForbiddenQuip' | schemaTranslate: 'ui' }}
+  </p>
+  <a class="forbidden__cta" data-testid="forbidden-cta" [routerLink]="homeRoute">
+    {{ 'statusForbiddenCta' | schemaTranslate: 'ui' }}
+  </a>
+  <a class="forbidden__support" data-testid="forbidden-support" [routerLink]="supportRoute">
+    {{ 'statusSupportCta' | schemaTranslate: 'ui' }}
+  </a>
+</section>

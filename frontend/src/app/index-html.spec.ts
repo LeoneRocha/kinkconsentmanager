@@ -36,6 +36,16 @@ describe('index.html boot splash', () => {
     expect(html).toContain('prefers-reduced-motion: reduce');
   });
 
+  // Cenário: falha de bootstrap.
+  // Objetivo: painel estático em pt-BR oculto por padrão, exibido só com a classe de falha e sem JS nem detalhes do erro.
+  it('should include a static bootstrap failure panel shown only when failed', () => {
+    expect(appRoot).toContain('class="kcm-boot-failure"');
+    expect(appRoot).toContain('<a href="/">');
+    expect(html).toMatch(/\.kcm-boot-failure\s*\{\s*display:\s*none;/);
+    expect(html).toContain('.kcm-boot-loader--failed .kcm-boot-failure');
+    expect(appRoot).not.toMatch(/<script|onclick/i);
+  });
+
   // Cenário: tags sociais e de indexação estáticas do index.html.
   // Objetivo: imagens absolutas, nenhum og:url estático (o serviço define por rota), rating mantido e nenhum canonical fixo (o serviço cria por rota).
   it('should declare absolute social images, no static og:url, keep the adult rating and have no static canonical', () => {

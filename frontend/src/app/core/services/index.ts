@@ -51,3 +51,5 @@ export * from './loading-mode.service';
 export * from './seo-meta.service';
 export * from './seo-route.listener';
 export * from './seo-title.strategy';
+export * from './resilience.service';
+export * from './network-status.service';

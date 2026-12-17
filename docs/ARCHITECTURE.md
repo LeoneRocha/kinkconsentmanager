@@ -75,7 +75,7 @@ kinkconsentmanager/
 frontend/src/app/
 ├── app.component.{ts,html,scss,spec.ts}   # App Shell (leitura audiovisual por focusin, header/footer/overlay globais, RouterOutlet)
 ├── app.config.ts                          # Providers globais (Router, HttpClient, TranslateService, CHECKLIST_CATALOG_ADAPTERS, SCHEMA_REPOSITORY_TOKEN de compatibilidade)
-├── app.routes.ts                          # Roteamento raiz lazy (redireciona '' e '**' para /dashboard; carrega dashboard e checklist)
+├── app.routes.ts                          # Roteamento raiz lazy (redireciona '' para /dashboard; `**` renderiza a página 404 sem redirect; `/forbidden` e `/error` lazy)
 ├── core/
 │   ├── models/                            # Contratos imutáveis, Schema, Respostas/ChecklistViewMode, ExportConfig, CrudModels e __tests__
 │   ├── repositories/                      # catalog-adapters/StaticJsonCatalogAdapter, ISchemaRepository (fachada de compatibilidade), BrowserStorageRepository, UserPreferencesRepository, ICrudRepository, BaseCrudRepository
@@ -195,6 +195,15 @@ flowchart TD
   - `StorageService` & `LocalStoragePersistenceService`: `StorageService` atua exclusivamente como Orquestrador / Facade roteando chamadas síncronas e assíncronas para os adapters de `core/storage/` (sem acesso direto às APIs nativas do navegador), mantendo suporte a envelopes TTL e AES-GCM; `LocalStoragePersistenceService` isola prefixos e fallback em modo anônimo/SSR/`QuotaExceededError`.
 
 - **SEO (`core/seo/` e `core/services/`):** `SeoRouteListener` reage a `NavigationEnd` e à troca de idioma, `SeoTitleStrategy` define o title localizado e `SeoMetaService` atualiza description, canonical, Open Graph, Twitter e `robots` (sem `og:url` estático no `index.html`). A base das URLs é `environment.siteUrl` (`KCM_SITE_URL`); `sitemap.xml` e `robots.txt` são gerados no prebuild. Ver `docs/Features/SeoIndexacao/`.
+
+- **Páginas e resiliência de status (`features/status/`, feature `StatusPages`):**
+  - Rotas lazy em inglês: `**` (404 no mesmo endereço, sem redirect), `/forbidden` (403) e `/error?code=KCM-...` (erro grave, código validado por regex). As três usam `NOINDEX_ROUTE_DATA` em `data.seo`: o `SeoRouteListener` aplica o noindex; `applyNoIndex()` só no `/error`. O SPA entrega o 404 visual; o host ainda responde 200 (soft 404, pendência SP-43).
+  - `shared/components/app-mascot`: 7 poses SVG inline (`lost`, `forbidden`, `error`, `offline`, `maintenance`, `rate-limit`, `sleepy`), fora do barrel, com `aria-label` i18n e `prefers-reduced-motion`.
+  - `shared/components/app-status-banner`: faixa no shell, dentro do wrapper sticky junto do header (offline, manutenção, 429 com contagem regressiva, sessão expirada e conexão restaurada); contraste via token `--kcm-on-accent`.
+  - `core/services/network-status.service.ts` (Signals de offline, manutenção, 429 e sessão expirada) e `core/services/resilience.service.ts` (contadores em janela deslizante e trava anti-loop; leva ao `/error` só em erro fatal).
+  - Ordem dos interceptors em `app.config.ts`: `withInterceptors([resilienceInterceptor, authInterceptor])`. O `resilienceInterceptor` só observa chamadas da API (`core/utils/api-url.helpers.ts`): status 0, 429 (`Retry-After`), 503 e 5xx repetidos.
+  - `roleGuard` (`canActivate` + `data.roles`) é só UX; a autorização real é do backend, e a API ainda não envia `roles` (`AuthUser.roles?`).
+  - `core/utils/return-url.helper.ts` (`sanitizeReturnUrl`): todo `returnUrl` passa por ele (open redirect). Sessão expirada em rota que exige login vai a `/signin?returnUrl=...&reason=expired`; em rota pública só aparece o banner, e apenas se a sessão expirou durante o uso.
 
 #### Configuração de comportamento de UI
 

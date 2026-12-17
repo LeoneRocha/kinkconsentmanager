@@ -2,9 +2,11 @@ import { ErrorHandler, Injectable, inject } from '@angular/core';
 import {
   CHUNK_RELOAD_STORAGE_KEY,
   ChunkReloadGuard,
+  isChunkLoadError,
   reloadOnceOnChunkError,
   wasChunkErrorHandledByRouter,
 } from '../utils/chunk-reload.helper';
+import { ResilienceService } from './resilience.service';
 import { StorageService } from './storage.service';
 import { TelemetryService } from './telemetry.service';
 
@@ -26,6 +28,7 @@ export function createStorageChunkReloadGuard(storage: StorageService): ChunkRel
 export class TelemetryErrorHandler implements ErrorHandler {
   private readonly telemetry = inject(TelemetryService);
   private readonly storage = inject(StorageService);
+  private readonly resilience = inject(ResilienceService);
   private readonly chunkReloadGuard: ChunkReloadGuard = createStorageChunkReloadGuard(this.storage);
 
   handleError(error: unknown): void {
@@ -35,5 +38,10 @@ export class TelemetryErrorHandler implements ErrorHandler {
     if (!wasChunkErrorHandledByRouter(error)) {
       reloadOnceOnChunkError(error, this.chunkReloadGuard);
     }
+    // Falhas de chunk têm fluxo próprio (reload único) e não contam como erro grave.
+    if (isChunkLoadError(error)) {
+      return;
+    }
+    this.resilience.registerUnhandledError(error);
   }
 }

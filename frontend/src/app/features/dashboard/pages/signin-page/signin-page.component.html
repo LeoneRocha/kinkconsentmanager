@@ -1,5 +1,16 @@
-<section class="auth-page" aria-label="Sign in">
+<section class="auth-page" [attr.aria-label]="'authLoginTitle' | schemaTranslate: 'ui'">
   <div class="auth-page__slot">
+    @if (sessionExpired()) {
+      <div class="auth-page__expired" data-testid="signin-session-expired">
+        <app-mascot pose="sleepy" size="clamp(5.5rem, 28vw, 8rem)" />
+        <h1 class="auth-page__expired-title">
+          {{ 'statusSessionExpiredTitle' | schemaTranslate: 'ui' }}
+        </h1>
+        <p class="auth-page__expired-message">
+          {{ 'statusSessionExpiredMessage' | schemaTranslate: 'ui' }}
+        </p>
+      </div>
+    }
     @if (pendingActivation()) {
       <app-auth-resend-activation-form
         [isLoading]="isAuthLoading()"

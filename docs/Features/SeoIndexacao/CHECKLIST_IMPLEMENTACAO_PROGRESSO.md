@@ -25,7 +25,7 @@
 | B4 | `index.html` estático (higiene de head e noscript) | P0 | ✅ |
 | B5 | Prerender (`@angular/ssr`, spike antes) | P1 | ⏸️ Etapa futura |
 | B6 | Guards de plataforma | P1 | ⏸️ Etapa futura |
-| B7 | 404 real (adiado para a StatusPages) | P1 | ⬜ |
+| B7 | 404 real (adiado para a StatusPages; ver SP-43) | P1 | ⏸️ Futura |
 | B8 | `/en` e `/es` (futuro) | P2 | ⏸️ Etapa futura |
 | B9 | Conteúdo (landing, `/bdsm-checklist`, `/faq`, `/glossary`) | P2 | ⏸️ Etapa futura |
 
@@ -79,6 +79,12 @@
 | ID | Item | Status | Obs. |
 |---|---|---|---|
 | SEO-R1 | Correções da revisão (2026-12-16) | ✅ | `og:url` removido do `index.html` (limitação: `og:image` e JSON-LD absolutos apontam para produção em staging); `KCM_SITE_URL` no Dockerfile e nos workflows; spec do `ui-behavior-config-updater`; redirect de guard no loading inicial; `dblclick` na marca; ids únicos de gradiente; description restaurada em rotas noindex; docs. |
+
+## Pendência futura — 404 HTTP real (B7, `StatusPages` SP-43)
+
+| ID | Item | Status | Obs. |
+|---|---|---|---|
+| SP-43 | 404 HTTP real (SWA sem `navigationFallback` global, rotas explícitas, nginx com `error_page 404`) | ⏸️ futura | O SPA entrega o 404 visual com noindex; o host ainda responde 200 (soft 404). Depende do host SWA/nginx. Espelha `StatusPages/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md`. |
 
 ## Próximos blocos (etapa futura)
 

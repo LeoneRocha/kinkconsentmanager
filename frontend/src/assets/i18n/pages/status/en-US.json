@@ -4,6 +4,8 @@
     "statusRetryCta": "Try again",
     "statusSupportCta": "Contact support",
     "statusCodeLabel": "Error code",
+    "statusCopyCode": "Copy code",
+    "statusCodeCopied": "Code copied.",
     "statusSignInCta": "Sign in",
     "statusNotFoundTitle": "That path wasn't part of the deal",
     "statusNotFoundMessage": "Not even the little devil could find this route. Consent is clear; the address, not so much.",
@@ -22,7 +24,15 @@
     "statusBannerMaintenance": "We are adjusting the chains. Come back in a moment.",
     "statusBannerRateLimit": "Take a deep breath. Too many attempts, try again in {{seconds}} s.",
     "statusBannerSessionExpired": "Your session dozed off.",
+    "statusBannerDismiss": "Dismiss notice",
     "statusSessionExpiredTitle": "Your session dozed off",
-    "statusSessionExpiredMessage": "For your safety, we ended the session. Sign in again to pick up where you left off."
+    "statusSessionExpiredMessage": "For your safety, we ended the session. Sign in again to pick up where you left off.",
+    "statusMascotLost": "Lost little devil looking around",
+    "statusMascotForbidden": "Little devil with a forbidden sign",
+    "statusMascotError": "Dizzy little devil with error sparks",
+    "statusMascotOffline": "Offline little devil with a crossed-out wifi signal",
+    "statusMascotMaintenance": "Little devil holding a maintenance wrench",
+    "statusMascotRateLimit": "Little devil with an hourglass asking for calm",
+    "statusMascotSleepy": "Little devil sleeping, with Zs"
   }
 }

@@ -59,6 +59,8 @@ describe('SEO route data parity', () => {
       'profile',
       'support/feedback',
       'terms/accept',
+      'forbidden',
+      'error',
     ];
     for (const path of noindexPaths) {
       expect(appRoutes.find((r) => r.path === path)?.data).toEqual(NOINDEX_ROUTE_DATA);
@@ -66,9 +68,14 @@ describe('SEO route data parity', () => {
   });
 
   // Cenário: wildcard.
-  // Objetivo: continua redirecionando para a raiz (404 real é da StatusPages).
-  it('should keep the wildcard redirecting to the root', () => {
-    expect(appRoutes.find((r) => r.path === '**')?.redirectTo).toBe('');
+  // Objetivo: carrega a página 404 sem redirect e com noindex; nenhuma rota de status é indexável.
+  it('should render the 404 page on the wildcard with noindex and no redirect', () => {
+    const wildcard = appRoutes.find((r) => r.path === '**');
+    expect(wildcard?.loadChildren).toBeDefined();
+    expect(wildcard?.redirectTo).toBeUndefined();
+    expect(wildcard?.data).toEqual(NOINDEX_ROUTE_DATA);
+    const statusPaths = ['**', '/forbidden', '/error', '/not-found'];
+    expect(PUBLIC_SEO_ROUTES.some((r) => statusPaths.includes(r.path))).toBe(false);
   });
 
   // Cenário: title e description de cada rota indexável.

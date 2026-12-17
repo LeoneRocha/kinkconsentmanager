@@ -24,7 +24,7 @@ import {
   UserPreferencesRepository,
 } from './core/repositories';
 import { provideExternalIdentity, withGoogle, withMicrosoft } from './core/external-identity';
-import { authInterceptor } from './core/interceptors';
+import { authInterceptor, resilienceInterceptor } from './core/interceptors';
 import { provideStorageAdapters } from './core/storage';
 import {
   API_BASE_URL,
@@ -84,7 +84,7 @@ export const appConfig: ApplicationConfig = {
     { provide: TitleStrategy, useExisting: SeoTitleStrategy },
     { provide: ErrorHandler, useClass: TelemetryErrorHandler },
     provideRouter(routes, withNavigationErrorHandler(handleChunkNavigationError)),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([resilienceInterceptor, authInterceptor])),
     { provide: API_BASE_URL, useValue: environment.apiBaseUrl },
     provideStorageAdapters(),
     provideExternalIdentity(withGoogle(), withMicrosoft()),

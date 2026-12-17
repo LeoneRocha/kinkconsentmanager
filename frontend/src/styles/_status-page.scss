@@ -1,0 +1,56 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+// Estilos compartilhados das páginas de status (404, 403 e erro grave).
+
+@mixin status-page-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 6vw, 4rem) 1rem;
+  text-align: center;
+}
+
+@mixin status-page-title {
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  line-height: 1.2;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+@mixin status-page-text {
+  margin: 0;
+  font-size: clamp(1rem, 2.4vw, 1.15rem);
+}
+
+@mixin status-page-quip {
+  opacity: 0.75;
+}
+
+// Botão/link principal: cores por tokens de tema (AA em todos os temas e no alto contraste).
+@mixin status-page-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.6rem 1.5rem;
+  border-radius: 999px;
+  background: v.$accent-primary;
+  color: v.$on-accent;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    background: v.$accent-primary-hover;
+  }
+
+  &:focus-visible {
+    @include m.focus-ring(v.$text-primary);
+  }
+}

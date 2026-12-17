@@ -110,6 +110,14 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 | `/auth/activate` | Ativar a conta pelo código/link de e-mail ou solicitar reenvio |
 | `/auth/forgot-password`, `/auth/reset-password` | Solicitar senha temporária e definir uma nova senha |
 | `/help`, `/privacy` | Consultar a central de ajuda e a política de privacidade |
+| `/forbidden`, `/error`, qualquer rota inexistente | Páginas de status: acesso negado (403), erro grave com código de suporte e 404 no mesmo endereço, com o diabinho como mascote |
+
+### Páginas e avisos de status (entregue)
+
+- **404, 403 e erro grave:** telas próprias com o diabinho, texto traduzido e CTA de volta ao início. O erro grave mostra um código `KCM-...` copiável para o suporte. Essas páginas não são indexadas.
+- **Avisos no topo, sem tirar a pessoa da tela:** sem conexão, manutenção, excesso de tentativas (com contagem regressiva) e conexão restaurada. O aviso fica visível ao rolar.
+- **Sessão expirada:** em tela que exige login, a pessoa vai ao `/signin` com o diabinho dormindo e volta ao ponto de origem depois de entrar; em tela pública aparece um aviso com o botão "Entrar", só se a sessão expirou durante o uso. O rascunho do checklist continua no aparelho.
+- **Limite conhecido:** o servidor ainda responde 200 para endereços inexistentes (soft 404); o status 404 real fica para uma etapa futura. Ver [StatusPages](./Features/StatusPages/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
 
 ### Ações de Conta e Nuvem
 
@@ -173,6 +181,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 | ---- | --------- |
 | Visão do produto e roadmap conceitual | [Blueprint.md](./Blueprint.md) |
 | Funcionalidades na arquitetura | [ARCHITECTURE.md — seção 11](./ARCHITECTURE.md#11-funcionalidades-de-negócio) |
+| Páginas de status (404, 403, erro grave, banner de rede e sessão expirada) | [Progresso](./Features/StatusPages/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/StatusPages/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/StatusPages/PLANO_IMPLEMENTACAO_FRONTEND.md) |
 | SEO e indexação no Google (sitemap, robots, meta, prerender) | [Progresso](./Features/SeoIndexacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/SeoIndexacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/SeoIndexacao/PLANO_IMPLEMENTACAO.md) |
 | Checklist V1 | [Levantamento funcional V1](./Features/Feito/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Enumeradores numéricos do checklist (catálogo `3.0`, respostas e rascunho v3) | [Progresso](./Features/EnumeradoresChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/EnumeradoresChecklist/LEVANTAMENTO_E_PLANO.md) · [Plano](./Features/EnumeradoresChecklist/PLANO_IMPLEMENTACAO.md) |

@@ -1,0 +1,86 @@
+// Maior que o loading; mobile até Full HD+.
+:host {
+  display: inline-block;
+  line-height: 0;
+  --mascot-size: clamp(8rem, 28vw, 15rem);
+}
+
+@media (min-width: 1920px) {
+  :host {
+    --mascot-size: clamp(14rem, 12vw, 20rem);
+  }
+}
+
+.mascot {
+  display: block;
+  width: var(--mascot-size);
+  height: auto;
+  overflow: visible;
+}
+
+.mascot__body {
+  transform-origin: 36px 88px;
+  animation: mascot-breathe 3.2s ease-in-out infinite;
+}
+
+.mascot__tail {
+  transform-origin: 30px 76px;
+  animation: mascot-tail 2.4s ease-in-out infinite;
+}
+
+.mascot__prop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-prop 2.4s ease-in-out infinite;
+}
+
+.mascot--sleepy .mascot__body {
+  animation-duration: 5s;
+}
+
+@keyframes mascot-breathe {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.02, 0.98);
+  }
+}
+
+@keyframes mascot-tail {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes mascot-prop {
+  0%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+  50% {
+    transform: translateY(-2px);
+    opacity: 0.85;
+  }
+}
+
+@mixin still {
+  .mascot,
+  .mascot * {
+    animation: none;
+  }
+}
+
+:host-context(html.app-reduced-motion) {
+  @include still;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @include still;
+}

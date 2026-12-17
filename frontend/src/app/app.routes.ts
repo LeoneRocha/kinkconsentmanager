@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { APP_ROUTE_SEGMENTS } from './core/routes';
+import { APP_ROUTE_SEGMENTS, APP_ROUTE_TITLES } from './core/routes';
 import { NOINDEX_ROUTE_DATA } from './core/seo/seo-routes.config';
 
 export const routes: Routes = [
@@ -109,7 +109,24 @@ export const routes: Routes = [
     loadChildren: () => import('./features/info/pages/terms-page').then((m) => m.TERMS_PAGE_ROUTES),
   },
   {
+    path: APP_ROUTE_SEGMENTS.forbidden,
+    title: APP_ROUTE_TITLES.forbidden,
+    data: NOINDEX_ROUTE_DATA,
+    loadChildren: () =>
+      import('./features/status/pages/forbidden-page').then((m) => m.FORBIDDEN_PAGE_ROUTES),
+  },
+  {
+    path: APP_ROUTE_SEGMENTS.error,
+    title: APP_ROUTE_TITLES.error,
+    data: NOINDEX_ROUTE_DATA,
+    loadChildren: () =>
+      import('./features/status/pages/fatal-error-page').then((m) => m.FATAL_ERROR_PAGE_ROUTES),
+  },
+  {
     path: '**',
-    redirectTo: '',
+    title: APP_ROUTE_TITLES.notFound,
+    data: NOINDEX_ROUTE_DATA,
+    loadChildren: () =>
+      import('./features/status/pages/not-found-page').then((m) => m.NOT_FOUND_PAGE_ROUTES),
   },
 ];

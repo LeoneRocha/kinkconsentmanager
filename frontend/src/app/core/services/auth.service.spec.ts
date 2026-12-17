@@ -18,6 +18,7 @@ import {
   SESSION_RESTORE_TIMEOUT_MS,
 } from './auth.service';
 import { API_BASE_URL } from './base-data.service';
+import { NetworkStatusService } from './network-status.service';
 import { TERMS_ACCEPTANCE_CONFIG } from './terms-acceptance.config';
 
 const MOCK_USER: AuthUser = {
@@ -566,6 +567,83 @@ describe('AuthService', () => {
     expect(localStorage.getItem(AUTH_SESSION_STORAGE_KEY)).toBeNull();
   });
 
+  // Cenário: Refresh rejeitado (401) estando em /profile (rota que exige login).
+  // Objetivo: Levar a /signin com returnUrl sanitizado e reason=expired, sem ir à landing.
+  it('should redirect to signin with returnUrl and reason=expired when the refresh is rejected on an auth-required route', () => {
+    setupTestBed();
+    const router = TestBed.inject(Router);
+    jest.spyOn(router, 'url', 'get').mockReturnValue(`${APP_ROUTE_URLS.profile}?tab=1`);
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    service.refreshAccessToken().subscribe({ error: () => undefined });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/refresh')
+      .flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(navigateSpy).toHaveBeenCalledWith(['/signin'], {
+      queryParams: { returnUrl: '/profile?tab=1', reason: 'expired' },
+      replaceUrl: true,
+    });
+  });
+
+  // Cenário: Refresh rejeitado (401) em rota pública.
+  // Objetivo: Marcar sessionExpired no NetworkStatusService e não navegar.
+  it('should flag sessionExpired without redirecting when the refresh is rejected on a public route during use', () => {
+    setupTestBed();
+    service.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+    httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: { accessToken: 'access-token', expiresAtUtc: FUTURE_EXPIRY, user: MOCK_USER },
+    });
+    const router = TestBed.inject(Router);
+    jest.spyOn(router, 'url', 'get').mockReturnValue('/about');
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    service.refreshAccessToken().subscribe({ error: () => undefined });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/refresh')
+      .flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(TestBed.inject(NetworkStatusService).sessionExpired()).toBe(true);
+    expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  // Cenário: Bootstrap com dica de sessão e refresh rejeitado (401) em rota pública, sem sessão prévia.
+  // Objetivo: Limpar a dica em silêncio, sem sinalizar sessionExpired nem navegar.
+  it('should clear the session hint silently without sessionExpired when the bootstrap refresh is rejected', () => {
+    setupTestBed();
+    const router = TestBed.inject(Router);
+    jest.spyOn(router, 'url', 'get').mockReturnValue('/about');
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    service.refreshAccessToken().subscribe({ error: () => undefined });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/refresh')
+      .flush({}, { status: 401, statusText: 'Unauthorized' });
+
+    expect(TestBed.inject(NetworkStatusService).sessionExpired()).toBe(false);
+    expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  // Cenário: Falha de rede (status 0) no refresh em /profile.
+  // Objetivo: Não tratar como sessão expirada (nem redirecionar nem sinalizar).
+  it('should not treat a network failure on refresh as session expiry', () => {
+    setupTestBed();
+    const router = TestBed.inject(Router);
+    jest.spyOn(router, 'url', 'get').mockReturnValue(APP_ROUTE_URLS.profile);
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    service.refreshAccessToken().subscribe({ error: () => undefined });
+    httpMock
+      .expectOne('https://api.example.test/api/v1/auth/refresh')
+      .error(new ProgressEvent('error'), { status: 0, statusText: 'Unknown' });
+
+    expect(TestBed.inject(NetworkStatusService).sessionExpired()).toBe(false);
+    expect(navigateSpy).toHaveBeenCalledTimes(1);
+    expect(navigateSpy).toHaveBeenCalledWith(['/'], { replaceUrl: true });
+  });
+
   // Cenário: Cadastro retorna 201 com Auth.UserRegisteredPendingActivation (sem JWT).
   // Objetivo: Garantir resultado pendingActivation com e-mail digitado e nenhuma sessão persistida.
   it('should return pendingActivation outcome on 201 without persisting a session', () => {
@@ -833,5 +911,31 @@ describe('AuthService', () => {
 
     expect(service.termsAcceptanceEnabled).toBe(false);
     expect(service.needsTermsAcceptance()).toBe(false);
+  });
+
+  // Cenário: usuário autenticado com e sem papéis informados pela API.
+  // Objetivo: `roles` fica vazio quando ausente e `hasAnyRole` reflete os papéis da conta.
+  it('should expose roles and hasAnyRole for the authenticated user', () => {
+    setupTestBed();
+    const loginWith = (user: AuthUser): void => {
+      service.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+      httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: { accessToken: 'jwt', expiresAtUtc: FUTURE_EXPIRY, user },
+      });
+    };
+
+    expect(service.roles()).toEqual([]);
+    expect(service.hasAnyRole('admin')).toBe(false);
+
+    loginWith(MOCK_USER);
+    expect(service.roles()).toEqual([]);
+    expect(service.hasAnyRole('user', 'admin')).toBe(false);
+
+    loginWith({ ...MOCK_USER, roles: ['editor'] });
+    expect(service.roles()).toEqual(['editor']);
+    expect(service.hasAnyRole('admin', 'editor')).toBe(true);
+    expect(service.hasAnyRole('admin')).toBe(false);
   });
 });

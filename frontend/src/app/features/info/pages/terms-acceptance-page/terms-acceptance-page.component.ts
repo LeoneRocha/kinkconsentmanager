@@ -13,6 +13,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, Router } from '@angular/router';
 import { take } from 'rxjs';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES, APP_ROUTE_URLS } from '../../../../core/routes';
+import { sanitizeReturnUrl } from '../../../../core/utils/return-url.helper';
 import {
   AccountApiService,
   AuthService,
@@ -146,10 +147,9 @@ export class TermsAcceptancePageComponent implements OnInit {
   }
 
   private sanitizeReturnUrl(raw: string | null): string {
-    const candidate = (raw ?? '').trim();
+    const candidate = sanitizeReturnUrl(raw);
     if (
-      !candidate.startsWith('/') ||
-      candidate.startsWith('//') ||
+      candidate === null ||
       candidate === APP_ROUTE_URLS.termsAccept ||
       candidate.startsWith(`${APP_ROUTE_URLS.termsAccept}/`) ||
       candidate.startsWith(`${APP_ROUTE_URLS.termsAccept}?`)

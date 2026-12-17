@@ -340,6 +340,42 @@
       .kcm-boot-loader--failed * {
         animation: none;
       }
+      .kcm-boot-failure {
+        display: none;
+      }
+      .kcm-boot-loader--failed > :not(.kcm-boot-failure) {
+        display: none;
+      }
+      .kcm-boot-loader--failed .kcm-boot-failure {
+        display: block;
+        max-width: 28rem;
+        padding: 0 1rem;
+      }
+      .kcm-boot-failure h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.5rem;
+      }
+      .kcm-boot-failure p {
+        margin: 0 0 1rem;
+      }
+      .kcm-boot-failure a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+        box-sizing: border-box;
+        padding: 0.6rem 1.5rem;
+        border-radius: 999px;
+        background: #b91c1c;
+        color: #fff;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .kcm-boot-failure a:focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 5px #000;
+      }
     </style>
   </head>
   <body>
@@ -430,6 +466,15 @@
           Loading<span class="kcm-boot-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>
         </p>
         <p class="kcm-boot-tag kcm-boot-festive">Kneel, server. We have guests arriving…</p>
+        <!--
+          Painel de falha de bootstrap (sem JS do app): só aparece com .kcm-boot-loader--failed. Exceção de i18n
+          pré-bootstrap (como o splash e o noscript): texto fixo em pt-BR e sem detalhes do erro.
+        -->
+        <div class="kcm-boot-failure" role="alert">
+          <h1>Não foi possível iniciar o aplicativo</h1>
+          <p>Algo deu errado ao carregar. Seus dados continuam guardados neste aparelho.</p>
+          <a href="/">Tentar novamente</a>
+        </div>
       </div>
     </app-root>
     <!--

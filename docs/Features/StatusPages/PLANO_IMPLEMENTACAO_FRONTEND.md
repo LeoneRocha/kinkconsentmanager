@@ -59,6 +59,13 @@ Nota técnica a confirmar no preview: no Azure SWA isso exige remover o `navigat
 - Signin mostra o diabinho `sleepy` com `ui.statusSessionExpiredTitle/Message` quando `reason=expired`.
 - Specs do interceptor, do sanitizador e do signin.
 
+## Decisões revisadas (2026-12-17)
+- noindex via `data.seo` (`NOINDEX_ROUTE_DATA`) e listener de SEO; `applyNoIndex()` só no `/error`.
+- Banner de sessão expirada só durante o uso (bootstrap com hint rejeitado limpa a dica em silêncio); redirect `/signin?...&reason=expired` em rota protegida continua.
+- Papéis só no frontend (a API ainda não envia `roles`); `roleGuard` é só UX.
+- Banner e header dentro de um wrapper `position: sticky`; cores por token `--kcm-on-accent` (AA em todos os temas).
+- 404 HTTP real fica fora (SP-43, futura).
+
 ## B9 — Docs, E2E e fechamento
 - Atualizar `docs/ARCHITECTURE.md`, `docs/README.md`, `docs/README-TECNICO.md`, `docs/PROJECT_GUIDELINES.md` (se aplicável), `frontend/README.md` e `docs/CHANGELOG.md`.
 - E2E/QA: 404, 403, erro grave, offline, 429, manutenção e sessão expirada em Android, iPhone e desktop Full HD.

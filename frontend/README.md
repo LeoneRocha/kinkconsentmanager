@@ -11,6 +11,7 @@
   - `/checklist`: escolha do modo inicial de preenchimento e importação de rascunho JSON em background.
   - `/checklist/fill`: preenchimento completo protegido por `checklistFillGuard` (exige modo selecionado ou progresso/rascunho carregado).
   - `/checklist/export`: prévia em 2 etapas (_Visualização Moderna_ ou _Visualização Clássica_) com exportação e impressão.
+  - `**` mostra a página 404 sem redirect; `/forbidden` (403) e `/error?code=KCM-...` (erro grave), todas com noindex. Banner global de status (offline, manutenção, 429, sessão expirada) e mascote em `shared/components`; detalhes em `docs/ARCHITECTURE.md` (feature `StatusPages`).
 - **Checklist Dinâmico Orientado a Schema (`checklist-v1.json`):**
   - Suporte configurável a **Dual-Role** (_Dar / Receber_, _Dominante / Submisso_, _Em Mim / No(a) Parceiro(a)_ ou papel único) e 5 tipos de entrada (`scale_matrix`, `single_choice`, `multiple_choice`, `allowOtherOption` e `restricted_text`).
   - **4 modos de preenchimento:** _Preenchimento Rápido_ (`1–5`, `0`, `↑/↓`, destacado como **Recomendado**), _Guiado (Passos)_ (_Por etapas_ com trilha circular e Revisão Final), _Modo Clássico_ e _Visão Completa_.
