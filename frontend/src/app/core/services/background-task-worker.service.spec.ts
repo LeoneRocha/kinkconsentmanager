@@ -354,9 +354,9 @@ describe('BackgroundTaskWorkerService', () => {
     expect(service.isCompleted()).toBe(false);
   });
 
-  // Cenário: Cálculo proporcional dos delays a partir da configuração de ambiente (`workerLoading`).
+  // Cenário: Cálculo proporcional dos delays a partir da configuração de UI (`UI_BEHAVIOR_CONFIG.workerLoading`).
   // Objetivo: Garantir que o padrão de 3000ms distribua start/processing/completion mantendo a soma exata e aceite 0ms ou janelas menores.
-  it('should resolve proportional timing windows from environment.workerLoading (3000ms default, custom, and zero)', () => {
+  it('should resolve proportional timing windows from UI_BEHAVIOR_CONFIG.workerLoading (3000ms default, custom, and zero)', () => {
     expect(
       resolveEnvironmentTimingConfig({
         totalDelayMs: 3000,

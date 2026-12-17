@@ -3,10 +3,22 @@
     "rewrite": "/index.html",
     "exclude": [
       "/assets/*",
-      "/*.{css,scss,js,mjs,map,ico,png,jpg,jpeg,gif,svg,webp,woff,woff2,ttf,eot,otf,json,txt,webmanifest}"
+      "/*.{css,scss,js,mjs,map,ico,png,jpg,jpeg,gif,svg,webp,woff,woff2,ttf,eot,otf,json,txt,xml,webmanifest}"
     ]
   },
   "routes": [
+    {
+      "route": "/sitemap.xml",
+      "headers": {
+        "Cache-Control": "public, max-age=3600"
+      }
+    },
+    {
+      "route": "/robots.txt",
+      "headers": {
+        "Cache-Control": "public, max-age=3600"
+      }
+    },
     {
       "route": "/index.html",
       "headers": {
@@ -23,6 +35,7 @@
   },
   "mimeTypes": {
     ".json": "application/json",
+    ".xml": "application/xml",
     ".webmanifest": "application/manifest+json"
   }
 }

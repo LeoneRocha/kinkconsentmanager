@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { environment } from '../../../../../environments/environment';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { UI_BEHAVIOR_CONFIG } from '../../../../core/config/ui-behavior.config';
 import {
   LandingFeaturesComponent,
   LandingFinalCtaComponent,
@@ -13,7 +13,7 @@ import { LandingMediaService } from '../../landing-media.service';
 /**
  * Landing page shell — composes section components.
  * Provide `LandingMediaService` here so hero/story/features share media fallback state.
- * Motion timings come from `environment.uiMotion` (CSS custom properties).
+ * Motion timings come from `UI_BEHAVIOR_CONFIG.uiMotion` (CSS custom properties).
  */
 @Component({
   selector: 'app-landing-page',
@@ -31,5 +31,5 @@ import { LandingMediaService } from '../../landing-media.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LandingPageComponent {
-  protected readonly motion = environment.uiMotion;
+  protected readonly motion = inject(UI_BEHAVIOR_CONFIG).uiMotion;
 }

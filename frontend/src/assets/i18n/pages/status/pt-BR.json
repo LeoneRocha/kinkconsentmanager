@@ -1,0 +1,28 @@
+{
+  "ui": {
+    "statusHomeCta": "Voltar ao início",
+    "statusRetryCta": "Tentar novamente",
+    "statusSupportCta": "Falar com o suporte",
+    "statusCodeLabel": "Código do erro",
+    "statusSignInCta": "Entrar",
+    "statusNotFoundTitle": "Esse caminho não estava no combinado",
+    "statusNotFoundMessage": "Nem o diabinho achou essa rota. O consentimento é claro; o endereço, nem tanto.",
+    "statusNotFoundQuip": "Dica: confira o endereço ou volte ao início.",
+    "statusNotFoundCta": "Voltar ao início",
+    "statusForbiddenTitle": "Limite rígido",
+    "statusForbiddenMessage": "Esta área está fora dos seus limites por enquanto. Limite é limite.",
+    "statusForbiddenQuip": "Se você acha que deveria ter acesso, fale com a gente.",
+    "statusForbiddenCta": "Voltar ao início",
+    "statusFatalTitle": "Os nós se embolaram",
+    "statusFatalMessage": "Algo deu errado e não foi culpa sua. Se precisar, informe o código ao suporte.",
+    "statusFatalQuip": "Respire fundo: seus dados continuam guardados neste aparelho.",
+    "statusFatalCta": "Tentar novamente",
+    "statusBannerOffline": "Sem conexão. Seu checklist continua salvo neste aparelho.",
+    "statusBannerRestored": "Conexão restaurada.",
+    "statusBannerMaintenance": "Estamos ajustando as correntes. Volte em instantes.",
+    "statusBannerRateLimit": "Respire fundo. Muitas tentativas, tente de novo em {{seconds}} s.",
+    "statusBannerSessionExpired": "Sua sessão pegou no sono.",
+    "statusSessionExpiredTitle": "Sua sessão pegou no sono",
+    "statusSessionExpiredMessage": "Por segurança, encerramos a sessão. Entre de novo para continuar de onde parou."
+  }
+}

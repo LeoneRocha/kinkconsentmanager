@@ -10,40 +10,44 @@
   - `/dashboard` (padrão): visão geral com seção **Ferramentas** e progresso local salvo; retorno rápido ao clicar no título `.app-shell__brand-title` no topo.
   - `/checklist`: escolha do modo inicial de preenchimento e importação de rascunho JSON em background.
   - `/checklist/fill`: preenchimento completo protegido por `checklistFillGuard` (exige modo selecionado ou progresso/rascunho carregado).
-  - `/checklist/export`: prévia em 2 etapas (*Visualização Moderna* ou *Visualização Clássica*) com exportação e impressão.
+  - `/checklist/export`: prévia em 2 etapas (_Visualização Moderna_ ou _Visualização Clássica_) com exportação e impressão.
 - **Checklist Dinâmico Orientado a Schema (`checklist-v1.json`):**
-  - Suporte configurável a **Dual-Role** (*Dar / Receber*, *Dominante / Submisso*, *Em Mim / No(a) Parceiro(a)* ou papel único) e 5 tipos de entrada (`scale_matrix`, `single_choice`, `multiple_choice`, `allowOtherOption` e `restricted_text`).
-  - **4 modos de preenchimento:** *Preenchimento Rápido* (`1–5`, `0`, `↑/↓`, destacado como **Recomendado**), *Guiado (Passos)* (*Por etapas* com trilha circular e Revisão Final), *Modo Clássico* e *Visão Completa*.
+  - Suporte configurável a **Dual-Role** (_Dar / Receber_, _Dominante / Submisso_, _Em Mim / No(a) Parceiro(a)_ ou papel único) e 5 tipos de entrada (`scale_matrix`, `single_choice`, `multiple_choice`, `allowOtherOption` e `restricted_text`).
+  - **4 modos de preenchimento:** _Preenchimento Rápido_ (`1–5`, `0`, `↑/↓`, destacado como **Recomendado**), _Guiado (Passos)_ (_Por etapas_ com trilha circular e Revisão Final), _Modo Clássico_ e _Visão Completa_.
 - **Temas Modulares, Autodetecção & Botões Padronizados (`core/themes/` + `app.config.ts`):**
   - **4 presets fixos** no menu superior: **Claro (Preto & Branco)**, **Claro (Vermelho)**, **Escuro (Preto & Branco)** e **Escuro (Vermelho)**, estruturados sobre `ThemeColorTokens` e `THEME_CSS_VAR_MAP` para futura customização pelo usuário.
   - **Autodetecção no primeiro acesso:** `provideAppInitializer` inicializa tema conforme `prefers-color-scheme` (`ThemeService`) e idioma conforme `navigator.languages` / `navigator.language` (`I18nService` + `LocaleCatalogService`).
-  - **Botões padronizados:** ações/formulários seguem verde quando habilitados e cinza quando desabilitados nos 3 temas (alterando apenas em Alto Contraste); botões de navegação/entrada (*Voltar ao Checklist*, *Começar neste modo →*, *Importar JSON*, *Acessar Checklist →*) são transparentes e vazados alinhados ao tema ativo.
+  - **Botões padronizados:** ações/formulários seguem verde quando habilitados e cinza quando desabilitados nos 3 temas (alterando apenas em Alto Contraste); botões de navegação/entrada (_Voltar ao Checklist_, _Começar neste modo →_, _Importar JSON_, _Acessar Checklist →_) são transparentes e vazados alinhados ao tema ativo.
 - **Acessibilidade Audiovisual & Segurança Local:**
   - Leitura automática por foco (`(focusin)` via `AccessibilityService` + Web Speech API), barra de legendas visuais ao vivo, alto contraste WCAG AAA, escala de fonte, redução de animações, `alt` em imagens e `[attr.title]` em controles/ícones/textos.
   - Autosave criptografado no navegador via Web Crypto API AES-GCM 256-bit (`CryptoService` + `ChecklistAutosaveService`).
 - **Web Worker Unificado & Exportação Client-Side (`core/workers/`):**
-  - Exportação **XLSX** modular (OOXML nativo em *Visualização Moderna* com tons pastel e texto preto em negrito, ou *Visualização Clássica* em paisagem 3 colunas), **PDF** vetorial (`pdfmake`), **PNG** (`html-to-image`), **CSV** UTF-8 BOM, **JSON Draft** e **Imprimir** (`window.print()` + `@media print`).
+  - Exportação **XLSX** modular (OOXML nativo em _Visualização Moderna_ com tons pastel e texto preto em negrito, ou _Visualização Clássica_ em paisagem 3 colunas), **PDF** vetorial (`pdfmake`), **PNG** (`html-to-image`), **CSV** UTF-8 BOM, **JSON Draft** e **Imprimir** (`window.print()` + `@media print`).
 
 ---
 
 ## Comandos Úteis (em `frontend/`)
 
-| Tarefa | Comando (Windows PowerShell) | Observação |
-| ------ | ---------------------------- | ---------- |
-| Servidor de desenvolvimento | `npm.cmd start` | `http://localhost:4200` (redireciona para `/dashboard`) |
-| Build padrão | `npm.cmd run build` | Executa orquestrador de ambiente + `ng build` |
-| Build de produção | `npm.cmd run build:prod` | Gera `dist/kinkconsentmanager` otimizado com *lazy chunks* |
-| Paridade i18n | `npm.cmd run check:i18n` | Garante 100% de sincronia entre `pt-BR.json` e `en-US.json` |
-| Testes unitários (CI) | `npm.cmd run test:ci` | Jest 30 zoneless (**73 suítes / 300 testes aprovados**) |
-| Cobertura Jest | `npm.cmd run test:coverage` | Gera `coverage/` (`lcov.info`, `sonar-report.xml`, relatórios HTML) |
+| Tarefa                      | Comando (Windows PowerShell) | Observação                                                          |
+| --------------------------- | ---------------------------- | ------------------------------------------------------------------- |
+| Servidor de desenvolvimento | `npm.cmd start`              | `http://localhost:4200` (redireciona para `/dashboard`)             |
+| Build padrão                | `npm.cmd run build`          | Executa orquestrador de ambiente + `ng build`                       |
+| Build de produção           | `npm.cmd run build:prod`     | Gera `dist/kinkconsentmanager` otimizado com _lazy chunks_          |
+| Paridade i18n               | `npm.cmd run check:i18n`     | Garante 100% de sincronia entre `pt-BR.json` e `en-US.json`         |
+| Testes unitários (CI)       | `npm.cmd run test:ci`        | Jest 30 zoneless (**73 suítes / 300 testes aprovados**)             |
+| Cobertura Jest              | `npm.cmd run test:coverage`  | Gera `coverage/` (`lcov.info`, `sonar-report.xml`, relatórios HTML) |
 
 ### Variáveis de Ambiente de Loading do Worker (Build-time)
 
-Processadas por `scripts/worker-loading-config-updater.js` dentro de `prebuild` / `prebuild:prod`:
+Processadas por `scripts/ui-behavior-config-updater.js` dentro de `prebuild` / `prebuild:prod`, que reescreve o bloco `workerLoading` de `src/app/core/config/ui-behavior.json` (falha o build se o arquivo ou o bloco não existir):
 
 - `WORKER_LOADING_DELAY_MS` (padrão: `3000` ms)
 - `WORKER_LOADING_START_DELAY_MS` (opcional, etapa inicial)
 - `WORKER_LOADING_COMPLETION_DELAY_MS` (opcional, exibição concluída em verde `100%`)
+
+### Variável de ambiente de SEO (Build-time)
+
+- `KCM_SITE_URL` (opcional): URL pública do site (https; http só em localhost), sem barra final. Processada por `scripts/site-url-config-updater.js`, grava `siteUrl` em `environment.prod.ts` e alimenta canonical, `og:url` por rota e o `sitemap.xml`/`robots.txt` gerados no prebuild. Vazio ou ausente mantém o valor já gravado no `environment`. Repassada pelo CI, pelo Azure Static Web Apps e pelo `Dockerfile` (`ARG KCM_SITE_URL`, sem default).
 
 ---
 

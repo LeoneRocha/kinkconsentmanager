@@ -1,0 +1,28 @@
+{
+  "ui": {
+    "statusHomeCta": "Back to home",
+    "statusRetryCta": "Try again",
+    "statusSupportCta": "Contact support",
+    "statusCodeLabel": "Error code",
+    "statusSignInCta": "Sign in",
+    "statusNotFoundTitle": "That path wasn't part of the deal",
+    "statusNotFoundMessage": "Not even the little devil could find this route. Consent is clear; the address, not so much.",
+    "statusNotFoundQuip": "Tip: check the address or head back home.",
+    "statusNotFoundCta": "Back to home",
+    "statusForbiddenTitle": "Hard limit",
+    "statusForbiddenMessage": "This area is off-limits for you for now. A limit is a limit.",
+    "statusForbiddenQuip": "If you think you should have access, get in touch.",
+    "statusForbiddenCta": "Back to home",
+    "statusFatalTitle": "The knots got tangled",
+    "statusFatalMessage": "Something went wrong and it was not your fault. If needed, share the code with support.",
+    "statusFatalQuip": "Take a breath: your data is still safe on this device.",
+    "statusFatalCta": "Try again",
+    "statusBannerOffline": "No connection. Your checklist stays saved on this device.",
+    "statusBannerRestored": "Connection restored.",
+    "statusBannerMaintenance": "We are adjusting the chains. Come back in a moment.",
+    "statusBannerRateLimit": "Take a deep breath. Too many attempts, try again in {{seconds}} s.",
+    "statusBannerSessionExpired": "Your session dozed off.",
+    "statusSessionExpiredTitle": "Your session dozed off",
+    "statusSessionExpiredMessage": "For your safety, we ended the session. Sign in again to pick up where you left off."
+  }
+}

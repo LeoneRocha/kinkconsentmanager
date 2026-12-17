@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { environment } from '../../../../../environments/environment';
+import { UI_BEHAVIOR_CONFIG } from '../../../../core/config/ui-behavior.config';
 import { I18nService } from '../../../../core/services';
 import {
   CardCarouselComponent,
@@ -30,7 +30,7 @@ export type LandingStorySlide = LandingStorySlideDef & CardCarouselItem;
 export class LandingStoryBandComponent {
   private readonly i18n = inject(I18nService);
   protected readonly mediaService = inject(LandingMediaService);
-  protected readonly motion = environment.uiMotion;
+  protected readonly motion = inject(UI_BEHAVIOR_CONFIG).uiMotion;
 
   protected readonly activeIndex = signal(0);
 

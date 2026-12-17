@@ -1,0 +1,28 @@
+{
+  "ui": {
+    "statusHomeCta": "Volver al inicio",
+    "statusRetryCta": "Intentar de nuevo",
+    "statusSupportCta": "Hablar con soporte",
+    "statusCodeLabel": "Código del error",
+    "statusSignInCta": "Iniciar sesión",
+    "statusNotFoundTitle": "Ese camino no estaba en el acuerdo",
+    "statusNotFoundMessage": "Ni el diablillo encontró esta ruta. El consentimiento es claro; la dirección, no tanto.",
+    "statusNotFoundQuip": "Pista: revisa la dirección o vuelve al inicio.",
+    "statusNotFoundCta": "Volver al inicio",
+    "statusForbiddenTitle": "Límite firme",
+    "statusForbiddenMessage": "Esta zona está fuera de tus límites por ahora. Un límite es un límite.",
+    "statusForbiddenQuip": "Si crees que deberías tener acceso, escríbenos.",
+    "statusForbiddenCta": "Volver al inicio",
+    "statusFatalTitle": "Los nudos se enredaron",
+    "statusFatalMessage": "Algo salió mal y no fue culpa tuya. Si lo necesitas, indica el código a soporte.",
+    "statusFatalQuip": "Respira hondo: tus datos siguen guardados en este dispositivo.",
+    "statusFatalCta": "Intentar de nuevo",
+    "statusBannerOffline": "Sin conexión. Tu checklist sigue guardado en este dispositivo.",
+    "statusBannerRestored": "Conexión restablecida.",
+    "statusBannerMaintenance": "Estamos ajustando las cadenas. Vuelve en un momento.",
+    "statusBannerRateLimit": "Respira hondo. Demasiados intentos, vuelve a probar en {{seconds}} s.",
+    "statusBannerSessionExpired": "Tu sesión se quedó dormida.",
+    "statusSessionExpiredTitle": "Tu sesión se quedó dormida",
+    "statusSessionExpiredMessage": "Por seguridad, cerramos la sesión. Inicia sesión de nuevo para continuar donde lo dejaste."
+  }
+}

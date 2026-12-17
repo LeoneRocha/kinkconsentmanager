@@ -9,7 +9,15 @@
 
   <app-header />
 
-  <main id="main-content" tabindex="-1" class="app-shell__main">
+  <main
+    id="main-content"
+    tabindex="-1"
+    class="app-shell__main"
+    [attr.aria-busy]="initialLoadingVisible() ? 'true' : null"
+  >
+    @if (navigationLoading() && !initialLoadingVisible()) {
+      <app-loading class="app-shell__nav-loading" data-testid="navigation-loading" />
+    }
     <router-outlet />
   </main>
 
@@ -19,3 +27,22 @@
 <app-toast-container />
 <app-accessibility-overlay />
 <app-import-loading-overlay />
+@if (easterEgg.visible()) {
+  <div
+    class="app-shell__egg"
+    role="presentation"
+    data-testid="loading-easter-egg"
+    (click)="easterEgg.dismiss()"
+  >
+    <app-loading size="lg" />
+  </div>
+}
+@if (initialLoadingVisible()) {
+  <div
+    class="app-shell__initial-loading"
+    [class.app-shell__initial-loading--leaving]="initialLoadingLeaving()"
+    data-testid="initial-loading"
+  >
+    <app-loading [taglineKey]="initialTaglineKey" />
+  </div>
+}

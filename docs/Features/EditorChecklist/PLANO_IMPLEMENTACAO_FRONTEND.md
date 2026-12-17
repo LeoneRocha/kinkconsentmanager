@@ -106,6 +106,8 @@ export function parseChecklistTemplateType(value: unknown): ChecklistTemplateTyp
 
 ### 2.3 `AuthService`, `adminGuard` e `AUTH_REQUIRED_ROUTE_URLS`
 
+> **Nota (StatusPages):** o `adminGuard` abaixo passa a ser um `roleGuard` genérico (`canActivate` + `data.roles: ['admin']`) que redireciona quem não tem permissão para `/forbidden` (403), e não mais para o dashboard. Ver `docs/Features/StatusPages/`.
+
 Em `frontend/src/app/core/services/auth.service.ts` (que usa `readonly user = this.select('user')`):
 ```ts
 readonly isAdmin = computed(() => this.user()?.accountKind === AccountKind.Admin);

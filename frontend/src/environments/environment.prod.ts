@@ -1,20 +1,5 @@
 import { BUILD_INFO } from './build-info';
 
-export interface AppWorkerLoadingConfig {
-  readonly totalDelayMs: number;
-  readonly startDelayMs: number;
-  readonly completionDelayMs: number;
-  readonly progressTickMs: number;
-  readonly virtualProgressCap: number;
-}
-
-export interface AppUiMotionConfig {
-  readonly storyAutoplayIntervalMs: number;
-  readonly carouselTransitionMs: number;
-  readonly landingRevealMs: number;
-  readonly landingRevealStaggerMs: number;
-}
-
 export interface AppAuthWaitConfig {
   readonly passwordRecoveryCooldownSeconds: number;
 }
@@ -42,6 +27,7 @@ export const environment = {
   appName: 'Kink Consent Manager',
   supportEmail: 'support@kinkconsentmanager.com',
   apiBaseUrl: 'https://kinkconsentmanagerappapi-b7eaezc7cbhxftfb.westus2-01.azurewebsites.net',
+  siteUrl: 'https://kinkconsentmanager.com',
   version: BUILD_INFO.version,
   buildDate: BUILD_INFO.buildDate,
   buildId: BUILD_INFO.buildId,
@@ -53,19 +39,6 @@ export const environment = {
     enabled: false,
     connectionString: '',
     cloudRole: 'kinkconsentmanager-ui',
-  },
-  workerLoading: {
-    totalDelayMs: 3000,
-    startDelayMs: 350,
-    completionDelayMs: 650,
-    progressTickMs: 40,
-    virtualProgressCap: 92,
-  },
-  uiMotion: {
-    storyAutoplayIntervalMs: 30_000,
-    carouselTransitionMs: 1_400,
-    landingRevealMs: 1_000,
-    landingRevealStaggerMs: 90,
   },
   authWait: {
     passwordRecoveryCooldownSeconds: 30,

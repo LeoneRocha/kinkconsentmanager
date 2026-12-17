@@ -6,26 +6,6 @@ export interface AppTelemetryConfig {
   readonly cloudRole: string;
 }
 
-export interface AppWorkerLoadingConfig {
-  readonly totalDelayMs: number;
-  readonly startDelayMs: number;
-  readonly completionDelayMs: number;
-  readonly progressTickMs: number;
-  readonly virtualProgressCap: number;
-}
-
-/** Motion timings for landing (and reusable UI transitions). Override per environment. */
-export interface AppUiMotionConfig {
-  /** Story carousel dwell time before auto-advance. */
-  readonly storyAutoplayIntervalMs: number;
-  /** Horizontal slide duration for the story carousel. */
-  readonly carouselTransitionMs: number;
-  /** Landing section fade-up duration. */
-  readonly landingRevealMs: number;
-  /** Base stagger between landing reveal items. */
-  readonly landingRevealStaggerMs: number;
-}
-
 /**
  * Tempos de espera de auth alinhados ao cold start / retry do backend
  * (`ResiliencePolicyConfig.RetryDelayInSeconds` × soma 1..RetryCount ≈ 5×(1+2+3) = 30s).
@@ -96,6 +76,8 @@ export interface AppEnvironment {
   readonly appName: string;
   readonly supportEmail: string;
   readonly apiBaseUrl: string;
+  /** URL pública do site, sem barra final (canonical, og:url e sitemap). */
+  readonly siteUrl: string;
   readonly version: string;
   readonly buildDate: string;
   readonly buildId: string;
@@ -104,8 +86,6 @@ export interface AppEnvironment {
     readonly encryptionKeyBase64: string;
   };
   readonly telemetry: AppTelemetryConfig;
-  readonly workerLoading: AppWorkerLoadingConfig;
-  readonly uiMotion: AppUiMotionConfig;
   readonly authWait: AppAuthWaitConfig;
   readonly externalIdentity: AppExternalIdentityConfig;
   readonly supportFeedback: AppSupportFeedbackConfig;
@@ -117,6 +97,7 @@ export const environment: AppEnvironment = {
   appName: 'Kink Consent Manager',
   supportEmail: 'support@kinkconsentmanager.com',
   apiBaseUrl: 'https://localhost:64589',
+  siteUrl: 'http://localhost:4200',
   version: BUILD_INFO.version,
   buildDate: BUILD_INFO.buildDate,
   buildId: BUILD_INFO.buildId,
@@ -128,19 +109,6 @@ export const environment: AppEnvironment = {
     enabled: false,
     connectionString: '',
     cloudRole: 'kinkconsentmanager-ui',
-  },
-  workerLoading: {
-    totalDelayMs: 3000,
-    startDelayMs: 350,
-    completionDelayMs: 650,
-    progressTickMs: 40,
-    virtualProgressCap: 92,
-  },
-  uiMotion: {
-    storyAutoplayIntervalMs: 30_000,
-    carouselTransitionMs: 1_400,
-    landingRevealMs: 1_000,
-    landingRevealStaggerMs: 90,
   },
   authWait: {
     passwordRecoveryCooldownSeconds: 60,

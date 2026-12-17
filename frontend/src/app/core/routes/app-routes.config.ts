@@ -24,6 +24,8 @@ export const APP_ROUTE_SEGMENTS = {
   terms: 'terms',
   termsAccept: 'terms/accept',
   supportFeedback: 'support/feedback',
+  forbidden: 'forbidden',
+  error: 'error',
 } as const;
 
 export const APP_ROUTE_URLS = {
@@ -47,6 +49,8 @@ export const APP_ROUTE_URLS = {
   terms: `/${APP_ROUTE_SEGMENTS.terms}`,
   termsAccept: `/${APP_ROUTE_SEGMENTS.termsAccept}`,
   supportFeedback: `/${APP_ROUTE_SEGMENTS.supportFeedback}`,
+  forbidden: `/${APP_ROUTE_SEGMENTS.forbidden}`,
+  error: `/${APP_ROUTE_SEGMENTS.error}`,
 } as const;
 
 export const APP_ROUTE_COMMANDS = {
@@ -76,6 +80,8 @@ export const APP_ROUTE_COMMANDS = {
   terms: [APP_ROUTE_URLS.terms] as readonly string[],
   termsAccept: [APP_ROUTE_URLS.termsAccept] as readonly string[],
   supportFeedback: [APP_ROUTE_URLS.supportFeedback] as readonly string[],
+  forbidden: [APP_ROUTE_URLS.forbidden] as readonly string[],
+  error: [APP_ROUTE_URLS.error] as readonly string[],
 } as const;
 
 export const APP_ROUTE_TITLES = {
@@ -98,4 +104,8 @@ export const APP_ROUTE_TITLES = {
   terms: 'Termos de Uso — Kink Consent Manager',
   termsAccept: 'Aceitar Termos de Uso — Kink Consent Manager',
   supportFeedback: 'Sugestões e reportes — Kink Consent Manager',
+  forbidden: 'Acesso negado — Kink Consent Manager',
+  error: 'Algo deu errado — Kink Consent Manager',
+  /** Rota curinga `**` (sem segmento próprio): renderiza a página 404 no mesmo endereço. */
+  notFound: 'Página não encontrada — Kink Consent Manager',
 } as const;

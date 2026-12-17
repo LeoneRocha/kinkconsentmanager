@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { APP_ROUTE_SEGMENTS } from './core/routes';
+import { NOINDEX_ROUTE_DATA } from './core/seo/seo-routes.config';
 
 export const routes: Routes = [
   {
@@ -9,21 +10,25 @@ export const routes: Routes = [
   },
   {
     path: APP_ROUTE_SEGMENTS.dashboard,
+    data: NOINDEX_ROUTE_DATA,
     loadChildren: () =>
       import('./features/dashboard/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
   },
   {
     path: APP_ROUTE_SEGMENTS.signin,
+    data: NOINDEX_ROUTE_DATA,
     loadChildren: () =>
       import('./features/dashboard/pages/signin-page').then((m) => m.SIGNIN_PAGE_ROUTES),
   },
   {
     path: APP_ROUTE_SEGMENTS.signUp,
+    data: NOINDEX_ROUTE_DATA,
     loadChildren: () =>
       import('./features/dashboard/pages/sign-up-page').then((m) => m.SIGN_UP_PAGE_ROUTES),
   },
   {
     path: APP_ROUTE_SEGMENTS.authForgotPassword,
+    data: NOINDEX_ROUTE_DATA,
     loadChildren: () =>
       import('./features/dashboard/pages/forgot-password-page').then(
         (m) => m.FORGOT_PASSWORD_PAGE_ROUTES,
@@ -31,6 +36,7 @@ export const routes: Routes = [
   },
   {
     path: APP_ROUTE_SEGMENTS.authResetPassword,
+    data: NOINDEX_ROUTE_DATA,
     loadChildren: () =>
       import('./features/dashboard/pages/reset-password-page').then(
         (m) => m.RESET_PASSWORD_PAGE_ROUTES,
@@ -38,6 +44,7 @@ export const routes: Routes = [
   },
   {
     path: APP_ROUTE_SEGMENTS.authActivate,
+    data: NOINDEX_ROUTE_DATA,
     loadChildren: () =>
       import('./features/dashboard/pages/activate-account-page').then(
         (m) => m.ACTIVATE_ACCOUNT_PAGE_ROUTES,
@@ -45,11 +52,13 @@ export const routes: Routes = [
   },
   {
     path: APP_ROUTE_SEGMENTS.checklist,
+    data: NOINDEX_ROUTE_DATA,
     loadChildren: () =>
       import('./features/checklist/checklist.routes').then((m) => m.CHECKLIST_ROUTES),
   },
   {
     path: APP_ROUTE_SEGMENTS.profile,
+    data: NOINDEX_ROUTE_DATA,
     loadChildren: () => import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
   },
   {
@@ -67,6 +76,7 @@ export const routes: Routes = [
   },
   {
     path: APP_ROUTE_SEGMENTS.supportFeedback,
+    data: NOINDEX_ROUTE_DATA,
     loadChildren: () =>
       import('./features/support/pages/support-feedback-page').then(
         (m) => m.SUPPORT_FEEDBACK_PAGE_ROUTES,
@@ -84,6 +94,7 @@ export const routes: Routes = [
   },
   {
     path: APP_ROUTE_SEGMENTS.termsAccept,
+    data: NOINDEX_ROUTE_DATA,
     loadChildren: () =>
       import('./features/info/pages/terms-acceptance-page').then(
         (m) => m.TERMS_ACCEPTANCE_PAGE_ROUTES,

@@ -1,0 +1,60 @@
+{
+  "routes": [
+    {
+      "path": "/",
+      "indexable": true,
+      "changefreq": "weekly",
+      "priority": 1.0,
+      "titleKey": "seoLandingTitle",
+      "descriptionKey": "seoLandingDescription"
+    },
+    {
+      "path": "/checklist",
+      "indexable": true,
+      "changefreq": "monthly",
+      "priority": 0.9,
+      "titleKey": "seoChecklistStartTitle",
+      "descriptionKey": "seoChecklistStartDescription"
+    },
+    {
+      "path": "/about",
+      "indexable": true,
+      "changefreq": "monthly",
+      "priority": 0.6,
+      "titleKey": "seoAboutTitle",
+      "descriptionKey": "seoAboutDescription"
+    },
+    {
+      "path": "/help",
+      "indexable": true,
+      "changefreq": "monthly",
+      "priority": 0.6,
+      "titleKey": "seoHelpTitle",
+      "descriptionKey": "seoHelpDescription"
+    },
+    {
+      "path": "/download",
+      "indexable": true,
+      "changefreq": "monthly",
+      "priority": 0.5,
+      "titleKey": "seoDownloadTitle",
+      "descriptionKey": "seoDownloadDescription"
+    },
+    {
+      "path": "/privacy",
+      "indexable": true,
+      "changefreq": "yearly",
+      "priority": 0.3,
+      "titleKey": "seoPrivacyTitle",
+      "descriptionKey": "seoPrivacyDescription"
+    },
+    {
+      "path": "/terms",
+      "indexable": true,
+      "changefreq": "yearly",
+      "priority": 0.3,
+      "titleKey": "seoTermsTitle",
+      "descriptionKey": "seoTermsDescription"
+    }
+  ]
+}

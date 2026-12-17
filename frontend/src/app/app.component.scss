@@ -41,3 +41,56 @@
     }
   }
 }
+
+.app-shell__nav-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.app-shell__egg {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  background: rgba(2, 6, 23, 0.82);
+  color: #f8fafc;
+  cursor: pointer;
+}
+
+// Casa com o splash do index.html (fixed, centralizado, mesmo fundo) para a troca ser imperceptível.
+.app-shell__initial-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: grid;
+  place-items: center;
+  background: #f1f5f9;
+  color: #0f172a;
+  opacity: 1;
+  transition: opacity 200ms ease-out;
+
+  &--leaving {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    background: #0b0f16;
+    color: #f8fafc;
+  }
+}
+
+:host-context(html.app-reduced-motion) .app-shell__initial-loading {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell__initial-loading {
+    transition: none;
+  }
+}

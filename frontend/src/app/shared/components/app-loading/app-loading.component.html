@@ -1,0 +1,21 @@
+<div
+  class="app-loading app-loading--{{ size() }}"
+  role="status"
+  aria-live="polite"
+  data-testid="app-loading"
+>
+  @if (variant() === 'abstract') {
+    <app-abstract-figure />
+  } @else {
+    <app-devil-figure />
+  }
+  @let label = stripEllipsis('loadingGeneric' | schemaTranslate: 'ui');
+  @if (showLabel()) {
+    <p class="app-loading__label">
+      {{ label }}<span class="app-loading__dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>
+    </p>
+    <p class="app-loading__tagline">{{ resolvedTaglineKey() | schemaTranslate: 'ui' }}</p>
+  } @else {
+    <span class="sr-only">{{ label }}</span>
+  }
+</div>

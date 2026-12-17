@@ -1,0 +1,166 @@
+// Tamanho vem da variável --app-loading-size do pai (app-loading.component.scss).
+:host {
+  display: block;
+  width: var(--app-loading-size);
+  height: var(--app-loading-size);
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.app-loading__bounce {
+  transform-origin: 36px 88px;
+  animation: squash 1.6s infinite;
+}
+.app-loading__tail {
+  transform-origin: 30px 76px;
+  animation: tail 1.6s ease-in-out infinite;
+}
+.app-loading__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 3.2s infinite;
+}
+.app-loading__arm {
+  transform-origin: 54px 66px;
+  animation: arm 1.6s ease-in-out infinite;
+}
+.app-loading__whip {
+  transform-origin: 60px 66px;
+  animation: whip 1.6s ease-in-out infinite;
+}
+.app-loading__flash,
+.app-loading__ring {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.app-loading__flash {
+  animation: flash 1.6s ease-out infinite;
+}
+.app-loading__ring {
+  animation: ring 1.6s ease-out infinite;
+}
+.app-loading__burst {
+  opacity: 0;
+  animation: burst 1.6s infinite;
+}
+
+@keyframes squash {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  42% {
+    transform: scale(1.03, 0.97);
+  }
+  58% {
+    transform: scale(0.95, 1.06) translateY(-2px);
+  }
+}
+
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    transform: none;
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes tail {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes arm {
+  0%,
+  8%,
+  100% {
+    transform: rotate(0);
+  }
+  40%,
+  46% {
+    transform: rotate(-110deg);
+  }
+  56% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes whip {
+  0%,
+  100% {
+    transform: scale(0.5);
+  }
+  56% {
+    transform: scale(1.15);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+
+@keyframes flash {
+  0%,
+  52% {
+    opacity: 1;
+    transform: scale(0);
+  }
+  66%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+@keyframes ring {
+  0%,
+  54% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  74%,
+  100% {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+@keyframes burst {
+  0%,
+  54%,
+  68%,
+  100% {
+    opacity: 0;
+  }
+  56% {
+    opacity: 1;
+  }
+}
+
+@mixin still {
+  svg * {
+    animation: none;
+  }
+}
+
+:host-context(html.app-reduced-motion) {
+  @include still;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @include still;
+}

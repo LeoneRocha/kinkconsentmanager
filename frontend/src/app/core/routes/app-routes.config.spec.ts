@@ -130,4 +130,18 @@ describe('app-routes.config', () => {
     expect(EXPORT_ROUTES).toEqual([...EXPORT_PAGE_ROUTES]);
     expect(EXPORT_PAGE_ROUTES[0]?.title).toBe(APP_ROUTE_TITLES.export);
   });
+
+  // Cenário: novas rotas de status (403 e erro grave) e título da rota curinga 404.
+  // Objetivo: manter segmento, URL, comando e título alinhados, sem registrar ainda as rotas em app.routes.
+  it('should expose forbidden and error status routes with titles and a not-found title', () => {
+    expect(APP_ROUTE_SEGMENTS.forbidden).toBe('forbidden');
+    expect(APP_ROUTE_SEGMENTS.error).toBe('error');
+    expect(APP_ROUTE_URLS.forbidden).toBe('/forbidden');
+    expect(APP_ROUTE_URLS.error).toBe('/error');
+    expect(APP_ROUTE_COMMANDS.forbidden).toEqual(['/forbidden']);
+    expect(APP_ROUTE_COMMANDS.error).toEqual(['/error']);
+    expect(APP_ROUTE_TITLES.forbidden).toBe('Acesso negado — Kink Consent Manager');
+    expect(APP_ROUTE_TITLES.error).toBe('Algo deu errado — Kink Consent Manager');
+    expect(APP_ROUTE_TITLES.notFound).toBe('Página não encontrada — Kink Consent Manager');
+  });
 });

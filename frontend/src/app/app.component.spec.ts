@@ -2,17 +2,53 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import {
+  Event as RouterEvent,
+  NavigationCancel,
+  NavigationCancellationCode,
+  NavigationEnd,
+  NavigationStart,
+  provideRouter,
+  Router,
+} from '@angular/router';
+import { Subject } from 'rxjs';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { App } from './app.component';
+import {
+  APP_CLOCK_NOW,
+  UI_BEHAVIOR_CONFIG,
+  UiBehaviorConfig,
+} from './core/config/ui-behavior.config';
+import uiBehaviorJson from './core/config/ui-behavior.json';
 import { routes } from './app.routes';
-import { AccessibilityService, I18nService, ThemeService } from './core/services';
+import {
+  AccessibilityService,
+  I18nService,
+  LoadingEasterEggService,
+  ThemeService,
+} from './core/services';
 import { environment } from '../environments/environment';
 
 @Component({
   template: '',
 })
 class DummyShellRouteComponent {}
+
+// Atraso curto e distinto do padrão para provar que o componente lê o token.
+const TEST_NAVIGATION_DELAY_MS = 40;
+const TEST_INITIAL_MIN_DISPLAY_MS = 1600;
+const INITIAL_LOADING_SELECTOR = '[data-testid="initial-loading"]';
+const INITIAL_FADE_MS = 200;
+const TEST_UI_BEHAVIOR_CONFIG: UiBehaviorConfig = {
+  ...uiBehaviorJson,
+  loading: {
+    ...uiBehaviorJson.loading,
+    navigationDelayMs: TEST_NAVIGATION_DELAY_MS,
+    initialMinDisplayMs: TEST_INITIAL_MIN_DISPLAY_MS,
+  },
+};
+// Relógio injetado (ms desde o início da página); por padrão já passou do tempo mínimo.
+let clockMs = 2000;
 
 describe('App', () => {
   const clearRootClasses = (): void => {
@@ -28,6 +64,7 @@ describe('App', () => {
   };
 
   beforeEach(async () => {
+    clockMs = 2000;
     localStorage.clear();
     clearRootClasses();
 
@@ -37,6 +74,11 @@ describe('App', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter(routes),
+        {
+          provide: UI_BEHAVIOR_CONFIG,
+          useValue: TEST_UI_BEHAVIOR_CONFIG,
+        },
+        { provide: APP_CLOCK_NOW, useValue: () => clockMs },
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
       ],
     }).compileComponents();
@@ -311,5 +353,231 @@ describe('App', () => {
     await fixture.whenStable();
 
     expect(router.url).toBe('/');
+  });
+
+  // Cenário: navegação lenta (ex.: chunk lazy ainda baixando).
+  // Objetivo: exibir o loading global só depois do atraso e removê-lo ao fim da navegação.
+  it('should show the navigation loading only after the delay on slow navigations', async () => {
+    jest.useFakeTimers();
+    const events = new Subject<RouterEvent>();
+    const router = TestBed.inject(Router);
+    jest.spyOn(router, 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    // A primeira navegação (entrada) encerra o loading inicial; o fallback vale a partir da seguinte.
+    events.next(new NavigationEnd(1, '/', '/'));
+    jest.advanceTimersByTime(INITIAL_FADE_MS);
+
+    events.next(new NavigationStart(2, '/checklist'));
+    jest.advanceTimersByTime(TEST_NAVIGATION_DELAY_MS - 1);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="navigation-loading"]')).toBeNull();
+
+    jest.advanceTimersByTime(1);
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="navigation-loading"]'),
+    ).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('router-outlet')).not.toBeNull();
+
+    events.next(new NavigationEnd(2, '/checklist', '/checklist'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="navigation-loading"]')).toBeNull();
+    jest.useRealTimers();
+  });
+
+  // Cenário: navegação rápida que termina antes do atraso.
+  // Objetivo: nunca exibir o loading (sem piscar).
+  it('should not show the navigation loading on fast navigations', () => {
+    jest.useFakeTimers();
+    const events = new Subject<RouterEvent>();
+    const router = TestBed.inject(Router);
+    jest.spyOn(router, 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    events.next(new NavigationStart(1, '/checklist'));
+    jest.advanceTimersByTime(50);
+    events.next(new NavigationEnd(1, '/checklist', '/checklist'));
+    jest.advanceTimersByTime(TEST_NAVIGATION_DELAY_MS * 2);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-testid="navigation-loading"]')).toBeNull();
+    jest.useRealTimers();
+  });
+
+  // Cenário: easter egg ativo no shell.
+  // Objetivo: exibir o overlay com o loading e fechá-lo com Esc.
+  it('should show the easter egg overlay when visible and close it on Escape', async () => {
+    jest.useFakeTimers();
+    const fixture = TestBed.createComponent(App);
+    const easterEgg = TestBed.inject(LoadingEasterEggService);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-testid="loading-easter-egg"]')).toBeNull();
+
+    easterEgg.trigger();
+    fixture.detectChanges();
+    const overlay = fixture.nativeElement.querySelector('[data-testid="loading-easter-egg"]');
+    expect(overlay).not.toBeNull();
+    expect(overlay.querySelector('app-loading')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(easterEgg.visible()).toBe(false);
+    expect(fixture.nativeElement.querySelector('[data-testid="loading-easter-egg"]')).toBeNull();
+    jest.useRealTimers();
+  });
+
+  // Cenário: entrada no site com navegação inicial rápida (300 ms) e relógio no início da página.
+  // Objetivo: manter o loading inicial até o tempo mínimo de 1600 ms e só então removê-lo (após o fade).
+  it('should keep the initial loading until the minimum display time elapses', () => {
+    jest.useFakeTimers();
+    clockMs = 0;
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).not.toBeNull();
+    expect(el.querySelector('main')?.getAttribute('aria-busy')).toBe('true');
+
+    jest.advanceTimersByTime(300);
+    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    jest.advanceTimersByTime(TEST_INITIAL_MIN_DISPLAY_MS - 300 - 1);
+    fixture.detectChanges();
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).not.toBeNull();
+    expect(el.querySelector('.app-shell__initial-loading--leaving')).toBeNull();
+
+    jest.advanceTimersByTime(1);
+    fixture.detectChanges();
+    expect(el.querySelector('.app-shell__initial-loading--leaving')).not.toBeNull();
+
+    jest.advanceTimersByTime(INITIAL_FADE_MS);
+    fixture.detectChanges();
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).toBeNull();
+    expect(el.querySelector('main')?.hasAttribute('aria-busy')).toBe(false);
+    jest.useRealTimers();
+  });
+
+  // Cenário: reload em conexão lenta, com o relógio já em 2000 ms na criação.
+  // Objetivo: não acrescentar espera; o overlay some logo após a primeira navegação.
+  it('should hide the initial loading right after the first navigation when the minimum already elapsed', () => {
+    jest.useFakeTimers();
+    clockMs = 2000;
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).not.toBeNull();
+
+    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    jest.advanceTimersByTime(INITIAL_FADE_MS);
+    fixture.detectChanges();
+
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).toBeNull();
+    jest.useRealTimers();
+  });
+
+  // Cenário: entrada na home (rota pública indexável) com o relógio no início da página.
+  // Objetivo: não aplicar o tempo mínimo; o overlay some logo após a primeira navegação.
+  it('should skip the minimum display time on the first indexable route', () => {
+    jest.useFakeTimers();
+    clockMs = 0;
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).not.toBeNull();
+
+    events.next(new NavigationEnd(1, '/about', '/about'));
+    jest.advanceTimersByTime(INITIAL_FADE_MS);
+    fixture.detectChanges();
+
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).toBeNull();
+    jest.useRealTimers();
+  });
+
+  // Cenário: movimento reduzido ligado nas preferências de acessibilidade.
+  // Objetivo: não esperar o mínimo nem fazer fade; some na primeira navegação concluída.
+  it('should hide the initial loading on the first navigation without waiting when motion is reduced', () => {
+    jest.useFakeTimers();
+    clockMs = 0;
+    TestBed.inject(AccessibilityService).toggleReducedMotion();
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).not.toBeNull();
+
+    events.next(new NavigationEnd(1, '/', '/'));
+    fixture.detectChanges();
+
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).toBeNull();
+    jest.useRealTimers();
+  });
+
+  // Cenário: a primeira navegação é cancelada por redirect de guard (UrlTree) e outra a sucede.
+  // Objetivo: manter o loading inicial até a navegação seguinte terminar.
+  it('should keep the initial loading when the first navigation is cancelled by a guard redirect', () => {
+    jest.useFakeTimers();
+    clockMs = 0;
+    TestBed.inject(AccessibilityService).toggleReducedMotion();
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+
+    events.next(new NavigationStart(1, '/profile'));
+    events.next(
+      new NavigationCancel(1, '/profile', 'redirect', NavigationCancellationCode.Redirect),
+    );
+    fixture.detectChanges();
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).not.toBeNull();
+
+    events.next(new NavigationEnd(2, '/login', '/login'));
+    fixture.detectChanges();
+
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).toBeNull();
+    jest.useRealTimers();
+  });
+
+  // Cenário: navegação inicial lenta, além do atraso do fallback de navegação.
+  // Objetivo: o loading de navegação não aparece junto com o overlay inicial.
+  it('should not show the navigation fallback while the initial loading is visible', () => {
+    jest.useFakeTimers();
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    events.next(new NavigationStart(1, '/'));
+    jest.advanceTimersByTime(TEST_NAVIGATION_DELAY_MS * 3);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).not.toBeNull();
+    expect(el.querySelector('[data-testid="navigation-loading"]')).toBeNull();
+    jest.useRealTimers();
+  });
+
+  // Cenário: overlay inicial renderizado.
+  // Objetivo: usar a chave de continuidade com o splash (loadingTaglineDefault2), sem sorteio.
+  it('should render the initial loading with the splash continuity tagline key', async () => {
+    TestBed.inject(TranslateService).setTranslation('pt-BR', {
+      ui: { loadingTaglineDefault2: 'Ajoelhe-se, servidor. Temos visitas chegando…' },
+    });
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const tagline = (fixture.nativeElement as HTMLElement).querySelector(
+      `${INITIAL_LOADING_SELECTOR} .app-loading__tagline`,
+    );
+    expect(tagline?.textContent).toContain('Ajoelhe-se, servidor');
   });
 });

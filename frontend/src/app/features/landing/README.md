@@ -30,9 +30,9 @@ landing/
 
 Copy lives in `src/assets/i18n/pages/landing/{locale}.json` (loaded via `CompositeTranslateLoader`).
 
-### Motion timings (`environment.uiMotion`)
+### Motion timings (`UI_BEHAVIOR_CONFIG.uiMotion`)
 
-Tune in `src/environments/environment.ts` / `environment.prod.ts`:
+Tune in `src/app/core/config/ui-behavior.json` (block `uiMotion`):
 
 - `storyAutoplayIntervalMs` — dwell before auto-advance (default `30000`)
 - `carouselTransitionMs` — slide ease duration (default `1400`)

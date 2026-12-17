@@ -173,6 +173,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 | ---- | --------- |
 | Visão do produto e roadmap conceitual | [Blueprint.md](./Blueprint.md) |
 | Funcionalidades na arquitetura | [ARCHITECTURE.md — seção 11](./ARCHITECTURE.md#11-funcionalidades-de-negócio) |
+| SEO e indexação no Google (sitemap, robots, meta, prerender) | [Progresso](./Features/SeoIndexacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/SeoIndexacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/SeoIndexacao/PLANO_IMPLEMENTACAO.md) |
 | Checklist V1 | [Levantamento funcional V1](./Features/Feito/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Enumeradores numéricos do checklist (catálogo `3.0`, respostas e rascunho v3) | [Progresso](./Features/EnumeradoresChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/EnumeradoresChecklist/LEVANTAMENTO_E_PLANO.md) · [Plano](./Features/EnumeradoresChecklist/PLANO_IMPLEMENTACAO.md) |
 | Checklist dinâmico (UIDs, formatos v2 e v3 e respostas padrão do perfil) | [Progresso](./Features/ChecklistDinamicoPreparacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/ChecklistDinamicoPreparacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano BE](./Features/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano FE](./Features/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_FRONTEND.md) |

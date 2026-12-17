@@ -101,3 +101,6 @@ backend/APIs/KinkConsentManager.API/appsettings.Development.json.example
 
 # Local operational notes / App Service checklists (never versioned)
 docs/local/
+
+# SEO: gerado no build por frontend/scripts/seo-files-generator.js (robots.txt segue versionado)
+frontend/public/sitemap.xml

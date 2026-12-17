@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { provideRouter, withNavigationErrorHandler } from '@angular/router';
+import { provideRouter, TitleStrategy, withNavigationErrorHandler } from '@angular/router';
 import { provideTranslateLoader, provideTranslateService } from '@ngx-translate/core';
 import {
   BROWSER_STORAGE_REPOSITORY_TOKEN,
@@ -32,6 +32,8 @@ import {
   CompositeTranslateLoader,
   handleChunkNavigationError,
   I18nService,
+  SeoRouteListener,
+  SeoTitleStrategy,
   TelemetryErrorHandler,
   TelemetryService,
   ThemeService,
@@ -60,6 +62,11 @@ export function initializeTelemetryInBackground(): void {
     .catch(() => undefined);
 }
 
+/** Inicia o listener que mantém o SEO do `<head>` (canonical, Open Graph, robots) em sincronia com a rota. */
+export function startSeoRouteListener(): void {
+  inject(SeoRouteListener);
+}
+
 /**
  * Configuração raiz da aplicação: inicializadores (telemetria, tema, idioma e sessão), roteamento, HTTP com `authInterceptor`,
  * armazenamento, identidade externa, ngx-translate e os tokens de repositório e de catálogo.
@@ -73,6 +80,8 @@ export const appConfig: ApplicationConfig = {
       return inject(I18nService).initialize();
     }),
     provideAppInitializer(restoreSessionInBackground),
+    provideAppInitializer(startSeoRouteListener),
+    { provide: TitleStrategy, useExisting: SeoTitleStrategy },
     { provide: ErrorHandler, useClass: TelemetryErrorHandler },
     provideRouter(routes, withNavigationErrorHandler(handleChunkNavigationError)),
     provideHttpClient(withInterceptors([authInterceptor])),

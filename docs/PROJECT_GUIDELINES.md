@@ -99,7 +99,7 @@ kinkconsentmanager/
 │   └── Frontend/
 ├── frontend/                            # SPA Angular 22 + Angular Material 22.3 (V1 Checklist & Export)
 │   ├── public/                          # Favicons (silhueta de usuário SVG/ICO/PNG), manifest PWA e og-image.png
-│   ├── scripts/                         # Versionamento dinâmico amigável (X.Y.Z + buildDate), injeção de telemetria e delay de worker (worker-loading-config-updater.js) e check-i18n-keys.mjs
+│   ├── scripts/                         # Versionamento dinâmico amigável (X.Y.Z + buildDate), injeção de telemetria e delay de worker (ui-behavior-config-updater.js, grava core/config/ui-behavior.json) e check-i18n-keys.mjs
 │   ├── src/app/core/                    # Models, Repositories, Routes (app-routes.config.ts), Themes (theme-presets.config.ts), Workers (core/workers/ + xlsx/) e Services (State, Autosave, Crypto, I18n, Theme, Accessibility, BackgroundTaskWorker, Notification, SweetAlert, UiFeedbackHost, Telemetry)
 │   ├── src/app/layouts/                 # Shell layout desacoplado (AppHeaderComponent, AppFooterComponent, AppAccessibilityOverlayComponent)
 │   ├── src/app/shared/                  # Dumb Components 4+1 (scale, question, legend, progress, full-grid, profile-interests-preview, confirm, toast-container, popper-popover, sweet-alert-trigger, popup-host, app-icon, import-loading-overlay) e SchemaTranslatePipe

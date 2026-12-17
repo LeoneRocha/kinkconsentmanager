@@ -274,4 +274,22 @@ describe('CompositeTranslateLoader', () => {
       items: { item_1: { label: 'Q1', tooltip: 'D1' } },
     });
   });
+
+  // Cenário: namespace de páginas de status registrado nas fontes padrão.
+  // Objetivo: garantir que pages/status entra no carregamento composto.
+  it('should register the pages/status namespace in the default sources', () => {
+    expect(DEFAULT_TRANSLATE_RESOURCE_SOURCES).toContainEqual({
+      prefix: './assets/i18n/pages/status/',
+      suffix: '.json',
+    });
+  });
+
+  // Cenário: namespace de SEO (title e description por rota) registrado nas fontes padrão.
+  // Objetivo: garantir que pages/seo entra no carregamento composto.
+  it('should register the pages/seo namespace in the default sources', () => {
+    expect(DEFAULT_TRANSLATE_RESOURCE_SOURCES).toContainEqual({
+      prefix: './assets/i18n/pages/seo/',
+      suffix: '.json',
+    });
+  });
 });

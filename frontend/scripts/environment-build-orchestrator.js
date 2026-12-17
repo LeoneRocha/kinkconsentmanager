@@ -8,10 +8,12 @@ const path = require('path');
 const { updateVersion } = require('./version-updater');
 const { updateCryptoKey } = require('./crypto-key-updater');
 const { updateTelemetryConfig } = require('./telemetry-config-updater');
-const { updateWorkerLoadingConfig } = require('./worker-loading-config-updater');
+const { updateUiBehaviorConfig } = require('./ui-behavior-config-updater');
 const { updateExternalIdentityConfig } = require('./external-identity-config-updater');
 const { updateSupportFeedbackConfig } = require('./support-feedback-config-updater');
 const { updateApiBaseUrlConfig } = require('./api-base-url-config-updater');
+const { updateSiteUrlConfig } = require('./site-url-config-updater');
+const { generateSeoFiles } = require('./seo-files-generator');
 
 let env = null;
 for (const arg of process.argv) {
@@ -40,8 +42,10 @@ updateCryptoKey(envPath, envFile);
 // Passo 3: injetar Application Insights Connection String se configurada no ambiente de CI/CD
 updateTelemetryConfig(envPath, envFile);
 
-// Passo 4: ajustar delays do loading de workers caso definidos via variável de ambiente
-updateWorkerLoadingConfig(envPath, envFile);
+// Passo 4: ajustar delays do loading de workers (WORKER_LOADING_*) em core/config/ui-behavior.json.
+// O `worker-loading-config-updater.js` continua disponível para o environment, mas não é chamado
+// porque `workerLoading` não existe mais nos arquivos de environment.
+updateUiBehaviorConfig();
 
 // Passo 5: injetar o Client ID OAuth do Google (KCM_GOOGLE_CLIENT_ID); vazio mantém o provedor oculto
 updateExternalIdentityConfig(envPath, envFile);
@@ -51,3 +55,9 @@ updateSupportFeedbackConfig(envPath, envFile);
 
 // Passo 7: injetar apiBaseUrl (KCM_API_BASE_URL); vazio mantém o valor do arquivo
 updateApiBaseUrlConfig(envPath, envFile);
+
+// Passo 8: injetar siteUrl (KCM_SITE_URL); vazio mantém o valor do arquivo
+updateSiteUrlConfig(envPath, envFile);
+
+// Passo 9: gerar public/sitemap.xml e public/robots.txt a partir de public-seo-routes.json
+generateSeoFiles();

@@ -120,6 +120,7 @@ jobs:
           KCM_GOOGLE_CLIENT_ID: ${{ vars.KCM_GOOGLE_CLIENT_ID }}
           KCM_MICROSOFT_ENABLED: ${{ vars.KCM_MICROSOFT_ENABLED }}
           KCM_API_BASE_URL: ${{ vars.KCM_API_BASE_URL }}
+          KCM_SITE_URL: ${{ vars.KCM_SITE_URL }}
         run: npm run build:prod
 
       - name: Executar testes unitários e cobertura Jest (test:ci)
@@ -337,6 +338,7 @@ jobs:
             KCM_GOOGLE_CLIENT_ID=${{ vars.KCM_GOOGLE_CLIENT_ID }}
             KCM_MICROSOFT_ENABLED=${{ vars.KCM_MICROSOFT_ENABLED }}
             KCM_API_BASE_URL=${{ vars.KCM_API_BASE_URL }}
+            KCM_SITE_URL=${{ vars.KCM_SITE_URL }}
 
       - name: Smoke test do container Nginx (/health e SPA)
         run: |
@@ -370,6 +372,7 @@ jobs:
             KCM_GOOGLE_CLIENT_ID=${{ vars.KCM_GOOGLE_CLIENT_ID }}
             KCM_MICROSOFT_ENABLED=${{ vars.KCM_MICROSOFT_ENABLED }}
             KCM_API_BASE_URL=${{ vars.KCM_API_BASE_URL }}
+            KCM_SITE_URL=${{ vars.KCM_SITE_URL }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

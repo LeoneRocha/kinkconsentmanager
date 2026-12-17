@@ -1,0 +1,136 @@
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const updater = require('../../../../scripts/ui-behavior-config-updater.js') as {
+  updateUiBehaviorConfig: (jsonPath: string, env: Record<string, string | undefined>) => boolean;
+};
+
+interface WorkerLoadingConfig {
+  workerLoading: { totalDelayMs: number; startDelayMs: number; completionDelayMs: number };
+}
+
+const BASE_CONFIG: WorkerLoadingConfig = {
+  workerLoading: { totalDelayMs: 3000, startDelayMs: 100, completionDelayMs: 200 },
+};
+
+describe('ui-behavior-config-updater', () => {
+  let tempDir: string;
+  let jsonPath: string;
+
+  const writeConfig = (config: object = BASE_CONFIG): void => {
+    fs.writeFileSync(jsonPath, `${JSON.stringify(config, null, 2)}\n`, 'utf8');
+  };
+  const readConfig = (): WorkerLoadingConfig =>
+    JSON.parse(fs.readFileSync(jsonPath, 'utf8')) as WorkerLoadingConfig;
+
+  beforeEach(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kcm-ui-behavior-'));
+    jsonPath = path.join(tempDir, 'ui-behavior.json');
+    jest.spyOn(console, 'log').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+    jest.restoreAllMocks();
+  });
+
+  // Cenário: cada variável WORKER_LOADING_* válida, aplicada a um arquivo temporário.
+  // Objetivo: gravar somente o campo correspondente e informar que houve alteração.
+  it.each([
+    ['WORKER_LOADING_DELAY_MS', 'totalDelayMs'],
+    ['WORKER_LOADING_START_DELAY_MS', 'startDelayMs'],
+    ['WORKER_LOADING_COMPLETION_DELAY_MS', 'completionDelayMs'],
+  ] as const)('should apply a valid %s override to %s', (envName, field) => {
+    writeConfig();
+
+    const changed = updater.updateUiBehaviorConfig(jsonPath, { [envName]: '1234' });
+
+    expect(changed).toBe(true);
+    expect(readConfig().workerLoading).toEqual({ ...BASE_CONFIG.workerLoading, [field]: 1234 });
+  });
+
+  // Cenário: apenas o alias APP_WORKER_LOADING_DELAY_MS definido.
+  // Objetivo: o alias sobrescreve totalDelayMs.
+  it('should accept the APP_WORKER_LOADING_DELAY_MS alias', () => {
+    writeConfig();
+
+    const changed = updater.updateUiBehaviorConfig(jsonPath, {
+      APP_WORKER_LOADING_DELAY_MS: '777',
+    });
+
+    expect(changed).toBe(true);
+    expect(readConfig().workerLoading.totalDelayMs).toBe(777);
+  });
+
+  // Cenário: variável principal e alias definidos ao mesmo tempo.
+  // Objetivo: a primeira variável válida (WORKER_LOADING_DELAY_MS) vence.
+  it('should prefer WORKER_LOADING_DELAY_MS over the alias', () => {
+    writeConfig();
+
+    updater.updateUiBehaviorConfig(jsonPath, {
+      WORKER_LOADING_DELAY_MS: '500',
+      APP_WORKER_LOADING_DELAY_MS: '900',
+    });
+
+    expect(readConfig().workerLoading.totalDelayMs).toBe(500);
+  });
+
+  // Cenário: valores inválidos (negativo, texto, decimal e vazio).
+  // Objetivo: ignorar o valor, não alterar o arquivo e retornar false.
+  it.each(['-1', 'abc', '1.5', ''])('should ignore the invalid value "%s"', (value) => {
+    writeConfig();
+    const before = fs.readFileSync(jsonPath, 'utf8');
+
+    const changed = updater.updateUiBehaviorConfig(jsonPath, { WORKER_LOADING_DELAY_MS: value });
+
+    expect(changed).toBe(false);
+    expect(fs.readFileSync(jsonPath, 'utf8')).toBe(before);
+  });
+
+  // Cenário: nenhuma variável de ambiente relevante.
+  // Objetivo: não tocar no arquivo (nem exigir que ele exista).
+  it('should change nothing and not require the file when no env is set', () => {
+    const changed = updater.updateUiBehaviorConfig(path.join(tempDir, 'missing.json'), {});
+
+    expect(changed).toBe(false);
+    expect(fs.existsSync(path.join(tempDir, 'missing.json'))).toBe(false);
+  });
+
+  // Cenário: override válido, mas o arquivo não existe.
+  // Objetivo: falhar alto com erro explícito.
+  it('should throw when the file does not exist', () => {
+    expect(() =>
+      updater.updateUiBehaviorConfig(path.join(tempDir, 'missing.json'), {
+        WORKER_LOADING_DELAY_MS: '10',
+      }),
+    ).toThrow('not found');
+  });
+
+  // Cenário: override válido, mas o bloco workerLoading não existe no JSON.
+  // Objetivo: falhar alto citando bloco e campo.
+  it('should throw when the target block does not exist', () => {
+    writeConfig({ loading: { navigationDelayMs: 150 } });
+
+    expect(() =>
+      updater.updateUiBehaviorConfig(jsonPath, { WORKER_LOADING_DELAY_MS: '10' }),
+    ).toThrow('workerLoading.totalDelayMs');
+  });
+
+  // Cenário: arquivo reescrito após um override.
+  // Objetivo: manter indentação de 2 espaços e uma quebra de linha final.
+  it('should write the output with 2-space indentation and a trailing newline', () => {
+    writeConfig();
+
+    updater.updateUiBehaviorConfig(jsonPath, { WORKER_LOADING_DELAY_MS: '42' });
+
+    const raw = fs.readFileSync(jsonPath, 'utf8');
+    expect(raw).toBe(
+      `${JSON.stringify({ workerLoading: { ...BASE_CONFIG.workerLoading, totalDelayMs: 42 } }, null, 2)}\n`,
+    );
+    expect(raw).toContain('\n  "workerLoading": {\n    "totalDelayMs": 42');
+    expect(raw.endsWith('}\n')).toBe(true);
+    expect(raw.endsWith('\n\n')).toBe(false);
+  });
+});

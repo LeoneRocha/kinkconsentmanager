@@ -1,5 +1,5 @@
 import { inject, Injectable, InjectionToken, OnDestroy, signal } from '@angular/core';
-import { environment } from '../../../environments/environment';
+import { UI_BEHAVIOR_CONFIG } from '../config/ui-behavior.config';
 import {
   ChecklistSchema,
   DraftValidationResult,
@@ -101,7 +101,7 @@ function isIosWebKit(): boolean {
 }
 
 /**
- * Configuração padrão de cadência visual lida de `environment.workerLoading` (3000ms padrão).
+ * Configuração padrão de cadência visual lida de `UI_BEHAVIOR_CONFIG.workerLoading` (3000ms padrão).
  * Em ambientes sem `Worker` (ex.: testes Jest) ou no iOS/iPadOS (onde a janela de ativação de
  * gesto do usuário no WebKit expira rápido e bloquearia downloads/Web Share), os atrasos
  * artificiais são zerados.
@@ -110,16 +110,18 @@ export const BACKGROUND_TASK_TIMING_CONFIG = new InjectionToken<BackgroundTaskTi
   'BACKGROUND_TASK_TIMING_CONFIG',
   {
     providedIn: 'root',
-    factory: () =>
-      typeof Worker !== 'undefined' && !isIosWebKit()
-        ? resolveEnvironmentTimingConfig(environment.workerLoading)
+    factory: () => {
+      const { workerLoading } = inject(UI_BEHAVIOR_CONFIG);
+      return typeof Worker !== 'undefined' && !isIosWebKit()
+        ? resolveEnvironmentTimingConfig(workerLoading)
         : {
             startDelayMs: 0,
             minProcessingMs: 0,
             completionDelayMs: 0,
-            progressTickMs: environment.workerLoading.progressTickMs,
-            virtualProgressCap: environment.workerLoading.virtualProgressCap,
-          },
+            progressTickMs: workerLoading.progressTickMs,
+            virtualProgressCap: workerLoading.virtualProgressCap,
+          };
+    },
   },
 );
 

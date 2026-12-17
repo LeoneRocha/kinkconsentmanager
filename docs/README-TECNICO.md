@@ -17,7 +17,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Rotas e acessibilidade | `core/routes/app-routes.config.ts`, `checklistFillGuard`, `authGuard` (`/profile`), leitura por `(focusin)` + Web Speech API |
 | i18n | `@ngx-translate/core` `^18.1.0` e `@ngx-translate/http-loader` `^18.1.0` com `CompositeTranslateLoader`. **Culturas suportadas por enquanto:** `pt-BR`, `en-US`, `es-ES` (UI + API). UI em `frontend/src/assets/i18n/{common,questions,questions/groups,pages}`; API em `Resources/`. Verificação: `npm.cmd run check:i18n` |
 | Schema e armazenamento local | `checklist-v1.json` (`ChecklistCatalogService`), Web Crypto AES-GCM (`CryptoService`, `ChecklistAutosaveService`, `BrowserStorageRepository`), `UserPreferencesRepository` |
-| Exportação | Worker em `core/workers/` (`WORKER_LOADING_DELAY_MS`, padrão `3000`): PNG (`html-to-image` `^1.11.13`), PDF (`pdfmake` `^0.3.15`), XLSX OOXML, impressão, JSON Draft, CSV UTF-8 BOM |
+| Exportação | Worker em `core/workers/` (`WORKER_LOADING_DELAY_MS`, padrão `3000`, gravado em `core/config/ui-behavior.json` por `scripts/ui-behavior-config-updater.js`): PNG (`html-to-image` `^1.11.13`), PDF (`pdfmake` `^0.3.15`), XLSX OOXML, impressão, JSON Draft, CSV UTF-8 BOM |
 | CRUD genérico | `ICrudOperations`, `BaseDataService`, `BaseCrudService`, `ICrudRepository`, `BaseCrudRepository`, `API_BASE_URL` |
 | Testes frontend | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0` |
 | Qualidade | Prettier `^3.10.1`, SonarCloud, `jest-junit`, `jest-sonar`, `jest-stare`, `jest-html-reporter`, `jest-html-reporters` |
@@ -192,6 +192,7 @@ Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS
 
 - Templates não usam `[innerHTML]` bruto. O Nginx de produção aplica CSP.
 - CSP do Nginx e Microsoft (MSAL em popup, pacote Múltiplas contas vinculadas, FE-4): `connect-src` e `frame-src` em [nginx.conf](../frontend/nginx.conf) passaram a incluir `https://login.microsoftonline.com` e `https://login.live.com` (6 ocorrências do cabeçalho). O COOP `same-origin-allow-popups` foi mantido para o popup do MSAL devolver o resultado. Ao mudar de autoridade (outro tenant ou nuvem soberana), ajuste a CSP junto.
+- SEO (build): `KCM_SITE_URL` define a URL pública do site em `environment.siteUrl` (via [site-url-config-updater.js](../frontend/scripts/site-url-config-updater.js); vazio mantém o fallback de `environment.prod.ts`). Em runtime, `SeoRouteListener`, `SeoMetaService` e `SeoTitleStrategy` aplicam title, description, canonical, Open Graph e `robots` por rota e idioma. O `sitemap.xml` e o `robots.txt` são gerados no prebuild por `scripts/seo-files-generator.js` a partir de `core/seo/public-seo-routes.json`. `og:image`, `twitter:image` e a `url` do JSON-LD do `index.html` são absolutos com o domínio de produção (em staging a imagem social aponta para produção).
 - Variáveis de build do frontend para vínculo múltiplo e MSAL (injetadas por [external-identity-config-updater.js](../frontend/scripts/external-identity-config-updater.js); ausente ou inválido mantém `false`/vazio, ou seja, recursos desligados):
 
   | Variável | Efeito |

@@ -8,9 +8,11 @@ import {
   AccessibilityService,
   AuthService,
   I18nService,
+  LoadingEasterEggService,
   ThemeService,
   UserProfileStateService,
 } from '../../core/services';
+import { UI_BEHAVIOR_CONFIG } from '../../core/config/ui-behavior.config';
 import { AppHeaderComponent } from './app-header.component';
 
 @Component({
@@ -388,4 +390,75 @@ describe('AppHeaderComponent', () => {
     expect(el.querySelector('[data-testid="header-user-btn"]')).toBeNull();
     httpTesting.verify();
   });
+
+  // Cenário: Duplo clique no badge e no título da marca do cabeçalho.
+  // Objetivo: Acionar o easter egg do loading animado em ambos os alvos.
+  it.each(['.app-shell__brand', '.app-shell__brand-badge', '.app-shell__brand-title'])(
+    'should trigger the loading easter egg on dblclick of %s',
+    async (selector) => {
+      const fixture = TestBed.createComponent(AppHeaderComponent);
+      const easterEgg = TestBed.inject(LoadingEasterEggService);
+      const triggerSpy = jest.spyOn(easterEgg, 'trigger').mockImplementation(() => undefined);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      const target = fixture.nativeElement.querySelector(selector) as HTMLElement;
+      target.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+
+      expect(triggerSpy).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  // Cenário: Clique simples de mouse (detail 1) no título da marca.
+  // Objetivo: Navegar para a home só depois da janela de duplo clique configurada no ui-behavior.json.
+  it('should navigate home only after the double-click window on a single mouse click', async () => {
+    const fixture = TestBed.createComponent(AppHeaderComponent);
+    const router = TestBed.inject(Router);
+    const windowMs = TestBed.inject(UI_BEHAVIOR_CONFIG).loading.brandDoubleClickWindowMs;
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    jest.useFakeTimers();
+
+    const brandTitle = fixture.nativeElement.querySelector(
+      '.app-shell__brand-title',
+    ) as HTMLElement;
+    brandTitle.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }),
+    );
+    jest.advanceTimersByTime(windowMs - 1);
+    const navigatedBeforeWindow = navigateSpy.mock.calls.length;
+    jest.advanceTimersByTime(1);
+    jest.useRealTimers();
+
+    expect(navigatedBeforeWindow).toBe(0);
+    expect(navigateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  // Cenário: Duplo clique de mouse real (click detail 1, click detail 2 e dblclick) no título e no badge.
+  // Objetivo: Abrir apenas o easter egg, sem navegar para a home.
+  it.each(['.app-shell__brand', '.app-shell__brand-badge', '.app-shell__brand-title'])(
+    'should open only the easter egg without navigating on a mouse double click of %s',
+    async (selector) => {
+      const fixture = TestBed.createComponent(AppHeaderComponent);
+      const router = TestBed.inject(Router);
+      const easterEgg = TestBed.inject(LoadingEasterEggService);
+      const windowMs = TestBed.inject(UI_BEHAVIOR_CONFIG).loading.brandDoubleClickWindowMs;
+      const triggerSpy = jest.spyOn(easterEgg, 'trigger').mockImplementation(() => undefined);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+      jest.useFakeTimers();
+
+      const target = fixture.nativeElement.querySelector(selector) as HTMLElement;
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+      target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 2 }));
+      target.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }));
+      jest.advanceTimersByTime(windowMs * 2);
+      jest.useRealTimers();
+
+      expect(triggerSpy).toHaveBeenCalledTimes(1);
+      expect(navigateSpy).not.toHaveBeenCalled();
+    },
+  );
 });

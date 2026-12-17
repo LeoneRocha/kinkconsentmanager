@@ -1,0 +1,98 @@
+/**
+ * Injeta configurações de comportamento de UI em `src/app/core/config/ui-behavior.json` em tempo
+ * de build quando definidas por variáveis de ambiente de CI/CD ou locais.
+ * Hoje cobre `workerLoading` (`WORKER_LOADING_DELAY_MS` / `APP_WORKER_LOADING_DELAY_MS`,
+ * `WORKER_LOADING_START_DELAY_MS`, `WORKER_LOADING_COMPLETION_DELAY_MS`).
+ * Falha alto (exceção) se o arquivo ou o bloco alvo não existir.
+ * Para novas chaves, basta acrescentar uma entrada em `UI_BEHAVIOR_OVERRIDES`.
+ */
+const fs = require('fs');
+const path = require('path');
+
+const UI_BEHAVIOR_JSON_PATH = path.resolve(__dirname, '../src/app/core/config/ui-behavior.json');
+
+/** Mapa: caminho no JSON (bloco + campo) -> variáveis de ambiente (primeira definida vence). */
+const UI_BEHAVIOR_OVERRIDES = [
+  {
+    block: 'workerLoading',
+    field: 'totalDelayMs',
+    envVars: ['WORKER_LOADING_DELAY_MS', 'APP_WORKER_LOADING_DELAY_MS'],
+  },
+  { block: 'workerLoading', field: 'startDelayMs', envVars: ['WORKER_LOADING_START_DELAY_MS'] },
+  {
+    block: 'workerLoading',
+    field: 'completionDelayMs',
+    envVars: ['WORKER_LOADING_COMPLETION_DELAY_MS'],
+  },
+];
+
+function parseNonNegativeMs(rawValue) {
+  if (rawValue === undefined || rawValue === null) {
+    return null;
+  }
+  const trimmed = String(rawValue).trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function resolveOverrideValue(envVars, env) {
+  for (const name of envVars) {
+    const parsed = parseNonNegativeMs(env[name]);
+    if (parsed !== null) {
+      return parsed;
+    }
+  }
+  return null;
+}
+
+/** Aplica os overrides sobre o objeto de config e informa se algo mudou. */
+function applyUiBehaviorOverrides(config, env = process.env) {
+  let changed = false;
+  for (const { block, field, envVars } of UI_BEHAVIOR_OVERRIDES) {
+    const value = resolveOverrideValue(envVars, env);
+    if (value === null) {
+      continue;
+    }
+    if (
+      config[block] === null ||
+      typeof config[block] !== 'object' ||
+      typeof config[block][field] !== 'number'
+    ) {
+      throw new Error(`ui-behavior.json: block/field "${block}.${field}" not found`);
+    }
+    config[block][field] = value;
+    changed = true;
+  }
+  return { config, updated: changed };
+}
+
+function updateUiBehaviorConfig(jsonPath = UI_BEHAVIOR_JSON_PATH, env = process.env) {
+  const hasAnyOverride = UI_BEHAVIOR_OVERRIDES.some(
+    ({ envVars }) => resolveOverrideValue(envVars, env) !== null,
+  );
+  if (!hasAnyOverride) {
+    return false;
+  }
+  if (!fs.existsSync(jsonPath)) {
+    throw new Error(`ui-behavior.json not found at ${jsonPath}`);
+  }
+  const parsed = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+  const result = applyUiBehaviorOverrides(parsed, env);
+  if (!result.updated) {
+    return false;
+  }
+  fs.writeFileSync(jsonPath, `${JSON.stringify(result.config, null, 2)}\n`, 'utf8');
+  console.log('ui-behavior.json overrides configured for build');
+  return true;
+}
+
+module.exports = {
+  UI_BEHAVIOR_JSON_PATH,
+  UI_BEHAVIOR_OVERRIDES,
+  applyUiBehaviorOverrides,
+  parseNonNegativeMs,
+  updateUiBehaviorConfig,
+};

@@ -2,18 +2,18 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <title>Kink Consent Manager — Checklist de Limites e Consentimento</title>
+    <title>Checklist BDSM e lista de limites — Kink Consent Manager</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
     <!-- SEO Primário -->
     <meta
       name="description"
-      content="Checklist fácil de limites, práticas BDSM e consentimento (PT-BR / EN-US). Navegação segura, dados protegidos por criptografia no aparelho ou na sua conta, e fácil de baixar ou compartilhar."
+      content="Monte seu checklist BDSM com limites, desejos e acordos. Consentimento claro, privacidade com criptografia, gratuito, com PDF e compartilhamento fácil."
     />
     <meta
       name="keywords"
-      content="kinklist, checklist BDSM, consentimento consensual, limites BDSM, Kink Consent Manager, safeword, aftercare, privacidade, navegação segura, kink sheet"
+      content="checklist BDSM, lista de limites, kinklist, lista de kinks, consentimento, Kink Consent Manager, privacidade, criptografia"
     />
     <meta name="author" content="Kink Consent Manager" />
     <meta name="application-name" content="Kink Consent Manager" />
@@ -30,17 +30,15 @@
     <!-- Open Graph / Compartilhamento Social -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Kink Consent Manager" />
-    <meta
-      property="og:title"
-      content="Kink Consent Manager — Checklist de Limites e Consentimento"
-    />
+    <meta property="og:title" content="Checklist BDSM e lista de limites — Kink Consent Manager" />
     <meta
       property="og:description"
-      content="Organize limites, desejos e acordos com navegação segura e dados protegidos por criptografia, no seu aparelho ou na sua conta. Baixe ou compartilhe com facilidade."
+      content="Monte seu checklist BDSM com limites, desejos e acordos. Consentimento claro, privacidade com criptografia, gratuito, com PDF e compartilhamento fácil."
     />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:locale:alternate" content="en_US" />
-    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:locale:alternate" content="es_ES" />
+    <meta property="og:image" content="https://kinkconsentmanager.com/og-image.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -51,15 +49,12 @@
 
     <!-- Twitter / X Cards -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta
-      name="twitter:title"
-      content="Kink Consent Manager — Checklist de Limites e Consentimento"
-    />
+    <meta name="twitter:title" content="Checklist BDSM e lista de limites — Kink Consent Manager" />
     <meta
       name="twitter:description"
-      content="Checklist simples e bilíngue (PT-BR / EN-US) de limites e consentimento, com salvamento automático seguro e opções fáceis para baixar ou compartilhar."
+      content="Monte seu checklist BDSM com limites, desejos e acordos. Consentimento claro, privacidade com criptografia, gratuito, com PDF e compartilhamento fácil."
     />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:image" content="https://kinkconsentmanager.com/og-image.png" />
     <meta
       name="twitter:image:alt"
       content="Kink Consent Manager — Checklist de limites e consentimento com navegação segura e privacidade"
@@ -80,18 +75,26 @@
         "name": "Kink Consent Manager",
         "applicationCategory": "LifestyleApplication",
         "operatingSystem": "Web",
-        "inLanguage": ["pt-BR", "en-US"],
+        "url": "https://kinkconsentmanager.com/",
+        "inLanguage": ["pt-BR", "en-US", "es-ES"],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BRL" },
         "isAccessibleForFree": true,
-        "description": "Checklist interativo e simples para organizar limites, práticas e acordos consensuais com navegação segura, dados protegidos com criptografia no seu aparelho ou conta e download fácil.",
+        "description": "Checklist BDSM e lista de limites para organizar desejos, práticas e acordos consensuais, com privacidade, criptografia, exportação em PDF e compartilhamento fácil.",
         "featureList": [
           "Preenchimento guiado passo a passo, Clássico e Visão Completa",
-          "Suporte em Português (Brasil) e English (US)",
+          "Suporte em Português (Brasil), English (US) e Español (España)",
           "Salvamento automático seguro com dados protegidos por criptografia",
           "Compartilhamento seguro e download fácil do checklist"
         ]
       }
     </script>
-    <!-- Loader inicial (F3): CSS puro, sem texto; substituído pelo Angular ao renderizar <app-root>. A CSP permite style-src 'unsafe-inline'. -->
+    <!--
+      Loader inicial: HTML + CSS puro (sem JS, fonte, imagem nem API), substituído pelo Angular ao renderizar <app-root>.
+      Fonte de verdade visual: componente `app-loading` (variante "devil") em src/app/shared/components/app-loading.
+      As frases sazonais (Natal, Ano Novo etc.) existem só no componente `app-loading`; o splash tem uma frase fixa.
+      Exceção de i18n: o texto abaixo é fixo em inglês porque o i18n ainda não existe antes do bootstrap; depois, o app usa as traduções.
+      A CSP permite style-src 'unsafe-inline'.
+    -->
     <style>
       html,
       body {
@@ -102,21 +105,189 @@
         position: fixed;
         inset: 0;
         display: flex;
+        flex-direction: column;
+        gap: clamp(0.5rem, 1.2vmin, 1rem);
         align-items: center;
         justify-content: center;
+        font-family: system-ui, sans-serif;
+        text-align: center;
+        color: #0f172a;
         background: #f1f5f9;
       }
-      .kcm-boot-loader__spinner {
-        width: 44px;
-        height: 44px;
-        border: 4px solid rgba(100, 116, 139, 0.3);
-        border-top-color: #7c3aed;
-        border-radius: 50%;
-        animation: kcm-boot-spin 0.9s linear infinite;
+      .kcm-boot-svg {
+        display: block;
+        width: clamp(144px, 20vmin, 320px);
+        height: clamp(144px, 20vmin, 320px);
+        overflow: visible;
       }
-      @keyframes kcm-boot-spin {
-        to {
-          transform: rotate(360deg);
+      .kcm-boot-label {
+        margin: 0;
+        font-weight: 700;
+        font-size: clamp(1.125rem, 0.9rem + 0.8vmin, 1.75rem);
+      }
+      .kcm-boot-tag {
+        margin: 0;
+        max-width: min(90vw, 36rem);
+        font-size: clamp(0.95rem, 0.8rem + 0.5vmin, 1.35rem);
+        opacity: 0.75;
+      }
+      .kcm-boot-dots i {
+        font-style: normal;
+        animation: kcm-boot-dot 1.2s infinite;
+      }
+      .kcm-boot-dots i:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .kcm-boot-dots i:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+      .kcm-boot-bounce {
+        transform-origin: 36px 88px;
+        animation: kcm-boot-squash 1.6s infinite;
+      }
+      .kcm-boot-tail {
+        transform-origin: 30px 76px;
+        animation: kcm-boot-tail 1.6s ease-in-out infinite;
+      }
+      .kcm-boot-eyes {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: kcm-boot-blink 3.2s infinite;
+      }
+      .kcm-boot-arm {
+        transform-origin: 54px 66px;
+        animation: kcm-boot-arm 1.6s ease-in-out infinite;
+      }
+      .kcm-boot-whip {
+        transform-origin: 60px 66px;
+        animation: kcm-boot-whip 1.6s ease-in-out infinite;
+      }
+      .kcm-boot-flash,
+      .kcm-boot-ring {
+        opacity: 0;
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      .kcm-boot-flash {
+        animation: kcm-boot-flash 1.6s ease-out infinite;
+      }
+      .kcm-boot-ring {
+        animation: kcm-boot-ring 1.6s ease-out infinite;
+      }
+      .kcm-boot-burst {
+        opacity: 0;
+        animation: kcm-boot-burst 1.6s infinite;
+      }
+
+      @keyframes kcm-boot-dot {
+        0%,
+        80%,
+        100% {
+          opacity: 0.2;
+        }
+        40% {
+          opacity: 1;
+        }
+      }
+
+      @keyframes kcm-boot-squash {
+        0%,
+        70%,
+        100% {
+          transform: none;
+        }
+        42% {
+          transform: scale(1.03, 0.97);
+        }
+        58% {
+          transform: scale(0.95, 1.06) translateY(-2px);
+        }
+      }
+
+      @keyframes kcm-boot-blink {
+        0%,
+        92%,
+        100% {
+          transform: none;
+        }
+        96% {
+          transform: scaleY(0.1);
+        }
+      }
+
+      @keyframes kcm-boot-tail {
+        0%,
+        100% {
+          transform: rotate(-8deg);
+        }
+        50% {
+          transform: rotate(8deg);
+        }
+      }
+
+      @keyframes kcm-boot-arm {
+        0%,
+        8%,
+        100% {
+          transform: rotate(0);
+        }
+        40%,
+        46% {
+          transform: rotate(-110deg);
+        }
+        56% {
+          transform: rotate(12deg);
+        }
+      }
+
+      @keyframes kcm-boot-whip {
+        0%,
+        100% {
+          transform: scale(0.5);
+        }
+        56% {
+          transform: scale(1.15);
+        }
+        70% {
+          transform: scale(1);
+        }
+      }
+
+      @keyframes kcm-boot-flash {
+        0%,
+        52% {
+          opacity: 1;
+          transform: scale(0);
+        }
+        66%,
+        100% {
+          opacity: 0;
+          transform: scale(1);
+        }
+      }
+
+      @keyframes kcm-boot-ring {
+        0%,
+        54% {
+          opacity: 1;
+          transform: scale(0.3);
+        }
+        74%,
+        100% {
+          opacity: 0;
+          transform: scale(1.8);
+        }
+      }
+
+      @keyframes kcm-boot-burst {
+        0%,
+        54%,
+        68%,
+        100% {
+          opacity: 0;
+        }
+        56% {
+          opacity: 1;
         }
       }
       @media (prefers-color-scheme: dark) {
@@ -124,36 +295,100 @@
         body,
         .kcm-boot-loader {
           background: #0b0f16;
+          color: #f8fafc;
         }
-        .kcm-boot-loader__spinner {
-          border-color: rgba(148, 163, 184, 0.3);
-          border-top-color: #a78bfa;
-        }
-      }
-      .kcm-boot-loader--failed .kcm-boot-loader__spinner {
-        animation: none;
-        border-top-color: rgba(100, 116, 139, 0.3);
       }
       @media (prefers-reduced-motion: reduce) {
-        .kcm-boot-loader__spinner {
-          animation-duration: 3s;
+        .kcm-boot-loader * {
+          animation: none;
         }
+      }
+      .kcm-boot-loader--failed * {
+        animation: none;
       }
     </style>
   </head>
   <body>
     <app-root>
-      <div class="kcm-boot-loader" aria-hidden="true">
-        <div class="kcm-boot-loader__spinner"></div>
+      <div class="kcm-boot-loader" role="status" aria-live="polite">
+        <svg
+          class="kcm-boot-svg"
+          viewBox="0 0 96 96"
+          aria-hidden="true"
+          focusable="false"
+          fill="none"
+        >
+          <defs>
+            <linearGradient id="kcm-boot-g" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ef4444" />
+              <stop offset="1" stop-color="#b91c1c" />
+            </linearGradient>
+          </defs>
+          <g
+            class="kcm-boot-bounce"
+            stroke="#7f1d1d"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          >
+            <g class="kcm-boot-tail">
+              <path d="M30 78C16 82 10 72 14 62h4c-2 7 2 11 12 10z" fill="#b91c1c" />
+              <path d="m8 62 7-10 7 10z" fill="#991b1b" />
+            </g>
+            <g fill="#991b1b">
+              <path
+                d="M26 26C20 16 22 8 28 5c0 6 3 11 9 14zM46 26C52 16 50 8 44 5c0 6-3 11-9 14z"
+              />
+              <path d="M24 87h12M36 87h12" stroke-width="6" />
+            </g>
+            <g fill="url(#kcm-boot-g)">
+              <path d="M24 66Q36 60 48 66L51 80Q36 90 21 80z" />
+              <ellipse cx="36" cy="42" rx="26" ry="24" />
+            </g>
+            <g class="kcm-boot-eyes" fill="#450a0a" stroke="none">
+              <ellipse cx="27" cy="42" rx="3.5" ry="4.5" />
+              <ellipse cx="45" cy="42" rx="3.5" ry="4.5" />
+            </g>
+            <path d="M30 53Q37 60 45 52" stroke="#450a0a" stroke-width="2.5" />
+            <g class="kcm-boot-arm">
+              <rect x="47" y="63" width="14" height="7" rx="3.5" fill="url(#kcm-boot-g)" />
+              <path
+                class="kcm-boot-whip"
+                fill="currentColor"
+                stroke="none"
+                d="M60 64C70 50 78 76 90 62C80 82 70 56 60 69z"
+              />
+              <g stroke="#ef4444" stroke-width="2">
+                <circle class="kcm-boot-flash" cx="90" cy="62" r="6" fill="#ef4444" stroke="none" />
+                <circle class="kcm-boot-ring" cx="90" cy="62" r="6" />
+                <path class="kcm-boot-burst" d="M96 56l3-3M96 68l3 3M90 50v-4M90 74v4" />
+              </g>
+            </g>
+          </g>
+        </svg>
+        <p class="kcm-boot-label">
+          Loading<span class="kcm-boot-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span>
+        </p>
+        <p class="kcm-boot-tag">Kneel, server. We have guests arriving…</p>
       </div>
     </app-root>
+    <!--
+      Exceção de i18n pré-bootstrap (como o splash): o <noscript> é lido por quem não executa JavaScript e por
+      indexadores, antes de qualquer tradução existir; por isso o texto é fixo em pt-BR.
+    -->
     <noscript>
       <div style="padding: 1.5rem; font-family: system-ui, sans-serif; text-align: center">
         <h1>Kink Consent Manager</h1>
         <p>
-          Ative o JavaScript no navegador para utilizar o checklist de limites e consentimento. Seus
-          dados são protegidos por criptografia com navegação segura.
+          O Kink Consent Manager é um checklist BDSM gratuito para organizar limites, desejos e
+          acordos com consentimento claro. Seus dados são protegidos por criptografia, e você pode
+          exportar o resultado em PDF ou compartilhá-lo com privacidade. Ative o JavaScript no
+          navegador para preencher o checklist.
         </p>
+        <nav aria-label="Páginas do site">
+          <a href="/about">Sobre</a> · <a href="/help">Ajuda</a> ·
+          <a href="/privacy">Privacidade</a> · <a href="/terms">Termos</a>
+        </nav>
       </div>
     </noscript>
   </body>

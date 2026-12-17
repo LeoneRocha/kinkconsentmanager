@@ -1,0 +1,32 @@
+{
+  "loading": {
+    "navigationDelayMs": 150,
+    "initialMinDisplayMs": 1600,
+    "easterEggDurationMs": 15000,
+    "brandDoubleClickWindowMs": 250
+  },
+  "uiMotion": {
+    "storyAutoplayIntervalMs": 30000,
+    "carouselTransitionMs": 1400,
+    "landingRevealMs": 1000,
+    "landingRevealStaggerMs": 90
+  },
+  "workerLoading": {
+    "totalDelayMs": 3000,
+    "startDelayMs": 350,
+    "completionDelayMs": 650,
+    "progressTickMs": 40,
+    "virtualProgressCap": 92
+  },
+  "resilience": {
+    "fatalServerErrorThreshold": 3,
+    "fatalServerErrorWindowMs": 30000,
+    "fatalUnhandledErrorThreshold": 5,
+    "fatalUnhandledErrorWindowMs": 10000,
+    "fatalRedirectWindowMs": 60000,
+    "apiUnreachableThreshold": 2,
+    "rateLimitDefaultCooldownMs": 30000,
+    "rateLimitMaxCooldownMs": 120000,
+    "connectionRestoredNoticeMs": 4000
+  }
+}

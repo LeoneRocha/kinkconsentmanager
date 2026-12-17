@@ -13,6 +13,7 @@ import { take } from 'rxjs';
 import { ResendActivationRequest } from '../../../../core/models';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES } from '../../../../core/routes';
 import { AuthService, I18nService, UiFeedbackHostService } from '../../../../core/services';
+import { AppLoadingComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 import { AuthResendActivationFormComponent } from '../../components';
 
@@ -23,7 +24,7 @@ export type ActivateAccountStatus = 'activating' | 'success' | 'failed';
  */
 @Component({
   selector: 'app-activate-account-page',
-  imports: [AuthResendActivationFormComponent, SchemaTranslatePipe],
+  imports: [AppLoadingComponent, AuthResendActivationFormComponent, SchemaTranslatePipe],
   templateUrl: './activate-account-page.component.html',
   styleUrl: './activate-account-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

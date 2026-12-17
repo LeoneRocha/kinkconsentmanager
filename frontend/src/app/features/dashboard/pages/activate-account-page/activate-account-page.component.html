@@ -3,11 +3,7 @@
     @switch (status()) {
       @case ('activating') {
         <div class="status-card" role="status" data-testid="activate-loading">
-          <i
-            class="fa-solid fa-spinner fa-spin status-card__icon"
-            [attr.title]="'authActivateLoading' | schemaTranslate: 'ui'"
-            aria-hidden="true"
-          ></i>
+          <app-loading size="sm" [showLabel]="false" />
           <h2 class="status-card__title" [attr.title]="'authActivateTitle' | schemaTranslate: 'ui'">
             {{ 'authActivateTitle' | schemaTranslate: 'ui' }}
           </h2>

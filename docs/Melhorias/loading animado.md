@@ -45,3 +45,66 @@ Regras
 - NÃO faça commit, push nem PR. Eu reviso e commito.
 - Não imprima segredos nem abra arquivos de credenciais.
 - Se tiver dúvida de design, siga a variante A como padrão e anote as alternativas.
+
+
+Status de implementação (2026-12-16)
+
+Entregue
+- Componente `app-loading` (`frontend/src/app/shared/components/app-loading/`): variantes `devil` (padrão) e `abstract`, tamanhos `sm`/`md`/`lg`, `showLabel`, `role="status"`, reduced motion (`prefers-reduced-motion` e `html.app-reduced-motion`).
+- Splash do `index.html` em HTML + CSS inline (variante A), com `.kcm-boot-loader` preservado e textos fixos em inglês ("Loading…" e "Kneel, server. We have guests arriving…"); as frases sazonais existem só no componente. Exceção de i18n registrada no `index.html` e em `docs/ARCHITECTURE.md`.
+- i18n: `loadingGeneric` e as frases `loadingTagline*` (tabela abaixo) em `common/{pt-BR,en-US,es-ES}.json`, namespace `ui`.
+- Frase de apoio sorteada por `LoadingTaglineService` (`frontend/src/app/core/services/loading-tagline.service.ts`), com relógio e aleatoriedade injetados por token (`LOADING_TAGLINE_CLOCK`, `LOADING_TAGLINE_RANDOM`). O componente `app-loading` sorteia uma única vez, na criação. Config em `core/services/loading-taglines.config.ts` (`LOADING_TAGLINE_SEASONS`, `DEFAULT_LOADING_TAGLINE_KEYS`, `resolveLoadingTaglineKeys`).
+- Fallback global de navegação no `app.component` (150 ms de atraso).
+- Integrações: o `app-loading` é usado só no fallback de navegação, no easter egg e na `activate-account-page`. Decisão do PO: as telas de importação (`shared-checklist-page`, `export-page`, `import-loading-overlay`) mantêm o loading existente.
+- Easter egg (escopo extra aprovado): duplo clique no badge ou no título da marca mostra o loading em tela cheia por 15 s (`LoadingEasterEggService`); fecha com Esc ou clique.
+- Testes Jest do componente, do serviço, do header, do `app.component` e do `index.html`.
+- Tempos configuráveis em `frontend/src/app/core/config/ui-behavior.json` (token `UI_BEHAVIOR_CONFIG`): `loading.navigationDelayMs` (150) e `loading.easterEggDurationMs` (15000). Importado no bundle, sem fetch.
+- Tempo mínimo inicial (decisão do PO): `loading.initialMinDisplayMs` (1600 ms, um ciclo do chicote). Em toda entrada e reload, em qualquer rota, o `app.component` mantém um overlay (`initialLoadingVisible`) até a primeira navegação terminar E o tempo desde o início da página (`performance.now()`, via token `APP_CLOCK_NOW`) chegar a 1600 ms. Em conexão lenta que já passou disso, não acrescenta espera. Some com fade de 200 ms (só `opacity`). Com movimento reduzido (`prefers-reduced-motion` ou `app-reduced-motion`) não espera nem faz fade. O overlay usa a frase `loadingTaglineDefault2` (via `taglineKey` do `app-loading`) para dar continuidade ao splash, e o fallback de navegação não aparece junto. Os demais tempos ficam como estão.
+- Risco de SEO: o overlay pode atrasar a pintura do conteúdo da landing (LCP) em até 1,6 s em conexão rápida. Mitigação: o limite de 1,6 s é contado desde o início da página (não soma ao carregamento), o splash do `index.html` continua sendo o primeiro paint, e movimento reduzido pula a espera.
+
+Decisões do PO
+- Fundo do splash adaptativo ao tema; o boneco tem fundo transparente (sem cartão). Visual: diabinho flat vetorial chibi (cabeça grande, corpo pequeno), gradiente vermelho `#ef4444`-`#b91c1c`, chifres e cauda curvos preenchidos, braço em cápsula e chicote afilado em `currentColor` (legível nos dois temas); estalo com flash, anel e faíscas; squash and stretch no estalo e piscar dos olhos. A variante `abstract` usa corda grossa com gradiente e duas argolas.
+- Criar o fallback global de navegação.
+- Texto do splash fixo em inglês, com uma frase bem-humorada fixa; no componente, a frase é sorteada entre as padrão ou as da data comemorativa (decisão posterior do PO).
+- Spinner de botão (`fa-spinner`): mantido.
+- Defaults: skeletons dos checklists e `import-loading-overlay` mantidos; as duas variantes implementadas.
+
+Alternativas anotadas
+- Variante `abstract` (laço) disponível via `variant="abstract"`; alternativa de algemas/anéis não implementada.
+- Mini versão do spinner de botões (ponta do chicote) não implementada; recomendação: manter o atual.
+- Como testar no celular: abrir o app, aplicar throttling lento e navegar entre rotas; ativar "Reduzir movimento" no sistema ou "Reduzir animações" no painel de acessibilidade para ver o boneco parado.
+
+Temporadas (datas inclusivas, data local do navegador)
+
+| Temporada | Datas | Chaves |
+| --- | --- | --- |
+| Padrão | qualquer outra data | `loadingTaglineDefault1..5` |
+| Natal | 12-20 a 12-26 | `loadingTaglineChristmas1..2` |
+| Ano Novo | 12-30 a 01-02 (cruza o ano) | `loadingTaglineNewYear1..2` |
+| Dia dos Namorados / Valentine | 02-14 e 06-12 | `loadingTaglineValentine1` |
+| Halloween | 10-29 a 10-31 | `loadingTaglineHalloween1` |
+| Dia Internacional do Fetiche | 01-15 | `loadingTaglineFetishDay1` |
+| BDSM Day (24/7) | 07-24 | `loadingTaglineBdsmDay1` |
+
+Frases (pt-BR / en-US / es-ES)
+
+| Chave | pt-BR | en-US | es-ES |
+| --- | --- | --- | --- |
+| Default1 | Chamando nosso escravo (servidor) para te servir… | Calling our slave (the server) to serve you… | Llamando a nuestro esclavo (el servidor) para servirte… |
+| Default2 | Ajoelhe-se, servidor. Temos visitas chegando… | Kneel, server. We have guests arriving… | Arrodíllate, servidor. Llegan visitas… |
+| Default3 | Apertando os nós… com consentimento, claro. | Tightening the knots… with consent, of course. | Apretando los nudos… con consentimiento, claro. |
+| Default4 | O servidor pediu mais uns segundinhos amarrado… | The server begged for a few more seconds tied up… | El servidor pidió unos segundos más atado… |
+| Default5 | Conferindo a palavra de segurança… | Checking the safeword… | Comprobando la palabra de seguridad… |
+| Christmas1 | O Papai Noel sabe quem foi safado este ano… | Santa knows who's been naughty this year… | Papá Noel sabe quién se portó mal este año… |
+| Christmas2 | Desembrulhando seus presentes… devagarinho. | Unwrapping your presents… slowly. | Desenvolviendo tus regalos… despacito. |
+| NewYear1 | Ano novo, limites novos (negociados)… | New year, new (negotiated) limits… | Año nuevo, límites nuevos (negociados)… |
+| NewYear2 | Estourando o champanhe e o chicote… | Popping the champagne and cracking the whip… | Descorchando el champán y chasqueando el látigo… |
+| Valentine1 | Amarrando corações… com nó de segurança. | Tying hearts together… with a safety knot. | Atando corazones… con nudo de seguridad. |
+| Halloween1 | O diabinho escapou da coleira. Aguarde… | The little devil slipped its collar. Hold on… | El diablillo se soltó del collar. Espera… |
+| FetishDay1 | Feliz Dia Internacional do Fetiche! Preparando a cena… | Happy International Fetish Day! Setting the scene… | ¡Feliz Día Internacional del Fetiche! Preparando la escena… |
+| BdsmDay1 | 24/7 de consentimento. Carregando… | 24/7 consent. Loading… | Consentimiento 24/7. Cargando… |
+
+Como adicionar uma temporada nova
+1. Crie as chaves `loadingTagline<Nome><N>` nos três JSONs de `frontend/src/assets/i18n/common/` (namespace `ui`), com paridade.
+2. Acrescente `{ id, keys, ranges }` em `LOADING_TAGLINE_SEASONS` (`core/services/loading-taglines.config.ts`), com datas `MM-DD` inclusivas (`from > to` cruza o ano). Em sobreposição, vale a primeira da lista.
+3. Rode `npm.cmd run check:i18n` e os specs de `loading-tagline.service.spec.ts`, que validam que toda chave configurada existe nos três idiomas.

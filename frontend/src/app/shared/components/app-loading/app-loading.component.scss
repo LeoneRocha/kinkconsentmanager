@@ -1,0 +1,73 @@
+:host {
+  display: block;
+}
+
+.app-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.5rem, 1.2vmin, 1rem);
+  text-align: center;
+  // Tamanho do mascote e dos textos escala com a menor dimensão da tela (sem JS).
+  // As mesmas regras valem no splash do index.html (.kcm-boot-*) para a troca ser imperceptível.
+  // Os subcomponentes da figura (devil-figure e abstract-figure) leem esta variável no próprio :host.
+  --app-loading-size: clamp(144px, 20vmin, 320px);
+
+  &--lg {
+    --app-loading-size: clamp(176px, 26vmin, 400px);
+  }
+
+  &--sm {
+    --app-loading-size: clamp(96px, 12vmin, 160px);
+  }
+
+  &__label {
+    margin: 0;
+    font-weight: 700;
+    font-size: clamp(1.125rem, 0.9rem + 0.8vmin, 1.75rem);
+  }
+
+  &__tagline {
+    margin: 0;
+    max-width: min(90vw, 36rem);
+    font-size: clamp(0.95rem, 0.8rem + 0.5vmin, 1.35rem);
+    opacity: 0.75;
+  }
+
+  &__dots i {
+    font-style: normal;
+    animation: dot 1.2s infinite;
+
+    &:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+    &:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+  }
+}
+
+@keyframes dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@mixin still {
+  .app-loading__dots i {
+    animation: none;
+  }
+}
+
+:host-context(html.app-reduced-motion) {
+  @include still;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @include still;
+}
