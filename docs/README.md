@@ -122,7 +122,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 
 ### Marca, loading e easter eggs
 
-- **Ícone da marca:** o diabinho com tridente em pose parada, com fundo transparente e o rosto alinhado ao título. Aparece na aba do navegador (SVG e PNG 32×32), no ícone do iPhone, no header e no rodapé. O `favicon.ico` e os ícones do PWA ainda usam a silhueta antiga.
+- **Ícone da marca:** o diabinho com tridente em pose parada, com fundo transparente e o rosto alinhado ao título. Aparece na aba do navegador (SVG, PNG 32×32 e `.ico`), no ícone do iPhone, no header e no rodapé. Os ícones do PWA ainda usam a silhueta antiga.
 - **Diabinho animado no hover:** ao passar o mouse (ou focar com o teclado) na marca do header ou do rodapé, o ícone parado vira o diabinho animado, e só o tridente balança. Em toque e com movimento reduzido, fica o ícone parado.
 - **Loading entre telas:** sempre o spinner sóbrio, para não distrair durante a navegação. O diabinho aparece só no loading de abertura (no modo festivo), inclusive no recarregamento depois de erro de chunk.
 - **Easter eggs:** duplo clique na marca do header abre o loading em tela cheia. Na página Sobre, o título e o ícone de coração do cabeçalho abrem o mascote, que aparece às vezes com o chicote e às vezes com o tridente (sorteio a cada abertura). O loading continua sempre com o chicote.
