@@ -21,6 +21,11 @@
     --app-loading-size: clamp(96px, 12vmin, 160px);
   }
 
+  // Spinner sóbrio: o texto segue o tema do app (o boneco festivo mantém a cor herdada).
+  &--themed {
+    color: var(--kcm-text-primary);
+  }
+
   &__label {
     margin: 0;
     font-weight: 700;

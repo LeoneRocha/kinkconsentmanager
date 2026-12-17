@@ -83,6 +83,13 @@
     background: #0b0f16;
     color: #f8fafc;
   }
+
+  // Modo sóbrio: o overlay respeita o tema escolhido (fundo e texto pelos tokens globais). Vem depois do
+  // @media para vencer o esquema do sistema.
+  &--themed {
+    background: var(--kcm-surface-bg, #f1f5f9);
+    color: var(--kcm-text-primary, #0f172a);
+  }
 }
 
 :host-context(html.app-reduced-motion) .app-shell__initial-loading {

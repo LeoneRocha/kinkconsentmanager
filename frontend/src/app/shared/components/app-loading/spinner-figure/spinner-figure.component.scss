@@ -1,0 +1,44 @@
+// Tamanho derivado da variável --app-loading-size do pai (app-loading.component.scss): o anel é mais discreto que o boneco.
+:host {
+  display: block;
+  width: calc(var(--app-loading-size) * 0.4);
+  height: calc(var(--app-loading-size) * 0.4);
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+// Cores só pelos tokens de tema globais (styles.scss): P&B nos temas sóbrio e escuro mono,
+// vermelho nos temas vermelhos e amarelo/preto no alto contraste. Nenhuma cor fixa aqui.
+.app-loading__track {
+  stroke: var(--kcm-border-strong);
+}
+
+.app-loading__arc {
+  stroke: var(--kcm-accent-primary);
+  transform-origin: 48px 48px;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@mixin still {
+  .app-loading__arc {
+    animation: none;
+  }
+}
+
+:host-context(html.app-reduced-motion) {
+  @include still;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @include still;
+}

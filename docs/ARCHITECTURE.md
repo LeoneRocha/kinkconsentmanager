@@ -198,8 +198,9 @@ flowchart TD
 #### Configuração de comportamento de UI
 
 - Arquivo: `frontend/src/app/core/config/ui-behavior.json`, tipado e exposto pelo token `UI_BEHAVIOR_CONFIG` (`core/config/ui-behavior.config.ts`, `providedIn: 'root'`).
-- Entra: `loading` (`navigationDelayMs`, `initialMinDisplayMs`, `easterEggDurationMs`, `brandDoubleClickWindowMs`), `uiMotion` e `workerLoading`. Só comportamento não sensível, sem segredos nem URLs.
+- Entra: `loading` (`mode`, `navigationDelayMs`, `initialMinDisplayMs`, `easterEggDurationMs`, `brandDoubleClickWindowMs`), `uiMotion` e `workerLoading`. Só comportamento não sensível, sem segredos nem URLs.
 - Continua no `environment`: `apiBaseUrl`, `crypto`, `telemetry`, `externalIdentity`, `supportFeedback`, `termsAcceptance`, `authWait` e dados de build/versão.
+- `loading.mode` (`sober` padrão, `festive` ou `auto`) define o loading; `LoadingModeService` resolve o modo efetivo. As datas das temporadas ficam em `core/config/loading-seasons.json` (fonte única, lida pelo TS e por `scripts/boot-loader-mode-updater.js`). O splash do `index.html` segue o modo no build via `data-kcm-loader` no `<html>`.
 - O JSON é importado estaticamente e vai no bundle. Não há fetch nem HTTP na inicialização, para não reintroduzir o risco de tela preta.
 - Overrides de CI/CD: `scripts/ui-behavior-config-updater.js` aplica `WORKER_LOADING_DELAY_MS` / `APP_WORKER_LOADING_DELAY_MS`, `WORKER_LOADING_START_DELAY_MS` e `WORKER_LOADING_COMPLETION_DELAY_MS` ao bloco `workerLoading`, e falha se o arquivo ou o bloco não existir.
 

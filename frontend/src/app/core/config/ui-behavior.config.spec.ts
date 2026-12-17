@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { UI_BEHAVIOR_CONFIG } from './ui-behavior.config';
+import { LOADING_MODES, UI_BEHAVIOR_CONFIG } from './ui-behavior.config';
 import uiBehaviorJson from './ui-behavior.json';
 
 describe('UI_BEHAVIOR_CONFIG', () => {
@@ -17,12 +17,21 @@ describe('UI_BEHAVIOR_CONFIG', () => {
     expect(config.loading.easterEggDurationMs).toBe(15000);
   });
 
+  // Cenário: modo do loading no ui-behavior.json.
+  // Objetivo: ser um dos 3 valores aceitos e ter o sóbrio como padrão.
+  it('should expose a valid loading mode defaulting to sober', () => {
+    const { mode } = TestBed.inject(UI_BEHAVIOR_CONFIG).loading;
+
+    expect(LOADING_MODES).toContain(mode);
+    expect(uiBehaviorJson.loading.mode).toBe('sober');
+  });
+
   // Cenário: valores de tempo configurados no JSON.
   // Objetivo: garantir que todos os números sejam positivos.
   it('should expose only positive numbers', () => {
     const config = TestBed.inject(UI_BEHAVIOR_CONFIG);
     const numbers = [
-      ...Object.values(config.loading),
+      ...Object.values(config.loading).filter((value) => typeof value !== 'string'),
       ...Object.values(config.uiMotion),
       ...Object.values(config.workerLoading),
       ...Object.values(config.resilience),

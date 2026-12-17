@@ -6,7 +6,11 @@ import { LoadingEasterEggService } from './loading-easter-egg.service';
 const TEST_EASTER_EGG_DURATION_MS = 500;
 const TEST_UI_BEHAVIOR_CONFIG: UiBehaviorConfig = {
   ...uiBehaviorJson,
-  loading: { ...uiBehaviorJson.loading, easterEggDurationMs: TEST_EASTER_EGG_DURATION_MS },
+  loading: {
+    ...uiBehaviorJson.loading,
+    mode: 'sober',
+    easterEggDurationMs: TEST_EASTER_EGG_DURATION_MS,
+  },
 };
 
 describe('LoadingEasterEggService', () => {

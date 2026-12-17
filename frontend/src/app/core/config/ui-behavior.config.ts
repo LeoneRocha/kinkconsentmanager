@@ -21,7 +21,21 @@ export interface AppUiMotionConfig {
   readonly landingRevealStaggerMs: number;
 }
 
+/**
+ * Modo do loading: `sober` (spinner neutro, sem tempo mínimo), `festive` (diabinho, frase e tempo mínimo)
+ * ou `auto` (festivo só dentro de uma temporada de `loading-seasons.json`; sóbrio no resto do ano).
+ */
+export type LoadingMode = 'sober' | 'festive' | 'auto';
+
+/** Modo já resolvido (sem `auto`), usado para decidir o que renderizar. */
+export type EffectiveLoadingMode = 'sober' | 'festive';
+
+/** Valores aceitos em `loading.mode`. */
+export const LOADING_MODES: readonly LoadingMode[] = ['sober', 'festive', 'auto'];
+
 export interface AppLoadingBehaviorConfig {
+  /** Modo do loading (padrão `sober`). O splash do `index.html` segue o mesmo modo, resolvido no build. */
+  readonly mode: LoadingMode;
   /** Atraso antes de exibir o loading global de navegação (evita piscar). */
   readonly navigationDelayMs: number;
   /**
@@ -87,5 +101,6 @@ export const APP_CLOCK_NOW = new InjectionToken<() => number>('APP_CLOCK_NOW', {
  */
 export const UI_BEHAVIOR_CONFIG = new InjectionToken<UiBehaviorConfig>('UI_BEHAVIOR_CONFIG', {
   providedIn: 'root',
-  factory: (): UiBehaviorConfig => uiBehaviorJson,
+  // O `$schema` do JSON (só para o editor) fica fora do tipo `UiBehaviorConfig` e é ignorado pelo app.
+  factory: (): UiBehaviorConfig => uiBehaviorJson as UiBehaviorConfig,
 });

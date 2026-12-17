@@ -13,6 +13,7 @@ import {
 import {
   AccessibilityService,
   LoadingEasterEggService,
+  LoadingModeService,
   PwaInstallService,
   TermsAcceptanceRedirectService,
 } from './core/services';
@@ -68,6 +69,7 @@ export class App {
   private readonly loadingConfig = inject(UI_BEHAVIOR_CONFIG).loading;
   private readonly navigationDelayMs = this.loadingConfig.navigationDelayMs;
   private readonly clockNow = inject(APP_CLOCK_NOW);
+  private readonly festive = inject(LoadingModeService).isFestive;
   private navigationTimer: ReturnType<typeof setTimeout> | null = null;
   private initialTimer: ReturnType<typeof setTimeout> | null = null;
   private initialFadeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -81,7 +83,11 @@ export class App {
   protected readonly initialLoadingVisible = signal(true);
   /** Verdadeiro durante o fade-out do loading inicial. */
   protected readonly initialLoadingLeaving = signal(false);
-  protected readonly initialTaglineKey = INITIAL_LOADING_TAGLINE_KEY;
+  /** Sóbrio: spinner neutro e sem frase (casa com o splash sóbrio). Festivo: diabinho com a frase do splash. */
+  protected readonly initialVariant: 'spinner' | 'devil' = this.festive ? 'devil' : 'spinner';
+  protected readonly initialTaglineKey: string | null = this.festive
+    ? INITIAL_LOADING_TAGLINE_KEY
+    : null;
 
   constructor() {
     this.firstNavigationDone = this.router.navigated;
@@ -142,11 +148,15 @@ export class App {
     );
   }
 
-  /** Agenda o fim do tempo mínimo, contado desde o início da página. */
+  /**
+   * Agenda o fim do tempo mínimo, contado desde o início da página.
+   * No modo sóbrio não há tempo mínimo: o overlay some assim que a primeira navegação termina.
+   */
   private scheduleInitialMinDisplay(): void {
-    const remainingMs = this.prefersReducedMotion()
-      ? 0
-      : Math.max(0, this.loadingConfig.initialMinDisplayMs - this.clockNow());
+    const remainingMs =
+      !this.festive || this.prefersReducedMotion()
+        ? 0
+        : Math.max(0, this.loadingConfig.initialMinDisplayMs - this.clockNow());
     if (remainingMs <= 0) {
       this.minDisplayElapsed = true;
       return;

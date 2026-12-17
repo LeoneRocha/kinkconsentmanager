@@ -13,6 +13,7 @@ const { updateExternalIdentityConfig } = require('./external-identity-config-upd
 const { updateSupportFeedbackConfig } = require('./support-feedback-config-updater');
 const { updateApiBaseUrlConfig } = require('./api-base-url-config-updater');
 const { updateSiteUrlConfig } = require('./site-url-config-updater');
+const { updateBootLoaderMode } = require('./boot-loader-mode-updater');
 const { generateSeoFiles } = require('./seo-files-generator');
 
 let env = null;
@@ -61,3 +62,7 @@ updateSiteUrlConfig(envPath, envFile);
 
 // Passo 9: gerar public/sitemap.xml e public/robots.txt a partir de public-seo-routes.json
 generateSeoFiles();
+
+// Passo 10: gravar data-kcm-loader no <html> do index.html conforme loading.mode (ou KCM_LOADING_MODE);
+// "auto" usa a data do build contra core/config/loading-seasons.json
+updateBootLoaderMode();

@@ -117,6 +117,8 @@ jobs:
         env:
           BUILD_ID: ${{ github.run_number }}
           KCM_API_BASE_URL: ${{ vars.KCM_API_BASE_URL }}
+          KCM_SITE_URL: ${{ vars.KCM_SITE_URL }}
+          KCM_LOADING_MODE: ${{ vars.KCM_LOADING_MODE }}
         run: npm run build:prod
 
       - name: Executar testes unitários e cobertura Jest (test:ci)
@@ -342,6 +344,8 @@ jobs:
           build-args: |
             BUILD_ID=${{ github.run_number }}
             KCM_API_BASE_URL=${{ vars.KCM_API_BASE_URL }}
+            KCM_SITE_URL=${{ vars.KCM_SITE_URL }}
+            KCM_LOADING_MODE=${{ vars.KCM_LOADING_MODE }}
 
       - name: Smoke test do container Nginx (/health e SPA)
         run: |
@@ -372,6 +376,8 @@ jobs:
           build-args: |
             BUILD_ID=${{ github.run_number }}
             KCM_API_BASE_URL=${{ vars.KCM_API_BASE_URL }}
+            KCM_SITE_URL=${{ vars.KCM_SITE_URL }}
+            KCM_LOADING_MODE=${{ vars.KCM_LOADING_MODE }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

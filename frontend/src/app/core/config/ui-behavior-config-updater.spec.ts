@@ -133,4 +133,16 @@ describe('ui-behavior-config-updater', () => {
     expect(raw.endsWith('}\n')).toBe(true);
     expect(raw.endsWith('\n\n')).toBe(false);
   });
+
+  // Cenário: arquivo com "$schema" como primeira chave e um override aplicado.
+  // Objetivo: reescrever o JSON preservando o "$schema" na primeira posição.
+  it('should preserve the $schema key when rewriting the json', () => {
+    writeConfig({ $schema: './ui-behavior.schema.json', ...BASE_CONFIG });
+
+    updater.updateUiBehaviorConfig(jsonPath, { WORKER_LOADING_DELAY_MS: '500' });
+
+    const rewritten = JSON.parse(fs.readFileSync(jsonPath, 'utf8')) as Record<string, unknown>;
+    expect(Object.keys(rewritten)[0]).toBe('$schema');
+    expect(rewritten['$schema']).toBe('./ui-behavior.schema.json');
+  });
 });

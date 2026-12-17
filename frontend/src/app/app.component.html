@@ -34,15 +34,16 @@
     data-testid="loading-easter-egg"
     (click)="easterEgg.dismiss()"
   >
-    <app-loading size="lg" />
+    <app-loading size="lg" variant="devil" />
   </div>
 }
 @if (initialLoadingVisible()) {
   <div
     class="app-shell__initial-loading"
     [class.app-shell__initial-loading--leaving]="initialLoadingLeaving()"
+    [class.app-shell__initial-loading--themed]="initialVariant === 'spinner'"
     data-testid="initial-loading"
   >
-    <app-loading [taglineKey]="initialTaglineKey" />
+    <app-loading [variant]="initialVariant" [taglineKey]="initialTaglineKey" />
   </div>
 }

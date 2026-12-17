@@ -46,6 +46,7 @@ export * from './pwa-install.service';
 export * from './loading-easter-egg.service';
 export * from './loading-taglines.config';
 export * from './loading-tagline.service';
+export * from './loading-mode.service';
 export * from './seo-meta.service';
 export * from './seo-route.listener';
 export * from './seo-title.strategy';

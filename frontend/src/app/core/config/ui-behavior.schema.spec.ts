@@ -1,0 +1,131 @@
+import fs from 'fs';
+import path from 'path';
+import uiBehaviorJson from './ui-behavior.json';
+
+interface SchemaNode {
+  type?: string;
+  enum?: string[];
+  minimum?: number;
+  maximum?: number;
+  description?: string;
+  additionalProperties?: boolean;
+  required?: string[];
+  properties?: Record<string, SchemaNode>;
+}
+
+const schema = JSON.parse(
+  fs.readFileSync(path.join(__dirname, 'ui-behavior.schema.json'), 'utf8'),
+) as SchemaNode;
+
+/** Validador mínimo (type, enum, minimum/maximum, required, additionalProperties); devolve os erros encontrados. */
+function validate(value: unknown, node: SchemaNode, at = '$'): string[] {
+  const errors: string[] = [];
+  if (node.type === 'object') {
+    if (value === null || typeof value !== 'object') {
+      return [`${at}: expected object`];
+    }
+    const record = value as Record<string, unknown>;
+    const props = node.properties ?? {};
+    for (const key of node.required ?? []) {
+      if (!(key in record)) {
+        errors.push(`${at}.${key}: required`);
+      }
+    }
+    for (const [key, child] of Object.entries(record)) {
+      if (props[key] === undefined) {
+        if (node.additionalProperties === false) {
+          errors.push(`${at}.${key}: not in schema`);
+        }
+        continue;
+      }
+      errors.push(...validate(child, props[key], `${at}.${key}`));
+    }
+    return errors;
+  }
+  if (node.type === 'integer' && !Number.isInteger(value)) {
+    errors.push(`${at}: expected integer`);
+  }
+  if (node.type === 'string' && typeof value !== 'string') {
+    errors.push(`${at}: expected string`);
+  }
+  if (node.enum && !node.enum.includes(value as string)) {
+    errors.push(`${at}: not in enum`);
+  }
+  if (typeof value === 'number') {
+    if (node.minimum !== undefined && value < node.minimum) {
+      errors.push(`${at}: below minimum`);
+    }
+    if (node.maximum !== undefined && value > node.maximum) {
+      errors.push(`${at}: above maximum`);
+    }
+  }
+  return errors;
+}
+
+function collectLeafPaths(node: SchemaNode | Record<string, unknown>, prefix = ''): string[] {
+  const entries =
+    'properties' in node && node.properties
+      ? Object.entries(node.properties)
+      : Object.entries(node as Record<string, unknown>);
+  return entries.flatMap(([key, child]) => {
+    const full = prefix ? `${prefix}.${key}` : key;
+    const isBranch =
+      child !== null &&
+      typeof child === 'object' &&
+      ('properties' in child || !('type' in child || 'enum' in child));
+    return isBranch ? collectLeafPaths(child as SchemaNode, full) : [full];
+  });
+}
+
+describe('ui-behavior.json versus ui-behavior.schema.json', () => {
+  // Cenário: JSON real validado contra o schema com um validador mínimo.
+  // Objetivo: nenhum erro de tipo, faixa, chave obrigatória ou chave fora do schema.
+  it('should validate the json against the schema', () => {
+    expect(validate(uiBehaviorJson, schema)).toEqual([]);
+  });
+
+  // Cenário: chaves do JSON e do schema.
+  // Objetivo: todas as chaves do JSON existirem no schema e vice-versa (exceto o próprio $schema).
+  it('should have the same keys in the json and in the schema', () => {
+    const { $schema: referenced, ...config } = uiBehaviorJson;
+    const jsonKeys = collectLeafPaths(config).sort();
+    const schemaKeys = collectLeafPaths({
+      properties: Object.fromEntries(
+        Object.entries(schema.properties ?? {}).filter(([key]) => key !== '$schema'),
+      ),
+    } as SchemaNode).sort();
+
+    expect(referenced).toBe('./ui-behavior.schema.json');
+    expect(jsonKeys).toEqual(schemaKeys);
+  });
+
+  // Cenário: loading.mode no schema.
+  // Objetivo: aceitar só sober, festive e auto, com padrão sober e descrição de cada valor.
+  it('should restrict loading.mode to the three values with sober as default', () => {
+    const mode = schema.properties?.['loading']?.properties?.['mode'] as SchemaNode & {
+      default?: string;
+    };
+
+    expect(mode.enum).toEqual(['sober', 'festive', 'auto']);
+    expect(mode.default).toBe('sober');
+    expect(mode.description).toContain('festive');
+    expect(
+      validate({ ...uiBehaviorJson, loading: { ...uiBehaviorJson.loading, mode: 'x' } }, schema),
+    ).toContain('$.loading.mode: not in enum');
+  });
+
+  // Cenário: chave extra e valor fora da faixa.
+  // Objetivo: o validador rejeitar ambos (additionalProperties false e minimum).
+  it('should reject unknown keys and out-of-range numbers', () => {
+    const broken = {
+      ...uiBehaviorJson,
+      extra: 1,
+      resilience: { ...uiBehaviorJson.resilience, fatalServerErrorThreshold: 0 },
+    };
+
+    const errors = validate(broken, schema);
+
+    expect(errors).toContain('$.extra: not in schema');
+    expect(errors).toContain('$.resilience.fatalServerErrorThreshold: below minimum');
+  });
+});

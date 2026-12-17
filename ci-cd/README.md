@@ -100,6 +100,7 @@ Nenhum GUID de assinatura, Client ID, Tenant ID ou token foi fixado nos arquivos
   - `dockerImageRepository` (`leonecr/kinkconsentmanager-ui`)
   - `backendDockerImageRepository` (`leonecr/kinkconsentmanager-api` — usado apenas se `enableBackendDockerPublish=true`)
   - `azureServiceConnection` (Azure Resource Manager Service Connection com acesso ao RG `kinkconsentmanagerrg`)
+  - `kcmSiteUrl` e `kcmLoadingMode` *(opcionais, públicos; override do build do frontend — ver `azure-devops/GUIA_VARIABLE_GROUP_CI_VARS.md`)*
   - **App Service Frontend** *(sobrescrevem os defaults do YAML se cadastradas no Variable Group)*:
     - `azureWebAppName` (default `kinkconsentmanagerapp`)
     - `azureWebAppType` (default `webAppLinux`)
@@ -137,6 +138,7 @@ Nenhum GUID de assinatura, Client ID, Tenant ID ou token foi fixado nos arquivos
   - `AZURE_WEBAPP_NAME` (padrão `kinkconsentmanagerapp`) e `AZURE_BACKEND_WEBAPP_NAME` (padrão `kinkconsentmanagerappapi`)
   - `AZURE_WEBAPP_URL` e `AZURE_BACKEND_WEBAPP_URL` (URLs completas `https://...azurewebsites.net`)
   - `DOCKER_REGISTRY` (padrão `docker.io`), `DOCKER_IMAGE` (padrão `leonecr/kinkconsentmanager-ui`) e `BACKEND_DOCKER_IMAGE` (padrão `leonecr/kinkconsentmanager-api`)
+  - `KCM_SITE_URL` e `KCM_LOADING_MODE` *(opcionais; build do frontend — sem segredos)*
   - `ENABLE_BACKEND_CONTAINER_APPS_DEPLOY` (padrão `false`), `CONTAINER_IMAGE_SOURCE` (padrão `dockerhub`), `BACKEND_DOCKER_IMAGE` (padrão `leonecr/kinkconsentmanager-api`), `AZURE_CONTAINER_REGISTRY_NAME` (só se `CONTAINER_IMAGE_SOURCE=acr`), `AZURE_CONTAINERAPP_NAME`, `AZURE_CONTAINERAPP_URL`, `AZURE_RESOURCE_GROUP`
 
 ### Geração Manual do Pacote `.zip` Tradicional do Backend (PowerShell)

@@ -47,6 +47,7 @@ Processadas por `scripts/ui-behavior-config-updater.js` dentro de `prebuild` / `
 
 ### Variável de ambiente de SEO (Build-time)
 
+- `KCM_LOADING_MODE` (opcional): modo do loading, `sober` (padrão, spinner neutro e sem tempo mínimo), `festive` (diabinho, frase e tempo mínimo de 1600 ms) ou `auto` (festivo só em temporada de `core/config/loading-seasons.json`, pela data do build). Vazio mantém `loading.mode` do `ui-behavior.json`; valor inválido falha o build. Processada por `scripts/boot-loader-mode-updater.js`, que grava `data-kcm-loader` no `<html>` do `src/index.html` (em `auto` esse arquivo pode mudar no diff conforme a data do build). Repassada pelo CI, pelo Azure Static Web Apps e pelo `Dockerfile` (`ARG KCM_LOADING_MODE`, sem default).
 - `KCM_SITE_URL` (opcional): URL pública do site (https; http só em localhost), sem barra final. Processada por `scripts/site-url-config-updater.js`, grava `siteUrl` em `environment.prod.ts` e alimenta canonical, `og:url` por rota e o `sitemap.xml`/`robots.txt` gerados no prebuild. Vazio ou ausente mantém o valor já gravado no `environment`. Repassada pelo CI, pelo Azure Static Web Apps e pelo `Dockerfile` (`ARG KCM_SITE_URL`, sem default).
 
 ---

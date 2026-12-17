@@ -62,6 +62,16 @@ Entregue
 - Tempo mínimo inicial (decisão do PO): `loading.initialMinDisplayMs` (1600 ms, um ciclo do chicote). Em toda entrada e reload, em qualquer rota, o `app.component` mantém um overlay (`initialLoadingVisible`) até a primeira navegação terminar E o tempo desde o início da página (`performance.now()`, via token `APP_CLOCK_NOW`) chegar a 1600 ms. Em conexão lenta que já passou disso, não acrescenta espera. Some com fade de 200 ms (só `opacity`). Com movimento reduzido (`prefers-reduced-motion` ou `app-reduced-motion`) não espera nem faz fade. O overlay usa a frase `loadingTaglineDefault2` (via `taglineKey` do `app-loading`) para dar continuidade ao splash, e o fallback de navegação não aparece junto. Os demais tempos ficam como estão.
 - Risco de SEO: o overlay pode atrasar a pintura do conteúdo da landing (LCP) em até 1,6 s em conexão rápida. Mitigação: o limite de 1,6 s é contado desde o início da página (não soma ao carregamento), o splash do `index.html` continua sendo o primeiro paint, e movimento reduzido pula a espera.
 
+Modos do loading (decisão do PO, 2026-12-16)
+- `loading.mode` em `ui-behavior.json`: `sober` (padrão), `festive` ou `auto`.
+- `sober`: spinner neutro (`spinner-figure`, anel que respeita o tema do app via tokens `--kcm-accent-primary`, `--kcm-border-strong` e `--kcm-text-primary`) com "Carregando…", sem boneco, sem frase e sem tempo mínimo: o loading só aparece enquanto o site realmente carrega (primeiro load e reload após erro de chunk). O fallback de navegação segue em 150 ms.
+- `festive`: comportamento anterior (diabinho, frase sorteada e tempo mínimo de 1600 ms fora das rotas indexáveis).
+- `auto`: festivo só dentro de uma temporada (`core/config/loading-seasons.json`, fonte única das datas); sóbrio no resto do ano. Decidido por `LoadingModeService` (relógio `LOADING_TAGLINE_CLOCK`).
+- `app-loading`: `variant` aceita `auto` (padrão, segue o modo), `spinner`, `devil` e `abstract`; a frase só aparece com a figura devil/abstract ou com `taglineKey`.
+- Splash do `index.html`: segue o modo no build (`scripts/boot-loader-mode-updater.js` grava `data-kcm-loader` no `<html>`; em `auto` vale a data do build). O splash não conhece o tema salvo (exigiria JS), então o spinner sóbrio é neutro (cor do texto, claro/escuro pelo sistema).
+- Como ligar o festivo: `loading.mode` = `"festive"` (ou `"auto"`) no JSON, ou a variável de build `KCM_LOADING_MODE`.
+- Easter egg: sempre ativo em qualquer modo, com o diabinho e a frase.
+
 Decisões do PO
 - Fundo do splash adaptativo ao tema; o boneco tem fundo transparente (sem cartão). Visual: diabinho flat vetorial chibi (cabeça grande, corpo pequeno), gradiente vermelho `#ef4444`-`#b91c1c`, chifres e cauda curvos preenchidos, braço em cápsula e chicote afilado em `currentColor` (legível nos dois temas); estalo com flash, anel e faíscas; squash and stretch no estalo e piscar dos olhos. A variante `abstract` usa corda grossa com gradiente e duas argolas.
 - Criar o fallback global de navegação.

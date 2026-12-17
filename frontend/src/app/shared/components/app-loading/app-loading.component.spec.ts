@@ -2,14 +2,16 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
-import { LoadingTaglineService } from '../../../core/services';
+import { LoadingModeService, LoadingTaglineService } from '../../../core/services';
 import { AppLoadingComponent } from './app-loading.component';
 
 describe('AppLoadingComponent', () => {
+  let festive = true;
   let fixture: ComponentFixture<AppLoadingComponent>;
   let el: HTMLElement;
 
   beforeEach(async () => {
+    festive = true;
     await TestBed.configureTestingModule({
       imports: [AppLoadingComponent],
       providers: [
@@ -19,6 +21,14 @@ describe('AppLoadingComponent', () => {
         {
           provide: LoadingTaglineService,
           useValue: { pickTaglineKey: () => 'loadingTaglineDefault2' },
+        },
+        {
+          provide: LoadingModeService,
+          useValue: {
+            get isFestive(): boolean {
+              return festive;
+            },
+          },
         },
       ],
     }).compileComponents();
@@ -39,12 +49,52 @@ describe('AppLoadingComponent', () => {
     jest.restoreAllMocks();
   });
 
-  // Cenário: componente sem inputs.
-  // Objetivo: renderizar a variante devil (boneco com chicote) por padrão.
-  it('should render the devil variant by default', () => {
+  // Cenário: componente sem inputs no modo festivo.
+  // Objetivo: variante auto resolver para o devil (boneco com chicote).
+  it('should render the devil variant by default in festive mode', () => {
     expect(el.querySelector('.app-loading__arm')).not.toBeNull();
     expect(el.querySelector('.app-loading__whip')).not.toBeNull();
     expect(el.querySelector('.app-loading__rope')).toBeNull();
+  });
+
+  // Cenário: componente sem inputs no modo sóbrio.
+  // Objetivo: variante auto resolver para o spinner, sem boneco e sem frase, só com "Carregando".
+  it('should render only the spinner and the label in sober mode', async () => {
+    festive = false;
+    const sober = TestBed.createComponent(AppLoadingComponent);
+    await sober.whenStable();
+    const soberEl = sober.nativeElement as HTMLElement;
+
+    expect(soberEl.querySelector('app-spinner-figure')).not.toBeNull();
+    expect(soberEl.querySelector('app-devil-figure')).toBeNull();
+    expect(soberEl.querySelector('.app-loading__tagline')).toBeNull();
+    expect(soberEl.querySelector('.app-loading__label')?.textContent).toContain('Carregando');
+  });
+
+  // Cenário: spinner sóbrio com taglineKey explícita.
+  // Objetivo: mostrar a frase quando a chave é passada.
+  it('should show the tagline on the spinner when taglineKey is provided', async () => {
+    fixture.componentRef.setInput('variant', 'spinner');
+    fixture.componentRef.setInput('taglineKey', 'loadingTaglineDefault2');
+    await fixture.whenStable();
+
+    expect(el.querySelector('app-spinner-figure')).not.toBeNull();
+    expect(el.querySelector('.app-loading__tagline')?.textContent).toContain(
+      'Ajoelhe-se, servidor',
+    );
+  });
+
+  // Cenário: variante devil explícita com o modo sóbrio ativo.
+  // Objetivo: a variante explícita prevalecer sobre o modo (easter egg).
+  it('should honor an explicit devil variant even in sober mode', async () => {
+    festive = false;
+    const forced = TestBed.createComponent(AppLoadingComponent);
+    forced.componentRef.setInput('variant', 'devil');
+    await forced.whenStable();
+    const forcedEl = forced.nativeElement as HTMLElement;
+
+    expect(forcedEl.querySelector('app-devil-figure')).not.toBeNull();
+    expect(forcedEl.querySelector('.app-loading__tagline')).not.toBeNull();
   });
 
   // Cenário: variante abstract.

@@ -1,0 +1,16 @@
+{
+  "seasons": [
+    { "id": "christmas", "ranges": [{ "from": "12-20", "to": "12-26" }] },
+    { "id": "new-year", "ranges": [{ "from": "12-30", "to": "01-02" }] },
+    {
+      "id": "valentine",
+      "ranges": [
+        { "from": "02-14", "to": "02-14" },
+        { "from": "06-12", "to": "06-12" }
+      ]
+    },
+    { "id": "halloween", "ranges": [{ "from": "10-29", "to": "10-31" }] },
+    { "id": "fetish-day", "ranges": [{ "from": "01-15", "to": "01-15" }] },
+    { "id": "bdsm-day", "ranges": [{ "from": "07-24", "to": "07-24" }] }
+  ]
+}

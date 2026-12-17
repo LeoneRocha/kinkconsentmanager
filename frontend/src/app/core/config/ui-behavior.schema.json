@@ -1,0 +1,192 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ui-behavior.schema.json",
+  "title": "ui-behavior.json",
+  "description": "Comportamento de UI não sensível (tempos e limites) importado no bundle do frontend. Sem segredos nem URLs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["loading", "uiMotion", "workerLoading", "resilience"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Referência ao schema deste arquivo (autocomplete no editor); ignorada pelo app."
+    },
+    "loading": {
+      "type": "object",
+      "description": "Loading global (overlay inicial, fallback de navegação e easter egg).",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "navigationDelayMs",
+        "initialMinDisplayMs",
+        "easterEggDurationMs",
+        "brandDoubleClickWindowMs"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["sober", "festive", "auto"],
+          "default": "sober",
+          "description": "Modo do loading. \"sober\": spinner neutro no tema do app, sem boneco, sem frase e sem tempo mínimo. \"festive\": diabinho animado, frase sorteada e tempo mínimo de 1,6 s fora das páginas públicas. \"auto\": festivo nas datas de loading-seasons.json e sóbrio no resto do ano. O splash do index.html segue o modo no build (KCM_LOADING_MODE sobrescreve).",
+          "markdownDescription": "Modo do loading.\\n\\n- `sober`: spinner neutro no tema do app, sem boneco, sem frase e sem tempo mínimo.\\n- `festive`: diabinho animado, frase sorteada e tempo mínimo de 1,6 s fora das páginas públicas.\\n- `auto`: festivo nas datas de `loading-seasons.json` e sóbrio no resto do ano.\\n\\nO splash do `index.html` segue o modo no build (`KCM_LOADING_MODE` sobrescreve)."
+        },
+        "navigationDelayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Atraso (ms) antes de exibir o loading global de navegação, para não piscar."
+        },
+        "initialMinDisplayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Tempo mínimo (ms, desde o início da página) do loading inicial no modo festivo. Ignorado no modo sóbrio, em rotas indexáveis e com movimento reduzido."
+        },
+        "easterEggDurationMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Duração (ms) do easter egg do loading animado (sempre ativo)."
+        },
+        "brandDoubleClickWindowMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Janela (ms) para distinguir clique simples de duplo clique na marca do cabeçalho."
+        }
+      }
+    },
+    "uiMotion": {
+      "type": "object",
+      "description": "Tempos de movimento da landing e de transições reutilizáveis.",
+      "additionalProperties": false,
+      "required": [
+        "storyAutoplayIntervalMs",
+        "carouselTransitionMs",
+        "landingRevealMs",
+        "landingRevealStaggerMs"
+      ],
+      "properties": {
+        "storyAutoplayIntervalMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Tempo (ms) de permanência do carrossel antes de avançar sozinho."
+        },
+        "carouselTransitionMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Duração (ms) do slide horizontal do carrossel."
+        },
+        "landingRevealMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Duração (ms) do fade-up das seções da landing."
+        },
+        "landingRevealStaggerMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Atraso base (ms) entre itens do reveal da landing."
+        }
+      }
+    },
+    "workerLoading": {
+      "type": "object",
+      "description": "Atrasos e progresso do loading de workers (aceitam override de CI/CD via WORKER_LOADING_*).",
+      "additionalProperties": false,
+      "required": [
+        "totalDelayMs",
+        "startDelayMs",
+        "completionDelayMs",
+        "progressTickMs",
+        "virtualProgressCap"
+      ],
+      "properties": {
+        "totalDelayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Duração total (ms) do loading de worker."
+        },
+        "startDelayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Atraso (ms) antes de iniciar o loading."
+        },
+        "completionDelayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Atraso (ms) para concluir o loading depois do trabalho."
+        },
+        "progressTickMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Intervalo (ms) entre atualizações do progresso virtual."
+        },
+        "virtualProgressCap": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Teto (%) do progresso virtual antes da conclusão.",
+          "maximum": 99
+        }
+      }
+    },
+    "resilience": {
+      "type": "object",
+      "description": "Limiares e janelas da resiliência de rede e erros. Todos positivos; rateLimitMaxCooldownMs deve ser maior ou igual a rateLimitDefaultCooldownMs.",
+      "additionalProperties": false,
+      "required": [
+        "fatalServerErrorThreshold",
+        "fatalServerErrorWindowMs",
+        "fatalUnhandledErrorThreshold",
+        "fatalUnhandledErrorWindowMs",
+        "fatalRedirectWindowMs",
+        "apiUnreachableThreshold",
+        "rateLimitDefaultCooldownMs",
+        "rateLimitMaxCooldownMs",
+        "connectionRestoredNoticeMs"
+      ],
+      "properties": {
+        "fatalServerErrorThreshold": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Quantidade de respostas 5xx (não 503) na janela que caracteriza erro grave de servidor."
+        },
+        "fatalServerErrorWindowMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Janela (ms) em que as respostas 5xx são contadas."
+        },
+        "fatalUnhandledErrorThreshold": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Quantidade de exceções não tratadas na janela que caracteriza erro grave de aplicação."
+        },
+        "fatalUnhandledErrorWindowMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Janela (ms) em que as exceções não tratadas são contadas."
+        },
+        "fatalRedirectWindowMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Janela anti-loop (ms): no máximo um redirecionamento para /error dentro dela."
+        },
+        "apiUnreachableThreshold": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Falhas de rede consecutivas contra a API (status 0) para exibir o aviso de manutenção."
+        },
+        "rateLimitDefaultCooldownMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Espera (ms) do aviso de 429 quando a resposta não traz Retry-After válido."
+        },
+        "rateLimitMaxCooldownMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Teto (ms) da contagem regressiva do 429, mesmo que o Retry-After seja maior."
+        },
+        "connectionRestoredNoticeMs": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Tempo (ms) em que o aviso \"Conexão restaurada\" permanece visível."
+        }
+      }
+    }
+  }
+}

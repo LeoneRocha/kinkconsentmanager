@@ -16,6 +16,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { App } from './app.component';
 import {
   APP_CLOCK_NOW,
+  LoadingMode,
   UI_BEHAVIOR_CONFIG,
   UiBehaviorConfig,
 } from './core/config/ui-behavior.config';
@@ -39,14 +40,17 @@ const TEST_NAVIGATION_DELAY_MS = 40;
 const TEST_INITIAL_MIN_DISPLAY_MS = 1600;
 const INITIAL_LOADING_SELECTOR = '[data-testid="initial-loading"]';
 const INITIAL_FADE_MS = 200;
-const TEST_UI_BEHAVIOR_CONFIG: UiBehaviorConfig = {
+const buildTestConfig = (mode: LoadingMode): UiBehaviorConfig => ({
   ...uiBehaviorJson,
   loading: {
     ...uiBehaviorJson.loading,
+    mode,
     navigationDelayMs: TEST_NAVIGATION_DELAY_MS,
     initialMinDisplayMs: TEST_INITIAL_MIN_DISPLAY_MS,
   },
-};
+});
+// Os testes de tempo mínimo e frase valem para o modo festivo; os do sóbrio trocam este valor.
+let loadingMode: LoadingMode = 'festive';
 // Relógio injetado (ms desde o início da página); por padrão já passou do tempo mínimo.
 let clockMs = 2000;
 
@@ -65,6 +69,7 @@ describe('App', () => {
 
   beforeEach(async () => {
     clockMs = 2000;
+    loadingMode = 'festive';
     localStorage.clear();
     clearRootClasses();
 
@@ -76,7 +81,7 @@ describe('App', () => {
         provideRouter(routes),
         {
           provide: UI_BEHAVIOR_CONFIG,
-          useValue: TEST_UI_BEHAVIOR_CONFIG,
+          useFactory: (): UiBehaviorConfig => buildTestConfig(loadingMode),
         },
         { provide: APP_CLOCK_NOW, useValue: () => clockMs },
         provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
@@ -420,6 +425,8 @@ describe('App', () => {
     const overlay = fixture.nativeElement.querySelector('[data-testid="loading-easter-egg"]');
     expect(overlay).not.toBeNull();
     expect(overlay.querySelector('app-loading')).not.toBeNull();
+    expect(overlay.querySelector('app-devil-figure')).not.toBeNull();
+    expect(overlay.querySelector('.app-loading__tagline')).not.toBeNull();
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
@@ -579,5 +586,71 @@ describe('App', () => {
       `${INITIAL_LOADING_SELECTOR} .app-loading__tagline`,
     );
     expect(tagline?.textContent).toContain('Ajoelhe-se, servidor');
+  });
+  // Cenário: modo sóbrio, entrada com o relógio no início da página e uma rota não indexável.
+  // Objetivo: não aplicar o tempo mínimo; o overlay (spinner, sem frase) some logo após a primeira navegação.
+  it('should not apply the minimum display time in sober mode', () => {
+    jest.useFakeTimers();
+    loadingMode = 'sober';
+    clockMs = 0;
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector(`${INITIAL_LOADING_SELECTOR} app-spinner-figure`)).not.toBeNull();
+    expect(el.querySelector(`${INITIAL_LOADING_SELECTOR} app-devil-figure`)).toBeNull();
+    expect(el.querySelector(`${INITIAL_LOADING_SELECTOR} .app-loading__tagline`)).toBeNull();
+    expect(el.querySelector('.app-shell__initial-loading--themed')).not.toBeNull();
+
+    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    jest.advanceTimersByTime(INITIAL_FADE_MS);
+    fixture.detectChanges();
+
+    expect(el.querySelector(INITIAL_LOADING_SELECTOR)).toBeNull();
+    jest.useRealTimers();
+  });
+
+  // Cenário: modo sóbrio com o fallback de navegação lenta.
+  // Objetivo: manter o atraso de 150 ms (aqui o valor de teste) e usar o spinner neutro.
+  it('should show the neutral spinner as navigation fallback in sober mode', () => {
+    jest.useFakeTimers();
+    loadingMode = 'sober';
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    jest.advanceTimersByTime(INITIAL_FADE_MS);
+    fixture.detectChanges();
+
+    events.next(new NavigationStart(2, '/checklist'));
+    jest.advanceTimersByTime(TEST_NAVIGATION_DELAY_MS);
+    fixture.detectChanges();
+
+    const fallback = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="navigation-loading"]',
+    );
+    expect(fallback?.querySelector('app-spinner-figure')).not.toBeNull();
+    jest.useRealTimers();
+  });
+
+  // Cenário: modo sóbrio com o easter egg disparado.
+  // Objetivo: o easter egg continuar sempre ativo, com o diabinho e a frase.
+  it('should keep the easter egg with the devil and tagline in sober mode', () => {
+    jest.useFakeTimers();
+    loadingMode = 'sober';
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    TestBed.inject(LoadingEasterEggService).trigger();
+    fixture.detectChanges();
+
+    const overlay = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="loading-easter-egg"]',
+    );
+    expect(overlay?.querySelector('app-devil-figure')).not.toBeNull();
+    expect(overlay?.querySelector('.app-loading__tagline')).not.toBeNull();
+    jest.useRealTimers();
   });
 });

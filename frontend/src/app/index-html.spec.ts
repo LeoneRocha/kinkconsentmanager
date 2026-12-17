@@ -14,6 +14,20 @@ describe('index.html boot splash', () => {
     expect(appRoot).not.toMatch(/<img|<link|<script/i);
   });
 
+  // Cenário: splash com os dois modos (sóbrio e festivo) escolhidos por atributo no <html>.
+  // Objetivo: manter o spinner neutro e o diabinho, e o atributo data-kcm-loader com valor válido.
+  it('should include both the neutral spinner and the devil, selected by data-kcm-loader', () => {
+    const attribute = /<html[^>]*\sdata-kcm-loader="(sober|festive)"/.exec(html);
+
+    expect(attribute).not.toBeNull();
+    expect(appRoot).toContain('kcm-boot-spinner');
+    expect(appRoot).toContain('kcm-boot-festive');
+    expect(appRoot).toContain('Kneel, server. We have guests arriving');
+    expect(html).toContain("html[data-kcm-loader='festive']");
+    // Sem o atributo vale o sóbrio: o diabinho começa oculto e só o festivo o exibe.
+    expect(html).toMatch(/\.kcm-boot-festive\s*\{\s*display:\s*none;/);
+  });
+
   // Cenário: falha de bootstrap e reduced motion.
   // Objetivo: garantir que as animações param nos dois casos.
   it('should stop animations when failed or when reduced motion is requested', () => {
