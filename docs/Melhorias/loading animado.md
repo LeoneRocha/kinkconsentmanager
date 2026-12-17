@@ -1,3 +1,31 @@
+achar infantil. Uma loja de aplicativos também pode olhar com mais rigor.
+Detalhe demais para ícone pequeno. Em 16 e 32 px, que vimos nas renderizações, o diabinho com tridente vira uma mancha vermelha. Um logo precisa funcionar nesse tamanho.
+Por que vale manter o diabinho
+
+Dá personalidade e alivia o tema. Erros, loading e easter eggs ficam mais acolhedores, e a comunidade kink responde bem a humor.
+Marca forte nesse nicho costuma ter algum humor. O FetLife é bem informal. Mas o logo deles é sóbrio, e o tom brincalhão fica no conteúdo e nas campanhas.
+O que eu recomendaria
+
+Logo sóbrio no favicon, no ícone do PWA e do iPhone, no header e no rodapé: um símbolo simples e geométrico, legível em 16 px. Pode guardar um traço sutil da marca, como a ponta da cauda ou um chifre estilizado, sem ser um personagem.
+Diabinho como mascote, aparecendo só em momentos de pausa e de alívio:
+no loading do modo festivo;
+nas páginas 404, 403 e de erro;
+na sessão expirada;
+no hover da marca;
+no easter egg da página Sobre.
+Opcional: usar o modo sober/festive, que já existe no build, para decidir também se o hover da marca mostra o diabinho.
+Assim o app parece sério onde precisa transmitir confiança e mantém o humor onde ele ajuda. Os ícones antigos estão no histórico, então dá para voltar ou testar alternativas sem perder nada.
+
+
+
+
+
+
+
+
+
+
+
 Prompt para o Claude Code: novo loading animado (Kink Consent Manager)
 
 

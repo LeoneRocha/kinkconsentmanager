@@ -123,6 +123,14 @@ export const routes: Routes = [
       import('./features/status/pages/fatal-error-page').then((m) => m.FATAL_ERROR_PAGE_ROUTES),
   },
   {
+    // Endereço fixo da 404 para testes e links; a rota curinga abaixo cobre qualquer endereço inexistente.
+    path: APP_ROUTE_SEGMENTS.notFound,
+    title: APP_ROUTE_TITLES.notFound,
+    data: NOINDEX_ROUTE_DATA,
+    loadChildren: () =>
+      import('./features/status/pages/not-found-page').then((m) => m.NOT_FOUND_PAGE_ROUTES),
+  },
+  {
     path: '**',
     title: APP_ROUTE_TITLES.notFound,
     data: NOINDEX_ROUTE_DATA,

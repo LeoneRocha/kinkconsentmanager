@@ -26,6 +26,8 @@ export const APP_ROUTE_SEGMENTS = {
   supportFeedback: 'support/feedback',
   forbidden: 'forbidden',
   error: 'error',
+  /** Endereço fixo da página 404, para testes e links; qualquer rota inexistente também a mostra (`**`). */
+  notFound: 'not-found',
 } as const;
 
 export const APP_ROUTE_URLS = {
@@ -51,6 +53,7 @@ export const APP_ROUTE_URLS = {
   supportFeedback: `/${APP_ROUTE_SEGMENTS.supportFeedback}`,
   forbidden: `/${APP_ROUTE_SEGMENTS.forbidden}`,
   error: `/${APP_ROUTE_SEGMENTS.error}`,
+  notFound: `/${APP_ROUTE_SEGMENTS.notFound}`,
 } as const;
 
 export const APP_ROUTE_COMMANDS = {
@@ -82,6 +85,7 @@ export const APP_ROUTE_COMMANDS = {
   supportFeedback: [APP_ROUTE_URLS.supportFeedback] as readonly string[],
   forbidden: [APP_ROUTE_URLS.forbidden] as readonly string[],
   error: [APP_ROUTE_URLS.error] as readonly string[],
+  notFound: [APP_ROUTE_URLS.notFound] as readonly string[],
 } as const;
 
 export const APP_ROUTE_TITLES = {

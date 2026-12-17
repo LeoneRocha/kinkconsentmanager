@@ -71,6 +71,7 @@ describe('app-routes.config', () => {
       'termos',
       APP_ROUTE_SEGMENTS.forbidden,
       APP_ROUTE_SEGMENTS.error,
+      APP_ROUTE_SEGMENTS.notFound,
       '**',
     ]);
     expect(typeof routes[0]?.loadChildren).toBe('function');
@@ -145,5 +146,14 @@ describe('app-routes.config', () => {
     expect(APP_ROUTE_TITLES.forbidden).toBe('Acesso negado — Kink Consent Manager');
     expect(APP_ROUTE_TITLES.error).toBe('Algo deu errado — Kink Consent Manager');
     expect(APP_ROUTE_TITLES.notFound).toBe('Página não encontrada — Kink Consent Manager');
+  });
+
+  // Cenário: endereço fixo da página 404 para testes.
+  // Objetivo: /not-found tem segmento, URL e comando próprios, além da rota curinga.
+  it('should expose a fixed not-found route for tests', () => {
+    // Assert
+    expect(APP_ROUTE_SEGMENTS.notFound).toBe('not-found');
+    expect(APP_ROUTE_URLS.notFound).toBe('/not-found');
+    expect(APP_ROUTE_COMMANDS.notFound).toEqual(['/not-found']);
   });
 });

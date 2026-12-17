@@ -162,6 +162,7 @@ Páginas abertas direto pela URL:
 
 | URL | O que aparece |
 | --- | --- |
+| `/not-found` | 404 por endereço fixo, para testes e links |
 | `/rota/inexistente` (qualquer caminho sem rota, inclusive aninhado, como `/pt/rota/inexistente`) | 404 com o diabinho perdido, no mesmo endereço (sem redirect), e CTA de volta ao início |
 | `/forbidden` | 403 com o diabinho bloqueado, CTA ao início e link de suporte |
 | `/error?code=KCM-TEST-1234` | Erro grave com o código copiável, botão "Tentar novamente" (recarrega) e link de volta ao início |

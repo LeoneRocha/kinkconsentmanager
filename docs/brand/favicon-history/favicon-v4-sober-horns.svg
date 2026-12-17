@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Kink Consent Manager">
+  <!-- Logo sóbrio (v4): cabeça redonda com dois chifres, sem rosto nem personagem, em uma cor só.
+       O diabinho segue como mascote (loading, páginas de status, hover da marca, easter egg).
+       Versões anteriores em docs/brand/favicon-history/. -->
+  <g fill="#e11d48">
+    <path d="M20.5 27.5C13 21 11.5 13 14.5 5.5C18 12 23 16.5 29 19.5z" />
+    <path d="M43.5 27.5C51 21 52.5 13 49.5 5.5C46 12 41 16.5 35 19.5z" />
+    <circle cx="32" cy="38" r="20" />
+  </g>
+</svg>

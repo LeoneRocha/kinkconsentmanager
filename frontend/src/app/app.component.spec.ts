@@ -221,6 +221,7 @@ describe('App', () => {
       'termos',
       'forbidden',
       'error',
+      'not-found',
       '**',
     ]);
     expect(typeof routes[0]?.loadChildren).toBe('function');

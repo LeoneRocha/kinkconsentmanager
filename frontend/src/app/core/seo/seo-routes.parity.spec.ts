@@ -61,6 +61,7 @@ describe('SEO route data parity', () => {
       'terms/accept',
       'forbidden',
       'error',
+      'not-found',
     ];
     for (const path of noindexPaths) {
       expect(appRoutes.find((r) => r.path === path)?.data).toEqual(NOINDEX_ROUTE_DATA);
