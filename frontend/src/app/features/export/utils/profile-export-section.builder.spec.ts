@@ -19,7 +19,6 @@ describe('buildProfileExportSection', () => {
         exportProfileSheetName: 'Profile',
         exportProfileFieldHeader: 'Field',
         exportProfileValueHeader: 'Preference',
-        exportProfileCapturedAtLabel: 'Snapshot captured at',
         exportProfileNotInformed: 'Not informed',
       },
       participantRoles: { top: 'Top', rigger: 'Rigger' },
@@ -43,7 +42,7 @@ describe('buildProfileExportSection', () => {
     i18n = TestBed.inject(I18nService);
   });
 
-  it('should resolve localized labels, custom texts, and capturedAt without PII', () => {
+  it('should resolve localized labels and custom texts without PII or snapshot timestamp', () => {
     // Cenário: Construção da seção de perfil a partir de SharedProfilePublicDto com campos custom.
     // Objetivo: Garantir tradução via I18nService e preservação de customText.
     const dto: SharedProfilePublicDto = {
@@ -66,8 +65,8 @@ describe('buildProfileExportSection', () => {
 
     expect(section.title).toBe('Interests');
     expect(section.sheetName).toBe('Profile');
-    expect(section.capturedAtLabel).toBe('Snapshot captured at');
-    expect(section.capturedAtValue).toBeTruthy();
+    expect('capturedAtLabel' in section).toBe(false);
+    expect('capturedAtValue' in section).toBe(false);
     expect(section.fields.some((f) => f.value === 'Luna')).toBe(false);
     expect(section.fields).toEqual([
       { label: 'Pain tolerance', value: 'Medium' },

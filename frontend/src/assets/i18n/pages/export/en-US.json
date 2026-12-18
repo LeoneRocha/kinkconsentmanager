@@ -95,7 +95,6 @@
     "exportProfileSheetName": "Profile",
     "exportProfileFieldHeader": "Field",
     "exportProfileValueHeader": "Preference",
-    "exportProfileCapturedAtLabel": "Profile snapshot captured at",
     "exportProfileNotInformed": "Not informed"
   }
 }

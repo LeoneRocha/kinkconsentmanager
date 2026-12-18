@@ -8,14 +8,6 @@
     <h3 class="profile-preview__title" [attr.title]="section().title">
       {{ section().title }}
     </h3>
-    @if (section().capturedAtLabel && section().capturedAtValue) {
-      <p
-        class="profile-preview__meta"
-        [attr.title]="section().capturedAtLabel + ': ' + section().capturedAtValue"
-      >
-        {{ section().capturedAtLabel }}: {{ section().capturedAtValue }}
-      </p>
-    }
   </header>
 
   <dl class="profile-preview__list">

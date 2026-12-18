@@ -88,23 +88,6 @@ function buildProfileXlsxSheet(profile: ResolvedProfileExportSection): XlsxSheet
   const merges: string[] = [`A${rowIndex}:B${rowIndex}`];
   rowIndex += 1;
 
-  if (profile.capturedAtLabel && profile.capturedAtValue) {
-    rows.push({
-      rowIndex,
-      height: 20,
-      cells: [
-        {
-          col: 1,
-          value: `${profile.capturedAtLabel}: ${profile.capturedAtValue}`,
-          styleId: XLSX_STYLES.META,
-        },
-        { col: 2, value: '', styleId: XLSX_STYLES.META },
-      ],
-    });
-    merges.push(`A${rowIndex}:B${rowIndex}`);
-    rowIndex += 1;
-  }
-
   rows.push({
     rowIndex,
     height: 22,

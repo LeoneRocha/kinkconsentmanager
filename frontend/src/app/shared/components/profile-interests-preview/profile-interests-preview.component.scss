@@ -46,16 +46,6 @@
   }
 }
 
-.profile-preview__meta {
-  margin: 0;
-  font-size: 0.85rem;
-  color: v.$text-secondary;
-
-  .profile-preview--print & {
-    color: #475569;
-  }
-}
-
 .profile-preview__list {
   margin: 0;
   display: grid;

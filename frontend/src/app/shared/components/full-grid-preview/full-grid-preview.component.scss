@@ -26,18 +26,13 @@
     color: #000000;
 
     .classic-preview__owner-label,
-    .full-grid-preview__meta-label {
+    .full-grid-preview__meta-item--owner .full-grid-preview__meta-label {
       color: #64748b !important;
     }
 
     .classic-preview__owner-name,
     .full-grid-preview__meta-value--owner {
       color: #0f172a !important;
-    }
-
-    .full-grid-preview__meta-item--owner {
-      background: #f8fafc !important;
-      border-color: #e2e8f0 !important;
     }
   }
 
@@ -53,11 +48,13 @@
     border-bottom: 2px solid v.$text-primary;
   }
 
+  // Cabeçalho da visão moderna espelha o da clássica: autor sem caixa (rótulo discreto + nome em
+  // negrito) e datas em texto pequeno secundário.
   &__meta {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 0.4rem;
+    gap: 0.2rem;
     margin: 0;
     width: 100%;
   }
@@ -67,25 +64,27 @@
     flex-direction: row;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.35rem 0.5rem;
+    gap: 0 0.25rem;
     max-width: 100%;
-    font-size: 0.875rem;
+    font-size: 0.75rem;
     line-height: 1.35;
+    color: v.$text-secondary;
   }
 
   &__meta-label {
-    font-weight: 600;
+    font-weight: 400;
     color: v.$text-secondary;
   }
 
   &__meta-value {
     margin: 0;
-    color: v.$text-primary;
+    color: v.$text-secondary;
     word-break: break-word;
 
     &--owner {
       display: block;
       width: 100%;
+      color: v.$text-primary;
       font-weight: 700;
       letter-spacing: 0.01em;
     }
@@ -95,10 +94,12 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 0.15rem;
-    padding: 0.35rem 0.65rem;
-    border-radius: v.$radius-sm;
-    background: v.$surface-subtle;
-    border: 1px solid v.$border-color;
+    font-size: 0.8125rem;
+
+    .full-grid-preview__meta-label {
+      font-weight: 500;
+      color: v.$text-muted;
+    }
   }
 
   &__meta-item--date {

@@ -40,8 +40,6 @@ export interface ResolvedProfileExportSection {
   readonly sheetName: string;
   readonly fieldHeader: string;
   readonly valueHeader: string;
-  readonly capturedAtLabel?: string;
-  readonly capturedAtValue?: string;
   readonly fields: readonly ResolvedProfileExportField[];
 }
 

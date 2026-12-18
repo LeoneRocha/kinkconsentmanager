@@ -30,29 +30,6 @@ function formatKindList<TKind extends string>(
   return formatted.length > 0 ? formatted.join(', ') : fallback;
 }
 
-function formatCapturedAt(
-  capturedAtUtc: string | undefined,
-  i18n: I18nService,
-): string | undefined {
-  if (!capturedAtUtc) {
-    return undefined;
-  }
-
-  const date = new Date(capturedAtUtc);
-  if (Number.isNaN(date.getTime())) {
-    return capturedAtUtc;
-  }
-
-  try {
-    return new Intl.DateTimeFormat(i18n.currentLang(), {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    }).format(date);
-  } catch {
-    return date.toISOString().slice(0, 16).replace('T', ' ');
-  }
-}
-
 /**
  * Constrói a seção localizada e Zero-PII de interesses do perfil para preview e exports
  * (PDF, PNG, XLSX, CSV e Impressão) reutilizando os catálogos `profile.*` e `participantRoles`.
@@ -83,20 +60,11 @@ export function buildProfileExportSection(
     },
   ];
 
-  const capturedAtUtc = 'capturedAtUtc' in profile ? profile.capturedAtUtc : undefined;
-  const capturedAtValue = formatCapturedAt(capturedAtUtc, i18n);
-
   return {
     title: i18n.translateUi('exportProfileSectionTitle'),
     sheetName: i18n.translateUi('exportProfileSheetName'),
     fieldHeader: i18n.translateUi('exportProfileFieldHeader'),
     valueHeader: i18n.translateUi('exportProfileValueHeader'),
-    ...(capturedAtValue
-      ? {
-          capturedAtLabel: i18n.translateUi('exportProfileCapturedAtLabel'),
-          capturedAtValue,
-        }
-      : {}),
     fields,
   };
 }

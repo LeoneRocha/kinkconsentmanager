@@ -92,9 +92,6 @@ function appendCsvProfileSection(
     lines.push('');
   }
   pushCsvRow([profile.title]);
-  if (profile.capturedAtLabel && profile.capturedAtValue) {
-    pushCsvRow([`${profile.capturedAtLabel}: ${profile.capturedAtValue}`]);
-  }
   pushCsvRow([profile.fieldHeader, profile.valueHeader]);
   for (const field of profile.fields) {
     pushCsvRow([field.label, field.value]);

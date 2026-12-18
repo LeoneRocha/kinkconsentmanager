@@ -49,18 +49,9 @@ function appendPdfProfilePage(content: Content[], profile: ResolvedProfileExport
       fontSize: 15,
       bold: true,
       color: '#0F172A',
-      margin: [0, 0, 0, 4],
+      margin: [0, 0, 0, 8],
     },
   ];
-
-  if (profile.capturedAtLabel && profile.capturedAtValue) {
-    pageStack.push({
-      text: `${profile.capturedAtLabel}: ${profile.capturedAtValue}`,
-      fontSize: 8.5,
-      color: '#475569',
-      margin: [0, 0, 0, 8],
-    });
-  }
 
   const body: TableCell[][] = [
     [

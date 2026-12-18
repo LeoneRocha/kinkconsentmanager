@@ -3,15 +3,13 @@ import { ResolvedProfileExportSection } from '../../../core/models';
 import { ProfileInterestsPreviewComponent } from './profile-interests-preview.component';
 
 const MOCK_SECTION: ResolvedProfileExportSection = {
-  title: 'Profile interests',
+  title: 'Interests',
   sheetName: 'Profile',
   fieldHeader: 'Field',
   valueHeader: 'Preference',
-  capturedAtLabel: 'Snapshot captured at',
-  capturedAtValue: '05/12/2026 18:00',
   fields: [
-    { label: 'Display name', value: 'Luna' },
-    { label: 'Roles', value: 'Top, Rigger' },
+    { label: 'Pain tolerance', value: 'Medium' },
+    { label: 'Interests', value: 'Bondage, Rope' },
   ],
 };
 
@@ -22,19 +20,19 @@ describe('ProfileInterestsPreviewComponent', () => {
     }).compileComponents();
   });
 
-  it('should render section title, snapshot timestamp, and all fields', async () => {
+  it('should render section title and all fields without a snapshot timestamp', async () => {
     const fixture = TestBed.createComponent(ProfileInterestsPreviewComponent);
     fixture.componentRef.setInput('section', MOCK_SECTION);
     fixture.detectChanges();
     await fixture.whenStable();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Profile interests');
-    expect(el.textContent).toContain('Snapshot captured at: 05/12/2026 18:00');
-    expect(el.textContent).toContain('Display name');
-    expect(el.textContent).toContain('Luna');
-    expect(el.textContent).toContain('Roles');
-    expect(el.textContent).toContain('Top, Rigger');
+    expect(el.textContent).toContain('Interests');
+    expect(el.textContent).toContain('Pain tolerance');
+    expect(el.textContent).toContain('Medium');
+    expect(el.textContent).toContain('Bondage, Rope');
+    // A data de geração do documento já aparece no cabeçalho; a data do snapshot não é exibida.
+    expect(el.querySelector('.profile-preview__meta')).toBeNull();
   });
 
   it('should apply print class when printMode is true', async () => {
