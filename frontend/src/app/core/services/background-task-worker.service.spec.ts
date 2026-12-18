@@ -212,7 +212,9 @@ describe('BackgroundTaskWorkerService', () => {
     });
     expect(csvOutcome.processedInWorker).toBe(false);
     expect(csvOutcome.textContent.startsWith('\uFEFF')).toBe(true);
-    expect(csvOutcome.textContent).toContain('Checklist Report');
+    // O CSV não repete o título "Checklist" no topo; começa pela linha de geração.
+    expect(csvOutcome.textContent).not.toContain('Checklist Report');
+    expect(csvOutcome.textContent).toContain('Generated at: 2026-11-24 21:00');
     expect(csvOutcome.textContent).toContain('Practice,Giving,Receiving');
     expect(csvOutcome.textContent).toContain('Rope,Enjoy,Enjoy');
   });
