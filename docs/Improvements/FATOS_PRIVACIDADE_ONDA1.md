@@ -1,0 +1,44 @@
+# Onda 1 (B1 Privacidade): fatos conferidos no código + decisões do PO (18/12/2026)
+
+## Decisões do PO que valem para o texto
+- Serviços LIGADOS em produção: Azure Application Insights (telemetria técnica, front e API), login Google, login Microsoft, Tally (formulário de sugestões/erros) + Notion (triagem).
+- Retirar consentimento = apagar a conta no perfil ("Apagar conta"). Não existe botão próprio. Também pode pedir ao suporte.
+- Cancelar link: usar a palavra do botão: pt-BR "Excluir link", en-US "Delete link", es-ES "Eliminar enlace".
+- Registro do aceite dos Termos (data, versão dos Termos, IP e nome de login usados no aceite) é GUARDADO como prova jurídica e CONTINUA guardado depois que a conta é apagada. Não citar prazo nem artigo de lei sobre isso (advogado decide). Todo o resto é apagado ao apagar a conta.
+- Leis: pt-BR cita só a LGPD. en-US e es-ES: LGPD como base, RGPD só como referência (arts. 7.3, 17, 77), sem afirmar conformidade total com RGPD/LOPDGDD. Só citar o que está na seção 11 do plano.
+- Adicionar data "Última atualização" no topo (chave nova, ex. `privacyLastUpdated`). Proponha o texto com a data 18/12/2026 (formato local de cada cultura).
+- Marca: sempre "Kink Consent Manager".
+
+## Fatos (V = conferido)
+- Sem conta: respostas ficam só no navegador, rascunho guardado embaralhado (cifrado) no aparelho. Telemetria nunca envia respostas.
+- Com conta: salvamento on-line vem LIGADO por padrão; há um interruptor para desligar. Desligar para de enviar novas respostas, mas não apaga o que já foi salvo.
+- Conta guarda: apelido (login) embaralhado e também uma cópia legível para inspeção; e-mail NÃO é guardado de forma legível (só uma "impressão digital"/hash para conferir); senha nunca é guardada (hash); plano (grátis/pago); data do último login; vínculo com Google/Microsoft (contas Google/Microsoft não têm e-mail guardado).
+- Perfil (opcional): nome de exibição, papéis, tolerância à dor, experiência, relacionamentos, locais de interesse (preferência, não localização), interesses, itens personalizados, respostas padrão. Guardado embaralhado.
+- Checklist: respostas, limites, notas. Guardado embaralhado. O servidor consegue abrir (decifrar) para mostrar a você e no link. Não é "de ponta a ponta".
+- E-mail é usado para ativação (link vale 24 h), recuperação (senha temporária vale 30 min, só serve para criar nova senha) e aviso de senha alterada. O envio passa por um serviço de e-mail parceiro.
+- Sessão: login fica ativo por alguns dias (configuração atual: 7 dias, renovada a cada uso; até 3 aparelhos). Valores de produção não confirmados: NÃO cite números de sessão.
+- Link de compartilhamento: só com conta, checklist salvo on-line e completo. Plano grátis: 1 link ativo; gerar novo link apaga o anterior. Validade escolhida ao criar: 1, 7, 30, 60, 90 dias, data própria ou "sem expiração" (padrão: sem expiração, vale até você excluir). Qualquer pessoa com o link vê, sem conta, só leitura. Pode incluir o perfil se a pessoa marcar a opção: só nome de exibição, tolerância à dor, tipos de relacionamento, locais e interesses (`SharedProfileSnapshot.cs`). NÃO inclui papéis, experiência, respostas padrão do perfil, e-mail, login nem plano. É uma cópia fixa até a pessoa clicar em "Salvar alteração no link" ou gerar novo link. (Corrigido em 18/12/2026, conferência da onda 5.) E-mail nunca aparece. Botões: "Gerar link de compartilhamento", "Copiar link", "Gerar novo link", "Excluir link".
+- Exportar (tudo gerado no aparelho): imagem (PNG), PDF, imprimir, planilha Excel (XLSX), CSV, backup (JSON, "Exportar JSON") e restaurar backup ("Importar JSON"). Perfil pode ir junto.
+- Direitos na tela: ver e baixar (tela Exportar), corrigir (editar perfil "Salvar perfil", respostas, "Alterar senha"), apagar conta (Perfil > Segurança da conta > "Apagar conta" > "Apagar definitivamente"; pede senha atual, digitar DELETE e marcar confirmação; contas Google/Microsoft reconfirmam com o provedor), excluir link, desvincular Google/Microsoft ("Desvincular"; se for o único acesso, apaga a conta).
+- Navegador guarda: 1 cookie de sessão (`kcm_refresh_token`, protegido, não legível por scripts); no armazenamento local: rascunho embaralhado, cache do perfil embaralhado, preferências (tema, idioma, acessibilidade, salvamento on-line ligado/desligado), estado de navegação do checklist (sem respostas), marcador de "já entrou antes", hora do último teste da API, frases do mascote/carregamento; IndexedDB: a chave que embaralha o rascunho; sessionStorage: proteções contra recarga em loop. Application Insights pode gravar seus próprios identificadores técnicos. Sem cookies de anúncio, sem Google Fonts.
+- Terceiros: Microsoft Azure (hospedagem da API, nos EUA, e Application Insights); Supabase (banco de dados, região não confirmada: dizer "pode ficar fora do Brasil"); serviço de envio de e-mail (recebe e-mail de destino, apelido, link ou senha temporária); Google e Microsoft (login, se você escolher); Tally e Notion (só o que você escrever no formulário de sugestões).
+- Logs da API: arquivos técnicos guardados por poucos dias (rotação diária, 3 arquivos), com dados sensíveis mascarados. Retenção do Application Insights não confirmada: não cite prazo, diga "por tempo limitado".
+- Telemetria: eventos individuais (páginas sem parâmetros, erros, versão do app), não "agregado"; nunca respostas.
+- Não pedimos nome civil, telefone, documento, cartão, localização. Só 18+ (não há verificação técnica de idade). Não vendemos, sem anúncios, sem uso para treinar IA, sem perfilamento comercial (compromissos do PO).
+- Incidente: avisaremos você e a ANPD como a LGPD exige (art. 48). Não há fluxo automático.
+- Contato: e-mail de suporte (renderizado pelo sistema; não escreva o endereço no texto). Não há encarregado (DPO) nomeado: não invente nome; o texto diz que o canal de privacidade é o e-mail de suporte. Marcar para advogado.
+- Divergências a corrigir: D1 (exclusão é pela própria pessoa, não por e-mail), D2 (dados coletados incompletos), D3 (perfil no link), D4 (terceiros), D8 (armazenamento no navegador), D9 (ressalva de que o servidor abre a cópia on-line), "respeitamos o GDPR" (vai além da decisão 7), "restrição/oposição" (termos do RGPD, não do art. 18 da LGPD), "métricas agregadas" (falso), "Revogar" (usar "Excluir link").
+- `privacySecControlItemCloud` ("apagar o checklist na nuvem desativa o link") NÃO foi confirmado: não há botão "apagar checklist" na tela de Exportar. Reescreva para o que existe (excluir link; apagar conta apaga checklists e links).
+
+## Restrições técnicas
+- As chaves são fixas no componente (`privacy-page.component.ts:59-177`). Mantenha as MESMAS chaves. Única chave nova permitida: `privacyLastUpdated`. Se um item precisar ser dividido, prefira caber na chave existente; se for indispensável uma chave nova, liste-a separadamente com justificativa.
+- Specs leem o JSON: mudar texto é seguro; não mudar ordem de seções.
+
+## Respostas técnicas às perguntas da proposta (arquiteto, 18/12/2026)
+
+- **Nome no link:** o link público SEMPRE mostra um nome: o nome de exibição (do perfil incluído ou do perfil atual) ou, na falta, o login. Nunca o e-mail (`UserKinkChecklistService.cs:1111-1129, 1204-1274`). O selo "Apenas o checklist está visível neste link" (`shareIncludeProfileExcludedBadge`) fica impreciso (onda 5).
+- **Rascunho local ao entrar na conta:** vai para a conta automaticamente. Sem checklist on-line, o rascunho é enviado sem perguntar; se as duas versões forem diferentes, aparece um diálogo ("Usar versão on-line" ou "Manter versão local e enviar on-line"). Depois, a cópia local é limpa (`checklist-cloud-autosave.service.ts:289-399`).
+- **"Apagar preenchimento"** (en-US "Erase responses", es-ES "Borrar respuestas"): com conta, apaga também a cópia on-line (`DELETE /api/v1/checklists/current`). A confirmação diz só "salvas localmente" (imprecisa; onda 5). Esvaziar todas as respostas com o salvamento automático ligado e "Iniciar novo" também substituem ou apagam a cópia on-line.
+- **E-mail:** não é guardado (só hash). O e-mail de ativação, recuperação e "senha alterada" é o que a pessoa digita na hora e passa de forma legível pelo serviço de envio (SmartCoreHub). Os e-mails de recuperação e de senha alterada levam também o IP, a data e a hora e o login.
+- **IP guardado no banco:** no aceite dos Termos (`AcceptedIp`) e no login ativo (`UserKinkRefreshToken.CreatedByIp`). Nos logs da API, nenhum IP é gravado de propósito (não garantido para logs do framework). Application Insights: não confirmado no repositório (padrão do Azure, a confirmar no portal). Não afirmar IP em logs.
+- **Salvar com o automático desligado:** o botão "Salvar" (tooltip "Salvar agora (on-line)") continua enviando. Concluir o checklist e exportar também salvam on-line, mesmo com o interruptor desligado.

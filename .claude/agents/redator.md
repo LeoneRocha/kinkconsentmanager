@@ -2,7 +2,7 @@
 name: redator
 description: Redator e revisor de textos institucionais (Privacidade, Termos, Landing, Sobre, Ajuda, avisos e mensagens da API) em linguagem simples para leigos, em pt-BR, en-US e es-ES. Entrega propostas em tabela, sem alterar arquivos.
 tools: Read, Grep, Glob
-model: fable
+model: sonnet
 effort: medium
 ---
 

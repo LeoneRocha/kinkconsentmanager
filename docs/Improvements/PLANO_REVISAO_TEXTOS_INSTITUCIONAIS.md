@@ -1,6 +1,6 @@
 # Plano: revisão dos textos institucionais em linguagem simples
 
-**Status:** 🟩 aprovado pelo PO em 17/12/2026 (decisões na seção 5; base legal na seção 11). Nenhum texto alterado ainda; execução começa pela onda 0b
+**Status:** 🟩 aprovado pelo PO em 17/12/2026 (decisões na seção 5; base legal na seção 11). Nenhum texto alterado ainda. Ordem revista em 18/12/2026: ondas 3 a 6 primeiro; Privacidade (1) e Termos (2) por último, com Fable
 **Origem:** pedido do PO em 17/12/2026: revisar todos os textos institucionais para que quem não entende de tecnologia leia de forma simples, objetiva e transparente, página por página.
 **Escopo:** textos de i18n das páginas públicas e institucionais, nas 3 culturas (`pt-BR`, `en-US`, `es-ES`), mais os textos fixos de SEO fora do i18n. O checklist em si (perguntas e grupos) fica fora; ver [Fora de escopo](#fora-de-escopo).
 
@@ -104,12 +104,24 @@ Outros pontos ainda **não conferidos**. Entram na etapa de levantamento de fato
 4. ✅ **Aviso de mudança na Privacidade: data de "Última atualização" no topo da página.**
    - Só texto em i18n, sem banner nem e-mail.
    - Atualizar a data a cada publicação da onda 1 (e da onda 2, nos Termos, se houver a mesma marcação).
-5. ✅ **Agentes aprovados:** o `redator` (Fable) em todas as ondas e o `especialista` (Opus) com uma rodada na onda 1 e uma na onda 2. A aprovação vale para este plano.
-6. ✅ **IP do aceite dos Termos: guardar por 6 meses e depois apagar só o IP.**
-   - Hoje (conferido no código): `UserKinkAcceptedTerm.AcceptedIp` guarda o IP completo (`TermsConsentHelper.TruncateIp` só limita a 64 caracteres). Ele fica enquanto a conta existir, é atualizado a cada novo aceite e é apagado junto com a conta (cascade).
-   - Decisão: depois de 6 meses do aceite (`AcceptedAtUtc`), apagar o IP (`AcceptedIp = null`). A data, a versão e a origem do aceite continuam guardadas.
-   - O prazo coincide com o do Marco Civil, art. 15 (seção 11.3). O texto do site **não** cita esse artigo até o advogado avaliar; diz só "guardamos por 6 meses".
-   - **Isso exige uma feature de backend antes da onda 1:** um job de limpeza no padrão do `RefreshTokenCleanupService`, com prazo configurável, testes NUnit e spec em `docs/Features/`. A Privacidade só pode dizer "6 meses" depois que o job estiver em produção.
+   - **18/12/2026:** o PO decidiu que os Termos também mostram a data de "Última atualização" (só a data, sem versão), com chave `termsLastUpdated`.
+5. ✅ **Agentes aprovados:** o `redator` em todas as ondas e o `especialista` (Opus) com uma rodada na onda 1 e uma na onda 2. A aprovação vale para este plano.
+   - **Modelo do `redator` por onda (decidido pelo PO em 18/12/2026):** Sonnet com effort medium nas ondas 3 a 6 (Landing, SEO, Sobre, Ajuda, Download, Suporte, avisos, status, rodapé e mensagens da API); **Fable com effort high nas ondas 1 e 2** (Privacidade e Termos, peso jurídico), usando créditos de uso comprados pelo PO.
+   - O arquivo `.claude/agents/redator.md` fica com `model: sonnet` e `effort: medium`. Nas ondas 1 e 2, o `redator` é acionado passando `model: fable` e `effort: high` na chamada.
+   - **Economia (decidido pelo PO em 18/12/2026, consumo alto):** o `redator` escreve com Sonnet; o `revisor` passa a usar Opus (effort medium) e confere a proposta e o diff, apontando ajustes. Na Privacidade e nos Termos, o Fable (effort high) escreve e depois faz uma rodada de revisão para deixar o texto mais completo; essa rodada substitui a rodada do `especialista`, que foi parada para economizar.
+   - **Créditos (18/12/2026):** o PO comprou US$ 20 em créditos de uso, com limite de gastos de US$ 10 por mês (pode subir se precisar). Os créditos só são gastos quando o limite semanal do plano acaba; antes disso, o Fable consome o limite do plano.
+   - **Ordem (revista de novo pelo PO em 18/12/2026):** depois do levantamento de fatos de todas as ondas, a Privacidade (1) e os Termos (2) passam a ser os próximos, com Fable. As ondas 3 a 6 vêm depois, com Opus medium; se sobrarem créditos, o PO pode decidir usar Fable também nelas. Texto anterior desta regra: as ondas 1 e 2 ficavam por último, depois da onda 6. Antes de começá-las, confirmar com o PO que os créditos estão disponíveis e que o Fable aparece no `/model`.
+   - Os fatos já levantados da Privacidade estão em [FATOS_PRIVACIDADE_ONDA1.md](FATOS_PRIVACIDADE_ONDA1.md). Conferir de novo no código antes de redigir, se o código mudar até lá.
+6. ✅ **IP e login do aceite dos Termos: MANTER para auditoria jurídica (decisão revista pelo PO em 18/12/2026).**
+   - Hoje (conferido no código): `UserKinkAcceptedTerm` guarda `AcceptedIp` (IP completo, até 64 caracteres), `AcceptedAtUtc`, `ConsentVersion`, `Source` e `LoginSnapshot` (apelido em texto claro). Tudo fica enquanto a conta existir e é apagado junto com a conta (cascade em `HardDeleteWithCascadeAsync`).
+   - Decisão: **não apagar o IP nem o `LoginSnapshot`** depois de 6 meses. A decisão anterior (apagar o IP depois de 6 meses) foi cancelada, e com ela a onda 0b.
+   - A Privacidade deve dizer, em linguagem simples, que guardamos a data, o IP e o nome de login usados no aceite, como prova do aceite, enquanto a conta existir.
+   - **Para o futuro (fora desta revisão):** o PO prevê um processo próprio, com jobs, para quando a pessoa apagar a conta. Padrão de disparo pedido: endpoint na API chamado por Azure Function, mais um método no service que possa ser usado depois por um WebJob. A API não roda como worker. Isso será uma feature própria em `docs/Features/`. 
+   - **Atualização de 18/12/2026:** o PO decidiu que a Privacidade **anuncia que o registro do aceite (data, versão, IP e login) continua guardado depois que a conta é apagada**, como prova jurídica. Hoje o código apaga esse registro junto com a conta. Por isso, **a onda 1 só pode ser publicada depois da feature de exclusão de conta** que preserva o aceite. O `especialista` deve avaliar a base legal da guarda depois da exclusão (LGPD art. 16, seção 11.1), e o prazo depois da exclusão fica para o advogado.
+7b. ✅ **Fatos confirmados pelo PO para a onda 1 (18/12/2026):**
+   - Ligados em produção: Application Insights, login Google, login Microsoft e o canal Tally + Notion.
+   - Retirar o consentimento = apagar a conta no perfil. Não haverá botão próprio por enquanto.
+   - O texto usa "Excluir link", igual ao botão da tela de Exportar.
 7. ✅ **Leis na versão es-ES (e en-US): LGPD como base, RGPD como referência.**
    - O texto diz que o serviço segue a LGPD.
    - Menciona direitos equivalentes do RGPD (arts. 7.3, 17 e 77, seção 11.5) só como referência, sem afirmar conformidade total com o RGPD ou com a LOPDGDD.
@@ -120,25 +132,25 @@ Outros pontos ainda **não conferidos**. Entram na etapa de levantamento de fato
 | Papel | Agente | Modelo | Precisa? | Em quais blocos |
 |---|---|---|---|---|
 | Levantar fatos no código (o que o sistema faz de verdade) | `arquiteto` | sonnet | **Sim** | Todos, antes de redigir. Produz a tabela de fatos do bloco |
-| Redigir o texto simples nas 3 culturas | **`redator` (novo)** | **fable** | **Sim, recomendado** | Todos. É a tarefa central: escrita clara e consistente em 3 idiomas, com tom adequado a um tema íntimo |
+| Redigir o texto simples nas 3 culturas | **`redator` (novo)** | **fable (high) nas ondas 1 e 2, executadas por último; sonnet (medium) nas ondas 3 a 6** | **Sim, recomendado** | Todos. É a tarefa central: escrita clara e consistente em 3 idiomas, com tom adequado a um tema íntimo |
 | Validar risco LGPD e coerência legal | `especialista` | opus | **Sim, só em B1 e B2** | Privacidade e Termos. Uma rodada por bloco, com aprovação explícita do PO, conforme as regras do agente |
 | Aplicar os textos nos JSON, ajustar specs e validar | `implementador` | sonnet | Sim | Todos |
 | Validação oficial (`check:i18n`, `test:ci`, `build:prod`) | `auxiliar` | haiku | Sim | Uma vez por onda |
 | Revisar o diff | `revisor` | sonnet | Sim | Uma vez por onda |
 | Revisar leitura no celular (tamanho de texto, quebra de linha) | `ux` | sonnet | Opcional | Landing (B3), se o PO aprovar |
 
-**Por que um redator novo, com Fable:**
+**Por que um redator novo, com Fable (high) nos textos jurídicos:**
 - O `implementador` é focado em código.
 - O `especialista` é caro e, pelas regras dele, só atua em casos críticos.
 - Reescrever cerca de 4.000 palavras em 3 idiomas, com tom acolhedor e preciso sobre um tema sensível, é tarefa de redação, e é onde o modelo mais forte faz diferença.
 
 **Proposta do agente `redator`:**
-- Criar `.claude/agents/redator.md` com `model: fable` e ferramentas só de leitura (`Read, Grep, Glob`).
+- Criar `.claude/agents/redator.md` com `model: opus`, `effort: high` e ferramentas só de leitura (`Read, Grep, Glob`).
 - Entrada: a tabela de fatos do `arquiteto` e o guia da seção 3.
 - Saída: uma tabela "chave → texto atual → texto proposto" nas 3 culturas, sem alterar arquivos.
 - Quem grava nos JSON é o `implementador`, depois da aprovação do PO.
 - Isso mantém o fluxo do `CLAUDE.md` e evita que o redator mexa em código.
-- **Alternativa sem criar agente:** usar o `general-purpose` com `model: fable` para cada bloco. É mais simples, mas sem instruções fixas de estilo; o guia da seção 3 teria de ir no prompt toda vez.
+- **Alternativa sem criar agente:** usar o `general-purpose` com `model: opus` para cada bloco. É mais simples, mas sem instruções fixas de estilo; o guia da seção 3 teria de ir no prompt toda vez.
 
 **Regra para citar leis (vale para todos os agentes):** o `redator`, o `especialista` e o `implementador` só podem citar lei, artigo ou prazo que esteja na tabela da seção 11. Uma citação nova precisa primeiro ser conferida em site oficial e entrar na tabela, com o link. O que não puder ser conferido não é citado.
 
@@ -158,13 +170,13 @@ Cada onda segue o mesmo ciclo:
 
 | Onda | Blocos | Observação |
 |---|---|---|
-| 0b | Feature de backend: retenção do IP do aceite (decisão 6) | Job que apaga `AcceptedIp` depois de 6 meses. Fluxo normal: `arquiteto` → `implementador` → `auxiliar` → `revisor`. Precisa estar em produção antes de publicar a onda 1 |
-| 1 | B1 Privacidade | Corrige D1, D2, D3, D4, D8 e D9 e simplifica. Inclui a data de "Última atualização" (decisão 4) e o prazo de 6 meses do IP (decisão 6). Passa pelo `especialista`; revisão jurídica humana antes da abertura ao público (decisão 2) |
-| 2 | B2 Termos | Só linguagem e fatos, versão 1.0.0 mantida (decisão 1). Passa pelo `especialista` |
-| 3 | B3 Landing + B6 SEO | Corrige D5 e D6 (depoimentos marcados como fictícios, decisão 3). SEO inclui `index.html` (`<title>`, `og:description`) e `scripts/seo-files-generator.js`, se houver texto fixo |
+| ~~0b~~ | ~~Feature de backend: retenção do IP do aceite~~ | **Cancelada em 18/12/2026** (decisão 6 revista: o IP e o login do aceite ficam guardados) |
+| 1 (penúltima) | B1 Privacidade | Corrige D1, D2, D3, D4, D8 e D9 e simplifica. Inclui a data de "Última atualização" (decisão 4) e explica que o IP e o login do aceite ficam guardados enquanto a conta existir (decisão 6). Passa pelo `especialista`; revisão jurídica humana antes da abertura ao público (decisão 2) |
+| 2 (última) | B2 Termos | Só linguagem e fatos, versão 1.0.0 mantida (decisão 1). Passa pelo `especialista` |
+| 3 (1ª a executar) | B3 Landing + B6 SEO | Corrige D5 e D6 (depoimentos marcados como fictícios, decisão 3). SEO inclui `index.html` (`<title>`, `og:description`) e `scripts/seo-files-generator.js`, se houver texto fixo |
 | 4 | B4 Sobre + B5 Ajuda + B7 Download | Corrige D5 no Sobre |
 | 5 | B8 Suporte + B11 avisos dentro das telas | B11 começa por um filtro: listar só as chaves explicativas |
-| 6 | B9 Status + B10 Rodapé/menus + B12 mensagens da API | B12 mexe em `.resx` (3 culturas) e roda os testes NUnit |
+| 6 (antes de 1 e 2) | B9 Status + B10 Rodapé/menus + B12 mensagens da API | B12 mexe em `.resx` (3 culturas) e roda os testes NUnit |
 
 ## 8. Impacto técnico previsto
 
@@ -186,13 +198,13 @@ Atualizar no início (🟨) e no fim (✅) de cada onda.
 | Onda | Fatos (arquiteto) | Texto (redator) | Aprovação PO | Aplicação | Validação | Revisão |
 |---|---|---|---|---|---|---|
 | 0. Decisões da seção 5 e criação do agente `redator` | — | — | ✅ | ✅ (`.claude/agents/redator.md`) | — | — |
-| 0b. Feature de retenção do IP do aceite | ⬜ | — | ⬜ | ⬜ | ⬜ | ⬜ |
-| 1. Privacidade | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 2. Termos | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 3. Landing + SEO | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 4. Sobre + Ajuda + Download | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 5. Suporte + avisos nas telas | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| 6. Status + rodapé + mensagens da API | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| ~~0b. Feature de retenção do IP do aceite~~ | cancelada em 18/12/2026 (decisão 6 revista) | — | — | — | — | — |
+| 1. Privacidade (Fable, repriorizada) | ✅ (18/12/2026) | 🟨 | ⬜ | ⬜ | ⬜ | ⬜ |
+| 2. Termos (Fable, repriorizada) | ✅ (18/12/2026) | 🟨 | ⬜ | ⬜ | ⬜ | ⬜ |
+| 3. Landing + SEO | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 4. Sobre + Ajuda + Download | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 5. Suporte + avisos nas telas | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 6. Status + rodapé + mensagens da API | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 **Já feito antes deste plano (17/12/2026):** seção 8 da Privacidade ("Como protegemos seus dados") e o item de idiomas da Ajuda (`helpSecA11yBody`), ambos em linguagem simples nas 3 culturas. A onda 1 deve revisar a seção 8 junto com o restante, para manter o tom uniforme.
 

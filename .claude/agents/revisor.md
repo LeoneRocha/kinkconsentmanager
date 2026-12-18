@@ -2,7 +2,7 @@
 name: revisor
 description: Audita em modo somente leitura o git diff e o git status (arquitetura, segurança/LGPD, testes, Sonar) antes do commit manual.
 tools: Read, Grep, Glob, Bash
-model: sonnet
+model: opus
 effort: medium
 ---
 
