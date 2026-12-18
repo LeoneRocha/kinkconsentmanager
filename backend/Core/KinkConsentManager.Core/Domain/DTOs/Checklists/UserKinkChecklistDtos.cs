@@ -162,26 +162,19 @@ public static class ChecklistShareExpiresPresets
         Custom);
 }
 
-/// <summary>Perfil anexado ao checklist compartilhado — sem dados de conta (Zero-PII).</summary>
+/// <summary>
+/// Perfil anexado ao checklist compartilhado — sem dados de conta (Zero-PII).
+/// Papéis e experiências (teórica/prática) não são expostos: o link e os exports não os exibem.
+/// </summary>
 /// <param name="DisplayName">Nome de exibição público do perfil.</param>
-/// <param name="Roles">IDs dos papéis do participante.</param>
 /// <param name="PainTolerance">Tolerância à dor.</param>
-/// <param name="TheoreticalExperience">Nível de experiência teórica.</param>
-/// <param name="TheoreticalExperienceYears">Anos de experiência teórica, quando informados.</param>
-/// <param name="PracticalExperience">Nível de experiência prática.</param>
-/// <param name="PracticalExperienceYears">Anos de experiência prática, quando informados.</param>
 /// <param name="RelationshipTypes">Tipos de relacionamento de interesse.</param>
 /// <param name="Locations">Locais de interesse.</param>
 /// <param name="InterestCategories">Categorias de interesse.</param>
 /// <param name="CapturedAtUtc">Data/hora UTC em que o snapshot foi capturado.</param>
 public sealed record SharedProfilePublicDto(
     string DisplayName,
-    IReadOnlyList<string> Roles,
     ProfilePainToleranceType PainTolerance,
-    ProfileExperienceLevelType TheoreticalExperience,
-    int? TheoreticalExperienceYears,
-    ProfileExperienceLevelType PracticalExperience,
-    int? PracticalExperienceYears,
     IReadOnlyList<ProfileRelationshipType> RelationshipTypes,
     IReadOnlyList<ProfileLocation> Locations,
     IReadOnlyList<ProfileInterestCategory> InterestCategories,

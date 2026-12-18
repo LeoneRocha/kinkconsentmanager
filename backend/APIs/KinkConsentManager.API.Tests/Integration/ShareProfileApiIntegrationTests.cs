@@ -117,7 +117,9 @@ public sealed class ShareProfileApiIntegrationTests
         var publicDto1 = JsonSerializer.Deserialize<ServiceResponse<SharedChecklistPublicDto>>(publicRaw1, JsonOptions);
         publicDto1!.Data!.Profile.Should().NotBeNull();
         publicDto1.Data.Profile!.DisplayName.Should().Be("PublicNickV1");
-        publicDto1.Data.Profile.Roles.Should().Equal("top");
+        // Papéis e experiências não saem no link público.
+        publicRaw1.Should().NotContainEquivalentOf("\"roles\"");
+        publicRaw1.Should().NotContainEquivalentOf("experience");
 
         // 4. Editar /profile sem regenerar -> link emitido preserva snapshot V1
         var putProfile2 = await SendAuthorizedAsync(
@@ -131,7 +133,6 @@ public sealed class ShareProfileApiIntegrationTests
             $"/api/v1/shared-checklists/{token1}",
             JsonOptions);
         publicStillV1!.Data!.Profile!.DisplayName.Should().Be("PublicNickV1");
-        publicStillV1.Data.Profile.Roles.Should().Equal("top");
 
         // 5. Regenerate com includeProfile=true -> captura snapshot V2
         var regenRes = await SendAuthorizedAsync(
@@ -148,7 +149,6 @@ public sealed class ShareProfileApiIntegrationTests
             $"/api/v1/shared-checklists/{token2}",
             JsonOptions);
         publicV2!.Data!.Profile!.DisplayName.Should().Be("PublicNickV2");
-        publicV2.Data.Profile.Roles.Should().BeEquivalentTo(["switch", "rigger"]);
 
         // 6. Toggle off no link ativo -> limpa snapshot e GET público devolve profile null
         var disableInclude = await SendAuthorizedAsync(

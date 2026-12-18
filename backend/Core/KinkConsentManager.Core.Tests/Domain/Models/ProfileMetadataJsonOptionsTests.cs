@@ -136,10 +136,7 @@ public sealed class ProfileMetadataJsonOptionsTests
         var snapshot = new SharedProfileSnapshot
         {
             DisplayName = "Senhor Leo",
-            Roles = ["top", "rigger"],
             PainTolerance = ProfilePainToleranceType.Medium,
-            TheoreticalExperience = ProfileExperienceLevelType.Years5To10,
-            PracticalExperience = ProfileExperienceLevelType.Years10Plus,
             RelationshipTypes =
             [
                 new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Tpe },
@@ -154,10 +151,9 @@ public sealed class ProfileMetadataJsonOptionsTests
 
         using (Assert.EnterMultipleScope())
         {
-            json.Should().Contain("\"roles\":[0,8]");
             json.Should().Contain("\"painTolerance\":3");
-            json.Should().Contain("\"theoreticalExperience\":3");
-            json.Should().Contain("\"practicalExperience\":4");
+            json.Should().NotContain("\"roles\"");
+            json.Should().NotContain("Experience");
             json.Should().Contain("\"customText\":\"Acordo livre\"");
             json.Should().Contain("\"displayName\":\"Senhor Leo\"");
             json.Should().NotContain("\"top\"");
@@ -230,10 +226,7 @@ public sealed class ProfileMetadataJsonOptionsTests
         var snapshot = new SharedProfileSnapshot
         {
             DisplayName = "Senhor Leo",
-            Roles = ["top", "rigger", "sadist"],
             PainTolerance = ProfilePainToleranceType.Medium,
-            TheoreticalExperience = ProfileExperienceLevelType.Years5To10,
-            PracticalExperience = ProfileExperienceLevelType.Years10Plus,
             RelationshipTypes =
             [
                 new ProfileRelationshipType { Kind = ProfileRelationshipTypeKindType.Tpe },

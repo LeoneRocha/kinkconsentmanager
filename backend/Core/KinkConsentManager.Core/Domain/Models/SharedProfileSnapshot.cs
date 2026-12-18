@@ -7,30 +7,16 @@ namespace KinkConsentManager.Core.Domain.Models;
 /// <summary>
 /// Snapshot Zero-PII das preferências de perfil anexadas a um link de compartilhamento.
 /// Não contém Login, Email, UserKinkId, AccountKind nem PlanTier.
+/// Papéis e experiências (teórica/prática) não entram: o link e os exports não os exibem.
+/// Snapshots antigos que ainda trazem esses campos são lidos normalmente (propriedades desconhecidas são ignoradas).
 /// </summary>
 public sealed class SharedProfileSnapshot
 {
     /// <summary>Nome de exibição / Nick público do perfil no momento do snapshot.</summary>
     public string DisplayName { get; set; } = string.Empty;
 
-    /// <summary>Papéis selecionados no perfil (persistidos como códigos numéricos compactos).</summary>
-    [System.Text.Json.Serialization.JsonConverter(typeof(ProfileRolesCompactJsonConverter))]
-    public List<string> Roles { get; set; } = new();
-
     /// <summary>Tolerância à dor.</summary>
     public ProfilePainToleranceType PainTolerance { get; set; }
-
-    /// <summary>Experiência teórica.</summary>
-    public ProfileExperienceLevelType TheoreticalExperience { get; set; }
-
-    /// <summary>Anos quando <see cref="TheoreticalExperience"/> = Custom.</summary>
-    public int? TheoreticalExperienceYears { get; set; }
-
-    /// <summary>Experiência prática.</summary>
-    public ProfileExperienceLevelType PracticalExperience { get; set; }
-
-    /// <summary>Anos quando <see cref="PracticalExperience"/> = Custom.</summary>
-    public int? PracticalExperienceYears { get; set; }
 
     /// <summary>Tipos de relacionamento.</summary>
     public List<ProfileRelationshipType> RelationshipTypes { get; set; } = new();
@@ -57,12 +43,7 @@ public sealed class SharedProfileSnapshot
         return new SharedProfileSnapshot
         {
             DisplayName = (displayName ?? string.Empty).Trim(),
-            Roles = [.. metadata.Roles],
             PainTolerance = metadata.PainTolerance,
-            TheoreticalExperience = metadata.TheoreticalExperience,
-            TheoreticalExperienceYears = metadata.TheoreticalExperienceYears,
-            PracticalExperience = metadata.PracticalExperience,
-            PracticalExperienceYears = metadata.PracticalExperienceYears,
             RelationshipTypes = metadata.RelationshipTypes
                 .Select(i => new ProfileRelationshipType { Kind = i.Kind, CustomText = i.CustomText })
                 .ToList(),
@@ -84,12 +65,7 @@ public sealed class SharedProfileSnapshot
     public SharedProfilePublicDto ToPublicDto() =>
         new(
             DisplayName,
-            Roles.AsReadOnly(),
             PainTolerance,
-            TheoreticalExperience,
-            TheoreticalExperienceYears,
-            PracticalExperience,
-            PracticalExperienceYears,
             RelationshipTypes.AsReadOnly(),
             Locations.AsReadOnly(),
             InterestCategories.AsReadOnly(),

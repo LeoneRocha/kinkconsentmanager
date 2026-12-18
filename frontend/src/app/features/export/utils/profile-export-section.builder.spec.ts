@@ -45,15 +45,10 @@ describe('buildProfileExportSection', () => {
 
   it('should resolve localized labels, custom texts, and capturedAt without PII', () => {
     // Cenário: Construção da seção de perfil a partir de SharedProfilePublicDto com campos custom.
-    // Objetivo: Garantir tradução via I18nService e preservação de customText/anos.
+    // Objetivo: Garantir tradução via I18nService e preservação de customText.
     const dto: SharedProfilePublicDto = {
       displayName: 'Luna',
-      roles: ['top', 'rigger'],
       painTolerance: 'medium',
-      theoreticalExperience: '0_3',
-      theoreticalExperienceYears: null,
-      practicalExperience: 'custom',
-      practicalExperienceYears: 6,
       relationshipTypes: [
         { kind: 'monogamy', customText: null },
         { kind: 'custom', customText: 'DSN' },
@@ -81,11 +76,13 @@ describe('buildProfileExportSection', () => {
       { label: 'Interests', value: 'Bondage' },
     ]);
   });
+
   it('should omit roles and theoretical/practical experience from the section', () => {
-    // Cenário: Perfil com papéis e experiências preenchidos.
-    // Objetivo: Garantir que esses campos não saem na prévia, nos exports nem no link público.
+    // Cenário: Perfil do dono (GET /profile) com papéis e experiências preenchidos.
+    // Objetivo: Garantir que esses campos não saem na prévia nem nos exports.
     // Arrange
-    const dto: SharedProfilePublicDto = {
+    const dto: UserProfileDto = {
+      id: 1,
       displayName: 'Luna',
       roles: ['top', 'rigger'],
       painTolerance: 'medium',
@@ -96,7 +93,10 @@ describe('buildProfileExportSection', () => {
       relationshipTypes: [],
       locations: [],
       interestCategories: [],
-      capturedAtUtc: '2026-12-05T18:00:00.000Z',
+      accountKind: 'General',
+      planTier: 'Free',
+      createdAt: '2026-12-05T12:00:00.000Z',
+      updatedAt: '2026-12-05T12:00:00.000Z',
     };
 
     // Act
@@ -140,12 +140,7 @@ describe('buildProfileExportSection', () => {
 
     const publicDto: SharedProfilePublicDto = {
       displayName: 'Luna',
-      roles: [],
       painTolerance: 'medium',
-      theoreticalExperience: '0_3',
-      theoreticalExperienceYears: null,
-      practicalExperience: '0_3',
-      practicalExperienceYears: null,
       relationshipTypes: [],
       locations: [],
       interestCategories: [],
@@ -153,6 +148,17 @@ describe('buildProfileExportSection', () => {
       // @ts-expect-error SharedProfilePublicDto must not declare checklistDefaults.
       checklistDefaults: {},
     };
+    const legacyPublicDto: SharedProfilePublicDto = {
+      displayName: 'Luna',
+      painTolerance: 'medium',
+      relationshipTypes: [],
+      locations: [],
+      interestCategories: [],
+      capturedAtUtc: '2026-12-05T18:00:00.000Z',
+      // @ts-expect-error SharedProfilePublicDto must not declare roles (removed from the public contract).
+      roles: ['top'],
+    };
     expect(publicDto).toBeDefined();
+    expect(legacyPublicDto).toBeDefined();
   });
 });

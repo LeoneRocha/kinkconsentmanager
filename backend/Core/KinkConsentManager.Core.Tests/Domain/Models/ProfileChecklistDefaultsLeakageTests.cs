@@ -18,12 +18,7 @@ public sealed class ProfileChecklistDefaultsLeakageTests
     private static readonly string[] SnapshotAllowlist =
     [
         nameof(SharedProfileSnapshot.DisplayName),
-        nameof(SharedProfileSnapshot.Roles),
         nameof(SharedProfileSnapshot.PainTolerance),
-        nameof(SharedProfileSnapshot.TheoreticalExperience),
-        nameof(SharedProfileSnapshot.TheoreticalExperienceYears),
-        nameof(SharedProfileSnapshot.PracticalExperience),
-        nameof(SharedProfileSnapshot.PracticalExperienceYears),
         nameof(SharedProfileSnapshot.RelationshipTypes),
         nameof(SharedProfileSnapshot.Locations),
         nameof(SharedProfileSnapshot.InterestCategories),
@@ -33,12 +28,7 @@ public sealed class ProfileChecklistDefaultsLeakageTests
     private static readonly string[] PublicDtoAllowlist =
     [
         nameof(SharedProfilePublicDto.DisplayName),
-        nameof(SharedProfilePublicDto.Roles),
         nameof(SharedProfilePublicDto.PainTolerance),
-        nameof(SharedProfilePublicDto.TheoreticalExperience),
-        nameof(SharedProfilePublicDto.TheoreticalExperienceYears),
-        nameof(SharedProfilePublicDto.PracticalExperience),
-        nameof(SharedProfilePublicDto.PracticalExperienceYears),
         nameof(SharedProfilePublicDto.RelationshipTypes),
         nameof(SharedProfilePublicDto.Locations),
         nameof(SharedProfilePublicDto.InterestCategories),
@@ -93,6 +83,60 @@ public sealed class ProfileChecklistDefaultsLeakageTests
             snapshotJson.Should().NotContainEquivalentOf("checklistDefaults");
             publicJson.Should().NotContain(SensitiveText);
             publicJson.Should().NotContainEquivalentOf("checklistDefaults");
+        }
+    }
+
+    [Test]
+    public void FromMetadata_ShouldNotCarryRolesOrExperienceToSnapshotOrPublicDto()
+    {
+        // Cenário: Perfil com papéis e experiências preenchidos é capturado para um link compartilhado.
+        // Objetivo: Garantir que papéis e experiências não sejam persistidos no snapshot nem expostos no DTO público.
+        // Arrange
+        var metadata = new UserKinkProfileMetadata
+        {
+            Roles = ["top", "rigger"],
+            PainTolerance = ProfilePainToleranceType.Low,
+            TheoreticalExperience = ProfileExperienceLevelType.Custom,
+            TheoreticalExperienceYears = 12,
+            PracticalExperience = ProfileExperienceLevelType.Years10Plus
+        };
+
+        // Act
+        var snapshot = SharedProfileSnapshot.FromMetadata("Nick", metadata, DateTime.UtcNow);
+        var snapshotJson = ProfileJsonPayloadSerializer.SerializeCompactJson(snapshot);
+        var publicJson = JsonSerializer.Serialize(snapshot.ToPublicDto());
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            snapshotJson.Should().NotContainEquivalentOf("roles");
+            snapshotJson.Should().NotContainEquivalentOf("experience");
+            publicJson.Should().NotContainEquivalentOf("roles");
+            publicJson.Should().NotContainEquivalentOf("experience");
+        }
+    }
+
+    [Test]
+    public void Deserialize_WhenLegacySnapshotHasRolesAndExperience_ShouldIgnoreThem()
+    {
+        // Cenário: Snapshot gravado antes da remoção ainda traz papéis e experiências.
+        // Objetivo: Garantir leitura sem erro e sem expor esses campos no DTO público.
+        // Arrange
+        const string legacyJson = """
+            {"displayName":"Nick","roles":[0,8],"painTolerance":3,"theoreticalExperience":3,"theoreticalExperienceYears":null,"practicalExperience":4,"relationshipTypes":[],"locations":[],"interestCategories":[],"capturedAtUtc":"2026-12-05T20:00:00Z"}
+            """;
+
+        // Act
+        var snapshot = ProfileJsonPayloadSerializer.Deserialize<SharedProfileSnapshot>(legacyJson);
+        var publicJson = JsonSerializer.Serialize(snapshot!.ToPublicDto());
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            snapshot.DisplayName.Should().Be("Nick");
+            snapshot.PainTolerance.Should().Be(ProfilePainToleranceType.Medium);
+            publicJson.Should().NotContainEquivalentOf("roles");
+            publicJson.Should().NotContainEquivalentOf("experience");
         }
     }
 

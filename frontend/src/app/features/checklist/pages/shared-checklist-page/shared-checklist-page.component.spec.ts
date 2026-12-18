@@ -205,12 +205,7 @@ describe('SharedChecklistPageComponent', () => {
         owner: 'Luna',
         profile: {
           displayName: 'Luna',
-          roles: ['top'],
           painTolerance: 'medium',
-          theoreticalExperience: '0_3',
-          theoreticalExperienceYears: null,
-          practicalExperience: 'none',
-          practicalExperienceYears: null,
           relationshipTypes: [{ kind: 'monogamy', customText: null }],
           locations: [{ kind: 'private', customText: null }],
           interestCategories: [{ kind: 'bondage', customText: null }],

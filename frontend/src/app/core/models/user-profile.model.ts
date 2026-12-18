@@ -212,15 +212,11 @@ export interface UpsertUserProfileRequest {
 /**
  * Snapshot Zero-PII do perfil anexado ao checklist compartilhado.
  * Nunca contém Login, Email, UserKinkId, AccountKind nem PlanTier.
+ * Papéis e experiências (teórica/prática) não são expostos pela API.
  */
 export interface SharedProfilePublicDto {
   readonly displayName: string;
-  readonly roles: readonly string[];
   readonly painTolerance: ProfilePainToleranceId;
-  readonly theoreticalExperience: ProfileExperienceLevelId;
-  readonly theoreticalExperienceYears: number | null;
-  readonly practicalExperience: ProfileExperienceLevelId;
-  readonly practicalExperienceYears: number | null;
   readonly relationshipTypes: readonly ProfileRelationshipType[];
   readonly locations: readonly ProfileLocation[];
   readonly interestCategories: readonly ProfileInterestCategory[];

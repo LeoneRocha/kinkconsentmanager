@@ -261,7 +261,7 @@ public sealed class UserKinkChecklistShareProfileTests
             firstPublic.Data!.Owner.Should().Be("LunaSafe");
             firstPublic.Data.Profile.Should().NotBeNull();
             firstPublic.Data.Profile!.DisplayName.Should().Be("LunaSafe");
-            firstPublic.Data.Profile.Roles.Should().BeEquivalentTo(["top", "switch"]);
+            JsonSerializer.Serialize(firstPublic.Data.Profile).Should().NotContainEquivalentOf("roles");
             firstPublic.Data.Profile.PainTolerance.Should().Be(ProfilePainToleranceType.Medium);
             secondPublic.Success.Should().BeTrue();
             secondPublic.Data!.Profile.Should().NotBeNull();
