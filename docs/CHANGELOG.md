@@ -6,6 +6,15 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Registro do aceite dos Termos preservado na exclusão da conta (`2026-12-18`)
+
+- **Backend:** nova tabela `UserKinkAcceptedTermArchives` (sem FK para o usuário), entidade `UserKinkAcceptedTermArchive` e enum `TermsArchiveReasonType`. `UserKinkRepository.HardDeleteWithCascadeAsync` copia o aceite para o arquivo no mesmo `SaveChanges` que apaga a conta; sem aceite, não arquiva; segunda chamada não duplica; em exclusão concorrente só trata como "já feito" quando a conta comprovadamente não existe mais.
+- **Migration:** `AddUserKinkAcceptedTermArchives` (PostgreSQL) cria só a tabela e seus índices. Ainda não aplicada em nenhum banco.
+- **Docs:** exceção explícita à `R-GOV-ACCOUNT-DELETION` em `PROJECT_GUIDELINES.md` (§1.7 e §6) e tabela nova em `ARCHITECTURE.md`.
+- **Textos:** mensagens de exclusão (`Account.Deleted` e i18n do perfil, 3 idiomas) avisam que o registro do aceite continua guardado. Plano em `docs/Improvements/PLANO_REGISTRO_ACEITE_TERMOS.md`.
+
+---
+
 ## StatusPages — 404, 403, erro grave, banner de rede e sessão expirada (`2026-12-17`)
 
 - **Páginas novas:** `**` mostra o 404 no mesmo endereço (sem redirect), `/forbidden` (403, com `roleGuard` só de UX) e `/error?code=KCM-...` (erro grave com código copiável e trava anti-loop). Todas com noindex via `data.seo`; painel estático de falha de bootstrap no `index.html`.

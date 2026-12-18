@@ -6,7 +6,7 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Account.CurrentPasswordInvalid" xml:space="preserve"><value>A senha atual está incorreta.</value></data>
   <data name="Account.DeleteConfirmationInvalid" xml:space="preserve"><value>Digite DELETE para confirmar a exclusão definitiva da conta.</value></data>
-  <data name="Account.Deleted" xml:space="preserve"><value>Sua conta e todos os dados associados foram apagados definitivamente.</value></data>
+  <data name="Account.Deleted" xml:space="preserve"><value>Sua conta, seu perfil, seus checklists e seus links foram apagados. O registro do seu aceite dos Termos continua guardado, como prova.</value></data>
   <data name="Account.DeleteFailed" xml:space="preserve"><value>Não foi possível apagar sua conta.</value></data>
   <data name="Account.NewPasswordMustDiffer" xml:space="preserve"><value>A nova senha deve ser diferente da senha atual.</value></data>
   <data name="Account.PasswordChanged" xml:space="preserve"><value>Senha alterada com sucesso. As demais sessões foram revogadas.</value></data>

@@ -49,6 +49,7 @@ describe('AuthRegisterFormComponent', () => {
         authValidationTermsRequired: 'Aceite obrigatório.',
         termsReadLinkLabel: 'Ler termos de uso',
         privacyReadLinkLabel: 'Ler Política de Privacidade',
+        privacyReadLinkAriaLabel: 'Ler Política de Privacidade (abre em outra aba)',
       },
     });
     translate.use('pt-BR');
@@ -137,7 +138,9 @@ describe('AuthRegisterFormComponent', () => {
 
     expect(link.getAttribute('href')).toBe('/privacy');
     expect(link.textContent?.trim()).toBe('Ler Política de Privacidade');
-    expect(link.getAttribute('aria-label')).toBe('Ler Política de Privacidade');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(link.getAttribute('aria-label')).toBe('Ler Política de Privacidade (abre em outra aba)');
   });
 
   // Cenário: Divergência entre senha e confirmação e clique nos links de navegação.

@@ -219,6 +219,86 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                     b.ToTable("UserKinkAcceptedTerms", "kink_consent");
                 });
 
+            modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkAcceptedTermArchive", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("AcceptedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("AcceptedIp")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("AccountDeletedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<short>("ArchiveReason")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime>("ArchivedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<short>("ConsentType")
+                        .HasColumnType("smallint");
+
+                    b.Property<short>("ConsentVersion")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("LoginSnapshot")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<long>("OriginalAcceptedTermId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("OriginalUserKinkId")
+                        .HasColumnType("bigint");
+
+                    b.Property<short>("Source")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("TermsContentSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("TermsLanguage")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTime?>("TermsPublishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LoginSnapshot")
+                        .HasDatabaseName("IX_UserKinkAcceptedTermArchives_LoginSnapshot");
+
+                    b.HasIndex("OriginalUserKinkId")
+                        .HasDatabaseName("IX_UserKinkAcceptedTermArchives_OriginalUserKinkId");
+
+                    b.HasIndex("OriginalUserKinkId", "ConsentVersion", "AcceptedAtUtc")
+                        .IsUnique()
+                        .HasDatabaseName("UX_UserKinkAcceptedTermArchives_Account_Version_AcceptedAt");
+
+                    b.ToTable("UserKinkAcceptedTermArchives", "kink_consent");
+                });
+
             modelBuilder.Entity("KinkConsentManager.Core.Domain.Entities.UserKinkChecklistShare", b =>
                 {
                     b.Property<long>("Id")

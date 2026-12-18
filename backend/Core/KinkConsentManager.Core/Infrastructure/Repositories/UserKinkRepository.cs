@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -248,6 +249,8 @@ public sealed class UserKinkRepository
 
         if (user.AcceptedTerm is not null)
         {
+            // Exceção documentada à R-GOV-ACCOUNT-DELETION: a prova do aceite é copiada (no mesmo SaveChanges) antes da remoção.
+            await ArchiveAcceptedTermAsync(user.AcceptedTerm, cancellationToken);
             _context.Set<UserKinkAcceptedTerm>().Remove(user.AcceptedTerm);
         }
 
@@ -257,8 +260,58 @@ public sealed class UserKinkRepository
         }
 
         _dbSet.Remove(user);
-        await _context.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Exclusão concorrente: só é "já feito" se a conta comprovadamente não existe mais; qualquer outro erro sobe.
+            _context.ChangeTracker.Clear();
+            var accountStillExists = await _dbSet.AsNoTracking()
+                .AnyAsync(u => u.Id == userKinkId, cancellationToken);
+            if (accountStillExists)
+            {
+                throw;
+            }
+        }
 
         return shareTokens;
+    }
+
+    private async Task ArchiveAcceptedTermAsync(UserKinkAcceptedTerm term, CancellationToken cancellationToken)
+    {
+        var archives = _context.Set<UserKinkAcceptedTermArchive>();
+        var alreadyArchived = await archives.AsNoTracking().AnyAsync(
+            a => a.OriginalUserKinkId == term.UserKinkId
+                 && a.ConsentVersion == term.ConsentVersion
+                 && a.AcceptedAtUtc == term.AcceptedAtUtc,
+            cancellationToken);
+        if (alreadyArchived)
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        await archives.AddAsync(
+            new UserKinkAcceptedTermArchive
+            {
+                OriginalUserKinkId = term.UserKinkId,
+                OriginalAcceptedTermId = term.Id,
+                ConsentType = term.ConsentType,
+                ConsentVersion = term.ConsentVersion,
+                AcceptedAtUtc = term.AcceptedAtUtc,
+                AcceptedIp = term.AcceptedIp,
+                Source = term.Source,
+                LoginSnapshot = term.LoginSnapshot,
+                ArchiveReason = TermsArchiveReasonType.AccountDeleted,
+                ArchivedAtUtc = now,
+                AccountDeletedAtUtc = now,
+                CreatedAt = now,
+                UpdatedAt = now,
+                IsActive = true
+            },
+            cancellationToken);
     }
 }

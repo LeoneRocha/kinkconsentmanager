@@ -205,6 +205,15 @@ public sealed class AccountsApiIntegrationTests
             (await db.UserKinkChecklistShares.CountAsync(s => s.UserKinkId == userKinkId)).Should().Be(0);
             (await db.UserKinkRefreshTokens.CountAsync(t => t.UserKinkId == userKinkId)).Should().Be(0);
             (await db.UserKinkAcceptedTerms.CountAsync(c => c.UserKinkId == userKinkId)).Should().Be(0);
+
+            // Exceção documentada à R-GOV-ACCOUNT-DELETION: a prova do aceite sobrevive no arquivo.
+            var archives = await db.UserKinkAcceptedTermArchives.AsNoTracking()
+                .Where(a => a.OriginalUserKinkId == userKinkId)
+                .ToListAsync();
+            archives.Should().ContainSingle();
+            archives[0].ConsentVersion.Should().Be(TermsConsentVersionType.V1_0_0);
+            archives[0].LoginSnapshot.Should().Be(login);
+            archives[0].ArchiveReason.Should().Be(TermsArchiveReasonType.AccountDeleted);
         }
     }
 

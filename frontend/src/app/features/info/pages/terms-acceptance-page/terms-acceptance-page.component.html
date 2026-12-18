@@ -36,6 +36,16 @@
       <app-terms-content [embedded]="true" />
     </div>
 
+    @if (!hasReachedEnd()) {
+      <p
+        id="kcm-terms-acceptance-page-scroll-hint"
+        class="terms-acceptance-page__scroll-hint"
+        data-testid="terms-acceptance-page-scroll-hint"
+      >
+        {{ 'termsAcceptanceScrollHint' | schemaTranslate: 'ui' }}
+      </p>
+    }
+
     <label class="terms-acceptance-page__checkbox-row" for="kcm-terms-acceptance-page-checkbox">
       <input
         id="kcm-terms-acceptance-page-checkbox"
@@ -44,6 +54,7 @@
         data-testid="terms-acceptance-page-checkbox"
         [checked]="accepted()"
         [disabled]="isSubmitting() || !hasReachedEnd()"
+        [attr.aria-describedby]="hasReachedEnd() ? null : 'kcm-terms-acceptance-page-scroll-hint'"
         [attr.title]="'termsAcceptanceCheckboxLabel' | schemaTranslate: 'ui'"
         (change)="onToggleAccepted($event)"
       />

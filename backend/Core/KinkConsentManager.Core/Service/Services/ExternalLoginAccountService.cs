@@ -386,7 +386,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
 
         _logger.LogInfo("Account deleted by removal of the last sign-in method for UserKinkId {UserKinkId}.", user.Id);
         var dto = _mapper.Map<UserKinkDto>(user) with { AccountDeleted = true, LinkedProviders = [] };
-        return _responses.Ok(dto, AccountMessageKeys.Deleted, "Your account and all associated data have been permanently deleted.");
+        return _responses.Ok(dto, AccountMessageKeys.Deleted, "Your account, profile, checklists, and links have been deleted. The record of your acceptance of the Terms is kept as proof.");
     }
 
     private async Task RemoveLinksAndRevokeSessionsAsync(

@@ -65,9 +65,20 @@ export class TermsAcceptancePageComponent implements OnInit {
   constructor() {
     afterNextRender(() => {
       const container = this.termsScroll()?.nativeElement;
-      if (container && container.scrollHeight <= container.clientHeight) {
-        this.hasReachedEnd.set(true);
+      if (!container) {
+        return;
       }
+
+      this.enableIfReachedEnd(container);
+      if (this.hasReachedEnd() || typeof ResizeObserver === 'undefined') {
+        return;
+      }
+
+      // Reavalia quando o contêiner ou o conteúdo mudam de tamanho; só pode habilitar a caixa.
+      const observer = new ResizeObserver(() => this.enableIfReachedEnd(container));
+      observer.observe(container);
+      Array.from(container.children).forEach((child) => observer.observe(child));
+      this.destroyRef.onDestroy(() => observer.disconnect());
     });
 
     effect(() => {
@@ -110,6 +121,14 @@ export class TermsAcceptancePageComponent implements OnInit {
 
     const container = event.target as HTMLElement | null;
     if (!container) {
+      return;
+    }
+
+    this.enableIfReachedEnd(container);
+  }
+
+  private enableIfReachedEnd(container: HTMLElement): void {
+    if (this.hasReachedEnd()) {
       return;
     }
 

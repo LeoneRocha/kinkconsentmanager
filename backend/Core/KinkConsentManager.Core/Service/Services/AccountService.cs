@@ -209,7 +209,7 @@ public sealed class AccountService : IAccountService
                 true,
                 _validationMessages.GetMessage(
                     AccountMessageKeys.Deleted,
-                    "Your account and all associated data have been permanently deleted."),
+                    "Your account, profile, checklists, and links have been deleted. The record of your acceptance of the Terms is kept as proof."),
                 AccountMessageKeys.Deleted);
         }
         catch (OperationCanceledException)

@@ -95,6 +95,7 @@ describe('TermsAcceptancePageComponent', () => {
         termsAcceptanceDialogSubtitle: 'Leia e aceite os termos para continuar.',
         termsReadLinkLabel: 'Ler termos de uso',
         termsAcceptanceCheckboxLabel: 'Li e aceito os Termos de Uso.',
+        termsAcceptanceScrollHint: 'Leia até o fim para liberar a caixa.',
         termsAcceptanceLaterAction: 'Agora não',
         termsAcceptanceConfirmAction: 'Aceitar e continuar',
         termsAcceptanceSubmitting: 'Registrando...',
@@ -235,5 +236,77 @@ describe('TermsAcceptancePageComponent', () => {
 
     expect(checkbox.disabled).toBe(false);
     expect(checkbox.checked).toBe(false);
+  });
+
+  // Cenário: Termos longos ainda não foram lidos até o fim.
+  // Objetivo: Exibir a dica ligada à caixa por aria-describedby e removê-la, com o atributo, ao rolar até o fim.
+  it('should show the scroll hint with aria-describedby until the end is reached', async () => {
+    jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(600);
+    jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+    await createFixture('/dashboard');
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const scrollBox = hostEl.querySelector<HTMLElement>(
+      '[data-testid="terms-acceptance-page-scroll"]',
+    )!;
+    const checkbox = hostEl.querySelector<HTMLInputElement>(
+      '[data-testid="terms-acceptance-page-checkbox"]',
+    )!;
+    const hint = hostEl.querySelector<HTMLElement>(
+      '[data-testid="terms-acceptance-page-scroll-hint"]',
+    );
+
+    expect(hint?.textContent?.trim()).toBe('Leia até o fim para liberar a caixa.');
+    expect(checkbox.getAttribute('aria-describedby')).toBe(hint?.id);
+
+    Object.defineProperty(scrollBox, 'scrollTop', { value: 390, configurable: true });
+    scrollBox.dispatchEvent(new Event('scroll'));
+    await fixture.whenStable();
+
+    expect(hostEl.querySelector('[data-testid="terms-acceptance-page-scroll-hint"]')).toBeNull();
+    expect(checkbox.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  // Cenário: O contêiner é redimensionado e o conteúdo passa a caber sem rolagem.
+  // Objetivo: Habilitar a caixa sem marcá-la e desconectar o observer ao destruir o componente.
+  it('should enable the checkbox on resize without checking it and disconnect on destroy', async () => {
+    const callbacks: Array<() => void> = [];
+    const disconnectMock = jest.fn();
+    const originalObserver = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(callback: () => void) {
+        callbacks.push(callback);
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {
+        disconnectMock();
+      }
+    } as unknown as typeof ResizeObserver;
+    const scrollHeightSpy = jest
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      .mockReturnValue(600);
+    jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+
+    try {
+      await createFixture('/dashboard');
+      const checkbox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        '[data-testid="terms-acceptance-page-checkbox"]',
+      )!;
+      expect(checkbox.disabled).toBe(true);
+      expect(callbacks).toHaveLength(1);
+
+      scrollHeightSpy.mockReturnValue(200);
+      callbacks[0]();
+      await fixture.whenStable();
+
+      expect(checkbox.disabled).toBe(false);
+      expect(checkbox.checked).toBe(false);
+
+      fixture.destroy();
+      expect(disconnectMock).toHaveBeenCalledTimes(1);
+    } finally {
+      globalThis.ResizeObserver = originalObserver;
+    }
   });
 });

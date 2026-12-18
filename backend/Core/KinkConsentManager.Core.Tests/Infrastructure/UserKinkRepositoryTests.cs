@@ -307,17 +307,21 @@ public sealed class UserKinkRepositoryTests
             ProviderSubjectHash = "GOOGLE_SUBJECT_HASH_DELETE_TEST",
             LinkedAtUtc = DateTime.UtcNow
         });
-        _dbContext.UserKinkAcceptedTerms.Add(new UserKinkAcceptedTerm
+        var acceptedAtUtc = new DateTime(2026, 12, 12, 22, 0, 0, DateTimeKind.Utc);
+        var acceptedTerm = new UserKinkAcceptedTerm
         {
             UserKinkId = targetUser.Id,
             ConsentType = TermsConsentType.TermsOfUse,
             ConsentVersion = TermsConsentVersionType.V1_0_0,
             Accepted = true,
-            AcceptedAtUtc = DateTime.UtcNow,
+            AcceptedAtUtc = acceptedAtUtc,
+            AcceptedIp = "203.0.113.7",
             Source = TermsAcceptanceSourceType.EmailRegistration,
             LoginSnapshot = "Delete_Target"
-        });
+        };
+        _dbContext.UserKinkAcceptedTerms.Add(acceptedTerm);
         await _dbContext.SaveChangesAsync();
+        var acceptedTermId = acceptedTerm.Id;
         _dbContext.ChangeTracker.Clear();
 
         var returnedTokens = await _repository.HardDeleteWithCascadeAsync(targetUser.Id);
@@ -335,5 +339,130 @@ public sealed class UserKinkRepositoryTests
             (await _dbContext.UserKinkAcceptedTerms.AnyAsync(t => t.UserKinkId == targetUser.Id)).Should().BeFalse();
             (await _dbContext.UserKinks.AnyAsync(u => u.Id == bystanderId)).Should().BeTrue();
         }
+
+        var archive = await _dbContext.UserKinkAcceptedTermArchives.AsNoTracking().SingleAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            archive.OriginalUserKinkId.Should().Be(targetUser.Id);
+            archive.OriginalAcceptedTermId.Should().Be(acceptedTermId);
+            archive.ConsentType.Should().Be(TermsConsentType.TermsOfUse);
+            archive.ConsentVersion.Should().Be(TermsConsentVersionType.V1_0_0);
+            archive.AcceptedAtUtc.Should().Be(acceptedAtUtc);
+            archive.AcceptedIp.Should().Be("203.0.113.7");
+            archive.Source.Should().Be(TermsAcceptanceSourceType.EmailRegistration);
+            archive.LoginSnapshot.Should().Be("Delete_Target");
+            archive.ArchiveReason.Should().Be(TermsArchiveReasonType.AccountDeleted);
+            archive.ArchivedAtUtc.Should().NotBe(default);
+            archive.AccountDeletedAtUtc.Should().NotBeNull();
+            archive.TermsPublishedAtUtc.Should().BeNull();
+            archive.TermsLanguage.Should().BeNull();
+            archive.TermsContentSha256.Should().BeNull();
+        }
+    }
+
+    [Test]
+    public async Task HardDeleteWithCascadeAsync_WhenUserHasNoAcceptedTerm_ShouldNotCreateArchive()
+    {
+        // Cenário: Conta sem aceite de Termos registrado.
+        // Objetivo: Não há prova a guardar, então nenhum registro de arquivo é criado e a conta é removida.
+        var userId = await CreateUserWithTermAsync("No_Term_User", withTerm: false, isActive: true);
+
+        await _repository.HardDeleteWithCascadeAsync(userId);
+        _dbContext.ChangeTracker.Clear();
+
+        using (Assert.EnterMultipleScope())
+        {
+            (await _dbContext.UserKinks.AnyAsync(u => u.Id == userId)).Should().BeFalse();
+            (await _dbContext.UserKinkAcceptedTermArchives.CountAsync()).Should().Be(0);
+        }
+    }
+
+    [Test]
+    public async Task HardDeleteWithCascadeAsync_WhenCalledTwice_ShouldNotDuplicateArchiveNorThrow()
+    {
+        // Cenário: A exclusão é repetida para a mesma conta (ex.: retry ou chamada concorrente já concluída).
+        // Objetivo: A segunda chamada não lança nem duplica o arquivo.
+        var userId = await CreateUserWithTermAsync("Twice_User", withTerm: true, isActive: true);
+
+        await _repository.HardDeleteWithCascadeAsync(userId);
+        var second = await _repository.HardDeleteWithCascadeAsync(userId);
+        _dbContext.ChangeTracker.Clear();
+
+        using (Assert.EnterMultipleScope())
+        {
+            second.Should().BeEmpty();
+            (await _dbContext.UserKinkAcceptedTermArchives.CountAsync(a => a.OriginalUserKinkId == userId)).Should().Be(1);
+        }
+    }
+
+    [Test]
+    public async Task HardDeleteWithCascadeAsync_WhenAccountIsInactive_ShouldStillArchiveAcceptedTerm()
+    {
+        // Cenário: Conta nunca ativada (IsActive = false) que já registrou o aceite no cadastro.
+        // Objetivo: O aceite também é arquivado para contas inativas.
+        var userId = await CreateUserWithTermAsync("Inactive_User", withTerm: true, isActive: false);
+
+        await _repository.HardDeleteWithCascadeAsync(userId);
+        _dbContext.ChangeTracker.Clear();
+
+        using (Assert.EnterMultipleScope())
+        {
+            (await _dbContext.UserKinks.AnyAsync(u => u.Id == userId)).Should().BeFalse();
+            (await _dbContext.UserKinkAcceptedTermArchives.CountAsync(a => a.OriginalUserKinkId == userId)).Should().Be(1);
+        }
+    }
+
+    [Test]
+    public async Task HardDeleteWithCascadeAsync_WhenLoginIsRecreated_ShouldKeepOldArchiveSeparatedByOriginalId()
+    {
+        // Cenário: O mesmo login é reutilizado por uma conta nova após a exclusão da antiga, e a nova também é excluída.
+        // Objetivo: O registro antigo é preservado e os dois ficam distintos por OriginalUserKinkId.
+        var firstId = await CreateUserWithTermAsync("Reused_Login", withTerm: true, isActive: true);
+        await _repository.HardDeleteWithCascadeAsync(firstId);
+        _dbContext.ChangeTracker.Clear();
+
+        var secondId = await CreateUserWithTermAsync("Reused_Login", withTerm: true, isActive: true);
+        await _repository.HardDeleteWithCascadeAsync(secondId);
+        _dbContext.ChangeTracker.Clear();
+
+        var archives = await _dbContext.UserKinkAcceptedTermArchives.AsNoTracking()
+            .Where(a => a.LoginSnapshot == "Reused_Login")
+            .ToListAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            archives.Should().HaveCount(2);
+            archives.Select(a => a.OriginalUserKinkId).Should().BeEquivalentTo([firstId, secondId]);
+            firstId.Should().NotBe(secondId);
+        }
+    }
+
+    private async Task<long> CreateUserWithTermAsync(string login, bool withTerm, bool isActive)
+    {
+        var user = new UserKink
+        {
+            PasswordHash = "$2a$11$archivehash",
+            IsActive = isActive
+        };
+        user.SetLogin(login);
+        _dbContext.UserKinks.Add(user);
+        await _dbContext.SaveChangesAsync();
+
+        if (withTerm)
+        {
+            _dbContext.UserKinkAcceptedTerms.Add(new UserKinkAcceptedTerm
+            {
+                UserKinkId = user.Id,
+                ConsentType = TermsConsentType.TermsOfUse,
+                ConsentVersion = TermsConsentVersionType.V1_0_0,
+                Accepted = true,
+                AcceptedAtUtc = DateTime.UtcNow,
+                Source = TermsAcceptanceSourceType.EmailRegistration,
+                LoginSnapshot = login
+            });
+            await _dbContext.SaveChangesAsync();
+        }
+
+        _dbContext.ChangeTracker.Clear();
+        return user.Id;
     }
 }

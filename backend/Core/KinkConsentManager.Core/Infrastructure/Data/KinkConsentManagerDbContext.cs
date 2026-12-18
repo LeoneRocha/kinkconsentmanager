@@ -57,6 +57,11 @@ public class KinkConsentManagerDbContext : DbContext
     /// </summary>
     public DbSet<UserKinkAcceptedTerm> UserKinkAcceptedTerms => Set<UserKinkAcceptedTerm>();
 
+    /// <summary>
+    /// Arquivo imutável de provas de aceite dos Termos, sem FK para o usuário (sobrevive à exclusão da conta).
+    /// </summary>
+    public DbSet<UserKinkAcceptedTermArchive> UserKinkAcceptedTermArchives => Set<UserKinkAcceptedTermArchive>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

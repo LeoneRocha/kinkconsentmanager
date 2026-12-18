@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -82,11 +83,36 @@ public abstract class ExternalLinkingApiTestBase
         await db.SaveChangesAsync();
     }
 
+    protected async Task SeedAcceptedTermAsync(long userId, string loginSnapshot)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
+        db.UserKinkAcceptedTerms.Add(new UserKinkAcceptedTerm
+        {
+            UserKinkId = userId,
+            ConsentType = TermsConsentType.TermsOfUse,
+            ConsentVersion = TermsConsentVersionType.V1_0_0,
+            Accepted = true,
+            AcceptedAtUtc = DateTime.UtcNow,
+            AcceptedIp = "203.0.113.9",
+            Source = TermsAcceptanceSourceType.ExternalLoginPrompt,
+            LoginSnapshot = loginSnapshot
+        });
+        await db.SaveChangesAsync();
+    }
+
     protected async Task<int> CountLinksAsync(long userId)
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
         return await db.UserKinkExternalLogins.CountAsync(l => l.UserKinkId == userId);
+    }
+
+    protected async Task<int> CountArchivesAsync(long userId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
+        return await db.UserKinkAcceptedTermArchives.CountAsync(a => a.OriginalUserKinkId == userId);
     }
 
     protected async Task<bool> UserExistsAsync(long userId)
@@ -373,9 +399,10 @@ public sealed class ExternalLinkingDisabledApiIntegrationTests : ExternalLinking
     public async Task UnlinkLastProvider_WithConfirmationAndFreshReauth_ShouldDeleteAccount()
     {
         // Cenário: D-09 pelo botão da linha — último vínculo de conta sem senha, com confirmação e reautenticação.
-        // Objetivo: conta e vínculo removidos, accountDeleted=true.
+        // Objetivo: conta e vínculo removidos, accountDeleted=true; o aceite dos Termos permanece no arquivo.
         var subject = NewSubject();
         var google = await GoogleOnlyAccountAsync(subject);
+        await SeedAcceptedTermAsync(google.User.Id, "unlink_archive_login");
 
         var response = await SendAsync(
             HttpMethod.Delete,
@@ -390,6 +417,7 @@ public sealed class ExternalLinkingDisabledApiIntegrationTests : ExternalLinking
             body.Data!.AccountDeleted.Should().BeTrue();
             (await UserExistsAsync(google.User.Id)).Should().BeFalse();
             (await CountLinksAsync(google.User.Id)).Should().Be(0);
+            (await CountArchivesAsync(google.User.Id)).Should().Be(1);
         }
     }
 
