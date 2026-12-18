@@ -1,6 +1,6 @@
 # Plano: revisão dos textos institucionais em linguagem simples
 
-**Status:** 🟦 planejado, aguardando aprovação do PO (nenhum texto alterado ainda). Decisão 1 tomada; base legal conferida na seção 11
+**Status:** 🟩 aprovado pelo PO em 17/12/2026 (decisões na seção 5; base legal na seção 11). Nenhum texto alterado ainda; execução começa pela onda 0b
 **Origem:** pedido do PO em 17/12/2026: revisar todos os textos institucionais para que quem não entende de tecnologia leia de forma simples, objetiva e transparente, página por página.
 **Escopo:** textos de i18n das páginas públicas e institucionais, nas 3 culturas (`pt-BR`, `en-US`, `es-ES`), mais os textos fixos de SEO fora do i18n. O checklist em si (perguntas e grupos) fica fora; ver [Fora de escopo](#fora-de-escopo).
 
@@ -85,17 +85,35 @@ Outros pontos ainda **não conferidos**. Entram na etapa de levantamento de fato
 - política de retenção dos registros técnicos;
 - quais formatos de exportação existem de fato hoje.
 
-## 5. Decisões pendentes do PO
+## 5. Decisões do PO (todas tomadas em 17/12/2026)
 
 1. ✅ **Termos de Uso: DECIDIDO pelo PO em 17/12/2026. Não invalidar os aceites existentes.**
    - Os usuários atuais são amigos testando o sistema, e mudanças nos Termos devem ser raras.
    - Nesta revisão, a versão continua `1.0.0` (`TermsOfUse:CurrentVersion`). Não se cria `V1_1_0` e ninguém precisa aceitar de novo.
    - A onda 2 (B2 Termos) muda só linguagem e corrige fatos (ex.: D7), sem acrescentar obrigação nova ao usuário. Se aparecer uma regra realmente nova, ela volta ao PO antes de ser escrita.
    - **Para o futuro (fora desta revisão):** uma mudança de conteúdo relevante com o produto aberto ao público exigirá `V1_1_0`, mudar `CurrentVersion`, conferir se a rota `/terms/accept` pede o novo aceite a quem aceitou a versão anterior (`HasAcceptedCurrentTerms`) e avisar os usuários antes. Isso será uma feature própria em `docs/Features/`.
-2. **Revisão jurídica humana da Privacidade e dos Termos.** Os agentes conferem se o texto bate com o código, mas não substituem um advogado. Recomendação: revisão por profissional de direito digital/LGPD antes de publicar os blocos B1 e B2.
-3. **Depoimentos da landing (D6):** confirmar a origem ou trocar a apresentação.
-4. **Política de Privacidade alterada:** a própria política promete avisar sobre mudanças importantes. Definir como avisar (banner, e-mail ou data de "última atualização" na página).
-5. **Agentes e custo:** aprovar o uso do redator com Fable e do especialista (seção 6).
+2. ✅ **Revisão jurídica humana: depois, antes da abertura ao público.**
+   - Agora o uso é só entre amigos. As ondas 1 e 2 podem ser publicadas com `especialista` + `revisor`.
+   - Antes de abrir ao público, a Privacidade e os Termos passam por um profissional de direito digital/LGPD. Esse é um marco obrigatório da abertura.
+   - Até lá, os itens marcados "levar ao advogado" ou "não citar" na seção 11 continuam fora do texto.
+3. ✅ **Depoimentos da landing (D6): manter o tom real, marcados como fictícios.**
+   - As citações continuam com aspas e voz de relato.
+   - Cada uma recebe uma marca visível de que é ilustrativa. Opções: um asterisco com nota "*Depoimento fictício, para ilustrar", ou "(ilustrativo)" ao lado do rodapé da citação.
+   - O `redator` escolhe uma forma única e aplica igual nas 3 culturas, com a nota em i18n.
+   - Isso resolve o risco do CDC, art. 37, §1º (seção 11.4): a pessoa sabe que não é um cliente real.
+4. ✅ **Aviso de mudança na Privacidade: data de "Última atualização" no topo da página.**
+   - Só texto em i18n, sem banner nem e-mail.
+   - Atualizar a data a cada publicação da onda 1 (e da onda 2, nos Termos, se houver a mesma marcação).
+5. ✅ **Agentes aprovados:** o `redator` (Fable) em todas as ondas e o `especialista` (Opus) com uma rodada na onda 1 e uma na onda 2. A aprovação vale para este plano.
+6. ✅ **IP do aceite dos Termos: guardar por 6 meses e depois apagar só o IP.**
+   - Hoje (conferido no código): `UserKinkAcceptedTerm.AcceptedIp` guarda o IP completo (`TermsConsentHelper.TruncateIp` só limita a 64 caracteres). Ele fica enquanto a conta existir, é atualizado a cada novo aceite e é apagado junto com a conta (cascade).
+   - Decisão: depois de 6 meses do aceite (`AcceptedAtUtc`), apagar o IP (`AcceptedIp = null`). A data, a versão e a origem do aceite continuam guardadas.
+   - O prazo coincide com o do Marco Civil, art. 15 (seção 11.3). O texto do site **não** cita esse artigo até o advogado avaliar; diz só "guardamos por 6 meses".
+   - **Isso exige uma feature de backend antes da onda 1:** um job de limpeza no padrão do `RefreshTokenCleanupService`, com prazo configurável, testes NUnit e spec em `docs/Features/`. A Privacidade só pode dizer "6 meses" depois que o job estiver em produção.
+7. ✅ **Leis na versão es-ES (e en-US): LGPD como base, RGPD como referência.**
+   - O texto diz que o serviço segue a LGPD.
+   - Menciona direitos equivalentes do RGPD (arts. 7.3, 17 e 77, seção 11.5) só como referência, sem afirmar conformidade total com o RGPD ou com a LOPDGDD.
+   - A versão pt-BR cita só a LGPD.
 
 ## 6. Agentes: quem faz o quê
 
@@ -140,9 +158,10 @@ Cada onda segue o mesmo ciclo:
 
 | Onda | Blocos | Observação |
 |---|---|---|
-| 1 | B1 Privacidade | Corrige D1, D2, D3, D4, D8 e D9 e simplifica. Passa pelo `especialista`; recomenda-se a revisão jurídica humana (decisão 2) |
-| 2 | B2 Termos | Depende da decisão 1 (só linguagem ou nova versão). Passa pelo `especialista` |
-| 3 | B3 Landing + B6 SEO | Corrige D5 e D6. SEO inclui `index.html` (`<title>`, `og:description`) e `scripts/seo-files-generator.js`, se houver texto fixo |
+| 0b | Feature de backend: retenção do IP do aceite (decisão 6) | Job que apaga `AcceptedIp` depois de 6 meses. Fluxo normal: `arquiteto` → `implementador` → `auxiliar` → `revisor`. Precisa estar em produção antes de publicar a onda 1 |
+| 1 | B1 Privacidade | Corrige D1, D2, D3, D4, D8 e D9 e simplifica. Inclui a data de "Última atualização" (decisão 4) e o prazo de 6 meses do IP (decisão 6). Passa pelo `especialista`; revisão jurídica humana antes da abertura ao público (decisão 2) |
+| 2 | B2 Termos | Só linguagem e fatos, versão 1.0.0 mantida (decisão 1). Passa pelo `especialista` |
+| 3 | B3 Landing + B6 SEO | Corrige D5 e D6 (depoimentos marcados como fictícios, decisão 3). SEO inclui `index.html` (`<title>`, `og:description`) e `scripts/seo-files-generator.js`, se houver texto fixo |
 | 4 | B4 Sobre + B5 Ajuda + B7 Download | Corrige D5 no Sobre |
 | 5 | B8 Suporte + B11 avisos dentro das telas | B11 começa por um filtro: listar só as chaves explicativas |
 | 6 | B9 Status + B10 Rodapé/menus + B12 mensagens da API | B12 mexe em `.resx` (3 culturas) e roda os testes NUnit |
@@ -166,7 +185,8 @@ Atualizar no início (🟨) e no fim (✅) de cada onda.
 
 | Onda | Fatos (arquiteto) | Texto (redator) | Aprovação PO | Aplicação | Validação | Revisão |
 |---|---|---|---|---|---|---|
-| 0. Decisões da seção 5 e criação do agente `redator` | — | — | ⬜ | ⬜ | — | — |
+| 0. Decisões da seção 5 e criação do agente `redator` | — | — | ✅ | ✅ (`.claude/agents/redator.md`) | — | — |
+| 0b. Feature de retenção do IP do aceite | ⬜ | — | ⬜ | ⬜ | ⬜ | ⬜ |
 | 1. Privacidade | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 2. Termos | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 3. Landing + SEO | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
