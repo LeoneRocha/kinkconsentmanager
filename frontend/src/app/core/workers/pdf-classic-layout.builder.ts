@@ -91,7 +91,6 @@ export function buildClassicPdfDocumentDefinition(
         {
           width: '*',
           stack: [
-            { text: texts.title, style: 'docTitle' },
             ...(texts.owner
               ? [
                   {
@@ -175,11 +174,6 @@ export function buildClassicPdfDocumentDefinition(
       color: '#0F172A',
     },
     styles: {
-      docTitle: {
-        fontSize: 15,
-        bold: true,
-        color: '#0F172A',
-      },
       metaText: {
         fontSize: 8,
         color: '#475569',

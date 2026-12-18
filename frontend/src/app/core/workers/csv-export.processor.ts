@@ -106,7 +106,6 @@ function appendCsvDocumentHeader(
   texts: NonNullable<CsvExportContext['texts']>,
   labels: CsvExportLabels,
 ): void {
-  pushCsvRow([texts.title]);
   const layoutSuffix =
     labels.layoutLabel && labels.layoutLabel.trim().length > 0
       ? `  •  ${labels.layoutLabel.trim()}`

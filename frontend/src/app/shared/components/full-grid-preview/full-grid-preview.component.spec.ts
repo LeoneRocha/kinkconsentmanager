@@ -150,9 +150,9 @@ describe('FullGridPreviewComponent', () => {
   it('should render metadata header, top legend, and groups vertically in input order', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
 
-    expect(hostEl.querySelector('.full-grid-preview__title')?.textContent?.trim()).toBe(
-      'Checklist de Consentimento',
-    );
+    // O título "Checklist" fica só no cabeçalho da página; a prévia não repete.
+    expect(hostEl.querySelector('.full-grid-preview__title')).toBeNull();
+    expect(hostEl.textContent).not.toContain('Checklist de Consentimento');
     expect(hostEl.textContent).not.toContain('Versão do Schema');
     expect(hostEl.textContent).not.toContain('1.0.0');
     expect(hostEl.textContent).toContain('2026-11-22 18:30');
@@ -310,6 +310,7 @@ describe('FullGridPreviewComponent', () => {
     expect(classicOwner?.textContent).toContain('Checklist preenchido por');
     expect(classicOwner?.textContent).toContain('admin');
     expect(hostEl.querySelector('.classic-preview__date')?.textContent).toContain('Gerado em');
+    expect(hostEl.querySelector('.classic-preview__title')).toBeNull();
 
     fixture.componentRef.setInput('layout', 'modern');
     await fixture.whenStable();

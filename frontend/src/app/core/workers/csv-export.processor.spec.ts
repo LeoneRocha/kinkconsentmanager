@@ -153,8 +153,9 @@ describe('csv-export.processor', () => {
     expect(csv).not.toContain('Item_ID');
     expect(csv).not.toContain('Role_Mode');
 
+    expect(csv).not.toContain('Checklist Report');
+
     const expected = [
-      'Checklist Report',
       'Generated at: 2026-11-25 13:00  •  Modern View',
       '',
       'Scale Legend',

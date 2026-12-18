@@ -258,7 +258,7 @@ describe('xlsx-export.processor', () => {
 
     const sheetXml = entries.get('xl/worksheets/sheet1.xml')!;
     assertStrictlySortedRowsAndCells(sheetXml);
-    expect(sheetXml).toContain('Checklist');
+    expect(sheetXml).not.toContain('>Checklist<');
     expect(sheetXml).toContain('Essential agreements');
     expect(sheetXml).toContain('Safeword &amp; Care');
     expect(sheetXml).toContain('Rope &lt;Heavy&gt; &amp; &quot;Cuffs&quot;');

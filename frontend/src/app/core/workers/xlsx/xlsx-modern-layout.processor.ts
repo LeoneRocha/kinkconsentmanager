@@ -63,8 +63,6 @@ function appendModernHeaderRows(
   layoutLabel: string,
 ): number {
   let rowIndex = 1;
-  rowIndex = pushMergedRow(rows, merges, rowIndex, 30, texts.title, XLSX_STYLES.TITLE);
-
   // texts.owner = DisplayName/Nick (montado na página de export antes do worker).
   const ownerPart =
     texts.owner && texts.owner.trim().length > 0
@@ -370,7 +368,7 @@ export const modernXlsxLayoutProcessor: XlsxLayoutProcessor = {
 
     return {
       colWidths: [46, 28, 28],
-      freezeTopRows: 2,
+      freezeTopRows: 1,
       landscape: false,
       rows,
       merges,

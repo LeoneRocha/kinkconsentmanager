@@ -177,7 +177,8 @@ describe('PdfExportService', () => {
     expect(docDef.info?.title).toBe('Kink Consent Manager Report');
 
     const serialized = JSON.stringify(content);
-    expect(serialized).toContain('Kink Consent Manager Report');
+    // O título fica só nos metadados e no rodapé, não no topo da primeira página.
+    expect(serialized).not.toContain('Kink Consent Manager Report');
     expect(serialized).not.toContain('Schema Version');
     expect(serialized).not.toContain('1.0.0');
     expect(serialized).toContain('2026-11-22 18:45');
@@ -236,7 +237,7 @@ describe('PdfExportService', () => {
     const serialized = JSON.stringify(docDef.content);
 
     expect(docDef.pageOrientation).toBe('landscape');
-    expect(serialized).toContain('Kink Consent Manager Report');
+    expect(serialized).not.toContain('Kink Consent Manager Report');
     expect(serialized).not.toContain('KINK CONSENT MANAGER REPORT');
     expect(serialized).toContain('●');
     expect(serialized).toContain('○ ');

@@ -53,13 +53,6 @@
     border-bottom: 2px solid v.$text-primary;
   }
 
-  &__title {
-    margin: 0;
-    font-size: 1.375rem;
-    font-weight: 700;
-    color: v.$text-primary;
-  }
-
   &__meta {
     display: flex;
     flex-direction: column;
@@ -267,13 +260,6 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
-  }
-
-  &__title {
-    margin: 0;
-    font-size: 1.375rem;
-    font-weight: 800;
-    color: v.$text-primary;
   }
 
   &__meta {

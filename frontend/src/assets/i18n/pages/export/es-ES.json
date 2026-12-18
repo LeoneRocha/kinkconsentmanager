@@ -16,7 +16,7 @@
     "importSuccess": "Borrador JSON importado y restaurado correctamente.",
     "importErrorInvalidJson": "Archivo no válido: no se pudo leer un borrador JSON válido.",
     "importErrorIncompatibleVersion": "La versión del esquema es incompatible con este checklist.",
-    "previewHeading": "Resumen Completo de Respuestas",
+    "previewHeading": "Checklist",
     "exportLayoutLabel": "Estilo de vista previa",
     "exportLayoutModern": "Vista Moderna",
     "exportLayoutClassic": "Vista Clásica",

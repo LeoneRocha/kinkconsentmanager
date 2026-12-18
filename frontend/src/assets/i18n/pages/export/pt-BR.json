@@ -16,7 +16,7 @@
     "importSuccess": "Rascunho JSON importado e restaurado com sucesso.",
     "importErrorInvalidJson": "Arquivo inválido: não foi possível ler um rascunho JSON válido.",
     "importErrorIncompatibleVersion": "Versão do schema incompatível com este checklist.",
-    "previewHeading": "Resumo Completo das Respostas",
+    "previewHeading": "Checklist",
     "exportLayoutLabel": "Estilo da prévia",
     "exportLayoutModern": "Visualização Moderna",
     "exportLayoutClassic": "Visualização Clássica",

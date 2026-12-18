@@ -221,20 +221,17 @@ export const classicXlsxLayoutProcessor: XlsxLayoutProcessor = {
       }
     };
 
-    mergeAndFill(1, 1, 11, { value: input.texts.title, styleId: XLSX_STYLES.TITLE });
-    setRowHeight(1, 28);
-
     // texts.owner = DisplayName/Nick (montado na página de export antes do worker).
     const ownerLine =
       input.texts.owner && input.texts.owner.trim().length > 0
         ? `${input.texts.ownerLabel ?? 'Checklist preenchido por'} ${input.texts.owner.trim()}`
         : null;
     const generatedLine = `${input.texts.generatedAtLabel}: ${input.texts.generatedAtValue}`;
-    mergeAndFill(2, 1, 11, {
+    mergeAndFill(1, 1, 11, {
       value: ownerLine ? `${ownerLine}  •  ${generatedLine}` : generatedLine,
       styleId: XLSX_STYLES.META_PLAIN,
     });
-    setRowHeight(2, 18);
+    setRowHeight(1, 18);
 
     const legendRuns: XlsxRichTextRun[] = [
       { text: '○ ', colorArgb: UNANSWERED_GRAY_ARGB, size: 11 },
@@ -247,12 +244,12 @@ export const classicXlsxLayoutProcessor: XlsxLayoutProcessor = {
         { text: label, colorArgb: BLACK_ARGB, size: 9.5 },
       );
     }
-    mergeAndFill(3, 1, 11, {
+    mergeAndFill(2, 1, 11, {
       value: legendRuns.map((r) => r.text).join(''),
       styleId: XLSX_STYLES.LEGEND_DIVIDER,
       runs: legendRuns,
     });
-    setRowHeight(3, 24);
+    setRowHeight(2, 24);
 
     const isScaleRow = (row: FlattenedChecklistRow): boolean => {
       const schemaItem = itemSchemaMap.get(row.itemId);
@@ -305,7 +302,7 @@ export const classicXlsxLayoutProcessor: XlsxLayoutProcessor = {
 
     trackGroups.forEach((groupsInTrack, tIdx) => {
       const c0 = baseColumns[tIdx];
-      let r = 5;
+      let r = 4;
       for (const group of groupsInTrack) {
         r = appendClassicGroupToTrack(writer, r, c0, group, groupContext);
       }
@@ -324,7 +321,7 @@ export const classicXlsxLayoutProcessor: XlsxLayoutProcessor = {
 
     return {
       colWidths: [3.4, 3.4, 36, 3, 3.4, 3.4, 36, 3, 3.4, 3.4, 36],
-      freezeTopRows: 3,
+      freezeTopRows: 2,
       landscape: true,
       rows,
       merges,

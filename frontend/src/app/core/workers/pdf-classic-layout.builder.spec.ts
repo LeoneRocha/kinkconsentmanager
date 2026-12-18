@@ -248,8 +248,9 @@ describe('pdf-classic-layout.builder (PNG Classic contract)', () => {
     const docDef = buildClassicPdfDocumentDefinition(MOCK_SCHEMA, MOCK_ROWS, MOCK_TEXTS);
     const serialized = JSON.stringify(docDef.content);
 
-    expect(serialized).toContain('Checklist');
+    expect(serialized).not.toContain('docTitle');
     expect(serialized).not.toContain('CHECKLIST');
+    expect(docDef.info?.title).toBe('Checklist');
     expect(serialized).toContain('Gerado em: 25/11/2026, 14:31');
     expect(serialized).toContain(`${CLASSIC_PDF_LAYOUT_CONTRACT.emptyMarker} `);
     expect(serialized).toContain('Não respondido');

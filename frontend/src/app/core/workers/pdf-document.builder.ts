@@ -121,7 +121,8 @@ function buildModernOwnerContent(texts: ResolvedPreviewTexts): Content | null {
 }
 
 function buildModernHeaderContent(texts: ResolvedPreviewTexts): Content[] {
-  const content: Content[] = [{ text: texts.title, style: 'docTitle' }];
+  // Sem título "Checklist" no topo: o rodapé e os metadados do PDF já identificam o documento.
+  const content: Content[] = [];
   const ownerContent = buildModernOwnerContent(texts);
   if (ownerContent) {
     content.push(ownerContent);
@@ -398,11 +399,6 @@ function buildModernPdfDocumentDefinition(
       color: '#0F172A',
     },
     styles: {
-      docTitle: {
-        fontSize: 16,
-        bold: true,
-        color: '#0F172A',
-      },
       metaText: {
         fontSize: 8.5,
       },

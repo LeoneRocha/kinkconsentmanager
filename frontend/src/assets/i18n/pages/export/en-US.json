@@ -16,7 +16,7 @@
     "importSuccess": "JSON draft imported and restored successfully.",
     "importErrorInvalidJson": "Invalid file: could not parse a valid JSON draft.",
     "importErrorIncompatibleVersion": "Schema version is incompatible with this checklist.",
-    "previewHeading": "Complete Response Summary",
+    "previewHeading": "Checklist",
     "exportLayoutLabel": "Preview layout",
     "exportLayoutModern": "Modern View",
     "exportLayoutClassic": "Classic View",
