@@ -14,7 +14,7 @@ export interface TermsSectionItem {
 
 function joinSpeechParts(...parts: Array<string | null | undefined>): string {
   return parts
-    .map((part) => part?.replace(/\s+/g, ' ').trim() ?? '')
+    .map((part) => part?.replace(/\s+/g, ' ').trim().replace(/\.+$/, '') ?? '')
     .filter((part) => part.length > 0)
     .join('. ');
 }
@@ -129,7 +129,9 @@ export class TermsContentComponent {
   }
 
   protected speechForSummary(): string {
-    return this.speechForKeys('termsSummaryTitle', 'termsSummaryBody');
+    return this.speechForKeys('termsSummaryTitle', 'termsSummaryBody', [
+      'termsSensitiveDataNotice',
+    ]);
   }
 
   protected speechForContact(): string {

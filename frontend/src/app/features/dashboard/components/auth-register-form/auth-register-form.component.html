@@ -300,6 +300,17 @@
             >
               {{ 'termsReadLinkLabel' | schemaTranslate: 'ui' }}
             </button>
+            <a
+              class="auth-card__terms-link"
+              data-testid="auth-register-read-privacy-link"
+              target="_blank"
+              rel="noopener"
+              [routerLink]="privacyRoute"
+              [attr.aria-label]="'privacyReadLinkLabel' | schemaTranslate: 'ui'"
+              [attr.title]="'privacyReadLinkLabel' | schemaTranslate: 'ui'"
+            >
+              {{ 'privacyReadLinkLabel' | schemaTranslate: 'ui' }}
+            </a>
           </div>
         </div>
         @if (form.controls.acceptTerms.touched && form.controls.acceptTerms.invalid) {

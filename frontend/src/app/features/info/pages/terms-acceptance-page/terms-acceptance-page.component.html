@@ -26,6 +26,7 @@
 
     <div
       class="terms-acceptance-page__terms-scroll"
+      #termsScroll
       data-testid="terms-acceptance-page-scroll"
       tabindex="0"
       role="region"
@@ -42,7 +43,7 @@
         class="terms-acceptance-page__checkbox"
         data-testid="terms-acceptance-page-checkbox"
         [checked]="accepted()"
-        [disabled]="isSubmitting()"
+        [disabled]="isSubmitting() || !hasReachedEnd()"
         [attr.title]="'termsAcceptanceCheckboxLabel' | schemaTranslate: 'ui'"
         (change)="onToggleAccepted($event)"
       />

@@ -102,6 +102,13 @@
     color: v.$text-secondary;
   }
 
+  &__last-updated {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: v.$text-secondary;
+  }
+
   &__sections {
     display: flex;
     flex-direction: column;

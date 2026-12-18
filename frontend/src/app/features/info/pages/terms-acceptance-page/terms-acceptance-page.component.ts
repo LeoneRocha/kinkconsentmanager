@@ -4,9 +4,12 @@ import {
   Component,
   DestroyRef,
   effect,
+  ElementRef,
+  afterNextRender,
   inject,
   OnInit,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
@@ -54,9 +57,19 @@ export class TermsAcceptancePageComponent implements OnInit {
   protected readonly isSubmitting = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
   protected readonly returnUrl = signal<string>(APP_ROUTE_URLS.dashboard);
-  private hasAutoAcceptedOnScroll = false;
+  /** Libera a caixa de aceite: o fim da leitura só habilita, quem marca é a pessoa. */
+  protected readonly hasReachedEnd = signal(false);
+  private readonly termsScroll = viewChild<ElementRef<HTMLElement>>('termsScroll');
+  private static readonly scrollEndThresholdPx = 16;
 
   constructor() {
+    afterNextRender(() => {
+      const container = this.termsScroll()?.nativeElement;
+      if (container && container.scrollHeight <= container.clientHeight) {
+        this.hasReachedEnd.set(true);
+      }
+    });
+
     effect(() => {
       if (!this.authService.isAuthenticated()) {
         void this.router.navigate([...APP_ROUTE_COMMANDS.landing], { replaceUrl: true });
@@ -91,20 +104,18 @@ export class TermsAcceptancePageComponent implements OnInit {
   }
 
   protected onTermsScroll(event: Event): void {
-    if (this.hasAutoAcceptedOnScroll || this.accepted() || this.isSubmitting()) {
+    if (this.hasReachedEnd()) {
       return;
     }
 
     const container = event.target as HTMLElement | null;
-    if (!container || container.scrollHeight <= container.clientHeight) {
+    if (!container) {
       return;
     }
 
-    const thresholdPx = 16;
+    const thresholdPx = TermsAcceptancePageComponent.scrollEndThresholdPx;
     if (container.scrollTop + container.clientHeight >= container.scrollHeight - thresholdPx) {
-      this.hasAutoAcceptedOnScroll = true;
-      this.accepted.set(true);
-      this.errorMessage.set(null);
+      this.hasReachedEnd.set(true);
     }
   }
 

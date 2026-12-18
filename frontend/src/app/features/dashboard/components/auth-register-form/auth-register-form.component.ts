@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { RegisterRequest } from '../../../../core/models';
+import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import { TERMS_ACCEPTANCE_CONFIG } from '../../../../core/services/terms-acceptance.config';
 import {
   passwordPolicyValidator,
@@ -15,7 +17,7 @@ const LOGIN_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/;
  */
 @Component({
   selector: 'app-auth-register-form',
-  imports: [ReactiveFormsModule, SchemaTranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, SchemaTranslatePipe],
   templateUrl: './auth-register-form.component.html',
   styleUrl: './auth-register-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,6 +34,7 @@ export class AuthRegisterFormComponent {
   readonly backRequested = output<void>();
   readonly readTermsRequested = output<void>();
 
+  protected readonly privacyRoute = APP_ROUTE_COMMANDS.privacy;
   protected readonly termsEnabled = this.termsConfig.enabled;
   protected readonly showPassword = signal<boolean>(false);
   protected readonly showConfirmPassword = signal<boolean>(false);

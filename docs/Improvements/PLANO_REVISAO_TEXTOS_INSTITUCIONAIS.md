@@ -118,6 +118,12 @@ Outros pontos ainda **não conferidos**. Entram na etapa de levantamento de fato
    - A Privacidade deve dizer, em linguagem simples, que guardamos a data, o IP e o nome de login usados no aceite, como prova do aceite, enquanto a conta existir.
    - **Para o futuro (fora desta revisão):** o PO prevê um processo próprio, com jobs, para quando a pessoa apagar a conta. Padrão de disparo pedido: endpoint na API chamado por Azure Function, mais um método no service que possa ser usado depois por um WebJob. A API não roda como worker. Isso será uma feature própria em `docs/Features/`. 
    - **Atualização de 18/12/2026:** o PO decidiu que a Privacidade **anuncia que o registro do aceite (data, versão, IP e login) continua guardado depois que a conta é apagada**, como prova jurídica. Hoje o código apaga esse registro junto com a conta. Por isso, **a onda 1 só pode ser publicada depois da feature de exclusão de conta** que preserva o aceite. O `especialista` deve avaliar a base legal da guarda depois da exclusão (LGPD art. 16, seção 11.1), e o prazo depois da exclusão fica para o advogado.
+7c. ✅ **Decisões do PO sobre as propostas das ondas 1 e 2 (18/12/2026):**
+   - **Dado sensível (vida sexual):** uma única caixa de aceite (não haverá caixa separada). Os Termos ganham um aviso **em negrito e em destaque** dizendo que o checklist trata de dados íntimos (vida sexual), que são dados sensíveis, e que ao aceitar a pessoa concorda com o uso deles só para o serviço. O destaque visual exige ajuste no `terms-content` (chave própria, exibida com ênfase).
+   - **Caixa marcada sozinha em `/terms/accept`:** corrigir. Rolar até o fim só libera a caixa; a pessoa marca por conta própria (código + teste).
+   - **Cadastro:** acrescentar o link "Ler Política de Privacidade" (chave nova `privacyReadLinkLabel` + HTML + spec). Não acrescentar a confirmação de 18 anos na caixa.
+   - **Privacidade:** aprovado o item próprio `privacySecCollectItemTermsRecord` (data, versão, IP e login do aceite, guardados mesmo após apagar a conta).
+   - **Datas:** `privacyLastUpdated` e `termsLastUpdated` aparecem também no leitor do cadastro e em `/terms/accept` (fora do bloco `@if (!embedded())`).
 7b. ✅ **Fatos confirmados pelo PO para a onda 1 (18/12/2026):**
    - Ligados em produção: Application Insights, login Google, login Microsoft e o canal Tally + Notion.
    - Retirar o consentimento = apagar a conta no perfil. Não haverá botão próprio por enquanto.
@@ -199,8 +205,8 @@ Atualizar no início (🟨) e no fim (✅) de cada onda.
 |---|---|---|---|---|---|---|
 | 0. Decisões da seção 5 e criação do agente `redator` | — | — | ✅ | ✅ (`.claude/agents/redator.md`) | — | — |
 | ~~0b. Feature de retenção do IP do aceite~~ | cancelada em 18/12/2026 (decisão 6 revista) | — | — | — | — | — |
-| 1. Privacidade (Fable, repriorizada) | ✅ (18/12/2026) | 🟨 | ⬜ | ⬜ | ⬜ | ⬜ |
-| 2. Termos (Fable, repriorizada) | ✅ (18/12/2026) | 🟨 | ⬜ | ⬜ | ⬜ | ⬜ |
+| 1. Privacidade (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](PROPOSTA_PRIVACIDADE_ONDA1.md)); revisão final ✅ ([deltas](REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ⬜ | ⬜ |
+| 2. Termos (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](PROPOSTA_TERMOS_ONDA2.md)); revisão final ✅ ([deltas](REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ⬜ | ⬜ |
 | 3. Landing + SEO | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 4. Sobre + Ajuda + Download | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 5. Suporte + avisos nas telas | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |

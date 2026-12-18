@@ -37,6 +37,7 @@ export class PrivacyPageComponent {
     return joinInfoSpeechParts(
       this.i18n.translateUi('privacyPageTitle'),
       this.i18n.translateUi('privacyPageSubtitle'),
+      this.i18n.translateUi('privacyLastUpdated'),
     );
   }
 
@@ -81,6 +82,7 @@ export class PrivacyPageComponent {
       bodyKey: 'privacySecCollectBody',
       itemKeys: [
         'privacySecCollectItemAccount',
+        'privacySecCollectItemTermsRecord',
         'privacySecCollectItemContent',
         'privacySecCollectItemTechnical',
         'privacySecCollectItemSupport',

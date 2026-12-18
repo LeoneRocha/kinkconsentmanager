@@ -93,4 +93,29 @@ describe('PrivacyPageComponent', () => {
         ?.getAttribute('href'),
     ).toBe('/help');
   });
+
+  // Cenário: Usuário abre a Política de Privacidade e quer saber se o texto mudou.
+  // Objetivo: Garantir que a data de última atualização apareça no cabeçalho, sem número de versão.
+  it('should show the last updated date in the header', () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    const lastUpdated = hostEl.querySelector(
+      '.info-page__header [data-testid="privacy-last-updated"]',
+    );
+
+    expect(lastUpdated?.textContent?.trim()).toBe(privacyTranslations.ui.privacyLastUpdated);
+  });
+
+  // Cenário: Usuário consulta quais dados são guardados.
+  // Objetivo: Garantir que o registro do aceite dos Termos seja um item próprio da lista de dados guardados.
+  it('should list the terms acceptance record in the collected data section', () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    const items = Array.from(
+      hostEl.querySelectorAll('[data-section-id="collect"] .info-page__card-list-item'),
+    ).map((item) => item.textContent?.trim());
+
+    expect(items).toHaveLength(6);
+    expect(items[1]).toBe(privacyTranslations.ui.privacySecCollectItemTermsRecord);
+  });
 });

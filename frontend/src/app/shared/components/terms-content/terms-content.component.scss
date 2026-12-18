@@ -10,6 +10,25 @@
   flex-direction: column;
   gap: 1.25rem;
 
+  &__last-updated {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: v.$text-secondary;
+  }
+
+  &__sensitive-notice {
+    margin: 0.35rem 0 0;
+    padding: 0.7rem 0.9rem;
+    border-radius: v.$radius-md;
+    border: 1px solid v.$accent-primary;
+    background-color: v.$accent-soft;
+    color: v.$text-primary;
+    font-size: 0.9rem;
+    font-weight: 800;
+    line-height: 1.55;
+  }
+
   &--embedded {
     gap: 0.75rem;
 

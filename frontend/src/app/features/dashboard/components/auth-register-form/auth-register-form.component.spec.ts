@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { TERMS_ACCEPTANCE_CONFIG } from '../../../../core/services/terms-acceptance.config';
 import { AuthRegisterFormComponent } from './auth-register-form.component';
@@ -10,7 +11,10 @@ describe('AuthRegisterFormComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AuthRegisterFormComponent],
-      providers: [provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' })],
+      providers: [
+        provideRouter([]),
+        provideTranslateService({ lang: 'pt-BR', fallbackLang: 'en-US' }),
+      ],
     }).compileComponents();
 
     const translate = TestBed.inject(TranslateService);
@@ -44,6 +48,7 @@ describe('AuthRegisterFormComponent', () => {
         authRegisterTermsCheckboxLabel: 'Li e concordo com os Termos de Uso.',
         authValidationTermsRequired: 'Aceite obrigatório.',
         termsReadLinkLabel: 'Ler termos de uso',
+        privacyReadLinkLabel: 'Ler Política de Privacidade',
       },
     });
     translate.use('pt-BR');
@@ -119,6 +124,20 @@ describe('AuthRegisterFormComponent', () => {
       .click();
 
     expect(readSpy).toHaveBeenCalledTimes(1);
+  });
+
+  // Cenário: Cadastro com aceite dos Termos habilitado.
+  // Objetivo: Exibir o link para a Política de Privacidade, apontando para a rota de privacidade, sem alterar a caixa de aceite.
+  it('should render the privacy policy link pointing to the privacy route', () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    const link = hostEl.querySelector<HTMLAnchorElement>(
+      '[data-testid="auth-register-read-privacy-link"]',
+    )!;
+
+    expect(link.getAttribute('href')).toBe('/privacy');
+    expect(link.textContent?.trim()).toBe('Ler Política de Privacidade');
+    expect(link.getAttribute('aria-label')).toBe('Ler Política de Privacidade');
   });
 
   // Cenário: Divergência entre senha e confirmação e clique nos links de navegação.

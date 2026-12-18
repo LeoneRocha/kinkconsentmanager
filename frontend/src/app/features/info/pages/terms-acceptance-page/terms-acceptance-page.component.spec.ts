@@ -181,8 +181,10 @@ describe('TermsAcceptancePageComponent', () => {
   });
 
   // Cenário: Usuário lê os termos rolando o container até o final.
-  // Objetivo: Marcar o checkbox e liberar o botão automaticamente ao atingir o fim do scroll, respeitando desmarcação manual posterior.
-  it('should auto-check acceptance when scrolling to the bottom and respect manual uncheck afterward', async () => {
+  // Objetivo: Garantir que rolar até o fim apenas habilita a caixa de aceite, sem marcá-la, e que a marcação segue sendo ação da pessoa.
+  it('should enable the checkbox at the end of the scroll without checking it', async () => {
+    jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(600);
+    jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
     await createFixture('/dashboard');
 
     const hostEl = fixture.nativeElement as HTMLElement;
@@ -195,32 +197,43 @@ describe('TermsAcceptancePageComponent', () => {
     const confirmBtn = hostEl.querySelector<HTMLButtonElement>(
       '[data-testid="terms-acceptance-page-confirm-btn"]',
     )!;
-
-    Object.defineProperty(scrollBox, 'scrollHeight', { value: 600, configurable: true });
-    Object.defineProperty(scrollBox, 'clientHeight', { value: 200, configurable: true });
     Object.defineProperty(scrollBox, 'scrollTop', {
       value: 150,
       writable: true,
       configurable: true,
     });
 
+    expect(checkbox.disabled).toBe(true);
+
     scrollBox.dispatchEvent(new Event('scroll'));
     await fixture.whenStable();
+    expect(checkbox.disabled).toBe(true);
     expect(checkbox.checked).toBe(false);
-    expect(confirmBtn.disabled).toBe(true);
 
     scrollBox.scrollTop = 390;
     scrollBox.dispatchEvent(new Event('scroll'));
     await fixture.whenStable();
-    expect(checkbox.checked).toBe(true);
-    expect(confirmBtn.disabled).toBe(false);
-
-    checkbox.checked = false;
-    checkbox.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    scrollBox.dispatchEvent(new Event('scroll'));
-    await fixture.whenStable();
+    expect(checkbox.disabled).toBe(false);
     expect(checkbox.checked).toBe(false);
     expect(confirmBtn.disabled).toBe(true);
+
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(checkbox.checked).toBe(true);
+    expect(confirmBtn.disabled).toBe(false);
+  });
+
+  // Cenário: Termos cabem na tela sem rolagem.
+  // Objetivo: Garantir que a caixa de aceite nasce habilitada quando não há o que rolar.
+  it('should enable the checkbox from the start when the content does not overflow', async () => {
+    await createFixture('/dashboard');
+
+    const checkbox = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '[data-testid="terms-acceptance-page-checkbox"]',
+    )!;
+
+    expect(checkbox.disabled).toBe(false);
+    expect(checkbox.checked).toBe(false);
   });
 });

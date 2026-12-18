@@ -17,8 +17,10 @@ describe('TermsContentComponent', () => {
       ui: {
         termsPageTitle: 'Termos de Uso',
         termsPageSubtitle: 'Regras claras.',
+        termsLastUpdated: 'Última atualização: 18 de dezembro de 2026',
         termsSummaryTitle: 'Resumo rápido',
         termsSummaryBody: 'Ferramenta 18+.',
+        termsSensitiveDataNotice: 'Atenção: dados sensíveis.',
         termsSecEligibilityTitle: '1. Elegibilidade',
         termsSecEligibilityBody: 'Condições.',
         termsSecEligibilityItemAcceptance: 'Aceitação.',
@@ -84,5 +86,45 @@ describe('TermsContentComponent', () => {
 
     expect(hostEl.querySelector('.info-page__header')).toBeNull();
     expect(hostEl.querySelectorAll('.info-page__card')).toHaveLength(10);
+  });
+
+  // Cenário: Leitor dos Termos aberto no cadastro ou em /terms/accept (modo embutido).
+  // Objetivo: Garantir que a data de última atualização apareça também sem o cabeçalho da página.
+  it('should show the last updated date both in the page and in embedded mode', async () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const selector = '[data-testid="terms-last-updated"]';
+
+    expect(hostEl.querySelector(selector)?.textContent?.trim()).toBe(
+      'Última atualização: 18 de dezembro de 2026',
+    );
+
+    fixture.componentRef.setInput('embedded', true);
+    await fixture.whenStable();
+
+    expect(hostEl.querySelector('.info-page__header')).toBeNull();
+    expect(hostEl.querySelector(selector)?.textContent?.trim()).toBe(
+      'Última atualização: 18 de dezembro de 2026',
+    );
+  });
+
+  // Cenário: Pessoa lê o resumo dos Termos, que trata de dados íntimos.
+  // Objetivo: Garantir que o aviso de dado sensível apareça no card do resumo, em destaque, e na leitura em voz alta.
+  it('should render the sensitive data notice emphasized inside the summary card and in its speech', () => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    const summary = hostEl.querySelector('[data-section-id="summary"]')!;
+    const notice = summary.querySelector('[data-testid="terms-sensitive-notice"]');
+    const body = summary.querySelector('.info-page__card-body');
+
+    expect(notice?.querySelector('strong')?.textContent?.trim()).toBe('Atenção: dados sensíveis.');
+    expect(body?.nextElementSibling).toBe(notice);
+    expect(hostEl.querySelectorAll('.info-page__card')).toHaveLength(10);
+
+    const speech = (
+      fixture.componentInstance as unknown as { speechForSummary(): string }
+    ).speechForSummary();
+
+    expect(speech).toBe('Resumo rápido. Ferramenta 18+. Atenção: dados sensíveis');
+    expect(speech).not.toContain('..');
   });
 });

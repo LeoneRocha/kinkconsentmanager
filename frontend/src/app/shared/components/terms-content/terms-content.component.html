@@ -20,6 +20,14 @@
     </header>
   }
 
+  <p
+    class="terms-content__last-updated"
+    data-testid="terms-last-updated"
+    [attr.title]="'termsLastUpdated' | schemaTranslate: 'ui'"
+  >
+    {{ 'termsLastUpdated' | schemaTranslate: 'ui' }}
+  </p>
+
   <div class="info-page__sections">
     <article class="info-page__card info-page__card--summary" data-section-id="summary">
       <div class="info-page__card-heading">
@@ -34,6 +42,13 @@
       </div>
       <p class="info-page__card-body" [attr.title]="'termsSummaryBody' | schemaTranslate: 'ui'">
         {{ 'termsSummaryBody' | schemaTranslate: 'ui' }}
+      </p>
+      <p
+        class="terms-content__sensitive-notice"
+        data-testid="terms-sensitive-notice"
+        [attr.title]="'termsSensitiveDataNotice' | schemaTranslate: 'ui'"
+      >
+        <strong>{{ 'termsSensitiveDataNotice' | schemaTranslate: 'ui' }}</strong>
       </p>
     </article>
 

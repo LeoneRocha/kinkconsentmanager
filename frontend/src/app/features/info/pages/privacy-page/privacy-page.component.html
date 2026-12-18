@@ -22,6 +22,13 @@
       <p class="info-page__subtitle" [attr.title]="'privacyPageSubtitle' | schemaTranslate: 'ui'">
         {{ 'privacyPageSubtitle' | schemaTranslate: 'ui' }}
       </p>
+      <p
+        class="info-page__last-updated"
+        data-testid="privacy-last-updated"
+        [attr.title]="'privacyLastUpdated' | schemaTranslate: 'ui'"
+      >
+        {{ 'privacyLastUpdated' | schemaTranslate: 'ui' }}
+      </p>
     </div>
     <app-read-aloud-button
       class="info-page__header-speak"
