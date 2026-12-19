@@ -15,6 +15,8 @@
     "watch": "ng build --watch --configuration development",
     "check:i18n": "node ./scripts/check-i18n-keys.mjs",
     "catalog:uids": "node ./scripts/generate-checklist-uids.mjs",
+    "legal:docs": "node ./scripts/generate-legal-documents.mjs",
+    "legal:docs:check": "node ./scripts/generate-legal-documents.mjs --check",
     "test": "jest",
     "test:ci": "jest --ci",
     "test:watch": "jest --watch",

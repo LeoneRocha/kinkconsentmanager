@@ -9,8 +9,10 @@ namespace KinkConsentManager.Core.Infrastructure.Data.Configurations;
 /// </summary>
 public sealed class UserKinkAcceptedTermConfiguration : IEntityTypeConfiguration<UserKinkAcceptedTerm>
 {
+    private const string ArchivedFilter = "\"OriginalUserKinkId\" IS NOT NULL";
+
     /// <summary>
-    /// Configura tabela, colunas de auditoria LGPD, índice único 0..1 e relacionamento com <see cref="UserKink"/>.
+    /// Configura tabela, colunas de auditoria LGPD, índice único do aceite vigente, índices parciais do arquivo e relacionamento com <see cref="UserKink"/>.
     /// </summary>
     /// <param name="entity">Construtor de metadados da entidade <see cref="UserKinkAcceptedTerm"/>.</param>
     public void Configure(EntityTypeBuilder<UserKinkAcceptedTerm> entity)
@@ -19,7 +21,11 @@ public sealed class UserKinkAcceptedTermConfiguration : IEntityTypeConfiguration
         entity.HasKey(t => t.Id);
         entity.Property(t => t.Id).ValueGeneratedOnAdd();
 
-        entity.Property(t => t.UserKinkId).IsRequired();
+        entity.Property(t => t.UserKinkId).IsRequired(false);
+        entity.Property(t => t.OriginalUserKinkId).IsRequired(false);
+        entity.Property(t => t.ArchiveReason).HasConversion<short?>().IsRequired(false);
+        entity.Property(t => t.ArchivedAtUtc).IsRequired(false);
+        entity.Property(t => t.AccountDeletedAtUtc).IsRequired(false);
         entity.Property(t => t.ConsentType).HasConversion<short>().IsRequired();
         entity.Property(t => t.ConsentVersion).HasConversion<short>().IsRequired();
         entity.Property(t => t.Accepted).IsRequired();
@@ -38,9 +44,19 @@ public sealed class UserKinkAcceptedTermConfiguration : IEntityTypeConfiguration
             .IsUnique()
             .HasDatabaseName("IX_UserKinkAcceptedTerms_UserKinkId");
 
+        // Índices parciais (só linhas arquivadas): a consulta de prova por conta original ou por login não pesa no aceite vigente.
+        entity.HasIndex(t => t.OriginalUserKinkId)
+            .HasDatabaseName("IX_UserKinkAcceptedTerms_OriginalUserKinkId")
+            .HasFilter(ArchivedFilter);
+
+        entity.HasIndex(t => t.LoginSnapshot)
+            .HasDatabaseName("IX_UserKinkAcceptedTerms_LoginSnapshot")
+            .HasFilter(ArchivedFilter);
+
         entity.HasOne(t => t.UserKink)
             .WithOne(u => u.AcceptedTerm)
             .HasForeignKey<UserKinkAcceptedTerm>(t => t.UserKinkId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }

@@ -103,17 +103,10 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(KinkConsentManagerGenericRepository<>));
         builder.Services.AddScoped<IUserKinkRepository, UserKinkRepository>();
         builder.Services.AddScoped<IUserKinkAcceptedTermRepository, UserKinkAcceptedTermRepository>();
-        builder.Services.AddScoped<ITermsDocumentVersionRepository, TermsDocumentVersionRepository>();
-        builder.Services.AddSingleton<ITermsSnapshotCatalog, EmbeddedTermsSnapshotCatalog>();
+        builder.Services.AddSingleton<ILegalDocumentCatalog, LegalDocumentCatalog>();
         builder.Services.AddScoped<ITermsDocumentService, TermsDocumentService>();
-        builder.Services.AddScoped<TermsDocumentSeeder>();
-        // No provedor InMemory (testes) a carga não roda: gravar antes do EnsureCreated impediria o HasData do seed de usuários.
-        if (!DatabaseProviderNameHelper.Normalize(
-                builder.Configuration.GetValue("DatabaseProvider", DatabaseProviderNameHelper.PostgreSql))
-            .Equals(DatabaseProviderNameHelper.InMemory, StringComparison.Ordinal))
-        {
-            builder.Services.AddHostedService<TermsDocumentSeedHostedService>();
-        }
+        // Registra as versões efetivas e falha a subida se faltar algum dos 6 .md embutidos (Termos e Política vigentes por idioma).
+        builder.Services.AddHostedService<TermsStartupCheck>();
         builder.Services.AddScoped<IUserKinkRefreshTokenRepository, UserKinkRefreshTokenRepository>();
         // Versões desconhecidas ou mínima maior que a vigente impedem a subida (ValidateOnStart).
         builder.Services.AddSingleton<IValidateOptions<TermsOfUseOptions>, TermsOfUseOptionsValidator>();

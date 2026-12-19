@@ -14,6 +14,10 @@
     <!-- Cópias dos Termos por versão e idioma (provas): nome lógico TermsSnapshots/<versão>/<idioma>.json -->
     <EmbeddedResource Include="Infrastructure\Resources\TermsSnapshots\**\*.json"
                       LogicalName="TermsSnapshots/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+    <!-- Termos de Uso e Política de Privacidade vigentes (só a versão atual), gerados do frontend: nome lógico LegalDocuments/<doc>.<idioma>.md. WithCulture=false: o MSBuild trataria "terms.pt-BR.md" como recurso de satélite por cultura -->
+    <EmbeddedResource Include="Infrastructure\Resources\LegalDocuments\*.md"
+                      LogicalName="LegalDocuments/%(Filename)%(Extension)"
+                      WithCulture="false" />
   </ItemGroup>
 
   <ItemGroup>

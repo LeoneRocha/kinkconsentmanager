@@ -19,6 +19,16 @@ public interface IUserKinkAcceptedTermRepository : IGenericRepository<UserKinkAc
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Busca (somente leitura) um aceite, vigente ou arquivado, já com o conteúdo comprimido (<c>Include</c> explícito).
+    /// Só para leitura interna: login, refresh e consultas de usuário nunca carregam o conteúdo.
+    /// </summary>
+    /// <param name="acceptedTermId">Identificador do aceite.</param>
+    /// <param name="cancellationToken">Token de cancelamento assíncrono.</param>
+    Task<UserKinkAcceptedTerm?> GetWithContentAsync(
+        long acceptedTermId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Grava o aceite do usuário com a linha dele bloqueada (mesma serialização da exclusão da conta).
     /// Sem aceite anterior, insere. Com aceite de outra versão, copia o anterior para o arquivo
     /// (<c>SupersededByNewVersion</c>) e grava o novo no mesmo <c>SaveChanges</c>. Com aceite ativo da mesma versão

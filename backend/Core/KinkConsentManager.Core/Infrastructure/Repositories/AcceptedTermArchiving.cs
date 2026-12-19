@@ -1,65 +1,33 @@
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Enums;
-using KinkConsentManager.Core.Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
 
 namespace KinkConsentManager.Core.Infrastructure.Repositories;
 
 /// <summary>
-/// Montagem e gravação da cópia imutável do aceite em <c>UserKinkAcceptedTermArchives</c>, compartilhada pela exclusão da conta
-/// (<c>AccountDeleted</c>) e pela troca de versão do aceite (<c>SupersededByNewVersion</c>).
+/// Arquivamento do aceite dos Termos na tabela única <c>UserKinkAcceptedTerms</c>: a linha é solta do usuário (sem cópia e sem
+/// exclusão), compartilhado pela exclusão da conta (<c>AccountDeleted</c>) e pela troca de versão (<c>SupersededByNewVersion</c>).
 /// </summary>
 internal static class AcceptedTermArchiving
 {
-    /// <summary>Monta a cópia do aceite. <c>AccountDeletedAtUtc</c> só é preenchida quando o motivo é a exclusão da conta.</summary>
-    internal static UserKinkAcceptedTermArchive BuildArchive(UserKinkAcceptedTerm term, TermsArchiveReasonType reason)
-    {
-        var now = DateTime.UtcNow;
-        return new UserKinkAcceptedTermArchive
-        {
-            OriginalUserKinkId = term.UserKinkId,
-            OriginalAcceptedTermId = term.Id,
-            ConsentType = term.ConsentType,
-            ConsentVersion = term.ConsentVersion,
-            AcceptedAtUtc = term.AcceptedAtUtc,
-            AcceptedIp = term.AcceptedIp,
-            Source = term.Source,
-            LoginSnapshot = term.LoginSnapshot,
-            TermsPublishedAtUtc = term.TermsPublishedAtUtc,
-            TermsLanguage = term.TermsLanguage,
-            TermsContentSha256 = term.TermsContentSha256,
-            ArchiveReason = reason,
-            ArchivedAtUtc = now,
-            AccountDeletedAtUtc = reason == TermsArchiveReasonType.AccountDeleted ? now : null,
-            CreatedAt = now,
-            UpdatedAt = now,
-            IsActive = true
-        };
-    }
-
-    /// <summary>Indica se o aceite já tem cópia (mesma chave do índice único: conta, versão e data do aceite).</summary>
-    internal static async Task<bool> IsArchivedAsync(
-        KinkConsentManagerDbContext context,
-        UserKinkAcceptedTerm term,
-        CancellationToken cancellationToken) =>
-        await context.Set<UserKinkAcceptedTermArchive>().AsNoTracking().AnyAsync(
-            a => a.OriginalUserKinkId == term.UserKinkId
-                 && a.ConsentVersion == term.ConsentVersion
-                 && a.AcceptedAtUtc == term.AcceptedAtUtc,
-            cancellationToken);
-
-    /// <summary>Acrescenta a cópia ao contexto (sem salvar) quando ela ainda não existe.</summary>
-    internal static async Task StageArchiveAsync(
-        KinkConsentManagerDbContext context,
+    /// <summary>
+    /// Solta a linha do usuário e registra o motivo. Preserva data, IP, login, idioma, hash e versão do aceite.
+    /// <c>AccountDeletedAtUtc</c> só é preenchida quando o motivo é a exclusão da conta. Não salva.
+    /// </summary>
+    /// <param name="term">Linha vigente (rastreada pelo contexto).</param>
+    /// <param name="reason">Motivo do arquivamento.</param>
+    /// <param name="originalUserKinkId">Conta a que o aceite pertencia.</param>
+    /// <param name="now">Momento do arquivamento (UTC).</param>
+    internal static void Release(
         UserKinkAcceptedTerm term,
         TermsArchiveReasonType reason,
-        CancellationToken cancellationToken)
+        long originalUserKinkId,
+        DateTime now)
     {
-        if (await IsArchivedAsync(context, term, cancellationToken))
-        {
-            return;
-        }
-
-        await context.Set<UserKinkAcceptedTermArchive>().AddAsync(BuildArchive(term, reason), cancellationToken);
+        term.UserKinkId = null;
+        term.OriginalUserKinkId = originalUserKinkId;
+        term.ArchiveReason = reason;
+        term.ArchivedAtUtc = now;
+        term.AccountDeletedAtUtc = reason == TermsArchiveReasonType.AccountDeleted ? now : null;
+        term.UpdatedAt = now;
     }
 }

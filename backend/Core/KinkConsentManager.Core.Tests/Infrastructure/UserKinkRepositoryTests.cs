@@ -347,15 +347,16 @@ public sealed class UserKinkRepositoryTests
             (await _dbContext.UserKinkChecklistShares.AnyAsync(s => s.UserKinkId == targetUser.Id)).Should().BeFalse();
             (await _dbContext.UserKinkRefreshTokens.AnyAsync(r => r.UserKinkId == targetUser.Id)).Should().BeFalse();
             (await _dbContext.UserKinkExternalLogins.AnyAsync(l => l.UserKinkId == targetUser.Id)).Should().BeFalse();
-            (await _dbContext.UserKinkAcceptedTerms.AnyAsync(t => t.UserKinkId == targetUser.Id)).Should().BeFalse();
+            (await _dbContext.UserKinkAcceptedTerms.AnyAsync(t => t.UserKinkId == targetUser.Id)).Should().BeFalse("nenhum aceite vigente sobra para a conta apagada");
             (await _dbContext.UserKinks.AnyAsync(u => u.Id == bystanderId)).Should().BeTrue();
         }
 
-        var archive = await _dbContext.UserKinkAcceptedTermArchives.AsNoTracking().SingleAsync();
+        var archive = await _dbContext.UserKinkAcceptedTerms.AsNoTracking().SingleAsync();
         using (Assert.EnterMultipleScope())
         {
             archive.OriginalUserKinkId.Should().Be(targetUser.Id);
-            archive.OriginalAcceptedTermId.Should().Be(acceptedTermId);
+            archive.Id.Should().Be(acceptedTermId, "a própria linha é solta da conta, sem cópia");
+            archive.UserKinkId.Should().BeNull();
             archive.ConsentType.Should().Be(TermsConsentType.TermsOfUse);
             archive.ConsentVersion.Should().Be(TermsConsentVersionType.V1_0_0);
             archive.AcceptedAtUtc.Should().Be(acceptedAtUtc);
@@ -363,7 +364,7 @@ public sealed class UserKinkRepositoryTests
             archive.Source.Should().Be(TermsAcceptanceSourceType.EmailRegistration);
             archive.LoginSnapshot.Should().Be("Delete_Target");
             archive.ArchiveReason.Should().Be(TermsArchiveReasonType.AccountDeleted);
-            archive.ArchivedAtUtc.Should().NotBe(default);
+            archive.ArchivedAtUtc.Should().NotBeNull();
             archive.AccountDeletedAtUtc.Should().NotBeNull();
             archive.TermsPublishedAtUtc.Should().Be(new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc));
             archive.TermsLanguage.Should().Be("pt-BR");
@@ -372,7 +373,7 @@ public sealed class UserKinkRepositoryTests
     }
 
     [Test]
-    public async Task HardDeleteWithCascadeAsync_WhenUserHasNoAcceptedTerm_ShouldNotCreateArchive()
+    public async Task HardDeleteWithCascadeAsync_WhenUserHasNoAcceptedTerm_ShouldNotCreateArchivedRow()
     {
         // Cenário: Conta sem aceite de Termos registrado.
         // Objetivo: Não há prova a guardar, então nenhum registro de arquivo é criado e a conta é removida.
@@ -384,7 +385,7 @@ public sealed class UserKinkRepositoryTests
         using (Assert.EnterMultipleScope())
         {
             (await _dbContext.UserKinks.AnyAsync(u => u.Id == userId)).Should().BeFalse();
-            (await _dbContext.UserKinkAcceptedTermArchives.CountAsync()).Should().Be(0);
+            (await _dbContext.UserKinkAcceptedTerms.CountAsync()).Should().Be(0);
         }
     }
 
@@ -402,7 +403,7 @@ public sealed class UserKinkRepositoryTests
         using (Assert.EnterMultipleScope())
         {
             second.Should().BeEmpty();
-            (await _dbContext.UserKinkAcceptedTermArchives.CountAsync(a => a.OriginalUserKinkId == userId)).Should().Be(1);
+            (await _dbContext.UserKinkAcceptedTerms.CountAsync(a => a.OriginalUserKinkId == userId && a.UserKinkId == null && a.ArchiveReason == TermsArchiveReasonType.AccountDeleted)).Should().Be(1);
         }
     }
 
@@ -419,7 +420,7 @@ public sealed class UserKinkRepositoryTests
         using (Assert.EnterMultipleScope())
         {
             (await _dbContext.UserKinks.AnyAsync(u => u.Id == userId)).Should().BeFalse();
-            (await _dbContext.UserKinkAcceptedTermArchives.CountAsync(a => a.OriginalUserKinkId == userId)).Should().Be(1);
+            (await _dbContext.UserKinkAcceptedTerms.CountAsync(a => a.OriginalUserKinkId == userId && a.UserKinkId == null && a.ArchiveReason == TermsArchiveReasonType.AccountDeleted)).Should().Be(1);
         }
     }
 
@@ -436,13 +437,13 @@ public sealed class UserKinkRepositoryTests
         await _repository.HardDeleteWithCascadeAsync(secondId);
         _dbContext.ChangeTracker.Clear();
 
-        var archives = await _dbContext.UserKinkAcceptedTermArchives.AsNoTracking()
+        var archives = await _dbContext.UserKinkAcceptedTerms.AsNoTracking()
             .Where(a => a.LoginSnapshot == "Reused_Login")
             .ToListAsync();
         using (Assert.EnterMultipleScope())
         {
             archives.Should().HaveCount(2);
-            archives.Select(a => a.OriginalUserKinkId).Should().BeEquivalentTo([firstId, secondId]);
+            archives.Select(a => a.OriginalUserKinkId).Should().BeEquivalentTo(new long?[] { firstId, secondId });
             firstId.Should().NotBe(secondId);
         }
     }
@@ -461,71 +462,106 @@ public sealed class UserKinkRepositoryTests
     }
 
     [Test]
-    public async Task HardDeleteWithCascadeAsync_WhenSaveFailsAfterConcurrentDeleteWithArchive_ShouldNotThrowNorDuplicate()
+    public async Task HardDeleteWithCascadeAsync_WhenSaveFailsAfterConcurrentDeleteThatReleasedTheRow_ShouldNotThrowNorDuplicate()
     {
-        // Cenário: Outra execução apaga a conta e grava o arquivo entre a leitura e o SaveChanges desta; o SaveChanges desta falha.
-        // Objetivo: Considera feito, não lança e não duplica o arquivo.
+        // Cenário: Outra execução solta o aceite (AccountDeleted) e apaga a conta entre a leitura e o SaveChanges desta; o SaveChanges desta falha.
+        // Objetivo: Considera feito, não lança e não duplica nem altera a linha arquivada pela outra execução.
         var scenario = await CreateFaultyScenarioAsync(
-            side => DeleteAccountAsConcurrentWorkerAsync(side, writeArchive: true));
+            side => DeleteAccountAsConcurrentWorkerAsync(side, ConcurrentMode.ReleasesRow));
 
         var act = async () => await scenario.Repository.HardDeleteWithCascadeAsync(scenario.UserId);
 
         await act.Should().NotThrowAsync();
+        var rows = await scenario.Side.UserKinkAcceptedTerms.AsNoTracking()
+            .Where(a => a.OriginalUserKinkId == scenario.UserId).ToListAsync();
         using (Assert.EnterMultipleScope())
         {
             (await scenario.Side.UserKinks.AsNoTracking().AnyAsync(u => u.Id == scenario.UserId)).Should().BeFalse();
-            (await scenario.Side.UserKinkAcceptedTermArchives.AsNoTracking()
-                .CountAsync(a => a.OriginalUserKinkId == scenario.UserId)).Should().Be(1);
+            rows.Should().ContainSingle();
+            rows[0].ArchiveReason.Should().Be(TermsArchiveReasonType.AccountDeleted);
+            rows[0].ArchivedAtUtc.Should().Be(ConcurrentArchivedAt);
         }
     }
 
     [Test]
-    public async Task HardDeleteWithCascadeAsync_WhenSaveFailsAfterConcurrentDeleteWithoutArchive_ShouldWriteArchiveCopy()
+    public async Task HardDeleteWithCascadeAsync_WhenSaveFailsAfterConcurrentDeleteThatRemovedTheRow_ShouldWriteTheProofAgain()
     {
-        // Cenário: A conta some por outro caminho e o arquivo não foi gravado; o SaveChanges desta execução falha.
-        // Objetivo: A cópia já montada em memória é gravada, com os dados do aceite, para a prova nunca se perder.
+        // Cenário: A conta e a linha do aceite somem por outro caminho; o SaveChanges desta execução falha.
+        // Objetivo: A prova lida antes da falha é gravada de novo, já solta da conta, com conta original e motivo, para nunca se perder.
         var scenario = await CreateFaultyScenarioAsync(
-            side => DeleteAccountAsConcurrentWorkerAsync(side, writeArchive: false));
+            side => DeleteAccountAsConcurrentWorkerAsync(side, ConcurrentMode.DeletesRow));
 
         await scenario.Repository.HardDeleteWithCascadeAsync(scenario.UserId);
 
-        var archives = await scenario.Side.UserKinkAcceptedTermArchives.AsNoTracking()
+        var rows = await scenario.Side.UserKinkAcceptedTerms.AsNoTracking()
             .Where(a => a.OriginalUserKinkId == scenario.UserId)
             .ToListAsync();
         using (Assert.EnterMultipleScope())
         {
-            archives.Should().ContainSingle();
-            archives[0].LoginSnapshot.Should().Be("Faulty_User");
-            archives[0].ArchiveReason.Should().Be(TermsArchiveReasonType.AccountDeleted);
+            rows.Should().ContainSingle();
+            rows[0].UserKinkId.Should().BeNull();
+            rows[0].LoginSnapshot.Should().Be("Faulty_User");
+            rows[0].ArchiveReason.Should().Be(TermsArchiveReasonType.AccountDeleted);
+            rows[0].ArchivedAtUtc.Should().NotBeNull();
+            rows[0].AccountDeletedAtUtc.Should().NotBeNull();
         }
     }
 
-    private static async Task DeleteAccountAsConcurrentWorkerAsync(KinkConsentManagerDbContext side, bool writeArchive)
+    [Test]
+    public async Task HardDeleteWithCascadeAsync_WhenSaveFailsAfterConcurrentDeleteThatOnlySetTheForeignKeyToNull_ShouldCompleteReasonAndOriginalAccount()
+    {
+        // Cenário: A conta é apagada por outro caminho e a linha do aceite fica só solta pelo SET NULL, sem conta original nem motivo.
+        // Objetivo: A prova é completada (OriginalUserKinkId, AccountDeleted, datas) e nenhum dado dela é perdido.
+        var scenario = await CreateFaultyScenarioAsync(
+            side => DeleteAccountAsConcurrentWorkerAsync(side, ConcurrentMode.OnlyDeletesUser));
+
+        await scenario.Repository.HardDeleteWithCascadeAsync(scenario.UserId);
+
+        var rows = await scenario.Side.UserKinkAcceptedTerms.AsNoTracking().ToListAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            rows.Should().ContainSingle();
+            rows[0].UserKinkId.Should().BeNull();
+            rows[0].OriginalUserKinkId.Should().Be(scenario.UserId);
+            rows[0].ArchiveReason.Should().Be(TermsArchiveReasonType.AccountDeleted);
+            rows[0].AccountDeletedAtUtc.Should().NotBeNull();
+            rows[0].LoginSnapshot.Should().Be("Faulty_User");
+            rows[0].AcceptedIp.Should().Be("203.0.113.50");
+        }
+    }
+
+    private static readonly DateTime ConcurrentArchivedAt = new(2026, 12, 19, 12, 0, 0, DateTimeKind.Utc);
+
+    private enum ConcurrentMode
+    {
+        ReleasesRow,
+        DeletesRow,
+        OnlyDeletesUser
+    }
+
+    private static async Task DeleteAccountAsConcurrentWorkerAsync(KinkConsentManagerDbContext side, ConcurrentMode mode)
     {
         var user = await side.UserKinks.Include(u => u.AcceptedTerm).SingleAsync(u => u.AcceptedTerm != null);
-        if (writeArchive)
+        switch (mode)
         {
-            side.UserKinkAcceptedTermArchives.Add(new UserKinkAcceptedTermArchive
-            {
-                OriginalUserKinkId = user.Id,
-                OriginalAcceptedTermId = user.AcceptedTerm!.Id,
-                ConsentType = user.AcceptedTerm.ConsentType,
-                ConsentVersion = user.AcceptedTerm.ConsentVersion,
-                AcceptedAtUtc = user.AcceptedTerm.AcceptedAtUtc,
-                Source = user.AcceptedTerm.Source,
-                LoginSnapshot = user.AcceptedTerm.LoginSnapshot,
-                ArchiveReason = TermsArchiveReasonType.AccountDeleted,
-                ArchivedAtUtc = DateTime.UtcNow,
-                AccountDeletedAtUtc = DateTime.UtcNow,
-                CreatedAt = DateTime.UtcNow,
-                UpdatedAt = DateTime.UtcNow
-            });
+            case ConcurrentMode.ReleasesRow:
+                user.AcceptedTerm!.UserKinkId = null;
+                user.AcceptedTerm.OriginalUserKinkId = user.Id;
+                user.AcceptedTerm.ArchiveReason = TermsArchiveReasonType.AccountDeleted;
+                user.AcceptedTerm.ArchivedAtUtc = ConcurrentArchivedAt;
+                user.AcceptedTerm.AccountDeletedAtUtc = ConcurrentArchivedAt;
+                break;
+            case ConcurrentMode.DeletesRow:
+                side.UserKinkAcceptedTerms.Remove(user.AcceptedTerm!);
+                break;
         }
 
-        side.UserKinkAcceptedTerms.Remove(user.AcceptedTerm!);
         side.UserKinks.Remove(user);
+        side.AllowAcceptedTermWrites = true;
         await side.SaveChangesAsync();
+        side.AllowAcceptedTermWrites = false;
     }
+
 
     private async Task<FaultyScenario> CreateFaultyScenarioAsync(Func<KinkConsentManagerDbContext, Task> concurrentWork)
     {

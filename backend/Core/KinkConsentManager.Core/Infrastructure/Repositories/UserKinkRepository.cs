@@ -214,7 +214,17 @@ public sealed class UserKinkRepository
                     }
 
                     (shareTokens, acceptedTerm) = staged.Value;
-                    await _context.SaveChangesAsync(token);
+                    // A permissão só vale para soltar o aceite vigente (AccountDeleted) na mesma gravação que apaga a conta.
+                    _context.AllowAcceptedTermWrites = true;
+                    try
+                    {
+                        await _context.SaveChangesAsync(token);
+                    }
+                    finally
+                    {
+                        _context.AllowAcceptedTermWrites = false;
+                    }
+
                     return true;
                 },
                 cancellationToken);
@@ -230,16 +240,55 @@ public sealed class UserKinkRepository
                 throw;
             }
 
-            // A conta sumiu, mas a prova do aceite nunca pode se perder: se o arquivo não existe, grava a cópia já montada.
-            if (acceptedTerm is not null && !await AcceptedTermArchiving.IsArchivedAsync(_context, acceptedTerm, cancellationToken))
+            // A conta sumiu, mas a prova do aceite nunca pode se perder nem ficar sem motivo e conta original.
+            if (acceptedTerm is not null)
             {
-                await _context.Set<UserKinkAcceptedTermArchive>()
-                    .AddAsync(AcceptedTermArchiving.BuildArchive(acceptedTerm, TermsArchiveReasonType.AccountDeleted), cancellationToken);
-                await _context.SaveChangesAsync(cancellationToken);
+                await EnsureAcceptedTermProofKeptAsync(acceptedTerm, userKinkId, cancellationToken);
             }
         }
 
         return shareTokens;
+    }
+
+    private async Task EnsureAcceptedTermProofKeptAsync(
+        UserKinkAcceptedTerm snapshot,
+        long userKinkId,
+        CancellationToken cancellationToken)
+    {
+        var archivedAt = snapshot.ArchivedAtUtc ?? DateTime.UtcNow;
+        var stored = await _context.Set<UserKinkAcceptedTerm>().AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == snapshot.Id, cancellationToken);
+
+        if (stored is null)
+        {
+            // A linha sumiu por outro caminho: regrava a prova lida antes da falha (já com motivo e conta original).
+            snapshot.UserKink = null;
+            AcceptedTermArchiving.Release(snapshot, TermsArchiveReasonType.AccountDeleted, userKinkId, archivedAt);
+            await _context.Set<UserKinkAcceptedTerm>().AddAsync(snapshot, cancellationToken);
+            await _context.SaveChangesAsync(cancellationToken);
+            _context.Entry(snapshot).State = EntityState.Detached;
+            return;
+        }
+
+        if (stored.ArchiveReason is not null)
+        {
+            return;
+        }
+
+        // Linha solta pelo SET NULL do banco (ou ainda ligada à conta já apagada) sem motivo: completa a prova.
+        _context.Set<UserKinkAcceptedTerm>().Attach(stored);
+        AcceptedTermArchiving.Release(stored, TermsArchiveReasonType.AccountDeleted, userKinkId, archivedAt);
+        _context.AllowAcceptedTermWrites = true;
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        finally
+        {
+            _context.AllowAcceptedTermWrites = false;
+        }
+
+        _context.Entry(stored).State = EntityState.Detached;
     }
 
     private async Task<(IReadOnlyList<Guid> ShareTokens, UserKinkAcceptedTerm? AcceptedTerm)?> StageHardDeleteAsync(
@@ -301,10 +350,9 @@ public sealed class UserKinkRepository
         var acceptedTerm = user.AcceptedTerm;
         if (acceptedTerm is not null)
         {
-            // Exceção documentada à R-GOV-ACCOUNT-DELETION: a prova do aceite é copiada (no mesmo SaveChanges) antes da remoção.
-            await AcceptedTermArchiving.StageArchiveAsync(
-                _context, acceptedTerm, TermsArchiveReasonType.AccountDeleted, cancellationToken);
-            _context.Set<UserKinkAcceptedTerm>().Remove(acceptedTerm);
+            // Exceção documentada à R-GOV-ACCOUNT-DELETION: a prova do aceite não é apagada nem copiada. A própria linha é solta da conta
+            // (UserKinkId nulo, motivo AccountDeleted) na mesma gravação que apaga o usuário; a FK SET NULL é só a rede de segurança.
+            AcceptedTermArchiving.Release(acceptedTerm, TermsArchiveReasonType.AccountDeleted, userKinkId, DateTime.UtcNow);
         }
 
         if (user.Profile is not null)

@@ -119,6 +119,7 @@ Projetos: `KinkConsentManager.API`, `KinkConsentManager.Core`, `KinkConsentManag
 | ------------------------ | ----------- |
 | `npm.cmd run catalog:uids` (`node scripts/generate-checklist-uids.mjs`) | Ao editar o catálogo `checklist-v1.json`: gera UIDs só onde faltam, preserva os existentes (UIDs são congelados), propaga o catálogo `3.0` para as cópias de frontend e backend e atualiza o golden `id -> uid`. A API aceita `schemaVersion` `3.0`, `2.0`, `1.0.0` e `1.1.0` (`1.0` e `1.1` normalizadas). |
 | `npm.cmd run catalog:uids -- --check` (ou `node scripts/generate-checklist-uids.mjs --check`) | Validação sem gravar (CI e antes de commit): sai com código 1 se catálogo, cópia do backend ou golden divergirem. Nunca gera nem regenera UIDs. |
+| `npm.cmd run legal:docs` / `npm.cmd run legal:docs:check` (`node scripts/generate-legal-documents.mjs [--check]`) | Ao editar `pages/info/terms` ou `pages/info/privacy` (i18n): regera os 6 `.md` embutidos no backend (`Infrastructure/Resources/LegalDocuments`), gravados, comprimidos, em cada aceite. `--check` sai com código 1 se algum estiver ausente ou desatualizado. Texto literal e na ordem das telas; só leitura dos JSON. |
 
 `ChecklistCatalog:Source` (padrão `embedded`, em `ChecklistCatalogOptions`) escolhe o provider de catálogo do backend. A chave não está no `appsettings.json`, então vale o padrão.
 

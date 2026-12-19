@@ -61,6 +61,14 @@ internal static class TermsConsentHelper
         term.TermsLanguage = evidence?.Language;
         term.TermsContentSha256 = evidence?.ContentSha256;
         term.TermsPublishedAtUtc = evidence?.PublishedAtUtc;
+        // O conteúdo comprimido só acompanha a evidência quando há idioma válido; linhas sem evidência ficam sem conteúdo.
+        term.Content = evidence?.ContentCompressed is null
+            ? null
+            : new UserKinkAcceptedTermContent
+            {
+                AcceptedContentCompressed = evidence.ContentCompressed,
+                AcceptedContentCompression = evidence.Compression
+            };
     }
 
     internal static string? TruncateIp(string? remoteIp)

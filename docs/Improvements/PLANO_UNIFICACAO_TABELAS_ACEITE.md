@@ -13,7 +13,14 @@
 - **Conta apagada:** a própria linha é solta (motivo `AccountDeleted`). FK com `SetNull`, para a prova nunca sumir em cascata.
 - A migration copia o que houver em `UserKinkAcceptedTermArchives` antes de eliminar a tabela.
 - Idioma, hash e data do texto continuam na linha do aceite.
-- **`TermsDocumentVersions` também é eliminada (PO, 19/12/2026).** O texto fica só em `TermsSnapshots/{versão}/{idioma}.json`, embutido na API e no git, protegido por testes de hash. O hash no aceite aponta para o texto exato. Regra: **nunca apagar nem editar o snapshot de uma versão publicada**, porque ele passa a ser a única cópia. A API não sobe se faltar algum.
+- **`TermsDocumentVersions` também é eliminada (PO, 19/12/2026).**
+- **O texto fica no próprio aceite (PO, 19/12/2026).** O backend tem os arquivos `.md` atuais dos Termos e da Política de Privacidade, nos 3 idiomas, gerados por script a partir dos textos do site. Ao aceitar, a linha grava esse conteúdo comprimido, o algoritmo e o hash. A prova não depende mais do código nem do git.
+  - Custo medido: cerca de 8 KB por aceite, ou 80 MB a cada 10 mil.
+  - Login e refresh não leem essa coluna.
+  - Aceite sem idioma declarado e aceites antigos ficam sem conteúdo; nada é presumido.
+  - A caixa de aceite só cita os Termos. A Política é guardada como **apresentada no momento**, não como aceita.
+  - Teste de paridade falha se o texto do site mudar e o `.md` não for gerado de novo.
+- Os `TermsSnapshots` 1.0.0 e 1.1.0 continuam no código sem edição, para conferir aceites anteriores.
 
 ## 2. Por que mudar
 

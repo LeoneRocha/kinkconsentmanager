@@ -46,6 +46,11 @@ public static class TermsContentCanonicalizer
     public static string ComputeSha256Hex(string json) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Canonicalize(json))));
 
+    /// <summary>SHA-256 (hex minúsculo) do texto em UTF-8, sem canonicalização (documentos Markdown dos Termos e da Política).</summary>
+    /// <param name="text">Texto descomprimido, com LF.</param>
+    public static string ComputeTextSha256Hex(string text) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+
     private static void WriteElement(Utf8JsonWriter writer, JsonElement element)
     {
         switch (element.ValueKind)

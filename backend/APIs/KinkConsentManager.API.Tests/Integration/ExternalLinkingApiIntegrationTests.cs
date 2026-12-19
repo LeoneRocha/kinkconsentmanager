@@ -112,7 +112,7 @@ public abstract class ExternalLinkingApiTestBase
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
-        return await db.UserKinkAcceptedTermArchives.CountAsync(a => a.OriginalUserKinkId == userId);
+        return await db.UserKinkAcceptedTerms.CountAsync(a => a.OriginalUserKinkId == userId && a.UserKinkId == null);
     }
 
     protected async Task<bool> UserExistsAsync(long userId)
@@ -326,7 +326,7 @@ public sealed class ExternalLinkingDisabledApiIntegrationTests : ExternalLinking
             (await db.UserKinks.CountAsync(u => u.Id == google.User.Id)).Should().Be(0);
             (await db.UserKinkExternalLogins.CountAsync(l => l.UserKinkId == google.User.Id)).Should().Be(0);
             (await db.UserKinkRefreshTokens.CountAsync(t => t.UserKinkId == google.User.Id)).Should().Be(0);
-            (await db.UserKinkAcceptedTermArchives.CountAsync(a => a.OriginalUserKinkId == google.User.Id)).Should().Be(1);
+            (await db.UserKinkAcceptedTerms.CountAsync(a => a.OriginalUserKinkId == google.User.Id && a.UserKinkId == null)).Should().Be(1);
         }
     }
 

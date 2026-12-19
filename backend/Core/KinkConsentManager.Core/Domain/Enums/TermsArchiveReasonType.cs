@@ -1,6 +1,6 @@
 namespace KinkConsentManager.Core.Domain.Enums;
 
-/// <summary>Motivo pelo qual um aceite dos Termos de Uso foi copiado para o arquivo de provas.</summary>
+/// <summary>Motivo pelo qual um aceite dos Termos de Uso foi arquivado (a linha é solta do usuário na tabela única de aceites).</summary>
 public enum TermsArchiveReasonType : short
 {
     /// <summary>Valor não informado/inválido.</summary>

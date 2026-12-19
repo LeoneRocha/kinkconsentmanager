@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using KinkConsentManager.Core.Domain.DTOs.Account;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Infrastructure.Data;
@@ -84,6 +85,15 @@ public sealed class TermsReacceptanceApiIntegrationTests
         var accepted = (await accept.Content.ReadFromJsonAsync<ServiceResponse<UserKinkDto>>(JsonOptions))!.Data!;
         accepted.HasAcceptedCurrentTerms.Should().BeTrue();
         accepted.AcceptedTermsVersion.Should().Be("1.1.0");
+
+        // O aceite grava, comprimido na própria linha, o que foi apresentado (Termos + Política vigentes) e o serviço interno o lê de volta.
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var current = await ReadTermAsync(userId);
+            var text = await scope.ServiceProvider.GetRequiredService<ITermsDocumentService>().ReadAcceptedContentAsync(current.Id);
+            current.TermsLanguage.Should().Be("pt-BR");
+            text.Should().StartWith("# Termos de Uso").And.Contain("# Política de Privacidade");
+        }
 
         var secondLogin = await LoginAsync(login);
         secondLogin.Body.User.HasAcceptedCurrentTerms.Should().BeTrue("depois de aceitar a 1.1.0 não volta à tela de aceite");
@@ -235,7 +245,7 @@ public sealed class TermsReacceptanceApiIntegrationTests
         term.TermsContentSha256 = new string('1', 64);
         db.AllowAcceptedTermWrites = true;
         await db.SaveChangesAsync();
-        return term.UserKinkId;
+        return term.UserKinkId!.Value;
     }
 
     private async Task<(HttpResponseMessage Response, LoginResponseDto Body)> LoginAsync(string login)
@@ -266,12 +276,12 @@ public sealed class TermsReacceptanceApiIntegrationTests
 
     private async Task<int> CountArchivesAsync(long userId) => (await ReadArchivesAsync(userId)).Count;
 
-    private async Task<List<KinkConsentManager.Core.Domain.Entities.UserKinkAcceptedTermArchive>> ReadArchivesAsync(long userId)
+    private async Task<List<KinkConsentManager.Core.Domain.Entities.UserKinkAcceptedTerm>> ReadArchivesAsync(long userId)
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<KinkConsentManagerDbContext>();
-        return await db.UserKinkAcceptedTermArchives.AsNoTracking()
-            .Where(a => a.OriginalUserKinkId == userId)
+        return await db.UserKinkAcceptedTerms.AsNoTracking()
+            .Where(a => a.OriginalUserKinkId == userId && a.UserKinkId == null)
             .ToListAsync();
     }
 }

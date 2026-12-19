@@ -1,23 +1,23 @@
 using System.Reflection;
 using System.Text;
-using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Service.Security;
 
 namespace KinkConsentManager.Core.Infrastructure.Terms;
 
 /// <summary>
+/// Cópias congeladas das versões 1.0.0 e 1.1.0 dos Termos (só para testes de hash e paridade; o conteúdo do aceite vem do <see cref="LegalDocumentCatalog"/>).
 /// Lê os arquivos de <c>Infrastructure/Resources/TermsSnapshots/&lt;versão&gt;/&lt;idioma&gt;.json</c> embutidos no assembly
 /// (nome lógico <c>TermsSnapshots/&lt;versão&gt;/&lt;idioma&gt;.json</c>, definido no csproj).
 /// </summary>
-public sealed class EmbeddedTermsSnapshotCatalog : ITermsSnapshotCatalog
+public sealed class EmbeddedTermsSnapshotCatalog
 {
     private const string Prefix = "TermsSnapshots/";
     private const string Extension = ".json";
 
     private readonly Lazy<IReadOnlyList<TermsSnapshot>> _snapshots = new(Load);
 
-    /// <inheritdoc />
+    /// <summary>Lista todas as cópias embutidas.</summary>
     public IReadOnlyList<TermsSnapshot> GetSnapshots() => _snapshots.Value;
 
     private static List<TermsSnapshot> Load()

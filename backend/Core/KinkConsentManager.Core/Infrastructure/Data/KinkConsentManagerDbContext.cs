@@ -53,24 +53,15 @@ public class KinkConsentManagerDbContext : DbContext
     public DbSet<UserKinkExternalLogin> UserKinkExternalLogins => Set<UserKinkExternalLogin>();
 
     /// <summary>
-    /// Conjunto de registros auditáveis (0..1 por usuário) de aceitação dos Termos de Uso (Onda 9 LGPD).
+    /// Tabela única de provas de aceitação dos Termos de Uso (Onda 9 LGPD): aceite vigente (0..1 por usuário) e linhas arquivadas.
     /// </summary>
     public DbSet<UserKinkAcceptedTerm> UserKinkAcceptedTerms => Set<UserKinkAcceptedTerm>();
 
     /// <summary>
-    /// Arquivo imutável de provas de aceite dos Termos, sem FK para o usuário (sobrevive à exclusão da conta).
-    /// </summary>
-    public DbSet<UserKinkAcceptedTermArchive> UserKinkAcceptedTermArchives => Set<UserKinkAcceptedTermArchive>();
-
-    /// <summary>
-    /// Texto integral e imutável de cada versão dos Termos por idioma (sem vínculo com usuário).
-    /// </summary>
-    public DbSet<TermsDocumentVersion> TermsDocumentVersions => Set<TermsDocumentVersion>();
-
-    /// <summary>
     /// Quando <see langword="false"/> (padrão), o aceite dos Termos nunca é regravado como "modificado" por um grafo antigo
     /// (ex.: <c>UpdateAsync</c> do SDK em usuário lido sem tracking com <c>AcceptedTerm</c>). Só quem grava o aceite de propósito
-    /// (<c>RecordAcceptanceAsync</c>) liga a permissão durante o <c>SaveChanges</c>. Inserção e exclusão não são afetadas.
+    /// (<c>RecordAcceptanceAsync</c> ao substituir a versão e <c>HardDeleteWithCascadeAsync</c> ao soltar a linha da conta apagada) liga a permissão
+    /// durante o <c>SaveChanges</c>. Isso impede que um grafo antigo regrave, religue ao usuário ou desarquive uma linha. Inserção e exclusão não são afetadas.
     /// </summary>
     public bool AllowAcceptedTermWrites { get; set; }
 
@@ -96,6 +87,12 @@ public class KinkConsentManagerDbContext : DbContext
         }
 
         foreach (var entry in ChangeTracker.Entries<UserKinkAcceptedTerm>().Where(e => e.State == EntityState.Modified).ToList())
+        {
+            entry.State = EntityState.Unchanged;
+        }
+
+        // O conteúdo comprimido divide a linha com o aceite: um grafo antigo também não pode regravá-lo (nem apagá-lo ou trocá-lo).
+        foreach (var entry in ChangeTracker.Entries<UserKinkAcceptedTermContent>().Where(e => e.State == EntityState.Modified).ToList())
         {
             entry.State = EntityState.Unchanged;
         }

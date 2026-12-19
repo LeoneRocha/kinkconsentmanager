@@ -6,6 +6,17 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Bloco 4: tabela única de aceites e conteúdo apresentado (`2026-12-19`)
+
+- **Tabela única (pedido do PO):** `UserKinkAcceptedTermArchives` foi eliminada. `UserKinkAcceptedTerms` ganhou `OriginalUserKinkId`, `ArchiveReason`, `ArchivedAtUtc` e `AccountDeletedAtUtc`; `UserKinkId` passou a ser opcional (só o aceite vigente o preenche) e a FK passou a `SetNull`. Substituir a versão ou apagar a conta **solta a própria linha** (sem copiar nem apagar) em vez de duplicá-la. Índices parciais em `OriginalUserKinkId` e `LoginSnapshot`. Plano: [PLANO_UNIFICACAO_TABELAS_ACEITE](./Improvements/PLANO_UNIFICACAO_TABELAS_ACEITE.md).
+- **`TermsDocumentVersions` eliminada:** o texto embutido (`TermsSnapshots` + catálogo) já era a fonte; a tabela, o repositório, `TermsDocumentSeeder`, `TermsDocumentSeedHostedService` e `TermsDocumentConflictException` saíram. O que liga o aceite ao texto continua na linha: `TermsLanguage`, `TermsContentSha256` e `TermsPublishedAtUtc`.
+- **Conteúdo apresentado no aceite:** o backend embute os `.md` atuais dos Termos e da Política (`Infrastructure/Resources/LegalDocuments`, 6 arquivos gerados do frontend por `npm run legal:docs`, com `legal:docs:check`) e cada aceite grava, comprimido na própria linha, o documento único apresentado (`AcceptedContentCompressed` + `AcceptedContentCompression`; `TermsContentSha256` passa a ser o hash do conteúdo gravado). Table splitting: login, refresh e leituras de usuário não carregam o conteúdo. Serviço interno de leitura com conferência de hash; nenhum endpoint, DTO ou log o expõe.
+- **Proteção contra grafo antigo:** o `DbContext` também protege o conteúdo e cobre o caso "grafo lido antes da substituição e gravado depois"; só `RecordAcceptanceAsync` e `HardDeleteWithCascadeAsync` podem gravar o aceite.
+- **Subida:** `TermsStartupCheck` substitui o serviço de carga: registra as versões efetivas dos Termos e falha com mensagem clara se faltar algum dos seis `.md`.
+- **Migration `UnifyTermsAcceptanceTables`:** copia os arquivados para a tabela única (`INSERT ... SELECT`, conferindo as quantidades) e só então elimina as duas tabelas; o `Down` as recria e devolve os arquivados. Aplicar antes do deploy da API.
+
+---
+
 ## Onda 4: textos do Sobre, da Ajuda e do Download (`2026-12-19`)
 
 - **Sobre e Ajuda:** textos reescritos nos 3 idiomas conforme `docs/Improvements/PROPOSTA_SOBRE_AJUDA_DOWNLOAD_ONDA4.md`. A Ajuda ganhou três seções: entrar com Google ou Microsoft, preencher o perfil e apagar a conta.
