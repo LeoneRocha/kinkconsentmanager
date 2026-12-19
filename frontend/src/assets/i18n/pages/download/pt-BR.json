@@ -4,7 +4,7 @@
     "downloadPageLead": "Instale o app pelo navegador e abra o checklist direto da tela inicial do seu aparelho.",
     "downloadCompatLabel": "Instalar o app pelo navegador",
     "downloadCompatMeta": "No Chrome ou no Edge",
-    "downloadCompatBody": "O app ganha um ícone no seu aparelho e abre em janela própria, sem passar por loja. Ao tocar no botão, o navegador abre a instalação. Ele precisa de internet para abrir.",
+    "downloadCompatBody": "O app ganha um ícone no seu aparelho e abre em janela própria, sem passar por loja. Ao tocar no botão, o navegador abre a instalação. O app precisa de internet para abrir.",
     "downloadChromeHintTitle": "Instalar pelo menu do navegador",
     "downloadChromeHintBody": "Abra o menu do navegador (⋮ no Chrome) e escolha “Instalar app” ou “Adicionar à tela inicial”. O nome da opção pode variar. No iPhone, siga os passos do Safari nesta página.",
     "downloadChromeHintToast": "Use o menu do navegador para instalar o app.",
@@ -13,6 +13,12 @@
     "downloadIphoneStep2": "Toque em “Compartilhar” (o quadrado com uma seta para cima). Se não aparecer, abra o menu da página, na barra do endereço.",
     "downloadIphoneStep3": "Escolha “Adicionar à Tela de Início” e toque em “Adicionar”.",
     "downloadAlreadyInstalled": "Já está instalado neste dispositivo.",
-    "downloadInstallAccepted": "Instalação iniciada."
+    "downloadInstallAccepted": "Instalação iniciada.",
+    "downloadIosLabel": "Download para iOS",
+    "downloadAndroidLabel": "Download para Android",
+    "downloadComingSoon": "Em breve",
+    "downloadReviewsTitle": "O que as pessoas descobrem",
+    "downloadReviewsLead": "Avaliações reais das lojas aparecem aqui quando os apps forem publicados.",
+    "downloadReviewsPlaceholderMeta": "App Store e Google Play"
   }
 }

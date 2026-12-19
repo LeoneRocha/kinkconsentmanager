@@ -4,7 +4,7 @@
     "downloadPageLead": "Instala la app desde el navegador y abre el checklist directamente desde la pantalla de inicio de tu dispositivo.",
     "downloadCompatLabel": "Instalar la app desde el navegador",
     "downloadCompatMeta": "En Chrome o Edge",
-    "downloadCompatBody": "La app tiene un icono en tu dispositivo y se abre en su propia ventana, sin pasar por una tienda. Al tocar el botón, el navegador inicia la instalación. Necesita internet para abrirse.",
+    "downloadCompatBody": "La app tiene un icono en tu dispositivo y se abre en su propia ventana, sin pasar por una tienda. Al tocar el botón, el navegador inicia la instalación. La app necesita internet para abrirse.",
     "downloadChromeHintTitle": "Instalar desde el menú del navegador",
     "downloadChromeHintBody": "Abre el menú del navegador (⋮ en Chrome) y elige «Instalar aplicación» o «Añadir a la pantalla de inicio». El nombre de la opción puede variar. En iPhone, sigue los pasos de Safari de esta página.",
     "downloadChromeHintToast": "Usa el menú del navegador para instalar la app.",
@@ -13,6 +13,12 @@
     "downloadIphoneStep2": "Toca «Compartir» (el cuadrado con una flecha hacia arriba). Si no aparece, abre el menú de la página, en la barra de direcciones.",
     "downloadIphoneStep3": "Elige «Añadir a pantalla de inicio» y toca «Añadir».",
     "downloadAlreadyInstalled": "Ya está instalada en este dispositivo.",
-    "downloadInstallAccepted": "Instalación iniciada."
+    "downloadInstallAccepted": "Instalación iniciada.",
+    "downloadIosLabel": "Descargar para iOS",
+    "downloadAndroidLabel": "Descargar para Android",
+    "downloadComingSoon": "Pronto",
+    "downloadReviewsTitle": "Lo que la gente descubre",
+    "downloadReviewsLead": "Las reseñas reales de las tiendas aparecerán aquí cuando se publiquen las apps.",
+    "downloadReviewsPlaceholderMeta": "App Store y Google Play"
   }
 }

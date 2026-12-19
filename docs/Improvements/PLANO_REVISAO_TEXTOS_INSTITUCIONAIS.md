@@ -1,6 +1,6 @@
 # Plano: revisão dos textos institucionais em linguagem simples
 
-**Status:** 🟩 aprovado pelo PO em 17/12/2026 (decisões na seção 5; base legal na seção 11). Nenhum texto alterado ainda. Ordem revista em 18/12/2026: ondas 3 a 6 primeiro; Privacidade (1) e Termos (2) por último, com Fable
+**Status:** 🟩 aprovado pelo PO em 17/12/2026 (decisões na seção 5; base legal na seção 11). Ondas 1 a 3 concluídas; onda 4 em revisão; ondas 5 e 6 pendentes. Ordem revista em 18/12/2026: ondas 3 a 6 primeiro; Privacidade (1) e Termos (2) por último, com Fable
 **Origem:** pedido do PO em 17/12/2026: revisar todos os textos institucionais para que quem não entende de tecnologia leia de forma simples, objetiva e transparente, página por página.
 **Escopo:** textos de i18n das páginas públicas e institucionais, nas 3 culturas (`pt-BR`, `en-US`, `es-ES`), mais os textos fixos de SEO fora do i18n. O checklist em si (perguntas e grupos) fica fora; ver [Fora de escopo](#fora-de-escopo).
 
@@ -111,7 +111,7 @@ Outros pontos ainda **não conferidos**. Entram na etapa de levantamento de fato
    - **Economia (decidido pelo PO em 18/12/2026, consumo alto):** o `redator` escreve com Sonnet; o `revisor` passa a usar Opus (effort medium) e confere a proposta e o diff, apontando ajustes. Na Privacidade e nos Termos, o Fable (effort high) escreve e depois faz uma rodada de revisão para deixar o texto mais completo; essa rodada substitui a rodada do `especialista`, que foi parada para economizar.
    - **Créditos (18/12/2026):** o PO comprou US$ 20 em créditos de uso, com limite de gastos de US$ 10 por mês (pode subir se precisar). Os créditos só são gastos quando o limite semanal do plano acaba; antes disso, o Fable consome o limite do plano.
    - **Ordem (revista de novo pelo PO em 18/12/2026):** depois do levantamento de fatos de todas as ondas, a Privacidade (1) e os Termos (2) passam a ser os próximos, com Fable. As ondas 3 a 6 vêm depois, com Opus medium; se sobrarem créditos, o PO pode decidir usar Fable também nelas. Texto anterior desta regra: as ondas 1 e 2 ficavam por último, depois da onda 6. Antes de começá-las, confirmar com o PO que os créditos estão disponíveis e que o Fable aparece no `/model`.
-   - Os fatos já levantados da Privacidade estão em [FATOS_PRIVACIDADE_ONDA1.md](FATOS_PRIVACIDADE_ONDA1.md). Conferir de novo no código antes de redigir, se o código mudar até lá.
+   - Os fatos já levantados da Privacidade estão em [FATOS_PRIVACIDADE_ONDA1.md](done/RevisaoInstitucional/FATOS_PRIVACIDADE_ONDA1.md). Conferir de novo no código antes de redigir, se o código mudar até lá.
 6. ✅ **IP e login do aceite dos Termos: MANTER para auditoria jurídica (decisão revista pelo PO em 18/12/2026).**
    - Hoje (conferido no código): `UserKinkAcceptedTerm` guarda `AcceptedIp` (IP completo, até 64 caracteres), `AcceptedAtUtc`, `ConsentVersion`, `Source` e `LoginSnapshot` (apelido em texto claro). Tudo fica enquanto a conta existir e é apagado junto com a conta (cascade em `HardDeleteWithCascadeAsync`).
    - Decisão: **não apagar o IP nem o `LoginSnapshot`** depois de 6 meses. A decisão anterior (apagar o IP depois de 6 meses) foi cancelada, e com ela a onda 0b.
@@ -205,10 +205,10 @@ Atualizar no início (🟨) e no fim (✅) de cada onda.
 |---|---|---|---|---|---|---|
 | 0. Decisões da seção 5 e criação do agente `redator` | — | — | ✅ | ✅ (`.claude/agents/redator.md`) | — | — |
 | ~~0b. Feature de retenção do IP do aceite~~ | cancelada em 18/12/2026 (decisão 6 revista) | — | — | — | — | — |
-| 1. Privacidade (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](PROPOSTA_PRIVACIDADE_ONDA1.md)); revisão final ✅ ([deltas](REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ✅ (18/12/2026, 1515 testes, build ok) | ✅ (18/12/2026, aprovado; dica da caixa e ajustes menores aplicados, 1517 testes) |
-| 2. Termos (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](PROPOSTA_TERMOS_ONDA2.md)); revisão final ✅ ([deltas](REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ✅ (18/12/2026, 1515 testes, build ok) | ✅ (18/12/2026, aprovado; dica da caixa e ajustes menores aplicados, 1517 testes) |
-| 3. Landing + SEO | ✅ (18/12/2026) | ✅ ([proposta](PROPOSTA_LANDING_SEO_ONDA3.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1528 testes, build ok) | ✅ aprovado (19/12/2026) |
-| 4. Sobre + Ajuda + Download | ✅ (18/12/2026) | ✅ ([proposta](PROPOSTA_SOBRE_AJUDA_DOWNLOAD_ONDA4.md)) | ✅ (19/12/2026) | 🟨 | ⬜ | ⬜ |
+| 1. Privacidade (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](done/RevisaoInstitucional/PROPOSTA_PRIVACIDADE_ONDA1.md)); revisão final ✅ ([deltas](done/RevisaoInstitucional/REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](done/RevisaoInstitucional/REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ✅ (18/12/2026, 1515 testes, build ok) | ✅ (18/12/2026, aprovado; dica da caixa e ajustes menores aplicados, 1517 testes) |
+| 2. Termos (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](done/RevisaoInstitucional/PROPOSTA_TERMOS_ONDA2.md)); revisão final ✅ ([deltas](done/RevisaoInstitucional/REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](done/RevisaoInstitucional/REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ✅ (18/12/2026, 1515 testes, build ok) | ✅ (18/12/2026, aprovado; dica da caixa e ajustes menores aplicados, 1517 testes) |
+| 3. Landing + SEO | ✅ (18/12/2026) | ✅ ([proposta](done/RevisaoInstitucional/PROPOSTA_LANDING_SEO_ONDA3.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1528 testes, build ok) | ✅ aprovado (19/12/2026) |
+| 4. Sobre + Ajuda + Download | ✅ (18/12/2026) | ✅ ([proposta](PROPOSTA_SOBRE_AJUDA_DOWNLOAD_ONDA4.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1529 testes, build ok) | 🟨 |
 | 5. Suporte + avisos nas telas | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6. Status + rodapé + mensagens da API | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 

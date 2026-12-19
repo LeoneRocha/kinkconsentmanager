@@ -1,6 +1,6 @@
 # Onda 1 (B1 Privacidade): proposta de texto
 
-Não alterei nenhum arquivo. Usei como base o plano (seções 1, 3, 5, 6, 7b e 11), a tabela de fatos `c:\git\kinkconsentmanager\docs\Improvements\FATOS_PRIVACIDADE_ONDA1.md`, os 3 JSON em `c:\git\kinkconsentmanager\frontend\src\assets\i18n\pages\info\privacy\` e os rótulos reais das telas Exportar, Perfil e Checklist.
+Não alterei nenhum arquivo. Usei como base o plano (seções 1, 3, 5, 6, 7b e 11), a tabela de fatos `c:\git\kinkconsentmanager\docs\Improvements\done\RevisaoInstitucional\FATOS_PRIVACIDADE_ONDA1.md`, os 3 JSON em `c:\git\kinkconsentmanager\frontend\src\assets\i18n\pages\info\privacy\` e os rótulos reais das telas Exportar, Perfil e Checklist.
 
 **Pontos que você precisa saber antes de ler as tabelas:**
 - **Nenhuma chave atual tem HTML, link ou interpolação.** O e-mail de suporte é montado pelo template. Por isso, não havia marcação a preservar.

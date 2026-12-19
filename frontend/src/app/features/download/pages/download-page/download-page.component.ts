@@ -76,6 +76,15 @@ export class DownloadPageComponent {
     return this.join(this.t('downloadChromeHintTitle'), this.t('downloadChromeHintBody'));
   }
 
+  protected speechForIphone(): string {
+    return this.join(
+      this.t('downloadIphoneTitle'),
+      this.t('downloadIphoneStep1'),
+      this.t('downloadIphoneStep2'),
+      this.t('downloadIphoneStep3'),
+    );
+  }
+
   protected speechForReviews(): string {
     return this.join(
       this.t('downloadReviewsTitle'),

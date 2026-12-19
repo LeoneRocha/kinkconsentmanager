@@ -8,7 +8,7 @@
     "helpSecAccountTitle": "2. Como criar uma conta",
     "helpSecAccountBody": "Com conta, suas respostas ficam salvas nela, e você as abre em outros aparelhos. O sistema consegue abrir o que está salvo na conta. No menu, escolha “Entrar” e, ao lado de “Não tem cadastro?”, escolha “Clique aqui”. Informe login, e-mail e senha e escolha “Criar conta”.",
     "helpSecSocialTitle": "3. Como entrar com Google ou Microsoft",
-    "helpSecSocialBody": "Na tela “Entrar na sua conta”, use o botão do Google ou “Continuar com Microsoft”. Essa conta não tem e-mail nem senha guardados aqui. Se esse for seu único jeito de entrar e você perder o acesso a ele, perde também esta conta. Para evitar isso, abra o “Perfil” e, em “Contas vinculadas”, vincule também a outra conta.",
+    "helpSecSocialBody": "Na tela “Entrar na sua conta”, use o botão do Google ou “Continuar com Microsoft”. Essa conta não tem e-mail nem senha guardados aqui. Se esse for seu único jeito de entrar e você perder o acesso a ele, perde também sua conta no Kink Consent Manager. Para evitar isso, abra o “Perfil” e veja “Contas vinculadas”. Se aparecer a opção de vincular outro provedor, use-a para ter uma segunda forma de entrar.",
     "helpSecRecoveryTitle": "4. Ativar a conta e recuperar a senha",
     "helpSecRecoveryBody": "Se você criou a conta com e-mail, clique no link de ativação que enviamos. Ele vale por 24 horas; depois disso, peça outro em “Reenviar link de ativação”. Se esquecer a senha, escolha “Esqueci minha senha” e peça uma senha temporária com o mesmo e-mail. Ela vale por 30 minutos. Use-a para criar uma nova senha. Se você entra só com Google ou Microsoft, veja a seção 3.",
     "helpSecProfileTitle": "5. Como preencher seu perfil",

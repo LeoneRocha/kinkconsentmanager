@@ -45,16 +45,34 @@ export class HelpPageComponent {
       bodyKey: 'helpSecAccountBody',
     },
     {
+      id: 'social',
+      icon: 'fa-solid fa-right-to-bracket',
+      titleKey: 'helpSecSocialTitle',
+      bodyKey: 'helpSecSocialBody',
+    },
+    {
       id: 'recovery',
       icon: 'fa-solid fa-key',
       titleKey: 'helpSecRecoveryTitle',
       bodyKey: 'helpSecRecoveryBody',
     },
     {
+      id: 'profile',
+      icon: 'fa-solid fa-id-card',
+      titleKey: 'helpSecProfileTitle',
+      bodyKey: 'helpSecProfileBody',
+    },
+    {
       id: 'share',
       icon: 'fa-solid fa-share-nodes',
       titleKey: 'helpSecShareTitle',
       bodyKey: 'helpSecShareBody',
+    },
+    {
+      id: 'delete',
+      icon: 'fa-solid fa-trash',
+      titleKey: 'helpSecDeleteTitle',
+      bodyKey: 'helpSecDeleteBody',
     },
     {
       id: 'a11y',

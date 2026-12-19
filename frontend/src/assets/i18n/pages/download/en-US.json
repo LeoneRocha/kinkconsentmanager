@@ -4,7 +4,7 @@
     "downloadPageLead": "Install the app from your browser and open the checklist straight from the home screen of your device.",
     "downloadCompatLabel": "Install the app from your browser",
     "downloadCompatMeta": "In Chrome or Edge",
-    "downloadCompatBody": "The app gets an icon on your device and opens in its own window, with no store. When you tap the button, your browser starts the installation. It needs internet to open.",
+    "downloadCompatBody": "The app gets an icon on your device and opens in its own window, with no store. When you tap the button, your browser starts the installation. The app needs internet to open.",
     "downloadChromeHintTitle": "Install from your browser menu",
     "downloadChromeHintBody": "Open your browser menu (⋮ in Chrome) and choose “Install app” or “Add to Home screen”. The option name may vary. On iPhone, follow the Safari steps on this page.",
     "downloadChromeHintToast": "Use your browser menu to install the app.",
@@ -13,6 +13,12 @@
     "downloadIphoneStep2": "Tap “Share” (the square with an arrow pointing up). If you don't see it, open the page menu in the address bar.",
     "downloadIphoneStep3": "Choose “Add to Home Screen”, then tap “Add”.",
     "downloadAlreadyInstalled": "Already installed on this device.",
-    "downloadInstallAccepted": "Install started."
+    "downloadInstallAccepted": "Install started.",
+    "downloadIosLabel": "Download for iOS",
+    "downloadAndroidLabel": "Download for Android",
+    "downloadComingSoon": "Coming soon",
+    "downloadReviewsTitle": "What people discover",
+    "downloadReviewsLead": "Real store reviews will appear here when the apps go live.",
+    "downloadReviewsPlaceholderMeta": "App Store & Google Play"
   }
 }

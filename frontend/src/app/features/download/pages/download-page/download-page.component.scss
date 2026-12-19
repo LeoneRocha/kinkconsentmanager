@@ -236,6 +236,31 @@
   color: var(--kcm-text-secondary);
 }
 
+.download-iphone {
+  padding: 1rem 1.15rem;
+  border-left: 3px solid var(--kcm-accent-primary);
+  background: var(--kcm-surface-subtle);
+}
+
+.download-iphone__title {
+  margin: 0 0 0.4rem;
+  font-family: var(--download-display);
+  font-size: 1.05rem;
+  font-weight: 550;
+  color: var(--kcm-text-primary);
+}
+
+.download-iphone__steps {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--kcm-text-secondary);
+}
+
 .download-reviews {
   margin-top: 1.25rem;
   padding-top: 2rem;

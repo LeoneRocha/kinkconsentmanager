@@ -177,6 +177,32 @@
   }
 
   <section
+    class="download-iphone"
+    data-testid="download-iphone"
+    aria-labelledby="download-iphone-title"
+  >
+    <div class="download-heading-row">
+      <h2
+        id="download-iphone-title"
+        class="download-iphone__title"
+        [attr.title]="'downloadIphoneTitle' | schemaTranslate: 'ui'"
+      >
+        {{ 'downloadIphoneTitle' | schemaTranslate: 'ui' }}
+      </h2>
+      <app-read-aloud-button
+        class="download-speak"
+        [text]="speechForIphone()"
+        testId="download-read-iphone"
+      />
+    </div>
+    <ol class="download-iphone__steps">
+      <li>{{ 'downloadIphoneStep1' | schemaTranslate: 'ui' }}</li>
+      <li>{{ 'downloadIphoneStep2' | schemaTranslate: 'ui' }}</li>
+      <li>{{ 'downloadIphoneStep3' | schemaTranslate: 'ui' }}</li>
+    </ol>
+  </section>
+
+  <section
     class="download-reviews"
     data-testid="download-reviews-soon"
     aria-labelledby="download-reviews-title"

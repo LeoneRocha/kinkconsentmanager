@@ -32,13 +32,19 @@ describe('HelpPageComponent', () => {
         helpSecFillBody: 'Salva no aparelho ou na conta.',
         helpSecAccountTitle: 'Cadastro on-line',
         helpSecAccountBody: 'Permite acessar de qualquer lugar.',
+        helpSecSocialTitle: 'Entrar com Google ou Microsoft',
+        helpSecSocialBody: 'Use o botão do provedor na tela de entrada.',
         helpSecRecoveryTitle: 'Ativação e recuperação',
         helpSecRecoveryBody: 'Use seu e-mail para ativar ou recuperar senha.',
+        helpSecProfileTitle: 'Preencher o perfil',
+        helpSecProfileBody: 'Abra o perfil e salve.',
         helpSecShareTitle: 'Compartilhar e baixar',
         helpSecShareBody: 'Gere links ou baixe o resumo.',
+        helpSecDeleteTitle: 'Apagar a conta',
+        helpSecDeleteBody: 'Use a segurança da conta no perfil.',
         helpSecA11yTitle: 'Acessibilidade e idioma',
         helpSecA11yBody: 'Alterne temas e leitura em voz alta.',
-        helpSecContactTitle: '6. Contato e suporte',
+        helpSecContactTitle: '9. Contato e suporte',
         helpSecContactBody: 'Fale com nossa equipe pelo e-mail abaixo.',
         helpSecContactEmailCta: 'Enviar e-mail para o suporte',
       },
@@ -50,7 +56,7 @@ describe('HelpPageComponent', () => {
   });
 
   // Cenário: Usuário acessa a página de Ajuda pelo rodapé.
-  // Objetivo: Garantir exibição dos 5 blocos de ajuda, seção de contato com e-mail de suporte e links de navegação.
+  // Objetivo: Garantir exibição dos 8 blocos de ajuda e do cartão de contato, seção de contato com e-mail de suporte e links de navegação.
   it('should render help title, all sections, support email contact, and navigation links', () => {
     // Arrange
     const hostEl = fixture.nativeElement as HTMLElement;
@@ -62,13 +68,31 @@ describe('HelpPageComponent', () => {
 
     // Assert
     expect(hostEl.textContent).toContain('Central de Ajuda');
-    expect(hostEl.querySelectorAll('.info-page__card')).toHaveLength(6);
+    expect(hostEl.querySelectorAll('.info-page__card')).toHaveLength(9);
+    expect(
+      Array.from(hostEl.querySelectorAll('.info-page__card')).map((card) =>
+        card.getAttribute('data-section-id'),
+      ),
+    ).toEqual([
+      'fill',
+      'account',
+      'social',
+      'recovery',
+      'profile',
+      'share',
+      'delete',
+      'a11y',
+      'contact',
+    ]);
     expect(hostEl.querySelector('[data-testid="help-read-header"]')).toBeNull();
 
     TestBed.inject(AccessibilityService).toggleReadAloudIcons();
     fixture.detectChanges();
     expect(hostEl.querySelector('[data-testid="help-read-header"]')).not.toBeNull();
     expect(hostEl.querySelector('[data-testid="help-read-fill"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="help-read-social"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="help-read-profile"]')).not.toBeNull();
+    expect(hostEl.querySelector('[data-testid="help-read-delete"]')).not.toBeNull();
     expect(hostEl.querySelector('[data-testid="help-read-contact"]')).not.toBeNull();
     expect(supportLink?.getAttribute('href')).toBe(`mailto:${environment.supportEmail}`);
     expect(supportLink?.textContent).toContain(environment.supportEmail);

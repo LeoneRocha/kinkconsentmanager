@@ -6,9 +6,18 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Onda 4: textos do Sobre, da Ajuda e do Download (`2026-12-19`)
+
+- **Sobre e Ajuda:** textos reescritos nos 3 idiomas conforme `docs/Improvements/PROPOSTA_SOBRE_AJUDA_DOWNLOAD_ONDA4.md`. A Ajuda ganhou três seções: entrar com Google ou Microsoft, preencher o perfil e apagar a conta.
+- **Download:** instalação pelo navegador (Chrome ou Edge) e novo passo a passo do iPhone (`data-testid="download-iphone"`). Os botões Android e iOS ("Em breve") e a seção de avaliações continuam, à espera dos apps.
+- **Perfil:** "Tu perfil" e "Guardar perfil" em es-ES; o aviso ao desvincular não manda mais criar senha, o que não é possível em contas só do Google ou da Microsoft.
+- **Landing e SEO:** "desejos" virou "práticas e fetiches", com limites e consentimento; nova `og-image.png`.
+
+---
+
 ## Onda 3: textos da Landing e do SEO (`2026-12-19`)
 
-- **Landing e SEO:** textos de `pages/landing` e `pages/seo` (pt-BR, en-US, es-ES) reescritos conforme `docs/Improvements/PROPOSTA_LANDING_SEO_ONDA3.md` (seções 1 e 5): sem "criptografia", "grátis", "link seguro" nem promessas de comparação automática; escala de seis níveis; "Instalar" no botão do topo; título e descrição de SEO nos limites do spec de paridade.
+- **Landing e SEO:** textos de `pages/landing` e `pages/seo` (pt-BR, en-US, es-ES) reescritos conforme `docs/Improvements/done/RevisaoInstitucional/PROPOSTA_LANDING_SEO_ONDA3.md` (seções 1 e 5): sem "criptografia", "grátis", "link seguro" nem promessas de comparação automática; escala de seis níveis; "Instalar" no botão do topo; título e descrição de SEO nos limites do spec de paridade.
 - **Nota dos depoimentos:** nova chave `landingStoryQuotesNote` (3 idiomas), exibida abaixo do carrossel em `landing-story-band` (`data-testid="landing-story-quotes-note"`) e lida em voz alta nos slides que têm citação.
 - **`index.html` e `site.webmanifest`:** descrições, `keywords`, alt das imagens sociais, JSON-LD (`description` e `featureList`; `offers.price` e `isAccessibleForFree` mantidos), falha de inicialização e `<noscript>` alinhados aos novos textos. CSP sem hash de script ou style inline: nenhuma atualização necessária.
 - **Leitura em voz alta:** `joinInfoSpeechParts` e `joinSpeechParts` (Termos) unificadas em `joinSpeechParts` (`core/utils/speech-text.util.ts`): sem ponto duplo e com "?" e "!" preservados.

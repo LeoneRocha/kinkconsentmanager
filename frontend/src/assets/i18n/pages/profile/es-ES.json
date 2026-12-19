@@ -196,7 +196,7 @@
         "unlinkDeletesAccountHint": "Desvincular {{provider}} eliminará la cuenta, porque es tu única forma de acceso (sin contraseña).",
         "deleteWarningTitle": "Esta acción eliminará tu cuenta",
         "deleteWarningMessage": "Esta cuenta no tiene contraseña y este es tu último medio de acceso. Desvincular elimina de forma definitiva la cuenta, el perfil, los checklists y los enlaces. Solo se conserva, como prueba, el registro de tu aceptación de los Términos. No se puede deshacer.",
-        "deleteWarningAlternative": "Para conservar la cuenta, cancela ahora y vincula otro proveedor antes de desvincular este.",
+        "deleteWarningAlternative": "Para conservar la cuenta, cancela ahora y mantén al menos un proveedor vinculado.",
         "deleteWarningConfirm": "Desvincular y eliminar la cuenta",
         "popupError": "No se pudo abrir la ventana de inicio de sesión del proveedor. Comprueba que el navegador no bloqueó las ventanas emergentes e inténtalo de nuevo.",
         "linkSuccess": "{{provider}} vinculado correctamente.",

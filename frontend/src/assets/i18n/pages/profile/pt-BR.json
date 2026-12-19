@@ -196,7 +196,7 @@
         "unlinkDeletesAccountHint": "Desvincular {{provider}} apagará a conta, pois é sua única forma de acesso (sem senha).",
         "deleteWarningTitle": "Esta ação apagará sua conta",
         "deleteWarningMessage": "Esta conta não tem senha e este é o seu último meio de acesso. Desvincular apaga de forma definitiva a conta, o perfil, os checklists e os links. Só o registro do seu aceite dos Termos continua guardado, como prova. Não é possível desfazer.",
-        "deleteWarningAlternative": "Para manter a conta, cancele agora e vincule outro provedor antes de desvincular este.",
+        "deleteWarningAlternative": "Para manter a conta, cancele agora e mantenha ao menos um provedor vinculado.",
         "deleteWarningConfirm": "Desvincular e apagar a conta",
         "popupError": "Não foi possível abrir a janela de login do provedor. Verifique se o navegador não bloqueou pop-ups e tente novamente.",
         "linkSuccess": "{{provider}} vinculado com sucesso.",

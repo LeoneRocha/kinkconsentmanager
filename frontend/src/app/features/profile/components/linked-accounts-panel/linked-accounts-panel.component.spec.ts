@@ -136,7 +136,7 @@ describe('LinkedAccountsPanelComponent', () => {
             unlinkDeletesAccountHint: 'Unlinking {{provider}} deletes the account.',
             deleteWarningTitle: 'This will delete your account',
             deleteWarningMessage: 'Account, checklists, links and data erased permanently.',
-            deleteWarningAlternative: 'Create a password or link another provider first.',
+            deleteWarningAlternative: 'Keep at least one provider linked.',
             deleteWarningConfirm: 'Unlink and delete account',
             popupError: 'Could not open the provider window.',
             linkSuccess: '{{provider}} linked.',
