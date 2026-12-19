@@ -155,7 +155,7 @@ checklist BDSM, lista de limites, kinklist, lista de kinks, consentimento, Kink 
 `og:image:alt` (linha 52) e `twitter:image:alt` (linha 65), os dois iguais:
 
 ```
-Kink Consent Manager: ícone de usuário estilizado com chifres e rabo e o resumo do checklist de limites e consentimento
+Kink Consent Manager: diabinho vermelho com tridente e o texto “Checklist de práticas e fetiches BDSM com consentimento”
 ```
 O implementador deve conferir o texto contra a imagem real antes de aplicar.
 
@@ -171,7 +171,7 @@ JSON-LD `featureList` (linhas 89 a 92):
 "Preenchimento por etapas, em folha compacta ou em página única",
 "Suporte em Português (Brasil), English (US) e Español (España)",
 "Sem conta, as respostas ficam só no aparelho; com conta, ficam salvas para abrir em outros aparelhos",
-"Exportação em PDF e compartilhamento por link, com conta"
+"Exportação em PDF; com conta, compartilhamento por link"
 ```
 
 Falha de inicialização (linha 480):
@@ -245,3 +245,13 @@ Estimativa à mão, não medida por script.
 | landingFeaturePrivacyBody | Sem conta, suas respostas ficam só no seu navegador. Com conta, ficam salvas para abrir em outros aparelhos. Você pode desligar o salvamento automático. | Without an account, your answers stay only in your browser. With an account, they are saved so you can open them on other devices. You can turn automatic saving off. | Sin cuenta, tus respuestas se quedan solo en tu navegador. Con cuenta, se guardan para abrirlas en otros dispositivos. Puedes desactivar el guardado automático. |
 | landingStoryPrivacyBody | Sem cadastro, suas respostas ficam só no navegador. Com conta, o salvamento automático vem ligado, e você pode desligá-lo quando quiser. | Without signing up, your answers stay only in your browser. With an account, automatic saving is on by default, and you can turn it off anytime. | Sin registro, tus respuestas se quedan solo en tu navegador. Con cuenta, el guardado automático viene activado y puedes desactivarlo cuando quieras. |
 | landingFeatureExportBody | Gere PDF, imagem, planilha ou backup. Com conta, crie um link privado e encerre quando quiser. Quem tiver o link vê seu checklist. | Create a PDF, image, spreadsheet, or backup. With an account, create a private link and end it whenever you want. Anyone with the link can see your checklist. | Genera PDF, imagen, hoja de cálculo o copia de seguridad. Con cuenta, crea un enlace privado y ciérralo cuando quieras. Quien tenga el enlace ve tu checklist. |
+
+## 6. Ajuste pedido pelo PO em 19/12/2026 (vale sobre as seções anteriores)
+
+O checklist é de práticas e fetiches BDSM, com acordos consentidos. "Desejos" saiu dos textos abaixo, nos 3 idiomas.
+
+- `landingHeroSub`: "Checklist privado de práticas e fetiches BDSM, com limites e acordos consentidos — no aparelho ou na conta. Conversas mais claras, sem improviso."
+- `landingStep2Body`: começa com "Marque práticas, fetiches e limites no seu ritmo."
+- `landingFeatureNegotiateBody`: começa com "Use as práticas e os limites já marcados".
+- `seoLandingDescription` e `index.html`: "Checklist BDSM de práticas e fetiches, com limites e consentimento. Privado: sem conta, fica só no seu aparelho. Exporte em PDF e compartilhe por link."
+- Imagem de compartilhamento: "Checklist de práticas e fetiches BDSM com consentimento".

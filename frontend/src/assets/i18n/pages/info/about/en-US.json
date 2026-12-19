@@ -1,16 +1,16 @@
 {
   "ui": {
     "aboutPageTitle": "About Kink Consent Manager",
-    "aboutPageSubtitle": "A private record of limits, desires, and agreements — for people who want to negotiate with precision.",
+    "aboutPageSubtitle": "A checklist of BDSM practices and fetishes to record your limits and talk with clarity and consent.",
     "aboutMissionTitle": "Why we exist",
-    "aboutMissionBody": "Kink Consent Manager is a consent app for people exploring kink and intimate dynamics. We want a discreet place where limits and preferences stay readable, revisable, and under the control of whoever records them — away from scattered notes and endless threads.",
+    "aboutMissionBody": "Kink Consent Manager is a consent app for people who explore kink and intimate dynamics. We want to offer a discreet place to record your limits and preferences, read them again, and keep everything under your control. That way, you no longer depend on scattered notes and endless chats.",
     "aboutToolsTitle": "What the app provides",
-    "aboutToolsBody": "Fill modes, yes/maybe/no scales, on-device storage by default, optional sync, and export or protected links. It works for a first mapping and for renegotiating agreements you already hold.",
+    "aboutToolsBody": "You choose how to fill it in: step by step, on a compact sheet, or on a single page. Each practice has six answer levels, from “not applicable” to favorite. Without an account, your answers stay only in your browser. With an account, they are saved so you can open them on other devices, and our system can open them too. You can download a copy or, with an account, create a link to share.",
     "aboutPracticeTitle": "Consent as practice",
-    "aboutPracticeBody": "We prioritize explicit communication and a sober space without performance pressure. Whether you are starting out or have negotiated for years, the panel helps keep trust and clarity over time.",
+    "aboutPracticeBody": "We believe in clear conversation and a sober space with no pressure. Whether you are starting out or have negotiated for years, Kink Consent Manager keeps what you agreed in view and easy to revisit.",
     "aboutClosing": "Negotiating well is part of care — and it deserves a record that matches.",
     "aboutSeeLandingCta": "View introduction",
-    "aboutSeePrivacyCta": "Read the privacy policy",
+    "aboutSeePrivacyCta": "Read Privacy Policy",
     "aboutSeeHelpCta": "Go to help",
     "aboutMeetMascotCta": "Meet the mascot"
   }

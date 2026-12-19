@@ -1,20 +1,18 @@
 {
   "ui": {
     "downloadPageTitle": "Lleva el checklist contigo",
-    "downloadPageLead": "Elige cómo instalar. Apps nativas pronto; en Chrome ya funciona como app.",
-    "downloadIosLabel": "Descargar para iOS",
-    "downloadAndroidLabel": "Descargar para Android",
-    "downloadComingSoon": "Pronto",
-    "downloadCompatLabel": "Instalar modo compatibilidad",
-    "downloadCompatMeta": "Con Google Chrome",
-    "downloadCompatBody": "Funciona como una app desde Chrome: icono en inicio, sin tienda. Al tocar, abre la instalación del navegador.",
-    "downloadChromeHintTitle": "Instalar con Chrome",
-    "downloadChromeHintBody": "En el menú de Chrome (⋮), elige Instalar aplicación o Añadir a la pantalla de inicio.",
-    "downloadChromeHintToast": "Usa el menú de Chrome para instalar la app.",
+    "downloadPageLead": "Instala la app desde el navegador y abre el checklist directamente desde la pantalla de inicio de tu dispositivo.",
+    "downloadCompatLabel": "Instalar la app desde el navegador",
+    "downloadCompatMeta": "En Chrome o Edge",
+    "downloadCompatBody": "La app tiene un icono en tu dispositivo y se abre en su propia ventana, sin pasar por una tienda. Al tocar el botón, el navegador inicia la instalación. Necesita internet para abrirse.",
+    "downloadChromeHintTitle": "Instalar desde el menú del navegador",
+    "downloadChromeHintBody": "Abre el menú del navegador (⋮ en Chrome) y elige «Instalar aplicación» o «Añadir a la pantalla de inicio». El nombre de la opción puede variar. En iPhone, sigue los pasos de Safari de esta página.",
+    "downloadChromeHintToast": "Usa el menú del navegador para instalar la app.",
+    "downloadIphoneTitle": "Instalar en iPhone",
+    "downloadIphoneStep1": "Abre esta página en Safari.",
+    "downloadIphoneStep2": "Toca «Compartir» (el cuadrado con una flecha hacia arriba). Si no aparece, abre el menú de la página, en la barra de direcciones.",
+    "downloadIphoneStep3": "Elige «Añadir a pantalla de inicio» y toca «Añadir».",
     "downloadAlreadyInstalled": "Ya está instalada en este dispositivo.",
-    "downloadInstallAccepted": "Instalación iniciada.",
-    "downloadReviewsTitle": "Lo que la gente descubre",
-    "downloadReviewsLead": "Las reseñas reales de las tiendas aparecerán aquí cuando se publiquen las apps.",
-    "downloadReviewsPlaceholderMeta": "App Store y Google Play"
+    "downloadInstallAccepted": "Instalación iniciada."
   }
 }

@@ -196,7 +196,7 @@
         "unlinkDeletesAccountHint": "Unlinking {{provider}} will delete the account, because it is your only way to sign in (no password).",
         "deleteWarningTitle": "This action will delete your account",
         "deleteWarningMessage": "This account has no password and this is your last way to sign in. Unlinking permanently deletes the account, profile, checklists, and links. Only the record of your acceptance of the Terms is kept, as proof. This cannot be undone.",
-        "deleteWarningAlternative": "To keep the account, cancel now and create a password or link another provider before unlinking.",
+        "deleteWarningAlternative": "To keep the account, cancel now and link another provider before unlinking this one.",
         "deleteWarningConfirm": "Unlink and delete account",
         "popupError": "Could not open the provider sign-in window. Check that your browser did not block pop-ups and try again.",
         "linkSuccess": "{{provider}} linked successfully.",
