@@ -20,7 +20,7 @@
     "searchPlaceholder": "Search practice or category...",
     "clearAll": "Erase responses",
     "clearConfirmTitle": "Erase your responses?",
-    "clearConfirmMessage": "All locally saved selections and notes will be permanently removed. This action cannot be undone.",
+    "clearConfirmMessage": "All your selections and notes will be erased from this device. If you are signed in, the copy saved in your account and the active link will be erased too. This cannot be undone.",
     "clearConfirmYes": "Yes, erase",
     "nextCategory": "Next Category",
     "finishAndExport": "Finish & Export",
@@ -47,7 +47,7 @@
     "autosaveSaving": "Saving your responses...",
     "autosaveSavedAt": "Auto-saved at",
     "autosaveSaveNow": "Save now",
-    "autosaveSavedNow": "Responses saved safely on your device.",
+    "autosaveSavedNow": "Responses saved on this device.",
     "headerControlsSection": "View",
     "headerHide": "Hide details",
     "headerShow": "Expand details and options",
@@ -71,9 +71,9 @@
     "autosaveOnlineSavedNow": "Responses saved online to your account.",
     "autosaveOnlineDisabled": "Automatic save (online) disabled",
     "autosaveOnlineError": "Could not save online. Please try again.",
-    "cloudSyncConflictTitle": "Local and online responses found",
-    "cloudSyncConflictMessage": "You already have saved responses on your account as well as local answers in this browser. Would you like to load the online version (replacing the local draft)?",
-    "cloudSyncConflictUseOnline": "Use online version",
-    "cloudSyncConflictUseLocal": "Keep local version and upload"
+    "cloudSyncConflictTitle": "We found two versions of your responses",
+    "cloudSyncConflictMessage": "The responses on this device are different from the ones saved in your account. Which version do you want to keep? The other one will be replaced.",
+    "cloudSyncConflictUseOnline": "Keep the one in my account",
+    "cloudSyncConflictUseLocal": "Keep the one on this device"
   }
 }

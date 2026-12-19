@@ -106,8 +106,9 @@ public sealed class ValidationMessageServiceTests
     [TestCase(ValidationMessageKeys.PasswordUppercaseRequired, "Password must contain at least one uppercase letter.", "A senha deve conter pelo menos uma letra maiúscula.")]
     [TestCase(ValidationMessageKeys.PasswordLowercaseRequired, "Password must contain at least one lowercase letter.", "A senha deve conter pelo menos uma letra minúscula.")]
     [TestCase(ValidationMessageKeys.PasswordDigitRequired, "Password must contain at least one number.", "A senha deve conter pelo menos um número.")]
-    [TestCase(ValidationMessageKeys.PasswordSpecialCharRequired, "Password must contain at least one special character.", "A senha deve conter pelo menos um caractere especial.")]
-    [TestCase(AuthenticationMessageKeys.InvalidCredentials, "Invalid login credentials.", "Credenciais de acesso inválidas.")]
+    [TestCase(ValidationMessageKeys.PasswordSpecialCharRequired, "The password needs at least one symbol, such as ! @ # $ % & * or ?.", "A senha precisa de pelo menos um símbolo, como ! @ # $ % & * ou ?.")]
+    [TestCase(ValidationMessageKeys.PasswordForbiddenSymbols, "The password cannot contain periods (.) or underscores (_).", "A senha não pode ter ponto (.) nem sublinhado (_).")]
+    [TestCase(AuthenticationMessageKeys.InvalidCredentials, "Your username, email, or password is incorrect. Check them and try again.", "O login, o e-mail ou a senha estão incorretos. Confira e tente de novo.")]
     [TestCase(AuthenticationMessageKeys.RefreshTokenReused, "Refresh token reuse detected. All active sessions have been revoked.", "Reutilização de refresh token detectada. Todas as sessões ativas foram revogadas.")]
     [TestCase(ChecklistMessageKeys.ChecklistRetrieved, "Checklist retrieved successfully.", "Checklist recuperado com sucesso.")]
     [TestCase(ChecklistMessageKeys.ChecklistSaved, "Checklist saved online successfully.", "Checklist salvo on-line com sucesso.")]
@@ -186,7 +187,7 @@ public sealed class ValidationMessageServiceTests
     }
 
     [TestCase(AuthenticationMessageKeys.UserRegistered, "Cuenta registrada correctamente.")]
-    [TestCase(AccountMessageKeys.PasswordChanged, "Contraseña cambiada con éxito. Se han revocado las demás sesiones.")]
+    [TestCase(AccountMessageKeys.PasswordChanged, "Contraseña cambiada. Tendrás que iniciar sesión de nuevo en todos los dispositivos, incluido este.")]
     [TestCase(AccountMessageKeys.Deleted, "Tu cuenta, tu perfil, tus checklists y tus enlaces se han eliminado. El registro de tu aceptación de los Términos se conserva como prueba.")]
     [TestCase(ChecklistMessageKeys.ChecklistNotFound, "No se encontró ningún checklist guardado en línea para esta cuenta.")]
     [TestCase(ValidationMessageKeys.PasswordDigitRequired, "La contraseña debe contener al menos un número.")]
@@ -199,7 +200,7 @@ public sealed class ValidationMessageServiceTests
         actualEs.Should().Be(expectedEs);
     }
 
-    [TestCase(AccountMessageKeys.PasswordChanged, "Password changed successfully. Other sessions have been revoked.", "Senha alterada com sucesso. As demais sessões foram revogadas.")]
+    [TestCase(AccountMessageKeys.PasswordChanged, "Password changed. You will need to sign in again on all devices, including this one.", "Senha alterada. Você precisará entrar de novo em todos os aparelhos, inclusive neste.")]
     [TestCase(AccountMessageKeys.CurrentPasswordInvalid, "The current password is incorrect.", "A senha atual está incorreta.")]
     [TestCase(AccountMessageKeys.Deleted, "Your account, profile, checklists, and links have been deleted. The record of your acceptance of the Terms is kept as proof.", "Sua conta, seu perfil, seus checklists e seus links foram apagados. O registro do seu aceite dos Termos continua guardado, como prova.")]
     [TestCase(AccountMessageKeys.DeleteConfirmationInvalid, "Type DELETE to confirm permanent account deletion.", "Digite DELETE para confirmar a exclusão definitiva da conta.")]

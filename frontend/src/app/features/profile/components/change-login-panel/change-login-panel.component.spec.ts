@@ -89,6 +89,13 @@ describe('ChangeLoginPanelComponent', () => {
     expect(query<HTMLInputElement>('change-login-input')!.value).toBe('alice_kink');
   });
 
+  it('should accept a login with period, hyphen and underscore', () => {
+    type('alice.kink-01_a');
+    query<HTMLButtonElement>('change-login-submit')!.click();
+
+    expect(accountApi.changeLogin).toHaveBeenCalledWith({ login: 'alice.kink-01_a' });
+  });
+
   it.each(['ab', 'has space', 'bad@chars', 'x'.repeat(51)])(
     'should reject invalid login "%s"',
     (value) => {

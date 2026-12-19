@@ -86,16 +86,16 @@
     <value>The shared checklist link is invalid, expired, or no longer available.</value>
   </data>
   <data name="Checklist.IncompleteForShare" xml:space="preserve">
-    <value>Complete and save all checklist questions before enabling sharing.</value>
+    <value>Answer all the checklist questions and save before creating a sharing link.</value>
   </data>
   <data name="Checklist.Started" xml:space="preserve">
     <value>New checklist session started successfully.</value>
   </data>
   <data name="Checklist.PlanLimitReached" xml:space="preserve">
-    <value>Checklist limit reached for your plan. Export your current checklist or enable replace.</value>
+    <value>You have reached the checklist limit for your plan. To keep the current one, download a copy on the Export screen.</value>
   </data>
   <data name="Checklist.SharePlanLimitReached" xml:space="preserve">
-    <value>Share link limit reached for your plan.</value>
+    <value>You have reached the sharing link limit for your plan. Delete an active link and try again.</value>
   </data>
 
   <data name="Checklist.ShareMetadataPaidOnly" xml:space="preserve">
@@ -105,7 +105,7 @@
     <value>Share label and expiration updated successfully.</value>
   </data>
   <data name="Checklist.ShareMetadataInvalid" xml:space="preserve">
-    <value>Share metadata update is invalid.</value>
+    <value>We could not update the link. Check the label and the expiration.</value>
   </data>
   <data name="Checklist.ShareProfileIncluded" xml:space="preserve">
     <value>Profile interests included in the sharing link.</value>

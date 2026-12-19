@@ -65,6 +65,26 @@ describe('AuthRegisterFormComponent', () => {
     jest.restoreAllMocks();
   });
 
+  // Cenário: Login digitado com símbolos aceitos e recusados.
+  // Objetivo: Aceitar só letras, números, ponto, sublinhado e hífen, como o backend.
+  it.each([
+    ['new.user', true],
+    ['new_user', true],
+    ['new-user', true],
+    ['new@user', false],
+    ['new user', false],
+  ])('should validate the login format for "%s" as %s', async (value, isValid) => {
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const loginInput = hostEl.querySelector<HTMLInputElement>('#kcm-register-login')!;
+
+    loginInput.value = value;
+    loginInput.dispatchEvent(new Event('input'));
+    loginInput.dispatchEvent(new Event('blur'));
+    await fixture.whenStable();
+
+    expect(loginInput.getAttribute('aria-invalid')).toBe(String(!isValid));
+  });
+
   // Cenário: Preenchimento válido e submissão do formulário de cadastro.
   // Objetivo: Validar políticas de login/e-mail/senha/confirmação e emissão de RegisterRequest.
   it('should emit RegisterRequest when all fields satisfy validation rules', async () => {

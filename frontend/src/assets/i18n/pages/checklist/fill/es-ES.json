@@ -20,7 +20,7 @@
     "searchPlaceholder": "Buscar práctica o categoría...",
     "clearAll": "Borrar respuestas",
     "clearConfirmTitle": "¿Borrar las respuestas?",
-    "clearConfirmMessage": "Todas las selecciones y notas guardadas localmente se eliminarán de forma permanente. Esta acción no se puede deshacer.",
+    "clearConfirmMessage": "Todas tus selecciones y notas se borrarán de este dispositivo. Si has iniciado sesión, también se borrarán la copia guardada en tu cuenta y el enlace activo. No se puede deshacer.",
     "clearConfirmYes": "Sí, borrar",
     "nextCategory": "Siguiente Categoría",
     "finishAndExport": "Finalizar y Exportar",
@@ -47,7 +47,7 @@
     "autosaveSaving": "Guardando tus respuestas...",
     "autosaveSavedAt": "Guardado automáticamente a las",
     "autosaveSaveNow": "Guardar ahora",
-    "autosaveSavedNow": "Respuestas guardadas de forma segura en tu dispositivo.",
+    "autosaveSavedNow": "Respuestas guardadas en este dispositivo.",
     "headerControlsSection": "Vista",
     "headerHide": "Ocultar detalles",
     "headerShow": "Expandir detalles y opciones",
@@ -71,9 +71,9 @@
     "autosaveOnlineSavedNow": "Checklist guardado en línea en tu cuenta.",
     "autosaveOnlineDisabled": "Guardado automático (en línea) desactivado",
     "autosaveOnlineError": "No se pudo guardar en línea. Inténtalo de nuevo.",
-    "cloudSyncConflictTitle": "Encontramos respuestas locales y en línea",
-    "cloudSyncConflictMessage": "Ya tienes un checklist guardado en tu cuenta y también respuestas locales en este navegador. ¿Deseas cargar la versión guardada en línea (reemplazando el borrador local)?",
-    "cloudSyncConflictUseOnline": "Usar versión en línea",
-    "cloudSyncConflictUseLocal": "Mantener versión local y enviar en línea"
+    "cloudSyncConflictTitle": "Encontramos dos versiones de tus respuestas",
+    "cloudSyncConflictMessage": "Las respuestas de este dispositivo son distintas de las guardadas en tu cuenta. ¿Qué versión quieres conservar? La otra se sustituirá.",
+    "cloudSyncConflictUseOnline": "Conservar la de mi cuenta",
+    "cloudSyncConflictUseLocal": "Conservar la de este dispositivo"
   }
 }

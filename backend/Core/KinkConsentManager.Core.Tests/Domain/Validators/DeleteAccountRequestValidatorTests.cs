@@ -136,6 +136,7 @@ public sealed class DeleteAccountRequestValidatorTests
     [TestCase("abc")]
     [TestCase("user_abc12345")]
     [TestCase("Alice-01")]
+    [TestCase("alice.kink")]
     public async Task ChangeLoginValidator_WhenLoginValid_ShouldSucceed(string login)
     {
         var validator = new ChangeLoginRequestValidator(_serviceProvider.GetRequiredService<IValidationMessageService>());
@@ -148,6 +149,7 @@ public sealed class DeleteAccountRequestValidatorTests
     [TestCase("")]
     [TestCase("ab")]
     [TestCase("bad login")]
+    [TestCase("bad@login")]
     [TestCase("ação")]
     public async Task ChangeLoginValidator_WhenLoginInvalid_ShouldFail(string login)
     {

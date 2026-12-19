@@ -70,9 +70,9 @@ Na evolução para a **V2**, os usuários ganham a possibilidade opcional (*opt-
 | Campo | Tipo | Obrigatório | Regras de Validação e Normalização |
 | :--- | :---: | :---: | :--- |
 | `name` | `string` | Sim | 3 a 100 caracteres (após `Trim()`); não pode conter apenas espaços. |
-| `login` | `string` | Sim | 3 a 50 caracteres; apenas `[a-zA-Z0-9_-]`; sem espaços; unicidade *case-insensitive*. |
+| `login` | `string` | Sim | 3 a 50 caracteres; apenas `[a-zA-Z0-9._-]`; sem espaços; unicidade *case-insensitive*. |
 | `email` | `string` | Sim | Formato válido (validado pelo Value Object `Email` do `SmartCoreHub.Core.SDK`); até 191 caracteres; normalizado para minúsculas (`ToLowerInvariant()`); unicidade garantida. |
-| `password` | `string` | Sim | 8 a 100 caracteres; obrigatório conter ao menos: 1 maiúscula (`A-Z`), 1 minúscula (`a-z`), 1 dígito (`0-9`) e 1 caractere especial; proibido conter espaços em branco. |
+| `password` | `string` | Sim | 8 a 100 caracteres; obrigatório conter ao menos: 1 maiúscula (`A-Z`), 1 minúscula (`a-z`), 1 dígito (`0-9`) e 1 caractere especial; proibido conter espaços em branco. Não aceita ponto (`.`) nem sublinhado (`_`). |
 | `confirmPassword` | `string` | Sim | Deve ser estritamente igual a `password`. |
 
 * **Regras de Negócio:**
@@ -91,7 +91,7 @@ Na evolução para a **V2**, os usuários ganham a possibilidade opcional (*opt-
   - `loginOrEmail` (`string`, obrigatório, máximo 191 caracteres): aceita **qualquer um dos dois** identificadores cadastrados (`login` ou `email`), aplicando `Trim()` e comparação ***case-insensitive*** (`"Alex_Silva"` == `"alex_silva"`; `"Alex@Example.COM"` == `"alex@example.com"`).
   - `password` (`string`, obrigatório): senha em texto claro.
 * **Regras de Negócio:**
-  1. **Detecção determinística sem ambiguidade:** como `Login` permite apenas `[a-zA-Z0-9_-]` (nunca contém `@`) e `Email` exige `@`, não existe colisão possível:
+  1. **Detecção determinística sem ambiguidade:** como `Login` permite apenas `[a-zA-Z0-9._-]` (nunca contém `@`) e `Email` exige `@`, não existe colisão possível:
      - Se `loginOrEmail.Trim()` contiver `@`: o sistema tenta instanciar `new Email(trimmed)` (normalizado em minúsculas pelo SDK e protegido contra ReDoS com timeout de 250ms) e busca por `Email`. Caso o formato seja inválido (`ArgumentException`, ex.: `"usuario@semtld"`), trata como não encontrado — **nunca** retornando `500`.
      - Caso contrário: normaliza com `ToLowerInvariant()` e busca pela coluna indexada `NormalizedLogin`.
   2. **Anti-enumeração de usuários:** Se o usuário não existir, o valor com `@` for malformado, a conta estiver inativa (`IsActive == false`) ou a senha não corresponder ao hash BCrypt (`VerifyPassword`), o retorno deve ser sempre `401 Unauthorized` com mensagem e `MessageKey` genéricas (`Auth.InvalidCredentials` / `"Invalid login/email or password"`), sem revelar se o e-mail/login existe.

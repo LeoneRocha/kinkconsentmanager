@@ -74,10 +74,10 @@
     <value>Perfil da conta obtido com sucesso.</value>
   </data>
   <data name="Auth.InvalidCredentials" xml:space="preserve">
-    <value>Credenciais de acesso inválidas.</value>
+    <value>O login, o e-mail ou a senha estão incorretos. Confira e tente de novo.</value>
   </data>
   <data name="Auth.UserInactive" xml:space="preserve">
-    <value>Esta conta está inativa.</value>
+    <value>Esta conta está inativa. Se achar que é um engano, fale com o suporte.</value>
   </data>
   <data name="Auth.InvalidRefreshToken" xml:space="preserve">
     <value>O refresh token é inválido ou expirou.</value>
@@ -86,10 +86,10 @@
     <value>Reutilização de refresh token detectada. Todas as sessões ativas foram revogadas.</value>
   </data>
   <data name="Auth.LoginAlreadyExists" xml:space="preserve">
-    <value>Este login já está em uso.</value>
+    <value>Este login já está em uso. Escolha outro.</value>
   </data>
   <data name="Auth.EmailAlreadyExists" xml:space="preserve">
-    <value>Este e-mail já está em uso.</value>
+    <value>Este e-mail já está em uso. Use outro e-mail.</value>
   </data>
   <data name="Auth.UserRegisteredPendingActivation" xml:space="preserve">
     <value>Conta criada. Verifique seu e-mail para ativá-la.</value>
@@ -107,10 +107,10 @@
     <value>O link de ativação expirou. Solicite um novo.</value>
   </data>
   <data name="Auth.ActivationResendAccepted" xml:space="preserve">
-    <value>Se a conta estiver pendente de ativação, um novo link de ativação será enviado.</value>
+    <value>Se houver uma conta pendente para este e-mail, enviaremos um novo link de ativação.</value>
   </data>
   <data name="Auth.PasswordRecoveryAccepted" xml:space="preserve">
-    <value>Se o e-mail pertencer a uma conta ativa, uma senha temporária será enviada.</value>
+    <value>Se o e-mail estiver cadastrado e a conta estiver ativa, você receberá uma senha temporária em instantes.</value>
   </data>
   <data name="Auth.TemporaryPasswordExpired" xml:space="preserve">
     <value>A senha temporária expirou. Solicite uma nova.</value>
@@ -122,7 +122,7 @@
     <value>Senha alterada com sucesso. Entre com a sua nova senha.</value>
   </data>
   <data name="Auth.ActivationEmailDispatchFailed" xml:space="preserve">
-    <value>Não foi possível enfileirar o e-mail de ativação.</value>
+    <value>Não foi possível enviar o e-mail de ativação. Tente de novo em instantes.</value>
   </data>
   <data name="Auth.ExternalTokenInvalid" xml:space="preserve"><value>Não foi possível verificar seu acesso pelo provedor externo. Tente novamente.</value></data>
   <data name="Auth.ExternalProviderUnavailable" xml:space="preserve"><value>O provedor de acesso externo está temporariamente indisponível. Tente novamente mais tarde.</value></data>

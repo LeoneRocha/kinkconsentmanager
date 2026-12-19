@@ -4,12 +4,12 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Profile.ChecklistDefaults.InvalidOption" xml:space="preserve"><value>Uma resposta padrão do checklist usa uma opção que não é válida para a pergunta.</value></data>
-  <data name="Profile.ChecklistDefaults.InvalidValue" xml:space="preserve"><value>Uma resposta padrão do checklist não corresponde ao tipo da pergunta.</value></data>
-  <data name="Profile.ChecklistDefaults.NotEligible" xml:space="preserve"><value>Foi informada uma resposta padrão para uma pergunta que não pode ter padrão no perfil.</value></data>
-  <data name="Profile.ChecklistDefaults.OtherNotAllowed" xml:space="preserve"><value>Uma resposta padrão do checklist usa a opção "Outro" em uma pergunta que não a permite.</value></data>
-  <data name="Profile.ChecklistDefaults.TextTooLong" xml:space="preserve"><value>O texto de uma resposta padrão do checklist excede o tamanho máximo permitido pela pergunta.</value></data>
-  <data name="Profile.ChecklistDefaults.UnknownQuestion" xml:space="preserve"><value>Uma resposta padrão do checklist referencia uma pergunta que não existe no checklist.</value></data>
+  <data name="Profile.ChecklistDefaults.InvalidOption" xml:space="preserve"><value>Uma resposta padrão usa uma opção que não vale para a pergunta. Revise e tente salvar de novo.</value></data>
+  <data name="Profile.ChecklistDefaults.InvalidValue" xml:space="preserve"><value>Uma resposta padrão não combina com o tipo da pergunta. Revise e tente salvar de novo.</value></data>
+  <data name="Profile.ChecklistDefaults.NotEligible" xml:space="preserve"><value>Há uma resposta padrão para uma pergunta que não aceita resposta padrão. Remova-a e tente salvar de novo.</value></data>
+  <data name="Profile.ChecklistDefaults.OtherNotAllowed" xml:space="preserve"><value>Uma resposta padrão usa “Outro” em uma pergunta que não tem essa opção. Revise e tente salvar de novo.</value></data>
+  <data name="Profile.ChecklistDefaults.TextTooLong" xml:space="preserve"><value>O texto de uma resposta padrão é maior do que a pergunta permite. Encurte e tente salvar de novo.</value></data>
+  <data name="Profile.ChecklistDefaults.UnknownQuestion" xml:space="preserve"><value>Uma resposta padrão é de uma pergunta que não existe no checklist. Remova-a e tente salvar de novo.</value></data>
   <data name="Profile.Experience.Custom" xml:space="preserve"><value>Personalizado (informar anos)</value></data>
   <data name="Profile.Experience.None" xml:space="preserve"><value>Nenhuma / iniciante</value></data>
   <data name="Profile.Experience.Years0To3" xml:space="preserve"><value>0-3 anos</value></data>
@@ -34,7 +34,7 @@
   <data name="Profile.Location.Custom" xml:space="preserve"><value>Personalizado (digitar)</value></data>
   <data name="Profile.Location.Private" xml:space="preserve"><value>Privado</value></data>
   <data name="Profile.Location.PublicControlled" xml:space="preserve"><value>Público (exibição controlada)</value></data>
-  <data name="Profile.NotFound" xml:space="preserve"><value>Nenhum perfil foi encontrado para este usuário.</value></data>
+  <data name="Profile.NotFound" xml:space="preserve"><value>Você ainda não tem um perfil salvo.</value></data>
   <data name="Profile.PainTolerance.DontKnow" xml:space="preserve"><value>Não sei dizer</value></data>
   <data name="Profile.PainTolerance.High" xml:space="preserve"><value>Alta</value></data>
   <data name="Profile.PainTolerance.Low" xml:space="preserve"><value>Baixa</value></data>
@@ -57,5 +57,5 @@
   <data name="Profile.RequiredForShareInclude" xml:space="preserve"><value>Preencha e salve seu perfil antes de incluí-lo no link de compartilhamento.</value></data>
   <data name="Profile.Retrieved" xml:space="preserve"><value>Perfil recuperado com sucesso.</value></data>
   <data name="Profile.Saved" xml:space="preserve"><value>Perfil salvo com sucesso.</value></data>
-  <data name="Profile.ValidationFailed" xml:space="preserve"><value>Falha na validação do perfil.</value></data>
+  <data name="Profile.ValidationFailed" xml:space="preserve"><value>Não foi possível salvar o perfil. Confira os campos e tente de novo.</value></data>
 </root>

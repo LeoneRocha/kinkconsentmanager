@@ -86,16 +86,16 @@
     <value>O link do checklist compartilhado é inválido, expirou ou não está mais disponível.</value>
   </data>
   <data name="Checklist.IncompleteForShare" xml:space="preserve">
-    <value>Preencha e salve todas as questões do checklist antes de habilitar o compartilhamento.</value>
+    <value>Responda todas as perguntas do checklist e salve antes de criar o link de compartilhamento.</value>
   </data>
   <data name="Checklist.Started" xml:space="preserve">
     <value>Nova sessão de checklist iniciada com sucesso.</value>
   </data>
   <data name="Checklist.PlanLimitReached" xml:space="preserve">
-    <value>Limite de checklists do seu plano atingido. Exporte o preenchimento atual ou habilite a substituição.</value>
+    <value>Você chegou ao limite de checklists do seu plano. Se quiser guardar o atual, baixe uma cópia na tela Exportar.</value>
   </data>
   <data name="Checklist.SharePlanLimitReached" xml:space="preserve">
-    <value>Limite de links de compartilhamento do seu plano atingido.</value>
+    <value>Você chegou ao limite de links de compartilhamento do seu plano. Exclua um link ativo e tente de novo.</value>
   </data>
 
   <data name="Checklist.ShareMetadataPaidOnly" xml:space="preserve">
@@ -105,7 +105,7 @@
     <value>Rótulo e expiração do link atualizados com sucesso.</value>
   </data>
   <data name="Checklist.ShareMetadataInvalid" xml:space="preserve">
-    <value>Atualização de metadados do link é inválida.</value>
+    <value>Não foi possível atualizar o link. Confira o rótulo e a expiração.</value>
   </data>
   <data name="Checklist.ShareProfileIncluded" xml:space="preserve">
     <value>Interesses do perfil incluídos no link de compartilhamento.</value>

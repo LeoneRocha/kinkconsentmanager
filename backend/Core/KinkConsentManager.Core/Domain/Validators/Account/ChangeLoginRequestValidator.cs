@@ -35,11 +35,11 @@ public sealed class ChangeLoginRequestValidator : AbstractValidator<ChangeLoginR
                 .WithMessageKey(ValidationMessageKeys.MaximumLength)
             .Must(login => System.Text.RegularExpressions.Regex.IsMatch(
                     login.Trim(),
-                    "^[a-zA-Z0-9_-]+$",
+                    "^[a-zA-Z0-9._-]+$",
                     System.Text.RegularExpressions.RegexOptions.None,
                     TimeSpan.FromMilliseconds(100)))
                 .When(x => !string.IsNullOrWhiteSpace(x.Login), ApplyConditionTo.CurrentValidator)
-                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.LoginInvalidCharacters, "Login must contain only alphanumeric characters, underscores or hyphens."))
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.LoginInvalidCharacters, "The username can only have letters, numbers, periods (.), hyphens (-), and underscores (_)."))
                 .WithErrorCode("KinkConsentManager.Domain.ChangeLoginValidator.LoginChars")
                 .WithMessageKey(ValidationMessageKeys.LoginInvalidCharacters);
     }

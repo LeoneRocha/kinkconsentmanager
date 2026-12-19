@@ -74,10 +74,10 @@
     <value>Perfil de la cuenta obtenido correctamente.</value>
   </data>
   <data name="Auth.InvalidCredentials" xml:space="preserve">
-    <value>Credenciales de acceso inválidas.</value>
+    <value>El usuario, el correo o la contraseña no son correctos. Revísalos e inténtalo de nuevo.</value>
   </data>
   <data name="Auth.UserInactive" xml:space="preserve">
-    <value>Esta cuenta está inactiva.</value>
+    <value>Esta cuenta está inactiva. Si crees que es un error, contacta con soporte.</value>
   </data>
   <data name="Auth.InvalidRefreshToken" xml:space="preserve">
     <value>El token de actualización no es válido o ha caducado.</value>
@@ -86,10 +86,10 @@
     <value>Se detectó reutilización del token de actualización. Todas las sesiones activas fueron revocadas.</value>
   </data>
   <data name="Auth.LoginAlreadyExists" xml:space="preserve">
-    <value>Este nombre de usuario ya está en uso.</value>
+    <value>Este nombre de usuario ya está en uso. Elige otro.</value>
   </data>
   <data name="Auth.EmailAlreadyExists" xml:space="preserve">
-    <value>Este correo electrónico ya está en uso.</value>
+    <value>Este correo electrónico ya está en uso. Usa otro correo.</value>
   </data>
   <data name="Auth.UserRegisteredPendingActivation" xml:space="preserve">
     <value>Cuenta creada. Revisa tu correo electrónico para activarla.</value>
@@ -107,10 +107,10 @@
     <value>El enlace de activación ha caducado. Solicita uno nuevo.</value>
   </data>
   <data name="Auth.ActivationResendAccepted" xml:space="preserve">
-    <value>Si la cuenta está pendiente de activación, se enviará un nuevo enlace de activación.</value>
+    <value>Si hay una cuenta pendiente para este correo, enviaremos un nuevo enlace de activación.</value>
   </data>
   <data name="Auth.PasswordRecoveryAccepted" xml:space="preserve">
-    <value>Si el correo pertenece a una cuenta activa, se enviará una contraseña temporal.</value>
+    <value>Si el correo está registrado y la cuenta está activa, recibirás una contraseña temporal en unos instantes.</value>
   </data>
   <data name="Auth.TemporaryPasswordExpired" xml:space="preserve">
     <value>La contraseña temporal ha caducado. Solicita una nueva.</value>
@@ -122,7 +122,7 @@
     <value>Contraseña cambiada correctamente. Inicia sesión con tu nueva contraseña.</value>
   </data>
   <data name="Auth.ActivationEmailDispatchFailed" xml:space="preserve">
-    <value>No se pudo encolar el correo de activación.</value>
+    <value>No se pudo enviar el correo de activación. Inténtalo de nuevo en unos instantes.</value>
   </data>
   <data name="Auth.ExternalTokenInvalid" xml:space="preserve"><value>No fue posible verificar tu acceso con el proveedor externo. Inténtalo de nuevo.</value></data>
   <data name="Auth.ExternalProviderUnavailable" xml:space="preserve"><value>El proveedor de acceso externo no está disponible temporalmente. Inténtalo más tarde.</value></data>

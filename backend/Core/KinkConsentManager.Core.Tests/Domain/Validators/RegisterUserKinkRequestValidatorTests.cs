@@ -145,13 +145,27 @@ public sealed class RegisterUserKinkRequestValidatorTests
             ValidationMessageKeys.MaximumLength);
     }
 
+    [TestCase("alex.silva")]
+    [TestCase("alex_silva")]
+    [TestCase("alex-silva")]
+    public async Task ValidateAsync_WhenLoginUsesAllowedSymbols_ShouldSucceed(string login)
+    {
+        // Cenário: Login com ponto, sublinhado ou hífen.
+        // Objetivo: Aceitar os mesmos símbolos que a tela de cadastro aceita.
+        var request = CreateValidRequest() with { Login = login };
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
     [TestCase("alex@silva")]
     [TestCase("alex silva")]
-    [TestCase("alex.silva")]
+    [TestCase("alex#silva")]
     public async Task ValidateAsync_WhenLoginContainsInvalidCharacters_ShouldFailWithLoginChars(string invalidLogin)
     {
-        // Cenário: Login contendo caracteres proibidos ('@', espaço ou ponto).
-        // Objetivo: Garantir que apenas letras, números, '_' e '-' sejam aceitos no Login.
+        // Cenário: Login contendo caracteres proibidos ('@', espaço ou '#').
+        // Objetivo: Garantir que apenas letras, números, '.', '_' e '-' sejam aceitos no Login.
         var request = CreateValidRequest() with { Login = invalidLogin };
 
         var result = await _validator.ValidateAsync(request);

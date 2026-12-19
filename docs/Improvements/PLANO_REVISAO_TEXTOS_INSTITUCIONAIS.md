@@ -210,7 +210,7 @@ Atualizar no início (🟨) e no fim (✅) de cada onda.
 | 3. Landing + SEO | ✅ (18/12/2026) | ✅ ([proposta](done/RevisaoInstitucional/PROPOSTA_LANDING_SEO_ONDA3.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1528 testes, build ok) | ✅ aprovado (19/12/2026) |
 | 4. Sobre + Ajuda + Download | ✅ (18/12/2026) | ✅ ([proposta](done/RevisaoInstitucional/PROPOSTA_SOBRE_AJUDA_DOWNLOAD_ONDA4.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1530 testes, build ok) | ✅ correções do revisor aplicadas (19/12/2026) |
 | 5. Suporte + avisos nas telas | ✅ (18/12/2026) | ✅ ([proposta](PROPOSTA_SUPORTE_AVISOS_ONDA5.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1530 + 1074 testes, build ok) | ✅ aprovado na 2ª rodada (19/12/2026) |
-| 6. Status + rodapé + mensagens da API | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 6. Rodapé + avisos gerais + mensagens da API (Status fora, decisão do PO) | ✅ (18/12/2026) | ✅ ([proposta](PROPOSTA_RODAPE_API_ONDA6.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | 🟨 | ⬜ |
 
 **Já feito antes deste plano (17/12/2026):** seção 8 da Privacidade ("Como protegemos seus dados") e o item de idiomas da Ajuda (`helpSecA11yBody`), ambos em linguagem simples nas 3 culturas. A onda 1 deve revisar a seção 8 junto com o restante, para manter o tom uniforme.
 

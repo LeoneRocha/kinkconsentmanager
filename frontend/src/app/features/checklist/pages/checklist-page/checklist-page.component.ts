@@ -575,10 +575,7 @@ export class ChecklistPageComponent implements OnInit {
               'autosaveOnlineSavedNow',
               'Preenchimento salvo on-line na sua conta.',
             )
-          : this.translateWithFallback(
-              'autosaveSavedNow',
-              'Respostas salvas com segurança no seu aparelho.',
-            ),
+          : this.translateWithFallback('autosaveSavedNow', 'Respostas salvas neste aparelho.'),
       );
     } else if (isOnline && this.autosave.syncError()) {
       this.accessibility.announce(

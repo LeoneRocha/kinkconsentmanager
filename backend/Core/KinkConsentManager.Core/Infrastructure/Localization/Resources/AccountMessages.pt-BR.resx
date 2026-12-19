@@ -7,14 +7,14 @@
   <data name="Account.CurrentPasswordInvalid" xml:space="preserve"><value>A senha atual está incorreta.</value></data>
   <data name="Account.DeleteConfirmationInvalid" xml:space="preserve"><value>Digite DELETE para confirmar a exclusão definitiva da conta.</value></data>
   <data name="Account.Deleted" xml:space="preserve"><value>Sua conta, seu perfil, seus checklists e seus links foram apagados. O registro do seu aceite dos Termos continua guardado, como prova.</value></data>
-  <data name="Account.DeleteFailed" xml:space="preserve"><value>Não foi possível apagar sua conta.</value></data>
+  <data name="Account.DeleteFailed" xml:space="preserve"><value>Não foi possível apagar sua conta. Confira os dados e tente de novo.</value></data>
   <data name="Account.NewPasswordMustDiffer" xml:space="preserve"><value>A nova senha deve ser diferente da senha atual.</value></data>
-  <data name="Account.PasswordChanged" xml:space="preserve"><value>Senha alterada com sucesso. As demais sessões foram revogadas.</value></data>
-  <data name="Account.PasswordChangeFailed" xml:space="preserve"><value>Não foi possível alterar sua senha.</value></data>
+  <data name="Account.PasswordChanged" xml:space="preserve"><value>Senha alterada. Você precisará entrar de novo em todos os aparelhos, inclusive neste.</value></data>
+  <data name="Account.PasswordChangeFailed" xml:space="preserve"><value>Não foi possível alterar sua senha. Confira os dados e tente de novo.</value></data>
   <data name="Account.UserNotFound" xml:space="preserve"><value>Conta autenticada não encontrada ou inativa.</value></data>
   <data name="Account.PasswordNotSet" xml:space="preserve"><value>Sua conta não possui senha. Ela foi criada com um provedor externo.</value></data>
   <data name="Account.LoginChanged" xml:space="preserve"><value>Login alterado com sucesso.</value></data>
-  <data name="Account.LoginChangeFailed" xml:space="preserve"><value>Não foi possível alterar seu login.</value></data>
+  <data name="Account.LoginChangeFailed" xml:space="preserve"><value>Não foi possível alterar seu login. Tente de novo.</value></data>
   <data name="Account.DeleteRequiresCredential" xml:space="preserve"><value>Confirme com sua senha atual ou entrando com o provedor vinculado.</value></data>
   <data name="Account.TermsAccepted" xml:space="preserve"><value>Termos de Uso aceitos com sucesso.</value></data>
   <data name="Account.TermsAcceptFailed" xml:space="preserve"><value>Não foi possível registrar a aceitação dos Termos de Uso.</value></data>

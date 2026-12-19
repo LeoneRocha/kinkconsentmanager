@@ -4,12 +4,12 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Profile.ChecklistDefaults.InvalidOption" xml:space="preserve"><value>Una respuesta predeterminada del checklist usa una opción que no es válida para la pregunta.</value></data>
-  <data name="Profile.ChecklistDefaults.InvalidValue" xml:space="preserve"><value>Una respuesta predeterminada del checklist no corresponde al tipo de la pregunta.</value></data>
-  <data name="Profile.ChecklistDefaults.NotEligible" xml:space="preserve"><value>Se informó una respuesta predeterminada para una pregunta que no puede tener valor predeterminado en el perfil.</value></data>
-  <data name="Profile.ChecklistDefaults.OtherNotAllowed" xml:space="preserve"><value>Una respuesta predeterminada del checklist usa la opción "Otro" en una pregunta que no la permite.</value></data>
-  <data name="Profile.ChecklistDefaults.TextTooLong" xml:space="preserve"><value>El texto de una respuesta predeterminada del checklist excede el tamaño máximo permitido por la pregunta.</value></data>
-  <data name="Profile.ChecklistDefaults.UnknownQuestion" xml:space="preserve"><value>Una respuesta predeterminada del checklist hace referencia a una pregunta que no existe en el checklist.</value></data>
+  <data name="Profile.ChecklistDefaults.InvalidOption" xml:space="preserve"><value>Una respuesta predeterminada usa una opción que no vale para la pregunta. Revísala e intenta guardar de nuevo.</value></data>
+  <data name="Profile.ChecklistDefaults.InvalidValue" xml:space="preserve"><value>Una respuesta predeterminada no coincide con el tipo de la pregunta. Revísala e intenta guardar de nuevo.</value></data>
+  <data name="Profile.ChecklistDefaults.NotEligible" xml:space="preserve"><value>Hay una respuesta predeterminada para una pregunta que no admite respuesta predeterminada. Quítala e intenta guardar de nuevo.</value></data>
+  <data name="Profile.ChecklistDefaults.OtherNotAllowed" xml:space="preserve"><value>Una respuesta predeterminada usa “Otro” en una pregunta que no tiene esa opción. Revísala e intenta guardar de nuevo.</value></data>
+  <data name="Profile.ChecklistDefaults.TextTooLong" xml:space="preserve"><value>El texto de una respuesta predeterminada es más largo de lo que permite la pregunta. Acórtalo e intenta guardar de nuevo.</value></data>
+  <data name="Profile.ChecklistDefaults.UnknownQuestion" xml:space="preserve"><value>Una respuesta predeterminada es de una pregunta que no existe en el checklist. Quítala e intenta guardar de nuevo.</value></data>
   <data name="Profile.Experience.Custom" xml:space="preserve"><value>Custom (enter years)</value></data>
   <data name="Profile.Experience.None" xml:space="preserve"><value>None / beginner</value></data>
   <data name="Profile.Experience.Years0To3" xml:space="preserve"><value>0-3 years</value></data>
@@ -34,7 +34,7 @@
   <data name="Profile.Location.Custom" xml:space="preserve"><value>Custom (type)</value></data>
   <data name="Profile.Location.Private" xml:space="preserve"><value>Private</value></data>
   <data name="Profile.Location.PublicControlled" xml:space="preserve"><value>Public (controlled exhibition)</value></data>
-  <data name="Profile.NotFound" xml:space="preserve"><value>No profile was found for this user.</value></data>
+  <data name="Profile.NotFound" xml:space="preserve"><value>Todavía no tienes un perfil guardado.</value></data>
   <data name="Profile.PainTolerance.DontKnow" xml:space="preserve"><value>I can&apos;t say</value></data>
   <data name="Profile.PainTolerance.High" xml:space="preserve"><value>High</value></data>
   <data name="Profile.PainTolerance.Low" xml:space="preserve"><value>Low</value></data>
@@ -57,5 +57,5 @@
   <data name="Profile.RequiredForShareInclude" xml:space="preserve"><value>Completa y guarda tu perfil antes de incluirlo en el enlace compartido.</value></data>
   <data name="Profile.Retrieved" xml:space="preserve"><value>Profile retrieved successfully.</value></data>
   <data name="Profile.Saved" xml:space="preserve"><value>Profile saved successfully.</value></data>
-  <data name="Profile.ValidationFailed" xml:space="preserve"><value>Profile validation failed.</value></data>
+  <data name="Profile.ValidationFailed" xml:space="preserve"><value>No se pudo guardar el perfil. Revisa los campos e inténtalo de nuevo.</value></data>
 </root>

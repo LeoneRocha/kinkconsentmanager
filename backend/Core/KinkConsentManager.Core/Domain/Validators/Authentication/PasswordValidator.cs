@@ -10,6 +10,8 @@ namespace KinkConsentManager.Core.Domain.Validators.Authentication;
 /// </summary>
 public sealed class PasswordValidator : AbstractValidator<string>
 {
+    private static readonly char[] ForbiddenSymbols = ['.', '_'];
+
     /// <summary>Inicializa as regras de senha forte com resolução dinâmica por cultura.</summary>
     /// <param name="messages">Serviço centralizado de localização de mensagens de validação.</param>
     public PasswordValidator(IValidationMessageService messages)
@@ -45,9 +47,13 @@ public sealed class PasswordValidator : AbstractValidator<string>
                 .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.PasswordDigitRequired, "Password must contain at least one number."))
                 .WithErrorCode("KinkConsentManager.Domain.PasswordValidator.Rule7")
                 .WithMessageKey(ValidationMessageKeys.PasswordDigitRequired)
-            .Matches(@"[!@#$%^&*()_+\-=\[\]{}|;':"",.<>?/]")
+            .Matches(@"[!@#$%^&*()+\-=\[\]{}|;':"",<>?/]")
                 .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.PasswordSpecialCharRequired, "Password must contain at least one special character."))
                 .WithErrorCode("KinkConsentManager.Domain.PasswordValidator.Rule8")
-                .WithMessageKey(ValidationMessageKeys.PasswordSpecialCharRequired);
+                .WithMessageKey(ValidationMessageKeys.PasswordSpecialCharRequired)
+            .Must(p => string.IsNullOrEmpty(p) || p.IndexOfAny(ForbiddenSymbols) < 0)
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.PasswordForbiddenSymbols, "The password cannot contain periods (.) or underscores (_)."))
+                .WithErrorCode("KinkConsentManager.Domain.PasswordValidator.Rule9")
+                .WithMessageKey(ValidationMessageKeys.PasswordForbiddenSymbols);
     }
 }

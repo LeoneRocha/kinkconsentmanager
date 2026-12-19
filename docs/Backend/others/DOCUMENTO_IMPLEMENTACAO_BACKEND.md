@@ -595,8 +595,8 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
                 .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.MaximumLength, "{PropertyName} must not exceed {MaxLength} characters.", "Login", 50))
                 .WithErrorCode("KinkConsentManager.Domain.RegisterUserValidator.LoginMax")
                 .WithMessageKey(ValidationMessageKeys.MaximumLength)
-            .Matches(@"^[a-zA-Z0-9_-]+$")
-                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.LoginInvalidCharacters, "Login must contain only alphanumeric characters, underscores or hyphens."))
+            .Matches(@"^[a-zA-Z0-9._-]+$")
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.LoginInvalidCharacters, "The username can only have letters, numbers, periods (.), hyphens (-), and underscores (_)."))
                 .WithErrorCode("KinkConsentManager.Domain.RegisterUserValidator.LoginChars")
                 .WithMessageKey(ValidationMessageKeys.LoginInvalidCharacters);
 
@@ -1151,8 +1151,9 @@ Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/
 | `Validation.Password.UppercaseRequired` | `Password must contain at least one uppercase letter.` | `A senha deve conter pelo menos uma letra maiúscula.` |
 | `Validation.Password.LowercaseRequired` | `Password must contain at least one lowercase letter.` | `A senha deve conter pelo menos uma letra minúscula.` |
 | `Validation.Password.DigitRequired` | `Password must contain at least one number.` | `A senha deve conter pelo menos um número.` |
-| `Validation.Password.SpecialCharRequired` | `Password must contain at least one special character.` | `A senha deve conter pelo menos um caractere especial.` |
-| `Validation.Login.InvalidCharacters` | `Login must contain only alphanumeric characters, underscores or hyphens.` | `O login deve conter apenas letras, números, sublinhado (_) ou hífen (-).` |
+| `Validation.Password.SpecialCharRequired` | `The password needs at least one symbol, such as ! @ # $ % & * or ?.` | `A senha precisa de pelo menos um símbolo, como ! @ # $ % & * ou ?.` |
+| `Validation.Password.ForbiddenSymbols` | `The password cannot contain periods (.) or underscores (_).` | `A senha não pode ter ponto (.) nem sublinhado (_).` |
+| `Validation.Login.InvalidCharacters` | `The username can only have letters, numbers, periods (.), hyphens (-), and underscores (_).` | `O login só pode ter letras, números, ponto (.), hífen (-) e sublinhado (_).` |
 | `Validation.RefreshToken.Invalid` | `Refresh token is invalid.` | `O refresh token informado é inválido.` |
 | `Validation.Report.InvalidJson` | `Report payload must be a valid JSON object.` | `O conteúdo do relatório deve ser um JSON válido.` |
 

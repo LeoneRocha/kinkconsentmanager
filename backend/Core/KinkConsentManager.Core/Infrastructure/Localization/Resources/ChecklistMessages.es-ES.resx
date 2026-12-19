@@ -86,26 +86,26 @@
     <value>El enlace del checklist compartido no es válido, ha caducado o ya no está disponible.</value>
   </data>
   <data name="Checklist.IncompleteForShare" xml:space="preserve">
-    <value>Completa y guarda todas las preguntas del checklist antes de habilitar el uso compartido.</value>
+    <value>Responde todas las preguntas del checklist y guarda antes de crear el enlace para compartir.</value>
   </data>
   <data name="Checklist.Started" xml:space="preserve">
     <value>Nueva sesión de checklist iniciada correctamente.</value>
   </data>
   <data name="Checklist.PlanLimitReached" xml:space="preserve">
-    <value>Se alcanzó el límite de checklists de tu plan. Exporta el actual o habilita el reemplazo.</value>
+    <value>Has alcanzado el límite de checklists de tu plan. Si quieres conservar el actual, descarga una copia en la pantalla Exportar.</value>
   </data>
   <data name="Checklist.SharePlanLimitReached" xml:space="preserve">
-    <value>Se alcanzó el límite de enlaces de compartición de tu plan.</value>
+    <value>Has alcanzado el límite de enlaces para compartir de tu plan. Elimina un enlace activo e inténtalo de nuevo.</value>
   </data>
 
   <data name="Checklist.ShareMetadataPaidOnly" xml:space="preserve">
-    <value>Updating share label and expiration requires a paid plan.</value>
+    <value>Cambiar la etiqueta y el vencimiento del enlace requiere un plan de pago.</value>
   </data>
   <data name="Checklist.ShareMetadataUpdated" xml:space="preserve">
-    <value>Share label and expiration updated successfully.</value>
+    <value>Etiqueta y vencimiento del enlace actualizados correctamente.</value>
   </data>
   <data name="Checklist.ShareMetadataInvalid" xml:space="preserve">
-    <value>Share metadata update is invalid.</value>
+    <value>No se pudo actualizar el enlace. Revisa la etiqueta y el vencimiento.</value>
   </data>
   <data name="Checklist.ShareProfileIncluded" xml:space="preserve">
     <value>Los intereses del perfil se incluyeron en el enlace compartido.</value>

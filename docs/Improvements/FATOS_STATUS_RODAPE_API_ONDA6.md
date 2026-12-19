@@ -63,3 +63,14 @@ Levantamento do `arquiteto`, somente leitura. V = confere, F = divergente, I = n
 6. As 36 entradas de catálogo do perfil: fora da onda?
 7. Incluir `account.errors.*` (em `pages/profile`) nesta onda ou na onda 5?
 8. Unificar "Dashboard" e "Painel"?
+
+## 7. Decisões do PO (19/12/2026)
+
+1. Páginas de status (`pages/status`): **fora desta onda, não mexer em nada**. O PO ajusta depois.
+2. `privacyNotice`: frase curta e verdadeira. Sem conta, as respostas ficam no aparelho; com conta, o sistema consegue abri-las.
+3. Mensagens internas da API (seção 4, "Internas ou só em caso de bug"): não mexer.
+4. `Account.Deleted`: corrigir, avisando que o registro do aceite dos Termos continua guardado. A função que preserva o aceite já está no código.
+5. Mensagens de e-mail e login já cadastrados: mudar só a linguagem, sem revelar nada além do que já aparece.
+6. As 36 entradas de catálogo do perfil: fora.
+7. Incluir `account.errors.*` (`pages/profile`) e trocar "credenciais" em `authErrorLoginFailed` (`pages/auth`).
+8. pt-BR: usar "Painel" no lugar de "Dashboard".

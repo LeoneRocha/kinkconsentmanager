@@ -142,6 +142,18 @@ public sealed class PasswordValidatorTests
         AssertHasRuleFailure(result, "KinkConsentManager.Domain.PasswordValidator.Rule8", ValidationMessageKeys.PasswordSpecialCharRequired);
     }
 
+    [TestCase("Abcdef1!.")]
+    [TestCase("Abcdef1!_")]
+    public void Validate_WhenPasswordHasForbiddenSymbol_ShouldFailWithForbiddenSymbolsRule(string password)
+    {
+        // Cenário: Senha forte que também contém ponto ou sublinhado.
+        // Objetivo: Verificar falha somente na regra Rule9 com MessageKey PasswordForbiddenSymbols.
+        var result = _validator.Validate(password);
+
+        result.Errors.Should().ContainSingle();
+        AssertHasRuleFailure(result, "KinkConsentManager.Domain.PasswordValidator.Rule9", ValidationMessageKeys.PasswordForbiddenSymbols);
+    }
+
     [Test]
     public void Validate_WhenCultureChangesBetweenCallsOnSameValidator_ShouldInvokeMessageServiceDynamically()
     {

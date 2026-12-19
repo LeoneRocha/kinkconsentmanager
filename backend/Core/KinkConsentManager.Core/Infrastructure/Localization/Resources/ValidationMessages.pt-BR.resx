@@ -71,10 +71,13 @@
     <value>A senha deve conter pelo menos um número.</value>
   </data>
   <data name="Validation.Password.SpecialCharRequired" xml:space="preserve">
-    <value>A senha deve conter pelo menos um caractere especial.</value>
+    <value>A senha precisa de pelo menos um símbolo, como ! @ # $ % &amp; * ou ?.</value>
+  </data>
+  <data name="Validation.Password.ForbiddenSymbols" xml:space="preserve">
+    <value>A senha não pode ter ponto (.) nem sublinhado (_).</value>
   </data>
   <data name="Validation.Login.InvalidCharacters" xml:space="preserve">
-    <value>O login deve conter apenas letras, números, sublinhado (_) ou hífen (-).</value>
+    <value>O login só pode ter letras, números, ponto (.), hífen (-) e sublinhado (_).</value>
   </data>
   <data name="Validation.RefreshToken.Invalid" xml:space="preserve">
     <value>O refresh token informado é inválido.</value>

@@ -20,7 +20,7 @@
     "searchPlaceholder": "Buscar prática ou categoria...",
     "clearAll": "Apagar preenchimento",
     "clearConfirmTitle": "Apagar o preenchimento?",
-    "clearConfirmMessage": "Todas as marcações e anotações salvas localmente serão removidas. Esta ação não pode ser desfeita.",
+    "clearConfirmMessage": "Todas as suas marcações e anotações serão apagadas deste aparelho. Se você estiver conectado à sua conta, a cópia salva nela e o link ativo também serão apagados. Não dá para desfazer.",
     "clearConfirmYes": "Sim, apagar",
     "nextCategory": "Próxima Categoria",
     "finishAndExport": "Finalizar e Exportar",
@@ -47,7 +47,7 @@
     "autosaveSaving": "Salvando suas respostas...",
     "autosaveSavedAt": "Salvo automaticamente às",
     "autosaveSaveNow": "Salvar agora",
-    "autosaveSavedNow": "Respostas salvas com segurança no seu aparelho.",
+    "autosaveSavedNow": "Respostas salvas neste aparelho.",
     "headerControlsSection": "Visualização",
     "headerHide": "Ocultar detalhes",
     "headerShow": "Expandir detalhes e opções",
@@ -71,9 +71,9 @@
     "autosaveOnlineSavedNow": "Preenchimento salvo on-line na sua conta.",
     "autosaveOnlineDisabled": "Salvamento automático (on-line) desativado",
     "autosaveOnlineError": "Não foi possível salvar on-line. Tente novamente.",
-    "cloudSyncConflictTitle": "Encontramos respostas locais e on-line",
-    "cloudSyncConflictMessage": "Você já possui um preenchimento salvo na sua conta e também tem respostas locais neste navegador. Deseja carregar a versão salva on-line (substituindo o rascunho local)?",
-    "cloudSyncConflictUseOnline": "Usar versão on-line",
-    "cloudSyncConflictUseLocal": "Manter versão local e enviar on-line"
+    "cloudSyncConflictTitle": "Encontramos duas versões das suas respostas",
+    "cloudSyncConflictMessage": "As respostas deste aparelho são diferentes das que estão salvas na sua conta. Qual versão você quer manter? A outra será substituída.",
+    "cloudSyncConflictUseOnline": "Manter a da conta",
+    "cloudSyncConflictUseLocal": "Manter a deste aparelho"
   }
 }

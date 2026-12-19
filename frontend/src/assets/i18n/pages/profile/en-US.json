@@ -114,7 +114,7 @@
         "currentPasswordPlaceholder": "Enter your current password",
         "newPasswordLabel": "New password",
         "newPasswordPlaceholder": "Enter your new password",
-        "newPasswordHint": "8 to 100 characters, with uppercase, lowercase, digit, symbol, and no spaces.",
+        "newPasswordHint": "8 to 100 characters, with uppercase, lowercase, number, and symbol. Do not use spaces, periods (.), or underscores (_).",
         "confirmPasswordLabel": "Confirm new password",
         "confirmPasswordPlaceholder": "Repeat your new password",
         "showPassword": "Show password",
@@ -124,7 +124,7 @@
         "success": "Password changed. Sign in again with your new password, on this and your other devices.",
         "errorFallback": "Could not change your password. Check your inputs and try again.",
         "validationRequired": "This field is required.",
-        "validationPolicy": "Password must be 8–100 characters with uppercase, lowercase, digit, symbol, and no spaces.",
+        "validationPolicy": "The password must have 8 to 100 characters, with uppercase, lowercase, number, and symbol. Do not use spaces, periods (.), or underscores (_).",
         "validationSameAsCurrent": "The new password must be different from your current password.",
         "validationMismatch": "The passwords do not match.",
         "notSetInfo": "This account was created with Google or Microsoft and has no password here. Because we do not keep your e-mail, a password cannot be created or recovered. Keep signing in with the same service."
@@ -160,23 +160,23 @@
         "externalReauthPopupError": "Could not open the sign-in window. Your browser may have blocked extra windows (pop-ups). Allow them and try again."
       },
       "errors": {
-        "currentPasswordInvalid": "The current password is incorrect.",
+        "currentPasswordInvalid": "The current password is incorrect. Check it and try again.",
         "newPasswordMustDiffer": "The new password must be different from your current password.",
         "deleteConfirmationInvalid": "Type DELETE to confirm permanent account deletion.",
-        "userNotFound": "Authenticated account was not found or is inactive.",
-        "passwordNotSet": "This account has no password.",
-        "deleteRequiresCredential": "Confirm with your current password or by signing in with your linked provider.",
-        "loginAlreadyExists": "This username is already in use.",
-        "externalAlreadyLinkedToAnotherAccount": "This provider account is already linked to another account.",
-        "externalProviderAlreadyLinked": "A different account from this provider is already linked.",
-        "externalUnlinkWouldLockAccount": "You cannot remove your only sign-in method.",
-        "externalMultipleLinksDisabled": "Linking more than one sign-in method is not enabled.",
-        "externalNotLinked": "This provider is not linked to your account.",
-        "externalTokenInvalid": "We could not confirm your identity with the provider. Please try again.",
-        "externalReauthMismatch": "Sign in with the same provider account linked to this account.",
-        "externalReauthExpired": "Your confirmation expired. Sign in with the provider again.",
-        "externalProviderUnavailable": "The provider is temporarily unavailable. Please try again later.",
-        "externalProviderNotSupported": "This provider is not available."
+        "userNotFound": "We could not find your account, or it is inactive. Sign in again. If it continues, contact support.",
+        "passwordNotSet": "This account has no password because it was created with Google or Microsoft. Keep signing in through that service.",
+        "deleteRequiresCredential": "To delete the account, confirm with your current password or sign in again with Google or Microsoft.",
+        "loginAlreadyExists": "This username is already in use. Choose another one.",
+        "externalAlreadyLinkedToAnotherAccount": "This Google or Microsoft account is already linked to another account. Use a different one to link.",
+        "externalProviderAlreadyLinked": "Your account is already linked to another account from this same service. Unlink the current one before linking a new one.",
+        "externalUnlinkWouldLockAccount": "This is your only way to sign in. Unlinking requires deleting the account.",
+        "externalMultipleLinksDisabled": "At the moment, each account can have only one Google or Microsoft sign-in linked.",
+        "externalNotLinked": "This sign-in service is not linked to your account.",
+        "externalTokenInvalid": "We could not confirm it is you through Google or Microsoft. Please try again.",
+        "externalReauthMismatch": "Sign in with the same Google or Microsoft account that is linked to this account.",
+        "externalReauthExpired": "Your confirmation expired. Sign in again with Google or Microsoft.",
+        "externalProviderUnavailable": "Sign-in with Google or Microsoft is unavailable for now. Please try again later.",
+        "externalProviderNotSupported": "You cannot use this sign-in service. Use Google or Microsoft."
       },
       "linkedAccounts": {
         "title": "Linked accounts",
@@ -208,13 +208,13 @@
         "subtitle": "Change the username shown in the app and used to sign in with a password.",
         "label": "Username",
         "placeholder": "e.g. your_login",
-        "hint": "3 to 50 characters: letters, numbers, hyphen, or underscore.",
+        "hint": "3 to 50 characters: letters, numbers, periods, hyphens, or underscores.",
         "submit": "Save username",
         "submitting": "Saving…",
         "success": "Username changed to {{login}}.",
         "errorFallback": "Could not change your username. Please try again.",
         "validationRequired": "This field is required.",
-        "validationFormat": "Use 3 to 50 characters: letters, numbers, hyphen, or underscore."
+        "validationFormat": "Use 3 to 50 characters: letters, numbers, periods (.), hyphens (-), or underscores (_)."
       },
       "terms": {
         "errorFallback": "Could not record your acceptance of the Terms of Use. Please try again."

@@ -71,10 +71,13 @@
     <value>Password must contain at least one number.</value>
   </data>
   <data name="Validation.Password.SpecialCharRequired" xml:space="preserve">
-    <value>Password must contain at least one special character.</value>
+    <value>The password needs at least one symbol, such as ! @ # $ % &amp; * or ?.</value>
+  </data>
+  <data name="Validation.Password.ForbiddenSymbols" xml:space="preserve">
+    <value>The password cannot contain periods (.) or underscores (_).</value>
   </data>
   <data name="Validation.Login.InvalidCharacters" xml:space="preserve">
-    <value>Login must contain only alphanumeric characters, underscores or hyphens.</value>
+    <value>The username can only have letters, numbers, periods (.), hyphens (-), and underscores (_).</value>
   </data>
   <data name="Validation.RefreshToken.Invalid" xml:space="preserve">
     <value>Refresh token is invalid.</value>

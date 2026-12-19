@@ -65,8 +65,8 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
                 .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.MaximumLength, "{PropertyName} must not exceed {MaxLength} characters.", "Login", 50))
                 .WithErrorCode("KinkConsentManager.Domain.RegisterUserKinkValidator.LoginMax")
                 .WithMessageKey(ValidationMessageKeys.MaximumLength)
-            .Matches(@"^[a-zA-Z0-9_-]+$")
-                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.LoginInvalidCharacters, "Login must contain only alphanumeric characters, underscores or hyphens."))
+            .Matches(@"^[a-zA-Z0-9._-]+$")
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.LoginInvalidCharacters, "The username can only have letters, numbers, periods (.), hyphens (-), and underscores (_)."))
                 .WithErrorCode("KinkConsentManager.Domain.RegisterUserKinkValidator.LoginChars")
                 .WithMessageKey(ValidationMessageKeys.LoginInvalidCharacters)
             .MustAsync(async (login, cancellationToken) =>

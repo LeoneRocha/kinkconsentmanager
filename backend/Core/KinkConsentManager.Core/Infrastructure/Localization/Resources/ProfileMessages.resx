@@ -4,12 +4,12 @@
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Profile.ChecklistDefaults.InvalidOption" xml:space="preserve"><value>A default checklist answer uses an option that is not valid for the question.</value></data>
-  <data name="Profile.ChecklistDefaults.InvalidValue" xml:space="preserve"><value>A default checklist answer does not match the question type.</value></data>
-  <data name="Profile.ChecklistDefaults.NotEligible" xml:space="preserve"><value>A default checklist answer was provided for a question that cannot have profile defaults.</value></data>
-  <data name="Profile.ChecklistDefaults.OtherNotAllowed" xml:space="preserve"><value>A default checklist answer uses the "other" option in a question that does not allow it.</value></data>
-  <data name="Profile.ChecklistDefaults.TextTooLong" xml:space="preserve"><value>A default checklist answer text exceeds the maximum length allowed by the question.</value></data>
-  <data name="Profile.ChecklistDefaults.UnknownQuestion" xml:space="preserve"><value>A default checklist answer references a question that does not exist in the checklist.</value></data>
+  <data name="Profile.ChecklistDefaults.InvalidOption" xml:space="preserve"><value>A default answer uses an option that is not valid for the question. Review it and try saving again.</value></data>
+  <data name="Profile.ChecklistDefaults.InvalidValue" xml:space="preserve"><value>A default answer does not match the type of the question. Review it and try saving again.</value></data>
+  <data name="Profile.ChecklistDefaults.NotEligible" xml:space="preserve"><value>There is a default answer for a question that does not accept default answers. Remove it and try saving again.</value></data>
+  <data name="Profile.ChecklistDefaults.OtherNotAllowed" xml:space="preserve"><value>A default answer uses “Other” in a question that does not have that option. Review it and try saving again.</value></data>
+  <data name="Profile.ChecklistDefaults.TextTooLong" xml:space="preserve"><value>The text of a default answer is longer than the question allows. Shorten it and try saving again.</value></data>
+  <data name="Profile.ChecklistDefaults.UnknownQuestion" xml:space="preserve"><value>A default answer belongs to a question that does not exist in the checklist. Remove it and try saving again.</value></data>
   <data name="Profile.Experience.Custom" xml:space="preserve"><value>Custom (enter years)</value></data>
   <data name="Profile.Experience.None" xml:space="preserve"><value>None / beginner</value></data>
   <data name="Profile.Experience.Years0To3" xml:space="preserve"><value>0-3 years</value></data>
@@ -34,7 +34,7 @@
   <data name="Profile.Location.Custom" xml:space="preserve"><value>Custom (type)</value></data>
   <data name="Profile.Location.Private" xml:space="preserve"><value>Private</value></data>
   <data name="Profile.Location.PublicControlled" xml:space="preserve"><value>Public (controlled exhibition)</value></data>
-  <data name="Profile.NotFound" xml:space="preserve"><value>No profile was found for this user.</value></data>
+  <data name="Profile.NotFound" xml:space="preserve"><value>You do not have a saved profile yet.</value></data>
   <data name="Profile.PainTolerance.DontKnow" xml:space="preserve"><value>I can&apos;t say</value></data>
   <data name="Profile.PainTolerance.High" xml:space="preserve"><value>High</value></data>
   <data name="Profile.PainTolerance.Low" xml:space="preserve"><value>Low</value></data>
@@ -57,5 +57,5 @@
   <data name="Profile.RequiredForShareInclude" xml:space="preserve"><value>Complete and save your profile before including it in a share link.</value></data>
   <data name="Profile.Retrieved" xml:space="preserve"><value>Profile retrieved successfully.</value></data>
   <data name="Profile.Saved" xml:space="preserve"><value>Profile saved successfully.</value></data>
-  <data name="Profile.ValidationFailed" xml:space="preserve"><value>Profile validation failed.</value></data>
+  <data name="Profile.ValidationFailed" xml:space="preserve"><value>We could not save your profile. Check the fields and try again.</value></data>
 </root>

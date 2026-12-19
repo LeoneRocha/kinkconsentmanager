@@ -26,7 +26,7 @@ import {
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 
 /** Mesmas regras do backend (`ChangeLoginRequestValidator`). */
-export const CHANGE_LOGIN_PATTERN = /^[a-zA-Z0-9_-]+$/;
+export const CHANGE_LOGIN_PATTERN = /^[a-zA-Z0-9._-]+$/;
 export const CHANGE_LOGIN_MIN_LENGTH = 3;
 export const CHANGE_LOGIN_MAX_LENGTH = 50;
 
