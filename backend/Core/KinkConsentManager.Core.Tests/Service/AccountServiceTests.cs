@@ -411,29 +411,38 @@ public sealed class AccountServiceTests
         }
     }
 
+    private UserKink ArrangeAcceptingUser(long id, string login, UserKinkAcceptedTerm? existing = null)
+    {
+        var user = new UserKink { Id = id, IsActive = true, AcceptedTerm = existing };
+        user.SetLogin(login);
+        _userRepositoryMock
+            .Setup(r => r.GetByIdWithExternalLoginsAsync(id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        return user;
+    }
+
+    /// <summary>Simula o repositório gravando o aceite recebido e devolvendo-o; a captura permite inspecionar o que foi gravado.</summary>
+    private Func<UserKinkAcceptedTerm?> ArrangeRecordAcceptance()
+    {
+        UserKinkAcceptedTerm? saved = null;
+        _acceptedTermRepositoryMock
+            .Setup(r => r.RecordAcceptanceAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()))
+            .Callback<UserKinkAcceptedTerm, CancellationToken>((t, _) =>
+            {
+                t.Id = 500;
+                saved = t;
+            })
+            .ReturnsAsync((UserKinkAcceptedTerm t, CancellationToken _) => t);
+        return () => saved;
+    }
+
     [Test]
     public async Task AcceptTermsAsync_WhenAcceptedTrue_ShouldPersistAcceptedTermWithLoginSnapshot()
     {
         // Cenário: Usuário externo autenticado aceita os Termos de Uso no popup pós-login.
-        // Objetivo: Persistir UserKinkAcceptedTerm com LoginSnapshot descriptografado e devolver HasAcceptedCurrentTerms = true.
-        var user = new UserKink { Id = 88, IsActive = true };
-        user.SetLogin("kcm_ext_01");
-        _userRepositoryMock
-            .Setup(r => r.GetByIdWithExternalLoginsAsync(88, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
-        _acceptedTermRepositoryMock
-            .Setup(r => r.GetByUserKinkIdAsync(88, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((UserKinkAcceptedTerm?)null);
-
-        UserKinkAcceptedTerm? savedTerm = null;
-        _acceptedTermRepositoryMock
-            .Setup(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()))
-            .Callback<UserKinkAcceptedTerm, CancellationToken>((t, _) =>
-            {
-                t.Id = 500;
-                savedTerm = t;
-            })
-            .ReturnsAsync((UserKinkAcceptedTerm t, CancellationToken _) => t);
+        // Objetivo: Persistir UserKinkAcceptedTerm (versão vigente 1.1.0) com LoginSnapshot descriptografado e devolver HasAcceptedCurrentTerms = true.
+        ArrangeAcceptingUser(88, "kcm_ext_01");
+        var saved = ArrangeRecordAcceptance();
 
         var response = await _sut.AcceptTermsAsync(88, new AcceptTermsRequestDto(true), "198.51.100.10");
 
@@ -443,11 +452,12 @@ public sealed class AccountServiceTests
             response.StatusCode.Should().Be(200);
             response.MessageKey.Should().Be(AccountMessageKeys.TermsAccepted);
             response.Data!.HasAcceptedCurrentTerms.Should().BeTrue();
-            response.Data.AcceptedTermsVersion.Should().Be("1.0.0");
-            savedTerm.Should().NotBeNull();
-            savedTerm!.Source.Should().Be(TermsAcceptanceSourceType.ExternalLoginPrompt);
-            savedTerm.AcceptedIp.Should().Be("198.51.100.10");
-            savedTerm.LoginSnapshot.Should().Be("kcm_ext_01");
+            response.Data.AcceptedTermsVersion.Should().Be("1.1.0");
+            saved().Should().NotBeNull();
+            saved()!.ConsentVersion.Should().Be(TermsConsentVersionType.V1_1_0);
+            saved()!.Source.Should().Be(TermsAcceptanceSourceType.ExternalLoginPrompt);
+            saved()!.AcceptedIp.Should().Be("198.51.100.10");
+            saved()!.LoginSnapshot.Should().Be("kcm_ext_01");
         }
     }
 
@@ -456,32 +466,21 @@ public sealed class AccountServiceTests
     {
         // Cenário: Aceite pós-login informa o idioma exibido (pt-BR) e o texto da versão está gravado.
         // Objetivo: O aceite novo grava idioma, hash e data de publicação do texto aceito.
-        var user = new UserKink { Id = 120, IsActive = true };
-        user.SetLogin("kcm_lang_01");
-        _userRepositoryMock
-            .Setup(r => r.GetByIdWithExternalLoginsAsync(120, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
-        _acceptedTermRepositoryMock
-            .Setup(r => r.GetByUserKinkIdAsync(120, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((UserKinkAcceptedTerm?)null);
+        ArrangeAcceptingUser(120, "kcm_lang_01");
         var publishedAt = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
         _termsDocumentsMock
-            .Setup(s => s.ResolveEvidenceAsync(TermsConsentVersionType.V1_0_0, "pt-BR", It.IsAny<CancellationToken>()))
+            .Setup(s => s.ResolveEvidenceAsync(TermsConsentVersionType.V1_1_0, "pt-BR", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TermsAcceptanceEvidence("pt-BR", new string('a', 64), publishedAt));
-        UserKinkAcceptedTerm? saved = null;
-        _acceptedTermRepositoryMock
-            .Setup(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()))
-            .Callback<UserKinkAcceptedTerm, CancellationToken>((t, _) => saved = t)
-            .ReturnsAsync((UserKinkAcceptedTerm t, CancellationToken _) => t);
+        var saved = ArrangeRecordAcceptance();
 
-        var response = await _sut.AcceptTermsAsync(120, new AcceptTermsRequestDto(true, TermsLanguage: "pt-BR"));
+        var response = await _sut.AcceptTermsAsync(120, new AcceptTermsRequestDto(true, "1.1.0", "pt-BR"));
 
         using (Assert.EnterMultipleScope())
         {
             response.Success.Should().BeTrue();
-            saved!.TermsLanguage.Should().Be("pt-BR");
-            saved.TermsContentSha256.Should().Be(new string('a', 64));
-            saved.TermsPublishedAtUtc.Should().Be(publishedAt);
+            saved()!.TermsLanguage.Should().Be("pt-BR");
+            saved()!.TermsContentSha256.Should().Be(new string('a', 64));
+            saved()!.TermsPublishedAtUtc.Should().Be(publishedAt);
         }
     }
 
@@ -491,141 +490,121 @@ public sealed class AccountServiceTests
     {
         // Cenário: Cliente antigo (sem idioma) ou idioma não suportado; o serviço de textos não devolve evidência.
         // Objetivo: O aceite é gravado com idioma, hash e data nulos, sem recusa e sem presumir idioma.
-        var user = new UserKink { Id = 121, IsActive = true };
-        user.SetLogin("kcm_lang_02");
-        _userRepositoryMock
-            .Setup(r => r.GetByIdWithExternalLoginsAsync(121, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
-        _acceptedTermRepositoryMock
-            .Setup(r => r.GetByUserKinkIdAsync(121, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((UserKinkAcceptedTerm?)null);
-        UserKinkAcceptedTerm? saved = null;
-        _acceptedTermRepositoryMock
-            .Setup(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()))
-            .Callback<UserKinkAcceptedTerm, CancellationToken>((t, _) => saved = t)
-            .ReturnsAsync((UserKinkAcceptedTerm t, CancellationToken _) => t);
+        ArrangeAcceptingUser(121, "kcm_lang_02");
+        var saved = ArrangeRecordAcceptance();
 
-        var response = await _sut.AcceptTermsAsync(121, new AcceptTermsRequestDto(true, TermsLanguage: language));
+        var response = await _sut.AcceptTermsAsync(121, new AcceptTermsRequestDto(true, "1.1.0", language));
 
         using (Assert.EnterMultipleScope())
         {
             response.Success.Should().BeTrue();
-            saved!.TermsLanguage.Should().BeNull();
-            saved.TermsContentSha256.Should().BeNull();
-            saved.TermsPublishedAtUtc.Should().BeNull();
+            saved()!.TermsLanguage.Should().BeNull();
+            saved()!.TermsContentSha256.Should().BeNull();
+            saved()!.TermsPublishedAtUtc.Should().BeNull();
         }
     }
 
     [Test]
-    public async Task AcceptTermsAsync_WhenUpdatingOlderRecord_ShouldReplaceLanguageAndHash()
+    public async Task AcceptTermsAsync_WhenVersionIsMissingButLanguageIsGiven_ShouldRecordCurrentVersionWithoutEvidence()
     {
-        // Cenário: Aceite anterior com versão divergente é atualizado e o cliente informa o idioma exibido.
-        // Objetivo: O registro atualizado traz o idioma e o hash do novo aceite.
+        // Cenário: Cliente antigo envia o idioma mas não declara a versão do texto que exibiu.
+        // Objetivo: Grava a versão vigente com idioma, hash e data nulos (não se presume qual texto foi mostrado) e nem consulta a evidência.
+        ArrangeAcceptingUser(123, "kcm_nover_01");
+        var saved = ArrangeRecordAcceptance();
+
+        var response = await _sut.AcceptTermsAsync(123, new AcceptTermsRequestDto(true, TermsLanguage: "pt-BR"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            saved()!.ConsentVersion.Should().Be(TermsConsentVersionType.V1_1_0);
+            saved()!.TermsLanguage.Should().BeNull();
+            saved()!.TermsContentSha256.Should().BeNull();
+            saved()!.TermsPublishedAtUtc.Should().BeNull();
+        }
+
+        _termsDocumentsMock.Verify(
+            s => s.ResolveEvidenceAsync(It.IsAny<TermsConsentVersionType>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task AcceptTermsAsync_WhenOlderVersionWasAccepted_ShouldRecordCurrentVersionAndGrantAccess()
+    {
+        // Cenário: Quem aceitou a 1.0.0 aceita a 1.1.0 informando idioma; o repositório devolve o registro atualizado.
+        // Objetivo: O serviço envia o aceite novo (1.1.0, idioma e hash do novo texto) numa única chamada de gravação
+        // e a resposta libera o acesso (HasAcceptedCurrentTerms = true) sem voltar à tela de aceite.
         var existing = new UserKinkAcceptedTerm
         {
             Id = 600,
             UserKinkId = 122,
-            ConsentType = TermsConsentType.TermsOfUse,
-            ConsentVersion = TermsConsentVersionType.None,
-            Accepted = true,
-            AcceptedAtUtc = DateTime.UtcNow.AddDays(-5),
-            TermsLanguage = "es-ES",
-            TermsContentSha256 = new string('f', 64)
-        };
-        var user = new UserKink { Id = 122, IsActive = true, AcceptedTerm = existing };
-        user.SetLogin("kcm_lang_03");
-        _userRepositoryMock
-            .Setup(r => r.GetByIdWithExternalLoginsAsync(122, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
-        _acceptedTermRepositoryMock
-            .Setup(r => r.GetByUserKinkIdAsync(122, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(existing);
-        _termsDocumentsMock
-            .Setup(s => s.ResolveEvidenceAsync(TermsConsentVersionType.V1_0_0, "en-US", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new TermsAcceptanceEvidence("en-US", new string('b', 64), null));
-
-        await _sut.AcceptTermsAsync(122, new AcceptTermsRequestDto(true, "1.0.0", "en-US"));
-
-        using (Assert.EnterMultipleScope())
-        {
-            existing.TermsLanguage.Should().Be("en-US");
-            existing.TermsContentSha256.Should().Be(new string('b', 64));
-        }
-    }
-
-    [Test]
-    public async Task AcceptTermsAsync_WhenAlreadyAccepted_ShouldBeIdempotentWithoutDuplicatingOrUpdatingRow()
-    {
-        // Cenário: Usuário já possui aceitação ativa para a versão atual.
-        // Objetivo: Não inserir nem atualizar linha e devolver 200 OK com HasAcceptedCurrentTerms = true.
-        var existing = new UserKinkAcceptedTerm
-        {
-            Id = 501,
-            UserKinkId = 89,
-            ConsentType = TermsConsentType.TermsOfUse,
             ConsentVersion = TermsConsentVersionType.V1_0_0,
             Accepted = true,
-            AcceptedAtUtc = DateTime.UtcNow.AddMinutes(-10),
-            Source = TermsAcceptanceSourceType.ExternalLoginPrompt
+            AcceptedAtUtc = DateTime.UtcNow.AddDays(-5)
         };
-        var user = new UserKink { Id = 89, IsActive = true, AcceptedTerm = existing };
-        user.SetLogin("kcm_ext_02");
+        ArrangeAcceptingUser(122, "kcm_lang_03", existing);
+        _termsDocumentsMock
+            .Setup(s => s.ResolveEvidenceAsync(TermsConsentVersionType.V1_1_0, "en-US", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TermsAcceptanceEvidence("en-US", new string('b', 64), null));
+        var saved = ArrangeRecordAcceptance();
 
-        _userRepositoryMock
-            .Setup(r => r.GetByIdWithExternalLoginsAsync(89, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
-        _acceptedTermRepositoryMock
-            .Setup(r => r.GetByUserKinkIdAsync(89, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(existing);
-
-        var response = await _sut.AcceptTermsAsync(89, new AcceptTermsRequestDto(true));
-
-        response.Success.Should().BeTrue();
-        response.Data!.HasAcceptedCurrentTerms.Should().BeTrue();
-        _acceptedTermRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);
-        _acceptedTermRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    [Test]
-    public async Task AcceptTermsAsync_WhenOlderVersionExists_ShouldUpdateSingleRecordInPlace()
-    {
-        // Cenário: Usuário possui aceitação anterior divergente da versão vigente ("1.0.0").
-        // Objetivo: Atualizar o registro único (0..1) via UpdateAsync sem chamar AddAsync.
-        var existing = new UserKinkAcceptedTerm
-        {
-            Id = 502,
-            UserKinkId = 91,
-            ConsentType = TermsConsentType.TermsOfUse,
-            ConsentVersion = TermsConsentVersionType.None,
-            Accepted = true,
-            AcceptedAtUtc = DateTime.UtcNow.AddDays(-30),
-            Source = TermsAcceptanceSourceType.EmailRegistration
-        };
-        var user = new UserKink { Id = 91, IsActive = true, AcceptedTerm = existing };
-        user.SetLogin("kcm_ext_03");
-
-        _userRepositoryMock
-            .Setup(r => r.GetByIdWithExternalLoginsAsync(91, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
-        _acceptedTermRepositoryMock
-            .Setup(r => r.GetByUserKinkIdAsync(91, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(existing);
-
-        var response = await _sut.AcceptTermsAsync(91, new AcceptTermsRequestDto(true, "1.0.0"), "203.0.113.77");
+        var response = await _sut.AcceptTermsAsync(122, new AcceptTermsRequestDto(true, "1.1.0", "en-US"), "203.0.113.77");
 
         using (Assert.EnterMultipleScope())
         {
             response.Success.Should().BeTrue();
             response.Data!.HasAcceptedCurrentTerms.Should().BeTrue();
-            response.Data.AcceptedTermsVersion.Should().Be("1.0.0");
-            existing.ConsentVersion.Should().Be(TermsConsentVersionType.V1_0_0);
-            existing.AcceptedIp.Should().Be("203.0.113.77");
-            existing.Source.Should().Be(TermsAcceptanceSourceType.ExternalLoginPrompt);
-            existing.LoginSnapshot.Should().Be("kcm_ext_03");
+            response.Data.AcceptedTermsVersion.Should().Be("1.1.0");
+            saved()!.ConsentVersion.Should().Be(TermsConsentVersionType.V1_1_0);
+            saved()!.TermsLanguage.Should().Be("en-US");
+            saved()!.TermsContentSha256.Should().Be(new string('b', 64));
+            saved()!.AcceptedIp.Should().Be("203.0.113.77");
         }
 
+        _acceptedTermRepositoryMock.Verify(
+            r => r.RecordAcceptanceAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Once);
         _acceptedTermRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);
-        _acceptedTermRepositoryMock.Verify(r => r.UpdateAsync(existing, It.IsAny<CancellationToken>()), Times.Once);
+        _acceptedTermRepositoryMock.Verify(r => r.UpdateAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [TestCase("1.0.0")]
+    [TestCase("v1.0.0")]
+    [TestCase("9.9.9")]
+    [TestCase("abc")]
+    public async Task AcceptTermsAsync_WhenExplicitVersionIsNotTheCurrent_ShouldRefuseWithoutPersisting(string version)
+    {
+        // Cenário: Cliente desatualizado (ou malicioso) envia uma versão explícita diferente da vigente (1.1.0).
+        // Objetivo: Recusa com a mensagem localizada de falha no aceite e nunca grava aceite de um texto que a pessoa pode não ter visto.
+        var response = await _sut.AcceptTermsAsync(90, new AcceptTermsRequestDto(true, version));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.Errors.Should().Contain(e => e.MessageKey == AccountMessageKeys.TermsAcceptFailed);
+        }
+
+        _acceptedTermRepositoryMock.Verify(
+            r => r.RecordAcceptanceAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);
+        _userRepositoryMock.Verify(r => r.GetByIdWithExternalLoginsAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task AcceptTermsAsync_WhenAccountDisappearsBeforeSaving_ShouldReturn404()
+    {
+        // Cenário: A conta foi excluída entre a leitura e a gravação do aceite (o repositório devolve nulo).
+        // Objetivo: Responde 404 em vez de gravar aceite órfão.
+        ArrangeAcceptingUser(130, "kcm_gone_01");
+        _acceptedTermRepositoryMock
+            .Setup(r => r.RecordAcceptanceAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkAcceptedTerm?)null);
+
+        var response = await _sut.AcceptTermsAsync(130, new AcceptTermsRequestDto(true));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.StatusCode.Should().Be(404);
+        }
     }
 
     [Test]
@@ -636,7 +615,8 @@ public sealed class AccountServiceTests
         response.Success.Should().BeFalse();
         response.StatusCode.Should().Be(422);
         response.Errors.Should().Contain(e => e.MessageKey == ValidationMessageKeys.TermsAcceptanceRequired);
-        _acceptedTermRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);
+        _acceptedTermRepositoryMock.Verify(
+            r => r.RecordAcceptanceAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private void ArrangeExternalAccount(long userId, string linkedSubject, DateTimeOffset issuedAt, string tokenSubject)

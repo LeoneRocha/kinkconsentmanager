@@ -194,4 +194,25 @@ describe('AccountApiService', () => {
 
     expect(returnedLogin).toBe('ext_user');
   });
+
+  // Cenário: Aceite dos Termos sem versão explícita (fluxo da tela /terms/accept).
+  // Objetivo: Enviar a versão vigente do environment (1.1.0), a mesma exigida pelo backend; senão haveria recusa ou repetição.
+  it('should send the environment current terms version when none is given', () => {
+    service.acceptTerms().subscribe();
+
+    const req = httpMock.expectOne('https://api.example.test/api/v1/account/terms/accept');
+    expect(req.request.body.consentVersion).toBe('1.1.0');
+    req.flush({
+      isSuccess: true,
+      statusCode: 200,
+      messageKey: ACCOUNT_MESSAGE_KEYS.termsAccepted,
+      data: {
+        id: 10,
+        login: 'ext_user',
+        isActive: true,
+        createdAt: '2026-01-01T00:00:00Z',
+        hasAcceptedCurrentTerms: true,
+      },
+    });
+  });
 });

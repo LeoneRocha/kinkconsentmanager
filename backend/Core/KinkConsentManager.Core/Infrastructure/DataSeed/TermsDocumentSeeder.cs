@@ -92,7 +92,7 @@ public sealed class TermsDocumentSeeder
             ConsentType = TermsConsentType.TermsOfUse,
             ConsentVersion = snapshot.ConsentVersion,
             Language = snapshot.Language,
-            PublishedAtUtc = null,
+            PublishedAtUtc = TermsVersions.GetPublishedAtUtc(snapshot.ConsentVersion),
             ContentSha256 = hash,
             ContentCompressed = stored,
             CompressionAlgorithm = algorithm,
@@ -109,6 +109,7 @@ public sealed class TermsDocumentSeeder
         }
         catch (DbUpdateException)
         {
+            _repository.Detach(row);
             // Carga simultânea em outra instância: se a linha agora existe com o mesmo hash, está feito.
             var concurrent = await _repository.GetAsync(
                 TermsConsentType.TermsOfUse, snapshot.ConsentVersion, snapshot.Language, cancellationToken);

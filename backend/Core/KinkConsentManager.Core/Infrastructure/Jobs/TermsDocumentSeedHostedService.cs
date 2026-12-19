@@ -32,6 +32,12 @@ public sealed class TermsDocumentSeedHostedService : BackgroundService
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var terms = _services.GetRequiredService<Microsoft.Extensions.Options.IOptions<KinkConsentManager.Core.Domain.Options.TermsOfUseOptions>>().Value;
+        _logger.LogInfo(
+            "Terms of Use effective versions: Current={CurrentVersion}, MinimumRequired={MinimumRequiredVersion}.",
+            terms.ResolveCurrentVersion(),
+            terms.ResolveMinimumRequiredVersion());
+
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             try

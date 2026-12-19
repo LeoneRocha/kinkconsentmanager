@@ -25,6 +25,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SmartCoreHub.Core.SDK.Application.Cqrs.MediatR;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
@@ -114,8 +115,11 @@ public static class WebApplicationBuilderServicesConfigure
             builder.Services.AddHostedService<TermsDocumentSeedHostedService>();
         }
         builder.Services.AddScoped<IUserKinkRefreshTokenRepository, UserKinkRefreshTokenRepository>();
-        builder.Services.Configure<TermsOfUseOptions>(
-            builder.Configuration.GetSection(TermsOfUseOptions.SectionName));
+        // Versões desconhecidas ou mínima maior que a vigente impedem a subida (ValidateOnStart).
+        builder.Services.AddSingleton<IValidateOptions<TermsOfUseOptions>, TermsOfUseOptionsValidator>();
+        builder.Services.AddOptions<TermsOfUseOptions>()
+            .Bind(builder.Configuration.GetSection(TermsOfUseOptions.SectionName))
+            .ValidateOnStart();
         builder.Services.AddScoped<IUserKinkChecklistRepository, UserKinkChecklistRepository>();
         builder.Services.AddScoped<IUserKinkChecklistShareRepository, UserKinkChecklistShareRepository>();
         builder.Services.AddScoped<IUserKinkProfileRepository, UserKinkProfileRepository>();

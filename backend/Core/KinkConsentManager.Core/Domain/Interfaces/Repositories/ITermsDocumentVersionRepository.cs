@@ -17,4 +17,8 @@ public interface ITermsDocumentVersionRepository : IGenericRepository<TermsDocum
         TermsConsentVersionType version,
         string language,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Desanexa do contexto uma linha cuja gravação falhou, para não ser regravada por um <c>SaveChanges</c> posterior.</summary>
+    /// <param name="row">Linha que falhou ao ser inserida.</param>
+    void Detach(TermsDocumentVersion row);
 }

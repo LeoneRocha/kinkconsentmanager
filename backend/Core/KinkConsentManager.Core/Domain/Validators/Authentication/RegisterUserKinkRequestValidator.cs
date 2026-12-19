@@ -4,6 +4,7 @@ using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Validators.Extensions;
 using Microsoft.Extensions.Options;
@@ -27,6 +28,10 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
     /// <summary>Código de erro emitido quando o aceite dos Termos de Uso não foi confirmado.</summary>
     public const string TermsRequiredErrorCode =
         "KinkConsentManager.Domain.RegisterUserKinkValidator.TermsRequired";
+
+    /// <summary>Código de erro emitido quando a versão dos Termos informada não é a vigente.</summary>
+    public const string TermsVersionNotCurrentErrorCode =
+        "KinkConsentManager.Domain.RegisterUserKinkValidator.TermsVersionNotCurrent";
 
     /// <summary>Inicializa as regras de cadastro com suporte dinâmico a idiomas via <see cref="IValidationMessageService"/> e validação de unicidade.</summary>
     /// <param name="passwordValidator">Validador centralizado de senha forte.</param>
@@ -124,5 +129,18 @@ public sealed class RegisterUserKinkRequestValidator : AbstractValidator<Registe
                 .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.MaximumLength, "{PropertyName} must not exceed {MaxLength} characters.", "TermsVersion", 32))
                 .WithErrorCode("KinkConsentManager.Domain.RegisterUserKinkValidator.TermsVersionMax")
                 .WithMessageKey(ValidationMessageKeys.MaximumLength);
+
+        // Nunca grava aceite de um texto que a pessoa pode não ter visto: versão explícita só vale se for a vigente.
+        RuleFor(x => x.TermsVersion)
+            .Must(version => TermsVersions.TryParse(version, out var parsed) &&
+                              parsed == resolvedTermsOptions.ResolveCurrentVersion())
+                .When(x => resolvedTermsOptions.Enabled &&
+                           !string.IsNullOrWhiteSpace(x.TermsVersion) &&
+                           x.TermsVersion.Length <= 32)
+                .WithMessage(_ => messages.GetMessage(
+                    AccountMessageKeys.TermsAcceptFailed,
+                    "Unable to record your acceptance of the Terms of Use."))
+                .WithErrorCode(TermsVersionNotCurrentErrorCode)
+                .WithMessageKey(AccountMessageKeys.TermsAcceptFailed);
     }
 }

@@ -33,4 +33,11 @@ public sealed class TermsDocumentVersionRepository
                 t => t.ConsentType == consentType && t.ConsentVersion == version && t.Language == language,
                 cancellationToken);
     }
+
+    /// <inheritdoc />
+    public void Detach(TermsDocumentVersion row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        _context.Entry(row).State = EntityState.Detached;
+    }
 }

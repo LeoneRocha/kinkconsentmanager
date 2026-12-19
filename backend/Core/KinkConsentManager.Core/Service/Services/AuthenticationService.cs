@@ -145,7 +145,8 @@ public sealed partial class AuthenticationService : IAuthenticationService
             {
                 var utcNow = DateTime.UtcNow;
                 var acceptedVersion = TermsConsentHelper.ResolveVersion(request.TermsVersion, _account.TermsOptions);
-                var evidence = _account.TermsDocuments is null
+                // Versão ausente: o cliente não declarou qual texto exibiu, então idioma, hash e data ficam nulos.
+                var evidence = _account.TermsDocuments is null || string.IsNullOrWhiteSpace(request.TermsVersion)
                     ? null
                     : await _account.TermsDocuments.ResolveEvidenceAsync(
                         acceptedVersion, request.TermsLanguage, cancellationToken);

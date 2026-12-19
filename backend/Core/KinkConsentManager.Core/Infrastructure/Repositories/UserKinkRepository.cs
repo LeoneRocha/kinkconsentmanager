@@ -195,6 +195,57 @@ public sealed class UserKinkRepository
             return Array.Empty<Guid>();
         }
 
+        IReadOnlyList<Guid> shareTokens = Array.Empty<Guid>();
+        UserKinkAcceptedTerm? acceptedTerm = null;
+
+        try
+        {
+            // Bloqueia a linha do usuário: um aceite gravado ou atualizado durante a exclusão não se perde na cascata
+            // (a gravação do aceite usa o mesmo bloqueio e espera esta transação terminar).
+            await UserKinkRowLock.RunAsync(
+                _context,
+                userKinkId,
+                async token =>
+                {
+                    var staged = await StageHardDeleteAsync(userKinkId, token);
+                    if (staged is null)
+                    {
+                        return true;
+                    }
+
+                    (shareTokens, acceptedTerm) = staged.Value;
+                    await _context.SaveChangesAsync(token);
+                    return true;
+                },
+                cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Exclusão concorrente: só é "já feito" se a conta comprovadamente não existe mais; qualquer outro erro sobe.
+            _context.ChangeTracker.Clear();
+            var accountStillExists = await _dbSet.AsNoTracking()
+                .AnyAsync(u => u.Id == userKinkId, cancellationToken);
+            if (accountStillExists)
+            {
+                throw;
+            }
+
+            // A conta sumiu, mas a prova do aceite nunca pode se perder: se o arquivo não existe, grava a cópia já montada.
+            if (acceptedTerm is not null && !await AcceptedTermArchiving.IsArchivedAsync(_context, acceptedTerm, cancellationToken))
+            {
+                await _context.Set<UserKinkAcceptedTermArchive>()
+                    .AddAsync(AcceptedTermArchiving.BuildArchive(acceptedTerm, TermsArchiveReasonType.AccountDeleted), cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+        }
+
+        return shareTokens;
+    }
+
+    private async Task<(IReadOnlyList<Guid> ShareTokens, UserKinkAcceptedTerm? AcceptedTerm)?> StageHardDeleteAsync(
+        long userKinkId,
+        CancellationToken cancellationToken)
+    {
         var user = await _dbSet
             .Include(u => u.Profile)
             .Include(u => u.Checklists)
@@ -207,7 +258,7 @@ public sealed class UserKinkRepository
 
         if (user is null)
         {
-            return Array.Empty<Guid>();
+            return null;
         }
 
         var sharesByUser = await _context.Set<UserKinkChecklistShare>()
@@ -251,7 +302,8 @@ public sealed class UserKinkRepository
         if (acceptedTerm is not null)
         {
             // Exceção documentada à R-GOV-ACCOUNT-DELETION: a prova do aceite é copiada (no mesmo SaveChanges) antes da remoção.
-            await ArchiveAcceptedTermAsync(acceptedTerm, cancellationToken);
+            await AcceptedTermArchiving.StageArchiveAsync(
+                _context, acceptedTerm, TermsArchiveReasonType.AccountDeleted, cancellationToken);
             _context.Set<UserKinkAcceptedTerm>().Remove(acceptedTerm);
         }
 
@@ -261,73 +313,6 @@ public sealed class UserKinkRepository
         }
 
         _dbSet.Remove(user);
-
-        try
-        {
-            await _context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            // Exclusão concorrente: só é "já feito" se a conta comprovadamente não existe mais; qualquer outro erro sobe.
-            _context.ChangeTracker.Clear();
-            var accountStillExists = await _dbSet.AsNoTracking()
-                .AnyAsync(u => u.Id == userKinkId, cancellationToken);
-            if (accountStillExists)
-            {
-                throw;
-            }
-
-            // A conta sumiu, mas a prova do aceite nunca pode se perder: se o arquivo não existe, grava a cópia já montada.
-            if (acceptedTerm is not null && !await IsArchivedAsync(acceptedTerm, cancellationToken))
-            {
-                await _context.Set<UserKinkAcceptedTermArchive>()
-                    .AddAsync(BuildArchive(acceptedTerm), cancellationToken);
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-        }
-
-        return shareTokens;
-    }
-
-    private async Task<bool> IsArchivedAsync(UserKinkAcceptedTerm term, CancellationToken cancellationToken) =>
-        await _context.Set<UserKinkAcceptedTermArchive>().AsNoTracking().AnyAsync(
-            a => a.OriginalUserKinkId == term.UserKinkId
-                 && a.ConsentVersion == term.ConsentVersion
-                 && a.AcceptedAtUtc == term.AcceptedAtUtc,
-            cancellationToken);
-
-    private async Task ArchiveAcceptedTermAsync(UserKinkAcceptedTerm term, CancellationToken cancellationToken)
-    {
-        if (await IsArchivedAsync(term, cancellationToken))
-        {
-            return;
-        }
-
-        await _context.Set<UserKinkAcceptedTermArchive>().AddAsync(BuildArchive(term), cancellationToken);
-    }
-
-    private static UserKinkAcceptedTermArchive BuildArchive(UserKinkAcceptedTerm term)
-    {
-        var now = DateTime.UtcNow;
-        return new UserKinkAcceptedTermArchive
-        {
-            OriginalUserKinkId = term.UserKinkId,
-            OriginalAcceptedTermId = term.Id,
-            ConsentType = term.ConsentType,
-            ConsentVersion = term.ConsentVersion,
-            AcceptedAtUtc = term.AcceptedAtUtc,
-            AcceptedIp = term.AcceptedIp,
-            Source = term.Source,
-            LoginSnapshot = term.LoginSnapshot,
-            TermsPublishedAtUtc = term.TermsPublishedAtUtc,
-            TermsLanguage = term.TermsLanguage,
-            TermsContentSha256 = term.TermsContentSha256,
-            ArchiveReason = TermsArchiveReasonType.AccountDeleted,
-            ArchivedAtUtc = now,
-            AccountDeletedAtUtc = now,
-            CreatedAt = now,
-            UpdatedAt = now,
-            IsActive = true
-        };
+        return (shareTokens, acceptedTerm);
     }
 }

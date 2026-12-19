@@ -268,59 +268,48 @@ public sealed class AccountService : IAccountService
             var loginSnapshot = string.IsNullOrWhiteSpace(user.Login) ? null : user.Login.Trim();
 
             var targetVersion = TermsConsentHelper.ResolveVersion(request.ConsentVersion, _termsOptions);
-            var existing = await _acceptedTermRepository.GetByUserKinkIdAsync(user.Id, cancellationToken);
-            var evidence = _termsDocuments is null
+            // Versão ausente: o cliente não declarou qual texto exibiu, então idioma, hash e data ficam nulos.
+            var evidence = _termsDocuments is null || string.IsNullOrWhiteSpace(request.ConsentVersion)
                 ? null
                 : await _termsDocuments.ResolveEvidenceAsync(targetVersion, request.TermsLanguage, cancellationToken);
 
-            if (existing is null)
+            var acceptedTerm = new UserKinkAcceptedTerm
             {
-                var acceptedTerm = new UserKinkAcceptedTerm
-                {
-                    UserKinkId = user.Id,
-                    ConsentType = TermsConsentType.TermsOfUse,
-                    ConsentVersion = targetVersion,
-                    Accepted = true,
-                    AcceptedAtUtc = DateTime.UtcNow,
-                    AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp),
-                    Source = TermsAcceptanceSourceType.ExternalLoginPrompt,
-                    LoginSnapshot = loginSnapshot
-                };
-                TermsConsentHelper.ApplyEvidence(acceptedTerm, evidence);
+                UserKinkId = user.Id,
+                ConsentType = TermsConsentType.TermsOfUse,
+                ConsentVersion = targetVersion,
+                Accepted = true,
+                AcceptedAtUtc = DateTime.UtcNow,
+                AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp),
+                Source = TermsAcceptanceSourceType.ExternalLoginPrompt,
+                LoginSnapshot = loginSnapshot
+            };
+            TermsConsentHelper.ApplyEvidence(acceptedTerm, evidence);
 
-                var persistedTerm = await _acceptedTermRepository.AddAsync(acceptedTerm, cancellationToken);
-                user.AcceptedTerm = persistedTerm;
-            }
-            else if (existing.IsActive &&
-                     existing.Accepted &&
-                     existing.ConsentType == TermsConsentType.TermsOfUse &&
-                     existing.ConsentVersion == targetVersion)
+            // Um único SaveChanges: aceite anterior de outra versão vai para o arquivo e o novo é gravado; repetir não altera nada.
+            var persistedTerm = await _acceptedTermRepository.RecordAcceptanceAsync(acceptedTerm, cancellationToken);
+            if (persistedTerm is null)
             {
-                user.AcceptedTerm = existing;
+                return BuildLocalizedFailResponse<UserKinkDto>(
+                    AccountMessageKeys.UserNotFound,
+                    "Authenticated account was not found or is inactive.",
+                    404);
             }
-            else
-            {
-                existing.ConsentType = TermsConsentType.TermsOfUse;
-                existing.ConsentVersion = targetVersion;
-                existing.Accepted = true;
-                existing.AcceptedAtUtc = DateTime.UtcNow;
-                existing.AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp);
-                existing.Source = TermsAcceptanceSourceType.ExternalLoginPrompt;
-                existing.LoginSnapshot = loginSnapshot;
-                TermsConsentHelper.ApplyEvidence(existing, evidence);
-                existing.IsActive = true;
-                existing.UpdateTimestamp();
 
-                await _acceptedTermRepository.UpdateAsync(existing, cancellationToken);
-                user.AcceptedTerm = existing;
-            }
+            user.AcceptedTerm = persistedTerm;
 
             var dto = TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _termsOptions);
 
-            _logger.LogInfo(
-                "Terms of Use acceptance recorded for UserKinkId {UserKinkId} (Version {Version}).",
-                user.Id,
-                targetVersion);
+            // O repositório devolve a linha já gravada quando a mesma versão (ou posterior) existia: nada novo foi escrito.
+            var wasWritten = persistedTerm.ConsentVersion == acceptedTerm.ConsentVersion &&
+                             persistedTerm.AcceptedAtUtc == acceptedTerm.AcceptedAtUtc;
+            if (wasWritten)
+            {
+                _logger.LogInfo(
+                    "Terms of Use acceptance recorded for UserKinkId {UserKinkId} (Version {Version}).",
+                    user.Id,
+                    targetVersion);
+            }
 
             return ServiceResponse<UserKinkDto>.Ok(
                 dto,

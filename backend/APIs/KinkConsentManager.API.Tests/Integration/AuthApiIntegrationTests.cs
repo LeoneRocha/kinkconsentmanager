@@ -91,7 +91,7 @@ public sealed class AuthApiIntegrationTests
         envelope.Data.Login.Should().Be(login);
         envelope.Data.IsActive.Should().BeFalse("o cadastro cria conta pendente de ativação");
         envelope.Data.HasAcceptedCurrentTerms.Should().BeTrue();
-        envelope.Data.AcceptedTermsVersion.Should().Be("1.0.0");
+        envelope.Data.AcceptedTermsVersion.Should().Be("1.1.0");
         envelope.MessageKey.Should().Be(AuthenticationMessageKeys.UserRegisteredPendingActivation);
 
         // Enquanto a conta está pendente, nova tentativa com o mesmo login/e-mail devolve 409 AccountPendingActivation.

@@ -5,6 +5,7 @@ namespace KinkConsentManager.Core.Domain.Interfaces.Repositories;
 
 /// <summary>
 /// Contrato de repositório para persistência e consulta da aceitação dos Termos de Uso (<see cref="UserKinkAcceptedTerm"/>).
+/// Para gravar ou trocar o aceite use só <see cref="RecordAcceptanceAsync"/>: o <c>UpdateAsync</c> genérico é ignorado pelo contexto.
 /// </summary>
 public interface IUserKinkAcceptedTermRepository : IGenericRepository<UserKinkAcceptedTerm>
 {
@@ -15,5 +16,18 @@ public interface IUserKinkAcceptedTermRepository : IGenericRepository<UserKinkAc
     /// <param name="cancellationToken">Token de cancelamento assíncrono.</param>
     Task<UserKinkAcceptedTerm?> GetByUserKinkIdAsync(
         long userKinkId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Grava o aceite do usuário com a linha dele bloqueada (mesma serialização da exclusão da conta).
+    /// Sem aceite anterior, insere. Com aceite de outra versão, copia o anterior para o arquivo
+    /// (<c>SupersededByNewVersion</c>) e grava o novo no mesmo <c>SaveChanges</c>. Com aceite ativo da mesma versão
+    /// (ou de versão posterior), não altera nada: a prova original é preservada.
+    /// </summary>
+    /// <param name="acceptance">Aceite a gravar (<see cref="UserKinkAcceptedTerm.UserKinkId"/> preenchido).</param>
+    /// <param name="cancellationToken">Token de cancelamento assíncrono.</param>
+    /// <returns>O aceite persistido, ou <see langword="null"/> se a conta deixou de existir.</returns>
+    Task<UserKinkAcceptedTerm?> RecordAcceptanceAsync(
+        UserKinkAcceptedTerm acceptance,
         CancellationToken cancellationToken = default);
 }

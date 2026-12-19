@@ -23,7 +23,7 @@ public sealed partial class KinkConsentManagerMapperlyMapper
     /// <returns>DTO público do usuário (somente provedores vinculados e status dos termos; nunca o identificador externo).</returns>
     [MapperIgnoreTarget(nameof(UserKinkDto.AccountDeleted))]
     [MapProperty(nameof(UserKink.ExternalLogins), nameof(UserKinkDto.LinkedProviders), Use = nameof(MapLinkedProviders))]
-    [MapProperty(nameof(UserKink.AcceptedTerm), nameof(UserKinkDto.HasAcceptedCurrentTerms), Use = nameof(MapHasAcceptedCurrentTerms))]
+    [MapperIgnoreTarget(nameof(UserKinkDto.HasAcceptedCurrentTerms))]
     [MapProperty(nameof(UserKink.AcceptedTerm), nameof(UserKinkDto.AcceptedTermsVersion), Use = nameof(MapAcceptedTermsVersion))]
     [MapProperty(nameof(UserKink.AcceptedTerm), nameof(UserKinkDto.TermsAcceptedAtUtc), Use = nameof(MapTermsAcceptedAtUtc))]
     public partial UserKinkDto MapToUserKinkDto(UserKink source);
@@ -47,24 +47,14 @@ public sealed partial class KinkConsentManagerMapperlyMapper
             .ToArray();
     }
 
-    private static bool MapHasAcceptedCurrentTerms(UserKinkAcceptedTerm? acceptedTerm)
-    {
-        return IsActiveTermsAcceptance(acceptedTerm) &&
-               acceptedTerm!.ConsentVersion == TermsConsentVersionType.V1_0_0;
-    }
-
+    // HasAcceptedCurrentTerms não é mapeado aqui (depende das opções TermsOfUse): ver TermsConsentHelper.MapWithCurrentTerms.
     private static string? MapAcceptedTermsVersion(UserKinkAcceptedTerm? acceptedTerm) =>
-        IsActiveTermsAcceptance(acceptedTerm) ? TermsConsentHelper.ToVersionString(acceptedTerm!.ConsentVersion) : null;
+        TermsConsentHelper.IsActiveTermsAcceptance(acceptedTerm)
+            ? TermsConsentHelper.ToVersionString(acceptedTerm!.ConsentVersion)
+            : null;
 
     private static DateTime? MapTermsAcceptedAtUtc(UserKinkAcceptedTerm? acceptedTerm) =>
-        IsActiveTermsAcceptance(acceptedTerm) ? acceptedTerm!.AcceptedAtUtc : null;
-
-    private static bool IsActiveTermsAcceptance(UserKinkAcceptedTerm? acceptedTerm) =>
-        acceptedTerm is not null &&
-        acceptedTerm.IsActive &&
-        acceptedTerm.Accepted &&
-        acceptedTerm.ConsentType == TermsConsentType.TermsOfUse &&
-        acceptedTerm.ConsentVersion != TermsConsentVersionType.None;
+        TermsConsentHelper.IsActiveTermsAcceptance(acceptedTerm) ? acceptedTerm!.AcceptedAtUtc : null;
 
     /// <summary>Mapeia <see cref="UserKinkCheclist"/> para <see cref="UserKinkChecklistDto"/>.</summary>
     /// <param name="source">Entidade de checklist persistido.</param>

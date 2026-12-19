@@ -240,14 +240,14 @@ public sealed class AuthenticationServiceTests
         response.Data.Login.Should().Be("Alex_Silva");
         response.Data.IsActive.Should().BeFalse();
         response.Data.HasAcceptedCurrentTerms.Should().BeTrue();
-        response.Data.AcceptedTermsVersion.Should().Be("1.0.0");
+        response.Data.AcceptedTermsVersion.Should().Be("1.1.0");
         response.Data.TermsAcceptedAtUtc.Should().NotBeNull();
 
         persistedEntity.Should().NotBeNull();
         persistedEntity!.AcceptedTerm.Should().NotBeNull();
         var acceptedTerm = persistedEntity.AcceptedTerm!;
         acceptedTerm.ConsentType.Should().Be(TermsConsentType.TermsOfUse);
-        acceptedTerm.ConsentVersion.Should().Be(TermsConsentVersionType.V1_0_0);
+        acceptedTerm.ConsentVersion.Should().Be(TermsConsentVersionType.V1_1_0);
         acceptedTerm.Accepted.Should().BeTrue();
         acceptedTerm.AcceptedIp.Should().Be("203.0.113.42");
         acceptedTerm.Source.Should().Be(TermsAcceptanceSourceType.EmailRegistration);
@@ -611,12 +611,12 @@ public sealed class AuthenticationServiceTests
             })
             .ReturnsAsync((UserKink u, CancellationToken _) => u);
         _termsDocumentsMock
-            .Setup(s => s.ResolveEvidenceAsync(TermsConsentVersionType.V1_0_0, "en-US", It.IsAny<CancellationToken>()))
+            .Setup(s => s.ResolveEvidenceAsync(TermsConsentVersionType.V1_1_0, "en-US", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new TermsAcceptanceEvidence("en-US", new string('c', 64), null));
 
         var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
             "Lang_User", "lang.user@example.com", "Strong@Password1", "Strong@Password1",
-            AcceptTerms: true, TermsLanguage: "en-US"));
+            AcceptTerms: true, TermsVersion: "1.1.0", TermsLanguage: "en-US"));
 
         using (Assert.EnterMultipleScope())
         {

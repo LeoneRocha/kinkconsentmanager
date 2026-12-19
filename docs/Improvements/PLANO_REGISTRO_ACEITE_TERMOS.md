@@ -1,6 +1,6 @@
 # Plano: guardar o registro do aceite dos Termos (18/12/2026)
 
-Levantamento do `arquiteto` (somente leitura), com datas e texto antigo conferidos depois no git. **Bloco 1 implementado em 18/12/2026, sem passar pelo `revisor`. Blocos 2 e 3 ficam para quando o limite renovar, antes de publicar os textos novos.** O Bloco 1 é o que falta para publicar as ondas 1 e 2 do [plano de textos](PLANO_REVISAO_TEXTOS_INSTITUCIONAIS.md).
+Levantamento do `arquiteto` (somente leitura), com datas e texto antigo conferidos depois no git. **Blocos 1, 2 e 3 implementados em 18/12/2026 (todos revisados e corrigidos). Falta definir a data real de publicação e seguir "Como publicar" (seção 8).** O plano era o que faltava para publicar as ondas 1 e 2 do [plano de textos](PLANO_REVISAO_TEXTOS_INSTITUCIONAIS.md).
 
 ## 1. Fatos conferidos
 
@@ -76,10 +76,10 @@ Separar `CurrentVersion` (versão dos novos aceites) de `MinimumRequiredVersion`
 - **Trocar o algoritmo de compressão** impediria ler textos antigos; por isso ele é gravado na linha.
 - **Exclusões simultâneas:** tratar a violação do índice único como "já feito".
 
-## 5. Decisões do PO (pendentes)
+## 5. Decisões do PO
 1. ✅ Bloco 1 aprovado em 18/12/2026; implementação ✅ (950 testes do backend; migration criada e não aplicada). Textos de exclusão aprovados (seção 7): telas ✅, mensagem da API ✅.
-2. Já existem usuários reais com aceite? Define C1 ou C2.
-3. Fazer os blocos 2 e 3 antes de publicar os textos novos (recomendado) ou depois.
+2. ✅ C1 (todos aceitam de novo) aprovada e implementada no Bloco 3.
+3. ✅ Blocos 2 e 3 feitos antes de publicar os textos novos; os dois vão ao ar juntos.
 
 ## 6. Perguntas para o advogado
 1. Base legal para guardar IP, login, data e versão depois da exclusão.
@@ -108,10 +108,33 @@ Separar `CurrentVersion` (versão dos novos aceites) de `MinimumRequiredVersion`
 | Bloco 1: `revisor` | ✅ aprovado (commit `5386cd6`); correções aplicadas com o Bloco 2 |
 | Bloco 2.1: texto 1.0.0 salvo em `Infrastructure/Resources/TermsSnapshots/1.0.0/` (3 idiomas, cópia exata do git antes de `8bc4514`) | ✅ 18/12/2026 |
 | Bloco 2.2: tabela, migration, carga inicial, serviço, idioma e hash no aceite, testes | ✅ 18/12/2026 (migration `AddTermsDocumentVersions` criada e não aplicada; paridade com o frontend fica no Bloco 3) |
-| Bloco 3: versão 1.1.0, com novo aceite de todos (C1) | ⬜ próximo passo |
+| Bloco 3: versão 1.1.0, com novo aceite de todos (C1): código, snapshots 1.1.0, testes e docs | ✅ 18/12/2026 (sem migration nova; `revisor` pendente; a data real de publicação ainda precisa ser definida) |
 
 - **Os arquivos da 1.0.0 não devem ser editados:** são a prova do texto antigo. Agora são recursos embutidos (`EmbeddedResource` no csproj) e carregados pela carga inicial.
 - **Os Blocos 2 e 3 precisam ir ao ar juntos:** até o Bloco 3, o aceite gravaria o hash da 1.0.0 enquanto a tela mostra o texto novo.
 - **Deploy:** as migrations (`AddUserKinkAcceptedTermArchives` e `AddTermsDocumentVersions`) precisam ser aplicadas **antes** do deploy da API.
 - **Revisão do Bloco 1 (commit 5386cd6):** itens aplicados junto da 2.2: reforço do catch de `HardDeleteWithCascadeAsync` (grava a cópia se o arquivo faltar), testes com interceptor, conferência do arquivo em "Desvincular todos", comentários, `ResizeObserver`, teste de hash com CRLF/LF e aviso no script de resequenciamento. O `accountSecurityHint` foi aprovado pelo PO e aplicado nos 3 idiomas.
-- **O texto 1.1.0 só deve ser salvo na publicação**, porque `termsLastUpdated` ainda vai receber a data real.
+- **O snapshot 1.1.0 já está salvo** (cópia do texto de 18/12/2026). Se a data real de publicação for outra, ele precisa ser atualizado junto de `termsLastUpdated` e de `TermsVersions` (ver "Como publicar"); enquanto não for publicada, a 1.1.0 ainda pode ser ajustada.
+
+### Como publicar (Bloco 3)
+
+**Atenção: push na `main` publica o frontend na hora** (`.github/workflows/azure-static-web-apps-witty-stone-02b80c910.yml`). A API só sobe por disparo manual. Se o texto novo for ao ar com a API antiga, ela grava o aceite como 1.0.0: prova errada. Por isso o push na `main` é o **último** passo. Abrir um Pull Request para a `main` também dispara esse workflow.
+
+Nesta ordem:
+
+1. **Definir a data real de publicação** e atualizar, **juntos**: os 3 hashes fixos da 1.1.0 em `TermsVersionParityTests` (`Version110Hashes`; mudam a cada edição do texto até a publicação e **nunca mais depois dela**), `termsLastUpdated` dos Termos e `privacyLastUpdated` da Privacidade (3 idiomas, em `frontend/src/assets/i18n/pages/info/`), os snapshots `Infrastructure/Resources/TermsSnapshots/1.1.0/*.json` (cópia exata do JSON dos Termos) e a data de publicação da 1.1.0 em `TermsVersions` (`Domain/Models/TermsVersions.cs`, único ponto no código). Os testes de paridade (`TermsVersionParityTests`) falham se qualquer um desses ficar para trás. Hoje a data é `2026-12-18`, igual ao `termsLastUpdated` atual.
+2. **Conferir `TermsOfUse` em produção antes de subir:** `CurrentVersion` e `MinimumRequiredVersion` em `1.1.0`, inclusive variáveis de ambiente (`TermsOfUse__CurrentVersion`, `TermsOfUse__MinimumRequiredVersion`) e segredos, que sobrepõem o `appsettings.json`. A API não sobe se a mínima for maior que a vigente ou se alguma versão for desconhecida; o log de subida registra "Terms of Use effective versions".
+3. **Aplicar as duas migrations** (`AddUserKinkAcceptedTermArchives` e `AddTermsDocumentVersions`) **antes** da API, executando em `backend/`: `dotnet ef database update --project Core\KinkConsentManager.Core --startup-project APIs\KinkConsentManager.API --context KinkConsentManagerDbContextPostgreSql`. O comando usa a conexão de `appsettings.Development.json` e das variáveis de ambiente: **confira o banco de destino antes**. Use conexão direta (porta `5432`, nunca o pooler transacional `6543`; ver `PROJECT_GUIDELINES.md`). O Bloco 3 não tem migration nova.
+4. **Publicar a API sem passar pela `main`** (a partir do código local ou de outra branch) e conferir a carga: 6 linhas em `kink_consent."TermsDocumentVersions"` (3 idiomas x 2 versões) e nenhum erro da carga inicial no log.
+5. **Logo em seguida, push na `main`**, que publica o frontend. No intervalo entre os passos 4 e 5, o frontend antigo (1.0.0) tem o aceite e o cadastro recusados pela API nova: faça os dois em sequência, em horário de pouco uso. Alternativa: desativar o workflow do frontend no GitHub, fazer o push e reativá-lo depois da conferência.
+6. **Depois de publicada, a 1.1.0 não pode mais ser editada.** Texto novo exige a 1.2.0 (enum, `TermsVersions`, snapshots, environments e `appsettings`).
+
+**Aviso para bancos de teste:** se um banco de teste já carregou a 1.1.0 com outra data/texto (por exemplo, antes de a data real ser fixada), a carga inicial acusa hash divergente (`TermsDocumentConflictException`) e não sobrescreve. Para limpar só essa versão no banco de teste (nunca em produção, e só se nenhum aceite real depender dela):
+
+```sql
+DELETE FROM kink_consent."TermsDocumentVersions" WHERE "ConsentVersion" = 2;
+```
+
+A próxima subida da API recarrega a 1.1.0 com o texto e a data atuais.
+
+**Observações operacionais:** `TermsOfUse:MinimumRequiredVersion` é novo no `appsettings.json` (1.1.0); o `appsettings.Development.json` e qualquer variável de ambiente/segredo de produção podem ter valor próprio e devem ser conferidos (a API não sobe se a mínima for maior que a vigente ou se alguma versão for desconhecida). Uma sessão já aberta antes do deploy mantém `hasAcceptedCurrentTerms` antigo em memória até o próximo `/auth/refresh` ou recarga; depois disso o guard leva a `/terms/accept` uma única vez.

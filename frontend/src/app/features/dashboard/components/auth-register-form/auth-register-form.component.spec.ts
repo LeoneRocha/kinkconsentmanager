@@ -115,7 +115,7 @@ describe('AuthRegisterFormComponent', () => {
       password: 'Strong@123',
       confirmPassword: 'Strong@123',
       acceptTerms: true,
-      termsVersion: '1.0.0',
+      termsVersion: '1.1.0',
       termsLanguage: 'pt-BR',
     });
   });

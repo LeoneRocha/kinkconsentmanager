@@ -7,5 +7,8 @@ public enum TermsConsentVersionType : short
     None = 0,
 
     /// <summary>Versão 1.0.0 dos Termos de Uso.</summary>
-    V1_0_0 = 1
+    V1_0_0 = 1,
+
+    /// <summary>Versão 1.1.0 dos Termos de Uso (consentimento sobre dados íntimos e registro do aceite).</summary>
+    V1_1_0 = 2
 }

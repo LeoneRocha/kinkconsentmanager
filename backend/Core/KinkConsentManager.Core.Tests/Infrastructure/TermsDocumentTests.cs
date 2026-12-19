@@ -54,10 +54,10 @@ public sealed class TermsDocumentTests
     }
 
     [Test]
-    public async Task SeedAsync_WhenEmbeddedSnapshotsAreLoaded_ShouldStoreThreeLanguagesOfVersion100WithNullPublishedDate()
+    public async Task SeedAsync_WhenEmbeddedSnapshotsAreLoaded_ShouldStoreThreeLanguagesOfEachVersionWithItsPublishedDate()
     {
-        // Cenário: Carga inicial com as cópias embutidas no assembly (1.0.0 em pt-BR, en-US e es-ES).
-        // Objetivo: Três linhas gravadas, hash igual ao do arquivo, data de publicação nula e leitura devolvendo o texto canônico.
+        // Cenário: Carga inicial com as cópias embutidas no assembly (1.0.0 e 1.1.0 em pt-BR, en-US e es-ES).
+        // Objetivo: Seis linhas gravadas, hash igual ao do arquivo, data nula na 1.0.0 e a data do catálogo na 1.1.0, com leitura devolvendo o texto canônico.
         var seeder = CreateSeeder(new EmbeddedTermsSnapshotCatalog(), ECompressionType.Zstd);
         var service = CreateService();
 
@@ -66,16 +66,21 @@ public sealed class TermsDocumentTests
         var rows = await _db.TermsDocumentVersions.AsNoTracking().ToListAsync();
         using (Assert.EnterMultipleScope())
         {
-            inserted.Should().Be(3);
-            rows.Select(r => r.Language).Should().BeEquivalentTo(TermsLanguages.Supported);
-            rows.Should().OnlyContain(r => r.ConsentVersion == TermsConsentVersionType.V1_0_0
-                                           && r.PublishedAtUtc == null
-                                           && r.CompressionAlgorithm == ECompressionType.Zstd);
+            inserted.Should().Be(6);
+            rows.Where(r => r.ConsentVersion == TermsConsentVersionType.V1_0_0).Select(r => r.Language)
+                .Should().BeEquivalentTo(TermsLanguages.Supported);
+            rows.Where(r => r.ConsentVersion == TermsConsentVersionType.V1_1_0).Select(r => r.Language)
+                .Should().BeEquivalentTo(TermsLanguages.Supported);
+            rows.Where(r => r.ConsentVersion == TermsConsentVersionType.V1_0_0)
+                .Should().OnlyContain(r => r.PublishedAtUtc == null);
+            rows.Where(r => r.ConsentVersion == TermsConsentVersionType.V1_1_0)
+                .Should().OnlyContain(r => r.PublishedAtUtc == TermsVersions.GetPublishedAtUtc(TermsConsentVersionType.V1_1_0));
+            rows.Should().OnlyContain(r => r.CompressionAlgorithm == ECompressionType.Zstd);
         }
 
         foreach (var snapshot in new EmbeddedTermsSnapshotCatalog().GetSnapshots())
         {
-            var document = await service.GetAsync(TermsConsentVersionType.V1_0_0, snapshot.Language);
+            var document = await service.GetAsync(snapshot.ConsentVersion, snapshot.Language);
             document.Should().NotBeNull();
             document!.ContentSha256.Should().Be(TermsContentCanonicalizer.ComputeSha256Hex(snapshot.Json));
             document.CanonicalText.Should().Be(TermsContentCanonicalizer.Canonicalize(snapshot.Json));
@@ -97,7 +102,7 @@ public sealed class TermsDocumentTests
         using (Assert.EnterMultipleScope())
         {
             secondInserted.Should().Be(0);
-            after.Should().HaveCount(3);
+            after.Should().HaveCount(6);
             after.Select(r => (r.Id, r.ContentSha256, r.UpdatedAt)).Should().Equal(before.Select(r => (r.Id, r.ContentSha256, r.UpdatedAt)));
         }
     }
@@ -214,11 +219,27 @@ public sealed class TermsDocumentTests
         // Cenário: Cliente informa en-us (caixa diferente) e o texto está gravado.
         // Objetivo: Devolve o idioma canônico e o hash gravado, com data de publicação nula.
         await CreateSeeder(new EmbeddedTermsSnapshotCatalog(), ECompressionType.Zstd).SeedAsync();
-        var expected = (await _db.TermsDocumentVersions.AsNoTracking().SingleAsync(r => r.Language == "en-US")).ContentSha256;
+        var expected = (await _db.TermsDocumentVersions.AsNoTracking()
+            .SingleAsync(r => r.Language == "en-US" && r.ConsentVersion == TermsConsentVersionType.V1_0_0)).ContentSha256;
 
         var evidence = await CreateService().ResolveEvidenceAsync(TermsConsentVersionType.V1_0_0, "en-us");
 
         evidence.Should().Be(new TermsAcceptanceEvidence("en-US", expected, null));
+    }
+
+    [Test]
+    public async Task ResolveEvidenceAsync_WhenVersionIs110_ShouldReturnHashAndPublishedDateOfThatVersion()
+    {
+        // Cenário: Aceite da versão 1.1.0 com o texto já gravado.
+        // Objetivo: A evidência traz o hash do texto 1.1.0 (não o da 1.0.0) e a data de publicação do catálogo.
+        await CreateSeeder(new EmbeddedTermsSnapshotCatalog(), ECompressionType.Zstd).SeedAsync();
+        var expected = (await _db.TermsDocumentVersions.AsNoTracking()
+            .SingleAsync(r => r.Language == "pt-BR" && r.ConsentVersion == TermsConsentVersionType.V1_1_0)).ContentSha256;
+
+        var evidence = await CreateService().ResolveEvidenceAsync(TermsConsentVersionType.V1_1_0, "pt-BR");
+
+        evidence.Should().Be(new TermsAcceptanceEvidence(
+            "pt-BR", expected, new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc)));
     }
 
     [Test]
@@ -227,6 +248,75 @@ public sealed class TermsDocumentTests
         // Cenário: Idioma suportado, mas a carga inicial ainda não gravou o texto.
         // Objetivo: Sem evidência e sem falhar (o aceite não é recusado).
         var evidence = await CreateService().ResolveEvidenceAsync(TermsConsentVersionType.V1_0_0, "pt-BR");
+
+        evidence.Should().BeNull();
+    }
+
+    [Test]
+    public async Task ResolveEvidenceAsync_WhenRowIsMissing_ShouldUseEmbeddedSnapshotForHashAndDate()
+    {
+        // Cenário: Idioma suportado, mas a carga inicial ainda não gravou a linha no banco.
+        // Objetivo: A evidência vem do texto embutido (hash do arquivo e data do catálogo), nunca nula nem inventada.
+        var catalog = new EmbeddedTermsSnapshotCatalog();
+        var snapshot = catalog.GetSnapshots().Single(s => s.ConsentVersion == TermsConsentVersionType.V1_1_0 && s.Language == "pt-BR");
+
+        var evidence = await CreateService(catalog).ResolveEvidenceAsync(TermsConsentVersionType.V1_1_0, "pt-br");
+
+        evidence.Should().Be(new TermsAcceptanceEvidence(
+            "pt-BR",
+            TermsContentCanonicalizer.ComputeSha256Hex(snapshot.Json),
+            new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc)));
+    }
+
+    [Test]
+    public async Task ResolveEvidenceAsync_WhenRepositoryFailsAndSnapshotExists_ShouldUseEmbeddedSnapshot()
+    {
+        // Cenário: A consulta ao banco falha (ex.: migration pendente) e há cópia embutida.
+        // Objetivo: A evidência usa o texto embutido em vez de gravar o aceite sem prova.
+        var repository = new Mock<KinkConsentManager.Core.Domain.Interfaces.Repositories.ITermsDocumentVersionRepository>();
+        repository
+            .Setup(r => r.GetAsync(It.IsAny<TermsConsentType>(), It.IsAny<TermsConsentVersionType>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("db down"));
+        var catalog = new EmbeddedTermsSnapshotCatalog();
+        var service = new TermsDocumentService(repository.Object, _compression, NullAppLogger.Instance, catalog);
+
+        var evidence = await service.ResolveEvidenceAsync(TermsConsentVersionType.V1_0_0, "en-US");
+
+        evidence.Should().NotBeNull();
+        evidence!.ContentSha256.Should().Be(TermsContentCanonicalizer.ComputeSha256Hex(
+            catalog.GetSnapshots().Single(s => s.ConsentVersion == TermsConsentVersionType.V1_0_0 && s.Language == "en-US").Json));
+    }
+
+    [Test]
+    public async Task ResolveEvidenceAsync_WhenStoredHashDiffersFromEmbedded_ShouldUseEmbeddedHashAndNeverTouchDatabase()
+    {
+        // Cenário: A linha gravada tem hash diferente do texto embutido (que é o exibido).
+        // Objetivo: A evidência usa o hash embutido; a linha do banco continua exatamente como estava.
+        await CreateSeeder(CatalogOf(FirstJson), ECompressionType.Zstd).SeedAsync();
+        var stored = await _db.TermsDocumentVersions.AsNoTracking().SingleAsync();
+        var embedded = new EmbeddedTermsSnapshotCatalog();
+        var embeddedHash = TermsContentCanonicalizer.ComputeSha256Hex(
+            embedded.GetSnapshots().Single(s => s.ConsentVersion == TermsConsentVersionType.V1_0_0 && s.Language == "pt-BR").Json);
+
+        var evidence = await CreateService(embedded).ResolveEvidenceAsync(TermsConsentVersionType.V1_0_0, "pt-BR");
+
+        var after = await _db.TermsDocumentVersions.AsNoTracking().SingleAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            stored.ContentSha256.Should().NotBe(embeddedHash);
+            evidence!.ContentSha256.Should().Be(embeddedHash);
+            after.ContentSha256.Should().Be(stored.ContentSha256);
+            after.ContentCompressed.Should().Equal(stored.ContentCompressed);
+        }
+    }
+
+    [Test]
+    public async Task ResolveEvidenceAsync_WhenLanguageIsMissingEvenWithSnapshots_ShouldReturnNull()
+    {
+        // Cenário: Sem idioma, mesmo com cópias embutidas disponíveis.
+        // Objetivo: Nulo: nunca se presume o idioma.
+        var evidence = await CreateService(new EmbeddedTermsSnapshotCatalog())
+            .ResolveEvidenceAsync(TermsConsentVersionType.V1_1_0, null);
 
         evidence.Should().BeNull();
     }
@@ -248,16 +338,22 @@ public sealed class TermsDocumentTests
     }
 
     [Test]
-    public void EmbeddedCatalog_ShouldExposeVersion100InThreeLanguages()
+    public void EmbeddedCatalog_ShouldExposeVersions100And110InThreeLanguages()
     {
         // Cenário: Recursos embutidos do assembly.
-        // Objetivo: Há exatamente as cópias 1.0.0 de pt-BR, en-US e es-ES, com JSON não vazio.
+        // Objetivo: Há exatamente as cópias 1.0.0 e 1.1.0 de pt-BR, en-US e es-ES, com JSON não vazio.
         var snapshots = new EmbeddedTermsSnapshotCatalog().GetSnapshots();
 
         using (Assert.EnterMultipleScope())
         {
-            snapshots.Select(s => s.Language).Should().BeEquivalentTo(TermsLanguages.Supported);
-            snapshots.Should().OnlyContain(s => s.ConsentVersion == TermsConsentVersionType.V1_0_0 && s.Json.Length > 100);
+            snapshots.Should().HaveCount(6);
+            foreach (var version in new[] { TermsConsentVersionType.V1_0_0, TermsConsentVersionType.V1_1_0 })
+            {
+                snapshots.Where(s => s.ConsentVersion == version).Select(s => s.Language)
+                    .Should().BeEquivalentTo(TermsLanguages.Supported);
+            }
+
+            snapshots.Should().OnlyContain(s => s.Json.Length > 100);
         }
     }
 
@@ -282,5 +378,6 @@ public sealed class TermsDocumentTests
             Options.Create(new ApplicationCompressionOptions { Algorithm = algorithm }),
             NullAppLogger.Instance);
 
-    private TermsDocumentService CreateService() => new(_repository, _compression, NullAppLogger.Instance);
+    private TermsDocumentService CreateService(ITermsSnapshotCatalog? catalog = null) =>
+        new(_repository, _compression, NullAppLogger.Instance, catalog);
 }

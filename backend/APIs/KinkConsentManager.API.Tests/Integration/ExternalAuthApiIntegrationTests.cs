@@ -560,7 +560,7 @@ public sealed class ExternalAuthApiIntegrationTests
 
         acceptResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         acceptBody.Data!.HasAcceptedCurrentTerms.Should().BeTrue();
-        acceptBody.Data.AcceptedTermsVersion.Should().Be("1.0.0");
+        acceptBody.Data.AcceptedTermsVersion.Should().Be("1.1.0");
 
         var secondResponse = await ExternalLoginAsync(FakeGoogleIdentityAdapter.Valid(subject));
         var secondBody = await ReadAsync<ExternalLoginResponseDto>(secondResponse);
@@ -578,7 +578,7 @@ public sealed class ExternalAuthApiIntegrationTests
         {
             acceptedTerm.Accepted.Should().BeTrue();
             acceptedTerm.ConsentType.Should().Be(TermsConsentType.TermsOfUse);
-            acceptedTerm.ConsentVersion.Should().Be(TermsConsentVersionType.V1_0_0);
+            acceptedTerm.ConsentVersion.Should().Be(TermsConsentVersionType.V1_1_0);
             acceptedTerm.Source.Should().Be(TermsAcceptanceSourceType.ExternalLoginPrompt);
             acceptedTerm.LoginSnapshot.Should().Be(firstBody.Data.User.Login);
             acceptedTerm.AcceptedAtUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(2));

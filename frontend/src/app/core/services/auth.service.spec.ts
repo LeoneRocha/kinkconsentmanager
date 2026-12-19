@@ -879,6 +879,36 @@ describe('AuthService', () => {
     expect(service.needsTermsAcceptance()).toBe(false);
   });
 
+  // Cenário: Usuário que aceitou a 1.0.0 entra depois da publicação da 1.1.0 (o servidor devolve hasAcceptedCurrentTerms=false).
+  // Objetivo: Exigir novo aceite uma única vez; ao aceitar a 1.1.0 o acesso é liberado sem voltar à tela de aceite.
+  it('should require terms acceptance for a user who accepted 1.0.0 and release access after accepting 1.1.0', () => {
+    setupTestBed();
+
+    service.login({ loginOrEmail: 'user.kink', password: 'Strong@123' }).subscribe();
+    httpMock.expectOne('https://api.example.test/api/v1/auth/login').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        accessToken: 'jwt',
+        refreshToken: 'ref',
+        expiresAtUtc: FUTURE_EXPIRY,
+        refreshTokenExpiresAtUtc: FUTURE_EXPIRY,
+        user: { ...MOCK_USER, hasAcceptedCurrentTerms: false, acceptedTermsVersion: '1.0.0' },
+      },
+    });
+
+    expect(service.needsTermsAcceptance()).toBe(true);
+
+    service.updateCurrentUser({
+      ...MOCK_USER,
+      hasAcceptedCurrentTerms: true,
+      acceptedTermsVersion: '1.1.0',
+    });
+
+    expect(service.needsTermsAcceptance()).toBe(false);
+    expect(service.user()?.acceptedTermsVersion).toBe('1.1.0');
+  });
+
   it('should keep needsTermsAcceptance false when TERMS_ACCEPTANCE_CONFIG.enabled is false', () => {
     TestBed.configureTestingModule({
       providers: [

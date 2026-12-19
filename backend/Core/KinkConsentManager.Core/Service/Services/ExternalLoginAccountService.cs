@@ -37,6 +37,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
     private readonly IAppLogger _logger;
     private readonly IOptionsMonitor<ExternalLinkingOptions> _linkingOptions;
     private readonly IAccountService _accountService;
+    private readonly TermsOfUseOptions _termsOptions;
 
     private const string DeleteConfirmationLiteral = "DELETE";
 
@@ -48,7 +49,8 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         ISmartCoreHubMapper mapper,
         IAppLogger logger,
         IOptionsMonitor<ExternalLinkingOptions> linkingOptions,
-        IAccountService accountService)
+        IAccountService accountService,
+        IOptions<TermsOfUseOptions>? termsOptions = null)
     {
         ArgumentNullException.ThrowIfNull(dependencies);
 
@@ -69,6 +71,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _linkingOptions = linkingOptions ?? throw new ArgumentNullException(nameof(linkingOptions));
         _accountService = accountService ?? throw new ArgumentNullException(nameof(accountService));
+        _termsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
     }
 
     /// <inheritdoc />
@@ -277,7 +280,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             _logger.LogInfo("External identity {Provider} unlinked from UserKinkId {UserKinkId}.", provider, user.Id);
 
             return _responses.Ok(
-                _mapper.Map<UserKinkDto>(user),
+                TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _termsOptions),
                 AuthenticationMessageKeys.ExternalUnlinked,
                 "{0} account unlinked successfully.",
                 providerName);
@@ -312,7 +315,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             if (user.ExternalLogins.Count == 0)
             {
                 return _responses.Ok(
-                    _mapper.Map<UserKinkDto>(user),
+                    TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _termsOptions),
                     AuthenticationMessageKeys.ExternalAllUnlinked,
                     "All linked accounts were unlinked successfully.");
             }
@@ -331,7 +334,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             _logger.LogInfo("All external identities ({Providers}) unlinked from UserKinkId {UserKinkId}.", providers, user.Id);
 
             return _responses.Ok(
-                _mapper.Map<UserKinkDto>(user),
+                TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _termsOptions),
                 AuthenticationMessageKeys.ExternalAllUnlinked,
                 "All linked accounts were unlinked successfully.");
         }
@@ -385,7 +388,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
         }
 
         _logger.LogInfo("Account deleted by removal of the last sign-in method for UserKinkId {UserKinkId}.", user.Id);
-        var dto = _mapper.Map<UserKinkDto>(user) with { AccountDeleted = true, LinkedProviders = [] };
+        var dto = TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _termsOptions) with { AccountDeleted = true, LinkedProviders = [] };
         return _responses.Ok(dto, AccountMessageKeys.Deleted, "Your account, profile, checklists, and links have been deleted. The record of your acceptance of the Terms is kept as proof.");
     }
 
@@ -471,7 +474,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
             _logger.LogInfo("Login changed for UserKinkId {UserKinkId}.", user.Id);
 
             return _responses.Ok(
-                _mapper.Map<UserKinkDto>(user),
+                TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _termsOptions),
                 AccountMessageKeys.LoginChanged,
                 "Login changed successfully.");
         }
@@ -492,7 +495,7 @@ public sealed class ExternalLoginAccountService : IExternalLoginAccountService
 
     private ServiceResponse<UserKinkDto> Linked(UserKink user, string providerName) =>
         _responses.Ok(
-            _mapper.Map<UserKinkDto>(user),
+            TermsConsentHelper.MapWithCurrentTerms(_mapper, user, _termsOptions),
             AuthenticationMessageKeys.ExternalLinked,
             "{0} account linked successfully.",
             providerName);

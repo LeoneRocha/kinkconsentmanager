@@ -6,6 +6,19 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Termos 1.1.0: novo aceite de todos (Bloco 3, opção C1, `2026-12-18`)
+
+- **Backend:** `V1_1_0` no enum; `TermsVersions` como único ponto de versões e datas de publicação (1.0.0 nula; 1.1.0 = `2026-12-18` UTC); `TermsOfUse:CurrentVersion = 1.1.0` e novo `TermsOfUse:MinimumRequiredVersion = 1.1.0`, validados na subida (`TermsOfUseOptionsValidator`, `ValidateOnStart`). `HasAcceptedCurrentTerms` agora significa "aceitou versão igual ou superior à mínima exigida" e é calculado com as opções em todos os caminhos que devolvem `UserKinkDto` (o valor fixo `V1_0_0` saiu do mapper, que passa a deixar o campo falso).
+- **Aceite:** versão explícita diferente da vigente é recusada em `/account/terms/accept` e no cadastro (`Account.TermsAcceptFailed`); versão ausente grava a vigente. `AcceptTerms` copia o aceite anterior para `UserKinkAcceptedTermArchives` (`SupersededByNewVersion`) no mesmo `SaveChanges` que grava o novo; repetir o aceite da mesma versão não arquiva nem altera a prova original.
+- **Exclusão x aceite:** `RecordAcceptanceAsync` e `HardDeleteWithCascadeAsync` usam transação curta com bloqueio da linha do usuário (`UserKinkRowLock`, `FOR UPDATE` no PostgreSQL), fechando a corrida apontada na revisão do Bloco 1.
+- **Snapshots:** `TermsSnapshots/1.1.0/{pt-BR,en-US,es-ES}.json`, cópia exata dos JSON do frontend. Testes de paridade com o frontend (hash, data de publicação, hash fixo da 1.0.0, versão dos environments).
+- **Frontend:** `currentVersion: '1.1.0'` nos environments. Guard, redirecionamento e modal seguem usando `hasAcceptedCurrentTerms`; quem aceitou a 1.0.0 vai uma vez a `/terms/accept`. Sem texto novo e sem cache local do usuário (a sessão é restaurada por `/auth/refresh`).
+- **Revisão:** o `DbContext` impede que um grafo antigo regrave o aceite (login/refresh concorrente com o aceite da 1.1.0); evidência usa o snapshot embutido quando o banco falta/falha/diverge; versão não declarada grava evidência nula; desanexa linha que falhou na carga (`ITermsDocumentVersionRepository.Detach`); log de subida com as versões efetivas.
+- **Sem migration nova.** `appsettings.json` ganhou `MinimumRequiredVersion`; o `appsettings.Development.json` local pode ter valor próprio.
+- **Publicação:** ver "Como publicar" em `docs/Improvements/PLANO_REGISTRO_ACEITE_TERMOS.md`.
+
+---
+
 ## Texto dos Termos versionado e idioma/hash no aceite (Bloco 2.2, `2026-12-18`)
 
 - **Backend:** tabela `TermsDocumentVersions` (texto canônico comprimido por versão e idioma, SHA-256, algoritmo gravado na linha, índice único por tipo, versão e idioma); `TermsContentCanonicalizer` (única função de hash, independente de ordem das chaves e de CRLF/LF); `ITermsDocumentService`; carga inicial idempotente (`TermsDocumentSeeder` + `TermsDocumentSeedHostedService`) das cópias 1.0.0 embutidas, que falha com erro claro se o hash divergir e nunca sobrescreve. Sem endpoint novo.

@@ -67,6 +67,40 @@ public class KinkConsentManagerDbContext : DbContext
     /// </summary>
     public DbSet<TermsDocumentVersion> TermsDocumentVersions => Set<TermsDocumentVersion>();
 
+    /// <summary>
+    /// Quando <see langword="false"/> (padrão), o aceite dos Termos nunca é regravado como "modificado" por um grafo antigo
+    /// (ex.: <c>UpdateAsync</c> do SDK em usuário lido sem tracking com <c>AcceptedTerm</c>). Só quem grava o aceite de propósito
+    /// (<c>RecordAcceptanceAsync</c>) liga a permissão durante o <c>SaveChanges</c>. Inserção e exclusão não são afetadas.
+    /// </summary>
+    public bool AllowAcceptedTermWrites { get; set; }
+
+    /// <inheritdoc />
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        GuardAcceptedTermFromStaleGraph();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    /// <inheritdoc />
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        GuardAcceptedTermFromStaleGraph();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void GuardAcceptedTermFromStaleGraph()
+    {
+        if (AllowAcceptedTermWrites)
+        {
+            return;
+        }
+
+        foreach (var entry in ChangeTracker.Entries<UserKinkAcceptedTerm>().Where(e => e.State == EntityState.Modified).ToList())
+        {
+            entry.State = EntityState.Unchanged;
+        }
+    }
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -408,6 +408,39 @@ public sealed class RegisterUserKinkRequestValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
+    [TestCase("1.0.0")]
+    [TestCase("v1.0.0")]
+    [TestCase("9.9.9")]
+    [TestCase("abc")]
+    public async Task ValidateAsync_WhenExplicitTermsVersionIsNotTheCurrent_ShouldFail(string version)
+    {
+        // Cenário: Cliente envia termsVersion explícita diferente da vigente (1.1.0) ou desconhecida.
+        // Objetivo: Recusar o cadastro com a mensagem de falha no aceite, sem gravar aceite de texto que a pessoa pode não ter visto.
+        var request = CreateValidRequest() with { TermsVersion = version };
+
+        var result = await _validator.ValidateAsync(request);
+
+        AssertFailure(
+            result,
+            nameof(RegisterUserKinkRequestDto.TermsVersion),
+            RegisterUserKinkRequestValidator.TermsVersionNotCurrentErrorCode,
+            AccountMessageKeys.TermsAcceptFailed);
+    }
+
+    [TestCase(null)]
+    [TestCase("1.1.0")]
+    [TestCase("v1.1.0")]
+    public async Task ValidateAsync_WhenTermsVersionIsMissingOrCurrent_ShouldSucceed(string? version)
+    {
+        // Cenário: Cliente sem termsVersion (contrato atual) ou com a versão vigente.
+        // Objetivo: Aceitar o cadastro.
+        var request = CreateValidRequest() with { TermsVersion = version };
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
     private RegisterUserKinkRequestDto CreateValidRequest()
     {
         const string password = "Strong@Password1";

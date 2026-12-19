@@ -12,6 +12,10 @@ namespace KinkConsentManager.Core.Service.Security;
 /// </summary>
 internal static class TermsConsentHelper
 {
+    /// <summary>
+    /// Versão a gravar: a enviada, quando conhecida; senão a vigente. Quem chama deve recusar antes
+    /// qualquer versão explícita diferente da vigente (ver os validadores de aceite e de cadastro).
+    /// </summary>
     internal static TermsConsentVersionType ResolveVersion(string? requestedVersion, TermsOfUseOptions? options)
     {
         if (TryParseVersion(requestedVersion, out var requested))
@@ -22,45 +26,35 @@ internal static class TermsConsentHelper
         return ResolveCurrentVersion(options);
     }
 
-    internal static TermsConsentVersionType ResolveCurrentVersion(TermsOfUseOptions? options) =>
-        TryParseVersion(options?.CurrentVersion, out var configured)
-            ? configured
-            : TermsConsentVersionType.V1_0_0;
-
-    internal static bool TryParseVersion(string? raw, out TermsConsentVersionType version)
+    internal static TermsConsentVersionType ResolveCurrentVersion(TermsOfUseOptions? options)
     {
-        var trimmed = raw?.Trim();
-        if (string.IsNullOrEmpty(trimmed))
-        {
-            version = TermsConsentVersionType.None;
-            return false;
-        }
-
-        if (string.Equals(trimmed, TermsOfUseOptions.DefaultVersion, StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(trimmed, $"v{TermsOfUseOptions.DefaultVersion}", StringComparison.OrdinalIgnoreCase))
-        {
-            version = TermsConsentVersionType.V1_0_0;
-            return true;
-        }
-
-        if (Enum.TryParse<TermsConsentVersionType>(trimmed, ignoreCase: true, out var parsed) &&
-            Enum.IsDefined(parsed) &&
-            parsed != TermsConsentVersionType.None)
-        {
-            version = parsed;
-            return true;
-        }
-
-        version = TermsConsentVersionType.None;
-        return false;
+        var configured = (options ?? new TermsOfUseOptions()).ResolveCurrentVersion();
+        return configured == TermsConsentVersionType.None ? TermsVersions.Latest : configured;
     }
 
-    internal static string? ToVersionString(TermsConsentVersionType version) => version switch
+    internal static TermsConsentVersionType ResolveMinimumRequiredVersion(TermsOfUseOptions? options)
     {
-        TermsConsentVersionType.V1_0_0 => TermsOfUseOptions.DefaultVersion,
-        TermsConsentVersionType.None => null,
-        _ => null
-    };
+        var minimum = (options ?? new TermsOfUseOptions()).ResolveMinimumRequiredVersion();
+        return minimum == TermsConsentVersionType.None ? ResolveCurrentVersion(options) : minimum;
+    }
+
+    internal static bool TryParseVersion(string? raw, out TermsConsentVersionType version) =>
+        TermsVersions.TryParse(raw, out version);
+
+    internal static string? ToVersionString(TermsConsentVersionType version) => TermsVersions.ToText(version);
+
+    /// <summary>Aceite ativo dos Termos de Uso em alguma versão conhecida (independe da versão exigida).</summary>
+    internal static bool IsActiveTermsAcceptance(UserKinkAcceptedTerm? acceptedTerm) =>
+        acceptedTerm is not null &&
+        acceptedTerm.IsActive &&
+        acceptedTerm.Accepted &&
+        acceptedTerm.ConsentType == TermsConsentType.TermsOfUse &&
+        acceptedTerm.ConsentVersion != TermsConsentVersionType.None;
+
+    /// <summary>Aceite ativo de versão igual ou superior à mínima exigida pelas opções.</summary>
+    internal static bool HasAcceptedRequiredTerms(UserKinkAcceptedTerm? acceptedTerm, TermsOfUseOptions? options) =>
+        IsActiveTermsAcceptance(acceptedTerm) &&
+        acceptedTerm!.ConsentVersion >= ResolveMinimumRequiredVersion(options);
 
     internal static void ApplyEvidence(UserKinkAcceptedTerm term, TermsAcceptanceEvidence? evidence)
     {
@@ -80,25 +74,16 @@ internal static class TermsConsentHelper
         return trimmed.Length > 64 ? trimmed[..64] : trimmed;
     }
 
+    /// <summary>
+    /// Mapeia o usuário e calcula <c>HasAcceptedCurrentTerms</c> com as opções. É o único caminho que preenche esse
+    /// campo: o mapper o deixa falso (nunca presume uma versão).
+    /// </summary>
     internal static UserKinkDto MapWithCurrentTerms(
         ISmartCoreHubMapper mapper,
         UserKink user,
         TermsOfUseOptions? options)
     {
         var dto = mapper.Map<UserKinkDto>(user);
-        var currentVersion = ResolveCurrentVersion(options);
-        if (currentVersion == TermsConsentVersionType.V1_0_0)
-        {
-            return dto;
-        }
-
-        var acceptedTerm = user.AcceptedTerm;
-        var hasAccepted = acceptedTerm is not null &&
-            acceptedTerm.IsActive &&
-            acceptedTerm.Accepted &&
-            acceptedTerm.ConsentType == TermsConsentType.TermsOfUse &&
-            acceptedTerm.ConsentVersion == currentVersion;
-
-        return dto with { HasAcceptedCurrentTerms = hasAccepted };
+        return dto with { HasAcceptedCurrentTerms = HasAcceptedRequiredTerms(user.AcceptedTerm, options) };
     }
 }

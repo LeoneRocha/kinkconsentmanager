@@ -16,19 +16,23 @@ public sealed class TermsDocumentService : ITermsDocumentService
     private readonly ITermsDocumentVersionRepository _repository;
     private readonly ICompressionService _compression;
     private readonly IAppLogger _logger;
+    private readonly ITermsSnapshotCatalog? _catalog;
 
     /// <summary>Inicializa uma nova instância de <see cref="TermsDocumentService"/>.</summary>
     /// <param name="repository">Repositório do texto versionado.</param>
     /// <param name="compression">Serviço de compressão do SDK.</param>
     /// <param name="logger">Logger transversal (nunca recebe o texto dos Termos).</param>
+    /// <param name="catalog">Cópias embutidas, usadas como evidência quando o banco não tem a linha ou falha (opcional).</param>
     public TermsDocumentService(
         ITermsDocumentVersionRepository repository,
         ICompressionService compression,
-        IAppLogger logger)
+        IAppLogger logger,
+        ITermsSnapshotCatalog? catalog = null)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
         _compression = compression ?? throw new ArgumentNullException(nameof(compression));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _catalog = catalog;
     }
 
     /// <inheritdoc />
@@ -59,12 +63,18 @@ public sealed class TermsDocumentService : ITermsDocumentService
         string? language,
         CancellationToken cancellationToken = default)
     {
+        var normalized = TermsLanguages.Normalize(language);
+        if (normalized is null || version == TermsConsentVersionType.None)
+        {
+            return null;
+        }
+
+        // O texto embutido é o que a tela exibe; o banco é só a cópia guardada.
+        var embedded = FindEmbedded(version, normalized);
+        TermsDocumentVersion? row = null;
         try
         {
-            var row = await FindAsync(version, language, cancellationToken);
-            return row is null
-                ? null
-                : new TermsAcceptanceEvidence(row.Language, row.ContentSha256, row.PublishedAtUtc);
+            row = await _repository.GetAsync(TermsConsentType.TermsOfUse, version, normalized, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -72,11 +82,41 @@ public sealed class TermsDocumentService : ITermsDocumentService
         }
         catch (Exception ex)
         {
-            // O aceite não pode ser recusado por falha na prova do texto: grava idioma e hash nulos.
-            _logger.LogWarning(ex, "Terms evidence lookup failed; acceptance will be stored without language and hash.");
-            return null;
+            _logger.LogWarning(
+                ex,
+                "Terms evidence lookup failed for version {Version} and language {Language}; using the embedded snapshot when available.",
+                version,
+                normalized);
         }
+
+        if (embedded is null)
+        {
+            return row is null ? null : new TermsAcceptanceEvidence(row.Language, row.ContentSha256, row.PublishedAtUtc);
+        }
+
+        var embeddedHash = TermsContentCanonicalizer.ComputeSha256Hex(embedded.Json);
+        var published = TermsVersions.GetPublishedAtUtc(version);
+        if (row is null)
+        {
+            _logger.LogWarning(
+                "Terms text for version {Version} and language {Language} is not stored; evidence uses the embedded snapshot.",
+                version,
+                normalized);
+        }
+        else if (!string.Equals(row.ContentSha256, embeddedHash, StringComparison.OrdinalIgnoreCase))
+        {
+            // Nunca sobrescreve o banco; a evidência usa o hash do texto exibido (embutido).
+            _logger.LogError(
+                "Stored terms hash differs from the embedded snapshot for version {Version} and language {Language}; evidence uses the embedded hash.",
+                version,
+                normalized);
+        }
+
+        return new TermsAcceptanceEvidence(normalized, embeddedHash, published);
     }
+
+    private TermsSnapshot? FindEmbedded(TermsConsentVersionType version, string language) =>
+        _catalog?.GetSnapshots().FirstOrDefault(s => s.ConsentVersion == version && s.Language == language);
 
     private async Task<TermsDocumentVersion?> FindAsync(
         TermsConsentVersionType version,

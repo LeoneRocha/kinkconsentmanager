@@ -211,7 +211,7 @@ public sealed class AccountsApiIntegrationTests
                 .Where(a => a.OriginalUserKinkId == userKinkId)
                 .ToListAsync();
             archives.Should().ContainSingle();
-            archives[0].ConsentVersion.Should().Be(TermsConsentVersionType.V1_0_0);
+            archives[0].ConsentVersion.Should().Be(TermsConsentVersionType.V1_1_0);
             archives[0].LoginSnapshot.Should().Be(login);
             archives[0].ArchiveReason.Should().Be(TermsArchiveReasonType.AccountDeleted);
         }
