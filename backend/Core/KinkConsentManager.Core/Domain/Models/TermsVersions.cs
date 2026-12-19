@@ -20,7 +20,7 @@ public static class TermsVersions
         // 1.0.0: data de publicação desconhecida (só há datas de commit); nunca presumir.
         new(TermsConsentVersionType.V1_0_0, "1.0.0", null),
         // 1.1.0: deve coincidir com o termsLastUpdated dos Termos (3 idiomas). Atualize ambos juntos antes de publicar.
-        new(TermsConsentVersionType.V1_1_0, "1.1.0", new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc))
+        new(TermsConsentVersionType.V1_1_0, "1.1.0", new DateTime(2026, 12, 19, 0, 0, 0, DateTimeKind.Utc))
     ];
 
     /// <summary>Versão mais recente conhecida.</summary>

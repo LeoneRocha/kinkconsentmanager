@@ -41,6 +41,9 @@ public sealed class TermsReacceptanceApiIntegrationTests
         _client = _factory.CreateClient();
     }
 
+    [TearDown]
+    public void TearDown() => SetMinimumRequiredVersion("1.0.0");
+
     [OneTimeTearDown]
     public void OneTimeTearDown()
     {
@@ -51,10 +54,11 @@ public sealed class TermsReacceptanceApiIntegrationTests
     [Test]
     public async Task OldAcceptance_ShouldRequireNewAcceptanceOnLoginAndRefresh_ThenReleaseAccessAfterAcceptingCurrentVersion()
     {
-        // Cenário: Conta ativa cujo aceite é da 1.0.0 (a vigente é 1.1.0). Login, refresh, aceite recusado da versão antiga,
+        // Cenário: Versão mínima 1.1.0 e conta ativa cujo aceite é da 1.0.0 (a vigente é 1.1.0). Login, refresh, aceite recusado da versão antiga,
         // aceite da vigente, novo login, repetição do aceite e exclusão da conta.
         // Objetivo: Login e refresh devolvem HasAcceptedCurrentTerms=false; versão antiga explícita é recusada sem gravar;
         // aceitar a 1.1.0 libera o acesso e arquiva a 1.0.0 uma única vez; repetir não duplica; a exclusão mantém os dois registros.
+        SetMinimumRequiredVersion("1.1.0");
         var (login, email) = NewIdentity();
         await AuthFlowTestHelper.RegisterAndActivateAsync(_client, _factory, login, email, Password);
         var userId = await DowngradeAcceptanceToVersion100Async(login);
@@ -115,6 +119,28 @@ public sealed class TermsReacceptanceApiIntegrationTests
     }
 
     [Test]
+    public async Task OldAcceptance_WhenMinimumIsVersion100_ShouldNotRequireNewAcceptance()
+    {
+        // Cenário: Configuração versionada (vigente 1.1.0, mínima 1.0.0) e conta que aceitou a 1.0.0.
+        // Objetivo: O login libera o acesso sem novo aceite e o registro continua dizendo 1.0.0, sem arquivo.
+        var (login, email) = NewIdentity();
+        await AuthFlowTestHelper.RegisterAndActivateAsync(_client, _factory, login, email, Password);
+        var userId = await DowngradeAcceptanceToVersion100Async(login);
+
+        var loginResponse = await LoginAsync(login);
+
+        var term = await ReadTermAsync(userId);
+        var archives = await CountArchivesAsync(userId);
+        using (Assert.EnterMultipleScope())
+        {
+            loginResponse.Body.User.HasAcceptedCurrentTerms.Should().BeTrue();
+            loginResponse.Body.User.AcceptedTermsVersion.Should().Be("1.0.0");
+            term.ConsentVersion.Should().Be(TermsConsentVersionType.V1_0_0);
+            archives.Should().Be(0);
+        }
+    }
+
+    [Test]
     public async Task Register_WhenExplicitTermsVersionIsOld_ShouldBeRefusedWithoutCreatingAccount()
     {
         // Cenário: Cadastro de um cliente desatualizado que ainda envia termsVersion 1.0.0.
@@ -169,18 +195,21 @@ public sealed class TermsReacceptanceApiIntegrationTests
     }
 
     [Test]
-    public void Startup_WhenConfigurationIsValid_ShouldExposeCurrentAndMinimumVersion110()
+    public void Startup_WhenConfigurationIsValid_ShouldExposeCurrentVersion110AndMinimumVersion100()
     {
         // Cenário: Host com o appsettings.json versionado.
-        // Objetivo: CurrentVersion e MinimumRequiredVersion valem 1.1.0.
+        // Objetivo: CurrentVersion vale 1.1.0 e MinimumRequiredVersion vale 1.0.0 (quem já aceitou não aceita de novo).
         var options = _factory.Services.GetRequiredService<IOptions<TermsOfUseOptions>>().Value;
 
         using (Assert.EnterMultipleScope())
         {
             options.CurrentVersion.Should().Be("1.1.0");
-            options.MinimumRequiredVersion.Should().Be("1.1.0");
+            options.MinimumRequiredVersion.Should().Be("1.0.0");
         }
     }
+
+    private void SetMinimumRequiredVersion(string version) =>
+        _factory.Services.GetRequiredService<IOptions<TermsOfUseOptions>>().Value.MinimumRequiredVersion = version;
 
     private async Task<int> CountUsersAsync()
     {

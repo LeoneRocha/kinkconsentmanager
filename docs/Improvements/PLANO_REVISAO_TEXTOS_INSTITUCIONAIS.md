@@ -1,6 +1,6 @@
 # Plano: revisão dos textos institucionais em linguagem simples
 
-**Status:** 🟩 aprovado pelo PO em 17/12/2026 (decisões na seção 5; base legal na seção 11). Ondas 1 a 3 concluídas; onda 4 em revisão; ondas 5 e 6 pendentes. Ordem revista em 18/12/2026: ondas 3 a 6 primeiro; Privacidade (1) e Termos (2) por último, com Fable
+**Status:** 🟩 aprovado pelo PO em 17/12/2026 (decisões na seção 5; base legal na seção 11). Ondas 1 a 4 concluídas; ondas 5 e 6 pendentes. Ordem revista em 18/12/2026: ondas 3 a 6 primeiro; Privacidade (1) e Termos (2) por último, com Fable
 **Origem:** pedido do PO em 17/12/2026: revisar todos os textos institucionais para que quem não entende de tecnologia leia de forma simples, objetiva e transparente, página por página.
 **Escopo:** textos de i18n das páginas públicas e institucionais, nas 3 culturas (`pt-BR`, `en-US`, `es-ES`), mais os textos fixos de SEO fora do i18n. O checklist em si (perguntas e grupos) fica fora; ver [Fora de escopo](#fora-de-escopo).
 
@@ -208,7 +208,7 @@ Atualizar no início (🟨) e no fim (✅) de cada onda.
 | 1. Privacidade (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](done/RevisaoInstitucional/PROPOSTA_PRIVACIDADE_ONDA1.md)); revisão final ✅ ([deltas](done/RevisaoInstitucional/REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](done/RevisaoInstitucional/REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ✅ (18/12/2026, 1515 testes, build ok) | ✅ (18/12/2026, aprovado; dica da caixa e ajustes menores aplicados, 1517 testes) |
 | 2. Termos (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](done/RevisaoInstitucional/PROPOSTA_TERMOS_ONDA2.md)); revisão final ✅ ([deltas](done/RevisaoInstitucional/REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](done/RevisaoInstitucional/REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ✅ (18/12/2026, 1515 testes, build ok) | ✅ (18/12/2026, aprovado; dica da caixa e ajustes menores aplicados, 1517 testes) |
 | 3. Landing + SEO | ✅ (18/12/2026) | ✅ ([proposta](done/RevisaoInstitucional/PROPOSTA_LANDING_SEO_ONDA3.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1528 testes, build ok) | ✅ aprovado (19/12/2026) |
-| 4. Sobre + Ajuda + Download | ✅ (18/12/2026) | ✅ ([proposta](PROPOSTA_SOBRE_AJUDA_DOWNLOAD_ONDA4.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1529 testes, build ok) | 🟨 |
+| 4. Sobre + Ajuda + Download | ✅ (18/12/2026) | ✅ ([proposta](PROPOSTA_SOBRE_AJUDA_DOWNLOAD_ONDA4.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1530 testes, build ok) | ✅ correções do revisor aplicadas (19/12/2026) |
 | 5. Suporte + avisos nas telas | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6. Status + rodapé + mensagens da API | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 

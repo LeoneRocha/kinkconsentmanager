@@ -239,7 +239,7 @@ public sealed class TermsDocumentTests
         var evidence = await CreateService().ResolveEvidenceAsync(TermsConsentVersionType.V1_1_0, "pt-BR");
 
         evidence.Should().Be(new TermsAcceptanceEvidence(
-            "pt-BR", expected, new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc)));
+            "pt-BR", expected, new DateTime(2026, 12, 19, 0, 0, 0, DateTimeKind.Utc)));
     }
 
     [Test]
@@ -265,7 +265,7 @@ public sealed class TermsDocumentTests
         evidence.Should().Be(new TermsAcceptanceEvidence(
             "pt-BR",
             TermsContentCanonicalizer.ComputeSha256Hex(snapshot.Json),
-            new DateTime(2026, 12, 18, 0, 0, 0, DateTimeKind.Utc)));
+            new DateTime(2026, 12, 19, 0, 0, 0, DateTimeKind.Utc)));
     }
 
     [Test]

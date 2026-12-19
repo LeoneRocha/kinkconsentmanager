@@ -30,9 +30,9 @@ public sealed class TermsVersionParityTests
     // TermsVersions); depois da publicação, nunca mais.
     private static readonly Dictionary<string, string> Version110Hashes = new()
     {
-        ["pt-BR"] = "f80f48d608e4beb678f360b240a6f5726d5e1327f5fd59ed0b0e4fee3b7e9b05",
-        ["en-US"] = "b39628f14dc7bea965ce16ea76fecc6124706499ee4f3ca3588659163c79f92f",
-        ["es-ES"] = "cf39c530b53c90d8cc5a7f4cefe7c28f0702dd9827a5f74b169ac2744253d012"
+        ["pt-BR"] = "3404dd3f23f93b35c08cd89fe7decbbea0223e98464bc4e5541972c4b5c082e0",
+        ["en-US"] = "378adb2f5b2ec6363d92abecbee46223bf857b64a5b151ba80874aa2d1101946",
+        ["es-ES"] = "b20f72d3a23d993698d6f562eb12e52feee1a3bc1189a5b4f6bb891615a742e0"
     };
 
     private static readonly Dictionary<string, int> Months = new(StringComparer.OrdinalIgnoreCase)
