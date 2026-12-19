@@ -70,6 +70,10 @@ Separar `CurrentVersion` (versão dos novos aceites) de `MinimumRequiredVersion`
 - `V1_1_0` no enum, `TermsConsentHelper`, mapper sem valor fixo, `MinimumRequiredVersion`, arquivo do aceite anterior, versão nova no `environment` e specs.
 - Os blocos 2 e 3 devem ir ao ar juntos: a 1.1.0 só faz sentido com os dois.
 
+### Bloco 4: unificação das tabelas
+
+Em arquivo próprio: [PLANO_UNIFICACAO_TABELAS_ACEITE.md](PLANO_UNIFICACAO_TABELAS_ACEITE.md).
+
 ## 4. Riscos
 - **Repetição do aceite sem fim:** se o frontend enviar 1.0.0 e o backend exigir 1.1.0, a pessoa aceita e volta para a tela. O backend precisa validar a versão recebida.
 - **`HasAcceptedCurrentTerms` errado** onde o mapper é usado direto (ex.: `ExternalLoginAccountService.cs:388`).
