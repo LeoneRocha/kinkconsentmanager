@@ -6,9 +6,16 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Revisão institucional, onda 6: rodapé, avisos, erros e API (`2026-12-19`)
+
+- **Textos** de `common`, erros de conta e de login, avisos de salvamento e mensagens da API (`.resx`) reescritos nos 3 idiomas, conforme `docs/Improvements/done/RevisaoInstitucional/PROPOSTA_RODAPE_API_ONDA6.md`. As páginas de Status não mudaram.
+- **Fatos corrigidos:** o aviso do rodapé não promete mais criptografia; apagar as respostas com conta também apaga a cópia on-line e o link.
+- **Login:** aceita letras, números, ponto, sublinhado e hífen, com a mesma regra na tela e na API. Antes, a API recusava o ponto que a tela aceitava.
+- **Senha:** a tela usa a mesma lista de símbolos da API. Antes, aceitava símbolos que a API recusava, como `~`.
+
 ## Revisão institucional, onda 5: Suporte e avisos nas telas (`2026-12-19`)
 
-- **Textos reescritos nos 3 idiomas** em Suporte, Exportar, Perfil, Painel, Login e início do checklist, conforme `docs/Improvements/PROPOSTA_SUPORTE_AVISOS_ONDA5.md`. O es-ES de Exportar e Perfil, que estava em parte em inglês, foi traduzido.
+- **Textos reescritos nos 3 idiomas** em Suporte, Exportar, Perfil, Painel, Login e início do checklist, conforme `docs/Improvements/done/RevisaoInstitucional/PROPOSTA_SUPORTE_AVISOS_ONDA5.md`. O es-ES de Exportar e Perfil, que estava em parte em inglês, foi traduzido.
 - **Fatos corrigidos:** "Iniciar novo" com conta também apaga a cópia on-line e o link; o link sempre mostra um nome; trocar a senha desconecta todos os aparelhos, inclusive o atual.
 - **Rótulos:** "Exportar JSON" e "Importar JSON" viraram "Baixar backup (JSON)" e "Restaurar backup (JSON)"; no Perfil, "Salvar e compartilhar perfil" virou "Salvar informações".
 - **Privacidade:** a explicação de como atualizar o perfil no link citava um botão que a tela não mostra. Texto corrigido e `.md` do backend regenerados.

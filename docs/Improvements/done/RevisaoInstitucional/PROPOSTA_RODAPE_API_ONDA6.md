@@ -182,9 +182,8 @@ Pontos no código, fora dos testes, que o implementador deve conferir:
 
 ## 4.2 Decisão do PO sobre a senha (19/12/2026)
 
-- A senha não aceita ponto (.) nem sublinhado (_). Os outros símbolos comuns continuam valendo: `! @ # $ % ^ & * ( ) + - = [ ] { } | ; ' : " , < > ? /`.
-- A regra é a mesma na tela e no FluentValidation, no cadastro, na troca e na redefinição de senha (`PasswordValidator.cs`, regra 9; `auth-password.validators.ts`).
-- Entrar com a senha atual não passa por essa regra, então contas com uma senha antiga continuam entrando.
+- A senha aceita ponto (.) e sublinhado (_), como antes, para dar mais opções de senha forte.
+- A tela passou a usar a mesma lista de símbolos da API. Antes, ela aceitava símbolos que a API recusava, como `~`.
 
 ## 5. Citações legais a conferir
 

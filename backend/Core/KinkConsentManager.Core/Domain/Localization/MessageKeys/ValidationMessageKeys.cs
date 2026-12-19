@@ -42,9 +42,6 @@ public static class ValidationMessageKeys
     /// <summary>Senha requer pelo menos um caractere especial.</summary>
     public const string PasswordSpecialCharRequired = "Validation.Password.SpecialCharRequired";
 
-    /// <summary>Senha contém ponto ou sublinhado, que não são aceitos.</summary>
-    public const string PasswordForbiddenSymbols = "Validation.Password.ForbiddenSymbols";
-
     /// <summary>Login possui caracteres inválidos.</summary>
     public const string LoginInvalidCharacters = "Validation.Login.InvalidCharacters";
 

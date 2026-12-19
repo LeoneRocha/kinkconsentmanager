@@ -114,7 +114,7 @@
         "currentPasswordPlaceholder": "Enter your current password",
         "newPasswordLabel": "New password",
         "newPasswordPlaceholder": "Enter your new password",
-        "newPasswordHint": "8 to 100 characters, with uppercase, lowercase, number, and symbol. Do not use spaces, periods (.), or underscores (_).",
+        "newPasswordHint": "8 to 100 characters, with uppercase, lowercase, digit, symbol, and no spaces.",
         "confirmPasswordLabel": "Confirm new password",
         "confirmPasswordPlaceholder": "Repeat your new password",
         "showPassword": "Show password",
@@ -124,7 +124,7 @@
         "success": "Password changed. Sign in again with your new password, on this and your other devices.",
         "errorFallback": "Could not change your password. Check your inputs and try again.",
         "validationRequired": "This field is required.",
-        "validationPolicy": "The password must have 8 to 100 characters, with uppercase, lowercase, number, and symbol. Do not use spaces, periods (.), or underscores (_).",
+        "validationPolicy": "Password must be 8–100 characters with uppercase, lowercase, digit, symbol, and no spaces.",
         "validationSameAsCurrent": "The new password must be different from your current password.",
         "validationMismatch": "The passwords do not match.",
         "notSetInfo": "This account was created with Google or Microsoft and has no password here. Because we do not keep your e-mail, a password cannot be created or recovered. Keep signing in with the same service."

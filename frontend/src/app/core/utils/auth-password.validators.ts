@@ -2,12 +2,11 @@ import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 100;
-/** Mesma lista de símbolos do `PasswordValidator` do backend; ponto e sublinhado são recusados. */
-const PASSWORD_SYMBOL_PATTERN = /[!@#$%^&*()+\-=[\]{}|;':",<>?/]/;
-const PASSWORD_FORBIDDEN_PATTERN = /[._]/;
+/** Mesma lista de símbolos do `PasswordValidator` do backend. */
+const PASSWORD_SYMBOL_PATTERN = /[!@#$%^&*()_+\-=[\]{}|;':",.<>?/]/;
 
 /**
- * Valida a política de senha (8–100 caracteres, maiúscula, minúscula, dígito, símbolo, sem espaços, ponto ou sublinhado).
+ * Valida a política de senha (8–100 caracteres, maiúscula, minúscula, dígito, símbolo e sem espaços).
  * Campos vazios são ignorados (use `Validators.required` em conjunto).
  */
 export function passwordPolicyValidator(): ValidatorFn {
@@ -22,16 +21,9 @@ export function passwordPolicyValidator(): ValidatorFn {
     const hasLower = /[a-z]/.test(value);
     const hasDigit = /\d/.test(value);
     const hasSpecial = PASSWORD_SYMBOL_PATTERN.test(value);
-    const hasNoForbiddenSymbols = !PASSWORD_FORBIDDEN_PATTERN.test(value);
     const hasNoSpaces = !/\s/.test(value);
 
-    return validLength &&
-      hasUpper &&
-      hasLower &&
-      hasDigit &&
-      hasSpecial &&
-      hasNoSpaces &&
-      hasNoForbiddenSymbols
+    return validLength && hasUpper && hasLower && hasDigit && hasSpecial && hasNoSpaces
       ? null
       : { passwordPolicy: true };
   };

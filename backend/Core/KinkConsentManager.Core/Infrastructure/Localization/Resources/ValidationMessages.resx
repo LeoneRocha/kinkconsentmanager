@@ -73,9 +73,6 @@
   <data name="Validation.Password.SpecialCharRequired" xml:space="preserve">
     <value>The password needs at least one symbol, such as ! @ # $ % &amp; * or ?.</value>
   </data>
-  <data name="Validation.Password.ForbiddenSymbols" xml:space="preserve">
-    <value>The password cannot contain periods (.) or underscores (_).</value>
-  </data>
   <data name="Validation.Login.InvalidCharacters" xml:space="preserve">
     <value>The username can only have letters, numbers, periods (.), hyphens (-), and underscores (_).</value>
   </data>

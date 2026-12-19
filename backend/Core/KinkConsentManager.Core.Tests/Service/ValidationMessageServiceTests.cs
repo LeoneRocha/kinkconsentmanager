@@ -107,7 +107,6 @@ public sealed class ValidationMessageServiceTests
     [TestCase(ValidationMessageKeys.PasswordLowercaseRequired, "Password must contain at least one lowercase letter.", "A senha deve conter pelo menos uma letra minúscula.")]
     [TestCase(ValidationMessageKeys.PasswordDigitRequired, "Password must contain at least one number.", "A senha deve conter pelo menos um número.")]
     [TestCase(ValidationMessageKeys.PasswordSpecialCharRequired, "The password needs at least one symbol, such as ! @ # $ % & * or ?.", "A senha precisa de pelo menos um símbolo, como ! @ # $ % & * ou ?.")]
-    [TestCase(ValidationMessageKeys.PasswordForbiddenSymbols, "The password cannot contain periods (.) or underscores (_).", "A senha não pode ter ponto (.) nem sublinhado (_).")]
     [TestCase(AuthenticationMessageKeys.InvalidCredentials, "Your username, email, or password is incorrect. Check them and try again.", "O login, o e-mail ou a senha estão incorretos. Confira e tente de novo.")]
     [TestCase(AuthenticationMessageKeys.RefreshTokenReused, "Refresh token reuse detected. All active sessions have been revoked.", "Reutilização de refresh token detectada. Todas as sessões ativas foram revogadas.")]
     [TestCase(ChecklistMessageKeys.ChecklistRetrieved, "Checklist retrieved successfully.", "Checklist recuperado com sucesso.")]

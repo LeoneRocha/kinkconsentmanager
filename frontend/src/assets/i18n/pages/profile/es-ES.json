@@ -114,7 +114,7 @@
         "currentPasswordPlaceholder": "Introduce tu contraseña actual",
         "newPasswordLabel": "Nueva contraseña",
         "newPasswordPlaceholder": "Introduce la nueva contraseña",
-        "newPasswordHint": "De 8 a 100 caracteres, con mayúscula, minúscula, número y símbolo. No uses espacios, punto (.) ni guion bajo (_).",
+        "newPasswordHint": "De 8 a 100 caracteres, con mayúscula, minúscula, número, símbolo y sin espacios.",
         "confirmPasswordLabel": "Confirmar nueva contraseña",
         "confirmPasswordPlaceholder": "Repite la nueva contraseña",
         "showPassword": "Mostrar contraseña",
@@ -124,7 +124,7 @@
         "success": "Contraseña cambiada. Inicia sesión de nuevo con la nueva contraseña, en este y en tus otros dispositivos.",
         "errorFallback": "No se pudo cambiar tu contraseña. Verifica los datos e inténtalo de nuevo.",
         "validationRequired": "Este campo es obligatorio.",
-        "validationPolicy": "La contraseña debe tener de 8 a 100 caracteres, con mayúscula, minúscula, número y símbolo. No uses espacios, punto (.) ni guion bajo (_).",
+        "validationPolicy": "La contraseña debe tener 8–100 caracteres, mayúscula, minúscula, número, símbolo y sin espacios.",
         "validationSameAsCurrent": "La nueva contraseña debe ser diferente de la contraseña actual.",
         "validationMismatch": "Las contraseñas no coinciden.",
         "notSetInfo": "Esta cuenta se creó con Google o Microsoft y no tiene contraseña aquí. Como no guardamos tu correo, no se puede crear ni recuperar una contraseña. Sigue entrando con el mismo servicio."

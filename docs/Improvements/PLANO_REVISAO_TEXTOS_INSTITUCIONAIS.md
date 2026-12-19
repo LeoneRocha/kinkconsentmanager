@@ -1,6 +1,6 @@
 # Plano: revisão dos textos institucionais em linguagem simples
 
-**Status:** 🟩 aprovado pelo PO em 17/12/2026 (decisões na seção 5; base legal na seção 11). Ondas 1 a 5 concluídas; onda 6 pendente. Ordem revista em 18/12/2026: ondas 3 a 6 primeiro; Privacidade (1) e Termos (2) por último, com Fable
+**Status:** 🟩 aprovado pelo PO em 17/12/2026 (decisões na seção 5; base legal na seção 11). Ondas 1 a 6 concluídas (19/12/2026). As páginas de Status ficaram de fora: o PO vai ajustá-las depois. Ordem revista em 18/12/2026: ondas 3 a 6 primeiro; Privacidade (1) e Termos (2) por último, com Fable
 **Origem:** pedido do PO em 17/12/2026: revisar todos os textos institucionais para que quem não entende de tecnologia leia de forma simples, objetiva e transparente, página por página.
 **Escopo:** textos de i18n das páginas públicas e institucionais, nas 3 culturas (`pt-BR`, `en-US`, `es-ES`), mais os textos fixos de SEO fora do i18n. O checklist em si (perguntas e grupos) fica fora; ver [Fora de escopo](#fora-de-escopo).
 
@@ -209,8 +209,8 @@ Atualizar no início (🟨) e no fim (✅) de cada onda.
 | 2. Termos (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](done/RevisaoInstitucional/PROPOSTA_TERMOS_ONDA2.md)); revisão final ✅ ([deltas](done/RevisaoInstitucional/REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](done/RevisaoInstitucional/REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ✅ (18/12/2026, 1515 testes, build ok) | ✅ (18/12/2026, aprovado; dica da caixa e ajustes menores aplicados, 1517 testes) |
 | 3. Landing + SEO | ✅ (18/12/2026) | ✅ ([proposta](done/RevisaoInstitucional/PROPOSTA_LANDING_SEO_ONDA3.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1528 testes, build ok) | ✅ aprovado (19/12/2026) |
 | 4. Sobre + Ajuda + Download | ✅ (18/12/2026) | ✅ ([proposta](done/RevisaoInstitucional/PROPOSTA_SOBRE_AJUDA_DOWNLOAD_ONDA4.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1530 testes, build ok) | ✅ correções do revisor aplicadas (19/12/2026) |
-| 5. Suporte + avisos nas telas | ✅ (18/12/2026) | ✅ ([proposta](PROPOSTA_SUPORTE_AVISOS_ONDA5.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1530 + 1074 testes, build ok) | ✅ aprovado na 2ª rodada (19/12/2026) |
-| 6. Rodapé + avisos gerais + mensagens da API (Status fora, decisão do PO) | ✅ (18/12/2026) | ✅ ([proposta](PROPOSTA_RODAPE_API_ONDA6.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | 🟨 | ⬜ |
+| 5. Suporte + avisos nas telas | ✅ (18/12/2026) | ✅ ([proposta](done/RevisaoInstitucional/PROPOSTA_SUPORTE_AVISOS_ONDA5.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1530 + 1074 testes, build ok) | ✅ aprovado na 2ª rodada (19/12/2026) |
+| 6. Rodapé + avisos gerais + mensagens da API (Status fora, decisão do PO) | ✅ (18/12/2026) | ✅ ([proposta](done/RevisaoInstitucional/PROPOSTA_RODAPE_API_ONDA6.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1545 + 1079 testes, build ok) | ✅ aprovado (19/12/2026) |
 
 **Já feito antes deste plano (17/12/2026):** seção 8 da Privacidade ("Como protegemos seus dados") e o item de idiomas da Ajuda (`helpSecA11yBody`), ambos em linguagem simples nas 3 culturas. A onda 1 deve revisar a seção 8 junto com o restante, para manter o tom uniforme.
 

@@ -72,7 +72,7 @@ Na evolução para a **V2**, os usuários ganham a possibilidade opcional (*opt-
 | `name` | `string` | Sim | 3 a 100 caracteres (após `Trim()`); não pode conter apenas espaços. |
 | `login` | `string` | Sim | 3 a 50 caracteres; apenas `[a-zA-Z0-9._-]`; sem espaços; unicidade *case-insensitive*. |
 | `email` | `string` | Sim | Formato válido (validado pelo Value Object `Email` do `SmartCoreHub.Core.SDK`); até 191 caracteres; normalizado para minúsculas (`ToLowerInvariant()`); unicidade garantida. |
-| `password` | `string` | Sim | 8 a 100 caracteres; obrigatório conter ao menos: 1 maiúscula (`A-Z`), 1 minúscula (`a-z`), 1 dígito (`0-9`) e 1 caractere especial; proibido conter espaços em branco. Não aceita ponto (`.`) nem sublinhado (`_`). |
+| `password` | `string` | Sim | 8 a 100 caracteres; obrigatório conter ao menos: 1 maiúscula (`A-Z`), 1 minúscula (`a-z`), 1 dígito (`0-9`) e 1 caractere especial; proibido conter espaços em branco. |
 | `confirmPassword` | `string` | Sim | Deve ser estritamente igual a `password`. |
 
 * **Regras de Negócio:**

@@ -114,7 +114,7 @@
         "currentPasswordPlaceholder": "Digite sua senha atual",
         "newPasswordLabel": "Nova senha",
         "newPasswordPlaceholder": "Digite a nova senha",
-        "newPasswordHint": "De 8 a 100 caracteres, com maiúscula, minúscula, número e símbolo. Não use espaço, ponto (.) nem sublinhado (_).",
+        "newPasswordHint": "8 a 100 caracteres, com maiúscula, minúscula, número, símbolo e sem espaços.",
         "confirmPasswordLabel": "Confirmar nova senha",
         "confirmPasswordPlaceholder": "Repita a nova senha",
         "showPassword": "Mostrar senha",
@@ -124,7 +124,7 @@
         "success": "Senha alterada. Entre de novo com a nova senha, neste e nos outros aparelhos.",
         "errorFallback": "Não foi possível alterar a senha. Verifique os dados e tente novamente.",
         "validationRequired": "Este campo é obrigatório.",
-        "validationPolicy": "A senha deve ter de 8 a 100 caracteres, com maiúscula, minúscula, número e símbolo. Não use espaço, ponto (.) nem sublinhado (_).",
+        "validationPolicy": "A senha deve ter 8–100 caracteres, maiúscula, minúscula, número, símbolo e nenhum espaço.",
         "validationSameAsCurrent": "A nova senha deve ser diferente da senha atual.",
         "validationMismatch": "As senhas não conferem.",
         "notSetInfo": "Esta conta foi criada com o Google ou a Microsoft e não tem senha aqui. Como não guardamos seu e-mail, não dá para criar nem recuperar uma senha. Continue entrando pelo mesmo serviço."

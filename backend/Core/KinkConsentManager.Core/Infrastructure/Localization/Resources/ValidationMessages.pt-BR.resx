@@ -73,9 +73,6 @@
   <data name="Validation.Password.SpecialCharRequired" xml:space="preserve">
     <value>A senha precisa de pelo menos um símbolo, como ! @ # $ % &amp; * ou ?.</value>
   </data>
-  <data name="Validation.Password.ForbiddenSymbols" xml:space="preserve">
-    <value>A senha não pode ter ponto (.) nem sublinhado (_).</value>
-  </data>
   <data name="Validation.Login.InvalidCharacters" xml:space="preserve">
     <value>O login só pode ter letras, números, ponto (.), hífen (-) e sublinhado (_).</value>
   </data>

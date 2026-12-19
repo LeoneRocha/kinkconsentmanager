@@ -1152,7 +1152,6 @@ Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/
 | `Validation.Password.LowercaseRequired` | `Password must contain at least one lowercase letter.` | `A senha deve conter pelo menos uma letra minúscula.` |
 | `Validation.Password.DigitRequired` | `Password must contain at least one number.` | `A senha deve conter pelo menos um número.` |
 | `Validation.Password.SpecialCharRequired` | `The password needs at least one symbol, such as ! @ # $ % & * or ?.` | `A senha precisa de pelo menos um símbolo, como ! @ # $ % & * ou ?.` |
-| `Validation.Password.ForbiddenSymbols` | `The password cannot contain periods (.) or underscores (_).` | `A senha não pode ter ponto (.) nem sublinhado (_).` |
 | `Validation.Login.InvalidCharacters` | `The username can only have letters, numbers, periods (.), hyphens (-), and underscores (_).` | `O login só pode ter letras, números, ponto (.), hífen (-) e sublinhado (_).` |
 | `Validation.RefreshToken.Invalid` | `Refresh token is invalid.` | `O refresh token informado é inválido.` |
 | `Validation.Report.InvalidJson` | `Report payload must be a valid JSON object.` | `O conteúdo do relatório deve ser um JSON válido.` |
