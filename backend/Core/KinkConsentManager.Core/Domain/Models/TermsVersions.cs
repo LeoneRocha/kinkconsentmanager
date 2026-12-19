@@ -34,12 +34,13 @@ public static class TermsVersions
         var trimmed = raw?.Trim();
         if (!string.IsNullOrEmpty(trimmed))
         {
-            foreach (var info in All.Where(i =>
+            var match = All.FirstOrDefault(i =>
                 string.Equals(trimmed, i.Text, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(trimmed, $"v{i.Text}", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(trimmed, i.Version.ToString(), StringComparison.OrdinalIgnoreCase)))
+                string.Equals(trimmed, i.Version.ToString(), StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
             {
-                version = info.Version;
+                version = match.Version;
                 return true;
             }
         }
