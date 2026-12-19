@@ -209,8 +209,8 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "default": true,
-          "description": "Liga (true) ou desliga (false) o aquecimento da API. Override no build: KCM_API_WARMUP_ENABLED (true/false)."
+          "default": false,
+          "description": "Liga (true) ou desliga (false) o aquecimento da API. Desligado por padrão para a API poder dormir e reduzir custo; ligue se o plano tiver cold start e ele incomodar. Override no build: KCM_API_WARMUP_ENABLED (true/false)."
         },
         "intervalMs": {
           "type": "integer",

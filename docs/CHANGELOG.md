@@ -6,6 +6,11 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Aquecimento da API desligado por padrão (`2026-12-19`)
+
+- **Custo:** o site não chama mais `GET /health` na abertura, para a API poder dormir quando não há uso. `apiWarmup.enabled` passou a `false` em `ui-behavior.json`.
+- **Para religar:** `KCM_API_WARMUP_ENABLED=true` no build ou `apiWarmup.enabled: true` no JSON. Efeito de ficar desligado: a primeira ação que usa a API pode demorar mais quando ela estiver dormindo.
+
 ## Revisão institucional, onda 6: rodapé, avisos, erros e API (`2026-12-19`)
 
 - **Textos** de `common`, erros de conta e de login, avisos de salvamento e mensagens da API (`.resx`) reescritos nos 3 idiomas, conforme `docs/Improvements/done/RevisaoInstitucional/PROPOSTA_RODAPE_API_ONDA6.md`. As páginas de Status não mudaram.

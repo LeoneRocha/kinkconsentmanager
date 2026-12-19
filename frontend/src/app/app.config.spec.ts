@@ -9,6 +9,8 @@ import {
   restoreSessionInBackground,
   warmUpApiInBackground,
 } from './app.config';
+import { UI_BEHAVIOR_CONFIG, UiBehaviorConfig } from './core/config/ui-behavior.config';
+import uiBehaviorJson from './core/config/ui-behavior.json';
 import {
   API_BASE_URL,
   API_WARMUP_LOGGER,
@@ -137,7 +139,7 @@ describe('boot initializers', () => {
     expect(auth.isAuthenticated()).toBe(false);
   });
 
-  // Cenário: Primeira abertura com a API dormindo (o /health ainda não respondeu).
+  // Cenário: Aquecimento ligado e primeira abertura com a API dormindo (o /health ainda não respondeu).
   // Objetivo: O aquecimento dispara o GET /health em segundo plano sem bloquear o bootstrap.
   it('should fire the API warm-up without blocking application initialization', async () => {
     // Arrange
@@ -146,6 +148,13 @@ describe('boot initializers', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
+        {
+          provide: UI_BEHAVIOR_CONFIG,
+          useValue: {
+            ...(uiBehaviorJson as UiBehaviorConfig),
+            apiWarmup: { enabled: true, intervalMs: 1200000 },
+          },
+        },
         {
           provide: API_WARMUP_LOGGER,
           useValue: { info: jest.fn(), warn: jest.fn(), debug: jest.fn() },

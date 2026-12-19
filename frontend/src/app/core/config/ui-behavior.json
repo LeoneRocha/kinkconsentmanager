@@ -34,7 +34,7 @@
     "connectionRestoredNoticeMs": 4000
   },
   "apiWarmup": {
-    "enabled": true,
+    "enabled": false,
     "intervalMs": 1200000
   }
 }
