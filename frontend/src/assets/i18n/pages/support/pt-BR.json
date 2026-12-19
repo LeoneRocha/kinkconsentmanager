@@ -1,11 +1,11 @@
 {
   "ui": {
     "supportFeedbackTitle": "Sugestões e reportes",
-    "supportFeedbackSubtitle": "Canal exclusivo para convidados. Não é necessário ter conta: digite a senha de convite para liberar os formulários. As respostas vão para a triagem da equipe no Notion — não ficam no seu checklist.",
+    "supportFeedbackSubtitle": "Canal para convidados. Você não precisa ter conta: digite a senha de convite para abrir os formulários. Ela ajuda a evitar spam. Os formulários são do Tally, e as respostas vão para o Notion, onde a equipe as lê. Nada da sua conta, do seu perfil ou do seu checklist é enviado automaticamente. Não escreva dados íntimos nas respostas.",
     "supportFeedbackPasswordLabel": "Senha de convite",
     "supportFeedbackPasswordPlaceholder": "Digite a senha",
     "supportFeedbackUnlockCta": "Liberar acesso",
-    "supportFeedbackUnlockError": "Não foi possível liberar o acesso.",
+    "supportFeedbackUnlockError": "Não foi possível liberar o acesso. Confira a senha e tente de novo.",
     "supportFeedbackLockCta": "Bloquear novamente",
     "supportFeedbackTabSuggestion": "Sugestão de melhoria",
     "supportFeedbackTabBug": "Reportar erro",
@@ -13,8 +13,8 @@
     "supportFeedbackOpenInNewTab": "Abrir formulário em nova aba",
     "supportFeedbackEmbedTitle": "Formulário Tally",
     "supportFeedbackPrintPrivacyTitle": "Antes de enviar capturas de tela",
-    "supportFeedbackPrintPrivacyBody": "Se anexar prints, oculte ou evite nomes reais, rostos, e-mails pessoais, números de documento e qualquer dado identificável. Prefira recortes só da interface do produto.",
-    "supportFeedbackPrivacyContactTitle": "Privacidade e LGPD",
+    "supportFeedbackPrintPrivacyBody": "Se você anexar capturas de tela, cubra ou evite nomes reais, rostos, e-mails pessoais, números de documento e qualquer outra informação que identifique alguém. Evite mostrar suas respostas íntimas do checklist. Mostre só a tela do Kink Consent Manager.",
+    "supportFeedbackPrivacyContactTitle": "Privacidade e proteção de dados (LGPD)",
     "supportFeedbackPrivacyContactBody": "Para pedidos relacionados a privacidade ou dados pessoais, escreva para",
     "supportFeedbackGateRegionLabel": "Liberação por senha de convite"
   }

@@ -17,11 +17,11 @@ Levantamento do `arquiteto`, somente leitura. V = confere, F = falso ou imprecis
 ## 2. Fatos
 
 - **Nome no link (corrigido em 19/12/2026):** o link sempre mostra o nome de exibição ou, sem perfil, o apelido de login, mesmo sem incluir o perfil (`UserKinkChecklistService.cs:1115`).
-- **Link com perfil:** leva só nome de exibição, tolerância à dor, tipos de relacionamento, locais e interesses (`SharedProfileSnapshot.cs`). Não leva papéis, experiência, respostas padrão do perfil, e-mail, login nem plano. Cópia fixa até "Salvar alteração no link" ou gerar novo link.
+- **Link com perfil:** leva só nome de exibição, tolerância à dor, tipos de relacionamento, locais e interesses (`SharedProfileSnapshot.cs`). Não leva papéis, experiência, respostas padrão do perfil, e-mail, login nem plano. Cópia fixa até desmarcar e marcar de novo "Adicionar informações do perfil ao checklist" na tela Exportar, ou gerar novo link.
 - **Excluir link:** a linha é apagada de verdade (`UserKinkChecklistShareRepository.cs:153`). "Gerar novo link" apaga o anterior (plano grátis: 1 link ativo).
 - **Exportar:** tudo é gerado no aparelho. O perfil pode ir no PDF/impressão (segunda página), no Excel (segunda aba) e no CSV (bloco separado); vai também na imagem (corrigido em 19/12/2026: `export-page.component.html:389`); não vai no JSON.
 - **Apagar conta:** imediato, feito pela pessoa; pede senha atual, digitar DELETE e marcar a confirmação; contas Google/Microsoft reconfirmam com o provedor e têm 5 minutos para concluir. Hoje apaga tudo, inclusive o aceite dos Termos; pela decisão 6, o aceite ficará guardado (feature futura).
-- **Trocar senha:** o backend encerra todos os logins de renovação; na prática, os outros aparelhos são desconectados.
+- **Trocar senha:** o backend encerra todos os logins de renovação; todos os aparelhos são desconectados, inclusive o atual (corrigido em 19/12/2026).
 - **Desvincular Google/Microsoft:** mantém o login atual e encerra os outros; se for o único acesso, apaga a conta.
 - **Contas Google/Microsoft:** sem e-mail guardado, sem senha, sem recuperação de senha. "Código anônimo" é impreciso: é um código que identifica a conta no provedor.
 - **E-mail no cadastro:** não é guardado de forma legível, só uma marca para conferência; passa pelo serviço de e-mail no momento do envio.
@@ -60,6 +60,6 @@ Nenhum spec lê estes JSON reais (todos usam textos inline). Mudar o texto não 
 3. es-ES: **traduzir tudo** o que está em inglês em `pages/export` e `pages/profile`, inclusive rótulos e botões.
 4. Citar 30 minutos (senha temporária) e 24 horas (link de ativação): **sim**. Valores de `appsettings.json`; se mudarem, o texto muda junto.
 5. `authRegisterSuccess` ainda é usado quando a API não pede ativação por e-mail. O texto fica.
-6. Trocar senha: **sim**, dizendo que os outros aparelhos "precisarão entrar de novo", sem prometer que é imediato.
+6. Trocar senha: **sim**, dizendo que será preciso entrar de novo em todos os aparelhos, inclusive no atual (corrigido após a revisão).
 7. Suporte: **dizer** que o formulário é do Tally e que as respostas vão para o Notion; pedir para não enviar dados íntimos. Sobre a senha de convite, dizer só que ela ajuda a evitar spam.
 8. "Iniciar novo" com conta: no limite do plano, a cópia on-line **também é substituída** (`ChecklistPlanLimitService.cs:56`). Hoje todo plano tem limite 1, então sempre substitui, e o link ativo também é apagado. Incluir no aviso (`pages/checklist/start` e `pages/dashboard`).

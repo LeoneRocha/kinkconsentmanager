@@ -6,6 +6,13 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Revisão institucional, onda 5: Suporte e avisos nas telas (`2026-12-19`)
+
+- **Textos reescritos nos 3 idiomas** em Suporte, Exportar, Perfil, Painel, Login e início do checklist, conforme `docs/Improvements/PROPOSTA_SUPORTE_AVISOS_ONDA5.md`. O es-ES de Exportar e Perfil, que estava em parte em inglês, foi traduzido.
+- **Fatos corrigidos:** "Iniciar novo" com conta também apaga a cópia on-line e o link; o link sempre mostra um nome; trocar a senha desconecta todos os aparelhos, inclusive o atual.
+- **Rótulos:** "Exportar JSON" e "Importar JSON" viraram "Baixar backup (JSON)" e "Restaurar backup (JSON)"; no Perfil, "Salvar e compartilhar perfil" virou "Salvar informações".
+- **Privacidade:** a explicação de como atualizar o perfil no link citava um botão que a tela não mostra. Texto corrigido e `.md` do backend regenerados.
+
 ## Bloco 4: tabela única de aceites e conteúdo apresentado (`2026-12-19`)
 
 - **Tabela única (pedido do PO):** `UserKinkAcceptedTermArchives` foi eliminada. `UserKinkAcceptedTerms` ganhou `OriginalUserKinkId`, `ArchiveReason`, `ArchivedAtUtc` e `AccountDeletedAtUtc`; `UserKinkId` passou a ser opcional (só o aceite vigente o preenche) e a FK passou a `SetNull`. Substituir a versão ou apagar a conta **solta a própria linha** (sem copiar nem apagar) em vez de duplicá-la. Índices parciais em `OriginalUserKinkId` e `LoginSnapshot`. Plano: [PLANO_UNIFICACAO_TABELAS_ACEITE](./Improvements/PLANO_UNIFICACAO_TABELAS_ACEITE.md).

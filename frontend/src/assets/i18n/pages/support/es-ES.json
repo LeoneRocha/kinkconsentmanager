@@ -1,11 +1,11 @@
 {
   "ui": {
     "supportFeedbackTitle": "Sugerencias e informes",
-    "supportFeedbackSubtitle": "Canal exclusivo para invitados. No hace falta tener cuenta: escribe la contraseña de invitación para liberar los formularios. Las respuestas van a la triaje del equipo en Notion — no se guardan en tu checklist.",
+    "supportFeedbackSubtitle": "Canal para personas invitadas. No necesitas tener cuenta: escribe la contraseña de invitación para abrir los formularios. Ayuda a evitar el spam. Los formularios son de Tally y las respuestas van a Notion, donde el equipo las lee. Nada de tu cuenta, tu perfil o tu checklist se envía automáticamente. No escribas datos íntimos en las respuestas.",
     "supportFeedbackPasswordLabel": "Contraseña de invitación",
     "supportFeedbackPasswordPlaceholder": "Escribe la contraseña",
     "supportFeedbackUnlockCta": "Liberar acceso",
-    "supportFeedbackUnlockError": "No se pudo liberar el acceso.",
+    "supportFeedbackUnlockError": "No se pudo liberar el acceso. Comprueba la contraseña e inténtalo de nuevo.",
     "supportFeedbackLockCta": "Bloquear de nuevo",
     "supportFeedbackTabSuggestion": "Sugerir mejora",
     "supportFeedbackTabBug": "Reportar error",
@@ -13,7 +13,7 @@
     "supportFeedbackOpenInNewTab": "Abrir formulario en una pestaña nueva",
     "supportFeedbackEmbedTitle": "Formulario Tally",
     "supportFeedbackPrintPrivacyTitle": "Antes de enviar capturas de pantalla",
-    "supportFeedbackPrintPrivacyBody": "Si adjuntas capturas, oculta o evita nombres reales, rostros, correos personales, números de documento y cualquier dato identificable. Prefiere recortes solo de la interfaz del producto.",
+    "supportFeedbackPrintPrivacyBody": "Si adjuntas capturas de pantalla, tapa o evita nombres reales, rostros, correos personales, números de documento y cualquier otra cosa que pueda identificar a alguien. Evita mostrar tus respuestas privadas del checklist. Muestra solo la pantalla del Kink Consent Manager.",
     "supportFeedbackPrivacyContactTitle": "Privacidad y protección de datos",
     "supportFeedbackPrivacyContactBody": "Para solicitudes de privacidad o datos personales, escribe a",
     "supportFeedbackGateRegionLabel": "Desbloqueo con contraseña de invitación"
