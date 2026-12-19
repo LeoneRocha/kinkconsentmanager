@@ -209,7 +209,7 @@ Atualizar no início (🟨) e no fim (✅) de cada onda.
 | 2. Termos (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](done/RevisaoInstitucional/PROPOSTA_TERMOS_ONDA2.md)); revisão final ✅ ([deltas](done/RevisaoInstitucional/REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](done/RevisaoInstitucional/REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ✅ (18/12/2026, 1515 testes, build ok) | ✅ (18/12/2026, aprovado; dica da caixa e ajustes menores aplicados, 1517 testes) |
 | 3. Landing + SEO | ✅ (18/12/2026) | ✅ ([proposta](done/RevisaoInstitucional/PROPOSTA_LANDING_SEO_ONDA3.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1528 testes, build ok) | ✅ aprovado (19/12/2026) |
 | 4. Sobre + Ajuda + Download | ✅ (18/12/2026) | ✅ ([proposta](done/RevisaoInstitucional/PROPOSTA_SOBRE_AJUDA_DOWNLOAD_ONDA4.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1530 testes, build ok) | ✅ correções do revisor aplicadas (19/12/2026) |
-| 5. Suporte + avisos nas telas | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 5. Suporte + avisos nas telas | ✅ (18/12/2026) | ✅ ([proposta](PROPOSTA_SUPORTE_AVISOS_ONDA5.md)) | 🟨 | ⬜ | ⬜ | ⬜ |
 | 6. Status + rodapé + mensagens da API | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 **Já feito antes deste plano (17/12/2026):** seção 8 da Privacidade ("Como protegemos seus dados") e o item de idiomas da Ajuda (`helpSecA11yBody`), ambos em linguagem simples nas 3 culturas. A onda 1 deve revisar a seção 8 junto com o restante, para manter o tom uniforme.
