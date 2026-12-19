@@ -12,7 +12,7 @@ namespace KinkConsentManager.Core.Tests.Infrastructure;
 /// Se o JSON mudar e os .md não forem regerados (<c>npm run legal:docs</c>), o teste falha.
 /// </summary>
 [TestFixture]
-public sealed class LegalDocumentsParityTests
+public sealed partial class LegalDocumentsParityTests
 {
     // Chaves que não são texto legal (botões e rótulos): mesma lista do script generate-legal-documents.mjs.
     private static readonly Dictionary<string, string[]> ExcludedKeys = new()
@@ -23,7 +23,7 @@ public sealed class LegalDocumentsParityTests
 
     private static readonly string[] Documents = ["terms", "privacy"];
 
-    public static IEnumerable<TestCaseData> Cases() =>
+    private static IEnumerable<TestCaseData> Cases() =>
         from document in Documents
         from language in TermsLanguages.Supported
         select new TestCaseData(document, language).SetArgDisplayNames(document, language);
@@ -86,7 +86,7 @@ public sealed class LegalDocumentsParityTests
 
         // O e-mail de suporte vem do environment e aparece logo abaixo do texto de contato.
         var environment = File.ReadAllText(Path.Combine(frontend, "environments", "environment.prod.ts"));
-        var email = Regex.Match(environment, @"supportEmail:\s*'([^']+)'").Groups[1].Value;
+        var email = SupportEmailRegex().Match(environment).Groups[1].Value;
         email.Should().NotBeEmpty();
         var contactBody = $"{document}SecContactBody";
         entries.Insert(entries.FindIndex(e => e.Name == contactBody) + 1, (contactBody, email));
@@ -102,6 +102,9 @@ public sealed class LegalDocumentsParityTests
 
         return entries.Select(e => e.Line).ToList();
     }
+
+    [GeneratedRegex(@"supportEmail:\s*'([^']+)'")]
+    private static partial Regex SupportEmailRegex();
 
     private static string ToMarkdownLine(string key, string text)
     {

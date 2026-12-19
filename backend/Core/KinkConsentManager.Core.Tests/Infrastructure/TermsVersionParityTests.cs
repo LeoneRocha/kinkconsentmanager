@@ -14,7 +14,7 @@ namespace KinkConsentManager.Core.Tests.Infrastructure;
 /// Se a pasta do frontend não existir (ex.: build isolado do backend), os testes ficam Inconclusive: nunca "verdes" por omissão.
 /// </summary>
 [TestFixture]
-public sealed class TermsVersionParityTests
+public sealed partial class TermsVersionParityTests
 {
     private static readonly string[] Languages = ["pt-BR", "en-US", "es-ES"];
 
@@ -106,7 +106,7 @@ public sealed class TermsVersionParityTests
             foreach (var file in files)
             {
                 var content = File.ReadAllText(Path.Combine(environmentsDir, file));
-                var match = Regex.Match(content, @"currentVersion:\s*'([^']+)'");
+                var match = CurrentVersionRegex().Match(content);
                 match.Success.Should().BeTrue($"{file} must declare terms currentVersion");
                 match.Groups[1].Value.Should().Be(expected, $"{file} must match TermsOfUse:CurrentVersion");
             }
@@ -169,11 +169,20 @@ public sealed class TermsVersionParityTests
     private static TermsConsentVersionType ReadCurrentVersionFromApiSettings() =>
         ReadOptionsFromApiSettings().ResolveCurrentVersion();
 
+    [GeneratedRegex(@"currentVersion:\s*'([^']+)'")]
+    private static partial Regex CurrentVersionRegex();
+
+    [GeneratedRegex(@"^(\d{1,2}) de (\p{L}+) de (\d{4})$")]
+    private static partial Regex LatinDateRegex();
+
+    [GeneratedRegex(@"^(\p{L}+) (\d{1,2}), (\d{4})$")]
+    private static partial Regex EnglishDateRegex();
+
     private static DateTime ParseLastUpdated(string text)
     {
         var value = text[(text.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim();
 
-        var latin = Regex.Match(value, @"^(\d{1,2}) de (\p{L}+) de (\d{4})$");
+        var latin = LatinDateRegex().Match(value);
         if (latin.Success)
         {
             return new DateTime(
@@ -182,7 +191,7 @@ public sealed class TermsVersionParityTests
                 int.Parse(latin.Groups[1].Value, CultureInfo.InvariantCulture));
         }
 
-        var english = Regex.Match(value, @"^(\p{L}+) (\d{1,2}), (\d{4})$");
+        var english = EnglishDateRegex().Match(value);
         english.Success.Should().BeTrue($"unexpected termsLastUpdated format: '{text}'");
         return new DateTime(
             int.Parse(english.Groups[3].Value, CultureInfo.InvariantCulture),

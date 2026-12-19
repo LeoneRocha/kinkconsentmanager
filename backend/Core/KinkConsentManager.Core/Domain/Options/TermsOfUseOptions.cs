@@ -31,8 +31,13 @@ public sealed class TermsOfUseOptions
         TermsVersions.TryParse(CurrentVersion, out var version) ? version : TermsConsentVersionType.None;
 
     /// <summary>Versão mínima exigida resolvida (a vigente quando não configurada); <see cref="TermsConsentVersionType.None"/> se inválida.</summary>
-    public TermsConsentVersionType ResolveMinimumRequiredVersion() =>
-        string.IsNullOrWhiteSpace(MinimumRequiredVersion)
-            ? ResolveCurrentVersion()
-            : TermsVersions.TryParse(MinimumRequiredVersion, out var version) ? version : TermsConsentVersionType.None;
+    public TermsConsentVersionType ResolveMinimumRequiredVersion()
+    {
+        if (string.IsNullOrWhiteSpace(MinimumRequiredVersion))
+        {
+            return ResolveCurrentVersion();
+        }
+
+        return TermsVersions.TryParse(MinimumRequiredVersion, out var version) ? version : TermsConsentVersionType.None;
+    }
 }

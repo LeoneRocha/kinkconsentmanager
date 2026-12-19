@@ -23,6 +23,8 @@ namespace KinkConsentManager.Core.Service.Services;
 /// </summary>
 public sealed class AccountService : IAccountService
 {
+    private const string AuthenticatedAccountNotFoundMessage = "Authenticated account was not found or is inactive.";
+
     /// <summary>Idade máxima do ID token externo aceito como reautenticação para exclusão.</summary>
     public static readonly TimeSpan ExternalReauthMaxAge = TimeSpan.FromMinutes(5);
 
@@ -104,7 +106,7 @@ public sealed class AccountService : IAccountService
             {
                 return BuildLocalizedFailResponse(
                     AccountMessageKeys.UserNotFound,
-                    "Authenticated account was not found or is inactive.",
+                    AuthenticatedAccountNotFoundMessage,
                     404);
             }
 
@@ -186,7 +188,7 @@ public sealed class AccountService : IAccountService
             {
                 return BuildLocalizedFailResponse(
                     AccountMessageKeys.UserNotFound,
-                    "Authenticated account was not found or is inactive.",
+                    AuthenticatedAccountNotFoundMessage,
                     404);
             }
 
@@ -260,7 +262,7 @@ public sealed class AccountService : IAccountService
             {
                 return BuildLocalizedFailResponse<UserKinkDto>(
                     AccountMessageKeys.UserNotFound,
-                    "Authenticated account was not found or is inactive.",
+                    AuthenticatedAccountNotFoundMessage,
                     404);
             }
 
@@ -292,7 +294,7 @@ public sealed class AccountService : IAccountService
             {
                 return BuildLocalizedFailResponse<UserKinkDto>(
                     AccountMessageKeys.UserNotFound,
-                    "Authenticated account was not found or is inactive.",
+                    AuthenticatedAccountNotFoundMessage,
                     404);
             }
 

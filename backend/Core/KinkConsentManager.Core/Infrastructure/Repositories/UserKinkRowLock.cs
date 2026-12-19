@@ -64,14 +64,17 @@ internal static class UserKinkRowLock
         var column = entityType.FindProperty(nameof(UserKink.Id))!
             .GetColumnName(StoreObjectIdentifier.Table(table, schema));
 
-        // Identificadores vêm do modelo do EF (nunca de entrada externa); o valor do Id segue como parâmetro.
-        var qualifiedTable = schema is null ? Quote(table) : $"{Quote(schema)}.{Quote(table)}";
-#pragma warning disable EF1002 // Risco de SQL injection: apenas identificadores do metadado do modelo, devidamente citados.
-        await context.Database.ExecuteSqlRawAsync(
-            $"SELECT 1 FROM {qualifiedTable} WHERE {Quote(column!)} = {{0}} FOR UPDATE",
-            [userKinkId],
-            cancellationToken);
+        var sql = BuildLockSql(schema, table, column!);
+#pragma warning disable EF1002 // Apenas identificadores do metadado do modelo (citados); o valor do Id segue como parâmetro.
+        await context.Database.ExecuteSqlRawAsync(sql, [userKinkId], cancellationToken);
 #pragma warning restore EF1002
+    }
+
+    /// <summary>Monta o <c>SELECT ... FOR UPDATE</c>; identificadores vêm do modelo do EF (nunca de entrada externa) e são citados.</summary>
+    private static string BuildLockSql(string? schema, string table, string column)
+    {
+        var qualifiedTable = schema is null ? Quote(table) : string.Concat(Quote(schema), ".", Quote(table));
+        return string.Concat("SELECT 1 FROM ", qualifiedTable, " WHERE ", Quote(column), " = {0} FOR UPDATE");
     }
 
     private static string Quote(string identifier) => "\"" + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
