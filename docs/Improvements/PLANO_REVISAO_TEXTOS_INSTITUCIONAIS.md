@@ -207,7 +207,7 @@ Atualizar no início (🟨) e no fim (✅) de cada onda.
 | ~~0b. Feature de retenção do IP do aceite~~ | cancelada em 18/12/2026 (decisão 6 revista) | — | — | — | — | — |
 | 1. Privacidade (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](PROPOSTA_PRIVACIDADE_ONDA1.md)); revisão final ✅ ([deltas](REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ✅ (18/12/2026, 1515 testes, build ok) | ✅ (18/12/2026, aprovado; dica da caixa e ajustes menores aplicados, 1517 testes) |
 | 2. Termos (Fable, repriorizada) | ✅ (18/12/2026) | ✅ 1ª versão ([proposta](PROPOSTA_TERMOS_ONDA2.md)); revisão final ✅ ([deltas](REVISAO_FINAL_PRIVACIDADE_TERMOS.md)); PO aprovou; [revisão do Fable](REVISAO_FABLE_PRIVACIDADE_TERMOS.md) aplicada | ✅ (18/12/2026) | ✅ (18/12/2026) | ✅ (18/12/2026, 1515 testes, build ok) | ✅ (18/12/2026, aprovado; dica da caixa e ajustes menores aplicados, 1517 testes) |
-| 3. Landing + SEO | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| 3. Landing + SEO | ✅ (18/12/2026) | ✅ ([proposta](PROPOSTA_LANDING_SEO_ONDA3.md)) | ✅ (19/12/2026) | ✅ (19/12/2026) | ✅ (1528 testes, build ok) | ✅ aprovado (19/12/2026) |
 | 4. Sobre + Ajuda + Download | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 5. Suporte + avisos nas telas | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | 6. Status + rodapé + mensagens da API | ✅ (18/12/2026) | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |

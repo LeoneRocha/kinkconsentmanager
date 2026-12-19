@@ -4,7 +4,7 @@ import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import { I18nService } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
-import { joinInfoSpeechParts } from '../../../info/pages/info-page-speech.util';
+import { joinSpeechParts } from '../../../../core/utils/speech-text.util';
 
 @Component({
   selector: 'app-landing-privacy-band',
@@ -18,7 +18,7 @@ export class LandingPrivacyBandComponent {
   protected readonly privacyRoute = APP_ROUTE_COMMANDS.privacy;
 
   protected speechForSection(): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi('landingPrivacyKicker'),
       this.i18n.translateUi('landingPrivacyHeadline'),
       this.i18n.translateUi('landingPrivacyBody'),

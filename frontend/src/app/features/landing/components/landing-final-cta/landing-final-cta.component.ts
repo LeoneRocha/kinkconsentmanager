@@ -4,7 +4,7 @@ import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import { I18nService } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
-import { joinInfoSpeechParts } from '../../../info/pages/info-page-speech.util';
+import { joinSpeechParts } from '../../../../core/utils/speech-text.util';
 
 @Component({
   selector: 'app-landing-final-cta',
@@ -18,7 +18,7 @@ export class LandingFinalCtaComponent {
   protected readonly checklistRoute = APP_ROUTE_COMMANDS.checklist;
 
   protected speechForFinal(): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi('landingFinalHeadline'),
       this.i18n.translateUi('landingFinalBody'),
       this.i18n.translateUi('landingCtaChecklist'),

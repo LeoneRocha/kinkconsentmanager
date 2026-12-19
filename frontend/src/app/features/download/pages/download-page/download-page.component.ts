@@ -4,7 +4,7 @@ import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import { I18nService, NotificationService, PwaInstallService } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
-import { joinInfoSpeechParts } from '../../../info/pages/info-page-speech.util';
+import { joinSpeechParts } from '../../../../core/utils/speech-text.util';
 
 @Component({
   selector: 'app-download-page',
@@ -90,6 +90,6 @@ export class DownloadPageComponent {
   }
 
   private join(...parts: Array<string | null | undefined>): string {
-    return joinInfoSpeechParts(...parts);
+    return joinSpeechParts(...parts);
   }
 }

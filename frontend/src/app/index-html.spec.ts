@@ -101,4 +101,32 @@ describe('index.html boot splash', () => {
       expect(policy).not.toContain('sha256-');
     }
   });
+
+  // Cenário: título e descrição estáticos do index.html versus o dicionário seo pt-BR.
+  // Objetivo: manter index.html (title, description, og e twitter) igual a seoLandingTitle/seoLandingDescription.
+  it('should keep title and descriptions aligned with the pt-BR landing SEO texts', () => {
+    const seo = JSON.parse(
+      readFileSync(join(__dirname, '..', 'assets', 'i18n', 'pages', 'seo', 'pt-BR.json'), 'utf-8'),
+    ).ui as Record<string, string>;
+    const metaContent = (attr: string): string | undefined =>
+      new RegExp(`${attr}"\\s+content="([^"]*)"`).exec(html)?.[1];
+
+    expect(html).toContain(`<title>${seo['seoLandingTitle']}</title>`);
+    expect(metaContent('name="description')).toBe(seo['seoLandingDescription']);
+    expect(metaContent('property="og:description')).toBe(seo['seoLandingDescription']);
+    expect(metaContent('name="twitter:description')).toBe(seo['seoLandingDescription']);
+    expect(metaContent('property="og:title')).toBe(seo['seoLandingTitle']);
+    expect(metaContent('name="twitter:title')).toBe(seo['seoLandingTitle']);
+  });
+
+  // Cenário: JSON-LD e textos estáticos após a onda 3.
+  // Objetivo: JSON-LD válido, com preço zero e acesso gratuito, e sem promessas removidas.
+  it('should keep a valid JSON-LD and avoid removed claims', () => {
+    const match = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html);
+    const jsonLd = JSON.parse(match?.[1] ?? '{}');
+
+    expect(jsonLd.offers.price).toBe('0');
+    expect(jsonLd.isAccessibleForFree).toBe(true);
+    expect(html).not.toMatch(/criptografia|gratuito|link seguro/i);
+  });
 });

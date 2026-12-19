@@ -5,7 +5,7 @@ import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import { I18nService } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
-import { joinInfoSpeechParts } from '../info-page-speech.util';
+import { joinSpeechParts } from '../../../../core/utils/speech-text.util';
 
 export interface InfoSectionItem {
   readonly id: string;
@@ -66,7 +66,7 @@ export class HelpPageComponent {
 
   protected speechForKeys(titleKey: string, bodyKey: string, itemKeys?: readonly string[]): string {
     const items = (itemKeys ?? []).map((key) => this.i18n.translateUi(key));
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi(titleKey),
       this.i18n.translateUi(bodyKey),
       ...items,
@@ -74,14 +74,14 @@ export class HelpPageComponent {
   }
 
   protected speechForHeader(): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi('helpPageTitle'),
       this.i18n.translateUi('helpPageSubtitle'),
     );
   }
 
   protected speechForContact(): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi('helpSecContactTitle'),
       this.i18n.translateUi('helpSecContactBody'),
       this.supportEmail,

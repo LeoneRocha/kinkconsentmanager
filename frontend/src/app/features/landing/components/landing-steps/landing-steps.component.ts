@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { I18nService } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
-import { joinInfoSpeechParts } from '../../../info/pages/info-page-speech.util';
+import { joinSpeechParts } from '../../../../core/utils/speech-text.util';
 import { LANDING_STEPS } from '../../landing-steps.config';
 
 @Component({
@@ -17,7 +17,7 @@ export class LandingStepsComponent {
   protected readonly steps = LANDING_STEPS;
 
   protected speechForSteps(): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi('landingStepsKicker'),
       this.i18n.translateUi('landingStepsHeadline'),
       ...LANDING_STEPS.flatMap((step) => [

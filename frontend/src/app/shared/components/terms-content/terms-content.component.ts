@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { I18nService } from '../../../core/services/i18n.service';
+import { joinSpeechParts } from '../../../core/utils/speech-text.util';
 import { SchemaTranslatePipe } from '../../pipes/schema-translate.pipe';
 import { ReadAloudButtonComponent } from '../read-aloud-button';
 
@@ -10,13 +11,6 @@ export interface TermsSectionItem {
   readonly titleKey: string;
   readonly bodyKey: string;
   readonly itemKeys?: readonly string[];
-}
-
-function joinSpeechParts(...parts: Array<string | null | undefined>): string {
-  return parts
-    .map((part) => part?.replace(/\s+/g, ' ').trim().replace(/\.+$/, '') ?? '')
-    .filter((part) => part.length > 0)
-    .join('. ');
 }
 
 /**

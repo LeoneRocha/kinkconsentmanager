@@ -9,7 +9,7 @@ import {
   ReadAloudButtonComponent,
 } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
-import { joinInfoSpeechParts } from '../../../info/pages/info-page-speech.util';
+import { joinSpeechParts } from '../../../../core/utils/speech-text.util';
 import { LandingMediaService } from '../../landing-media.service';
 import { LANDING_STORY_SLIDES, LandingStorySlideDef } from '../../landing-story.config';
 
@@ -49,13 +49,14 @@ export class LandingStoryBandComponent {
   }));
 
   protected speechForSlide(slide: LandingStorySlideDef): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi(slide.kickerKey),
       this.i18n.translateUi(slide.headlineKey),
       this.i18n.translateUi(slide.bodyKey),
       slide.quoteKey ? this.i18n.translateUi(slide.quoteKey) : null,
       slide.quoteFootKey ? this.i18n.translateUi(slide.quoteFootKey) : null,
       slide.bridgeKey ? this.i18n.translateUi(slide.bridgeKey) : null,
+      slide.quoteKey ? this.i18n.translateUi('landingStoryQuotesNote') : null,
     );
   }
 }

@@ -8,7 +8,7 @@ import {
 } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
-import { joinInfoSpeechParts } from '../info-page-speech.util';
+import { joinSpeechParts } from '../../../../core/utils/speech-text.util';
 
 /** Duração máxima da micro-animação do gatilho (fallback caso `animationend` não dispare). */
 const MASCOT_TRIGGER_FALLBACK_MS = 700;
@@ -83,28 +83,28 @@ export class AboutPageComponent {
   }
 
   protected speechForHeader(): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi('aboutPageTitle'),
       this.i18n.translateUi('aboutPageSubtitle'),
     );
   }
 
   protected speechForMission(): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi('aboutMissionTitle'),
       this.i18n.translateUi('aboutMissionBody'),
     );
   }
 
   protected speechForTools(): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi('aboutToolsTitle'),
       this.i18n.translateUi('aboutToolsBody'),
     );
   }
 
   protected speechForPractice(): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi('aboutPracticeTitle'),
       this.i18n.translateUi('aboutPracticeBody'),
     );

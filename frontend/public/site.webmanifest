@@ -1,7 +1,7 @@
 {
   "name": "Kink Consent Manager",
   "short_name": "Kink Consent Manager",
-  "description": "Boundaries and consent checklist with safe browsing, encrypted data protection, and device or online saving.",
+  "description": "Limits and consent checklist. Private: with no account, your answers stay on your device. With an account, you can save online.",
   "lang": "en-US",
   "start_url": "/",
   "scope": "/",

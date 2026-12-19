@@ -19,6 +19,15 @@
   width: 100%;
 }
 
+.landing-story__note {
+  margin: 1.25rem auto 0;
+  max-width: 36rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--kcm-text-secondary);
+}
+
 .landing-story-slide {
   display: grid;
   gap: clamp(1.75rem, 4vw, 3rem);

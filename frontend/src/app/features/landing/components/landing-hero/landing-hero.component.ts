@@ -4,7 +4,7 @@ import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import { AuthService, I18nService } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
-import { joinInfoSpeechParts } from '../../../info/pages/info-page-speech.util';
+import { joinSpeechParts } from '../../../../core/utils/speech-text.util';
 import { LandingMediaService } from '../../landing-media.service';
 
 @Component({
@@ -33,6 +33,6 @@ export class LandingHeroComponent {
     if (!this.auth.isAuthenticated()) {
       parts.push(this.i18n.translateUi('landingCtaSignIn'));
     }
-    return joinInfoSpeechParts(...parts);
+    return joinSpeechParts(...parts);
   }
 }

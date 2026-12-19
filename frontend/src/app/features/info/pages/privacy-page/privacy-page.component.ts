@@ -6,7 +6,7 @@ import { I18nService } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 import { InfoSectionItem } from '../help-page';
-import { joinInfoSpeechParts } from '../info-page-speech.util';
+import { joinSpeechParts } from '../../../../core/utils/speech-text.util';
 
 @Component({
   selector: 'app-privacy-page',
@@ -26,7 +26,7 @@ export class PrivacyPageComponent {
 
   protected speechForKeys(titleKey: string, bodyKey: string, itemKeys?: readonly string[]): string {
     const items = (itemKeys ?? []).map((key) => this.i18n.translateUi(key));
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi(titleKey),
       this.i18n.translateUi(bodyKey),
       ...items,
@@ -34,7 +34,7 @@ export class PrivacyPageComponent {
   }
 
   protected speechForHeader(): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi('privacyPageTitle'),
       this.i18n.translateUi('privacyPageSubtitle'),
       this.i18n.translateUi('privacyLastUpdated'),
@@ -46,7 +46,7 @@ export class PrivacyPageComponent {
   }
 
   protected speechForContact(): string {
-    return joinInfoSpeechParts(
+    return joinSpeechParts(
       this.i18n.translateUi('privacySecContactTitle'),
       this.i18n.translateUi('privacySecContactBody'),
       this.supportEmail,

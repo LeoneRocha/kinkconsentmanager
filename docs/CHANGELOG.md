@@ -6,6 +6,16 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Onda 3: textos da Landing e do SEO (`2026-12-19`)
+
+- **Landing e SEO:** textos de `pages/landing` e `pages/seo` (pt-BR, en-US, es-ES) reescritos conforme `docs/Improvements/PROPOSTA_LANDING_SEO_ONDA3.md` (seções 1 e 5): sem "criptografia", "grátis", "link seguro" nem promessas de comparação automática; escala de seis níveis; "Instalar" no botão do topo; título e descrição de SEO nos limites do spec de paridade.
+- **Nota dos depoimentos:** nova chave `landingStoryQuotesNote` (3 idiomas), exibida abaixo do carrossel em `landing-story-band` (`data-testid="landing-story-quotes-note"`) e lida em voz alta nos slides que têm citação.
+- **`index.html` e `site.webmanifest`:** descrições, `keywords`, alt das imagens sociais, JSON-LD (`description` e `featureList`; `offers.price` e `isAccessibleForFree` mantidos), falha de inicialização e `<noscript>` alinhados aos novos textos. CSP sem hash de script ou style inline: nenhuma atualização necessária.
+- **Leitura em voz alta:** `joinInfoSpeechParts` e `joinSpeechParts` (Termos) unificadas em `joinSpeechParts` (`core/utils/speech-text.util.ts`): sem ponto duplo e com "?" e "!" preservados.
+- **Testes:** novos specs de `landing-story-band` e de `joinSpeechParts`; `index-html.spec.ts` confere o título e a descrição contra `seoLandingTitle`/`seoLandingDescription` e valida o JSON-LD.
+
+---
+
 ## Termos 1.1.0: novo aceite de todos (Bloco 3, opção C1, `2026-12-18`)
 
 - **Backend:** `V1_1_0` no enum; `TermsVersions` como único ponto de versões e datas de publicação (1.0.0 nula; 1.1.0 = `2026-12-18` UTC); `TermsOfUse:CurrentVersion = 1.1.0` e novo `TermsOfUse:MinimumRequiredVersion = 1.1.0`, validados na subida (`TermsOfUseOptionsValidator`, `ValidateOnStart`). `HasAcceptedCurrentTerms` agora significa "aceitou versão igual ou superior à mínima exigida" e é calculado com as opções em todos os caminhos que devolvem `UserKinkDto` (o valor fixo `V1_0_0` saiu do mapper, que passa a deixar o campo falso).
