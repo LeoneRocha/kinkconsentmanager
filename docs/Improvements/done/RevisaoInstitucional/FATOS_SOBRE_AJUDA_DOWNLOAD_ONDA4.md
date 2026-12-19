@@ -1,10 +1,10 @@
 # Onda 4 (B4 Sobre, B5 Ajuda, B7 Download): fatos conferidos no código (18/12/2026)
 
-Levantamento do `arquiteto`, somente leitura. V = confere, F = falso ou enganoso, I = não confirmável no código. Não contradiz [FATOS_PRIVACIDADE_ONDA1.md](done/RevisaoInstitucional/FATOS_PRIVACIDADE_ONDA1.md).
+Levantamento do `arquiteto`, somente leitura. V = confere, F = falso ou enganoso, I = não confirmável no código. Não contradiz [FATOS_PRIVACIDADE_ONDA1.md](FATOS_PRIVACIDADE_ONDA1.md).
 
 ## 1. Pontos que mudam o conteúdo
 
-1. **D5 no Sobre:** `aboutToolsBody` diz "sim/talvez/não". A escala tem 6 níveis (ver [FATOS_LANDING_SEO_ONDA3.md](done/RevisaoInstitucional/FATOS_LANDING_SEO_ONDA3.md)).
+1. **D5 no Sobre:** `aboutToolsBody` diz "sim/talvez/não". A escala tem 6 níveis (ver [FATOS_LANDING_SEO_ONDA3.md](FATOS_LANDING_SEO_ONDA3.md)).
 2. **"Links protegidos" (Sobre) e "link seguro" (Ajuda):** o link é somente leitura e qualquer pessoa com o endereço vê, sem conta e sem senha. A proteção por senha (feature `ProtecaoCompartilhamentoExportacao`) está em 0%. Dizer o efeito real.
 3. **Download:** "Apps nativos em breve", botões "Download para Android/iOS" desabilitados com "Em breve" e a seção "O que as pessoas descobrem" (4 cartões com 5 estrelas, "Avaliações reais das lojas…", "App Store e Google Play") não têm plano documentado. Risco parecido com o D6.
 4. **Instalação:** só existe app web instalável pelo navegador (`site.webmanifest`, `display: standalone`). O botão dispara a instalação só no Chrome e no Edge (`beforeinstallprompt`, `pwa-install.service.ts`). Não há instrução para iPhone (Safari).

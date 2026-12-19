@@ -19,7 +19,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ## Onda 4: textos do Sobre, da Ajuda e do Download (`2026-12-19`)
 
-- **Sobre e Ajuda:** textos reescritos nos 3 idiomas conforme `docs/Improvements/PROPOSTA_SOBRE_AJUDA_DOWNLOAD_ONDA4.md`. A Ajuda ganhou três seções: entrar com Google ou Microsoft, preencher o perfil e apagar a conta.
+- **Sobre e Ajuda:** textos reescritos nos 3 idiomas conforme `docs/Improvements/done/RevisaoInstitucional/PROPOSTA_SOBRE_AJUDA_DOWNLOAD_ONDA4.md`. A Ajuda ganhou três seções: entrar com Google ou Microsoft, preencher o perfil e apagar a conta.
 - **Download:** instalação pelo navegador (Chrome ou Edge) e novo passo a passo do iPhone (`data-testid="download-iphone"`). Os botões Android e iOS ("Em breve") e a seção de avaliações continuam, à espera dos apps.
 - **Perfil:** "Tu perfil" e "Guardar perfil" em es-ES; o aviso ao desvincular não manda mais criar senha, o que não é possível em contas só do Google ou da Microsoft.
 - **Termos 1.1.0:** data de publicação `2026-12-19` e `TermsOfUse:MinimumRequiredVersion = 1.0.0`: quem já aceitou a 1.0.0 não aceita de novo nesta etapa.
