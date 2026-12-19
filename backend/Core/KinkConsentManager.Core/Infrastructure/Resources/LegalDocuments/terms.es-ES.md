@@ -73,3 +73,5 @@ Podemos actualizar estos Términos cuando añadamos funciones, mejoremos la segu
 ## 9. Contacto y soporte
 
 Si tienes dudas sobre estos Términos o necesitas ayuda, escribe a nuestro correo de soporte, que aparece abajo. Usa el mismo correo para avisar de incumplimientos de estos Términos o del uso por menores de 18 años.
+
+support@kinkconsentmanager.com

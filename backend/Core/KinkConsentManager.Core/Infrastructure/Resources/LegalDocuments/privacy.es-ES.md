@@ -12,6 +12,8 @@ Sin cuenta, tus respuestas se quedan solo en tu navegador. Con cuenta, también 
 
 Este correo es nuestro canal para dudas y solicitudes sobre privacidad, como el acceso a tus datos o su eliminación, y para informar de problemas. Escribe solo lo necesario. No envíes tu contraseña, respuestas íntimas ni enlaces privados.
 
+support@kinkconsentmanager.com
+
 ## 1. Quiénes somos
 
 Kink Consent Manager es una aplicación web para adultos, centrada en la privacidad. Te ayuda a organizar tus límites y preferencias íntimas y, si quieres, a guardarlos, descargarlos o compartirlos. Esta política explica con palabras sencillas qué datos guardamos, para qué, con quién los compartimos y qué puedes hacer con ellos.
@@ -29,7 +31,7 @@ Esto es lo que cambia si rellenas el checklist sin cuenta, lo guardas en tu cuen
 Guardamos lo necesario para que el servicio funcione. Casi todo existe solo porque decidiste rellenar algo o crear una cuenta:
 
 - Cuenta (opcional): tu apodo de inicio de sesión se guarda codificado, junto con una copia legible que el equipo puede ver. Si quieres mantener esta parte de tu vida aparte, elige un apodo que no revele quién eres. Tu cuenta no guarda tu correo: solo guardamos una «huella» suya, un código que permite comprobarlo sin mostrarlo. Tu contraseña real tampoco se guarda (consulta la sección 8). También guardamos tu plan (gratuito o de pago), la fecha de tu último inicio de sesión y la IP (dirección de internet) de cada sesión activa. Si entras con Google o Microsoft, guardamos el vínculo con esa cuenta, sin su correo.
-- Aceptación de los Términos: cuando aceptas los Términos de Uso, guardamos la fecha, la versión, la IP (dirección de internet) y el apodo de inicio de sesión utilizados. Esto sirve como prueba de la aceptación y se conserva incluso después de que elimines tu cuenta.
+- Aceptación de los Términos: cuando aceptas los Términos de Uso, guardamos la fecha, la versión, el idioma, la IP (dirección de internet) y el apodo de inicio de sesión utilizados. También guardamos una copia de los Términos y de esta Política, tal como estaban en ese momento. Esto sirve como prueba de la aceptación y se conserva incluso después de que elimines tu cuenta.
 - Lo que rellenas: respuestas del checklist, límites y notas. Si quieres, también tu perfil: nombre visible, roles, tolerancia al dolor, experiencia, relaciones, lugares de interés, intereses, elementos personalizados y respuestas predeterminadas. Los «lugares de interés» son lugares que prefieres, no tu ubicación. Todo esto se guarda codificado.
 - Datos técnicos: registros de funcionamiento y de errores, como las páginas abiertas y la versión de la aplicación. No incluyen tus respuestas ni tus notas.
 - Mensajes: si escribes a soporte, recibimos tu correo y la conversación. En el formulario de sugerencias y errores, recibimos solo lo que escribas en él. Lo usamos para responderte y mejorar el servicio.

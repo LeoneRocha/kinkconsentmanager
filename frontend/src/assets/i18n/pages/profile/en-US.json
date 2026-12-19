@@ -131,7 +131,7 @@
       },
       "delete": {
         "title": "Danger zone — Delete account",
-        "description": "Permanently delete your account, profile, checklists, and links. Only the record of your acceptance of the Terms (date, version, IP, and login nickname) is kept, as proof. This cannot be undone.",
+        "description": "Permanently delete your account, profile, checklists, and links. Only the record of your acceptance of the Terms is kept, as proof. It includes the date, version, language, IP, login nickname, and a copy of the texts shown to you. This cannot be undone.",
         "openButton": "Delete account",
         "modalTitle": "This action is irreversible",
         "irreversibleWarning": "Warning: once confirmed, there is no way to undo this or recover your account.",

@@ -122,6 +122,8 @@ Em arquivo próprio: [PLANO_UNIFICACAO_TABELAS_ACEITE.md](PLANO_UNIFICACAO_TABEL
 
 ### Como publicar (Bloco 3)
 
+**Atualização de 19/12/2026 (Bloco 4):** `TermsDocumentVersions` e `UserKinkAcceptedTermArchives` não existem mais. Ignore abaixo a conferência das 6 linhas e o `DELETE` nessa tabela. São três migrations, com `UnifyTermsAcceptanceTables` por último, e a API e o site devem ser publicados juntos. Ver [PLANO_UNIFICACAO_TABELAS_ACEITE.md](PLANO_UNIFICACAO_TABELAS_ACEITE.md).
+
 **Decisão do PO em 19/12/2026 (vale sobre o texto abaixo e sobre a opção C1):** quem já aceitou a 1.0.0 **não** precisa aceitar de novo nesta etapa. `MinimumRequiredVersion` passa a `1.0.0`; `CurrentVersion` segue `1.1.0`, e contas novas aceitam a 1.1.0. O registro antigo continua dizendo 1.0.0. A seção 8 dos Termos agora diz "podemos pedir que aceite a nova versão" (antes, "vamos pedir"), nos 3 idiomas. A data de publicação virou `2026-12-19`, com hashes e snapshots atualizados (passo 1 feito). O frontend já foi ao ar em 19/12/2026, antes da API: enquanto a API antiga estiver no ar, cadastros novos ficam gravados como 1.0.0.
 
 **Atenção: push na `main` publica o frontend na hora** (`.github/workflows/azure-static-web-apps-witty-stone-02b80c910.yml`). A API só sobe por disparo manual. Se o texto novo for ao ar com a API antiga, ela grava o aceite como 1.0.0: prova errada. Por isso o push na `main` é o **último** passo. Abrir um Pull Request para a `main` também dispara esse workflow.

@@ -27,7 +27,12 @@ public sealed class AcceptedTermCommandOrderTests
             .Options;
         using var db = new KinkConsentManagerDbContextPostgreSql(options);
         // O INSERT é rastreado antes do UPDATE de propósito: a ordem natural seria a inversa da necessária.
-        db.Add(new UserKinkAcceptedTerm { UserKinkId = 7, AcceptedAtUtc = DateTime.UtcNow });
+        db.Add(new UserKinkAcceptedTerm
+        {
+            UserKinkId = 7,
+            AcceptedAtUtc = DateTime.UtcNow,
+            Content = new UserKinkAcceptedTermContent { AcceptedContentCompressed = [1, 2, 3] }
+        });
         var existing = new UserKinkAcceptedTerm { Id = 10, UserKinkId = 7, AcceptedAtUtc = DateTime.UtcNow };
         db.Attach(existing);
         existing.UserKinkId = null;

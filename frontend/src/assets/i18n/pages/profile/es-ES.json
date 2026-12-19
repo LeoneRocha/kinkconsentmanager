@@ -131,7 +131,7 @@
       },
       "delete": {
         "title": "Zona de peligro — Eliminar cuenta",
-        "description": "Elimina definitivamente tu cuenta, tu perfil, tus checklists y tus enlaces. Solo se conserva, como prueba, el registro de tu aceptación de los Términos (fecha, versión, IP y apodo de inicio de sesión). Esta acción no se puede deshacer.",
+        "description": "Elimina definitivamente tu cuenta, tu perfil, tus checklists y tus enlaces. Solo se conserva, como prueba, el registro de tu aceptación de los Términos. Incluye la fecha, la versión, el idioma, la IP, el apodo de inicio de sesión y una copia de los textos mostrados. Esta acción no se puede deshacer.",
         "openButton": "Eliminar cuenta",
         "modalTitle": "Esta acción es irreversible",
         "irreversibleWarning": "Atención: una vez confirmada, no hay forma de deshacer esta acción ni recuperar tu cuenta.",

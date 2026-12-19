@@ -12,6 +12,14 @@ const sourceDir = path.resolve('src/assets/i18n/pages/info');
 const targetDir = path.resolve(
   '../backend/Core/KinkConsentManager.Core/Infrastructure/Resources/LegalDocuments',
 );
+const environmentFile = path.resolve('src/environments/environment.prod.ts');
+const supportEmail = /supportEmail:\s*'([^']+)'/.exec(
+  fs.readFileSync(environmentFile, 'utf8'),
+)?.[1];
+if (!supportEmail) {
+  throw new Error('supportEmail not found in environment.prod.ts.');
+}
+
 const checkOnly = process.argv.includes('--check');
 
 // Chaves que NÃO são texto legal (botões e rótulos de navegação): fora dos .md por lista explícita.
@@ -60,7 +68,9 @@ function buildDocument(doc, ui, locale) {
 
     const match = sectionPattern.exec(key);
     if (!match) {
-      throw new Error(`[${doc.name}/${locale}] key "${key}" is neither legal text nor in the exclusion list.`);
+      throw new Error(
+        `[${doc.name}/${locale}] key "${key}" is neither legal text nor in the exclusion list.`,
+      );
     }
 
     const [, sectionName, part] = match;
@@ -102,6 +112,10 @@ function buildDocument(doc, ui, locale) {
     }
 
     parts.push(`## ${section.title}`, section.body);
+    if (name === 'Contact') {
+      // A tela mostra o e-mail de suporte (environment) logo abaixo do texto de contato.
+      parts.push(supportEmail);
+    }
     if (section.items.length > 0) {
       parts.push(section.items.map((item) => `- ${item}`).join('\n'));
     }

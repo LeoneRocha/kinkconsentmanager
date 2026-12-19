@@ -52,7 +52,7 @@ Situação antes da mudança:
 | Etapa | Situação |
 |---|---|
 | Decisão do PO | ✅ (19/12/2026) |
-| Implementação | 🟨 |
-| Validação | ⬜ |
-| Revisão | ⬜ |
-| Migration aplicada | ⬜ |
+| Implementação | ✅ (19/12/2026, migration `20261219170058_UnifyTermsAcceptanceTables`) |
+| Validação | ✅ (Core 923, API 150; sem PostgreSQL real) |
+| Revisão | ✅ correções do `revisor` aplicadas, inclusive os textos de Perfil e Privacidade aprovados pelo PO (19/12/2026) |
+| Migration aplicada | ✅ no banco da configuração local (19/12/2026); produção ⬜ |

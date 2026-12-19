@@ -12,6 +12,8 @@ Sem conta, suas respostas ficam só no seu navegador. Com conta, elas são salva
 
 Este e-mail é o nosso canal para dúvidas e pedidos sobre privacidade, como acesso ou exclusão de dados, e para relatar problemas. Escreva só o necessário. Não envie sua senha, respostas íntimas nem links privados.
 
+support@kinkconsentmanager.com
+
 ## 1. Quem somos
 
 O Kink Consent Manager é um aplicativo web para adultos, com foco em privacidade. Ele ajuda você a organizar seus limites e preferências íntimas e, se quiser, salvar, baixar ou compartilhar o que preencheu. Esta política explica, em palavras simples, que dados guardamos, para quê, com quem compartilhamos e o que você pode fazer com eles.
@@ -29,7 +31,7 @@ Veja o que muda quando você preenche sem conta, salva na sua conta ou compartil
 Guardamos o necessário para o serviço funcionar. Quase tudo só existe porque você decidiu preencher algo ou criar uma conta:
 
 - Conta (opcional): seu apelido de login fica guardado de forma embaralhada, com uma cópia legível que a equipe consegue ver. Se quiser manter esta parte da vida separada, escolha um apelido que não revele quem você é. A conta não guarda seu e-mail: guardamos só uma “impressão digital” dele, um código que permite conferi-lo sem mostrá-lo. Sua senha de verdade também não é guardada (veja a seção 8). Guardamos ainda seu plano (grátis ou pago), a data do último login e o IP (endereço de internet) de cada login ativo. Se você entrar com Google ou Microsoft, guardamos o vínculo com essa conta, sem o e-mail dela.
-- Aceite dos Termos: quando você aceita os Termos de Uso, guardamos a data, a versão, o IP (endereço de internet) e o apelido de login usados. Isso serve como prova do aceite e continua guardado mesmo depois que você apaga a conta.
+- Aceite dos Termos: quando você aceita os Termos de Uso, guardamos a data, a versão, o idioma, o IP (endereço de internet) e o apelido de login usados. Guardamos também uma cópia dos Termos e desta Política, como estavam naquele momento. Isso serve como prova do aceite e continua guardado mesmo depois que você apaga a conta.
 - O que você preenche: respostas do checklist, limites e notas. Se quiser, também o perfil: nome de exibição, papéis, tolerância à dor, experiência, relacionamentos, locais de interesse, interesses, itens personalizados e respostas padrão. “Locais de interesse” são lugares de sua preferência, não a sua localização. Tudo isso fica guardado de forma embaralhada.
 - Dados técnicos: registros de funcionamento e de erros, como páginas abertas e versão do app. Eles não incluem suas respostas nem suas notas.
 - Mensagens: se você escrever ao suporte, recebemos seu e-mail e a conversa. No formulário de sugestões e erros, recebemos só o que você escrever nele. Usamos isso para responder e melhorar o serviço.

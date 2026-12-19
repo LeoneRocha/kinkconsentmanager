@@ -73,3 +73,5 @@ We may update these Terms when we add features, improve security, or when the la
 ## 9. Contact and support
 
 If you have questions about these Terms or need help, write to our support email below. Use the same email to report someone breaking these Terms or use by someone under 18.
+
+support@kinkconsentmanager.com

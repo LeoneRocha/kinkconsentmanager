@@ -131,7 +131,7 @@
       },
       "delete": {
         "title": "Zona de perigo — Apagar conta",
-        "description": "Apague definitivamente sua conta, seu perfil, seus checklists e seus links. Só o registro do seu aceite dos Termos (data, versão, IP e apelido de login) continua guardado, como prova. Esta ação não pode ser desfeita.",
+        "description": "Apague definitivamente sua conta, seu perfil, seus checklists e seus links. Só o registro do seu aceite dos Termos continua guardado, como prova. Ele inclui data, versão, idioma, IP, apelido de login e uma cópia dos textos mostrados. Esta ação não pode ser desfeita.",
         "openButton": "Apagar conta",
         "modalTitle": "Esta ação é irreversível",
         "irreversibleWarning": "Atenção: não há como desfazer ou recuperar sua conta após confirmar a exclusão.",

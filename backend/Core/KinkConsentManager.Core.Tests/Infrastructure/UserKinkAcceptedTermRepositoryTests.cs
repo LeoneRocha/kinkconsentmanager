@@ -106,6 +106,7 @@ public sealed class UserKinkAcceptedTermRepositoryTests
         }
     }
 
+    [Test]
     public async Task RecordAcceptanceAsync_WhenSameVersionIsRepeated_ShouldNotArchiveAgainNorChangeOriginalProof()
     {
         // Cenário: A pessoa aceita a 1.1.0 duas vezes (duplo clique ou nova aba), com IP e data diferentes na segunda.

@@ -27,6 +27,7 @@ using Moq;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Application.Transactions;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
+using SmartCoreHub.Core.SDK.Domain.Enums;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Entities;
 using SmartCoreHub.Core.SDK.Domain.Interfaces;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
@@ -600,7 +601,7 @@ public sealed class AuthenticationServiceTests
     public async Task RegisterAsync_WhenTermsLanguageIsSupported_ShouldStoreLanguageAndHashOnAcceptedTerm()
     {
         // Cenário: Cadastro informa o idioma exibido nos Termos (en-US) e o texto da versão está gravado.
-        // Objetivo: O aceite do cadastro grava idioma, hash e data de publicação.
+        // Objetivo: O aceite do cadastro grava idioma, hash, data de publicação e o conteúdo comprimido apresentado.
         UserKink? persisted = null;
         _userRepositoryMock
             .Setup(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()))
@@ -612,7 +613,7 @@ public sealed class AuthenticationServiceTests
             .ReturnsAsync((UserKink u, CancellationToken _) => u);
         _termsDocumentsMock
             .Setup(s => s.ResolveEvidenceAsync(TermsConsentVersionType.V1_1_0, "en-US", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new TermsAcceptanceEvidence("en-US", new string('c', 64), null));
+            .ReturnsAsync(new TermsAcceptanceEvidence("en-US", new string('c', 64), null, [1, 2, 3], ECompressionType.Zstd));
 
         var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
             "Lang_User", "lang.user@example.com", "Strong@Password1", "Strong@Password1",
@@ -623,6 +624,8 @@ public sealed class AuthenticationServiceTests
             response.Success.Should().BeTrue();
             persisted!.AcceptedTerm!.TermsLanguage.Should().Be("en-US");
             persisted.AcceptedTerm.TermsContentSha256.Should().Be(new string('c', 64));
+            persisted.AcceptedTerm.Content!.AcceptedContentCompressed.Should().Equal(1, 2, 3);
+            persisted.AcceptedTerm.Content.AcceptedContentCompression.Should().Be(ECompressionType.Zstd);
             persisted.AcceptedTerm.TermsPublishedAtUtc.Should().BeNull();
         }
     }

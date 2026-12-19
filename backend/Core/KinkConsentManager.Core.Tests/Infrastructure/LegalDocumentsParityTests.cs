@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Infrastructure.Terms;
 using NUnit.Framework;
@@ -28,20 +29,15 @@ public sealed class LegalDocumentsParityTests
         select new TestCaseData(document, language).SetArgDisplayNames(document, language);
 
     [TestCaseSource(nameof(Cases))]
-    public void EmbeddedMarkdown_ShouldContainEveryLegalTextOfTheFrontendInScreenOrder(string document, string language)
+    public void EmbeddedMarkdown_ShouldMatchExactlyTheLegalTextOfTheFrontendInScreenOrder(string document, string language)
     {
-        // Cenário: JSON de i18n da tela comparado ao .md embutido do mesmo documento e idioma.
-        // Objetivo: Todo texto legal aparece literalmente no .md, na ordem da tela; qualquer mudança no JSON sem regerar falha.
-        var texts = ReadLegalTextsOrIgnore(document, language);
-        var markdown = ReadEmbeddedMarkdown(document, language);
+        // Cenário: JSON de i18n da tela e e-mail de suporte do environment comparados, linha a linha, ao .md embutido.
+        // Objetivo: Igualdade exata: texto incluído, alterado, removido ou fora de ordem sem regerar o .md faz o teste falhar.
+        var expected = ReadExpectedLinesOrIgnore(document, language);
 
-        var position = 0;
-        foreach (var text in texts)
-        {
-            var found = markdown.IndexOf(text, position, StringComparison.Ordinal);
-            found.Should().BeGreaterThanOrEqualTo(0, $"o texto \"{Shorten(text)}\" ({document}/{language}) não está no .md na ordem da tela; rode npm run legal:docs");
-            position = found + text.Length;
-        }
+        var lines = ReadEmbeddedMarkdown(document, language).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        lines.Should().Equal(expected, $"o .md de {document}/{language} precisa ser igual à tela; rode npm run legal:docs");
     }
 
     [TestCaseSource(nameof(Cases))]
@@ -72,11 +68,11 @@ public sealed class LegalDocumentsParityTests
         return reader.ReadToEnd().Replace("\r\n", "\n", StringComparison.Ordinal);
     }
 
-    private static List<string> ReadLegalTextsOrIgnore(string document, string language)
+    private static List<string> ReadExpectedLinesOrIgnore(string document, string language)
     {
-        var path = Path.GetFullPath(Path.Combine(
-            TestContext.CurrentContext.TestDirectory, "..", "..", "..", "..", "..", "..", "frontend",
-            "src", "assets", "i18n", "pages", "info", document, $"{language}.json"));
+        var frontend = Path.GetFullPath(Path.Combine(
+            TestContext.CurrentContext.TestDirectory, "..", "..", "..", "..", "..", "..", "frontend", "src"));
+        var path = Path.Combine(frontend, "assets", "i18n", "pages", "info", document, $"{language}.json");
         if (!File.Exists(path))
         {
             Assert.Inconclusive($"Frontend file not found at {path}; parity not verified.");
@@ -85,20 +81,45 @@ public sealed class LegalDocumentsParityTests
         using var json = JsonDocument.Parse(File.ReadAllText(path));
         var entries = json.RootElement.GetProperty("ui").EnumerateObject()
             .Where(p => !ExcludedKeys[document].Contains(p.Name))
-            .Select(p => (p.Name, Text: p.Value.GetString()!))
+            .Select(p => (p.Name, Line: ToMarkdownLine(p.Name, p.Value.GetString()!)))
             .ToList();
+
+        // O e-mail de suporte vem do environment e aparece logo abaixo do texto de contato.
+        var environment = File.ReadAllText(Path.Combine(frontend, "environments", "environment.prod.ts"));
+        var email = Regex.Match(environment, @"supportEmail:\s*'([^']+)'").Groups[1].Value;
+        email.Should().NotBeEmpty();
+        var contactBody = $"{document}SecContactBody";
+        entries.Insert(entries.FindIndex(e => e.Name == contactBody) + 1, (contactBody, email));
 
         if (document == "privacy")
         {
             // Na tela da Política o contato aparece logo depois do resumo.
             var contact = entries.Where(e => e.Name.StartsWith("privacySecContact", StringComparison.Ordinal)).ToList();
-            entries.RemoveAll(e => contact.Contains(e));
+            entries.RemoveAll(e => e.Name.StartsWith("privacySecContact", StringComparison.Ordinal));
             var summary = entries.FindIndex(e => e.Name == "privacySummaryBody");
             entries.InsertRange(summary + 1, contact);
         }
 
-        return entries.Select(e => e.Text).ToList();
+        return entries.Select(e => e.Line).ToList();
     }
 
-    private static string Shorten(string text) => text.Length <= 60 ? text : text[..60] + "...";
+    private static string ToMarkdownLine(string key, string text)
+    {
+        if (key.EndsWith("PageTitle", StringComparison.Ordinal))
+        {
+            return $"# {text}";
+        }
+
+        if (key.EndsWith("Title", StringComparison.Ordinal))
+        {
+            return $"## {text}";
+        }
+
+        if (key == "termsSensitiveDataNotice")
+        {
+            return $"**{text}**";
+        }
+
+        return key.Contains("Item", StringComparison.Ordinal) ? $"- {text}" : text;
+    }
 }
