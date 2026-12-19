@@ -10,6 +10,7 @@ using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Security;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
@@ -48,6 +49,7 @@ public sealed class AuthenticationServiceTests
 
     private ServiceProvider _serviceProvider = null!;
     private Mock<IUserKinkRepository> _userRepositoryMock = null!;
+    private Mock<ITermsDocumentService> _termsDocumentsMock = null!;
     private Mock<IUserKinkRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
     private Mock<IExecutionStrategyTransactionExecutor> _transactionExecutorMock = null!;
     private Mock<IRefreshTokenCleanupScheduler> _refreshTokenCleanupSchedulerMock = null!;
@@ -73,6 +75,7 @@ public sealed class AuthenticationServiceTests
         };
 
         _userRepositoryMock = new Mock<IUserKinkRepository>();
+        _termsDocumentsMock = new Mock<ITermsDocumentService>();
         _refreshTokenRepositoryMock = new Mock<IUserKinkRefreshTokenRepository>();
         _transactionExecutorMock = new Mock<IExecutionStrategyTransactionExecutor>();
         _transactionExecutorMock
@@ -175,7 +178,8 @@ public sealed class AuthenticationServiceTests
                 _activationTokenGenerator,
                 new RandomPasswordGenerator(),
                 Options.Create(new AccountActivationOptions()),
-                Options.Create(new PasswordRecoveryOptions())),
+                Options.Create(new PasswordRecoveryOptions()),
+                termsDocuments: _termsDocumentsMock.Object),
             new AuthenticationAccountValidationDependencies(
                 _serviceProvider.GetRequiredService<IValidator<ActivateAccountRequestDto>>(),
                 _serviceProvider.GetRequiredService<IValidator<ResendActivationRequestDto>>(),
@@ -590,6 +594,67 @@ public sealed class AuthenticationServiceTests
         response.Success.Should().BeTrue();
         response.StatusCode.Should().Be(201);
         _userRepositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task RegisterAsync_WhenTermsLanguageIsSupported_ShouldStoreLanguageAndHashOnAcceptedTerm()
+    {
+        // Cenário: Cadastro informa o idioma exibido nos Termos (en-US) e o texto da versão está gravado.
+        // Objetivo: O aceite do cadastro grava idioma, hash e data de publicação.
+        UserKink? persisted = null;
+        _userRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()))
+            .Callback<UserKink, CancellationToken>((u, _) =>
+            {
+                u.Id = 301;
+                persisted = u;
+            })
+            .ReturnsAsync((UserKink u, CancellationToken _) => u);
+        _termsDocumentsMock
+            .Setup(s => s.ResolveEvidenceAsync(TermsConsentVersionType.V1_0_0, "en-US", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TermsAcceptanceEvidence("en-US", new string('c', 64), null));
+
+        var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
+            "Lang_User", "lang.user@example.com", "Strong@Password1", "Strong@Password1",
+            AcceptTerms: true, TermsLanguage: "en-US"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            persisted!.AcceptedTerm!.TermsLanguage.Should().Be("en-US");
+            persisted.AcceptedTerm.TermsContentSha256.Should().Be(new string('c', 64));
+            persisted.AcceptedTerm.TermsPublishedAtUtc.Should().BeNull();
+        }
+    }
+
+    [TestCase(null)]
+    [TestCase("xx-XX")]
+    public async Task RegisterAsync_WhenTermsLanguageIsMissingOrUnsupported_ShouldStoreNullLanguageAndHashAndStillRegister(string? language)
+    {
+        // Cenário: Cadastro de cliente antigo (sem idioma) ou com idioma não suportado.
+        // Objetivo: O cadastro e o aceite são gravados, com idioma, hash e data nulos.
+        UserKink? persisted = null;
+        _userRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKink>(), It.IsAny<CancellationToken>()))
+            .Callback<UserKink, CancellationToken>((u, _) =>
+            {
+                u.Id = 302;
+                persisted = u;
+            })
+            .ReturnsAsync((UserKink u, CancellationToken _) => u);
+
+        var response = await _sut.RegisterAsync(new RegisterUserKinkRequestDto(
+            "Lang_User2", "lang.user2@example.com", "Strong@Password1", "Strong@Password1",
+            AcceptTerms: true, TermsLanguage: language));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            persisted!.AcceptedTerm.Should().NotBeNull();
+            persisted.AcceptedTerm!.TermsLanguage.Should().BeNull();
+            persisted.AcceptedTerm.TermsContentSha256.Should().BeNull();
+            persisted.AcceptedTerm.TermsPublishedAtUtc.Should().BeNull();
+        }
     }
 
     [Test]

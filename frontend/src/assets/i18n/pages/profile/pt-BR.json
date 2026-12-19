@@ -105,7 +105,7 @@
       "saveError": "Não foi possível salvar as respostas padrão do checklist. Revise-as e tente novamente."
     },
     "accountSecurityTitle": "Segurança da conta",
-    "accountSecurityHint": "Gerencie sua senha ou solicite a exclusão definitiva da sua conta (LGPD).",
+    "accountSecurityHint": "Gerencie sua senha ou apague definitivamente sua conta.",
     "account": {
       "changePassword": {
         "title": "Alterar senha",

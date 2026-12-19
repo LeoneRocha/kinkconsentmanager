@@ -18,7 +18,8 @@ public interface IAccountService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executa a exclusão física definitiva da conta do usuário autenticado e de todos os seus dados pessoais (LGPD).
+    /// Executa a exclusão física definitiva da conta do usuário autenticado e de seus dados (LGPD), mantendo apenas
+    /// o registro do aceite dos Termos (data, versão, IP e login) como prova.
     /// </summary>
     Task<ServiceResponse<bool>> DeleteAccountAsync(
         long userKinkId,

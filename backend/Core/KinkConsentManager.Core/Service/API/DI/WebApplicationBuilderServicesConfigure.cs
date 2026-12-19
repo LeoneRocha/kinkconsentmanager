@@ -8,6 +8,8 @@ using KinkConsentManager.Core.Domain.Options;
 using KinkConsentManager.Core.Domain.Validators.Authentication;
 using KinkConsentManager.Core.Infrastructure.Caching;
 using KinkConsentManager.Core.Infrastructure.Data;
+using KinkConsentManager.Core.Infrastructure.DataSeed;
+using KinkConsentManager.Core.Infrastructure.Terms;
 using KinkConsentManager.Core.Infrastructure.Jobs;
 using KinkConsentManager.Core.Infrastructure.Repositories;
 using KinkConsentManager.Core.Infrastructure.Schemas;
@@ -41,6 +43,7 @@ using SmartCoreHub.Core.SDK.Service.API.Authentication.Cookies;
 using SmartCoreHub.Core.SDK.Service.API.DI.Cors.Extensions;
 using SmartCoreHub.Core.SDK.Service.API.DI.Cors.Options;
 using SmartCoreHub.Core.SDK.Infrastructure.Data.DependencyInjection;
+using SmartCoreHub.Core.SDK.Infrastructure.Data.Configurations;
 using SmartCoreHub.Core.SDK.Infrastructure.Jobs;
 
 namespace KinkConsentManager.Core.Service.API.DI;
@@ -99,6 +102,17 @@ public static class WebApplicationBuilderServicesConfigure
         builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(KinkConsentManagerGenericRepository<>));
         builder.Services.AddScoped<IUserKinkRepository, UserKinkRepository>();
         builder.Services.AddScoped<IUserKinkAcceptedTermRepository, UserKinkAcceptedTermRepository>();
+        builder.Services.AddScoped<ITermsDocumentVersionRepository, TermsDocumentVersionRepository>();
+        builder.Services.AddSingleton<ITermsSnapshotCatalog, EmbeddedTermsSnapshotCatalog>();
+        builder.Services.AddScoped<ITermsDocumentService, TermsDocumentService>();
+        builder.Services.AddScoped<TermsDocumentSeeder>();
+        // No provedor InMemory (testes) a carga não roda: gravar antes do EnsureCreated impediria o HasData do seed de usuários.
+        if (!DatabaseProviderNameHelper.Normalize(
+                builder.Configuration.GetValue("DatabaseProvider", DatabaseProviderNameHelper.PostgreSql))
+            .Equals(DatabaseProviderNameHelper.InMemory, StringComparison.Ordinal))
+        {
+            builder.Services.AddHostedService<TermsDocumentSeedHostedService>();
+        }
         builder.Services.AddScoped<IUserKinkRefreshTokenRepository, UserKinkRefreshTokenRepository>();
         builder.Services.Configure<TermsOfUseOptions>(
             builder.Configuration.GetSection(TermsOfUseOptions.SectionName));

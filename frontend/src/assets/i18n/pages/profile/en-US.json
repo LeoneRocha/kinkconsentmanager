@@ -105,7 +105,7 @@
       "saveError": "Could not save your default checklist answers. Review them and try again."
     },
     "accountSecurityTitle": "Account security",
-    "accountSecurityHint": "Manage your password or permanently delete your account and personal data.",
+    "accountSecurityHint": "Manage your password or permanently delete your account.",
     "account": {
       "changePassword": {
         "title": "Change password",

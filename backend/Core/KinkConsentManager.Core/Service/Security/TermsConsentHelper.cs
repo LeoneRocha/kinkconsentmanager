@@ -1,6 +1,7 @@
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Enums;
+using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Domain.Options;
 using SmartCoreHub.Core.SDK.Domain.Interfaces.Common;
 
@@ -60,6 +61,13 @@ internal static class TermsConsentHelper
         TermsConsentVersionType.None => null,
         _ => null
     };
+
+    internal static void ApplyEvidence(UserKinkAcceptedTerm term, TermsAcceptanceEvidence? evidence)
+    {
+        term.TermsLanguage = evidence?.Language;
+        term.TermsContentSha256 = evidence?.ContentSha256;
+        term.TermsPublishedAtUtc = evidence?.PublishedAtUtc;
+    }
 
     internal static string? TruncateIp(string? remoteIp)
     {

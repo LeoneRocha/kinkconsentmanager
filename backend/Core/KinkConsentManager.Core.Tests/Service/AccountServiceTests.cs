@@ -8,6 +8,7 @@ using SmartCoreHub.Core.SDK.Domain.Interfaces.Localization;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Localization.MessageKeys;
+using KinkConsentManager.Core.Domain.Models;
 using KinkConsentManager.Core.Domain.Options;
 using SmartCoreHub.Core.SDK.Domain.Security.ExternalIdentity;
 using KinkConsentManager.Core.Domain.Validators.Account;
@@ -35,6 +36,7 @@ public sealed class AccountServiceTests
     private Mock<IUserKinkRefreshTokenRepository> _refreshTokenRepositoryMock = null!;
     private Mock<ISharedChecklistCacheService> _shareCacheMock = null!;
     private Mock<IAppLogger> _loggerMock = null!;
+    private Mock<ITermsDocumentService> _termsDocumentsMock = null!;
     private Mock<IExternalIdentityService> _externalIdentityMock = null!;
     private Mock<IUserKinkExternalLoginRepository> _externalLoginRepositoryMock = null!;
     private Mock<IUserIdentityProtectionService> _identityProtectionMock = null!;
@@ -48,6 +50,7 @@ public sealed class AccountServiceTests
         _refreshTokenRepositoryMock = new Mock<IUserKinkRefreshTokenRepository>();
         _shareCacheMock = new Mock<ISharedChecklistCacheService>();
         _loggerMock = new Mock<IAppLogger>();
+        _termsDocumentsMock = new Mock<ITermsDocumentService>();
 
         var services = new ServiceCollection();
         services.AddLogging();
@@ -78,7 +81,8 @@ public sealed class AccountServiceTests
             _shareCacheMock.Object,
             _acceptedTermRepositoryMock.Object,
             _serviceProvider.GetRequiredService<ISmartCoreHubMapper>(),
-            Options.Create(new TermsOfUseOptions()));
+            Options.Create(new TermsOfUseOptions()),
+            _termsDocumentsMock.Object);
         var validation = new AccountValidationDependencies(
             _serviceProvider.GetRequiredService<IValidator<ChangePasswordRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidator<DeleteAccountRequestDto>>(),
@@ -444,6 +448,108 @@ public sealed class AccountServiceTests
             savedTerm!.Source.Should().Be(TermsAcceptanceSourceType.ExternalLoginPrompt);
             savedTerm.AcceptedIp.Should().Be("198.51.100.10");
             savedTerm.LoginSnapshot.Should().Be("kcm_ext_01");
+        }
+    }
+
+    [Test]
+    public async Task AcceptTermsAsync_WhenLanguageIsSupported_ShouldStoreLanguageAndHashOnNewRecord()
+    {
+        // Cenário: Aceite pós-login informa o idioma exibido (pt-BR) e o texto da versão está gravado.
+        // Objetivo: O aceite novo grava idioma, hash e data de publicação do texto aceito.
+        var user = new UserKink { Id = 120, IsActive = true };
+        user.SetLogin("kcm_lang_01");
+        _userRepositoryMock
+            .Setup(r => r.GetByIdWithExternalLoginsAsync(120, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _acceptedTermRepositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(120, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkAcceptedTerm?)null);
+        var publishedAt = new DateTime(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
+        _termsDocumentsMock
+            .Setup(s => s.ResolveEvidenceAsync(TermsConsentVersionType.V1_0_0, "pt-BR", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TermsAcceptanceEvidence("pt-BR", new string('a', 64), publishedAt));
+        UserKinkAcceptedTerm? saved = null;
+        _acceptedTermRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()))
+            .Callback<UserKinkAcceptedTerm, CancellationToken>((t, _) => saved = t)
+            .ReturnsAsync((UserKinkAcceptedTerm t, CancellationToken _) => t);
+
+        var response = await _sut.AcceptTermsAsync(120, new AcceptTermsRequestDto(true, TermsLanguage: "pt-BR"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            saved!.TermsLanguage.Should().Be("pt-BR");
+            saved.TermsContentSha256.Should().Be(new string('a', 64));
+            saved.TermsPublishedAtUtc.Should().Be(publishedAt);
+        }
+    }
+
+    [TestCase(null)]
+    [TestCase("fr-FR")]
+    public async Task AcceptTermsAsync_WhenLanguageIsMissingOrUnsupported_ShouldStoreNullLanguageAndHashAndStillAccept(string? language)
+    {
+        // Cenário: Cliente antigo (sem idioma) ou idioma não suportado; o serviço de textos não devolve evidência.
+        // Objetivo: O aceite é gravado com idioma, hash e data nulos, sem recusa e sem presumir idioma.
+        var user = new UserKink { Id = 121, IsActive = true };
+        user.SetLogin("kcm_lang_02");
+        _userRepositoryMock
+            .Setup(r => r.GetByIdWithExternalLoginsAsync(121, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _acceptedTermRepositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(121, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkAcceptedTerm?)null);
+        UserKinkAcceptedTerm? saved = null;
+        _acceptedTermRepositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkAcceptedTerm>(), It.IsAny<CancellationToken>()))
+            .Callback<UserKinkAcceptedTerm, CancellationToken>((t, _) => saved = t)
+            .ReturnsAsync((UserKinkAcceptedTerm t, CancellationToken _) => t);
+
+        var response = await _sut.AcceptTermsAsync(121, new AcceptTermsRequestDto(true, TermsLanguage: language));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            saved!.TermsLanguage.Should().BeNull();
+            saved.TermsContentSha256.Should().BeNull();
+            saved.TermsPublishedAtUtc.Should().BeNull();
+        }
+    }
+
+    [Test]
+    public async Task AcceptTermsAsync_WhenUpdatingOlderRecord_ShouldReplaceLanguageAndHash()
+    {
+        // Cenário: Aceite anterior com versão divergente é atualizado e o cliente informa o idioma exibido.
+        // Objetivo: O registro atualizado traz o idioma e o hash do novo aceite.
+        var existing = new UserKinkAcceptedTerm
+        {
+            Id = 600,
+            UserKinkId = 122,
+            ConsentType = TermsConsentType.TermsOfUse,
+            ConsentVersion = TermsConsentVersionType.None,
+            Accepted = true,
+            AcceptedAtUtc = DateTime.UtcNow.AddDays(-5),
+            TermsLanguage = "es-ES",
+            TermsContentSha256 = new string('f', 64)
+        };
+        var user = new UserKink { Id = 122, IsActive = true, AcceptedTerm = existing };
+        user.SetLogin("kcm_lang_03");
+        _userRepositoryMock
+            .Setup(r => r.GetByIdWithExternalLoginsAsync(122, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _acceptedTermRepositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(122, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+        _termsDocumentsMock
+            .Setup(s => s.ResolveEvidenceAsync(TermsConsentVersionType.V1_0_0, "en-US", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TermsAcceptanceEvidence("en-US", new string('b', 64), null));
+
+        await _sut.AcceptTermsAsync(122, new AcceptTermsRequestDto(true, "1.0.0", "en-US"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            existing.TermsLanguage.Should().Be("en-US");
+            existing.TermsContentSha256.Should().Be(new string('b', 64));
         }
     }
 

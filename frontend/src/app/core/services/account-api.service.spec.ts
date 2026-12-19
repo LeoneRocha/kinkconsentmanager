@@ -5,6 +5,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { ACCOUNT_MESSAGE_KEYS, AccountApiError } from '../models';
 import { AccountApiService } from './account-api.service';
 import { API_BASE_URL } from './base-data.service';
+import { I18nService } from './i18n.service';
 
 describe('AccountApiService', () => {
   let service: AccountApiService;
@@ -42,6 +43,7 @@ describe('AccountApiService', () => {
 
   afterEach(() => {
     httpMock.verify();
+    TestBed.inject(I18nService).clearSavedLanguage();
   });
 
   it('should call POST /api/v1/account/password and succeed on 200', () => {
@@ -161,7 +163,10 @@ describe('AccountApiService', () => {
     expect(caught?.message).toBe('Type DELETE to confirm.');
   });
 
+  // Cenário: Aceite dos Termos com o app exibido em es-ES.
+  // Objetivo: O corpo da requisição leva o idioma realmente exibido (termsLanguage).
   it('should call POST /api/v1/account/terms/accept and return updated user', () => {
+    TestBed.inject(I18nService).setLanguage('es-ES');
     let returnedLogin: string | undefined;
     service.acceptTerms('1.0.0').subscribe((user) => {
       returnedLogin = user.login;
@@ -169,7 +174,11 @@ describe('AccountApiService', () => {
 
     const req = httpMock.expectOne('https://api.example.test/api/v1/account/terms/accept');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ accepted: true, consentVersion: '1.0.0' });
+    expect(req.request.body).toEqual({
+      accepted: true,
+      consentVersion: '1.0.0',
+      termsLanguage: 'es-ES',
+    });
     req.flush({
       isSuccess: true,
       statusCode: 200,

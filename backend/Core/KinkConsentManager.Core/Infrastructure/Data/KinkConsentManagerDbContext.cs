@@ -62,6 +62,11 @@ public class KinkConsentManagerDbContext : DbContext
     /// </summary>
     public DbSet<UserKinkAcceptedTermArchive> UserKinkAcceptedTermArchives => Set<UserKinkAcceptedTermArchive>();
 
+    /// <summary>
+    /// Texto integral e imutável de cada versão dos Termos por idioma (sem vínculo com usuário).
+    /// </summary>
+    public DbSet<TermsDocumentVersion> TermsDocumentVersions => Set<TermsDocumentVersion>();
+
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

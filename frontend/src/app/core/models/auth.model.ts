@@ -37,6 +37,8 @@ export interface RegisterRequest {
   readonly confirmPassword: string;
   readonly acceptTerms: boolean;
   readonly termsVersion?: string;
+  /** Idioma realmente exibido nos Termos no momento do aceite (pt-BR, en-US ou es-ES). */
+  readonly termsLanguage?: string;
 }
 
 export interface ForgotPasswordRequest {

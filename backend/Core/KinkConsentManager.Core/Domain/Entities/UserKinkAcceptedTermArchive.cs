@@ -9,7 +9,10 @@ namespace KinkConsentManager.Core.Domain.Entities;
 /// </summary>
 public class UserKinkAcceptedTermArchive : LongEntityBase
 {
-    /// <summary>Identificador da conta original (sem integridade referencial; o <c>Id</c> nunca é reutilizado).</summary>
+    /// <summary>
+    /// Identificador da conta original, sem integridade referencial. Hoje o <c>Id</c> não é reutilizado, mas isso não é
+    /// garantido se a sequência da tabela <c>UserKinks</c> for reiniciada ou reordenada.
+    /// </summary>
     public long OriginalUserKinkId { get; set; }
 
     /// <summary>Identificador do aceite original em <c>UserKinkAcceptedTerms</c>.</summary>

@@ -65,9 +65,10 @@ public interface IUserKinkRepository : IGenericRepository<UserKink>
     Task<UserKink?> GetByActivationTokenHashAsync(string activationTokenHash, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Executa a exclusão física definitiva do usuário e de todos os seus dados pessoais dependentes
-    /// (perfil, checklists, links de compartilhamento, refresh tokens e vínculos externos), retornando os tokens de share
-    /// que precisam ser invalidados do cache em memória.
+    /// Executa a exclusão física definitiva do usuário e de seus dados dependentes (perfil, checklists, links de
+    /// compartilhamento, refresh tokens e vínculos externos), retornando os tokens de share que precisam ser invalidados
+    /// do cache em memória. Exceção (R-GOV-ACCOUNT-DELETION): a prova do aceite dos Termos é copiada para
+    /// <c>UserKinkAcceptedTermArchives</c> e mantida.
     /// </summary>
     Task<IReadOnlyList<Guid>> HardDeleteWithCascadeAsync(long userKinkId, CancellationToken cancellationToken = default);
 }

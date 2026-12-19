@@ -8,6 +8,9 @@
 --   repair     : alinha a sequência ao MAX da coluna, reconstrói índices e atualiza estatísticas.
 --   resequence : renumera a chave em 1, 2, 3, ... pela ordem atual, atualiza FKs e depois faz o repair.
 --
+-- ATENCAO: nao use o modo resequence na tabela UserKinks. UserKinkAcceptedTermArchives.OriginalUserKinkId
+-- nao tem FK e nao seria atualizada; o registro do aceite passaria a apontar para outra pessoa.
+--
 -- PostgreSQL 13 ou superior. Execute no banco da aplicação, fora do horário de uso.
 -- REINDEX bloqueia escrita na tabela. Faça backup antes do modo resequence.
 --

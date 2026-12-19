@@ -61,6 +61,7 @@ export class TermsAcceptancePageComponent implements OnInit {
   protected readonly hasReachedEnd = signal(false);
   private readonly termsScroll = viewChild<ElementRef<HTMLElement>>('termsScroll');
   private static readonly scrollEndThresholdPx = 16;
+  private resizeObserver: ResizeObserver | null = null;
 
   constructor() {
     afterNextRender(() => {
@@ -76,10 +77,12 @@ export class TermsAcceptancePageComponent implements OnInit {
 
       // Reavalia quando o contêiner ou o conteúdo mudam de tamanho; só pode habilitar a caixa.
       const observer = new ResizeObserver(() => this.enableIfReachedEnd(container));
+      this.resizeObserver = observer;
       observer.observe(container);
       Array.from(container.children).forEach((child) => observer.observe(child));
-      this.destroyRef.onDestroy(() => observer.disconnect());
     });
+
+    this.destroyRef.onDestroy(() => this.disconnectResizeObserver());
 
     effect(() => {
       if (!this.authService.isAuthenticated()) {
@@ -135,7 +138,14 @@ export class TermsAcceptancePageComponent implements OnInit {
     const thresholdPx = TermsAcceptancePageComponent.scrollEndThresholdPx;
     if (container.scrollTop + container.clientHeight >= container.scrollHeight - thresholdPx) {
       this.hasReachedEnd.set(true);
+      // A caixa já foi liberada e nunca volta a bloquear: o observer não tem mais função.
+      this.disconnectResizeObserver();
     }
+  }
+
+  private disconnectResizeObserver(): void {
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
   }
 
   protected onIgnore(): void {

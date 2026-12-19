@@ -11,6 +11,9 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Infrastructure\Schemas\checklist-v1.json" />
+    <!-- Cópias dos Termos por versão e idioma (provas): nome lógico TermsSnapshots/<versão>/<idioma>.json -->
+    <EmbeddedResource Include="Infrastructure\Resources\TermsSnapshots\**\*.json"
+                      LogicalName="TermsSnapshots/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

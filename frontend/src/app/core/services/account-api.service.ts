@@ -134,7 +134,7 @@ export class AccountApiService {
   }
 
   /**
-   * Executa a exclusão definitiva da conta autenticada e de todos os dados associados (LGPD).
+   * Executa a exclusão definitiva da conta autenticada e dos dados associados (LGPD); só o registro do aceite dos Termos é mantido como prova.
    */
   deleteAccount(payload: DeleteAccountRequest): Observable<void> {
     return this.http
@@ -156,9 +156,10 @@ export class AccountApiService {
    */
   acceptTerms(consentVersion?: string): Observable<AuthUser> {
     const resolvedVersion = consentVersion ?? this.termsConfig.currentVersion;
+    const termsLanguage = this.i18n.currentLang();
     const payload: AcceptTermsRequest = resolvedVersion
-      ? { accepted: true, consentVersion: resolvedVersion }
-      : { accepted: true };
+      ? { accepted: true, consentVersion: resolvedVersion, termsLanguage }
+      : { accepted: true, termsLanguage };
 
     return this.http
       .post<ApiServiceResponse<AuthUser>>(this.buildUrl('terms/accept'), payload, {

@@ -35,6 +35,15 @@ public class UserKinkAcceptedTerm : LongEntityBase
     /// </summary>
     public string? LoginSnapshot { get; set; }
 
+    /// <summary>Idioma do texto exibido e aceito (<c>pt-BR</c>, <c>en-US</c> ou <c>es-ES</c>); nulo quando não informado ou não suportado.</summary>
+    public string? TermsLanguage { get; set; }
+
+    /// <summary>SHA-256 do texto canônico aceito (ver <c>TermsDocumentVersions</c>); nulo quando o idioma não foi informado.</summary>
+    public string? TermsContentSha256 { get; set; }
+
+    /// <summary>Data de publicação da versão dos Termos aceita; nula enquanto não houver fonte confiável.</summary>
+    public DateTime? TermsPublishedAtUtc { get; set; }
+
     /// <summary>Navegação para o usuário titular.</summary>
     public virtual UserKink? UserKink { get; set; }
 }

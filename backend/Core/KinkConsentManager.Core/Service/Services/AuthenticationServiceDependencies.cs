@@ -145,6 +145,9 @@ public sealed class AuthenticationAccountDependencies
     /// <summary>Opções de versionamento dos Termos de Uso.</summary>
     public TermsOfUseOptions TermsOptions { get; }
 
+    /// <summary>Texto versionado dos Termos, usado para gravar idioma e hash no aceite (opcional em testes legados).</summary>
+    public ITermsDocumentService? TermsDocuments { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AuthenticationAccountDependencies"/>.
     /// </summary>
@@ -154,7 +157,8 @@ public sealed class AuthenticationAccountDependencies
         IRandomPasswordGenerator temporaryPasswordGenerator,
         IOptions<AccountActivationOptions> activationOptions,
         IOptions<PasswordRecoveryOptions> recoveryOptions,
-        IOptions<TermsOfUseOptions>? termsOptions = null)
+        IOptions<TermsOfUseOptions>? termsOptions = null,
+        ITermsDocumentService? termsDocuments = null)
     {
         EmailDispatch = emailDispatch ?? throw new ArgumentNullException(nameof(emailDispatch));
         ActivationTokenGenerator = activationTokenGenerator
@@ -164,6 +168,7 @@ public sealed class AuthenticationAccountDependencies
         ActivationOptions = activationOptions?.Value ?? throw new ArgumentNullException(nameof(activationOptions));
         RecoveryOptions = recoveryOptions?.Value ?? throw new ArgumentNullException(nameof(recoveryOptions));
         TermsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
+        TermsDocuments = termsDocuments;
     }
 }
 

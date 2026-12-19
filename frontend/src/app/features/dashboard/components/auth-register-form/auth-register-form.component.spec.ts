@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { I18nService } from '../../../../core/services/i18n.service';
 import { TERMS_ACCEPTANCE_CONFIG } from '../../../../core/services/terms-acceptance.config';
 import { AuthRegisterFormComponent } from './auth-register-form.component';
 
@@ -60,6 +61,7 @@ describe('AuthRegisterFormComponent', () => {
   });
 
   afterEach(() => {
+    TestBed.inject(I18nService).clearSavedLanguage();
     jest.restoreAllMocks();
   });
 
@@ -67,6 +69,7 @@ describe('AuthRegisterFormComponent', () => {
   // Objetivo: Validar políticas de login/e-mail/senha/confirmação e emissão de RegisterRequest.
   it('should emit RegisterRequest when all fields satisfy validation rules', async () => {
     // Arrange
+    TestBed.inject(I18nService).setLanguage('pt-BR');
     const submitSpy = jest.spyOn(component.submitted, 'emit');
     const hostEl = fixture.nativeElement as HTMLElement;
 
@@ -113,6 +116,7 @@ describe('AuthRegisterFormComponent', () => {
       confirmPassword: 'Strong@123',
       acceptTerms: true,
       termsVersion: '1.0.0',
+      termsLanguage: 'pt-BR',
     });
   });
 

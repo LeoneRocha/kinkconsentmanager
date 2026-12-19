@@ -105,10 +105,13 @@ Separar `CurrentVersion` (versão dos novos aceites) de `MinimumRequiredVersion`
 | Etapa | Status |
 |---|---|
 | Bloco 1: código, textos e testes | ✅ 18/12/2026 |
-| Bloco 1: `revisor` | ⬜ |
+| Bloco 1: `revisor` | ✅ aprovado (commit `5386cd6`); correções aplicadas com o Bloco 2 |
 | Bloco 2.1: texto 1.0.0 salvo em `Infrastructure/Resources/TermsSnapshots/1.0.0/` (3 idiomas, cópia exata do git antes de `8bc4514`) | ✅ 18/12/2026 |
-| Bloco 2.2: tabela, migration, carga inicial, serviço, idioma e hash no aceite, testes | ⬜ |
-| Bloco 3: versão 1.1.0 | ⬜ depende da resposta sobre usuários reais |
+| Bloco 2.2: tabela, migration, carga inicial, serviço, idioma e hash no aceite, testes | ✅ 18/12/2026 (migration `AddTermsDocumentVersions` criada e não aplicada; paridade com o frontend fica no Bloco 3) |
+| Bloco 3: versão 1.1.0, com novo aceite de todos (C1) | ⬜ próximo passo |
 
-- **Os arquivos da 1.0.0 não devem ser editados:** são a prova do texto antigo. Ainda não são usados por nenhum código nem embutidos no build (falta o `EmbeddedResource` no csproj, etapa 2.2).
+- **Os arquivos da 1.0.0 não devem ser editados:** são a prova do texto antigo. Agora são recursos embutidos (`EmbeddedResource` no csproj) e carregados pela carga inicial.
+- **Os Blocos 2 e 3 precisam ir ao ar juntos:** até o Bloco 3, o aceite gravaria o hash da 1.0.0 enquanto a tela mostra o texto novo.
+- **Deploy:** as migrations (`AddUserKinkAcceptedTermArchives` e `AddTermsDocumentVersions`) precisam ser aplicadas **antes** do deploy da API.
+- **Revisão do Bloco 1 (commit 5386cd6):** itens aplicados junto da 2.2: reforço do catch de `HardDeleteWithCascadeAsync` (grava a cópia se o arquivo faltar), testes com interceptor, conferência do arquivo em "Desvincular todos", comentários, `ResizeObserver`, teste de hash com CRLF/LF e aviso no script de resequenciamento. O `accountSecurityHint` foi aprovado pelo PO e aplicado nos 3 idiomas.
 - **O texto 1.1.0 só deve ser salvo na publicação**, porque `termsLastUpdated` ainda vai receber a data real.

@@ -247,11 +247,12 @@ public sealed class UserKinkRepository
             _context.Set<UserKinkExternalLogin>().RemoveRange(user.ExternalLogins);
         }
 
-        if (user.AcceptedTerm is not null)
+        var acceptedTerm = user.AcceptedTerm;
+        if (acceptedTerm is not null)
         {
             // Exceção documentada à R-GOV-ACCOUNT-DELETION: a prova do aceite é copiada (no mesmo SaveChanges) antes da remoção.
-            await ArchiveAcceptedTermAsync(user.AcceptedTerm, cancellationToken);
-            _context.Set<UserKinkAcceptedTerm>().Remove(user.AcceptedTerm);
+            await ArchiveAcceptedTermAsync(acceptedTerm, cancellationToken);
+            _context.Set<UserKinkAcceptedTerm>().Remove(acceptedTerm);
         }
 
         if (user.Profile is not null)
@@ -275,43 +276,58 @@ public sealed class UserKinkRepository
             {
                 throw;
             }
+
+            // A conta sumiu, mas a prova do aceite nunca pode se perder: se o arquivo não existe, grava a cópia já montada.
+            if (acceptedTerm is not null && !await IsArchivedAsync(acceptedTerm, cancellationToken))
+            {
+                await _context.Set<UserKinkAcceptedTermArchive>()
+                    .AddAsync(BuildArchive(acceptedTerm), cancellationToken);
+                await _context.SaveChangesAsync(cancellationToken);
+            }
         }
 
         return shareTokens;
     }
 
-    private async Task ArchiveAcceptedTermAsync(UserKinkAcceptedTerm term, CancellationToken cancellationToken)
-    {
-        var archives = _context.Set<UserKinkAcceptedTermArchive>();
-        var alreadyArchived = await archives.AsNoTracking().AnyAsync(
+    private async Task<bool> IsArchivedAsync(UserKinkAcceptedTerm term, CancellationToken cancellationToken) =>
+        await _context.Set<UserKinkAcceptedTermArchive>().AsNoTracking().AnyAsync(
             a => a.OriginalUserKinkId == term.UserKinkId
                  && a.ConsentVersion == term.ConsentVersion
                  && a.AcceptedAtUtc == term.AcceptedAtUtc,
             cancellationToken);
-        if (alreadyArchived)
+
+    private async Task ArchiveAcceptedTermAsync(UserKinkAcceptedTerm term, CancellationToken cancellationToken)
+    {
+        if (await IsArchivedAsync(term, cancellationToken))
         {
             return;
         }
 
+        await _context.Set<UserKinkAcceptedTermArchive>().AddAsync(BuildArchive(term), cancellationToken);
+    }
+
+    private static UserKinkAcceptedTermArchive BuildArchive(UserKinkAcceptedTerm term)
+    {
         var now = DateTime.UtcNow;
-        await archives.AddAsync(
-            new UserKinkAcceptedTermArchive
-            {
-                OriginalUserKinkId = term.UserKinkId,
-                OriginalAcceptedTermId = term.Id,
-                ConsentType = term.ConsentType,
-                ConsentVersion = term.ConsentVersion,
-                AcceptedAtUtc = term.AcceptedAtUtc,
-                AcceptedIp = term.AcceptedIp,
-                Source = term.Source,
-                LoginSnapshot = term.LoginSnapshot,
-                ArchiveReason = TermsArchiveReasonType.AccountDeleted,
-                ArchivedAtUtc = now,
-                AccountDeletedAtUtc = now,
-                CreatedAt = now,
-                UpdatedAt = now,
-                IsActive = true
-            },
-            cancellationToken);
+        return new UserKinkAcceptedTermArchive
+        {
+            OriginalUserKinkId = term.UserKinkId,
+            OriginalAcceptedTermId = term.Id,
+            ConsentType = term.ConsentType,
+            ConsentVersion = term.ConsentVersion,
+            AcceptedAtUtc = term.AcceptedAtUtc,
+            AcceptedIp = term.AcceptedIp,
+            Source = term.Source,
+            LoginSnapshot = term.LoginSnapshot,
+            TermsPublishedAtUtc = term.TermsPublishedAtUtc,
+            TermsLanguage = term.TermsLanguage,
+            TermsContentSha256 = term.TermsContentSha256,
+            ArchiveReason = TermsArchiveReasonType.AccountDeleted,
+            ArchivedAtUtc = now,
+            AccountDeletedAtUtc = now,
+            CreatedAt = now,
+            UpdatedAt = now,
+            IsActive = true
+        };
     }
 }

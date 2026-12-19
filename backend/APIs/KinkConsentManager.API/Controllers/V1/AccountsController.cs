@@ -193,7 +193,7 @@ public sealed class AccountsController : BaseApiController
     }
 
     /// <summary>
-    /// Exclui definitivamente a conta do usuário autenticado e todos os dados pessoais associados (LGPD).
+    /// Exclui definitivamente a conta do usuário autenticado e seus dados (LGPD); só o registro do aceite dos Termos é mantido como prova.
     /// Contas com senha confirmam com a senha atual; contas sem senha confirmam com um ID token recente
     /// (no máximo 5 minutos) do provedor vinculado.
     /// </summary>

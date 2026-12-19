@@ -268,8 +268,8 @@ describe('TermsAcceptancePageComponent', () => {
   });
 
   // Cenário: O contêiner é redimensionado e o conteúdo passa a caber sem rolagem.
-  // Objetivo: Habilitar a caixa sem marcá-la e desconectar o observer ao destruir o componente.
-  it('should enable the checkbox on resize without checking it and disconnect on destroy', async () => {
+  // Objetivo: Habilitar a caixa sem marcá-la e desconectar o observer assim que ela é liberada, sem nova desconexão ao destruir.
+  it('should enable the checkbox on resize without checking it and disconnect as soon as it is released', async () => {
     const callbacks: Array<() => void> = [];
     const disconnectMock = jest.fn();
     const originalObserver = globalThis.ResizeObserver;
@@ -302,8 +302,36 @@ describe('TermsAcceptancePageComponent', () => {
 
       expect(checkbox.disabled).toBe(false);
       expect(checkbox.checked).toBe(false);
+      expect(disconnectMock).toHaveBeenCalledTimes(1);
 
       fixture.destroy();
+      expect(disconnectMock).toHaveBeenCalledTimes(1);
+    } finally {
+      globalThis.ResizeObserver = originalObserver;
+    }
+  });
+
+  // Cenário: A caixa nunca foi liberada e o componente é destruído.
+  // Objetivo: Desconectar o observer no destroy.
+  it('should disconnect the resize observer on destroy when the checkbox was never released', async () => {
+    const disconnectMock = jest.fn();
+    const originalObserver = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {
+        disconnectMock();
+      }
+    } as unknown as typeof ResizeObserver;
+    jest.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(600);
+    jest.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(200);
+
+    try {
+      await createFixture('/dashboard');
+      expect(disconnectMock).not.toHaveBeenCalled();
+
+      fixture.destroy();
+
       expect(disconnectMock).toHaveBeenCalledTimes(1);
     } finally {
       globalThis.ResizeObserver = originalObserver;

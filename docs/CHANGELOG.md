@@ -6,6 +6,17 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Texto dos Termos versionado e idioma/hash no aceite (Bloco 2.2, `2026-12-18`)
+
+- **Backend:** tabela `TermsDocumentVersions` (texto canônico comprimido por versão e idioma, SHA-256, algoritmo gravado na linha, índice único por tipo, versão e idioma); `TermsContentCanonicalizer` (única função de hash, independente de ordem das chaves e de CRLF/LF); `ITermsDocumentService`; carga inicial idempotente (`TermsDocumentSeeder` + `TermsDocumentSeedHostedService`) das cópias 1.0.0 embutidas, que falha com erro claro se o hash divergir e nunca sobrescreve. Sem endpoint novo.
+- **Aceite:** `UserKinkAcceptedTerm` ganhou `TermsLanguage`, `TermsContentSha256` e `TermsPublishedAtUtc` (opcionais), gravados no cadastro e em `AcceptTerms` e copiados para o arquivo na exclusão. `termsLanguage` (opcional, só `pt-BR`/`en-US`/`es-ES`) entra em `AcceptTermsRequestDto` e `RegisterUserKinkRequestDto`; ausente ou inválido grava nulo, sem recusar o aceite.
+- **Frontend:** cadastro e `/terms/accept` enviam o idioma realmente exibido.
+- **Migration:** `AddTermsDocumentVersions` (PostgreSQL): só a tabela nova, seu índice e as 3 colunas opcionais. Não aplicada em nenhum banco.
+- **Deploy:** as migrations (`AddUserKinkAcceptedTermArchives` e `AddTermsDocumentVersions`) precisam ser aplicadas **antes** do deploy da API. **Os Blocos 2 e 3 precisam ir ao ar juntos:** até o Bloco 3, o aceite gravaria o hash da 1.0.0 enquanto a tela já mostra o texto novo.
+- **Revisão do Bloco 1:** se o `SaveChanges` da exclusão falha e a conta já não existe, o repositório confere o arquivo e grava a cópia se faltar (conta ainda existente relança; falha na cópia sobe); testes com interceptor; "Desvincular todos" confere o arquivo; comentários que diziam "todos os dados" corrigidos; `terms-acceptance-page` desconecta o `ResizeObserver` ao liberar a caixa; aviso no script `resequence-and-repair-indexes.postgresql.sql` (não usar em `UserKinks`).
+
+---
+
 ## Registro do aceite dos Termos preservado na exclusão da conta (`2026-12-18`)
 
 - **Backend:** nova tabela `UserKinkAcceptedTermArchives` (sem FK para o usuário), entidade `UserKinkAcceptedTermArchive` e enum `TermsArchiveReasonType`. `UserKinkRepository.HardDeleteWithCascadeAsync` copia o aceite para o arquivo no mesmo `SaveChanges` que apaga a conta; sem aceite, não arquiva; segunda chamada não duplica; em exclusão concorrente só trata como "já feito" quando a conta comprovadamente não existe mais.

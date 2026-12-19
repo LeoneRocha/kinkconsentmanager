@@ -33,6 +33,8 @@ export interface ChangeLoginRequest {
 export interface AcceptTermsRequest {
   readonly accepted: boolean;
   readonly consentVersion?: string;
+  /** Idioma realmente exibido nos Termos no momento do aceite (pt-BR, en-US ou es-ES). */
+  readonly termsLanguage?: string;
 }
 
 /**

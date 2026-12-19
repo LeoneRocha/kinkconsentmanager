@@ -144,16 +144,22 @@ public sealed partial class AuthenticationService : IAuthenticationService
             if (_account.TermsOptions.Enabled && request.AcceptTerms)
             {
                 var utcNow = DateTime.UtcNow;
+                var acceptedVersion = TermsConsentHelper.ResolveVersion(request.TermsVersion, _account.TermsOptions);
+                var evidence = _account.TermsDocuments is null
+                    ? null
+                    : await _account.TermsDocuments.ResolveEvidenceAsync(
+                        acceptedVersion, request.TermsLanguage, cancellationToken);
                 user.AcceptedTerm = new UserKinkAcceptedTerm
                 {
                     ConsentType = TermsConsentType.TermsOfUse,
-                    ConsentVersion = TermsConsentHelper.ResolveVersion(request.TermsVersion, _account.TermsOptions),
+                    ConsentVersion = acceptedVersion,
                     Accepted = true,
                     AcceptedAtUtc = utcNow,
                     AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp),
                     Source = TermsAcceptanceSourceType.EmailRegistration,
                     LoginSnapshot = user.Login
                 };
+                TermsConsentHelper.ApplyEvidence(user.AcceptedTerm, evidence);
             }
 
             var persisted = await _userKinkRepository.AddAsync(user, cancellationToken);

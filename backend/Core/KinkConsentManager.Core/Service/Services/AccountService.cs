@@ -35,6 +35,7 @@ public sealed class AccountService : IAccountService
     private readonly ISharedChecklistCacheService _sharedChecklistCacheService;
     private readonly ISmartCoreHubMapper? _mapper;
     private readonly TermsOfUseOptions _termsOptions;
+    private readonly ITermsDocumentService? _termsDocuments;
     private readonly IValidator<ChangePasswordRequestDto> _changePasswordValidator;
     private readonly IValidator<DeleteAccountRequestDto> _deleteAccountValidator;
     private readonly IValidator<AcceptTermsRequestDto>? _acceptTermsValidator;
@@ -69,6 +70,7 @@ public sealed class AccountService : IAccountService
         _sharedChecklistCacheService = persistence.SharedChecklistCacheService;
         _mapper = persistence.Mapper;
         _termsOptions = persistence.TermsOptions;
+        _termsDocuments = persistence.TermsDocuments;
         _changePasswordValidator = validation.ChangePasswordValidator;
         _deleteAccountValidator = validation.DeleteAccountValidator;
         _acceptTermsValidator = validation.AcceptTermsValidator;
@@ -267,6 +269,9 @@ public sealed class AccountService : IAccountService
 
             var targetVersion = TermsConsentHelper.ResolveVersion(request.ConsentVersion, _termsOptions);
             var existing = await _acceptedTermRepository.GetByUserKinkIdAsync(user.Id, cancellationToken);
+            var evidence = _termsDocuments is null
+                ? null
+                : await _termsDocuments.ResolveEvidenceAsync(targetVersion, request.TermsLanguage, cancellationToken);
 
             if (existing is null)
             {
@@ -281,6 +286,7 @@ public sealed class AccountService : IAccountService
                     Source = TermsAcceptanceSourceType.ExternalLoginPrompt,
                     LoginSnapshot = loginSnapshot
                 };
+                TermsConsentHelper.ApplyEvidence(acceptedTerm, evidence);
 
                 var persistedTerm = await _acceptedTermRepository.AddAsync(acceptedTerm, cancellationToken);
                 user.AcceptedTerm = persistedTerm;
@@ -301,6 +307,7 @@ public sealed class AccountService : IAccountService
                 existing.AcceptedIp = TermsConsentHelper.TruncateIp(remoteIp);
                 existing.Source = TermsAcceptanceSourceType.ExternalLoginPrompt;
                 existing.LoginSnapshot = loginSnapshot;
+                TermsConsentHelper.ApplyEvidence(existing, evidence);
                 existing.IsActive = true;
                 existing.UpdateTimestamp();
 

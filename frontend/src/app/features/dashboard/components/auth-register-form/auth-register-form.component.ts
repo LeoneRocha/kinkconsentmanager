@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { RegisterRequest } from '../../../../core/models';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
+import { I18nService } from '../../../../core/services/i18n.service';
 import { TERMS_ACCEPTANCE_CONFIG } from '../../../../core/services/terms-acceptance.config';
 import {
   passwordPolicyValidator,
@@ -25,6 +26,7 @@ const LOGIN_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/;
 export class AuthRegisterFormComponent {
   private readonly fb = inject(FormBuilder);
   private readonly termsConfig = inject(TERMS_ACCEPTANCE_CONFIG);
+  private readonly i18n = inject(I18nService);
 
   readonly isLoading = input<boolean>(false);
   readonly errorMessage = input<string | null>(null);
@@ -78,6 +80,7 @@ export class AuthRegisterFormComponent {
       ...(this.termsEnabled && this.termsConfig.currentVersion
         ? { termsVersion: this.termsConfig.currentVersion }
         : {}),
+      ...(this.termsEnabled ? { termsLanguage: this.i18n.currentLang() } : {}),
     });
   }
 

@@ -34,6 +34,9 @@ public sealed class AccountPersistenceDependencies
     /// <summary>Opções de versionamento dos Termos de Uso.</summary>
     public TermsOfUseOptions TermsOptions { get; }
 
+    /// <summary>Texto versionado dos Termos, usado para gravar idioma e hash no aceite (opcional em testes legados).</summary>
+    public ITermsDocumentService? TermsDocuments { get; }
+
     /// <summary>
     /// Inicializa uma nova instância de <see cref="AccountPersistenceDependencies"/>.
     /// </summary>
@@ -43,7 +46,8 @@ public sealed class AccountPersistenceDependencies
         ISharedChecklistCacheService sharedChecklistCacheService,
         IUserKinkAcceptedTermRepository? acceptedTermRepository = null,
         ISmartCoreHubMapper? mapper = null,
-        IOptions<TermsOfUseOptions>? termsOptions = null)
+        IOptions<TermsOfUseOptions>? termsOptions = null,
+        ITermsDocumentService? termsDocuments = null)
     {
         UserKinkRepository = userKinkRepository ?? throw new ArgumentNullException(nameof(userKinkRepository));
         RefreshTokenRepository = refreshTokenRepository ?? throw new ArgumentNullException(nameof(refreshTokenRepository));
@@ -52,6 +56,7 @@ public sealed class AccountPersistenceDependencies
         AcceptedTermRepository = acceptedTermRepository;
         Mapper = mapper;
         TermsOptions = termsOptions?.Value ?? new TermsOfUseOptions();
+        TermsDocuments = termsDocuments;
     }
 }
 

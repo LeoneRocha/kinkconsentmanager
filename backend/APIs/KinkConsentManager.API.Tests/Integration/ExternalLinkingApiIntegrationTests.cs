@@ -304,10 +304,11 @@ public sealed class ExternalLinkingDisabledApiIntegrationTests : ExternalLinking
     public async Task UnlinkAll_WithoutPasswordAndConfirmation_ShouldDeleteAccountWithCascadeAndRevokeSessions()
     {
         // Cenário: D-09 — conta sem senha confirma a exclusão com reautenticação Google recente.
-        // Objetivo: conta, vínculos e sessões somem (cascade); a resposta indica accountDeleted.
+        // Objetivo: conta, vínculos e sessões somem (cascade); a resposta indica accountDeleted e o aceite dos Termos permanece no arquivo.
         var subject = NewSubject();
         var google = await GoogleOnlyAccountAsync(subject);
         await AddMicrosoftLinkAsync(google.User.Id);
+        await SeedAcceptedTermAsync(google.User.Id, "unlink_all_archive_login");
 
         var response = await SendAsync(
             HttpMethod.Delete,
@@ -325,6 +326,7 @@ public sealed class ExternalLinkingDisabledApiIntegrationTests : ExternalLinking
             (await db.UserKinks.CountAsync(u => u.Id == google.User.Id)).Should().Be(0);
             (await db.UserKinkExternalLogins.CountAsync(l => l.UserKinkId == google.User.Id)).Should().Be(0);
             (await db.UserKinkRefreshTokens.CountAsync(t => t.UserKinkId == google.User.Id)).Should().Be(0);
+            (await db.UserKinkAcceptedTermArchives.CountAsync(a => a.OriginalUserKinkId == google.User.Id)).Should().Be(1);
         }
     }
 
