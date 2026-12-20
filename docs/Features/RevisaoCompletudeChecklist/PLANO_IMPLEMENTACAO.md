@@ -1,0 +1,144 @@
+# Plano de Implementação — Revisão e Completude do Checklist
+
+**Projeto:** KinkConsentManager · **Feature:** `RevisaoCompletudeChecklist`  
+**Data:** 20/12/2026 · **Versão do documento:** 1.0  
+**Referências:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) (decisões `RC-D*`, regras `RN-*`) · [MATRIZ_COBERTURA.md](./MATRIZ_COBERTURA.md) · [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
+
+**Regras que valem para todas as etapas** (`PROJECT_GUIDELINES.md`): enums base 0 congelados e Regra do 0 (§1.4), `R-GOV-SCHEMA`, i18n nas 3 culturas com `check:i18n`, componentes 4+1 com `OnPush`, testes Jest e NUnit em AAA, `CancellationToken` por último, transações só via estratégia de execução, `R-GOV-ACCOUNT-DELETION` e `R-GOV-GIT` (nada de commit, push ou branch).
+
+Fluxo de agentes por etapa: `arquiteto` → `implementador` → [`ux`, só com aprovação do PO] → `auxiliar` → `qa` (Etapas 4 e 6) → `revisor`.
+
+---
+
+## Etapa 1 — Versão Mínima (`RC-W1`)
+
+**Objetivo:** criar o contrato de versão e marcar tudo o que existe hoje como Mínimo, sem mudar nenhuma tela.
+
+### 1.1 Backend
+
+1. **Enum** `Domain/Enums/ChecklistVersionType.cs`:
+
+   ```csharp
+   namespace KinkConsentManager.Core.Domain.Enums;
+
+   /// <summary>Versão do checklist (quantidade de perguntas). Valores congelados: nunca renumerar nem reutilizar.</summary>
+   public enum ChecklistVersionType : byte
+   {
+       /// <summary>Perguntas do catálogo 3.0 (versão mínima).</summary>
+       Minimal = 0,
+
+       /// <summary>Mínima + perguntas comuns.</summary>
+       Standard = 1,
+
+       /// <summary>Padrão + nichos e detalhamentos.</summary>
+       Complete = 2
+   }
+   ```
+
+2. **Entidade e EF:** `UserKinkCheclist.VersionType` (padrão `Minimal`); em `UserKinkCheclistConfiguration`: `HasConversion<short>()`, `IsRequired()`, `HasDefaultValue(ChecklistVersionType.Minimal)`.
+3. **Migration** `AddChecklistVersionType` (PostgreSQL, schema `kink_consent`): `ALTER TABLE "UserKinkCheclists" ADD "VersionType" smallint NOT NULL DEFAULT 0`. Rodar `dotnet ef database update` só por Direct Connection (5432).
+4. **DTOs** (`UserKinkChecklistDtos.cs`): `ChecklistVersionType? VersionType` nos requests (`Upsert…`, `StartNew…`) e `ChecklistVersionType VersionType` nas respostas (`UserKinkChecklistDto`, `SharedChecklistPublicDto`). Mapeamento Mapperly atualizado.
+5. **Regras do serviço de checklist:**
+   - `start-new` e primeiro save: `request.VersionType ?? Minimal`.
+   - `PUT` em checklist existente: `request.VersionType` nulo preserva o valor salvo; valor menor que o salvo é rejeitado (`Validation.Checklist.VersionType.Downgrade`); valor fora do enum é rejeitado (`Validation.Checklist.VersionType.Invalid`). As duas chaves entram nos 4 `.resx` de `ValidationMessages` (invariante, `pt-BR`, `en-US`, `es-ES`), com `.WithErrorCode(...)`/`.WithMessageKey(...)` e `IValidationMessageService`.
+   - Verificar se o `PUT` mescla ou substitui as respostas. Se substituir, registrar o achado no progresso (risco "app antigo" do levantamento) antes da Etapa 3.
+6. **Catálogo:** `ChecklistSchemaCatalog` lê `minVersionType` por pergunta (ausente = `Minimal`) e expõe `IsVisibleIn(ChecklistVersionType)`; `ChecklistCompletionValidator` e `IChecklistCompletionService` passam a contar só as perguntas visíveis na versão do checklist. Com tudo Mínimo, o resultado é idêntico ao atual.
+7. **Cache de link:** `SharedChecklistCacheEntry.VersionType`; entrada antiga desserializada sem o campo = `Minimal`.
+8. **Catálogo `3.1`:** a cópia embutida `Infrastructure/Schemas/checklist-v1.json` é atualizada pelo `catalog:uids` (passo 1.2.2), nunca à mão.
+
+### 1.2 Frontend
+
+1. **Enum** `core/models/enums/checklist-version-type.ts` (`Minimal = 0`, `Standard = 1`, `Complete = 2`), exportado em `index.ts`, com o mesmo comentário de congelamento dos demais.
+2. **Catálogo `3.1`:** `minVersionType: 0` em cada uma das 51 perguntas de `assets/schemas/checklist-v1.json`; `schemaVersion: "3.1"`; `supersedes` inclui `"3.0"`. O script `scripts/generate-checklist-uids.mjs` passa a propagar o campo para a cópia do backend e o `--check` passa a compará-lo. O golden `id -> uid` não muda.
+3. **Modelo:** `ItemDefinition.minVersionType: ChecklistVersionType`; adapters de catálogo preenchem `Minimal` quando o campo falta (catálogo `3.0` em cache ou de terceiros).
+4. **Helper puro** `core/utils/checklist-version.helper.ts`:
+
+   ```ts
+   export function isItemVisibleInVersion(
+     item: Pick<ItemDefinition, 'minVersionType'>,
+     version: ChecklistVersionType,
+   ): boolean {
+     return item.minVersionType <= version;
+   }
+
+   /** Ausência (rascunho antigo, JSON sem o campo) é Mínima; nunca usar checagem falsy. */
+   export function resolveVersionType(raw: unknown): ChecklistVersionType | null {
+     if (raw === null || raw === undefined) {
+       return ChecklistVersionType.Minimal;
+     }
+     return isChecklistVersionType(raw) ? raw : null; // null = valor desconhecido: recusar na entrada
+   }
+   ```
+
+5. **Rascunho e estado:** `ChecklistDraft.versionType?` (leitura opcional, escrita sempre); `ChecklistStateService` ganha o signal `versionType` (inicial `Minimal`) e um `computed` de perguntas visíveis, usado pela contagem de progresso.
+6. **Persistência:** `checklist-local-autosave`, `checklist-cloud-autosave`, `checklist-cloud-api` e `checklist-answers-payload` gravam e leem `versionType`; `json-draft.service` aceita ausência e recusa valor desconhecido com a mensagem de arquivo incompatível já existente (sem chave i18n nova).
+7. **Link público:** `shared-checklist-api.service` lê `versionType` do DTO e a página filtra por ele.
+8. **Sem mudança de UI.** Nenhum texto novo na Etapa 1.
+
+### 1.3 Testes
+
+| Camada | Arquivo | Cenários |
+|---|---|---|
+| FE | `core/models/__tests__/schema-integrity.spec.ts` | Toda pergunta tem `minVersionType` válido; as 51 atuais são `Minimal`; catálogo `3.1` |
+| FE | `core/models/enums/__tests__/` | Paridade de valores com o backend (0, 1, 2) |
+| FE | `checklist-version.helper.spec.ts` | `Minimal` (0) visível em `Minimal`; ausência vira `Minimal`; valor 99 vira `null` |
+| FE | `json-draft.service.spec.ts` | Importa rascunho v3 sem `versionType` como Mínimo; recusa `versionType: 99`; exporta sempre com o campo |
+| FE | `checklist-state.service.spec.ts`, autosave local e nuvem | Ida e volta do campo; progresso idêntico ao atual com tudo Mínimo |
+| BE | `ChecklistSchemaCatalogTests` | Leitura de `3.1` e de `3.0` sem o campo |
+| BE | testes do serviço/validator de checklist | `start-new` sem campo = Mínimo; `PUT` sem campo preserva; `PUT` com valor menor recusa; valor inválido recusa; mensagens nas 3 culturas |
+| BE | `UserKinkRepositoryTests` | Exclusão de conta não deixa linha de checklist (regressão `RC-D15`) |
+| API | testes de integração de `api/v1/checklists` e `shared-checklists` | Resposta traz `versionType: 0` para checklist existente |
+
+### 1.4 Critério de aceite
+
+- Banco migrado: todos os checklists existentes com `VersionType = 0`.
+- Rascunho local antigo, JSON antigo e link antigo abrem como Mínimos, com as mesmas respostas e o mesmo progresso.
+- `npm.cmd run catalog:uids -- --check` passa; golden inalterado.
+- Validação do escopo: frontend (`tsc` app e spec, `prettier --check`, `check:i18n`, `test:ci`, `build:prod`) e backend (`dotnet build` e `dotnet test` em Release).
+
+---
+
+## Etapa 2 — Revisão das perguntas atuais (`RC-W2`)
+
+**Objetivo:** melhorar as 51 perguntas sem mudar UID nem ID, usando a [matriz, seções 5 e 7](./MATRIZ_COBERTURA.md#5-versão-mínima--cobertura-das-51-perguntas-atuais).
+
+1. `redator` revisa rótulo e tooltip das 51 perguntas nas 3 culturas (tabela de propostas, sem alterar arquivos).
+2. Opções 🔀 novas em perguntas de escolha existentes (`item_bondage_materials`, `item_impact_tools`, `item_aftercare_preferences`): cada opção nova recebe `optionUid` pelo `catalog:uids`; opções existentes não mudam.
+3. `item_gag`, `item_cuffs_light`, `item_nipple_clamps`, `item_gear_toys_vibrators` são escala: os tipos (🔀) entram como texto do tooltip, não como opção, para não mudar o tipo da pergunta (mudar `type` quebraria respostas salvas).
+4. Texto legal (`legal:docs`) não é afetado; se Termos ou Política citarem o número de perguntas, o `redator` aponta.
+5. Testes: `schema-integrity.spec.ts`, `check:i18n`, `catalog:uids -- --check`.
+
+## Etapa 3 — Conteúdo da versão Padrão (`RC-W3`)
+
+**Objetivo:** catálogo com as 37 perguntas 🟦 e os grupos novos que elas usam.
+
+1. PO fecha Q6 (posição dos grupos novos).
+2. Inserir perguntas e grupos no `checklist-v1.json` com `minVersionType: 1`, `origin: 0`, `participantRoles` completos e `profileEligible: false`; rodar `catalog:uids` (gera UIDs, propaga ao backend, cresce o golden).
+3. Chaves i18n em `questions/{pt-BR,en-US,es-ES}.json` (rótulo + tooltip) e `questions/groups/*`, a partir das traduções de [traducoes/](./traducoes/) revisadas pelo `redator`.
+4. A UI ainda não oferece a Padrão (Etapa 4). Testes garantem que um checklist Mínimo não mostra nem conta as perguntas novas, em todos os modos e exportações.
+5. Testes: integridade do schema, paridade i18n, conclusão no backend por versão (Mínimo concluído continua concluído).
+
+## Etapa 4 — Escolha e subida de versão na UI (`RC-W4`)
+
+**Objetivo:** a pessoa escolhe a versão ao começar e pode subir depois.
+
+1. `checklist-start-page`: seletor de versão (Mínima, Padrão; Completa só após Etapa 5) com contagem de perguntas e descrição curta; padrão conforme Q2.
+2. Subir de versão: ação no dashboard e na tela de preenchimento, com confirmação via `UiFeedbackHostService` ("As respostas atuais ficam; N perguntas novas aparecem"). Envia `PUT` com a versão nova.
+3. Progresso e barra por versão em todos os modos; o modo Guiado recalcula etapas.
+4. Prévia, PNG, PDF (Moderno e Classic), XLSX, CSV, impressão e link: filtram por versão e mostram o rótulo. Testes de `pdf-classic-layout.builder.spec.ts` sem mudança de layout.
+5. i18n: rótulos e descrições das versões, texto da confirmação e `aria-label`/`title` dos botões, nas 3 culturas.
+6. Componentes novos no padrão 4+1, `OnPush`, sem template inline, com specs.
+7. `ux` (se aprovado pelo PO) e `qa` (E2E: começar em cada versão, subir de Mínima para Padrão com respostas, exportar, abrir link).
+
+## Etapa 5 — Conteúdo da versão Completa (`RC-W5`)
+
+1. PO decide os itens ⚠️ (Q4) e o que vira opção de múltipla escolha para encurtar a Completa.
+2. Mesmo processo da Etapa 3 com `minVersionType: 2`.
+3. Liberar a Completa no seletor da Etapa 4.
+4. Teste de desempenho de render e exportação com o catálogo inteiro (191 perguntas).
+
+## Etapa 6 — QA e documentação viva (`RC-W6`)
+
+1. `qa` repete o E2E da Etapa 4 com as três versões.
+2. Atualizar `docs/README.md` (funcionalidade e regra de negócio), `docs/ARCHITECTURE.md` (§5.7 com o enum novo, §11.1 com versões e grupos), `docs/PROJECT_GUIDELINES.md` (§1.4 e baseline de testes) e `docs/README-TECNICO.md`.
+3. Mover esta pasta para `docs/Features/done/`.

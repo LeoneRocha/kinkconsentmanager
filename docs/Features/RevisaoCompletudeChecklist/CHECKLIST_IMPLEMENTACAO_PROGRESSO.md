@@ -1,0 +1,124 @@
+# Checklist de Implementação e Progresso — Revisão e Completude do Checklist
+
+**Projeto:** KinkConsentManager · **Feature:** `RevisaoCompletudeChecklist`  
+**Referências:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) · [MATRIZ_COBERTURA.md](./MATRIZ_COBERTURA.md)  
+**Legenda:** ⬜ Pendente · 🟨 Em andamento · ✅ Concluído · ⛔ Bloqueado  
+**Atualizado em:** 20/12/2026 (levantamento, fontes, traduções, matriz, lista de perguntas faltantes e decisões do PO sobre ⛔/⚠️)
+
+**Regras de execução:**
+- Marcar 🟨 ao começar cada bloco e ✅ ao terminar, com data em `Obs.`.
+- Não violar as regras de `PROJECT_GUIDELINES.md`: enums base 0 e Regra do 0, `R-GOV-SCHEMA`, padrão 4+1 com `OnPush`, i18n em `pt-BR`/`en-US`/`es-ES` (`check:i18n`), `R-GOV-ACCOUNT-DELETION` e `R-GOV-GIT`.
+
+---
+
+## 1. Dependências
+
+```mermaid
+flowchart LR
+    W0["RC-W0: Levantamento, fontes, traduções e matriz"] --> W1["RC-W1: Versão Mínima (enum + contrato)"]
+    W0 --> W2["RC-W2: Revisão das 51 perguntas"]
+    W1 --> W3["RC-W3: Conteúdo Padrão"]
+    W2 --> W3
+    W3 --> W4["RC-W4: Escolha e subida de versão na UI"]
+    W4 --> W5["RC-W5: Conteúdo Completa"]
+    W5 --> W6["RC-W6: QA e documentação viva"]
+```
+
+## 2. Visão geral das ondas
+
+| Onda | Tema | Depende de | Itens | % | Status |
+|---|---|---|---|---|---|
+| RC-W0 | Levantamento, extração, traduções e matriz | — | 9/9 | 100 | ✅ |
+| RC-W1 | Versão Mínima: enum, `minVersionType`, `versionType`, salvos = Mínima | W0 | 0/12 | 0 | ⬜ |
+| RC-W2 | Revisão das 51 perguntas atuais | W0 | 0/5 | 0 | ⬜ |
+| RC-W3 | Conteúdo da versão Padrão (37 perguntas) | W1, W2 | 0/6 | 0 | ⬜ |
+| RC-W4 | Escolha e subida de versão na UI, exportação e link | W3 | 0/8 | 0 | ⬜ |
+| RC-W5 | Conteúdo da versão Completa (103 perguntas) | W4 | 1/5 | 20 | 🟨 |
+| RC-W6 | QA e documentação viva | W5 | 0/4 | 0 | ⬜ |
+| **Total** | — | — | **10/49** | **20** | **🟨** |
+
+---
+
+## 3. RC-W0 — Levantamento e análise
+
+| ID | Feito | Item | Status | Obs. |
+|---|---|---|---|---|
+| RC-01 | [x] | Extração do KinkList (Goctionni) v1.0.2 no original (`fontes/FONTE_KINKLIST_GOCTIONNI_EN.md`, 115 itens) | ✅ | 20/12/2026, gerado por script do `<textarea id="Kinks">` |
+| RC-02 | [x] | Extração do KinkSheet no original (`fontes/FONTE_KINKSHEET_EN.md`, 147 itens) | ✅ | 20/12/2026 |
+| RC-03 | [x] | Extração do KinkList BR no original, listas simples e completa (`fontes/FONTE_KINKLIST_BR_PT.md`, 117 + 331 itens) | ✅ | 20/12/2026, de `Listas/*.md` |
+| RC-04 | [x] | Traduções (`traducoes/`, 3 arquivos) com 100% dos IDs de fonte | ✅ | 20/12/2026, conferido por script; itens ⛔ não traduzidos |
+| RC-05 | [x] | Matriz de cobertura (`MATRIZ_COBERTURA.md`): 593 IDs com destino | ✅ | 20/12/2026, 37 Padrão, 103 Completa, 15 ⚠️, 10 ⛔ |
+| RC-06 | [x] | Levantamento funcional e técnico (`RC-D01..16`, `RN-01..07`, Q1–Q6) | ✅ | 20/12/2026 |
+| RC-07 | [x] | Plano de implementação por etapa | ✅ | 20/12/2026 |
+| RC-48 | [x] | Lista das 140 perguntas faltantes com rótulo, tooltip e opções em 3 culturas (`PERGUNTAS_FALTANTES.md`) | ✅ | 20/12/2026, conferida por script contra a matriz |
+| RC-49 | [x] | Registro dos 10 itens excluídos com termos originais (`ITENS_EXCLUIDOS.md`) | ✅ | 20/12/2026, decisão do PO |
+
+## 4. RC-W1 — Versão Mínima
+
+| ID | Feito | Item | Ref. | Status | Obs. |
+|---|---|---|---|---|---|
+| RC-08 | [ ] | Enum `ChecklistVersionType` em C# e TS, com teste de paridade | Plano 1.1.1, 1.2.1 | ⬜ | |
+| RC-09 | [ ] | `UserKinkCheclist.VersionType` + configuração EF + migration `AddChecklistVersionType` (`DEFAULT 0`) | 1.1.2–3 | ⬜ | |
+| RC-10 | [ ] | DTOs, Mapperly e regras de `start-new`/`PUT` (ausente preserva; descida e valor inválido recusados) | 1.1.4–5 | ⬜ | |
+| RC-11 | [ ] | Chaves `Validation.Checklist.VersionType.*` nos 4 `.resx` | 1.1.5 | ⬜ | |
+| RC-12 | [ ] | Verificar se o `PUT` mescla ou substitui respostas e registrar aqui | 1.1.5 | ⬜ | Risco "app antigo" |
+| RC-13 | [ ] | `ChecklistSchemaCatalog` e conclusão por versão | 1.1.6 | ⬜ | |
+| RC-14 | [ ] | `SharedChecklistCacheEntry.VersionType` com leitura de entrada antiga | 1.1.7 | ⬜ | |
+| RC-15 | [ ] | Catálogo `3.1` com `minVersionType: 0` nas 51 perguntas; `catalog:uids` propaga e `--check` compara; golden inalterado | 1.2.2 | ⬜ | |
+| RC-16 | [ ] | `ItemDefinition.minVersionType`, adapters e `checklist-version.helper.ts` | 1.2.3–4 | ⬜ | |
+| RC-17 | [ ] | `ChecklistDraft.versionType`, estado, autosave local/nuvem, payload, JSON e link | 1.2.5–7 | ⬜ | |
+| RC-18 | [ ] | Testes FE e BE da tabela 1.3 | 1.3 | ⬜ | |
+| RC-19 | [ ] | Validação do `auxiliar` e revisão do `revisor` | 1.4 | ⬜ | |
+
+## 5. RC-W2 — Revisão das 51 perguntas
+
+| ID | Feito | Item | Status | Obs. |
+|---|---|---|---|---|
+| RC-20 | [ ] | Proposta do `redator` para rótulos e tooltips (3 culturas) | ⬜ | |
+| RC-21 | [ ] | Aprovação do PO | ⬜ | |
+| RC-22 | [ ] | Opções novas em perguntas de escolha (matriz §7), UIDs pelo `catalog:uids` | ⬜ | |
+| RC-23 | [ ] | Tipos de equipamento nos tooltips das perguntas de escala | ⬜ | |
+| RC-24 | [ ] | Testes (`schema-integrity`, `check:i18n`, `catalog:uids -- --check`) | ⬜ | |
+
+## 6. RC-W3 — Conteúdo Padrão
+
+| ID | Feito | Item | Status | Obs. |
+|---|---|---|---|---|
+| RC-25 | [ ] | PO decide Q6 (posição dos grupos novos) | ⬜ | |
+| RC-26 | [ ] | Textos finais das 37 perguntas e grupos (revisão do `redator`) | ⬜ | |
+| RC-27 | [ ] | Catálogo com `minVersionType: 1` e UIDs gerados | ⬜ | |
+| RC-28 | [ ] | Chaves i18n nas 3 culturas | ⬜ | |
+| RC-29 | [ ] | Testes: checklist Mínimo não mostra nem conta as perguntas Padrão | ⬜ | |
+| RC-30 | [ ] | Validação e revisão | ⬜ | |
+
+## 7. RC-W4 — UI de versão
+
+| ID | Feito | Item | Status | Obs. |
+|---|---|---|---|---|
+| RC-31 | [ ] | PO decide Q1 (descer de versão) e Q2 (versão padrão) | ⬜ | |
+| RC-32 | [ ] | Seletor de versão em `checklist-start-page` | ⬜ | |
+| RC-33 | [ ] | Subir de versão (dashboard e preenchimento) com confirmação | ⬜ | |
+| RC-34 | [ ] | Progresso por versão nos 4 modos | ⬜ | |
+| RC-35 | [ ] | Exportações e link filtrados, com rótulo da versão | ⬜ | |
+| RC-36 | [ ] | i18n (rótulos, descrições, confirmação, ARIA) | ⬜ | |
+| RC-37 | [ ] | `ux` (se aprovado) | ⬜ | |
+| RC-38 | [ ] | `qa` E2E | ⬜ | |
+
+## 8. RC-W5 — Conteúdo Completa
+
+| ID | Feito | Item | Status | Obs. |
+|---|---|---|---|---|
+| RC-39 | [x] | PO decide os 15 itens ⚠️ (Q4) | ✅ | 20/12/2026: aprovados; o que vira opção fica para a etapa |
+| RC-40 | [ ] | Textos finais e i18n | ⬜ | |
+| RC-41 | [ ] | Catálogo com `minVersionType: 2` | ⬜ | |
+| RC-42 | [ ] | Completa liberada no seletor | ⬜ | |
+| RC-43 | [ ] | Teste de render e exportação com o catálogo inteiro | ⬜ | |
+
+## 9. RC-W6 — QA e documentação
+
+| ID | Feito | Item | Status | Obs. |
+|---|---|---|---|---|
+| RC-44 | [ ] | `qa` E2E com as três versões | ⬜ | |
+| RC-45 | [ ] | `README.md`, `ARCHITECTURE.md`, `PROJECT_GUIDELINES.md`, `README-TECNICO.md` | ⬜ | |
+| RC-46 | [ ] | Baselines de testes atualizados | ⬜ | |
+| RC-47 | [ ] | Pasta movida para `docs/Features/done/` | ⬜ | |
