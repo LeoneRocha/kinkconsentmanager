@@ -124,7 +124,7 @@ Todas as imagens da landing são `<img>` com `object-fit: cover`: a imagem é co
 - **E-mail (B13):** gerar em **21:9** e cortar para **3:1**.
 - **`object-position`:** `center center` para todos os `<img>` (é o padrão atual do hero). Opcional no hero: `center 70%`, se quiser descer o casal em relação ao texto centralizado.
 
-> **Atenção ao hero:** o texto do hero ("Seus limites, com estrutura.", botões) fica **centralizado** por cima da imagem, e há um overlay escuro de ~60–90%. Se o casal estiver no centro, o texto pode cobrir os rostos, principalmente no celular. Alternativa sem mudar o prompt: `object-position: center 70%` (mostra a parte de baixo) e suavizar o overlay. Está listado nas dúvidas.
+> **Atenção ao hero:** o texto do hero ("Crie seu checklist para sua negociação.", botões) fica **centralizado** por cima da imagem, e há um overlay escuro de ~60–90%. Se o casal estiver no centro, o texto pode cobrir os rostos, principalmente no celular. Alternativa sem mudar o prompt: `object-position: center 70%` (mostra a parte de baixo) e suavizar o overlay. Está listado nas dúvidas.
 
 ### 2.6 Exportação e nomes
 
@@ -156,7 +156,7 @@ Todas as imagens da landing são `<img>` com `object-fit: cover`: a imagem é co
 - **Arquivo atual:** `frontend/src/assets/landing/hero.svg` — SVG 1920×1080 abstrato: degradê ardósia (`#0f172a → #1e293b → #111827`), brilhos vermelhos (`#7f1d1d`, `#b91c1c`), onda escura na base e linhas finas curvas.
 - **Onde aparece:** rota `/`, componente `landing-hero` (`landing-hero.component.html/.scss`); `<img class="landing-hero__img">` com `object-fit: cover` e `object-position: center`, atrás de `.landing-hero__overlay`.
 - **Overlay do código:** escurece a foto em ≈ 60–90%, mais embaixo.
-- **Texto sobreposto (centralizado):** marca "Kink Consent Manager", título **"Seus limites, com estrutura."**, subtítulo "Checklist privado de desejos, limites e acordos — no aparelho ou na conta. Conversas mais claras, sem improviso.", botões **Iniciar checklist** e **Entrar**, microtexto de privacidade.
+- **Texto sobreposto (centralizado):** marca "Kink Consent Manager", título **"Crie seu checklist para sua negociação."**, subtítulo "Checklist privado de práticas e fetiches BDSM, com limites e acordos consentidos — sem conta ou com conta, você decide. Acordos mais claros, sem improviso.", botões **Iniciar checklist** e **Entrar**, microtexto de privacidade.
 - **Contexto/mensagem:** a primeira impressão do app: limites e desejos combinados com estrutura, privacidade e confiança. A imagem deve dizer "kink consensual, adulto, elegante": um casal com estética BDSM negociando junto no app, com olhares tranquilos e cúmplices.
 - **Elemento kink:** coleira O-ring de couro, punhos de couro, slip de cetim preto, quarto azul-marinho com abajur âmbar e luz vermelha (o clima da sua referência).
 - **Dinâmica:** dom suave e sub confiante; os dois negociam no celular do app.

@@ -29,7 +29,7 @@ describe('LandingPageComponent', () => {
       ui: {
         title: 'Kink Consent Manager',
         accessibilityReadAloudItem: 'Ouvir leitura deste item',
-        landingHeroHeadline: 'Seus limites, com estrutura.',
+        landingHeroHeadline: 'Crie seu checklist para sua negociação.',
         landingHeroSub: 'Checklist privado de desejos, limites e acordos.',
         landingCtaSignIn: 'Entrar',
         landingCtaChecklist: 'Iniciar checklist',
@@ -109,7 +109,7 @@ describe('LandingPageComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('[data-testid="landing-page"]')).not.toBeNull();
     expect(el.querySelector('#landing-hero-title')?.textContent?.trim()).toBe(
-      'Seus limites, com estrutura.',
+      'Crie seu checklist para sua negociação.',
     );
     expect(el.querySelector('.landing-hero__brand')?.textContent?.trim()).toBe(
       'Kink Consent Manager',
@@ -217,7 +217,7 @@ describe('LandingPageComponent when authenticated', () => {
       ui: {
         title: 'Kink Consent Manager',
         accessibilityReadAloudItem: 'Ouvir leitura deste item',
-        landingHeroHeadline: 'Seus limites, com estrutura.',
+        landingHeroHeadline: 'Crie seu checklist para sua negociação.',
         landingHeroSub: 'Checklist privado de desejos, limites e acordos.',
         landingCtaSignIn: 'Entrar',
         landingCtaChecklist: 'Iniciar checklist',
