@@ -30,7 +30,7 @@ Hoje o checklist tem **51 perguntas em 9 grupos** (catálogo `3.0`). Comparado �
 | Outros arquivos com as traduções | Um arquivo por site, nas duas culturas que faltam ao original | `traducoes/TRADUCAO_*.md` |
 | O checklist passa a ter tipos de versão, e isso é um enumerado | Enum congelado `ChecklistVersionType`: `Minimal = 0`, `Complete = 1`, `UserCustom = 2`, `TemplateCustom = 3`, no campo único `versionType`, gravado **uma vez por arquivo de catálogo** e uma vez por checklist; as perguntas não têm o campo | C# `Domain/Enums/` + TS `core/models/enums/` |
 | A primeira etapa: as perguntas de hoje viram a versão mínima | `checklist-v1.json` passa a ser o catálogo da Mínima, com `versionType: 0` na raiz; nada muda nas 51 perguntas (texto, UID, ordem) | Etapa 1 (`RC-W1`) |
-| "Ferramentas" vira a seção de checklists do painel, com a escolha entre Mínima e Completa | Seção "Checklists" no `/dashboard` com seletor "Versão do checklist"; versões oferecidas por configuração | Etapa 6 ([ETAPA_FINAL_PAINEL_CHECKLISTS.md](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) |
+| "Ferramentas" vira a seção de checklists do painel, com a escolha entre Mínima e Completa | Seção "Checklists" no `/dashboard` com um cartão por edição (Checklist Mínimo e Checklist Completo); versões oferecidas por configuração | Etapa 6 ([ETAPA_FINAL_PAINEL_CHECKLISTS.md](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) |
 | Todas as perguntas novas formam a versão completa | Arquivo de catálogo próprio da Completa, `checklist-v1-complete.json`, com `versionType: 1` na raiz: as 51 da Mínima, com os mesmos UIDs, mais as 140 novas | Etapas 3 e 5 |
 | Os tipos `userCustom` e `templateCustom` | Valores 2 e 3 do mesmo enum, reservados para checklists e perguntas criados no `EditorChecklist` | `RC-D22` |
 | Os checklists já salvos ficam na versão mínima | Checklist sem `versionType` (banco, rascunho local, JSON importado, link) é lido como `Minimal` | Migration com `DEFAULT 0` + leitura explícita de ausência |
@@ -90,7 +90,7 @@ flowchart LR
 | ID | Decisão | Escopo |
 |---|---|---|
 | **RC-D01** | **Enum novo `ChecklistVersionType` congelado, base 0:** `Minimal = 0`, `Complete = 1`, `UserCustom = 2`, `TemplateCustom = 3`. Mesmos valores em C# (`byte`) e TS (`enum` regular, não `const enum`). Valor novo só no fim. Regra do 0: ausência é testada com `null`/`undefined`, nunca com falsy. | BE + FE |
-| **RC-D02** | **Um campo só: `versionType`.** O mesmo nome vale na raiz do catálogo e no checklist, uma vez em cada; as perguntas não têm o campo (decisão do PO, 20/12/2026). Ele não se confunde com `schemaVersion` (catálogo), `formatVersion` (respostas e rascunho) nem com `Version` (token de concorrência de `UserKinkCheclist`). Na tela, o texto é "versão do checklist", com os rótulos Mínima e Completa. | BE + FE |
+| **RC-D02** | **Um campo só: `versionType`.** O mesmo nome vale na raiz do catálogo e no checklist, uma vez em cada; as perguntas não têm o campo (decisão do PO, 20/12/2026). Ele não se confunde com `schemaVersion` (catálogo), `formatVersion` (respostas e rascunho) nem com `Version` (token de concorrência de `UserKinkCheclist`). Na tela, o texto é "edição do checklist", com os rótulos Mínima e Completa (`RC-D19`). | BE + FE |
 | **RC-D03** | **Completa contém a Mínima.** O arquivo da Completa repete as 51 perguntas da Mínima com os mesmos UIDs. Os tipos `UserCustom` e `TemplateCustom` não fazem parte dessa hierarquia (seção 3). | Catálogo |
 | **RC-D04** | **Catálogo `3.1`: um arquivo por versão.** `versionType` fica na raiz do arquivo, ao lado de `schemaVersion`, e nenhuma pergunta o repete. O leitor aceita `3.0` sem o campo e o trata como `Minimal`. Os arquivos base só aceitam `Minimal` ou `Complete`; `UserCustom`/`TemplateCustom` só em modelos do editor. O regex de versão (`^\d+\.\d+(\.\d+)?$`) já aceita `3.1`; `supersedes` passa a listar `3.0`. | BE + FE |
 | **RC-D05** | **As 51 perguntas de hoje são a Mínima.** `checklist-v1.json` recebe `versionType: 0` na raiz. Nenhum UID, ID, `languageStringKey`, ordem ou texto muda na Etapa 1; o golden `id -> uid` não muda. As 140 perguntas novas entram só no arquivo da Completa. | Catálogo |
@@ -98,16 +98,16 @@ flowchart LR
 | **RC-D07** | **Só subir de Mínima para Completa.** Mantém todas as respostas; as perguntas novas começam sem resposta. Completa → Mínima não é oferecido (Q1). Checklists `UserCustom`/`TemplateCustom` nunca trocam de tipo. | FE + BE |
 | **RC-D08** | **Progresso e conclusão por versão.** Contagem de respondidas, barra de progresso, status `Completed` e validação de conclusão consideram só as perguntas da versão do checklist. Um checklist Mínimo já concluído continua concluído. Ao subir de versão, volta a `InProgress` se houver pergunta nova sem resposta. | FE + BE |
 | **RC-D09** | **Exportação e link mostram a versão do checklist.** PNG, PDF, XLSX, CSV, impressão e `/checklist/shared/:token` listam só as perguntas da versão e mostram o rótulo da versão. O layout Classic não muda (`R-GOV-CLASSIC-LAYOUT`): só entra o rótulo, se aprovado. | FE + BE |
-| **RC-D10** | **Versão padrão de um checklist novo: Mínima.** É a opção já marcada no seletor do painel quando não há preenchimento (Q2 decide se muda). | FE + BE |
+| **RC-D10** | **Edição padrão: Mínima.** Checklist sem `versionType` é Mínimo. No painel, cada edição tem seu cartão e a pessoa escolhe clicando em "Começar" no cartão que quiser (Q2 decide se a Completa ganha destaque). | FE + BE |
 | **RC-D11** | **Visitante também escolhe a versão.** A versão vale no modo local, sem conta, como o resto do checklist. | FE |
 | **RC-D12** | **Pré-preenchimento do perfil não muda.** As 6 perguntas `profileEligible` são todas Mínimas e continuam valendo em qualquer versão. | FE + BE |
 | **RC-D13** | **Conteúdo novo segue `R-GOV-SCHEMA`.** Pergunta nova entra com UID gerado por `npm.cmd run catalog:uids`, chaves i18n nas 3 culturas, revisão do `redator` e `schema-integrity.spec.ts` verde. O golden só cresce. | FE + BE |
 | **RC-D14** | **Política de conteúdo.** Itens envolvendo menor, crime ou ausência real de consentimento não entram; itens ⚠️ dependem do PO ([matriz, seções 3 e 9](./MATRIZ_COBERTURA.md)). | Produto |
 | **RC-D15** | **LGPD (`R-GOV-ACCOUNT-DELETION`).** Nenhuma tabela, cache ou chave local nova: a coluna fica na linha de `UserKinkCheclists`, que já é apagada na exclusão de conta. A regressão de `UserKinkRepositoryTests` ganha a asserção de que a coluna não sobrevive. | BE |
 | **RC-D17** | **"Ferramentas" vira "Checklists"** no painel (só textos). | FE |
-| **RC-D18** | **O painel oferece Mínima e Completa.** As versões oferecidas vêm de `checklistVersions.offered` em `ui-behavior.json` (padrão `[0, 1]`). `UserCustom` e `TemplateCustom` não aparecem no seletor: um checklist desses tipos nasce do editor. | FE |
-| **RC-D19** | **Na tela é "versão", não "modo".** "Modo" já nomeia Rápido, Guiado, Clássico e Visão Completa. | FE |
-| **RC-D20** | **O cartão do checklist deixa de ser todo clicável** (`role="link"`), para o seletor não ficar dentro de outro elemento interativo; o CTA vira `<button>`. | FE |
+| **RC-D18** | **Um cartão por edição** (decisão do PO, 20/12/2026): Mínima e Completa, vindas de `checklistVersions.offered` em `ui-behavior.json` (padrão `[0, 1]`). `UserCustom` e `TemplateCustom` não entram nessa lista: um checklist desses tipos nasce do editor e terá cartão próprio. | FE |
+| **RC-D19** | **Na tela é "edição", nem "modo" nem "versão"** (decisão do PO, 20/12/2026). "Modo" já nomeia Rápido, Guiado, Clássico e Visão Completa, e "versão" se confunde com a do app e a do catálogo. Os cartões são "Checklist Mínimo" e "Checklist Completo" (en-US *Minimal/Complete checklist*, es-ES *Checklist Mínimo/Completo*). O campo no código continua `versionType`. | FE |
+| **RC-D20** | **O cartão deixa de ser todo clicável** (`role="link"`), porque tem botões dentro (ouvir, Continuar, Iniciar novo, Passar para a Completa): elemento interativo dentro de outro. Cada ação vira `<button>`. | FE |
 | **RC-D21** | **Trocar de versão no painel segue `RC-D07`:** subir mantém respostas; para usar uma versão menor, inicia-se um novo preenchimento já com a versão escolhida. | FE + BE |
 | **RC-D22** | **`UserCustom` e `TemplateCustom` reservados agora, usados depois.** Entram no enum na Etapa 1 (valores congelados), mas a API recusa esses valores no `PUT`/`start-new` do checklist base até o `EditorChecklist` existir (`Validation.Checklist.VersionType.Invalid`). O tipo do checklist vem do modelo usado: `ChecklistTemplateType.UserCustom` → `UserCustom`; `PracticeTemplate` → `TemplateCustom`; `BaseTemplate` → `Minimal` ou `Complete`, escolhido pela pessoa. | BE + FE |
 | **RC-D16** | **Compatibilidade com o `EditorChecklist`.** `ChecklistTemplate.SchemaJson` segue o formato do catálogo, com `versionType` na raiz (`UserCustom` ou `TemplateCustom`). Perguntas copiadas do catálogo base mantêm o UID de origem. | BE + FE |
@@ -154,7 +154,7 @@ flowchart LR
 | Importação/exportação JSON | `features/export/services/json-draft.service.ts` | Aceita ausência (= Mínima), recusa valor desconhecido |
 | Link público | `shared-checklist-api.service.ts` + `shared-checklist-page` | Usa a versão do DTO para escolher o catálogo |
 | UI (Etapa 4) | Modos de preenchimento, prévia de exportação, link | Catálogo e progresso da versão, rótulo da versão |
-| Painel (Etapa 6) | `features/dashboard/pages/dashboard-page` + componente novo `checklist-version-selector` | Seção "Checklists", seletor Mínima/Completa, subida com confirmação |
+| Painel (Etapa 6) | `features/dashboard/pages/dashboard-page` + componente novo `checklist-edition-card` | Seção "Checklists", um cartão por edição, subida com confirmação |
 | Configuração (Etapa 6) | `core/config/ui-behavior.json` | `checklistVersions.offered` (padrão `[0, 1]`: Mínima e Completa) |
 | i18n (Etapas 4 e 6) | `assets/i18n/pages/dashboard/*`, `common/ui/*` | Textos listados em [ETAPA_FINAL_PAINEL_CHECKLISTS.md](./ETAPA_FINAL_PAINEL_CHECKLISTS.md#6-textos-i18n-pagesdashboard), nas 3 culturas |
 
@@ -168,7 +168,7 @@ flowchart LR
 | 3 | RC-W3 | Conteúdo da Completa, lote 1: 37 práticas comuns + grupos novos no arquivo novo `checklist-v1-complete.json` | Catálogo com parte da Completa, ainda sem escolha na tela |
 | 4 | RC-W4 | Preenchimento, progresso, exportação e link respeitando a versão; serviço de subida | Nada visível enquanto tudo é Mínimo |
 | 5 | RC-W5 | Conteúdo da Completa, lote 2: 103 nichos no arquivo da Completa (⚠️ aprovados) | Catálogo completo, ainda sem escolha na tela |
-| **6** | **RC-W6** | **Etapa final: seção "Checklists" no painel com a escolha Mínima/Completa** ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | **A pessoa escolhe a versão** |
+| **6** | **RC-W6** | **Etapa final: seção "Checklists" no painel com um cartão Mínimo e um Completo** ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | **A pessoa escolhe a edição pelo cartão** |
 | 7 | RC-W7 | QA, documentação viva (README, ARCHITECTURE, PROJECT_GUIDELINES) | Feature fechada |
 
 As Etapas 1 a 5 podem ir para produção uma a uma: nenhuma delas oferece versão nova na tela, e todo checklist continua Mínimo. A Etapa 6 é a disponibilização: só ela mostra a escolha Mínima/Completa.

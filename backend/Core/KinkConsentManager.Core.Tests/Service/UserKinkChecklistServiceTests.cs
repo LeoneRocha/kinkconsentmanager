@@ -386,6 +386,145 @@ public sealed class UserKinkChecklistServiceTests
         response.Data.AnswersJson.Should().Contain("\"primaryScale\":" + (int)ChecklistScaleLevelType.Favorite);
     }
 
+    private static UserKinkCheclist BuildExistingForVersionType(ChecklistVersionType versionType) => new()
+    {
+        Id = 50,
+        UserKinkId = 7,
+        SchemaVersion = "3.1",
+        VersionType = versionType,
+        Language = "pt-BR",
+        AnswersJsonProtected = "\"KCM1:initial\"",
+        ClientUpdatedAtUtc = DateTime.UtcNow.AddMinutes(-5),
+        Version = 1,
+        IsActive = true
+    };
+
+    private static UpsertUserKinkChecklistRequestDto BuildUpsertWithVersionType(ChecklistVersionType? versionType) => new(
+        "3.1",
+        "pt-BR",
+        "{\"item_rope_shibari\":{\"primaryScale\":\"enjoy\"}}",
+        DateTime.UtcNow,
+        VersionType: versionType);
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenCreatingFirstChecklistWithoutVersionType_ShouldDefaultToMinimal()
+    {
+        // Cenário: Primeiro salvamento sem o campo versionType (app antigo).
+        // Objetivo: Persistir e devolver a versão Mínima (0).
+        UserKinkCheclist? added = null;
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkCheclist?)null);
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkCheclist entity, CancellationToken _) =>
+            {
+                added = entity;
+                return entity;
+            });
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildUpsertWithVersionType(null));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            added!.VersionType.Should().Be(ChecklistVersionType.Minimal);
+            response.Data!.VersionType.Should().Be(ChecklistVersionType.Minimal);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenExistingAndVersionTypeIsNull_ShouldPreserveSavedVersionType()
+    {
+        // Cenário: PUT sem versionType em um checklist salvo como Complete (1).
+        // Objetivo: Nulo preserva o valor salvo; nunca rebaixa para Minimal (0).
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Complete);
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+        _repositoryMock
+            .Setup(r => r.UpdateAsync(existing, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildUpsertWithVersionType(null));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            existing.VersionType.Should().Be(ChecklistVersionType.Complete);
+            response.Data!.VersionType.Should().Be(ChecklistVersionType.Complete);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenExistingAndVersionTypeIsExplicitMinimal_ShouldKeepMinimal()
+    {
+        // Cenário: PUT com versionType 0 (Minimal) explícito em checklist Mínimo.
+        // Objetivo: O 0 é um valor válido, nunca tratado como ausente.
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Minimal);
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+        _repositoryMock
+            .Setup(r => r.UpdateAsync(existing, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildUpsertWithVersionType(ChecklistVersionType.Minimal));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.VersionType.Should().Be(ChecklistVersionType.Minimal);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenDowngradingCompleteToMinimal_ShouldReject400WithDowngradeKey()
+    {
+        // Cenário: Checklist salvo como Complete e PUT pedindo Minimal.
+        // Objetivo: Recusar com 400 e a chave Validation.Checklist.VersionType.Downgrade, sem gravar.
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Complete);
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildUpsertWithVersionType(ChecklistVersionType.Minimal));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.StatusCode.Should().Be(400);
+            response.MessageKey.Should().Be(ValidationMessageKeys.ChecklistVersionTypeDowngrade);
+            existing.VersionType.Should().Be(ChecklistVersionType.Complete);
+        }
+
+        _repositoryMock.Verify(
+            r => r.UpdateAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [TestCase(ChecklistVersionType.Complete)]
+    [TestCase(ChecklistVersionType.UserCustom)]
+    [TestCase(ChecklistVersionType.TemplateCustom)]
+    [TestCase((ChecklistVersionType)99)]
+    public async Task UpsertCurrentAsync_WhenVersionTypeHasNoCatalog_ShouldReject400WithInvalidKey(ChecklistVersionType versionType)
+    {
+        // Cenário: PUT com Complete (sem catálogo hoje), reservados (2 e 3) ou valor fora do enum (99).
+        // Objetivo: Recusar com 400 e a chave Validation.Checklist.VersionType.Invalid, sem consultar o repositório.
+        var response = await _sut.UpsertCurrentAsync(7, BuildUpsertWithVersionType(versionType));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.StatusCode.Should().Be(400);
+            response.Errors.Should().Contain(e => e.MessageKey == ValidationMessageKeys.ChecklistVersionTypeInvalid);
+        }
+
+        _repositoryMock.Verify(
+            r => r.GetByUserKinkIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     [Test]
     public async Task UpsertCurrentAsync_WhenExpectedVersionDiffers_ShouldReturn409Conflict()
     {
@@ -477,6 +616,57 @@ public sealed class UserKinkChecklistServiceTests
     }
 
     [Test]
+    public async Task StartNewAsync_WhenVersionTypeIsOmittedOrExplicitMinimal_ShouldCreateMinimalChecklist()
+    {
+        // Cenário: start-new sem versionType e start-new com versionType 0 explícito.
+        // Objetivo: Ambos criam o checklist Mínimo (0); o 0 explícito nunca é tratado como ausente.
+        _repositoryMock
+            .Setup(r => r.CountActiveByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        var created = new List<UserKinkCheclist>();
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkCheclist entity, CancellationToken _) =>
+            {
+                created.Add(entity);
+                return entity;
+            });
+
+        var omitted = await _sut.StartNewAsync(42, new StartNewUserKinkChecklistRequestDto());
+        var explicitMinimal = await _sut.StartNewAsync(
+            42,
+            new StartNewUserKinkChecklistRequestDto(VersionType: ChecklistVersionType.Minimal));
+
+        using (Assert.EnterMultipleScope())
+        {
+            omitted.Data!.VersionType.Should().Be(ChecklistVersionType.Minimal);
+            explicitMinimal.Data!.VersionType.Should().Be(ChecklistVersionType.Minimal);
+            created.Should().OnlyContain(e => e.VersionType == ChecklistVersionType.Minimal);
+        }
+    }
+
+    [TestCase(ChecklistVersionType.Complete)]
+    [TestCase(ChecklistVersionType.UserCustom)]
+    [TestCase(ChecklistVersionType.TemplateCustom)]
+    [TestCase((ChecklistVersionType)99)]
+    public async Task StartNewAsync_WhenVersionTypeHasNoCatalog_ShouldReject400WithoutCreating(ChecklistVersionType versionType)
+    {
+        // Cenário: start-new com Complete (sem catálogo hoje), reservados (2 e 3) ou valor fora do enum (99).
+        // Objetivo: Recusar com 400 sem gravar nada.
+        var response = await _sut.StartNewAsync(42, new StartNewUserKinkChecklistRequestDto(VersionType: versionType));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.StatusCode.Should().Be(400);
+        }
+
+        _repositoryMock.Verify(
+            r => r.AddAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
     public async Task StartNewAsync_WhenUnderLimit_ShouldClearCurrentFlagsAndCreateEmptyCurrent()
     {
         // Cenário: Conta sem checklist ativo (count=0) inicia nova sessão.
@@ -502,7 +692,7 @@ public sealed class UserKinkChecklistServiceTests
         response.Data.Version.Should().Be(1);
         response.Data.AnswersJson.Should().Be("{\"formatVersion\":3,\"answers\":{}}");
         response.Data.IsCurrent.Should().BeTrue();
-        response.Data.SchemaVersion.Should().Be("3.0");
+        response.Data.SchemaVersion.Should().Be("3.1");
         _repositoryMock.Verify(
             r => r.DeleteAllByUserKinkIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()),
             Times.Never);

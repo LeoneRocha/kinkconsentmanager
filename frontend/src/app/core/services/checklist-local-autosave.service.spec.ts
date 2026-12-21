@@ -11,7 +11,11 @@ import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistStateService } from './checklist-state.service';
 import { CRYPTO_KEY_STORE_TOKEN, ICryptoKeyStore } from './crypto-key-store.service';
 import { CryptoService, SESSION_CRYPTO_KEY_STORAGE } from './crypto.service';
-import { ChecklistQuestionType, ChecklistScaleLevelType } from '../models/enums';
+import {
+  ChecklistQuestionType,
+  ChecklistScaleLevelType,
+  ChecklistVersionType,
+} from '../models/enums';
 
 describe('ChecklistLocalAutosaveService', () => {
   let service: ChecklistLocalAutosaveService;
@@ -201,6 +205,62 @@ describe('ChecklistLocalAutosaveService', () => {
     service.setEnabled(true);
     expect(service.isEnabled()).toBe(true);
     expect(repo.get<boolean>(CHECKLIST_AUTOSAVE_ENABLED_KEY, 'local')).toBe(true);
+  });
+
+  describe('versionType', () => {
+    // Cenário: checklist Mínima (valor 0) e Completa (valor 1) em preenchimento.
+    // Objetivo: o snapshot grava versionType, inclusive o 0 (nunca ausente).
+    it('should include versionType in the payload, keeping the value 0', () => {
+      expect(service.buildPayload().versionType).toBe(0);
+
+      checklistState.restoreFromEncryptedAutosave({
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        answers: {},
+      });
+
+      expect(service.buildPayload().versionType).toBe(ChecklistVersionType.Complete);
+    });
+
+    // Cenário: snapshot cifrado salvo com versionType Completa e restaurado após o reset.
+    // Objetivo: o restore repassa o valor ao estado.
+    it('should restore the saved versionType', async () => {
+      service.initializeSessionKey();
+      checklistState.restoreFromEncryptedAutosave({
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        answers: {},
+      });
+      expect((await service.save()).saved).toBe(true);
+      checklistState.resetAllAnswers();
+      service.resetRestoreAttempt();
+
+      await service.restore();
+
+      expect(checklistState.versionType()).toBe(ChecklistVersionType.Complete);
+    });
+
+    // Cenário: snapshot antigo, sem o campo versionType.
+    // Objetivo: o restore assume Mínima.
+    it('should restore Minimal when the snapshot has no versionType', async () => {
+      checklistState.restoreFromEncryptedAutosave({
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        answers: {},
+      });
+      jest.spyOn(service, 'readEncryptedDraft').mockResolvedValue({
+        schemaVersion: '3.1',
+        savedAt: '2026-12-20T12:00:00.000Z',
+        language: 'pt-BR',
+        viewMode: 'full',
+        activeCategoryIndex: 0,
+        answers: {},
+      });
+
+      await service.restore();
+
+      expect(checklistState.versionType()).toBe(ChecklistVersionType.Minimal);
+    });
   });
 
   describe('snapshot format v3', () => {

@@ -71,6 +71,7 @@ export class ChecklistCloudApiService {
   startNewChecklist(payload: StartNewCloudChecklistRequest = {}): Observable<CloudChecklistDto> {
     const body: StartNewCloudChecklistRequest = {
       schemaVersion: payload.schemaVersion,
+      versionType: payload.versionType,
       language: payload.language,
     };
     return this.http

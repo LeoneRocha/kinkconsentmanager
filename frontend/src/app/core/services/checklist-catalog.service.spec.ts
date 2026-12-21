@@ -362,7 +362,8 @@ describe('ChecklistCatalogService', () => {
     // Objetivo: passa pela normalização e mantém 8 grupos e 51 perguntas.
     const schema = normalizeChecklistCatalog(rawCatalog);
 
-    expect(schema.schemaVersion).toBe('3.0');
+    expect(schema.schemaVersion).toBe('3.1');
+    expect(schema.versionType).toBe(0);
     expect(schema.groups).toHaveLength(9);
     expect(schema.groups.reduce((total, group) => total + group.items.length, 0)).toBe(51);
   });
@@ -424,8 +425,8 @@ describe('ChecklistCatalogService', () => {
 
       // Assert
       expect(fromStrings.schemaVersion).toBe('2.0');
-      expect(fromNumbers.schemaVersion).toBe('3.0');
-      expect({ ...fromStrings, schemaVersion: '3.0', supersedes: undefined }).toEqual({
+      expect(fromNumbers.schemaVersion).toBe('3.1');
+      expect({ ...fromStrings, schemaVersion: '3.1', supersedes: undefined }).toEqual({
         ...fromNumbers,
         supersedes: undefined,
       });

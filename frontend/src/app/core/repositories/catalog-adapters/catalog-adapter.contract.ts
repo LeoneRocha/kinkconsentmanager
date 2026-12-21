@@ -37,7 +37,7 @@ export const CHECKLIST_CATALOG_ADAPTERS = new InjectionToken<readonly ChecklistC
  * Request padrão do catálogo, configurado em `app.config.ts`.
  */
 export const DEFAULT_CHECKLIST_CATALOG_REQUEST: ChecklistCatalogRequest = Object.freeze({
-  version: '3.0',
+  version: '3.1',
   source: 'static',
 });
 

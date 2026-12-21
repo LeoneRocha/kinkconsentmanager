@@ -3,6 +3,7 @@ import { ChecklistParticipantRoleType } from './enums/checklist-participant-role
 import { ChecklistQuestionType } from './enums/checklist-question-type';
 import { ChecklistRolePairType } from './enums/checklist-role-pair-type';
 import { ChecklistScaleLevelType } from './enums/checklist-scale-level-type';
+import { ChecklistVersionType } from './enums/checklist-version-type';
 
 /** Identificador de uma escala nas respostas: o nível numérico congelado (o 0 é válido). */
 export type ScaleId = ChecklistScaleLevelType;
@@ -94,6 +95,8 @@ export interface GroupDefinition {
 /** Catálogo normalizado do checklist: escalas, conjuntos de escalas e grupos. */
 export interface ChecklistSchema {
   readonly schemaVersion: string;
+  /** Versão do checklist a que este catálogo pertence (arquivo inteiro, nunca por pergunta); o normalizador sempre preenche (ausente = Mínima). */
+  readonly versionType?: ChecklistVersionType;
   readonly supersedes?: readonly string[];
   readonly participantRoles?: readonly ChecklistParticipantRoleType[];
   readonly scales: readonly ScaleOption[];

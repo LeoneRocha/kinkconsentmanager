@@ -9,6 +9,8 @@ namespace KinkConsentManager.Core.Tests.Infrastructure;
 /// </summary>
 internal sealed class TestCacheService : ICacheService
 {
+    private sealed record RawJsonEntry(string Json);
+
     private readonly Dictionary<string, object> _store = new(StringComparer.Ordinal);
 
     public void SetProvider(ECacheProvider provider)
@@ -79,9 +81,17 @@ internal sealed class TestCacheService : ICacheService
     public Task<T> GetOrSetAsync<T>(string key, Func<Task<T>> factory, ECacheProvider provider) =>
         GetOrSetAsync(key, factory, null, provider);
 
+    /// <summary>Grava JSON bruto na chave, simulando uma entrada gravada por uma versão antiga do serializer.</summary>
+    public void SeedRawJson(string key, string json) => _store[key] = new RawJsonEntry(json);
+
     private (bool Found, T? Value) TryGetLocal<T>(string key)
     {
-        if (_store.TryGetValue(key, out var value) && value is T typed)
+        if (_store.TryGetValue(key, out var value) && value is RawJsonEntry raw)
+        {
+            return (true, System.Text.Json.JsonSerializer.Deserialize<T>(raw.Json));
+        }
+
+        if (value is T typed)
         {
             return (true, typed);
         }

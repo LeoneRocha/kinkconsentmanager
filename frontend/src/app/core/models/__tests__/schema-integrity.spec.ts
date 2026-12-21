@@ -207,11 +207,22 @@ describe('Checklist Schema & i18n Integrity', () => {
   const localeBundles = SUPPORTED_I18N_LOCALES.map((lang) => loadLocaleBundle(lang));
   const baseline = localeBundles[0];
 
+  it('should declare versionType Minimal (0) once at the catalog root and never per question', () => {
+    // Cenário: checklist-v1.json é o catálogo da versão Mínima; cada versão tem o seu próprio arquivo.
+    // Objetivo: o campo existe só na raiz (0 é valor válido) e nenhuma pergunta o repete.
+    const rootVersionType = (rawSchema as unknown as { versionType?: unknown }).versionType;
+    const items = schema.groups.flatMap((group) => group.items);
+
+    expect(rootVersionType).toBe(0);
+    expect(items.length).toBe(51);
+    expect(items.some((item) => Object.hasOwn(item, 'versionType'))).toBe(false);
+  });
+
   it('should validate checklist-v1.json conforms to ChecklistSchema structure and major.minor version', () => {
     expect(typeof schema.schemaVersion).toBe('string');
     expect(schema.schemaVersion).toMatch(SCHEMA_VERSION_REGEX);
-    expect(schema.schemaVersion).toBe('3.0');
-    expect(catalog.supersedes).toEqual(['1.0.0', '1.1.0', '2.0']);
+    expect(schema.schemaVersion).toBe('3.1');
+    expect(catalog.supersedes).toEqual(['1.0.0', '1.1.0', '2.0', '3.0']);
 
     expect(Array.isArray(schema.participantRoles)).toBe(true);
     expect(schema.participantRoles).toEqual(ALL_PARTICIPANT_ROLES);

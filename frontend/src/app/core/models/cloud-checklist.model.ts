@@ -1,4 +1,5 @@
 import { ItemResponseValue, SupportedLanguage } from './checklist-answer.model';
+import { ChecklistVersionType } from './enums/checklist-version-type';
 import { SharedProfilePublicDto } from './user-profile.model';
 
 /** Destino do autosave: `local` (visitante) ou `online` (usuário autenticado). */
@@ -14,6 +15,8 @@ export type ChecklistCompletionStatus = 'InProgress' | 'Completed' | 0 | 1;
 export interface CloudChecklistDto {
   readonly id: number;
   readonly schemaVersion: string;
+  /** Versão do checklist; ausente (resposta antiga) equivale a Mínima. */
+  readonly versionType?: ChecklistVersionType;
   readonly language: SupportedLanguage;
   readonly answersJson: string;
   readonly clientUpdatedAtUtc: string;
@@ -35,6 +38,8 @@ export interface CloudChecklistDto {
 /** Corpo do salvamento do checklist; `expectedVersion` ativa a concorrência otimista. */
 export interface UpsertCloudChecklistRequest {
   readonly schemaVersion: string;
+  /** Versão do checklist; ausente (resposta antiga) equivale a Mínima. */
+  readonly versionType?: ChecklistVersionType;
   readonly language: SupportedLanguage;
   readonly answersJson: string;
   readonly clientUpdatedAtUtc: string;
@@ -44,6 +49,8 @@ export interface UpsertCloudChecklistRequest {
 /** Corpo da criação de um novo checklist; os campos são opcionais. */
 export interface StartNewCloudChecklistRequest {
   readonly schemaVersion?: string;
+  /** Versão do checklist; ausente (resposta antiga) equivale a Mínima. */
+  readonly versionType?: ChecklistVersionType;
   readonly language?: SupportedLanguage;
 }
 
@@ -82,6 +89,8 @@ export interface ChecklistShareDto {
 /** Checklist compartilhado visto publicamente, sem dados pessoais. */
 export interface SharedChecklistPublicDto {
   readonly schemaVersion: string;
+  /** Versão do checklist; ausente (resposta antiga) equivale a Mínima. */
+  readonly versionType?: ChecklistVersionType;
   readonly language: SupportedLanguage;
   readonly answersJson: string;
   readonly completedAtUtc: string | null;
@@ -97,6 +106,8 @@ export interface SharedChecklistPublicDto {
 /** Respostas restauradas de uma fonte persistida, com idioma, data e versão. */
 export interface RestoredChecklistPayload {
   readonly schemaVersion: string;
+  /** Versão do checklist; ausente (resposta antiga) equivale a Mínima. */
+  readonly versionType?: ChecklistVersionType;
   readonly language: SupportedLanguage;
   readonly answers: Readonly<Record<string, ItemResponseValue>>;
   readonly savedAt: string;

@@ -90,6 +90,12 @@ public static class ValidationMessageKeys
     /// <summary>Corpo v1 rejeitado porque <c>ChecklistFormat:AcceptLegacyWrites</c> está desligado.</summary>
     public const string ChecklistLegacyFormatNotAccepted = "Validation.Checklist.LegacyFormatNotAccepted";
 
+    /// <summary>Versão do checklist inválida ou sem catálogo registrado.</summary>
+    public const string ChecklistVersionTypeInvalid = "Validation.Checklist.VersionType.Invalid";
+
+    /// <summary>Tentativa de voltar um checklist Completo para a versão Mínima.</summary>
+    public const string ChecklistVersionTypeDowngrade = "Validation.Checklist.VersionType.Downgrade";
+
     /// <summary>Aceite explícito dos Termos de Uso é obrigatório.</summary>
     public const string TermsAcceptanceRequired = "Validation.TermsAcceptanceRequired";
 }

@@ -54,7 +54,7 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
 4. **DTOs** (`UserKinkChecklistDtos.cs`): `ChecklistVersionType? VersionType` nos requests (`Upsert…`, `StartNew…`) e `ChecklistVersionType VersionType` nas respostas (`UserKinkChecklistDto`, `SharedChecklistPublicDto`). Mapeamento Mapperly atualizado.
 5. **Regras do serviço de checklist:**
    - `start-new` e primeiro save: `request.VersionType ?? Minimal`.
-   - `PUT` em checklist existente: `request.VersionType` nulo preserva o valor salvo; `Complete` → `Minimal` é rejeitado (`Validation.Checklist.VersionType.Downgrade`); valor fora do enum, `UserCustom` ou `TemplateCustom` (reservados até o `EditorChecklist`) é rejeitado (`Validation.Checklist.VersionType.Invalid`). As duas chaves entram nos 4 `.resx` de `ValidationMessages` (invariante, `pt-BR`, `en-US`, `es-ES`), com `.WithErrorCode(...)`/`.WithMessageKey(...)` e `IValidationMessageService`.
+   - `PUT` em checklist existente: `request.VersionType` nulo preserva o valor salvo; `Complete` → `Minimal` é rejeitado (`Validation.Checklist.VersionType.Downgrade`); valor fora do enum, `UserCustom` ou `TemplateCustom` (reservados até o `EditorChecklist`) é rejeitado (`Validation.Checklist.VersionType.Invalid`). As duas chaves entram nos 3 `.resx` de `ValidationMessages` (invariante, que é o en-US, `pt-BR` e `es-ES`), com `.WithErrorCode(...)`/`.WithMessageKey(...)` e `IValidationMessageService`.
    - Verificar se o `PUT` mescla ou substitui as respostas. Se substituir, registrar o achado no progresso (risco "app antigo" do levantamento) antes da Etapa 3.
 6. **Catálogo:** `ChecklistSchemaCatalog` passa a guardar um catálogo por versão (registro `ChecklistVersionType` → arquivo embutido), lê `versionType` da raiz (ausente = `Minimal`; nos arquivos base só `Minimal`/`Complete`) e expõe o catálogo da versão pedida. Nesta etapa só existe o da Mínima; pedir `Complete` sem arquivo é tratado como erro de configuração. `ChecklistCompletionValidator` e `IChecklistCompletionService` contam as perguntas do catálogo da versão do checklist. Com tudo Mínimo, o resultado é idêntico ao atual. Sem filtro por pergunta.
 7. **Cache de link:** `SharedChecklistCacheEntry.VersionType`; entrada antiga desserializada sem o campo = `Minimal`.
@@ -139,7 +139,7 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
 
 ## Etapa 4 — Versão no preenchimento, exportação e link (`RC-W4`)
 
-**Objetivo:** tudo o que mostra perguntas respeita a versão salva, e existe o serviço de subida. Nenhum seletor na tela ainda (ele entra na Etapa 6, no painel).
+**Objetivo:** tudo o que mostra perguntas respeita a versão salva, e existe o serviço de subida. Nenhuma escolha na tela ainda (os cartões por edição entram na Etapa 6, no painel).
 
 1. Modos Rápido, Guiado, Clássico e Visão Completa usam o catálogo da versão do checklist; o Guiado recalcula as etapas.
 2. Progresso e barra por versão (`answered / total da versão`).
@@ -156,15 +156,15 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
 
 ## Etapa 6 — Painel "Checklists" e disponibilização (`RC-W6`)
 
-**Objetivo:** a pessoa escolhe, no painel, a versão Mínima ou Completa. Especificação completa em [ETAPA_FINAL_PAINEL_CHECKLISTS.md](./ETAPA_FINAL_PAINEL_CHECKLISTS.md).
+**Objetivo:** no painel, cada edição (Mínima e Completa) é um cartão separado, e a pessoa escolhe por ele. Especificação completa em [ETAPA_FINAL_PAINEL_CHECKLISTS.md](./ETAPA_FINAL_PAINEL_CHECKLISTS.md).
 
 1. Seção "Ferramentas" vira "Checklists" (`dashboardSectionTitle`, `dashboardSubtitle`).
-2. Componente novo `features/dashboard/components/checklist-version-selector/` (4+1, `OnPush`, burro): `radiogroup` com as versões de `checklistVersions.offered` (padrão `[0, 1]`).
-3. Cartão sem `role="link"`; CTA "Abrir/Continuar Checklist" vira `<button>`.
-4. Subir de versão com confirmação; erro restaura a escolha; descer bloqueado com dica.
-5. "Iniciar novo" cria o checklist na versão marcada.
-6. Selo de progresso pela versão salva (ex.: `51 / 191 (27%)` depois de subir).
-7. i18n da seção 6 do documento da etapa, nas 3 culturas; telemetria só com os números da versão.
+2. Componente novo `features/dashboard/components/checklist-edition-card/` (4+1, `OnPush`, burro): um cartão por edição de `checklistVersions.offered` (padrão `[0, 1]`).
+3. Cartões sem `role="link"`; cada ação é um `<button>`.
+4. Ações por estado: Começar; Continuar e Iniciar novo no cartão em uso; Passar para a Completa (com confirmação; erro não muda nada); Iniciar novo na Mínima (com confirmação de substituição).
+5. "Iniciar novo" cria o checklist na edição do cartão.
+6. Selo "Em uso" e progresso pela edição salva (ex.: `51 / 191 (27%)` depois de subir).
+7. i18n da seção 6 do documento da etapa, nas 3 culturas; telemetria só com os números da edição.
 8. `ux` (com aprovação do PO) e `qa` E2E em desktop, Android e iPhone/PWA.
 
 ## Etapa 7 — QA e documentação viva (`RC-W7`)

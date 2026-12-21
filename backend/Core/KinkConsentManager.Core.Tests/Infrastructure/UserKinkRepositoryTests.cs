@@ -276,6 +276,7 @@ public sealed class UserKinkRepositoryTests
         {
             UserKinkId = targetUser.Id,
             IsCurrent = true,
+            VersionType = ChecklistVersionType.Complete,
             AnswersJsonProtected = "KCM1:checklist"
         };
         _dbContext.UserKinkCheclists.Add(checklist);

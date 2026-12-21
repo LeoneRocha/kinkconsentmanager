@@ -14,7 +14,10 @@ internal sealed class SharedChecklistCacheEntry
     public long UserKinkId { get; set; }
 
     /// <summary>Versão do schema do checklist.</summary>
-    public string SchemaVersion { get; set; } = "3.0";
+    public string SchemaVersion { get; set; } = "3.1";
+
+    /// <summary>Versão do checklist inteiro; entrada antiga sem o campo é lida como Mínima.</summary>
+    public ChecklistVersionType VersionType { get; set; } = ChecklistVersionType.Minimal;
 
     /// <summary>Idioma do preenchimento.</summary>
     public string Language { get; set; } = "pt-BR";

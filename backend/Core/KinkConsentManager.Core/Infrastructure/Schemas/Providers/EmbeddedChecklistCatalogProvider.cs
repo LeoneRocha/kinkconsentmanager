@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Options;
 
@@ -12,8 +13,12 @@ public sealed class EmbeddedChecklistCatalogProvider : IChecklistCatalogProvider
     /// <summary>Identificador desta origem.</summary>
     public const string ProviderKind = ChecklistCatalogOptions.DefaultSource;
 
-    /// <summary>Nome do recurso embutido com o JSON do catálogo.</summary>
-    private const string ResourceName = "KinkConsentManager.Core.Infrastructure.Schemas.checklist-v1.json";
+    /// <summary>Registro versão do checklist -> recurso embutido. Cada versão ganha seu próprio arquivo; hoje só a Mínima.</summary>
+    private static readonly IReadOnlyDictionary<ChecklistVersionType, string> ResourceByVersionType =
+        new Dictionary<ChecklistVersionType, string>
+        {
+            [ChecklistVersionType.Minimal] = "KinkConsentManager.Core.Infrastructure.Schemas.checklist-v1.json",
+        };
 
     /// <inheritdoc />
     public string Kind => ProviderKind;
@@ -22,8 +27,9 @@ public sealed class EmbeddedChecklistCatalogProvider : IChecklistCatalogProvider
     public bool Supports(ChecklistCatalogRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return string.IsNullOrWhiteSpace(request.Source)
-            || string.Equals(request.Source.Trim(), ProviderKind, StringComparison.OrdinalIgnoreCase);
+        return ResourceByVersionType.ContainsKey(request.VersionType)
+            && (string.IsNullOrWhiteSpace(request.Source)
+                || string.Equals(request.Source.Trim(), ProviderKind, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <inheritdoc />
@@ -31,9 +37,12 @@ public sealed class EmbeddedChecklistCatalogProvider : IChecklistCatalogProvider
     {
         ArgumentNullException.ThrowIfNull(request);
 
+        var resourceName = ResourceByVersionType.TryGetValue(request.VersionType, out var registered)
+            ? registered
+            : throw new InvalidOperationException($"No embedded checklist catalog is registered for version type '{request.VersionType}'.");
         var assembly = typeof(EmbeddedChecklistCatalogProvider).Assembly;
-        await using var stream = assembly.GetManifestResourceStream(ResourceName)
-            ?? throw new InvalidOperationException($"Embedded checklist schema resource '{ResourceName}' was not found.");
+        await using var stream = assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Embedded checklist schema resource '{resourceName}' was not found.");
         using var reader = new StreamReader(stream);
         var content = await reader.ReadToEndAsync(cancellationToken);
         return new RawChecklistCatalog(Kind, content);

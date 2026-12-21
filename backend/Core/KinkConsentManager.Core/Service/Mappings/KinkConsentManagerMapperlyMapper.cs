@@ -77,7 +77,8 @@ public sealed partial class KinkConsentManagerMapperlyMapper
             null,
             source.CreatedAt,
             source.UpdatedAt,
-            source.IsCurrent);
+            source.IsCurrent,
+            VersionType: source.VersionType);
     }
 
     private static bool MapIsComplete(ChecklistCompletionStatusType status) =>

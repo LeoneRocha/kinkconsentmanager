@@ -85,6 +85,7 @@ const TEST_SCHEMA: ChecklistSchema = {
     }),
   ],
 };
+import { ChecklistVersionType } from '../models/enums';
 
 describe('ChecklistStateService', () => {
   let service: ChecklistStateService;
@@ -146,7 +147,7 @@ describe('ChecklistStateService', () => {
     const sanitized = localPersistence.load<Record<string, unknown>>();
     // Estado legado 1.0.0 é aceito e regravado já na versão atual do catálogo.
     expect(sanitized).toEqual({
-      schemaVersion: '3.0',
+      schemaVersion: '3.1',
       viewMode: 'full',
       activeCategoryIndex: 1,
       activeGroupUid: null,
@@ -187,12 +188,12 @@ describe('ChecklistStateService', () => {
 
     expect(hydratedService.viewMode()).toBe('classic');
     expect(hydratedService.activeCategoryIndex()).toBe(2);
-    expect(hydratedService.state().schemaVersion).toBe('3.0');
+    expect(hydratedService.state().schemaVersion).toBe('3.1');
   });
 
   // Cenário: Autosave criptografado antigo (1.0.0, 1.1.0 e 2.0) e atual (3.0) restaurados no mesmo serviço.
   // Objetivo: Garantir que a ponte aceita ambas as versões e continua recusando versões desconhecidas.
-  it.each(['1.0.0', '1.1.0', '2.0', '3.0'])(
+  it.each(['1.0.0', '1.1.0', '2.0', '3.0', '3.1'])(
     'should restore encrypted autosave snapshot with schemaVersion %s',
     (schemaVersion) => {
       service.restoreFromEncryptedAutosave({
@@ -208,10 +209,56 @@ describe('ChecklistStateService', () => {
     },
   );
 
+  // Cenário: snapshot com versionType e snapshot antigo sem o campo.
+  // Objetivo: ida e volta do campo no autosave; ausência equivale a Mínima (0 é valor).
+  it('should restore versionType from the snapshot and default to Minimal when absent', () => {
+    service.restoreFromEncryptedAutosave({
+      schemaVersion: '3.1',
+      versionType: ChecklistVersionType.Complete,
+      answers: {},
+    });
+    expect(service.versionType()).toBe(ChecklistVersionType.Complete);
+    expect(service.exportDraftSnapshot('pt-BR').versionType).toBe(ChecklistVersionType.Complete);
+
+    service.restoreFromEncryptedAutosave({ schemaVersion: '3.0', answers: {} });
+    expect(service.versionType()).toBe(ChecklistVersionType.Minimal);
+  });
+
+  // Cenário: rascunho importado com versionType sem catálogo (1, 99) e outros com 0 ou sem o campo.
+  // Objetivo: recusar os sem catálogo sem alterar o estado; aceitar 0 e ausência como Mínima.
+  it.each([1, 99])('should refuse importDraft with versionType %p', (value) => {
+    service.importDraft({
+      schemaVersion: '3.1',
+      exportedAt: '2026-12-20T10:00:00.000Z',
+      language: 'pt-BR',
+      versionType: value as ChecklistVersionType,
+      answers: { cuffs: { primaryScale: ChecklistScaleLevelType.Favorite } },
+    });
+
+    expect(service.answers()).toEqual({});
+    expect(service.versionType()).toBe(ChecklistVersionType.Minimal);
+  });
+
+  it.each([ChecklistVersionType.Minimal, undefined])(
+    'should accept importDraft with versionType %p',
+    (value) => {
+      service.importDraft({
+        schemaVersion: '3.1',
+        exportedAt: '2026-12-20T10:00:00.000Z',
+        language: 'pt-BR',
+        versionType: value,
+        answers: { cuffs: { primaryScale: ChecklistScaleLevelType.Favorite } },
+      });
+
+      expect(Object.keys(service.answers())).toEqual(['cuffs']);
+      expect(service.versionType()).toBe(ChecklistVersionType.Minimal);
+    },
+  );
+
   // Cenário: Estado local novo, sem nenhum dado persistido.
-  // Objetivo: Confirmar que a versão padrão do estado é a do catálogo 3.0.
-  it('should use catalog schema 3.0 as the default state version', () => {
-    expect(service.state().schemaVersion).toBe('3.0');
+  // Objetivo: Confirmar que a versão padrão do estado é a do catálogo 3.1.
+  it('should use catalog schema 3.1 as the default state version', () => {
+    expect(service.state().schemaVersion).toBe('3.1');
   });
 
   // Cenário: Estado legado salvo com viewMode='accordion' e troca para 'classic'.

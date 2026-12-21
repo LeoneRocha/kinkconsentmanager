@@ -7,6 +7,7 @@ import {
 import {
   ChecklistItemOriginType,
   ChecklistQuestionType,
+  ChecklistVersionType,
   ChecklistRolePairType,
 } from '../models/enums';
 
@@ -114,6 +115,7 @@ export function buildGroup(partial: GroupFixture): GroupDefinition {
 export function buildSchema(partial: Partial<ChecklistSchema> = {}): ChecklistSchema {
   return {
     schemaVersion: '2.0',
+    versionType: ChecklistVersionType.Minimal,
     scales: [],
     groups: [],
     ...partial,

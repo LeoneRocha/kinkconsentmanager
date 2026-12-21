@@ -27,6 +27,8 @@ internal static class ChecklistCatalogParser
     private const string QuestionPrefix = "question";
     /// <summary>Prefixo esperado dos UIDs de opção.</summary>
     private const string OptionPrefix = "option";
+    /// <summary>Nome da propriedade JSON da versão do checklist inteiro (só na raiz).</summary>
+    private const string VersionTypeProperty = "versionType";
     /// <summary>Nome da propriedade JSON da origem.</summary>
     private const string OriginProperty = "origin";
     /// <summary>Nome da propriedade JSON do par de papéis.</summary>
@@ -73,6 +75,7 @@ internal static class ChecklistCatalogParser
             context.Errors.Add("schemaVersion: missing");
         }
 
+        var versionType = ParseVersionType(root, context);
         var supersedes = ParseSupersedes(root, version, context);
         var scales = ParseScales(root, context);
         var groups = ParseGroups(root, context);
@@ -88,9 +91,32 @@ internal static class ChecklistCatalogParser
             version,
             scales,
             orderedGroups.Select(g => g.Group).ToList().AsReadOnly(),
-            orderedGroups.SelectMany(g => g.Items).ToList().AsReadOnly());
+            orderedGroups.SelectMany(g => g.Items).ToList().AsReadOnly(),
+            versionType);
 
         return new ParsedChecklistCatalog(version, supersedes, definition, context.UnmappedValueCount);
+    }
+
+    /// <summary>
+    /// Lê <c>versionType</c> da raiz do arquivo (do checklist inteiro, nunca por pergunta). Ausente ou nulo é Mínima;
+    /// nos arquivos base só Mínima (0) e Completa (1) são aceitas.
+    /// </summary>
+    private static ChecklistVersionType ParseVersionType(JsonElement root, ParseContext context)
+    {
+        if (!root.TryGetProperty(VersionTypeProperty, out var element) || element.ValueKind == JsonValueKind.Null)
+        {
+            return ChecklistVersionType.Minimal;
+        }
+
+        if (element.ValueKind == JsonValueKind.Number
+            && element.TryGetInt32(out var number)
+            && number is (int)ChecklistVersionType.Minimal or (int)ChecklistVersionType.Complete)
+        {
+            return (ChecklistVersionType)number;
+        }
+
+        context.Errors.Add("versionType: must be 0 (Minimal) or 1 (Complete) in a base catalog");
+        return ChecklistVersionType.Minimal;
     }
 
     /// <summary>Lê as versões substituídas, rejeitando entradas vazias ou iguais à versão declarada.</summary>

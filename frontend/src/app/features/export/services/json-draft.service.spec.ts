@@ -51,7 +51,7 @@ describe('JsonDraftService', () => {
     expect(blob.type).toContain('application/json');
     const serialized = await blob.text();
     // Formato 2: cabeçalho `formatVersion`; sem catálogo carregado, só os dados legados são exportados.
-    expect(JSON.parse(serialized)).toEqual({ ...draft, formatVersion: 3 });
+    expect(JSON.parse(serialized)).toEqual({ ...draft, formatVersion: 3, versionType: 0 });
   });
 
   it('should return failure ExportResult if downloadBlob throws', () => {
@@ -169,6 +169,32 @@ describe('JsonDraftService', () => {
     const [blob] = fileDownloadMock.downloadBlob.mock.calls[0] as [Blob, string];
     const reimported = service.parseAndValidateDraft(await blob.text(), '1.0.0');
     expect(reimported.valid).toBe(true);
-    expect(reimported.draft).toEqual({ ...draft, formatVersion: 3 });
+    expect(reimported.draft).toEqual({ ...draft, formatVersion: 3, versionType: 0 });
+  });
+
+  // Cenário: rascunho importado com versionType desconhecido (99), sem catálogo (1), Mínima (0) e ausente.
+  // Objetivo: recusar desconhecido e sem catálogo como incompatíveis; aceitar 0; ausente = Mínima.
+  it('should reject unknown versionType and accept known or absent ones', () => {
+    const build = (extra: Record<string, unknown>): string =>
+      JSON.stringify({
+        schemaVersion: '3.1',
+        exportedAt: '2026-11-22T18:10:00.000Z',
+        language: 'pt-BR',
+        answers: {},
+        ...extra,
+      });
+
+    const unknown = service.parseAndValidateDraft(build({ versionType: 99 }), '3.1');
+    const noCatalog = service.parseAndValidateDraft(build({ versionType: 1 }), '3.1');
+    const known = service.parseAndValidateDraft(build({ versionType: 0 }), '3.1');
+    const absent = service.parseAndValidateDraft(build({}), '3.1');
+
+    expect(unknown.valid).toBe(false);
+    expect(unknown.errors[0]).toContain('Incompatible');
+    expect(noCatalog.valid).toBe(false);
+    expect(noCatalog.errors[0]).toContain('Incompatible');
+    expect(known.draft?.versionType).toBe(0);
+    expect(absent.valid).toBe(true);
+    expect(absent.draft?.versionType).toBeUndefined();
   });
 });

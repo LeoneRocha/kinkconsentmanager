@@ -55,6 +55,40 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         _serviceProvider.Dispose();
     }
 
+    [Test]
+    public async Task ValidateAsync_WhenVersionTypeIsNullOrExplicitMinimal_ShouldSucceed()
+    {
+        // Cenário: versionType ausente (app antigo) e 0 (Minimal) explícito.
+        // Objetivo: Ambos válidos; o 0 nunca é tratado como ausente.
+        var withoutVersionType = new UpsertUserKinkChecklistRequestDto("3.1", "pt-BR", "{}", DateTime.UtcNow);
+        var explicitMinimal = withoutVersionType with { VersionType = ChecklistVersionType.Minimal };
+
+        var first = await _validator.ValidateAsync(withoutVersionType);
+        var second = await _validator.ValidateAsync(explicitMinimal);
+
+        using (Assert.EnterMultipleScope())
+        {
+            first.IsValid.Should().BeTrue();
+            second.IsValid.Should().BeTrue();
+        }
+    }
+
+    [TestCase(ChecklistVersionType.Complete)]
+    [TestCase(ChecklistVersionType.UserCustom)]
+    [TestCase(ChecklistVersionType.TemplateCustom)]
+    [TestCase((ChecklistVersionType)99)]
+    public async Task ValidateAsync_WhenVersionTypeHasNoCatalog_ShouldFailWithInvalidKey(ChecklistVersionType versionType)
+    {
+        // Cenário: Complete (sem catálogo hoje), reservados (2 e 3) ou valor fora do enum (99).
+        // Objetivo: Rejeitar com o código VersionTypeInvalid.
+        var request = new UpsertUserKinkChecklistRequestDto("3.1", "pt-BR", "{}", DateTime.UtcNow, VersionType: versionType);
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == "VersionType" && e.ErrorCode.EndsWith("VersionTypeInvalid"));
+    }
+
     [TestCase("pt-BR")]
     [TestCase("en-US")]
     [TestCase("es-ES")]

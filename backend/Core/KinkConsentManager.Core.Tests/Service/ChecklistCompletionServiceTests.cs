@@ -48,6 +48,42 @@ public sealed class ChecklistCompletionServiceTests
         result.ValidationFailures.Should().BeEmpty();
     }
 
+    [Test]
+    public async Task EvaluateAsync_WhenVersionTypeIsExplicitMinimalOrDefault_ShouldGiveSameResult()
+    {
+        // Cenário: Mesmas respostas completas avaliadas sem versionType (padrão) e com Minimal (0) explícito, na versão 3.1.
+        // Objetivo: Resultado idêntico ao atual com a Mínima (51 perguntas, nenhuma pendente).
+        var completeJson = BuildCompleteAnswersJson("3.1");
+
+        var byDefault = await _sut.EvaluateAsync("3.1", completeJson);
+        var explicitMinimal = await _sut.EvaluateAsync("3.1", completeJson, ChecklistVersionType.Minimal);
+
+        using (Assert.EnterMultipleScope())
+        {
+            explicitMinimal.IsComplete.Should().BeTrue();
+            explicitMinimal.TotalQuestions.Should().Be(51);
+            explicitMinimal.MissingItemIds.Should().BeEmpty();
+            explicitMinimal.TotalQuestions.Should().Be(byDefault.TotalQuestions);
+            explicitMinimal.AnsweredQuestions.Should().Be(byDefault.AnsweredQuestions);
+        }
+    }
+
+    [Test]
+    public async Task EvaluateAsync_WhenVersionTypeHasNoCatalog_ShouldNotBeCompleteAndCountNoQuestions()
+    {
+        // Cenário: Checklist Complete (1), ainda sem arquivo de catálogo no backend.
+        // Objetivo: Nunca contar as perguntas da Mínima; resultado incompleto, sem itens.
+        var completeJson = BuildCompleteAnswersJson("3.1");
+
+        var result = await _sut.EvaluateAsync("3.1", completeJson, ChecklistVersionType.Complete);
+
+        using (Assert.EnterMultipleScope())
+        {
+            result.IsComplete.Should().BeFalse();
+            result.TotalQuestions.Should().Be(0);
+        }
+    }
+
     [TestCase("1.0.0")]
     [TestCase("1.1.0")]
     [TestCase("2.0")]

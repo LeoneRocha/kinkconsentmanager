@@ -12,17 +12,19 @@ import {
   SupportedLanguage,
 } from '../models';
 import { ChecklistReviewStatusType } from '../models/enums/checklist-review-status-type';
+import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 import { sanitizeResponseFields } from '../utils/checklist-answer-sanitizer';
-import { AnswerKeyResolver } from './answer-key-resolver.service';
-import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
-import { BaseStateService } from './base-state.service';
+import { resolveCatalogPath, resolveVersionType } from '../utils/checklist-version.helper';
 import { isQuestionAnswered, isQuestionFilled } from '../utils/checklist-view.helpers';
+import { AnswerKeyResolver } from './answer-key-resolver.service';
+import { BaseStateService } from './base-state.service';
+import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { LocalStoragePersistenceService } from './local-storage-persistence.service';
 
 /** Versão do schema gravada no estado persistido e nos rascunhos novos (catálogo com enumeradores numéricos). */
-const DEFAULT_SCHEMA_VERSION = '3.0';
-/** Versões legadas (`1.0.0`, `1.1.0` e `2.0`) continuam aceitas na leitura; `3.0` é gravada. */
-const LEGACY_SCHEMA_VERSIONS: readonly string[] = ['1.0.0', '1.1.0', '2.0'];
+const DEFAULT_SCHEMA_VERSION = '3.1';
+/** Versões legadas (`1.0.0`, `1.1.0` e `2.0`) continuam aceitas na leitura; `3.0` e `3.1` são aceitas e `3.1` é gravada. */
+const LEGACY_SCHEMA_VERSIONS: readonly string[] = ['1.0.0', '1.1.0', '2.0', '3.0'];
 const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<string> = new Set([
   ...LEGACY_SCHEMA_VERSIONS,
   DEFAULT_SCHEMA_VERSION,
@@ -53,6 +55,8 @@ export interface EncryptedChecklistSnapshot {
   readonly activeCategoryIndex?: number;
   readonly activeGroupUid?: string | null;
   readonly savedAt?: string | null;
+  /** Versão do checklist; ausente (snapshot antigo) equivale a `Minimal`. */
+  readonly versionType?: ChecklistVersionType;
 }
 
 /** Cria o estado inicial vazio: modo `stepper`, primeira categoria e nenhuma resposta. */
@@ -156,7 +160,12 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   /** Indica se havia estado de navegação persistido ou restaurado de um autosave. */
   private readonly hasPersistedStateSignal = signal<boolean>(false);
 
+  /** Versão do checklist em preenchimento (= versão do catálogo); `Minimal` (0) até um rascunho ou autosave informar outra. */
+  private readonly versionTypeSignal = signal<ChecklistVersionType>(ChecklistVersionType.Minimal);
+
   readonly schema = this.schemaSignal.asReadonly();
+  /** Versão do checklist em preenchimento (somente leitura). */
+  readonly versionType = this.versionTypeSignal.asReadonly();
   /** Sinal somente leitura de que o modo inicial foi confirmado. */
   readonly hasConfirmedStartMode = this.startModeConfirmedSignal.asReadonly();
   readonly answers = this.select('answers');
@@ -175,7 +184,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       Object.keys(this.answers()).length > 0,
   );
 
-  /** Total de itens de todos os grupos do schema (`0` sem schema). */
+  /** Total de itens de todos os grupos do catálogo carregado (`0` sem schema). */
   readonly totalItemsCount = computed<number>(() => {
     const schema = this.schemaSignal();
     if (!schema) {
@@ -368,6 +377,10 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
    * Quando o rascunho traz UIDs, eles prevalecem sobre os IDs legados; o estado interno segue indexado pelo ID legado.
    */
   importDraft(draft: ChecklistDraft): void {
+    const resolvedVersionType = resolveVersionType(draft.versionType);
+    if (resolvedVersionType === null || resolveCatalogPath(resolvedVersionType) === null) {
+      return; // versão desconhecida ou sem catálogo: recusada, como no processador de import
+    }
     const nextAnswers: Record<string, ItemResponseValue> = {};
 
     for (const [key, response] of Object.entries(draft.answers)) {
@@ -383,6 +396,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       answers: nextAnswers,
       lastUpdatedAt: new Date().toISOString(),
     });
+    this.versionTypeSignal.set(resolvedVersionType);
     this.startModeConfirmedSignal.set(true);
   }
 
@@ -409,6 +423,9 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       activeGroupUid: nextCategory.groupUid,
       lastUpdatedAt: nextLastUpdatedAt,
     });
+    this.versionTypeSignal.set(
+      resolveVersionType(snapshot.versionType) ?? ChecklistVersionType.Minimal,
+    );
     this.hasPersistedStateSignal.set(true);
     this.persistCurrentState();
   }
@@ -474,6 +491,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       schemaVersion: this.schemaSignal()?.schemaVersion ?? current.schemaVersion,
       exportedAt: new Date().toISOString(),
       language,
+      versionType: this.versionTypeSignal(),
       answers: clonedAnswers,
     };
   }
@@ -487,6 +505,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       lastUpdatedAt: null,
       searchQuery: '',
     });
+    this.versionTypeSignal.set(ChecklistVersionType.Minimal);
     this.hasPersistedStateSignal.set(false);
     this.startModeConfirmedSignal.set(false);
     this.persistence.clear();

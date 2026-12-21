@@ -1,5 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, map, Observable, shareReplay, tap, throwError } from 'rxjs';
+import { resolveVersionType } from '../utils/checklist-version.helper';
 import {
   RawChecklistCatalog,
   RawChoiceOptionDefinition,
@@ -12,6 +13,7 @@ import {
   ChecklistItemOriginType,
   ChecklistParticipantRoleType,
   ChecklistRolePairType,
+  ChecklistVersionType,
   parseOrigin,
   parseParticipantRole,
   parseQuestionType,
@@ -33,11 +35,19 @@ import {
 } from '../repositories/catalog-adapters/catalog-adapter.contract';
 
 /** Versões de schema aceitas na leitura do catálogo. */
-const SUPPORTED_SCHEMA_VERSIONS: ReadonlySet<string> = new Set(['1.0.0', '1.1.0', '2.0', '3.0']);
+const SUPPORTED_SCHEMA_VERSIONS: ReadonlySet<string> = new Set([
+  '1.0.0',
+  '1.1.0',
+  '2.0',
+  '3.0',
+  '3.1',
+]);
 /** Origem usada como alternativa quando a origem pedida falha. */
 const FALLBACK_SOURCE = 'static' as const;
 /** Origem atribuída a grupos e perguntas que não informam uma (ou informam uma não mapeada). */
 const DEFAULT_ORIGIN = ChecklistItemOriginType.Base;
+/** Versão atribuída ao catálogo sem `versionType` na raiz (catálogo 3.0 em cache ou de terceiros): Mínima. */
+const DEFAULT_VERSION_TYPE = ChecklistVersionType.Minimal;
 /** Par de papéis atribuído a grupos cujo `rolePairId` não é mapeado. */
 const DEFAULT_ROLE_PAIR = ChecklistRolePairType.General;
 
@@ -327,6 +337,7 @@ export function normalizeChecklistCatalog(payload: unknown): ChecklistSchema {
   const participantRoles = normalizeParticipantRoles(rawRoles);
   const schema: ChecklistSchema = {
     ...rest,
+    versionType: resolveVersionType(payload.versionType) ?? DEFAULT_VERSION_TYPE,
     ...(participantRoles ? { participantRoles } : {}),
     scales: normalizeScales(payload.scales),
     ...(scaleSets

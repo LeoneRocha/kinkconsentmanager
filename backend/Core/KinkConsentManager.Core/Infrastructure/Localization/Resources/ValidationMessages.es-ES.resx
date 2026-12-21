@@ -120,7 +120,13 @@
   </data>
   <data name="Validation.Checklist.LegacyFormatNotAccepted" xml:space="preserve">
     <value>El formato heredado de las respuestas del checklist ya no se acepta. Actualiza la aplicación e inténtalo de nuevo.</value>
-  </data>  <data name="Validation.TermsAcceptanceRequired" xml:space="preserve">
+  </data>  <data name="Validation.Checklist.VersionType.Invalid" xml:space="preserve">
+    <value>Versión del checklist no válida.</value>
+  </data>
+  <data name="Validation.Checklist.VersionType.Downgrade" xml:space="preserve">
+    <value>No se puede volver un checklist Completo a la versión Mínima.</value>
+  </data>
+  <data name="Validation.TermsAcceptanceRequired" xml:space="preserve">
     <value>Debes aceptar los Términos de Uso para continuar.</value>
   </data>
 </root>

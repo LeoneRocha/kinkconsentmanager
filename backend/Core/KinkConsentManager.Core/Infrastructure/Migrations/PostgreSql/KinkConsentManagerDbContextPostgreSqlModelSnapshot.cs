@@ -418,6 +418,11 @@ namespace KinkConsentManager.Core.Infrastructure.Migrations.PostgreSql
                         .HasColumnType("integer")
                         .HasDefaultValue(1);
 
+                    b.Property<short>("VersionType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0);
+
                     b.HasKey("Id");
 
                     b.HasIndex("UserKinkId")

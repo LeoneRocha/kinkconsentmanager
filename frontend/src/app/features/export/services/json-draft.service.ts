@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import {
   ChecklistDraft,
+  ChecklistVersionType,
   DRAFT_FORMAT_VERSION,
   DraftAnswerEntry,
   DraftValidationResult,
@@ -68,6 +69,7 @@ export class JsonDraftService {
       schemaVersion: draft.schemaVersion,
       exportedAt: draft.exportedAt,
       language: draft.language,
+      versionType: draft.versionType ?? ChecklistVersionType.Minimal,
       answers,
     };
   }

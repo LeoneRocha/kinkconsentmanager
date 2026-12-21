@@ -1,6 +1,7 @@
 import { RawEnumValue } from './checklist-catalog.raw.model';
 import { ChecklistItemOriginType } from './enums/checklist-item-origin-type';
 import { ChecklistReviewStatusType } from './enums/checklist-review-status-type';
+import { ChecklistVersionType } from './enums/checklist-version-type';
 import { ChecklistScaleLevelType } from './enums/checklist-scale-level-type';
 
 /** Idiomas suportados pela interface e pelos rascunhos. */
@@ -81,6 +82,8 @@ export interface ChecklistDraft {
   readonly schemaVersion: string;
   readonly exportedAt: string;
   readonly language: SupportedLanguage;
+  /** Versão do checklist; ausente em rascunhos antigos (equivale a Mínima), sempre gravada na exportação. */
+  readonly versionType?: ChecklistVersionType;
   readonly answers: Readonly<Record<string, DraftAnswerEntry>>;
 }
 

@@ -155,6 +155,42 @@ describe('draft-import.processor', () => {
     });
   });
 
+  describe('versionType', () => {
+    /** Monta um rascunho com ou sem o campo `versionType`. */
+    const buildDraftWithVersion = (hasVersion: boolean, versionType?: unknown): string =>
+      JSON.stringify({
+        formatVersion: 3,
+        schemaVersion: '3.0',
+        ...(hasVersion ? { versionType } : {}),
+        exportedAt: '2026-12-20T10:00:00.000Z',
+        language: 'pt-BR',
+        answers: {},
+      });
+
+    // Cenário: versionType 1 (Completa, sem catálogo), 2, 3 e 99 (desconhecido).
+    // Objetivo: recusar o arquivo como incompatível.
+    it.each([1, 2, 3, 99])('should reject versionType %p without a catalog', (value) => {
+      const result = parseAndValidateDraftContent(buildDraftWithVersion(true, value), '3.0');
+
+      expect(result.valid).toBe(false);
+      expect(result.errors).toEqual([
+        `Incompatible versionType "${value}" for expected version "3.0".`,
+      ]);
+    });
+
+    // Cenário: versionType 0 (Mínima) e campo ausente (arquivo antigo).
+    // Objetivo: aceitar ambos; o 0 é valor válido e a ausência equivale a Mínima.
+    it.each([
+      ['0', true, 0],
+      ['absent', false, undefined],
+    ])('should accept versionType %s', (_label, hasVersion, value) => {
+      const result = parseAndValidateDraftContent(buildDraftWithVersion(hasVersion, value), '3.0');
+
+      expect(result.valid).toBe(true);
+      expect(result.errors).toEqual([]);
+    });
+  });
+
   describe('formats 1, 2 and 3 and scale normalization', () => {
     /** Monta um rascunho com o formato e as respostas informados. */
     const buildDraft = (

@@ -24,7 +24,7 @@ namespace KinkConsentManager.Core.Tests.Domain.Validators;
 [TestFixture]
 public sealed class UpsertUserKinkProfileRequestValidatorTests
 {
-    private const string Version = "3.0";
+    private const string Version = "3.1";
     private const ChecklistQuestionType SingleChoice = ChecklistQuestionType.SingleChoice;
     private const ChecklistQuestionType MultipleChoice = ChecklistQuestionType.MultipleChoice;
     private const ChecklistQuestionType RestrictedText = ChecklistQuestionType.RestrictedText;

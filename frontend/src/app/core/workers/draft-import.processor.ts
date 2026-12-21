@@ -1,5 +1,6 @@
 import { DraftAnswerEntry, DraftValidationResult, SupportedLanguage } from '../models';
-import { ChecklistScaleLevelType, parseScaleLevel } from '../models/enums';
+import { ChecklistScaleLevelType, ChecklistVersionType, parseScaleLevel } from '../models/enums';
+import { resolveCatalogPath, resolveVersionType } from '../utils/checklist-version.helper';
 
 /** Etapas da importação, usadas para informar o progresso. */
 export type DraftImportWorkerStage = 'reading' | 'parsing' | 'validating' | 'complete';
@@ -244,6 +245,22 @@ function validateSchemaVersionField(
   }
 }
 
+/** Valida o `versionType`: ausente equivale a Mínima (não entra no rascunho); valor desconhecido é recusado como arquivo incompatível. */
+function validateVersionTypeField(
+  rawVersionType: unknown,
+  expectedSchemaVersion: string,
+  errors: string[],
+): ChecklistVersionType | undefined {
+  const resolved = resolveVersionType(rawVersionType);
+  if (resolved === null || resolveCatalogPath(resolved) === null) {
+    errors.push(
+      `Incompatible versionType "${String(rawVersionType)}" for expected version "${expectedSchemaVersion}".`,
+    );
+    return undefined;
+  }
+  return rawVersionType === null || rawVersionType === undefined ? undefined : resolved;
+}
+
 /** Valida que `exportedAt` existe e não está vazio. */
 function validateExportedAtField(rawExportedAt: unknown, errors: string[]): void {
   if (typeof rawExportedAt !== 'string' || rawExportedAt.trim().length === 0) {
@@ -313,6 +330,11 @@ export function parseAndValidateDraftContent(
   const rawSchemaVersion = parsed['schemaVersion'];
   const formatVersion = validateFormatVersionField(parsed['formatVersion'], errors);
   validateSchemaVersionField(rawSchemaVersion, expectedSchemaVersion, errors);
+  const versionType = validateVersionTypeField(
+    parsed['versionType'],
+    expectedSchemaVersion,
+    errors,
+  );
   validateExportedAtField(parsed['exportedAt'], errors);
   const validatedAnswers = sanitizeAnswersObject(parsed['answers'], errors);
 
@@ -331,6 +353,7 @@ export function parseAndValidateDraftContent(
       schemaVersion: (rawSchemaVersion as string).trim(),
       exportedAt: (parsed['exportedAt'] as string).trim(),
       language: resolveDraftLanguage(parsed['language']),
+      ...(versionType === undefined ? {} : { versionType }),
       answers: validatedAnswers,
     },
   };

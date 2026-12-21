@@ -406,6 +406,7 @@ export class ChecklistCloudAutosaveService {
     const answersJson = await this.buildAnswersJson(draft.answers);
     const request: UpsertCloudChecklistRequest = {
       schemaVersion: draft.schemaVersion,
+      versionType: this.checklistState.versionType(),
       language: draft.language,
       answersJson,
       clientUpdatedAtUtc: new Date().toISOString(),
@@ -477,6 +478,7 @@ export class ChecklistCloudAutosaveService {
     if (Object.keys(inMemoryAnswers).length > 0) {
       return {
         schemaVersion: this.checklistState.state().schemaVersion,
+        versionType: this.checklistState.versionType(),
         savedAt: this.checklistState.lastUpdatedAt() ?? new Date().toISOString(),
         language: this.i18n.currentLang(),
         viewMode: this.checklistState.viewMode(),
@@ -496,6 +498,7 @@ export class ChecklistCloudAutosaveService {
     }
     this.checklistState.restoreFromEncryptedAutosave({
       schemaVersion: draft.schemaVersion,
+      versionType: draft.versionType,
       answers: draft.answers,
       viewMode: draft.viewMode,
       activeCategoryIndex: draft.activeCategoryIndex,
@@ -549,6 +552,7 @@ export class ChecklistCloudAutosaveService {
     const savedTimestamp = remote.updatedAt || remote.clientUpdatedAtUtc;
     this.checklistState.restoreFromEncryptedAutosave({
       schemaVersion: remote.schemaVersion,
+      versionType: remote.versionType,
       answers: parsedAnswers,
       savedAt: savedTimestamp,
     });

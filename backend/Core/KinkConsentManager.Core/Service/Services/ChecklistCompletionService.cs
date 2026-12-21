@@ -1,5 +1,6 @@
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Models.Checklists;
 using KinkConsentManager.Core.Domain.Validators.Checklists;
@@ -40,6 +41,7 @@ public sealed class ChecklistCompletionService : IChecklistCompletionService
     public async Task<ChecklistCompletionResult> EvaluateAsync(
         string schemaVersion,
         string plainAnswersJson,
+        ChecklistVersionType versionType = ChecklistVersionType.Minimal,
         CancellationToken cancellationToken = default)
     {
         try
@@ -47,7 +49,7 @@ public sealed class ChecklistCompletionService : IChecklistCompletionService
             ArgumentException.ThrowIfNullOrWhiteSpace(schemaVersion);
             ArgumentNullException.ThrowIfNull(plainAnswersJson);
 
-            var schema = _schemaCatalog.GetSchema(schemaVersion.Trim());
+            var schema = _schemaCatalog.GetSchema(versionType, schemaVersion.Trim());
             var trimmedVersion = schemaVersion.Trim();
             var answers = ParseAnswers(plainAnswersJson, trimmedVersion);
 

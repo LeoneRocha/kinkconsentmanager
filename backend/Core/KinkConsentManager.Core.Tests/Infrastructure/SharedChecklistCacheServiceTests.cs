@@ -78,6 +78,52 @@ public sealed class SharedChecklistCacheServiceTests
         }
     }
 
+    [TestCase(ChecklistVersionType.Minimal)]
+    [TestCase(ChecklistVersionType.Complete)]
+    public async Task SetAndTryGet_WhenChecklistHasVersionType_ShouldRoundTripVersionType(ChecklistVersionType versionType)
+    {
+        // Cenário: Checklist público com versionType Minimal (0) ou Complete (1) gravado no cache.
+        // Objetivo: Garantir que o cache guarda e devolve a versão do checklist (o 0 nunca se perde).
+        var token = Guid.NewGuid();
+        var entity = new UserKinkCheclist
+        {
+            Id = 11,
+            UserKinkId = 43,
+            VersionType = versionType,
+            AnswersJsonProtected = "\"KCM1:checklist-envelope\"",
+            IsActive = true,
+            UserKink = new UserKink { Id = 43, PayloadId = Guid.NewGuid(), PasswordHash = "hash", IsActive = true }
+        };
+        entity.Shares.Add(new UserKinkChecklistShare
+        {
+            UserKinkCheclistId = entity.Id,
+            UserKinkId = entity.UserKinkId,
+            ShareToken = token,
+            Label = "share",
+            IsActive = true
+        });
+
+        await _sut.SetAsync(entity, token);
+        var cached = await _sut.TryGetAsync(token);
+
+        cached!.VersionType.Should().Be(versionType);
+    }
+
+    [Test]
+    public async Task CacheEntry_WhenSerializedWithoutVersionType_ShouldReadAsMinimal()
+    {
+        // Cenário: Entrada de cache gravada antes da versão do checklist (JSON sem o campo VersionType).
+        // Objetivo: Entrada antiga é lida como Minimal (0), sem erro.
+        var token = Guid.NewGuid();
+        const string oldJson = "{\"Id\":10,\"UserKinkId\":42,\"SchemaVersion\":\"3.0\",\"Language\":\"pt-BR\",\"IsActive\":true}";
+        _cacheService.SeedRawJson($"checklist:share:{token:N}", oldJson);
+
+        var cached = await _sut.TryGetAsync(token);
+
+        cached.Should().NotBeNull();
+        cached!.VersionType.Should().Be(ChecklistVersionType.Minimal);
+    }
+
     [Test]
     public async Task InvalidateAsync_WhenTokenCached_ShouldRemoveEntry()
     {

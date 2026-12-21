@@ -47,9 +47,11 @@ const GOLDEN_FILE = resolve(
 );
 
 /** Versão do schema produzida pelo script. */
-const TARGET_VERSION = '3.0';
+const TARGET_VERSION = '3.1';
 /** Versões do schema substituídas pela versão atual. */
-const SUPERSEDED_VERSIONS = ['1.0.0', '1.1.0', '2.0'];
+const SUPERSEDED_VERSIONS = ['1.0.0', '1.1.0', '2.0', '3.0'];
+/** `versionType` (`ChecklistVersionType`) do catálogo `checklist-v1.json`: Mínima (0). Vale para o arquivo inteiro, nunca por pergunta. */
+const CATALOG_VERSION_TYPE = 0;
 /** Origem atribuída a grupos e perguntas do catálogo base (`ChecklistItemOrigin.Base`). */
 const ORIGIN_BASE = ORIGIN_MAP.base;
 /** Perguntas aprovadas como elegíveis às respostas padrão do perfil. */
@@ -178,6 +180,7 @@ function enrichCatalog(source) {
   const rest = { ...catalog };
   delete rest.schemaVersion;
   delete rest.supersedes;
+  delete rest.versionType;
   delete rest.groups;
 
   const groups = catalog.groups.map((group) => {
@@ -201,6 +204,7 @@ function enrichCatalog(source) {
         order: _ord,
         origin: _orig,
         profileEligible: _p,
+        versionType: _vt, // o campo é do catálogo, nunca da pergunta
         options: _opts,
         ...itemRest
       } = item;
@@ -234,6 +238,7 @@ function enrichCatalog(source) {
   return {
     schemaVersion: TARGET_VERSION,
     supersedes: SUPERSEDED_VERSIONS,
+    versionType: CATALOG_VERSION_TYPE,
     ...Object.fromEntries(Object.entries(rest)),
     groups,
   };
@@ -317,6 +322,15 @@ async function main() {
       problems.push(
         `Frontend catalog schemaVersion is ${source.schemaVersion}, expected ${TARGET_VERSION}`,
       );
+    }
+    if (source.versionType !== CATALOG_VERSION_TYPE) {
+      problems.push(
+        `Catalog root versionType is ${source.versionType}, expected ${CATALOG_VERSION_TYPE}`,
+      );
+    }
+    for (const item of source.groups.flatMap((g) => g.items)) {
+      if (Object.hasOwn(item, 'versionType'))
+        problems.push(`${item.id}: versionType belongs to the catalog root, not to the question`);
     }
     if (!existsSync(BACKEND_SCHEMA)) {
       problems.push(`Backend catalog not found: ${BACKEND_SCHEMA}`);

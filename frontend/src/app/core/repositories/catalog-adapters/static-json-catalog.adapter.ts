@@ -7,12 +7,13 @@ import { ChecklistCatalogAdapter, ChecklistCatalogRequest } from './catalog-adap
 /** Caminho do asset estático do catálogo. */
 const STATIC_CATALOG_ASSET = 'assets/schemas/checklist-v1.json';
 
-/** Versões servidas pelo único asset estático (`3.0` vigente, `2.0`, `1.0.0` e `1.1.0` supersedidas e o alias `v1`). */
+/** Versões servidas pelo único asset estático (`3.1` vigente, `3.0`, `2.0`, `1.0.0` e `1.1.0` supersedidas e o alias `v1`). */
 const STATIC_CATALOG_VERSIONS: ReadonlySet<string> = new Set([
   '1.0.0',
   '1.1.0',
   '2.0',
   '3.0',
+  '3.1',
   'v1',
 ]);
 

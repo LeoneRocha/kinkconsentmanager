@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Models;
 
@@ -7,27 +8,31 @@ namespace KinkConsentManager.Core.Domain.DTOs.Checklists;
 /// <summary>
 /// Dados de entrada para criação ou atualização (upsert) do checklist único do usuário autenticado.
 /// </summary>
-/// <param name="SchemaVersion">Versão do schema do checklist (ex.: "3.0"; aceita também "2.0", "1.0.0" e "1.1.0").</param>
+/// <param name="SchemaVersion">Versão do schema do checklist (ex.: "3.1"; aceita também "3.0", "2.0", "1.0.0" e "1.1.0").</param>
 /// <param name="Language">Idioma ativo no preenchimento ("pt-BR", "en-US" ou "es-ES").</param>
 /// <param name="AnswersJson">Objeto JSON serializado contendo apenas IDs e respostas do checklist.</param>
 /// <param name="ClientUpdatedAtUtc">Data/hora UTC da última edição no cliente.</param>
 /// <param name="ExpectedVersion">Versão otimista esperada para detecção de conflito em atualizações (nulo na primeira criação ou sobrescrita explícita).</param>
+/// <param name="VersionType">Versão do checklist inteiro; nulo preserva a salva (ou Mínima no primeiro save).</param>
 public sealed record UpsertUserKinkChecklistRequestDto(
     string SchemaVersion,
     string Language,
     string AnswersJson,
     DateTime ClientUpdatedAtUtc,
-    int? ExpectedVersion = null);
+    int? ExpectedVersion = null,
+    [property: JsonConverter(typeof(JsonNumberEnumConverter<ChecklistVersionType>))] ChecklistVersionType? VersionType = null);
 
 /// <summary>
 /// Dados de entrada para iniciar uma nova sessão de checklist (current vazio).
 /// A política create-vs-replace é decidida internamente pelo service/plano — não pelo cliente.
 /// </summary>
-/// <param name="SchemaVersion">Versão opcional do schema (padrão "3.0").</param>
+/// <param name="SchemaVersion">Versão opcional do schema (padrão "3.1").</param>
 /// <param name="Language">Idioma opcional do novo preenchimento (padrão "pt-BR").</param>
+/// <param name="VersionType">Versão do checklist inteiro (padrão Mínima).</param>
 public sealed record StartNewUserKinkChecklistRequestDto(
     string? SchemaVersion = null,
-    string? Language = null);
+    string? Language = null,
+    [property: JsonConverter(typeof(JsonNumberEnumConverter<ChecklistVersionType>))] ChecklistVersionType? VersionType = null);
 
 /// <summary>
 /// Representação pública do checklist persistido na tabela <c>kink_consent.UserKinkCheclists</c>.
@@ -54,6 +59,7 @@ public sealed record StartNewUserKinkChecklistRequestDto(
 /// <param name="ShareStatus">Estado do compartilhamento (<c>none</c>, <c>active</c>, <c>expiring</c>, <c>expired</c>, <c>revoked</c>).</param>
 /// <param name="ShareExpiredAtUtc">Data/hora UTC em que o link expirou (quando aplicável).</param>
 /// <param name="ServerUtcNow">Relógio UTC do servidor para contagem regressiva precisa.</param>
+/// <param name="VersionType">Versão do checklist inteiro (Mínima = 0).</param>
 public sealed record UserKinkChecklistDto(
     long Id,
     string SchemaVersion,
@@ -76,7 +82,8 @@ public sealed record UserKinkChecklistDto(
     bool ShareIncludeProfile = false,
     string? ShareStatus = null,
     DateTime? ShareExpiredAtUtc = null,
-    DateTime? ServerUtcNow = null);
+    DateTime? ServerUtcNow = null,
+    [property: JsonConverter(typeof(JsonNumberEnumConverter<ChecklistVersionType>))] ChecklistVersionType VersionType = ChecklistVersionType.Minimal);
 
 /// <summary>Requisição para habilitar ou regenerar o token de compartilhamento.</summary>
 /// <param name="Regenerate">Quando true, gera um novo GUID invalidando o token anterior.</param>
@@ -192,6 +199,7 @@ public sealed record SharedProfilePublicDto(
 /// <param name="Owner">Nome público do dono (DisplayName do perfil; fallback Login — nunca e-mail).</param>
 /// <param name="Profile">Snapshot público opt-in das preferências do perfil (nulo se não incluso).</param>
 /// <param name="ExpiresAtUtc">Data/hora UTC de expiração do link compartilhado (nulo quando não expira).</param>
+/// <param name="VersionType">Versão do checklist inteiro, para a página escolher o catálogo.</param>
 public sealed record SharedChecklistPublicDto(
     string SchemaVersion,
     string Language,
@@ -200,4 +208,5 @@ public sealed record SharedChecklistPublicDto(
     DateTime UpdatedAt,
     string Owner,
     SharedProfilePublicDto? Profile = null,
-    DateTime? ExpiresAtUtc = null);
+    DateTime? ExpiresAtUtc = null,
+    [property: JsonConverter(typeof(JsonNumberEnumConverter<ChecklistVersionType>))] ChecklistVersionType VersionType = ChecklistVersionType.Minimal);

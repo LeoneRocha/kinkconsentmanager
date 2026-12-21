@@ -1,6 +1,7 @@
 import { inject, Injectable, signal } from '@angular/core';
 import {
   AnswersFormatVersion,
+  ChecklistVersionType,
   ChecklistViewMode,
   ItemResponseValue,
   SupportedLanguage,
@@ -24,6 +25,8 @@ export interface ChecklistEncryptedAutosavePayload {
   /** Ausente em snapshots antigos (v1); a gravação atual usa sempre 3. */
   readonly formatVersion?: AnswersFormatVersion;
   readonly schemaVersion: string;
+  /** Versão do checklist; ausente (snapshot antigo) equivale a Mínima. */
+  readonly versionType?: ChecklistVersionType;
   readonly savedAt: string;
   readonly language: SupportedLanguage;
   readonly viewMode: ChecklistViewMode;
@@ -114,6 +117,7 @@ export class ChecklistLocalAutosaveService {
     return {
       formatVersion: ANSWERS_SNAPSHOT_FORMAT_VERSION,
       schemaVersion: draft.schemaVersion,
+      versionType: this.checklistState.versionType(),
       savedAt: new Date().toISOString(),
       language: draft.language,
       viewMode: this.checklistState.viewMode(),
@@ -193,6 +197,7 @@ export class ChecklistLocalAutosaveService {
     this.checklistState.restoreFromEncryptedAutosave({
       schemaVersion: payload.schemaVersion,
       formatVersion: payload.formatVersion,
+      versionType: payload.versionType,
       answers: payload.answers,
       viewMode: payload.viewMode,
       activeCategoryIndex: payload.activeCategoryIndex,

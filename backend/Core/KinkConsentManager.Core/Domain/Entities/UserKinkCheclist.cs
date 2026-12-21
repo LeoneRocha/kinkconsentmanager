@@ -16,8 +16,11 @@ public class UserKinkCheclist : LongEntityBase
     /// </summary>
     public bool IsCurrent { get; set; } = true;
 
-    /// <summary>Versão do schema estrutural do checklist (ex.: "3.0"; "2.0", "1.0.0" e "1.1.0" são legadas).</summary>
-    public string SchemaVersion { get; set; } = "3.0";
+    /// <summary>Versão do schema estrutural do checklist (ex.: "3.1"; "3.0", "2.0", "1.0.0" e "1.1.0" são legadas).</summary>
+    public string SchemaVersion { get; set; } = "3.1";
+
+    /// <summary>Versão do checklist inteiro (Mínima, Completa...); todo checklist existente é Mínimo.</summary>
+    public ChecklistVersionType VersionType { get; set; } = ChecklistVersionType.Minimal;
 
     /// <summary>Idioma preferido do rascunho ("pt-BR", "en-US" ou "es-ES").</summary>
     public string Language { get; set; } = "pt-BR";

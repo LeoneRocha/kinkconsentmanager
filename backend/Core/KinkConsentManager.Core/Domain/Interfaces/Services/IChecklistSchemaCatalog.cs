@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
 
 namespace KinkConsentManager.Core.Domain.Interfaces.Services;
 
@@ -11,9 +12,21 @@ public interface IChecklistSchemaCatalog
     /// <summary>
     /// Obtém a definição estrutural da versão de schema informada.
     /// </summary>
-    /// <param name="schemaVersion">Versão do schema (ex.: "3.0"; "2.0", "1.0.0" e "1.1.0" são visões de compatibilidade).</param>
+    /// <param name="schemaVersion">Versão do schema (ex.: "3.1"; "3.0", "2.0", "1.0.0" e "1.1.0" são visões de compatibilidade).</param>
     /// <returns>Definição cacheada ou <c>null</c> quando a versão não for suportada.</returns>
     ChecklistSchemaDefinition? GetSchema(string schemaVersion);
+
+    /// <summary>
+    /// Obtém a definição do catálogo da versão do checklist (cada versão tem seu próprio arquivo de catálogo).
+    /// </summary>
+    /// <param name="versionType">Versão do checklist inteiro.</param>
+    /// <param name="schemaVersion">Versão do schema.</param>
+    /// <returns>Definição cacheada ou <c>null</c> quando a versão do checklist não tem catálogo ou o schema não é suportado.</returns>
+    ChecklistSchemaDefinition? GetSchema(ChecklistVersionType versionType, string schemaVersion);
+
+    /// <summary>Indica se a versão do checklist tem catálogo registrado no backend (hoje só a Mínima).</summary>
+    /// <param name="versionType">Versão do checklist inteiro.</param>
+    bool HasCatalog(ChecklistVersionType versionType);
 
     /// <summary>
     /// Indica se a versão é suportada pelo catálogo (corrente mais as substituídas). Uma versão de duas partes

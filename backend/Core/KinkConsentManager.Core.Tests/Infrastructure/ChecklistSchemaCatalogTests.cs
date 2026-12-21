@@ -417,6 +417,112 @@ public sealed class ChecklistSchemaCatalogTests
         }
     }
 
+    [Test]
+    public void GetSchema_WhenCatalogIs31WithRootVersionType_ShouldExposeMinimalVersionType()
+    {
+        // Cenário: Catálogo embutido 3.1 com "versionType": 0 apenas na raiz do arquivo.
+        // Objetivo: Garantir que o 0 (Minimal) é lido como valor e que a visão 3.0 continua resolvendo.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var current = sut.GetSchema("3.1");
+        var previous = sut.GetSchema("3.0");
+
+        using (Assert.EnterMultipleScope())
+        {
+            current.Should().NotBeNull();
+            current!.VersionType.Should().Be(ChecklistVersionType.Minimal);
+            previous.Should().NotBeNull();
+            previous!.VersionType.Should().Be(ChecklistVersionType.Minimal);
+            previous.Items.Select(i => i.QuestionUid).Should().Equal(current.Items.Select(i => i.QuestionUid));
+        }
+    }
+
+    [Test]
+    public void GetSchema_WhenCatalogIs30WithoutVersionType_ShouldDefaultToMinimal()
+    {
+        // Cenário: Catálogo 3.0 sem o campo "versionType" na raiz (arquivo anterior à versão do checklist).
+        // Objetivo: Ausência é Minimal, nunca erro.
+        var json = Mutate(root =>
+        {
+            root["schemaVersion"] = "3.0";
+            root.AsObject().Remove("versionType");
+            root["supersedes"] = new JsonArray("2.0");
+        });
+
+        var schema = LoadSchema(json, "3.0");
+
+        schema.VersionType.Should().Be(ChecklistVersionType.Minimal);
+    }
+
+    [TestCase(2)]
+    [TestCase(3)]
+    [TestCase(99)]
+    [TestCase(-1)]
+    public void GetSchema_WhenRootVersionTypeIsNotBaseVersion_ShouldRejectWithoutEchoingContent(int versionType)
+    {
+        // Cenário: Raiz do arquivo base com versionType UserCustom (2), TemplateCustom (3) ou fora do enum.
+        // Objetivo: Nos arquivos base só Minimal e Complete são aceitos; a falha não ecoa o valor.
+        var json = Mutate(root => root["versionType"] = versionType);
+
+        var act = () => LoadWithEmbeddedKindProvider(json);
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*versionType*")
+            .Where(e => !e.Message.Contains("99", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public void GetSchema_WhenCatalogDeclaresDifferentVersionTypeThanRequested_ShouldRejectLoad()
+    {
+        // Cenário: Arquivo registrado para Minimal mas que declara versionType 1 (Complete) na raiz.
+        // Objetivo: Impedir que um arquivo de outra versão seja servido sob a versão errada.
+        var json = Mutate(root => root["versionType"] = 1);
+
+        var act = () => LoadWithEmbeddedKindProvider(json);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*versionType does not match*");
+    }
+
+    [TestCase(ChecklistVersionType.Minimal, true)]
+    [TestCase(ChecklistVersionType.Complete, false)]
+    [TestCase((ChecklistVersionType)99, false)]
+    public void GetSchema_WhenRequestVersionTypeHasNoCatalog_ShouldReturnSameResultAsOtherOverload(ChecklistVersionType versionType, bool expected)
+    {
+        // Cenário: Pedido com ChecklistCatalogRequest para versão com e sem arquivo de catálogo.
+        // Objetivo: A sobrecarga por pedido aplica a mesma guarda HasCatalog (sem catálogo => null).
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var byRequest = sut.GetSchema(new ChecklistCatalogRequest("3.1", null, versionType));
+        var byVersionType = sut.GetSchema(versionType, "3.1");
+
+        using (Assert.EnterMultipleScope())
+        {
+            (byRequest is not null).Should().Be(expected);
+            (byVersionType is not null).Should().Be(expected);
+        }
+    }
+
+    [TestCase(ChecklistVersionType.Minimal, true)]
+    [TestCase(ChecklistVersionType.Complete, false)]
+    [TestCase(ChecklistVersionType.UserCustom, false)]
+    [TestCase(ChecklistVersionType.TemplateCustom, false)]
+    [TestCase((ChecklistVersionType)99, false)]
+    public void HasCatalog_ShouldBeTrueOnlyForRegisteredVersionTypes(ChecklistVersionType versionType, bool expected)
+    {
+        // Cenário: Registro versão -> catálogo embutido, hoje só com a Mínima (0).
+        // Objetivo: Minimal (0) existe; Complete sem arquivo, reservados e valor fora do enum não existem e não têm schema.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var has = sut.HasCatalog(versionType);
+        var schema = sut.GetSchema(versionType, "3.1");
+
+        using (Assert.EnterMultipleScope())
+        {
+            has.Should().Be(expected);
+            (schema is not null).Should().Be(expected);
+        }
+    }
+
     [TestCase(99)]
     [TestCase(-1)]
     [TestCase("not_a_type")]

@@ -14,7 +14,7 @@ namespace KinkConsentManager.Core.Domain.Validators.Profiles;
 internal static class ProfileChecklistDefaultsRules
 {
     /// <summary>Versão do catálogo usada para validar; os <c>questionUid</c> são estáveis entre versões.</summary>
-    internal const string SchemaVersion = "3.0";
+    internal const string SchemaVersion = "3.1";
 
     /// <summary>Teto de segurança de <c>OtherText</c>/<c>CustomText</c> quando a pergunta não define <c>maxLength</c>.</summary>
     internal const int DefaultMaxTextLength = 300;

@@ -72,11 +72,13 @@ public sealed record ChecklistSchemaItemDefinition(
 /// <param name="ValidScales">Conjunto de escalas válidas para itens <see cref="ChecklistQuestionType.ScaleMatrix"/>.</param>
 /// <param name="Groups">Grupos ordenados por <c>order</c>.</param>
 /// <param name="Items">Itens ordenados por (ordem do grupo, ordem do item).</param>
+/// <param name="VersionType">Versão do checklist inteiro declarada na raiz do arquivo (ausente = Mínima).</param>
 public sealed record ChecklistSchemaDefinition(
     string SchemaVersion,
     IReadOnlySet<ChecklistScaleLevelType> ValidScales,
     IReadOnlyList<ChecklistSchemaGroupDefinition> Groups,
-    IReadOnlyList<ChecklistSchemaItemDefinition> Items);
+    IReadOnlyList<ChecklistSchemaItemDefinition> Items,
+    ChecklistVersionType VersionType = ChecklistVersionType.Minimal);
 
 /// <summary>Entrada tipada para o validador FluentValidation de completude do checklist.</summary>
 /// <param name="SchemaVersion">Versão do schema informada no upsert.</param>

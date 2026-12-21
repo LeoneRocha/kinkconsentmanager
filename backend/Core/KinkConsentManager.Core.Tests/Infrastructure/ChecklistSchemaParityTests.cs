@@ -13,7 +13,7 @@ public sealed class ChecklistSchemaParityTests
         // Cenário: Catálogo do orquestrador (backend) comparado ao JSON parseado do frontend.
         // Objetivo: Garantir contagens por tipo e paridade de UIDs, languageStringKey, order, pais, opções, profileEligible, origin (grupo e pergunta), allowOtherOption, maxLength e supersedes.
         var catalog = ChecklistCatalogTestFactory.Create();
-        var embedded = catalog.GetSchema("3.0");
+        var embedded = catalog.GetSchema("3.1");
 
         embedded.Should().NotBeNull();
         embedded!.Items.Should().HaveCount(51);

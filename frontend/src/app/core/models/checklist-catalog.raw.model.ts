@@ -71,6 +71,8 @@ export interface RawGroupDefinition {
 export interface RawChecklistCatalog {
   readonly schemaVersion: string;
   readonly supersedes?: readonly string[];
+  /** Versão do checklist do arquivo de catálogo; ausente (catálogo 3.0) equivale a Mínima. */
+  readonly versionType?: RawEnumValue;
   readonly participantRoles?: readonly RawEnumValue[];
   readonly scales: readonly RawScaleOption[];
   readonly scaleSets?: Readonly<Record<string, readonly RawScaleOption[]>>;

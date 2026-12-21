@@ -29,6 +29,7 @@ interface ExportedDraft {
   readonly schemaVersion: string;
   readonly exportedAt: string;
   readonly language: string;
+  readonly versionType?: number;
   readonly answers: Record<string, DraftAnswerEntry>;
 }
 
@@ -138,7 +139,8 @@ describe('JsonDraftService format 3 and legacy compatibility', () => {
     const exported = await exportCurrentState();
 
     expect(exported.formatVersion).toBe(3);
-    expect(exported.schemaVersion).toBe('3.0');
+    expect(exported.schemaVersion).toBe('3.1');
+    expect(exported.versionType).toBe(0);
     expect(Object.keys(exported.answers)).toHaveLength(EXPECTED_ANSWER_COUNT);
     for (const [key, entry] of Object.entries(exported.answers)) {
       expect(entry.legacyId).toBe(key);

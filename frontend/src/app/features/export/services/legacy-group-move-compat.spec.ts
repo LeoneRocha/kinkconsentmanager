@@ -128,11 +128,11 @@ describe('Checklist group move compatibility (schema 1.0.0, 1.1.0, 2.0 and 3.0)'
   });
 
   // Cenário: versão do catálogo após a inclusão do grupo.
-  // Objetivo: manter 3.0 listando 1.0.0, 1.1.0 e 2.0 em supersedes.
-  it('should keep schemaVersion 3.0 superseding the previous versions', () => {
+  // Objetivo: manter 3.1 listando 1.0.0, 1.1.0, 2.0 e 3.0 em supersedes.
+  it('should keep schemaVersion 3.1 superseding the previous versions', () => {
     const raw = rawCatalog as unknown as { schemaVersion: string; supersedes: string[] };
 
-    expect(raw.schemaVersion).toBe('3.0');
-    expect(raw.supersedes).toEqual(['1.0.0', '1.1.0', '2.0']);
+    expect(raw.schemaVersion).toBe('3.1');
+    expect(raw.supersedes).toEqual(['1.0.0', '1.1.0', '2.0', '3.0']);
   });
 });

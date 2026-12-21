@@ -108,6 +108,38 @@ public sealed class ChecklistsApiIntegrationTests
     }
 
     [Test]
+    public async Task PutCurrent_WhenVersionTypeIsNotRegistered_ShouldReturn400AndNotPersist()
+    {
+        // Cenário: PUT /current com versionType 99 (fora do enum), seguido de PUT com 0 explícito.
+        // Objetivo: Recusar o 99 com 400 e nada gravado; o 0 (Minimal) explícito continua aceito e devolve versionType 0.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var tokens = await RegisterAndLoginAsync($"vt_{suffix}", $"vt_{suffix}@example.com", "Str0ng!Password1");
+
+        var putInvalid = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            "/api/v1/checklists/current",
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(
+                SchemaVersion, "pt-BR", "{\"item_rope_shibari\":{\"primaryScale\":\"enjoy\"}}", DateTime.UtcNow,
+                VersionType: (ChecklistVersionType)99));
+        var putMinimal = await SendAuthorizedAsync(
+            HttpMethod.Put,
+            "/api/v1/checklists/current",
+            tokens.AccessToken,
+            new UpsertUserKinkChecklistRequestDto(
+                SchemaVersion, "pt-BR", "{\"item_rope_shibari\":{\"primaryScale\":\"enjoy\"}}", DateTime.UtcNow,
+                VersionType: ChecklistVersionType.Minimal));
+        var minimalRaw = await putMinimal.Content.ReadAsStringAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            putInvalid.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+            putMinimal.StatusCode.Should().Be(HttpStatusCode.OK);
+            minimalRaw.Should().Contain("\"versionType\":0");
+        }
+    }
+
+    [Test]
     public async Task StartNew_FreePlan_ShouldReplaceCurrentAndPointGetCurrentToNewest()
     {
         // Cenário: Conta free (limite 1) com checklist preenchido inicia novo com replace;
@@ -386,6 +418,7 @@ public sealed class ChecklistsApiIntegrationTests
         completeBody!.Data!.Status.Should().Be(ChecklistCompletionStatusType.Completed);
         completeBody.Data.IsComplete.Should().BeTrue();
         completeBody.Data.CompletedAtUtc.Should().NotBeNull();
+        completeBody.Data.VersionType.Should().Be(ChecklistVersionType.Minimal);
 
         // 4. POST /share -> 200 com ShareToken GUID
         var shareRes = await SendAuthorizedAsync(
@@ -414,6 +447,8 @@ public sealed class ChecklistsApiIntegrationTests
         var publicBody = JsonSerializer.Deserialize<ServiceResponse<SharedChecklistPublicDto>>(publicRaw, JsonOptions);
         publicRes.StatusCode.Should().Be(HttpStatusCode.OK);
         publicBody!.Data!.SchemaVersion.Should().Be("1.0.0");
+        publicBody.Data.VersionType.Should().Be(ChecklistVersionType.Minimal);
+        publicRaw.Should().Contain("\"versionType\":0");
         publicBody.Data.AnswersJson.Should().Contain("item_safeword_system");
         publicBody.Data.Owner.Should().Be($"shr_{suffix}");
         publicRaw.Should().NotContain($"shr_{suffix}@example.com");

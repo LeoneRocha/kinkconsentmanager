@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { defer, of, throwError } from 'rxjs';
 import { CloudChecklistDto } from '../models';
+import { ChecklistVersionType } from '../models/enums';
 import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
 import { API_BASE_URL } from './base-data.service';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
@@ -298,6 +299,79 @@ describe('ChecklistCloudAutosaveService', () => {
     expect(checklistState.answers()['item_rope'].primaryScale).toBe(
       ChecklistScaleLevelType.Favorite,
     );
+  });
+
+  describe('versionType', () => {
+    /** Responde o GET do registro atual com ou sem o campo `versionType`. */
+    const flushRemote = (versionType?: ChecklistVersionType): void => {
+      const getReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
+      getReq.flush({
+        isSuccess: true,
+        statusCode: 200,
+        data: {
+          id: 5,
+          schemaVersion: '3.1',
+          ...(versionType === undefined ? {} : { versionType }),
+          language: 'pt-BR',
+          answersJson: '{"item_rope":{"primaryScale":"enjoy"}}',
+          clientUpdatedAtUtc: '2026-12-20T12:00:00.000Z',
+          version: 3,
+          createdAt: '2026-12-20T12:00:00.000Z',
+          updatedAt: '2026-12-20T12:00:00.000Z',
+        },
+      });
+    };
+
+    // Cenário: checklist Mínima (valor 0) salvo na nuvem.
+    // Objetivo: o PUT envia versionType 0 explicitamente (o zero é valor, nunca ausência).
+    it('should send versionType 0 in the PUT body for the Minimal checklist', async () => {
+      TestBed.inject(ChecklistCatalogService)['currentSignal'].set(
+        buildSchema({ groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })] }),
+      );
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
+
+      const savePromise = service.save();
+      await Promise.resolve();
+      const put = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
+      expect(put.request.body.versionType).toBe(ChecklistVersionType.Minimal);
+      expect(put.request.body.versionType).toBe(0);
+      put.flush({}, { status: 500, statusText: 'Server Error' });
+      await savePromise;
+    });
+
+    // Cenário: checklist de outra versão (Completa) em preenchimento.
+    // Objetivo: o PUT envia o valor da versão do estado.
+    it('should send the current versionType in the PUT body', async () => {
+      TestBed.inject(ChecklistCatalogService)['currentSignal'].set(
+        buildSchema({ groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })] }),
+      );
+      checklistState.restoreFromEncryptedAutosave({
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        answers: {},
+      });
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
+
+      const savePromise = service.save();
+      await Promise.resolve();
+      const put = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
+      expect(put.request.body.versionType).toBe(ChecklistVersionType.Complete);
+      put.flush({}, { status: 500, statusText: 'Server Error' });
+      await savePromise;
+    });
+
+    // Cenário: registro remoto com versionType 1 e outro sem o campo (registro antigo).
+    // Objetivo: o restore repassa o valor ao estado; sem o campo, vira Mínima.
+    it.each([
+      [ChecklistVersionType.Complete, ChecklistVersionType.Complete],
+      [undefined, ChecklistVersionType.Minimal],
+    ])('should restore remote versionType %p as %p', async (remoteValue, expected) => {
+      const restorePromise = service.restore({ force: true });
+      flushRemote(remoteValue);
+      await restorePromise;
+
+      expect(checklistState.versionType()).toBe(expected);
+    });
   });
 
   describe('answers format v3', () => {

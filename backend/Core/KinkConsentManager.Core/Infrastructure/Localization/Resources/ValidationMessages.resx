@@ -120,7 +120,13 @@
   </data>
   <data name="Validation.Checklist.LegacyFormatNotAccepted" xml:space="preserve">
     <value>The legacy checklist answers format is no longer accepted. Update the application and try again.</value>
-  </data>  <data name="Validation.TermsAcceptanceRequired" xml:space="preserve">
+  </data>  <data name="Validation.Checklist.VersionType.Invalid" xml:space="preserve">
+    <value>Invalid checklist version.</value>
+  </data>
+  <data name="Validation.Checklist.VersionType.Downgrade" xml:space="preserve">
+    <value>A Complete checklist can't be changed back to the Minimal version.</value>
+  </data>
+  <data name="Validation.TermsAcceptanceRequired" xml:space="preserve">
     <value>You must accept the Terms of Use to continue.</value>
   </data>
 </root>

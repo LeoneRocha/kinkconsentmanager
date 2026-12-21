@@ -64,6 +64,14 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
                 .WithErrorCode("KinkConsentManager.Domain.UpsertUserKinkChecklistValidator.SchemaVersionUnsupported")
                 .WithMessageKey(ValidationMessageKeys.ChecklistUnsupportedSchema);
 
+        // Só versões com catálogo registrado são aceitas (valor fora do enum, UserCustom, TemplateCustom e Complete sem catálogo caem aqui).
+        RuleFor(x => x.VersionType)
+            .Must(v => schemaCatalog.HasCatalog(v!.Value))
+                .When(x => x.VersionType.HasValue)
+                .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.ChecklistVersionTypeInvalid, "Invalid checklist version."))
+                .WithErrorCode("KinkConsentManager.Domain.UpsertUserKinkChecklistValidator.VersionTypeInvalid")
+                .WithMessageKey(ValidationMessageKeys.ChecklistVersionTypeInvalid);
+
         RuleFor(x => x.Language)
             .NotEmpty()
                 .WithMessage(_ => messages.GetMessage(ValidationMessageKeys.RequiredField, "{PropertyName} is required.", "Language"))

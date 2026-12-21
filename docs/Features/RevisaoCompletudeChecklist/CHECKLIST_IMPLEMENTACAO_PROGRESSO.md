@@ -30,14 +30,14 @@ flowchart LR
 | Onda | Tema | Depende de | Itens | % | Status |
 |---|---|---|---|---|---|
 | RC-W0 | Levantamento, extração, traduções, matriz e consolidação | — | 12/12 | 100 | ✅ |
-| RC-W1 | Versão Mínima: enum `ChecklistVersionType` e campo único `versionType` (na raiz do catálogo e no checklist; salvos = `Minimal`) | W0 | 0/12 | 0 | 🟨 |
+| RC-W1 | Versão Mínima: enum `ChecklistVersionType` e campo único `versionType` (na raiz do catálogo e no checklist; salvos = `Minimal`) | W0 | 12/12 | 100 | ✅ |
 | RC-W2 | Revisão das 51 perguntas atuais | W0 | 0/5 | 0 | ⬜ |
-| RC-W3 | Conteúdo da Completa, lote 1 (37 práticas comuns, arquivo novo `checklist-v1-complete.json`) | W1, W2 | 0/6 | 0 | ⬜ |
+| RC-W3 | Conteúdo da Completa, lote 1 (37 práticas comuns, arquivo novo `checklist-v1-complete.json`) | W1, W2 | 0/7 | 0 | ⬜ |
 | RC-W4 | Versão no preenchimento, exportação e link; serviço de subida | W3 | 0/6 | 0 | ⬜ |
 | RC-W5 | Conteúdo da Completa, lote 2 (103 nichos, no arquivo da Completa) | W4 | 1/5 | 20 | 🟨 |
-| RC-W6 | **Etapa final:** painel "Checklists" com escolha Mínima/Completa ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | W4, W5 | 1/9 | 11 | 🟨 |
+| RC-W6 | **Etapa final:** painel "Checklists" com um cartão por edição (Mínimo e Completo) ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | W4, W5 | 1/9 | 11 | 🟨 |
 | RC-W7 | QA e documentação viva | W6 | 0/4 | 0 | ⬜ |
-| **Total** | — | — | **14/59** | **24** | **🟨** |
+| **Total** | — | — | **26/60** | **43** | **🟨** |
 
 ---
 
@@ -64,18 +64,18 @@ flowchart LR
 
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
-| RC-08 | [ ] | Enum `ChecklistVersionType` (`Minimal` 0, `Complete` 1, `UserCustom` 2, `TemplateCustom` 3) em C# e TS, com teste de paridade | Plano 1.1.1, 1.2.1 | ⬜ | |
-| RC-09 | [ ] | `UserKinkCheclist.VersionType` + configuração EF + migration `AddChecklistVersionType` (`DEFAULT 0`) | 1.1.2–3 | ⬜ | |
-| RC-10 | [ ] | DTOs, Mapperly e regras de `start-new`/`PUT` (ausente preserva; descida e valor inválido recusados) | 1.1.4–5 | ⬜ | |
-| RC-11 | [ ] | Chaves `Validation.Checklist.VersionType.*` nos 3 `.resx` (invariante = en-US, pt-BR, es-ES) | 1.1.5 | ⬜ | |
+| RC-08 | [x] | Enum `ChecklistVersionType` (`Minimal` 0, `Complete` 1, `UserCustom` 2, `TemplateCustom` 3) em C# e TS, com teste de paridade | Plano 1.1.1, 1.2.1 | ✅ 20/12/2026 | Completo: enum C# + paridade FE x BE |
+| RC-09 | [x] | `UserKinkCheclist.VersionType` + configuração EF + migration `AddChecklistVersionType` (`DEFAULT 0`) | 1.1.2–3 | ✅ 20/12/2026 | Migration `AddChecklistVersionType` (smallint NOT NULL DEFAULT 0) |
+| RC-10 | [x] | DTOs, Mapperly e regras de `start-new`/`PUT` (ausente preserva; descida e valor inválido recusados) | 1.1.4–5 | ✅ 20/12/2026 | `versionType` numérico no JSON; PUT segue substituindo respostas (RC-12 com o PO) |
+| RC-11 | [x] | Chaves `Validation.Checklist.VersionType.*` nos 3 `.resx` (invariante = en-US, pt-BR, es-ES) | 1.1.5 | ✅ 20/12/2026 | Chaves `.Invalid` e `.Downgrade` nos 3 `.resx` |
 | RC-12 | [x] | Verificar se o `PUT` mescla ou substitui respostas e registrar aqui | 1.1.5 | ✅ | 20/12/2026: **substitui** (`UserKinkChecklistService.cs:306`, `ProtectAnswers` grava o JSON inteiro). Sem efeito na Etapa 1 (tudo Mínimo). Antes da Etapa 3, o PO decide a mitigação: mesclar respostas fora da versão enviada ou exigir `versionType` no `PUT` de checklist `Complete` |
-| RC-13 | [ ] | `ChecklistSchemaCatalog` e conclusão por versão | 1.1.6 | ⬜ | |
-| RC-14 | [ ] | `SharedChecklistCacheEntry.VersionType` com leitura de entrada antiga | 1.1.7 | ⬜ | |
-| RC-15 | [ ] | Catálogo `3.1` com `versionType: 0` **na raiz** de `checklist-v1.json` (nenhuma pergunta com o campo); `catalog:uids` propaga e `--check` compara; golden inalterado | 1.2.2 | 🟨 | |
-| RC-16 | [ ] | `versionType` na raiz do modelo de catálogo, adapters e `checklist-version.helper.ts` (registro versão → arquivo) | 1.2.3–4 | 🟨 | |
-| RC-17 | [ ] | `ChecklistDraft.versionType`, estado, autosave local/nuvem, payload, JSON e link | 1.2.5–7 | 🟨 | |
-| RC-18 | [ ] | Testes FE e BE da tabela 1.3 | 1.3 | ⬜ | |
-| RC-19 | [ ] | Validação do `auxiliar` e revisão do `revisor` | 1.4 | ⬜ | |
+| RC-13 | [x] | `ChecklistSchemaCatalog` e conclusão por versão | 1.1.6 | ✅ 20/12/2026 | Registro versão → catálogo; só Minimal registrada |
+| RC-14 | [x] | `SharedChecklistCacheEntry.VersionType` com leitura de entrada antiga | 1.1.7 | ✅ 20/12/2026 | Entrada antiga sem o campo = Minimal |
+| RC-15 | [x] | Catálogo `3.1` com `versionType: 0` **na raiz** de `checklist-v1.json` (nenhuma pergunta com o campo); `catalog:uids` propaga e `--check` compara; golden inalterado | 1.2.2 | ✅ 20/12/2026 | Catálogo 3.1, versionType 0 na raiz; golden inalterado. |
+| RC-16 | [x] | `versionType` na raiz do modelo de catálogo, adapters e `checklist-version.helper.ts` (registro versão → arquivo) | 1.2.3–4 | ✅ 20/12/2026 | Modelo, adapters, registro versão→arquivo e helper com spec. |
+| RC-17 | [x] | `ChecklistDraft.versionType`, estado, autosave local/nuvem, payload, JSON e link | 1.2.5–7 | ✅ 20/12/2026 | Rascunho, estado, autosave local/nuvem, JSON; DTO de nuvem/link tipado (payload e página do link sem mudança). |
+| RC-18 | [x] | Testes FE e BE da tabela 1.3 | 1.3 | ✅ 20/12/2026 | Ajustes do revisor com testes: Jest 1576, dotnet 975+151. |
+| RC-19 | [x] | Validação do `auxiliar` e revisão do `revisor` | 1.4 | ✅ | Auxiliar 20/12/2026: APROVADO — tsc, prettier, i18n, uids, Jest 1559, build:prod, dotnet 972+151 e subida OK. Ajustes do revisor aplicados. Revisor 20/12/2026: APROVADO COM AJUSTES; ajustes aplicados (FE 1576, BE 975+151 verdes). |
 
 ## 5. RC-W2 — Revisão das 51 perguntas
 
@@ -91,6 +91,7 @@ flowchart LR
 
 | ID | Feito | Item | Status | Obs. |
 |---|---|---|---|---|
+| RC-60 | [ ] | Pendência da revisão da Etapa 1: restaurar checklist com `versionType` desconhecido hoje vira Mínima em silêncio (`checklist-state.service.ts`). Antes de existir a Completa, preservar o valor e bloquear o `PUT`, para não gerar `Downgrade` 400 | ⬜ | revisor 20/12/2026, achado 4 |
 | RC-25 | [ ] | PO decide Q6 (posição dos grupos novos) | ⬜ | |
 | RC-26 | [ ] | Textos finais das 37 perguntas e grupos (revisão do `redator`) | ⬜ | |
 | RC-27 | [ ] | `checklist-v1-complete.json` (`versionType: 1` na raiz) com as 51 da Mínima (mesmos UIDs) + lote 1; `--check` compara os dois arquivos | ⬜ | |
@@ -125,11 +126,11 @@ flowchart LR
 |---|---|---|---|---|
 | RC-50 | [x] | Especificação da etapa (`ETAPA_FINAL_PAINEL_CHECKLISTS.md`) | ✅ | 20/12/2026, pedido do PO |
 | RC-51 | [ ] | "Ferramentas" → "Checklists" (textos nas 3 culturas) | ⬜ | |
-| RC-52 | [ ] | Componente `checklist-version-selector` (4+1, `OnPush`) | ⬜ | |
+| RC-52 | [ ] | Componente `checklist-edition-card` (4+1, `OnPush`), um cartão por edição | ⬜ | |
 | RC-53 | [ ] | `checklistVersions.offered` em `ui-behavior.json` (padrão `[0, 1]`) | ⬜ | |
-| RC-54 | [ ] | Cartão sem `role="link"`; CTA como `<button>` | ⬜ | |
-| RC-55 | [ ] | Subida com confirmação, erro e bloqueio de descida | ⬜ | |
-| RC-56 | [ ] | "Iniciar novo" com a versão marcada; selo de progresso pela versão | ⬜ | |
+| RC-54 | [ ] | Cartões sem `role="link"`; ações como `<button>` | ⬜ | |
+| RC-55 | [ ] | "Passar para a Completa" com confirmação e erro; "Iniciar novo na Mínima" com confirmação de substituição | ⬜ | |
+| RC-56 | [ ] | "Começar"/"Iniciar novo" na edição do cartão; selo "Em uso" e progresso pela edição | ⬜ | |
 | RC-37 | [ ] | `ux` (se aprovado) | ⬜ | |
 | RC-38 | [ ] | `qa` E2E desktop, Android e iPhone/PWA | ⬜ | |
 

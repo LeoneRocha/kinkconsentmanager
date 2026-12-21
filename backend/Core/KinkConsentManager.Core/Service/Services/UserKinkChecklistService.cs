@@ -39,7 +39,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private const string EmptyAnswersJson = "{\"formatVersion\":3,\"answers\":{}}";
 
     /// <summary>Versão de schema usada quando o cliente não informa uma.</summary>
-    private const string DefaultSchemaVersion = "3.0";
+    private const string DefaultSchemaVersion = "3.1";
     /// <summary>Idioma usado quando o cliente não informa um.</summary>
     private const string DefaultLanguage = "pt-BR";
 
@@ -169,20 +169,33 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 return rejection;
             }
 
+            var existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
+
+            // Nulo preserva a versão salva; no primeiro save vale a Mínima. Complete -> Minimal nunca é aceito.
+            var versionType = request.VersionType ?? existing?.VersionType ?? ChecklistVersionType.Minimal;
+            if (existing is { VersionType: ChecklistVersionType.Complete } && versionType == ChecklistVersionType.Minimal)
+            {
+                return BuildLocalizedFailResponse<UserKinkChecklistDto>(
+                    ValidationMessageKeys.ChecklistVersionTypeDowngrade,
+                    "A Complete checklist can't be changed back to the Minimal version.",
+                    400);
+            }
+
             LogDiscardedCounters(userKinkId, document!);
             var storedAnswersJson = document!.ToJson();
             var completion = await _completionService.EvaluateAsync(
                 normalizedSchemaVersion,
                 storedAnswersJson,
+                versionType,
                 cancellationToken);
-            var existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
             var payload = new ChecklistUpsertPayload(
                 normalizedSchemaVersion,
                 normalizedLanguage,
                 normalizedClientUpdatedAtUtc,
                 document,
                 storedAnswersJson,
-                completion);
+                completion,
+                versionType);
 
             return existing is null
                 ? await CreateFirstChecklistAsync(userKinkId, payload, cancellationToken)
@@ -212,13 +225,15 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     /// <param name="Document">Documento de respostas já interpretado.</param>
     /// <param name="StoredAnswersJson">JSON v3 em texto plano que será protegido antes de gravar.</param>
     /// <param name="Completion">Resultado da avaliação de completude.</param>
+    /// <param name="VersionType">Versão do checklist inteiro já resolvida (informada ou preservada).</param>
     private sealed record ChecklistUpsertPayload(
         string SchemaVersion,
         string Language,
         DateTime ClientUpdatedAtUtc,
         ChecklistAnswersDocument Document,
         string StoredAnswersJson,
-        ChecklistCompletionResult Completion);
+        ChecklistCompletionResult Completion,
+        ChecklistVersionType VersionType);
 
     /// <summary>
     /// O validador já aceitou o corpo; o Parse normaliza v1, v2 e v3 e o banco passa a guardar sempre v3 (CD-40).
@@ -255,6 +270,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             UserKinkId = userKinkId,
             IsCurrent = true,
             SchemaVersion = payload.SchemaVersion,
+            VersionType = payload.VersionType,
             Language = payload.Language,
             ClientUpdatedAtUtc = payload.ClientUpdatedAtUtc,
             Version = 1,
@@ -302,6 +318,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         }
 
         existing.SchemaVersion = payload.SchemaVersion;
+        existing.VersionType = payload.VersionType;
         existing.Language = payload.Language;
         _payloadProtector.ProtectAnswers(existing, payload.StoredAnswersJson);
         existing.ClientUpdatedAtUtc = payload.ClientUpdatedAtUtc;
@@ -393,6 +410,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 UserKinkId = userKinkId,
                 IsCurrent = true,
                 SchemaVersion = schemaVersion,
+                VersionType = request.VersionType ?? ChecklistVersionType.Minimal,
                 Language = language,
                 ClientUpdatedAtUtc = nowUtc,
                 Version = 1,
@@ -601,6 +619,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         var completion = await _completionService.EvaluateAsync(
             existing.SchemaVersion,
             plainAnswers,
+            existing.VersionType,
             cancellationToken);
 
         if (!completion.IsComplete)
@@ -1128,7 +1147,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                     existing.UpdatedAt,
                     owner,
                     publicProfile,
-                    activeShare.ExpiresAtUtc),
+                    activeShare.ExpiresAtUtc,
+                    existing.VersionType),
                 _validationMessages.GetMessage(
                     ChecklistMessageKeys.ChecklistSharedRetrieved,
                     "Shared checklist retrieved successfully."),
@@ -1512,7 +1532,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             activeShare?.IncludeProfile ?? false,
             shareStatus,
             expiredAt,
-            utcNow);
+            utcNow,
+            entity.VersionType);
     }
 
     /// <summary>
