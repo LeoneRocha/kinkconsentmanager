@@ -9,6 +9,7 @@
 - `PLANO_IMPLEMENTACAO.md` — o que muda no backend, no frontend e nos testes, etapa por etapa
 - `CHECKLIST_IMPLEMENTACAO_PROGRESSO.md` — ondas `RC-W0` a `RC-W6` e itens `RC-01` em diante
 - `MATRIZ_COBERTURA.md` — destino de cada item das fontes: Mínima, Padrão, Completa, opção, perfil ou exclusão
+- `ETAPA_FINAL_PAINEL_CHECKLISTS.md` — etapa final: seção "Checklists" no painel com a escolha Mínima/Completa e disponibilização
 - `PERGUNTAS_FALTANTES.md` — as 140 perguntas faltantes, prontas para implementar, com rótulo e tooltip em pt-BR, en-US e es-ES
 - `ITENS_EXCLUIDOS.md` — os 10 itens retirados, com os termos originais e o motivo
 - `fontes/` — perguntas extraídas de cada site, no idioma original
@@ -27,6 +28,7 @@ Hoje o checklist tem **51 perguntas em 9 grupos** (catálogo `3.0`). Comparado �
 | Outros arquivos com as traduções | Um arquivo por site, nas duas culturas que faltam ao original | `traducoes/TRADUCAO_*.md` |
 | O checklist passa a ter tipos de versão, e isso é um enumerado | Enum congelado `ChecklistVersionType`: `Minimal = 0`, `Standard = 1`, `Complete = 2` | C# `Domain/Enums/` + TS `core/models/enums/` |
 | A primeira etapa: as perguntas de hoje viram a versão mínima | As 51 perguntas recebem `minVersionType = 0`; nada muda no texto, UID ou ordem | Etapa 1 (`RC-W1`) |
+| "Ferramentas" vira a seção de checklists do painel, com a escolha entre Mínima e Completa | Seção "Checklists" no `/dashboard` com seletor "Versão do checklist"; versões oferecidas por configuração | Etapa 6 ([ETAPA_FINAL_PAINEL_CHECKLISTS.md](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) |
 | Os checklists já salvos ficam na versão mínima | Checklist sem `versionType` (banco, rascunho local, JSON importado, link) é lido como `Minimal` | Migration com `DEFAULT 0` + leitura explícita de ausência |
 
 ## 2. Fontes analisadas
@@ -75,12 +77,17 @@ Regra de visibilidade: uma pergunta aparece quando `item.minVersionType <= check
 | **RC-D07** | **Só subir de versão.** A pessoa pode passar de Mínima para Padrão ou Completa (e de Padrão para Completa) mantendo todas as respostas; as perguntas novas começam sem resposta. Descer de versão não é oferecido nesta feature (pergunta aberta Q1). | FE + BE |
 | **RC-D08** | **Progresso e conclusão por versão.** Contagem de respondidas, barra de progresso, status `Completed` e validação de conclusão consideram só as perguntas da versão do checklist. Um checklist Mínimo já concluído continua concluído. Ao subir de versão, volta a `InProgress` se houver pergunta nova sem resposta. | FE + BE |
 | **RC-D09** | **Exportação e link mostram a versão do checklist.** PNG, PDF, XLSX, CSV, impressão e `/checklist/shared/:token` listam só as perguntas da versão e mostram o rótulo da versão. O layout Classic não muda (`R-GOV-CLASSIC-LAYOUT`): só entra o rótulo, se aprovado. | FE + BE |
-| **RC-D10** | **Versão padrão de um checklist novo: Mínima**, até a Padrão ter conteúdo revisado e publicado (Etapa 3). Depois disso, a escolha é do PO (Q2). | FE + BE |
+| **RC-D10** | **Versão padrão de um checklist novo: Mínima.** É a opção já marcada no seletor do painel quando não há preenchimento (Q2 decide se muda). | FE + BE |
 | **RC-D11** | **Visitante também escolhe a versão.** A versão vale no modo local, sem conta, como o resto do checklist. | FE |
 | **RC-D12** | **Pré-preenchimento do perfil não muda.** As 6 perguntas `profileEligible` são todas Mínimas e continuam valendo em qualquer versão. | FE + BE |
 | **RC-D13** | **Conteúdo novo segue `R-GOV-SCHEMA`.** Pergunta nova entra com UID gerado por `npm.cmd run catalog:uids`, chaves i18n nas 3 culturas, revisão do `redator` e `schema-integrity.spec.ts` verde. O golden só cresce. | FE + BE |
 | **RC-D14** | **Política de conteúdo.** Itens envolvendo menor, crime ou ausência real de consentimento não entram; itens ⚠️ dependem do PO ([matriz, seções 3 e 9](./MATRIZ_COBERTURA.md)). | Produto |
 | **RC-D15** | **LGPD (`R-GOV-ACCOUNT-DELETION`).** Nenhuma tabela, cache ou chave local nova: a coluna fica na linha de `UserKinkCheclists`, que já é apagada na exclusão de conta. A regressão de `UserKinkRepositoryTests` ganha a asserção de que a coluna não sobrevive. | BE |
+| **RC-D17** | **"Ferramentas" vira "Checklists"** no painel (só textos). | FE |
+| **RC-D18** | **O painel oferece Mínima e Completa.** A Padrão segue no enum e no catálogo (suas perguntas fazem parte da Completa), mas fica fora do seletor. As versões oferecidas vêm de `checklistVersions.offered` em `ui-behavior.json` (padrão `[0, 2]`). | FE |
+| **RC-D19** | **Na tela é "versão", não "modo".** "Modo" já nomeia Rápido, Guiado, Clássico e Visão Completa. | FE |
+| **RC-D20** | **O cartão do checklist deixa de ser todo clicável** (`role="link"`), para o seletor não ficar dentro de outro elemento interativo; o CTA vira `<button>`. | FE |
+| **RC-D21** | **Trocar de versão no painel segue `RC-D07`:** subir mantém respostas; para usar uma versão menor, inicia-se um novo preenchimento já com a versão escolhida. | FE + BE |
 | **RC-D16** | **Compatibilidade com o `EditorChecklist`.** `ChecklistTemplate.SchemaJson` segue o catálogo e carrega `minVersionType`. Modelos de usuário podem ignorar o campo (tudo `Minimal`). Esta feature não depende do editor; o editor, quando implementado, deve ler o campo. | BE + FE |
 
 ## 5. Regras de negócio
@@ -124,8 +131,10 @@ Regra de visibilidade: uma pergunta aparece quando `item.minVersionType <= check
 | Persistência | `checklist-local-autosave`, `checklist-cloud-autosave`, `checklist-cloud-api`, `checklist-answers-payload` | Ler e gravar `versionType` |
 | Importação/exportação JSON | `features/export/services/json-draft.service.ts` | Aceita ausência (= Mínima), recusa valor desconhecido |
 | Link público | `shared-checklist-api.service.ts` + `shared-checklist-page` | Usa a versão do DTO para filtrar |
-| UI (Etapa 4) | `checklist-start-page`, dashboard, modos de preenchimento, prévia de exportação | Escolha da versão, subir de versão, rótulo da versão |
-| i18n (Etapa 4) | `assets/i18n/pages/checklist/start/*`, `common/ui/*` | Rótulos Mínima/Padrão/Completa, descrições e confirmação de subida, nas 3 culturas |
+| UI (Etapa 4) | Modos de preenchimento, prévia de exportação, link | Filtro e progresso por versão, rótulo da versão |
+| Painel (Etapa 6) | `features/dashboard/pages/dashboard-page` + componente novo `checklist-version-selector` | Seção "Checklists", seletor Mínima/Completa, subida com confirmação |
+| Configuração (Etapa 6) | `core/config/ui-behavior.json` | `checklistVersions.offered` (padrão `[0, 2]`) |
+| i18n (Etapas 4 e 6) | `assets/i18n/pages/dashboard/*`, `common/ui/*` | Textos listados em [ETAPA_FINAL_PAINEL_CHECKLISTS.md](./ETAPA_FINAL_PAINEL_CHECKLISTS.md#6-textos-i18n-pagesdashboard), nas 3 culturas |
 
 ## 7. Etapas
 
@@ -135,11 +144,12 @@ Regra de visibilidade: uma pergunta aparece quando `item.minVersionType <= check
 | **1** | **RC-W1** | **Versão Mínima: enum, `minVersionType` nas 51 perguntas, `versionType` nos checklists, salvos = Mínima** | Nenhuma mudança de tela; contrato pronto |
 | 2 | RC-W2 | Revisão das 51 perguntas atuais (texto, tooltip, opções 🔀 da matriz, seção 5) | Textos e opções revisados nas 3 culturas |
 | 3 | RC-W3 | Conteúdo da versão Padrão (37 perguntas + grupos novos) | Catálogo `3.1` com Padrão, ainda sem escolha na UI |
-| 4 | RC-W4 | Escolha e subida de versão na UI, progresso, exportação e link | A pessoa escolhe a versão |
-| 5 | RC-W5 | Conteúdo da versão Completa (103 perguntas, após decisões ⚠️) | Versão Completa disponível |
-| 6 | RC-W6 | QA, documentação viva (README, ARCHITECTURE, PROJECT_GUIDELINES) | Feature fechada |
+| 4 | RC-W4 | Preenchimento, progresso, exportação e link respeitando a versão; serviço de subida | Nada visível enquanto tudo é Mínimo |
+| 5 | RC-W5 | Conteúdo da versão Completa (103 perguntas; ⚠️ aprovados) | Catálogo completo, ainda sem escolha na tela |
+| **6** | **RC-W6** | **Etapa final: seção "Checklists" no painel com a escolha Mínima/Completa** ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | **A pessoa escolhe a versão** |
+| 7 | RC-W7 | QA, documentação viva (README, ARCHITECTURE, PROJECT_GUIDELINES) | Feature fechada |
 
-A Etapa 1 pode ir para produção sozinha: não muda nenhuma tela e deixa os checklists de hoje marcados como Mínimos. As Etapas 3 e 4 precisam sair juntas ou com a 3 escondida (a UI não oferece Padrão enquanto a 4 não sair).
+As Etapas 1 a 5 podem ir para produção uma a uma: nenhuma delas oferece versão nova na tela, e todo checklist continua Mínimo. A Etapa 6 é a disponibilização: só ela mostra a escolha Mínima/Completa.
 
 ## 8. Perguntas em aberto para o PO
 
@@ -150,6 +160,7 @@ A Etapa 1 pode ir para produção sozinha: não muda nenhuma tela e deixa os che
 | Q3 | A versão Completa é paga? | Não; o plano continua limitando quantidade de checklists e links, não perguntas |
 | Q4 | Itens ⚠️ da matriz (seção 9) | ✅ Decidido em 20/12/2026: os 15 seguem com redação de segurança; os 10 ⛔ saem em definitivo |
 | Q5 | Gênero das pessoas parceiras e Stag/Vixen/FLR/24-7: perfil ou fora do produto? | Perfil, em feature própria |
+| Q7 | Ligar a Padrão no seletor do painel? | Não no lançamento (`RC-D18`); é só configuração |
 | Q6 | Os grupos novos (`grp_sexual_acts`, `grp_group_exhibition`, `grp_roleplay_scenes`, `grp_body_fluids`, `grp_attraction_fantasy`) entram depois dos 9 de hoje, ou intercalados por tema? | Intercalados por tema (só `order` muda; UID e ID não) |
 
 ## 9. Riscos

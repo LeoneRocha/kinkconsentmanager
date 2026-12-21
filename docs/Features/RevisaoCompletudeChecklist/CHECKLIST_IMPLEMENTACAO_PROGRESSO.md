@@ -3,7 +3,7 @@
 **Projeto:** KinkConsentManager · **Feature:** `RevisaoCompletudeChecklist`  
 **Referências:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) · [MATRIZ_COBERTURA.md](./MATRIZ_COBERTURA.md)  
 **Legenda:** ⬜ Pendente · 🟨 Em andamento · ✅ Concluído · ⛔ Bloqueado  
-**Atualizado em:** 20/12/2026 (levantamento, fontes, traduções, matriz, lista de perguntas faltantes e decisões do PO sobre ⛔/⚠️)
+**Atualizado em:** 20/12/2026 (etapa final do painel "Checklists"; levantamento, fontes, traduções, matriz, lista de perguntas faltantes e decisões do PO sobre ⛔/⚠️)
 
 **Regras de execução:**
 - Marcar 🟨 ao começar cada bloco e ✅ ao terminar, com data em `Obs.`.
@@ -19,9 +19,10 @@ flowchart LR
     W0 --> W2["RC-W2: Revisão das 51 perguntas"]
     W1 --> W3["RC-W3: Conteúdo Padrão"]
     W2 --> W3
-    W3 --> W4["RC-W4: Escolha e subida de versão na UI"]
+    W3 --> W4["RC-W4: Versão no preenchimento, exportação e link"]
     W4 --> W5["RC-W5: Conteúdo Completa"]
-    W5 --> W6["RC-W6: QA e documentação viva"]
+    W5 --> W6["RC-W6: Painel Checklists (Mínima/Completa)"]
+    W6 --> W7["RC-W7: QA e documentação viva"]
 ```
 
 ## 2. Visão geral das ondas
@@ -32,10 +33,11 @@ flowchart LR
 | RC-W1 | Versão Mínima: enum, `minVersionType`, `versionType`, salvos = Mínima | W0 | 0/12 | 0 | ⬜ |
 | RC-W2 | Revisão das 51 perguntas atuais | W0 | 0/5 | 0 | ⬜ |
 | RC-W3 | Conteúdo da versão Padrão (37 perguntas) | W1, W2 | 0/6 | 0 | ⬜ |
-| RC-W4 | Escolha e subida de versão na UI, exportação e link | W3 | 0/8 | 0 | ⬜ |
+| RC-W4 | Versão no preenchimento, exportação e link; serviço de subida | W3 | 0/6 | 0 | ⬜ |
 | RC-W5 | Conteúdo da versão Completa (103 perguntas) | W4 | 1/5 | 20 | 🟨 |
-| RC-W6 | QA e documentação viva | W5 | 0/4 | 0 | ⬜ |
-| **Total** | — | — | **10/49** | **20** | **🟨** |
+| RC-W6 | **Etapa final:** painel "Checklists" com escolha Mínima/Completa ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | W4, W5 | 1/9 | 11 | 🟨 |
+| RC-W7 | QA e documentação viva | W6 | 0/4 | 0 | ⬜ |
+| **Total** | — | — | **11/56** | **20** | **🟨** |
 
 ---
 
@@ -91,18 +93,16 @@ flowchart LR
 | RC-29 | [ ] | Testes: checklist Mínimo não mostra nem conta as perguntas Padrão | ⬜ | |
 | RC-30 | [ ] | Validação e revisão | ⬜ | |
 
-## 7. RC-W4 — UI de versão
+## 7. RC-W4 — Versão no preenchimento, exportação e link
 
 | ID | Feito | Item | Status | Obs. |
 |---|---|---|---|---|
-| RC-31 | [ ] | PO decide Q1 (descer de versão) e Q2 (versão padrão) | ⬜ | |
-| RC-32 | [ ] | Seletor de versão em `checklist-start-page` | ⬜ | |
-| RC-33 | [ ] | Subir de versão (dashboard e preenchimento) com confirmação | ⬜ | |
-| RC-34 | [ ] | Progresso por versão nos 4 modos | ⬜ | |
-| RC-35 | [ ] | Exportações e link filtrados, com rótulo da versão | ⬜ | |
-| RC-36 | [ ] | i18n (rótulos, descrições, confirmação, ARIA) | ⬜ | |
-| RC-37 | [ ] | `ux` (se aprovado) | ⬜ | |
-| RC-38 | [ ] | `qa` E2E | ⬜ | |
+| RC-31 | [ ] | PO decide Q1 (descer de versão) e Q2 (versão padrão) | ⬜ | Proposta: não descer; padrão Mínima |
+| RC-32 | [ ] | Modos de preenchimento mostram só as perguntas da versão | ⬜ | |
+| RC-33 | [ ] | Progresso por versão nos 4 modos | ⬜ | |
+| RC-34 | [ ] | Exportações e link filtrados, com rótulo da versão | ⬜ | |
+| RC-35 | [ ] | `startNew(versionType)` e `upgradeVersion` no `checklist-session.service` | ⬜ | |
+| RC-36 | [ ] | Testes com fixture Completa | ⬜ | |
 
 ## 8. RC-W5 — Conteúdo Completa
 
@@ -111,14 +111,28 @@ flowchart LR
 | RC-39 | [x] | PO decide os 15 itens ⚠️ (Q4) | ✅ | 20/12/2026: aprovados; o que vira opção fica para a etapa |
 | RC-40 | [ ] | Textos finais e i18n | ⬜ | |
 | RC-41 | [ ] | Catálogo com `minVersionType: 2` | ⬜ | |
-| RC-42 | [ ] | Completa liberada no seletor | ⬜ | |
+| RC-42 | [ ] | Catálogo Completo pronto para a Etapa 6 (sem exibição na tela) | ⬜ | |
 | RC-43 | [ ] | Teste de render e exportação com o catálogo inteiro | ⬜ | |
 
-## 9. RC-W6 — QA e documentação
+## 9. RC-W6 — Etapa final: painel "Checklists"
 
 | ID | Feito | Item | Status | Obs. |
 |---|---|---|---|---|
-| RC-44 | [ ] | `qa` E2E com as três versões | ⬜ | |
+| RC-50 | [x] | Especificação da etapa (`ETAPA_FINAL_PAINEL_CHECKLISTS.md`) | ✅ | 20/12/2026, pedido do PO |
+| RC-51 | [ ] | "Ferramentas" → "Checklists" (textos nas 3 culturas) | ⬜ | |
+| RC-52 | [ ] | Componente `checklist-version-selector` (4+1, `OnPush`) | ⬜ | |
+| RC-53 | [ ] | `checklistVersions.offered` em `ui-behavior.json` (padrão `[0, 2]`) | ⬜ | |
+| RC-54 | [ ] | Cartão sem `role="link"`; CTA como `<button>` | ⬜ | |
+| RC-55 | [ ] | Subida com confirmação, erro e bloqueio de descida | ⬜ | |
+| RC-56 | [ ] | "Iniciar novo" com a versão marcada; selo de progresso pela versão | ⬜ | |
+| RC-37 | [ ] | `ux` (se aprovado) | ⬜ | |
+| RC-38 | [ ] | `qa` E2E desktop, Android e iPhone/PWA | ⬜ | |
+
+## 10. RC-W7 — QA e documentação
+
+| ID | Feito | Item | Status | Obs. |
+|---|---|---|---|---|
+| RC-44 | [ ] | `qa` E2E com as versões oferecidas e com a Padrão ligada por configuração | ⬜ | |
 | RC-45 | [ ] | `README.md`, `ARCHITECTURE.md`, `PROJECT_GUIDELINES.md`, `README-TECNICO.md` | ⬜ | |
 | RC-46 | [ ] | Baselines de testes atualizados | ⬜ | |
 | RC-47 | [ ] | Pasta movida para `docs/Features/done/` | ⬜ | |

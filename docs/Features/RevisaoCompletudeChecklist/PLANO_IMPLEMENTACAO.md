@@ -115,30 +115,41 @@ Fluxo de agentes por etapa: `arquiteto` → `implementador` → [`ux`, só com a
 1. PO fecha Q6 (posição dos grupos novos).
 2. Inserir perguntas e grupos no `checklist-v1.json` com `minVersionType: 1`, `origin: 0`, `participantRoles` completos e `profileEligible: false`; rodar `catalog:uids` (gera UIDs, propaga ao backend, cresce o golden).
 3. Chaves i18n em `questions/{pt-BR,en-US,es-ES}.json` (rótulo + tooltip) e `questions/groups/*`, a partir das traduções de [traducoes/](./traducoes/) revisadas pelo `redator`.
-4. A UI ainda não oferece a Padrão (Etapa 4). Testes garantem que um checklist Mínimo não mostra nem conta as perguntas novas, em todos os modos e exportações.
+4. A tela ainda não oferece a Padrão (a escolha só aparece no painel, na Etapa 6). Testes garantem que um checklist Mínimo não mostra nem conta as perguntas novas, em todos os modos e exportações.
 5. Testes: integridade do schema, paridade i18n, conclusão no backend por versão (Mínimo concluído continua concluído).
 
-## Etapa 4 — Escolha e subida de versão na UI (`RC-W4`)
+## Etapa 4 — Versão no preenchimento, exportação e link (`RC-W4`)
 
-**Objetivo:** a pessoa escolhe a versão ao começar e pode subir depois.
+**Objetivo:** tudo o que mostra perguntas respeita a versão salva, e existe o serviço de subida. Nenhum seletor na tela ainda (ele entra na Etapa 6, no painel).
 
-1. `checklist-start-page`: seletor de versão (Mínima, Padrão; Completa só após Etapa 5) com contagem de perguntas e descrição curta; padrão conforme Q2.
-2. Subir de versão: ação no dashboard e na tela de preenchimento, com confirmação via `UiFeedbackHostService` ("As respostas atuais ficam; N perguntas novas aparecem"). Envia `PUT` com a versão nova.
-3. Progresso e barra por versão em todos os modos; o modo Guiado recalcula etapas.
-4. Prévia, PNG, PDF (Moderno e Classic), XLSX, CSV, impressão e link: filtram por versão e mostram o rótulo. Testes de `pdf-classic-layout.builder.spec.ts` sem mudança de layout.
-5. i18n: rótulos e descrições das versões, texto da confirmação e `aria-label`/`title` dos botões, nas 3 culturas.
-6. Componentes novos no padrão 4+1, `OnPush`, sem template inline, com specs.
-7. `ux` (se aprovado pelo PO) e `qa` (E2E: começar em cada versão, subir de Mínima para Padrão com respostas, exportar, abrir link).
+1. Modos Rápido, Guiado, Clássico e Visão Completa mostram só as perguntas da versão; o Guiado recalcula as etapas.
+2. Progresso e barra por versão (`answered / total da versão`).
+3. Prévia, PNG, PDF (Moderno e Classic), XLSX, CSV, impressão e link: filtram por versão e mostram o rótulo da versão. `pdf-classic-layout.builder.spec.ts` sem mudança de layout.
+4. `checklist-session.service`: `startNew(versionType)` e `upgradeVersion(versionType)` (local e nuvem), recusando descida.
+5. Testes com um checklist Completo de fixture (a UI ainda não cria um).
 
 ## Etapa 5 — Conteúdo da versão Completa (`RC-W5`)
 
 1. PO decide os itens ⚠️ (Q4) e o que vira opção de múltipla escolha para encurtar a Completa.
 2. Mesmo processo da Etapa 3 com `minVersionType: 2`.
-3. Liberar a Completa no seletor da Etapa 4.
+3. A Completa fica pronta no catálogo; ela só aparece para a pessoa na Etapa 6 (painel).
 4. Teste de desempenho de render e exportação com o catálogo inteiro (191 perguntas).
 
-## Etapa 6 — QA e documentação viva (`RC-W6`)
+## Etapa 6 — Painel "Checklists" e disponibilização (`RC-W6`)
 
-1. `qa` repete o E2E da Etapa 4 com as três versões.
-2. Atualizar `docs/README.md` (funcionalidade e regra de negócio), `docs/ARCHITECTURE.md` (§5.7 com o enum novo, §11.1 com versões e grupos), `docs/PROJECT_GUIDELINES.md` (§1.4 e baseline de testes) e `docs/README-TECNICO.md`.
+**Objetivo:** a pessoa escolhe, no painel, a versão Mínima ou Completa. Especificação completa em [ETAPA_FINAL_PAINEL_CHECKLISTS.md](./ETAPA_FINAL_PAINEL_CHECKLISTS.md).
+
+1. Seção "Ferramentas" vira "Checklists" (`dashboardSectionTitle`, `dashboardSubtitle`).
+2. Componente novo `features/dashboard/components/checklist-version-selector/` (4+1, `OnPush`, burro): `radiogroup` com as versões de `checklistVersions.offered` (padrão `[0, 2]`).
+3. Cartão sem `role="link"`; CTA "Abrir/Continuar Checklist" vira `<button>`.
+4. Subir de versão com confirmação; erro restaura a escolha; descer bloqueado com dica.
+5. "Iniciar novo" cria o checklist na versão marcada.
+6. Selo de progresso pela versão salva (ex.: `51 / 191 (27%)` depois de subir).
+7. i18n da seção 6 do documento da etapa, nas 3 culturas; telemetria só com os números da versão.
+8. `ux` (com aprovação do PO) e `qa` E2E em desktop, Android e iPhone/PWA.
+
+## Etapa 7 — QA e documentação viva (`RC-W7`)
+
+1. `qa` repete o E2E com as versões oferecidas e com a Padrão ligada por configuração (teste de regressão de `RC-D18`).
+2. Atualizar `docs/README.md` (painel "Checklists", versões e regra de negócio), `docs/ARCHITECTURE.md` (§5.7 com o enum novo, §11.1 com versões, grupos e painel), `docs/PROJECT_GUIDELINES.md` (§1.4 e baseline de testes) e `docs/README-TECNICO.md` (`checklistVersions.offered`).
 3. Mover esta pasta para `docs/Features/done/`.
