@@ -6,7 +6,8 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 @Component({
   imports: [BrandFlagComponent],
-  template: '<svg><g appBrandFlag [stripes]="stripes()" [emblem]="emblem()" [chevron]="chevron()"></g></svg>',
+  template:
+    '<svg><g appBrandFlag [stripes]="stripes()" [emblem]="emblem()" [chevron]="chevron()"></g></svg>',
 })
 class HostComponent {
   readonly stripes = signal<readonly string[]>(['#e40303', '#ff8c00', '#ffed00']);
