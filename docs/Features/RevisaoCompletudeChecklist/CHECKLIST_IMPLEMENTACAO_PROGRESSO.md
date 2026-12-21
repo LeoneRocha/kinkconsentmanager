@@ -9,6 +9,11 @@
 - Marcar 🟨 ao começar cada bloco e ✅ ao terminar, com data em `Obs.`.
 - Não violar as regras de `PROJECT_GUIDELINES.md`: enums base 0 e Regra do 0, `R-GOV-SCHEMA`, padrão 4+1 com `OnPush`, i18n em `pt-BR`/`en-US`/`es-ES` (`check:i18n`), `R-GOV-ACCOUNT-DELETION` e `R-GOV-GIT`.
 
+> **Ponto de retomada (20/12/2026):** Etapa 1 concluída, validada (`auxiliar`) e revisada (`revisor`). O stage parcial foi feito; não houve commit. A pausa foi por limite de uso. Ao retomar:
+> 1. **Decisões do PO pendentes:** (a) `PUT` de checklist Completo vindo de app antigo: mesclar respostas (recomendado) ou recusar (RC-12); (b) aplicar as 5 fusões e os 11 ajustes de [ANALISE_DUPLICIDADE.md](./consolidada/ANALISE_DUPLICIDADE.md).
+> 2. **Próximo bloco:** Etapa 2 (`RC-W2`), revisão das 51 perguntas atuais. Ela inclui os ajustes A1–A5 de tooltip da análise de duplicidade, se aprovados. Fluxo: um subagente por vez, `implementador` → `auxiliar` → `revisor`.
+> 3. Aplicar a migration `AddChecklistVersionType` com `dotnet ef database update` pela conexão direta (5432).
+
 ---
 
 ## 1. Dependências
