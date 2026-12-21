@@ -11,6 +11,13 @@
         <p class="info-page__subtitle" [attr.title]="'termsPageSubtitle' | schemaTranslate: 'ui'">
           {{ 'termsPageSubtitle' | schemaTranslate: 'ui' }}
         </p>
+        <p
+          class="terms-content__last-updated"
+          data-testid="terms-last-updated"
+          [attr.title]="'termsLastUpdated' | schemaTranslate: 'ui'"
+        >
+          {{ 'termsLastUpdated' | schemaTranslate: 'ui' }}
+        </p>
       </div>
       <app-read-aloud-button
         class="info-page__header-speak"
@@ -18,15 +25,15 @@
         testId="terms-read-header"
       />
     </header>
+  } @else {
+    <p
+      class="terms-content__last-updated"
+      data-testid="terms-last-updated"
+      [attr.title]="'termsLastUpdated' | schemaTranslate: 'ui'"
+    >
+      {{ 'termsLastUpdated' | schemaTranslate: 'ui' }}
+    </p>
   }
-
-  <p
-    class="terms-content__last-updated"
-    data-testid="terms-last-updated"
-    [attr.title]="'termsLastUpdated' | schemaTranslate: 'ui'"
-  >
-    {{ 'termsLastUpdated' | schemaTranslate: 'ui' }}
-  </p>
 
   <div class="info-page__sections">
     <article class="info-page__card info-page__card--summary" data-section-id="summary">

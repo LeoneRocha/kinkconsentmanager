@@ -148,6 +148,35 @@ O `title` do ícone da marca (header e rodapé) usa as chaves `ui.brandCampaign*
 
 ---
 
+### 3.3 Versões da marca por data (`brand-versions.json`)
+
+O desenho da marca (header e rodapé) muda nas datas comemorativas. A versão do dia vem de `resolveBrandVersionId` (`core/services/brand-version.config.ts`), que lê as **temporadas** de `loading-seasons.json` (o `id` da temporada é o `id` da versão) e as **campanhas** de `brand-versions.json`:
+
+| Versão (`id`)         | Datas                         | Fonte                  |
+| --------------------- | ----------------------------- | ---------------------- |
+| `christmas`           | 12-20 a 12-26                 | `loading-seasons.json` |
+| `new-year`            | 12-30 a 01-02                 | `loading-seasons.json` |
+| `valentine`           | 02-14 e 06-12                 | `loading-seasons.json` |
+| `halloween`           | 10-29 a 10-31                 | `loading-seasons.json` |
+| `fetish-day`          | 01-15                         | `loading-seasons.json` |
+| `bdsm-day`            | 07-24                         | `loading-seasons.json` |
+| `black-consciousness` | 11-20                         | `brand-versions.json`  |
+| `trans`               | 01-29, 03-31, 11-20           | `brand-versions.json`  |
+| `pride`               | 05-17, 06-28 e o mês de junho | `brand-versions.json`  |
+| `lesbian`             | 08-29                         | `brand-versions.json`  |
+| `bisexual`            | 09-23                         | `brand-versions.json`  |
+| `women`               | 03-08                         | `brand-versions.json`  |
+| `violence-women`      | 11-25                         | `brand-versions.json`  |
+| `aids`                | 12-01                         | `brand-versions.json`  |
+| `sex-workers`         | 12-17                         | `brand-versions.json`  |
+
+- **Precedência:** 1) dia exato (campanhas com `days` e temporadas de um dia só); 2) temporada com intervalo (`christmas`, `new-year`, `halloween`); 3) mês (`months`, hoje só junho = `pride`); 4) `default`. Assim, 06-12 mostra Namorados e o resto de junho mostra Orgulho.
+- **11-20:** a Consciência Negra vence a Memória Trans porque vem antes em `brand-versions.json` (a ordem da lista decide empates no mesmo dia). O tooltip continua listando as duas campanhas.
+- **Tooltip e versão são independentes:** o texto vem das chaves `brandCampaign*` (seção 3.2); o desenho vem deste JSON e das temporadas. Um teste de alinhamento lê `brand-campaigns/pt-BR.json` e quebra o CI se alguma data de tooltip não tiver versão.
+- **Como adicionar uma versão:** 1) inclua o `id` em `BrandVersionId` (`brand-version.config.ts`); 2) acrescente `{ id, days, months }` em `brand-versions.json` (ou uma temporada em `loading-seasons.json`, ver seção 3); 3) crie a peça em `shared/components/brand-mark/pieces/` se precisar de um acessório novo; 4) registre o layout em `BRAND_MARK_LAYOUTS` (`brand-mark.config.ts`); 5) cubra as datas de borda nos specs.
+
+---
+
 ## 4. Demais blocos
 
 | Bloco           | Uso                                                                                                             | Observações                                                                                                                                                                                                                                                                                                                                         |

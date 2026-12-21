@@ -152,9 +152,10 @@ describe('AppHeaderComponent', () => {
     const brandLink = el.querySelector<HTMLAnchorElement>('a.app-shell__brand');
     expect(brandLink?.getAttribute('href')).toBe('/');
     expect(brandLink?.getAttribute('title')).toContain('Kink Consent Manager');
-    const brandImg = el.querySelector<HTMLImageElement>('img.app-shell__brand-icon');
-    expect(brandImg?.getAttribute('alt')).toBe('Kink Consent Manager');
-    expect(brandImg?.getAttribute('title')).toBe('Kink Consent Manager');
+    expect(brandLink?.getAttribute('aria-label')).toBe('Kink Consent Manager — Início');
+    const brandMark = el.querySelector('app-brand-mark.app-shell__brand-icon');
+    expect(brandMark?.getAttribute('title')).toBe('Kink Consent Manager');
+    expect(brandMark?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(el.querySelector('.app-shell__brand-title')?.textContent?.trim()).toBe(
       'Kink Consent Manager',
     );
@@ -173,7 +174,7 @@ describe('AppHeaderComponent', () => {
   });
 
   // Cenário: marca do header com ícone estático e diabinho com tridente para o hover.
-  // Objetivo: o diabinho existe, fica oculto aos leitores de tela e o alt do ícone é preservado.
+  // Objetivo: o diabinho existe e fica oculto aos leitores de tela; a marca é decorativa e o nome fica no link.
   it('should render a decorative devil next to the brand icon', async () => {
     const fixture = TestBed.createComponent(AppHeaderComponent);
     fixture.detectChanges();
@@ -186,9 +187,8 @@ describe('AppHeaderComponent', () => {
     expect(devilWrapper?.querySelector('app-devil-figure')?.classList).toContain(
       'app-devil-figure--trident',
     );
-    expect(badge?.querySelector('img.app-shell__brand-icon')?.getAttribute('alt')).toBe(
-      'Kink Consent Manager',
-    );
+    expect(badge?.querySelector('app-brand-mark.app-shell__brand-icon')).not.toBeNull();
+    expect(badge?.querySelector('img')).toBeNull();
   });
 
   // Cenário: Clique direto no título `.app-shell__brand-title` estando em outra rota e com menu aberto.
@@ -512,16 +512,17 @@ describe('AppHeaderComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const img = (fixture.nativeElement as HTMLElement).querySelector<HTMLImageElement>(
-      'img.app-shell__brand-icon',
+    const mark = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-brand-mark.app-shell__brand-icon',
     );
-    expect(img?.getAttribute('title')).toBe('Consciência Negra\nMemória Trans');
-    expect(img?.getAttribute('alt')).toBe('Kink Consent Manager');
+    expect(mark?.getAttribute('title')).toBe('Consciência Negra\nMemória Trans');
+    expect(mark?.getAttribute('data-brand-version')).toBe('black-consciousness');
   });
 
   // Cenário: dia sem campanha. Objetivo: o title do ícone continua sendo o título da aplicação.
   it('should keep the default brand icon title when there is no campaign', async () => {
     jest.useFakeTimers({ now: new Date(2031, 3, 2), doNotFake: [...FAKE_TIMERS_EXCEPT_DATE] });
+    // Arrange
     TestBed.inject(TranslateService).setTranslation(
       'pt-BR',
       { ui: { brandCampaign1120: 'Consciência Negra' } },
@@ -531,9 +532,35 @@ describe('AppHeaderComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const img = (fixture.nativeElement as HTMLElement).querySelector<HTMLImageElement>(
-      'img.app-shell__brand-icon',
+    // Act
+    const mark = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-brand-mark.app-shell__brand-icon',
     );
-    expect(img?.getAttribute('title')).toBe('Kink Consent Manager');
+
+    // Assert
+    expect(mark?.getAttribute('title')).toBe('Kink Consent Manager');
+    expect(mark?.getAttribute('data-brand-version')).toBe('default');
+  });
+
+  // Cenário: 25/12 (temporada de Natal). Objetivo: a marca mostra a versão christmas e o hover segue com o tridente.
+  it('should render the christmas brand version and keep the trident devil on hover', async () => {
+    jest.useFakeTimers({ now: new Date(2031, 11, 25), doNotFake: [...FAKE_TIMERS_EXCEPT_DATE] });
+    // Arrange
+    const fixture = TestBed.createComponent(AppHeaderComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // Act
+    const badge = (fixture.nativeElement as HTMLElement).querySelector('.app-shell__brand-badge');
+
+    // Assert
+    expect(
+      badge
+        ?.querySelector('app-brand-mark.app-shell__brand-icon')
+        ?.getAttribute('data-brand-version'),
+    ).toBe('christmas');
+    const devil = badge?.querySelector('.app-shell__brand-devil');
+    expect(devil?.getAttribute('aria-hidden')).toBe('true');
+    expect(devil?.querySelector('app-devil-figure.app-devil-figure--trident')).not.toBeNull();
   });
 });

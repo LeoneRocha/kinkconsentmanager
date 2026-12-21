@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Mascote da marca nas datas comemorativas — prévia</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #e2e8f0; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; }
+  .card { padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .dark { background: #0f172a; color: #f8fafc; }
+  .light { background: #f8fafc; color: #0f172a; }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .big { width: 112px; height: 112px; }
+  .s36 { width: 36px; height: 36px; }
+  .s28 { width: 28px; height: 28px; }
+  h3 { margin: 0; font-size: 12px; text-align: center; }
+  p { margin: 0; font-size: 10px; opacity: .75; text-align: center; }
+</style>
+</head>
+<body>
+<div class="grid" id="grid"></div>
+<script>
+// Corpo do brand-mark.svg (mesmo viewBox -6 -7 98 98), sem a arma da mão.
+const BODY_BACK = `
+  <g><path d="M30 78C16 82 10 72 14 62h4c-2 7 2 11 12 10z" fill="#b91c1c"/><path d="m8 62 7-10 7 10z" fill="#991b1b"/></g>
+  <g fill="#991b1b"><path d="M26 26C20 16 22 8 28 5c0 6 3 11 9 14zM46 26C52 16 50 8 44 5c0 6-3 11-9 14z"/><path d="M24 87h12M36 87h12" stroke-width="6"/></g>
+  <g fill="url(#G)"><path d="M24 66Q36 60 48 66L51 80Q36 90 21 80z"/><ellipse cx="36" cy="42" rx="26" ry="24"/></g>
+  <g fill="#450a0a" stroke="none"><ellipse cx="27" cy="42" rx="3.5" ry="4.5"/><ellipse cx="45" cy="42" rx="3.5" ry="4.5"/></g>`;
+const SMILE = `<path d="M30 53Q37 60 45 52" stroke="#450a0a" stroke-width="2.5"/>`;
+const SOFT = `<path d="M31 54Q37 58 43 54" stroke="#450a0a" stroke-width="2.5"/>`;
+const ARM = `<rect x="47" y="63" width="25" height="7" rx="3.5" fill="url(#G)"/>`;
+const POLE = (top = 14) => `<path d="M68 88V${top}" stroke-width="7"/><path d="M68 88V${top}" stroke="#fb7185" stroke-width="4"/>`;
+const TRIDENT = `${POLE()}<path d="M58 18v12q0 7 10 7t10-7V18" stroke-width="6.5"/><path d="M58 18v12q0 7 10 7t10-7V18" stroke="#fb7185" stroke-width="4"/><path d="M53 20l5-10 5 10zM63 16l5-11 5 11zM73 20l5-10 5 10z" fill="#fb7185"/>`;
+
+const flag = (colors, extra = '') => {
+  const h = 22 / colors.length;
+  const stripes = colors.map((c, i) => `<rect x="68" y="${(-2 + i * h).toFixed(2)}" width="24" height="${(h + 0.2).toFixed(2)}" fill="${c}" stroke="none"/>`).join('');
+  return `${POLE(-4)}<g>${stripes}${extra}<rect x="68" y="-2" width="24" height="22" fill="none"/></g>`;
+};
+const ribbon = (color) => `
+  <path d="M60 74L76 37A9 9 0 1 0 64 37L80 74" stroke-width="10"/>
+  <path d="M60 74L76 37A9 9 0 1 0 64 37L80 74" stroke="${color}" stroke-width="6.5" stroke-linecap="butt"/>`;
+
+const V = [
+  { id: 'default', name: 'Padrão (hoje)', when: 'demais dias', prop: TRIDENT },
+  { id: 'christmas', name: 'Natal', when: '12-20 a 12-26', prop: TRIDENT, top: `
+      <path d="M14 22Q24 -4 58 -2Q50 6 54 20z" fill="#dc2626"/>
+      <rect x="10" y="16" width="50" height="9" rx="4.5" fill="#f8fafc"/>
+      <circle cx="60" cy="-1" r="5" fill="#f8fafc"/>` },
+  { id: 'new-year', name: 'Ano Novo', when: '12-30 a 01-02', prop: TRIDENT, top: `
+      <path d="M27 20L36 -5L45 20z" fill="#facc15"/>
+      <path d="M31 9l9 4M29 15l12 4" stroke="#dc2626" stroke-width="2"/>
+      <circle cx="36" cy="-6" r="3.5" fill="#f8fafc"/>
+      <g stroke="none"><rect x="2" y="2" width="4" height="4" fill="#38bdf8" transform="rotate(20 4 4)"/><rect x="-2" y="30" width="4" height="4" fill="#facc15" transform="rotate(-25 0 32)"/><circle cx="84" cy="44" r="2.5" fill="#a855f7"/><circle cx="54" cy="0" r="2" fill="#22c55e"/></g>` },
+  { id: 'valentine', name: 'Namorados', when: '02-14 e 06-12', prop: `${POLE(24)}
+      <path d="M68 34C46 20 54 -2 68 10C82 -2 90 20 68 34z" fill="#fb7185"/>
+      <path d="M61 12q3-3 6 0" stroke="#fff1f2" stroke-width="2"/>` },
+  { id: 'halloween', name: 'Halloween', when: '10-29 a 10-31', prop: TRIDENT, top: `
+      <path d="M22 19Q30 4 40 -6Q42 6 50 19z" fill="#3b0764"/>
+      <ellipse cx="36" cy="20" rx="27" ry="5.5" fill="#3b0764"/>
+      <path d="M25 15h22" stroke="#f97316" stroke-width="3.5"/>` },
+  { id: 'fetish-day', name: 'Dia do Fetiche', when: '01-15', prop: TRIDENT, top: `
+      <path d="M13 24Q14 6 36 6Q58 6 59 24z" fill="#18181b"/>
+      <path d="M11 24Q36 31 61 24v4Q36 35 11 28z" fill="#27272a"/>
+      <path d="M15 20Q36 24 57 20" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="2.5 1.5"/>
+      <circle cx="36" cy="14" r="3" fill="#cbd5e1"/>` },
+  { id: 'bdsm-day', name: 'BDSM Day', when: '07-24', prop: flag(
+      ['#111827','#1d4ed8','#111827','#1d4ed8','#f8fafc','#1d4ed8','#111827','#1d4ed8','#111827'],
+      `<path d="M71 4c-2-2 -4 0 -2 2l2 2 2-2c2-2 0-4-2-2z" fill="#dc2626" stroke="none" transform="scale(1.4) translate(-20 -1)"/>`) },
+  { id: 'pride', name: 'Orgulho LGBTQIA+', when: 'junho (mês), 05-17, 06-28', prop: flag(['#e40303','#ff8c00','#ffed00','#008026','#004dff','#750787']) },
+  { id: 'trans', name: 'Visibilidade e Memória Trans', when: '01-29, 03-31, 11-20*', prop: flag(['#5bcefa','#f5a9b8','#ffffff','#f5a9b8','#5bcefa']), soft: true },
+  { id: 'lesbian', name: 'Visibilidade Lésbica', when: '08-29', prop: flag(['#d52d00','#ff9a56','#ffffff','#d362a4','#a30262']) },
+  { id: 'bisexual', name: 'Visibilidade Bissexual', when: '09-23', prop: flag(['#d60270','#d60270','#9b4f96','#0038a8','#0038a8']) },
+  { id: 'black-consciousness', name: 'Consciência Negra', when: '11-20', prop: flag(['#e31b23','#111827','#00853f']), soft: true },
+  { id: 'women', name: 'Dia da Mulher', when: '03-08', prop: ribbon('#9333ea'), arm: true, soft: true },
+  { id: 'violence-women', name: 'Fim da violência contra mulheres', when: '11-25', prop: ribbon('#f97316'), arm: true, soft: true },
+  { id: 'aids', name: 'Luta contra a AIDS', when: '12-01', prop: ribbon('#dc2626'), arm: true, soft: true },
+  { id: 'sex-workers', name: 'Trabalhadoras/es do sexo', when: '12-17', soft: true, prop: `
+      <path d="M71 86V16" stroke-width="5"/><path d="M71 86V16" stroke="#e2e8f0" stroke-width="2.5"/>
+      <path d="M71 86q0 4 -4 4" stroke-width="4"/>
+      <path d="M49 30Q49 6 71 6Q93 6 93 30Q87.5 25 82 30Q76.5 25 71 30Q65.5 25 60 30Q54.5 25 49 30z" fill="#dc2626"/>
+      <path d="M71 6Q62 14 60 30M71 6Q80 14 82 30" stroke="#7f1d1d" stroke-width="1.2"/>` },
+];
+
+let n = 0;
+const svg = (v, cls) => {
+  const id = `G${n++}`;
+  const body = BODY_BACK.replace('url(#G)', `url(#${id})`);
+  const arm = ARM.replace('url(#G)', `url(#${id})`);
+  return `<svg class="${cls}" viewBox="-6 -9 100 100" fill="none" role="img" aria-label="${v.name}">
+    <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#b91c1c"/></linearGradient></defs>
+    <g stroke="#7f1d1d" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+      ${body}${v.soft ? SOFT : SMILE}${v.top ?? ''}${v.arm ? '' : v.prop}${arm}${v.arm ? v.prop : ''}
+    </g></svg>`;
+};
+
+const grid = document.getElementById('grid');
+for (const v of V) {
+  for (const theme of ['dark', 'light']) {
+    if (theme === 'light') continue;
+  }
+  const el = document.createElement('div');
+  el.className = 'card ' + (V.indexOf(v) % 2 ? 'light' : 'dark');
+  el.innerHTML = `${svg(v, 'big')}<div class="row">${svg(v, 's36')}${svg(v, 's28')}</div><h3>${v.name}</h3><p>${v.when}</p>`;
+  grid.appendChild(el);
+}
+</script>
+</body>
+</html>

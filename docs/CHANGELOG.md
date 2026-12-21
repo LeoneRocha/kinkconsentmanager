@@ -6,6 +6,13 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Marca com versões das datas comemorativas (`2026-12-21`)
+
+- **Marca em SVG inline:** o `<img src="brand-mark.svg">` do header e do rodapé virou o componente `app-brand-mark`, com 16 versões do diabinho (padrão, Natal, Ano Novo, Namorados, Halloween, Dia do Fetiche, BDSM Day, Orgulho, Trans, Lésbica, Bissexual, Consciência Negra, Dia da Mulher, violência contra mulheres, AIDS e trabalhadoras e trabalhadores do sexo). Acessórios são peças isoladas em `shared/components/brand-mark/pieces/`.
+- **Escolha da data:** `BrandVersionService` e `core/config/brand-versions.json` (campanhas), somados às temporadas de `loading-seasons.json`. Precedência: dia exato, temporada, mês, padrão. Em 11-20 a marca mostra a Consciência Negra e o tooltip lista as duas campanhas. Vale nos modos sóbrio e festivo; o hover continua com o diabinho animado e o tridente.
+- **Quadro e acessibilidade:** `viewBox` `-6 -9 100 100` na marca e no trident do hover (o diabinho padrão fica cerca de 2% menor). A marca é decorativa (`aria-hidden`); o link segue anunciando o nome do app. Sem texto novo em i18n.
+- **Referência:** `public/brand-mark.svg` fica no projeto, sem uso nos templates.
+
 ## Aquecimento da API desligado por padrão (`2026-12-19`)
 
 - **Custo:** o site não chama mais `GET /health` na abertura, para a API poder dormir quando não há uso. `apiWarmup.enabled` passou a `false` em `ui-behavior.json`.

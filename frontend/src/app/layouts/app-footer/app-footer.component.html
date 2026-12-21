@@ -9,12 +9,9 @@
           [attr.aria-label]="'title' | schemaTranslate: 'ui'"
         >
           <span class="app-shell__footer-brand-mark">
-            <img
-              src="brand-mark.svg"
+            <app-brand-mark
               class="app-shell__footer-brand-icon"
-              width="28"
-              height="28"
-              [attr.alt]="'title' | schemaTranslate: 'ui'"
+              [version]="brandVersion()"
               [attr.title]="campaignText() ?? ('title' | schemaTranslate: 'ui')"
               [appTapTooltip]="campaignText() ?? ('title' | schemaTranslate: 'ui')"
               tapTooltipPosition="above"

@@ -119,7 +119,7 @@ describe('AppFooterComponent', () => {
   });
 
   // Cenário: marca do rodapé com ícone estático e diabinho para o hover.
-  // Objetivo: o diabinho existe, fica oculto aos leitores de tela e o alt do ícone é preservado.
+  // Objetivo: o diabinho existe e fica oculto aos leitores de tela; a marca é decorativa e o nome fica no link.
   it('should render a decorative devil next to the footer brand icon', async () => {
     const fixture = TestBed.createComponent(AppFooterComponent);
     fixture.detectChanges();
@@ -134,9 +134,11 @@ describe('AppFooterComponent', () => {
     expect(devilWrapper?.querySelector('app-devil-figure')?.classList).toContain(
       'app-devil-figure--trident',
     );
-    expect(link?.querySelector('img.app-shell__footer-brand-icon')?.getAttribute('alt')).toBe(
-      'Kink Consent Manager',
-    );
+    expect(link?.getAttribute('aria-label')).toBe('Kink Consent Manager');
+    const brandMark = link?.querySelector('app-brand-mark.app-shell__footer-brand-icon');
+    expect(brandMark).not.toBeNull();
+    expect(brandMark?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(link?.querySelector('img')).toBeNull();
   });
 
   it('should show feedback footer link only when supportFeedback.enabled is true', async () => {
@@ -190,16 +192,17 @@ describe('AppFooterComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const img = (fixture.nativeElement as HTMLElement).querySelector<HTMLImageElement>(
-      'img.app-shell__footer-brand-icon',
+    const mark = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-brand-mark.app-shell__footer-brand-icon',
     );
-    expect(img?.getAttribute('title')).toBe('Consciência Negra\nMemória Trans');
-    expect(img?.getAttribute('alt')).toBe('Kink Consent Manager');
+    expect(mark?.getAttribute('title')).toBe('Consciência Negra\nMemória Trans');
+    expect(mark?.getAttribute('data-brand-version')).toBe('black-consciousness');
   });
 
   // Cenário: dia sem campanha. Objetivo: o title do ícone continua sendo o título da aplicação.
   it('should keep the default brand icon title when there is no campaign', async () => {
     jest.useFakeTimers({ now: new Date(2031, 3, 2), doNotFake: [...FAKE_TIMERS_EXCEPT_DATE] });
+    // Arrange
     TestBed.inject(TranslateService).setTranslation(
       'pt-BR',
       { ui: { brandCampaign1120: 'Consciência Negra' } },
@@ -209,9 +212,37 @@ describe('AppFooterComponent', () => {
     fixture.detectChanges();
     await fixture.whenStable();
 
-    const img = (fixture.nativeElement as HTMLElement).querySelector<HTMLImageElement>(
-      'img.app-shell__footer-brand-icon',
+    // Act
+    const mark = (fixture.nativeElement as HTMLElement).querySelector(
+      'app-brand-mark.app-shell__footer-brand-icon',
     );
-    expect(img?.getAttribute('title')).toBe('Kink Consent Manager');
+
+    // Assert
+    expect(mark?.getAttribute('title')).toBe('Kink Consent Manager');
+    expect(mark?.getAttribute('data-brand-version')).toBe('default');
+  });
+
+  // Cenário: 25/12 (temporada de Natal). Objetivo: a marca do rodapé mostra a versão christmas e o hover segue com o tridente.
+  it('should render the christmas brand version and keep the trident devil on hover', async () => {
+    jest.useFakeTimers({ now: new Date(2031, 11, 25), doNotFake: [...FAKE_TIMERS_EXCEPT_DATE] });
+    // Arrange
+    const fixture = TestBed.createComponent(AppFooterComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    // Act
+    const link = (fixture.nativeElement as HTMLElement).querySelector(
+      '.app-shell__footer-brand-link',
+    );
+
+    // Assert
+    expect(
+      link
+        ?.querySelector('app-brand-mark.app-shell__footer-brand-icon')
+        ?.getAttribute('data-brand-version'),
+    ).toBe('christmas');
+    const devil = link?.querySelector('.app-shell__footer-brand-devil');
+    expect(devil?.getAttribute('aria-hidden')).toBe('true');
+    expect(devil?.querySelector('app-devil-figure.app-devil-figure--trident')).not.toBeNull();
   });
 });

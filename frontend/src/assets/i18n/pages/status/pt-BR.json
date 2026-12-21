@@ -32,6 +32,7 @@
     "statusMascotOffline": "Diabinho sem conexão, com sinal de wifi cortado",
     "statusMascotMaintenance": "Diabinho com uma chave de manutenção",
     "statusMascotRateLimit": "Diabinho com uma ampulheta, pedindo calma",
-    "statusMascotSleepy": "Diabinho dormindo, com Zs"
+    "statusMascotSleepy": "Diabinho dormindo, com Zs",
+    "statusMascotChecklist": "Diabinho segurando uma prancheta com um checklist"
   }
 }

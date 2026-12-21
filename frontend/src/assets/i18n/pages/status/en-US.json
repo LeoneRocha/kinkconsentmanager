@@ -32,6 +32,7 @@
     "statusMascotOffline": "Offline little devil with a crossed-out wifi signal",
     "statusMascotMaintenance": "Little devil holding a maintenance wrench",
     "statusMascotRateLimit": "Little devil with an hourglass asking for calm",
-    "statusMascotSleepy": "Little devil sleeping, with Zs"
+    "statusMascotSleepy": "Little devil sleeping, with Zs",
+    "statusMascotChecklist": "Little devil holding a clipboard with a checklist"
   }
 }

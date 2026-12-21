@@ -83,7 +83,7 @@ describe('DevilFigureComponent', () => {
     expect(el.querySelector('.app-loading__trident')).not.toBeNull();
     expect(el.querySelector('.app-loading__whip')).toBeNull();
     expect(el.querySelector('.app-loading__arm')).toBeNull();
-    expect(el.querySelector('svg')?.getAttribute('viewBox')).toBe('-6 -7 98 98');
+    expect(el.querySelector('svg')?.getAttribute('viewBox')).toBe('-6 -9 100 100');
     expect(el.classList).toContain('app-devil-figure--trident');
   });
 

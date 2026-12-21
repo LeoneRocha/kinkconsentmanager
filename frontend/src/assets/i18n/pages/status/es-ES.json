@@ -32,6 +32,7 @@
     "statusMascotOffline": "Diablillo sin conexión, con wifi tachado",
     "statusMascotMaintenance": "Diablillo con una llave de mantenimiento",
     "statusMascotRateLimit": "Diablillo con un reloj de arena pidiendo calma",
-    "statusMascotSleepy": "Diablillo durmiendo, con Zs"
+    "statusMascotSleepy": "Diablillo durmiendo, con Zs",
+    "statusMascotChecklist": "Diablillo con una tablilla sujetapapeles y una lista de verificación"
   }
 }

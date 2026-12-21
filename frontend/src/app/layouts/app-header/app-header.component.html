@@ -34,15 +34,12 @@
         (dblclick)="onBrandDoubleClick()"
       >
         <span class="app-shell__brand-badge">
-          <img
-            src="brand-mark.svg"
-            [attr.alt]="'title' | schemaTranslate: 'ui'"
+          <app-brand-mark
+            class="app-shell__brand-icon"
+            [version]="brandVersion()"
             [attr.title]="campaignText() ?? ('title' | schemaTranslate: 'ui')"
             [appTapTooltip]="campaignText() ?? ('title' | schemaTranslate: 'ui')"
             tapTooltipPosition="below"
-            class="app-shell__brand-icon"
-            width="36"
-            height="36"
           />
           <span class="app-shell__brand-devil" aria-hidden="true">
             <app-devil-figure variant="trident" />

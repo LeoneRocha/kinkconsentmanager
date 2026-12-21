@@ -94,7 +94,8 @@ describe('TermsContentComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const selector = '[data-testid="terms-last-updated"]';
 
-    expect(hostEl.querySelector(selector)?.textContent?.trim()).toBe(
+    expect(hostEl.querySelectorAll(selector)).toHaveLength(1);
+    expect(hostEl.querySelector(`.info-page__header ${selector}`)?.textContent?.trim()).toBe(
       'Última atualização: 18 de dezembro de 2026',
     );
 
@@ -102,6 +103,7 @@ describe('TermsContentComponent', () => {
     await fixture.whenStable();
 
     expect(hostEl.querySelector('.info-page__header')).toBeNull();
+    expect(hostEl.querySelectorAll(selector)).toHaveLength(1);
     expect(hostEl.querySelector(selector)?.textContent?.trim()).toBe(
       'Última atualização: 18 de dezembro de 2026',
     );
