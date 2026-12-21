@@ -4,13 +4,13 @@
 **Data:** 20/12/2026 · **Versão do documento:** 1.0  
 **Origem:** [MATRIZ_COBERTURA.md](./MATRIZ_COBERTURA.md), seção 6 · **Decisões do PO (20/12/2026):** os 10 itens de [ITENS_EXCLUIDOS.md](./ITENS_EXCLUIDOS.md) saem do produto; os 15 itens ⚠️ seguem.
 
-Este documento é a **lista pronta para as Etapas 3 (Padrão) e 5 (Completa)** do [plano](./PLANO_IMPLEMENTACAO.md): cada pergunta faltante com ID, grupo, tipo, versão, rótulo e tooltip nas três culturas. Nada aqui foi implementado.
+Este documento é a **lista pronta para as Etapas 3 (lote 1) e 5 (lote 2) da versão Completa** do [plano](./PLANO_IMPLEMENTACAO.md): cada pergunta faltante com ID, grupo, tipo, versão, rótulo e tooltip nas três culturas. Nada aqui foi implementado.
 
-| Total | 🟦 Padrão (`Standard = 1`) | 🟪 Completa (`Complete = 2`) | Grupos novos |
+| Total | 🟦 Lote 1 — práticas comuns | 🟪 Lote 2 — nichos | Grupos novos |
 |---|---|---|---|
-| **140 perguntas** | 37 | 103 (15 com redação de segurança) | 5 |
+| **140 perguntas, todas `versionType: 1` (`Complete`)** | 37 | 103 (15 com redação de segurança) | 5 |
 
-Com elas o catálogo passa a ter: **Mínima 51 · Padrão 88 · Completa 191** perguntas.
+Com elas o catálogo passa a ter: **Mínima 51 · Completa 191** perguntas.
 
 ---
 
@@ -25,16 +25,16 @@ Com elas o catálogo passa a ter: **Mínima 51 · Padrão 88 · Completa 191** p
 | Opção de escolha | idem | `options.<opt_id>` |
 | Título e descrição de grupo novo | `frontend/src/assets/i18n/questions/groups/{pt-BR,en-US,es-ES}.json` | `groups.<grp_id>.title` / `.description` |
 
-No catálogo (`checklist-v1.json`), cada pergunta entra com `languageStringKey` igual ao ID, `minVersionType` da coluna **V**, `type` da coluna **Tipo**, `origin: 0`, `profileEligible: false` e `participantRoles` de 0 a 10. UIDs (`group_*`, `question_*`, `option_*`) são gerados só por `npm.cmd run catalog:uids`. Os textos passam pela revisão do `redator` antes de entrar; ajuste de redação não muda o ID.
+No catálogo (`checklist-v1.json`), cada pergunta entra com `languageStringKey` igual ao ID, `versionType: 1` (`Complete`), `type` da coluna **Tipo**, `origin: 0`, `profileEligible: false` e `participantRoles` de 0 a 10. UIDs (`group_*`, `question_*`, `option_*`) são gerados só por `npm.cmd run catalog:uids`. Os textos passam pela revisão do `redator` antes de entrar; ajuste de redação não muda o ID.
 
 ### 1.2 Colunas
 
-- **V:** 🟦 = `minVersionType: 1` (Padrão) · 🟪 = `minVersionType: 2` (Completa).
+- **V:** lote de implementação. 🟦 = lote 1 (Etapa 3) · 🟪 = lote 2 (Etapa 5). Os dois lotes entram com o mesmo `versionType: 1` (`Complete`).
 - **Tipo:** `E` = escala (`ScaleMatrix`, 3) · `U` = escolha única (`SingleChoice`, 0) · `M` = múltipla escolha (`MultipleChoice`, 1).
 - **⚠️:** item aprovado pelo PO com redação de segurança obrigatória (seção 1.3). O texto do tooltip dessas perguntas não pode ser suavizado na revisão.
 - Cada célula de idioma traz **o rótulo em negrito** e, abaixo, o tooltip.
 
-### 1.3 Redação de segurança dos 15 itens ⚠️
+### 1.3 Redação de segurança dos 15 itens com alerta
 
 | Pergunta | Regra do texto |
 |---|---|
@@ -52,7 +52,7 @@ No catálogo (`checklist-v1.json`), cada pergunta entra com `languageStringKey` 
 
 ## 2. Grupos novos
 
-| ID | Par de papéis | Versão | pt-BR | en-US | es-ES |
+| ID | Par de papéis | Lote | pt-BR | en-US | es-ES |
 |---|---|---|---|---|---|
 | `grp_sexual_acts` | `GivingReceiving` (1) | 🟦 | **Atos sexuais**<br>Formas de sexo e de estímulo genital, do toque com as mãos à penetração. | **Sexual acts**<br>Kinds of sex and genital stimulation, from touch to penetration. | **Actos sexuales**<br>Formas de sexo y estimulación genital, del contacto con las manos a la penetración. |
 | `grp_group_exhibition` | `General` (0) | 🟦 | **Grupo, exibição e voyeurismo**<br>Práticas com mais pessoas, ser visto(a) e assistir. | **Groups, exhibition and voyeurism**<br>Play with more people, being watched and watching. | **Grupo, exhibición y voyeurismo**<br>Prácticas con más personas, ser visto(a) y mirar. |

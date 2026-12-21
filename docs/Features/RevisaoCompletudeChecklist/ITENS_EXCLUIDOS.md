@@ -4,7 +4,7 @@
 **Data:** 20/12/2026 · **Decisão:** PO, 20/12/2026 (exclusão definitiva)  
 **Referências:** [MATRIZ_COBERTURA.md, seção 3](./MATRIZ_COBERTURA.md#3-política-de-exclusão) · [fontes/](./fontes/)
 
-Estes 10 itens das listas de referência **não entram no catálogo em nenhuma versão** (Mínima, Padrão ou Completa), não ganham chave i18n e não são traduzidos. O registro guarda os termos originais só para rastreabilidade: quem comparar o catálogo com as fontes sabe que a ausência é intencional.
+Estes 10 itens das listas de referência **não entram no catálogo em nenhuma versão** (Mínima, Completa nem modelos `TemplateCustom` do Admin), não ganham chave i18n e não são traduzidos. O registro guarda os termos originais só para rastreabilidade: quem comparar o catálogo com as fontes sabe que a ausência é intencional.
 
 Pedido futuro para incluir qualquer um deles, ou algo equivalente com outro nome, deve ser recusado com base neste documento.
 

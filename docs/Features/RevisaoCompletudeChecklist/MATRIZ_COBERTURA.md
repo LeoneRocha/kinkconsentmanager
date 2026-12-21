@@ -4,7 +4,7 @@
 **Data:** 20/12/2026 · **Versão do documento:** 1.0  
 **Entradas:** [catálogo `3.0`](../../../frontend/src/assets/schemas/checklist-v1.json) (51 perguntas, 9 grupos) e as extrações em [fontes/](./fontes/) (593 itens: 115 Goctionni, 147 KinkSheet, 331 KinkList BR completa) com traduções em [traducoes/](./traducoes/).
 
-Este documento decide o destino de cada item das fontes: já coberto (versão **Mínima**), proposto para a versão **Padrão** ou **Completa**, absorvido como opção, levado ao perfil, condicionado à revisão do PO ou excluído. Os IDs de pergunta propostos (`item_*`) são provisórios: só viram definitivos quando entrarem no catálogo pela etapa de conteúdo (UIDs gerados por `npm.cmd run catalog:uids`).
+Este documento decide o destino de cada item das fontes: já coberto (versão **Mínima**), proposto para a versão **Completa** (lote 1, práticas comuns, ou lote 2, nichos), absorvido como opção, levado ao perfil, condicionado à revisão do PO ou excluído. Os IDs de pergunta propostos (`item_*`) são provisórios: só viram definitivos quando entrarem no catálogo pela etapa de conteúdo (UIDs gerados por `npm.cmd run catalog:uids`).
 
 **Decisões do PO (20/12/2026):** os 10 itens ⛔ estão excluídos em definitivo ([ITENS_EXCLUIDOS.md](./ITENS_EXCLUIDOS.md)); os 15 itens ⚠️ estão aprovados e seguem na Completa com redação de segurança. A lista pronta para implementar, com traduções, está em [PERGUNTAS_FALTANTES.md](./PERGUNTAS_FALTANTES.md).
 
@@ -14,11 +14,11 @@ Notação de faixa: `KLBR-C-03.33–37` significa `KLBR-C-03.33` até `KLBR-C-03
 
 ## 1. Legenda
 
-| Marca | Significado | Versão (`ChecklistVersionType`) |
+| Marca | Significado | `versionType` (`ChecklistVersionType`) |
 |---|---|---|
 | ✅ | Já coberto por pergunta do catálogo atual | `Minimal` (0) |
-| 🟦 | Pergunta nova proposta, prática comum na negociação | `Standard` (1) |
-| 🟪 | Pergunta nova proposta, nicho ou detalhamento | `Complete` (2) |
+| 🟦 | Pergunta nova, prática comum na negociação (lote 1, Etapa 3) | `Complete` (1) |
+| 🟪 | Pergunta nova, nicho ou detalhamento (lote 2, Etapa 5) | `Complete` (1) |
 | 🔀 | Não vira pergunta: vira opção de uma pergunta de escolha (existente ou proposta) | a da pergunta |
 | 👤 | Já existe no perfil (`/profile`) ou deve ir para ele, não para o checklist | — |
 | ⚠️ | Proposta com risco legal, de saúde ou de linguagem; **aprovada pelo PO em 20/12/2026** com redação de segurança | indicada na linha |
@@ -29,8 +29,8 @@ Notação de faixa: `KLBR-C-03.33–37` significa `KLBR-C-03.33` até `KLBR-C-03
 1. **Consentimento primeiro.** Uma pergunta só entra se a resposta ajuda a negociar uma cena entre adultos que consentem. Encenação de não consentimento entra como roleplay combinado (CNC), nunca como ato real.
 2. **Sem duplicar.** Itens equivalentes nas três fontes viram uma pergunta só. Variações de equipamento (tipos de mordaça, de corda, de chicote) viram opções de uma pergunta de escolha.
 3. **Mínima = o que já existe.** As 51 perguntas atuais formam a versão Mínima e não mudam de UID nem de ID (D-03/D-11).
-4. **Padrão** reúne o que aparece em pelo menos duas fontes ou é central para a negociação (atos sexuais básicos, fotos e vídeos, exibicionismo, protocolos D/s).
-5. **Completa** reúne o restante aceito: nichos, variações finas e práticas de alto risco que já têm grupo RACK.
+4. **Lote 1 (🟦)** reúne o que aparece em pelo menos duas fontes ou é central para a negociação (atos sexuais básicos, fotos e vídeos, exibicionismo, protocolos D/s). Serve para priorizar revisão e ordem; na versão, 🟦 e 🟪 são iguais (`Complete`).
+5. **Lote 2 (🟪)** reúne o restante aceito: nichos, variações finas e práticas de alto risco que já têm grupo RACK.
 6. **Perfil, não checklist.** Tipo de relacionamento, locais e tolerância à dor já são campos do perfil (`ProfileRelationshipTypeKindType`, `ProfileLocationKindType`, `ProfilePainToleranceType`).
 
 ## 3. Política de exclusão
@@ -52,12 +52,12 @@ Itens de roleplay de idade entre adultos (`GOC-10.02`, `KS-12.02`, `KLBR-C-07.06
 | Destino | Perguntas |
 |---|---|
 | ✅ Mínima (catálogo atual, sem mudança) | 51 |
-| 🟦 Padrão (novas) | 37 |
-| 🟪 Completa (novas) | 103 |
+| 🟦 Completa, lote 1 (novas) | 37 |
+| 🟪 Completa, lote 2 (novas) | 103 |
 | ⚠️ das novas, condicionadas ao PO | 15 (já contadas acima) |
 | ⛔ itens de fonte excluídos | 10 |
 
-Total de perguntas por versão, acumulado: **Mínima 51 · Padrão 88 · Completa 191** (antes das decisões ⚠️). Os 593 IDs de fonte aparecem nesta matriz ao menos uma vez (pergunta, opção, perfil ou exclusão); a conferência foi feita por script em 20/12/2026 e se repete na etapa de conteúdo.
+Total de perguntas por versão, acumulado: **Mínima 51 · Completa 191** (51 + 140). Os 593 IDs de fonte aparecem nesta matriz ao menos uma vez (pergunta, opção, perfil ou exclusão); a conferência foi feita por script em 20/12/2026 e se repete na etapa de conteúdo.
 
 > A Completa com 191 perguntas é longa. A Etapa 5 deve avaliar se parte das 🟪 vira opção de múltipla escolha, como já foi feito com atração física (seção 6.10).
 
@@ -276,7 +276,7 @@ Tipo `Escala` = `ChecklistQuestionType.ScaleMatrix` (3); `Múltipla` = `Multiple
 | `item_hypnosis` | Hipnose erótica | Escala | 🟪 | `KS-11.15`, `KLBR-C-06.19` |
 | `item_competition` | Competições entre submissos(as) | Escala | 🟪 | `KLBR-C-06.27` |
 | `item_slave_training` | Treinamento de submissão / escravidão consensual | Escala | 🟪 | `GOC-08.03`, `KS-10.03`, `KS-11.10` |
-| `item_public_discreet_play` | Jogo discreto em público | Escala | 🟪 ⚠️ | `KLBR-C-06.22`, `KS-11.17` (sem ato obsceno; ver seção 9) |
+| `item_public_discreet_play` | Jogo discreto em público | Escala | 🟪 ⚠️ | `KLBR-C-06.22`, `KS-11.17`, `KS-12.07`, `KLBR-C-06.21` (só na forma discreta, sem ato obsceno; ver seção 9) |
 | `item_forced_bisexuality` | Bissexualidade imposta (combinada) | Escala | 🟪 ⚠️ | `KLBR-C-06.34` |
 | `item_caregiver_little` | Dinâmica cuidador(a)/little entre adultos (DD/lg) | Escala | 🟪 ⚠️ | `GOC-08.05`, `KS-10.04` |
 
@@ -316,15 +316,15 @@ Tipo `Escala` = `ChecklistQuestionType.ScaleMatrix` (3); `Múltipla` = `Multiple
 
 ### 6.10 Grupos novos
 
-| Grupo proposto | Rótulo pt-BR | Par de papéis | Versão mínima do grupo |
+| Grupo proposto | Rótulo pt-BR | Par de papéis | Lote |
 |---|---|---|---|
-| `grp_sexual_acts` | Atos sexuais | `GivingReceiving` (1) | Padrão |
-| `grp_group_exhibition` | Grupo, exibição e voyeurismo | `General` (0) | Padrão |
-| `grp_roleplay_scenes` | Cenas de roleplay | `DominantSubmissive` (2) | Padrão |
-| `grp_body_fluids` | Fluidos corporais | `GivingReceiving` (1) | Padrão |
-| `grp_attraction_fantasy` | Atração física e fantasia | `General` (0) | Completa |
+| `grp_sexual_acts` | Atos sexuais | `GivingReceiving` (1) | Lote 1 |
+| `grp_group_exhibition` | Grupo, exibição e voyeurismo | `General` (0) | Lote 1 |
+| `grp_roleplay_scenes` | Cenas de roleplay | `DominantSubmissive` (2) | Lote 1 |
+| `grp_body_fluids` | Fluidos corporais | `GivingReceiving` (1) | Lote 1 |
+| `grp_attraction_fantasy` | Atração física e fantasia | `General` (0) | Lote 2 |
 
-Um grupo novo só aparece quando a versão do checklist inclui ao menos uma pergunta dele. Grupos existentes nunca somem da versão Mínima.
+Os grupos novos têm só perguntas `Complete`: aparecem só em checklists Completos. Grupos existentes nunca somem da versão Mínima.
 
 #### `grp_group_exhibition` — Grupo, exibição e voyeurismo
 
@@ -417,12 +417,12 @@ As preferências físicas viram perguntas de múltipla escolha, para não criar 
 
 ## 9. Itens ⚠️ (aprovados pelo PO em 20/12/2026)
 
-A coluna "Proposta" virou regra de redação obrigatória ([PERGUNTAS_FALTANTES.md, seção 1.3](./PERGUNTAS_FALTANTES.md#13-redação-de-segurança-dos-15-itens-️)). Onde a proposta dizia "pode cair" ou "tende a ⛔", vale a aprovação: o item entra.
+A coluna "Proposta" virou regra de redação obrigatória ([PERGUNTAS_FALTANTES.md, seção 1.3](./PERGUNTAS_FALTANTES.md#13-redação-de-segurança-dos-15-itens-com-alerta)). Onde a proposta dizia "pode cair" ou "tende a ⛔", vale a aprovação: o item entra.
 
 | Tema | Itens | Risco | Proposta |
 |---|---|---|---|
 | Ageplay, DD/lg, fraldas | `item_rp_age_play`, `item_caregiver_little`, `item_diapers` | Leitura como sexualização de menor | Texto obrigatório "entre adultos, sem referência a menores"; sem imagens; se não aprovado, ⛔ |
-| Prática em público | `item_public_discreet_play`; `KS-12.07`, `KLBR-C-06.21` | Ato obsceno (CP, art. 233) e envolvimento de terceiros sem consentimento | Só a versão discreta, sem exposição sexual a terceiros; `KS-12.07` e `KLBR-C-06.21` ⛔ se não aprovados |
+| Prática em público | `item_public_discreet_play`; `KS-12.07`, `KLBR-C-06.21` | Ato obsceno (CP, art. 233) e envolvimento de terceiros sem consentimento | Só a versão discreta, sem exposição sexual a terceiros. Aprovado: `KS-12.07` e `KLBR-C-06.21` entram em `item_public_discreet_play` com essa redação |
 | Raceplay | `item_rp_raceplay` | Injúria racial (Lei 7.716/1989) | Recomendação: ⛔ |
 | Controle de rotina e saúde | `item_lifestyle_control` | Dano à saúde (alimentação, sono) | Texto com limite de segurança e aviso RACK |
 | Injeções, cinzeiro humano | `item_injections`, `item_human_ashtray` | Ato de saúde / queimadura | Recomendação: só na Completa com aviso, ou ⛔ |

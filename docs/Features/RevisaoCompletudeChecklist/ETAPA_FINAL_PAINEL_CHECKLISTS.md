@@ -41,7 +41,7 @@ No celular (até `600px`), as duas opções ficam uma embaixo da outra, cada uma
 | ID | Decisão |
 |---|---|
 | **RC-D17** | **"Ferramentas" passa a ser "Checklists".** Só mudam os textos (`dashboardSectionTitle` e `dashboardSubtitle`), nas 3 culturas. A seção continua sendo a lista de cartões (`featureCards`), pronta para receber outros checklists no futuro (por exemplo, modelos do `EditorChecklist`). |
-| **RC-D18** | **O painel oferece Mínima e Completa.** A Padrão continua no enum e no catálogo (as perguntas 🟦 fazem parte da Completa), mas não aparece no seletor. Quais versões aparecem é configuração: `checklistVersions.offered` em `core/config/ui-behavior.json`, padrão `[0, 2]`. Mostrar a Padrão depois é só mudar para `[0, 1, 2]`, sem código. |
+| **RC-D18** | **O painel oferece Mínima e Completa.** Quais versões aparecem é configuração: `checklistVersions.offered` em `core/config/ui-behavior.json`, padrão `[0, 1]`. `UserCustom` (2) e `TemplateCustom` (3) nunca entram no seletor: esses checklists nascem do `EditorChecklist`, e o validador do config recusa esses valores em `offered`. |
 | **RC-D19** | **Na tela, a palavra é "versão", não "modo".** "Modo" já é o jeito de preencher (Rápido, Guiado, Clássico e Visão Completa). Como existe o modo "Visão Completa", usar "modo completo" para a quantidade de perguntas confundiria. O seletor se chama "Versão do checklist". |
 | **RC-D20** | **O cartão deixa de ser todo clicável.** Hoje o `<article>` tem `role="link"` e abre o checklist no clique. Com um seletor dentro, isso vira elemento interativo dentro de outro (problema de acessibilidade e cliques acidentais). O `<article>` perde `role`, `tabindex` e os eventos; "Abrir/Continuar Checklist" vira um `<button>` de verdade. |
 | **RC-D21** | **Trocar de versão no painel segue as regras de versão:** subir mantém as respostas; descer não é oferecido (`RC-D07`). Para usar uma versão menor, a pessoa inicia um novo preenchimento já escolhendo a versão. |
@@ -54,6 +54,7 @@ No celular (até `600px`), as duas opções ficam uma embaixo da outra, cada uma
 | Preenchimento na Mínima | Mínima | Mínima marcada | Completa: confirmação de subida (seção 3.1). Se confirmar, grava a versão e o progresso passa a contar sobre 191 |
 | Preenchimento na Completa | Completa | Completa marcada; Mínima desabilitada com a dica "Para voltar à Mínima, inicie um novo preenchimento." | — |
 | Checklist on-line de outro aparelho | a do servidor | A versão do servidor | Mesmas regras acima |
+| Checklist `UserCustom`/`TemplateCustom` (futuro, editor) | o tipo do modelo | Sem seletor; selo com o nome do modelo | — |
 | Visitante (sem conta) | rascunho local | Igual ao logado | A subida grava só no aparelho |
 
 O selo de progresso sempre usa o total da versão salva: `51 / 51 (100%)` na Mínima vira `51 / 191 (27%)` depois de subir para a Completa.
@@ -92,7 +93,7 @@ O fluxo de hoje continua (confirmação → `checklistSession.startNew()` → `/
 | `features/dashboard/components/checklist-version-selector/` (novo, 4+1) | Componente burro (`input()` com versões oferecidas, versão atual, contagens e se há respostas; `output()` com a versão pedida). `OnPush`, `templateUrl`, `styleUrl`, spec e `index.ts` |
 | `core/services/checklist-session.service.ts` | `startNew(versionType)` e `upgradeVersion(versionType)` |
 | `core/services/checklist-state.service.ts` | Contagem de perguntas por versão (`totalItemsCountFor(version)`) para as descrições do seletor |
-| `core/config/ui-behavior.json` + `ui-behavior.schema.json` + `scripts/ui-behavior-config-updater.js` | Bloco `checklistVersions.offered` (padrão `[0, 2]`), validado contra o enum |
+| `core/config/ui-behavior.json` + `ui-behavior.schema.json` + `scripts/ui-behavior-config-updater.js` | Bloco `checklistVersions.offered` (padrão `[0, 1]`), aceitando só `Minimal` e `Complete` |
 | `assets/i18n/pages/dashboard/{pt-BR,en-US,es-ES}.json` | Chaves da seção 6 |
 | `core/telemetry` (uso existente) | Evento `dashboard_checklist_version_changed` com `{ from, to }` numéricos. Nenhuma resposta ou contagem de respostas vai para a telemetria |
 
@@ -112,10 +113,8 @@ Chaves novas:
 |---|---|---|---|
 | `dashboardChecklistVersionLabel` | Versão do checklist | Checklist version | Versión del checklist |
 | `dashboardChecklistVersionMinimal` | Mínima | Minimal | Mínima |
-| `dashboardChecklistVersionStandard` | Padrão | Standard | Estándar |
 | `dashboardChecklistVersionComplete` | Completa | Complete | Completa |
 | `dashboardChecklistVersionMinimalHint` | {{count}} perguntas essenciais | {{count}} essential questions | {{count}} preguntas esenciales |
-| `dashboardChecklistVersionStandardHint` | {{count}} perguntas, com as práticas mais comuns | {{count}} questions, with the most common practices | {{count}} preguntas, con las prácticas más comunes |
 | `dashboardChecklistVersionCompleteHint` | {{count}} perguntas, com práticas de nicho | {{count}} questions, including niche practices | {{count}} preguntas, con prácticas de nicho |
 | `dashboardChecklistVersionDowngradeHint` | Para voltar à {{version}}, inicie um novo preenchimento. | To go back to {{version}}, start a new checklist. | Para volver a la {{version}}, inicia un nuevo checklist. |
 | `dashboardChecklistUpgradeConfirmTitle` | Passar para a versão {{version}}? | Switch to the {{version}} version? | ¿Pasar a la versión {{version}}? |
@@ -125,7 +124,7 @@ Chaves novas:
 | `dashboardChecklistUpgradeError` | Não foi possível mudar a versão. Tente novamente. | We couldn't change the version. Please try again. | No se pudo cambiar la versión. Inténtalo de nuevo. |
 | `dashboardChecklistCurrentVersion` | Versão atual: {{version}} | Current version: {{version}} | Versión actual: {{version}} |
 
-`{{count}}` e `{{newCount}}` vêm do catálogo carregado (nunca fixos no texto), para continuarem certos se a quantidade de perguntas mudar. `{{version}}` recebe o rótulo traduzido da versão. A chave `dashboardChecklistVersionStandard*` entra já agora, para a Padrão poder ser ligada só por configuração (`RC-D18`).
+`{{count}}` e `{{newCount}}` vêm do catálogo carregado (nunca fixos no texto), para continuarem certos se a quantidade de perguntas mudar. `{{version}}` recebe o rótulo traduzido da versão. Rótulos para `UserCustom` e `TemplateCustom` (selo do cartão de um checklist do editor) ficam para o `EditorChecklist`.
 
 Revisar com o `redator` também `dashboardTitle`/`dashboardSubtitle` da landing e textos de ajuda (`pages/info/help`) que falem em "ferramentas".
 
@@ -136,7 +135,7 @@ Revisar com o `redator` também `dashboardTitle`/`dashboardSubtitle` da landing 
 | `checklist-version-selector.component.spec.ts` | Renderiza só as versões oferecidas; marca a atual; `Minimal` (0) marcada corretamente (Regra do 0); opção menor desabilitada com dica quando há respostas numa versão maior; emite a versão pedida; navegação por setas; `aria-*` e `title` vindos de i18n |
 | `dashboard-page.component.spec.ts` | Título "Checklists"; cartão sem `role="link"`; CTA é `<button>`; subida com confirmação aceita e recusada; erro no `PUT` restaura o seletor; selo `51 / 191 (27%)` após subir; "Iniciar novo" envia a versão marcada; leitura em voz alta inclui a versão |
 | `checklist-session.service.spec.ts` | `startNew(versionType)` e `upgradeVersion` (local e nuvem), recusando descida |
-| `ui-behavior` (spec do config) | `offered` padrão `[0, 2]`; valor fora do enum é rejeitado no build |
+| `ui-behavior` (spec do config) | `offered` padrão `[0, 1]`; `UserCustom`, `TemplateCustom` ou valor fora do enum são rejeitados no build |
 | E2E (`qa`) | Visitante: escolhe Completa, responde, exporta PDF com 191 perguntas. Logado: checklist Mínimo concluído, sobe para Completa, progresso 51/191, link compartilhado mostra a Completa. Celular 360 px e iPhone (PWA) |
 
 ## 8. Critério de aceite
