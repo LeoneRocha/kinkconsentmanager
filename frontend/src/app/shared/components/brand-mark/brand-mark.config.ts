@@ -20,6 +20,8 @@ export interface BrandMarkLayout {
   readonly stripes: readonly string[];
   /** Coração da bandeira BDSM (só com `hand: 'flag'`). */
   readonly emblem: boolean;
+  /** Cores do chevron Progress Pride, do externo para o interno (só com `hand: 'flag'`). */
+  readonly chevron: readonly string[];
 }
 
 /** Enquadramento do desenho; folga extra no topo e na direita para chapéus e bandeiras (D12). */
@@ -32,6 +34,7 @@ const BASE: BrandMarkLayout = {
   soft: false,
   stripes: [],
   emblem: false,
+  chevron: [],
 };
 
 const flag = (
@@ -73,12 +76,14 @@ export const BRAND_MARK_LAYOUTS: Readonly<Record<BrandVersionId, BrandMarkLayout
     ],
     { emblem: true },
   ),
-  pride: flag(['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787']),
+  pride: flag(['#e40303', '#ff8c00', '#ffed00', '#008026', '#004dff', '#750787'], {
+    chevron: ['#000000', '#784f17', '#5bcefa', '#f5a9b8'],
+  }),
   trans: flag(['#5bcefa', '#f5a9b8', '#ffffff', '#f5a9b8', '#5bcefa'], { soft: true }),
   lesbian: flag(['#d52d00', '#ff9a56', '#ffffff', '#d362a4', '#a30262']),
   bisexual: flag(['#d60270', '#d60270', '#9b4f96', '#0038a8', '#0038a8']),
   'black-consciousness': flag(['#e31b23', '#111827', '#00853f'], { soft: true }),
-  women: ribbon('#9333ea'),
+  women: ribbon('#ec4899'),
   'violence-women': ribbon('#f97316'),
   aids: ribbon('#dc2626'),
   'sex-workers': { ...BASE, hand: 'umbrella', soft: true },

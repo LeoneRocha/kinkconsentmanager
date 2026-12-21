@@ -10,9 +10,17 @@ interface FlagStripe {
 const FLAG_X = 68;
 const FLAG_TOP = -2;
 const FLAG_HEIGHT = 22;
+/** Larguras das camadas do chevron, da mais larga (externa) para a mais estreita (interna). */
+const CHEVRON_WIDTHS: readonly number[] = [8, 5.5, 3, 0.5];
+
+/** Camada do chevron Progress Pride já com o caminho calculado. */
+interface FlagChevronLayer {
+  readonly path: string;
+  readonly color: string;
+}
 
 /**
- * Bandeira no mastro da mão (Orgulho, Trans, Lésbica, Bissexual, Consciência Negra e BDSM Day).
+ * Bandeira no mastro da mão (Orgulho com chevron Progress Pride, Trans, Lésbica, Bissexual, Consciência Negra e BDSM Day).
  * Usado como `<svg:g appBrandFlag [stripes]="..." />` dentro do `app-brand-mark`.
  */
 @Component({
@@ -27,9 +35,20 @@ export class BrandFlagComponent {
   /** Desenha o coração da bandeira BDSM sobre as faixas. */
   readonly emblem = input(false);
 
+  /** Cores do chevron Progress Pride, do externo para o interno; vazio não desenha chevron. */
+  readonly chevron = input<readonly string[]>([]);
+
   protected readonly flagX = FLAG_X;
   protected readonly flagTop = FLAG_TOP;
   protected readonly flagHeight = FLAG_HEIGHT;
+  protected readonly chevronLayers = computed<readonly FlagChevronLayer[]>(() =>
+    this.chevron()
+      .slice(0, CHEVRON_WIDTHS.length)
+      .map((color, index) => ({
+        path: `M${FLAG_X} ${FLAG_TOP}h${CHEVRON_WIDTHS[index]}l11 11 -11 11h-${CHEVRON_WIDTHS[index]}z`,
+        color,
+      })),
+  );
   protected readonly rects = computed<readonly FlagStripe[]>(() => {
     const colors = this.stripes();
     const height = colors.length > 0 ? FLAG_HEIGHT / colors.length : 0;

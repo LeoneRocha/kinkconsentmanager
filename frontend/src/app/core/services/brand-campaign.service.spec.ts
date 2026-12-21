@@ -9,6 +9,7 @@ const TEXTS: Record<string, Record<string, string>> = {
   'pt-BR': {
     brandCampaign0308: 'Dia da Mulher',
     brandCampaign06: 'Mês do Orgulho',
+    brandCampaign0612: 'Dia dos Namorados',
     brandCampaign0628: 'Dia do Orgulho',
     brandCampaign1120: 'Consciência Negra',
     brandCampaign1120_2: 'Memória Trans',
@@ -58,6 +59,19 @@ describe('BrandCampaignService', () => {
     const { service } = setup(new Date(2026, 5, 28));
 
     expect(service.campaignText()).toBe('Dia do Orgulho');
+  });
+
+  // Cenário: 12/06 cai no mês do Orgulho e tem campanha própria.
+  // Objetivo: o tooltip mostra só o Dia dos Namorados, sem o mês.
+  it('should show only the Valentine campaign on June 12th', () => {
+    // Arrange
+    const { service } = setup(new Date(2026, 5, 12));
+
+    // Act
+    const text = service.campaignText();
+
+    // Assert
+    expect(text).toBe('Dia dos Namorados');
   });
 
   // Cenário: duas campanhas no mesmo dia. Objetivo: juntar os textos com quebra de linha.

@@ -68,6 +68,9 @@ Hoje, nessas datas, muda só a frase: a figura continua a mesma. As versões tem
 | 21/12/2026 | D11: `frontend/public/brand-mark.svg` fica no projeto como referência, sem uso nos templates. |
 | 21/12/2026 | D12: o enquadramento passa a `-6 -9 100 100` na marca e no trident do hover. O diabinho padrão fica cerca de 2% menor. |
 | 21/12/2026 | D13: a marca é decorativa para leitor de tela. O link anuncia o nome do app, e a campanha continua só no tooltip. |
+| 21/12/2026 | D14: o laço do Dia da Mulher passa de roxo (`#9333ea`) para rosa `#ec4899`. |
+| 21/12/2026 | D15: a bandeira LGBTQIA+ (junho, 05-17, 06-28) passa a ser a Progress Pride: arco-íris com triângulo no mastro (branco, rosa, azul, marrom, preto). Protótipo em [prototipo-ajuste-rosa.html](prototipo-ajuste-rosa.html) e [prototipo-ajuste-rosa.png](prototipo-ajuste-rosa.png). |
+| 21/12/2026 | D16: criar a campanha de tooltip `brandCampaign0612` (Dia dos Namorados no Brasil) nos três idiomas, para o tooltip de 06-12 combinar com o desenho. |
 | 21/12/2026 | `app-brand-mark` não injeta serviço (componente de apresentação em `shared/`). A versão do dia vem do `BrandVersionService`, chamado pelo header e pelo footer. |
 
 ## Protótipo das datas comemorativas (B5)
@@ -86,12 +89,12 @@ Hoje, nessas datas, muda só a frase: a figura continua a mesma. As versões tem
 | Halloween | 10-29 a 10-31 | Chapéu de bruxa + tridente |
 | Dia do Fetiche | 01-15 | Quepe de couro + tridente |
 | BDSM Day | 07-24 | Bandeira BDSM |
-| Orgulho LGBTQIA+ | junho, 05-17, 06-28 | Bandeira arco-íris |
+| Orgulho LGBTQIA+ | junho, 05-17, 06-28 | Bandeira Progress Pride (arco-íris com chevron) |
 | Visibilidade e Memória Trans | 01-29, 03-31, 11-20 | Bandeira trans |
 | Visibilidade Lésbica | 08-29 | Bandeira lésbica |
 | Visibilidade Bissexual | 09-23 | Bandeira bissexual |
 | Consciência Negra | 11-20 | Bandeira pan-africana |
-| Dia da Mulher | 03-08 | Laço roxo |
+| Dia da Mulher | 03-08 | Laço rosa (`#ec4899`) |
 | Fim da violência contra mulheres | 11-25 | Laço laranja (campanha "Orange the World" da ONU) |
 | Luta contra a AIDS | 12-01 | Laço vermelho |
 | Trabalhadoras e trabalhadores do sexo | 12-17 | Guarda-chuva vermelho |
@@ -185,8 +188,25 @@ São 16 desenhos: o padrão e mais 15 datas (a tabela acima lista as 15 datas).
 | B7.3 | Header e footer usando `app-brand-mark` | ✅ |
 | B7.4 | Documentação e validação do escopo | ✅ |
 | B8 | Validação (`test:ci` 1654/1654, `build:prod` ok), revisão aprovada após ajuste AAA, QA E2E aprovado (11 datas, header e footer, temas claro e escuro) e stage parcial | ✅ |
+| B9 | Ajustes D14 a D16 (laço rosa, Progress Pride, tooltip de 06-12), validação e revisão | ✅ |
 
 Observações em aberto, sem bloquear a entrega:
-- Em 06-12 a marca mostra Namorados, mas o tooltip mostra a campanha do mês (Orgulho), porque não há chave `brandCampaign0612`.
 - O teste do `profile-page` é instável por uma espera fixa de 20 ms. Já existia antes desta entrega e tem correção sugerida em sessão à parte.
 - O `frontend/src/environments/build-info.ts` muda só pelo `build:prod` e não faz parte da entrega.
+
+## Onde ficam as datas
+
+As datas estão em quatro arquivos, cada um com uma função. Para mudar uma data, edite o arquivo da linha certa. Datas no formato `MM-DD` são inclusivas, e um intervalo com `from` maior que `to` cruza a virada do ano.
+
+| O que muda na data | Arquivo responsável | Conteúdo |
+| --- | --- | --- |
+| Desenho da marca (temporadas) e frases do loading | `frontend/src/app/core/config/loading-seasons.json` | Temporadas com intervalos `from`/`to`: `christmas`, `new-year`, `valentine`, `halloween`, `fetish-day` e `bdsm-day`. O id da temporada é o id da versão da marca. |
+| Desenho da marca (campanhas) | `frontend/src/app/core/config/brand-versions.json` | Campanhas por dia (`days`) e por mês (`months`): `black-consciousness`, `trans`, `pride`, `lesbian`, `bisexual`, `women`, `violence-women`, `aids` e `sex-workers`. A ordem da lista desempata o mesmo dia (por isso 11-20 mostra `black-consciousness`). |
+| Texto do tooltip da marca | `frontend/src/assets/i18n/brand-campaigns/{pt-BR,en-US,es-ES}.json` | Chaves `brandCampaignMMDD` (dia), `brandCampaignMM` (mês) e sufixo `_N` para mais de uma campanha no mesmo dia. |
+| Frases do loading por data específica | `frontend/src/assets/i18n/loading-mascot/{pt-BR,en-US,es-ES}.json` | Chaves `loadingTaglineDateYYYYMMDD` (dia) e `loadingTaglineDateYYYYMM` (mês), com sufixo `_N`. Não mudam o desenho da marca. |
+
+Regras:
+- **Precedência do desenho:** dia exato, depois temporada com intervalo, depois mês, depois o padrão. Ela está em `resolveBrandVersionId`, em `frontend/src/app/core/services/brand-version.config.ts`.
+- **Desenho e tooltip são independentes:** uma data nova de campanha precisa entrar em `brand-versions.json` (desenho) e em `brand-campaigns` (tooltip). O teste de alinhamento em `brand-version.config.spec.ts` falha se uma campanha do tooltip ficar sem desenho.
+- **Acessórios e cores de cada versão:** ficam em `frontend/src/app/shared/components/brand-mark/brand-mark.config.ts`.
+- **Guia completo:** a seção 3.3 de `frontend/src/app/core/config/README.md` explica como adicionar uma versão nova.

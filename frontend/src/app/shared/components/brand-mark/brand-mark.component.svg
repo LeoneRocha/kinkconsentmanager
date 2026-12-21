@@ -61,7 +61,7 @@
         <g appBrandUmbrella></g>
       }
       @case ('flag') {
-        <g appBrandFlag [stripes]="layout().stripes" [emblem]="layout().emblem"></g>
+        <g appBrandFlag [stripes]="layout().stripes" [emblem]="layout().emblem" [chevron]="layout().chevron"></g>
       }
     }
 

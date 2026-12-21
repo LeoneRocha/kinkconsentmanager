@@ -12,6 +12,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Escolha da data:** `BrandVersionService` e `core/config/brand-versions.json` (campanhas), somados às temporadas de `loading-seasons.json`. Precedência: dia exato, temporada, mês, padrão. Em 11-20 a marca mostra a Consciência Negra e o tooltip lista as duas campanhas. Vale nos modos sóbrio e festivo; o hover continua com o diabinho animado e o tridente.
 - **Quadro e acessibilidade:** `viewBox` `-6 -9 100 100` na marca e no trident do hover (o diabinho padrão fica cerca de 2% menor). A marca é decorativa (`aria-hidden`); o link segue anunciando o nome do app. Sem texto novo em i18n.
 - **Referência:** `public/brand-mark.svg` fica no projeto, sem uso nos templates.
+- **Ajustes D14 a D16:** laço do Dia da Mulher rosa `#ec4899`; bandeira do Orgulho vira Progress Pride (chevron na peça `flag`, input `chevron`); chave `brandCampaign0612` nos três idiomas, e o tooltip de 06-12 mostra só o Dia dos Namorados.
 
 ## Aquecimento da API desligado por padrão (`2026-12-19`)
 

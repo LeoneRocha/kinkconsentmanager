@@ -6,11 +6,12 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 @Component({
   imports: [BrandFlagComponent],
-  template: '<svg><g appBrandFlag [stripes]="stripes()" [emblem]="emblem()"></g></svg>',
+  template: '<svg><g appBrandFlag [stripes]="stripes()" [emblem]="emblem()" [chevron]="chevron()"></g></svg>',
 })
 class HostComponent {
   readonly stripes = signal<readonly string[]>(['#e40303', '#ff8c00', '#ffed00']);
   readonly emblem = signal(false);
+  readonly chevron = signal<readonly string[]>([]);
 }
 
 describe('BrandFlagComponent', () => {
@@ -55,5 +56,42 @@ describe('BrandFlagComponent', () => {
     const heart = root.querySelector('path[fill="#dc2626"]');
     expect(heart).not.toBeNull();
     expect(heart?.namespaceURI).toBe(SVG_NS);
+  });
+
+  // Cenário: bandeira Progress Pride com as 4 camadas do chevron.
+  // Objetivo: desenhar as 4 camadas (externa para interna) e o triângulo branco, após as listras.
+  it('should render the chevron layers and the white triangle when chevron is set', async () => {
+    // Arrange
+    const fixture = TestBed.createComponent(HostComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    const colors = ['#000000', '#784f17', '#5bcefa', '#f5a9b8'];
+
+    // Act
+    fixture.componentInstance.chevron.set(colors);
+    await fixture.whenStable();
+
+    // Assert
+    const layers = Array.from(root.querySelectorAll('g[appBrandFlag] path[d^="M68 -2h"]'));
+    expect(layers.map((p) => p.getAttribute('fill'))).toEqual(colors);
+    expect(layers[0].getAttribute('d')).toBe('M68 -2h8l11 11 -11 11h-8z');
+    expect(layers[3].getAttribute('d')).toBe('M68 -2h0.5l11 11 -11 11h-0.5z');
+    const triangle = root.querySelector('path[d="M68 2.5 72.5 9 68 15.5z"]');
+    expect(triangle?.getAttribute('fill')).toBe('#ffffff');
+    layers.forEach((p) => expect(p.namespaceURI).toBe(SVG_NS));
+  });
+
+  // Cenário: bandeira sem chevron.
+  // Objetivo: não desenhar camadas nem o triângulo branco.
+  it('should not render the chevron when no colors are given', async () => {
+    // Arrange
+    const fixture = TestBed.createComponent(HostComponent);
+    const root = fixture.nativeElement as HTMLElement;
+
+    // Act
+    await fixture.whenStable();
+
+    // Assert
+    expect(root.querySelector('path[d^="M68 -2h"]')).toBeNull();
+    expect(root.querySelector('path[d="M68 2.5 72.5 9 68 15.5z"]')).toBeNull();
   });
 });

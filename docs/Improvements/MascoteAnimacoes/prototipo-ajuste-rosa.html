@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"/>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;display:grid;grid-template-columns:repeat(4,1fr)}
+.c{padding:10px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.d{background:#0f172a;color:#f8fafc}.l{background:#f8fafc;color:#0f172a}
+.big{width:120px;height:120px}.s36{width:36px;height:36px}.s28{width:28px;height:28px}
+.r{display:flex;gap:12px;align-items:center}h3{margin:0;font-size:12px;text-align:center}
+</style></head><body><div id="g" style="display:contents"></div>
+<script>
+const BODY=`<g><path d="M30 78C16 82 10 72 14 62h4c-2 7 2 11 12 10z" fill="#b91c1c"/><path d="m8 62 7-10 7 10z" fill="#991b1b"/></g>
+<g fill="#991b1b"><path d="M26 26C20 16 22 8 28 5c0 6 3 11 9 14zM46 26C52 16 50 8 44 5c0 6-3 11-9 14z"/><path d="M24 87h12M36 87h12" stroke-width="6"/></g>
+<g fill="url(#G)"><path d="M24 66Q36 60 48 66L51 80Q36 90 21 80z"/><ellipse cx="36" cy="42" rx="26" ry="24"/></g>
+<g fill="#450a0a" stroke="none"><ellipse cx="27" cy="42" rx="3.5" ry="4.5"/><ellipse cx="45" cy="42" rx="3.5" ry="4.5"/></g>`;
+const SMILE=`<path d="M30 53Q37 60 45 52" stroke="#450a0a" stroke-width="2.5"/>`, SOFT=`<path d="M31 54Q37 58 43 54" stroke="#450a0a" stroke-width="2.5"/>`;
+const ARM=`<rect x="47" y="63" width="25" height="7" rx="3.5" fill="url(#G)"/>`;
+const POLE=`<path d="M68 88V-4" stroke-width="7"/><path d="M68 88V-4" stroke="#fb7185" stroke-width="4"/>`;
+const stripes=(cs)=>{const h=22/cs.length;return cs.map((c,i)=>`<rect x="68" y="${(-2+i*h).toFixed(2)}" width="24" height="${(h+0.2).toFixed(2)}" fill="${c}" stroke="none"/>`).join('')};
+const frame=`<rect x="68" y="-2" width="24" height="22" fill="none"/>`;
+const flag=(inner)=>`${POLE}<g>${inner}${frame}</g>`;
+const RAINBOW6=['#e40303','#ff8c00','#ffed00','#008026','#004dff','#750787'];
+const BAKER8=['#ff69b4','#e40303','#ff8c00','#ffed00','#008026','#06b6d4','#3e0099','#750787'];
+// Progress Pride: 6 listras + chevron (branco, rosa, azul, marrom, preto) a partir do mastro.
+const chev=(w,c)=>`<path d="M68 -2h${w}l11 11 -11 11h-${w}z" fill="${c}" stroke="none"/>`;
+const PROGRESS=stripes(RAINBOW6)+chev(8,'#000000')+chev(5.5,'#784f17')+chev(3,'#5bcefa')+chev(0.5,'#f5a9b8')+`<path d="M68 2.5 72.5 9 68 15.5z" fill="#ffffff" stroke="none"/>`;
+const ribbon=(c)=>`<path d="M60 74L76 37A9 9 0 1 0 64 37L80 74" stroke-width="10"/><path d="M60 74L76 37A9 9 0 1 0 64 37L80 74" stroke="${c}" stroke-width="6.5" stroke-linecap="butt"/>`;
+const V=[
+ {n:'Orgulho — atual (6 listras)',p:flag(stripes(RAINBOW6))},
+ {n:'Orgulho — Progress Pride (com rosa)',p:flag(PROGRESS)},
+ {n:'Orgulho — original 8 listras (com rosa)',p:flag(stripes(BAKER8))},
+ {n:'Dia da Mulher — atual (roxo)',p:ribbon('#9333ea'),ribbon:1,soft:1},
+ {n:'Dia da Mulher — rosa #ec4899',p:ribbon('#ec4899'),ribbon:1,soft:1},
+ {n:'Dia da Mulher — rosa-claro #f472b6',p:ribbon('#f472b6'),ribbon:1,soft:1},
+];
+let k=0;const svg=(v,cls)=>{const id='G'+k++;return `<svg class="${cls}" viewBox="-6 -9 100 100" fill="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#b91c1c"/></linearGradient></defs><g stroke="#7f1d1d" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">${BODY.replace('url(#G)',`url(#${id})`)}${v.soft?SOFT:SMILE}${v.ribbon?'':v.p}${ARM.replace('url(#G)',`url(#${id})`)}${v.ribbon?v.p:''}</g></svg>`};
+const g=document.getElementById('g');
+V.forEach((v,i)=>{for(const t of['d','l']){const e=document.createElement('div');e.className='c '+t;e.innerHTML=`${svg(v,'big')}<div class="r">${svg(v,'s36')}${svg(v,'s28')}</div><h3>${v.n}</h3>`;g.appendChild(e)}});
+</script></body></html>

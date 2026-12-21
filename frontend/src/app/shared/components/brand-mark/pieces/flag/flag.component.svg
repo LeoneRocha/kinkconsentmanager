@@ -11,6 +11,12 @@
       stroke="none"
     />
   }
+  @for (layer of chevronLayers(); track $index) {
+    <svg:path [attr.d]="layer.path" [attr.fill]="layer.color" stroke="none" />
+  }
+  @if (chevronLayers().length > 0) {
+    <svg:path d="M68 2.5 72.5 9 68 15.5z" fill="#ffffff" stroke="none" />
+  }
   @if (emblem()) {
     <svg:path
       d="M71 4c-2-2 -4 0 -2 2l2 2 2-2c2-2 0-4-2-2z"
