@@ -1,6 +1,6 @@
 # Melhoria: animações do mascote e versões das datas festivas
 
-**Status:** 🟨 em andamento. A versão checklist (`app-mascot-checklist`) foi entregue em B3, sem uso em páginas. As versões das datas comemorativas da marca do header e do rodapé (`app-brand-mark`) foram entregues em B7. Validação, revisão e QA aprovados em 21/12/2026.
+**Status:** ✅ fase de criação dos mascotes concluída em 21/12/2026. O `app-mascot-checklist` está pronto, sem uso em páginas (B3), e a marca do header e do rodapé mostra as versões das datas comemorativas (`app-brand-mark`, B7 a B9). As integrações (D2) e as novas animações (D5) ficam para uma fase futura.
 **Origem:** pedido do PO em 20/12/2026, continuando `docs/Improvements/done/others/loading animado.md`.
 **Fluxo:** arquiteto → implementador → [ux, só com aprovação do PO] → auxiliar → qa (quando aplicável) → revisor → commit manual.
 
@@ -71,6 +71,7 @@ Hoje, nessas datas, muda só a frase: a figura continua a mesma. As versões tem
 | 21/12/2026 | D14: o laço do Dia da Mulher passa de roxo (`#9333ea`) para rosa `#ec4899`. |
 | 21/12/2026 | D15: a bandeira LGBTQIA+ (junho, 05-17, 06-28) passa a ser a Progress Pride: arco-íris com triângulo no mastro (branco, rosa, azul, marrom, preto). Protótipo em [prototipo-ajuste-rosa.html](prototipo-ajuste-rosa.html) e [prototipo-ajuste-rosa.png](prototipo-ajuste-rosa.png). |
 | 21/12/2026 | D16: criar a campanha de tooltip `brandCampaign0612` (Dia dos Namorados no Brasil) nos três idiomas, para o tooltip de 06-12 combinar com o desenho. |
+| 21/12/2026 | Escopo desta fase: só a criação dos mascotes. O `app-mascot-checklist` fica pronto, sem uso em páginas (D2). Novas animações (D5) e demais integrações ficam para depois. |
 | 21/12/2026 | `app-brand-mark` não injeta serviço (componente de apresentação em `shared/`). A versão do dia vem do `BrandVersionService`, chamado pelo header e pelo footer. |
 
 ## Protótipo das datas comemorativas (B5)
@@ -169,8 +170,8 @@ São 16 desenhos: o padrão e mais 15 datas (a tabela acima lista as 15 datas).
 
 | # | Pergunta | Opções |
 | --- | --- | --- |
-| D2 | Onde o mascote do checklist vai aparecer quando for integrado? (por ora, nenhuma página) | Checklist vazio · checklist concluído · loading do questionário · outro |
-| D5 | Quais outras animações entram na série? | A definir |
+| D2 | Onde o mascote do checklist vai aparecer quando for integrado? | Adiado (21/12/2026): nesta fase o `app-mascot-checklist` não entra em nenhuma página. |
+| D5 | Quais outras animações entram na série? | Adiado (21/12/2026): fica para uma fase futura. |
 
 ## Checklist de progresso
 
