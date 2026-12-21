@@ -3,7 +3,7 @@
 **Projeto:** KinkConsentManager · **Feature:** `RevisaoCompletudeChecklist`  
 **Referências:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) · [MATRIZ_COBERTURA.md](./MATRIZ_COBERTURA.md)  
 **Legenda:** ⬜ Pendente · 🟨 Em andamento · ✅ Concluído · ⛔ Bloqueado  
-**Atualizado em:** 20/12/2026 (consolidação das três fontes com o catálogo atual em `consolidada/`; enum único `versionType` com `Minimal`/`Complete`/`UserCustom`/`TemplateCustom`; etapa final do painel "Checklists"; levantamento, fontes, traduções, matriz, lista de perguntas faltantes e decisões do PO sobre ⛔/⚠️)
+**Atualizado em:** 20/12/2026 (`versionType` uma vez por arquivo de catálogo: Mínima = `checklist-v1.json`, Completa = `checklist-v1-complete.json`; consolidação das três fontes com o catálogo atual em `consolidada/`; enum único `versionType` com `Minimal`/`Complete`/`UserCustom`/`TemplateCustom`; etapa final do painel "Checklists"; levantamento, fontes, traduções, matriz, lista de perguntas faltantes e decisões do PO sobre ⛔/⚠️)
 
 **Regras de execução:**
 - Marcar 🟨 ao começar cada bloco e ✅ ao terminar, com data em `Obs.`.
@@ -30,11 +30,11 @@ flowchart LR
 | Onda | Tema | Depende de | Itens | % | Status |
 |---|---|---|---|---|---|
 | RC-W0 | Levantamento, extração, traduções, matriz e consolidação | — | 12/12 | 100 | ✅ |
-| RC-W1 | Versão Mínima: enum `ChecklistVersionType` e campo único `versionType` (perguntas e checklists salvos = `Minimal`) | W0 | 0/12 | 0 | ⬜ |
+| RC-W1 | Versão Mínima: enum `ChecklistVersionType` e campo único `versionType` (na raiz do catálogo e no checklist; salvos = `Minimal`) | W0 | 0/12 | 0 | 🟨 |
 | RC-W2 | Revisão das 51 perguntas atuais | W0 | 0/5 | 0 | ⬜ |
-| RC-W3 | Conteúdo da Completa, lote 1 (37 práticas comuns, `versionType: 1`) | W1, W2 | 0/6 | 0 | ⬜ |
+| RC-W3 | Conteúdo da Completa, lote 1 (37 práticas comuns, arquivo novo `checklist-v1-complete.json`) | W1, W2 | 0/6 | 0 | ⬜ |
 | RC-W4 | Versão no preenchimento, exportação e link; serviço de subida | W3 | 0/6 | 0 | ⬜ |
-| RC-W5 | Conteúdo da Completa, lote 2 (103 nichos, `versionType: 1`) | W4 | 1/5 | 20 | 🟨 |
+| RC-W5 | Conteúdo da Completa, lote 2 (103 nichos, no arquivo da Completa) | W4 | 1/5 | 20 | 🟨 |
 | RC-W6 | **Etapa final:** painel "Checklists" com escolha Mínima/Completa ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | W4, W5 | 1/9 | 11 | 🟨 |
 | RC-W7 | QA e documentação viva | W6 | 0/4 | 0 | ⬜ |
 | **Total** | — | — | **14/59** | **24** | **🟨** |
@@ -60,18 +60,20 @@ flowchart LR
 
 ## 4. RC-W1 — Versão Mínima
 
+> **MUDANÇA DE DESENHO do PO (20/12/2026), aplicar já e desfazer o que contrariar:** `versionType` é do **checklist inteiro** (do arquivo de catálogo), **não** de cada pergunta. Cada versão tem seu próprio arquivo de catálogo; `checklist-v1.json` é a versão Mínima. O campo aparece uma vez na raiz do arquivo e uma vez no checklist respondido, nunca repetido por pergunta.
+
 | ID | Feito | Item | Ref. | Status | Obs. |
 |---|---|---|---|---|---|
 | RC-08 | [ ] | Enum `ChecklistVersionType` (`Minimal` 0, `Complete` 1, `UserCustom` 2, `TemplateCustom` 3) em C# e TS, com teste de paridade | Plano 1.1.1, 1.2.1 | ⬜ | |
 | RC-09 | [ ] | `UserKinkCheclist.VersionType` + configuração EF + migration `AddChecklistVersionType` (`DEFAULT 0`) | 1.1.2–3 | ⬜ | |
 | RC-10 | [ ] | DTOs, Mapperly e regras de `start-new`/`PUT` (ausente preserva; descida e valor inválido recusados) | 1.1.4–5 | ⬜ | |
-| RC-11 | [ ] | Chaves `Validation.Checklist.VersionType.*` nos 4 `.resx` | 1.1.5 | ⬜ | |
-| RC-12 | [ ] | Verificar se o `PUT` mescla ou substitui respostas e registrar aqui | 1.1.5 | ⬜ | Risco "app antigo" |
+| RC-11 | [ ] | Chaves `Validation.Checklist.VersionType.*` nos 3 `.resx` (invariante = en-US, pt-BR, es-ES) | 1.1.5 | ⬜ | |
+| RC-12 | [x] | Verificar se o `PUT` mescla ou substitui respostas e registrar aqui | 1.1.5 | ✅ | 20/12/2026: **substitui** (`UserKinkChecklistService.cs:306`, `ProtectAnswers` grava o JSON inteiro). Sem efeito na Etapa 1 (tudo Mínimo). Antes da Etapa 3, o PO decide a mitigação: mesclar respostas fora da versão enviada ou exigir `versionType` no `PUT` de checklist `Complete` |
 | RC-13 | [ ] | `ChecklistSchemaCatalog` e conclusão por versão | 1.1.6 | ⬜ | |
 | RC-14 | [ ] | `SharedChecklistCacheEntry.VersionType` com leitura de entrada antiga | 1.1.7 | ⬜ | |
-| RC-15 | [ ] | Catálogo `3.1` com `versionType: 0` nas 51 perguntas; `catalog:uids` propaga e `--check` compara; golden inalterado | 1.2.2 | ⬜ | |
-| RC-16 | [ ] | `ItemDefinition.versionType`, adapters e `checklist-version.helper.ts` (tabela de visibilidade) | 1.2.3–4 | ⬜ | |
-| RC-17 | [ ] | `ChecklistDraft.versionType`, estado, autosave local/nuvem, payload, JSON e link | 1.2.5–7 | ⬜ | |
+| RC-15 | [ ] | Catálogo `3.1` com `versionType: 0` **na raiz** de `checklist-v1.json` (nenhuma pergunta com o campo); `catalog:uids` propaga e `--check` compara; golden inalterado | 1.2.2 | 🟨 | |
+| RC-16 | [ ] | `versionType` na raiz do modelo de catálogo, adapters e `checklist-version.helper.ts` (registro versão → arquivo) | 1.2.3–4 | 🟨 | |
+| RC-17 | [ ] | `ChecklistDraft.versionType`, estado, autosave local/nuvem, payload, JSON e link | 1.2.5–7 | 🟨 | |
 | RC-18 | [ ] | Testes FE e BE da tabela 1.3 | 1.3 | ⬜ | |
 | RC-19 | [ ] | Validação do `auxiliar` e revisão do `revisor` | 1.4 | ⬜ | |
 
@@ -91,7 +93,7 @@ flowchart LR
 |---|---|---|---|---|
 | RC-25 | [ ] | PO decide Q6 (posição dos grupos novos) | ⬜ | |
 | RC-26 | [ ] | Textos finais das 37 perguntas e grupos (revisão do `redator`) | ⬜ | |
-| RC-27 | [ ] | Catálogo com `versionType: 1` e UIDs gerados | ⬜ | |
+| RC-27 | [ ] | `checklist-v1-complete.json` (`versionType: 1` na raiz) com as 51 da Mínima (mesmos UIDs) + lote 1; `--check` compara os dois arquivos | ⬜ | |
 | RC-28 | [ ] | Chaves i18n nas 3 culturas | ⬜ | |
 | RC-29 | [ ] | Testes: checklist Mínimo não mostra nem conta as perguntas Completa | ⬜ | |
 | RC-30 | [ ] | Validação e revisão | ⬜ | |
@@ -113,7 +115,7 @@ flowchart LR
 |---|---|---|---|---|
 | RC-39 | [x] | PO decide os 15 itens ⚠️ (Q4) | ✅ | 20/12/2026: aprovados; o que vira opção fica para a etapa |
 | RC-40 | [ ] | Textos finais e i18n | ⬜ | |
-| RC-41 | [ ] | Catálogo com `versionType: 1` | ⬜ | |
+| RC-41 | [ ] | Lote 2 inserido em `checklist-v1-complete.json` | ⬜ | |
 | RC-42 | [ ] | Catálogo Completo pronto para a Etapa 6 (sem exibição na tela) | ⬜ | |
 | RC-43 | [ ] | Teste de render e exportação com o catálogo inteiro | ⬜ | |
 

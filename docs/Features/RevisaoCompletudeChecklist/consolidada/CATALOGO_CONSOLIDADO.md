@@ -2,12 +2,14 @@
 
 `RevisaoCompletudeChecklist` · 20/12/2026 · gerado por script do catálogo atual + [PERGUNTAS_FALTANTES.md](../PERGUNTAS_FALTANTES.md) + [MATRIZ_COBERTURA.md](../MATRIZ_COBERTURA.md). Termos originais das fontes: [RASTREABILIDADE_FONTES.md](./RASTREABILIDADE_FONTES.md).
 
+> **MUDANÇA DE DESENHO do PO (20/12/2026), aplicar já e desfazer o que contrariar:** `versionType` é do **checklist inteiro** (do arquivo de catálogo), **não** de cada pergunta. Cada versão tem seu próprio arquivo de catálogo; `checklist-v1.json` é a versão Mínima. A coluna `v` abaixo só diz em que arquivo a pergunta entra: não vira campo na pergunta.
+
 ## Legenda
 
 | Coluna | Valores |
 |---|---|
 | `t` (`ChecklistQuestionType`) | `0` SingleChoice · `1` MultipleChoice · `2` RestrictedText · `3` ScaleMatrix |
-| `v` (`versionType`) | `0` Minimal (atual, já no catálogo) · `1` Complete (nova) |
+| `v` | arquivo de catálogo: `0` = em `checklist-v1.json` (Mínima) e também em `checklist-v1-complete.json` · `1` = só em `checklist-v1-complete.json` (Completa). A pergunta não tem campo de versão |
 | `L` | lote da Completa: `1` Etapa 3 · `2` Etapa 5 · `—` atual |
 | `flags` | `other·N` = `allowOtherOption: true`, `maxLength: N` · `max·N` = `maxLength` do texto · `perfil` = `profileEligible: true` · ⚠️ = redação de segurança ([regras](../PERGUNTAS_FALTANTES.md#13-redação-de-segurança-dos-15-itens-com-alerta)) |
 | `ord` | `order` dentro do grupo; novas continuam depois das atuais |

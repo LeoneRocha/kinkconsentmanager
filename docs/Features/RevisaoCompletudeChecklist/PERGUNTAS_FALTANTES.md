@@ -8,11 +8,13 @@ Este documento é a **lista pronta para as Etapas 3 (lote 1) e 5 (lote 2) da ver
 
 | Total | 🟦 Lote 1 — práticas comuns | 🟪 Lote 2 — nichos | Grupos novos |
 |---|---|---|---|
-| **140 perguntas, todas `versionType: 1` (`Complete`)** | 37 | 103 (15 com redação de segurança) | 5 |
+| **140 perguntas, todas no arquivo da Completa (`checklist-v1-complete.json`)** | 37 | 103 (15 com redação de segurança) | 5 |
 
 Com elas o catálogo passa a ter: **Mínima 51 · Completa 191** perguntas.
 
 ---
+
+> **MUDANÇA DE DESENHO do PO (20/12/2026), aplicar já e desfazer o que contrariar:** `versionType` é do **checklist inteiro** (do arquivo de catálogo), **não** de cada pergunta. Cada versão tem seu próprio arquivo de catálogo; `checklist-v1.json` é a versão Mínima. O campo aparece uma vez na raiz do arquivo e uma vez no checklist respondido, nunca repetido por pergunta.
 
 ## 1. Como usar esta lista
 
@@ -25,11 +27,11 @@ Com elas o catálogo passa a ter: **Mínima 51 · Completa 191** perguntas.
 | Opção de escolha | idem | `options.<opt_id>` |
 | Título e descrição de grupo novo | `frontend/src/assets/i18n/questions/groups/{pt-BR,en-US,es-ES}.json` | `groups.<grp_id>.title` / `.description` |
 
-No catálogo (`checklist-v1.json`), cada pergunta entra com `languageStringKey` igual ao ID, `versionType: 1` (`Complete`), `type` da coluna **Tipo**, `origin: 0`, `profileEligible: false` e `participantRoles` de 0 a 10. UIDs (`group_*`, `question_*`, `option_*`) são gerados só por `npm.cmd run catalog:uids`. Os textos passam pela revisão do `redator` antes de entrar; ajuste de redação não muda o ID.
+No catálogo da Completa (`checklist-v1-complete.json`, `versionType: 1` só na raiz do arquivo), cada pergunta entra com `languageStringKey` igual ao ID, `type` da coluna **Tipo**, `origin: 0`, `profileEligible: false` e `participantRoles` de 0 a 10. UIDs (`group_*`, `question_*`, `option_*`) são gerados só por `npm.cmd run catalog:uids`. Os textos passam pela revisão do `redator` antes de entrar; ajuste de redação não muda o ID.
 
 ### 1.2 Colunas
 
-- **V:** lote de implementação. 🟦 = lote 1 (Etapa 3) · 🟪 = lote 2 (Etapa 5). Os dois lotes entram com o mesmo `versionType: 1` (`Complete`).
+- **V:** lote de implementação. 🟦 = lote 1 (Etapa 3) · 🟪 = lote 2 (Etapa 5). Os dois lotes entram no mesmo arquivo da Completa; a pergunta não tem campo de versão.
 - **Tipo:** `E` = escala (`ScaleMatrix`, 3) · `U` = escolha única (`SingleChoice`, 0) · `M` = múltipla escolha (`MultipleChoice`, 1).
 - **⚠️:** item aprovado pelo PO com redação de segurança obrigatória (seção 1.3). O texto do tooltip dessas perguntas não pode ser suavizado na revisão.
 - Cada célula de idioma traz **o rótulo em negrito** e, abaixo, o tooltip.

@@ -28,10 +28,10 @@ Hoje o checklist tem **51 perguntas em 9 grupos** (catálogo `3.0`). Comparado �
 | Consolidar as três fontes com o que existe hoje, sem perder nenhuma pergunta não excluída | Catálogo consolidado de 191 perguntas e rastreabilidade item a item dos 710 itens das fontes, conferidos por script: 0 sem destino | `consolidada/` |
 | Um `.md` por site com as perguntas no idioma original | Três arquivos gerados por script a partir do HTML/MD de cada site, sem edição manual | `fontes/FONTE_*.md` |
 | Outros arquivos com as traduções | Um arquivo por site, nas duas culturas que faltam ao original | `traducoes/TRADUCAO_*.md` |
-| O checklist passa a ter tipos de versão, e isso é um enumerado | Enum congelado `ChecklistVersionType`: `Minimal = 0`, `Complete = 1`, `UserCustom = 2`, `TemplateCustom = 3`, no campo único `versionType` (pergunta e checklist) | C# `Domain/Enums/` + TS `core/models/enums/` |
-| A primeira etapa: as perguntas de hoje viram a versão mínima | As 51 perguntas recebem `versionType = 0` (`Minimal`); nada muda no texto, UID ou ordem | Etapa 1 (`RC-W1`) |
+| O checklist passa a ter tipos de versão, e isso é um enumerado | Enum congelado `ChecklistVersionType`: `Minimal = 0`, `Complete = 1`, `UserCustom = 2`, `TemplateCustom = 3`, no campo único `versionType`, gravado **uma vez por arquivo de catálogo** e uma vez por checklist; as perguntas não têm o campo | C# `Domain/Enums/` + TS `core/models/enums/` |
+| A primeira etapa: as perguntas de hoje viram a versão mínima | `checklist-v1.json` passa a ser o catálogo da Mínima, com `versionType: 0` na raiz; nada muda nas 51 perguntas (texto, UID, ordem) | Etapa 1 (`RC-W1`) |
 | "Ferramentas" vira a seção de checklists do painel, com a escolha entre Mínima e Completa | Seção "Checklists" no `/dashboard` com seletor "Versão do checklist"; versões oferecidas por configuração | Etapa 6 ([ETAPA_FINAL_PAINEL_CHECKLISTS.md](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) |
-| Todas as perguntas novas formam a versão completa | As 140 perguntas faltantes entram com `versionType = 1` (`Complete`) | Etapas 3 e 5 |
+| Todas as perguntas novas formam a versão completa | Arquivo de catálogo próprio da Completa, `checklist-v1-complete.json`, com `versionType: 1` na raiz: as 51 da Mínima, com os mesmos UIDs, mais as 140 novas | Etapas 3 e 5 |
 | Os tipos `userCustom` e `templateCustom` | Valores 2 e 3 do mesmo enum, reservados para checklists e perguntas criados no `EditorChecklist` | `RC-D22` |
 | Os checklists já salvos ficam na versão mínima | Checklist sem `versionType` (banco, rascunho local, JSON importado, link) é lido como `Minimal` | Migration com `DEFAULT 0` + leitura explícita de ausência |
 
@@ -52,46 +52,48 @@ Observações das fontes:
 
 ## 3. Conceito: versão do checklist
 
-Há **um enum** (`ChecklistVersionType`) e **um nome de campo** (`versionType`), usado em dois lugares:
+> **MUDANÇA DE DESENHO do PO (20/12/2026), aplicar já e desfazer o que contrariar:** `versionType` é do **checklist inteiro** (do arquivo de catálogo), **não** de cada pergunta. Cada versão tem seu próprio arquivo de catálogo; `checklist-v1.json` é a versão Mínima. O campo aparece uma vez na raiz do arquivo e uma vez no checklist respondido, nunca repetido por pergunta.
+
+Há **um enum** (`ChecklistVersionType`) e **um nome de campo** (`versionType`). O campo aparece **uma vez** em cada lugar, nunca repetido por pergunta (decisão do PO, 20/12/2026):
 
 | Onde | Campo | O que responde |
 |---|---|---|
-| Pergunta do catálogo (e grupo, por derivação) | `versionType` | De que versão a pergunta faz parte |
-| Checklist respondido (banco, rascunho, JSON, link) | `versionType` | Que versão a pessoa escolheu para esse checklist |
+| Raiz do arquivo de catálogo | `versionType` | Que versão esse arquivo descreve |
+| Checklist respondido (banco, rascunho, JSON, link) | `versionType` | Que versão a pessoa escolheu e, portanto, que arquivo de catálogo ele usa |
 
-| Valor | Nome | Na pergunta | No checklist |
+**Cada versão é um arquivo de catálogo:**
+
+| Valor | Nome | Arquivo de catálogo | Conteúdo |
 |---|---|---|---|
-| 0 | `Minimal` | As 51 perguntas de hoje | Versão mínima; **todo checklist já salvo** |
-| 1 | `Complete` | As 140 perguntas novas | Versão completa (Mínima + Completa) |
-| 2 | `UserCustom` | Pergunta criada pela pessoa no editor | Checklist montado pela pessoa (modelo próprio) |
-| 3 | `TemplateCustom` | Pergunta criada pelo Admin num modelo de prática | Checklist respondido a partir de um modelo de prática (ex.: Shibari) |
+| 0 | `Minimal` | `assets/schemas/checklist-v1.json` | As 51 perguntas de hoje. Todo checklist já salvo usa este arquivo |
+| 1 | `Complete` | `assets/schemas/checklist-v1-complete.json` (criado na Etapa 3) | As 51 da Mínima, com os mesmos `id`, UID e `languageStringKey`, mais as perguntas novas |
+| 2 | `UserCustom` | `ChecklistTemplate.SchemaJson` (`EditorChecklist`) | Modelo montado pela pessoa |
+| 3 | `TemplateCustom` | `ChecklistTemplate.SchemaJson` (`EditorChecklist`) | Modelo de prática do Admin (ex.: Shibari) |
 
 ```mermaid
 flowchart LR
-    M["Minimal (0)<br/>51 perguntas de hoje"] --> C["Complete (1)<br/>51 + 140 = 191 perguntas"]
-    U["UserCustom (2)<br/>modelo da pessoa"]
-    T["TemplateCustom (3)<br/>modelo de prática"]
+    M["checklist-v1.json<br/>versionType 0 · 51 perguntas"] -->|mesmos UIDs| C["checklist-v1-complete.json<br/>versionType 1 · 51 + novas"]
+    U["SchemaJson<br/>versionType 2"]
+    T["SchemaJson<br/>versionType 3"]
 ```
 
-**Regra de visibilidade** (pergunta aparece no checklist):
-
-| `versionType` do checklist | Perguntas que aparecem |
-|---|---|
-| `Minimal` | `versionType` da pergunta = `Minimal` |
-| `Complete` | `versionType` da pergunta = `Minimal` ou `Complete` |
-| `UserCustom` / `TemplateCustom` | Todas as perguntas do próprio modelo (`ChecklistTemplate.SchemaJson`), qualquer que seja o `versionType` delas (as copiadas do catálogo base mantêm `Minimal`/`Complete`) |
-
-Como `UserCustom` e `TemplateCustom` não são "maiores" que `Complete`, a regra **nunca** compara valores com `<` ou `<=`: ela usa a tabela acima (helper único em BE e FE).
+**Regras:**
+- O checklist carrega o catálogo do seu `versionType`. Não existe filtro por pergunta: tudo o que está no arquivo aparece e conta no progresso.
+- As perguntas comuns à Mínima e à Completa são idênticas nos dois arquivos (`id`, `questionUid`, `groupUid`, `optionUid`, `languageStringKey`, `order`). Por isso subir de Mínima para Completa mantém as respostas. O `catalog:uids -- --check` confere essa igualdade.
+- As traduções são compartilhadas: os dois arquivos usam as mesmas chaves em `i18n/questions/`.
+- O backend embute uma cópia de cada arquivo, gerada pelo `catalog:uids`.
+- O registro "versão → arquivo" fica num helper único em BE e FE. A regra nunca compara valores com `<` ou `<=`.
+- **Um arquivo por versão ou modelo, sempre.** Haverá vários modelos diferentes no futuro (motivo do PO para esta regra). Por isso, nada de outra versão ou modelo entra no `checklist-v1.json`, que fica só com a Mínima. Um modelo novo é um arquivo novo, ou um `SchemaJson` novo no caso do editor, com o seu `versionType` na raiz. Ele é ligado ao sistema só por uma linha nova no registro "versão → arquivo", sem mexer nos catálogos que já existem.
 
 ## 4. Decisões (`RC-D01` a `RC-D16`)
 
 | ID | Decisão | Escopo |
 |---|---|---|
 | **RC-D01** | **Enum novo `ChecklistVersionType` congelado, base 0:** `Minimal = 0`, `Complete = 1`, `UserCustom = 2`, `TemplateCustom = 3`. Mesmos valores em C# (`byte`) e TS (`enum` regular, não `const enum`). Valor novo só no fim. Regra do 0: ausência é testada com `null`/`undefined`, nunca com falsy. | BE + FE |
-| **RC-D02** | **Um campo só: `versionType`.** O mesmo nome vale na pergunta e no checklist (decisão do PO, 20/12/2026). Ele não se confunde com `schemaVersion` (catálogo), `formatVersion` (respostas e rascunho) nem com `Version` (token de concorrência de `UserKinkCheclist`). Na tela, o texto é "versão do checklist", com os rótulos Mínima e Completa. | BE + FE |
-| **RC-D03** | **Completa contém a Mínima.** Não existe pergunta "só da Mínima". Os tipos `UserCustom` e `TemplateCustom` não fazem parte dessa hierarquia (seção 3). | Catálogo |
-| **RC-D04** | **Catálogo `3.1`.** `versionType` passa a ser gravado em toda pergunta. O leitor aceita `3.0` sem o campo e trata a ausência como `Minimal`. No catálogo base só são aceitos `Minimal` e `Complete`; `UserCustom`/`TemplateCustom` só em modelos do editor. O regex de versão (`^\d+\.\d+(\.\d+)?$`) já aceita `3.1`; `supersedes` passa a listar `3.0`. | BE + FE |
-| **RC-D05** | **As 51 perguntas de hoje são a Mínima.** Recebem `versionType: 0` explícito. Nenhum UID, ID, `languageStringKey`, ordem ou texto muda na Etapa 1; o golden `id -> uid` não muda. As 140 perguntas novas entram com `versionType: 1`. | Catálogo |
+| **RC-D02** | **Um campo só: `versionType`.** O mesmo nome vale na raiz do catálogo e no checklist, uma vez em cada; as perguntas não têm o campo (decisão do PO, 20/12/2026). Ele não se confunde com `schemaVersion` (catálogo), `formatVersion` (respostas e rascunho) nem com `Version` (token de concorrência de `UserKinkCheclist`). Na tela, o texto é "versão do checklist", com os rótulos Mínima e Completa. | BE + FE |
+| **RC-D03** | **Completa contém a Mínima.** O arquivo da Completa repete as 51 perguntas da Mínima com os mesmos UIDs. Os tipos `UserCustom` e `TemplateCustom` não fazem parte dessa hierarquia (seção 3). | Catálogo |
+| **RC-D04** | **Catálogo `3.1`: um arquivo por versão.** `versionType` fica na raiz do arquivo, ao lado de `schemaVersion`, e nenhuma pergunta o repete. O leitor aceita `3.0` sem o campo e o trata como `Minimal`. Os arquivos base só aceitam `Minimal` ou `Complete`; `UserCustom`/`TemplateCustom` só em modelos do editor. O regex de versão (`^\d+\.\d+(\.\d+)?$`) já aceita `3.1`; `supersedes` passa a listar `3.0`. | BE + FE |
+| **RC-D05** | **As 51 perguntas de hoje são a Mínima.** `checklist-v1.json` recebe `versionType: 0` na raiz. Nenhum UID, ID, `languageStringKey`, ordem ou texto muda na Etapa 1; o golden `id -> uid` não muda. As 140 perguntas novas entram só no arquivo da Completa. | Catálogo |
 | **RC-D06** | **Checklists já salvos ficam na Mínima.** Coluna `UserKinkCheclists.VersionType smallint NOT NULL DEFAULT 0`; rascunho local, JSON importado e cache de link sem o campo são lidos como `Minimal`. Não há backfill de dados: o `DEFAULT` da migration resolve o banco. No `PUT`, `versionType` ausente preserva o valor já salvo, para que um app antigo não rebaixe nem tenha o save recusado. | BE + FE |
 | **RC-D07** | **Só subir de Mínima para Completa.** Mantém todas as respostas; as perguntas novas começam sem resposta. Completa → Mínima não é oferecido (Q1). Checklists `UserCustom`/`TemplateCustom` nunca trocam de tipo. | FE + BE |
 | **RC-D08** | **Progresso e conclusão por versão.** Contagem de respondidas, barra de progresso, status `Completed` e validação de conclusão consideram só as perguntas da versão do checklist. Um checklist Mínimo já concluído continua concluído. Ao subir de versão, volta a `InProgress` se houver pergunta nova sem resposta. | FE + BE |
@@ -108,7 +110,7 @@ Como `UserCustom` e `TemplateCustom` não são "maiores" que `Complete`, a regra
 | **RC-D20** | **O cartão do checklist deixa de ser todo clicável** (`role="link"`), para o seletor não ficar dentro de outro elemento interativo; o CTA vira `<button>`. | FE |
 | **RC-D21** | **Trocar de versão no painel segue `RC-D07`:** subir mantém respostas; para usar uma versão menor, inicia-se um novo preenchimento já com a versão escolhida. | FE + BE |
 | **RC-D22** | **`UserCustom` e `TemplateCustom` reservados agora, usados depois.** Entram no enum na Etapa 1 (valores congelados), mas a API recusa esses valores no `PUT`/`start-new` do checklist base até o `EditorChecklist` existir (`Validation.Checklist.VersionType.Invalid`). O tipo do checklist vem do modelo usado: `ChecklistTemplateType.UserCustom` → `UserCustom`; `PracticeTemplate` → `TemplateCustom`; `BaseTemplate` → `Minimal` ou `Complete`, escolhido pela pessoa. | BE + FE |
-| **RC-D16** | **Compatibilidade com o `EditorChecklist`.** `ChecklistTemplate.SchemaJson` segue o catálogo e carrega `versionType` por pergunta: as copiadas do base mantêm `Minimal`/`Complete`, as criadas pela pessoa recebem `UserCustom`, as criadas pelo Admin num modelo de prática recebem `TemplateCustom`. | BE + FE |
+| **RC-D16** | **Compatibilidade com o `EditorChecklist`.** `ChecklistTemplate.SchemaJson` segue o formato do catálogo, com `versionType` na raiz (`UserCustom` ou `TemplateCustom`). Perguntas copiadas do catálogo base mantêm o UID de origem. | BE + FE |
 
 ## 5. Regras de negócio
 
@@ -134,8 +136,8 @@ Como `UserCustom` e `TemplateCustom` não são "maiores" que `Complete`, a regra
 | Migration | `Infrastructure/Migrations/PostgreSql/` | `AddChecklistVersionType`: coluna `VersionType smallint NOT NULL DEFAULT 0` no schema `kink_consent` |
 | DTOs | `Domain/DTOs/Checklists/UserKinkChecklistDtos.cs` | `versionType` em `UpsertUserKinkChecklistRequestDto`, `StartNewUserKinkChecklistRequestDto`, `UserKinkChecklistDto` e `SharedChecklistPublicDto`. Ausente no `PUT` preserva o valor salvo (app antigo não conhece o campo); ausente no primeiro save ou no `start-new` = `Minimal` |
 | Validação | `Domain/Validators/Checklists/` | Valor fora do enum é rejeitado (chave nova `Validation.Checklist.VersionType.Invalid` nos 4 `.resx`); descer de versão é rejeitado (`Validation.Checklist.VersionType.Downgrade`) |
-| Conclusão | `IChecklistCompletionService` / `ChecklistCompletionValidator` | Conta só as perguntas visíveis pela regra da seção 3 (`ChecklistVersionVisibility.IsVisible`) |
-| Catálogo | `Infrastructure/Schemas/checklist-v1.json` + `ChecklistSchemaCatalog.cs` | Lê `versionType` da pergunta; ausência = `Minimal`; recusa `UserCustom`/`TemplateCustom` no catálogo base |
+| Conclusão | `IChecklistCompletionService` / `ChecklistCompletionValidator` | Conta as perguntas do catálogo da versão do checklist |
+| Catálogo | `Infrastructure/Schemas/checklist-v1.json` (+ `checklist-v1-complete.json` na Etapa 3) + `ChecklistSchemaCatalog.cs` | Um catálogo por versão, escolhido pelo `versionType` do checklist; lê `versionType` da raiz (ausência = `Minimal`); recusa `UserCustom`/`TemplateCustom` nos arquivos base |
 | Cache de link | `Infrastructure/Caching/SharedChecklistCacheEntry.cs` | Guarda `VersionType`; entrada antiga sem o campo = `Minimal` |
 | Exclusão de conta | `UserKinkRepositoryTests` | Asserção de regressão (RC-D15) |
 
@@ -144,14 +146,14 @@ Como `UserCustom` e `TemplateCustom` não são "maiores" que `Complete`, a regra
 | Área | Arquivo / símbolo | Mudança |
 |---|---|---|
 | Enum | `core/models/enums/checklist-version-type.ts` (novo) + `index.ts` | Mesmo enum do backend |
-| Catálogo | `core/models/checklist-schema.model.ts` (`ItemDefinition`) | `readonly versionType: ChecklistVersionType` |
-| Leitura do catálogo | `core/services/checklist-catalog.service.ts` + adapters | Ausência = `Minimal`; helper puro `isItemVisibleInChecklist(item, checklistVersionType)` em `core/utils/`, com a tabela da seção 3 |
+| Catálogo | `core/models/checklist-schema.model.ts` (raiz do catálogo) | `readonly versionType: ChecklistVersionType` na raiz; `ItemDefinition` não muda |
+| Leitura do catálogo | `core/services/checklist-catalog.service.ts` + adapters | Ausência = `Minimal`; helper puro em `core/utils/checklist-version.helper.ts` com o registro versão → arquivo de catálogo |
 | Respostas e rascunho | `core/models/checklist-answer.model.ts` (`ChecklistDraft`) | `readonly versionType?: ChecklistVersionType` (opcional na leitura, sempre gravado na escrita) |
-| Estado | `core/services/checklist-state.service.ts` | Signal `versionType`; `computed` de perguntas visíveis e progresso por versão |
+| Estado | `core/services/checklist-state.service.ts` | Signal `versionType`; o progresso conta as perguntas do catálogo carregado |
 | Persistência | `checklist-local-autosave`, `checklist-cloud-autosave`, `checklist-cloud-api`, `checklist-answers-payload` | Ler e gravar `versionType` |
 | Importação/exportação JSON | `features/export/services/json-draft.service.ts` | Aceita ausência (= Mínima), recusa valor desconhecido |
-| Link público | `shared-checklist-api.service.ts` + `shared-checklist-page` | Usa a versão do DTO para filtrar |
-| UI (Etapa 4) | Modos de preenchimento, prévia de exportação, link | Filtro e progresso por versão, rótulo da versão |
+| Link público | `shared-checklist-api.service.ts` + `shared-checklist-page` | Usa a versão do DTO para escolher o catálogo |
+| UI (Etapa 4) | Modos de preenchimento, prévia de exportação, link | Catálogo e progresso da versão, rótulo da versão |
 | Painel (Etapa 6) | `features/dashboard/pages/dashboard-page` + componente novo `checklist-version-selector` | Seção "Checklists", seletor Mínima/Completa, subida com confirmação |
 | Configuração (Etapa 6) | `core/config/ui-behavior.json` | `checklistVersions.offered` (padrão `[0, 1]`: Mínima e Completa) |
 | i18n (Etapas 4 e 6) | `assets/i18n/pages/dashboard/*`, `common/ui/*` | Textos listados em [ETAPA_FINAL_PAINEL_CHECKLISTS.md](./ETAPA_FINAL_PAINEL_CHECKLISTS.md#6-textos-i18n-pagesdashboard), nas 3 culturas |
@@ -161,11 +163,11 @@ Como `UserCustom` e `TemplateCustom` não são "maiores" que `Complete`, a regra
 | Etapa | Onda | Tema | Entrega visível |
 |---|---|---|---|
 | 0 | RC-W0 | Levantamento, extração das fontes, traduções e matriz | Esta pasta |
-| **1** | **RC-W1** | **Versão Mínima: enum, `versionType: 0` nas 51 perguntas e nos checklists salvos** | Nenhuma mudança de tela; contrato pronto |
+| **1** | **RC-W1** | **Versão Mínima: enum, `versionType: 0` na raiz de `checklist-v1.json` e nos checklists salvos** | Nenhuma mudança de tela; contrato pronto |
 | 2 | RC-W2 | Revisão das 51 perguntas atuais (texto, tooltip, opções 🔀 da matriz, seção 5) | Textos e opções revisados nas 3 culturas |
-| 3 | RC-W3 | Conteúdo da Completa, lote 1: 37 práticas comuns + grupos novos (`versionType: 1`) | Catálogo com parte da Completa, ainda sem escolha na tela |
+| 3 | RC-W3 | Conteúdo da Completa, lote 1: 37 práticas comuns + grupos novos no arquivo novo `checklist-v1-complete.json` | Catálogo com parte da Completa, ainda sem escolha na tela |
 | 4 | RC-W4 | Preenchimento, progresso, exportação e link respeitando a versão; serviço de subida | Nada visível enquanto tudo é Mínimo |
-| 5 | RC-W5 | Conteúdo da Completa, lote 2: 103 nichos (`versionType: 1`; ⚠️ aprovados) | Catálogo completo, ainda sem escolha na tela |
+| 5 | RC-W5 | Conteúdo da Completa, lote 2: 103 nichos no arquivo da Completa (⚠️ aprovados) | Catálogo completo, ainda sem escolha na tela |
 | **6** | **RC-W6** | **Etapa final: seção "Checklists" no painel com a escolha Mínima/Completa** ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | **A pessoa escolhe a versão** |
 | 7 | RC-W7 | QA, documentação viva (README, ARCHITECTURE, PROJECT_GUIDELINES) | Feature fechada |
 

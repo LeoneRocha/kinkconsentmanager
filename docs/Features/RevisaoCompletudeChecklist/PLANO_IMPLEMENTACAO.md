@@ -21,6 +21,8 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
 
 ## Etapa 1 — Versão Mínima (`RC-W1`)
 
+> **MUDANÇA DE DESENHO do PO (20/12/2026), aplicar já e desfazer o que contrariar:** `versionType` é do **checklist inteiro** (do arquivo de catálogo), **não** de cada pergunta. Cada versão tem seu próprio arquivo de catálogo; `checklist-v1.json` é a versão Mínima. O campo aparece uma vez na raiz do arquivo e uma vez no checklist respondido, nunca repetido por pergunta.
+
 **Objetivo:** criar o contrato de versão e marcar tudo o que existe hoje como Mínimo, sem mudar nenhuma tela.
 
 ### 1.1 Backend
@@ -30,13 +32,13 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
    ```csharp
    namespace KinkConsentManager.Core.Domain.Enums;
 
-   /// <summary>Versão/tipo do checklist e da pergunta (campo `versionType`). Valores congelados: nunca renumerar nem reutilizar.</summary>
+   /// <summary>Versão/tipo do checklist e do arquivo de catálogo (campo `versionType`, nunca por pergunta). Valores congelados: nunca renumerar nem reutilizar.</summary>
    public enum ChecklistVersionType : byte
    {
-       /// <summary>Perguntas do catálogo 3.0 e todo checklist já salvo.</summary>
+       /// <summary>checklist-v1.json (51 perguntas) e todo checklist já salvo.</summary>
        Minimal = 0,
 
-       /// <summary>Mínima + as perguntas novas.</summary>
+       /// <summary>checklist-v1-complete.json: Mínima (mesmos UIDs) + as perguntas novas.</summary>
        Complete = 1,
 
        /// <summary>Reservado: checklist/pergunta criados pela pessoa no editor.</summary>
@@ -54,35 +56,28 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
    - `start-new` e primeiro save: `request.VersionType ?? Minimal`.
    - `PUT` em checklist existente: `request.VersionType` nulo preserva o valor salvo; `Complete` → `Minimal` é rejeitado (`Validation.Checklist.VersionType.Downgrade`); valor fora do enum, `UserCustom` ou `TemplateCustom` (reservados até o `EditorChecklist`) é rejeitado (`Validation.Checklist.VersionType.Invalid`). As duas chaves entram nos 4 `.resx` de `ValidationMessages` (invariante, `pt-BR`, `en-US`, `es-ES`), com `.WithErrorCode(...)`/`.WithMessageKey(...)` e `IValidationMessageService`.
    - Verificar se o `PUT` mescla ou substitui as respostas. Se substituir, registrar o achado no progresso (risco "app antigo" do levantamento) antes da Etapa 3.
-6. **Catálogo:** `ChecklistSchemaCatalog` lê `versionType` por pergunta (ausente = `Minimal`; só `Minimal`/`Complete` no catálogo base) e a classe estática `ChecklistVersionVisibility.IsVisible(questionType, checklistType)` aplica a tabela da seção 3 do levantamento; `ChecklistCompletionValidator` e `IChecklistCompletionService` passam a contar só as perguntas visíveis na versão do checklist. Com tudo Mínimo, o resultado é idêntico ao atual.
+6. **Catálogo:** `ChecklistSchemaCatalog` passa a guardar um catálogo por versão (registro `ChecklistVersionType` → arquivo embutido), lê `versionType` da raiz (ausente = `Minimal`; nos arquivos base só `Minimal`/`Complete`) e expõe o catálogo da versão pedida. Nesta etapa só existe o da Mínima; pedir `Complete` sem arquivo é tratado como erro de configuração. `ChecklistCompletionValidator` e `IChecklistCompletionService` contam as perguntas do catálogo da versão do checklist. Com tudo Mínimo, o resultado é idêntico ao atual. Sem filtro por pergunta.
 7. **Cache de link:** `SharedChecklistCacheEntry.VersionType`; entrada antiga desserializada sem o campo = `Minimal`.
 8. **Catálogo `3.1`:** a cópia embutida `Infrastructure/Schemas/checklist-v1.json` é atualizada pelo `catalog:uids` (passo 1.2.2), nunca à mão.
 
 ### 1.2 Frontend
 
 1. **Enum** `core/models/enums/checklist-version-type.ts` (`Minimal = 0`, `Complete = 1`, `UserCustom = 2`, `TemplateCustom = 3`), exportado em `index.ts`, com o mesmo comentário de congelamento dos demais.
-2. **Catálogo `3.1`:** `versionType: 0` em cada uma das 51 perguntas de `assets/schemas/checklist-v1.json`; `schemaVersion: "3.1"`; `supersedes` inclui `"3.0"`. O script `scripts/generate-checklist-uids.mjs` passa a propagar o campo para a cópia do backend e o `--check` passa a compará-lo. O golden `id -> uid` não muda.
-3. **Modelo:** `ItemDefinition.versionType: ChecklistVersionType`; adapters de catálogo preenchem `Minimal` quando o campo falta (catálogo `3.0` em cache ou de terceiros).
+2. **Catálogo `3.1`:** `"versionType": 0` **uma vez, na raiz** de `assets/schemas/checklist-v1.json` (ao lado de `schemaVersion`); nenhuma pergunta ganha o campo. `schemaVersion: "3.1"`; `supersedes` inclui `"3.0"`. O script `scripts/generate-checklist-uids.mjs` preserva o campo de raiz e o propaga para a cópia do backend; o `--check` o compara. O golden `id -> uid` não muda.
+3. **Modelo:** o modelo raiz do catálogo ganha `versionType: ChecklistVersionType`; `ItemDefinition` não muda. Os adapters preenchem `Minimal` quando o campo falta (catálogo `3.0` em cache ou de terceiros).
 4. **Helper puro** `core/utils/checklist-version.helper.ts`:
 
+   O registro é o único ponto de extensão para os modelos futuros: cada modelo novo ganha seu próprio arquivo e uma linha aqui. O `checklist-v1.json` nunca recebe perguntas de outra versão ou modelo.
+
    ```ts
-   /** Tabela de visibilidade (levantamento, seção 3). Nunca comparar valores com < ou <=. */
-   export function isItemVisibleInChecklist(
-     item: Pick<ItemDefinition, 'versionType'>,
-     checklistVersionType: ChecklistVersionType,
-   ): boolean {
-     switch (checklistVersionType) {
-       case ChecklistVersionType.Minimal:
-         return item.versionType === ChecklistVersionType.Minimal;
-       case ChecklistVersionType.Complete:
-         return (
-           item.versionType === ChecklistVersionType.Minimal ||
-           item.versionType === ChecklistVersionType.Complete
-         );
-       case ChecklistVersionType.UserCustom:
-       case ChecklistVersionType.TemplateCustom:
-         return true; // o schema já é o do próprio modelo
-     }
+   /** Registro versão → arquivo de catálogo. A Completa ganha arquivo na Etapa 3. */
+   export const CHECKLIST_CATALOG_BY_VERSION: Readonly<Partial<Record<ChecklistVersionType, string>>> = {
+     [ChecklistVersionType.Minimal]: 'assets/schemas/checklist-v1.json',
+   };
+
+   /** null = versão sem catálogo base (Complete antes da Etapa 3, UserCustom, TemplateCustom). */
+   export function resolveCatalogPath(versionType: ChecklistVersionType): string | null {
+     return CHECKLIST_CATALOG_BY_VERSION[versionType] ?? null;
    }
 
    /** Ausência (rascunho antigo, JSON sem o campo) é Mínima; nunca usar checagem falsy. */
@@ -94,18 +89,18 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
    }
    ```
 
-5. **Rascunho e estado:** `ChecklistDraft.versionType?` (leitura opcional, escrita sempre); `ChecklistStateService` ganha o signal `versionType` (inicial `Minimal`) e um `computed` de perguntas visíveis, usado pela contagem de progresso.
+5. **Rascunho e estado:** `ChecklistDraft.versionType?` (leitura opcional, escrita sempre); `ChecklistStateService` ganha o signal `versionType` (inicial `Minimal`); o progresso conta todas as perguntas do catálogo carregado, sem filtro.
 6. **Persistência:** `checklist-local-autosave`, `checklist-cloud-autosave`, `checklist-cloud-api` e `checklist-answers-payload` gravam e leem `versionType`; `json-draft.service` aceita ausência e recusa valor desconhecido com a mensagem de arquivo incompatível já existente (sem chave i18n nova).
-7. **Link público:** `shared-checklist-api.service` lê `versionType` do DTO e a página filtra por ele.
+7. **Link público:** `shared-checklist-api.service` lê `versionType` do DTO e a página o usa para escolher o catálogo (hoje sempre o da Mínima).
 8. **Sem mudança de UI.** Nenhum texto novo na Etapa 1.
 
 ### 1.3 Testes
 
 | Camada | Arquivo | Cenários |
 |---|---|---|
-| FE | `core/models/__tests__/schema-integrity.spec.ts` | Toda pergunta tem `versionType` `Minimal` ou `Complete` (nunca `UserCustom`/`TemplateCustom` no base); as 51 atuais são `Minimal`; catálogo `3.1` |
+| FE | `core/models/__tests__/schema-integrity.spec.ts` | Raiz com `versionType: 0`; nenhuma pergunta tem a propriedade `versionType`; catálogo `3.1` e `supersedes` com `3.0` |
 | FE | `core/models/enums/__tests__/` | Paridade de valores com o backend (0, 1, 2) |
-| FE | `checklist-version.helper.spec.ts` | Tabela completa de visibilidade (4 × 4); `Minimal` (0) tratado como valor; ausência vira `Minimal`; valor 99 vira `null` |
+| FE | `checklist-version.helper.spec.ts` | Registro versão → arquivo (Mínima tem arquivo; Completa, `UserCustom` e `TemplateCustom` dão `null` nesta etapa); `Minimal` (0) tratado como valor; ausência vira `Minimal`; valor 99 vira `null` |
 | FE | `json-draft.service.spec.ts` | Importa rascunho v3 sem `versionType` como Mínimo; recusa `versionType: 99`; exporta sempre com o campo |
 | FE | `checklist-state.service.spec.ts`, autosave local e nuvem | Ida e volta do campo; progresso idêntico ao atual com tudo Mínimo |
 | BE | `ChecklistSchemaCatalogTests` | Leitura de `3.1` e de `3.0` sem o campo |
@@ -134,28 +129,28 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
 
 ## Etapa 3 — Conteúdo da Completa, lote 1 (`RC-W3`)
 
-**Objetivo:** catálogo com as 37 perguntas de práticas comuns (🟦 na lista) e os grupos novos que elas usam, todas com `versionType: 1` (`Complete`).
+**Objetivo:** criar o arquivo da Completa, `checklist-v1-complete.json` (`versionType: 1` na raiz), com as 51 perguntas da Mínima e as 37 de práticas comuns (🟦 na lista), mais os grupos novos que elas usam.
 
 1. PO fecha Q6 (posição dos grupos novos).
-2. Inserir perguntas e grupos no `checklist-v1.json` com `versionType: 1`, `origin: 0`, `participantRoles` completos e `profileEligible: false`; rodar `catalog:uids` (gera UIDs, propaga ao backend, cresce o golden).
+2. Gerar `checklist-v1-complete.json` a partir do `checklist-v1.json` (mesmos UIDs nas 51) e inserir as perguntas e grupos novos com `origin: 0` e `participantRoles` completos. O `catalog:uids` passa a tratar os dois arquivos: gera os UIDs novos, propaga as duas cópias ao backend, cresce o golden e o `--check` falha se uma pergunta comum divergir entre os arquivos. Registrar o arquivo em `CHECKLIST_CATALOG_BY_VERSION` (FE) e no registro do backend. O `checklist-v1.json` não muda.
 3. Chaves i18n em `questions/{pt-BR,en-US,es-ES}.json` (rótulo + tooltip) e `questions/groups/*`, a partir das traduções de [traducoes/](./traducoes/) revisadas pelo `redator`.
-4. A tela ainda não oferece a Completa (a escolha só aparece no painel, na Etapa 6). Testes garantem que um checklist Mínimo não mostra nem conta as perguntas novas, em todos os modos e exportações.
+4. A tela ainda não oferece a Completa (a escolha só aparece no painel, na Etapa 6). Testes garantem que um checklist Mínimo continua carregando `checklist-v1.json` e não vê as perguntas novas, em todos os modos e exportações.
 5. Testes: integridade do schema, paridade i18n, conclusão no backend por versão (Mínimo concluído continua concluído).
 
 ## Etapa 4 — Versão no preenchimento, exportação e link (`RC-W4`)
 
 **Objetivo:** tudo o que mostra perguntas respeita a versão salva, e existe o serviço de subida. Nenhum seletor na tela ainda (ele entra na Etapa 6, no painel).
 
-1. Modos Rápido, Guiado, Clássico e Visão Completa mostram só as perguntas da versão; o Guiado recalcula as etapas.
+1. Modos Rápido, Guiado, Clássico e Visão Completa usam o catálogo da versão do checklist; o Guiado recalcula as etapas.
 2. Progresso e barra por versão (`answered / total da versão`).
-3. Prévia, PNG, PDF (Moderno e Classic), XLSX, CSV, impressão e link: filtram por versão e mostram o rótulo da versão. `pdf-classic-layout.builder.spec.ts` sem mudança de layout.
+3. Prévia, PNG, PDF (Moderno e Classic), XLSX, CSV, impressão e link: usam o catálogo da versão e mostram o rótulo da versão. `pdf-classic-layout.builder.spec.ts` sem mudança de layout.
 4. `checklist-session.service`: `startNew(versionType)` e `upgradeVersion(versionType)` (local e nuvem), recusando descida.
 5. Testes com um checklist Completo de fixture (a UI ainda não cria um).
 
 ## Etapa 5 — Conteúdo da Completa, lote 2 (`RC-W5`)
 
 1. PO decide os itens ⚠️ (Q4) e o que vira opção de múltipla escolha para encurtar a Completa.
-2. Mesmo processo da Etapa 3 para as 103 perguntas de nicho (🟪 na lista), também com `versionType: 1`.
+2. Mesmo processo da Etapa 3 para as 103 perguntas de nicho (🟪 na lista), no mesmo arquivo `checklist-v1-complete.json`.
 3. A Completa fica pronta no catálogo; ela só aparece para a pessoa na Etapa 6 (painel).
 4. Teste de desempenho de render e exportação com o catálogo inteiro (191 perguntas).
 

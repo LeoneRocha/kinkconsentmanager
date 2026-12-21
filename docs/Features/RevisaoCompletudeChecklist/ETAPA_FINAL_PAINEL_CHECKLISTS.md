@@ -9,6 +9,9 @@ Esta é a etapa que **coloca as versões na mão da pessoa**. Ela só começa qu
 
 ---
 
+
+> **MUDANÇA DE DESENHO do PO (20/12/2026), aplicar já e desfazer o que contrariar:** `versionType` é do **checklist inteiro** (do arquivo de catálogo), **não** de cada pergunta. Cada versão tem seu próprio arquivo de catálogo; `checklist-v1.json` é a versão Mínima. O campo aparece uma vez na raiz do arquivo e uma vez no checklist respondido, nunca repetido por pergunta.
+
 ## 1. Antes e depois
 
 **Hoje** (`/dashboard`, seção "Ferramentas"): um cartão "Checklist de Limites e Consentimento", inteiro clicável (`role="link"`), com o selo "Disponível", o progresso `51 / 51 (100%)` e os botões "Iniciar novo" e "Continuar Checklist".
