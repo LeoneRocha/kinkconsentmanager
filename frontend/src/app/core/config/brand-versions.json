@@ -1,0 +1,13 @@
+{
+  "campaigns": [
+    { "id": "black-consciousness", "days": ["11-20"] },
+    { "id": "trans", "days": ["01-29", "03-31", "11-20"] },
+    { "id": "pride", "days": ["05-17", "06-28"], "months": [6] },
+    { "id": "lesbian", "days": ["08-29"] },
+    { "id": "bisexual", "days": ["09-23"] },
+    { "id": "women", "days": ["03-08"] },
+    { "id": "violence-women", "days": ["11-25"] },
+    { "id": "aids", "days": ["12-01"] },
+    { "id": "sex-workers", "days": ["12-17"] }
+  ]
+}

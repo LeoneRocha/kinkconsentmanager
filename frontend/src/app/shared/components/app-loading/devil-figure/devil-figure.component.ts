@@ -8,11 +8,11 @@ export type DevilFigureVariant = 'whip' | 'trident';
 
 /**
  * Enquadramento de cada variante. O tridente usa um quadro que centraliza o rosto na vertical,
- * o mesmo do `public/brand-mark.svg` (marca do header e do rodapé), para o ícone parado e o animado terem o mesmo tamanho no hover.
+ * o mesmo do `app-brand-mark` (marca do header e do rodapé; `public/brand-mark.svg` fica só como referência), para o ícone parado e o animado terem o mesmo tamanho no hover.
  */
 const VIEW_BOXES: Readonly<Record<DevilFigureVariant, string>> = {
   whip: '0 0 96 96',
-  trident: '-6 -7 98 98',
+  trident: '-6 -9 100 100',
 };
 
 /** Boneco do loading (variante `devil`): SVG de template externo, com gradiente de id único. */

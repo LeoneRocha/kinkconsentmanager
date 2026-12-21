@@ -1,0 +1,4 @@
+<svg:path d="M13 24Q14 6 36 6Q58 6 59 24z" fill="#18181b" />
+<svg:path d="M11 24Q36 31 61 24v4Q36 35 11 28z" fill="#27272a" />
+<svg:path d="M15 20Q36 24 57 20" stroke="#cbd5e1" stroke-width="1.6" stroke-dasharray="2.5 1.5" />
+<svg:circle cx="36" cy="14" r="3" fill="#cbd5e1" />

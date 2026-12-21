@@ -48,13 +48,13 @@ export const LOADING_TAGLINE_SEASONS: LoadingTaglineSeason[] = loadingSeasonsJso
   }),
 );
 
-function toMonthDay(date: Date): string {
+export function toMonthDay(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${month}-${day}`;
 }
 
-function isInRange(monthDay: string, range: LoadingTaglineRange): boolean {
+export function isInRange(monthDay: string, range: LoadingTaglineRange): boolean {
   if (range.from <= range.to) {
     return monthDay >= range.from && monthDay <= range.to;
   }

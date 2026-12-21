@@ -73,7 +73,7 @@
 .app-shell__footer-brand-icon {
   width: 1.75rem;
   height: 1.75rem;
-  object-fit: contain;
+  display: block;
 }
 
 // Diabinho animado sobreposto ao ícone; só aparece (e anima) com hover/foco em dispositivos com hover.

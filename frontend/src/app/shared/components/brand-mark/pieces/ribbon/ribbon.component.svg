@@ -1,0 +1,7 @@
+<svg:path d="M60 74L76 37A9 9 0 1 0 64 37L80 74" stroke-width="10" />
+<svg:path
+  d="M60 74L76 37A9 9 0 1 0 64 37L80 74"
+  [attr.stroke]="color()"
+  stroke-width="6.5"
+  stroke-linecap="butt"
+/>

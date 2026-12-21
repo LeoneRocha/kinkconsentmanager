@@ -1,0 +1,29 @@
+<svg:path d="M68 88V-4" stroke-width="7" />
+<svg:path d="M68 88V-4" stroke="#fb7185" stroke-width="4" />
+<svg:g>
+  @for (stripe of rects(); track $index) {
+    <svg:rect
+      [attr.x]="flagX"
+      [attr.y]="stripe.y"
+      width="24"
+      [attr.height]="stripe.height"
+      [attr.fill]="stripe.color"
+      stroke="none"
+    />
+  }
+  @if (emblem()) {
+    <svg:path
+      d="M71 4c-2-2 -4 0 -2 2l2 2 2-2c2-2 0-4-2-2z"
+      fill="#dc2626"
+      stroke="none"
+      transform="scale(1.4) translate(-20 -1)"
+    />
+  }
+  <svg:rect
+    [attr.x]="flagX"
+    [attr.y]="flagTop"
+    width="24"
+    [attr.height]="flagHeight"
+    fill="none"
+  />
+</svg:g>

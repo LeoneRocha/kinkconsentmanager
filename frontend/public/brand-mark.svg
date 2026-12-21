@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -7 98 98" width="64" height="64" role="img" aria-label="Kink Consent Manager">
-  <!-- Marca do header e do rodapé (.app-shell__brand-icon e .app-shell__footer-brand-icon): diabinho com
-       tridente parado, fundo transparente. Mesmo quadro (viewBox) do app-devil-figure variant="trident",
-       que o substitui no hover sem salto de tamanho. O favicon da aba e os ícones de instalação ficam em
+  <!-- REFERÊNCIA: este arquivo não é mais usado nos templates. A marca do header e do rodapé agora é o
+       componente app-brand-mark (shared/components/brand-mark), que desenha o diabinho com tridente e as
+       versões das datas comemorativas em SVG inline, com quadro -6 -9 100 100. Este SVG (quadro -6 -7 98 98)
+       fica só como referência do desenho original. O favicon da aba e os ícones de instalação ficam em
        favicon.svg e nos PNG/ICO. Histórico em docs/brand/favicon-history/. -->
   <defs>
     <linearGradient id="kcm-devil" x1="0" y1="0" x2="0" y2="1">

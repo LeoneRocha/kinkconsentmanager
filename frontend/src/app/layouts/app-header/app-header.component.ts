@@ -11,8 +11,14 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { UI_BEHAVIOR_CONFIG } from '../../core/config/ui-behavior.config';
 import { APP_ROUTE_COMMANDS } from '../../core/routes';
-import { AuthService, BrandCampaignService, LoadingEasterEggService } from '../../core/services';
+import {
+  AuthService,
+  BrandCampaignService,
+  BrandVersionService,
+  LoadingEasterEggService,
+} from '../../core/services';
 import { DevilFigureComponent } from '../../shared/components/app-loading/devil-figure';
+import { BrandMarkComponent } from '../../shared/components/brand-mark';
 import { TapTooltipDirective } from '../../shared/directives';
 import { SchemaTranslatePipe } from '../../shared/pipes';
 import { HeaderPrimaryNavComponent, HeaderUtilitiesComponent } from './components';
@@ -25,6 +31,7 @@ import { HeaderPrimaryNavComponent, HeaderUtilitiesComponent } from './component
     HeaderUtilitiesComponent,
     HeaderPrimaryNavComponent,
     DevilFigureComponent,
+    BrandMarkComponent,
     TapTooltipDirective,
   ],
   templateUrl: './app-header.component.html',
@@ -36,6 +43,7 @@ export class AppHeaderComponent {
   private readonly auth = inject(AuthService);
   private readonly easterEgg = inject(LoadingEasterEggService);
   protected readonly campaignText = inject(BrandCampaignService).campaignText;
+  protected readonly brandVersion = inject(BrandVersionService).version;
   private readonly utilities = viewChild(HeaderUtilitiesComponent);
   private readonly uiBehavior = inject(UI_BEHAVIOR_CONFIG);
   private pendingHomeNavigation: ReturnType<typeof setTimeout> | null = null;

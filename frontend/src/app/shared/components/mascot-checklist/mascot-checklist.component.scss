@@ -1,0 +1,119 @@
+// Mesmo porte do app-mascot; mobile até Full HD+.
+:host {
+  display: inline-block;
+  line-height: 0;
+  --mascot-size: clamp(8rem, 28vw, 15rem);
+}
+
+@media (min-width: 1920px) {
+  :host {
+    --mascot-size: clamp(14rem, 12vw, 20rem);
+  }
+}
+
+.mascot-checklist {
+  display: block;
+  width: var(--mascot-size);
+  height: auto;
+  overflow: visible;
+}
+
+// Estado base: checks MARCADOS (nunca somem sem animação). A animação parte do traço apagado.
+.mascot-checklist__check {
+  stroke-dasharray: 12;
+  stroke-dashoffset: 0;
+  animation: mascot-checklist-tick 2.4s ease-out infinite;
+  // Durante o atraso dos checks 2 e 3, já usa o primeiro quadro (apagado) e evita a piscada no primeiro ciclo.
+  animation-fill-mode: backwards;
+}
+
+.mascot-checklist__check--2 {
+  animation-delay: 0.4s;
+}
+
+.mascot-checklist__check--3 {
+  animation-delay: 0.8s;
+}
+
+.mascot-checklist__board {
+  transform-box: view-box;
+  transform-origin: 65px 67px;
+  animation: mascot-checklist-board 2.4s ease-in-out infinite;
+}
+
+.mascot-checklist__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascot-checklist-blink 4.8s infinite;
+}
+
+.mascot-checklist__tail {
+  transform-box: view-box;
+  transform-origin: 30px 75px;
+  animation: mascot-checklist-tail 2.4s ease-in-out infinite;
+}
+
+@keyframes mascot-checklist-board {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+
+@keyframes mascot-checklist-tick {
+  0%,
+  10% {
+    stroke-dashoffset: 12;
+  }
+  25%,
+  85% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: 12;
+  }
+}
+
+@keyframes mascot-checklist-blink {
+  0%,
+  46%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+  48% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes mascot-checklist-tail {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+
+@mixin still {
+  .mascot-checklist,
+  .mascot-checklist * {
+    animation: none;
+  }
+}
+
+.mascot-checklist--still {
+  @include still;
+}
+
+:host-context(html.app-reduced-motion) {
+  @include still;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @include still;
+}

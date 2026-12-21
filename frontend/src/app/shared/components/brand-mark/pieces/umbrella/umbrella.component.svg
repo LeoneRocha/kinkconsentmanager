@@ -1,0 +1,5 @@
+<svg:path d="M71 86V16" stroke-width="5" />
+<svg:path d="M71 86V16" stroke="#e2e8f0" stroke-width="2.5" />
+<svg:path d="M71 86q0 4 -4 4" stroke-width="4" />
+<svg:path d="M49 30Q49 6 71 6Q93 6 93 30Q87.5 25 82 30Q76.5 25 71 30Q65.5 25 60 30Q54.5 25 49 30z" fill="#dc2626" />
+<svg:path d="M71 6Q62 14 60 30M71 6Q80 14 82 30" stroke="#7f1d1d" stroke-width="1.2" />
