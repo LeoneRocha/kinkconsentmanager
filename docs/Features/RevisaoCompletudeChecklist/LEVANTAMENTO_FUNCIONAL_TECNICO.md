@@ -12,7 +12,7 @@
 - `ETAPA_FINAL_PAINEL_CHECKLISTS.md` — etapa final: seção "Checklists" no painel com a escolha Mínima/Completa e disponibilização
 - `PERGUNTAS_FALTANTES.md` — as 140 perguntas faltantes, prontas para implementar, com rótulo e tooltip em pt-BR, en-US e es-ES
 - `ITENS_EXCLUIDOS.md` — os 10 itens retirados, com os termos originais e o motivo
-- `consolidada/` — consolidação das 51 perguntas atuais com as três fontes: [catálogo consolidado](./consolidada/CATALOGO_CONSOLIDADO.md) (191 perguntas com os termos originais de cada fonte) e [rastreabilidade](./consolidada/RASTREABILIDADE_FONTES.md) (os 710 itens das fontes, cada um com destino; só os 10 excluídos ficam fora)
+- `consolidada/` — consolidação das 51 perguntas atuais com as três fontes: [catálogo consolidado](./consolidada/CATALOGO_CONSOLIDADO.md) (191 perguntas em formato de implementação: IDs, valores de enum, rótulo, tooltip e opções nas 3 culturas) e [rastreabilidade](./consolidada/RASTREABILIDADE_FONTES.md) (os 710 itens das fontes, cada um com destino; só os 10 excluídos ficam fora)
 - `fontes/` — perguntas extraídas de cada site, no idioma original
 - `traducoes/` — traduções das extrações (en → pt-BR/es-ES e pt-BR → en-US/es-ES)
 

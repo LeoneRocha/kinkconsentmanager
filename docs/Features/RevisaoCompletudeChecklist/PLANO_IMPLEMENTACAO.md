@@ -12,7 +12,7 @@ Fluxo de agentes por etapa: `arquiteto` → `implementador` → [`ux`, só com a
 
 Antes de qualquer código, as 51 perguntas atuais e as três fontes foram consolidadas em [consolidada/](./consolidada/). É a **fonte única de conteúdo** das Etapas 2, 3 e 5:
 
-- [CATALOGO_CONSOLIDADO.md](./consolidada/CATALOGO_CONSOLIDADO.md): as 191 perguntas por grupo (51 `Minimal` + 140 `Complete`), com tipo, lote, opções e os termos originais de cada fonte.
+- [CATALOGO_CONSOLIDADO.md](./consolidada/CATALOGO_CONSOLIDADO.md): formato de implementação. Por grupo: `order`, `rolePairId`, título e descrição nas 3 culturas. Por pergunta: `id`, tipo, `versionType`, lote, `allowOtherOption`/`maxLength`/`profileEligible`, rótulo e tooltip em pt-BR/en-US/es-ES e IDs das fontes. Opções com `opt_id` nas 3 culturas. São 191 perguntas (51 `Minimal` + 140 `Complete`) e 52 opções.
 - [RASTREABILIDADE_FONTES.md](./consolidada/RASTREABILIDADE_FONTES.md): os 710 itens das fontes (Goctionni 115, KinkSheet 147, KinkList BR 331 + 117) com destino: pergunta, opção ou perfil. Sem destino: 0. Fora do produto: só os 10 de [ITENS_EXCLUIDOS.md](./ITENS_EXCLUIDOS.md).
 
 Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai do catálogo com decisão do PO registrada em `ITENS_EXCLUIDOS.md`. Se a matriz ou a lista de faltantes mudar, o consolidado é gerado de novo e a conferência tem que continuar com 0 itens sem destino.

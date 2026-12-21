@@ -54,7 +54,7 @@ flowchart LR
 | RC-07 | [x] | Plano de implementação por etapa | ✅ | 20/12/2026 |
 | RC-48 | [x] | Lista das 140 perguntas faltantes com rótulo, tooltip e opções em 3 culturas (`PERGUNTAS_FALTANTES.md`) | ✅ | 20/12/2026, conferida por script contra a matriz |
 | RC-49 | [x] | Registro dos 10 itens excluídos com termos originais (`ITENS_EXCLUIDOS.md`) | ✅ | 20/12/2026, decisão do PO |
-| RC-57 | [x] | Catálogo consolidado: 51 atuais + 140 novas com os termos originais das três fontes (`consolidada/CATALOGO_CONSOLIDADO.md`) | ✅ | 20/12/2026, gerado por script |
+| RC-57 | [x] | Catálogo consolidado em formato de implementação: 51 atuais + 140 novas, IDs, valores de enum, rótulo/tooltip/opções em 3 culturas e IDs das fontes (`consolidada/CATALOGO_CONSOLIDADO.md`) | ✅ | 20/12/2026, gerado por script |
 | RC-58 | [x] | Rastreabilidade dos 710 itens das fontes (`consolidada/RASTREABILIDADE_FONTES.md`): 0 sem destino, só os 10 ⛔ fora | ✅ | 20/12/2026; achou `KS-12.07` e `KLBR-C-06.21` sem destino, incluídos em `item_public_discreet_play` (⚠️ aprovado) |
 
 ## 4. RC-W1 — Versão Mínima
