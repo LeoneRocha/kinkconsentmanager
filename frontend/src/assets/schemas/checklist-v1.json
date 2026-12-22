@@ -173,6 +173,14 @@
               "value": "opt_ac_wound_skin_care",
               "order": 6,
               "languageStringKey": "opt_ac_wound_skin_care"
+            },
+            {
+              "optionUid": "option_c448717a-c5e6-4aef-b6c2-73b3e56bea31",
+              "questionUid": "question_eb2c26bb-a43c-4029-83a3-f862599062f5",
+              "id": "opt_ac_sleepover",
+              "value": "opt_ac_sleepover",
+              "order": 7,
+              "languageStringKey": "opt_ac_sleepover"
             }
           ]
         },
@@ -285,6 +293,30 @@
               "value": "opt_mat_bondage_tape",
               "order": 7,
               "languageStringKey": "opt_mat_bondage_tape"
+            },
+            {
+              "optionUid": "option_d3a2cdd2-7bc6-4453-a961-3cb17caacc77",
+              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+              "id": "opt_mat_nylon_rope",
+              "value": "opt_mat_nylon_rope",
+              "order": 8,
+              "languageStringKey": "opt_mat_nylon_rope"
+            },
+            {
+              "optionUid": "option_2997d137-49c8-4fcc-9adb-3d9f0bcd5800",
+              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+              "id": "opt_mat_chains",
+              "value": "opt_mat_chains",
+              "order": 9,
+              "languageStringKey": "opt_mat_chains"
+            },
+            {
+              "optionUid": "option_0f83f8bd-6e33-4a7b-a4ef-1cc17f867da8",
+              "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+              "id": "opt_mat_padlocks",
+              "value": "opt_mat_padlocks",
+              "order": 10,
+              "languageStringKey": "opt_mat_padlocks"
             }
           ]
         },
@@ -351,6 +383,38 @@
               "value": "opt_tool_belt_strap",
               "order": 6,
               "languageStringKey": "opt_tool_belt_strap"
+            },
+            {
+              "optionUid": "option_af8bbdf5-d616-4aa5-9468-d1d9531bc7ae",
+              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+              "id": "opt_tool_single_tail_whip",
+              "value": "opt_tool_single_tail_whip",
+              "order": 7,
+              "languageStringKey": "opt_tool_single_tail_whip"
+            },
+            {
+              "optionUid": "option_6929ac99-9738-46bd-b7ec-de4f9b9f4654",
+              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+              "id": "opt_tool_nine_tails",
+              "value": "opt_tool_nine_tails",
+              "order": 8,
+              "languageStringKey": "opt_tool_nine_tails"
+            },
+            {
+              "optionUid": "option_53133b73-f21e-4d6b-a77e-08142d1069f5",
+              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+              "id": "opt_tool_dragon_tail",
+              "value": "opt_tool_dragon_tail",
+              "order": 9,
+              "languageStringKey": "opt_tool_dragon_tail"
+            },
+            {
+              "optionUid": "option_daec9d09-92f9-4bd3-9102-f7b939f70e17",
+              "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+              "id": "opt_tool_club",
+              "value": "opt_tool_club",
+              "order": 10,
+              "languageStringKey": "opt_tool_club"
             }
           ]
         }

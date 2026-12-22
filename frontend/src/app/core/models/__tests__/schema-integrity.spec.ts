@@ -466,9 +466,33 @@ describe('Checklist Schema & i18n Integrity', () => {
       }
     }
 
-    expect(allUids).toHaveLength(83);
+    expect(allUids).toHaveLength(91);
     expect(new Set(allUids).size).toBe(allUids.length);
     expect([...eligibleIds].sort()).toEqual(PROFILE_ELIGIBLE_QUESTION_IDS);
+  });
+
+  // Cenário: Etapa 2 acrescentou 8 opções ao fim das listas de 3 perguntas atuais.
+  // Objetivo: Garantir que as opções novas existem na pergunta certa, no fim da lista, com UID válido.
+  it('should append the eight Stage 2 options at the end of the right questions with UID', () => {
+    const expected: Record<string, string[]> = {
+      item_aftercare_preferences: ['opt_ac_sleepover'],
+      item_bondage_materials: ['opt_mat_nylon_rope', 'opt_mat_chains', 'opt_mat_padlocks'],
+      item_impact_tools: [
+        'opt_tool_single_tail_whip',
+        'opt_tool_nine_tails',
+        'opt_tool_dragon_tail',
+        'opt_tool_club',
+      ],
+    };
+    const items = catalog.groups.flatMap((group) => group.items);
+
+    for (const [questionId, newIds] of Object.entries(expected)) {
+      const options = items.find((item) => item.id === questionId)?.options ?? [];
+      expect(options.slice(-newIds.length).map((option) => option.id)).toEqual(newIds);
+      for (const option of options.slice(-newIds.length)) {
+        expect(option.optionUid).toMatch(OPTION_UID_REGEX);
+      }
+    }
   });
 
   // Cenário: languageStringKey de grupo, pergunta e opção cruzado com os 3 idiomas.

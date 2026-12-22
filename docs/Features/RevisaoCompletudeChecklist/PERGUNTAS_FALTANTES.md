@@ -8,9 +8,11 @@ Este documento é a **lista pronta para as Etapas 3 (lote 1) e 5 (lote 2) da ver
 
 | Total | 🟦 Lote 1 — práticas comuns | 🟪 Lote 2 — nichos | Grupos novos |
 |---|---|---|---|
-| **140 perguntas, todas no arquivo da Completa (`checklist-v1-complete.json`)** | 37 | 103 (15 com redação de segurança) | 5 |
+| **135 perguntas, todas no arquivo da Completa (`checklist-v1-complete.json`)** | 37 | 98 (15 com redação de segurança) | 5 |
 
-Com elas o catálogo passa a ter: **Mínima 51 · Completa 191** perguntas.
+Com elas o catálogo passa a ter: **Mínima 51 · Completa 186** perguntas.
+
+> **Duplicidade (decisão do PO, 22/12/2026):** aplicadas as 5 fusões e os 11 ajustes de [ANALISE_DUPLICIDADE.md](./consolidada/ANALISE_DUPLICIDADE.md). Saíram `item_personal_service`, `item_harness_body`, `item_erotic_dance`, `item_sleepover_spooning` e `item_lectures`; as fontes delas foram para as perguntas que ficaram.
 
 ---
 
@@ -75,19 +77,17 @@ No catálogo da Completa (`checklist-v1-complete.json`, `versionType: 1` só na 
 | `item_visible_marks` | 🟦 | E | **Marcas visíveis no corpo**<br>Hematomas, chupões ou vergões que podem aparecer no dia seguinte, inclusive em lugares visíveis. | **Visible marks on the body**<br>Bruises, hickeys or welts that may show the next day, including in visible places. | **Marcas visibles en el cuerpo**<br>Moretones, chupetones o verdugones que pueden verse al día siguiente, también en zonas visibles. |
 | `item_real_names` | 🟪 | E | **Uso de nomes reais durante a cena**<br>Chamar a pessoa pelo nome real em vez de apelido ou nome de cena. | **Using real names during the scene**<br>Calling each other by real names instead of nicknames or scene names. | **Usar nombres reales en la escena**<br>Llamarse por el nombre real en lugar de apodos o nombres de escena. |
 
-### 3.2 `grp_affection_general` — Afeto, Preliminares e Geral (9)
+### 3.2 `grp_affection_general` — Afeto, Preliminares e Geral (7)
 
 | ID | V | Tipo | pt-BR | en-US | es-ES |
 |---|---|---|---|---|---|
 | `item_kissing` | 🟦 | E | **Beijo na boca**<br>Beijos nos lábios, com ou sem língua. | **Kissing on the mouth**<br>Kissing on the lips, with or without tongue. | **Besos en la boca**<br>Besos en los labios, con o sin lengua. |
 | `item_body_kissing_licking` | 🟦 | E | **Beijos e lambidas pelo corpo**<br>Beijar e lamber pescoço, orelhas, barriga, coxas e outras partes. | **Kissing and licking the body**<br>Kissing and licking the neck, ears, belly, thighs and other areas. | **Besos y lamidas por el cuerpo**<br>Besar y lamer cuello, orejas, vientre, muslos y otras zonas. |
-| `item_stripping` | 🟦 | E | **Striptease / despir a outra pessoa**<br>Tirar a roupa devagar para provocar, ou despir quem está com você. | **Striptease / undressing each other**<br>Slowly taking clothes off to tease, or undressing your partner. | **Striptease / desvestir a la otra persona**<br>Quitarse la ropa despacio para provocar, o desvestir a quien está contigo. |
-| `item_mutual_masturbation` | 🟦 | E | **Masturbação mútua**<br>Cada pessoa se toca, ou uma toca a outra, ao mesmo tempo. | **Mutual masturbation**<br>Touching yourselves or each other at the same time. | **Masturbación mutua**<br>Cada persona se toca, o se tocan entre sí, al mismo tiempo. |
-| `item_erotic_dance` | 🟪 | E | **Dança erótica**<br>Dançar para a outra pessoa ou assistir a uma dança sensual. | **Erotic dance**<br>Dancing for your partner or watching a sensual dance. | **Baile erótico**<br>Bailar para la otra persona o mirar un baile sensual. |
-| `item_sleepover_spooning` | 🟪 | E | **Dormir junto / conchinha**<br>Passar a noite junto e dormir abraçado(a) depois do sexo. | **Sleeping over / spooning**<br>Spending the night together and cuddling to sleep afterwards. | **Dormir juntos / cucharita**<br>Pasar la noche juntos y dormir abrazados después del sexo. |
+| `item_stripping` | 🟦 | E | **Striptease e dança erótica**<br>Tirar a roupa devagar ou dançar para provocar, despir quem está com você ou assistir a uma dança sensual. | **Striptease and erotic dance**<br>Slowly undressing or dancing to tease, undressing your partner, or watching a sensual dance. | **Striptease y baile erótico**<br>Quitarse la ropa despacio o bailar para provocar, desvestir a quien está contigo o ver un baile sensual. |
+| `item_mutual_masturbation` | 🟦 | E | **Masturbação mútua**<br>Cada pessoa se masturba ao mesmo tempo, vendo a outra. | **Mutual masturbation**<br>Each person masturbates at the same time, watching the other. | **Masturbación mutua**<br>Cada persona se masturba al mismo tiempo, mirando a la otra. |
 | `item_clothed_sex` | 🟪 | E | **Sexo de roupa**<br>Transar total ou parcialmente vestido(a). | **Clothed sex**<br>Having sex fully or partly dressed. | **Sexo con ropa**<br>Tener sexo total o parcialmente vestidos. |
 | `item_practical_sex_ed` | 🟪 | E | **Ensinar e aprender na prática**<br>Mostrar ou aprender, com calma, o que dá prazer ao corpo de cada um. | **Hands-on sex education**<br>Calmly showing or learning what feels good for each body. | **Enseñar y aprender en la práctica**<br>Mostrar o aprender, con calma, lo que da placer a cada cuerpo. |
-| `item_tantric` | 🟪 | E | **Estímulo tântrico / yoni**<br>Toque lento e prolongado, com foco na respiração e na sensação, sem pressa pelo orgasmo. | **Tantric / yoni stimulation**<br>Slow, prolonged touch focused on breath and sensation, with no rush to orgasm. | **Estimulación tántrica / yoni**<br>Contacto lento y prolongado, centrado en la respiración y la sensación, sin prisa por el orgasmo. |
+| `item_tantric` | 🟪 | E | **Massagem tântrica genital (yoni / lingam)**<br>Toque lento e prolongado na genitália, com foco na respiração e na sensação, sem pressa pelo orgasmo. | **Tantric genital massage (yoni / lingam)**<br>Slow, prolonged genital touch focused on breath and sensation, with no rush to orgasm. | **Masaje tántrico genital (yoni / lingam)**<br>Contacto lento y prolongado en los genitales, centrado en la respiración y la sensación, sin prisa por el orgasmo. |
 
 ### 3.3 `grp_sexual_acts` — Atos sexuais (15, grupo novo)
 
@@ -109,7 +109,7 @@ No catálogo da Completa (`checklist-v1-complete.json`, `versionType: 1` só na 
 | `item_special_positions` | 🟪 | E | **Posições especiais**<br>Balanço sexual, contra a parede, 69 e outras posições fora do comum. | **Special positions**<br>Sex swing, against the wall, 69 and other unusual positions. | **Posiciones especiales**<br>Columpio sexual, contra la pared, 69 y otras posiciones poco habituales. |
 | `item_masturbation_instructions` | 🟪 | E | **Instruções de masturbação (JOI)**<br>Uma pessoa diz como e quando a outra deve se masturbar. | **Masturbation instructions (JOI)**<br>One person tells the other how and when to masturbate. | **Instrucciones de masturbación (JOI)**<br>Una persona indica a la otra cómo y cuándo masturbarse. |
 
-### 3.4 `grp_bondage_restraint` — Bondage e Contenção (11)
+### 3.4 `grp_bondage_restraint` — Bondage e Contenção (10)
 
 | ID | V | Tipo | pt-BR | en-US | es-ES |
 |---|---|---|---|---|---|
@@ -121,16 +121,15 @@ No catálogo da Completa (`checklist-v1-complete.json`, `versionType: 1` só na 
 | `item_mental_bondage` | 🟪 | E | **Bondage mental**<br>Ficar parado(a) só por ordem, sem nada que prenda o corpo. | **Mental bondage**<br>Staying still by command alone, with nothing physically holding you. | **Bondage mental**<br>Quedarse quieto(a) solo por orden, sin nada que sujete el cuerpo. |
 | `item_frames_spreaders` | 🟪 | E | **Cruz, tronco e barras afastadoras**<br>Estruturas que prendem o corpo em pé ou mantêm braços e pernas afastados. | **Crosses, stocks and spreader bars**<br>Frames that hold the body upright or keep arms and legs apart. | **Cruz, cepo y barras separadoras**<br>Estructuras que sujetan el cuerpo de pie o mantienen brazos y piernas separados. |
 | `item_arm_restraints` | 🟪 | E | **Luvas de restrição, armbinder e camisa de força**<br>Peças que prendem mãos e braços juntos ou fechados. | **Mitts, armbinders and straitjackets**<br>Gear that keeps hands and arms bound together or closed. | **Manoplas, armbinder y camisa de fuerza**<br>Piezas que sujetan manos y brazos juntos o cerrados. |
-| `item_hoods_masks` | 🟪 | E | **Capuzes e máscaras**<br>Capuzes, máscaras e máscaras de gás que cobrem o rosto. Respiração livre sempre garantida. | **Hoods and masks**<br>Hoods, masks and gas masks covering the face. Free breathing must always be ensured. | **Capuchas y máscaras**<br>Capuchas, máscaras y máscaras de gas que cubren la cara. La respiración libre siempre garantizada. |
+| `item_hoods_masks` | 🟪 | E | **Capuzes e máscaras**<br>Capuzes, máscaras e máscaras de gás pelo visual e pela sensação da peça. Respiração livre sempre garantida. Isolar os sentidos fica em privação sensorial. | **Hoods and masks**<br>Hoods, masks and gas masks for how they look and feel. Free breathing must always be ensured. Shutting off the senses is under sensory deprivation. | **Capuchas y máscaras**<br>Capuchas, máscaras y máscaras de gas por su aspecto y su sensación. La respiración libre siempre garantizada. Aislar los sentidos está en privación sensorial. |
 | `item_nose_hooks` | 🟪 | E | **Ganchos e guias de nariz**<br>Gancho ou guia preso ao nariz para controle e humilhação leve. | **Nose hooks and leads**<br>A hook or lead attached to the nose for control and mild humiliation. | **Ganchos y correas de nariz**<br>Gancho o correa sujeto a la nariz para control y humillación leve. |
-| `item_harness_body` | 🟪 | E | **Harness / arreios de corpo**<br>Tiras de couro ou tecido usadas no corpo como visual ou ponto de amarração. | **Body harness**<br>Leather or fabric straps worn on the body as a look or as tie points. | **Arnés corporal**<br>Correas de cuero o tela en el cuerpo como estética o punto de amarre. |
 
 ### 3.5 `grp_impact_play` — Impact Play (7)
 
 | ID | V | Tipo | pt-BR | en-US | es-ES |
 |---|---|---|---|---|---|
-| `item_whip` | 🟦 | E | **Chicote**<br>Chicote de cauda única ou de várias caudas. Exige prática para acertar só onde é seguro. | **Whip**<br>Single-tail or multi-tail whip. Takes practice to strike only safe areas. | **Látigo**<br>Látigo de una o varias colas. Requiere práctica para golpear solo zonas seguras. |
-| `item_body_slapping` | 🟦 | E | **Tapas no corpo**<br>Tapas com a mão aberta em coxas, nádegas, seios ou costas. | **Body slapping**<br>Open-hand slaps on thighs, buttocks, breasts or back. | **Cachetadas en el cuerpo**<br>Golpes con la mano abierta en muslos, nalgas, pechos o espalda. |
+| `item_whip` | 🟦 | E | **Chicote**<br>Chicote rígido de cauda única, de nove caudas ou cauda de dragão, mais intenso que o flogger. Exige prática para acertar só onde é seguro. | **Whip**<br>Stiff single-tail, cat-o'-nine-tails or dragon-tail whip, more intense than a flogger. Takes practice to strike only safe areas. | **Látigo**<br>Látigo rígido de una cola, de nueve colas o de cola de dragón, más intenso que el flogger. Requiere práctica para golpear solo zonas seguras. |
+| `item_body_slapping` | 🟦 | E | **Tapas no corpo**<br>Tapas com a mão aberta em seios, costas ou barriga. Nádegas e coxas ficam no spanking. | **Body slapping**<br>Open-hand slaps on breasts, back or belly. Buttocks and thighs are under spanking. | **Cachetadas en el cuerpo**<br>Golpes con la mano abierta en pechos, espalda o vientre. Nalgas y muslos están en spanking. |
 | `item_genital_slapping` | 🟪 | E | **Tapas na genitália**<br>Tapas leves ou moderados na vulva, no pênis ou nos testículos. | **Genital slapping**<br>Light or moderate slaps on the vulva, penis or testicles. | **Cachetadas en los genitales**<br>Golpes leves o moderados en la vulva, el pene o los testículos. |
 | `item_punching_beating` | 🟪 | E | **Socos e surras**<br>Impacto forte com punho ou objeto pesado. Evite cabeça, coluna, rins e articulações. | **Punching and beatings**<br>Hard impact with fists or heavy objects. Avoid head, spine, kidneys and joints. | **Puñetazos y palizas**<br>Impacto fuerte con el puño u objetos pesados. Evita cabeza, columna, riñones y articulaciones. |
 | `item_bastinado` | 🟪 | E | **Bastinado**<br>Golpes na sola dos pés com a mão ou um instrumento. | **Bastinado**<br>Strikes to the soles of the feet with the hand or an implement. | **Bastinado**<br>Golpes en las plantas de los pies con la mano o un instrumento. |
@@ -143,18 +142,18 @@ No catálogo da Completa (`checklist-v1-complete.json`, `versionType: 1` só na 
 |---|---|---|---|---|---|
 | `item_tickling` | 🟦 | E | **Cócegas**<br>Fazer cócegas, com ou sem a pessoa contida. | **Tickling**<br>Tickling, with or without the person restrained. | **Cosquillas**<br>Hacer cosquillas, con o sin la persona inmovilizada. |
 | `item_sensation_play` | 🟦 | E | **Jogo sensorial**<br>Penas, tecidos, roda de Wartenberg e outros estímulos na pele, sem dor intensa. | **Sensation play**<br>Feathers, fabrics, Wartenberg wheels and other skin sensations, without intense pain. | **Juego sensorial**<br>Plumas, telas, rueda de Wartenberg y otros estímulos en la piel, sin dolor intenso. |
-| `item_pinching_clothespins` | 🟦 | E | **Beliscões e prendedores de roupa**<br>Beliscar ou prender a pele com prendedores. Retire aos poucos: a dor aumenta ao soltar. | **Pinching and clothespins**<br>Pinching or clamping skin with clothespins. Remove gradually: it hurts more on release. | **Pellizcos y pinzas de ropa**<br>Pellizcar o sujetar la piel con pinzas. Retíralas poco a poco: duele más al soltar. |
+| `item_pinching_clothespins` | 🟦 | E | **Beliscões e prendedores de roupa**<br>Beliscar ou prender a pele com prendedores, fora dos mamilos. Retire aos poucos: a dor aumenta ao soltar. Grampos de mamilo têm pergunta própria. | **Pinching and clothespins**<br>Pinching or clamping skin with clothespins, away from the nipples. Remove gradually: it hurts more on release. Nipple clamps have their own question. | **Pellizcos y pinzas de ropa**<br>Pellizcar o sujetar la piel con pinzas, fuera de los pezones. Retíralas poco a poco: duele más al soltar. Las pinzas de pezón tienen su propia pregunta. |
 | `item_hair_pulling` | 🟦 | E | **Puxões de cabelo**<br>Puxar o cabelo pela raiz, perto do couro cabeludo, sem tranco no pescoço. | **Hair pulling**<br>Pulling hair from the roots, close to the scalp, without jerking the neck. | **Tirones de pelo**<br>Tirar del pelo desde la raíz, cerca del cuero cabelludo, sin tirones al cuello. |
-| `item_gagging` | 🟦 | E | **Engasgos**<br>Provocar o reflexo de engasgo com dedos ou durante o sexo oral. | **Gagging**<br>Triggering the gag reflex with fingers or during oral sex. | **Arcadas**<br>Provocar el reflejo nauseoso con los dedos o durante el sexo oral. |
+| `item_gagging` | 🟦 | E | **Engasgos**<br>Provocar o reflexo de engasgo de propósito, com dedos, objeto ou durante o oral. | **Gagging**<br>Deliberately triggering the gag reflex with fingers, an object or during oral sex. | **Arcadas**<br>Provocar a propósito el reflejo nauseoso con los dedos, un objeto o durante el sexo oral. |
 | `item_genital_torture` | 🟪 | E | **Tortura genital**<br>Dor na genitália com pinças, pesos ou pressão (inclui CBT). | **Genital torture**<br>Pain to the genitals with clamps, weights or pressure (includes CBT). | **Tortura genital**<br>Dolor en los genitales con pinzas, pesos o presión (incluye CBT). |
-| `item_breast_torture` | 🟪 | E | **Tortura nos seios**<br>Dor nos seios com apertos, amarrações, pinças ou impacto. | **Breast torture**<br>Pain to the breasts with squeezing, binding, clamps or impact. | **Tortura de pechos**<br>Dolor en los pechos con apretones, ataduras, pinzas o impacto. |
+| `item_breast_torture` | 🟪 | E | **Tortura nos seios**<br>Apertos e amarrações nos seios. Grampos de mamilo e tapas têm pergunta própria. | **Breast torture**<br>Squeezing and binding the breasts. Nipple clamps and slapping have their own questions. | **Tortura de pechos**<br>Apretones y ataduras en los pechos. Las pinzas de pezón y las cachetadas tienen su propia pregunta. |
 | `item_cupping` | 🟪 | E | **Ventosas / sucção**<br>Copos de sucção na pele ou nos mamilos, que deixam marcas arroxeadas. | **Cupping / suction**<br>Suction cups on the skin or nipples, which leave purple marks. | **Ventosas / succión**<br>Ventosas en la piel o los pezones, que dejan marcas moradas. |
 | `item_abrasion` | 🟪 | E | **Abrasão**<br>Atrito na pele com material áspero, sem chegar a ferir. | **Abrasion**<br>Rubbing the skin with rough material, without breaking it. | **Abrasión**<br>Fricción en la piel con material áspero, sin llegar a herir. |
 | `item_knife_play` | 🟪 | E | **Facas e garras sem corte**<br>Passar lâmina ou garras na pele pela sensação e pelo medo, sem cortar. | **Knife and claw play (no cutting)**<br>Running a blade or claws over the skin for sensation and fear, without cutting. | **Cuchillos y garras sin corte**<br>Pasar una hoja o garras por la piel por la sensación y el miedo, sin cortar. |
 | `item_stretching` | 🟪 | E | **Dilatação**<br>Dilatar vagina ou ânus aos poucos, com espéculo, ganchos ou brinquedos progressivos. | **Stretching**<br>Gradually stretching the vagina or anus with speculums, hooks or graduated toys. | **Dilatación**<br>Dilatar vagina o ano poco a poco, con espéculo, ganchos o juguetes progresivos. |
 | `item_enemas` | 🟪 | E | **Enemas**<br>Introduzir líquido no reto. Só água morna e volume pequeno. | **Enemas**<br>Introducing liquid into the rectum. Only lukewarm water and small amounts. | **Enemas**<br>Introducir líquido en el recto. Solo agua tibia y poca cantidad. |
 
-### 3.7 `grp_domination_power` — Dominação, Submissão e Poder (18)
+### 3.7 `grp_domination_power` — Dominação, Submissão e Poder (16)
 
 | ID | V | Tipo | pt-BR | en-US | es-ES |
 |---|---|---|---|---|---|
@@ -164,15 +163,13 @@ No catálogo da Completa (`checklist-v1-complete.json`, `versionType: 1` só na 
 | `item_clothing_control` | 🟦 | E | **Controle de roupas e nudez**<br>A pessoa dominante escolhe o que a outra veste ou quando fica nua. | **Clothing and nudity control**<br>The dominant chooses what the other wears or when they are naked. | **Control de ropa y desnudez**<br>La persona dominante elige qué viste la otra o cuándo está desnuda. |
 | `item_brat_resistance` | 🟦 | E | **Resistência / brat**<br>A pessoa submissa desafia e provoca de propósito para ser "domada". | **Resistance / bratting**<br>The submissive deliberately defies and teases in order to be "tamed". | **Resistencia / brat**<br>La persona sumisa desafía y provoca a propósito para ser "domada". |
 | `item_symbolic_accessory` | 🟪 | E | **Acessório simbólico de posse**<br>Coleira discreta, pulseira ou anel usado no dia a dia como sinal da dinâmica. | **Symbolic ownership accessory**<br>A discreet collar, bracelet or ring worn daily as a sign of the dynamic. | **Accesorio simbólico de pertenencia**<br>Collar discreto, pulsera o anillo usado a diario como señal de la dinámica. |
-| `item_personal_service` | 🟪 | E | **Serviços pessoais**<br>Lustrar botas, servir bebidas, dirigir e outros serviços à pessoa dominante. | **Personal service**<br>Polishing boots, serving drinks, driving and other services for the dominant. | **Servicio personal**<br>Lustrar botas, servir bebidas, conducir y otros servicios para la persona dominante. |
 | `item_lifestyle_control` | 🟪 | E ⚠️ | **Controle de rotina**<br>Regras sobre comida, sono, exercício ou uso do banheiro. O controle nunca pode pôr a saúde em risco. | **Lifestyle control**<br>Rules about food, sleep, exercise or bathroom use. Control must never put health at risk. | **Control de la rutina**<br>Reglas sobre comida, sueño, ejercicio o uso del baño. El control nunca puede poner en riesgo la salud. |
 | `item_crawling` | 🟪 | E | **Rastejar / andar de quatro**<br>Deslocar-se de joelhos ou de quatro por ordem. Use joelheiras ou piso macio. | **Crawling**<br>Moving on knees or all fours on command. Use knee pads or soft flooring. | **Gatear**<br>Desplazarse de rodillas o a cuatro patas por orden. Usa rodilleras o suelo blando. |
 | `item_human_furniture` | 🟪 | E | **Móvel ou objeto de arte humano**<br>Servir de mesa, apoio de pés ou peça decorativa, imóvel. | **Human furniture or art**<br>Serving as a table, footrest or decorative piece, holding still. | **Mueble u obra de arte humana**<br>Servir de mesa, reposapiés o pieza decorativa, sin moverse. |
 | `item_journaling` | 🟪 | E | **Diário de submissão**<br>Escrever um diário ou relatório para a pessoa dominante. | **Submission journal**<br>Keeping a journal or reports for the dominant. | **Diario de sumisión**<br>Escribir un diario o informes para la persona dominante. |
-| `item_lectures` | 🟪 | E | **Sermões e correção verbal**<br>Ouvir uma bronca ou sermão como parte da disciplina. | **Lectures and verbal correction**<br>Being scolded or lectured as part of discipline. | **Sermones y corrección verbal**<br>Recibir una regañina o sermón como parte de la disciplina. |
 | `item_hypnosis` | 🟪 | E | **Hipnose erótica**<br>Indução hipnótica ou de transe com gatilhos combinados antes. | **Erotic hypnosis**<br>Hypnotic or trance induction with triggers agreed in advance. | **Hipnosis erótica**<br>Inducción hipnótica o de trance con disparadores acordados antes. |
 | `item_competition` | 🟪 | E | **Competições entre submissos(as)**<br>Disputas entre pessoas submissas, ou com a dominante, com prêmio ou castigo. | **Submissive competitions**<br>Contests between submissives, or with the dominant, with a reward or penalty. | **Competiciones entre sumisos(as)**<br>Retos entre personas sumisas, o con la dominante, con premio o castigo. |
-| `item_slave_training` | 🟪 | E | **Treinamento de submissão / escravidão consensual**<br>Treino contínuo de regras e obediência, num papel de "escravo(a)" combinado entre adultos. | **Submission training / consensual slavery**<br>Ongoing training in rules and obedience, in a "slave" role agreed between adults. | **Entrenamiento de sumisión / esclavitud consensuada**<br>Entrenamiento continuo de reglas y obediencia, en un rol de "esclavo(a)" acordado entre adultos. |
+| `item_slave_training` | 🟪 | E | **Mestre(a) e escravo(a) (M/s)**<br>Dinâmica Mestre(a)/escravo(a) entre adultos, com treino de obediência. Regras do dia a dia ficam em protocolos. | **Master/slave (M/s)**<br>A Master/slave dynamic between adults, with obedience training. Day-to-day rules are under protocols. | **Amo(a) y esclavo(a) (M/s)**<br>Dinámica Amo(a)/esclavo(a) entre adultos, con entrenamiento de obediencia. Las reglas del día a día están en protocolos. |
 | `item_public_discreet_play` | 🟪 | E ⚠️ | **Jogo discreto em público**<br>Ordens ou brinquedos discretos em lugar público. Ninguém de fora percebe ou participa, e não há exposição sexual a terceiros. | **Discreet public play**<br>Discreet commands or toys in a public place. No outsider notices or takes part, and there is no sexual exposure to others. | **Juego discreto en público**<br>Órdenes o juguetes discretos en un lugar público. Nadie ajeno lo nota ni participa, y no hay exposición sexual a terceros. |
 | `item_forced_bisexuality` | 🟪 | E ⚠️ | **Bissexualidade combinada**<br>Por ordem combinada antes, interagir com alguém do mesmo gênero. Fora da cena, a orientação de ninguém é imposta. | **Agreed bisexual play**<br>By prior agreement, being ordered to play with someone of the same gender. Outside the scene, no one's orientation is imposed. | **Bisexualidad acordada**<br>Por orden acordada antes, interactuar con alguien del mismo género. Fuera de la escena, no se impone la orientación de nadie. |
 | `item_caregiver_little` | 🟪 | E ⚠️ | **Dinâmica cuidador(a)/little (DD/lg)**<br>Dinâmica de cuidado e acolhimento entre adultos, sem qualquer referência a menores de idade. | **Caregiver/little dynamic (DD/lg)**<br>A nurturing, caring dynamic between adults, with no reference whatsoever to minors. | **Dinámica cuidador(a)/little (DD/lg)**<br>Dinámica de cuidado y protección entre adultos, sin ninguna referencia a menores de edad. |
@@ -182,12 +179,12 @@ No catálogo da Completa (`checklist-v1-complete.json`, `versionType: 1` só na 
 | ID | V | Tipo | pt-BR | en-US | es-ES |
 |---|---|---|---|---|---|
 | `item_foot_fetish` | 🟦 | E | **Pés (podolatria)**<br>Admirar, massagear, beijar ou adorar pés. | **Feet**<br>Admiring, massaging, kissing or worshipping feet. | **Pies (podolatría)**<br>Admirar, masajear, besar o adorar pies. |
-| `item_shoes_boots_gloves` | 🟪 | E | **Sapatos, botas, saltos e luvas**<br>Atração por calçados e luvas, vestidos ou como objeto de adoração. | **Shoes, boots, heels and gloves**<br>Attraction to footwear and gloves, worn or as objects of worship. | **Zapatos, botas, tacones y guantes**<br>Atracción por el calzado y los guantes, puestos o como objeto de adoración. |
+| `item_shoes_boots_gloves` | 🟪 | E | **Sapatos, botas e luvas**<br>Atração por calçados e luvas, vestidos ou como objeto de adoração. | **Shoes, boots and gloves**<br>Attraction to footwear and gloves, worn or as objects of worship. | **Zapatos, botas y guantes**<br>Atracción por el calzado y los guantes, puestos o como objeto de adoración. |
 | `item_corsets` | 🟪 | E | **Espartilhos**<br>Usar ou ver espartilhos, inclusive para afinar a cintura. | **Corsets**<br>Wearing or seeing corsets, including for waist training. | **Corsés**<br>Usar o ver corsés, también para afinar la cintura. |
 | `item_formal_clothing` | 🟪 | E | **Roupa social / formal**<br>Terno, vestido de gala e roupas formais na cena. | **Formal clothing**<br>Suits, evening dresses and formal wear in the scene. | **Ropa formal**<br>Traje, vestido de gala y ropa formal en la escena. |
 | `item_zentai` | 🟪 | E | **Zentai**<br>Macacão de tecido elástico que cobre o corpo inteiro, inclusive o rosto. | **Zentai**<br>Stretch-fabric suit covering the whole body, including the face. | **Zentai**<br>Mono de tela elástica que cubre todo el cuerpo, incluida la cara. |
 | `item_fur` | 🟪 | E | **Pelagem / peles**<br>Toque e visual de pelúcia ou peles (preferir sintéticas). | **Fur**<br>The touch and look of plush or fur (synthetic preferred). | **Pelaje / pieles**<br>Tacto y estética de peluche o pieles (preferir sintéticas). |
-| `item_feminization` | 🟪 | E | **Feminização**<br>Vestir, maquiar ou tratar alguém de forma feminina como parte da cena. | **Feminization**<br>Dressing, making up or treating someone as feminine as part of the scene. | **Feminización**<br>Vestir, maquillar o tratar a alguien de forma femenina como parte de la escena. |
+| `item_feminization` | 🟪 | E | **Feminização**<br>Ser tratado(a) no feminino na cena: nome, maquiagem, postura. Vestir a roupa sozinho fica no cross-dressing. | **Feminization**<br>Being treated as feminine in the scene: name, makeup, posture. Just wearing the clothes is under cross-dressing. | **Feminización**<br>Ser tratado(a) en femenino en la escena: nombre, maquillaje, postura. Solo vestir la ropa está en cross-dressing. |
 | `item_hands_fetish` | 🟪 | E | **Mãos**<br>Atração por mãos: ver, tocar, beijar ou adorar. | **Hands**<br>Attraction to hands: seeing, touching, kissing or worshipping them. | **Manos**<br>Atracción por las manos: ver, tocar, besar o adorar. |
 | `item_oral_fixation` | 🟪 | E | **Fixação oral**<br>Ter a boca ocupada: chupar, morder ou segurar algo com a boca. | **Oral fixation**<br>Keeping the mouth busy: sucking, biting or holding something in it. | **Fijación oral**<br>Tener la boca ocupada: chupar, morder o sostener algo con la boca. |
 | `item_shaving` | 🟪 | E | **Barbear / depilar a outra pessoa**<br>Raspar barba ou pelos de alguém como ritual de cuidado ou controle. | **Shaving your partner**<br>Shaving someone's beard or body hair as a ritual of care or control. | **Afeitar / depilar a la otra persona**<br>Rasurar la barba o el vello de alguien como ritual de cuidado o control. |
@@ -338,18 +335,18 @@ Chave i18n em `options.<opt_id>` nas três culturas. Nenhuma opção tem "Outro"
 | Grupo | 🟦 | 🟪 | ⚠️ | Total |
 |---|---|---|---|---|
 | `grp_safety_health` | 3 | 1 | 0 | 4 |
-| `grp_affection_general` | 4 | 5 | 0 | 9 |
+| `grp_affection_general` | 4 | 3 | 0 | 7 |
 | `grp_sexual_acts` | 7 | 8 | 0 | 15 |
-| `grp_bondage_restraint` | 3 | 8 | 0 | 11 |
+| `grp_bondage_restraint` | 3 | 7 | 0 | 10 |
 | `grp_impact_play` | 2 | 5 | 0 | 7 |
 | `grp_sensation_pain` | 5 | 7 | 0 | 12 |
-| `grp_domination_power` | 5 | 13 | 4 | 18 |
+| `grp_domination_power` | 5 | 11 | 4 | 16 |
 | `grp_roleplay_gear` | 1 | 14 | 3 | 15 |
 | `grp_breath_edge` | 0 | 9 | 3 | 9 |
 | `grp_group_exhibition` | 4 | 4 | 0 | 8 |
 | `grp_roleplay_scenes` | 2 | 12 | 2 | 14 |
 | `grp_body_fluids` | 1 | 8 | 2 | 9 |
 | `grp_attraction_fantasy` | 0 | 9 | 1 | 9 |
-| **Total** | **37** | **103** | **15** | **140** |
+| **Total** | **37** | **98** | **15** | **135** |
 
-Opções novas: 4 + 3 + 6 + 9 + 7 = **29**. Chaves i18n novas por cultura: 140 rótulos + 140 tooltips + 29 opções + 5 títulos + 5 descrições de grupo = **319**.
+Opções novas: 4 + 3 + 6 + 9 + 7 = **29**. Chaves i18n novas por cultura: 135 rótulos + 135 tooltips + 29 opções + 5 títulos + 5 descrições de grupo = **309**.

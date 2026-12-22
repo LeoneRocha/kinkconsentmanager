@@ -18,7 +18,7 @@
     },
     "item_cuddling_affection": {
       "label": "Cuddling & physical affection",
-      "tooltip": "Affectionate touch, holding, kissing, and physical closeness before, during, or after a scene."
+      "tooltip": "Affectionate touch, hugging, spooning, and physical closeness before, during, or after the scene."
     },
     "item_oral_stimulation": {
       "label": "Oral stimulation",
@@ -46,7 +46,7 @@
     },
     "item_cuffs_light": {
       "label": "Cuffs & light restraint",
-      "tooltip": "Wrist or ankle restraint using padded, leather, or metal cuffs while preserving circulation and joint comfort."
+      "tooltip": "Restraining wrists or ankles with padded, leather, metal, thumb, or toe cuffs. Protect circulation and comfort."
     },
     "item_rope_shibari": {
       "label": "Rope bondage (Shibari / Kinbaku)",
@@ -58,7 +58,7 @@
     },
     "item_gag": {
       "label": "Gag",
-      "tooltip": "Oral restraint limiting speech; requires continuous airway monitoring and an agreed non-verbal safeword signal."
+      "tooltip": "Item that limits speech, such as a ball, cloth, tape, bar, ring, inflatable, or muzzle. Check breathing constantly and agree on a non-verbal stop signal."
     },
     "item_collar_leash": {
       "label": "Collar & leash",
@@ -70,7 +70,7 @@
     },
     "item_sensory_deprivation": {
       "label": "Sensory deprivation",
-      "tooltip": "Combining blindfolds, ear protection, or tactile isolation to reduce external sensory input."
+      "tooltip": "Reducing one or more senses (sight, hearing, speech, smell, or touch) with a blindfold, ear protection, or touch isolation."
     },
     "item_cage_confinement": {
       "label": "Cage or confinement",
@@ -90,7 +90,7 @@
     },
     "item_flogger": {
       "label": "Flogger",
-      "tooltip": "Multi-tailed implement capable of everything from gentle warm-up thudding to intense impact."
+      "tooltip": "Implement with many flexible strips, from a soft, warming feel to intense impact."
     },
     "item_cane": {
       "label": "Cane",
@@ -117,8 +117,8 @@
       "tooltip": "Applying ice cubes or chilled implements to the skin, alone or alternated with warmth."
     },
     "item_nipple_clamps": {
-      "label": "Nipple clamps & clothespins",
-      "tooltip": "Applying adjustable pressure to the nipples; periodic release is recommended to maintain healthy circulation."
+      "label": "Nipple clamps",
+      "tooltip": "Gradual pressure on the nipples using adjustable clamps, clover clamps, or weights. Release them from time to time to keep blood flowing."
     },
     "item_scratching": {
       "label": "Scratching",
@@ -134,7 +134,7 @@
     },
     "item_play_piercing": {
       "label": "Needles / Play piercing",
-      "tooltip": "Temporary piercing using sterile single-use needles; requires strict asepsis, sharps disposal, and specialized skill."
+      "tooltip": "Temporary piercing using sterile single-use needles; requires strict sterile technique, safe needle disposal, and specialized skill."
     },
     "item_ds_dynamic": {
       "label": "D/s dynamic (Scene or 24/7)",
@@ -142,7 +142,7 @@
     },
     "item_domestic_servitude": {
       "label": "Domestic servitude",
-      "tooltip": "Serving, tending, or performing household tasks for a partner within a playful or structured service dynamic."
+      "tooltip": "Caring for, tidying up for, or serving a partner, such as polishing boots, serving drinks, or driving, in a playful or agreed-rules setting."
     },
     "item_pet_play": {
       "label": "Pet play",
@@ -150,7 +150,7 @@
     },
     "item_consensual_discipline": {
       "label": "Consensual discipline & punishment",
-      "tooltip": "Pre-negotiated rules, tasks, and consensual corrective consequences within clear limits."
+      "tooltip": "Pre-agreed rules, tasks, and corrections (such as a lecture) within clear limits."
     },
     "item_orgasm_control": {
       "label": "Orgasm control & denial",
@@ -162,7 +162,7 @@
     },
     "item_body_worship": {
       "label": "Body worship",
-      "tooltip": "Focused sensory devotion and adoration toward specific body parts (e.g., feet, thighs, torso) via touch and kisses."
+      "tooltip": "Devotion and attention given to body parts (such as genitals, buttocks, or torso), with kisses and touch."
     },
     "item_gear_leather": {
       "label": "Leather gear",
@@ -185,8 +185,8 @@
       "tooltip": "Wearing clothing associated with another gender expression during intimate play or roleplay."
     },
     "item_gear_toys_vibrators": {
-      "label": "Toys, plugs & vibrators",
-      "tooltip": "Using vibrators, dildos, anal plugs, or stimulators made from body-safe, properly sanitized materials."
+      "label": "Toys & vibrators",
+      "tooltip": "Vibrators (such as wand massagers or insertable ones), suction toys, penis rings, dildos, and other stimulators made of body-safe, well-cleaned materials."
     },
     "item_breathplay_choking": {
       "label": "Breathplay / Choking",
@@ -228,6 +228,14 @@
     "opt_tool_suede_flogger": "Suede or soft leather flogger",
     "opt_tool_riding_crop": "Riding crop",
     "opt_tool_rattan_cane": "Rattan cane",
-    "opt_tool_belt_strap": "Leather belt or strap"
+    "opt_tool_belt_strap": "Leather belt or strap",
+    "opt_ac_sleepover": "Sleeping over / spending the night",
+    "opt_mat_nylon_rope": "Nylon rope",
+    "opt_mat_chains": "Chains",
+    "opt_tool_single_tail_whip": "Single-tail whip",
+    "opt_tool_nine_tails": "Nine-tail whip (cat-o'-nine-tails)",
+    "opt_tool_dragon_tail": "Dragon-tail whip",
+    "opt_mat_padlocks": "Padlocks",
+    "opt_tool_club": "Club"
   }
 }

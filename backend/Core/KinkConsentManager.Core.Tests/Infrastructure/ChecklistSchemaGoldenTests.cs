@@ -17,8 +17,8 @@ public sealed class ChecklistSchemaGoldenTests
         var golden = ReadGolden();
         var embedded = ReadEmbeddedPairs();
 
-        embedded.Should().HaveCount(83);
-        golden.Should().HaveCount(83);
+        embedded.Should().HaveCount(91);
+        golden.Should().HaveCount(91);
         embedded.Should().BeEquivalentTo(golden);
     }
 

@@ -12,7 +12,7 @@ Fluxo de agentes por etapa: `arquiteto` → `implementador` → [`ux`, só com a
 
 Antes de qualquer código, as 51 perguntas atuais e as três fontes foram consolidadas em [consolidada/](./consolidada/). É a **fonte única de conteúdo** das Etapas 2, 3 e 5:
 
-- [CATALOGO_CONSOLIDADO.md](./consolidada/CATALOGO_CONSOLIDADO.md): formato de implementação. Por grupo: `order`, `rolePairId`, título e descrição nas 3 culturas. Por pergunta: `id`, tipo, `versionType`, lote, `allowOtherOption`/`maxLength`/`profileEligible`, rótulo e tooltip em pt-BR/en-US/es-ES e IDs das fontes. Opções com `opt_id` nas 3 culturas. São 191 perguntas (51 `Minimal` + 140 `Complete`) e 52 opções.
+- [CATALOGO_CONSOLIDADO.md](./consolidada/CATALOGO_CONSOLIDADO.md): formato de implementação. Por grupo: `order`, `rolePairId`, título e descrição nas 3 culturas. Por pergunta: `id`, tipo, `versionType`, lote, `allowOtherOption`/`maxLength`/`profileEligible`, rótulo e tooltip em pt-BR/en-US/es-ES e IDs das fontes. Opções com `opt_id` nas 3 culturas. São 186 perguntas (51 `Minimal` + 135 `Complete`) e 52 opções.
 - [RASTREABILIDADE_FONTES.md](./consolidada/RASTREABILIDADE_FONTES.md): os 710 itens das fontes (Goctionni 115, KinkSheet 147, KinkList BR 331 + 117) com destino: pergunta, opção ou perfil. Sem destino: 0. Fora do produto: só os 10 de [ITENS_EXCLUIDOS.md](./ITENS_EXCLUIDOS.md).
 
 Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai do catálogo com decisão do PO registrada em `ITENS_EXCLUIDOS.md`. Se a matriz ou a lista de faltantes mudar, o consolidado é gerado de novo e a conferência tem que continuar com 0 itens sem destino.
@@ -132,6 +132,7 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
 **Objetivo:** criar o arquivo da Completa, `checklist-v1-complete.json` (`versionType: 1` na raiz), com as 51 perguntas da Mínima e as 37 de práticas comuns (🟦 na lista), mais os grupos novos que elas usam.
 
 1. PO fecha Q6 (posição dos grupos novos).
+1a. **Mescla no `PUT` (RC-61), antes de registrar a Completa no backend:** **Mesclar** (decisão do PO, 22/12/2026): num `PUT` **sem** `versionType` (app antigo) para um checklist salvo como `Complete`, o servidor mantém as respostas salvas das perguntas que não são da Mínima e aplica só as respostas enviadas para as perguntas da Mínima. Um `PUT` **com** `versionType` (app atual) continua substituindo tudo, como hoje. Testes NUnit: app antigo em checklist Completo não perde as respostas das perguntas novas; app atual substitui; checklist Mínimo sem mudança.
 2. Gerar `checklist-v1-complete.json` a partir do `checklist-v1.json` (mesmos UIDs nas 51) e inserir as perguntas e grupos novos com `origin: 0` e `participantRoles` completos. O `catalog:uids` passa a tratar os dois arquivos: gera os UIDs novos, propaga as duas cópias ao backend, cresce o golden e o `--check` falha se uma pergunta comum divergir entre os arquivos. Registrar o arquivo em `CHECKLIST_CATALOG_BY_VERSION` (FE) e no registro do backend. O `checklist-v1.json` não muda.
 3. Chaves i18n em `questions/{pt-BR,en-US,es-ES}.json` (rótulo + tooltip) e `questions/groups/*`, a partir das traduções de [traducoes/](./traducoes/) revisadas pelo `redator`.
 4. A tela ainda não oferece a Completa (a escolha só aparece no painel, na Etapa 6). Testes garantem que um checklist Mínimo continua carregando `checklist-v1.json` e não vê as perguntas novas, em todos os modos e exportações.
@@ -150,9 +151,9 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
 ## Etapa 5 — Conteúdo da Completa, lote 2 (`RC-W5`)
 
 1. PO decide os itens ⚠️ (Q4) e o que vira opção de múltipla escolha para encurtar a Completa.
-2. Mesmo processo da Etapa 3 para as 103 perguntas de nicho (🟪 na lista), no mesmo arquivo `checklist-v1-complete.json`.
+2. Mesmo processo da Etapa 3 para as 98 perguntas de nicho (🟪 na lista), no mesmo arquivo `checklist-v1-complete.json`.
 3. A Completa fica pronta no catálogo; ela só aparece para a pessoa na Etapa 6 (painel).
-4. Teste de desempenho de render e exportação com o catálogo inteiro (191 perguntas).
+4. Teste de desempenho de render e exportação com o catálogo inteiro (186 perguntas).
 
 ## Etapa 6 — Painel "Checklists" e disponibilização (`RC-W6`)
 
@@ -163,7 +164,7 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
 3. Cartões sem `role="link"`; cada ação é um `<button>`.
 4. Ações por estado: Começar; Continuar e Iniciar novo no cartão em uso; Passar para a Completa (com confirmação; erro não muda nada); Iniciar novo na Mínima (com confirmação de substituição).
 5. "Iniciar novo" cria o checklist na edição do cartão.
-6. Selo "Em uso" e progresso pela edição salva (ex.: `51 / 191 (27%)` depois de subir).
+6. Selo "Em uso" e progresso pela edição salva (ex.: `51 / 186 (27%)` depois de subir).
 7. i18n da seção 6 do documento da etapa, nas 3 culturas; telemetria só com os números da edição.
 8. `ux` (com aprovação do PO) e `qa` E2E em desktop, Android e iPhone/PWA.
 

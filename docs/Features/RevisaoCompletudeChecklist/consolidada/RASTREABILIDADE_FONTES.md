@@ -224,9 +224,9 @@ Um item pode ter mais de um destino (ex.: vira pergunta e também opção dela).
 | `KS-01.02` | Hugging | pergunta `item_cuddling_affection` (Mínima) |
 | `KS-01.03` | Kissing (body) | pergunta `item_body_kissing_licking` (Completa, lote 1) |
 | `KS-01.04` | Kissing (mouth) | pergunta `item_kissing` (Completa, lote 1) |
-| `KS-01.05` | Spooning | pergunta `item_sleepover_spooning` (Completa, lote 2) |
+| `KS-01.05` | Spooning | pergunta `item_cuddling_affection` (Mínima) |
 | `KS-01.06` | Using real names | pergunta `item_real_names` (Completa, lote 2) |
-| `KS-01.07` | Sleepover | pergunta `item_sleepover_spooning` (Completa, lote 2)<br>🔀 opção de `item_aftercare_preferences` |
+| `KS-01.07` | Sleepover | pergunta `item_aftercare_preferences` (Mínima)<br>🔀 opção de `item_aftercare_preferences` |
 
 ### KS-02 — Clothing
 
@@ -610,9 +610,9 @@ Um item pode ter mais de um destino (ex.: vira pergunta e também opção dela).
 | `KLBR-C-06.15` | Comida escolhida | pergunta `item_lifestyle_control` (Completa, lote 2) |
 | `KLBR-C-06.16` | Coleira e Guia | pergunta `item_collar_leash` (Mínima) |
 | `KLBR-C-06.17` | Conversa Suja | pergunta `item_dirty_talk` (Mínima) |
-| `KLBR-C-06.18` | Sermão | pergunta `item_lectures` (Completa, lote 2) |
+| `KLBR-C-06.18` | Sermão | pergunta `item_consensual_discipline` (Mínima) |
 | `KLBR-C-06.19` | Hipnose | pergunta `item_hypnosis` (Completa, lote 2) |
-| `KLBR-C-06.20` | Lustrar botas | pergunta `item_personal_service` (Completa, lote 2) |
+| `KLBR-C-06.20` | Lustrar botas | pergunta `item_domestic_servitude` (Mínima) |
 | `KLBR-C-06.21` | Em Público | pergunta `item_public_discreet_play` (Completa, lote 2) |
 | `KLBR-C-06.22` | Em Público de forma discreta | pergunta `item_public_discreet_play` (Completa, lote 2) |
 | `KLBR-C-06.23` | Controle / Negação do Orgasmo | pergunta `item_orgasm_control` (Mínima) |
@@ -629,7 +629,7 @@ Um item pode ter mais de um destino (ex.: vira pergunta e também opção dela).
 | `KLBR-C-06.34` | Bissexualidade forçada | pergunta `item_forced_bisexuality` (Completa, lote 2) |
 | `KLBR-C-06.35` | Acessório simbólico | pergunta `item_symbolic_accessory` (Completa, lote 2) |
 | `KLBR-C-06.36` | Condições de sono | pergunta `item_lifestyle_control` (Completa, lote 2) |
-| `KLBR-C-06.37` | Motorista | pergunta `item_personal_service` (Completa, lote 2) |
+| `KLBR-C-06.37` | Motorista | pergunta `item_domestic_servitude` (Mínima) |
 
 ### KLBR-C-07 — Role Play
 
@@ -718,7 +718,7 @@ Um item pode ter mais de um destino (ex.: vira pergunta e também opção dela).
 | `KLBR-C-08.51` | Barosmia (cheiros) | pergunta `item_sweat_scent` (Completa, lote 2) |
 | `KLBR-C-08.52` | Barbear | pergunta `item_shaving` (Completa, lote 2) |
 | `KLBR-C-08.53` | Shibari | pergunta `item_rope_shibari` (Mínima) |
-| `KLBR-C-08.54` | Dança Erótica | pergunta `item_erotic_dance` (Completa, lote 2) |
+| `KLBR-C-08.54` | Dança Erótica | pergunta `item_stripping` (Completa, lote 1) |
 | `KLBR-C-08.55` | Piercings | pergunta `item_attraction_body_features` (Completa, lote 2)<br>🔀 opção de `item_attraction_*` |
 | `KLBR-C-08.56` | Tatuagens | pergunta `item_attraction_body_features` (Completa, lote 2)<br>🔀 opção de `item_attraction_*` |
 | `KLBR-C-08.57` | Modificação corporal | pergunta `item_attraction_body_features` (Completa, lote 2)<br>🔀 opção de `item_attraction_*` |
@@ -736,7 +736,7 @@ Um item pode ter mais de um destino (ex.: vira pergunta e também opção dela).
 
 | ID | Termo original | Destino no produto |
 |---|---|---|
-| `KLBR-C-09.01` | Cintos/tiras de couro | pergunta `item_bondage_materials` (Mínima)<br>pergunta `item_harness_body` (Completa, lote 2)<br>🔀 opção de `item_bondage_materials` |
+| `KLBR-C-09.01` | Cintos/tiras de couro | pergunta `item_bondage_materials` (Mínima)<br>pergunta `item_gear_leather` (Mínima)<br>🔀 opção de `item_bondage_materials` |
 | `KLBR-C-09.02` | Corda de cânhamo | pergunta `item_bondage_materials` (Mínima)<br>🔀 opção de `item_bondage_materials` |
 | `KLBR-C-09.03` | Corda de nylon | pergunta `item_bondage_materials` (Mínima)<br>🔀 opção de `item_bondage_materials` |
 | `KLBR-C-09.04` | Corda de algodão | pergunta `item_bondage_materials` (Mínima)<br>🔀 opção de `item_bondage_materials` |
@@ -759,7 +759,7 @@ Um item pode ter mais de um destino (ex.: vira pergunta e também opção dela).
 | `KLBR-C-09.21` | Sacos para corpos/sacos de dormir | pergunta `item_mummification_encasement` (Completa, lote 1) |
 | `KLBR-C-09.22` | Camas a vácuo | pergunta `item_mummification_encasement` (Completa, lote 1) |
 | `KLBR-C-09.23` | Cintos / Dispositivos de Castidade | pergunta `item_chastity` (Completa, lote 1) |
-| `KLBR-C-09.24` | Harness | pergunta `item_harness_body` (Completa, lote 2) |
+| `KLBR-C-09.24` | Harness | pergunta `item_gear_leather` (Mínima) |
 | `KLBR-C-09.25` | Plástico Filme | pergunta `item_mummification_encasement` (Completa, lote 1) |
 | `KLBR-C-09.26` | Bandagem / Ataduras | pergunta `item_mummification_encasement` (Completa, lote 1) |
 | `KLBR-C-09.27` | Gesso | pergunta `item_mummification_encasement` (Completa, lote 1) |
@@ -774,10 +774,10 @@ Um item pode ter mais de um destino (ex.: vira pergunta e também opção dela).
 | `KLBR-C-09.36` | Gags - Pano | pergunta `item_gag` (Mínima)<br>🔀 opção de `item_gag` |
 | `KLBR-C-09.37` | Gags - Fita / Bandagem | pergunta `item_gag` (Mínima)<br>🔀 opção de `item_gag` |
 | `KLBR-C-09.38` | Gags - Mordaças | pergunta `item_gag` (Mínima)<br>🔀 opção de `item_gag` |
-| `KLBR-C-09.39` | Gags - Pênis | pergunta `item_gag` (Mínima)<br>🔀 opção de `item_gag` |
+| `KLBR-C-09.39` | Gags - Pênis | pergunta `item_gear_toys_vibrators` (Mínima) |
 | `KLBR-C-09.40` | Gags - Boca Aberta / Anel | pergunta `item_gag` (Mínima)<br>🔀 opção de `item_gag` |
 | `KLBR-C-09.41` | Gags - Infláveis | pergunta `item_gag` (Mínima)<br>🔀 opção de `item_gag` |
-| `KLBR-C-09.42` | Gags - Vibrador | pergunta `item_gag` (Mínima)<br>🔀 opção de `item_gag` |
+| `KLBR-C-09.42` | Gags - Vibrador | pergunta `item_gear_toys_vibrators` (Mínima) |
 | `KLBR-C-09.43` | Gags - Focinheira | pergunta `item_gag` (Mínima)<br>🔀 opção de `item_gag` |
 | `KLBR-C-09.44` | Trelas de nariz | pergunta `item_nose_hooks` (Completa, lote 2) |
 | `KLBR-C-09.45` | Ganchos de nariz | pergunta `item_nose_hooks` (Completa, lote 2) |
@@ -952,7 +952,7 @@ Um item pode ter mais de um destino (ex.: vira pergunta e também opção dela).
 | `KLBR-S-08.16` | Exibicionismo Real | pergunta `item_exhibitionism` (Completa, lote 1) |
 | `KLBR-S-08.17` | Barosmia (cheiros) | pergunta `item_sweat_scent` (Completa, lote 2) |
 | `KLBR-S-08.18` | Shibari | pergunta `item_rope_shibari` (Mínima) |
-| `KLBR-S-08.19` | Dança Erótica | pergunta `item_erotic_dance` (Completa, lote 2) |
+| `KLBR-S-08.19` | Dança Erótica | pergunta `item_stripping` (Completa, lote 1) |
 | `KLBR-S-08.20` | Piercings | pergunta `item_attraction_body_features` (Completa, lote 2)<br>🔀 opção de `item_attraction_*` |
 | `KLBR-S-08.21` | Tatuagens | pergunta `item_attraction_body_features` (Completa, lote 2)<br>🔀 opção de `item_attraction_*` |
 | `KLBR-S-08.22` | Musculação | pergunta `item_attraction_body_types` (Completa, lote 2) |
@@ -967,7 +967,7 @@ Um item pode ter mais de um destino (ex.: vira pergunta e também opção dela).
 
 | ID | Termo original | Destino no produto |
 |---|---|---|
-| `KLBR-S-09.01` | Cintos/tiras de couro | pergunta `item_bondage_materials` (Mínima)<br>pergunta `item_harness_body` (Completa, lote 2)<br>🔀 opção de `item_bondage_materials` |
+| `KLBR-S-09.01` | Cintos/tiras de couro | pergunta `item_bondage_materials` (Mínima)<br>pergunta `item_gear_leather` (Mínima)<br>🔀 opção de `item_bondage_materials` |
 | `KLBR-S-09.02` | Corda | pergunta `item_bondage_materials` (Mínima)<br>🔀 opção de `item_bondage_materials` |
 | `KLBR-S-09.03` | Correntes | pergunta `item_bondage_materials` (Mínima)<br>🔀 opção de `item_bondage_materials` |
 | `KLBR-S-09.04` | Coleiras | pergunta `item_collar_leash` (Mínima) |
@@ -977,7 +977,7 @@ Um item pode ter mais de um destino (ex.: vira pergunta e também opção dela).
 | `KLBR-S-09.08` | Protetores auriculares | pergunta `item_sensory_deprivation` (Mínima)<br>🔀 opção de `item_sensory_deprivation` |
 | `KLBR-S-09.09` | Máscaras de gás | pergunta `item_hoods_masks` (Completa, lote 2) |
 | `KLBR-S-09.10` | Cintos / Dispositivos de Castidade | pergunta `item_chastity` (Completa, lote 1) |
-| `KLBR-S-09.11` | Harness | pergunta `item_harness_body` (Completa, lote 2) |
+| `KLBR-S-09.11` | Harness | pergunta `item_gear_leather` (Mínima) |
 | `KLBR-S-09.12` | Anéis penianos | 🔀 opção de `item_gear_toys_vibrators` |
 | `KLBR-S-09.13` | Gags | pergunta `item_gag` (Mínima) |
 

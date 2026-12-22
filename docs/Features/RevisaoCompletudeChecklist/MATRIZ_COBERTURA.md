@@ -53,13 +53,13 @@ Itens de roleplay de idade entre adultos (`GOC-10.02`, `KS-12.02`, `KLBR-C-07.06
 |---|---|
 | ✅ Mínima (catálogo atual, sem mudança) | 51 |
 | 🟦 Completa, lote 1 (novas) | 37 |
-| 🟪 Completa, lote 2 (novas) | 103 |
+| 🟪 Completa, lote 2 (novas) | 98 |
 | ⚠️ das novas, condicionadas ao PO | 15 (já contadas acima) |
 | ⛔ itens de fonte excluídos | 10 |
 
-Total de perguntas por versão, acumulado: **Mínima 51 · Completa 191** (51 + 140). Os 593 IDs de fonte aparecem nesta matriz ao menos uma vez (pergunta, opção, perfil ou exclusão); a conferência foi feita por script em 20/12/2026 e se repete na etapa de conteúdo.
+Total de perguntas por versão, acumulado: **Mínima 51 · Completa 186** (51 + 135, depois das 5 fusões aprovadas pelo PO em 22/12/2026). Os 593 IDs de fonte aparecem nesta matriz ao menos uma vez (pergunta, opção, perfil ou exclusão); a conferência foi feita por script em 20/12/2026 e se repete na etapa de conteúdo.
 
-> A Completa com 191 perguntas é longa. A Etapa 5 deve avaliar se parte das 🟪 vira opção de múltipla escolha, como já foi feito com atração física (seção 6.10).
+> A Completa com 186 perguntas é longa. A Etapa 5 deve avaliar se parte das 🟪 vira opção de múltipla escolha, como já foi feito com atração física (seção 6.10).
 
 ---
 
@@ -72,7 +72,7 @@ Nenhuma pergunta muda nesta matriz. A coluna "Fontes" mostra de onde vêm os equ
 | Pergunta | Tipo | Fontes | Revisão sugerida |
 |---|---|---|---|
 | `item_safeword_system` | Escolha única | — (própria do produto) | — |
-| `item_aftercare_preferences` | Múltipla | — | — |
+| `item_aftercare_preferences` | Múltipla | `KS-01.07` | Opção nova `opt_ac_sleepover` (dormir junto / passar a noite), da fusão D4 |
 | `item_medical_allergies` | Texto | — | — |
 | `item_psychological_triggers` | Texto | — | — |
 
@@ -87,7 +87,7 @@ Nenhuma pergunta muda nesta matriz. A coluna "Fontes" mostra de onde vêm os equ
 
 | Pergunta | Fontes |
 |---|---|
-| `item_cuddling_affection` | `GOC-04.01`, `KS-01.01`, `KS-01.02`, `KLBR-C-03.17` |
+| `item_cuddling_affection` | `GOC-04.01`, `KS-01.01`, `KS-01.02`, `KS-01.05`, `KLBR-C-03.17` |
 | `item_oral_stimulation` | `GOC-04.03`, `GOC-04.07`, `KS-04.02`, `KS-04.06`, `KLBR-C-03.03` |
 | `item_sensory_massage` | `KLBR-C-03.16` |
 | `item_teasing_anticipation` | `GOC-04.10`, `KS-04.09`, `KLBR-C-03.15` |
@@ -102,7 +102,7 @@ Nenhuma pergunta muda nesta matriz. A coluna "Fontes" mostra de onde vêm os equ
 | `item_cuffs_light` | `GOC-06.05`, `KS-08.06`, `KLBR-C-04.06`, `KLBR-C-04.07`, `KLBR-C-09.08–12` |
 | `item_rope_shibari` | `KS-08.04`, `KLBR-C-04.08`, `KLBR-C-04.09`, `KLBR-C-08.53` |
 | `item_blindfold` | `KS-08.11`, `KLBR-C-04.18`, `KLBR-C-09.16` |
-| `item_gag` | `GOC-06.01`, `KS-08.01`, `KLBR-C-04.17`, `KLBR-C-04.20`, `KLBR-C-09.35–43` (🔀 tipos de mordaça na Etapa 2) |
+| `item_gag` | `GOC-06.01`, `KS-08.01`, `KLBR-C-04.17`, `KLBR-C-04.20`, `KLBR-C-09.35–38`, `KLBR-C-09.40–41`, `KLBR-C-09.43` (🔀 tipos de mordaça na Etapa 2) |
 | `item_collar_leash` | `GOC-06.02`, `GOC-06.03`, `KS-08.02`, `KS-08.03`, `KLBR-C-06.16`, `KLBR-C-09.06`, `KLBR-C-09.07` |
 | `item_suspension_bondage` | `KS-06.04`, `KLBR-C-04.10–12` |
 | `item_sensory_deprivation` | `KS-08.12`, `KLBR-C-04.19`, `KLBR-C-04.21`, `KLBR-C-04.22`, `KLBR-C-09.19` |
@@ -136,9 +136,9 @@ Nenhuma pergunta muda nesta matriz. A coluna "Fontes" mostra de onde vêm os equ
 | Pergunta | Fontes |
 |---|---|
 | `item_ds_dynamic` | `GOC-08.01`, `GOC-08.11`, `KS-10.01` |
-| `item_domestic_servitude` | `GOC-08.02`, `KS-10.02`, `KLBR-C-06.02`, `KLBR-C-07.11` |
+| `item_domestic_servitude` | `GOC-08.02`, `KS-10.02`, `KLBR-C-06.02`, `KLBR-C-06.20`, `KLBR-C-06.37`, `KLBR-C-07.11` |
 | `item_pet_play` | `GOC-08.04`, `KS-11.06`, `KS-11.07`, `KLBR-C-07.17–19`, `KLBR-C-10.26`, `KLBR-C-09.32` |
-| `item_consensual_discipline` | `GOC-08.06`, `KS-10.05`, `KLBR-C-06.03`, `KLBR-C-07.14` |
+| `item_consensual_discipline` | `GOC-08.06`, `KS-10.05`, `KLBR-C-06.03`, `KLBR-C-06.18`, `KLBR-C-07.14` |
 | `item_orgasm_control` | `GOC-08.09`, `GOC-08.10`, `KS-10.08`, `KS-10.09`, `KLBR-C-06.23` |
 | `item_verbal_humiliation` | `GOC-13.02`, `GOC-13.03`, `KS-11.02`, `KLBR-C-05.30`, `KLBR-C-05.34`, `KLBR-C-05.31` (pública: ver ⚠️ prática em público) |
 | `item_body_worship` | `GOC-14.01`, `GOC-14.02`, `KS-15.01`, `KS-15.02`, `KLBR-C-06.25`, `KLBR-C-06.26` |
@@ -147,12 +147,12 @@ Nenhuma pergunta muda nesta matriz. A coluna "Fontes" mostra de onde vêm os equ
 
 | Pergunta | Fontes |
 |---|---|
-| `item_gear_leather` | `GOC-02.05`, `KS-02.05`, `KLBR-C-08.19` |
+| `item_gear_leather` | `GOC-02.05`, `KS-02.05`, `KLBR-C-08.19`, `KLBR-C-09.01`, `KLBR-C-09.24` |
 | `item_gear_latex` | `GOC-02.06`, `KS-02.06`, `KLBR-C-08.20–22` |
 | `item_gear_lingerie_stockings` | `GOC-02.02–04`, `KS-02.02–04`, `KLBR-C-08.23`, `KLBR-C-09.13` |
 | `item_gear_uniforms_costumes` | `GOC-02.07`, `KS-02.07`, `KS-02.08`, `KLBR-C-07.21`, `KLBR-C-08.31` |
 | `item_gear_cross_dressing` | `GOC-02.08`, `KS-02.09`, `KLBR-C-08.35` |
-| `item_gear_toys_vibrators` | `GOC-07.01–03`, `KS-09.01–04`, `KLBR-C-03.13`, `KLBR-C-10.22–24`, `KLBR-S-03.06` |
+| `item_gear_toys_vibrators` | `GOC-07.01–03`, `KS-09.01–04`, `KLBR-C-03.13`, `KLBR-C-09.39`, `KLBR-C-09.42`, `KLBR-C-10.22–24`, `KLBR-S-03.06` |
 
 ### 5.9 `grp_breath_edge` — Práticas de Borda e Alto Risco (RACK) (Dar/Receber)
 
@@ -184,10 +184,8 @@ Tipo `Escala` = `ChecklistQuestionType.ScaleMatrix` (3); `Múltipla` = `Multiple
 |---|---|---|---|---|
 | `item_kissing` | Beijo na boca | Escala | 🟦 | `KS-01.04`, `KLBR-C-03.09`, `KLBR-C-03.10` |
 | `item_body_kissing_licking` | Beijos e lambidas pelo corpo | Escala | 🟦 | `KS-01.03`, `KLBR-C-03.11` |
-| `item_stripping` | Striptease / despir a outra pessoa | Escala | 🟦 | `KS-04.10` |
+| `item_stripping` | Striptease e dança erótica | Escala | 🟦 | `KS-04.10`, `KLBR-C-08.54` |
 | `item_mutual_masturbation` | Masturbação mútua | Escala | 🟦 | `KS-04.11` |
-| `item_erotic_dance` | Dança erótica | Escala | 🟪 | `KLBR-C-08.54` |
-| `item_sleepover_spooning` | Dormir junto / conchinha depois do sexo | Escala | 🟪 | `KS-01.05`, `KS-01.07` |
 | `item_clothed_sex` | Sexo de roupa | Escala | 🟪 | `GOC-02.01`, `KS-02.01` |
 | `item_practical_sex_ed` | Ensinar e aprender na prática (educação sexual) | Escala | 🟪 | `KS-11.18` |
 | `item_tantric` | Estímulo tântrico / yoni | Escala | 🟪 | `KS-05.04` |
@@ -226,7 +224,6 @@ Tipo `Escala` = `ChecklistQuestionType.ScaleMatrix` (3); `Múltipla` = `Multiple
 | `item_arm_restraints` | Luvas de restrição, armbinder e camisa de força | Escala | 🟪 | `KS-08.05`, `KLBR-C-09.28`, `KLBR-C-09.29`, `KLBR-C-09.33` |
 | `item_hoods_masks` | Capuzes e máscaras (inclusive de gás) | Escala | 🟪 | `KLBR-C-09.17`, `KLBR-C-09.18`, `KLBR-C-09.20` |
 | `item_nose_hooks` | Ganchos e guias de nariz | Escala | 🟪 | `KLBR-C-09.44`, `KLBR-C-09.45` |
-| `item_harness_body` | Harness / arreios de corpo | Escala | 🟪 | `KLBR-C-09.24`, `KLBR-C-09.01` |
 
 ### 6.5 `grp_impact_play` — Impact Play
 
@@ -267,12 +264,10 @@ Tipo `Escala` = `ChecklistQuestionType.ScaleMatrix` (3); `Múltipla` = `Multiple
 | `item_clothing_control` | Controle de roupas e nudez | Escala | 🟦 | `KLBR-C-06.13`, `KLBR-C-06.14` |
 | `item_brat_resistance` | Resistência / brat (desafiar ordens) | Escala | 🟦 | `KLBR-C-06.24` |
 | `item_symbolic_accessory` | Acessório simbólico de posse (coleira de uso diário) | Escala | 🟪 | `KLBR-C-06.35` |
-| `item_personal_service` | Serviços pessoais (lustrar botas, motorista) | Escala | 🟪 | `KLBR-C-06.20`, `KLBR-C-06.37` |
 | `item_lifestyle_control` | Controle de rotina (comida, sono, banheiro, exercício, peso) | Escala | 🟪 ⚠️ | `KLBR-C-06.08`, `KLBR-C-06.10`, `KLBR-C-06.15`, `KLBR-C-06.29`, `KLBR-C-06.36` (risco à saúde: texto com limite de segurança) |
 | `item_crawling` | Rastejar / andar de quatro | Escala | 🟪 | `KLBR-C-06.09` |
 | `item_human_furniture` | Móvel ou objeto de arte humano | Escala | 🟪 | `KS-11.08`, `KLBR-C-06.30`, `KLBR-C-06.31` |
 | `item_journaling` | Diário de submissão | Escala | 🟪 | `KLBR-C-06.28` |
-| `item_lectures` | Sermões e correção verbal | Escala | 🟪 | `KLBR-C-06.18` |
 | `item_hypnosis` | Hipnose erótica | Escala | 🟪 | `KS-11.15`, `KLBR-C-06.19` |
 | `item_competition` | Competições entre submissos(as) | Escala | 🟪 | `KLBR-C-06.27` |
 | `item_slave_training` | Treinamento de submissão / escravidão consensual | Escala | 🟪 | `GOC-08.03`, `KS-10.03`, `KS-11.10` |
@@ -394,16 +389,16 @@ As preferências físicas viram perguntas de múltipla escolha, para não criar 
 
 | Pergunta (existente ou proposta) | Novas opções sugeridas | Fontes |
 |---|---|---|
-| `item_gag` (Etapa 2: avaliar virar escala + múltipla de tipos) | bola, pano, fita, barra, pênis, anel, inflável, vibrador, focinheira | `KLBR-C-09.35–43` |
-| `item_bondage_materials` | corda de cânhamo, algodão, nylon; couro; metal; correntes; cadeados | `KLBR-C-09.01–05`, `KLBR-C-09.15`, `KLBR-S-09.02` |
-| `item_impact_tools` | chicote de cauda única, nove caudas, cauda de dragão, palmeta/correia, maça | `KLBR-C-10.04`, `KLBR-C-10.07–10` |
+| `item_gag` (tipos no tooltip, Etapa 2) | bola, pano, fita, barra, anel, inflável, focinheira. "Pênis" e "vibrador" não são mordaça, são brinquedos sexuais: foram para `item_gear_toys_vibrators` (decisão do PO, 22/12/2026) | `KLBR-C-09.35–38`, `KLBR-C-09.40–41`, `KLBR-C-09.43` |
+| `item_bondage_materials` | corda de cânhamo, algodão, nylon; couro; metal; correntes; cadeados (`opt_mat_padlocks`, decisão do PO, 22/12/2026) | `KLBR-C-09.01–05`, `KLBR-C-09.15`, `KLBR-S-09.02` |
+| `item_impact_tools` | chicote de cauda única, nove caudas, cauda de dragão, palmeta/correia; clava (*club*, `opt_tool_club`, decisão do PO, 22/12/2026) | `KLBR-C-10.04`, `KLBR-C-10.07–10` |
 | `item_cuffs_light` | punhos de couro, algemas metálicas, de polegar, de dedão | `KLBR-C-09.08–12` |
 | `item_gear_toys_vibrators` | varinha (magic wand), vibrador inserível, sugador, anel peniano | `KS-09.04`, `KLBR-C-10.22`, `KLBR-C-10.23`, `KLBR-C-09.30` |
 | `item_nipple_clamps` | ajustável, trevo, pesos | `KLBR-C-10.13–15` |
 | `item_sensory_deprivation` | visão, audição, fala, olfato, tato | `KLBR-C-04.18–22`, `KLBR-C-09.19` |
 | `item_bondage_duration` | 0–1 h, 1–3 h, 3–12 h | `KLBR-C-04.03–05` |
 | `item_attraction_*` | magro, malhado, gordo, alto, baixo; seios pequenos/grandes; pênis pequeno/grande; pelos; tatuagens; piercings; modificação corporal; cabelo longo, curto, raspado, colorido; barba raspada, curta, longa | `GOC-01.01–06`, `KLBR-C-08.01–18`, `KLBR-C-08.55–57` |
-| `item_aftercare_preferences` | dormir junto (avaliar) | `KS-01.07` |
+| `item_aftercare_preferences` | dormir junto / passar a noite (`opt_ac_sleepover`, aprovado na fusão D4) | `KS-01.07` |
 
 ## 8. Itens que pertencem ao perfil (👤)
 

@@ -18,7 +18,7 @@
     },
     "item_cuddling_affection": {
       "label": "Cariño, abrazos y afecto físico",
-      "tooltip": "Contacto afectuoso, contención, besos y cercanía corporal antes, durante o después de la interacción."
+      "tooltip": "Contacto afectuoso, abrazos, cucharita y cercanía corporal antes, durante o después de la interacción."
     },
     "item_oral_stimulation": {
       "label": "Estimulación oral",
@@ -46,7 +46,7 @@
     },
     "item_cuffs_light": {
       "label": "Esposas y contención suave",
-      "tooltip": "Restricción de muñecas o tobillos con esposas acolchadas, cuero o metal, cuidando la circulación y la comodidad."
+      "tooltip": "Sujetar muñecas o tobillos con esposas acolchadas, de cuero, de metal, de pulgar o de dedo del pie. Cuida la circulación y la comodidad."
     },
     "item_rope_shibari": {
       "label": "Bondage con cuerdas (Shibari / Kinbaku)",
@@ -58,7 +58,7 @@
     },
     "item_gag": {
       "label": "Mordaza (Gag)",
-      "tooltip": "Accesorio bucal que limita el habla; requiere revisión respiratoria continua y señal no verbal de safeword acordada."
+      "tooltip": "Accesorio que limita el habla, como bola, tela, cinta, barra, anillo, inflable o bozal. Revisa la respiración todo el tiempo y acuerda una señal de parada sin palabras."
     },
     "item_collar_leash": {
       "label": "Collar y correa",
@@ -70,7 +70,7 @@
     },
     "item_sensory_deprivation": {
       "label": "Privación sensorial",
-      "tooltip": "Combinación de venda, aislamiento auditivo o restricción táctil para reducir los estímulos externos."
+      "tooltip": "Reducir uno o más sentidos (vista, oído, habla, olfato o tacto) con venda, protección auditiva o aislamiento del tacto."
     },
     "item_cage_confinement": {
       "label": "Jaula o confinamiento",
@@ -78,7 +78,7 @@
     },
     "item_bondage_materials": {
       "label": "Materiales preferidos para bondage",
-      "tooltip": "Selecciona los materiales con los que te sientes cómodo(a/e) en textura, seguridad e higiene."
+      "tooltip": "Selecciona los materiales con los que te sientes a gusto en textura, seguridad e higiene."
     },
     "item_spanking_manual": {
       "label": "Spanking manual (Manos)",
@@ -102,7 +102,7 @@
     },
     "item_face_slapping": {
       "label": "Bofetada en el rostro",
-      "tooltip": "Impacto facial suave a moderado; exige acuerdo previo estricto para evitar zonas sensibles como oídos, nariz y ojos."
+      "tooltip": "Impacto facial suave a moderado; exige acuerdo previo estricto para evitar zonas sensibles como oídos, nariz, ojos y mandíbula."
     },
     "item_impact_tools": {
       "label": "Instrumentos de impacto preferidos",
@@ -118,11 +118,11 @@
     },
     "item_nipple_clamps": {
       "label": "Pinzas para pezones",
-      "tooltip": "Aplicación de presión gradual en los pezones; se recomienda liberar periódicamente para mantener la circulación."
+      "tooltip": "Presión gradual en los pezones con pinzas ajustables, de trébol o con pesas. Suéltalas de vez en cuando para mantener la circulación."
     },
     "item_scratching": {
       "label": "Arañazos",
-      "tooltip": "Marcas superficiales en la piel con uñas o accesorios sin perforar la dermis."
+      "tooltip": "Marcas superficiales en la piel con uñas o accesorios sin perforar la piel."
     },
     "item_biting": {
       "label": "Mordiscos",
@@ -134,7 +134,7 @@
     },
     "item_play_piercing": {
       "label": "Agujas / Play piercing",
-      "tooltip": "Perforación temporal con agujas estériles desechables; exige asepsia estricta, descarte seguro y formación específica."
+      "tooltip": "Perforación temporal con agujas estériles desechables; exige limpieza estricta, descarte seguro de las agujas y formación específica."
     },
     "item_ds_dynamic": {
       "label": "Dinámica D/s (Escena o 24/7)",
@@ -142,7 +142,7 @@
     },
     "item_domestic_servitude": {
       "label": "Servicio doméstico",
-      "tooltip": "Actividades de cuidado, orden o atención a la pareja dentro de un contexto lúdico o protocolar de servicio."
+      "tooltip": "Cuidar, ordenar o atender a la pareja, como lustrar botas, servir bebidas o conducir, en un clima lúdico o de reglas acordadas."
     },
     "item_pet_play": {
       "label": "Pet play",
@@ -150,7 +150,7 @@
     },
     "item_consensual_discipline": {
       "label": "Disciplina y castigo consensual",
-      "tooltip": "Aplicación acordada de reglas, tareas y correcciones consensuales dentro de límites claros."
+      "tooltip": "Reglas, tareas y correcciones acordadas (como un sermón), dentro de límites claros."
     },
     "item_orgasm_control": {
       "label": "Control y negación del orgasmo",
@@ -162,7 +162,7 @@
     },
     "item_body_worship": {
       "label": "Adoración corporal",
-      "tooltip": "Devoción sensorial y reverencia dirigida a partes del cuerpo (como pies, muslos o torso) mediante besos y caricias."
+      "tooltip": "Devoción y atención dirigidas a partes del cuerpo (como genitales, glúteos o torso), con besos y caricias."
     },
     "item_gear_leather": {
       "label": "Cuero (Leather)",
@@ -174,7 +174,7 @@
     },
     "item_gear_lingerie_stockings": {
       "label": "Lencería, medias y tacones",
-      "tooltip": "Uso de prendas íntimas estilizadas, medias, ligueros o calzado específico en la composición visual."
+      "tooltip": "Uso de prendas íntimas estilizadas, medias hasta el muslo, ligueros o calzado específico en la composición visual."
     },
     "item_gear_uniforms_costumes": {
       "label": "Uniformes y disfraces",
@@ -185,8 +185,8 @@
       "tooltip": "Uso de prendas asociadas a otra expresión de género durante la intimidad o escenificación."
     },
     "item_gear_toys_vibrators": {
-      "label": "Juguetes, plugs y vibradores",
-      "tooltip": "Inclusión de vibradores, dildos, plugs anales o estimuladores de materiales seguros para el cuerpo e higienizados."
+      "label": "Juguetes y vibradores",
+      "tooltip": "Vibradores (como el masajeador de varita o los de inserción), succionadores, anillos para el pene, dildos y otros estimuladores de materiales seguros e higienizados."
     },
     "item_breathplay_choking": {
       "label": "Control de respiración (Breathplay / Choking)",
@@ -228,6 +228,14 @@
     "opt_tool_suede_flogger": "Flogger de gamuza o cuero suave",
     "opt_tool_riding_crop": "Crop / fusta corta",
     "opt_tool_rattan_cane": "Vara de ratán (cane)",
-    "opt_tool_belt_strap": "Cinturón o correa de cuero"
+    "opt_tool_belt_strap": "Cinturón o correa de cuero",
+    "opt_ac_sleepover": "Dormir juntos / pasar la noche",
+    "opt_mat_nylon_rope": "Cuerda de nailon",
+    "opt_mat_chains": "Cadenas",
+    "opt_tool_single_tail_whip": "Látigo de una cola (single tail)",
+    "opt_tool_nine_tails": "Látigo de nueve colas",
+    "opt_tool_dragon_tail": "Cola de dragón",
+    "opt_mat_padlocks": "Candados",
+    "opt_tool_club": "Garrote (club)"
   }
 }

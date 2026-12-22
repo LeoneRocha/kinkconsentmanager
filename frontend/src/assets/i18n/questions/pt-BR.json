@@ -18,7 +18,7 @@
     },
     "item_cuddling_affection": {
       "label": "Carinho, abraços e afeto físico",
-      "tooltip": "Toque afetuoso, acolhimento, beijos e proximidade corporal antes, durante ou após a interação."
+      "tooltip": "Toque afetuoso, abraços, conchinha e proximidade corporal antes, durante ou depois da interação."
     },
     "item_oral_stimulation": {
       "label": "Estimulação oral",
@@ -46,7 +46,7 @@
     },
     "item_cuffs_light": {
       "label": "Algemas e contenção leve",
-      "tooltip": "Restrição de punhos ou tornozelos com algemas acolchoadas, couro ou metal, preservando circulação e conforto."
+      "tooltip": "Prender punhos ou tornozelos com algemas acolchoadas, de couro, de metal, de polegar ou de dedão do pé. Cuide da circulação e do conforto."
     },
     "item_rope_shibari": {
       "label": "Bondage com cordas (Shibari / Kinbaku)",
@@ -58,7 +58,7 @@
     },
     "item_gag": {
       "label": "Mordaça (Gag)",
-      "tooltip": "Acessório bucal que limita a fala; requer checagem respiratória contínua e sinal não-verbal de safeword combinado."
+      "tooltip": "Acessório que limita a fala, como bola, pano, fita, barra, anel, inflável ou focinheira. Cheque a respiração o tempo todo e combine um sinal de parada sem palavras."
     },
     "item_collar_leash": {
       "label": "Coleira e guia",
@@ -70,7 +70,7 @@
     },
     "item_sensory_deprivation": {
       "label": "Privação sensorial",
-      "tooltip": "Combinação de venda, abafadores auditivos ou isolamento tátil para reduzir estímulos externos."
+      "tooltip": "Reduzir um ou mais sentidos (visão, audição, fala, olfato ou tato), com venda, abafadores de som ou isolamento do tato."
     },
     "item_cage_confinement": {
       "label": "Gaiola ou confinamento",
@@ -102,7 +102,7 @@
     },
     "item_face_slapping": {
       "label": "Tapa no rosto",
-      "tooltip": "Impacto facial leve a moderado; exige alinhamento prévio rigoroso para evitar regiões sensíveis como ouvidos, nariz e olhos."
+      "tooltip": "Impacto facial leve a moderado; exige alinhamento prévio rigoroso para evitar regiões sensíveis como ouvidos, nariz, olhos e mandíbula."
     },
     "item_impact_tools": {
       "label": "Instrumentos de impacto preferidos",
@@ -118,11 +118,11 @@
     },
     "item_nipple_clamps": {
       "label": "Prendedores e grampos de mamilo",
-      "tooltip": "Aplicação de pressão graduada nos mamilos; recomenda-se liberação periódica para preservar a circulação."
+      "tooltip": "Pressão gradual nos mamilos, com grampos ajustáveis, em trevo ou com pesos. Solte de tempos em tempos para manter a circulação."
     },
     "item_scratching": {
       "label": "Arranhões",
-      "tooltip": "Marcas superficiais na pele com unhas ou acessórios pontiagudos sem perfurar a derme."
+      "tooltip": "Marcas superficiais na pele com unhas ou acessórios pontiagudos sem furar a pele."
     },
     "item_biting": {
       "label": "Mordidas",
@@ -134,7 +134,7 @@
     },
     "item_play_piercing": {
       "label": "Agulhas / Play piercing",
-      "tooltip": "Perfuração temporária com agulhas estéreis descartáveis; exige assepsia rigorosa, descarte seguro e treinamento específico."
+      "tooltip": "Perfuração temporária com agulhas estéreis descartáveis; exige limpeza rigorosa, descarte seguro das agulhas e treinamento específico."
     },
     "item_ds_dynamic": {
       "label": "Dinâmica D/s (Cena ou 24/7)",
@@ -142,7 +142,7 @@
     },
     "item_domestic_servitude": {
       "label": "Serviço doméstico",
-      "tooltip": "Atividades de cuidado, organização ou atendimento ao(à) parceiro(a) dentro de um contexto lúdico ou protocolar de serviço."
+      "tooltip": "Cuidar, organizar ou atender o(a) parceiro(a), como lustrar botas, servir bebidas ou dirigir, em um clima de brincadeira ou de regras combinadas."
     },
     "item_pet_play": {
       "label": "Pet play",
@@ -150,7 +150,7 @@
     },
     "item_consensual_discipline": {
       "label": "Disciplina e punição consensual",
-      "tooltip": "Aplicação combinada de regras, tarefas e correções consensuais dentro de limites claros."
+      "tooltip": "Regras, tarefas e correções combinadas (como um sermão), dentro de limites claros."
     },
     "item_orgasm_control": {
       "label": "Controle e negação de orgasmo",
@@ -162,7 +162,7 @@
     },
     "item_body_worship": {
       "label": "Adoração corporal",
-      "tooltip": "Devoção sensorial e reverência direcionada a partes do corpo (como pés, coxas ou torso) por meio de beijos e toques."
+      "tooltip": "Devoção e atenção dirigidas a partes do corpo (como genitais, nádegas ou torso), com beijos e toques."
     },
     "item_gear_leather": {
       "label": "Couro (Leather)",
@@ -174,7 +174,7 @@
     },
     "item_gear_lingerie_stockings": {
       "label": "Lingerie, meias e saltos",
-      "tooltip": "Uso de peças íntimas estilizadas, meias 7/8, cintas-liga ou calçados específicos na composição visual."
+      "tooltip": "Uso de peças íntimas estilizadas, meias até a coxa (7/8), cintas-liga ou calçados específicos na composição visual."
     },
     "item_gear_uniforms_costumes": {
       "label": "Uniformes e fantasias",
@@ -185,8 +185,8 @@
       "tooltip": "Uso de vestimentas associadas a outra expressão de gênero durante a intimidade ou encenação."
     },
     "item_gear_toys_vibrators": {
-      "label": "Brinquedos, plugs e vibradores",
-      "tooltip": "Inclusão de vibradores, dildos, plugs anais ou estimuladores com materiais seguros para o corpo e higienizados."
+      "label": "Brinquedos e vibradores",
+      "tooltip": "Vibradores (como a varinha massageadora ou os de inserir), sugadores, anéis penianos, dildos (brinquedos em formato de pênis) e outros estimuladores, de materiais seguros e bem higienizados."
     },
     "item_breathplay_choking": {
       "label": "Controle de respiração (Breathplay / Choking)",
@@ -228,6 +228,14 @@
     "opt_tool_suede_flogger": "Flogger de camurça ou couro macio",
     "opt_tool_riding_crop": "Crop / chibata curta",
     "opt_tool_rattan_cane": "Vara de rattan (cane)",
-    "opt_tool_belt_strap": "Cinto ou tira de couro"
+    "opt_tool_belt_strap": "Cinto ou tira de couro",
+    "opt_ac_sleepover": "Dormir junto / passar a noite",
+    "opt_mat_nylon_rope": "Corda de nylon",
+    "opt_mat_chains": "Correntes",
+    "opt_tool_single_tail_whip": "Chicote de uma cauda (single tail)",
+    "opt_tool_nine_tails": "Chicote de nove caudas",
+    "opt_tool_dragon_tail": "Cauda de dragão",
+    "opt_mat_padlocks": "Cadeados",
+    "opt_tool_club": "Clava (club)"
   }
 }

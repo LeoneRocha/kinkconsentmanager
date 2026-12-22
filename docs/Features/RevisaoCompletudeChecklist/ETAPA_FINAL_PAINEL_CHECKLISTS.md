@@ -23,7 +23,7 @@ CHECKLISTS                                                          [🔊]
 ┌────────────────────────────────┐  ┌────────────────────────────────┐
 │ [📋]            [🔊] [Em uso]  │  │ [📚]                     [🔊]  │
 │ Checklist Mínimo               │  │ Checklist Completo             │
-│ 51 perguntas essenciais        │  │ 191 perguntas, com práticas    │
+│ 51 perguntas essenciais        │  │ 186 perguntas, com práticas    │
 │                                │  │ de nicho                       │
 │ [⟲ 30 / 51 (59%)]              │  │                                │
 │                                │  │ Suas respostas continuam ao    │
@@ -56,14 +56,14 @@ A pessoa tem **um preenchimento em uso** por vez, como hoje. O cartão da ediç�
 | On-line, vindo de outro aparelho | Igual, pela edição salva no servidor | Igual |
 | Visitante (sem conta) | Igual ao logado, gravando só no aparelho | Igual |
 
-"Começar" sem respostas apenas define a edição e abre o checklist: com nada respondido, não há o que perder. O selo de progresso sempre usa o total da edição em uso: `51 / 51 (100%)` na Mínima vira `51 / 191 (27%)` depois de subir para a Completa.
+"Começar" sem respostas apenas define a edição e abre o checklist: com nada respondido, não há o que perder. O selo de progresso sempre usa o total da edição em uso: `51 / 51 (100%)` na Mínima vira `51 / 186 (27%)` depois de subir para a Completa.
 
 ### 3.1 Confirmação de subida
 
 Usa `UiFeedbackHostService.confirm(...)`, como o "Iniciar novo" já faz:
 
 - **Título:** "Passar para a edição Completa?"
-- **Mensagem:** "Suas 51 respostas continuam. 140 perguntas novas vão aparecer sem resposta."
+- **Mensagem:** "Suas 51 respostas continuam. 135 perguntas novas vão aparecer sem resposta."
 - **Botões:** "Sim, passar para Completa" / "Cancelar".
 - **Sucesso:** aviso "Edição Completa ativada. Suas respostas foram mantidas.", anúncio para leitor de tela (`accessibility.announce`) e o selo "Em uso" muda de cartão.
 - **Erro** (falha no `PUT`): aviso "Não foi possível mudar a edição. Tente novamente." Nada muda nos cartões.
@@ -142,15 +142,15 @@ Revisar com o `redator` também `dashboardTitle`/`dashboardSubtitle` da landing 
 | Arquivo | Cenários |
 |---|---|
 | `checklist-edition-card.component.spec.ts` | Título, contagem e selo "Em uso" por edição; `Minimal` (0) tratada como valor (Regra do 0); cada estado mostra só a ação certa (Começar, Continuar + Iniciar novo, Passar para a Completa, Iniciar novo na Mínima); emite a ação pedida; `aria-label` com a edição e textos vindos de i18n |
-| `dashboard-page.component.spec.ts` | Título "Checklists"; um cartão por edição de `offered`; cartão sem `role="link"`; ações são `<button>`; subida com confirmação aceita e recusada; erro no `PUT` não muda os cartões; selo `51 / 191 (27%)` após subir; "Iniciar novo na Mínima" confirma e envia `versionType: 0`; leitura em voz alta inclui edição e progresso |
+| `dashboard-page.component.spec.ts` | Título "Checklists"; um cartão por edição de `offered`; cartão sem `role="link"`; ações são `<button>`; subida com confirmação aceita e recusada; erro no `PUT` não muda os cartões; selo `51 / 186 (27%)` após subir; "Iniciar novo na Mínima" confirma e envia `versionType: 0`; leitura em voz alta inclui edição e progresso |
 | `checklist-session.service.spec.ts` | `startNew(versionType)` e `upgradeVersion` (local e nuvem), recusando descida |
 | `ui-behavior` (spec do config) | `offered` padrão `[0, 1]`; `UserCustom`, `TemplateCustom` ou valor fora do enum são rejeitados no build |
-| E2E (`qa`) | Visitante: começa pelo cartão Completo, responde, exporta PDF com 191 perguntas. Logado: checklist Mínimo concluído, passa para a Completa, progresso 51/191, link compartilhado mostra a Completa. Celular 360 px e iPhone (PWA) |
+| E2E (`qa`) | Visitante: começa pelo cartão Completo, responde, exporta PDF com 186 perguntas. Logado: checklist Mínimo concluído, passa para a Completa, progresso 51/191, link compartilhado mostra a Completa. Celular 360 px e iPhone (PWA) |
 
 ## 8. Critério de aceite
 
 - O painel mostra a seção "Checklists" com um cartão Mínimo e um Completo, nas 3 culturas.
 - Quem já tinha checklist continua na Mínima, com o selo "Em uso", as mesmas respostas e o mesmo progresso, até escolher passar para a Completa.
-- Passar para a Completa mantém todas as respostas e mostra as 140 perguntas novas sem resposta em todos os modos, na exportação e no link.
+- Passar para a Completa mantém todas as respostas e mostra as 135 perguntas novas sem resposta em todos os modos, na exportação e no link.
 - Nenhuma tela oferece descer de edição sem iniciar novo.
 - `check:i18n`, `test:ci`, `build:prod` e os testes do backend verdes; `ux` (se o PO aprovar) e `qa` aprovados.

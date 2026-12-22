@@ -1,6 +1,6 @@
 # Análise de duplicidade — perguntas atuais × novas
 
-**Feature:** `RevisaoCompletudeChecklist` · **Data:** 20/12/2026 · **Status:** aguardando decisão do PO  
+**Feature:** `RevisaoCompletudeChecklist` · **Data:** 20/12/2026 · **Status:** aprovado pelo PO em 22/12/2026 ("aplicar tudo") e aplicado em `PERGUNTAS_FALTANTES.md` e `MATRIZ_COBERTURA.md`; A1–A5 entram na Etapa 2  
 **Base:** [CATALOGO_CONSOLIDADO.md](./CATALOGO_CONSOLIDADO.md) (191 perguntas) · [RASTREABILIDADE_FONTES.md](./RASTREABILIDADE_FONTES.md)
 
 ## 1. Como foi feito

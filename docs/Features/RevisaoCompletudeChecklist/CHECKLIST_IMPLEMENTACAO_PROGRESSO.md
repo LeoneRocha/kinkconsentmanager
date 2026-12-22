@@ -9,10 +9,7 @@
 - Marcar 🟨 ao começar cada bloco e ✅ ao terminar, com data em `Obs.`.
 - Não violar as regras de `PROJECT_GUIDELINES.md`: enums base 0 e Regra do 0, `R-GOV-SCHEMA`, padrão 4+1 com `OnPush`, i18n em `pt-BR`/`en-US`/`es-ES` (`check:i18n`), `R-GOV-ACCOUNT-DELETION` e `R-GOV-GIT`.
 
-> **Ponto de retomada (20/12/2026):** Etapa 1 concluída, validada (`auxiliar`) e revisada (`revisor`). O stage parcial foi feito; não houve commit. A pausa foi por limite de uso. Ao retomar:
-> 1. **Decisões do PO pendentes:** (a) `PUT` de checklist Completo vindo de app antigo: mesclar respostas (recomendado) ou recusar (RC-12); (b) aplicar as 5 fusões e os 11 ajustes de [ANALISE_DUPLICIDADE.md](./consolidada/ANALISE_DUPLICIDADE.md).
-> 2. **Próximo bloco:** Etapa 2 (`RC-W2`), revisão das 51 perguntas atuais. Ela inclui os ajustes A1–A5 de tooltip da análise de duplicidade, se aprovados. Fluxo: um subagente por vez, `implementador` → `auxiliar` → `revisor`.
-> 3. Aplicar a migration `AddChecklistVersionType` com `dotnet ef database update` pela conexão direta (5432).
+> **Estado (22/12/2026):** Etapa 1 concluída e commitada pelo PO. Decisões do PO: `PUT` de app antigo **mescla** respostas (RC-61, antes da Etapa 3); análise de duplicidade **aplicada** (135 novas, Completa com 186). Em andamento: Etapa 2.
 
 ---
 
@@ -36,13 +33,13 @@ flowchart LR
 |---|---|---|---|---|---|
 | RC-W0 | Levantamento, extração, traduções, matriz e consolidação | — | 12/12 | 100 | ✅ |
 | RC-W1 | Versão Mínima: enum `ChecklistVersionType` e campo único `versionType` (na raiz do catálogo e no checklist; salvos = `Minimal`) | W0 | 12/12 | 100 | ✅ |
-| RC-W2 | Revisão das 51 perguntas atuais | W0 | 0/5 | 0 | ⬜ |
-| RC-W3 | Conteúdo da Completa, lote 1 (37 práticas comuns, arquivo novo `checklist-v1-complete.json`) | W1, W2 | 0/7 | 0 | ⬜ |
+| RC-W2 | Revisão das 51 perguntas atuais | W0 | 5/5 | 100 | ✅ |
+| RC-W3 | Conteúdo da Completa, lote 1 (37 práticas comuns, arquivo novo `checklist-v1-complete.json`) | W1, W2 | 0/8 | 0 | ⬜ |
 | RC-W4 | Versão no preenchimento, exportação e link; serviço de subida | W3 | 0/6 | 0 | ⬜ |
-| RC-W5 | Conteúdo da Completa, lote 2 (103 nichos, no arquivo da Completa) | W4 | 1/5 | 20 | 🟨 |
+| RC-W5 | Conteúdo da Completa, lote 2 (98 nichos, no arquivo da Completa) | W4 | 1/5 | 20 | 🟨 |
 | RC-W6 | **Etapa final:** painel "Checklists" com um cartão por edição (Mínimo e Completo) ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | W4, W5 | 1/9 | 11 | 🟨 |
 | RC-W7 | QA e documentação viva | W6 | 0/4 | 0 | ⬜ |
-| **Total** | — | — | **26/60** | **43** | **🟨** |
+| **Total** | — | — | **31/61** | **51** | **🟨** |
 
 ---
 
@@ -73,7 +70,7 @@ flowchart LR
 | RC-09 | [x] | `UserKinkCheclist.VersionType` + configuração EF + migration `AddChecklistVersionType` (`DEFAULT 0`) | 1.1.2–3 | ✅ 20/12/2026 | Migration `AddChecklistVersionType` (smallint NOT NULL DEFAULT 0) |
 | RC-10 | [x] | DTOs, Mapperly e regras de `start-new`/`PUT` (ausente preserva; descida e valor inválido recusados) | 1.1.4–5 | ✅ 20/12/2026 | `versionType` numérico no JSON; PUT segue substituindo respostas (RC-12 com o PO) |
 | RC-11 | [x] | Chaves `Validation.Checklist.VersionType.*` nos 3 `.resx` (invariante = en-US, pt-BR, es-ES) | 1.1.5 | ✅ 20/12/2026 | Chaves `.Invalid` e `.Downgrade` nos 3 `.resx` |
-| RC-12 | [x] | Verificar se o `PUT` mescla ou substitui respostas e registrar aqui | 1.1.5 | ✅ | 20/12/2026: **substitui** (`UserKinkChecklistService.cs:306`, `ProtectAnswers` grava o JSON inteiro). Sem efeito na Etapa 1 (tudo Mínimo). Antes da Etapa 3, o PO decide a mitigação: mesclar respostas fora da versão enviada ou exigir `versionType` no `PUT` de checklist `Complete` |
+| RC-12 | [x] | Verificar se o `PUT` mescla ou substitui respostas e registrar aqui | 1.1.5 | ✅ | 20/12/2026: **substitui** (`UserKinkChecklistService.cs:306`, `ProtectAnswers` grava o JSON inteiro). Sem efeito na Etapa 1 (tudo Mínimo). PO decidiu em 22/12/2026: **mesclar** (ver RC-61) |
 | RC-13 | [x] | `ChecklistSchemaCatalog` e conclusão por versão | 1.1.6 | ✅ 20/12/2026 | Registro versão → catálogo; só Minimal registrada |
 | RC-14 | [x] | `SharedChecklistCacheEntry.VersionType` com leitura de entrada antiga | 1.1.7 | ✅ 20/12/2026 | Entrada antiga sem o campo = Minimal |
 | RC-15 | [x] | Catálogo `3.1` com `versionType: 0` **na raiz** de `checklist-v1.json` (nenhuma pergunta com o campo); `catalog:uids` propaga e `--check` compara; golden inalterado | 1.2.2 | ✅ 20/12/2026 | Catálogo 3.1, versionType 0 na raiz; golden inalterado. |
@@ -86,17 +83,18 @@ flowchart LR
 
 | ID | Feito | Item | Status | Obs. |
 |---|---|---|---|---|
-| RC-20 | [ ] | Proposta do `redator` para rótulos e tooltips (3 culturas) | ⬜ | |
-| RC-21 | [ ] | Aprovação do PO | ⬜ | |
-| RC-22 | [ ] | Opções novas em perguntas de escolha (matriz §7), UIDs pelo `catalog:uids` | ⬜ | |
-| RC-23 | [ ] | Tipos de equipamento nos tooltips das perguntas de escala | ⬜ | |
-| RC-24 | [ ] | Testes (`schema-integrity`, `check:i18n`, `catalog:uids -- --check`) | ⬜ | |
+| RC-20 | [x] | Proposta do `redator` para rótulos e tooltips (3 culturas) | ✅ | 22/12/2026, redator; textos em `ETAPA2_TEXTOS_APROVADOS.md` |
+| RC-21 | [x] | Aprovação do PO | ✅ | 22/12/2026, "aprovar tudo" + decisões da seção 5 |
+| RC-22 | [x] | Opções novas em perguntas de escolha (matriz §7), UIDs pelo `catalog:uids` | ✅ 22/12/2026 | 8 opções novas (prefixos reais opt_ac_, opt_mat_, opt_tool_), 91 UIDs |
+| RC-23 | [x] | Tipos de equipamento nos tooltips das perguntas de escala | ✅ 22/12/2026 | Tooltips e rótulos da Etapa 2 nas 3 culturas |
+| RC-24 | [x] | Testes (`schema-integrity`, `check:i18n`, `catalog:uids -- --check`) | ✅ 22/12/2026 | schema-integrity, golden FE/BE ajustados para 91. Auxiliar 22/12/2026: APROVADO — validação oficial completa sem falhas (FE e BE) e subida OK. |
 
 ## 6. RC-W3 — Conteúdo Completa, lote 1
 
 | ID | Feito | Item | Status | Obs. |
 |---|---|---|---|---|
 | RC-60 | [ ] | Pendência da revisão da Etapa 1: restaurar checklist com `versionType` desconhecido hoje vira Mínima em silêncio (`checklist-state.service.ts`). Antes de existir a Completa, preservar o valor e bloquear o `PUT`, para não gerar `Downgrade` 400 | ⬜ | revisor 20/12/2026, achado 4 |
+| RC-61 | [ ] | Mescla no `PUT` (decisão do PO, 22/12/2026): `PUT` sem `versionType` em checklist `Complete` mantém as respostas salvas das perguntas fora da Mínima; com `versionType`, substitui. Testes NUnit | ⬜ | Antes de registrar a Completa no backend |
 | RC-25 | [ ] | PO decide Q6 (posição dos grupos novos) | ⬜ | |
 | RC-26 | [ ] | Textos finais das 37 perguntas e grupos (revisão do `redator`) | ⬜ | |
 | RC-27 | [ ] | `checklist-v1-complete.json` (`versionType: 1` na raiz) com as 51 da Mínima (mesmos UIDs) + lote 1; `--check` compara os dois arquivos | ⬜ | |
