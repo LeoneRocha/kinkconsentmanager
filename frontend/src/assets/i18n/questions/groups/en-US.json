@@ -2,39 +2,48 @@
   "groups": {
     "grp_safety_health": {
       "title": "Safety, Health & Aftercare",
-      "description": "Essential upfront agreements covering safewords, post-scene care, medical allergies, and emotional triggers."
+      "description": "Essential upfront agreements covering safewords, post-scene care, medical allergies, and emotional triggers.",
+      "orderLanguage": 1
     },
     "grp_preferred_materials_tools": {
       "title": "Preferred materials and tools",
-      "description": "Preferences for bondage materials and impact instruments, without a give and receive scale."
+      "description": "Preferences for bondage materials and impact instruments, without a give and receive scale.",
+      "orderLanguage": 2
     },
     "grp_affection_general": {
       "title": "Affection, Foreplay & General",
-      "description": "Physical affection, sensory intimacy, teasing, and pacing preferences during an encounter."
+      "description": "Physical affection, sensory intimacy, teasing, and pacing preferences during an encounter.",
+      "orderLanguage": 3
     },
     "grp_bondage_restraint": {
       "title": "Bondage & Restraint",
-      "description": "Techniques, equipment, and preferred materials for physical restraint, confinement, or sensory deprivation."
+      "description": "Techniques, equipment, and preferred materials for physical restraint, confinement, or sensory deprivation.",
+      "orderLanguage": 5
     },
     "grp_impact_play": {
       "title": "Impact Play",
-      "description": "Consensual physical impact activities delivered by hand or with specialized impact tools."
+      "description": "Consensual physical impact activities delivered by hand or with specialized impact tools.",
+      "orderLanguage": 10
     },
     "grp_sensation_pain": {
       "title": "Sensation & Pain Play",
-      "description": "Thermal play, pressure, skin sensation, and consensual intense sensation or pain exploration."
+      "description": "Thermal play, pressure, skin sensation, and consensual intense sensation or pain exploration.",
+      "orderLanguage": 13
     },
     "grp_domination_power": {
       "title": "Domination, Submission & Power Exchange",
-      "description": "Consensual power dynamics, protocols, discipline, control, and D/s role agreements."
+      "description": "Consensual power dynamics, protocols, discipline, control, and D/s role agreements.",
+      "orderLanguage": 6
     },
     "grp_roleplay_gear": {
       "title": "Gear, Fetishwear & Toys",
-      "description": "Clothing aesthetics, fetish materials, costume roleplay, and intimate toys or accessories."
+      "description": "Clothing aesthetics, fetish materials, costume roleplay, and intimate toys or accessories.",
+      "orderLanguage": 8
     },
     "grp_breath_edge": {
       "title": "Edge Play & High-Risk Practices (RACK)",
-      "description": "High-risk activities requiring fully informed consent, technical preparation, and strict risk mitigation (RACK)."
+      "description": "High-risk activities requiring fully informed consent, technical preparation, and strict risk mitigation (RACK).",
+      "orderLanguage": 7
     }
   }
 }

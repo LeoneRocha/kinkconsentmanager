@@ -167,6 +167,25 @@ describe('ChecklistFlattenService', () => {
     ]);
   });
 
+  // Cenário: textos com groupOrders (bondage 1, safety 2) e schema entregue como safety, bondage.
+  // Objetivo: as linhas saem na ordem do idioma, sem mutar o schema.
+  it('should order groups by texts.groupOrders when the language defines orderLanguage', () => {
+    const originalOrder = MOCK_SCHEMA.groups.map((group) => group.id);
+
+    const rows = service.flatten(
+      MOCK_SCHEMA,
+      {},
+      {
+        ...MOCK_TEXTS,
+        groupOrders: { grp_bondage: 1, grp_safety: 2 },
+      },
+    );
+
+    const groupSequence = [...new Set(rows.map((row) => row.groupId))];
+    expect(groupSequence).toEqual(['grp_bondage', 'grp_safety']);
+    expect(MOCK_SCHEMA.groups.map((group) => group.id)).toEqual(originalOrder);
+  });
+
   it('should resolve dual-role and single-role scale_matrix items with colors and notAnsweredLabel', () => {
     const answers: Readonly<Record<string, ItemResponseValue>> = {
       item_rope: {

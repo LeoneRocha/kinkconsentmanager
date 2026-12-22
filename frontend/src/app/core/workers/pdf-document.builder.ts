@@ -8,6 +8,7 @@ import {
 } from '../models';
 import { buildClassicPdfDocumentDefinition } from './pdf-classic-layout.builder';
 import { rolePairToLegacyKey } from '../models/enums';
+import { orderGroupedRowsForLanguage } from '../utils/group-order.helpers';
 import { resolveScaleLabel } from '../models/checklist-options.helpers';
 
 interface GroupedRows {
@@ -352,7 +353,11 @@ function buildModernPdfDocumentDefinition(
     orderedScales.map((scale) => [scale.color.toUpperCase(), scale.contrastColor]),
   );
   const groupSchemaMap = new Map(schema.groups.map((group) => [group.id, group]));
-  const groupedRows = groupFlattenedRows(rows);
+  const groupedRows = orderGroupedRowsForLanguage(
+    groupFlattenedRows(rows),
+    schema,
+    texts.groupOrders,
+  );
 
   const content = buildModernHeaderContent(texts);
   const legend = buildModernScaleLegend(orderedScales, texts);

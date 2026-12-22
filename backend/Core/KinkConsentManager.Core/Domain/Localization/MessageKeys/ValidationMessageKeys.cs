@@ -90,6 +90,9 @@ public static class ValidationMessageKeys
     /// <summary>Corpo v1 rejeitado porque <c>ChecklistFormat:AcceptLegacyWrites</c> está desligado.</summary>
     public const string ChecklistLegacyFormatNotAccepted = "Validation.Checklist.LegacyFormatNotAccepted";
 
+    /// <summary>Respostas salvas ilegíveis (JSON corrompido ou fora do formato v3): a mescla do app antigo é recusada e o salvo fica intacto.</summary>
+    public const string ChecklistStoredAnswersUnreadable = "Validation.Checklist.StoredAnswersUnreadable";
+
     /// <summary>Versão do checklist inválida ou sem catálogo registrado.</summary>
     public const string ChecklistVersionTypeInvalid = "Validation.Checklist.VersionType.Invalid";
 

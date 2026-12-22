@@ -14,6 +14,7 @@ import {
 } from './xlsx-workbook.types';
 import { rolePairToLegacyKey } from '../../models/enums';
 import { resolveScaleLabel } from '../../models/checklist-options.helpers';
+import { orderGroupedRowsForLanguage } from '../../utils/group-order.helpers';
 
 function formatModernScaleCellValue(
   valueLabel: string,
@@ -327,7 +328,11 @@ export const modernXlsxLayoutProcessor: XlsxLayoutProcessor = {
   buildSheet(context: XlsxLayoutBuildContext): XlsxSheetConfig {
     const { input, orderedScales, scaleStyleByColor } = context;
     const groupSchemaMap = new Map(input.schema.groups.map((group) => [group.id, group]));
-    const groupedRows = groupRowsByCategory(input.rows);
+    const groupedRows = orderGroupedRowsForLanguage(
+      groupRowsByCategory(input.rows),
+      input.schema,
+      input.texts.groupOrders,
+    );
 
     const rows: XlsxRowSpec[] = [];
     const merges: string[] = [];

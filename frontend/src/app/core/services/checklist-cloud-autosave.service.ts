@@ -61,6 +61,8 @@ export class ChecklistCloudAutosaveService {
   private readonly remoteVersionSignal = signal<number | null>(null);
   /** Indica falha na última operação de sincronização. */
   private readonly syncErrorSignal = signal<boolean>(false);
+  /** Evita repetir o aviso de edição não suportada a cada autosave na mesma sessão. */
+  private hasWarnedUnsupportedVersion = false;
   /** Indica restauração em andamento. */
   private readonly isRestoringSignal = signal<boolean>(false);
   /** Indica que o servidor marcou o checklist como concluído. */
@@ -388,6 +390,13 @@ export class ChecklistCloudAutosaveService {
     } else {
       this.ensureDraftAppliedToState(localDraft);
       const uploadResult = await this.uploadPayloadToCloud(remote.version);
+      if (!uploadResult.saved) {
+        // Envio bloqueado ou falho: o rascunho local não subiu e deve continuar guardado.
+        return {
+          restored: Object.keys(this.checklistState.answers()).length > 0,
+          savedAt: null,
+        };
+      }
       finalSavedAt = uploadResult.savedAt;
     }
 
@@ -402,6 +411,11 @@ export class ChecklistCloudAutosaveService {
   private async uploadPayloadToCloud(
     expectedVersion: number | null,
   ): Promise<ChecklistCloudSaveResult> {
+    if (!this.checklistState.isVersionSupported()) {
+      // Edição sem catálogo neste app: não envia o PUT (geraria 400 Downgrade) e não marca erro de sincronização.
+      this.warnWhenVersionUnsupported();
+      return { saved: false, savedAt: null };
+    }
     const draft = this.checklistState.exportDraftSnapshot(this.i18n.currentLang());
     const answersJson = await this.buildAnswersJson(draft.answers);
     const request: UpsertCloudChecklistRequest = {
@@ -559,6 +573,15 @@ export class ChecklistCloudAutosaveService {
     this.remoteVersionSignal.set(remote.version);
     this.applyShareState(remote);
     this.syncErrorSignal.set(false);
+    this.warnWhenVersionUnsupported();
+  }
+
+  /** Avisa (no máximo uma vez por sessão) que a edição do checklist não abre neste app; o envio à nuvem fica bloqueado. */
+  private warnWhenVersionUnsupported(): void {
+    if (!this.checklistState.isVersionSupported() && !this.hasWarnedUnsupportedVersion) {
+      this.hasWarnedUnsupportedVersion = true;
+      this.feedbackHost.warning(this.i18n.translateUi('cloudVersionUnsupportedWarning'));
+    }
   }
 
   /** Pergunta ao usuário se mantém a versão on-line ou a local; em falha do diálogo, assume a on-line. */

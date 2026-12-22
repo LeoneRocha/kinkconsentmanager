@@ -131,7 +131,48 @@ Regra para as etapas seguintes: uma pergunta ou opção do consolidado só sai d
 
 **Objetivo:** criar o arquivo da Completa, `checklist-v1-complete.json` (`versionType: 1` na raiz), com as 51 perguntas da Mínima e as 37 de práticas comuns (🟦 na lista), mais os grupos novos que elas usam.
 
-1. PO fecha Q6 (posição dos grupos novos).
+1. ✅ PO fechou Q6 (posição dos grupos novos) em 22/12/2026.
+
+> **Q6 decidida pelo PO (22/12/2026), só para `checklist-v1-complete.json`:** os grupos de múltipla escolha vêm primeiro, como hoje (`grp_safety_health` 1, `grp_preferred_materials_tools` 2). Os grupos de escala seguem em ordem alfabética pura do nome em pt-BR, convertida para `order` numérico fixo (não muda por idioma). `grp_attraction_fantasy` é misto (3 de múltipla escolha, 6 de escala) e entra como grupo de escala. A Mínima (`checklist-v1.json`) **não muda**. Só `order` muda; `id` e `groupUid` ficam iguais.
+
+| `order` | Grupo (`id`) | Nome pt-BR |
+|---|---|---|
+| 1 | `grp_safety_health` | Segurança, Saúde e Aftercare |
+| 2 | `grp_preferred_materials_tools` | Materiais e instrumentos preferidos |
+| 3 | `grp_affection_general` | Afeto, Preliminares e Geral |
+| 4 | `grp_sexual_acts` (novo) | Atos sexuais |
+| 5 | `grp_attraction_fantasy` (novo) | Atração física e fantasia |
+| 6 | `grp_bondage_restraint` | Bondage e Contenção |
+| 7 | `grp_roleplay_scenes` (novo) | Cenas de roleplay |
+| 8 | `grp_domination_power` | Dominação, Submissão e Poder (D/s) |
+| 9 | `grp_body_fluids` (novo) | Fluidos corporais |
+| 10 | `grp_group_exhibition` (novo) | Grupo, exibição e voyeurismo |
+| 11 | `grp_impact_play` | Impact Play |
+| 12 | `grp_breath_edge` | Práticas de Borda e Alto Risco (RACK) |
+| 13 | `grp_sensation_pain` | Sensação e Dor Consensual |
+| 14 | `grp_roleplay_gear` | Vestimenta, Fetiche e Brinquedos |
+
+> **`orderLanguage` (decisão do PO, 22/12/2026, vale para a Mínima e a Completa):** cada grupo pode ter o campo numérico `orderLanguage` no arquivo de idioma (`frontend/src/assets/i18n/questions/groups/{lang}.json`, ao lado de `title` e `description`). Regra de ordem dos grupos na tela e nas exportações do frontend: **`orderLanguage` do idioma atual, se estiver definido; senão, o `order` do catálogo**. Checklists gerados pelo usuário (`UserCustom`) usam **só** o `order`. Os valores seguem a regra de Q6 em cada idioma: grupos de múltipla escolha primeiro (1 e 2, como hoje) e grupos de escala em ordem alfabética pura do título naquele idioma. Como o arquivo de idioma é o mesmo para as duas edições, a Mínima usa os mesmos números (só os 9 grupos dela aparecem, na mesma ordem relativa). O `order` do catálogo continua sendo o fallback: na Mínima fica como hoje (1–9) e na Completa segue a tabela de pt-BR acima. Só a ordem dos **grupos** muda; a ordem das perguntas dentro do grupo continua no `order` do item. O backend não lê i18n de grupos e continua usando o `order`.
+
+| `orderLanguage` | pt-BR | en-US | es-ES |
+|---|---|---|---|
+| 1 | `grp_safety_health` | `grp_safety_health` | `grp_safety_health` |
+| 2 | `grp_preferred_materials_tools` | `grp_preferred_materials_tools` | `grp_preferred_materials_tools` |
+| 3 | `grp_affection_general` | `grp_affection_general` | `grp_sexual_acts` |
+| 4 | `grp_sexual_acts` | `grp_body_fluids` | `grp_affection_general` |
+| 5 | `grp_attraction_fantasy` | `grp_bondage_restraint` | `grp_attraction_fantasy` |
+| 6 | `grp_bondage_restraint` | `grp_domination_power` | `grp_bondage_restraint` |
+| 7 | `grp_roleplay_scenes` | `grp_breath_edge` | `grp_domination_power` |
+| 8 | `grp_domination_power` | `grp_roleplay_gear` | `grp_roleplay_scenes` |
+| 9 | `grp_body_fluids` | `grp_group_exhibition` | `grp_body_fluids` |
+| 10 | `grp_group_exhibition` | `grp_impact_play` | `grp_group_exhibition` |
+| 11 | `grp_impact_play` | `grp_attraction_fantasy` | `grp_impact_play` |
+| 12 | `grp_breath_edge` | `grp_roleplay_scenes` | `grp_breath_edge` |
+| 13 | `grp_sensation_pain` | `grp_sensation_pain` | `grp_sensation_pain` |
+| 14 | `grp_roleplay_gear` | `grp_sexual_acts` | `grp_roleplay_gear` |
+
+Quando um título mudar de tradução, a ordem alfabética daquele idioma precisa ser recalculada (um teste Jest confere isso).
+
 1a. **Mescla no `PUT` (RC-61), antes de registrar a Completa no backend:** **Mesclar** (decisão do PO, 22/12/2026): num `PUT` **sem** `versionType` (app antigo) para um checklist salvo como `Complete`, o servidor mantém as respostas salvas das perguntas que não são da Mínima e aplica só as respostas enviadas para as perguntas da Mínima. Um `PUT` **com** `versionType` (app atual) continua substituindo tudo, como hoje. Testes NUnit: app antigo em checklist Completo não perde as respostas das perguntas novas; app atual substitui; checklist Mínimo sem mudança.
 2. Gerar `checklist-v1-complete.json` a partir do `checklist-v1.json` (mesmos UIDs nas 51) e inserir as perguntas e grupos novos com `origin: 0` e `participantRoles` completos. O `catalog:uids` passa a tratar os dois arquivos: gera os UIDs novos, propaga as duas cópias ao backend, cresce o golden e o `--check` falha se uma pergunta comum divergir entre os arquivos. Registrar o arquivo em `CHECKLIST_CATALOG_BY_VERSION` (FE) e no registro do backend. O `checklist-v1.json` não muda.
 3. Chaves i18n em `questions/{pt-BR,en-US,es-ES}.json` (rótulo + tooltip) e `questions/groups/*`, a partir das traduções de [traducoes/](./traducoes/) revisadas pelo `redator`.

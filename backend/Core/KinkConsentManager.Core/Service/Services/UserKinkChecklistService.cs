@@ -182,7 +182,12 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             }
 
             LogDiscardedCounters(userKinkId, document!);
-            var storedAnswersJson = document!.ToJson();
+            var (storedAnswersJson, mergeRejection) = MergeForLegacyClient(request, existing, document!.ToJson());
+            if (mergeRejection is not null)
+            {
+                return mergeRejection;
+            }
+
             var completion = await _completionService.EvaluateAsync(
                 normalizedSchemaVersion,
                 storedAnswersJson,
@@ -213,6 +218,52 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         {
             _logger.LogError(ex, "Error upserting online checklist for UserKinkId {UserKinkId}.", userKinkId);
             return BuildUnexpectedErrorResponse<UserKinkChecklistDto>();
+        }
+    }
+
+    /// <summary>
+    /// App antigo (PUT sem <c>versionType</c>) em checklist de edição maior que a Mínima: preserva as respostas salvas
+    /// das perguntas fora do catálogo Mínimo. Nos demais casos devolve o JSON enviado (substitui tudo).
+    /// </summary>
+    private (string Json, ServiceResponse<UserKinkChecklistDto>? Rejection) MergeForLegacyClient(
+        UpsertUserKinkChecklistRequestDto request,
+        UserKinkCheclist? existing,
+        string incomingJson)
+    {
+        if (request.VersionType is not null || existing is null || existing.VersionType == ChecklistVersionType.Minimal)
+        {
+            return (incomingJson, null);
+        }
+
+        var minimal = _schemaCatalog.GetSchema(ChecklistVersionType.Minimal, request.SchemaVersion.Trim());
+        if (minimal is null)
+        {
+            return (incomingJson, null);
+        }
+
+        var minimalUids = minimal.Items.Select(i => i.QuestionUid).ToHashSet(StringComparer.Ordinal);
+        try
+        {
+            return (
+                ChecklistAnswersMerger.MergePreservingOutsideMinimal(
+                    _payloadProtector.ReadAnswers(existing),
+                    incomingJson,
+                    minimalUids),
+                null);
+        }
+        catch (ChecklistAnswersFormatException ex)
+        {
+            // Salvo ilegível: recusa sem gravar (o salvo fica intacto) e sem logar conteúdo, só a categoria do erro.
+            _logger.LogWarning(
+                "Stored checklist answers could not be merged for UserKinkId {UserKinkId} (Error {FormatError}); update rejected.",
+                existing.UserKinkId,
+                ex.Error);
+            return (
+                incomingJson,
+                BuildLocalizedFailResponse<UserKinkChecklistDto>(
+                    ValidationMessageKeys.ChecklistStoredAnswersUnreadable,
+                    "The saved checklist answers could not be read, so this update was not applied.",
+                    400));
         }
     }
 

@@ -74,6 +74,7 @@
     "cloudSyncConflictTitle": "We found two versions of your responses",
     "cloudSyncConflictMessage": "The responses on this device are different from the ones saved in your account. Which version do you want to keep? The other one will be replaced.",
     "cloudSyncConflictUseOnline": "Keep the one in my account",
-    "cloudSyncConflictUseLocal": "Keep the one on this device"
+    "cloudSyncConflictUseLocal": "Keep the one on this device",
+    "cloudVersionUnsupportedWarning": "This checklist uses an edition this app can't open yet. Update the app to continue."
   }
 }

@@ -182,7 +182,7 @@ As Etapas 1 a 5 podem ir para produção uma a uma: nenhuma delas oferece versã
 | Q3 | A versão Completa é paga? | Não; o plano continua limitando quantidade de checklists e links, não perguntas |
 | Q4 | Itens ⚠️ da matriz (seção 9) | ✅ Decidido em 20/12/2026: os 15 seguem com redação de segurança; os 10 ⛔ saem em definitivo |
 | Q5 | Gênero das pessoas parceiras e Stag/Vixen/FLR/24-7: perfil ou fora do produto? | Perfil, em feature própria |
-| Q6 | Os grupos novos (`grp_sexual_acts`, `grp_group_exhibition`, `grp_roleplay_scenes`, `grp_body_fluids`, `grp_attraction_fantasy`) entram depois dos 9 de hoje, ou intercalados por tema? | Intercalados por tema (só `order` muda; UID e ID não) |
+| Q6 | Os grupos novos (`grp_sexual_acts`, `grp_group_exhibition`, `grp_roleplay_scenes`, `grp_body_fluids`, `grp_attraction_fantasy`) entram depois dos 9 de hoje, ou intercalados por tema? | ✅ Decidido em 22/12/2026: na Completa, múltipla escolha primeiro (como hoje) e grupos de escala em ordem alfabética pt-BR convertida para `order` numérico; a Mínima mantém o `order` de hoje. Complemento do PO (22/12/2026): campo `orderLanguage` por grupo no arquivo de idioma, nas duas edições; vale `orderLanguage` se definido, senão `order`; `UserCustom` usa só `order` (tabela e regra no `PLANO_IMPLEMENTACAO.md`, Etapa 3) |
 
 ## 9. Riscos
 

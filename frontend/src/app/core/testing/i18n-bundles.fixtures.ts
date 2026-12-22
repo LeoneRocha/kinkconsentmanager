@@ -20,6 +20,8 @@ export interface RoleTranslation {
 export interface GroupTranslation {
   readonly title: string;
   readonly description: string;
+  /** Ordem do grupo no idioma; ausente = vale o `order` do catálogo. */
+  readonly orderLanguage?: number;
 }
 
 /** Tradução de uma pergunta do catálogo. */

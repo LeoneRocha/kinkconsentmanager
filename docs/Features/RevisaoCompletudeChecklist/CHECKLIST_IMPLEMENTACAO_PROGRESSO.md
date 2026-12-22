@@ -9,7 +9,7 @@
 - Marcar 🟨 ao começar cada bloco e ✅ ao terminar, com data em `Obs.`.
 - Não violar as regras de `PROJECT_GUIDELINES.md`: enums base 0 e Regra do 0, `R-GOV-SCHEMA`, padrão 4+1 com `OnPush`, i18n em `pt-BR`/`en-US`/`es-ES` (`check:i18n`), `R-GOV-ACCOUNT-DELETION` e `R-GOV-GIT`.
 
-> **Estado (22/12/2026):** Etapa 1 concluída e commitada pelo PO. Decisões do PO: `PUT` de app antigo **mescla** respostas (RC-61, antes da Etapa 3); análise de duplicidade **aplicada** (135 novas, Completa com 186). Em andamento: Etapa 2.
+> **Estado (22/12/2026):** Etapa 1 concluída e commitada pelo PO. Decisões do PO: `PUT` de app antigo **mescla** respostas (RC-61, antes da Etapa 3); análise de duplicidade **aplicada** (135 novas, Completa com 186). Etapa 2 concluída (stage parcial feito). Etapa 3: RC-60 + RC-61 concluídos (stage parcial feito). RC-25 (Q6) decidida. RC-26 aprovado. Próximo: aplicar textos aprovados + RC-62 (`orderLanguage`), depois RC-27/28 (arquivo da Completa).
 
 ---
 
@@ -34,12 +34,12 @@ flowchart LR
 | RC-W0 | Levantamento, extração, traduções, matriz e consolidação | — | 12/12 | 100 | ✅ |
 | RC-W1 | Versão Mínima: enum `ChecklistVersionType` e campo único `versionType` (na raiz do catálogo e no checklist; salvos = `Minimal`) | W0 | 12/12 | 100 | ✅ |
 | RC-W2 | Revisão das 51 perguntas atuais | W0 | 5/5 | 100 | ✅ |
-| RC-W3 | Conteúdo da Completa, lote 1 (37 práticas comuns, arquivo novo `checklist-v1-complete.json`) | W1, W2 | 0/8 | 0 | ⬜ |
+| RC-W3 | Conteúdo da Completa, lote 1 (37 práticas comuns, arquivo novo `checklist-v1-complete.json`) | W1, W2 | 5/9 | 56 | 🟨 |
 | RC-W4 | Versão no preenchimento, exportação e link; serviço de subida | W3 | 0/6 | 0 | ⬜ |
 | RC-W5 | Conteúdo da Completa, lote 2 (98 nichos, no arquivo da Completa) | W4 | 1/5 | 20 | 🟨 |
 | RC-W6 | **Etapa final:** painel "Checklists" com um cartão por edição (Mínimo e Completo) ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | W4, W5 | 1/9 | 11 | 🟨 |
 | RC-W7 | QA e documentação viva | W6 | 0/4 | 0 | ⬜ |
-| **Total** | — | — | **31/61** | **51** | **🟨** |
+| **Total** | — | — | **36/62** | **58** | **🟨** |
 
 ---
 
@@ -93,10 +93,11 @@ flowchart LR
 
 | ID | Feito | Item | Status | Obs. |
 |---|---|---|---|---|
-| RC-60 | [ ] | Pendência da revisão da Etapa 1: restaurar checklist com `versionType` desconhecido hoje vira Mínima em silêncio (`checklist-state.service.ts`). Antes de existir a Completa, preservar o valor e bloquear o `PUT`, para não gerar `Downgrade` 400 | ⬜ | revisor 20/12/2026, achado 4 |
-| RC-61 | [ ] | Mescla no `PUT` (decisão do PO, 22/12/2026): `PUT` sem `versionType` em checklist `Complete` mantém as respostas salvas das perguntas fora da Mínima; com `versionType`, substitui. Testes NUnit | ⬜ | Antes de registrar a Completa no backend |
-| RC-25 | [ ] | PO decide Q6 (posição dos grupos novos) | ⬜ | |
-| RC-26 | [ ] | Textos finais das 37 perguntas e grupos (revisão do `redator`) | ⬜ | |
+| RC-60 | [x] | Pendência da revisão da Etapa 1: restaurar checklist com `versionType` desconhecido hoje vira Mínima em silêncio (`checklist-state.service.ts`). Antes de existir a Completa, preservar o valor e bloquear o `PUT`, para não gerar `Downgrade` 400 | ✅ | revisor 20/12/2026, achado 4. 22/12/2026: `versionType` desconhecido/sem catálogo é preservado no restore (`checklist-state.service.ts`), `isVersionSupported` bloqueia o `PUT` (`checklist-cloud-autosave.service.ts`) e avisa com `cloudVersionUnsupportedWarning` (3 idiomas) |
+| RC-61 | [x] | Mescla no `PUT` (decisão do PO, 22/12/2026): `PUT` sem `versionType` em checklist `Complete` mantém as respostas salvas das perguntas fora da Mínima; com `versionType`, substitui. Testes NUnit | ✅ | Antes de registrar a Completa no backend. 22/12/2026: mescla em JSON v3 por `questionUid` (`ChecklistAnswersMerger`), lista da Mínima vem de `IChecklistSchemaCatalog.GetSchema(Minimal, ...)`; 3 testes NUnit Auxiliar 22/12/2026: APROVADO. Ajustes da revisão aplicados 22/12/2026 (salvo ilegível ou não v3 recusado com 400; testes diretos do merger; RC-60: rascunho local só é limpo se subiu, aviso uma vez por sessão) |
+| RC-25 | [x] | PO decide Q6 (posição dos grupos novos) | ✅ | 22/12/2026: só na Completa; múltipla escolha primeiro (como hoje), escala em ordem alfabética pt-BR → `order` numérico. Mínima não muda. Tabela no plano, Etapa 3 |
+| RC-62 | [x] | `orderLanguage` por grupo no i18n de grupos (3 culturas, Mínima e Completa): ordem = `orderLanguage` do idioma se definido, senão `order`; `UserCustom` só `order`. Aplicar no catálogo do app, no PDF e no XLSX; testes Jest (fallback, `UserCustom`, ordem alfabética por idioma) | ✅ | 22/12/2026: `orderLanguage` nos 9 grupos atuais das 3 culturas; regra num helper puro (`core/utils/group-order.helpers.ts`) usada no estado (tela, recalcula ao trocar de idioma), em `ChecklistFlattenService` e nos workers (PDF, XLSX, CSV) via `texts.groupOrders`. Os 5 grupos novos recebem o número junto com os textos (RC-27/28). Ajustes da revisão aplicados 22/12/2026 (prévia da grade do link compartilhado também ordena por idioma). Jest 239 suítes / 1694 testes verdes. Auxiliar 22/12/2026: APROVADO |
+| RC-26 | [x] | Textos finais das 37 perguntas e grupos (revisão do `redator`) | ✅ | 22/12/2026: aprovados pelo PO ([ETAPA3_TEXTOS_APROVADOS.md](./ETAPA3_TEXTOS_APROVADOS.md)); es-ES neutro e com tú; termos explicados. Aplicado em 22/12/2026 em `PERGUNTAS_FALTANTES.md` (23 perguntas e 2 grupos) e no rótulo de `item_nipple_clamps`; consolidação regerada (186 / 135 novas / 0 sem fonte) |
 | RC-27 | [ ] | `checklist-v1-complete.json` (`versionType: 1` na raiz) com as 51 da Mínima (mesmos UIDs) + lote 1; `--check` compara os dois arquivos | ⬜ | |
 | RC-28 | [ ] | Chaves i18n nas 3 culturas | ⬜ | |
 | RC-29 | [ ] | Testes: checklist Mínimo não mostra nem conta as perguntas Completa | ⬜ | |

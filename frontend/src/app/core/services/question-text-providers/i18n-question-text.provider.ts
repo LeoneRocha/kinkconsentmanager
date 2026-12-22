@@ -18,6 +18,11 @@ export class I18nQuestionTextProvider implements QuestionTextProvider {
   /** Identifica este provider como o baseado em i18n. */
   readonly kind: QuestionTextProviderKind = 'i18n';
 
+  /** Valor numérico da chave no idioma pedido, sem fallback para outro idioma; `null` quando ausente. */
+  resolveNumberSync(textKey: string, language: string): number | null {
+    return this.i18n.translateNumberKey(textKey, language);
+  }
+
   /** Versão assíncrona de `resolveSync`, que emite o mesmo valor imediatamente. */
   resolveSync(textKey: string, language: string, params?: QuestionTextParams): string | null {
     return this.i18n.translateKey(textKey, params, language);

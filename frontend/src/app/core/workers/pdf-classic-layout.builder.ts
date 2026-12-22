@@ -6,6 +6,7 @@ import {
   ResolvedPreviewTexts,
 } from '../models';
 import { ChecklistQuestionType, rolePairToLegacyKey } from '../models/enums';
+import { orderGroupedRowsForLanguage } from '../utils/group-order.helpers';
 import { resolveScaleLabel } from '../models/checklist-options.helpers';
 
 /**
@@ -50,7 +51,11 @@ export function buildClassicPdfDocumentDefinition(
     }
   }
 
-  const groupedRows = groupFlattenedRows(rows);
+  const groupedRows = orderGroupedRowsForLanguage(
+    groupFlattenedRows(rows),
+    schema,
+    texts.groupOrders,
+  );
   const columnStacks = distributeGroupsIntoColumns(
     groupedRows,
     CLASSIC_PDF_LAYOUT_CONTRACT.columnCount,

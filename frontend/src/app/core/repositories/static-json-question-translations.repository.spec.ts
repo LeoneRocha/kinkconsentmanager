@@ -88,6 +88,32 @@ describe('StaticJsonQuestionTranslationsRepository', () => {
     expect(secondBundle).toEqual(firstBundle);
   });
 
+  // Cenário: Arquivo de grupos com orderLanguage numérico, ausente e inválido (texto e NaN-like).
+  // Objetivo: Manter só número finito no bundle; os demais grupos ficam sem o campo (vale o order do catálogo).
+  it('should keep orderLanguage only when it is a finite number', () => {
+    let bundle: QuestionTranslationBundle | undefined;
+    repository.getQuestionTranslations({ lang: 'pt-BR' }).subscribe((value) => {
+      bundle = value;
+    });
+
+    httpMock.expectOne('./assets/i18n/questions/groups/pt-BR.json').flush({
+      groups: {
+        grp_with_order: { title: 'A', description: 'a', orderLanguage: 3 },
+        grp_without_order: { title: 'B', description: 'b' },
+        grp_text_order: { title: 'C', description: 'c', orderLanguage: '4' },
+      },
+    });
+    httpMock.expectOne('./assets/i18n/questions/pt-BR.json').flush({ items: {}, options: {} });
+
+    expect(bundle?.groups['grp_with_order']).toEqual({
+      title: 'A',
+      description: 'a',
+      orderLanguage: 3,
+    });
+    expect(bundle?.groups['grp_without_order']).toEqual({ title: 'B', description: 'b' });
+    expect(bundle?.groups['grp_text_order']).toEqual({ title: 'C', description: 'c' });
+  });
+
   // Cenário: Payload inválido (sem mapa `groups`, `items` ou `options`) e limpeza de cache após falha.
   // Objetivo: Rejeitar payloads malformados e remover o stream falho do cache para permitir nova tentativa.
   it('should reject malformed payloads without groups, items, or options and evict failed requests from cache on retry', () => {

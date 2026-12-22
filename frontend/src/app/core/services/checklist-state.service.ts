@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import {
   AnswersFormatVersion,
   ChecklistDraft,
@@ -16,10 +16,12 @@ import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 import { sanitizeResponseFields } from '../utils/checklist-answer-sanitizer';
 import { resolveCatalogPath, resolveVersionType } from '../utils/checklist-version.helper';
 import { isQuestionAnswered, isQuestionFilled } from '../utils/checklist-view.helpers';
+import { sortSchemaGroupsForLanguage } from '../utils/group-order.helpers';
 import { AnswerKeyResolver } from './answer-key-resolver.service';
 import { BaseStateService } from './base-state.service';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { LocalStoragePersistenceService } from './local-storage-persistence.service';
+import { QuestionTextService } from './question-text.service';
 
 /** Versão do schema gravada no estado persistido e nos rascunhos novos (catálogo com enumeradores numéricos). */
 const DEFAULT_SCHEMA_VERSION = '3.1';
@@ -151,8 +153,20 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   private readonly persistence = inject(LocalStoragePersistenceService);
   private readonly answerKeys = inject(AnswerKeyResolver);
   private readonly answersPayload = inject(ChecklistAnswersPayloadService);
-  /** Schema ativo; `null` até `initializeSchema` ser chamado. */
-  private readonly schemaSignal = signal<ChecklistSchema | null>(null);
+  private readonly questionText = inject(QuestionTextService);
+  /** Catálogo como carregado (grupos na ordem do `order`); `null` até `initializeSchema` ser chamado. */
+  private readonly baseSchemaSignal = signal<ChecklistSchema | null>(null);
+  /**
+   * Schema ativo, com os grupos na ordem do idioma atual (`orderLanguage`, senão `order`; `UserCustom` só `order`).
+   * Recalcula ao trocar de idioma ou quando as traduções carregam.
+   */
+  private readonly schemaSignal = computed<ChecklistSchema | null>(() => {
+    const base = this.baseSchemaSignal();
+    if (!base) {
+      return null;
+    }
+    return sortSchemaGroupsForLanguage(base, this.questionText.groupOrders(base.groups));
+  });
   /** Rótulos localizados por ID de item, usados para a busca casar com o texto traduzido. */
   private readonly searchableLabelsSignal = signal<Readonly<Record<string, string>>>({});
   /** Indica se o usuário já escolheu o modo inicial na sessão atual. */
@@ -163,9 +177,13 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   /** Versão do checklist em preenchimento (= versão do catálogo); `Minimal` (0) até um rascunho ou autosave informar outra. */
   private readonly versionTypeSignal = signal<ChecklistVersionType>(ChecklistVersionType.Minimal);
 
-  readonly schema = this.schemaSignal.asReadonly();
+  readonly schema = this.schemaSignal;
   /** Versão do checklist em preenchimento (somente leitura). */
   readonly versionType = this.versionTypeSignal.asReadonly();
+  /** Indica se este app tem catálogo da versão do checklist; `false` impede o envio à nuvem (evita `Downgrade` 400). */
+  readonly isVersionSupported = computed<boolean>(
+    () => resolveCatalogPath(this.versionTypeSignal()) !== null,
+  );
   /** Sinal somente leitura de que o modo inicial foi confirmado. */
   readonly hasConfirmedStartMode = this.startModeConfirmedSignal.asReadonly();
   readonly answers = this.select('answers');
@@ -255,11 +273,17 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   constructor() {
     super(createInitialChecklistState());
     this.hydrateFromPersistence();
+    // Ao trocar o idioma a ordem dos grupos muda: a categoria ativa acompanha o grupo pelo UID.
+    effect(() => {
+      if (this.schemaSignal()) {
+        untracked(() => this.realignActiveCategory());
+      }
+    });
   }
 
   /** Associa o schema ativo e ajusta a categoria atual aos limites válidos, preferindo o UID do grupo. */
   initializeSchema(schema: ChecklistSchema): void {
-    this.schemaSignal.set(schema);
+    this.baseSchemaSignal.set(schema);
     const current = this.stateSignal();
     const resolved = this.resolveActiveCategory(
       current.activeGroupUid,
@@ -423,11 +447,21 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       activeGroupUid: nextCategory.groupUid,
       lastUpdatedAt: nextLastUpdatedAt,
     });
-    this.versionTypeSignal.set(
-      resolveVersionType(snapshot.versionType) ?? ChecklistVersionType.Minimal,
-    );
+    this.versionTypeSignal.set(this.resolveRestoredVersionType(snapshot.versionType));
     this.hasPersistedStateSignal.set(true);
     this.persistCurrentState();
+  }
+
+  /**
+   * Preserva a versão restaurada, inclusive a desconhecida (número fora do enum) ou sem catálogo, em vez de rebaixar
+   * para a Mínima; ausente (snapshot antigo) é Mínima. O 0 é válido: nunca usar checagem falsy.
+   */
+  private resolveRestoredVersionType(raw: unknown): ChecklistVersionType {
+    const resolved = resolveVersionType(raw);
+    if (resolved !== null) {
+      return resolved;
+    }
+    return typeof raw === 'number' ? (raw as ChecklistVersionType) : ChecklistVersionType.Minimal;
   }
 
   /** Converte as respostas brutas do snapshot em respostas válidas por ID legado, descartando as vazias. */
@@ -618,6 +652,21 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       activeGroupUid: current.activeGroupUid ?? null,
     };
     this.persistence.save(payload);
+  }
+
+  /** Reposiciona o índice da categoria ativa pelo UID do grupo, após uma troca na ordem dos grupos. */
+  private realignActiveCategory(): void {
+    const current = this.stateSignal();
+    const resolved = this.resolveActiveCategory(
+      current.activeGroupUid,
+      current.activeCategoryIndex,
+    );
+    if (
+      resolved.index !== current.activeCategoryIndex ||
+      resolved.groupUid !== (current.activeGroupUid ?? null)
+    ) {
+      this.setState({ activeCategoryIndex: resolved.index, activeGroupUid: resolved.groupUid });
+    }
   }
 
   /** Grupos usados na navegação: os filtrados pela busca, quando houver, senão todos os do schema. */

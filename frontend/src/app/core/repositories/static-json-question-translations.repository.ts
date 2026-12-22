@@ -104,9 +104,13 @@ function normalizeGroupEntries(
     if (!isPlainRecord(entry)) {
       continue;
     }
+    const orderLanguage = entry['orderLanguage'];
     groups[groupId] = {
       title: typeof entry['title'] === 'string' ? entry['title'] : '',
       description: typeof entry['description'] === 'string' ? entry['description'] : '',
+      ...(typeof orderLanguage === 'number' && Number.isFinite(orderLanguage)
+        ? { orderLanguage }
+        : {}),
     };
   }
   return groups;

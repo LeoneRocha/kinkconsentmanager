@@ -12,6 +12,8 @@ export interface QuestionTranslationEntry {
 export interface GroupTranslationEntry {
   readonly title: string;
   readonly description: string;
+  /** Ordem do grupo neste idioma; quando ausente, vale o `order` do catálogo. */
+  readonly orderLanguage?: number;
 }
 
 export interface QuestionTranslationQuery {

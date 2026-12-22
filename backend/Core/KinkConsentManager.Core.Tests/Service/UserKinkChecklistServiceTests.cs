@@ -438,13 +438,7 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: PUT sem versionType em um checklist salvo como Complete (1).
         // Objetivo: Nulo preserva o valor salvo; nunca rebaixa para Minimal (0).
-        var existing = BuildExistingForVersionType(ChecklistVersionType.Complete);
-        _repositoryMock
-            .Setup(r => r.GetByUserKinkIdAsync(7, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(existing);
-        _repositoryMock
-            .Setup(r => r.UpdateAsync(existing, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(existing);
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Complete);
 
         var response = await _sut.UpsertCurrentAsync(7, BuildUpsertWithVersionType(null));
 
@@ -454,6 +448,138 @@ public sealed class UserKinkChecklistServiceTests
             existing.VersionType.Should().Be(ChecklistVersionType.Complete);
             response.Data!.VersionType.Should().Be(ChecklistVersionType.Complete);
         }
+    }
+
+    private const string ForeignQuestionUid = "question_00000000-0000-0000-0000-0000000000aa";
+
+    /// <summary>Semeia um checklist salvo com a pergunta da Mínima (scale Favorite) e uma pergunta fora da Mínima.</summary>
+    private UserKinkCheclist SeedChecklistWithForeignAnswer(ChecklistVersionType versionType)
+    {
+        var minimal = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>()
+            .GetSchema(FormatSchemaVersion)!.Items.Single(i => i.LegacyId == EdgingLegacyId);
+        var entity = BuildExistingForVersionType(versionType);
+        var stored = "{\"formatVersion\":3,\"answers\":{\"" + minimal.QuestionUid + "\":{\"questionUid\":\"" + minimal.QuestionUid
+            + "\",\"legacyId\":\"" + EdgingLegacyId + "\",\"primaryScale\":" + (int)ChecklistScaleLevelType.Curious + "},\""
+            + ForeignQuestionUid + "\":{\"questionUid\":\"" + ForeignQuestionUid + "\",\"legacyId\":\"foreign\",\"primaryScale\":"
+            + (int)ChecklistScaleLevelType.Favorite + "}}}";
+        var protector = _serviceProvider.GetRequiredService<IChecklistPayloadProtector>();
+        protector.ProtectAnswers(entity, stored);
+        ArrangeGetAndUpdate(entity);
+        return entity;
+    }
+
+    private static UpsertUserKinkChecklistRequestDto BuildEdgingUpsert(ChecklistVersionType? versionType) => new(
+        FormatSchemaVersion,
+        "pt-BR",
+        "{\"" + EdgingLegacyId + "\":{\"primaryScale\":\"favorite\"}}",
+        DateTime.UtcNow,
+        VersionType: versionType);
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenLegacyClientOnCompleteChecklist_ShouldKeepForeignAnswersAndUpdateMinimalOnes()
+    {
+        // Cenário: app antigo (sem versionType) faz PUT em checklist Complete que tem resposta fora da Mínima.
+        // Objetivo: Preservar a resposta fora da Mínima e aplicar a enviada da Mínima.
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Complete);
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(null));
+
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            existing.VersionType.Should().Be(ChecklistVersionType.Complete);
+            answers.ContainsKey(ForeignQuestionUid).Should().BeTrue();
+            answers[ForeignQuestionUid]!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Favorite);
+            answers.Count.Should().Be(2);
+            answers.Single(a => a.Key != ForeignQuestionUid).Value!["primaryScale"]!.GetValue<int>()
+                .Should().Be((int)ChecklistScaleLevelType.Favorite);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenCurrentClientSendsVersionType_ShouldReplaceAllAnswers()
+    {
+        // Cenário: app atual (com versionType explícito) faz PUT; Complete explícito ainda é recusado pela API (sem catálogo), então usa Minimal.
+        // Objetivo: Substituir tudo, sem manter a resposta fora do corpo enviado.
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Minimal);
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(ChecklistVersionType.Minimal));
+
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            answers.ContainsKey(ForeignQuestionUid).Should().BeFalse();
+            answers.Count.Should().Be(1);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenLegacyClientOnMinimalChecklist_ShouldReplaceAllAnswers()
+    {
+        // Cenário: app antigo faz PUT em checklist Minimal (comportamento atual).
+        // Objetivo: Nada muda: o JSON enviado substitui o salvo.
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Minimal);
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(null));
+
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            answers.ContainsKey(ForeignQuestionUid).Should().BeFalse();
+            answers.Count.Should().Be(1);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenLegacyClientAndExistingIsNotMinimal_ShouldMergeButExplicitVersionTypeShouldReplace()
+    {
+        // Cenário: checklist de edição reservada (UserCustom) com resposta fora da Mínima; PUT sem versionType e depois com Minimal explícito.
+        // Objetivo: isolar a condição "VersionType is not null": nulo mescla, explícito substitui.
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.UserCustom);
+
+        var legacy = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(null));
+        var afterLegacy = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        var explicitResponse = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(ChecklistVersionType.Minimal));
+        var afterExplicit = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+
+        using (Assert.EnterMultipleScope())
+        {
+            legacy.Success.Should().BeTrue();
+            afterLegacy.ContainsKey(ForeignQuestionUid).Should().BeTrue();
+            explicitResponse.Success.Should().BeTrue();
+            afterExplicit.ContainsKey(ForeignQuestionUid).Should().BeFalse();
+        }
+    }
+
+    [TestCase("{\"secret-text\": oops")]
+    [TestCase("{\"item_secret\":{\"primaryScale\":\"enjoy\"}}")]
+    public async Task UpsertCurrentAsync_WhenLegacyClientAndStoredAnswersAreUnreadable_ShouldReject400AndKeepStoredIntact(string storedPlain)
+    {
+        // Cenário: app antigo em checklist Complete cujo JSON salvo está corrompido ou não é v3.
+        // Objetivo: recusar com 400 localizado, não gravar, deixar o salvo intacto e não logar o conteúdo.
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Complete);
+        _serviceProvider.GetRequiredService<IChecklistPayloadProtector>().ProtectAnswers(existing, storedPlain);
+        ArrangeGetAndUpdate(existing);
+        var protectedBefore = existing.AnswersJsonProtected;
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(null));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.StatusCode.Should().Be(400);
+            response.MessageKey.Should().Be(ValidationMessageKeys.ChecklistStoredAnswersUnreadable);
+            existing.AnswersJsonProtected.Should().Be(protectedBefore);
+            existing.Version.Should().Be(1);
+            LoggedArguments().Should().NotContain(a => a.Contains("secret", StringComparison.OrdinalIgnoreCase));
+        }
+
+        _repositoryMock.Verify(
+            r => r.UpdateAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [Test]

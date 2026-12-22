@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService, TranslationObject } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { ChecklistSchema } from '../models';
 import { ChecklistStateService } from './checklist-state.service';
@@ -354,6 +354,7 @@ describe('I18nService', () => {
         bondage: { title: 'Bondage', description: 'Restrições físicas e cordas' },
         safety: { title: 'Segurança' },
       },
+      groupOrders: {},
       items: {
         rope_bondage: {
           label: 'Bondage com cordas',
@@ -373,6 +374,68 @@ describe('I18nService', () => {
     expect(enPreview.title).toBe('Consent Summary');
     expect(enPreview.scales['hard_limit']).toBe('Hard Limit');
     expect(enPreview.items['rope_bondage']?.label).toBe('Rope bondage');
+  });
+
+  describe('group order by language (orderLanguage)', () => {
+    const ORDER_PT_BR = {
+      ...PT_BR_TRANSLATIONS,
+      groups: {
+        bondage: { title: 'Bondage', description: 'Restrições físicas e cordas', orderLanguage: 2 },
+        safety: { title: 'Segurança', orderLanguage: 1 },
+      },
+    };
+    const ORDER_EN_US = {
+      ...EN_US_TRANSLATIONS,
+      // en-US não define a ordem de `bondage`: vale o order do catálogo.
+      groups: { bondage: { title: 'Bondage' }, safety: { title: 'Safety', orderLanguage: 3 } },
+    };
+
+    beforeEach(() => {
+      translateService.setTranslation('pt-BR', ORDER_PT_BR as unknown as TranslationObject);
+      translateService.setTranslation('en-US', ORDER_EN_US as unknown as TranslationObject);
+    });
+
+    // Cenário: idioma com orderLanguage numérico carregado no ngx-translate.
+    // Objetivo: o valor numérico é lido; ausente ou de outro idioma devolve null (sem fallback).
+    it('should read numeric orderLanguage only from the requested language', () => {
+      expect(service.translateNumberKey('groups.safety.orderLanguage', 'pt-BR')).toBe(1);
+      expect(service.translateNumberKey('groups.bondage.orderLanguage', 'en-US')).toBeNull();
+      expect(service.translateNumberKey('groups.safety.title', 'pt-BR')).toBeNull();
+      expect(service.translateNumberKey('groups.unknown.orderLanguage', 'pt-BR')).toBeNull();
+    });
+
+    // Cenário: textos de exportação montados com orderLanguage no idioma.
+    // Objetivo: groupOrders leva só os grupos que definem o número, para os workers.
+    it('should expose groupOrders in the resolved preview texts', () => {
+      const ptTexts = service.buildResolvedPreviewTexts(SAMPLE_SCHEMA, '22/12/2026');
+      service.setLanguage('en-US');
+      const enTexts = service.buildResolvedPreviewTexts(SAMPLE_SCHEMA, '22/12/2026');
+
+      expect(ptTexts.groupOrders).toEqual({ bondage: 2, safety: 1 });
+      expect(enTexts.groupOrders).toEqual({ safety: 3 });
+    });
+
+    // Cenário: troca de idioma com catálogo carregado (bondage order 1, safety order 2).
+    // Objetivo: a ordem dos grupos na tela acompanha o idioma e a categoria ativa segue o grupo.
+    it('should reorder the schema groups and keep the active group when the language changes', () => {
+      checklistState.initializeSchema(SAMPLE_SCHEMA);
+      expect(checklistState.schema()?.groups.map((group) => group.id)).toEqual([
+        'safety',
+        'bondage',
+      ]);
+      checklistState.setActiveCategory(1);
+      expect(checklistState.state().activeGroupUid).toBe(SAMPLE_SCHEMA.groups[0].groupUid);
+
+      service.setLanguage('en-US');
+      TestBed.tick();
+
+      expect(checklistState.schema()?.groups.map((group) => group.id)).toEqual([
+        'bondage',
+        'safety',
+      ]);
+      expect(checklistState.activeCategoryIndex()).toBe(0);
+      expect(checklistState.state().activeGroupUid).toBe(SAMPLE_SCHEMA.groups[0].groupUid);
+    });
   });
 
   it('should NOT modify or reset ChecklistStateService answers when language changes', () => {

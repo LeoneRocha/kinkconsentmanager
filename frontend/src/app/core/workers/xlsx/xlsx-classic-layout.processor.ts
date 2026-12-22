@@ -18,6 +18,7 @@ import {
 } from './xlsx-workbook.types';
 import { ChecklistQuestionType, rolePairToLegacyKey } from '../../models/enums';
 import { resolveScaleLabel } from '../../models/checklist-options.helpers';
+import { orderGroupedRowsForLanguage } from '../../utils/group-order.helpers';
 
 function formatClassicDotCell(
   color: string | undefined,
@@ -181,7 +182,11 @@ export const classicXlsxLayoutProcessor: XlsxLayoutProcessor = {
       }
     }
 
-    const groupedRows = groupRowsByCategory(input.rows);
+    const groupedRows = orderGroupedRowsForLanguage(
+      groupRowsByCategory(input.rows),
+      input.schema,
+      input.texts.groupOrders,
+    );
     const grid = new Map<number, Map<number, XlsxCellSpec>>();
     const rowHeights = new Map<number, number>();
     const merges: string[] = [];

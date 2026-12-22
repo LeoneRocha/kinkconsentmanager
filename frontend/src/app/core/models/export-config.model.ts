@@ -62,6 +62,11 @@ export interface ResolvedPreviewTexts {
   readonly groups: Readonly<
     Record<string, { readonly title: string; readonly description?: string }>
   >;
+  /**
+   * Ordem dos grupos no idioma (`orderLanguage`) por ID do grupo, só dos que a definem.
+   * Os workers não acessam o serviço de i18n: recebem os valores aqui. Sem entrada, vale o `order` do catálogo.
+   */
+  readonly groupOrders?: Readonly<Record<string, number>>;
   readonly items: Readonly<Record<string, { readonly label: string; readonly tooltip?: string }>>;
   readonly options: Readonly<Record<string, string>>;
   readonly profileSection?: ResolvedProfileExportSection | null;

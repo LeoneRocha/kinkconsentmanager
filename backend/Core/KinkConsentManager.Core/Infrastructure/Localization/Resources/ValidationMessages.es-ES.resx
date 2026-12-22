@@ -118,6 +118,9 @@
   <data name="Validation.Checklist.InconsistentOptionLists" xml:space="preserve">
     <value>AnswersJson tiene listas de opciones con tamaños inconsistentes.</value>
   </data>
+  <data name="Validation.Checklist.StoredAnswersUnreadable" xml:space="preserve">
+    <value>No se pudieron leer las respuestas guardadas del checklist, por lo que esta actualización no se aplicó. Actualiza la aplicación e inténtalo de nuevo.</value>
+  </data>
   <data name="Validation.Checklist.LegacyFormatNotAccepted" xml:space="preserve">
     <value>El formato heredado de las respuestas del checklist ya no se acepta. Actualiza la aplicación e inténtalo de nuevo.</value>
   </data>  <data name="Validation.Checklist.VersionType.Invalid" xml:space="preserve">

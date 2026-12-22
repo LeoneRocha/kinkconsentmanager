@@ -339,9 +339,41 @@ describe('ChecklistCloudAutosaveService', () => {
       await savePromise;
     });
 
-    // Cenário: checklist de outra versão (Completa) em preenchimento.
-    // Objetivo: o PUT envia o valor da versão do estado.
-    it('should send the current versionType in the PUT body', async () => {
+    // Cenário: checklist Completa (sem catálogo neste app) em preenchimento.
+    // Objetivo: não enviar o PUT (evita 400 Downgrade) e não marcar erro de sincronização.
+    it('should not send the PUT for a version without catalog', async () => {
+      checklistState.restoreFromEncryptedAutosave({
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        answers: {},
+      });
+
+      const result = await service.save();
+
+      expect(result).toEqual({ saved: false, savedAt: null });
+      expect(service.syncError()).toBe(false);
+      httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
+    });
+
+    // Cenário: registro remoto com versionType desconhecido (99).
+    // Objetivo: preservar o valor, avisar o usuário (i18n) e bloquear o envio.
+    it('should preserve an unknown remote versionType, warn the user and block the PUT', async () => {
+      const warningSpy = jest.spyOn(feedbackHost, 'warning');
+      const restorePromise = service.restore({ force: true });
+      flushRemote(99 as ChecklistVersionType);
+      await restorePromise;
+
+      expect(checklistState.versionType()).toBe(99);
+      expect(checklistState.isVersionSupported()).toBe(false);
+      expect(warningSpy).toHaveBeenCalledTimes(1);
+
+      const result = await service.save();
+      expect(result.saved).toBe(false);
+      httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
+    });
+
+    /** Prepara um rascunho local de edição sem catálogo (Complete) com uma resposta, gravado no autosave local. */
+    const seedUnsupportedLocalDraft = async (): Promise<void> => {
       TestBed.inject(ChecklistCatalogService)['currentSignal'].set(
         buildSchema({ groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })] }),
       );
@@ -350,14 +382,51 @@ describe('ChecklistCloudAutosaveService', () => {
         versionType: ChecklistVersionType.Complete,
         answers: {},
       });
-      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
+      await localAutosave.save();
+    };
 
-      const savePromise = service.save();
-      await Promise.resolve();
-      const put = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
-      expect(put.request.body.versionType).toBe(ChecklistVersionType.Complete);
-      put.flush({}, { status: 500, statusText: 'Server Error' });
-      await savePromise;
+    // Cenário: sem registro remoto (404) e rascunho local de edição não suportada.
+    // Objetivo: o envio é bloqueado, o aviso sai e o rascunho local permanece guardado.
+    it('should warn and keep the local draft when the remote is missing and the version is unsupported', async () => {
+      await seedUnsupportedLocalDraft();
+      const warningSpy = jest.spyOn(feedbackHost, 'warning');
+
+      const restorePromise = service.restore({ force: true });
+      httpMock
+        .expectOne('https://api.example.test/api/v1/checklists/current')
+        .flush({}, { status: 404, statusText: 'Not Found' });
+      await restorePromise;
+
+      expect(warningSpy).toHaveBeenCalledTimes(1);
+      expect(localAutosave.hasStoredDraft()).toBe(true);
+    });
+
+    // Cenário: conflito local x nuvem, usuário escolhe manter o local, mas a edição não é suportada.
+    // Objetivo: nenhum PUT, aviso emitido e rascunho local não apagado (sem perda de dados).
+    it('should keep the local draft when keeping local is blocked by an unsupported version', async () => {
+      await seedUnsupportedLocalDraft();
+      const warningSpy = jest.spyOn(feedbackHost, 'warning');
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(false));
+
+      const restorePromise = service.restore({ force: true });
+      flushRemote(ChecklistVersionType.Minimal);
+      await restorePromise;
+
+      expect(warningSpy).toHaveBeenCalledTimes(1);
+      expect(localAutosave.hasStoredDraft()).toBe(true);
+    });
+
+    // Cenário: vários autosaves seguidos com edição não suportada.
+    // Objetivo: o aviso sai uma única vez na sessão.
+    it('should warn only once per session across repeated blocked saves', async () => {
+      await seedUnsupportedLocalDraft();
+      const warningSpy = jest.spyOn(feedbackHost, 'warning');
+
+      await service.save();
+      await service.save();
+
+      expect(warningSpy).toHaveBeenCalledTimes(1);
     });
 
     // Cenário: registro remoto com versionType 1 e outro sem o campo (registro antigo).

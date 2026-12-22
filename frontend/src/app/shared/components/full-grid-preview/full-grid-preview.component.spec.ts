@@ -11,6 +11,7 @@ import {
   ChecklistQuestionType,
   ChecklistRolePairType,
   ChecklistScaleLevelType,
+  ChecklistVersionType,
 } from '../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
@@ -143,6 +144,50 @@ describe('FullGridPreviewComponent', () => {
     fixture.componentRef.setInput('texts', MOCK_TEXTS);
     fixture.componentRef.setInput('answers', {});
     await fixture.whenStable();
+  });
+
+  // Cenário: texts com groupOrders invertendo a ordem do catálogo (bondage 10, general 20).
+  // Objetivo: Renderizar os grupos na ordem do idioma.
+  it('should render groups by texts.groupOrders', async () => {
+    // Arrange
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    // Act
+    fixture.componentRef.setInput('texts', {
+      ...MOCK_TEXTS,
+      groupOrders: { group_bondage: 10, group_general: 20 },
+    });
+    await fixture.whenStable();
+
+    // Assert
+    const ids = Array.from(hostEl.querySelectorAll<HTMLElement>('.preview-group')).map((el) =>
+      el.getAttribute('data-group-id'),
+    );
+    expect(ids).toEqual(['group_bondage', 'group_general']);
+  });
+
+  // Cenário: checklist UserCustom com groupOrders no texts.
+  // Objetivo: Ignorar groupOrders e manter a ordem do catálogo.
+  it('should ignore texts.groupOrders for UserCustom schemas', async () => {
+    // Arrange
+    const hostEl = fixture.nativeElement as HTMLElement;
+
+    // Act
+    fixture.componentRef.setInput('texts', {
+      ...MOCK_TEXTS,
+      groupOrders: { group_bondage: 10, group_general: 20 },
+    });
+    fixture.componentRef.setInput('schema', {
+      ...MOCK_SCHEMA,
+      versionType: ChecklistVersionType.UserCustom,
+    });
+    await fixture.whenStable();
+
+    // Assert
+    const ids = Array.from(hostEl.querySelectorAll<HTMLElement>('.preview-group')).map((el) =>
+      el.getAttribute('data-group-id'),
+    );
+    expect(ids).toEqual(['group_general', 'group_bondage']);
   });
 
   // Cenário: Schema recebido do catálogo já ordenado.

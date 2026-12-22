@@ -9,6 +9,7 @@ import {
 import { BackgroundTaskStage, ExportCsvWorkerRequest } from './background-task-worker.types';
 import { formatNonScaleTextValue, groupRowsByCategory } from './xlsx/xlsx-workbook.types';
 import { rolePairToLegacyKey } from '../models/enums';
+import { orderGroupedRowsForLanguage } from '../utils/group-order.helpers';
 
 const UTF8_BOM = '\uFEFF';
 
@@ -61,7 +62,11 @@ export function buildCsvContentFromRows(
   const groupSchemaMap = schema
     ? new Map(schema.groups.map((group) => [group.id, group]))
     : undefined;
-  const groupedRows = groupRowsByCategory(rows);
+  const groupedRows = orderGroupedRowsForLanguage(
+    groupRowsByCategory(rows),
+    schema,
+    texts?.groupOrders,
+  );
   const notAnsweredLabel = texts?.notAnsweredLabel ?? '';
 
   for (const group of groupedRows) {

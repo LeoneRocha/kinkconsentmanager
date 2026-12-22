@@ -59,3 +59,7 @@ O prefixo de cada `opt_id` segue o das opções existentes da mesma pergunta. Se
 - **Mordaça:** "Pênis" e "vibrador" não são tipos de mordaça, são brinquedos sexuais: as fontes `KLBR-C-09.39` e `KLBR-C-09.42` foram para `item_gear_toys_vibrators`.
 - "De dedão" (`KLBR-C-09.12`) é algema de dedão do pé (*toe cuffs*) e entrou no tooltip de algemas.
 - Termos e Política não citam o número de perguntas: nada muda nos textos legais.
+
+## 6. Nota de 22/12/2026: rótulo de `item_nipple_clamps`
+
+Na revisão da Etapa 3 (RC-26, [ETAPA3_TEXTOS_APROVADOS.md](./ETAPA3_TEXTOS_APROVADOS.md)), o PO aprovou trocar só o **rótulo** de `item_nipple_clamps`, para separar "grampo de mamilo" de "prendedor de roupa": pt-BR passa a "Grampos de mamilo (nipple clamps)" e es-ES a "Pinzas para pezones (nipple clamps)". en-US não muda. Tooltips, `id` e UID não mudam.

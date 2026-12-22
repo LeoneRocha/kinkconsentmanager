@@ -181,6 +181,14 @@ function collectKeyPaths(
     return { paths: [prefix], emptyLeaves };
   }
 
+  if (typeof node === 'number' && /^groups\.[^.]+\.orderLanguage$/.test(prefix)) {
+    // Único valor numérico aceito nos arquivos de idioma: a ordem do grupo (inteiro positivo).
+    if (!Number.isInteger(node) || node < 1) {
+      throw new Error(`Invalid orderLanguage at "${prefix}": expected a positive integer`);
+    }
+    return { paths: [prefix], emptyLeaves: [] };
+  }
+
   if (!isPlainObject(node)) {
     throw new Error(`Unexpected non-object, non-string translation node at "${prefix}"`);
   }
@@ -556,6 +564,40 @@ describe('Checklist Schema & i18n Integrity', () => {
 
       for (const uiKey of REQUIRED_UI_KEYS) {
         expect(bundle.dict.ui[uiKey]?.trim().length ?? 0).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  // Cenário: orderLanguage dos grupos em cada idioma (decisão do PO de 22/12/2026).
+  // Objetivo: os grupos de múltipla escolha ficam em 1 e 2 e os de escala seguem a ordem alfabética do título no idioma.
+  it('should keep orderLanguage unique, with choice groups first and scale groups in alphabetical title order per locale', () => {
+    const choiceGroupIds = ['grp_safety_health', 'grp_preferred_materials_tools'];
+
+    for (const { lang, dict } of localeBundles) {
+      const withOrder = Object.entries(dict.groups).filter(
+        ([, entry]) => entry.orderLanguage !== undefined,
+      );
+      expect(withOrder.length).toBeGreaterThan(0);
+
+      const orders = withOrder.map(([, entry]) => entry.orderLanguage as number);
+      expect(new Set(orders).size).toBe(orders.length);
+      for (const order of orders) {
+        expect(Number.isInteger(order)).toBe(true);
+        expect(order).toBeGreaterThanOrEqual(1);
+      }
+
+      const orderOf = (groupId: string): number | undefined => dict.groups[groupId]?.orderLanguage;
+      expect(orderOf('grp_safety_health')).toBe(1);
+      expect(orderOf('grp_preferred_materials_tools')).toBe(2);
+
+      const scaleGroups = withOrder
+        .filter(([groupId]) => !choiceGroupIds.includes(groupId))
+        .sort((a, b) => (a[1].orderLanguage as number) - (b[1].orderLanguage as number));
+      const titles = scaleGroups.map(([, entry]) => entry.title);
+      const alphabetical = [...titles].sort((a, b) => a.localeCompare(b, lang));
+      expect(titles).toEqual(alphabetical);
+      for (const [, entry] of scaleGroups) {
+        expect(entry.orderLanguage as number).toBeGreaterThan(2);
       }
     }
   });

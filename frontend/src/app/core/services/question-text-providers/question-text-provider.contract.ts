@@ -24,6 +24,8 @@ export interface QuestionTextProvider {
   readonly kind: QuestionTextProviderKind;
   /** Leitura síncrona e reativa (lê os signals de idioma/revisão). `null` quando não há texto. */
   resolveSync(textKey: string, language: string, params?: QuestionTextParams): string | null;
+  /** Leitura síncrona de um valor numérico (ex.: `groups.<key>.orderLanguage`), só no idioma pedido. Opcional. */
+  resolveNumberSync?(textKey: string, language: string): number | null;
   /** Leitura assíncrona, para providers remotos futuros. */
   resolve(
     textKey: string,
@@ -67,6 +69,11 @@ const FIELDS_FALLING_BACK_TO_KEY: ReadonlySet<QuestionTextField> = new Set<Quest
 /** Monta a chave de texto qualificada a partir do campo e da `languageStringKey`. */
 export function buildQuestionTextKey(field: QuestionTextField, languageStringKey: string): string {
   return FIELD_KEY_BUILDERS[field](languageStringKey);
+}
+
+/** Chave qualificada da ordem do grupo por idioma (`orderLanguage`). */
+export function buildGroupOrderLanguageKey(languageStringKey: string): string {
+  return `groups.${languageStringKey}.orderLanguage`;
 }
 
 /** Texto final quando nenhum provider resolveu: a chave (obrigatórios) ou vazio (opcionais). */

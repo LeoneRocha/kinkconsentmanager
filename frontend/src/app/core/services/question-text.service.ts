@@ -3,6 +3,7 @@ import { Observable, of } from 'rxjs';
 import { I18nService } from './i18n.service';
 import { I18nQuestionTextProvider } from './question-text-providers/i18n-question-text.provider';
 import {
+  buildGroupOrderLanguageKey,
   buildQuestionTextKey,
   DEFAULT_QUESTION_TEXT_LANGUAGE,
   getQuestionTextFallback,
@@ -80,6 +81,31 @@ export class QuestionTextService {
   /** Título do grupo, com fallback para a `languageStringKey`. */
   groupTitle(group: QuestionTextSubject): string {
     return this.field('groupTitle', group);
+  }
+
+  /**
+   * Ordem do grupo no idioma atual (`groups.<languageStringKey>.orderLanguage`).
+   * Só o idioma atual vale (sem fallback para outro idioma): `null` quando não definida,
+   * e o chamador usa o `order` do catálogo.
+   */
+  groupOrderLanguage(group: QuestionTextSubject): number | null {
+    const provider = this.providers.find((candidate) => candidate.kind === this.source);
+    const key = buildGroupOrderLanguageKey(this.toLanguageStringKey(group));
+    return provider?.resolveNumberSync?.(key, this.i18n.currentLang()) ?? null;
+  }
+
+  /** Mapa `id do grupo -> orderLanguage` do idioma atual, só dos grupos que o definem. */
+  groupOrders(
+    groups: readonly (QuestionTextSubject & { readonly id: string })[],
+  ): Readonly<Record<string, number>> {
+    const orders: Record<string, number> = {};
+    for (const group of groups) {
+      const orderLanguage = this.groupOrderLanguage(group);
+      if (orderLanguage !== null) {
+        orders[group.id] = orderLanguage;
+      }
+    }
+    return orders;
   }
 
   /** Descrição do grupo; vazia quando não há tradução. */

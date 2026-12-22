@@ -222,6 +222,29 @@ export class I18nService {
   }
 
   /**
+   * Valor numérico de uma chave do catálogo já qualificada (ex.: `groups.<languageStringKey>.orderLanguage`),
+   * lido direto do dicionário carregado do idioma (sem fallback). Devolve `null` quando ausente ou não numérico.
+   */
+  translateNumberKey(key: string, lang?: string): number | null {
+    const language = lang ?? this.currentLangSignal();
+    this.currentLangSignal();
+    this.translationRevisionSignal();
+
+    const service = this.translateService;
+    if (!service || typeof service.getTranslations !== 'function') {
+      return null;
+    }
+    let node: unknown = service.getTranslations(language);
+    for (const segment of key.split('.')) {
+      if (typeof node !== 'object' || node === null || !Object.hasOwn(node, segment)) {
+        return null;
+      }
+      node = (node as Record<string, unknown>)[segment];
+    }
+    return typeof node === 'number' && Number.isFinite(node) ? node : null;
+  }
+
+  /**
    * Título localizado do grupo, com fallback para a chave.
    * @deprecated Componentes devem usar `QuestionTextService.groupTitle`; mantido como delegação interna.
    */
@@ -336,6 +359,7 @@ export class I18nService {
       scales,
       roles,
       groups: localizedMaps.groups,
+      groupOrders: localizedMaps.groupOrders,
       items: localizedMaps.items,
       options: localizedMaps.options,
     };
@@ -372,6 +396,7 @@ export class I18nService {
     registerScaleLabels: (list: readonly ScaleOption[] | undefined) => void,
   ): {
     readonly groups: Record<string, { readonly title: string; readonly description?: string }>;
+    readonly groupOrders: Readonly<Record<string, number>>;
     readonly items: Record<string, { readonly label: string; readonly tooltip?: string }>;
     readonly options: Record<string, string>;
   } {
@@ -380,6 +405,7 @@ export class I18nService {
     const options: Record<string, string> = {};
 
     const texts = this.questionText;
+    const groupOrders = texts.groupOrders(schema.groups);
     // As chaves dos mapas continuam sendo o ID legado; o texto é resolvido pela languageStringKey.
     for (const group of schema.groups) {
       const description = texts.groupDescription(group);
@@ -405,7 +431,7 @@ export class I18nService {
       }
     }
 
-    return { groups, items, options };
+    return { groups, groupOrders, items, options };
   }
 
   /** Monta o nome do autor e seu rótulo localizado; sem autor, devolve objeto vazio. */

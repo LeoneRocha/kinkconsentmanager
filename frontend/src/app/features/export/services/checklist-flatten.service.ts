@@ -14,6 +14,7 @@ import {
   ScaleId,
   ScaleOption,
 } from '../../../core/models';
+import { sortGroupsForLanguage } from '../../../core/utils/group-order.helpers';
 import {
   ChecklistQuestionType,
   rolePairToLegacyKey,
@@ -99,7 +100,11 @@ export class ChecklistFlattenService {
       }
     }
 
-    const orderedGroups = schema.groups;
+    const orderedGroups = sortGroupsForLanguage(
+      schema.groups,
+      schema.versionType,
+      texts.groupOrders,
+    );
     const rows: FlattenedChecklistRow[] = [];
 
     for (const group of orderedGroups) {

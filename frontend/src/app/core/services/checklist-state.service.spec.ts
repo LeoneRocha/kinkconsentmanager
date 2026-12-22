@@ -224,6 +224,26 @@ describe('ChecklistStateService', () => {
     expect(service.versionType()).toBe(ChecklistVersionType.Minimal);
   });
 
+  // Cenário: snapshot com versionType desconhecido (99) e outro com 0.
+  // Objetivo: preservar o valor recebido (nunca rebaixar para Mínima) e marcar a edição como não suportada; 0 é suportado.
+  it('should preserve an unknown versionType on restore and flag it as unsupported', () => {
+    service.restoreFromEncryptedAutosave({
+      schemaVersion: '3.1',
+      versionType: 99 as ChecklistVersionType,
+      answers: {},
+    });
+    expect(service.versionType()).toBe(99);
+    expect(service.isVersionSupported()).toBe(false);
+
+    service.restoreFromEncryptedAutosave({
+      schemaVersion: '3.1',
+      versionType: ChecklistVersionType.Minimal,
+      answers: {},
+    });
+    expect(service.versionType()).toBe(ChecklistVersionType.Minimal);
+    expect(service.isVersionSupported()).toBe(true);
+  });
+
   // Cenário: rascunho importado com versionType sem catálogo (1, 99) e outros com 0 ou sem o campo.
   // Objetivo: recusar os sem catálogo sem alterar o estado; aceitar 0 e ausência como Mínima.
   it.each([1, 99])('should refuse importDraft with versionType %p', (value) => {

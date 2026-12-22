@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService, TranslationObject } from '@ngx-translate/core';
 import { firstValueFrom, Observable, of } from 'rxjs';
 import { I18nService } from './i18n.service';
 import {
@@ -86,6 +86,28 @@ describe('QuestionTextService', () => {
       expect(service.questionLabel('item_a')).toBe('Pergunta A');
       expect(service.questionHelp({ languageStringKey: 'item_a' })).toBe('Ajuda A');
       expect(service.optionLabel('opt_a')).toBe('Opção A');
+    });
+
+    // Cenário: orderLanguage definido só em pt-BR; en-US e es-ES não o definem para o grupo.
+    // Objetivo: groupOrderLanguage lê apenas o idioma atual, sem cair no idioma padrão.
+    it('should resolve groupOrderLanguage from the current language only', () => {
+      // Arrange
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('pt-BR', {
+        ...PT_BR,
+        groups: { grp_a: { title: 'Grupo A', orderLanguage: 7 } },
+      } as unknown as TranslationObject);
+      translate.setTranslation('en-US', {
+        ...EN_US,
+        groups: { grp_a: { title: 'Group A', orderLanguage: 2 } },
+      } as unknown as TranslationObject);
+      expect(service.groupOrderLanguage('grp_a')).toBe(7);
+
+      // Act
+      i18n.setLanguage('es-ES');
+
+      // Assert
+      expect(service.groupOrderLanguage({ languageStringKey: 'grp_a' })).toBeNull();
     });
 
     // Cenário: troca de idioma em tempo de execução.
