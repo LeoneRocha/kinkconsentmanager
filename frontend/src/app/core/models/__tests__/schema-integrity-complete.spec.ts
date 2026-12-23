@@ -42,13 +42,100 @@ interface CatalogView {
 const MINIMAL = rawMinimal as unknown as CatalogView;
 const COMPLETE = rawComplete as unknown as CatalogView;
 
-/** Grupos novos da Completa (lote 1) que têm pergunta; `grp_attraction_fantasy` só entra no lote 2. */
+/** Grupos novos da Completa: os 4 do lote 1 e `grp_attraction_fantasy` (lote 2). */
 const NEW_GROUP_IDS = [
   'grp_sexual_acts',
   'grp_roleplay_scenes',
   'grp_body_fluids',
   'grp_group_exhibition',
+  'grp_attraction_fantasy',
 ];
+
+/** Perguntas novas (Completa) que não são de escala: `item_safer_sex_barriers` (lote 1) e as 4 do lote 2. */
+const NEW_NON_SCALE_IDS = [
+  'item_attraction_body_features',
+  'item_attraction_body_types',
+  'item_attraction_hair',
+  'item_bondage_duration',
+  'item_safer_sex_barriers',
+];
+
+/** Perguntas de múltipla escolha do lote 2 (grupo de atração): com outra opção e fora do perfil. */
+const LOT2_MULTIPLE_CHOICE_IDS = [
+  'item_attraction_body_types',
+  'item_attraction_body_features',
+  'item_attraction_hair',
+];
+
+/** Perguntas por grupo na Completa: Mínima + lote 1 + lote 2 (186 no total). */
+const COMPLETE_QUESTIONS_PER_GROUP: Readonly<Record<string, number>> = {
+  grp_safety_health: 8,
+  grp_preferred_materials_tools: 2,
+  grp_affection_general: 14,
+  grp_sexual_acts: 15,
+  grp_attraction_fantasy: 9,
+  grp_bondage_restraint: 18,
+  grp_roleplay_scenes: 14,
+  grp_domination_power: 23,
+  grp_body_fluids: 9,
+  grp_group_exhibition: 8,
+  grp_impact_play: 13,
+  grp_breath_edge: 13,
+  grp_sensation_pain: 19,
+  grp_roleplay_gear: 21,
+};
+
+/** Grupos na ordem de `orderLanguage` de cada idioma (tabela do plano, Etapa 3): múltipla escolha primeiro, depois ordem alfabética do título. */
+const GROUPS_BY_ORDER_LANGUAGE: Readonly<Record<string, readonly string[]>> = {
+  'pt-BR': [
+    'grp_safety_health',
+    'grp_preferred_materials_tools',
+    'grp_affection_general',
+    'grp_sexual_acts',
+    'grp_attraction_fantasy',
+    'grp_bondage_restraint',
+    'grp_roleplay_scenes',
+    'grp_domination_power',
+    'grp_body_fluids',
+    'grp_group_exhibition',
+    'grp_impact_play',
+    'grp_breath_edge',
+    'grp_sensation_pain',
+    'grp_roleplay_gear',
+  ],
+  'en-US': [
+    'grp_safety_health',
+    'grp_preferred_materials_tools',
+    'grp_affection_general',
+    'grp_body_fluids',
+    'grp_bondage_restraint',
+    'grp_domination_power',
+    'grp_breath_edge',
+    'grp_roleplay_gear',
+    'grp_group_exhibition',
+    'grp_impact_play',
+    'grp_attraction_fantasy',
+    'grp_roleplay_scenes',
+    'grp_sensation_pain',
+    'grp_sexual_acts',
+  ],
+  'es-ES': [
+    'grp_safety_health',
+    'grp_preferred_materials_tools',
+    'grp_sexual_acts',
+    'grp_affection_general',
+    'grp_attraction_fantasy',
+    'grp_bondage_restraint',
+    'grp_domination_power',
+    'grp_roleplay_scenes',
+    'grp_body_fluids',
+    'grp_group_exhibition',
+    'grp_impact_play',
+    'grp_breath_edge',
+    'grp_sensation_pain',
+    'grp_roleplay_gear',
+  ],
+};
 
 /** Perguntas elegíveis ao perfil na Mínima: as seis aprovadas. */
 const MINIMAL_PROFILE_ELIGIBLE_IDS = [
@@ -59,10 +146,11 @@ const MINIMAL_PROFILE_ELIGIBLE_IDS = [
   'item_psychological_triggers',
   'item_safeword_system',
 ];
-/** Perguntas elegíveis ao perfil na Completa: as seis da Mínima mais a nova de escolha única. */
+/** Perguntas elegíveis ao perfil na Completa: as seis da Mínima mais as duas novas de escolha única. */
 const COMPLETE_PROFILE_ELIGIBLE_IDS = [
   ...MINIMAL_PROFILE_ELIGIBLE_IDS,
   'item_safer_sex_barriers',
+  'item_bondage_duration',
 ].sort();
 
 function allItems(catalog: CatalogView): ItemView[] {
@@ -83,17 +171,19 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
   });
 
   // Cenário: contagens dos dois arquivos.
-  // Objetivo: Mínima com 9/51 e Completa com 13/88 (51 + 37 do lote 1); nada de grupo vazio.
-  it('should hold 51 minimal questions and 88 complete ones, with no empty group', () => {
+  // Objetivo: Mínima com 9/51 e Completa com 14/186 (51 + 37 do lote 1 + 98 do lote 2); nada de grupo vazio.
+  it('should hold 51 minimal questions and 186 complete ones, with no empty group', () => {
     expect(MINIMAL.groups).toHaveLength(9);
     expect(allItems(MINIMAL)).toHaveLength(51);
-    expect(COMPLETE.groups).toHaveLength(13);
-    expect(allItems(COMPLETE)).toHaveLength(88);
+    expect(COMPLETE.groups).toHaveLength(14);
+    expect(allItems(COMPLETE)).toHaveLength(186);
     for (const group of COMPLETE.groups) {
       expect(group.items.length).toBeGreaterThan(0);
     }
     expect(COMPLETE.groups.map((g) => g.id)).toEqual(expect.arrayContaining(NEW_GROUP_IDS));
-    expect(COMPLETE.groups.map((g) => g.id)).not.toContain('grp_attraction_fantasy');
+    expect(Object.fromEntries(COMPLETE.groups.map((g) => [g.id, g.items.length]))).toEqual(
+      COMPLETE_QUESTIONS_PER_GROUP,
+    );
   });
 
   // Cenário: tudo o que a Completa herda da Mínima.
@@ -110,24 +200,26 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
     }
   });
 
-  // Cenário: perguntas novas do lote 1 depois das atuais, em cada grupo.
-  // Objetivo: order contínuo, origin 0, papéis completos (0 a 10), tipo escala (exceto a única de escolha) e perfil elegível só na única de escolha.
-  it('should append the 37 new questions after the current ones with the expected defaults', () => {
+  // Cenário: perguntas novas (lotes 1 e 2) depois das atuais, em cada grupo.
+  // Objetivo: order contínuo, origin 0, papéis completos (0 a 10), tipo escala (exceto as 5 de escolha) e perfil elegível só nas 2 de escolha única.
+  it('should append the 135 new questions after the current ones with the expected defaults', () => {
     const minimalIds = new Set(allItems(MINIMAL).map((item) => item.id));
     const added = allItems(COMPLETE).filter((item) => !minimalIds.has(item.id));
 
-    expect(added).toHaveLength(37);
+    expect(added).toHaveLength(135);
     for (const group of COMPLETE.groups) {
       expect(group.items.map((item) => item.order)).toEqual(group.items.map((_, i) => i + 1));
     }
     for (const item of added) {
       expect(item.origin).toBe(0);
-      expect(item.profileEligible).toBe(item.id === 'item_safer_sex_barriers');
+      expect(item.profileEligible).toBe(
+        item.id === 'item_safer_sex_barriers' || item.id === 'item_bondage_duration',
+      );
       expect(item.participantRoles).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     }
     const choice = added.filter((item) => item.type !== ChecklistQuestionType.ScaleMatrix);
-    expect(choice.map((item) => item.id)).toEqual(['item_safer_sex_barriers']);
-    expect(choice[0].options).toHaveLength(4);
+    expect(choice.map((item) => item.id).sort()).toEqual(NEW_NON_SCALE_IDS);
+    expect(choice.find((item) => item.id === 'item_safer_sex_barriers')?.options).toHaveLength(4);
     expect(
       allItems(COMPLETE)
         .filter((item) => item.profileEligible)
@@ -137,21 +229,49 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
   });
 
   // Cenário: elegibilidade ao perfil por edição.
-  // Objetivo: 6 elegíveis na Mínima e 7 na Completa; a sétima é de escolha única (nunca múltipla escolha nem escala).
-  it('should keep 6 profile eligible questions in the minimal and 7 in the complete edition', () => {
+  // Objetivo: 6 elegíveis na Mínima e 8 na Completa; as 2 novas são de escolha única (nunca múltipla escolha nem escala).
+  it('should keep 6 profile eligible questions in the minimal and 8 in the complete edition', () => {
     const minimalEligible = allItems(MINIMAL).filter((item) => item.profileEligible);
     const completeEligible = allItems(COMPLETE).filter((item) => item.profileEligible);
     const minimalIds = new Set(allItems(MINIMAL).map((item) => item.id));
     const added = completeEligible.filter((item) => !minimalIds.has(item.id));
 
     expect(minimalEligible.map((item) => item.id).sort()).toEqual(MINIMAL_PROFILE_ELIGIBLE_IDS);
-    expect(completeEligible).toHaveLength(7);
-    expect(added.map((item) => item.type)).toEqual([ChecklistQuestionType.SingleChoice]);
+    expect(completeEligible).toHaveLength(8);
+    expect(added.map((item) => item.type)).toEqual([
+      ChecklistQuestionType.SingleChoice,
+      ChecklistQuestionType.SingleChoice,
+    ]);
+  });
+
+  // Cenário: perguntas do lote 2 que não são de escala.
+  // Objetivo: o grupo de atração tem 3 de múltipla escolha (outra opção de até 120 caracteres, fora do perfil) e 6 de escala; a duração da contenção é escolha única elegível ao perfil.
+  it('should add the lot 2 attraction multiple choice questions and the single choice duration', () => {
+    const attraction = COMPLETE.groups.find((g) => g.id === 'grp_attraction_fantasy');
+    const duration = allItems(COMPLETE).find((item) => item.id === 'item_bondage_duration');
+    const multiple = (attraction?.items ?? []).filter(
+      (item) => item.type === ChecklistQuestionType.MultipleChoice,
+    ) as readonly (ItemView & { allowOtherOption?: boolean; maxLength?: number })[];
+    const scale = (attraction?.items ?? []).filter(
+      (item) => item.type === ChecklistQuestionType.ScaleMatrix,
+    );
+
+    expect(multiple.map((item) => item.id)).toEqual(LOT2_MULTIPLE_CHOICE_IDS);
+    for (const item of multiple) {
+      expect(item.allowOtherOption).toBe(true);
+      expect(item.maxLength).toBe(120);
+      expect(item.profileEligible).toBe(false);
+      expect(item.options?.length ?? 0).toBeGreaterThan(0);
+    }
+    expect(scale).toHaveLength(6);
+    expect(duration?.type).toBe(ChecklistQuestionType.SingleChoice);
+    expect(duration?.profileEligible).toBe(true);
+    expect(duration?.options).toHaveLength(3);
   });
 
   // Cenário: order dos grupos da Completa (tabela Q6 do plano).
-  // Objetivo: únicos, com a lacuna do grupo ainda não incluído (5), e múltipla escolha primeiro (1 e 2).
-  it('should follow the Q6 group order table, accepting the gap of the group not included yet', () => {
+  // Objetivo: únicos, de 1 a 14 sem lacuna (o grupo de atração é o 5), e múltipla escolha primeiro (1 e 2).
+  it('should follow the Q6 group order table, with the attraction group at position 5', () => {
     const orderById = Object.fromEntries(COMPLETE.groups.map((g) => [g.id, g.order]));
 
     expect(orderById).toEqual({
@@ -159,6 +279,7 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
       grp_preferred_materials_tools: 2,
       grp_affection_general: 3,
       grp_sexual_acts: 4,
+      grp_attraction_fantasy: 5,
       grp_bondage_restraint: 6,
       grp_roleplay_scenes: 7,
       grp_domination_power: 8,
@@ -191,7 +312,7 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
       }
     }
 
-    expect(uids).toHaveLength(136);
+    expect(uids).toHaveLength(260);
     expect(new Set(uids).size).toBe(uids.length);
   });
 
@@ -215,4 +336,22 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
       expect(dict.groups[id]?.orderLanguage).toEqual(expect.any(Number));
     }
   });
+
+  // Cenário: orderLanguage dos 14 grupos da Completa em cada idioma.
+  // Objetivo: a ordem bate com a tabela do plano (valores únicos de 1 a 14), com o grupo de atração em 5 (pt-BR), 11 (en-US) e 5 (es-ES).
+  it.each(SUPPORTED_I18N_LOCALES)(
+    'should define the planned orderLanguage of every group in %s',
+    (lang) => {
+      const { dict } = loadLocaleBundle(lang);
+      const ordered = COMPLETE.groups
+        .map((group) => ({ id: group.id, order: dict.groups[group.id]?.orderLanguage ?? 0 }))
+        .sort((a, b) => a.order - b.order);
+
+      expect(ordered.map((entry) => entry.id)).toEqual(GROUPS_BY_ORDER_LANGUAGE[lang]);
+      expect(ordered.map((entry) => entry.order)).toEqual(
+        Array.from({ length: 14 }, (_, index) => index + 1),
+      );
+      expect(dict.groups['grp_attraction_fantasy']?.orderLanguage).toBe(lang === 'en-US' ? 11 : 5);
+    },
+  );
 });

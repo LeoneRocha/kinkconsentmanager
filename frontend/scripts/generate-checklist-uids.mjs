@@ -68,13 +68,16 @@ const LEGACY_PROFILE_ELIGIBLE_IDS = new Set([
   'item_impact_tools',
 ]);
 /** Perguntas novas elegíveis ao perfil na Completa: só escolha única ou texto (nunca múltipla escolha nem escala). */
-const COMPLETE_ONLY_PROFILE_ELIGIBLE_IDS = new Set(['item_safer_sex_barriers']);
+const COMPLETE_ONLY_PROFILE_ELIGIBLE_IDS = new Set([
+  'item_safer_sex_barriers',
+  'item_bondage_duration',
+]);
 /** Tipos (`ChecklistQuestionType`) permitidos às perguntas novas elegíveis ao perfil. */
 const NEW_ELIGIBLE_ALLOWED_TYPES = new Set([
   QUESTION_TYPE_MAP.single_choice,
   QUESTION_TYPE_MAP.restricted_text,
 ]);
-/** Elegíveis por edição: 6 na Mínima, 7 na Completa. */
+/** Elegíveis por edição: 6 na Mínima, 8 na Completa. */
 const PROFILE_ELIGIBLE_BY_CATALOG = {
   minimal: LEGACY_PROFILE_ELIGIBLE_IDS,
   complete: new Set([...LEGACY_PROFILE_ELIGIBLE_IDS, ...COMPLETE_ONLY_PROFILE_ELIGIBLE_IDS]),
@@ -96,7 +99,7 @@ const CATALOGS = [
     name: 'complete',
     file: 'checklist-v1-complete.json',
     versionType: 1,
-    expected: { groups: 13, questions: 88, options: 35 },
+    expected: { groups: 14, questions: 186, options: 60 },
   },
 ].map((entry) => ({
   ...entry,

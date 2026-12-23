@@ -1,0 +1,122 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ChecklistSchema } from '../../../core/models';
+import {
+  buildCompleteAnswers,
+  buildCompleteTexts,
+  COMPLETE_GROUP_COUNT,
+  COMPLETE_QUESTION_COUNT,
+  expectedGroupIdsForLanguage,
+  flattenSchemaItems,
+  loadCompleteSchema,
+} from '../../../core/testing/complete-catalog.fixtures';
+import { SUPPORTED_I18N_LOCALES } from '../../../core/testing/i18n-bundles.fixtures';
+import { FullGridPreviewComponent } from './full-grid-preview.component';
+
+/** Limite folgado (ms) do render com as 186 perguntas; estável em CI, serve só para pegar regressões grosseiras. */
+const RENDER_BUDGET_MS = 15000;
+/** Timeout do Jest maior que o orçamento, para que o `expect` do orçamento dispare antes do corte do teste. */
+const TEST_TIMEOUT_MS = 30000;
+
+type PreviewLayout = 'modern' | 'classic';
+const LAYOUTS: readonly PreviewLayout[] = ['modern', 'classic'];
+
+describe('FullGridPreviewComponent with the whole Complete catalog (RC-43)', () => {
+  let fixture: ComponentFixture<FullGridPreviewComponent>;
+  let schema: ChecklistSchema;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [FullGridPreviewComponent],
+    }).compileComponents();
+    schema = loadCompleteSchema();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  describe.each(SUPPORTED_I18N_LOCALES)('in %s', (lang) => {
+    // Cenário: Completa inteira (14 grupos, 186 perguntas respondidas) renderizada nos dois layouts, com os textos reais do idioma.
+    // Objetivo: todos os grupos e perguntas aparecem, os grupos na ordem do orderLanguage e as perguntas na ordem do catálogo, dentro do orçamento de tempo.
+    it.each(LAYOUTS)(
+      'should render all groups and questions in order with the %s layout',
+      async (layout) => {
+        // Arrange
+        const texts = buildCompleteTexts(lang);
+        const expectedGroupIds = expectedGroupIdsForLanguage(schema, texts);
+        const itemsByGroup = new Map(
+          schema.groups.map((group) => [group.id, group.items.map((item) => item.id)]),
+        );
+        const started = performance.now();
+        fixture = TestBed.createComponent(FullGridPreviewComponent);
+
+        // Act
+        fixture.componentRef.setInput('schema', schema);
+        fixture.componentRef.setInput('answers', buildCompleteAnswers(schema));
+        fixture.componentRef.setInput('texts', texts);
+        fixture.componentRef.setInput('layout', layout);
+        await fixture.whenStable();
+        const elapsed = performance.now() - started;
+
+        // Assert
+        const host = fixture.nativeElement as HTMLElement;
+        const groups = Array.from(host.querySelectorAll<HTMLElement>('[data-group-id]'));
+        const renderedItemIds = Array.from(
+          host.querySelectorAll<HTMLElement>('[data-item-id]'),
+        ).map((el) => el.dataset['itemId']);
+        const expectedItemIds = expectedGroupIds.flatMap((id) => itemsByGroup.get(id) ?? []);
+        expect(groups.map((el) => el.dataset['groupId'])).toEqual(expectedGroupIds);
+        expect(groups).toHaveLength(COMPLETE_GROUP_COUNT);
+        expect(renderedItemIds).toHaveLength(COMPLETE_QUESTION_COUNT);
+        expect(renderedItemIds).toEqual(expectedItemIds);
+        expect(elapsed).toBeLessThan(RENDER_BUDGET_MS);
+      },
+      TEST_TIMEOUT_MS,
+    );
+  });
+
+  // Cenário: Completa renderizada em pt-BR e en-US, cujos orderLanguage divergem (atração é o 5o e o 11o).
+  // Objetivo: a ordem dos grupos muda com o idioma, provando que o orderLanguage é aplicado ao catálogo inteiro.
+  it('should apply a different group order per language', async () => {
+    // Arrange
+    const orders = new Map<string, readonly string[]>();
+
+    // Act
+    for (const lang of ['pt-BR', 'en-US']) {
+      fixture = TestBed.createComponent(FullGridPreviewComponent);
+      fixture.componentRef.setInput('schema', schema);
+      fixture.componentRef.setInput('answers', {});
+      fixture.componentRef.setInput('texts', buildCompleteTexts(lang));
+      await fixture.whenStable();
+      const host = fixture.nativeElement as HTMLElement;
+      orders.set(
+        lang,
+        Array.from(host.querySelectorAll<HTMLElement>('[data-group-id]')).map(
+          (el) => el.dataset['groupId'] ?? '',
+        ),
+      );
+    }
+
+    // Assert
+    expect(orders.get('pt-BR')).not.toEqual(orders.get('en-US'));
+    expect(orders.get('pt-BR')?.indexOf('grp_attraction_fantasy')).toBe(4);
+    expect(orders.get('en-US')?.indexOf('grp_attraction_fantasy')).toBe(10);
+  });
+
+  // Cenário: Completa sem nenhuma resposta.
+  // Objetivo: as 186 perguntas ainda aparecem (como não respondidas), sem perda.
+  it('should render the 186 questions even when none is answered', async () => {
+    // Arrange
+    fixture = TestBed.createComponent(FullGridPreviewComponent);
+    fixture.componentRef.setInput('schema', schema);
+    fixture.componentRef.setInput('answers', {});
+    fixture.componentRef.setInput('texts', buildCompleteTexts('pt-BR'));
+
+    // Act
+    await fixture.whenStable();
+
+    // Assert
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelectorAll('[data-item-id]')).toHaveLength(flattenSchemaItems(schema).length);
+  });
+});

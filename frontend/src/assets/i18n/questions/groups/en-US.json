@@ -64,6 +64,11 @@
       "title": "Body fluids",
       "description": "Contact with body fluids. Some carry health risks: agree on testing and hygiene.",
       "orderLanguage": 4
+    },
+    "grp_attraction_fantasy": {
+      "title": "Physical attraction and fantasy",
+      "description": "What attracts you and fantasies beyond reality. Personal taste, not a requirement.",
+      "orderLanguage": 11
     }
   }
 }

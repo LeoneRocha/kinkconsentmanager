@@ -87,8 +87,8 @@ public sealed class ChecklistCompletionServiceTests
     [Test]
     public async Task EvaluateAsync_WhenVersionTypeIsCompleteAndOnlyMinimalQuestionsAnswered_ShouldCountTheCompleteCatalog()
     {
-        // Cenário: Checklist Complete (1) com as 51 perguntas da Mínima respondidas e nenhuma das 37 novas.
-        // Objetivo: Avaliar pelo catálogo da edição: 88 perguntas, 51 respondidas, 37 pendentes (só novas); a mesma resposta na Mínima é completa.
+        // Cenário: Checklist Complete (1) com as 51 perguntas da Mínima respondidas e nenhuma das 135 novas.
+        // Objetivo: Avaliar pelo catálogo da edição: 186 perguntas, 51 respondidas, 135 pendentes (só novas); a mesma resposta na Mínima é completa.
         var minimalAnswers = BuildCompleteAnswersJson("3.1");
 
         var complete = await _sut.EvaluateAsync("3.1", minimalAnswers, ChecklistVersionType.Complete);
@@ -98,9 +98,9 @@ public sealed class ChecklistCompletionServiceTests
         using (Assert.EnterMultipleScope())
         {
             complete.IsComplete.Should().BeFalse();
-            complete.TotalQuestions.Should().Be(88);
+            complete.TotalQuestions.Should().Be(186);
             complete.AnsweredQuestions.Should().Be(51);
-            complete.MissingItemIds.Should().HaveCount(37);
+            complete.MissingItemIds.Should().HaveCount(135);
             complete.MissingItemIds.Should().NotContain(id => minimalIds.Contains(id));
             minimal.IsComplete.Should().BeTrue();
             minimal.TotalQuestions.Should().Be(51);
@@ -109,10 +109,10 @@ public sealed class ChecklistCompletionServiceTests
     }
 
     [Test]
-    public async Task EvaluateAsync_WhenVersionTypeIsCompleteAndAll88QuestionsAnswered_ShouldReturnComplete()
+    public async Task EvaluateAsync_WhenVersionTypeIsCompleteAndAll186QuestionsAnswered_ShouldReturnComplete()
     {
-        // Cenário: Checklist Complete (1) com as 88 perguntas respondidas, inclusive as 37 que só existem na Completa.
-        // Objetivo: Ler as respostas pelo catálogo da edição: completo, 88 respondidas e nenhuma pendente.
+        // Cenário: Checklist Complete (1) com as 186 perguntas respondidas, inclusive as 135 que só existem na Completa.
+        // Objetivo: Ler as respostas pelo catálogo da edição: completo, 186 respondidas e nenhuma pendente.
         var completeJson = BuildCompleteAnswersJson("3.1", ChecklistVersionType.Complete);
 
         var result = await _sut.EvaluateAsync("3.1", completeJson, ChecklistVersionType.Complete);
@@ -120,8 +120,8 @@ public sealed class ChecklistCompletionServiceTests
         using (Assert.EnterMultipleScope())
         {
             result.IsComplete.Should().BeTrue();
-            result.TotalQuestions.Should().Be(88);
-            result.AnsweredQuestions.Should().Be(88);
+            result.TotalQuestions.Should().Be(186);
+            result.AnsweredQuestions.Should().Be(186);
             result.MissingItemIds.Should().BeEmpty();
         }
     }
@@ -129,8 +129,8 @@ public sealed class ChecklistCompletionServiceTests
     [Test]
     public async Task EvaluateAsync_WhenCompleteOnlyAnswersAreEvaluatedAsMinimal_ShouldIgnoreThemAndStayComplete()
     {
-        // Cenário: As 88 respostas (formato legado) avaliadas como edição Mínima.
-        // Objetivo: A Mínima não vê nem conta as 37 perguntas só da Completa: continua com 51 e completa.
+        // Cenário: As 186 respostas (formato legado) avaliadas como edição Mínima.
+        // Objetivo: A Mínima não vê nem conta as 135 perguntas só da Completa: continua com 51 e completa.
         var completeJson = BuildCompleteAnswersJson("3.1", ChecklistVersionType.Complete);
 
         var result = await _sut.EvaluateAsync("3.1", completeJson, ChecklistVersionType.Minimal);

@@ -528,7 +528,7 @@ public sealed class ChecklistSchemaCatalogTests
     public void GetSchema_WhenVersionTypeIsComplete_ShouldLoadTheCompleteFileWithTheMinimalQuestionsAndTheNewOnes()
     {
         // Cenário: Catálogo padrão consultado para a edição Mínima e para a Completa (arquivos embutidos distintos).
-        // Objetivo: Completa com versionType 1, 13 grupos e 88 perguntas; as 51 da Mínima mantêm UID e order; a Mínima segue com 9 grupos e 51 perguntas.
+        // Objetivo: Completa com versionType 1, 14 grupos e 186 perguntas; as 51 da Mínima mantêm UID e order; a Mínima segue com 9 grupos e 51 perguntas.
         var sut = ChecklistCatalogTestFactory.Create();
 
         var minimal = sut.GetSchema(ChecklistVersionType.Minimal, "3.1");
@@ -545,8 +545,8 @@ public sealed class ChecklistSchemaCatalogTests
             minimal.Items.Should().HaveCount(51);
             complete.VersionType.Should().Be(ChecklistVersionType.Complete);
             complete.SchemaVersion.Should().Be(minimal.SchemaVersion);
-            complete.Groups.Should().HaveCount(13);
-            complete.Items.Should().HaveCount(88);
+            complete.Groups.Should().HaveCount(14);
+            complete.Items.Should().HaveCount(186);
             completeByUid.Keys.Should().Contain(minimalByUid.Keys);
             minimalByUid.Values.Should().OnlyContain(m =>
                 completeByUid[m.QuestionUid].LegacyId == m.LegacyId
@@ -554,7 +554,7 @@ public sealed class ChecklistSchemaCatalogTests
                 && completeByUid[m.QuestionUid].GroupUid == m.GroupUid);
             minimal.Items.Select(i => i.LegacyId).Should().NotContain("item_vaginal_sex");
             complete.Items.Select(i => i.LegacyId).Should().Contain("item_vaginal_sex");
-            complete.Groups.Select(g => g.LegacyId).Should().Contain("grp_sexual_acts").And.NotContain("grp_attraction_fantasy");
+            complete.Groups.Select(g => g.LegacyId).Should().Contain("grp_sexual_acts").And.Contain("grp_attraction_fantasy");
         }
     }
 

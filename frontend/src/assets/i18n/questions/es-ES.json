@@ -351,6 +351,398 @@
     "item_cum_play": {
       "label": "Juegos con semen",
       "tooltip": "Eyaculación en el cuerpo, la cara o la boca, y tragar. Acuerda antes pruebas y barreras: hay riesgo de ITS."
+    },
+    "item_real_names": {
+      "label": "Usar nombres reales en la escena",
+      "tooltip": "Llamarse por el nombre real en lugar de apodos o nombres de escena."
+    },
+    "item_clothed_sex": {
+      "label": "Sexo con ropa",
+      "tooltip": "Tener sexo total o parcialmente vestidos."
+    },
+    "item_practical_sex_ed": {
+      "label": "Enseñar y aprender en la práctica",
+      "tooltip": "Mostrar o aprender, con calma, lo que da placer a cada cuerpo."
+    },
+    "item_tantric": {
+      "label": "Masaje tántrico genital (yoni / lingam)",
+      "tooltip": "Contacto lento y prolongado en los genitales (yoni es la vulva; lingam, el pene), centrado en la respiración y la sensación, sin prisa por el orgasmo. Acuerda antes qué se puede tocar."
+    },
+    "item_bondage_duration": {
+      "label": "Tiempo máximo de inmovilización",
+      "tooltip": "Cuánto tiempo aceptas que dure una inmovilización en una misma escena, ya sea que la recibas o la hagas. Acuerda pausas y una señal para parar."
+    },
+    "item_stress_positions": {
+      "label": "Posiciones incómodas",
+      "tooltip": "Mantener una posición cansada o dolorosa durante un tiempo fijado antes. Acuerda pausas y una señal para parar."
+    },
+    "item_mental_bondage": {
+      "label": "Bondage mental",
+      "tooltip": "Mantenerse inmóvil solo por una orden, sin nada que sujete el cuerpo."
+    },
+    "item_frames_spreaders": {
+      "label": "Cruz, cepo y barras separadoras",
+      "tooltip": "Estructuras que sujetan el cuerpo de pie o mantienen brazos y piernas separados. No dejes sola a la persona y acuerda una señal para parar."
+    },
+    "item_arm_restraints": {
+      "label": "Manoplas, armbinder y camisa de fuerza",
+      "tooltip": "Piezas que sujetan manos y brazos; el armbinder es una funda de cuero que junta los brazos detrás de la espalda. Cuida la circulación y acuerda una señal para parar."
+    },
+    "item_hoods_masks": {
+      "label": "Capuchas y máscaras",
+      "tooltip": "Capuchas, máscaras y máscaras de gas por su aspecto y su sensación. Garantiza siempre la respiración libre; aislar los sentidos está en privación sensorial."
+    },
+    "item_nose_hooks": {
+      "label": "Ganchos y correas de nariz",
+      "tooltip": "Gancho o correa sujeto a la nariz para control y humillación leve. Nunca tires con fuerza y acuerda una señal para parar."
+    },
+    "item_genital_slapping": {
+      "label": "Cachetadas en los genitales",
+      "tooltip": "Golpes leves o moderados en la vulva, el pene o los testículos. Acuerda la fuerza y una señal para parar."
+    },
+    "item_punching_beating": {
+      "label": "Puñetazos y palizas",
+      "tooltip": "Impacto fuerte con el puño u objetos pesados. Evita cabeza, columna, riñones y articulaciones, y acuerda una señal para parar."
+    },
+    "item_bastinado": {
+      "label": "Bastinado",
+      "tooltip": "Golpes en las plantas de los pies con la mano o un instrumento. Acuerda la intensidad antes y una señal para parar."
+    },
+    "item_trampling": {
+      "label": "Pisoteo",
+      "tooltip": "Pisar el cuerpo de la otra persona, con los pies descalzos o con calzado, controlando el peso. Evita cara, cuello y columna."
+    },
+    "item_wrestling": {
+      "label": "Lucha consensuada",
+      "tooltip": "Forcejeo físico acordado para dominar a la otra persona. Acuerda límites de fuerza y una señal para parar."
+    },
+    "item_genital_torture": {
+      "label": "Tortura genital",
+      "tooltip": "Dolor en los genitales con pinzas, pesos o presión (CBT son las siglas en inglés de esta práctica en pene y testículos). Acuerda la intensidad y una señal para parar."
+    },
+    "item_breast_torture": {
+      "label": "Tortura de pechos",
+      "tooltip": "Apretones y ataduras en los pechos; las pinzas de pezón y las cachetadas tienen su propia pregunta. Cuida la circulación y acuerda una señal para parar."
+    },
+    "item_cupping": {
+      "label": "Ventosas / succión",
+      "tooltip": "Ventosas en la piel o los pezones, que dejan marcas moradas. Acuerda dónde y por cuánto tiempo."
+    },
+    "item_abrasion": {
+      "label": "Abrasión",
+      "tooltip": "Fricción en la piel con material áspero, sin llegar a herir."
+    },
+    "item_knife_play": {
+      "label": "Cuchillos y garras sin corte",
+      "tooltip": "Pasar una hoja o garras por la piel por la sensación y el miedo, sin cortar. Acuerda una señal para parar y nunca presiones la hoja."
+    },
+    "item_stretching": {
+      "label": "Dilatación",
+      "tooltip": "Dilatar vagina o ano poco a poco, con espéculo, ganchos o juguetes progresivos. Usa lubricante y acuerda una señal para parar."
+    },
+    "item_enemas": {
+      "label": "Enemas",
+      "tooltip": "Introducir líquido en el recto (lavado intestinal). Solo agua tibia, en poca cantidad y con material limpio."
+    },
+    "item_symbolic_accessory": {
+      "label": "Accesorio simbólico de pertenencia",
+      "tooltip": "Collar discreto, pulsera o anillo que se llevan a diario como señal de la dinámica."
+    },
+    "item_lifestyle_control": {
+      "label": "Control de la rutina",
+      "tooltip": "Reglas sobre comida, sueño, ejercicio o uso del baño. El control nunca puede poner en riesgo la salud."
+    },
+    "item_crawling": {
+      "label": "Gatear",
+      "tooltip": "Desplazarse de rodillas o a cuatro patas por orden. Usa rodilleras o suelo blando."
+    },
+    "item_human_furniture": {
+      "label": "Mueble u obra de arte humana",
+      "tooltip": "Servir de mesa, reposapiés o pieza decorativa, sin moverse. Acuerda pausas y una señal para parar."
+    },
+    "item_journaling": {
+      "label": "Diario de sumisión",
+      "tooltip": "Escribir un diario o informes para la persona dominante."
+    },
+    "item_hypnosis": {
+      "label": "Hipnosis erótica",
+      "tooltip": "Hipnosis o trance inducidos con palabras clave acordadas antes. Acuerda cómo despertar a la persona y no la dejes sola."
+    },
+    "item_competition": {
+      "label": "Competiciones entre personas sumisas",
+      "tooltip": "Retos entre personas sumisas, o con la persona dominante, con premio o castigo."
+    },
+    "item_slave_training": {
+      "label": "Amo o ama y esclavo o esclava (M/s)",
+      "tooltip": "Dinámica de amo o ama y esclavo o esclava entre adultos, con entrenamiento de obediencia. Las reglas del día a día están en protocolos."
+    },
+    "item_public_discreet_play": {
+      "label": "Juego discreto en público",
+      "tooltip": "Órdenes o juguetes discretos en un lugar público. Nadie ajeno lo nota ni participa, y no hay exposición sexual a terceros."
+    },
+    "item_forced_bisexuality": {
+      "label": "Bisexualidad acordada",
+      "tooltip": "Por orden acordada antes, interactuar con alguien del mismo género. Fuera de la escena, no se impone la orientación de nadie."
+    },
+    "item_caregiver_little": {
+      "label": "Dinámica de cuidador o cuidadora y little (DD/lg)",
+      "tooltip": "Dinámica de cuidado y protección entre adultos, sin ninguna referencia a menores de edad."
+    },
+    "item_shoes_boots_gloves": {
+      "label": "Zapatos, botas y guantes",
+      "tooltip": "Atracción por el calzado y los guantes, puestos o como objeto de adoración."
+    },
+    "item_corsets": {
+      "label": "Corsés",
+      "tooltip": "Usar o ver corsés, también para afinar la cintura. Aprieta poco a poco y asegúrate de poder respirar."
+    },
+    "item_formal_clothing": {
+      "label": "Ropa formal",
+      "tooltip": "Traje, vestido de gala y ropa formal en la escena."
+    },
+    "item_zentai": {
+      "label": "Zentai",
+      "tooltip": "Mono de tela elástica que cubre todo el cuerpo, incluida la cara. Asegúrate de poder respirar bien."
+    },
+    "item_fur": {
+      "label": "Pelaje / pieles",
+      "tooltip": "Tacto y estética de peluche o pieles, mejor si son sintéticas."
+    },
+    "item_feminization": {
+      "label": "Feminización",
+      "tooltip": "Que te traten en femenino en la escena: nombre, maquillaje, postura. Solo vestir la ropa está en cross-dressing."
+    },
+    "item_hands_fetish": {
+      "label": "Manos",
+      "tooltip": "Atracción por las manos: ver, tocar, besar o adorar."
+    },
+    "item_oral_fixation": {
+      "label": "Fijación oral",
+      "tooltip": "Tener la boca ocupada: chupar, morder o sostener algo con la boca."
+    },
+    "item_shaving": {
+      "label": "Afeitar / depilar a la otra persona",
+      "tooltip": "Rasurar la barba o el vello de alguien como ritual de cuidado o control. Acuerda antes qué zonas y usa una cuchilla limpia."
+    },
+    "item_food_play": {
+      "label": "Juegos con comida",
+      "tooltip": "Usar comida en el cuerpo, dar de comer o comer de forma sensual. Pregunta antes por alergias."
+    },
+    "item_mirrors_bells": {
+      "label": "Espejos y campanillas en la escena",
+      "tooltip": "Verse en el espejo durante la escena o llevar campanillas que delatan el movimiento."
+    },
+    "item_smoking": {
+      "label": "Fumar (fetiche)",
+      "tooltip": "Atracción por ver fumar a alguien. Sin incentivar el tabaco y respetando a quien no fuma."
+    },
+    "item_prop_weapons": {
+      "label": "Armas de atrezo",
+      "tooltip": "Réplicas o armas descargadas usadas como atrezo. Nunca un arma real cargada."
+    },
+    "item_diapers": {
+      "label": "Pañales (entre adultos)",
+      "tooltip": "Uso de pañales como fetiche entre adultos, sin ninguna referencia a menores de edad."
+    },
+    "item_fire_play": {
+      "label": "Fire play / quemaduras",
+      "tooltip": "ALERTA RACK (Alto Riesgo): llama breve sobre la piel con alcohol. Requiere formación, extintor y toalla húmeda."
+    },
+    "item_sounding": {
+      "label": "Sondaje uretral",
+      "tooltip": "ALERTA RACK (Alto Riesgo): introducir sondas esterilizadas en la uretra. Riesgo de infección y lesión."
+    },
+    "item_water_play": {
+      "label": "Juego con agua",
+      "tooltip": "ALERTA RACK (Alto Riesgo): ahogamiento simulado o inmovilización bajo el agua. Riesgo real de aspiración y muerte."
+    },
+    "item_permanent_marks": {
+      "label": "Marcas permanentes",
+      "tooltip": "ALERTA RACK (Alto Riesgo): marca con hierro candente (branding), cicatriz dibujada (escarificación) o tatuaje. Deja marca para siempre; solo con profesionales."
+    },
+    "item_crying_catharsis": {
+      "label": "Llanto y catarsis",
+      "tooltip": "Llegar al llanto durante la escena como liberación emocional. Acuerda antes el aftercare, el cuidado posterior a la escena."
+    },
+    "item_abandonment": {
+      "label": "Abandono temporal",
+      "tooltip": "ALERTA RACK (Alto Riesgo): quedarte con el cuerpo sujeto y totalmente a solas unos pocos minutos. Acuerda antes el tiempo máximo y una forma de pedir ayuda, y nunca uses ataduras en el cuello."
+    },
+    "item_sleep_play": {
+      "label": "Sleep play",
+      "tooltip": "ALERTA RACK (Alto Riesgo): iniciar el contacto mientras la persona duerme, solo con acuerdo previo explícito que puede retirarse en cualquier momento."
+    },
+    "item_injections": {
+      "label": "Inyecciones",
+      "tooltip": "ALERTA RACK (Alto Riesgo): inyección de suero bajo la piel. Es un procedimiento sanitario: riesgo de infección y embolia."
+    },
+    "item_human_ashtray": {
+      "label": "Servir de cenicero",
+      "tooltip": "ALERTA RACK (Alto Riesgo): recibir ceniza, con riesgo real de quemadura. Nunca acercar la brasa a la piel."
+    },
+    "item_rimming": {
+      "label": "Beso negro (rimming)",
+      "tooltip": "Estimular el ano con la boca y la lengua. Acuerda la higiene antes y, para reducir el riesgo de infección, usa una barrera fina de látex (dental dam)."
+    },
+    "item_breast_sex": {
+      "label": "Sexo entre los pechos",
+      "tooltip": "Usar los pechos para estimular el pene."
+    },
+    "item_double_penetration": {
+      "label": "Doble penetración",
+      "tooltip": "Dos penetraciones a la vez, con personas o juguetes. Usa lubricante, ve despacio y acuerda una señal para parar."
+    },
+    "item_fisting": {
+      "label": "Fisting (vaginal o anal)",
+      "tooltip": "Introducir la mano entera, con mucho lubricante, paciencia y uñas cortas. Acuerda una señal para parar."
+    },
+    "item_object_insertion": {
+      "label": "Inserción de objetos",
+      "tooltip": "Introducir objetos que no son juguetes sexuales. Solo materiales seguros y limpios, sin puntas ni piezas que se rompan, y con una base ancha para que no se pierdan dentro del cuerpo."
+    },
+    "item_sex_machines": {
+      "label": "Máquinas sexuales",
+      "tooltip": "Aparatos motorizados de penetración o vibración, como la Sybian (una silla vibratoria). Deja el apagado al alcance y acuerda una señal para parar."
+    },
+    "item_special_positions": {
+      "label": "Posiciones especiales",
+      "tooltip": "Columpio sexual, contra la pared, 69 (sexo oral a la vez, en posición invertida) y otras posiciones poco habituales."
+    },
+    "item_masturbation_instructions": {
+      "label": "Instrucciones de masturbación (JOI)",
+      "tooltip": "Una persona indica a la otra cómo y cuándo masturbarse, en directo, por mensaje o en vídeo. JOI es la sigla en inglés de esta práctica."
+    },
+    "item_orgy": {
+      "label": "Orgía / sexo en grupo",
+      "tooltip": "Sexo con varias personas a la vez. Acuerda antes límites, barreras y pruebas con todas."
+    },
+    "item_gangbang": {
+      "label": "Gang bang",
+      "tooltip": "Una persona es el foco sexual de tres o más personas. Acuerda antes límites, barreras, pruebas y una señal para parar."
+    },
+    "item_glory_hole_anonymity": {
+      "label": "Glory hole / pareja que no se ve",
+      "tooltip": "Contacto sexual a través de una abertura en una pared o tabique, sin ver quién está al otro lado. Usa protección y acuerda límites antes."
+    },
+    "item_bukkake": {
+      "label": "Bukkake",
+      "tooltip": "Varias personas eyaculan sobre una sola. Acuerda antes pruebas, dónde sí y dónde no, y una señal para parar."
+    },
+    "item_rp_interrogation_prison": {
+      "label": "Interrogatorio y prisión",
+      "tooltip": "Escenificación de interrogatorio, celda o carcelero o carcelera. Acuerda una señal para parar."
+    },
+    "item_rp_kidnapping": {
+      "label": "Secuestro escenificado",
+      "tooltip": "Rapto acordado antes, con lugar, hora y señal de parada definidos."
+    },
+    "item_rp_blackmail": {
+      "label": "Chantaje escenificado",
+      "tooltip": "Amenaza ficticia como pretexto de la escena, sin ningún dato real implicado."
+    },
+    "item_rp_damsel": {
+      "label": "Damisela en apuros / rescate",
+      "tooltip": "Una persona es \"rescatada\" por la otra en una trama de fantasía."
+    },
+    "item_rp_auction": {
+      "label": "Subasta escenificada",
+      "tooltip": "La persona sumisa es \"subastada\" o tasada en una escena, solo como ficción y con acuerdo previo."
+    },
+    "item_rp_paid_lent": {
+      "label": "Prostitución / que te cedan (escenificado)",
+      "tooltip": "Fantasía de \"pagar\" o \"prestar\" a la persona, sin dinero real ni terceros sin consentimiento."
+    },
+    "item_rp_ritual": {
+      "label": "Iniciación / ritual",
+      "tooltip": "Ceremonia escenificada de iniciación u ofrenda."
+    },
+    "item_rp_living_doll": {
+      "label": "Muñeca viviente",
+      "tooltip": "Quedarte inmóvil y sin reacción mientras la otra persona te viste, te coloca y juega contigo como si fueras una muñeca. Acuerda pausas y una señal para parar sin palabras."
+    },
+    "item_rp_breeding": {
+      "label": "Fantasía de embarazo",
+      "tooltip": "Hablar o escenificar la idea de un embarazo. Solo fantasía: la anticoncepción real es otro acuerdo."
+    },
+    "item_rp_free_use": {
+      "label": "Free use",
+      "tooltip": "Disponibilidad sexual acordada en momentos definidos, sin pedirlo cada vez. El acuerdo vale solo dentro de lo pactado y puede retirarse en cualquier momento."
+    },
+    "item_rp_age_play": {
+      "label": "Ageplay / regresión entre adultos",
+      "tooltip": "Interpretar una edad distinta de la propia, entre adultos y sin ninguna referencia a menores de edad."
+    },
+    "item_rp_raceplay": {
+      "label": "Raceplay",
+      "tooltip": "Escenificación entre adultos que usa diferencias de origen o etnia, acordada en detalle. No autoriza ofensas fuera de la escena."
+    },
+    "item_spit_saliva": {
+      "label": "Saliva / escupir",
+      "tooltip": "Escupir a la persona o en su boca, o jugar con saliva. Acuerda antes dónde sí y dónde no."
+    },
+    "item_sweat_scent": {
+      "label": "Sudor y olores",
+      "tooltip": "Atracción por el sudor y los olores naturales del cuerpo."
+    },
+    "item_vaginal_fluids": {
+      "label": "Fluidos vaginales / squirt",
+      "tooltip": "Contacto con la lubricación vaginal y la eyaculación femenina."
+    },
+    "item_watersports": {
+      "label": "Lluvia dorada (orina)",
+      "tooltip": "Orinar sobre la otra persona o recibirlo. Evita la cara y las heridas abiertas."
+    },
+    "item_lactation": {
+      "label": "Lactancia",
+      "tooltip": "Atracción por pechos lactantes y leche materna, entre adultos."
+    },
+    "item_menstruation": {
+      "label": "Menstruación",
+      "tooltip": "Sexo o contacto durante la menstruación. Acuerda pruebas de ITS (infecciones de transmisión sexual)."
+    },
+    "item_scat": {
+      "label": "Scat (heces)",
+      "tooltip": "ALERTA RACK (Alto Riesgo): contacto con heces. Alto riesgo de infección; nunca ingerir ni llevar a mucosas."
+    },
+    "item_vomit": {
+      "label": "Vómito",
+      "tooltip": "ALERTA RACK (Alto Riesgo): provocar o tener contacto con vómito. Riesgo de aspiración y de lesión en el esófago."
+    },
+    "item_attraction_body_types": {
+      "label": "Tipos de cuerpo que te atraen",
+      "tooltip": "Marca los que te atraen. No es una exigencia ni un filtro sobre nadie."
+    },
+    "item_attraction_body_features": {
+      "label": "Rasgos físicos que te atraen",
+      "tooltip": "Marca los que te atraen."
+    },
+    "item_attraction_hair": {
+      "label": "Pelo y barba que te atraen",
+      "tooltip": "Marca los que te atraen."
+    },
+    "item_attraction_older_partners": {
+      "label": "Personas mayores",
+      "tooltip": "Atracción por personas adultas con bastante más edad que tú."
+    },
+    "item_attraction_amputees": {
+      "label": "Personas con amputación",
+      "tooltip": "Atracción por personas con amputación, siempre con respeto a la persona en su totalidad."
+    },
+    "item_fantasy_creatures": {
+      "label": "Fantasía no humana",
+      "tooltip": "Furry (personajes animales con rasgos humanos), monstruos, alienígenas y tentáculos, en fantasía, dibujo o disfraz."
+    },
+    "item_fantasy_transformation": {
+      "label": "Fantasía de transformación",
+      "tooltip": "Personaje que se convierte en otra persona o criatura; incluye intercambio de cuerpos."
+    },
+    "item_fantasy_futanari": {
+      "label": "Futanari",
+      "tooltip": "Personajes femeninos con genitales masculinos, en fantasía o arte."
+    },
+    "item_fantasy_vore": {
+      "label": "Vore",
+      "tooltip": "Fantasía de tragar o de ser tragado por una criatura. Solo ficción."
     }
   },
   "options": {
@@ -388,6 +780,31 @@
     "opt_ssb_always_barriers": "Siempre con preservativo o barrera",
     "opt_ssb_fluid_bonded": "Sin barrera solo con pareja estable y pruebas al día",
     "opt_ssb_test_before": "Quiero ver una prueba reciente antes",
-    "opt_ssb_talk_first": "Prefiero hablarlo en cada caso"
+    "opt_ssb_talk_first": "Prefiero hablarlo en cada caso",
+    "opt_bd_up_to_1h": "Hasta 1 hora",
+    "opt_bd_1h_3h": "De 1 a 3 horas",
+    "opt_bd_3h_12h": "De 3 a 12 horas (con pausas)",
+    "opt_abt_slim": "Cuerpo delgado",
+    "opt_abt_toned": "Cuerpo musculoso o atlético",
+    "opt_abt_fat": "Cuerpo con curvas",
+    "opt_abt_tall": "Persona alta",
+    "opt_abt_short": "Persona baja",
+    "opt_abt_any": "Todos los cuerpos",
+    "opt_abf_small_breasts": "Pechos pequeños",
+    "opt_abf_large_breasts": "Pechos grandes",
+    "opt_abf_small_penis": "Pene pequeño",
+    "opt_abf_large_penis": "Pene grande",
+    "opt_abf_body_hair": "Vello corporal",
+    "opt_abf_pubic_hair": "Vello púbico",
+    "opt_abf_tattoos": "Tatuajes",
+    "opt_abf_piercings": "Piercings",
+    "opt_abf_body_mods": "Otras modificaciones corporales",
+    "opt_ah_long_hair": "Pelo largo",
+    "opt_ah_short_hair": "Pelo corto",
+    "opt_ah_shaved_head": "Cabeza rapada",
+    "opt_ah_colored_hair": "Pelo de colores",
+    "opt_ah_clean_shaven": "Sin barba",
+    "opt_ah_short_beard": "Barba corta",
+    "opt_ah_long_beard": "Barba larga"
   }
 }

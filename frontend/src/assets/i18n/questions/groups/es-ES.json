@@ -64,6 +64,11 @@
       "title": "Fluidos corporales",
       "description": "Contacto con fluidos del cuerpo. Algunos tienen riesgos para la salud: acuerda pruebas e higiene.",
       "orderLanguage": 9
+    },
+    "grp_attraction_fantasy": {
+      "title": "Atracción física y fantasía",
+      "description": "Lo que te atrae y fantasías fuera de la realidad. Es gusto personal, no una exigencia.",
+      "orderLanguage": 5
     }
   }
 }

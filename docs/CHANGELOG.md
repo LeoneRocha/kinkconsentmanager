@@ -12,7 +12,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Subida e início:** Mínima para Completa mantém as respostas e não volta; iniciar direto na Completa descarta a Mínima, com confirmação. A importação confirma a subida e recusa a descida. O autosave é exclusivo e o progresso, a exportação e o link seguem a edição.
 - **Backend:** respostas lidas e validadas pela edição; `PUT` de app antigo é mesclado; descida recusada; aviso de versão só para edição que o app não preenche.
 - **Textos:** `orderLanguage` por grupo em `i18n/questions/groups/{lang}.json` (vale se definido, senão `order`).
-- **Perfil (RC-64):** elegíveis 6 na Mínima e 7 na Completa (`item_safer_sex_barriers`); padrões validados contra a Completa; na subida o perfil preenche só as perguntas novas vazias.
+- **Perfil (RC-64):** elegíveis 6 na Mínima e 8 na Completa (`item_safer_sex_barriers` e `item_bondage_duration`); padrões validados contra a Completa; na subida o perfil preenche só as perguntas novas vazias.
 - **Ferramentas:** `npm.cmd run catalog:uids -- --check` confere os dois arquivos e a regra de elegibilidade ao perfil.
 - **Pendência:** cartões "Mínimo" e "Completo" no painel "Checklists" (Etapa 6) ainda não entregues.
 

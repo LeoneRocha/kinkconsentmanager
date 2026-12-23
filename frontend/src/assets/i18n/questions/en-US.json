@@ -348,6 +348,398 @@
     "item_cum_play": {
       "label": "Cum play",
       "tooltip": "Ejaculation on the body, face or in the mouth, and swallowing. Agree on testing and barriers beforehand: there is STI risk."
+    },
+    "item_real_names": {
+      "label": "Using real names during the scene",
+      "tooltip": "Calling each other by real names instead of nicknames or scene names."
+    },
+    "item_clothed_sex": {
+      "label": "Clothed sex",
+      "tooltip": "Having sex fully or partly dressed."
+    },
+    "item_practical_sex_ed": {
+      "label": "Hands-on sex education",
+      "tooltip": "Calmly showing or learning what feels good for each body."
+    },
+    "item_tantric": {
+      "label": "Tantric genital massage (yoni / lingam)",
+      "tooltip": "Slow, prolonged genital touch (yoni means vulva; lingam means penis), focused on breath and sensation, with no rush to orgasm. Agree beforehand on what can be touched."
+    },
+    "item_bondage_duration": {
+      "label": "Maximum time in restraint",
+      "tooltip": "How long you accept being restrained, or restraining someone, in one scene. Agree on breaks and a stop signal."
+    },
+    "item_stress_positions": {
+      "label": "Stress positions",
+      "tooltip": "Holding a tiring or painful position for a set time. Agree on breaks and a stop signal."
+    },
+    "item_mental_bondage": {
+      "label": "Mental bondage",
+      "tooltip": "Staying still by command alone, with nothing physically holding you."
+    },
+    "item_frames_spreaders": {
+      "label": "Crosses, stocks and spreader bars",
+      "tooltip": "Frames that hold the body upright or keep arms and legs apart. Never leave the person alone and agree on a stop signal."
+    },
+    "item_arm_restraints": {
+      "label": "Mitts, armbinders and straitjackets",
+      "tooltip": "Gear that keeps hands and arms bound; an armbinder is a leather sleeve that holds the arms together behind the back. Protect circulation and agree on a stop signal."
+    },
+    "item_hoods_masks": {
+      "label": "Hoods and masks",
+      "tooltip": "Hoods, masks and gas masks for how they look and feel. Always ensure free breathing; shutting off the senses is under sensory deprivation."
+    },
+    "item_nose_hooks": {
+      "label": "Nose hooks and leads",
+      "tooltip": "A hook or lead attached to the nose for control and mild humiliation. Never pull hard, and agree on a stop signal."
+    },
+    "item_genital_slapping": {
+      "label": "Genital slapping",
+      "tooltip": "Light or moderate slaps on the vulva, penis or testicles. Agree on the force and a stop signal."
+    },
+    "item_punching_beating": {
+      "label": "Punching and beatings",
+      "tooltip": "Hard impact with fists or heavy objects. Avoid head, spine, kidneys and joints, and agree on a stop signal."
+    },
+    "item_bastinado": {
+      "label": "Bastinado",
+      "tooltip": "Strikes to the soles of the feet with the hand or an implement. Agree on the force beforehand and a stop signal."
+    },
+    "item_trampling": {
+      "label": "Trampling",
+      "tooltip": "Stepping on your partner's body, barefoot or in shoes, controlling the weight. Avoid the face, neck and spine."
+    },
+    "item_wrestling": {
+      "label": "Consensual wrestling",
+      "tooltip": "Agreed physical struggle to overpower your partner. Agree on strength limits and a stop signal."
+    },
+    "item_genital_torture": {
+      "label": "Genital torture",
+      "tooltip": "Pain to the genitals with clamps, weights or pressure (CBT stands for cock and ball torture, the same practice on the penis and testicles). Agree on intensity and a stop signal."
+    },
+    "item_breast_torture": {
+      "label": "Breast torture",
+      "tooltip": "Squeezing and binding the breasts; nipple clamps and slapping have their own questions. Protect circulation and agree on a stop signal."
+    },
+    "item_cupping": {
+      "label": "Cupping / suction",
+      "tooltip": "Suction cups on the skin or nipples, which leave purple marks. Agree where and for how long."
+    },
+    "item_abrasion": {
+      "label": "Abrasion",
+      "tooltip": "Rubbing the skin with rough material, without breaking it."
+    },
+    "item_knife_play": {
+      "label": "Knife and claw play (no cutting)",
+      "tooltip": "Running a blade or claws over the skin for sensation and fear, without cutting. Agree on a stop signal and never press the blade."
+    },
+    "item_stretching": {
+      "label": "Stretching",
+      "tooltip": "Gradually stretching the vagina or anus with speculums, hooks or graduated toys. Use lubricant and agree on a stop signal."
+    },
+    "item_enemas": {
+      "label": "Enemas",
+      "tooltip": "Introducing liquid into the rectum (bowel rinse). Only lukewarm water, in small amounts and with clean equipment."
+    },
+    "item_symbolic_accessory": {
+      "label": "Symbolic ownership accessory",
+      "tooltip": "A discreet collar, bracelet or ring worn daily as a sign of the dynamic."
+    },
+    "item_lifestyle_control": {
+      "label": "Lifestyle control",
+      "tooltip": "Rules about food, sleep, exercise or bathroom use. Control must never put health at risk."
+    },
+    "item_crawling": {
+      "label": "Crawling",
+      "tooltip": "Moving on knees or all fours on command. Use knee pads or soft flooring."
+    },
+    "item_human_furniture": {
+      "label": "Human furniture or art",
+      "tooltip": "Serving as a table, footrest or decorative piece, holding still. Agree on breaks and a stop signal."
+    },
+    "item_journaling": {
+      "label": "Submission journal",
+      "tooltip": "Keeping a journal or reports for the dominant."
+    },
+    "item_hypnosis": {
+      "label": "Erotic hypnosis",
+      "tooltip": "Hypnosis or trance induced with trigger words agreed in advance. Agree on how to bring the person out of it and never leave them alone."
+    },
+    "item_competition": {
+      "label": "Submissive competitions",
+      "tooltip": "Contests between submissives, or with the dominant, with a reward or penalty."
+    },
+    "item_slave_training": {
+      "label": "Master/slave (M/s)",
+      "tooltip": "A Master/slave dynamic between adults, with obedience training. Day-to-day rules are under protocols."
+    },
+    "item_public_discreet_play": {
+      "label": "Discreet public play",
+      "tooltip": "Discreet commands or toys in a public place. No outsider notices or takes part, and there is no sexual exposure to others."
+    },
+    "item_forced_bisexuality": {
+      "label": "Agreed bisexual play",
+      "tooltip": "By prior agreement, being ordered to play with someone of the same gender. Outside the scene, no one's orientation is imposed."
+    },
+    "item_caregiver_little": {
+      "label": "Caregiver/little dynamic (DD/lg)",
+      "tooltip": "A nurturing, caring dynamic between adults, with no reference whatsoever to minors."
+    },
+    "item_shoes_boots_gloves": {
+      "label": "Shoes, boots and gloves",
+      "tooltip": "Attraction to footwear and gloves, worn or as objects of worship."
+    },
+    "item_corsets": {
+      "label": "Corsets",
+      "tooltip": "Wearing or seeing corsets, including for waist training. Tighten gradually and make sure you can breathe."
+    },
+    "item_formal_clothing": {
+      "label": "Formal clothing",
+      "tooltip": "Suits, evening dresses and formal wear in the scene."
+    },
+    "item_zentai": {
+      "label": "Zentai",
+      "tooltip": "Stretch-fabric suit covering the whole body, including the face. Make sure breathing is easy."
+    },
+    "item_fur": {
+      "label": "Fur",
+      "tooltip": "The touch and look of plush or fur, preferably synthetic."
+    },
+    "item_feminization": {
+      "label": "Feminization",
+      "tooltip": "Being treated as feminine in the scene: name, makeup, posture. Just wearing the clothes is under cross-dressing."
+    },
+    "item_hands_fetish": {
+      "label": "Hands",
+      "tooltip": "Attraction to hands: seeing, touching, kissing or worshipping them."
+    },
+    "item_oral_fixation": {
+      "label": "Oral fixation",
+      "tooltip": "Keeping the mouth busy: sucking, biting or holding something in it."
+    },
+    "item_shaving": {
+      "label": "Shaving your partner",
+      "tooltip": "Shaving someone's beard or body hair as a ritual of care or control. Agree beforehand on which areas, and use a clean blade."
+    },
+    "item_food_play": {
+      "label": "Food play",
+      "tooltip": "Using food on the body, feeding each other or eating sensually. Ask about allergies first."
+    },
+    "item_mirrors_bells": {
+      "label": "Mirrors and bells in the scene",
+      "tooltip": "Watching yourself in a mirror or wearing bells that give away movement."
+    },
+    "item_smoking": {
+      "label": "Smoking fetish",
+      "tooltip": "Attraction to watching someone smoke. No encouragement to smoke; respect non-smokers."
+    },
+    "item_prop_weapons": {
+      "label": "Prop weapons",
+      "tooltip": "Replicas or unloaded weapons used as props. Never a real loaded weapon."
+    },
+    "item_diapers": {
+      "label": "Diapers (between adults)",
+      "tooltip": "Wearing diapers as a fetish between adults, with no reference whatsoever to minors."
+    },
+    "item_fire_play": {
+      "label": "Fire play / burns",
+      "tooltip": "RACK WARNING (High Risk): brief flame on the skin using alcohol. Requires training, an extinguisher and a damp towel."
+    },
+    "item_sounding": {
+      "label": "Urethral sounding",
+      "tooltip": "RACK WARNING (High Risk): inserting sterile sounds (thin, smooth rods) into the urethra. Risk of infection and injury."
+    },
+    "item_water_play": {
+      "label": "Water play",
+      "tooltip": "RACK WARNING (High Risk): simulated drowning or restraint under water. Real risk of aspiration and death."
+    },
+    "item_permanent_marks": {
+      "label": "Permanent marks",
+      "tooltip": "RACK WARNING (High Risk): branding (burning a mark into the skin), scarification (designing scars) or tattooing. Leaves lifelong marks; professionals only."
+    },
+    "item_crying_catharsis": {
+      "label": "Crying and catharsis",
+      "tooltip": "Reaching tears during the scene as emotional release. Agree beforehand on aftercare, the care after the scene."
+    },
+    "item_abandonment": {
+      "label": "Temporary abandonment",
+      "tooltip": "RACK WARNING (High Risk): being restrained and truly left alone for a few minutes. Agree beforehand on the maximum time and a way to call for help, and never use restraints on the neck."
+    },
+    "item_sleep_play": {
+      "label": "Sleep play",
+      "tooltip": "RACK WARNING (High Risk): starting touch while the person sleeps, only with explicit prior agreement that can be withdrawn at any time."
+    },
+    "item_injections": {
+      "label": "Injections",
+      "tooltip": "RACK WARNING (High Risk): injecting saline under the skin. A medical procedure with risk of infection and embolism."
+    },
+    "item_human_ashtray": {
+      "label": "Human ashtray",
+      "tooltip": "RACK WARNING (High Risk): receiving ash, with real risk of burns. Never touch the ember to the skin."
+    },
+    "item_rimming": {
+      "label": "Rimming",
+      "tooltip": "Stimulating the anus with the mouth and tongue. Agree on hygiene beforehand and, to lower infection risk, use a thin latex barrier (dental dam)."
+    },
+    "item_breast_sex": {
+      "label": "Breast sex",
+      "tooltip": "Using the breasts to stimulate the penis."
+    },
+    "item_double_penetration": {
+      "label": "Double penetration",
+      "tooltip": "Two penetrations at once, with people or toys. Use lubricant, go slowly and agree on a stop signal."
+    },
+    "item_fisting": {
+      "label": "Fisting (vaginal or anal)",
+      "tooltip": "Inserting the whole hand, with plenty of lubricant, patience and short nails. Agree on a stop signal."
+    },
+    "item_object_insertion": {
+      "label": "Object insertion",
+      "tooltip": "Inserting objects that aren't sex toys. Only safe, clean items with no sharp edges or parts that can break, and with a wide base so they can't get lost inside the body."
+    },
+    "item_sex_machines": {
+      "label": "Sex machines",
+      "tooltip": "Motorized penetration or vibration devices, such as a Sybian (a vibrating saddle). Keep the off switch within reach and agree on a stop signal."
+    },
+    "item_special_positions": {
+      "label": "Special positions",
+      "tooltip": "Sex swing, against the wall, 69 (oral sex at the same time, head to toe) and other unusual positions."
+    },
+    "item_masturbation_instructions": {
+      "label": "Masturbation instructions (JOI)",
+      "tooltip": "One person tells the other how and when to masturbate, live, by message or on video. JOI stands for jerk-off instruction."
+    },
+    "item_orgy": {
+      "label": "Orgy / group sex",
+      "tooltip": "Sex with several people at once. Agree beforehand on limits, barriers and testing with everyone."
+    },
+    "item_gangbang": {
+      "label": "Gang bang",
+      "tooltip": "One person is the sexual focus of three or more people. Agree beforehand on limits, barriers, testing and a stop signal."
+    },
+    "item_glory_hole_anonymity": {
+      "label": "Glory hole / unseen partner",
+      "tooltip": "Sexual contact through an opening in a wall or partition, without seeing who is on the other side. Use protection and agree on limits beforehand."
+    },
+    "item_bukkake": {
+      "label": "Bukkake",
+      "tooltip": "Several people ejaculate on one person. Agree beforehand on testing, where is and isn't okay, and a stop signal."
+    },
+    "item_rp_interrogation_prison": {
+      "label": "Interrogation and prison",
+      "tooltip": "Staged interrogation, cell or jailer. Agree on a stop signal."
+    },
+    "item_rp_kidnapping": {
+      "label": "Staged kidnapping",
+      "tooltip": "An abduction agreed in advance, with place, time and stop signal defined."
+    },
+    "item_rp_blackmail": {
+      "label": "Staged blackmail",
+      "tooltip": "A fictional threat as the scene's pretext, with no real information involved."
+    },
+    "item_rp_damsel": {
+      "label": "Damsel in distress / rescue",
+      "tooltip": "One person is \"rescued\" by the other in a fantasy plot."
+    },
+    "item_rp_auction": {
+      "label": "Staged auction",
+      "tooltip": "The submissive is \"auctioned\" or appraised in a scene, as pretend only and by prior agreement."
+    },
+    "item_rp_paid_lent": {
+      "label": "Prostitution / being lent out (roleplay)",
+      "tooltip": "Fantasy of \"paying for\" or \"lending\" the person, with no real money and no unconsenting third parties."
+    },
+    "item_rp_ritual": {
+      "label": "Initiation / ritual",
+      "tooltip": "A staged initiation or offering ceremony."
+    },
+    "item_rp_living_doll": {
+      "label": "Living doll",
+      "tooltip": "Staying still and unresponsive while the other person dresses, poses and plays with you like a doll. Agree on breaks and a stop signal that needs no words."
+    },
+    "item_rp_breeding": {
+      "label": "Breeding fantasy",
+      "tooltip": "Talking about or acting out getting pregnant. Fantasy only: real contraception is a separate agreement."
+    },
+    "item_rp_free_use": {
+      "label": "Free use",
+      "tooltip": "Agreed sexual availability at set times, without asking each time. The agreement covers only what was agreed and can be withdrawn at any time."
+    },
+    "item_rp_age_play": {
+      "label": "Ageplay / regression between adults",
+      "tooltip": "Playing an age different from your own, between adults and with no reference whatsoever to minors."
+    },
+    "item_rp_raceplay": {
+      "label": "Raceplay",
+      "tooltip": "Roleplay between adults that uses differences in origin or ethnicity, agreed in detail. It does not permit offense outside the scene."
+    },
+    "item_spit_saliva": {
+      "label": "Spit / saliva",
+      "tooltip": "Spitting on your partner or into their mouth, or playing with saliva. Agree beforehand where it is and isn't okay."
+    },
+    "item_sweat_scent": {
+      "label": "Sweat and scent",
+      "tooltip": "Attraction to sweat and natural body odors."
+    },
+    "item_vaginal_fluids": {
+      "label": "Vaginal fluids / squirting",
+      "tooltip": "Contact with vaginal lubrication and female ejaculation."
+    },
+    "item_watersports": {
+      "label": "Watersports (urine)",
+      "tooltip": "Urinating on your partner or receiving it. Avoid the face and open wounds."
+    },
+    "item_lactation": {
+      "label": "Lactation",
+      "tooltip": "Attraction to lactating breasts and breast milk, between adults."
+    },
+    "item_menstruation": {
+      "label": "Menstruation",
+      "tooltip": "Sex or contact during menstruation. Agree on testing for STIs (sexually transmitted infections)."
+    },
+    "item_scat": {
+      "label": "Scat (feces)",
+      "tooltip": "RACK WARNING (High Risk): contact with feces. High risk of infection; never ingest or bring near mucous membranes."
+    },
+    "item_vomit": {
+      "label": "Vomit",
+      "tooltip": "RACK WARNING (High Risk): inducing or contact with vomit. Risk of aspiration and esophageal injury."
+    },
+    "item_attraction_body_types": {
+      "label": "Body types that attract you",
+      "tooltip": "Check the ones you find attractive. Not a requirement or a filter on anyone."
+    },
+    "item_attraction_body_features": {
+      "label": "Physical features that attract you",
+      "tooltip": "Check the ones you find attractive."
+    },
+    "item_attraction_hair": {
+      "label": "Hair and beards that attract you",
+      "tooltip": "Check the ones you find attractive."
+    },
+    "item_attraction_older_partners": {
+      "label": "Older partners",
+      "tooltip": "Attraction to adult partners much older than you."
+    },
+    "item_attraction_amputees": {
+      "label": "People with amputations",
+      "tooltip": "Attraction to people with amputations, always respecting the whole person."
+    },
+    "item_fantasy_creatures": {
+      "label": "Non-human fantasy",
+      "tooltip": "Furries (animal characters with human traits), monsters, aliens and tentacles, as fantasy, art or costume."
+    },
+    "item_fantasy_transformation": {
+      "label": "Transformation fantasy",
+      "tooltip": "A character becoming another person or creature; includes body swapping."
+    },
+    "item_fantasy_futanari": {
+      "label": "Futanari",
+      "tooltip": "Female characters with male genitals, in fantasy or art."
+    },
+    "item_fantasy_vore": {
+      "label": "Vore",
+      "tooltip": "Fantasy of swallowing or being swallowed by a creature. Fiction only."
     }
   },
   "options": {
@@ -385,6 +777,31 @@
     "opt_ssb_always_barriers": "Always with condoms or barriers",
     "opt_ssb_fluid_bonded": "No barriers only with a steady partner and up-to-date testing",
     "opt_ssb_test_before": "I want to see a recent test first",
-    "opt_ssb_talk_first": "I'd rather discuss case by case"
+    "opt_ssb_talk_first": "I'd rather discuss case by case",
+    "opt_bd_up_to_1h": "Up to 1 hour",
+    "opt_bd_1h_3h": "1 to 3 hours",
+    "opt_bd_3h_12h": "3 to 12 hours (with breaks)",
+    "opt_abt_slim": "Slim body",
+    "opt_abt_toned": "Toned / muscular body",
+    "opt_abt_fat": "Curvy body",
+    "opt_abt_tall": "Tall person",
+    "opt_abt_short": "Short person",
+    "opt_abt_any": "All bodies",
+    "opt_abf_small_breasts": "Small breasts",
+    "opt_abf_large_breasts": "Large breasts",
+    "opt_abf_small_penis": "Small penis",
+    "opt_abf_large_penis": "Large penis",
+    "opt_abf_body_hair": "Body hair",
+    "opt_abf_pubic_hair": "Pubic hair",
+    "opt_abf_tattoos": "Tattoos",
+    "opt_abf_piercings": "Piercings",
+    "opt_abf_body_mods": "Other body modifications",
+    "opt_ah_long_hair": "Long hair",
+    "opt_ah_short_hair": "Short hair",
+    "opt_ah_shaved_head": "Shaved head",
+    "opt_ah_colored_hair": "Colored hair",
+    "opt_ah_clean_shaven": "Clean-shaven",
+    "opt_ah_short_beard": "Short beard",
+    "opt_ah_long_beard": "Long beard"
   }
 }

@@ -376,9 +376,9 @@ describe('ChecklistCatalogService', () => {
     expect(schema.groups.reduce((total, group) => total + group.items.length, 0)).toBe(51);
   });
 
-  it('should normalize the real checklist-v1-complete.json with the 51 minimal questions plus the 37 new ones', () => {
+  it('should normalize the real checklist-v1-complete.json with the 51 minimal questions plus the 135 new ones', () => {
     // Cenário: catálogo real da Completa.
-    // Objetivo: versionType 1 na raiz, 13 grupos e 88 perguntas; as 51 da Mínima mantêm os mesmos UIDs.
+    // Objetivo: versionType 1 na raiz, 14 grupos e 186 perguntas; as 51 da Mínima mantêm os mesmos UIDs.
     const minimal = normalizeChecklistCatalog(rawCatalog);
     const complete = normalizeChecklistCatalog(rawCompleteCatalog);
     const idsOf = (schema: ChecklistSchema): string[] =>
@@ -388,8 +388,8 @@ describe('ChecklistCatalogService', () => {
 
     expect(complete.versionType).toBe(1);
     expect(complete.schemaVersion).toBe(minimal.schemaVersion);
-    expect(complete.groups).toHaveLength(13);
-    expect(idsOf(complete)).toHaveLength(88);
+    expect(complete.groups).toHaveLength(14);
+    expect(idsOf(complete)).toHaveLength(186);
     for (const id of idsOf(minimal)) {
       expect(uidOf(complete, id)).toBe(uidOf(minimal, id));
     }
@@ -405,9 +405,14 @@ describe('ChecklistCatalogService', () => {
       .flatMap((g) => g.items.map((i) => i.id))
       .filter((id) => !minimalIds.has(id));
 
-    expect(onlyComplete).toHaveLength(37);
+    expect(onlyComplete).toHaveLength(135);
     expect(onlyComplete).toEqual(
-      expect.arrayContaining(['item_vaginal_sex', 'item_threesome', 'item_safer_sex_barriers']),
+      expect.arrayContaining([
+        'item_vaginal_sex',
+        'item_threesome',
+        'item_safer_sex_barriers',
+        'item_attraction_body_types',
+      ]),
     );
     expect(minimal.groups.map((g) => g.id)).not.toContain('grp_sexual_acts');
     expect(minimal.groups.reduce((total, g) => total + g.items.length, 0)).toBe(51);
