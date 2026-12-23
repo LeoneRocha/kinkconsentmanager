@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ConfirmDialogComponent, ConfirmDialogData } from './confirm-dialog.component';
@@ -24,6 +26,20 @@ describe('ConfirmDialogComponent', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     jest.restoreAllMocks();
+  });
+
+  // Cenário: botões do diálogo usados em tela de toque.
+  // Objetivo: manter a altura mínima no token de alvo de toque (44 px); jsdom não calcula o SCSS,
+  // então a checagem é feita no SCSS-fonte.
+  it('should size both action buttons with the minimum touch target token', () => {
+    // Arrange
+    const styles = readFileSync(join(__dirname, 'confirm-dialog.component.scss'), 'utf-8');
+
+    // Act
+    const buttonRule = /&__reject-btn,\s*&__accept-btn \{([^}]*)\}/.exec(styles)?.[1];
+
+    // Assert
+    expect(buttonRule).toContain('min-height: v.$min-touch-target;');
   });
 
   // Cenário: Renderização de título, mensagem e ações de aceitação/rejeição no diálogo Material.

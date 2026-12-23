@@ -798,6 +798,43 @@ public sealed class UserKinkChecklistServiceTests
             Times.Never);
     }
 
+    [Test]
+    public async Task UpsertCurrentAsync_WhenDowngradeBodyHasCompleteOnlyQuestions_ShouldReject400WithDowngradeKey()
+    {
+        // Cenário: PUT com versionType 0 e corpo com pergunta que só existe na Completa, sobre um checklist Completo.
+        // Objetivo: Responder Validation.Checklist.VersionType.Downgrade, e não UnknownQuestion, sem gravar.
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Complete);
+        ArrangeGetAndUpdate(existing);
+        var catalog = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>();
+        var minimalUids = catalog.GetSchema(ChecklistVersionType.Minimal, "3.1")!.Items
+            .Select(i => i.QuestionUid)
+            .ToHashSet(StringComparer.Ordinal);
+        var completeOnly = catalog.GetSchema(ChecklistVersionType.Complete, "3.1")!.Items
+            .First(i => !minimalUids.Contains(i.QuestionUid));
+        var request = new UpsertUserKinkChecklistRequestDto(
+            "3.1",
+            "pt-BR",
+            "{\"formatVersion\":3,\"answers\":{\"" + completeOnly.QuestionUid + "\":{}}}",
+            DateTime.UtcNow,
+            VersionType: ChecklistVersionType.Minimal);
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(existing.UserKinkId, request);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.StatusCode.Should().Be(400);
+            response.MessageKey.Should().Be(ValidationMessageKeys.ChecklistVersionTypeDowngrade);
+            existing.Version.Should().Be(1);
+        }
+
+        _repositoryMock.Verify(
+            r => r.UpdateAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     [TestCase(ChecklistVersionType.UserCustom)]
     [TestCase(ChecklistVersionType.TemplateCustom)]
     [TestCase((ChecklistVersionType)99)]

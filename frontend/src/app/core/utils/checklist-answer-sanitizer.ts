@@ -1,7 +1,12 @@
-import { ItemResponseValue, OTHER_OPTION_VALUE } from '../models/checklist-answer.model';
+import {
+  DEFAULT_OTHER_TEXT_MAX_LENGTH,
+  ItemResponseValue,
+  OTHER_OPTION_VALUE,
+} from '../models/checklist-answer.model';
 import { RawEnumValue } from '../models/checklist-catalog.raw.model';
 import { parseOrigin, parseReviewStatus, parseScaleLevel } from '../models/enums';
 import { ChecklistScaleLevelType } from '../models/enums/checklist-scale-level-type';
+import { ItemDefinition } from '../models/checklist-schema.model';
 
 /** Alias legado de `__other__` (D-17: os dois são equivalentes e o canônico é `__other__`). */
 const OTHER_ALIAS = 'other';
@@ -96,6 +101,22 @@ function assignScale(
       target.rawSecondaryScale = raw;
     }
   }
+}
+
+/**
+ * Encurta o `otherText` de uma resposta carregada ao `maxLength` da pergunta (padrão 120), o limite cobrado pela API,
+ * sem partir um par substituto (emoji). Sem item conhecido vale o padrão.
+ */
+export function clampOtherText(
+  response: ItemResponseValue,
+  item: Pick<ItemDefinition, 'maxLength'> | null,
+): ItemResponseValue {
+  const limit = item?.maxLength ?? DEFAULT_OTHER_TEXT_MAX_LENGTH;
+  const text = response.otherText;
+  if (text === undefined || text.length <= limit) {
+    return response;
+  }
+  return { ...response, otherText: text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, '') };
 }
 
 /**

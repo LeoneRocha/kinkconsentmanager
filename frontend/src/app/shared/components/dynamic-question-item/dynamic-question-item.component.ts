@@ -9,6 +9,7 @@ import {
   ItemDefinition,
   ItemResponseValue,
   OTHER_OPTION_VALUE,
+  DEFAULT_OTHER_TEXT_MAX_LENGTH,
   resolveChoiceOptionLabel,
   ResolvedRolePairLabels,
   resolveItemScales,
@@ -105,6 +106,10 @@ export class DynamicQuestionItemComponent {
   });
   /** Limite de caracteres do texto restrito. */
   protected readonly maxTextLength = computed(() => this.item().maxLength ?? 300);
+  /** Limite de caracteres do texto da opção "outro". */
+  protected readonly otherMaxLength = computed(
+    () => this.item().maxLength ?? DEFAULT_OTHER_TEXT_MAX_LENGTH,
+  );
   /** Quantidade de caracteres já digitados no texto restrito. */
   protected readonly customTextLength = computed(() => (this.answer()?.customText ?? '').length);
   /** Opção selecionada na escolha única, ou `null`. */

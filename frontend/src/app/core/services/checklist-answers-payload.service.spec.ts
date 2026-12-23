@@ -496,3 +496,25 @@ describe('ChecklistAnswersPayloadService.parseForSchema', () => {
     expect(result['q_scale'].primaryScale).toBe(ChecklistScaleLevelType.NotApplicable);
   });
 });
+
+describe('ChecklistAnswersPayloadService other text limit', () => {
+  afterEach(() => {
+    TestBed.resetTestingModule();
+    jest.restoreAllMocks();
+  });
+
+  // Cenário: "outro" cujo 120º e 121º caracteres formam um emoji (par substituto), sem catálogo carregado.
+  // Objetivo: cortar no padrão de 120 sem deixar meio emoji, que a API não conseguiria ler.
+  it('should not split a surrogate pair when shortening the other text', () => {
+    // Arrange
+    TestBed.configureTestingModule({});
+    const service = TestBed.inject(ChecklistAnswersPayloadService);
+    const json = JSON.stringify({ item_toys: { otherText: `${'a'.repeat(119)}\u{1F600}` } });
+
+    // Act
+    const answers = service.parse(json);
+
+    // Assert
+    expect(answers['item_toys'].otherText).toBe('a'.repeat(119));
+  });
+});

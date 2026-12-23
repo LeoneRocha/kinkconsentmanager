@@ -23,6 +23,7 @@ import {
   fixtureUid,
 } from '../testing/checklist-schema.fixtures';
 import { CHECKLIST_FILLABLE_VERSIONS } from '../utils/checklist-version.helper';
+import { parseAndValidateDraftContent } from '../workers/draft-import.processor';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistCloudAutosaveService } from './checklist-cloud-autosave.service';
@@ -315,6 +316,79 @@ describe('Edition round trip (restore, autosave and import by edition)', () => {
     expectAllCompleteAnswers();
     httpMock.expectNone(CURRENT_URL);
   });
+
+  /** Resposta com "outro" de 121 caracteres, como as gravadas antes de o campo ser limitado. */
+  const longOtherAnswers = (): Record<string, ItemResponseValue> => ({
+    [EDITION_COMPLETE_ONLY_CHOICE_ID]: {
+      selectedOptions: ['__other__'],
+      otherText: 'a'.repeat(121),
+    },
+  });
+
+  /** Salva na nuvem e confere que o PUT leva o "outro" já encurtado para 120 caracteres. */
+  const expectNextSaveWithin120 = async (): Promise<void> => {
+    const savePromise = cloud.save();
+    await Promise.resolve();
+    const put = httpMock.expectOne(CURRENT_URL);
+    const sent = payload.parse(put.request.body.answersJson);
+    expect(put.request.body.answersJson).not.toContain('a'.repeat(121));
+    expect(sent[EDITION_COMPLETE_ONLY_CHOICE_ID].otherText).toBe('a'.repeat(120));
+    put.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        id: 9,
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        language: 'pt-BR',
+        answersJson: put.request.body.answersJson,
+        clientUpdatedAtUtc: '2026-12-22T12:00:00.000Z',
+        version: 5,
+        createdAt: '2026-12-22T12:00:00.000Z',
+        updatedAt: '2026-12-22T12:00:00.000Z',
+      },
+    });
+    expect((await savePromise).saved).toBe(true);
+  };
+
+  // Cenário: rascunho local, JSON importado e nuvem com "outro" de 121 caracteres.
+  // Objetivo: o texto é encurtado para 120 ao carregar e o salvamento seguinte é aceito.
+  it.each(['local draft', 'JSON import', 'cloud restore'])(
+    'should shorten a 121 character other text loaded from the %s',
+    async (source) => {
+      // Arrange
+      setup();
+      await catalog.ensureEditionActive(ChecklistVersionType.Complete);
+      state.setVersionType(ChecklistVersionType.Complete);
+      const longAnswers = longOtherAnswers();
+
+      // Act
+      if (source === 'local draft') {
+        local.initializeSessionKey();
+        await crypto.getOrInitializeSessionKey();
+        state.setItemAnswer(
+          EDITION_COMPLETE_ONLY_CHOICE_ID,
+          longAnswers[EDITION_COMPLETE_ONLY_CHOICE_ID],
+        );
+        await local.save();
+        state.resetAllAnswers();
+        local.resetRestoreAttempt();
+        await local.restore();
+      } else if (source === 'JSON import') {
+        const validation = parseAndValidateDraftContent(
+          JSON.stringify({ ...completeDraft(), answers: longAnswers }),
+          '3.1',
+        );
+        await state.importDraftWithEdition(validation.draft!);
+      } else {
+        await restoreCloud(payload.serialize(longAnswers));
+      }
+
+      // Assert
+      expect(state.answers()[EDITION_COMPLETE_ONLY_CHOICE_ID].otherText).toBe('a'.repeat(120));
+      await expectNextSaveWithin120();
+    },
+  );
 
   // Cenário: Completa preenchida, salva (PUT), e depois restaurada por um app novo.
   // Objetivo: o PUT leva versionType 1 e respostas v3 com as perguntas só da Completa; o restore devolve 100% delas.

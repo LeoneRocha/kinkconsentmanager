@@ -505,6 +505,95 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
+    [TestCase(2, 120, true)]
+    [TestCase(2, 121, false)]
+    [TestCase(3, 120, true)]
+    [TestCase(3, 121, false)]
+    public async Task ValidateAsync_WhenOtherTextReachesQuestionMaxLength_ShouldEnforceLimit(
+        int formatVersion,
+        int length,
+        bool expectedValid)
+    {
+        // Cenário: Texto de "outro" no limite (120) e um acima (121) em pergunta com maxLength 120.
+        // Objetivo: Aceitar 120 e recusar 121 com Validation.Checklist.OtherTextTooLong.
+        var multi = Item(i => i.Type == ChecklistQuestionType.MultipleChoice && i.AllowOtherOption && i.MaxLength == 120);
+        var request = CreateVersionedRequest(formatVersion, new JsonObject
+        {
+            [multi.QuestionUid] = new JsonObject
+            {
+                ["selectedOptionUids"] = new JsonArray("__other__"),
+                ["selectedOptions"] = new JsonArray("__other__"),
+                ["otherText"] = new string('a', length)
+            }
+        });
+
+        // Act
+        var result = await _validator.ValidateAsync(request);
+
+        // Assert
+        if (expectedValid)
+        {
+            result.IsValid.Should().BeTrue();
+        }
+        else
+        {
+            AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistOtherTextTooLong);
+        }
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenOtherTextExceedsLimitOnlyByTrailingSpaces_ShouldFail()
+    {
+        // Cenário: 118 letras seguidas de 3 espaços (121 caracteres) em pergunta com maxLength 120.
+        // Objetivo: Contar sem aparar e recusar com Validation.Checklist.OtherTextTooLong.
+        var multi = Item(i => i.Type == ChecklistQuestionType.MultipleChoice && i.AllowOtherOption && i.MaxLength == 120);
+        var request = CreateV2Request(new JsonObject
+        {
+            [multi.QuestionUid] = new JsonObject
+            {
+                ["selectedOptionUids"] = new JsonArray("__other__"),
+                ["selectedOptions"] = new JsonArray("__other__"),
+                ["otherText"] = new string('a', 118) + "   "
+            }
+        });
+
+        // Act
+        var result = await _validator.ValidateAsync(request);
+
+        // Assert
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistOtherTextTooLong);
+    }
+
+    [TestCase("en-US", "longer than the question allows")]
+    [TestCase("pt-BR", "excede o limite")]
+    [TestCase("es-ES", "supera el límite")]
+    public async Task ValidateAsync_WhenV1OtherTextIsTooLong_ShouldLocalizeMessage(string culture, string expectedFragment)
+    {
+        // Cenário: Corpo v1 (mapa plano) com texto de "outro" de 121 caracteres, em cada cultura suportada.
+        // Objetivo: Aplicar o limite também ao v1 e devolver a mensagem localizada.
+        var originalCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = new CultureInfo(culture);
+            var single = Item(i => i.Type == ChecklistQuestionType.SingleChoice && i.AllowOtherOption && i.MaxLength == 120);
+            var request = CreateRequest(new JsonObject
+            {
+                [single.LegacyId] = new JsonObject { ["selectedOption"] = "__other__", ["otherText"] = new string('a', 121) }
+            }.ToJsonString());
+
+            // Act
+            var result = await _validator.ValidateAsync(request);
+
+            // Assert
+            AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistOtherTextTooLong);
+            result.Errors[0].ErrorMessage.Should().Contain(expectedFragment);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = originalCulture;
+        }
+    }
+
     [Test]
     public async Task ValidateAsync_WhenOptionListsHaveDifferentSizes_ShouldFailWithInconsistentOptionLists()
     {

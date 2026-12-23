@@ -6,6 +6,21 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Fechamento da RevisaoCompletudeChecklist (`2026-12-23`)
+
+- **Feature concluída:** QA logado e visitante aprovados com as edições Mínima e Completa; `UserCustom` e `TemplateCustom` recusados no checklist base.
+- **Catálogo:** Mínima com 91 UIDs; Completa com 14 grupos, 186 perguntas, 60 opções e 260 UIDs.
+- **Baseline:** Jest 247 suítes / 1881 testes; NUnit 1018 Core + 151 API; 882 chaves i18n.
+- **Deploy:** aplicar a migration `AddChecklistVersionType` pela Direct Connection (5432).
+- **Documentação:** pasta movida para [done/RevisaoCompletudeChecklist](./Features/done/RevisaoCompletudeChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md), com as pendências conhecidas registradas no progresso.
+
+## Etapa 6 da RevisaoCompletudeChecklist: painel "Checklists" (`2026-12-23`)
+
+- **Painel:** "Ferramentas" virou "Checklists", com um cartão por edição (Mínimo e Completo), selo "Em uso" e progresso.
+- **Ações:** Começar, Continuar, Iniciar novo (também em outra edição, com confirmação) e "Continuar e migrar", que mantém as respostas, não tem volta e abre o checklist. Não há descida.
+- **Configuração:** `checklistVersions.offered` em `ui-behavior.json` (padrão `[0, 1]`), validado no prebuild.
+- **Acessibilidade:** o cartão não é mais um link; cada ação é um botão com rótulo que inclui a edição.
+
 ## Etapa 4 da RevisaoCompletudeChecklist: duas edições preenchíveis (`2026-12-23`)
 
 - **Edições:** o checklist passa a ter a Mínima (`checklist-v1.json`, `versionType` 0) e a Completa (`checklist-v1-complete.json`, `versionType` 1), no frontend e no backend. O catálogo ativo é por edição (`ChecklistCatalogService.activate`); carregar outra edição no perfil ou no link não troca o checklist em preenchimento.
@@ -14,7 +29,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Textos:** `orderLanguage` por grupo em `i18n/questions/groups/{lang}.json` (vale se definido, senão `order`).
 - **Perfil (RC-64):** elegíveis 6 na Mínima e 8 na Completa (`item_safer_sex_barriers` e `item_bondage_duration`); padrões validados contra a Completa; na subida o perfil preenche só as perguntas novas vazias.
 - **Ferramentas:** `npm.cmd run catalog:uids -- --check` confere os dois arquivos e a regra de elegibilidade ao perfil.
-- **Pendência:** cartões "Mínimo" e "Completo" no painel "Checklists" (Etapa 6) ainda não entregues.
+- **Pendência (resolvida na Etapa 6, acima):** cartões "Mínimo" e "Completo" no painel "Checklists".
 
 ## Marca com versões das datas comemorativas (`2026-12-21`)
 

@@ -2,8 +2,8 @@
 
 **Projeto:** KinkConsentManager · **Feature:** `RevisaoCompletudeChecklist`  
 **Data:** 20/12/2026 · **Versão do documento:** 1.0  
-**Base entregue:** [`EnumeradoresChecklist`](../done/EnumeradoresChecklist/LEVANTAMENTO_E_PLANO.md) (catálogo `3.0`, enums congelados) · [`ChecklistDinamicoPreparacao`](../done/ChecklistDinamicoPreparacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) (UIDs, respostas por `questionUid`, pré-preenchimento do perfil)  
-**Feature relacionada:** [`EditorChecklist`](../EditorChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) (modelos no banco; precisa carregar o campo novo desta feature)
+**Base entregue:** [`EnumeradoresChecklist`](../EnumeradoresChecklist/LEVANTAMENTO_E_PLANO.md) (catálogo `3.0`, enums congelados) · [`ChecklistDinamicoPreparacao`](../ChecklistDinamicoPreparacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) (UIDs, respostas por `questionUid`, pré-preenchimento do perfil)  
+**Feature relacionada:** [`EditorChecklist`](../../EditorChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) (modelos no banco; precisa carregar o campo novo desta feature)
 
 **Documentos irmãos (mesma pasta):**
 - `PLANO_IMPLEMENTACAO.md` — o que muda no backend, no frontend e nos testes, etapa por etapa

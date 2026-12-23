@@ -9,7 +9,7 @@
 - Marcar 🟨 ao começar cada bloco e ✅ ao terminar, com data em `Obs.`.
 - Não violar as regras de `PROJECT_GUIDELINES.md`: enums base 0 e Regra do 0, `R-GOV-SCHEMA`, padrão 4+1 com `OnPush`, i18n em `pt-BR`/`en-US`/`es-ES` (`check:i18n`), `R-GOV-ACCOUNT-DELETION` e `R-GOV-GIT`.
 
-> **Estado (23/12/2026):** Etapa 1 concluída e commitada pelo PO. Decisões do PO: `PUT` de app antigo **mescla** respostas (RC-61, antes da Etapa 3); análise de duplicidade **aplicada** (135 novas, Completa com 186). Etapa 2 concluída (stage parcial feito). Etapa 3: RC-60 + RC-61 concluídos (stage parcial feito). RC-25 (Q6) decidida. RC-26 aprovado. RC-26 e RC-62 concluídos (stage parcial). Etapa 3 concluída (Completa criada; no app ainda não preenchível até RC-35; stage parcial feito). RC-31 decidida; plano da Etapa 4 aprovado (blocos B1–B7 no plano). B1–B4 concluídos (Completa preenchível; subida, início e import com confirmação; stage parcial feito). B5 concluído (RC-33/RC-34). B6 concluído e validado (dotnet 1014+151, Jest 1806). RC-40 concluído (23/12/2026). B7 concluído; Etapa 4 fechada. RC-41 concluído (lote 2 na Completa: 14 grupos, 186 perguntas, 8 elegíveis ao perfil). RC-42 e RC-43 concluídos (catálogo Completo pronto e testado de ponta a ponta; Jest 1833, dotnet 1018 + 151). RC-W5 concluída. Etapa 6 concluída (ux e qa visitante aprovados). Próximo: Etapa 7 (RC-W7), com o E2E logado no RC-44.
+> **Estado (23/12/2026):** Etapa 1 concluída e commitada pelo PO. Decisões do PO: `PUT` de app antigo **mescla** respostas (RC-61, antes da Etapa 3); análise de duplicidade **aplicada** (135 novas, Completa com 186). Etapa 2 concluída (stage parcial feito). Etapa 3: RC-60 + RC-61 concluídos (stage parcial feito). RC-25 (Q6) decidida. RC-26 aprovado. RC-26 e RC-62 concluídos (stage parcial). Etapa 3 concluída (Completa criada; no app ainda não preenchível até RC-35; stage parcial feito). RC-31 decidida; plano da Etapa 4 aprovado (blocos B1–B7 no plano). B1–B4 concluídos (Completa preenchível; subida, início e import com confirmação; stage parcial feito). B5 concluído (RC-33/RC-34). B6 concluído e validado (dotnet 1014+151, Jest 1806). RC-40 concluído (23/12/2026). B7 concluído; Etapa 4 fechada. RC-41 concluído (lote 2 na Completa: 14 grupos, 186 perguntas, 8 elegíveis ao perfil). RC-42 e RC-43 concluídos (catálogo Completo pronto e testado de ponta a ponta; Jest 1833, dotnet 1018 + 151). RC-W5 concluída. Etapa 6 concluída (ux e qa visitante aprovados). Etapa 7 concluída (RC-44 a RC-47). Feature concluída em 23/12/2026; pasta movida para docs/Features/done/.
 
 ---
 
@@ -38,8 +38,8 @@ flowchart LR
 | RC-W4 | Versão no preenchimento, exportação e link; serviço de subida | W3 | 7/7 | 100 | ✅ |
 | RC-W5 | Conteúdo da Completa, lote 2 (98 nichos, no arquivo da Completa) | W4 | 5/5 | 100 | ✅ |
 | RC-W6 | **Etapa final:** painel "Checklists" com um cartão por edição (Mínimo e Completo) ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | W4, W5 | 9/9 | 100 | ✅ |
-| RC-W7 | QA e documentação viva | W6 | 0/4 | 0 | ⬜ |
-| **Total** | — | — | **60/64** | **94** | **🟨** |
+| RC-W7 | QA e documentação viva | W6 | 4/4 | 100 | ✅ |
+| **Total** | — | — | **64/64** | **100** | **✅** |
 
 ---
 
@@ -144,7 +144,21 @@ flowchart LR
 
 | ID | Feito | Item | Status | Obs. |
 |---|---|---|---|---|
-| RC-44 | [ ] | `qa` E2E com Mínima e Completa; `UserCustom`/`TemplateCustom` recusados no checklist base | ⬜ | |
-| RC-45 | [ ] | `README.md`, `ARCHITECTURE.md`, `PROJECT_GUIDELINES.md`, `README-TECNICO.md` | ⬜ | |
-| RC-46 | [ ] | Baselines de testes atualizados | ⬜ | |
-| RC-47 | [ ] | Pasta movida para `docs/Features/done/` | ⬜ | |
+| RC-44 | [x] | `qa` E2E com Mínima e Completa; `UserCustom`/`TemplateCustom` recusados no checklist base | ✅ | 23/12/2026: APROVADO logado (conta de seed comum): autosave on-line, migração com PUT `versionType` 1 persistindo após reload e novo login, erro simulado na subida e no start-new sem perda, link real "Edição Completa" com 14 grupos e 404 após revogar, `versionType` 2/3 → 400 `VersionType.Invalid`, descida → 400 `Downgrade`, PUT sem `versionType` mescla mantendo as 186. Não testado: prefill (conta sem perfil), 409, v1 antigo. Achados baixos: descida com corpo da Completa dá `UnknownQuestion` antes de `Downgrade`; sessão cai no reload em dev local (cookie `SameSite=Strict` com FE http e API https) |
+| RC-45 | [x] | `README.md`, `ARCHITECTURE.md`, `PROJECT_GUIDELINES.md`, `README-TECNICO.md` | ✅ | 23/12/2026: documentação viva atualizada (painel "Checklists", edições, `ChecklistVersionType`, `checklistVersions.offered`) e `CHANGELOG.md` com a Etapa 6 e o fechamento |
+| RC-46 | [x] | Baselines de testes atualizados | ✅ | 23/12/2026: Core 1018 e API 151; Jest 247 suítes / 1881 testes; cobertura statements 91,69%, branches 78,32%, functions 92,19%, lines 91,53%; i18n 882 chaves; Mínima 91 UIDs, Completa 260 (14/186/60) |
+| RC-47 | [x] | Pasta movida para `docs/Features/done/` | ✅ | 23/12/2026: movida e links corrigidos. Pendências conhecidas, que não bloqueiam: ver abaixo |
+
+**Pendências conhecidas no fechamento (23/12/2026), sem bloqueio:**
+
+- Spinner nas ações.
+- Cookie `SameSite=Strict` no dev local com frontend em http e API em https (a sessão cai no reload).
+- PNG sem teste com o catálogo inteiro.
+- Prefill logado não testado.
+- Aplicar a migration `AddChecklistVersionType` com `dotnet ef database update` pela Direct Connection (5432).
+
+**Resolvidas depois do fechamento (23/12/2026):**
+
+- E.8: o `PUT` recusa texto de "outro" acima do `maxLength` da pergunta com `Validation.Checklist.OtherTextTooLong`; a visão completa passou a limitar o campo (o preenchimento rápido já limitava). O start-new não recebe respostas. Textos longos já gravados: decisão do PO, "encurtar ao carregar somente das respostas"; o rascunho local, a restauração da nuvem e a importação JSON cortam o `otherText` no `maxLength` da pergunta (padrão 120), sem aviso. Os padrões do perfil não mudam e a API segue recusando acima do limite.
+- Descida com corpo da Completa agora responde `Validation.Checklist.VersionType.Downgrade` (checada antes da validação das perguntas).
+- `min-height` dos botões do confirm-dialog passou de 40 px para 44 px (`v.$min-touch-target`).

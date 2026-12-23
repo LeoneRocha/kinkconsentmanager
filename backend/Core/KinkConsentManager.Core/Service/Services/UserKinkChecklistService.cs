@@ -151,6 +151,20 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         {
             ArgumentNullException.ThrowIfNull(request);
 
+            // A descida Complete -> Minimal é recusada antes da validação das perguntas: o corpo da Completa,
+            // lido pelo catálogo da Mínima, responderia UnknownQuestion.
+            var requestsMinimal = request.VersionType == ChecklistVersionType.Minimal;
+            var existing = requestsMinimal
+                ? await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken)
+                : null;
+            if (requestsMinimal && existing is { VersionType: ChecklistVersionType.Complete })
+            {
+                return BuildLocalizedFailResponse<UserKinkChecklistDto>(
+                    ValidationMessageKeys.ChecklistVersionTypeDowngrade,
+                    "A Complete checklist can't be changed back to the Minimal version.",
+                    400);
+            }
+
             var validationResult = await _validator.ValidateAsync(request, cancellationToken);
             if (!validationResult.IsValid)
             {
@@ -172,17 +186,13 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 return rejection;
             }
 
-            var existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
-
-            // Nulo preserva a versão salva; no primeiro save vale a Mínima. Complete -> Minimal nunca é aceito.
-            var versionType = request.VersionType ?? existing?.VersionType ?? ChecklistVersionType.Minimal;
-            if (existing is { VersionType: ChecklistVersionType.Complete } && versionType == ChecklistVersionType.Minimal)
+            if (!requestsMinimal)
             {
-                return BuildLocalizedFailResponse<UserKinkChecklistDto>(
-                    ValidationMessageKeys.ChecklistVersionTypeDowngrade,
-                    "A Complete checklist can't be changed back to the Minimal version.",
-                    400);
+                existing = await _checklistRepository.GetByUserKinkIdAsync(userKinkId, cancellationToken);
             }
+
+            // Nulo preserva a versão salva; no primeiro save vale a Mínima. Complete -> Minimal já foi recusado acima.
+            var versionType = request.VersionType ?? existing?.VersionType ?? ChecklistVersionType.Minimal;
 
             LogDiscardedCounters(userKinkId, document!);
             var (storedAnswersJson, mergeRejection) = MergeForLegacyClient(request, existing, document!.ToJson());

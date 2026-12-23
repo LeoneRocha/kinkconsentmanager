@@ -33,21 +33,40 @@ O núcleo do sistema é um questionário dinâmico orientado a metadados estáve
   5. **Gosta** (`enjoy`) — prática bem-vinda e confortável;
   6. **Favorito** (`favorite`) — prática de maior preferência.
 - **Perspectiva Dual-Role e Papel Geral:** conforme o tema, a pessoa pode responder separando papéis — *Dar* vs. *Receber*, *Dominante* vs. *Submisso(a)*, *Em Mim* vs. *No(a) Parceiro(a)* — ou em papel geral.
-- **Duas edições:** a edição **Mínima** (51 perguntas) e a **Completa** (mais perguntas) podem ser preenchidas. Subir da Mínima para a Completa mantém as respostas e não tem volta; iniciar direto na Completa descarta a Mínima atual, e as duas ações pedem confirmação. A escolha por cartões no painel ainda não está disponível.
+- **Duas edições:** a **Mínima** (51 perguntas, 9 grupos) e a **Completa** (186 perguntas, 14 grupos, com práticas de nicho). A Completa contém as perguntas da Mínima. A escolha é feita pelos cartões do painel ([Painel "Checklists"](#painel-checklists)).
 - **Formatos de questão e apoio informativo:** além da matriz de escala, o checklist contempla escolha única, múltipla escolha, campo de texto curto (como *safewords*, alergias e gatilhos) e ícone informativo com explicação de cada prática.
 
-#### Os 8 Grupos Temáticos do Checklist
+#### Grupos temáticos por edição
 
-| Ordem | Grupo | O que a pessoa declara |
-| :---: | ----- | ---------------------- |
-| 1 | **Segurança, Saúde e Aftercare** | *Safeword*, cuidados pós-cena, alergias, condições médicas e gatilhos |
-| 2 | **Afeto, Preliminares e Geral** | Afeto, ritmo, provocação, contato e intimidade inicial |
-| 3 | **Bondage e Contenção** | Imobilização, materiais e restrição de movimento |
-| 4 | **Impact Play** | Práticas de impacto consensual com mãos ou instrumentos |
-| 5 | **Sensação e Dor Consensual** | Temperatura, pressão e estímulos sensoriais |
-| 6 | **Dominação, Submissão e Poder (D/s)** | Troca de poder, protocolo e papéis |
-| 7 | **Vestimenta, Fetiche e Brinquedos** | Visual, *roleplay*, fetiches e acessórios |
-| 8 | **Práticas de Borda e Alto Risco (RACK)** | Práticas de risco elevado com consentimento informado explícito |
+A Mínima tem 9 grupos e a Completa, 14. A ordem de exibição pode variar conforme o idioma.
+
+| Grupo | Mínima | Completa |
+| ----- | :----: | :------: |
+| Segurança, Saúde e Aftercare | 4 | 8 |
+| Materiais e instrumentos preferidos | 2 | 2 |
+| Afeto, Preliminares e Geral | 7 | 14 |
+| Atos sexuais | — | 15 |
+| Atração física e fantasia | — | 9 |
+| Bondage e Contenção | 8 | 18 |
+| Cenas de roleplay | — | 14 |
+| Dominação, Submissão e Poder (D/s) | 7 | 23 |
+| Fluidos corporais | — | 9 |
+| Grupo, exibição e voyeurismo | — | 8 |
+| Impact Play | 6 | 13 |
+| Práticas de Borda e Alto Risco (RACK) | 4 | 13 |
+| Sensação e Dor Consensual | 7 | 19 |
+| Vestimenta, Fetiche e Brinquedos | 6 | 21 |
+| **Total de perguntas** | **51** | **186** |
+
+#### Painel "Checklists"
+
+O painel `/dashboard` mostra um cartão por edição: **Checklist Mínimo** e **Checklist Completo**. A pessoa tem um preenchimento em uso por vez; o cartão dele leva o selo "Em uso" e o progresso.
+
+| Situação | Cartão Mínimo | Cartão Completo |
+| -------- | ------------- | --------------- |
+| Sem respostas | Começar | Começar |
+| Mínima em uso | Continuar e Iniciar novo | Continuar e migrar, ou Iniciar novo na Completa |
+| Completa em uso | Iniciar novo na Mínima | Continuar e Iniciar novo |
 
 ### 2. Quatro Modos de Preenchimento
 
@@ -93,6 +112,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 8. **Link compartilhado é somente leitura.** Tokens vivem em `UserKinkChecklistShares` (não mais embutidos só na checklist). Quem possui o token visualiza a versão publicada sem poder editá-la; inclusão do perfil no link é **opt-in** (snapshot imutável até regenerar). No plano free a conta mantém **um único link ativo**; planos pagos poderão ter vários — ver [Links](./Features/LinksCompartilhamento/ROADMAP.md) e [PerfilNoShareExport](./Features/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 9. **A escala é única para todo item avaliável.** Todas as questões de escala seguem os mesmos seis níveis: *não se aplica*, *limite rígido*, *limite flexível*, *curiosidade*, *gosta* e *favorito*.
 10. **Respostas padrão do perfil pré-preenchem o checklist novo.** Só quem está logado recebe o pré-preenchimento, no primeiro checklist ou em "Iniciar novo", sempre como cópia. Visitante e modo local não recebem, e um checklist existente nunca muda ao alterar o perfil. Respostas pré-preenchidas são marcadas e só contam como respondidas depois de revisadas. Os valores padrão do perfil não aparecem no link compartilhado, na exportação do perfil nem nos logs. As respostas do checklist, inclusive as pré-preenchidas, aparecem no link; só `origin` e `reviewStatus` ficam de fora.
+11. **A edição sobe, mas não desce.** Migrar da Mínima para a Completa mantém as respostas, pede confirmação e não tem volta. Iniciar um novo preenchimento em outra edição substitui o atual e pede confirmação. Não há descida: para voltar à Mínima é preciso começar um novo preenchimento.
 
 ---
 
@@ -102,7 +122,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 
 | Onde | Para quê |
 | ---- | -------- |
-| `/dashboard` | Painel inicial com a seção Checklists e o progresso já salvo |
+| `/dashboard` | Painel inicial com a seção Checklists (cartões Mínimo e Completo) e o progresso já salvo |
 | `/checklist` | Começar a preencher no modo clássico, escolher outro modo de preenchimento ou importar um rascunho JSON |
 | `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Visão Completa |
 | `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e fazer backup/restore |
@@ -151,7 +171,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 
 ### Já Entregue (Base Atual — V1 & V2)
 
-- Checklist completo com 8 grupos, escala de 6 níveis, *Dual-Role* e 4 modos de preenchimento;
+- Checklist em duas edições (Mínima, com 51 perguntas, e Completa, com 186), escala de 6 níveis, *Dual-Role* e 4 modos de preenchimento;
 - Privacidade local com criptografia no navegador e exportação *client-side* (PNG, PDF, XLSX, CSV, JSON e impressão);
 - Suporte a 3 idiomas (`pt-BR`, `en-US`, `es-ES`), 3 temas e acessibilidade audiovisual;
 - Conta opcional (*opt-in*) com ativação e recuperação por e-mail, login social (Google e Microsoft) com vínculo de mais de um provedor na mesma conta pelo perfil (opcional, desligado por padrão; Microsoft via MSAL — [ContasVinculadasMultiplas](./Features/ContasVinculadasMultiplas/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)), alteração de senha, exclusão definitiva de conta e aceite versionado dos Termos de Uso (LGPD), sincronização cifrada na nuvem e compartilhamento por link somente leitura com revogação;
@@ -193,6 +213,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 | Funcionalidades na arquitetura | [ARCHITECTURE.md — seção 11](./ARCHITECTURE.md#11-funcionalidades-de-negócio) |
 | Páginas de status (404, 403, erro grave, banner de rede e sessão expirada) | [Progresso](./Features/StatusPages/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/StatusPages/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/StatusPages/PLANO_IMPLEMENTACAO_FRONTEND.md) |
 | SEO e indexação no Google (sitemap, robots, meta, prerender) | [Progresso](./Features/SeoIndexacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/SeoIndexacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/SeoIndexacao/PLANO_IMPLEMENTACAO.md) |
+| Edições do checklist (Mínima e Completa) e painel "Checklists" | [Progresso](./Features/done/RevisaoCompletudeChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/RevisaoCompletudeChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/done/RevisaoCompletudeChecklist/PLANO_IMPLEMENTACAO.md) |
 | Checklist V1 | [Levantamento funcional V1](./Features/Feito/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Enumeradores numéricos do checklist (catálogo `3.0`, respostas e rascunho v3) | [Progresso](./Features/EnumeradoresChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/EnumeradoresChecklist/LEVANTAMENTO_E_PLANO.md) · [Plano](./Features/EnumeradoresChecklist/PLANO_IMPLEMENTACAO.md) |
 | Checklist dinâmico (UIDs, formatos v2 e v3 e respostas padrão do perfil) | [Progresso](./Features/ChecklistDinamicoPreparacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/ChecklistDinamicoPreparacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano BE](./Features/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano FE](./Features/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_FRONTEND.md) |

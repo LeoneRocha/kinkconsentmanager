@@ -9,6 +9,7 @@ import {
 } from '../models';
 import {
   canonicalOption,
+  clampOtherText,
   isPlainObject,
   sanitizeResponseFields,
 } from '../utils/checklist-answer-sanitizer';
@@ -241,7 +242,7 @@ export class ChecklistAnswersPayloadService {
       questionUid: item.questionUid,
       legacyId: item.id,
     });
-    return { legacyId: item.id, value };
+    return { legacyId: item.id, value: clampOtherText(value, item) };
   }
 
   /** Sem catálogo não há como validar: só entradas já chaveadas por ID legado são aproveitadas. */
@@ -257,7 +258,7 @@ export class ChecklistAnswersPayloadService {
     if (legacyId.startsWith(QUESTION_UID_PREFIX)) {
       return null;
     }
-    return { legacyId, value: sanitizeResponseFields(raw) };
+    return { legacyId, value: clampOtherText(sanitizeResponseFields(raw), null) };
   }
 
   /** UID prevalece sobre o ID legado quando os dois divergem. */

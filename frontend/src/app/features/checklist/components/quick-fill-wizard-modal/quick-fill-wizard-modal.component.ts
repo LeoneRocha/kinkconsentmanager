@@ -21,6 +21,7 @@ import {
   ItemDefinition,
   ItemResponseValue,
   OTHER_OPTION_VALUE,
+  DEFAULT_OTHER_TEXT_MAX_LENGTH,
   resolveChoiceOptionLabel,
   ResolvedPreviewTexts,
   resolveItemScales,
@@ -376,7 +377,7 @@ export class QuickFillWizardModalComponent {
 
   /** Limite de caracteres do texto da opção "outro". */
   protected readonly currentOtherMaxLength = computed<number>(
-    () => this.currentStep()?.item.maxLength ?? 120,
+    () => this.currentStep()?.item.maxLength ?? DEFAULT_OTHER_TEXT_MAX_LENGTH,
   );
 
   /** Indica se o passo atual já possui resposta. */

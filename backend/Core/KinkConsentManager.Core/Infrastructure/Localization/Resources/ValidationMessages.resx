@@ -115,6 +115,9 @@
   <data name="Validation.Checklist.OtherNotAllowed" xml:space="preserve">
     <value>AnswersJson uses the &quot;other&quot; option in a question that does not allow it.</value>
   </data>
+  <data name="Validation.Checklist.OtherTextTooLong" xml:space="preserve">
+    <value>AnswersJson has an &quot;other&quot; text longer than the question allows.</value>
+  </data>
   <data name="Validation.Checklist.InconsistentOptionLists" xml:space="preserve">
     <value>AnswersJson has option lists with inconsistent sizes.</value>
   </data>

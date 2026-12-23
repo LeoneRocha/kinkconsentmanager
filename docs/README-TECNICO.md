@@ -16,7 +16,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Design system | **Angular Material** `^22.3.0`, `@angular/cdk` `^22.3.0`, **Font Awesome Free** `^7.3.1`, `sweetalert2` `^11.26.26`, `@popperjs/core` `^2.11.8`, fonte `Nunito`, três temas em `core/themes/` |
 | Rotas e acessibilidade | `core/routes/app-routes.config.ts`, `checklistFillGuard`, `authGuard` (`/profile`), leitura por `(focusin)` + Web Speech API |
 | i18n | `@ngx-translate/core` `^18.1.0` e `@ngx-translate/http-loader` `^18.1.0` com `CompositeTranslateLoader`. **Culturas suportadas por enquanto:** `pt-BR`, `en-US`, `es-ES` (UI + API). UI em `frontend/src/assets/i18n/{common,questions,questions/groups,pages}`; API em `Resources/`. Verificação: `npm.cmd run check:i18n` |
-| Schema e armazenamento local | `checklist-v1.json` (`ChecklistCatalogService`), Web Crypto AES-GCM (`CryptoService`, `ChecklistAutosaveService`, `BrowserStorageRepository`), `UserPreferencesRepository` |
+| Schema e armazenamento local | `checklist-v1.json` (Mínima) e `checklist-v1-complete.json` (Completa) (`ChecklistCatalogService`), Web Crypto AES-GCM (`CryptoService`, `ChecklistAutosaveService`, `BrowserStorageRepository`), `UserPreferencesRepository` |
 | Exportação | Worker em `core/workers/` (`WORKER_LOADING_DELAY_MS`, padrão `3000`, gravado em `core/config/ui-behavior.json` por `scripts/ui-behavior-config-updater.js`): PNG (`html-to-image` `^1.11.13`), PDF (`pdfmake` `^0.3.15`), XLSX OOXML, impressão, JSON Draft, CSV UTF-8 BOM |
 | CRUD genérico | `ICrudOperations`, `BaseDataService`, `BaseCrudService`, `ICrudRepository`, `BaseCrudRepository`, `API_BASE_URL` |
 | Testes frontend | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0` |
@@ -24,7 +24,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Containers | Docker multi-stage ([Dockerfile](../frontend/Dockerfile)), Nginx Alpine com CSP e `/health` ([nginx.conf](../frontend/nginx.conf)), Compose e DevContainers |
 | Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261206.2346.0` (resiliência/auto-recuperação de startup) + EF Core 9 / Supabase (`EnableRetryOnFailure` + `EnableSensitiveDataLogging(false)`), JWT, sync cifrado `KCM1`, share com `ChecklistSharing:Cache`, Onda 7 (`RateLimiting:Policies` via `ApiRateLimitPolicyType`, `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher`, Swagger bloqueado em `Production`), Sonar em `backend/sonar-project.properties` |
 
-**Baseline verificado (`2026-12-14`):** Frontend Jest **169 suítes `.spec.ts`** / **854 testes unitários aprovados (100%)**, cobertura global Jest de **88,95% Statements / 88,74% Lines / 89,72% Functions / 72,39% Branches**, **742** chaves i18n sincronizadas, builds `build:prod` + Docker limpos; Backend NUnit **688 Core + 130 API (818)** aprovados (`0` erros de compilação).
+**Baseline verificado (`2026-12-23`):** Frontend Jest **247 suítes `.spec.ts`** / **1888 testes unitários aprovados**, cobertura global Jest de **91,69% Statements / 91,54% Lines / 92,20% Functions / 78,34% Branches**, **882** chaves i18n sincronizadas; Backend NUnit **1027 Core + 151 API (1178)** aprovados. Catálogo: Mínima com **91** UIDs; Completa com **260** UIDs (14 grupos, 186 perguntas, 60 opções).
 
 ---
 
@@ -37,7 +37,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | `@angular/core`, `common`, `compiler`, `forms`, `platform-browser`, `router` | `^22.3.0` | SPA standalone, Signals, zoneless, formulários e rotas lazy |
 | `@angular/material`, `@angular/cdk` | `^22.3.0` | UI, dialog, overlay e acessibilidade |
 | `@fortawesome/fontawesome-free`, `free-solid-svg-icons`, `free-brands-svg-icons` | `^7.3.1` | Ícones SVG e CSS |
-| `@ngx-translate/core`, `@ngx-translate/http-loader` | `^18.1.0` | Nove culturas via `CompositeTranslateLoader` |
+| `@ngx-translate/core`, `@ngx-translate/http-loader` | `^18.1.0` | Três culturas (pt-BR, en-US, es-ES) via `CompositeTranslateLoader` |
 | `@popperjs/core` | `^2.11.8` | Popovers |
 | `sweetalert2` | `^11.26.26` | Diálogos |
 | `html-to-image` | `^1.11.13` | PNG |
@@ -122,6 +122,10 @@ Projetos: `KinkConsentManager.API`, `KinkConsentManager.Core`, `KinkConsentManag
 | `npm.cmd run legal:docs` / `npm.cmd run legal:docs:check` (`node scripts/generate-legal-documents.mjs [--check]`) | Ao editar `pages/info/terms` ou `pages/info/privacy` (i18n): regera os 6 `.md` embutidos no backend (`Infrastructure/Resources/LegalDocuments`), gravados, comprimidos, em cada aceite. `--check` sai com código 1 se algum estiver ausente ou desatualizado. Texto literal e na ordem das telas; só leitura dos JSON. |
 
 `ChecklistCatalog:Source` (padrão `embedded`, em `ChecklistCatalogOptions`) escolhe o provider de catálogo do backend. A chave não está no `appsettings.json`, então vale o padrão.
+
+#### Edições oferecidas no painel
+
+`checklistVersions.offered`, em `frontend/src/app/core/config/ui-behavior.json`, define quais edições têm cartão no painel. O padrão é `[0, 1]` (0 = Mínima, 1 = Completa). O prebuild (`scripts/environment-build-orchestrator.js`, com a regra em `scripts/ui-behavior-config-updater.js`) falha se a lista estiver vazia, repetida ou tiver outro valor. Não há variável de ambiente que a substitua.
 
 #### Formato de respostas e flags
 

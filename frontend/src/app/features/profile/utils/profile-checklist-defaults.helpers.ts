@@ -2,6 +2,7 @@ import {
   ItemDefinition,
   ItemResponseValue,
   OTHER_OPTION_VALUE,
+  DEFAULT_OTHER_TEXT_MAX_LENGTH,
   ProfileChecklistDefault,
   ProfileChecklistDefaults,
 } from '../../../core/models';
@@ -21,8 +22,6 @@ export interface ChecklistDefaultsDraft {
   readonly hasIncompleteOther: boolean;
 }
 
-/** Tamanho máximo padrão do texto da opção "outro". */
-const DEFAULT_OTHER_MAX_LENGTH = 120;
 /** Tamanho máximo padrão de uma resposta de texto restrito. */
 const DEFAULT_TEXT_MAX_LENGTH = 300;
 
@@ -163,7 +162,7 @@ function buildSingle(
     return EMPTY_BUILT;
   }
   if (selected === OTHER_OPTION_VALUE) {
-    const otherText = clampText(answer.otherText, item.maxLength ?? DEFAULT_OTHER_MAX_LENGTH);
+    const otherText = clampText(answer.otherText, item.maxLength ?? DEFAULT_OTHER_TEXT_MAX_LENGTH);
     return otherText.length > 0
       ? {
           value: { selectedOptionUid: OTHER_OPTION_VALUE, otherText },
@@ -197,7 +196,7 @@ function buildMultiple(
 
   const hasOther = (answer.selectedOptions ?? []).includes(OTHER_OPTION_VALUE);
   const otherText = hasOther
-    ? clampText(answer.otherText, item.maxLength ?? DEFAULT_OTHER_MAX_LENGTH)
+    ? clampText(answer.otherText, item.maxLength ?? DEFAULT_OTHER_TEXT_MAX_LENGTH)
     : '';
   const incompleteOther = hasOther && otherText.length === 0;
 

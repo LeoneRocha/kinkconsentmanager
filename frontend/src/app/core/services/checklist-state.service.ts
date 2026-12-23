@@ -15,7 +15,7 @@ import {
 import { ChecklistReviewStatusType } from '../models/enums/checklist-review-status-type';
 import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../repositories/catalog-adapters/catalog-adapter.contract';
-import { sanitizeResponseFields } from '../utils/checklist-answer-sanitizer';
+import { clampOtherText, sanitizeResponseFields } from '../utils/checklist-answer-sanitizer';
 import {
   buildCatalogRequestForVersion,
   CHECKLIST_FILLABLE_VERSIONS,
@@ -507,7 +507,8 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       const normalized = this.normalizeResponse(pair);
       if (normalized !== null) {
         // Só um ID legado conhecido substitui a chave do mapa; desconhecidos mantêm a chave original.
-        nextAnswers[this.answerKeys.itemByKey(pair.legacyId ?? key)?.id ?? key] = normalized;
+        const item = this.answerKeys.itemByKey(pair.legacyId ?? key);
+        nextAnswers[item?.id ?? key] = clampOtherText(normalized, item);
       }
     }
 

@@ -326,6 +326,33 @@ describe('DynamicQuestionItemComponent', () => {
     });
   });
 
+  // Cenário: campo de texto do "outro" na visão completa.
+  // Objetivo: limitar a digitação ao maxLength da pergunta (padrão 120), o mesmo limite cobrado pela API.
+  it.each([
+    [ChecklistQuestionType.SingleChoice, 40, '40'],
+    [ChecklistQuestionType.MultipleChoice, undefined, '120'],
+  ])('should limit the other text input (type %s)', async (type, maxLength, expected) => {
+    // Arrange
+    const item = buildItem({
+      id: 'toys',
+      type,
+      options: ['opt_a'],
+      allowOtherOption: true,
+      maxLength,
+    });
+
+    // Act
+    await setBaseInputs(item, {
+      answer: { selectedOption: OTHER_OPTION_VALUE, selectedOptions: [OTHER_OPTION_VALUE] },
+    });
+
+    // Assert
+    const input = (fixture.nativeElement as HTMLElement).querySelector(
+      'input.question-item__text-input',
+    );
+    expect(input?.getAttribute('maxlength')).toBe(expected);
+  });
+
   it('should enforce maxLength and update live character counter for restricted_text', async () => {
     await setBaseInputs(
       buildItem({

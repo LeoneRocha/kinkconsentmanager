@@ -87,6 +87,9 @@ public static class ValidationMessageKeys
     /// <summary>Listas paralelas de opções com tamanhos diferentes.</summary>
     public const string ChecklistInconsistentOptionLists = "Validation.Checklist.InconsistentOptionLists";
 
+    /// <summary>Texto de "outro" maior que o <c>maxLength</c> da pergunta.</summary>
+    public const string ChecklistOtherTextTooLong = "Validation.Checklist.OtherTextTooLong";
+
     /// <summary>Corpo v1 rejeitado porque <c>ChecklistFormat:AcceptLegacyWrites</c> está desligado.</summary>
     public const string ChecklistLegacyFormatNotAccepted = "Validation.Checklist.LegacyFormatNotAccepted";
 

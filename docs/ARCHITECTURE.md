@@ -26,7 +26,7 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
 
 - **Escopo oficial da V1 (implementado em `frontend/`):**
   - Aplicação SPA **100% client-side** em **Angular 22** (Standalone Components, Signals e execução *zoneless*), com **Angular Material 22.3**, **Font Awesome 7**, `sweetalert2`, `@popperjs/core` e tipografia `Nunito`.
-  - Registro global de rotas (`core/routes/app-routes.config.ts`) com rotas modulares por página carregadas sob demanda (*lazy loading*): `/dashboard` (rota padrão com seção **Ferramentas**), `/checklist` (escolha do modo + importação JSON), `/checklist/fill` (preenchimento protegido por `checklistFillGuard`), `/checklist/export` (prévia e exportação) e `/profile` (preferências autenticadas com `authGuard`).
+  - Registro global de rotas (`core/routes/app-routes.config.ts`) com rotas modulares por página carregadas sob demanda (*lazy loading*): `/dashboard` (rota padrão com seção **Checklists**), `/checklist` (escolha do modo + importação JSON), `/checklist/fill` (preenchimento protegido por `checklistFillGuard`), `/checklist/export` (prévia e exportação) e `/profile` (preferências autenticadas com `authGuard`).
   - Tela inicial de entrada em `/checklist` (`ChecklistModeSelectorComponent`) com atalho **Começar a preencher** no **Modo Clássico**, seção **Modos de preenchimento** com descrição e guia **Como preencher** dos 4 modos, e opção de **Importar JSON** em background.
   - Arquitetura **Schema-Driven UI** (`checklist-v1.json` com **6 escalas**, incluindo **`not_applicable` — *Não se aplica***, além de metadados **`participantRoles`** e **`groupId`** em todos os grupos e itens preparando futuros questionários específicos), completamente separada dos dicionários de internacionalização (`@ngx-translate/core` 18 + `CompositeTranslateLoader` em `pt-BR`, `en-US` e `es-ES`, com `questions/groups/` e `questions/` isolados e chaves estáticas de UI sincronizadas via `check:i18n`).
   - Quatro modos complementares de preenchimento inline ordenados por prioridade de uso: *Preenchimento Rápido* (`QuickFillWizardModalComponent` com atalhos `1–6`, marcado como **Recomendado**), *Guiado (Passos)* (`ChecklistStepperComponent` + `ChecklistStepRailComponent` com validação de conclusão e Revisão Final), *Modo Clássico* (`ClassicKinkSheetComponent`) e *Visão Completa* (`FullViewContainerComponent`).
@@ -90,7 +90,7 @@ frontend/src/app/
 │   └── pipes/                             # SchemaTranslatePipe (resolução reativa de chaves do schema)
 └── features/
     ├── auth/                              # rotas de conta (/signin, /sign_up, ativação e recuperação)
-    ├── dashboard/                         # dashboard.routes.ts e DashboardPageComponent (seção Ferramentas + card Checklist)
+    ├── dashboard/                         # dashboard.routes.ts e DashboardPageComponent (seção Checklists + um cartão por edição)
     ├── checklist/                         # checklist.routes.ts, guards (checklistFillGuard), ChecklistStartPageComponent (/checklist), ChecklistPageComponent (/checklist/fill), ChecklistModeSelector, ChecklistHeader, ChecklistStepRail, ChecklistStepper, ClassicKinkSheet, FullViewContainer, QuickFillWizardModal, CategoryAccordion
     ├── export/                            # export.routes.ts (/checklist/export), ExportPageComponent, ExportActionsToolbar (PNG, PDF, XLSX, Imprimir, CSV), ExportBackupRestore (JSON) e serviços
     ├── profile/                           # profile.routes.ts (/profile + authGuard), ProfilePageComponent, ProfileApiService
@@ -149,7 +149,7 @@ flowchart TD
     Browser["Navegador / PWA Client"] --> Nginx["Nginx Alpine CSP + /health (Docker Prod)"]
     Nginx --> Shell["App Shell Angular 22 (Zoneless + Signals + OnPush + Focus Audio Reader)"]
 
-    Shell --> DashboardRoute["/dashboard (Lazy Feature - Ferramentas)"]
+    Shell --> DashboardRoute["/dashboard (Lazy Feature - Checklists)"]
     Shell --> ChecklistRoute["/checklist (Modo Inicial) & /checklist/fill (Guard)"]
     ChecklistRoute --> ExportRoute["/checklist/export (Lazy Child Feature)"]
 
@@ -182,7 +182,7 @@ flowchart TD
 - **Repositories (`core/repositories/`):**
   - Catálogo do checklist (frontend): `StaticJsonCatalogAdapter` → `ChecklistCatalogService` (valida, ordena, faz cache, fallback e freeze) → consumidores (`AnswerKeyResolver`, `ChecklistStateService`, páginas). `CHECKLIST_CATALOG_DEFAULT_REQUEST` define o request padrão (versão `2.0`, fonte `static`). `ISchemaRepository` + `SCHEMA_REPOSITORY_TOKEN` seguem apenas como fachada de compatibilidade sobre o serviço.
   - `QuestionTextService` com `I18nQuestionTextProvider`: resolve textos de grupo, pergunta e opção pela `languageStringKey`, com fallback de idioma.
-  - Catálogo do checklist (backend): `ChecklistSchemaCatalog` + `ChecklistCatalogParser` + `IChecklistCatalogProvider` (provider embedded) + `ChecklistCatalogOptions` + `ChecklistAnswerKeyResolver` (UID e ID legado). O catálogo corrente é `3.0` (`supersedes: ["1.0.0", "1.1.0", "2.0"]`, 9 grupos, incluindo `grp_preferred_materials_tools`) e mantém os UIDs congelados (`group_`, `question_`, `option_`) e o arquivo golden `id -> uid` (`checklist-uid-golden.json`). Regra de versões suportadas: `IChecklistSchemaCatalog.IsSupportedVersion(string)` aceita só as versões do catálogo (`3.0`, `2.0`, `1.0.0`, `1.1.0`), com `1.0` e `1.1` normalizadas para `1.0.0` e `1.1.0`; a mesma normalização vale para `GetSchema` e `TryResolveItem`. O upsert de checklist (`UpsertUserKinkChecklistRequestValidator`) retorna 400 para versões fora do catálogo, mesmo com formato válido (ex.: `9.9.9`, `4.0`), com código `SchemaVersionUnsupported` e mensagem `Validation.Checklist.UnsupportedSchema`.
+  - Catálogo do checklist (backend): `ChecklistSchemaCatalog` + `ChecklistCatalogParser` + `IChecklistCatalogProvider` (provider embedded) + `ChecklistCatalogOptions` + `ChecklistAnswerKeyResolver` (UID e ID legado). O catálogo corrente é `3.1` (`supersedes: ["1.0.0", "1.1.0", "2.0", "3.0"]`), em duas edições: Mínima (`checklist-v1.json`, 9 grupos, incluindo `grp_preferred_materials_tools`) e Completa (`checklist-v1-complete.json`, 14 grupos), e mantém os UIDs congelados (`group_`, `question_`, `option_`) e o arquivo golden `id -> uid` (`checklist-uid-golden.json`). Regra de versões suportadas: `IChecklistSchemaCatalog.IsSupportedVersion(string)` aceita só as versões do catálogo (`3.1`, `3.0`, `2.0`, `1.0.0`, `1.1.0`), com `1.0` e `1.1` normalizadas para `1.0.0` e `1.1.0`; a mesma normalização vale para `GetSchema` e `TryResolveItem`. O upsert de checklist (`UpsertUserKinkChecklistRequestValidator`) retorna 400 para versões fora do catálogo, mesmo com formato válido (ex.: `9.9.9`, `4.0`), com código `SchemaVersionUnsupported` e mensagem `Validation.Checklist.UnsupportedSchema`.
   - `BrowserStorageRepository` & `UserPreferencesRepository`: persistência tipada com escopo para respostas e preferências locais do usuário (tema `'sober' | 'light' | 'dark'`, idioma, acessibilidade e modo de visualização).
   - `ICrudRepository<T, TId, TCreate, TUpdate>` + `BaseCrudRepository` + `createCrudRepositoryToken`: repositório genérico que delega persistência a um serviço `ICrudOperations` (ex.: `BaseDataService` ou `BaseCrudService`), com cache opcional em memória e invalidação automática em mutações.
 - **Routes (`core/routes/`):** `app-routes.config.ts` centraliza `APP_ROUTE_SEGMENTS`, `APP_ROUTE_URLS`, `APP_ROUTE_COMMANDS` e `APP_ROUTE_TITLES` sem importar componentes, mantendo o *lazy loading* de todas as páginas e seus arquivos modulares `*.routes.ts`.
@@ -238,7 +238,7 @@ flowchart TD
 
 ### 5.3 Features V1 (`src/app/features/`)
 
-- **Feature `dashboard/`:** rota `/dashboard` com `DashboardPageComponent` exibindo a seção **Ferramentas** e o cartão de entrada do Checklist (com status e progresso salvo).
+- **Feature `dashboard/`:** rota `/dashboard` com `DashboardPageComponent` exibindo a seção **Checklists** com um cartão por edição oferecida (`components/checklist-edition-card/`), com selo "Em uso" e progresso salvo.
 - **Feature `checklist/`:** rota `/checklist` (`ChecklistStartPageComponent` + `ChecklistModeSelectorComponent` com atalho clássico, seleção de modo e importação JSON), guarda `checklistFillGuard`, rota `/checklist/fill` (`ChecklistPageComponent`, `ChecklistHeaderComponent`, `ChecklistProgressBarComponent`, `ChecklistStepRailComponent`, `ChecklistStepperComponent`, `ClassicKinkSheetComponent`, `FullViewContainerComponent`, `QuickFillWizardModalComponent`, `CategoryAccordionComponent` e `checklist-view.helpers.ts`).
 - **Feature `export/`:** rota aninhada `/checklist/export` (`ExportPageComponent` em 3 seções), barra `ExportActionsToolbarComponent` (PNG, PDF, XLSX, Imprimir e CSV), painel `ExportSharePanelComponent` (link + toggle `includeProfile`), toggle local de perfil nos exports autenticados, seção dedicada `ExportBackupRestoreComponent` (**Backup e Restore**: Exportar/Importar JSON) e serviços/workers com bloco opcional de perfil após o checklist.
 - **Feature `profile/`:** rota `/profile` protegida por `authGuard` (`ProfilePageComponent` + `ProfileApiService`), formulário de preferências (nick, papéis, dor, experiências, relacionamento, locais, interesses) e área Conta reservada (senha/exclusão na trilha dedicada).
@@ -271,8 +271,8 @@ flowchart TD
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
 
 - **Runner:** **Jest 30** com **`jest-preset-angular` 17** (`setupZonelessTestEnv()`) e **`jest-environment-jsdom`**.
-- **Suíte Verificada (`2026-12-13`):** Frontend Jest **144 suítes `.spec.ts`**, **630 testes unitários aprovados (100%)**, cobertura global de **88,95% Statements / 88,74% Lines / 89,72% Functions / 72,39% Branches** (`npm.cmd run test:ci`); Backend NUnit **482 Core + 111 API** aprovados.
-- **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**742** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
+- **Suíte Verificada (`2026-12-23`):** Frontend Jest **247 suítes `.spec.ts`**, **1881 testes unitários aprovados**, cobertura global de **91,69% Statements / 91,53% Lines / 92,19% Functions / 78,32% Branches**; Backend NUnit **1018 Core + 151 API** aprovados.
+- **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**882** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
 
 ---
 
@@ -288,8 +288,10 @@ Os enumeradores do checklist são numéricos no JSON novo, começam em 0 e são 
 | `ChecklistParticipantRoleType` | `Top` 0, `Bottom` 1, `Switch` 2, `Dominant` 3, `Submissive` 4, `Sadist` 5, `Masochist` 6, `Fetishist` 7, `Rigger` 8, `Bunny` 9, `Other` 10 |
 | `ChecklistScaleLevelType` | `NotApplicable` 0, `HardLimit` 1, `SoftLimit` 2, `Curious` 3, `Enjoy` 4, `Favorite` 5 |
 | `ChecklistReviewStatusType` | `Prefilled` 0, `Reviewed` 1 |
+| `ChecklistVersionType` | `Minimal` 0, `Complete` 1, `UserCustom` 2, `TemplateCustom` 3 |
 
-- **Catálogo `3.0`:** `type`, `origin`, `rolePairId`, `participantRoles` e `id`/`value` das escalas são numéricos (`id` e `value` iguais). `order`, `color`, `contrastColor` e `icon` não mudam. O leitor aceita `2.0` (strings) e `3.0`.
+- **`ChecklistVersionType`:** é a edição do checklist inteiro (campo `versionType` na raiz do catálogo e no checklist salvo), nunca de cada pergunta. `UserCustom` e `TemplateCustom` estão reservados: o checklist base os recusa (`start-new` e `PUT`) com 400 `Validation.Checklist.VersionType.Invalid`. Checklist salvo sem o campo vale `Minimal`.
+- **Catálogo `3.0`:** `type`, `origin`, `rolePairId`, `participantRoles` e `id`/`value` das escalas são numéricos (`id` e `value` iguais). `order`, `color`, `contrastColor` e `icon` não mudam. O leitor aceita `2.0` (strings), `3.0` e `3.1` (numéricos); a versão corrente é `3.1`.
 - **Respostas v3:** `formatVersion` 3 grava `primaryScale`, `secondaryScale`, `origin` e `reviewStatus` como números. `reviewStatus` ausente continua `null`. A leitura aceita v1, v2 e v3 pelo tipo JSON (string pelo mapa legado, número pelo mapa).
 - **Rascunho JSON:** a exportação grava `formatVersion` 3 (`DRAFT_FORMAT_VERSION`); a importação aceita 1, 2 e 3.
 - **Valor não mapeado:** na leitura, o campo é ignorado e o valor bruto fica nos campos `raw*`, que nunca são enviados à API nem exportados. Na entrada (upsert e importação), é rejeitado com a chave de erro existente.
@@ -304,10 +306,11 @@ O checklist tem duas edições preenchíveis, cada uma com seu catálogo: **Mín
 - **Textos:** a ordem das perguntas e dos grupos vem do schema; em `i18n/questions/groups/{lang}.json`, `orderLanguage` por grupo vale quando definido, senão vale `order`. No checklist gerado pelo usuário (edição `UserCustom`), os grupos usam só `order`.
 - **Backend:** as respostas são lidas e validadas pela edição (`ChecklistAnswersDocument.Parse/FromEntries(versionType)` e `ChecklistAnswerKeyResolver.ForVersion`). `ChecklistAnswersMerger` mescla o `PUT` de app antigo; descer de edição é recusado. O aviso `cloudVersionUnsupportedWarning` aparece só para edição que o app não preenche.
 - **Subida e início:** Mínima para Completa mantém as respostas e não tem volta (confirmação "não poderá voltar"). Iniciar direto na Completa descarta a Mínima atual, com confirmação. A importação confirma a subida e recusa a descida. O autosave é exclusivo (`runExclusive`), para não gravar durante a troca de edição. O progresso é calculado pela edição.
+- **Texto de "outro":** o limite é o `maxLength` da pergunta (padrão 120, `DEFAULT_OTHER_TEXT_MAX_LENGTH`). O `PUT` recusa acima dele com `Validation.Checklist.OtherTextTooLong`, sem cortar. O frontend limita os campos e, ao carregar respostas (rascunho local, restauração da nuvem e importação JSON), corta o excedente já gravado (`clampOtherText`), sem aviso.
 - **Perfil (RC-64):** elegíveis ao perfil são 6 na Mínima e 8 na Completa (`item_safer_sex_barriers` e `item_bondage_duration`); os padrões são validados contra a Completa. Só pergunta nova de escolha única ou texto pode ser elegível (regra conferida por `generate-checklist-uids.mjs --check`). Na subida, o perfil preenche só as perguntas novas sem resposta. O painel do perfil carrega a Completa sem chamar `activate`.
 - **Painel "Checklists":** um cartão `checklist-edition-card` (burro) por edição de `checklistVersions.offered` (`ui-behavior.json`, padrão `[0, 1]`; o build recusa `UserCustom` e `TemplateCustom`). O painel orquestra Começar, Continuar, Iniciar novo e, com a Mínima em uso, "Continuar e migrar". "Iniciar novo" da escolha de modo mantém a edição em uso.
 
-Detalhes e decisões: [RevisaoCompletudeChecklist](./Features/RevisaoCompletudeChecklist/PLANO_IMPLEMENTACAO.md).
+Detalhes e decisões: [RevisaoCompletudeChecklist](./Features/done/RevisaoCompletudeChecklist/PLANO_IMPLEMENTACAO.md).
 
 ## 6. Padrões, Segurança e Decisões Técnicas
 
@@ -439,7 +442,7 @@ Fontes vivas: [frontend/package.json](../frontend/package.json), [backend/Direct
 | SDK & Persistência | `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (incl. `INotificationDispatchClient`, resiliência/auto-recuperação de startup e `EnableRetryOnFailure`), EF Core **`9.0.23`** + Npgsql **`9.0.4`**, schema `kink_consent` (Supabase) — [Conjunto Homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
 | Auth & Checklist | JWT HS512, refresh rotation, upsert/get criptografado, share token público |
 | Cache & Perf | `CacheConfig` (Memory), `ChecklistSharing:Cache`, `PerformanceTuning` (Kestrel, pool, rate limit), `RateLimiting:Policies` (`ApiRateLimitPolicyType`), `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher` |
-| Testes & Sonar | NUnit 4 + AwesomeAssertions (**482 Core + 111 API**); `backend/sonar-project.properties` (escopo isolado do FE) |
+| Testes & Sonar | NUnit 4 + AwesomeAssertions (**1018 Core + 151 API**); `backend/sonar-project.properties` (escopo isolado do FE) |
 | Roadmap restante | E2E Zero-Knowledge total, custom builder, contratos D/s — ver [Blueprint.md](./Blueprint.md) |
 
 ---
@@ -450,20 +453,27 @@ O produto é um checklist de limites e consentimento. No navegador a pessoa pree
 
 ### 11.1 Checklist de limites e consentimento
 
-O schema [`checklist-v1.json`](../frontend/src/assets/schemas/checklist-v1.json) define a estrutura. Os textos ficam nos dicionários de [`frontend/src/assets/i18n/`](../frontend/src/assets/i18n/). A escala tem seis níveis: *Não se aplica*, limite rígido, limite flexível, curiosidade, gosta e favorito (`not_applicable`, `hard_limit`, `soft_limit`, `curious`, `enjoy`, `favorite`).
+O checklist tem duas edições, cada uma com seu schema: **Mínima** ([`checklist-v1.json`](../frontend/src/assets/schemas/checklist-v1.json), 9 grupos, 51 perguntas) e **Completa** ([`checklist-v1-complete.json`](../frontend/src/assets/schemas/checklist-v1-complete.json), 14 grupos, 186 perguntas, incluindo as da Mínima). Os textos ficam nos dicionários de [`frontend/src/assets/i18n/`](../frontend/src/assets/i18n/). A escala tem seis níveis: *Não se aplica*, limite rígido, limite flexível, curiosidade, gosta e favorito (`not_applicable`, `hard_limit`, `soft_limit`, `curious`, `enjoy`, `favorite`).
 
-Oito grupos:
+Grupos e número de perguntas por edição:
 
-| Grupo | O que cobre |
-| ----- | ----------- |
-| Segurança, Saúde e Aftercare | Safeword, aftercare, alergias e gatilhos |
-| Afeto, Preliminares e Geral | Afeto, ritmo, provocação e intimidade sensorial |
-| Bondage e Contenção | Imobilização, materiais e restrição de movimento |
-| Impact Play | Impacto consensual com as mãos ou instrumentos |
-| Sensação e Dor Consensual | Temperatura, pressão e estímulo cutâneo |
-| Dominação, Submissão e Poder (D/s) | Troca de poder, protocolo e papéis |
-| Vestimenta, Fetiche e Brinquedos | Visual, roleplay e acessórios |
-| Práticas de Borda e Alto Risco (RACK) | Atividades de risco elevado com consentimento informado |
+| Grupo | Mínima | Completa |
+| ----- | :----: | :------: |
+| Segurança, Saúde e Aftercare | 4 | 8 |
+| Materiais e instrumentos preferidos | 2 | 2 |
+| Afeto, Preliminares e Geral | 7 | 14 |
+| Atos sexuais | — | 15 |
+| Atração física e fantasia | — | 9 |
+| Bondage e Contenção | 8 | 18 |
+| Cenas de roleplay | — | 14 |
+| Dominação, Submissão e Poder (D/s) | 7 | 23 |
+| Fluidos corporais | — | 9 |
+| Grupo, exibição e voyeurismo | — | 8 |
+| Impact Play | 6 | 13 |
+| Práticas de Borda e Alto Risco (RACK) | 4 | 13 |
+| Sensação e Dor Consensual | 7 | 19 |
+| Vestimenta, Fetiche e Brinquedos | 6 | 21 |
+| **Total de perguntas** | **51** | **186** |
 
 Cada item pode ser escala, escolha simples ou múltipla, texto livre ou papel duplo. Em `/checklist` a pessoa pode começar direto no **Modo Clássico** pelo atalho de entrada ou escolher um dos quatro modos da seção **Modos de preenchimento**. O preenchimento segue na mesma rota `/checklist/fill`, depois dessa confirmação:
 
@@ -472,9 +482,9 @@ Cada item pode ser escala, escolha simples ou múltipla, texto livre ou papel du
 - **Clássico** — folha compacta.
 - **Visão Completa** — todas as questões na mesma página.
 
-`checklistFillGuard` impede abrir o preenchimento sem essa confirmação. O painel `/dashboard` mostra o cartão da ferramenta e o progresso já salvo.
+`checklistFillGuard` impede abrir o preenchimento sem essa confirmação. O painel `/dashboard` mostra a seção **Checklists** com um cartão por edição (Mínimo e Completo); o cartão do preenchimento em uso traz o progresso já salvo. A subida da Mínima para a Completa mantém as respostas e não tem volta; iniciar novo em outra edição pede confirmação e substitui o atual; não há descida (ver §5.8).
 
-Cada grupo, pergunta e opção tem UID estável (`group_<guid>`, `question_<guid>`, `option_<guid>`), congelado no catálogo `3.0`, e um `languageStringKey` que aponta para a chave de i18n. As respostas são gravadas por `questionUid`, com o ID legado como referência de compatibilidade. Quando o perfil tem respostas padrão, o checklist novo recebe a cópia delas como `prefilled`: elas exibem o badge "Pré-preenchida do perfil" e só contam como respondidas depois de revisadas (pelo botão "Próximo" ou, nos modos Clássico, Visão Completa e Preenchimento Rápido, quando a seção fica visível).
+Cada grupo, pergunta e opção tem UID estável (`group_<guid>`, `question_<guid>`, `option_<guid>`), congelado desde o catálogo `3.0` (atual `3.1`), e um `languageStringKey` que aponta para a chave de i18n. As respostas são gravadas por `questionUid`, com o ID legado como referência de compatibilidade. Quando o perfil tem respostas padrão, o checklist novo recebe a cópia delas como `prefilled`: elas exibem o badge "Pré-preenchida do perfil" e só contam como respondidas depois de revisadas (pelo botão "Próximo" ou, nos modos Clássico, Visão Completa e Preenchimento Rápido, quando a seção fica visível).
 
 ### 11.2 Guardar, exportar e ler de novo
 

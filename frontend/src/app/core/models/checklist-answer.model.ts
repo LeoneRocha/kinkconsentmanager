@@ -15,6 +15,9 @@ export type ChecklistViewMode = 'stepper' | 'classic' | 'full' | 'quick_fill';
 /** Valor reservado da opção "outro", que não possui UID de opção. */
 export const OTHER_OPTION_VALUE = '__other__' as const;
 
+/** Tamanho máximo do texto de "outro" quando a pergunta não define `maxLength`. */
+export const DEFAULT_OTHER_TEXT_MAX_LENGTH = 120;
+
 /**
  * Resposta de uma pergunta. O estado interno é chaveado pelo ID legado; os campos de UID, `origin` e
  * `reviewStatus` são opcionais, então dados legados (sem eles) continuam válidos.

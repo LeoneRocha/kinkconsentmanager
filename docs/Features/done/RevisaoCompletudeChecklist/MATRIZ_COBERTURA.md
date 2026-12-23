@@ -2,7 +2,7 @@
 
 **Projeto:** KinkConsentManager · **Feature:** `RevisaoCompletudeChecklist`  
 **Data:** 20/12/2026 · **Versão do documento:** 1.0  
-**Entradas:** [catálogo `3.0`](../../../frontend/src/assets/schemas/checklist-v1.json) (51 perguntas, 9 grupos) e as extrações em [fontes/](./fontes/) (593 itens: 115 Goctionni, 147 KinkSheet, 331 KinkList BR completa) com traduções em [traducoes/](./traducoes/).
+**Entradas:** [catálogo `3.0`](../../../../frontend/src/assets/schemas/checklist-v1.json) (51 perguntas, 9 grupos) e as extrações em [fontes/](./fontes/) (593 itens: 115 Goctionni, 147 KinkSheet, 331 KinkList BR completa) com traduções em [traducoes/](./traducoes/).
 
 Este documento decide o destino de cada item das fontes: já coberto (versão **Mínima**), proposto para a versão **Completa** (lote 1, práticas comuns, ou lote 2, nichos), absorvido como opção, levado ao perfil, condicionado à revisão do PO ou excluído. Os IDs de pergunta propostos (`item_*`) são provisórios: só viram definitivos quando entrarem no catálogo pela etapa de conteúdo (UIDs gerados por `npm.cmd run catalog:uids`).
 

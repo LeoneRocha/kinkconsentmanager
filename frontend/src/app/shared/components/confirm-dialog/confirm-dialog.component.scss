@@ -94,7 +94,8 @@
 
   &__reject-btn,
   &__accept-btn {
-    min-height: 2.5rem;
+    // Alvo de toque conferido no fonte por confirm-dialog.component.spec.ts.
+    min-height: v.$min-touch-target;
     max-width: 100%;
     padding: 0.5rem 1.25rem;
     white-space: normal;

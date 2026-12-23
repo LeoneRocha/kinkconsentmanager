@@ -181,7 +181,6 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
             AddOnce(violations, ValidationMessageKeys.ChecklistInconsistentOptionLists);
         }
 
-        // maxLength de textos livres (E.8) ainda não é aplicado: pendência registrada para uma entrega futura.
         return violations;
     }
 
@@ -200,7 +199,8 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
     }
 
     /// <summary>
-    /// Acumula as violações de escala não mapeada, origem, status de revisão e uso indevido de "outro" em uma resposta.
+    /// Acumula as violações de escala não mapeada, origem, status de revisão, uso indevido de "outro" e texto de "outro"
+    /// acima do <c>maxLength</c> da pergunta em uma resposta.
     /// Escala fora do mapa é rejeitada só nos formatos chaveados (v2/v3), com a chave <c>InvalidOption</c>; o v1 segue tolerante.
     /// </summary>
     private static void AddEntryViolations(
@@ -230,6 +230,12 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
         if (usesOther && !item.AllowOtherOption)
         {
             AddOnce(violations, ValidationMessageKeys.ChecklistOtherNotAllowed);
+        }
+
+        // Conta unidades UTF-16 sem aparar, como o atributo maxlength do HTML.
+        if (entry.OtherText is { } otherText && item.MaxLength is { } maxLength && otherText.Length > maxLength)
+        {
+            AddOnce(violations, ValidationMessageKeys.ChecklistOtherTextTooLong);
         }
     }
 
@@ -279,6 +285,7 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
             ValidationMessageKeys.ChecklistInvalidReviewStatus => "AnswersJson contains an invalid review status.",
             ValidationMessageKeys.ChecklistOtherNotAllowed => "AnswersJson uses the \"other\" option in a question that does not allow it.",
             ValidationMessageKeys.ChecklistInconsistentOptionLists => "AnswersJson has option lists with inconsistent sizes.",
+            ValidationMessageKeys.ChecklistOtherTextTooLong => "AnswersJson has an \"other\" text longer than the question allows.",
             _ => "AnswersJson must be a valid JSON object."
         };
 
