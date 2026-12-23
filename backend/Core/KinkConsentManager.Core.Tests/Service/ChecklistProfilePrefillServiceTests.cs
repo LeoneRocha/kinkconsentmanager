@@ -25,6 +25,7 @@ public sealed class ChecklistProfilePrefillServiceTests
 {
     private const long UserKinkId = 77;
     private const string SchemaVersion = "2.0";
+    private const string CurrentSchemaVersion = "3.1";
     private const string SecretText = "segredo-medico-xyz";
 
     private ServiceProvider _serviceProvider = null!;
@@ -163,6 +164,51 @@ public sealed class ChecklistProfilePrefillServiceTests
             logged.Should().NotBeEmpty();
             logged.Should().NotContain(l => l.Contains(SecretText, StringComparison.Ordinal));
             logged.Should().Contain(l => l.Contains("|1|3", StringComparison.Ordinal));
+        }
+    }
+
+    [Test]
+    public async Task BuildAsync_WhenCompleteSchemaAndProfileAnswersCompleteOnlyQuestion_ShouldReturnPrefilledEntry()
+    {
+        // Cenário: Perfil com padrão de item_safer_sex_barriers (escolha única, só na Completa) e POST da Completa.
+        // Objetivo: A resposta vem como Prefilled, com a opção resolvida e sem descartes.
+        var complete = _catalog.GetSchema(ChecklistVersionType.Complete, CurrentSchemaVersion)!;
+        var question = complete.Items.Single(i => i.LegacyId == "item_safer_sex_barriers");
+        ArrangeProfile(new Dictionary<string, ProfileChecklistDefault>
+        {
+            [question.QuestionUid] = new() { SelectedOptionUid = question.Options[0].OptionUid }
+        });
+
+        var result = await _sut.BuildAsync(UserKinkId, complete);
+
+        using (Assert.EnterMultipleScope())
+        {
+            result.DiscardedCount.Should().Be(0);
+            var entry = result.Entries.Should().ContainSingle().Subject;
+            entry.QuestionUid.Should().Be(question.QuestionUid);
+            entry.ReviewStatus.Should().Be(ChecklistReviewStatusType.Prefilled);
+            entry.SelectedOptionUid.Should().Be(question.Options[0].OptionUid);
+        }
+    }
+
+    [Test]
+    public async Task BuildAsync_WhenMinimalSchemaAndProfileAnswersCompleteOnlyQuestion_ShouldIgnoreWithoutError()
+    {
+        // Cenário: O mesmo padrão do perfil, mas o POST é da Mínima, que não tem a pergunta.
+        // Objetivo: A resposta é ignorada (sem entrada, sem exceção); o padrão vira só um descarte contado.
+        var complete = _catalog.GetSchema(ChecklistVersionType.Complete, CurrentSchemaVersion)!;
+        var question = complete.Items.Single(i => i.LegacyId == "item_safer_sex_barriers");
+        ArrangeProfile(new Dictionary<string, ProfileChecklistDefault>
+        {
+            [question.QuestionUid] = new() { SelectedOptionUid = question.Options[0].OptionUid }
+        });
+
+        var result = await _sut.BuildAsync(UserKinkId, _catalog.GetSchema(ChecklistVersionType.Minimal, CurrentSchemaVersion)!);
+
+        using (Assert.EnterMultipleScope())
+        {
+            result.Entries.Should().BeEmpty();
+            result.DiscardedCount.Should().Be(1);
         }
     }
 

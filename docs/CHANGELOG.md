@@ -6,6 +6,16 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Etapa 4 da RevisaoCompletudeChecklist: duas edições preenchíveis (`2026-12-23`)
+
+- **Edições:** o checklist passa a ter a Mínima (`checklist-v1.json`, `versionType` 0) e a Completa (`checklist-v1-complete.json`, `versionType` 1), no frontend e no backend. O catálogo ativo é por edição (`ChecklistCatalogService.activate`); carregar outra edição no perfil ou no link não troca o checklist em preenchimento.
+- **Subida e início:** Mínima para Completa mantém as respostas e não volta; iniciar direto na Completa descarta a Mínima, com confirmação. A importação confirma a subida e recusa a descida. O autosave é exclusivo e o progresso, a exportação e o link seguem a edição.
+- **Backend:** respostas lidas e validadas pela edição; `PUT` de app antigo é mesclado; descida recusada; aviso de versão só para edição que o app não preenche.
+- **Textos:** `orderLanguage` por grupo em `i18n/questions/groups/{lang}.json` (vale se definido, senão `order`).
+- **Perfil (RC-64):** elegíveis 6 na Mínima e 7 na Completa (`item_safer_sex_barriers`); padrões validados contra a Completa; na subida o perfil preenche só as perguntas novas vazias.
+- **Ferramentas:** `npm.cmd run catalog:uids -- --check` confere os dois arquivos e a regra de elegibilidade ao perfil.
+- **Pendência:** cartões "Mínimo" e "Completo" no painel "Checklists" (Etapa 6) ainda não entregues.
+
 ## Marca com versões das datas comemorativas (`2026-12-21`)
 
 - **Marca em SVG inline:** o `<img src="brand-mark.svg">` do header e do rodapé virou o componente `app-brand-mark`, com 16 versões do diabinho (padrão, Natal, Ano Novo, Namorados, Halloween, Dia do Fetiche, BDSM Day, Orgulho, Trans, Lésbica, Bissexual, Consciência Negra, Dia da Mulher, violência contra mulheres, AIDS e trabalhadoras e trabalhadores do sexo). Acessórios são peças isoladas em `shared/components/brand-mark/pieces/`.

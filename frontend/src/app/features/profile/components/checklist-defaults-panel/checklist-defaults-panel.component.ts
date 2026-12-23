@@ -11,6 +11,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { take } from 'rxjs';
+import { ChecklistVersionType } from '../../../../core/models/enums';
+import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import {
   ChecklistSchema,
   ItemDefinition,
@@ -21,11 +23,12 @@ import {
 } from '../../../../core/models';
 import {
   AccessibilityService,
-  AnswerKeyResolver,
   ChecklistCatalogService,
   I18nService,
   QuestionTextService,
+  SchemaKeyLookup,
 } from '../../../../core/services';
+import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
 import { DynamicQuestionItemComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 import {
@@ -53,9 +56,10 @@ const NO_ROLE_LABELS: ResolvedRolePairLabels = { primary: '' };
 /**
  * Painel "Respostas padrão do checklist" do perfil (`/profile`).
  *
- * Renderiza só as perguntas `profileEligible` do catálogo, na ordem do catálogo, reutilizando o
- * `DynamicQuestionItemComponent`. O estado interno usa o ID legado (contrato do componente de pergunta);
- * a conversão de/para UIDs do payload é feita pelo `AnswerKeyResolver`. As respostas ficam só em memória
+ * Renderiza só as perguntas `profileEligible` do catálogo da edição Completa (que contém as da Mínima), na ordem do
+ * catálogo, reutilizando o `DynamicQuestionItemComponent`. O catálogo é carregado sem ativá-lo, então a edição ativa do
+ * usuário não muda. O estado interno usa o ID legado (contrato do componente de pergunta); a conversão de/para UIDs do
+ * payload é feita pelo `SchemaKeyLookup` do catálogo carregado. As respostas ficam só em memória
  * e nunca são logadas nem persistidas fora do perfil. Só os valores padrão do perfil (`ChecklistDefaults`)
  * ficam fora do link compartilhado; as respostas do checklist, inclusive as pré-preenchidas, aparecem no link.
  */
@@ -68,7 +72,7 @@ const NO_ROLE_LABELS: ResolvedRolePairLabels = { primary: '' };
 })
 export class ChecklistDefaultsPanelComponent {
   private readonly catalog = inject(ChecklistCatalogService);
-  private readonly resolver = inject(AnswerKeyResolver);
+  private readonly catalogRequest = inject(CHECKLIST_CATALOG_DEFAULT_REQUEST);
   private readonly questionText = inject(QuestionTextService);
   private readonly i18n = inject(I18nService);
   private readonly accessibility = inject(AccessibilityService);
@@ -89,6 +93,8 @@ export class ChecklistDefaultsPanelComponent {
 
   /** Schema do catálogo carregado; `null` até a carga terminar. */
   private readonly schema = signal<ChecklistSchema | null>(null);
+  /** Consulta de chaves sobre o catálogo carregado aqui, independente do catálogo ativo. */
+  private readonly resolver = computed(() => new SchemaKeyLookup(this.schema()));
   /** Indica se o catálogo ainda está sendo carregado. */
   protected readonly isLoading = signal(true);
 
@@ -108,7 +114,7 @@ export class ChecklistDefaultsPanelComponent {
   >({
     source: () => ({ defaults: this.defaults(), schema: this.schema() }),
     computation: ({ defaults, schema }) =>
-      schema ? defaultsToAnswers(defaults, this.resolver) : {},
+      schema ? defaultsToAnswers(defaults, this.resolver()) : {},
   });
 
   /** Linhas renderizadas, com rótulos, ajuda, opções traduzidas e resposta atual. */
@@ -143,14 +149,14 @@ export class ChecklistDefaultsPanelComponent {
 
   /** Indica se existe alguma resposta padrão (inclusive um "outro" ainda sem texto). */
   protected readonly hasAnyAnswer = computed<boolean>(() => {
-    const draft = answersToDefaults(this.answers(), this.eligibleItems(), this.resolver);
+    const draft = answersToDefaults(this.answers(), this.eligibleItems(), this.resolver());
     return Object.keys(draft.defaults).length > 0 || draft.hasIncompleteOther;
   });
 
-  /** Carrega o catálogo; em caso de falha, o painel permanece vazio. */
+  /** Carrega o catálogo da Completa sem ativá-lo; em caso de falha, o painel permanece vazio. */
   constructor() {
     this.catalog
-      .load()
+      .load(buildCatalogRequestForVersion(this.catalogRequest, ChecklistVersionType.Complete))
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (schema) => {
@@ -188,7 +194,7 @@ export class ChecklistDefaultsPanelComponent {
   /** Converte o estado interno em UIDs e emite o rascunho das respostas padrão. */
   private emitDraft(): void {
     this.defaultsChange.emit(
-      answersToDefaults(this.answers(), this.eligibleItems(), this.resolver),
+      answersToDefaults(this.answers(), this.eligibleItems(), this.resolver()),
     );
   }
 

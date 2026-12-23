@@ -33,6 +33,7 @@ O núcleo do sistema é um questionário dinâmico orientado a metadados estáve
   5. **Gosta** (`enjoy`) — prática bem-vinda e confortável;
   6. **Favorito** (`favorite`) — prática de maior preferência.
 - **Perspectiva Dual-Role e Papel Geral:** conforme o tema, a pessoa pode responder separando papéis — *Dar* vs. *Receber*, *Dominante* vs. *Submisso(a)*, *Em Mim* vs. *No(a) Parceiro(a)* — ou em papel geral.
+- **Duas edições:** a edição **Mínima** (51 perguntas) e a **Completa** (mais perguntas) podem ser preenchidas. Subir da Mínima para a Completa mantém as respostas e não tem volta; iniciar direto na Completa descarta a Mínima atual, e as duas ações pedem confirmação. A escolha por cartões no painel ainda não está disponível.
 - **Formatos de questão e apoio informativo:** além da matriz de escala, o checklist contempla escolha única, múltipla escolha, campo de texto curto (como *safewords*, alergias e gatilhos) e ícone informativo com explicação de cada prática.
 
 #### Os 8 Grupos Temáticos do Checklist

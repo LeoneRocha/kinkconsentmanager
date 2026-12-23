@@ -127,7 +127,7 @@ public sealed class ChecklistSchemaParityTests
             embeddedGroupRows.Should().Equal(frontendGroupRows.Select(g => (g.Uid, g.Id, g.Key, g.Order, g.Origin)));
             embeddedItemRows.Should().Equal(frontendItemRows.Select(i => (i.Uid, i.GroupUid, i.Id, i.Key, i.Type, i.Order, i.Eligible, i.Origin, i.AllowOther, i.MaxLength)));
             embeddedOptionRows.Should().Equal(frontendOptionRows.Select(o => (o.Uid, o.QuestionUid, o.Id, o.Key, o.Order)));
-            embedded.Items.Count(i => i.ProfileEligible).Should().Be(6);
+            embedded.Items.Count(i => i.ProfileEligible).Should().Be(versionType == ChecklistVersionType.Minimal ? 6 : 7);
             embedded.SchemaVersion.Should().Be(frontendDoc.RootElement.GetProperty("schemaVersion").GetString());
             foreach (var superseded in frontendSupersedes)
             {

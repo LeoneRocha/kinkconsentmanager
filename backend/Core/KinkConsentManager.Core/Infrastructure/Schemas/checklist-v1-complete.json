@@ -220,7 +220,7 @@
           "languageStringKey": "item_safer_sex_barriers",
           "order": 5,
           "origin": 0,
-          "profileEligible": false,
+          "profileEligible": true,
           "options": [
             {
               "optionUid": "option_c999ec33-7706-47e6-8e3e-9e9a6db16f7c",

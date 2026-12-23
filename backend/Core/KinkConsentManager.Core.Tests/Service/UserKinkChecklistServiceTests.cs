@@ -1918,6 +1918,35 @@ public sealed class UserKinkChecklistServiceTests
     }
 
     [Test]
+    public async Task UpsertCurrentAsync_WhenUpgradingAndProfileAnswersSaferSexBarriers_ShouldPrefillOnlyThatEmptyQuestionAndKeepExistingAnswers()
+    {
+        // Cenário: Subida Mínima para Completa; o perfil tem padrão para item_safer_sex_barriers (nova, vazia) e para uma pergunta da Mínima.
+        // Objetivo: A nova entra como prefilled com a opção do perfil; a resposta existente da Mínima fica intacta.
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Minimal);
+        var catalog = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>();
+        var saferSex = catalog.GetSchema(ChecklistVersionType.Complete, FormatSchemaVersion)!.Items.Single(i => i.LegacyId == "item_safer_sex_barriers");
+        var minimalText = catalog.GetSchema(ChecklistVersionType.Minimal, FormatSchemaVersion)!.Items
+            .First(i => i.ProfileEligible && i.Type == ChecklistQuestionType.RestrictedText);
+        ArrangeProfileDefaults(7, new Dictionary<string, ProfileChecklistDefault>
+        {
+            [saferSex.QuestionUid] = new() { SelectedOptionUid = saferSex.Options[1].OptionUid },
+            [minimalText.QuestionUid] = new() { CustomText = SensitiveMarker }
+        });
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(ChecklistVersionType.Complete));
+
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            answers.Count.Should().Be(2);
+            answers[saferSex.QuestionUid]!["selectedOptionUid"]!.GetValue<string>().Should().Be(saferSex.Options[1].OptionUid);
+            answers[saferSex.QuestionUid]!["reviewStatus"]!.GetValue<int>().Should().Be((int)ChecklistReviewStatusType.Prefilled);
+            answers.ContainsKey(minimalText.QuestionUid).Should().BeFalse();
+        }
+    }
+
+    [Test]
     public async Task UpsertCurrentAsync_WhenSavingAnAlreadyCompleteChecklist_ShouldNotApplyTheUpgradePrefill()
     {
         // Cenário: Checklist já Completo recebe um PUT comum com versionType Complete.

@@ -12,7 +12,7 @@ import { AccessibilityService, ChecklistCatalogService } from '../../../../core/
 import { DynamicQuestionItemComponent } from '../../../../shared/components';
 import { ChecklistDefaultsDraft } from '../../utils';
 import { ChecklistDefaultsPanelComponent } from './checklist-defaults-panel.component';
-import { ChecklistQuestionType } from '../../../../core/models/enums';
+import { ChecklistQuestionType, ChecklistVersionType } from '../../../../core/models/enums';
 
 const SAFEWORD_UID = fixtureUid('question', 'item_safeword');
 const MATERIALS_UID = fixtureUid('question', 'item_materials');
@@ -69,16 +69,20 @@ describe('ChecklistDefaultsPanelComponent', () => {
   let fixture: ComponentFixture<ChecklistDefaultsPanelComponent>;
   let emitted: ChecklistDefaultsDraft[];
   let speak: jest.Mock;
+  let load: jest.Mock;
+  let activate: jest.Mock;
 
   async function setup(schemaFactory: () => ReturnType<ChecklistCatalogService['load']>) {
     speak = jest.fn();
+    load = jest.fn(schemaFactory);
+    activate = jest.fn();
     await TestBed.configureTestingModule({
       imports: [ChecklistDefaultsPanelComponent],
       providers: [
         provideTranslateService({ lang: 'en-US', fallbackLang: 'en-US' }),
         {
           provide: ChecklistCatalogService,
-          useValue: { load: jest.fn(schemaFactory), current: () => buildTestSchema() },
+          useValue: { load, activate, current: () => null },
         },
         { provide: AccessibilityService, useValue: { speak } },
       ],
@@ -138,6 +142,50 @@ describe('ChecklistDefaultsPanelComponent', () => {
       'Part of your checklist; they appear in the shared link.',
     );
     expect(host.querySelector('[data-testid="checklist-defaults-empty"]')).toBeNull();
+  });
+
+  // Cenário: o painel abre com a edição Mínima ativa e a Completa traz uma pergunta elegível a mais.
+  // Objetivo: carregar a Completa sem ativá-la, listar as 7 perguntas e converter a resposta da nova pelo catálogo carregado.
+  it('should list the complete edition questions without touching the active catalog', async () => {
+    const eligibleIds = [
+      'item_a',
+      'item_b',
+      'item_c',
+      'item_d',
+      'item_e',
+      'item_f',
+      'item_safer_sex_barriers',
+    ];
+    const completeSchema = buildSchema({
+      groups: [
+        buildGroup({
+          id: 'grp_complete',
+          order: 1,
+          items: eligibleIds.map((id) => ({
+            id,
+            type: ChecklistQuestionType.SingleChoice,
+            profileEligible: true,
+            options: ['opt_x', 'opt_y'],
+          })),
+        }),
+      ],
+    });
+    await setup(() => of(completeSchema));
+    fixture.componentRef.setInput('defaults', {
+      [fixtureUid('question', 'item_safer_sex_barriers')]: {
+        selectedOptionUid: fixtureUid('option', 'opt_y'),
+      },
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(items().map((el) => el.componentInstance.item().id)).toEqual(eligibleIds);
+    expect(itemById('item_safer_sex_barriers').componentInstance.answer()).toEqual({
+      selectedOption: 'opt_y',
+    });
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(load.mock.calls[0][0].versionType).toBe(ChecklistVersionType.Complete);
+    expect(activate).not.toHaveBeenCalled();
   });
 
   // Cenário: perfil salvo com defaults em UID (single, multiple com "Outro" e texto).

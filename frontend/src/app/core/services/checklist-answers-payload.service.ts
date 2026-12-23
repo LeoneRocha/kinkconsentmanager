@@ -96,17 +96,19 @@ export class ChecklistAnswersPayloadService {
    * carregado nada pode ser resolvido, então entradas por ID legado passam como vieram.
    */
   parse(rawJson: string | null | undefined): Record<string, ItemResponseValue> {
-    if (typeof rawJson !== 'string' || rawJson.length === 0) {
-      return {};
-    }
+    return this.parseObject(this.deserialize(rawJson));
+  }
 
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(rawJson);
-    } catch {
-      return {};
+  /** Desserializa o JSON; ausente, vazio ou inválido devolve `undefined` (a leitura vira `{}`). */
+  private deserialize(rawJson: string | null | undefined): unknown {
+    if (typeof rawJson !== 'string' || rawJson.length === 0) {
+      return undefined;
     }
-    return this.parseObject(parsed);
+    try {
+      return JSON.parse(rawJson);
+    } catch {
+      return undefined;
+    }
   }
 
   /**
@@ -117,16 +119,10 @@ export class ChecklistAnswersPayloadService {
     rawJson: string | null | undefined,
     schema: ChecklistSchema,
   ): Record<string, ItemResponseValue> {
-    if (typeof rawJson !== 'string' || rawJson.length === 0) {
-      return {};
-    }
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(rawJson);
-    } catch {
-      return {};
-    }
-    return this.parseWithContext(parsed, { lookup: new SchemaKeyLookup(schema), hasCatalog: true });
+    return this.parseWithContext(this.deserialize(rawJson), {
+      lookup: new SchemaKeyLookup(schema),
+      hasCatalog: true,
+    });
   }
 
   /**
@@ -285,7 +281,7 @@ export class ChecklistAnswersPayloadService {
   private reconcileOptions(
     item: ItemDefinition,
     raw: Record<string, unknown>,
-    lookup: AnswerKeyLookup = this.resolver,
+    lookup: AnswerKeyLookup,
   ): ReconciledOptions {
     const result: ReconciledOptions = {};
 
@@ -355,7 +351,11 @@ export class ChecklistAnswersPayloadService {
     answer: ItemResponseValue,
   ): ItemResponseValue | null {
     const sanitized = sanitizeResponseFields(answer as Record<string, unknown>);
-    const reconciled = this.reconcileOptions(item, sanitized as Record<string, unknown>);
+    const reconciled = this.reconcileOptions(
+      item,
+      sanitized as Record<string, unknown>,
+      this.resolver,
+    );
 
     const entry: MutableResponse = {};
     this.assignDefined(entry, 'primaryScale', sanitized.primaryScale);

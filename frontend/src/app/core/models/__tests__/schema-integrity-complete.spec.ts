@@ -50,8 +50,8 @@ const NEW_GROUP_IDS = [
   'grp_group_exhibition',
 ];
 
-/** Perguntas elegíveis ao perfil: as seis aprovadas, todas da Mínima. */
-const PROFILE_ELIGIBLE_IDS = [
+/** Perguntas elegíveis ao perfil na Mínima: as seis aprovadas. */
+const MINIMAL_PROFILE_ELIGIBLE_IDS = [
   'item_aftercare_preferences',
   'item_bondage_materials',
   'item_impact_tools',
@@ -59,6 +59,11 @@ const PROFILE_ELIGIBLE_IDS = [
   'item_psychological_triggers',
   'item_safeword_system',
 ];
+/** Perguntas elegíveis ao perfil na Completa: as seis da Mínima mais a nova de escolha única. */
+const COMPLETE_PROFILE_ELIGIBLE_IDS = [
+  ...MINIMAL_PROFILE_ELIGIBLE_IDS,
+  'item_safer_sex_barriers',
+].sort();
 
 function allItems(catalog: CatalogView): ItemView[] {
   return catalog.groups.flatMap((group) => [...group.items]);
@@ -106,7 +111,7 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
   });
 
   // Cenário: perguntas novas do lote 1 depois das atuais, em cada grupo.
-  // Objetivo: order contínuo, origin 0, papéis completos (0 a 10), tipo escala (exceto a única de escolha) e perfil falso.
+  // Objetivo: order contínuo, origin 0, papéis completos (0 a 10), tipo escala (exceto a única de escolha) e perfil elegível só na única de escolha.
   it('should append the 37 new questions after the current ones with the expected defaults', () => {
     const minimalIds = new Set(allItems(MINIMAL).map((item) => item.id));
     const added = allItems(COMPLETE).filter((item) => !minimalIds.has(item.id));
@@ -117,7 +122,7 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
     }
     for (const item of added) {
       expect(item.origin).toBe(0);
-      expect(item.profileEligible).toBe(false);
+      expect(item.profileEligible).toBe(item.id === 'item_safer_sex_barriers');
       expect(item.participantRoles).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     }
     const choice = added.filter((item) => item.type !== ChecklistQuestionType.ScaleMatrix);
@@ -128,7 +133,20 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
         .filter((item) => item.profileEligible)
         .map((item) => item.id)
         .sort(),
-    ).toEqual(PROFILE_ELIGIBLE_IDS);
+    ).toEqual(COMPLETE_PROFILE_ELIGIBLE_IDS);
+  });
+
+  // Cenário: elegibilidade ao perfil por edição.
+  // Objetivo: 6 elegíveis na Mínima e 7 na Completa; a sétima é de escolha única (nunca múltipla escolha nem escala).
+  it('should keep 6 profile eligible questions in the minimal and 7 in the complete edition', () => {
+    const minimalEligible = allItems(MINIMAL).filter((item) => item.profileEligible);
+    const completeEligible = allItems(COMPLETE).filter((item) => item.profileEligible);
+    const minimalIds = new Set(allItems(MINIMAL).map((item) => item.id));
+    const added = completeEligible.filter((item) => !minimalIds.has(item.id));
+
+    expect(minimalEligible.map((item) => item.id).sort()).toEqual(MINIMAL_PROFILE_ELIGIBLE_IDS);
+    expect(completeEligible).toHaveLength(7);
+    expect(added.map((item) => item.type)).toEqual([ChecklistQuestionType.SingleChoice]);
   });
 
   // Cenário: order dos grupos da Completa (tabela Q6 do plano).

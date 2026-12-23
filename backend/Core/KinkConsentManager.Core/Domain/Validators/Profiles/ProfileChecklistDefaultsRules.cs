@@ -19,7 +19,10 @@ internal static class ProfileChecklistDefaultsRules
     /// <summary>Teto de segurança de <c>OtherText</c>/<c>CustomText</c> quando a pergunta não define <c>maxLength</c>.</summary>
     internal const int DefaultMaxTextLength = 300;
 
-    /// <summary>Coleta as chaves de mensagem violadas, sem repetição.</summary>
+    /// <summary>
+    /// Coleta as chaves de mensagem violadas, sem repetição. Valida contra a edição Completa, que contém todas as
+    /// perguntas da Mínima; assim o perfil aceita também as perguntas elegíveis que só existem na Completa.
+    /// </summary>
     internal static List<string> CollectViolations(
         IReadOnlyDictionary<string, ProfileChecklistDefault>? defaults,
         IChecklistAnswerKeyResolver resolver)
@@ -30,9 +33,10 @@ internal static class ProfileChecklistDefaultsRules
             return violations;
         }
 
+        var complete = resolver.ForVersion(ChecklistVersionType.Complete);
         foreach (var (key, value) in defaults)
         {
-            if (!resolver.TryResolveQuestion(SchemaVersion, key, out var question)
+            if (!complete.TryResolveQuestion(SchemaVersion, key, out var question)
                 || !string.Equals(question.QuestionUid, key, StringComparison.Ordinal))
             {
                 AddOnce(violations, ProfileMessageKeys.ChecklistDefaultsUnknownQuestion);
@@ -51,7 +55,7 @@ internal static class ProfileChecklistDefaultsRules
                 continue;
             }
 
-            ValidateByType(value, question, resolver, violations);
+            ValidateByType(value, question, complete, violations);
         }
 
         return violations;

@@ -55,8 +55,11 @@ const TARGET_VERSION = '3.1';
 const SUPERSEDED_VERSIONS = ['1.0.0', '1.1.0', '2.0', '3.0'];
 /** Origem atribuída a grupos e perguntas do catálogo base (`ChecklistItemOrigin.Base`). */
 const ORIGIN_BASE = ORIGIN_MAP.base;
-/** Perguntas aprovadas como elegíveis às respostas padrão do perfil. */
-const PROFILE_ELIGIBLE_IDS = new Set([
+/**
+ * Perguntas originais (as 6 aprovadas) elegíveis às respostas padrão do perfil. Incluem múltipla escolha e ficam como
+ * exceção registrada da regra de elegibilidade.
+ */
+const LEGACY_PROFILE_ELIGIBLE_IDS = new Set([
   'item_safeword_system',
   'item_aftercare_preferences',
   'item_medical_allergies',
@@ -64,6 +67,20 @@ const PROFILE_ELIGIBLE_IDS = new Set([
   'item_bondage_materials',
   'item_impact_tools',
 ]);
+/** Perguntas novas elegíveis ao perfil na Completa: só escolha única ou texto (nunca múltipla escolha nem escala). */
+const COMPLETE_ONLY_PROFILE_ELIGIBLE_IDS = new Set(['item_safer_sex_barriers']);
+/** Tipos (`ChecklistQuestionType`) permitidos às perguntas novas elegíveis ao perfil. */
+const NEW_ELIGIBLE_ALLOWED_TYPES = new Set([
+  QUESTION_TYPE_MAP.single_choice,
+  QUESTION_TYPE_MAP.restricted_text,
+]);
+/** Elegíveis por edição: 6 na Mínima, 7 na Completa. */
+const PROFILE_ELIGIBLE_BY_CATALOG = {
+  minimal: LEGACY_PROFILE_ELIGIBLE_IDS,
+  complete: new Set([...LEGACY_PROFILE_ELIGIBLE_IDS, ...COMPLETE_ONLY_PROFILE_ELIGIBLE_IDS]),
+};
+/** Elegíveis do catálogo corrente, definidos por catálogo antes de enriquecer e validar. */
+let profileEligibleIds = PROFILE_ELIGIBLE_BY_CATALOG.minimal;
 /**
  * Catálogos tratados, na ordem de herança de UIDs (a Mínima primeiro). `versionType` (`ChecklistVersionType`) vale para o
  * arquivo inteiro, nunca por pergunta. `expected` são as quantidades esperadas de grupos, perguntas e opções do arquivo.
@@ -239,7 +256,7 @@ function enrichCatalog(source, versionType) {
         languageStringKey: item.id,
         order: itemIndex + 1,
         origin: ORIGIN_BASE,
-        profileEligible: PROFILE_ELIGIBLE_IDS.has(item.id),
+        profileEligible: profileEligibleIds.has(item.id),
         ...(options ? { options } : {}),
       };
     });
@@ -315,15 +332,20 @@ function validateCatalog(catalog) {
   if (new Set(groupOrders).size !== groupOrders.length) {
     problems.push('Group order values must be unique inside a catalog');
   }
-  const eligible = catalog.groups
-    .flatMap((g) => g.items)
-    .filter((i) => i.profileEligible)
-    .map((i) => i.id);
+  const eligibleItems = catalog.groups.flatMap((g) => g.items).filter((i) => i.profileEligible);
+  const eligible = eligibleItems.map((i) => i.id);
   if (
-    eligible.length !== PROFILE_ELIGIBLE_IDS.size ||
-    !eligible.every((id) => PROFILE_ELIGIBLE_IDS.has(id))
+    eligible.length !== profileEligibleIds.size ||
+    !eligible.every((id) => profileEligibleIds.has(id))
   ) {
-    problems.push(`profileEligible questions differ from the approved six: ${eligible.join(',')}`);
+    problems.push(
+      `profileEligible questions differ from the approved set (${profileEligibleIds.size}): ${eligible.join(',')}`,
+    );
+  }
+  for (const item of eligibleItems) {
+    if (!LEGACY_PROFILE_ELIGIBLE_IDS.has(item.id) && !NEW_ELIGIBLE_ALLOWED_TYPES.has(item.type)) {
+      problems.push(`${item.id}: only single choice or text questions can be profileEligible`);
+    }
   }
   return { counts, total: seen.size };
 }
@@ -410,6 +432,7 @@ function buildMergedGolden(catalogs) {
 async function checkCatalog(entry, source, golden) {
   const label = entry.name;
   expectedCounts = entry.expected;
+  profileEligibleIds = PROFILE_ELIGIBLE_BY_CATALOG[entry.name];
   if (source.schemaVersion !== TARGET_VERSION) {
     problems.push(
       `[${label}] schemaVersion is ${source.schemaVersion}, expected ${TARGET_VERSION}`,
@@ -480,6 +503,7 @@ async function main() {
   for (const [index, entry] of CATALOGS.entries()) {
     const source = index === 0 ? sources[0] : inheritUids(sources[index], catalogs[0]);
     expectedCounts = entry.expected;
+    profileEligibleIds = PROFILE_ELIGIBLE_BY_CATALOG[entry.name];
     const catalog = enrichCatalog(source, entry.versionType);
     const { counts, total } = validateCatalog(catalog);
     catalogs.push(catalog);

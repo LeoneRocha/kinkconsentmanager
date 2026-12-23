@@ -1,5 +1,11 @@
 import { ItemDefinition, OTHER_OPTION_VALUE } from '../../../core/models';
-import { buildItem, fixtureUid } from '../../../core/testing/checklist-schema.fixtures';
+import { SchemaKeyLookup } from '../../../core/services/answer-key-resolver.service';
+import {
+  buildGroup,
+  buildItem,
+  buildSchema,
+  fixtureUid,
+} from '../../../core/testing/checklist-schema.fixtures';
 import {
   answersToDefaults,
   canonicalizeChecklistDefaults,
@@ -121,5 +127,42 @@ describe('profile-checklist-defaults.helpers', () => {
       canonicalizeChecklistDefaults(undefined),
     );
     expect(left).not.toBe(canonicalizeChecklistDefaults({ a: { customText: 'other' } }));
+  });
+
+  // Cenário: pergunta de escolha única que só existe no catálogo da Completa, lida por um `SchemaKeyLookup` dela
+  // (sem depender do catálogo ativo).
+  // Objetivo: converter UID <-> ID legado nos dois sentidos para a pergunta nova, mantendo o princípio do B5.
+  it('should convert a complete-only single choice question through a schema lookup', () => {
+    const lookup = new SchemaKeyLookup(
+      buildSchema({
+        groups: [
+          buildGroup({
+            id: 'grp_complete',
+            items: [
+              {
+                id: 'item_complete_only',
+                type: ChecklistQuestionType.SingleChoice,
+                profileEligible: true,
+                options: ['opt_p', 'opt_q'],
+              },
+            ],
+          }),
+        ],
+      }),
+    );
+    const complete = lookup.itemByKey('item_complete_only')!;
+    const optionUid = fixtureUid('option', 'opt_q');
+
+    const answers = defaultsToAnswers(
+      { [complete.questionUid]: { selectedOptionUid: optionUid } },
+      lookup,
+    );
+    const draft = answersToDefaults(answers, [complete], lookup);
+
+    expect(answers).toEqual({ item_complete_only: { selectedOption: 'opt_q' } });
+    expect(draft).toEqual({
+      defaults: { [complete.questionUid]: { selectedOptionUid: optionUid } },
+      hasIncompleteOther: false,
+    });
   });
 });

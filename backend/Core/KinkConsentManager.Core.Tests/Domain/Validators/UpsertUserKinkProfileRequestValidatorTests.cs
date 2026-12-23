@@ -28,6 +28,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
     private const ChecklistQuestionType SingleChoice = ChecklistQuestionType.SingleChoice;
     private const ChecklistQuestionType MultipleChoice = ChecklistQuestionType.MultipleChoice;
     private const ChecklistQuestionType RestrictedText = ChecklistQuestionType.RestrictedText;
+    private const string SaferSexBarriersLegacyId = "item_safer_sex_barriers";
 
     private ServiceProvider _serviceProvider = null!;
     private IChecklistSchemaCatalog _catalog = null!;
@@ -267,6 +268,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         var question = new ChecklistSchemaItemDefinition(
             questionUid, "group_x", "legacy_q", "legacy_q", type, 1, ChecklistItemOriginType.Base, true, [], AllowOtherOption: false, MaxLength: 50);
         var resolver = new Mock<IChecklistAnswerKeyResolver>();
+        resolver.Setup(r => r.ForVersion(ChecklistVersionType.Complete)).Returns(resolver.Object);
         resolver
             .Setup(r => r.TryResolveQuestion(Version, questionUid, out It.Ref<ChecklistSchemaItemDefinition?>.IsAny))
             .Returns(new TryResolveQuestionCallback((string _, string? _, out ChecklistSchemaItemDefinition? q) =>
@@ -288,6 +290,48 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
 
         AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsOtherNotAllowed);
     }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsAnswerCompleteOnlySingleChoiceQuestion_ShouldSucceed()
+    {
+        // Cenário: Padrão do perfil para item_safer_sex_barriers (escolha única, elegível só na Completa).
+        // Objetivo: O PUT do perfil aceita a pergunta, pois os padrões são validados contra a edição Completa.
+        var question = GetCompleteOnlyEligible();
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            [question.QuestionUid] = new() { SelectedOptionUid = question.Options[0].OptionUid }
+        };
+
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        using (Assert.EnterMultipleScope())
+        {
+            question.LegacyId.Should().Be(SaferSexBarriersLegacyId);
+            question.Type.Should().Be(SingleChoice);
+            result.IsValid.Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task Validate_WhenChecklistDefaultsAnswerNewScaleQuestion_ShouldFailWithNotEligibleKey()
+    {
+        // Cenário: Pergunta nova da Completa de escala (não elegível ao perfil; o catálogo ainda não tem nova de múltipla escolha).
+        // Objetivo: Rejeitar com a chave de pergunta não elegível.
+        var minimalUids = _catalog.GetSchema(Version)!.Items.Select(i => i.QuestionUid).ToHashSet(StringComparer.Ordinal);
+        var scale = _catalog.GetSchema(ChecklistVersionType.Complete, Version)!.Items
+            .First(i => !minimalUids.Contains(i.QuestionUid) && i.Type == ChecklistQuestionType.ScaleMatrix);
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            [scale.QuestionUid] = new() { CustomText = "x" }
+        };
+
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsNotEligible);
+    }
+
+    private ChecklistSchemaItemDefinition GetCompleteOnlyEligible() =>
+        _catalog.GetSchema(ChecklistVersionType.Complete, Version)!.Items.Single(i => i.QuestionUid != null && i.LegacyId == SaferSexBarriersLegacyId);
 
     private delegate bool TryResolveQuestionCallback(string schemaVersion, string? uid, out ChecklistSchemaItemDefinition? question);
 
@@ -323,6 +367,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         var question = new ChecklistSchemaItemDefinition(
             questionUid, "group_x", "legacy_q", "legacy_q", RestrictedText, 1, ChecklistItemOriginType.Base, true, [], AllowOtherOption: false, MaxLength: null);
         var resolver = new Mock<IChecklistAnswerKeyResolver>();
+        resolver.Setup(r => r.ForVersion(ChecklistVersionType.Complete)).Returns(resolver.Object);
         resolver
             .Setup(r => r.TryResolveQuestion(Version, questionUid, out It.Ref<ChecklistSchemaItemDefinition?>.IsAny))
             .Returns(new TryResolveQuestionCallback((string _, string? _, out ChecklistSchemaItemDefinition? q) =>

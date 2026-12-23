@@ -206,7 +206,7 @@ Quando um título mudar de tradução, a ordem alfabética daquele idioma precis
 | B4 | RC-35 (2) | `upgradeVersion(Complete)` (só a partir da Mínima; confirmação "não poderá voltar"; PUT com `versionType: 1` e `expectedVersion`; erro volta tudo para a Mínima; sem login, autosave local) e `startNew(versionType)` (confirmação "respostas da Mínima serão perdidas"); prefill do perfil nas novas vazias; aviso com o número de perguntas novas | Subida mantém respostas; descida recusada; 409/400 revertem. Da revisão do B3: **importar um JSON da Completa sobre uma Mínima passa pela mesma confirmação** "não poderá voltar" (hoje migra direto); importar uma Mínima sobre uma Completa é recusado com mensagem clara (sem 400 Downgrade silencioso) |
 | B5 | RC-33, RC-34 | Progresso, exportação e link pela edição (link pela `shared.versionType`); rótulo da edição na prévia, PNG, PDF, XLSX, CSV e impressão | Exportar e compartilhar uma Completa mostra as 88 perguntas e o rótulo |
 | B6 | RC-64 | Perfil: `profileEligible: true` em `item_safer_sex_barriers`; `generate-checklist-uids.mjs` com lista de elegíveis por edição (6 na Mínima, 7 na Completa); `ProfileChecklistDefaultsRules` e `ChecklistProfilePrefillService` por edição; painel do perfil sem trocar o catálogo ativo. Sem migration | PUT do perfil aceita a pergunta; POST Completa traz `Prefilled`; POST Mínima ignora sem erro |
-| B7 | — | Docs: progresso, `ARCHITECTURE.md` (catálogo ativo) e `CHANGELOG` | — |
+| B7 | — | Docs: progresso, `ARCHITECTURE.md` (catálogo ativo) e `CHANGELOG` | ✅ Concluído (23/12/2026) |
 
 Ordem obrigatória: B1 → B2 → B3. A Completa só fica preenchível depois de B1 e B2 com teste de ida e volta. Regra do 0 em todos os blocos (`?? Minimal`, nunca checagem falsy).
 
