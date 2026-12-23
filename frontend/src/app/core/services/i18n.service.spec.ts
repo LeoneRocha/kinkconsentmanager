@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService, TranslationObject } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { ChecklistSchema } from '../models';
+import { ChecklistVersionType } from '../models/enums';
 import { ChecklistStateService } from './checklist-state.service';
 import { I18nService, LANGUAGE_STORAGE_KEY } from './i18n.service';
 import { buildGroup } from '../testing/checklist-schema.fixtures';
@@ -338,6 +339,7 @@ describe('I18nService', () => {
       schemaVersionLabel: 'Versão do Schema',
       generatedAtLabel: 'Gerado em',
       generatedAtValue: '22/11/2026',
+      editionLabel: 'Edição Mínima',
       notAnsweredLabel: 'Não respondido',
       otherLabel: 'Outro',
       scales: {
@@ -374,6 +376,38 @@ describe('I18nService', () => {
     expect(enPreview.title).toBe('Consent Summary');
     expect(enPreview.scales['hard_limit']).toBe('Hard Limit');
     expect(enPreview.items['rope_bondage']?.label).toBe('Rope bondage');
+  });
+
+  // Cenário: catálogos de cada edição nas três culturas, sem as chaves de edição carregadas (cai no texto padrão).
+  // Objetivo: o rótulo da edição segue `versionType ?? Minimal`; edições sem nome público não geram o campo.
+  it.each([
+    ['pt-BR', ChecklistVersionType.Minimal, 'Edição Mínima'],
+    ['pt-BR', ChecklistVersionType.Complete, 'Edição Completa'],
+    ['en-US', ChecklistVersionType.Minimal, 'Minimal Edition'],
+    ['en-US', ChecklistVersionType.Complete, 'Complete Edition'],
+    ['es-ES', ChecklistVersionType.Minimal, 'Edición Mínima'],
+    ['es-ES', ChecklistVersionType.Complete, 'Edición Completa'],
+  ] as const)('should resolve the %s edition label of version %s', (lang, versionType, label) => {
+    service.setLanguage(lang);
+
+    const texts = service.buildResolvedPreviewTexts(
+      { ...SAMPLE_SCHEMA, versionType },
+      '22/12/2026',
+    );
+
+    expect(texts.editionLabel).toBe(label);
+  });
+
+  // Cenário: catálogo sem `versionType` (equivale a Mínima, incluindo o 0) e catálogo UserCustom.
+  // Objetivo: ausência vira Mínima sem checagem falsy; edição sem nome público não traz rótulo.
+  it('should treat a missing versionType as Minimal and omit the label for custom editions', () => {
+    const { versionType: _ignored, ...withoutVersion } = { ...SAMPLE_SCHEMA, versionType: 0 };
+    const custom = { ...SAMPLE_SCHEMA, versionType: ChecklistVersionType.UserCustom };
+
+    expect(service.buildResolvedPreviewTexts(withoutVersion, '22/12/2026').editionLabel).toBe(
+      'Edição Mínima',
+    );
+    expect(service.buildResolvedPreviewTexts(custom, '22/12/2026').editionLabel).toBeUndefined();
   });
 
   describe('group order by language (orderLanguage)', () => {

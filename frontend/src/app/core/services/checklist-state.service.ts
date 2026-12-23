@@ -693,6 +693,37 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     this.setState({ answers: nextAnswers, lastUpdatedAt: new Date().toISOString() });
   }
 
+  /** Define a edição do checklist em preenchimento (subida de edição); o chamador já ativou o schema dela. */
+  setVersionType(versionType: ChecklistVersionType): void {
+    this.versionTypeSignal.set(versionType);
+  }
+
+  /**
+   * Acrescenta as respostas pré-preenchidas (`prefilled`) de itens que ainda não têm resposta; as existentes nunca mudam.
+   * Usado após a subida de edição, quando o servidor preenche com o perfil só as perguntas novas.
+   */
+  mergePrefill(answers: Readonly<Record<string, ItemResponseValue>>): void {
+    const currentAnswers = this.stateSignal().answers;
+    const nextAnswers: Record<string, ItemResponseValue> = { ...currentAnswers };
+    let added = false;
+    for (const [itemId, response] of Object.entries(answers)) {
+      if (
+        hasOwn(currentAnswers, itemId) ||
+        response.reviewStatus !== ChecklistReviewStatusType.Prefilled
+      ) {
+        continue;
+      }
+      const normalized = this.normalizeResponse(response);
+      if (normalized !== null) {
+        nextAnswers[itemId] = normalized;
+        added = true;
+      }
+    }
+    if (added) {
+      this.setState({ answers: nextAnswers, lastUpdatedAt: new Date().toISOString() });
+    }
+  }
+
   /**
    * Lê as preferências de navegação do armazenamento local, aceitando só versões de schema conhecidas.
    * Remove respostas em texto puro de formatos legados regravando o estado sem elas.

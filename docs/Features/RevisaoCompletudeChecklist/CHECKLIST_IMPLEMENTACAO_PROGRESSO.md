@@ -9,7 +9,7 @@
 - Marcar 🟨 ao começar cada bloco e ✅ ao terminar, com data em `Obs.`.
 - Não violar as regras de `PROJECT_GUIDELINES.md`: enums base 0 e Regra do 0, `R-GOV-SCHEMA`, padrão 4+1 com `OnPush`, i18n em `pt-BR`/`en-US`/`es-ES` (`check:i18n`), `R-GOV-ACCOUNT-DELETION` e `R-GOV-GIT`.
 
-> **Estado (22/12/2026):** Etapa 1 concluída e commitada pelo PO. Decisões do PO: `PUT` de app antigo **mescla** respostas (RC-61, antes da Etapa 3); análise de duplicidade **aplicada** (135 novas, Completa com 186). Etapa 2 concluída (stage parcial feito). Etapa 3: RC-60 + RC-61 concluídos (stage parcial feito). RC-25 (Q6) decidida. RC-26 aprovado. RC-26 e RC-62 concluídos (stage parcial). Etapa 3 concluída (Completa criada; no app ainda não preenchível até RC-35; stage parcial feito). RC-31 decidida; plano da Etapa 4 aprovado (blocos B1–B7 no plano). B1–B3 concluídos (Completa preenchível no app; stage parcial feito). Próximo: B4.
+> **Estado (22/12/2026):** Etapa 1 concluída e commitada pelo PO. Decisões do PO: `PUT` de app antigo **mescla** respostas (RC-61, antes da Etapa 3); análise de duplicidade **aplicada** (135 novas, Completa com 186). Etapa 2 concluída (stage parcial feito). Etapa 3: RC-60 + RC-61 concluídos (stage parcial feito). RC-25 (Q6) decidida. RC-26 aprovado. RC-26 e RC-62 concluídos (stage parcial). Etapa 3 concluída (Completa criada; no app ainda não preenchível até RC-35; stage parcial feito). RC-31 decidida; plano da Etapa 4 aprovado (blocos B1–B7 no plano). B1–B4 concluídos (Completa preenchível; subida, início e import com confirmação; stage parcial feito). B5 concluído (RC-33/RC-34). Próximo: B6.
 
 ---
 
@@ -35,11 +35,11 @@ flowchart LR
 | RC-W1 | Versão Mínima: enum `ChecklistVersionType` e campo único `versionType` (na raiz do catálogo e no checklist; salvos = `Minimal`) | W0 | 12/12 | 100 | ✅ |
 | RC-W2 | Revisão das 51 perguntas atuais | W0 | 5/5 | 100 | ✅ |
 | RC-W3 | Conteúdo da Completa, lote 1 (37 práticas comuns, arquivo novo `checklist-v1-complete.json`) | W1, W2 | 10/10 | 100 | ✅ |
-| RC-W4 | Versão no preenchimento, exportação e link; serviço de subida | W3 | 3/7 | 43 | 🟨 |
+| RC-W4 | Versão no preenchimento, exportação e link; serviço de subida | W3 | 4/7 | 57 | 🟨 |
 | RC-W5 | Conteúdo da Completa, lote 2 (98 nichos, no arquivo da Completa) | W4 | 1/5 | 20 | 🟨 |
 | RC-W6 | **Etapa final:** painel "Checklists" com um cartão por edição (Mínimo e Completo) ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | W4, W5 | 1/9 | 11 | 🟨 |
 | RC-W7 | QA e documentação viva | W6 | 0/4 | 0 | ⬜ |
-| **Total** | — | — | **44/64** | **69** | **🟨** |
+| **Total** | — | — | **45/64** | **70** | **🟨** |
 
 ---
 
@@ -110,9 +110,9 @@ flowchart LR
 |---|---|---|---|---|
 | RC-31 | [x] | PO decide Q1 (descer de versão) e Q2 (versão padrão) | ✅ | 22/12/2026: Q1 não descer. Q2 sem padrão único: continuar na Mínima, **migrar** para a Completa (mantém respostas; aviso "não poderá voltar") ou **iniciar na Completa** (aviso "progresso da Mínima será perdido"). Ver levantamento |
 | RC-32 | [x] | Modos de preenchimento mostram só as perguntas da versão | ✅ | B1 e B2 implementados 22/12/2026; ajustes da revisão B1/B2 aplicados; B3 (Completa preenchível, recarga do schema por edição, 4 modos cobertos) 22/12/2026 |
-| RC-33 | [ ] | Progresso por versão nos 4 modos | ⬜ | |
-| RC-34 | [ ] | Exportações e link filtrados, com rótulo da versão | ⬜ | |
-| RC-35 | [ ] | `startNew(versionType)` e `upgradeVersion` no `checklist-session.service` | 🟨 | parte 1 (preenchível) 22/12/2026. Ao concluir o carregamento por edição (`catalog.load` com `versionType`, restore da nuvem e autosave), incluir a Completa em `FILLABLE_CHECKLIST_VERSIONS` (`checklist-version.helper.ts`) e reverter os testes que a recusam. Ajustes da revisão B3 aplicados 22/12/2026. Auxiliar 22/12/2026 (B1–B3): APROVADO |
+| RC-33 | [x] | Progresso por versão nos 4 modos | ✅ | 22/12/2026: B5. Painel e barras usam `answered/total` do schema da edição do state (Mínima não conta a Completa); testes com a fixture Completa no painel |
+| RC-34 | [x] | Exportações e link filtrados, com rótulo da versão | ✅ | 22/12/2026: B5. `editionLabel` (i18n `common`, 3 culturas) no payload de textos; aparece na prévia/PNG/impressão (Clássico e Moderno), PDF (Moderno e Classic), XLSX e CSV. JSON já leva `versionType`. Link compartilhado carrega o catálogo de `shared.versionType ?? Minimal` sem `activate` e lê as respostas por `parseForSchema`. Backend já devolvia `VersionType` (cache e banco); teste NUnit adicionado. Ajustes da revisão B5 aplicados. Auxiliar 22/12/2026 (B5): APROVADO |
+| RC-35 | [x] | `startNew(versionType)` e `upgradeVersion` no `checklist-session.service` | ✅ | parte 2 (subida, início, import) 22/12/2026. Parte 1 (preenchível) 22/12/2026. Ao concluir o carregamento por edição (`catalog.load` com `versionType`, restore da nuvem e autosave), incluir a Completa em `FILLABLE_CHECKLIST_VERSIONS` (`checklist-version.helper.ts`) e reverter os testes que a recusam. Ajustes da revisão B3 aplicados 22/12/2026. Auxiliar 22/12/2026 (B1–B3): APROVADO. Ajustes da revisão B4 aplicados 22/12/2026. Auxiliar 22/12/2026 (B4): APROVADO |
 | RC-36 | [x] | Testes com fixture Completa | ✅ | fixture Completa criada; state, stepper e ida e volta cobertos 22/12/2026 |
 | RC-64 | [ ] | Perfil: perguntas novas que **não** são de múltipla escolha nem de escala (escolha única) entram no perfil e são importadas no checklist se preenchidas, no mesmo padrão das 6 atuais. Entra `item_safer_sex_barriers`; as de atração (lote 2, múltipla escolha) **não** entram. Na migração Mínima → Completa, o perfil preenche só as novas vazias. `profileEligible: true`, defaults do perfil (FE/BE), validador e prefill | ⬜ | Decisão do PO 22/12/2026 |
 

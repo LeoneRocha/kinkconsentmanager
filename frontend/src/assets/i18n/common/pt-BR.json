@@ -124,7 +124,21 @@
     "navHome": "Início",
     "navDownload": "Download",
     "backToHome": "Voltar ao início",
-    "footerAboutLink": "Sobre nós"
+    "footerAboutLink": "Sobre nós",
+    "checklistUpgradeConfirmTitle": "Migrar para a Edição Completa?",
+    "checklistUpgradeConfirmMessage": "Suas respostas são mantidas e as perguntas novas da Completa aparecem (perguntas novas: {{count}}). Depois não será possível voltar para a Mínima.",
+    "checklistUpgradeConfirm": "Migrar para a Completa",
+    "checklistUpgradeDoneNewCount": "Migração concluída. Perguntas novas: {{count}}.",
+    "checklistUpgradeError": "Não foi possível migrar para a Edição Completa. Seu checklist continua na Mínima, sem perder respostas.",
+    "checklistUpgradeRefused": "Só um checklist da Edição Mínima pode migrar para a Completa.",
+    "checklistEditionMinimal": "Edição Mínima",
+    "checklistEditionComplete": "Edição Completa",
+    "checklistStartNewConfirmTitle": "Iniciar um novo checklist?",
+    "checklistStartNewConfirmYes": "Sim, iniciar novo",
+    "checklistImportDowngradeRefused": "Este arquivo é da Edição Mínima, e seu checklist já está na Completa. Não é possível voltar para a Mínima.",
+    "checklistImportEditionUnsupported": "Este arquivo é de uma edição que o app ainda não abre. Nada foi importado.",
+    "checklistImportUpgradeConfirmMessage": "Este arquivo é da Edição Completa. Ao importar, as respostas atuais serão trocadas pelas do arquivo e não será possível voltar para a Mínima.",
+    "checklistStartNewConfirmMessage": "O preenchimento atual será apagado deste aparelho. Se você estiver conectado à sua conta, a cópia salva on-line também será apagada, e o link compartilhado deixará de funcionar. Para guardar uma cópia, baixe um backup (JSON) antes de continuar."
   },
   "roles": {
     "giving_receiving": {

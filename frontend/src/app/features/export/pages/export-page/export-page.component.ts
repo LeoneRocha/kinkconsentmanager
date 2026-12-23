@@ -30,6 +30,7 @@ import {
   AuthService,
   BackgroundTaskWorkerService,
   ChecklistAutosaveService,
+  ChecklistSessionService,
   ChecklistStateService,
   DraftImportWorkerService,
   I18nService,
@@ -81,6 +82,7 @@ import { buildProfileExportSection } from '../../utils';
 })
 export class ExportPageComponent implements OnInit {
   private readonly checklistState = inject(ChecklistStateService);
+  private readonly checklistSession = inject(ChecklistSessionService);
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly auth = inject(AuthService);
   private readonly profileApi = inject(ProfileApiService);
@@ -669,8 +671,10 @@ export class ExportPageComponent implements OnInit {
       const validation = outcome.validation;
 
       if (validation.valid && validation.draft) {
-        await this.checklistState.importDraftWithEdition(validation.draft);
-        void this.autosave.saveNow();
+        const imported = await this.checklistSession.importDraft(validation.draft);
+        if (imported !== 'imported') {
+          return; // cancelada na confirmação ou recusada (o serviço já avisou); nada mudou
+        }
         this.generatedAtDate.set(new Date());
         this.telemetry.trackEvent('checklist_json_imported', {
           source: 'export_page',

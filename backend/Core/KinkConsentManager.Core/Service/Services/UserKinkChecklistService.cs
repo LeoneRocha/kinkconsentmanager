@@ -191,6 +191,11 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 return mergeRejection;
             }
 
+            if (existing is { VersionType: ChecklistVersionType.Minimal } && versionType == ChecklistVersionType.Complete)
+            {
+                storedAnswersJson = await ApplyUpgradePrefillAsync(userKinkId, document, cancellationToken);
+            }
+
             var completion = await _completionService.EvaluateAsync(
                 normalizedSchemaVersion,
                 storedAnswersJson,
@@ -221,6 +226,55 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         {
             _logger.LogError(ex, "Error upserting online checklist for UserKinkId {UserKinkId}.", userKinkId);
             return BuildUnexpectedErrorResponse<UserKinkChecklistDto>();
+        }
+    }
+
+    /// <summary>
+    /// Subida Mínima para Completa: preenche com o perfil só as perguntas novas da Completa que ainda não têm resposta,
+    /// marcadas como <c>prefilled</c>. Respostas existentes nunca mudam; sem nada novo devolve o JSON original.
+    /// </summary>
+    private async Task<string> ApplyUpgradePrefillAsync(
+        long userKinkId,
+        ChecklistAnswersDocument document,
+        CancellationToken cancellationToken)
+    {
+        var answersJson = document.ToJson();
+        var schemaVersion = document.SchemaVersion;
+        var complete = _schemaCatalog.GetSchema(ChecklistVersionType.Complete, schemaVersion);
+        var minimal = _schemaCatalog.GetSchema(ChecklistVersionType.Minimal, schemaVersion);
+        if (complete is null || minimal is null)
+        {
+            return answersJson;
+        }
+
+        var prefill = await _prefillService.BuildAsync(userKinkId, complete, cancellationToken);
+        if (prefill.Entries.Count == 0)
+        {
+            return answersJson;
+        }
+
+        var minimalUids = minimal.Items.Select(i => i.QuestionUid).ToHashSet(StringComparer.Ordinal);
+        var additions = prefill.Entries
+            .Where(e => !minimalUids.Contains(e.QuestionUid) && !document.Answers.ContainsKey(e.QuestionUid))
+            .ToList();
+        if (additions.Count == 0)
+        {
+            return answersJson;
+        }
+
+        try
+        {
+            return ChecklistAnswersDocument
+                .FromEntries(schemaVersion, _schemaCatalog, document.Answers.Values.Concat(additions), ChecklistVersionType.Complete)
+                .ToJson();
+        }
+        catch (ChecklistAnswersFormatException ex)
+        {
+            _logger.LogWarning(
+                "Upgrade prefill dropped for UserKinkId {UserKinkId} (Error {FormatError}).",
+                userKinkId,
+                ex.Error);
+            return answersJson;
         }
     }
 
@@ -1495,7 +1549,13 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         ChecklistVersionType versionType,
         CancellationToken cancellationToken)
     {
-        var prefill = await _prefillService.BuildAsync(userKinkId, schemaVersion, cancellationToken);
+        var schema = _schemaCatalog.GetSchema(versionType, schemaVersion);
+        if (schema is null)
+        {
+            return EmptyAnswersJson;
+        }
+
+        var prefill = await _prefillService.BuildAsync(userKinkId, schema, cancellationToken);
         if (prefill.Entries.Count == 0)
         {
             return EmptyAnswersJson;

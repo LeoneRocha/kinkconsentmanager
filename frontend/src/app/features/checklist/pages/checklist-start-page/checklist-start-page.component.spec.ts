@@ -17,6 +17,8 @@ import {
   ChecklistStateService,
   UiFeedbackHostService,
   ChecklistCatalogService,
+  ChecklistSessionService,
+  TelemetryService,
 } from '../../../../core/services';
 import { ChecklistStartPageComponent } from './checklist-start-page.component';
 import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
@@ -282,6 +284,50 @@ describe('ChecklistStartPageComponent', () => {
     expect(successSpy).toHaveBeenCalled();
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
   });
+
+  // Cenário: Importação de JSON válido que a sessão cancela (confirmação de subida) ou recusa (regra de edições).
+  // Objetivo: Nada muda: sem autosave, sem toast de sucesso, sem telemetria de importação e sem navegação.
+  it.each(['cancelled', 'refused'] as const)(
+    'should not save, toast, track nor navigate when the session %s the import',
+    async (outcome) => {
+      // Arrange
+      await setup();
+      const importSpy = jest
+        .spyOn(TestBed.inject(ChecklistSessionService), 'importDraft')
+        .mockResolvedValue(outcome);
+      const saveNowSpy = jest.spyOn(autosaveService, 'saveNow');
+      const successSpy = jest.spyOn(feedbackHost, 'success');
+      const trackSpy = jest.spyOn(TestBed.inject(TelemetryService), 'trackEvent');
+      const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+      const content = JSON.stringify({
+        schemaVersion: '1.0.0',
+        exportedAt: '2026-11-25T00:00:00.000Z',
+        language: 'pt-BR',
+        answers: { item_safeword: { selectedOption: 'opt_traffic' } },
+      });
+      const file = new File([content], 'draft.json', { type: 'application/json' });
+      Object.defineProperty(file, 'text', { value: () => Promise.resolve(content) });
+      const fileInput = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        'app-checklist-mode-selector input[type="file"]',
+      )!;
+      Object.defineProperty(fileInput, 'files', {
+        value: { 0: file, length: 1, item: (i: number) => (i === 0 ? file : null) },
+        configurable: true,
+      });
+
+      // Act
+      fileInput.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+
+      // Assert
+      expect(importSpy).toHaveBeenCalledTimes(1);
+      expect(saveNowSpy).not.toHaveBeenCalled();
+      expect(successSpy).not.toHaveBeenCalled();
+      expect(trackSpy).not.toHaveBeenCalledWith('checklist_json_imported', expect.anything());
+      expect(navigateSpy).not.toHaveBeenCalled();
+      expect(checklistState.hasConfirmedStartMode()).toBe(false);
+    },
+  );
 
   // Cenário: Usuário autenticado acessa /checklist ("Como você prefere preencher o checklist?") com dados salvos em UserKinkCheclists.
   // Objetivo: Hidratar respostas on-line, exibir "Progresso on-line encontrado" e todos os 4 botões com "Continuar neste modo".

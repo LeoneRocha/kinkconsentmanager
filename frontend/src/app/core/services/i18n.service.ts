@@ -6,6 +6,7 @@ import {
   ChecklistParticipantRoleType,
   ChecklistRolePairType,
   ChecklistScaleLevelType,
+  ChecklistVersionType,
   participantRoleToLegacyKey,
   ChecklistSchema,
   getScaleAnswerValue,
@@ -340,6 +341,7 @@ export class I18nService {
       ),
       generatedAtValue,
       ...ownerFields,
+      ...this.buildEditionLabelField(schema, currentLang),
       notAnsweredLabel: this.resolveFirstUiKey(
         ['notAnswered', 'preview.notAnswered', 'checklist.notAnswered'],
         this.pickLocalizedFallback(currentLang, {
@@ -363,6 +365,39 @@ export class I18nService {
       items: localizedMaps.items,
       options: localizedMaps.options,
     };
+  }
+
+  /** Nome da edição do catálogo (`?? Minimal`); só Mínima e Completa têm nome público, as demais não geram o campo. */
+  private buildEditionLabelField(
+    schema: ChecklistSchema,
+    lang: SupportedLanguage,
+  ): { readonly editionLabel?: string } {
+    const versionType = schema.versionType ?? ChecklistVersionType.Minimal;
+    if (versionType === ChecklistVersionType.Complete) {
+      return {
+        editionLabel: this.resolveFirstUiKey(
+          ['checklistEditionComplete'],
+          this.pickLocalizedFallback(lang, {
+            'pt-BR': 'Edição Completa',
+            'es-ES': 'Edición Completa',
+            'en-US': 'Complete Edition',
+          }),
+        ),
+      };
+    }
+    if (versionType === ChecklistVersionType.Minimal) {
+      return {
+        editionLabel: this.resolveFirstUiKey(
+          ['checklistEditionMinimal'],
+          this.pickLocalizedFallback(lang, {
+            'pt-BR': 'Edição Mínima',
+            'es-ES': 'Edición Mínima',
+            'en-US': 'Minimal Edition',
+          }),
+        ),
+      };
+    }
+    return {};
   }
 
   /** Monta os rótulos de todos os pares de papéis usados pelo schema, além dos pares padrão. */

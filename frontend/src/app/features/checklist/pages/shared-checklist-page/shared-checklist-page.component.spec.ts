@@ -4,13 +4,17 @@ import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 import {
   fixtureUid,
+  buildCompleteEditionSchema,
   buildGroup,
   buildSchema,
+  EDITION_COMPLETE_ONLY_ITEM_ID,
 } from '../../../../core/testing/checklist-schema.fixtures';
-import { ChecklistScaleLevelType } from '../../../../core/models/enums';
+import { ChecklistScaleLevelType, ChecklistVersionType } from '../../../../core/models/enums';
+import { ChecklistCatalogRequest } from '../../../../core/repositories';
+import { ChecklistSchema } from '../../../../core/models';
 import { API_BASE_URL, ChecklistCatalogService } from '../../../../core/services';
 import { SharedChecklistPageComponent } from './shared-checklist-page.component';
 
@@ -18,13 +22,21 @@ const MOCK_SCHEMA = buildSchema({
   groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })],
 });
 
+const COMPLETE_SCHEMA = buildCompleteEditionSchema();
+
 describe('SharedChecklistPageComponent', () => {
   let fixture: ComponentFixture<SharedChecklistPageComponent>;
   let httpMock: HttpTestingController;
   let meta: Meta;
+  let loadMock: jest.Mock<Observable<ChecklistSchema>, [ChecklistCatalogRequest?]>;
+  let activateMock: jest.Mock;
 
   beforeEach(async () => {
     sessionStorage.clear();
+    loadMock = jest.fn((request?: ChecklistCatalogRequest) =>
+      of(request?.versionType === ChecklistVersionType.Complete ? COMPLETE_SCHEMA : MOCK_SCHEMA),
+    );
+    activateMock = jest.fn();
     await TestBed.configureTestingModule({
       imports: [SharedChecklistPageComponent],
       providers: [
@@ -49,7 +61,7 @@ describe('SharedChecklistPageComponent', () => {
         },
         {
           provide: ChecklistCatalogService,
-          useValue: { load: () => of(MOCK_SCHEMA), current: () => MOCK_SCHEMA },
+          useValue: { load: loadMock, activate: activateMock, current: () => MOCK_SCHEMA },
         },
       ],
     }).compileComponents();
@@ -154,6 +166,83 @@ describe('SharedChecklistPageComponent', () => {
     const answers = fixture.componentInstance['answers']();
     expect(Object.keys(answers)).toEqual(['item_rope']);
     expect(answers['item_rope'].primaryScale).toBe(ChecklistScaleLevelType.Enjoy);
+  });
+
+  // Cenário: o link compartilhado é de uma checklist da Edição Completa e o catálogo ativo do visitante é outro.
+  // Objetivo: carregar o catálogo da Completa sem ativá-lo, ler as respostas só da Completa e mostrar o rótulo da edição (RC-34).
+  it('should load the Complete catalog for a Complete link without activating it', () => {
+    // Arrange
+    fixture.detectChanges();
+
+    // Act
+    httpMock.expectOne('/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '2.0',
+        versionType: ChecklistVersionType.Complete,
+        language: 'pt-BR',
+        answersJson: JSON.stringify({
+          formatVersion: 2,
+          answers: {
+            [fixtureUid('question', EDITION_COMPLETE_ONLY_ITEM_ID)]: {
+              questionUid: fixtureUid('question', EDITION_COMPLETE_ONLY_ITEM_ID),
+              legacyId: EDITION_COMPLETE_ONLY_ITEM_ID,
+              primaryScale: 'enjoy',
+            },
+          },
+        }),
+        completedAtUtc: '2026-11-28T12:00:00.000Z',
+        updatedAt: '2026-11-28T12:00:00.000Z',
+        owner: 'user.kink',
+      },
+    });
+    fixture.detectChanges();
+
+    // Assert
+    const instance = fixture.componentInstance;
+    expect(loadMock).toHaveBeenCalledTimes(1);
+    expect(loadMock.mock.calls[0][0]?.versionType).toBe(ChecklistVersionType.Complete);
+    expect(activateMock).not.toHaveBeenCalled();
+    expect(instance['schema']()).toBe(COMPLETE_SCHEMA);
+    expect(Object.keys(instance['answers']())).toEqual([EDITION_COMPLETE_ONLY_ITEM_ID]);
+    expect(instance['previewTexts']()?.editionLabel).toBe('Edição Completa');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="preview-edition"]')?.textContent,
+    ).toContain('Edição Completa');
+  });
+
+  // Cenário: link sem `versionType` (resposta antiga) e link explícito da Mínima.
+  // Objetivo: ambos seguem o catálogo da Mínima, sem ativação, com o rótulo da Mínima.
+  it.each([
+    ['without versionType', undefined],
+    ['with the Minimal versionType (0)', ChecklistVersionType.Minimal],
+  ])('should keep the Minimal catalog for a link %s', (_label, versionType) => {
+    // Arrange
+    fixture.detectChanges();
+
+    // Act
+    httpMock.expectOne('/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '1.0.0',
+        ...(versionType === undefined ? {} : { versionType }),
+        language: 'pt-BR',
+        answersJson: '{"item_rope":{"primaryScale":"enjoy"}}',
+        completedAtUtc: '2026-11-28T12:00:00.000Z',
+        updatedAt: '2026-11-28T12:00:00.000Z',
+        owner: 'user.kink',
+      },
+    });
+    fixture.detectChanges();
+
+    // Assert
+    const instance = fixture.componentInstance;
+    expect(loadMock.mock.calls[0][0]?.versionType).toBeUndefined();
+    expect(activateMock).not.toHaveBeenCalled();
+    expect(instance['schema']()).toBe(MOCK_SCHEMA);
+    expect(Object.keys(instance['answers']())).toEqual(['item_rope']);
   });
 
   it('should show not found for invalid token without calling API', async () => {

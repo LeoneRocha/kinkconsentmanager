@@ -339,6 +339,7 @@ export class ChecklistCloudAutosaveService {
   ): Promise<ChecklistCloudRestoreResult> {
     // Edição primeiro: o catálogo certo precisa estar ativo antes do parse, senão as respostas só da Completa se perdem.
     await this.ensureEditionActive(remote.versionType);
+    this.adoptHigherRemoteEdition(remote);
     const remoteAnswers = this.answersPayload.parse(remote.answersJson);
     const remoteTimestamp = remote.updatedAt || remote.clientUpdatedAtUtc;
 
@@ -354,6 +355,24 @@ export class ChecklistCloudAutosaveService {
     }
 
     return await this.resolveConflict(remote, remoteAnswers, localDraft, remoteTimestamp);
+  }
+
+  /**
+   * Servidor já na edição maior (ex.: a subida gravou, mas a resposta se perdeu e o app voltou à Mínima): o state adota a
+   * edição do servidor antes de qualquer comparação ou envio, para nunca mandar um PUT que rebaixa a edição.
+   */
+  private adoptHigherRemoteEdition(remote: CloudChecklistDto): void {
+    const remoteEdition = resolveVersionType(remote.versionType);
+    if (remoteEdition !== null && remoteEdition > this.checklistState.versionType()) {
+      this.checklistState.setVersionType(remoteEdition);
+      const schema = this.catalog.current();
+      if (
+        schema !== null &&
+        (schema.versionType ?? ChecklistVersionType.Minimal) === remoteEdition
+      ) {
+        this.checklistState.initializeSchema(schema);
+      }
+    }
   }
 
   /** Aplica o registro remoto quando não há rascunho local relevante e limpa o autosave local. */
@@ -422,17 +441,42 @@ export class ChecklistCloudAutosaveService {
   private async uploadPayloadToCloud(
     expectedVersion: number | null,
   ): Promise<ChecklistCloudSaveResult> {
+    const result = await this.putCurrentChecklist(expectedVersion);
+    if (result === null) {
+      return { saved: false, savedAt: null };
+    }
+    return { saved: true, savedAt: result.savedAt };
+  }
+
+  /**
+   * Subida de edição (Mínima para Completa): envia o PUT com `versionType` e a `expectedVersion` conhecida, sem o diálogo
+   * de conflito. Devolve o registro salvo (com as respostas que o servidor pré-preencheu) ou `null` em qualquer falha
+   * (409, 400, rede ou envio bloqueado), para o chamador reverter.
+   */
+  async upgradeEditionOnCloud(): Promise<CloudChecklistDto | null> {
+    try {
+      const result = await this.putCurrentChecklist(this.remoteVersionSignal());
+      return result?.dto ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** PUT do snapshot atual; `null` quando o envio é bloqueado (edição sem suporte ou sem catálogo da edição ativo). */
+  private async putCurrentChecklist(
+    expectedVersion: number | null,
+  ): Promise<{ readonly dto: CloudChecklistDto; readonly savedAt: string } | null> {
     if (!this.checklistState.isVersionSupported()) {
       // Edição sem catálogo neste app: não envia o PUT (geraria 400 Downgrade) e não marca erro de sincronização.
       this.warnWhenVersionUnsupported();
-      return { saved: false, savedAt: null };
+      return null;
     }
     const draft = this.checklistState.exportDraftSnapshot(this.i18n.currentLang());
     const answersJson = await this.buildAnswersJson(draft.answers);
     if (answersJson === null) {
       // Fora da Mínima, sem o catálogo da edição ativo: não envia (o v1 legado apagaria respostas em silêncio).
       this.syncErrorSignal.set(true);
-      return { saved: false, savedAt: null };
+      return null;
     }
     const request: UpsertCloudChecklistRequest = {
       schemaVersion: draft.schemaVersion,
@@ -448,7 +492,7 @@ export class ChecklistCloudAutosaveService {
     this.remoteVersionSignal.set(savedDto.version);
     this.applyShareState(savedDto);
     this.syncErrorSignal.set(false);
-    return { saved: true, savedAt };
+    return { dto: savedDto, savedAt };
   }
 
   /**

@@ -85,6 +85,8 @@ export class ChecklistAutosaveService {
   private intervalHandle: ReturnType<typeof setInterval> | null = null;
   /** Identificador do timer de debounce do modo on-line. */
   private debounceHandle: ReturnType<typeof setTimeout> | null = null;
+  /** Execução exclusiva em andamento (salvamento ou subida de edição); `null` quando livre. */
+  private activeRun: Promise<unknown> | null = null;
   /** Listener de `pagehide` que grava alterações pendentes ao sair da página. */
   private pageHideListener: (() => void) | null = null;
 
@@ -259,35 +261,54 @@ export class ChecklistAutosaveService {
     if (this.isSavingSignal()) {
       return false;
     }
+    return this.runExclusive(() => this.persistCurrent(options));
+  }
 
+  /**
+   * Executa `task` com exclusão mútua em relação aos salvamentos: aguarda o salvamento em voo terminar, cancela o debounce
+   * pendente e mantém `isSaving` ligado até o fim, de modo que nenhum autosave concorrente faça PUT com a mesma
+   * `expectedVersion`. A tarefa recebe `persist`, o salvamento sem trava, para não competir consigo mesma.
+   */
+  async runExclusive<T>(task: (persist: () => Promise<boolean>) => Promise<T>): Promise<T> {
+    while (this.activeRun !== null) {
+      await this.activeRun.catch(() => undefined);
+    }
     this.clearDebounceTimer();
     this.isSavingSignal.set(true);
     try {
-      const fingerprint = this.computeStateFingerprint();
-
-      if (this.isOnlineMode()) {
-        const result = await this.cloudAutosave.save(options);
-        if (result.saved) {
-          this.lastAutosavedAtSignal.set(result.savedAt);
-          this.lastSavedFingerprintSignal.set(fingerprint);
-          return true;
-        }
-        if (result.reloadedFromCloud) {
-          this.lastAutosavedAtSignal.set(result.savedAt);
-          this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
-        }
-        return false;
-      }
-
-      const localResult = await this.localAutosave.save();
-      if (localResult.saved) {
-        this.lastAutosavedAtSignal.set(localResult.savedAt);
-        this.lastSavedFingerprintSignal.set(fingerprint);
-      }
-      return localResult.saved;
+      const run = task(() => this.persistCurrent());
+      this.activeRun = run;
+      return await run;
     } finally {
+      this.activeRun = null;
       this.isSavingSignal.set(false);
     }
+  }
+
+  /** Salva no destino do modo de sessão ativo e atualiza os marcadores de "salvo"; o chamador já detém a trava. */
+  private async persistCurrent(options?: { readonly forceOverwrite?: boolean }): Promise<boolean> {
+    const fingerprint = this.computeStateFingerprint();
+
+    if (this.isOnlineMode()) {
+      const result = await this.cloudAutosave.save(options);
+      if (result.saved) {
+        this.lastAutosavedAtSignal.set(result.savedAt);
+        this.lastSavedFingerprintSignal.set(fingerprint);
+        return true;
+      }
+      if (result.reloadedFromCloud) {
+        this.lastAutosavedAtSignal.set(result.savedAt);
+        this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+      }
+      return false;
+    }
+
+    const localResult = await this.localAutosave.save();
+    if (localResult.saved) {
+      this.lastAutosavedAtSignal.set(localResult.savedAt);
+      this.lastSavedFingerprintSignal.set(fingerprint);
+    }
+    return localResult.saved;
   }
 
   /**

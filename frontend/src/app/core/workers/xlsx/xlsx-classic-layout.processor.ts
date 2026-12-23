@@ -231,7 +231,9 @@ export const classicXlsxLayoutProcessor: XlsxLayoutProcessor = {
       input.texts.owner && input.texts.owner.trim().length > 0
         ? `${input.texts.ownerLabel ?? 'Checklist preenchido por'} ${input.texts.owner.trim()}`
         : null;
-    const generatedLine = `${input.texts.generatedAtLabel}: ${input.texts.generatedAtValue}`;
+    const editionPart =
+      input.texts.editionLabel === undefined ? '' : `  •  ${input.texts.editionLabel}`;
+    const generatedLine = `${input.texts.generatedAtLabel}: ${input.texts.generatedAtValue}${editionPart}`;
     mergeAndFill(1, 1, 11, {
       value: ownerLine ? `${ownerLine}  •  ${generatedLine}` : generatedLine,
       styleId: XLSX_STYLES.META_PLAIN,

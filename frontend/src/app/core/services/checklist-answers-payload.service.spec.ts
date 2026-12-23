@@ -419,3 +419,80 @@ describe('ChecklistAnswersPayloadService with several editions loaded', () => {
     );
   });
 });
+
+describe('ChecklistAnswersPayloadService.parseForSchema', () => {
+  // Cenário: Mínima ativa e link da Completa com uma resposta exclusiva da Completa.
+  // Objetivo: `parse` (catálogo ativo) descarta a resposta; `parseForSchema` a lê pelo catálogo do link sem trocar o ativo.
+  it('should read the answers of another edition without changing the active catalog', async () => {
+    // Arrange
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CHECKLIST_CATALOG_ADAPTERS,
+          useValue: buildEditionCatalogAdapter(),
+          multi: true,
+        },
+      ],
+    });
+    const catalog = TestBed.inject(ChecklistCatalogService);
+    const payload = TestBed.inject(ChecklistAnswersPayloadService);
+    await catalog.ensureEditionActive(ChecklistVersionType.Minimal);
+    const complete = await firstValueFrom(
+      catalog.load({
+        version: '3.1',
+        source: 'static',
+        versionType: ChecklistVersionType.Complete,
+      }),
+    );
+    const rawJson = wrapV2({
+      [fixtureUid('question', EDITION_COMPLETE_ONLY_ITEM_ID)]: {
+        questionUid: fixtureUid('question', EDITION_COMPLETE_ONLY_ITEM_ID),
+        legacyId: EDITION_COMPLETE_ONLY_ITEM_ID,
+        primaryScale: 'enjoy',
+      },
+    });
+
+    // Act
+    const withActive = payload.parse(rawJson);
+    const withLinkSchema = payload.parseForSchema(rawJson, complete);
+
+    // Assert
+    expect(Object.keys(withActive)).toEqual([]);
+    expect(Object.keys(withLinkSchema)).toEqual([EDITION_COMPLETE_ONLY_ITEM_ID]);
+    expect(catalog.current()?.versionType).toBe(ChecklistVersionType.Minimal);
+  });
+
+  // Cenário: JSON ausente, vazio ou inválido.
+  // Objetivo: devolver mapa vazio, como o `parse`.
+  it.each([null, undefined, '', 'not-json'])('should return an empty map for %p', (rawJson) => {
+    // Arrange
+    const payload = TestBed.inject(ChecklistAnswersPayloadService);
+
+    // Act
+    const result = payload.parseForSchema(rawJson, CATALOG);
+
+    // Assert
+    expect(result).toEqual({});
+  });
+
+  // Cenário: payload v3 numérico, com e sem resposta de pergunta fora do schema do link.
+  // Objetivo: a resposta do schema é lida (mantendo o 0) e a fora do schema é descartada.
+  it.each([
+    ['only in-schema answers', {}, ['q_scale']],
+    ['an answer outside the link schema', { question_unknown_x: { primaryScale: 4 } }, ['q_scale']],
+  ])('should read a v3 payload with %s', (_label, extraAnswers, expectedKeys) => {
+    // Arrange
+    const payload = TestBed.inject(ChecklistAnswersPayloadService);
+    const rawJson = JSON.stringify({
+      formatVersion: 3,
+      answers: { q_scale: { primaryScale: 0 }, ...extraAnswers },
+    });
+
+    // Act
+    const result = payload.parseForSchema(rawJson, CATALOG);
+
+    // Assert
+    expect(Object.keys(result)).toEqual(expectedKeys);
+    expect(result['q_scale'].primaryScale).toBe(ChecklistScaleLevelType.NotApplicable);
+  });
+});

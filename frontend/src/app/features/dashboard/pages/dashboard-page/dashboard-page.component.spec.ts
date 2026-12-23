@@ -20,11 +20,18 @@ import {
   ChecklistCatalogService,
 } from '../../../../core/services';
 import { DashboardPageComponent } from './dashboard-page.component';
-import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  buildCompleteEditionSchema,
+  buildGroup,
+  buildMinimalEditionSchema,
+  EDITION_COMPLETE_ONLY_ITEM_ID,
+  EDITION_SHARED_ITEM_ID,
+} from '../../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
   ChecklistRolePairType,
   ChecklistScaleLevelType,
+  ChecklistVersionType,
 } from '../../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
@@ -67,7 +74,7 @@ describe('DashboardPageComponent', () => {
   let httpMock: HttpTestingController;
   let feedbackMock: jest.Mocked<Pick<UiFeedbackHostService, 'success' | 'error' | 'confirm'>>;
   let checklistSessionMock: jest.Mocked<
-    Pick<ChecklistSessionService, 'startNew' | 'clearSessionCaches'>
+    Pick<ChecklistSessionService, 'startNewWithConfirmation' | 'clearSessionCaches'>
   >;
   let getChecklistSchemaMock: jest.Mock<
     Observable<ChecklistSchema>,
@@ -89,7 +96,9 @@ describe('DashboardPageComponent', () => {
       >(() => of(true)),
     };
     checklistSessionMock = {
-      startNew: jest.fn(async () => true),
+      startNewWithConfirmation: jest.fn(
+        async (_versionType: ChecklistVersionType) => 'started' as const,
+      ),
       clearSessionCaches: jest.fn(() =>
         TestBed.inject(ChecklistAutosaveService).handleLogoutCleanup(),
       ),
@@ -135,9 +144,6 @@ describe('DashboardPageComponent', () => {
         dashboardChecklistCtaStart: 'Abrir Checklist',
         dashboardChecklistCtaContinue: 'Continuar Checklist',
         dashboardChecklistCtaStartNew: 'Iniciar novo',
-        dashboardChecklistStartNewConfirmTitle: 'Iniciar um novo preenchimento?',
-        dashboardChecklistStartNewConfirmMessage: 'O preenchimento atual será substituído.',
-        dashboardChecklistStartNewConfirmYes: 'Sim, iniciar novo',
         dashboardChecklistStartNewSuccess:
           'Novo preenchimento iniciado. Escolha um modo para começar.',
         dashboardChecklistStartNewError: 'Não foi possível iniciar um novo preenchimento.',
@@ -243,6 +249,42 @@ describe('DashboardPageComponent', () => {
     expect(card.querySelector('[data-action="start-new-checklist"]')).not.toBeNull();
   });
 
+  // Cenário: checklist da Edição Completa com uma resposta numa pergunta que só existe na Completa.
+  // Objetivo: o progresso do painel usa o total de perguntas da Completa (RC-33).
+  it('should show progress against the total of the Complete edition', async () => {
+    checklistState.initializeSchema(buildCompleteEditionSchema());
+    checklistState.setVersionType(ChecklistVersionType.Complete);
+    checklistState.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const badge = (fixture.nativeElement as HTMLElement).querySelector(
+      '.dashboard__progress-badge',
+    );
+    expect(badge?.textContent).toContain('1 / 3 (33%)');
+  });
+
+  // Cenário: checklist da Edição Mínima que guarda uma resposta de pergunta que só existe na Completa.
+  // Objetivo: a Mínima não conta perguntas nem respostas da Completa (RC-33).
+  it('should not count Complete-only questions in the Minimal edition progress', async () => {
+    checklistState.initializeSchema(buildMinimalEditionSchema());
+    checklistState.setItemAnswer(EDITION_SHARED_ITEM_ID, {
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+    });
+    checklistState.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const badge = (fixture.nativeElement as HTMLElement).querySelector(
+      '.dashboard__progress-badge',
+    );
+    expect(badge?.textContent).toContain('1 / 1 (100%)');
+  });
+
   // Cenário: Usuário com progresso no Dashboard confirma "Iniciar novo".
   // Objetivo: Resetar a sessão e ir para /checklist para escolher o modo.
   it('should start a new checklist from dashboard CTA and open the mode picker', async () => {
@@ -255,14 +297,38 @@ describe('DashboardPageComponent', () => {
     hostEl.querySelector<HTMLButtonElement>('[data-action="start-new-checklist"]')!.click();
     await fixture.whenStable();
 
-    expect(feedbackMock.confirm).toHaveBeenCalled();
-    expect(checklistSessionMock.startNew).toHaveBeenCalledTimes(1);
+    expect(checklistSessionMock.startNewWithConfirmation).toHaveBeenCalledTimes(1);
+    expect(checklistSessionMock.startNewWithConfirmation).toHaveBeenCalledWith(
+      ChecklistVersionType.Minimal,
+    );
     expect(feedbackMock.success).toHaveBeenCalledWith(
       'Novo preenchimento iniciado. Escolha um modo para começar.',
       expect.objectContaining({ actionLabel: 'OK' }),
     );
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist']);
     expect(navigateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  // Cenário: Usuário com progresso cancela a confirmação de perda (feita pela sessão).
+  // Objetivo: Nada é anunciado nem navegado.
+  it('should neither toast nor navigate when the start-new confirmation is cancelled', async () => {
+    // Arrange
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    checklistSessionMock.startNewWithConfirmation.mockResolvedValueOnce('cancelled');
+    checklistState.initializeSchema(MOCK_SCHEMA);
+    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
+    fixture.detectChanges();
+
+    // Act
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-action="start-new-checklist"]')!
+      .click();
+    await fixture.whenStable();
+
+    // Assert
+    expect(feedbackMock.success).not.toHaveBeenCalled();
+    expect(feedbackMock.error).not.toHaveBeenCalled();
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 
   // Cenário: Clique do usuário no cartão do Checklist no Dashboard.

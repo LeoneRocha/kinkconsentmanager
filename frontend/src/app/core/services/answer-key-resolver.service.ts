@@ -15,29 +15,50 @@ export interface AnswerKeyPair {
   readonly selectedOptionUids?: readonly (string | null)[];
 }
 
-/** Índices das perguntas do catálogo por UID e por ID legado. */
-interface ResolverIndex {
-  readonly byUid: ReadonlyMap<string, ItemDefinition>;
-  readonly byLegacyId: ReadonlyMap<string, ItemDefinition>;
+/** Consulta de chaves de pergunta e opção (UID e ID legado); implementada pelo resolvedor do catálogo ativo e por `SchemaKeyLookup`. */
+export interface AnswerKeyLookup {
+  itemByKey(key: string): ItemDefinition | null;
+  optionUid(questionUid: string, idOrUid: string): string | null;
+  optionLegacyId(questionUid: string, uidOrId: string): string | null;
 }
 
-/** Índice vazio usado enquanto não há catálogo carregado. */
-const EMPTY_INDEX: ResolverIndex = { byUid: new Map(), byLegacyId: new Map() };
+/**
+ * Consulta de chaves sobre um catálogo específico, sem depender do catálogo ativo do `ChecklistCatalogService`.
+ * Serve para ler dados de outra edição (ex.: link compartilhado) sem trocar a edição ativa do usuário.
+ */
+export class SchemaKeyLookup implements AnswerKeyLookup {
+  private readonly byUid = new Map<string, ItemDefinition>();
+  private readonly byLegacyId = new Map<string, ItemDefinition>();
 
-/** Constrói os índices por UID e ID legado a partir do catálogo; sem catálogo, devolve o índice vazio. */
-function buildIndex(schema: ChecklistSchema | null): ResolverIndex {
-  if (!schema) {
-    return EMPTY_INDEX;
-  }
-  const byUid = new Map<string, ItemDefinition>();
-  const byLegacyId = new Map<string, ItemDefinition>();
-  for (const group of schema.groups) {
-    for (const item of group.items) {
-      byUid.set(item.questionUid, item);
-      byLegacyId.set(item.id, item);
+  constructor(schema: ChecklistSchema | null) {
+    for (const group of schema?.groups ?? []) {
+      for (const item of group.items) {
+        this.byUid.set(item.questionUid, item);
+        this.byLegacyId.set(item.id, item);
+      }
     }
   }
-  return { byUid, byLegacyId };
+
+  /** Item por UID ou ID legado. */
+  itemByKey(key: string): ItemDefinition | null {
+    return this.byUid.get(key) ?? this.byLegacyId.get(key) ?? null;
+  }
+
+  /** Converte um ID legado (ou UID) de opção no UID da opção dentro da pergunta; `null` se desconhecido. */
+  optionUid(questionUid: string, idOrUid: string): string | null {
+    return this.findOption(questionUid, idOrUid)?.optionUid ?? null;
+  }
+
+  /** Converte um UID (ou ID legado) de opção no ID legado da opção dentro da pergunta; `null` se desconhecido. */
+  optionLegacyId(questionUid: string, uidOrId: string): string | null {
+    return this.findOption(questionUid, uidOrId)?.id ?? null;
+  }
+
+  /** Procura a opção da pergunta por UID ou ID legado. */
+  findOption(questionUid: string, key: string): ChoiceOptionDefinition | null {
+    const item = this.itemByKey(questionUid);
+    return item?.options?.find((o) => o.optionUid === key || o.id === key) ?? null;
+  }
 }
 
 /**
@@ -47,13 +68,12 @@ function buildIndex(schema: ChecklistSchema | null): ResolverIndex {
 @Injectable({ providedIn: 'root' })
 export class AnswerKeyResolver {
   private readonly catalog = inject(ChecklistCatalogService);
-  /** Índice recalculado automaticamente quando o catálogo atual muda. */
-  private readonly index = computed(() => buildIndex(this.catalog.current()));
+  /** Consulta recalculada automaticamente quando o catálogo atual muda. */
+  private readonly lookup = computed(() => new SchemaKeyLookup(this.catalog.current()));
 
   /** Item por UID ou ID legado. */
   itemByKey(key: string): ItemDefinition | null {
-    const { byUid, byLegacyId } = this.index();
-    return byUid.get(key) ?? byLegacyId.get(key) ?? null;
+    return this.lookup().itemByKey(key);
   }
 
   /** Converte um ID legado (ou UID) no UID da pergunta; `null` se desconhecido. */
@@ -68,12 +88,12 @@ export class AnswerKeyResolver {
 
   /** Converte um ID legado (ou UID) de opção no UID da opção dentro da pergunta; `null` se desconhecido. */
   optionUid(questionUid: string, idOrUid: string): string | null {
-    return this.findOption(questionUid, idOrUid)?.optionUid ?? null;
+    return this.lookup().optionUid(questionUid, idOrUid);
   }
 
   /** Converte um UID (ou ID legado) de opção no ID legado da opção dentro da pergunta; `null` se desconhecido. */
   optionLegacyId(questionUid: string, uidOrId: string): string | null {
-    return this.findOption(questionUid, uidOrId)?.id ?? null;
+    return this.lookup().optionLegacyId(questionUid, uidOrId);
   }
 
   /**
@@ -160,7 +180,6 @@ export class AnswerKeyResolver {
 
   /** Procura a opção da pergunta por UID ou ID legado. */
   private findOption(questionUid: string, key: string): ChoiceOptionDefinition | null {
-    const item = this.itemByKey(questionUid);
-    return item?.options?.find((o) => o.optionUid === key || o.id === key) ?? null;
+    return this.lookup().findOption(questionUid, key);
   }
 }

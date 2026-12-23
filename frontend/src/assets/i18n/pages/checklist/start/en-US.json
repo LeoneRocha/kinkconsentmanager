@@ -35,9 +35,6 @@
     "modePickerCompletedReview": "Continue answering",
     "modePickerCompletedExport": "Export",
     "modePickerStartNewButton": "Start new",
-    "modePickerStartNewConfirmTitle": "Start a new checklist?",
-    "modePickerStartNewConfirmMessage": "Your current answers will be erased from this device. If you are signed in to your account, the copy saved online will be erased too, and your share link will stop working. To keep a copy, download a backup (JSON) before you continue.",
-    "modePickerStartNewConfirmYes": "Yes, start new",
     "modePickerStartNewSuccess": "New checklist started.",
     "modePickerStartNewError": "Could not start a new checklist. Please try again."
   }

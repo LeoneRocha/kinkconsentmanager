@@ -35,9 +35,6 @@
     "modePickerCompletedReview": "Continuar respondendo",
     "modePickerCompletedExport": "Exportar",
     "modePickerStartNewButton": "Iniciar novo",
-    "modePickerStartNewConfirmTitle": "Iniciar um novo preenchimento?",
-    "modePickerStartNewConfirmMessage": "O preenchimento atual será apagado deste aparelho. Se você estiver conectado à sua conta, a cópia salva on-line também será apagada, e o link compartilhado deixará de funcionar. Para guardar uma cópia, baixe um backup (JSON) antes de continuar.",
-    "modePickerStartNewConfirmYes": "Sim, iniciar novo",
     "modePickerStartNewSuccess": "Novo preenchimento iniciado.",
     "modePickerStartNewError": "Não foi possível iniciar um novo preenchimento. Tente novamente."
   }

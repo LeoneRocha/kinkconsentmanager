@@ -42,7 +42,7 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
     /// <inheritdoc />
     public async Task<ChecklistProfilePrefillResult> BuildAsync(
         long userKinkId,
-        string schemaVersion,
+        ChecklistSchemaDefinition schema,
         CancellationToken cancellationToken = default)
     {
         try
@@ -59,7 +59,7 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
                 return ChecklistProfilePrefillResult.Empty;
             }
 
-            var result = BuildEntries(defaults, schemaVersion);
+            var result = BuildEntries(defaults, new PrefillContext(schema, _resolver.ForVersion(schema.VersionType)));
             _logger.LogInfo(
                 "Prefilled new checklist from profile defaults for UserKinkId {UserKinkId} (Applied {AppliedCount}, Discarded {DiscardedCount}).",
                 userKinkId,
@@ -85,16 +85,16 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
     /// <summary>
     /// Converte os padrões do perfil em respostas ordenadas pela ordem do schema, contando os padrões descartados.
     /// </summary>
-    private ChecklistProfilePrefillResult BuildEntries(
+    private static ChecklistProfilePrefillResult BuildEntries(
         Dictionary<string, ProfileChecklistDefault> defaults,
-        string schemaVersion)
+        PrefillContext context)
     {
         var built = new List<(int Order, ChecklistAnswerEntry Entry)>(defaults.Count);
         var discarded = 0;
 
         foreach (var (key, value) in defaults)
         {
-            var entry = TryBuildEntry(key, value, schemaVersion, out var order);
+            var entry = TryBuildEntry(key, value, context, out var order);
             if (entry is null)
             {
                 discarded++;
@@ -111,15 +111,15 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
     /// <summary>
     /// Monta a resposta de uma pergunta a partir do padrão do perfil. Devolve <c>null</c> quando a pergunta não existe, não é elegível ou o padrão deixou de ser válido.
     /// </summary>
-    private ChecklistAnswerEntry? TryBuildEntry(
+    private static ChecklistAnswerEntry? TryBuildEntry(
         string key,
         ProfileChecklistDefault? value,
-        string schemaVersion,
+        PrefillContext context,
         out int order)
     {
         order = 0;
         if (value is null
-            || !_resolver.TryResolveQuestion(schemaVersion, key, out var question)
+            || !context.Resolver.TryResolveQuestion(context.Schema.SchemaVersion, key, out var question)
             || !string.Equals(question.QuestionUid, key, StringComparison.Ordinal)
             || !question.ProfileEligible)
         {
@@ -128,7 +128,7 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
 
         // Mesma regra estrita do PUT do perfil: um padrão que deixou de ser válido é descartado.
         var single = new Dictionary<string, ProfileChecklistDefault>(1, StringComparer.Ordinal) { [key] = value };
-        if (ProfileChecklistDefaultsRules.CollectViolations(single, _resolver).Count > 0)
+        if (ProfileChecklistDefaultsRules.CollectViolations(single, context.Resolver).Count > 0)
         {
             return null;
         }
@@ -136,8 +136,8 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
         order = question.Order;
         return question.Type switch
         {
-            ChecklistQuestionType.SingleChoice => BuildSingleChoice(question, value, schemaVersion),
-            ChecklistQuestionType.MultipleChoice => BuildMultipleChoice(question, value, schemaVersion),
+            ChecklistQuestionType.SingleChoice => BuildSingleChoice(question, value, context),
+            ChecklistQuestionType.MultipleChoice => BuildMultipleChoice(question, value, context),
             ChecklistQuestionType.RestrictedText => BuildRestrictedText(question, value),
             _ => null
         };
@@ -146,12 +146,12 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
     /// <summary>
     /// Monta a resposta de uma pergunta de escolha única.
     /// </summary>
-    private ChecklistAnswerEntry? BuildSingleChoice(
+    private static ChecklistAnswerEntry? BuildSingleChoice(
         ChecklistSchemaItemDefinition question,
         ProfileChecklistDefault value,
-        string schemaVersion)
+        PrefillContext context)
     {
-        if (!TryResolveOption(question, value.SelectedOptionUid, schemaVersion, out var optionUid, out var legacyId))
+        if (!TryResolveOption(question, value.SelectedOptionUid, context, out var optionUid, out var legacyId))
         {
             return null;
         }
@@ -167,16 +167,16 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
     /// <summary>
     /// Monta a resposta de uma pergunta de múltipla escolha; qualquer opção inválida descarta a resposta inteira.
     /// </summary>
-    private ChecklistAnswerEntry? BuildMultipleChoice(
+    private static ChecklistAnswerEntry? BuildMultipleChoice(
         ChecklistSchemaItemDefinition question,
         ProfileChecklistDefault value,
-        string schemaVersion)
+        PrefillContext context)
     {
         var uids = new List<string>();
         var legacies = new List<string>();
         foreach (var raw in value.SelectedOptionUids ?? [])
         {
-            if (!TryResolveOption(question, raw, schemaVersion, out var optionUid, out var legacyId))
+            if (!TryResolveOption(question, raw, context, out var optionUid, out var legacyId))
             {
                 return null;
             }
@@ -202,10 +202,10 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
     /// <summary>
     /// Resolve a opção pelo catálogo, devolvendo o UID e o ID legado. A opção "outro" só vale quando a pergunta a permite.
     /// </summary>
-    private bool TryResolveOption(
+    private static bool TryResolveOption(
         ChecklistSchemaItemDefinition question,
         string? rawOptionUid,
-        string schemaVersion,
+        PrefillContext context,
         out string optionUid,
         out string legacyId)
     {
@@ -218,7 +218,7 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
             return question.AllowOtherOption;
         }
 
-        if (!_resolver.TryResolveOption(schemaVersion, question.QuestionUid, rawOptionUid, out var option))
+        if (!context.Resolver.TryResolveOption(context.Schema.SchemaVersion, question.QuestionUid, rawOptionUid, out var option))
         {
             return false;
         }
@@ -252,4 +252,11 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
             customText,
             ChecklistItemOriginType.Base,
             ChecklistReviewStatusType.Prefilled);
+
+    /// <summary>
+    /// Contexto do pré-preenchimento: o schema da edição e o resolvedor já ajustado a ela.
+    /// </summary>
+    /// <param name="Schema">Schema resolvido do checklist.</param>
+    /// <param name="Resolver">Resolvedor de perguntas e opções da edição do schema.</param>
+    private sealed record PrefillContext(ChecklistSchemaDefinition Schema, IChecklistAnswerKeyResolver Resolver);
 }

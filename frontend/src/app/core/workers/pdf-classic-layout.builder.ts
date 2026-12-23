@@ -116,6 +116,15 @@ export function buildClassicPdfDocumentDefinition(
               style: 'metaText',
               margin: [0, 2, 0, 0] as [number, number, number, number],
             },
+            ...(texts.editionLabel === undefined
+              ? []
+              : [
+                  {
+                    text: texts.editionLabel,
+                    style: 'metaText',
+                    margin: [0, 2, 0, 0] as [number, number, number, number],
+                  },
+                ]),
           ],
         },
         {

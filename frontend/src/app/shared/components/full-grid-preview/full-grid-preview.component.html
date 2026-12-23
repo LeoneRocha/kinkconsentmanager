@@ -24,6 +24,15 @@
           >
             {{ texts().generatedAtLabel }}: {{ texts().generatedAtValue }}
           </span>
+          @if (texts().editionLabel; as editionLabel) {
+            <span
+              class="classic-preview__date classic-preview__edition"
+              data-testid="preview-edition"
+              [attr.title]="editionLabel"
+            >
+              {{ editionLabel }}
+            </span>
+          }
           @if (!printMode() && expiresAtValue(); as expiresValue) {
             <span
               class="classic-preview__date classic-preview__expires"
@@ -163,6 +172,17 @@
             {{ texts().generatedAtValue }}
           </span>
         </div>
+        @if (texts().editionLabel; as editionLabel) {
+          <div class="full-grid-preview__meta-item full-grid-preview__meta-item--edition">
+            <span
+              class="full-grid-preview__meta-value"
+              data-testid="preview-edition"
+              [attr.title]="editionLabel"
+            >
+              {{ editionLabel }}
+            </span>
+          </div>
+        }
         @if (!printMode() && expiresAtValue(); as expiresValue) {
           <div
             class="full-grid-preview__meta-item full-grid-preview__meta-item--expires"

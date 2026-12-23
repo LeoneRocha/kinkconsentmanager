@@ -1,3 +1,4 @@
+using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Models.Checklists;
 
 namespace KinkConsentManager.Core.Domain.Interfaces.Services;
@@ -14,10 +15,10 @@ public interface IChecklistProfilePrefillService
     /// Nunca lança por falha de leitura do perfil: devolve resultado vazio.
     /// </summary>
     /// <param name="userKinkId">Identificador do usuário dono do perfil.</param>
-    /// <param name="schemaVersion">Versão do schema do checklist que será criado.</param>
+    /// <param name="schema">Schema já resolvido do checklist (traz <c>SchemaVersion</c> e <c>VersionType</c>).</param>
     /// <param name="cancellationToken">Token para cancelar a operação assíncrona.</param>
     Task<ChecklistProfilePrefillResult> BuildAsync(
         long userKinkId,
-        string schemaVersion,
+        ChecklistSchemaDefinition schema,
         CancellationToken cancellationToken = default);
 }

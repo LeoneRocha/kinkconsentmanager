@@ -14,8 +14,10 @@ import {
   AccessibilityService,
   AuthService,
   ChecklistAutosaveService,
+  ChecklistSessionService,
   ChecklistStateService,
   ProfileApiService,
+  TelemetryService,
   UiFeedbackHostService,
   ChecklistCatalogService,
 } from '../../../../core/services';
@@ -26,11 +28,16 @@ import {
   PNG_RENDERER,
 } from '../../services';
 import { ExportPageComponent } from './export-page.component';
-import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  buildCompleteEditionSchema,
+  buildGroup,
+  EDITION_COMPLETE_ONLY_ITEM_ID,
+} from '../../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
   ChecklistRolePairType,
   ChecklistScaleLevelType,
+  ChecklistVersionType,
 } from '../../../../core/models/enums';
 
 const MOCK_SCHEMA: ChecklistSchema = {
@@ -306,6 +313,38 @@ describe('ExportPageComponent', () => {
     await createPage();
 
     expect(schemaRepoMock.load).not.toHaveBeenCalled();
+  });
+
+  // Cenário: checklist da Edição Completa com resposta numa pergunta só da Completa.
+  // Objetivo: a prévia usa o catálogo da Completa e mostra o rótulo da edição; o rascunho JSON leva o versionType (RC-34).
+  it('should export the Complete edition catalog with the edition label and the versionType', async () => {
+    checklistState.initializeSchema(buildCompleteEditionSchema());
+    checklistState.setVersionType(ChecklistVersionType.Complete);
+    checklistState.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+    });
+    await createPage();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    hostEl.querySelector<HTMLButtonElement>('button[data-layout="modern"]')?.click();
+    await fixture.whenStable();
+
+    expect(schemaRepoMock.load).not.toHaveBeenCalled();
+    expect(fixture.componentInstance['previewTexts']()?.editionLabel).toBe('Edição Completa');
+    expect(hostEl.querySelector('[data-testid="preview-edition"]')?.textContent).toContain(
+      'Edição Completa',
+    );
+    expect(
+      hostEl.querySelector(`[data-item-id="${EDITION_COMPLETE_ONLY_ITEM_ID}"]`),
+    ).not.toBeNull();
+
+    hostEl
+      .querySelector<HTMLButtonElement>('app-export-backup-restore button[data-action="json"]')
+      ?.click();
+    await fixture.whenStable();
+    const [draftBlob] = fileDownloadMock.downloadBlob.mock.calls[0] as [Blob, string];
+    const draft = JSON.parse(await draftBlob.text()) as { versionType: number };
+    expect(draft.versionType).toBe(ChecklistVersionType.Complete);
   });
 
   it('should display an error state and allow retrying when schema loading fails', async () => {
@@ -649,6 +688,48 @@ describe('ExportPageComponent', () => {
     });
     expect(saveNowSpy).toHaveBeenCalledTimes(1);
   });
+
+  // Cenário: Importação de JSON válido que a sessão cancela (confirmação de subida) ou recusa (regra de edições).
+  // Objetivo: Nada muda: sem autosave, sem toast de sucesso e sem telemetria de importação.
+  it.each(['cancelled', 'refused'] as const)(
+    'should not save, toast nor track when the session %s the import',
+    async (outcome) => {
+      // Arrange
+      const importSpy = jest
+        .spyOn(TestBed.inject(ChecklistSessionService), 'importDraft')
+        .mockResolvedValue(outcome);
+      const saveNowSpy = jest.spyOn(TestBed.inject(ChecklistAutosaveService), 'saveNow');
+      const trackSpy = jest.spyOn(TestBed.inject(TelemetryService), 'trackEvent');
+      await createPage();
+      const successSpy = jest.spyOn(TestBed.inject(UiFeedbackHostService), 'success');
+      const draftFile = createFileWithText(
+        JSON.stringify({
+          schemaVersion: '1.0.0',
+          exportedAt: '2026-11-25T00:00:00.000Z',
+          language: 'pt-BR',
+          answers: { item_safeword: { selectedOption: 'opt_traffic' } },
+        }),
+        'draft.json',
+      );
+      const fileInput = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+        'input[type="file"]',
+      )!;
+      Object.defineProperty(fileInput, 'files', {
+        value: { 0: draftFile, length: 1, item: (i: number) => (i === 0 ? draftFile : null) },
+        configurable: true,
+      });
+
+      // Act
+      fileInput.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+
+      // Assert
+      expect(importSpy).toHaveBeenCalledTimes(1);
+      expect(saveNowSpy).not.toHaveBeenCalled();
+      expect(successSpy).not.toHaveBeenCalled();
+      expect(trackSpy).not.toHaveBeenCalledWith('checklist_json_imported', expect.anything());
+    },
+  );
 
   it('should include profileSection in PDF/CSV/XLSX when authenticated toggle is enabled and abort if profile missing', async () => {
     const authService = TestBed.inject(AuthService);

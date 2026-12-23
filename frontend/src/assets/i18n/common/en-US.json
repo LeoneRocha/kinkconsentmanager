@@ -124,7 +124,21 @@
     "navHome": "Home",
     "navDownload": "Download",
     "backToHome": "Back to home",
-    "footerAboutLink": "About us"
+    "footerAboutLink": "About us",
+    "checklistUpgradeConfirmTitle": "Move to the Complete Edition?",
+    "checklistUpgradeConfirmMessage": "Your answers are kept and the new Complete questions appear (new questions: {{count}}). You won't be able to go back to the Minimal Edition.",
+    "checklistUpgradeConfirm": "Move to Complete",
+    "checklistUpgradeDoneNewCount": "Done. New questions: {{count}}.",
+    "checklistUpgradeError": "We couldn't move to the Complete Edition. Your checklist stays on Minimal and no answers are lost.",
+    "checklistUpgradeRefused": "Only a Minimal Edition checklist can move to the Complete Edition.",
+    "checklistEditionMinimal": "Minimal Edition",
+    "checklistEditionComplete": "Complete Edition",
+    "checklistStartNewConfirmTitle": "Start a new checklist?",
+    "checklistStartNewConfirmYes": "Yes, start new",
+    "checklistImportDowngradeRefused": "This file is from the Minimal Edition, and your checklist is already on the Complete Edition. You can't go back to Minimal.",
+    "checklistImportEditionUnsupported": "This file is from an edition the app can't open yet. Nothing was imported.",
+    "checklistImportUpgradeConfirmMessage": "This file is from the Complete Edition. When you import it, your current answers will be replaced by the ones in the file, and you won't be able to go back to the Minimal Edition.",
+    "checklistStartNewConfirmMessage": "Your current answers will be erased from this device. If you are signed in to your account, the copy saved online will be erased too, and your share link will stop working. To keep a copy, download a backup (JSON) before you continue."
   },
   "roles": {
     "giving_receiving": {

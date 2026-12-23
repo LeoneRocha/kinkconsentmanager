@@ -5,13 +5,14 @@ import {
   ItemResponseValue,
   ItemDefinition,
   OTHER_OPTION_VALUE,
+  ChecklistSchema,
 } from '../models';
 import {
   canonicalOption,
   isPlainObject,
   sanitizeResponseFields,
 } from '../utils/checklist-answer-sanitizer';
-import { AnswerKeyResolver } from './answer-key-resolver.service';
+import { AnswerKeyLookup, AnswerKeyResolver, SchemaKeyLookup } from './answer-key-resolver.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 
 /** Prefixo dos UIDs de pergunta, usado para reconhecer chaves que não são IDs legados. */
@@ -23,6 +24,12 @@ interface ReconciledOptions {
   selectedOptionUid?: string;
   selectedOptions?: string[];
   selectedOptionUids?: (string | null)[];
+}
+
+/** Contexto de leitura: como resolver chaves e se há catálogo para validar as entradas. */
+interface ParseContext {
+  readonly lookup: AnswerKeyLookup;
+  readonly hasCatalog: boolean;
 }
 
 /** Versão mutável de `ItemResponseValue`, usada para montar a resposta passo a passo. */
@@ -103,10 +110,43 @@ export class ChecklistAnswersPayloadService {
   }
 
   /**
+   * Mesma leitura de `parse`, resolvendo as chaves pelo catálogo informado e não pelo ativo. Para dados de outra
+   * edição (link compartilhado) sem trocar a edição ativa do usuário.
+   */
+  parseForSchema(
+    rawJson: string | null | undefined,
+    schema: ChecklistSchema,
+  ): Record<string, ItemResponseValue> {
+    if (typeof rawJson !== 'string' || rawJson.length === 0) {
+      return {};
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawJson);
+    } catch {
+      return {};
+    }
+    return this.parseWithContext(parsed, { lookup: new SchemaKeyLookup(schema), hasCatalog: true });
+  }
+
+  /**
    * Mesma leitura de `parse`, para um valor já desserializado (snapshot local, v1, v2 ou v3).
    * Valor fora de forma devolve `{}`.
    */
   parseObject(parsed: unknown): Record<string, ItemResponseValue> {
+    return this.parseWithContext(parsed, this.activeContext());
+  }
+
+  /** Contexto do catálogo ativo. */
+  private activeContext(): ParseContext {
+    return { lookup: this.resolver, hasCatalog: this.catalog.current() !== null };
+  }
+
+  /** Lê o valor desserializado com o contexto informado. */
+  private parseWithContext(
+    parsed: unknown,
+    context: ParseContext,
+  ): Record<string, ItemResponseValue> {
     if (!isPlainObject(parsed)) {
       return {};
     }
@@ -117,7 +157,7 @@ export class ChecklistAnswersPayloadService {
       if (!isPlainObject(rawEntry)) {
         continue;
       }
-      const resolved = this.parseEntry(key, rawEntry);
+      const resolved = this.parseEntry(key, rawEntry, context);
       if (resolved) {
         result[resolved.legacyId] = resolved.value;
       }
@@ -191,13 +231,14 @@ export class ChecklistAnswersPayloadService {
   private parseEntry(
     key: string,
     raw: Record<string, unknown>,
+    context: ParseContext,
   ): { legacyId: string; value: ItemResponseValue } | null {
-    const item = this.resolveItem(key, raw);
+    const item = this.resolveItem(key, raw, context.lookup);
     if (!item) {
-      return this.parseWithoutCatalog(key, raw);
+      return this.parseWithoutCatalog(key, raw, context.hasCatalog);
     }
 
-    const reconciled = this.reconcileOptions(item, raw);
+    const reconciled = this.reconcileOptions(item, raw, context.lookup);
     const value = sanitizeResponseFields({
       ...raw,
       ...reconciled,
@@ -211,8 +252,9 @@ export class ChecklistAnswersPayloadService {
   private parseWithoutCatalog(
     key: string,
     raw: Record<string, unknown>,
+    hasCatalog: boolean,
   ): { legacyId: string; value: ItemResponseValue } | null {
-    if (this.catalog.current() !== null) {
+    if (hasCatalog) {
       return null;
     }
     const legacyId = nonEmptyString(raw['legacyId']) ?? key;
@@ -223,11 +265,15 @@ export class ChecklistAnswersPayloadService {
   }
 
   /** UID prevalece sobre o ID legado quando os dois divergem. */
-  private resolveItem(key: string, raw: Record<string, unknown>): ItemDefinition | null {
+  private resolveItem(
+    key: string,
+    raw: Record<string, unknown>,
+    lookup: AnswerKeyLookup,
+  ): ItemDefinition | null {
     const candidates = [raw['questionUid'], raw['legacyId'], key];
     for (const candidate of candidates) {
       const text = nonEmptyString(candidate);
-      const item = text ? this.resolver.itemByKey(text) : null;
+      const item = text ? lookup.itemByKey(text) : null;
       if (item) {
         return item;
       }
@@ -236,10 +282,19 @@ export class ChecklistAnswersPayloadService {
   }
 
   /** Reconcilia opção única e múltiplas entre UID e ID legado, descartando opções que não resolvem. */
-  private reconcileOptions(item: ItemDefinition, raw: Record<string, unknown>): ReconciledOptions {
+  private reconcileOptions(
+    item: ItemDefinition,
+    raw: Record<string, unknown>,
+    lookup: AnswerKeyLookup = this.resolver,
+  ): ReconciledOptions {
     const result: ReconciledOptions = {};
 
-    const single = this.reconcilePair(item, raw['selectedOptionUid'], raw['selectedOption']);
+    const single = this.reconcilePair(
+      item,
+      raw['selectedOptionUid'],
+      raw['selectedOption'],
+      lookup,
+    );
     if (single) {
       result.selectedOption = single.legacyId;
       if (single.uid !== null) {
@@ -252,7 +307,7 @@ export class ChecklistAnswersPayloadService {
     if (uids || legacyIds) {
       const length = Math.max(uids?.length ?? 0, legacyIds?.length ?? 0);
       const pairs = Array.from({ length }, (_, index) =>
-        this.reconcilePair(item, uids?.[index], legacyIds?.[index]),
+        this.reconcilePair(item, uids?.[index], legacyIds?.[index], lookup),
       );
       const valid = pairs.filter(
         (pair): pair is { legacyId: string; uid: string | null } => !!pair,
@@ -268,6 +323,7 @@ export class ChecklistAnswersPayloadService {
     item: ItemDefinition,
     rawUid: unknown,
     rawLegacy: unknown,
+    lookup: AnswerKeyLookup,
   ): { legacyId: string; uid: string | null } | null {
     const uid = nonEmptyString(rawUid);
     const legacy = nonEmptyString(rawLegacy);
@@ -275,7 +331,7 @@ export class ChecklistAnswersPayloadService {
     if (uid !== null && canonicalOption(uid) === OTHER_OPTION_VALUE) {
       return { legacyId: OTHER_OPTION_VALUE, uid: null };
     }
-    const legacyFromUid = uid === null ? null : this.resolver.optionLegacyId(item.questionUid, uid);
+    const legacyFromUid = uid === null ? null : lookup.optionLegacyId(item.questionUid, uid);
     if (legacyFromUid !== null) {
       return { legacyId: legacyFromUid, uid };
     }
@@ -286,9 +342,9 @@ export class ChecklistAnswersPayloadService {
     if (canonical === OTHER_OPTION_VALUE) {
       return { legacyId: canonical, uid: null };
     }
-    const optionUid = this.resolver.optionUid(item.questionUid, canonical);
+    const optionUid = lookup.optionUid(item.questionUid, canonical);
     return {
-      legacyId: this.resolver.optionLegacyId(item.questionUid, canonical) ?? canonical,
+      legacyId: lookup.optionLegacyId(item.questionUid, canonical) ?? canonical,
       uid: optionUid,
     };
   }

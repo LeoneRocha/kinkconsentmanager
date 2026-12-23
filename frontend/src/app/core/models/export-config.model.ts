@@ -55,6 +55,8 @@ export interface ResolvedPreviewTexts {
   readonly owner?: string;
   /** Localized label shown before {@link owner}, e.g. "Checklist preenchido por". */
   readonly ownerLabel?: string;
+  /** Nome localizado da edição do checklist ("Edição Mínima"/"Edição Completa"); ausente em edições sem nome público. */
+  readonly editionLabel?: string;
   readonly notAnsweredLabel: string;
   readonly otherLabel: string;
   readonly scales: Readonly<Record<string, string>>;

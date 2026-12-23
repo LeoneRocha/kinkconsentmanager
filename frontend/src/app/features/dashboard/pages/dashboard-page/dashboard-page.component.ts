@@ -9,6 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
+import { ChecklistVersionType } from '../../../../core/models/enums';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
@@ -205,37 +206,18 @@ export class DashboardPageComponent implements OnInit {
     event.preventDefault();
     event.stopPropagation();
 
-    this.feedback
-      .confirm({
-        title: this.translateWithFallback(
-          'dashboardChecklistStartNewConfirmTitle',
-          'Iniciar um novo preenchimento?',
-        ),
-        message: this.translateWithFallback(
-          'dashboardChecklistStartNewConfirmMessage',
-          'O preenchimento atual será substituído. Exporte ou salve um JSON localmente antes de continuar se quiser guardar uma cópia.',
-        ),
-        icon: 'fa-solid fa-file-circle-plus',
-        confirmLabel: this.translateWithFallback(
-          'dashboardChecklistStartNewConfirmYes',
-          'Sim, iniciar novo',
-        ),
-        cancelLabel: this.translateWithFallback('confirmNo', 'Cancelar'),
-        danger: true,
-      })
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe((confirmed) => {
-        if (!confirmed) {
-          return;
-        }
-        void this.executeStartNewChecklist();
-      });
+    void this.executeStartNewChecklist();
   }
 
   /** Reinicia a sessão do checklist, informa o resultado e navega para a seleção de modos. */
   private async executeStartNewChecklist(): Promise<void> {
-    const started = await this.checklistSession.startNew();
-    if (!started) {
+    const result = await this.checklistSession.startNewWithConfirmation(
+      ChecklistVersionType.Minimal,
+    );
+    if (result === 'cancelled') {
+      return;
+    }
+    if (result === 'failed') {
       this.feedback.error(
         this.translateWithFallback(
           'dashboardChecklistStartNewError',

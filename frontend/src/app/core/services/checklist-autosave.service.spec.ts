@@ -24,6 +24,7 @@ import { CRYPTO_KEY_STORE_TOKEN, ICryptoKeyStore } from './crypto-key-store.serv
 import { CryptoService, SESSION_CRYPTO_KEY_STORAGE } from './crypto.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
 import { ChecklistQuestionType, ChecklistScaleLevelType } from '../models/enums';
+import { settle } from '../testing/settle';
 
 @Component({
   selector: 'app-autosave-host-stub',
@@ -495,11 +496,7 @@ describe('ChecklistAutosaveService', () => {
       { isSuccess: false, statusCode: 409, messageKey: 'Checklist.VersionConflict' },
       { status: 409, statusText: 'Conflict' },
     );
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    await settle();
 
     const overwritePut = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     expect(overwritePut.request.body.expectedVersion).toBeNull();
@@ -530,5 +527,28 @@ describe('ChecklistAutosaveService', () => {
     expect(localStorage.getItem(CHECKLIST_ENCRYPTED_AUTOSAVE_KEY)).toBeNull();
     expect(sessionStorage.getItem('temp_session_entry')).toBeNull();
     expect(resetKeySpy).toHaveBeenCalled();
+  });
+
+  // Cenário: a tarefa exclusiva rejeita, ou lança de forma síncrona antes de devolver a promessa.
+  // Objetivo: a trava é liberada (isSaving volta a false), o erro propaga e um novo saveNow volta a funcionar.
+  it.each([
+    ['rejects', (): Promise<never> => Promise.reject(new Error('boom'))],
+    [
+      'throws synchronously',
+      (): Promise<never> => {
+        throw new Error('boom');
+      },
+    ],
+  ])('should release the lock when the exclusive task %s', async (_label, task) => {
+    // Arrange
+    expect(service.isSaving()).toBe(false);
+
+    // Act
+    const run = service.runExclusive(task);
+    await expect(run).rejects.toThrow('boom');
+
+    // Assert
+    expect(service.isSaving()).toBe(false);
+    await expect(service.runExclusive(() => Promise.resolve('ok'))).resolves.toBe('ok');
   });
 });

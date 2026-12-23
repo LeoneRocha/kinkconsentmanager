@@ -10,8 +10,9 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
-import { Subscription, take } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { ChecklistViewMode } from '../../../../core/models';
+import { ChecklistVersionType } from '../../../../core/models/enums';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
@@ -252,39 +253,20 @@ export class ChecklistStartPageComponent implements OnInit {
     void this.router.navigate(APP_ROUTE_COMMANDS.checklistExport);
   }
 
-  /** Pede confirmação e, se aceita, inicia um novo preenchimento no modo escolhido. */
+  /** Pede confirmação (no serviço da sessão) e, se aceita, inicia um novo preenchimento no modo escolhido. */
   protected onStartNewChecklist(mode: ChecklistViewMode): void {
-    this.feedbackHost
-      .confirm({
-        title: this.translateWithFallback(
-          'modePickerStartNewConfirmTitle',
-          'Iniciar um novo preenchimento?',
-        ),
-        message: this.translateWithFallback(
-          'modePickerStartNewConfirmMessage',
-          'O preenchimento atual será substituído. Exporte ou salve um JSON localmente antes de continuar se quiser guardar uma cópia.',
-        ),
-        icon: 'fa-solid fa-file-circle-plus',
-        confirmLabel: this.translateWithFallback(
-          'modePickerStartNewConfirmYes',
-          'Sim, iniciar novo',
-        ),
-        cancelLabel: this.translateWithFallback('confirmNo', 'Cancelar'),
-        danger: true,
-      })
-      .pipe(take(1), takeUntilDestroyed(this.destroyRef))
-      .subscribe((confirmed) => {
-        if (!confirmed) {
-          return;
-        }
-        void this.executeStartNewChecklist(mode);
-      });
+    void this.executeStartNewChecklist(mode);
   }
 
   /** Reinicia a sessão do checklist, informa o resultado e segue para o preenchimento. */
   private async executeStartNewChecklist(mode: ChecklistViewMode): Promise<void> {
-    const started = await this.checklistSession.startNew();
-    if (!started) {
+    const result = await this.checklistSession.startNewWithConfirmation(
+      ChecklistVersionType.Minimal,
+    );
+    if (result === 'cancelled') {
+      return;
+    }
+    if (result === 'failed') {
       this.feedbackHost.error(
         this.translateWithFallback(
           'modePickerStartNewError',
@@ -332,9 +314,11 @@ export class ChecklistStartPageComponent implements OnInit {
       const validation = outcome.validation;
 
       if (validation.valid && validation.draft) {
-        await this.checklistState.importDraftWithEdition(validation.draft);
+        const imported = await this.checklistSession.importDraft(validation.draft);
+        if (imported !== 'imported') {
+          return; // cancelada na confirmação ou recusada (o serviço já avisou); nada mudou
+        }
         this.checklistState.confirmStartMode();
-        void this.autosave.saveNow();
         this.telemetry.trackEvent('checklist_json_imported', {
           source: 'mode_selector',
           status: 'success',

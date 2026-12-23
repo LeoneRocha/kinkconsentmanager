@@ -91,7 +91,7 @@ public sealed class ChecklistProfilePrefillServiceTests
             [text.QuestionUid] = new() { CustomText = SecretText }
         });
 
-        var result = await _sut.BuildAsync(UserKinkId, SchemaVersion);
+        var result = await _sut.BuildAsync(UserKinkId, _catalog.GetSchema(SchemaVersion)!);
 
         var entries = result.Entries.ToDictionary(e => e.QuestionUid, StringComparer.Ordinal);
         using (Assert.EnterMultipleScope())
@@ -117,10 +117,10 @@ public sealed class ChecklistProfilePrefillServiceTests
         _profileRepositoryMock
             .Setup(r => r.GetByUserKinkIdAsync(UserKinkId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((UserKinkProfile?)null);
-        var withoutProfile = await _sut.BuildAsync(UserKinkId, SchemaVersion);
+        var withoutProfile = await _sut.BuildAsync(UserKinkId, _catalog.GetSchema(SchemaVersion)!);
 
         ArrangeProfile(new Dictionary<string, ProfileChecklistDefault>());
-        var withoutDefaults = await _sut.BuildAsync(UserKinkId, SchemaVersion);
+        var withoutDefaults = await _sut.BuildAsync(UserKinkId, _catalog.GetSchema(SchemaVersion)!);
 
         using (Assert.EnterMultipleScope())
         {
@@ -154,7 +154,7 @@ public sealed class ChecklistProfilePrefillServiceTests
         });
         var logged = CaptureLoggedText();
 
-        var result = await _sut.BuildAsync(UserKinkId, SchemaVersion);
+        var result = await _sut.BuildAsync(UserKinkId, _catalog.GetSchema(SchemaVersion)!);
 
         using (Assert.EnterMultipleScope())
         {
@@ -176,7 +176,7 @@ public sealed class ChecklistProfilePrefillServiceTests
             .ThrowsAsync(new InvalidOperationException(SecretText));
         var logged = CaptureWarningText();
 
-        var result = await _sut.BuildAsync(UserKinkId, SchemaVersion);
+        var result = await _sut.BuildAsync(UserKinkId, _catalog.GetSchema(SchemaVersion)!);
 
         using (Assert.EnterMultipleScope())
         {

@@ -168,11 +168,7 @@ public sealed class UserKinkChecklistServiceTests
             _serviceProvider.GetRequiredService<IChecklistCompletionService>(),
             _planLimitServiceMock.Object,
             _sharePlanLimitServiceMock.Object,
-            new ChecklistProfilePrefillService(
-                _profileRepositoryMock.Object,
-                _serviceProvider.GetRequiredService<IProfilePayloadProtector>(),
-                _serviceProvider.GetRequiredService<IChecklistAnswerKeyResolver>(),
-                _loggerMock.Object));
+            ArrangePrefillSpy());
         var validation = new UserKinkChecklistValidationDependencies(
             _serviceProvider.GetRequiredService<IValidator<UpsertUserKinkChecklistRequestDto>>(),
             _serviceProvider.GetRequiredService<IValidator<StartNewUserKinkChecklistRequestDto>>(),
@@ -1843,6 +1839,126 @@ public sealed class UserKinkChecklistServiceTests
         }
     }
 
+    private Mock<IChecklistProfilePrefillService> _prefillSpy = null!;
+
+    /// <summary>Embrulha o pré-preenchimento real num spy: por padrão delega ao real; os testes podem sobrescrever o retorno.</summary>
+    private IChecklistProfilePrefillService ArrangePrefillSpy()
+    {
+        var real = new ChecklistProfilePrefillService(
+            _profileRepositoryMock.Object,
+            _serviceProvider.GetRequiredService<IProfilePayloadProtector>(),
+            _serviceProvider.GetRequiredService<IChecklistAnswerKeyResolver>(),
+            _loggerMock.Object);
+        _prefillSpy = new Mock<IChecklistProfilePrefillService>();
+        _prefillSpy
+            .Setup(p => p.BuildAsync(It.IsAny<long>(), It.IsAny<ChecklistSchemaDefinition>(), It.IsAny<CancellationToken>()))
+            .Returns((long id, ChecklistSchemaDefinition schema, CancellationToken ct) => real.BuildAsync(id, schema, ct));
+        return _prefillSpy.Object;
+    }
+
+    private IReadOnlyList<ChecklistSchemaItemDefinition> CompleteOnlyScaleQuestions() =>
+        _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>()
+            .GetSchema(ChecklistVersionType.Complete, FormatSchemaVersion)!.Items
+            .Where(i => i.Type == ChecklistQuestionType.ScaleMatrix && i.LegacyId != EdgingLegacyId)
+            .Where(i => _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>()
+                .GetSchema(ChecklistVersionType.Minimal, FormatSchemaVersion)!.Items.All(m => m.QuestionUid != i.QuestionUid))
+            .ToList();
+
+    private static ChecklistAnswerEntry PrefilledScaleEntry(ChecklistSchemaItemDefinition question, ChecklistScaleLevelType scale) =>
+        new(question.QuestionUid, question.LegacyId, scale, null, null, null, null, null, null, null,
+            ChecklistItemOriginType.Base, ChecklistReviewStatusType.Prefilled);
+
+    private void ArrangePrefillEntries(params ChecklistAnswerEntry[] entries) =>
+        _prefillSpy
+            .Setup(p => p.BuildAsync(It.IsAny<long>(), It.IsAny<ChecklistSchemaDefinition>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ChecklistProfilePrefillResult(entries, 0));
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenUpgradingMinimalToComplete_ShouldPrefillOnlyNewUnansweredQuestionsAndKeepExistingAnswers()
+    {
+        // Cenário: Checklist Mínimo sobe para Completa; o perfil traz padrões para uma pergunta nova sem resposta,
+        // para uma pergunta nova que o PUT já respondeu e para uma pergunta da Mínima.
+        // Objetivo: Só a nova sem resposta entra como prefilled; as respostas enviadas nunca mudam e a pergunta da Mínima não é tocada.
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Minimal);
+        var newQuestions = CompleteOnlyScaleQuestions();
+        var answered = newQuestions[0];
+        var unanswered = newQuestions[1];
+        var minimal = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>()
+            .GetSchema(FormatSchemaVersion)!.Items.Single(i => i.LegacyId == EdgingLegacyId);
+        ArrangePrefillEntries(
+            PrefilledScaleEntry(unanswered, ChecklistScaleLevelType.Curious),
+            PrefilledScaleEntry(answered, ChecklistScaleLevelType.SoftLimit),
+            PrefilledScaleEntry(minimal, ChecklistScaleLevelType.SoftLimit));
+        var request = new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion,
+            "pt-BR",
+            "{\"" + EdgingLegacyId + "\":{\"primaryScale\":\"favorite\"},\"" + answered.LegacyId + "\":{\"primaryScale\":\"enjoy\"}}",
+            DateTime.UtcNow,
+            VersionType: ChecklistVersionType.Complete);
+
+        var response = await _sut.UpsertCurrentAsync(7, request);
+
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            existing.VersionType.Should().Be(ChecklistVersionType.Complete);
+            answers.Count.Should().Be(3);
+            answers[minimal.QuestionUid]!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Favorite);
+            answers[minimal.QuestionUid]!["reviewStatus"].Should().BeNull();
+            answers[answered.QuestionUid]!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Enjoy);
+            answers[unanswered.QuestionUid]!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Curious);
+            answers[unanswered.QuestionUid]!["reviewStatus"]!.GetValue<int>().Should().Be((int)ChecklistReviewStatusType.Prefilled);
+            response.Data!.AnswersJson.Should().Contain(unanswered.QuestionUid);
+        }
+
+        _prefillSpy.Verify(
+            p => p.BuildAsync(7, It.Is<ChecklistSchemaDefinition>(sc => sc.VersionType == ChecklistVersionType.Complete), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenSavingAnAlreadyCompleteChecklist_ShouldNotApplyTheUpgradePrefill()
+    {
+        // Cenário: Checklist já Completo recebe um PUT comum com versionType Complete.
+        // Objetivo: O pré-preenchimento só roda na subida (Mínima salva + Complete pedido), nunca em save comum.
+        SeedChecklistWithForeignAnswer(ChecklistVersionType.Complete);
+        ArrangePrefillEntries(PrefilledScaleEntry(CompleteOnlyScaleQuestions()[0], ChecklistScaleLevelType.Curious));
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(ChecklistVersionType.Complete));
+
+        response.Success.Should().BeTrue();
+        _prefillSpy.Verify(
+            p => p.BuildAsync(It.IsAny<long>(), It.IsAny<ChecklistSchemaDefinition>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Test]
+    public async Task StartNewAsync_WhenVersionTypeIsCompleteAndProfileHasNewQuestionDefault_ShouldPrefillItWithTheCompleteEdition()
+    {
+        // Cenário: start-new com versionType Complete e o pré-preenchimento devolvendo o padrão de uma pergunta só da Completa.
+        // Objetivo: O serviço de perfil recebe a edição Completa e a resposta sai prefilled no checklist criado.
+        var question = CompleteOnlyScaleQuestions()[0];
+        ArrangePrefillEntries(PrefilledScaleEntry(question, ChecklistScaleLevelType.Curious));
+        var added = ArrangeAddCapture();
+
+        var response = await _sut.StartNewAsync(
+            42,
+            new StartNewUserKinkChecklistRequestDto(FormatSchemaVersion, VersionType: ChecklistVersionType.Complete));
+
+        var stored = JsonNode.Parse(ReadStoredPlain(added.Value!))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            stored.Select(kv => kv.Key).Should().BeEquivalentTo([question.QuestionUid]);
+            stored[question.QuestionUid]!["reviewStatus"]!.GetValue<int>().Should().Be((int)ChecklistReviewStatusType.Prefilled);
+        }
+
+        _prefillSpy.Verify(
+            p => p.BuildAsync(42, It.Is<ChecklistSchemaDefinition>(sc => sc.VersionType == ChecklistVersionType.Complete), It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
     [Test]
     public async Task StartNewAsync_WhenProfileHasNoDefaults_ShouldReturnEmptyAnswers()
     {
@@ -2002,6 +2118,51 @@ public sealed class UserKinkChecklistServiceTests
             response.Success.Should().BeTrue();
             response.Data!.AnswersJson.Should().Contain(CompleteOnlyQuestionUid());
             response.Data.AnswersJson.Should().NotContain("origin").And.NotContain("reviewStatus");
+        }
+    }
+
+    [TestCase(ChecklistVersionType.Minimal, true)]
+    [TestCase(ChecklistVersionType.Minimal, false)]
+    [TestCase(ChecklistVersionType.Complete, true)]
+    [TestCase(ChecklistVersionType.Complete, false)]
+    public async Task GetSharedByTokenAsync_ShouldReturnTheChecklistVersionTypeFromCacheAndFromDatabase(
+        ChecklistVersionType versionType,
+        bool resolvedFromCache)
+    {
+        // Cenário: Link público lido do cache e, depois de um cache invalidado (subida), do banco.
+        // Objetivo: O DTO público sempre devolve o VersionType do checklist, para a página escolher o catálogo da edição.
+        var token = Guid.NewGuid();
+        var answers = versionType == ChecklistVersionType.Complete
+            ? BuildCompleteOnlyV3Answers((int)ChecklistScaleLevelType.Favorite)
+            : ChecklistTestCorpus.LoadLegacyAnswersV1();
+        var entity = CreateStoredChecklist(42, answers);
+        entity.VersionType = versionType;
+        entity.Status = ChecklistCompletionStatusType.Completed;
+        entity.CompletedAtUtc = DateTime.UtcNow;
+        var share = new UserKinkChecklistShare { Id = 3, ShareToken = token, IsActive = true, UserKinkCheclistId = entity.Id };
+        entity.Shares = new List<UserKinkChecklistShare> { share };
+        if (resolvedFromCache)
+        {
+            _sharedChecklistCacheMock
+                .Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(entity);
+        }
+        else
+        {
+            _sharedChecklistCacheMock
+                .Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((UserKinkCheclist?)null);
+            _shareRepositoryMock
+                .Setup(r => r.GetActiveWithChecklistByTokenAsync(token, It.IsAny<CancellationToken>()))
+                .ReturnsAsync((share, entity));
+        }
+
+        var response = await _sut.GetSharedByTokenAsync(token);
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.VersionType.Should().Be(versionType);
         }
     }
 

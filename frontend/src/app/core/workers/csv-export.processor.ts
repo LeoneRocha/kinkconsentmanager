@@ -116,7 +116,10 @@ function appendCsvDocumentHeader(
   if (texts.owner && texts.owner.trim().length > 0) {
     pushCsvRow([`${texts.ownerLabel ?? 'Checklist preenchido por'} ${texts.owner.trim()}`]);
   }
-  pushCsvRow([`${texts.generatedAtLabel}: ${texts.generatedAtValue}${layoutSuffix}`]);
+  const editionSuffix = texts.editionLabel === undefined ? '' : `  •  ${texts.editionLabel}`;
+  pushCsvRow([
+    `${texts.generatedAtLabel}: ${texts.generatedAtValue}${editionSuffix}${layoutSuffix}`,
+  ]);
 }
 
 function appendCsvLegend(

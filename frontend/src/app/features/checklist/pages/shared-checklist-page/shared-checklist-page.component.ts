@@ -16,7 +16,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, forkJoin, of, take } from 'rxjs';
+import { catchError, map, of, switchMap, take } from 'rxjs';
 import {
   ChecklistSchema,
   ExportFormat,
@@ -26,7 +26,9 @@ import {
   ResolvedProfileExportSection,
   SharedChecklistPublicDto,
 } from '../../../../core/models';
+import { ChecklistVersionType } from '../../../../core/models/enums';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
+import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_TITLES } from '../../../../core/routes';
 import {
   BackgroundTaskWorkerService,
@@ -401,27 +403,37 @@ export class SharedChecklistPageComponent implements OnInit, OnDestroy {
 
     this.status.set('loading');
 
-    forkJoin({
-      schema: this.checklistCatalog.load(this.catalogRequest),
-      shared: this.sharedApi.getSharedChecklist(token).pipe(
+    // O link pertence a uma edição: o catálogo vem da edição do link, sem `activate`, para não trocar o catálogo ativo
+    // do checklist do próprio visitante. Link sem `versionType` (resposta antiga) é Mínima (`?? Minimal`, nunca falsy).
+    this.sharedApi
+      .getSharedChecklist(token)
+      .pipe(
         catchError((error: unknown) => {
           if (error instanceof HttpErrorResponse && error.status === 404) {
             return of(null);
           }
           throw error;
         }),
-      ),
-    })
+        switchMap((shared) => {
+          if (!shared) {
+            return of({ schema: null, shared });
+          }
+          const versionType = shared.versionType ?? ChecklistVersionType.Minimal;
+          return this.checklistCatalog
+            .load(buildCatalogRequestForVersion(this.catalogRequest, versionType))
+            .pipe(map((schema) => ({ schema, shared })));
+        }),
+      )
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ schema, shared }) => {
-          this.schema.set(schema);
-          if (!shared) {
+          if (!shared || !schema) {
             this.status.set('not_found');
             return;
           }
 
-          const parsed = this.answersPayload.parse(shared.answersJson);
+          this.schema.set(schema);
+          const parsed = this.answersPayload.parseForSchema(shared.answersJson, schema);
           this.answers.set(parsed);
           this.sharedMeta.set(shared);
           if (shared.completedAtUtc) {

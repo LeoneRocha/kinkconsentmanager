@@ -69,7 +69,8 @@ function appendModernHeaderRows(
     texts.owner && texts.owner.trim().length > 0
       ? `${texts.ownerLabel ?? 'Checklist preenchido por'} ${texts.owner.trim()}  •  `
       : '';
-  const metaText = `${ownerPart}${texts.generatedAtLabel}: ${texts.generatedAtValue}  •  ${layoutLabel}`;
+  const editionPart = texts.editionLabel === undefined ? '' : `  •  ${texts.editionLabel}`;
+  const metaText = `${ownerPart}${texts.generatedAtLabel}: ${texts.generatedAtValue}${editionPart}  •  ${layoutLabel}`;
   rowIndex = pushMergedRow(rows, merges, rowIndex, 22, metaText, XLSX_STYLES.META);
   return rowIndex + 1; // Espaçamento
 }

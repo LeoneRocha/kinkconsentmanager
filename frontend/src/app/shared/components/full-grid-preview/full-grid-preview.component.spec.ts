@@ -366,4 +366,27 @@ describe('FullGridPreviewComponent', () => {
       'Checklist preenchido por',
     );
   });
+  // Cenário: textos com o rótulo da edição nos layouts Clássico e Moderno, e textos sem ele.
+  // Objetivo: o rótulo aparece no cabeçalho só quando vem no payload (prévia, PNG e impressão compartilham o componente).
+  it.each(['classic', 'modern'] as const)(
+    'should show the edition label in the %s header only when provided',
+    async (layout) => {
+      // Arrange
+      fixture.componentRef.setInput('layout', layout);
+
+      // Act
+      fixture.componentRef.setInput('texts', { ...MOCK_TEXTS, editionLabel: 'Edição Completa' });
+      await fixture.whenStable();
+
+      // Assert
+      const hostEl = fixture.nativeElement as HTMLElement;
+      expect(hostEl.querySelector('[data-testid="preview-edition"]')?.textContent).toContain(
+        'Edição Completa',
+      );
+
+      fixture.componentRef.setInput('texts', MOCK_TEXTS);
+      await fixture.whenStable();
+      expect(hostEl.querySelector('[data-testid="preview-edition"]')).toBeNull();
+    },
+  );
 });

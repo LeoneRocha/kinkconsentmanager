@@ -124,6 +124,9 @@ function buildModernHeaderContent(texts: ResolvedPreviewTexts): Content[] {
       text: [
         { text: `${texts.generatedAtLabel}: `, bold: true, color: '#475569' },
         { text: texts.generatedAtValue, color: '#0F172A' },
+        ...(texts.editionLabel === undefined
+          ? []
+          : [{ text: `  •  ${texts.editionLabel}`, color: '#64748B' }]),
       ],
       style: 'metaText',
       margin: [0, texts.owner ? 0 : 4, 0, 6],

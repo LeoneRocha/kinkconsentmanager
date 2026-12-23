@@ -6,7 +6,14 @@ import {
   ResolvedPreviewTexts,
 } from '../../../core/models';
 import { ChecklistFlattenService } from './checklist-flatten.service';
-import { buildGroup } from '../../../core/testing/checklist-schema.fixtures';
+import {
+  buildCompleteEditionSchema,
+  buildGroup,
+  buildMinimalEditionSchema,
+  EDITION_COMPLETE_ONLY_CHOICE_ID,
+  EDITION_COMPLETE_ONLY_ITEM_ID,
+  EDITION_SHARED_ITEM_ID,
+} from '../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistItemOriginType,
   ChecklistQuestionType,
@@ -184,6 +191,20 @@ describe('ChecklistFlattenService', () => {
     const groupSequence = [...new Set(rows.map((row) => row.groupId))];
     expect(groupSequence).toEqual(['grp_bondage', 'grp_safety']);
     expect(MOCK_SCHEMA.groups.map((group) => group.id)).toEqual(originalOrder);
+  });
+
+  // Cenário: catálogo da Edição Completa (3 perguntas) e catálogo da Mínima (1 pergunta) das fixtures.
+  // Objetivo: a exportação lista as perguntas da edição do catálogo recebido; a Mínima não ganha as da Completa (RC-34).
+  it('should flatten only the questions of the received edition catalog', () => {
+    const complete = service.flatten(buildCompleteEditionSchema(), {}, MOCK_TEXTS);
+    const minimal = service.flatten(buildMinimalEditionSchema(), {}, MOCK_TEXTS);
+
+    expect(complete.map((row) => row.itemId)).toEqual([
+      EDITION_SHARED_ITEM_ID,
+      EDITION_COMPLETE_ONLY_ITEM_ID,
+      EDITION_COMPLETE_ONLY_CHOICE_ID,
+    ]);
+    expect(minimal.map((row) => row.itemId)).toEqual([EDITION_SHARED_ITEM_ID]);
   });
 
   it('should resolve dual-role and single-role scale_matrix items with colors and notAnsweredLabel', () => {

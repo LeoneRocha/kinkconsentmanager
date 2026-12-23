@@ -35,9 +35,6 @@
     "modePickerCompletedReview": "Seguir respondiendo",
     "modePickerCompletedExport": "Exportar",
     "modePickerStartNewButton": "Iniciar nuevo",
-    "modePickerStartNewConfirmTitle": "¿Iniciar un nuevo checklist?",
-    "modePickerStartNewConfirmMessage": "Las respuestas actuales se borrarán de este dispositivo. Si has iniciado sesión en tu cuenta, la copia guardada en línea también se borrará y el enlace compartido dejará de funcionar. Para conservar una copia, descarga una copia de seguridad (JSON) antes de continuar.",
-    "modePickerStartNewConfirmYes": "Sí, iniciar nuevo",
     "modePickerStartNewSuccess": "Nuevo checklist iniciado.",
     "modePickerStartNewError": "No se pudo iniciar un nuevo checklist. Inténtalo de nuevo."
   }
