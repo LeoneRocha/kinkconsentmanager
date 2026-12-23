@@ -203,6 +203,154 @@
     "item_blood_cutting": {
       "label": "Sangue e cutting (Bloodplay)",
       "tooltip": "ALERTA RACK (Alto Risco): Envolve risco de infecções, transmissão de patógenos sanguíneos, hemorragia e cicatrizes permanentes. Requer esterilização hospitalar, lâminas descartáveis e testagem prévia."
+    },
+    "item_safer_sex_barriers": {
+      "label": "Proteção e saúde sexual",
+      "tooltip": "Como você quer lidar com preservativo, barreiras e testes de ISTs (infecções sexualmente transmissíveis)."
+    },
+    "item_photos_videos": {
+      "label": "Fotos e vídeos durante a cena",
+      "tooltip": "Registrar a cena exige acordo sobre quem guarda, onde e se pode mostrar o rosto."
+    },
+    "item_visible_marks": {
+      "label": "Marcas visíveis no corpo",
+      "tooltip": "Hematomas, chupões ou vergões que podem aparecer no dia seguinte, inclusive em lugares visíveis."
+    },
+    "item_kissing": {
+      "label": "Beijo na boca",
+      "tooltip": "Beijos nos lábios, com ou sem língua."
+    },
+    "item_body_kissing_licking": {
+      "label": "Beijos e lambidas pelo corpo",
+      "tooltip": "Beijar e lamber pescoço, orelhas, barriga, coxas e outras partes."
+    },
+    "item_stripping": {
+      "label": "Striptease e dança erótica",
+      "tooltip": "Tirar a roupa devagar ou dançar para provocar, despir quem está com você ou assistir a uma dança sensual."
+    },
+    "item_mutual_masturbation": {
+      "label": "Masturbação mútua",
+      "tooltip": "Cada pessoa se masturba ao mesmo tempo, vendo a outra."
+    },
+    "item_full_body_bondage": {
+      "label": "Bondage do corpo inteiro",
+      "tooltip": "Imobilização intensa, com braços, pernas e tronco presos ao mesmo tempo. Combine um sinal de parada e não deixe a pessoa sozinha."
+    },
+    "item_chastity": {
+      "label": "Castidade",
+      "tooltip": "Dispositivo ou regra que impede de tocar os próprios genitais ou de ter orgasmo sem permissão. Combinem antes como e quando soltar."
+    },
+    "item_mummification_encasement": {
+      "label": "Mumificação / envolvimento total",
+      "tooltip": "Envolver o corpo em filme, fita ou saco. Nunca cubra nariz e boca, não deixe a pessoa sozinha e tenha uma tesoura de segurança à mão."
+    },
+    "item_whip": {
+      "label": "Chicote",
+      "tooltip": "Chicote de uma cauda, de nove caudas ou cauda de dragão, mais intenso que o flogger. Exige prática: pode cortar a pele e só deve acertar áreas seguras."
+    },
+    "item_body_slapping": {
+      "label": "Tapas no corpo",
+      "tooltip": "Tapas com a mão aberta em seios, costas ou barriga. Nádegas e coxas ficam no spanking."
+    },
+    "item_tickling": {
+      "label": "Cócegas",
+      "tooltip": "Fazer cócegas, com ou sem a pessoa contida. Combine um sinal para parar, mesmo que ela esteja rindo."
+    },
+    "item_sensation_play": {
+      "label": "Jogo sensorial",
+      "tooltip": "Penas, tecidos, roda de Wartenberg (roda com pontinhas) e outros estímulos na pele, sem dor intensa."
+    },
+    "item_pinching_clothespins": {
+      "label": "Beliscões e prendedores de roupa",
+      "tooltip": "Beliscar ou prender a pele com prendedores de roupa, longe dos mamilos. Solte aos poucos: a dor pode aumentar ao soltar."
+    },
+    "item_hair_pulling": {
+      "label": "Puxões de cabelo",
+      "tooltip": "Puxar o cabelo pela raiz, perto do couro cabeludo, sem tranco no pescoço."
+    },
+    "item_gagging": {
+      "label": "Reflexo de engasgo (gag reflex)",
+      "tooltip": "Provocar o reflexo de engasgo de propósito, com dedos, objeto ou durante o sexo oral. Combine um sinal para parar."
+    },
+    "item_begging": {
+      "label": "Implorar",
+      "tooltip": "Pedir com insistência por toque, orgasmo ou permissão."
+    },
+    "item_protocols_rules": {
+      "label": "Protocolos e regras",
+      "tooltip": "Posturas, formas de falar, olhar e regras de comportamento que a pessoa dominante define, de acordo com o que vocês combinaram."
+    },
+    "item_forced_orgasm": {
+      "label": "Orgasmos forçados",
+      "tooltip": "Provocar vários orgasmos seguidos, até além do que a pessoa pediria, só dentro do que foi combinado. Pare se ela usar a safeword."
+    },
+    "item_clothing_control": {
+      "label": "Controle de roupas e nudez",
+      "tooltip": "A pessoa dominante escolhe o que a outra veste ou quando fica nua."
+    },
+    "item_brat_resistance": {
+      "label": "Resistência / brat",
+      "tooltip": "A pessoa submissa desafia e provoca de propósito, num jogo combinado, para ser \"domada\" (brat é quem faz essa provocação)."
+    },
+    "item_foot_fetish": {
+      "label": "Pés (podolatria)",
+      "tooltip": "Admirar, massagear, beijar ou adorar pés."
+    },
+    "item_manual_stimulation": {
+      "label": "Estímulo com as mãos e dedos",
+      "tooltip": "Masturbar a outra pessoa com as mãos, com ou sem penetração dos dedos."
+    },
+    "item_vaginal_sex": {
+      "label": "Penetração vaginal",
+      "tooltip": "Penetração da vagina com pênis ou brinquedo."
+    },
+    "item_anal_sex": {
+      "label": "Penetração anal",
+      "tooltip": "Penetração do ânus com pênis ou brinquedo. Use lubrificante e vá devagar."
+    },
+    "item_strap_on_pegging": {
+      "label": "Strap-on / pegging",
+      "tooltip": "Penetração com um dildo (pênis de silicone) preso a uma cinta (harness). Pegging é quando a penetração é anal."
+    },
+    "item_anal_play_toys": {
+      "label": "Brinquedos e estímulo anal",
+      "tooltip": "Carícias, plugs (peças com base larga) e bolinhas anais, sem que haja sexo anal. Use só brinquedos com base larga e lubrificante."
+    },
+    "item_deep_throat": {
+      "label": "Garganta profunda",
+      "tooltip": "Sexo oral levando o pênis ou dildo até a garganta. Combine um sinal para parar."
+    },
+    "item_face_sitting": {
+      "label": "Sentar no rosto (face-sitting)",
+      "tooltip": "Sentar sobre o rosto da outra pessoa para receber sexo oral, deixando espaço para respirar."
+    },
+    "item_threesome": {
+      "label": "Trio (ménage)",
+      "tooltip": "Sexo a três, com o acordo de todas as pessoas, em qualquer combinação de gêneros."
+    },
+    "item_exhibitionism": {
+      "label": "Exibicionismo",
+      "tooltip": "Ser visto(a) por outras pessoas que consentem, em clube, festa ou on-line."
+    },
+    "item_voyeurism": {
+      "label": "Voyeurismo",
+      "tooltip": "Assistir outras pessoas que consentem em ser vistas."
+    },
+    "item_cuckold_scenes": {
+      "label": "Cenas de cuckold / cuckquean",
+      "tooltip": "Ver ou saber, com acordo prévio, que a pessoa parceira está com outra, com ou sem humilhação combinada. Cuckquean é a versão em que quem sente isso é uma mulher."
+    },
+    "item_rp_authority": {
+      "label": "Figura de autoridade",
+      "tooltip": "Cenas entre adultos, como chefe e funcionário(a), professor(a) e aluno(a), ou figura religiosa e fiel."
+    },
+    "item_rp_medical": {
+      "label": "Cenário médico",
+      "tooltip": "Exame, consulta ou hospital encenados, com ou sem instrumentos. Use só objetos limpos, feitos para esse uso."
+    },
+    "item_cum_play": {
+      "label": "Jogos com sêmen",
+      "tooltip": "Ejaculação no corpo, no rosto ou na boca, e engolir. Combine testagem e barreiras antes: há risco de ISTs."
     }
   },
   "options": {
@@ -236,6 +384,10 @@
     "opt_tool_nine_tails": "Chicote de nove caudas",
     "opt_tool_dragon_tail": "Cauda de dragão",
     "opt_mat_padlocks": "Cadeados",
-    "opt_tool_club": "Clava (club)"
+    "opt_tool_club": "Clava (club)",
+    "opt_ssb_always_barriers": "Sempre com preservativo ou barreira",
+    "opt_ssb_fluid_bonded": "Sem barreira só com parceria fixa e testagem em dia",
+    "opt_ssb_test_before": "Quero ver teste recente antes",
+    "opt_ssb_talk_first": "Prefiro conversar caso a caso"
   }
 }

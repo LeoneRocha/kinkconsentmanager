@@ -44,6 +44,26 @@
       "title": "Edge Play & High-Risk Practices (RACK)",
       "description": "High-risk activities requiring fully informed consent, technical preparation, and strict risk mitigation (RACK).",
       "orderLanguage": 7
+    },
+    "grp_sexual_acts": {
+      "title": "Sexual acts",
+      "description": "Kinds of sex and genital stimulation, from touch to penetration.",
+      "orderLanguage": 14
+    },
+    "grp_group_exhibition": {
+      "title": "Groups, exhibition and voyeurism",
+      "description": "Play with more people, being watched and watching.",
+      "orderLanguage": 9
+    },
+    "grp_roleplay_scenes": {
+      "title": "Roleplay scenes",
+      "description": "Scenarios and characters agreed in advance, with a clear start and end.",
+      "orderLanguage": 12
+    },
+    "grp_body_fluids": {
+      "title": "Body fluids",
+      "description": "Contact with body fluids. Some carry health risks: agree on testing and hygiene.",
+      "orderLanguage": 4
     }
   }
 }

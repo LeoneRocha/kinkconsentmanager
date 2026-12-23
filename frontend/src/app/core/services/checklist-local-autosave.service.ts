@@ -7,7 +7,9 @@ import {
   SupportedLanguage,
 } from '../models';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
+import { resolveVersionType } from '../utils/checklist-version.helper';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
+import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistStateService } from './checklist-state.service';
 import { CryptoService } from './crypto.service';
 import { I18nService } from './i18n.service';
@@ -55,6 +57,7 @@ export interface ChecklistLocalRestoreResult {
 export class ChecklistLocalAutosaveService {
   private readonly checklistState = inject(ChecklistStateService);
   private readonly answersPayload = inject(ChecklistAnswersPayloadService);
+  private readonly catalog = inject(ChecklistCatalogService);
   private readonly i18n = inject(I18nService);
   private readonly storageRepository = inject(BROWSER_STORAGE_REPOSITORY_TOKEN);
   private readonly crypto = inject(CryptoService);
@@ -150,7 +153,14 @@ export class ChecklistLocalAutosaveService {
       CHECKLIST_ENCRYPTED_AUTOSAVE_KEY,
       'local',
     );
-    return stored ? this.normalizeStoredPayload(stored) : null;
+    if (!stored) {
+      return null;
+    }
+    // Edição primeiro: o catálogo certo precisa estar ativo antes do parse, senão as respostas só da Completa se perdem.
+    await this.catalog.ensureEditionActive(
+      resolveVersionType(stored.versionType) ?? ChecklistVersionType.Minimal,
+    );
+    return this.normalizeStoredPayload(stored);
   }
 
   /**
@@ -186,7 +196,14 @@ export class ChecklistLocalAutosaveService {
       return { restored: false, savedAt: null };
     }
 
-    const payload = await this.readEncryptedDraft();
+    let payload: ChecklistEncryptedAutosavePayload | null;
+    try {
+      payload = await this.readEncryptedDraft();
+    } catch {
+      // Catálogo da edição indisponível: não apaga o rascunho e libera nova tentativa.
+      this.hasAttemptedRestore = false;
+      return { restored: false, savedAt: null };
+    }
     if (!payload) {
       if (this.hasStoredDraft()) {
         this.clear();

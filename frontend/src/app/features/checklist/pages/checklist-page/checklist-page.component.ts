@@ -24,6 +24,7 @@ import {
   SupportedLanguage,
 } from '../../../../core/models';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
+import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccessibilityService,
@@ -549,7 +550,7 @@ export class ChecklistPageComponent implements OnInit {
     this.loadError.set(false);
 
     this.loadSubscription = this.checklistCatalog
-      .load(this.catalogRequest)
+      .load(buildCatalogRequestForVersion(this.catalogRequest, this.checklistState.versionType()))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (loadedSchema) => {

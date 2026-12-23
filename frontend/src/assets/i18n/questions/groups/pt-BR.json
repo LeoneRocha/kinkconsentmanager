@@ -44,6 +44,26 @@
       "title": "Práticas de Borda e Alto Risco (RACK)",
       "description": "Atividades de risco elevado que exigem consentimento plenamente informado, pesquisa técnica e protocolos rigorosos de mitigação (RACK).",
       "orderLanguage": 12
+    },
+    "grp_sexual_acts": {
+      "title": "Atos sexuais",
+      "description": "Formas de sexo e de estímulo genital, do toque com as mãos à penetração.",
+      "orderLanguage": 4
+    },
+    "grp_group_exhibition": {
+      "title": "Grupo, exibição e voyeurismo",
+      "description": "Práticas com mais pessoas, ser visto(a) e assistir.",
+      "orderLanguage": 10
+    },
+    "grp_roleplay_scenes": {
+      "title": "Cenas de roleplay",
+      "description": "Cenários e personagens combinados antes, com começo e fim claros.",
+      "orderLanguage": 7
+    },
+    "grp_body_fluids": {
+      "title": "Fluidos corporais",
+      "description": "Contato com fluidos do corpo. Alguns têm risco à saúde: combine testagem e higiene.",
+      "orderLanguage": 9
     }
   }
 }

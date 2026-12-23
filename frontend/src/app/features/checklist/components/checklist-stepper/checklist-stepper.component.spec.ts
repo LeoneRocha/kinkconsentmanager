@@ -6,7 +6,11 @@ import {
   ScaleOption,
 } from '../../../../core/models';
 import { ChecklistStepperComponent } from './checklist-stepper.component';
-import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
+import {
+  buildCompleteEditionSchema,
+  buildGroup,
+  buildMinimalEditionSchema,
+} from '../../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
   ChecklistReviewStatusType,
@@ -657,5 +661,21 @@ describe('ChecklistStepperComponent', () => {
       });
       expect(hostEl.querySelector('.question-item__prefilled-badge')).toBeNull();
     });
+  });
+
+  // Cenário: modo Guiado recebe os grupos da Completa (fixture) e depois os da Mínima.
+  // Objetivo: as etapas são recalculadas pelos grupos da edição: a Completa tem uma etapa a mais antes da revisão.
+  it('should recompute the guided steps from the groups of the active edition', async () => {
+    const completeGroups = buildCompleteEditionSchema().groups;
+    const minimalGroups = buildMinimalEditionSchema().groups;
+
+    await setBaseInputs({ groups: completeGroups });
+    const completeReviewStep = component['reviewStepIndex']();
+    await setBaseInputs({ groups: minimalGroups });
+    const minimalReviewStep = component['reviewStepIndex']();
+
+    expect(completeReviewStep).toBe(completeGroups.length);
+    expect(minimalReviewStep).toBe(minimalGroups.length);
+    expect(completeReviewStep).toBeGreaterThan(minimalReviewStep);
   });
 });

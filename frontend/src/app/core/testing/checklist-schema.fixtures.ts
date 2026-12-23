@@ -1,3 +1,9 @@
+import { Observable, of, throwError } from 'rxjs';
+import { RawChecklistCatalog } from '../models/checklist-catalog.raw.model';
+import type {
+  ChecklistCatalogAdapter,
+  ChecklistCatalogRequest,
+} from '../repositories/catalog-adapters/catalog-adapter.contract';
 import {
   ChecklistSchema,
   ChoiceOptionDefinition,
@@ -119,5 +125,68 @@ export function buildSchema(partial: Partial<ChecklistSchema> = {}): ChecklistSc
     scales: [],
     groups: [],
     ...partial,
+  };
+}
+
+/** Pergunta presente nas duas edições (Mínima e Completa) das fixtures de edição. */
+export const EDITION_SHARED_ITEM_ID = 'item_rope';
+/** Pergunta que só existe na Completa; some quando o catálogo errado está ativo. */
+export const EDITION_COMPLETE_ONLY_ITEM_ID = 'item_complete_only';
+/** Pergunta de escolha múltipla que só existe na Completa. */
+export const EDITION_COMPLETE_ONLY_CHOICE_ID = 'item_complete_choice';
+
+/** Catálogo Mínimo das fixtures de edição: só a pergunta compartilhada. */
+export function buildMinimalEditionSchema(): ChecklistSchema {
+  return buildSchema({
+    versionType: ChecklistVersionType.Minimal,
+    groups: [buildGroup({ id: 'group_rope', items: [{ id: EDITION_SHARED_ITEM_ID }] })],
+  });
+}
+
+/**
+ * Catálogo Completo das fixtures de edição: a pergunta compartilhada, uma pergunta de escala só da Completa e uma
+ * de escolha múltipla só da Completa (RC-36).
+ */
+export function buildCompleteEditionSchema(): ChecklistSchema {
+  return buildSchema({
+    versionType: ChecklistVersionType.Complete,
+    groups: [
+      buildGroup({
+        id: 'group_rope',
+        order: 1,
+        items: [{ id: EDITION_SHARED_ITEM_ID }, { id: EDITION_COMPLETE_ONLY_ITEM_ID }],
+      }),
+      buildGroup({
+        id: 'group_complete_only',
+        order: 2,
+        items: [
+          {
+            id: EDITION_COMPLETE_ONLY_CHOICE_ID,
+            type: ChecklistQuestionType.MultipleChoice,
+            options: ['opt_a', 'opt_b'],
+          },
+        ],
+      }),
+    ],
+  });
+}
+
+/**
+ * Adapter estático de teste que devolve o catálogo da edição pedida (`versionType` ausente = Mínima) e falha para
+ * edições sem catálogo, como o adapter real. Registrar com `CHECKLIST_CATALOG_ADAPTERS` (`multi: true`).
+ */
+export function buildEditionCatalogAdapter(): ChecklistCatalogAdapter {
+  return {
+    kind: 'static',
+    load(request: ChecklistCatalogRequest): Observable<RawChecklistCatalog> {
+      const versionType = request.versionType ?? ChecklistVersionType.Minimal;
+      if (versionType === ChecklistVersionType.Complete) {
+        return of(buildCompleteEditionSchema() as unknown as RawChecklistCatalog);
+      }
+      if (versionType === ChecklistVersionType.Minimal) {
+        return of(buildMinimalEditionSchema() as unknown as RawChecklistCatalog);
+      }
+      return throwError(() => new Error(`No test catalog for versionType ${String(versionType)}.`));
+    },
   };
 }

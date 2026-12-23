@@ -1,7 +1,8 @@
 import { serialize } from 'node:v8';
 import { TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { firstValueFrom, Observable, of, throwError } from 'rxjs';
 import rawCatalog from '../../../assets/schemas/checklist-v1.json';
+import rawCompleteCatalog from '../../../assets/schemas/checklist-v1-complete.json';
 import { RawChecklistCatalog } from '../models/checklist-catalog.raw.model';
 import { ChecklistSchema } from '../models/checklist-schema.model';
 import {
@@ -10,7 +11,13 @@ import {
   ChecklistCatalogRequest,
   ChecklistCatalogSource,
 } from '../repositories/catalog-adapters/catalog-adapter.contract';
-import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
+import {
+  buildEditionCatalogAdapter,
+  buildGroup,
+  buildSchema,
+  EDITION_COMPLETE_ONLY_ITEM_ID,
+  fixtureUid,
+} from '../testing/checklist-schema.fixtures';
 import { ChecklistCatalogService, normalizeChecklistCatalog } from './checklist-catalog.service';
 import {
   ChecklistItemOriginType,
@@ -24,6 +31,7 @@ import {
   rolePairToLegacyKey,
   scaleLevelToLegacyKey,
 } from '../models/enums';
+import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 
 const STATIC_REQUEST: ChecklistCatalogRequest = { version: '1.1.0', source: 'static' };
 
@@ -368,6 +376,73 @@ describe('ChecklistCatalogService', () => {
     expect(schema.groups.reduce((total, group) => total + group.items.length, 0)).toBe(51);
   });
 
+  it('should normalize the real checklist-v1-complete.json with the 51 minimal questions plus the 37 new ones', () => {
+    // Cenário: catálogo real da Completa.
+    // Objetivo: versionType 1 na raiz, 13 grupos e 88 perguntas; as 51 da Mínima mantêm os mesmos UIDs.
+    const minimal = normalizeChecklistCatalog(rawCatalog);
+    const complete = normalizeChecklistCatalog(rawCompleteCatalog);
+    const idsOf = (schema: ChecklistSchema): string[] =>
+      schema.groups.flatMap((group) => group.items.map((item) => item.id));
+    const uidOf = (schema: ChecklistSchema, id: string): string | undefined =>
+      schema.groups.flatMap((group) => group.items).find((item) => item.id === id)?.questionUid;
+
+    expect(complete.versionType).toBe(1);
+    expect(complete.schemaVersion).toBe(minimal.schemaVersion);
+    expect(complete.groups).toHaveLength(13);
+    expect(idsOf(complete)).toHaveLength(88);
+    for (const id of idsOf(minimal)) {
+      expect(uidOf(complete, id)).toBe(uidOf(minimal, id));
+    }
+  });
+
+  it('should keep the questions that only exist in the Complete catalog out of the Minimal catalog', () => {
+    // Cenário: catálogos reais da Mínima e da Completa.
+    // Objetivo: o checklist Mínimo não vê (nem conta) nenhuma pergunta ou grupo exclusivo da Completa.
+    const minimal = normalizeChecklistCatalog(rawCatalog);
+    const complete = normalizeChecklistCatalog(rawCompleteCatalog);
+    const minimalIds = new Set(minimal.groups.flatMap((g) => g.items.map((i) => i.id)));
+    const onlyComplete = complete.groups
+      .flatMap((g) => g.items.map((i) => i.id))
+      .filter((id) => !minimalIds.has(id));
+
+    expect(onlyComplete).toHaveLength(37);
+    expect(onlyComplete).toEqual(
+      expect.arrayContaining(['item_vaginal_sex', 'item_threesome', 'item_safer_sex_barriers']),
+    );
+    expect(minimal.groups.map((g) => g.id)).not.toContain('grp_sexual_acts');
+    expect(minimal.groups.reduce((total, g) => total + g.items.length, 0)).toBe(51);
+  });
+
+  it('should cache each checklist version separately and forward the versionType to the adapter', () => {
+    // Cenário: pedidos da mesma origem e versão de schema para Mínima (padrão) e Completa.
+    // Objetivo: duas chamadas ao adapter, cada uma com o seu versionType, e um cache por versão.
+    const adapter = createAdapter('static', () => of(sampleCatalog()));
+    const service = configure([adapter]);
+    const complete: ChecklistCatalogRequest = {
+      ...STATIC_REQUEST,
+      versionType: ChecklistVersionType.Complete,
+    };
+
+    loadOnce(service);
+    loadOnce(service, complete);
+    loadOnce(service, complete);
+
+    expect(adapter.load).toHaveBeenCalledTimes(2);
+    expect(adapter.load).toHaveBeenLastCalledWith(complete);
+  });
+
+  it('should share the cache between a request without versionType and an explicit Minimal (0)', () => {
+    // Cenário: pedido sem versionType e pedido com versionType 0 explícito.
+    // Objetivo: ausente e 0 dão a mesma chave de cache: uma só chamada ao adapter.
+    const adapter = createAdapter('static', () => of(sampleCatalog()));
+    const service = configure([adapter]);
+
+    loadOnce(service);
+    loadOnce(service, { ...STATIC_REQUEST, versionType: ChecklistVersionType.Minimal });
+
+    expect(adapter.load).toHaveBeenCalledTimes(1);
+  });
+
   describe('enum normalization (catalog 2.0 strings and 3.0 numbers)', () => {
     /** Converte o catálogo real 3.0 (números) em strings legadas, como no catálogo 2.0. */
     function toLegacyStrings(): unknown {
@@ -505,5 +580,123 @@ describe('ChecklistCatalogService', () => {
       expect(normalized.rolePairId).toBeUndefined();
       expect(normalized.participantRoles).toEqual([ChecklistParticipantRoleType.Top]);
     });
+  });
+});
+
+describe('ChecklistCatalogService active edition', () => {
+  let service: ChecklistCatalogService;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CHECKLIST_CATALOG_ADAPTERS,
+          useValue: buildEditionCatalogAdapter(),
+          multi: true,
+        },
+      ],
+    });
+    service = TestBed.inject(ChecklistCatalogService);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  // Cenário: edição Mínima ativa (padrão) e a Completa carregada em seguida, como no perfil ou no link compartilhado.
+  // Objetivo: o load da Completa devolve o schema dela sem trocar o current nem o keyIndex.
+  it('should not switch current when a different edition is loaded', async () => {
+    const minimal = await firstValueFrom(service.load({ version: '3.1', source: 'static' }));
+    const keyIndex = service.keyIndex();
+
+    const complete = await firstValueFrom(
+      service.load({
+        version: '3.1',
+        source: 'static',
+        versionType: ChecklistVersionType.Complete,
+      }),
+    );
+
+    expect(complete.versionType).toBe(ChecklistVersionType.Complete);
+    expect(service.current()).toBe(minimal);
+    expect(service.keyIndex()).toBe(keyIndex);
+  });
+
+  // Cenário: as duas edições carregadas e o activate da Completa.
+  // Objetivo: current e keyIndex passam a refletir a Completa e voltam à Mínima no activate seguinte.
+  it('should switch current and keyIndex only through activate', async () => {
+    await firstValueFrom(service.load({ version: '3.1', source: 'static' }));
+    await firstValueFrom(
+      service.load({
+        version: '3.1',
+        source: 'static',
+        versionType: ChecklistVersionType.Complete,
+      }),
+    );
+
+    service.activate(ChecklistVersionType.Complete);
+
+    expect(service.current()?.versionType).toBe(ChecklistVersionType.Complete);
+    expect(service.keyIndex()?.items.has(EDITION_COMPLETE_ONLY_ITEM_ID)).toBe(true);
+
+    service.activate(ChecklistVersionType.Minimal);
+
+    expect(service.current()?.versionType).toBe(ChecklistVersionType.Minimal);
+    expect(service.keyIndex()?.items.has(EDITION_COMPLETE_ONLY_ITEM_ID)).toBe(false);
+  });
+
+  // Cenário: edição Completa ativada antes de ser carregada, com a Mínima como current.
+  // Objetivo: o current da edição errada é descartado (null) em vez de servir a Mínima como se fosse a Completa.
+  it('should clear current when activating an edition that is not loaded yet', async () => {
+    await firstValueFrom(service.load({ version: '3.1', source: 'static' }));
+
+    service.activate(ChecklistVersionType.Complete);
+
+    expect(service.current()).toBeNull();
+  });
+
+  // Cenário: Completa ativa e a Mínima carregada depois.
+  // Objetivo: só a edição ativa vira o current (o load da Mínima não rouba o current da Completa).
+  it('should keep the active Complete as current when the Minimal is loaded afterwards', async () => {
+    await service.ensureEditionActive(ChecklistVersionType.Complete);
+
+    await firstValueFrom(service.load({ version: '3.1', source: 'static' }));
+
+    expect(service.current()?.versionType).toBe(ChecklistVersionType.Complete);
+  });
+
+  // Cenário: ensureEditionActive pedido para a Completa e depois para uma edição sem arquivo de catálogo.
+  // Objetivo: a Completa fica ativa; a edição sem catálogo não carrega nada e não altera o current.
+  it('should activate the edition and ignore editions without a catalog file', async () => {
+    await service.ensureEditionActive(ChecklistVersionType.Complete);
+    expect(service.isEditionReady(ChecklistVersionType.Complete)).toBe(true);
+
+    await service.ensureEditionActive(ChecklistVersionType.UserCustom);
+
+    expect(service.current()?.versionType).toBe(ChecklistVersionType.Complete);
+  });
+
+  // Cenário: o catálogo da Completa falha ao carregar, e o da Mínima também.
+  // Objetivo: a Completa propaga o erro (não parsear sem catálogo) e a Mínima segue sem catálogo (parse legado).
+  it('should propagate a Complete load failure but tolerate a Minimal one', async () => {
+    jest.spyOn(service, 'load').mockReturnValue(throwError(() => new Error('down')));
+
+    await expect(service.ensureEditionActive(ChecklistVersionType.Complete)).rejects.toThrow(
+      'down',
+    );
+    await expect(
+      service.ensureEditionActive(ChecklistVersionType.Minimal),
+    ).resolves.toBeUndefined();
+  });
+
+  // Cenário: Completa ativa e a carga da Mínima falha (ela nunca foi carregada).
+  // Objetivo: a Mínima é ativada mesmo assim e o current da Completa é zerado (parse legado, nunca com o catálogo errado).
+  it('should clear the Complete current when the Minimal load fails', async () => {
+    await service.ensureEditionActive(ChecklistVersionType.Complete);
+    jest.spyOn(service, 'load').mockReturnValue(throwError(() => new Error('down')));
+
+    await service.ensureEditionActive(ChecklistVersionType.Minimal);
+
+    expect(service.current()).toBeNull();
   });
 });

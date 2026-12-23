@@ -10,6 +10,7 @@ import {
   ChecklistQuestionType,
   ChecklistRolePairType,
   ChecklistScaleLevelType,
+  ChecklistVersionType,
 } from '../models/enums';
 
 const ASSET_URL = 'assets/schemas/checklist-v1.json';
@@ -158,6 +159,19 @@ describe('StaticJsonSchemaRepository (compatibility facade)', () => {
 
     httpMock.expectOne(ASSET_URL).flush(['invalid']);
     expect(capturedError?.message).toContain('expected a JSON object');
+  });
+
+  it('should request the catalog file of the edition in the checklist state', () => {
+    // Cenário: a edição Completa é pedida por parâmetro.
+    // Objetivo: a fachada pede o arquivo da Completa, não o da Mínima fixa.
+    let result: ChecklistSchema | undefined;
+
+    repository.getChecklistSchema(undefined, ChecklistVersionType.Complete).subscribe((schema) => {
+      result = schema;
+    });
+
+    httpMock.expectOne('assets/schemas/checklist-v1-complete.json').flush(VALID_SCHEMA);
+    expect(result).toEqual(VALID_SCHEMA);
   });
 
   it('should resolve via SCHEMA_REPOSITORY_TOKEN', () => {

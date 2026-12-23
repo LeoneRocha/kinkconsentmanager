@@ -83,8 +83,18 @@ public sealed class ChecklistSchemaCatalog : IChecklistSchemaCatalog
     /// <inheritdoc />
     public bool TryResolveItem(string schemaVersion, string uidOrLegacyId, [NotNullWhen(true)] out ChecklistSchemaItemDefinition? item)
     {
+        return TryResolveItem(ChecklistVersionType.Minimal, schemaVersion, uidOrLegacyId, out item);
+    }
+
+    /// <inheritdoc />
+    public bool TryResolveItem(
+        ChecklistVersionType versionType,
+        string schemaVersion,
+        string uidOrLegacyId,
+        [NotNullWhen(true)] out ChecklistSchemaItemDefinition? item)
+    {
         item = null;
-        var entry = FindEntry(schemaVersion);
+        var entry = HasCatalog(versionType) ? FindEntry(schemaVersion, null, versionType) : null;
         return entry is not null
             && !string.IsNullOrWhiteSpace(uidOrLegacyId)
             && entry.ItemsByKey.TryGetValue(uidOrLegacyId, out item);
@@ -97,8 +107,19 @@ public sealed class ChecklistSchemaCatalog : IChecklistSchemaCatalog
         string optionUidOrLegacyId,
         [NotNullWhen(true)] out ChecklistSchemaOptionDefinition? option)
     {
+        return TryResolveOption(ChecklistVersionType.Minimal, schemaVersion, questionUidOrLegacyId, optionUidOrLegacyId, out option);
+    }
+
+    /// <inheritdoc />
+    public bool TryResolveOption(
+        ChecklistVersionType versionType,
+        string schemaVersion,
+        string questionUidOrLegacyId,
+        string optionUidOrLegacyId,
+        [NotNullWhen(true)] out ChecklistSchemaOptionDefinition? option)
+    {
         option = null;
-        var entry = FindEntry(schemaVersion);
+        var entry = HasCatalog(versionType) ? FindEntry(schemaVersion, null, versionType) : null;
         return entry is not null
             && !string.IsNullOrWhiteSpace(questionUidOrLegacyId)
             && !string.IsNullOrWhiteSpace(optionUidOrLegacyId)

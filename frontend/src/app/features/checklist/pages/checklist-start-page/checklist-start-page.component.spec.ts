@@ -80,7 +80,13 @@ describe('ChecklistStartPageComponent', () => {
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
         {
           provide: ChecklistCatalogService,
-          useValue: { load: getChecklistSchemaMock, current: signal<ChecklistSchema | null>(null) },
+          useValue: {
+            load: getChecklistSchemaMock,
+            current: signal<ChecklistSchema | null>(null),
+            activate: jest.fn(),
+            isEditionReady: jest.fn(() => true),
+            ensureEditionActive: jest.fn(() => Promise.resolve()),
+          },
         },
       ],
     }).compileComponents();

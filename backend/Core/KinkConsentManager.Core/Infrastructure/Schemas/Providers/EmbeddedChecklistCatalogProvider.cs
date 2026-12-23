@@ -6,18 +6,19 @@ using KinkConsentManager.Core.Domain.Options;
 namespace KinkConsentManager.Core.Infrastructure.Schemas.Providers;
 
 /// <summary>
-/// Provider do catálogo embutido no assembly (<c>checklist-v1.json</c>). Entrega somente o JSON bruto.
+/// Provider do catálogo embutido no assembly (<c>checklist-v1.json</c> e <c>checklist-v1-complete.json</c>). Entrega somente o JSON bruto.
 /// </summary>
 public sealed class EmbeddedChecklistCatalogProvider : IChecklistCatalogProvider
 {
     /// <summary>Identificador desta origem.</summary>
     public const string ProviderKind = ChecklistCatalogOptions.DefaultSource;
 
-    /// <summary>Registro versão do checklist -> recurso embutido. Cada versão ganha seu próprio arquivo; hoje só a Mínima.</summary>
+    /// <summary>Registro versão do checklist -> recurso embutido. Cada versão ganha seu próprio arquivo; hoje a Mínima e a Completa.</summary>
     private static readonly IReadOnlyDictionary<ChecklistVersionType, string> ResourceByVersionType =
         new Dictionary<ChecklistVersionType, string>
         {
             [ChecklistVersionType.Minimal] = "KinkConsentManager.Core.Infrastructure.Schemas.checklist-v1.json",
+            [ChecklistVersionType.Complete] = "KinkConsentManager.Core.Infrastructure.Schemas.checklist-v1-complete.json",
         };
 
     /// <inheritdoc />

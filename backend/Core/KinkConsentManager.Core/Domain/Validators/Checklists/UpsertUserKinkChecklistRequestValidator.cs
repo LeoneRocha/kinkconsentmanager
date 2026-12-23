@@ -140,10 +140,15 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
         var schemaVersion = request.SchemaVersion.Trim();
         var violations = new List<string>();
 
+        // PUT sem versionType é o app antigo: as respostas enviadas são lidas pelo catálogo da Mínima (a mescla RC-61 guarda o resto).
+        var versionType = request.VersionType is { } requested && schemaCatalog.HasCatalog(requested)
+            ? requested
+            : ChecklistVersionType.Minimal;
+
         ChecklistAnswersDocument document;
         try
         {
-            document = ChecklistAnswersDocument.Parse(request.AnswersJson, schemaVersion, schemaCatalog, answerKeyResolver);
+            document = ChecklistAnswersDocument.Parse(request.AnswersJson, schemaVersion, schemaCatalog, answerKeyResolver, versionType);
         }
         catch (ChecklistAnswersFormatException ex)
         {
@@ -156,7 +161,7 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
             return violations;
         }
 
-        var schema = schemaCatalog.GetSchema(schemaVersion);
+        var schema = schemaCatalog.GetSchema(versionType, schemaVersion);
         if (schema is null)
         {
             return violations;

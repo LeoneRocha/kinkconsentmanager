@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 
 namespace KinkConsentManager.Core.Service.Services;
@@ -10,13 +11,26 @@ namespace KinkConsentManager.Core.Service.Services;
 public sealed class ChecklistAnswerKeyResolver : IChecklistAnswerKeyResolver
 {
     private readonly IChecklistSchemaCatalog _catalog;
+    private readonly ChecklistVersionType _versionType;
 
     /// <summary>
-    /// Inicializa uma nova instância de <see cref="ChecklistAnswerKeyResolver"/>.
+    /// Inicializa uma nova instância de <see cref="ChecklistAnswerKeyResolver"/> ligada ao catálogo da Mínima.
     /// </summary>
     public ChecklistAnswerKeyResolver(IChecklistSchemaCatalog catalog)
+        : this(catalog, ChecklistVersionType.Minimal)
+    {
+    }
+
+    private ChecklistAnswerKeyResolver(IChecklistSchemaCatalog catalog, ChecklistVersionType versionType)
     {
         _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        _versionType = versionType;
+    }
+
+    /// <inheritdoc />
+    public IChecklistAnswerKeyResolver ForVersion(ChecklistVersionType versionType)
+    {
+        return versionType == _versionType ? this : new ChecklistAnswerKeyResolver(_catalog, versionType);
     }
 
     /// <inheritdoc />
@@ -25,7 +39,7 @@ public sealed class ChecklistAnswerKeyResolver : IChecklistAnswerKeyResolver
         question = null;
         return !string.IsNullOrWhiteSpace(schemaVersion)
             && !string.IsNullOrWhiteSpace(uidOrLegacyId)
-            && _catalog.TryResolveItem(schemaVersion, uidOrLegacyId.Trim(), out question);
+            && _catalog.TryResolveItem(_versionType, schemaVersion, uidOrLegacyId.Trim(), out question);
     }
 
     /// <inheritdoc />
@@ -39,7 +53,7 @@ public sealed class ChecklistAnswerKeyResolver : IChecklistAnswerKeyResolver
         return !string.IsNullOrWhiteSpace(schemaVersion)
             && !string.IsNullOrWhiteSpace(questionUidOrLegacyId)
             && !string.IsNullOrWhiteSpace(optionUidOrLegacyId)
-            && _catalog.TryResolveOption(schemaVersion, questionUidOrLegacyId.Trim(), optionUidOrLegacyId.Trim(), out option);
+            && _catalog.TryResolveOption(_versionType, schemaVersion, questionUidOrLegacyId.Trim(), optionUidOrLegacyId.Trim(), out option);
     }
 
     /// <inheritdoc />

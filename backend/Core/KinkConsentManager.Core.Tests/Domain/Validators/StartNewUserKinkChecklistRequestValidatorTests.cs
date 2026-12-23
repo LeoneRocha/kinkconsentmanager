@@ -74,13 +74,22 @@ public sealed class StartNewUserKinkChecklistRequestValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
-    [TestCase(ChecklistVersionType.Complete)]
+    [Test]
+    public async Task ValidateAsync_WhenVersionTypeIsComplete_ShouldPass()
+    {
+        // Cenário: versionType 1 (Complete), que agora tem catálogo embutido.
+        // Objetivo: Aceitar a edição Completa na validação do start-new.
+        var result = await _validator.ValidateAsync(new StartNewUserKinkChecklistRequestDto(VersionType: ChecklistVersionType.Complete));
+
+        result.IsValid.Should().BeTrue();
+    }
+
     [TestCase(ChecklistVersionType.UserCustom)]
     [TestCase(ChecklistVersionType.TemplateCustom)]
     [TestCase((ChecklistVersionType)99)]
     public async Task ValidateAsync_WhenVersionTypeHasNoCatalog_ShouldFailWithInvalidKey(ChecklistVersionType versionType)
     {
-        // Cenário: Complete (sem catálogo hoje), reservados (2 e 3) ou valor fora do enum (99).
+        // Cenário: Edições sem catálogo embutido (UserCustom 2 e TemplateCustom 3) ou valor fora do enum (99).
         // Objetivo: Rejeitar com a chave Validation.Checklist.VersionType.Invalid.
         var result = await _validator.ValidateAsync(new StartNewUserKinkChecklistRequestDto(VersionType: versionType));
 

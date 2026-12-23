@@ -203,6 +203,151 @@
     "item_blood_cutting": {
       "label": "Bloodplay & cutting",
       "tooltip": "RACK WARNING (High Risk): Carries risks of infection, bloodborne pathogen transmission, hemorrhage, and permanent scarring. Requires medical-grade sterilization, single-use blades, and prior STI/bloodborne testing."
+    },
+    "item_safer_sex_barriers": {
+      "label": "Safer sex and sexual health",
+      "tooltip": "How you want to handle condoms, barriers and testing for STIs (sexually transmitted infections)."
+    },
+    "item_photos_videos": {
+      "label": "Photos and videos during the scene",
+      "tooltip": "Recording requires agreement on who keeps it, where, and whether faces can be shown."
+    },
+    "item_visible_marks": {
+      "label": "Visible marks on the body",
+      "tooltip": "Bruises, hickeys or welts that may show the next day, including in visible places."
+    },
+    "item_kissing": {
+      "label": "Kissing on the mouth",
+      "tooltip": "Kissing on the lips, with or without tongue."
+    },
+    "item_body_kissing_licking": {
+      "label": "Kissing and licking the body",
+      "tooltip": "Kissing and licking the neck, ears, belly, thighs and other areas."
+    },
+    "item_stripping": {
+      "label": "Striptease and erotic dance",
+      "tooltip": "Slowly undressing or dancing to tease, undressing your partner, or watching a sensual dance."
+    },
+    "item_mutual_masturbation": {
+      "label": "Mutual masturbation",
+      "tooltip": "Each person masturbates at the same time, watching the other."
+    },
+    "item_full_body_bondage": {
+      "label": "Full-body bondage",
+      "tooltip": "Heavy restraint with arms, legs and torso tied at the same time. Agree on a stop signal and never leave the person alone."
+    },
+    "item_chastity": {
+      "label": "Chastity",
+      "tooltip": "A device or rule that prevents touching your own genitals or having an orgasm without permission. Agree beforehand how and when to release."
+    },
+    "item_mummification_encasement": {
+      "label": "Mummification / encasement",
+      "tooltip": "Wrapping the body in film, tape or a sack. Never cover the nose and mouth, never leave the person alone, and keep safety shears at hand."
+    },
+    "item_whip": {
+      "label": "Whip",
+      "tooltip": "Single-tail, nine-tail (cat-o'-nine-tails) or dragon-tail whip, more intense than a flogger. Takes practice: it can cut skin and should only strike safe areas."
+    },
+    "item_body_slapping": {
+      "label": "Body slapping",
+      "tooltip": "Open-hand slaps on breasts, back or belly. Buttocks and thighs are under spanking."
+    },
+    "item_tickling": {
+      "label": "Tickling",
+      "tooltip": "Tickling, with or without the person restrained. Agree on a stop signal, even if they are laughing."
+    },
+    "item_sensation_play": {
+      "label": "Sensation play",
+      "tooltip": "Feathers, fabrics, Wartenberg wheels (small pin wheels) and other skin sensations, without intense pain."
+    },
+    "item_pinching_clothespins": {
+      "label": "Pinching and clothespins",
+      "tooltip": "Pinching or clamping skin with clothespins, away from the nipples. Release gradually: it can hurt more on release."
+    },
+    "item_hair_pulling": {
+      "label": "Hair pulling",
+      "tooltip": "Pulling hair from the roots, close to the scalp, without jerking the neck."
+    },
+    "item_gagging": {
+      "label": "Gag reflex play",
+      "tooltip": "Deliberately triggering the gag reflex with fingers, an object or during oral sex. Agree on a stop signal."
+    },
+    "item_begging": { "label": "Begging", "tooltip": "Pleading for touch, orgasm or permission." },
+    "item_protocols_rules": {
+      "label": "Protocols and rules",
+      "tooltip": "Postures, ways of speaking, eye contact and behavior rules that the dominant sets, as agreed between you."
+    },
+    "item_forced_orgasm": {
+      "label": "Forced orgasms",
+      "tooltip": "Bringing on repeated orgasms beyond what the person would ask for, only within agreed limits. Stop if the person uses the safeword."
+    },
+    "item_clothing_control": {
+      "label": "Clothing and nudity control",
+      "tooltip": "The dominant chooses what the other wears or when they are naked."
+    },
+    "item_brat_resistance": {
+      "label": "Resistance / bratting",
+      "tooltip": "The submissive defies and teases on purpose, as an agreed game, in order to be \"tamed\"."
+    },
+    "item_foot_fetish": {
+      "label": "Feet (foot fetish)",
+      "tooltip": "Admiring, massaging, kissing or worshipping feet."
+    },
+    "item_manual_stimulation": {
+      "label": "Hand and finger stimulation",
+      "tooltip": "Pleasuring your partner by hand, with or without finger penetration."
+    },
+    "item_vaginal_sex": {
+      "label": "Vaginal penetration",
+      "tooltip": "Penetrating the vagina with a penis or toy."
+    },
+    "item_anal_sex": {
+      "label": "Anal penetration",
+      "tooltip": "Penetrating the anus with a penis or toy. Use lubricant and go slowly."
+    },
+    "item_strap_on_pegging": {
+      "label": "Strap-on / pegging",
+      "tooltip": "Penetration with a dildo worn in a harness. Pegging means it is anal."
+    },
+    "item_anal_play_toys": {
+      "label": "Anal play and toys",
+      "tooltip": "Touching, plugs (toys with a wide base) and anal beads, not necessarily anal sex. Use only toys with a wide base, plus lubricant."
+    },
+    "item_deep_throat": {
+      "label": "Deep throat",
+      "tooltip": "Oral sex taking the penis or dildo into the throat. Agree on a stop signal."
+    },
+    "item_face_sitting": {
+      "label": "Face-sitting",
+      "tooltip": "Sitting on your partner's face to receive oral sex, leaving room to breathe."
+    },
+    "item_threesome": {
+      "label": "Threesome",
+      "tooltip": "Sex with three people, with everyone's agreement, in any gender combination."
+    },
+    "item_exhibitionism": {
+      "label": "Exhibitionism",
+      "tooltip": "Being watched by consenting others, at a club, party or online."
+    },
+    "item_voyeurism": {
+      "label": "Voyeurism",
+      "tooltip": "Watching others who consent to being watched."
+    },
+    "item_cuckold_scenes": {
+      "label": "Cuckold / cuckquean scenes",
+      "tooltip": "Watching or knowing, by prior agreement, that your partner is with someone else, with or without agreed humiliation. Cuckquean is the version where the one watching is a woman."
+    },
+    "item_rp_authority": {
+      "label": "Authority figure",
+      "tooltip": "Scenes between adults, such as boss and employee, teacher and student, or religious figure and follower."
+    },
+    "item_rp_medical": {
+      "label": "Medical scene",
+      "tooltip": "Staged exam, appointment or hospital, with or without instruments. Use only clean objects made for this purpose."
+    },
+    "item_cum_play": {
+      "label": "Cum play",
+      "tooltip": "Ejaculation on the body, face or in the mouth, and swallowing. Agree on testing and barriers beforehand: there is STI risk."
     }
   },
   "options": {
@@ -236,6 +381,10 @@
     "opt_tool_nine_tails": "Nine-tail whip (cat-o'-nine-tails)",
     "opt_tool_dragon_tail": "Dragon-tail whip",
     "opt_mat_padlocks": "Padlocks",
-    "opt_tool_club": "Club"
+    "opt_tool_club": "Club",
+    "opt_ssb_always_barriers": "Always with condoms or barriers",
+    "opt_ssb_fluid_bonded": "No barriers only with a steady partner and up-to-date testing",
+    "opt_ssb_test_before": "I want to see a recent test first",
+    "opt_ssb_talk_first": "I'd rather discuss case by case"
   }
 }

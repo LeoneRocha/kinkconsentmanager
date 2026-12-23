@@ -5,7 +5,14 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { defer, of, throwError } from 'rxjs';
 import { CloudChecklistDto } from '../models';
 import { ChecklistVersionType } from '../models/enums';
-import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
+import {
+  buildCompleteEditionSchema,
+  buildGroup,
+  buildMinimalEditionSchema,
+  buildSchema,
+  EDITION_COMPLETE_ONLY_ITEM_ID,
+  fixtureUid,
+} from '../testing/checklist-schema.fixtures';
 import { API_BASE_URL } from './base-data.service';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
@@ -302,6 +309,13 @@ describe('ChecklistCloudAutosaveService', () => {
   });
 
   describe('versionType', () => {
+    beforeEach(() => {
+      // Sem adapter neste spec: o carregamento por edição é simulado (a ida e volta real está no spec de edição).
+      jest
+        .spyOn(TestBed.inject(ChecklistCatalogService), 'ensureEditionActive')
+        .mockResolvedValue(undefined);
+    });
+
     /** Responde o GET do registro atual com ou sem o campo `versionType`. */
     const flushRemote = (versionType?: ChecklistVersionType): void => {
       const getReq = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
@@ -339,12 +353,12 @@ describe('ChecklistCloudAutosaveService', () => {
       await savePromise;
     });
 
-    // Cenário: checklist Completa (sem catálogo neste app) em preenchimento.
+    // Cenário: checklist de edição sem catálogo estático (UserCustom) em preenchimento.
     // Objetivo: não enviar o PUT (evita 400 Downgrade) e não marcar erro de sincronização.
     it('should not send the PUT for a version without catalog', async () => {
       checklistState.restoreFromEncryptedAutosave({
         schemaVersion: '3.1',
-        versionType: ChecklistVersionType.Complete,
+        versionType: ChecklistVersionType.UserCustom,
         answers: {},
       });
 
@@ -352,6 +366,65 @@ describe('ChecklistCloudAutosaveService', () => {
 
       expect(result).toEqual({ saved: false, savedAt: null });
       expect(service.syncError()).toBe(false);
+      httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
+    });
+
+    /** Deixa o catálogo da Completa carregado e ativo, como após o carregamento por edição. */
+    const activateCompleteCatalog = (): void => {
+      const catalog = TestBed.inject(ChecklistCatalogService);
+      catalog['currentSignal'].set(buildCompleteEditionSchema());
+      catalog.activate(ChecklistVersionType.Complete);
+    };
+
+    // Cenário: checklist Completa restaurado da nuvem (versionType 1) com o catálogo da Completa ativo.
+    // Objetivo: preservar o versionType 1, não avisar "edição não suportada" e salvar com versionType 1 e as perguntas novas em v3.
+    it('should restore a Complete checklist as version 1 and save it with versionType 1', async () => {
+      activateCompleteCatalog();
+      const warningSpy = jest.spyOn(feedbackHost, 'warning');
+      const restorePromise = service.restore({ force: true });
+      flushRemote(ChecklistVersionType.Complete);
+      await restorePromise;
+      checklistState.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+
+      const savePromise = service.save();
+      await Promise.resolve();
+      await Promise.resolve();
+      const put = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
+      const sent = JSON.parse(put.request.body.answersJson) as { answers: Record<string, unknown> };
+      put.flush({}, { status: 500, statusText: 'Server Error' });
+      await savePromise;
+
+      expect(checklistState.versionType()).toBe(ChecklistVersionType.Complete);
+      expect(checklistState.isVersionSupported()).toBe(true);
+      expect(warningSpy).not.toHaveBeenCalled();
+      expect(put.request.body.versionType).toBe(ChecklistVersionType.Complete);
+      expect(Object.keys(sent.answers)).toContain(
+        fixtureUid('question', EDITION_COMPLETE_ONLY_ITEM_ID),
+      );
+    });
+
+    // Cenário: Completa em preenchimento, mas o catálogo ativo não é o dela (falha de carga) ou é o da Mínima (edição trocada).
+    // Objetivo: o PUT é bloqueado, sem cair no formato legado v1 (que apagaria as respostas só da Completa); só a Mínima usa o v1.
+    it.each([
+      ['no catalog loaded', null],
+      ['the Minimal catalog active', buildMinimalEditionSchema()],
+    ])('should block the PUT for a Complete checklist with %s', async (_label, schema) => {
+      checklistState.restoreFromEncryptedAutosave({
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        answers: {},
+      });
+      checklistState.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+      TestBed.inject(ChecklistCatalogService)['currentSignal'].set(schema);
+
+      const result = await service.save();
+
+      expect(result).toEqual({ saved: false, savedAt: null });
+      expect(service.syncError()).toBe(true);
       httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
     });
 
@@ -372,14 +445,34 @@ describe('ChecklistCloudAutosaveService', () => {
       httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
     });
 
-    /** Prepara um rascunho local de edição sem catálogo (Complete) com uma resposta, gravado no autosave local. */
+    // Cenário: Completa (preenchível) com o catálogo da Mínima ativo, janela curta de descompasso.
+    // Objetivo: o PUT não é enviado e o aviso de edição não suportada não aparece.
+    it('should not warn when a fillable edition is only out of sync with the loaded schema', async () => {
+      const warningSpy = jest.spyOn(feedbackHost, 'warning');
+      checklistState.restoreFromEncryptedAutosave({
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        answers: {},
+      });
+      TestBed.inject(ChecklistCatalogService)['currentSignal'].set(buildMinimalEditionSchema());
+      checklistState.initializeSchema(buildMinimalEditionSchema());
+
+      const result = await service.save();
+
+      expect(checklistState.isVersionSupported()).toBe(false);
+      expect(result.saved).toBe(false);
+      expect(warningSpy).not.toHaveBeenCalled();
+      httpMock.expectNone('https://api.example.test/api/v1/checklists/current');
+    });
+
+    /** Prepara um rascunho local de edição não suportada (UserCustom, sem catálogo) com uma resposta, gravado no autosave local. */
     const seedUnsupportedLocalDraft = async (): Promise<void> => {
       TestBed.inject(ChecklistCatalogService)['currentSignal'].set(
         buildSchema({ groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })] }),
       );
       checklistState.restoreFromEncryptedAutosave({
         schemaVersion: '3.1',
-        versionType: ChecklistVersionType.Complete,
+        versionType: ChecklistVersionType.UserCustom,
         answers: {},
       });
       checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });

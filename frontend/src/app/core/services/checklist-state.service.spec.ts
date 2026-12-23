@@ -1,11 +1,21 @@
 import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
 import { ChecklistDraft, ChecklistSchema, OTHER_OPTION_VALUE } from '../models';
 import { ChecklistStateService } from './checklist-state.service';
 import {
   CHECKLIST_STORAGE_KEY,
   LocalStoragePersistenceService,
 } from './local-storage-persistence.service';
-import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
+import {
+  buildCompleteEditionSchema,
+  buildGroup,
+  buildMinimalEditionSchema,
+  buildSchema,
+  EDITION_COMPLETE_ONLY_CHOICE_ID,
+  EDITION_COMPLETE_ONLY_ITEM_ID,
+  EDITION_SHARED_ITEM_ID,
+  fixtureUid,
+} from '../testing/checklist-schema.fixtures';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import {
   ChecklistItemOriginType,
@@ -244,9 +254,9 @@ describe('ChecklistStateService', () => {
     expect(service.isVersionSupported()).toBe(true);
   });
 
-  // Cenário: rascunho importado com versionType sem catálogo (1, 99) e outros com 0 ou sem o campo.
+  // Cenário: rascunho importado com versionType sem catálogo estático (2 = UserCustom, 3 = TemplateCustom, 99 = desconhecido) e outros com 0 ou sem o campo.
   // Objetivo: recusar os sem catálogo sem alterar o estado; aceitar 0 e ausência como Mínima.
-  it.each([1, 99])('should refuse importDraft with versionType %p', (value) => {
+  it.each([2, 3, 99])('should refuse importDraft with versionType %p', (value) => {
     service.importDraft({
       schemaVersion: '3.1',
       exportedAt: '2026-12-20T10:00:00.000Z',
@@ -259,7 +269,7 @@ describe('ChecklistStateService', () => {
     expect(service.versionType()).toBe(ChecklistVersionType.Minimal);
   });
 
-  it.each([ChecklistVersionType.Minimal, undefined])(
+  it.each([ChecklistVersionType.Minimal, ChecklistVersionType.Complete, undefined])(
     'should accept importDraft with versionType %p',
     (value) => {
       service.importDraft({
@@ -271,9 +281,50 @@ describe('ChecklistStateService', () => {
       });
 
       expect(Object.keys(service.answers())).toEqual(['cuffs']);
-      expect(service.versionType()).toBe(ChecklistVersionType.Minimal);
+      expect(service.versionType()).toBe(value ?? ChecklistVersionType.Minimal);
     },
   );
+
+  // Cenário: checklist Completa restaurado do autosave.
+  // Objetivo: preservar o versionType 1 e marcar a edição como suportada (preenchível e salvável).
+  it('should support a restored Complete checklist', () => {
+    service.restoreFromEncryptedAutosave({
+      schemaVersion: '3.1',
+      versionType: ChecklistVersionType.Complete,
+      answers: {},
+    });
+
+    expect(service.versionType()).toBe(ChecklistVersionType.Complete);
+    expect(service.isVersionSupported()).toBe(true);
+  });
+
+  // Cenário: estado Mínima com o catálogo da Completa carregado (versionType 1 na raiz).
+  // Objetivo: a edição do checklist não bate com a do catálogo carregado: não suportada (protege contra regravar pelo catálogo errado).
+  it('should not support a Minimal checklist when the loaded catalog is the Complete one', () => {
+    service.restoreFromEncryptedAutosave({
+      schemaVersion: '3.1',
+      versionType: ChecklistVersionType.Minimal,
+      answers: {},
+    });
+    service.initializeSchema({ ...TEST_SCHEMA, versionType: ChecklistVersionType.Complete });
+
+    expect(service.versionType()).toBe(ChecklistVersionType.Minimal);
+    expect(service.isVersionSupported()).toBe(false);
+  });
+
+  // Cenário: estado Mínima com catálogo carregado sem versionType na raiz (catálogo antigo).
+  // Objetivo: sem versionType no catálogo, vale só o registro de edições preenchíveis: suportada.
+  it('should support a Minimal checklist when the loaded catalog has no versionType', () => {
+    service.restoreFromEncryptedAutosave({
+      schemaVersion: '3.1',
+      versionType: ChecklistVersionType.Minimal,
+      answers: {},
+    });
+    const { versionType: _omitted, ...withoutVersionType } = TEST_SCHEMA;
+    service.initializeSchema(withoutVersionType as ChecklistSchema);
+
+    expect(service.isVersionSupported()).toBe(true);
+  });
 
   // Cenário: Estado local novo, sem nenhum dado persistido.
   // Objetivo: Confirmar que a versão padrão do estado é a do catálogo 3.1.
@@ -302,6 +353,19 @@ describe('ChecklistStateService', () => {
     migratedService.setViewMode('classic');
     expect(migratedService.viewMode()).toBe('classic');
     expect(persistence.load<{ viewMode: string }>()?.viewMode).toBe('classic');
+  });
+
+  // Cenário: o state inicia o schema da edição Completa, já carregada no catálogo.
+  // Objetivo: initializeSchema ativa a edição do schema (Completa) e, para schema sem versionType, a Mínima.
+  it('should activate the schema edition in the catalog on initializeSchema', () => {
+    const catalog = TestBed.inject(ChecklistCatalogService);
+    const activateSpy = jest.spyOn(catalog, 'activate');
+
+    service.initializeSchema({ ...TEST_SCHEMA, versionType: ChecklistVersionType.Complete });
+    service.initializeSchema({ ...TEST_SCHEMA, versionType: undefined });
+
+    expect(activateSpy).toHaveBeenNthCalledWith(1, ChecklistVersionType.Complete);
+    expect(activateSpy).toHaveBeenNthCalledWith(2, ChecklistVersionType.Minimal);
   });
 
   it('should clamp activeCategoryIndex when initializeSchema is called', () => {
@@ -1037,6 +1101,96 @@ describe('ChecklistStateService', () => {
       });
 
       expect(Object.keys(service.answers())).toEqual(['safeword_system']);
+    });
+  });
+
+  describe('editions (Complete fixture)', () => {
+    const COMPLETE_ONLY_IDS = [EDITION_COMPLETE_ONLY_ITEM_ID, EDITION_COMPLETE_ONLY_CHOICE_ID];
+    const idsOf = (groups: readonly { items: readonly { id: string }[] }[]): string[] =>
+      groups.flatMap((group) => group.items.map((item) => item.id));
+
+    // Cenário: schema da Completa no state (os 4 modos leem `schema`/`filteredGroups` do state).
+    // Objetivo: as perguntas só da Completa aparecem, o total é o da Completa e a busca as encontra.
+    it('should expose the Complete-only questions and the Complete total', () => {
+      service.initializeSchema(buildCompleteEditionSchema());
+
+      expect(idsOf(service.filteredGroups())).toEqual(
+        expect.arrayContaining([EDITION_SHARED_ITEM_ID, ...COMPLETE_ONLY_IDS]),
+      );
+      expect(service.totalItemsCount()).toBe(3);
+      service.setSearchQuery(EDITION_COMPLETE_ONLY_ITEM_ID);
+      expect(idsOf(service.filteredGroups())).toEqual([EDITION_COMPLETE_ONLY_ITEM_ID]);
+    });
+
+    // Cenário: schema da Mínima no state, com uma resposta de pergunta só da Completa (restaurada de outro checklist).
+    // Objetivo: a Mínima não mostra nem conta perguntas da Completa.
+    it('should neither show nor count Complete-only questions on the Minimal edition', () => {
+      service.initializeSchema(buildMinimalEditionSchema());
+      service.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+
+      expect(idsOf(service.filteredGroups())).toEqual([EDITION_SHARED_ITEM_ID]);
+      expect(service.totalItemsCount()).toBe(1);
+      expect(service.answeredItemsCount()).toBe(0);
+    });
+
+    // Cenário: Completa com 2 de 3 perguntas respondidas.
+    // Objetivo: o progresso é `answered/total` da Completa (2/3 = 67%).
+    it('should compute the progress against the Complete total', () => {
+      service.initializeSchema(buildCompleteEditionSchema());
+      service.setItemAnswer(EDITION_SHARED_ITEM_ID, {
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+      });
+      service.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
+        primaryScale: ChecklistScaleLevelType.Favorite,
+      });
+
+      expect(service.answeredItemsCount()).toBe(2);
+      expect(service.totalItemsCount()).toBe(3);
+      expect(service.progressPercentage()).toBe(67);
+    });
+
+    // Cenário: restore da Completa com schema da Mínima carregado e o catálogo falha na primeira tentativa.
+    // Objetivo: o erro libera nova tentativa; na mudança seguinte do schema o recarregamento acontece e aplica a Completa.
+    it('should retry the schema reload on the next change after a catalog failure', () => {
+      const catalog = TestBed.inject(ChecklistCatalogService);
+      const loadSpy = jest
+        .spyOn(catalog, 'load')
+        .mockReturnValueOnce(throwError(() => new Error('catalog down')))
+        .mockReturnValueOnce(of(buildCompleteEditionSchema()));
+      service.initializeSchema(buildMinimalEditionSchema());
+      service.restoreFromEncryptedAutosave({
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        answers: {},
+      });
+      TestBed.tick();
+      expect(loadSpy).toHaveBeenCalledTimes(1);
+
+      service.initializeSchema(buildMinimalEditionSchema());
+      TestBed.tick();
+
+      expect(loadSpy).toHaveBeenCalledTimes(2);
+      expect(service.schema()?.versionType).toBe(ChecklistVersionType.Complete);
+    });
+
+    // Cenário: o catálogo devolve a edição errada (Mínima) para o pedido da Completa.
+    // Objetivo: a trava por edição impede laço: há uma única chamada ao catálogo.
+    it('should not loop when the catalog returns another edition', () => {
+      const catalog = TestBed.inject(ChecklistCatalogService);
+      const loadSpy = jest.spyOn(catalog, 'load').mockReturnValue(of(buildMinimalEditionSchema()));
+      service.initializeSchema(buildMinimalEditionSchema());
+      service.restoreFromEncryptedAutosave({
+        schemaVersion: '3.1',
+        versionType: ChecklistVersionType.Complete,
+        answers: {},
+      });
+
+      TestBed.tick();
+      TestBed.tick();
+
+      expect(loadSpy).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -1,5 +1,6 @@
 using KinkConsentManager.Core.Domain.Entities;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Models.Checklists;
 using KinkConsentManager.Core.Domain.Security;
@@ -251,7 +252,7 @@ public sealed class ChecklistAnswersFormatBackfillJob
         try
         {
             var plain = _payloadProtector.ReadAnswers(entity);
-            document = ChecklistAnswersDocument.Parse(plain, entity.SchemaVersion, _schemaCatalog, _answerKeyResolver);
+            document = ChecklistAnswersDocument.Parse(plain, entity.SchemaVersion, _schemaCatalog, _answerKeyResolver, entity.VersionType);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

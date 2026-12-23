@@ -24,6 +24,7 @@ import {
   UserProfileDto,
 } from '../../../../core/models';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
+import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS, APP_ROUTE_URLS } from '../../../../core/routes';
 import {
   AuthService,
@@ -668,7 +669,7 @@ export class ExportPageComponent implements OnInit {
       const validation = outcome.validation;
 
       if (validation.valid && validation.draft) {
-        this.checklistState.importDraft(validation.draft);
+        await this.checklistState.importDraftWithEdition(validation.draft);
         void this.autosave.saveNow();
         this.generatedAtDate.set(new Date());
         this.telemetry.trackEvent('checklist_json_imported', {
@@ -888,7 +889,7 @@ export class ExportPageComponent implements OnInit {
     this.loadError.set(false);
 
     this.checklistCatalog
-      .load(this.catalogRequest)
+      .load(buildCatalogRequestForVersion(this.catalogRequest, this.checklistState.versionType()))
       .pipe(take(1), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (loadedSchema) => {

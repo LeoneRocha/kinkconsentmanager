@@ -8,28 +8,34 @@ namespace KinkConsentManager.Core.Tests.Infrastructure;
 public sealed class ChecklistSchemaGoldenTests
 {
     private const string ResourceName = "KinkConsentManager.Core.Infrastructure.Schemas.checklist-v1.json";
+    private const string CompleteResourceName = "KinkConsentManager.Core.Infrastructure.Schemas.checklist-v1-complete.json";
 
     [Test]
     public void EmbeddedSchema_ShouldMatchFrozenUidGolden()
     {
-        // Cenário: JSON embutido no assembly confrontado com o golden id -> uid do frontend.
-        // Objetivo: Falhar se algum UID mudar, sumir ou aparecer sem registro no golden.
+        // Cenário: JSONs embutidos (Mínima e Completa) confrontados com o golden id -> uid do frontend, que é a união dos dois.
+        // Objetivo: Falhar se algum UID mudar, sumir ou aparecer sem registro; a Completa cobre o golden inteiro e a Mínima é um subconjunto fiel.
         var golden = ReadGolden();
-        var embedded = ReadEmbeddedPairs();
+        var minimal = ReadEmbeddedPairs(ResourceName);
+        var complete = ReadEmbeddedPairs(CompleteResourceName);
 
-        embedded.Should().HaveCount(91);
-        golden.Should().HaveCount(91);
-        embedded.Should().BeEquivalentTo(golden);
+        using (Assert.EnterMultipleScope())
+        {
+            minimal.Should().HaveCount(91);
+            complete.Should().HaveCount(136);
+            golden.Should().HaveCount(136);
+            complete.Should().BeEquivalentTo(golden);
+            minimal.Should().OnlyContain(pair => golden[pair.Key] == pair.Value);
+        }
     }
 
     [Test]
     public void EmbeddedSchema_ShouldNotRepeatAnyUid()
     {
-        // Cenário: Todos os UIDs do JSON embutido (grupos, perguntas e opções).
-        // Objetivo: Garantir unicidade global dos UIDs.
-        var embedded = ReadEmbeddedPairs();
-
-        embedded.Values.Should().OnlyHaveUniqueItems();
+        // Cenário: Todos os UIDs dos JSONs embutidos (grupos, perguntas e opções) e do golden.
+        // Objetivo: Garantir unicidade global dos UIDs em cada arquivo.
+        ReadEmbeddedPairs(ResourceName).Values.Should().OnlyHaveUniqueItems();
+        ReadEmbeddedPairs(CompleteResourceName).Values.Should().OnlyHaveUniqueItems();
         ReadGolden().Values.Should().OnlyHaveUniqueItems();
     }
 
@@ -69,9 +75,9 @@ public sealed class ChecklistSchemaGoldenTests
             .ToDictionary(p => p.Name, p => p.Value.GetString()!, StringComparer.Ordinal);
     }
 
-    private static Dictionary<string, string> ReadEmbeddedPairs()
+    private static Dictionary<string, string> ReadEmbeddedPairs(string resourceName)
     {
-        using var stream = typeof(EmbeddedChecklistCatalogProvider).Assembly.GetManifestResourceStream(ResourceName);
+        using var stream = typeof(EmbeddedChecklistCatalogProvider).Assembly.GetManifestResourceStream(resourceName);
         stream.Should().NotBeNull();
 
         using var document = JsonDocument.Parse(stream!);

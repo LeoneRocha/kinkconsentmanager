@@ -163,7 +163,10 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             var normalizedSchemaVersion = request.SchemaVersion.Trim();
             var normalizedLanguage = request.Language.Trim();
 
-            var (document, rejection) = ParseAndGuardLegacy(request.AnswersJson, normalizedSchemaVersion);
+            var (document, rejection) = ParseAndGuardLegacy(
+                request.AnswersJson,
+                normalizedSchemaVersion,
+                request.VersionType ?? ChecklistVersionType.Minimal);
             if (rejection is not null)
             {
                 return rejection;
@@ -292,9 +295,10 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     /// </summary>
     private (ChecklistAnswersDocument? Document, ServiceResponse<UserKinkChecklistDto>? Rejection) ParseAndGuardLegacy(
         string answersJson,
-        string schemaVersion)
+        string schemaVersion,
+        ChecklistVersionType versionType)
     {
-        var document = ParseStoredDocument(answersJson, schemaVersion);
+        var document = ParseStoredDocument(answersJson, schemaVersion, versionType);
         if (document.SourceFormat == ChecklistAnswersFormatType.Legacy && !_formatOptions.AcceptLegacyWrites)
         {
             return (
@@ -339,7 +343,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             created.Status);
 
         return ServiceResponse<UserKinkChecklistDto>.Ok(
-            await MapWithPlainAnswersAsync(created, payload.Document.ToJson(), null, cancellationToken),
+            await MapWithPlainAnswersAsync(created, payload.StoredAnswersJson, null, cancellationToken),
             _validationMessages.GetMessage(ChecklistMessageKeys.ChecklistSaved, "Checklist saved online successfully."),
             ChecklistMessageKeys.ChecklistSaved);
     }
@@ -397,7 +401,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 updated.Status);
 
             return ServiceResponse<UserKinkChecklistDto>.Ok(
-                await MapWithPlainAnswersAsync(updated, payload.Document.ToJson(), activeShareBeforeUpdate, cancellationToken),
+                await MapWithPlainAnswersAsync(updated, payload.StoredAnswersJson, activeShareBeforeUpdate, cancellationToken),
                 _validationMessages.GetMessage(ChecklistMessageKeys.ChecklistSaved, "Checklist saved online successfully."),
                 ChecklistMessageKeys.ChecklistSaved);
         }
@@ -469,7 +473,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 CompletedAtUtc = null,
                 IsActive = true
             };
-            var initialAnswersJson = await BuildInitialAnswersAsync(userKinkId, schemaVersion, cancellationToken);
+            var initialAnswersJson = await BuildInitialAnswersAsync(userKinkId, schemaVersion, entity.VersionType, cancellationToken);
             _payloadProtector.ProtectAnswers(entity, initialAnswersJson);
 
             var created = await _checklistRepository.AddAsync(entity, cancellationToken);
@@ -1389,7 +1393,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         ChecklistAnswersDocument document;
         try
         {
-            document = ParseStoredDocument(plainAnswers, entity.SchemaVersion);
+            document = ParseStoredDocument(plainAnswers, entity.SchemaVersion, entity.VersionType);
         }
         catch (ChecklistAnswersFormatException ex)
         {
@@ -1467,7 +1471,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     {
         try
         {
-            var document = ParseStoredDocument(_payloadProtector.ReadAnswers(entity), entity.SchemaVersion);
+            var document = ParseStoredDocument(_payloadProtector.ReadAnswers(entity), entity.SchemaVersion, entity.VersionType);
             return document.ToPublicJson();
         }
         catch (ChecklistAnswersFormatException ex)
@@ -1488,6 +1492,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private async Task<string> BuildInitialAnswersAsync(
         long userKinkId,
         string schemaVersion,
+        ChecklistVersionType versionType,
         CancellationToken cancellationToken)
     {
         var prefill = await _prefillService.BuildAsync(userKinkId, schemaVersion, cancellationToken);
@@ -1498,7 +1503,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
         try
         {
-            return ChecklistAnswersDocument.FromEntries(schemaVersion, _schemaCatalog, prefill.Entries).ToJson();
+            return ChecklistAnswersDocument.FromEntries(schemaVersion, _schemaCatalog, prefill.Entries, versionType).ToJson();
         }
         catch (ChecklistAnswersFormatException ex)
         {
@@ -1530,8 +1535,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     /// <summary>
     /// Interpreta o JSON armazenado (v1 ou v2) normalizando-o para o documento atual.
     /// </summary>
-    private ChecklistAnswersDocument ParseStoredDocument(string answersJson, string schemaVersion) =>
-        ChecklistAnswersDocument.Parse(answersJson, schemaVersion, _schemaCatalog, _answerKeyResolver);
+    private ChecklistAnswersDocument ParseStoredDocument(string answersJson, string schemaVersion, ChecklistVersionType versionType) =>
+        ChecklistAnswersDocument.Parse(answersJson, schemaVersion, _schemaCatalog, _answerKeyResolver, versionType);
 
     /// <summary>
     /// Converte a entidade em DTO usando respostas em texto plano já disponíveis (sem nova leitura do banco).

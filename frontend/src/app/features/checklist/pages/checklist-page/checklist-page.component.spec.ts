@@ -296,7 +296,13 @@ describe('ChecklistPageComponent', () => {
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
         {
           provide: ChecklistCatalogService,
-          useValue: { load: getChecklistSchemaMock, current: () => MOCK_SCHEMA },
+          useValue: {
+            load: getChecklistSchemaMock,
+            current: () => MOCK_SCHEMA,
+            activate: jest.fn(),
+            isEditionReady: jest.fn(() => true),
+            ensureEditionActive: jest.fn(() => Promise.resolve()),
+          },
         },
       ],
     }).compileComponents();

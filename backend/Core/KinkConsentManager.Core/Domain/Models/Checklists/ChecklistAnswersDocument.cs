@@ -114,17 +114,19 @@ public sealed class ChecklistAnswersDocument
     /// <param name="schemaVersion">Versão do schema do checklist.</param>
     /// <param name="catalog">Catálogo estrutural.</param>
     /// <param name="resolver">Resolvedor de chaves por UID ou ID legado.</param>
+    /// <param name="versionType">Versão do checklist inteiro: escolhe o catálogo que lê e valida as respostas (padrão Mínima).</param>
     /// <exception cref="ChecklistAnswersFormatException">JSON inválido, <c>formatVersion</c> desconhecido ou chave v2 desconhecida.</exception>
     public static ChecklistAnswersDocument Parse(
         string? json,
         string schemaVersion,
         IChecklistSchemaCatalog catalog,
-        IChecklistAnswerKeyResolver resolver)
+        IChecklistAnswerKeyResolver resolver,
+        ChecklistVersionType versionType = ChecklistVersionType.Minimal)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(resolver);
 
-        var schema = catalog.GetSchema(schemaVersion)
+        var schema = catalog.GetSchema(versionType, schemaVersion)
             ?? throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.UnsupportedSchemaVersion);
 
         JsonDocument parsed;
@@ -155,7 +157,7 @@ public sealed class ChecklistAnswersDocument
                 throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.InvalidStructure);
             }
 
-            var reader = new EntryReader(schemaVersion, resolver, strict: format.IsKeyed());
+            var reader = new EntryReader(schemaVersion, resolver.ForVersion(versionType), strict: format.IsKeyed());
             var answers = reader.ReadAll(answersElement);
             return new ChecklistAnswersDocument(format, schema, answers, reader.DiscardedKeys, reader.DiscardedOptions);
         }
@@ -168,16 +170,18 @@ public sealed class ChecklistAnswersDocument
     /// <param name="schemaVersion">Versão do schema do checklist.</param>
     /// <param name="catalog">Catálogo estrutural.</param>
     /// <param name="entries">Entradas normalizadas.</param>
+    /// <param name="versionType">Versão do checklist inteiro: escolhe o catálogo que define as perguntas e a ordem (padrão Mínima).</param>
     /// <exception cref="ChecklistAnswersFormatException">Versão de schema não suportada.</exception>
     public static ChecklistAnswersDocument FromEntries(
         string schemaVersion,
         IChecklistSchemaCatalog catalog,
-        IEnumerable<ChecklistAnswerEntry> entries)
+        IEnumerable<ChecklistAnswerEntry> entries,
+        ChecklistVersionType versionType = ChecklistVersionType.Minimal)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(entries);
 
-        var schema = catalog.GetSchema(schemaVersion)
+        var schema = catalog.GetSchema(versionType, schemaVersion)
             ?? throw new ChecklistAnswersFormatException(ChecklistAnswersFormatErrorType.UnsupportedSchemaVersion);
 
         var answers = new Dictionary<string, ChecklistAnswerEntry>(StringComparer.Ordinal);

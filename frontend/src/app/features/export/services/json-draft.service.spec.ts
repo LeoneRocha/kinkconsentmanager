@@ -172,8 +172,8 @@ describe('JsonDraftService', () => {
     expect(reimported.draft).toEqual({ ...draft, formatVersion: 3, versionType: 0 });
   });
 
-  // Cenário: rascunho importado com versionType desconhecido (99), sem catálogo (1), Mínima (0) e ausente.
-  // Objetivo: recusar desconhecido e sem catálogo como incompatíveis; aceitar 0; ausente = Mínima.
+  // Cenário: rascunho importado com versionType desconhecido (99), UserCustom (2), Completa (1), Mínima (0) e ausente.
+  // Objetivo: recusar desconhecido e UserCustom (sem catálogo) como incompatíveis; aceitar Completa e 0; ausente = Mínima.
   it('should reject unknown versionType and accept known or absent ones', () => {
     const build = (extra: Record<string, unknown>): string =>
       JSON.stringify({
@@ -185,7 +185,8 @@ describe('JsonDraftService', () => {
       });
 
     const unknown = service.parseAndValidateDraft(build({ versionType: 99 }), '3.1');
-    const noCatalog = service.parseAndValidateDraft(build({ versionType: 1 }), '3.1');
+    const noCatalog = service.parseAndValidateDraft(build({ versionType: 2 }), '3.1');
+    const complete = service.parseAndValidateDraft(build({ versionType: 1 }), '3.1');
     const known = service.parseAndValidateDraft(build({ versionType: 0 }), '3.1');
     const absent = service.parseAndValidateDraft(build({}), '3.1');
 
@@ -193,6 +194,8 @@ describe('JsonDraftService', () => {
     expect(unknown.errors[0]).toContain('Incompatible');
     expect(noCatalog.valid).toBe(false);
     expect(noCatalog.errors[0]).toContain('Incompatible');
+    expect(complete.valid).toBe(true);
+    expect(complete.draft?.versionType).toBe(1);
     expect(known.draft?.versionType).toBe(0);
     expect(absent.valid).toBe(true);
     expect(absent.draft?.versionType).toBeUndefined();

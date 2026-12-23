@@ -71,16 +71,74 @@ public sealed class ChecklistCompletionServiceTests
     [Test]
     public async Task EvaluateAsync_WhenVersionTypeHasNoCatalog_ShouldNotBeCompleteAndCountNoQuestions()
     {
-        // Cenário: Checklist Complete (1), ainda sem arquivo de catálogo no backend.
+        // Cenário: Checklist UserCustom (2), cujo catálogo vem do modelo e não de arquivo embutido.
         // Objetivo: Nunca contar as perguntas da Mínima; resultado incompleto, sem itens.
         var completeJson = BuildCompleteAnswersJson("3.1");
 
-        var result = await _sut.EvaluateAsync("3.1", completeJson, ChecklistVersionType.Complete);
+        var result = await _sut.EvaluateAsync("3.1", completeJson, ChecklistVersionType.UserCustom);
 
         using (Assert.EnterMultipleScope())
         {
             result.IsComplete.Should().BeFalse();
             result.TotalQuestions.Should().Be(0);
+        }
+    }
+
+    [Test]
+    public async Task EvaluateAsync_WhenVersionTypeIsCompleteAndOnlyMinimalQuestionsAnswered_ShouldCountTheCompleteCatalog()
+    {
+        // Cenário: Checklist Complete (1) com as 51 perguntas da Mínima respondidas e nenhuma das 37 novas.
+        // Objetivo: Avaliar pelo catálogo da edição: 88 perguntas, 51 respondidas, 37 pendentes (só novas); a mesma resposta na Mínima é completa.
+        var minimalAnswers = BuildCompleteAnswersJson("3.1");
+
+        var complete = await _sut.EvaluateAsync("3.1", minimalAnswers, ChecklistVersionType.Complete);
+        var minimal = await _sut.EvaluateAsync("3.1", minimalAnswers, ChecklistVersionType.Minimal);
+
+        var minimalIds = _catalog.GetSchema("3.1")!.Items.Select(i => i.LegacyId).ToHashSet(StringComparer.Ordinal);
+        using (Assert.EnterMultipleScope())
+        {
+            complete.IsComplete.Should().BeFalse();
+            complete.TotalQuestions.Should().Be(88);
+            complete.AnsweredQuestions.Should().Be(51);
+            complete.MissingItemIds.Should().HaveCount(37);
+            complete.MissingItemIds.Should().NotContain(id => minimalIds.Contains(id));
+            minimal.IsComplete.Should().BeTrue();
+            minimal.TotalQuestions.Should().Be(51);
+            minimal.MissingItemIds.Should().BeEmpty();
+        }
+    }
+
+    [Test]
+    public async Task EvaluateAsync_WhenVersionTypeIsCompleteAndAll88QuestionsAnswered_ShouldReturnComplete()
+    {
+        // Cenário: Checklist Complete (1) com as 88 perguntas respondidas, inclusive as 37 que só existem na Completa.
+        // Objetivo: Ler as respostas pelo catálogo da edição: completo, 88 respondidas e nenhuma pendente.
+        var completeJson = BuildCompleteAnswersJson("3.1", ChecklistVersionType.Complete);
+
+        var result = await _sut.EvaluateAsync("3.1", completeJson, ChecklistVersionType.Complete);
+
+        using (Assert.EnterMultipleScope())
+        {
+            result.IsComplete.Should().BeTrue();
+            result.TotalQuestions.Should().Be(88);
+            result.AnsweredQuestions.Should().Be(88);
+            result.MissingItemIds.Should().BeEmpty();
+        }
+    }
+
+    [Test]
+    public async Task EvaluateAsync_WhenCompleteOnlyAnswersAreEvaluatedAsMinimal_ShouldIgnoreThemAndStayComplete()
+    {
+        // Cenário: As 88 respostas (formato legado) avaliadas como edição Mínima.
+        // Objetivo: A Mínima não vê nem conta as 37 perguntas só da Completa: continua com 51 e completa.
+        var completeJson = BuildCompleteAnswersJson("3.1", ChecklistVersionType.Complete);
+
+        var result = await _sut.EvaluateAsync("3.1", completeJson, ChecklistVersionType.Minimal);
+
+        using (Assert.EnterMultipleScope())
+        {
+            result.IsComplete.Should().BeTrue();
+            result.TotalQuestions.Should().Be(51);
         }
     }
 
@@ -146,9 +204,9 @@ public sealed class ChecklistCompletionServiceTests
             .Should().NotContain(a => a.Contains(marker, StringComparison.Ordinal));
     }
 
-    private string BuildCompleteAnswersJson(string schemaVersion = "1.0.0")
+    private string BuildCompleteAnswersJson(string schemaVersion = "1.0.0", ChecklistVersionType versionType = ChecklistVersionType.Minimal)
     {
-        var schema = _catalog.GetSchema(schemaVersion)!;
+        var schema = _catalog.GetSchema(versionType, schemaVersion)!;
         var map = new Dictionary<string, object>(StringComparer.Ordinal);
         foreach (var item in schema.Items)
         {

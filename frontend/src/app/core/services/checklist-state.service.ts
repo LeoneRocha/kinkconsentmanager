@@ -1,3 +1,4 @@
+import { take } from 'rxjs';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import {
   AnswersFormatVersion,
@@ -13,13 +14,21 @@ import {
 } from '../models';
 import { ChecklistReviewStatusType } from '../models/enums/checklist-review-status-type';
 import { ChecklistVersionType } from '../models/enums/checklist-version-type';
+import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../repositories/catalog-adapters/catalog-adapter.contract';
 import { sanitizeResponseFields } from '../utils/checklist-answer-sanitizer';
-import { resolveCatalogPath, resolveVersionType } from '../utils/checklist-version.helper';
+import {
+  buildCatalogRequestForVersion,
+  CHECKLIST_FILLABLE_VERSIONS,
+  resolveCatalogPath,
+  isFillableVersion,
+  resolveVersionType,
+} from '../utils/checklist-version.helper';
 import { isQuestionAnswered, isQuestionFilled } from '../utils/checklist-view.helpers';
 import { sortSchemaGroupsForLanguage } from '../utils/group-order.helpers';
 import { AnswerKeyResolver } from './answer-key-resolver.service';
 import { BaseStateService } from './base-state.service';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
+import { ChecklistCatalogService } from './checklist-catalog.service';
 import { LocalStoragePersistenceService } from './local-storage-persistence.service';
 import { QuestionTextService } from './question-text.service';
 
@@ -153,6 +162,11 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   private readonly persistence = inject(LocalStoragePersistenceService);
   private readonly answerKeys = inject(AnswerKeyResolver);
   private readonly answersPayload = inject(ChecklistAnswersPayloadService);
+  private readonly catalog = inject(ChecklistCatalogService);
+  private readonly fillableVersions = inject(CHECKLIST_FILLABLE_VERSIONS);
+  private readonly catalogRequest = inject(CHECKLIST_CATALOG_DEFAULT_REQUEST);
+  /** Edição cujo recarregamento do schema já foi tentado (evita laço quando o catálogo devolve outra edição). */
+  private reloadAttemptedFor: ChecklistVersionType | null = null;
   private readonly questionText = inject(QuestionTextService);
   /** Catálogo como carregado (grupos na ordem do `order`); `null` até `initializeSchema` ser chamado. */
   private readonly baseSchemaSignal = signal<ChecklistSchema | null>(null);
@@ -180,10 +194,18 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   readonly schema = this.schemaSignal;
   /** Versão do checklist em preenchimento (somente leitura). */
   readonly versionType = this.versionTypeSignal.asReadonly();
-  /** Indica se este app tem catálogo da versão do checklist; `false` impede o envio à nuvem (evita `Downgrade` 400). */
-  readonly isVersionSupported = computed<boolean>(
-    () => resolveCatalogPath(this.versionTypeSignal()) !== null,
-  );
+  /**
+   * Indica se este app sabe preencher a edição do checklist (registro `FILLABLE_CHECKLIST_VERSIONS`) e, havendo catálogo
+   * carregado, se ele é o da mesma edição; `false` impede o envio à nuvem (evita `Downgrade` 400 e perda de respostas).
+   */
+  readonly isVersionSupported = computed<boolean>(() => {
+    const versionType = this.versionTypeSignal();
+    const loadedVersionType = this.schemaSignal()?.versionType;
+    return (
+      isFillableVersion(versionType, this.fillableVersions) &&
+      (loadedVersionType === undefined || loadedVersionType === versionType)
+    );
+  });
   /** Sinal somente leitura de que o modo inicial foi confirmado. */
   readonly hasConfirmedStartMode = this.startModeConfirmedSignal.asReadonly();
   readonly answers = this.select('answers');
@@ -279,11 +301,58 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
         untracked(() => this.realignActiveCategory());
       }
     });
+    // Restore/import que muda a edição depois do schema carregado: recarrega o schema da edição do state.
+    effect(() => {
+      const versionType = this.versionTypeSignal();
+      const base = this.baseSchemaSignal();
+      untracked(() => this.reloadSchemaWhenEditionChanged(versionType, base));
+    });
   }
 
-  /** Associa o schema ativo e ajusta a categoria atual aos limites válidos, preferindo o UID do grupo. */
+  /**
+   * Recarrega o schema quando a edição do state difere da do schema carregado (restore que termina depois de a página
+   * abrir). Um único ponto, sem laço: tenta uma vez por edição e a categoria ativa é preservada pelo UID.
+   */
+  private reloadSchemaWhenEditionChanged(
+    versionType: ChecklistVersionType,
+    base: ChecklistSchema | null,
+  ): void {
+    if (base === null || resolveCatalogPath(versionType) === null) {
+      return;
+    }
+    if ((base.versionType ?? ChecklistVersionType.Minimal) === versionType) {
+      this.reloadAttemptedFor = null;
+      return;
+    }
+    if (this.reloadAttemptedFor === versionType) {
+      return;
+    }
+    this.reloadAttemptedFor = versionType;
+    this.catalog
+      .load(buildCatalogRequestForVersion(this.catalogRequest, versionType))
+      .pipe(take(1))
+      .subscribe({
+        next: (schema) => {
+          // Só aplica se a edição do state ainda é a pedida (outra troca pode ter ocorrido no meio).
+          if (this.versionTypeSignal() === versionType) {
+            this.initializeSchema(schema);
+          }
+        },
+        error: () => {
+          // Mantém o schema atual (o PUT segue bloqueado por `isVersionSupported`) e libera nova tentativa na
+          // próxima mudança; o erro não altera o schema, então não há laço.
+          this.reloadAttemptedFor = null;
+        },
+      });
+  }
+
+  /**
+   * Associa o schema ativo, ativa no catálogo a edição dele (`?? Minimal`) e ajusta a categoria atual aos limites
+   * válidos, preferindo o UID do grupo.
+   */
   initializeSchema(schema: ChecklistSchema): void {
     this.baseSchemaSignal.set(schema);
+    this.catalog.activate(schema.versionType ?? ChecklistVersionType.Minimal);
     const current = this.stateSignal();
     const resolved = this.resolveActiveCategory(
       current.activeGroupUid,
@@ -397,13 +466,29 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   }
 
   /**
+   * Importa o rascunho na ordem por edição: resolve o `versionType` do JSON, carrega e ativa o catálogo dela e só então
+   * importa (as respostas só da Completa dependem do catálogo certo). Falha de carga propaga e nada é alterado.
+   */
+  async importDraftWithEdition(draft: ChecklistDraft): Promise<void> {
+    const versionType = resolveVersionType(draft.versionType);
+    if (versionType === null || !isFillableVersion(versionType, this.fillableVersions)) {
+      return; // recusada antes de tocar o catálogo ativo: nunca deixar a Completa ativa sobre um state Mínimo
+    }
+    await this.catalog.ensureEditionActive(versionType);
+    this.importDraft(draft);
+  }
+
+  /**
    * Substitui as respostas por as de um rascunho importado (formato 1 ou 2) e atualiza a data de modificação.
    * Quando o rascunho traz UIDs, eles prevalecem sobre os IDs legados; o estado interno segue indexado pelo ID legado.
    */
   importDraft(draft: ChecklistDraft): void {
     const resolvedVersionType = resolveVersionType(draft.versionType);
-    if (resolvedVersionType === null || resolveCatalogPath(resolvedVersionType) === null) {
-      return; // versão desconhecida ou sem catálogo: recusada, como no processador de import
+    if (
+      resolvedVersionType === null ||
+      !isFillableVersion(resolvedVersionType, this.fillableVersions)
+    ) {
+      return; // versão desconhecida ou edição ainda não preenchível no app: recusada, como no processador de import
     }
     const nextAnswers: Record<string, ItemResponseValue> = {};
 

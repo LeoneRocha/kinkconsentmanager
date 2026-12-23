@@ -484,7 +484,8 @@ public sealed class ChecklistSchemaCatalogTests
     }
 
     [TestCase(ChecklistVersionType.Minimal, true)]
-    [TestCase(ChecklistVersionType.Complete, false)]
+    [TestCase(ChecklistVersionType.Complete, true)]
+    [TestCase(ChecklistVersionType.UserCustom, false)]
     [TestCase((ChecklistVersionType)99, false)]
     public void GetSchema_WhenRequestVersionTypeHasNoCatalog_ShouldReturnSameResultAsOtherOverload(ChecklistVersionType versionType, bool expected)
     {
@@ -503,14 +504,14 @@ public sealed class ChecklistSchemaCatalogTests
     }
 
     [TestCase(ChecklistVersionType.Minimal, true)]
-    [TestCase(ChecklistVersionType.Complete, false)]
+    [TestCase(ChecklistVersionType.Complete, true)]
     [TestCase(ChecklistVersionType.UserCustom, false)]
     [TestCase(ChecklistVersionType.TemplateCustom, false)]
     [TestCase((ChecklistVersionType)99, false)]
     public void HasCatalog_ShouldBeTrueOnlyForRegisteredVersionTypes(ChecklistVersionType versionType, bool expected)
     {
-        // Cenário: Registro versão -> catálogo embutido, hoje só com a Mínima (0).
-        // Objetivo: Minimal (0) existe; Complete sem arquivo, reservados e valor fora do enum não existem e não têm schema.
+        // Cenário: Registro versão -> catálogo embutido, hoje com a Mínima (0) e a Completa (1).
+        // Objetivo: Minimal e Complete existem; reservados e valor fora do enum não existem e não têm schema.
         var sut = ChecklistCatalogTestFactory.Create();
 
         var has = sut.HasCatalog(versionType);
@@ -520,6 +521,60 @@ public sealed class ChecklistSchemaCatalogTests
         {
             has.Should().Be(expected);
             (schema is not null).Should().Be(expected);
+        }
+    }
+
+    [Test]
+    public void GetSchema_WhenVersionTypeIsComplete_ShouldLoadTheCompleteFileWithTheMinimalQuestionsAndTheNewOnes()
+    {
+        // Cenário: Catálogo padrão consultado para a edição Mínima e para a Completa (arquivos embutidos distintos).
+        // Objetivo: Completa com versionType 1, 13 grupos e 88 perguntas; as 51 da Mínima mantêm UID e order; a Mínima segue com 9 grupos e 51 perguntas.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var minimal = sut.GetSchema(ChecklistVersionType.Minimal, "3.1");
+        var complete = sut.GetSchema(ChecklistVersionType.Complete, "3.1");
+
+        minimal.Should().NotBeNull();
+        complete.Should().NotBeNull();
+        var minimalByUid = minimal!.Items.ToDictionary(i => i.QuestionUid, StringComparer.Ordinal);
+        var completeByUid = complete!.Items.ToDictionary(i => i.QuestionUid, StringComparer.Ordinal);
+        using (Assert.EnterMultipleScope())
+        {
+            minimal.VersionType.Should().Be(ChecklistVersionType.Minimal);
+            minimal.Groups.Should().HaveCount(9);
+            minimal.Items.Should().HaveCount(51);
+            complete.VersionType.Should().Be(ChecklistVersionType.Complete);
+            complete.SchemaVersion.Should().Be(minimal.SchemaVersion);
+            complete.Groups.Should().HaveCount(13);
+            complete.Items.Should().HaveCount(88);
+            completeByUid.Keys.Should().Contain(minimalByUid.Keys);
+            minimalByUid.Values.Should().OnlyContain(m =>
+                completeByUid[m.QuestionUid].LegacyId == m.LegacyId
+                && completeByUid[m.QuestionUid].Order == m.Order
+                && completeByUid[m.QuestionUid].GroupUid == m.GroupUid);
+            minimal.Items.Select(i => i.LegacyId).Should().NotContain("item_vaginal_sex");
+            complete.Items.Select(i => i.LegacyId).Should().Contain("item_vaginal_sex");
+            complete.Groups.Select(g => g.LegacyId).Should().Contain("grp_sexual_acts").And.NotContain("grp_attraction_fantasy");
+        }
+    }
+
+    [Test]
+    public void EmbeddedProvider_WhenVersionTypeIsCompleteOrUserCustom_ShouldSupportOnlyTheRegisteredOne()
+    {
+        // Cenário: Provider embutido consultado para Complete (arquivo registrado) e UserCustom (sem arquivo).
+        // Objetivo: Suportar Complete, carregar o recurso que declara versionType 1 e recusar UserCustom.
+        var provider = new EmbeddedChecklistCatalogProvider();
+        var complete = new ChecklistCatalogRequest("3.1", null, ChecklistVersionType.Complete);
+        var userCustom = new ChecklistCatalogRequest("3.1", null, ChecklistVersionType.UserCustom);
+
+        var raw = provider.LoadAsync(complete, CancellationToken.None).GetAwaiter().GetResult();
+        using var document = JsonDocument.Parse(raw.Content);
+
+        using (Assert.EnterMultipleScope())
+        {
+            provider.Supports(complete).Should().BeTrue();
+            provider.Supports(userCustom).Should().BeFalse();
+            document.RootElement.GetProperty("versionType").GetInt32().Should().Be((int)ChecklistVersionType.Complete);
         }
     }
 

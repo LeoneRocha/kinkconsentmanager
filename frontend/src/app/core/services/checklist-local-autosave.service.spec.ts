@@ -225,6 +225,9 @@ describe('ChecklistLocalAutosaveService', () => {
     // Cenário: snapshot cifrado salvo com versionType Completa e restaurado após o reset.
     // Objetivo: o restore repassa o valor ao estado.
     it('should restore the saved versionType', async () => {
+      jest
+        .spyOn(TestBed.inject(ChecklistCatalogService), 'ensureEditionActive')
+        .mockResolvedValue();
       service.initializeSessionKey();
       checklistState.restoreFromEncryptedAutosave({
         schemaVersion: '3.1',

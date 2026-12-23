@@ -105,7 +105,12 @@ describe('DashboardPageComponent', () => {
         { provide: API_BASE_URL, useValue: 'https://api.example.test' },
         {
           provide: ChecklistCatalogService,
-          useValue: { load: getChecklistSchemaMock },
+          useValue: {
+            load: getChecklistSchemaMock,
+            activate: jest.fn(),
+            isEditionReady: jest.fn(() => true),
+            ensureEditionActive: jest.fn(() => Promise.resolve()),
+          },
         },
         {
           provide: UiFeedbackHostService,

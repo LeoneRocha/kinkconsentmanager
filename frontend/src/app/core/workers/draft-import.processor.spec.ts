@@ -167,9 +167,9 @@ describe('draft-import.processor', () => {
         answers: {},
       });
 
-    // Cenário: versionType 1 (Completa, sem catálogo), 2, 3 e 99 (desconhecido).
+    // Cenário: versionType 2 (UserCustom), 3 (TemplateCustom) e 99 (desconhecido), sem catálogo estático.
     // Objetivo: recusar o arquivo como incompatível.
-    it.each([1, 2, 3, 99])('should reject versionType %p without a catalog', (value) => {
+    it.each([2, 3, 99])('should reject versionType %p without a catalog', (value) => {
       const result = parseAndValidateDraftContent(buildDraftWithVersion(true, value), '3.0');
 
       expect(result.valid).toBe(false);
@@ -178,10 +178,11 @@ describe('draft-import.processor', () => {
       ]);
     });
 
-    // Cenário: versionType 0 (Mínima) e campo ausente (arquivo antigo).
-    // Objetivo: aceitar ambos; o 0 é valor válido e a ausência equivale a Mínima.
+    // Cenário: versionType 0 (Mínima), 1 (Completa, agora preenchível) e campo ausente (arquivo antigo).
+    // Objetivo: aceitar todos; o 0 é valor válido e a ausência equivale a Mínima.
     it.each([
       ['0', true, 0],
+      ['1 (Complete)', true, 1],
       ['absent', false, undefined],
     ])('should accept versionType %s', (_label, hasVersion, value) => {
       const result = parseAndValidateDraftContent(buildDraftWithVersion(hasVersion, value), '3.0');

@@ -51,7 +51,7 @@ public sealed class ChecklistCompletionService : IChecklistCompletionService
 
             var schema = _schemaCatalog.GetSchema(versionType, schemaVersion.Trim());
             var trimmedVersion = schemaVersion.Trim();
-            var answers = ParseAnswers(plainAnswersJson, trimmedVersion);
+            var answers = ParseAnswers(plainAnswersJson, trimmedVersion, versionType);
 
             var input = new ChecklistCompletionValidationInput(trimmedVersion, schema, answers);
             var validationResult = await _completionValidator.ValidateAsync(input, cancellationToken);
@@ -104,11 +104,11 @@ public sealed class ChecklistCompletionService : IChecklistCompletionService
     /// <summary>
     /// Interpreta as respostas armazenadas; devolve <c>null</c> quando o formato é inválido, registrando só o tipo do erro.
     /// </summary>
-    private ChecklistAnswersDocument? ParseAnswers(string plainAnswersJson, string schemaVersion)
+    private ChecklistAnswersDocument? ParseAnswers(string plainAnswersJson, string schemaVersion, ChecklistVersionType versionType)
     {
         try
         {
-            return ChecklistAnswersDocument.Parse(plainAnswersJson, schemaVersion, _schemaCatalog, _answerKeyResolver);
+            return ChecklistAnswersDocument.Parse(plainAnswersJson, schemaVersion, _schemaCatalog, _answerKeyResolver, versionType);
         }
         catch (ChecklistAnswersFormatException ex)
         {

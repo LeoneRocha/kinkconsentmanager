@@ -6,7 +6,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { AuthUser, CloudChecklistDto } from '../models';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
-import { buildGroup, buildSchema } from '../testing/checklist-schema.fixtures';
+import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
 import { AuthService } from './auth.service';
 import { API_BASE_URL } from './base-data.service';
@@ -215,10 +215,13 @@ describe('ChecklistAutosaveService', () => {
 
     const ok = await restoredAutosave.restoreFromAutosave();
     expect(ok).toBe(true);
+    // O catálogo da edição é carregado antes do parse, então a resposta restaurada já carrega os UIDs.
     expect(restoredChecklistState.answers()).toEqual({
       item_rope: {
         primaryScale: ChecklistScaleLevelType.Enjoy,
         secondaryScale: ChecklistScaleLevelType.Curious,
+        legacyId: 'item_rope',
+        questionUid: fixtureUid('question', 'item_rope'),
       },
     });
     expect(restoredChecklistState.viewMode()).toBe('full');

@@ -1,6 +1,10 @@
 import { inject, Injectable, signal } from '@angular/core';
-import { catchError, map, Observable, shareReplay, tap, throwError } from 'rxjs';
-import { resolveVersionType } from '../utils/checklist-version.helper';
+import { catchError, firstValueFrom, map, Observable, shareReplay, tap, throwError } from 'rxjs';
+import {
+  buildCatalogRequestForVersion,
+  resolveCatalogPath,
+  resolveVersionType,
+} from '../utils/checklist-version.helper';
 import {
   RawChecklistCatalog,
   RawChoiceOptionDefinition,
@@ -400,19 +404,23 @@ export class ChecklistCatalogService {
     inject(CHECKLIST_CATALOG_ADAPTERS, { optional: true }) ?? [];
   /** Origem e versão usadas quando `load` é chamado sem argumentos. */
   private readonly defaultRequest = inject(CHECKLIST_CATALOG_DEFAULT_REQUEST);
-  /** Requisições em cache por origem, versão e referência. */
+  /** Requisições em cache por origem, versão, referência e versão do checklist. */
   private readonly cache = new Map<string, Observable<ChecklistSchema>>();
-  /** Último catálogo carregado com sucesso. */
+  /** Catálogo da edição ativa; muda só por `activate` e por um `load` da própria edição ativa. */
   private readonly currentSignal = signal<ChecklistSchema | null>(null);
+  /** Edição ativa; `Minimal` até `activate` informar outra (`?? Minimal`, nunca checagem falsy). */
+  private activeVersionType: ChecklistVersionType = DEFAULT_VERSION_TYPE;
+  /** Último catálogo carregado de cada edição, base do `activate`. */
+  private readonly loadedByVersionType = new Map<ChecklistVersionType, ChecklistSchema>();
 
-  /** Último catálogo carregado com sucesso (base do `AnswerKeyResolver`). */
+  /** Catálogo da edição ativa (base do `AnswerKeyResolver`, do `serialize`/`parse` e do `SchemaTranslatePipe`). */
   readonly current = this.currentSignal.asReadonly();
 
   /** Índices de chaves por catálogo, para construir cada um uma única vez. */
   private readonly keyIndexes = new WeakMap<ChecklistSchema, ChecklistKeyIndex>();
 
   /**
-   * Índice `id`/UID para `languageStringKey` do catálogo atual, construído uma vez por catálogo.
+   * Índice `id`/UID para `languageStringKey` do catálogo ativo, construído uma vez por catálogo.
    * Sem catálogo carregado devolve `null`.
    */
   keyIndex(): ChecklistKeyIndex | null {
@@ -429,17 +437,74 @@ export class ChecklistCatalogService {
   }
 
   /**
-   * Carrega o catálogo da origem pedida (ou do request padrão), reaproveitando o cache.
+   * Torna ativa a edição informada: `current` e `keyIndex` passam a refletir o catálogo dela. Se a edição ainda não foi
+   * carregada, `current` fica `null` (o chamador deve carregar antes), salvo se o `current` já for dessa edição.
+   */
+  activate(versionType: ChecklistVersionType): void {
+    this.activeVersionType = versionType;
+    const loaded = this.loadedByVersionType.get(versionType);
+    if (loaded) {
+      this.currentSignal.set(loaded);
+      return;
+    }
+    const current = this.currentSignal();
+    if (current !== null && (current.versionType ?? DEFAULT_VERSION_TYPE) !== versionType) {
+      this.currentSignal.set(null);
+    }
+  }
+
+  /** Indica se a edição já é a ativa e o `current` é o catálogo dela (nada a carregar), ou se ela não tem catálogo. */
+  isEditionReady(versionType: ChecklistVersionType): boolean {
+    if (resolveCatalogPath(versionType) === null) {
+      return true;
+    }
+    const current = this.currentSignal();
+    return (
+      this.activeVersionType === versionType &&
+      current !== null &&
+      (current.versionType ?? DEFAULT_VERSION_TYPE) === versionType
+    );
+  }
+
+  /**
+   * Carrega (cache) o catálogo da edição pelo request padrão e a ativa. Edição sem arquivo de catálogo
+   * (custom/desconhecida) não carrega nada e mantém o catálogo atual. Falha de carga é propagada, exceto na Mínima,
+   * que segue sem catálogo (parse legado por ID).
+   */
+  async ensureEditionActive(versionType: ChecklistVersionType): Promise<void> {
+    if (resolveCatalogPath(versionType) === null) {
+      return;
+    }
+    if (this.isEditionReady(versionType)) {
+      return; // a edição já está ativa e carregada
+    }
+    try {
+      await firstValueFrom(
+        this.load(buildCatalogRequestForVersion(this.defaultRequest, versionType)),
+      );
+    } catch (error) {
+      if (versionType !== DEFAULT_VERSION_TYPE) {
+        throw error; // Completa sem catálogo: não parsear (as respostas só dela se perderiam)
+      }
+      this.activate(versionType); // zera o current de outra edição: parse legado por ID, sem catálogo errado
+      return;
+    }
+    this.activate(versionType);
+  }
+
+  /**
+   * Carrega o catálogo da origem pedida (ou do request padrão), reaproveitando o cache. Só troca o `current`
+   * quando a edição carregada é a ativa; carregar outra edição devolve o schema sem alterar o `current`.
    */
   load(request: ChecklistCatalogRequest = this.defaultRequest): Observable<ChecklistSchema> {
-    const key = `${request.source}|${request.version}|${request.reference ?? ''}`;
+    const key = `${request.source}|${request.version}|${request.reference ?? ''}|${request.versionType ?? DEFAULT_VERSION_TYPE}`;
     const cached$ = this.cache.get(key);
     if (cached$) {
       return cached$;
     }
 
     const request$ = this.loadUncached(request).pipe(
-      tap((schema) => this.currentSignal.set(schema)),
+      tap((schema) => this.registerLoaded(request.versionType ?? DEFAULT_VERSION_TYPE, schema)),
       catchError((error: unknown) => {
         // Evict failed requests so callers can retry later.
         this.cache.delete(key);
@@ -450,6 +515,14 @@ export class ChecklistCatalogService {
 
     this.cache.set(key, request$);
     return request$;
+  }
+
+  /** Guarda o catálogo da edição e o torna o `current` apenas se a edição for a ativa. */
+  private registerLoaded(versionType: ChecklistVersionType, schema: ChecklistSchema): void {
+    this.loadedByVersionType.set(versionType, schema);
+    if (versionType === this.activeVersionType) {
+      this.currentSignal.set(schema);
+    }
   }
 
   /** Carrega pelo adapter da origem pedida e, se falhar, recorre à origem estática. */
@@ -488,6 +561,10 @@ export class ChecklistCatalogService {
       return throwError(() => error);
     }
 
-    return this.loadFromAdapter(fallback, { version: request.version, source: FALLBACK_SOURCE });
+    return this.loadFromAdapter(fallback, {
+      version: request.version,
+      source: FALLBACK_SOURCE,
+      versionType: request.versionType,
+    });
   }
 }

@@ -1,6 +1,6 @@
 import { DraftAnswerEntry, DraftValidationResult, SupportedLanguage } from '../models';
 import { ChecklistScaleLevelType, ChecklistVersionType, parseScaleLevel } from '../models/enums';
-import { resolveCatalogPath, resolveVersionType } from '../utils/checklist-version.helper';
+import { isFillableVersion, resolveVersionType } from '../utils/checklist-version.helper';
 
 /** Etapas da importação, usadas para informar o progresso. */
 export type DraftImportWorkerStage = 'reading' | 'parsing' | 'validating' | 'complete';
@@ -252,7 +252,7 @@ function validateVersionTypeField(
   errors: string[],
 ): ChecklistVersionType | undefined {
   const resolved = resolveVersionType(rawVersionType);
-  if (resolved === null || resolveCatalogPath(resolved) === null) {
+  if (resolved === null || !isFillableVersion(resolved)) {
     errors.push(
       `Incompatible versionType "${String(rawVersionType)}" for expected version "${expectedSchemaVersion}".`,
     );

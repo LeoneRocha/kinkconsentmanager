@@ -192,6 +192,9 @@ describe('ExportPageComponent', () => {
   let schemaRepoMock: {
     load: jest.Mock<Observable<ChecklistSchema>, [request?: ChecklistCatalogRequest]>;
     current: WritableSignal<ChecklistSchema | null>;
+    activate: jest.Mock;
+    isEditionReady: jest.Mock;
+    ensureEditionActive: jest.Mock;
   };
   let fileDownloadMock: { downloadBlob: jest.Mock; downloadDataUrl: jest.Mock };
   let pngRendererMock: jest.Mock<Promise<string>, [HTMLElement]>;
@@ -207,6 +210,9 @@ describe('ExportPageComponent', () => {
         .fn<Observable<ChecklistSchema>, [ChecklistCatalogRequest?]>()
         .mockReturnValue(of(MOCK_SCHEMA)),
       current: signal<ChecklistSchema | null>(null),
+      activate: jest.fn(),
+      isEditionReady: jest.fn(() => true),
+      ensureEditionActive: jest.fn(() => Promise.resolve()),
     };
     fileDownloadMock = {
       downloadBlob: jest.fn(),

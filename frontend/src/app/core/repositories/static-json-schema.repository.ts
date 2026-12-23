@@ -1,7 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ChecklistSchema } from '../models';
+import { ChecklistVersionType } from '../models/enums';
 import { ChecklistCatalogService } from '../services/checklist-catalog.service';
+import { buildCatalogRequestForVersion } from '../utils/checklist-version.helper';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from './catalog-adapters/catalog-adapter.contract';
 import { ISchemaRepository } from './schema.repository';
 
@@ -19,13 +21,19 @@ export class StaticJsonSchemaRepository implements ISchemaRepository {
   private readonly defaultRequest = inject(CHECKLIST_CATALOG_DEFAULT_REQUEST);
 
   /**
-   * Carrega o catálogo pelo orquestrador. A versão legada `v1` (ou ausente) usa o request padrão.
+   * Carrega o catálogo pelo orquestrador, da edição pedida (padrão Mínima). A versão legada `v1` (ou ausente) usa o
+   * request padrão.
    */
-  getChecklistSchema(version?: string): Observable<ChecklistSchema> {
+  getChecklistSchema(
+    version?: string,
+    versionType: ChecklistVersionType = ChecklistVersionType.Minimal,
+  ): Observable<ChecklistSchema> {
     const requested = version?.trim();
     if (!requested || requested === LEGACY_DEFAULT_VERSION) {
-      return this.catalog.load(this.defaultRequest);
+      return this.catalog.load(buildCatalogRequestForVersion(this.defaultRequest, versionType));
     }
-    return this.catalog.load({ ...this.defaultRequest, version: requested });
+    return this.catalog.load(
+      buildCatalogRequestForVersion({ ...this.defaultRequest, version: requested }, versionType),
+    );
   }
 }

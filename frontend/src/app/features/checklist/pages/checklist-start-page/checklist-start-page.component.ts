@@ -13,6 +13,7 @@ import { Router } from '@angular/router';
 import { Subscription, take } from 'rxjs';
 import { ChecklistViewMode } from '../../../../core/models';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
+import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccessibilityService,
@@ -223,7 +224,7 @@ export class ChecklistStartPageComponent implements OnInit {
     this.loadError.set(false);
 
     this.loadSubscription = this.checklistCatalog
-      .load(this.catalogRequest)
+      .load(buildCatalogRequestForVersion(this.catalogRequest, this.checklistState.versionType()))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (loadedSchema) => {
@@ -331,7 +332,7 @@ export class ChecklistStartPageComponent implements OnInit {
       const validation = outcome.validation;
 
       if (validation.valid && validation.draft) {
-        this.checklistState.importDraft(validation.draft);
+        await this.checklistState.importDraftWithEdition(validation.draft);
         this.checklistState.confirmStartMode();
         void this.autosave.saveNow();
         this.telemetry.trackEvent('checklist_json_imported', {

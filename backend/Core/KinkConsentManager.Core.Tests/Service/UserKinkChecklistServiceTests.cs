@@ -434,6 +434,179 @@ public sealed class UserKinkChecklistServiceTests
     }
 
     [Test]
+    public async Task UpsertCurrentAsync_WhenCreatingFirstChecklistWithCompleteVersionType_ShouldPersistComplete()
+    {
+        // Cenário: Primeiro salvamento com versionType 1 (Complete) e a resposta de uma pergunta da Mínima.
+        // Objetivo: Persistir e devolver a edição Completa (1); a Completa não é mais recusada como "sem catálogo".
+        UserKinkCheclist? added = null;
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkCheclist?)null);
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkCheclist entity, CancellationToken _) =>
+            {
+                added = entity;
+                return entity;
+            });
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(ChecklistVersionType.Complete));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            added!.VersionType.Should().Be(ChecklistVersionType.Complete);
+            response.Data!.VersionType.Should().Be(ChecklistVersionType.Complete);
+            response.Data.IsComplete.Should().BeFalse();
+        }
+    }
+
+    private const string CompleteOnlyLegacyId = "item_vaginal_sex";
+
+    private string CompleteOnlyQuestionUid() =>
+        _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>()
+            .GetSchema(ChecklistVersionType.Complete, FormatSchemaVersion)!
+            .Items.Single(i => i.LegacyId == CompleteOnlyLegacyId).QuestionUid;
+
+    private string BuildCompleteOnlyV3Answers(int scale)
+    {
+        var uid = CompleteOnlyQuestionUid();
+        return "{\"formatVersion\":3,\"answers\":{\"" + uid + "\":{\"questionUid\":\"" + uid + "\",\"legacyId\":\""
+            + CompleteOnlyLegacyId + "\",\"primaryScale\":" + scale + "}}}";
+    }
+
+    private void ArrangeFirstSave(Action<UserKinkCheclist> onAdded)
+    {
+        _repositoryMock
+            .Setup(r => r.GetByUserKinkIdAsync(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkCheclist?)null);
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkCheclist entity, CancellationToken _) =>
+            {
+                onAdded(entity);
+                return entity;
+            });
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenCompleteAnswersANewQuestion_ShouldReturn200AndStoreTheAnswer()
+    {
+        // Cenário: PUT com versionType Complete e a resposta de uma pergunta que só existe na Completa (v3).
+        // Objetivo: Aceitar (200) e gravar a resposta pelo catálogo da edição Completa.
+        UserKinkCheclist? added = null;
+        ArrangeFirstSave(e => added = e);
+        var request = new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion, "pt-BR", BuildCompleteOnlyV3Answers((int)ChecklistScaleLevelType.Favorite), DateTime.UtcNow,
+            VersionType: ChecklistVersionType.Complete);
+
+        var response = await _sut.UpsertCurrentAsync(7, request);
+
+        var answers = JsonNode.Parse(ReadStoredPlain(added!))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.StatusCode.Should().Be(200);
+            answers.ContainsKey(CompleteOnlyQuestionUid()).Should().BeTrue();
+            response.Data!.AnswersJson.Should().Contain(CompleteOnlyQuestionUid());
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenMinimalAnswersACompleteOnlyQuestion_ShouldReject400WithUnknownQuestion()
+    {
+        // Cenário: PUT versionType Minimal explícito com a resposta de uma pergunta que só a Completa tem.
+        // Objetivo: A Mínima não conhece a pergunta: 400 com a chave localizada UnknownQuestion e nada gravado.
+        var request = new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion, "pt-BR", BuildCompleteOnlyV3Answers((int)ChecklistScaleLevelType.Favorite), DateTime.UtcNow,
+            VersionType: ChecklistVersionType.Minimal);
+
+        var response = await _sut.UpsertCurrentAsync(7, request);
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeFalse();
+            response.StatusCode.Should().Be(400);
+            response.Errors.Should().Contain(e => e.MessageKey == ValidationMessageKeys.ChecklistUnknownQuestion);
+        }
+
+        _repositoryMock.Verify(r => r.AddAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenLegacyClientOnCompleteHasARealCompleteOnlyAnswer_ShouldKeepItAndApplyTheMinimalOnes()
+    {
+        // Cenário: App antigo (sem versionType) faz PUT em checklist Complete que já guarda a resposta de uma pergunta nova real.
+        // Objetivo: A mescla RC-61 mantém a resposta da Completa, aplica a da Mínima e o resultado é gravado pelo catálogo Complete.
+        var minimalUid = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>()
+            .GetSchema(FormatSchemaVersion)!.Items.Single(i => i.LegacyId == EdgingLegacyId).QuestionUid;
+        var newUid = CompleteOnlyQuestionUid();
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Complete);
+        var stored = "{\"formatVersion\":3,\"answers\":{\"" + minimalUid + "\":{\"questionUid\":\"" + minimalUid + "\",\"legacyId\":\""
+            + EdgingLegacyId + "\",\"primaryScale\":" + (int)ChecklistScaleLevelType.Curious + "},\"" + newUid
+            + "\":{\"questionUid\":\"" + newUid + "\",\"legacyId\":\"" + CompleteOnlyLegacyId + "\",\"primaryScale\":"
+            + (int)ChecklistScaleLevelType.Favorite + "}}}";
+        _serviceProvider.GetRequiredService<IChecklistPayloadProtector>().ProtectAnswers(existing, stored);
+        ArrangeGetAndUpdate(existing);
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(null));
+
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            existing.VersionType.Should().Be(ChecklistVersionType.Complete);
+            answers[newUid]!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Favorite);
+            answers[minimalUid]!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Favorite);
+            response.Data!.AnswersJson.Should().Contain(newUid);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenLegacyFormatAnswersACompleteOnlyQuestion_ShouldKeepItInCompleteAndDiscardItInMinimal()
+    {
+        // Cenário: Formato legado (v1, chave por id) com a resposta de uma pergunta só da Completa, enviado como Complete e como Minimal.
+        // Objetivo: Em Complete a resposta é gravada; em Minimal é descartada em silêncio (não existe no catálogo da edição), sem erro.
+        UserKinkCheclist? completeAdded = null;
+        ArrangeFirstSave(e => completeAdded = e);
+        var legacyJson = "{\"" + CompleteOnlyLegacyId + "\":{\"primaryScale\":\"favorite\"}}";
+
+        var asComplete = await _sut.UpsertCurrentAsync(
+            7, new UpsertUserKinkChecklistRequestDto(FormatSchemaVersion, "pt-BR", legacyJson, DateTime.UtcNow, VersionType: ChecklistVersionType.Complete));
+        UserKinkCheclist? minimalAdded = null;
+        ArrangeFirstSave(e => minimalAdded = e);
+        var asMinimal = await _sut.UpsertCurrentAsync(
+            7, new UpsertUserKinkChecklistRequestDto(FormatSchemaVersion, "pt-BR", legacyJson, DateTime.UtcNow, VersionType: ChecklistVersionType.Minimal));
+
+        using (Assert.EnterMultipleScope())
+        {
+            asComplete.Success.Should().BeTrue();
+            JsonNode.Parse(ReadStoredPlain(completeAdded!))!["answers"]!.AsObject().ContainsKey(CompleteOnlyQuestionUid()).Should().BeTrue();
+            asMinimal.Success.Should().BeTrue();
+            JsonNode.Parse(ReadStoredPlain(minimalAdded!))!["answers"]!.AsObject().Should().BeEmpty();
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenUpgradingMinimalToComplete_ShouldKeepTheAnswersAndSaveComplete()
+    {
+        // Cenário: Checklist Minimal salvo com respostas; PUT atual pedindo Complete (subir de edição).
+        // Objetivo: Aceitar a subida, gravar a edição Completa e manter a resposta enviada da Mínima.
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Minimal);
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(ChecklistVersionType.Complete));
+
+        var answers = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            existing.VersionType.Should().Be(ChecklistVersionType.Complete);
+            answers.Count.Should().Be(1);
+            answers.Single().Value!["primaryScale"]!.GetValue<int>().Should().Be((int)ChecklistScaleLevelType.Favorite);
+        }
+    }
+
+    [Test]
     public async Task UpsertCurrentAsync_WhenExistingAndVersionTypeIsNull_ShouldPreserveSavedVersionType()
     {
         // Cenário: PUT sem versionType em um checklist salvo como Complete (1).
@@ -500,7 +673,7 @@ public sealed class UserKinkChecklistServiceTests
     [Test]
     public async Task UpsertCurrentAsync_WhenCurrentClientSendsVersionType_ShouldReplaceAllAnswers()
     {
-        // Cenário: app atual (com versionType explícito) faz PUT; Complete explícito ainda é recusado pela API (sem catálogo), então usa Minimal.
+        // Cenário: app atual (com versionType explícito) faz PUT em checklist Minimal com resposta fora do corpo enviado.
         // Objetivo: Substituir tudo, sem manter a resposta fora do corpo enviado.
         var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Minimal);
 
@@ -629,13 +802,12 @@ public sealed class UserKinkChecklistServiceTests
             Times.Never);
     }
 
-    [TestCase(ChecklistVersionType.Complete)]
     [TestCase(ChecklistVersionType.UserCustom)]
     [TestCase(ChecklistVersionType.TemplateCustom)]
     [TestCase((ChecklistVersionType)99)]
     public async Task UpsertCurrentAsync_WhenVersionTypeHasNoCatalog_ShouldReject400WithInvalidKey(ChecklistVersionType versionType)
     {
-        // Cenário: PUT com Complete (sem catálogo hoje), reservados (2 e 3) ou valor fora do enum (99).
+        // Cenário: PUT com edições sem catálogo embutido (UserCustom 2 e TemplateCustom 3) ou valor fora do enum (99).
         // Objetivo: Recusar com 400 e a chave Validation.Checklist.VersionType.Invalid, sem consultar o repositório.
         var response = await _sut.UpsertCurrentAsync(7, BuildUpsertWithVersionType(versionType));
 
@@ -771,13 +943,41 @@ public sealed class UserKinkChecklistServiceTests
         }
     }
 
-    [TestCase(ChecklistVersionType.Complete)]
+    [Test]
+    public async Task StartNewAsync_WhenVersionTypeIsComplete_ShouldCreateCompleteChecklist()
+    {
+        // Cenário: start-new com versionType 1 (Complete), que agora tem catálogo embutido.
+        // Objetivo: Criar o checklist da edição Completa (1), vazio, sem recusar como "sem catálogo".
+        _repositoryMock
+            .Setup(r => r.CountActiveByUserKinkIdAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(0);
+        UserKinkCheclist? created = null;
+        _repositoryMock
+            .Setup(r => r.AddAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserKinkCheclist entity, CancellationToken _) =>
+            {
+                created = entity;
+                return entity;
+            });
+
+        var response = await _sut.StartNewAsync(
+            42,
+            new StartNewUserKinkChecklistRequestDto(VersionType: ChecklistVersionType.Complete));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.VersionType.Should().Be(ChecklistVersionType.Complete);
+            created!.VersionType.Should().Be(ChecklistVersionType.Complete);
+        }
+    }
+
     [TestCase(ChecklistVersionType.UserCustom)]
     [TestCase(ChecklistVersionType.TemplateCustom)]
     [TestCase((ChecklistVersionType)99)]
     public async Task StartNewAsync_WhenVersionTypeHasNoCatalog_ShouldReject400WithoutCreating(ChecklistVersionType versionType)
     {
-        // Cenário: start-new com Complete (sem catálogo hoje), reservados (2 e 3) ou valor fora do enum (99).
+        // Cenário: start-new com edições sem catálogo embutido (UserCustom 2 e TemplateCustom 3) ou valor fora do enum (99).
         // Objetivo: Recusar com 400 sem gravar nada.
         var response = await _sut.StartNewAsync(42, new StartNewUserKinkChecklistRequestDto(VersionType: versionType));
 
@@ -1775,6 +1975,53 @@ public sealed class UserKinkChecklistServiceTests
         _repositoryMock.Verify(
             r => r.UpdateAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Test]
+    public async Task GetSharedByTokenAsync_WhenCompleteChecklistHasANewQuestion_ShouldShowItInThePublicLink()
+    {
+        // Cenário: Link público de um checklist Complete concluído com resposta de pergunta que só a Completa tem.
+        // Objetivo: A visão pública lê pelo catálogo da edição: a pergunta nova aparece, sem origin/reviewStatus.
+        var token = Guid.NewGuid();
+        var entity = CreateStoredChecklist(42, BuildCompleteOnlyV3Answers((int)ChecklistScaleLevelType.Favorite));
+        entity.VersionType = ChecklistVersionType.Complete;
+        entity.Status = ChecklistCompletionStatusType.Completed;
+        entity.CompletedAtUtc = DateTime.UtcNow;
+        entity.Shares = new List<UserKinkChecklistShare>
+        {
+            new() { Id = 3, ShareToken = token, IsActive = true, UserKinkCheclistId = entity.Id }
+        };
+        _sharedChecklistCacheMock
+            .Setup(c => c.TryGetAsync(token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(entity);
+
+        var response = await _sut.GetSharedByTokenAsync(token);
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.AnswersJson.Should().Contain(CompleteOnlyQuestionUid());
+            response.Data.AnswersJson.Should().NotContain("origin").And.NotContain("reviewStatus");
+        }
+    }
+
+    [Test]
+    public async Task GetCurrentAsync_WhenCompleteChecklistHasANewQuestion_ShouldReturnItToTheOwner()
+    {
+        // Cenário: Dono lê o checklist Complete salvo em v3 com resposta de pergunta que só a Completa tem.
+        // Objetivo: A leitura usa o catálogo da edição: a resposta nova volta no JSON (e não é tratada como ilegível).
+        var entity = CreateStoredChecklist(42, BuildCompleteOnlyV3Answers((int)ChecklistScaleLevelType.Enjoy));
+        entity.VersionType = ChecklistVersionType.Complete;
+        ArrangeGetAndUpdate(entity);
+
+        var response = await _sut.GetCurrentAsync(42);
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.VersionType.Should().Be(ChecklistVersionType.Complete);
+            response.Data.AnswersJson.Should().Contain(CompleteOnlyQuestionUid());
+        }
     }
 
     [Test]

@@ -1,11 +1,16 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 import { RawChecklistCatalog } from '../models/checklist-catalog.raw.model';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
-import { buildGroup, buildSchema } from '../testing/checklist-schema.fixtures';
+import {
+  buildEditionCatalogAdapter,
+  buildGroup,
+  buildSchema,
+  EDITION_COMPLETE_ONLY_ITEM_ID,
+} from '../testing/checklist-schema.fixtures';
 import { AnswerKeyResolver } from './answer-key-resolver.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
-import { ChecklistQuestionType } from '../models/enums';
+import { ChecklistQuestionType, ChecklistVersionType } from '../models/enums';
 
 const CATALOG: RawChecklistCatalog = buildSchema({
   groups: [
@@ -185,5 +190,39 @@ describe('AnswerKeyResolver', () => {
 
     expect(result.selectedOptionUids).toEqual(['option_unknown']);
     expect(result.selectedOptions).toEqual(['']);
+  });
+});
+
+describe('AnswerKeyResolver with several editions loaded', () => {
+  // Cenário: Mínima ativa e Completa carregada em seguida; depois a Completa é ativada.
+  // Objetivo: o resolver só enxerga a pergunta exclusiva da Completa quando a edição dela está ativa.
+  it('should resolve keys from the active edition only', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CHECKLIST_CATALOG_ADAPTERS,
+          useValue: buildEditionCatalogAdapter(),
+          multi: true,
+        },
+      ],
+    });
+    const catalog = TestBed.inject(ChecklistCatalogService);
+    const resolver = TestBed.inject(AnswerKeyResolver);
+    await firstValueFrom(catalog.load({ version: '3.1', source: 'static' }));
+    await firstValueFrom(
+      catalog.load({
+        version: '3.1',
+        source: 'static',
+        versionType: ChecklistVersionType.Complete,
+      }),
+    );
+
+    expect(resolver.itemByKey(EDITION_COMPLETE_ONLY_ITEM_ID)).toBeNull();
+
+    catalog.activate(ChecklistVersionType.Complete);
+
+    expect(resolver.itemByKey(EDITION_COMPLETE_ONLY_ITEM_ID)?.id).toBe(
+      EDITION_COMPLETE_ONLY_ITEM_ID,
+    );
   });
 });

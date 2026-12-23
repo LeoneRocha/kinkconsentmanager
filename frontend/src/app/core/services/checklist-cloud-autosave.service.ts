@@ -9,7 +9,13 @@ import {
   UpdateChecklistShareMetadataRequest,
   UpsertCloudChecklistRequest,
 } from '../models';
+import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 import { BROWSER_STORAGE_REPOSITORY_TOKEN } from '../repositories';
+import {
+  CHECKLIST_FILLABLE_VERSIONS,
+  isFillableVersion,
+  resolveVersionType,
+} from '../utils/checklist-version.helper';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistCloudApiService } from './checklist-cloud-api.service';
@@ -46,6 +52,7 @@ export interface ChecklistCloudRestoreResult {
 @Injectable({ providedIn: 'root' })
 export class ChecklistCloudAutosaveService {
   private readonly checklistState = inject(ChecklistStateService);
+  private readonly fillableVersions = inject(CHECKLIST_FILLABLE_VERSIONS);
   private readonly answersPayload = inject(ChecklistAnswersPayloadService);
   private readonly catalog = inject(ChecklistCatalogService);
   private readonly i18n = inject(I18nService);
@@ -292,7 +299,7 @@ export class ChecklistCloudAutosaveService {
     localDraft: ChecklistEncryptedAutosavePayload | null,
   ): Promise<ChecklistCloudRestoreResult> {
     if (localDraft && Object.keys(localDraft.answers).length > 0) {
-      this.ensureDraftAppliedToState(localDraft);
+      await this.ensureDraftAppliedToState(localDraft);
       const uploadResult = await this.uploadPayloadToCloud(null);
       if (uploadResult.saved) {
         this.localAutosave.clear();
@@ -314,6 +321,7 @@ export class ChecklistCloudAutosaveService {
   private async createFirstChecklistWithPrefill(): Promise<ChecklistCloudRestoreResult> {
     try {
       const created = await firstValueFrom(this.cloudApi.startNewChecklist());
+      await this.ensureEditionActive(created.versionType);
       const prefilled = this.answersPayload.parse(created.answersJson);
       this.checklistState.applyPrefill(prefilled);
       this.remoteVersionSignal.set(created.version);
@@ -329,6 +337,8 @@ export class ChecklistCloudAutosaveService {
     remote: CloudChecklistDto,
     localDraft: ChecklistEncryptedAutosavePayload | null,
   ): Promise<ChecklistCloudRestoreResult> {
+    // Edição primeiro: o catálogo certo precisa estar ativo antes do parse, senão as respostas só da Completa se perdem.
+    await this.ensureEditionActive(remote.versionType);
     const remoteAnswers = this.answersPayload.parse(remote.answersJson);
     const remoteTimestamp = remote.updatedAt || remote.clientUpdatedAtUtc;
 
@@ -386,9 +396,10 @@ export class ChecklistCloudAutosaveService {
     let finalSavedAt: string | null = remoteTimestamp ?? null;
 
     if (useOnline) {
+      await this.ensureEditionActive(remote.versionType);
       this.applyRemoteChecklist(remote, remoteAnswers);
     } else {
-      this.ensureDraftAppliedToState(localDraft);
+      await this.ensureDraftAppliedToState(localDraft);
       const uploadResult = await this.uploadPayloadToCloud(remote.version);
       if (!uploadResult.saved) {
         // Envio bloqueado ou falho: o rascunho local não subiu e deve continuar guardado.
@@ -418,6 +429,11 @@ export class ChecklistCloudAutosaveService {
     }
     const draft = this.checklistState.exportDraftSnapshot(this.i18n.currentLang());
     const answersJson = await this.buildAnswersJson(draft.answers);
+    if (answersJson === null) {
+      // Fora da Mínima, sem o catálogo da edição ativo: não envia (o v1 legado apagaria respostas em silêncio).
+      this.syncErrorSignal.set(true);
+      return { saved: false, savedAt: null };
+    }
     const request: UpsertCloudChecklistRequest = {
       schemaVersion: draft.schemaVersion,
       versionType: this.checklistState.versionType(),
@@ -436,24 +452,39 @@ export class ChecklistCloudAutosaveService {
   }
 
   /**
-   * Monta o `answersJson` do PUT sem nunca apagar respostas em silêncio. Sem catálogo carregado o v2
+   * Monta o `answersJson` do PUT sem nunca apagar respostas em silêncio; devolve `null` (bloqueio) fora da Mínima sem o catálogo da edição. Sem catálogo carregado o v2
    * sairia vazio, então se aguarda o carregamento; se ele falhar, vai o mapa legado (v1), que a API aceita.
    * Com catálogo, entradas sem UID são descartadas pelo `serialize`; só a contagem é registrada.
    */
   private async buildAnswersJson(
     answers: Readonly<Record<string, ItemResponseValue>>,
-  ): Promise<string> {
-    if (Object.keys(answers).length === 0 || this.catalog.current() !== null) {
+  ): Promise<string | null> {
+    if (Object.keys(answers).length === 0) {
       return this.serializeAnswers(answers);
     }
-    try {
-      await firstValueFrom(this.catalog.load().pipe(take(1)));
-    } catch {
-      // Falha no carregamento: cai no formato legado abaixo.
+    const versionType = this.checklistState.versionType();
+    if (!this.catalog.isEditionReady(versionType)) {
+      try {
+        await this.catalog.ensureEditionActive(versionType);
+      } catch {
+        // Falha no carregamento: mínima cai no formato legado; as demais edições bloqueiam o envio.
+      }
     }
-    return this.catalog.current() === null
-      ? JSON.stringify(answers)
-      : this.serializeAnswers(answers);
+    const current = this.catalog.current();
+    const isActiveEditionMismatch =
+      current !== null && (current.versionType ?? ChecklistVersionType.Minimal) !== versionType;
+    if (current !== null && !isActiveEditionMismatch) {
+      return this.serializeAnswers(answers);
+    }
+    // Só a Mínima mantém o formato legado v1 (a API o aceita); as demais edições bloqueiam o envio.
+    return versionType === ChecklistVersionType.Minimal ? JSON.stringify(answers) : null;
+  }
+
+  /** Carrega e ativa o catálogo da edição informada (ausente ou desconhecida = Mínima) antes de qualquer parse. */
+  private async ensureEditionActive(rawVersionType: unknown): Promise<void> {
+    await this.catalog.ensureEditionActive(
+      resolveVersionType(rawVersionType) ?? ChecklistVersionType.Minimal,
+    );
   }
 
   /** Serializa as respostas no formato v2 e registra telemetria da quantidade omitida, sem expor conteúdo. */
@@ -476,6 +507,7 @@ export class ChecklistCloudAutosaveService {
     try {
       const remote = await firstValueFrom(this.cloudApi.getCurrentChecklist());
       if (remote) {
+        await this.ensureEditionActive(remote.versionType);
         this.applyRemoteChecklist(remote, this.answersPayload.parse(remote.answersJson));
         return remote.updatedAt || remote.clientUpdatedAtUtc || null;
       }
@@ -506,10 +538,11 @@ export class ChecklistCloudAutosaveService {
   }
 
   /** Aplica o rascunho ao estado apenas quando ainda não há respostas em memória. */
-  private ensureDraftAppliedToState(draft: ChecklistEncryptedAutosavePayload): void {
+  private async ensureDraftAppliedToState(draft: ChecklistEncryptedAutosavePayload): Promise<void> {
     if (Object.keys(this.checklistState.answers()).length > 0) {
       return;
     }
+    await this.ensureEditionActive(draft.versionType);
     this.checklistState.restoreFromEncryptedAutosave({
       schemaVersion: draft.schemaVersion,
       versionType: draft.versionType,
@@ -578,7 +611,13 @@ export class ChecklistCloudAutosaveService {
 
   /** Avisa (no máximo uma vez por sessão) que a edição do checklist não abre neste app; o envio à nuvem fica bloqueado. */
   private warnWhenVersionUnsupported(): void {
-    if (!this.checklistState.isVersionSupported() && !this.hasWarnedUnsupportedVersion) {
+    // Edição preenchível em descompasso com o schema (janela curta de recarga): só não envia, sem aviso.
+    const isFillable = isFillableVersion(this.checklistState.versionType(), this.fillableVersions);
+    if (
+      !this.checklistState.isVersionSupported() &&
+      !isFillable &&
+      !this.hasWarnedUnsupportedVersion
+    ) {
       this.hasWarnedUnsupportedVersion = true;
       this.feedbackHost.warning(this.i18n.translateUi('cloudVersionUnsupportedWarning'));
     }

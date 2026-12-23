@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
+using KinkConsentManager.Core.Domain.Enums;
 
 namespace KinkConsentManager.Core.Domain.Interfaces.Services;
 
@@ -8,6 +9,13 @@ namespace KinkConsentManager.Core.Domain.Interfaces.Services;
 /// </summary>
 public interface IChecklistAnswerKeyResolver
 {
+    /// <summary>
+    /// Devolve um resolvedor ligado ao catálogo da edição informada (cada versão do checklist tem o seu arquivo). Sem esta chamada,
+    /// os métodos abaixo resolvem pelo catálogo da Mínima.
+    /// </summary>
+    /// <param name="versionType">Versão do checklist inteiro.</param>
+    IChecklistAnswerKeyResolver ForVersion(ChecklistVersionType versionType);
+
     /// <summary>Resolve uma pergunta por UID ou ID legado.</summary>
     /// <param name="schemaVersion">Versão do schema.</param>
     /// <param name="uidOrLegacyId">UID ou ID legado da pergunta.</param>

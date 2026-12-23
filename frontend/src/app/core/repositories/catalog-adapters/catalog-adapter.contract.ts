@@ -1,20 +1,12 @@
 import { InjectionToken } from '@angular/core';
 import { Observable } from 'rxjs';
 import { RawChecklistCatalog } from '../../models/checklist-catalog.raw.model';
+import {
+  ChecklistCatalogRequest,
+  ChecklistCatalogSource,
+} from '../../models/checklist-catalog-request.model';
 
-/**
- * Origens possíveis do catálogo do checklist. Hoje só `static` possui adapter registrado.
- */
-export type ChecklistCatalogSource = 'static' | 'api' | 'blob' | 'cdn';
-
-/**
- * Pedido de carga do catálogo: versão, origem e referência opcional (caminho, endpoint ou URL).
- */
-export interface ChecklistCatalogRequest {
-  readonly version: string;
-  readonly source: ChecklistCatalogSource;
-  readonly reference?: string;
-}
+export type { ChecklistCatalogRequest, ChecklistCatalogSource };
 
 /**
  * Contrato de um adapter de catálogo. Devolve o JSON cru; normalização e validação são do orquestrador.

@@ -1,4 +1,5 @@
 using KinkConsentManager.Core.Domain.Entities;
+using KinkConsentManager.Core.Domain.Enums;
 using KinkConsentManager.Core.Domain.Interfaces.Repositories;
 using KinkConsentManager.Core.Domain.Interfaces.Services;
 using KinkConsentManager.Core.Domain.Models.Checklists;
@@ -285,6 +286,27 @@ public sealed class ChecklistAnswersFormatBackfillJobTests
         result.RemainingLegacy.Should().Be(0);
         _rows[0].AnswersJsonProtected.Should().Be(unmapped);
         _repositoryMock.Verify(r => r.UpdateConvertedAnswersAsync(It.IsAny<UserKinkCheclist>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Test]
+    public async Task RunAsync_WhenCompleteRowHasLegacyAnswerOfACompleteOnlyQuestion_ShouldKeepItInTheRewrite()
+    {
+        // Cenário: Checklist Complete salvo no formato legado (v1) com a resposta de uma pergunta que só a Completa tem.
+        // Objetivo: A regravação em v3 lê pelo catálogo da edição e preserva a resposta (não a descarta como desconhecida).
+        const string completeOnlyId = "item_vaginal_sex";
+        var uid = ChecklistCatalogTestFactory.Create()
+            .GetSchema(ChecklistVersionType.Complete, "3.1")!.Items.Single(i => i.LegacyId == completeOnlyId).QuestionUid;
+        var row = NewRow(1, "{\"" + completeOnlyId + "\":{\"primaryScale\":\"enjoy\"}}");
+        row.VersionType = ChecklistVersionType.Complete;
+        _rows.Add(row);
+
+        var result = await _job.RunAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            result.Converted.Should().Be(1);
+            _rows[0].AnswersJsonProtected.Should().Contain(uid).And.Contain("formatVersion");
+        }
     }
 
     private static ChecklistAnswerKeyResolver CreateResolver() => new(ChecklistCatalogTestFactory.Create());

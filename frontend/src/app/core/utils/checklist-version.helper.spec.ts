@@ -1,5 +1,9 @@
 import { ChecklistVersionType } from '../models/enums';
-import { resolveCatalogPath, resolveVersionType } from './checklist-version.helper';
+import {
+  isFillableVersion,
+  resolveCatalogPath,
+  resolveVersionType,
+} from './checklist-version.helper';
 
 describe('checklist-version.helper', () => {
   describe('resolveCatalogPath', () => {
@@ -11,10 +15,13 @@ describe('checklist-version.helper', () => {
       expect(result).toBe('assets/schemas/checklist-v1.json');
     });
 
-    it('should return null for Complete, which has no catalog file yet', () => {
-      // Cenário: versão Completa antes da Etapa 3.
-      // Objetivo: sem arquivo, o registro devolve null.
-      expect(resolveCatalogPath(ChecklistVersionType.Complete)).toBeNull();
+    it('should map Complete (1) to the checklist-v1-complete catalog, a different file from Minimal', () => {
+      // Cenário: versão Completa, valor 1.
+      // Objetivo: cada versão tem seu próprio arquivo; a Completa não reaproveita o da Mínima.
+      const complete = resolveCatalogPath(ChecklistVersionType.Complete);
+
+      expect(complete).toBe('assets/schemas/checklist-v1-complete.json');
+      expect(complete).not.toBe(resolveCatalogPath(ChecklistVersionType.Minimal));
     });
 
     it('should return null for the reserved custom versions', () => {
@@ -28,6 +35,18 @@ describe('checklist-version.helper', () => {
       // Cenário: valor fora do enum.
       // Objetivo: nunca devolver caminho para valor desconhecido.
       expect(resolveCatalogPath(99 as ChecklistVersionType)).toBeNull();
+    });
+  });
+
+  describe('isFillableVersion', () => {
+    it('should accept Minimal and Complete and refuse the custom and unknown editions', () => {
+      // Cenário: o carregamento por edição está pronto, então a Completa é preenchível.
+      // Objetivo: Mínima e Completa são preenchíveis; reservadas e desconhecido não são.
+      expect(isFillableVersion(ChecklistVersionType.Minimal)).toBe(true);
+      expect(isFillableVersion(ChecklistVersionType.Complete)).toBe(true);
+      expect(isFillableVersion(ChecklistVersionType.TemplateCustom)).toBe(false);
+      expect(isFillableVersion(ChecklistVersionType.UserCustom)).toBe(false);
+      expect(isFillableVersion(99 as ChecklistVersionType)).toBe(false);
     });
   });
 

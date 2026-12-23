@@ -73,13 +73,24 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         }
     }
 
-    [TestCase(ChecklistVersionType.Complete)]
+    [Test]
+    public async Task ValidateAsync_WhenVersionTypeIsComplete_ShouldPass()
+    {
+        // Cenário: PUT com versionType 1 (Complete), que agora tem catálogo embutido, e respostas vazias.
+        // Objetivo: Aceitar a edição Completa na validação do upsert.
+        var request = new UpsertUserKinkChecklistRequestDto("3.1", "pt-BR", "{}", DateTime.UtcNow, VersionType: ChecklistVersionType.Complete);
+
+        var result = await _validator.ValidateAsync(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
     [TestCase(ChecklistVersionType.UserCustom)]
     [TestCase(ChecklistVersionType.TemplateCustom)]
     [TestCase((ChecklistVersionType)99)]
     public async Task ValidateAsync_WhenVersionTypeHasNoCatalog_ShouldFailWithInvalidKey(ChecklistVersionType versionType)
     {
-        // Cenário: Complete (sem catálogo hoje), reservados (2 e 3) ou valor fora do enum (99).
+        // Cenário: Edições sem catálogo embutido (UserCustom 2 e TemplateCustom 3) ou valor fora do enum (99).
         // Objetivo: Rejeitar com o código VersionTypeInvalid.
         var request = new UpsertUserKinkChecklistRequestDto("3.1", "pt-BR", "{}", DateTime.UtcNow, VersionType: versionType);
 

@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { take } from 'rxjs';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
+import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccessibilityService,
@@ -145,7 +146,7 @@ export class DashboardPageComponent implements OnInit {
     void this.autosave.restoreFromAutosave();
     if (this.checklistState.schema() === null) {
       this.checklistCatalog
-        .load(this.catalogRequest)
+        .load(buildCatalogRequestForVersion(this.catalogRequest, this.checklistState.versionType()))
         .pipe(take(1), takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (loadedSchema) => {

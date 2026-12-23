@@ -41,6 +41,30 @@ public interface IChecklistSchemaCatalog
     /// <param name="item">Pergunta resolvida.</param>
     bool TryResolveItem(string schemaVersion, string uidOrLegacyId, [NotNullWhen(true)] out ChecklistSchemaItemDefinition? item);
 
+    /// <summary>Resolve uma pergunta por UID ou ID legado no catálogo da versão do checklist informada.</summary>
+    /// <param name="versionType">Versão do checklist inteiro (escolhe o arquivo de catálogo).</param>
+    /// <param name="schemaVersion">Versão do schema.</param>
+    /// <param name="uidOrLegacyId"><c>question_&lt;guid&gt;</c> ou ID legado.</param>
+    /// <param name="item">Pergunta resolvida.</param>
+    bool TryResolveItem(
+        ChecklistVersionType versionType,
+        string schemaVersion,
+        string uidOrLegacyId,
+        [NotNullWhen(true)] out ChecklistSchemaItemDefinition? item);
+
+    /// <summary>Resolve uma opção por UID ou ID legado no catálogo da versão do checklist informada.</summary>
+    /// <param name="versionType">Versão do checklist inteiro (escolhe o arquivo de catálogo).</param>
+    /// <param name="schemaVersion">Versão do schema.</param>
+    /// <param name="questionUidOrLegacyId">Pergunta pai (UID ou ID legado).</param>
+    /// <param name="optionUidOrLegacyId">Opção (UID ou ID legado).</param>
+    /// <param name="option">Opção resolvida.</param>
+    bool TryResolveOption(
+        ChecklistVersionType versionType,
+        string schemaVersion,
+        string questionUidOrLegacyId,
+        string optionUidOrLegacyId,
+        [NotNullWhen(true)] out ChecklistSchemaOptionDefinition? option);
+
     /// <summary>Resolve uma opção de uma pergunta, por UID ou ID legado de ambas.</summary>
     /// <param name="schemaVersion">Versão do schema.</param>
     /// <param name="questionUidOrLegacyId">Pergunta pai (UID ou ID legado).</param>

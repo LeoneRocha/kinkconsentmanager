@@ -177,8 +177,8 @@ As Etapas 1 a 5 podem ir para produção uma a uma: nenhuma delas oferece versã
 
 | ID | Pergunta | Proposta |
 |---|---|---|
-| Q1 | Permitir descer de versão? Se sim, as respostas das perguntas que somem ficam guardadas (escondidas) ou são apagadas? | Não nesta feature. Se entrar depois, guardar escondidas |
-| Q2 | Depois da Etapa 6, qual versão um checklist novo usa por padrão? | Mínima, com a Completa a um clique |
+| Q1 | Permitir descer de versão? Se sim, as respostas das perguntas que somem ficam guardadas (escondidas) ou são apagadas? | ✅ Decidido em 22/12/2026: **não descer** (Completa → Mínima continua recusado) |
+| Q2 | Depois da Etapa 6, qual versão um checklist novo usa por padrão? | ✅ Decidido em 22/12/2026: **sem padrão único; o usuário escolhe**. Quem está na Mínima pode continuar nela ou **migrar** para a Completa: as respostas são mantidas, as perguntas novas aparecem e um aviso de confirmação diz que **não poderá voltar para a Mínima**. Ou pode **iniciar direto na Completa** (novo checklist): um aviso de confirmação diz que o progresso e as respostas da Mínima atual **serão perdidos**. |
 | Q3 | A versão Completa é paga? | Não; o plano continua limitando quantidade de checklists e links, não perguntas |
 | Q4 | Itens ⚠️ da matriz (seção 9) | ✅ Decidido em 20/12/2026: os 15 seguem com redação de segurança; os 10 ⛔ saem em definitivo |
 | Q5 | Gênero das pessoas parceiras e Stag/Vixen/FLR/24-7: perfil ou fora do produto? | Perfil, em feature própria |

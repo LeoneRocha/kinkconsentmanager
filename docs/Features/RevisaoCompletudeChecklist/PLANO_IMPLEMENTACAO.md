@@ -188,6 +188,27 @@ Quando um título mudar de tradução, a ordem alfabética daquele idioma precis
 3. Prévia, PNG, PDF (Moderno e Classic), XLSX, CSV, impressão e link: usam o catálogo da versão e mostram o rótulo da versão. `pdf-classic-layout.builder.spec.ts` sem mudança de layout.
 4. `checklist-session.service`: `startNew(versionType)` e `upgradeVersion(versionType)` (local e nuvem), recusando descida.
 5. Testes com um checklist Completo de fixture (a UI ainda não cria um).
+6. **RC-35, liberar a Completa no app:** até aqui a Completa tem arquivo de catálogo, mas fica fora de `FILLABLE_CHECKLIST_VERSIONS` (`checklist-version.helper.ts`), separado de `CHECKLIST_CATALOG_BY_VERSION`; por isso o restore da nuvem, o import e o `PUT` a bloqueiam e nenhum fluxo regrava pela Mínima um checklist Completo. Quando o carregamento por edição estiver pronto (`catalog.load` com `versionType` no repositório estático, no restore e no autosave), a Completa entra em `FILLABLE_CHECKLIST_VERSIONS` e os testes que a recusam são revertidos.
+
+### Decisões do PO para a Etapa 4 (22/12/2026)
+
+- **Perfil (RC-64):** entram no perfil só as perguntas novas que **não** são de múltipla escolha **nem** de escala, ou seja, escolha única (e texto). `item_safer_sex_barriers` (escolha única) entra. As 6 que já usam o perfil continuam como estão. As de atração do lote 2 (múltipla escolha) **não** entram no perfil.
+- **Migração com perfil:** ao subir da Mínima para a Completa, o servidor preenche com o perfil **só as perguntas novas sem resposta**, marcadas como pré-preenchidas. Respostas existentes nunca mudam.
+- **Gatilho na tela:** nenhum botão novo nesta etapa. Na Etapa 6, no cartão da Completa, quando o checklist atual é Mínimo, o botão "Continuar" vira **"Continuar e migrar"** (um botão só) e pede confirmação. Nesta etapa entram os serviços e os diálogos de confirmação, com i18n nas 3 culturas.
+
+### Blocos da Etapa 4 (plano do `arquiteto`, 22/12/2026)
+
+| Bloco | Itens | Entrega | Aceite |
+|---|---|---|---|
+| B1 | RC-32 | Catálogo ativo por edição: `ChecklistCatalogService.activate(versionType)`; `current`/`keyIndex` só mudam pela edição ativa; `load` de outra edição não troca o `current` | Carregar a Completa no perfil ou no link não muda o `serialize` de um checklist Mínimo |
+| B2 | RC-32 | Restore, autosave e import por edição: resolver `versionType` → `load` + `activate` → só então parsear; `buildAnswersJson`, página do checklist, início e repositório estático pela edição do estado | Restaurar da nuvem uma fixture Completa preserva 100% das respostas |
+| B3 | RC-35 (1), RC-32, RC-36 | Completa entra em `FILLABLE_CHECKLIST_VERSIONS`; specs que a recusavam são revertidos; os 4 modos com fixture Completa | Preencher e salvar a Completa sem perda. Da revisão de B1/B2: (a) com a Completa preenchível, se o catálogo ativo não for o da edição (falha de carga ou edição trocada), o `buildAnswersJson` **bloqueia o PUT** em vez de enviar o formato legado v1, fora da Mínima; (b) as páginas **recarregam o schema** quando o `versionType` do state muda (restore que termina depois da página aberta) |
+| B4 | RC-35 (2) | `upgradeVersion(Complete)` (só a partir da Mínima; confirmação "não poderá voltar"; PUT com `versionType: 1` e `expectedVersion`; erro volta tudo para a Mínima; sem login, autosave local) e `startNew(versionType)` (confirmação "respostas da Mínima serão perdidas"); prefill do perfil nas novas vazias; aviso com o número de perguntas novas | Subida mantém respostas; descida recusada; 409/400 revertem. Da revisão do B3: **importar um JSON da Completa sobre uma Mínima passa pela mesma confirmação** "não poderá voltar" (hoje migra direto); importar uma Mínima sobre uma Completa é recusado com mensagem clara (sem 400 Downgrade silencioso) |
+| B5 | RC-33, RC-34 | Progresso, exportação e link pela edição (link pela `shared.versionType`); rótulo da edição na prévia, PNG, PDF, XLSX, CSV e impressão | Exportar e compartilhar uma Completa mostra as 88 perguntas e o rótulo |
+| B6 | RC-64 | Perfil: `profileEligible: true` em `item_safer_sex_barriers`; `generate-checklist-uids.mjs` com lista de elegíveis por edição (6 na Mínima, 7 na Completa); `ProfileChecklistDefaultsRules` e `ChecklistProfilePrefillService` por edição; painel do perfil sem trocar o catálogo ativo. Sem migration | PUT do perfil aceita a pergunta; POST Completa traz `Prefilled`; POST Mínima ignora sem erro |
+| B7 | — | Docs: progresso, `ARCHITECTURE.md` (catálogo ativo) e `CHANGELOG` | — |
+
+Ordem obrigatória: B1 → B2 → B3. A Completa só fica preenchível depois de B1 e B2 com teste de ida e volta. Regra do 0 em todos os blocos (`?? Minimal`, nunca checagem falsy).
 
 ## Etapa 5 — Conteúdo da Completa, lote 2 (`RC-W5`)
 

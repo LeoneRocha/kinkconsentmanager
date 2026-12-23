@@ -1,8 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 import { ItemResponseValue } from '../models';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
-import { buildGroup, buildSchema, fixtureUid } from '../testing/checklist-schema.fixtures';
+import {
+  buildEditionCatalogAdapter,
+  buildGroup,
+  buildSchema,
+  EDITION_COMPLETE_ONLY_ITEM_ID,
+  EDITION_SHARED_ITEM_ID,
+  fixtureUid,
+} from '../testing/checklist-schema.fixtures';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import {
@@ -10,6 +17,7 @@ import {
   ChecklistQuestionType,
   ChecklistReviewStatusType,
   ChecklistScaleLevelType,
+  ChecklistVersionType,
 } from '../models/enums';
 
 const CATALOG = buildSchema({
@@ -367,5 +375,47 @@ describe('ChecklistAnswersPayloadService', () => {
       });
       expect(service.serialize(parsed)).toBe(JSON.stringify({ formatVersion: 3, answers: {} }));
     });
+  });
+});
+
+describe('ChecklistAnswersPayloadService with several editions loaded', () => {
+  // Cenário: checklist Mínimo ativo e a Completa carregada em seguida (perfil ou link compartilhado).
+  // Objetivo: o serialize do Mínimo não muda; só ativar a Completa inclui a pergunta exclusiva dela.
+  it('should keep serialize on the active edition when another edition is loaded', async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: CHECKLIST_CATALOG_ADAPTERS,
+          useValue: buildEditionCatalogAdapter(),
+          multi: true,
+        },
+      ],
+    });
+    const catalog = TestBed.inject(ChecklistCatalogService);
+    const payload = TestBed.inject(ChecklistAnswersPayloadService);
+    const answers = {
+      [EDITION_SHARED_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.Enjoy },
+      [EDITION_COMPLETE_ONLY_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.Curious },
+    };
+    await catalog.ensureEditionActive(ChecklistVersionType.Minimal);
+    await firstValueFrom(catalog.load({ version: '3.1', source: 'static' }));
+    const before = payload.serialize(answers);
+
+    await firstValueFrom(
+      catalog.load({
+        version: '3.1',
+        source: 'static',
+        versionType: ChecklistVersionType.Complete,
+      }),
+    );
+
+    expect(payload.serialize(answers)).toBe(before);
+    expect(before).not.toContain(fixtureUid('question', EDITION_COMPLETE_ONLY_ITEM_ID));
+
+    catalog.activate(ChecklistVersionType.Complete);
+
+    expect(payload.serialize(answers)).toContain(
+      fixtureUid('question', EDITION_COMPLETE_ONLY_ITEM_ID),
+    );
   });
 });

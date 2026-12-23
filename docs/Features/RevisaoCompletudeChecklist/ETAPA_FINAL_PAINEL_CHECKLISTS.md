@@ -28,7 +28,7 @@ CHECKLISTS                                                          [🔊]
 │ [⟲ 30 / 51 (59%)]              │  │                                │
 │                                │  │ Suas respostas continuam ao    │
 │                                │  │ passar para esta edição.       │
-│ [Iniciar novo] [Continuar →]   │  │ [Passar para a Completa →]     │
+│ [Iniciar novo] [Continuar →]   │  │ [Continuar e migrar →]         │
 └────────────────────────────────┘  └────────────────────────────────┘
 ```
 
@@ -51,7 +51,7 @@ A pessoa tem **um preenchimento em uso** por vez, como hoje. O cartão da ediç�
 | Situação | Cartão Mínimo | Cartão Completo |
 |---|---|---|
 | Sem respostas ainda | **[Começar]**: abre o checklist na Mínima | **[Começar]**: abre o checklist na Completa |
-| Em uso: Mínima, com respostas | Selo "Em uso", progresso, **[Continuar]** e [Iniciar novo] | **[Passar para a Completa]**: confirmação de subida (3.1); as respostas continuam |
+| Em uso: Mínima, com respostas | Selo "Em uso", progresso, **[Continuar]** e [Iniciar novo] | **[Continuar e migrar]** (decisão do PO, 22/12/2026: um botão só, no lugar do "Continuar" deste cartão): confirmação de subida (3.1) com o aviso de que não dá para voltar à Mínima; as respostas continuam. Também **[Iniciar novo]**: confirmação de que o progresso da Mínima será perdido (Q2) |
 | Em uso: Completa | **[Iniciar novo na Mínima]**: confirmação de início (3.2); o preenchimento atual é substituído, como no "Iniciar novo" de hoje | Selo "Em uso", progresso, **[Continuar]** e [Iniciar novo] |
 | On-line, vindo de outro aparelho | Igual, pela edição salva no servidor | Igual |
 | Visitante (sem conta) | Igual ao logado, gravando só no aparelho | Igual |
