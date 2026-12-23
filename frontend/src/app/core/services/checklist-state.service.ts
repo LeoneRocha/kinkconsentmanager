@@ -254,6 +254,16 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     return count;
   });
 
+  /**
+   * Há conteúdo que não é só pré-preenchimento do perfil (resposta parcial ou completa, ou texto): descartá-lo pede
+   * confirmação.
+   */
+  readonly hasUserContent = computed<boolean>(() =>
+    Object.values(this.answers()).some(
+      (answer) => answer.reviewStatus !== ChecklistReviewStatusType.Prefilled,
+    ),
+  );
+
   /** Percentual de progresso (0 a 100) entre itens respondidos e total. */
   readonly progressPercentage = computed<number>(() => {
     const total = this.totalItemsCount();

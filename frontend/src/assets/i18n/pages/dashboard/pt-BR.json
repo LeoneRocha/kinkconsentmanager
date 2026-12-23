@@ -1,16 +1,21 @@
 {
   "ui": {
     "dashboardTitle": "Painel Inicial",
-    "dashboardSubtitle": "Escolha uma ferramenta abaixo para começar.",
-    "dashboardSectionTitle": "Ferramentas",
-    "dashboardStatusAvailable": "Disponível",
-    "dashboardChecklistTitle": "Checklist de Limites e Consentimento",
-    "dashboardChecklistDesc": "Marque suas práticas, seus limites e suas preferências no seu ritmo. Depois, baixe o resultado ou, com uma conta, salve on-line e compartilhe um link.",
-    "dashboardChecklistCtaStart": "Abrir Checklist",
-    "dashboardChecklistCtaContinue": "Continuar Checklist",
+    "dashboardSubtitle": "Escolha a edição do checklist e comece quando quiser.",
+    "dashboardSectionTitle": "Checklists",
     "dashboardChecklistCtaStartNew": "Iniciar novo",
-    "dashboardChecklistStartNewSuccess": "Novo preenchimento iniciado. Escolha um modo para começar.",
+    "dashboardChecklistStartNewSuccess": "Novo preenchimento iniciado na edição {{edition}}. Escolha um modo para começar.",
     "dashboardChecklistStartNewError": "Não foi possível iniciar um novo preenchimento. Tente novamente.",
+    "dashboardChecklistEditionMinimalTitle": "Checklist Mínimo",
+    "dashboardChecklistEditionCompleteTitle": "Checklist Completo",
+    "dashboardChecklistEditionMinimalHint": "{{count}} perguntas essenciais",
+    "dashboardChecklistEditionCompleteHint": "{{count}} perguntas, com práticas de nicho",
+    "dashboardChecklistEditionInUse": "Em uso",
+    "dashboardChecklistEditionStart": "Começar",
+    "dashboardChecklistEditionStartNewIn": "Iniciar novo na {{edition}}",
+    "dashboardChecklistEditionUpgradeCta": "Continuar e migrar",
+    "dashboardChecklistEditionUpgradeHint": "Suas respostas são mantidas. Depois não dá para voltar à Mínima.",
+    "dashboardChecklistEditionActionAria": "{{action}}: {{title}}",
     "authCloudBadge": "Salvar On-line",
     "authCloudTitle": "Faça login para desbloquear o salvar on-line",
     "authCloudSubtitle": "Entre na sua conta para salvar seus checklists on-line, abrir em outros aparelhos e compartilhar um link.",
@@ -26,6 +31,10 @@
     "authCloudAdvanceCta": "Avançar para login",
     "authCloudSignedInTitle": "Conta conectada para salvar on-line",
     "authWelcomeBack": "Bem-vindo(a) de volta",
-    "authCloudSignedInDesc": "Sua conta está conectada. Seus checklists ficam salvos on-line, na sua conta. Nosso sistema consegue abrir essa cópia. Os detalhes estão na Política de Privacidade."
+    "authCloudSignedInDesc": "Sua conta está conectada. Seus checklists ficam salvos on-line, na sua conta. Nosso sistema consegue abrir essa cópia. Os detalhes estão na Política de Privacidade.",
+    "dashboardChecklistEditionContinue": "Continuar",
+    "dashboardChecklistEditionMinimalRestartHint": "Para usar a Mínima, é preciso começar um novo preenchimento.",
+    "dashboardChecklistEditionLoadError": "Não foi possível carregar seu preenchimento. Recarregue a página.",
+    "dashboardChecklistEditionProgressAria": "{{answered}} de {{total}} respondidas"
   }
 }

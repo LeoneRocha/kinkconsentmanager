@@ -1,3 +1,4 @@
+import { TelemetryService } from './telemetry.service';
 import {
   ChecklistItemOriginType,
   ChecklistReviewStatusType,
@@ -178,6 +179,83 @@ describe('ChecklistSessionService', () => {
     });
 
     expect(state.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevelType.Enjoy);
+  });
+
+  // Cenário: "Iniciar novo" on-line com respostas e o POST falha.
+  // Objetivo: nada é apagado e a telemetria leva só o número da edição, sem contagem de respostas.
+  it('should keep the answers when the online start new fails', async () => {
+    // Arrange
+    state.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
+    const track = jest.spyOn(TestBed.inject(TelemetryService), 'trackEvent');
+
+    // Act
+    const promise = service.startNew(ChecklistVersionType.Minimal);
+    httpMock.expectOne(COLLECTION_URL).flush({}, { status: 500, statusText: 'Server Error' });
+    const result = await promise;
+
+    // Assert
+    expect(result).toBe(false);
+    expect(state.answers()['item_rope'].primaryScale).toBe(ChecklistScaleLevelType.Favorite);
+    expect(track).toHaveBeenCalledWith('checklist_started_new', {
+      mode: 'online',
+      status: 'error',
+      versionType: ChecklistVersionType.Minimal,
+    });
+  });
+
+  // Cenário: autosave pedido enquanto o POST do "Iniciar novo" está em voo.
+  // Objetivo: o início é exclusivo; o autosave é recusado e nenhum PUT sai.
+  it('should run start new exclusively with the autosave', async () => {
+    // Arrange
+    state.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
+
+    // Act
+    const promise = service.startNew(ChecklistVersionType.Minimal);
+    const savingDuringPost = autosave.isSaving();
+    const saved = await autosave.saveNow();
+    httpMock.expectOne(COLLECTION_URL).flush(createdDto(PREFILLED_V3));
+    await promise;
+
+    // Assert
+    expect(savingDuringPost).toBe(true);
+    expect(saved).toBe(false);
+    expect(autosave.isSaving()).toBe(false);
+    httpMock.expectNone(CURRENT_URL);
+  });
+
+  // Cenário: sincronização em erro e pedido de novo preenchimento com confirmação.
+  // Objetivo: recusado sem diálogo, sem HTTP e sem tocar nas respostas.
+  it('should refuse start new while the sync is failing', async () => {
+    // Arrange
+    state.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
+    TestBed.inject(ChecklistCloudAutosaveService)['syncErrorSignal'].set(true);
+
+    // Act
+    const result = await service.startNewWithConfirmation(ChecklistVersionType.Minimal);
+
+    // Assert
+    expect(result).toBe('unsynced');
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(Object.keys(state.answers())).toEqual(['item_rope']);
+    httpMock.expectNone(COLLECTION_URL);
+  });
+
+  // Cenário: "Iniciar novo" na mesma edição Completa.
+  // Objetivo: o checklist continua na Completa (o reset não rebaixa para a Mínima).
+  it('should stay on the Complete edition when starting new on it', async () => {
+    // Arrange
+    isAuthenticated = false;
+    await service.startNew(ChecklistVersionType.Complete);
+    state.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Favorite });
+
+    // Act
+    const result = await service.startNew(ChecklistVersionType.Complete);
+
+    // Assert
+    expect(result).toBe(true);
+    expect(state.versionType()).toBe(ChecklistVersionType.Complete);
+    expect(state.schema()?.versionType).toBe(ChecklistVersionType.Complete);
+    expect(state.answers()).toEqual({});
   });
 
   describe('edition upgrade and start new', () => {

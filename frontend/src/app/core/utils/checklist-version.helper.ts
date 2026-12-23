@@ -46,6 +46,13 @@ export const CHECKLIST_FILLABLE_VERSIONS = new InjectionToken<readonly Checklist
   { providedIn: 'root', factory: () => FILLABLE_CHECKLIST_VERSIONS },
 );
 
+/** Chave i18n (common) do nome curto da edição preenchível, para usar dentro de frases; a Mínima é o 0, por isso a comparação é pelo valor. */
+export function editionNameKey(versionType: ChecklistVersionType): string {
+  return versionType === ChecklistVersionType.Complete
+    ? 'checklistEditionShortComplete'
+    : 'checklistEditionShortMinimal';
+}
+
 /** Devolve o caminho do catálogo da versão, ou `null` quando não há arquivo (versão sem catálogo ou desconhecida). */
 export function resolveCatalogPath(versionType: ChecklistVersionType): string | null {
   return Object.hasOwn(CHECKLIST_CATALOG_BY_VERSION, versionType)

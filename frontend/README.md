@@ -7,7 +7,7 @@
 ## Principais Capacidades Implementadas
 
 - **Painel Inicial & Rotas Modulares (`core/routes/app-routes.config.ts`):**
-  - `/dashboard` (padrão): visão geral com seção **Ferramentas** e progresso local salvo; retorno rápido ao clicar no título `.app-shell__brand-title` no topo.
+  - `/dashboard` (padrão): visão geral com seção **Checklists** e progresso local salvo; retorno rápido ao clicar no título `.app-shell__brand-title` no topo.
   - `/checklist`: escolha do modo inicial de preenchimento e importação de rascunho JSON em background.
   - `/checklist/fill`: preenchimento completo protegido por `checklistFillGuard` (exige modo selecionado ou progresso/rascunho carregado).
   - `/checklist/export`: prévia em 2 etapas (_Visualização Moderna_ ou _Visualização Clássica_) com exportação e impressão.

@@ -36,86 +36,17 @@
     <div class="dashboard__section-heading">
       <h2 class="dashboard__section-title" [attr.title]="sectionTitle()">{{ sectionTitle() }}</h2>
       <app-read-aloud-button
-        [text]="speechForToolsSection()"
-        testId="dashboard-read-tools-section"
+        [text]="speechForChecklistsSection()"
+        testId="dashboard-read-checklists-section"
       />
     </div>
 
     <div class="dashboard__grid">
-      @for (card of featureCards(); track card.id) {
-        <article
-          class="dashboard__card"
-          [attr.data-feature-id]="card.id"
-          role="link"
-          tabindex="0"
-          [attr.aria-label]="card.title + ' — ' + card.ctaLabel"
-          [attr.title]="card.title + ' — ' + card.description"
-          (click)="openFeature(card)"
-          (keydown.enter)="openFeature(card)"
-          (keydown.space)="$event.preventDefault(); openFeature(card)"
-        >
-          <div class="dashboard__card-top">
-            <span class="dashboard__icon" aria-hidden="true">
-              <i [class]="card.icon" [attr.title]="card.title"></i>
-            </span>
-            <div class="dashboard__card-top-end">
-              <app-read-aloud-button
-                [text]="speechForFeatureCard(card)"
-                [testId]="'dashboard-read-' + card.id"
-              />
-              <div class="dashboard__badges">
-                <span class="dashboard__status-badge" [attr.title]="card.statusLabel">
-                  {{ card.statusLabel }}
-                </span>
-                @if (card.badgeText; as progressText) {
-                  <span class="dashboard__progress-badge" [attr.title]="progressText">
-                    <i
-                      class="fa-solid fa-clock-rotate-left"
-                      [attr.title]="progressText"
-                      aria-hidden="true"
-                    ></i>
-                    <span>{{ progressText }}</span>
-                  </span>
-                }
-              </div>
-            </div>
-          </div>
-
-          <div class="dashboard__card-body">
-            <h3 class="dashboard__card-title" [attr.title]="card.title">{{ card.title }}</h3>
-            <p class="dashboard__card-desc" [attr.title]="card.description">
-              {{ card.description }}
-            </p>
-          </div>
-
-          <div class="dashboard__actions">
-            @if (card.startNewLabel; as startNewLabel) {
-              <button
-                type="button"
-                class="dashboard__cta dashboard__cta--secondary"
-                data-action="start-new-checklist"
-                [attr.title]="startNewLabel"
-                [attr.aria-label]="startNewLabel"
-                (click)="onStartNewChecklist($event)"
-              >
-                <i
-                  class="fa-solid fa-file-circle-plus"
-                  [attr.title]="startNewLabel"
-                  aria-hidden="true"
-                ></i>
-                <span>{{ startNewLabel }}</span>
-              </button>
-            }
-            <span class="dashboard__cta" [attr.title]="card.ctaLabel">
-              <span>{{ card.ctaLabel }}</span>
-              <i
-                class="fa-solid fa-arrow-right"
-                [attr.title]="card.ctaLabel"
-                aria-hidden="true"
-              ></i>
-            </span>
-          </div>
-        </article>
+      @for (card of editionCards(); track card.edition) {
+        <app-checklist-edition-card
+          [card]="card"
+          (actionRequested)="onCardAction(card.edition, $event)"
+        />
       }
     </div>
   </section>

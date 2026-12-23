@@ -1,3 +1,5 @@
+import { ChecklistCloudAutosaveService } from '../../../../core/services/checklist-cloud-autosave.service';
+import { ChecklistVersionType } from '../../../../core/models/enums';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -382,5 +384,54 @@ describe('ChecklistStartPageComponent', () => {
     startNewCtas.forEach((cta) => {
       expect(cta.textContent).toContain('Iniciar novo');
     });
+  });
+
+  // Cenário: "Iniciar novo" na escolha de modo com um checklist da Completa e, depois, da Mínima (0).
+  // Objetivo: o novo preenchimento mantém a edição em uso, sem rebaixar a Completa.
+  it.each([ChecklistVersionType.Complete, ChecklistVersionType.Minimal])(
+    'should start new keeping the edition in use (%s)',
+    async (versionType) => {
+      // Arrange
+      await setup(() => of(MOCK_SCHEMA));
+      const startNew = jest
+        .spyOn(TestBed.inject(ChecklistSessionService), 'startNewWithConfirmation')
+        .mockResolvedValue('cancelled');
+      checklistState.setVersionType(versionType);
+
+      // Act
+      fixture.componentInstance['onStartNewChecklist']('classic');
+      await fixture.whenStable();
+
+      // Assert
+      expect(startNew).toHaveBeenCalledWith(versionType);
+    },
+  );
+
+  // Cenário: "Iniciar novo" na escolha de modo com a sincronização em erro.
+  // Objetivo: recusar com o aviso próprio de sincronização, sem iniciar nem navegar.
+  it('should refuse start new with the sync warning while the sync is failing', async () => {
+    // Arrange
+    await setup(() => of(MOCK_SCHEMA));
+    TestBed.inject(TranslateService).setTranslation(
+      'pt-BR',
+      { ui: { checklistStartNewSyncError: 'Falha de sincronização.' } },
+      true,
+    );
+    TestBed.inject(ChecklistCloudAutosaveService)['syncErrorSignal'].set(true);
+    const errorSpy = jest.spyOn(feedbackHost, 'error').mockReturnValue();
+    const startNew = jest.spyOn(TestBed.inject(ChecklistSessionService), 'startNew');
+    const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    // Act
+    fixture.componentInstance['onStartNewChecklist']('classic');
+    await fixture.whenStable();
+
+    // Assert
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Falha de sincronização.',
+      expect.objectContaining({ actionLabel: 'OK' }),
+    );
+    expect(startNew).not.toHaveBeenCalled();
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

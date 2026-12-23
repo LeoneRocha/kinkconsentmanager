@@ -5,7 +5,14 @@
   "description": "Comportamento de UI não sensível (tempos e limites) importado no bundle do frontend. Sem segredos nem URLs.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["loading", "uiMotion", "workerLoading", "resilience", "apiWarmup"],
+  "required": [
+    "loading",
+    "uiMotion",
+    "workerLoading",
+    "resilience",
+    "apiWarmup",
+    "checklistVersions"
+  ],
   "properties": {
     "$schema": {
       "type": "string",
@@ -217,6 +224,22 @@
           "minimum": 1,
           "default": 1200000,
           "description": "Tempo (ms) em que a API fica acordada depois de um /health com 200; ao passar desse tempo, a próxima abertura ou reload chama de novo. Use o tempo de inatividade do plano (App Service Free/Shared dorme com ~20 min = 1200000). Override no build: KCM_API_WARMUP_INTERVAL_MS."
+        }
+      }
+    },
+    "checklistVersions": {
+      "type": "object",
+      "description": "Edições do checklist oferecidas no painel.",
+      "additionalProperties": false,
+      "required": ["offered"],
+      "properties": {
+        "offered": {
+          "type": "array",
+          "description": "Um cartão por edição, na ordem informada: 0 = Mínima, 1 = Completa. UserCustom (2) e TemplateCustom (3) são recusados no build.",
+          "default": [0, 1],
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "integer", "enum": [0, 1] }
         }
       }
     }

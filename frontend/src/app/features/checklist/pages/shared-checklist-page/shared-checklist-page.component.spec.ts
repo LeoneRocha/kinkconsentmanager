@@ -1,3 +1,5 @@
+import { TranslateService } from '@ngx-translate/core';
+import { loadLocaleBundle } from '../../../../core/testing/i18n-bundles.fixtures';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
@@ -173,6 +175,14 @@ describe('SharedChecklistPageComponent', () => {
   it('should load the Complete catalog for a Complete link without activating it', () => {
     // Arrange
     fixture.detectChanges();
+
+    // Bundle real: sem ele o texto padrão esconderia um rótulo de edição errado.
+    TestBed.inject(TranslateService).setTranslation(
+      'pt-BR',
+      loadLocaleBundle('pt-BR').mergedUi as never,
+      true,
+    );
+    TestBed.inject(TranslateService).use('pt-BR');
 
     // Act
     httpMock.expectOne('/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111').flush({

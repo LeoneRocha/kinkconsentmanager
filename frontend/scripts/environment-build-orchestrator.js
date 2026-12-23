@@ -8,7 +8,10 @@ const path = require('path');
 const { updateVersion } = require('./version-updater');
 const { updateCryptoKey } = require('./crypto-key-updater');
 const { updateTelemetryConfig } = require('./telemetry-config-updater');
-const { updateUiBehaviorConfig } = require('./ui-behavior-config-updater');
+const {
+  updateUiBehaviorConfig,
+  validateUiBehaviorConfig,
+} = require('./ui-behavior-config-updater');
 const { updateExternalIdentityConfig } = require('./external-identity-config-updater');
 const { updateSupportFeedbackConfig } = require('./support-feedback-config-updater');
 const { updateApiBaseUrlConfig } = require('./api-base-url-config-updater');
@@ -48,6 +51,8 @@ updateTelemetryConfig(envPath, envFile);
 // O `worker-loading-config-updater.js` continua disponível para o environment, mas não é chamado
 // porque `workerLoading` não existe mais nos arquivos de environment.
 updateUiBehaviorConfig();
+// Recusa o build se `checklistVersions.offered` trouxer uma edição que o painel não oferece.
+validateUiBehaviorConfig();
 
 // Passo 5: injetar o Client ID OAuth do Google (KCM_GOOGLE_CLIENT_ID); vazio mantém o provedor oculto
 updateExternalIdentityConfig(envPath, envFile);

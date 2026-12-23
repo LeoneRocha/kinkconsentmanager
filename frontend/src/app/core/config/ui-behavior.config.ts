@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import type { ChecklistVersionType } from '../models/enums';
 import uiBehaviorJson from './ui-behavior.json';
 
 export interface AppWorkerLoadingConfig {
@@ -95,12 +96,19 @@ export interface AppApiWarmupConfig {
   readonly intervalMs: number;
 }
 
+/** Edições do checklist oferecidas no painel. */
+export interface AppChecklistVersionsConfig {
+  /** Um cartão por edição, na ordem informada; só Mínima (0) e Completa (1), conferido no build. */
+  readonly offered: readonly ChecklistVersionType[];
+}
+
 export interface UiBehaviorConfig {
   readonly loading: AppLoadingBehaviorConfig;
   readonly uiMotion: AppUiMotionConfig;
   readonly workerLoading: AppWorkerLoadingConfig;
   readonly resilience: AppResilienceConfig;
   readonly apiWarmup: AppApiWarmupConfig;
+  readonly checklistVersions: AppChecklistVersionsConfig;
 }
 
 /** Relógio em ms desde o início da página; injetável para testes determinísticos. */

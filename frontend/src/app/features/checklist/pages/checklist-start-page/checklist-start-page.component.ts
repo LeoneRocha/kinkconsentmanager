@@ -14,7 +14,10 @@ import { Subscription } from 'rxjs';
 import { ChecklistViewMode } from '../../../../core/models';
 import { ChecklistVersionType } from '../../../../core/models/enums';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
-import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
+import {
+  buildCatalogRequestForVersion,
+  isFillableVersion,
+} from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   AccessibilityService,
@@ -260,18 +263,22 @@ export class ChecklistStartPageComponent implements OnInit {
 
   /** Reinicia a sessão do checklist, informa o resultado e segue para o preenchimento. */
   private async executeStartNewChecklist(mode: ChecklistViewMode): Promise<void> {
+    // Mantém a edição em uso; uma edição que o app não preenche recomeça na Mínima.
+    const current = this.checklistState.versionType();
     const result = await this.checklistSession.startNewWithConfirmation(
-      ChecklistVersionType.Minimal,
+      isFillableVersion(current) ? current : ChecklistVersionType.Minimal,
     );
     if (result === 'cancelled') {
       return;
     }
-    if (result === 'failed') {
+    if (result !== 'started') {
       this.feedbackHost.error(
-        this.translateWithFallback(
-          'modePickerStartNewError',
-          'Não foi possível iniciar um novo preenchimento. Tente novamente.',
-        ),
+        result === 'unsynced'
+          ? this.i18n.translateUi('checklistStartNewSyncError')
+          : this.translateWithFallback(
+              'modePickerStartNewError',
+              'Não foi possível iniciar um novo preenchimento. Tente novamente.',
+            ),
         {
           actionLabel: this.translateWithFallback('notificationOkAction', 'OK'),
           duration: 5000,

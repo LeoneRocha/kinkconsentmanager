@@ -3,13 +3,13 @@
 **Projeto:** KinkConsentManager · **Feature:** `RevisaoCompletudeChecklist`  
 **Referências:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [PLANO_IMPLEMENTACAO.md](./PLANO_IMPLEMENTACAO.md) · [MATRIZ_COBERTURA.md](./MATRIZ_COBERTURA.md)  
 **Legenda:** ⬜ Pendente · 🟨 Em andamento · ✅ Concluído · ⛔ Bloqueado  
-**Atualizado em:** 20/12/2026 (`versionType` uma vez por arquivo de catálogo: Mínima = `checklist-v1.json`, Completa = `checklist-v1-complete.json`; consolidação das três fontes com o catálogo atual em `consolidada/`; enum único `versionType` com `Minimal`/`Complete`/`UserCustom`/`TemplateCustom`; etapa final do painel "Checklists"; levantamento, fontes, traduções, matriz, lista de perguntas faltantes e decisões do PO sobre ⛔/⚠️)
+**Atualizado em:** 23/12/2026 (`versionType` uma vez por arquivo de catálogo: Mínima = `checklist-v1.json`, Completa = `checklist-v1-complete.json`; consolidação das três fontes com o catálogo atual em `consolidada/`; enum único `versionType` com `Minimal`/`Complete`/`UserCustom`/`TemplateCustom`; etapa final do painel "Checklists"; levantamento, fontes, traduções, matriz, lista de perguntas faltantes e decisões do PO sobre ⛔/⚠️)
 
 **Regras de execução:**
 - Marcar 🟨 ao começar cada bloco e ✅ ao terminar, com data em `Obs.`.
 - Não violar as regras de `PROJECT_GUIDELINES.md`: enums base 0 e Regra do 0, `R-GOV-SCHEMA`, padrão 4+1 com `OnPush`, i18n em `pt-BR`/`en-US`/`es-ES` (`check:i18n`), `R-GOV-ACCOUNT-DELETION` e `R-GOV-GIT`.
 
-> **Estado (23/12/2026):** Etapa 1 concluída e commitada pelo PO. Decisões do PO: `PUT` de app antigo **mescla** respostas (RC-61, antes da Etapa 3); análise de duplicidade **aplicada** (135 novas, Completa com 186). Etapa 2 concluída (stage parcial feito). Etapa 3: RC-60 + RC-61 concluídos (stage parcial feito). RC-25 (Q6) decidida. RC-26 aprovado. RC-26 e RC-62 concluídos (stage parcial). Etapa 3 concluída (Completa criada; no app ainda não preenchível até RC-35; stage parcial feito). RC-31 decidida; plano da Etapa 4 aprovado (blocos B1–B7 no plano). B1–B4 concluídos (Completa preenchível; subida, início e import com confirmação; stage parcial feito). B5 concluído (RC-33/RC-34). B6 concluído e validado (dotnet 1014+151, Jest 1806). RC-40 concluído (23/12/2026). B7 concluído; Etapa 4 fechada. RC-41 concluído (lote 2 na Completa: 14 grupos, 186 perguntas, 8 elegíveis ao perfil). RC-42 e RC-43 concluídos (catálogo Completo pronto e testado de ponta a ponta; Jest 1833, dotnet 1018 + 151). RC-W5 concluída. Próximo: Etapa 6 (RC-W6).
+> **Estado (23/12/2026):** Etapa 1 concluída e commitada pelo PO. Decisões do PO: `PUT` de app antigo **mescla** respostas (RC-61, antes da Etapa 3); análise de duplicidade **aplicada** (135 novas, Completa com 186). Etapa 2 concluída (stage parcial feito). Etapa 3: RC-60 + RC-61 concluídos (stage parcial feito). RC-25 (Q6) decidida. RC-26 aprovado. RC-26 e RC-62 concluídos (stage parcial). Etapa 3 concluída (Completa criada; no app ainda não preenchível até RC-35; stage parcial feito). RC-31 decidida; plano da Etapa 4 aprovado (blocos B1–B7 no plano). B1–B4 concluídos (Completa preenchível; subida, início e import com confirmação; stage parcial feito). B5 concluído (RC-33/RC-34). B6 concluído e validado (dotnet 1014+151, Jest 1806). RC-40 concluído (23/12/2026). B7 concluído; Etapa 4 fechada. RC-41 concluído (lote 2 na Completa: 14 grupos, 186 perguntas, 8 elegíveis ao perfil). RC-42 e RC-43 concluídos (catálogo Completo pronto e testado de ponta a ponta; Jest 1833, dotnet 1018 + 151). RC-W5 concluída. Etapa 6 concluída (ux e qa visitante aprovados). Próximo: Etapa 7 (RC-W7), com o E2E logado no RC-44.
 
 ---
 
@@ -37,9 +37,9 @@ flowchart LR
 | RC-W3 | Conteúdo da Completa, lote 1 (37 práticas comuns, arquivo novo `checklist-v1-complete.json`) | W1, W2 | 10/10 | 100 | ✅ |
 | RC-W4 | Versão no preenchimento, exportação e link; serviço de subida | W3 | 7/7 | 100 | ✅ |
 | RC-W5 | Conteúdo da Completa, lote 2 (98 nichos, no arquivo da Completa) | W4 | 5/5 | 100 | ✅ |
-| RC-W6 | **Etapa final:** painel "Checklists" com um cartão por edição (Mínimo e Completo) ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | W4, W5 | 1/9 | 11 | 🟨 |
+| RC-W6 | **Etapa final:** painel "Checklists" com um cartão por edição (Mínimo e Completo) ([detalhe](./ETAPA_FINAL_PAINEL_CHECKLISTS.md)) | W4, W5 | 9/9 | 100 | ✅ |
 | RC-W7 | QA e documentação viva | W6 | 0/4 | 0 | ⬜ |
-| **Total** | — | — | **52/64** | **81** | **🟨** |
+| **Total** | — | — | **60/64** | **94** | **🟨** |
 
 ---
 
@@ -131,14 +131,14 @@ flowchart LR
 | ID | Feito | Item | Status | Obs. |
 |---|---|---|---|---|
 | RC-50 | [x] | Especificação da etapa (`ETAPA_FINAL_PAINEL_CHECKLISTS.md`) | ✅ | 20/12/2026, pedido do PO |
-| RC-51 | [ ] | "Ferramentas" → "Checklists" (textos nas 3 culturas) | ⬜ | |
-| RC-52 | [ ] | Componente `checklist-edition-card` (4+1, `OnPush`), um cartão por edição | ⬜ | |
-| RC-53 | [ ] | `checklistVersions.offered` em `ui-behavior.json` (padrão `[0, 1]`) | ⬜ | |
-| RC-54 | [ ] | Cartões sem `role="link"`; ações como `<button>` | ⬜ | |
-| RC-55 | [ ] | "Passar para a Completa" com confirmação e erro; "Iniciar novo na Mínima" com confirmação de substituição | ⬜ | |
-| RC-56 | [ ] | "Começar"/"Iniciar novo" na edição do cartão; selo "Em uso" e progresso pela edição | ⬜ | |
-| RC-37 | [ ] | `ux` (se aprovado) | ⬜ | |
-| RC-38 | [ ] | `qa` E2E desktop, Android e iPhone/PWA | ⬜ | |
+| RC-51 | [x] | "Ferramentas" → "Checklists" (textos nas 3 culturas) | ✅ | 23/12/2026: `dashboardSectionTitle`/`dashboardSubtitle` nas 3 culturas; chaves do cartão antigo (título, descrição, "Disponível", "Abrir") removidas. Textos de ajuda e landing não falam em "ferramentas" (sem mudança) Correção 23/12/2026: "Ferramentas" trocado também em `frontend/README.md` e `docs/README.md`. |
+| RC-52 | [x] | Componente `checklist-edition-card` (4+1, `OnPush`), um cartão por edição | ✅ | 23/12/2026: `features/dashboard/components/checklist-edition-card/` com um `input` (modelo já traduzido) e um `output` com a ação. Contagem por edição feita no painel pelo `catalog.load` (sem `totalItemsCountFor` no state) Correção 23/12/2026 (ux): principal primeiro; só "Continuar" preenchido; botões empilhados até 1024 px; token `--kcm-accent-emphasis` só no tema claro vermelho; progresso por extenso para leitor de tela; aviso de falha de carga e de recomeço na Mínima. Pendências não feitas (decisão): min-height global do `confirm-dialog` e spinner. |
+| RC-53 | [x] | `checklistVersions.offered` em `ui-behavior.json` (padrão `[0, 1]`) | ✅ | 23/12/2026: `offered` `[0, 1]` no JSON, schema, tipo e `validateUiBehaviorConfig` (chamado no prebuild); sem override por variável de ambiente |
+| RC-54 | [x] | Cartões sem `role="link"`; ações como `<button>` | ✅ | 23/12/2026: cartão é `<article aria-labelledby>`; ações são `<button>` com `aria-label` e edição |
+| RC-55 | [x] | "Passar para a Completa" com confirmação e erro; "Iniciar novo na Mínima" com confirmação de substituição | ✅ | 23/12/2026: botão "Continuar e migrar" (decisão do PO); após migrar fica no painel (ETAPA_FINAL §3.1). Textos `dashboardChecklistUpgrade*` usados por `upgradeVersion`, com o aviso "não será possível voltar" somado à mensagem; chaves antigas `checklistUpgrade{ConfirmMessage,DoneNewCount,Error}` removidas. A confirmação de "Iniciar novo" em outra edição junta o aviso de substituição ao aviso de perda Correção 23/12/2026 (ux/revisor, decisões recomendadas autorizadas pelo PO): após migrar abre `/checklist` (substitui o "fica no painel"); chaves do serviço movidas para `common` (`checklistUpgrade*`, `checklistEdition*`); mensagem sem plural; uma só mensagem na troca de edição; na outra edição o botão é sempre "Iniciar novo na …"; botões não desabilitam durante a ação (foco volta); `announce` do painel removido. |
+| RC-56 | [x] | "Começar"/"Iniciar novo" na edição do cartão; selo "Em uso" e progresso pela edição | ✅ | 23/12/2026: ações esperam a restauração; troca de edição por "Começar" é recusada se a restauração on-line falhou. "Iniciar novo" da escolha de modo passou a manter a edição em uso (antes fixava a Mínima). O guarda de RC-42 deixou de varrer o painel (coberto pelo spec do painel, `offered = [0]`). Com `offered = [0]` e checklist Completo, o painel só oferece "Iniciar novo na Mínima" Correção 23/12/2026: confirmação sempre que houver conteúdo além do pré-preenchimento; `startNew` só apaga o local após o sucesso, roda em `runExclusive`, mantém a edição pedida e é recusado com sincronização em erro; telemetria `checklist_started_new` com `versionType`, sem `previousAnsweredCount`. Re-revisão 23/12/2026 (B3): `checklistEditionMinimal/Complete` voltaram ao rótulo completo (prévia, exportações e link); frases usam `checklistEditionShort*`; recusa por sincronização em erro tem aviso próprio (`checklistStartNewSyncError`) no painel e na escolha de modo. |
+| RC-37 | [x] | `ux` (se aprovado) | ✅ | 23/12/2026: aprovado pelo PO; 7 ajustes importantes e sugestões aplicados na rodada de correção (foco, ordem dos botões, textos, confirmação por conteúdo, contraste). Pendências: `min-height` global do confirm-dialog (40 px no celular) e spinner nas ações |
+| RC-38 | [x] | `qa` E2E desktop, Android e iPhone/PWA | ✅ | 23/12/2026: APROVADO como visitante (Chromium 1280, 360x800, 390x844): começar, migrar (15/51 → 15/186), cancelar com foco, iniciar novo nas duas edições, exportações com "Edição Completa", en-US/es-ES, sem rolagem horizontal. Não testado: fluxo logado (sem credencial), PWA standalone real e Safari; link compartilhado só com resposta simulada. Ficam para o RC-44 |
 
 ## 10. RC-W7 — QA e documentação
 

@@ -6,6 +6,7 @@ import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../repositories/catalog-adapt
 import {
   buildCatalogRequestForVersion,
   CHECKLIST_FILLABLE_VERSIONS,
+  editionNameKey,
   isFillableVersion,
   resolveVersionType,
 } from '../utils/checklist-version.helper';
@@ -23,8 +24,8 @@ import { UserProfileStateService } from './user-profile-state.service';
 
 /** Resultado da subida de edição: feita, cancelada pelo usuário, recusada pela regra ou falha (revertida). */
 export type ChecklistUpgradeResult = 'upgraded' | 'cancelled' | 'refused' | 'failed';
-/** Resultado do início de um novo preenchimento com confirmação. */
-export type ChecklistStartNewResult = 'started' | 'cancelled' | 'failed';
+/** Resultado do início de um novo preenchimento com confirmação; `unsynced` = recusado por sincronização em erro. */
+export type ChecklistStartNewResult = 'started' | 'cancelled' | 'failed' | 'unsynced';
 /** Resultado da importação de um rascunho JSON: importada, cancelada na confirmação ou recusada pela regra. */
 export type ChecklistImportResult = 'imported' | 'cancelled' | 'refused';
 
@@ -60,16 +61,20 @@ export class ChecklistSessionService {
   }
 
   /**
-   * Pede confirmação (quando há respostas) e inicia um novo preenchimento da edição informada.
-   * O progresso e as respostas atuais são perdidos.
+   * Pede confirmação (quando há conteúdo além do pré-preenchimento) e inicia um novo preenchimento da edição
+   * informada. O progresso e as respostas atuais são perdidos. Com a sincronização em erro, recusa (`unsynced`): pode
+   * haver no servidor um checklist que este aparelho não conhece.
    */
   async startNewWithConfirmation(
     versionType: ChecklistVersionType,
   ): Promise<ChecklistStartNewResult> {
-    if (this.checklistState.answeredItemsCount() > 0) {
+    if (this.autosave.syncError()) {
+      return 'unsynced';
+    }
+    if (this.checklistState.hasUserContent()) {
       const confirmed = await this.confirm({
         title: this.i18n.translateUi('checklistStartNewConfirmTitle'),
-        message: this.i18n.translateUi('checklistStartNewConfirmMessage'),
+        message: this.startNewMessage(versionType),
         confirmLabel: this.i18n.translateUi('checklistStartNewConfirmYes'),
         cancelLabel: this.i18n.translateUi('confirmNo'),
         danger: true,
@@ -81,55 +86,68 @@ export class ChecklistSessionService {
     return (await this.startNew(versionType)) ? 'started' : 'failed';
   }
 
+  /** Aviso de perda das respostas; trocando de edição, a mensagem diz em qual o novo preenchimento começa. */
+  private startNewMessage(versionType: ChecklistVersionType): string {
+    if (versionType === this.checklistState.versionType()) {
+      return this.i18n.translateUi('checklistStartNewConfirmMessage');
+    }
+    return this.i18n.translateUi('checklistEditionStartNewConfirmMessage', {
+      edition: this.editionName(versionType),
+    });
+  }
+
+  /** Nome traduzido da edição. */
+  private editionName(versionType: ChecklistVersionType): string {
+    return this.i18n.translateUi(editionNameKey(versionType));
+  }
+
   /**
-   * Limpa o preenchimento local e, se autenticado, cria um current vazio no servidor
-   * (substituindo o anterior quando o plano está no limite), já na edição pedida.
-   * Sem confirmação: quem chama já a pediu (ver `startNewWithConfirmation`).
+   * Cria um novo preenchimento da edição pedida (logado: current vazio no servidor, substituindo o anterior quando o
+   * plano está no limite) e só então descarta o local; se a criação falhar, nada muda. Roda sob a mesma trava do
+   * autosave. Sem confirmação: quem chama já a pediu (ver `startNewWithConfirmation`).
    * @returns `true` quando a sessão ficou pronta para um novo preenchimento.
    */
   async startNew(versionType: ChecklistVersionType): Promise<boolean> {
-    const wasOnline = this.auth.isAuthenticated();
-    const answeredCount = this.checklistState.answeredItemsCount();
-
     // Só carrega o catálogo quando a edição muda; falha de carga não altera nada.
     const switching = versionType !== this.checklistState.versionType();
     const targetSchema = switching ? await this.loadSchema(versionType) : null;
     if (switching && targetSchema === null) {
       return false;
     }
+    return this.autosave.runExclusive(() => this.replaceSession(versionType, targetSchema));
+  }
+
+  /** Troca a sessão atual por uma vazia; só roda dentro de `runExclusive`. */
+  private async replaceSession(
+    versionType: ChecklistVersionType,
+    targetSchema: ChecklistSchema | null,
+  ): Promise<boolean> {
+    const mode = this.auth.isAuthenticated() ? 'online' : 'local';
+    let createdAnswersJson: string | null = null;
+    if (mode === 'online') {
+      try {
+        const created = await firstValueFrom(this.cloudApi.startNewChecklist({ versionType }));
+        createdAnswersJson = created.answersJson;
+      } catch {
+        this.telemetry.trackEvent('checklist_started_new', {
+          mode,
+          status: 'error',
+          versionType,
+        });
+        return false;
+      }
+    }
 
     this.checklistState.resetAllAnswers();
-    this.checklistState.clearStartModeConfirmation();
-    this.autosave.markCleanAfterLocalReset();
-
-    if (!wasOnline) {
-      this.activateTargetEdition(versionType, targetSchema);
-      await this.autosave.clearLocalOnly();
-      this.telemetry.trackEvent('checklist_started_new', {
-        mode: 'local',
-        previousAnsweredCount: answeredCount,
-      });
-      return true;
+    // O reset volta a edição para a Mínima: redefine a pedida mesmo quando ela não muda.
+    this.checklistState.setVersionType(versionType);
+    this.activateTargetEdition(versionType, targetSchema);
+    if (createdAnswersJson !== null) {
+      this.applyPrefillFromCreated(createdAnswersJson);
     }
-
-    try {
-      const created = await firstValueFrom(this.cloudApi.startNewChecklist({ versionType }));
-      this.activateTargetEdition(versionType, targetSchema);
-      this.applyPrefillFromCreated(created.answersJson);
-      await this.autosave.clearLocalOnly();
-      this.telemetry.trackEvent('checklist_started_new', {
-        mode: 'online',
-        previousAnsweredCount: answeredCount,
-      });
-      return true;
-    } catch {
-      this.telemetry.trackEvent('checklist_started_new', {
-        mode: 'online',
-        status: 'error',
-        previousAnsweredCount: answeredCount,
-      });
-      return false;
-    }
+    await this.autosave.clearLocalOnly();
+    this.telemetry.trackEvent('checklist_started_new', { mode, versionType });
+    return true;
   }
 
   /**
@@ -168,7 +186,9 @@ export class ChecklistSessionService {
     });
     if (upgraded) {
       this.feedbackHost.success(
-        this.i18n.translateUi('checklistUpgradeDoneNewCount', { count: newCount }),
+        this.i18n.translateUi('checklistUpgradeSuccess', {
+          edition: this.editionName(versionType),
+        }),
       );
       this.telemetry.trackEvent('checklist_upgraded', { newCount });
       return 'upgraded';
@@ -227,20 +247,25 @@ export class ChecklistSessionService {
 
   /** Confirmação da importação de uma Completa sobre a Mínima: as respostas atuais são trocadas pelas do arquivo. */
   private confirmImportUpgrade(): Promise<boolean> {
+    const edition = this.editionName(ChecklistVersionType.Complete);
     return this.confirm({
-      title: this.i18n.translateUi('checklistUpgradeConfirmTitle'),
+      title: this.i18n.translateUi('checklistUpgradeConfirmTitle', { edition }),
       message: this.i18n.translateUi('checklistImportUpgradeConfirmMessage'),
-      confirmLabel: this.i18n.translateUi('checklistUpgradeConfirm'),
+      confirmLabel: this.i18n.translateUi('checklistUpgradeConfirm', { edition }),
       cancelLabel: this.i18n.translateUi('confirmNo'),
     });
   }
 
   /** Abre a confirmação "não poderá voltar para a Mínima" com o número de perguntas novas. */
   private confirmUpgrade(newCount: number): Promise<boolean> {
+    const edition = this.editionName(ChecklistVersionType.Complete);
     return this.confirm({
-      title: this.i18n.translateUi('checklistUpgradeConfirmTitle'),
-      message: this.i18n.translateUi('checklistUpgradeConfirmMessage', { count: newCount }),
-      confirmLabel: this.i18n.translateUi('checklistUpgradeConfirm'),
+      title: this.i18n.translateUi('checklistUpgradeConfirmTitle', { edition }),
+      message: this.i18n.translateUi('checklistUpgradeConfirmMessage', {
+        answered: this.checklistState.answeredItemsCount(),
+        newCount,
+      }),
+      confirmLabel: this.i18n.translateUi('checklistUpgradeConfirm', { edition }),
       cancelLabel: this.i18n.translateUi('confirmNo'),
     });
   }

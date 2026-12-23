@@ -4,13 +4,16 @@ import uiBehaviorJson from './ui-behavior.json';
 
 interface SchemaNode {
   type?: string;
-  enum?: string[];
+  enum?: (string | number)[];
   minimum?: number;
   maximum?: number;
   description?: string;
   additionalProperties?: boolean;
   required?: string[];
   properties?: Record<string, SchemaNode>;
+  items?: SchemaNode;
+  minItems?: number;
+  uniqueItems?: boolean;
 }
 
 const schema = JSON.parse(
@@ -42,6 +45,21 @@ function validate(value: unknown, node: SchemaNode, at = '$'): string[] {
     }
     return errors;
   }
+  if (node.type === 'array') {
+    if (!Array.isArray(value)) {
+      return [`${at}: expected array`];
+    }
+    if (node.minItems !== undefined && value.length < node.minItems) {
+      errors.push(`${at}: too few items`);
+    }
+    if (node.uniqueItems === true && new Set(value).size !== value.length) {
+      errors.push(`${at}: duplicated items`);
+    }
+    value.forEach((item, index) => {
+      errors.push(...validate(item, node.items ?? {}, `${at}[${index}]`));
+    });
+    return errors;
+  }
   if (node.type === 'integer' && !Number.isInteger(value)) {
     errors.push(`${at}: expected integer`);
   }
@@ -51,7 +69,7 @@ function validate(value: unknown, node: SchemaNode, at = '$'): string[] {
   if (node.type === 'boolean' && typeof value !== 'boolean') {
     errors.push(`${at}: expected boolean`);
   }
-  if (node.enum && !node.enum.includes(value as string)) {
+  if (node.enum && !node.enum.includes(value as never)) {
     errors.push(`${at}: not in enum`);
   }
   if (typeof value === 'number') {
@@ -75,6 +93,7 @@ function collectLeafPaths(node: SchemaNode | Record<string, unknown>, prefix = '
     const isBranch =
       child !== null &&
       typeof child === 'object' &&
+      !Array.isArray(child) &&
       ('properties' in child || !('type' in child || 'enum' in child));
     return isBranch ? collectLeafPaths(child as SchemaNode, full) : [full];
   });
@@ -130,6 +149,18 @@ describe('ui-behavior.json versus ui-behavior.schema.json', () => {
 
     expect(errors).toContain('$.extra: not in schema');
     expect(errors).toContain('$.resilience.fatalServerErrorThreshold: below minimum');
+  });
+
+  // Cenário: checklistVersions.offered com UserCustom, repetido ou vazio.
+  // Objetivo: o schema recusar o que o painel não oferece.
+  it('should reject custom, duplicated or empty offered checklist versions', () => {
+    const withOffered = (offered: number[]) =>
+      validate({ ...uiBehaviorJson, checklistVersions: { offered } }, schema);
+
+    expect(uiBehaviorJson.checklistVersions.offered).toEqual([0, 1]);
+    expect(withOffered([0, 2])).toContain('$.checklistVersions.offered[1]: not in enum');
+    expect(withOffered([0, 0])).toContain('$.checklistVersions.offered: duplicated items');
+    expect(withOffered([])).toContain('$.checklistVersions.offered: too few items');
   });
 
   // Cenário: apiWarmup com tipos errados.

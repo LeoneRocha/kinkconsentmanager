@@ -1,16 +1,21 @@
 {
   "ui": {
     "dashboardTitle": "Dashboard",
-    "dashboardSubtitle": "Choose a tool below to get started.",
-    "dashboardSectionTitle": "Tools",
-    "dashboardStatusAvailable": "Available",
-    "dashboardChecklistTitle": "Limits & Consent Checklist",
-    "dashboardChecklistDesc": "Mark your practices, limits, and preferences at your own pace. Then download the result or, with an account, save it online and share a link.",
-    "dashboardChecklistCtaStart": "Open Checklist",
-    "dashboardChecklistCtaContinue": "Continue Checklist",
+    "dashboardSubtitle": "Choose your checklist edition and start whenever you like.",
+    "dashboardSectionTitle": "Checklists",
     "dashboardChecklistCtaStartNew": "Start new",
-    "dashboardChecklistStartNewSuccess": "New checklist started. Choose a mode to begin.",
+    "dashboardChecklistStartNewSuccess": "New checklist started in the {{edition}} edition. Choose a mode to begin.",
     "dashboardChecklistStartNewError": "Could not start a new checklist. Please try again.",
+    "dashboardChecklistEditionMinimalTitle": "Minimal checklist",
+    "dashboardChecklistEditionCompleteTitle": "Complete checklist",
+    "dashboardChecklistEditionMinimalHint": "{{count}} essential questions",
+    "dashboardChecklistEditionCompleteHint": "{{count}} questions, including niche practices",
+    "dashboardChecklistEditionInUse": "In use",
+    "dashboardChecklistEditionStart": "Start",
+    "dashboardChecklistEditionStartNewIn": "Start new in {{edition}}",
+    "dashboardChecklistEditionUpgradeCta": "Switch and continue",
+    "dashboardChecklistEditionUpgradeHint": "Your answers are kept. You can't go back to Minimal afterwards.",
+    "dashboardChecklistEditionActionAria": "{{action}}: {{title}}",
     "authCloudBadge": "Online Save",
     "authCloudTitle": "Sign in to unlock online saving",
     "authCloudSubtitle": "Sign in to save your checklists online, open them on other devices, and share a link.",
@@ -26,6 +31,10 @@
     "authCloudAdvanceCta": "Continue to sign in",
     "authCloudSignedInTitle": "Account connected for online saving",
     "authWelcomeBack": "Welcome back",
-    "authCloudSignedInDesc": "Your account is connected. Your checklists are saved online, in your account. Our system can open that copy. The details are in the Privacy Policy."
+    "authCloudSignedInDesc": "Your account is connected. Your checklists are saved online, in your account. Our system can open that copy. The details are in the Privacy Policy.",
+    "dashboardChecklistEditionContinue": "Continue",
+    "dashboardChecklistEditionMinimalRestartHint": "To use Minimal, you need to start a new checklist.",
+    "dashboardChecklistEditionLoadError": "We couldn't load your checklist. Reload the page.",
+    "dashboardChecklistEditionProgressAria": "{{answered}} of {{total}} answered"
   }
 }

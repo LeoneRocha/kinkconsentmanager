@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { loadLocaleBundle } from '../testing/i18n-bundles.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService, TranslationObject } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
@@ -627,5 +629,40 @@ describe('I18nService', () => {
     expect(ptI18n.currentLang()).toBe('pt-BR');
     expect(ptI18n.isBrowserDefault()).toBe(true);
     expect(document.documentElement.lang).toBe('pt-BR');
+  });
+});
+
+describe('I18nService edition label with the real bundles', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  // Cenário: bundles reais dos três idiomas carregados, para o texto padrão não mascarar uma chave encurtada.
+  // Objetivo: prévia e exportações recebem o rótulo completo da edição, também para a Mínima (0).
+  it.each([
+    ['pt-BR', ChecklistVersionType.Minimal, 'Edição Mínima'],
+    ['pt-BR', ChecklistVersionType.Complete, 'Edição Completa'],
+    ['en-US', ChecklistVersionType.Minimal, 'Minimal Edition'],
+    ['en-US', ChecklistVersionType.Complete, 'Complete Edition'],
+    ['es-ES', ChecklistVersionType.Minimal, 'Edición Mínima'],
+    ['es-ES', ChecklistVersionType.Complete, 'Edición Completa'],
+  ] as const)('should label the %s edition %s from the bundle', (lang, versionType, label) => {
+    // Arrange
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideTranslateService({ lang, fallbackLang: lang })],
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation(lang, loadLocaleBundle(lang).mergedUi as never);
+    translate.use(lang);
+    const service = TestBed.inject(I18nService);
+    service.setLanguage(lang);
+
+    // Act
+    const texts = service.buildResolvedPreviewTexts(
+      { ...SAMPLE_SCHEMA, versionType },
+      '23/12/2026',
+    );
+
+    // Assert
+    expect(texts.editionLabel).toBe(label);
   });
 });

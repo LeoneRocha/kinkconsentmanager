@@ -1,0 +1,155 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: flex;
+  min-width: 0;
+}
+
+.edition-card {
+  @include m.card-surface;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  padding: 1.375rem;
+
+  &--in-use {
+    border-color: v.$accent-primary;
+  }
+
+  &__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  &__top-end {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  &__icon {
+    width: 2.85rem;
+    height: 2.85rem;
+    border-radius: v.$radius-md;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background-color: v.$accent-soft;
+    color: v.$accent-text;
+    font-size: 1.25rem;
+  }
+
+  &__in-use {
+    display: inline-flex;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background-color: v.$accent-soft;
+    border: 1px solid var(--kcm-accent-emphasis, #{v.$accent-primary});
+    color: var(--kcm-accent-emphasis, #{v.$accent-text});
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    flex: 1 1 auto;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: v.$text-primary;
+  }
+
+  &__desc {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: v.$text-secondary;
+  }
+
+  &__progress {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background-color: v.$surface-subtle;
+    border: 1px solid v.$border-color;
+    color: v.$text-secondary;
+  }
+
+  // Empilhados enquanto o cartão é estreito (celular e duas colunas no tablet).
+  &__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    @include m.respond-lg {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+  }
+
+  &__button {
+    @include m.touch-target;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 9999px;
+    border: 1px solid v.$border-color;
+    background-color: transparent;
+    color: v.$text-secondary;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+
+    @include m.respond-lg {
+      flex: 1 1 auto;
+    }
+
+    &:hover:not(:disabled) {
+      border-color: v.$accent-primary;
+      color: v.$accent-text;
+    }
+
+    &:focus-visible {
+      @include m.focus-ring;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    &--highlight {
+      border: 2px solid var(--kcm-accent-emphasis, #{v.$accent-primary});
+      color: var(--kcm-accent-emphasis, #{v.$accent-text});
+    }
+
+    &--filled,
+    &--filled:hover:not(:disabled) {
+      border-color: var(--kcm-accent-emphasis, #{v.$accent-primary});
+      background-color: var(--kcm-accent-emphasis, #{v.$accent-primary});
+      color: v.$on-accent;
+    }
+  }
+}

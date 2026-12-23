@@ -85,6 +85,28 @@ function resolveOverrideValue(envVars, env, parse = parseNonNegativeMs) {
   return null;
 }
 
+/** Edições que o painel pode oferecer: Mínima (0) e Completa (1). Custom (2 e 3) não entram. */
+const OFFERABLE_CHECKLIST_VERSIONS = [0, 1];
+
+/** Falha o build quando `checklistVersions.offered` está vazio, repetido ou traz uma edição não oferecível. */
+function assertOfferedChecklistVersions(config) {
+  const offered = config?.checklistVersions?.offered;
+  const valid =
+    Array.isArray(offered) &&
+    offered.length > 0 &&
+    new Set(offered).size === offered.length &&
+    offered.every((version) => OFFERABLE_CHECKLIST_VERSIONS.includes(version));
+  if (!valid) {
+    throw new Error(
+      `ui-behavior.json: "checklistVersions.offered" accepts only unique values from [${OFFERABLE_CHECKLIST_VERSIONS.join(', ')}]`,
+    );
+  }
+}
+
+function validateUiBehaviorConfig(jsonPath = UI_BEHAVIOR_JSON_PATH) {
+  assertOfferedChecklistVersions(JSON.parse(fs.readFileSync(jsonPath, 'utf8')));
+}
+
 /** Aplica os overrides sobre o objeto de config e informa se algo mudou. */
 function applyUiBehaviorOverrides(config, env = process.env) {
   let changed = false;
@@ -130,8 +152,10 @@ module.exports = {
   UI_BEHAVIOR_JSON_PATH,
   UI_BEHAVIOR_OVERRIDES,
   applyUiBehaviorOverrides,
+  assertOfferedChecklistVersions,
   parseBooleanFlag,
   parseNonNegativeMs,
   parsePositiveMs,
   updateUiBehaviorConfig,
+  validateUiBehaviorConfig,
 };

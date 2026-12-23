@@ -39,6 +39,12 @@
   --kcm-ambient-bottom: rgba(185, 28, 28, 0.06);
 }
 
+// Claro (Vermelho): tom mais escuro para texto e preenchimento de destaque sobre fundo claro. Os demais temas e o
+// contraste AAA não definem o token e usam o próprio destaque.
+html[data-theme='light']:not(.app-high-contrast) {
+  --kcm-accent-emphasis: #991b1b;
+}
+
 html {
   @include mat.theme(
     (

@@ -36,5 +36,8 @@
   "apiWarmup": {
     "enabled": false,
     "intervalMs": 1200000
+  },
+  "checklistVersions": {
+    "offered": [0, 1]
   }
 }

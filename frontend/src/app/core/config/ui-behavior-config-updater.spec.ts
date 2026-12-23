@@ -5,6 +5,8 @@ import path from 'path';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const updater = require('../../../../scripts/ui-behavior-config-updater.js') as {
   updateUiBehaviorConfig: (jsonPath: string, env: Record<string, string | undefined>) => boolean;
+  assertOfferedChecklistVersions: (config: unknown) => void;
+  validateUiBehaviorConfig: (jsonPath?: string) => void;
 };
 
 interface WorkerLoadingConfig {
@@ -14,6 +16,33 @@ interface WorkerLoadingConfig {
 const BASE_CONFIG: WorkerLoadingConfig = {
   workerLoading: { totalDelayMs: 3000, startDelayMs: 100, completionDelayMs: 200 },
 };
+
+describe('ui-behavior-config-updater checklist versions', () => {
+  // Cenário: o ui-behavior.json real é validado no build.
+  // Objetivo: passar sem erro.
+  it('should accept the shipped ui-behavior.json', () => {
+    expect(() => updater.validateUiBehaviorConfig()).not.toThrow();
+  });
+
+  // Cenário: offered só com Mínima (0), só com Completa ou com as duas.
+  // Objetivo: aceitar (0 é valor válido).
+  it.each([[[0]], [[1]], [[0, 1]]])('should accept offered %j', (offered) => {
+    expect(() =>
+      updater.assertOfferedChecklistVersions({ checklistVersions: { offered } }),
+    ).not.toThrow();
+  });
+
+  // Cenário: UserCustom, TemplateCustom, valor fora do enum, texto, repetido, vazio ou ausente.
+  // Objetivo: falhar o build.
+  it.each([[[2]], [[0, 3]], [[9]], [['0']], [[0, 0]], [[]], [undefined]])(
+    'should reject offered %j',
+    (offered) => {
+      expect(() =>
+        updater.assertOfferedChecklistVersions({ checklistVersions: { offered } }),
+      ).toThrow('checklistVersions.offered');
+    },
+  );
+});
 
 describe('ui-behavior-config-updater', () => {
   let tempDir: string;

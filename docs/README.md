@@ -102,7 +102,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 
 | Onde | Para quê |
 | ---- | -------- |
-| `/dashboard` | Painel inicial com ferramentas disponíveis e progresso já salvo |
+| `/dashboard` | Painel inicial com a seção Checklists e o progresso já salvo |
 | `/checklist` | Começar a preencher no modo clássico, escolher outro modo de preenchimento ou importar um rascunho JSON |
 | `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Visão Completa |
 | `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e fazer backup/restore |

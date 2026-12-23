@@ -28,7 +28,7 @@ CHECKLISTS                                                          [🔊]
 │ [⟲ 30 / 51 (59%)]              │  │                                │
 │                                │  │ Suas respostas continuam ao    │
 │                                │  │ passar para esta edição.       │
-│ [Iniciar novo] [Continuar →]   │  │ [Continuar e migrar →]         │
+│ [Continuar →] [Iniciar novo]   │  │ [Continuar e migrar →]         │
 └────────────────────────────────┘  └────────────────────────────────┘
 ```
 
@@ -51,7 +51,7 @@ A pessoa tem **um preenchimento em uso** por vez, como hoje. O cartão da ediç�
 | Situação | Cartão Mínimo | Cartão Completo |
 |---|---|---|
 | Sem respostas ainda | **[Começar]**: abre o checklist na Mínima | **[Começar]**: abre o checklist na Completa |
-| Em uso: Mínima, com respostas | Selo "Em uso", progresso, **[Continuar]** e [Iniciar novo] | **[Continuar e migrar]** (decisão do PO, 22/12/2026: um botão só, no lugar do "Continuar" deste cartão): confirmação de subida (3.1) com o aviso de que não dá para voltar à Mínima; as respostas continuam. Também **[Iniciar novo]**: confirmação de que o progresso da Mínima será perdido (Q2) |
+| Em uso: Mínima, com respostas | Selo "Em uso", progresso, **[Continuar]** e [Iniciar novo] | **[Continuar e migrar]** (decisão do PO, 22/12/2026: um botão só, no lugar do "Continuar" deste cartão): confirmação de subida (3.1) com o aviso de que não dá para voltar à Mínima; as respostas continuam. Depois, **[Iniciar novo na Completa]**: confirmação de que o progresso da Mínima será perdido (Q2) |
 | Em uso: Completa | **[Iniciar novo na Mínima]**: confirmação de início (3.2); o preenchimento atual é substituído, como no "Iniciar novo" de hoje | Selo "Em uso", progresso, **[Continuar]** e [Iniciar novo] |
 | On-line, vindo de outro aparelho | Igual, pela edição salva no servidor | Igual |
 | Visitante (sem conta) | Igual ao logado, gravando só no aparelho | Igual |
@@ -62,10 +62,10 @@ A pessoa tem **um preenchimento em uso** por vez, como hoje. O cartão da ediç�
 
 Usa `UiFeedbackHostService.confirm(...)`, como o "Iniciar novo" já faz:
 
-- **Título:** "Passar para a edição Completa?"
-- **Mensagem:** "Suas 51 respostas continuam. 135 perguntas novas vão aparecer sem resposta."
-- **Botões:** "Sim, passar para Completa" / "Cancelar".
-- **Sucesso:** aviso "Edição Completa ativada. Suas respostas foram mantidas.", anúncio para leitor de tela (`accessibility.announce`) e o selo "Em uso" muda de cartão.
+- **Título:** "Migrar para a edição Completa?"
+- **Mensagem:** "Respostas mantidas: {{answered}}. Perguntas novas, ainda sem resposta: {{newCount}}. Depois não será possível voltar para a Mínima." (sem plural, para servir a qualquer número).
+- **Botões:** "Sim, migrar para a Completa" / "Cancelar". Cancelar devolve o foco ao botão que abriu o diálogo.
+- **Sucesso:** aviso "Edição Completa ativada. Suas respostas foram mantidas." (o próprio aviso é anunciado pelo leitor de tela), o selo "Em uso" passa para a Completa e o checklist é aberto (`/checklist`).
 - **Erro** (falha no `PUT`): aviso "Não foi possível mudar a edição. Tente novamente." Nada muda nos cartões.
 
 ### 3.2 Iniciar novo
@@ -96,11 +96,13 @@ O fluxo de hoje continua (confirmação → `checklistSession.startNew()` → `/
 | `assets/i18n/pages/dashboard/{pt-BR,en-US,es-ES}.json` | Chaves da seção 6 |
 | `core/telemetry` (uso existente) | Eventos `dashboard_checklist_edition_started` `{ edition }` e `dashboard_checklist_edition_upgraded` `{ from, to }`, só números. Nenhuma resposta ou contagem de respostas vai para a telemetria |
 
-## 6. Textos (i18n, `pages/dashboard`)
+## 6. Textos (i18n)
 
 Na tela a palavra é **"edição"** (`RC-D19`). As chaves usam `Edition` no nome, para não se confundirem com versão do app ou do catálogo. O valor gravado continua sendo o `versionType`.
 
-Chaves alteradas:
+As chaves usadas pelo `ChecklistSessionService` ficam em `common`.
+
+Chaves alteradas (`pages/dashboard`):
 
 | Chave | pt-BR | en-US | es-ES |
 |---|---|---|---|
@@ -108,7 +110,7 @@ Chaves alteradas:
 | `dashboardSubtitle` | Escolha a edição do checklist e comece quando quiser. | Choose your checklist edition and start whenever you like. | Elige la edición del checklist y empieza cuando quieras. |
 | `dashboardChecklistStartNewSuccess` | Novo preenchimento iniciado na edição {{edition}}. Escolha um modo para começar. | New checklist started in the {{edition}} edition. Choose a mode to begin. | Nuevo checklist iniciado en la edición {{edition}}. Elige un modo para empezar. |
 
-Chaves novas:
+Chaves novas (`pages/dashboard`):
 
 | Chave | pt-BR | en-US | es-ES |
 |---|---|---|---|
@@ -118,24 +120,34 @@ Chaves novas:
 | `dashboardChecklistEditionCompleteHint` | {{count}} perguntas, com práticas de nicho | {{count}} questions, including niche practices | {{count}} preguntas, con prácticas de nicho |
 | `dashboardChecklistEditionInUse` | Em uso | In use | En uso |
 | `dashboardChecklistEditionStart` | Começar | Start | Empezar |
-| `dashboardChecklistEditionStartNewIn` | Iniciar novo na {{edition}} | Start new in {{edition}} | Iniciar nuevo en {{edition}} |
-| `dashboardChecklistEditionStartNewReplaceMessage` | O preenchimento em uso será substituído por um novo na edição {{edition}}. | Your current checklist will be replaced by a new one in the {{edition}} edition. | El checklist en uso se sustituirá por uno nuevo en la edición {{edition}}. |
-| `dashboardChecklistEditionUpgradeCta` | Passar para a {{edition}} | Switch to {{edition}} | Pasar a {{edition}} |
-| `dashboardChecklistEditionUpgradeHint` | Suas respostas continuam ao passar para esta edição. | Your answers stay when you switch to this edition. | Tus respuestas se mantienen al pasar a esta edición. |
-| `dashboardChecklistEditionMinimal` | Mínima | Minimal | Mínima |
-| `dashboardChecklistEditionComplete` | Completa | Complete | Completa |
+| `dashboardChecklistEditionContinue` | Continuar | Continue | Continuar |
+| `dashboardChecklistEditionStartNewIn` | Iniciar novo na {{edition}} | Start new in {{edition}} | Empezar de cero en la {{edition}} |
+| `dashboardChecklistEditionUpgradeCta` | Continuar e migrar | Switch and continue | Migrar y continuar |
+| `dashboardChecklistEditionUpgradeHint` | Suas respostas são mantidas. Depois não dá para voltar à Mínima. | Your answers are kept. You can't go back to Minimal afterwards. | Tus respuestas se mantienen. Después no podrás volver a la Mínima. |
+| `dashboardChecklistEditionMinimalRestartHint` | Para usar a Mínima, é preciso começar um novo preenchimento. | To use Minimal, you need to start a new checklist. | Para usar la Mínima, tienes que empezar un checklist nuevo. |
+| `dashboardChecklistEditionLoadError` | Não foi possível carregar seu preenchimento. Recarregue a página. | We couldn't load your checklist. Reload the page. | No se pudo cargar tu checklist. Recarga la página. |
+| `dashboardChecklistEditionProgressAria` | {{answered}} de {{total}} respondidas | {{answered}} of {{total}} answered | {{answered}} de {{total}} respondidas |
 | `dashboardChecklistEditionActionAria` | {{action}}: {{title}} | {{action}}: {{title}} | {{action}}: {{title}} |
-| `dashboardChecklistUpgradeConfirmTitle` | Passar para a edição {{edition}}? | Switch to the {{edition}} edition? | ¿Pasar a la edición {{edition}}? |
-| `dashboardChecklistUpgradeConfirmMessage` | Suas {{answered}} respostas continuam. {{newCount}} perguntas novas vão aparecer sem resposta. | Your {{answered}} answers stay. {{newCount}} new questions will appear unanswered. | Tus {{answered}} respuestas se mantienen. Aparecerán {{newCount}} preguntas nuevas sin responder. |
-| `dashboardChecklistUpgradeConfirmYes` | Sim, passar para {{edition}} | Yes, switch to {{edition}} | Sí, pasar a {{edition}} |
-| `dashboardChecklistUpgradeSuccess` | Edição {{edition}} ativada. Suas respostas foram mantidas. | {{edition}} edition enabled. Your answers were kept. | Edición {{edition}} activada. Tus respuestas se han mantenido. |
-| `dashboardChecklistUpgradeError` | Não foi possível mudar a edição. Tente novamente. | We couldn't change the edition. Please try again. | No se pudo cambiar la edición. Inténtalo de nuevo. |
 
-"Continuar" e "Iniciar novo" reaproveitam as chaves que o cartão já usa hoje.
+Chaves em `common`:
 
-`{{count}}` e `{{newCount}}` vêm do catálogo carregado (nunca fixos no texto), para continuarem certos se a quantidade de perguntas mudar. `{{edition}}` recebe o rótulo traduzido da edição (Mínima ou Completa). Os cartões e textos de `UserCustom` e `TemplateCustom` ficam para o `EditorChecklist`.
+| Chave | pt-BR | en-US | es-ES |
+|---|---|---|---|
+| `checklistEditionMinimal` (rótulo de prévia e exportação) | Edição Mínima | Minimal Edition | Edición Mínima |
+| `checklistEditionComplete` (rótulo de prévia e exportação) | Edição Completa | Complete Edition | Edición Completa |
+| `checklistEditionShortMinimal` (dentro de frases) | Mínima | Minimal | Mínima |
+| `checklistEditionShortComplete` (dentro de frases) | Completa | Complete | Completa |
+| `checklistStartNewSyncError` | Não foi possível sincronizar com sua conta. Recarregue a página antes de iniciar um novo preenchimento. | We couldn't sync with your account. Reload the page before starting a new checklist. | No se pudo sincronizar con tu cuenta. Recarga la página antes de empezar un checklist nuevo. |
+| `checklistUpgradeConfirmTitle` | Migrar para a edição {{edition}}? | Switch to the {{edition}} edition? | ¿Pasar a la edición {{edition}}? |
+| `checklistUpgradeConfirmMessage` | Respostas mantidas: {{answered}}. Perguntas novas, ainda sem resposta: {{newCount}}. Depois não será possível voltar para a Mínima. | Answers kept: {{answered}}. New unanswered questions: {{newCount}}. You won't be able to go back to the Minimal edition. | Respuestas que se mantienen: {{answered}}. Preguntas nuevas sin responder: {{newCount}}. Después no podrás volver a la Mínima. |
+| `checklistUpgradeConfirm` | Sim, migrar para a {{edition}} | Yes, switch to {{edition}} | Sí, pasar a la {{edition}} |
+| `checklistUpgradeSuccess` | Edição {{edition}} ativada. Suas respostas foram mantidas. | {{edition}} edition enabled. Your answers were kept. | Edición {{edition}} activada. Tus respuestas se han mantenido. |
+| `checklistUpgradeError` | Não foi possível mudar a edição. Tente novamente. | We couldn't change the edition. Please try again. | No se pudo cambiar la edición. Inténtalo de nuevo. |
+| `checklistEditionStartNewConfirmMessage` | Uma mensagem só ao trocar de edição: apaga o atual, começa na edição {{edition}}, avisa do link e do backup. | idem | idem |
 
-Revisar com o `redator` também `dashboardTitle`/`dashboardSubtitle` da landing e textos de ajuda (`pages/info/help`) que falem em "ferramentas".
+"Iniciar novo" reaproveita `dashboardChecklistCtaStartNew`. `{{count}}` e `{{newCount}}` vêm do catálogo carregado (nunca fixos no texto). `{{edition}}` recebe o nome traduzido da edição. Os cartões e textos de `UserCustom` e `TemplateCustom` ficam para o `EditorChecklist`.
+
+**Comportamento dos botões:** o principal vem primeiro; só o "Continuar" do cartão em uso é preenchido. Com qualquer conteúdo que não seja só pré-preenchimento do perfil (resposta parcial, completa ou texto), a edição atual mostra "Continuar" e iniciar novo pede confirmação. Na outra edição o botão diz sempre "Iniciar novo na …". Com a sincronização em erro, iniciar novo é recusado.
 
 ## 7. Testes
 
