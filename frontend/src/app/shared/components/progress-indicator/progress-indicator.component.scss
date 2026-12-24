@@ -25,9 +25,40 @@
     font-variant-numeric: tabular-nums;
   }
 
+  &__track {
+    position: relative;
+
+    // Tom claro: o que já foi respondido além da posição atual.
+    &--positioned {
+      --mat-progress-bar-active-indicator-color: color-mix(
+        in srgb,
+        var(--mat-sys-primary) 45%,
+        #{v.$surface-card}
+      );
+    }
+  }
+
+  &__position {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: var(--mat-progress-bar-track-height, 4px);
+    background-color: var(--mat-sys-primary);
+    pointer-events: none;
+    transition: width 0.25s ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
   &__bar {
     display: block;
     width: 100%;
     height: 0.5rem;
   }
+}
+
+:host-context(html.app-reduced-motion) .progress-indicator__position {
+  transition: none;
 }

@@ -28,6 +28,24 @@ describe('ProgressIndicatorComponent', () => {
     expect(barEl?.getAttribute('aria-valuenow')).toBe('30');
   });
 
+  // Cenário: 30% respondido, com a pessoa antes, no mesmo ponto e depois do que já respondeu.
+  // Objetivo: só a parte forte da barra recua; número e valor acessível ficam, e ela nunca passa do progresso.
+  it.each([
+    [10, '10%'],
+    [30, '30%'],
+    [80, '30%'],
+  ])('should move only the strong fill to position %s', async (position, width) => {
+    fixture.componentRef.setInput('position', position);
+    await fixture.whenStable();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    expect(hostEl.querySelector<HTMLElement>('.progress-indicator__position')?.style.width).toBe(
+      width,
+    );
+    expect(hostEl.querySelector('.progress-indicator__stats')?.textContent).toContain('(30%)');
+    expect(hostEl.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('30');
+  });
+
   it('should clamp negative percentages to 0', async () => {
     fixture.componentRef.setInput('answered', 0);
     fixture.componentRef.setInput('total', 20);

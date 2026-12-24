@@ -247,6 +247,14 @@ export class QuickFillWizardModalComponent {
     return Math.min(Math.max(0, this.currentIndex()), total - 1);
   });
 
+  /** Posição atual (0 a 100), contando a pergunta aberta; na conclusão, 100. */
+  readonly positionPercentage = computed<number>(() => {
+    const total = this.steps().length;
+    return total === 0 || this.isShowingCompletionScreen()
+      ? 100
+      : ((this.safeIndex() + 1) / total) * 100;
+  });
+
   /** Passo atual, ou `null` sem passos ou na tela de conclusão. */
   protected readonly currentStep = computed<QuickFillStep | null>(() => {
     const steps = this.steps();

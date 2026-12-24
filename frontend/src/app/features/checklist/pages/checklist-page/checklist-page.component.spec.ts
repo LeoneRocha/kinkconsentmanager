@@ -934,6 +934,71 @@ describe('ChecklistPageComponent', () => {
     });
   });
 
+  describe('position on the progress bar', () => {
+    const fill = (host: HTMLElement): string | undefined =>
+      host.querySelector<HTMLElement>('.progress-indicator__position')?.style.width;
+    const stats = (host: HTMLElement): string | undefined =>
+      host.querySelector('.progress-indicator__stats')?.textContent?.trim();
+    const answerAll = async (): Promise<void> => {
+      checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
+      checklistState.setItemAnswer('item_rope', {
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.Enjoy,
+      });
+      await fixture.whenStable();
+    };
+
+    // Cenário: checklist completo no Preenchimento Rápido e volta até a primeira pergunta.
+    // Objetivo: a barra recua para metade (1 de 2) e o número continua 2 / 2 (100%).
+    it('should move back only the bar in quick fill', async () => {
+      await createTestModule(() => of(MOCK_SCHEMA));
+      const host = await startInMode('quick_fill');
+      await answerAll();
+      const goBack = async (): Promise<void> => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+        await fixture.whenStable();
+      };
+
+      while (fill(host) !== '50%' && host.querySelector('.quick-fill__prev-btn:not(:disabled)')) {
+        await goBack();
+      }
+
+      expect(fill(host)).toBe('50%');
+      expect(stats(host)).toBe('2 / 2 (100%)');
+    });
+
+    // Cenário: checklist completo no Guiado, com a primeira categoria aberta.
+    // Objetivo: a barra fica na primeira categoria e o número não muda.
+    it('should follow the open category in the guided mode', async () => {
+      await createTestModule(() => of(MOCK_SCHEMA));
+      const host = await startInMode('stepper');
+      await answerAll();
+      fixture.componentInstance['onActiveStepChange'](0);
+      await fixture.whenStable();
+
+      expect(fill(host)).toBe('50%');
+      expect(stats(host)).toBe('2 / 2 (100%)');
+    });
+
+    // Cenário: checklist completo no Clássico e na Página Única, com a página rolada a 25%.
+    // Objetivo: a barra segue a rolagem e o número não muda.
+    it.each<ChecklistViewMode>(['classic', 'full'])(
+      'should follow the scroll in %s',
+      async (mode) => {
+        // Sem layout no jsdom: a medição real fica parada para o valor do teste valer.
+        jest.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
+        await createTestModule(() => of(MOCK_SCHEMA));
+        const host = await startInMode(mode);
+        await answerAll();
+        fixture.componentInstance['scrollPosition'].set(25);
+        await fixture.whenStable();
+
+        expect(fill(host)).toBe('25%');
+        expect(stats(host)).toBe('2 / 2 (100%)');
+      },
+    );
+  });
+
   describe('quick fill layout and focus', () => {
     const pageClass = (): boolean =>
       (fixture.nativeElement as HTMLElement)

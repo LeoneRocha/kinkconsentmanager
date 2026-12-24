@@ -60,6 +60,8 @@ A Mínima tem 9 grupos e a Completa, 14. A ordem de exibição pode variar confo
 
 #### Painel e escolha da edição
 
+A barra de progresso mostra onde a pessoa está: recua ao voltar, enquanto o número de respondidas não muda.
+
 Com conta, o modo de preenchimento é salvo junto das respostas: o escolhido mais recentemente vale nos outros aparelhos. Nas perguntas de escolha única, clicar de novo na opção marcada desmarca (no Preenchimento Rápido, também). O sistema de safeword e a proteção e saúde sexual aceitam mais de uma opção, por exemplo uma palavra e um sinal não verbal.
 
 O painel `/dashboard` tem a seção **Ferramentas** com o cartão **Checklist**: "Escolher edição" e um botão direto, "Começar no Preenchimento Rápido" ou, com preenchimento em andamento, "Continuar" no modo que a pessoa usava. Em `/checklist`, a pessoa escolhe a edição e depois como preencher. Há um preenchimento em uso por vez, com o selo "Em uso" e o progresso.

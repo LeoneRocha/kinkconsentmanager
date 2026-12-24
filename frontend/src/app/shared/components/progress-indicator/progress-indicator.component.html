@@ -8,11 +8,19 @@
       {{ answered() }} / {{ total() }} ({{ clampedPercentage() }}%)
     </span>
   </div>
-  <mat-progress-bar
-    class="progress-indicator__bar"
-    mode="determinate"
-    [value]="clampedPercentage()"
-    [attr.aria-label]="label()"
-    [attr.title]="label() + ': ' + clampedPercentage() + '%'"
-  />
+  <div
+    class="progress-indicator__track"
+    [class.progress-indicator__track--positioned]="fillPercentage() !== null"
+  >
+    <mat-progress-bar
+      class="progress-indicator__bar"
+      mode="determinate"
+      [value]="clampedPercentage()"
+      [attr.aria-label]="label()"
+      [attr.title]="label() + ': ' + clampedPercentage() + '%'"
+    />
+    @if (fillPercentage(); as fill) {
+      <span class="progress-indicator__position" aria-hidden="true" [style.width.%]="fill"></span>
+    }
+  </div>
 </div>

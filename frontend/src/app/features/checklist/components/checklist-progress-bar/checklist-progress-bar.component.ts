@@ -52,6 +52,8 @@ export class ChecklistProgressBarComponent {
   readonly answeredCount = input<number>(0);
   readonly totalCount = input<number>(0);
   readonly progressPercentage = input<number>(0);
+  /** Posição atual no checklist (0 a 100); move só a barra, não o número. */
+  readonly positionPercentage = input<number | null>(null);
   readonly autosaveText = input<string>('Autosave criptografado ativo (a cada 1 min)');
   readonly isAutosaving = input<boolean>(false);
   readonly hasUnsavedChanges = input<boolean>(false);

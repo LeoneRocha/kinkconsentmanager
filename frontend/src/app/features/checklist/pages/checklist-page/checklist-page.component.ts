@@ -55,6 +55,7 @@ import {
   ChecklistViewSectionComponent,
   ChecklistViewSectionLabels,
 } from '../../components/checklist-view-section';
+import { ScrollPositionDirective } from '../../../../shared/directives';
 import { isDualRoleScaleItem } from '../../utils/checklist-view.helpers';
 import {
   ChecklistStepRailComponent,
@@ -87,6 +88,7 @@ import {
     FullViewCategoryNavComponent,
     FullViewContainerComponent,
     QuickFillWizardModalComponent,
+    ScrollPositionDirective,
   ],
   templateUrl: './checklist-page.component.html',
   styleUrl: './checklist-page.component.scss',
@@ -178,6 +180,36 @@ export class ChecklistPageComponent implements OnInit {
       return groups.length;
     }
     return Math.min(this.checklistState.activeCategoryIndex(), groups.length - 1);
+  });
+
+  /** Quanto do conteúdo já passou pela tela (0 a 100), usado nos modos em que tudo fica numa página. */
+  protected readonly scrollPosition = signal<number>(0);
+
+  /**
+   * Onde a pessoa está no checklist (0 a 100): a pergunta aberta no Preenchimento Rápido, a categoria aberta no Guiado e
+   * a rolagem no Clássico e na Página Única. A barra recua ao voltar; o progresso não muda.
+   */
+  protected readonly positionPercentage = computed<number>(() => {
+    if (this.reviewPanelActive()) {
+      return 100;
+    }
+    switch (this.viewMode()) {
+      case 'quick_fill':
+        return this.quickFillRef()?.positionPercentage() ?? 100;
+      case 'stepper':
+        return this.stepperPosition();
+      default:
+        return this.scrollPosition();
+    }
+  });
+
+  /** Perguntas até o fim da categoria aberta, em percentual; na revisão, 100. */
+  private readonly stepperPosition = computed<number>(() => {
+    const groups = this.filteredGroups();
+    const count = (list: readonly GroupDefinition[]): number =>
+      list.reduce((sum, group) => sum + group.items.length, 0);
+    const total = count(groups);
+    return total === 0 ? 100 : (count(groups.slice(0, this.activeStepperStep() + 1)) / total) * 100;
   });
 
   /** Textos do schema resolvidos para o idioma atual. */

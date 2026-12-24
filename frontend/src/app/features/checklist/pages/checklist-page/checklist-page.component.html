@@ -71,6 +71,7 @@
           [answeredCount]="answeredCount()"
           [totalCount]="totalCount()"
           [progressPercentage]="progressPercentage()"
+          [positionPercentage]="positionPercentage()"
           [autosaveText]="autosaveStatusText()"
           [isAutosaving]="autosave.isSaving()"
           [hasUnsavedChanges]="autosave.hasUnsavedChanges()"
@@ -134,6 +135,7 @@
       <section
         #contentContainer
         class="checklist-page__content"
+        (appScrollPosition)="scrollPosition.set($event)"
         [attr.aria-label]="headerLabels().title"
       >
         @if (reviewPanelActive()) {
