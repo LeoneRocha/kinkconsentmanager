@@ -59,7 +59,7 @@ Riscos aceitos:
 
 ## QA
 
-Aprovado em `2026-12-24`. A falha vista uma vez no modo Clássico levou ao defeito descrito acima, já corrigido.
+As recusas foram aprovadas em `2026-12-24`, **antes** da correção do campo "Outro" descrita acima. Essa correção foi aprovada na revisão de código; a nova rodada de QA (etapas 11 a 15) está em andamento.
 
 ## Progresso
 
@@ -73,3 +73,10 @@ Aprovado em `2026-12-24`. A falha vista uma vez no modo Clássico levou ao defei
 | 6 | Correções do revisor e do QA (marcação no Preenchimento Rápido, contraste, Sonar, testes e backend) | ✅ |
 | 7 | Ajustes da re-revisão (testes do backend e do rascunho em memória, desmarcar recusa na escolha única) | ✅ |
 | 8 | Última rodada: asserções estritas do rascunho, investigação do "Outro" no Clássico, validação e baseline | ✅ |
+| 9 | Correção do campo "Outro" (resposta apagada ao sair do campo), com teste unitário | ✅ |
+| 10 | Revisão da correção do campo "Outro": aprovada, sem o mesmo defeito em outras telas | ✅ |
+| 11 | QA do campo "Outro" com login, em todos os modos de preenchimento | 🟨 |
+| 12 | QA de PDF e impressão, com as recusas e as perguntas de escolha única | 🟨 |
+| 13 | QA do aplicativo instalado (PWA), com o build de produção | 🟨 |
+| 14 | QA no WebKit, o motor do Safari | 🟨 |
+| 15 | QA com iPhone simulado (WebKit, tela e toque de iPhone). Sem aparelho real disponível: Safari e iPhone reais não são testados | 🟨 |

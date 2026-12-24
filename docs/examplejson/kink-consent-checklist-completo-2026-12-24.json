@@ -1,0 +1,1341 @@
+{
+  "formatVersion": 3,
+  "schemaVersion": "3.1",
+  "exportedAt": "2026-12-24T12:00:00.000Z",
+  "language": "pt-BR",
+  "versionType": 1,
+  "answers": {
+    "item_safeword_system": {
+      "questionUid": "question_591cbd02-c955-4f49-a254-2b417284c1e3",
+      "legacyId": "item_safeword_system",
+      "selectedOption": "__other__",
+      "otherText": "Palavra de exemplo: \"girassol\" para parar tudo",
+      "origin": 0
+    },
+    "item_aftercare_preferences": {
+      "questionUid": "question_eb2c26bb-a43c-4029-83a3-f862599062f5",
+      "legacyId": "item_aftercare_preferences",
+      "selectedOptions": [
+        "opt_ac_cuddling",
+        "opt_ac_blanket_warmth",
+        "opt_ac_verbal_reassurance",
+        "__other__"
+      ],
+      "selectedOptionUids": [
+        "option_ccd0ea2a-87ae-4575-a93d-bda84e0a30ae",
+        "option_c6efa012-cf63-4147-af69-a139d25774ce",
+        "option_1d0b7417-c7ad-4a7e-9193-307c627e8c44",
+        null
+      ],
+      "otherText": "Exemplo: chá e uma música calma",
+      "origin": 0
+    },
+    "item_medical_allergies": {
+      "questionUid": "question_09ebe0ea-2a1c-48d1-abb1-3e094a2462e7",
+      "legacyId": "item_medical_allergies",
+      "customText": "Exemplo: alergia a látex. Usar materiais sem látex.",
+      "origin": 0
+    },
+    "item_psychological_triggers": {
+      "questionUid": "question_06b89dff-66ec-4eb9-aef3-5884ca6035ea",
+      "legacyId": "item_psychological_triggers",
+      "optOut": 1,
+      "origin": 0
+    },
+    "item_safer_sex_barriers": {
+      "questionUid": "question_a7fa3bfe-b337-466d-bcb9-410824a4654f",
+      "legacyId": "item_safer_sex_barriers",
+      "selectedOption": "opt_ssb_always_barriers",
+      "selectedOptionUid": "option_c999ec33-7706-47e6-8e3e-9e9a6db16f7c",
+      "origin": 0
+    },
+    "item_photos_videos": {
+      "questionUid": "question_d683ce32-27ee-4588-9be3-e455c9a770de",
+      "legacyId": "item_photos_videos",
+      "selectedOption": "opt_pv_private_no_face",
+      "selectedOptionUid": "option_6009ba0d-330e-4002-9717-17b0caa6ea88",
+      "origin": 0
+    },
+    "item_visible_marks": {
+      "questionUid": "question_2db52891-ecd8-409d-b882-9d9ec546a305",
+      "legacyId": "item_visible_marks",
+      "selectedOption": "opt_vm_agreed",
+      "selectedOptionUid": "option_e8af105b-d1c3-4c65-a9c2-5607ed95007b",
+      "origin": 0
+    },
+    "item_real_names": {
+      "questionUid": "question_23733b1f-1269-403e-8042-cf6915e23ca9",
+      "legacyId": "item_real_names",
+      "optOut": 0,
+      "origin": 0
+    },
+    "item_bondage_duration": {
+      "questionUid": "question_5a5df55a-f1bd-48cf-a1b8-066da6773867",
+      "legacyId": "item_bondage_duration",
+      "selectedOption": "opt_bd_up_to_1h",
+      "selectedOptionUid": "option_fd4f2e47-1ab2-4873-99cf-41080614e6ae",
+      "origin": 0
+    },
+    "item_bondage_materials": {
+      "questionUid": "question_aaf5b303-e0ec-448b-84c8-99070f83f537",
+      "legacyId": "item_bondage_materials",
+      "selectedOptions": [
+        "opt_mat_cotton_rope",
+        "opt_mat_leather",
+        "opt_mat_silicone"
+      ],
+      "selectedOptionUids": [
+        "option_c5ba9021-9672-4625-89fe-d30b295ddc33",
+        "option_62aa7a5d-2c20-4347-92be-3fe6ed29e127",
+        "option_46ff55b9-d018-4ee9-bb4f-3d842acf23dd"
+      ],
+      "origin": 0
+    },
+    "item_impact_tools": {
+      "questionUid": "question_e4789647-3198-4c41-8fde-e5dffd141c3e",
+      "legacyId": "item_impact_tools",
+      "selectedOptions": [
+        "opt_tool_open_hand",
+        "opt_tool_suede_flogger",
+        "opt_tool_rattan_cane"
+      ],
+      "selectedOptionUids": [
+        "option_a90e87ab-f494-484e-bc86-a7634870e542",
+        "option_dea6a5a9-18ef-430c-bd1b-7da9dd47daf9",
+        "option_2d0e6c1d-7cb3-4896-b5af-6d059c2e0c95"
+      ],
+      "origin": 0
+    },
+    "item_cuddling_affection": {
+      "questionUid": "question_94e77a2f-42f2-4a07-a404-c79e7813ccb9",
+      "legacyId": "item_cuddling_affection",
+      "primaryScale": 5,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_oral_stimulation": {
+      "questionUid": "question_86c5af4b-424a-4176-a6b1-f9d0dade8b6d",
+      "legacyId": "item_oral_stimulation",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_sensory_massage": {
+      "questionUid": "question_faa25788-5ada-4340-a19c-21c4bd990917",
+      "legacyId": "item_sensory_massage",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_teasing_anticipation": {
+      "questionUid": "question_0b8e17ae-c337-4e83-8f01-547ffd05fd92",
+      "legacyId": "item_teasing_anticipation",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_edging": {
+      "questionUid": "question_9f2212cc-3e6a-493f-a451-f2d3a345fc75",
+      "legacyId": "item_edging",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_pace_control": {
+      "questionUid": "question_874f4179-1d87-41b4-a65c-234c9cffd1a1",
+      "legacyId": "item_pace_control",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_dirty_talk": {
+      "questionUid": "question_408ccb08-3dd2-4fc9-a103-cd69aa82e700",
+      "legacyId": "item_dirty_talk",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_kissing": {
+      "questionUid": "question_16e24d99-d5f0-4128-a13c-ec73ff7d7639",
+      "legacyId": "item_kissing",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_body_kissing_licking": {
+      "questionUid": "question_dd89b00b-f4cb-494b-85b1-65d306300f3e",
+      "legacyId": "item_body_kissing_licking",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_stripping": {
+      "questionUid": "question_c5ab9be6-f136-4204-b3ab-8ce55287d67b",
+      "legacyId": "item_stripping",
+      "primaryScale": 0,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_mutual_masturbation": {
+      "questionUid": "question_60a37bbc-3bbc-4252-a355-166d03fc8bed",
+      "legacyId": "item_mutual_masturbation",
+      "primaryScale": 2,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_clothed_sex": {
+      "questionUid": "question_642e0860-a0dd-4790-8069-da25fb0f06ab",
+      "legacyId": "item_clothed_sex",
+      "primaryScale": 4,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_practical_sex_ed": {
+      "questionUid": "question_950741dc-7e34-4dcd-96f0-c82a23074a0d",
+      "legacyId": "item_practical_sex_ed",
+      "primaryScale": 3,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_tantric": {
+      "questionUid": "question_577faaa8-be49-4acc-b613-98ad1be7a66d",
+      "legacyId": "item_tantric",
+      "primaryScale": 1,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_manual_stimulation": {
+      "questionUid": "question_276b7f02-bcd3-4118-b933-6ba97e6bfc5e",
+      "legacyId": "item_manual_stimulation",
+      "primaryScale": 5,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_vaginal_sex": {
+      "questionUid": "question_c62df5a0-6f50-430f-ae30-24476fb9ca87",
+      "legacyId": "item_vaginal_sex",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_anal_sex": {
+      "questionUid": "question_230da97b-90c9-40c1-83fb-51d8913d877d",
+      "legacyId": "item_anal_sex",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_strap_on_pegging": {
+      "questionUid": "question_387be8f1-d48e-4aab-85b8-8b37a8fa6b50",
+      "legacyId": "item_strap_on_pegging",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_anal_play_toys": {
+      "questionUid": "question_9fe1ddd3-1f2e-46ed-af3a-e23e0b17d130",
+      "legacyId": "item_anal_play_toys",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_deep_throat": {
+      "questionUid": "question_5d6bc111-8c34-4ad9-876e-ab27ab51e32a",
+      "legacyId": "item_deep_throat",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_face_sitting": {
+      "questionUid": "question_3a367e08-9728-4d26-98dd-a5dc00c483c2",
+      "legacyId": "item_face_sitting",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_rimming": {
+      "questionUid": "question_37161d51-8e9e-406e-b648-2f2af04e1ad0",
+      "legacyId": "item_rimming",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_breast_sex": {
+      "questionUid": "question_3cf9917c-c5b2-4ebd-92ce-70dd3efad903",
+      "legacyId": "item_breast_sex",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_double_penetration": {
+      "questionUid": "question_710fc18d-3325-4b87-b6bb-731534df7c24",
+      "legacyId": "item_double_penetration",
+      "primaryScale": 0,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_fisting": {
+      "questionUid": "question_00b6396d-4ce4-4d5c-bb05-0cf28c9f889f",
+      "legacyId": "item_fisting",
+      "primaryScale": 2,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_object_insertion": {
+      "questionUid": "question_131c5509-b5bf-4cbc-ae60-aaa40aa4ba98",
+      "legacyId": "item_object_insertion",
+      "primaryScale": 4,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_sex_machines": {
+      "questionUid": "question_a5c3c874-4d45-4d59-9fa9-1d68d2391bb6",
+      "legacyId": "item_sex_machines",
+      "primaryScale": 3,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_special_positions": {
+      "questionUid": "question_7bcf153b-2f3b-4f55-a649-7f0c92515fdc",
+      "legacyId": "item_special_positions",
+      "primaryScale": 1,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_masturbation_instructions": {
+      "questionUid": "question_ed9b8282-6171-41f9-b158-d1d58c82d1ab",
+      "legacyId": "item_masturbation_instructions",
+      "primaryScale": 5,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_attraction_body_types": {
+      "questionUid": "question_92e2e4d9-aa7c-4dbd-900b-fa0da2a674a7",
+      "legacyId": "item_attraction_body_types",
+      "optOut": 1,
+      "origin": 0
+    },
+    "item_attraction_body_features": {
+      "questionUid": "question_26709de3-9c36-49c2-b751-cc51f6f77ce8",
+      "legacyId": "item_attraction_body_features",
+      "selectedOptions": [
+        "opt_abf_small_breasts",
+        "opt_abf_small_penis",
+        "opt_abf_body_hair"
+      ],
+      "selectedOptionUids": [
+        "option_d48d689b-633f-4276-a108-02a5d589c2b5",
+        "option_ffbcf40c-da11-4f7c-9d6f-0a6d91edf19c",
+        "option_7ae60740-398d-40ed-8f98-37ceff578306"
+      ],
+      "origin": 0
+    },
+    "item_attraction_hair": {
+      "questionUid": "question_748441ea-8403-471c-a346-b996a154ef93",
+      "legacyId": "item_attraction_hair",
+      "selectedOptions": [
+        "opt_ah_long_hair",
+        "opt_ah_shaved_head",
+        "opt_ah_clean_shaven"
+      ],
+      "selectedOptionUids": [
+        "option_58b279b3-791c-4656-bf6d-5712b4cbc2b2",
+        "option_f8524955-adba-4ee8-a60d-e625b295cb2a",
+        "option_f3a2372b-bf4a-48d2-9d50-f930a1a11a64"
+      ],
+      "origin": 0
+    },
+    "item_attraction_older_partners": {
+      "questionUid": "question_9fbd6b27-1ea9-4b43-97ec-e5ad60aff16c",
+      "legacyId": "item_attraction_older_partners",
+      "selectedOption": "opt_aop_curious",
+      "selectedOptionUid": "option_c90507d1-ec7b-44b6-9d7c-b6a771e63a33",
+      "origin": 0
+    },
+    "item_attraction_amputees": {
+      "questionUid": "question_0609eec6-567b-40e4-8c84-214e77d9b9ca",
+      "legacyId": "item_attraction_amputees",
+      "selectedOption": "opt_aam_appeals",
+      "selectedOptionUid": "option_7c8f5423-b150-4907-aa70-853bb2ef3ef1",
+      "origin": 0
+    },
+    "item_fantasy_creatures": {
+      "questionUid": "question_0f61b07c-58ed-4368-9370-4a7ecb19e095",
+      "legacyId": "item_fantasy_creatures",
+      "selectedOption": "opt_fcr_no_appeal",
+      "selectedOptionUid": "option_cf267bc4-15a8-4691-a31d-798a4e369766",
+      "origin": 0
+    },
+    "item_fantasy_transformation": {
+      "questionUid": "question_7d5838d2-c9c8-40d8-9c60-7af85deada30",
+      "legacyId": "item_fantasy_transformation",
+      "selectedOption": "opt_ftr_curious",
+      "selectedOptionUid": "option_2132b0ef-60c0-4e9b-9416-d1012da4c065",
+      "origin": 0
+    },
+    "item_fantasy_futanari": {
+      "questionUid": "question_c24ac22c-2b7f-47a0-a39c-e2664e1d207c",
+      "legacyId": "item_fantasy_futanari",
+      "selectedOption": "opt_ffu_appeals",
+      "selectedOptionUid": "option_548cf946-9739-465e-8b4a-97a2d9239e54",
+      "origin": 0
+    },
+    "item_fantasy_vore": {
+      "questionUid": "question_315effc6-db69-4519-98cd-9f37256ea22a",
+      "legacyId": "item_fantasy_vore",
+      "optOut": 0,
+      "origin": 0
+    },
+    "item_cuffs_light": {
+      "questionUid": "question_3cfbfbd2-80e2-4f13-8486-fdce44c12d7e",
+      "legacyId": "item_cuffs_light",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_rope_shibari": {
+      "questionUid": "question_0ec4e585-9814-4e8f-86df-116e4fd8f2bb",
+      "legacyId": "item_rope_shibari",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_blindfold": {
+      "questionUid": "question_e2e4a2c9-eebf-41ab-be39-0bdc5cf223a3",
+      "legacyId": "item_blindfold",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_gag": {
+      "questionUid": "question_33bd151f-12d9-48a3-8589-31b1568101c9",
+      "legacyId": "item_gag",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_collar_leash": {
+      "questionUid": "question_67b2d421-7b3e-4042-a67d-863d46bb4ec5",
+      "legacyId": "item_collar_leash",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_suspension_bondage": {
+      "questionUid": "question_cb98a635-e13f-4b09-9470-bbd1bd30507a",
+      "legacyId": "item_suspension_bondage",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_sensory_deprivation": {
+      "questionUid": "question_08097fba-137f-4ab0-8f59-c0fff3c83be3",
+      "legacyId": "item_sensory_deprivation",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_cage_confinement": {
+      "questionUid": "question_99fd6165-0d69-434b-8b52-d15aa88f72af",
+      "legacyId": "item_cage_confinement",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_full_body_bondage": {
+      "questionUid": "question_2ab6f257-feea-4136-90d5-3fe332bb22df",
+      "legacyId": "item_full_body_bondage",
+      "primaryScale": 0,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_chastity": {
+      "questionUid": "question_e2885d8c-0b61-48c8-8a61-4c22dad925c6",
+      "legacyId": "item_chastity",
+      "primaryScale": 2,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_mummification_encasement": {
+      "questionUid": "question_5583b3d8-ea2e-4a94-a109-693da36102fc",
+      "legacyId": "item_mummification_encasement",
+      "primaryScale": 4,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_stress_positions": {
+      "questionUid": "question_07a636e6-5476-4f8e-b167-7b9d3a2cf78e",
+      "legacyId": "item_stress_positions",
+      "primaryScale": 3,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_mental_bondage": {
+      "questionUid": "question_13d620d9-0eeb-42dc-8860-f2d511d0377e",
+      "legacyId": "item_mental_bondage",
+      "primaryScale": 1,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_frames_spreaders": {
+      "questionUid": "question_a0e848d5-8837-4ddf-a46f-9c344fc9878d",
+      "legacyId": "item_frames_spreaders",
+      "primaryScale": 5,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_arm_restraints": {
+      "questionUid": "question_4746e196-b7df-4aad-b5fb-eaf36d75d640",
+      "legacyId": "item_arm_restraints",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_hoods_masks": {
+      "questionUid": "question_a84c980c-5019-4593-a250-14337c4fc489",
+      "legacyId": "item_hoods_masks",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_nose_hooks": {
+      "questionUid": "question_2da35c13-8b81-491b-ba50-f17f722d1022",
+      "legacyId": "item_nose_hooks",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_rp_authority": {
+      "questionUid": "question_c1599aa8-04fa-4cb9-921d-487105752d10",
+      "legacyId": "item_rp_authority",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_rp_medical": {
+      "questionUid": "question_b39e1af2-542e-4a6b-a4b0-69b60f6cb11c",
+      "legacyId": "item_rp_medical",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_rp_interrogation_prison": {
+      "questionUid": "question_f3155bc2-bc68-47a8-abeb-e2f584ac5b75",
+      "legacyId": "item_rp_interrogation_prison",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_rp_kidnapping": {
+      "questionUid": "question_c526560f-d0c4-4986-95f5-aae1efbd326d",
+      "legacyId": "item_rp_kidnapping",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_rp_blackmail": {
+      "questionUid": "question_6811ece9-9e7e-453b-bfc7-bd5f64cb6324",
+      "legacyId": "item_rp_blackmail",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_rp_damsel": {
+      "questionUid": "question_b28b80de-ed15-46cb-86f7-b2f8d0ce941f",
+      "legacyId": "item_rp_damsel",
+      "primaryScale": 0,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_rp_auction": {
+      "questionUid": "question_498759c6-407e-41df-8a9b-04745be29964",
+      "legacyId": "item_rp_auction",
+      "primaryScale": 2,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_rp_paid_lent": {
+      "questionUid": "question_cacd9a2a-d455-4e88-958e-e3c6544829cf",
+      "legacyId": "item_rp_paid_lent",
+      "primaryScale": 4,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_rp_ritual": {
+      "questionUid": "question_e46a9c13-228a-4a06-a4f4-5f76201b5ca3",
+      "legacyId": "item_rp_ritual",
+      "primaryScale": 3,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_rp_living_doll": {
+      "questionUid": "question_b781786e-cb9f-4127-8fcc-f992c0f6b6a9",
+      "legacyId": "item_rp_living_doll",
+      "primaryScale": 1,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_rp_breeding": {
+      "questionUid": "question_9dcea615-0227-4cc8-8814-70d43893790b",
+      "legacyId": "item_rp_breeding",
+      "primaryScale": 5,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_rp_free_use": {
+      "questionUid": "question_ff8faff0-113f-449a-bb6e-33c3163d95fc",
+      "legacyId": "item_rp_free_use",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_rp_age_play": {
+      "questionUid": "question_8f8f8086-85cc-4590-87d5-a948f297629d",
+      "legacyId": "item_rp_age_play",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_rp_raceplay": {
+      "questionUid": "question_53730faf-c141-409f-a4cb-d3ee95841db9",
+      "legacyId": "item_rp_raceplay",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_ds_dynamic": {
+      "questionUid": "question_e4d0282f-a677-4ebb-8693-63d2f8f1b5c1",
+      "legacyId": "item_ds_dynamic",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_domestic_servitude": {
+      "questionUid": "question_7211ad37-26c4-48d0-a9cf-abafc4fcc810",
+      "legacyId": "item_domestic_servitude",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_pet_play": {
+      "questionUid": "question_e197f405-bbec-45ec-b9dc-388236d85fe0",
+      "legacyId": "item_pet_play",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_consensual_discipline": {
+      "questionUid": "question_ae6256dd-14bf-43d5-855e-e07d26e801a4",
+      "legacyId": "item_consensual_discipline",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_orgasm_control": {
+      "questionUid": "question_ae0091be-ae4b-4b73-b3a3-e1f68ba32e2a",
+      "legacyId": "item_orgasm_control",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_verbal_humiliation": {
+      "questionUid": "question_c52ab864-9e24-4269-a575-86e1b36d4469",
+      "legacyId": "item_verbal_humiliation",
+      "primaryScale": 0,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_body_worship": {
+      "questionUid": "question_bfb8def3-3727-40f3-b64e-a065400a2161",
+      "legacyId": "item_body_worship",
+      "primaryScale": 2,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_begging": {
+      "questionUid": "question_949c5a1f-6b97-4425-9638-ccfb20fb9e41",
+      "legacyId": "item_begging",
+      "primaryScale": 4,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_protocols_rules": {
+      "questionUid": "question_aac7e1ba-59b1-428b-8c11-97756037db3f",
+      "legacyId": "item_protocols_rules",
+      "primaryScale": 3,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_forced_orgasm": {
+      "questionUid": "question_48674856-3ea2-4c9c-9fda-fbbb9c8a4c43",
+      "legacyId": "item_forced_orgasm",
+      "primaryScale": 1,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_clothing_control": {
+      "questionUid": "question_6e78e84d-c72e-4801-83b1-c9062276b2da",
+      "legacyId": "item_clothing_control",
+      "primaryScale": 5,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_brat_resistance": {
+      "questionUid": "question_b6abd607-196f-4280-b240-91e7bee1d86e",
+      "legacyId": "item_brat_resistance",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_symbolic_accessory": {
+      "questionUid": "question_7b26a491-a7a8-4c85-9f33-40ab4db9760c",
+      "legacyId": "item_symbolic_accessory",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_lifestyle_control": {
+      "questionUid": "question_d75368fb-6730-4272-ac0f-8c2e690b2fe3",
+      "legacyId": "item_lifestyle_control",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_crawling": {
+      "questionUid": "question_553ce124-bf2b-4da0-9fc0-c46c5f44016b",
+      "legacyId": "item_crawling",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_human_furniture": {
+      "questionUid": "question_4d60e9e0-cd2e-480b-bc5d-1ccbc2fcc0ac",
+      "legacyId": "item_human_furniture",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_journaling": {
+      "questionUid": "question_175dc5cb-c0a7-4297-948d-ded54cc6f293",
+      "legacyId": "item_journaling",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_hypnosis": {
+      "questionUid": "question_a47c0d48-d07f-468b-9e66-61ed46b6e6a3",
+      "legacyId": "item_hypnosis",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_competition": {
+      "questionUid": "question_e1000faa-d563-4682-a78d-acd7e530839c",
+      "legacyId": "item_competition",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_slave_training": {
+      "questionUid": "question_e234e2f9-924c-4384-9a60-b68fde8fdea1",
+      "legacyId": "item_slave_training",
+      "primaryScale": 0,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_public_discreet_play": {
+      "questionUid": "question_ec7a7a51-4e7d-4acb-80f6-89051d35e0f9",
+      "legacyId": "item_public_discreet_play",
+      "primaryScale": 2,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_forced_bisexuality": {
+      "questionUid": "question_86696ef9-d408-4fa9-9358-f1b289f369c1",
+      "legacyId": "item_forced_bisexuality",
+      "primaryScale": 4,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_caregiver_little": {
+      "questionUid": "question_241ebab7-a866-4839-839c-2770a960a2fe",
+      "legacyId": "item_caregiver_little",
+      "primaryScale": 3,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_cum_play": {
+      "questionUid": "question_0db2d5f9-daae-4276-8b27-ae5c008bd40a",
+      "legacyId": "item_cum_play",
+      "primaryScale": 1,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_spit_saliva": {
+      "questionUid": "question_7923bbca-c838-4a5e-8e4e-7d07e1a228e6",
+      "legacyId": "item_spit_saliva",
+      "primaryScale": 5,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_sweat_scent": {
+      "questionUid": "question_5ffb1fdd-405f-4cf1-9f30-0ecf7c6f973d",
+      "legacyId": "item_sweat_scent",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_vaginal_fluids": {
+      "questionUid": "question_c1da2fe0-f8fd-46b1-8738-cce133c4ca64",
+      "legacyId": "item_vaginal_fluids",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_watersports": {
+      "questionUid": "question_4610293e-4702-4ccc-bd46-4553842570cf",
+      "legacyId": "item_watersports",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_lactation": {
+      "questionUid": "question_54b9fc4d-2825-42c1-ae4d-53fbb103dad0",
+      "legacyId": "item_lactation",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_menstruation": {
+      "questionUid": "question_69a4392b-bc6e-4f84-b6a5-ee84b4547dff",
+      "legacyId": "item_menstruation",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_scat": {
+      "questionUid": "question_f1844226-9923-4dea-b942-04050157688c",
+      "legacyId": "item_scat",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_vomit": {
+      "questionUid": "question_7ce42645-6f66-47c9-9e11-a07f732431ac",
+      "legacyId": "item_vomit",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_threesome": {
+      "questionUid": "question_ff1e732b-bcde-452f-9712-019f92c3b7a4",
+      "legacyId": "item_threesome",
+      "primaryScale": 4,
+      "origin": 0
+    },
+    "item_exhibitionism": {
+      "questionUid": "question_6a60f44c-a6f2-46a6-9a91-d3f90dbdc85f",
+      "legacyId": "item_exhibitionism",
+      "primaryScale": 0,
+      "origin": 0
+    },
+    "item_voyeurism": {
+      "questionUid": "question_a941ada5-c29f-4161-bf5a-b85fc91fa467",
+      "legacyId": "item_voyeurism",
+      "primaryScale": 2,
+      "origin": 0
+    },
+    "item_cuckold_scenes": {
+      "questionUid": "question_244145ff-f575-4139-b7df-65368e4a0790",
+      "legacyId": "item_cuckold_scenes",
+      "primaryScale": 4,
+      "origin": 0
+    },
+    "item_orgy": {
+      "questionUid": "question_d950ef17-74ba-43a6-a7cb-05f1a10d67fa",
+      "legacyId": "item_orgy",
+      "primaryScale": 3,
+      "origin": 0
+    },
+    "item_gangbang": {
+      "questionUid": "question_801523fa-6731-42aa-8640-584e6740923b",
+      "legacyId": "item_gangbang",
+      "primaryScale": 1,
+      "origin": 0
+    },
+    "item_glory_hole_anonymity": {
+      "questionUid": "question_dd2ae23a-39d0-4ca6-9067-22004ce49952",
+      "legacyId": "item_glory_hole_anonymity",
+      "primaryScale": 5,
+      "origin": 0
+    },
+    "item_bukkake": {
+      "questionUid": "question_84796e44-86de-44e2-9618-d8fd8a47d6c5",
+      "legacyId": "item_bukkake",
+      "primaryScale": 4,
+      "origin": 0
+    },
+    "item_spanking_manual": {
+      "questionUid": "question_0dd36a6b-4719-497f-b116-83e9894d0978",
+      "legacyId": "item_spanking_manual",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_paddle": {
+      "questionUid": "question_333d0c78-08c5-499e-88bb-f43086a7f31c",
+      "legacyId": "item_paddle",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_flogger": {
+      "questionUid": "question_58f23fe8-86a5-4ad3-b4b5-54f0c1b6c15a",
+      "legacyId": "item_flogger",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_cane": {
+      "questionUid": "question_60650d03-ab22-4e7d-ab06-16c1f1c71cf3",
+      "legacyId": "item_cane",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_crop": {
+      "questionUid": "question_4517169e-b2b9-4147-ac5f-d1c94213f83f",
+      "legacyId": "item_crop",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_face_slapping": {
+      "questionUid": "question_3e701a25-3014-46c2-8f03-5845ac8e98ee",
+      "legacyId": "item_face_slapping",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_whip": {
+      "questionUid": "question_d0c5748b-85eb-4a08-8e19-f510854d3256",
+      "legacyId": "item_whip",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_body_slapping": {
+      "questionUid": "question_07c7e6b5-2acd-4f85-b521-e833c89a68e0",
+      "legacyId": "item_body_slapping",
+      "primaryScale": 0,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_genital_slapping": {
+      "questionUid": "question_48fbc1c0-fc19-4d9d-915a-858f28a477fe",
+      "legacyId": "item_genital_slapping",
+      "primaryScale": 2,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_punching_beating": {
+      "questionUid": "question_44447008-1285-442c-aaf4-81b117b1dcf6",
+      "legacyId": "item_punching_beating",
+      "primaryScale": 4,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_bastinado": {
+      "questionUid": "question_93c58bd2-d722-4745-a835-96fc4617881e",
+      "legacyId": "item_bastinado",
+      "primaryScale": 3,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_trampling": {
+      "questionUid": "question_cf29ef60-b9bc-40a8-a019-cd1460e1a527",
+      "legacyId": "item_trampling",
+      "primaryScale": 1,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_wrestling": {
+      "questionUid": "question_e6d8ff80-2792-48fe-bb4a-11115bc6ed4b",
+      "legacyId": "item_wrestling",
+      "primaryScale": 5,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_breathplay_choking": {
+      "questionUid": "question_618019f0-efeb-4b65-b8ed-0caeb3d8f0fe",
+      "legacyId": "item_breathplay_choking",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_fear_play": {
+      "questionUid": "question_cd5fddfa-094d-4b23-88bc-e5563165d36b",
+      "legacyId": "item_fear_play",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_cnc_roleplay": {
+      "questionUid": "question_9eb8df44-7b8b-45e9-ba47-2323d9b4f3b4",
+      "legacyId": "item_cnc_roleplay",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_blood_cutting": {
+      "questionUid": "question_accefd7c-9507-4f18-8574-bcf399668768",
+      "legacyId": "item_blood_cutting",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_fire_play": {
+      "questionUid": "question_e64648c9-b59d-4fba-817e-cc7c01e72020",
+      "legacyId": "item_fire_play",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_sounding": {
+      "questionUid": "question_310f2195-4e77-4c82-a642-5e651d5c8245",
+      "legacyId": "item_sounding",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_water_play": {
+      "questionUid": "question_17d8f7cd-4979-4859-b3a4-4cd407b5e1ad",
+      "legacyId": "item_water_play",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_permanent_marks": {
+      "questionUid": "question_bb11cbc5-7055-414c-822f-c08fe1e9f0dd",
+      "legacyId": "item_permanent_marks",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_crying_catharsis": {
+      "questionUid": "question_490e7538-d26d-41f0-b66b-fc36daba8faa",
+      "legacyId": "item_crying_catharsis",
+      "primaryScale": 0,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_abandonment": {
+      "questionUid": "question_28baaa57-7c6b-45dc-aac0-d02b88579a11",
+      "legacyId": "item_abandonment",
+      "primaryScale": 2,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_sleep_play": {
+      "questionUid": "question_8d37022b-b0f8-47fe-b387-a34bc0450ddc",
+      "legacyId": "item_sleep_play",
+      "primaryScale": 4,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_injections": {
+      "questionUid": "question_fafbaa29-1045-4ef3-a34d-747c3347b461",
+      "legacyId": "item_injections",
+      "primaryScale": 3,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_human_ashtray": {
+      "questionUid": "question_bdcabc0c-eccf-4566-b710-d59797215fc8",
+      "legacyId": "item_human_ashtray",
+      "primaryScale": 1,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_hot_wax": {
+      "questionUid": "question_11e4e72b-4453-493a-99e7-9ea15e94e86e",
+      "legacyId": "item_hot_wax",
+      "primaryScale": 5,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_ice_play": {
+      "questionUid": "question_1536f05c-ff97-4572-8b81-e62c6383cecd",
+      "legacyId": "item_ice_play",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_nipple_clamps": {
+      "questionUid": "question_a9bdc32a-6a0b-48c6-b2cb-0376ea9fcb33",
+      "legacyId": "item_nipple_clamps",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_scratching": {
+      "questionUid": "question_133a64be-b010-4950-a1c7-1c6299086b11",
+      "legacyId": "item_scratching",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_biting": {
+      "questionUid": "question_0848a122-f8e1-4000-889b-33d3541c2204",
+      "legacyId": "item_biting",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_electro_stimulation": {
+      "questionUid": "question_416ee222-4e69-4d7e-9f91-db3ec05eaeb4",
+      "legacyId": "item_electro_stimulation",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_play_piercing": {
+      "questionUid": "question_45f5a2b9-97f2-49c6-9f8e-8e49f61c410e",
+      "legacyId": "item_play_piercing",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_tickling": {
+      "questionUid": "question_a51f6f93-be95-44f6-be04-78e273801318",
+      "legacyId": "item_tickling",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_sensation_play": {
+      "questionUid": "question_dbd7127a-f98b-40b5-a07a-eb3e01853479",
+      "legacyId": "item_sensation_play",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_pinching_clothespins": {
+      "questionUid": "question_04d9d18b-6089-416c-ba3b-e06bdb6e879d",
+      "legacyId": "item_pinching_clothespins",
+      "primaryScale": 0,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_hair_pulling": {
+      "questionUid": "question_9ebda73b-97c1-49f5-883c-1d312af0ffdf",
+      "legacyId": "item_hair_pulling",
+      "primaryScale": 2,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_gagging": {
+      "questionUid": "question_833074af-066f-492d-9935-7752597f807b",
+      "legacyId": "item_gagging",
+      "primaryScale": 4,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_genital_torture": {
+      "questionUid": "question_9fe4686a-bd22-4af2-a285-7a4da39b4bb3",
+      "legacyId": "item_genital_torture",
+      "primaryScale": 3,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_breast_torture": {
+      "questionUid": "question_9cb02651-e480-425b-98a6-b0aa37272844",
+      "legacyId": "item_breast_torture",
+      "primaryScale": 1,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_cupping": {
+      "questionUid": "question_adae42ec-5ea8-4ba3-846d-524ab586b1bb",
+      "legacyId": "item_cupping",
+      "primaryScale": 5,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_abrasion": {
+      "questionUid": "question_6843d1a2-71c4-4678-92c6-7ba06a68b4e6",
+      "legacyId": "item_abrasion",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_knife_play": {
+      "questionUid": "question_08934fe9-024c-48e3-aa7e-b41492586100",
+      "legacyId": "item_knife_play",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_stretching": {
+      "questionUid": "question_90e516f8-e439-4453-95bd-e6cb382ca2cc",
+      "legacyId": "item_stretching",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_enemas": {
+      "questionUid": "question_a1f03762-af01-4b6d-bbe0-91825ca0384a",
+      "legacyId": "item_enemas",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_gear_leather": {
+      "questionUid": "question_0caaeec8-cd08-492d-8c80-19ffeea2f93f",
+      "legacyId": "item_gear_leather",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_gear_latex": {
+      "questionUid": "question_92ff486b-5417-42e7-97de-ba9b27abd4bf",
+      "legacyId": "item_gear_latex",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_gear_lingerie_stockings": {
+      "questionUid": "question_d924f96c-bf72-467b-933f-64de4cce9c46",
+      "legacyId": "item_gear_lingerie_stockings",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_gear_uniforms_costumes": {
+      "questionUid": "question_3d0a32c6-8f4a-449d-886c-185728d12aeb",
+      "legacyId": "item_gear_uniforms_costumes",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_gear_cross_dressing": {
+      "questionUid": "question_3482ac54-31ec-4a86-a5d4-98ef6add7489",
+      "legacyId": "item_gear_cross_dressing",
+      "primaryScale": 0,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_gear_toys_vibrators": {
+      "questionUid": "question_f29a9a74-e44e-495a-9813-683f3ddd888f",
+      "legacyId": "item_gear_toys_vibrators",
+      "primaryScale": 2,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_foot_fetish": {
+      "questionUid": "question_8bc03744-f5fd-426e-a9a3-4cb8a48fa887",
+      "legacyId": "item_foot_fetish",
+      "primaryScale": 4,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_shoes_boots_gloves": {
+      "questionUid": "question_8fe7b8ba-95c0-47b3-ab5a-1803cd70ca2e",
+      "legacyId": "item_shoes_boots_gloves",
+      "primaryScale": 3,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_corsets": {
+      "questionUid": "question_366d5c84-d43e-415b-a714-c73eaa591278",
+      "legacyId": "item_corsets",
+      "primaryScale": 1,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_formal_clothing": {
+      "questionUid": "question_104f59c6-086e-40c1-aaa0-230e8b60e908",
+      "legacyId": "item_formal_clothing",
+      "primaryScale": 5,
+      "secondaryScale": 1,
+      "origin": 0
+    },
+    "item_zentai": {
+      "questionUid": "question_ade14a9c-a2b7-428b-8b27-a7e144b44408",
+      "legacyId": "item_zentai",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_fur": {
+      "questionUid": "question_65f56460-2d90-4bcd-8f8a-0fbf5e7f5062",
+      "legacyId": "item_fur",
+      "primaryScale": 3,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_feminization": {
+      "questionUid": "question_a013d3e8-cade-43af-a104-6d67203e248c",
+      "legacyId": "item_feminization",
+      "primaryScale": 4,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_hands_fetish": {
+      "questionUid": "question_85dc12d9-c89e-4206-9724-dd20222a1c66",
+      "legacyId": "item_hands_fetish",
+      "primaryScale": 2,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_oral_fixation": {
+      "questionUid": "question_a66e665e-a776-45bd-9bb3-ddb4689d3ba7",
+      "legacyId": "item_oral_fixation",
+      "primaryScale": 1,
+      "secondaryScale": 5,
+      "origin": 0
+    },
+    "item_shaving": {
+      "questionUid": "question_236888c2-3c73-45e6-8a88-8f66d6f07dc6",
+      "legacyId": "item_shaving",
+      "primaryScale": 5,
+      "secondaryScale": 0,
+      "origin": 0
+    },
+    "item_food_play": {
+      "questionUid": "question_4d4c8744-127c-4aa7-b796-db020837c690",
+      "legacyId": "item_food_play",
+      "primaryScale": 3,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_mirrors_bells": {
+      "questionUid": "question_19a66f47-893d-4074-ba3a-23bfce50f545",
+      "legacyId": "item_mirrors_bells",
+      "primaryScale": 4,
+      "secondaryScale": 4,
+      "origin": 0
+    },
+    "item_smoking": {
+      "questionUid": "question_5a50a8a2-6942-4b37-9f4d-39db85635d12",
+      "legacyId": "item_smoking",
+      "primaryScale": 0,
+      "secondaryScale": 2,
+      "origin": 0
+    },
+    "item_prop_weapons": {
+      "questionUid": "question_70d7674d-000e-4059-88bf-3ae7f174974b",
+      "legacyId": "item_prop_weapons",
+      "primaryScale": 2,
+      "secondaryScale": 3,
+      "origin": 0
+    },
+    "item_diapers": {
+      "questionUid": "question_c90782eb-f6ae-4f71-9048-05b8079c23fc",
+      "legacyId": "item_diapers",
+      "primaryScale": 4,
+      "secondaryScale": 2,
+      "origin": 0
+    }
+  }
+}

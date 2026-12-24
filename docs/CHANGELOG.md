@@ -13,6 +13,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Conversão:** a escala antiga "Não se aplica" das nove perguntas convertidas vira a recusa de mesmo nome.
 - **Contrato:** campo `optOut` (`ChecklistOptOutType`), sem migration. **Deploy: backend antes do frontend.** Detalhes em [OpcoesDeRecusa](./Features/done/OpcoesDeRecusa/README.md).
 - **Preenchimento Rápido:** as recusas seguem a numeração (até 9); as dicas de singular saíram, pois sempre há ao menos três opções.
+- **Correção:** na escolha única, digitar em "Outro" e sair do campo apagava a resposta. O defeito era anterior às opções de recusa.
 - **Baseline:** Jest 259 suítes / 2168 testes; NUnit 1121 Core + 153 API; 908 chaves i18n.
 
 ## Correções da revisão e do QA (`2026-12-24`)

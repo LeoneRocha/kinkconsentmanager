@@ -153,8 +153,8 @@ flowchart LR
 
 - Spinner nas ações.
 - Cookie `SameSite=Strict` no dev local com frontend em http e API em https (a sessão cai no reload).
-- PNG sem teste com o catálogo inteiro.
-- Prefill logado não testado.
+- 🟨 PNG sem teste com o catálogo inteiro. Em teste desde 24/12/2026.
+- 🟨 Prefill logado não testado. Em teste desde 24/12/2026.
 - Aplicar a migration `AddChecklistVersionType` com `dotnet ef database update` pela Direct Connection (5432).
 
 **Resolvidas depois do fechamento (23/12/2026):**
