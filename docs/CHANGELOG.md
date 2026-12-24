@@ -15,6 +15,8 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Painel:** o texto de abertura agora diz "Escolha uma ferramenta abaixo para utilizar.", nos três idiomas.
 - **Ícone informativo:** voltou ao Preenchimento Rápido e fica logo ao lado do título em todos os modos e tamanhos de tela; abre a explicação da pergunta.
 - **Modo Clássico:** as escalas de "Dar" e "Receber" começam abaixo do título, próximas uma da outra, com o cabeçalho alinhado.
+- **Fotos e vídeos durante a cena e nomes reais:** nova opção "Sim, concordo" nas duas perguntas, nos três idiomas. A Completa passa a 91 opções e 291 UIDs; os UIDs existentes não mudaram. Publicar o backend antes do frontend.
+- **Múltipla escolha:** "Sistema de Safeword" (Mínima e Completa) e "Proteção e saúde sexual" (Completa) passam de escolha única a múltipla escolha. A resposta única já salva vira uma lista de um item ao carregar, inclusive com "Outro" e nas respostas padrão do perfil; a API aceita os dois formatos. A dica do safeword sugere incluir um sinal não verbal. Sem migration e com os mesmos UIDs. Publicar o backend antes do frontend.
 - **Sonar, frontend:** `Object.hasOwn`, `dataset`, `\d`, `toHaveLength`, ordenação separada do `map` e import sem uso removido; um teste do catálogo passou a conferir o conteúdo carregado.
 - **Sonar, backend:** a validação de cada resposta foi dividida em três métodos (escala e recusa; origem e revisão; "Outro"), sem mudar as regras; testes com `Assert.EnterMultipleScope`.
 - **Documentação:** features concluídas em `Features/done/`, planejadas em `Features/peding/` e rejeitadas em `Features/rejected/`; guias de qualidade e de pacotes em `SonarAndUpdate/`; documentos do backend, marca, exemplos e referências em `others/`. Links dos documentos principais atualizados.
@@ -32,7 +34,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **QA no navegador, atalhos:** não agem mais com o painel de acessibilidade ou o menu do celular abertos (agora diálogos não modais nomeados); `Insert` do teclado numérico sem `NumLock` não limpa; `Enter` ou `Espaço` mantido não repete a marcação na múltipla escolha.
 - **QA no navegador, foco e rolagem:** escolher o modo com clique ou toque leva o foco à pergunta; em telas a partir de 1024px o bloco do topo deixa de ser fixo só no Preenchimento Rápido; ao trocar de pergunta, a página mostra o título se ele estiver escondido.
 - **Sem mudança** no backend, no catálogo, no formato das respostas e nas demais exportações. Detalhes em [PreenchimentoRapidoDarReceber](./Features/PreenchimentoRapidoDarReceber/README.md).
-- **Baseline:** Jest 261 suítes / 2308 testes; 917 chaves i18n.
+- **Baseline:** Jest 261 suítes / 2312 testes; 917 chaves i18n.
 
 ## "Não se aplica" e "Prefiro não responder" (`2026-12-24`)
 

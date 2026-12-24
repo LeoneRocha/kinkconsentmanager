@@ -2,7 +2,7 @@
 
 Decisões do PO (`2026-12-23`). Nove perguntas da Edição **Completa** deixaram de usar a escala de seis níveis (`type` 3) e passaram a **escolha única** (`type` 0), sem escala e sem dar/receber. A Edição Mínima não tem nenhuma delas e não mudou. `schemaVersion` continua `3.1`.
 
-As nove são elegíveis às respostas padrão do perfil (`profileEligible: true`). `item_safer_sex_barriers` serviu só de referência de formato e não mudou.
+As nove são elegíveis às respostas padrão do perfil (`profileEligible: true`). `item_safer_sex_barriers` serviu só de referência de formato; em `2026-12-24` passou a múltipla escolha.
 
 ## Opções aprovadas
 
@@ -15,6 +15,7 @@ A ordem é a de exibição.
 | `item_photos_videos` | `opt_pv_no` | Não quero fotos nem vídeos | No photos or videos | No quiero fotos ni vídeos |
 | | `opt_pv_private_no_face` | Só uso privado e sem rosto | Private only, no face | Solo uso privado y sin cara |
 | | `opt_pv_private_face_agreed` | Só uso privado, rosto se combinado | Private only, face if agreed | Solo uso privado, cara si se acuerda |
+| | `opt_pv_agreed` (incluída em `2026-12-24`) | Sim, concordo | Yes, I agree | Sí, estoy de acuerdo |
 | | `opt_pv_maybe_talk` | Talvez, quero conversar antes | Maybe, let's talk first | Quizás, quiero hablarlo antes |
 | `item_visible_marks` | `opt_vm_none` | Não quero marcas visíveis | No visible marks | No quiero marcas visibles |
 | | `opt_vm_covered_only` | Só onde a roupa cobre | Only where clothes cover | Solo donde cubra la ropa |
@@ -22,6 +23,7 @@ A ordem é a de exibição.
 | | `opt_vm_maybe_talk` | Talvez, quero conversar antes | Maybe, let's talk first | Quizás, quiero hablarlo antes |
 | `item_real_names` | `opt_rn_nickname_only` | Não, só apelido ou nome de cena | No, nicknames or scene names only | No, solo apodo o nombre de escena |
 | | `opt_rn_first_name` | Só o primeiro nome | First name only | Solo el nombre de pila |
+| | `opt_rn_agreed` (incluída em `2026-12-24`) | Sim, concordo | Yes, I agree | Sí, estoy de acuerdo |
 | | `opt_rn_maybe_talk` | Talvez, quero conversar antes | Maybe, let's talk first | Quizás, quiero hablarlo antes |
 
 ### Atração física e fantasia

@@ -174,7 +174,7 @@ public sealed class ChecklistProfilePrefillService : IChecklistProfilePrefillSer
     {
         var uids = new List<string>();
         var legacies = new List<string>();
-        foreach (var raw in value.SelectedOptionUids ?? [])
+        foreach (var raw in value.SelectedOptionUids ?? ProfileChecklistDefaultsRules.SingleOptionAsList(value) ?? [])
         {
             if (!TryResolveOption(question, raw, context, out var optionUid, out var legacyId))
             {

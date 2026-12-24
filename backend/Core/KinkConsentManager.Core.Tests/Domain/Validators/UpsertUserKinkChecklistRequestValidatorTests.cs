@@ -296,13 +296,13 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         // Cenário: Corpo v2 com perguntas conhecidas, origin base e reviewStatus válido em pergunta elegível.
         // Objetivo: Garantir aprovação sem falhas.
         var scale = Item(i => i.Type == ChecklistQuestionType.ScaleMatrix);
-        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.SingleChoice);
+        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.MultipleChoice);
         var request = CreateV2Request(new JsonObject
         {
             [scale.QuestionUid] = new JsonObject { ["primaryScale"] = "enjoy", ["origin"] = "base" },
             [eligible.QuestionUid] = new JsonObject
             {
-                ["selectedOptionUid"] = eligible.Options[0].OptionUid,
+                ["selectedOptionUids"] = new JsonArray(eligible.Options[0].OptionUid),
                 ["reviewStatus"] = "prefilled"
             }
         });
@@ -344,10 +344,10 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     {
         // Cenário: Corpo v2 com opção inexistente na pergunta.
         // Objetivo: Rejeitar com Validation.Checklist.InvalidOption.
-        var single = Item(i => i.Type == ChecklistQuestionType.SingleChoice);
+        var question = Item(i => i.Type == ChecklistQuestionType.MultipleChoice);
         var request = CreateV2Request(new JsonObject
         {
-            [single.QuestionUid] = new JsonObject { ["selectedOption"] = "opt_does_not_exist" }
+            [question.QuestionUid] = new JsonObject { ["selectedOption"] = "opt_does_not_exist" }
         });
 
         var result = await _validator.ValidateAsync(request);
@@ -376,7 +376,7 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     {
         // Cenário: reviewStatus = approved em pergunta elegível ao perfil.
         // Objetivo: Rejeitar com Validation.Checklist.InvalidReviewStatus.
-        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.SingleChoice);
+        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.MultipleChoice);
         var request = CreateV2Request(new JsonObject
         {
             [eligible.QuestionUid] = new JsonObject
@@ -431,7 +431,7 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     {
         // Cenário: Corpo v3 numérico com reviewStatus 0 (Prefilled) ou 1 (Reviewed) em pergunta elegível.
         // Objetivo: Garantir que o valor 0 não seja tratado como ausente e que ambos sejam aceitos.
-        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.SingleChoice);
+        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.MultipleChoice);
         var request = CreateVersionedRequest(3, new JsonObject
         {
             [eligible.QuestionUid] = new JsonObject
@@ -452,7 +452,7 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     {
         // Cenário: Corpo v3 com reviewStatus 5 (fora do mapa) em pergunta elegível.
         // Objetivo: Rejeitar com Validation.Checklist.InvalidReviewStatus.
-        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.SingleChoice);
+        var eligible = Item(i => i.ProfileEligible && i.Type == ChecklistQuestionType.MultipleChoice);
         var request = CreateVersionedRequest(3, new JsonObject
         {
             [eligible.QuestionUid] = new JsonObject
@@ -575,10 +575,10 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         try
         {
             CultureInfo.CurrentUICulture = new CultureInfo(culture);
-            var single = Item(i => i.Type == ChecklistQuestionType.SingleChoice && i.AllowOtherOption && i.MaxLength == 120);
+            var question = Item(i => i.Type == ChecklistQuestionType.MultipleChoice && i.AllowOtherOption && i.MaxLength == 120);
             var request = CreateRequest(new JsonObject
             {
-                [single.LegacyId] = new JsonObject { ["selectedOption"] = "__other__", ["otherText"] = new string('a', 121) }
+                [question.LegacyId] = new JsonObject { ["selectedOption"] = "__other__", ["otherText"] = new string('a', 121) }
             }.ToJsonString());
 
             // Act
@@ -647,9 +647,31 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
             .Which.ErrorMessage.Should().Contain(expectedFragment);
     }
 
-    [TestCase("item_photos_videos", 4)]
+    [TestCase("item_safeword_system", true)]
+    [TestCase("item_safeword_system", false)]
+    [TestCase("item_safer_sex_barriers", true)]
+    [TestCase("item_safer_sex_barriers", false)]
+    public async Task ValidateAsync_WhenQuestionBecameMultipleChoice_ShouldAcceptListAndLegacySingleOption(string legacyId, bool asList)
+    {
+        // Cenário: pergunta que passou de única a múltipla escolha, com duas opções ou com a opção única de um app antigo.
+        // Objetivo: Aceitar os dois formatos.
+        // Arrange
+        var item = CompleteItem(legacyId);
+        var entry = asList
+            ? new JsonObject { ["selectedOptionUids"] = new JsonArray(item.Options[0].OptionUid, item.Options[2].OptionUid) }
+            : new JsonObject { ["selectedOptionUid"] = item.Options[0].OptionUid };
+
+        // Act
+        var result = await _validator.ValidateAsync(CreateCompleteRequest(item, entry));
+
+        // Assert
+        item.Type.Should().Be(ChecklistQuestionType.MultipleChoice);
+        result.IsValid.Should().BeTrue();
+    }
+
+    [TestCase("item_photos_videos", 5)]
     [TestCase("item_visible_marks", 4)]
-    [TestCase("item_real_names", 3)]
+    [TestCase("item_real_names", 4)]
     [TestCase("item_attraction_older_partners", 3)]
     [TestCase("item_attraction_amputees", 3)]
     [TestCase("item_fantasy_creatures", 3)]
@@ -708,10 +730,10 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
     public async Task ValidateAsync_WhenNonScaleQuestionHasOptOut_ShouldSucceed(ChecklistQuestionType type, int optOut)
     {
         // Cenário: Recusa em cada tipo sem escala, inclusive o valor 0.
-        // Objetivo: Aceitar o PUT.
+        // Objetivo: Aceitar o PUT (na Completa, que tem todos os tipos).
         // Arrange
-        var item = Item(i => i.Type == type);
-        var request = CreateVersionedRequest(3, new JsonObject { [item.QuestionUid] = new JsonObject { ["optOut"] = optOut } });
+        var item = _catalog.GetSchema(ChecklistVersionType.Complete, "3.1")!.Items.First(i => i.Type == type);
+        var request = CreateCompleteRequest(item, new JsonObject { ["optOut"] = optOut });
 
         // Act
         var result = await _validator.ValidateAsync(request);

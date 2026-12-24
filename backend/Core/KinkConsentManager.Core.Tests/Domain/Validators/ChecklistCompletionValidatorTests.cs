@@ -88,13 +88,13 @@ public sealed class ChecklistCompletionValidatorTests
 
     [TestCase("other")]
     [TestCase(Sentinel)]
-    public async Task Validate_WhenSingleChoiceOtherWithoutText_ShouldFail(string otherValue)
+    public async Task Validate_WhenLegacySingleOtherWithoutTextOnMultipleChoice_ShouldFail(string otherValue)
     {
-        // Cenário: single_choice com "outro" (legado ou sentinela) sem otherText e sem outra opção.
+        // Cenário: pergunta que passou a múltipla escolha, com resposta antiga de escolha única "outro" sem otherText.
         // Objetivo: Garantir que conte como não respondida (CD-34).
         var schema = _catalog.GetSchema(CurrentVersion)!;
         var answers = BuildCompleteAnswers(schema);
-        var single = schema.Items.First(i => i.Type == ChecklistQuestionType.SingleChoice);
+        var single = schema.Items.First(i => i.Type == ChecklistQuestionType.MultipleChoice);
         answers[single.Id] = new JsonObject { ["selectedOption"] = otherValue };
 
         var result = await _validator.ValidateAsync(CreateInput(schema, answers));
@@ -105,17 +105,36 @@ public sealed class ChecklistCompletionValidatorTests
 
     [TestCase("other")]
     [TestCase(Sentinel)]
-    public async Task Validate_WhenSingleChoiceOtherWithText_ShouldPassItem(string otherValue)
+    public async Task Validate_WhenLegacySingleOtherWithTextOnMultipleChoice_ShouldPassItem(string otherValue)
     {
-        // Cenário: single_choice com "outro" acompanhado de otherText.
+        // Cenário: a mesma resposta antiga de escolha única, com "outro" acompanhado de otherText.
         // Objetivo: Garantir que conte como respondida.
         var schema = _catalog.GetSchema(CurrentVersion)!;
         var answers = BuildCompleteAnswers(schema);
-        var single = schema.Items.First(i => i.Type == ChecklistQuestionType.SingleChoice);
+        var single = schema.Items.First(i => i.Type == ChecklistQuestionType.MultipleChoice);
         answers[single.Id] = new JsonObject { ["selectedOption"] = otherValue, ["otherText"] = "custom safeword" };
 
         var result = await _validator.ValidateAsync(CreateInput(schema, answers));
 
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Validate_WhenLegacySingleOptionOnMultipleChoice_ShouldCountAsAnswered()
+    {
+        // Cenário: resposta salva como escolha única numa pergunta que passou a múltipla escolha.
+        // Objetivo: Continuar contando como respondida até o app regravar no formato novo.
+        // Arrange
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var answers = BuildCompleteAnswers(schema);
+        var safeword = schema.Items.Single(i => i.LegacyId == "item_safeword_system");
+        answers[safeword.Id] = new JsonObject { ["selectedOption"] = safeword.Options[0].LegacyId };
+
+        // Act
+        var result = await _validator.ValidateAsync(CreateInput(schema, answers));
+
+        // Assert
+        safeword.Type.Should().Be(ChecklistQuestionType.MultipleChoice);
         result.IsValid.Should().BeTrue();
     }
 
@@ -326,9 +345,9 @@ public sealed class ChecklistCompletionValidatorTests
     public async Task Validate_WhenNonScaleQuestionHasOptOut_ShouldCountAsAnswered(ChecklistQuestionType type, int optOut)
     {
         // Cenário: Recusa no lugar da resposta, inclusive o valor 0.
-        // Objetivo: Contar como respondida.
+        // Objetivo: Contar como respondida (na Completa, que tem todos os tipos).
         // Arrange
-        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var schema = _catalog.GetSchema(ChecklistVersionType.Complete, CurrentVersion)!;
         var answers = BuildCompleteAnswers(schema);
         answers[schema.Items.First(i => i.Type == type).Id] = new JsonObject { ["optOut"] = optOut };
 
@@ -379,7 +398,7 @@ public sealed class ChecklistCompletionValidatorTests
 
     private ChecklistCompletionValidationInput CreateInput(ChecklistSchemaDefinition schema, JsonObject answers)
     {
-        var document = ChecklistAnswersDocument.Parse(answers.ToJsonString(), schema.SchemaVersion, _catalog, _resolver);
+        var document = ChecklistAnswersDocument.Parse(answers.ToJsonString(), schema.SchemaVersion, _catalog, _resolver, schema.VersionType);
         return new ChecklistCompletionValidationInput(schema.SchemaVersion, schema, document);
     }
 

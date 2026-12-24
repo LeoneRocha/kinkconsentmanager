@@ -157,7 +157,7 @@ kinkconsentmanager/
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |
 | Runtime Verificado | Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0` |
-| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (Notification Dispatch + Resiliência/Auto-Recuperação de Startup), EF Core **`9.0.23`** + Npgsql **`9.0.4`** (`EnableRetryOnFailure`), NUnit 4 (**1121** Core + **153** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-12-05](./SonarAndUpdate/Backend/UpdatePackages/2026-12-05-ConjuntoHomologado.md) + upgrade SDK `2026-12-06` |
+| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (Notification Dispatch + Resiliência/Auto-Recuperação de Startup), EF Core **`9.0.23`** + Npgsql **`9.0.4`** (`EnableRetryOnFailure`), NUnit 4 (**1127** Core + **153** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-12-05](./SonarAndUpdate/Backend/UpdatePackages/2026-12-05-ConjuntoHomologado.md) + upgrade SDK `2026-12-06` |
 
 ### 2.4 Escopo Funcional V1 vs. Roadmap V2+
 
@@ -350,10 +350,10 @@ npm.cmd audit --omit=dev
 
 Verificado em `2026-12-24`.
 
-- **Suíte:** `261 passed, 261 total` arquivos `.spec.ts` · `2308 passed, 2308 total` testes unitários (`0` falhas).
-- **Backend (NUnit):** `1121` em `KinkConsentManager.Core.Tests` · `153` em `KinkConsentManager.API.Tests`.
+- **Suíte:** `261 passed, 261 total` arquivos `.spec.ts` · `2312 passed, 2312 total` testes unitários (`0` falhas).
+- **Backend (NUnit):** `1127` em `KinkConsentManager.Core.Tests` · `153` em `KinkConsentManager.API.Tests`.
 - **i18n:** `917` chaves sincronizadas nos 3 idiomas.
-- **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `289` UIDs (14 grupos, 186 perguntas, 89 opções).
+- **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `291` UIDs (14 grupos, 186 perguntas, 91 opções).
 - **Cobertura Global Jest:** Statements **`92,42%`** · Branches **`80,28%`** · Functions **`92,87%`** · Lines **`92,27%`**.
 - **Relatórios Sonar (monorepo isolado):** [frontend/sonar-project.properties](../frontend/sonar-project.properties) (`lcov.info` + `sonar-report.xml`) e [backend/sonar-project.properties](../backend/sonar-project.properties) — escopos FE/BE separados no CI.
 - Detalhes completos em [CHANGELOG.md](./CHANGELOG.md), [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) e [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md).
@@ -397,7 +397,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 - [ ] Nenhum `[innerHTML]` inseguro ou vazamento de subscrição RxJS foi introduzido.
 - [ ] `npx.cmd tsc -p tsconfig.app.json --noEmit` e `tsconfig.spec.json` passam com `0` erros.
 - [ ] `npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"` conclui sem violações.
-- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**261/261 suítes · 2308/2308 testes** · **917** chaves i18n).
+- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**261/261 suítes · 2312/2312 testes** · **917** chaves i18n).
 - [ ] `npm.cmd run build:prod` conclui sem erros gerando artefatos e assets esperados.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades em dependências de produção.
 - [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` (FE + BE) permanecem consistentes; variáveis App Service alinhadas a [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).

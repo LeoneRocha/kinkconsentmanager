@@ -100,7 +100,9 @@ describe('JsonDraftService format 3 and legacy compatibility', () => {
       primaryScale: ChecklistScaleLevelType.Curious,
       secondaryScale: ChecklistScaleLevelType.SoftLimit,
     });
-    expect(answers['item_safeword_system']).toMatchObject({ selectedOption: 'opt_sw_custom_word' });
+    expect(answers['item_safeword_system']).toMatchObject({
+      selectedOptions: ['opt_sw_custom_word'],
+    });
     expect(answers['item_aftercare_preferences']).toMatchObject({
       selectedOptions: ['opt_ac_blanket_warmth'],
     });
@@ -127,7 +129,7 @@ describe('JsonDraftService format 3 and legacy compatibility', () => {
     importValidDraft(raw);
 
     expect(state.answers()['item_safeword_system']).toMatchObject({
-      selectedOption: 'opt_sw_traffic_light',
+      selectedOptions: ['opt_sw_traffic_light'],
     });
   });
 
@@ -148,8 +150,8 @@ describe('JsonDraftService format 3 and legacy compatibility', () => {
     }
 
     const safeword = exported.answers['item_safeword_system'];
-    expect(safeword.selectedOption).toBe('opt_sw_custom_word');
-    expect(safeword.selectedOptionUid).toBe(UID_BY_ID['opt_sw_custom_word']);
+    expect(safeword.selectedOptions).toEqual(['opt_sw_custom_word']);
+    expect(safeword.selectedOptionUids).toEqual([UID_BY_ID['opt_sw_custom_word']]);
 
     const aftercare = exported.answers['item_aftercare_preferences'];
     expect(aftercare.selectedOptions).toEqual(['opt_ac_blanket_warmth']);
@@ -232,7 +234,9 @@ describe('JsonDraftService format 3 and legacy compatibility', () => {
     importValidDraft(raw);
 
     const answers = state.answers();
-    expect(answers['item_safeword_system']).toMatchObject({ selectedOption: 'opt_sw_nonverbal' });
+    expect(answers['item_safeword_system']).toMatchObject({
+      selectedOptions: ['opt_sw_nonverbal'],
+    });
     expect(answers['item_aftercare_preferences']).toMatchObject({
       selectedOptions: ['opt_ac_cuddling'],
     });

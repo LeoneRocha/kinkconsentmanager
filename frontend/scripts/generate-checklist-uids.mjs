@@ -67,7 +67,7 @@ const LEGACY_PROFILE_ELIGIBLE_IDS = new Set([
   'item_bondage_materials',
   'item_impact_tools',
 ]);
-/** Perguntas novas elegíveis ao perfil na Completa: só escolha única ou texto (nunca múltipla escolha nem escala). */
+/** Perguntas novas elegíveis ao perfil na Completa: só escolha única ou texto, com a exceção de `MULTIPLE_CHOICE_ELIGIBLE_IDS`. */
 const COMPLETE_ONLY_PROFILE_ELIGIBLE_IDS = new Set([
   'item_safer_sex_barriers',
   'item_bondage_duration',
@@ -86,6 +86,8 @@ const NEW_ELIGIBLE_ALLOWED_TYPES = new Set([
   QUESTION_TYPE_MAP.single_choice,
   QUESTION_TYPE_MAP.restricted_text,
 ]);
+/** Perguntas novas de múltipla escolha que continuam elegíveis ao perfil (era escolha única até `2026-12-24`). */
+const MULTIPLE_CHOICE_ELIGIBLE_IDS = new Set(['item_safer_sex_barriers']);
 /** Elegíveis por edição: 6 na Mínima, 17 na Completa. */
 const PROFILE_ELIGIBLE_BY_CATALOG = {
   minimal: LEGACY_PROFILE_ELIGIBLE_IDS,
@@ -108,7 +110,7 @@ const CATALOGS = [
     name: 'complete',
     file: 'checklist-v1-complete.json',
     versionType: 1,
-    expected: { groups: 14, questions: 186, options: 89 },
+    expected: { groups: 14, questions: 186, options: 91 },
   },
 ].map((entry) => ({
   ...entry,
@@ -355,7 +357,9 @@ function validateCatalog(catalog) {
     );
   }
   for (const item of eligibleItems) {
-    if (!LEGACY_PROFILE_ELIGIBLE_IDS.has(item.id) && !NEW_ELIGIBLE_ALLOWED_TYPES.has(item.type)) {
+    const isException =
+      LEGACY_PROFILE_ELIGIBLE_IDS.has(item.id) || MULTIPLE_CHOICE_ELIGIBLE_IDS.has(item.id);
+    if (!isException && !NEW_ELIGIBLE_ALLOWED_TYPES.has(item.type)) {
       problems.push(`${item.id}: only single choice or text questions can be profileEligible`);
     }
   }

@@ -220,6 +220,31 @@ export function convertLegacyScaleAnswer(
   return converted;
 }
 
+/**
+ * Converte, ao carregar, a resposta de escolha única de uma pergunta que passou a múltipla escolha: a opção salva vira
+ * uma lista de um item. Se já houver lista, ela prevalece. As demais respostas passam sem alteração.
+ */
+export function convertSingleChoiceAnswer(
+  response: ItemResponseValue,
+  item: Pick<ItemDefinition, 'type'> | null,
+): ItemResponseValue {
+  if (
+    item?.type !== ChecklistQuestionType.MultipleChoice ||
+    response.selectedOption === undefined
+  ) {
+    return response;
+  }
+  const { selectedOption, selectedOptionUid, ...rest } = response;
+  if (rest.selectedOptions !== undefined) {
+    return rest;
+  }
+  return {
+    ...rest,
+    selectedOptions: [selectedOption],
+    ...(selectedOptionUid === undefined ? {} : { selectedOptionUids: [selectedOptionUid] }),
+  };
+}
+
 /** A recusa é exclusiva: opções e textos saem da resposta (minimização de dados). */
 function dropOptOutContent(target: MutableResponse): void {
   delete target.selectedOption;

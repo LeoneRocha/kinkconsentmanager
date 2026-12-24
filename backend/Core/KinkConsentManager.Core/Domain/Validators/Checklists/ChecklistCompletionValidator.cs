@@ -137,9 +137,10 @@ public sealed class ChecklistCompletionValidator : AbstractValidator<ChecklistCo
             .Where(o => !string.IsNullOrWhiteSpace(o))
             .ToArray();
 
+        // Resposta salva quando a pergunta ainda era de escolha única continua valendo.
         if (options.Length == 0)
         {
-            return false;
+            return IsSingleChoiceAnswered(answer);
         }
 
         // "Outro" sozinho sem texto e sem opção regular conta como não respondida (CD-34).

@@ -173,7 +173,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
     [Test]
     public async Task Validate_WhenChecklistDefaultsAreValidForAllEligibleQuestions_ShouldSucceed()
     {
-        // Cenário: Defaults preenchidos para as 6 perguntas elegíveis (escolha única, múltipla e texto restrito).
+        // Cenário: Defaults preenchidos para as 6 perguntas elegíveis (múltipla escolha e texto restrito).
         // Objetivo: Garantir que payload coerente com o catálogo seja aceito.
         var defaults = BuildValidDefaultsForAllEligible();
 
@@ -291,15 +291,18 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         AssertSingleKey(result, ProfileMessageKeys.ChecklistDefaultsOtherNotAllowed);
     }
 
-    [Test]
-    public async Task Validate_WhenChecklistDefaultsAnswerCompleteOnlySingleChoiceQuestion_ShouldSucceed()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Validate_WhenChecklistDefaultsAnswerCompleteOnlyMultipleChoiceQuestion_ShouldSucceed(bool asList)
     {
-        // Cenário: Padrão do perfil para item_safer_sex_barriers (escolha única, elegível só na Completa).
-        // Objetivo: O PUT do perfil aceita a pergunta, pois os padrões são validados contra a edição Completa.
+        // Cenário: Padrão do perfil para item_safer_sex_barriers (elegível só na Completa), em lista ou no formato antigo de escolha única.
+        // Objetivo: O PUT do perfil aceita os dois formatos, pois os padrões são validados contra a edição Completa.
         var question = GetCompleteOnlyEligible();
         var defaults = new Dictionary<string, ProfileChecklistDefault>
         {
-            [question.QuestionUid] = new() { SelectedOptionUid = question.Options[0].OptionUid }
+            [question.QuestionUid] = asList
+                ? new() { SelectedOptionUids = [question.Options[0].OptionUid, question.Options[2].OptionUid] }
+                : new() { SelectedOptionUid = question.Options[0].OptionUid }
         };
 
         var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
@@ -307,7 +310,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         using (Assert.EnterMultipleScope())
         {
             question.LegacyId.Should().Be(SaferSexBarriersLegacyId);
-            question.Type.Should().Be(SingleChoice);
+            question.Type.Should().Be(MultipleChoice);
             result.IsValid.Should().BeTrue();
         }
     }
@@ -357,14 +360,14 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
     {
         // Cenário: Texto de "Outro" e texto livre acima do maxLength declarado no catálogo.
         // Objetivo: Rejeitar com a chave de texto longo demais.
-        var single = GetEligible(SingleChoice);
+        var multiple = GetEligible(MultipleChoice);
         var text = GetEligible(RestrictedText);
         var defaults = new Dictionary<string, ProfileChecklistDefault>
         {
-            [single.QuestionUid] = new()
+            [multiple.QuestionUid] = new()
             {
-                SelectedOptionUid = ChecklistAnswersDocument.OtherOptionSentinel,
-                OtherText = new string('a', single.MaxLength!.Value + 1)
+                SelectedOptionUids = [ChecklistAnswersDocument.OtherOptionSentinel],
+                OtherText = new string('a', multiple.MaxLength!.Value + 1)
             },
             [text.QuestionUid] = new() { CustomText = new string('b', text.MaxLength!.Value + 1) }
         };
@@ -431,7 +434,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
     public async Task Validate_WhenChecklistDefaultsShapeMismatchesQuestionType_ShouldFailWithInvalidValueKey()
     {
         // Cenário: Escolha única sem opção, múltipla com lista vazia, texto sem conteúdo,
-        // "Outro" sem OtherText, OtherText sem "Outro" e identidade divergente da chave.
+        // "Outro" sem OtherText, os dois formatos de opção juntos, OtherText sem "Outro" e identidade divergente da chave.
         // Objetivo: Cada formato incoerente com o tipo da pergunta é rejeitado como valor inválido.
         var single = GetEligible(SingleChoice);
         var multiple = GetEligible(MultipleChoice);
@@ -442,7 +445,8 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
             new() { [single.QuestionUid] = new() },
             new() { [multiple.QuestionUid] = new() { SelectedOptionUids = [] } },
             new() { [text.QuestionUid] = new() { CustomText = "   " } },
-            new() { [single.QuestionUid] = new() { SelectedOptionUid = ChecklistAnswersDocument.OtherOptionSentinel } },
+            new() { [multiple.QuestionUid] = new() { SelectedOptionUids = [ChecklistAnswersDocument.OtherOptionSentinel] } },
+            new() { [multiple.QuestionUid] = new() { SelectedOptionUid = multiple.Options[0].OptionUid, SelectedOptionUids = [multiple.Options[1].OptionUid] } },
             new() { [single.QuestionUid] = new() { SelectedOptionUid = single.Options[0].OptionUid, OtherText = "x" } },
             new() { [single.QuestionUid] = new() { QuestionUid = multiple.QuestionUid, SelectedOptionUid = single.Options[0].OptionUid } },
             new() { [multiple.QuestionUid] = new() { SelectedOptionUids = [multiple.Options[0].OptionUid, multiple.Options[0].OptionUid] } },
@@ -475,7 +479,7 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
     }
 
     private ChecklistSchemaItemDefinition GetEligible(ChecklistQuestionType type) =>
-        _catalog.GetSchema(Version)!.Items.First(i => i.ProfileEligible && i.Type == type);
+        _catalog.GetSchema(ChecklistVersionType.Complete, Version)!.Items.First(i => i.ProfileEligible && i.Type == type);
 
     private Dictionary<string, ProfileChecklistDefault> BuildValidDefaultsForAllEligible()
     {

@@ -7,8 +7,8 @@ namespace KinkConsentManager.Core.Tests.Infrastructure;
 [TestFixture]
 public sealed class ChecklistSchemaParityTests
 {
-    [TestCase(ChecklistVersionType.Minimal, "checklist-v1.json", 51, 45, 1, 3, 2)]
-    [TestCase(ChecklistVersionType.Complete, "checklist-v1-complete.json", 186, 166, 12, 6, 2)]
+    [TestCase(ChecklistVersionType.Minimal, "checklist-v1.json", 51, 45, 0, 4, 2)]
+    [TestCase(ChecklistVersionType.Complete, "checklist-v1-complete.json", 186, 166, 10, 8, 2)]
     public void EmbeddedSchema_ShouldMatchFrontendStructuralDefinition(
         ChecklistVersionType versionType,
         string fileName,

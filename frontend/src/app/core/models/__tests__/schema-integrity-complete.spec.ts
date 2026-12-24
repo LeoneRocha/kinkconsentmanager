@@ -66,10 +66,16 @@ const APPROVED_OPTION_IDS: Readonly<Record<string, readonly string[]>> = {
     'opt_pv_no',
     'opt_pv_private_no_face',
     'opt_pv_private_face_agreed',
+    'opt_pv_agreed',
     'opt_pv_maybe_talk',
   ],
   item_visible_marks: ['opt_vm_none', 'opt_vm_covered_only', 'opt_vm_agreed', 'opt_vm_maybe_talk'],
-  item_real_names: ['opt_rn_nickname_only', 'opt_rn_first_name', 'opt_rn_maybe_talk'],
+  item_real_names: [
+    'opt_rn_nickname_only',
+    'opt_rn_first_name',
+    'opt_rn_agreed',
+    'opt_rn_maybe_talk',
+  ],
   item_attraction_older_partners: attractionOptionIds('opt_aop'),
   item_attraction_amputees: attractionOptionIds('opt_aam'),
   item_fantasy_creatures: attractionOptionIds('opt_fcr'),
@@ -174,7 +180,7 @@ const MINIMAL_PROFILE_ELIGIBLE_IDS = [
   'item_psychological_triggers',
   'item_safeword_system',
 ];
-/** Perguntas elegíveis ao perfil na Completa: as seis da Mínima mais as onze novas de escolha única. */
+/** Perguntas elegíveis ao perfil na Completa: as seis da Mínima mais as onze novas de escolha. */
 const COMPLETE_PROFILE_ELIGIBLE_IDS = [
   ...MINIMAL_PROFILE_ELIGIBLE_IDS,
   'item_safer_sex_barriers',
@@ -230,7 +236,7 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
   });
 
   // Cenário: perguntas novas (lotes 1 e 2) depois das atuais, em cada grupo.
-  // Objetivo: order contínuo, origin 0, papéis completos (0 a 10), tipo escala (exceto as 14 de escolha) e perfil elegível só nas 11 de escolha única.
+  // Objetivo: order contínuo, origin 0, papéis completos (0 a 10), tipo escala (exceto as 14 de escolha) e perfil elegível só em 11 delas.
   it('should append the 135 new questions after the current ones with the expected defaults', () => {
     const minimalIds = new Set(allItems(MINIMAL).map((item) => item.id));
     const added = allItems(COMPLETE).filter((item) => !minimalIds.has(item.id));
@@ -256,7 +262,7 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
   });
 
   // Cenário: elegibilidade ao perfil por edição.
-  // Objetivo: 6 elegíveis na Mínima e 17 na Completa; as 11 novas são de escolha única (nunca múltipla escolha nem escala).
+  // Objetivo: 6 elegíveis na Mínima e 17 na Completa; das 11 novas, só "Proteção e saúde sexual" é múltipla escolha; as outras são escolha única (nunca escala).
   it('should keep 6 profile eligible questions in the minimal and 17 in the complete edition', () => {
     const minimalEligible = allItems(MINIMAL).filter((item) => item.profileEligible);
     const completeEligible = allItems(COMPLETE).filter((item) => item.profileEligible);
@@ -265,9 +271,12 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
 
     expect(minimalEligible.map((item) => item.id).sort()).toEqual(MINIMAL_PROFILE_ELIGIBLE_IDS);
     expect(completeEligible).toHaveLength(17);
-    expect(added.map((item) => item.type)).toEqual(
-      Array.from({ length: 11 }, () => ChecklistQuestionType.SingleChoice),
-    );
+    expect(added).toHaveLength(11);
+    expect(
+      added
+        .filter((item) => item.type !== ChecklistQuestionType.SingleChoice)
+        .map((item) => [item.id, item.type]),
+    ).toEqual([['item_safer_sex_barriers', ChecklistQuestionType.MultipleChoice]]);
   });
 
   // Cenário: perguntas do lote 2 que não são de escala.
@@ -368,7 +377,7 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
       }
     }
 
-    expect(uids).toHaveLength(289);
+    expect(uids).toHaveLength(291);
     expect(new Set(uids).size).toBe(uids.length);
   });
 

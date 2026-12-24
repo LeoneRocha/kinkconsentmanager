@@ -13,6 +13,7 @@ import {
   canonicalOption,
   clampOtherText,
   convertLegacyScaleAnswer,
+  convertSingleChoiceAnswer,
   isPlainObject,
   sanitizeResponseFields,
 } from '../utils/checklist-answer-sanitizer';
@@ -276,7 +277,10 @@ export class ChecklistAnswersPayloadService {
     });
     return {
       legacyId: item.id,
-      value: clampOtherText(convertLegacyScaleAnswer(value, item), item),
+      value: clampOtherText(
+        convertSingleChoiceAnswer(convertLegacyScaleAnswer(value, item), item),
+        item,
+      ),
     };
   }
 

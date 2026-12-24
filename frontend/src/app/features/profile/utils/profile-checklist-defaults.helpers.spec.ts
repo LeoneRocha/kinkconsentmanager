@@ -109,6 +109,20 @@ describe('profile-checklist-defaults.helpers', () => {
     expect(defaults).toEqual({});
   });
 
+  // Cenário: padrão salvo quando a pergunta era de escolha única; ela agora é de múltipla escolha.
+  // Objetivo: aparecer marcado no formulário e não contar como alteração por causa do formato.
+  it('should read a legacy single default of a multiple choice question without marking a change', () => {
+    const saved = {
+      [MULTI.questionUid]: { selectedOptionUid: fixtureUid('option', 'opt_d') },
+    };
+
+    const answers = defaultsToAnswers(saved, resolver);
+    const { defaults } = answersToDefaults(answers, [MULTI], resolver);
+
+    expect(answers['item_multi']).toEqual({ selectedOptions: ['opt_d'] });
+    expect(canonicalizeChecklistDefaults(defaults)).toBe(canonicalizeChecklistDefaults(saved));
+  });
+
   // Cenário: comparação baseline x formulário com ordem de chaves e campos nulos diferentes.
   // Objetivo: a forma canônica ignora ordem, nulos, questionUid redundante e espaços.
   it('should canonicalize defaults regardless of key order, nulls and redundant fields', () => {

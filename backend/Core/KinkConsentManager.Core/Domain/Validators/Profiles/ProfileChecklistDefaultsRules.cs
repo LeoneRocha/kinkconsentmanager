@@ -100,19 +100,14 @@ internal static class ProfileChecklistDefaultsRules
         List<string> violations,
         bool multiple)
     {
-        List<string>? selected;
-        if (multiple)
-        {
-            selected = value.SelectedOptionUids;
-        }
-        else
-        {
-            selected = string.IsNullOrWhiteSpace(value.SelectedOptionUid) ? null : new List<string> { value.SelectedOptionUid };
-        }
+        // Numa pergunta que passou de única a múltipla, a opção única já salva vale como lista de um item.
+        var selected = multiple && value.SelectedOptionUids is not null
+            ? value.SelectedOptionUids
+            : SingleOptionAsList(value);
 
         var shapeIsValid = selected is { Count: > 0 }
             && value.CustomText is null
-            && (multiple ? value.SelectedOptionUid is null : value.SelectedOptionUids is null);
+            && (value.SelectedOptionUid is null || value.SelectedOptionUids is null);
         if (selected is null || !shapeIsValid)
         {
             AddOnce(violations, ProfileMessageKeys.ChecklistDefaultsInvalidValue);
@@ -142,6 +137,10 @@ internal static class ProfileChecklistDefaultsRules
 
         ValidateOtherText(value, question, usesOther, violations);
     }
+
+    /// <summary>Devolve a opção única como lista de um item, ou <c>null</c> quando não há opção.</summary>
+    internal static List<string>? SingleOptionAsList(ProfileChecklistDefault value) =>
+        string.IsNullOrWhiteSpace(value.SelectedOptionUid) ? null : [value.SelectedOptionUid];
 
     /// <summary>Valida o uso e o tamanho do texto livre de "outro".</summary>
     private static void ValidateOtherText(

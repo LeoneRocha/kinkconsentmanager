@@ -70,7 +70,7 @@
           "id": "item_safeword_system",
           "groupId": "grp_safety_health",
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 0,
+          "type": 1,
           "allowOtherOption": true,
           "maxLength": 120,
           "languageStringKey": "item_safeword_system",
@@ -216,7 +216,7 @@
           "id": "item_safer_sex_barriers",
           "groupId": "grp_safety_health",
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 0,
+          "type": 1,
           "languageStringKey": "item_safer_sex_barriers",
           "order": 5,
           "origin": 0,
@@ -293,11 +293,19 @@
               "languageStringKey": "opt_pv_private_face_agreed"
             },
             {
+              "optionUid": "option_9e12575f-2341-431b-bc0e-c569bd8a8a21",
+              "questionUid": "question_d683ce32-27ee-4588-9be3-e455c9a770de",
+              "id": "opt_pv_agreed",
+              "value": "opt_pv_agreed",
+              "order": 4,
+              "languageStringKey": "opt_pv_agreed"
+            },
+            {
               "optionUid": "option_229993b0-e206-4821-aa34-5e73c4379326",
               "questionUid": "question_d683ce32-27ee-4588-9be3-e455c9a770de",
               "id": "opt_pv_maybe_talk",
               "value": "opt_pv_maybe_talk",
-              "order": 4,
+              "order": 5,
               "languageStringKey": "opt_pv_maybe_talk"
             }
           ]
@@ -377,11 +385,19 @@
               "languageStringKey": "opt_rn_first_name"
             },
             {
+              "optionUid": "option_fa62b336-63f0-48f1-ae1f-8a62c6c1a58f",
+              "questionUid": "question_23733b1f-1269-403e-8042-cf6915e23ca9",
+              "id": "opt_rn_agreed",
+              "value": "opt_rn_agreed",
+              "order": 3,
+              "languageStringKey": "opt_rn_agreed"
+            },
+            {
               "optionUid": "option_eb717920-e302-4b28-b117-7192d6c511d3",
               "questionUid": "question_23733b1f-1269-403e-8042-cf6915e23ca9",
               "id": "opt_rn_maybe_talk",
               "value": "opt_rn_maybe_talk",
-              "order": 3,
+              "order": 4,
               "languageStringKey": "opt_rn_maybe_talk"
             }
           ]

@@ -19,6 +19,7 @@ import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../repositories/catalog-adapt
 import {
   clampOtherText,
   convertLegacyScaleAnswer,
+  convertSingleChoiceAnswer,
   sanitizeResponseFields,
 } from '../utils/checklist-answer-sanitizer';
 import {
@@ -576,7 +577,10 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       if (normalized !== null) {
         // Só um ID legado conhecido substitui a chave do mapa; desconhecidos mantêm a chave original.
         const item = this.answerKeys.itemByKey(pair.legacyId ?? key);
-        const converted = convertLegacyScaleAnswer(normalized, item);
+        const converted = convertSingleChoiceAnswer(
+          convertLegacyScaleAnswer(normalized, item),
+          item,
+        );
         if (hasAnswerContent(converted)) {
           nextAnswers[item?.id ?? key] = clampOtherText(converted, item);
         }

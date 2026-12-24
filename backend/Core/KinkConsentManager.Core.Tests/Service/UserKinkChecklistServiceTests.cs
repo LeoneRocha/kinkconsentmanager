@@ -1977,7 +1977,7 @@ public sealed class UserKinkChecklistServiceTests
         {
             response.Success.Should().BeTrue();
             answers.Count.Should().Be(2);
-            answers[saferSex.QuestionUid]!["selectedOptionUid"]!.GetValue<string>().Should().Be(saferSex.Options[1].OptionUid);
+            answers[saferSex.QuestionUid]!["selectedOptionUids"]![0]!.GetValue<string>().Should().Be(saferSex.Options[1].OptionUid);
             answers[saferSex.QuestionUid]!["reviewStatus"]!.GetValue<int>().Should().Be((int)ChecklistReviewStatusType.Prefilled);
             answers.ContainsKey(minimalText.QuestionUid).Should().BeFalse();
         }

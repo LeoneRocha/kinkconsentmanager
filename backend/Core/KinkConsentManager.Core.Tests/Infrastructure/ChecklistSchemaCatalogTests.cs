@@ -398,8 +398,14 @@ public sealed class ChecklistSchemaCatalogTests
     {
         // Cenário: Mesmo catálogo em strings legadas (2.0) e em números (3.0), carregados por providers de origem embutida.
         // Objetivo: Confirmar que o parser tolerante gera a mesma definição (tipos, origens, papéis e escalas) nos dois formatos.
-        var numeric = ReadEmbeddedJson();
-        var strings = Mutate(ToLegacyStrings);
+        // A Mínima não tem escolha única: a primeira pergunta recebe esse tipo só para cobrir os quatro.
+        static void UseSingleChoice(JsonNode root) => root["groups"]![0]!["items"]![0]!["type"] = 0;
+        var numeric = Mutate(UseSingleChoice);
+        var strings = Mutate(root =>
+        {
+            UseSingleChoice(root);
+            ToLegacyStrings(root);
+        });
 
         var fromNumbers = LoadSchema(numeric);
         var fromStrings = LoadSchema(strings, "2.0");

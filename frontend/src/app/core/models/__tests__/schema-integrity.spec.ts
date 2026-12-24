@@ -401,9 +401,11 @@ describe('Checklist Schema & i18n Integrity', () => {
       }
     }
 
-    // All 4 question types must be exercised in checklist-v1.json
+    // A Mínima não tem mais escolha única; os outros três tipos aparecem em checklist-v1.json.
     for (const questionType of VALID_QUESTION_TYPES) {
-      expect(observedQuestionTypes.has(questionType)).toBe(true);
+      expect(observedQuestionTypes.has(questionType)).toBe(
+        questionType !== ChecklistQuestionType.SingleChoice,
+      );
     }
 
     const safetyGroup = schema.groups.find((g) => g.id === 'grp_safety_health');
@@ -413,7 +415,9 @@ describe('Checklist Schema & i18n Integrity', () => {
     expect(
       safetyGroup?.items.some(
         (item) =>
-          item.type === ChecklistQuestionType.SingleChoice && item.allowOtherOption === true,
+          item.id === 'item_safeword_system' &&
+          item.type === ChecklistQuestionType.MultipleChoice &&
+          item.allowOtherOption === true,
       ),
     ).toBe(true);
     expect(

@@ -9,7 +9,7 @@ import { loadLocaleBundle } from './i18n-bundles.fixtures';
 /** Total de perguntas e de grupos da edição Completa (RC-41). */
 export const COMPLETE_QUESTION_COUNT = 186;
 export const COMPLETE_GROUP_COUNT = 14;
-export const COMPLETE_OPTION_COUNT = 89;
+export const COMPLETE_OPTION_COUNT = 91;
 
 /** Texto livre usado nas respostas "outro" das fixtures da Completa. */
 export const COMPLETE_OTHER_TEXT = 'custom-other-text';

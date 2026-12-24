@@ -2,7 +2,7 @@
   "items": {
     "item_safeword_system": {
       "label": "Sistema de Safeword (Palavra de Segurança)",
-      "tooltip": "Escolha o mecanismo principal combinado para desacelerar, pausar ou encerrar imediatamente uma cena."
+      "tooltip": "Escolha os mecanismos combinados para desacelerar, pausar ou encerrar imediatamente uma cena. Inclua um sinal não verbal para quando não for possível falar."
     },
     "item_aftercare_preferences": {
       "label": "Preferências de Aftercare (Pós-cena)",
@@ -784,6 +784,7 @@
     "opt_pv_no": "Não quero fotos nem vídeos",
     "opt_pv_private_no_face": "Só uso privado e sem rosto",
     "opt_pv_private_face_agreed": "Só uso privado, rosto se combinado",
+    "opt_pv_agreed": "Sim, concordo",
     "opt_pv_maybe_talk": "Talvez, quero conversar antes",
     "opt_vm_none": "Não quero marcas visíveis",
     "opt_vm_covered_only": "Só onde a roupa cobre",
@@ -791,6 +792,7 @@
     "opt_vm_maybe_talk": "Talvez, quero conversar antes",
     "opt_rn_nickname_only": "Não, só apelido ou nome de cena",
     "opt_rn_first_name": "Só o primeiro nome",
+    "opt_rn_agreed": "Sim, concordo",
     "opt_rn_maybe_talk": "Talvez, quero conversar antes",
     "opt_aop_no_appeal": "Não me atrai",
     "opt_aop_curious": "Tenho curiosidade",

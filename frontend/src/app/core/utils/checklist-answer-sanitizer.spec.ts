@@ -7,6 +7,7 @@ import {
 import { flattenSchemaItems, loadCompleteSchema } from '../testing/complete-catalog.fixtures';
 import {
   convertLegacyScaleAnswer,
+  convertSingleChoiceAnswer,
   LEGACY_SCALE_CHOICE_MAP,
   sanitizeResponseFields,
 } from './checklist-answer-sanitizer';
@@ -120,6 +121,40 @@ describe('convertLegacyScaleAnswer', () => {
     expect(
       convertLegacyScaleAnswer(response, { ...photos, type: ChecklistQuestionType.ScaleMatrix }),
     ).toBe(response);
+  });
+});
+
+describe('convertSingleChoiceAnswer', () => {
+  // Cenário: resposta salva quando a pergunta era de escolha única (com UID, com "Outro" e pré-preenchida).
+  // Objetivo: a opção vira uma lista de um item e os outros campos ficam.
+  it.each<[ItemResponseValue, ItemResponseValue]>([
+    [
+      { selectedOption: 'opt_a', selectedOptionUid: 'uid_a', reviewStatus: 0 },
+      { selectedOptions: ['opt_a'], selectedOptionUids: ['uid_a'], reviewStatus: 0 },
+    ],
+    [
+      { selectedOption: '__other__', otherText: 'texto' },
+      { selectedOptions: ['__other__'], otherText: 'texto' },
+    ],
+  ])('should turn the saved option %j into a list', (saved, expected) => {
+    for (const id of ['item_safeword_system', 'item_safer_sex_barriers']) {
+      expect(convertSingleChoiceAnswer(saved, ITEMS.get(id)!)).toEqual(expected);
+    }
+  });
+
+  // Cenário: lista já existente, recusa, pergunta que segue de escolha única e pergunta desconhecida.
+  // Objetivo: a lista prevalece e o resto passa sem alteração.
+  it('should keep an existing list and leave other answers untouched', () => {
+    const safeword = ITEMS.get('item_safeword_system')!;
+    const single: ItemResponseValue = { selectedOption: 'opt_a' };
+    const optOut: ItemResponseValue = { optOut: ChecklistOptOutType.NotApplicable };
+
+    expect(convertSingleChoiceAnswer({ ...single, selectedOptions: ['opt_b'] }, safeword)).toEqual({
+      selectedOptions: ['opt_b'],
+    });
+    expect(convertSingleChoiceAnswer(optOut, safeword)).toBe(optOut);
+    expect(convertSingleChoiceAnswer(single, ITEMS.get('item_photos_videos')!)).toBe(single);
+    expect(convertSingleChoiceAnswer(single, null)).toBe(single);
   });
 });
 

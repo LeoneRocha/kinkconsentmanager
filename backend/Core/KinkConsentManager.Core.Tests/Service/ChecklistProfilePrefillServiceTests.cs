@@ -76,14 +76,15 @@ public sealed class ChecklistProfilePrefillServiceTests
     [Test]
     public async Task BuildAsync_WhenProfileHasValidDefaults_ShouldReturnPrefilledBaseEntries()
     {
-        // Cenário: Perfil com um default de cada tipo elegível (escolha única com "outro", múltipla e texto restrito).
+        // Cenário: Perfil com um default de cada tipo elegível (múltipla escolha, texto restrito e um padrão antigo de escolha única com "outro").
         // Objetivo: Entradas prefilled, origin base, UIDs/IDs legados canônicos e opções resolvidas, sem descartes.
-        var single = Eligible(ChecklistQuestionType.SingleChoice);
-        var multiple = Eligible(ChecklistQuestionType.MultipleChoice);
+        var items = _catalog.GetSchema(SchemaVersion)!.Items;
+        var legacySingle = items.Single(i => i.LegacyId == "item_safeword_system");
+        var multiple = items.Single(i => i.LegacyId == "item_aftercare_preferences");
         var text = Eligible(ChecklistQuestionType.RestrictedText);
         ArrangeProfile(new Dictionary<string, ProfileChecklistDefault>
         {
-            [single.QuestionUid] = new()
+            [legacySingle.QuestionUid] = new()
             {
                 SelectedOptionUid = ChecklistAnswersDocument.OtherOptionSentinel,
                 OtherText = "  meu termo  "
@@ -100,10 +101,10 @@ public sealed class ChecklistProfilePrefillServiceTests
             result.DiscardedCount.Should().Be(0);
             entries.Should().HaveCount(3);
             entries.Values.Should().OnlyContain(e => e.ReviewStatus == ChecklistReviewStatusType.Prefilled && e.Origin == ChecklistItemOriginType.Base);
-            entries[single.QuestionUid].LegacyId.Should().Be(single.LegacyId);
-            entries[single.QuestionUid].SelectedOptionUid.Should().Be(ChecklistAnswersDocument.OtherOptionSentinel);
-            entries[single.QuestionUid].SelectedOption.Should().Be(ChecklistAnswersDocument.OtherOptionSentinel);
-            entries[single.QuestionUid].OtherText.Should().Be("meu termo");
+            entries[legacySingle.QuestionUid].LegacyId.Should().Be(legacySingle.LegacyId);
+            entries[legacySingle.QuestionUid].SelectedOptionUids.Should().Equal(ChecklistAnswersDocument.OtherOptionSentinel);
+            entries[legacySingle.QuestionUid].SelectedOptions.Should().Equal(ChecklistAnswersDocument.OtherOptionSentinel);
+            entries[legacySingle.QuestionUid].OtherText.Should().Be("meu termo");
             entries[multiple.QuestionUid].SelectedOptionUids.Should().Equal(multiple.Options[0].OptionUid, multiple.Options[1].OptionUid);
             entries[multiple.QuestionUid].SelectedOptions.Should().Equal(multiple.Options[0].LegacyId, multiple.Options[1].LegacyId);
             entries[text.QuestionUid].CustomText.Should().Be(SecretText);
@@ -170,8 +171,8 @@ public sealed class ChecklistProfilePrefillServiceTests
     [Test]
     public async Task BuildAsync_WhenCompleteSchemaAndProfileAnswersCompleteOnlyQuestion_ShouldReturnPrefilledEntry()
     {
-        // Cenário: Perfil com padrão de item_safer_sex_barriers (escolha única, só na Completa) e POST da Completa.
-        // Objetivo: A resposta vem como Prefilled, com a opção resolvida e sem descartes.
+        // Cenário: Perfil com padrão de item_safer_sex_barriers (só na Completa), salvo quando era escolha única, e POST da Completa.
+        // Objetivo: A resposta vem como Prefilled, com a opção na lista e sem descartes.
         var complete = _catalog.GetSchema(ChecklistVersionType.Complete, CurrentSchemaVersion)!;
         var question = complete.Items.Single(i => i.LegacyId == "item_safer_sex_barriers");
         ArrangeProfile(new Dictionary<string, ProfileChecklistDefault>
@@ -187,7 +188,8 @@ public sealed class ChecklistProfilePrefillServiceTests
             var entry = result.Entries.Should().ContainSingle().Subject;
             entry.QuestionUid.Should().Be(question.QuestionUid);
             entry.ReviewStatus.Should().Be(ChecklistReviewStatusType.Prefilled);
-            entry.SelectedOptionUid.Should().Be(question.Options[0].OptionUid);
+            entry.SelectedOptionUid.Should().BeNull();
+            entry.SelectedOptionUids.Should().Equal(question.Options[0].OptionUid);
         }
     }
 

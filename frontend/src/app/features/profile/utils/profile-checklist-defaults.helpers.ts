@@ -71,7 +71,9 @@ function toAnswer(
       return legacyId ? { selectedOption: legacyId } : null;
     }
     case ChecklistQuestionType.MultipleChoice: {
-      const selected = (value.selectedOptionUids ?? [])
+      // Padrão salvo quando a pergunta ainda era de escolha única: vale como lista de um item.
+      const single = value.selectedOptionUid ? [value.selectedOptionUid] : [];
+      const selected = (value.selectedOptionUids ?? single)
         .map((uid) =>
           uid === OTHER_OPTION_VALUE
             ? OTHER_OPTION_VALUE
@@ -229,19 +231,22 @@ export function canonicalizeChecklistDefaults(
   return JSON.stringify(entries);
 }
 
-/** Forma canônica de uma resposta (`[única, múltiplas, outro, texto]`), ou `null` quando vazia. */
+/**
+ * Forma canônica de uma resposta (`[opções, outro, texto]`), ou `null` quando vazia. A opção única entra na lista: um padrão
+ * salvo antes de a pergunta virar múltipla escolha não conta como alteração do formulário.
+ */
 function canonicalEntry(value: ProfileChecklistDefault | null | undefined): unknown[] | null {
   if (!value) {
     return null;
   }
-  const single = value.selectedOptionUid?.trim() ?? '';
-  const multiple = Array.from(new Set(value.selectedOptionUids ?? [])).sort((a, b) =>
-    a.localeCompare(b),
-  );
+  const single = value.selectedOptionUid?.trim();
+  const options = Array.from(
+    new Set([...(single ? [single] : []), ...(value.selectedOptionUids ?? [])]),
+  ).sort((a, b) => a.localeCompare(b));
   const other = value.otherText?.trim() ?? '';
   const custom = value.customText?.trim() ?? '';
-  if (!single && multiple.length === 0 && !custom) {
+  if (options.length === 0 && !custom) {
     return null;
   }
-  return [single, multiple, other, custom];
+  return [options, other, custom];
 }

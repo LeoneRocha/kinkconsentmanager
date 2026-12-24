@@ -2,7 +2,7 @@
   "items": {
     "item_safeword_system": {
       "label": "Safeword System",
-      "tooltip": "Select the primary pre-agreed mechanism to slow down, pause, or immediately stop a scene."
+      "tooltip": "Select the pre-agreed ways to slow down, pause, or immediately stop a scene. Include a nonverbal signal for when speaking isn't possible."
     },
     "item_aftercare_preferences": {
       "label": "Aftercare Preferences",
@@ -781,6 +781,7 @@
     "opt_pv_no": "No photos or videos",
     "opt_pv_private_no_face": "Private only, no face",
     "opt_pv_private_face_agreed": "Private only, face if agreed",
+    "opt_pv_agreed": "Yes, I agree",
     "opt_pv_maybe_talk": "Maybe, let's talk first",
     "opt_vm_none": "No visible marks",
     "opt_vm_covered_only": "Only where clothes cover",
@@ -788,6 +789,7 @@
     "opt_vm_maybe_talk": "Maybe, let's talk first",
     "opt_rn_nickname_only": "No, nicknames or scene names only",
     "opt_rn_first_name": "First name only",
+    "opt_rn_agreed": "Yes, I agree",
     "opt_rn_maybe_talk": "Maybe, let's talk first",
     "opt_aop_no_appeal": "Doesn't appeal to me",
     "opt_aop_curious": "I'm curious",
