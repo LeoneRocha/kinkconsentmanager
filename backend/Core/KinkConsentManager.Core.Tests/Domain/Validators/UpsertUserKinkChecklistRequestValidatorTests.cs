@@ -702,6 +702,42 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
         result.IsValid.Should().BeTrue();
     }
 
+    [TestCase(ChecklistQuestionType.SingleChoice, 0)]
+    [TestCase(ChecklistQuestionType.MultipleChoice, 1)]
+    [TestCase(ChecklistQuestionType.RestrictedText, 0)]
+    public async Task ValidateAsync_WhenNonScaleQuestionHasOptOut_ShouldSucceed(ChecklistQuestionType type, int optOut)
+    {
+        // Cenário: Recusa em cada tipo sem escala, inclusive o valor 0.
+        // Objetivo: Aceitar o PUT.
+        // Arrange
+        var item = Item(i => i.Type == type);
+        var request = CreateVersionedRequest(3, new JsonObject { [item.QuestionUid] = new JsonObject { ["optOut"] = optOut } });
+
+        // Act
+        var result = await _validator.ValidateAsync(request);
+
+        // Assert
+        result.IsValid.Should().BeTrue();
+    }
+
+    [TestCase(ChecklistQuestionType.RestrictedText, 2)]
+    [TestCase(ChecklistQuestionType.ScaleMatrix, 0)]
+    [TestCase(ChecklistQuestionType.ScaleMatrix, 1)]
+    public async Task ValidateAsync_WhenOptOutIsUnknownOrOnScaleQuestion_ShouldFailWithInvalidOption(ChecklistQuestionType type, int optOut)
+    {
+        // Cenário: Valor fora do mapa ou recusa em pergunta de escala.
+        // Objetivo: Rejeitar com InvalidOption.
+        // Arrange
+        var item = Item(i => i.Type == type);
+        var request = CreateVersionedRequest(3, new JsonObject { [item.QuestionUid] = new JsonObject { ["optOut"] = optOut } });
+
+        // Act
+        var result = await _validator.ValidateAsync(request);
+
+        // Assert
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidOption);
+    }
+
     private ChecklistSchemaItemDefinition CompleteItem(string legacyId) =>
         _catalog.GetSchema(ChecklistVersionType.Complete, "3.1")!.Items.Single(i => i.LegacyId == legacyId);
 

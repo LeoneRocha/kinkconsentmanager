@@ -43,6 +43,14 @@ export interface ResolvedProfileExportSection {
   readonly fields: readonly ResolvedProfileExportField[];
 }
 
+/** Textos das duas recusas ("Não se aplica" e "Prefiro não responder") e do bloco que as agrupa. */
+export interface OptOutLabels {
+  readonly notApplicable: string;
+  readonly preferNot: string;
+  readonly groupLabel: string;
+  readonly exclusiveHint: string;
+}
+
 export interface ResolvedPreviewTexts {
   readonly title: string;
   readonly schemaVersionLabel: string;
@@ -59,6 +67,7 @@ export interface ResolvedPreviewTexts {
   readonly editionLabel?: string;
   readonly notAnsweredLabel: string;
   readonly otherLabel: string;
+  readonly optOutLabels: OptOutLabels;
   readonly scales: Readonly<Record<string, string>>;
   readonly roles: Readonly<Record<string, ResolvedRolePairLabels>>;
   readonly groups: Readonly<

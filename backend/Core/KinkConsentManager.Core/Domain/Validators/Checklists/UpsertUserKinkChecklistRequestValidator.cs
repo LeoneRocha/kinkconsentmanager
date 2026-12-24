@@ -199,7 +199,7 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
     }
 
     /// <summary>
-    /// Acumula as violações de escala não mapeada, origem, status de revisão, uso indevido de "outro" e texto de "outro"
+    /// Acumula as violações de escala não mapeada, recusa inválida, origem, status de revisão, uso indevido de "outro" e texto de "outro"
     /// acima do <c>maxLength</c> da pergunta em uma resposta.
     /// Escala fora do mapa é rejeitada só nos formatos chaveados (v2/v3), com a chave <c>InvalidOption</c>; o v1 segue tolerante.
     /// </summary>
@@ -210,6 +210,12 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
         List<string> violations)
     {
         if (isKeyedFormat && (entry.RawPrimaryScale is not null || entry.RawSecondaryScale is not null))
+        {
+            AddOnce(violations, ValidationMessageKeys.ChecklistInvalidOption);
+        }
+
+        // A recusa só existe em pergunta sem escala; a escala já tem o próprio "Não se aplica".
+        if (entry.RawOptOut is not null || (entry.OptOut.HasValue && item.Type == ChecklistQuestionType.ScaleMatrix))
         {
             AddOnce(violations, ValidationMessageKeys.ChecklistInvalidOption);
         }

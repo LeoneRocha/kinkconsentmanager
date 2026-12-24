@@ -6,6 +6,26 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## "Não se aplica" e "Prefiro não responder" (`2026-12-24`)
+
+- **Perguntas sem escala:** escolha única, múltipla e texto ganharam as duas recusas, exclusivas, num bloco "Outras respostas". Contam como respondidas e aparecem no link público e nas exportações.
+- **Minimização:** ao recusar, o texto livre e o "Outro" saem do estado, do envio e das exportações.
+- **Conversão:** a escala antiga "Não se aplica" das nove perguntas convertidas vira a recusa de mesmo nome.
+- **Contrato:** campo `optOut` (`ChecklistOptOutType`), sem migration. **Deploy: backend antes do frontend.** Detalhes em [OpcoesDeRecusa](./Features/OpcoesDeRecusa/README.md).
+- **Preenchimento Rápido:** as recusas seguem a numeração (até 9); as dicas de singular saíram, pois sempre há ao menos três opções.
+- **Baseline:** Jest 258 suítes / 2144 testes; NUnit 1115 Core + 153 API; 908 chaves i18n.
+
+## Correções da revisão e do QA (`2026-12-24`)
+
+- **Conflito só de modo ou de versão:** no `409`, o app compara as respostas com a conta antes de perguntar. Iguais: adota a versão remota sem diálogo, vale o modo mais recente e reenvia uma única vez só se o modo do aparelho for o mais novo. Diferentes: o diálogo continua.
+- **Modo remoto:** só é adotado quando há resposta com conteúdo real (entrada só com metadados não conta).
+- **Revogação do link:** a falha ao revogar depois de gravar não vira erro nem conflito de versão; registra só o tipo do erro e o cache é sempre invalidado.
+- **Tablet (768 a 1023 px):** o bloco de visualização, progresso, categorias e legenda deixa de ser fixo; o desktop não mudou. O salto por categoria desconta só o que está fixo.
+- **Celular:** "Voltar ao topo" oculto abaixo de 768 px em todos os modos de preenchimento.
+- **Acessibilidade e texto:** a múltipla escolha tem um único grupo rotulado; a dica de atalhos com uma opção só cita a tecla 1.
+- **Testes:** o teste de falha na leitura do modo salvo força a decifragem a falhar e confere que o log leva só o tipo do erro.
+- **Baseline:** Jest 256 suítes / 2107 testes; NUnit 1081 Core + 153 API; 906 chaves i18n.
+
 ## Autosave, modo na conta e opções em cartões (`2026-12-23`)
 
 - **Correção (crítica):** o salvamento automático apagava o checklist on-line quando ele não tinha respostas (`DELETE` cerca de 3 s após abrir o preenchimento). Agora nunca exclui: ao remover a última resposta envia o documento vazio com a versão esperada; a exclusão só ocorre por ação explícita.

@@ -23,7 +23,8 @@
     flex-direction: column;
     gap: 0.75rem;
 
-    @include m.respond-md {
+    // Só no desktop: no tablet o bloco fixo tomava quase a tela e os cartões passavam por baixo.
+    @include m.respond-lg {
       position: sticky;
       top: 4.1875rem;
       z-index: 20;

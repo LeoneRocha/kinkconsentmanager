@@ -160,10 +160,8 @@ export class FullViewContainerComponent {
       return;
     }
 
-    const sticky = this.document.querySelector('.checklist-page__sticky-top');
-    const stickyBottom = sticky instanceof HTMLElement ? sticky.getBoundingClientRect().bottom : 0;
     const gap = 12;
-    const top = window.scrollY + target.getBoundingClientRect().top - stickyBottom - gap;
+    const top = window.scrollY + target.getBoundingClientRect().top - this.pinnedBottom() - gap;
 
     if (typeof window.scrollTo === 'function') {
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
@@ -173,6 +171,19 @@ export class FullViewContainerComponent {
     if (typeof target.scrollIntoView === 'function') {
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  }
+
+  /**
+   * Base do que fica fixo no topo: o bloco da página quando ele está `sticky` (desktop); senão, só o cabeçalho do app.
+   * Sem essa distinção o bloco solto, já fora da tela, faria a rolagem passar do grupo.
+   */
+  private pinnedBottom(): number {
+    const block = this.document.querySelector('.checklist-page__sticky-top');
+    const pinned =
+      block && getComputedStyle(block).position === 'sticky'
+        ? block
+        : this.document.querySelector('.app-shell__sticky-top');
+    return pinned?.getBoundingClientRect().bottom ?? 0;
   }
 
   /** Indica se o grupo está recolhido. */

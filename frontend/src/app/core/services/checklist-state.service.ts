@@ -101,6 +101,7 @@ const META_ONLY_KEYS: ReadonlySet<string> = new Set([
   'rawSecondaryScale',
   'rawOrigin',
   'rawReviewStatus',
+  'rawOptOut',
   'questionUid',
   'legacyId',
   'selectedOptionUid',
@@ -108,7 +109,7 @@ const META_ONLY_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** Indica se a resposta tem ao menos um campo além dos metadados. */
-function hasAnswerContent(response: ItemResponseValue): boolean {
+export function hasAnswerContent(response: ItemResponseValue): boolean {
   return Object.keys(response).some((key) => !META_ONLY_KEYS.has(key));
 }
 
@@ -120,6 +121,31 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 /** Devolve o UID do grupo quando é uma string não vazia; caso contrário, `null`. */
 function normalizeGroupUid(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value : null;
+}
+
+/** Campos de resposta que, informados sem `optOut`, desfazem uma recusa anterior. */
+const CONTENT_KEYS: readonly (keyof ItemResponseValue)[] = [
+  'primaryScale',
+  'secondaryScale',
+  'selectedOption',
+  'selectedOptions',
+  'otherText',
+  'customText',
+];
+
+/** Um patch de conteúdo sem `optOut` remove a recusa antiga, senão a normalização apagaria o conteúdo novo. */
+function dropStaleOptOut(
+  existing: ItemResponseValue,
+  patch: Partial<ItemResponseValue>,
+): ItemResponseValue {
+  if ('optOut' in patch || !CONTENT_KEYS.some((key) => key in patch)) {
+    return existing;
+  }
+  const next = { ...existing } as {
+    -readonly [K in keyof ItemResponseValue]: ItemResponseValue[K];
+  };
+  delete next.optOut;
+  return next;
 }
 
 /**
@@ -427,7 +453,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   setItemAnswer(itemId: string, patch: Partial<ItemResponseValue>): void {
     const currentAnswers = this.stateSignal().answers;
     const existing = hasOwn(currentAnswers, itemId) ? currentAnswers[itemId] : {};
-    const merged: ItemResponseValue = dropStaleOptionUids(existing, patch);
+    const merged: ItemResponseValue = dropStaleOptionUids(dropStaleOptOut(existing, patch), patch);
     const normalized = this.normalizeResponse(merged);
 
     const nextAnswers: Record<string, ItemResponseValue> = { ...currentAnswers };

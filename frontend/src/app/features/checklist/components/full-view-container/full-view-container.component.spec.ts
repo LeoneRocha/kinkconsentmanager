@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from '../../../../core/testing/opt-out-labels.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   GroupDefinition,
@@ -77,6 +78,7 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
   generatedAtValue: '2026-11-22',
   notAnsweredLabel: 'Not answered',
   otherLabel: 'Other',
+  optOutLabels: TEST_OPT_OUT_LABELS,
   scales: {
     hard_limit: 'Hard Limit',
     soft_limit: 'Soft Limit',
@@ -216,6 +218,41 @@ describe('FullViewContainerComponent', () => {
       expect.objectContaining({ behavior: 'smooth', top: expect.any(Number) }),
     );
     scrollToSpy.mockRestore();
+  });
+
+  // Cenário: Salto por categoria com o bloco da página fixo (desktop) ou solto e já fora da tela (tablet e celular).
+  // Objetivo: Descontar o bloco só quando ele está fixo; senão, apenas o cabeçalho do app.
+  it.each<[string, number, number]>([
+    ['sticky', 300, 88],
+    ['static', -200, 328],
+  ])('should offset the jump according to the %s top block', async (position, blockBottom, top) => {
+    // Arrange
+    const addBar = (className: string, cssPosition: string, bottom: number): HTMLElement => {
+      const bar = document.createElement('div');
+      bar.className = className;
+      bar.style.position = cssPosition;
+      bar.getBoundingClientRect = () => ({ bottom }) as DOMRect;
+      document.body.appendChild(bar);
+      return bar;
+    };
+    const bars = [
+      addBar('checklist-page__sticky-top', position, blockBottom),
+      addBar('app-shell__sticky-top', 'sticky', 60),
+    ];
+    const target = document.createElement('div');
+    target.getBoundingClientRect = () => ({ top: 400 }) as DOMRect;
+    jest.spyOn(document, 'getElementById').mockReturnValue(target);
+    const scrollTo = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
+    // Act
+    component.jumpToGroup('grp_bondage');
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+    bars.forEach((bar) => bar.remove());
+
+    // Assert
+    expect(scrollTo).toHaveBeenCalledWith({ top, behavior: 'smooth' });
   });
 
   // Cenário: Expansão e recolhimento de seções no modo Visão Completa e autoexpansão via atalho rápido.

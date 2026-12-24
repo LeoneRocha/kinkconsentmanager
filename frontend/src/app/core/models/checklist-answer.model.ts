@@ -1,5 +1,6 @@
 import { RawEnumValue } from './checklist-catalog.raw.model';
 import { ChecklistItemOriginType } from './enums/checklist-item-origin-type';
+import { ChecklistOptOutType } from './enums/checklist-opt-out-type';
 import { ChecklistReviewStatusType } from './enums/checklist-review-status-type';
 import { ChecklistVersionType } from './enums/checklist-version-type';
 import { ChecklistScaleLevelType } from './enums/checklist-scale-level-type';
@@ -45,6 +46,13 @@ export interface ItemResponseValue {
   readonly selectedOptionUids?: readonly (string | null)[];
   readonly otherText?: string;
   readonly customText?: string;
+  /**
+   * Recusa em pergunta sem escala ("Não se aplica" = 0 é válido): quando presente, não há opção nem texto.
+   * Nunca testar por valor falsy.
+   */
+  readonly optOut?: ChecklistOptOutType;
+  /** Valor de `optOut` fora do mapa; nunca é enviado à API. */
+  readonly rawOptOut?: RawEnumValue;
   /** Origem da resposta: pergunta do catálogo base (0) ou personalizada (1). */
   readonly origin?: ChecklistItemOriginType;
   /** Valor de `origin` fora do mapa; nunca é enviado à API. */

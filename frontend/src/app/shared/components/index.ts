@@ -23,3 +23,4 @@ export * from './mascot-easter-egg';
 export * from './mascot-checklist';
 export * from './brand-mark';
 export * from './back-to-top';
+export * from './opt-out-choices';

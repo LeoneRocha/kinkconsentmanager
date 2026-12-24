@@ -8,6 +8,7 @@ import {
   ItemResponseValue,
   OTHER_OPTION_VALUE,
   resolveChoiceOptionLabel,
+  resolveOptOutLabel,
   ResolvedPreviewTexts,
   resolveOrderedChoiceOptions,
   resolveScaleLabel,
@@ -16,6 +17,7 @@ import {
 } from '../../../core/models';
 import { orderGroupsForTexts } from '../../../core/utils/question-order.helpers';
 import {
+  ChecklistOptOutType,
   ChecklistQuestionType,
   rolePairToLegacyKey,
   scaleLevelToLegacyKey,
@@ -204,6 +206,25 @@ export class ChecklistFlattenService {
     };
   }
 
+  /** Monta a linha de uma recusa: o rótulo dela é o valor; não há texto nem "outro". */
+  private buildOptOutRow(
+    input: NonScaleRowInput,
+    optOut: ChecklistOptOutType,
+  ): FlattenedChecklistRow {
+    const label = resolveOptOutLabel(optOut, input.texts.optOutLabels);
+    return {
+      groupId: input.groupId,
+      groupTitle: input.groupTitle,
+      itemId: input.item.id,
+      itemLabel: input.itemLabel,
+      isDualRole: false,
+      primaryRoleLabel: input.primaryRoleLabel,
+      primaryValueLabel: label,
+      selectedOptionsLabels: [label],
+      customNote: '',
+    };
+  }
+
   /** Monta uma linha sem resposta, com o texto de "não respondido". */
   private buildUnansweredRow(
     groupId: string,
@@ -375,6 +396,11 @@ export class ChecklistFlattenService {
       texts,
       resolveChoiceLabel: this.createChoiceLabelResolver(item, texts),
     };
+
+    // 0 é recusa válida; em escala ela não existe.
+    if (answer?.optOut !== undefined && item.type !== ChecklistQuestionType.ScaleMatrix) {
+      return this.buildOptOutRow(input, answer.optOut);
+    }
 
     switch (item.type) {
       case ChecklistQuestionType.SingleChoice:

@@ -1,5 +1,6 @@
 export * from './checklist-question-type';
 export * from './checklist-item-origin-type';
+export * from './checklist-opt-out-type';
 export * from './checklist-role-pair-type';
 export * from './checklist-participant-role-type';
 export * from './checklist-scale-level-type';

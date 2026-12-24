@@ -1,4 +1,8 @@
-import { ChecklistQuestionType, ChecklistReviewStatusType } from '../../../core/models/enums';
+import {
+  ChecklistOptOutType,
+  ChecklistQuestionType,
+  ChecklistReviewStatusType,
+} from '../../../core/models/enums';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -8,16 +12,21 @@ import {
   ChoiceOptionDefinition,
   ItemDefinition,
   ItemResponseValue,
+  optOutPatch,
+  OptOutLabels,
   OTHER_OPTION_VALUE,
   DEFAULT_OTHER_TEXT_MAX_LENGTH,
   resolveChoiceOptionLabel,
   ResolvedRolePairLabels,
   resolveItemScales,
+  resolveOptOutChoices,
   resolveOrderedChoiceOptions,
   ScaleId,
   ScaleOption,
 } from '../../../core/models';
 import { UiFeedbackHostService } from '../../../core/services';
+import { OptOutTextDrafts } from '../../../core/utils/opt-out-text-drafts';
+import { OptOutChoicesComponent } from '../opt-out-choices';
 import { ScaleSelectorComponent } from '../scale-selector';
 
 /** Contador usado para gerar identificadores únicos de DOM por instância do componente. */
@@ -31,6 +40,7 @@ let nextQuestionUid = 0;
     MatRadioModule,
     MatCheckboxModule,
     MatTooltipModule,
+    OptOutChoicesComponent,
     ScaleSelectorComponent,
   ],
   templateUrl: './dynamic-question-item.component.html',
@@ -62,6 +72,8 @@ export class DynamicQuestionItemComponent {
   readonly otherLabel = input<string>('Outro');
   /** Placeholder do campo de texto da opção "outro". */
   readonly otherPlaceholder = input<string>('Especifique...');
+  /** Textos das recusas nas perguntas sem escala; `null` não as oferece (padrões do perfil). */
+  readonly optOutLabels = input<OptOutLabels | null>(null);
   /** Rótulo acessível do botão de leitura em voz alta. */
   readonly readAloudLabel = input<string>('Ouvir leitura deste item');
   /** Resposta atual da pergunta. */
@@ -80,6 +92,8 @@ export class DynamicQuestionItemComponent {
   private readonly uid = ++nextQuestionUid;
   /** Valor reservado da opção "outro". */
   protected readonly otherOptionValue = OTHER_OPTION_VALUE;
+  /** Textos apagados por uma recusa, guardados só enquanto o componente existe. */
+  private readonly drafts = new OptOutTextDrafts();
 
   /** Indica se a resposta é pré-preenchida do perfil e a marca deve ser exibida. */
   protected readonly isPrefilled = computed(
@@ -112,10 +126,24 @@ export class DynamicQuestionItemComponent {
   );
   /** Quantidade de caracteres já digitados no texto restrito. */
   protected readonly customTextLength = computed(() => (this.answer()?.customText ?? '').length);
-  /** Opção selecionada na escolha única, ou `null`. */
-  protected readonly selectedSingleOption = computed<string | null>(
-    () => this.answer()?.selectedOption ?? null,
-  );
+  /** As recusas oferecidas; vazio quando a tela não as oferece. */
+  protected readonly optOutChoices = computed(() => {
+    const labels = this.optOutLabels();
+    return labels ? resolveOptOutChoices(labels) : [];
+  });
+  /** Indica se a resposta é uma recusa. O 0 é válido. */
+  protected readonly isOptedOut = computed(() => this.answer()?.optOut !== undefined);
+  /** Identificadores do título e da dica do bloco de recusas na escolha única. */
+  protected readonly optOutTitleId = computed(() => `q-optout-title-${this.uid}-${this.item().id}`);
+  protected readonly optOutHintId = computed(() => `q-optout-hint-${this.uid}-${this.item().id}`);
+  /** Opção selecionada na escolha única (a recusa usa o valor de interface), ou `null`. */
+  protected readonly selectedSingleOption = computed<string | null>(() => {
+    const optOut = this.answer()?.optOut;
+    if (optOut !== undefined) {
+      return this.optOutChoices().find((choice) => choice.value === optOut)?.uiValue ?? null;
+    }
+    return this.answer()?.selectedOption ?? null;
+  });
   /** Indica se "outro" está selecionado na escolha única. */
   protected readonly isOtherSingleSelected = computed(
     () => this.answer()?.selectedOption === OTHER_OPTION_VALUE,
@@ -166,11 +194,15 @@ export class DynamicQuestionItemComponent {
 
   /** Emite a opção única escolhida, mantendo o texto de "outro" coerente. */
   protected onSingleOptionSelect(selectedOption: string): void {
+    const optOut = this.optOutChoices().find((choice) => choice.uiValue === selectedOption);
+    if (optOut) {
+      this.onOptOutChange(optOut.value);
+      return;
+    }
     if (this.item().allowOtherOption) {
       this.answerChange.emit({
         selectedOption,
-        otherText:
-          selectedOption === OTHER_OPTION_VALUE ? (this.answer()?.otherText ?? '') : undefined,
+        otherText: selectedOption === OTHER_OPTION_VALUE ? this.resumedOtherText() : undefined,
       });
       return;
     }
@@ -204,6 +236,29 @@ export class DynamicQuestionItemComponent {
     });
   }
 
+  /**
+   * Marca a recusa, apagando opções e textos (os textos ficam só no rascunho em memória), ou a desmarca, devolvendo o
+   * texto livre que a pessoa tinha escrito.
+   */
+  protected onOptOutChange(optOut: ChecklistOptOutType | undefined): void {
+    const itemId = this.item().id;
+    if (optOut !== undefined) {
+      this.drafts.remember(itemId, this.answer());
+      this.answerChange.emit(optOutPatch(optOut));
+      return;
+    }
+    const customText =
+      this.item().type === ChecklistQuestionType.RestrictedText
+        ? this.drafts.takeCustomText(itemId)
+        : undefined;
+    this.answerChange.emit({ ...optOutPatch(undefined), customText });
+  }
+
+  /** Texto de "outro" atual ou o guardado antes de uma recusa. */
+  private resumedOtherText(): string {
+    return this.answer()?.otherText ?? this.drafts.takeOtherText(this.item().id) ?? '';
+  }
+
   /** Emite o texto de "outro" e seleciona essa opção. */
   protected onSingleOtherTextChange(otherText: string): void {
     this.answerChange.emit({
@@ -228,7 +283,7 @@ export class DynamicQuestionItemComponent {
       const hasOther = nextSelectedOptions.includes(OTHER_OPTION_VALUE);
       this.answerChange.emit({
         selectedOptions: nextSelectedOptions,
-        otherText: hasOther ? (this.answer()?.otherText ?? '') : undefined,
+        otherText: hasOther ? this.resumedOtherText() : undefined,
       });
       return;
     }

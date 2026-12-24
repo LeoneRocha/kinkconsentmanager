@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from './opt-out-labels.fixtures';
 import rawComplete from '../../../assets/schemas/checklist-v1-complete.json';
 import { ItemResponseValue, OTHER_OPTION_VALUE, ResolvedPreviewTexts } from '../models';
 import { ChecklistSchema, ItemDefinition } from '../models/checklist-schema.model';
@@ -43,6 +44,7 @@ export function buildCompleteTexts(lang: string): ResolvedPreviewTexts {
     generatedAtValue: '2026-12-23 10:00',
     notAnsweredLabel: dict.ui['notAnswered'] ?? 'Not answered',
     otherLabel: dict.ui['otherOptionLabel'] ?? 'Other',
+    optOutLabels: TEST_OPT_OUT_LABELS,
     scales: { ...dict.scales },
     roles: { ...dict.roles },
     groups: { ...dict.groups },

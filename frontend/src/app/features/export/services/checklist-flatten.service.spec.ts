@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from '../../../core/testing/opt-out-labels.fixtures';
 import { TestBed } from '@angular/core/testing';
 import {
   ChecklistSchema,
@@ -117,6 +118,7 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
   generatedAtValue: '2026-11-22 18:00',
   notAnsweredLabel: 'Not answered',
   otherLabel: 'Other',
+  optOutLabels: TEST_OPT_OUT_LABELS,
   scales: {
     hard_limit: 'Hard Limit',
     soft_limit: 'Soft Limit',

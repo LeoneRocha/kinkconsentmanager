@@ -38,14 +38,15 @@ As seis usam o mesmo trio, com o prefixo da pergunta: `opt_aop` (`item_attractio
 
 Feita ao carregar (nuvem, autosave local, importação JSON e link compartilhado), só para os nove IDs. A lista e o destino de cada valor ficam num lugar só: `LEGACY_SCALE_CHOICE_MAP`, em [checklist-answer-sanitizer.ts](../../../frontend/src/app/core/utils/checklist-answer-sanitizer.ts).
 
-| Pergunta | 1 Limite Rígido | 2 Limite Flexível | 3 Curiosidade | 0, 4 e 5 |
-| --- | --- | --- | --- | --- |
-| Fotos e vídeos | `opt_pv_no` | `opt_pv_maybe_talk` | `opt_pv_maybe_talk` | descarta |
-| Marcas visíveis | `opt_vm_none` | `opt_vm_maybe_talk` | `opt_vm_maybe_talk` | descarta |
-| Nomes reais | `opt_rn_nickname_only` | `opt_rn_maybe_talk` | `opt_rn_maybe_talk` | descarta |
-| Seis de atração e fantasia | `_no_appeal` | `_no_appeal` | `_curious` | descarta |
+| Pergunta | 0 Não se aplica | 1 Limite Rígido | 2 Limite Flexível | 3 Curiosidade | 4 e 5 |
+| --- | --- | --- | --- | --- | --- |
+| Fotos e vídeos | `optOut` 0 | `opt_pv_no` | `opt_pv_maybe_talk` | `opt_pv_maybe_talk` | descarta |
+| Marcas visíveis | `optOut` 0 | `opt_vm_none` | `opt_vm_maybe_talk` | `opt_vm_maybe_talk` | descarta |
+| Nomes reais | `optOut` 0 | `opt_rn_nickname_only` | `opt_rn_maybe_talk` | `opt_rn_maybe_talk` | descarta |
+| Seis de atração e fantasia | `optOut` 0 | `_no_appeal` | `_no_appeal` | `_curious` | descarta |
 
-- Se já houver opção escolhida, ela prevalece.
+- "Não se aplica" vira a recusa de mesmo nome (`optOut` 0), decisão do PO de `2026-12-24` ([OpcoesDeRecusa](../OpcoesDeRecusa/README.md)).
+- Se já houver opção ou recusa escolhida, ela prevalece.
 - `primaryScale` e `secondaryScale` são sempre removidas.
 - Nenhuma resposta afirmativa é criada automaticamente.
 - Não se usa `reviewStatus` `Prefilled` (a API o recusa nesse caso) e as respostas não são registradas em log.

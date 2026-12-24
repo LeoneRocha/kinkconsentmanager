@@ -93,6 +93,12 @@ public sealed class ChecklistCompletionValidator : AbstractValidator<ChecklistCo
             return false;
         }
 
+        // A recusa conta como respondida nas perguntas sem escala (0 é "Não se aplica").
+        if (answer.OptOut.HasValue && item.Type != ChecklistQuestionType.ScaleMatrix)
+        {
+            return true;
+        }
+
         return item.Type switch
         {
             ChecklistQuestionType.ScaleMatrix => HasValidScale(answer.PrimaryScale, validScales)

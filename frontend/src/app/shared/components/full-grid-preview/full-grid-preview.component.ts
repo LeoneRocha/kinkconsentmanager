@@ -7,6 +7,7 @@ import {
   ItemResponseValue,
   OTHER_OPTION_VALUE,
   resolveChoiceOptionLabel,
+  resolveOptOutLabel,
   ResolvedPreviewTexts,
   resolveOrderedChoiceOptions,
   resolveOrderedScales,
@@ -226,6 +227,11 @@ export class FullGridPreviewComponent {
     for (const opt of resolveOrderedChoiceOptions(item.options)) {
       optionMap.set(opt.id, opt);
       optionMap.set(opt.value, opt);
+    }
+
+    // 0 é recusa válida; em escala ela não existe.
+    if (answer?.optOut !== undefined && item.type !== ChecklistQuestionType.ScaleMatrix) {
+      return { formatted: resolveOptOutLabel(answer.optOut, texts.optOutLabels), answered: true };
     }
 
     switch (item.type) {

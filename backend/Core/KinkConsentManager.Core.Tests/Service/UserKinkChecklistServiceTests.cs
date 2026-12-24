@@ -1984,6 +1984,40 @@ public sealed class UserKinkChecklistServiceTests
     }
 
     [Test]
+    public async Task UpsertCurrentAsync_WhenUpgradingWithAnOptOutAnswer_ShouldNotPrefillOverIt()
+    {
+        // Cenário: Subida Mínima para Completa em que o PUT traz uma recusa numa pergunta nova com padrão no perfil.
+        // Objetivo: O pré-preenchimento não sobrescreve a recusa.
+        // Arrange
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Minimal);
+        var saferSex = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>()
+            .GetSchema(ChecklistVersionType.Complete, FormatSchemaVersion)!.Items.Single(i => i.LegacyId == "item_safer_sex_barriers");
+        ArrangeProfileDefaults(7, new Dictionary<string, ProfileChecklistDefault>
+        {
+            [saferSex.QuestionUid] = new() { SelectedOptionUid = saferSex.Options[1].OptionUid }
+        });
+        var request = new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion,
+            "pt-BR",
+            "{\"formatVersion\":3,\"answers\":{\"" + saferSex.QuestionUid + "\":{\"optOut\":0}}}",
+            DateTime.UtcNow,
+            VersionType: ChecklistVersionType.Complete);
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(7, request);
+
+        // Assert
+        var answer = JsonNode.Parse(ReadStoredPlain(existing))!["answers"]![saferSex.QuestionUid]!.AsObject();
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            answer["optOut"]!.GetValue<int>().Should().Be(0);
+            answer["selectedOptionUid"].Should().BeNull();
+            answer["reviewStatus"].Should().BeNull();
+        }
+    }
+
+    [Test]
     public async Task UpsertCurrentAsync_WhenSavingAnAlreadyCompleteChecklist_ShouldNotApplyTheUpgradePrefill()
     {
         // Cenário: Checklist já Completo recebe um PUT comum com versionType Complete.
@@ -2458,10 +2492,13 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: PUT sobre checklist existente com o modo salvo "Guiado".
         // Objetivo: Vale o modo escolhido mais recentemente, mesmo com sobrescrita forçada (sem expectedVersion).
+        // Arrange
         var existing = SeedChecklistWithViewMode(ModeAnswers(2, SavedModeAt));
 
+        // Act
         var response = await PutAnswersAsync(ModeAnswers(incoming, SavedModeAt.AddDays(daysFromSaved)));
 
+        // Assert
         using (Assert.EnterMultipleScope())
         {
             response.Success.Should().BeTrue();
@@ -2474,10 +2511,13 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: Aparelho com relógio adiantado em um ano.
         // Objetivo: Limitar a data para não travar as próximas escolhas.
+        // Arrange
         var existing = SeedChecklistWithViewMode(ModeAnswers(null));
 
+        // Act
         await PutAnswersAsync(ModeAnswers(0, DateTime.UtcNow.AddYears(1)));
 
+        // Assert
         var stored = ChecklistAnswersDocument.TryReadViewMode(ReadStoredPlain(existing))!;
         using (Assert.EnterMultipleScope())
         {
@@ -2489,17 +2529,36 @@ public sealed class UserKinkChecklistServiceTests
     [Test]
     public async Task UpsertCurrentAsync_WhenStoredViewModeCannotBeRead_ShouldStillSaveAndLogOnlyTheErrorType()
     {
-        // Cenário: Envelope salvo ilegível.
-        // Objetivo: Não bloquear o salvamento nem logar conteúdo.
+        // Cenário: Envelope salvo cifrado para outro dono: a decifragem falha de verdade na autenticação.
+        // Objetivo: Salvar as respostas enviadas e avisar uma única vez, só com o tipo do erro (LGPD).
+        // Arrange
         var existing = BuildExistingForVersionType(ChecklistVersionType.Minimal);
+        existing.PayloadId = Guid.NewGuid();
+        var storedPlain = ModeAnswers(2, SavedModeAt);
+        existing.AnswersJsonProtected = ProtectTestAnswers(storedPlain, existing.UserKinkId + 1, existing.PayloadId);
         ArrangeGetAndUpdate(existing);
+        var readingStored = () => ReadStoredPlain(existing);
+        readingStored.Should().Throw<PayloadUnreadableException>();
+        var sent = BuildEdgingUpsert(ChecklistVersionType.Minimal);
 
-        var response = await PutAnswersAsync(ModeAnswers(3, SavedModeAt));
+        // Act
+        var response = await _sut.UpsertCurrentAsync(existing.UserKinkId, sent);
 
+        // Assert
+        var saved = ReadStoredPlain(existing);
+        var warning = _loggerMock.Invocations.Single(i => i.Method.Name == nameof(IAppLogger.LogWarning));
+        var warningArguments = (object?[])warning.Arguments[1]!;
         using (Assert.EnterMultipleScope())
         {
             response.Success.Should().BeTrue();
-            ChecklistAnswersDocument.TryReadViewMode(ReadStoredPlain(existing))!.Mode.Should().Be(ChecklistViewModeType.Full);
+            saved.Should().Contain(EdgingLegacyId).And.Contain("\"primaryScale\":" + (int)ChecklistScaleLevelType.Favorite);
+            warningArguments.Should().Equal(existing.UserKinkId, nameof(PayloadUnreadableException));
+            LoggedArguments().Should().NotContain(a =>
+                a.Contains("formatVersion", StringComparison.Ordinal)
+                || a.Contains("viewMode", StringComparison.Ordinal)
+                || a.Contains("primaryScale", StringComparison.Ordinal)
+                || a.Contains(EdgingLegacyId, StringComparison.Ordinal)
+                || a.Contains(nameof(ChecklistViewModeType.Stepper), StringComparison.Ordinal));
         }
     }
 
@@ -2511,11 +2570,14 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: Subida de edição e mesclagem de app antigo (sem versionType) sem modo no envio.
         // Objetivo: O modo salvo sobrevive à reconstrução do documento.
+        // Arrange
         var existing = SeedChecklistWithViewMode(ModeAnswers(0, SavedModeAt));
         existing.VersionType = savedEdition ?? ChecklistVersionType.Minimal;
 
+        // Act
         var response = await PutAnswersAsync(ModeAnswers(null), requestedEdition);
 
+        // Assert
         using (Assert.EnterMultipleScope())
         {
             response.Success.Should().BeTrue();
@@ -2528,16 +2590,46 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: Mesmo documento com e sem modo.
         // Objetivo: O modo não altera status nem conclusão.
+        // Arrange
         SeedChecklistWithViewMode(ModeAnswers(null));
         var without = await PutAnswersAsync(ModeAnswers(null));
 
+        // Act
         var with = await PutAnswersAsync(ModeAnswers(3, SavedModeAt));
 
+        // Assert
         using (Assert.EnterMultipleScope())
         {
             with.Data!.Status.Should().Be(without.Data!.Status);
             with.Data.IsComplete.Should().Be(without.Data.IsComplete);
         }
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    public async Task UpsertCurrentAsync_WhenTheChecklistOnlyHasOptOuts_ShouldKeepTheShare(int optOut)
+    {
+        // Cenário: PUT só com uma recusa (inclusive o valor 0) em checklist com link ativo.
+        // Objetivo: Recusa é conteúdo; o link não é revogado.
+        // Arrange
+        var existing = SeedChecklistWithViewMode(ModeAnswers(null));
+        ArrangeActiveShare(existing.Id);
+        var item = _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>()
+            .GetSchema(FormatSchemaVersion)!.Items.First(i => i.Type == ChecklistQuestionType.RestrictedText);
+
+        // Act
+        var response = await PutAnswersAsync(
+            "{\"formatVersion\":3,\"answers\":{\"" + item.QuestionUid + "\":{\"optOut\":" + optOut + "}}}");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.IsShareEnabled.Should().BeTrue();
+            ReadStoredPlain(existing).Should().Contain("\"optOut\":" + optOut);
+        }
+
+        _shareRepositoryMock.Verify(r => r.RevokeActiveByChecklistIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private UserKinkChecklistShare ArrangeActiveShare(long checklistId)
@@ -2560,11 +2652,14 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: PUT sem nenhuma resposta em checklist com link ativo.
         // Objetivo: Revogar o link, invalidar o cache e devolver o checklist sem compartilhamento.
+        // Arrange
         var existing = SeedChecklistWithViewMode(ModeAnswers(null));
         var share = ArrangeActiveShare(existing.Id);
 
+        // Act
         var response = await PutAnswersAsync(ModeAnswers(null));
 
+        // Assert
         using (Assert.EnterMultipleScope())
         {
             response.Success.Should().BeTrue();
@@ -2581,11 +2676,14 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: PUT com resposta em checklist com link ativo.
         // Objetivo: Não revogar; só invalidar o cache.
+        // Arrange
         var existing = SeedChecklistWithViewMode(ModeAnswers(null));
         var share = ArrangeActiveShare(existing.Id);
 
+        // Act
         var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(ChecklistVersionType.Minimal));
 
+        // Assert
         response.Data!.IsShareEnabled.Should().BeTrue();
         _shareRepositoryMock.Verify(r => r.RevokeActiveByChecklistIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
         _sharedChecklistCacheMock.Verify(c => c.InvalidateAsync(share.ShareToken, It.IsAny<CancellationToken>()), Times.Once);
@@ -2596,13 +2694,78 @@ public sealed class UserKinkChecklistServiceTests
     {
         // Cenário: PUT vazio com versão esperada desatualizada.
         // Objetivo: Nada é gravado nem revogado.
+        // Arrange
         var existing = SeedChecklistWithViewMode(ModeAnswers(null));
         ArrangeActiveShare(existing.Id);
 
+        // Act
         var response = await _sut.UpsertCurrentAsync(7, new UpsertUserKinkChecklistRequestDto(
             FormatSchemaVersion, "pt-BR", ModeAnswers(null), DateTime.UtcNow, ExpectedVersion: 99));
 
+        // Assert
         response.StatusCode.Should().Be(409);
         _shareRepositoryMock.Verify(r => r.RevokeActiveByChecklistIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [TestCase(typeof(DbUpdateConcurrencyException))]
+    [TestCase(typeof(InvalidOperationException))]
+    public async Task UpsertCurrentAsync_WhenShareRevocationFails_ShouldReportTheSaveAndStillInvalidateTheCache(Type failure)
+    {
+        // Cenário: A gravação é confirmada e só a revogação do link falha.
+        // Objetivo: Sucesso (nunca conflito de versão), link mantido na resposta, cache invalidado e log só com o tipo.
+        // Arrange
+        var existing = SeedChecklistWithViewMode(ModeAnswers(null));
+        var share = ArrangeActiveShare(existing.Id);
+        _shareRepositoryMock
+            .Setup(r => r.RevokeActiveByChecklistIdAsync(existing.Id, It.IsAny<CancellationToken>()))
+            .ThrowsAsync((Exception)Activator.CreateInstance(failure, "sensitive detail")!);
+
+        using var requestAborted = new CancellationTokenSource();
+
+        // Act
+        var response = await _sut.UpsertCurrentAsync(
+            7,
+            new UpsertUserKinkChecklistRequestDto(
+                FormatSchemaVersion, "pt-BR", ModeAnswers(null), DateTime.UtcNow, VersionType: ChecklistVersionType.Minimal),
+            requestAborted.Token);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.StatusCode.Should().Be(200);
+            response.Data!.IsShareEnabled.Should().BeTrue();
+            LoggedArguments().Should().Contain(failure.Name)
+                .And.NotContain(a => a.Contains("sensitive detail", StringComparison.Ordinal));
+        }
+
+        // A invalidação não pode depender do token da requisição.
+        _sharedChecklistCacheMock.Verify(
+            c => c.InvalidateAsync(share.ShareToken, It.Is<CancellationToken>(t => !t.CanBeCanceled)),
+            Times.Once);
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenLegacyMergeKeepsAnswersOfAnEmptyPut_ShouldKeepTheShare()
+    {
+        // Cenário: App antigo envia vazio para um checklist Completo que tem resposta fora da Mínima.
+        // Objetivo: A decisão de revogar olha o que foi gravado, não o documento enviado.
+        // Arrange
+        var existing = SeedChecklistWithForeignAnswer(ChecklistVersionType.Complete);
+        var share = ArrangeActiveShare(existing.Id);
+
+        // Act
+        var response = await PutAnswersAsync(ModeAnswers(null), null);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.IsShareEnabled.Should().BeTrue();
+            ReadStoredPlain(existing).Should().Contain(ForeignQuestionUid);
+        }
+
+        _shareRepositoryMock.Verify(r => r.RevokeActiveByChecklistIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+        _sharedChecklistCacheMock.Verify(c => c.InvalidateAsync(share.ShareToken, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

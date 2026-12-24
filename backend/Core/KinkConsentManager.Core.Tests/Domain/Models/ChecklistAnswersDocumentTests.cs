@@ -567,6 +567,115 @@ public sealed class ChecklistAnswersDocumentTests
         format.IsKeyed().Should().Be(expected);
     }
 
+    [TestCase(0, ChecklistOptOutType.NotApplicable)]
+    [TestCase(1, ChecklistOptOutType.PreferNotToAnswer)]
+    public void Parse_WhenOptOutIsNumber_ShouldRoundTripInStoredAndPublicJson(int wire, ChecklistOptOutType expected)
+    {
+        // Cenário: Recusa numérica em v3, inclusive o 0 (Não se aplica).
+        // Objetivo: Ler, regravar em ToJson e expor em ToPublicJson.
+        // Arrange
+        var question = Question(SingleLegacyId);
+        var json = $$$$"""{"formatVersion":3,"answers":{"{{{{question.QuestionUid}}}}":{"optOut":{{{{wire}}}}}}}""";
+
+        // Act
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            document.Answers[question.QuestionUid].OptOut.Should().Be(expected);
+            document.HasUnmappedValues.Should().BeFalse();
+            document.ToJson().Should().Contain("\"optOut\":" + wire);
+            document.ToPublicJson().Should().Contain("\"optOut\":" + wire);
+        }
+    }
+
+    [TestCase("not_applicable", 0)]
+    [TestCase("prefer_not_to_answer", 1)]
+    public void Parse_WhenOptOutIsLegacyString_ShouldWriteTheNumber(string wire, int expected)
+    {
+        // Cenário: v2 com a recusa em string.
+        // Objetivo: Regravar como número em v3.
+        // Arrange
+        var json = $$$$"""{"formatVersion":2,"answers":{"{{{{TextLegacyId}}}}":{"optOut":"{{{{wire}}}}"}}}""";
+
+        // Act
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        // Assert
+        document.ToJson().Should().Contain("\"optOut\":" + expected);
+    }
+
+    [TestCase(SingleLegacyId)]
+    [TestCase(MultipleLegacyId)]
+    [TestCase(TextLegacyId)]
+    public void Parse_WhenOptOutComesWithContent_ShouldDiscardOptionsAndTexts(string legacyId)
+    {
+        // Cenário: Recusa enviada junto de opções, "Outro" e texto livre.
+        // Objetivo: A recusa prevalece e o conteúdo é descartado sem erro (minimização).
+        // Arrange
+        var question = Question(legacyId);
+        var option = question.Options.Count > 0 ? question.Options[0].LegacyId : Sentinel;
+        var json = $$$$"""
+            {"formatVersion":3,"answers":{"{{{{question.QuestionUid}}}}":{"optOut":0,"selectedOption":"{{{{option}}}}",
+              "selectedOptions":["{{{{option}}}}"],"otherText":"secret other","customText":"secret text"}}}
+            """;
+
+        // Act
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        // Assert
+        var entry = document.Answers[question.QuestionUid];
+        using (Assert.EnterMultipleScope())
+        {
+            entry.OptOut.Should().Be(ChecklistOptOutType.NotApplicable);
+            entry.SelectedOption.Should().BeNull();
+            entry.SelectedOptionUid.Should().BeNull();
+            entry.SelectedOptions.Should().BeNull();
+            entry.SelectedOptionUids.Should().BeNull();
+            entry.OtherText.Should().BeNull();
+            entry.CustomText.Should().BeNull();
+            document.ToJson().Should().NotContain("secret").And.NotContain("selectedOption");
+        }
+    }
+
+    [TestCase("9")]
+    [TestCase("\"nope\"")]
+    public void Parse_WhenOptOutIsUnknown_ShouldPreserveTheRawValueAndTheContent(string wire)
+    {
+        // Cenário: Recusa fora do mapa.
+        // Objetivo: Não virar enum, preservar o bruto e não apagar o texto.
+        // Arrange
+        var question = Question(TextLegacyId);
+        var json = $$$$"""{"formatVersion":3,"answers":{"{{{{question.QuestionUid}}}}":{"optOut":{{{{wire}}}},"customText":"kept"}}}""";
+
+        // Act
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            document.Answers[question.QuestionUid].OptOut.Should().BeNull();
+            document.HasUnmappedValues.Should().BeTrue();
+            document.ToJson().Should().Contain("\"optOut\":" + wire).And.Contain("kept");
+        }
+    }
+
+    [Test]
+    public void Parse_WhenOptOutIsJsonNull_ShouldTreatItAsAbsent()
+    {
+        // Cenário: optOut null.
+        // Objetivo: Equivaler a ausência.
+        // Arrange
+        var json = $$$$"""{"formatVersion":3,"answers":{"{{{{TextLegacyId}}}}":{"optOut":null,"customText":"kept"}}}""";
+
+        // Act
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        // Assert
+        document.ToJson().Should().NotContain("optOut").And.Contain("kept");
+    }
+
     private ChecklistSchemaItemDefinition Question(string legacyId)
     {
         _catalog.TryResolveItem(Version, legacyId, out var question).Should().BeTrue();
@@ -588,10 +697,13 @@ public sealed class ChecklistAnswersDocumentTests
     {
         // Cenário: Documento v3 com o par do modo, inclusive o 0 (Clássico).
         // Objetivo: Ler, regravar em ToJson e nunca expor em ToPublicJson.
+        // Arrange
         var json = JsonWithViewMode(Pair(wire.ToString(System.Globalization.CultureInfo.InvariantCulture)));
 
+        // Act
         var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
 
+        // Assert
         using (Assert.EnterMultipleScope())
         {
             document.ViewMode!.Mode.Should().Be(expected);
@@ -616,8 +728,13 @@ public sealed class ChecklistAnswersDocumentTests
     {
         // Cenário: Modo desconhecido, fora do intervalo de byte, de tipo errado ou sem data legível.
         // Objetivo: Ignorar o par sem falhar e sem alterar a saída.
-        var document = ChecklistAnswersDocument.Parse(JsonWithViewMode(pair), Version, _catalog, _resolver);
+        // Arrange
+        var json = JsonWithViewMode(pair);
 
+        // Act
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        // Assert
         using (Assert.EnterMultipleScope())
         {
             document.ViewMode.Should().BeNull();
@@ -636,6 +753,13 @@ public sealed class ChecklistAnswersDocumentTests
     {
         // Cenário: Texto ilegível, v1 ou formato desconhecido.
         // Objetivo: Nunca lançar; v1 ignora o modo.
-        ChecklistAnswersDocument.TryReadViewMode(json).Should().BeNull();
+        // Arrange
+        var payload = json;
+
+        // Act
+        var viewMode = ChecklistAnswersDocument.TryReadViewMode(payload);
+
+        // Assert
+        viewMode.Should().BeNull();
     }
 }

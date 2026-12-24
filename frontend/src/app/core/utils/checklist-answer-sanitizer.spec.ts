@@ -1,7 +1,15 @@
 import { ItemResponseValue } from '../models';
-import { ChecklistQuestionType, ChecklistScaleLevelType } from '../models/enums';
+import {
+  ChecklistOptOutType,
+  ChecklistQuestionType,
+  ChecklistScaleLevelType,
+} from '../models/enums';
 import { flattenSchemaItems, loadCompleteSchema } from '../testing/complete-catalog.fixtures';
-import { convertLegacyScaleAnswer, LEGACY_SCALE_CHOICE_MAP } from './checklist-answer-sanitizer';
+import {
+  convertLegacyScaleAnswer,
+  LEGACY_SCALE_CHOICE_MAP,
+  sanitizeResponseFields,
+} from './checklist-answer-sanitizer';
 
 const ITEMS = new Map(flattenSchemaItems(loadCompleteSchema()).map((item) => [item.id, item]));
 
@@ -39,14 +47,19 @@ describe('convertLegacyScaleAnswer', () => {
       const result = convertLegacyScaleAnswer(response, item);
 
       // Assert
+      const converted = expected
+        ? { selectedOption: expected.id, selectedOptionUid: expected.optionUid }
+        : {};
       expect(result).toEqual(
-        expected ? { selectedOption: expected.id, selectedOptionUid: expected.optionUid } : {},
+        scale === ChecklistScaleLevelType.NotApplicable
+          ? { optOut: ChecklistOptOutType.NotApplicable }
+          : converted,
       );
     });
 
     // Cenário: mapa da pergunta confrontado com as opções do catálogo.
-    // Objetivo: só 1, 2 e 3 convertem; o Limite Rígido vai para a opção mais protetora e nenhum destino é afirmativo
-    // (só a mais protetora ou a de dúvida).
+    // Objetivo: só 0 (recusa), 1, 2 e 3 convertem; o Limite Rígido vai para a opção mais protetora e nenhum destino é
+    // afirmativo (só a mais protetora ou a de dúvida).
     it('should only map the limit and curiosity scales to protective or doubt options', () => {
       const optionIds = item.options?.map((option) => option.id) ?? [];
       const allowed = optionIds.filter(
@@ -54,12 +67,16 @@ describe('convertLegacyScaleAnswer', () => {
       );
 
       expect(Object.keys(targets).map(Number)).toEqual([
+        ChecklistScaleLevelType.NotApplicable,
         ChecklistScaleLevelType.HardLimit,
         ChecklistScaleLevelType.SoftLimit,
         ChecklistScaleLevelType.Curious,
       ]);
       expect(targets[ChecklistScaleLevelType.HardLimit]).toBe(optionIds[0]);
-      for (const target of Object.values(targets)) {
+      expect(targets[ChecklistScaleLevelType.NotApplicable]).toBe(
+        ChecklistOptOutType.NotApplicable,
+      );
+      for (const target of Object.values(targets).filter((value) => typeof value === 'string')) {
         expect(allowed).toContain(target);
       }
     });
@@ -103,5 +120,44 @@ describe('convertLegacyScaleAnswer', () => {
     expect(
       convertLegacyScaleAnswer(response, { ...photos, type: ChecklistQuestionType.ScaleMatrix }),
     ).toBe(response);
+  });
+});
+
+describe('sanitizeResponseFields opt-out', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  // Cenário: recusa (número ou string, inclusive o 0) junto de opções e textos.
+  // Objetivo: a recusa prevalece e o conteúdo é descartado.
+  it.each([
+    [0, ChecklistOptOutType.NotApplicable],
+    [1, ChecklistOptOutType.PreferNotToAnswer],
+    ['not_applicable', ChecklistOptOutType.NotApplicable],
+  ])('should keep opt-out %s and drop options and texts', (raw, expected) => {
+    // Arrange
+    const response = {
+      optOut: raw,
+      selectedOption: 'a',
+      selectedOptionUid: 'u',
+      selectedOptions: ['a'],
+      selectedOptionUids: ['u'],
+      otherText: 'other',
+      customText: 'text',
+    };
+
+    // Act
+    const result = sanitizeResponseFields(response);
+
+    // Assert
+    expect(result).toEqual({ optOut: expected });
+  });
+
+  // Cenário: valor fora do mapa.
+  // Objetivo: não vira recusa, o bruto é preservado e o conteúdo fica.
+  it('should preserve an unknown opt-out as raw and keep the content', () => {
+    const result = sanitizeResponseFields({ optOut: 7, customText: 'text' });
+
+    expect(result).toEqual({ rawOptOut: 7, customText: 'text' });
   });
 });

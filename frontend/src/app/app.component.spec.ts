@@ -762,12 +762,12 @@ describe('App', () => {
   });
 
   // Cenário: preenchimento em cada modo e outra página.
-  // Objetivo: o "Voltar ao topo" só some no celular onde há navegação no rodapé (Rápido e Guiado).
+  // Objetivo: o "Voltar ao topo" some no celular em todos os modos de preenchimento e só neles.
   it.each<[string, ChecklistViewMode, boolean]>([
     ['/checklist/fill', 'quick_fill', true],
     ['/checklist/fill', 'stepper', true],
-    ['/checklist/fill', 'classic', false],
-    ['/checklist/fill', 'full', false],
+    ['/checklist/fill', 'classic', true],
+    ['/checklist/fill', 'full', true],
     ['/dashboard', 'quick_fill', false],
   ])('should hide back to top on handset for %s in %s mode: %s', (url, mode, hidden) => {
     // Arrange

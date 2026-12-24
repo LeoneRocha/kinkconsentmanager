@@ -7,6 +7,7 @@ import {
   isQuestionFilled,
 } from './checklist-view.helpers';
 import {
+  ChecklistOptOutType,
   ChecklistQuestionType,
   ChecklistReviewStatusType,
   ChecklistScaleLevelType,
@@ -24,6 +25,30 @@ describe('checklist-view.helpers (prefilled)', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  // Cenário: recusa em pergunta sem escala, inclusive o 0, com e sem revisão pendente; e em escala.
+  // Objetivo: conta como respondida só nas não escala; prefilled segue pendente.
+  it('should treat an opt-out as answered only on non scale questions', () => {
+    // Arrange
+    const answer: ItemResponseValue = { optOut: ChecklistOptOutType.NotApplicable };
+    const scaleItem = buildGroup({
+      id: 'g_scale',
+      items: [{ id: 'rope', type: ChecklistQuestionType.ScaleMatrix }],
+    }).items[0];
+
+    // Act
+    const filled = group.items.map((item) => isQuestionFilled(item, answer));
+
+    // Assert
+    expect(filled).toEqual([true, true]);
+    expect(isQuestionFilled(scaleItem, answer)).toBe(false);
+    expect(
+      isQuestionAnswered(textItem, {
+        ...answer,
+        reviewStatus: ChecklistReviewStatusType.Prefilled,
+      }),
+    ).toBe(false);
   });
 
   // Cenário: resposta com valor e status prefilled.

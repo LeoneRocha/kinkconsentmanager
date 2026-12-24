@@ -1,17 +1,10 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using KinkConsentManager.Core.Domain.DTOs.Authentication;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
-using KinkConsentManager.Core.Domain.Enums;
-using KinkConsentManager.Core.Domain.Interfaces.Services;
-using KinkConsentManager.Core.Domain.Localization.MessageKeys;
-using KinkConsentManager.Core.Infrastructure.Data;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using SmartCoreHub.Core.SDK.Domain.DTOs.Common;
 
@@ -54,6 +47,7 @@ public sealed class ChecklistAccountSyncApiIntegrationTests
     {
         // Cenário: Checklist completo compartilhado (link já em cache) e depois um PUT sem nenhuma resposta.
         // Objetivo: O link público deixa de existir e o checklist vazio continua na conta.
+        // Arrange
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var tokens = await RegisterAndLoginAsync($"empty_{suffix}", $"empty_{suffix}@example.com", StrongPassword);
         await SendAuthorizedAsync(
@@ -69,12 +63,14 @@ public sealed class ChecklistAccountSyncApiIntegrationTests
         var token = (await share.Content.ReadFromJsonAsync<ServiceResponse<ChecklistShareDto>>(JsonOptions))!.Data!.ShareToken;
         (await GetPublicAsync(token)).StatusCode.Should().Be(HttpStatusCode.OK);
 
+        // Act
         var put = await SendAuthorizedAsync(
             HttpMethod.Put,
             ChecklistCurrentUri,
             tokens.AccessToken,
             new UpsertUserKinkChecklistRequestDto(SchemaVersion, "pt-BR", "{\"formatVersion\":3,\"answers\":{}}", DateTime.UtcNow));
 
+        // Assert
         put.StatusCode.Should().Be(HttpStatusCode.OK);
         (await GetPublicAsync(token)).StatusCode.Should().Be(HttpStatusCode.NotFound);
         var current = await GetCurrentAsync(tokens.AccessToken);
@@ -86,6 +82,7 @@ public sealed class ChecklistAccountSyncApiIntegrationTests
     {
         // Cenário: PUT com o modo de preenchimento, share, GET público (duas vezes, a segunda do cache) e PUT com modo inválido.
         // Objetivo: GET autenticado devolve o par, o link público nunca o expõe e valor inválido retorna 200 sem perder o salvo.
+        // Arrange
         var suffix = Guid.NewGuid().ToString("N")[..8];
         var tokens = await RegisterAndLoginAsync($"mode_{suffix}", $"mode_{suffix}@example.com", StrongPassword);
         var first = await SendAuthorizedAsync(
@@ -98,6 +95,7 @@ public sealed class ChecklistAccountSyncApiIntegrationTests
         root["viewMode"] = 0;
         root["viewModeUpdatedAt"] = "2026-12-01T10:00:00.000Z";
 
+        // Act + Assert (ida e volta, link público e valor inválido em sequência)
         var put = await SendAuthorizedAsync(
             HttpMethod.Put,
             ChecklistCurrentUri,
@@ -150,64 +148,15 @@ public sealed class ChecklistAccountSyncApiIntegrationTests
         return body!.Data!;
     }
 
-    private string BuildCompleteAnswersJson()
-    {
-        using var scope = _factory.Services.CreateScope();
-        var catalog = scope.ServiceProvider.GetRequiredService<IChecklistSchemaCatalog>();
-        var schema = catalog.GetSchema("1.0.0")!;
-        var map = new Dictionary<string, object>(StringComparer.Ordinal);
-        foreach (var item in schema.Items)
-        {
-            map[item.Id] = item.Type switch
-            {
-                ChecklistQuestionType.ScaleMatrix => new { primaryScale = "enjoy" },
-                ChecklistQuestionType.SingleChoice => new { selectedOption = item.Options[0].LegacyId },
-                ChecklistQuestionType.MultipleChoice => new { selectedOptions = new[] { item.Options[0].LegacyId } },
-                ChecklistQuestionType.RestrictedText => new { customText = "Safety note" },
-                _ => new { primaryScale = "not_applicable" }
-            };
-        }
+    private string BuildCompleteAnswersJson() => AuthFlowTestHelper.BuildCompleteAnswersJson(_factory);
 
-        return JsonSerializer.Serialize(map);
-    }
+    private Task<LoginResponseDto> RegisterAndLoginAsync(string login, string email, string password) =>
+        AuthFlowTestHelper.RegisterAndLoginAsync(_client, _factory, login, email, password);
 
-    private async Task<LoginResponseDto> RegisterAndLoginAsync(string login, string email, string password)
-    {
-        await AuthFlowTestHelper.RegisterAndActivateAsync(_client, _factory, login, email, password);
-
-        var loginRes = await _client.PostAsJsonAsync(
-            "/api/v1/auth/login",
-            new LoginDto
-            {
-                LoginOrEmail = login,
-                Password = password
-            });
-        loginRes.StatusCode.Should().Be(HttpStatusCode.OK);
-
-        var body = await loginRes.Content.ReadFromJsonAsync<ServiceResponse<LoginResponseDto>>(JsonOptions);
-        return body!.Data!;
-    }
-
-    private async Task<HttpResponseMessage> SendAuthorizedAsync(
+    private Task<HttpResponseMessage> SendAuthorizedAsync(
         HttpMethod method,
         string uri,
         string accessToken,
-        object? payload = null,
-        string? acceptLanguage = null)
-    {
-        using var request = new HttpRequestMessage(method, uri);
-
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-        if (!string.IsNullOrWhiteSpace(acceptLanguage))
-        {
-            request.Headers.AcceptLanguage.ParseAdd(acceptLanguage);
-        }
-
-        if (payload is not null)
-        {
-            request.Content = JsonContent.Create(payload);
-        }
-
-        return await _client.SendAsync(request);
-    }
+        object? payload = null) =>
+        AuthFlowTestHelper.SendAuthorizedAsync(_client, method, uri, accessToken, payload);
 }

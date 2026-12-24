@@ -208,3 +208,27 @@
   border: 1px solid var(--kcm-status-#{$tone}-fg);
   color: var(--kcm-status-#{$tone}-fg);
 }
+
+// Bloco "Outras respostas" (recusas): tracejado e em texto secundário, mais discreto que as opções normais.
+@mixin opt-out-block {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 0.375rem;
+  padding: 0.625rem;
+  border: 1px dashed v.$border-strong;
+  border-radius: v.$radius-sm;
+}
+
+// Título e dica do bloco "Outras respostas": ocupam a linha inteira.
+@mixin opt-out-title {
+  grid-column: 1 / -1;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: v.$text-secondary;
+}
+
+@mixin opt-out-hint {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  color: v.$text-muted;
+}

@@ -52,6 +52,9 @@ export const SCALE_LEVEL_MAP = Object.freeze({
 /** Status de revisão. */
 export const REVIEW_STATUS_MAP = Object.freeze({ prefilled: 0, reviewed: 1 });
 
+/** Recusa de resposta (`ChecklistOptOutType`). */
+export const OPT_OUT_MAP = Object.freeze({ not_applicable: 0, prefer_not_to_answer: 1 });
+
 /**
  * Converte um valor (string legada ou número já mapeado) no número do fio.
  * Lança erro se estiver fora do mapa.

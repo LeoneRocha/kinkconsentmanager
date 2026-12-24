@@ -8,6 +8,7 @@ import {
   ChecklistSchema,
   ChecklistViewModePreference,
 } from '../models';
+import { ChecklistQuestionType } from '../models/enums';
 import {
   canonicalOption,
   clampOtherText,
@@ -400,6 +401,10 @@ export class ChecklistAnswersPayloadService {
 
     this.assignDefined(entry, 'otherText', sanitized.otherText);
     this.assignDefined(entry, 'customText', sanitized.customText);
+    // A API recusa `optOut` em pergunta de escala.
+    if (item.type !== ChecklistQuestionType.ScaleMatrix) {
+      this.assignDefined(entry, 'optOut', sanitized.optOut);
+    }
     this.assignDefined(entry, 'origin', sanitized.origin);
     this.assignDefined(entry, 'reviewStatus', sanitized.reviewStatus);
 
@@ -451,6 +456,7 @@ export class ChecklistAnswersPayloadService {
     this.assignDefined(entry, 'selectedOptions', sanitized.selectedOptions);
     this.assignDefined(entry, 'otherText', sanitized.otherText);
     this.assignDefined(entry, 'customText', sanitized.customText);
+    this.assignDefined(entry, 'optOut', sanitized.optOut);
     this.assignDefined(entry, 'origin', sanitized.origin);
     this.assignDefined(entry, 'reviewStatus', sanitized.reviewStatus);
     return entry;

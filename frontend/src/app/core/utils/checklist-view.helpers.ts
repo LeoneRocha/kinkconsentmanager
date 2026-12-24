@@ -77,6 +77,11 @@ export function isQuestionFilled(
     return false;
   }
 
+  // Recusa conta como respondida nas perguntas sem escala (0 é "Não se aplica").
+  if (item.type !== ChecklistQuestionType.ScaleMatrix && answer.optOut !== undefined) {
+    return true;
+  }
+
   switch (item.type) {
     case ChecklistQuestionType.ScaleMatrix:
       // `NotApplicable` vale 0: a checagem é por ausência, nunca por valor falsy.

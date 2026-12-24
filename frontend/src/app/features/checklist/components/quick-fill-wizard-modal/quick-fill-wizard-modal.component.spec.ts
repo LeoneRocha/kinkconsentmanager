@@ -1,7 +1,9 @@
+import { TEST_OPT_OUT_LABELS } from '../../../../core/testing/opt-out-labels.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   GroupDefinition,
   ItemResponseValue,
+  optOutPatch,
   OTHER_OPTION_VALUE,
   ResolvedPreviewTexts,
   ScaleOption,
@@ -10,6 +12,7 @@ import { QuickFillWizardModalComponent } from './quick-fill-wizard-modal.compone
 import { FakeIntersectionObserver } from '../../../../core/testing/fake-intersection-observer';
 import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
 import {
+  ChecklistOptOutType,
   ChecklistQuestionType,
   ChecklistReviewStatusType,
   ChecklistRolePairType,
@@ -99,6 +102,7 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
   generatedAtValue: '2026-11-22',
   notAnsweredLabel: 'Not answered',
   otherLabel: 'Other',
+  optOutLabels: TEST_OPT_OUT_LABELS,
   scales: {
     hard_limit: 'Hard Limit',
     soft_limit: 'Soft Limit',
@@ -189,7 +193,7 @@ describe('QuickFillWizardModalComponent', () => {
     );
     expect(hostEl.querySelector('.quick-fill__context--prev')).toBeNull();
     expect(hostEl.querySelector('.quick-fill__context--next')).toBeNull();
-    expect(hostEl.querySelectorAll('.quick-fill__option-btn')).toHaveLength(3);
+    expect(hostEl.querySelectorAll('.quick-fill__option-btn')).toHaveLength(5);
   });
 
   // Cenário: Preenchimento de escolha única, múltipla escolha (com Outro) e texto restrito no Preenchimento Rápido.
@@ -217,7 +221,7 @@ describe('QuickFillWizardModalComponent', () => {
 
     // Step 2/6: multiple_choice -> toggle opt_c & Other without auto-advancing
     const optionBtns = hostEl.querySelectorAll<HTMLButtonElement>('.quick-fill__option-btn');
-    expect(optionBtns).toHaveLength(3);
+    expect(optionBtns).toHaveLength(5);
 
     optionBtns[0].click();
     await setBaseInputs({
@@ -964,15 +968,18 @@ describe('QuickFillWizardModalComponent', () => {
     // Cenário: Clique na opção já marcada no Preenchimento Rápido.
     // Objetivo: Desmarcar sem avançar de pergunta.
     it('should clear the checked option on click', async () => {
+      // Arrange
       await setBaseInputs({ answers: { item_safeword: { selectedOption: 'opt_a' } } });
       component['currentIndex'].set(0);
       await fixture.whenStable();
       const emitted: unknown[] = [];
       component.answerChange.subscribe((event) => emitted.push(event));
 
+      // Act
       options()[0].click();
       await fixture.whenStable();
 
+      // Assert
       expect(emitted).toEqual([
         {
           itemId: 'item_safeword',
@@ -985,22 +992,25 @@ describe('QuickFillWizardModalComponent', () => {
     // Cenário: Setas, Home e End com o foco no grupo de rádio.
     // Objetivo: Mover o foco (tabindex itinerante) sem marcar nem trocar de pergunta.
     it('should rove focus between options without selecting or navigating', async () => {
+      // Arrange
       await setBaseInputs({ answers: { item_safeword: { selectedOption: 'opt_a' } } });
       component['currentIndex'].set(0);
       await fixture.whenStable();
       const emitted: unknown[] = [];
       component.answerChange.subscribe((event) => emitted.push(event));
-      expect(options().map((option) => option.tabIndex)).toEqual([0, -1, -1]);
+      expect(options().map((option) => option.tabIndex)).toEqual([0, -1, -1, -1, -1]);
 
+      // Act
       options()[0].focus();
       press(options()[0], 'ArrowDown');
       press(options()[1], 'End');
-      press(options()[2], 'ArrowRight');
+      press(options()[4], 'ArrowRight');
       press(options()[0], 'ArrowLeft');
       await fixture.whenStable();
 
-      expect(document.activeElement).toBe(options()[2]);
-      expect(options().map((option) => option.tabIndex)).toEqual([-1, -1, 0]);
+      // Assert
+      expect(document.activeElement).toBe(options()[4]);
+      expect(options().map((option) => option.tabIndex)).toEqual([-1, -1, -1, -1, 0]);
       expect(component['safeIndex']()).toBe(0);
       expect(emitted).toEqual([]);
     });
@@ -1008,16 +1018,131 @@ describe('QuickFillWizardModalComponent', () => {
     // Cenário: Perguntas de tipos diferentes.
     // Objetivo: A dica descreve os atalhos do tipo atual, com a quantidade de opções.
     it.each([
-      [0, 'teclas 1–3 escolhem uma opção'],
-      [1, 'teclas 1–3 marcam ou desmarcam'],
+      [0, 'teclas 1–5 escolhem uma opção'],
+      [1, 'teclas 1–5 marcam ou desmarcam'],
       [2, 'fora do campo de texto'],
       [3, 'teclas numéricas'],
     ])('should describe the shortcuts of step %i', async (index, expected) => {
+      // Arrange
       await setBaseInputs();
+
+      // Act
       component['currentIndex'].set(index);
       await fixture.whenStable();
 
+      // Assert
       expect(hint()).toContain(expected);
+    });
+  });
+
+  describe('opt-out choices', () => {
+    const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const openStep = async (
+      index: number,
+      answers: Readonly<Record<string, ItemResponseValue>> = {},
+    ): Promise<{ itemId: string; patch: Partial<ItemResponseValue> }[]> => {
+      await setBaseInputs({ answers });
+      component['currentIndex'].set(index);
+      await fixture.whenStable();
+      const emitted: { itemId: string; patch: Partial<ItemResponseValue> }[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+      return emitted;
+    };
+    const press = async (key: string): Promise<void> => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await fixture.whenStable();
+    };
+
+    // Cenário: número da recusa na escolha única (a numeração segue depois do "Outro"), inclusive o valor 0.
+    // Objetivo: grava a recusa e avança.
+    it.each([
+      ['4', ChecklistOptOutType.NotApplicable],
+      ['5', ChecklistOptOutType.PreferNotToAnswer],
+    ])('should pick the opt-out with key %s and advance', async (key, optOut) => {
+      // Arrange
+      const emitted = await openStep(0);
+
+      // Act
+      await press(key);
+
+      // Assert
+      expect(emitted).toEqual([{ itemId: 'item_safeword', patch: optOutPatch(optOut) }]);
+      expect(component['safeIndex']()).toBe(1);
+    });
+
+    // Cenário: recusa na múltipla escolha.
+    // Objetivo: apaga as opções e não avança.
+    it('should replace the options with the opt-out without advancing on multiple choice', async () => {
+      // Arrange
+      const emitted = await openStep(1, { item_aftercare: { selectedOptions: ['opt_c'] } });
+
+      // Act
+      await press('4');
+
+      // Assert
+      expect(emitted).toEqual([
+        { itemId: 'item_aftercare', patch: optOutPatch(ChecklistOptOutType.NotApplicable) },
+      ]);
+      expect(component['safeIndex']()).toBe(1);
+    });
+
+    // Cenário: "0" sobre uma recusa de valor 0.
+    // Objetivo: limpa a recusa.
+    it.each([
+      [0, 'item_safeword'],
+      [1, 'item_aftercare'],
+      [2, 'item_allergies'],
+    ])('should clear the opt-out with key 0 on step %i', async (index, itemId) => {
+      // Arrange
+      const emitted = await openStep(index, {
+        [itemId]: { optOut: ChecklistOptOutType.NotApplicable },
+      });
+
+      // Act
+      await press('0');
+
+      // Assert
+      expect(emitted[0].patch).toHaveProperty('optOut', undefined);
+    });
+
+    // Cenário: recusa 0 na escolha única.
+    // Objetivo: aparece marcada dentro do grupo nomeado e conta como respondida.
+    it('should show the value 0 as selected inside the named group', async () => {
+      // Arrange
+      await openStep(0, { item_safeword: { optOut: ChecklistOptOutType.NotApplicable } });
+
+      // Act
+      const group = host().querySelector('.quick-fill__opt-out')!;
+
+      // Assert
+      expect(group.getAttribute('role')).toBe('group');
+      expect(group.querySelector('[aria-checked="true"]')?.getAttribute('title')).toBe(
+        TEST_OPT_OUT_LABELS.notApplicable,
+      );
+      expect(component['isCurrentStepAnswered']()).toBe(true);
+    });
+
+    // Cenário: pergunta de texto com recusa.
+    // Objetivo: textarea desativado, sem avanço, e o texto volta do rascunho ao desmarcar.
+    it('should handle the opt-out of a text step keeping the draft in memory', async () => {
+      // Arrange
+      const emitted = await openStep(2, { item_allergies: { customText: 'secret' } });
+      const box = (): HTMLInputElement =>
+        host().querySelector<HTMLInputElement>('app-opt-out-choices input')!;
+
+      // Act
+      box().click();
+      await setBaseInputs({
+        answers: { item_allergies: { optOut: ChecklistOptOutType.NotApplicable } },
+      });
+      const disabled = host().querySelector('textarea')!.disabled;
+      box().click();
+
+      // Assert
+      expect(emitted[0].patch).toEqual(optOutPatch(ChecklistOptOutType.NotApplicable));
+      expect(disabled).toBe(true);
+      expect(emitted[1].patch).toEqual({ ...optOutPatch(undefined), customText: 'secret' });
+      expect(component['safeIndex']()).toBe(2);
     });
   });
 
@@ -1040,15 +1165,18 @@ describe('QuickFillWizardModalComponent', () => {
         { itemId: 'item_checkin', patch: { primaryScale: undefined } },
       ],
     ])('should clear the %s without advancing', async (_label, index, answers, key, expected) => {
+      // Arrange
       await setBaseInputs({ answers });
       component['currentIndex'].set(index);
       await fixture.whenStable();
       const emitted: unknown[] = [];
       component.answerChange.subscribe((event) => emitted.push(event));
 
+      // Act
       window.dispatchEvent(new KeyboardEvent('keydown', { key }));
       await fixture.whenStable();
 
+      // Assert
       expect(emitted).toEqual([expected]);
       expect(component['safeIndex']()).toBe(index);
     });

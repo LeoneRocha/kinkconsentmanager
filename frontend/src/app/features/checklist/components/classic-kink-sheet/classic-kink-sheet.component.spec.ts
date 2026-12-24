@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from '../../../../core/testing/opt-out-labels.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -86,6 +87,7 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
   generatedAtValue: '2026-11-22',
   notAnsweredLabel: 'Not answered',
   otherLabel: 'Other',
+  optOutLabels: TEST_OPT_OUT_LABELS,
   scales: {
     hard_limit: 'Hard Limit',
     soft_limit: 'Soft Limit',

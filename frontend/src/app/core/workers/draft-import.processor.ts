@@ -1,5 +1,11 @@
 import { DraftAnswerEntry, DraftValidationResult, SupportedLanguage } from '../models';
-import { ChecklistScaleLevelType, ChecklistVersionType, parseScaleLevel } from '../models/enums';
+import {
+  ChecklistOptOutType,
+  ChecklistScaleLevelType,
+  ChecklistVersionType,
+  parseOptOut,
+  parseScaleLevel,
+} from '../models/enums';
 import { isFillableVersion, resolveVersionType } from '../utils/checklist-version.helper';
 
 /** Etapas da importação, usadas para informar o progresso. */
@@ -76,6 +82,7 @@ function sanitizeAnswerEntry(
     selectedOptionUids?: readonly (string | null)[];
     otherText?: string;
     customText?: string;
+    optOut?: ChecklistOptOutType;
   } = {};
 
   const stringFields = [
@@ -102,6 +109,7 @@ function sanitizeAnswerEntry(
   }
 
   sanitizeScaleFields(itemId, raw, cleaned, errors);
+  sanitizeOptOutField(itemId, raw['optOut'], cleaned, errors);
 
   const rawSelectedOptions = raw['selectedOptions'];
   if (rawSelectedOptions !== undefined) {
@@ -146,6 +154,24 @@ function sanitizeScaleFields(
     }
     cleaned[field] = parsed;
   }
+}
+
+/** Valida a recusa de resposta. O 0 (`NotApplicable`) é válido: a checagem é por `null`, nunca por valor falsy. */
+function sanitizeOptOutField(
+  itemId: string,
+  rawOptOut: unknown,
+  cleaned: { optOut?: ChecklistOptOutType },
+  errors: string[],
+): void {
+  if (rawOptOut === undefined || rawOptOut === null || rawOptOut === '') {
+    return;
+  }
+  const parsed = parseOptOut(rawOptOut);
+  if (parsed === null) {
+    errors.push(`Invalid "optOut" value for item "${itemId}".`);
+    return;
+  }
+  cleaned.optOut = parsed;
 }
 
 /** Verifica se o elemento de `selectedOptionUids` é nulo ou string dentro do limite. */

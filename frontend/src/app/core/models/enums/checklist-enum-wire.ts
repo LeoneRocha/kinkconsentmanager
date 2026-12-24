@@ -1,4 +1,5 @@
 import { ChecklistItemOriginType } from './checklist-item-origin-type';
+import { ChecklistOptOutType } from './checklist-opt-out-type';
 import { ChecklistParticipantRoleType } from './checklist-participant-role-type';
 import { ChecklistQuestionType } from './checklist-question-type';
 import { ChecklistReviewStatusType } from './checklist-review-status-type';
@@ -64,6 +65,11 @@ const REVIEW_STATUS_BY_LEGACY: LegacyMap<ChecklistReviewStatusType> = {
   reviewed: ChecklistReviewStatusType.Reviewed,
 };
 
+const OPT_OUT_BY_LEGACY: LegacyMap<ChecklistOptOutType> = {
+  not_applicable: ChecklistOptOutType.NotApplicable,
+  prefer_not_to_answer: ChecklistOptOutType.PreferNotToAnswer,
+};
+
 /** Inverte um mapa string legada -> valor. */
 function invert<T extends number>(map: LegacyMap<T>): LegacyKeys<T> {
   const result = {} as Record<number, string>;
@@ -78,6 +84,7 @@ const ORIGIN_KEYS = invert(ORIGIN_BY_LEGACY);
 const ROLE_PAIR_KEYS = invert(ROLE_PAIR_BY_LEGACY);
 const PARTICIPANT_ROLE_KEYS = invert(PARTICIPANT_ROLE_BY_LEGACY);
 const SCALE_LEVEL_KEYS = invert(SCALE_LEVEL_BY_LEGACY);
+const OPT_OUT_KEYS = invert(OPT_OUT_BY_LEGACY);
 const REVIEW_STATUS_KEYS = invert(REVIEW_STATUS_BY_LEGACY);
 
 /**
@@ -128,6 +135,11 @@ export function parseReviewStatus(raw: unknown): ChecklistReviewStatusType | nul
   return parseWire(raw, REVIEW_STATUS_BY_LEGACY, REVIEW_STATUS_KEYS);
 }
 
+/** Lê a recusa de resposta (string legada ou número); 0 é válido e fora do mapa vira `null`. */
+export function parseOptOut(raw: unknown): ChecklistOptOutType | null {
+  return parseWire(raw, OPT_OUT_BY_LEGACY, OPT_OUT_KEYS);
+}
+
 /** Devolve a string legada do tipo de pergunta. */
 export function questionTypeToLegacyKey(value: ChecklistQuestionType): string {
   return QUESTION_TYPE_KEYS[value];
@@ -156,4 +168,9 @@ export function scaleLevelToLegacyKey(value: ChecklistScaleLevelType): string {
 /** Devolve a string legada do status de revisão. */
 export function reviewStatusToLegacyKey(value: ChecklistReviewStatusType): string {
   return REVIEW_STATUS_KEYS[value];
+}
+
+/** String legada da recusa de resposta. */
+export function optOutToLegacyKey(value: ChecklistOptOutType): string {
+  return OPT_OUT_KEYS[value];
 }

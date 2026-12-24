@@ -14,18 +14,21 @@ import {
 } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { CompletionBannerComponent } from '../../../../shared/components';
+import { CompletionBannerComponent, OptOutChoicesComponent } from '../../../../shared/components';
 import { ReviewOnVisibleDirective } from '../../../../shared/directives';
 import {
   getScaleAnswerValue,
   GroupDefinition,
   ItemDefinition,
   ItemResponseValue,
+  optOutPatch,
+  optOutUiValue,
   OTHER_OPTION_VALUE,
   DEFAULT_OTHER_TEXT_MAX_LENGTH,
   resolveChoiceOptionLabel,
   ResolvedPreviewTexts,
   resolveItemScales,
+  resolveOptOutChoices,
   resolveOrderedChoiceOptions,
   resolveScaleLabel,
   ScaleId,
@@ -41,10 +44,12 @@ import {
   isQuestionAnswered,
 } from '../../utils/checklist-view.helpers';
 import {
+  ChecklistOptOutType,
   ChecklistQuestionType,
   ChecklistReviewStatusType,
   scaleLevelToLegacyKey,
 } from '../../../../core/models/enums';
+import { OptOutTextDrafts } from '../../../../core/utils/opt-out-text-drafts';
 
 /** Rótulos textuais do assistente de preenchimento rápido. */
 export interface QuickFillLabels {
@@ -92,6 +97,8 @@ export interface QuickFillChoiceOption {
   readonly value: string;
   readonly label: string;
   readonly isOther: boolean;
+  /** Presente só nas recusas ("Não se aplica" = 0 é válido). */
+  readonly optOut?: ChecklistOptOutType;
 }
 
 /** Passo sequencial do preenchimento rápido; matrizes de escala geram um passo por papel. */
@@ -146,9 +153,12 @@ function isClearShortcut(event: KeyboardEvent): boolean {
   return event.key === '0' || event.code === 'Digit0' || event.code === 'Numpad0';
 }
 
-/** Indica se o alvo do evento é um campo de entrada, onde os atalhos devem ser ignorados. */
+/** Indica se o alvo do evento é um campo de entrada, onde os atalhos devem ser ignorados (a caixa de marcar não digita). */
 function isInteractiveInputTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+  if (target instanceof HTMLInputElement && target.type === 'checkbox') {
     return false;
   }
   const tagName = target.tagName.toUpperCase();
@@ -164,6 +174,7 @@ function isInteractiveInputTarget(target: EventTarget | null): boolean {
     MatButtonModule,
     MatTooltipModule,
     CompletionBannerComponent,
+    OptOutChoicesComponent,
     ReviewOnVisibleDirective,
   ],
   templateUrl: './quick-fill-wizard-modal.component.html',
@@ -224,6 +235,8 @@ export class QuickFillWizardModalComponent {
 
   /** Valor reservado da opção "outro". */
   protected readonly otherOptionValue = OTHER_OPTION_VALUE;
+  /** Textos apagados por uma recusa, guardados só enquanto o componente existe. */
+  private readonly drafts = new OptOutTextDrafts();
   /** Índice bruto do passo atual; pode igualar o total de passos para indicar a tela de conclusão. */
   private readonly currentIndex = signal(0);
   /** Visibilidade anterior, para detectar a abertura do assistente. */
@@ -373,7 +386,32 @@ export class QuickFillWizardModalComponent {
         isOther: true,
       });
     }
+    // As recusas ficam no fim, com a numeração seguindo.
+    for (const choice of resolveOptOutChoices(texts.optOutLabels)) {
+      list.push({
+        id: choice.uiValue,
+        value: choice.uiValue,
+        label: choice.label,
+        isOther: false,
+        optOut: choice.value,
+      });
+    }
     return list;
+  });
+
+  /** Opções do catálogo (e "outro"), sem as recusas. */
+  protected readonly regularChoiceOptions = computed(() =>
+    this.currentChoiceOptions().filter((option) => option.optOut === undefined),
+  );
+  /** As recusas, agrupadas depois das opções. */
+  protected readonly optOutChoiceOptions = computed(() =>
+    this.currentChoiceOptions().filter((option) => option.optOut !== undefined),
+  );
+
+  /** Opção marcada na escolha única; a recusa usa o valor de interface. */
+  protected readonly selectedSingleValue = computed<string | undefined>(() => {
+    const answer = this.currentAnswer();
+    return answer?.optOut === undefined ? answer?.selectedOption : optOutUiValue(answer.optOut);
   });
 
   /** Dica de atalhos conforme o tipo da pergunta atual. */
@@ -402,7 +440,7 @@ export class QuickFillWizardModalComponent {
   /** Única opção da escolha única que entra na ordem de Tab: a focada, senão a marcada, senão a primeira. */
   protected readonly tabbableOptionId = computed<string | null>(() => {
     const options = this.currentChoiceOptions();
-    const selected = this.currentAnswer()?.selectedOption;
+    const selected = this.selectedSingleValue();
     const current =
       options.find((option) => option.id === this.focusedOptionId()) ??
       options.find((option) => option.value === selected) ??
@@ -741,13 +779,18 @@ export class QuickFillWizardModalComponent {
     }
 
     this.hasUserInteracted = true;
+    const optOut = this.findOptOut(optionId);
+    if (optOut !== undefined) {
+      this.emitOptOut(step, optOut);
+      this.advanceAfterAnswer(step);
+      return;
+    }
     if (step.item.allowOtherOption) {
       this.answerChange.emit({
         itemId: step.itemId,
         patch: {
           selectedOption: optionId,
-          otherText:
-            optionId === OTHER_OPTION_VALUE ? (this.currentAnswer()?.otherText ?? '') : undefined,
+          otherText: optionId === OTHER_OPTION_VALUE ? this.resumedOtherText(step) : undefined,
         },
       });
     } else {
@@ -765,7 +808,7 @@ export class QuickFillWizardModalComponent {
   /** Clique (ou Enter/Espaço) numa opção de escolha única: na já marcada desmarca, sem avançar. */
   protected onSingleOptionClick(optionId: string): void {
     const step = this.currentStep();
-    if (step && this.currentAnswer()?.selectedOption === optionId) {
+    if (step && this.selectedSingleValue() === optionId) {
       this.clearCurrentStep();
       return;
     }
@@ -806,6 +849,11 @@ export class QuickFillWizardModalComponent {
     }
 
     this.hasUserInteracted = true;
+    const optOut = this.findOptOut(optionId);
+    if (optOut !== undefined) {
+      this.emitOptOut(step, this.currentAnswer()?.optOut === optOut ? undefined : optOut);
+      return;
+    }
     const current = this.currentAnswer()?.selectedOptions ?? [];
     const checked = !current.includes(optionId);
     const nextSelectedOptions = checked
@@ -818,7 +866,7 @@ export class QuickFillWizardModalComponent {
         itemId: step.itemId,
         patch: {
           selectedOptions: nextSelectedOptions,
-          otherText: hasOther ? (this.currentAnswer()?.otherText ?? '') : undefined,
+          otherText: hasOther ? this.resumedOtherText(step) : undefined,
         },
       });
       return;
@@ -830,9 +878,45 @@ export class QuickFillWizardModalComponent {
     });
   }
 
+  /** Marca ou desmarca a recusa no passo de texto. */
+  protected onTextOptOutChange(optOut: ChecklistOptOutType | undefined): void {
+    const step = this.currentStep();
+    if (step?.itemType !== ChecklistQuestionType.RestrictedText) {
+      return;
+    }
+    this.hasUserInteracted = true;
+    this.emitOptOut(step, optOut);
+  }
+
+  /** Recusa representada por uma opção da lista, ou `undefined`. O 0 é válido. */
+  private findOptOut(optionId: string): ChecklistOptOutType | undefined {
+    return this.currentChoiceOptions().find((option) => option.id === optionId)?.optOut;
+  }
+
+  /**
+   * Marca a recusa, apagando opções e textos (os textos ficam só no rascunho em memória), ou a desmarca, devolvendo o
+   * texto livre que a pessoa tinha escrito.
+   */
+  private emitOptOut(step: QuickFillStep, optOut: ChecklistOptOutType | undefined): void {
+    let patch = optOutPatch(optOut);
+    if (optOut !== undefined) {
+      this.drafts.remember(step.itemId, this.currentAnswer());
+    } else if (step.itemType === ChecklistQuestionType.RestrictedText) {
+      patch = { ...patch, customText: this.drafts.takeCustomText(step.itemId) };
+    }
+    this.answerChange.emit({ itemId: step.itemId, patch });
+  }
+
+  /** Texto de "outro" atual ou o guardado antes de uma recusa. */
+  private resumedOtherText(step: QuickFillStep): string {
+    return this.currentAnswer()?.otherText ?? this.drafts.takeOtherText(step.itemId) ?? '';
+  }
+
   /** Preenche `{count}` com a quantidade de opções com atalho numérico (no máximo 9). */
   private withShortcutCount(hint: string | undefined): string {
-    return (hint ?? '').replace('{count}', String(Math.min(this.currentChoiceOptions().length, 9)));
+    // Com as duas recusas há sempre ao menos três opções: não existe dica no singular.
+    const count = Math.min(this.currentChoiceOptions().length, 9);
+    return (hint ?? '').replace('{count}', String(count));
   }
 
   /** Indica se a opção está marcada na escolha múltipla atual. */
@@ -922,6 +1006,7 @@ export class QuickFillWizardModalComponent {
     }
 
     this.hasUserInteracted = true;
+    this.drafts.forget(step.itemId);
 
     switch (step.itemType) {
       case ChecklistQuestionType.ScaleMatrix:
@@ -930,19 +1015,19 @@ export class QuickFillWizardModalComponent {
       case ChecklistQuestionType.SingleChoice:
         this.answerChange.emit({
           itemId: step.itemId,
-          patch: { selectedOption: undefined, otherText: undefined },
+          patch: { selectedOption: undefined, otherText: undefined, optOut: undefined },
         });
         break;
       case ChecklistQuestionType.MultipleChoice:
         this.answerChange.emit({
           itemId: step.itemId,
-          patch: { selectedOptions: [], otherText: undefined },
+          patch: { selectedOptions: [], otherText: undefined, optOut: undefined },
         });
         break;
       case ChecklistQuestionType.RestrictedText:
         this.answerChange.emit({
           itemId: step.itemId,
-          patch: { customText: '' },
+          patch: { customText: '', optOut: undefined },
         });
         break;
     }

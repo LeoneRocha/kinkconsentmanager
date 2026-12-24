@@ -5,7 +5,9 @@ import {
 } from '../models/checklist-answer.model';
 import { RawEnumValue } from '../models/checklist-catalog.raw.model';
 import {
+  ChecklistOptOutType,
   ChecklistQuestionType,
+  parseOptOut,
   parseOrigin,
   parseReviewStatus,
   parseScaleLevel,
@@ -17,14 +19,17 @@ import { ItemDefinition } from '../models/checklist-schema.model';
 const OTHER_ALIAS = 'other';
 
 /**
- * Opção de destino de cada valor antigo da escala em uma pergunta que passou a escolha única. Valor ausente do mapa
- * descarta a resposta.
+ * Destino de cada valor antigo da escala em uma pergunta que passou a escolha única: o ID da opção ou, em
+ * "Não se aplica", a recusa. Valor ausente do mapa descarta a resposta.
  */
-export type LegacyScaleChoiceTargets = Readonly<Partial<Record<ChecklistScaleLevelType, string>>>;
+export type LegacyScaleChoiceTargets = Readonly<
+  Partial<Record<ChecklistScaleLevelType, string | ChecklistOptOutType>>
+>;
 
 /**
  * Monta o mapa conservador de uma pergunta a partir do destino de cada escala antiga (Limite Rígido, Limite Flexível e
- * Curiosidade). "Não se aplica", "Gosto" e "Favorito" ficam de fora e são descartados. Nenhum destino é afirmativo.
+ * Curiosidade). "Não se aplica" vira a recusa de mesmo nome; "Gosto" e "Favorito" são descartados. Nenhum destino é
+ * afirmativo.
  */
 function conservativeTargets(
   hardLimit: string,
@@ -32,6 +37,7 @@ function conservativeTargets(
   curious: string,
 ): LegacyScaleChoiceTargets {
   return {
+    [ChecklistScaleLevelType.NotApplicable]: ChecklistOptOutType.NotApplicable,
     [ChecklistScaleLevelType.HardLimit]: hardLimit,
     [ChecklistScaleLevelType.SoftLimit]: softLimit,
     [ChecklistScaleLevelType.Curious]: curious,
@@ -178,8 +184,8 @@ export function clampOtherText(
 
 /**
  * Converte, ao carregar, a resposta em escala de uma pergunta que virou escolha única (só os IDs de
- * `LEGACY_SCALE_CHOICE_MAP`, e só quando o catálogo já a declara como escolha única). Uma opção já escolhida
- * prevalece; as escalas são sempre removidas. Sem equivalente, a pergunta fica sem resposta.
+ * `LEGACY_SCALE_CHOICE_MAP`, e só quando o catálogo já a declara como escolha única). Uma opção ou recusa já
+ * escolhida prevalece; as escalas são sempre removidas. Sem equivalente, a pergunta fica sem resposta.
  */
 export function convertLegacyScaleAnswer(
   response: ItemResponseValue,
@@ -195,18 +201,33 @@ export function convertLegacyScaleAnswer(
   delete converted.rawPrimaryScale;
   delete converted.rawSecondaryScale;
 
-  if (converted.selectedOption !== undefined) {
+  if (converted.selectedOption !== undefined || converted.optOut !== undefined) {
     return converted;
   }
   const scale = response.primaryScale;
   // 0 é escala válida: a checagem é por ausência, nunca por valor falsy.
-  const optionId = scale === undefined ? undefined : targets[scale];
-  const option = item.options?.find((candidate) => candidate.id === optionId);
+  const target = scale === undefined ? undefined : targets[scale];
+  // A recusa vale 0: o destino é distinguido pelo tipo.
+  if (typeof target === 'number') {
+    converted.optOut = target;
+    return converted;
+  }
+  const option = item.options?.find((candidate) => candidate.id === target);
   if (option) {
     converted.selectedOption = option.id;
     converted.selectedOptionUid = option.optionUid;
   }
   return converted;
+}
+
+/** A recusa é exclusiva: opções e textos saem da resposta (minimização de dados). */
+function dropOptOutContent(target: MutableResponse): void {
+  delete target.selectedOption;
+  delete target.selectedOptionUid;
+  delete target.selectedOptions;
+  delete target.selectedOptionUids;
+  delete target.otherText;
+  delete target.customText;
 }
 
 /**
@@ -275,6 +296,17 @@ export function sanitizeResponseFields(
     cleaned.reviewStatus = reviewStatus;
   } else if (rawReviewStatus !== null) {
     cleaned.rawReviewStatus = rawReviewStatus;
+  }
+
+  const optOut = parseOptOut(raw['optOut']);
+  if (optOut !== null) {
+    cleaned.optOut = optOut;
+    dropOptOutContent(cleaned);
+  } else {
+    const rawOptOut = rawEnumValue(raw['optOut'] ?? raw['rawOptOut']);
+    if (rawOptOut !== null) {
+      cleaned.rawOptOut = rawOptOut;
+    }
   }
 
   return cleaned;

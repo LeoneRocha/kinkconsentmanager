@@ -22,6 +22,8 @@ namespace KinkConsentManager.Core.Domain.Models.Checklists;
 /// <param name="RawSecondaryScale">Texto JSON bruto da escala secundária quando não mapeada; senão <c>null</c>.</param>
 /// <param name="RawOrigin">Texto JSON bruto da origem quando não mapeada; senão <c>null</c>.</param>
 /// <param name="RawReviewStatus">Texto JSON bruto do status de revisão quando não mapeado; senão <c>null</c>.</param>
+/// <param name="OptOut">Recusa de resposta em pergunta sem escala; quando presente, a resposta não tem opção nem texto.</param>
+/// <param name="RawOptOut">Texto JSON bruto da recusa quando não mapeada; senão <c>null</c>.</param>
 public sealed record ChecklistAnswerEntry(
     string QuestionUid,
     string LegacyId,
@@ -38,12 +40,15 @@ public sealed record ChecklistAnswerEntry(
     string? RawPrimaryScale = null,
     string? RawSecondaryScale = null,
     string? RawOrigin = null,
-    string? RawReviewStatus = null)
+    string? RawReviewStatus = null,
+    ChecklistOptOutType? OptOut = null,
+    string? RawOptOut = null)
 {
     /// <summary>Indica se algum enumerador da resposta veio fora do mapa e foi preservado como bruto.</summary>
     public bool HasUnmappedValues =>
         RawPrimaryScale is not null
         || RawSecondaryScale is not null
         || RawOrigin is not null
-        || RawReviewStatus is not null;
+        || RawReviewStatus is not null
+        || RawOptOut is not null;
 }

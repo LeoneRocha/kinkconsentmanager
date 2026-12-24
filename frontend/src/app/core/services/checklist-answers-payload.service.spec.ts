@@ -14,6 +14,7 @@ import { ChecklistAnswersPayloadService } from './checklist-answers-payload.serv
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import {
   ChecklistItemOriginType,
+  ChecklistOptOutType,
   ChecklistQuestionType,
   ChecklistReviewStatusType,
   ChecklistScaleLevelType,
@@ -67,6 +68,41 @@ describe('ChecklistAnswersPayloadService', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  it('should send, read and compare the opt-out, including the value 0', () => {
+    // Cenário: recusa 0 numa escolha única e 1 numa múltipla que ainda traz opção.
+    // Objetivo: ida e volta sem conteúdo, e a comparação distingue os dois valores.
+    // Arrange
+    const answers = {
+      q_single: { optOut: ChecklistOptOutType.NotApplicable },
+      q_multi: { optOut: ChecklistOptOutType.PreferNotToAnswer, selectedOptions: ['opt_c'] },
+    };
+
+    // Act
+    const json = service.serialize(answers);
+    const parsed = service.parse(json);
+
+    // Assert
+    expect(JSON.parse(json).answers[UID_SINGLE]).toEqual({
+      questionUid: UID_SINGLE,
+      legacyId: 'q_single',
+      optOut: 0,
+    });
+    expect(JSON.parse(json).answers[UID_MULTI]).not.toHaveProperty('selectedOptions');
+    expect(parsed['q_single']?.optOut).toBe(ChecklistOptOutType.NotApplicable);
+    expect(service.canonicalize(parsed)).toEqual({
+      q_multi: { optOut: 1 },
+      q_single: { optOut: 0 },
+    });
+  });
+
+  it('should not send the opt-out of a scale question', () => {
+    // Cenário: recusa gravada à mão numa pergunta de escala (a API a recusaria).
+    // Objetivo: a entrada não vai no PUT.
+    const json = service.serialize({ q_scale: { optOut: ChecklistOptOutType.NotApplicable } });
+
+    expect(JSON.parse(json).answers).toEqual({});
   });
 
   it('should parse a v1 payload keyed by legacy id', () => {
@@ -399,9 +435,14 @@ describe('ChecklistAnswersPayloadService', () => {
     // Cenário: Payload legado v1 usado na contingência sem catálogo.
     // Objetivo: Nunca acrescentar o modo fora do v3.
     it('should leave a legacy payload untouched', () => {
+      // Arrange
       const legacy = JSON.stringify({ q_scale: { primaryScale: 'enjoy' } });
 
-      expect(service.withViewMode(legacy, preference)).toBe(legacy);
+      // Act
+      const result = service.withViewMode(legacy, preference);
+
+      // Assert
+      expect(result).toBe(legacy);
     });
 
     // Cenário: Par incompleto, modo desconhecido, tipo errado ou data ilegível.
@@ -413,9 +454,14 @@ describe('ChecklistAnswersPayloadService', () => {
       { viewModeUpdatedAt: preference.updatedAt },
       { viewMode: 1, viewModeUpdatedAt: 'ontem' },
     ])('should ignore the invalid pair %p', (pair) => {
+      // Arrange
       const json = JSON.stringify({ formatVersion: 3, answers: {}, ...pair });
 
-      expect(service.readViewMode(json)).toBeNull();
+      // Act
+      const result = service.readViewMode(json);
+
+      // Assert
+      expect(result).toBeNull();
     });
   });
 });

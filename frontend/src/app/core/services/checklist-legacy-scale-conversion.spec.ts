@@ -3,7 +3,11 @@ import { firstValueFrom, of } from 'rxjs';
 import rawComplete from '../../../assets/schemas/checklist-v1-complete.json';
 import { ChecklistDraft, ItemResponseValue } from '../models';
 import { RawChecklistCatalog } from '../models/checklist-catalog.raw.model';
-import { ChecklistScaleLevelType, ChecklistVersionType } from '../models/enums';
+import {
+  ChecklistOptOutType,
+  ChecklistScaleLevelType,
+  ChecklistVersionType,
+} from '../models/enums';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../repositories/catalog-adapters/catalog-adapter.contract';
 import { flattenSchemaItems, loadCompleteSchema } from '../testing/complete-catalog.fixtures';
 import { LEGACY_SCALE_CHOICE_MAP } from '../utils/checklist-answer-sanitizer';
@@ -26,7 +30,7 @@ const LEGACY_ANSWERS = {
 
 /** Opção para a qual o mapa único leva a escala antiga da pergunta. */
 function targetOf(itemId: string, scale: ChecklistScaleLevelType): string | undefined {
-  return LEGACY_SCALE_CHOICE_MAP.get(itemId)?.[scale];
+  return LEGACY_SCALE_CHOICE_MAP.get(itemId)?.[scale] as string | undefined;
 }
 
 function optionUid(itemId: string, id: string | undefined): string | undefined {
@@ -123,6 +127,25 @@ describe('Legacy scale answers of the yes/no/maybe questions', () => {
 
     // Assert
     expectConverted(answers);
+  });
+
+  // Cenário: "Não se aplica" (0) da escala antiga numa pergunta convertida.
+  // Objetivo: vira a recusa de mesmo nome (0), sem opção, e segue para o PUT.
+  it('should convert the legacy not applicable scale into the opt-out', () => {
+    // Arrange
+    const body = { formatVersion: 3, answers: { [NAMES.questionUid]: { primaryScale: 0 } } };
+
+    // Act
+    const answers = payload.parse(JSON.stringify(body));
+    const sent = JSON.parse(payload.serialize(answers));
+
+    // Assert
+    expect(answers[NAMES.id]?.optOut).toBe(ChecklistOptOutType.NotApplicable);
+    expect(sent.answers[NAMES.questionUid]).toEqual({
+      questionUid: NAMES.questionUid,
+      legacyId: NAMES.id,
+      optOut: ChecklistOptOutType.NotApplicable,
+    });
   });
 
   // Cenário: link compartilhado, lido pelo catálogo do compartilhamento.

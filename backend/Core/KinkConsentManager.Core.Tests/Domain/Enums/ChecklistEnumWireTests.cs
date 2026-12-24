@@ -62,6 +62,14 @@ public sealed class ChecklistEnumWireTests
             ChecklistEnumWire.ToLegacy,
             ChecklistEnumWire.TryReadReviewStatus,
             ChecklistEnumWire.WriteReviewStatus));
+        yield return Case(new WireCase<ChecklistOptOutType>(
+            "OptOut",
+            [(0, "not_applicable"), (1, "prefer_not_to_answer")],
+            ChecklistEnumWire.TryParse,
+            ChecklistEnumWire.TryFromNumber,
+            ChecklistEnumWire.ToLegacy,
+            ChecklistEnumWire.TryReadOptOut,
+            ChecklistEnumWire.WriteOptOut));
     }
 
     [TestCaseSource(nameof(Cases))]

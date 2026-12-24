@@ -14,7 +14,11 @@ import {
   buildSchema,
   EDITION_COMPLETE_ONLY_ITEM_ID,
 } from '../../../../core/testing/checklist-schema.fixtures';
-import { ChecklistScaleLevelType, ChecklistVersionType } from '../../../../core/models/enums';
+import {
+  ChecklistQuestionType,
+  ChecklistScaleLevelType,
+  ChecklistVersionType,
+} from '../../../../core/models/enums';
 import { ChecklistCatalogRequest } from '../../../../core/repositories';
 import { ChecklistSchema, SupportedLanguage } from '../../../../core/models';
 import { API_BASE_URL, ChecklistCatalogService, I18nService } from '../../../../core/services';
@@ -130,6 +134,54 @@ describe('SharedChecklistPageComponent', () => {
     hostEl.querySelector<HTMLButtonElement>('[data-testid="shared-export-step-toggle"]')!.click();
     fixture.detectChanges();
     expect(hostEl.querySelector('app-export-actions-toolbar')).not.toBeNull();
+  });
+
+  // Cenário: link público com uma recusa de valor 0 numa pergunta de texto.
+  // Objetivo: a página compartilhada mostra o rótulo no idioma do checklist.
+  it('should show the opt-out label on the shared link', () => {
+    // Arrange
+    loadMock.mockReturnValue(
+      of(
+        buildSchema({
+          groups: [
+            buildGroup({
+              id: 'group_rope',
+              items: [{ id: 'item_notes', type: ChecklistQuestionType.RestrictedText }],
+            }),
+          ],
+        }),
+      ),
+    );
+    TestBed.inject(TranslateService).setTranslation(
+      'pt-BR',
+      loadLocaleBundle('pt-BR').mergedUi as never,
+      true,
+    );
+    fixture.detectChanges();
+
+    // Act
+    httpMock.expectOne('/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '2.0',
+        language: 'pt-BR',
+        answersJson: JSON.stringify({
+          formatVersion: 3,
+          answers: { [fixtureUid('question', 'item_notes')]: { optOut: 0 } },
+        }),
+        completedAtUtc: '2026-12-24T12:00:00.000Z',
+        updatedAt: '2026-12-24T12:00:00.000Z',
+        owner: 'user.kink',
+      },
+    });
+    fixture.detectChanges();
+
+    // Assert
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[data-item-id="item_notes"]')
+        ?.textContent,
+    ).toContain('Não se aplica');
   });
 
   it.each([

@@ -309,6 +309,23 @@ public sealed class ChecklistAnswersFormatBackfillJobTests
         }
     }
 
+    [Test]
+    public async Task RunAsync_WhenStringsRowHasOptOut_ShouldKeepItAsNumberInTheRewrite()
+    {
+        // Cenário: Checklist v2 com recusa em string.
+        // Objetivo: A conversão para v3 preserva a recusa, inclusive o valor 0.
+        // Arrange
+        _rows.Add(NewRow(1, "{\"formatVersion\":2,\"answers\":{\"item_safeword_system\":{\"optOut\":\"not_applicable\"}}}"));
+        _rows[0].SchemaVersion = "2.0";
+
+        // Act
+        var result = await _job.RunAsync();
+
+        // Assert
+        result.Converted.Should().Be(1);
+        _rows[0].AnswersJsonProtected.Should().Contain("\"formatVersion\":3").And.Contain("\"optOut\":0");
+    }
+
     private static ChecklistAnswerKeyResolver CreateResolver() => new(ChecklistCatalogTestFactory.Create());
 
     private static UserKinkCheclist NewRow(long id, string plainJson) =>
@@ -326,10 +343,13 @@ public sealed class ChecklistAnswersFormatBackfillJobTests
     {
         // Cenário: Checklist v2 com o modo de preenchimento na raiz.
         // Objetivo: A conversão para v3 preserva o par.
+        // Arrange
         _rows.Add(NewRow(1, "{\"formatVersion\":2,\"answers\":{},\"viewMode\":1,\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"}"));
 
+        // Act
         var result = await _job.RunAsync();
 
+        // Assert
         result.Converted.Should().Be(1);
         _rows[0].AnswersJsonProtected.Should()
             .Be("{\"formatVersion\":3,\"answers\":{},\"viewMode\":1,\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"}");

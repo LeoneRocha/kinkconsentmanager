@@ -319,6 +319,64 @@ public sealed class ChecklistCompletionValidatorTests
         _ = ValidationMessageKeys.ChecklistUnsupportedSchema;
     }
 
+    [TestCase(ChecklistQuestionType.SingleChoice, 0)]
+    [TestCase(ChecklistQuestionType.SingleChoice, 1)]
+    [TestCase(ChecklistQuestionType.MultipleChoice, 0)]
+    [TestCase(ChecklistQuestionType.RestrictedText, 0)]
+    public async Task Validate_WhenNonScaleQuestionHasOptOut_ShouldCountAsAnswered(ChecklistQuestionType type, int optOut)
+    {
+        // Cenário: Recusa no lugar da resposta, inclusive o valor 0.
+        // Objetivo: Contar como respondida.
+        // Arrange
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var answers = BuildCompleteAnswers(schema);
+        answers[schema.Items.First(i => i.Type == type).Id] = new JsonObject { ["optOut"] = optOut };
+
+        // Act
+        var result = await _validator.ValidateAsync(CreateInput(schema, answers));
+
+        // Assert
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Validate_WhenScaleQuestionOnlyHasOptOut_ShouldNotCountAsAnswered()
+    {
+        // Cenário: Recusa em pergunta de escala.
+        // Objetivo: Não valer como resposta.
+        // Arrange
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var answers = BuildCompleteAnswers(schema);
+        var scale = schema.Items.First(i => i.Type == ChecklistQuestionType.ScaleMatrix).Id;
+        answers[scale] = new JsonObject { ["optOut"] = 0 };
+
+        // Act
+        var result = await _validator.ValidateAsync(CreateInput(schema, answers));
+
+        // Assert
+        result.Errors.Should().ContainSingle(e => e.PropertyName == scale);
+    }
+
+    [Test]
+    public async Task Validate_WhenPrefilledAnswerHasOptOut_ShouldNotCountAsAnswered()
+    {
+        // Cenário: Recusa marcada como prefilled.
+        // Objetivo: A revisão pendente continua valendo antes da recusa.
+        // Arrange
+        var schema = _catalog.GetSchema(CurrentVersion)!;
+        var answers = BuildCompleteAnswers(schema);
+        var item = schema.Items.First(i => i.Type == ChecklistQuestionType.RestrictedText);
+        answers[item.Id] = new JsonObject { ["optOut"] = 0 };
+        var root = JsonNode.Parse(CreateInput(schema, answers).Answers!.ToJson())!.AsObject();
+        root["answers"]![item.QuestionUid]!.AsObject()["reviewStatus"] = 0;
+
+        // Act
+        var result = await _validator.ValidateAsync(CreateInput(schema, root));
+
+        // Assert
+        result.Errors.Should().ContainSingle(e => e.PropertyName == item.Id);
+    }
+
     private ChecklistCompletionValidationInput CreateInput(ChecklistSchemaDefinition schema, JsonObject answers)
     {
         var document = ChecklistAnswersDocument.Parse(answers.ToJsonString(), schema.SchemaVersion, _catalog, _resolver);

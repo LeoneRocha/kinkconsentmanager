@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from '../testing/opt-out-labels.fixtures';
 import { ChecklistSchema, FlattenedChecklistRow, ResolvedPreviewTexts } from '../models';
 import {
   ChecklistQuestionType,
@@ -60,6 +61,7 @@ function buildTexts(editionLabel?: string): ResolvedPreviewTexts {
     generatedAtValue: '2026-12-22',
     notAnsweredLabel: 'Not answered',
     otherLabel: 'Other',
+    optOutLabels: TEST_OPT_OUT_LABELS,
     scales: { enjoy: 'Enjoy' },
     roles: { general: { primary: 'General' } },
     groups: {

@@ -11,6 +11,7 @@ import {
   ChecklistSchema,
   getScaleAnswerValue,
   BuildResolvedPreviewTextsOptions,
+  OptOutLabels,
   ResolvedPreviewTexts,
   ResolvedRolePairLabels,
   resolveOrderedChoiceOptions,
@@ -358,6 +359,7 @@ export class I18nService {
           'en-US': 'Other',
         }),
       ),
+      optOutLabels: this.buildOptOutLabels(currentLang),
       scales,
       roles,
       groups: localizedMaps.groups,
@@ -365,6 +367,44 @@ export class I18nService {
       locale: currentLang,
       items: localizedMaps.items,
       options: localizedMaps.options,
+    };
+  }
+
+  /** Textos das duas recusas e do bloco que as agrupa. */
+  private buildOptOutLabels(lang: SupportedLanguage): OptOutLabels {
+    return {
+      notApplicable: this.resolveFirstUiKey(
+        ['optOutNotApplicableLabel'],
+        this.pickLocalizedFallback(lang, {
+          'pt-BR': 'Não se aplica',
+          'es-ES': 'No aplica',
+          'en-US': 'Not applicable',
+        }),
+      ),
+      preferNot: this.resolveFirstUiKey(
+        ['optOutPreferNotLabel'],
+        this.pickLocalizedFallback(lang, {
+          'pt-BR': 'Prefiro não responder',
+          'es-ES': 'Prefiero no responder',
+          'en-US': "I'd rather not answer",
+        }),
+      ),
+      groupLabel: this.resolveFirstUiKey(
+        ['optOutGroupLabel'],
+        this.pickLocalizedFallback(lang, {
+          'pt-BR': 'Outras respostas',
+          'es-ES': 'Otras respuestas',
+          'en-US': 'Other answers',
+        }),
+      ),
+      exclusiveHint: this.resolveFirstUiKey(
+        ['optOutExclusiveHint'],
+        this.pickLocalizedFallback(lang, {
+          'pt-BR': 'Marcar uma destas substitui a resposta.',
+          'es-ES': 'Marcar una de estas sustituye la respuesta.',
+          'en-US': 'Selecting one of these replaces your answer.',
+        }),
+      ),
     };
   }
 

@@ -58,6 +58,11 @@ public static class ChecklistEnumWire
         (ChecklistReviewStatusType.Prefilled, "prefilled"),
         (ChecklistReviewStatusType.Reviewed, "reviewed"));
 
+    /// <summary>Mapa da recusa de resposta.</summary>
+    private static readonly EnumMap<ChecklistOptOutType> OptOuts = new(
+        (ChecklistOptOutType.NotApplicable, "not_applicable"),
+        (ChecklistOptOutType.PreferNotToAnswer, "prefer_not_to_answer"));
+
     /// <summary>IDs legados dos papéis de participante, em ordem numérica.</summary>
     public static IReadOnlyList<string> ParticipantRoleLegacyIds => ParticipantRoles.LegacyIds;
 
@@ -85,6 +90,11 @@ public static class ChecklistEnumWire
     /// <param name="wire">String legada (comparação ordinal).</param>
     /// <param name="value">Valor mapeado.</param>
     public static bool TryParse(string? wire, out ChecklistScaleLevelType value) => ScaleLevels.TryParseLegacy(wire, out value);
+
+    /// <summary>Converte a string legada em recusa.</summary>
+    /// <param name="wire">String legada (comparação ordinal).</param>
+    /// <param name="value">Valor mapeado.</param>
+    public static bool TryParse(string? wire, out ChecklistOptOutType value) => OptOuts.TryParseLegacy(wire, out value);
 
     /// <summary>Converte a string legada em status de revisão.</summary>
     /// <param name="wire">String legada (comparação ordinal).</param>
@@ -116,6 +126,11 @@ public static class ChecklistEnumWire
     /// <param name="value">Valor mapeado.</param>
     public static bool TryFromNumber(int number, out ChecklistScaleLevelType value) => ScaleLevels.TryMapNumber(number, out value);
 
+    /// <summary>Converte o número do fio em recusa (0 é válido).</summary>
+    /// <param name="number">Número do fio.</param>
+    /// <param name="value">Valor mapeado.</param>
+    public static bool TryFromNumber(int number, out ChecklistOptOutType value) => OptOuts.TryMapNumber(number, out value);
+
     /// <summary>Converte o número do fio em status de revisão; falha fora do mapa.</summary>
     /// <param name="number">Número do fio.</param>
     /// <param name="value">Valor mapeado.</param>
@@ -140,6 +155,10 @@ public static class ChecklistEnumWire
     /// <summary>Devolve a string legada do nível de escala (view v2 e chaves i18n).</summary>
     /// <param name="value">Valor do enum.</param>
     public static string ToLegacy(ChecklistScaleLevelType value) => ScaleLevels.GetLegacy(value);
+
+    /// <summary>String legada da recusa.</summary>
+    /// <param name="value">Valor do enum.</param>
+    public static string ToLegacy(ChecklistOptOutType value) => OptOuts.GetLegacy(value);
 
     /// <summary>Devolve a string legada do status de revisão.</summary>
     /// <param name="value">Valor do enum.</param>
@@ -179,6 +198,13 @@ public static class ChecklistEnumWire
     /// <param name="raw">Texto bruto quando não mapeado; senão <c>null</c>. Nunca deve ser logado.</param>
     public static bool TryReadScale(JsonElement element, out ChecklistScaleLevelType? value, out string? raw)
         => ScaleLevels.TryRead(element, out value, out raw);
+
+    /// <summary>Lê a recusa do JSON (string legada ou número); não mapeado devolve o bruto.</summary>
+    /// <param name="element">Elemento JSON.</param>
+    /// <param name="value">Valor mapeado ou <c>null</c>.</param>
+    /// <param name="raw">Texto bruto quando não mapeado; senão <c>null</c>. Nunca deve ser logado.</param>
+    public static bool TryReadOptOut(JsonElement element, out ChecklistOptOutType? value, out string? raw)
+        => OptOuts.TryRead(element, out value, out raw);
 
     /// <summary>Lê o status de revisão do JSON (string legada ou número); não mapeado devolve o bruto.</summary>
     /// <param name="element">Elemento JSON.</param>
@@ -226,6 +252,14 @@ public static class ChecklistEnumWire
     /// <param name="numeric"><c>true</c> para número.</param>
     public static void WriteScale(Utf8JsonWriter writer, string name, ChecklistScaleLevelType value, bool numeric)
         => ScaleLevels.Write(writer, name, value, numeric);
+
+    /// <summary>Escreve a recusa como número (v3) ou string legada (v2).</summary>
+    /// <param name="writer">Escritor JSON.</param>
+    /// <param name="name">Nome da propriedade.</param>
+    /// <param name="value">Valor do enum.</param>
+    /// <param name="numeric"><c>true</c> para número.</param>
+    public static void WriteOptOut(Utf8JsonWriter writer, string name, ChecklistOptOutType value, bool numeric)
+        => OptOuts.Write(writer, name, value, numeric);
 
     /// <summary>Escreve o status de revisão como número (v3) ou string legada (v2).</summary>
     /// <param name="writer">Escritor JSON.</param>

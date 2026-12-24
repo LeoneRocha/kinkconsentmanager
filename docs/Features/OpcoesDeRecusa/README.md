@@ -1,0 +1,56 @@
+# Opções de recusa: "Não se aplica" e "Prefiro não responder"
+
+Plano aprovado pelo PO e entregue em `2026-12-24`. Toda pergunta **sem escala** (escolha única, múltipla escolha e texto), na Mínima (6 perguntas) e na Completa (20), ganhou duas saídas, num bloco separado e mais discreto abaixo das opções normais. As perguntas de escala não mudaram: já têm "Não se aplica" como nível da escala.
+
+## Decisões do PO
+
+- Duas opções separadas, válidas em todas as perguntas sem escala, inclusive alergias, gatilhos e safeword.
+- Contam como **respondidas**, para a conclusão e para o link compartilhado. Um checklist só com recusas não está vazio: o link não é revogado.
+- São **exclusivas**: marcar uma desmarca as opções normais, o "Outro" e a outra recusa; marcar uma opção normal desmarca a recusa.
+- Em texto livre e no "Outro", o que a pessoa tinha escrito é **apagado** (LGPD, minimização). Fica só um rascunho em memória, enquanto a tela estiver montada, para devolver o texto se ela desmarcar.
+- A escala antiga "Não se aplica" das nove perguntas convertidas vira a recusa de mesmo nome ([PerguntasEscolhaUnica](../PerguntasEscolhaUnica/README.md)).
+- Não entram nas respostas padrão do perfil: o painel do perfil não as oferece e o pré-preenchimento não sobrescreve uma resposta recusada.
+- O link público e as exportações mostram o rótulo, sem mudança no layout Clássico (`R-GOV-CLASSIC-LAYOUT`).
+
+## Textos
+
+| Chave (`common`, `ui`) | pt-BR | en-US | es-ES |
+| --- | --- | --- | --- |
+| `optOutNotApplicableLabel` | Não se aplica | Not applicable | No aplica |
+| `optOutPreferNotLabel` | Prefiro não responder | I'd rather not answer | Prefiero no responder |
+| `optOutGroupLabel` | Outras respostas | Other answers | Otras respuestas |
+| `optOutExclusiveHint` | Marcar uma destas substitui a resposta. | Selecting one of these replaces your answer. | Marcar una de estas sustituye la respuesta. |
+
+## Formato
+
+Campo `optOut` na resposta, com o enum congelado `ChecklistOptOutType` (C# e TypeScript): `NotApplicable` = 0 (`not_applicable`) e `PreferNotToAnswer` = 1 (`prefer_not_to_answer`). **0 é valor válido**: nunca testar por valor falsy.
+
+```json
+{ "formatVersion": 3, "answers": { "question_<guid>": { "questionUid": "question_<guid>", "legacyId": "item_medical_allergies", "optOut": 0 } } }
+```
+
+- Sem `formatVersion`, `schemaVersion` ou migration novos, e sem texto `.resx` novo. O catálogo não mudou (91 e 289 UIDs).
+- **Exclusividade por normalização, sem erro 400:** com `optOut` válido, o frontend e o backend descartam `selectedOption(s)`, seus UIDs, `otherText` e `customText`.
+- **Rejeição** (`Validation.Checklist.InvalidOption`) só para valor fora do mapa ou `optOut` em pergunta de escala.
+- **Completude:** depois do teste de `prefilled`, `optOut` numa pergunta sem escala conta como respondida.
+- **Leitura:** valor não mapeado é preservado como bruto (`rawOptOut` no frontend) e não é usado nem exportado.
+- `optOut` e respostas não são registrados em log.
+
+## Compatibilidade e deploy
+
+**Ordem obrigatória: backend antes do frontend.** O backend antigo ignora o campo `optOut` sem erro: um frontend novo contra ele perderia as recusas no salvamento.
+
+Riscos aceitos:
+
+- Uma aba aberta com o app antigo pode apagar recusas ao salvar (não há trava de versão do app).
+- No Preenchimento Rápido, só as opções 1 a 9 têm tecla numérica; em listas longas, as recusas são alcançadas por Tab ou clique.
+
+## Progresso
+
+| Bloco | Conteúdo | Situação |
+| --- | --- | --- |
+| 1 | Backend: enum, documento de respostas, validador e completude | ✅ |
+| 2 | Frontend núcleo: enum, saneamento, estado, envio e importação | ✅ |
+| 3 | UI: cartões, texto, Preenchimento Rápido e i18n | ✅ |
+| 4 | Exportações, prévia e link público | ✅ |
+| 5 | Documentação | ✅ |

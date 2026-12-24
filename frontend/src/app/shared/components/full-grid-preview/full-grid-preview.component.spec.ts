@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from '../../../core/testing/opt-out-labels.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   ChecklistSchema,
@@ -8,6 +9,7 @@ import {
 import { FullGridPreviewComponent } from './full-grid-preview.component';
 import { buildGroup } from '../../../core/testing/checklist-schema.fixtures';
 import {
+  ChecklistOptOutType,
   ChecklistQuestionType,
   ChecklistRolePairType,
   ChecklistScaleLevelType,
@@ -100,6 +102,7 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
   generatedAtValue: '2026-11-22 18:30',
   notAnsweredLabel: 'Não respondido',
   otherLabel: 'Outro',
+  optOutLabels: TEST_OPT_OUT_LABELS,
   scales: {
     hard_limit: 'Limite Rígido',
     soft_limit: 'Limite Flexível',
@@ -340,6 +343,28 @@ describe('FullGridPreviewComponent', () => {
     const textRow = hostEl.querySelector('[data-item-id="item_notes"]')!;
     expect(textRow.textContent).toContain('Sempre hidratar após a cena.');
   });
+
+  // Cenário: recusa (0) em pergunta de texto, na prévia e no link público, que usam este componente.
+  // Objetivo: mostrar o rótulo e contar como respondida, nos dois layouts.
+  it.each(['classic', 'modern'] as const)(
+    'should show the opt-out label in the %s layout',
+    async (layout) => {
+      // Arrange
+      fixture.componentRef.setInput('layout', layout);
+
+      // Act
+      fixture.componentRef.setInput('answers', {
+        item_notes: { optOut: ChecklistOptOutType.NotApplicable },
+      });
+      await fixture.whenStable();
+
+      // Assert
+      const row = (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-item-id="item_notes"]',
+      )!;
+      expect(row.textContent).toContain(TEST_OPT_OUT_LABELS.notApplicable);
+    },
+  );
 
   it('should show owner attribution near generated date in classic and modern layouts', async () => {
     fixture.componentRef.setInput('texts', {

@@ -498,6 +498,12 @@ describe('ChecklistAutosaveService', () => {
     );
     await settle();
 
+    // Comparação antes do diálogo: o remoto tem respostas diferentes.
+    httpMock
+      .expectOne('https://api.example.test/api/v1/checklists/current')
+      .flush({ isSuccess: true, statusCode: 200, data: remoteChecklist('{}', 2) });
+    await settle();
+
     const overwritePut = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     expect(overwritePut.request.body.expectedVersion).toBeNull();
     overwritePut.flush({

@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from '../testing/opt-out-labels.fixtures';
 import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import { ChecklistSchema, FlattenedChecklistRow, ResolvedPreviewTexts } from '../models';
 import { processPdfExportPayload, WorkerPdfLoaderFn } from './pdf-export.processor';
@@ -37,6 +38,7 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
   generatedAtValue: '2026-11-24 23:00',
   notAnsweredLabel: 'Not answered',
   otherLabel: 'Other',
+  optOutLabels: TEST_OPT_OUT_LABELS,
   scales: { enjoy: 'Enjoy' },
   roles: { giving_receiving: { primary: 'Giving', secondary: 'Receiving' } },
   groups: { grp_bondage: { title: 'Bondage' } },

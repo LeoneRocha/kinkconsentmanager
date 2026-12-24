@@ -1,4 +1,4 @@
-import { ChecklistScaleLevelType } from '../models/enums';
+import { ChecklistOptOutType, ChecklistScaleLevelType } from '../models/enums';
 import { parseAndValidateDraftContent, processDraftImportPayload } from './draft-import.processor';
 
 describe('draft-import.processor', () => {
@@ -99,6 +99,36 @@ describe('draft-import.processor', () => {
       'Invalid "primaryScale" value for item "item_a".',
       'Invalid "selectedOptions" array for item "item_b".',
     ]);
+  });
+
+  describe('optOut', () => {
+    const draftWith = (optOut: unknown): string =>
+      JSON.stringify({
+        formatVersion: 3,
+        schemaVersion: '3.1',
+        exportedAt: '2026-12-24T10:00:00.000Z',
+        language: 'pt-BR',
+        answers: { item_safeword: { optOut } },
+      });
+
+    // Cenário: rascunho só com a recusa, inclusive o 0.
+    // Objetivo: o campo está na lista aceita e a entrada conta como resposta.
+    it.each([
+      [0, ChecklistOptOutType.NotApplicable],
+      [1, ChecklistOptOutType.PreferNotToAnswer],
+    ])('should keep the opt-out %s', (raw, expected) => {
+      const result = parseAndValidateDraftContent(draftWith(raw), '3.1');
+
+      expect(result.draft?.answers['item_safeword']).toEqual({ optOut: expected });
+    });
+
+    // Cenário: valor fora do mapa.
+    // Objetivo: o arquivo é recusado.
+    it('should reject an unknown opt-out', () => {
+      const result = parseAndValidateDraftContent(draftWith(9), '3.1');
+
+      expect(result.errors).toEqual(['Invalid "optOut" value for item "item_safeword".']);
+    });
   });
 
   describe('selectedOptionUids sanitization', () => {

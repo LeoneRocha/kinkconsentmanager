@@ -176,33 +176,30 @@
             [attr.aria-label]="activeStep.itemLabel"
             (keydown)="onRadioGroupKeydown($event)"
           >
-            @for (opt of currentChoiceOptions(); track opt.id; let idx = $index) {
-              @let selected = currentAnswer()?.selectedOption === opt.value;
-              <button
-                type="button"
-                role="radio"
-                class="quick-fill__option-btn"
-                [class.quick-fill__option-btn--selected]="selected"
-                [attr.aria-checked]="selected"
-                [attr.tabindex]="tabbableOptionId() === opt.id ? 0 : -1"
-                [attr.title]="opt.label"
-                (focus)="onOptionFocus(opt.id)"
-                (click)="onSingleOptionClick(opt.value)"
+            @for (opt of regularChoiceOptions(); track opt.id; let idx = $index) {
+              <ng-container
+                [ngTemplateOutlet]="radioOption"
+                [ngTemplateOutletContext]="{ opt: opt, idx: idx }"
+              />
+            }
+            @if (optOutChoiceOptions().length > 0) {
+              <div
+                class="quick-fill__opt-out"
+                role="group"
+                aria-labelledby="quick-fill-opt-out-title"
+                aria-describedby="quick-fill-opt-out-hint"
               >
-                @if (idx < 9) {
-                  <span class="quick-fill__scale-key">{{ idx + 1 }}</span>
+                <ng-container [ngTemplateOutlet]="optOutHeading" />
+                @for (opt of optOutChoiceOptions(); track opt.id; let idx = $index) {
+                  <ng-container
+                    [ngTemplateOutlet]="radioOption"
+                    [ngTemplateOutletContext]="{
+                      opt: opt,
+                      idx: regularChoiceOptions().length + idx,
+                    }"
+                  />
                 }
-                <i
-                  class="quick-fill__option-icon"
-                  [class.fa-solid]="selected"
-                  [class.fa-regular]="!selected"
-                  [class.fa-circle-dot]="selected"
-                  [class.fa-circle]="!selected"
-                  [attr.title]="opt.label"
-                  aria-hidden="true"
-                ></i>
-                <span class="quick-fill__option-label">{{ opt.label }}</span>
-              </button>
+              </div>
             }
 
             <button
@@ -232,31 +229,30 @@
 
         @case (ChecklistQuestionType.MultipleChoice) {
           <div class="quick-fill__options" role="group" [attr.aria-label]="activeStep.itemLabel">
-            @for (opt of currentChoiceOptions(); track opt.id; let idx = $index) {
-              @let selected = isMultipleOptionSelected(opt.value);
-              <button
-                type="button"
-                role="checkbox"
-                class="quick-fill__option-btn"
-                [class.quick-fill__option-btn--selected]="selected"
-                [attr.aria-checked]="selected"
-                [attr.title]="opt.label"
-                (click)="toggleMultipleOption(opt.value)"
+            @for (opt of regularChoiceOptions(); track opt.id; let idx = $index) {
+              <ng-container
+                [ngTemplateOutlet]="checkboxOption"
+                [ngTemplateOutletContext]="{ opt: opt, idx: idx }"
+              />
+            }
+            @if (optOutChoiceOptions().length > 0) {
+              <div
+                class="quick-fill__opt-out"
+                role="group"
+                aria-labelledby="quick-fill-opt-out-title"
+                aria-describedby="quick-fill-opt-out-hint"
               >
-                @if (idx < 9) {
-                  <span class="quick-fill__scale-key">{{ idx + 1 }}</span>
+                <ng-container [ngTemplateOutlet]="optOutHeading" />
+                @for (opt of optOutChoiceOptions(); track opt.id; let idx = $index) {
+                  <ng-container
+                    [ngTemplateOutlet]="checkboxOption"
+                    [ngTemplateOutletContext]="{
+                      opt: opt,
+                      idx: regularChoiceOptions().length + idx,
+                    }"
+                  />
                 }
-                <i
-                  class="quick-fill__option-icon"
-                  [class.fa-solid]="selected"
-                  [class.fa-regular]="!selected"
-                  [class.fa-square-check]="selected"
-                  [class.fa-square]="!selected"
-                  [attr.title]="opt.label"
-                  aria-hidden="true"
-                ></i>
-                <span class="quick-fill__option-label">{{ opt.label }}</span>
-              </button>
+              </div>
             }
 
             <button
@@ -294,6 +290,7 @@
               [attr.placeholder]="otherPlaceholder()"
               [attr.aria-label]="activeStep.itemLabel"
               [attr.title]="activeStep.itemLabel"
+              [disabled]="currentAnswer()?.optOut !== undefined"
               (input)="onCustomTextEvent($event)"
             ></textarea>
             <div class="quick-fill__text-footer">
@@ -317,6 +314,11 @@
                 {{ currentCustomText().length }} / {{ currentMaxTextLength() }}
               </span>
             </div>
+            <app-opt-out-choices
+              [labels]="texts().optOutLabels"
+              [selected]="currentAnswer()?.optOut"
+              (selectedChange)="onTextOptOutChange($event)"
+            />
           </div>
         }
       }
@@ -428,6 +430,79 @@
       }
     </div>
   }
+</ng-template>
+
+<ng-template #radioOption let-opt="opt" let-idx="idx">
+  @let selected = selectedSingleValue() === opt.value;
+  <button
+    type="button"
+    role="radio"
+    class="quick-fill__option-btn"
+    [class.quick-fill__option-btn--selected]="selected"
+    [attr.aria-checked]="selected"
+    [attr.tabindex]="tabbableOptionId() === opt.id ? 0 : -1"
+    [attr.title]="opt.label"
+    (focus)="onOptionFocus(opt.id)"
+    (click)="onSingleOptionClick(opt.value)"
+  >
+    @if (idx < 9) {
+      <span class="quick-fill__scale-key">{{ idx + 1 }}</span>
+    }
+    <i
+      class="quick-fill__option-icon"
+      [class.fa-solid]="selected"
+      [class.fa-regular]="!selected"
+      [class.fa-circle-dot]="selected"
+      [class.fa-circle]="!selected"
+      [attr.title]="opt.label"
+      aria-hidden="true"
+    ></i>
+    <span class="quick-fill__option-label">{{ opt.label }}</span>
+  </button>
+</ng-template>
+
+<ng-template #checkboxOption let-opt="opt" let-idx="idx">
+  @let selected = isMultipleOptionSelected(opt.value);
+  <button
+    type="button"
+    role="checkbox"
+    class="quick-fill__option-btn"
+    [class.quick-fill__option-btn--selected]="selected"
+    [attr.aria-checked]="selected"
+    [attr.title]="opt.label"
+    (click)="toggleMultipleOption(opt.value)"
+  >
+    @if (idx < 9) {
+      <span class="quick-fill__scale-key">{{ idx + 1 }}</span>
+    }
+    <i
+      class="quick-fill__option-icon"
+      [class.fa-solid]="selected"
+      [class.fa-regular]="!selected"
+      [class.fa-square-check]="selected"
+      [class.fa-square]="!selected"
+      [attr.title]="opt.label"
+      aria-hidden="true"
+    ></i>
+    <span class="quick-fill__option-label">{{ opt.label }}</span>
+  </button>
+</ng-template>
+
+<ng-template #optOutHeading>
+  <span
+    class="quick-fill__opt-out-title"
+    id="quick-fill-opt-out-title"
+    [attr.title]="texts().optOutLabels.groupLabel"
+  >
+    {{ texts().optOutLabels.groupLabel }}
+  </span>
+  <span
+    class="quick-fill__opt-out-hint"
+    id="quick-fill-opt-out-hint"
+    [attr.title]="texts().optOutLabels.exclusiveHint"
+  >
+    {{ texts().optOutLabels.exclusiveHint }}
+  </span>
 </ng-template>
 
 @if (inline()) {

@@ -16,6 +16,7 @@ import {
   isFillableVersion,
   resolveVersionType,
 } from '../utils/checklist-version.helper';
+import { toTimestamp } from '../utils/checklist-view-mode.helper';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import { ChecklistCloudApiService } from './checklist-cloud-api.service';
@@ -23,7 +24,7 @@ import {
   ChecklistEncryptedAutosavePayload,
   ChecklistLocalAutosaveService,
 } from './checklist-local-autosave.service';
-import { ChecklistStateService } from './checklist-state.service';
+import { ChecklistStateService, hasAnswerContent } from './checklist-state.service';
 import { I18nService } from './i18n.service';
 import { TelemetryService } from './telemetry.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
@@ -137,6 +138,11 @@ export class ChecklistCloudAutosaveService {
       return await this.uploadPayloadToCloud(expectedVersion);
     } catch (error: unknown) {
       if (error instanceof HttpErrorResponse && error.status === 409) {
+        const sameAnswersResult = await this.resolveSameAnswersConflict();
+        if (sameAnswersResult !== null) {
+          return sameAnswersResult;
+        }
+
         const useOnline = await this.promptSyncConflictChoice();
         if (useOnline) {
           const reloadedAt = await this.reloadRemoteChecklist();
@@ -154,6 +160,68 @@ export class ChecklistCloudAutosaveService {
       this.syncErrorSignal.set(true);
       return { saved: false, savedAt: null };
     }
+  }
+
+  /**
+   * `409` sem divergência de respostas (só a versão ou o modo mudaram em outro aparelho): adota a versão remota sem
+   * diálogo, vale o modo mais recente e, só se o local for o mais novo, reenvia uma única vez com a versão nova.
+   * Devolve `null` quando as respostas diferem ou o remoto não pôde ser lido, para o chamador perguntar ao usuário.
+   */
+  private async resolveSameAnswersConflict(): Promise<ChecklistCloudSaveResult | null> {
+    let remote: CloudChecklistDto | null;
+    let remoteAnswers: Record<string, ItemResponseValue>;
+    try {
+      remote = await firstValueFrom(this.cloudApi.getCurrentChecklist());
+      const edition = this.checklistState.versionType();
+      if (
+        !remote ||
+        (resolveVersionType(remote.versionType) ?? ChecklistVersionType.Minimal) !== edition
+      ) {
+        return null;
+      }
+      await this.ensureEditionActive(remote.versionType);
+      remoteAnswers = this.answersPayload.parse(remote.answersJson);
+    } catch {
+      return null;
+    }
+
+    if (!this.hasSameAnswers(this.checklistState.answers(), remoteAnswers)) {
+      return null;
+    }
+
+    this.remoteVersionSignal.set(remote.version);
+    this.applyShareState(remote);
+    this.syncErrorSignal.set(false);
+    this.applyRemoteViewMode(remote, remoteAnswers);
+
+    if (!this.isLocalViewModeNewer(remote)) {
+      return { saved: true, savedAt: remote.updatedAt || remote.clientUpdatedAtUtc || null };
+    }
+
+    try {
+      return await this.uploadPayloadToCloud(remote.version);
+    } catch {
+      this.syncErrorSignal.set(true);
+      return { saved: false, savedAt: null };
+    }
+  }
+
+  /** Compara o conteúdo das respostas, ignorando ordem, forma, UIDs derivados e o modo de preenchimento. */
+  private hasSameAnswers(
+    local: Readonly<Record<string, ItemResponseValue>>,
+    remote: Readonly<Record<string, ItemResponseValue>>,
+  ): boolean {
+    return (
+      JSON.stringify(this.answersPayload.canonicalize(local)) ===
+      JSON.stringify(this.answersPayload.canonicalize(remote))
+    );
+  }
+
+  /** Indica se o modo escolhido neste aparelho é mais recente que o salvo na conta. */
+  private isLocalViewModeNewer(remote: CloudChecklistDto): boolean {
+    const localTime = toTimestamp(this.checklistState.viewModePreference()?.updatedAt);
+    const remoteTime = toTimestamp(this.answersPayload.readViewMode(remote.answersJson)?.updatedAt);
+    return localTime !== null && (remoteTime === null || localTime > remoteTime);
   }
 
   /**
@@ -348,9 +416,7 @@ export class ChecklistCloudAutosaveService {
     }
 
     // Só conflito real de conteúdo abre o diálogo: a comparação ignora forma (v1/v2) e UIDs derivados.
-    const localCanonical = this.answersPayload.canonicalize(localDraft.answers);
-    const remoteCanonical = this.answersPayload.canonicalize(remoteAnswers);
-    if (JSON.stringify(localCanonical) === JSON.stringify(remoteCanonical)) {
+    if (this.hasSameAnswers(localDraft.answers, remoteAnswers)) {
       return this.adoptRemoteVersionWhenEqual(remote, remoteTimestamp);
     }
 
@@ -675,7 +741,7 @@ export class ChecklistCloudAutosaveService {
     remoteAnswers: Readonly<Record<string, ItemResponseValue>>,
   ): void {
     const preference = this.answersPayload.readViewMode(remote.answersJson);
-    if (preference !== null && Object.keys(remoteAnswers).length > 0) {
+    if (preference !== null && Object.values(remoteAnswers).some(hasAnswerContent)) {
       this.checklistState.applyRemoteViewMode(preference);
     }
   }

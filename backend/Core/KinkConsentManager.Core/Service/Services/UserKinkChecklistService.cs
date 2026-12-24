@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
@@ -38,6 +39,9 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
     /// <summary><c>AnswersJson</c> vazio no formato persistido (v3).</summary>
     private const string EmptyAnswersJson = "{\"formatVersion\":3,\"answers\":{}}";
+
+    /// <summary>Propriedade das respostas no <c>AnswersJson</c> v3.</summary>
+    private const string AnswersProperty = "answers";
 
     /// <summary>Versão de schema usada quando o cliente não informa uma.</summary>
     private const string DefaultSchemaVersion = "3.1";
@@ -273,7 +277,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         {
             return ChecklistAnswersDocument.TryReadViewMode(_payloadProtector.ReadAnswers(existing));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is PayloadUnreadableException or CryptographicException or FormatException or JsonException)
         {
             _logger.LogWarning(
                 "Stored checklist view mode could not be read for UserKinkId {UserKinkId} ({ExceptionType}).",
@@ -530,7 +534,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
 
     /// <summary>
     /// Depois de gravar: checklist sem nenhuma resposta revoga o link ativo (mesmo efeito da exclusão) e, havendo link,
-    /// o cache dele é invalidado. Devolve o link que continua valendo.
+    /// o cache dele é sempre invalidado. A gravação já foi confirmada, então falha na revogação não vira erro nem
+    /// conflito de versão: só o tipo é logado. Devolve o link que continua valendo.
     /// </summary>
     private async Task<UserKinkChecklistShare?> RefreshShareAfterUpdateAsync(
         UserKinkCheclist checklist,
@@ -543,29 +548,41 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             return null;
         }
 
-        var mustRevoke = HasNoAnswers(storedAnswersJson);
+        var revoked = false;
         try
         {
-            if (mustRevoke)
+            if (HasNoAnswers(storedAnswersJson))
             {
                 await _shareRepository.RevokeActiveByChecklistIdAsync(checklist.Id, cancellationToken);
+                revoked = true;
                 _logger.LogInfo("Checklist share revoked for emptied checklist of UserKinkId {UserKinkId}.", checklist.UserKinkId);
             }
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                "Checklist share could not be revoked for UserKinkId {UserKinkId} ({ExceptionType}).",
+                checklist.UserKinkId,
+                ex.GetType().Name);
+        }
         finally
         {
-            // Mesmo se a revogação falhar, o link não pode continuar servindo as respostas antigas do cache.
-            await _sharedChecklistCache.InvalidateAsync(activeShare.ShareToken, cancellationToken);
+            // Sem o token da requisição: o link não pode continuar servindo do cache as respostas antigas.
+            await _sharedChecklistCache.InvalidateAsync(activeShare.ShareToken, CancellationToken.None);
         }
 
-        return mustRevoke ? null : activeShare;
+        return revoked ? null : activeShare;
     }
 
-    /// <summary>Indica se o JSON v3 gravado não tem nenhuma resposta.</summary>
+    /// <summary>
+    /// Indica se o JSON v3 gravado não tem nenhuma resposta. Lê o texto gravado, e não o documento enviado, porque a
+    /// mesclagem de app antigo e o prefill acrescentam respostas que o documento não tem.
+    /// </summary>
     private static bool HasNoAnswers(string storedAnswersJson)
     {
         using var parsed = JsonDocument.Parse(storedAnswersJson);
-        return !parsed.RootElement.GetProperty("answers").EnumerateObject().Any();
+        return parsed.RootElement.TryGetProperty(AnswersProperty, out var answers)
+            && !answers.EnumerateObject().Any();
     }
 
     /// <inheritdoc />

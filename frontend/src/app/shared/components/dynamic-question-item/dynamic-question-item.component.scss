@@ -142,6 +142,11 @@
     padding-left: 1.875rem;
   }
 
+  &__textarea:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
   &__text-input,
   &__textarea {
     width: 100%;
@@ -230,6 +235,29 @@
   .question-item__other-field {
     grid-column: 1 / -1;
     padding-left: 0;
+  }
+
+  // As recusas ficam sempre no fim, em largura total.
+  .question-item__opt-out,
+  app-opt-out-choices {
+    grid-column: 1 / -1;
+  }
+
+  .question-item__opt-out {
+    @include m.opt-out-block;
+
+    .question-item__option-label {
+      font-size: 0.875rem;
+      color: v.$text-secondary;
+    }
+  }
+
+  .question-item__opt-out-title {
+    @include m.opt-out-title;
+  }
+
+  .question-item__opt-out-hint {
+    @include m.opt-out-hint;
   }
 
   @container (min-width: 30rem) {

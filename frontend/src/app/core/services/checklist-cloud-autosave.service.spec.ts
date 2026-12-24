@@ -129,6 +129,10 @@ describe('ChecklistCloudAutosaveService', () => {
     expect(putConflict.request.body.expectedVersion).toBe(1);
     putConflict.flush({}, { status: 409, statusText: 'Conflict' });
     await new Promise((resolve) => setTimeout(resolve, 0));
+    httpMock
+      .expectOne('https://api.example.test/api/v1/checklists/current')
+      .flush({}, { status: 500, statusText: 'Server Error' });
+    await new Promise((resolve) => setTimeout(resolve, 0));
 
     const reloadGet = httpMock.expectOne('https://api.example.test/api/v1/checklists/current');
     expect(reloadGet.request.method).toBe('GET');
@@ -866,12 +870,15 @@ describe('ChecklistCloudAutosaveService', () => {
     // Cenário: Envio com e sem modo escolhido.
     // Objetivo: O par só vai quando há modo com data.
     it('should send the pair only after a mode was chosen', async () => {
+      // Arrange
       checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
 
+      // Act
       const withoutMode = await saveAndCapture();
       checklistState.setViewMode('classic');
       const withMode = await saveAndCapture();
 
+      // Assert
       expect(withoutMode).not.toHaveProperty('viewMode');
       expect(withoutMode).not.toHaveProperty('viewModeUpdatedAt');
       expect(withMode.viewMode).toBe(0);
@@ -881,8 +888,13 @@ describe('ChecklistCloudAutosaveService', () => {
     // Cenário: Restauração apenas com o registro remoto, com modo, sem modo (BE antigo) e sem respostas.
     // Objetivo: Aplicar o remoto quando há modo e respostas; senão manter o local.
     it('should adopt the remote mode when restoring from the cloud only', async () => {
-      await restoreWith(answersJson(1, 3));
+      // Arrange
+      const json = answersJson(1, 3);
 
+      // Act
+      await restoreWith(json);
+
+      // Assert
       expect(checklistState.viewMode()).toBe('full');
     });
 
@@ -899,22 +911,28 @@ describe('ChecklistCloudAutosaveService', () => {
           }),
       ],
     ])('should keep the local mode when %s', async (_label, json) => {
+      // Arrange
       checklistState.setViewMode('classic');
 
+      // Act
       await restoreWith(json());
 
+      // Assert
       expect(checklistState.viewMode()).toBe('classic');
     });
 
     // Cenário: Local e remoto têm as mesmas respostas e só o modo difere.
     // Objetivo: Não abrir o diálogo de conflito e adotar o modo mais recente.
     it('should not open the conflict dialog when only the mode differs', async () => {
+      // Arrange
       checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
       checklistState.setViewMode('classic');
       const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
 
+      // Act
       await restoreWith(answersJson(ChecklistScaleLevelType.Enjoy, 3));
 
+      // Assert
       expect(confirmSpy).not.toHaveBeenCalled();
       expect(checklistState.viewMode()).toBe('full');
     });
@@ -922,21 +940,26 @@ describe('ChecklistCloudAutosaveService', () => {
     // Cenário: Conflito de respostas resolvido por "usar on-line".
     // Objetivo: Aplicar também o modo remoto.
     it('should adopt the remote mode when the online version wins the conflict', async () => {
+      // Arrange
       checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
       jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
 
+      // Act
       await restoreWith(answersJson(ChecklistScaleLevelType.Enjoy, 1));
 
+      // Assert
       expect(checklistState.viewMode()).toBe('quick_fill');
     });
 
     // Cenário: Conflito resolvido por "usar local", com o modo remoto mais novo.
     // Objetivo: Aplicar o modo antes do envio, para o PUT já levá-lo.
     it('should apply the newer remote mode before uploading the local answers', async () => {
+      // Arrange
       checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
       checklistState.setViewMode('classic');
       jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(false));
 
+      // Act
       const restorePromise = service.restore({ force: true });
       httpMock.expectOne(url).flush(ok(dto(answersJson(ChecklistScaleLevelType.Enjoy, 2))));
       await flushMacrotask();
@@ -944,6 +967,7 @@ describe('ChecklistCloudAutosaveService', () => {
       put.flush(ok(dto(put.request.body.answersJson, 3)));
       await restorePromise;
 
+      // Assert
       expect(JSON.parse(put.request.body.answersJson)).toMatchObject({
         viewMode: 2,
         viewModeUpdatedAt: remoteAt,
@@ -953,7 +977,9 @@ describe('ChecklistCloudAutosaveService', () => {
     // Cenário: Conflito 409 no salvamento com recarga do registro remoto.
     // Objetivo: A recarga aplica o modo; a resposta de um salvamento nunca aplica.
     it('should apply the mode on reload but never from a save response', async () => {
+      // Arrange
       checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
+      // Act
       const firstSave = service.save();
       await flushMacrotask();
       httpMock.expectOne(url).flush(ok(dto(answersJson(1, 3), 3)));
@@ -965,11 +991,174 @@ describe('ChecklistCloudAutosaveService', () => {
       await flushMacrotask();
       httpMock.expectOne(url).flush({}, { status: 409, statusText: 'Conflict' });
       await flushMacrotask();
+      // Respostas remotas diferentes: a comparação abre o diálogo e a recarga aplica o registro.
+      httpMock.expectOne(url).flush(ok(dto(answersJson(1, 3), 4)));
+      await flushMacrotask();
       httpMock.expectOne(url).flush(ok(dto(answersJson(1, 3), 4)));
       await conflict;
 
+      // Assert
       expect(afterSave).toBe('stepper');
       expect(checklistState.viewMode()).toBe('full');
+    });
+
+    // Cenário: Registro remoto só com entradas sem conteúdo real (metadados) e com modo.
+    // Objetivo: Não trocar o modo local.
+    it('should keep the local mode when the remote answers carry no content', async () => {
+      // Arrange
+      checklistState.setViewMode('classic');
+      const json = JSON.stringify({
+        formatVersion: 3,
+        answers: { [fixtureUid('question', 'item_rope')]: { legacyId: 'item_rope' } },
+        viewMode: 3,
+        viewModeUpdatedAt: remoteAt,
+      });
+
+      // Act
+      await restoreWith(json);
+
+      // Assert
+      expect(checklistState.viewMode()).toBe('classic');
+    });
+
+    describe('409 with the same answers', () => {
+      const olderAt = '2000-01-01T00:00:00.000Z';
+
+      const conflictWith = async (remoteJson: string) => {
+        const savePromise = service.save();
+        await flushMacrotask();
+        httpMock.expectOne(url).flush({}, { status: 409, statusText: 'Conflict' });
+        await flushMacrotask();
+        httpMock.expectOne(url).flush(ok(dto(remoteJson, 16)));
+        await flushMacrotask();
+        return savePromise;
+      };
+
+      beforeEach(() => {
+        checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
+        checklistState.setViewMode('classic');
+      });
+
+      // Cenário: Aparelho desatualizado troca só o modo, e a escolha dele é a mais nova.
+      // Objetivo: Sem diálogo, reenviar uma única vez com a versão remota.
+      it('should resend once with the new version when the local mode is newer', async () => {
+        // Arrange
+        const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+        const json = answersJson(ChecklistScaleLevelType.Enjoy, 3, olderAt);
+
+        // Act
+        const savePromise = service.save();
+        await flushMacrotask();
+        httpMock.expectOne(url).flush({}, { status: 409, statusText: 'Conflict' });
+        await flushMacrotask();
+        httpMock.expectOne(url).flush(ok(dto(json, 16)));
+        await flushMacrotask();
+        const retry = httpMock.expectOne(url);
+        retry.flush(ok(dto(retry.request.body.answersJson, 17)));
+        const result = await savePromise;
+
+        // Assert
+        expect(confirmSpy).not.toHaveBeenCalled();
+        expect(retry.request.method).toBe('PUT');
+        expect(retry.request.body.expectedVersion).toBe(16);
+        expect(JSON.parse(retry.request.body.answersJson).viewMode).toBe(0);
+        expect(result.saved).toBe(true);
+        expect(service.remoteVersion()).toBe(17);
+        expect(checklistState.viewMode()).toBe('classic');
+      });
+
+      // Cenário: O modo da conta é o mais novo.
+      // Objetivo: Adotar o remoto em silêncio, sem reenviar.
+      it('should adopt the newer remote mode without resending', async () => {
+        // Arrange
+        const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+
+        // Act
+        const result = await conflictWith(answersJson(ChecklistScaleLevelType.Enjoy, 3));
+
+        // Assert
+        httpMock.expectNone(url);
+        expect(confirmSpy).not.toHaveBeenCalled();
+        expect(result.saved).toBe(true);
+        expect(service.remoteVersion()).toBe(16);
+        expect(checklistState.viewMode()).toBe('full');
+      });
+
+      // Cenário: As respostas também divergem.
+      // Objetivo: Manter o diálogo de conflito.
+      it('should keep the conflict dialog when the answers differ', async () => {
+        // Arrange
+        const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(false));
+
+        // Act
+        const savePromise = service.save();
+        await flushMacrotask();
+        httpMock.expectOne(url).flush({}, { status: 409, statusText: 'Conflict' });
+        await flushMacrotask();
+        httpMock
+          .expectOne(url)
+          .flush(ok(dto(answersJson(ChecklistScaleLevelType.Favorite, 3, olderAt), 16)));
+        await flushMacrotask();
+        const overwrite = httpMock.expectOne(url);
+        overwrite.flush(ok(dto(overwrite.request.body.answersJson, 17)));
+        await savePromise;
+
+        // Assert
+        expect(confirmSpy).toHaveBeenCalledTimes(1);
+        expect(overwrite.request.body.expectedVersion).toBeNull();
+      });
+
+      // Cenário: O registro remoto é de outra edição, ainda que as respostas coincidam.
+      // Objetivo: Não resolver em silêncio e manter o diálogo de conflito.
+      it('should keep the conflict dialog when the remote edition differs', async () => {
+        // Arrange
+        const confirmSpy = jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(false));
+        const remote = {
+          ...dto(answersJson(ChecklistScaleLevelType.Enjoy, 3, olderAt), 16),
+          versionType: ChecklistVersionType.Complete,
+        };
+
+        // Act
+        const savePromise = service.save();
+        await flushMacrotask();
+        httpMock.expectOne(url).flush({}, { status: 409, statusText: 'Conflict' });
+        await flushMacrotask();
+        httpMock.expectOne(url).flush(ok(remote));
+        await flushMacrotask();
+        const overwrite = httpMock.expectOne(url);
+        overwrite.flush(ok(dto(overwrite.request.body.answersJson, 17)));
+        await savePromise;
+
+        // Assert
+        expect(confirmSpy).toHaveBeenCalledTimes(1);
+        expect(overwrite.request.body.expectedVersion).toBeNull();
+      });
+
+      // Cenário: O reenvio também recebe 409.
+      // Objetivo: Uma única nova tentativa, sem loop e sem diálogo.
+      it('should not loop when the retry conflicts again', async () => {
+        // Arrange
+        const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+
+        // Act
+        const savePromise = service.save();
+        await flushMacrotask();
+        httpMock.expectOne(url).flush({}, { status: 409, statusText: 'Conflict' });
+        await flushMacrotask();
+        httpMock
+          .expectOne(url)
+          .flush(ok(dto(answersJson(ChecklistScaleLevelType.Enjoy, 3, olderAt), 16)));
+        await flushMacrotask();
+        httpMock.expectOne(url).flush({}, { status: 409, statusText: 'Conflict' });
+        const result = await savePromise;
+        await flushMacrotask();
+
+        // Assert
+        httpMock.expectNone(url);
+        expect(confirmSpy).not.toHaveBeenCalled();
+        expect(result.saved).toBe(false);
+        expect(service.syncError()).toBe(true);
+      });
     });
   });
 });

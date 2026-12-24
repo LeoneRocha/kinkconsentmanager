@@ -1,0 +1,27 @@
+<div
+  class="opt-out-choices"
+  role="group"
+  [attr.aria-labelledby]="titleId"
+  [attr.aria-describedby]="hintId"
+>
+  <span class="opt-out-choices__title" [id]="titleId" [attr.title]="labels().groupLabel">
+    {{ labels().groupLabel }}
+  </span>
+  <span class="opt-out-choices__hint" [id]="hintId" [attr.title]="labels().exclusiveHint">
+    {{ labels().exclusiveHint }}
+  </span>
+  @for (choice of choices(); track choice.value) {
+    <div
+      class="opt-out-choices__option"
+      [class.opt-out-choices__option--selected]="selected() === choice.value"
+    >
+      <mat-checkbox
+        [checked]="selected() === choice.value"
+        [attr.title]="choice.label"
+        (change)="onToggle(choice.value, $event.checked)"
+      >
+        <span class="opt-out-choices__label" [attr.title]="choice.label">{{ choice.label }}</span>
+      </mat-checkbox>
+    </div>
+  }
+</div>

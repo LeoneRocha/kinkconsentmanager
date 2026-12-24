@@ -38,6 +38,21 @@ public sealed class ChecklistAnswersMergerTests
     }
 
     [Test]
+    public void MergePreservingOutsideMinimal_WhenStoredForeignAnswerIsOptOut_ShouldKeepIt()
+    {
+        // Cenário: a resposta fora da Mínima é uma recusa com valor 0.
+        // Objetivo: preservar o optOut na mescla do app antigo.
+        // Arrange
+        var stored = "{\"formatVersion\":3,\"answers\":{\"" + ForeignUid + "\":{\"optOut\":0}}}";
+
+        // Act
+        var merged = JsonNode.Parse(ChecklistAnswersMerger.MergePreservingOutsideMinimal(stored, Doc((MinimalUid, 4)), MinimalUids))!;
+
+        // Assert
+        Assert.That(merged["answers"]![ForeignUid]!["optOut"]!.GetValue<int>(), Is.EqualTo(0));
+    }
+
+    [Test]
     public void MergePreservingOutsideMinimal_WhenIncomingOmitsMinimalAnswer_ShouldNotResurrectStoredMinimalAnswer()
     {
         // Cenário: o app antigo apagou a resposta da Mínima (ausente no PUT).

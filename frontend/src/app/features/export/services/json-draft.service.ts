@@ -81,6 +81,7 @@ export class JsonDraftService {
       'rawSecondaryScale',
       'rawOrigin',
       'rawReviewStatus',
+      'rawOptOut',
     ] as const);
   }
 

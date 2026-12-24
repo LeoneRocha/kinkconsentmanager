@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from '../../../core/testing/opt-out-labels.fixtures';
 import { TestBed } from '@angular/core/testing';
 import { ChecklistSchema, FlattenedChecklistRow, ResolvedPreviewTexts } from '../../../core/models';
 import { FileDownloadService } from './file-download.service';
@@ -38,6 +39,7 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
   generatedAtValue: '2026-11-24 21:00',
   notAnsweredLabel: 'Not answered',
   otherLabel: 'Other',
+  optOutLabels: TEST_OPT_OUT_LABELS,
   scales: { enjoy: 'Enjoy' },
   roles: { giving_receiving: { primary: 'Giving', secondary: 'Receiving' } },
   groups: { grp_bondage: { title: 'Bondage' } },

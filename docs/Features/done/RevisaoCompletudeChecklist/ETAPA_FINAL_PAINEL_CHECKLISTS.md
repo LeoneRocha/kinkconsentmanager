@@ -40,7 +40,7 @@ No celular (até `600px`), os cartões ficam um embaixo do outro, e cada botão 
 |---|---|
 | **RC-D17** | **"Ferramentas" passa a ser "Checklists".** Só mudam os textos (`dashboardSectionTitle` e `dashboardSubtitle`), nas 3 culturas. A seção continua sendo uma lista de cartões, pronta para os modelos futuros: cada modelo novo é mais um cartão. |
 | **RC-D18** | **Um cartão por edição oferecida** (decisão do PO, 20/12/2026): Mínima e Completa. Quais cartões aparecem é configuração: `checklistVersions.offered` em `core/config/ui-behavior.json`, padrão `[0, 1]`. `UserCustom` (2) e `TemplateCustom` (3) não entram nessa lista; os checklists deles nascem do `EditorChecklist` e terão cartões próprios. O validador do config recusa esses valores em `offered`. |
-| **RC-D19** | **Na tela, a palavra é "edição", nem "modo" nem "versão"** (decisão do PO, 20/12/2026). "Modo" já é o jeito de preencher (Rápido, Guiado, Clássico e Visão Completa), e "modo completo" se confundiria com "Visão Completa". "Versão" se confunde com a versão do app e do catálogo (`schemaVersion`). Os cartões se chamam "Checklist Mínimo" e "Checklist Completo" (en-US *Minimal/Complete checklist*; es-ES *Checklist Mínimo/Completo*). No código, o campo continua `versionType`: a troca é só de texto de tela e de nome de chave i18n. |
+| **RC-D19** | **Na tela, a palavra é "edição", nem "modo" nem "versão"** (decisão do PO, 20/12/2026). "Modo" já é o jeito de preencher (Rápido, Guiado, Clássico e Visão Completa), e "modo completo" se confundiria com "Visão Completa". "Versão" se confunde com a versão do app e do catálogo (`schemaVersion`). Os cartões se chamam "Checklist Mínimo" e "Checklist Completo" (en-US *Minimal/Complete checklist*; es-ES *Checklist Mínimo/Completo*). No código, o campo continua `versionType`: a troca é só de texto de tela e de nome de chave i18n. **Nota:** o modo "Visão Completa" passou a se chamar "Página Única", e "Visão completa" agora é o selo desse modo. |
 | **RC-D20** | **O cartão deixa de ser todo clicável.** Hoje o `<article>` tem `role="link"` e abre o checklist no clique, mas tem botões dentro ("ouvir", "Iniciar novo"). Botão dentro de link é elemento interativo dentro de outro: problema de acessibilidade e de cliques acidentais. O `<article>` perde `role`, `tabindex` e os eventos; cada ação vira um `<button>` de verdade. |
 | **RC-D21** | **Trocar de edição segue as regras de versão:** subir mantém as respostas; descer não é oferecido como troca (`RC-D07`). Para usar a Mínima depois da Completa, a pessoa inicia um novo preenchimento no cartão da Mínima. |
 
@@ -210,7 +210,7 @@ Revisados nas três culturas: "Edição Mínima/Completa", "Tudo respondido", "p
 - Passo 2: a ação principal tem contorno de 2px na cor do tema e "Iniciar novo" usa o contorno forte; na migração, o carrossel diz "Migrar e continuar neste modo".
 - Tela de início: título "Seu checklist", subtítulo "Escolha a edição e depois como preencher." e selo "Bom no celular" no Preenchimento Rápido.
 - "Visão Completa" passa a **"Página Única"** nos textos.
-- "Voltar ao topo" fica oculto abaixo de 768 px no preenchimento Rápido e Guiado.
+- "Voltar ao topo" fica oculto abaixo de 768 px em todos os modos de preenchimento.
 - Perguntas de cada grupo em ordem alfabética: ver [OrdenacaoAlfabeticaPerguntas](../../OrdenacaoAlfabeticaPerguntas/README.md).
 
 ### Opções em cartões, desmarcar e modo na conta (mesmo dia)

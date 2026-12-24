@@ -6,7 +6,10 @@ import {
   ScaleId,
   ScaleOption,
 } from './checklist-schema.model';
+import { ItemResponseValue } from './checklist-answer.model';
 import { scaleLevelToLegacyKey } from './enums/checklist-enum-wire';
+import { ChecklistOptOutType } from './enums/checklist-opt-out-type';
+import { OptOutLabels } from './export-config.model';
 
 /**
  * Nível gravado nas respostas para uma escala: o `value` quando informado; senão o `id`.
@@ -113,4 +116,46 @@ export function resolveChoiceOptionLabel(
   optionLabels: Readonly<Record<string, string>>,
 ): string {
   return optionLabels[option.id] ?? optionLabels[option.value] ?? option.label ?? option.value;
+}
+
+/** Uma das recusas oferecidas na tela. */
+export interface OptOutChoice {
+  readonly value: ChecklistOptOutType;
+  readonly label: string;
+  /** Valor só de interface (radios e listas de opções); nunca é gravado como `selectedOption`. */
+  readonly uiValue: string;
+}
+
+/** Valor de interface de uma recusa. O 0 é válido. */
+export function optOutUiValue(optOut: ChecklistOptOutType): string {
+  return `__optout_${optOut}__`;
+}
+
+/** Rótulo da recusa. O 0 é "Não se aplica". */
+export function resolveOptOutLabel(optOut: ChecklistOptOutType, labels: OptOutLabels): string {
+  return optOut === ChecklistOptOutType.NotApplicable ? labels.notApplicable : labels.preferNot;
+}
+
+/** As duas recusas, na ordem de exibição. */
+export function resolveOptOutChoices(labels: OptOutLabels): readonly OptOutChoice[] {
+  return [ChecklistOptOutType.NotApplicable, ChecklistOptOutType.PreferNotToAnswer].map(
+    (value) => ({
+      value,
+      label: resolveOptOutLabel(value, labels),
+      uiValue: optOutUiValue(value),
+    }),
+  );
+}
+
+/** Patch que marca (ou, com `undefined`, desmarca) a recusa, apagando opções e textos. */
+export function optOutPatch(optOut: ChecklistOptOutType | undefined): Partial<ItemResponseValue> {
+  return {
+    optOut,
+    selectedOption: undefined,
+    selectedOptionUid: undefined,
+    selectedOptions: undefined,
+    selectedOptionUids: undefined,
+    otherText: undefined,
+    customText: undefined,
+  };
 }

@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from '../testing/opt-out-labels.fixtures';
 import { ChecklistSchema, FlattenedChecklistRow, ResolvedPreviewTexts } from '../models';
 import { buildCsvContentFromRows, processCsvExportPayload } from './csv-export.processor';
 import { buildGroup } from '../testing/checklist-schema.fixtures';
@@ -66,6 +67,7 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
   generatedAtValue: '2026-11-25 13:00',
   notAnsweredLabel: 'Not answered',
   otherLabel: 'Other',
+  optOutLabels: TEST_OPT_OUT_LABELS,
   scales: {
     not_applicable: 'Not applicable',
     hard_limit: 'Hard Limit',

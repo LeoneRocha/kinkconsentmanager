@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ChecklistItemOriginType } from '../checklist-item-origin-type';
+import { ChecklistOptOutType } from '../checklist-opt-out-type';
 import { ChecklistParticipantRoleType } from '../checklist-participant-role-type';
 import { ChecklistQuestionType } from '../checklist-question-type';
 import { ChecklistReviewStatusType } from '../checklist-review-status-type';
@@ -9,6 +10,7 @@ import { ChecklistScaleLevelType } from '../checklist-scale-level-type';
 import { ChecklistVersionType } from '../checklist-version-type';
 import { ChecklistViewModeType } from '../checklist-view-mode-type';
 import {
+  optOutToLegacyKey,
   originToLegacyKey,
   participantRoleToLegacyKey,
   questionTypeToLegacyKey,
@@ -68,6 +70,12 @@ const CASES: readonly ParityCase[] = [
     tsEnum: ChecklistReviewStatusType,
     toLegacy: reviewStatusToLegacyKey as (value: never) => string,
     mapName: 'REVIEW_STATUS_MAP',
+  },
+  {
+    csFile: 'ChecklistOptOutType.cs',
+    tsEnum: ChecklistOptOutType,
+    toLegacy: optOutToLegacyKey as (value: never) => string,
+    mapName: 'OPT_OUT_MAP',
   },
 ];
 

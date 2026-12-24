@@ -18,6 +18,7 @@ import {
 } from '../testing/checklist-schema.fixtures';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 import {
+  ChecklistOptOutType,
   ChecklistItemOriginType,
   ChecklistQuestionType,
   ChecklistReviewStatusType,
@@ -111,6 +112,34 @@ describe('ChecklistStateService', () => {
   afterEach(() => {
     jest.restoreAllMocks();
     localStorage.clear();
+  });
+
+  describe('opt-out', () => {
+    // Cenário: recusa (valor 0) sobre um texto e depois um texto novo sobre a recusa.
+    // Objetivo: a recusa apaga o conteúdo e o conteúdo novo apaga a recusa.
+    it('should keep the opt-out and the content mutually exclusive', () => {
+      // Arrange
+      service.setItemAnswer('notes', { customText: 'secret' });
+
+      // Act
+      service.setItemAnswer('notes', { optOut: ChecklistOptOutType.NotApplicable });
+      const refused = service.answers()['notes'];
+      service.setItemAnswer('notes', { customText: 'new' });
+
+      // Assert
+      expect(refused).toEqual({ optOut: ChecklistOptOutType.NotApplicable });
+      expect(service.answers()['notes']).toEqual({ customText: 'new' });
+    });
+
+    // Cenário: patch que limpa a recusa sem outro conteúdo.
+    // Objetivo: a entrada sai do estado.
+    it('should remove the entry when the only opt-out is cleared', () => {
+      service.setItemAnswer('notes', { optOut: ChecklistOptOutType.PreferNotToAnswer });
+
+      service.setItemAnswer('notes', { optOut: undefined });
+
+      expect(service.answers()).toEqual({});
+    });
   });
 
   it('should initialize with default state when storage is empty', () => {

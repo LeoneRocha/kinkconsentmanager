@@ -50,6 +50,8 @@ public sealed class ChecklistAnswersDocument
     private const string OtherTextProperty = "otherText";
     /// <summary>Nome da propriedade JSON do texto de perguntas <c>restricted_text</c>.</summary>
     private const string CustomTextProperty = "customText";
+    /// <summary>Nome da propriedade JSON da recusa de resposta.</summary>
+    private const string OptOutProperty = "optOut";
     /// <summary>Nome da propriedade JSON da origem da pergunta.</summary>
     private const string OriginProperty = "origin";
     /// <summary>Nome da propriedade JSON do status de revisão.</summary>
@@ -344,6 +346,7 @@ public sealed class ChecklistAnswersDocument
 
         WriteOptionalString(writer, OtherTextProperty, entry.OtherText);
         WriteOptionalString(writer, CustomTextProperty, entry.CustomText);
+        WriteOptOut(writer, entry);
 
         if (includeInternalFields)
         {
@@ -380,6 +383,20 @@ public sealed class ChecklistAnswersDocument
         else if (value.HasValue)
         {
             ChecklistEnumWire.WriteScale(writer, name, value.Value, numeric: true);
+        }
+    }
+
+    /// <summary>Escreve a recusa mapeada (número, v3) ou o bruto preservado; ausente não é escrita (0 é valor válido).</summary>
+    private static void WriteOptOut(Utf8JsonWriter writer, ChecklistAnswerEntry entry)
+    {
+        if (entry.RawOptOut is not null)
+        {
+            writer.WritePropertyName(OptOutProperty);
+            writer.WriteRawValue(entry.RawOptOut);
+        }
+        else if (entry.OptOut.HasValue)
+        {
+            ChecklistEnumWire.WriteOptOut(writer, OptOutProperty, entry.OptOut.Value, numeric: true);
         }
     }
 
@@ -492,7 +509,8 @@ public sealed class ChecklistAnswersDocument
             var (origin, rawOrigin) = ReadOrigin(element);
             var (reviewStatus, rawReviewStatus) = ReadReviewStatus(element);
 
-            return new ChecklistAnswerEntry(
+            var (optOut, rawOptOut) = ReadOptOut(element);
+            var entry = new ChecklistAnswerEntry(
                 question.QuestionUid,
                 question.LegacyId,
                 primary,
@@ -508,7 +526,36 @@ public sealed class ChecklistAnswersDocument
                 rawPrimary,
                 rawSecondary,
                 rawOrigin,
-                rawReviewStatus);
+                rawReviewStatus,
+                optOut,
+                rawOptOut);
+            return ApplyOptOutExclusivity(entry, question);
+        }
+
+        /// <summary>A recusa é exclusiva: em pergunta sem escala descarta opções e textos (minimização de dados), sem gerar erro.</summary>
+        private static ChecklistAnswerEntry ApplyOptOutExclusivity(ChecklistAnswerEntry entry, ChecklistSchemaItemDefinition question)
+            => !entry.OptOut.HasValue || question.Type == ChecklistQuestionType.ScaleMatrix
+                ? entry
+                : entry with
+                {
+                    SelectedOptionUid = null,
+                    SelectedOption = null,
+                    SelectedOptionUids = null,
+                    SelectedOptions = null,
+                    OtherText = null,
+                    CustomText = null
+                };
+
+        /// <summary>Lê a recusa; ausente ou <c>null</c> JSON é <c>null</c> (0 é <see cref="ChecklistOptOutType.NotApplicable"/>) e o valor fora do mapa fica no bruto.</summary>
+        private static (ChecklistOptOutType? Value, string? Raw) ReadOptOut(JsonElement element)
+        {
+            if (!TryGetPresent(element, OptOutProperty, out var property))
+            {
+                return (null, null);
+            }
+
+            ChecklistEnumWire.TryReadOptOut(property, out var value, out var raw);
+            return (value, raw);
         }
 
         /// <summary>Lê uma escala; ausente ou <c>null</c> JSON é <c>null</c> (0 é válido) e o valor fora do mapa fica no bruto.</summary>

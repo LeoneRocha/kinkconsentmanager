@@ -238,6 +238,29 @@
     }
   }
 
+  // As recusas ficam no fim, em largura total e mais discretas.
+  &__opt-out {
+    grid-column: 1 / -1;
+    @include m.opt-out-block;
+  }
+
+  &__opt-out-title {
+    @include m.opt-out-title;
+  }
+
+  &__opt-out-hint {
+    @include m.opt-out-hint;
+  }
+
+  &__opt-out &__option-btn {
+    color: v.$text-secondary;
+    font-weight: 500;
+  }
+
+  &__opt-out &__option-btn--selected {
+    color: v.$accent-text;
+  }
+
   &__option-btn--selected {
     border-color: v.$accent-primary;
     background-color: v.$accent-soft;
@@ -292,6 +315,11 @@
     @extend %qf-input;
     min-height: 5.5rem;
     resize: vertical;
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
   }
 
   &__text-footer {

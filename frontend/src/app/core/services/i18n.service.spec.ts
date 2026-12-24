@@ -344,6 +344,12 @@ describe('I18nService', () => {
       editionLabel: 'Edição Mínima',
       notAnsweredLabel: 'Não respondido',
       otherLabel: 'Outro',
+      optOutLabels: {
+        notApplicable: 'Não se aplica',
+        preferNot: 'Prefiro não responder',
+        groupLabel: 'Outras respostas',
+        exclusiveHint: 'Marcar uma destas substitui a resposta.',
+      },
       scales: {
         hard_limit: 'Limite Rígido',
         enjoy: 'Gosto',

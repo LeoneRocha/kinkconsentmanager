@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from '../testing/opt-out-labels.fixtures';
 import { ChecklistSchema, FlattenedChecklistRow, ResolvedPreviewTexts } from '../models';
 import {
   buildStyledXlsxWorkbook,
@@ -78,6 +79,7 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
   generatedAtValue: '2026-11-24 21:00',
   notAnsweredLabel: 'Not answered',
   otherLabel: 'Other',
+  optOutLabels: TEST_OPT_OUT_LABELS,
   scales: {
     hard_limit: 'Hard Limit',
     curious: 'Curious',

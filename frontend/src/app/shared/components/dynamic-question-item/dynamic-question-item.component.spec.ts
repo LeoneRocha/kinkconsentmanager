@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import {
   ItemDefinition,
   ItemResponseValue,
+  optOutPatch,
   OTHER_OPTION_VALUE,
   ResolvedRolePairLabels,
   ScaleOption,
@@ -11,7 +12,9 @@ import {
 import { UiFeedbackHostService } from '../../../core/services';
 import { DynamicQuestionItemComponent } from './dynamic-question-item.component';
 import { buildItem } from '../../../core/testing/checklist-schema.fixtures';
+import { TEST_OPT_OUT_LABELS } from '../../../core/testing/opt-out-labels.fixtures';
 import {
+  ChecklistOptOutType,
   ChecklistQuestionType,
   ChecklistReviewStatusType,
   ChecklistScaleLevelType,
@@ -558,8 +561,13 @@ describe('DynamicQuestionItemComponent', () => {
       ['two options', single(['opt_a', 'opt_b']), true, false, false],
       ['multiple choice', multiple, false, true, false],
     ])('should set the layout classes for %s', async (_label, item, choice, multi, trio) => {
-      await setBaseInputs(item);
+      // Arrange
+      const definition = item;
 
+      // Act
+      await setBaseInputs(definition);
+
+      // Assert
       expect(!!query('.question-item--choice')).toBe(choice);
       expect(!!query('.question-item--multiple')).toBe(multi);
       expect(!!query('.question-item__options--trio')).toBe(trio);
@@ -568,20 +576,24 @@ describe('DynamicQuestionItemComponent', () => {
     // Cenário: Resposta marcada na escolha única (inclusive "Outro") e na múltipla.
     // Objetivo: A classe de seleção acompanha a resposta e o grupo é nomeado pela pergunta.
     it('should mark the selected cards and label the groups', async () => {
+      // Arrange
       await setBaseInputs(single(['opt_a', 'opt_b'], true), {
         answer: { selectedOption: OTHER_OPTION_VALUE },
       });
       const labelId = query('.question-item__label')?.id;
       const options = () => Array.from(host().querySelectorAll('.question-item__option'));
 
+      // Assert (escolha única)
       expect(query('mat-radio-group')?.getAttribute('aria-labelledby')).toBe(labelId);
       expect(options().map((o) => o.classList.contains('question-item__option--selected'))).toEqual(
         [false, false, true],
       );
 
+      // Act
       await setBaseInputs(multiple, { answer: { selectedOptions: ['opt_b'] } });
 
-      expect(query('.question-item__options--multiple')?.getAttribute('aria-labelledby')).toBe(
+      // Assert (múltipla escolha)
+      expect(query('.question-item')?.getAttribute('aria-labelledby')).toBe(
         query('.question-item__label')?.id,
       );
       expect(options().map((o) => o.classList.contains('question-item__option--selected'))).toEqual(
@@ -590,16 +602,34 @@ describe('DynamicQuestionItemComponent', () => {
       expect(query('.question-item__option--other')).not.toBeNull();
     });
 
+    // Cenário: Múltipla escolha lida por leitor de tela.
+    // Objetivo: Um único grupo nomeado pela pergunta, para o rótulo não ser lido duas vezes.
+    it('should expose a single labelled group for multiple choice', async () => {
+      // Arrange
+      const item = multiple;
+
+      // Act
+      await setBaseInputs(item);
+      const groups = Array.from(host().querySelectorAll('[role="group"]'));
+
+      // Assert
+      expect(groups).toHaveLength(1);
+      expect(groups[0].getAttribute('aria-labelledby')).toBe(query('.question-item__label')?.id);
+    });
+
     // Cenário: Clique no círculo e no rótulo da opção já marcada e de outra opção.
     // Objetivo: A marcada desmarca uma única vez; a outra apenas seleciona.
     it.each(['input', 'label'])('should unselect the checked option on %s click', async (part) => {
+      // Arrange
       await setBaseInputs(single(['opt_a', 'opt_b']), { answer: { selectedOption: 'opt_a' } });
       const emitted: Partial<ItemResponseValue>[] = [];
       component.answerChange.subscribe((patch) => emitted.push(patch));
 
+      // Act
       host().querySelectorAll<HTMLElement>(`mat-radio-button ${part}`)[0].click();
       host().querySelectorAll<HTMLElement>(`mat-radio-button ${part}`)[1].click();
 
+      // Assert
       expect(emitted).toEqual([
         { selectedOption: undefined, selectedOptionUid: undefined },
         { selectedOption: 'opt_b' },
@@ -609,6 +639,7 @@ describe('DynamicQuestionItemComponent', () => {
     // Cenário: Barra de espaço na opção marcada e numa não marcada.
     // Objetivo: Desmarcar pelo teclado sem interferir na seleção comum.
     it('should unselect with Space only on the checked option', async () => {
+      // Arrange
       await setBaseInputs(single(['opt_a', 'opt_b'], true), {
         answer: { selectedOption: 'opt_a' },
       });
@@ -617,16 +648,116 @@ describe('DynamicQuestionItemComponent', () => {
       const space = () =>
         new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
 
+      // Act
       const other = space();
       radios()[1].dispatchEvent(other);
       const checked = space();
       radios()[0].dispatchEvent(checked);
 
+      // Assert
       expect(other.defaultPrevented).toBe(false);
       expect(checked.defaultPrevented).toBe(true);
       expect(emitted).toEqual([
         { selectedOption: undefined, selectedOptionUid: undefined, otherText: undefined },
       ]);
+    });
+  });
+
+  describe('opt-out choices', () => {
+    const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const radioInputs = (): HTMLInputElement[] =>
+      Array.from(host().querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+    const listen = (): Partial<ItemResponseValue>[] => {
+      const emitted: Partial<ItemResponseValue>[] = [];
+      component.answerChange.subscribe((patch) => emitted.push(patch));
+      return emitted;
+    };
+    const render = async (
+      type: ChecklistQuestionType,
+      answer?: ItemResponseValue,
+    ): Promise<void> => {
+      const item = buildItem({ id: 'item_optout', type, options: ['opt_a'] });
+      await setBaseInputs(item, { answer });
+      fixture.componentRef.setInput('optOutLabels', TEST_OPT_OUT_LABELS);
+      await fixture.whenStable();
+    };
+
+    // Cenário: cada tipo sem escala, e a tela que não oferece recusas (perfil).
+    // Objetivo: o bloco "Outras respostas" só aparece com os textos informados e nunca na escala.
+    it.each([
+      [ChecklistQuestionType.SingleChoice, 'input[type="radio"]', 3],
+      [ChecklistQuestionType.MultipleChoice, 'input[type="checkbox"]', 3],
+      [ChecklistQuestionType.RestrictedText, 'input[type="checkbox"]', 2],
+      [ChecklistQuestionType.ScaleMatrix, 'input[type="checkbox"]', 0],
+    ])('should offer the block for type %s', async (type, selector, total) => {
+      // Arrange
+      await render(type);
+
+      // Act
+      const controls = host().querySelectorAll(selector).length;
+      fixture.componentRef.setInput('optOutLabels', null);
+      await fixture.whenStable();
+
+      // Assert
+      expect(controls).toBe(total);
+      expect(host().textContent).not.toContain(TEST_OPT_OUT_LABELS.groupLabel);
+    });
+
+    // Cenário: escolher "Não se aplica" (0) numa escolha única.
+    // Objetivo: emitir a recusa apagando opção e textos, sem gravar o valor de interface.
+    it('should emit the opt-out instead of the interface value', async () => {
+      // Arrange
+      await render(ChecklistQuestionType.SingleChoice, { selectedOption: 'opt_a' });
+      const emitted = listen();
+
+      // Act
+      radioInputs()[1].click();
+
+      // Assert
+      expect(emitted).toEqual([optOutPatch(ChecklistOptOutType.NotApplicable)]);
+      expect(emitted[0].selectedOption).toBeUndefined();
+    });
+
+    // Cenário: recusa 0 já marcada, clicada de novo.
+    // Objetivo: aparece marcada e desmarca.
+    it('should show the value 0 as checked and clear it on a second click', async () => {
+      // Arrange
+      await render(ChecklistQuestionType.SingleChoice, {
+        optOut: ChecklistOptOutType.NotApplicable,
+      });
+      const emitted = listen();
+      const checked = radioInputs().map((input) => input.checked);
+
+      // Act
+      radioInputs()[1].click();
+
+      // Assert
+      expect(checked).toEqual([false, true, false]);
+      expect(emitted).toEqual([{ selectedOption: undefined, selectedOptionUid: undefined }]);
+    });
+
+    // Cenário: texto escrito, recusa marcada e depois desmarcada.
+    // Objetivo: o texto sai da resposta, o campo fica desativado e o rascunho em memória volta ao desmarcar.
+    it('should disable the text while opted out and restore the in-memory draft', async () => {
+      // Arrange
+      await render(ChecklistQuestionType.RestrictedText, { customText: 'secret' });
+      const emitted = listen();
+      const boxes = (): HTMLInputElement[] =>
+        Array.from(host().querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+
+      // Act
+      boxes()[1].click();
+      fixture.componentRef.setInput('answer', {
+        optOut: ChecklistOptOutType.PreferNotToAnswer,
+      });
+      await fixture.whenStable();
+      const disabled = host().querySelector('textarea')!.disabled;
+      boxes()[1].click();
+
+      // Assert
+      expect(emitted[0]).toEqual(optOutPatch(ChecklistOptOutType.PreferNotToAnswer));
+      expect(disabled).toBe(true);
+      expect(emitted[1]).toEqual({ ...optOutPatch(undefined), customText: 'secret' });
     });
   });
 });

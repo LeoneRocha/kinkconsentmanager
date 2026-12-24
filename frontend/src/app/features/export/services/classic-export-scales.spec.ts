@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from '../../../core/testing/opt-out-labels.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { Content } from 'pdfmake/interfaces';
 import {
@@ -68,6 +69,7 @@ const TEXTS: ResolvedPreviewTexts = {
   generatedAtValue: '2026-12-14 10:00',
   notAnsweredLabel: 'Não respondido',
   otherLabel: 'Outro',
+  optOutLabels: TEST_OPT_OUT_LABELS,
   scales: Object.fromEntries(
     SCALES.map((scale) => [scaleLevelToLegacyKey(scale.id), LABEL_BY_LEVEL[scale.id]]),
   ),

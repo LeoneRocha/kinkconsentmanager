@@ -148,15 +148,55 @@
               </div>
             }
           }
+
+          @if (optOutLabels(); as labels) {
+            <div
+              class="question-item__opt-out"
+              role="group"
+              [attr.aria-labelledby]="optOutTitleId()"
+              [attr.aria-describedby]="optOutHintId()"
+            >
+              <span
+                class="question-item__opt-out-title"
+                [id]="optOutTitleId()"
+                [attr.title]="labels.groupLabel"
+              >
+                {{ labels.groupLabel }}
+              </span>
+              <span
+                class="question-item__opt-out-hint"
+                [id]="optOutHintId()"
+                [attr.title]="labels.exclusiveHint"
+              >
+                {{ labels.exclusiveHint }}
+              </span>
+              @for (choice of optOutChoices(); track choice.value) {
+                <div
+                  class="question-item__option"
+                  [class.question-item__option--selected]="
+                    selectedSingleOption() === choice.uiValue
+                  "
+                >
+                  <mat-radio-button
+                    [id]="optionInputId(choice.uiValue)"
+                    [value]="choice.uiValue"
+                    [attr.title]="choice.label"
+                    (click)="onSingleOptionClick($event, choice.uiValue)"
+                    (keydown.space)="onSingleOptionSpace($event, choice.uiValue)"
+                  >
+                    <span class="question-item__option-label" [attr.title]="choice.label">
+                      {{ choice.label }}
+                    </span>
+                  </mat-radio-button>
+                </div>
+              }
+            </div>
+          }
         </mat-radio-group>
       }
 
       @case (ChecklistQuestionType.MultipleChoice) {
-        <div
-          class="question-item__options question-item__options--multiple"
-          role="group"
-          [attr.aria-labelledby]="questionLabelId()"
-        >
+        <div class="question-item__options question-item__options--multiple">
           @for (opt of orderedOptions(); track opt.id) {
             @let optLabel = getOptionLabel(opt);
             <div
@@ -209,6 +249,14 @@
               </div>
             }
           }
+
+          @if (optOutLabels(); as labels) {
+            <app-opt-out-choices
+              [labels]="labels"
+              [selected]="answer()?.optOut"
+              (selectedChange)="onOptOutChange($event)"
+            />
+          }
         </div>
       }
 
@@ -220,6 +268,7 @@
             [attr.aria-labelledby]="questionLabelId()"
             [attr.title]="itemLabel()"
             [maxlength]="maxTextLength()"
+            [disabled]="isOptedOut()"
             [ngModel]="answer()?.customText ?? ''"
             [ngModelOptions]="{ standalone: true }"
             (ngModelChange)="onCustomTextChange($event)"
@@ -231,6 +280,13 @@
           >
             {{ customTextLength() }} / {{ maxTextLength() }}
           </div>
+          @if (optOutLabels(); as labels) {
+            <app-opt-out-choices
+              [labels]="labels"
+              [selected]="answer()?.optOut"
+              (selectedChange)="onOptOutChange($event)"
+            />
+          }
         </div>
       }
     }

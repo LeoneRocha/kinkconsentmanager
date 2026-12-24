@@ -1,3 +1,4 @@
+import { TEST_OPT_OUT_LABELS } from '../testing/opt-out-labels.fixtures';
 import type { Content, ContentColumns } from 'pdfmake/interfaces';
 import { ChecklistSchema, FlattenedChecklistRow, ResolvedPreviewTexts } from '../models';
 import {
@@ -103,6 +104,7 @@ const MOCK_TEXTS: ResolvedPreviewTexts = {
   generatedAtValue: '25/11/2026, 14:31',
   notAnsweredLabel: 'Não respondido',
   otherLabel: 'Outro',
+  optOutLabels: TEST_OPT_OUT_LABELS,
   scales: {
     not_applicable: 'Não se aplica',
     hard_limit: 'Limite Rígido (Não)',
