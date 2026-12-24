@@ -134,6 +134,7 @@
 
             @if (isOtherSingleSelected()) {
               <div class="question-item__other-field">
+                <!-- O `change` nativo não pode chegar ao grupo de opções, que o trataria como escolha vazia. -->
                 <input
                   type="text"
                   class="question-item__text-input"
@@ -144,6 +145,7 @@
                   [ngModel]="answer()?.otherText ?? ''"
                   [ngModelOptions]="{ standalone: true }"
                   (ngModelChange)="onSingleOtherTextChange($event)"
+                  (change)="$event.stopPropagation()"
                 />
               </div>
             }

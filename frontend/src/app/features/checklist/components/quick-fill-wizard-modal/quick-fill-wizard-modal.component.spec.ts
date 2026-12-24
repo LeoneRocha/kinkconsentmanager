@@ -1221,7 +1221,7 @@ describe('QuickFillWizardModalComponent', () => {
       await setBaseInputs({ answers: {} });
 
       // Assert
-      expect(emitted).toEqual([{ itemId: 'item_aftercare', patch: optOutPatch(undefined) }]);
+      expect(emitted).toStrictEqual([{ itemId: 'item_aftercare', patch: optOutPatch(undefined) }]);
       expect(marked()).toEqual([
         ['false', false],
         ['false', false],
@@ -1334,7 +1334,7 @@ describe('QuickFillWizardModalComponent', () => {
         await choose(2);
 
         // Assert
-        expect(emitted[1]).toEqual(optOutPatch(undefined));
+        expect(emitted[1]).toStrictEqual(optOutPatch(undefined));
         expect(stepAfterUnmark).toBe(0);
         expect(emitted[2]).toEqual({ selectedOption: OTHER_OPTION_VALUE, otherText: 'secret' });
       },

@@ -356,6 +356,33 @@ describe('DynamicQuestionItemComponent', () => {
     expect(input?.getAttribute('maxlength')).toBe(expected);
   });
 
+  // Cenário: a pessoa digita em "Outro" na escolha única e sai do campo (o navegador dispara um `change` nativo).
+  // Objetivo: o evento não pode chegar ao grupo de opções, que o trataria como escolha vazia e apagaria a resposta.
+  it('should keep the other answer when the text input fires a native change', async () => {
+    // Arrange
+    await setBaseInputs(
+      buildItem({
+        id: 'checkin_style',
+        type: ChecklistQuestionType.SingleChoice,
+        options: ['opt_a'],
+        allowOtherOption: true,
+      }),
+      { answer: { selectedOption: OTHER_OPTION_VALUE, otherText: 'Custom protocol' } },
+    );
+    const emitted: Partial<ItemResponseValue>[] = [];
+    component.answerChange.subscribe((value) => emitted.push(value));
+    const input = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'input.question-item__text-input',
+    )!;
+
+    // Act
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    await fixture.whenStable();
+
+    // Assert
+    expect(emitted).toEqual([]);
+  });
+
   it('should enforce maxLength and update live character counter for restricted_text', async () => {
     await setBaseInputs(
       buildItem({

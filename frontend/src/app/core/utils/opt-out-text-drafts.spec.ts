@@ -20,7 +20,7 @@ describe('OptOutTextDrafts', () => {
       const patch = drafts.toggle(textItem, { customText: 'secret' }, optOut);
 
       // Assert
-      expect(patch).toEqual(optOutPatch(optOut));
+      expect(patch).toStrictEqual(optOutPatch(optOut));
       expect(patch.optOut).toBe(optOut);
       expect(drafts.toggle(textItem, { optOut }, undefined).customText).toBe('secret');
     },
@@ -36,7 +36,7 @@ describe('OptOutTextDrafts', () => {
     const patch = drafts.toggle(textItem, { optOut: ChecklistOptOutType.NotApplicable }, undefined);
 
     // Assert
-    expect(patch).toEqual({ ...optOutPatch(undefined), customText: 'secret' });
+    expect(patch).toStrictEqual({ ...optOutPatch(undefined), customText: 'secret' });
   });
 
   // Cenário: recusa desmarcada numa pergunta de escolha.
@@ -53,7 +53,7 @@ describe('OptOutTextDrafts', () => {
     );
 
     // Assert
-    expect(patch).toEqual(optOutPatch(undefined));
+    expect(patch).toStrictEqual(optOutPatch(undefined));
     expect(drafts.resumeOtherText(choiceItem.id, {})).toBe('secret');
   });
 
@@ -122,5 +122,30 @@ describe('OptOutTextDrafts', () => {
 
     // Assert
     expect(drafts.toggle(textItem, undefined, undefined).customText).toBe('secret');
+  });
+
+  // Cenário: duas perguntas, só uma com texto guardado no rascunho.
+  // Objetivo: o rascunho de uma pergunta não aparece na outra.
+  it('should keep the drafts of different questions apart', () => {
+    // Arrange
+    const otherTextItem = { id: 'item_text_2', type: ChecklistQuestionType.RestrictedText };
+    drafts.toggle(textItem, { customText: 'secret' }, ChecklistOptOutType.NotApplicable);
+    drafts.toggle(otherTextItem, undefined, ChecklistOptOutType.NotApplicable);
+
+    // Act
+    const otherPatch = drafts.toggle(
+      otherTextItem,
+      { optOut: ChecklistOptOutType.NotApplicable },
+      undefined,
+    );
+    const ownPatch = drafts.toggle(
+      textItem,
+      { optOut: ChecklistOptOutType.NotApplicable },
+      undefined,
+    );
+
+    // Assert
+    expect(otherPatch).toStrictEqual({ ...optOutPatch(undefined), customText: undefined });
+    expect(ownPatch).toStrictEqual({ ...optOutPatch(undefined), customText: 'secret' });
   });
 });

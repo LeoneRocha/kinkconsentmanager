@@ -49,6 +49,18 @@ Riscos aceitos:
 
 - Adiada pelo PO em `24/12/2026`: o verde global dos botões (`--kcm-btn-enabled-bg`, `#16a34a` com texto branco, contraste `3,30:1`) fica como está por enquanto. Só o Preenchimento Rápido usa o tom mais escuro.
 
+- Para o PO decidir: nas perguntas de texto do Preenchimento Rápido, a recusa marcada fica verde; nas de escolha, segue a cor do tema. Falta decidir se uniformiza.
+
+## Defeito corrigido: resposta "Outro" apagada ao sair do campo
+
+- **Falha:** na escolha única, digitar em "Outro" e clicar fora apagava a resposta. Era anterior a esta feature e afetava toda tela que usa `dynamic-question-item`.
+- **Causa:** o `change` nativo do campo de texto borbulhava até o `(change)` do `mat-radio-group`, que o tratava como escolha vazia.
+- **Correção em `24/12/2026`:** o campo interrompe a propagação do `change`. Há teste unitário, e a falha foi reproduzida no navegador com digitação real antes da correção.
+
+## QA
+
+Aprovado em `2026-12-24`. A falha vista uma vez no modo Clássico levou ao defeito descrito acima, já corrigido.
+
 ## Progresso
 
 | Bloco | Conteúdo | Situação |
@@ -60,3 +72,4 @@ Riscos aceitos:
 | 5 | Documentação | ✅ |
 | 6 | Correções do revisor e do QA (marcação no Preenchimento Rápido, contraste, Sonar, testes e backend) | ✅ |
 | 7 | Ajustes da re-revisão (testes do backend e do rascunho em memória, desmarcar recusa na escolha única) | ✅ |
+| 8 | Última rodada: asserções estritas do rascunho, investigação do "Outro" no Clássico, validação e baseline | ✅ |

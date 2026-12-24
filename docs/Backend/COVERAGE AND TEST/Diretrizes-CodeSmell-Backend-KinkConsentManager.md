@@ -159,14 +159,14 @@ dotnet test KinkConsentManager.sln -c Release `
   -- DataCollectionRunSettings.DataCollectors.DataCollector.Configuration.Format=cobertura,opencover
 ```
 
-- **Critério de Aceite:** 100% de aprovação nos **2** projetos de teste (**1268** testes: 1115 Core + 153 API).
+- **Critério de Aceite:** 100% de aprovação nos **2** projetos de teste (**1274** testes: 1121 Core + 153 API).
 
 ---
 
 ## 5. Checklist de Homologação
 
 - [ ] `dotnet build KinkConsentManager.sln -c Release` conclui com 0 erros.
-- [ ] Todos os **1268** testes automatizados aprovados (NUnit 4).
+- [ ] Todos os **1274** testes automatizados aprovados (NUnit 4).
 - [ ] Contrato `ISmartCoreHubMapper` preservado via `MapperlySmartCoreHubMapperAdapter` (sem AutoMapper).
 - [ ] Padrão `DependenciesCollection` / Parameter Object usado para mitigar `S107` quando necessário.
 - [ ] Exclusões Sonar/Coverlet não ampliadas indevidamente.

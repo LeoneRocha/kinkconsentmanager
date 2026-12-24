@@ -271,7 +271,7 @@ flowchart TD
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
 
 - **Runner:** **Jest 30** com **`jest-preset-angular` 17** (`setupZonelessTestEnv()`) e **`jest-environment-jsdom`**.
-- **Suíte Verificada (`2026-12-24`):** Frontend Jest **258 suítes `.spec.ts`**, **2144 testes unitários aprovados**, cobertura global de **92,10% Statements / 91,95% Lines / 92,61% Functions / 79,32% Branches**; Backend NUnit **1115 Core + 153 API** aprovados.
+- **Suíte Verificada (`2026-12-24`):** Frontend Jest **259 suítes `.spec.ts`**, **2168 testes unitários aprovados**, cobertura global de **92,12% Statements / 91,97% Lines / 92,62% Functions / 79,42% Branches**; Backend NUnit **1121 Core + 153 API** aprovados.
 - **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**908** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
 
 ---
@@ -453,7 +453,7 @@ Fontes vivas: [frontend/package.json](../frontend/package.json), [backend/Direct
 | SDK & Persistência | `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (incl. `INotificationDispatchClient`, resiliência/auto-recuperação de startup e `EnableRetryOnFailure`), EF Core **`9.0.23`** + Npgsql **`9.0.4`**, schema `kink_consent` (Supabase) — [Conjunto Homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
 | Auth & Checklist | JWT HS512, refresh rotation, upsert/get criptografado, share token público |
 | Cache & Perf | `CacheConfig` (Memory), `ChecklistSharing:Cache`, `PerformanceTuning` (Kestrel, pool, rate limit), `RateLimiting:Policies` (`ApiRateLimitPolicyType`), `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher` |
-| Testes & Sonar | NUnit 4 + AwesomeAssertions (**1115 Core + 153 API**); `backend/sonar-project.properties` (escopo isolado do FE) |
+| Testes & Sonar | NUnit 4 + AwesomeAssertions (**1121 Core + 153 API**); `backend/sonar-project.properties` (escopo isolado do FE) |
 | Roadmap restante | E2E Zero-Knowledge total, custom builder, contratos D/s — ver [Blueprint.md](./Blueprint.md) |
 
 ---
