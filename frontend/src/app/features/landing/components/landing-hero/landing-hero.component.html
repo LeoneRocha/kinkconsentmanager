@@ -38,26 +38,7 @@
     <p class="landing-hero__sub" [attr.title]="'landingHeroSub' | schemaTranslate: 'ui'">
       {{ 'landingHeroSub' | schemaTranslate: 'ui' }}
     </p>
-    <div class="landing-hero__ctas">
-      <a
-        class="landing-btn landing-btn--primary"
-        [routerLink]="checklistRoute"
-        data-testid="landing-cta-checklist"
-        [attr.title]="'landingCtaChecklist' | schemaTranslate: 'ui'"
-      >
-        {{ 'landingCtaChecklist' | schemaTranslate: 'ui' }}
-      </a>
-      @if (!auth.isAuthenticated()) {
-        <a
-          class="landing-btn landing-btn--ghost"
-          [routerLink]="signInRoute"
-          data-testid="landing-cta-signin"
-          [attr.title]="'landingCtaSignIn' | schemaTranslate: 'ui'"
-        >
-          {{ 'landingCtaSignIn' | schemaTranslate: 'ui' }}
-        </a>
-      }
-    </div>
+    <app-landing-actions class="landing-hero__ctas" testIdPrefix="landing-cta" />
     <p class="landing-hero__privacy" [attr.title]="'landingHeroPrivacy' | schemaTranslate: 'ui'">
       {{ 'landingHeroPrivacy' | schemaTranslate: 'ui' }}
     </p>

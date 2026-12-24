@@ -23,6 +23,7 @@ import {
   TelemetryService,
 } from '../../../../core/services';
 import { ChecklistStartPageComponent } from './checklist-start-page.component';
+import { settle } from '../../../../core/testing/settle';
 import { buildGroup } from '../../../../core/testing/checklist-schema.fixtures';
 import {
   ChecklistQuestionType,
@@ -130,8 +131,8 @@ describe('ChecklistStartPageComponent', () => {
         importErrorInvalidJson: 'Arquivo inválido.',
         importErrorIncompatibleVersion: 'Versão do schema incompatível.',
         notificationOkAction: 'OK',
-        modePickerExistingProgress: 'Progresso local encontrado',
-        modePickerExistingOnlineProgress: 'Progresso on-line encontrado',
+        modePickerExistingProgress: 'Progresso salvo neste aparelho',
+        modePickerExistingOnlineProgress: 'Progresso salvo na sua conta',
         modePickerContinueButton: 'Continuar neste modo',
       },
     });
@@ -147,6 +148,22 @@ describe('ChecklistStartPageComponent', () => {
     httpMock
       .match((req) => req.url.endsWith('/api/v1/profile'))
       .forEach((req) => req.flush(null, { status: 404, statusText: 'Not Found' }));
+    await render();
+  };
+
+  /** Espera a restauração do salvamento e as ações assíncronas. */
+  const render = async (): Promise<void> => {
+    await fixture.whenStable();
+    await settle();
+    await fixture.whenStable();
+  };
+
+  /** Marca um checklist no passo 1, para o passo 2 abrir. */
+  const chooseChecklist = async (): Promise<void> => {
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('button[data-edition]')!
+      .click();
+    await render();
   };
 
   afterEach(() => {
@@ -163,20 +180,19 @@ describe('ChecklistStartPageComponent', () => {
   // Cenário: Erro ao carregar schema na rota `/checklist` e recuperação via Retry.
   // Objetivo: Exibir alerta de erro e renderizar o seletor de modos após nova tentativa bem-sucedida.
   it('should display error alert on schema load failure and recover on retry', async () => {
-    let attempt = 0;
-    await setup(() => {
-      attempt += 1;
-      return attempt === 1 ? throwError(() => new Error('Failed')) : of(MOCK_SCHEMA);
-    });
+    let isOffline = true;
+    await setup(() => (isOffline ? throwError(() => new Error('Failed')) : of(MOCK_SCHEMA)));
 
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.querySelector('.checklist-start__error')).not.toBeNull();
 
+    const callsBeforeRetry = getChecklistSchemaMock.mock.calls.length;
+    isOffline = false;
     hostEl.querySelector<HTMLButtonElement>('.checklist-start__retry-btn')?.click();
     await fixture.whenStable();
 
-    expect(getChecklistSchemaMock).toHaveBeenCalledTimes(2);
-    expect(getChecklistSchemaMock).toHaveBeenCalledWith(DEFAULT_CHECKLIST_CATALOG_REQUEST);
+    expect(getChecklistSchemaMock).toHaveBeenCalledTimes(callsBeforeRetry + 1);
+    expect(getChecklistSchemaMock).toHaveBeenLastCalledWith(DEFAULT_CHECKLIST_CATALOG_REQUEST);
     expect(hostEl.querySelector('.checklist-start__error')).toBeNull();
     expect(hostEl.querySelector('app-checklist-mode-selector')).not.toBeNull();
   });
@@ -185,12 +201,14 @@ describe('ChecklistStartPageComponent', () => {
   // Objetivo: Confirmar viewMode no estado, omitir botão redundante de Dashboard e navegar para `/checklist/fill`.
   it('should confirm selected mode and navigate to /checklist/fill without a dashboard back button', async () => {
     await setup();
+    await chooseChecklist();
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
     const hostEl = fixture.nativeElement as HTMLElement;
 
     expect(hostEl.querySelector('button[data-action="back-to-dashboard"]')).toBeNull();
 
     hostEl.querySelector<HTMLElement>('[data-start-mode="classic"]')?.click();
+    await render();
     expect(checklistState.viewMode()).toBe('classic');
     expect(checklistState.hasConfirmedStartMode()).toBe(true);
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
@@ -200,13 +218,15 @@ describe('ChecklistStartPageComponent', () => {
   // Objetivo: O atalho clássico confirma o modo clássico e abre `/checklist/fill`.
   it('should start classic fill from the quick-start button', async () => {
     await setup();
+    await chooseChecklist();
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
     const hostEl = fixture.nativeElement as HTMLElement;
 
     expect(hostEl.querySelector('.mode-selector__modes-title')?.textContent).toContain(
       'Modos de preenchimento',
     );
-    hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start-classic"]')?.click();
+    hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start"]')?.click();
+    await render();
 
     expect(checklistState.viewMode()).toBe('classic');
     expect(checklistState.hasConfirmedStartMode()).toBe(true);
@@ -332,7 +352,7 @@ describe('ChecklistStartPageComponent', () => {
   );
 
   // Cenário: Usuário autenticado acessa /checklist ("Como você prefere preencher o checklist?") com dados salvos em UserKinkCheclists.
-  // Objetivo: Hidratar respostas on-line, exibir "Progresso on-line encontrado" e todos os 4 botões com "Continuar neste modo".
+  // Objetivo: Hidratar respostas on-line, exibir "Progresso salvo na sua conta" e todos os 4 botões com "Continuar neste modo".
   it('should hydrate online checklist on /checklist when authenticated and display the completed banner with review and export actions', async () => {
     await setup(() => of(MOCK_SCHEMA), { authenticated: true });
 
@@ -355,8 +375,7 @@ describe('ChecklistStartPageComponent', () => {
     });
     const restored = await restorePromise;
     expect(restored).toBe(true);
-    fixture.detectChanges();
-    await fixture.whenStable();
+    await render();
 
     expect(checklistState.answeredItemsCount()).toBe(1);
 
@@ -371,8 +390,8 @@ describe('ChecklistStartPageComponent', () => {
     const startNewCtas = hostEl.querySelectorAll('[data-action="start-new-checklist"]');
     expect(continueCtas).toHaveLength(4);
     expect(startNewCtas).toHaveLength(5);
-    expect(hostEl.querySelector('[data-action="quick-start-classic"]')?.textContent).toContain(
-      'Continuar respondendo',
+    expect(hostEl.querySelector('[data-action="quick-start"]')?.textContent).toContain(
+      'Revisar respostas',
     );
     expect(hostEl.querySelector('[data-action="quick-start-export"]')).not.toBeNull();
     expect(hostEl.querySelector('[data-quick-start-new="classic"]')?.textContent).toContain(
@@ -400,7 +419,7 @@ describe('ChecklistStartPageComponent', () => {
 
       // Act
       fixture.componentInstance['onStartNewChecklist']('classic');
-      await fixture.whenStable();
+      await render();
 
       // Assert
       expect(startNew).toHaveBeenCalledWith(versionType);
@@ -424,7 +443,7 @@ describe('ChecklistStartPageComponent', () => {
 
     // Act
     fixture.componentInstance['onStartNewChecklist']('classic');
-    await fixture.whenStable();
+    await render();
 
     // Assert
     expect(errorSpy).toHaveBeenCalledWith(

@@ -17,191 +17,225 @@
     </div>
   </header>
 
-  <section class="mode-selector__quick-start" aria-labelledby="mode-selector-quick-start">
-    <div class="mode-selector__quick-start-copy">
-      <p
-        id="mode-selector-quick-start"
-        class="mode-selector__quick-start-text"
-        [attr.title]="quickStartText()"
-      >
-        {{ quickStartText() }}
-      </p>
-      <app-read-aloud-button
-        class="mode-selector__quick-start-speak"
-        [text]="speechForQuickStart()"
-        testId="mode-selector-read-quick-start"
-      />
-    </div>
-    <div class="mode-selector__actions mode-selector__quick-start-actions">
-      @if (hasSavedProgress()) {
-        <button
-          type="button"
-          class="mode-selector__cta mode-selector__cta--secondary mode-selector__quick-start-cta"
-          data-action="start-new-checklist"
-          data-quick-start-new="classic"
-          [attr.title]="labels().startNewButton"
-          [attr.aria-label]="labels().startNewButton"
-          (click)="onStartNewClick($event, 'classic')"
-        >
-          <i
-            class="fa-solid fa-file-circle-plus"
-            [attr.title]="labels().startNewButton"
-            aria-hidden="true"
-          ></i>
-          <span>{{ labels().startNewButton }}</span>
-        </button>
-      }
-      <button
-        type="button"
-        class="mode-selector__cta mode-selector__quick-start-cta"
-        [class.mode-selector__cta--secondary]="isCompleted()"
-        data-action="quick-start-classic"
-        [attr.title]="quickStartButtonLabel()"
-        [attr.aria-label]="quickStartButtonLabel()"
-        (click)="onQuickStartClassic()"
-      >
-        <span>{{ quickStartButtonLabel() }}</span>
-        <i
-          class="fa-solid fa-arrow-right"
-          [attr.title]="quickStartButtonLabel()"
-          aria-hidden="true"
-        ></i>
-      </button>
-      @if (isCompleted()) {
-        <button
-          type="button"
-          class="mode-selector__cta mode-selector__cta--secondary mode-selector__quick-start-cta"
-          data-action="quick-start-export"
-          [attr.title]="labels().exportButton"
-          [attr.aria-label]="labels().exportButton"
-          (click)="onExportClick()"
-        >
-          <span>{{ labels().exportButton }}</span>
-          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-        </button>
-      }
-      @if (hasSavedProgress()) {
-        <div
-          class="mode-selector__saved-banner"
-          [class.mode-selector__saved-banner--completed]="isCompleted()"
-          role="status"
-          [attr.title]="
-            progressBannerLabel() +
-            ': ' +
-            answeredCount() +
-            ' / ' +
-            totalCount() +
-            ' (' +
-            progressPercentage() +
-            '%)'
-          "
-        >
-          <i
-            class="fa-solid"
-            [class.fa-clock-rotate-left]="!isCompleted()"
-            [class.fa-circle-check]="isCompleted()"
-            [attr.title]="progressBannerLabel()"
-            aria-hidden="true"
-          ></i>
-          <span>
-            {{ progressBannerLabel() }}:
-            <strong
-              >{{ answeredCount() }} / {{ totalCount() }} ({{ progressPercentage() }}%)</strong
-            >
-          </span>
-        </div>
-      }
-    </div>
-  </section>
+  <ng-content />
 
-  <section class="mode-selector__modes" aria-labelledby="mode-selector-modes-title">
-    <h2
-      id="mode-selector-modes-title"
-      class="mode-selector__modes-title"
-      [attr.title]="labels().modesSectionTitle"
+  <div
+    class="mode-selector__step-header"
+    [class.mode-selector__step-header--pending]="!isEditionChosen()"
+  >
+    <span
+      class="mode-selector__step-badge"
+      [class.mode-selector__step-badge--active]="isEditionChosen() && hasStartedChecklist()"
+      aria-hidden="true"
+      >2</span
     >
-      {{ labels().modesSectionTitle }}
+    <h2 class="mode-selector__step-title" [attr.title]="labels().stepTitle">
+      {{ labels().stepTitle }}
     </h2>
+  </div>
 
-    <app-card-carousel [items]="modeCards()" [labels]="carouselLabels()">
-      <ng-template cardCarouselSlide let-card let-isActive="isActive">
-        <article
-          class="mode-selector__card"
-          role="button"
-          [attr.data-start-mode]="card.mode"
-          [attr.aria-label]="card.title + ' — ' + card.description"
-          [attr.title]="card.title + ' (' + card.badge + ') — ' + card.description"
-          [attr.tabindex]="isActive ? 0 : -1"
-          (click)="onSelectMode(card.mode)"
-          (keydown.enter)="onSelectMode(card.mode)"
-          (keydown.space)="$event.preventDefault(); onSelectMode(card.mode)"
-        >
-          <div class="mode-selector__card-top">
-            <span class="mode-selector__icon" aria-hidden="true">
-              <i [class]="card.icon" [attr.title]="card.title"></i>
-            </span>
-            <div class="mode-selector__title-wrap">
-              <h2 class="mode-selector__card-title" [attr.title]="card.title">
-                {{ card.title }}
-              </h2>
-              <span class="mode-selector__badge" [attr.title]="card.badge">{{ card.badge }}</span>
-            </div>
-            <app-read-aloud-button
-              class="mode-selector__card-speak"
-              [text]="speechForMode(card)"
-              [testId]="'mode-selector-read-' + card.mode"
-            />
-          </div>
+  <p class="mode-selector__step-hint" [class.sr-only]="isEditionChosen()" aria-live="polite">
+    {{ isEditionChosen() ? labels().stepTitle : labels().stepPendingHint }}
+  </p>
 
-          <p class="mode-selector__desc" [attr.title]="card.description">
-            {{ card.description }}
-          </p>
-
-          <div class="mode-selector__howto">
-            <span class="mode-selector__howto-label" [attr.title]="labels().howToFillLabel">
-              <i
-                class="fa-solid fa-circle-info"
-                [attr.title]="labels().howToFillLabel"
-                aria-hidden="true"
-              ></i>
-              <span>{{ labels().howToFillLabel }}</span>
-            </span>
-            <p class="mode-selector__howto-text" [attr.title]="card.howToFill">
-              {{ card.howToFill }}
+  @if (isEditionChosen()) {
+    <div class="mode-selector__step-content">
+      <section class="mode-selector__quick-start" aria-labelledby="mode-selector-quick-start">
+        <div class="mode-selector__quick-start-copy">
+          <div class="mode-selector__quick-start-texts">
+            @if (isUpgradeChoice()) {
+              <p class="mode-selector__quick-start-text" [attr.title]="labels().upgradeChoiceHint">
+                {{ labels().upgradeChoiceHint }}
+              </p>
+            }
+            <p
+              id="mode-selector-quick-start"
+              class="mode-selector__quick-start-text"
+              [attr.title]="quickStartText()"
+            >
+              {{ quickStartText() }}
             </p>
           </div>
-
-          <div class="mode-selector__actions">
-            @if (hasSavedProgress()) {
-              <button
-                type="button"
-                class="mode-selector__cta mode-selector__cta--secondary"
-                data-action="start-new-checklist"
-                [attr.title]="labels().startNewButton"
-                [attr.aria-label]="labels().startNewButton"
-                (click)="onStartNewClick($event, card.mode)"
-              >
-                <i
-                  class="fa-solid fa-file-circle-plus"
-                  [attr.title]="labels().startNewButton"
-                  aria-hidden="true"
-                ></i>
-                <span>{{ labels().startNewButton }}</span>
-              </button>
-            }
-            <span class="mode-selector__cta" [attr.title]="actionButtonLabel()">
-              <span>{{ actionButtonLabel() }}</span>
+          <app-read-aloud-button
+            class="mode-selector__quick-start-speak"
+            [text]="speechForQuickStart()"
+            testId="mode-selector-read-quick-start"
+          />
+        </div>
+        <div class="mode-selector__actions mode-selector__quick-start-actions">
+          <button
+            type="button"
+            class="mode-selector__cta mode-selector__quick-start-cta"
+            [class.mode-selector__cta--secondary]="isCompleted()"
+            data-action="quick-start"
+            [attr.title]="quickStartButtonLabel()"
+            [attr.aria-label]="quickStartButtonLabel()"
+            (click)="onExpressStart()"
+          >
+            <span>{{ quickStartButtonLabel() }}</span>
+            <i
+              class="fa-solid fa-arrow-right"
+              [attr.title]="quickStartButtonLabel()"
+              aria-hidden="true"
+            ></i>
+          </button>
+          @if (hasSavedProgress() || isUpgradeChoice()) {
+            <button
+              type="button"
+              class="mode-selector__cta mode-selector__cta--secondary mode-selector__quick-start-cta"
+              data-action="start-new-checklist"
+              [attr.data-quick-start-new]="expressMode()"
+              [attr.title]="labels().startNewButton"
+              [attr.aria-label]="labels().startNewButton"
+              (click)="onStartNewClick($event, expressMode())"
+            >
               <i
-                class="fa-solid fa-arrow-right"
-                [attr.title]="actionButtonLabel()"
+                class="fa-solid fa-file-circle-plus"
+                [attr.title]="labels().startNewButton"
                 aria-hidden="true"
               ></i>
-            </span>
-          </div>
-        </article>
-      </ng-template>
-    </app-card-carousel>
-  </section>
+              <span>{{ labels().startNewButton }}</span>
+            </button>
+          }
+          @if (isCompleted()) {
+            <button
+              type="button"
+              class="mode-selector__cta mode-selector__cta--secondary mode-selector__quick-start-cta"
+              data-action="quick-start-export"
+              [attr.title]="labels().exportButton"
+              [attr.aria-label]="labels().exportButton"
+              (click)="onExportClick()"
+            >
+              <span>{{ labels().exportButton }}</span>
+              <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+          }
+          @if (hasSavedProgress()) {
+            <div
+              class="mode-selector__saved-banner"
+              [class.mode-selector__saved-banner--completed]="isCompleted()"
+              role="status"
+              [attr.title]="
+                progressBannerLabel() +
+                ': ' +
+                answeredCount() +
+                ' / ' +
+                totalCount() +
+                ' (' +
+                progressPercentage() +
+                '%)'
+              "
+            >
+              <i
+                class="fa-solid"
+                [class.fa-clock-rotate-left]="!isCompleted()"
+                [class.fa-circle-check]="isCompleted()"
+                [attr.title]="progressBannerLabel()"
+                aria-hidden="true"
+              ></i>
+              <span>
+                {{ progressBannerLabel() }}:
+                <strong
+                  >{{ answeredCount() }} / {{ totalCount() }} ({{ progressPercentage() }}%)</strong
+                >
+              </span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="mode-selector__modes" aria-labelledby="mode-selector-modes-title">
+        <h2
+          id="mode-selector-modes-title"
+          class="mode-selector__modes-title"
+          [attr.title]="labels().modesSectionTitle"
+        >
+          {{ labels().modesSectionTitle }}
+        </h2>
+
+        <app-card-carousel [items]="modeCards()" [labels]="carouselLabels()">
+          <ng-template cardCarouselSlide let-card let-isActive="isActive">
+            <article
+              class="mode-selector__card"
+              role="button"
+              [attr.data-start-mode]="card.mode"
+              [attr.aria-label]="card.title + ' — ' + card.description"
+              [attr.title]="card.title + ' (' + card.badge + ') — ' + card.description"
+              [attr.tabindex]="isActive ? 0 : -1"
+              (click)="onSelectMode(card.mode)"
+              (keydown.enter)="onSelectMode(card.mode)"
+              (keydown.space)="$event.preventDefault(); onSelectMode(card.mode)"
+            >
+              <div class="mode-selector__card-top">
+                <span class="mode-selector__icon" aria-hidden="true">
+                  <i [class]="card.icon" [attr.title]="card.title"></i>
+                </span>
+                <div class="mode-selector__title-wrap">
+                  <h2 class="mode-selector__card-title" [attr.title]="card.title">
+                    {{ card.title }}
+                  </h2>
+                  <span class="mode-selector__badge" [attr.title]="card.badge">{{
+                    card.badge
+                  }}</span>
+                </div>
+                <app-read-aloud-button
+                  class="mode-selector__card-speak"
+                  [text]="speechForMode(card)"
+                  [testId]="'mode-selector-read-' + card.mode"
+                />
+              </div>
+
+              <p class="mode-selector__desc" [attr.title]="card.description">
+                {{ card.description }}
+              </p>
+
+              <div class="mode-selector__howto">
+                <span class="mode-selector__howto-label" [attr.title]="labels().howToFillLabel">
+                  <i
+                    class="fa-solid fa-circle-info"
+                    [attr.title]="labels().howToFillLabel"
+                    aria-hidden="true"
+                  ></i>
+                  <span>{{ labels().howToFillLabel }}</span>
+                </span>
+                <p class="mode-selector__howto-text" [attr.title]="card.howToFill">
+                  {{ card.howToFill }}
+                </p>
+              </div>
+
+              <div class="mode-selector__actions">
+                @if (hasSavedProgress()) {
+                  <button
+                    type="button"
+                    class="mode-selector__cta mode-selector__cta--secondary"
+                    data-action="start-new-checklist"
+                    [attr.title]="labels().startNewButton"
+                    [attr.aria-label]="labels().startNewButton"
+                    (click)="onStartNewClick($event, card.mode)"
+                  >
+                    <i
+                      class="fa-solid fa-file-circle-plus"
+                      [attr.title]="labels().startNewButton"
+                      aria-hidden="true"
+                    ></i>
+                    <span>{{ labels().startNewButton }}</span>
+                  </button>
+                }
+                <span class="mode-selector__cta" [attr.title]="actionButtonLabel()">
+                  <span>{{ actionButtonLabel() }}</span>
+                  <i
+                    class="fa-solid fa-arrow-right"
+                    [attr.title]="actionButtonLabel()"
+                    aria-hidden="true"
+                  ></i>
+                </span>
+              </div>
+            </article>
+          </ng-template>
+        </app-card-carousel>
+      </section>
+    </div>
+  }
 
   <div class="mode-selector__import-card">
     <div class="mode-selector__import-copy">

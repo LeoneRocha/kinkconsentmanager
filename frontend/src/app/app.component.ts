@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   NavigationCancel,
@@ -32,6 +40,7 @@ import { APP_CLOCK_NOW, UI_BEHAVIOR_CONFIG } from './core/config/ui-behavior.con
 import { findRouteSeo, isIndexable, pathFromUrl } from './core/seo/seo-routes.config';
 import { SchemaTranslatePipe } from './shared/pipes';
 import { AppStatusBannerComponent } from './shared/components/app-status-banner';
+import { BackToTopComponent } from './shared/components/back-to-top';
 
 /** Duração do fade-out do loading inicial (só opacity). */
 const INITIAL_LOADING_FADE_MS = 200;
@@ -41,6 +50,7 @@ const INITIAL_LOADING_TAGLINE_KEY = 'loadingTaglineDefault2';
 @Component({
   selector: 'app-root',
   imports: [
+    BackToTopComponent,
     RouterOutlet,
     SchemaTranslatePipe,
     AppHeaderComponent,
@@ -78,6 +88,11 @@ export class App {
   private initialTimer: ReturnType<typeof setTimeout> | null = null;
   private initialFadeTimer: ReturnType<typeof setTimeout> | null = null;
   private firstNavigationDone = false;
+  /** Caminho da última navegação concluída, para focar o conteúdo só quando a página muda. */
+  private lastPath: string | null = null;
+  private readonly mainContent = viewChild<ElementRef<HTMLElement>>('mainContent');
+  /** Preferência de movimento reduzido das configurações de acessibilidade. */
+  protected readonly reducedMotion = this.accessibility.reducedMotion;
   private minDisplayElapsed = false;
 
   protected readonly easterEgg = inject(LoadingEasterEggService);
@@ -111,6 +126,9 @@ export class App {
         this.firstNavigationDone = true;
         this.tryHideInitialLoading();
       }
+      if (event instanceof NavigationEnd) {
+        this.focusNewPage(event.urlAfterRedirects);
+      }
       if (event instanceof NavigationStart) {
         this.startNavigationLoading();
       } else if (
@@ -128,6 +146,21 @@ export class App {
       this.clearTimer(this.initialFadeTimer);
     });
     this.tryHideInitialLoading();
+  }
+
+  /** Leva o foco ao conteúdo principal, sem rolar: o leitor de tela anuncia a nova página. */
+  protected focusMainContent(): void {
+    this.mainContent()?.nativeElement.focus({ preventScroll: true });
+  }
+
+  /** Foca o conteúdo quando o caminho muda; a primeira carga e as âncoras mantêm o foco onde está. */
+  private focusNewPage(url: string): void {
+    const path = pathFromUrl(url);
+    const changed = this.lastPath !== null && this.lastPath !== path;
+    this.lastPath = path;
+    if (changed && !url.includes('#')) {
+      this.focusMainContent();
+    }
   }
 
   /** Cancelamento por redirect de guard (`UrlTree`): a navegação seguinte é que conclui a primeira. */

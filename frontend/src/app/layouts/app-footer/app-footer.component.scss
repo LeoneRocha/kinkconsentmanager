@@ -8,7 +8,8 @@
 .app-shell__footer {
   border-top: 1px solid v.$border-color;
   background-color: v.$surface-card;
-  padding: 2.25rem 1rem 1.25rem;
+  // A folga de baixo evita que o botão "Voltar ao topo" cubra o texto.
+  padding: 2.25rem 1rem 4.5rem;
 }
 
 .app-shell__footer-inner {

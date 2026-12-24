@@ -1,27 +1,27 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
-import { I18nService } from '../../../../core/services';
+import { AuthService, I18nService } from '../../../../core/services';
 import { ReadAloudButtonComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 import { joinSpeechParts } from '../../../../core/utils/speech-text.util';
+import { LandingActionsComponent, landingActionKeys } from '../landing-actions';
 
 @Component({
   selector: 'app-landing-final-cta',
-  imports: [RouterLink, SchemaTranslatePipe, ReadAloudButtonComponent],
+  imports: [LandingActionsComponent, SchemaTranslatePipe, ReadAloudButtonComponent],
   templateUrl: './landing-final-cta.component.html',
   styleUrl: './landing-final-cta.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LandingFinalCtaComponent {
   private readonly i18n = inject(I18nService);
-  protected readonly checklistRoute = APP_ROUTE_COMMANDS.checklist;
+  private readonly auth = inject(AuthService);
 
   protected speechForFinal(): string {
-    return joinSpeechParts(
-      this.i18n.translateUi('landingFinalHeadline'),
-      this.i18n.translateUi('landingFinalBody'),
-      this.i18n.translateUi('landingCtaChecklist'),
-    );
+    const keys = [
+      'landingFinalHeadline',
+      'landingFinalBody',
+      ...landingActionKeys(this.auth.isAuthenticated()),
+    ];
+    return joinSpeechParts(...keys.map((key) => this.i18n.translateUi(key)));
   }
 }

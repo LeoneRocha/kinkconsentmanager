@@ -26,19 +26,6 @@
 }
 
 .landing-cta__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.75rem 1rem;
-}
-
-.landing-cta .landing-btn--ghost {
-  color: var(--kcm-text-primary);
-  border-color: var(--kcm-border-strong);
-}
-
-.landing-cta .landing-btn--ghost:hover {
-  border-color: var(--kcm-accent-primary);
-  color: var(--kcm-accent-text);
-  background: var(--kcm-accent-soft);
+  --landing-ghost-color: var(--kcm-text-primary);
+  --landing-ghost-border: var(--kcm-border-strong);
 }

@@ -4,14 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of, Subject, throwError } from 'rxjs';
-import { UI_BEHAVIOR_CONFIG } from '../../../../core/config/ui-behavior.config';
-import uiBehaviorJson from '../../../../core/config/ui-behavior.json';
 import { AuthUser, LoginResponse } from '../../../../core/models';
-import {
-  ChecklistReviewStatusType,
-  ChecklistScaleLevelType,
-  ChecklistVersionType,
-} from '../../../../core/models/enums';
+import { ChecklistScaleLevelType, ChecklistVersionType } from '../../../../core/models/enums';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../../../../core/repositories';
 import {
   AccessibilityService,
@@ -65,13 +59,11 @@ describe('DashboardPageComponent', () => {
 
   /** Ajustes antes de criar o componente: edições oferecidas, catálogo e espiões. */
   interface SetupOptions {
-    readonly offered?: readonly number[];
     readonly adapter?: ReturnType<typeof buildEditionCatalogAdapter>;
     readonly beforeCreate?: () => void;
   }
 
   async function setup(options: SetupOptions = {}): Promise<void> {
-    const offered = options.offered ?? [0, 1];
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [DashboardPageComponent],
@@ -87,10 +79,6 @@ describe('DashboardPageComponent', () => {
           multi: true,
         },
         { provide: UiFeedbackHostService, useValue: feedbackMock },
-        {
-          provide: UI_BEHAVIOR_CONFIG,
-          useValue: { ...uiBehaviorJson, checklistVersions: { offered } },
-        },
       ],
     }).compileComponents();
 
@@ -112,32 +100,17 @@ describe('DashboardPageComponent', () => {
   }
 
   const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
-  const card = (edition: ChecklistVersionType): HTMLElement | null =>
-    host().querySelector<HTMLElement>(`article[data-edition="${edition}"]`);
-  const actionsOf = (edition: ChecklistVersionType): string[] =>
-    Array.from(card(edition)!.querySelectorAll('button[data-action]')).map(
-      (button) => button.getAttribute('data-action') as string,
-    );
-  const button = (edition: ChecklistVersionType, action: string): HTMLButtonElement =>
-    card(edition)!.querySelector<HTMLButtonElement>(`button[data-action="${action}"]`)!;
-
-  async function answerShared(): Promise<void> {
-    checklistState.setItemAnswer(EDITION_SHARED_ITEM_ID, {
-      primaryScale: ChecklistScaleLevelType.Enjoy,
-    });
-    await render();
-  }
+  const card = (): HTMLElement => host().querySelector<HTMLElement>('.dashboard__card')!;
+  const button = (action: string): HTMLButtonElement =>
+    card().querySelector<HTMLButtonElement>(`button[data-action="${action}"]`)!;
 
   async function useComplete(): Promise<void> {
     await TestBed.inject(ChecklistSessionService).startNew(COMPLETE);
-    checklistState.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
-      primaryScale: ChecklistScaleLevelType.Enjoy,
-    });
     await render();
   }
 
-  async function click(edition: ChecklistVersionType, action: string): Promise<void> {
-    button(edition, action).click();
+  async function click(action: string): Promise<void> {
+    button(action).click();
     await render();
   }
 
@@ -157,336 +130,137 @@ describe('DashboardPageComponent', () => {
     jest.restoreAllMocks();
   });
 
-  // Cenário: painel sem respostas.
-  // Objetivo: seção "Checklists", um cartão por edição oferecida, contagem pelo catálogo, só "Começar" e sem link.
-  it('should render one card per offered edition with only the start button', () => {
+  // Cenário: painel inicial sem respostas.
+  // Objetivo: seção "Ferramentas" com um só cartão, dois botões, legenda e nenhum cartão de edição.
+  it('should render the Tools section with a single checklist card', () => {
     // Assert
-    expect(host().querySelector('.dashboard__grid')).not.toBeNull();
-    expect(host().textContent).toContain('Checklists');
-    expect(host().querySelectorAll('app-checklist-edition-card')).toHaveLength(2);
-    expect(card(MINIMAL)!.textContent).toContain('Checklist Mínimo');
-    expect(card(MINIMAL)!.textContent).toContain('1 perguntas essenciais');
-    expect(card(COMPLETE)!.textContent).toContain('Checklist Completo');
-    expect(card(COMPLETE)!.textContent).toContain('3 perguntas, com práticas de nicho');
-    expect(actionsOf(MINIMAL)).toEqual(['start']);
-    expect(actionsOf(COMPLETE)).toEqual(['start']);
+    expect(host().textContent).toContain('Ferramentas');
+    expect(host().textContent).toContain('Escolha uma ferramenta abaixo para começar.');
+    expect(host().querySelectorAll('.dashboard__card')).toHaveLength(1);
+    expect(host().querySelector('[data-edition]')).toBeNull();
+    expect(card().querySelector('h3')?.textContent?.trim()).toBe('Checklist');
+    expect(card().textContent).toContain(
+      'Escolha entre a Edição Mínima e a Completa, ou comece já pelo Preenchimento Rápido.',
+    );
+    expect(button('choose').textContent?.trim()).toBe('Escolher edição');
+    expect(button('quick-fill').textContent?.trim()).toBe('Começar no Preenchimento Rápido');
+    expect(card().querySelector('#dashboard-checklist-legend')?.textContent).toContain(
+      'O Preenchimento Rápido mostra uma pergunta por vez e funciona bem no celular. Se você ainda não começou, ele abre a Edição Mínima.',
+    );
+    expect(card().textContent).not.toContain('Em uso');
     expect(host().querySelector('[role="link"]')).toBeNull();
-    expect(button(COMPLETE, 'start').getAttribute('aria-label')).toBe(
-      'Começar: Checklist Completo',
-    );
   });
 
-  // Cenário: `checklistVersions.offered` só com a Mínima (0).
-  // Objetivo: a Completa some do painel.
-  it('should hide the Complete edition when offered is [0]', async () => {
+  // Cenário: botão "Escolher edição".
+  // Objetivo: abrir a tela de início sem tocar no checklist.
+  it('should open the checklist start screen', async () => {
     // Act
-    await setup({ offered: [0] });
-
-    // Assert
-    expect(card(MINIMAL)).not.toBeNull();
-    expect(card(COMPLETE)).toBeNull();
-    expect(host().textContent).not.toContain('Checklist Completo');
-  });
-
-  // Cenário: "Começar" na edição já definida (Mínima).
-  // Objetivo: só abre o checklist, sem confirmação, e a telemetria leva apenas o número da edição.
-  it('should open the checklist when starting the current edition', async () => {
-    // Act
-    await click(MINIMAL, 'start');
-
-    // Assert
-    expect(confirmSpy).not.toHaveBeenCalled();
-    expect(navigateSpy).toHaveBeenCalledWith(['/checklist']);
-    expect(trackSpy).toHaveBeenCalledWith('dashboard_checklist_edition_started', {
-      edition: MINIMAL,
-    });
-  });
-
-  // Cenário: "Começar" no cartão da Completa sem nenhuma resposta.
-  // Objetivo: define a edição Completa e abre o checklist sem diálogo.
-  it('should set the Complete edition and open it when starting it', async () => {
-    // Act
-    await click(COMPLETE, 'start');
-
-    // Assert
-    expect(checklistState.versionType()).toBe(COMPLETE);
-    expect(confirmSpy).not.toHaveBeenCalled();
-    expect(navigateSpy).toHaveBeenCalledWith(['/checklist']);
-  });
-
-  // Cenário: Mínima em uso, com uma resposta.
-  // Objetivo: selo e progresso na Mínima; na Completa, "Continuar e migrar" no lugar do continuar, mais "Iniciar novo".
-  it('should offer continue on the Minimal card and continue-and-switch on the Complete card', async () => {
-    // Act
-    await answerShared();
-
-    // Assert
-    expect(card(MINIMAL)!.textContent).toContain('Em uso');
-    expect(card(MINIMAL)!.textContent).toContain('1 / 1 (100%)');
-    expect(actionsOf(MINIMAL)).toEqual(['continue', 'startNew']);
-    expect(actionsOf(COMPLETE)).toEqual(['upgrade', 'startNew']);
-    expect(button(MINIMAL, 'continue').textContent?.trim()).toBe('Continuar');
-    expect(button(COMPLETE, 'upgrade').textContent).toContain('Continuar e migrar');
-    expect(button(COMPLETE, 'startNew').textContent).toContain('Iniciar novo na Completa');
-    expect(button(MINIMAL, 'continue').classList).toContain('edition-card__button--filled');
-    expect(button(COMPLETE, 'upgrade').classList).not.toContain('edition-card__button--filled');
-    expect(card(MINIMAL)!.querySelector('.sr-only')?.textContent).toContain('1 de 1 respondidas');
-    expect(card(COMPLETE)!.textContent).toContain(
-      'Suas respostas são mantidas. Depois não dá para voltar à Mínima.',
-    );
-    expect(card(COMPLETE)!.textContent).not.toContain('Em uso');
-  });
-
-  // Cenário: "Continuar" no cartão em uso.
-  // Objetivo: abrir o checklist.
-  it('should open the checklist when continuing', async () => {
-    // Arrange
-    await answerShared();
-
-    // Act
-    await click(MINIMAL, 'continue');
+    await click('choose');
 
     // Assert
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist']);
-  });
-
-  // Cenário: migração confirmada.
-  // Objetivo: respostas mantidas, selo muda para a Completa com o progresso dela, um aviso, telemetria numérica e abertura.
-  it('should keep the answers and move the in-use badge after switching', async () => {
-    // Arrange
-    await answerShared();
-
-    // Act
-    await click(COMPLETE, 'upgrade');
-
-    // Assert
-    expect(confirmSpy.mock.calls[0][0]).toMatchObject({
-      title: 'Migrar para a edição Completa?',
-      message:
-        'Respostas mantidas: 1. Perguntas novas, ainda sem resposta: 2. Depois não será possível voltar para a Mínima.',
-      confirmLabel: 'Sim, migrar para a Completa',
-    });
-    expect(checklistState.versionType()).toBe(COMPLETE);
-    expect(card(COMPLETE)!.textContent).toContain('Em uso');
-    expect(card(COMPLETE)!.textContent).toContain('1 / 3 (33%)');
-    expect(card(MINIMAL)!.textContent).not.toContain('Em uso');
-    expect(actionsOf(MINIMAL)).toEqual(['startNew']);
-    expect(button(MINIMAL, 'startNew').textContent).toContain('Iniciar novo na Mínima');
-    const message = 'Edição Completa ativada. Suas respostas foram mantidas.';
-    expect(feedbackMock.success).toHaveBeenCalledTimes(1);
-    expect(feedbackMock.success).toHaveBeenCalledWith(message);
-    expect(card(MINIMAL)!.textContent).toContain(
-      'Para usar a Mínima, é preciso começar um novo preenchimento.',
-    );
-    expect(trackSpy).toHaveBeenCalledWith('dashboard_checklist_edition_upgraded', {
-      from: MINIMAL,
-      to: COMPLETE,
-    });
-    expect(navigateSpy).toHaveBeenCalledWith(['/checklist']);
-  });
-
-  // Cenário: migração cancelada no diálogo.
-  // Objetivo: nada muda nos cartões nem é salvo.
-  it('should change nothing when the switch is cancelled', async () => {
-    // Arrange
-    await answerShared();
-    confirmSpy.mockReturnValueOnce(of(false));
-
-    // Act
-    await click(COMPLETE, 'upgrade');
-
-    // Assert
-    expect(checklistState.versionType()).toBe(MINIMAL);
-    expect(actionsOf(COMPLETE)).toEqual(['upgrade', 'startNew']);
-    expect(navigateSpy).not.toHaveBeenCalled();
     expect(localSaveSpy).not.toHaveBeenCalled();
-    expect(feedbackMock.success).not.toHaveBeenCalled();
   });
 
-  // Cenário: migração confirmada, mas o salvamento falha.
-  // Objetivo: aviso de erro e cartões inalterados.
-  it('should keep the Minimal edition when saving the switch fails', async () => {
-    // Arrange
-    await answerShared();
-    localSaveSpy.mockResolvedValue({ saved: false, savedAt: null });
-
+  // Cenário: "Começar no Preenchimento Rápido" sem checklist.
+  // Objetivo: abrir direto o preenchimento no modo Rápido, na Mínima (0), sem diálogo.
+  it('should start Quick Fill on the Minimal edition', async () => {
     // Act
-    await click(COMPLETE, 'upgrade');
+    await click('quick-fill');
 
     // Assert
     expect(checklistState.versionType()).toBe(MINIMAL);
-    expect(card(MINIMAL)!.textContent).toContain('1 / 1 (100%)');
-    expect(actionsOf(COMPLETE)).toEqual(['upgrade', 'startNew']);
-    expect(navigateSpy).not.toHaveBeenCalled();
-    expect(feedbackMock.error).toHaveBeenCalledWith(
-      'Não foi possível mudar a edição. Tente novamente.',
-    );
+    expect(checklistState.viewMode()).toBe('quick_fill');
+    expect(checklistState.hasConfirmedStartMode()).toBe(true);
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
+    expect(trackSpy).toHaveBeenCalledWith('checklist_mode_selected', {
+      mode: 'quick_fill',
+      source: 'dashboard',
+    });
   });
 
-  // Cenário: "Iniciar novo" no cartão da Completa com a Mínima em uso.
-  // Objetivo: a confirmação avisa a substituição e a perda; o novo preenchimento nasce na Completa.
-  it('should start new on the Complete card after warning about the Minimal progress', async () => {
-    // Arrange
-    await answerShared();
-
-    // Act
-    await click(COMPLETE, 'startNew');
-
-    // Assert
-    const { message } = confirmSpy.mock.calls[0][0] as { message: string };
-    expect(message).toContain('será apagado deste aparelho e um novo começa na edição Completa');
-    expect(message).toContain('baixe um backup (JSON)');
-    expect(message).toContain('link compartilhado');
-    expect(checklistState.versionType()).toBe(COMPLETE);
-    expect(checklistState.answers()).toEqual({});
-    expect(feedbackMock.success).toHaveBeenCalledWith(
-      'Novo preenchimento iniciado na edição Completa. Escolha um modo para começar.',
-      expect.objectContaining({ actionLabel: 'OK' }),
-    );
-    expect(navigateSpy).toHaveBeenCalledWith(['/checklist']);
-  });
-
-  // Cenário: "Iniciar novo na Mínima" com a Completa em uso.
-  // Objetivo: confirma a substituição e inicia com versionType 0 (regra do 0).
-  it('should start new on the Minimal edition from a Complete checklist', async () => {
+  // Cenário: edição Completa definida, mas sem respostas.
+  // Objetivo: começar troca para a Mínima sem diálogo.
+  it('should switch to Minimal when starting from an empty Complete checklist', async () => {
     // Arrange
     await useComplete();
-    const session = jest.spyOn(TestBed.inject(ChecklistSessionService), 'startNew');
 
     // Act
-    await click(MINIMAL, 'startNew');
+    await click('quick-fill');
 
     // Assert
-    const { message } = confirmSpy.mock.calls[0][0] as { message: string };
-    expect(message).toContain('um novo começa na edição Mínima');
-    expect(session).toHaveBeenCalledWith(0);
     expect(checklistState.versionType()).toBe(MINIMAL);
-    expect(trackSpy).toHaveBeenCalledWith('dashboard_checklist_edition_started', {
-      edition: MINIMAL,
-    });
-  });
-
-  // Cenário: "Iniciar novo" no cartão em uso e confirmação recusada.
-  // Objetivo: nada é anunciado nem navegado.
-  it('should neither toast nor navigate when start new is cancelled', async () => {
-    // Arrange
-    await answerShared();
-    confirmSpy.mockReturnValueOnce(of(false));
-
-    // Act
-    await click(MINIMAL, 'startNew');
-
-    // Assert
-    expect(Object.keys(checklistState.answers())).toEqual([EDITION_SHARED_ITEM_ID]);
-    expect(feedbackMock.success).not.toHaveBeenCalled();
-    expect(feedbackMock.error).not.toHaveBeenCalled();
-    expect(navigateSpy).not.toHaveBeenCalled();
-  });
-
-  // Cenário: o início do novo preenchimento falha.
-  // Objetivo: aviso de erro, sem navegar.
-  it('should show an error when starting new fails', async () => {
-    // Arrange
-    await answerShared();
-    jest
-      .spyOn(TestBed.inject(ChecklistSessionService), 'startNewWithConfirmation')
-      .mockResolvedValue('failed');
-
-    // Act
-    await click(COMPLETE, 'startNew');
-
-    // Assert
-    expect(feedbackMock.error).toHaveBeenCalledWith(
-      'Não foi possível iniciar um novo preenchimento. Tente novamente.',
-      expect.objectContaining({ actionLabel: 'OK' }),
-    );
-    expect(navigateSpy).not.toHaveBeenCalled();
-  });
-
-  // Cenário: leitura em voz alta ligada, com progresso.
-  // Objetivo: o cartão em uso lê edição e progresso, e a seção lê os dois cartões.
-  it('should read the edition and the progress aloud', async () => {
-    // Arrange
-    await answerShared();
-    const accessibility = TestBed.inject(AccessibilityService);
-    const speak = jest.spyOn(accessibility, 'speak').mockImplementation(() => undefined);
-    accessibility.toggleReadAloudIcons();
-    fixture.detectChanges();
-
-    // Act
-    host()
-      .querySelector<HTMLElement>('[data-testid="dashboard-read-checklist-edition-0"]')!
-      .click();
-    host().querySelector<HTMLElement>('[data-testid="dashboard-read-checklists-section"]')!.click();
-
-    // Assert
-    expect(speak.mock.calls[0][0]).toContain('Checklist Mínimo');
-    expect(speak.mock.calls[0][0]).toContain('Em uso. 1 de 1 respondidas');
-    expect(speak.mock.calls[1][0]).toContain('Checklist Completo');
-  });
-
-  // Cenário: conteúdo só parcial (texto, sem escala) no checklist Mínimo.
-  // Objetivo: o cartão atual mostra "Continuar" e começar a outra edição pede confirmação; recusar mantém o conteúdo.
-  it('should treat partial content as progress and confirm before discarding it', async () => {
-    // Arrange
-    checklistState.setItemAnswer(EDITION_SHARED_ITEM_ID, { customText: 'nota' });
-    await render();
-    confirmSpy.mockReturnValueOnce(of(false));
-
-    // Act
-    await click(COMPLETE, 'startNew');
-
-    // Assert
-    expect(actionsOf(MINIMAL)).toEqual(['continue', 'startNew']);
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
-    expect(checklistState.versionType()).toBe(MINIMAL);
-    expect(Object.keys(checklistState.answers())).toEqual([EDITION_SHARED_ITEM_ID]);
-  });
-
-  // Cenário: só pré-preenchimento do perfil.
-  // Objetivo: os cartões seguem com "Começar" e a outra edição começa sem diálogo.
-  it('should start the other edition without confirmation when there is only prefill', async () => {
-    // Arrange
-    checklistState.applyPrefill({
-      [EDITION_SHARED_ITEM_ID]: {
-        primaryScale: ChecklistScaleLevelType.Enjoy,
-        reviewStatus: ChecklistReviewStatusType.Prefilled,
-      },
-    });
-    await render();
-    const actionsBefore = actionsOf(MINIMAL);
-
-    // Act
-    await click(COMPLETE, 'start');
-
-    // Assert
-    expect(actionsBefore).toEqual(['start']);
     expect(confirmSpy).not.toHaveBeenCalled();
-    expect(checklistState.versionType()).toBe(COMPLETE);
+    expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
   });
 
-  // Cenário: sincronização em erro e "Começar" na Completa.
-  // Objetivo: mostrar erro sem iniciar novo nem navegar.
-  it('should refuse to start the other edition while the sync is failing', async () => {
+  // Cenário: sincronização em erro ao trocar para a Mínima.
+  // Objetivo: mostrar o erro sem trocar nem navegar.
+  it('should refuse to switch to Minimal while the sync is failing', async () => {
     // Arrange
+    await useComplete();
     TestBed.inject(ChecklistCloudAutosaveService)['syncErrorSignal'].set(true);
-    const startNew = jest.spyOn(TestBed.inject(ChecklistSessionService), 'startNew');
 
     // Act
-    await click(COMPLETE, 'start');
+    await click('quick-fill');
 
     // Assert
-    expect(feedbackMock.error).toHaveBeenCalledWith(
-      'Não foi possível sincronizar com sua conta. Recarregue a página antes de iniciar um novo preenchimento.',
-      expect.objectContaining({ actionLabel: 'OK' }),
-    );
-    expect(startNew).not.toHaveBeenCalled();
+    expect(feedbackMock.error).toHaveBeenCalled();
+    expect(checklistState.versionType()).toBe(COMPLETE);
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
-  // Cenário: restauração do salvamento ainda pendente e depois concluída.
-  // Objetivo: todos os botões desabilitados enquanto espera e habilitados depois.
-  it('should disable every button until the restore finishes', async () => {
+  // Cenário: checklist Completo em andamento.
+  // Objetivo: "Continuar no Preenchimento Rápido" com selo e progresso, sem sobrescrever nada.
+  it('should continue the checklist in use in Quick Fill', async () => {
+    // Arrange
+    await useComplete();
+    checklistState.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+    });
+    await render();
+    const label = button('quick-fill').textContent?.trim();
+    const text = card().textContent;
+
+    // Act
+    await click('quick-fill');
+
+    // Assert
+    expect(label).toBe('Continuar no Preenchimento Rápido');
+    expect(text).toContain('Em uso');
+    expect(text).toContain('1 / 3 (33%)');
+    expect(card().querySelector('.dashboard__status-badge')?.textContent).toContain('Em uso');
+    expect(card().querySelector('.sr-only')?.textContent).toContain(
+      'Em andamento: 1 de 3 perguntas respondidas',
+    );
+    expect(card().querySelector('.dashboard__progress-badge--complete')).toBeNull();
+    expect(checklistState.versionType()).toBe(COMPLETE);
+    expect(checklistState.viewMode()).toBe('quick_fill');
+    expect(Object.keys(checklistState.answers())).toEqual([EDITION_COMPLETE_ONLY_ITEM_ID]);
+    expect(confirmSpy).not.toHaveBeenCalled();
+    expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
+  });
+
+  // Cenário: todas as perguntas da Mínima respondidas.
+  // Objetivo: o selo de progresso passa ao estado completo, com rótulo próprio.
+  it('should mark the progress badge as complete at 100%', async () => {
+    // Act
+    checklistState.setItemAnswer(EDITION_SHARED_ITEM_ID, {
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+    });
+    await render();
+
+    // Assert
+    const badge = card().querySelector('.dashboard__progress-badge')!;
+    expect(badge.classList).toContain('dashboard__progress-badge--complete');
+    expect(badge.getAttribute('title')).toBe('Tudo respondido');
+    expect(badge.textContent).toContain('1 / 1 (100%)');
+  });
+
+  // Cenário: restauração do salvamento pendente e depois concluída.
+  // Objetivo: o início rápido espera; escolher o checklist fica sempre disponível.
+  it('should disable only the quick button until the restore finishes', async () => {
     // Arrange
     let finishRestore: (restored: boolean) => void = () => undefined;
     await setup({
@@ -498,75 +272,53 @@ describe('DashboardPageComponent', () => {
         );
       },
     });
-    const buttons = (): HTMLButtonElement[] =>
-      Array.from(host().querySelectorAll<HTMLButtonElement>('button[data-action]'));
-    const disabledWhilePending = buttons().map((item) => item.disabled);
+    const disabledWhilePending = [button('choose').disabled, button('quick-fill').disabled];
 
     // Act
     finishRestore(false);
     await render();
 
     // Assert
-    expect(disabledWhilePending).toEqual([true, true]);
-    expect(buttons().map((item) => item.disabled)).toEqual([false, false]);
+    expect(disabledWhilePending).toEqual([false, true]);
+    expect(button('quick-fill').disabled).toBe(false);
   });
 
-  // Cenário: o catálogo da edição atual não carrega.
-  // Objetivo: "Começar" da outra edição desabilitado, o da atual habilitado e o texto explicativo nos cartões.
-  it('should block the other edition and explain when the schema fails to load', async () => {
+  // Cenário: o catálogo da edição salva (Completa) não carrega.
+  // Objetivo: não trocar de edição às cegas e explicar no cartão.
+  it('should block switching editions when the schema fails to load', async () => {
     // Arrange
     const adapter = buildEditionCatalogAdapter();
-    const load = adapter.load.bind(adapter);
-    adapter.load = (request) =>
-      request.versionType === COMPLETE ? load(request) : throwError(() => new Error('offline'));
+    adapter.load = () => throwError(() => new Error('offline'));
 
     // Act
-    await setup({ adapter });
+    await setup({
+      adapter,
+      beforeCreate: () => TestBed.inject(ChecklistStateService).setVersionType(COMPLETE),
+    });
 
     // Assert
-    expect(button(COMPLETE, 'start').disabled).toBe(true);
-    expect(button(MINIMAL, 'start').disabled).toBe(false);
-    expect(card(MINIMAL)!.textContent).toContain(
+    expect(button('quick-fill').disabled).toBe(true);
+    expect(card().querySelector('[role="alert"]')?.textContent).toContain(
       'Não foi possível carregar seu preenchimento. Recarregue a página.',
     );
   });
 
-  // Cenário: só a Mínima oferecida e checklist Completo em uso.
-  // Objetivo: o único cartão oferece apenas "Iniciar novo na Mínima".
-  it('should only offer a new Minimal checklist when offered is [0] and Complete is in use', async () => {
+  // Cenário: leitura em voz alta ligada.
+  // Objetivo: ler textos, botões e legenda do cartão.
+  it('should read the checklist card aloud', () => {
     // Arrange
-    await setup({ offered: [0] });
+    const accessibility = TestBed.inject(AccessibilityService);
+    const speak = jest.spyOn(accessibility, 'speak').mockImplementation(() => undefined);
+    accessibility.toggleReadAloudIcons();
+    fixture.detectChanges();
 
     // Act
-    await useComplete();
+    host().querySelector<HTMLElement>('[data-testid="dashboard-read-checklist"]')!.click();
+    host().querySelector<HTMLElement>('[data-testid="dashboard-read-tools-section"]')!.click();
 
     // Assert
-    expect(card(COMPLETE)).toBeNull();
-    expect(actionsOf(MINIMAL)).toEqual(['startNew']);
-    expect(button(MINIMAL, 'startNew').textContent).toContain('Iniciar novo na Mínima');
-  });
-
-  // Cenário: diálogo de confirmação aberto pelo botão e depois cancelado.
-  // Objetivo: o botão segue habilitado e focado, e um segundo clique não abre outro diálogo.
-  it('should keep the button enabled and focused while the dialog is open', async () => {
-    // Arrange
-    await answerShared();
-    const answer = new Subject<boolean>();
-    confirmSpy.mockReturnValue(answer);
-    const trigger = button(MINIMAL, 'startNew');
-    trigger.focus();
-
-    // Act
-    trigger.click();
-    await render();
-    trigger.click();
-    answer.next(false);
-    await render();
-
-    // Assert
-    expect(confirmSpy).toHaveBeenCalledTimes(1);
-    expect(trigger.disabled).toBe(false);
-    expect(document.activeElement).toBe(trigger);
+    expect(speak.mock.calls[0][0]).toContain('Escolher edição. Começar no Preenchimento Rápido');
+    expect(speak.mock.calls[1][0]).toContain('Ferramentas. Checklist');
   });
 
   // Cenário: Clique em "Avançar para login" no banner promocional do Dashboard.
@@ -593,7 +345,7 @@ describe('DashboardPageComponent', () => {
       user: MOCK_AUTH_USER,
     };
 
-    checklistState.setItemAnswer(EDITION_SHARED_ITEM_ID, {
+    checklistState.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
       primaryScale: ChecklistScaleLevelType.Enjoy,
     });
 

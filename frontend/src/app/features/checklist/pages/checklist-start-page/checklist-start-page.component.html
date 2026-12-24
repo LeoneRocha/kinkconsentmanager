@@ -36,11 +36,22 @@
       [answeredCount]="answeredCount()"
       [totalCount]="totalCount()"
       [progressPercentage]="progressPercentage()"
+      [expressMode]="expressMode()"
+      [isEditionChosen]="selectedEdition() !== null"
+      [hasStartedChecklist]="hasStartedChecklist()"
+      [isUpgradeChoice]="isUpgradeChoice()"
       [isImporting]="isImportingJson()"
       (selectMode)="onStartModeSelected($event)"
       (startNew)="onStartNewChecklist($event)"
       (importJsonFile)="onImportJsonFile($event)"
       (exportResult)="onExportResult()"
-    />
+    >
+      <app-checklist-edition-picker
+        [title]="editionStepTitle()"
+        [options]="editionOptions()"
+        [selected]="selectedEdition()"
+        (editionToggled)="onEditionToggled($event)"
+      />
+    </app-checklist-mode-selector>
   }
 </div>

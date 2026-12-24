@@ -55,6 +55,50 @@
     flex-shrink: 0;
   }
 
+  &__step-header {
+    @include m.step-header;
+  }
+
+  &__step-badge {
+    @include m.step-badge;
+
+    &--active {
+      @include m.success-fill;
+    }
+  }
+
+  &__step-title {
+    @include m.step-title;
+  }
+
+  // Passo ainda fechado: atenuado pelas cores de texto do tema, sem transparência, para manter o contraste.
+  &__step-header--pending {
+    .mode-selector__step-title {
+      color: v.$text-secondary;
+    }
+
+    .mode-selector__step-badge {
+      color: v.$text-secondary;
+    }
+  }
+
+  &__step-hint {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: v.$text-secondary;
+  }
+
+  &__step-content {
+    @extend %col;
+    gap: 1.25rem;
+    animation: mode-selector-reveal 0.2s ease both;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
   &__quick-start {
     @include m.card-surface;
     @extend %col;
@@ -90,7 +134,7 @@
   // Seletor duplo para vencer o `align-self` de `&__actions`, declarado depois.
   &__actions#{&}__quick-start-actions {
     flex-direction: column;
-    align-items: stretch;
+    align-items: flex-start;
     align-self: stretch;
     gap: 0.75rem;
 
@@ -111,20 +155,6 @@
         order: 0;
         margin-left: auto;
       }
-    }
-
-    .mode-selector__cta:hover,
-    .mode-selector__cta:focus-visible {
-      background-color: v.$accent-soft;
-      border-color: v.$accent-primary;
-      color: v.$accent-text;
-    }
-
-    .mode-selector__cta--secondary:hover,
-    .mode-selector__cta--secondary:focus-visible {
-      color: v.$text-primary;
-      border-color: v.$border-strong;
-      background-color: v.$surface-card;
     }
   }
 
@@ -168,13 +198,15 @@
     padding: 0.5rem 0.875rem;
     border-radius: v.$radius-sm;
     font-size: 0.8125rem;
-    background-color: rgba(22, 163, 74, 0.14);
-    border: 1px solid rgba(22, 163, 74, 0.45);
-    color: v.$text-primary;
+    background-color: var(--kcm-status-warning-bg);
+    border: 1px solid var(--kcm-status-warning-fg);
+    color: var(--kcm-status-warning-fg);
   }
 
-  &__saved-banner--completed i {
-    color: v.$btn-enabled-bg;
+  &__saved-banner--completed {
+    background-color: var(--kcm-status-success-bg);
+    border-color: var(--kcm-status-success-fg);
+    color: var(--kcm-status-success-fg);
   }
 
   &__card {
@@ -308,6 +340,7 @@
   }
 
   &__cta {
+    @include m.outline-interaction;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -321,26 +354,10 @@
     font-size: 0.84rem;
     font-weight: 700;
     cursor: pointer;
-    transition:
-      background-color 0.15s ease,
-      border-color 0.15s ease,
-      color 0.15s ease;
 
-    &:hover,
-    &:focus-visible {
-      background-color: v.$accent-soft;
-      border-color: v.$accent-primary;
-      color: v.$accent-text;
-    }
-
-    &:focus-visible {
-      @include m.focus-ring(v.$accent-primary);
-    }
-
+    // O cartão inteiro é clicável: o contorno da ação acompanha o hover do cartão.
     .mode-selector__card:hover & {
-      background-color: v.$accent-soft;
       border-color: v.$accent-primary;
-      color: v.$accent-text;
     }
 
     &--secondary {
@@ -348,9 +365,7 @@
       border-color: v.$border-color;
 
       .mode-selector__card:hover & {
-        color: v.$text-primary;
         border-color: v.$border-strong;
-        background-color: v.$surface-card;
       }
     }
   }
@@ -407,10 +422,12 @@
 :host ::ng-deep {
   .mode-selector__import-btn {
     min-height: v.$min-touch-target;
-    width: 100%;
+  }
+}
 
-    @include m.respond-md {
-      width: auto;
-    }
+@keyframes mode-selector-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
   }
 }

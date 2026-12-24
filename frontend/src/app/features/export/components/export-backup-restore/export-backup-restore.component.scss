@@ -46,13 +46,7 @@
     }
 
     &--ready:not(:disabled) {
-      --mat-button-filled-container-color: var(--kcm-btn-enabled-bg);
-      --mat-button-filled-label-text-color: var(--kcm-btn-enabled-fg);
-      --mat-sys-primary: var(--kcm-btn-enabled-bg);
-
-      &:hover {
-        --mat-button-filled-container-color: var(--kcm-btn-enabled-hover);
-      }
+      @include m.success-outline-mat-button;
     }
   }
 

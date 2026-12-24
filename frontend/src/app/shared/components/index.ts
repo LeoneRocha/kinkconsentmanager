@@ -22,3 +22,4 @@ export * from './app-loading';
 export * from './mascot-easter-egg';
 export * from './mascot-checklist';
 export * from './brand-mark';
+export * from './back-to-top';

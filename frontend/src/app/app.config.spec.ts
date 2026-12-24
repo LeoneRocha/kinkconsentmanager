@@ -7,6 +7,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import {
   initializeTelemetryInBackground,
   restoreSessionInBackground,
+  ROUTER_SCROLLING_OPTIONS,
   warmUpApiInBackground,
 } from './app.config';
 import { UI_BEHAVIOR_CONFIG, UiBehaviorConfig } from './core/config/ui-behavior.config';
@@ -202,5 +203,16 @@ describe('I18nService.initialize timeout', () => {
     await jest.advanceTimersByTimeAsync(51);
 
     expect(resolved).toBe(true);
+  });
+});
+
+describe('router scrolling', () => {
+  // Cenário: configuração de rolagem do roteador.
+  // Objetivo: navegação nova no topo, posição restaurada ao voltar e âncoras habilitadas.
+  it('should restore the scroll position and support anchors', () => {
+    expect(ROUTER_SCROLLING_OPTIONS).toEqual({
+      scrollPositionRestoration: 'enabled',
+      anchorScrolling: 'enabled',
+    });
   });
 });

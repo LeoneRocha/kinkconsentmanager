@@ -9,7 +9,13 @@ import {
 } from '@angular/core';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
-import { provideRouter, TitleStrategy, withNavigationErrorHandler } from '@angular/router';
+import {
+  InMemoryScrollingOptions,
+  provideRouter,
+  TitleStrategy,
+  withInMemoryScrolling,
+  withNavigationErrorHandler,
+} from '@angular/router';
 import { provideTranslateLoader, provideTranslateService } from '@ngx-translate/core';
 import {
   BROWSER_STORAGE_REPOSITORY_TOKEN,
@@ -80,6 +86,12 @@ export function startSeoRouteListener(): void {
  * Configuração raiz da aplicação: inicializadores (telemetria, tema, idioma e sessão), roteamento, HTTP com `authInterceptor`,
  * armazenamento, identidade externa, ngx-translate e os tokens de repositório e de catálogo.
  */
+/** Topo em navegação nova, posição restaurada ao voltar e suporte a âncoras. */
+export const ROUTER_SCROLLING_OPTIONS: InMemoryScrollingOptions = {
+  scrollPositionRestoration: 'enabled',
+  anchorScrolling: 'enabled',
+};
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
@@ -93,7 +105,12 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(startSeoRouteListener),
     { provide: TitleStrategy, useExisting: SeoTitleStrategy },
     { provide: ErrorHandler, useClass: TelemetryErrorHandler },
-    provideRouter(routes, withNavigationErrorHandler(handleChunkNavigationError)),
+    provideRouter(
+      routes,
+      // Navegação nova abre no topo; voltar e avançar restauram a posição.
+      withInMemoryScrolling(ROUTER_SCROLLING_OPTIONS),
+      withNavigationErrorHandler(handleChunkNavigationError),
+    ),
     provideHttpClient(withInterceptors([resilienceInterceptor, authInterceptor])),
     { provide: API_BASE_URL, useValue: environment.apiBaseUrl },
     provideStorageAdapters(),

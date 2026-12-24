@@ -1,21 +1,8 @@
 {
   "ui": {
     "dashboardTitle": "Panel Inicial",
-    "dashboardSubtitle": "Elige la edición del checklist y empieza cuando quieras.",
-    "dashboardSectionTitle": "Checklists",
-    "dashboardChecklistCtaStartNew": "Iniciar nuevo",
-    "dashboardChecklistStartNewSuccess": "Nuevo checklist iniciado en la edición {{edition}}. Elige un modo para empezar.",
-    "dashboardChecklistStartNewError": "No se pudo iniciar un nuevo checklist. Inténtalo de nuevo.",
-    "dashboardChecklistEditionMinimalTitle": "Checklist Mínimo",
-    "dashboardChecklistEditionCompleteTitle": "Checklist Completo",
-    "dashboardChecklistEditionMinimalHint": "{{count}} preguntas esenciales",
-    "dashboardChecklistEditionCompleteHint": "{{count}} preguntas, con prácticas de nicho",
-    "dashboardChecklistEditionInUse": "En uso",
-    "dashboardChecklistEditionStart": "Empezar",
-    "dashboardChecklistEditionStartNewIn": "Empezar de cero en la {{edition}}",
-    "dashboardChecklistEditionUpgradeCta": "Migrar y continuar",
-    "dashboardChecklistEditionUpgradeHint": "Tus respuestas se mantienen. Después no podrás volver a la Mínima.",
-    "dashboardChecklistEditionActionAria": "{{action}}: {{title}}",
+    "dashboardSubtitle": "Elige una herramienta abajo para comenzar.",
+    "dashboardSectionTitle": "Herramientas",
     "authCloudBadge": "Guardar en Línea",
     "authCloudTitle": "Inicia sesión para desbloquear el guardado en línea",
     "authCloudSubtitle": "Inicia sesión para guardar tus checklists en línea, abrirlos en otros dispositivos y compartir un enlace.",
@@ -32,9 +19,15 @@
     "authCloudSignedInTitle": "Cuenta conectada para guardar en línea",
     "authWelcomeBack": "Bienvenido de nuevo",
     "authCloudSignedInDesc": "Tu cuenta está conectada. Tus checklists se guardan en línea, en tu cuenta. Nuestro sistema puede abrir esa copia. Los detalles están en la Política de Privacidad.",
-    "dashboardChecklistEditionContinue": "Continuar",
-    "dashboardChecklistEditionMinimalRestartHint": "Para usar la Mínima, tienes que empezar un checklist nuevo.",
-    "dashboardChecklistEditionLoadError": "No se pudo cargar tu checklist. Recarga la página.",
-    "dashboardChecklistEditionProgressAria": "{{answered}} de {{total}} respondidas"
+    "checklistsPageTitle": "Panel de checklists",
+    "checklistsPageSubtitle": "Elige la edición del checklist y empieza cuando quieras.",
+    "checklistsPageSectionTitle": "Ediciones",
+    "dashboardChecklistCardTitle": "Checklist",
+    "dashboardChecklistCardDesc": "Elige entre la Edición Mínima y la Completa, o empieza ya con el Llenado Rápido.",
+    "dashboardChecklistCardChooseCta": "Elegir edición",
+    "dashboardChecklistCardStartQuickCta": "Empezar en Llenado Rápido",
+    "dashboardChecklistCardContinueQuickCta": "Continuar en Llenado Rápido",
+    "dashboardChecklistCardLegend": "El Llenado Rápido muestra las preguntas de una en una y va bien en el móvil. Si aún no has empezado, abre la Edición Mínima.",
+    "dashboardChecklistCardLoadError": "No se pudo cargar tu checklist. Recarga la página."
   }
 }

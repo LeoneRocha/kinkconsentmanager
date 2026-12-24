@@ -445,6 +445,28 @@ describe('App', () => {
     jest.useRealTimers();
   });
 
+  // Cenário: primeira carga, troca de página, só query e âncora.
+  // Objetivo: focar o conteúdo principal apenas quando o caminho muda depois da primeira navegação.
+  it('should focus the main content only when the page changes', () => {
+    // Arrange
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events.asObservable());
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const main = (fixture.nativeElement as HTMLElement).querySelector('main')!;
+    const focus = jest.spyOn(main, 'focus');
+
+    // Act
+    events.next(new NavigationEnd(1, '/dashboard', '/dashboard'));
+    events.next(new NavigationEnd(2, '/about', '/about'));
+    events.next(new NavigationEnd(3, '/about?x=1', '/about?x=1'));
+    events.next(new NavigationEnd(4, '/help#topic', '/help#topic'));
+
+    // Assert
+    expect(focus).toHaveBeenCalledTimes(1);
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+  });
+
   // Cenário: modo festivo, rota não indexável, navegação inicial rápida (300 ms) e relógio no início da página.
   // Objetivo: manter o loading inicial até o tempo mínimo de 1600 ms e só então removê-lo (após o fade).
   it('should keep the initial loading until the minimum display time elapses on non-indexable routes', () => {

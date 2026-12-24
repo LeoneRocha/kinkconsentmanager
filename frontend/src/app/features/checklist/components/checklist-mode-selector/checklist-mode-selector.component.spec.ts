@@ -11,6 +11,8 @@ import { buildChecklistModeOptions } from './checklist-mode-options';
 const MOCK_LABELS: ChecklistModeSelectorLabels = {
   pageTitle: 'Como você prefere preencher o checklist?',
   pageSubtitle: 'Escolha o formato mais confortável.',
+  stepTitle: 'Escolha como preencher',
+  stepPendingHint: 'Escolha um checklist acima.',
   quickStartMessage:
     'Você já pode começar a preencher agora no modo clássico, igual às outras checklists. Clique no botão abaixo.',
   quickStartButton: 'Começar a preencher',
@@ -106,7 +108,7 @@ describe('ChecklistModeSelectorComponent', () => {
       'Modos de preenchimento',
     );
     expect(
-      hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start-classic"]')?.textContent,
+      hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start"]')?.textContent,
     ).toContain('Começar a preencher');
     expect(hostEl.querySelector('[data-quick-start-new="classic"]')).toBeNull();
 
@@ -117,7 +119,7 @@ describe('ChecklistModeSelectorComponent', () => {
     expect(hostEl.querySelector('[data-testid="mode-selector-read-import"]')).not.toBeNull();
     expect(hostEl.querySelector('[data-testid="mode-selector-read-quick_fill"]')).not.toBeNull();
 
-    hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start-classic"]')?.click();
+    hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start"]')?.click();
     cards.forEach((card) => card.click());
     expect(emitted).toEqual(['classic', 'quick_fill', 'stepper', 'classic', 'full']);
   });
@@ -142,7 +144,7 @@ describe('ChecklistModeSelectorComponent', () => {
     expect(hostEl.querySelector('.mode-selector__saved-banner')?.textContent).toContain(
       'Checklist concluído',
     );
-    expect(hostEl.querySelector('[data-action="quick-start-classic"]')?.textContent).toContain(
+    expect(hostEl.querySelector('[data-action="quick-start"]')?.textContent).toContain(
       'Continuar respondendo',
     );
     expect(exportSpy).toHaveBeenCalledTimes(1);
@@ -170,7 +172,7 @@ describe('ChecklistModeSelectorComponent', () => {
       'Continuar neste modo',
     );
     expect(
-      hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start-classic"]')?.textContent,
+      hostEl.querySelector<HTMLButtonElement>('[data-action="quick-start"]')?.textContent,
     ).toContain('Continuar a preencher');
     expect(
       hostEl.querySelector<HTMLButtonElement>('[data-quick-start-new="classic"]')?.textContent,
@@ -215,4 +217,29 @@ describe('ChecklistModeSelectorComponent', () => {
     expect(importedFiles).toEqual([mockFile]);
     expect(fileInput.value).toBe('');
   });
+
+  // Cenário: botão expresso no celular (Preenchimento Rápido) e fora dele (Clássico).
+  // Objetivo: emitir o modo recebido em `expressMode` e mostrar o passo 2 numerado.
+  it.each<ChecklistViewMode>(['classic', 'quick_fill'])(
+    'should emit %s from the express button',
+    async (mode) => {
+      // Arrange
+      const express = TestBed.createComponent(ChecklistModeSelectorComponent);
+      express.componentRef.setInput('labels', MOCK_LABELS);
+      express.componentRef.setInput('expressMode', mode);
+      await express.whenStable();
+      const emitted: ChecklistViewMode[] = [];
+      express.componentInstance.selectMode.subscribe((value) => emitted.push(value));
+      const host = express.nativeElement as HTMLElement;
+
+      // Act
+      host.querySelector<HTMLButtonElement>('[data-action="quick-start"]')!.click();
+
+      // Assert
+      expect(emitted).toEqual([mode]);
+      expect(host.querySelector('.mode-selector__step-title')?.textContent).toContain(
+        'Escolha como preencher',
+      );
+    },
+  );
 });

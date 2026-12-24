@@ -11,6 +11,12 @@
   overflow-x: clip;
   color: v.$text-primary;
 
+  // Foco programático (navegação e link de pular): sem contorno ao redor da página inteira, que aparecia como
+  // uma linha colada ao conteúdo.
+  &__main:focus {
+    outline: none;
+  }
+
   &__skip-link {
     position: fixed;
     top: -100%;

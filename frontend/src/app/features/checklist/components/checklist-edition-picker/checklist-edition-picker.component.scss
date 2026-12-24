@@ -1,0 +1,131 @@
+@use 'variables' as v;
+@use 'mixins' as m;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.edition-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  &__header {
+    @include m.step-header;
+  }
+
+  &__badge {
+    @include m.step-badge;
+
+    &--active {
+      @include m.success-fill;
+    }
+  }
+
+  &__title {
+    @include m.step-title;
+  }
+
+  &__speak {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  &__grid {
+    @include m.card-surface;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1.25rem;
+
+    @include m.respond-md {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  &__card {
+    @include m.touch-target;
+    min-width: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.875rem;
+    padding: 1rem 1.125rem;
+    border: 1.5px solid v.$border-color;
+    border-radius: v.$radius-md;
+    background-color: v.$surface-subtle;
+    color: v.$text-primary;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    @include m.success-hover-card;
+
+    &--selected {
+      border-color: var(--kcm-success-border);
+    }
+  }
+
+  &__icon {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: v.$radius-sm;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background-color: v.$surface-card;
+    border: 1px solid v.$border-color;
+    color: v.$text-primary;
+    font-size: 1.125rem;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  &__name {
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  &__desc {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: v.$text-secondary;
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  &__in-use {
+    @include m.status-badge(info);
+  }
+
+  &__progress {
+    @include m.status-badge(warning);
+
+    // Só contorno, para o selo de 100% não se confundir com o fundo verde da seleção.
+    &--complete {
+      @include m.status-badge(success);
+      background-color: v.$surface-card;
+    }
+  }
+
+  &__check {
+    flex-shrink: 0;
+    color: v.$text-secondary;
+    font-size: 1.125rem;
+
+    .edition-picker__card--selected & {
+      color: var(--kcm-success);
+    }
+  }
+}

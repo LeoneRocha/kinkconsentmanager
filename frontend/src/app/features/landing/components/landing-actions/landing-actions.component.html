@@ -1,0 +1,26 @@
+<a
+  class="landing-btn landing-btn--primary"
+  [routerLink]="checklistRoute"
+  [attr.data-testid]="testIdPrefix() + '-checklist'"
+  [attr.title]="'landingCtaChecklist' | schemaTranslate: 'ui'"
+>
+  {{ 'landingCtaChecklist' | schemaTranslate: 'ui' }}
+</a>
+<a
+  class="landing-btn landing-btn--ghost"
+  [routerLink]="dashboardRoute"
+  [attr.data-testid]="testIdPrefix() + '-dashboard'"
+  [attr.title]="'landingCtaDashboard' | schemaTranslate: 'ui'"
+>
+  {{ 'landingCtaDashboard' | schemaTranslate: 'ui' }}
+</a>
+@if (!auth.isAuthenticated()) {
+  <a
+    class="landing-btn landing-btn--ghost"
+    [routerLink]="signInRoute"
+    [attr.data-testid]="testIdPrefix() + '-signin'"
+    [attr.title]="'landingCtaSignIn' | schemaTranslate: 'ui'"
+  >
+    {{ 'landingCtaSignIn' | schemaTranslate: 'ui' }}
+  </a>
+}

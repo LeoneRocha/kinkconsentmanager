@@ -7,21 +7,24 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { map, Subscription, take } from 'rxjs';
+import { UI_BEHAVIOR_CONFIG } from '../../../../core/config/ui-behavior.config';
 import { ChecklistViewMode } from '../../../../core/models';
 import { ChecklistVersionType } from '../../../../core/models/enums';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../../../../core/repositories';
 import {
   buildCatalogRequestForVersion,
+  CHECKLIST_FILLABLE_VERSIONS,
   isFillableVersion,
 } from '../../../../core/utils/checklist-version.helper';
 import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
-  AccessibilityService,
   ChecklistAutosaveService,
+  ChecklistEditionFlowService,
   ChecklistSessionService,
   ChecklistStateService,
   DraftImportWorkerService,
@@ -34,17 +37,27 @@ import {
   ChecklistModeSelectorComponent,
   ChecklistModeSelectorLabels,
 } from '../../components/checklist-mode-selector';
+import {
+  CHECKLIST_EDITION_TEXTS,
+  ChecklistEditionOption,
+  ChecklistEditionPickerComponent,
+  editionNoteKey,
+} from '../../components/checklist-edition-picker';
+
+/** Abaixo do breakpoint `md` do projeto, o botão expresso abre o Preenchimento Rápido. */
+export const HANDSET_MEDIA_QUERY = '(max-width: 767.98px)';
 
 /**
- * Rota `/checklist`: tela inicial do formulário onde o usuário escolhe o modo de preenchimento
- * ou importa um rascunho JSON antes de seguir para `/checklist/fill`.
+ * Rota `/checklist`: tela inicial do formulário onde o usuário escolhe a edição (passo 1) e o modo de preenchimento
+ * (passo 2), ou importa um rascunho JSON antes de seguir para `/checklist/fill`.
  */
 @Component({
   selector: 'app-checklist-start-page',
-  imports: [MatButtonModule, ChecklistModeSelectorComponent],
+  imports: [MatButtonModule, ChecklistEditionPickerComponent, ChecklistModeSelectorComponent],
   templateUrl: './checklist-start-page.component.html',
   styleUrl: './checklist-start-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ChecklistEditionFlowService],
 })
 export class ChecklistStartPageComponent implements OnInit {
   private readonly checklistCatalog = inject(ChecklistCatalogService);
@@ -55,10 +68,88 @@ export class ChecklistStartPageComponent implements OnInit {
   private readonly draftImportWorker = inject(DraftImportWorkerService);
   private readonly i18n = inject(I18nService);
   private readonly feedbackHost = inject(UiFeedbackHostService);
-  private readonly accessibility = inject(AccessibilityService);
+  private readonly flow = inject(ChecklistEditionFlowService);
   private readonly telemetry = inject(TelemetryService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly fillableVersions = inject(CHECKLIST_FILLABLE_VERSIONS);
+
+  /** Edições com cartão (`checklistVersions.offered`), na ordem configurada. */
+  private readonly offeredEditions = inject(UI_BEHAVIOR_CONFIG).checklistVersions.offered.filter(
+    (edition) => isFillableVersion(edition, this.fillableVersions),
+  );
+  /** Total de perguntas de cada edição, pelo catálogo dela; ausente até carregar. */
+  private readonly questionCounts = signal<Partial<Record<ChecklistVersionType, number>>>({});
+  /** Escolha da pessoa: `undefined` antes de clicar (vale a edição em uso) e `null` depois de desmarcar. */
+  private readonly chosenEdition = signal<ChecklistVersionType | null | undefined>(undefined);
+  private readonly isHandset = toSignal(
+    inject(BreakpointObserver)
+      .observe(HANDSET_MEDIA_QUERY)
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+
+  /** Modo do botão expresso. */
+  protected readonly expressMode = computed<ChecklistViewMode>(() =>
+    this.isHandset() ? 'quick_fill' : 'classic',
+  );
+
+  /** Edições com cartão: as oferecidas e, se tiver conteúdo, a em uso, para nunca escondê-la. */
+  private readonly visibleEditions = computed<readonly ChecklistVersionType[]>(() => {
+    const current = this.checklistState.versionType();
+    const hideCurrent =
+      !this.checklistState.hasUserContent() ||
+      this.offeredEditions.includes(current) ||
+      !isFillableVersion(current, this.fillableVersions);
+    return hideCurrent ? this.offeredEditions : [...this.offeredEditions, current];
+  });
+
+  /**
+   * Edição que o passo 2 vai abrir: a marcada pela pessoa ou a do preenchimento em andamento. `null` sem escolha, e o
+   * passo 2 fica fechado. Com uma só opção não há o que escolher, e ela já vale.
+   */
+  protected readonly selectedEdition = computed<ChecklistVersionType | null>(() => {
+    const chosen = this.chosenEdition();
+    if (chosen !== undefined) {
+      return chosen;
+    }
+    const current = this.checklistState.versionType();
+    if (this.checklistState.hasUserContent()) {
+      return current;
+    }
+    const visible = this.visibleEditions();
+    return visible.length > 1 ? null : (visible[0] ?? current);
+  });
+
+  /** A edição marcada é a em uso: só então o passo 2 mostra progresso, "Continuar" e "Iniciar novo". */
+  private readonly isCurrentSelected = computed<boolean>(
+    () => this.selectedEdition() === this.checklistState.versionType(),
+  );
+
+  /** Há preenchimento iniciado, local ou on-line. */
+  protected readonly hasStartedChecklist = computed<boolean>(() =>
+    this.checklistState.hasUserContent(),
+  );
+
+  /** Mínima em uso com respostas e Completa marcada: há duas saídas, migrar ou iniciar novo. */
+  protected readonly isUpgradeChoice = computed<boolean>(
+    () =>
+      this.checklistState.hasUserContent() &&
+      this.checklistState.versionType() === ChecklistVersionType.Minimal &&
+      this.selectedEdition() === ChecklistVersionType.Complete,
+  );
+
+  /** Título do passo 1. */
+  protected readonly editionStepTitle = computed<string>(() => {
+    this.i18n.currentLang();
+    return this.i18n.translateUi('modePickerStep1Title');
+  });
+
+  /** Cartões do passo 1, com selo e progresso na edição em uso. */
+  protected readonly editionOptions = computed<readonly ChecklistEditionOption[]>(() => {
+    this.i18n.currentLang();
+    return this.visibleEditions().flatMap((edition) => this.buildEditionOption(edition));
+  });
 
   /** Assinatura da carga do schema em andamento, cancelada ao recarregar. */
   private loadSubscription: Subscription | null = null;
@@ -72,8 +163,10 @@ export class ChecklistStartPageComponent implements OnInit {
 
   /** Schema do checklist carregado no estado. */
   protected readonly schema = this.checklistState.schema;
-  /** Total de itens respondidos. */
-  protected readonly answeredCount = this.checklistState.answeredItemsCount;
+  /** Total de itens respondidos na edição marcada (zero quando não é a em uso). */
+  protected readonly answeredCount = computed<number>(() =>
+    this.isCurrentSelected() ? this.checklistState.answeredItemsCount() : 0,
+  );
   /** Total de itens do checklist. */
   protected readonly totalCount = this.checklistState.totalItemsCount;
   /** Percentual de progresso (0 a 100). */
@@ -105,21 +198,24 @@ export class ChecklistStartPageComponent implements OnInit {
         'modePickerTitle',
         'Como você prefere preencher o checklist?',
       ),
+      stepTitle: this.i18n.translateUi('modePickerStep2Title'),
+      stepPendingHint: this.i18n.translateUi('modePickerStep2PendingHint'),
       pageSubtitle: this.translateWithFallback(
         'modePickerSubtitle',
         'Escolha o formato mais confortável para o seu ritmo. Navegue pelos modos com as setas laterais ou pelos números abaixo; você pode alternar a qualquer momento sem perder suas respostas.',
       ),
-      quickStartMessage: this.translateWithFallback(
-        'modePickerQuickStartMessage',
-        'Você já pode começar a preencher agora no modo clássico, igual às outras checklists. Clique no botão abaixo. Se preferir outro formato, escolha um dos modos de preenchimento mais abaixo.',
+      quickStartMessage: this.i18n.translateUi('modePickerExpressHint'),
+      quickStartButton: this.i18n.translateUi(
+        this.isHandset() ? 'modePickerExpressStartQuickFill' : 'modePickerExpressStartClassic',
       ),
-      quickStartButton: this.translateWithFallback(
-        'modePickerQuickStartButton',
-        'Começar a preencher',
+      quickStartContinueButton: this.i18n.translateUi(
+        this.isHandset()
+          ? 'modePickerExpressContinueQuickFill'
+          : 'modePickerExpressContinueClassic',
       ),
-      quickStartContinueButton: this.translateWithFallback(
-        'modePickerQuickStartContinueButton',
-        'Continuar a preencher',
+      upgradeChoiceHint: this.i18n.translateUi('modePickerUpgradeChoiceHint'),
+      migrateButton: this.i18n.translateUi(
+        this.isHandset() ? 'modePickerExpressMigrateQuickFill' : 'modePickerExpressMigrateClassic',
       ),
       modesSectionTitle: this.translateWithFallback(
         'modePickerModesSectionTitle',
@@ -135,18 +231,18 @@ export class ChecklistStartPageComponent implements OnInit {
       existingProgressLabel: this.autosave.isOnlineMode()
         ? this.translateWithFallback(
             'modePickerExistingOnlineProgress',
-            'Progresso on-line encontrado',
+            'Progresso salvo na sua conta',
           )
-        : this.translateWithFallback('modePickerExistingProgress', 'Progresso local encontrado'),
+        : this.translateWithFallback(
+            'modePickerExistingProgress',
+            'Progresso salvo neste aparelho',
+          ),
       completedMessage: this.translateWithFallback(
         'modePickerCompletedMessage',
-        'Você respondeu todas as questões. Exporte ou compartilhe seu resultado, ou continue respondendo quando quiser.',
+        'Você respondeu todas as perguntas. Em Exportar, você pode baixar o resultado ou, se estiver conectado(a) à sua conta, compartilhar um link. Você também pode revisar suas respostas quando quiser.',
       ),
       completedLabel: this.translateWithFallback('modePickerCompletedLabel', 'Checklist concluído'),
-      reviewButton: this.translateWithFallback(
-        'modePickerCompletedReview',
-        'Continuar respondendo',
-      ),
+      reviewButton: this.translateWithFallback('modePickerCompletedReview', 'Revisar respostas'),
       exportButton: this.translateWithFallback('modePickerCompletedExport', 'Exportar'),
       stepperTitle: this.translateWithFallback('stepperMode', 'Guiado (Passos)'),
       stepperBadge: this.translateWithFallback('modePickerStepperBadge', 'Por etapas'),
@@ -207,18 +303,18 @@ export class ChecklistStartPageComponent implements OnInit {
     };
   });
 
-  /** Inicia o autosave, restaura o preenchimento on-line quando não há respostas e carrega o schema se necessário. */
+  /** Inicia o autosave, restaura o preenchimento salvo, carrega o schema da edição e conta as perguntas. */
   ngOnInit(): void {
     this.autosave.start(this.destroyRef);
-    if (this.autosave.isOnlineMode() && Object.keys(this.checklistState.answers()).length === 0) {
-      void this.autosave.restoreFromAutosave();
-    }
+    this.loadQuestionCounts();
+    const restored = this.flow.restore();
     if (this.checklistState.schema() !== null) {
       this.isLoading.set(false);
       this.loadError.set(false);
       return;
     }
-    this.loadSchema();
+    // A edição salva só é conhecida depois da restauração.
+    void restored.then(() => this.loadSchema());
   }
 
   /** Carrega o schema do catálogo e inicializa o estado, sinalizando falhas. */
@@ -243,11 +339,18 @@ export class ChecklistStartPageComponent implements OnInit {
       });
   }
 
-  /** Confirma o modo escolhido, registra a telemetria e segue para o preenchimento. */
+  /** Marca a edição do passo 1 ou, clicando na já marcada, desmarca. */
+  protected onEditionToggled(edition: ChecklistVersionType): void {
+    this.chosenEdition.set(this.selectedEdition() === edition ? null : edition);
+  }
+
+  /** Abre o preenchimento no modo pedido, na edição marcada no passo 1. */
   protected onStartModeSelected(mode: ChecklistViewMode): void {
-    this.checklistState.confirmStartMode(mode);
-    this.telemetry.trackEvent('checklist_mode_selected', { mode, source: 'mode_selector' });
-    void this.router.navigate(APP_ROUTE_COMMANDS.checklistFill);
+    const edition = this.selectedEdition();
+    if (edition === null) {
+      return;
+    }
+    void this.flow.runExclusive(() => this.flow.startFilling(edition, mode, 'mode_selector'));
   }
 
   /** Registra a telemetria e navega para a exportação. */
@@ -256,52 +359,14 @@ export class ChecklistStartPageComponent implements OnInit {
     void this.router.navigate(APP_ROUTE_COMMANDS.checklistExport);
   }
 
-  /** Pede confirmação (no serviço da sessão) e, se aceita, inicia um novo preenchimento no modo escolhido. */
+  /** "Iniciar novo" no modo do botão clicado: na Completa quando é a alternativa à migração; senão, na em uso. */
   protected onStartNewChecklist(mode: ChecklistViewMode): void {
-    void this.executeStartNewChecklist(mode);
-  }
-
-  /** Reinicia a sessão do checklist, informa o resultado e segue para o preenchimento. */
-  private async executeStartNewChecklist(mode: ChecklistViewMode): Promise<void> {
-    // Mantém a edição em uso; uma edição que o app não preenche recomeça na Mínima.
-    const current = this.checklistState.versionType();
-    const result = await this.checklistSession.startNewWithConfirmation(
-      isFillableVersion(current) ? current : ChecklistVersionType.Minimal,
+    const isUpgradeChoice = this.isUpgradeChoice();
+    void this.flow.runExclusive(() =>
+      isUpgradeChoice
+        ? this.flow.startNewEdition(ChecklistVersionType.Complete, mode)
+        : this.flow.startNew(mode),
     );
-    if (result === 'cancelled') {
-      return;
-    }
-    if (result !== 'started') {
-      this.feedbackHost.error(
-        result === 'unsynced'
-          ? this.i18n.translateUi('checklistStartNewSyncError')
-          : this.translateWithFallback(
-              'modePickerStartNewError',
-              'Não foi possível iniciar um novo preenchimento. Tente novamente.',
-            ),
-        {
-          actionLabel: this.translateWithFallback('notificationOkAction', 'OK'),
-          duration: 5000,
-        },
-      );
-      return;
-    }
-
-    const successMessage = this.translateWithFallback(
-      'modePickerStartNewSuccess',
-      'Novo preenchimento iniciado.',
-    );
-    this.accessibility.announce(successMessage);
-    this.feedbackHost.success(successMessage, {
-      actionLabel: this.translateWithFallback('notificationOkAction', 'OK'),
-      duration: 4000,
-    });
-    this.telemetry.trackEvent('checklist_mode_selected', {
-      mode,
-      source: 'start_new',
-    });
-    this.checklistState.confirmStartMode(mode);
-    void this.router.navigate(APP_ROUTE_COMMANDS.checklistFill);
   }
 
   /** Importa um rascunho JSON, restaurando as respostas e navegando ao preenchimento, ou informa o erro encontrado. */
@@ -384,6 +449,45 @@ export class ChecklistStartPageComponent implements OnInit {
     } finally {
       this.isImportingJson.set(false);
     }
+  }
+
+  /** Carrega o catálogo de cada edição oferecida (sem ativá-la) só para contar as perguntas. */
+  private loadQuestionCounts(): void {
+    for (const edition of this.offeredEditions) {
+      this.checklistCatalog
+        .load(buildCatalogRequestForVersion(this.catalogRequest, edition))
+        .pipe(take(1), takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (schema) => {
+            const count = schema.groups.reduce((total, group) => total + group.items.length, 0);
+            this.questionCounts.update((counts) => ({ ...counts, [edition]: count }));
+          },
+          error: () => undefined,
+        });
+    }
+  }
+
+  /** Monta o cartão da edição; edição sem textos no passo 1 não tem cartão. */
+  private buildEditionOption(edition: ChecklistVersionType): readonly ChecklistEditionOption[] {
+    const texts = CHECKLIST_EDITION_TEXTS[edition];
+    if (texts === undefined) {
+      return [];
+    }
+    const current = this.checklistState.versionType();
+    const hasContent = this.checklistState.hasUserContent();
+    const noteKey = hasContent ? editionNoteKey(current, edition) : null;
+    const count = this.questionCounts()[edition];
+
+    return [
+      {
+        edition,
+        title: this.i18n.translateUi(texts.title),
+        icon: texts.icon,
+        hint: count === undefined ? null : this.i18n.translateUi(texts.hint, { count }),
+        ...this.flow.cardProgress(hasContent && current === edition),
+        note: noteKey === null ? null : this.i18n.translateUi(noteKey),
+      },
+    ];
   }
 
   /** Traduz a chave de UI, usando o texto de fallback quando a chave não existe. */

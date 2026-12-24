@@ -36,17 +36,98 @@
     <div class="dashboard__section-heading">
       <h2 class="dashboard__section-title" [attr.title]="sectionTitle()">{{ sectionTitle() }}</h2>
       <app-read-aloud-button
-        [text]="speechForChecklistsSection()"
-        testId="dashboard-read-checklists-section"
+        [text]="speechForToolsSection()"
+        testId="dashboard-read-tools-section"
       />
     </div>
 
     <div class="dashboard__grid">
-      @for (card of editionCards(); track card.edition) {
-        <app-checklist-edition-card
-          [card]="card"
-          (actionRequested)="onCardAction(card.edition, $event)"
-        />
+      @if (checklistCard(); as card) {
+        <article class="dashboard__card" aria-labelledby="dashboard-checklist-title">
+          <div class="dashboard__card-top">
+            <span class="dashboard__icon" aria-hidden="true">
+              <i class="fa-solid fa-clipboard-check"></i>
+            </span>
+            <div class="dashboard__card-top-end">
+              <app-read-aloud-button
+                [text]="speechForChecklistCard()"
+                testId="dashboard-read-checklist"
+              />
+              @if (card.inUseLabel; as inUseLabel) {
+                <div class="dashboard__badges">
+                  <span class="dashboard__status-badge" [attr.title]="inUseLabel">
+                    {{ inUseLabel }}
+                  </span>
+                  @if (card.progressText; as progressText) {
+                    <span
+                      class="dashboard__progress-badge"
+                      [class.dashboard__progress-badge--complete]="card.isComplete"
+                      [attr.title]="card.progressStatus"
+                    >
+                      <i
+                        class="fa-solid"
+                        [class.fa-circle-check]="card.isComplete"
+                        [class.fa-circle-half-stroke]="!card.isComplete"
+                        aria-hidden="true"
+                      ></i>
+                      <span aria-hidden="true">{{ progressText }}</span>
+                      <span class="sr-only">{{ card.progressAria }}</span>
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="dashboard__card-body">
+            <h3
+              id="dashboard-checklist-title"
+              class="dashboard__card-title"
+              [attr.title]="card.title"
+            >
+              {{ card.title }}
+            </h3>
+            <p class="dashboard__card-desc" [attr.title]="card.description">
+              {{ card.description }}
+            </p>
+            @if (card.loadError; as loadError) {
+              <p class="dashboard__card-desc" role="alert" [attr.title]="loadError">
+                {{ loadError }}
+              </p>
+            }
+          </div>
+
+          <div class="dashboard__actions">
+            <button
+              type="button"
+              class="dashboard__cta"
+              data-action="choose"
+              [attr.title]="card.chooseLabel"
+              [attr.aria-label]="card.chooseLabel"
+              (click)="onChooseChecklist()"
+            >
+              <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+              <span>{{ card.chooseLabel }}</span>
+            </button>
+            <button
+              type="button"
+              class="dashboard__cta"
+              data-action="quick-fill"
+              aria-describedby="dashboard-checklist-legend"
+              [attr.title]="card.quickLabel"
+              [attr.aria-label]="card.quickLabel"
+              [disabled]="card.quickDisabled"
+              (click)="onQuickFill()"
+            >
+              <span>{{ card.quickLabel }}</span>
+              <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <p id="dashboard-checklist-legend" class="dashboard__legend" [attr.title]="card.legend">
+            {{ card.legend }}
+          </p>
+        </article>
       }
     </div>
   </section>

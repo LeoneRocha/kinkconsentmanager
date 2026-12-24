@@ -38,3 +38,171 @@
     border-color 0.2s ease,
     box-shadow 0.2s ease;
 }
+
+// Realce dos botões com contorno: contorno no acento, leve brilho e elevação no hover; anel no foco.
+// `--kcm-button-accent` troca o acento em fundos próprios (ex.: hero sempre escuro).
+@mixin outline-interaction {
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+
+  &:hover:not(:disabled) {
+    border-color: var(--kcm-button-accent, var(--kcm-accent-primary));
+    background-color: color-mix(
+      in srgb,
+      var(--kcm-button-accent, var(--kcm-accent-primary)) 8%,
+      transparent
+    );
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--kcm-button-accent, var(--kcm-accent-primary));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover:not(:disabled) {
+      transform: none;
+    }
+  }
+}
+
+// Botão em pílula com contorno e largura do conteúdo (o mesmo de "Avançar para login").
+@mixin pill-button {
+  @include touch-target;
+  @include outline-interaction;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.65rem 1.25rem;
+  border-radius: 9999px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  background-color: transparent;
+  color: v.$text-primary;
+  border: 1px solid v.$border-strong;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+// Cabeçalho de passo numerado ("1. Escolha o checklist").
+@mixin step-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+// Preenchimento verde do tema (círculos de passo e ícone do cartão escolhido).
+@mixin success-fill {
+  background-color: var(--kcm-success);
+  border-color: var(--kcm-success);
+  color: var(--kcm-on-success);
+}
+
+// Círculo numerado dos passos, o mesmo na tela de início e na exportação. Neutro até o passo ficar ativo
+// (`success-fill`).
+@mixin step-badge {
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  background-color: v.$surface-subtle;
+  border: 1.5px solid v.$border-strong;
+  color: v.$text-primary;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// Cartão selecionável: a borda verde é só da seleção; o hover (com ponteiro, para não ficar preso no toque) só
+// preenche de verde suave.
+@mixin success-hover-card {
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--kcm-success-soft);
+    }
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// `mat-flat-button` com contorno verde que preenche no hover (vence o estilo global dos botões habilitados).
+@mixin success-outline-mat-button {
+  --mat-button-filled-container-color: transparent;
+  --mat-button-filled-label-text-color: var(--kcm-success);
+  --mat-sys-primary: var(--kcm-success);
+  background-color: transparent;
+  color: var(--kcm-success);
+  border: 1.5px solid var(--kcm-success-border);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    --mat-button-filled-container-color: var(--kcm-success);
+    --mat-button-filled-label-text-color: var(--kcm-on-success);
+    background-color: var(--kcm-success);
+    color: var(--kcm-on-success);
+  }
+
+  &:focus-visible {
+    @include focus-ring(var(--kcm-success));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+@mixin step-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: v.$text-primary;
+}
+
+// Selo de estado em fundo suave; `$tone` é `success`, `warning` ou `info` (tokens `--kcm-status-*`).
+@mixin status-badge($tone) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background-color: var(--kcm-status-#{$tone}-bg);
+  border: 1px solid var(--kcm-status-#{$tone}-fg);
+  color: var(--kcm-status-#{$tone}-fg);
+}

@@ -121,6 +121,12 @@ describe('LandingPageComponent', () => {
     expect(signIn?.textContent?.trim()).toBe('Entrar');
     expect(checklist?.getAttribute('href')).toBe(APP_ROUTE_URLS.checklist);
     expect(checklist?.textContent?.trim()).toBe('Iniciar checklist');
+    expect(el.querySelector('[data-testid="landing-cta-dashboard"]')?.getAttribute('href')).toBe(
+      APP_ROUTE_URLS.dashboard,
+    );
+    expect(
+      el.querySelector('[data-testid="landing-cta-final-dashboard"]')?.getAttribute('href'),
+    ).toBe(APP_ROUTE_URLS.dashboard);
   });
 
   it('should render story carousel with preferred problem slide first', () => {

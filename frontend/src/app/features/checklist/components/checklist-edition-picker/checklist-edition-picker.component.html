@@ -1,0 +1,78 @@
+<section class="edition-picker" aria-labelledby="edition-picker-title">
+  <div class="edition-picker__header">
+    <span
+      class="edition-picker__badge"
+      [class.edition-picker__badge--active]="selected() !== null"
+      aria-hidden="true"
+    >
+      @if (selected() !== null) {
+        <i class="fa-solid fa-check"></i>
+      } @else {
+        1
+      }
+    </span>
+    <h2 id="edition-picker-title" class="edition-picker__title" [attr.title]="title()">
+      {{ title() }}
+    </h2>
+    <app-read-aloud-button
+      class="edition-picker__speak"
+      [text]="speech()"
+      testId="mode-selector-read-editions"
+    />
+  </div>
+
+  <div class="edition-picker__grid" role="group" aria-labelledby="edition-picker-title">
+    @for (option of options(); track option.edition) {
+      <button
+        type="button"
+        class="edition-picker__card"
+        [class.edition-picker__card--selected]="option.edition === selected()"
+        [attr.data-edition]="option.edition"
+        [attr.aria-pressed]="option.edition === selected()"
+        [attr.title]="option.title"
+        (click)="editionToggled.emit(option.edition)"
+      >
+        <span class="edition-picker__icon" aria-hidden="true">
+          <i [class]="option.icon"></i>
+        </span>
+        <span class="edition-picker__body">
+          <span class="edition-picker__name">{{ option.title }}</span>
+          @if (option.hint; as hint) {
+            <span class="edition-picker__desc">{{ hint }}</span>
+          }
+          @if (option.inUseLabel; as inUseLabel) {
+            <span class="edition-picker__tags">
+              <span class="edition-picker__in-use">{{ inUseLabel }}</span>
+              @if (option.progressText; as progressText) {
+                <span
+                  class="edition-picker__progress"
+                  [class.edition-picker__progress--complete]="option.isComplete"
+                  [attr.title]="option.progressStatus"
+                >
+                  <i
+                    class="fa-solid"
+                    [class.fa-circle-check]="option.isComplete"
+                    [class.fa-circle-half-stroke]="!option.isComplete"
+                    aria-hidden="true"
+                  ></i>
+                  <span aria-hidden="true">{{ progressText }}</span>
+                  <span class="sr-only">{{ option.progressAria }}</span>
+                </span>
+              }
+            </span>
+          }
+          @if (option.note; as note) {
+            <span class="edition-picker__desc edition-picker__note">{{ note }}</span>
+          }
+        </span>
+        <span class="edition-picker__check" aria-hidden="true">
+          @if (option.edition === selected()) {
+            <i class="fa-solid fa-circle-check"></i>
+          } @else {
+            <i class="fa-regular fa-circle"></i>
+          }
+        </span>
+      </button>
+    }
+  </div>
+</section>

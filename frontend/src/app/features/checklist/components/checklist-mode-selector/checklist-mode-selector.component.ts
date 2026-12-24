@@ -41,6 +41,14 @@ export class ChecklistModeSelectorComponent {
   readonly totalCount = input<number>(0);
   readonly progressPercentage = input<number>(0);
   readonly isImporting = input<boolean>(false);
+  /** Sem checklist escolhido no passo 1, o passo 2 mostra só o título e a dica. */
+  readonly isEditionChosen = input<boolean>(true);
+  /** Há preenchimento iniciado (em qualquer edição): só então o círculo do passo 2 fica verde. */
+  readonly hasStartedChecklist = input<boolean>(false);
+  /** Mínima em uso com respostas e Completa marcada: o passo 2 oferece migrar ou iniciar novo. */
+  readonly isUpgradeChoice = input<boolean>(false);
+  /** Modo do botão expresso: Clássico fora do celular, Preenchimento Rápido no celular. */
+  readonly expressMode = input<ChecklistViewMode>('classic');
 
   readonly selectMode = output<ChecklistViewMode>();
   readonly startNew = output<ChecklistViewMode>();
@@ -82,6 +90,9 @@ export class ChecklistModeSelectorComponent {
   );
 
   protected readonly quickStartButtonLabel = computed(() => {
+    if (this.isUpgradeChoice()) {
+      return this.labels().migrateButton;
+    }
     if (this.isCompleted()) {
       return this.labels().reviewButton;
     }
@@ -97,10 +108,12 @@ export class ChecklistModeSelectorComponent {
 
   protected speechForQuickStart(): string {
     const labels = this.labels();
+    const hasStartNew = this.hasSavedProgress() || this.isUpgradeChoice();
     return this.joinSpeech(
+      this.isUpgradeChoice() ? labels.upgradeChoiceHint : null,
       this.quickStartText(),
-      this.hasSavedProgress() ? labels.startNewButton : null,
       this.quickStartButtonLabel(),
+      hasStartNew ? labels.startNewButton : null,
       this.isCompleted() ? labels.exportButton : null,
     );
   }
@@ -126,8 +139,8 @@ export class ChecklistModeSelectorComponent {
     this.selectMode.emit(mode);
   }
 
-  protected onQuickStartClassic(): void {
-    this.selectMode.emit('classic');
+  protected onExpressStart(): void {
+    this.selectMode.emit(this.expressMode());
   }
 
   protected onExportClick(): void {

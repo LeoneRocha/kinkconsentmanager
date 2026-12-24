@@ -1,4 +1,5 @@
 // Shared landing UI — @use from each section component so encapsulation stays local.
+@use 'mixins' as m;
 
 :host {
   --landing-display: 'Fraunces', 'Nunito', ui-serif, Georgia, serif;
@@ -69,6 +70,7 @@
 }
 
 .landing-btn {
+  @include m.outline-interaction;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -79,22 +81,17 @@
   font-size: 0.9375rem;
   font-weight: 700;
   text-decoration: none;
-  transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease,
-    transform 180ms ease;
 }
 
-.landing-btn--primary {
-  background: var(--kcm-accent-primary);
-  color: var(--mat-sys-on-primary, #ffffff);
-  border: 1px solid transparent;
+// Cores pelo tema: preenchido com o destaque ou, no Escuro monocromático, só o contorno.
+.landing-btn.landing-btn--primary {
+  background-color: var(--kcm-cta-bg);
+  color: var(--kcm-cta-fg);
+  border: 2px solid var(--kcm-cta-border);
 }
 
-.landing-btn--primary:hover {
-  background: var(--kcm-accent-primary-hover);
-  color: var(--mat-sys-on-primary, #ffffff);
+.landing-btn.landing-btn--primary:hover {
+  background-color: var(--kcm-cta-hover-bg);
 }
 
 .landing-btn--ghost {
@@ -157,10 +154,6 @@
 @media (prefers-reduced-motion: reduce) {
   .landing-reveal {
     animation: none;
-  }
-
-  .landing-btn {
-    transition: none;
   }
 }
 

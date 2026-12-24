@@ -185,7 +185,7 @@ describe('Complete catalog readiness for stage 6 (RC-42)', () => {
   );
 
   // Cenário: fontes (não de teste) da tela de início do checklist.
-  // Objetivo: ela não cita a edição Completa. O painel a oferece só pelos cartões de `offered` (ver o spec do painel).
+  // Objetivo: ela não cita a edição Completa. Ela só a oferece pelos cartões do passo 1, vindos de `offered` (ver o spec da página e o picker).
   it.each(['features/checklist/pages/checklist-start-page'])(
     'should not offer the Complete edition in %s',
     (relativeDirectory) => {

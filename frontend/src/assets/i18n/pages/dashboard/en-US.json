@@ -1,21 +1,8 @@
 {
   "ui": {
     "dashboardTitle": "Dashboard",
-    "dashboardSubtitle": "Choose your checklist edition and start whenever you like.",
-    "dashboardSectionTitle": "Checklists",
-    "dashboardChecklistCtaStartNew": "Start new",
-    "dashboardChecklistStartNewSuccess": "New checklist started in the {{edition}} edition. Choose a mode to begin.",
-    "dashboardChecklistStartNewError": "Could not start a new checklist. Please try again.",
-    "dashboardChecklistEditionMinimalTitle": "Minimal checklist",
-    "dashboardChecklistEditionCompleteTitle": "Complete checklist",
-    "dashboardChecklistEditionMinimalHint": "{{count}} essential questions",
-    "dashboardChecklistEditionCompleteHint": "{{count}} questions, including niche practices",
-    "dashboardChecklistEditionInUse": "In use",
-    "dashboardChecklistEditionStart": "Start",
-    "dashboardChecklistEditionStartNewIn": "Start new in {{edition}}",
-    "dashboardChecklistEditionUpgradeCta": "Switch and continue",
-    "dashboardChecklistEditionUpgradeHint": "Your answers are kept. You can't go back to Minimal afterwards.",
-    "dashboardChecklistEditionActionAria": "{{action}}: {{title}}",
+    "dashboardSubtitle": "Choose a tool below to get started.",
+    "dashboardSectionTitle": "Tools",
     "authCloudBadge": "Online Save",
     "authCloudTitle": "Sign in to unlock online saving",
     "authCloudSubtitle": "Sign in to save your checklists online, open them on other devices, and share a link.",
@@ -32,9 +19,15 @@
     "authCloudSignedInTitle": "Account connected for online saving",
     "authWelcomeBack": "Welcome back",
     "authCloudSignedInDesc": "Your account is connected. Your checklists are saved online, in your account. Our system can open that copy. The details are in the Privacy Policy.",
-    "dashboardChecklistEditionContinue": "Continue",
-    "dashboardChecklistEditionMinimalRestartHint": "To use Minimal, you need to start a new checklist.",
-    "dashboardChecklistEditionLoadError": "We couldn't load your checklist. Reload the page.",
-    "dashboardChecklistEditionProgressAria": "{{answered}} of {{total}} answered"
+    "checklistsPageTitle": "Checklists panel",
+    "checklistsPageSubtitle": "Choose your checklist edition and start whenever you like.",
+    "checklistsPageSectionTitle": "Editions",
+    "dashboardChecklistCardTitle": "Checklist",
+    "dashboardChecklistCardDesc": "Choose between the Minimal and Complete Editions, or start right away with Quick Fill.",
+    "dashboardChecklistCardChooseCta": "Choose edition",
+    "dashboardChecklistCardStartQuickCta": "Start in Quick Fill",
+    "dashboardChecklistCardContinueQuickCta": "Continue in Quick Fill",
+    "dashboardChecklistCardLegend": "Quick Fill shows one question at a time and works well on phones. If you haven't started yet, it opens the Minimal Edition.",
+    "dashboardChecklistCardLoadError": "We couldn't load your checklist. Reload the page."
   }
 }

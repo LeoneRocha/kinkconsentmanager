@@ -14,6 +14,7 @@
   </div>
 
   <main
+    #mainContent
     id="main-content"
     tabindex="-1"
     class="app-shell__main"
@@ -32,6 +33,7 @@
   <app-footer />
 </div>
 
+<app-back-to-top [reducedMotion]="reducedMotion()" (scrolledToTop)="focusMainContent()" />
 <app-toast-container />
 <app-accessibility-overlay />
 <app-import-loading-overlay />

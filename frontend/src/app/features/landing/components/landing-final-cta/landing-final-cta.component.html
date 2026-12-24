@@ -17,15 +17,6 @@
     <p class="landing-section__lead" [attr.title]="'landingFinalBody' | schemaTranslate: 'ui'">
       {{ 'landingFinalBody' | schemaTranslate: 'ui' }}
     </p>
-    <div class="landing-cta__actions">
-      <a
-        class="landing-btn landing-btn--primary"
-        [routerLink]="checklistRoute"
-        data-testid="landing-cta-final-checklist"
-        [attr.title]="'landingCtaChecklist' | schemaTranslate: 'ui'"
-      >
-        {{ 'landingCtaChecklist' | schemaTranslate: 'ui' }}
-      </a>
-    </div>
+    <app-landing-actions class="landing-cta__actions" testIdPrefix="landing-cta-final" />
   </div>
 </section>

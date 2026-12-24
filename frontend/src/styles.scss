@@ -3,6 +3,23 @@
 @use 'variables' as v;
 
 :root {
+  // Selos de estado (completo, em andamento e em uso); temas escuros e de alto contraste redefinem os pares.
+  --kcm-status-success-fg: #14532d;
+  --kcm-status-success-bg: #dcfce7;
+  // Verde da seleção (cartão escolhido): o fundo suave acompanha a superfície do tema.
+  --kcm-success: #15803d;
+  --kcm-on-success: #ffffff;
+  --kcm-success-border: var(--kcm-success);
+  --kcm-success-soft: color-mix(in srgb, var(--kcm-success) 12%, var(--kcm-surface-card));
+  --kcm-status-warning-fg: #713f12;
+  --kcm-status-warning-bg: #fef3c7;
+  --kcm-status-info-fg: #1e40af;
+  --kcm-status-info-bg: #dbeafe;
+  // Botão principal da landing: o destaque do tema (no Escuro monocromático, só o contorno, sem fundo).
+  --kcm-cta-bg: var(--kcm-accent-primary);
+  --kcm-cta-fg: var(--kcm-on-accent);
+  --kcm-cta-hover-bg: var(--kcm-accent-primary-hover);
+  --kcm-cta-border: transparent;
   --kcm-surface-bg: #f1f5f9;
   --kcm-surface-card: #ffffff;
   --kcm-surface-elevated: #ffffff;
@@ -37,12 +54,6 @@
   --kcm-kbd-bg: rgba(15, 23, 42, 0.08);
   --kcm-ambient-top: rgba(220, 38, 38, 0.08);
   --kcm-ambient-bottom: rgba(185, 28, 28, 0.06);
-}
-
-// Claro (Vermelho): tom mais escuro para texto e preenchimento de destaque sobre fundo claro. Os demais temas e o
-// contraste AAA não definem o token e usam o próprio destaque.
-html[data-theme='light']:not(.app-high-contrast) {
-  --kcm-accent-emphasis: #991b1b;
 }
 
 html {
@@ -93,6 +104,14 @@ html.app-dark {
     )
   );
   color-scheme: dark;
+  --kcm-status-success-fg: #86efac;
+  --kcm-status-success-bg: #0f2a1a;
+  --kcm-success: #4ade80;
+  --kcm-on-success: #052e16;
+  --kcm-status-warning-fg: #fde047;
+  --kcm-status-warning-bg: #2a2308;
+  --kcm-status-info-fg: #93c5fd;
+  --kcm-status-info-bg: #0f1f3d;
   // Base escura alinhada ao Escuro (Vermelho); dark-mono sobrescreve via data-theme.
   --kcm-surface-bg: #0b0f16;
   --kcm-surface-card: #121826;
@@ -301,6 +320,10 @@ html.app-dark[data-theme='dark-mono'] {
       ),
     )
   );
+  --kcm-cta-bg: transparent;
+  --kcm-cta-fg: var(--kcm-text-primary);
+  --kcm-cta-hover-bg: color-mix(in srgb, var(--kcm-accent-primary) 10%, transparent);
+  --kcm-cta-border: var(--kcm-accent-primary);
   --kcm-surface-bg: #000000;
   --kcm-surface-card: #0a0a0a;
   --kcm-surface-elevated: #141414;
@@ -333,7 +356,20 @@ html.app-dark[data-theme='dark-mono'] {
 
 // Contraste AAA: Claro P&B (preto/branco) ou Escuro (preto/branco + amarelo); Padrão = tema de marca.
 html.app-contrast-light {
+  --kcm-success: #000000;
+  --kcm-on-success: #ffffff;
+  --kcm-success-soft: #ffffff;
   color-scheme: light;
+  --kcm-status-success-fg: #000000;
+  --kcm-status-success-bg: #ffffff;
+  --kcm-status-warning-fg: #000000;
+  --kcm-status-warning-bg: #ffffff;
+  --kcm-status-info-fg: #000000;
+  --kcm-status-info-bg: #ffffff;
+  --kcm-cta-bg: var(--kcm-accent-primary);
+  --kcm-cta-fg: var(--kcm-on-accent);
+  --kcm-cta-hover-bg: var(--kcm-accent-primary-hover);
+  --kcm-cta-border: transparent;
   --kcm-surface-bg: #ffffff;
   --kcm-surface-card: #ffffff;
   --kcm-surface-elevated: #ffffff;
@@ -379,7 +415,20 @@ html.app-contrast-light {
 }
 
 html.app-contrast-dark {
+  --kcm-success: #ffff00;
+  --kcm-on-success: #000000;
+  --kcm-success-soft: #000000;
   color-scheme: dark;
+  --kcm-status-success-fg: #ffff00;
+  --kcm-status-success-bg: #000000;
+  --kcm-status-warning-fg: #ffff00;
+  --kcm-status-warning-bg: #000000;
+  --kcm-status-info-fg: #ffffff;
+  --kcm-status-info-bg: #000000;
+  --kcm-cta-bg: var(--kcm-accent-primary);
+  --kcm-cta-fg: var(--kcm-on-accent);
+  --kcm-cta-hover-bg: var(--kcm-accent-primary-hover);
+  --kcm-cta-border: transparent;
   --kcm-surface-bg: #000000;
   --kcm-surface-card: #000000;
   --kcm-surface-elevated: #000000;

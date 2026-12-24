@@ -1,9 +1,13 @@
 export interface ChecklistModeSelectorLabels {
   readonly pageTitle: string;
   readonly pageSubtitle: string;
+  readonly stepTitle: string;
+  readonly stepPendingHint: string;
   readonly quickStartMessage: string;
   readonly quickStartButton: string;
   readonly quickStartContinueButton: string;
+  readonly upgradeChoiceHint: string;
+  readonly migrateButton: string;
   readonly modesSectionTitle: string;
   readonly howToFillLabel: string;
   readonly startButton: string;
