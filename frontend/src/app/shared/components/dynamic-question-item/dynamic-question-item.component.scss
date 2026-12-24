@@ -189,12 +189,14 @@
   flex-flow: row wrap;
   row-gap: 0.75rem;
 
+  // Mesma coluna das perguntas de escala e de texto: 42,5% menos metade do espaço é o que o 40%/55% delas resulta.
+  // O crescimento fica com o controle; sozinho na linha, o título ocupa a largura toda.
   > .question-item__header {
-    flex: 1 1 14rem;
+    flex: 1 1 calc(42.5% - 0.75rem);
   }
 
   > .question-item__control {
-    flex: 100 1 31rem;
+    flex: 9999 1 20rem;
     container-type: inline-size;
   }
 }

@@ -52,7 +52,7 @@ describe('MascotChecklistComponent', () => {
     await fixture.whenStable();
 
     // Assert
-    expect(getSvg().querySelectorAll(selector).length).toBe(3);
+    expect(getSvg().querySelectorAll(selector)).toHaveLength(3);
   });
 
   // Cenário: tamanho informado.

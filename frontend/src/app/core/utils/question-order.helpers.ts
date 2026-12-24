@@ -71,19 +71,18 @@ export function sortItemsForLanguage<T extends OrderableItem>(
     label: mode === 'alphabetical' ? translatedLabel(item, context) : null,
   }));
   const collator = context ? collatorFor(context.locale) : null;
-  const sorted = entries
-    .sort((a, b) => {
-      if (a.label !== null && b.label !== null && collator) {
-        const byLabel = collator.compare(a.label, b.label);
-        if (byLabel !== 0) {
-          return byLabel;
-        }
-      } else if (a.label !== b.label) {
-        return a.label === null ? 1 : -1;
+  entries.sort((a, b) => {
+    if (a.label !== null && b.label !== null && collator) {
+      const byLabel = collator.compare(a.label, b.label);
+      if (byLabel !== 0) {
+        return byLabel;
       }
-      return a.item.order - b.item.order || a.position - b.position;
-    })
-    .map((entry) => entry.item);
+    } else if (a.label !== b.label) {
+      return a.label === null ? 1 : -1;
+    }
+    return a.item.order - b.item.order || a.position - b.position;
+  });
+  const sorted = entries.map((entry) => entry.item);
   return sorted.every((item, index) => item === items[index]) ? items : sorted;
 }
 

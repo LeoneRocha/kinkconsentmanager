@@ -402,7 +402,7 @@
       "tooltip": "Hard impact with fists or heavy objects. Avoid head, spine, kidneys and joints, and agree on a stop signal."
     },
     "item_bastinado": {
-      "label": "Bastinado",
+      "label": "Foot whipping",
       "tooltip": "Strikes to the soles of the feet with the hand or an implement. Agree on the force beforehand and a stop signal."
     },
     "item_trampling": {

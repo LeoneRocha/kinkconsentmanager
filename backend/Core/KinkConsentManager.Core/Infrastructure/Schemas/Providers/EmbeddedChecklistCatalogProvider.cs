@@ -14,7 +14,7 @@ public sealed class EmbeddedChecklistCatalogProvider : IChecklistCatalogProvider
     public const string ProviderKind = ChecklistCatalogOptions.DefaultSource;
 
     /// <summary>Registro versão do checklist -> recurso embutido. Cada versão ganha seu próprio arquivo; hoje a Mínima e a Completa.</summary>
-    private static readonly IReadOnlyDictionary<ChecklistVersionType, string> ResourceByVersionType =
+    private static readonly Dictionary<ChecklistVersionType, string> ResourceByVersionType =
         new Dictionary<ChecklistVersionType, string>
         {
             [ChecklistVersionType.Minimal] = "KinkConsentManager.Core.Infrastructure.Schemas.checklist-v1.json",

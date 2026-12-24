@@ -231,7 +231,7 @@ describe('Checklist Schema & i18n Integrity', () => {
     const items = schema.groups.flatMap((group) => group.items);
 
     expect(rootVersionType).toBe(0);
-    expect(items.length).toBe(51);
+    expect(items).toHaveLength(51);
     expect(items.some((item) => Object.hasOwn(item, 'versionType'))).toBe(false);
   });
 

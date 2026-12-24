@@ -29,12 +29,10 @@ public sealed class ChecklistAnswersMergerTests
         var merged = JsonNode.Parse(ChecklistAnswersMerger.MergePreservingOutsideMinimal(stored, incoming, MinimalUids))!;
 
         var answers = merged["answers"]!.AsObject();
-        Assert.Multiple(() =>
-        {
-            Assert.That(answers[MinimalUid]!["primaryScale"]!.GetValue<int>(), Is.EqualTo(4));
-            Assert.That(answers[ForeignUid]!["primaryScale"]!.GetValue<int>(), Is.EqualTo(5));
-            Assert.That(merged["formatVersion"]!.GetValue<int>(), Is.EqualTo(3));
-        });
+        using var scope = Assert.EnterMultipleScope();
+        Assert.That(answers[MinimalUid]!["primaryScale"]!.GetValue<int>(), Is.EqualTo(4));
+        Assert.That(answers[ForeignUid]!["primaryScale"]!.GetValue<int>(), Is.EqualTo(5));
+        Assert.That(merged["formatVersion"]!.GetValue<int>(), Is.EqualTo(3));
     }
 
     [Test]
@@ -49,7 +47,7 @@ public sealed class ChecklistAnswersMergerTests
         var merged = JsonNode.Parse(ChecklistAnswersMerger.MergePreservingOutsideMinimal(stored, Doc((MinimalUid, 4)), MinimalUids))!;
 
         // Assert
-        Assert.That(merged["answers"]![ForeignUid]!["optOut"]!.GetValue<int>(), Is.EqualTo(0));
+        Assert.That(merged["answers"]![ForeignUid]!["optOut"]!.GetValue<int>(), Is.Zero);
     }
 
     [Test]
@@ -61,11 +59,9 @@ public sealed class ChecklistAnswersMergerTests
             Doc((MinimalUid, 1), (ForeignUid, 5)), Doc(), MinimalUids))!;
 
         var answers = merged["answers"]!.AsObject();
-        Assert.Multiple(() =>
-        {
-            Assert.That(answers.ContainsKey(MinimalUid), Is.False);
-            Assert.That(answers.ContainsKey(ForeignUid), Is.True);
-        });
+        using var scope = Assert.EnterMultipleScope();
+        Assert.That(answers.ContainsKey(MinimalUid), Is.False);
+        Assert.That(answers.ContainsKey(ForeignUid), Is.True);
     }
 
     [Test]
@@ -76,12 +72,10 @@ public sealed class ChecklistAnswersMergerTests
         var ex = Assert.Throws<ChecklistAnswersFormatException>(() =>
             ChecklistAnswersMerger.MergePreservingOutsideMinimal("{\"secret-text\": oops", Doc(), MinimalUids));
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(ex!.Error, Is.EqualTo(ChecklistAnswersFormatErrorType.InvalidJson));
-            Assert.That(ex.Message, Does.Not.Contain("secret-text"));
-            Assert.That(ex.InnerException, Is.Null);
-        });
+        using var scope = Assert.EnterMultipleScope();
+        Assert.That(ex!.Error, Is.EqualTo(ChecklistAnswersFormatErrorType.InvalidJson));
+        Assert.That(ex.Message, Does.Not.Contain("secret-text"));
+        Assert.That(ex.InnerException, Is.Null);
     }
 
     [TestCase("{\"formatVersion\":3}")]

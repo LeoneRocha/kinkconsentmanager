@@ -94,7 +94,7 @@ export function resolveBrandMarkLayout(version: string): {
   id: BrandVersionId;
   layout: BrandMarkLayout;
 } {
-  const known = Object.prototype.hasOwnProperty.call(BRAND_MARK_LAYOUTS, version);
+  const known = Object.hasOwn(BRAND_MARK_LAYOUTS, version);
   const id = (known ? version : 'default') as BrandVersionId;
   return { id, layout: BRAND_MARK_LAYOUTS[id] };
 }

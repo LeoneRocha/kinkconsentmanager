@@ -107,7 +107,7 @@ export class QuickFillScalePanelsComponent {
 
   /** Foco num lado muda o destaque; o botão de abrir só age ao ser acionado. */
   protected onPanelFocus(event: FocusEvent, roleIndex: number): void {
-    if (event.target instanceof HTMLElement && !event.target.hasAttribute('data-expand')) {
+    if (event.target instanceof HTMLElement && event.target.dataset['expand'] === undefined) {
       this.activate(roleIndex);
     }
   }

@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
-import { map, Subscription, take } from 'rxjs';
+import { Subscription, take } from 'rxjs';
 import { UI_BEHAVIOR_CONFIG } from '../../../../core/config/ui-behavior.config';
 import { ChecklistViewMode } from '../../../../core/models';
 import { ChecklistVersionType } from '../../../../core/models/enums';

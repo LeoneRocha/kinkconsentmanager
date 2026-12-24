@@ -6,6 +6,14 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Alinhamento das perguntas, Sonar e pastas de `docs/` (`2026-12-24`)
+
+- **Perguntas de escolha:** as opções começam na mesma coluna das perguntas de escala e de texto. Em espaço estreito, o título continua acima. Escala e texto não mudaram.
+- **Texto en-US:** a pergunta "Bastinado" passa a se chamar "Foot whipping"; pt-BR e es-ES continuam "Bastinado".
+- **Sonar, frontend:** `Object.hasOwn`, `dataset`, `\d`, `toHaveLength`, ordenação separada do `map` e import sem uso removido; um teste do catálogo passou a conferir o conteúdo carregado.
+- **Sonar, backend:** a validação de cada resposta foi dividida em três métodos (escala e recusa; origem e revisão; "Outro"), sem mudar as regras; testes com `Assert.EnterMultipleScope`.
+- **Documentação:** features concluídas em `Features/done/`, planejadas em `Features/peding/` e rejeitadas em `Features/rejected/`; guias de qualidade e de pacotes em `SonarAndUpdate/`; documentos do backend, marca, exemplos e referências em `others/`. Links dos documentos principais atualizados.
+
 ## Preenchimento Rápido: "Dar" e "Receber" na mesma tela (`2026-12-24`)
 
 - **Um passo por pergunta:** os dois papéis aparecem juntos, cada um com título, ícone e frase que explica o lado (Completa: 186 passos, antes 344).
@@ -135,7 +143,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ## Bloco 4: tabela única de aceites e conteúdo apresentado (`2026-12-19`)
 
-- **Tabela única (pedido do PO):** `UserKinkAcceptedTermArchives` foi eliminada. `UserKinkAcceptedTerms` ganhou `OriginalUserKinkId`, `ArchiveReason`, `ArchivedAtUtc` e `AccountDeletedAtUtc`; `UserKinkId` passou a ser opcional (só o aceite vigente o preenche) e a FK passou a `SetNull`. Substituir a versão ou apagar a conta **solta a própria linha** (sem copiar nem apagar) em vez de duplicá-la. Índices parciais em `OriginalUserKinkId` e `LoginSnapshot`. Plano: [PLANO_UNIFICACAO_TABELAS_ACEITE](./Improvements/PLANO_UNIFICACAO_TABELAS_ACEITE.md).
+- **Tabela única (pedido do PO):** `UserKinkAcceptedTermArchives` foi eliminada. `UserKinkAcceptedTerms` ganhou `OriginalUserKinkId`, `ArchiveReason`, `ArchivedAtUtc` e `AccountDeletedAtUtc`; `UserKinkId` passou a ser opcional (só o aceite vigente o preenche) e a FK passou a `SetNull`. Substituir a versão ou apagar a conta **solta a própria linha** (sem copiar nem apagar) em vez de duplicá-la. Índices parciais em `OriginalUserKinkId` e `LoginSnapshot`. Plano: [PLANO_UNIFICACAO_TABELAS_ACEITE](./Improvements/done/others/PLANO_UNIFICACAO_TABELAS_ACEITE.md).
 - **`TermsDocumentVersions` eliminada:** o texto embutido (`TermsSnapshots` + catálogo) já era a fonte; a tabela, o repositório, `TermsDocumentSeeder`, `TermsDocumentSeedHostedService` e `TermsDocumentConflictException` saíram. O que liga o aceite ao texto continua na linha: `TermsLanguage`, `TermsContentSha256` e `TermsPublishedAtUtc`.
 - **Conteúdo apresentado no aceite:** o backend embute os `.md` atuais dos Termos e da Política (`Infrastructure/Resources/LegalDocuments`, 6 arquivos gerados do frontend por `npm run legal:docs`, com `legal:docs:check`) e cada aceite grava, comprimido na própria linha, o documento único apresentado (`AcceptedContentCompressed` + `AcceptedContentCompression`; `TermsContentSha256` passa a ser o hash do conteúdo gravado). Table splitting: login, refresh e leituras de usuário não carregam o conteúdo. Serviço interno de leitura com conferência de hash; nenhum endpoint, DTO ou log o expõe.
 - **Proteção contra grafo antigo:** o `DbContext` também protege o conteúdo e cobre o caso "grafo lido antes da substituição e gravado depois"; só `RecordAcceptanceAsync` e `HardDeleteWithCascadeAsync` podem gravar o aceite.
@@ -173,7 +181,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Frontend:** `currentVersion: '1.1.0'` nos environments. Guard, redirecionamento e modal seguem usando `hasAcceptedCurrentTerms`; quem aceitou a 1.0.0 vai uma vez a `/terms/accept`. Sem texto novo e sem cache local do usuário (a sessão é restaurada por `/auth/refresh`).
 - **Revisão:** o `DbContext` impede que um grafo antigo regrave o aceite (login/refresh concorrente com o aceite da 1.1.0); evidência usa o snapshot embutido quando o banco falta/falha/diverge; versão não declarada grava evidência nula; desanexa linha que falhou na carga (`ITermsDocumentVersionRepository.Detach`); log de subida com as versões efetivas.
 - **Sem migration nova.** `appsettings.json` ganhou `MinimumRequiredVersion`; o `appsettings.Development.json` local pode ter valor próprio.
-- **Publicação:** ver "Como publicar" em `docs/Improvements/PLANO_REGISTRO_ACEITE_TERMOS.md`.
+- **Publicação:** ver "Como publicar" em `docs/Improvements/done/others/PLANO_REGISTRO_ACEITE_TERMOS.md`.
 
 ---
 
@@ -193,7 +201,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Backend:** nova tabela `UserKinkAcceptedTermArchives` (sem FK para o usuário), entidade `UserKinkAcceptedTermArchive` e enum `TermsArchiveReasonType`. `UserKinkRepository.HardDeleteWithCascadeAsync` copia o aceite para o arquivo no mesmo `SaveChanges` que apaga a conta; sem aceite, não arquiva; segunda chamada não duplica; em exclusão concorrente só trata como "já feito" quando a conta comprovadamente não existe mais.
 - **Migration:** `AddUserKinkAcceptedTermArchives` (PostgreSQL) cria só a tabela e seus índices. Ainda não aplicada em nenhum banco.
 - **Docs:** exceção explícita à `R-GOV-ACCOUNT-DELETION` em `PROJECT_GUIDELINES.md` (§1.7 e §6) e tabela nova em `ARCHITECTURE.md`.
-- **Textos:** mensagens de exclusão (`Account.Deleted` e i18n do perfil, 3 idiomas) avisam que o registro do aceite continua guardado. Plano em `docs/Improvements/PLANO_REGISTRO_ACEITE_TERMOS.md`.
+- **Textos:** mensagens de exclusão (`Account.Deleted` e i18n do perfil, 3 idiomas) avisam que o registro do aceite continua guardado. Plano em `docs/Improvements/done/others/PLANO_REGISTRO_ACEITE_TERMOS.md`.
 
 ---
 
@@ -214,13 +222,13 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Diabinho no hover da marca:** no header (`.app-shell__brand-badge`) e no rodapé (`.app-shell__footer-brand-link`, que troca `.app-shell__footer-brand-icon` por `.app-shell__footer-brand-devil`), hover e `:focus-visible` trocam o ícone pelo diabinho animado, em CSS puro, só com `(hover: hover)` e sem movimento reduzido.
 - **Página 403:** o link de suporte passou a ter alvo de toque mínimo de 44px.
 - **Marca do header e do rodapé separada do favicon:** `.app-shell__brand-icon` e `.app-shell__footer-brand-icon` usam `public/brand-mark.svg`, com o diabinho com tridente da v3, que era o publicado. O favicon e os ícones de instalação seguem com a v6.
-- **Logo v6 (atual):** a mesma silhueta da v5, sem olhos e sem boca, com fundo transparente em todos os formatos. A v5 (com rosto) foi guardada em `docs/brand/favicon-history/`.
-- **Logo v5:** volta a silhueta de pessoa com chifres e rabinho da v1, no mesmo degradê carmim, agora com olhos e boca, sem caixa, sem borda e sem aura, com fundo transparente em todos os formatos (`favicon.svg`, `.ico`, PNG 32×32, `apple-touch-icon.png` com o desenho em 80% e `icon-192/512.png` em 70%). A v4 foi guardada em `docs/brand/favicon-history/`.
-- **Logo sóbrio (v4):** o diabinho com tridente deixou de ser o logo. `favicon.svg`, `favicon.ico`, `favicon-32x32.png`, `apple-touch-icon.png` e `icon-192/512.png` agora são uma cabeça redonda com dois chifres, sem rosto, em `#e11d48`, legível em 16 px. O diabinho segue como mascote (loading festivo, páginas de status, hover da marca e easter egg). O conjunto anterior (v3, tridente) foi guardado em `docs/brand/favicon-history/`.
+- **Logo v6 (atual):** a mesma silhueta da v5, sem olhos e sem boca, com fundo transparente em todos os formatos. A v5 (com rosto) foi guardada em `docs/others/brand/favicon-history/`.
+- **Logo v5:** volta a silhueta de pessoa com chifres e rabinho da v1, no mesmo degradê carmim, agora com olhos e boca, sem caixa, sem borda e sem aura, com fundo transparente em todos os formatos (`favicon.svg`, `.ico`, PNG 32×32, `apple-touch-icon.png` com o desenho em 80% e `icon-192/512.png` em 70%). A v4 foi guardada em `docs/others/brand/favicon-history/`.
+- **Logo sóbrio (v4):** o diabinho com tridente deixou de ser o logo. `favicon.svg`, `favicon.ico`, `favicon-32x32.png`, `apple-touch-icon.png` e `icon-192/512.png` agora são uma cabeça redonda com dois chifres, sem rosto, em `#e11d48`, legível em 16 px. O diabinho segue como mascote (loading festivo, páginas de status, hover da marca e easter egg). O conjunto anterior (v3, tridente) foi guardado em `docs/others/brand/favicon-history/`.
 - **Rota `/not-found`:** endereço fixo da página 404 para testes e links (`APP_ROUTE_SEGMENTS.notFound`), com noindex e fora do sitemap. A rota curinga `**` continua mostrando a 404 em qualquer endereço inexistente, sem redirect.
-- **`favicon-32x32.png`, `apple-touch-icon.png`, `favicon.ico` e ícones do PWA (`icon-192.png`, `icon-512.png`):** gerados a partir do `favicon.svg` com tridente. Os do PWA (`any maskable`) têm fundo escuro opaco em toda a área e o desenho em 62% do quadro, dentro da zona segura do recorte. O `.ico` tem 16, 32 e 48 px em PNG com fundo transparente, como o anterior. O de 32×32 tem fundo transparente. O de 180×180 tem fundo escuro opaco (o iOS pinta a transparência de preto), com margem, e o iOS arredonda os cantos. Os PNG antigos, com a silhueta, foram guardados em `docs/brand/favicon-history/`.
+- **`favicon-32x32.png`, `apple-touch-icon.png`, `favicon.ico` e ícones do PWA (`icon-192.png`, `icon-512.png`):** gerados a partir do `favicon.svg` com tridente. Os do PWA (`any maskable`) têm fundo escuro opaco em toda a área e o desenho em 62% do quadro, dentro da zona segura do recorte. O `.ico` tem 16, 32 e 48 px em PNG com fundo transparente, como o anterior. O de 32×32 tem fundo transparente. O de 180×180 tem fundo escuro opaco (o iOS pinta a transparência de preto), com margem, e o iOS arredonda os cantos. Os PNG antigos, com a silhueta, foram guardados em `docs/others/brand/favicon-history/`.
 - **Campanhas no tooltip da marca:** o `title` do ícone da marca (header e rodapé) mostra a campanha do dia (`brandCampaignMMDD`, mês `brandCampaignMM`, sufixo `_N`), definida só nos JSON de `assets/i18n/brand-campaigns/`; lista inicial com datas LGBTQIA+, mulheres, Consciência Negra, BDSM, AIDS e trabalhadoras/es do sexo. `BrandCampaignService` + testes.
-- **Variante tridente do diabinho:** `app-devil-figure` ganhou `variant` (`whip` padrão, para o loading; `trident`). No tridente só a arma balança, com pivô na mão. O hover da marca no header e no rodapé usa o tridente, e o `favicon.svg` virou o diabinho com tridente parado, no mesmo `viewBox` (`-6 -7 98 98`), sem salto de tamanho no hover. As versões anteriores do ícone foram guardadas em `docs/brand/favicon-history/`.
+- **Variante tridente do diabinho:** `app-devil-figure` ganhou `variant` (`whip` padrão, para o loading; `trident`). No tridente só a arma balança, com pivô na mão. O hover da marca no header e no rodapé usa o tridente, e o `favicon.svg` virou o diabinho com tridente parado, no mesmo `viewBox` (`-6 -7 98 98`), sem salto de tamanho no hover. As versões anteriores do ícone foram guardadas em `docs/others/brand/favicon-history/`.
 - **Mascote da página Sobre alterna a arma:** a cada abertura o easter egg sorteia chicote ou tridente (50%), com título fixo (`mascotEasterEggTitle`: "Diabinho Pervertido", "Perverted Imp", "Diablillo Pervertido", no lugar de "Diabinho do Chicote"). O loading continua com o chicote.
 - **Ícone da marca (`public/favicon.svg`):** a silhueta antiga deu lugar ao diabinho do loading em pose parada (sem animação e sem os efeitos do chicote), com fundo transparente, sem moldura e com o rosto no centro vertical para alinhar com o título. Vale para a aba do navegador e para o header e o rodapé. `favicon.ico`, `favicon-32x32.png`, `apple-touch-icon.png` e os ícones do PWA (`icon-192/512.png`) ainda usam o desenho antigo.
 
@@ -229,7 +237,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Trocar o login preserva os vínculos:** `ChangeLoginAsync` não remove mais as contas externas. `ExternalLogins.Clear()` só roda em "Desvincular todos".
 - **Vários provedores na mesma conta:** o perfil permite vincular Google e Microsoft juntos quando `Authentication:ExternalLinking:MultipleProvidersEnabled` (API) e `KCM_EXTERNAL_MULTIPLE_LINKS_ENABLED` (frontend) estão ligados. O padrão é `false`; com a chave desligada, vincular um 2º provedor retorna `403` (`Auth.ExternalMultipleLinksDisabled`).
 - **Desvincular:** botão "Desvincular" por provedor e novo "Desvincular todos" (`DELETE api/v1/account/external-logins`). Na última forma de login de conta sem senha, desvincular exclui a conta, com a mesma confirmação da exclusão de conta: digitar `DELETE`, marcar a confirmação e entrar de novo no provedor (token de até 5 minutos). A sessão e o cookie de refresh são encerrados. Os dois `DELETE` usam o rate limit `ExternalAuth`.
-- **MSAL:** o vínculo e a reautenticação Microsoft no perfil usam `@azure/msal-browser` em popup (cache em memória, chunk sob demanda), ligados por `KCM_MICROSOFT_MSAL_ENABLED` e `KCM_MICROSOFT_MSAL_CLIENT_ID`. O login da tela inicial não muda. A CSP do `nginx.conf` libera `login.microsoftonline.com` e `login.live.com`. Configuração no [guia do Entra](./Features/ContasVinculadasMultiplas/GUIA_CONFIGURACAO_MSAL_ENTRA.md).
+- **MSAL:** o vínculo e a reautenticação Microsoft no perfil usam `@azure/msal-browser` em popup (cache em memória, chunk sob demanda), ligados por `KCM_MICROSOFT_MSAL_ENABLED` e `KCM_MICROSOFT_MSAL_CLIENT_ID`. O login da tela inicial não muda. A CSP do `nginx.conf` libera `login.microsoftonline.com` e `login.live.com`. Configuração no [guia do Entra](./Features/done/ContasVinculadasMultiplas/GUIA_CONFIGURACAO_MSAL_ENTRA.md).
 - **Checklist — "Próximo" bloqueado sem resposta:** no passo a passo e no preenchimento rápido, o botão fica com aparência desabilitada (`aria-disabled`), explica o motivo em tooltip e mostra um alerta ao ser clicado sem resposta. O avanço automático continua.
 - **Texto de privacidade das respostas padrão:** o painel do perfil deixa de dizer que as respostas não aparecem no link compartilhado; agora explica que só as respostas padrão do perfil ficam fora.
 
@@ -310,7 +318,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 ## Documentação — Backup, replicação e failover do banco (`2026-12-13`)
 
 - Levantamento das alternativas de backup, réplica secundária, corte Supabase → Neon e rollback, ainda **sem implementação**.
-- Pasta: [BackupReplicacaoFailoverBanco](./Features/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [plano](./Features/BackupReplicacaoFailoverBanco/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/BackupReplicacaoFailoverBanco/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
+- Pasta: [BackupReplicacaoFailoverBanco](./Features/peding/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [plano](./Features/peding/BackupReplicacaoFailoverBanco/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/peding/BackupReplicacaoFailoverBanco/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
 - A API continua no PostgreSQL/Supabase até o corte descrito nesse plano.
 
 ---
@@ -318,16 +326,16 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 ## 0.0.6 Endurecimento de API: Rate Limit, Cabeçalhos e Redação de Logs (Onda 7) (`2026-12-12`)
 
 - **Rate limiting dedicado por endpoint e `ForwardedHeaders` restrito (`O7-01`):**
-  - Novas políticas nomeadas configuráveis via enum [`ApiRateLimitPolicyType`](../backend/Core/KinkConsentManager.Core/Domain/Options/ApiRateLimitingOptions.cs) e lista genérica `RateLimiting:Policies` (`EndpointRateLimitPolicyOptions`) em [`ApiRateLimitingExtensions`](../backend/Core/KinkConsentManager.Core/Service/API/DI/ApiRateLimitingExtensions.cs): `auth` (`10 req/min` por IP em `register`, `login`, `activate/resend`, `password/forgot` e `refresh`) e `shared-public` (`30 req/min` por IP em `GET /api/v1/shared-checklists/{token}`), respondendo `429 Too Many Requests` com cabeçalho `Retry-After`.
+  - Novas políticas nomeadas configuráveis via enum [`ApiRateLimitPolicyType`](../backend/Core/KinkConsentManager.Core/Domain/Options/ApiRateLimitingOptions.cs) e lista genérica `RateLimiting:Policies` (`EndpointRateLimitPolicyOptions`) em `ApiRateLimitingExtensions`: `auth` (`10 req/min` por IP em `register`, `login`, `activate/resend`, `password/forgot` e `refresh`) e `shared-public` (`30 req/min` por IP em `GET /api/v1/shared-checklists/{token}`), respondendo `429 Too Many Requests` com cabeçalho `Retry-After`.
   - Ajustes Roslyn/SonarCloud aplicados em `ApiRateLimitingExtensions` (`Dictionary<...>`) e `ApiSecurityHeadersMiddleware` (`headers.ContentSecurityPolicy`).
   - Seção `ForwardedHeaders` (`KnownProxies`/`KnownNetworks`) formalizada em `appsettings.json` e documentada no [Guia de Variáveis](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 - **Cabeçalhos de segurança e bloqueio de documentação em `Production` (`O7-02`, `O7-03`):**
-  - Novo middleware [`ApiSecurityHeadersMiddleware`](../backend/Core/KinkConsentManager.Core/Service/API/Middleware/ApiSecurityHeadersMiddleware.cs) emitindo `Permissions-Policy` e `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (preservando a UI de documentação fora de `Production`), além de `Cache-Control: no-store`, `Referrer-Policy: no-referrer` e `X-Robots-Tag: noindex, nofollow` na rota pública `/api/v1/shared-checklists/*` (inclusive em respostas `404` e `429`).
+  - Novo middleware `ApiSecurityHeadersMiddleware` emitindo `Permissions-Policy` e `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (preservando a UI de documentação fora de `Production`), além de `Cache-Control: no-store`, `Referrer-Policy: no-referrer` e `X-Robots-Tag: noindex, nofollow` na rota pública `/api/v1/shared-checklists/*` (inclusive em respostas `404` e `429`).
   - [`WebApplicationExtensions`](../backend/Core/KinkConsentManager.Core/Service/API/DI/WebApplicationExtensions.cs) mantém Swagger/OpenAPI/Scalar/ReDoc/RapiDoc bloqueados (`404`) em `Production` e acessíveis fora de produção.
 - **Redação de logs no Serilog e proteção EF Core (`O7-04`):**
-  - Novo [`SensitiveDataRedactionEnricher`](../backend/Core/KinkConsentManager.Core/Infrastructure/Logging/SensitiveDataRedactionEnricher.cs) acoplado ao [`Program.cs`](../backend/APIs/KinkConsentManager.API/Program.cs), mascarando segmentos `/shared-checklists/{token}` e propriedades `ShareToken`, `Subject`, `AnswersJson`, `Metadata`, `Email` e `Login` (em raiz, estruturas, dicionários e sequências) com `[REDACTED]`.
+  - Novo `SensitiveDataRedactionEnricher` acoplado ao [`Program.cs`](../backend/APIs/KinkConsentManager.API/Program.cs), mascarando segmentos `/shared-checklists/{token}` e propriedades `ShareToken`, `Subject`, `AnswersJson`, `Metadata`, `Email` e `Login` (em raiz, estruturas, dicionários e sequências) com `[REDACTED]`.
   - `EnableSensitiveDataLogging(false)` definido explicitamente em [`DatabaseExtensions`](../backend/Core/KinkConsentManager.Core/Service/API/DI/DatabaseExtensions.cs).
-- **Verificação:** Backend Release build (`0 Erro(s)`), `KinkConsentManager.Core.Tests` (`482/482`) e `KinkConsentManager.API.Tests` (`111/111`) aprovados. · [Onda 7](./Features/ProtecaoDadosPerfilChecklistLogin/ondas/ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md)
+- **Verificação:** Backend Release build (`0 Erro(s)`), `KinkConsentManager.Core.Tests` (`482/482`) e `KinkConsentManager.API.Tests` (`111/111`) aprovados. · [Onda 7](./Features/done/ProtecaoDadosPerfilChecklistLogin/ondas/ONDA_07_RATE_LIMIT_CABECALHOS_E_LOGS.md)
 
 ---
 
@@ -342,7 +350,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
   - Componente reutilizável [`TermsContentComponent`](../frontend/src/app/shared/components/terms-content/terms-content.component.ts) compartilhado entre a página de termos, o modal de leitura no cadastro por e-mail ([`TermsReaderDialogComponent`](../frontend/src/app/shared/components/terms-reader-dialog/terms-reader-dialog.component.ts)) e a tela centralizada pós-login `/terms/accept` ([`TermsAcceptancePageComponent`](../frontend/src/app/features/info/pages/terms-acceptance-page/terms-acceptance-page.component.ts) via [`TermsAcceptanceModalService`](../frontend/src/app/core/services/terms-acceptance-modal.service.ts)).
   - Guard extensível [`termsAcceptanceGuard`](../frontend/src/app/core/guards/terms-acceptance.guard.ts) (rotas protegidas configuradas em [`terms-acceptance-routes.ts`](../frontend/src/app/core/guards/terms-acceptance-routes.ts)) impede usuários autenticados sem aceite vigente de entrar em `/dashboard`, `/checklist`, `/checklist/fill`, `/checklist/export`, `/profile` e novas rotas protegidas, redirecionando direto para `/terms/accept?returnUrl=...`.
   - Toggle global de ativação/desativação dos termos via `environment.termsAcceptance` e token `TERMS_ACCEPTANCE_CONFIG` em [`terms-acceptance.config.ts`](../frontend/src/app/core/services/terms-acceptance.config.ts) (espelhado no backend por `TermsOfUse:Enabled`), com chaves i18n sincronizadas em `pt-BR`, `en-US` e `es-ES`.
-- **Verificação:** Backend Release build (`0 Erro(s)`), `KinkConsentManager.Core.Tests` (`471/471`), `KinkConsentManager.API.Tests` (`97/97`), Frontend `tsc` + `check:i18n` (`738` chaves) + `test:ci` (`143/143` suítes, `625/625` testes) + `build:prod`, builds Docker e stacks Docker Compose verificados verdes. · [Onda 9 LGPD](./Features/ProtecaoDadosPerfilChecklistLogin/ondas/ONDA_09_LGPD.md)
+- **Verificação:** Backend Release build (`0 Erro(s)`), `KinkConsentManager.Core.Tests` (`471/471`), `KinkConsentManager.API.Tests` (`97/97`), Frontend `tsc` + `check:i18n` (`738` chaves) + `test:ci` (`143/143` suítes, `625/625` testes) + `build:prod`, builds Docker e stacks Docker Compose verificados verdes. · [Onda 9 LGPD](./Features/done/ProtecaoDadosPerfilChecklistLogin/ondas/ONDA_09_LGPD.md)
 
 ---
 
@@ -361,7 +369,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 - **Página** `/support/feedback` com gate por senha de convite (`environment.supportFeedback`), embeds Tally só após unlock e sync operacional via Notion.
 - **Config:** `enabled`, `invitePassword`, `suggestion`/`bugReport` (`enabled` + `embedUrl`); inject de build `KCM_SUPPORT_FEEDBACK_*`; link no footer só com feature on; CSP `frame-src` inclui `tally.so`.
-- **Docs:** [LEVANTAMENTO](./Features/SuporteFeedbackTallyNotion/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [PLANO](./Features/SuporteFeedbackTallyNotion/PLANO_IMPLEMENTACAO.md).
+- **Docs:** [LEVANTAMENTO](./Features/done/SuporteFeedbackTallyNotion/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [PLANO](./Features/done/SuporteFeedbackTallyNotion/PLANO_IMPLEMENTACAO.md).
 
 ---
 
@@ -397,7 +405,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Backend:** `IncludeProfile` + `ProfileSnapshotJson` (jsonb) em `UserKinkChecklistShares`; modelo `SharedProfileSnapshot` Zero-PII; generate/regenerate com opt-in; GET público com `profile` opcional; cache L2 invalida ao mudar snapshot; migration `20261205221807_AddShareIncludeProfileSnapshot`.
 - **API/tests:** unit (`UserKinkChecklistShareProfileTests`) + integration (`ShareProfileApiIntegrationTests`) cobrem CA-01..CA-04 e CA-08 (422 sem perfil, imutabilidade até regenerate, ausência de login/email/AccountKind/PlanTier).
 - **Frontend:** toggle no `export-share-panel` e na export autenticada; seção `profile-interests-preview` na shared page; PDF/PNG/XLSX/CSV/Print com bloco de perfil **após** o checklist; i18n export (`pt-BR`/`en-US`/`es-ES`).
-- **Status:** PX-B0..PX-F4 verdes (92%); falta smoke E2E ao vivo e arquivar em `Feito/` — [PerfilNoShareExport](./Features/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
+- **Status:** PX-B0..PX-F4 verdes (92%); falta smoke E2E ao vivo e arquivar em `Feito/` — [PerfilNoShareExport](./Features/done/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
 
 ---
 
@@ -425,9 +433,9 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Backend:** tabela `kink_consent.UserKinkProfiles` (0..1 por `UserKink`), `Metadata` jsonb tipado (`UserKinkProfileMetadata`), enums `*Kind` com `JsonStringEnumMemberName`, `AccountKind`/`PlanTier` em `UserKink` (defaults General/Free), migration `AddUserProfileAndAccountEnums`.
 - **API:** `GET`/`PUT /api/v1/profile` (`ProfilesController` + CQRS + FluentValidation + `ProfileMessages.resx`); 404 até o primeiro save; Id estável no upsert.
 - **Frontend:** feature `profile/` em `/profile` com `authGuard`, `ProfileApiService`, formulário completo (nick, papéis, dor, experiências, relacionamento/locais/interesses Kind+CustomText), i18n `pages/profile` (`pt-BR`/`en-US`/`es-ES`), link Perfil no menu autenticado.
-- **Conta:** área reservada na página (Alterar senha / Apagar conta desabilitados) — implementação na trilha [ALTERAR_SENHA_E_EXCLUSAO_CONTA](./Features/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md).
+- **Conta:** área reservada na página (Alterar senha / Apagar conta desabilitados) — implementação na trilha [ALTERAR_SENHA_E_EXCLUSAO_CONTA](./Features/done/ALTERAR_SENHA_E_EXCLUSAO_CONTA/PLANO_IMPLEMENTACAO.md).
 - **Docs:** planos/checklist Perfil marcados como implementados; ARCHITECTURE / README-TECNICO / PROJECT_GUIDELINES / README alinhados; este arquivo renomeado de `CHANGELOG_MELHORIAS.md` para `CHANGELOG.md`.
-- **Referência:** [PerfilUsuario](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
+- **Referência:** [PerfilUsuario](./Features/done/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
 
 ---
 
@@ -439,7 +447,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Plano free = 1 link ativo** via `IChecklistSharePlanLimitService` + FluentValidation; create vs replace decididos **só no service** (sem flag no request).
 - Rotas: `POST`/`PATCH`/`DELETE /api/v1/checklists/current/share` e `GET /api/v1/shared-checklists/{token}`.
 - FE: confirm de regenerate (free = 1 link); edição Label/Expires só com `canEditShareMetadata`.
-- Docs: [LinksCompartilhamento](./Features/LinksCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
+- Docs: [LinksCompartilhamento](./Features/done/LinksCompartilhamento/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 
 ---
 
@@ -525,7 +533,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 ### 5.1 Fluxo Guiado em 3 Seções
 - **Seção 1 — Escolha do estilo:** título alinhado ao padrão das demais seções (badge + título) e cards de opção **Visualização Moderna** / **Visualização Clássica** com ícone, descrição e estado selecionado, em [`export-page.component.html`](../frontend/src/app/features/export/pages/export-page/export-page.component.html).
 - **Seção 2 — Exporte seu checklist:** os botões de exportação visual/tabular (**PNG**, **PDF**, **Imprimir**, **CSV**, **XLSX**) ficam cinza/desabilitados até a escolha do estilo e ficam verdes assim que o resumo é exibido, na [`ExportActionsToolbarComponent`](../frontend/src/app/features/export/components/export-actions-toolbar/export-actions-toolbar.component.html).
-- **Seção 3 — Backup e Restore:** botões **Exportar JSON** e **Importar JSON** movidos para a seção dedicada [`ExportBackupRestoreComponent`](../frontend/src/app/features/export/components/export-backup-restore/export-backup-restore.component.ts), deixando a seção 2 mais limpa e organizada.
+- **Seção 3 — Backup e Restore:** botões **Exportar JSON** e **Importar JSON** movidos para a seção dedicada `ExportBackupRestoreComponent`, deixando a seção 2 mais limpa e organizada.
 
 ### 5.2 Exportações, Impressão e Nomenclatura de Arquivos
 - **Novo modo Imprimir (`Imprimir` / `Print`):** adicionado à [`ExportActionsToolbarComponent`](../frontend/src/app/features/export/components/export-actions-toolbar/export-actions-toolbar.component.html) e tratado em [`ExportPageComponent.onPrint()`](../frontend/src/app/features/export/pages/export-page/export-page.component.ts) com regras `@media print` em [`styles.scss`](../frontend/src/styles.scss) e [`export-page.component.scss`](../frontend/src/app/features/export/pages/export-page/export-page.component.scss) (fundo branco, preservação exata de cores e ocultação de barras/botões).
@@ -579,8 +587,8 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Tema inicial pelo dispositivo/navegador:** [`ThemeService`](../frontend/src/app/core/services/theme.service.ts) detecta `(prefers-color-scheme: dark)` no carregamento quando não há tema persistido em `UserPreferencesRepository`, resolve `matchMedia` via `globalThis` / `document.defaultView`, expõe `isSystemDefault` e escuta alterações ao vivo tanto via `addEventListener('change', ...)` quanto via fallback legado `addListener(...)`.
 
 ### 6.7 Nova Escala "Não se aplica" (`not_applicable`) e Metadados de Role/Categoria
-- **6ª opção na escala (`not_applicable`):** adicionada em [`checklist-schema.model.ts`](../frontend/src/app/core/models/checklist-schema.model.ts), [`checklist-v1.json`](../frontend/src/assets/schemas/checklist-v1.json) (`order: 1`, primeira opção à esquerda antes de *Limite Rígido*, `#546E7A`, `fa-solid fa-circle-minus`), [`checklist-state.service.ts`](../frontend/src/app/core/services/checklist-state.service.ts) (`VALID_SCALE_IDS`), [`_variables.scss`](../frontend/src/styles/_variables.scss), [`pt-BR.json`](../frontend/src/assets/i18n/pt-BR.json) (*"Não se aplica"*), [`en-US.json`](../frontend/src/assets/i18n/en-US.json) (*"Not Applicable (N/A)"*) e atalhos `1–6` no Preenchimento Rápido, com ajuste responsivo dos círculos em [`classic-kink-sheet.component.scss`](../frontend/src/app/features/checklist/components/classic-kink-sheet/classic-kink-sheet.component.scss).
-- **Preparação de roles e categorias por pergunta (sem filtro ativo na UI):** adicionados `ParticipantRoleId` / `ALL_PARTICIPANT_ROLES` (`top`, `bottom`, `switch`, `dominant`, `submissive`, `sadist`, `masochist`, `fetishist`, `rigger`, `bunny`, `other`), catálogo `participantRoles` + `groupId` em **todos os 8 grupos e 51 itens** de `checklist-v1.json`, traduções `participantRoles` nos dicionários + `I18nService.getParticipantRoleLabel()`, validação em [`schema-integrity.spec.ts`](../frontend/src/app/core/models/__tests__/schema-integrity.spec.ts) e especificação futura em [ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md](./Features/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md).
+- **6ª opção na escala (`not_applicable`):** adicionada em [`checklist-schema.model.ts`](../frontend/src/app/core/models/checklist-schema.model.ts), [`checklist-v1.json`](../frontend/src/assets/schemas/checklist-v1.json) (`order: 1`, primeira opção à esquerda antes de *Limite Rígido*, `#546E7A`, `fa-solid fa-circle-minus`), [`checklist-state.service.ts`](../frontend/src/app/core/services/checklist-state.service.ts) (`VALID_SCALE_IDS`), [`_variables.scss`](../frontend/src/styles/_variables.scss), `pt-BR.json` (*"Não se aplica"*), `en-US.json` (*"Not Applicable (N/A)"*) e atalhos `1–6` no Preenchimento Rápido, com ajuste responsivo dos círculos em [`classic-kink-sheet.component.scss`](../frontend/src/app/features/checklist/components/classic-kink-sheet/classic-kink-sheet.component.scss).
+- **Preparação de roles e categorias por pergunta (sem filtro ativo na UI):** adicionados `ParticipantRoleId` / `ALL_PARTICIPANT_ROLES` (`top`, `bottom`, `switch`, `dominant`, `submissive`, `sadist`, `masochist`, `fetishist`, `rigger`, `bunny`, `other`), catálogo `participantRoles` + `groupId` em **todos os 8 grupos e 51 itens** de `checklist-v1.json`, traduções `participantRoles` nos dicionários + `I18nService.getParticipantRoleLabel()`, validação em [`schema-integrity.spec.ts`](../frontend/src/app/core/models/__tests__/schema-integrity.spec.ts) e especificação futura em [ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md](./Features/peding/EditorChecklist/CHECKLIST_PERSONALIZAVEL/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md).
 
 ### 6.8 Correção de Template e Verificação Consolidada
 - **Saneamento HTML:** removido fragmento duplicado ao final de [`toast-container.component.html`](../frontend/src/app/shared/components/toast-container/toast-container.component.html) que causava falha `NG5002`.
@@ -589,7 +597,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ## 7. Internacionalização e Verificação de Qualidade
 
-- **Simetria i18n:** **66/66** chaves estáticas de UI sincronizadas entre [`pt-BR.json`](../frontend/src/assets/i18n/pt-BR.json) e [`en-US.json`](../frontend/src/assets/i18n/en-US.json) via `npm.cmd run check:i18n` (`0` ausentes), além de paridade recursiva em `groups/` e `questions/`.
+- **Simetria i18n:** **66/66** chaves estáticas de UI sincronizadas entre `pt-BR.json` e `en-US.json` via `npm.cmd run check:i18n` (`0` ausentes), além de paridade recursiva em `groups/` e `questions/`.
 - **Validação final executada após as últimas alterações (`2026-11-25`):**
   - `npx.cmd prettier --check`: formatação limpa em todos os arquivos editados.
   - `npm.cmd run build` e `npm.cmd run build:prod`: **concluídos com sucesso (`0` erros e `0` avisos)**.
@@ -610,9 +618,9 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 | Assets Públicos | [`frontend/public/*`](../frontend/public/favicon.svg) | Ícone SVG, `.ico` multi-res, PNGs e `og-image.png` com silhueta de usuário |
 | Entrada & Preenchimento | [`checklist-start-page.component.ts`](../frontend/src/app/features/checklist/pages/checklist-start-page/checklist-start-page.component.ts) / [`checklist-mode-selector.component.ts`](../frontend/src/app/features/checklist/components/checklist-mode-selector/checklist-mode-selector.component.ts) / [`checklist-page.component.ts`](../frontend/src/app/features/checklist/pages/checklist-page/checklist-page.component.ts) | Ordenação dos 4 modos (`Preenchimento Rápido` recomendado primeiro), importação JSON, bloco sticky unificado e botões vazados de navegação |
 | Web Workers & XLSX | [`background-tasks.worker.ts`](../frontend/src/app/core/workers/background-tasks.worker.ts) / [`xlsx-modern-layout.processor.ts`](../frontend/src/app/core/workers/xlsx/xlsx-modern-layout.processor.ts) / [`ui-behavior-config-updater.js`](../frontend/scripts/ui-behavior-config-updater.js) | Processamento em background (PDF, XLSX Moderno/Clássico, CSV, JSON) e delay configurável por env |
-| Prévia & Exportação | [`export-page.component.ts`](../frontend/src/app/features/export/pages/export-page/export-page.component.ts) / [`export-actions-toolbar.component.ts`](../frontend/src/app/features/export/components/export-actions-toolbar/export-actions-toolbar.component.ts) / [`export-backup-restore.component.ts`](../frontend/src/app/features/export/components/export-backup-restore/export-backup-restore.component.ts) | Rota `/checklist/export`, fluxo em 3 seções (estilo → exportação visual → Backup e Restore JSON), PNG/PDF/XLSX/CSV, **Imprimir** e **Voltar** vazado |
+| Prévia & Exportação | [`export-page.component.ts`](../frontend/src/app/features/export/pages/export-page/export-page.component.ts) / [`export-actions-toolbar.component.ts`](../frontend/src/app/features/export/components/export-actions-toolbar/export-actions-toolbar.component.ts) / `export-backup-restore.component.ts` | Rota `/checklist/export`, fluxo em 3 seções (estilo → exportação visual → Backup e Restore JSON), PNG/PDF/XLSX/CSV, **Imprimir** e **Voltar** vazado |
 | Estilos Globais | [`styles.scss`](../frontend/src/styles.scss) / [`_variables.scss`](../frontend/src/styles/_variables.scss) | Temas Sóbrio/Claro/Escuro, padrão verde/cinza em botões de formulário, botões de navegação vazados, WCAG AAA e `@media print` |
-| Traduções & Auditoria | [`pt-BR.json`](../frontend/src/assets/i18n/pt-BR.json) / [`en-US.json`](../frontend/src/assets/i18n/en-US.json) / [`check-i18n-keys.mjs`](../frontend/scripts/check-i18n-keys.mjs) | Dicionários bilíngues simétricos validados automaticamente |
+| Traduções & Auditoria | `pt-BR.json` / `en-US.json` / [`check-i18n-keys.mjs`](../frontend/scripts/check-i18n-keys.mjs) | Dicionários bilíngues simétricos validados automaticamente |
 
 ---
 
@@ -622,7 +630,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Demais bumps seguros:** Font Awesome `^7.3.1`, `sweetalert2` `^11.26.26`, Prettier `^3.10.1`, `@types/node` `^26.6.11`, `@types/pdfmake` `^0.3.5`, `tslib` `^2.8.1`.
 - **Travas mantidas:** TypeScript `~6.0.2` (peer do compiler-cli; **não** TS 7), `jsdom` `^28.0.0` (não subir para 31 neste ciclo).
 - **Validação:** `tsc` app/spec `0` erros, `test:coverage` **377/377**, `build:prod` OK, `npm audit --omit=dev` **0** vulnerabilidades.
-- **Evidência:** [2026-11-29-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md).
+- **Evidência:** [2026-11-29-ConjuntoHomologado-Frontend.md](./SonarAndUpdate/Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md).
 
 ---
 
@@ -631,7 +639,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Inventário CPM:** `dotnet list package --outdated` só reportou majors retidas (AspNetCore/Serilog `11.0.0`, EF/Npgsql `11.0.0`, NUnit `5.0.0`); **nenhum patch seguro pendente** em `Directory.Packages.props`.
 - **EF Core:** mantido em **`9.0.23`** + Npgsql **`9.0.4`** — teto da linha 9.x e pin explícito do `SmartCoreHub.Core.SDK 20261120.2351.0` (não foi possível subir para EF `10.0.15`/`11.0.0` sem ciclo de SDK).
 - **Validação:** `dotnet build -c Release` 0 erros/0 avisos; `dotnet test` **248/248** (212 Core + 36 API); `dotnet list package --vulnerable --include-transitive` **0**.
-- **Evidência:** [2026-11-29-ConjuntoHomologado.md](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md).
+- **Evidência:** [2026-11-29-ConjuntoHomologado.md](./SonarAndUpdate/Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md).
 
 ---
 

@@ -71,12 +71,17 @@ describe('StaticJsonCatalogAdapter', () => {
   it('should load the Minimal file for versionType 0 (a valid value, not falsy)', () => {
     // Cenário: pedido com versionType explícito 0.
     // Objetivo: 0 é a Mínima e carrega o arquivo da Mínima.
+    const payload = buildSchema();
+    let result: unknown;
     adapter
       .load({ version: '3.1', source: 'static', versionType: ChecklistVersionType.Minimal })
-      .subscribe();
+      .subscribe((raw) => {
+        result = raw;
+      });
 
-    httpMock.expectOne(ASSET_URL).flush(buildSchema());
+    httpMock.expectOne(ASSET_URL).flush(payload);
     httpMock.expectNone(COMPLETE_ASSET_URL);
+    expect(result).toEqual(payload);
   });
 
   it('should fail without HTTP call for a checklist version that has no static file', () => {

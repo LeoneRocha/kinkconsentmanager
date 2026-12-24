@@ -209,6 +209,18 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
         bool isKeyedFormat,
         List<string> violations)
     {
+        AddScaleAndOptOutViolations(entry, item, isKeyedFormat, violations);
+        AddOriginAndReviewViolations(entry, item, violations);
+        AddOtherOptionViolations(entry, item, violations);
+    }
+
+    /// <summary>Acumula as violações de escala não mapeada (só nos formatos chaveados) e de recusa inválida.</summary>
+    private static void AddScaleAndOptOutViolations(
+        ChecklistAnswerEntry entry,
+        ChecklistSchemaItemDefinition item,
+        bool isKeyedFormat,
+        List<string> violations)
+    {
         if (isKeyedFormat && (entry.RawPrimaryScale is not null || entry.RawSecondaryScale is not null))
         {
             AddOnce(violations, ValidationMessageKeys.ChecklistInvalidOption);
@@ -219,7 +231,14 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
         {
             AddOnce(violations, ValidationMessageKeys.ChecklistInvalidOption);
         }
+    }
 
+    /// <summary>Acumula as violações de origem e de status de revisão.</summary>
+    private static void AddOriginAndReviewViolations(
+        ChecklistAnswerEntry entry,
+        ChecklistSchemaItemDefinition item,
+        List<string> violations)
+    {
         if (entry.Origin != ChecklistItemOriginType.Base || entry.RawOrigin is not null)
         {
             AddOnce(violations, ValidationMessageKeys.ChecklistUnsupportedOrigin);
@@ -230,7 +249,14 @@ public sealed partial class UpsertUserKinkChecklistRequestValidator : AbstractVa
         {
             AddOnce(violations, ValidationMessageKeys.ChecklistInvalidReviewStatus);
         }
+    }
 
+    /// <summary>Acumula as violações de uso indevido de "outro" e de texto de "outro" acima do <c>maxLength</c>.</summary>
+    private static void AddOtherOptionViolations(
+        ChecklistAnswerEntry entry,
+        ChecklistSchemaItemDefinition item,
+        List<string> violations)
+    {
         var usesOther = ChecklistAnswersDocument.IsOtherSentinel(entry.SelectedOption)
             || ChecklistAnswersDocument.ContainsOtherSentinel(entry.SelectedOptions);
         if (usesOther && !item.AllowOtherOption)

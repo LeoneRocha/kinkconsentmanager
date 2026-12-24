@@ -499,7 +499,7 @@ describe('ChecklistSessionService', () => {
       expect(answersAfterCancel).toEqual([EDITION_SHARED_ITEM_ID]);
       expect(started).toBe('started');
       expect(withoutAnswers).toBe('started');
-      expect(confirmSpy.mock.calls.length).toBe(confirmCalls);
+      expect(confirmSpy.mock.calls).toHaveLength(confirmCalls);
       expect(confirmSpy.mock.calls[0][0]).toMatchObject({ danger: true });
     });
 

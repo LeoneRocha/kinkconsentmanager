@@ -6,7 +6,7 @@ namespace KinkConsentManager.Core.Domain.Enums;
 /// </summary>
 public enum ChecklistVersionType : byte
 {
-    /// <summary><c>checklist-v1.json</c> (versão Mínima) e todo checklist já salvo.</summary>
+    /// <summary><c>checklist-v1.json</c> (versão Mínima) e qualquer checklist já salvo.</summary>
     Minimal = 0,
 
     /// <summary>Versão Completa: arquivo de catálogo próprio, com as perguntas da Mínima (mesmos UIDs) mais as novas.</summary>

@@ -1893,7 +1893,7 @@ public sealed class UserKinkChecklistServiceTests
         return _prefillSpy.Object;
     }
 
-    private IReadOnlyList<ChecklistSchemaItemDefinition> CompleteOnlyScaleQuestions() =>
+    private List<ChecklistSchemaItemDefinition> CompleteOnlyScaleQuestions() =>
         _serviceProvider.GetRequiredService<IChecklistSchemaCatalog>()
             .GetSchema(ChecklistVersionType.Complete, FormatSchemaVersion)!.Items
             .Where(i => i.Type == ChecklistQuestionType.ScaleMatrix && i.LegacyId != EdgingLegacyId)

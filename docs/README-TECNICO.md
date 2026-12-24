@@ -8,7 +8,7 @@ Documentação e comentários de contexto ficam em **português**; código, sím
 
 ## Stack (baseline `v1.2.4` — `2026-11-29`)
 
-Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Directory.Packages.props](../backend/Directory.Packages.props), [catálogo da arquitetura](./ARCHITECTURE.md#10-catálogo-de-tecnologias-e-recursos) e [conjunto homologado do frontend](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md).
+Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Directory.Packages.props](../backend/Directory.Packages.props), [catálogo da arquitetura](./ARCHITECTURE.md#10-catálogo-de-tecnologias-e-recursos) e [conjunto homologado do frontend](./SonarAndUpdate/Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md).
 
 | Área | O que o repositório usa hoje |
 | ---- | ---------------------------- |
@@ -202,18 +202,18 @@ O erro grave também é aberto sozinho pelo app quando há 5 exceções não tra
 | ---- | --------- |
 | Camadas, diagramas e catálogo | [ARCHITECTURE.md](./ARCHITECTURE.md) |
 | Diretrizes de código, Jest e Git | [PROJECT_GUIDELINES.md](./PROJECT_GUIDELINES.md) |
-| Plano frontend V1 | [PLANO_IMPLEMENTACAO_FRONTEND.md](./Features/Feito/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/Feito/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
-| Implementação do backend | [DOCUMENTO_IMPLEMENTACAO_BACKEND.md](./Backend/DOCUMENTO_IMPLEMENTACAO_BACKEND.md) · [progresso](./Backend/DOCUMENTO_PROGRESSO_BACKEND.md) |
-| Salvamento on-line | [plano](./Features/Feito/SalvamentoOnline/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/Feito/SalvamentoOnline/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
-| Ativação e senha | [plano backend](./Features/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_BACKEND.md) · [plano frontend](./Features/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/AtivacaoContaERecuperacaoSenha/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
-| Páginas de status (404, 403, erro grave, banner) | [progresso](./Features/StatusPages/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [levantamento](./Features/StatusPages/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [plano](./Features/StatusPages/PLANO_IMPLEMENTACAO_FRONTEND.md) · limites em `core/config/ui-behavior.json` (bloco `resilience`) |
-| Perfil do usuário | [levantamento](./Features/PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [BE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_BACKEND.md) · [FE](./Features/PerfilUsuario/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
-| Perfil no share/export | [levantamento](./Features/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [BE](./Features/PerfilNoShareExport/PLANO_IMPLEMENTACAO_BACKEND.md) · [FE](./Features/PerfilNoShareExport/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
-| Cobertura e code smells | [Diretrizes Jest](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) · [code smells](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md) |
-| Pacotes frontend | [guia](./Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md) · [homologado 2026-11-29](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) |
-| Pacotes backend | [guia](./Backend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManager.md) · [travas](./Backend/UpdatePackages/TravasTecnologicas-Conflitos-BreakingChanges.md) · [homologado 2026-11-29](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
-| Backup, replicação e failover do banco | [levantamento](./Features/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [plano](./Features/BackupReplicacaoFailoverBanco/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/BackupReplicacaoFailoverBanco/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
-| Logs e disco no App Service | [logs](./Backend/GUIA_COLETA_LOGS_APP_SERVICE.md) · [limpeza](./Backend/GUIA_LIMPEZA_DISCO_APP_SERVICE.md) |
+| Plano frontend V1 | [PLANO_IMPLEMENTACAO_FRONTEND.md](./Features/done/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/done/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Implementação do backend | [DOCUMENTO_IMPLEMENTACAO_BACKEND.md](./others/Backend/DOCUMENTO_IMPLEMENTACAO_BACKEND.md) · [progresso](./others/Backend/DOCUMENTO_PROGRESSO_BACKEND.md) |
+| Salvamento on-line | [plano](./Features/done/SalvamentoOnline/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/done/SalvamentoOnline/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Ativação e senha | [plano backend](./Features/done/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_BACKEND.md) · [plano frontend](./Features/done/AtivacaoContaERecuperacaoSenha/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/done/AtivacaoContaERecuperacaoSenha/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Páginas de status (404, 403, erro grave, banner) | [progresso](./Features/done/StatusPages/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [levantamento](./Features/done/StatusPages/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [plano](./Features/done/StatusPages/PLANO_IMPLEMENTACAO_FRONTEND.md) · limites em `core/config/ui-behavior.json` (bloco `resilience`) |
+| Perfil do usuário | [levantamento](./Features/done/PerfilUsuario/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [BE](./Features/done/PerfilUsuario/PLANO_IMPLEMENTACAO_BACKEND.md) · [FE](./Features/done/PerfilUsuario/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/done/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Perfil no share/export | [levantamento](./Features/done/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [BE](./Features/done/PerfilNoShareExport/PLANO_IMPLEMENTACAO_BACKEND.md) · [FE](./Features/done/PerfilNoShareExport/PLANO_IMPLEMENTACAO_FRONTEND.md) · [progresso](./Features/done/PerfilNoShareExport/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Cobertura e code smells | [Diretrizes Jest](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) · [code smells](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md) |
+| Pacotes frontend | [guia](./SonarAndUpdate/Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md) · [homologado 2026-11-29](./SonarAndUpdate/Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) |
+| Pacotes backend | [guia](./SonarAndUpdate/Backend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManager.md) · [travas](./SonarAndUpdate/Backend/UpdatePackages/TravasTecnologicas-Conflitos-BreakingChanges.md) · [homologado 2026-11-29](./SonarAndUpdate/Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) |
+| Backup, replicação e failover do banco | [levantamento](./Features/peding/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [plano](./Features/peding/BackupReplicacaoFailoverBanco/PLANO_IMPLEMENTACAO.md) · [progresso](./Features/peding/BackupReplicacaoFailoverBanco/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Logs e disco no App Service | [logs](./others/Backend/GUIA_COLETA_LOGS_APP_SERVICE.md) · [limpeza](./others/Backend/GUIA_LIMPEZA_DISCO_APP_SERVICE.md) |
 | Angular CLI do app | [frontend/README.md](../frontend/README.md) |
 
 ### Arquivos de build, teste e deploy

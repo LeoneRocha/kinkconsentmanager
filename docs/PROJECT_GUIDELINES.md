@@ -32,8 +32,8 @@ Quando houver divergência entre documentos:
 
 1. **Código ativo em [frontend/](../frontend) e [backend/](../backend)** — fonte da verdade operacional.
 2. **Este guia (`PROJECT_GUIDELINES.md`)** — regras transversais de implementação e qualidade.
-3. **Arquitetura e Documentos** ([ARCHITECTURE.md](./ARCHITECTURE.md), [Features/](./Features/), [Backend/](./Backend/)) — contratos V1/V2.
-4. **Guias Especializados** em [Frontend/](./Frontend/) e [Backend/](./Backend/) — testes, coverage, Code Smells e pacotes.
+3. **Arquitetura e Documentos** ([ARCHITECTURE.md](./ARCHITECTURE.md), [Features/](./Features/), [others/Backend/](./others/Backend/)) — contratos V1/V2.
+4. **Guias Especializados** em [SonarAndUpdate/Frontend/](./SonarAndUpdate/Frontend/) e [SonarAndUpdate/Backend/](./SonarAndUpdate/Backend/) — testes, coverage, Code Smells e pacotes.
 5. **Visão Conceitual e Roadmap Futuro** ([Blueprint.md](./Blueprint.md)) — horizonte além do já entregue.
 
 ### 1.3 Princípios Gerais
@@ -98,8 +98,12 @@ kinkconsentmanager/
 │   ├── CHANGELOG.md
 │   ├── README.md
 │   ├── Blueprint.md
-│   ├── Features/
-│   └── Frontend/
+│   ├── Features/                        # Em andamento na raiz; done/ (entregues), peding/ (planejadas) e rejected/
+│   ├── Improvements/                    # Melhorias; done/ (concluídas)
+│   ├── SonarAndUpdate/                  # Code smells, cobertura e pacotes: Backend/ e Frontend/
+│   ├── QA/                              # Roteiros e relatórios
+│   ├── Tools/                           # Scripts de manutenção do banco
+│   └── others/                          # Backend/ (documentos), brand/, examplejson/, references/ e modelos de e-mail
 ├── frontend/                            # SPA Angular 22 + Angular Material 22.3 (V1 Checklist & Export)
 │   ├── public/                          # Favicons e ícones PWA (silhueta com chifres e rabinho, sem rosto, fundo transparente: SVG, ICO, PNG 32×32, apple-touch e icon-192/512), manifest PWA e og-image.png
 │   ├── scripts/                         # Versionamento dinâmico amigável (X.Y.Z + buildDate), injeção de telemetria e delay de worker (ui-behavior-config-updater.js, grava core/config/ui-behavior.json) e check-i18n-keys.mjs
@@ -120,7 +124,6 @@ kinkconsentmanager/
 │   ├── docker-compose.yml               # Prod local (:8082) + profile dev (:4200)
 │   ├── dockercompose.prod.yml           # Compose produção (:80)
 │   └── sonar-project.properties         # SonarCloud frontend (escopo isolado no monorepo)
-├── references/                          # Bases de referência analisadas no levantamento inicial
 ├── backend/                             # API .NET 10 + Core (Auth, Sync, Share) + NUnit + sonar-project.properties
 │   └── Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/
 │       ├── AuthMessages.resx            # inglês invariante + AuthMessages.{cultura}.resx
@@ -154,7 +157,7 @@ kinkconsentmanager/
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |
 | Runtime Verificado | Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0` |
-| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (Notification Dispatch + Resiliência/Auto-Recuperação de Startup), EF Core **`9.0.23`** + Npgsql **`9.0.4`** (`EnableRetryOnFailure`), NUnit 4 (**1121** Core + **153** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-12-05](./Backend/UpdatePackages/2026-12-05-ConjuntoHomologado.md) + upgrade SDK `2026-12-06` |
+| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (Notification Dispatch + Resiliência/Auto-Recuperação de Startup), EF Core **`9.0.23`** + Npgsql **`9.0.4`** (`EnableRetryOnFailure`), NUnit 4 (**1121** Core + **153** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-12-05](./SonarAndUpdate/Backend/UpdatePackages/2026-12-05-ConjuntoHomologado.md) + upgrade SDK `2026-12-06` |
 
 ### 2.4 Escopo Funcional V1 vs. Roadmap V2+
 
@@ -165,9 +168,9 @@ kinkconsentmanager/
 | Exportação & Impressão Client-Side (Prévia Moderna/Clássica, PNG, PDF `pdfmake`, XLSX OOXML, Imprimir `@media print`, JSON import/export, CSV BOM) | **Entregue (V1)** | `frontend/src/app/features/export/` |
 | Abstração Genérica CRUD (`BaseDataService`, `BaseCrudService`, `BaseCrudRepository`) | **Entregue (V1)** | `frontend/src/app/core/{repositories,services}/` |
 | Backend REST Auth + Sync criptografado + Share público + Cache Memory | **Entregue (V2)** | `backend/` · [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md) |
-| Perfil do usuário (`/profile` + `GET`/`PUT api/v1/profile` + `UserKinkProfiles`) | **Entregue (V2)** | `frontend/src/app/features/profile/` · [PerfilUsuario](./Features/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
+| Perfil do usuário (`/profile` + `GET`/`PUT api/v1/profile` + `UserKinkProfiles`) | **Entregue (V2)** | `frontend/src/app/features/profile/` · [PerfilUsuario](./Features/done/PerfilUsuario/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) |
 | Questionários Filtrados / Custom Builder / Contratos D/s / E2E ZK total | **Coming Soon** | Ver [Blueprint.md](./Blueprint.md) |
-| Backup, replicação e failover do banco (Supabase → Neon) | **Levantamento** | [BackupReplicacaoFailoverBanco](./Features/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
+| Backup, replicação e failover do banco (Supabase → Neon) | **Levantamento** | [BackupReplicacaoFailoverBanco](./Features/peding/BackupReplicacaoFailoverBanco/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 
 ---
 
@@ -175,10 +178,10 @@ kinkconsentmanager/
 
 > **Status Atual:** **V2 entregue (Auth + Sync + Share + Cache)** — **4 projetos** alinhados a `SmartCoreHub\backend` com [`SmartCoreHub.Core.SDK`](https://www.nuget.org/packages/SmartCoreHub.Core.SDK), **.NET 10**, EF Core 9 / Supabase (`kink_consent`), checklist criptografado, share público com `ICacheService` Memory (`ChecklistSharing:Cache`) e Sonar isolado. Variáveis: [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).
 >
-> Documentação técnica em [`docs/Backend/`](./Backend/):
-> - [Documento Funcional de Autenticação e Sync](./Backend/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md)
-> - [Documento Técnico de Implementação do Backend](./Backend/DOCUMENTO_IMPLEMENTACAO_BACKEND.md)
-> - [Documento de Progresso e Checklist](./Backend/DOCUMENTO_PROGRESSO_BACKEND.md)
+> Documentação técnica em [`docs/others/Backend/`](./others/Backend/):
+> - [Documento Funcional de Autenticação e Sync](./others/Backend/DOCUMENTO_FUNCIONAL_AUTENTICACAO_E_SYNC.md)
+> - [Documento Técnico de Implementação do Backend](./others/Backend/DOCUMENTO_IMPLEMENTACAO_BACKEND.md)
+> - [Documento de Progresso e Checklist](./others/Backend/DOCUMENTO_PROGRESSO_BACKEND.md)
 
 ### 3.1 Princípios Arquiteturais e Reaproveitamento do `SmartCoreHub.Core.SDK`
 
@@ -293,7 +296,7 @@ src/app/features/{feature}/
 └── utils/                   # Helpers puros de domínio/apresentação
 ```
 
-A referência viva de pacotes e versões é [frontend/package.json](../frontend/package.json), documentada e auditada em [2026-11-29-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md).
+A referência viva de pacotes e versões é [frontend/package.json](../frontend/package.json), documentada e auditada em [2026-11-29-ConjuntoHomologado-Frontend.md](./SonarAndUpdate/Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md).
 
 ---
 
@@ -353,7 +356,7 @@ Verificado em `2026-12-24`.
 - **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `289` UIDs (14 grupos, 186 perguntas, 89 opções).
 - **Cobertura Global Jest:** Statements **`92,42%`** · Branches **`80,28%`** · Functions **`92,87%`** · Lines **`92,27%`**.
 - **Relatórios Sonar (monorepo isolado):** [frontend/sonar-project.properties](../frontend/sonar-project.properties) (`lcov.info` + `sonar-report.xml`) e [backend/sonar-project.properties](../backend/sonar-project.properties) — escopos FE/BE separados no CI.
-- Detalhes completos em [CHANGELOG.md](./CHANGELOG.md), [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) e [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md).
+- Detalhes completos em [CHANGELOG.md](./CHANGELOG.md), [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) e [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md).
 
 ### 5.4 Testes Backend (Coming Soon)
 
@@ -410,18 +413,18 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Arquitetura em camadas V1, diagramas, decisões técnicas e Backend Coming Soon |
 | [CHANGELOG.md](./CHANGELOG.md) | Resumo consolidado das melhorias de UX/UI, ícones, impressão, perfil e testes |
 | [Blueprint.md](./Blueprint.md) | Visão de produto completa, arquitetura Zero-Knowledge e roadmap pós-V1 |
-| [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./Features/Feito/LEVANTAMENTO_FUNCIONAL_TECNICO.md) | Requisitos funcionais/técnicos e fronteira oficial do escopo V1 Checklist |
-| [PLANO_IMPLEMENTACAO_FRONTEND.md](./Features/Feito/PLANO_IMPLEMENTACAO_FRONTEND.md) | Plano modular e arquitetura detalhada da entrega V1 Frontend |
-| [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./Features/Feito/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) | Rastreabilidade de etapas e critérios de aceite da V1 |
-| [ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md](./Features/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md) | Isolamento i18n por questões, metadados por role/categoria e especificações futuras |
-| [Diretrizes-CodeSmell-Frontend-Generico.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-Frontend-Generico.md) | Guia genérico TypeScript/JS para saneamento de Code Smells e Sonar |
-| [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md) | Diretrizes específicas de Code Smells, `OnPush`, 4+1, Sonar e segurança no projeto |
-| [Diretrizes-Coverage-Frontend-Generico.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-Generico.md) | Padrões genéricos AAA, mocking e cobertura Jest / Vitest |
-| [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) | Mapa da suíte Jest (evoluída para 41 suítes / 201 testes) e metas de cobertura |
-| [GuiaGenericoAtualizacaoPacotesFrontend.md](./Frontend/UpdatePackages/GuiaGenericoAtualizacaoPacotesFrontend.md) | Processo genérico de governança e atualização de pacotes npm |
-| [GuiaAtualizacaoPacotes-KinkConsentManagerUI.md](./Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md) | Procedimento operacional de atualização de blocos Angular/Material/Jest no projeto |
-| [2026-11-29-ConjuntoHomologado-Frontend.md](./Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) | Baseline homologado de versões, build prod, testes Jest e `npm audit` |
-| [GuiaAtualizacaoPacotes-KinkConsentManager.md](./Backend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManager.md) | Procedimento CPM/NuGet do backend (.NET 10) |
-| [TravasTecnologicas-Conflitos-BreakingChanges.md](./Backend/UpdatePackages/TravasTecnologicas-Conflitos-BreakingChanges.md) | Travas TRV-01..11 (EF 9, MediatR via SDK, NUnit 4, Swashbuckle 10) |
-| [2026-11-29-ConjuntoHomologado.md](./Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) | Baseline homologado backend (EF `9.0.23`, 248 testes NUnit) |
+| [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./Features/done/LEVANTAMENTO_FUNCIONAL_TECNICO.md) | Requisitos funcionais/técnicos e fronteira oficial do escopo V1 Checklist |
+| [PLANO_IMPLEMENTACAO_FRONTEND.md](./Features/done/PLANO_IMPLEMENTACAO_FRONTEND.md) | Plano modular e arquitetura detalhada da entrega V1 Frontend |
+| [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./Features/done/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) | Rastreabilidade de etapas e critérios de aceite da V1 |
+| [ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md](./Features/peding/EditorChecklist/CHECKLIST_PERSONALIZAVEL/ESPECIFICACAO_I18N_CHECKLIST_PERSONALIZAVEL.md) | Isolamento i18n por questões, metadados por role/categoria e especificações futuras |
+| [Diretrizes-CodeSmell-Frontend-Generico.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-Frontend-Generico.md) | Guia genérico TypeScript/JS para saneamento de Code Smells e Sonar |
+| [Diretrizes-CodeSmell-KinkConsentManagerUI.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-CodeSmell-KinkConsentManagerUI.md) | Diretrizes específicas de Code Smells, `OnPush`, 4+1, Sonar e segurança no projeto |
+| [Diretrizes-Coverage-Frontend-Generico.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-Generico.md) | Padrões genéricos AAA, mocking e cobertura Jest / Vitest |
+| [Diretrizes-Coverage-Frontend-KinkConsentManager.md](./SonarAndUpdate/Frontend/COVERAGE%20AND%20TEST/Diretrizes-Coverage-Frontend-KinkConsentManager.md) | Mapa da suíte Jest (evoluída para 41 suítes / 201 testes) e metas de cobertura |
+| [GuiaGenericoAtualizacaoPacotesFrontend.md](./SonarAndUpdate/Frontend/UpdatePackages/GuiaGenericoAtualizacaoPacotesFrontend.md) | Processo genérico de governança e atualização de pacotes npm |
+| [GuiaAtualizacaoPacotes-KinkConsentManagerUI.md](./SonarAndUpdate/Frontend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManagerUI.md) | Procedimento operacional de atualização de blocos Angular/Material/Jest no projeto |
+| [2026-11-29-ConjuntoHomologado-Frontend.md](./SonarAndUpdate/Frontend/UpdatePackages/2026-11-29-ConjuntoHomologado-Frontend.md) | Baseline homologado de versões, build prod, testes Jest e `npm audit` |
+| [GuiaAtualizacaoPacotes-KinkConsentManager.md](./SonarAndUpdate/Backend/UpdatePackages/GuiaAtualizacaoPacotes-KinkConsentManager.md) | Procedimento CPM/NuGet do backend (.NET 10) |
+| [TravasTecnologicas-Conflitos-BreakingChanges.md](./SonarAndUpdate/Backend/UpdatePackages/TravasTecnologicas-Conflitos-BreakingChanges.md) | Travas TRV-01..11 (EF 9, MediatR via SDK, NUnit 4, Swashbuckle 10) |
+| [2026-11-29-ConjuntoHomologado.md](./SonarAndUpdate/Backend/UpdatePackages/2026-11-29-ConjuntoHomologado.md) | Baseline homologado backend (EF `9.0.23`, 248 testes NUnit) |
 | [frontend/README.md](../frontend/README.md) | Guia rápido do pacote Angular CLI e comandos locais |

@@ -12,7 +12,7 @@ export type QuickFillKeyAction =
 
 const SAME_ANSWER_KEY = '=';
 const CLEAR_KEY = '0';
-const DIGIT_CODE = /^(?:Digit|Numpad)([0-9])$/;
+const DIGIT_CODE = /^(?:Digit|Numpad)(\d)$/;
 
 /**
  * Teclas do teclado numérico com NumLock desligado (navegação e `Insert`, no lugar do 0): não são dígitos, apesar do
