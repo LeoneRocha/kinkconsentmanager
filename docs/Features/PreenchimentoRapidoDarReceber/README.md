@@ -118,7 +118,7 @@ Nenhuma. Decisões do PO em 24/12/2026 (comparação em `prototipo-cores.html`):
 
 ## Implementação (só frontend)
 
-Sem mudança no backend, no catálogo, no formato das respostas, nas exportações nem nos outros modos.
+Na entrega original, sem mudança no backend, no catálogo, no formato das respostas, nas exportações nem nos outros modos.
 
 1. **Passos** (`quick-fill-wizard-modal.component.ts`): `steps()` gera um passo por pergunta. `QuickFillStep` troca `roleField`/`roleLabel` por uma lista `roles` (um ou dois papéis, com campo, rótulo, frase e ícone). A `key` passa a ser o `item.id`.
 2. **Respostas:** o patch leva só o papel alterado; `=` e `0` levam os dois num único patch. Como `answers()` só atualiza depois da emissão, o avanço considera a resposta atual somada ao patch.
@@ -147,7 +147,29 @@ Pedido do PO em `2026-12-24`. Em `/checklist/export`, sai o botão "Restaurar ba
 - **Zoom no iPhone:** campos de texto do preenchimento com pelo menos 16px em aparelhos de toque.
 - **Alvo de toque:** recusas em caixa de marcar com 44px (hoje 42px).
 
+## Atualização: ordem dos grupos por tipo de resposta
+
+Pedido do PO em `2026-12-24`. No Preenchimento Rápido e no Guiado, "Atração física e fantasia" (escolha) aparecia entre "Atos sexuais" e "Bondage e Contenção" (escala), porque a ordem vinha só do `orderLanguage`. Quem respondia mudava de tipo de resposta no meio do caminho.
+
+Cada grupo do catálogo passa a declarar o **grupo de ordenação**, no campo `orderGroup`:
+
+| Valor | `ChecklistOrderGroupType` | Grupos |
+| --- | --- | --- |
+| 0 | `MultipleChoice` (escolha única, múltipla e texto) | Segurança, Saúde e Aftercare; Materiais e instrumentos preferidos; Atração física e fantasia (só na Completa) |
+| 1 | `ScaleChoice` (escala) | Todos os demais |
+
+- **Ordem dos grupos:** `orderGroup`, depois `orderLanguage` do idioma, depois `order`. No `UserCustom`, `orderGroup` e depois `order`.
+- **Ordem das perguntas dentro do grupo:** não muda. Alfabética na Mínima e na Completa, numérica nos personalizados e modelos.
+- **Onde vale:** nos quatro modos, na prévia, no link compartilhado e em todas as exportações, pela mesma função (`sortGroupsForLanguage`).
+- **Edições:** Mínima (2 grupos de escolha e 7 de escala) e Completa (3 e 11). Na Mínima, a ordem visível não muda.
+- **Catálogo sem o campo:** o frontend deduz pelas perguntas (com alguma escala é 1); o backend carrega com o valor nulo.
+- **Script do catálogo:** `npm.cmd run catalog:uids` preenche o campo que faltar e recusa valor que não combine com as perguntas.
+- **Editor de checklist (futuro):** todo grupo salvo precisa do `orderGroup`; arrastar um grupo só muda a posição dentro do mesmo valor. Regras nos [planos do editor](../peding/EditorChecklist/PLANO_IMPLEMENTACAO_FRONTEND.md).
+- **Sem impacto nas respostas:** UIDs, `schemaVersion` (`3.1`) e formato das respostas são os mesmos; não há migration.
+
 ## Testes
+
+- **Ordem dos grupos:** escolha antes de escala nas duas edições e nos três idiomas; as quatro edições no ordenador; campo ausente ou inválido; paridade do enum e dos catálogos entre frontend e backend.
 
 - **Passos:** um por pergunta; 51 na Mínima e 186 na Completa; pergunta de papel único com um lado.
 - **Teclas:** cada número e cada letra, maiúscula e minúscula, nas duas ordens; repetir desmarca; `=` com nenhum, um e dois lados respondidos; `0` limpa os dois num patch; `event.repeat`, `Ctrl` e campo de texto ignorados; letra sem efeito em papel único, escolha e texto.
@@ -175,3 +197,4 @@ Pedido do PO em `2026-12-24`. Em `/checklist/export`, sai o botão "Restaurar ba
 | 12 | Correções da revisão | ✅ |
 | 13 | Correções do QA no navegador | ✅ |
 | 14 | Recusa marcada com a cor do tema nas perguntas de texto | ✅ |
+| 15 | Ordem dos grupos por tipo de resposta (`orderGroup`) | ✅ |

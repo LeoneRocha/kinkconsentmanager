@@ -1,4 +1,5 @@
 import { ChecklistSchema, GroupDefinition } from '../models';
+import { ChecklistOrderGroupType } from '../models/enums/checklist-order-group-type';
 import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 
 /** Número de ordem por idioma (`orderLanguage`) indexado pelo `id` do grupo; só grupos que o definem. */
@@ -8,6 +9,7 @@ export type GroupOrderLanguageMap = Readonly<Record<string, number>>;
 interface OrderableGroup {
   readonly id: string;
   readonly order: number;
+  readonly orderGroup?: ChecklistOrderGroupType;
 }
 
 /** Linhas agrupadas de exportação; só o `groupId` importa para a ordem. */
@@ -40,9 +42,14 @@ export function resolveGroupOrder(
     : group.order;
 }
 
+/** Posição do grupo de ordenação; sem o campo (schema não normalizado), vale como escala. */
+function orderGroupRank(group: OrderableGroup): number {
+  return group.orderGroup ?? ChecklistOrderGroupType.ScaleChoice;
+}
+
 /**
- * Devolve uma cópia dos grupos ordenada pela ordem efetiva (`resolveGroupOrder`).
- * Desempate estável pelo `order` do catálogo e, por fim, pela posição original.
+ * Devolve uma cópia dos grupos ordenada pelo grupo de ordenação (`orderGroup`, em todas as edições) e, dentro
+ * dele, pela ordem efetiva (`resolveGroupOrder`). Desempate estável pelo `order` do catálogo e, por fim, pela posição original.
  */
 export function sortGroupsForLanguage<T extends OrderableGroup>(
   groups: readonly T[],
@@ -54,19 +61,21 @@ export function sortGroupsForLanguage<T extends OrderableGroup>(
     groups.some(
       (group) => resolveGroupOrder(group, versionType, orderLanguageById) !== group.order,
     );
-  if (!hasLanguageOrder) {
-    // Sem número por idioma, vale a ordem em que o catálogo entregou os grupos (já ordenada por `order`).
-    return [...groups];
-  }
   return groups
     .map((group, position) => ({
       group,
-      effective: resolveGroupOrder(group, versionType, orderLanguageById),
+      // Sem número por idioma, vale a ordem em que o catálogo entregou os grupos (já ordenada por `order`).
+      effective: hasLanguageOrder
+        ? resolveGroupOrder(group, versionType, orderLanguageById)
+        : position,
       position,
     }))
     .sort(
       (a, b) =>
-        a.effective - b.effective || a.group.order - b.group.order || a.position - b.position,
+        orderGroupRank(a.group) - orderGroupRank(b.group) ||
+        a.effective - b.effective ||
+        a.group.order - b.group.order ||
+        a.position - b.position,
     )
     .map((entry) => entry.group);
 }

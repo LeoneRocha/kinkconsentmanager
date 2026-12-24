@@ -42,6 +42,8 @@ interface CatalogView {
 const MINIMAL = rawMinimal as unknown as CatalogView;
 const COMPLETE = rawComplete as unknown as CatalogView;
 
+import { normalizeChecklistCatalog } from '../../services/checklist-catalog.service';
+import { sortGroupsForLanguage } from '../../utils/group-order.helpers';
 import { LEGACY_SCALE_CHOICE_MAP } from '../../utils/checklist-answer-sanitizer';
 /** Grupos novos da Completa: os 4 do lote 1 e `grp_attraction_fantasy` (lote 2). */
 const NEW_GROUP_IDS = [
@@ -417,6 +419,38 @@ describe('Complete checklist catalog integrity (checklist-v1-complete.json)', ()
         Array.from({ length: 14 }, (_, index) => index + 1),
       );
       expect(dict.groups['grp_attraction_fantasy']?.orderLanguage).toBe(lang === 'en-US' ? 11 : 5);
+    },
+  );
+
+  // Cenário: Mínima e Completa reais, com o orderLanguage de cada idioma.
+  // Objetivo: nenhum grupo de escala fica entre os de escolha; "Atração física e fantasia" é o terceiro da Completa.
+  it.each(SUPPORTED_I18N_LOCALES)(
+    'should show every choice group before the scales in %s',
+    (lang) => {
+      const { dict } = loadLocaleBundle(lang);
+      const orders = Object.fromEntries(
+        Object.entries(dict.groups).map(([id, group]) => [id, group.orderLanguage ?? 0]),
+      );
+      const choiceGroups = ['grp_safety_health', 'grp_preferred_materials_tools'];
+
+      const [minimal, complete] = [rawMinimal, rawComplete].map((raw) => {
+        const schema = normalizeChecklistCatalog(raw);
+        return sortGroupsForLanguage(schema.groups, schema.versionType, orders);
+      });
+
+      expect(minimal.map((group) => group.orderGroup)).toEqual([0, 0, 1, 1, 1, 1, 1, 1, 1]);
+      expect(minimal.slice(0, 2).map((group) => group.id)).toEqual(choiceGroups);
+      expect(complete.slice(0, 3).map((group) => group.id)).toEqual([
+        ...choiceGroups,
+        'grp_attraction_fantasy',
+      ]);
+      const isScale = (type: number) => type === ChecklistQuestionType.ScaleMatrix;
+      expect(
+        complete.slice(0, 3).flatMap((group) => group.items.filter((item) => isScale(item.type))),
+      ).toEqual([]);
+      expect(
+        complete.slice(3).flatMap((group) => group.items.filter((item) => !isScale(item.type))),
+      ).toEqual([]);
     },
   );
 });

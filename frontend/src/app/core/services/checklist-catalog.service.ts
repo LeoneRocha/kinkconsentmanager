@@ -15,7 +15,9 @@ import {
 } from '../models/checklist-catalog.raw.model';
 import {
   ChecklistItemOriginType,
+  ChecklistOrderGroupType,
   ChecklistParticipantRoleType,
+  ChecklistQuestionType,
   ChecklistRolePairType,
   ChecklistVersionType,
   parseOrigin,
@@ -289,6 +291,22 @@ function normalizeItem(
   return { ...normalized, options: sortByOrder(options) };
 }
 
+/** Lê o grupo de ordenação; ausente ou não mapeado, deduz das perguntas: com alguma escala é `ScaleChoice`. */
+function normalizeOrderGroup(
+  raw: RawEnumValue | undefined,
+  items: readonly ItemDefinition[],
+): ChecklistOrderGroupType {
+  if (
+    raw === ChecklistOrderGroupType.MultipleChoice ||
+    raw === ChecklistOrderGroupType.ScaleChoice
+  ) {
+    return raw;
+  }
+  return items.some((item) => item.type === ChecklistQuestionType.ScaleMatrix)
+    ? ChecklistOrderGroupType.ScaleChoice
+    : ChecklistOrderGroupType.MultipleChoice;
+}
+
 /** Normaliza um grupo: valida UID e unicidade, normaliza as perguntas e as ordena. */
 function normalizeGroup(raw: RawGroupDefinition, registry: UidRegistry): GroupDefinition {
   const groupUid = assertUid(raw.groupUid, GROUP_UID_PATTERN, 'groupUid', raw.id);
@@ -310,6 +328,7 @@ function normalizeGroup(raw: RawGroupDefinition, registry: UidRegistry): GroupDe
     groupUid,
     languageStringKey: raw.languageStringKey ?? raw.id,
     origin: parseOrigin(raw.origin) ?? DEFAULT_ORIGIN,
+    orderGroup: normalizeOrderGroup(raw.orderGroup, items),
     rolePairId: normalizeRolePair(raw.rolePairId) ?? DEFAULT_ROLE_PAIR,
     ...(participantRoles ? { participantRoles } : {}),
     items: sortByOrder(items),

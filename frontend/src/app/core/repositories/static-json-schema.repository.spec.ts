@@ -29,6 +29,7 @@ const VALID_SCHEMA: ChecklistSchema = buildSchema({
     buildGroup({
       id: 'safety',
       order: 1,
+      orderGroup: 0,
       defaultDualRole: false,
       rolePairId: ChecklistRolePairType.General,
       items: [{ id: 'safeword', type: ChecklistQuestionType.RestrictedText, maxLength: 200 }],

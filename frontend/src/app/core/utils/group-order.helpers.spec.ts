@@ -1,4 +1,5 @@
 import { ChecklistSchema } from '../models';
+import { ChecklistOrderGroupType } from '../models/enums/checklist-order-group-type';
 import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 import { buildGroup, buildSchema } from '../testing/checklist-schema.fixtures';
 import {
@@ -145,6 +146,35 @@ describe('group-order.helpers', () => {
 
       // Assert
       expect(result.map((group) => group.id)).toEqual([GROUP_CHARLIE, GROUP_BRAVO, GROUP_ALPHA]);
+    });
+  });
+
+  describe('orderGroup', () => {
+    // Cenário: o único grupo de escolha é o último pelo order e pelo orderLanguage.
+    // Objetivo: ele vem primeiro em toda edição; os de escala seguem a regra da edição entre si.
+    it.each([
+      [ChecklistVersionType.Minimal, [GROUP_CHARLIE, GROUP_BRAVO, GROUP_ALPHA]],
+      [ChecklistVersionType.Complete, [GROUP_CHARLIE, GROUP_BRAVO, GROUP_ALPHA]],
+      [ChecklistVersionType.TemplateCustom, [GROUP_CHARLIE, GROUP_BRAVO, GROUP_ALPHA]],
+      [ChecklistVersionType.UserCustom, [GROUP_CHARLIE, GROUP_ALPHA, GROUP_BRAVO]],
+    ])('should show choice groups before scale groups in version %s', (versionType, expected) => {
+      // Arrange
+      const [alpha, bravo, charlie] = buildThreeGroups();
+      const groups = [
+        { ...alpha, orderGroup: ChecklistOrderGroupType.ScaleChoice },
+        { ...bravo, orderGroup: ChecklistOrderGroupType.ScaleChoice },
+        { ...charlie, orderGroup: ChecklistOrderGroupType.MultipleChoice },
+      ];
+
+      // Act
+      const result = sortGroupsForLanguage(groups, versionType, {
+        [GROUP_ALPHA]: 2,
+        [GROUP_BRAVO]: 1,
+        [GROUP_CHARLIE]: 3,
+      });
+
+      // Assert
+      expect(result.map((group) => group.id)).toEqual(expected);
     });
   });
 

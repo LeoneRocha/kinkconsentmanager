@@ -6,7 +6,7 @@ Decisões do PO (`2026-12-23`). Só frontend: o catálogo, o backend e o `schema
 
 - **Edições base** (Mínima, `versionType` 0, e Completa, 1): as perguntas de cada grupo seguem a ordem alfabética do idioma atual, pelo rótulo exibido.
 - **`UserCustom` (2) e `TemplateCustom` (3):** ordem numérica (`order`). O editor futuro grava a ordem escolhida no `order`.
-- **Grupos:** não mudam (`orderLanguage`, senão `order`).
+- **Grupos:** não mudam (`orderLanguage`, senão `order`). Atualização de `2026-12-24`: antes disso vale o `orderGroup`, escolha antes de escala ([detalhes](../../PreenchimentoRapidoDarReceber/README.md#atualização-ordem-dos-grupos-por-tipo-de-resposta)).
 - **Sem exceções:** todos os grupos entram, inclusive Segurança, Saúde e Aftercare; o sistema de Safeword deixa de ficar no topo.
 - Perguntas de escala, escolha e texto se misturam na ordem alfabética.
 - Vale em todas as telas, no painel de respostas padrão do perfil (só as perguntas; os grupos ficam como no catálogo) e em PNG, PDF, XLSX, CSV, impressão e link.

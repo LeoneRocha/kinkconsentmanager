@@ -2,6 +2,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { ChecklistItemOriginType } from '../checklist-item-origin-type';
 import { ChecklistOptOutType } from '../checklist-opt-out-type';
+import { ChecklistOrderGroupType } from '../checklist-order-group-type';
 import { ChecklistParticipantRoleType } from '../checklist-participant-role-type';
 import { ChecklistQuestionType } from '../checklist-question-type';
 import { ChecklistReviewStatusType } from '../checklist-review-status-type';
@@ -144,6 +145,24 @@ describe('enum parity FE x BE (versionType, numeric only)', () => {
     // Assert
     expect(csMembers).toEqual({ Minimal: 0, Complete: 1, UserCustom: 2, TemplateCustom: 3 });
     expect(tsMembers).toEqual(csMembers);
+  });
+});
+
+describe('enum parity FE x BE (orderGroup, numeric only)', () => {
+  it('should have the same member names and numbers as ChecklistOrderGroupType.cs and the script map', () => {
+    // Cenário: o grupo de ordenação só existe como número no catálogo.
+    // Objetivo: nomes e valores idênticos ao backend e ao script, inclusive o 0.
+    // Arrange
+    const csMembers = readCsMembers('ChecklistOrderGroupType.cs');
+    const map = (enumMaps as Record<string, Record<string, number>>)['ORDER_GROUP_MAP'];
+
+    // Act
+    const tsMembers = readTsMembers(ChecklistOrderGroupType);
+
+    // Assert
+    expect(csMembers).toEqual({ MultipleChoice: 0, ScaleChoice: 1 });
+    expect(tsMembers).toEqual(csMembers);
+    expect(map).toEqual({ multiple_choice: 0, scale_choice: 1 });
   });
 });
 

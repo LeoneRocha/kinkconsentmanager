@@ -170,6 +170,7 @@ Observe que a **primeira pergunta** foi herdada do template (`origin: 0`, manten
       "groupUid": "group_ccdf7e63-ec58-442f-be8c-f162b3248dc3",
       "id": "grp_safety_health",
       "order": 1,
+      "orderGroup": 0,
       "defaultDualRole": false,
       "rolePairId": 0,
       "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],

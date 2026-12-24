@@ -55,13 +55,17 @@ export function buildCompleteTexts(lang: string): ResolvedPreviewTexts {
   };
 }
 
-/** IDs dos grupos na ordem do idioma (`orderLanguage`), calculada só dos textos. */
+/** IDs dos grupos na ordem exibida: `orderGroup` do catálogo e, dentro dele, `orderLanguage` do idioma. */
 export function expectedGroupIdsForLanguage(
   schema: ChecklistSchema,
   texts: ResolvedPreviewTexts,
 ): readonly string[] {
   return [...schema.groups]
-    .sort((a, b) => (texts.groupOrders?.[a.id] ?? a.order) - (texts.groupOrders?.[b.id] ?? b.order))
+    .sort(
+      (a, b) =>
+        (a.orderGroup ?? 0) - (b.orderGroup ?? 0) ||
+        (texts.groupOrders?.[a.id] ?? a.order) - (texts.groupOrders?.[b.id] ?? b.order),
+    )
     .map((group) => group.id);
 }
 

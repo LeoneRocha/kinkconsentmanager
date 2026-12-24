@@ -73,8 +73,8 @@ describe('FullGridPreviewComponent with the whole Complete catalog (RC-43)', () 
     );
   });
 
-  // Cenário: Completa renderizada em pt-BR e en-US, cujos orderLanguage divergem (atração é o 5o e o 11o).
-  // Objetivo: a ordem dos grupos muda com o idioma, provando que o orderLanguage é aplicado ao catálogo inteiro.
+  // Cenário: Completa renderizada em pt-BR e en-US, cujos orderLanguage divergem (fluidos corporais é o 9o e o 5o).
+  // Objetivo: a ordem dos grupos muda com o idioma, mas o grupo de escolha (atração) fica em 3o nos dois, antes dos de escala.
   it('should apply a different group order per language', async () => {
     // Arrange
     const orders = new Map<string, readonly string[]>();
@@ -97,8 +97,10 @@ describe('FullGridPreviewComponent with the whole Complete catalog (RC-43)', () 
 
     // Assert
     expect(orders.get('pt-BR')).not.toEqual(orders.get('en-US'));
-    expect(orders.get('pt-BR')?.indexOf('grp_attraction_fantasy')).toBe(4);
-    expect(orders.get('en-US')?.indexOf('grp_attraction_fantasy')).toBe(10);
+    expect(orders.get('pt-BR')?.indexOf('grp_attraction_fantasy')).toBe(2);
+    expect(orders.get('en-US')?.indexOf('grp_attraction_fantasy')).toBe(2);
+    expect(orders.get('pt-BR')?.indexOf('grp_body_fluids')).toBe(8);
+    expect(orders.get('en-US')?.indexOf('grp_body_fluids')).toBe(4);
   });
 
   // Cenário: Completa sem nenhuma resposta.

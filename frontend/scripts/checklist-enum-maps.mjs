@@ -24,6 +24,9 @@ export const ROLE_PAIR_MAP = Object.freeze({
   self_partner: 3,
 });
 
+/** Grupos de ordenação (`ChecklistOrderGroupType`); no catálogo, só como número. */
+export const ORDER_GROUP_MAP = Object.freeze({ multiple_choice: 0, scale_choice: 1 });
+
 /** Papéis de participante. */
 export const PARTICIPANT_ROLE_MAP = Object.freeze({
   top: 0,

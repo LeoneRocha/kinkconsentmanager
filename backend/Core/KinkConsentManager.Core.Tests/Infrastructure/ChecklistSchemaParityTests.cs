@@ -52,11 +52,12 @@ public sealed class ChecklistSchemaParityTests
                 Id: g.GetProperty("id").GetString()!,
                 Key: g.GetProperty("languageStringKey").GetString()!,
                 Order: g.GetProperty("order").GetInt32(),
-                Origin: (ChecklistItemOriginType)g.GetProperty("origin").GetInt32()))
+                Origin: (ChecklistItemOriginType)g.GetProperty("origin").GetInt32(),
+                OrderGroup: (ChecklistOrderGroupType?)g.GetProperty("orderGroup").GetInt32()))
             .OrderBy(g => g.Uid, StringComparer.Ordinal)
             .ToArray();
         var embeddedGroupRows = embedded.Groups
-            .Select(g => (g.GroupUid, g.LegacyId, g.LanguageStringKey, g.Order, g.Origin))
+            .Select(g => (g.GroupUid, g.LegacyId, g.LanguageStringKey, g.Order, g.Origin, g.OrderGroup))
             .OrderBy(g => g.GroupUid, StringComparer.Ordinal)
             .ToArray();
 
@@ -124,7 +125,7 @@ public sealed class ChecklistSchemaParityTests
                 .Should().BeEquivalentTo(embedded.ValidScales);
             frontendRootRoles.Should().Equal(Enum.GetValues<ChecklistParticipantRoleType>().Select(r => (int)r));
             embeddedNodeRows.Should().Equal(frontendNodeRows);
-            embeddedGroupRows.Should().Equal(frontendGroupRows.Select(g => (g.Uid, g.Id, g.Key, g.Order, g.Origin)));
+            embeddedGroupRows.Should().Equal(frontendGroupRows.Select(g => (g.Uid, g.Id, g.Key, g.Order, g.Origin, g.OrderGroup)));
             embeddedItemRows.Should().Equal(frontendItemRows.Select(i => (i.Uid, i.GroupUid, i.Id, i.Key, i.Type, i.Order, i.Eligible, i.Origin, i.AllowOther, i.MaxLength)));
             embeddedOptionRows.Should().Equal(frontendOptionRows.Select(o => (o.Uid, o.QuestionUid, o.Id, o.Key, o.Order)));
             embedded.Items.Count(i => i.ProfileEligible).Should().Be(versionType == ChecklistVersionType.Minimal ? 6 : 17);

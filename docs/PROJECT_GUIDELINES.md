@@ -52,6 +52,7 @@ Quando houver divergência entre documentos:
 - Toda inclusão, remoção ou renomeação de ID no schema exige atualização simultânea em **todos** os arquivos de tradução (`pt-BR`, `en-US`, `es-ES`) e aprovação automática do teste [schema-integrity.spec.ts](../frontend/src/app/core/models/__tests__/schema-integrity.spec.ts).
 - Alterações incompatíveis com rascunhos salvos exigem evolução explícita de `schemaVersion`.
 - **UIDs congelados (D-03, D-11):** grupos, perguntas e opções têm UID `group_<guid>`, `question_<guid>` e `option_<guid>`, gerado uma única vez por `npm.cmd run catalog:uids` e gravado no catálogo. Nunca gere UID em tempo de execução. No golden [checklist-uid-golden.json](../frontend/src/app/core/models/__tests__/checklist-uid-golden.json) (`id -> uid`), entrada existente nunca muda; só entram novas.
+- **Ordem dos grupos:** todo grupo do catálogo declara `orderGroup` (0 escolha e texto, 1 escala), que ordena antes do `orderLanguage` e do `order`. Não misturar escala com escolha no mesmo grupo das edições base.
 - **Ordem das perguntas:** nas edições base (Mínima e Completa) a tela ordena as perguntas de cada grupo pelo rótulo do idioma, e o `order` é só desempate e fallback de pergunta sem tradução; no `UserCustom` e no `TemplateCustom` o `order` é a ordem exibida.
 - **Catálogo (D-18):** a versão atual é `"3.1"`, com enumeradores numéricos. `3.0`, `2.0`, `1.0.0` e `1.1.0` seguem aceitas. Regex aceito: `^\d+\.\d+(\.\d+)?$`.
 - **Enums congelados (EN):** os enumeradores do checklist (`ChecklistQuestionType`, `ChecklistItemOriginType`, `ChecklistRolePairType`, `ChecklistParticipantRoleType`, `ChecklistScaleLevelType`, `ChecklistReviewStatusType`, `ChecklistOptOutType`) começam em 0 e são congelados. Nunca reordene, renumere ou reutilize um valor; valor novo entra só no fim. Os enums C# (`Domain/Enums/`) e TypeScript (`core/models/enums/`) devem ter os mesmos valores. Valor não mapeado: a leitura ignora e preserva o bruto; a entrada rejeita.
@@ -157,7 +158,7 @@ kinkconsentmanager/
 | Testes & Coverage | **Jest** `^30.5.2`, `jest-preset-angular` `^17.0.3`, `jest-environment-jsdom` `^30.5.2`, `jsdom` `^28.0.0`, `@types/jest` `^30.0.0` |
 | Reporters & Qualidade | `jest-junit`, `jest-html-reporter`, `jest-sonar`, `jest-stare`, `jest-html-reporters`, Prettier `^3.10.1`, SonarCloud |
 | Runtime Verificado | Node `24.17.0` · npm `11.13.0` (`packageManager` `npm@11.14.1`) · Angular CLI `22.3.0` |
-| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (Notification Dispatch + Resiliência/Auto-Recuperação de Startup), EF Core **`9.0.23`** + Npgsql **`9.0.4`** (`EnableRetryOnFailure`), NUnit 4 (**1127** Core + **153** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-12-05](./SonarAndUpdate/Backend/UpdatePackages/2026-12-05-ConjuntoHomologado.md) + upgrade SDK `2026-12-06` |
+| **Backend** | .NET 10, `SmartCoreHub.Core.SDK` **`20261206.2346.0`** (Notification Dispatch + Resiliência/Auto-Recuperação de Startup), EF Core **`9.0.23`** + Npgsql **`9.0.4`** (`EnableRetryOnFailure`), NUnit 4 (**1132** Core + **153** API), Sonar (`backend/sonar-project.properties`) — [Conjunto Homologado 2026-12-05](./SonarAndUpdate/Backend/UpdatePackages/2026-12-05-ConjuntoHomologado.md) + upgrade SDK `2026-12-06` |
 
 ### 2.4 Escopo Funcional V1 vs. Roadmap V2+
 
@@ -350,8 +351,8 @@ npm.cmd audit --omit=dev
 
 Verificado em `2026-12-24`.
 
-- **Suíte:** `262 passed, 262 total` arquivos `.spec.ts` · `2321 passed, 2321 total` testes unitários (`0` falhas).
-- **Backend (NUnit):** `1127` em `KinkConsentManager.Core.Tests` · `153` em `KinkConsentManager.API.Tests`.
+- **Suíte:** `262 passed, 262 total` arquivos `.spec.ts` · `2332 passed, 2332 total` testes unitários (`0` falhas).
+- **Backend (NUnit):** `1132` em `KinkConsentManager.Core.Tests` · `153` em `KinkConsentManager.API.Tests`.
 - **i18n:** `917` chaves sincronizadas nos 3 idiomas.
 - **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `291` UIDs (14 grupos, 186 perguntas, 91 opções).
 - **Cobertura Global Jest:** Statements **`92,42%`** · Branches **`80,28%`** · Functions **`92,87%`** · Lines **`92,27%`**.
@@ -397,7 +398,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 - [ ] Nenhum `[innerHTML]` inseguro ou vazamento de subscrição RxJS foi introduzido.
 - [ ] `npx.cmd tsc -p tsconfig.app.json --noEmit` e `tsconfig.spec.json` passam com `0` erros.
 - [ ] `npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"` conclui sem violações.
-- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**262/262 suítes · 2321/2321 testes** · **917** chaves i18n).
+- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**262/262 suítes · 2332/2332 testes** · **917** chaves i18n).
 - [ ] `npm.cmd run build:prod` conclui sem erros gerando artefatos e assets esperados.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades em dependências de produção.
 - [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` (FE + BE) permanecem consistentes; variáveis App Service alinhadas a [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).

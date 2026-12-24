@@ -24,6 +24,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as prettier from 'prettier';
 import {
+  ORDER_GROUP_MAP,
   ORIGIN_MAP,
   PARTICIPANT_ROLE_MAP,
   QUESTION_TYPE_MAP,
@@ -229,6 +230,13 @@ function validateEnums(catalog) {
   }
 }
 
+/** Grupo de ordenação esperado pelas perguntas: com alguma escala é `scale_choice`; senão, `multiple_choice`. */
+function expectedOrderGroup(items) {
+  return items.some((item) => item.type === QUESTION_TYPE_MAP.scale_matrix)
+    ? ORDER_GROUP_MAP.scale_choice
+    : ORDER_GROUP_MAP.multiple_choice;
+}
+
 /** Retorna uma cópia do catálogo com UIDs (`versionType` é gravado só na raiz), `languageStringKey`, ordem, origem e elegibilidade ao perfil. */
 function enrichCatalog(source, versionType) {
   const catalog = normalizeEnums(source);
@@ -279,10 +287,16 @@ function enrichCatalog(source, versionType) {
       languageStringKey: _l,
       origin: _orig,
       items: _items,
+      id,
+      order,
+      orderGroup,
       ...groupRest
     } = group;
     return {
       groupUid,
+      id,
+      order,
+      orderGroup: orderGroup ?? expectedOrderGroup(items),
       ...groupRest,
       languageStringKey: group.id,
       origin: ORIGIN_BASE,
@@ -324,6 +338,8 @@ function validateCatalog(catalog) {
   };
   for (const group of catalog.groups) {
     counts.groups++;
+    if (group.orderGroup !== expectedOrderGroup(group.items))
+      problems.push(`${group.id}: orderGroup ${group.orderGroup} does not match its questions`);
     track(group.groupUid, group.id);
     for (const item of group.items) {
       counts.questions++;

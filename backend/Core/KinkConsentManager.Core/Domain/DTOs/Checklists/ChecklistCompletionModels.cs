@@ -25,6 +25,7 @@ public sealed record ChecklistSchemaOptionDefinition(
 /// <param name="Origin">Origem do grupo (<see cref="ChecklistItemOriginType.Base"/> hoje; <see cref="ChecklistItemOriginType.Custom"/> reservado).</param>
 /// <param name="RolePairId">Par de papéis do grupo, quando declarado.</param>
 /// <param name="ParticipantRoles">Papéis de participante do grupo (vazio quando não declarados).</param>
+/// <param name="OrderGroup">Grupo de ordenação, quando declarado; a exibição ordena por ele antes de <paramref name="Order"/>.</param>
 public sealed record ChecklistSchemaGroupDefinition(
     string GroupUid,
     string LegacyId,
@@ -32,7 +33,8 @@ public sealed record ChecklistSchemaGroupDefinition(
     int Order,
     ChecklistItemOriginType Origin,
     ChecklistRolePairType? RolePairId = null,
-    IReadOnlyList<ChecklistParticipantRoleType>? ParticipantRoles = null);
+    IReadOnlyList<ChecklistParticipantRoleType>? ParticipantRoles = null,
+    ChecklistOrderGroupType? OrderGroup = null);
 
 /// <summary>Definição estrutural de um item (pergunta) do catálogo do checklist.</summary>
 /// <param name="QuestionUid">UID estável da pergunta (<c>question_&lt;guid&gt;</c>).</param>

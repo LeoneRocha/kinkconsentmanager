@@ -395,6 +395,26 @@ describe('ChecklistCatalogService', () => {
     }
   });
 
+  // Cenário: catálogo real com o campo ausente ou com valor fora do mapa em todos os grupos.
+  // Objetivo: deduzir o grupo de ordenação pelas perguntas, com o mesmo resultado do arquivo.
+  it.each([undefined, 9, 'scale_choice'])('should infer orderGroup when it is %s', (orderGroup) => {
+    // Arrange
+    const declared = normalizeChecklistCatalog(rawCompleteCatalog);
+    const raw = {
+      ...rawCompleteCatalog,
+      groups: rawCompleteCatalog.groups.map((group) => ({ ...group, orderGroup })),
+    };
+
+    // Act
+    const inferred = normalizeChecklistCatalog(raw);
+
+    // Assert
+    expect(inferred.groups.map((group) => group.orderGroup)).toEqual(
+      declared.groups.map((group) => group.orderGroup),
+    );
+    expect(new Set(inferred.groups.map((group) => group.orderGroup))).toEqual(new Set([0, 1]));
+  });
+
   it('should keep the questions that only exist in the Complete catalog out of the Minimal catalog', () => {
     // Cenário: catálogos reais da Mínima e da Completa.
     // Objetivo: o checklist Mínimo não vê (nem conta) nenhuma pergunta ou grupo exclusivo da Completa.

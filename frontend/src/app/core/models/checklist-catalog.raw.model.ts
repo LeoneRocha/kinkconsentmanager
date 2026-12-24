@@ -59,6 +59,8 @@ export interface RawGroupDefinition {
   readonly origin?: RawEnumValue;
   readonly id: string;
   readonly order: number;
+  /** Grupo de ordenação (`ChecklistOrderGroupType`); ausente em catálogos antigos. */
+  readonly orderGroup?: RawEnumValue;
   readonly defaultDualRole: boolean;
   readonly rolePairId: RawEnumValue;
   readonly participantRoles?: readonly RawEnumValue[];

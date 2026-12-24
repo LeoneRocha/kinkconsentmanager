@@ -1,4 +1,5 @@
 import { ChecklistItemOriginType } from './enums/checklist-item-origin-type';
+import { ChecklistOrderGroupType } from './enums/checklist-order-group-type';
 import { ChecklistParticipantRoleType } from './enums/checklist-participant-role-type';
 import { ChecklistQuestionType } from './enums/checklist-question-type';
 import { ChecklistRolePairType } from './enums/checklist-role-pair-type';
@@ -86,6 +87,8 @@ export interface GroupDefinition {
   readonly origin: ChecklistItemOriginType;
   readonly id: string;
   readonly order: number;
+  /** Grupo de ordenação: ordena antes do `orderLanguage` e do `order`; o normalizador sempre preenche. */
+  readonly orderGroup?: ChecklistOrderGroupType;
   readonly defaultDualRole: boolean;
   readonly rolePairId: ChecklistRolePairType;
   readonly participantRoles?: readonly ChecklistParticipantRoleType[];

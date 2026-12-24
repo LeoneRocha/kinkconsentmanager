@@ -643,6 +643,42 @@ public sealed class ChecklistSchemaCatalogTests
         act.Should().Throw<InvalidOperationException>().WithMessage("*id and value must be the same scale level*");
     }
 
+    [TestCase(ChecklistVersionType.Minimal, 2)]
+    [TestCase(ChecklistVersionType.Complete, 3)]
+    public void GetSchema_WhenLoadingEmbeddedCatalog_ShouldSeparateChoiceGroupsFromScaleGroups(ChecklistVersionType versionType, int choiceGroups)
+    {
+        // Cenário: Catálogos embutidos da Mínima e da Completa.
+        // Objetivo: Todo grupo declara o grupo de ordenação, e ele combina com o tipo das perguntas.
+        var sut = ChecklistCatalogTestFactory.Create(Mock.Of<IAppLogger>(), [new EmbeddedChecklistCatalogProvider()], "embedded");
+
+        var schema = sut.GetSchema(versionType, "3.1")!;
+
+        var scaleGroupUids = schema.Items
+            .Where(i => i.Type == ChecklistQuestionType.ScaleMatrix)
+            .Select(i => i.GroupUid)
+            .ToHashSet(StringComparer.Ordinal);
+        using (Assert.EnterMultipleScope())
+        {
+            schema.Groups.Count(g => g.OrderGroup == ChecklistOrderGroupType.MultipleChoice).Should().Be(choiceGroups);
+            schema.Groups.Should().OnlyContain(g =>
+                g.OrderGroup == (scaleGroupUids.Contains(g.GroupUid) ? ChecklistOrderGroupType.ScaleChoice : ChecklistOrderGroupType.MultipleChoice));
+        }
+    }
+
+    [TestCase(null)]
+    [TestCase(9)]
+    [TestCase("scale_choice")]
+    public void GetSchema_WhenOrderGroupIsMissingOrUnmapped_ShouldLoadWithoutIt(object? orderGroup)
+    {
+        // Cenário: Grupo sem `orderGroup` (catálogo antigo), com número fora do mapa ou com texto.
+        // Objetivo: Carregar o catálogo e deixar o campo nulo.
+        var json = Mutate(root => root["groups"]![0]!["orderGroup"] = JsonValue.Create(orderGroup));
+
+        var schema = LoadSchema(json);
+
+        schema.Groups[0].OrderGroup.Should().BeNull();
+    }
+
     [Test]
     public void GetSchema_WhenOptionalEnumsAreUnmapped_ShouldIgnoreThemAndLogOnlyTheCount()
     {

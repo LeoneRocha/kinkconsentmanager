@@ -439,7 +439,7 @@ public sealed partial class UpsertChecklistTemplateRequestValidator : AbstractVa
 }
 ```
 
-*(Na Etapa 03, incluir também validação de UIDs `^group_`, `^question_`, `^option_`, unicidade de `order`, existência de `Options` quando `type` for `SingleChoice (0)` ou `MultipleChoice (1)` sem `allowOtherOption`, e atribuição explícita de `ErrorCode` e `MessageKey` via `ValidationFailure`.)*
+*(Na Etapa 03, incluir também validação de UIDs `^group_`, `^question_`, `^option_`, unicidade de `order`, `orderGroup` (0 ou 1) presente e coerente com os tipos das perguntas do grupo, existência de `Options` quando `type` for `SingleChoice (0)` ou `MultipleChoice (1)` sem `allowOtherOption`, e atribuição explícita de `ErrorCode` e `MessageKey` via `ValidationFailure`.)*
 
 ---
 

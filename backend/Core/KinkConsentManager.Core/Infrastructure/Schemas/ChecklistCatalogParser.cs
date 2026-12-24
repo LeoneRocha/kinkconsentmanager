@@ -33,6 +33,8 @@ internal static class ChecklistCatalogParser
     private const string OriginProperty = "origin";
     /// <summary>Nome da propriedade JSON do par de papéis.</summary>
     private const string RolePairProperty = "rolePairId";
+    /// <summary>Nome da propriedade JSON do grupo de ordenação.</summary>
+    private const string OrderGroupProperty = "orderGroup";
     /// <summary>Nome da propriedade JSON dos papéis de participante.</summary>
     private const string ParticipantRolesProperty = "participantRoles";
     /// <summary>Nome da propriedade JSON da chave de i18n.</summary>
@@ -280,8 +282,21 @@ internal static class ChecklistCatalogParser
                 order.Value,
                 ReadEnum<ChecklistItemOriginType>(element, OriginProperty, ChecklistEnumWire.TryReadOrigin, context) ?? ChecklistItemOriginType.Base,
                 ReadEnum<ChecklistRolePairType>(element, RolePairProperty, ChecklistEnumWire.TryReadRolePair, context),
-                ReadParticipantRoles(element, context).AsReadOnly())
+                ReadParticipantRoles(element, context).AsReadOnly(),
+                ReadEnum<ChecklistOrderGroupType>(element, OrderGroupProperty, TryReadOrderGroup, context))
             : null;
+    }
+
+    /// <summary>Lê o grupo de ordenação, que só existe como número; fora do mapa devolve <c>false</c>.</summary>
+    private static bool TryReadOrderGroup(JsonElement element, out ChecklistOrderGroupType? value, out string? raw)
+    {
+        raw = null;
+        value = element.ValueKind == JsonValueKind.Number
+            && element.TryGetInt32(out var number)
+            && number is (int)ChecklistOrderGroupType.MultipleChoice or (int)ChecklistOrderGroupType.ScaleChoice
+                ? (ChecklistOrderGroupType)number
+                : null;
+        return value is not null;
     }
 
     /// <summary>Lê os itens de um grupo, ordenados por <c>order</c>.</summary>

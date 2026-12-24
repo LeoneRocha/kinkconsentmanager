@@ -299,6 +299,7 @@ describe('Checklist Schema & i18n Integrity', () => {
         'items',
         'languageStringKey',
         'order',
+        'orderGroup',
         'origin',
         'participantRoles',
         'rolePairId',
