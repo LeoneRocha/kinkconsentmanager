@@ -26,7 +26,7 @@
     "valueHeader": "Respuesta",
     "notesHeader": "Notas",
     "loadingSchema": "Cargando checklist...",
-    "privacyNotice": "Sin cuenta, tus respuestas se quedan solo en este dispositivo. Con cuenta, se guardan de forma codificada, pero nuestro sistema puede abrirlas.",
+    "privacyNotice": "Sin cuenta, tus respuestas se quedan solo en este dispositivo. Con cuenta, se guardan de forma codificada, para tu seguridad y privacidad.",
     "footerCopyright": "Todos los derechos reservados.",
     "footerVersionLabel": "Versión",
     "footerBuildLabel": "compilación",

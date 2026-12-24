@@ -26,7 +26,7 @@
     "valueHeader": "Response",
     "notesHeader": "Notes",
     "loadingSchema": "Loading checklist...",
-    "privacyNotice": "Without an account, your answers stay on this device only. With an account, they are stored in scrambled form, but our system can open them.",
+    "privacyNotice": "Without an account, your answers stay on this device only. With an account, they are stored in scrambled form, for your security and privacy.",
     "footerCopyright": "All rights reserved.",
     "footerVersionLabel": "Version",
     "footerBuildLabel": "build",

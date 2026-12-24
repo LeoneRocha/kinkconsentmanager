@@ -10,6 +10,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 - **Perguntas de escolha:** as opções começam na mesma coluna das perguntas de escala e de texto. Em espaço estreito, o título continua acima. Escala e texto não mudaram.
 - **Texto en-US:** a pergunta "Bastinado" passa a se chamar "Foot whipping"; pt-BR e es-ES continuam "Bastinado".
+- **Rodapé (3 idiomas):** o aviso termina em "para sua segurança e privacidade". A Política de Privacidade continua explicando que o sistema consegue abrir a cópia on-line.
 - **Sonar, frontend:** `Object.hasOwn`, `dataset`, `\d`, `toHaveLength`, ordenação separada do `map` e import sem uso removido; um teste do catálogo passou a conferir o conteúdo carregado.
 - **Sonar, backend:** a validação de cada resposta foi dividida em três métodos (escala e recusa; origem e revisão; "Outro"), sem mudar as regras; testes com `Assert.EnterMultipleScope`.
 - **Documentação:** features concluídas em `Features/done/`, planejadas em `Features/peding/` e rejeitadas em `Features/rejected/`; guias de qualidade e de pacotes em `SonarAndUpdate/`; documentos do backend, marca, exemplos e referências em `others/`. Links dos documentos principais atualizados.
