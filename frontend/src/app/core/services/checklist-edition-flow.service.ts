@@ -129,6 +129,15 @@ export class ChecklistEditionFlowService {
     }
   }
 
+  /** A edição pedida é uma subida: há respostas na Mínima e ela é a Completa. */
+  isUpgradeTo(edition: ChecklistVersionType | null): boolean {
+    return (
+      this.checklistState.hasUserContent() &&
+      this.checklistState.versionType() === ChecklistVersionType.Minimal &&
+      edition === ChecklistVersionType.Complete
+    );
+  }
+
   /**
    * Abre o preenchimento na edição e no modo pedidos. Na edição em uso, continua sem tocar nas respostas; da Mínima com
    * conteúdo para a Completa, migra (mantém as respostas); nos demais casos de troca, inicia um novo preenchimento com a
@@ -143,11 +152,7 @@ export class ChecklistEditionFlowService {
     const current = this.checklistState.versionType();
     const hadContent = this.checklistState.hasUserContent();
     if (edition !== current) {
-      const isUpgrade =
-        hadContent &&
-        current === ChecklistVersionType.Minimal &&
-        edition === ChecklistVersionType.Complete;
-      const switched = isUpgrade
+      const switched = this.isUpgradeTo(edition)
         ? await this.upgrade(edition)
         : await this.replaceEdition(edition, hadContent);
       if (!switched) {

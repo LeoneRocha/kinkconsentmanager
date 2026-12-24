@@ -51,6 +51,22 @@ export const HANDSET_MEDIA_QUERY = '(max-width: 767.98px)';
  * Rota `/checklist`: tela inicial do formulário onde o usuário escolhe a edição (passo 1) e o modo de preenchimento
  * (passo 2), ou importa um rascunho JSON antes de seguir para `/checklist/fill`.
  */
+/** Rótulo de "continuar" do botão expresso, por modo. */
+const EXPRESS_CONTINUE_KEYS: Record<ChecklistViewMode, string> = {
+  classic: 'modePickerExpressContinueClassic',
+  quick_fill: 'modePickerExpressContinueQuickFill',
+  stepper: 'modePickerExpressContinueStepper',
+  full: 'modePickerExpressContinueFull',
+};
+
+/** Rótulo de "migrar e continuar" do botão expresso, por modo. */
+const EXPRESS_MIGRATE_KEYS: Record<ChecklistViewMode, string> = {
+  classic: 'modePickerExpressMigrateClassic',
+  quick_fill: 'modePickerExpressMigrateQuickFill',
+  stepper: 'modePickerExpressMigrateStepper',
+  full: 'modePickerExpressMigrateFull',
+};
+
 @Component({
   selector: 'app-checklist-start-page',
   imports: [MatButtonModule, ChecklistEditionPickerComponent, ChecklistModeSelectorComponent],
@@ -89,10 +105,16 @@ export class ChecklistStartPageComponent implements OnInit {
     { initialValue: false },
   );
 
-  /** Modo do botão expresso. */
-  protected readonly expressMode = computed<ChecklistViewMode>(() =>
-    this.isHandset() ? 'quick_fill' : 'classic',
-  );
+  /**
+   * Modo do botão expresso: ao continuar ou migrar, o último usado (`viewMode`, já salvo com o preenchimento);
+   * senão, o sugerido para o aparelho.
+   */
+  protected readonly expressMode = computed<ChecklistViewMode>(() => {
+    if (this.isUpgradeChoice() || this.answeredCount() > 0) {
+      return this.checklistState.viewMode();
+    }
+    return this.isHandset() ? 'quick_fill' : 'classic';
+  });
 
   /** Edições com cartão: as oferecidas e, se tiver conteúdo, a em uso, para nunca escondê-la. */
   private readonly visibleEditions = computed<readonly ChecklistVersionType[]>(() => {
@@ -132,12 +154,21 @@ export class ChecklistStartPageComponent implements OnInit {
   );
 
   /** Mínima em uso com respostas e Completa marcada: há duas saídas, migrar ou iniciar novo. */
-  protected readonly isUpgradeChoice = computed<boolean>(
-    () =>
-      this.checklistState.hasUserContent() &&
-      this.checklistState.versionType() === ChecklistVersionType.Minimal &&
-      this.selectedEdition() === ChecklistVersionType.Complete,
+  protected readonly isUpgradeChoice = computed<boolean>(() =>
+    this.flow.isUpgradeTo(this.selectedEdition()),
   );
+
+  /** Apresentação da edição marcada no passo 2; `null` com preenchimento iniciado ou sem a contagem. */
+  protected readonly editionIntro = computed<string | null>(() => {
+    this.i18n.currentLang();
+    const edition = this.selectedEdition();
+    if (edition === null || this.hasStartedChecklist()) {
+      return null;
+    }
+    const texts = CHECKLIST_EDITION_TEXTS[edition];
+    const count = this.questionCounts()[edition];
+    return texts && count !== undefined ? this.i18n.translateUi(texts.intro, { count }) : null;
+  });
 
   /** Título do passo 1. */
   protected readonly editionStepTitle = computed<string>(() => {
@@ -208,15 +239,9 @@ export class ChecklistStartPageComponent implements OnInit {
       quickStartButton: this.i18n.translateUi(
         this.isHandset() ? 'modePickerExpressStartQuickFill' : 'modePickerExpressStartClassic',
       ),
-      quickStartContinueButton: this.i18n.translateUi(
-        this.isHandset()
-          ? 'modePickerExpressContinueQuickFill'
-          : 'modePickerExpressContinueClassic',
-      ),
+      quickStartContinueButton: this.i18n.translateUi(EXPRESS_CONTINUE_KEYS[this.expressMode()]),
       upgradeChoiceHint: this.i18n.translateUi('modePickerUpgradeChoiceHint'),
-      migrateButton: this.i18n.translateUi(
-        this.isHandset() ? 'modePickerExpressMigrateQuickFill' : 'modePickerExpressMigrateClassic',
-      ),
+      migrateButton: this.i18n.translateUi(EXPRESS_MIGRATE_KEYS[this.expressMode()]),
       modesSectionTitle: this.translateWithFallback(
         'modePickerModesSectionTitle',
         'Modos de preenchimento',
@@ -361,10 +386,10 @@ export class ChecklistStartPageComponent implements OnInit {
 
   /** "Iniciar novo" no modo do botão clicado: na Completa quando é a alternativa à migração; senão, na em uso. */
   protected onStartNewChecklist(mode: ChecklistViewMode): void {
-    const isUpgradeChoice = this.isUpgradeChoice();
+    const upgradeTarget = this.isUpgradeChoice() ? this.selectedEdition() : null;
     void this.flow.runExclusive(() =>
-      isUpgradeChoice
-        ? this.flow.startNewEdition(ChecklistVersionType.Complete, mode)
+      upgradeTarget !== null
+        ? this.flow.startNewEdition(upgradeTarget, mode)
         : this.flow.startNew(mode),
     );
   }

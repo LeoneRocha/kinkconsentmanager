@@ -166,3 +166,39 @@ Chaves em `common`:
 - Passar para a Completa mantém todas as respostas e mostra as 135 perguntas novas sem resposta em todos os modos, na exportação e no link.
 - Nenhuma tela oferece descer de edição sem iniciar novo.
 - `check:i18n`, `test:ci`, `build:prod` e os testes do backend verdes; `ux` (se o PO aprovar) e `qa` aprovados.
+
+---
+
+## Ajuste pós-entrega 23/12/2026
+
+Pedidos do PO feitos depois da entrega. **Substituem** o desenho das seções 1, 3, 4, 5 e 6 onde houver conflito.
+
+### Painel e escolha
+
+- O painel volta a ter a seção **Ferramentas**, com um só cartão **Checklist**: "Escolher edição" (vai a `/checklist`) e "Começar/Continuar no Preenchimento Rápido" (sem escolha: Edição Mínima; em andamento: a edição em uso, sem sobrescrever). Não há rota `/checklists`; o `checklist-edition-card` foi removido.
+- Em `/checklist`, o **passo 1** escolhe a edição em cartões alternáveis (`aria-pressed` em `role="group"`); clicar no marcado desmarca. A edição em uso vem marcada. O **passo 2** só mostra o conteúdo com uma edição marcada; sem ela, mostra a dica (anunciada por `aria-live`).
+
+### Passo 2
+
+| Situação | Abertura | Ações |
+| -------- | -------- | ----- |
+| Nada iniciado | Apresentação da edição e sugestão de modo | Começar no Modo Clássico (celular: Preenchimento Rápido) |
+| Mesma edição em uso | Sugestão de modo | Continuar no último modo usado, e Iniciar novo |
+| Mínima em uso, Completa marcada | Aviso de migração (só de ida) e sugestão de modo | Migrar e continuar no último modo, ou Iniciar novo na Completa |
+| Completa em uso, Mínima marcada | Aviso no cartão | Começar, com confirmação de perda |
+
+O último modo é o `viewMode`, já salvo com o preenchimento (local e on-line); não há preferência nova. Rascunho sem esse campo vale **Guiado**, o padrão que o estado já usava. Celular é largura menor que 768 px.
+
+### Aparência e navegação
+
+- Cartão marcado: **só o contorno verde** e o ícone de check; o hover preenche de verde suave. "Em uso" é apenas o selo azul; progresso é amarelo (em andamento) ou verde (100%), com ícone e texto.
+- Círculos dos passos: neutros por padrão; o 1 fica verde com ✓ quando há seleção; o 2 só fica verde com seleção **e** preenchimento iniciado.
+- **A exportação mudou junto:** cartões de estilo com o mesmo contorno e hover; botões de backup, restauração, compartilhamento e sincronização de perfil com contorno verde, preenchidos no hover.
+- Tokens por tema: `--kcm-success`, `--kcm-success-soft`, `--kcm-success-border`, `--kcm-on-success`, `--kcm-status-*` e `--kcm-cta-*`.
+- Botões em pílula, pequenos e sem fundo cinza. O cartão do painel sobe de leve no hover (só com ponteiro; sem movimento com redução de animações).
+- A landing ganhou "Ir para o painel" no hero e no CTA final.
+- Navegação nova abre no topo (voltar restaura a posição), o foco vai ao conteúdo principal e há o botão flutuante **Voltar ao topo** após 400 px.
+
+### Textos
+
+Revisados nas três culturas: "Edição Mínima/Completa", "Tudo respondido", "perguntas" no lugar de "questões" (também no preenchimento e na exportação).

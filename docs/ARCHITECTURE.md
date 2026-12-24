@@ -26,7 +26,7 @@ O **KinkConsentManager** é uma plataforma *privacy-first* (arquitetura **Zero-K
 
 - **Escopo oficial da V1 (implementado em `frontend/`):**
   - Aplicação SPA **100% client-side** em **Angular 22** (Standalone Components, Signals e execução *zoneless*), com **Angular Material 22.3**, **Font Awesome 7**, `sweetalert2`, `@popperjs/core` e tipografia `Nunito`.
-  - Registro global de rotas (`core/routes/app-routes.config.ts`) com rotas modulares por página carregadas sob demanda (*lazy loading*): `/dashboard` (rota padrão com seção **Checklists**), `/checklist` (escolha do modo + importação JSON), `/checklist/fill` (preenchimento protegido por `checklistFillGuard`), `/checklist/export` (prévia e exportação) e `/profile` (preferências autenticadas com `authGuard`).
+  - Registro global de rotas (`core/routes/app-routes.config.ts`) com rotas modulares por página carregadas sob demanda (*lazy loading*): `/dashboard` (rota padrão com seção **Ferramentas**), `/checklist` (escolha da edição e do modo + importação JSON), `/checklist/fill` (preenchimento protegido por `checklistFillGuard`), `/checklist/export` (prévia e exportação) e `/profile` (preferências autenticadas com `authGuard`).
   - Tela inicial de entrada em `/checklist` (`ChecklistModeSelectorComponent`) com atalho **Começar a preencher** no **Modo Clássico**, seção **Modos de preenchimento** com descrição e guia **Como preencher** dos 4 modos, e opção de **Importar JSON** em background.
   - Arquitetura **Schema-Driven UI** (`checklist-v1.json` com **6 escalas**, incluindo **`not_applicable` — *Não se aplica***, além de metadados **`participantRoles`** e **`groupId`** em todos os grupos e itens preparando futuros questionários específicos), completamente separada dos dicionários de internacionalização (`@ngx-translate/core` 18 + `CompositeTranslateLoader` em `pt-BR`, `en-US` e `es-ES`, com `questions/groups/` e `questions/` isolados e chaves estáticas de UI sincronizadas via `check:i18n`).
   - Quatro modos complementares de preenchimento inline ordenados por prioridade de uso: *Preenchimento Rápido* (`QuickFillWizardModalComponent` com atalhos `1–6`, marcado como **Recomendado**), *Guiado (Passos)* (`ChecklistStepperComponent` + `ChecklistStepRailComponent` com validação de conclusão e Revisão Final), *Modo Clássico* (`ClassicKinkSheetComponent`) e *Visão Completa* (`FullViewContainerComponent`).
@@ -149,7 +149,7 @@ flowchart TD
     Browser["Navegador / PWA Client"] --> Nginx["Nginx Alpine CSP + /health (Docker Prod)"]
     Nginx --> Shell["App Shell Angular 22 (Zoneless + Signals + OnPush + Focus Audio Reader)"]
 
-    Shell --> DashboardRoute["/dashboard (Lazy Feature - Checklists)"]
+    Shell --> DashboardRoute["/dashboard (Lazy Feature - Ferramentas)"]
     Shell --> ChecklistRoute["/checklist (Modo Inicial) & /checklist/fill (Guard)"]
     ChecklistRoute --> ExportRoute["/checklist/export (Lazy Child Feature)"]
 
@@ -238,8 +238,8 @@ flowchart TD
 
 ### 5.3 Features V1 (`src/app/features/`)
 
-- **Feature `dashboard/`:** rota `/dashboard` com `DashboardPageComponent` exibindo a seção **Checklists** com um cartão por edição oferecida (`components/checklist-edition-card/`), com selo "Em uso" e progresso salvo.
-- **Feature `checklist/`:** rota `/checklist` (`ChecklistStartPageComponent` + `ChecklistModeSelectorComponent` com atalho clássico, seleção de modo e importação JSON), guarda `checklistFillGuard`, rota `/checklist/fill` (`ChecklistPageComponent`, `ChecklistHeaderComponent`, `ChecklistProgressBarComponent`, `ChecklistStepRailComponent`, `ChecklistStepperComponent`, `ClassicKinkSheetComponent`, `FullViewContainerComponent`, `QuickFillWizardModalComponent`, `CategoryAccordionComponent` e `checklist-view.helpers.ts`).
+- **Feature `dashboard/`:** rota `/dashboard` com `DashboardPageComponent` exibindo a seção **Ferramentas** com o cartão **Checklist** (escolher edição ou Preenchimento Rápido), selo "Em uso" e progresso salvo.
+- **Feature `checklist/`:** rota `/checklist` (`ChecklistStartPageComponent` + `ChecklistEditionPickerComponent` e `ChecklistModeSelectorComponent`: edição, modo e importação JSON), guarda `checklistFillGuard`, rota `/checklist/fill` (`ChecklistPageComponent`, `ChecklistHeaderComponent`, `ChecklistProgressBarComponent`, `ChecklistStepRailComponent`, `ChecklistStepperComponent`, `ClassicKinkSheetComponent`, `FullViewContainerComponent`, `QuickFillWizardModalComponent`, `CategoryAccordionComponent` e `checklist-view.helpers.ts`).
 - **Feature `export/`:** rota aninhada `/checklist/export` (`ExportPageComponent` em 3 seções), barra `ExportActionsToolbarComponent` (PNG, PDF, XLSX, Imprimir e CSV), painel `ExportSharePanelComponent` (link + toggle `includeProfile`), toggle local de perfil nos exports autenticados, seção dedicada `ExportBackupRestoreComponent` (**Backup e Restore**: Exportar/Importar JSON) e serviços/workers com bloco opcional de perfil após o checklist.
 - **Feature `profile/`:** rota `/profile` protegida por `authGuard` (`ProfilePageComponent` + `ProfileApiService`), formulário de preferências (nick, papéis, dor, experiências, relacionamento, locais, interesses) e área Conta reservada (senha/exclusão na trilha dedicada).
 
@@ -308,7 +308,8 @@ O checklist tem duas edições preenchíveis, cada uma com seu catálogo: **Mín
 - **Subida e início:** Mínima para Completa mantém as respostas e não tem volta (confirmação "não poderá voltar"). Iniciar direto na Completa descarta a Mínima atual, com confirmação. A importação confirma a subida e recusa a descida. O autosave é exclusivo (`runExclusive`), para não gravar durante a troca de edição. O progresso é calculado pela edição.
 - **Texto de "outro":** o limite é o `maxLength` da pergunta (padrão 120, `DEFAULT_OTHER_TEXT_MAX_LENGTH`). O `PUT` recusa acima dele com `Validation.Checklist.OtherTextTooLong`, sem cortar. O frontend limita os campos e, ao carregar respostas (rascunho local, restauração da nuvem e importação JSON), corta o excedente já gravado (`clampOtherText`), sem aviso.
 - **Perfil (RC-64):** elegíveis ao perfil são 6 na Mínima e 8 na Completa (`item_safer_sex_barriers` e `item_bondage_duration`); os padrões são validados contra a Completa. Só pergunta nova de escolha única ou texto pode ser elegível (regra conferida por `generate-checklist-uids.mjs --check`). Na subida, o perfil preenche só as perguntas novas sem resposta. O painel do perfil carrega a Completa sem chamar `activate`.
-- **Painel "Checklists":** um cartão `checklist-edition-card` (burro) por edição de `checklistVersions.offered` (`ui-behavior.json`, padrão `[0, 1]`; o build recusa `UserCustom` e `TemplateCustom`). O painel orquestra Começar, Continuar, Iniciar novo e, com a Mínima em uso, "Continuar e migrar". "Iniciar novo" da escolha de modo mantém a edição em uso.
+- **Escolha da edição:** `ChecklistEditionFlowService` (provido pelo painel e pela tela de início) concentra começar, continuar, migrar e iniciar novo; as edições vêm de `checklistVersions.offered` (`ui-behavior.json`, padrão `[0, 1]`; o build recusa `UserCustom` e `TemplateCustom`). O último modo é o `viewMode` salvo com o preenchimento. "Iniciar novo" mantém a edição em uso, exceto quando é a alternativa à migração.
+- **Navegação:** `withInMemoryScrolling` (`ROUTER_SCROLLING_OPTIONS`) abre no topo e restaura ao voltar; `App` foca o `<main>` quando o caminho muda; `shared/components/back-to-top` é o botão flutuante.
 
 Detalhes e decisões: [RevisaoCompletudeChecklist](./Features/done/RevisaoCompletudeChecklist/PLANO_IMPLEMENTACAO.md).
 
@@ -482,7 +483,7 @@ Cada item pode ser escala, escolha simples ou múltipla, texto livre ou papel du
 - **Clássico** — folha compacta.
 - **Visão Completa** — todas as questões na mesma página.
 
-`checklistFillGuard` impede abrir o preenchimento sem essa confirmação. O painel `/dashboard` mostra a seção **Checklists** com um cartão por edição (Mínimo e Completo); o cartão do preenchimento em uso traz o progresso já salvo. A subida da Mínima para a Completa mantém as respostas e não tem volta; iniciar novo em outra edição pede confirmação e substitui o atual; não há descida (ver §5.8).
+`checklistFillGuard` impede abrir o preenchimento sem essa confirmação. O painel `/dashboard` mostra a seção **Ferramentas** com o cartão Checklist e o progresso já salvo. A subida da Mínima para a Completa mantém as respostas e não tem volta; iniciar novo em outra edição pede confirmação e substitui o atual; não há descida (ver §5.8).
 
 Cada grupo, pergunta e opção tem UID estável (`group_<guid>`, `question_<guid>`, `option_<guid>`), congelado desde o catálogo `3.0` (atual `3.1`), e um `languageStringKey` que aponta para a chave de i18n. As respostas são gravadas por `questionUid`, com o ID legado como referência de compatibilidade. Quando o perfil tem respostas padrão, o checklist novo recebe a cópia delas como `prefilled`: elas exibem o badge "Pré-preenchida do perfil" e só contam como respondidas depois de revisadas (pelo botão "Próximo" ou, nos modos Clássico, Visão Completa e Preenchimento Rápido, quando a seção fica visível).
 

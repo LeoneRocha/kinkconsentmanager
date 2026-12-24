@@ -47,6 +47,8 @@ export class ChecklistModeSelectorComponent {
   readonly hasStartedChecklist = input<boolean>(false);
   /** Mínima em uso com respostas e Completa marcada: o passo 2 oferece migrar ou iniciar novo. */
   readonly isUpgradeChoice = input<boolean>(false);
+  /** Apresentação da edição marcada, só para quem ainda não começou. */
+  readonly editionIntro = input<string | null>(null);
   /** Modo do botão expresso: Clássico fora do celular, Preenchimento Rápido no celular. */
   readonly expressMode = input<ChecklistViewMode>('classic');
 
@@ -65,6 +67,11 @@ export class ChecklistModeSelectorComponent {
 
   protected readonly quickStartText = computed<string>(() =>
     this.isCompleted() ? this.labels().completedMessage : this.labels().quickStartMessage,
+  );
+
+  /** Parágrafo antes da sugestão de modo: a escolha de migração ou a apresentação da edição. */
+  protected readonly leadText = computed<string | null>(() =>
+    this.isUpgradeChoice() ? this.labels().upgradeChoiceHint : this.editionIntro(),
   );
 
   protected readonly progressBannerLabel = computed<string>(() =>
@@ -110,7 +117,7 @@ export class ChecklistModeSelectorComponent {
     const labels = this.labels();
     const hasStartNew = this.hasSavedProgress() || this.isUpgradeChoice();
     return this.joinSpeech(
-      this.isUpgradeChoice() ? labels.upgradeChoiceHint : null,
+      this.leadText(),
       this.quickStartText(),
       this.quickStartButtonLabel(),
       hasStartNew ? labels.startNewButton : null,

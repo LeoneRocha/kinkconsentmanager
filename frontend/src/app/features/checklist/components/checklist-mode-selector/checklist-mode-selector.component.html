@@ -43,9 +43,13 @@
       <section class="mode-selector__quick-start" aria-labelledby="mode-selector-quick-start">
         <div class="mode-selector__quick-start-copy">
           <div class="mode-selector__quick-start-texts">
-            @if (isUpgradeChoice()) {
-              <p class="mode-selector__quick-start-text" [attr.title]="labels().upgradeChoiceHint">
-                {{ labels().upgradeChoiceHint }}
+            @if (leadText(); as lead) {
+              <p
+                class="mode-selector__quick-start-text"
+                data-testid="mode-selector-lead"
+                [attr.title]="lead"
+              >
+                {{ lead }}
               </p>
             }
             <p

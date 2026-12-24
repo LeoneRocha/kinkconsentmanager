@@ -163,7 +163,7 @@ describe('ChecklistEditionPickerComponent', () => {
   // Cenário: combinação de edição em uso e edição do cartão.
   // Objetivo: aviso de migração na subida, de recomeço na volta e nenhum na própria edição (0 incluído).
   it.each([
-    [MINIMAL, COMPLETE, 'modePickerEditionUpgradeHint'],
+    [MINIMAL, COMPLETE, null],
     [COMPLETE, MINIMAL, 'modePickerEditionRestartHint'],
     [MINIMAL, MINIMAL, null],
   ])('should pick the note for %s -> %s', (current, edition, expected) => {

@@ -1,3 +1,4 @@
+import { ChecklistViewMode } from '../../../../core/models';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -113,7 +114,9 @@ describe('ChecklistStartPageComponent editions', () => {
   const express = (): HTMLButtonElement =>
     host().querySelector<HTMLButtonElement>('[data-action="quick-start"]')!;
 
-  async function answerShared(): Promise<void> {
+  /** Responde um item como quem preencheu no modo informado. */
+  async function answerShared(mode: ChecklistViewMode = 'classic'): Promise<void> {
+    checklistState.setViewMode(mode);
     checklistState.setItemAnswer(EDITION_SHARED_ITEM_ID, {
       primaryScale: ChecklistScaleLevelType.Enjoy,
     });
@@ -125,6 +128,7 @@ describe('ChecklistStartPageComponent editions', () => {
     checklistState.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
       primaryScale: ChecklistScaleLevelType.Enjoy,
     });
+    checklistState.setViewMode('classic');
     await render();
   }
 
@@ -237,6 +241,202 @@ describe('ChecklistStartPageComponent editions', () => {
     expect(express()).toBeNull();
   });
 
+  // Cenário: nunca começou, já começou e sem seleção.
+  // Objetivo: o círculo do passo 2 só fica verde com preenchimento iniciado e edição marcada.
+  it('should activate the step 2 badge only with a started checklist and a selection', async () => {
+    // Arrange
+    const isActive = (): boolean =>
+      host().querySelector('.mode-selector__step-badge--active') !== null;
+
+    // Act
+    await select(MINIMAL);
+    const neverStarted = isActive();
+    await answerShared();
+    const started = isActive();
+    await select(MINIMAL);
+
+    // Assert
+    expect([neverStarted, started, isActive()]).toEqual([false, true, false]);
+  });
+
+  // Cenário: Mínima em uso com resposta e Completa marcada, no desktop e no celular.
+  // Objetivo: oferecer "Migrar" e "Iniciar novo", com o rótulo do dispositivo; fora disso, não.
+  it.each<[boolean, string]>([
+    [false, 'Migrar e continuar no Modo Clássico'],
+    [true, 'Migrar e continuar no Preenchimento Rápido'],
+  ])('should offer migrate or start new (handset: %s)', async (isHandset, label) => {
+    // Arrange
+    await setup({ isHandset });
+    await answerShared(isHandset ? 'quick_fill' : 'classic');
+    const startNew = (): Element | null =>
+      host().querySelector('[data-action="start-new-checklist"]');
+    const sameEdition = express().textContent?.trim();
+
+    // Act
+    await select(COMPLETE);
+
+    // Assert
+    expect(sameEdition).not.toBe(label);
+    expect(express().textContent?.trim()).toBe(label);
+    expect(startNew()?.textContent?.trim()).toBe('Iniciar novo');
+    expect(host().textContent).toContain('A migração é só de ida');
+  });
+
+  // Cenário: "Iniciar novo" no lugar de migrar, confirmado.
+  // Objetivo: pedir a confirmação e começar do zero já na Completa.
+  it('should start a new Complete checklist from the upgrade choice', async () => {
+    // Arrange
+    await answerShared();
+    const startNew = jest.spyOn(
+      TestBed.inject(ChecklistSessionService),
+      'startNewWithConfirmation',
+    );
+    await select(COMPLETE);
+
+    // Act
+    host().querySelector<HTMLButtonElement>('[data-action="start-new-checklist"]')!.click();
+    await render();
+
+    // Assert
+    expect(startNew).toHaveBeenCalledWith(COMPLETE);
+    expect(confirmSpy).toHaveBeenCalledTimes(1);
+    expect(checklistState.versionType()).toBe(COMPLETE);
+    expect(checklistState.answeredItemsCount()).toBe(0);
+    expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
+  });
+
+  // Cenário: "Iniciar novo" cancelado na confirmação.
+  // Objetivo: nada muda.
+  it('should keep everything when starting new from the upgrade choice is cancelled', async () => {
+    // Arrange
+    await answerShared();
+    confirmSpy.mockReturnValue(of(false));
+    await select(COMPLETE);
+
+    // Act
+    host().querySelector<HTMLButtonElement>('[data-action="start-new-checklist"]')!.click();
+    await render();
+
+    // Assert
+    expect(checklistState.versionType()).toBe(MINIMAL);
+    expect(checklistState.answeredItemsCount()).toBe(1);
+    expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  // Cenário: nunca começou; Completa e depois Mínima marcadas.
+  // Objetivo: apresentar a edição e oferecer um só botão, sem falar em migração.
+  it.each<[ChecklistVersionType, string]>([
+    [COMPLETE, 'A Edição Completa tem 3 perguntas'],
+    [MINIMAL, 'A Edição Mínima tem 1 perguntas'],
+  ])('should introduce edition %s when nothing was started', async (edition, intro) => {
+    // Act
+    await select(edition);
+
+    // Assert
+    const lead = host().querySelector('[data-testid="mode-selector-lead"]');
+    expect(lead?.textContent).toContain(intro);
+    expect(host().textContent).not.toContain('A migração é só de ida');
+    expect(express().textContent?.trim()).toBe('Começar no Modo Clássico');
+    expect(host().querySelector('[data-action="start-new-checklist"]')).toBeNull();
+  });
+
+  // Cenário: Mínima em uso com resposta e Completa marcada.
+  // Objetivo: o texto de abertura é o da migração, não a apresentação.
+  it('should talk about migration instead of introducing when a checklist is in progress', async () => {
+    // Arrange
+    await answerShared();
+
+    // Act
+    await select(COMPLETE);
+
+    // Assert
+    const lead = host().querySelector('[data-testid="mode-selector-lead"]');
+    expect(lead?.textContent).toContain('A migração é só de ida');
+    expect(host().textContent).not.toContain('A Edição Completa tem');
+  });
+
+  // Cenário: preenchimento em andamento usado por último em cada modo, no computador.
+  // Objetivo: "Continuar" mostra e abre o último modo, não o sugerido pelo aparelho.
+  it.each<[ChecklistViewMode, string]>([
+    ['classic', 'Continuar no Modo Clássico'],
+    ['quick_fill', 'Continuar no Preenchimento Rápido'],
+    ['stepper', 'Continuar no Modo Guiado'],
+    ['full', 'Continuar na Visão Completa'],
+  ])('should continue in the last used mode %s', async (mode, label) => {
+    // Arrange
+    await useComplete();
+    checklistState.confirmStartMode(mode);
+    await render();
+    const shown = express().textContent?.trim();
+
+    // Act
+    express().click();
+    await render();
+
+    // Assert
+    expect(shown).toBe(label);
+    expect(checklistState.viewMode()).toBe(mode);
+    expect(trackSpy).toHaveBeenCalledWith('checklist_mode_selected', {
+      mode,
+      source: 'mode_selector',
+    });
+    expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
+  });
+
+  // Cenário: Mínima em andamento no modo Guiado e Completa marcada.
+  // Objetivo: migrar e continuar no mesmo modo.
+  it('should migrate and continue in the last used mode', async () => {
+    // Arrange
+    await answerShared();
+    checklistState.confirmStartMode('stepper');
+    await select(COMPLETE);
+    const shown = express().textContent?.trim();
+
+    // Act
+    express().click();
+    await render();
+
+    // Assert
+    expect(shown).toBe('Migrar e continuar no Modo Guiado');
+    expect(checklistState.versionType()).toBe(COMPLETE);
+    expect(checklistState.viewMode()).toBe('stepper');
+  });
+
+  // Cenário: nada iniciado, com um modo salvo de antes, no celular.
+  // Objetivo: seguir o aparelho.
+  it('should follow the device when there is no progress', async () => {
+    // Arrange
+    await setup({ isHandset: true });
+    checklistState.setViewMode('full');
+
+    // Act
+    await select(MINIMAL);
+
+    // Assert
+    expect(express().textContent?.trim()).toBe('Começar no Preenchimento Rápido');
+  });
+
+  // Cenário: entrar em cada modo pelo carrossel.
+  // Objetivo: o modo fica registrado para o próximo "Continuar".
+  it.each<[number, ChecklistViewMode]>([
+    [0, 'quick_fill'],
+    [1, 'stepper'],
+    [2, 'classic'],
+    [3, 'full'],
+  ])('should record the mode entered from card %s', async (index, mode) => {
+    // Arrange
+    await select(MINIMAL);
+
+    // Act
+    host()
+      .querySelectorAll<HTMLButtonElement>('.mode-selector__card .mode-selector__cta')
+      [index].click();
+    await render();
+
+    // Assert
+    expect(checklistState.viewMode()).toBe(mode);
+  });
+
   // Cenário: tela de início no celular.
   // Objetivo: o botão expresso abre o Preenchimento Rápido.
   it('should start Quick Fill from the express button on phones', async () => {
@@ -334,11 +534,9 @@ describe('ChecklistStartPageComponent editions', () => {
     await select(COMPLETE);
 
     // Assert
-    expect(card(COMPLETE)!.textContent).toContain(
-      'Suas respostas são mantidas. A mudança é só de ida: depois, não é possível voltar para a Mínima.',
-    );
-    expect(express().textContent?.trim()).toBe('Começar no Modo Clássico');
-    expect(host().querySelector('[data-action="start-new-checklist"]')).toBeNull();
+    expect(host().textContent).toContain('A migração é só de ida');
+    expect(express().textContent?.trim()).toBe('Migrar e continuar no Modo Clássico');
+    expect(host().querySelector('[data-action="start-new-checklist"]')).not.toBeNull();
     expect(host().querySelector('.mode-selector__saved-banner')).toBeNull();
   });
 

@@ -6,6 +6,15 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Ajuste pós-entrega da interface do checklist (`2026-12-23`)
+
+- **Painel:** seção "Ferramentas" com um cartão Checklist (escolher edição ou Preenchimento Rápido).
+- **Início do checklist:** passo 1 com a edição (marca e desmarca) e passo 2 com o modo; continuar e migrar usam o último modo; iniciar novo disponível na migração.
+- **Aparência:** botões em pílula, contorno verde na seleção (também na exportação), selos de progresso, tokens por tema.
+- **Navegação:** rolagem ao topo, foco no conteúdo e botão "Voltar ao topo"; "Ir para o painel" na landing.
+- **Textos:** revisados nas três culturas.
+- **Baseline:** Jest 250 suítes / 1921 testes; 901 chaves i18n. Backend sem alteração.
+
 ## Fechamento da RevisaoCompletudeChecklist (`2026-12-23`)
 
 - **Feature concluída:** QA logado e visitante aprovados com as edições Mínima e Completa; `UserCustom` e `TemplateCustom` recusados no checklist base.

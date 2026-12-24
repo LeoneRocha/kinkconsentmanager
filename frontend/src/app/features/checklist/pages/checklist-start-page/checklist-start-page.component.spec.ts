@@ -394,9 +394,7 @@ describe('ChecklistStartPageComponent', () => {
       'Revisar respostas',
     );
     expect(hostEl.querySelector('[data-action="quick-start-export"]')).not.toBeNull();
-    expect(hostEl.querySelector('[data-quick-start-new="classic"]')?.textContent).toContain(
-      'Iniciar novo',
-    );
+    expect(hostEl.querySelector('[data-quick-start-new]')?.textContent).toContain('Iniciar novo');
     continueCtas.forEach((cta) => {
       expect(cta.textContent).toContain('Continuar neste modo');
     });

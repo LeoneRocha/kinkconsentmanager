@@ -17,6 +17,8 @@ const MOCK_LABELS: ChecklistModeSelectorLabels = {
     'Você já pode começar a preencher agora no modo clássico, igual às outras checklists. Clique no botão abaixo.',
   quickStartButton: 'Começar a preencher',
   quickStartContinueButton: 'Continuar a preencher',
+  upgradeChoiceHint: 'Upgrade choice',
+  migrateButton: 'Migrate',
   modesSectionTitle: 'Modos de preenchimento',
   howToFillLabel: 'Como preencher',
   startButton: 'Começar neste modo',

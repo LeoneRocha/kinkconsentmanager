@@ -33,7 +33,7 @@ O núcleo do sistema é um questionário dinâmico orientado a metadados estáve
   5. **Gosta** (`enjoy`) — prática bem-vinda e confortável;
   6. **Favorito** (`favorite`) — prática de maior preferência.
 - **Perspectiva Dual-Role e Papel Geral:** conforme o tema, a pessoa pode responder separando papéis — *Dar* vs. *Receber*, *Dominante* vs. *Submisso(a)*, *Em Mim* vs. *No(a) Parceiro(a)* — ou em papel geral.
-- **Duas edições:** a **Mínima** (51 perguntas, 9 grupos) e a **Completa** (186 perguntas, 14 grupos, com práticas de nicho). A Completa contém as perguntas da Mínima. A escolha é feita pelos cartões do painel ([Painel "Checklists"](#painel-checklists)).
+- **Duas edições:** a **Mínima** (51 perguntas, 9 grupos) e a **Completa** (186 perguntas, 14 grupos, com práticas de nicho). A Completa contém as perguntas da Mínima. A escolha é feita no passo 1 da tela do checklist ([Painel e escolha da edição](#painel-e-escolha-da-edição)).
 - **Formatos de questão e apoio informativo:** além da matriz de escala, o checklist contempla escolha única, múltipla escolha, campo de texto curto (como *safewords*, alergias e gatilhos) e ícone informativo com explicação de cada prática.
 
 #### Grupos temáticos por edição
@@ -58,15 +58,16 @@ A Mínima tem 9 grupos e a Completa, 14. A ordem de exibição pode variar confo
 | Vestimenta, Fetiche e Brinquedos | 6 | 21 |
 | **Total de perguntas** | **51** | **186** |
 
-#### Painel "Checklists"
+#### Painel e escolha da edição
 
-O painel `/dashboard` mostra um cartão por edição: **Checklist Mínimo** e **Checklist Completo**. A pessoa tem um preenchimento em uso por vez; o cartão dele leva o selo "Em uso" e o progresso.
+O painel `/dashboard` tem a seção **Ferramentas** com o cartão **Checklist**: "Escolher edição" ou "Começar/Continuar no Preenchimento Rápido". Em `/checklist`, a pessoa escolhe a edição e depois como preencher. Há um preenchimento em uso por vez, com o selo "Em uso" e o progresso.
 
-| Situação | Cartão Mínimo | Cartão Completo |
-| -------- | ------------- | --------------- |
-| Sem respostas | Começar | Começar |
-| Mínima em uso | Continuar e Iniciar novo | Continuar e migrar, ou Iniciar novo na Completa |
-| Completa em uso | Iniciar novo na Mínima | Continuar e Iniciar novo |
+| Situação | O que o passo 2 oferece |
+| -------- | ----------------------- |
+| Nada iniciado | Começar no modo sugerido para o aparelho |
+| Edição marcada é a em uso | Continuar no último modo usado, ou Iniciar novo |
+| Mínima em uso e Completa marcada | Migrar e continuar (mantém as respostas, sem volta) ou Iniciar novo |
+| Completa em uso e Mínima marcada | Começar do zero na Mínima, com confirmação |
 
 ### 2. Quatro Modos de Preenchimento
 
@@ -122,8 +123,8 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 
 | Onde | Para quê |
 | ---- | -------- |
-| `/dashboard` | Painel inicial com a seção Checklists (cartões Mínimo e Completo) e o progresso já salvo |
-| `/checklist` | Começar a preencher no modo clássico, escolher outro modo de preenchimento ou importar um rascunho JSON |
+| `/dashboard` | Painel inicial com a seção Ferramentas (cartão Checklist) e o progresso já salvo |
+| `/checklist` | Escolher a edição e o modo de preenchimento, continuar de onde parou ou restaurar um backup JSON |
 | `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Visão Completa |
 | `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e fazer backup/restore |
 | `/checklist/shared/:token` | Visualizar em modo somente leitura um checklist publicado por outra pessoa |
@@ -213,7 +214,7 @@ O **KinkConsentManager** está sendo construído de forma incremental para evolu
 | Funcionalidades na arquitetura | [ARCHITECTURE.md — seção 11](./ARCHITECTURE.md#11-funcionalidades-de-negócio) |
 | Páginas de status (404, 403, erro grave, banner de rede e sessão expirada) | [Progresso](./Features/StatusPages/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/StatusPages/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/StatusPages/PLANO_IMPLEMENTACAO_FRONTEND.md) |
 | SEO e indexação no Google (sitemap, robots, meta, prerender) | [Progresso](./Features/SeoIndexacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/SeoIndexacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/SeoIndexacao/PLANO_IMPLEMENTACAO.md) |
-| Edições do checklist (Mínima e Completa) e painel "Checklists" | [Progresso](./Features/done/RevisaoCompletudeChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/RevisaoCompletudeChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/done/RevisaoCompletudeChecklist/PLANO_IMPLEMENTACAO.md) |
+| Edições do checklist (Mínima e Completa), painel e escolha da edição | [Progresso](./Features/done/RevisaoCompletudeChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/done/RevisaoCompletudeChecklist/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano](./Features/done/RevisaoCompletudeChecklist/PLANO_IMPLEMENTACAO.md) |
 | Checklist V1 | [Levantamento funcional V1](./Features/Feito/LEVANTAMENTO_FUNCIONAL_TECNICO.md) |
 | Enumeradores numéricos do checklist (catálogo `3.0`, respostas e rascunho v3) | [Progresso](./Features/EnumeradoresChecklist/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/EnumeradoresChecklist/LEVANTAMENTO_E_PLANO.md) · [Plano](./Features/EnumeradoresChecklist/PLANO_IMPLEMENTACAO.md) |
 | Checklist dinâmico (UIDs, formatos v2 e v3 e respostas padrão do perfil) | [Progresso](./Features/ChecklistDinamicoPreparacao/CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Levantamento](./Features/ChecklistDinamicoPreparacao/LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano BE](./Features/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano FE](./Features/ChecklistDinamicoPreparacao/PLANO_IMPLEMENTACAO_FRONTEND.md) |
