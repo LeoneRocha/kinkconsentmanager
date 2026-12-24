@@ -74,7 +74,7 @@ export class DashboardPageComponent implements OnInit {
     this.i18n.currentLang();
     return this.translateWithFallback(
       'dashboardSubtitle',
-      'Escolha uma ferramenta abaixo para começar.',
+      'Escolha uma ferramenta abaixo para utilizar.',
     );
   });
 

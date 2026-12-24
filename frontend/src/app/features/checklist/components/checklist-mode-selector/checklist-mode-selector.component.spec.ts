@@ -240,9 +240,25 @@ describe('ChecklistModeSelectorComponent', () => {
 
       // Assert
       expect(emitted).toEqual([mode]);
-      expect(host.querySelector('.mode-selector__step-title')?.textContent).toContain(
-        'Escolha como preencher',
-      );
+      const titles = Array.from(host.querySelectorAll('.mode-selector__step-title'));
+      expect(titles.at(-1)?.textContent).toContain('Escolha como preencher');
     },
   );
+
+  // Cenário: pessoa com login, que já tem as respostas salvas na nuvem.
+  // Objetivo: não mostrar o passo 0 nem o campo de arquivo quando `canImport` é falso.
+  it('should hide the backup restore when import is not allowed', async () => {
+    // Arrange
+    const signedIn = TestBed.createComponent(ChecklistModeSelectorComponent);
+    signedIn.componentRef.setInput('labels', MOCK_LABELS);
+    signedIn.componentRef.setInput('canImport', false);
+
+    // Act
+    await signedIn.whenStable();
+
+    // Assert
+    const host = signedIn.nativeElement as HTMLElement;
+    expect(host.querySelector('[data-action="import-json"]')).toBeNull();
+    expect(host.querySelector('input[type="file"]')).toBeNull();
+  });
 });

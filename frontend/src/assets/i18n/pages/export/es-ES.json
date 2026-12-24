@@ -24,7 +24,7 @@
     "exportStep1Hint": "Selecciona Vista Moderna o Vista Clásica para ver el resumen y habilitar los botones de exportación.",
     "exportStep2Title": "2. Exporta tu checklist",
     "exportStep3Title": "3. Copia de seguridad",
-    "exportStep3Hint": "Descarga tus respuestas en un archivo de copia de seguridad (JSON) para guardar una copia. Para volver a ella más tarde, restaura el archivo en la pantalla inicial del checklist.",
+    "exportStep3Hint": "Descarga tus respuestas en un archivo de copia de seguridad (JSON) para guardar una copia. Para volver a ella más tarde, sin iniciar sesión, restaura el archivo en la pantalla inicial del checklist.",
     "exportStep4Title": "4. Compartir enlace de solo lectura",
     "exportStep4Hint": "Disponible después de completar y guardar todas las preguntas en tu cuenta en línea. Quien tenga el enlace podrá ver tu checklist sin necesitar una cuenta. El enlace siempre muestra tu nombre para mostrar o, si no tienes perfil, tu apodo de inicio de sesión.",
     "shareRequiresAuthHint": "Inicia sesión en tu cuenta para guardar en línea y generar un enlace para compartir.",

@@ -2,6 +2,7 @@ import { ChecklistViewMode } from '../../../../core/models';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
@@ -183,6 +184,36 @@ describe('ChecklistStartPageComponent editions', () => {
     expect(host().querySelector('app-card-carousel')).toBeNull();
     expect(host().querySelector('[data-action="import-json"]')).not.toBeNull();
     expect(host().textContent).not.toContain('Em uso');
+  });
+
+  // Cenário: visitante e, depois, pessoa com sessão na mesma tela.
+  // Objetivo: o passo 0 vem antes da edição e só existe sem login, pois a conta já guarda as respostas.
+  it('should offer the backup restore as step 0 only when signed out', async () => {
+    // Arrange
+    const signedIn = signal(false);
+    await setup({
+      beforeCreate: () =>
+        Object.defineProperty(TestBed.inject(ChecklistAutosaveService), 'isOnlineMode', {
+          value: signedIn.asReadonly(),
+        }),
+    });
+    const restore = (): Element | null => host().querySelector('[data-action="import-json"]');
+    const badges = (): string[] =>
+      [...host().querySelectorAll('.mode-selector__step-badge, .edition-picker__badge')].map(
+        (badge) => badge.textContent!.trim(),
+      );
+
+    // Assert
+    expect(restore()).not.toBeNull();
+    expect(badges()).toEqual(['0', '1', '2']);
+
+    // Act
+    signedIn.set(true);
+    await render();
+
+    // Assert
+    expect(restore()).toBeNull();
+    expect(badges()).toEqual(['1', '2']);
   });
 
   // Cenário: escolha de um checklist no passo 1, fora do celular.

@@ -136,7 +136,7 @@ describe('DashboardPageComponent', () => {
   it('should render the Tools section with a single checklist card', () => {
     // Assert
     expect(host().textContent).toContain('Ferramentas');
-    expect(host().textContent).toContain('Escolha uma ferramenta abaixo para começar.');
+    expect(host().textContent).toContain('Escolha uma ferramenta abaixo para utilizar.');
     expect(host().querySelectorAll('.dashboard__card')).toHaveLength(1);
     expect(host().querySelector('[data-edition]')).toBeNull();
     expect(card().querySelector('h3')?.textContent?.trim()).toBe('Checklist');

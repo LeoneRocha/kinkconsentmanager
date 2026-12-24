@@ -17,6 +17,64 @@
     </div>
   </header>
 
+  @if (canImport()) {
+    <div class="mode-selector__step-header">
+      <span class="mode-selector__step-badge" aria-hidden="true">0</span>
+      <h2 class="mode-selector__step-title" [attr.title]="labels().importTitle">
+        {{ labels().importTitle }}
+      </h2>
+      <app-read-aloud-button
+        class="mode-selector__import-speak"
+        [text]="speechForImport()"
+        testId="mode-selector-read-import"
+      />
+    </div>
+
+    <div class="mode-selector__import-card">
+      <div class="mode-selector__import-copy">
+        <span class="mode-selector__import-icon" aria-hidden="true">
+          <i class="fa-solid fa-file-import" [attr.title]="labels().importTitle"></i>
+        </span>
+        <div class="mode-selector__import-text">
+          <p class="mode-selector__import-desc" [attr.title]="labels().importDesc">
+            {{ labels().importDesc }}
+          </p>
+        </div>
+      </div>
+
+      <div class="mode-selector__import-actions">
+        <button
+          mat-stroked-button
+          type="button"
+          class="mode-selector__import-btn"
+          data-action="import-json"
+          [disabled]="isImporting()"
+          [attr.title]="labels().importButton"
+          [attr.aria-label]="labels().importButton"
+          (click)="onImportTriggerClick()"
+        >
+          <i
+            [class]="isImporting() ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-upload'"
+            [attr.title]="labels().importButton"
+            aria-hidden="true"
+          ></i>
+          <span>{{ labels().importButton }}</span>
+        </button>
+
+        <input
+          #jsonFileInput
+          type="file"
+          accept=".json,application/json"
+          class="mode-selector__file-input"
+          tabindex="-1"
+          [attr.aria-label]="labels().importButton"
+          [attr.title]="labels().importButton"
+          (change)="onFileSelected($event)"
+        />
+      </div>
+    </div>
+  }
+
   <ng-content />
 
   <div
@@ -240,56 +298,4 @@
       </section>
     </div>
   }
-
-  <div class="mode-selector__import-card">
-    <div class="mode-selector__import-copy">
-      <span class="mode-selector__import-icon" aria-hidden="true">
-        <i class="fa-solid fa-file-import" [attr.title]="labels().importTitle"></i>
-      </span>
-      <div class="mode-selector__import-text">
-        <h2 class="mode-selector__import-title" [attr.title]="labels().importTitle">
-          {{ labels().importTitle }}
-        </h2>
-        <p class="mode-selector__import-desc" [attr.title]="labels().importDesc">
-          {{ labels().importDesc }}
-        </p>
-      </div>
-      <app-read-aloud-button
-        class="mode-selector__import-speak"
-        [text]="speechForImport()"
-        testId="mode-selector-read-import"
-      />
-    </div>
-
-    <div class="mode-selector__import-actions">
-      <button
-        mat-stroked-button
-        type="button"
-        class="mode-selector__import-btn"
-        data-action="import-json"
-        [disabled]="isImporting()"
-        [attr.title]="labels().importButton"
-        [attr.aria-label]="labels().importButton"
-        (click)="onImportTriggerClick()"
-      >
-        <i
-          [class]="isImporting() ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-upload'"
-          [attr.title]="labels().importButton"
-          aria-hidden="true"
-        ></i>
-        <span>{{ labels().importButton }}</span>
-      </button>
-
-      <input
-        #jsonFileInput
-        type="file"
-        accept=".json,application/json"
-        class="mode-selector__file-input"
-        tabindex="-1"
-        [attr.aria-label]="labels().importButton"
-        [attr.title]="labels().importButton"
-        (change)="onFileSelected($event)"
-      />
-    </div>
-  </div>
 </section>

@@ -42,6 +42,7 @@
       [isUpgradeChoice]="isUpgradeChoice()"
       [editionIntro]="editionIntro()"
       [isImporting]="isImportingJson()"
+      [canImport]="canImportBackup()"
       (selectMode)="onStartModeSelected($event)"
       (startNew)="onStartNewChecklist($event)"
       (importJsonFile)="onImportJsonFile($event)"

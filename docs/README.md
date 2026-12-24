@@ -127,7 +127,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 | Onde | Para quê |
 | ---- | -------- |
 | `/dashboard` | Painel inicial com a seção Ferramentas (cartão Checklist) e o progresso já salvo |
-| `/checklist` | Escolher a edição e o modo de preenchimento, continuar de onde parou ou restaurar um backup JSON (a restauração fica só aqui) |
+| `/checklist` | Escolher a edição e o modo de preenchimento, continuar de onde parou ou, sem estar na conta, restaurar um backup JSON no passo 0 (a restauração fica só aqui) |
 | `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Página Única |
 | `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e baixar o backup (JSON) |
 | `/checklist/shared/:token` | Visualizar em modo somente leitura um checklist publicado por outra pessoa |

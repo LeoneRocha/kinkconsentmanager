@@ -46,7 +46,7 @@ import {
 
 /**
  * Rota `/checklist`: tela inicial do formulário onde o usuário escolhe a edição (passo 1) e o modo de preenchimento
- * (passo 2), ou importa um rascunho JSON antes de seguir para `/checklist/fill`.
+ * (passo 2) antes de seguir para `/checklist/fill`. Sem conta, o passo 0 permite restaurar um backup JSON.
  */
 /** Rótulo de "migrar e continuar" do botão expresso, por modo. */
 const EXPRESS_MIGRATE_KEYS: Record<ChecklistViewMode, string> = {
@@ -171,6 +171,8 @@ export class ChecklistStartPageComponent implements OnInit {
   protected readonly loadError = signal<boolean>(false);
   /** Indica se uma importação de rascunho JSON está em andamento. */
   protected readonly isImportingJson = signal<boolean>(false);
+  /** Restaurar backup é só para quem está sem conta: com conta, as respostas ficam salvas on-line. */
+  protected readonly canImportBackup = computed<boolean>(() => !this.autosave.isOnlineMode());
 
   /** Schema do checklist carregado no estado. */
   protected readonly schema = this.checklistState.schema;

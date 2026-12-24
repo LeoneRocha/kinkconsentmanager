@@ -286,8 +286,7 @@
     flex: 1 1 auto;
   }
 
-  &__card-title,
-  &__import-title {
+  &__card-title {
     margin: 0;
     font-size: 1.0625rem;
     font-weight: 700;
@@ -399,7 +398,7 @@
 
   &__import-copy {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.875rem;
     min-width: 0;
     flex: 1 1 auto;

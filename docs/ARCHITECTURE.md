@@ -272,7 +272,7 @@ flowchart TD
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
 
 - **Runner:** **Jest 30** com **`jest-preset-angular` 17** (`setupZonelessTestEnv()`) e **`jest-environment-jsdom`**.
-- **Suíte Verificada (`2026-12-24`):** Frontend Jest **261 suítes `.spec.ts`**, **2305 testes unitários aprovados**, cobertura global de **92,42% Statements / 92,27% Lines / 92,87% Functions / 80,28% Branches**; Backend NUnit **1121 Core + 153 API** aprovados.
+- **Suíte Verificada (`2026-12-24`):** Frontend Jest **261 suítes `.spec.ts`**, **2307 testes unitários aprovados**, cobertura global de **92,42% Statements / 92,27% Lines / 92,87% Functions / 80,28% Branches**; Backend NUnit **1121 Core + 153 API** aprovados.
 - **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**917** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
 
 ---
@@ -501,7 +501,7 @@ Cada grupo, pergunta e opção tem UID estável (`group_<guid>`, `question_<guid
 ### 11.2 Guardar, exportar e ler de novo
 
 - **Autosave local:** AES-GCM no navegador, só quando há alteração pendente. Trocar o idioma não apaga as respostas.
-- **Importar JSON** (restaurar o backup) na tela de modo e **baixar o backup** na exportação, com checagem de `schemaVersion`.
+- **Importar JSON** (restaurar o backup) no passo 0 da tela de modo, só sem login, e **baixar o backup** na exportação, com checagem de `schemaVersion`.
 - **Exportar** em `/checklist/export`: PNG, PDF (`pdfmake`), XLSX (layouts Moderno e Clássico), impressão, CSV UTF-8 com BOM e JSON Draft; toggle local opcional anexa interesses do perfil **após** o checklist. PNG, PDF, XLSX, CSV e JSON pesados rodam no Web Worker de `core/workers/`.
 - **Compartilhado:** `/checklist/shared/:token` mostra a cópia publicada (checklist + seção de perfil se o link tiver snapshot), sem edição.
 
