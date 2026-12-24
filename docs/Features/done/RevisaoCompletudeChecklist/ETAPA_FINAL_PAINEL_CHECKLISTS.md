@@ -187,7 +187,7 @@ Pedidos do PO feitos depois da entrega. **Substituem** o desenho das seções 1,
 | Mínima em uso, Completa marcada | Aviso de migração (só de ida) e sugestão de modo | Migrar e continuar no último modo, ou Iniciar novo na Completa |
 | Completa em uso, Mínima marcada | Aviso no cartão | Começar, com confirmação de perda |
 
-O último modo é o `viewMode`, já salvo com o preenchimento (local e on-line); não há preferência nova. Rascunho sem esse campo vale **Guiado**, o padrão que o estado já usava. Celular é largura menor que 768 px.
+O último modo é o `viewMode`, salvo no rascunho local e nas preferências de navegação (a cópia on-line não o guarda); não há preferência nova. Sem esse registro, vale a sugestão do aparelho: Clássico, ou Preenchimento Rápido no celular. Celular é largura menor que 768 px.
 
 ### Aparência e navegação
 
@@ -202,3 +202,13 @@ O último modo é o `viewMode`, já salvo com o preenchimento (local e on-line);
 ### Textos
 
 Revisados nas três culturas: "Edição Mínima/Completa", "Tudo respondido", "perguntas" no lugar de "questões" (também no preenchimento e na exportação).
+
+### Revisão de UX e ordem das perguntas (mesmo dia)
+
+- O botão rápido do painel, com preenchimento em andamento, **continua no modo que a pessoa usava** (mesma regra da tela de início); sem preenchimento, segue "Começar no Preenchimento Rápido". A legenda do cartão acompanha.
+- O cartão do painel **aumenta** no hover (`scale(1.02)`), com a borda na cor do tema; o selo de 100% fica só com contorno.
+- Passo 2: a ação principal tem contorno de 2px na cor do tema e "Iniciar novo" usa o contorno forte; na migração, o carrossel diz "Migrar e continuar neste modo".
+- Tela de início: título "Seu checklist", subtítulo "Escolha a edição e depois como preencher." e selo "Bom no celular" no Preenchimento Rápido.
+- "Visão Completa" passa a **"Página Única"** nos textos.
+- "Voltar ao topo" fica oculto abaixo de 768 px no preenchimento Rápido e Guiado.
+- Perguntas de cada grupo em ordem alfabética: ver [OrdenacaoAlfabeticaPerguntas](../../OrdenacaoAlfabeticaPerguntas/README.md).

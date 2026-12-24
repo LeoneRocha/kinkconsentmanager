@@ -21,6 +21,8 @@ import {
   COMPLETE_OTHER_TEXT,
   COMPLETE_QUESTION_COUNT,
   expectedGroupIdsForLanguage,
+  expectedItemIdsForLanguage,
+  flattenSchemaItems,
   loadCompleteSchema,
 } from '../../../core/testing/complete-catalog.fixtures';
 import { SUPPORTED_I18N_LOCALES } from '../../../core/testing/i18n-bundles.fixtures';
@@ -90,6 +92,7 @@ describe('Export with the whole Complete catalog (RC-43)', () => {
       expect(rows).toHaveLength(COMPLETE_QUESTION_COUNT);
       expect(new Set(rows.map((row) => row.itemId)).size).toBe(COMPLETE_QUESTION_COUNT);
       expect(orderedRowGroups).toEqual(groupIds);
+      expect(rows.map((row) => row.itemId)).toEqual(expectedItemIdsForLanguage(schema, texts));
       expect(
         rows.every((row) => row.itemLabel.trim().length > 0 && row.itemLabel !== row.itemId),
       ).toBe(true);
@@ -106,6 +109,36 @@ describe('Export with the whole Complete catalog (RC-43)', () => {
       }
     },
     TEST_TIMEOUT_MS,
+  );
+
+  // Cenário: perguntas que eram de escala e viraram escolha única, respondidas com opções diferentes.
+  // Objetivo: a exportação leva o texto da opção no idioma e nenhum rótulo de escala.
+  it.each(SUPPORTED_I18N_LOCALES)(
+    'should export the converted choices with the label in %s',
+    (lang) => {
+      // Act
+      const ids = ['item_photos_videos', 'item_visible_marks', 'item_real_names'];
+      const items = new Map(flattenSchemaItems(schema).map((item) => [item.id, item]));
+      // Uma opção diferente por pergunta: a primeira, a segunda e a terceira.
+      const answers = Object.fromEntries(
+        ids.map((id, index) => [id, { selectedOption: items.get(id)!.options![index].id }]),
+      );
+
+      const texts = textsFor(lang);
+
+      const rows = flatten.flatten(schema, answers, texts);
+
+      // Assert
+      const byId = new Map(rows.map((row) => [row.itemId, row]));
+      const labels = ids.map((id) => texts.options[answers[id].selectedOption]);
+      expect(labels.every((label) => !!label)).toBe(true);
+      expect(ids.map((id) => byId.get(id)?.selectedOptionsLabels)).toEqual(
+        labels.map((label) => [label]),
+      );
+      for (const id of ids) {
+        expect(byId.get(id)?.primaryColor).toBeUndefined();
+      }
+    },
   );
 
   // Cenário: Completa inteira exportada em CSV, XLSX (os dois layouts), PDF (os dois layouts) e rascunho JSON, em pt-BR.

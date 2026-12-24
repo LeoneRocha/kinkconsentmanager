@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, Signal } from '@angular/core';
 import { Observable, of } from 'rxjs';
+import { ChecklistOrderingContext } from '../utils/question-order.helpers';
 import { I18nService } from './i18n.service';
 import { I18nQuestionTextProvider } from './question-text-providers/i18n-question-text.provider';
 import {
@@ -106,6 +107,17 @@ export class QuestionTextService {
       }
     }
     return orders;
+  }
+
+  /** Idioma atual e rótulos das perguntas, para a ordem alfabética. */
+  orderingContext(
+    items: readonly (QuestionTextSubject & { readonly id: string })[],
+  ): ChecklistOrderingContext {
+    const itemLabels: Record<string, string> = {};
+    for (const item of items) {
+      itemLabels[item.id] = this.questionLabel(item);
+    }
+    return { locale: this.i18n.currentLang(), itemLabels };
   }
 
   /** Descrição do grupo; vazia quando não há tradução. */

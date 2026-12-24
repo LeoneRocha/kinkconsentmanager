@@ -200,6 +200,8 @@ export class QuickFillWizardModalComponent {
   private wasVisible = false;
   /** Indica se o usuário já interagiu desde a abertura, o que desativa o retorno automático ao primeiro passo pendente. */
   private hasUserInteracted = false;
+  /** Passos da última avaliação, para reconhecer a pergunta atual quando a sequência mudar. */
+  private previousSteps: readonly QuickFillStep[] = [];
   /** Estado anterior de "checklist concluído", para detectar quando uma resposta é limpa. */
   private wasReadyToFinish = false;
 
@@ -436,8 +438,9 @@ export class QuickFillWizardModalComponent {
   });
 
   /**
-   * Registra os efeitos que retomam o primeiro passo pendente ao abrir, voltam ao passo pendente
-   * quando uma resposta é limpa na conclusão e notificam a visibilidade da tela de conclusão.
+   * Registra os efeitos que retomam o primeiro passo pendente ao abrir, mantêm a pergunta atual quando os passos mudam de
+   * ordem, voltam ao passo pendente quando uma resposta é limpa na conclusão e notificam a visibilidade da tela de
+   * conclusão.
    */
   constructor() {
     effect(() => {
@@ -456,6 +459,11 @@ export class QuickFillWizardModalComponent {
     });
 
     effect(() => {
+      const steps = this.steps();
+      untracked(() => this.keepCurrentStep(steps));
+    });
+
+    effect(() => {
       const complete = this.isReadyToFinish();
       const showingCompletion = untracked(() => this.isShowingCompletionScreen());
       if (this.wasReadyToFinish && !complete && showingCompletion) {
@@ -469,6 +477,27 @@ export class QuickFillWizardModalComponent {
     effect(() => {
       this.completionScreenChange.emit(this.visible() && this.isShowingCompletionScreen());
     });
+  }
+
+  /**
+   * Quando a sequência muda (ex.: troca de idioma reordena as perguntas) depois de alguma interação, volta à mesma
+   * pergunta e papel pela chave do passo; a tela de conclusão continua sendo a de conclusão.
+   */
+  private keepCurrentStep(steps: readonly QuickFillStep[]): void {
+    const previous = this.previousSteps;
+    this.previousSteps = steps;
+    if (!this.hasUserInteracted || previous === steps || previous.length === 0) {
+      return;
+    }
+    const index = this.currentIndex();
+    if (index >= previous.length) {
+      this.currentIndex.set(steps.length);
+      return;
+    }
+    const nextIndex = steps.findIndex((step) => step.key === previous[index].key);
+    if (nextIndex >= 0) {
+      this.currentIndex.set(nextIndex);
+    }
   }
 
   /** Trata os atalhos de teclado globais: Escape fecha, números respondem, `0` limpa e setas navegam. */

@@ -38,9 +38,9 @@ function collectCatalogEntries(schema: unknown): CatalogEntry[] {
   return entries;
 }
 
-/** Quantidades congeladas: 91 UIDs na Mínima e 260 na Completa (que contém a Mínima). */
+/** Quantidades congeladas: 91 UIDs na Mínima e 289 na Completa (que contém a Mínima). */
 const MINIMAL_UID_COUNT = 91;
-const COMPLETE_UID_COUNT = 260;
+const COMPLETE_UID_COUNT = 289;
 
 describe('Checklist UID golden', () => {
   const goldenMap = golden as Readonly<Record<string, string>>;

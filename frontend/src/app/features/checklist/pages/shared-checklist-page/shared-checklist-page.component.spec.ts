@@ -16,8 +16,8 @@ import {
 } from '../../../../core/testing/checklist-schema.fixtures';
 import { ChecklistScaleLevelType, ChecklistVersionType } from '../../../../core/models/enums';
 import { ChecklistCatalogRequest } from '../../../../core/repositories';
-import { ChecklistSchema } from '../../../../core/models';
-import { API_BASE_URL, ChecklistCatalogService } from '../../../../core/services';
+import { ChecklistSchema, SupportedLanguage } from '../../../../core/models';
+import { API_BASE_URL, ChecklistCatalogService, I18nService } from '../../../../core/services';
 import { SharedChecklistPageComponent } from './shared-checklist-page.component';
 
 const MOCK_SCHEMA = buildSchema({
@@ -253,6 +253,44 @@ describe('SharedChecklistPageComponent', () => {
     expect(activateMock).not.toHaveBeenCalled();
     expect(instance['schema']()).toBe(MOCK_SCHEMA);
     expect(Object.keys(instance['answers']())).toEqual(['item_rope']);
+  });
+
+  // Cenário: link publicado em pt-BR e aberto por quem usa en-US.
+  // Objetivo: as perguntas seguem a ordem alfabética do idioma de quem visita.
+  it.each<[string, readonly string[]]>([
+    ['pt-BR', ['item_rope', EDITION_COMPLETE_ONLY_ITEM_ID]],
+    ['en-US', [EDITION_COMPLETE_ONLY_ITEM_ID, 'item_rope']],
+  ])('should order the questions by the visitor language %s', (lang, expected) => {
+    // Arrange
+    const translate = TestBed.inject(TranslateService);
+    const labels = (rope: string, other: string) => ({
+      items: { item_rope: { label: rope }, [EDITION_COMPLETE_ONLY_ITEM_ID]: { label: other } },
+    });
+    translate.setTranslation('pt-BR', labels('Alfa', 'Beta'));
+    translate.setTranslation('en-US', labels('Zulu', 'Alpha'));
+    TestBed.inject(I18nService).setLanguage(lang as SupportedLanguage);
+    fixture.detectChanges();
+
+    // Act
+    httpMock.expectOne('/api/v1/shared-checklists/11111111-1111-4111-8111-111111111111').flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: {
+        schemaVersion: '2.0',
+        versionType: ChecklistVersionType.Complete,
+        language: 'pt-BR',
+        answersJson: '{}',
+        updatedAt: '2026-11-28T12:00:00.000Z',
+        owner: 'user.kink',
+      },
+    });
+    fixture.detectChanges();
+
+    // Assert
+    const rendered = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('[data-item-id]'),
+    ).map((element) => element.dataset['itemId']);
+    expect(rendered.filter((id) => expected.includes(id ?? '')).slice(0, 2)).toEqual(expected);
   });
 
   it('should show not found for invalid token without calling API', async () => {

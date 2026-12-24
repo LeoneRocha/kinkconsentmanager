@@ -26,8 +26,7 @@
     "dashboardChecklistCardDesc": "Elige entre la Edición Mínima y la Completa, o empieza ya con el Llenado Rápido.",
     "dashboardChecklistCardChooseCta": "Elegir edición",
     "dashboardChecklistCardStartQuickCta": "Empezar en Llenado Rápido",
-    "dashboardChecklistCardContinueQuickCta": "Continuar en Llenado Rápido",
-    "dashboardChecklistCardLegend": "El Llenado Rápido muestra las preguntas de una en una y va bien en el móvil. Si aún no has empezado, abre la Edición Mínima.",
+    "dashboardChecklistCardLegend": "El Llenado Rápido muestra las preguntas de una en una y va bien en el móvil. Si ya has empezado, el botón continúa en el modo que estabas usando.",
     "dashboardChecklistCardLoadError": "No se pudo cargar tu checklist. Recarga la página."
   }
 }

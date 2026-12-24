@@ -76,4 +76,15 @@ describe('BackToTopComponent', () => {
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior });
     expect(emitted).toHaveBeenCalledTimes(1);
   });
+
+  // Cenário: tela com navegação própria no rodapé.
+  // Objetivo: marcar o botão para sumir no celular só quando pedido.
+  it.each([false, true])('should flag hiding on handset when %s', (hidden) => {
+    // Act
+    fixture.componentRef.setInput('hiddenOnHandset', hidden);
+    fixture.detectChanges();
+
+    // Assert
+    expect(button().classList.contains('back-to-top--hidden-on-handset')).toBe(hidden);
+  });
 });

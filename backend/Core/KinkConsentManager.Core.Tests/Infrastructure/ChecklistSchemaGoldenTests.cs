@@ -22,8 +22,8 @@ public sealed class ChecklistSchemaGoldenTests
         using (Assert.EnterMultipleScope())
         {
             minimal.Should().HaveCount(91);
-            complete.Should().HaveCount(260);
-            golden.Should().HaveCount(260);
+            complete.Should().HaveCount(289);
+            golden.Should().HaveCount(289);
             complete.Should().BeEquivalentTo(golden);
             minimal.Should().OnlyContain(pair => golden[pair.Key] == pair.Value);
         }

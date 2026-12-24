@@ -1,10 +1,11 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of, Subject, throwError } from 'rxjs';
-import { AuthUser, LoginResponse } from '../../../../core/models';
+import { AuthUser, ChecklistViewMode, LoginResponse } from '../../../../core/models';
 import { ChecklistScaleLevelType, ChecklistVersionType } from '../../../../core/models/enums';
 import { CHECKLIST_CATALOG_ADAPTERS } from '../../../../core/repositories';
 import {
@@ -145,7 +146,7 @@ describe('DashboardPageComponent', () => {
     expect(button('choose').textContent?.trim()).toBe('Escolher edição');
     expect(button('quick-fill').textContent?.trim()).toBe('Começar no Preenchimento Rápido');
     expect(card().querySelector('#dashboard-checklist-legend')?.textContent).toContain(
-      'O Preenchimento Rápido mostra uma pergunta por vez e funciona bem no celular. Se você ainda não começou, ele abre a Edição Mínima.',
+      'O Preenchimento Rápido mostra uma pergunta por vez e funciona bem no celular. Se você já começou, o botão continua no modo que você estava usando.',
     );
     expect(card().textContent).not.toContain('Em uso');
     expect(host().querySelector('[role="link"]')).toBeNull();
@@ -211,11 +212,12 @@ describe('DashboardPageComponent', () => {
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
-  // Cenário: checklist Completo em andamento.
+  // Cenário: checklist Completo em andamento, preenchido no Preenchimento Rápido.
   // Objetivo: "Continuar no Preenchimento Rápido" com selo e progresso, sem sobrescrever nada.
   it('should continue the checklist in use in Quick Fill', async () => {
     // Arrange
     await useComplete();
+    checklistState.setViewMode('quick_fill');
     checklistState.setItemAnswer(EDITION_COMPLETE_ONLY_ITEM_ID, {
       primaryScale: ChecklistScaleLevelType.Enjoy,
     });
@@ -376,4 +378,60 @@ describe('DashboardPageComponent', () => {
     expect(hostEl.querySelector('[data-testid="cloud-advance-login-btn"]')).not.toBeNull();
     expect(checklistState.answers()).toEqual({});
   });
+
+  // Cenário: preenchimento em andamento usado por último em cada modo.
+  // Objetivo: o botão diz o modo salvo e o abre.
+  it.each<[ChecklistViewMode, string]>([
+    ['classic', 'Continuar no Modo Clássico'],
+    ['quick_fill', 'Continuar no Preenchimento Rápido'],
+    ['stepper', 'Continuar no Modo Guiado'],
+    ['full', 'Continuar na Página Única'],
+  ])('should continue in the saved mode %s', async (mode, expected) => {
+    // Arrange
+    checklistState.setViewMode(mode);
+    checklistState.setItemAnswer(EDITION_SHARED_ITEM_ID, {
+      primaryScale: ChecklistScaleLevelType.Enjoy,
+    });
+    await render();
+    const label = button('quick-fill').textContent?.trim();
+
+    // Act
+    await click('quick-fill');
+
+    // Assert
+    expect(label).toBe(expected);
+    expect(checklistState.viewMode()).toBe(mode);
+    expect(trackSpy).toHaveBeenCalledWith('checklist_mode_selected', {
+      mode,
+      source: 'dashboard',
+    });
+  });
+
+  // Cenário: rascunho antigo, sem modo salvo, no computador e no celular.
+  // Objetivo: seguir a sugestão do aparelho, e não o padrão 'stepper' do estado.
+  it.each<[boolean, ChecklistViewMode, string]>([
+    [false, 'classic', 'Continuar no Modo Clássico'],
+    [true, 'quick_fill', 'Continuar no Preenchimento Rápido'],
+  ])(
+    'should suggest a mode for a draft without one (handset: %s)',
+    async (handset, mode, label) => {
+      // Arrange
+      jest
+        .spyOn(BreakpointObserver.prototype, 'observe')
+        .mockReturnValue(of({ matches: handset, breakpoints: {} }));
+      await setup();
+      checklistState.restoreFromEncryptedAutosave({
+        answers: { [EDITION_SHARED_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.Enjoy } },
+      });
+      await render();
+      const shown = button('quick-fill').textContent?.trim();
+
+      // Act
+      await click('quick-fill');
+
+      // Assert
+      expect(shown).toBe(label);
+      expect(checklistState.viewMode()).toBe(mode);
+    },
+  );
 });

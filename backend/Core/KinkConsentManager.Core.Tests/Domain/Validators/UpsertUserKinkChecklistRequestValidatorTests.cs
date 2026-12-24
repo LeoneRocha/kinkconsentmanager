@@ -647,6 +647,70 @@ public sealed class UpsertUserKinkChecklistRequestValidatorTests
             .Which.ErrorMessage.Should().Contain(expectedFragment);
     }
 
+    [TestCase("item_photos_videos", 4)]
+    [TestCase("item_visible_marks", 4)]
+    [TestCase("item_real_names", 3)]
+    [TestCase("item_attraction_older_partners", 3)]
+    [TestCase("item_attraction_amputees", 3)]
+    [TestCase("item_fantasy_creatures", 3)]
+    [TestCase("item_fantasy_transformation", 3)]
+    [TestCase("item_fantasy_futanari", 3)]
+    [TestCase("item_fantasy_vore", 3)]
+    public async Task ValidateAsync_WhenConvertedQuestionUsesEachOfItsOptions_ShouldSucceed(string legacyId, int optionCount)
+    {
+        // Cenário: pergunta da Completa que virou escolha única, respondida com cada uma das opções.
+        // Objetivo: Aceitar todas as opções novas.
+        var item = CompleteItem(legacyId);
+
+        item.Type.Should().Be(ChecklistQuestionType.SingleChoice);
+        item.Options.Should().HaveCount(optionCount);
+        foreach (var option in item.Options)
+        {
+            var result = await _validator.ValidateAsync(
+                CreateCompleteRequest(item, new JsonObject { ["selectedOptionUid"] = option.OptionUid }));
+
+            result.IsValid.Should().BeTrue();
+        }
+    }
+
+    [Test]
+    public async Task ValidateAsync_WhenConvertedQuestionUsesOptionOfAnotherQuestion_ShouldFailWithInvalidOption()
+    {
+        // Cenário: opção de "Marcas visíveis" enviada em "Fotos e vídeos".
+        // Objetivo: Rejeitar com Validation.Checklist.InvalidOption.
+        var photos = CompleteItem("item_photos_videos");
+        var otherOption = CompleteItem("item_visible_marks").Options[0].OptionUid;
+
+        var result = await _validator.ValidateAsync(
+            CreateCompleteRequest(photos, new JsonObject { ["selectedOptionUid"] = otherOption }));
+
+        AssertSingleAnswersFailure(result, ValidationMessageKeys.ChecklistInvalidOption);
+    }
+
+    [TestCase(0)]
+    [TestCase(1)]
+    [TestCase(5)]
+    public async Task ValidateAsync_WhenConvertedQuestionStillSendsLegacyScale_ShouldSucceed(int scale)
+    {
+        // Cenário: app antigo envia a escala numa pergunta que virou escolha única.
+        // Objetivo: Não bloquear o salvamento (a escala é ignorada pela completude).
+        var item = CompleteItem("item_real_names");
+
+        var result = await _validator.ValidateAsync(
+            CreateCompleteRequest(item, new JsonObject { ["primaryScale"] = scale }));
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    private ChecklistSchemaItemDefinition CompleteItem(string legacyId) =>
+        _catalog.GetSchema(ChecklistVersionType.Complete, "3.1")!.Items.Single(i => i.LegacyId == legacyId);
+
+    private static UpsertUserKinkChecklistRequestDto CreateCompleteRequest(ChecklistSchemaItemDefinition item, JsonObject entry)
+    {
+        var root = new JsonObject { ["formatVersion"] = 3, ["answers"] = new JsonObject { [item.QuestionUid] = entry } };
+        return CreateRequest(root.ToJsonString(), "3.1") with { VersionType = ChecklistVersionType.Complete };
+    }
+
     private static void AssertSingleAnswersFailure(FluentValidation.Results.ValidationResult result, string messageKey)
     {
         using (Assert.EnterMultipleScope())

@@ -312,6 +312,23 @@ public sealed class UpsertUserKinkProfileRequestValidatorTests
         }
     }
 
+    [TestCase("item_photos_videos")]
+    [TestCase("item_attraction_amputees")]
+    public async Task Validate_WhenChecklistDefaultsAnswerConvertedQuestion_ShouldSucceed(string legacyId)
+    {
+        // Cenário: Padrão do perfil para uma pergunta que passou a escolha única.
+        // Objetivo: A pergunta é elegível e o PUT do perfil aceita a opção.
+        var question = _catalog.GetSchema(ChecklistVersionType.Complete, Version)!.Items.Single(i => i.LegacyId == legacyId);
+        var defaults = new Dictionary<string, ProfileChecklistDefault>
+        {
+            [question.QuestionUid] = new() { SelectedOptionUid = question.Options[2].OptionUid }
+        };
+
+        var result = await _sut.ValidateAsync(CreateValidRequest() with { ChecklistDefaults = defaults });
+
+        result.IsValid.Should().BeTrue();
+    }
+
     [Test]
     public async Task Validate_WhenChecklistDefaultsAnswerNewScaleQuestion_ShouldFailWithNotEligibleKey()
     {

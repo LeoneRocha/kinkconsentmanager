@@ -359,6 +359,7 @@ describe('I18nService', () => {
         safety: { title: 'Segurança' },
       },
       groupOrders: {},
+      locale: 'pt-BR',
       items: {
         rope_bondage: {
           label: 'Bondage com cordas',

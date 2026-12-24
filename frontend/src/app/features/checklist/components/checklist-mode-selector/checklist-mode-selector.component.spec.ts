@@ -23,6 +23,7 @@ const MOCK_LABELS: ChecklistModeSelectorLabels = {
   howToFillLabel: 'Como preencher',
   startButton: 'Começar neste modo',
   continueButton: 'Continuar neste modo',
+  migrateInModeButton: 'Migrar neste modo',
   startNewButton: 'Iniciar novo',
   existingProgressLabel: 'Progresso local encontrado',
   completedMessage: 'Você respondeu todas as questões.',

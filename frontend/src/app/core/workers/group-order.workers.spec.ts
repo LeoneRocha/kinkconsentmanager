@@ -235,4 +235,64 @@ describe('group order by language in the export workers', () => {
       expect(charlie).toBeLessThan(alpha);
     },
   );
+
+  // Cenário: linhas já em ordem alfabética, diferente do order das perguntas no schema.
+  // Objetivo: CSV, PDF e XLSX preservam a ordem das linhas, sem reordenar pelo schema.
+  it.each(['modern', 'classic'] as const)(
+    'should preserve the row order of the questions in the %s exports',
+    (layout) => {
+      // Arrange
+      const schema: ChecklistSchema = {
+        ...buildSchema(ChecklistVersionType.Minimal),
+        groups: [
+          buildGroup({
+            id: GROUP_ALPHA,
+            order: 1,
+            defaultDualRole: false,
+            rolePairId: ChecklistRolePairType.General,
+            items: [
+              { id: 'item_zulu', type: ChecklistQuestionType.ScaleMatrix },
+              { id: 'item_mike', type: ChecklistQuestionType.ScaleMatrix },
+            ],
+          }),
+        ],
+      };
+      const rows = ['Mike practice', 'Zulu practice'].map((label, index) => ({
+        ...buildRows()[0],
+        itemId: index === 0 ? 'item_mike' : 'item_zulu',
+        itemLabel: label,
+      }));
+      const texts: ResolvedPreviewTexts = {
+        ...buildTexts(),
+        items: {
+          item_mike: { label: 'Mike practice' },
+          item_zulu: { label: 'Zulu practice' },
+        },
+      };
+
+      // Act
+      const outputs = [
+        buildCsvContentFromRows(rows, {
+          schema,
+          texts,
+          layout,
+          labels: LABELS,
+        }),
+        JSON.stringify(buildPdfDocumentDefinition(schema, rows, texts, layout).content),
+        JSON.stringify(
+          XLSX_LAYOUT_PROCESSORS[layout].buildSheet({
+            input: { schema, rows, texts, layout, labels: LABELS },
+            orderedScales: schema.scales,
+            scaleStyleByColor: new Map<string, number>([['#388E3C', 0]]),
+          }),
+        ),
+      ];
+
+      // Assert
+      for (const output of outputs) {
+        expect(output.indexOf('Mike practice')).toBeGreaterThan(-1);
+        expect(output.indexOf('Mike practice')).toBeLessThan(output.indexOf('Zulu practice'));
+      }
+    },
+  );
 });

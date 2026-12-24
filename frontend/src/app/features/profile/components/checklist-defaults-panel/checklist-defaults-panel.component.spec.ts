@@ -11,6 +11,10 @@ import {
 import { AccessibilityService, ChecklistCatalogService } from '../../../../core/services';
 import { DynamicQuestionItemComponent } from '../../../../shared/components';
 import { ChecklistDefaultsDraft } from '../../utils';
+import {
+  flattenSchemaItems,
+  loadCompleteSchema,
+} from '../../../../core/testing/complete-catalog.fixtures';
 import { ChecklistDefaultsPanelComponent } from './checklist-defaults-panel.component';
 import { ChecklistQuestionType, ChecklistVersionType } from '../../../../core/models/enums';
 
@@ -188,6 +192,33 @@ describe('ChecklistDefaultsPanelComponent', () => {
     expect(activate).not.toHaveBeenCalled();
   });
 
+  // Cenário: catálogo real da Completa no painel de respostas padrão.
+  // Objetivo: as perguntas convertidas aparecem como escolha única e a escolha vai ao perfil pelo UID da opção.
+  it('should offer the converted questions of the real complete catalog', async () => {
+    const schema = loadCompleteSchema();
+    const photos = flattenSchemaItems(schema).find((item) => item.id === 'item_photos_videos')!;
+    await setup(() => of(schema));
+
+    const ids = items().map((el) => el.componentInstance.item().id);
+    const chosen = photos.options![2];
+    itemById(photos.id).triggerEventHandler('answerChange', { selectedOption: chosen.id });
+    fixture.detectChanges();
+
+    expect(ids).toHaveLength(17);
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        'item_photos_videos',
+        'item_visible_marks',
+        'item_real_names',
+        'item_attraction_amputees',
+        'item_fantasy_vore',
+      ]),
+    );
+    expect(emitted.at(-1)?.defaults[photos.questionUid]).toEqual({
+      selectedOptionUid: chosen.optionUid,
+    });
+  });
+
   // Cenário: perfil salvo com defaults em UID (single, multiple com "Outro" e texto).
   // Objetivo: converter UID para o ID legado que o componente de pergunta usa.
   it('should convert saved option UIDs to legacy IDs for the question items', async () => {
@@ -339,5 +370,35 @@ describe('ChecklistDefaultsPanelComponent', () => {
     for (const spy of consoleSpies) {
       expect(spy).not.toHaveBeenCalled();
     }
+  });
+
+  // Cenário: rótulos em ordem inversa à do catálogo, depois trocados por outro idioma.
+  // Objetivo: só as perguntas de cada grupo entram em ordem alfabética; os grupos ficam na ordem do catálogo.
+  it('should order only the questions inside each group by label', async () => {
+    // Arrange
+    await setup(() => of(buildTestSchema()));
+    const translate = TestBed.inject(TranslateService);
+    const labels = (safeword: string, allergies: string) => ({
+      items: {
+        item_safeword: { label: safeword },
+        item_allergies: { label: allergies },
+        item_materials: { label: 'Aaa' },
+      },
+    });
+    const rendered = (): string[] =>
+      items().map(
+        (element) => (element.componentInstance as DynamicQuestionItemComponent).item().id,
+      );
+
+    // Act
+    translate.setTranslation('en-US', labels('Zulu', 'Alpha'), true);
+    await fixture.whenStable();
+    const reordered = rendered();
+    translate.setTranslation('en-US', labels('Alpha', 'Zulu'), true);
+    await fixture.whenStable();
+
+    // Assert
+    expect(reordered).toEqual(['item_allergies', 'item_safeword', 'item_materials']);
+    expect(rendered()).toEqual(['item_safeword', 'item_allergies', 'item_materials']);
   });
 });

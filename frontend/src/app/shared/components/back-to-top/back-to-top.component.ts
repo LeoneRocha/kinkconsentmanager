@@ -26,6 +26,8 @@ const SCROLL_AUDIT_MS = 100;
 })
 export class BackToTopComponent implements OnInit {
   readonly threshold = input<number>(400);
+  /** Oculta o botão abaixo de 768px, em telas com navegação própria no rodapé. */
+  readonly hiddenOnHandset = input<boolean>(false);
   /** Preferência do app; a do sistema (`prefers-reduced-motion`) também vale. */
   readonly reducedMotion = input<boolean>(false);
   /** Emitido após pedir a rolagem, para quem hospeda mover o foco ao topo. */

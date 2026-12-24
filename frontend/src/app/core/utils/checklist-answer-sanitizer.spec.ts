@@ -1,0 +1,107 @@
+import { ItemResponseValue } from '../models';
+import { ChecklistQuestionType, ChecklistScaleLevelType } from '../models/enums';
+import { flattenSchemaItems, loadCompleteSchema } from '../testing/complete-catalog.fixtures';
+import { convertLegacyScaleAnswer, LEGACY_SCALE_CHOICE_MAP } from './checklist-answer-sanitizer';
+
+const ITEMS = new Map(flattenSchemaItems(loadCompleteSchema()).map((item) => [item.id, item]));
+
+const ALL_SCALES = [
+  ChecklistScaleLevelType.NotApplicable,
+  ChecklistScaleLevelType.HardLimit,
+  ChecklistScaleLevelType.SoftLimit,
+  ChecklistScaleLevelType.Curious,
+  ChecklistScaleLevelType.Enjoy,
+  ChecklistScaleLevelType.Favorite,
+];
+
+/** Sufixos das opções de dúvida, os únicos destinos além da opção mais protetora. */
+const DOUBT_OPTION_SUFFIXES = ['_maybe_talk', '_curious'];
+
+describe('convertLegacyScaleAnswer', () => {
+  const photos = ITEMS.get('item_photos_videos')!;
+  const chosen = photos.options![0].id;
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  describe.each([...LEGACY_SCALE_CHOICE_MAP])('%s', (itemId, targets) => {
+    const item = ITEMS.get(itemId)!;
+
+    // Cenário: resposta antiga em escala, em cada um dos seis valores (0 incluído).
+    // Objetivo: vai para a opção do mapa da pergunta, ou é descartada; as escalas somem.
+    it.each(ALL_SCALES)('should convert or discard scale %s as mapped', (scale) => {
+      // Arrange
+      const response: ItemResponseValue = { primaryScale: scale, secondaryScale: scale };
+      const expected = item.options?.find((option) => option.id === targets[scale]);
+
+      // Act
+      const result = convertLegacyScaleAnswer(response, item);
+
+      // Assert
+      expect(result).toEqual(
+        expected ? { selectedOption: expected.id, selectedOptionUid: expected.optionUid } : {},
+      );
+    });
+
+    // Cenário: mapa da pergunta confrontado com as opções do catálogo.
+    // Objetivo: só 1, 2 e 3 convertem; o Limite Rígido vai para a opção mais protetora e nenhum destino é afirmativo
+    // (só a mais protetora ou a de dúvida).
+    it('should only map the limit and curiosity scales to protective or doubt options', () => {
+      const optionIds = item.options?.map((option) => option.id) ?? [];
+      const allowed = optionIds.filter(
+        (id, index) => index === 0 || DOUBT_OPTION_SUFFIXES.some((suffix) => id.endsWith(suffix)),
+      );
+
+      expect(Object.keys(targets).map(Number)).toEqual([
+        ChecklistScaleLevelType.HardLimit,
+        ChecklistScaleLevelType.SoftLimit,
+        ChecklistScaleLevelType.Curious,
+      ]);
+      expect(targets[ChecklistScaleLevelType.HardLimit]).toBe(optionIds[0]);
+      for (const target of Object.values(targets)) {
+        expect(allowed).toContain(target);
+      }
+    });
+  });
+
+  // Cenário: resposta que já tem opção escolhida e ainda carrega a escala antiga.
+  // Objetivo: a opção prevalece e as escalas (inclusive as brutas) são removidas.
+  it('should keep an existing selected option over the legacy scale', () => {
+    const result = convertLegacyScaleAnswer(
+      {
+        selectedOption: chosen,
+        primaryScale: ChecklistScaleLevelType.HardLimit,
+        rawPrimaryScale: 'x',
+        rawSecondaryScale: 'y',
+      },
+      photos,
+    );
+
+    expect(result).toEqual({ selectedOption: chosen });
+  });
+
+  // Cenário: só a escala secundária preenchida.
+  // Objetivo: não há conversão a partir dela; a escala é removida.
+  it('should drop a secondary scale without creating an answer', () => {
+    const result = convertLegacyScaleAnswer(
+      { secondaryScale: ChecklistScaleLevelType.HardLimit },
+      photos,
+    );
+
+    expect(result).toEqual({});
+  });
+
+  // Cenário: pergunta fora da lista, sem item conhecido, ou catálogo que ainda a declara como escala.
+  // Objetivo: a resposta passa sem alteração.
+  it('should leave other questions untouched', () => {
+    const response: ItemResponseValue = { primaryScale: ChecklistScaleLevelType.HardLimit };
+    const other = ITEMS.get('item_safer_sex_barriers')!;
+
+    expect(convertLegacyScaleAnswer(response, other)).toBe(response);
+    expect(convertLegacyScaleAnswer(response, null)).toBe(response);
+    expect(
+      convertLegacyScaleAnswer(response, { ...photos, type: ChecklistQuestionType.ScaleMatrix }),
+    ).toBe(response);
+  });
+});

@@ -888,4 +888,63 @@ describe('QuickFillWizardModalComponent', () => {
       expect(FakeIntersectionObserver.activeCount).toBe(0);
     });
   });
+
+  // Cenário: pessoa no papel "Receber" de uma pergunta e a sequência é reordenada (troca de idioma).
+  // Objetivo: continuar na mesma pergunta e papel, na nova posição.
+  it('should keep the current question and role when the steps are reordered', async () => {
+    // Arrange: vai até o último passo (item_rope, papel secundário).
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const text = (selector: string): string | undefined =>
+      hostEl.querySelector(selector)?.textContent?.trim();
+    await setAnswersKeepingFirstStep({
+      ...FIRST_STEPS_ANSWERS,
+      item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
+      item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
+    });
+    for (let step = 0; step < 5; step++) {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      await fixture.whenStable();
+    }
+    const before = [text('.quick-fill__counter'), text('.quick-fill__current-item')];
+
+    // Act
+    await setBaseInputs({
+      groups: [MOCK_GROUPS[1], MOCK_GROUPS[0]],
+      answers: {
+        ...FIRST_STEPS_ANSWERS,
+        item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
+        item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy },
+      },
+    });
+
+    // Assert
+    expect(before).toEqual(['6 / 6', 'Rope Bondage']);
+    expect(text('.quick-fill__counter')).toBe('2 / 6');
+    expect(text('.quick-fill__current-item')).toBe('Rope Bondage');
+  });
+
+  // Cenário: tela de conclusão aberta quando a sequência é reordenada.
+  // Objetivo: continuar na conclusão.
+  it('should stay on the completion screen when the steps are reordered', async () => {
+    // Arrange
+    const completion: boolean[] = [];
+    component.completionScreenChange.subscribe((value) => completion.push(value));
+    const answers: Record<string, ItemResponseValue> = {
+      ...FIRST_STEPS_ANSWERS,
+      item_checkin: { primaryScale: ChecklistScaleLevelType.Enjoy },
+      item_rope: {
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+        secondaryScale: ChecklistScaleLevelType.Enjoy,
+      },
+    };
+    await setAnswersKeepingFirstStep(answers);
+    component['currentIndex'].set(component['steps']().length);
+    await fixture.whenStable();
+
+    // Act
+    await setBaseInputs({ groups: [MOCK_GROUPS[1], MOCK_GROUPS[0]], answers });
+
+    // Assert
+    expect(component['isShowingCompletionScreen']()).toBe(true);
+  });
 });

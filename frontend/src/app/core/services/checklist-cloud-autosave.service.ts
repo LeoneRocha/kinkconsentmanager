@@ -571,7 +571,7 @@ export class ChecklistCloudAutosaveService {
         versionType: this.checklistState.versionType(),
         savedAt: this.checklistState.lastUpdatedAt() ?? new Date().toISOString(),
         language: this.i18n.currentLang(),
-        viewMode: this.checklistState.viewMode(),
+        viewMode: this.checklistState.savedViewMode() ?? undefined,
         activeCategoryIndex: this.checklistState.activeCategoryIndex(),
         activeGroupUid: this.checklistState.state().activeGroupUid ?? null,
         answers: inMemoryAnswers,

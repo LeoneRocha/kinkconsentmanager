@@ -34,7 +34,7 @@ O núcleo do sistema é um questionário dinâmico orientado a metadados estáve
   6. **Favorito** (`favorite`) — prática de maior preferência.
 - **Perspectiva Dual-Role e Papel Geral:** conforme o tema, a pessoa pode responder separando papéis — *Dar* vs. *Receber*, *Dominante* vs. *Submisso(a)*, *Em Mim* vs. *No(a) Parceiro(a)* — ou em papel geral.
 - **Duas edições:** a **Mínima** (51 perguntas, 9 grupos) e a **Completa** (186 perguntas, 14 grupos, com práticas de nicho). A Completa contém as perguntas da Mínima. A escolha é feita no passo 1 da tela do checklist ([Painel e escolha da edição](#painel-e-escolha-da-edição)).
-- **Formatos de questão e apoio informativo:** além da matriz de escala, o checklist contempla escolha única, múltipla escolha, campo de texto curto (como *safewords*, alergias e gatilhos) e ícone informativo com explicação de cada prática.
+- **Formatos de questão e apoio informativo:** além da matriz de escala, o checklist contempla escolha única, múltipla escolha, campo de texto curto (como *safewords*, alergias e gatilhos). A escolha única tem opções próprias de cada pergunta e ícone informativo com explicação de cada prática.
 
 #### Grupos temáticos por edição
 
@@ -42,12 +42,12 @@ A Mínima tem 9 grupos e a Completa, 14. A ordem de exibição pode variar confo
 
 | Grupo | Mínima | Completa |
 | ----- | :----: | :------: |
-| Segurança, Saúde e Aftercare | 4 | 8 |
+| Segurança, Saúde e Aftercare | 4 | 9 |
 | Materiais e instrumentos preferidos | 2 | 2 |
 | Afeto, Preliminares e Geral | 7 | 14 |
 | Atos sexuais | — | 15 |
 | Atração física e fantasia | — | 9 |
-| Bondage e Contenção | 8 | 18 |
+| Bondage e Contenção | 8 | 17 |
 | Cenas de roleplay | — | 14 |
 | Dominação, Submissão e Poder (D/s) | 7 | 23 |
 | Fluidos corporais | — | 9 |
@@ -60,12 +60,12 @@ A Mínima tem 9 grupos e a Completa, 14. A ordem de exibição pode variar confo
 
 #### Painel e escolha da edição
 
-O painel `/dashboard` tem a seção **Ferramentas** com o cartão **Checklist**: "Escolher edição" ou "Começar/Continuar no Preenchimento Rápido". Em `/checklist`, a pessoa escolhe a edição e depois como preencher. Há um preenchimento em uso por vez, com o selo "Em uso" e o progresso.
+O painel `/dashboard` tem a seção **Ferramentas** com o cartão **Checklist**: "Escolher edição" e um botão direto, "Começar no Preenchimento Rápido" ou, com preenchimento em andamento, "Continuar" no modo que a pessoa usava. Em `/checklist`, a pessoa escolhe a edição e depois como preencher. Há um preenchimento em uso por vez, com o selo "Em uso" e o progresso.
 
 | Situação | O que o passo 2 oferece |
 | -------- | ----------------------- |
 | Nada iniciado | Começar no modo sugerido para o aparelho |
-| Edição marcada é a em uso | Continuar no último modo usado, ou Iniciar novo |
+| Edição marcada é a em uso | Continuar no último modo usado (sem registro, o sugerido para o aparelho), ou Iniciar novo |
 | Mínima em uso e Completa marcada | Migrar e continuar (mantém as respostas, sem volta) ou Iniciar novo |
 | Completa em uso e Mínima marcada | Começar do zero na Mínima, com confirmação |
 
@@ -73,10 +73,10 @@ O painel `/dashboard` tem a seção **Ferramentas** com o cartão **Checklist**:
 
 O sistema adapta a experiência de resposta ao momento e à preferência de cada pessoa, sempre sobre o mesmo conteúdo e progresso compartilhado:
 
-- **Preenchimento Rápido (Recomendado):** uma questão por vez com atalhos de teclado (`1` a `6`), ideal para avançar com agilidade no celular ou computador.
+- **Preenchimento Rápido (Bom no celular):** uma questão por vez com atalhos de teclado (`1` a `6`), ideal para avançar com agilidade no celular ou computador.
 - **Guiado (Passos):** jornada por etapas com barra de progresso, trilha circular, validação de conclusão por etapa e revisão final antes de concluir.
 - **Clássico:** folha compacta em colunas inspirada nas *kinklists* tradicionais para quem prefere visão direta por grupo.
-- **Visão Completa:** todas as categorias e questões reunidas em uma única página contínua.
+- **Página Única:** todas as categorias e questões reunidas em uma única página contínua.
 
 ### 3. Autosave Local, Visualização e Exportação Portátil
 
@@ -111,9 +111,10 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 6. **Conta nova nasce inativa.** O acesso autenticado só é liberado após a ativação pelo link enviado por e-mail (com possibilidade de reenvio).
 7. **Senha esquecida vira senha temporária.** O e-mail entrega uma credencial de uso curto e a pessoa define a nova senha na tela de redefinição.
 8. **Link compartilhado é somente leitura.** Tokens vivem em `UserKinkChecklistShares` (não mais embutidos só na checklist). Quem possui o token visualiza a versão publicada sem poder editá-la; inclusão do perfil no link é **opt-in** (snapshot imutável até regenerar). No plano free a conta mantém **um único link ativo**; planos pagos poderão ter vários — ver [Links](./Features/LinksCompartilhamento/ROADMAP.md) e [PerfilNoShareExport](./Features/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
-9. **A escala é única para todo item avaliável.** Todas as questões de escala seguem os mesmos seis níveis: *não se aplica*, *limite rígido*, *limite flexível*, *curiosidade*, *gosta* e *favorito*.
+9. **A escala é única para todo item avaliado por escala.** Todas as questões de escala seguem os mesmos seis níveis: *não se aplica*, *limite rígido*, *limite flexível*, *curiosidade*, *gosta* e *favorito*. Perguntas em que esses níveis não fazem sentido usam escolha única com opções próprias (na Completa, fotos e vídeos, marcas visíveis, nomes reais e as de atração e fantasia); uma resposta antiga em escala é convertida de forma conservadora, sem nunca criar um "sim" ([PerguntasEscolhaUnica](./Features/PerguntasEscolhaUnica/README.md)).
 10. **Respostas padrão do perfil pré-preenchem o checklist novo.** Só quem está logado recebe o pré-preenchimento, no primeiro checklist ou em "Iniciar novo", sempre como cópia. Visitante e modo local não recebem, e um checklist existente nunca muda ao alterar o perfil. Respostas pré-preenchidas são marcadas e só contam como respondidas depois de revisadas. Os valores padrão do perfil não aparecem no link compartilhado, na exportação do perfil nem nos logs. As respostas do checklist, inclusive as pré-preenchidas, aparecem no link; só `origin` e `reviewStatus` ficam de fora.
-11. **A edição sobe, mas não desce.** Migrar da Mínima para a Completa mantém as respostas, pede confirmação e não tem volta. Iniciar um novo preenchimento em outra edição substitui o atual e pede confirmação. Não há descida: para voltar à Mínima é preciso começar um novo preenchimento.
+11. **As perguntas aparecem em ordem alfabética dentro de cada grupo.** Na Edição Mínima e na Completa vale o rótulo no idioma de quem está vendo (inclusive no link compartilhado), em todas as telas e exportações, sem exceção para nenhum grupo. Os grupos mantêm a ordem própria. Checklists personalizados e modelos prontos seguem a ordem definida em `order` ([OrdenacaoAlfabeticaPerguntas](./Features/OrdenacaoAlfabeticaPerguntas/README.md)).
+12. **A edição sobe, mas não desce.** Migrar da Mínima para a Completa mantém as respostas, pede confirmação e não tem volta. Iniciar um novo preenchimento em outra edição substitui o atual e pede confirmação. Não há descida: para voltar à Mínima é preciso começar um novo preenchimento.
 
 ---
 
@@ -125,7 +126,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 | ---- | -------- |
 | `/dashboard` | Painel inicial com a seção Ferramentas (cartão Checklist) e o progresso já salvo |
 | `/checklist` | Escolher a edição e o modo de preenchimento, continuar de onde parou ou restaurar um backup JSON |
-| `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Visão Completa |
+| `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Página Única |
 | `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e fazer backup/restore |
 | `/checklist/shared/:token` | Visualizar em modo somente leitura um checklist publicado por outra pessoa |
 | `/signin`, `/sign_up` | Entrar (CTA único na landing/header); cadastro via “Não tem cadastro?” no login ou login social |

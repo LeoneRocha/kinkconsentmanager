@@ -22,8 +22,10 @@ import {
 } from './core/config/ui-behavior.config';
 import uiBehaviorJson from './core/config/ui-behavior.json';
 import { routes } from './app.routes';
+import { ChecklistViewMode } from './core/models';
 import {
   AccessibilityService,
+  ChecklistStateService,
   I18nService,
   LoadingEasterEggService,
   NetworkStatusService,
@@ -757,5 +759,29 @@ describe('App', () => {
     expect(stickyTop?.nextElementSibling?.id).toBe('main-content');
     expect(network.offline()).toBe(true);
     window.dispatchEvent(new Event('online'));
+  });
+
+  // Cenário: preenchimento em cada modo e outra página.
+  // Objetivo: o "Voltar ao topo" só some no celular onde há navegação no rodapé (Rápido e Guiado).
+  it.each<[string, ChecklistViewMode, boolean]>([
+    ['/checklist/fill', 'quick_fill', true],
+    ['/checklist/fill', 'stepper', true],
+    ['/checklist/fill', 'classic', false],
+    ['/checklist/fill', 'full', false],
+    ['/dashboard', 'quick_fill', false],
+  ])('should hide back to top on handset for %s in %s mode: %s', (url, mode, hidden) => {
+    // Arrange
+    const events = new Subject<RouterEvent>();
+    jest.spyOn(TestBed.inject(Router), 'events', 'get').mockReturnValue(events);
+    const fixture = TestBed.createComponent(App);
+    TestBed.inject(ChecklistStateService).setViewMode(mode);
+
+    // Act
+    events.next(new NavigationEnd(1, url, url));
+    fixture.detectChanges();
+
+    // Assert
+    const button = (fixture.nativeElement as HTMLElement).querySelector('.back-to-top');
+    expect(button?.classList.contains('back-to-top--hidden-on-handset')).toBe(hidden);
   });
 });

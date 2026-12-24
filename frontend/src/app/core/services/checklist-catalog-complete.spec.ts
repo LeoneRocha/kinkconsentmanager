@@ -59,8 +59,8 @@ describe('Complete catalog readiness for stage 6 (RC-42)', () => {
   });
 
   // Cenário: Completa carregada e ativada pelo serviço do catálogo, como na subida e no início de uma edição.
-  // Objetivo: 14 grupos, 186 perguntas, 60 opções e o índice de chaves cobrindo todas as perguntas, grupos e opções.
-  it('should load and activate the Complete with 186 questions, 14 groups and 60 options', async () => {
+  // Objetivo: 14 grupos, 186 perguntas, 89 opções e o índice de chaves cobrindo todas as perguntas, grupos e opções.
+  it('should load and activate the Complete with 186 questions, 14 groups and 89 options', async () => {
     // Arrange
     const request = {
       version: '3.1',

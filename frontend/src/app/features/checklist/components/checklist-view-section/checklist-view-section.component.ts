@@ -20,7 +20,7 @@ export const DEFAULT_CHECKLIST_VIEW_SECTION_LABELS: ChecklistViewSectionLabels =
   quickFillMode: 'Preenchimento Rápido',
   stepperMode: 'Guiado (Passos)',
   classicMode: 'Modo Clássico',
-  fullMode: 'Visão Completa',
+  fullMode: 'Página Única',
 };
 
 interface ViewModeOption {

@@ -4,12 +4,69 @@ import {
   OTHER_OPTION_VALUE,
 } from '../models/checklist-answer.model';
 import { RawEnumValue } from '../models/checklist-catalog.raw.model';
-import { parseOrigin, parseReviewStatus, parseScaleLevel } from '../models/enums';
+import {
+  ChecklistQuestionType,
+  parseOrigin,
+  parseReviewStatus,
+  parseScaleLevel,
+} from '../models/enums';
 import { ChecklistScaleLevelType } from '../models/enums/checklist-scale-level-type';
 import { ItemDefinition } from '../models/checklist-schema.model';
 
 /** Alias legado de `__other__` (D-17: os dois são equivalentes e o canônico é `__other__`). */
 const OTHER_ALIAS = 'other';
+
+/**
+ * Opção de destino de cada valor antigo da escala em uma pergunta que passou a escolha única. Valor ausente do mapa
+ * descarta a resposta.
+ */
+export type LegacyScaleChoiceTargets = Readonly<Partial<Record<ChecklistScaleLevelType, string>>>;
+
+/**
+ * Monta o mapa conservador de uma pergunta a partir do destino de cada escala antiga (Limite Rígido, Limite Flexível e
+ * Curiosidade). "Não se aplica", "Gosto" e "Favorito" ficam de fora e são descartados. Nenhum destino é afirmativo.
+ */
+function conservativeTargets(
+  hardLimit: string,
+  softLimit: string,
+  curious: string,
+): LegacyScaleChoiceTargets {
+  return {
+    [ChecklistScaleLevelType.HardLimit]: hardLimit,
+    [ChecklistScaleLevelType.SoftLimit]: softLimit,
+    [ChecklistScaleLevelType.Curious]: curious,
+  };
+}
+
+/** Perguntas de atração e fantasia: os dois limites viram "Não me atrai"; Curiosidade vira "Tenho curiosidade". */
+function attractionTargets(prefix: string): LegacyScaleChoiceTargets {
+  return conservativeTargets(`${prefix}_no_appeal`, `${prefix}_no_appeal`, `${prefix}_curious`);
+}
+
+/**
+ * Lista única e explícita das perguntas que eram de escala e passaram a escolha única, com o mapa de conversão de cada
+ * uma. Nenhuma outra pergunta é convertida. Para trocar as opções de uma pergunta, troque o mapa dela aqui.
+ */
+export const LEGACY_SCALE_CHOICE_MAP: ReadonlyMap<string, LegacyScaleChoiceTargets> = new Map([
+  [
+    'item_photos_videos',
+    conservativeTargets('opt_pv_no', 'opt_pv_maybe_talk', 'opt_pv_maybe_talk'),
+  ],
+  [
+    'item_visible_marks',
+    conservativeTargets('opt_vm_none', 'opt_vm_maybe_talk', 'opt_vm_maybe_talk'),
+  ],
+  [
+    'item_real_names',
+    conservativeTargets('opt_rn_nickname_only', 'opt_rn_maybe_talk', 'opt_rn_maybe_talk'),
+  ],
+  ['item_attraction_older_partners', attractionTargets('opt_aop')],
+  ['item_attraction_amputees', attractionTargets('opt_aam')],
+  ['item_fantasy_creatures', attractionTargets('opt_fcr')],
+  ['item_fantasy_transformation', attractionTargets('opt_ftr')],
+  ['item_fantasy_futanari', attractionTargets('opt_ffu')],
+  ['item_fantasy_vore', attractionTargets('opt_fvo')],
+]);
 
 /** Versão mutável de `ItemResponseValue`, usada para montar a resposta limpa. */
 type MutableResponse = { -readonly [K in keyof ItemResponseValue]: ItemResponseValue[K] };
@@ -117,6 +174,39 @@ export function clampOtherText(
     return response;
   }
   return { ...response, otherText: text.slice(0, limit).replace(/[\uD800-\uDBFF]$/, '') };
+}
+
+/**
+ * Converte, ao carregar, a resposta em escala de uma pergunta que virou escolha única (só os IDs de
+ * `LEGACY_SCALE_CHOICE_MAP`, e só quando o catálogo já a declara como escolha única). Uma opção já escolhida
+ * prevalece; as escalas são sempre removidas. Sem equivalente, a pergunta fica sem resposta.
+ */
+export function convertLegacyScaleAnswer(
+  response: ItemResponseValue,
+  item: Pick<ItemDefinition, 'id' | 'type' | 'options'> | null,
+): ItemResponseValue {
+  const targets = item ? LEGACY_SCALE_CHOICE_MAP.get(item.id) : undefined;
+  if (!targets || item?.type !== ChecklistQuestionType.SingleChoice) {
+    return response;
+  }
+  const converted: MutableResponse = { ...response };
+  delete converted.primaryScale;
+  delete converted.secondaryScale;
+  delete converted.rawPrimaryScale;
+  delete converted.rawSecondaryScale;
+
+  if (converted.selectedOption !== undefined) {
+    return converted;
+  }
+  const scale = response.primaryScale;
+  // 0 é escala válida: a checagem é por ausência, nunca por valor falsy.
+  const optionId = scale === undefined ? undefined : targets[scale];
+  const option = item.options?.find((candidate) => candidate.id === optionId);
+  if (option) {
+    converted.selectedOption = option.id;
+    converted.selectedOptionUid = option.optionUid;
+  }
+  return converted;
 }
 
 /**

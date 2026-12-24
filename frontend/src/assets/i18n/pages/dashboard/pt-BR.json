@@ -26,8 +26,7 @@
     "dashboardChecklistCardDesc": "Escolha entre a Edição Mínima e a Completa, ou comece já pelo Preenchimento Rápido.",
     "dashboardChecklistCardChooseCta": "Escolher edição",
     "dashboardChecklistCardStartQuickCta": "Começar no Preenchimento Rápido",
-    "dashboardChecklistCardContinueQuickCta": "Continuar no Preenchimento Rápido",
-    "dashboardChecklistCardLegend": "O Preenchimento Rápido mostra uma pergunta por vez e funciona bem no celular. Se você ainda não começou, ele abre a Edição Mínima.",
+    "dashboardChecklistCardLegend": "O Preenchimento Rápido mostra uma pergunta por vez e funciona bem no celular. Se você já começou, o botão continua no modo que você estava usando.",
     "dashboardChecklistCardLoadError": "Não foi possível carregar seu preenchimento. Recarregue a página."
   }
 }

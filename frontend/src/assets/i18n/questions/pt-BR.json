@@ -210,11 +210,11 @@
     },
     "item_photos_videos": {
       "label": "Fotos e vídeos durante a cena",
-      "tooltip": "Registrar a cena exige acordo sobre quem guarda, onde e se pode mostrar o rosto."
+      "tooltip": "Combine antes quem guarda, onde fica e se o rosto aparece. Compartilhar com outras pessoas exige um novo acordo."
     },
     "item_visible_marks": {
       "label": "Marcas visíveis no corpo",
-      "tooltip": "Hematomas, chupões ou vergões que podem aparecer no dia seguinte, inclusive em lugares visíveis."
+      "tooltip": "Hematomas, chupões ou vergões que podem aparecer no dia seguinte. Pense em trabalho, família e roupas antes de escolher."
     },
     "item_kissing": {
       "label": "Beijo na boca",
@@ -354,7 +354,7 @@
     },
     "item_real_names": {
       "label": "Uso de nomes reais durante a cena",
-      "tooltip": "Chamar a pessoa pelo nome real em vez de apelido ou nome de cena."
+      "tooltip": "Ser chamado(a) pelo nome real em vez de apelido ou nome de cena. Escolha só o que você quer revelar."
     },
     "item_clothed_sex": {
       "label": "Sexo de roupa",
@@ -730,15 +730,15 @@
     },
     "item_fantasy_creatures": {
       "label": "Fantasia não humana",
-      "tooltip": "Furry (personagens de animal com traços humanos), monstros, alienígenas e tentáculos, na imaginação, em desenho ou em fantasia (cosplay)."
+      "tooltip": "Furry (personagens de animal com traços humanos), monstros, alienígenas e tentáculos, na imaginação, em desenho ou em fantasia (cosplay). Gostar da fantasia não é um acordo para encená-la."
     },
     "item_fantasy_transformation": {
       "label": "Fantasia de transformação",
-      "tooltip": "Personagem que vira outra pessoa ou criatura; inclui troca de corpos."
+      "tooltip": "Personagem que vira outra pessoa ou criatura; inclui troca de corpos. Gostar da fantasia não é um acordo para encená-la."
     },
     "item_fantasy_futanari": {
       "label": "Futanari",
-      "tooltip": "Personagens femininas com genitália masculina, em fantasia ou arte."
+      "tooltip": "Personagens femininas com genitália masculina, em fantasia ou arte. Gostar da fantasia não é um acordo para encená-la."
     },
     "item_fantasy_vore": {
       "label": "Vore",
@@ -781,6 +781,35 @@
     "opt_ssb_fluid_bonded": "Sem barreira só com parceria fixa e testagem em dia",
     "opt_ssb_test_before": "Quero ver teste recente antes",
     "opt_ssb_talk_first": "Prefiro conversar caso a caso",
+    "opt_pv_no": "Não quero fotos nem vídeos",
+    "opt_pv_private_no_face": "Só uso privado e sem rosto",
+    "opt_pv_private_face_agreed": "Só uso privado, rosto se combinado",
+    "opt_pv_maybe_talk": "Talvez, quero conversar antes",
+    "opt_vm_none": "Não quero marcas visíveis",
+    "opt_vm_covered_only": "Só onde a roupa cobre",
+    "opt_vm_agreed": "Sim, com acordo antes",
+    "opt_vm_maybe_talk": "Talvez, quero conversar antes",
+    "opt_rn_nickname_only": "Não, só apelido ou nome de cena",
+    "opt_rn_first_name": "Só o primeiro nome",
+    "opt_rn_maybe_talk": "Talvez, quero conversar antes",
+    "opt_aop_no_appeal": "Não me atrai",
+    "opt_aop_curious": "Tenho curiosidade",
+    "opt_aop_appeals": "Me atrai",
+    "opt_aam_no_appeal": "Não me atrai",
+    "opt_aam_curious": "Tenho curiosidade",
+    "opt_aam_appeals": "Me atrai",
+    "opt_fcr_no_appeal": "Não me atrai",
+    "opt_fcr_curious": "Tenho curiosidade",
+    "opt_fcr_appeals": "Me atrai",
+    "opt_ftr_no_appeal": "Não me atrai",
+    "opt_ftr_curious": "Tenho curiosidade",
+    "opt_ftr_appeals": "Me atrai",
+    "opt_ffu_no_appeal": "Não me atrai",
+    "opt_ffu_curious": "Tenho curiosidade",
+    "opt_ffu_appeals": "Me atrai",
+    "opt_fvo_no_appeal": "Não me atrai",
+    "opt_fvo_curious": "Tenho curiosidade",
+    "opt_fvo_appeals": "Me atrai",
     "opt_bd_up_to_1h": "Até 1 hora",
     "opt_bd_1h_3h": "De 1 a 3 horas",
     "opt_bd_3h_12h": "De 3 a 12 horas (com pausas)",

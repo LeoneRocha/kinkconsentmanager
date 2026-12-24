@@ -411,6 +411,10 @@ describe('ChecklistCatalogService', () => {
         'item_vaginal_sex',
         'item_threesome',
         'item_safer_sex_barriers',
+        'item_photos_videos',
+        'item_visible_marks',
+        'item_real_names',
+        'item_fantasy_vore',
         'item_attraction_body_types',
       ]),
     );

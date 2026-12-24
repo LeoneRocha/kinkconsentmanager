@@ -14,7 +14,7 @@ import {
   ScaleId,
   ScaleOption,
 } from '../../../core/models';
-import { sortGroupsForLanguage } from '../../../core/utils/group-order.helpers';
+import { orderGroupsForTexts } from '../../../core/utils/question-order.helpers';
 import { LegendBarComponent } from '../legend-bar';
 import {
   ChecklistQuestionType,
@@ -116,11 +116,7 @@ export class FullGridPreviewComponent {
       }
     }
 
-    const orderedGroups = sortGroupsForLanguage(
-      schema.groups,
-      schema.versionType,
-      texts.groupOrders,
-    );
+    const orderedGroups = orderGroupsForTexts(schema, texts);
 
     return orderedGroups.map((group) => {
       const groupTexts = texts.groups[group.id];

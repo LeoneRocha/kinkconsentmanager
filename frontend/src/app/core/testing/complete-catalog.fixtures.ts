@@ -8,7 +8,7 @@ import { loadLocaleBundle } from './i18n-bundles.fixtures';
 /** Total de perguntas e de grupos da edição Completa (RC-41). */
 export const COMPLETE_QUESTION_COUNT = 186;
 export const COMPLETE_GROUP_COUNT = 14;
-export const COMPLETE_OPTION_COUNT = 60;
+export const COMPLETE_OPTION_COUNT = 89;
 
 /** Texto livre usado nas respostas "outro" das fixtures da Completa. */
 export const COMPLETE_OTHER_TEXT = 'custom-other-text';
@@ -25,7 +25,7 @@ export function flattenSchemaItems(schema: ChecklistSchema): readonly ItemDefini
 
 /**
  * Textos de pré-visualização da Completa montados dos bundles reais de i18n do idioma,
- * com `groupOrders` vindo do `orderLanguage` de cada grupo (como o `I18nService` faz no app).
+ * com `groupOrders` vindo do `orderLanguage` de cada grupo e o `locale` (como o `I18nService` faz no app).
  */
 export function buildCompleteTexts(lang: string): ResolvedPreviewTexts {
   const { dict } = loadLocaleBundle(lang);
@@ -47,6 +47,7 @@ export function buildCompleteTexts(lang: string): ResolvedPreviewTexts {
     roles: { ...dict.roles },
     groups: { ...dict.groups },
     groupOrders,
+    locale: lang,
     items: { ...dict.items },
     options: { ...dict.options },
   };
@@ -60,6 +61,24 @@ export function expectedGroupIdsForLanguage(
   return [...schema.groups]
     .sort((a, b) => (texts.groupOrders?.[a.id] ?? a.order) - (texts.groupOrders?.[b.id] ?? b.order))
     .map((group) => group.id);
+}
+
+/** IDs das perguntas na ordem exibida: grupos do idioma e, em cada um, rótulos em ordem alfabética. */
+export function expectedItemIdsForLanguage(
+  schema: ChecklistSchema,
+  texts: ResolvedPreviewTexts,
+): readonly string[] {
+  const groups = new Map(schema.groups.map((group) => [group.id, group]));
+  return expectedGroupIdsForLanguage(schema, texts).flatMap((groupId) =>
+    [...(groups.get(groupId)?.items ?? [])]
+      .sort((a, b) =>
+        texts.items[a.id].label.localeCompare(texts.items[b.id].label, texts.locale, {
+          sensitivity: 'base',
+          numeric: true,
+        }),
+      )
+      .map((item) => item.id),
+  );
 }
 
 /**

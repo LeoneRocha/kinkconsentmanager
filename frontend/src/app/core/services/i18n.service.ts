@@ -362,6 +362,7 @@ export class I18nService {
       roles,
       groups: localizedMaps.groups,
       groupOrders: localizedMaps.groupOrders,
+      locale: currentLang,
       items: localizedMaps.items,
       options: localizedMaps.options,
     };

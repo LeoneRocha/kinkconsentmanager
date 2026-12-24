@@ -17,6 +17,7 @@ import {
   ChecklistEditionFlowService,
   ChecklistSessionService,
   ChecklistStateService,
+  CONTINUE_IN_MODE_KEYS,
   I18nService,
   UiFeedbackHostService,
 } from '../../../../core/services';
@@ -89,7 +90,7 @@ export class DashboardPageComponent implements OnInit {
     return this.translateWithFallback('authCloudBadge', 'Salvar On-line');
   });
 
-  /** Cartão do checklist: escolher a edição ou abrir direto o Preenchimento Rápido. */
+  /** Cartão do checklist: escolher a edição ou abrir direto o preenchimento. */
   protected readonly checklistCard = computed<DashboardChecklistCard>(() => {
     this.i18n.currentLang();
     const hasContent = this.checklistState.hasUserContent();
@@ -106,7 +107,7 @@ export class DashboardPageComponent implements OnInit {
       chooseLabel: this.i18n.translateUi('dashboardChecklistCardChooseCta'),
       quickLabel: this.i18n.translateUi(
         hasContent
-          ? 'dashboardChecklistCardContinueQuickCta'
+          ? CONTINUE_IN_MODE_KEYS[this.flow.resumeMode()]
           : 'dashboardChecklistCardStartQuickCta',
       ),
       quickDisabled: busy || unsafeSwitch,
@@ -170,17 +171,19 @@ export class DashboardPageComponent implements OnInit {
     void this.router.navigate(APP_ROUTE_COMMANDS.checklist);
   }
 
-  /** Abre o Preenchimento Rápido: na edição em uso quando há conteúdo, senão na Mínima. */
+  /**
+   * Com conteúdo, continua a edição em uso no modo que a pessoa usava; sem ele, começa a Mínima no Preenchimento
+   * Rápido.
+   */
   protected onQuickFill(): void {
-    void this.flow.runExclusive(() =>
-      this.flow.startFilling(
-        this.checklistState.hasUserContent()
-          ? this.checklistState.versionType()
-          : ChecklistVersionType.Minimal,
-        'quick_fill',
+    void this.flow.runExclusive(() => {
+      const hasContent = this.checklistState.hasUserContent();
+      return this.flow.startFilling(
+        hasContent ? this.checklistState.versionType() : ChecklistVersionType.Minimal,
+        hasContent ? this.flow.resumeMode() : 'quick_fill',
         'dashboard',
-      ),
-    );
+      );
+    });
   }
 
   /** Limpa o erro de autenticação e navega para o login. */

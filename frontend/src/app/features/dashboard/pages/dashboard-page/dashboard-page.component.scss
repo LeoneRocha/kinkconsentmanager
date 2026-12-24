@@ -101,6 +101,11 @@
     @extend %col;
     gap: 1rem;
     padding: 1.375rem;
+
+    @media (max-width: #{v.$bp-sm - 0.02px}) {
+      padding-inline: 1rem;
+    }
+
     transition:
       transform 0.18s ease-out,
       box-shadow 0.18s ease-out,
@@ -109,9 +114,9 @@
     // Só com ponteiro: no toque o estado de hover ficaria preso.
     @media (hover: hover) {
       &:hover {
-        border-color: var(--kcm-success-border);
+        border-color: v.$accent-primary;
         box-shadow: v.$shadow-md;
-        transform: translateY(-2px);
+        transform: scale(1.02);
       }
     }
 
@@ -161,8 +166,10 @@
   &__progress-badge {
     @include m.status-badge(warning);
 
+    // Só contorno, como no seletor de edição: o fundo verde fica para a seleção.
     &--complete {
       @include m.status-badge(success);
+      background-color: v.$surface-card;
     }
   }
 
@@ -200,5 +207,12 @@
 
   &__cta {
     @include m.pill-button;
+
+    // No celular, folga lateral menor para o rótulo caber em uma linha.
+    @media (max-width: #{v.$bp-sm - 0.02px}) {
+      gap: 0.4rem;
+      padding-inline: 0.75rem;
+      font-size: 0.85rem;
+    }
   }
 }

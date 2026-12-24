@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -20,6 +21,7 @@ import {
 } from '@angular/router';
 import {
   AccessibilityService,
+  ChecklistStateService,
   LoadingEasterEggService,
   LoadingModeService,
   PwaInstallService,
@@ -36,11 +38,16 @@ import {
   AppToastContainerComponent,
   MascotEasterEggComponent,
 } from './shared/components';
+import { ChecklistViewMode } from './core/models';
+import { APP_ROUTE_URLS } from './core/routes';
 import { APP_CLOCK_NOW, UI_BEHAVIOR_CONFIG } from './core/config/ui-behavior.config';
 import { findRouteSeo, isIndexable, pathFromUrl } from './core/seo/seo-routes.config';
 import { SchemaTranslatePipe } from './shared/pipes';
 import { AppStatusBannerComponent } from './shared/components/app-status-banner';
 import { BackToTopComponent } from './shared/components/back-to-top';
+
+/** Modos cujo "Próximo" fica no canto de baixo da tela, onde o "Voltar ao topo" o cobriria no celular. */
+const BOTTOM_NAVIGATION_MODES: ReadonlySet<ChecklistViewMode> = new Set(['quick_fill', 'stepper']);
 
 /** Duração do fade-out do loading inicial (só opacity). */
 const INITIAL_LOADING_FADE_MS = 200;
@@ -78,6 +85,15 @@ export class App {
   /** Ativa o redirecionamento ao aceite dos Termos quando a sessão chega tarde. */
   private readonly termsRedirect = inject(TermsAcceptanceRedirectService);
   private readonly router = inject(Router);
+  private readonly checklistState = inject(ChecklistStateService);
+  /** Caminho da página atual. */
+  private readonly currentPath = signal<string>('');
+  /** No preenchimento com navegação própria, o "Voltar ao topo" some no celular. */
+  protected readonly hideBackToTopOnHandset = computed<boolean>(
+    () =>
+      this.currentPath() === APP_ROUTE_URLS.checklistFill &&
+      BOTTOM_NAVIGATION_MODES.has(this.checklistState.viewMode()),
+  );
   private readonly destroyRef = inject(DestroyRef);
   /** Atraso antes de exibir o loading de navegação, para não piscar em navegações rápidas. */
   private readonly loadingConfig = inject(UI_BEHAVIOR_CONFIG).loading;
@@ -156,6 +172,7 @@ export class App {
   /** Foca o conteúdo quando o caminho muda; a primeira carga e as âncoras mantêm o foco onde está. */
   private focusNewPage(url: string): void {
     const path = pathFromUrl(url);
+    this.currentPath.set(path);
     const changed = this.lastPath !== null && this.lastPath !== path;
     this.lastPath = path;
     if (changed && !url.includes('#')) {

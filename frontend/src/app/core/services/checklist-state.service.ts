@@ -15,7 +15,11 @@ import {
 import { ChecklistReviewStatusType } from '../models/enums/checklist-review-status-type';
 import { ChecklistVersionType } from '../models/enums/checklist-version-type';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../repositories/catalog-adapters/catalog-adapter.contract';
-import { clampOtherText, sanitizeResponseFields } from '../utils/checklist-answer-sanitizer';
+import {
+  clampOtherText,
+  convertLegacyScaleAnswer,
+  sanitizeResponseFields,
+} from '../utils/checklist-answer-sanitizer';
 import {
   buildCatalogRequestForVersion,
   CHECKLIST_FILLABLE_VERSIONS,
@@ -25,6 +29,7 @@ import {
 } from '../utils/checklist-version.helper';
 import { isQuestionAnswered, isQuestionFilled } from '../utils/checklist-view.helpers';
 import { sortSchemaGroupsForLanguage } from '../utils/group-order.helpers';
+import { sortSchemaItemsForLanguage } from '../utils/question-order.helpers';
 import { AnswerKeyResolver } from './answer-key-resolver.service';
 import { BaseStateService } from './base-state.service';
 import { ChecklistAnswersPayloadService } from './checklist-answers-payload.service';
@@ -45,8 +50,8 @@ const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<string> = new Set([
 interface PersistedChecklistState {
   /** Schema ativo em modo somente leitura. */
   readonly schemaVersion: string;
-  /** Modo de visualização atual do checklist. */
-  readonly viewMode: ChecklistViewMode;
+  /** Modo de visualização em uso; ausente enquanto nenhum foi escolhido ou salvo. */
+  readonly viewMode?: ChecklistViewMode;
   /** Índice da categoria ativa na navegação. */
   readonly activeCategoryIndex: number;
   readonly activeGroupUid?: string | null;
@@ -96,6 +101,11 @@ const META_ONLY_KEYS: ReadonlySet<string> = new Set([
   'selectedOptionUid',
   'selectedOptionUids',
 ]);
+
+/** Indica se a resposta tem ao menos um campo além dos metadados. */
+function hasAnswerContent(response: ItemResponseValue): boolean {
+  return Object.keys(response).some((key) => !META_ONLY_KEYS.has(key));
+}
 
 /** Indica se o valor é um objeto literal (não nulo e não array). */
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -168,18 +178,23 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   /** Edição cujo recarregamento do schema já foi tentado (evita laço quando o catálogo devolve outra edição). */
   private reloadAttemptedFor: ChecklistVersionType | null = null;
   private readonly questionText = inject(QuestionTextService);
-  /** Catálogo como carregado (grupos na ordem do `order`); `null` até `initializeSchema` ser chamado. */
+  /** Catálogo como carregado (grupos e perguntas na ordem do `order`); `null` até `initializeSchema` ser chamado. */
   private readonly baseSchemaSignal = signal<ChecklistSchema | null>(null);
   /**
-   * Schema ativo, com os grupos na ordem do idioma atual (`orderLanguage`, senão `order`; `UserCustom` só `order`).
-   * Recalcula ao trocar de idioma ou quando as traduções carregam.
+   * Schema ativo, com os grupos na ordem do idioma atual (`orderLanguage`, senão `order`; `UserCustom` só `order`) e,
+   * nas edições Mínima e Completa, as perguntas de cada grupo em ordem alfabética. Recalcula ao trocar de idioma ou
+   * quando as traduções carregam.
    */
   private readonly schemaSignal = computed<ChecklistSchema | null>(() => {
     const base = this.baseSchemaSignal();
     if (!base) {
       return null;
     }
-    return sortSchemaGroupsForLanguage(base, this.questionText.groupOrders(base.groups));
+    const grouped = sortSchemaGroupsForLanguage(base, this.questionText.groupOrders(base.groups));
+    return sortSchemaItemsForLanguage(
+      grouped,
+      this.questionText.orderingContext(grouped.groups.flatMap((group) => group.items)),
+    );
   });
   /** Rótulos localizados por ID de item, usados para a busca casar com o texto traduzido. */
   private readonly searchableLabelsSignal = signal<Readonly<Record<string, string>>>({});
@@ -187,6 +202,8 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   private readonly startModeConfirmedSignal = signal<boolean>(false);
   /** Indica se havia estado de navegação persistido ou restaurado de um autosave. */
   private readonly hasPersistedStateSignal = signal<boolean>(false);
+  /** O modo em `state.viewMode` veio de uma escolha ou de um salvamento, e não do padrão inicial. */
+  private readonly viewModeSavedSignal = signal<boolean>(false);
 
   /** Versão do checklist em preenchimento (= versão do catálogo); `Minimal` (0) até um rascunho ou autosave informar outra. */
   private readonly versionTypeSignal = signal<ChecklistVersionType>(ChecklistVersionType.Minimal);
@@ -210,6 +227,10 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   readonly hasConfirmedStartMode = this.startModeConfirmedSignal.asReadonly();
   readonly answers = this.select('answers');
   readonly viewMode = this.select('viewMode');
+  /** Modo escolhido ou salvo com o preenchimento; `null` quando só existe o padrão inicial. */
+  readonly savedViewMode = computed<ChecklistViewMode | null>(() =>
+    this.viewModeSavedSignal() ? this.viewMode() : null,
+  );
   readonly activeCategoryIndex = this.select('activeCategoryIndex');
   /** Texto atual do filtro de busca. */
   readonly searchQuery = this.select('searchQuery');
@@ -429,15 +450,15 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
 
   /** Troca o modo de visualização e persiste a preferência. */
   setViewMode(mode: ChecklistViewMode): void {
+    this.viewModeSavedSignal.set(true);
     this.setState({ viewMode: mode });
     this.persistCurrentState();
   }
 
   /** Confirma o modo inicial, liberando a rota de preenchimento (`/checklist/fill`); aplica o modo quando informado. */
   confirmStartMode(mode?: ChecklistViewMode): void {
-    if (mode) {
-      this.setViewMode(mode);
-    }
+    // Sem modo informado (importação), vale o modo que vai abrir, que passa a ser o salvo.
+    this.setViewMode(mode ?? this.stateSignal().viewMode);
     this.startModeConfirmedSignal.set(true);
   }
 
@@ -508,7 +529,10 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
       if (normalized !== null) {
         // Só um ID legado conhecido substitui a chave do mapa; desconhecidos mantêm a chave original.
         const item = this.answerKeys.itemByKey(pair.legacyId ?? key);
-        nextAnswers[item?.id ?? key] = clampOtherText(normalized, item);
+        const converted = convertLegacyScaleAnswer(normalized, item);
+        if (hasAnswerContent(converted)) {
+          nextAnswers[item?.id ?? key] = clampOtherText(converted, item);
+        }
       }
     }
 
@@ -531,6 +555,9 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
 
     const restoredAnswers = this.normalizeSnapshotAnswers(snapshot.answers, snapshot.formatVersion);
     const nextViewMode = this.resolveSnapshotViewMode(snapshot.viewMode);
+    if (isChecklistViewMode(snapshot.viewMode)) {
+      this.viewModeSavedSignal.set(true);
+    }
     const nextCategory = this.resolveSnapshotNavigation(snapshot);
 
     const nextLastUpdatedAt =
@@ -638,6 +665,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     this.versionTypeSignal.set(ChecklistVersionType.Minimal);
     this.hasPersistedStateSignal.set(false);
     this.startModeConfirmedSignal.set(false);
+    this.viewModeSavedSignal.set(false);
     this.persistence.clear();
   }
 
@@ -752,6 +780,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
 
     const rawViewMode = persisted['viewMode'];
     const viewMode: ChecklistViewMode = isChecklistViewMode(rawViewMode) ? rawViewMode : 'stepper';
+    this.viewModeSavedSignal.set(isChecklistViewMode(rawViewMode));
     const activeCategoryIndex = toValidCategoryIndex(persisted['activeCategoryIndex']) ?? 0;
 
     const activeGroupUid = normalizeGroupUid(persisted['activeGroupUid']);
@@ -774,7 +803,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     const current = this.stateSignal();
     const payload: PersistedChecklistState = {
       schemaVersion: current.schemaVersion,
-      viewMode: current.viewMode,
+      viewMode: this.savedViewMode() ?? undefined,
       activeCategoryIndex: current.activeCategoryIndex,
       activeGroupUid: current.activeGroupUid ?? null,
     };
@@ -846,6 +875,6 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
 
     const validScales = collectValidScaleValues(this.schemaSignal());
     const cleaned = sanitizeResponseFields(raw, (scale) => validScales.has(scale));
-    return Object.keys(cleaned).some((key) => !META_ONLY_KEYS.has(key)) ? cleaned : null;
+    return hasAnswerContent(cleaned) ? cleaned : null;
   }
 }

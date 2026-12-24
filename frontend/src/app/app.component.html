@@ -33,7 +33,11 @@
   <app-footer />
 </div>
 
-<app-back-to-top [reducedMotion]="reducedMotion()" (scrolledToTop)="focusMainContent()" />
+<app-back-to-top
+  [reducedMotion]="reducedMotion()"
+  [hiddenOnHandset]="hideBackToTopOnHandset()"
+  (scrolledToTop)="focusMainContent()"
+/>
 <app-toast-container />
 <app-accessibility-overlay />
 <app-import-loading-overlay />

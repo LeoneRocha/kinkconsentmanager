@@ -125,6 +125,8 @@ html.app-dark {
   --kcm-accent-primary: #dc2626;
   --kcm-on-accent: #ffffff;
   --kcm-accent-primary-hover: #ef4444;
+  // O hover do botão principal escurece: branco sobre o vermelho claro ficaria abaixo de 4,5:1.
+  --kcm-cta-hover-bg: #b91c1c;
   --kcm-accent-soft: rgba(220, 38, 38, 0.24);
   --kcm-accent-text: #f87171;
   --kcm-accent-gradient: linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%);
@@ -282,6 +284,8 @@ html.app-dark[data-theme='dark-red'] {
   --kcm-accent-primary: #dc2626;
   --kcm-on-accent: #ffffff;
   --kcm-accent-primary-hover: #ef4444;
+  // O hover do botão principal escurece: branco sobre o vermelho claro ficaria abaixo de 4,5:1.
+  --kcm-cta-hover-bg: #b91c1c;
   --kcm-accent-soft: rgba(220, 38, 38, 0.24);
   --kcm-accent-text: #f87171;
   --kcm-accent-gradient: linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%);

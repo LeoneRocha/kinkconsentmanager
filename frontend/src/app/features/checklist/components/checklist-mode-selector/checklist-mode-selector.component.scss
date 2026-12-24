@@ -370,12 +370,18 @@
 
     &--secondary {
       color: v.$text-secondary;
-      border-color: v.$border-color;
+      // Contorno forte: com o contorno fraco o botão parecia desabilitado no Claro Vermelho.
+      border-color: v.$border-strong;
 
       .mode-selector__card:hover & {
         border-color: v.$border-strong;
       }
     }
+  }
+
+  // A ação expressa principal se destaca pelo contorno de 2px na cor do tema.
+  #{&}__quick-start-cta:not(#{&}__cta--secondary) {
+    border: 2px solid v.$accent-primary;
   }
 
   &__import-card {

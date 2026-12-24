@@ -7,8 +7,7 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { BreakpointObserver } from '@angular/cdk/layout';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
 import { map, Subscription, take } from 'rxjs';
@@ -25,6 +24,7 @@ import { APP_ROUTE_COMMANDS } from '../../../../core/routes';
 import {
   ChecklistAutosaveService,
   ChecklistEditionFlowService,
+  CONTINUE_IN_MODE_KEYS,
   ChecklistSessionService,
   ChecklistStateService,
   DraftImportWorkerService,
@@ -44,21 +44,10 @@ import {
   editionNoteKey,
 } from '../../components/checklist-edition-picker';
 
-/** Abaixo do breakpoint `md` do projeto, o botão expresso abre o Preenchimento Rápido. */
-export const HANDSET_MEDIA_QUERY = '(max-width: 767.98px)';
-
 /**
  * Rota `/checklist`: tela inicial do formulário onde o usuário escolhe a edição (passo 1) e o modo de preenchimento
  * (passo 2), ou importa um rascunho JSON antes de seguir para `/checklist/fill`.
  */
-/** Rótulo de "continuar" do botão expresso, por modo. */
-const EXPRESS_CONTINUE_KEYS: Record<ChecklistViewMode, string> = {
-  classic: 'modePickerExpressContinueClassic',
-  quick_fill: 'modePickerExpressContinueQuickFill',
-  stepper: 'modePickerExpressContinueStepper',
-  full: 'modePickerExpressContinueFull',
-};
-
 /** Rótulo de "migrar e continuar" do botão expresso, por modo. */
 const EXPRESS_MIGRATE_KEYS: Record<ChecklistViewMode, string> = {
   classic: 'modePickerExpressMigrateClassic',
@@ -98,23 +87,14 @@ export class ChecklistStartPageComponent implements OnInit {
   private readonly questionCounts = signal<Partial<Record<ChecklistVersionType, number>>>({});
   /** Escolha da pessoa: `undefined` antes de clicar (vale a edição em uso) e `null` depois de desmarcar. */
   private readonly chosenEdition = signal<ChecklistVersionType | null | undefined>(undefined);
-  private readonly isHandset = toSignal(
-    inject(BreakpointObserver)
-      .observe(HANDSET_MEDIA_QUERY)
-      .pipe(map((state) => state.matches)),
-    { initialValue: false },
-  );
-
   /**
-   * Modo do botão expresso: ao continuar ou migrar, o último usado (`viewMode`, já salvo com o preenchimento);
-   * senão, o sugerido para o aparelho.
+   * Modo do botão expresso: ao continuar ou migrar, o salvo com o preenchimento; senão, o sugerido para o aparelho.
    */
-  protected readonly expressMode = computed<ChecklistViewMode>(() => {
-    if (this.isUpgradeChoice() || this.answeredCount() > 0) {
-      return this.checklistState.viewMode();
-    }
-    return this.isHandset() ? 'quick_fill' : 'classic';
-  });
+  protected readonly expressMode = computed<ChecklistViewMode>(() =>
+    this.isUpgradeChoice() || this.answeredCount() > 0
+      ? this.flow.resumeMode()
+      : this.flow.suggestedMode(),
+  );
 
   /** Edições com cartão: as oferecidas e, se tiver conteúdo, a em uso, para nunca escondê-la. */
   private readonly visibleEditions = computed<readonly ChecklistVersionType[]>(() => {
@@ -225,21 +205,18 @@ export class ChecklistStartPageComponent implements OnInit {
   protected readonly modeSelectorLabels = computed<ChecklistModeSelectorLabels>(() => {
     this.i18n.currentLang();
     return {
-      pageTitle: this.translateWithFallback(
-        'modePickerTitle',
-        'Como você prefere preencher o checklist?',
-      ),
+      pageTitle: this.translateWithFallback('modePickerTitle', 'Seu checklist'),
       stepTitle: this.i18n.translateUi('modePickerStep2Title'),
       stepPendingHint: this.i18n.translateUi('modePickerStep2PendingHint'),
       pageSubtitle: this.translateWithFallback(
         'modePickerSubtitle',
-        'Escolha o formato mais confortável para o seu ritmo. Navegue pelos modos com as setas laterais ou pelos números abaixo; você pode alternar a qualquer momento sem perder suas respostas.',
+        'Escolha a edição e depois como preencher.',
       ),
       quickStartMessage: this.i18n.translateUi('modePickerExpressHint'),
       quickStartButton: this.i18n.translateUi(
-        this.isHandset() ? 'modePickerExpressStartQuickFill' : 'modePickerExpressStartClassic',
+        this.flow.isHandset() ? 'modePickerExpressStartQuickFill' : 'modePickerExpressStartClassic',
       ),
-      quickStartContinueButton: this.i18n.translateUi(EXPRESS_CONTINUE_KEYS[this.expressMode()]),
+      quickStartContinueButton: this.i18n.translateUi(CONTINUE_IN_MODE_KEYS[this.expressMode()]),
       upgradeChoiceHint: this.i18n.translateUi('modePickerUpgradeChoiceHint'),
       migrateButton: this.i18n.translateUi(EXPRESS_MIGRATE_KEYS[this.expressMode()]),
       modesSectionTitle: this.translateWithFallback(
@@ -252,6 +229,7 @@ export class ChecklistStartPageComponent implements OnInit {
         'modePickerContinueButton',
         'Continuar neste modo',
       ),
+      migrateInModeButton: this.i18n.translateUi('modePickerMigrateInModeButton'),
       startNewButton: this.translateWithFallback('modePickerStartNewButton', 'Iniciar novo'),
       existingProgressLabel: this.autosave.isOnlineMode()
         ? this.translateWithFallback(
@@ -290,7 +268,7 @@ export class ChecklistStartPageComponent implements OnInit {
         'Clique diretamente nos círculos coloridos (Dar / Receber ou escala geral) para marcar ou desmarcar rapidamente cada prática.',
       ),
       fullTitle: this.i18n.translateUi('fullMode'),
-      fullBadge: this.translateWithFallback('modePickerFullBadge', 'Página única'),
+      fullBadge: this.translateWithFallback('modePickerFullBadge', 'Tudo de uma vez'),
       fullDesc: this.translateWithFallback(
         'modePickerFullDesc',
         'Todas as categorias e práticas expandidas em uma única página com navegação rápida.',
@@ -300,7 +278,7 @@ export class ChecklistStartPageComponent implements OnInit {
         'Role livremente pela lista completa ou pule direto para qualquer categoria usando os atalhos no topo.',
       ),
       quickFillTitle: this.i18n.translateUi('quickFillButton'),
-      quickFillBadge: this.translateWithFallback('modePickerQuickFillBadge', 'Recomendado'),
+      quickFillBadge: this.translateWithFallback('modePickerQuickFillBadge', 'Bom no celular'),
       quickFillDesc: this.translateWithFallback(
         'modePickerQuickFillDesc',
         'Fluxo focado em um item por vez para preencher o checklist em poucos minutos.',

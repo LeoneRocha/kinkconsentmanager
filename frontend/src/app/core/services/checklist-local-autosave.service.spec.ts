@@ -338,4 +338,37 @@ describe('ChecklistLocalAutosaveService', () => {
       expect(checklistState.answers()).toMatchObject(before);
     });
   });
+
+  // Cenário: snapshot antigo, sem o campo viewMode, restaurado e salvo de novo sem escolha de modo.
+  // Objetivo: a ausência continua detectável, sem gravar o padrão 'stepper' como se fosse escolha.
+  it('should keep the view mode absent when the snapshot never had one', async () => {
+    // Arrange
+    service.initializeSessionKey();
+    checklistState.restoreFromEncryptedAutosave({
+      answers: { item_rope: { primaryScale: ChecklistScaleLevelType.Enjoy } },
+    });
+
+    // Act
+    await service.save();
+    const stored = await service.readEncryptedDraft();
+
+    // Assert
+    expect(stored).not.toBeNull();
+    expect(stored?.viewMode).toBeUndefined();
+    expect(checklistState.savedViewMode()).toBeNull();
+    expect(checklistState.viewMode()).toBe('stepper');
+  });
+
+  // Cenário: modo escolhido pela pessoa, depois limpeza das respostas.
+  // Objetivo: a escolha vale como salva, inclusive a 'stepper', e é esquecida na limpeza.
+  it('should remember a chosen view mode until the answers are reset', () => {
+    // Act
+    checklistState.confirmStartMode('stepper');
+    const chosen = checklistState.savedViewMode();
+    checklistState.resetAllAnswers();
+
+    // Assert
+    expect(chosen).toBe('stepper');
+    expect(checklistState.savedViewMode()).toBeNull();
+  });
 });

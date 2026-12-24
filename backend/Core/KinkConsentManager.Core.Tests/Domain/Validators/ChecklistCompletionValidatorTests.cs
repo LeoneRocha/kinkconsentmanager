@@ -268,6 +268,27 @@ public sealed class ChecklistCompletionValidatorTests
         v1Result.Errors.Select(e => e.PropertyName).Should().Equal(v2Result.Errors.Select(e => e.PropertyName));
     }
 
+    [TestCase("item_photos_videos")]
+    [TestCase("item_fantasy_vore")]
+    public async Task Validate_WhenConvertedQuestionHasOnlyLegacyScale_ShouldCountAsUnanswered(string legacyId)
+    {
+        // Cenário: resposta em escala gravada antes de a pergunta virar escolha única.
+        // Objetivo: A escala antiga não conta como resposta na completude.
+        var schema = _catalog.GetSchema(ChecklistVersionType.Complete, "3.1")!;
+        var item = schema.Items.Single(i => i.LegacyId == legacyId);
+        var root = new JsonObject
+        {
+            ["formatVersion"] = 3,
+            ["answers"] = new JsonObject { [item.QuestionUid] = new JsonObject { ["primaryScale"] = 4 } }
+        };
+        var document = ChecklistAnswersDocument.Parse(
+            root.ToJsonString(), schema.SchemaVersion, _catalog, _resolver, ChecklistVersionType.Complete);
+
+        var result = await _validator.ValidateAsync(new ChecklistCompletionValidationInput(schema.SchemaVersion, schema, document));
+
+        result.Errors.Should().Contain(e => e.PropertyName == item.Id);
+    }
+
     [Test]
     public async Task Validate_WhenAnswersDocumentIsNull_ShouldFailWithNotObjectCode()
     {

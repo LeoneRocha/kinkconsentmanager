@@ -311,6 +311,25 @@ public sealed class ChecklistSchemaCatalogTests
     }
 
     [Test]
+    public void Resolution_WhenBondageDurationMovedToSafetyGroup_ShouldKeepTheSameQuestionUid()
+    {
+        // Cenário: "Tempo máximo de contenção" passou do grupo de bondage para Segurança, Saúde e Aftercare.
+        // Objetivo: O UID não muda, então respostas e padrões do perfil antigos continuam apontando para ela.
+        var sut = ChecklistCatalogTestFactory.Create();
+
+        var complete = sut.GetSchema(ChecklistVersionType.Complete, "3.1")!;
+        var item = complete.Items.Single(i => i.LegacyId == "item_bondage_duration");
+        var safety = complete.Groups.Single(g => g.LegacyId == SafetyGroupLegacyId);
+
+        using (Assert.EnterMultipleScope())
+        {
+            item.QuestionUid.Should().Be("question_5a5df55a-f1bd-48cf-a1b8-066da6773867");
+            item.GroupUid.Should().Be(safety.GroupUid);
+            item.ProfileEligible.Should().BeTrue();
+        }
+    }
+
+    [Test]
     public void Resolution_WhenKeyIsUnknown_ShouldReturnNullOrFalseWithoutThrowing()
     {
         // Cenário: Chaves desconhecidas, vazias ou de versão não suportada.

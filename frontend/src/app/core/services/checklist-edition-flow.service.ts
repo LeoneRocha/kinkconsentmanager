@@ -1,6 +1,8 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { inject, Injectable, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 import { ChecklistViewMode } from '../models';
 import { ChecklistVersionType } from '../models/enums';
 import { CHECKLIST_CATALOG_DEFAULT_REQUEST } from '../repositories';
@@ -18,6 +20,17 @@ import { ChecklistStateService } from './checklist-state.service';
 import { I18nService } from './i18n.service';
 import { TelemetryService } from './telemetry.service';
 import { UiFeedbackHostService } from './ui-feedback-host.service';
+
+/** Abaixo do breakpoint `md` do projeto, o modo sugerido é o Preenchimento Rápido. */
+export const HANDSET_MEDIA_QUERY = '(max-width: 767.98px)';
+
+/** Rótulo de "continuar" o preenchimento, por modo. */
+export const CONTINUE_IN_MODE_KEYS: Readonly<Record<ChecklistViewMode, string>> = {
+  classic: 'modePickerExpressContinueClassic',
+  quick_fill: 'modePickerExpressContinueQuickFill',
+  stepper: 'modePickerExpressContinueStepper',
+  full: 'modePickerExpressContinueFull',
+};
 
 /** Selo "Em uso" e progresso de um cartão; `null` quando o trecho não se aplica. */
 export interface ChecklistCardProgress {
@@ -51,6 +64,14 @@ export class ChecklistEditionFlowService {
   private readonly telemetry = inject(TelemetryService);
   private readonly router = inject(Router);
 
+  /** `true` abaixo do breakpoint de celular. */
+  readonly isHandset = toSignal(
+    inject(BreakpointObserver)
+      .observe(HANDSET_MEDIA_QUERY)
+      .pipe(map((state) => state.matches)),
+    { initialValue: false },
+  );
+
   private readonly preparing = signal<boolean>(true);
   private restoring: Promise<void> | null = null;
   /**
@@ -61,6 +82,16 @@ export class ChecklistEditionFlowService {
 
   /** `true` até `prepare` terminar: ações que mudam dados esperam. */
   readonly isPreparing = this.preparing.asReadonly();
+
+  /** Modo sugerido para o aparelho: Preenchimento Rápido no celular, Clássico nos demais. */
+  suggestedMode(): ChecklistViewMode {
+    return this.isHandset() ? 'quick_fill' : 'classic';
+  }
+
+  /** Modo em que se continua um preenchimento: o salvo com ele ou, sem registro, o sugerido para o aparelho. */
+  resumeMode(): ChecklistViewMode {
+    return this.checklistState.savedViewMode() ?? this.suggestedMode();
+  }
 
   /** Restaura o salvamento uma única vez; falha de restauração não impede o uso. */
   restore(): Promise<void> {

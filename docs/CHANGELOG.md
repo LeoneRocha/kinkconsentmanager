@@ -6,6 +6,25 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Ordem alfabética das perguntas e ajustes de UX (`2026-12-23`)
+
+- **Ordem:** na Mínima e na Completa, as perguntas de cada grupo seguem a ordem alfabética do idioma em todas as telas, no link compartilhado (idioma do visitante) e nas exportações. A Safeword deixa de ficar no topo de Segurança. O PO aprovou a mudança de ordem no layout Clássico. Detalhes em [OrdenacaoAlfabeticaPerguntas](./Features/OrdenacaoAlfabeticaPerguntas/README.md).
+- **Modo "Visão Completa"** passa a se chamar **"Página Única"** (só texto; o valor `full` não mudou). O selo do cartão desse modo virou "Tudo de uma vez".
+- **Painel:** com preenchimento em andamento, o botão continua no modo que a pessoa usava; cartão cresce no hover.
+- **Início do checklist:** título e subtítulo novos, ação principal com contorno forte, "Migrar e continuar neste modo" no carrossel e selo "Bom no celular" no Preenchimento Rápido.
+- **Correções:** "Voltar ao topo" não cobre o "Próximo" no celular; contraste AA nos botões verdes e no hover do botão principal do Escuro Vermelho; rodapé respeita a área segura.
+- **Baseline:** Jest 255 suítes / 2045 testes; 901 chaves i18n. Backend sem alteração.
+
+## Perguntas de escala convertidas em escolha única (`2026-12-23`)
+
+- **Catálogo Completo:** nove perguntas (fotos e vídeos, marcas visíveis, nomes reais e seis de atração e fantasia) passam a escolha única com opções próprias, elegíveis ao perfil (8 para 17). A Mínima não mudou.
+- **Grupo:** "Tempo máximo de contenção" saiu de Bondage e Contenção (17) para Segurança, Saúde e Aftercare (9), com os mesmos UIDs.
+- **Respostas antigas:** conversão conservadora ao carregar, sem criar resposta afirmativa.
+- **Textos:** dicas revistas nas três culturas.
+- **Catálogo:** Completa com 89 opções e 289 UIDs.
+- **Baseline:** Jest 252 suítes / 2000 testes; NUnit 1046 Core + 151 API; 901 chaves i18n.
+- **Deploy:** backend antes do frontend. Detalhes em [PerguntasEscolhaUnica](./Features/PerguntasEscolhaUnica/README.md).
+
 ## Ajuste pós-entrega da interface do checklist (`2026-12-23`)
 
 - **Painel:** seção "Ferramentas" com um cartão Checklist (escolher edição ou Preenchimento Rápido).

@@ -10,6 +10,7 @@ import {
 import {
   canonicalOption,
   clampOtherText,
+  convertLegacyScaleAnswer,
   isPlainObject,
   sanitizeResponseFields,
 } from '../utils/checklist-answer-sanitizer';
@@ -242,7 +243,10 @@ export class ChecklistAnswersPayloadService {
       questionUid: item.questionUid,
       legacyId: item.id,
     });
-    return { legacyId: item.id, value: clampOtherText(value, item) };
+    return {
+      legacyId: item.id,
+      value: clampOtherText(convertLegacyScaleAnswer(value, item), item),
+    };
   }
 
   /** Sem catálogo não há como validar: só entradas já chaveadas por ID legado são aproveitadas. */

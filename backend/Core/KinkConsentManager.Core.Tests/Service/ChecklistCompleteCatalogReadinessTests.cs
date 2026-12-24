@@ -20,7 +20,7 @@ using SmartCoreHub.Core.SDK.Infrastructure.DependencyInjection;
 namespace KinkConsentManager.Core.Tests.Service;
 
 /// <summary>
-/// RC-42: garante que o catálogo Completo (186 perguntas, 60 opções) está pronto para a Etapa 6 no backend:
+/// RC-42: garante que o catálogo Completo (186 perguntas, 89 opções) está pronto para a Etapa 6 no backend:
 /// resolução de chaves por UID e ID legado e aceitação de um documento que cobre todas as perguntas.
 /// </summary>
 [TestFixture]
@@ -29,7 +29,7 @@ public sealed class ChecklistCompleteCatalogReadinessTests
     private const string Version = "3.1";
     private const string SingleChoiceDurationId = "item_bondage_duration";
     private const int CompleteQuestionCount = 186;
-    private const int CompleteOptionCount = 60;
+    private const int CompleteOptionCount = 89;
 
     private ChecklistSchemaCatalog _catalog = null!;
     private ChecklistAnswerKeyResolver _resolver = null!;
@@ -64,10 +64,10 @@ public sealed class ChecklistCompleteCatalogReadinessTests
     }
 
     [Test]
-    public void ForVersion_WhenComplete_ShouldResolveAll186QuestionsAnd60OptionsByUidAndLegacyId()
+    public void ForVersion_WhenComplete_ShouldResolveAll186QuestionsAnd89OptionsByUidAndLegacyId()
     {
         // Cenário: Resolvedor ligado à edição Completa consultando cada pergunta e opção por UID e por ID legado.
-        // Objetivo: As 186 perguntas e as 60 opções resolvem nas duas formas, com ida e volta idêntica.
+        // Objetivo: As 186 perguntas e as 89 opções resolvem nas duas formas, com ida e volta idêntica.
         var schema = _catalog.GetSchema(ChecklistVersionType.Complete, Version)!;
         var sut = _resolver.ForVersion(ChecklistVersionType.Complete);
         var unresolvedQuestions = new List<string>();

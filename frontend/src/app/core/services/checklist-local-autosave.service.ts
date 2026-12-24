@@ -31,7 +31,8 @@ export interface ChecklistEncryptedAutosavePayload {
   readonly versionType?: ChecklistVersionType;
   readonly savedAt: string;
   readonly language: SupportedLanguage;
-  readonly viewMode: ChecklistViewMode;
+  /** Ausente quando nenhum modo foi escolhido (inclusive em snapshots antigos). */
+  readonly viewMode?: ChecklistViewMode;
   readonly activeCategoryIndex: number;
   readonly activeGroupUid?: string | null;
   readonly answers: Readonly<Record<string, ItemResponseValue>>;
@@ -123,7 +124,7 @@ export class ChecklistLocalAutosaveService {
       versionType: this.checklistState.versionType(),
       savedAt: new Date().toISOString(),
       language: draft.language,
-      viewMode: this.checklistState.viewMode(),
+      viewMode: this.checklistState.savedViewMode() ?? undefined,
       activeCategoryIndex: this.checklistState.activeCategoryIndex(),
       activeGroupUid: this.checklistState.state().activeGroupUid ?? null,
       answers: draft.answers,

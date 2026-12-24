@@ -92,9 +92,12 @@ export class ChecklistModeSelectorComponent {
     };
   });
 
-  protected readonly actionButtonLabel = computed(() =>
-    this.hasSavedProgress() ? this.labels().continueButton : this.labels().startButton,
-  );
+  protected readonly actionButtonLabel = computed(() => {
+    if (this.isUpgradeChoice()) {
+      return this.labels().migrateInModeButton;
+    }
+    return this.hasSavedProgress() ? this.labels().continueButton : this.labels().startButton;
+  });
 
   protected readonly quickStartButtonLabel = computed(() => {
     if (this.isUpgradeChoice()) {

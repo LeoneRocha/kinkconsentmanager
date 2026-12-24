@@ -262,11 +262,45 @@
           "id": "item_photos_videos",
           "groupId": "grp_safety_health",
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
+          "type": 0,
           "languageStringKey": "item_photos_videos",
           "order": 6,
           "origin": 0,
-          "profileEligible": false
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_8a97b4fa-62e3-4a29-bd92-f357b0db2411",
+              "questionUid": "question_d683ce32-27ee-4588-9be3-e455c9a770de",
+              "id": "opt_pv_no",
+              "value": "opt_pv_no",
+              "order": 1,
+              "languageStringKey": "opt_pv_no"
+            },
+            {
+              "optionUid": "option_6009ba0d-330e-4002-9717-17b0caa6ea88",
+              "questionUid": "question_d683ce32-27ee-4588-9be3-e455c9a770de",
+              "id": "opt_pv_private_no_face",
+              "value": "opt_pv_private_no_face",
+              "order": 2,
+              "languageStringKey": "opt_pv_private_no_face"
+            },
+            {
+              "optionUid": "option_ebed3e5b-bed3-43de-a71a-dd345272f176",
+              "questionUid": "question_d683ce32-27ee-4588-9be3-e455c9a770de",
+              "id": "opt_pv_private_face_agreed",
+              "value": "opt_pv_private_face_agreed",
+              "order": 3,
+              "languageStringKey": "opt_pv_private_face_agreed"
+            },
+            {
+              "optionUid": "option_229993b0-e206-4821-aa34-5e73c4379326",
+              "questionUid": "question_d683ce32-27ee-4588-9be3-e455c9a770de",
+              "id": "opt_pv_maybe_talk",
+              "value": "opt_pv_maybe_talk",
+              "order": 4,
+              "languageStringKey": "opt_pv_maybe_talk"
+            }
+          ]
         },
         {
           "questionUid": "question_2db52891-ecd8-409d-b882-9d9ec546a305",
@@ -274,11 +308,45 @@
           "id": "item_visible_marks",
           "groupId": "grp_safety_health",
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
+          "type": 0,
           "languageStringKey": "item_visible_marks",
           "order": 7,
           "origin": 0,
-          "profileEligible": false
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_ae840449-e358-47e4-b53f-9dcb5741dac4",
+              "questionUid": "question_2db52891-ecd8-409d-b882-9d9ec546a305",
+              "id": "opt_vm_none",
+              "value": "opt_vm_none",
+              "order": 1,
+              "languageStringKey": "opt_vm_none"
+            },
+            {
+              "optionUid": "option_476d86ee-2920-4b80-9a75-aa99f1784fc4",
+              "questionUid": "question_2db52891-ecd8-409d-b882-9d9ec546a305",
+              "id": "opt_vm_covered_only",
+              "value": "opt_vm_covered_only",
+              "order": 2,
+              "languageStringKey": "opt_vm_covered_only"
+            },
+            {
+              "optionUid": "option_e8af105b-d1c3-4c65-a9c2-5607ed95007b",
+              "questionUid": "question_2db52891-ecd8-409d-b882-9d9ec546a305",
+              "id": "opt_vm_agreed",
+              "value": "opt_vm_agreed",
+              "order": 3,
+              "languageStringKey": "opt_vm_agreed"
+            },
+            {
+              "optionUid": "option_3c43de39-ba62-46c0-bfa4-bb86c9974925",
+              "questionUid": "question_2db52891-ecd8-409d-b882-9d9ec546a305",
+              "id": "opt_vm_maybe_talk",
+              "value": "opt_vm_maybe_talk",
+              "order": 4,
+              "languageStringKey": "opt_vm_maybe_talk"
+            }
+          ]
         },
         {
           "questionUid": "question_23733b1f-1269-403e-8042-cf6915e23ca9",
@@ -286,11 +354,75 @@
           "id": "item_real_names",
           "groupId": "grp_safety_health",
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
+          "type": 0,
           "languageStringKey": "item_real_names",
           "order": 8,
           "origin": 0,
-          "profileEligible": false
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_a6d43ee2-7160-45c3-982c-c55c5d4d05cb",
+              "questionUid": "question_23733b1f-1269-403e-8042-cf6915e23ca9",
+              "id": "opt_rn_nickname_only",
+              "value": "opt_rn_nickname_only",
+              "order": 1,
+              "languageStringKey": "opt_rn_nickname_only"
+            },
+            {
+              "optionUid": "option_d84d4e96-7f33-415f-9461-d70cbb170c61",
+              "questionUid": "question_23733b1f-1269-403e-8042-cf6915e23ca9",
+              "id": "opt_rn_first_name",
+              "value": "opt_rn_first_name",
+              "order": 2,
+              "languageStringKey": "opt_rn_first_name"
+            },
+            {
+              "optionUid": "option_eb717920-e302-4b28-b117-7192d6c511d3",
+              "questionUid": "question_23733b1f-1269-403e-8042-cf6915e23ca9",
+              "id": "opt_rn_maybe_talk",
+              "value": "opt_rn_maybe_talk",
+              "order": 3,
+              "languageStringKey": "opt_rn_maybe_talk"
+            }
+          ]
+        },
+        {
+          "questionUid": "question_5a5df55a-f1bd-48cf-a1b8-066da6773867",
+          "groupUid": "group_ccdf7e63-ec58-442f-be8c-f162b3248dc3",
+          "id": "item_bondage_duration",
+          "groupId": "grp_safety_health",
+          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+          "type": 0,
+          "languageStringKey": "item_bondage_duration",
+          "order": 9,
+          "origin": 0,
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_fd4f2e47-1ab2-4873-99cf-41080614e6ae",
+              "questionUid": "question_5a5df55a-f1bd-48cf-a1b8-066da6773867",
+              "id": "opt_bd_up_to_1h",
+              "value": "opt_bd_up_to_1h",
+              "order": 1,
+              "languageStringKey": "opt_bd_up_to_1h"
+            },
+            {
+              "optionUid": "option_4f0e8e84-0846-492a-8f13-eb371183258b",
+              "questionUid": "question_5a5df55a-f1bd-48cf-a1b8-066da6773867",
+              "id": "opt_bd_1h_3h",
+              "value": "opt_bd_1h_3h",
+              "order": 2,
+              "languageStringKey": "opt_bd_1h_3h"
+            },
+            {
+              "optionUid": "option_57be8e91-437c-4d7c-a722-32357c8029e1",
+              "questionUid": "question_5a5df55a-f1bd-48cf-a1b8-066da6773867",
+              "id": "opt_bd_3h_12h",
+              "value": "opt_bd_3h_12h",
+              "order": 3,
+              "languageStringKey": "opt_bd_3h_12h"
+            }
+          ]
         }
       ]
     },
@@ -1114,11 +1246,37 @@
           "id": "item_attraction_older_partners",
           "groupId": "grp_attraction_fantasy",
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
+          "type": 0,
           "languageStringKey": "item_attraction_older_partners",
           "order": 4,
           "origin": 0,
-          "profileEligible": false
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_3ca41d99-c8bd-4a64-a4b6-97c48e3df231",
+              "questionUid": "question_9fbd6b27-1ea9-4b43-97ec-e5ad60aff16c",
+              "id": "opt_aop_no_appeal",
+              "value": "opt_aop_no_appeal",
+              "order": 1,
+              "languageStringKey": "opt_aop_no_appeal"
+            },
+            {
+              "optionUid": "option_c90507d1-ec7b-44b6-9d7c-b6a771e63a33",
+              "questionUid": "question_9fbd6b27-1ea9-4b43-97ec-e5ad60aff16c",
+              "id": "opt_aop_curious",
+              "value": "opt_aop_curious",
+              "order": 2,
+              "languageStringKey": "opt_aop_curious"
+            },
+            {
+              "optionUid": "option_6c81d836-be1f-4c0c-89ef-a5a7631c84a2",
+              "questionUid": "question_9fbd6b27-1ea9-4b43-97ec-e5ad60aff16c",
+              "id": "opt_aop_appeals",
+              "value": "opt_aop_appeals",
+              "order": 3,
+              "languageStringKey": "opt_aop_appeals"
+            }
+          ]
         },
         {
           "questionUid": "question_0609eec6-567b-40e4-8c84-214e77d9b9ca",
@@ -1126,11 +1284,37 @@
           "id": "item_attraction_amputees",
           "groupId": "grp_attraction_fantasy",
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
+          "type": 0,
           "languageStringKey": "item_attraction_amputees",
           "order": 5,
           "origin": 0,
-          "profileEligible": false
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_053c5737-85bc-443d-86ea-886c1aed8afb",
+              "questionUid": "question_0609eec6-567b-40e4-8c84-214e77d9b9ca",
+              "id": "opt_aam_no_appeal",
+              "value": "opt_aam_no_appeal",
+              "order": 1,
+              "languageStringKey": "opt_aam_no_appeal"
+            },
+            {
+              "optionUid": "option_6cea662c-540d-4dc8-9c67-6b710f5f1f4e",
+              "questionUid": "question_0609eec6-567b-40e4-8c84-214e77d9b9ca",
+              "id": "opt_aam_curious",
+              "value": "opt_aam_curious",
+              "order": 2,
+              "languageStringKey": "opt_aam_curious"
+            },
+            {
+              "optionUid": "option_7c8f5423-b150-4907-aa70-853bb2ef3ef1",
+              "questionUid": "question_0609eec6-567b-40e4-8c84-214e77d9b9ca",
+              "id": "opt_aam_appeals",
+              "value": "opt_aam_appeals",
+              "order": 3,
+              "languageStringKey": "opt_aam_appeals"
+            }
+          ]
         },
         {
           "questionUid": "question_0f61b07c-58ed-4368-9370-4a7ecb19e095",
@@ -1138,11 +1322,37 @@
           "id": "item_fantasy_creatures",
           "groupId": "grp_attraction_fantasy",
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
+          "type": 0,
           "languageStringKey": "item_fantasy_creatures",
           "order": 6,
           "origin": 0,
-          "profileEligible": false
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_cf267bc4-15a8-4691-a31d-798a4e369766",
+              "questionUid": "question_0f61b07c-58ed-4368-9370-4a7ecb19e095",
+              "id": "opt_fcr_no_appeal",
+              "value": "opt_fcr_no_appeal",
+              "order": 1,
+              "languageStringKey": "opt_fcr_no_appeal"
+            },
+            {
+              "optionUid": "option_29bf2dbe-e854-4c85-b243-10cffded2620",
+              "questionUid": "question_0f61b07c-58ed-4368-9370-4a7ecb19e095",
+              "id": "opt_fcr_curious",
+              "value": "opt_fcr_curious",
+              "order": 2,
+              "languageStringKey": "opt_fcr_curious"
+            },
+            {
+              "optionUid": "option_e18d6d1b-3345-489d-afeb-c5faf99f5df8",
+              "questionUid": "question_0f61b07c-58ed-4368-9370-4a7ecb19e095",
+              "id": "opt_fcr_appeals",
+              "value": "opt_fcr_appeals",
+              "order": 3,
+              "languageStringKey": "opt_fcr_appeals"
+            }
+          ]
         },
         {
           "questionUid": "question_7d5838d2-c9c8-40d8-9c60-7af85deada30",
@@ -1150,11 +1360,37 @@
           "id": "item_fantasy_transformation",
           "groupId": "grp_attraction_fantasy",
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
+          "type": 0,
           "languageStringKey": "item_fantasy_transformation",
           "order": 7,
           "origin": 0,
-          "profileEligible": false
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_d32b6490-c057-418f-b992-df0f404e401c",
+              "questionUid": "question_7d5838d2-c9c8-40d8-9c60-7af85deada30",
+              "id": "opt_ftr_no_appeal",
+              "value": "opt_ftr_no_appeal",
+              "order": 1,
+              "languageStringKey": "opt_ftr_no_appeal"
+            },
+            {
+              "optionUid": "option_2132b0ef-60c0-4e9b-9416-d1012da4c065",
+              "questionUid": "question_7d5838d2-c9c8-40d8-9c60-7af85deada30",
+              "id": "opt_ftr_curious",
+              "value": "opt_ftr_curious",
+              "order": 2,
+              "languageStringKey": "opt_ftr_curious"
+            },
+            {
+              "optionUid": "option_e88236f7-9259-4e24-a813-8f1fc2ea679a",
+              "questionUid": "question_7d5838d2-c9c8-40d8-9c60-7af85deada30",
+              "id": "opt_ftr_appeals",
+              "value": "opt_ftr_appeals",
+              "order": 3,
+              "languageStringKey": "opt_ftr_appeals"
+            }
+          ]
         },
         {
           "questionUid": "question_c24ac22c-2b7f-47a0-a39c-e2664e1d207c",
@@ -1162,11 +1398,37 @@
           "id": "item_fantasy_futanari",
           "groupId": "grp_attraction_fantasy",
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
+          "type": 0,
           "languageStringKey": "item_fantasy_futanari",
           "order": 8,
           "origin": 0,
-          "profileEligible": false
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_bbd45f73-4063-4251-867c-758125e7e71e",
+              "questionUid": "question_c24ac22c-2b7f-47a0-a39c-e2664e1d207c",
+              "id": "opt_ffu_no_appeal",
+              "value": "opt_ffu_no_appeal",
+              "order": 1,
+              "languageStringKey": "opt_ffu_no_appeal"
+            },
+            {
+              "optionUid": "option_5664dde6-99d7-4511-9145-0cb2786161c4",
+              "questionUid": "question_c24ac22c-2b7f-47a0-a39c-e2664e1d207c",
+              "id": "opt_ffu_curious",
+              "value": "opt_ffu_curious",
+              "order": 2,
+              "languageStringKey": "opt_ffu_curious"
+            },
+            {
+              "optionUid": "option_548cf946-9739-465e-8b4a-97a2d9239e54",
+              "questionUid": "question_c24ac22c-2b7f-47a0-a39c-e2664e1d207c",
+              "id": "opt_ffu_appeals",
+              "value": "opt_ffu_appeals",
+              "order": 3,
+              "languageStringKey": "opt_ffu_appeals"
+            }
+          ]
         },
         {
           "questionUid": "question_315effc6-db69-4519-98cd-9f37256ea22a",
@@ -1174,11 +1436,37 @@
           "id": "item_fantasy_vore",
           "groupId": "grp_attraction_fantasy",
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 3,
+          "type": 0,
           "languageStringKey": "item_fantasy_vore",
           "order": 9,
           "origin": 0,
-          "profileEligible": false
+          "profileEligible": true,
+          "options": [
+            {
+              "optionUid": "option_36e875de-eb97-4784-a1c8-6004d1aa761d",
+              "questionUid": "question_315effc6-db69-4519-98cd-9f37256ea22a",
+              "id": "opt_fvo_no_appeal",
+              "value": "opt_fvo_no_appeal",
+              "order": 1,
+              "languageStringKey": "opt_fvo_no_appeal"
+            },
+            {
+              "optionUid": "option_29ffea87-1716-4092-b07d-7398de5dd7b3",
+              "questionUid": "question_315effc6-db69-4519-98cd-9f37256ea22a",
+              "id": "opt_fvo_curious",
+              "value": "opt_fvo_curious",
+              "order": 2,
+              "languageStringKey": "opt_fvo_curious"
+            },
+            {
+              "optionUid": "option_f837b983-0f06-47f8-bc5f-4af8300651fd",
+              "questionUid": "question_315effc6-db69-4519-98cd-9f37256ea22a",
+              "id": "opt_fvo_appeals",
+              "value": "opt_fvo_appeals",
+              "order": 3,
+              "languageStringKey": "opt_fvo_appeals"
+            }
+          ]
         }
       ]
     },
@@ -1325,44 +1613,6 @@
           "profileEligible": false
         },
         {
-          "questionUid": "question_5a5df55a-f1bd-48cf-a1b8-066da6773867",
-          "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
-          "id": "item_bondage_duration",
-          "groupId": "grp_bondage_restraint",
-          "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
-          "type": 0,
-          "languageStringKey": "item_bondage_duration",
-          "order": 12,
-          "origin": 0,
-          "profileEligible": true,
-          "options": [
-            {
-              "optionUid": "option_fd4f2e47-1ab2-4873-99cf-41080614e6ae",
-              "questionUid": "question_5a5df55a-f1bd-48cf-a1b8-066da6773867",
-              "id": "opt_bd_up_to_1h",
-              "value": "opt_bd_up_to_1h",
-              "order": 1,
-              "languageStringKey": "opt_bd_up_to_1h"
-            },
-            {
-              "optionUid": "option_4f0e8e84-0846-492a-8f13-eb371183258b",
-              "questionUid": "question_5a5df55a-f1bd-48cf-a1b8-066da6773867",
-              "id": "opt_bd_1h_3h",
-              "value": "opt_bd_1h_3h",
-              "order": 2,
-              "languageStringKey": "opt_bd_1h_3h"
-            },
-            {
-              "optionUid": "option_57be8e91-437c-4d7c-a722-32357c8029e1",
-              "questionUid": "question_5a5df55a-f1bd-48cf-a1b8-066da6773867",
-              "id": "opt_bd_3h_12h",
-              "value": "opt_bd_3h_12h",
-              "order": 3,
-              "languageStringKey": "opt_bd_3h_12h"
-            }
-          ]
-        },
-        {
           "questionUid": "question_07a636e6-5476-4f8e-b167-7b9d3a2cf78e",
           "groupUid": "group_e6f9362d-1513-45a3-8643-ee2e66742f9b",
           "id": "item_stress_positions",
@@ -1370,7 +1620,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_stress_positions",
-          "order": 13,
+          "order": 12,
           "origin": 0,
           "profileEligible": false
         },
@@ -1382,7 +1632,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_mental_bondage",
-          "order": 14,
+          "order": 13,
           "origin": 0,
           "profileEligible": false
         },
@@ -1394,7 +1644,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_frames_spreaders",
-          "order": 15,
+          "order": 14,
           "origin": 0,
           "profileEligible": false
         },
@@ -1406,7 +1656,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_arm_restraints",
-          "order": 16,
+          "order": 15,
           "origin": 0,
           "profileEligible": false
         },
@@ -1418,7 +1668,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_hoods_masks",
-          "order": 17,
+          "order": 16,
           "origin": 0,
           "profileEligible": false
         },
@@ -1430,7 +1680,7 @@
           "participantRoles": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
           "type": 3,
           "languageStringKey": "item_nose_hooks",
-          "order": 18,
+          "order": 17,
           "origin": 0,
           "profileEligible": false
         }

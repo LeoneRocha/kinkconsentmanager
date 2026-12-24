@@ -210,11 +210,11 @@
     },
     "item_photos_videos": {
       "label": "Photos and videos during the scene",
-      "tooltip": "Recording requires agreement on who keeps it, where, and whether faces can be shown."
+      "tooltip": "Agree beforehand on who keeps it, where it is stored and whether faces show. Sharing it with anyone else needs a new agreement."
     },
     "item_visible_marks": {
       "label": "Visible marks on the body",
-      "tooltip": "Bruises, hickeys or welts that may show the next day, including in visible places."
+      "tooltip": "Bruises, hickeys or welts that may show the next day. Think about work, family and clothing before choosing."
     },
     "item_kissing": {
       "label": "Kissing on the mouth",
@@ -351,7 +351,7 @@
     },
     "item_real_names": {
       "label": "Using real names during the scene",
-      "tooltip": "Calling each other by real names instead of nicknames or scene names."
+      "tooltip": "Being called by your real name instead of a nickname or scene name. Choose only what you want to reveal."
     },
     "item_clothed_sex": {
       "label": "Clothed sex",
@@ -727,15 +727,15 @@
     },
     "item_fantasy_creatures": {
       "label": "Non-human fantasy",
-      "tooltip": "Furries (animal characters with human traits), monsters, aliens and tentacles, as fantasy, art or costume."
+      "tooltip": "Furries (animal characters with human traits), monsters, aliens and tentacles, as fantasy, art or costume. Liking the fantasy is not an agreement to act it out."
     },
     "item_fantasy_transformation": {
       "label": "Transformation fantasy",
-      "tooltip": "A character becoming another person or creature; includes body swapping."
+      "tooltip": "A character becoming another person or creature; includes body swapping. Liking the fantasy is not an agreement to act it out."
     },
     "item_fantasy_futanari": {
       "label": "Futanari",
-      "tooltip": "Female characters with male genitals, in fantasy or art."
+      "tooltip": "Female characters with male genitals, in fantasy or art. Liking the fantasy is not an agreement to act it out."
     },
     "item_fantasy_vore": {
       "label": "Vore",
@@ -778,6 +778,35 @@
     "opt_ssb_fluid_bonded": "No barriers only with a steady partner and up-to-date testing",
     "opt_ssb_test_before": "I want to see a recent test first",
     "opt_ssb_talk_first": "I'd rather discuss case by case",
+    "opt_pv_no": "No photos or videos",
+    "opt_pv_private_no_face": "Private only, no face",
+    "opt_pv_private_face_agreed": "Private only, face if agreed",
+    "opt_pv_maybe_talk": "Maybe, let's talk first",
+    "opt_vm_none": "No visible marks",
+    "opt_vm_covered_only": "Only where clothes cover",
+    "opt_vm_agreed": "Yes, if agreed first",
+    "opt_vm_maybe_talk": "Maybe, let's talk first",
+    "opt_rn_nickname_only": "No, nicknames or scene names only",
+    "opt_rn_first_name": "First name only",
+    "opt_rn_maybe_talk": "Maybe, let's talk first",
+    "opt_aop_no_appeal": "Doesn't appeal to me",
+    "opt_aop_curious": "I'm curious",
+    "opt_aop_appeals": "Appeals to me",
+    "opt_aam_no_appeal": "Doesn't appeal to me",
+    "opt_aam_curious": "I'm curious",
+    "opt_aam_appeals": "Appeals to me",
+    "opt_fcr_no_appeal": "Doesn't appeal to me",
+    "opt_fcr_curious": "I'm curious",
+    "opt_fcr_appeals": "Appeals to me",
+    "opt_ftr_no_appeal": "Doesn't appeal to me",
+    "opt_ftr_curious": "I'm curious",
+    "opt_ftr_appeals": "Appeals to me",
+    "opt_ffu_no_appeal": "Doesn't appeal to me",
+    "opt_ffu_curious": "I'm curious",
+    "opt_ffu_appeals": "Appeals to me",
+    "opt_fvo_no_appeal": "Doesn't appeal to me",
+    "opt_fvo_curious": "I'm curious",
+    "opt_fvo_appeals": "Appeals to me",
     "opt_bd_up_to_1h": "Up to 1 hour",
     "opt_bd_1h_3h": "1 to 3 hours",
     "opt_bd_3h_12h": "3 to 12 hours (with breaks)",

@@ -162,6 +162,8 @@
 @mixin success-outline-mat-button {
   --mat-button-filled-container-color: transparent;
   --mat-button-filled-label-text-color: var(--kcm-success);
+  // Sem a camada de estado do Material: no hover ela clareia o verde e derruba o contraste abaixo de 4,5:1.
+  --mat-button-filled-state-layer-color: transparent;
   --mat-sys-primary: var(--kcm-success);
   background-color: transparent;
   color: var(--kcm-success);

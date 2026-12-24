@@ -361,7 +361,7 @@ describe('ChecklistStartPageComponent editions', () => {
     ['classic', 'Continuar no Modo Clássico'],
     ['quick_fill', 'Continuar no Preenchimento Rápido'],
     ['stepper', 'Continuar no Modo Guiado'],
-    ['full', 'Continuar na Visão Completa'],
+    ['full', 'Continuar na Página Única'],
   ])('should continue in the last used mode %s', async (mode, label) => {
     // Arrange
     await useComplete();
@@ -682,5 +682,50 @@ describe('ChecklistStartPageComponent editions', () => {
     );
     expect(startNew).not.toHaveBeenCalled();
     expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  // Cenário: rascunho antigo, sem modo salvo, no computador e no celular.
+  // Objetivo: "Continuar" segue a sugestão do aparelho, e não o padrão 'stepper' do estado.
+  it.each<[boolean, ChecklistViewMode, string]>([
+    [false, 'classic', 'Continuar no Modo Clássico'],
+    [true, 'quick_fill', 'Continuar no Preenchimento Rápido'],
+  ])(
+    'should suggest a mode for a draft without one (handset: %s)',
+    async (isHandset, mode, label) => {
+      // Arrange
+      await setup({ isHandset });
+      await TestBed.inject(ChecklistSessionService).startNew(COMPLETE);
+      checklistState.restoreFromEncryptedAutosave({
+        versionType: COMPLETE,
+        answers: {
+          [EDITION_COMPLETE_ONLY_ITEM_ID]: { primaryScale: ChecklistScaleLevelType.Enjoy },
+        },
+      });
+      await render();
+      const shown = express().textContent?.trim();
+
+      // Act
+      express().click();
+      await render();
+
+      // Assert
+      expect(shown).toBe(label);
+      expect(checklistState.viewMode()).toBe(mode);
+    },
+  );
+
+  // Cenário: migração disponível, olhando os modos do carrossel.
+  // Objetivo: os cartões avisam que abrir um modo migra o preenchimento.
+  it('should label the carousel modes as migration', async () => {
+    // Arrange
+    await answerShared();
+
+    // Act
+    await select(COMPLETE);
+
+    // Assert
+    const stepper = host().querySelector('[data-start-mode="stepper"]');
+    expect(stepper?.textContent).toContain('Migrar e continuar neste modo');
+    expect(stepper?.textContent).not.toContain('Começar neste modo');
   });
 });

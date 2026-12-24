@@ -26,8 +26,7 @@
     "dashboardChecklistCardDesc": "Choose between the Minimal and Complete Editions, or start right away with Quick Fill.",
     "dashboardChecklistCardChooseCta": "Choose edition",
     "dashboardChecklistCardStartQuickCta": "Start in Quick Fill",
-    "dashboardChecklistCardContinueQuickCta": "Continue in Quick Fill",
-    "dashboardChecklistCardLegend": "Quick Fill shows one question at a time and works well on phones. If you haven't started yet, it opens the Minimal Edition.",
+    "dashboardChecklistCardLegend": "Quick Fill shows one question at a time and works well on phones. If you've already started, the button continues in the mode you were using.",
     "dashboardChecklistCardLoadError": "We couldn't load your checklist. Reload the page."
   }
 }

@@ -69,6 +69,8 @@ export interface ResolvedPreviewTexts {
    * Os workers não acessam o serviço de i18n: recebem os valores aqui. Sem entrada, vale o `order` do catálogo.
    */
   readonly groupOrders?: Readonly<Record<string, number>>;
+  /** Idioma dos textos, usado na ordem alfabética das perguntas. Sem ele, vale o `order` do catálogo. */
+  readonly locale?: string;
   readonly items: Readonly<Record<string, { readonly label: string; readonly tooltip?: string }>>;
   readonly options: Readonly<Record<string, string>>;
   readonly profileSection?: ResolvedProfileExportSection | null;

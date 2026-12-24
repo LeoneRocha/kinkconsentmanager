@@ -6,6 +6,7 @@ import {
   COMPLETE_GROUP_COUNT,
   COMPLETE_QUESTION_COUNT,
   expectedGroupIdsForLanguage,
+  expectedItemIdsForLanguage,
   flattenSchemaItems,
   loadCompleteSchema,
 } from '../../../core/testing/complete-catalog.fixtures';
@@ -37,16 +38,13 @@ describe('FullGridPreviewComponent with the whole Complete catalog (RC-43)', () 
 
   describe.each(SUPPORTED_I18N_LOCALES)('in %s', (lang) => {
     // Cenário: Completa inteira (14 grupos, 186 perguntas respondidas) renderizada nos dois layouts, com os textos reais do idioma.
-    // Objetivo: todos os grupos e perguntas aparecem, os grupos na ordem do orderLanguage e as perguntas na ordem do catálogo, dentro do orçamento de tempo.
+    // Objetivo: todos os grupos e perguntas aparecem, os grupos na ordem do orderLanguage e as perguntas em ordem alfabética dentro do grupo, dentro do orçamento de tempo.
     it.each(LAYOUTS)(
       'should render all groups and questions in order with the %s layout',
       async (layout) => {
         // Arrange
         const texts = buildCompleteTexts(lang);
         const expectedGroupIds = expectedGroupIdsForLanguage(schema, texts);
-        const itemsByGroup = new Map(
-          schema.groups.map((group) => [group.id, group.items.map((item) => item.id)]),
-        );
         const started = performance.now();
         fixture = TestBed.createComponent(FullGridPreviewComponent);
 
@@ -64,7 +62,7 @@ describe('FullGridPreviewComponent with the whole Complete catalog (RC-43)', () 
         const renderedItemIds = Array.from(
           host.querySelectorAll<HTMLElement>('[data-item-id]'),
         ).map((el) => el.dataset['itemId']);
-        const expectedItemIds = expectedGroupIds.flatMap((id) => itemsByGroup.get(id) ?? []);
+        const expectedItemIds = expectedItemIdsForLanguage(schema, texts);
         expect(groups.map((el) => el.dataset['groupId'])).toEqual(expectedGroupIds);
         expect(groups).toHaveLength(COMPLETE_GROUP_COUNT);
         expect(renderedItemIds).toHaveLength(COMPLETE_QUESTION_COUNT);

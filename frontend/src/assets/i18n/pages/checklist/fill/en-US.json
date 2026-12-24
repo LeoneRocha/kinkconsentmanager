@@ -3,7 +3,7 @@
     "accordionMode": "Guided (Accordion)",
     "stepperMode": "Guided (Steps)",
     "classicMode": "Classic Sheet",
-    "fullMode": "Full View",
+    "fullMode": "Single Page",
     "stepLabel": "Step",
     "stepOfLabel": "of",
     "prevStep": "Previous Step",

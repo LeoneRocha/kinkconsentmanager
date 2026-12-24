@@ -29,6 +29,10 @@ import {
   SchemaKeyLookup,
 } from '../../../../core/services';
 import { buildCatalogRequestForVersion } from '../../../../core/utils/checklist-version.helper';
+import {
+  resolveQuestionSortMode,
+  sortItemsForLanguage,
+} from '../../../../core/utils/question-order.helpers';
 import { DynamicQuestionItemComponent } from '../../../../shared/components';
 import { SchemaTranslatePipe } from '../../../../shared/pipes';
 import {
@@ -98,13 +102,17 @@ export class ChecklistDefaultsPanelComponent {
   /** Indica se o catálogo ainda está sendo carregado. */
   protected readonly isLoading = signal(true);
 
-  /** Perguntas `profileEligible` do catálogo, na ordem do catálogo. */
+  /** Perguntas `profileEligible` do catálogo: grupos na ordem do catálogo e, dentro deles, a ordem da edição. */
   protected readonly eligibleItems = computed<readonly ItemDefinition[]>(() => {
     const schema = this.schema();
     if (!schema) {
       return [];
     }
-    return schema.groups.flatMap((group) => group.items.filter((item) => item.profileEligible));
+    const mode = resolveQuestionSortMode(schema);
+    return schema.groups.flatMap((group) => {
+      const eligible = group.items.filter((item) => item.profileEligible);
+      return sortItemsForLanguage(eligible, mode, this.questionText.orderingContext(eligible));
+    });
   });
 
   /** Estado interno chaveado pelo ID legado; reinicia a partir do baseline sempre que ele muda. */

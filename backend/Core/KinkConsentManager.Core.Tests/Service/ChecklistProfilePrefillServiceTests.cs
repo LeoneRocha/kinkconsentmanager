@@ -213,6 +213,29 @@ public sealed class ChecklistProfilePrefillServiceTests
     }
 
     [Test]
+    public async Task BuildAsync_WhenProfileAnswersConvertedQuestion_ShouldReturnPrefilledChoice()
+    {
+        // Cenário: Perfil com padrão de uma pergunta que passou a escolha única e POST da Completa.
+        // Objetivo: A opção é pré-preenchida como Prefilled, sem descartes.
+        var complete = _catalog.GetSchema(ChecklistVersionType.Complete, CurrentSchemaVersion)!;
+        var question = complete.Items.Single(i => i.LegacyId == "item_visible_marks");
+        ArrangeProfile(new Dictionary<string, ProfileChecklistDefault>
+        {
+            [question.QuestionUid] = new() { SelectedOptionUid = question.Options[1].OptionUid }
+        });
+
+        var result = await _sut.BuildAsync(UserKinkId, complete);
+
+        using (Assert.EnterMultipleScope())
+        {
+            result.DiscardedCount.Should().Be(0);
+            var entry = result.Entries.Should().ContainSingle().Subject;
+            entry.SelectedOptionUid.Should().Be(question.Options[1].OptionUid);
+            entry.ReviewStatus.Should().Be(ChecklistReviewStatusType.Prefilled);
+        }
+    }
+
+    [Test]
     public async Task BuildAsync_WhenProfileCannotBeRead_ShouldReturnEmptyAndNotThrow()
     {
         // Cenário: O repositório falha ao ler o perfil.

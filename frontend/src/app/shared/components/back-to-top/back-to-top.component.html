@@ -3,6 +3,7 @@
   class="back-to-top"
   [class.back-to-top--visible]="isVisible()"
   [class.back-to-top--still]="reducedMotion()"
+  [class.back-to-top--hidden-on-handset]="hiddenOnHandset()"
   [attr.aria-label]="'backToTop' | schemaTranslate: 'ui'"
   [attr.title]="'backToTop' | schemaTranslate: 'ui'"
   (click)="scrollToTop()"

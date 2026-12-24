@@ -12,6 +12,8 @@ export interface ChecklistModeSelectorLabels {
   readonly howToFillLabel: string;
   readonly startButton: string;
   readonly continueButton: string;
+  /** Rótulo dos modos do carrossel quando abrir um deles migra para a Completa. */
+  readonly migrateInModeButton: string;
   readonly startNewButton: string;
   readonly existingProgressLabel: string;
   readonly completedMessage: string;
