@@ -114,7 +114,7 @@ Explicação do modo na tela inicial (`modePickerQuickFillHow`, `pages/checklist
 
 ## Pendências
 
-- **Decisão do PO:** contraste do verde `#388E3C` da escala. Nada foi alterado, nem no verde global dos botões.
+Nenhuma. Decisões do PO em 24/12/2026 (comparação em `prototipo-cores.html`): o verde `#388E3C` da escala e o verde global dos botões ficam como estão; a recusa marcada usa a cor do tema em todas as perguntas do Preenchimento Rápido.
 
 ## Implementação (só frontend)
 
@@ -174,3 +174,4 @@ Pedido do PO em `2026-12-24`. Em `/checklist/export`, sai o botão "Restaurar ba
 | 11 | Revisão | ✅ |
 | 12 | Correções da revisão | ✅ |
 | 13 | Correções do QA no navegador | ✅ |
+| 14 | Recusa marcada com a cor do tema nas perguntas de texto | ✅ |

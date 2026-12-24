@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR" data-t="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Protótipo: duas decisões de cor</title>
+<style>
+:root{--card:#fff;--bg:#f1f5f9;--bd:#e2e8f0;--bds:#cbd5e1;--tx:#0f172a;--tx2:#475569;--ac:#dc2626;--acs:rgba(220,38,38,.11);--act:#dc2626;--ok:#15803d;--onok:#fff}
+[data-t=dark]{--card:#121826;--bg:#0b0f16;--bd:rgba(220,38,38,.32);--bds:rgba(220,38,38,.55);--tx:#f8fafc;--tx2:#cbd5e1;--acs:rgba(220,38,38,.24);--act:#f87171;--ok:#4ade80;--onok:#052e16}
+[data-t=sober]{--bg:#f8fafc;--bd:#cbd5e1;--bds:#94a3b8;--tx:#090d16;--tx2:#1f2937;--ac:#0f172a;--acs:rgba(15,23,42,.1);--act:#0f172a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Nunito,system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:1.25rem 1rem 3rem}h1{font-size:1.5rem;margin:0}h2{font-size:1.2rem;margin:2rem 0 .25rem}h3{font-size:1rem;margin:0 0 .75rem}p{margin:.25rem 0 1rem;color:var(--tx2);max-width:70ch}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}.bar button{min-height:44px;padding:0 1rem;border:1px solid var(--bds);border-radius:999px;background:var(--card)}.bar [aria-pressed=true]{background:var(--acs);border-color:var(--ac);font-weight:700}
+.cols{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:1rem;min-width:0}
+.note{font-size:.875rem;color:var(--tx2);margin:.75rem 0 0}
+.sc{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.s{display:flex;align-items:center;gap:.5rem;min-height:3rem;padding:.375rem .5rem;border:2px solid var(--c);border-radius:10px;background:var(--card);font-size:.875rem;font-weight:600;text-align:left;line-height:1.2}
+.s[aria-pressed=true]{background:var(--c);color:var(--k)}
+kbd{display:grid;place-items:center;flex:none;width:1.5rem;height:1.5rem;border-radius:6px;font:700 .8125rem inherit;background:color-mix(in srgb,currentColor 14%,transparent)}.s[aria-pressed=true] kbd{background:none;box-shadow:inset 0 0 0 1px}
+.pill{display:inline-block;margin-top:.5rem;padding:.2rem .7rem;border-radius:999px;background:var(--c);color:#fff;font-size:.75rem;font-weight:700}
+.q{font-weight:700;margin:0 0 .5rem}.q+*{margin-bottom:.5rem}.sep{height:1rem}
+.o{display:flex;align-items:center;gap:.625rem;width:100%;min-height:44px;padding:.625rem .875rem;border:2px solid var(--bd);border-radius:10px;background:var(--card);font-size:.9375rem;font-weight:600;text-align:left}
+.ta{width:100%;min-height:52px;border:1px solid var(--bds);border-radius:10px;padding:.625rem .875rem;color:var(--tx2);font-size:.9375rem}
+.r{display:grid;grid-template-columns:1fr 1fr;gap:.375rem;padding:.625rem;border:1px dashed var(--bds);border-radius:8px;font-size:.8125rem}.r>b{grid-column:1/-1;color:var(--tx2)}
+.r .o{color:var(--tx2);font-size:.875rem;font-weight:500;padding:.375rem .5rem}
+.ck{flex:none;display:grid;place-items:center;width:18px;height:18px;border:2px solid var(--tx2);border-radius:3px;font-size:12px;line-height:1}
+.o.tema[aria-pressed=true]{border-color:var(--ac);background:var(--acs);color:color-mix(in srgb,var(--act) 80%,var(--tx))}
+.o.tema[aria-pressed=true] .ck{background:var(--ac);border-color:var(--ac);color:#fff}
+.o.verde[aria-pressed=true]{border-color:var(--ok)}.o.verde[aria-pressed=true] .ck{background:var(--ok);border-color:var(--ok);color:var(--onok)}
+</style>
+</head>
+<body><main>
+<h1>Duas decisões de cor</h1>
+<p>Toque nas opções para marcar e desmarcar, e troque o tema para comparar. Nada foi alterado no aplicativo.</p>
+<div class="bar" id="themes" role="group" aria-label="Tema"><button data-v="light" aria-pressed="true">Claro</button><button data-v="dark" aria-pressed="false">Escuro</button><button data-v="sober" aria-pressed="false">Sóbrio</button></div>
+
+<h2>1. Verde de "Gosto / Apreciado"</h2>
+<p>O texto branco sobre o verde precisa de contraste 4,5 para ser lido com conforto. O verde aparece na escala, na legenda e nas exportações.</p>
+<div class="cols" id="g"></div>
+
+<h2>2. Cor da recusa marcada no Preenchimento Rápido</h2>
+<p>"Não se aplica" e "Prefiro não responder" aparecem em perguntas de escolha e de texto. Hoje a mesma marcação tem cores diferentes em cada uma.</p>
+<div class="cols" id="r"></div>
+</main>
+<script>
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const ratio=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((m,n)=>n-m);return ((x+.05)/(y+.05)).toFixed(2).replace('.',',')};
+const scale=g=>[['Não se aplica','#546E7A','#fff'],['Limite Rígido (Não)','#D32F2F','#fff'],['Limite Flexível (Ressalvas)','#F57C00','#111827'],['Curiosidade / Talvez','#FBC02D','#111827'],['Gosto / Apreciado',g,'#fff'],['Favorito','#7B1FA2','#fff']];
+document.getElementById('g').innerHTML=[['Hoje','#388E3C'],['Proposta: mais escuro','#2E7D32']].map(([t,g])=>`<section class="box"><h3>${t} (${g})</h3><div class="sc">${scale(g).map(([l,c,k],i)=>`<button class="s" style="--c:${c};--k:${k}" aria-pressed="${i===4}"><kbd>${i+1}</kbd>${l}</button>`).join('')}</div><span class="pill" style="--c:${g}">Gosto / Apreciado</span><p class="note">Contraste com o texto branco: <b>${ratio(g,'#ffffff')}</b> (mínimo 4,5). A etiqueta acima simula a exportação.</p></section>`).join('');
+const ref=c=>`<div class="r"><b>Outras respostas</b>${['Não se aplica','Prefiro não responder'].map((l,i)=>`<button class="o ${c}" aria-pressed="${i===0}"><span class="ck">${i===0?'✓':''}</span>${l}</button>`).join('')}</div>`;
+document.getElementById('r').innerHTML=[['Hoje','tema','verde','Escolha usa a cor do tema; texto usa verde.'],['Opção A: cor do tema nas duas (recomendada)','tema','tema','Igual às outras opções marcadas do Preenchimento Rápido, que já usam a cor do tema.'],['Opção B: verde nas duas','verde','verde','Igual aos outros modos, mas diferente das demais opções do Preenchimento Rápido.']].map(([t,a,b,n])=>`<section class="box"><h3>${t}</h3><p class="q">Pergunta de escolha</p><button class="o tema" aria-pressed="false">Uma opção comum</button>${ref(a)}<div class="sep"></div><p class="q">Pergunta de texto</p><div class="ta">Escreva sua resposta…</div>${ref(b)}<p class="note">${n}</p></section>`).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';
+ if(b.dataset.v){document.documentElement.dataset.t=b.dataset.v;document.querySelectorAll('#themes button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+ const set=(x,v)=>{x.setAttribute('aria-pressed',v);const c=x.querySelector('.ck');if(c)c.textContent=v?'✓':''};
+ b.parentElement.querySelectorAll(':scope>button').forEach(x=>set(x,false));set(b,on)});
+</script></body></html>

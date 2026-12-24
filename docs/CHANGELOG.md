@@ -15,6 +15,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Restaurar backup:** o botão saiu de `/checklist/export`, que só baixa o backup; a restauração continua na tela inicial do checklist.
 - **Revisão:** `Enter` ou `Espaço` mantido não repete mais ações; atalhos ignorados com menu ou diálogo aberto; teclado numérico sem `NumLock` navega; escalas em 2 colunas; anúncio com o nome do papel; sem tooltip do "Próximo" no toque; explicação do modo atualizada na tela inicial.
 - **Correções:** o PDF Clássico repetia a resposta com "Outro" preenchido; campos de texto com 16px em aparelhos de toque (sem zoom no iPhone); recusas com alvo de 44px.
+- **Recusas no Preenchimento Rápido:** a opção marcada usa a cor do tema também nas perguntas de texto; nos outros modos continua verde.
 - **QA no navegador, atalhos:** não agem mais com o painel de acessibilidade ou o menu do celular abertos (agora diálogos não modais nomeados); `Insert` do teclado numérico sem `NumLock` não limpa; `Enter` ou `Espaço` mantido não repete a marcação na múltipla escolha.
 - **QA no navegador, foco e rolagem:** escolher o modo com clique ou toque leva o foco à pergunta; em telas a partir de 1024px o bloco do topo deixa de ser fixo só no Preenchimento Rápido; ao trocar de pergunta, a página mostra o título se ele estiver escondido.
 - **Sem mudança** no backend, no catálogo, no formato das respostas e nas demais exportações. Detalhes em [PreenchimentoRapidoDarReceber](./Features/PreenchimentoRapidoDarReceber/README.md).

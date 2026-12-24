@@ -265,6 +265,14 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     color: $selected-text;
   }
 
+  // Nas perguntas de texto, a recusa marcada usa a mesma cor das opções.
+  app-opt-out-choices {
+    --opt-out-selected-color: #{v.$accent-primary};
+    --opt-out-selected-check: #{v.$on-accent};
+    --opt-out-selected-bg: #{v.$accent-soft};
+    --opt-out-selected-text: #{$selected-text};
+  }
+
   &__option-icon {
     font-size: 0.95rem;
     flex-shrink: 0;
