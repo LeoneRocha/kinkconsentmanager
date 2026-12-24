@@ -19,7 +19,7 @@
     "modePickerFullHow": "Scroll freely through the complete list or jump straight to any category using the quick-nav bar at the top.",
     "modePickerQuickFillBadge": "Great on mobile",
     "modePickerQuickFillDesc": "One-item-at-a-time focus mode built to complete the checklist in minutes.",
-    "modePickerQuickFillHow": "Press keys 1–6 (or click an option) to select a scale and auto-advance; press 0 to clear or ↑/↓ to navigate.",
+    "modePickerQuickFillHow": "Use keys 1 to 6 for \"Giving\" and Q W E R T Y for \"Receiving\", or tap the options. Once the question is answered, the screen moves on by itself. Press 0 to clear or ↑/↓ to navigate.",
     "modePickerImportTitle": "Already have a backup of your checklist?",
     "modePickerImportDesc": "Restore a backup file (.json) you downloaded before to get your answers back. Then keep editing or download again. Restoring replaces your current answers.",
     "modePickerImportButton": "Restore backup (JSON)",

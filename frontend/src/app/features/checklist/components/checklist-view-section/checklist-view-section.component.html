@@ -42,7 +42,11 @@
       (change)="onViewModeModelChange($event.value)"
     >
       @for (option of viewModeOptions(); track option.value) {
-        <mat-button-toggle [value]="option.value" [attr.title]="option.label">
+        <mat-button-toggle
+          [value]="option.value"
+          [attr.title]="option.label"
+          (click)="onOptionClick(option.value, $event)"
+        >
           {{ option.label }}
         </mat-button-toggle>
       }

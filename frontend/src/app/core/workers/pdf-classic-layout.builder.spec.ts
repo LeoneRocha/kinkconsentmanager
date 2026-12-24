@@ -316,4 +316,58 @@ describe('pdf-classic-layout.builder (PNG Classic contract)', () => {
     expect(modernSerialized).toContain('Protocolos essenciais');
     expect(modernSerialized).not.toContain(CLASSIC_PDF_LAYOUT_CONTRACT.filledMarker);
   });
+
+  // Cenário: resposta com "Outro" preenchido, na escolha única e na múltipla (linhas como o achatamento as gera).
+  // Objetivo: a resposta sai uma vez só, sem repetir as opções já listadas.
+  it.each([
+    ['single choice', 'Outro: meu texto', ['Outro']],
+    ['multiple choice', 'Semáforo, Outro: meu texto', ['Semáforo', 'Outro']],
+  ])('should print the %s answer with "Other" only once', (_type, answer, options) => {
+    // Arrange
+    const row: FlattenedChecklistRow = {
+      ...MOCK_ROWS[0],
+      primaryValueLabel: answer,
+      selectedOptionsLabels: options,
+      customNote: 'meu texto',
+    };
+
+    // Act
+    const serialized = JSON.stringify(
+      buildClassicPdfDocumentDefinition(MOCK_SCHEMA, [row], MOCK_TEXTS).content,
+    );
+
+    // Assert
+    expect(serialized).toContain(`"text":"${answer}"`);
+  });
+
+  // Cenário: casos-limite das respostas de escolha no Classic.
+  // Objetivo: a resposta sai exata, sem perder rótulos nem repetir o "Outro".
+  it.each([
+    ['"Other" without text', 'Outro', ['Outro'], '', 'Outro'],
+    ['multiple with only "Other"', 'Outro: meu texto', ['Outro'], 'meu texto', 'Outro: meu texto'],
+    [
+      'label inside another label',
+      'Dor intensa, Dor',
+      ['Dor intensa', 'Dor'],
+      '',
+      'Dor intensa, Dor',
+    ],
+    ['empty main value', '', ['Semáforo', 'Outro'], '', 'Semáforo, Outro'],
+  ])('should print the %s', (_case, answer, options, note, expected) => {
+    // Arrange
+    const row: FlattenedChecklistRow = {
+      ...MOCK_ROWS[0],
+      primaryValueLabel: answer,
+      selectedOptionsLabels: options,
+      customNote: note,
+    };
+
+    // Act
+    const serialized = JSON.stringify(
+      buildClassicPdfDocumentDefinition(MOCK_SCHEMA, [row], MOCK_TEXTS).content,
+    );
+
+    // Assert
+    expect(serialized).toContain(`"text":"${expected}"`);
+  });
 });

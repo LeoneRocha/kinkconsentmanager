@@ -30,7 +30,7 @@
   </header>
 
   @if (isShowingCompletionScreen()) {
-    <div class="quick-fill quick-fill--completed">
+    <div class="quick-fill quick-fill--completed" tabindex="-1">
       <app-completion-banner
         [title]="completionTitle()"
         [message]="completionMessage()"
@@ -67,9 +67,15 @@
       </div>
     </div>
   } @else if (currentStep(); as activeStep) {
-    <div class="quick-fill">
+    <div
+      class="quick-fill"
+      [class.quick-fill--scale]="activeStep.itemType === ChecklistQuestionType.ScaleMatrix"
+    >
       <div
         class="quick-fill__current"
+        role="group"
+        tabindex="-1"
+        [attr.aria-label]="activeStep.itemLabel"
         aria-live="polite"
         [appReviewOnVisible]="activeStep.itemId"
         [reviewEnabled]="visible() && isCurrentStepPrefilled()"
@@ -114,59 +120,21 @@
             {{ activeStep.itemTooltip }}
           </p>
         }
-        @if (activeStep.itemType === ChecklistQuestionType.ScaleMatrix && activeStep.roleLabel) {
-          <div class="quick-fill__current-meta">
-            <span class="quick-fill__current-role" [attr.title]="activeStep.roleLabel">
-              {{ activeStep.roleLabel }}
-            </span>
-            @let selectedId = currentScaleId();
-            @if (selectedId !== undefined) {
-              <span class="quick-fill__current-selected" [attr.title]="getScaleLabel(selectedId)">
-                {{ getScaleLabel(selectedId) }}
-              </span>
-            }
-          </div>
-        }
       </div>
+
+      <span class="sr-only" aria-live="polite">{{ missingSideAnnouncement() }}</span>
 
       @switch (activeStep.itemType) {
         @case (ChecklistQuestionType.ScaleMatrix) {
-          <div class="quick-fill__scales" role="group" [attr.aria-label]="activeStep.itemLabel">
-            @for (scale of orderedScales(); track scale.id; let idx = $index) {
-              @let scaleVal = getScaleValue(scale);
-              @let scaleLbl = resolveScaleDisplayLabel(scale);
-              <button
-                type="button"
-                class="quick-fill__scale-btn"
-                [class.quick-fill__scale-btn--selected]="currentScaleId() === scaleVal"
-                [attr.aria-pressed]="currentScaleId() === scaleVal"
-                [attr.title]="scaleLbl"
-                [style.border-color]="scale.color"
-                [style.background-color]="currentScaleId() === scaleVal ? scale.color : null"
-                [style.color]="currentScaleId() === scaleVal ? scale.contrastColor : null"
-                (click)="selectScale(scaleVal)"
-              >
-                <span class="quick-fill__scale-key">{{ idx + 1 }}</span>
-                <i
-                  [class]="scale.icon"
-                  class="quick-fill__scale-icon"
-                  [attr.title]="scaleLbl"
-                  aria-hidden="true"
-                ></i>
-                <span class="quick-fill__scale-label">{{ scaleLbl }}</span>
-              </button>
-            }
-
-            <button
-              type="button"
-              class="quick-fill__clear-btn"
-              [attr.title]="labels().clearKey"
-              (click)="clearCurrentStep()"
-            >
-              <i class="fa-solid fa-eraser" [attr.title]="labels().clearKey" aria-hidden="true"></i>
-              <span>{{ labels().clearKey }}</span>
-            </button>
-          </div>
+          @if (panelsModel(); as model) {
+            <app-quick-fill-scale-panels
+              [model]="model"
+              (scaleChosen)="selectScale($event)"
+              (cleared)="clearCurrentStep()"
+              (sameRequested)="applySameAnswer()"
+              (activeRoleChange)="onActiveRoleChange($event)"
+            />
+          }
         }
 
         @case (ChecklistQuestionType.SingleChoice) {
@@ -206,10 +174,10 @@
               type="button"
               class="quick-fill__clear-btn"
               [attr.title]="labels().clearKey"
+              (keydown)="onActivationKeydown($event)"
               (click)="clearCurrentStep()"
             >
-              <i class="fa-solid fa-eraser" [attr.title]="labels().clearKey" aria-hidden="true"></i>
-              <span>{{ labels().clearKey }}</span>
+              <ng-container [ngTemplateOutlet]="clearContent" />
             </button>
           </div>
 
@@ -259,10 +227,10 @@
               type="button"
               class="quick-fill__clear-btn"
               [attr.title]="labels().clearKey"
+              (keydown)="onActivationKeydown($event)"
               (click)="clearCurrentStep()"
             >
-              <i class="fa-solid fa-eraser" [attr.title]="labels().clearKey" aria-hidden="true"></i>
-              <span>{{ labels().clearKey }}</span>
+              <ng-container [ngTemplateOutlet]="clearContent" />
             </button>
           </div>
 
@@ -298,14 +266,10 @@
                 type="button"
                 class="quick-fill__clear-btn"
                 [attr.title]="labels().clearKey"
+                (keydown)="onActivationKeydown($event)"
                 (click)="clearCurrentStep()"
               >
-                <i
-                  class="fa-solid fa-eraser"
-                  [attr.title]="labels().clearKey"
-                  aria-hidden="true"
-                ></i>
-                <span>{{ labels().clearKey }}</span>
+                <ng-container [ngTemplateOutlet]="clearContent" />
               </button>
               <span
                 class="quick-fill__char-count"
@@ -360,6 +324,9 @@
         }
 
         @if (canGoNext()) {
+          @if (isTouchOnly() && nextBlocked()) {
+            <span class="sr-only" [id]="nextDescriptionId()">{{ nextBlockedTooltip() }}</span>
+          }
           <button
             mat-flat-button
             type="button"
@@ -368,7 +335,8 @@
             [class.quick-fill__next-btn--blocked]="nextBlocked()"
             [aria-disabled]="nextBlocked()"
             [matTooltip]="nextBlockedTooltip()"
-            [matTooltipDisabled]="!nextBlocked()"
+            [matTooltipDisabled]="!nextBlocked() || isTouchOnly()"
+            [attr.aria-describedby]="isTouchOnly() && nextBlocked() ? nextDescriptionId() : null"
             (click)="onNextClick()"
           >
             <span>{{ labels().next }}</span>
@@ -432,6 +400,12 @@
   }
 </ng-template>
 
+<ng-template #clearContent>
+  <i class="fa-solid fa-eraser" [attr.title]="labels().clearKey" aria-hidden="true"></i>
+  <span>{{ label('clear') }}</span>
+  <span class="quick-fill__shortcut" aria-hidden="true">(0)</span>
+</ng-template>
+
 <ng-template #radioOption let-opt="opt" let-idx="idx">
   @let selected = selectedSingleValue() === opt.value;
   <button
@@ -443,6 +417,7 @@
     [attr.tabindex]="tabbableOptionId() === opt.id ? 0 : -1"
     [attr.title]="opt.label"
     (focus)="onOptionFocus(opt.id)"
+    (keydown)="onActivationKeydown($event)"
     (click)="onSingleOptionClick(opt.value)"
   >
     @if (idx < 9) {
@@ -470,6 +445,7 @@
     [class.quick-fill__option-btn--selected]="selected"
     [attr.aria-checked]="selected"
     [attr.title]="opt.label"
+    (keydown)="onActivationKeydown($event)"
     (click)="toggleMultipleOption(opt.value)"
   >
     @if (idx < 9) {

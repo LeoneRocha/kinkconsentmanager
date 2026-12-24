@@ -228,14 +228,12 @@
       />
     </div>
 
-    <app-export-backup-restore
+    <app-export-backup
       [busyFormat]="busyFormat()"
       [hasSchema]="hasSchema()"
       [sectionLabel]="t('exportStep3Title')"
       [jsonLabel]="t('exportJson')"
-      [importJsonLabel]="t('importJson')"
       (exportJson)="onExportJson()"
-      (importJsonFile)="onImportJsonFile($event)"
     />
   </section>
 

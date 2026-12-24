@@ -50,7 +50,7 @@
   mat-checkbox,
   .mdc-form-field {
     width: 100%;
-    min-height: 2.625rem;
+    min-height: v.$min-touch-target;
   }
 
   .mdc-label {

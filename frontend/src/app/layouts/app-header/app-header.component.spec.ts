@@ -563,4 +563,27 @@ describe('AppHeaderComponent', () => {
     expect(devil?.getAttribute('aria-hidden')).toBe('true');
     expect(devil?.querySelector('app-devil-figure.app-devil-figure--trident')).not.toBeNull();
   });
+
+  // Cenário: menu de navegação do celular fechado e depois aberto.
+  // Objetivo: botão e painel descrevem o diálogo, para os atalhos do preenchimento não agirem por trás dele.
+  it('should describe the mobile navigation as a dialog', async () => {
+    // Arrange
+    const fixture = TestBed.createComponent(AppHeaderComponent);
+    await fixture.whenStable();
+    const host = fixture.nativeElement as HTMLElement;
+    const toggle = host.querySelector<HTMLButtonElement>(
+      '[data-testid="header-mobile-nav-toggle"]',
+    )!;
+    const closedControls = toggle.getAttribute('aria-controls');
+
+    // Act
+    toggle.click();
+    await fixture.whenStable();
+
+    // Assert
+    expect(toggle.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(closedControls).toBeNull();
+    expect(toggle.getAttribute('aria-controls')).toBe('app-shell-mobile-nav');
+    expect(host.querySelector('#app-shell-mobile-nav')?.getAttribute('role')).toBe('dialog');
+  });
 });

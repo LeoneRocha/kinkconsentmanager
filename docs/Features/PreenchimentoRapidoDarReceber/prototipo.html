@@ -1,0 +1,75 @@
+<!doctype html><html lang="pt-BR" data-t="mono"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Protótipo: Dar e Receber no Preenchimento Rápido</title>
+<link rel="stylesheet" href="../../../frontend/node_modules/@fortawesome/fontawesome-free/css/all.min.css">
+<style>
+:root[data-t=mono]{--bg:#000;--card:#0a0a0a;--sub:#1a1a1a;--bd:rgba(255,255,255,.18);--bs:rgba(255,255,255,.42);--tx:#fff;--t2:#e5e5e5;--ac:#fff;--on:#000;--soft:rgba(255,255,255,.14);--at:#fff}
+:root[data-t=red]{--bg:#0b0f16;--card:#121826;--sub:#1c2536;--bd:rgba(220,38,38,.32);--bs:rgba(220,38,38,.55);--tx:#f8fafc;--t2:#cbd5e1;--ac:#dc2626;--on:#fff;--soft:rgba(220,38,38,.24);--at:#f87171}
+:root[data-t=light]{--bg:#f1f5f9;--card:#fff;--sub:#f8fafc;--bd:#e2e8f0;--bs:#cbd5e1;--tx:#0f172a;--t2:#475569;--ac:#dc2626;--on:#fff;--soft:rgba(220,38,38,.11);--at:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:Nunito,ui-rounded,'Segoe UI',system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--at);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:.5rem 1.5rem;padding:.75rem 1rem;border-bottom:1px solid var(--bd);background:var(--sub);align-items:center;font-size:.875rem}
+.bar div{display:flex;flex-wrap:wrap;gap:.375rem;align-items:center}.bar button{min-height:36px;padding:.25rem .75rem;border:1px solid var(--bs);border-radius:99px;background:transparent}
+.bar button[aria-pressed=true]{background:var(--ac);color:var(--on);font-weight:700}
+main{max-width:1500px;margin:1rem auto;padding:0 1rem}
+.note{margin:0 0 .75rem;color:var(--t2);font-size:.9375rem;line-height:1.45}
+.qf{border:1px solid var(--bd);border-radius:12px;background:var(--card);padding:1.25rem;display:flex;flex-direction:column;gap:.875rem;container-type:inline-size}
+.hd{display:flex;justify-content:space-between;align-items:center}.hd h1{font-size:1.125rem;margin:0}.ct{border:1px solid var(--bd);border-radius:99px;padding:.2rem .65rem;font-size:.8125rem;font-weight:600;background:var(--sub)}
+.q{border:1px solid var(--bs);border-radius:12px;background:var(--sub);padding:1rem;display:grid;gap:.375rem}.q small{font-size:.8125rem;font-weight:600;text-transform:uppercase;letter-spacing:.03em;color:var(--at)}.q b{font-size:1.25rem}.q p{margin:0;font-size:.875rem;color:var(--t2)}
+.two{display:grid;gap:.875rem}
+.pn{border:2px solid var(--bd);border-radius:12px;padding:.875rem;display:grid;gap:.75rem;align-content:start}
+.pn.act{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac)}
+.ph{display:flex;align-items:center;gap:.75rem}.ph .ic{width:2.75rem;height:2.75rem;border-radius:10px;display:grid;place-items:center;font-size:1.25rem;background:var(--soft);color:var(--at);flex:none}.act .ph .ic{background:var(--ac);color:var(--on)}
+.ph strong{display:block;font-size:1.25rem;line-height:1.2}.ph span{font-size:.875rem;color:var(--t2)}.ph .st{margin-left:auto;text-align:right;font-size:.8125rem;font-weight:700;color:var(--t2);white-space:nowrap}
+.sc{display:grid;gap:.5rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+.s{min-height:48px;display:flex;align-items:center;gap:.5rem;padding:.5rem .625rem;border:2px solid;border-radius:12px;background:var(--card);text-align:left;font-weight:600;font-size:.9375rem;line-height:1.2}
+.s kbd{font:inherit;font-size:.8125rem;font-weight:700;min-width:1.5rem;height:1.5rem;display:grid;place-items:center;border-radius:8px;background:rgba(127,127,127,.28)}
+.touch kbd{display:none}
+.ln{border:1px dashed var(--bs);background:transparent;border-radius:12px;min-height:44px;padding:.5rem .875rem;font-weight:600;font-size:.9375rem;color:var(--t2)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap}.row .ln{flex:1 1 14rem}
+.nv{display:flex;justify-content:space-between}.nv button{background:#15803d;color:#fff;border:0;border-radius:99px;min-height:44px;padding:0 1.25rem;font-weight:700}.nv button:disabled{opacity:.45}
+.hint{margin:0;font-size:.8125rem;color:var(--t2)}.touch .hint,.touch .k{display:none}
+.big{display:flex;align-items:center;gap:.875rem;padding:.875rem 1rem;border-radius:12px;background:var(--ac);color:var(--on)}.big i{font-size:1.75rem}.big strong{font-size:1.375rem;display:block;line-height:1.2}.big span{font-size:.9375rem}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.tabs button{border:2px solid var(--bs);background:transparent;border-radius:12px;padding:.5rem .75rem;min-height:52px;text-align:left}.tabs button[aria-current=step]{border-color:var(--ac);background:var(--soft)}.tabs b{display:block}.tabs span{font-size:.8125rem;color:var(--t2)}
+.alt{display:none;margin-left:auto;border:1px solid var(--bs);background:transparent;border-radius:99px;min-height:44px;padding:0 .875rem;font-weight:700;font-size:.875rem;flex:none}
+@media(hover:none) and (pointer:coarse){.s kbd,.hint,.k{display:none}}
+@container(min-width:600px){.ph .ans{display:none!important}}.pn.act .ans{display:none!important}.ph .ans{font-weight:700;color:var(--tx)!important}
+@container(max-width:599px){.two.d .pn:not(.act) .ph span:not(.ans){display:none}}
+/* deitado e tablet: lado a lado */
+@container(min-width:600px){.two.d{grid-template-columns:1fr 1fr}}
+@container(min-width:600px) and (max-width:859px){.two.d .s{min-height:44px;padding:.25rem .5rem;font-size:.875rem}.two.d .pn{padding:.625rem;gap:.5rem}.q{padding:.625rem .875rem}.two.d .ph .ic{width:2.25rem;height:2.25rem;font-size:1rem}.ph strong{font-size:1.0625rem}.two.d .ph{flex-wrap:wrap}.two.d .ph .st{margin-left:0;flex-basis:100%;text-align:left}}
+/* celular em pé: só o lado em foco fica aberto; o outro vira uma linha com a resposta */
+@container(max-width:599px){
+ .q{padding:.75rem}.q b{font-size:1.125rem}.two{gap:.625rem}.pn{padding:.75rem;gap:.625rem}
+ .two.d .pn:not(.act) .sc{display:none}.two.d .pn:not(.act) .alt{display:block}.two.d .pn:not(.act){padding-block:.5rem}
+ .two.d .pn:not(.act) .st{display:none}.ph .ic{width:2.25rem;height:2.25rem;font-size:1rem}.ph strong{font-size:1.125rem}.ph .st{white-space:normal;max-width:5.5rem}
+ .s{font-size:.875rem;padding:.375rem .5rem}.row{flex-wrap:nowrap}.row .ln{flex:1 1 0;font-size:.8125rem;padding:.375rem .5rem}
+}
+@container(max-width:599px){.tabs button{padding:.5rem}.big{padding:.75rem}.big strong{font-size:1.125rem}}
+@media(max-width:480px){main{padding:0 .5rem}.qf{padding:.875rem}.note{font-size:.875rem}}
+@media(max-height:480px) and (orientation:landscape){.qf{padding:.625rem;gap:.5rem}.two.d .ph .ic{display:none}.q p{display:none}}
+</style></head><body>
+<div class="bar"><div id="v"><b>Proposta</b></div><div id="t"><b>Tema</b></div><div id="p"><b>Tela</b></div></div>
+<main id="m"></main>
+<script>
+const S=[['#546E7A','#fff','circle-minus','Não se aplica'],['#D32F2F','#fff','ban','Limite Rígido (Não)'],['#F57C00','#111827','triangle-exclamation','Limite Flexível (Ressalvas)'],['#FBC02D','#111827','circle-question','Curiosidade / Talvez'],['#388E3C','#fff','circle-check','Gosto / Apreciado'],['#7B1FA2','#fff','heart','Favorito']];
+const R={g:[['Dar','Eu faço na outra pessoa','hand-holding-heart'],['Receber','A outra pessoa faz em mim','person-rays']],s:[['Em Mim','Eu uso','user'],['Em Parceiro(a/e)','A outra pessoa usa','user-group']],d:[['Dominante (Dom)','Eu conduzo a cena','crown'],['Submisso(a/e) (Sub)','Eu sou conduzido(a)','link']],u:[['Sua resposta','','user']]};
+const Q=[['Bondage e Contenção','Algemas e contenção leve','Prender punhos ou tornozelos com algemas acolchoadas, de couro, de metal, de polegar ou de dedão do pé. Cuide da circulação e do conforto.','g'],['Vestimenta, Fetiche e Brinquedos','Uniformes e fantasias','Caracterização temática ou uso de uniformes para ambientação de roleplay consensual.','s'],['Roleplay','Figura de autoridade','Cenas entre adultos, como chefe e funcionário(a), professor(a) e aluno(a), ou figura religiosa e fiel.','d'],['Práticas sociais','Exibicionismo','Ser visto(a) por outras pessoas que consentem, em clube, festa ou on-line.','u']];
+const W={f360:360,f412:412,fl:740,tab:820,desk:1500};let v='A',i=0,r=0,scr='desk',tm;const A=Q.map(q=>R[q[3]].map(()=>null));const h=location.hash.slice(1).split(',');if(h[0])v=h[0];if(h[1])document.documentElement.dataset.t=h[1];if(h[2])scr=h[2];if(h[3]){A[0]=[4,null];r=1}
+const ic=n=>`<i class="fa-solid fa-${n}" aria-hidden="true"></i>`;
+const scale=k=>`<div class="sc" role="group" aria-label="${R[Q[i][3]][k][0]}">${S.map((s,n)=>{const on=A[i][k]===n;return `<button class="s" data-k="${k}" data-n="${n}" aria-pressed="${on}" style="border-color:${s[0]};${on?`background:${s[0]};color:${s[1]}`:''}"><kbd aria-hidden="true">${(k?'QWERTY':'123456')[n]}</kbd>${ic(s[2])}<span>${s[3]}</span></button>`}).join('')}</div>`;
+function draw(){const q=Q[i],ro=R[q[3]],d=ro.length>1,m=document.getElementById('m');m.className=scr=='desk'?'':'touch';m.style.maxWidth=scr=='desk'?'':W[scr]+'px';
+const total=v=='A'?Q.length:Q.reduce((a,x)=>a+R[x[3]].length,0),pos=v=='A'?i+1:Q.slice(0,i).reduce((a,x)=>a+R[x[3]].length,0)+r+1;
+const nav=`<div class="nv"><button data-g="-1" ${pos==1?'disabled':''}>${ic('arrow-left')} Anterior</button><button data-g="1">Próximo ${ic('arrow-right')}</button></div>`;
+const head=`<div class="hd"><h1>Preenchimento Rápido</h1><span class="ct">${pos} / ${total}</span></div><div class="q"><small>${q[0]}</small><b>${q[1]}</b><p>${q[2]}</p></div>`;
+let body;if(v=='A'){body=`<div class="two ${d?'d':''}">${ro.map((x,k)=>`<section class="pn ${k==r?'act':''}" data-p="${k}"><div class="ph"><div class="ic">${ic(x[2])}</div><div><strong>${x[0]}</strong><span>${x[1]}</span><span class="ans">${A[i][k]===null?'Falta responder':S[A[i][k]][3]}</span></div><div class="st">${A[i][k]===null?'Falta responder':ic('check')+' Respondido'}</div><button class="alt" data-p2="${k}" aria-label="${A[i][k]===null?'Responder':'Alterar'} ${x[0]}">${A[i][k]===null?'Responder':'Alterar'}</button></div>${scale(k)}</section>`).join('')}</div><div class="row">${d?`<button class="ln" data-same>${ic('copy')} Usar a mesma resposta nos dois<span class="k"> (=)</span></button>`:''}<button class="ln" data-clear>${ic('eraser')} Limpar<span class="k"> (0)</span></button></div><p class="hint">${d?`Teclas 1–6 respondem “${ro[0][0]}” e Q W E R T Y respondem “${ro[1][0]}”, em qualquer ordem. = repete a resposta no outro lado, repetir a tecla desmarca e 0 limpa os dois. Com os dois respondidos, avança sozinho.`:'Teclas 1–6 respondem e avançam. Repetir a tecla desmarca e 0 limpa.'} ↑ ↓ trocam de pergunta.</p>`}
+else{const x=ro[r];body=(d?`<div class="tabs">${ro.map((y,k)=>`<button data-r="${k}" ${k==r?'aria-current="step"':''}><b>${k+1} de 2 · ${y[0]}</b><span>${A[i][k]===null?(k==r?'Respondendo agora':'Falta responder'):S[A[i][k]][3]}</span></button>`).join('')}</div><div class="big">${ic(x[2])}<div><strong>Agora: ${x[0]}</strong><span>${x[1]}</span></div></div>`:'')+`<div class="pn act" style="border:0;box-shadow:none;padding:0">${scale(r)}</div><div class="row"><button class="ln" data-clear>${ic('eraser')} Limpar<span class="k"> (0)</span></button></div>`}
+m.innerHTML=`<p class="note">${v=='A'?'<b>Proposta A, juntos:</b> a pergunta aparece uma vez só, com os dois lados na mesma tela.':'<b>Proposta B, separados e evidentes:</b> continua um lado por vez, com uma faixa grande dizendo qual é.'}</p><div class="qf">${head}${body}${nav}</div>`;
+for(const b of document.querySelectorAll('.bar button'))b.setAttribute('aria-pressed',b.dataset.x===v||b.dataset.x===document.documentElement.dataset.t||b.dataset.x===scr);}
+function go(n){clearTimeout(tm);if(v=='B'){const s=r+n;if(s>=0&&s<R[Q[i][3]].length){r=s;return draw()}}const j=i+n;if(j<0||j>=Q.length)return;i=j;r=v=='B'&&n<0?R[Q[i][3]].length-1:0;draw()}
+function same(){const w=A[i].find(y=>y!==null);if(v!='A'||A[i].length<2||w==null)return;A[i].fill(w);clearTimeout(tm);tm=setTimeout(()=>go(1),650);draw()}
+function pick(k,n){clearTimeout(tm);A[i][k]=n;r=k;if(v=='A'){const o=A[i].indexOf(null);if(o>=0)r=o;else tm=setTimeout(()=>go(1),650)}else tm=setTimeout(()=>go(1),350);draw()}
+for(const [id,l] of [['v',[['A','A: juntos'],['B','B: separados e evidentes']]],['t',[['mono','Escuro mono'],['red','Escuro vermelho'],['light','Claro']]],['p',[['f360','Celular 360'],['f412','Celular 412'],['fl','Celular deitado'],['tab','Tablet'],['desk','Computador']]]])for(const [x,n] of l){const b=document.createElement('button');b.dataset.x=x;b.textContent=n;b.onclick=()=>{clearTimeout(tm);if(id=='v'){v=x;r=0}else if(id=='t')document.documentElement.dataset.t=x;else scr=x;draw()};document.getElementById(id).append(b)}
+document.getElementById('m').onclick=e=>{const b=e.target.closest('button');if(!b){const p=e.target.closest('[data-p]');if(p){r=+p.dataset.p;draw()}return}const x=b.dataset;if('n'in x)pick(+x.k,+x.n);else if('g'in x)go(+x.g);else if('r'in x){clearTimeout(tm);r=+x.r;draw()}else if('clear'in x){clearTimeout(tm);if(v=='A')A[i].fill(null),r=0;else A[i][r]=null;draw()}else if('p2'in x){clearTimeout(tm);r=+x.p2;draw()}else if('same'in x)same()};
+onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.key.length===1?e.key.toLowerCase():'',a='qwerty'.indexOf(c),d='123456'.indexOf(c),k=c&&a>=0?1:0,n=c?(k?a:d):-1;if(n>=0){if(k>=R[Q[i][3]].length||(v=='B'&&k!==r))return;if(A[i][k]===n){clearTimeout(tm);A[i][k]=null;r=k;draw()}else pick(k,n)}else if(e.key==='=')same();else if(e.key==='0'){clearTimeout(tm);if(v=='A')A[i].fill(null),r=0;else A[i][r]=null;draw()}else if(e.key==='ArrowDown'){e.preventDefault();go(1)}else if(e.key==='ArrowUp'){e.preventDefault();go(-1)}else if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&R[Q[i][3]].length>1){r=e.key==='ArrowRight'?1:0;draw()}};
+draw();
+</script></body></html>

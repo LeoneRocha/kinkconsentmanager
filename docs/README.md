@@ -75,7 +75,7 @@ O painel `/dashboard` tem a seção **Ferramentas** com o cartão **Checklist**:
 
 O sistema adapta a experiência de resposta ao momento e à preferência de cada pessoa, sempre sobre o mesmo conteúdo e progresso compartilhado:
 
-- **Preenchimento Rápido (Bom no celular):** uma questão por vez com atalhos de teclado (números para escolher, `0` para limpar; com o foco nas opções de escolha única, as setas mudam de opção), ideal para avançar com agilidade no celular ou computador.
+- **Preenchimento Rápido (Bom no celular):** uma pergunta por vez, com atalhos de teclado (números para escolher, `0` para limpar; com o foco nas opções de escolha única, as setas mudam de opção), ideal para avançar com agilidade no celular ou computador. Nas perguntas de escala com dois papéis (Dar e Receber, Em Mim e Em Parceiro(a/e), Dominante e Submisso(a/e)), os dois lados aparecem juntos: `1` a `6` respondem o primeiro, `Q W E R T Y` o segundo, `=` usa a mesma resposta nos dois e `0` limpa os dois. Avança quando os dois têm resposta; no celular em pé, um lado fica aberto por vez.
 - **Guiado (Passos):** jornada por etapas com barra de progresso, trilha circular, validação de conclusão por etapa e revisão final antes de concluir.
 - **Clássico:** folha compacta em colunas inspirada nas *kinklists* tradicionais para quem prefere visão direta por grupo.
 - **Página Única:** todas as categorias e questões reunidas em uma única página contínua.
@@ -127,9 +127,9 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 | Onde | Para quê |
 | ---- | -------- |
 | `/dashboard` | Painel inicial com a seção Ferramentas (cartão Checklist) e o progresso já salvo |
-| `/checklist` | Escolher a edição e o modo de preenchimento, continuar de onde parou ou restaurar um backup JSON |
+| `/checklist` | Escolher a edição e o modo de preenchimento, continuar de onde parou ou restaurar um backup JSON (a restauração fica só aqui) |
 | `/checklist/fill` | Responder o checklist nos modos Rápido, Guiado, Clássico ou Página Única |
-| `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e fazer backup/restore |
+| `/checklist/export` | Escolher a visualização (Moderna ou Clássica), exportar arquivos e baixar o backup (JSON) |
 | `/checklist/shared/:token` | Visualizar em modo somente leitura um checklist publicado por outra pessoa |
 | `/signin`, `/sign_up` | Entrar (CTA único na landing/header); cadastro via “Não tem cadastro?” no login ou login social |
 | `/auth/activate` | Ativar a conta pelo código/link de e-mail ou solicitar reenvio |

@@ -1,25 +1,30 @@
 import { A11yModule } from '@angular/cdk/a11y';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   HostListener,
+  afterRenderEffect,
   computed,
   effect,
+  inject,
   input,
   linkedSignal,
   output,
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { map } from 'rxjs';
 import { CompletionBannerComponent, OptOutChoicesComponent } from '../../../../shared/components';
 import { ReviewOnVisibleDirective } from '../../../../shared/directives';
 import {
   getScaleAnswerValue,
   GroupDefinition,
-  ItemDefinition,
   ItemResponseValue,
   optOutUiValue,
   OTHER_OPTION_VALUE,
@@ -33,15 +38,20 @@ import {
   ScaleId,
   ScaleOption,
 } from '../../../../core/models';
+import { getItemAnswer, isQuestionAnswered } from '../../utils/checklist-view.helpers';
 import {
-  getGroupTitle,
-  getItemAnswer,
-  getItemLabel,
-  getItemRoleLabels,
-  getItemTooltip,
-  isDualRoleScaleItem,
-  isQuestionAnswered,
-} from '../../utils/checklist-view.helpers';
+  buildQuickFillSteps,
+  isQuickFillStepAnswered,
+  missingStepRoles,
+  QuickFillStep,
+  ScaleField,
+} from '../../utils/quick-fill-steps';
+import {
+  QuickFillScaleChoice,
+  QuickFillScalePanelsComponent,
+  QuickFillScalePanelsModel,
+} from '../quick-fill-scale-panels';
+import { DEFAULT_QUICK_FILL_LABELS, QuickFillLabels } from './quick-fill-labels';
 import {
   ChecklistOptOutType,
   ChecklistQuestionType,
@@ -49,46 +59,15 @@ import {
   scaleLevelToLegacyKey,
 } from '../../../../core/models/enums';
 import { OptOutTextDrafts } from '../../../../core/utils/opt-out-text-drafts';
+import {
+  QUICK_FILL_PRIMARY_KEYS,
+  QUICK_FILL_SECONDARY_KEYS,
+  QuickFillKeyAction,
+  resolveQuickFillKey,
+} from '../../../../core/utils/quick-fill-keys';
 
-/** Rótulos textuais do assistente de preenchimento rápido. */
-export interface QuickFillLabels {
-  readonly title: string;
-  readonly prev: string;
-  readonly next: string;
-  readonly clearKey: string;
-  readonly shortcutHint: string;
-  /** Dica da escolha única; `{count}` é a quantidade de atalhos numéricos. */
-  readonly choiceHint?: string;
-  /** Dica da escolha múltipla; `{count}` é a quantidade de atalhos numéricos. */
-  readonly multipleHint?: string;
-  /** Dica do texto livre, em que os atalhos numéricos não valem. */
-  readonly textHint?: string;
-  readonly empty: string;
-  readonly close: string;
-  readonly prefilledBadge?: string;
-  readonly prefilledBadgeAria?: string;
-  readonly nextBlocked?: string;
-  readonly incompleteAlert?: string;
-}
-
-/** Rótulos padrão do preenchimento rápido, usados quando nenhum conjunto traduzido é informado. */
-export const DEFAULT_QUICK_FILL_LABELS: QuickFillLabels = {
-  title: 'Preenchimento Rápido',
-  prev: 'Anterior',
-  next: 'Próximo',
-  clearKey: 'Limpar (0)',
-  shortcutHint:
-    'Atalhos: teclas numéricas escolhem a resposta (repetir o número desmarca), 0 limpa a marcação e ↑/↓ navegam entre itens.',
-  choiceHint:
-    'Atalhos: teclas 1–{count} escolhem uma opção (repetir o número desmarca), 0 limpa a marcação e ↑/↓ navegam entre itens. Com o foco numa opção, as setas mudam de opção e Espaço marca ou desmarca.',
-  multipleHint:
-    'Atalhos: teclas 1–{count} marcam ou desmarcam opções, 0 limpa a marcação e ↑/↓ navegam entre itens.',
-  textHint: 'Atalhos: fora do campo de texto, ↑/↓ navegam entre itens.',
-  empty: 'Não há itens disponíveis para preenchimento rápido.',
-  close: 'Fechar',
-  nextBlocked: 'Responda esta pergunta para continuar.',
-  incompleteAlert: 'Responda esta pergunta antes de avançar.',
-};
+export { DEFAULT_QUICK_FILL_LABELS };
+export type { QuickFillLabels };
 
 /** Opção de escolha apresentada no passo atual, inclusive a opção "outro". */
 export interface QuickFillChoiceOption {
@@ -100,37 +79,20 @@ export interface QuickFillChoiceOption {
   readonly optOut?: ChecklistOptOutType;
 }
 
-/** Passo sequencial do preenchimento rápido; matrizes de escala geram um passo por papel. */
-export interface QuickFillStep {
-  readonly stepIndex: number;
-  readonly key: string;
-  readonly groupId: string;
-  readonly groupTitle: string;
-  readonly item: ItemDefinition;
-  readonly itemId: string;
-  readonly itemLabel: string;
-  readonly itemTooltip: string;
-  readonly itemType: ChecklistQuestionType;
-  readonly roleField?: 'primaryScale' | 'secondaryScale';
-  readonly roleLabel?: string;
-}
+/** Botão que mantém um menu ou painel aberto. */
+const OPEN_TRIGGER_SELECTOR = '[aria-haspopup][aria-expanded="true"]';
+
+/**
+ * Contêineres com teclado próprio e o botão de um menu aberto (nos menus do cabeçalho o foco fica nele): enquanto o
+ * foco está neles, os atalhos não valem.
+ */
+const OVERLAY_SELECTOR = `[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], ${OPEN_TRIGGER_SELECTOR}`;
+
+/** Consulta de mídia dos aparelhos só de toque. */
+const TOUCH_ONLY_QUERY = '(hover: none) and (pointer: coarse)';
 
 /** Contador usado para gerar identificadores únicos de DOM por instância do componente. */
 let nextQuickFillUid = 0;
-
-/** Converte uma tecla numérica (1 a 9, linha superior ou teclado numérico) no índice zero-based da opção; `null` se não for atalho. */
-function parseShortcutIndex(event: KeyboardEvent): number | null {
-  if (event.key >= '1' && event.key <= '9') {
-    return Number(event.key) - 1;
-  }
-  if (event.code.startsWith('Digit') || event.code.startsWith('Numpad')) {
-    const suffix = event.code.slice(-1);
-    if (suffix >= '1' && suffix <= '9') {
-      return Number(suffix) - 1;
-    }
-  }
-  return null;
-}
 
 /** Índice da opção que a tecla de navegação do grupo de rádio focaliza, com volta nas pontas; `null` para outras. */
 function resolveRadioIndex(key: string, index: number, total: number): number | null {
@@ -148,11 +110,6 @@ function resolveRadioIndex(key: string, index: number, total: number): number | 
     default:
       return null;
   }
-}
-
-/** Indica se a tecla pressionada é o atalho de limpar a marcação (`0`). */
-function isClearShortcut(event: KeyboardEvent): boolean {
-  return event.key === '0' || event.code === 'Digit0' || event.code === 'Numpad0';
 }
 
 /** Indica se o alvo do evento é um campo de entrada, onde os atalhos devem ser ignorados (a caixa de marcar não digita). */
@@ -177,6 +134,7 @@ function isInteractiveInputTarget(target: EventTarget | null): boolean {
     MatTooltipModule,
     CompletionBannerComponent,
     OptOutChoicesComponent,
+    QuickFillScalePanelsComponent,
     ReviewOnVisibleDirective,
   ],
   templateUrl: './quick-fill-wizard-modal.component.html',
@@ -184,6 +142,15 @@ function isInteractiveInputTarget(target: EventTarget | null): boolean {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class QuickFillWizardModalComponent {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly breakpoints = inject(BreakpointObserver);
+
+  /** Sem cursor não há tooltip: no toque ele cobriria as opções. */
+  protected readonly isTouchOnly = toSignal(
+    this.breakpoints.observe(TOUCH_ONLY_QUERY).pipe(map((state) => state.matches)),
+    { initialValue: this.breakpoints.isMatched(TOUCH_ONLY_QUERY) },
+  );
+
   /** Expõe o enum de tipo de pergunta ao template. */
   protected readonly ChecklistQuestionType = ChecklistQuestionType;
 
@@ -251,77 +218,18 @@ export class QuickFillWizardModalComponent {
   private previousSteps: readonly QuickFillStep[] = [];
   /** Estado anterior de "checklist concluído", para detectar quando uma resposta é limpa. */
   private wasReadyToFinish = false;
+  /** Última tela desenhada (chave da pergunta, ou vazio na conclusão), para reconhecer a troca de pergunta. */
+  private renderedKey: string | undefined;
 
   /** Escalas aplicáveis ao item do passo atual, na ordem de exibição. */
   protected readonly orderedScales = computed<readonly ScaleOption[]>(() =>
     resolveItemScales(this.scales(), this.currentStep()?.item),
   );
 
-  /** Sequência de passos derivada dos grupos e itens (matrizes de papéis duplos geram dois passos). */
-  protected readonly steps = computed<readonly QuickFillStep[]>(() => {
-    const texts = this.texts();
-    const result: QuickFillStep[] = [];
-    let index = 0;
-
-    for (const group of this.groups()) {
-      const groupTitle = getGroupTitle(group, texts);
-
-      for (const item of group.items) {
-        const itemLabel = getItemLabel(item, texts);
-        const itemTooltip = getItemTooltip(item, texts);
-
-        if (item.type === ChecklistQuestionType.ScaleMatrix) {
-          const roleLabels = getItemRoleLabels(group, item, texts);
-          const dualRole = isDualRoleScaleItem(group, item);
-
-          result.push({
-            stepIndex: index++,
-            key: `${item.id}:primary`,
-            groupId: group.id,
-            groupTitle,
-            item,
-            itemId: item.id,
-            itemLabel,
-            itemTooltip,
-            itemType: item.type,
-            roleField: 'primaryScale',
-            roleLabel: roleLabels.primary,
-          });
-
-          if (dualRole) {
-            result.push({
-              stepIndex: index++,
-              key: `${item.id}:secondary`,
-              groupId: group.id,
-              groupTitle,
-              item,
-              itemId: item.id,
-              itemLabel,
-              itemTooltip,
-              itemType: item.type,
-              roleField: 'secondaryScale',
-              roleLabel: roleLabels.secondary ?? roleLabels.primary,
-            });
-          }
-          continue;
-        }
-
-        result.push({
-          stepIndex: index++,
-          key: item.id,
-          groupId: group.id,
-          groupTitle,
-          item,
-          itemId: item.id,
-          itemLabel,
-          itemTooltip,
-          itemType: item.type,
-        });
-      }
-    }
-
-    return result;
-  });
+  /** Um passo por pergunta, na ordem dos grupos e itens. */
+  protected readonly steps = computed<readonly QuickFillStep[]>(() =>
+    buildQuickFillSteps(this.groups(), this.texts(), this.label('singleRole')),
+  );
 
   /** Indica se o índice atual ultrapassou o último passo e a tela de conclusão está visível. */
   protected readonly isShowingCompletionScreen = computed<boolean>(
@@ -346,22 +254,85 @@ export class QuickFillWizardModalComponent {
     return steps[this.safeIndex()] ?? null;
   });
 
-  /** Resposta do item do passo atual. */
+  /**
+   * Escalas emitidas e ainda não refletidas em `answers()`: duas teclas seguidas chegam antes da atualização da entrada.
+   * É descartado sempre que as respostas chegam de novo: o componente pai precisa trocar a referência de `answers` a
+   * cada patch (atualização imutável), senão o valor pendente prevalece.
+   */
+  private readonly pendingScales = linkedSignal<
+    Readonly<Record<string, ItemResponseValue>>,
+    Readonly<Record<string, ItemResponseValue>>
+  >({
+    source: () => this.answers(),
+    computation: () => ({}),
+  });
+
+  /** Resposta do item do passo atual, somada às escalas ainda pendentes. */
   protected readonly currentAnswer = computed<ItemResponseValue | undefined>(() => {
     const step = this.currentStep();
     if (!step) {
       return undefined;
     }
-    return getItemAnswer(this.answers(), step.itemId);
+    return getItemAnswer(this.effectiveAnswers(), step.itemId);
   });
 
-  /** Escala selecionada no passo atual (apenas matrizes de escala). */
-  protected readonly currentScaleId = computed<ScaleId | undefined>(() => {
+  /** Lado tocado ou focado; volta ao automático a cada resposta e a cada pergunta. */
+  private readonly chosenRole = linkedSignal<string | undefined, number | null>({
+    source: () => this.currentStep()?.key,
+    computation: () => null,
+  });
+
+  /** Nomes dos papéis do passo atual ainda sem resposta. */
+  private readonly missingRoleNames = computed<readonly string[]>(() => {
     const step = this.currentStep();
-    if (step?.itemType !== ChecklistQuestionType.ScaleMatrix || !step.roleField) {
-      return undefined;
+    return step ? missingStepRoles(step, this.currentAnswer()).map((role) => role.label) : [];
+  });
+
+  /** Anúncio do lado que falta quando só um dos dois foi respondido. */
+  protected readonly missingSideAnnouncement = computed<string>(() => {
+    const step = this.currentStep();
+    const missing = this.missingRoleNames();
+    return step?.roles.length === 2 && missing.length === 1 ? this.missingText(missing) : '';
+  });
+
+  /** Modelo dos lados da pergunta de escala; `null` nos demais tipos. */
+  protected readonly panelsModel = computed<QuickFillScalePanelsModel | null>(() => {
+    const step = this.currentStep();
+    if (step?.itemType !== ChecklistQuestionType.ScaleMatrix) {
+      return null;
     }
-    return this.getStepScaleId(step);
+    const answer = this.currentAnswer();
+    const firstMissing = step.roles.findIndex((role) => answer?.[role.field] === undefined);
+    return {
+      idPrefix: `quick-fill-${this.uid}-${step.itemId}`,
+      questionLabel: step.itemLabel,
+      scales: this.orderedScales().map((scale) => ({
+        value: getScaleAnswerValue(scale),
+        label: resolveScaleLabel(scale, this.texts().scales),
+        icon: scale.icon,
+        color: scale.color,
+        contrastColor: scale.contrastColor,
+      })),
+      roles: step.roles.map((role, index) => {
+        const selected = answer?.[role.field];
+        return {
+          ...role,
+          keys: index === 0 ? QUICK_FILL_PRIMARY_KEYS : QUICK_FILL_SECONDARY_KEYS,
+          selected,
+          answerLabel: selected === undefined ? undefined : this.getScaleLabel(selected),
+        };
+      }),
+      activeRole: this.chosenRole() ?? Math.max(0, firstMissing),
+      texts: {
+        answered: this.label('answered'),
+        pending: this.label('pending'),
+        change: this.label('change'),
+        answer: this.label('answer'),
+        same: this.label('sameAnswer'),
+        clear: this.label('clear'),
+        clearTitle: this.labels().clearKey,
+      },
+    };
   });
 
   /** Opções de escolha do passo atual, acrescidas de "outro" quando permitido. */
@@ -438,9 +409,15 @@ export class QuickFillWizardModalComponent {
           labels.multipleHint ?? DEFAULT_QUICK_FILL_LABELS.multipleHint,
         );
       case ChecklistQuestionType.RestrictedText:
-        return labels.textHint ?? DEFAULT_QUICK_FILL_LABELS.textHint ?? '';
-      default:
-        return labels.shortcutHint;
+        return labels.textHint ?? DEFAULT_QUICK_FILL_LABELS.textHint;
+      default: {
+        const [primary, secondary] = this.currentStep()?.roles ?? [];
+        return secondary
+          ? this.label('dualHint')
+              .replace('{primary}', primary.label)
+              .replace('{secondary}', secondary.label)
+          : labels.shortcutHint;
+      }
     }
   });
 
@@ -504,8 +481,7 @@ export class QuickFillWizardModalComponent {
       return false;
     }
     if (step.itemType === ChecklistQuestionType.ScaleMatrix) {
-      // `NotApplicable` vale 0: respondida significa escala definida, nunca valor truthy.
-      return this.currentScaleId() !== undefined;
+      return this.missingRoleNames().length === 0;
     }
     return isQuestionAnswered(step.item, this.currentAnswer());
   });
@@ -515,17 +491,18 @@ export class QuickFillWizardModalComponent {
     () => this.canGoNext() && !this.isCurrentStepAnswered(),
   );
 
+  /** Identificador da descrição do Próximo bloqueado nos aparelhos sem tooltip. */
+  protected readonly nextDescriptionId = computed(() => `quick-fill-next-hint-${this.uid}`);
+
   /** Controla o alerta exibido só após uma tentativa de avanço bloqueada. */
   protected readonly showIncompleteAlert = signal(false);
 
-  /** Texto do tooltip do botão Próximo bloqueado. */
-  protected readonly nextBlockedTooltip = computed<string>(
-    () => this.labels().nextBlocked ?? DEFAULT_QUICK_FILL_LABELS.nextBlocked ?? '',
-  );
+  /** Texto do tooltip do botão Próximo bloqueado; com dois papéis, diz qual falta. */
+  protected readonly nextBlockedTooltip = computed<string>(() => this.blockedText('nextBlocked'));
 
   /** Texto do alerta exibido após tentativa de avanço sem resposta. */
-  protected readonly incompleteAlertText = computed<string>(
-    () => this.labels().incompleteAlert ?? DEFAULT_QUICK_FILL_LABELS.incompleteAlert ?? '',
+  protected readonly incompleteAlertText = computed<string>(() =>
+    this.blockedText('incompleteAlert'),
   );
 
   /** Só a pergunta do passo atual, com a janela visível, pode ser marcada como revisada. */
@@ -592,11 +569,54 @@ export class QuickFillWizardModalComponent {
     effect(() => {
       this.completionScreenChange.emit(this.visible() && this.isShowingCompletionScreen());
     });
+
+    afterRenderEffect(() => {
+      const key = this.isShowingCompletionScreen() ? '' : this.currentStep()?.key;
+      untracked(() => this.revealQuestionOnChange(key));
+    });
+  }
+
+  /** Leva o foco à pergunta atual (ou à conclusão) e só rola se o título dela estiver fora da área visível. */
+  focusQuestion(): void {
+    this.host.nativeElement
+      .querySelector<HTMLElement>('.quick-fill__current, .quick-fill--completed')
+      ?.focus({ preventScroll: true });
+    const title = this.host.nativeElement.querySelector('.quick-fill__current-item');
+    this.revealQuestion((title?.getBoundingClientRect().bottom ?? 0) > window.innerHeight);
+  }
+
+  /**
+   * Ao trocar de pergunta, mostra o topo do cartão se ele ficou acima da área visível ou atrás do cabeçalho. Não age na
+   * abertura. A folga do cabeçalho vem do `scroll-padding-top` da página, e a animação segue o `scroll-behavior` do CSS,
+   * desligado com movimento reduzido.
+   */
+  private revealQuestionOnChange(key: string | undefined): void {
+    const previous = this.renderedKey;
+    this.renderedKey = key;
+    if (!key || previous === undefined || previous === key) {
+      return;
+    }
+    if (this.hasUserInteracted) {
+      this.revealQuestion();
+    }
+  }
+
+  /** Rola até o topo do cartão se ele está escondido acima ou se `force`; o diálogo tem rolagem própria. */
+  private revealQuestion(force = false): void {
+    if (!this.inline()) {
+      return;
+    }
+    const card = this.host.nativeElement.querySelector<HTMLElement>('.quick-fill__current');
+    const header = card?.ownerDocument.querySelector('[role="banner"]');
+    const covered = Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+    if (card && (force || card.getBoundingClientRect().top < covered)) {
+      card.scrollIntoView?.({ block: 'start' });
+    }
   }
 
   /**
    * Quando a sequência muda (ex.: troca de idioma reordena as perguntas) depois de alguma interação, volta à mesma
-   * pergunta e papel pela chave do passo; a tela de conclusão continua sendo a de conclusão.
+   * pergunta pela chave do passo; a tela de conclusão continua sendo a de conclusão.
    */
   private keepCurrentStep(steps: readonly QuickFillStep[]): void {
     const previous = this.previousSteps;
@@ -615,13 +635,13 @@ export class QuickFillWizardModalComponent {
     }
   }
 
-  /** Trata os atalhos de teclado globais: Escape fecha, números respondem, `0` limpa e setas navegam. */
+  /** Trata os atalhos globais: Escape fecha, números e letras respondem, `=` repete, `0` limpa e setas navegam. */
   @HostListener('window:keydown', ['$event'])
   protected onWindowKeydown(event: KeyboardEvent): void {
     if (!this.visible() || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
-    if (isInteractiveInputTarget(event.target)) {
+    if (isInteractiveInputTarget(event.target) || this.isExternalOverlayTarget(event.target)) {
       return;
     }
 
@@ -646,64 +666,102 @@ export class QuickFillWizardModalComponent {
       return;
     }
 
-    if (this.tryApplyStepShortcut(event, step)) {
+    const action = resolveQuickFillKey(event);
+    if (action === null) {
+      this.applyArrowNavigation(event);
       return;
     }
-
-    if (isClearShortcut(event)) {
+    // Tecla mantida pressionada não responde as perguntas seguintes nem alterna a marcação.
+    if (event.repeat) {
       event.preventDefault();
-      this.clearCurrentStep();
       return;
     }
-
-    this.applyArrowNavigation(event);
+    this.applyKeyAction(event, action, step);
   }
 
-  /** Aplica o atalho numérico ao passo atual (escala ou escolha) e indica se a tecla foi consumida. */
-  private tryApplyStepShortcut(
+  /**
+   * Indica se a tecla veio de um menu, lista ou diálogo aberto fora do assistente. Com o foco perdido (`body`), por
+   * exemplo quando o botão clicado no painel fica desabilitado, vale haver um deles aberto e visível.
+   */
+  private isExternalOverlayTarget(target: EventTarget | null): boolean {
+    if (target instanceof HTMLBodyElement) {
+      return this.hasVisibleExternalOverlay(target);
+    }
+    const overlay = target instanceof Element ? target.closest(OVERLAY_SELECTOR) : null;
+    const host = this.host.nativeElement;
+    return overlay !== null && !host.contains(overlay) && !overlay.contains(host);
+  }
+
+  /** Procura um gatilho aberto fora do assistente; ignora o que o layout esconde, como o menu do celular na tela larga. */
+  private hasVisibleExternalOverlay(body: HTMLElement): boolean {
+    return [...body.querySelectorAll(OPEN_TRIGGER_SELECTOR)].some(
+      (trigger) =>
+        !this.host.nativeElement.contains(trigger) && (trigger.checkVisibility?.() ?? true),
+    );
+  }
+
+  /** Aplica o atalho ao passo atual; letra e `=` só existem nas perguntas de dois papéis. */
+  private applyKeyAction(
     event: KeyboardEvent,
-    step: NonNullable<ReturnType<QuickFillWizardModalComponent['currentStep']>>,
-  ): boolean {
-    const shortcutIndex = parseShortcutIndex(event);
-    if (shortcutIndex === null) {
-      return false;
-    }
-
-    if (step.itemType === ChecklistQuestionType.ScaleMatrix) {
-      const targetScale = this.orderedScales()[shortcutIndex];
-      if (targetScale) {
+    action: QuickFillKeyAction,
+    step: QuickFillStep,
+  ): void {
+    switch (action.kind) {
+      case 'clear':
         event.preventDefault();
-        this.toggleScaleByShortcut(this.getScaleValue(targetScale));
-      }
-      return true;
-    }
-
-    if (
-      step.itemType === ChecklistQuestionType.SingleChoice ||
-      step.itemType === ChecklistQuestionType.MultipleChoice
-    ) {
-      const targetOption = this.currentChoiceOptions()[shortcutIndex];
-      if (targetOption) {
-        event.preventDefault();
-        if (step.itemType === ChecklistQuestionType.SingleChoice) {
-          this.onSingleOptionClick(targetOption.value);
-        } else {
-          this.toggleMultipleOption(targetOption.value);
+        this.clearCurrentStep();
+        break;
+      case 'same':
+        if (step.roles.length === 2) {
+          event.preventDefault();
+          this.applySameAnswer();
         }
-      }
-      return true;
+        break;
+      case 'answer':
+        if (step.itemType === ChecklistQuestionType.ScaleMatrix) {
+          this.toggleScaleByShortcut(event, step, action.roleIndex, action.position);
+        } else if (action.roleIndex === 0) {
+          this.applyChoiceShortcut(event, step, action.position);
+        }
+        break;
     }
-
-    return false;
   }
 
-  /** Atalho numérico da escala: o número da escala já marcada desmarca sem avançar. */
-  private toggleScaleByShortcut(scaleId: ScaleId): void {
-    if (this.currentScaleId() === scaleId) {
-      this.clearCurrentStep();
+  /** Atalho numérico da escolha única ou múltipla. */
+  private applyChoiceShortcut(event: KeyboardEvent, step: QuickFillStep, position: number): void {
+    const option = this.currentChoiceOptions()[position];
+    if (!option) {
       return;
     }
-    this.selectScale(scaleId);
+    event.preventDefault();
+    if (step.itemType === ChecklistQuestionType.SingleChoice) {
+      this.onSingleOptionClick(option.value);
+    } else {
+      this.toggleMultipleOption(option.value);
+    }
+  }
+
+  /** Atalho da escala: a tecla da escala já marcada desmarca aquele papel, sem avançar. */
+  private toggleScaleByShortcut(
+    event: KeyboardEvent,
+    step: QuickFillStep,
+    roleIndex: number,
+    position: number,
+  ): void {
+    const role = step.roles[roleIndex];
+    const scale = this.orderedScales()[position];
+    if (!role || !scale) {
+      return;
+    }
+    event.preventDefault();
+    const value = getScaleAnswerValue(scale);
+    if (this.currentAnswer()?.[role.field] === value) {
+      this.hasUserInteracted = true;
+      this.drafts.forget(step.itemId);
+      this.emitScales(step, { [role.field]: undefined });
+      return;
+    }
+    this.selectScale({ roleIndex, value });
   }
 
   /** Navega entre os passos pelas setas do teclado. */
@@ -772,16 +830,38 @@ export class QuickFillWizardModalComponent {
     }
   }
 
-  /** Registra a escala escolhida no passo atual e avança. */
-  protected selectScale(scaleId: ScaleId): void {
+  /** Registra a escala de um papel e avança quando todos os papéis da pergunta têm resposta. */
+  protected selectScale(choice: QuickFillScaleChoice): void {
     const step = this.currentStep();
-    if (step?.itemType !== ChecklistQuestionType.ScaleMatrix) {
+    const role = step?.roles[choice.roleIndex];
+    if (!step || !role) {
       return;
     }
 
     this.hasUserInteracted = true;
-    this.emitStepScale(step, scaleId);
+    this.emitScales(step, { [role.field]: choice.value });
+    if (missingStepRoles(step, this.currentAnswer()).length === 0) {
+      this.advanceAfterAnswer(step);
+    }
+  }
+
+  /** Copia a resposta para o outro papel (vale a do primeiro) e avança; sem resposta, não faz nada. */
+  protected applySameAnswer(): void {
+    const step = this.currentStep();
+    const answer = this.currentAnswer();
+    const value = answer?.primaryScale ?? answer?.secondaryScale;
+    if (step?.roles.length !== 2 || value === undefined) {
+      return;
+    }
+
+    this.hasUserInteracted = true;
+    this.emitScales(step, { primaryScale: value, secondaryScale: value });
     this.advanceAfterAnswer(step);
+  }
+
+  /** Guarda o lado tocado ou focado. */
+  protected onActiveRoleChange(roleIndex: number): void {
+    this.chosenRole.set(roleIndex);
   }
 
   /** Registra a opção única escolhida e avança, exceto para "outro". */
@@ -834,6 +914,13 @@ export class QuickFillWizardModalComponent {
       return;
     }
     this.selectSingleOption(optionId);
+  }
+
+  /** `Enter` ou `Espaço` mantido pressionado não pode agir nas perguntas seguintes. */
+  protected onActivationKeydown(event: KeyboardEvent): void {
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+    }
   }
 
   /** Guarda a opção focada no grupo de rádio. */
@@ -1029,7 +1116,10 @@ export class QuickFillWizardModalComponent {
 
     switch (step.itemType) {
       case ChecklistQuestionType.ScaleMatrix:
-        this.emitStepScale(step, undefined);
+        this.emitScales(
+          step,
+          Object.fromEntries(step.roles.map((role) => [role.field, undefined])),
+        );
         break;
       case ChecklistQuestionType.SingleChoice:
         this.answerChange.emit({
@@ -1052,36 +1142,25 @@ export class QuickFillWizardModalComponent {
     }
   }
 
-  /** Emite o texto do passo atual (grupo, item, papel e escala escolhida) para leitura em voz alta. */
+  /** Emite a pergunta uma vez e, nas de escala, o nome e a resposta de cada papel, para leitura em voz alta. */
   protected emitCurrentStepReadAloud(): void {
     const step = this.currentStep();
     if (!step) {
       return;
     }
 
-    const parts = [step.groupTitle, step.itemLabel];
-    if (step.roleLabel) {
-      parts.push(step.roleLabel);
-    }
-    const selectedId = this.currentScaleId();
-    if (selectedId !== undefined) {
-      parts.push(this.getScaleLabel(selectedId));
-    }
-    this.readAloud.emit(parts.join('. '));
-  }
-
-  /** Retorna o valor de resposta associado à escala. */
-  protected getScaleValue(scale: ScaleOption): ScaleId {
-    return getScaleAnswerValue(scale);
-  }
-
-  /** Resolve o rótulo traduzido da escala para exibição. */
-  protected resolveScaleDisplayLabel(scale: ScaleOption): string {
-    return resolveScaleLabel(scale, this.texts().scales);
+    const roles = this.panelsModel()?.roles ?? [];
+    this.readAloud.emit(
+      [
+        step.groupTitle,
+        step.itemLabel,
+        ...roles.map((role) => `${role.label}: ${role.answerLabel ?? this.label('pending')}`),
+      ].join('. '),
+    );
   }
 
   /** Resolve o rótulo traduzido a partir do identificador da escala. */
-  protected getScaleLabel(scaleId: ScaleId): string {
+  private getScaleLabel(scaleId: ScaleId): string {
     const matched = this.orderedScales().find(
       (scale) => scale.id === scaleId || getScaleAnswerValue(scale) === scaleId,
     );
@@ -1092,21 +1171,48 @@ export class QuickFillWizardModalComponent {
     return this.texts().scales[legacyKey] ?? legacyKey;
   }
 
-  /** Obtém a escala respondida no passo, conforme o papel (primário ou secundário). */
-  protected getStepScaleId(step: QuickFillStep): ScaleId | undefined {
-    const answer = getItemAnswer(this.answers(), step.itemId);
-    if (!answer) {
-      return undefined;
-    }
-    return step.roleField === 'primaryScale' ? answer.primaryScale : answer.secondaryScale;
+  /** Emite o patch das escalas alteradas e o guarda até `answers()` refleti-lo. */
+  private emitScales(
+    step: QuickFillStep,
+    patch: Partial<Pick<ItemResponseValue, ScaleField>>,
+  ): void {
+    this.chosenRole.set(null);
+    this.pendingScales.update((pending) => ({
+      ...pending,
+      [step.itemId]: { ...getItemAnswer(pending, step.itemId), ...patch },
+    }));
+    this.answerChange.emit({ itemId: step.itemId, patch });
   }
 
-  /** Emite o patch da escala do papel do passo. */
-  private emitStepScale(step: QuickFillStep, scaleId: ScaleId | undefined): void {
-    const patch: Partial<ItemResponseValue> =
-      step.roleField === 'primaryScale' ? { primaryScale: scaleId } : { secondaryScale: scaleId };
+  /** Respostas recebidas, somadas às escalas ainda pendentes. */
+  private effectiveAnswers(): Readonly<Record<string, ItemResponseValue>> {
+    const answers = this.answers();
+    const pending = Object.entries(this.pendingScales());
+    if (pending.length === 0) {
+      return answers;
+    }
+    const result: Record<string, ItemResponseValue> = { ...answers };
+    for (const [itemId, patch] of pending) {
+      result[itemId] = { ...getItemAnswer(answers, itemId), ...patch };
+    }
+    return result;
+  }
 
-    this.answerChange.emit({ itemId: step.itemId, patch });
+  /** Rótulo informado ou o padrão. */
+  protected label(key: keyof typeof DEFAULT_QUICK_FILL_LABELS): string {
+    return this.labels()[key] ?? DEFAULT_QUICK_FILL_LABELS[key];
+  }
+
+  /** Aviso com o nome dos papéis que faltam. */
+  private missingText(roleNames: readonly string[]): string {
+    return this.label('roleMissing').replace('{role}', roleNames.join(', '));
+  }
+
+  /** Aviso do bloqueio: nas perguntas de dois papéis diz o que falta. */
+  private blockedText(fallback: 'nextBlocked' | 'incompleteAlert'): string {
+    return this.currentStep()?.roles.length === 2
+      ? this.missingText(this.missingRoleNames())
+      : this.label(fallback);
   }
 
   /**
@@ -1119,10 +1225,11 @@ export class QuickFillWizardModalComponent {
       this.nextStep();
       return;
     }
-    const answers = this.answers();
+    const answers = this.effectiveAnswers();
     const allItemsAnswered = this.areAllItemsAnswered(this.groups(), answers, answeredStep.itemId);
     const allStepsAnswered = this.steps().every(
-      (candidate) => candidate.key === answeredStep.key || this.isStepAnswered(candidate, answers),
+      (candidate) =>
+        candidate.key === answeredStep.key || isQuickFillStepAnswered(candidate, answers),
     );
     if (allItemsAnswered || allStepsAnswered) {
       this.currentIndex.set(this.steps().length);
@@ -1152,24 +1259,6 @@ export class QuickFillWizardModalComponent {
     );
   }
 
-  /** Indica se o passo possui resposta. */
-  private isStepAnswered(
-    step: QuickFillStep,
-    answers: Readonly<Record<string, ItemResponseValue>>,
-  ): boolean {
-    const answer = getItemAnswer(answers, step.itemId);
-    if (step.itemType === ChecklistQuestionType.ScaleMatrix) {
-      if (!answer) {
-        return false;
-      }
-      return (
-        (step.roleField === 'primaryScale' ? answer.primaryScale : answer.secondaryScale) !==
-        undefined
-      );
-    }
-    return isQuestionAnswered(step.item, answer);
-  }
-
   /**
    * Calcula o índice de retomada: o total (tela de conclusão) quando o checklist está completo,
    * como no modo Guiado; senão, o primeiro passo sem resposta.
@@ -1185,7 +1274,7 @@ export class QuickFillWizardModalComponent {
     if (complete) {
       return steps.length;
     }
-    const firstUnanswered = steps.findIndex((step) => !this.isStepAnswered(step, answers));
+    const firstUnanswered = steps.findIndex((step) => !isQuickFillStepAnswered(step, answers));
     return firstUnanswered === -1 ? steps.length : firstUnanswered;
   }
 }

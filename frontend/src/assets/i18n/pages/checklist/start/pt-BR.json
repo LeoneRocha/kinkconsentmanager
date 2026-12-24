@@ -19,7 +19,7 @@
     "modePickerFullHow": "Role livremente pela lista completa ou pule direto para qualquer categoria usando os atalhos no topo.",
     "modePickerQuickFillBadge": "Bom no celular",
     "modePickerQuickFillDesc": "Fluxo focado em um item por vez para preencher o checklist em poucos minutos.",
-    "modePickerQuickFillHow": "Use as teclas 1 a 6 (ou clique nas opções) para escolher a escala e avançar automaticamente; pressione 0 para limpar ou ↑/↓ para navegar.",
+    "modePickerQuickFillHow": "Use as teclas 1 a 6 para \"Dar\" e Q W E R T Y para \"Receber\", ou toque nas opções. Com a pergunta respondida, a tela avança sozinha. Pressione 0 para limpar ou ↑/↓ para navegar.",
     "modePickerImportTitle": "Já tem um backup do seu preenchimento?",
     "modePickerImportDesc": "Restaure um arquivo de backup (.json) baixado antes para recuperar suas respostas. Depois, continue editando ou baixe de novo. Restaurar substitui as respostas atuais.",
     "modePickerImportButton": "Restaurar backup (JSON)",

@@ -1,0 +1,110 @@
+@let view = model();
+<div class="qf-scales__panels" [class.qf-scales__panels--dual]="isDual()">
+  @for (role of view.roles; track role.field; let roleIndex = $index) {
+    @let active = view.activeRole === roleIndex;
+    @let answered = role.selected !== undefined;
+    @let scalesId = view.idPrefix + '-scales-' + roleIndex;
+    @let expandLabel = answered ? view.texts.change : view.texts.answer;
+    <div
+      class="qf-scales__panel"
+      [class.qf-scales__panel--active]="active"
+      role="group"
+      [attr.aria-label]="view.questionLabel + ': ' + role.label"
+      [attr.data-role-index]="roleIndex"
+      (focusin)="onPanelFocus($event, roleIndex)"
+      (click)="onPanelClick($event, roleIndex)"
+    >
+      <div class="qf-scales__head">
+        <span class="qf-scales__icon" aria-hidden="true">
+          <i class="fa-solid {{ role.icon }}"></i>
+        </span>
+        <span class="qf-scales__names">
+          <strong class="qf-scales__role">{{ role.label }}</strong>
+          @if (role.phrase) {
+            <span class="qf-scales__phrase">{{ role.phrase }}</span>
+          }
+          @if (isDual()) {
+            <span class="qf-scales__answer">{{ role.answerLabel ?? view.texts.pending }}</span>
+          }
+        </span>
+        <span class="qf-scales__state" [class.qf-scales__state--answered]="answered">
+          <i
+            class="fa-solid"
+            [class.fa-check]="answered"
+            [class.fa-hourglass-half]="!answered"
+            aria-hidden="true"
+          ></i>
+          {{ answered ? view.texts.answered : view.texts.pending }}
+        </span>
+        @if (isDual()) {
+          <button
+            type="button"
+            class="qf-scales__expand"
+            data-expand
+            [attr.aria-expanded]="active"
+            [attr.aria-controls]="scalesId"
+            [attr.aria-label]="expandLabel + ': ' + role.label"
+            [attr.title]="expandLabel + ': ' + role.label"
+            (click)="activate(roleIndex)"
+          >
+            {{ expandLabel }}
+          </button>
+        }
+      </div>
+
+      <div class="qf-scales__options" [id]="scalesId">
+        @for (scale of view.scales; track scale.value; let index = $index) {
+          @let selected = role.selected === scale.value;
+          <button
+            type="button"
+            class="qf-scales__scale"
+            [class.qf-scales__scale--selected]="selected"
+            [attr.aria-pressed]="selected"
+            [attr.aria-keyshortcuts]="role.keys[index] ?? null"
+            [attr.title]="scale.label"
+            [style.border-color]="scale.color"
+            [style.background-color]="selected ? scale.color : null"
+            [style.color]="selected ? scale.contrastColor : null"
+            (keydown)="onActivationKeydown($event)"
+            (click)="scaleChosen.emit({ roleIndex, value: scale.value })"
+          >
+            @if (role.keys[index]; as key) {
+              <kbd class="qf-scales__key" aria-hidden="true">{{ key }}</kbd>
+            }
+            <i [class]="scale.icon" class="qf-scales__scale-icon" aria-hidden="true"></i>
+            <span class="qf-scales__label">{{ scale.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>
+
+<div class="qf-scales__actions">
+  @if (isDual()) {
+    <button
+      type="button"
+      class="qf-scales__action qf-scales__action--same"
+      aria-keyshortcuts="="
+      [attr.title]="view.texts.same"
+      (keydown)="onActivationKeydown($event)"
+      (click)="sameRequested.emit()"
+    >
+      <i class="fa-solid fa-copy" aria-hidden="true"></i>
+      <span>{{ view.texts.same }}</span>
+      <span class="qf-scales__shortcut" aria-hidden="true">(=)</span>
+    </button>
+  }
+  <button
+    type="button"
+    class="qf-scales__action qf-scales__action--clear"
+    aria-keyshortcuts="0"
+    [attr.title]="view.texts.clearTitle"
+    (keydown)="onActivationKeydown($event)"
+    (click)="cleared.emit()"
+  >
+    <i class="fa-solid fa-eraser" aria-hidden="true"></i>
+    <span>{{ view.texts.clear }}</span>
+    <span class="qf-scales__shortcut" aria-hidden="true">(0)</span>
+  </button>
+</div>

@@ -152,15 +152,21 @@
   "roles": {
     "giving_receiving": {
       "primary": "Giving",
-      "secondary": "Receiving"
+      "secondary": "Receiving",
+      "primaryPhrase": "I do it to the other person",
+      "secondaryPhrase": "The other person does it to me"
     },
     "dominant_submissive": {
       "primary": "Dominant",
-      "secondary": "Submissive"
+      "secondary": "Submissive",
+      "primaryPhrase": "I lead the scene",
+      "secondaryPhrase": "I am led"
     },
     "self_partner": {
       "primary": "Self",
-      "secondary": "Partner"
+      "secondary": "Partner",
+      "primaryPhrase": "I wear or use it",
+      "secondaryPhrase": "The other person wears or uses it"
     },
     "general": {
       "primary": "General"

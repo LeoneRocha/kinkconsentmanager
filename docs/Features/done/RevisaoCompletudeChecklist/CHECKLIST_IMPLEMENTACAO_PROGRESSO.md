@@ -153,8 +153,8 @@ flowchart LR
 
 - Spinner nas ações.
 - Cookie `SameSite=Strict` no dev local com frontend em http e API em https (a sessão cai no reload).
-- 🟨 PNG sem teste com o catálogo inteiro. Em teste desde 24/12/2026.
-- 🟨 Prefill logado não testado. Em teste desde 24/12/2026.
+- ✅ PNG com o catálogo inteiro: aprovado em 24/12/2026 (186 perguntas, 14 grupos, Moderno e Clássico). Não verificado: o Moderno tem cerca de 31 milhões de pixels, e alguns iPhones podem limitar o canvas a menos que isso.
+- ⬜ Prefill logado ainda não testado: a conta de teste não tem perfil, e a API não permite removê-lo depois do teste.
 - Aplicar a migration `AddChecklistVersionType` com `dotnet ef database update` pela Direct Connection (5432).
 
 **Resolvidas depois do fechamento (23/12/2026):**

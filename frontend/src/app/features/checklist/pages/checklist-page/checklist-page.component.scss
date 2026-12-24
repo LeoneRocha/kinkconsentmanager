@@ -35,6 +35,11 @@
     }
   }
 
+  // Preenchimento Rápido mostra uma pergunta por vez: o bloco fixo a cobriria, então rola com a página.
+  &--quick-fill &__sticky-top {
+    position: static;
+  }
+
   &__loading {
     display: flex;
     flex-direction: column;

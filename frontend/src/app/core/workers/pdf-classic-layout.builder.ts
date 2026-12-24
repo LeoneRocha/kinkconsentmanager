@@ -439,11 +439,9 @@ function formatNonScaleTextValue(row: FlattenedChecklistRow, notAnsweredLabel: s
   if (row.primaryValueLabel.trim().length > 0) {
     parts.push(row.primaryValueLabel.trim());
   }
-  if (row.selectedOptionsLabels.length > 0) {
-    const optionsText = row.selectedOptionsLabels.join(', ');
-    if (!parts.includes(optionsText)) {
-      parts.push(optionsText);
-    }
+  // O valor principal já lista as opções (com o texto de "Outro"): elas só entram quando ele está vazio.
+  if (parts.length === 0 && row.selectedOptionsLabels.length > 0) {
+    parts.push(row.selectedOptionsLabels.join(', '));
   }
   const note = row.customNote.trim();
   if (note.length > 0 && !parts.some((part) => part.includes(note))) {

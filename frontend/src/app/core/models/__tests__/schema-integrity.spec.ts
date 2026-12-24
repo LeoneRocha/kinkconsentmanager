@@ -87,6 +87,15 @@ const REQUIRED_UI_KEYS: readonly string[] = [
   'quickFillShortcutHint',
   'quickFillEmpty',
   'quickFillClose',
+  'quickFillSingleRole',
+  'quickFillAnswered',
+  'quickFillPending',
+  'quickFillChange',
+  'quickFillAnswer',
+  'quickFillSameAnswer',
+  'quickFillClear',
+  'quickFillRoleMissing',
+  'quickFillDualHint',
   'exportTitle',
   'exportSubtitle',
   'backToChecklist',
@@ -621,6 +630,8 @@ describe('Checklist Schema & i18n Integrity', () => {
 
         if (DUAL_ROLE_PAIR_IDS.includes(rolePairId)) {
           expect(roleEntry?.secondary?.trim().length ?? 0).toBeGreaterThan(0);
+          expect(roleEntry?.primaryPhrase?.trim().length ?? 0).toBeGreaterThan(0);
+          expect(roleEntry?.secondaryPhrase?.trim().length ?? 0).toBeGreaterThan(0);
         }
       }
 

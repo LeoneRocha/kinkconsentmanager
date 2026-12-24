@@ -7,6 +7,7 @@ import { ChecklistSchema } from '../models';
 import { ChecklistVersionType } from '../models/enums';
 import { ChecklistStateService } from './checklist-state.service';
 import { I18nService, LANGUAGE_STORAGE_KEY } from './i18n.service';
+import { SupportedLanguage } from '../models';
 import { buildGroup } from '../testing/checklist-schema.fixtures';
 import {
   ChecklistParticipantRoleType,
@@ -671,5 +672,53 @@ describe('I18nService edition label with the real bundles', () => {
 
     // Assert
     expect(texts.editionLabel).toBe(label);
+  });
+
+  // Cenário: bundles reais dos pares de papéis nas três culturas.
+  // Objetivo: getRoleLabels entrega a frase de cada lado.
+  it.each([
+    [
+      'pt-BR',
+      'Eu faço na outra pessoa',
+      'A outra pessoa faz em mim',
+      'Eu uso',
+      'Eu conduzo a cena',
+    ],
+    [
+      'en-US',
+      'I do it to the other person',
+      'The other person does it to me',
+      'I wear or use it',
+      'I lead the scene',
+    ],
+    [
+      'es-ES',
+      'Yo se lo hago a la otra persona',
+      'La otra persona me lo hace a mí',
+      'Yo lo uso',
+      'Yo guío la escena',
+    ],
+  ])('should resolve the role phrases in %s', (lang, giving, receiving, self, dominant) => {
+    // Arrange
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideTranslateService({ lang, fallbackLang: lang })],
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation(lang, loadLocaleBundle(lang).mergedUi as never);
+    translate.use(lang);
+    const service = TestBed.inject(I18nService);
+    service.setLanguage(lang as SupportedLanguage);
+
+    // Act
+    const pair = service.getRoleLabels(ChecklistRolePairType.GivingReceiving);
+    const own = service.getRoleLabels(ChecklistRolePairType.SelfPartner);
+    const dom = service.getRoleLabels(ChecklistRolePairType.DominantSubmissive);
+
+    // Assert
+    expect([pair.primaryPhrase, pair.secondaryPhrase]).toEqual([giving, receiving]);
+    expect(own.primaryPhrase).toBe(self);
+    expect(dom.primaryPhrase).toBe(dominant);
+    expect([own.secondaryPhrase, dom.secondaryPhrase].every(Boolean)).toBe(true);
   });
 });

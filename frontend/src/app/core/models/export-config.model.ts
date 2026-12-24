@@ -28,6 +28,9 @@ export interface FlattenedChecklistRow {
 export interface ResolvedRolePairLabels {
   readonly primary: string;
   readonly secondary?: string;
+  /** Frase que explica o lado, usada no Preenchimento Rápido. */
+  readonly primaryPhrase?: string;
+  readonly secondaryPhrase?: string;
 }
 
 export interface ResolvedProfileExportField {

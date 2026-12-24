@@ -90,4 +90,25 @@ describe('ChecklistViewSectionComponent', () => {
     expect(body.hidden).toBe(initiallyHidden);
     expect(toggle.getAttribute('aria-expanded')).toBe(String(!initiallyHidden));
   });
+
+  // Cenário: opção escolhida com clique ou toque (`detail` maior que 0) e pelo teclado (`detail` 0).
+  // Objetivo: só o ponteiro no Preenchimento Rápido pede o foco no assistente.
+  it.each([
+    ['quick_fill by pointer', 0, 1, 1],
+    ['quick_fill by keyboard', 0, 0, 0],
+    ['another mode by pointer', 3, 1, 0],
+  ])('should report %s', async (_case, index, detail, times) => {
+    // Arrange
+    const picked = jest.fn();
+    fixture.componentInstance.quickFillPointerSelected.subscribe(picked);
+    getToggle().click();
+    await fixture.whenStable();
+    const button = hostEl.querySelectorAll('mat-button-toggle button')[index];
+
+    // Act
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+
+    // Assert
+    expect(picked).toHaveBeenCalledTimes(times);
+  });
 });

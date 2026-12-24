@@ -1,4 +1,8 @@
-<div class="checklist-page" [class.checklist-page--classic]="viewMode() === 'classic'">
+<div
+  class="checklist-page"
+  [class.checklist-page--classic]="viewMode() === 'classic'"
+  [class.checklist-page--quick-fill]="viewMode() === 'quick_fill' && !reviewPanelActive()"
+>
   @if (isLoading()) {
     <div
       class="checklist-page__loading"
@@ -60,6 +64,7 @@
           [viewMode]="viewMode()"
           [labels]="viewSectionLabels()"
           (viewModeChange)="onViewModeChange($event)"
+          (quickFillPointerSelected)="onQuickFillPointerSelected()"
         />
 
         <app-checklist-progress-bar
@@ -264,7 +269,7 @@
                 [completionMessage]="completionLabels().message"
                 [exportLabel]="completionLabels().exportButton"
                 [isComplete]="isChecklistComplete()"
-                (answerChange)="onAnswerChange($event)"
+                (answerChange)="onAnswerChange($event, true)"
                 (itemsReviewed)="onItemsReviewed($event)"
                 (readAloud)="onReadTextAloud($event)"
                 (reviewChecklist)="onReviewChecklist()"

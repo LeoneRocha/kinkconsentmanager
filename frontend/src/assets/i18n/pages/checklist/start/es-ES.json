@@ -19,7 +19,7 @@
     "modePickerFullHow": "Desplázate libremente por la lista completa o salta directo a cualquier categoría usando los atajos superiores.",
     "modePickerQuickFillBadge": "Ideal en el móvil",
     "modePickerQuickFillDesc": "Flujo enfocado en un ítem a la vez para completar el checklist en pocos minutos.",
-    "modePickerQuickFillHow": "Usa las teclas 1 a 6 (o haz clic en las opciones) para elegir la escala y avanzar automáticamente; pulsa 0 para limpiar o ↑/↓ para navegar.",
+    "modePickerQuickFillHow": "Usa las teclas 1 a 6 para \"Dar\" y Q W E R T Y para \"Recibir\", o toca las opciones. Cuando la pregunta está respondida, la pantalla avanza sola. Pulsa 0 para limpiar o ↑/↓ para navegar.",
     "modePickerImportTitle": "¿Ya tienes una copia de seguridad de tu checklist?",
     "modePickerImportDesc": "Restaura un archivo de copia de seguridad (.json) descargado antes para recuperar tus respuestas. Después, sigue editando o vuelve a descargar. Restaurar sustituye las respuestas actuales.",
     "modePickerImportButton": "Restaurar copia de seguridad (JSON)",

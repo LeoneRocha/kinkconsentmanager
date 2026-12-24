@@ -6,6 +6,20 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Preenchimento Rápido: "Dar" e "Receber" na mesma tela (`2026-12-24`)
+
+- **Um passo por pergunta:** os dois papéis aparecem juntos, cada um com título, ícone e frase que explica o lado (Completa: 186 passos, antes 344).
+- **Teclas:** `1` a `6` respondem o primeiro papel e `Q W E R T Y` o segundo; repetir desmarca, `=` usa a mesma resposta nos dois e `0` limpa os dois. Tecla mantida pressionada é ignorada.
+- **Avanço:** só com os dois papéis respondidos; o aviso diz qual falta. A regra de conclusão e de progresso não mudou.
+- **Celular e tablet:** um lado aberto por vez abaixo de 600px; lado a lado a partir daí. Em aparelho só de toque, teclas e dica de atalhos não aparecem.
+- **Restaurar backup:** o botão saiu de `/checklist/export`, que só baixa o backup; a restauração continua na tela inicial do checklist.
+- **Revisão:** `Enter` ou `Espaço` mantido não repete mais ações; atalhos ignorados com menu ou diálogo aberto; teclado numérico sem `NumLock` navega; escalas em 2 colunas; anúncio com o nome do papel; sem tooltip do "Próximo" no toque; explicação do modo atualizada na tela inicial.
+- **Correções:** o PDF Clássico repetia a resposta com "Outro" preenchido; campos de texto com 16px em aparelhos de toque (sem zoom no iPhone); recusas com alvo de 44px.
+- **QA no navegador, atalhos:** não agem mais com o painel de acessibilidade ou o menu do celular abertos (agora diálogos não modais nomeados); `Insert` do teclado numérico sem `NumLock` não limpa; `Enter` ou `Espaço` mantido não repete a marcação na múltipla escolha.
+- **QA no navegador, foco e rolagem:** escolher o modo com clique ou toque leva o foco à pergunta; em telas a partir de 1024px o bloco do topo deixa de ser fixo só no Preenchimento Rápido; ao trocar de pergunta, a página mostra o título se ele estiver escondido.
+- **Sem mudança** no backend, no catálogo, no formato das respostas e nas demais exportações. Detalhes em [PreenchimentoRapidoDarReceber](./Features/PreenchimentoRapidoDarReceber/README.md).
+- **Baseline:** Jest 261 suítes / 2305 testes; 917 chaves i18n.
+
 ## "Não se aplica" e "Prefiro não responder" (`2026-12-24`)
 
 - **Perguntas sem escala:** escolha única, múltipla e texto ganharam as duas recusas, exclusivas, num bloco "Outras respostas". Contam como respondidas e aparecem no link público e nas exportações.

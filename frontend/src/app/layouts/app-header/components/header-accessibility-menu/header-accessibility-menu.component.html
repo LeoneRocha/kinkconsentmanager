@@ -5,8 +5,9 @@
     [class.app-shell__icon-btn--active]="
       isOpen() || accessibility.hasActiveAssists() || accessibility.isSpeaking()
     "
+    aria-haspopup="dialog"
     [attr.aria-expanded]="isOpen()"
-    [attr.aria-controls]="'accessibility-control-panel'"
+    [attr.aria-controls]="isOpen() ? 'accessibility-control-panel' : null"
     [attr.aria-label]="'accessibilityButtonLabel' | schemaTranslate: 'ui'"
     [attr.title]="'accessibilityButtonLabel' | schemaTranslate: 'ui'"
     [matTooltip]="'accessibilityButtonLabel' | schemaTranslate: 'ui'"
@@ -33,6 +34,8 @@
     <section
       id="accessibility-control-panel"
       class="app-shell__popover app-shell__popover--panel"
+      role="dialog"
+      tabindex="-1"
       [attr.aria-label]="'accessibilityPanelTitle' | schemaTranslate: 'ui'"
     >
       <div class="app-shell__panel-header">

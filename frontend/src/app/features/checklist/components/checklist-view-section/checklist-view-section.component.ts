@@ -43,6 +43,8 @@ export class ChecklistViewSectionComponent {
   readonly labels = input<ChecklistViewSectionLabels>(DEFAULT_CHECKLIST_VIEW_SECTION_LABELS);
 
   readonly viewModeChange = output<ChecklistViewMode>();
+  /** Preenchimento Rápido escolhido com ponteiro (clique ou toque), não pelo teclado. */
+  readonly quickFillPointerSelected = output<void>();
 
   protected readonly expanded = signal<boolean>(false);
 
@@ -63,6 +65,13 @@ export class ChecklistViewSectionComponent {
 
   protected toggleExpanded(): void {
     this.expanded.update((expanded) => !expanded);
+  }
+
+  /** Só o clique ou toque real tem `detail` maior que 0; a escolha pelo teclado mantém o foco no grupo. */
+  protected onOptionClick(mode: ChecklistViewMode, event: MouseEvent): void {
+    if (mode === 'quick_fill' && event.detail > 0) {
+      this.quickFillPointerSelected.emit();
+    }
   }
 
   protected onViewModeModelChange(value: ChecklistViewMode | null): void {

@@ -14,10 +14,8 @@ import {
   AccessibilityService,
   AuthService,
   ChecklistAutosaveService,
-  ChecklistSessionService,
   ChecklistStateService,
   ProfileApiService,
-  TelemetryService,
   UiFeedbackHostService,
   ChecklistCatalogService,
 } from '../../../../core/services';
@@ -89,7 +87,6 @@ const PT_BR_TRANSLATIONS = {
     downloadPdf: 'Baixar PDF',
     printSummary: 'Imprimir',
     exportJson: 'Exportar JSON',
-    importJson: 'Importar JSON',
     exportCsv: 'Baixar CSV',
     exportXlsx: 'Baixar Excel',
     itemHeader: 'Prática / Item',
@@ -107,7 +104,7 @@ const PT_BR_TRANSLATIONS = {
     exportStep1Hint:
       'Selecione Visualização Moderna ou Visualização Clássica para ver o resumo e liberar os botões de exportação.',
     exportStep2Title: '2. Exporte seu checklist',
-    exportStep3Title: '3. Backup e Restore',
+    exportStep3Title: '3. Backup',
     exportStep3Hint:
       'Salve suas respostas em JSON para backup local ou importe um arquivo salvo anteriormente para restaurar e continuar editando.',
     exportStep4Title: '4. Compartilhar link somente leitura',
@@ -126,9 +123,6 @@ const PT_BR_TRANSLATIONS = {
     exportSuccess: 'Arquivo exportado com sucesso.',
     exportError: 'Erro na exportação.',
     notificationOkAction: 'OK',
-    importSuccess: 'Rascunho JSON importado e restaurado com sucesso.',
-    importErrorInvalidJson: 'Arquivo inválido.',
-    importErrorIncompatibleVersion: 'Versão do schema incompatível.',
     exportIncludeProfileLabel: 'Incluir interesses do perfil',
     exportIncludeProfileHint: 'Adiciona interesses após o checklist.',
     exportIncludeProfileNoProfileHint: 'Complete seu perfil.',
@@ -180,15 +174,6 @@ const PT_BR_TRANSLATIONS = {
     opt_traffic: 'Semáforo',
   },
 };
-
-function createFileWithText(content: string, filename: string): File {
-  const file = new File([content], filename, { type: 'application/json' });
-  Object.defineProperty(file, 'text', {
-    value: () => Promise.resolve(content),
-    configurable: true,
-  });
-  return file;
-}
 
 describe('ExportPageComponent', () => {
   let fixture: ComponentFixture<ExportPageComponent>;
@@ -339,7 +324,7 @@ describe('ExportPageComponent', () => {
     ).not.toBeNull();
 
     hostEl
-      .querySelector<HTMLButtonElement>('app-export-backup-restore button[data-action="json"]')
+      .querySelector<HTMLButtonElement>('app-export-backup button[data-action="json"]')
       ?.click();
     await fixture.whenStable();
     const [draftBlob] = fileDownloadMock.downloadBlob.mock.calls[0] as [Blob, string];
@@ -478,95 +463,6 @@ describe('ExportPageComponent', () => {
     expect(successSpy).toHaveBeenCalledTimes(4);
   });
 
-  it('should import a valid JSON draft file, update ChecklistStateService, and show success snackbar', async () => {
-    const successSpy = jest.spyOn(feedbackHost, 'success');
-    await createPage();
-
-    const payload = JSON.stringify({
-      schemaVersion: '1.0.0',
-      exportedAt: '2026-11-22T18:30:00.000Z',
-      language: 'pt-BR',
-      answers: {
-        item_safeword: { selectedOption: 'opt_traffic' },
-        item_rope: {
-          primaryScale: ChecklistScaleLevelType.Enjoy,
-          secondaryScale: ChecklistScaleLevelType.HardLimit,
-        },
-      },
-    });
-    const file = createFileWithText(payload, 'restored.json');
-
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const fileInput = hostEl.querySelector<HTMLInputElement>('input[type="file"]')!;
-    Object.defineProperty(fileInput, 'files', {
-      value: { 0: file, length: 1, item: (i: number) => (i === 0 ? file : null) },
-      configurable: true,
-    });
-    fileInput.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-
-    expect(checklistState.answers()['item_safeword']).toEqual({ selectedOption: 'opt_traffic' });
-    expect(checklistState.answers()['item_rope']).toEqual({
-      primaryScale: ChecklistScaleLevelType.Enjoy,
-      secondaryScale: ChecklistScaleLevelType.HardLimit,
-    });
-    expect(successSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Rascunho JSON importado e restaurado com sucesso.'),
-      expect.objectContaining({ actionLabel: 'OK', duration: 4000 }),
-    );
-  });
-
-  it('should show specific error snackbars for invalid JSON syntax vs incompatible schema version on import', async () => {
-    checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
-    const errorSpy = jest.spyOn(feedbackHost, 'error');
-    await createPage();
-
-    const hostEl = fixture.nativeElement as HTMLElement;
-    const fileInput = hostEl.querySelector<HTMLInputElement>('input[type="file"]')!;
-
-    const invalidFile = createFileWithText('{corrupt json', 'bad.json');
-    Object.defineProperty(fileInput, 'files', {
-      value: { 0: invalidFile, length: 1, item: (i: number) => (i === 0 ? invalidFile : null) },
-      configurable: true,
-    });
-    fileInput.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-
-    expect(errorSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Arquivo inválido.'),
-      expect.objectContaining({ actionLabel: 'OK', duration: 5000 }),
-    );
-
-    const incompatibleFile = createFileWithText(
-      JSON.stringify({
-        schemaVersion: '4.0',
-        exportedAt: '2026-11-22T18:30:00.000Z',
-        language: 'pt-BR',
-        answers: {},
-      }),
-      'v2.json',
-    );
-    Object.defineProperty(fileInput, 'files', {
-      value: {
-        0: incompatibleFile,
-        length: 1,
-        item: (i: number) => (i === 0 ? incompatibleFile : null),
-      },
-      configurable: true,
-    });
-    fileInput.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-
-    expect(errorSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Versão do schema incompatível.'),
-      expect.objectContaining({ actionLabel: 'OK', duration: 5000 }),
-    );
-    // Existing answers preserved on invalid import
-    expect(checklistState.answers()['item_rope']).toEqual({
-      primaryScale: ChecklistScaleLevelType.Enjoy,
-    });
-  });
-
   it('should switch preview and PNG capture container between modern and classic layouts', async () => {
     checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
     await createPage();
@@ -630,28 +526,28 @@ describe('ExportPageComponent', () => {
     expect(document.title).toBe(originalTitle);
   });
 
-  it('should allow exporting JSON draft before choosing a visual layout, round-trip into import, and trigger autosave', async () => {
+  it('should allow exporting the JSON backup before choosing a visual layout, without a restore action', async () => {
     checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
     checklistState.setItemAnswer('item_rope', {
       primaryScale: ChecklistScaleLevelType.Enjoy,
       secondaryScale: ChecklistScaleLevelType.HardLimit,
     });
-    const autosave = TestBed.inject(ChecklistAutosaveService);
-    const saveNowSpy = jest.spyOn(autosave, 'saveNow').mockResolvedValue(true);
 
     await createPage();
 
     const hostEl = fixture.nativeElement as HTMLElement;
-    expect(hostEl.textContent).toContain('3. Backup e Restore');
+    expect(hostEl.textContent).toContain('3. Backup');
     expect(
       hostEl.querySelector('app-export-actions-toolbar button[data-action="json"]'),
     ).toBeNull();
     expect(
       hostEl.querySelector('app-export-actions-toolbar button[data-action="import-json"]'),
     ).toBeNull();
+    expect(hostEl.querySelector('button[data-action="import-json"]')).toBeNull();
+    expect(hostEl.querySelector('input[type="file"]')).toBeNull();
 
     const jsonBtn = hostEl.querySelector<HTMLButtonElement>(
-      'app-export-backup-restore button[data-action="json"]',
+      'app-export-backup button[data-action="json"]',
     )!;
     expect(jsonBtn).not.toBeNull();
     expect(jsonBtn.disabled).toBe(false);
@@ -666,70 +562,8 @@ describe('ExportPageComponent', () => {
     expect(exportedName).toMatch(/^kink-consent-draft-\d{4}-\d{2}-\d{2}\.json$/);
     const exportedJsonText = await exportedBlob.text();
 
-    // Reset checklist state and re-import the exported JSON draft
-    checklistState.resetAllAnswers();
-    expect(checklistState.answers()).toEqual({});
-
-    const draftFile = createFileWithText(exportedJsonText, exportedName);
-    const fileInput = hostEl.querySelector<HTMLInputElement>('input[type="file"]')!;
-    Object.defineProperty(fileInput, 'files', {
-      value: { 0: draftFile, length: 1, item: (i: number) => (i === 0 ? draftFile : null) },
-      configurable: true,
-    });
-    fileInput.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-
-    expect(checklistState.answers()).toEqual({
-      item_safeword: { selectedOption: 'opt_traffic' },
-      item_rope: {
-        primaryScale: ChecklistScaleLevelType.Enjoy,
-        secondaryScale: ChecklistScaleLevelType.HardLimit,
-      },
-    });
-    expect(saveNowSpy).toHaveBeenCalledTimes(1);
+    expect(Object.keys(JSON.parse(exportedJsonText).answers)).toHaveLength(2);
   });
-
-  // Cenário: Importação de JSON válido que a sessão cancela (confirmação de subida) ou recusa (regra de edições).
-  // Objetivo: Nada muda: sem autosave, sem toast de sucesso e sem telemetria de importação.
-  it.each(['cancelled', 'refused'] as const)(
-    'should not save, toast nor track when the session %s the import',
-    async (outcome) => {
-      // Arrange
-      const importSpy = jest
-        .spyOn(TestBed.inject(ChecklistSessionService), 'importDraft')
-        .mockResolvedValue(outcome);
-      const saveNowSpy = jest.spyOn(TestBed.inject(ChecklistAutosaveService), 'saveNow');
-      const trackSpy = jest.spyOn(TestBed.inject(TelemetryService), 'trackEvent');
-      await createPage();
-      const successSpy = jest.spyOn(TestBed.inject(UiFeedbackHostService), 'success');
-      const draftFile = createFileWithText(
-        JSON.stringify({
-          schemaVersion: '1.0.0',
-          exportedAt: '2026-11-25T00:00:00.000Z',
-          language: 'pt-BR',
-          answers: { item_safeword: { selectedOption: 'opt_traffic' } },
-        }),
-        'draft.json',
-      );
-      const fileInput = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
-        'input[type="file"]',
-      )!;
-      Object.defineProperty(fileInput, 'files', {
-        value: { 0: draftFile, length: 1, item: (i: number) => (i === 0 ? draftFile : null) },
-        configurable: true,
-      });
-
-      // Act
-      fileInput.dispatchEvent(new Event('change'));
-      await fixture.whenStable();
-
-      // Assert
-      expect(importSpy).toHaveBeenCalledTimes(1);
-      expect(saveNowSpy).not.toHaveBeenCalled();
-      expect(successSpy).not.toHaveBeenCalled();
-      expect(trackSpy).not.toHaveBeenCalledWith('checklist_json_imported', expect.anything());
-    },
-  );
 
   it('should include profileSection in PDF/CSV/XLSX when authenticated toggle is enabled and abort if profile missing', async () => {
     const authService = TestBed.inject(AuthService);

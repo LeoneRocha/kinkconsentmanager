@@ -3,7 +3,9 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   OnInit,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -53,6 +55,7 @@ import {
   ChecklistViewSectionComponent,
   ChecklistViewSectionLabels,
 } from '../../components/checklist-view-section';
+import { isDualRoleScaleItem } from '../../utils/checklist-view.helpers';
 import {
   ChecklistStepRailComponent,
   ChecklistStepperComponent,
@@ -101,6 +104,7 @@ export class ChecklistPageComponent implements OnInit {
   private readonly telemetry = inject(TelemetryService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   /** Referência ao contêiner de conteúdo da página. */
   private readonly contentContainer = viewChild<ElementRef<HTMLElement>>('contentContainer');
@@ -108,6 +112,7 @@ export class ChecklistPageComponent implements OnInit {
   protected readonly stepperRef = viewChild(ChecklistStepperComponent);
   /** Referência à visualização completa, quando renderizada. */
   protected readonly fullViewRef = viewChild(FullViewContainerComponent);
+  private readonly quickFillRef = viewChild(QuickFillWizardModalComponent);
   /** Assinatura da carga do schema em andamento, cancelada ao recarregar. */
   private loadSubscription: Subscription | null = null;
 
@@ -341,6 +346,15 @@ export class ChecklistPageComponent implements OnInit {
       close: this.i18n.translateUi('quickFillClose'),
       nextBlocked: this.i18n.translateUi('quickFillNextBlocked'),
       incompleteAlert: this.i18n.translateUi('quickFillIncompleteAlert'),
+      singleRole: this.i18n.translateUi('quickFillSingleRole'),
+      answered: this.i18n.translateUi('quickFillAnswered'),
+      pending: this.i18n.translateUi('quickFillPending'),
+      change: this.i18n.translateUi('quickFillChange'),
+      answer: this.i18n.translateUi('quickFillAnswer'),
+      sameAnswer: this.i18n.translateUi('quickFillSameAnswer'),
+      clear: this.i18n.translateUi('quickFillClear'),
+      roleMissing: this.i18n.translateUi('quickFillRoleMissing'),
+      dualHint: this.i18n.translateUi('quickFillDualHint'),
       prefilledBadge: this.prefilledBadgeLabel(),
       prefilledBadgeAria: this.prefilledBadgeAriaLabel(),
     };
@@ -600,6 +614,11 @@ export class ChecklistPageComponent implements OnInit {
     this.telemetry.trackEvent('checklist_mode_selected', { mode, source: 'toolbar' });
   }
 
+  /** Depois de escolher o Preenchimento Rápido com ponteiro, as setas devem agir no assistente, não no seletor. */
+  protected onQuickFillPointerSelected(): void {
+    afterNextRender(() => this.quickFillRef()?.focusQuestion(), { injector: this.injector });
+  }
+
   /** Abre a revisão sobre o modo atual (no stepper, vai ao passo final) e registra a telemetria. */
   protected onReviewChecklist(): void {
     if (this.searchQuery().trim().length > 0) {
@@ -670,18 +689,52 @@ export class ChecklistPageComponent implements OnInit {
   }
 
   /** Grava a resposta do item e anuncia o valor escolhido quando recursos de áudio ou legenda estão ativos. */
-  protected onAnswerChange(event: { itemId: string; patch: Partial<ItemResponseValue> }): void {
+  protected onAnswerChange(
+    event: { itemId: string; patch: Partial<ItemResponseValue> },
+    fromQuickFill = false,
+  ): void {
     this.checklistState.setItemAnswer(event.itemId, event.patch);
     if (this.accessibility.audioAssistEnabled() || this.accessibility.visualCaptionsEnabled()) {
-      const item = this.schema()
-        ?.groups.flatMap((group) => group.items)
-        .find((candidate) => candidate.id === event.itemId);
-      const label = this.questionText.questionLabel(item ?? event.itemId);
-      const scaleId = event.patch.primaryScale ?? event.patch.secondaryScale;
-      const valueText = scaleId === undefined ? '' : this.i18n.getScaleLabel(scaleId);
-      const message = valueText.length > 0 ? `${label}: ${valueText}` : label;
-      this.accessibility.announce(message);
+      this.accessibility.announce(this.describeAnswer(event.itemId, event.patch, fromQuickFill));
     }
+  }
+
+  /**
+   * Texto do anúncio. Com dois papéis, diz o papel de cada escala alterada (ou que falta responder); no Preenchimento
+   * Rápido a pergunta não é repetida. O 0 é uma resposta válida.
+   */
+  private describeAnswer(
+    itemId: string,
+    patch: Partial<ItemResponseValue>,
+    fromQuickFill: boolean,
+  ): string {
+    const group = this.schema()?.groups.find((candidate) =>
+      candidate.items.some((item) => item.id === itemId),
+    );
+    const item = group?.items.find((candidate) => candidate.id === itemId);
+    const label = this.questionText.questionLabel(item ?? itemId);
+    const fields = (['primaryScale', 'secondaryScale'] as const).filter((field) => field in patch);
+
+    if (group && item && fields.length > 0 && isDualRoleScaleItem(group, item)) {
+      const roles = this.i18n.getRoleLabels(item.rolePairId ?? group.rolePairId);
+      const answers = fields
+        .map((field) => {
+          const role =
+            field === 'primaryScale' ? roles.primary : (roles.secondary ?? roles.primary);
+          const scaleId = patch[field];
+          const value =
+            scaleId === undefined
+              ? this.translateWithFallback('quickFillPending', 'Falta responder')
+              : this.i18n.getScaleLabel(scaleId);
+          return `${role}: ${value}`;
+        })
+        .join('. ');
+      return fromQuickFill ? answers : `${label}, ${answers}`;
+    }
+
+    const scaleId = patch.primaryScale ?? patch.secondaryScale;
+    const valueText = scaleId === undefined ? '' : this.i18n.getScaleLabel(scaleId);
+    return valueText.length > 0 ? `${label}: ${valueText}` : label;
   }
 
   /** Lê em voz alta o item (rótulo, ajuda e escalas respondidas). */

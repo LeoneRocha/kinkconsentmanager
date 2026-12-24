@@ -14,6 +14,8 @@ import {
 export interface RoleTranslation {
   readonly primary: string;
   readonly secondary?: string;
+  readonly primaryPhrase?: string;
+  readonly secondaryPhrase?: string;
 }
 
 /** Tradução de um grupo do catálogo. */

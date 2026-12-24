@@ -152,15 +152,21 @@
   "roles": {
     "giving_receiving": {
       "primary": "Dar",
-      "secondary": "Recibir"
+      "secondary": "Recibir",
+      "primaryPhrase": "Yo se lo hago a la otra persona",
+      "secondaryPhrase": "La otra persona me lo hace a mí"
     },
     "dominant_submissive": {
       "primary": "Dominante (Dom)",
-      "secondary": "Sumiso(a/e) (Sub)"
+      "secondary": "Sumiso(a/e) (Sub)",
+      "primaryPhrase": "Yo guío la escena",
+      "secondaryPhrase": "Me dejo guiar"
     },
     "self_partner": {
       "primary": "En Mí",
-      "secondary": "En Pareja"
+      "secondary": "En Pareja",
+      "primaryPhrase": "Yo lo uso",
+      "secondaryPhrase": "La otra persona lo usa"
     },
     "general": {
       "primary": "General"

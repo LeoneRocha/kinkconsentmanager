@@ -5,8 +5,9 @@
         type="button"
         class="app-shell__menu-toggle"
         [class.app-shell__menu-toggle--open]="mobileNavOpen()"
+        aria-haspopup="dialog"
         [attr.aria-expanded]="mobileNavOpen()"
-        [attr.aria-controls]="'app-shell-mobile-nav'"
+        [attr.aria-controls]="mobileNavOpen() ? 'app-shell-mobile-nav' : null"
         [attr.aria-label]="'navMobileToggle' | schemaTranslate: 'ui'"
         [attr.title]="'navMobileToggle' | schemaTranslate: 'ui'"
         data-testid="header-mobile-nav-toggle"
@@ -81,6 +82,7 @@
       id="app-shell-mobile-nav"
       class="app-shell__mobile-nav"
       role="dialog"
+      tabindex="-1"
       [attr.aria-label]="'navPrimaryAriaLabel' | schemaTranslate: 'ui'"
     >
       <app-header-primary-nav

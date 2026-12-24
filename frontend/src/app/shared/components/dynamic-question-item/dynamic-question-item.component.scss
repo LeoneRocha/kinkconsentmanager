@@ -292,7 +292,7 @@
     mat-checkbox,
     .mdc-form-field {
       width: 100%;
-      min-height: 2.625rem;
+      min-height: v.$min-touch-target;
     }
 
     .mdc-label {
@@ -308,5 +308,13 @@
       outline: 2px solid var(--kcm-accent-primary);
       outline-offset: 2px;
     }
+  }
+}
+
+// Abaixo de 16px o iPhone amplia a página ao focar o campo.
+@media (pointer: coarse) {
+  .question-item__textarea,
+  .question-item__text-input {
+    font-size: max(16px, 1rem);
   }
 }

@@ -56,6 +56,10 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
   @include m.card-surface;
   width: 100%;
   padding: 1.25rem;
+
+  @media (max-width: 400px) {
+    padding: 0.75rem;
+  }
 }
 
 .quick-fill-dialog {
@@ -65,6 +69,10 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
   padding: 1.25rem;
   @include m.card-surface;
   box-shadow: v.$shadow-lg;
+
+  @media (max-width: 400px) {
+    padding: 0.75rem;
+  }
 
   &__header {
     display: flex;
@@ -92,7 +100,7 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
   }
 
   &__close {
-    @include m.touch-target(2.25rem);
+    @include m.touch-target;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -113,6 +121,7 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
 .quick-fill {
   @extend %qf-col;
   gap: 0.875rem;
+  container: quick-fill / inline-size;
 
   &__counter {
     padding: 0.1875rem 0.625rem;
@@ -132,6 +141,16 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     border: 2px solid v.$accent-primary;
     border-radius: v.$radius-md;
     background-color: v.$surface-subtle;
+
+    // Foco levado por código depois de um clique ou toque: o contorno só aparece para o teclado.
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid v.$text-primary;
+      outline-offset: 2px;
+    }
   }
 
   &__current-top {
@@ -150,8 +169,9 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
   }
 
   &__speak-btn {
-    width: 34px;
-    height: 34px;
+    flex: none;
+    width: v.$min-touch-target;
+    height: v.$min-touch-target;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -197,30 +217,6 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     line-height: 1.4;
   }
 
-  &__current-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  &__current-role {
-    padding: 0.1875rem 0.625rem;
-    border-radius: v.$radius-sm;
-    background-color: v.$surface-card;
-    border: 1px solid v.$border-color;
-    color: v.$text-primary;
-    font-size: 0.875rem;
-    font-weight: 600;
-  }
-
-  &__current-selected {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: v.$text-secondary;
-  }
-
-  &__scales,
   &__options {
     display: grid;
     grid-template-columns: 1fr;
@@ -231,7 +227,6 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     }
   }
 
-  &__scale-btn,
   &__option-btn {
     @extend %qf-choice-btn;
     text-align: left;
@@ -275,8 +270,7 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     flex-shrink: 0;
   }
 
-  &__option-label,
-  &__scale-label {
+  &__option-label {
     flex: 1 1 auto;
   }
 
@@ -300,7 +294,6 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     flex-shrink: 0;
   }
 
-  &__scale-btn--selected &__scale-key,
   &__option-btn--selected &__scale-key {
     background-color: rgba(255, 255, 255, 0.25);
   }
@@ -391,6 +384,42 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
 
   &__empty-text {
     margin: 0;
+  }
+}
+
+@container quick-fill (max-width: 599.98px) {
+  .quick-fill__current {
+    padding: 0.75rem;
+  }
+}
+
+@container quick-fill (min-width: 600px) and (max-width: 859.98px) {
+  .quick-fill__current {
+    padding: 0.625rem 0.875rem;
+  }
+}
+
+// Celular deitado e baixo: a descrição da pergunta de escala some para caber mais.
+@media (max-height: 480px) and (orientation: landscape) {
+  .quick-fill--scale .quick-fill__current-desc {
+    display: none;
+  }
+}
+
+// Só toque: sem teclado, não mostra teclas nem a dica de atalhos.
+@media (hover: none) and (pointer: coarse) {
+  .quick-fill__hint,
+  .quick-fill__scale-key,
+  .quick-fill__shortcut {
+    display: none;
+  }
+}
+
+// Abaixo de 16px o iPhone amplia a página ao focar o campo.
+@media (pointer: coarse) {
+  .quick-fill__other-input,
+  .quick-fill__textarea {
+    font-size: max(16px, 1rem);
   }
 }
 

@@ -116,4 +116,32 @@ describe('HeaderAccessibilityMenuComponent', () => {
     closeBtn.click();
     expect(closedCount).toBe(1);
   });
+
+  // Cenário: botão fechado e depois o painel aberto.
+  // Objetivo: o painel é um diálogo nomeado e não modal, e o botão descreve o estado dele.
+  it('should expose the panel as a named non modal dialog', async () => {
+    // Arrange
+    const fixture = TestBed.createComponent(HeaderAccessibilityMenuComponent);
+    const host = fixture.nativeElement as HTMLElement;
+    const button = (): HTMLButtonElement => host.querySelector('.app-shell__icon-btn')!;
+    const attributes = (): (string | null)[] =>
+      ['aria-haspopup', 'aria-expanded', 'aria-controls'].map((name) =>
+        button().getAttribute(name),
+      );
+    await fixture.whenStable();
+    const closed = attributes();
+
+    // Act
+    fixture.componentRef.setInput('isOpen', true);
+    await fixture.whenStable();
+    const panel = host.querySelector('#accessibility-control-panel')!;
+
+    // Assert
+    expect(closed).toEqual(['dialog', 'false', null]);
+    expect(attributes()).toEqual(['dialog', 'true', 'accessibility-control-panel']);
+    expect(panel.getAttribute('role')).toBe('dialog');
+    expect(panel.getAttribute('aria-label')).toBe('Acessibilidade & Audiovisual');
+    expect(panel.getAttribute('aria-modal')).toBeNull();
+    expect(panel.getAttribute('tabindex')).toBe('-1');
+  });
 });

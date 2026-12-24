@@ -1,3 +1,5 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { of } from 'rxjs';
 import { TEST_OPT_OUT_LABELS } from '../../../../core/testing/opt-out-labels.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
@@ -18,6 +20,9 @@ import {
   ChecklistRolePairType,
   ChecklistScaleLevelType,
 } from '../../../../core/models/enums';
+import { buildQuickFillSteps } from '../../utils/quick-fill-steps';
+import minimalCatalog from '../../../../../assets/schemas/checklist-v1.json';
+import completeCatalog from '../../../../../assets/schemas/checklist-v1-complete.json';
 
 const MOCK_SCALES: readonly ScaleOption[] = [
   {
@@ -165,6 +170,11 @@ describe('QuickFillWizardModalComponent', () => {
     await setBaseInputs({ answers });
   };
 
+  const roleNames = (): (string | undefined)[] =>
+    Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.qf-scales__role')).map(
+      (element) => element.textContent?.trim(),
+    );
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [QuickFillWizardModalComponent],
@@ -176,6 +186,7 @@ describe('QuickFillWizardModalComponent', () => {
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     fixture.destroy();
   });
 
@@ -185,8 +196,8 @@ describe('QuickFillWizardModalComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     const counter = hostEl.querySelector('.quick-fill__counter');
 
-    // item_safeword (1) + item_aftercare (1) + item_allergies (1) + item_checkin (1) + item_rope dualRole (2) => 6 steps
-    expect(counter?.textContent?.trim()).toBe('1 / 6');
+    // item_safeword (1) + item_aftercare (1) + item_allergies (1) + item_checkin (1) + item_rope dualRole (1) => 5 steps
+    expect(counter?.textContent?.trim()).toBe('1 / 5');
     expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe('Safeword');
     expect(hostEl.querySelector('.quick-fill__current-desc')?.textContent?.trim()).toBe(
       'Choose primary safeword.',
@@ -203,7 +214,7 @@ describe('QuickFillWizardModalComponent', () => {
     component.answerChange.subscribe((val) => emitted.push(val));
     const hostEl = fixture.nativeElement as HTMLElement;
 
-    // Step 1/6: single_choice -> key '1' selects opt_a and advances to Step 2/6 (multiple_choice)
+    // Step 1/5: single_choice -> key '1' selects opt_a and advances to Step 2/5 (multiple_choice)
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
     await fixture.whenStable();
 
@@ -211,7 +222,7 @@ describe('QuickFillWizardModalComponent', () => {
       itemId: 'item_safeword',
       patch: { selectedOption: 'opt_a', otherText: undefined },
     });
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('2 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('2 / 5');
     expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe(
       'Aftercare',
     );
@@ -219,7 +230,7 @@ describe('QuickFillWizardModalComponent', () => {
     const nextBtn = hostEl.querySelector<HTMLButtonElement>('.quick-fill__next-btn')!;
     expect(nextBtn.classList.contains('quick-fill__next-btn--ready')).toBe(false);
 
-    // Step 2/6: multiple_choice -> toggle opt_c & Other without auto-advancing
+    // Step 2/5: multiple_choice -> toggle opt_c & Other without auto-advancing
     const optionBtns = hostEl.querySelectorAll<HTMLButtonElement>('.quick-fill__option-btn');
     expect(optionBtns).toHaveLength(5);
 
@@ -231,7 +242,7 @@ describe('QuickFillWizardModalComponent', () => {
       itemId: 'item_aftercare',
       patch: { selectedOptions: ['opt_c'], otherText: undefined },
     });
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('2 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('2 / 5');
     expect(nextBtn.classList.contains('quick-fill__next-btn--ready')).toBe(true);
 
     optionBtns[2].click();
@@ -248,10 +259,10 @@ describe('QuickFillWizardModalComponent', () => {
       patch: { selectedOptions: ['opt_c', OTHER_OPTION_VALUE], otherText: 'Quiet time' },
     });
 
-    // Advance to Step 3/6 (restricted_text)
+    // Advance to Step 3/5 (restricted_text)
     nextBtn.click();
     await fixture.whenStable();
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('3 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('3 / 5');
     expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe(
       'Allergies',
     );
@@ -275,20 +286,20 @@ describe('QuickFillWizardModalComponent', () => {
 
     await setAnswersKeepingFirstStep(FIRST_STEPS_ANSWERS);
 
-    // Advance to Step 4/6 (item_checkin scale_matrix)
+    // Advance to Step 4/5 (item_checkin scale_matrix)
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     await fixture.whenStable();
 
     const hostEl = fixture.nativeElement as HTMLElement;
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('4 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('4 / 5');
     expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe(
       'Check-ins',
     );
-    expect(hostEl.querySelector('.quick-fill__current-role')?.textContent?.trim()).toBe('General');
+    expect(roleNames()).toEqual(['Sua resposta']);
 
-    // Step 4/6: item_checkin (single-role) -> key '4' => enjoy
+    // Step 4/5: item_checkin (single-role) -> key '4' => enjoy
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' }));
     await fixture.whenStable();
 
@@ -296,13 +307,13 @@ describe('QuickFillWizardModalComponent', () => {
       itemId: 'item_checkin',
       patch: { primaryScale: ChecklistScaleLevelType.Enjoy },
     });
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 5');
     expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe(
       'Rope Bondage',
     );
-    expect(hostEl.querySelector('.quick-fill__current-role')?.textContent?.trim()).toBe('Giving');
+    expect(roleNames()).toEqual(['Giving', 'Receiving']);
 
-    // Step 5/6: item_rope primary -> Numpad5 => favorite, advances to item_rope secondary
+    // Step 5/5: item_rope primary -> Numpad5 => favorite, sem avançar até o outro papel
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '5', code: 'Numpad5' }));
     await fixture.whenStable();
 
@@ -310,10 +321,8 @@ describe('QuickFillWizardModalComponent', () => {
       itemId: 'item_rope',
       patch: { primaryScale: ChecklistScaleLevelType.Favorite },
     });
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
-    expect(hostEl.querySelector('.quick-fill__current-role')?.textContent?.trim()).toBe(
-      'Receiving',
-    );
+    expect(hostEl.querySelector('.quick-fill--completed')).toBeNull();
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 5');
   });
 
   // Cenário: item de escala respondido só com NotApplicable (valor 0), com a escala 0 disponível no catálogo.
@@ -345,17 +354,15 @@ describe('QuickFillWizardModalComponent', () => {
     await fixture.whenStable();
 
     const hostEl = fixture.nativeElement as HTMLElement;
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('4 / 6');
-    expect(hostEl.querySelector('.quick-fill__current-selected')?.textContent?.trim()).toBe(
-      'Not applicable',
-    );
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('4 / 5');
+    expect(hostEl.querySelector('.qf-scales__state')?.textContent?.trim()).toBe('Respondido');
     expect(
-      hostEl.querySelectorAll('.quick-fill__scale-btn--selected[aria-pressed="true"]'),
-    ).toHaveLength(1);
+      hostEl.querySelector('.qf-scales__scale--selected[aria-pressed="true"]')?.textContent,
+    ).toContain('Not applicable');
   });
 
   // Cenário: Limpeza da resposta atual com tecla 0 sem avançar o índice.
-  // Objetivo: Limpar secondaryScale do passo atual preservando a posição corrente.
+  // Objetivo: Limpar os dois papéis num único patch preservando a posição corrente.
   it('should clear current step answer on key 0 without advancing', async () => {
     await setAnswersKeepingFirstStep({
       ...FIRST_STEPS_ANSWERS,
@@ -369,14 +376,14 @@ describe('QuickFillWizardModalComponent', () => {
     const emitted: { itemId: string; patch: Partial<ItemResponseValue> }[] = [];
     component.answerChange.subscribe((val) => emitted.push(val));
 
-    // Move to Step 6/6 (item_rope secondary)
+    // Move to the last step (item_rope)
     for (let i = 0; i < 5; i++) {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     }
     await fixture.whenStable();
 
     const hostEl = fixture.nativeElement as HTMLElement;
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 5');
 
     fixture.componentRef.setInput('isComplete', false);
     await fixture.whenStable();
@@ -384,8 +391,10 @@ describe('QuickFillWizardModalComponent', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: '0' }));
     await fixture.whenStable();
 
-    expect(emitted).toEqual([{ itemId: 'item_rope', patch: { secondaryScale: undefined } }]);
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
+    expect(emitted).toStrictEqual([
+      { itemId: 'item_rope', patch: { primaryScale: undefined, secondaryScale: undefined } },
+    ]);
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 5');
     expect(hostEl.querySelector('.quick-fill__next-btn')).toBeNull();
 
     const finishBtn = hostEl.querySelector<HTMLButtonElement>('.quick-fill__finish-btn')!;
@@ -417,15 +426,15 @@ describe('QuickFillWizardModalComponent', () => {
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
     await fixture.whenStable();
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('2 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('2 / 5');
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
     await fixture.whenStable();
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('1 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('1 / 5');
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
     await fixture.whenStable();
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('1 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('1 / 5');
   });
 
   describe('next button blocking', () => {
@@ -455,7 +464,7 @@ describe('QuickFillWizardModalComponent', () => {
       await fixture.whenStable();
 
       const hostEl = fixture.nativeElement as HTMLElement;
-      expect(getCounter()).toBe('6 / 6');
+      expect(getCounter()).toBe('5 / 5');
       expect(hostEl.querySelector('.quick-fill__review-btn')).toBeNull();
 
       fixture.componentRef.setInput('isComplete', true);
@@ -485,7 +494,7 @@ describe('QuickFillWizardModalComponent', () => {
       getNextBtn().click();
       await fixture.whenStable();
 
-      expect(getCounter()).toBe('1 / 6');
+      expect(getCounter()).toBe('1 / 5');
       const alert = hostEl.querySelector('.quick-fill__validation-alert');
       expect(alert?.getAttribute('role')).toBe('alert');
       expect(alert?.textContent).toContain('Responda esta pergunta antes de avançar.');
@@ -497,16 +506,16 @@ describe('QuickFillWizardModalComponent', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
       await fixture.whenStable();
-      expect(getCounter()).toBe('1 / 6');
+      expect(getCounter()).toBe('1 / 5');
 
       await setAnswersKeepingFirstStep(FIRST_STEPS_ANSWERS);
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
       await fixture.whenStable();
-      expect(getCounter()).toBe('2 / 6');
+      expect(getCounter()).toBe('2 / 5');
 
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
       await fixture.whenStable();
-      expect(getCounter()).toBe('1 / 6');
+      expect(getCounter()).toBe('1 / 5');
     });
 
     // Cenário: pergunta atual respondida.
@@ -520,7 +529,7 @@ describe('QuickFillWizardModalComponent', () => {
 
       btn.click();
       await fixture.whenStable();
-      expect(getCounter()).toBe('2 / 6');
+      expect(getCounter()).toBe('2 / 5');
     });
 
     // Cenário: escala marcada como Não se aplica (0).
@@ -535,7 +544,7 @@ describe('QuickFillWizardModalComponent', () => {
       }
       await fixture.whenStable();
 
-      expect(getCounter()).toBe('4 / 6');
+      expect(getCounter()).toBe('4 / 5');
       expect(getNextBtn().getAttribute('aria-disabled')).toBe('false');
     });
 
@@ -570,7 +579,7 @@ describe('QuickFillWizardModalComponent', () => {
       await setAnswersKeepingFirstStep(FIRST_STEPS_ANSWERS);
       getNextBtn().click();
       await fixture.whenStable();
-      expect(getCounter()).toBe('2 / 6');
+      expect(getCounter()).toBe('2 / 5');
 
       expect(getNextBtn().getAttribute('aria-disabled')).toBe('false');
       const prev = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
@@ -579,7 +588,7 @@ describe('QuickFillWizardModalComponent', () => {
       expect(prev.disabled).toBe(false);
       prev.click();
       await fixture.whenStable();
-      expect(getCounter()).toBe('1 / 6');
+      expect(getCounter()).toBe('1 / 5');
     });
 
     // Cenário: escolha de escala em passo sem resposta prévia no input answers().
@@ -590,12 +599,12 @@ describe('QuickFillWizardModalComponent', () => {
         window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
       }
       await fixture.whenStable();
-      expect(getCounter()).toBe('4 / 6');
+      expect(getCounter()).toBe('4 / 5');
 
       window.dispatchEvent(new KeyboardEvent('keydown', { key: '3' }));
       await fixture.whenStable();
 
-      expect(getCounter()).toBe('5 / 6');
+      expect(getCounter()).toBe('5 / 5');
     });
   });
 
@@ -649,11 +658,11 @@ describe('QuickFillWizardModalComponent', () => {
     // Assert
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.querySelector('.quick-fill--completed')).toBeNull();
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 5');
     expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe(
       'Rope Bondage',
     );
-    expect(hostEl.querySelector('.quick-fill__current-role')?.textContent?.trim()).toBe('Giving');
+    expect(roleNames()).toEqual(['Giving', 'Receiving']);
   });
 
   // Cenário: Rascunho carregado com todas as perguntas respondidas, mas só um papel marcado na escala de papel duplo.
@@ -676,7 +685,7 @@ describe('QuickFillWizardModalComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.querySelector('.quick-fill--completed')).not.toBeNull();
     expect(hostEl.querySelector('app-completion-banner')).not.toBeNull();
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 5');
   });
 
   // Cenário: Página informa o checklist como completo pelo input isComplete.
@@ -708,12 +717,10 @@ describe('QuickFillWizardModalComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     hostEl.querySelector<HTMLButtonElement>('.quick-fill__prev-btn')?.click();
     await fixture.whenStable();
-    expect(hostEl.querySelector('.quick-fill__current-role')?.textContent?.trim()).toBe(
-      'Receiving',
-    );
+    expect(roleNames()).toEqual(['Giving', 'Receiving']);
 
     // Act
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' }));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }));
     await fixture.whenStable();
 
     // Assert
@@ -743,7 +750,7 @@ describe('QuickFillWizardModalComponent', () => {
     const hostEl = fixture.nativeElement as HTMLElement;
     expect(hostEl.querySelector('.quick-fill--completed')).not.toBeNull();
     expect(hostEl.querySelector('app-completion-banner')).not.toBeNull();
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 5');
     expect(completionEvents[completionEvents.length - 1]).toBe(true);
 
     const reviewSpy = jest.fn<void, []>();
@@ -764,14 +771,12 @@ describe('QuickFillWizardModalComponent', () => {
     expect(reviewSpy).toHaveBeenCalledTimes(1);
     expect(finishSpy).toHaveBeenCalledTimes(1);
 
-    // Clicar em Anterior volta da tela de conclusão para a última questão (6 / 6)
+    // Clicar em Anterior volta da tela de conclusão para a última questão (5 / 5)
     hostEl.querySelector<HTMLButtonElement>('.quick-fill__prev-btn')?.click();
     await fixture.whenStable();
     expect(hostEl.querySelector('.quick-fill--completed')).toBeNull();
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
-    expect(hostEl.querySelector('.quick-fill__current-role')?.textContent?.trim()).toBe(
-      'Receiving',
-    );
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 5');
+    expect(roleNames()).toEqual(['Giving', 'Receiving']);
     expect(completionEvents[completionEvents.length - 1]).toBe(false);
 
     // Selecionar resposta na última questão avança automaticamente para a tela de conclusão
@@ -783,16 +788,16 @@ describe('QuickFillWizardModalComponent', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     await fixture.whenStable();
     expect(hostEl.querySelector('.quick-fill--completed')).toBeNull();
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('6 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('5 / 5');
 
-    // Avançar novamente e limpar todas as respostas sai da tela de conclusão para 1 / 6
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' }));
+    // Avançar novamente e limpar todas as respostas sai da tela de conclusão para 1 / 5
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: '1' }));
     await fixture.whenStable();
     expect(hostEl.querySelector('.quick-fill--completed')).not.toBeNull();
 
     await setBaseInputs({ visible: true, answers: {} });
     expect(hostEl.querySelector('.quick-fill--completed')).toBeNull();
-    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('1 / 6');
+    expect(hostEl.querySelector('.quick-fill__counter')?.textContent?.trim()).toBe('1 / 5');
   });
 
   // Cenário: Catálogo já ordenado entregue ao Preenchimento Rápido com o metadado 'order' contradizendo a sequência recebida.
@@ -893,10 +898,10 @@ describe('QuickFillWizardModalComponent', () => {
     });
   });
 
-  // Cenário: pessoa no papel "Receber" de uma pergunta e a sequência é reordenada (troca de idioma).
-  // Objetivo: continuar na mesma pergunta e papel, na nova posição.
+  // Cenário: pessoa numa pergunta de dois papéis, com um lado só, e a sequência é reordenada (troca de idioma).
+  // Objetivo: continuar na mesma pergunta, na nova posição.
   it('should keep the current question and role when the steps are reordered', async () => {
-    // Arrange: vai até o último passo (item_rope, papel secundário).
+    // Arrange: vai até o último passo (item_rope, só o primeiro papel respondido).
     const hostEl = fixture.nativeElement as HTMLElement;
     const text = (selector: string): string | undefined =>
       hostEl.querySelector(selector)?.textContent?.trim();
@@ -922,8 +927,8 @@ describe('QuickFillWizardModalComponent', () => {
     });
 
     // Assert
-    expect(before).toEqual(['6 / 6', 'Rope Bondage']);
-    expect(text('.quick-fill__counter')).toBe('2 / 6');
+    expect(before).toEqual(['5 / 5', 'Rope Bondage']);
+    expect(text('.quick-fill__counter')).toBe('1 / 5');
     expect(text('.quick-fill__current-item')).toBe('Rope Bondage');
   });
 
@@ -1361,6 +1366,746 @@ describe('QuickFillWizardModalComponent', () => {
 
       // Assert
       expect(emitted.at(-1)).toEqual({ selectedOption: OTHER_OPTION_VALUE, otherText: '' });
+    });
+  });
+
+  describe('dual role step', () => {
+    type Emitted = { itemId: string; patch: Partial<ItemResponseValue> };
+    const { HardLimit, SoftLimit, Curious, Enjoy, Favorite, NotApplicable } =
+      ChecklistScaleLevelType;
+    const POSITIONS = [HardLimit, SoftLimit, Curious, Enjoy, Favorite];
+    const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const counter = (): string | undefined =>
+      host().querySelector('.quick-fill__counter')?.textContent?.trim();
+    const panel = (index: number): HTMLElement =>
+      host().querySelectorAll<HTMLElement>('.qf-scales__panel')[index];
+    const activeRole = (): number =>
+      Array.from(host().querySelectorAll('.qf-scales__panel')).findIndex((element) =>
+        element.classList.contains('qf-scales__panel--active'),
+      );
+    const press = (key: string, init: KeyboardEventInit = {}): void => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key, ...init }));
+    };
+    const rope = (patch: Partial<ItemResponseValue>): Emitted => ({ itemId: 'item_rope', patch });
+    const withRope = (answer?: ItemResponseValue): Record<string, ItemResponseValue> => ({
+      ...FIRST_STEPS_ANSWERS,
+      item_checkin: { primaryScale: Enjoy },
+      ...(answer ? { item_rope: answer } : {}),
+    });
+    const SECOND_RAIL = buildGroup({
+      id: 'grp_extra',
+      order: 3,
+      defaultDualRole: true,
+      rolePairId: ChecklistRolePairType.GivingReceiving,
+      items: [{ id: 'item_extra', type: ChecklistQuestionType.ScaleMatrix, dualRole: true }],
+    });
+    // Abre o passo de item_rope (índice 4) e registra os patches emitidos.
+    const openRope = async (
+      answer?: ItemResponseValue,
+      groups: readonly GroupDefinition[] = MOCK_GROUPS,
+    ): Promise<Emitted[]> => {
+      await setBaseInputs({ groups, answers: withRope(answer) });
+      component['currentIndex'].set(4);
+      await fixture.whenStable();
+      const emitted: Emitted[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+      return emitted;
+    };
+
+    // Cenário: cada número responde o primeiro papel, no passo aberto.
+    // Objetivo: patch só do primeiro papel, sem avançar.
+    it.each(['1', '2', '3', '4', '5'])('should answer only the first side with %s', async (key) => {
+      // Arrange
+      const emitted = await openRope();
+
+      // Act
+      press(key);
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted).toStrictEqual([rope({ primaryScale: POSITIONS[Number(key) - 1] })]);
+      expect(component['safeIndex']()).toBe(4);
+    });
+
+    // Cenário: cada letra, minúscula e maiúscula, responde o segundo papel.
+    // Objetivo: patch só do segundo papel, na posição da letra.
+    it.each(['q', 'w', 'e', 'r', 't', 'Q', 'W', 'E', 'R', 'T'])(
+      'should answer only the second side with %s',
+      async (key) => {
+        // Arrange
+        const emitted = await openRope();
+
+        // Act
+        press(key);
+        await fixture.whenStable();
+
+        // Assert
+        expect(emitted).toStrictEqual([
+          rope({ secondaryScale: POSITIONS['QWERT'.indexOf(key.toUpperCase())] }),
+        ]);
+        expect(component['safeIndex']()).toBe(4);
+      },
+    );
+
+    // Cenário: duas teclas em rajada, nas duas ordens, antes de answers() refletir a primeira.
+    // Objetivo: os dois lados respondidos, sem sobrescrever, e avanço para a pergunta seguinte.
+    it.each([
+      [
+        ['5', 't'],
+        [{ primaryScale: Favorite }, { secondaryScale: Favorite }],
+      ],
+      [
+        ['T', '5'],
+        [{ secondaryScale: Favorite }, { primaryScale: Favorite }],
+      ],
+    ])('should answer both sides and advance on burst %s', async (keys, patches) => {
+      // Arrange
+      const emitted = await openRope(undefined, [...MOCK_GROUPS, SECOND_RAIL]);
+
+      // Act
+      keys.forEach((key) => press(key));
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted).toStrictEqual(patches.map(rope));
+      expect(counter()).toBe('6 / 6');
+      expect(host().querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
+    });
+
+    // Cenário: rajada atravessando duas perguntas, com as respostas da página ainda não atualizadas.
+    // Objetivo: cada par vai para a sua pergunta e a última abre a conclusão.
+    it('should route a burst across two questions and open the completion screen', async () => {
+      // Arrange
+      const emitted = await openRope(undefined, [...MOCK_GROUPS, SECOND_RAIL]);
+
+      // Act
+      ['1', 'q', '2', 'w'].forEach((key) => press(key));
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted.map((event) => event.itemId)).toEqual([
+        'item_rope',
+        'item_rope',
+        'item_extra',
+        'item_extra',
+      ]);
+      expect(host().querySelector('.quick-fill--completed')).not.toBeNull();
+    });
+
+    // Cenário: "Não se aplica" vale 0.
+    // Objetivo: o 0 conta como respondido em cada papel.
+    it('should treat NotApplicable (0) as answered on both sides', async () => {
+      // Arrange
+      await openRope({ primaryScale: NotApplicable });
+      const beforeSecond = component['isCurrentStepAnswered']();
+
+      // Act
+      await setBaseInputs({
+        answers: withRope({ primaryScale: NotApplicable, secondaryScale: NotApplicable }),
+      });
+      component['currentIndex'].set(4);
+      await fixture.whenStable();
+
+      // Assert
+      expect(beforeSecond).toBe(false);
+      expect(component['isCurrentStepAnswered']()).toBe(true);
+    });
+
+    // Cenário: a mesma tecla de novo, em cada papel.
+    // Objetivo: desmarca só aquele papel, sem avançar.
+    it.each([
+      ['4', { primaryScale: undefined }],
+      ['w', { secondaryScale: undefined }],
+    ])('should unmark that side only when %s is repeated', async (key, patch) => {
+      // Arrange
+      const emitted = await openRope({ primaryScale: Enjoy, secondaryScale: SoftLimit });
+
+      // Act
+      press(key);
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted).toStrictEqual([rope(patch)]);
+      expect(component['safeIndex']()).toBe(4);
+    });
+
+    // Cenário: "=" sem resposta e com um ou dois lados respondidos.
+    // Objetivo: sem resposta não faz nada; senão copia (vale a do primeiro, inclusive 0) e avança.
+    it.each<[string, ItemResponseValue | undefined, ChecklistScaleLevelType | undefined]>([
+      ['no answer', undefined, undefined],
+      ['the first side', { primaryScale: NotApplicable }, NotApplicable],
+      ['the second side', { secondaryScale: Curious }, Curious],
+      ['both sides', { primaryScale: Enjoy, secondaryScale: SoftLimit }, Enjoy],
+    ])('should apply the same answer with %s', async (_label, answer, value) => {
+      // Arrange
+      const emitted = await openRope(answer, [...MOCK_GROUPS, SECOND_RAIL]);
+
+      // Act
+      press('=');
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted).toStrictEqual(
+        value === undefined ? [] : [rope({ primaryScale: value, secondaryScale: value })],
+      );
+      expect(component['safeIndex']()).toBe(value === undefined ? 4 : 5);
+    });
+
+    // Cenário: tecla mantida, atalhos com modificador e digitação em campo de texto.
+    // Objetivo: nada é respondido.
+    it('should ignore repeated keys, modifiers and text fields', async () => {
+      // Arrange
+      const emitted = await openRope({ primaryScale: Enjoy });
+      const input = document.createElement('input');
+      document.body.appendChild(input);
+
+      // Act
+      ['4', 'q', '=', '0'].forEach((key) => press(key, { repeat: true }));
+      press('q', { ctrlKey: true });
+      press('q', { altKey: true });
+      press('q', { metaKey: true });
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', bubbles: true }));
+      await fixture.whenStable();
+      input.remove();
+
+      // Assert
+      expect(emitted).toEqual([]);
+    });
+
+    // Cenário: letra e "=" numa pergunta de papel único, de escolha e de texto.
+    // Objetivo: sem efeito.
+    it.each([0, 1, 2, 3])('should ignore letters and "=" on step %i', async (index) => {
+      // Arrange
+      await setBaseInputs({ answers: { item_checkin: { primaryScale: Enjoy } } });
+      component['currentIndex'].set(index);
+      await fixture.whenStable();
+      const emitted: unknown[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+
+      // Act
+      ['q', 't', '='].forEach((key) => press(key));
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted).toEqual([]);
+      expect(component['safeIndex']()).toBe(index);
+    });
+
+    // Cenário: "Próximo" com um lado só respondido.
+    // Objetivo: fica bloqueado e o aviso e o anúncio dizem qual lado falta.
+    it.each([
+      [{ primaryScale: Enjoy }, 'Receiving'],
+      [{ secondaryScale: Enjoy }, 'Giving'],
+    ])('should block next and name the missing side for %o', async (answer, missing) => {
+      // Arrange
+      await openRope(answer, [...MOCK_GROUPS, SECOND_RAIL]);
+
+      // Act
+      host().querySelector<HTMLButtonElement>('.quick-fill__next-btn')?.click();
+      await fixture.whenStable();
+
+      // Assert
+      expect(component['safeIndex']()).toBe(4);
+      expect(host().querySelector('.quick-fill__validation-alert')?.textContent?.trim()).toBe(
+        `Falta responder: ${missing}.`,
+      );
+      expect(host().querySelector('.sr-only[aria-live="polite"]')?.textContent?.trim()).toBe(
+        `Falta responder: ${missing}.`,
+      );
+    });
+
+    // Cenário: retomada com um lado só numa pergunta de dois papéis, sem o checklist completo.
+    // Objetivo: abrir nessa pergunta, com o lado que falta em destaque.
+    it('should resume on a question with a single side answered', async () => {
+      // Arrange
+      await setBaseInputs({ visible: false });
+      fixture.componentRef.setInput('isComplete', false);
+
+      // Act
+      await setBaseInputs({ visible: true, answers: withRope({ primaryScale: Enjoy }) });
+
+      // Assert
+      expect(counter()).toBe('5 / 5');
+      expect(activeRole()).toBe(1);
+    });
+
+    // Cenário: toque no outro lado, depois uma resposta.
+    // Objetivo: o destaque segue o toque e volta ao primeiro lado sem resposta.
+    it('should move the highlight on touch and back to the missing side after answering', async () => {
+      // Arrange
+      await openRope(undefined, [...MOCK_GROUPS, SECOND_RAIL]);
+      const initial = activeRole();
+
+      // Act
+      panel(1).querySelector<HTMLElement>('.qf-scales__head')?.click();
+      await fixture.whenStable();
+      const touched = activeRole();
+      panel(1).querySelectorAll<HTMLButtonElement>('.qf-scales__scale')[0].click();
+      await fixture.whenStable();
+
+      // Assert
+      expect([initial, touched, activeRole()]).toEqual([0, 1, 0]);
+    });
+
+    // Cenário: clique na escala já marcada.
+    // Objetivo: não desmarca.
+    it('should keep the marked scale on click', async () => {
+      // Arrange
+      const emitted = await openRope({ primaryScale: HardLimit });
+
+      // Act
+      panel(0).querySelectorAll<HTMLButtonElement>('.qf-scales__scale')[0].click();
+      await fixture.whenStable();
+
+      // Assert
+      expect(emitted).toStrictEqual([rope({ primaryScale: HardLimit })]);
+    });
+
+    // Cenário: botões "Usar a mesma resposta nos dois" e "Limpar".
+    // Objetivo: um único patch com os dois papéis.
+    it('should emit both sides from the same and clear buttons', async () => {
+      // Arrange
+      const emitted = await openRope({ secondaryScale: Curious });
+
+      // Act
+      host().querySelector<HTMLButtonElement>('.qf-scales__action--clear')?.click();
+      await setBaseInputs({ answers: withRope({ secondaryScale: Curious }) });
+      host().querySelector<HTMLButtonElement>('.qf-scales__action--same')?.click();
+
+      // Assert
+      expect(emitted).toStrictEqual([
+        rope({ primaryScale: undefined, secondaryScale: undefined }),
+        rope({ primaryScale: Curious, secondaryScale: Curious }),
+      ]);
+    });
+
+    // Cenário: leitura em voz alta com um lado respondido.
+    // Objetivo: a pergunta uma vez e, para cada papel, o nome e a resposta.
+    it('should read the question once and each side with its answer', async () => {
+      // Arrange
+      await openRope({ primaryScale: Enjoy });
+      const spoken: string[] = [];
+      component.readAloud.subscribe((text) => spoken.push(text));
+
+      // Act
+      host().querySelector<HTMLButtonElement>('.quick-fill__speak-btn')?.click();
+
+      // Assert
+      expect(spoken).toEqual(['Bondage. Rope Bondage. Giving: Enjoy. Receiving: Falta responder']);
+    });
+
+    // Cenário: dica de atalhos da pergunta de dois papéis.
+    // Objetivo: citar os dois papéis e as duas fileiras.
+    it('should describe both key rows in the hint', async () => {
+      // Arrange / Act
+      await openRope();
+
+      // Assert
+      const hint = host().querySelector('.quick-fill__hint')?.textContent;
+      expect(hint).toContain('1–6 respondem "Giving"');
+      expect(hint).toContain('Q W E R T Y respondem "Receiving"');
+    });
+  });
+
+  // Cenário: tamanho do catálogo entregue ao assistente.
+  // Objetivo: um passo por pergunta, 51 na Mínima e 186 na Completa.
+  it.each([
+    ['Minimal', minimalCatalog, 51],
+    ['Complete', completeCatalog, 186],
+  ])('should build one step per question of the %s catalog', (_edition, catalog, total) => {
+    // Arrange
+    const groups = catalog.groups as unknown as readonly GroupDefinition[];
+
+    // Act
+    const steps = buildQuickFillSteps(groups, MOCK_TEXTS, 'Your answer');
+
+    // Assert
+    expect(steps).toHaveLength(total);
+    expect(new Set(steps.map((step) => step.key)).size).toBe(total);
+  });
+
+  describe('held activation keys and external overlays', () => {
+    const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const holdKey = (element: Element, key: string): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        repeat: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      element.dispatchEvent(event);
+      return event;
+    };
+
+    // Cenário: Enter ou Espaço mantido numa opção, numa recusa ou no "Limpar" da escolha única.
+    // Objetivo: a repetição é cancelada e não responde a pergunta seguinte.
+    it.each(['Enter', ' '])(
+      'should cancel a repeated %j on single choice options, opt-outs and clear',
+      (key) => {
+        // Arrange
+        const targets = [
+          ...host().querySelectorAll('[role="radio"]'),
+          host().querySelector('.quick-fill__clear-btn')!,
+        ];
+
+        // Act
+        const events = targets.map((target) => holdKey(target, key));
+
+        // Assert
+        expect(host().querySelectorAll('.quick-fill__opt-out [role="radio"]')).toHaveLength(2);
+        expect(events.every((event) => event.defaultPrevented)).toBe(true);
+      },
+    );
+
+    // Cenário: botão "Limpar" padrão.
+    // Objetivo: o texto vem dos rótulos padrão e o atalho é decorativo.
+    it('should hide the clear shortcut from assistive technology', () => {
+      // Arrange / Act
+      const button = host().querySelector('.quick-fill__clear-btn')!;
+
+      // Assert
+      expect(button.textContent).toContain('Limpar');
+      expect(button.querySelector('.quick-fill__shortcut')?.getAttribute('aria-hidden')).toBe(
+        'true',
+      );
+    });
+
+    // Cenário: tecla vinda de menu, lista ou diálogo aberto fora do assistente.
+    // Objetivo: não responder, navegar nem fechar.
+    it.each(['menu', 'listbox', 'dialog', 'alertdialog'])(
+      'should ignore shortcuts coming from an external %s',
+      async (role) => {
+        // Arrange
+        const overlay = document.createElement('div');
+        overlay.setAttribute('role', role);
+        const button = overlay.appendChild(document.createElement('button'));
+        document.body.appendChild(overlay);
+        const emitted = jest.fn();
+        const closed = jest.fn();
+        component.answerChange.subscribe(emitted);
+        component.visibleChange.subscribe(closed);
+
+        // Act
+        ['1', '0', 'ArrowDown', 'Escape'].forEach((key) =>
+          button.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })),
+        );
+        await fixture.whenStable();
+        overlay.remove();
+
+        // Assert
+        expect(emitted).not.toHaveBeenCalled();
+        expect(closed).not.toHaveBeenCalled();
+        expect(component['safeIndex']()).toBe(0);
+      },
+    );
+
+    // Cenário: menu do cabeçalho aberto, com o foco ainda no botão que o abriu.
+    // Objetivo: os atalhos não valem.
+    it('should ignore shortcuts from the trigger of an open menu', () => {
+      // Arrange
+      const trigger = document.createElement('button');
+      trigger.setAttribute('aria-haspopup', 'menu');
+      trigger.setAttribute('aria-expanded', 'true');
+      document.body.appendChild(trigger);
+      const emitted = jest.fn();
+      component.answerChange.subscribe(emitted);
+
+      // Act
+      trigger.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+      trigger.remove();
+
+      // Assert
+      expect(emitted).not.toHaveBeenCalled();
+    });
+
+    // Cenário: o foco se perdeu (tecla no `body`) com o gatilho aberto, fechado ou aberto mas escondido pelo layout.
+    // Objetivo: só o painel aberto e visível impede os atalhos.
+    it.each([
+      ['true', true, 0],
+      ['false', true, 1],
+      ['true', false, 1],
+    ])(
+      'should handle a key on the body with a trigger expanded=%s visible=%s',
+      (expanded, visible, calls) => {
+        // Arrange
+        const trigger = document.createElement('button');
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.setAttribute('aria-expanded', expanded);
+        trigger.checkVisibility = () => visible;
+        document.body.appendChild(trigger);
+        const emitted = jest.fn();
+        component.answerChange.subscribe(emitted);
+
+        // Act
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+        trigger.remove();
+
+        // Assert
+        expect(emitted).toHaveBeenCalledTimes(calls);
+      },
+    );
+
+    // Cenário: tecla vinda do próprio diálogo do assistente.
+    // Objetivo: o atalho continua valendo.
+    it('should keep the shortcuts inside its own dialog', () => {
+      // Arrange
+      const emitted = jest.fn();
+      component.answerChange.subscribe(emitted);
+
+      // Act
+      host()
+        .querySelector('[role="dialog"] .quick-fill__speak-btn')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+
+      // Assert
+      expect(emitted).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('blocked next button on touch only devices', () => {
+    // Cenário: aparelho sem cursor, com o avanço bloqueado.
+    // Objetivo: sem tooltip sobre as opções, mas com nome e descrição acessíveis.
+    it('should replace the tooltip with an accessible description', async () => {
+      // Arrange
+      jest.spyOn(BreakpointObserver.prototype, 'isMatched').mockReturnValue(true);
+      jest
+        .spyOn(BreakpointObserver.prototype, 'observe')
+        .mockReturnValue(of({ matches: true, breakpoints: {} }));
+      fixture.destroy();
+      fixture = TestBed.createComponent(QuickFillWizardModalComponent);
+      component = fixture.componentInstance;
+      await setBaseInputs();
+      const hostEl = fixture.nativeElement as HTMLElement;
+      const next = hostEl.querySelector<HTMLButtonElement>('.quick-fill__next-btn')!;
+
+      // Act
+      next.focus();
+      next.dispatchEvent(new MouseEvent('mouseenter'));
+      await fixture.whenStable();
+
+      // Assert
+      expect(document.querySelector('mat-tooltip-component')).toBeNull();
+      expect(next.textContent?.trim()).toBe('Próximo');
+      const description = hostEl.querySelector(`#${next.getAttribute('aria-describedby')}`);
+      expect(description?.textContent?.trim()).toBe('Responda esta pergunta para continuar.');
+      jest.restoreAllMocks();
+    });
+  });
+
+  // Cenário: botão de um menu fechado com o foco, depois de o menu ser usado.
+  // Objetivo: os atalhos continuam valendo.
+  it('should keep the shortcuts on the trigger of a closed menu', () => {
+    // Arrange
+    const trigger = document.createElement('button');
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-expanded', 'false');
+    document.body.appendChild(trigger);
+    const emitted = jest.fn();
+    component.answerChange.subscribe(emitted);
+
+    // Act
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+    trigger.remove();
+
+    // Assert
+    expect(emitted).toHaveBeenCalledTimes(1);
+  });
+
+  // Cenário: Enter ou Espaço nas opções e recusas de múltipla escolha, mantidos e depois acionados uma vez.
+  // Objetivo: a repetição é cancelada e o primeiro acionamento continua marcando.
+  it.each(['Enter', ' '])(
+    'should cancel only a repeated %j on multiple choice options and opt-outs',
+    async (key) => {
+      // Arrange
+      await setBaseInputs({ answers: { item_safeword: { selectedOption: 'opt_a' } } });
+      const boxes = [
+        ...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+          '[role="checkbox"]',
+        ),
+      ];
+      const emitted = jest.fn();
+      component.answerChange.subscribe(emitted);
+      const press = (element: Element, repeat: boolean): boolean => {
+        const event = new KeyboardEvent('keydown', {
+          key,
+          repeat,
+          bubbles: true,
+          cancelable: true,
+        });
+        element.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+
+      // Act
+      const repeated = boxes.map((box) => press(box, true));
+      const first = boxes.map((box) => press(box, false));
+      boxes[0].click();
+
+      // Assert
+      expect(boxes.length).toBeGreaterThan(3);
+      expect(repeated.every(Boolean)).toBe(true);
+      expect(first.some(Boolean)).toBe(false);
+      expect(emitted).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  describe('focus and question visibility', () => {
+    const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const card = (): HTMLElement => host().querySelector<HTMLElement>('.quick-fill__current')!;
+    const press = async (key: string): Promise<void> => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await fixture.whenStable();
+    };
+    let scroll: jest.Mock;
+    let banner: HTMLElement;
+    let cardTop: number;
+    let titleBottom: number;
+
+    beforeEach(async () => {
+      scroll = jest.fn();
+      cardTop = -40;
+      titleBottom = 0;
+      HTMLElement.prototype.scrollIntoView = scroll;
+      banner = document.createElement('div');
+      banner.setAttribute('role', 'banner');
+      document.body.appendChild(banner);
+      jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: HTMLElement,
+      ) {
+        return { top: cardTop, bottom: this === banner ? 60 : titleBottom } as DOMRect;
+      });
+      fixture.componentRef.setInput('inline', true);
+      await fixture.whenStable();
+    });
+
+    afterEach(() => {
+      banner.remove();
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    });
+
+    // Cenário: abertura com o cartão fora da área visível.
+    // Objetivo: não rolar.
+    it('should not scroll on opening', () => {
+      // Arrange / Act / Assert
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
+    // Cenário: troca de pergunta com o cartão acima da tela ou atrás do cabeçalho.
+    // Objetivo: rolar até o topo do cartão.
+    it.each([-40, 59])('should reveal the card when its top is at %i', async (top) => {
+      // Arrange
+      cardTop = top;
+
+      // Act
+      await press('1');
+      await setBaseInputs({ answers: { item_safeword: { selectedOption: 'opt_a' } } });
+
+      // Assert
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll).toHaveBeenCalledWith({ block: 'start' });
+    });
+
+    // Cenário: troca de pergunta com o topo do cartão já visível.
+    // Objetivo: não rolar.
+    it('should not scroll when the card is already visible', async () => {
+      // Arrange
+      cardTop = 60;
+
+      // Act
+      await press('1');
+
+      // Assert
+      expect(card().textContent).toContain('Aftercare');
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
+    // Cenário: marcar e desmarcar um lado, na mesma pergunta.
+    // Objetivo: não rolar.
+    it('should not scroll while the question stays the same', async () => {
+      // Arrange
+      await setBaseInputs({
+        answers: { ...FIRST_STEPS_ANSWERS, item_checkin: { primaryScale: 1 } },
+      });
+      scroll.mockClear();
+      await press('ArrowUp');
+      scroll.mockClear();
+
+      // Act
+      await press('0');
+
+      // Assert
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
+    // Cenário: respostas chegam depois da abertura e mudam o passo retomado, sem interação.
+    // Objetivo: conta como abertura e não rola.
+    it('should not scroll when the resumed step changes without interaction', async () => {
+      // Arrange / Act
+      await setBaseInputs({ answers: FIRST_STEPS_ANSWERS });
+
+      // Assert
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
+    // Cenário: assistente em diálogo, que tem rolagem própria.
+    // Objetivo: não rolar a página.
+    it('should not scroll the page in dialog mode', async () => {
+      // Arrange
+      fixture.componentRef.setInput('inline', false);
+      await fixture.whenStable();
+
+      // Act
+      await press('1');
+
+      // Assert
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
+    // Cenário: foco pedido depois de escolher o modo com o ponteiro.
+    // Objetivo: o cartão da pergunta, focável e nomeado, recebe o foco; já visível, a página não rola.
+    it('should focus the current question', () => {
+      // Arrange
+      cardTop = 60;
+      const focus = jest.spyOn(card(), 'focus');
+
+      // Act
+      component.focusQuestion();
+
+      // Assert
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      expect(document.activeElement).toBe(card());
+      expect(card().getAttribute('tabindex')).toBe('-1');
+      expect(card().getAttribute('aria-label')).toBe('Safeword');
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
+    // Cenário: a pessoa já tinha rolado a página quando escolheu o modo com o ponteiro.
+    // Objetivo: mostrar o topo da pergunta escondida.
+    it('should reveal the hidden question when focusing it', () => {
+      // Arrange
+      cardTop = -40;
+
+      // Act
+      component.focusQuestion();
+
+      // Assert
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll).toHaveBeenCalledWith({ block: 'start' });
+    });
+
+    // Cenário: no celular, o seletor de modo aberto empurra a pergunta para baixo da tela.
+    // Objetivo: mostrar a pergunta escolhida com o toque.
+    it('should reveal the question below the screen when focusing it', () => {
+      // Arrange
+      cardTop = window.innerHeight;
+      titleBottom = window.innerHeight + 40;
+
+      // Act
+      component.focusQuestion();
+
+      // Assert
+      expect(scroll).toHaveBeenCalledTimes(1);
+      expect(scroll).toHaveBeenCalledWith({ block: 'start' });
     });
   });
 });

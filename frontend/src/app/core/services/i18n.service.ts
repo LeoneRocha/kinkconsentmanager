@@ -206,8 +206,16 @@ export class I18nService {
       return { primary };
     }
 
-    const secondary = this.resolveRaw(`roles.${legacyKey}.secondary`);
-    return secondary !== null ? { primary, secondary } : { primary };
+    const labels: { -readonly [K in keyof ResolvedRolePairLabels]: ResolvedRolePairLabels[K] } = {
+      primary,
+    };
+    for (const field of ['secondary', 'primaryPhrase', 'secondaryPhrase'] as const) {
+      const value = this.resolveRaw(`roles.${legacyKey}.${field}`);
+      if (value !== null) {
+        labels[field] = value;
+      }
+    }
+    return labels;
   }
 
   /**

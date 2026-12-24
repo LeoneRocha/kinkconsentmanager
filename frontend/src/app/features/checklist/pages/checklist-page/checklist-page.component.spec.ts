@@ -8,13 +8,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { ChecklistSchema, ChecklistViewMode } from '../../../../core/models';
+import { ChecklistSchema, ChecklistViewMode, ItemResponseValue } from '../../../../core/models';
 import {
   ChecklistCatalogRequest,
   DEFAULT_CHECKLIST_CATALOG_REQUEST,
 } from '../../../../core/repositories';
 import {
   API_BASE_URL,
+  AccessibilityService,
   AuthService,
   ChecklistAutosaveService,
   ChecklistStateService,
@@ -155,6 +156,7 @@ const PT_BR_TRANSLATIONS = {
     curious: 'Curiosidade',
     enjoy: 'Gosto',
     favorite: 'Favorito',
+    not_applicable: 'Não se aplica',
   },
   roles: {
     general: { primary: 'Geral' },
@@ -770,8 +772,8 @@ describe('ChecklistPageComponent', () => {
       'Bondage com Cordas',
     );
 
-    // Selecting scale on last step re-enters the QuickFill completion screen
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' }));
+    // Answering the missing side of the last step re-enters the QuickFill completion screen
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }));
     await fixture.whenStable();
     expect(hostEl.querySelector('.quick-fill--completed app-completion-banner')).not.toBeNull();
 
@@ -865,5 +867,170 @@ describe('ChecklistPageComponent', () => {
     await fixture.whenStable();
 
     expect(checklistState.answers()).toEqual({});
+  });
+
+  describe('answer announcements', () => {
+    const { HardLimit, Favorite, NotApplicable } = ChecklistScaleLevelType;
+
+    const openWithCaptions = async (mode: ChecklistViewMode): Promise<jest.SpyInstance> => {
+      await createTestModule(() => of(MOCK_SCHEMA));
+      await startInMode(mode);
+      const accessibility = TestBed.inject(AccessibilityService);
+      jest.spyOn(accessibility, 'visualCaptionsEnabled').mockReturnValue(true);
+      return jest.spyOn(accessibility, 'announce').mockImplementation(() => undefined);
+    };
+    const answerRope = (patch: Partial<ItemResponseValue>, fromQuickFill: boolean): void =>
+      fixture.componentInstance['onAnswerChange']({ itemId: 'item_rope', patch }, fromQuickFill);
+
+    // Cenário: respostas de uma pergunta de dois papéis no Preenchimento Rápido, inclusive o 0 e desmarcar.
+    // Objetivo: anunciar papel e resposta, sem repetir a pergunta.
+    it.each([
+      [{ primaryScale: Favorite }, 'Ativo: Favorito'],
+      [{ secondaryScale: NotApplicable }, 'Passivo: Não se aplica'],
+      [
+        { primaryScale: HardLimit, secondaryScale: HardLimit },
+        'Ativo: Limite Rígido. Passivo: Limite Rígido',
+      ],
+      [{ secondaryScale: undefined }, 'Passivo: Falta responder'],
+    ])('should announce the role in quick fill for %j', async (patch, expected) => {
+      // Arrange
+      const announce = await openWithCaptions('quick_fill');
+
+      // Act
+      answerRope(patch, true);
+
+      // Assert
+      expect(announce).toHaveBeenCalledWith(expected);
+    });
+
+    // Cenário: a mesma pergunta respondida em outro modo.
+    // Objetivo: a pergunta vem antes do papel.
+    it('should announce the question and the role in the other modes', async () => {
+      // Arrange
+      const announce = await openWithCaptions('stepper');
+
+      // Act
+      answerRope({ secondaryScale: Favorite }, false);
+
+      // Assert
+      expect(announce).toHaveBeenCalledWith('Bondage com Cordas, Passivo: Favorito');
+    });
+
+    // Cenário: atalho no assistente embutido na página.
+    // Objetivo: o assistente é identificado como origem da resposta.
+    it('should announce only the role when the answer comes from the wizard', async () => {
+      // Arrange
+      const announce = await openWithCaptions('quick_fill');
+      checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      await fixture.whenStable();
+
+      // Act
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q' }));
+      await fixture.whenStable();
+
+      // Assert
+      expect(announce).toHaveBeenCalledWith('Passivo: Limite Rígido');
+    });
+  });
+
+  describe('quick fill layout and focus', () => {
+    const pageClass = (): boolean =>
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('.checklist-page')!
+        .classList.contains('checklist-page--quick-fill');
+
+    // Cenário: cada modo de preenchimento e o painel de revisão sobre o Preenchimento Rápido.
+    // Objetivo: só o Preenchimento Rápido solta o bloco fixo do topo.
+    it.each([
+      ['quick_fill', true],
+      ['stepper', false],
+      ['classic', false],
+      ['full', false],
+    ] as const)('should release the sticky block in %s: %s', async (mode, released) => {
+      // Arrange
+      await createTestModule(() => of(MOCK_SCHEMA));
+
+      // Act
+      await startInMode(mode);
+
+      // Assert
+      expect(pageClass()).toBe(released);
+    });
+
+    // Cenário: revisão aberta a partir do Preenchimento Rápido.
+    // Objetivo: o bloco do topo volta a ser fixo.
+    it('should keep the sticky block on the review panel', async () => {
+      // Arrange
+      await createTestModule(() => of(MOCK_SCHEMA));
+      await startInMode('quick_fill');
+
+      // Act
+      fixture.componentInstance['onReviewChecklist']();
+      await fixture.whenStable();
+
+      // Assert
+      expect(pageClass()).toBe(false);
+    });
+
+    // Cenário: modo escolhido no seletor com ponteiro e com teclado.
+    // Objetivo: só o ponteiro leva o foco ao cartão da pergunta.
+    it.each([
+      [1, true],
+      [0, false],
+    ])('should move the focus after a selection with detail %i: %s', async (detail, moved) => {
+      // Arrange
+      await createTestModule(() => of(MOCK_SCHEMA));
+      await startInMode('stepper');
+      const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        'app-checklist-view-section mat-button-toggle button',
+      )!;
+      button.focus();
+
+      // Act
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true, detail }));
+      await fixture.whenStable();
+
+      // Assert
+      const card = (fixture.nativeElement as HTMLElement).querySelector('.quick-fill__current');
+      expect(card).not.toBeNull();
+      expect(document.activeElement === card).toBe(moved);
+    });
+  });
+
+  describe('answer announcements without two roles', () => {
+    const singleRoleSchema: ChecklistSchema = {
+      ...MOCK_SCHEMA,
+      groups: [
+        ...MOCK_SCHEMA.groups,
+        buildGroup({
+          id: 'grp_care',
+          order: 3,
+          defaultDualRole: false,
+          rolePairId: ChecklistRolePairType.General,
+          items: [{ id: 'item_checkin', type: ChecklistQuestionType.ScaleMatrix, dualRole: false }],
+        }),
+      ],
+    };
+
+    // Cenário: resposta de escala de papel único e de pergunta sem escala, com legendas ligadas.
+    // Objetivo: anunciar a pergunta, com o valor quando há escala, sem nome de papel.
+    it.each([
+      ['item_checkin', { primaryScale: ChecklistScaleLevelType.Favorite }, /^[^:,]+: Favorito$/],
+      ['item_safeword', { selectedOption: 'opt_traffic' }, /^[^:,]+$/],
+    ])('should announce %s without a role', async (itemId, patch, expected) => {
+      // Arrange
+      await createTestModule(() => of(singleRoleSchema));
+      await startInMode('quick_fill');
+      const accessibility = TestBed.inject(AccessibilityService);
+      jest.spyOn(accessibility, 'visualCaptionsEnabled').mockReturnValue(true);
+      const announce = jest.spyOn(accessibility, 'announce').mockImplementation(() => undefined);
+
+      // Act
+      fixture.componentInstance['onAnswerChange']({ itemId, patch }, true);
+
+      // Assert
+      expect(announce).toHaveBeenCalledWith(expect.stringMatching(expected));
+    });
   });
 });

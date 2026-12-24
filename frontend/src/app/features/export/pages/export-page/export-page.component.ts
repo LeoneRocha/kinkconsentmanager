@@ -30,9 +30,7 @@ import {
   AuthService,
   BackgroundTaskWorkerService,
   ChecklistAutosaveService,
-  ChecklistSessionService,
   ChecklistStateService,
-  DraftImportWorkerService,
   I18nService,
   ProfileApiService,
   TelemetryService,
@@ -47,7 +45,7 @@ import {
   ReadAloudButtonComponent,
 } from '../../../../shared/components';
 import { ExportActionsToolbarComponent } from '../../components/export-actions-toolbar';
-import { ExportBackupRestoreComponent } from '../../components/export-backup-restore';
+import { ExportBackupComponent } from '../../components/export-backup';
 import {
   ExportSharePanelComponent,
   ShareGeneratePayload,
@@ -70,7 +68,7 @@ import { buildProfileExportSection } from '../../utils';
     MatButtonModule,
     MatProgressSpinnerModule,
     ExportActionsToolbarComponent,
-    ExportBackupRestoreComponent,
+    ExportBackupComponent,
     ExportSharePanelComponent,
     FullGridPreviewComponent,
     ProfileInterestsPreviewComponent,
@@ -82,12 +80,10 @@ import { buildProfileExportSection } from '../../utils';
 })
 export class ExportPageComponent implements OnInit {
   private readonly checklistState = inject(ChecklistStateService);
-  private readonly checklistSession = inject(ChecklistSessionService);
   private readonly autosave = inject(ChecklistAutosaveService);
   private readonly auth = inject(AuthService);
   private readonly profileApi = inject(ProfileApiService);
   private readonly profileState = inject(UserProfileStateService);
-  private readonly draftImportWorker = inject(DraftImportWorkerService);
   private readonly backgroundWorker = inject(BackgroundTaskWorkerService);
   private readonly i18n = inject(I18nService);
   private readonly checklistCatalog = inject(ChecklistCatalogService);
@@ -106,7 +102,7 @@ export class ExportPageComponent implements OnInit {
   /** Contêiner capturado na exportação em PNG. */
   private readonly pngCaptureContainer = viewChild<ElementRef<HTMLElement>>('pngCaptureContainer');
   /** Data de geração exibida na pré-visualização. */
-  private readonly generatedAtDate = signal<Date>(new Date());
+  private readonly generatedAtDate = new Date();
 
   /** Indica se o schema está sendo carregado. */
   protected readonly isLoadingSchema = signal<boolean>(false);
@@ -189,7 +185,7 @@ export class ExportPageComponent implements OnInit {
 
   /** Data de geração formatada no idioma atual. */
   protected readonly generatedAtValue = computed<string>(() => {
-    const date = this.generatedAtDate();
+    const date = this.generatedAtDate;
     const lang = this.i18n.currentLang();
     try {
       return new Intl.DateTimeFormat(lang, {
@@ -264,13 +260,12 @@ export class ExportPageComponent implements OnInit {
     );
   }
 
-  /** Texto de leitura em voz alta da etapa 3 (backup e restauração). */
+  /** Texto de leitura em voz alta da etapa 3 (backup). */
   protected speechForStep3(): string {
     return this.joinSpeech(
       this.t('exportStep3Title'),
       this.t('exportStep3Hint'),
       this.t('exportJson'),
-      this.t('importJson'),
     );
   }
 
@@ -650,68 +645,6 @@ export class ExportPageComponent implements OnInit {
       const draft = this.checklistState.exportDraftSnapshot(this.i18n.currentLang());
       const result = this.jsonDraft.exportDraft(draft, this.buildDraftFilename());
       this.notifyExportResult(result, Date.now() - startedAt);
-    } finally {
-      this.busyFormat.set(null);
-    }
-  }
-
-  /** Importa um rascunho JSON, restaurando as respostas, ou informa o erro encontrado. */
-  protected async onImportJsonFile(file: File): Promise<void> {
-    const activeSchema = this.schema();
-    if (!activeSchema || this.busyFormat() !== null) {
-      return;
-    }
-
-    this.busyFormat.set('json');
-    try {
-      const outcome = await this.draftImportWorker.importDraftFile(
-        file,
-        activeSchema.schemaVersion,
-      );
-      const validation = outcome.validation;
-
-      if (validation.valid && validation.draft) {
-        const imported = await this.checklistSession.importDraft(validation.draft);
-        if (imported !== 'imported') {
-          return; // cancelada na confirmação ou recusada (o serviço já avisou); nada mudou
-        }
-        this.generatedAtDate.set(new Date());
-        this.telemetry.trackEvent('checklist_json_imported', {
-          source: 'export_page',
-          status: 'success',
-          processed_in_worker: String(outcome.processedInWorker),
-        });
-        this.feedbackHost.success(`${this.t('importJson')} — ${this.t('importSuccess')}`, {
-          actionLabel: this.t('notificationOkAction'),
-          duration: 4000,
-        });
-        return;
-      }
-
-      const isIncompatibleVersion = validation.errors.some((error) =>
-        error.toLowerCase().includes('incompatible'),
-      );
-      this.telemetry.trackEvent('checklist_json_imported', {
-        source: 'export_page',
-        status: 'error',
-        processed_in_worker: String(outcome.processedInWorker),
-      });
-      this.feedbackHost.error(
-        `${this.t('importJson')} — ${
-          isIncompatibleVersion
-            ? this.t('importErrorIncompatibleVersion')
-            : this.t('importErrorInvalidJson')
-        }`,
-        {
-          actionLabel: this.t('notificationOkAction'),
-          duration: 5000,
-        },
-      );
-    } catch {
-      this.feedbackHost.error(`${this.t('importJson')} — ${this.t('importErrorInvalidJson')}`, {
-        actionLabel: this.t('notificationOkAction'),
-        duration: 5000,
-      });
     } finally {
       this.busyFormat.set(null);
     }

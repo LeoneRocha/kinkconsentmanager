@@ -1,0 +1,64 @@
+/** Rótulos textuais do assistente de preenchimento rápido. */
+export interface QuickFillLabels {
+  readonly title: string;
+  readonly prev: string;
+  readonly next: string;
+  readonly clearKey: string;
+  readonly shortcutHint: string;
+  /** Dica da escolha única; `{count}` é a quantidade de atalhos numéricos. */
+  readonly choiceHint?: string;
+  /** Dica da escolha múltipla; `{count}` é a quantidade de atalhos numéricos. */
+  readonly multipleHint?: string;
+  /** Dica do texto livre, em que os atalhos numéricos não valem. */
+  readonly textHint?: string;
+  readonly empty: string;
+  readonly close: string;
+  readonly prefilledBadge?: string;
+  readonly prefilledBadgeAria?: string;
+  readonly nextBlocked?: string;
+  readonly incompleteAlert?: string;
+  /** Título do lado nas perguntas de um papel só. */
+  readonly singleRole?: string;
+  readonly answered?: string;
+  readonly pending?: string;
+  readonly change?: string;
+  readonly answer?: string;
+  readonly sameAnswer?: string;
+  /** Texto do botão de limpar, sem a tecla. */
+  readonly clear?: string;
+  /** Aviso do lado que falta; `{role}` é o nome do papel. */
+  readonly roleMissing?: string;
+  /** Dica das perguntas com dois papéis; `{primary}` e `{secondary}` são os nomes. */
+  readonly dualHint?: string;
+}
+
+/** Rótulos padrão do preenchimento rápido, usados quando nenhum conjunto traduzido é informado. */
+export const DEFAULT_QUICK_FILL_LABELS: Required<
+  Omit<QuickFillLabels, 'prefilledBadge' | 'prefilledBadgeAria'>
+> = {
+  title: 'Preenchimento Rápido',
+  prev: 'Anterior',
+  next: 'Próximo',
+  clearKey: 'Limpar (0)',
+  shortcutHint:
+    'Atalhos: teclas numéricas escolhem a resposta (repetir o número desmarca), 0 limpa a marcação e ↑/↓ navegam entre itens.',
+  choiceHint:
+    'Atalhos: teclas 1–{count} escolhem uma opção (repetir o número desmarca), 0 limpa a marcação e ↑/↓ navegam entre itens. Com o foco numa opção, as setas mudam de opção e Espaço marca ou desmarca.',
+  multipleHint:
+    'Atalhos: teclas 1–{count} marcam ou desmarcam opções, 0 limpa a marcação e ↑/↓ navegam entre itens.',
+  textHint: 'Atalhos: fora do campo de texto, ↑/↓ navegam entre itens.',
+  empty: 'Não há itens disponíveis para preenchimento rápido.',
+  close: 'Fechar',
+  nextBlocked: 'Responda esta pergunta para continuar.',
+  incompleteAlert: 'Responda esta pergunta antes de avançar.',
+  singleRole: 'Sua resposta',
+  answered: 'Respondido',
+  pending: 'Falta responder',
+  change: 'Alterar',
+  answer: 'Responder',
+  sameAnswer: 'Usar a mesma resposta nos dois',
+  clear: 'Limpar',
+  roleMissing: 'Falta responder: {role}.',
+  dualHint:
+    'Atalhos: 1–6 respondem "{primary}" e Q W E R T Y respondem "{secondary}", em qualquer ordem. = usa a mesma resposta nos dois, repetir a tecla desmarca, 0 limpa os dois e ↑/↓ trocam de pergunta.',
+};

@@ -307,6 +307,43 @@ describe('ChecklistStartPageComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith(['/checklist', 'fill']);
   });
 
+  // Cenário: backup de uma versão de schema incompatível escolhido na tela de início.
+  // Objetivo: aviso próprio de versão, respostas atuais preservadas e sem navegação.
+  it('should warn about an incompatible schema version and keep the current answers', async () => {
+    // Arrange
+    await setup();
+    checklistState.setItemAnswer('item_safeword', { selectedOption: 'opt_traffic' });
+    const errorSpy = jest.spyOn(feedbackHost, 'error');
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const content = JSON.stringify({
+      schemaVersion: '4.0',
+      exportedAt: '2026-11-22T18:30:00.000Z',
+      language: 'pt-BR',
+      answers: {},
+    });
+    const file = new File([content], 'v4.json', { type: 'application/json' });
+    Object.defineProperty(file, 'text', { value: () => Promise.resolve(content) });
+    const fileInput = (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      'app-checklist-mode-selector input[type="file"]',
+    )!;
+    Object.defineProperty(fileInput, 'files', {
+      value: { 0: file, length: 1, item: (i: number) => (i === 0 ? file : null) },
+      configurable: true,
+    });
+
+    // Act
+    fileInput.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    // Assert
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Versão do schema incompatível.'),
+      expect.objectContaining({ actionLabel: 'OK', duration: 5000 }),
+    );
+    expect(checklistState.answers()['item_safeword']).toEqual({ selectedOption: 'opt_traffic' });
+    expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
   // Cenário: Importação de JSON válido que a sessão cancela (confirmação de subida) ou recusa (regra de edições).
   // Objetivo: Nada muda: sem autosave, sem toast de sucesso, sem telemetria de importação e sem navegação.
   it.each(['cancelled', 'refused'] as const)(

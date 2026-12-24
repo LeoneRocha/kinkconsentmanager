@@ -59,7 +59,7 @@ Riscos aceitos:
 
 ## QA
 
-As recusas foram aprovadas em `2026-12-24`, **antes** da correção do campo "Outro" descrita acima. Essa correção foi aprovada na revisão de código; a nova rodada de QA (etapas 11 a 15) está em andamento.
+As recusas foram aprovadas em `2026-12-24`, **antes** da correção do campo "Outro" descrita acima. Essa correção foi aprovada na revisão de código e na nova rodada de QA (etapas 11 a 15).
 
 ## Progresso
 
@@ -75,8 +75,9 @@ As recusas foram aprovadas em `2026-12-24`, **antes** da correção do campo "Ou
 | 8 | Última rodada: asserções estritas do rascunho, investigação do "Outro" no Clássico, validação e baseline | ✅ |
 | 9 | Correção do campo "Outro" (resposta apagada ao sair do campo), com teste unitário | ✅ |
 | 10 | Revisão da correção do campo "Outro": aprovada, sem o mesmo defeito em outras telas | ✅ |
-| 11 | QA do campo "Outro" com login, em todos os modos de preenchimento | 🟨 |
-| 12 | QA de PDF e impressão, com as recusas e as perguntas de escolha única | 🟨 |
-| 13 | QA do aplicativo instalado (PWA), com o build de produção | 🟨 |
-| 14 | QA no WebKit, o motor do Safari | 🟨 |
-| 15 | QA com iPhone simulado (WebKit, tela e toque de iPhone). Sem aparelho real disponível: Safari e iPhone reais não são testados | 🟨 |
+| 11 | QA do campo "Outro" com login, nos quatro modos: aprovado (152 de 152 verificações, com digitação real) | ✅ |
+| 12 | QA de PDF e impressão: impressão e PDF Moderno aprovados. **Defeito no PDF Clássico:** com "Outro" preenchido, a resposta sai repetida. Corrigido em [PreenchimentoRapidoDarReceber](../../PreenchimentoRapidoDarReceber/README.md), bloco 8, com teste unitário | ✅ |
+| 13 | QA do aplicativo instalado (PWA): instalável e preenchimento aprovado. O projeto não tem service worker, então não abre sem conexão | ✅ |
+| 14 | QA no WebKit, o motor do Safari: aprovado em 1280 (52 de 52), sem login | ✅ |
+| 15 | QA com iPhone simulado, em pé e deitado: aprovado (48 de 48 em cada posição), sem login. Ressalvas: campos com letra de 15px (o iPhone pode dar zoom) e alguns alvos de toque abaixo de 44px. Safari e iPhone reais não foram testados | ✅ |
+| 16 | Preenchimento Rápido com "Dar" e "Receber" na mesma tela: aprovado pelo PO em 24/12/2026 e acompanhado em [PreenchimentoRapidoDarReceber](../../PreenchimentoRapidoDarReceber/README.md) | ➡️ |
