@@ -36,7 +36,7 @@ As seis usam o mesmo trio, com o prefixo da pergunta: `opt_aop` (`item_attractio
 
 ## Conversão das respostas antigas (conservadora)
 
-Feita ao carregar (nuvem, autosave local, importação JSON e link compartilhado), só para os nove IDs. A lista e o destino de cada valor ficam num lugar só: `LEGACY_SCALE_CHOICE_MAP`, em [checklist-answer-sanitizer.ts](../../../frontend/src/app/core/utils/checklist-answer-sanitizer.ts).
+Feita ao carregar (nuvem, autosave local, importação JSON e link compartilhado), só para os nove IDs. A lista e o destino de cada valor ficam num lugar só: `LEGACY_SCALE_CHOICE_MAP`, em [checklist-answer-sanitizer.ts](../../../../frontend/src/app/core/utils/checklist-answer-sanitizer.ts).
 
 | Pergunta | 0 Não se aplica | 1 Limite Rígido | 2 Limite Flexível | 3 Curiosidade | 4 e 5 |
 | --- | --- | --- | --- | --- | --- |

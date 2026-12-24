@@ -11,7 +11,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Perguntas sem escala:** escolha única, múltipla e texto ganharam as duas recusas, exclusivas, num bloco "Outras respostas". Contam como respondidas e aparecem no link público e nas exportações.
 - **Minimização:** ao recusar, o texto livre e o "Outro" saem do estado, do envio e das exportações.
 - **Conversão:** a escala antiga "Não se aplica" das nove perguntas convertidas vira a recusa de mesmo nome.
-- **Contrato:** campo `optOut` (`ChecklistOptOutType`), sem migration. **Deploy: backend antes do frontend.** Detalhes em [OpcoesDeRecusa](./Features/OpcoesDeRecusa/README.md).
+- **Contrato:** campo `optOut` (`ChecklistOptOutType`), sem migration. **Deploy: backend antes do frontend.** Detalhes em [OpcoesDeRecusa](./Features/done/OpcoesDeRecusa/README.md).
 - **Preenchimento Rápido:** as recusas seguem a numeração (até 9); as dicas de singular saíram, pois sempre há ao menos três opções.
 - **Baseline:** Jest 259 suítes / 2168 testes; NUnit 1121 Core + 153 API; 908 chaves i18n.
 
@@ -39,7 +39,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ## Ordem alfabética das perguntas e ajustes de UX (`2026-12-23`)
 
-- **Ordem:** na Mínima e na Completa, as perguntas de cada grupo seguem a ordem alfabética do idioma em todas as telas, no link compartilhado (idioma do visitante) e nas exportações. A Safeword deixa de ficar no topo de Segurança. O PO aprovou a mudança de ordem no layout Clássico. Detalhes em [OrdenacaoAlfabeticaPerguntas](./Features/OrdenacaoAlfabeticaPerguntas/README.md).
+- **Ordem:** na Mínima e na Completa, as perguntas de cada grupo seguem a ordem alfabética do idioma em todas as telas, no link compartilhado (idioma do visitante) e nas exportações. A Safeword deixa de ficar no topo de Segurança. O PO aprovou a mudança de ordem no layout Clássico. Detalhes em [OrdenacaoAlfabeticaPerguntas](./Features/done/OrdenacaoAlfabeticaPerguntas/README.md).
 - **Modo "Visão Completa"** passa a se chamar **"Página Única"** (só texto; o valor `full` não mudou). O selo do cartão desse modo virou "Visão completa" (en-US "Full view", es-ES "Vista completa").
 - **Painel:** com preenchimento em andamento, o botão continua no modo que a pessoa usava; cartão cresce no hover.
 - **Início do checklist:** título e subtítulo novos, ação principal com contorno forte, "Migrar e continuar neste modo" no carrossel e selo "Bom no celular" no Preenchimento Rápido.
@@ -54,7 +54,7 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 - **Textos:** dicas revistas nas três culturas.
 - **Catálogo:** Completa com 89 opções e 289 UIDs.
 - **Baseline:** Jest 252 suítes / 2000 testes; NUnit 1046 Core + 151 API; 901 chaves i18n.
-- **Deploy:** backend antes do frontend. Detalhes em [PerguntasEscolhaUnica](./Features/PerguntasEscolhaUnica/README.md).
+- **Deploy:** backend antes do frontend. Detalhes em [PerguntasEscolhaUnica](./Features/done/PerguntasEscolhaUnica/README.md).
 
 ## Ajuste pós-entrega da interface do checklist (`2026-12-23`)
 

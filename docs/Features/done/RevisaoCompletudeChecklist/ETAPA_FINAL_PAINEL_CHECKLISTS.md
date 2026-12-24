@@ -211,7 +211,7 @@ Revisados nas três culturas: "Edição Mínima/Completa", "Tudo respondido", "p
 - Tela de início: título "Seu checklist", subtítulo "Escolha a edição e depois como preencher." e selo "Bom no celular" no Preenchimento Rápido.
 - "Visão Completa" passa a **"Página Única"** nos textos.
 - "Voltar ao topo" fica oculto abaixo de 768 px em todos os modos de preenchimento.
-- Perguntas de cada grupo em ordem alfabética: ver [OrdenacaoAlfabeticaPerguntas](../../OrdenacaoAlfabeticaPerguntas/README.md).
+- Perguntas de cada grupo em ordem alfabética: ver [OrdenacaoAlfabeticaPerguntas](../OrdenacaoAlfabeticaPerguntas/README.md).
 
 ### Opções em cartões, desmarcar e modo na conta (mesmo dia)
 
