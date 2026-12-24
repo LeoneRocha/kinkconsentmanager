@@ -231,6 +231,23 @@ function dropOptOutContent(target: MutableResponse): void {
 }
 
 /**
+ * Lê a recusa (0 é válido). Valor mapeado descarta opções e textos; valor fora do mapa fica em `rawOptOut`,
+ * preservado e sem uso na interface.
+ */
+function assignOptOut(target: MutableResponse, raw: Record<string, unknown>): void {
+  const optOut = parseOptOut(raw['optOut']);
+  if (optOut !== null) {
+    target.optOut = optOut;
+    dropOptOutContent(target);
+    return;
+  }
+  const rawOptOut = rawEnumValue(raw['optOut'] ?? raw['rawOptOut']);
+  if (rawOptOut !== null) {
+    target.rawOptOut = rawOptOut;
+  }
+}
+
+/**
  * Normaliza os campos de chave, opção e metadados de uma resposta bruta.
  * As escalas só são validadas quando `isValidScale` é informado. Descarta `''`, normaliza `other` para `__other__`
  * e mantém `selectedOptionUids` alinhado por índice a `selectedOptions`. Devolve `{}` se nada sobreviver.
@@ -298,16 +315,7 @@ export function sanitizeResponseFields(
     cleaned.rawReviewStatus = rawReviewStatus;
   }
 
-  const optOut = parseOptOut(raw['optOut']);
-  if (optOut !== null) {
-    cleaned.optOut = optOut;
-    dropOptOutContent(cleaned);
-  } else {
-    const rawOptOut = rawEnumValue(raw['optOut'] ?? raw['rawOptOut']);
-    if (rawOptOut !== null) {
-      cleaned.rawOptOut = rawOptOut;
-    }
-  }
+  assignOptOut(cleaned, raw);
 
   return cleaned;
 }

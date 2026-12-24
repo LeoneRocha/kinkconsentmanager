@@ -20,6 +20,7 @@ public sealed class ChecklistAnswersDocumentTests
     private const string MultipleLegacyId = "item_aftercare_preferences";
     private const string TextLegacyId = "item_medical_allergies";
     private const string Sentinel = "__other__";
+    private const string UnknownOptionUid = "option_00000000-0000-0000-0000-000000000000";
 
     private ChecklistSchemaCatalog _catalog = null!;
     private ChecklistAnswerKeyResolver _resolver = null!;
@@ -637,6 +638,56 @@ public sealed class ChecklistAnswersDocumentTests
             entry.CustomText.Should().BeNull();
             document.ToJson().Should().NotContain("secret").And.NotContain("selectedOption");
         }
+    }
+
+    [TestCase(SingleLegacyId)]
+    [TestCase(MultipleLegacyId)]
+    public void Parse_WhenOptOutComesWithUnknownOptionUid_ShouldDiscardItWithoutError(string legacyId)
+    {
+        // Cenário: Recusa válida enviada junto de um UID de opção que não existe no catálogo (modo estrito).
+        // Objetivo: A recusa prevalece; a opção é descartada sem resolução, sem erro 400.
+        // Arrange
+        var question = Question(legacyId);
+        var json = $$$$"""
+            {"formatVersion":3,"answers":{"{{{{question.QuestionUid}}}}":{"optOut":1,"selectedOptionUid":"{{{{UnknownOptionUid}}}}",
+              "selectedOptionUids":["{{{{UnknownOptionUid}}}}"]}}}
+            """;
+
+        // Act
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        // Assert
+        var entry = document.Answers[question.QuestionUid];
+        using (Assert.EnterMultipleScope())
+        {
+            entry.OptOut.Should().Be(ChecklistOptOutType.PreferNotToAnswer);
+            entry.SelectedOptionUid.Should().BeNull();
+            entry.SelectedOptionUids.Should().BeNull();
+            document.ToJson().Should().NotContain(UnknownOptionUid);
+        }
+    }
+
+    [TestCase(SingleLegacyId, "9")]
+    [TestCase(MultipleLegacyId, "\"nope\"")]
+    [TestCase(ScaleLegacyId, "0")]
+    [TestCase(ScaleLegacyId, "1")]
+    public void Parse_WhenOptOutCannotApplyAndOptionUidIsUnknown_ShouldThrowUnknownOption(string legacyId, string wire)
+    {
+        // Cenário: Recusa fora do mapa, ou recusa em pergunta de escala, junto de um UID de opção inexistente.
+        // Objetivo: Sem recusa válida as opções continuam sendo resolvidas e o modo estrito rejeita.
+        // Arrange
+        var question = Question(legacyId);
+        var json = $$$$"""
+            {"formatVersion":3,"answers":{"{{{{question.QuestionUid}}}}":{"optOut":{{{{wire}}}},
+              "selectedOptionUid":"{{{{UnknownOptionUid}}}}"}}}
+            """;
+
+        // Act
+        var act = () => ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        // Assert
+        act.Should().Throw<ChecklistAnswersFormatException>()
+            .Which.Error.Should().Be(ChecklistAnswersFormatErrorType.UnknownOption);
     }
 
     [TestCase("9")]

@@ -134,10 +134,13 @@ describe('ChecklistStateService', () => {
     // Cenário: patch que limpa a recusa sem outro conteúdo.
     // Objetivo: a entrada sai do estado.
     it('should remove the entry when the only opt-out is cleared', () => {
+      // Arrange
       service.setItemAnswer('notes', { optOut: ChecklistOptOutType.PreferNotToAnswer });
 
+      // Act
       service.setItemAnswer('notes', { optOut: undefined });
 
+      // Assert
       expect(service.answers()).toEqual({});
     });
   });

@@ -502,14 +502,16 @@ public sealed class ChecklistAnswersDocument
                 }
             }
 
-            var (selectedUid, selectedLegacy) = ReadSingleOption(element, question);
-            var (listUids, listLegacy) = ReadOptionList(element, question);
+            // A recusa é lida primeiro: quando vale, as opções serão descartadas e não são resolvidas no catálogo.
+            var (optOut, rawOptOut) = ReadOptOut(element);
+            var skipOptions = optOut.HasValue && question.Type != ChecklistQuestionType.ScaleMatrix;
+            var (selectedUid, selectedLegacy) = skipOptions ? default : ReadSingleOption(element, question);
+            var (listUids, listLegacy) = skipOptions ? default : ReadOptionList(element, question);
             var (primary, rawPrimary) = ReadScale(element, PrimaryScaleProperty);
             var (secondary, rawSecondary) = ReadScale(element, SecondaryScaleProperty);
             var (origin, rawOrigin) = ReadOrigin(element);
             var (reviewStatus, rawReviewStatus) = ReadReviewStatus(element);
 
-            var (optOut, rawOptOut) = ReadOptOut(element);
             var entry = new ChecklistAnswerEntry(
                 question.QuestionUid,
                 question.LegacyId,

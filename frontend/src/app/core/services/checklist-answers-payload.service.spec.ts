@@ -100,8 +100,13 @@ describe('ChecklistAnswersPayloadService', () => {
   it('should not send the opt-out of a scale question', () => {
     // Cenário: recusa gravada à mão numa pergunta de escala (a API a recusaria).
     // Objetivo: a entrada não vai no PUT.
-    const json = service.serialize({ q_scale: { optOut: ChecklistOptOutType.NotApplicable } });
+    // Arrange
+    const answers = { q_scale: { optOut: ChecklistOptOutType.NotApplicable } };
 
+    // Act
+    const json = service.serialize(answers);
+
+    // Assert
     expect(JSON.parse(json).answers).toEqual({});
   });
 

@@ -186,8 +186,8 @@
               <div
                 class="quick-fill__opt-out"
                 role="group"
-                aria-labelledby="quick-fill-opt-out-title"
-                aria-describedby="quick-fill-opt-out-hint"
+                [attr.aria-labelledby]="optOutTitleId()"
+                [attr.aria-describedby]="optOutHintId()"
               >
                 <ng-container [ngTemplateOutlet]="optOutHeading" />
                 @for (opt of optOutChoiceOptions(); track opt.id; let idx = $index) {
@@ -239,8 +239,8 @@
               <div
                 class="quick-fill__opt-out"
                 role="group"
-                aria-labelledby="quick-fill-opt-out-title"
-                aria-describedby="quick-fill-opt-out-hint"
+                [attr.aria-labelledby]="optOutTitleId()"
+                [attr.aria-describedby]="optOutHintId()"
               >
                 <ng-container [ngTemplateOutlet]="optOutHeading" />
                 @for (opt of optOutChoiceOptions(); track opt.id; let idx = $index) {
@@ -491,14 +491,14 @@
 <ng-template #optOutHeading>
   <span
     class="quick-fill__opt-out-title"
-    id="quick-fill-opt-out-title"
+    [id]="optOutTitleId()"
     [attr.title]="texts().optOutLabels.groupLabel"
   >
     {{ texts().optOutLabels.groupLabel }}
   </span>
   <span
     class="quick-fill__opt-out-hint"
-    id="quick-fill-opt-out-hint"
+    [id]="optOutHintId()"
     [attr.title]="texts().optOutLabels.exclusiveHint"
   >
     {{ texts().optOutLabels.exclusiveHint }}

@@ -21,7 +21,6 @@ import {
   GroupDefinition,
   ItemDefinition,
   ItemResponseValue,
-  optOutPatch,
   optOutUiValue,
   OTHER_OPTION_VALUE,
   DEFAULT_OTHER_TEXT_MAX_LENGTH,
@@ -115,6 +114,9 @@ export interface QuickFillStep {
   readonly roleField?: 'primaryScale' | 'secondaryScale';
   readonly roleLabel?: string;
 }
+
+/** Contador usado para gerar identificadores únicos de DOM por instância do componente. */
+let nextQuickFillUid = 0;
 
 /** Converte uma tecla numérica (1 a 9, linha superior ou teclado numérico) no índice zero-based da opção; `null` se não for atalho. */
 function parseShortcutIndex(event: KeyboardEvent): number | null {
@@ -237,6 +239,8 @@ export class QuickFillWizardModalComponent {
   protected readonly otherOptionValue = OTHER_OPTION_VALUE;
   /** Textos apagados por uma recusa, guardados só enquanto o componente existe. */
   private readonly drafts = new OptOutTextDrafts();
+  /** Identificador numérico único desta instância, usado nos `id` do DOM. */
+  private readonly uid = ++nextQuickFillUid;
   /** Índice bruto do passo atual; pode igualar o total de passos para indicar a tela de conclusão. */
   private readonly currentIndex = signal(0);
   /** Visibilidade anterior, para detectar a abertura do assistente. */
@@ -406,6 +410,15 @@ export class QuickFillWizardModalComponent {
   /** As recusas, agrupadas depois das opções. */
   protected readonly optOutChoiceOptions = computed(() =>
     this.currentChoiceOptions().filter((option) => option.optOut !== undefined),
+  );
+
+  /** Identificador do título do bloco de recusas, único por instância e pergunta. */
+  protected readonly optOutTitleId = computed(
+    () => `quick-fill-opt-out-title-${this.uid}-${this.currentStep()?.itemId}`,
+  );
+  /** Identificador da dica do bloco de recusas, único por instância e pergunta. */
+  protected readonly optOutHintId = computed(
+    () => `quick-fill-opt-out-hint-${this.uid}-${this.currentStep()?.itemId}`,
   );
 
   /** Opção marcada na escolha única; a recusa usa o valor de interface. */
@@ -805,11 +818,19 @@ export class QuickFillWizardModalComponent {
     }
   }
 
-  /** Clique (ou Enter/Espaço) numa opção de escolha única: na já marcada desmarca, sem avançar. */
+  /**
+   * Clique (ou Enter/Espaço) numa opção de escolha única: na já marcada desmarca, sem avançar. Desmarcar a recusa
+   * mantém o rascunho do texto em memória; desmarcar uma opção comum limpa a resposta.
+   */
   protected onSingleOptionClick(optionId: string): void {
     const step = this.currentStep();
     if (step && this.selectedSingleValue() === optionId) {
-      this.clearCurrentStep();
+      if (this.findOptOut(optionId) === undefined) {
+        this.clearCurrentStep();
+        return;
+      }
+      this.hasUserInteracted = true;
+      this.emitOptOut(step, undefined);
       return;
     }
     this.selectSingleOption(optionId);
@@ -893,23 +914,17 @@ export class QuickFillWizardModalComponent {
     return this.currentChoiceOptions().find((option) => option.id === optionId)?.optOut;
   }
 
-  /**
-   * Marca a recusa, apagando opções e textos (os textos ficam só no rascunho em memória), ou a desmarca, devolvendo o
-   * texto livre que a pessoa tinha escrito.
-   */
+  /** Marca ou desmarca a recusa do passo. */
   private emitOptOut(step: QuickFillStep, optOut: ChecklistOptOutType | undefined): void {
-    let patch = optOutPatch(optOut);
-    if (optOut !== undefined) {
-      this.drafts.remember(step.itemId, this.currentAnswer());
-    } else if (step.itemType === ChecklistQuestionType.RestrictedText) {
-      patch = { ...patch, customText: this.drafts.takeCustomText(step.itemId) };
-    }
-    this.answerChange.emit({ itemId: step.itemId, patch });
+    this.answerChange.emit({
+      itemId: step.itemId,
+      patch: this.drafts.toggle(step.item, this.currentAnswer(), optOut),
+    });
   }
 
   /** Texto de "outro" atual ou o guardado antes de uma recusa. */
   private resumedOtherText(step: QuickFillStep): string {
-    return this.currentAnswer()?.otherText ?? this.drafts.takeOtherText(step.itemId) ?? '';
+    return this.drafts.resumeOtherText(step.itemId, this.currentAnswer());
   }
 
   /** Preenche `{count}` com a quantidade de opções com atalho numérico (no máximo 9). */
@@ -919,9 +934,13 @@ export class QuickFillWizardModalComponent {
     return (hint ?? '').replace('{count}', String(count));
   }
 
-  /** Indica se a opção está marcada na escolha múltipla atual. */
+  /** Indica se a opção, ou a recusa, está marcada na escolha múltipla atual. O 0 é válido. */
   protected isMultipleOptionSelected(optionId: string): boolean {
-    return (this.currentAnswer()?.selectedOptions ?? []).includes(optionId);
+    const answer = this.currentAnswer();
+    if (answer?.optOut !== undefined) {
+      return optOutUiValue(answer.optOut) === optionId;
+    }
+    return (answer?.selectedOptions ?? []).includes(optionId);
   }
 
   /** Extrai o valor do evento de entrada do texto de "outro". */

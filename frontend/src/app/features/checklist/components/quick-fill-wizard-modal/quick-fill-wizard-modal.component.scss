@@ -1,6 +1,9 @@
 @use 'variables' as v;
 @use 'mixins' as m;
 
+// Texto do destaque sobre o fundo suave: puxado para o texto principal, para chegar a 4,5:1 em todos os temas.
+$selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
+
 %qf-col {
   display: flex;
   flex-direction: column;
@@ -258,13 +261,13 @@
   }
 
   &__opt-out &__option-btn--selected {
-    color: v.$accent-text;
+    color: $selected-text;
   }
 
   &__option-btn--selected {
     border-color: v.$accent-primary;
     background-color: v.$accent-soft;
-    color: v.$accent-text;
+    color: $selected-text;
   }
 
   &__option-icon {
@@ -398,6 +401,18 @@
   .quick-fill__finish-btn,
   .quick-fill__close-btn {
     min-height: v.$min-touch-target;
+  }
+
+  // Branco sobre o verde habilitado fica abaixo de 4,5:1; aqui o fundo usa o tom de hover do tema.
+  .quick-fill__prev-btn,
+  .quick-fill__next-btn,
+  .quick-fill__review-btn,
+  .quick-fill__finish-btn {
+    --kcm-btn-enabled-bg: var(--kcm-btn-enabled-hover);
+
+    &:not(:disabled):hover {
+      filter: brightness(0.92);
+    }
   }
 
   .quick-fill__next-btn[aria-disabled='true'] {

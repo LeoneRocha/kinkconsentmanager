@@ -1146,6 +1146,109 @@ describe('QuickFillWizardModalComponent', () => {
     });
   });
 
+  describe('opt-out marked state', () => {
+    const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const optOutButtons = (): HTMLButtonElement[] =>
+      Array.from(
+        host().querySelectorAll<HTMLButtonElement>('.quick-fill__opt-out .quick-fill__option-btn'),
+      );
+    const marked = (): [string | null, boolean][] =>
+      optOutButtons().map((button) => [
+        button.getAttribute('aria-checked'),
+        button.classList.contains('quick-fill__option-btn--selected'),
+      ]);
+    const openStep = async (index: number, answer: ItemResponseValue): Promise<void> => {
+      const itemId = MOCK_GROUPS[0].items[index].id;
+      await setBaseInputs({ answers: { [itemId]: answer } });
+      component['currentIndex'].set(index);
+      await fixture.whenStable();
+    };
+
+    // Cenário: recusas 0 e 1 respondidas em escolha única e múltipla.
+    // Objetivo: só a recusa gravada aparece marcada (aria-checked e classe).
+    it.each([
+      ['single', 0, ChecklistOptOutType.NotApplicable, 0],
+      ['single', 0, ChecklistOptOutType.PreferNotToAnswer, 1],
+      ['multiple', 1, ChecklistOptOutType.NotApplicable, 0],
+      ['multiple', 1, ChecklistOptOutType.PreferNotToAnswer, 1],
+    ])(
+      'should mark the opt-out on %s choice (step %i, value %i)',
+      async (_type, step, optOut, at) => {
+        // Arrange
+        const expected = [0, 1].map((index) => [String(index === at), index === at]);
+
+        // Act
+        await openStep(step, { optOut });
+
+        // Assert
+        expect(marked()).toEqual(expected);
+        expect(host().querySelectorAll('.quick-fill__option-btn--selected')).toHaveLength(1);
+      },
+    );
+
+    // Cenário: recusas 0 e 1 respondidas numa pergunta de texto.
+    // Objetivo: só a caixa da recusa gravada aparece marcada.
+    it.each([
+      [ChecklistOptOutType.NotApplicable, [true, false]],
+      [ChecklistOptOutType.PreferNotToAnswer, [false, true]],
+    ])('should mark the opt-out %i on a text step', async (optOut, expected) => {
+      // Arrange
+      const boxes = (): HTMLInputElement[] =>
+        Array.from(host().querySelectorAll<HTMLInputElement>('app-opt-out-choices input'));
+
+      // Act
+      await openStep(2, { optOut });
+
+      // Assert
+      expect(boxes().map((box) => box.checked)).toEqual(expected);
+      expect(host().querySelectorAll('.opt-out-choices__option--selected')).toHaveLength(1);
+    });
+
+    // Cenário: clique ou número de novo sobre a recusa marcada na múltipla escolha.
+    // Objetivo: emitir a remoção da recusa e deixar de marcá-la.
+    it.each(['click', 'key'])('should unmark the multiple choice opt-out by %s', async (means) => {
+      // Arrange
+      await openStep(1, { optOut: ChecklistOptOutType.NotApplicable });
+      const emitted: { itemId: string; patch: Partial<ItemResponseValue> }[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+
+      // Act
+      if (means === 'click') {
+        optOutButtons()[0].click();
+      } else {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: '4' }));
+      }
+      await setBaseInputs({ answers: {} });
+
+      // Assert
+      expect(emitted).toEqual([{ itemId: 'item_aftercare', patch: optOutPatch(undefined) }]);
+      expect(marked()).toEqual([
+        ['false', false],
+        ['false', false],
+      ]);
+    });
+
+    // Cenário: bloco de recusas em perguntas diferentes.
+    // Objetivo: os ids do título e da dica mudam por pergunta e seguem ligados ao grupo.
+    it('should use unique ids for the opt-out heading per question', async () => {
+      // Arrange
+      const groupIds = (): string[] => {
+        const group = host().querySelector('.quick-fill__opt-out')!;
+        return ['aria-labelledby', 'aria-describedby'].map((name) => group.getAttribute(name)!);
+      };
+      await openStep(0, {});
+      const singleIds = groupIds();
+
+      // Act
+      await openStep(1, {});
+      const multipleIds = groupIds();
+
+      // Assert
+      expect(multipleIds).not.toEqual(singleIds);
+      expect(multipleIds.map((id) => host().querySelector(`#${id}`))).not.toContain(null);
+    });
+  });
+
   describe('number shortcut on the marked answer', () => {
     // Cenário: Tecla numérica da opção ou escala já marcada.
     // Objetivo: Desmarcar sem avançar; outro número continua escolhendo.
@@ -1179,6 +1282,85 @@ describe('QuickFillWizardModalComponent', () => {
       // Assert
       expect(emitted).toEqual([expected]);
       expect(component['safeIndex']()).toBe(index);
+    });
+  });
+
+  describe('other text draft around a single choice opt-out', () => {
+    type Patch = Partial<ItemResponseValue>;
+    const written: ItemResponseValue = { selectedOption: OTHER_OPTION_VALUE, otherText: 'secret' };
+    const optedOut: ItemResponseValue = { optOut: ChecklistOptOutType.NotApplicable };
+    const press = async (key: string): Promise<void> => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await fixture.whenStable();
+    };
+    const click = async (at: number): Promise<void> => {
+      (fixture.nativeElement as HTMLElement)
+        .querySelectorAll<HTMLButtonElement>('.quick-fill__option-btn')
+        [at].click();
+      await fixture.whenStable();
+    };
+    // Abre a escolha única com o texto de "Outro" escrito e registra os patches emitidos.
+    const openWritten = async (): Promise<Patch[]> => {
+      await setBaseInputs({ answers: { item_safeword: written } });
+      component['currentIndex'].set(0);
+      await fixture.whenStable();
+      const emitted: Patch[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event.patch));
+      return emitted;
+    };
+    // Escolhe uma opção e devolve a resposta gravada, voltando ao passo após o eventual avanço.
+    const answerWith = async (answer: ItemResponseValue): Promise<void> => {
+      await setBaseInputs({ answers: { item_safeword: answer } });
+      component['currentIndex'].set(0);
+      await fixture.whenStable();
+    };
+
+    // Cenário: "Outro" escrito, recusa marcada e desmarcada por clique ou número, e "Outro" de novo.
+    // Objetivo: o texto volta do rascunho em memória, sem avançar ao desmarcar.
+    it.each(['click', 'key'])(
+      'should restore the other text after unmarking by %s',
+      async (means) => {
+        // Arrange
+        const choose = (at: number): Promise<void> =>
+          means === 'click' ? click(at) : press(String(at + 1));
+        const emitted = await openWritten();
+        await choose(3);
+        await answerWith(optedOut);
+
+        // Act
+        await choose(3);
+        const stepAfterUnmark = component['safeIndex']();
+        await answerWith({});
+        await choose(2);
+
+        // Assert
+        expect(emitted[1]).toEqual(optOutPatch(undefined));
+        expect(stepAfterUnmark).toBe(0);
+        expect(emitted[2]).toEqual({ selectedOption: OTHER_OPTION_VALUE, otherText: 'secret' });
+      },
+    );
+
+    // Cenário: recusa sobre o "Outro" escrito e depois "Limpar", por botão ou pela tecla 0.
+    // Objetivo: o rascunho é descartado e o texto não volta.
+    it.each(['button', 'key'])('should drop the other text on clear by %s', async (means) => {
+      // Arrange
+      const emitted = await openWritten();
+      await click(3);
+      await answerWith(optedOut);
+
+      // Act
+      if (means === 'button') {
+        (fixture.nativeElement as HTMLElement)
+          .querySelector<HTMLButtonElement>('.quick-fill__clear-btn')!
+          .click();
+      } else {
+        await press('0');
+      }
+      await answerWith({});
+      await click(2);
+
+      // Assert
+      expect(emitted.at(-1)).toEqual({ selectedOption: OTHER_OPTION_VALUE, otherText: '' });
     });
   });
 });

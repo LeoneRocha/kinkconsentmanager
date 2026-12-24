@@ -156,8 +156,13 @@ describe('sanitizeResponseFields opt-out', () => {
   // Cenário: valor fora do mapa.
   // Objetivo: não vira recusa, o bruto é preservado e o conteúdo fica.
   it('should preserve an unknown opt-out as raw and keep the content', () => {
-    const result = sanitizeResponseFields({ optOut: 7, customText: 'text' });
+    // Arrange
+    const response = { optOut: 7, customText: 'text' };
 
+    // Act
+    const result = sanitizeResponseFields(response);
+
+    // Assert
     expect(result).toEqual({ rawOptOut: 7, customText: 'text' });
   });
 });

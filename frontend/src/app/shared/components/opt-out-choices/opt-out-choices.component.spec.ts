@@ -49,13 +49,14 @@ describe('OptOutChoicesComponent', () => {
     // Arrange
     fixture.componentRef.setInput('selected', ChecklistOptOutType.NotApplicable);
     await fixture.whenStable();
-    expect(boxes().map((box) => box.checked)).toEqual([true, false]);
 
     // Act
+    const initiallyChecked = boxes().map((box) => box.checked);
     boxes()[1].click();
     boxes()[0].click();
 
     // Assert
+    expect(initiallyChecked).toEqual([true, false]);
     expect(emitted).toEqual([ChecklistOptOutType.PreferNotToAnswer, undefined]);
   });
 });

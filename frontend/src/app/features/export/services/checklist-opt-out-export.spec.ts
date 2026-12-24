@@ -67,7 +67,11 @@ describe('opt-out answers in exports', () => {
   // Cenário: recusas (0 e 1) em escolha única, múltipla e texto.
   // Objetivo: a linha leva o rótulo da recusa, sem texto nem "Não respondido".
   it('should flatten the opt-out label for every non scale type', () => {
-    expect(rows.map((row) => [row.primaryValueLabel, row.selectedOptionsLabels])).toEqual([
+    // Act
+    const labels = rows.map((row) => [row.primaryValueLabel, row.selectedOptionsLabels]);
+
+    // Assert
+    expect(labels).toEqual([
       ['Not applicable', ['Not applicable']],
       ["I'd rather not answer", ["I'd rather not answer"]],
       ['Not applicable', ['Not applicable']],

@@ -117,16 +117,26 @@ describe('draft-import.processor', () => {
       [0, ChecklistOptOutType.NotApplicable],
       [1, ChecklistOptOutType.PreferNotToAnswer],
     ])('should keep the opt-out %s', (raw, expected) => {
-      const result = parseAndValidateDraftContent(draftWith(raw), '3.1');
+      // Arrange
+      const content = draftWith(raw);
 
+      // Act
+      const result = parseAndValidateDraftContent(content, '3.1');
+
+      // Assert
       expect(result.draft?.answers['item_safeword']).toEqual({ optOut: expected });
     });
 
     // Cenário: valor fora do mapa.
     // Objetivo: o arquivo é recusado.
     it('should reject an unknown opt-out', () => {
-      const result = parseAndValidateDraftContent(draftWith(9), '3.1');
+      // Arrange
+      const content = draftWith(9);
 
+      // Act
+      const result = parseAndValidateDraftContent(content, '3.1');
+
+      // Assert
       expect(result.errors).toEqual(['Invalid "optOut" value for item "item_safeword".']);
     });
   });

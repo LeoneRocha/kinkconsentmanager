@@ -45,6 +45,10 @@ Riscos aceitos:
 - Uma aba aberta com o app antigo pode apagar recusas ao salvar (não há trava de versão do app).
 - No Preenchimento Rápido, só as opções 1 a 9 têm tecla numérica; em listas longas, as recusas são alcançadas por Tab ou clique.
 
+## Pendências adiadas
+
+- Adiada pelo PO em `24/12/2026`: o verde global dos botões (`--kcm-btn-enabled-bg`, `#16a34a` com texto branco, contraste `3,30:1`) fica como está por enquanto. Só o Preenchimento Rápido usa o tom mais escuro.
+
 ## Progresso
 
 | Bloco | Conteúdo | Situação |
@@ -54,3 +58,5 @@ Riscos aceitos:
 | 3 | UI: cartões, texto, Preenchimento Rápido e i18n | ✅ |
 | 4 | Exportações, prévia e link público | ✅ |
 | 5 | Documentação | ✅ |
+| 6 | Correções do revisor e do QA (marcação no Preenchimento Rápido, contraste, Sonar, testes e backend) | ✅ |
+| 7 | Ajustes da re-revisão (testes do backend e do rascunho em memória, desmarcar recusa na escolha única) | ✅ |

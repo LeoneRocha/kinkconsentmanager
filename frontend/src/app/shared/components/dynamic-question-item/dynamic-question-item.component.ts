@@ -12,7 +12,6 @@ import {
   ChoiceOptionDefinition,
   ItemDefinition,
   ItemResponseValue,
-  optOutPatch,
   OptOutLabels,
   OTHER_OPTION_VALUE,
   DEFAULT_OTHER_TEXT_MAX_LENGTH,
@@ -194,9 +193,9 @@ export class DynamicQuestionItemComponent {
 
   /** Emite a opção única escolhida, mantendo o texto de "outro" coerente. */
   protected onSingleOptionSelect(selectedOption: string): void {
-    const optOut = this.optOutChoices().find((choice) => choice.uiValue === selectedOption);
-    if (optOut) {
-      this.onOptOutChange(optOut.value);
+    const optOutChoice = this.optOutChoices().find((choice) => choice.uiValue === selectedOption);
+    if (optOutChoice) {
+      this.onOptOutChange(optOutChoice.value);
       return;
     }
     if (this.item().allowOtherOption) {
@@ -236,27 +235,14 @@ export class DynamicQuestionItemComponent {
     });
   }
 
-  /**
-   * Marca a recusa, apagando opções e textos (os textos ficam só no rascunho em memória), ou a desmarca, devolvendo o
-   * texto livre que a pessoa tinha escrito.
-   */
+  /** Marca ou desmarca a recusa. */
   protected onOptOutChange(optOut: ChecklistOptOutType | undefined): void {
-    const itemId = this.item().id;
-    if (optOut !== undefined) {
-      this.drafts.remember(itemId, this.answer());
-      this.answerChange.emit(optOutPatch(optOut));
-      return;
-    }
-    const customText =
-      this.item().type === ChecklistQuestionType.RestrictedText
-        ? this.drafts.takeCustomText(itemId)
-        : undefined;
-    this.answerChange.emit({ ...optOutPatch(undefined), customText });
+    this.answerChange.emit(this.drafts.toggle(this.item(), this.answer(), optOut));
   }
 
   /** Texto de "outro" atual ou o guardado antes de uma recusa. */
   private resumedOtherText(): string {
-    return this.answer()?.otherText ?? this.drafts.takeOtherText(this.item().id) ?? '';
+    return this.drafts.resumeOtherText(this.item().id, this.answer());
   }
 
   /** Emite o texto de "outro" e seleciona essa opção. */
