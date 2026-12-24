@@ -38,6 +38,7 @@ import {
   ScaleId,
   ScaleOption,
 } from '../../../../core/models';
+import { UiFeedbackHostService } from '../../../../core/services';
 import { getItemAnswer, isQuestionAnswered } from '../../utils/checklist-view.helpers';
 import {
   buildQuickFillSteps,
@@ -144,6 +145,7 @@ function isInteractiveInputTarget(target: EventTarget | null): boolean {
 export class QuickFillWizardModalComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly breakpoints = inject(BreakpointObserver);
+  private readonly feedbackHost = inject(UiFeedbackHostService);
 
   /** Sem cursor não há tooltip: no toque ele cobriria as opções. */
   protected readonly isTouchOnly = toSignal(
@@ -1196,6 +1198,15 @@ export class QuickFillWizardModalComponent {
       result[itemId] = { ...getItemAnswer(answers, itemId), ...patch };
     }
     return result;
+  }
+
+  /** Abre a explicação da pergunta em um modal, como nos outros modos. */
+  protected openInfoPopup(step: QuickFillStep): void {
+    this.feedbackHost.modalAlert({
+      title: step.itemLabel,
+      message: step.itemTooltip.trim(),
+      icon: 'fa-solid fa-circle-info',
+    });
   }
 
   /** Rótulo informado ou o padrão. */

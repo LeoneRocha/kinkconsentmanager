@@ -226,7 +226,7 @@ flowchart TD
 
 - **Componentes Dumb (regra 4+1 arquivos, `OnPush`, sem estado global):**
   - `ScaleSelectorComponent`: seletor acessível de escalas com navegação por teclado e tokens visuais.
-  - `DynamicQuestionItemComponent`: renderização orientada ao tipo do item (`scale_matrix`, opções simples/múltiplas, texto livre/outro, modo dual-role e ícone informativo `i` com popup descritivo).
+  - `DynamicQuestionItemComponent`: renderização orientada ao tipo do item (`scale_matrix`, opções simples/múltiplas, texto livre/outro, modo dual-role e ícone informativo `i` com popup descritivo). O ícone fica logo ao lado do título e existe em todos os modos de preenchimento; o Clássico e o Preenchimento Rápido têm o próprio botão.
   - `ConfirmDialogComponent`: diálogo modal reutilizável (`MatDialog`) para confirmações destrutivas e popups informativos (`OK`).
   - `LegendBarComponent`: legenda dinâmica das escalas e cores do schema ativo.
   - `ProgressIndicatorComponent`: indicador de progresso respondido vs. total.
@@ -272,7 +272,7 @@ flowchart TD
 ### 5.6 Testes e Qualidade (`Jest 30` + `SonarCloud`)
 
 - **Runner:** **Jest 30** com **`jest-preset-angular` 17** (`setupZonelessTestEnv()`) e **`jest-environment-jsdom`**.
-- **Suíte Verificada (`2026-12-24`):** Frontend Jest **261 suítes `.spec.ts`**, **2307 testes unitários aprovados**, cobertura global de **92,42% Statements / 92,27% Lines / 92,87% Functions / 80,28% Branches**; Backend NUnit **1121 Core + 153 API** aprovados.
+- **Suíte Verificada (`2026-12-24`):** Frontend Jest **261 suítes `.spec.ts`**, **2308 testes unitários aprovados**, cobertura global de **92,42% Statements / 92,27% Lines / 92,87% Functions / 80,28% Branches**; Backend NUnit **1121 Core + 153 API** aprovados.
 - **Relatórios e Governança Estática:** `lcov.info`, `sonar-report.xml`, `junit/test-results.xml`, relatórios HTML (`coverage/html`, `coverage/jest-stare`, `coverage/jest-html-reporters`), `npm.cmd run check:i18n` (**917** chaves em `pt-BR`/`en-US`/`es-ES`) e Prettier.
 
 ---

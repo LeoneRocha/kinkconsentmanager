@@ -101,8 +101,26 @@
             ></i>
           </button>
         </div>
-        <div class="quick-fill__current-item" [attr.title]="activeStep.itemLabel">
-          {{ activeStep.itemLabel }}
+        <div class="quick-fill__current-title">
+          <span class="quick-fill__current-item" [attr.title]="activeStep.itemLabel">
+            {{ activeStep.itemLabel }}
+          </span>
+          @if (activeStep.itemTooltip.trim()) {
+            <button
+              type="button"
+              class="quick-fill__info-btn"
+              aria-haspopup="dialog"
+              [matTooltip]="activeStep.itemTooltip"
+              [matTooltipDisabled]="isTouchOnly()"
+              matTooltipPosition="above"
+              [attr.aria-label]="label('info') + ': ' + activeStep.itemLabel"
+              [attr.title]="label('info') + ': ' + activeStep.itemLabel"
+              (keydown)="onActivationKeydown($event)"
+              (click)="openInfoPopup(activeStep)"
+            >
+              <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+            </button>
+          }
         </div>
         @if (isCurrentStepPrefilled() && labels().prefilledBadge) {
           <span

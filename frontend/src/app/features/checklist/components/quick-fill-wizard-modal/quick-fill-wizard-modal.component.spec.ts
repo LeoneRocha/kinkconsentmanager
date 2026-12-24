@@ -1,5 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { of } from 'rxjs';
+import { UiFeedbackHostService } from '../../../../core/services';
 import { TEST_OPT_OUT_LABELS } from '../../../../core/testing/opt-out-labels.fixtures';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
@@ -205,6 +206,39 @@ describe('QuickFillWizardModalComponent', () => {
     expect(hostEl.querySelector('.quick-fill__context--prev')).toBeNull();
     expect(hostEl.querySelector('.quick-fill__context--next')).toBeNull();
     expect(hostEl.querySelectorAll('.quick-fill__option-btn')).toHaveLength(5);
+  });
+
+  // Cenário: pergunta com explicação e, em seguida, pergunta sem explicação.
+  // Objetivo: mostrar o ícone informativo ao lado do título, abrir a explicação no clique e não mostrar botão vazio.
+  it('should show the info icon next to the title and open the explanation', async () => {
+    // Arrange
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const modalSpy = jest
+      .spyOn(TestBed.inject(UiFeedbackHostService), 'modalAlert')
+      .mockReturnValue(of(true));
+    const infoButton = (): HTMLButtonElement | null =>
+      hostEl.querySelector('.quick-fill__current-item + .quick-fill__info-btn');
+
+    // Act
+    infoButton()!.click();
+
+    // Assert
+    expect(infoButton()!.getAttribute('aria-label')).toBe('Informação: Safeword');
+    expect(modalSpy).toHaveBeenCalledWith({
+      title: 'Safeword',
+      message: 'Choose primary safeword.',
+      icon: 'fa-solid fa-circle-info',
+    });
+
+    // Act: vai para "Aftercare", que não tem explicação.
+    component['currentIndex'].set(1);
+    await fixture.whenStable();
+
+    // Assert
+    expect(hostEl.querySelector('.quick-fill__current-item')?.textContent?.trim()).toBe(
+      'Aftercare',
+    );
+    expect(infoButton()).toBeNull();
   });
 
   // Cenário: Preenchimento de escolha única, múltipla escolha (com Outro) e texto restrito no Preenchimento Rápido.

@@ -355,6 +355,7 @@ export class ChecklistPageComponent implements OnInit {
       clear: this.i18n.translateUi('quickFillClear'),
       roleMissing: this.i18n.translateUi('quickFillRoleMissing'),
       dualHint: this.i18n.translateUi('quickFillDualHint'),
+      info: this.i18n.translateUi('notificationTitleInfo'),
       prefilledBadge: this.prefilledBadgeLabel(),
       prefilledBadgeAria: this.prefilledBadgeAriaLabel(),
     };

@@ -30,6 +30,8 @@ export interface QuickFillLabels {
   readonly roleMissing?: string;
   /** Dica das perguntas com dois papéis; `{primary}` e `{secondary}` são os nomes. */
   readonly dualHint?: string;
+  /** Início do nome acessível do ícone informativo. */
+  readonly info?: string;
 }
 
 /** Rótulos padrão do preenchimento rápido, usados quando nenhum conjunto traduzido é informado. */
@@ -61,4 +63,5 @@ export const DEFAULT_QUICK_FILL_LABELS: Required<
   roleMissing: 'Falta responder: {role}.',
   dualHint:
     'Atalhos: 1–6 respondem "{primary}" e Q W E R T Y respondem "{secondary}", em qualquer ordem. = usa a mesma resposta nos dois, repetir a tecla desmarca, 0 limpa os dois e ↑/↓ trocam de pergunta.',
+  info: 'Informação',
 };

@@ -350,7 +350,7 @@ npm.cmd audit --omit=dev
 
 Verificado em `2026-12-24`.
 
-- **Suíte:** `261 passed, 261 total` arquivos `.spec.ts` · `2307 passed, 2307 total` testes unitários (`0` falhas).
+- **Suíte:** `261 passed, 261 total` arquivos `.spec.ts` · `2308 passed, 2308 total` testes unitários (`0` falhas).
 - **Backend (NUnit):** `1121` em `KinkConsentManager.Core.Tests` · `153` em `KinkConsentManager.API.Tests`.
 - **i18n:** `917` chaves sincronizadas nos 3 idiomas.
 - **Catálogo:** Mínima com `91` UIDs (9 grupos, 51 perguntas, 31 opções); Completa com `289` UIDs (14 grupos, 186 perguntas, 89 opções).
@@ -397,7 +397,7 @@ Quando o backend for iniciado na V2+, deverá acompanhar testes automatizados eq
 - [ ] Nenhum `[innerHTML]` inseguro ou vazamento de subscrição RxJS foi introduzido.
 - [ ] `npx.cmd tsc -p tsconfig.app.json --noEmit` e `tsconfig.spec.json` passam com `0` erros.
 - [ ] `npx.cmd prettier --check "src/**/*.{ts,html,scss,json}"` conclui sem violações.
-- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**261/261 suítes · 2307/2307 testes** · **917** chaves i18n).
+- [ ] `npm.cmd run test:ci` e `npm.cmd run test:coverage` passam 100% (**261/261 suítes · 2308/2308 testes** · **917** chaves i18n).
 - [ ] `npm.cmd run build:prod` conclui sem erros gerando artefatos e assets esperados.
 - [ ] `npm.cmd audit --omit=dev` reporta `0` vulnerabilidades em dependências de produção.
 - [ ] Configurações `nginx.conf`, `Dockerfile`, `docker-compose*.yml` e `sonar-project.properties` (FE + BE) permanecem consistentes; variáveis App Service alinhadas a [GUIA_VARIAVEIS_APP_SERVICE.md](../ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md).

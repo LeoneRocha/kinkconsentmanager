@@ -188,7 +188,45 @@ $selected-text: color-mix(in srgb, #{v.$accent-text} 80%, #{v.$text-primary});
     }
   }
 
+  // O ícone informativo fica logo ao lado do título, não na ponta do cartão.
+  &__current-title {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  // Alvo de toque inteiro sem aumentar a altura do cartão.
+  &__info-btn {
+    flex: none;
+    width: v.$min-touch-target;
+    height: v.$min-touch-target;
+    margin-block: -0.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 9999px;
+    background-color: transparent;
+    color: v.$text-secondary;
+    font-size: 1.125rem;
+    cursor: pointer;
+
+    &:hover {
+      color: v.$accent-text;
+      background-color: v.$accent-soft;
+    }
+
+    &:focus-visible {
+      outline: 2px solid v.$text-primary;
+      outline-offset: -2px;
+    }
+  }
+
   &__current-item {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 1.125rem;
     font-weight: 700;
     color: v.$text-primary;

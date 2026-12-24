@@ -22,16 +22,10 @@
 
   &__header {
     display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
+    align-items: center;
     gap: 0.625rem;
     flex: 1 1 40%;
     min-width: 0;
-
-    @include m.respond-md {
-      justify-content: flex-start;
-      align-items: center;
-    }
   }
 
   &__title {
