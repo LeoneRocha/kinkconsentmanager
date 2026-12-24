@@ -397,6 +397,7 @@ export class ChecklistCloudAutosaveService {
     this.remoteVersionSignal.set(remote.version);
     this.syncErrorSignal.set(false);
     this.applyShareState(remote);
+    this.applyRemoteViewMode(remote, this.answersPayload.parse(remote.answersJson));
     this.localAutosave.clear();
     return {
       restored: true,
@@ -419,6 +420,8 @@ export class ChecklistCloudAutosaveService {
       this.applyRemoteChecklist(remote, remoteAnswers);
     } else {
       await this.ensureDraftAppliedToState(localDraft);
+      // Antes do envio, para o PUT já levar o modo mais recente.
+      this.applyRemoteViewMode(remote, remoteAnswers);
       const uploadResult = await this.uploadPayloadToCloud(remote.version);
       if (!uploadResult.saved) {
         // Envio bloqueado ou falho: o rascunho local não subiu e deve continuar guardado.
@@ -504,7 +507,7 @@ export class ChecklistCloudAutosaveService {
     answers: Readonly<Record<string, ItemResponseValue>>,
   ): Promise<string | null> {
     if (Object.keys(answers).length === 0) {
-      return this.serializeAnswers(answers);
+      return this.withCurrentViewMode(this.serializeAnswers(answers));
     }
     const versionType = this.checklistState.versionType();
     if (!this.catalog.isEditionReady(versionType)) {
@@ -518,10 +521,18 @@ export class ChecklistCloudAutosaveService {
     const isActiveEditionMismatch =
       current !== null && (current.versionType ?? ChecklistVersionType.Minimal) !== versionType;
     if (current !== null && !isActiveEditionMismatch) {
-      return this.serializeAnswers(answers);
+      return this.withCurrentViewMode(this.serializeAnswers(answers));
     }
     // Só a Mínima mantém o formato legado v1 (a API o aceita); as demais edições bloqueiam o envio.
     return versionType === ChecklistVersionType.Minimal ? JSON.stringify(answers) : null;
+  }
+
+  /** Acrescenta ao payload v3 o modo de preenchimento escolhido, quando há um com data. */
+  private withCurrentViewMode(serialized: string): string {
+    const preference = this.checklistState.viewModePreference();
+    return preference === null
+      ? serialized
+      : this.answersPayload.withViewMode(serialized, preference);
   }
 
   /** Carrega e ativa o catálogo da edição informada (ausente ou desconhecida = Mínima) antes de qualquer parse. */
@@ -650,7 +661,23 @@ export class ChecklistCloudAutosaveService {
     this.remoteVersionSignal.set(remote.version);
     this.applyShareState(remote);
     this.syncErrorSignal.set(false);
+    this.applyRemoteViewMode(remote, parsedAnswers);
     this.warnWhenVersionUnsupported();
+  }
+
+  /**
+   * Adota o modo de preenchimento salvo na conta (o mais recente vence). Só com respostas: trocar o modo de um
+   * checklist vazio não traz ganho. Nunca chamado com a resposta de um salvamento, para a tela não trocar no meio
+   * do preenchimento.
+   */
+  private applyRemoteViewMode(
+    remote: CloudChecklistDto,
+    remoteAnswers: Readonly<Record<string, ItemResponseValue>>,
+  ): void {
+    const preference = this.answersPayload.readViewMode(remote.answersJson);
+    if (preference !== null && Object.keys(remoteAnswers).length > 0) {
+      this.checklistState.applyRemoteViewMode(preference);
+    }
   }
 
   /** Avisa (no máximo uma vez por sessão) que a edição do checklist não abre neste app; o envio à nuvem fica bloqueado. */

@@ -3,6 +3,7 @@ import { ChecklistItemOriginType } from './enums/checklist-item-origin-type';
 import { ChecklistReviewStatusType } from './enums/checklist-review-status-type';
 import { ChecklistVersionType } from './enums/checklist-version-type';
 import { ChecklistScaleLevelType } from './enums/checklist-scale-level-type';
+import { ChecklistViewModeType } from './enums/checklist-view-mode-type';
 
 /** Idiomas suportados pela interface e pelos rascunhos. */
 export type SupportedLanguage = 'pt-BR' | 'en-US' | 'es-ES';
@@ -11,6 +12,12 @@ export type SupportedLanguage = 'pt-BR' | 'en-US' | 'es-ES';
 export const SUPPORTED_LANGUAGES: readonly SupportedLanguage[] = ['pt-BR', 'en-US', 'es-ES'];
 /** Modos de visualização do preenchimento do checklist. */
 export type ChecklistViewMode = 'stepper' | 'classic' | 'full' | 'quick_fill';
+
+/** Modo de preenchimento escolhido e o instante da escolha (ISO UTC), sincronizados pela conta. */
+export interface ChecklistViewModePreference {
+  readonly mode: ChecklistViewMode;
+  readonly updatedAt: string;
+}
 
 /** Valor reservado da opção "outro", que não possui UID de opção. */
 export const OTHER_OPTION_VALUE = '__other__' as const;
@@ -55,6 +62,9 @@ export const ANSWERS_PAYLOAD_FORMAT_VERSION = 3 as const;
 export interface ChecklistAnswersPayload {
   readonly formatVersion: typeof ANSWERS_PAYLOAD_FORMAT_VERSION;
   readonly answers: Readonly<Record<string, ItemResponseValue>>;
+  /** Modo de preenchimento (número de `ChecklistViewModeType`); anda junto com `viewModeUpdatedAt`. */
+  readonly viewMode?: ChecklistViewModeType;
+  readonly viewModeUpdatedAt?: string;
 }
 
 /** Estado do checklist em memória: respostas, navegação, busca e data da última alteração. */
@@ -62,6 +72,8 @@ export interface ChecklistState {
   readonly schemaVersion: string;
   readonly answers: Readonly<Record<string, ItemResponseValue>>;
   readonly viewMode: ChecklistViewMode;
+  /** Instante (ISO) em que o modo foi escolhido; ausente em escolhas antigas ou no modo padrão. */
+  readonly viewModeUpdatedAt?: string | null;
   readonly activeCategoryIndex: number;
   /** UID do grupo ativo; o índice só é usado como fallback. */
   readonly activeGroupUid?: string | null;

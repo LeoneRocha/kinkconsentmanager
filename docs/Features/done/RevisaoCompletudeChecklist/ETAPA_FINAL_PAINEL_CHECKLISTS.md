@@ -187,7 +187,7 @@ Pedidos do PO feitos depois da entrega. **Substituem** o desenho das seções 1,
 | Mínima em uso, Completa marcada | Aviso de migração (só de ida) e sugestão de modo | Migrar e continuar no último modo, ou Iniciar novo na Completa |
 | Completa em uso, Mínima marcada | Aviso no cartão | Começar, com confirmação de perda |
 
-O último modo é o `viewMode`, salvo no rascunho local e nas preferências de navegação (a cópia on-line não o guarda); não há preferência nova. Sem esse registro, vale a sugestão do aparelho: Clássico, ou Preenchimento Rápido no celular. Celular é largura menor que 768 px.
+O último modo é o `viewMode`, salvo no rascunho local, nas preferências de navegação e, com conta, na cópia on-line (vale o mais recente). Sem esse registro, vale a sugestão do aparelho: Clássico, ou Preenchimento Rápido no celular. Celular é largura menor que 768 px.
 
 ### Aparência e navegação
 
@@ -212,3 +212,14 @@ Revisados nas três culturas: "Edição Mínima/Completa", "Tudo respondido", "p
 - "Visão Completa" passa a **"Página Única"** nos textos.
 - "Voltar ao topo" fica oculto abaixo de 768 px no preenchimento Rápido e Guiado.
 - Perguntas de cada grupo em ordem alfabética: ver [OrdenacaoAlfabeticaPerguntas](../../OrdenacaoAlfabeticaPerguntas/README.md).
+
+### Opções em cartões, desmarcar e modo na conta (mesmo dia)
+
+- **Escolha única e múltipla** (Clássico, Página Única, Guiado e painel do perfil) viram cartões clicáveis por inteiro (área de toque de 44 px, foco visível). A decisão é pela largura do controle (container query): o rótulo sobe quando falta espaço; a partir de 30rem há 2 colunas (3 opções sem "Outro": 3 colunas, só na escolha única). Na múltipla, "Outro" e o campo ocupam a linha inteira. Preenchimento Rápido e exportação não mudaram.
+- **Seleção em verde** (`--kcm-success`, contorno e marcador sobre fundo neutro), como nos cartões de edição e de exportação.
+- **Desmarcar:** clicar de novo (ou Espaço) na opção marcada da escolha única limpa a resposta.
+- **Teclas numéricas no Preenchimento Rápido:** o número da resposta já marcada (escala ou escolha única) desmarca e não avança. O clique no botão da escala não mudou: marca e avança.
+- **Link compartilhado:** um salvamento que deixa o checklist sem respostas revoga o link ativo; o checklist vazio continua na conta.
+- **Preenchimento Rápido:** a dica de atalhos segue o tipo da pergunta; no grupo de escolha única há um só ponto de Tab e as setas, Home e End movem o foco sem marcar (Espaço ou Enter marcam ou desmarcam). Com o foco fora das opções, as setas continuam trocando de pergunta.
+- **Modo na conta:** ver [ARCHITECTURE](../../../ARCHITECTURE.md), seção 5.7.
+- Selo do cartão "Página Única": "Visão completa".

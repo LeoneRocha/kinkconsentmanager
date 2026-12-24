@@ -6,10 +6,21 @@ Documento consolidando alterações funcionais, UI/UX, exportação/impressão, 
 
 ---
 
+## Autosave, modo na conta e opções em cartões (`2026-12-23`)
+
+- **Correção (crítica):** o salvamento automático apagava o checklist on-line quando ele não tinha respostas (`DELETE` cerca de 3 s após abrir o preenchimento). Agora nunca exclui: ao remover a última resposta envia o documento vazio com a versão esperada; a exclusão só ocorre por ação explícita.
+- **Modo de preenchimento na conta:** salvo no `answersJson` (`viewMode` e `viewModeUpdatedAt`), vale o mais recente entre aparelhos; valor inválido é ignorado. Sem migration.
+- **Escolha única:** clicar de novo (ou Espaço) desmarca.
+- **Preenchimento Rápido:** dica de atalhos por tipo de pergunta e navegação por setas entre as opções de escolha única.
+- **Opções em cartões:** escolha única e múltipla em grade conforme a largura, com seleção em verde.
+- **Link compartilhado:** ao esvaziar o checklist (salvamento sem nenhuma resposta), o link ativo é revogado e o cache do link é invalidado; o checklist vazio continua na conta.
+- **Teclas numéricas no Preenchimento Rápido:** repetir o número da resposta marcada (escala ou escolha única) desmarca e não avança.
+- **Baseline:** Jest 256 suítes / 2097 testes; NUnit 1078 Core + 153 API; 904 chaves i18n.
+
 ## Ordem alfabética das perguntas e ajustes de UX (`2026-12-23`)
 
 - **Ordem:** na Mínima e na Completa, as perguntas de cada grupo seguem a ordem alfabética do idioma em todas as telas, no link compartilhado (idioma do visitante) e nas exportações. A Safeword deixa de ficar no topo de Segurança. O PO aprovou a mudança de ordem no layout Clássico. Detalhes em [OrdenacaoAlfabeticaPerguntas](./Features/OrdenacaoAlfabeticaPerguntas/README.md).
-- **Modo "Visão Completa"** passa a se chamar **"Página Única"** (só texto; o valor `full` não mudou). O selo do cartão desse modo virou "Tudo de uma vez".
+- **Modo "Visão Completa"** passa a se chamar **"Página Única"** (só texto; o valor `full` não mudou). O selo do cartão desse modo virou "Visão completa" (en-US "Full view", es-ES "Vista completa").
 - **Painel:** com preenchimento em andamento, o botão continua no modo que a pessoa usava; cartão cresce no hover.
 - **Início do checklist:** título e subtítulo novos, ação principal com contorno forte, "Migrar e continuar neste modo" no carrossel e selo "Bom no celular" no Preenchimento Rápido.
 - **Correções:** "Voltar ao topo" não cobre o "Próximo" no celular; contraste AA nos botões verdes e no hover do botão principal do Escuro Vermelho; rodapé respeita a área segura.

@@ -54,6 +54,10 @@ public sealed class ChecklistAnswersDocument
     private const string OriginProperty = "origin";
     /// <summary>Nome da propriedade JSON do status de revisão.</summary>
     private const string ReviewStatusProperty = "reviewStatus";
+    /// <summary>Nome da propriedade JSON, na raiz, do modo de preenchimento.</summary>
+    private const string ViewModeProperty = "viewMode";
+    /// <summary>Nome da propriedade JSON, na raiz, do instante da escolha do modo.</summary>
+    private const string ViewModeUpdatedAtProperty = "viewModeUpdatedAt";
 
     /// <summary>Indica se o valor é exatamente o sentinela canônico de "outro" (comparação ordinal).</summary>
     /// <param name="value">Valor da opção.</param>
@@ -74,13 +78,16 @@ public sealed class ChecklistAnswersDocument
     /// <param name="answers">Respostas normalizadas, chaveadas por <c>questionUid</c>.</param>
     /// <param name="discardedUnknownKeys">Quantidade de chaves v1 descartadas.</param>
     /// <param name="discardedUnknownOptions">Quantidade de opções v1 descartadas.</param>
+    /// <param name="viewMode">Modo de preenchimento, quando informado.</param>
     private ChecklistAnswersDocument(
         ChecklistAnswersFormatType sourceFormat,
         ChecklistSchemaDefinition schema,
         IReadOnlyDictionary<string, ChecklistAnswerEntry> answers,
         int discardedUnknownKeys,
-        int discardedUnknownOptions)
+        int discardedUnknownOptions,
+        ChecklistViewModePreference? viewMode = null)
     {
+        ViewMode = viewMode;
         SourceFormat = sourceFormat;
         _schema = schema;
         _answers = answers;
@@ -102,6 +109,9 @@ public sealed class ChecklistAnswersDocument
 
     /// <summary>Opções v1 descartadas por serem desconhecidas; sempre zero em v2 e v3. Só o número deve ser logado.</summary>
     public int DiscardedUnknownOptions { get; }
+
+    /// <summary>Modo de preenchimento salvo com as respostas; <c>null</c> quando ausente ou inválido.</summary>
+    public ChecklistViewModePreference? ViewMode { get; }
 
     /// <summary>Indica se alguma resposta traz enumerador fora do mapa, preservado como bruto (o documento não deve ser regravado em outro formato).</summary>
     public bool HasUnmappedValues => _answers.Values.Any(a => a.HasUnmappedValues);
@@ -159,7 +169,8 @@ public sealed class ChecklistAnswersDocument
 
             var reader = new EntryReader(schemaVersion, resolver.ForVersion(versionType), strict: format.IsKeyed());
             var answers = reader.ReadAll(answersElement);
-            return new ChecklistAnswersDocument(format, schema, answers, reader.DiscardedKeys, reader.DiscardedOptions);
+            var viewMode = format.IsKeyed() ? ReadViewMode(root) : null;
+            return new ChecklistAnswersDocument(format, schema, answers, reader.DiscardedKeys, reader.DiscardedOptions, viewMode);
         }
     }
 
@@ -193,13 +204,66 @@ public sealed class ChecklistAnswersDocument
         return new ChecklistAnswersDocument(ChecklistAnswersFormatType.Numeric, schema, answers, 0, 0);
     }
 
+    /// <summary>Devolve uma cópia do documento com o modo de preenchimento informado (ou sem modo).</summary>
+    /// <param name="viewMode">Modo a gravar.</param>
+    public ChecklistAnswersDocument WithViewMode(ChecklistViewModePreference? viewMode)
+        => new(SourceFormat, _schema, _answers, DiscardedUnknownKeys, DiscardedUnknownOptions, viewMode);
+
+    /// <summary>
+    /// Lê só o modo de preenchimento de um <c>AnswersJson</c> v2 ou v3, sem validar as respostas. Nunca lança:
+    /// JSON ilegível, v1 ou par inválido resultam em <c>null</c>.
+    /// </summary>
+    /// <param name="json">JSON em texto plano.</param>
+    public static ChecklistViewModePreference? TryReadViewMode(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var parsed = JsonDocument.Parse(json);
+            var root = parsed.RootElement;
+            return root.ValueKind == JsonValueKind.Object && DetectFormat(root).IsKeyed()
+                ? ReadViewMode(root)
+                : null;
+        }
+        catch (Exception ex) when (ex is JsonException or ChecklistAnswersFormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Lê o par da raiz; modo desconhecido, tipo errado ou data ausente/ilegível descartam os dois.</summary>
+    private static ChecklistViewModePreference? ReadViewMode(JsonElement root)
+    {
+        if (!root.TryGetProperty(ViewModeProperty, out var mode)
+            || mode.ValueKind != JsonValueKind.Number
+            || !mode.TryGetInt32(out var number)
+            // Intervalo checado antes do cast para byte: 256 não pode virar 0.
+            || number is < byte.MinValue or > byte.MaxValue
+            || !Enum.IsDefined((ChecklistViewModeType)number)
+            || !root.TryGetProperty(ViewModeUpdatedAtProperty, out var updatedAt)
+            || updatedAt.ValueKind != JsonValueKind.String
+            || !updatedAt.TryGetDateTime(out var date))
+        {
+            return null;
+        }
+
+        var utc = date.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(date, DateTimeKind.Utc)
+            : date.ToUniversalTime();
+        return new ChecklistViewModePreference((ChecklistViewModeType)number, utc);
+    }
+
     /// <summary>Serializa em v3 (numérico) determinístico, na ordem dos itens do catálogo, com o par UID/ID legado normalizado. É o formato persistido.</summary>
     public string ToJson()
     {
         return Write(includeInternalFields: true);
     }
 
-    /// <summary>Visão pública (D-21): v3 numérico determinístico, sem <c>origin</c> e <c>reviewStatus</c>.</summary>
+    /// <summary>Visão pública (D-21): v3 numérico determinístico, sem <c>origin</c>, <c>reviewStatus</c> e modo de preenchimento.</summary>
     public string ToPublicJson()
     {
         return Write(includeInternalFields: false);
@@ -252,6 +316,12 @@ public sealed class ChecklistAnswersDocument
             }
 
             writer.WriteEndObject();
+            if (includeInternalFields && ViewMode is not null)
+            {
+                writer.WriteNumber(ViewModeProperty, (byte)ViewMode.Mode);
+                writer.WriteString(ViewModeUpdatedAtProperty, ViewMode.UpdatedAtUtc);
+            }
+
             writer.WriteEndObject();
         }
 

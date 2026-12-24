@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FluentValidation;
 using KinkConsentManager.Core.Domain.DTOs.Checklists;
 using KinkConsentManager.Core.Domain.Entities;
@@ -42,6 +43,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     private const string DefaultSchemaVersion = "3.1";
     /// <summary>Idioma usado quando o cliente não informa um.</summary>
     private const string DefaultLanguage = "pt-BR";
+    /// <summary>Folga aceita para o relógio do aparelho; além dela a data do modo vale como a do servidor.</summary>
+    private static readonly TimeSpan ViewModeClockTolerance = TimeSpan.FromMinutes(5);
 
     private readonly IUserKinkChecklistRepository _checklistRepository;
     private readonly IUserKinkChecklistShareRepository _shareRepository;
@@ -195,7 +198,8 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
             var versionType = request.VersionType ?? existing?.VersionType ?? ChecklistVersionType.Minimal;
 
             LogDiscardedCounters(userKinkId, document!);
-            var (storedAnswersJson, mergeRejection) = MergeForLegacyClient(request, existing, document!.ToJson());
+            document = document!.WithViewMode(ResolveViewMode(document.ViewMode, existing));
+            var (storedAnswersJson, mergeRejection) = MergeForLegacyClient(request, existing, document.ToJson());
             if (mergeRejection is not null)
             {
                 return mergeRejection;
@@ -240,6 +244,46 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
     }
 
     /// <summary>
+    /// Modo de preenchimento a gravar: vale o escolhido mais recentemente (o enviado, em empate), independentemente da
+    /// disputa pelas respostas. Sem modo válido no envio, o salvo é preservado. Data no futuro é limitada ao servidor.
+    /// </summary>
+    private ChecklistViewModePreference? ResolveViewMode(
+        ChecklistViewModePreference? incoming,
+        UserKinkCheclist? existing)
+    {
+        var utcNow = DateTime.UtcNow;
+        if (incoming is not null && incoming.UpdatedAtUtc > utcNow + ViewModeClockTolerance)
+        {
+            incoming = incoming with { UpdatedAtUtc = utcNow };
+        }
+
+        var saved = existing is null ? null : ReadStoredViewMode(existing);
+        if (incoming is null)
+        {
+            return saved;
+        }
+
+        return saved is null || incoming.UpdatedAtUtc >= saved.UpdatedAtUtc ? incoming : saved;
+    }
+
+    /// <summary>Lê o modo salvo; falha de leitura não impede o salvamento e só o tipo do erro é logado.</summary>
+    private ChecklistViewModePreference? ReadStoredViewMode(UserKinkCheclist existing)
+    {
+        try
+        {
+            return ChecklistAnswersDocument.TryReadViewMode(_payloadProtector.ReadAnswers(existing));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(
+                "Stored checklist view mode could not be read for UserKinkId {UserKinkId} ({ExceptionType}).",
+                existing.UserKinkId,
+                ex.GetType().Name);
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Subida Mínima para Completa: preenche com o perfil só as perguntas novas da Completa que ainda não têm resposta,
     /// marcadas como <c>prefilled</c>. Respostas existentes nunca mudam; sem nada novo devolve o JSON original.
     /// </summary>
@@ -276,6 +320,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         {
             return ChecklistAnswersDocument
                 .FromEntries(schemaVersion, _schemaCatalog, document.Answers.Values.Concat(additions), ChecklistVersionType.Complete)
+                .WithViewMode(document.ViewMode)
                 .ToJson();
         }
         catch (ChecklistAnswersFormatException ex)
@@ -452,10 +497,11 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
         try
         {
             var updated = await _checklistRepository.UpdateAsync(existing, cancellationToken);
-            if (activeShareBeforeUpdate is not null)
-            {
-                await _sharedChecklistCache.InvalidateAsync(activeShareBeforeUpdate.ShareToken, cancellationToken);
-            }
+            var activeShare = await RefreshShareAfterUpdateAsync(
+                updated,
+                payload.StoredAnswersJson,
+                activeShareBeforeUpdate,
+                cancellationToken);
 
             _logger.LogInfo(
                 "Updated online checklist for UserKinkId {UserKinkId} to Version {Version} (SchemaVersion {SchemaVersion}, Status {Status}).",
@@ -465,7 +511,7 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 updated.Status);
 
             return ServiceResponse<UserKinkChecklistDto>.Ok(
-                await MapWithPlainAnswersAsync(updated, payload.StoredAnswersJson, activeShareBeforeUpdate, cancellationToken),
+                await MapWithPlainAnswersAsync(updated, payload.StoredAnswersJson, activeShare, cancellationToken),
                 _validationMessages.GetMessage(ChecklistMessageKeys.ChecklistSaved, "Checklist saved online successfully."),
                 ChecklistMessageKeys.ChecklistSaved);
         }
@@ -480,6 +526,46 @@ public sealed class UserKinkChecklistService : IUserKinkChecklistService
                 VersionConflictFallbackMessage,
                 409);
         }
+    }
+
+    /// <summary>
+    /// Depois de gravar: checklist sem nenhuma resposta revoga o link ativo (mesmo efeito da exclusão) e, havendo link,
+    /// o cache dele é invalidado. Devolve o link que continua valendo.
+    /// </summary>
+    private async Task<UserKinkChecklistShare?> RefreshShareAfterUpdateAsync(
+        UserKinkCheclist checklist,
+        string storedAnswersJson,
+        UserKinkChecklistShare? activeShare,
+        CancellationToken cancellationToken)
+    {
+        if (activeShare is null)
+        {
+            return null;
+        }
+
+        var mustRevoke = HasNoAnswers(storedAnswersJson);
+        try
+        {
+            if (mustRevoke)
+            {
+                await _shareRepository.RevokeActiveByChecklistIdAsync(checklist.Id, cancellationToken);
+                _logger.LogInfo("Checklist share revoked for emptied checklist of UserKinkId {UserKinkId}.", checklist.UserKinkId);
+            }
+        }
+        finally
+        {
+            // Mesmo se a revogação falhar, o link não pode continuar servindo as respostas antigas do cache.
+            await _sharedChecklistCache.InvalidateAsync(activeShare.ShareToken, cancellationToken);
+        }
+
+        return mustRevoke ? null : activeShare;
+    }
+
+    /// <summary>Indica se o JSON v3 gravado não tem nenhuma resposta.</summary>
+    private static bool HasNoAnswers(string storedAnswersJson)
+    {
+        using var parsed = JsonDocument.Parse(storedAnswersJson);
+        return !parsed.RootElement.GetProperty("answers").EnumerateObject().Any();
     }
 
     /// <inheritdoc />

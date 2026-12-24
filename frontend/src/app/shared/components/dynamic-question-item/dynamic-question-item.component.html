@@ -1,4 +1,10 @@
-<div class="question-item" role="group" [attr.aria-labelledby]="questionLabelId()">
+<div
+  class="question-item"
+  [class.question-item--choice]="item().type === ChecklistQuestionType.SingleChoice"
+  [class.question-item--multiple]="item().type === ChecklistQuestionType.MultipleChoice"
+  role="group"
+  [attr.aria-labelledby]="questionLabelId()"
+>
   <div class="question-item__header">
     <div class="question-item__title">
       <span class="question-item__label" [id]="questionLabelId()" [attr.title]="itemLabel()">
@@ -81,18 +87,25 @@
 
       @case (ChecklistQuestionType.SingleChoice) {
         <mat-radio-group
-          class="question-item__options"
+          class="question-item__options question-item__options--single"
+          [class.question-item__options--trio]="isTrio()"
+          [attr.aria-labelledby]="questionLabelId()"
           [name]="radioGroupName()"
           [value]="selectedSingleOption()"
           (change)="onSingleOptionSelect($event.value)"
         >
           @for (opt of orderedOptions(); track opt.id) {
             @let optLabel = getOptionLabel(opt);
-            <div class="question-item__option">
+            <div
+              class="question-item__option"
+              [class.question-item__option--selected]="selectedSingleOption() === opt.value"
+            >
               <mat-radio-button
                 [id]="optionInputId(opt.id)"
                 [value]="opt.value"
                 [attr.title]="optLabel"
+                (click)="onSingleOptionClick($event, opt.value)"
+                (keydown.space)="onSingleOptionSpace($event, opt.value)"
               >
                 <span class="question-item__option-label" [attr.title]="optLabel">
                   {{ optLabel }}
@@ -102,11 +115,16 @@
           }
 
           @if (item().allowOtherOption) {
-            <div class="question-item__option">
+            <div
+              class="question-item__option"
+              [class.question-item__option--selected]="isOtherSingleSelected()"
+            >
               <mat-radio-button
                 [id]="optionInputId(otherOptionValue)"
                 [value]="otherOptionValue"
                 [attr.title]="otherLabel()"
+                (click)="onSingleOptionClick($event, otherOptionValue)"
+                (keydown.space)="onSingleOptionSpace($event, otherOptionValue)"
               >
                 <span class="question-item__option-label" [attr.title]="otherLabel()">
                   {{ otherLabel() }}
@@ -134,10 +152,17 @@
       }
 
       @case (ChecklistQuestionType.MultipleChoice) {
-        <div class="question-item__options">
+        <div
+          class="question-item__options question-item__options--multiple"
+          role="group"
+          [attr.aria-labelledby]="questionLabelId()"
+        >
           @for (opt of orderedOptions(); track opt.id) {
             @let optLabel = getOptionLabel(opt);
-            <div class="question-item__option">
+            <div
+              class="question-item__option"
+              [class.question-item__option--selected]="isMultipleOptionSelected(opt.value)"
+            >
               <mat-checkbox
                 [id]="optionInputId(opt.id)"
                 [checked]="isMultipleOptionSelected(opt.value)"
@@ -152,7 +177,10 @@
           }
 
           @if (item().allowOtherOption) {
-            <div class="question-item__option">
+            <div
+              class="question-item__option question-item__option--other"
+              [class.question-item__option--selected]="isOtherMultipleSelected()"
+            >
               <mat-checkbox
                 [id]="optionInputId(otherOptionValue)"
                 [checked]="isOtherMultipleSelected()"

@@ -320,4 +320,18 @@ public sealed class ChecklistAnswersFormatBackfillJobTests
             AnswersJsonProtected = plainJson,
             Version = 5
         };
+
+    [Test]
+    public async Task RunAsync_WhenStringsRowHasViewMode_ShouldKeepThePairInTheRewrite()
+    {
+        // Cenário: Checklist v2 com o modo de preenchimento na raiz.
+        // Objetivo: A conversão para v3 preserva o par.
+        _rows.Add(NewRow(1, "{\"formatVersion\":2,\"answers\":{},\"viewMode\":1,\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"}"));
+
+        var result = await _job.RunAsync();
+
+        result.Converted.Should().Be(1);
+        _rows[0].AnswersJsonProtected.Should()
+            .Be("{\"formatVersion\":3,\"answers\":{},\"viewMode\":1,\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"}");
+    }
 }

@@ -81,6 +81,12 @@ export class ChecklistAutosaveService {
   /** Impressão digital do estado na última gravação, usada para detectar alterações pendentes. */
   private readonly lastSavedFingerprintSignal = signal<string>(this.computeStateFingerprint());
 
+  /**
+   * O último estado salvo ou restaurado tinha respostas. Só assim um estado vazio representa uma remoção feita pela
+   * pessoa e precisa subir; sem isso, o vazio é apenas um checklist ainda sem respostas e nada é enviado.
+   */
+  private lastSavedHadAnswers = false;
+
   /** Identificador do timer periódico. */
   private intervalHandle: ReturnType<typeof setInterval> | null = null;
   /** Identificador do timer de debounce do modo on-line. */
@@ -228,7 +234,7 @@ export class ChecklistAutosaveService {
    * Persiste alterações pendentes apenas quando o switch automático está ativo e houve mudanças.
    */
   async saveIfDirty(): Promise<boolean> {
-    if (!this.isEnabled()) {
+    if (!this.isEnabled() || (this.isOnlineMode() && this.isRestoringRemote())) {
       return false;
     }
 
@@ -237,17 +243,16 @@ export class ChecklistAutosaveService {
       return false;
     }
 
-    if (Object.keys(this.checklistState.answers()).length === 0) {
-      if (this.isOnlineMode()) {
-        if (this.cloudAutosave.remoteVersion() !== null) {
-          await this.cloudAutosave.deleteRemote();
-        }
-      } else {
+    if (!this.hasAnswers()) {
+      if (!this.isOnlineMode()) {
         this.localAutosave.clear();
+      } else if (this.lastSavedHadAnswers && this.cloudAutosave.remoteVersion() !== null) {
+        // Vazio se sincroniza com PUT (com a versão esperada), nunca com DELETE: excluir é sempre ação explícita.
+        return this.saveNow();
       }
 
       this.lastAutosavedAtSignal.set(null);
-      this.lastSavedFingerprintSignal.set(currentFingerprint);
+      this.markSaved(currentFingerprint, false);
       return false;
     }
 
@@ -288,17 +293,18 @@ export class ChecklistAutosaveService {
   /** Salva no destino do modo de sessão ativo e atualiza os marcadores de "salvo"; o chamador já detém a trava. */
   private async persistCurrent(options?: { readonly forceOverwrite?: boolean }): Promise<boolean> {
     const fingerprint = this.computeStateFingerprint();
+    const hadAnswers = this.hasAnswers();
 
     if (this.isOnlineMode()) {
       const result = await this.cloudAutosave.save(options);
       if (result.saved) {
         this.lastAutosavedAtSignal.set(result.savedAt);
-        this.lastSavedFingerprintSignal.set(fingerprint);
+        this.markSaved(fingerprint, hadAnswers);
         return true;
       }
       if (result.reloadedFromCloud) {
         this.lastAutosavedAtSignal.set(result.savedAt);
-        this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+        this.markCurrentAsSaved();
       }
       return false;
     }
@@ -306,7 +312,7 @@ export class ChecklistAutosaveService {
     const localResult = await this.localAutosave.save();
     if (localResult.saved) {
       this.lastAutosavedAtSignal.set(localResult.savedAt);
-      this.lastSavedFingerprintSignal.set(fingerprint);
+      this.markSaved(fingerprint, hadAnswers);
     }
     return localResult.saved;
   }
@@ -319,7 +325,7 @@ export class ChecklistAutosaveService {
       const result = await this.cloudAutosave.restore();
       if (result.restored) {
         this.lastAutosavedAtSignal.set(result.savedAt);
-        this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+        this.markCurrentAsSaved();
       }
       return result.restored;
     }
@@ -327,7 +333,7 @@ export class ChecklistAutosaveService {
     const localResult = await this.localAutosave.restore();
     if (localResult.restored) {
       this.lastAutosavedAtSignal.set(localResult.savedAt);
-      this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+      this.markCurrentAsSaved();
     }
     return localResult.restored;
   }
@@ -339,7 +345,7 @@ export class ChecklistAutosaveService {
     const result = await this.cloudAutosave.restore({ force: true });
     if (result.restored) {
       this.lastAutosavedAtSignal.set(result.savedAt);
-      this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+      this.markCurrentAsSaved();
     }
     return result.restored;
   }
@@ -358,7 +364,7 @@ export class ChecklistAutosaveService {
     void this.crypto.resetSessionKey();
     this.storage.clearSession();
     this.lastAutosavedAtSignal.set(null);
-    this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+    this.markCurrentAsSaved();
   }
 
   /**
@@ -368,6 +374,8 @@ export class ChecklistAutosaveService {
     this.clearDebounceTimer();
     this.localAutosave.clear();
     this.lastAutosavedAtSignal.set(null);
+    // Antes do DELETE: o vazio desta limpeza não pode virar um PUT concorrente, que recriaria o registro.
+    this.lastSavedHadAnswers = false;
 
     if (this.isOnlineMode()) {
       await this.cloudAutosave.deleteRemote();
@@ -375,7 +383,7 @@ export class ChecklistAutosaveService {
       this.cloudAutosave.resetSessionState();
     }
 
-    this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+    this.markCurrentAsSaved();
   }
 
   /**
@@ -387,7 +395,7 @@ export class ChecklistAutosaveService {
     this.localAutosave.clear();
     this.cloudAutosave.resetSessionState();
     this.lastAutosavedAtSignal.set(null);
-    this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+    this.markCurrentAsSaved();
     return Promise.resolve();
   }
 
@@ -396,7 +404,7 @@ export class ChecklistAutosaveService {
    */
   markCleanAfterLocalReset(): void {
     this.lastAutosavedAtSignal.set(null);
-    this.lastSavedFingerprintSignal.set(this.computeStateFingerprint());
+    this.markCurrentAsSaved();
   }
 
   /**
@@ -458,6 +466,22 @@ export class ChecklistAutosaveService {
       clearTimeout(this.debounceHandle);
       this.debounceHandle = null;
     }
+  }
+
+  /** Indica se há ao menos uma resposta em memória. */
+  private hasAnswers(): boolean {
+    return Object.keys(this.checklistState.answers()).length > 0;
+  }
+
+  /** Guarda o que foi salvo: a impressão digital e se havia respostas. */
+  private markSaved(fingerprint: string, hadAnswers: boolean): void {
+    this.lastSavedFingerprintSignal.set(fingerprint);
+    this.lastSavedHadAnswers = hadAnswers;
+  }
+
+  /** Marca o estado atual como salvo (restauração, limpeza e reset). */
+  private markCurrentAsSaved(): void {
+    this.markSaved(this.computeStateFingerprint(), this.hasAnswers());
   }
 
   /** Serializa respostas, navegação e idioma para detectar alterações pendentes. */

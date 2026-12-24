@@ -24,7 +24,7 @@ Versões vivas: [frontend/package.json](../frontend/package.json), [backend/Dire
 | Containers | Docker multi-stage ([Dockerfile](../frontend/Dockerfile)), Nginx Alpine com CSP e `/health` ([nginx.conf](../frontend/nginx.conf)), Compose e DevContainers |
 | Backend | .NET 10 (`net10.0`) + `SmartCoreHub.Core.SDK` `20261206.2346.0` (resiliência/auto-recuperação de startup) + EF Core 9 / Supabase (`EnableRetryOnFailure` + `EnableSensitiveDataLogging(false)`), JWT, sync cifrado `KCM1`, share com `ChecklistSharing:Cache`, Onda 7 (`RateLimiting:Policies` via `ApiRateLimitPolicyType`, `ApiSecurityHeadersMiddleware`, `SensitiveDataRedactionEnricher`, Swagger bloqueado em `Production`), Sonar em `backend/sonar-project.properties` |
 
-**Baseline verificado (`2026-12-23`):** Frontend Jest **255 suítes `.spec.ts`** / **2045 testes unitários aprovados**, cobertura global Jest de **91,85% Statements / 91,7% Lines / 92,36% Functions / 78,75% Branches**, **901** chaves i18n sincronizadas; Backend NUnit **1046 Core + 151 API (1197)** aprovados. Catálogo: Mínima com **91** UIDs; Completa com **289** UIDs (14 grupos, 186 perguntas, 89 opções).
+**Baseline verificado (`2026-12-23`):** Frontend Jest **256 suítes `.spec.ts`** / **2097 testes unitários aprovados**, cobertura global Jest de **91,97% Statements / 91,82% Lines / 92,48% Functions / 79,02% Branches**, **904** chaves i18n sincronizadas; Backend NUnit **1078 Core + 153 API (1231)** aprovados. Catálogo: Mínima com **91** UIDs; Completa com **289** UIDs (14 grupos, 186 perguntas, 89 opções).
 
 ---
 

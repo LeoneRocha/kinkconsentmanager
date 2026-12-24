@@ -1193,4 +1193,52 @@ describe('ChecklistStateService', () => {
       expect(loadSpy).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('view mode preference', () => {
+    // Cenário: A pessoa escolhe um modo e depois chegam modos mais antigos e mais novos da conta.
+    // Objetivo: O mais recente vence e fica persistido com a data.
+    it('should date the choice and adopt only a newer remote mode', () => {
+      // Arrange
+      service.setViewMode('full');
+      const chosenAt = service.viewModePreference()?.updatedAt ?? '';
+      expect(Date.parse(chosenAt)).not.toBeNaN();
+
+      // Act
+      service.applyRemoteViewMode({ mode: 'classic', updatedAt: '2000-01-01T00:00:00.000Z' });
+      const afterOlder = service.viewMode();
+      service.applyRemoteViewMode({ mode: 'classic', updatedAt: '2999-01-01T00:00:00.000Z' });
+
+      // Assert
+      expect(afterOlder).toBe('full');
+      expect(service.viewModePreference()).toEqual({
+        mode: 'classic',
+        updatedAt: '2999-01-01T00:00:00.000Z',
+      });
+      expect(localStorage.getItem(CHECKLIST_STORAGE_KEY)).toContain('2999-01-01T00:00:00.000Z');
+    });
+
+    // Cenário: Exportação do backup JSON, importação de um arquivo com o par e reset.
+    // Objetivo: O modo não entra no backup, o import o ignora e o reset descarta a data.
+    it('should keep the mode out of the backup, ignore it on import and drop the date on reset', () => {
+      // Arrange
+      service.setViewMode('full');
+      const before = service.viewModePreference();
+
+      // Act
+      const backup = service.exportDraftSnapshot('pt-BR');
+      service.importDraft({
+        ...backup,
+        viewMode: 0,
+        viewModeUpdatedAt: '2999-01-01T00:00:00.000Z',
+      } as ChecklistDraft);
+      const afterImport = service.viewModePreference();
+      service.resetAllAnswers();
+
+      // Assert
+      expect(Object.keys(backup)).not.toContain('viewMode');
+      expect(Object.keys(backup)).not.toContain('viewModeUpdatedAt');
+      expect(afterImport).toEqual(before);
+      expect(service.viewModePreference()).toBeNull();
+    });
+  });
 });

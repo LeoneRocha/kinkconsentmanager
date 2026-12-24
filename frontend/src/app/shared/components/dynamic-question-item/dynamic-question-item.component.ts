@@ -134,6 +134,11 @@ export class DynamicQuestionItemComponent {
     resolveOrderedChoiceOptions(this.item().options),
   );
 
+  /** Três opções sem "outro": em tela larga ficam lado a lado numa linha. */
+  protected readonly isTrio = computed(
+    () => this.orderedOptions().length === 3 && !this.item().allowOtherOption,
+  );
+
   /** Gera o `id` do campo de uma opção. */
   protected optionInputId(optionId: string): string {
     return `q-opt-${this.uid}-${this.item().id}-${optionId}`;
@@ -170,6 +175,33 @@ export class DynamicQuestionItemComponent {
       return;
     }
     this.answerChange.emit({ selectedOption });
+  }
+
+  /**
+   * Clicar na opção já marcada desmarca, como na escala. Só o clique que chega ao `input` conta (o clique no rótulo
+   * gera um segundo, no `input`); quando a opção ainda não é a resposta, quem marca é o evento `change` do grupo.
+   */
+  protected onSingleOptionClick(event: Event, value: string): void {
+    if (event.target instanceof HTMLInputElement && this.selectedSingleOption() === value) {
+      this.clearSingleOption();
+    }
+  }
+
+  /** Espaço na opção marcada desmarca; o navegador não gera clique para um radio já marcado. */
+  protected onSingleOptionSpace(event: Event, value: string): void {
+    if (this.selectedSingleOption() === value) {
+      event.preventDefault();
+      this.clearSingleOption();
+    }
+  }
+
+  /** Emite a remoção da escolha única, com o UID e o texto de "outro". */
+  private clearSingleOption(): void {
+    this.answerChange.emit({
+      selectedOption: undefined,
+      selectedOptionUid: undefined,
+      ...(this.item().allowOtherOption ? { otherText: undefined } : {}),
+    });
   }
 
   /** Emite o texto de "outro" e seleciona essa opção. */

@@ -572,4 +572,70 @@ public sealed class ChecklistAnswersDocumentTests
         _catalog.TryResolveItem(Version, legacyId, out var question).Should().BeTrue();
         return question!;
     }
+
+    private const string ViewModeAt = "2026-12-01T10:00:00.000Z";
+
+    private static string JsonWithViewMode(string pair) => "{\"formatVersion\":3,\"answers\":{}" + pair + "}";
+
+    private static string Pair(string mode, string date = ViewModeAt)
+        => ",\"viewMode\":" + mode + ",\"viewModeUpdatedAt\":\"" + date + "\"";
+
+    [TestCase(0, ChecklistViewModeType.Classic)]
+    [TestCase(1, ChecklistViewModeType.QuickFill)]
+    [TestCase(2, ChecklistViewModeType.Stepper)]
+    [TestCase(3, ChecklistViewModeType.Full)]
+    public void Parse_WhenViewModeIsValid_ShouldKeepItInTheStoredJsonOnly(int wire, ChecklistViewModeType expected)
+    {
+        // Cenário: Documento v3 com o par do modo, inclusive o 0 (Clássico).
+        // Objetivo: Ler, regravar em ToJson e nunca expor em ToPublicJson.
+        var json = JsonWithViewMode(Pair(wire.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+        var document = ChecklistAnswersDocument.Parse(json, Version, _catalog, _resolver);
+
+        using (Assert.EnterMultipleScope())
+        {
+            document.ViewMode!.Mode.Should().Be(expected);
+            document.ViewMode.UpdatedAtUtc.Should().Be(new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc));
+            document.ViewMode.UpdatedAtUtc.Kind.Should().Be(DateTimeKind.Utc);
+            document.ToJson().Should().Contain("\"viewMode\":" + wire).And.Contain("\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"");
+            document.ToPublicJson().Should().NotContain("viewMode");
+            ChecklistAnswersDocument.TryReadViewMode(document.ToJson()).Should().Be(document.ViewMode);
+        }
+    }
+
+    [TestCase(",\"viewMode\":9,\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"")]
+    [TestCase(",\"viewMode\":256,\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"")]
+    [TestCase(",\"viewMode\":-1,\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"")]
+    [TestCase(",\"viewMode\":\"classic\",\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"")]
+    [TestCase(",\"viewMode\":{},\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"")]
+    [TestCase(",\"viewMode\":1")]
+    [TestCase(",\"viewMode\":1,\"viewModeUpdatedAt\":\"ontem\"")]
+    [TestCase(",\"viewMode\":1,\"viewModeUpdatedAt\":5")]
+    [TestCase(",\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"")]
+    public void Parse_WhenViewModeIsInvalid_ShouldDiscardThePairAndKeepTheDocument(string pair)
+    {
+        // Cenário: Modo desconhecido, fora do intervalo de byte, de tipo errado ou sem data legível.
+        // Objetivo: Ignorar o par sem falhar e sem alterar a saída.
+        var document = ChecklistAnswersDocument.Parse(JsonWithViewMode(pair), Version, _catalog, _resolver);
+
+        using (Assert.EnterMultipleScope())
+        {
+            document.ViewMode.Should().BeNull();
+            document.ToJson().Should().Be(JsonWithViewMode(string.Empty));
+            ChecklistAnswersDocument.TryReadViewMode(JsonWithViewMode(pair)).Should().BeNull();
+        }
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("not json")]
+    [TestCase("[]")]
+    [TestCase("{\"viewMode\":1,\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"}")]
+    [TestCase("{\"formatVersion\":99,\"viewMode\":1,\"viewModeUpdatedAt\":\"2026-12-01T10:00:00Z\"}")]
+    public void TryReadViewMode_WhenPayloadCannotCarryIt_ShouldReturnNullWithoutThrowing(string? json)
+    {
+        // Cenário: Texto ilegível, v1 ou formato desconhecido.
+        // Objetivo: Nunca lançar; v1 ignora o modo.
+        ChecklistAnswersDocument.TryReadViewMode(json).Should().BeNull();
+    }
 }

@@ -7,6 +7,7 @@ import {
   computed,
   effect,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -52,6 +53,12 @@ export interface QuickFillLabels {
   readonly next: string;
   readonly clearKey: string;
   readonly shortcutHint: string;
+  /** Dica da escolha única; `{count}` é a quantidade de atalhos numéricos. */
+  readonly choiceHint?: string;
+  /** Dica da escolha múltipla; `{count}` é a quantidade de atalhos numéricos. */
+  readonly multipleHint?: string;
+  /** Dica do texto livre, em que os atalhos numéricos não valem. */
+  readonly textHint?: string;
   readonly empty: string;
   readonly close: string;
   readonly prefilledBadge?: string;
@@ -67,7 +74,12 @@ export const DEFAULT_QUICK_FILL_LABELS: QuickFillLabels = {
   next: 'Próximo',
   clearKey: 'Limpar (0)',
   shortcutHint:
-    'Atalhos: teclas numéricas escolhem a resposta, 0 limpa a marcação e ↑/↓ navegam entre itens.',
+    'Atalhos: teclas numéricas escolhem a resposta (repetir o número desmarca), 0 limpa a marcação e ↑/↓ navegam entre itens.',
+  choiceHint:
+    'Atalhos: teclas 1–{count} escolhem uma opção (repetir o número desmarca), 0 limpa a marcação e ↑/↓ navegam entre itens. Com o foco numa opção, as setas mudam de opção e Espaço marca ou desmarca.',
+  multipleHint:
+    'Atalhos: teclas 1–{count} marcam ou desmarcam opções, 0 limpa a marcação e ↑/↓ navegam entre itens.',
+  textHint: 'Atalhos: fora do campo de texto, ↑/↓ navegam entre itens.',
   empty: 'Não há itens disponíveis para preenchimento rápido.',
   close: 'Fechar',
   nextBlocked: 'Responda esta pergunta para continuar.',
@@ -109,6 +121,24 @@ function parseShortcutIndex(event: KeyboardEvent): number | null {
     }
   }
   return null;
+}
+
+/** Índice da opção que a tecla de navegação do grupo de rádio focaliza, com volta nas pontas; `null` para outras. */
+function resolveRadioIndex(key: string, index: number, total: number): number | null {
+  switch (key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+      return (index + 1) % total;
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      return (index - 1 + total) % total;
+    case 'Home':
+      return 0;
+    case 'End':
+      return total - 1;
+    default:
+      return null;
+  }
 }
 
 /** Indica se a tecla pressionada é o atalho de limpar a marcação (`0`). */
@@ -346,6 +376,40 @@ export class QuickFillWizardModalComponent {
     return list;
   });
 
+  /** Dica de atalhos conforme o tipo da pergunta atual. */
+  protected readonly currentHint = computed<string>(() => {
+    const labels = this.labels();
+    switch (this.currentStep()?.itemType) {
+      case ChecklistQuestionType.SingleChoice:
+        return this.withShortcutCount(labels.choiceHint ?? DEFAULT_QUICK_FILL_LABELS.choiceHint);
+      case ChecklistQuestionType.MultipleChoice:
+        return this.withShortcutCount(
+          labels.multipleHint ?? DEFAULT_QUICK_FILL_LABELS.multipleHint,
+        );
+      case ChecklistQuestionType.RestrictedText:
+        return labels.textHint ?? DEFAULT_QUICK_FILL_LABELS.textHint ?? '';
+      default:
+        return labels.shortcutHint;
+    }
+  });
+
+  /** Última opção que recebeu o foco, para o `tabindex` itinerante do grupo de rádio. */
+  private readonly focusedOptionId = linkedSignal<string | undefined, string | null>({
+    source: () => this.currentStep()?.key,
+    computation: () => null,
+  });
+
+  /** Única opção da escolha única que entra na ordem de Tab: a focada, senão a marcada, senão a primeira. */
+  protected readonly tabbableOptionId = computed<string | null>(() => {
+    const options = this.currentChoiceOptions();
+    const selected = this.currentAnswer()?.selectedOption;
+    const current =
+      options.find((option) => option.id === this.focusedOptionId()) ??
+      options.find((option) => option.value === selected) ??
+      options[0];
+    return current?.id ?? null;
+  });
+
   /** Indica se a opção "outro" está selecionada no passo atual. */
   protected readonly isOtherOptionSelected = computed<boolean>(() => {
     const step = this.currentStep();
@@ -558,7 +622,7 @@ export class QuickFillWizardModalComponent {
       const targetScale = this.orderedScales()[shortcutIndex];
       if (targetScale) {
         event.preventDefault();
-        this.selectScale(this.getScaleValue(targetScale));
+        this.toggleScaleByShortcut(this.getScaleValue(targetScale));
       }
       return true;
     }
@@ -571,7 +635,7 @@ export class QuickFillWizardModalComponent {
       if (targetOption) {
         event.preventDefault();
         if (step.itemType === ChecklistQuestionType.SingleChoice) {
-          this.selectSingleOption(targetOption.value);
+          this.onSingleOptionClick(targetOption.value);
         } else {
           this.toggleMultipleOption(targetOption.value);
         }
@@ -580,6 +644,15 @@ export class QuickFillWizardModalComponent {
     }
 
     return false;
+  }
+
+  /** Atalho numérico da escala: o número da escala já marcada desmarca sem avançar. */
+  private toggleScaleByShortcut(scaleId: ScaleId): void {
+    if (this.currentScaleId() === scaleId) {
+      this.clearCurrentStep();
+      return;
+    }
+    this.selectScale(scaleId);
   }
 
   /** Navega entre os passos pelas setas do teclado. */
@@ -689,6 +762,42 @@ export class QuickFillWizardModalComponent {
     }
   }
 
+  /** Clique (ou Enter/Espaço) numa opção de escolha única: na já marcada desmarca, sem avançar. */
+  protected onSingleOptionClick(optionId: string): void {
+    const step = this.currentStep();
+    if (step && this.currentAnswer()?.selectedOption === optionId) {
+      this.clearCurrentStep();
+      return;
+    }
+    this.selectSingleOption(optionId);
+  }
+
+  /** Guarda a opção focada no grupo de rádio. */
+  protected onOptionFocus(optionId: string): void {
+    this.focusedOptionId.set(optionId);
+  }
+
+  /**
+   * Teclado do grupo de rádio: setas, Home e End movem o foco entre as opções sem marcar (marcar avança a pergunta) e
+   * não chegam ao atalho global de trocar de pergunta.
+   */
+  protected onRadioGroupKeydown(event: KeyboardEvent): void {
+    const target = event.target;
+    const group = event.currentTarget;
+    if (!(target instanceof HTMLElement) || !(group instanceof HTMLElement)) {
+      return;
+    }
+    const radios = [...group.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const index = radios.indexOf(target);
+    const nextIndex = index < 0 ? null : resolveRadioIndex(event.key, index, radios.length);
+    if (nextIndex === null) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    radios[nextIndex].focus();
+  }
+
   /** Alterna uma opção da escolha múltipla, mantendo o texto de "outro" coerente. */
   protected toggleMultipleOption(optionId: string): void {
     const step = this.currentStep();
@@ -719,6 +828,11 @@ export class QuickFillWizardModalComponent {
       itemId: step.itemId,
       patch: { selectedOptions: nextSelectedOptions },
     });
+  }
+
+  /** Preenche `{count}` com a quantidade de opções com atalho numérico (no máximo 9). */
+  private withShortcutCount(hint: string | undefined): string {
+    return (hint ?? '').replace('{count}', String(Math.min(this.currentChoiceOptions().length, 9)));
   }
 
   /** Indica se a opção está marcada na escolha múltipla atual. */

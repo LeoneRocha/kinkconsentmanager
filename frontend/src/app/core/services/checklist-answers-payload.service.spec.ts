@@ -376,6 +376,48 @@ describe('ChecklistAnswersPayloadService', () => {
       expect(service.serialize(parsed)).toBe(JSON.stringify({ formatVersion: 3, answers: {} }));
     });
   });
+
+  describe('view mode', () => {
+    const preference = { mode: 'classic' as const, updatedAt: '2026-12-01T10:00:00.000Z' };
+
+    // Cenário: O modo Clássico (número 0) é gravado na raiz do payload v3 e lido de volta.
+    // Objetivo: Preservar o 0 sem afetar a leitura das respostas.
+    it('should write the pair on a v3 payload and read it back without touching answers', () => {
+      // Arrange
+      const answers = { q_scale: { primaryScale: ChecklistScaleLevelType.Enjoy } };
+      const serialized = service.serialize(answers);
+
+      // Act
+      const json = service.withViewMode(serialized, preference);
+
+      // Assert
+      expect(JSON.parse(json)).toMatchObject({ formatVersion: 3, viewMode: 0 });
+      expect(service.readViewMode(json)).toEqual(preference);
+      expect(service.parse(json)).toEqual(service.parse(serialized));
+    });
+
+    // Cenário: Payload legado v1 usado na contingência sem catálogo.
+    // Objetivo: Nunca acrescentar o modo fora do v3.
+    it('should leave a legacy payload untouched', () => {
+      const legacy = JSON.stringify({ q_scale: { primaryScale: 'enjoy' } });
+
+      expect(service.withViewMode(legacy, preference)).toBe(legacy);
+    });
+
+    // Cenário: Par incompleto, modo desconhecido, tipo errado ou data ilegível.
+    // Objetivo: Descartar o par inteiro.
+    it.each([
+      { viewMode: 9, viewModeUpdatedAt: preference.updatedAt },
+      { viewMode: 'classic', viewModeUpdatedAt: preference.updatedAt },
+      { viewMode: 1 },
+      { viewModeUpdatedAt: preference.updatedAt },
+      { viewMode: 1, viewModeUpdatedAt: 'ontem' },
+    ])('should ignore the invalid pair %p', (pair) => {
+      const json = JSON.stringify({ formatVersion: 3, answers: {}, ...pair });
+
+      expect(service.readViewMode(json)).toBeNull();
+    });
+  });
 });
 
 describe('ChecklistAnswersPayloadService with several editions loaded', () => {

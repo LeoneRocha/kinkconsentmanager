@@ -551,4 +551,85 @@ describe('ChecklistAutosaveService', () => {
     expect(service.isSaving()).toBe(false);
     await expect(service.runExclusive(() => Promise.resolve('ok'))).resolves.toBe('ok');
   });
+
+  const CURRENT_URL = 'https://api.example.test/api/v1/checklists/current';
+
+  const remoteChecklist = (answersJson: string, version: number): CloudChecklistDto => ({
+    id: 9,
+    schemaVersion: '1.0.0',
+    language: 'pt-BR',
+    answersJson,
+    clientUpdatedAtUtc: '2026-12-01T10:00:00.000Z',
+    version,
+    status: 'InProgress',
+    isComplete: false,
+    completedAtUtc: null,
+    isShareEnabled: false,
+    shareToken: null,
+    sharedAtUtc: null,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+  });
+
+  const startWithRemote = async (answers: Record<string, unknown>): Promise<void> => {
+    loadRopeCatalog();
+    authenticateInMemory(httpMock);
+    service.start();
+    const answersJson = JSON.stringify({ formatVersion: 3, answers });
+    httpMock
+      .expectOne(CURRENT_URL)
+      .flush({ isSuccess: true, statusCode: 200, data: remoteChecklist(answersJson, 4) });
+    await jest.advanceTimersByTimeAsync(0);
+  };
+
+  // Cenário: Usuário logado abre o preenchimento com a cópia on-line sem respostas e troca de modo.
+  // Objetivo: Não excluir (nem reenviar) o checklist remoto só porque há zero respostas.
+  it('should not delete the remote checklist when it has no answers, even after switching view mode', async () => {
+    // Arrange
+    await startWithRemote({});
+
+    // Act
+    await jest.advanceTimersByTimeAsync(DEFAULT_ONLINE_DEBOUNCE_MS);
+    checklistState.setViewMode('classic');
+    await jest.advanceTimersByTimeAsync(DEFAULT_AUTOSAVE_INTERVAL_MS);
+    window.dispatchEvent(new Event('pagehide'));
+    await jest.advanceTimersByTimeAsync(0);
+
+    // Assert
+    httpMock.expectNone(CURRENT_URL);
+    expect(service.remoteVersion()).toBe(4);
+    expect(service.hasUnsavedChanges()).toBe(false);
+    service.stop();
+  });
+
+  // Cenário: Usuário logado desmarca a única resposta salva.
+  // Objetivo: Sincronizar o vazio com PUT versionado, sem DELETE.
+  it('should upload an empty document with the expected version when the last answer is removed', async () => {
+    // Arrange
+    await startWithRemote({
+      [fixtureUid('question', 'item_rope')]: {
+        legacyId: 'item_rope',
+        primaryScale: ChecklistScaleLevelType.Enjoy,
+      },
+    });
+    expect(Object.keys(checklistState.answers())).toEqual(['item_rope']);
+
+    // Act
+    checklistState.clearItemAnswer('item_rope');
+    await jest.advanceTimersByTimeAsync(DEFAULT_ONLINE_DEBOUNCE_MS);
+
+    // Assert
+    const put = httpMock.expectOne(CURRENT_URL);
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body.expectedVersion).toBe(4);
+    expect(JSON.parse(put.request.body.answersJson).answers).toEqual({});
+    put.flush({
+      isSuccess: true,
+      statusCode: 200,
+      data: remoteChecklist(put.request.body.answersJson, 5),
+    });
+    await jest.advanceTimersByTimeAsync(0);
+    expect(service.remoteVersion()).toBe(5);
+    service.stop();
+  });
 });

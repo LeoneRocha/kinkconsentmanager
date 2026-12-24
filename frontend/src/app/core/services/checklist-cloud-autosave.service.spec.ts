@@ -808,4 +808,168 @@ describe('ChecklistCloudAutosaveService', () => {
       expect(checklistState.answers()['item_rope'].reviewStatus).toBeUndefined();
     });
   });
+
+  describe('view mode sync', () => {
+    const url = 'https://api.example.test/api/v1/checklists/current';
+    const remoteAt = '2999-01-01T00:00:00.000Z';
+    const answersJson = (scale: number, mode: number | null, at = remoteAt): string =>
+      JSON.stringify({
+        formatVersion: 3,
+        answers: {
+          [fixtureUid('question', 'item_rope')]: { legacyId: 'item_rope', primaryScale: scale },
+        },
+        ...(mode === null ? {} : { viewMode: mode, viewModeUpdatedAt: at }),
+      });
+    const dto = (json: string, version = 2): CloudChecklistDto => ({
+      id: 1,
+      schemaVersion: '1.0.0',
+      language: 'pt-BR',
+      answersJson: json,
+      clientUpdatedAtUtc: '2026-12-01T00:00:00.000Z',
+      version,
+      status: 'InProgress',
+      isComplete: false,
+      completedAtUtc: null,
+      isShareEnabled: false,
+      shareToken: null,
+      sharedAtUtc: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    });
+    const ok = (data: CloudChecklistDto) => ({ isSuccess: true, statusCode: 200, data });
+    const flushMacrotask = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    beforeEach(() => {
+      TestBed.inject(ChecklistCatalogService)['currentSignal'].set(
+        buildSchema({ groups: [buildGroup({ id: 'group_rope', items: [{ id: 'item_rope' }] })] }),
+      );
+      jest
+        .spyOn(TestBed.inject(ChecklistCatalogService), 'ensureEditionActive')
+        .mockResolvedValue(undefined as never);
+    });
+
+    const restoreWith = async (json: string) => {
+      const restorePromise = service.restore({ force: true });
+      httpMock.expectOne(url).flush(ok(dto(json)));
+      return restorePromise;
+    };
+
+    const saveAndCapture = async () => {
+      const savePromise = service.save();
+      await flushMacrotask();
+      const put = httpMock.expectOne(url);
+      put.flush(ok(dto(put.request.body.answersJson, 3)));
+      await savePromise;
+      return JSON.parse(put.request.body.answersJson);
+    };
+
+    // Cenário: Envio com e sem modo escolhido.
+    // Objetivo: O par só vai quando há modo com data.
+    it('should send the pair only after a mode was chosen', async () => {
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
+
+      const withoutMode = await saveAndCapture();
+      checklistState.setViewMode('classic');
+      const withMode = await saveAndCapture();
+
+      expect(withoutMode).not.toHaveProperty('viewMode');
+      expect(withoutMode).not.toHaveProperty('viewModeUpdatedAt');
+      expect(withMode.viewMode).toBe(0);
+      expect(typeof withMode.viewModeUpdatedAt).toBe('string');
+    });
+
+    // Cenário: Restauração apenas com o registro remoto, com modo, sem modo (BE antigo) e sem respostas.
+    // Objetivo: Aplicar o remoto quando há modo e respostas; senão manter o local.
+    it('should adopt the remote mode when restoring from the cloud only', async () => {
+      await restoreWith(answersJson(1, 3));
+
+      expect(checklistState.viewMode()).toBe('full');
+    });
+
+    it.each([
+      ['there is no mode (older API)', () => answersJson(1, null)],
+      [
+        'there are no answers',
+        () =>
+          JSON.stringify({
+            formatVersion: 3,
+            answers: {},
+            viewMode: 3,
+            viewModeUpdatedAt: remoteAt,
+          }),
+      ],
+    ])('should keep the local mode when %s', async (_label, json) => {
+      checklistState.setViewMode('classic');
+
+      await restoreWith(json());
+
+      expect(checklistState.viewMode()).toBe('classic');
+    });
+
+    // Cenário: Local e remoto têm as mesmas respostas e só o modo difere.
+    // Objetivo: Não abrir o diálogo de conflito e adotar o modo mais recente.
+    it('should not open the conflict dialog when only the mode differs', async () => {
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Enjoy });
+      checklistState.setViewMode('classic');
+      const confirmSpy = jest.spyOn(feedbackHost, 'confirm');
+
+      await restoreWith(answersJson(ChecklistScaleLevelType.Enjoy, 3));
+
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(checklistState.viewMode()).toBe('full');
+    });
+
+    // Cenário: Conflito de respostas resolvido por "usar on-line".
+    // Objetivo: Aplicar também o modo remoto.
+    it('should adopt the remote mode when the online version wins the conflict', async () => {
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
+
+      await restoreWith(answersJson(ChecklistScaleLevelType.Enjoy, 1));
+
+      expect(checklistState.viewMode()).toBe('quick_fill');
+    });
+
+    // Cenário: Conflito resolvido por "usar local", com o modo remoto mais novo.
+    // Objetivo: Aplicar o modo antes do envio, para o PUT já levá-lo.
+    it('should apply the newer remote mode before uploading the local answers', async () => {
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
+      checklistState.setViewMode('classic');
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(false));
+
+      const restorePromise = service.restore({ force: true });
+      httpMock.expectOne(url).flush(ok(dto(answersJson(ChecklistScaleLevelType.Enjoy, 2))));
+      await flushMacrotask();
+      const put = httpMock.expectOne(url);
+      put.flush(ok(dto(put.request.body.answersJson, 3)));
+      await restorePromise;
+
+      expect(JSON.parse(put.request.body.answersJson)).toMatchObject({
+        viewMode: 2,
+        viewModeUpdatedAt: remoteAt,
+      });
+    });
+
+    // Cenário: Conflito 409 no salvamento com recarga do registro remoto.
+    // Objetivo: A recarga aplica o modo; a resposta de um salvamento nunca aplica.
+    it('should apply the mode on reload but never from a save response', async () => {
+      checklistState.setItemAnswer('item_rope', { primaryScale: ChecklistScaleLevelType.Curious });
+      const firstSave = service.save();
+      await flushMacrotask();
+      httpMock.expectOne(url).flush(ok(dto(answersJson(1, 3), 3)));
+      await firstSave;
+      const afterSave = checklistState.viewMode();
+
+      jest.spyOn(feedbackHost, 'confirm').mockReturnValueOnce(of(true));
+      const conflict = service.save();
+      await flushMacrotask();
+      httpMock.expectOne(url).flush({}, { status: 409, statusText: 'Conflict' });
+      await flushMacrotask();
+      httpMock.expectOne(url).flush(ok(dto(answersJson(1, 3), 4)));
+      await conflict;
+
+      expect(afterSave).toBe('stepper');
+      expect(checklistState.viewMode()).toBe('full');
+    });
+  });
 });

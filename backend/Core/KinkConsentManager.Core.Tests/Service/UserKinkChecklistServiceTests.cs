@@ -2427,4 +2427,182 @@ public sealed class UserKinkChecklistServiceTests
 
         return System.Text.Json.JsonSerializer.Serialize(map);
     }
+
+    private static readonly DateTime SavedModeAt = new(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    private static string ModeAnswers(int? mode, DateTime? at = null)
+    {
+        var pair = mode is null
+            ? string.Empty
+            : ",\"viewMode\":" + mode + ",\"viewModeUpdatedAt\":\"" + at!.Value.ToString("O", CultureInfo.InvariantCulture) + "\"";
+        return "{\"formatVersion\":3,\"answers\":{}" + pair + "}";
+    }
+
+    private UserKinkCheclist SeedChecklistWithViewMode(string storedPlain)
+    {
+        var entity = BuildExistingForVersionType(ChecklistVersionType.Minimal);
+        _serviceProvider.GetRequiredService<IChecklistPayloadProtector>().ProtectAnswers(entity, storedPlain);
+        ArrangeGetAndUpdate(entity);
+        return entity;
+    }
+
+    private Task<SmartCoreHub.Core.SDK.Domain.DTOs.Common.ServiceResponse<UserKinkChecklistDto>> PutAnswersAsync(string answersJson, ChecklistVersionType? versionType = ChecklistVersionType.Minimal) =>
+        _sut.UpsertCurrentAsync(7, new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion, "pt-BR", answersJson, DateTime.UtcNow, VersionType: versionType));
+
+    [TestCase(null, 0, 2, TestName = "incoming missing keeps saved")]
+    [TestCase(1, 1, 1, TestName = "newer incoming wins")]
+    [TestCase(1, 0, 1, TestName = "same instant incoming wins")]
+    [TestCase(1, -1, 2, TestName = "older incoming keeps saved")]
+    public async Task UpsertCurrentAsync_WhenViewModeIsDisputed_ShouldKeepTheMostRecent(int? incoming, int daysFromSaved, int expected)
+    {
+        // Cenário: PUT sobre checklist existente com o modo salvo "Guiado".
+        // Objetivo: Vale o modo escolhido mais recentemente, mesmo com sobrescrita forçada (sem expectedVersion).
+        var existing = SeedChecklistWithViewMode(ModeAnswers(2, SavedModeAt));
+
+        var response = await PutAnswersAsync(ModeAnswers(incoming, SavedModeAt.AddDays(daysFromSaved)));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            ChecklistAnswersDocument.TryReadViewMode(ReadStoredPlain(existing))!.Mode.Should().Be((ChecklistViewModeType)expected);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenViewModeDateIsInTheFuture_ShouldClampItToTheServerClock()
+    {
+        // Cenário: Aparelho com relógio adiantado em um ano.
+        // Objetivo: Limitar a data para não travar as próximas escolhas.
+        var existing = SeedChecklistWithViewMode(ModeAnswers(null));
+
+        await PutAnswersAsync(ModeAnswers(0, DateTime.UtcNow.AddYears(1)));
+
+        var stored = ChecklistAnswersDocument.TryReadViewMode(ReadStoredPlain(existing))!;
+        using (Assert.EnterMultipleScope())
+        {
+            stored.Mode.Should().Be(ChecklistViewModeType.Classic);
+            stored.UpdatedAtUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromMinutes(1));
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenStoredViewModeCannotBeRead_ShouldStillSaveAndLogOnlyTheErrorType()
+    {
+        // Cenário: Envelope salvo ilegível.
+        // Objetivo: Não bloquear o salvamento nem logar conteúdo.
+        var existing = BuildExistingForVersionType(ChecklistVersionType.Minimal);
+        ArrangeGetAndUpdate(existing);
+
+        var response = await PutAnswersAsync(ModeAnswers(3, SavedModeAt));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            ChecklistAnswersDocument.TryReadViewMode(ReadStoredPlain(existing))!.Mode.Should().Be(ChecklistViewModeType.Full);
+        }
+    }
+
+    [TestCase(null, ChecklistVersionType.Complete, TestName = "upgrade to Complete keeps the mode")]
+    [TestCase(ChecklistVersionType.Complete, null, TestName = "legacy client merge keeps the mode")]
+    public async Task UpsertCurrentAsync_WhenAnswersAreRebuilt_ShouldKeepTheSavedViewMode(
+        ChecklistVersionType? savedEdition,
+        ChecklistVersionType? requestedEdition)
+    {
+        // Cenário: Subida de edição e mesclagem de app antigo (sem versionType) sem modo no envio.
+        // Objetivo: O modo salvo sobrevive à reconstrução do documento.
+        var existing = SeedChecklistWithViewMode(ModeAnswers(0, SavedModeAt));
+        existing.VersionType = savedEdition ?? ChecklistVersionType.Minimal;
+
+        var response = await PutAnswersAsync(ModeAnswers(null), requestedEdition);
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            ChecklistAnswersDocument.TryReadViewMode(ReadStoredPlain(existing))!.Mode.Should().Be(ChecklistViewModeType.Classic);
+        }
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenViewModeIsSent_ShouldNotChangeTheCompletion()
+    {
+        // Cenário: Mesmo documento com e sem modo.
+        // Objetivo: O modo não altera status nem conclusão.
+        SeedChecklistWithViewMode(ModeAnswers(null));
+        var without = await PutAnswersAsync(ModeAnswers(null));
+
+        var with = await PutAnswersAsync(ModeAnswers(3, SavedModeAt));
+
+        using (Assert.EnterMultipleScope())
+        {
+            with.Data!.Status.Should().Be(without.Data!.Status);
+            with.Data.IsComplete.Should().Be(without.Data.IsComplete);
+        }
+    }
+
+    private UserKinkChecklistShare ArrangeActiveShare(long checklistId)
+    {
+        var share = new UserKinkChecklistShare
+        {
+            Id = 1,
+            UserKinkCheclistId = checklistId,
+            ShareToken = Guid.NewGuid(),
+            IsActive = true
+        };
+        _shareRepositoryMock
+            .Setup(r => r.GetActiveByChecklistIdAsync(checklistId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(share);
+        return share;
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenChecklistIsEmptied_ShouldRevokeTheShareAndInvalidateItsCache()
+    {
+        // Cenário: PUT sem nenhuma resposta em checklist com link ativo.
+        // Objetivo: Revogar o link, invalidar o cache e devolver o checklist sem compartilhamento.
+        var existing = SeedChecklistWithViewMode(ModeAnswers(null));
+        var share = ArrangeActiveShare(existing.Id);
+
+        var response = await PutAnswersAsync(ModeAnswers(null));
+
+        using (Assert.EnterMultipleScope())
+        {
+            response.Success.Should().BeTrue();
+            response.Data!.IsShareEnabled.Should().BeFalse();
+            response.Data.ShareToken.Should().BeNull();
+        }
+
+        _shareRepositoryMock.Verify(r => r.RevokeActiveByChecklistIdAsync(existing.Id, It.IsAny<CancellationToken>()), Times.Once);
+        _sharedChecklistCacheMock.Verify(c => c.InvalidateAsync(share.ShareToken, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenChecklistKeepsAnswers_ShouldKeepTheShare()
+    {
+        // Cenário: PUT com resposta em checklist com link ativo.
+        // Objetivo: Não revogar; só invalidar o cache.
+        var existing = SeedChecklistWithViewMode(ModeAnswers(null));
+        var share = ArrangeActiveShare(existing.Id);
+
+        var response = await _sut.UpsertCurrentAsync(7, BuildEdgingUpsert(ChecklistVersionType.Minimal));
+
+        response.Data!.IsShareEnabled.Should().BeTrue();
+        _shareRepositoryMock.Verify(r => r.RevokeActiveByChecklistIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+        _sharedChecklistCacheMock.Verify(c => c.InvalidateAsync(share.ShareToken, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Test]
+    public async Task UpsertCurrentAsync_WhenEmptyPutConflicts_ShouldNotRevokeTheShare()
+    {
+        // Cenário: PUT vazio com versão esperada desatualizada.
+        // Objetivo: Nada é gravado nem revogado.
+        var existing = SeedChecklistWithViewMode(ModeAnswers(null));
+        ArrangeActiveShare(existing.Id);
+
+        var response = await _sut.UpsertCurrentAsync(7, new UpsertUserKinkChecklistRequestDto(
+            FormatSchemaVersion, "pt-BR", ModeAnswers(null), DateTime.UtcNow, ExpectedVersion: 99));
+
+        response.StatusCode.Should().Be(409);
+        _shareRepositoryMock.Verify(r => r.RevokeActiveByChecklistIdAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
 }

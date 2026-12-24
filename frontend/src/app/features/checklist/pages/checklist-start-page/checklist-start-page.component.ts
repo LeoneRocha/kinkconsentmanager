@@ -268,7 +268,7 @@ export class ChecklistStartPageComponent implements OnInit {
         'Clique diretamente nos círculos coloridos (Dar / Receber ou escala geral) para marcar ou desmarcar rapidamente cada prática.',
       ),
       fullTitle: this.i18n.translateUi('fullMode'),
-      fullBadge: this.translateWithFallback('modePickerFullBadge', 'Tudo de uma vez'),
+      fullBadge: this.translateWithFallback('modePickerFullBadge', 'Visão completa'),
       fullDesc: this.translateWithFallback(
         'modePickerFullDesc',
         'Todas as categorias e práticas expandidas em uma única página com navegação rápida.',

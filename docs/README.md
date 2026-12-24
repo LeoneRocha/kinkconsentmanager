@@ -60,6 +60,8 @@ A Mínima tem 9 grupos e a Completa, 14. A ordem de exibição pode variar confo
 
 #### Painel e escolha da edição
 
+Com conta, o modo de preenchimento é salvo junto das respostas: o escolhido mais recentemente vale nos outros aparelhos. Nas perguntas de escolha única, clicar de novo na opção marcada desmarca (no Preenchimento Rápido, também).
+
 O painel `/dashboard` tem a seção **Ferramentas** com o cartão **Checklist**: "Escolher edição" e um botão direto, "Começar no Preenchimento Rápido" ou, com preenchimento em andamento, "Continuar" no modo que a pessoa usava. Em `/checklist`, a pessoa escolhe a edição e depois como preencher. Há um preenchimento em uso por vez, com o selo "Em uso" e o progresso.
 
 | Situação | O que o passo 2 oferece |
@@ -73,7 +75,7 @@ O painel `/dashboard` tem a seção **Ferramentas** com o cartão **Checklist**:
 
 O sistema adapta a experiência de resposta ao momento e à preferência de cada pessoa, sempre sobre o mesmo conteúdo e progresso compartilhado:
 
-- **Preenchimento Rápido (Bom no celular):** uma questão por vez com atalhos de teclado (`1` a `6`), ideal para avançar com agilidade no celular ou computador.
+- **Preenchimento Rápido (Bom no celular):** uma questão por vez com atalhos de teclado (números para escolher, `0` para limpar; com o foco nas opções de escolha única, as setas mudam de opção), ideal para avançar com agilidade no celular ou computador.
 - **Guiado (Passos):** jornada por etapas com barra de progresso, trilha circular, validação de conclusão por etapa e revisão final antes de concluir.
 - **Clássico:** folha compacta em colunas inspirada nas *kinklists* tradicionais para quem prefere visão direta por grupo.
 - **Página Única:** todas as categorias e questões reunidas em uma única página contínua.
@@ -110,7 +112,7 @@ Para quem deseja acessar o checklist em mais de um dispositivo ou compartilhar s
 5. **Plano free: um preenchimento on-line.** A cópia na nuvem é cifrada; **Iniciar novo substitui o atual**. Com plano pago e vaga, iniciar novo **cria** outro checklist e o anterior fica no histórico ([HistoricoChecklists](./Features/HistoricoChecklists/LEVANTAMENTO_FUNCIONAL_TECNICO.md)).
 6. **Conta nova nasce inativa.** O acesso autenticado só é liberado após a ativação pelo link enviado por e-mail (com possibilidade de reenvio).
 7. **Senha esquecida vira senha temporária.** O e-mail entrega uma credencial de uso curto e a pessoa define a nova senha na tela de redefinição.
-8. **Link compartilhado é somente leitura.** Tokens vivem em `UserKinkChecklistShares` (não mais embutidos só na checklist). Quem possui o token visualiza a versão publicada sem poder editá-la; inclusão do perfil no link é **opt-in** (snapshot imutável até regenerar). No plano free a conta mantém **um único link ativo**; planos pagos poderão ter vários — ver [Links](./Features/LinksCompartilhamento/ROADMAP.md) e [PerfilNoShareExport](./Features/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
+8. **Link compartilhado é somente leitura.** Um salvamento que deixa o checklist sem nenhuma resposta revoga o link ativo (o checklist vazio continua na conta). Tokens vivem em `UserKinkChecklistShares` (não mais embutidos só na checklist). Quem possui o token visualiza a versão publicada sem poder editá-la; inclusão do perfil no link é **opt-in** (snapshot imutável até regenerar). No plano free a conta mantém **um único link ativo**; planos pagos poderão ter vários — ver [Links](./Features/LinksCompartilhamento/ROADMAP.md) e [PerfilNoShareExport](./Features/PerfilNoShareExport/LEVANTAMENTO_FUNCIONAL_TECNICO.md).
 9. **A escala é única para todo item avaliado por escala.** Todas as questões de escala seguem os mesmos seis níveis: *não se aplica*, *limite rígido*, *limite flexível*, *curiosidade*, *gosta* e *favorito*. Perguntas em que esses níveis não fazem sentido usam escolha única com opções próprias (na Completa, fotos e vídeos, marcas visíveis, nomes reais e as de atração e fantasia); uma resposta antiga em escala é convertida de forma conservadora, sem nunca criar um "sim" ([PerguntasEscolhaUnica](./Features/PerguntasEscolhaUnica/README.md)).
 10. **Respostas padrão do perfil pré-preenchem o checklist novo.** Só quem está logado recebe o pré-preenchimento, no primeiro checklist ou em "Iniciar novo", sempre como cópia. Visitante e modo local não recebem, e um checklist existente nunca muda ao alterar o perfil. Respostas pré-preenchidas são marcadas e só contam como respondidas depois de revisadas. Os valores padrão do perfil não aparecem no link compartilhado, na exportação do perfil nem nos logs. As respostas do checklist, inclusive as pré-preenchidas, aparecem no link; só `origin` e `reviewStatus` ficam de fora.
 11. **As perguntas aparecem em ordem alfabética dentro de cada grupo.** Na Edição Mínima e na Completa vale o rótulo no idioma de quem está vendo (inclusive no link compartilhado), em todas as telas e exportações, sem exceção para nenhum grupo. Os grupos mantêm a ordem própria. Checklists personalizados e modelos prontos seguem a ordem definida em `order` ([OrdenacaoAlfabeticaPerguntas](./Features/OrdenacaoAlfabeticaPerguntas/README.md)).

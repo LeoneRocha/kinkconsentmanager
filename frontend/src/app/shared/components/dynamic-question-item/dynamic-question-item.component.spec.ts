@@ -530,4 +530,103 @@ describe('DynamicQuestionItemComponent', () => {
       expect(host.querySelector('.question-item__prefilled-badge')).toBeNull();
     });
   });
+
+  describe('choice cards and unselect', () => {
+    const single = (options: string[], allowOtherOption = false): ItemDefinition =>
+      buildItem({
+        id: 'q_single',
+        type: ChecklistQuestionType.SingleChoice,
+        options,
+        allowOtherOption,
+      });
+    const multiple = buildItem({
+      id: 'q_multi',
+      type: ChecklistQuestionType.MultipleChoice,
+      options: ['opt_a', 'opt_b'],
+      allowOtherOption: true,
+    });
+    const host = (): HTMLElement => fixture.nativeElement as HTMLElement;
+    const query = (selector: string): HTMLElement | null => host().querySelector(selector);
+    const radios = (): HTMLInputElement[] =>
+      Array.from(host().querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+
+    // Cenário: Os três tipos de layout de escolha.
+    // Objetivo: `--choice` só na escolha única, `--multiple` na múltipla e `--trio` com 3 opções sem "Outro".
+    it.each<[string, ItemDefinition, boolean, boolean, boolean]>([
+      ['three options', single(['opt_a', 'opt_b', 'opt_c']), true, false, true],
+      ['three options plus other', single(['opt_a', 'opt_b', 'opt_c'], true), true, false, false],
+      ['two options', single(['opt_a', 'opt_b']), true, false, false],
+      ['multiple choice', multiple, false, true, false],
+    ])('should set the layout classes for %s', async (_label, item, choice, multi, trio) => {
+      await setBaseInputs(item);
+
+      expect(!!query('.question-item--choice')).toBe(choice);
+      expect(!!query('.question-item--multiple')).toBe(multi);
+      expect(!!query('.question-item__options--trio')).toBe(trio);
+    });
+
+    // Cenário: Resposta marcada na escolha única (inclusive "Outro") e na múltipla.
+    // Objetivo: A classe de seleção acompanha a resposta e o grupo é nomeado pela pergunta.
+    it('should mark the selected cards and label the groups', async () => {
+      await setBaseInputs(single(['opt_a', 'opt_b'], true), {
+        answer: { selectedOption: OTHER_OPTION_VALUE },
+      });
+      const labelId = query('.question-item__label')?.id;
+      const options = () => Array.from(host().querySelectorAll('.question-item__option'));
+
+      expect(query('mat-radio-group')?.getAttribute('aria-labelledby')).toBe(labelId);
+      expect(options().map((o) => o.classList.contains('question-item__option--selected'))).toEqual(
+        [false, false, true],
+      );
+
+      await setBaseInputs(multiple, { answer: { selectedOptions: ['opt_b'] } });
+
+      expect(query('.question-item__options--multiple')?.getAttribute('aria-labelledby')).toBe(
+        query('.question-item__label')?.id,
+      );
+      expect(options().map((o) => o.classList.contains('question-item__option--selected'))).toEqual(
+        [false, true, false],
+      );
+      expect(query('.question-item__option--other')).not.toBeNull();
+    });
+
+    // Cenário: Clique no círculo e no rótulo da opção já marcada e de outra opção.
+    // Objetivo: A marcada desmarca uma única vez; a outra apenas seleciona.
+    it.each(['input', 'label'])('should unselect the checked option on %s click', async (part) => {
+      await setBaseInputs(single(['opt_a', 'opt_b']), { answer: { selectedOption: 'opt_a' } });
+      const emitted: Partial<ItemResponseValue>[] = [];
+      component.answerChange.subscribe((patch) => emitted.push(patch));
+
+      host().querySelectorAll<HTMLElement>(`mat-radio-button ${part}`)[0].click();
+      host().querySelectorAll<HTMLElement>(`mat-radio-button ${part}`)[1].click();
+
+      expect(emitted).toEqual([
+        { selectedOption: undefined, selectedOptionUid: undefined },
+        { selectedOption: 'opt_b' },
+      ]);
+    });
+
+    // Cenário: Barra de espaço na opção marcada e numa não marcada.
+    // Objetivo: Desmarcar pelo teclado sem interferir na seleção comum.
+    it('should unselect with Space only on the checked option', async () => {
+      await setBaseInputs(single(['opt_a', 'opt_b'], true), {
+        answer: { selectedOption: 'opt_a' },
+      });
+      const emitted: Partial<ItemResponseValue>[] = [];
+      component.answerChange.subscribe((patch) => emitted.push(patch));
+      const space = () =>
+        new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+
+      const other = space();
+      radios()[1].dispatchEvent(other);
+      const checked = space();
+      radios()[0].dispatchEvent(checked);
+
+      expect(other.defaultPrevented).toBe(false);
+      expect(checked.defaultPrevented).toBe(true);
+      expect(emitted).toEqual([
+        { selectedOption: undefined, selectedOptionUid: undefined, otherText: undefined },
+      ]);
+    });
+  });
 });

@@ -6,6 +6,7 @@ import {
   ChecklistSchema,
   ChecklistState,
   ChecklistViewMode,
+  ChecklistViewModePreference,
   collectValidScaleValues,
   GroupDefinition,
   ItemDefinition,
@@ -27,6 +28,7 @@ import {
   isFillableVersion,
   resolveVersionType,
 } from '../utils/checklist-version.helper';
+import { shouldAdoptRemoteViewMode, toTimestamp } from '../utils/checklist-view-mode.helper';
 import { isQuestionAnswered, isQuestionFilled } from '../utils/checklist-view.helpers';
 import { sortSchemaGroupsForLanguage } from '../utils/group-order.helpers';
 import { sortSchemaItemsForLanguage } from '../utils/question-order.helpers';
@@ -52,6 +54,8 @@ interface PersistedChecklistState {
   readonly schemaVersion: string;
   /** Modo de visualização em uso; ausente enquanto nenhum foi escolhido ou salvo. */
   readonly viewMode?: ChecklistViewMode;
+  /** Instante (ISO) da escolha do modo. */
+  readonly viewModeUpdatedAt?: string;
   /** Índice da categoria ativa na navegação. */
   readonly activeCategoryIndex: number;
   readonly activeGroupUid?: string | null;
@@ -81,6 +85,7 @@ function createInitialChecklistState(): ChecklistState {
     schemaVersion: DEFAULT_SCHEMA_VERSION,
     answers: {},
     viewMode: 'stepper',
+    viewModeUpdatedAt: null,
     activeCategoryIndex: 0,
     activeGroupUid: null,
     searchQuery: '',
@@ -231,6 +236,12 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   readonly savedViewMode = computed<ChecklistViewMode | null>(() =>
     this.viewModeSavedSignal() ? this.viewMode() : null,
   );
+  /** Modo salvo com o instante da escolha, para sincronizar pela conta; `null` sem escolha ou sem data. */
+  readonly viewModePreference = computed<ChecklistViewModePreference | null>(() => {
+    const mode = this.savedViewMode();
+    const updatedAt = this.stateSignal().viewModeUpdatedAt;
+    return mode !== null && updatedAt ? { mode, updatedAt } : null;
+  });
   readonly activeCategoryIndex = this.select('activeCategoryIndex');
   /** Texto atual do filtro de busca. */
   readonly searchQuery = this.select('searchQuery');
@@ -448,10 +459,20 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     });
   }
 
-  /** Troca o modo de visualização e persiste a preferência. */
+  /** Troca o modo de visualização, registra o instante da escolha e persiste a preferência. */
   setViewMode(mode: ChecklistViewMode): void {
     this.viewModeSavedSignal.set(true);
-    this.setState({ viewMode: mode });
+    this.setState({ viewMode: mode, viewModeUpdatedAt: new Date().toISOString() });
+    this.persistCurrentState();
+  }
+
+  /** Aplica o modo vindo da conta quando ele é o mais recente (ver `shouldAdoptRemoteViewMode`). */
+  applyRemoteViewMode(remote: ChecklistViewModePreference): void {
+    if (!shouldAdoptRemoteViewMode(remote, this.stateSignal().viewModeUpdatedAt)) {
+      return;
+    }
+    this.viewModeSavedSignal.set(true);
+    this.setState({ viewMode: remote.mode, viewModeUpdatedAt: remote.updatedAt });
     this.persistCurrentState();
   }
 
@@ -657,6 +678,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
   resetAllAnswers(): void {
     this.setState({
       answers: {},
+      viewModeUpdatedAt: null,
       activeCategoryIndex: 0,
       activeGroupUid: null,
       lastUpdatedAt: null,
@@ -785,8 +807,17 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
 
     const activeGroupUid = normalizeGroupUid(persisted['activeGroupUid']);
 
+    const rawUpdatedAt = persisted['viewModeUpdatedAt'];
+    const viewModeUpdatedAt =
+      isChecklistViewMode(rawViewMode) &&
+      typeof rawUpdatedAt === 'string' &&
+      toTimestamp(rawUpdatedAt) !== null
+        ? rawUpdatedAt
+        : null;
+
     this.setState({
       viewMode,
+      viewModeUpdatedAt,
       activeCategoryIndex,
       activeGroupUid,
     });
@@ -804,6 +835,7 @@ export class ChecklistStateService extends BaseStateService<ChecklistState> {
     const payload: PersistedChecklistState = {
       schemaVersion: current.schemaVersion,
       viewMode: this.savedViewMode() ?? undefined,
+      viewModeUpdatedAt: current.viewModeUpdatedAt ?? undefined,
       activeCategoryIndex: current.activeCategoryIndex,
       activeGroupUid: current.activeGroupUid ?? null,
     };

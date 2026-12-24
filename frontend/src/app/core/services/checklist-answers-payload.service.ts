@@ -6,6 +6,7 @@ import {
   ItemDefinition,
   OTHER_OPTION_VALUE,
   ChecklistSchema,
+  ChecklistViewModePreference,
 } from '../models';
 import {
   canonicalOption,
@@ -14,6 +15,7 @@ import {
   isPlainObject,
   sanitizeResponseFields,
 } from '../utils/checklist-answer-sanitizer';
+import { fromViewModeType, toTimestamp, toViewModeType } from '../utils/checklist-view-mode.helper';
 import { AnswerKeyLookup, AnswerKeyResolver, SchemaKeyLookup } from './answer-key-resolver.service';
 import { ChecklistCatalogService } from './checklist-catalog.service';
 
@@ -186,6 +188,34 @@ export class ChecklistAnswersPayloadService {
       answers: payloadAnswers,
     };
     return JSON.stringify(payload);
+  }
+
+  /**
+   * Acrescenta o modo de preenchimento à raiz de um payload v3. Outros formatos (v1 de contingência) saem como vieram.
+   */
+  withViewMode(json: string, preference: ChecklistViewModePreference): string {
+    const payload = this.deserialize(json);
+    if (!isPlainObject(payload) || payload['formatVersion'] !== ANSWERS_PAYLOAD_FORMAT_VERSION) {
+      return json;
+    }
+    return JSON.stringify({
+      ...payload,
+      viewMode: toViewModeType(preference.mode),
+      viewModeUpdatedAt: preference.updatedAt,
+    });
+  }
+
+  /** Lê o modo de preenchimento da raiz do payload v2/v3; `null` se o par estiver incompleto ou inválido. */
+  readViewMode(json: string | null | undefined): ChecklistViewModePreference | null {
+    const payload = this.deserialize(json);
+    if (!isPlainObject(payload) || typeof payload['formatVersion'] !== 'number') {
+      return null;
+    }
+    const mode = fromViewModeType(payload['viewMode']);
+    const updatedAt = payload['viewModeUpdatedAt'];
+    return mode !== null && typeof updatedAt === 'string' && toTimestamp(updatedAt) !== null
+      ? { mode, updatedAt }
+      : null;
   }
 
   /**

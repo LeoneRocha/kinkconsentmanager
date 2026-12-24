@@ -947,4 +947,110 @@ describe('QuickFillWizardModalComponent', () => {
     // Assert
     expect(component['isShowingCompletionScreen']()).toBe(true);
   });
+
+  describe('single choice keyboard and hints', () => {
+    const options = (): HTMLButtonElement[] =>
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+          '.quick-fill__option-btn',
+        ),
+      );
+    const hint = (): string =>
+      (fixture.nativeElement as HTMLElement).querySelector('.quick-fill__hint')?.textContent ?? '';
+    const press = (target: HTMLElement, key: string): void => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    };
+
+    // Cenário: Clique na opção já marcada no Preenchimento Rápido.
+    // Objetivo: Desmarcar sem avançar de pergunta.
+    it('should clear the checked option on click', async () => {
+      await setBaseInputs({ answers: { item_safeword: { selectedOption: 'opt_a' } } });
+      component['currentIndex'].set(0);
+      await fixture.whenStable();
+      const emitted: unknown[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+
+      options()[0].click();
+      await fixture.whenStable();
+
+      expect(emitted).toEqual([
+        {
+          itemId: 'item_safeword',
+          patch: expect.objectContaining({ selectedOption: undefined }),
+        },
+      ]);
+      expect(component['safeIndex']()).toBe(0);
+    });
+
+    // Cenário: Setas, Home e End com o foco no grupo de rádio.
+    // Objetivo: Mover o foco (tabindex itinerante) sem marcar nem trocar de pergunta.
+    it('should rove focus between options without selecting or navigating', async () => {
+      await setBaseInputs({ answers: { item_safeword: { selectedOption: 'opt_a' } } });
+      component['currentIndex'].set(0);
+      await fixture.whenStable();
+      const emitted: unknown[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+      expect(options().map((option) => option.tabIndex)).toEqual([0, -1, -1]);
+
+      options()[0].focus();
+      press(options()[0], 'ArrowDown');
+      press(options()[1], 'End');
+      press(options()[2], 'ArrowRight');
+      press(options()[0], 'ArrowLeft');
+      await fixture.whenStable();
+
+      expect(document.activeElement).toBe(options()[2]);
+      expect(options().map((option) => option.tabIndex)).toEqual([-1, -1, 0]);
+      expect(component['safeIndex']()).toBe(0);
+      expect(emitted).toEqual([]);
+    });
+
+    // Cenário: Perguntas de tipos diferentes.
+    // Objetivo: A dica descreve os atalhos do tipo atual, com a quantidade de opções.
+    it.each([
+      [0, 'teclas 1–3 escolhem uma opção'],
+      [1, 'teclas 1–3 marcam ou desmarcam'],
+      [2, 'fora do campo de texto'],
+      [3, 'teclas numéricas'],
+    ])('should describe the shortcuts of step %i', async (index, expected) => {
+      await setBaseInputs();
+      component['currentIndex'].set(index);
+      await fixture.whenStable();
+
+      expect(hint()).toContain(expected);
+    });
+  });
+
+  describe('number shortcut on the marked answer', () => {
+    // Cenário: Tecla numérica da opção ou escala já marcada.
+    // Objetivo: Desmarcar sem avançar; outro número continua escolhendo.
+    it.each<[string, number, Record<string, ItemResponseValue>, string, object]>([
+      [
+        'single choice',
+        0,
+        { item_safeword: { selectedOption: 'opt_a' } },
+        '1',
+        { itemId: 'item_safeword', patch: { selectedOption: undefined, otherText: undefined } },
+      ],
+      [
+        'scale',
+        3,
+        { item_checkin: { primaryScale: ChecklistScaleLevelType.HardLimit } },
+        '1',
+        { itemId: 'item_checkin', patch: { primaryScale: undefined } },
+      ],
+    ])('should clear the %s without advancing', async (_label, index, answers, key, expected) => {
+      await setBaseInputs({ answers });
+      component['currentIndex'].set(index);
+      await fixture.whenStable();
+      const emitted: unknown[] = [];
+      component.answerChange.subscribe((event) => emitted.push(event));
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await fixture.whenStable();
+
+      expect(emitted).toEqual([expected]);
+      expect(component['safeIndex']()).toBe(index);
+    });
+  });
 });

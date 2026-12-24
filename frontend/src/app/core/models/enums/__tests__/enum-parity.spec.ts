@@ -7,6 +7,7 @@ import { ChecklistReviewStatusType } from '../checklist-review-status-type';
 import { ChecklistRolePairType } from '../checklist-role-pair-type';
 import { ChecklistScaleLevelType } from '../checklist-scale-level-type';
 import { ChecklistVersionType } from '../checklist-version-type';
+import { ChecklistViewModeType } from '../checklist-view-mode-type';
 import {
   originToLegacyKey,
   participantRoleToLegacyKey,
@@ -134,6 +135,22 @@ describe('enum parity FE x BE (versionType, numeric only)', () => {
 
     // Assert
     expect(csMembers).toEqual({ Minimal: 0, Complete: 1, UserCustom: 2, TemplateCustom: 3 });
+    expect(tsMembers).toEqual(csMembers);
+  });
+});
+
+describe('enum parity FE x BE (viewMode, numeric only)', () => {
+  it('should have the same member names and numbers as ChecklistViewModeType.cs', () => {
+    // Cenário: o enum do modo de preenchimento só existe como número no `answersJson`.
+    // Objetivo: nomes e valores idênticos ao backend, inclusive o 0.
+    // Arrange
+    const csMembers = readCsMembers('ChecklistViewModeType.cs');
+
+    // Act
+    const tsMembers = readTsMembers(ChecklistViewModeType);
+
+    // Assert
+    expect(csMembers).toEqual({ Classic: 0, QuickFill: 1, Stepper: 2, Full: 3 });
     expect(tsMembers).toEqual(csMembers);
   });
 });
