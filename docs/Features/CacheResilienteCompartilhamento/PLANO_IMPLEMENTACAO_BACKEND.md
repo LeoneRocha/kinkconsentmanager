@@ -1,13 +1,14 @@
 # Plano de Implementação Backend — Cache Resiliente em 2 Níveis no Compartilhamento
 
 **Projeto:** KinkConsentManager · **Feature:** `CacheResilienteCompartilhamento`  
-**Versão:** 0.4 · **Criado e atualizado em:** 25/12/2026  
+**Versão:** 0.5 · **Criado e atualizado em:** 25/12/2026  
 **Status:** Planejado. **Nada implementado.**  
 **Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md) · [Guia App Service](./GUIA_APP_SERVICE_CACHE_MULTITIER.md)
 
-> A feature tem duas etapas.
-> **Etapa 1:** corrigir o cache atual, que só existe em memória. Não tem infraestrutura nova, migration nem frontend. Recomendada já.
-> **Etapa 2:** L2 distribuído. Só começa se D10 for "fazer o L2" e houver um gatilho medido. O PO ainda não decidiu D10.
+> Ordem das ondas: F0 (opcional) → F1 → F2 → L1 → L2 → L3. F3 é independente. **Não há gatilho.**
+> **Etapa 1 (F):** corrige a base do cache atual, só em memória. Não tem infraestrutura nova, migration nem frontend.
+> **Etapa 2 (L):** L2 distribuído com Redis. Começa depois da F2. O L2 fica **ligado por padrão**, com uma ou várias réplicas.
+> O PO decidiu em 25/12/2026: o L2 será feito; o L1 é quente e dura no máximo 5 min; o L2 dura 60 min; o conteúdo é comprimido e cifrado antes de ir aos dois níveis. **O tempo de cada nível vem só do `appsettings.json`**, igual para todos os links.
 
 ---
 
@@ -16,8 +17,9 @@
 - Caminhos sem prefixo são relativos a `backend/Core/KinkConsentManager.Core/`. Testes ficam em `backend/Core/KinkConsentManager.Core.Tests/`, salvo indicação.
 - **Fonte do SDK:** caminho relativo a `SmartCoreHub.Core.SDK`, na fonte local. A fonte não foi conferida com o pacote `20261216.2150.0` (`backend/Directory.Packages.props:8`).
 - RN, D e CA apontam para o [levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md). O teste `BE-Txx` cobre o critério `CA-xx` de mesmo número.
-- **Onda CRC-L1** é a confirmação no banco. Não confundir com a camada L1 em memória.
+- **CRC-L1, CRC-L2 e CRC-L3** são nomes de onda. **L1** e **L2**, sem prefixo, são as camadas do cache (memória e Redis).
 - `[S]` marca suposição ainda não verificada. Sem marca, o fato foi lido no código.
+- Trechos de C# são ilustrativos. As assinaturas finais são confirmadas na onda que os implementa.
 
 ---
 
@@ -25,21 +27,50 @@
 
 ```mermaid
 flowchart LR
-  F0["CRC-F0 Desligar (opcional)"] --> F1["CRC-F1 Validade e PATCH"] --> F2["CRC-F2 Invalidação robusta"] --> F3["CRC-F3 Corrida PATCH x regeneração"]
-  F3 --> G{"D10 = L2 e gatilho medido"}
-  G -->|sim| L1["CRC-L1 Confirmação no banco e chave v3"] --> L2["CRC-L2 Redis, Polly e configuração"] --> L3["CRC-L3 Validação, privacidade e publicação"]
+  F0["CRC-05 F0 (opcional)"] -.-> F1["CRC-06 a CRC-08 F1"] --> F2["CRC-09 a CRC-12 F2"] --> L1["CRC-17, CRC-18, CRC-36 CRC-L1"] --> L2["CRC-16, CRC-19 a CRC-22, CRC-28, CRC-37 CRC-L2"] --> L3["CRC-23, CRC-24, CRC-35, CRC-38 CRC-L3"] --> P["CRC-26 Publicação"] --> FECH["CRC-33 e CRC-34 Fechamento"]
+  DEC["CRC-04 Decisões D11 e D12"] --> L2
+  F3["CRC-13 e CRC-14 F3 (independente)"]
+  INF["CRC-15 Serviço gerenciado e região (D13)"] --> P
 ```
 
 | Onda | Objetivo | Depende de | Decisão que trava | Testes |
 |---|---|---|---|---|
 | CRC-F0 (opcional) | Desligar o cache por variável até a F1 | Pedido do PO | Só a pedido do PO | — |
-| CRC-F1 | Validade na entrada, TTL mínimo, invalidar no PATCH | F0 (opcional) | D6 (pode ser aprovada sozinha); D3 (L1 de 300 s) | BE-T01 a BE-T04, BE-T12 |
+| CRC-F1 | Validade na resposta (`ExpiresAtUtc` só para exibir), invalidar no PATCH | F0 (opcional) | D6 (pode ser aprovada sozinha); D3 (L1 de 5 min, da configuração) | BE-T01 a BE-T04, BE-T12 |
 | CRC-F2 | Invalidação com `CancellationToken.None` e falha isolada; fluxos faltantes; troca de login | F1 | D15 (troca de login limpa o cache) | BE-T05 a BE-T11 |
-| CRC-F3 | Reproduzir a corrida PATCH x regeneração e, se confirmada, corrigir | Nenhuma (independente) | Migration só a pedido do PO | Teste de reprodução (sem número BE) |
-| Gatilho | Mais de uma instância em produção ou latência comprovada na leitura pública | F1 a F3 | D10 = "fazer o L2" | — |
-| CRC-L1 | Confirmação leve no banco e chave v3 com hash | Gatilho | D11 (confirmar a cada acerto do L2); D12 | BE-T14, parte de BE-T16 |
-| CRC-L2 | Redis TCP com TLS, Polly, configuração e logs | CRC-L1 | D1 (reconfirmar), D2, D4, D7, D9 | BE-T13, BE-T15 a BE-T19; parte do L2 em BE-T02 e BE-T03 |
-| CRC-L3 | Falha do L2 em todas as rotas, exclusão de conta, Política e publicação | CRC-L2 | D13 (região e Política antes de ligar); RN-24 | BE-T20, BE-T21 |
+| CRC-F3 | Reproduzir a corrida PATCH x regeneração e, se confirmada, corrigir. Independente das demais | Nenhuma | Migration só a pedido do PO | Teste de reprodução (sem número BE) |
+| CRC-L1 | Proteção única (comprimir e cifrar antes de gravar), chave de cache v3 com hash, opções `Protection` e tempo do L1 em `L1Memory:ExpirationSeconds` | F2 | D9 ✅; chave exclusiva no cofre | BE-T15 (chave), BE-T16 (chave), BE-T19 (L1), BE-T22 (L1) |
+| CRC-L2 | Redis TCP com TLS, Polly, confirmação no banco no acerto do L2, promoção ao L1, tempo fixo do L2, configuração e logs | L1 | D11 e D12 (pendentes; a recomendação está na seção 5.4) | BE-T02 e BE-T03 (L2), BE-T13, BE-T14, BE-T15 (conexão), BE-T16 (log), BE-T17, BE-T18, BE-T19 (L2), BE-T22 (L2), BE-T23 |
+| CRC-L3 | L2 fora em todas as rotas, exclusão de conta, duas réplicas, escala, privacidade e publicação | L2 | D13 (serviço e região antes de produção); RN-24 | BE-T20, BE-T21, BE-T24 |
+
+### 2.1. Mapa de testes BE-T01 a BE-T24
+
+| Teste | CA | Onda | Cenário |
+|---|---|---|---|
+| BE-T01 | CA-01 | F1 | Acerto devolve `ExpiresAtUtc` igual ao do banco |
+| BE-T02 | CA-02 | F1 e L2 (parte) | Link vencido sem entrada no cache responde 404. Com entrada no cache, responde até ela sair (comportamento aceito, RN-05) |
+| BE-T03 | CA-03 | F1 e L2 (parte) | Links sem validade, de 2 min, de 10 min e de 90 dias gravam com o mesmo tempo em cada nível; mudar a configuração muda o tempo |
+| BE-T04 | CA-04 | F1 | PATCH invalida depois de gravar |
+| BE-T05 | CA-05 | F2 | Token cancelado depois do `UpdateAsync` ainda invalida |
+| BE-T06 | CA-06 | F2 | Falha em um token não impede os demais |
+| BE-T07 | CA-07 | F2 | Checklist que fica incompleto invalida o link e responde 422 |
+| BE-T08 | CA-08 | F2 | Troca de login invalida o link ativo |
+| BE-T09 | CA-09 | F2 | DELETE de link ou de checklist com link vencido invalida o token |
+| BE-T10 | CA-10 | F2 | Nenhum `SetAsync` em fluxo de escrita |
+| BE-T11 | CA-11 | F2 | Mesmo corpo de 404 nos casos de RN-11 |
+| BE-T12 | CA-12 | F1 | Entrada gravada na chave v1 é ignorada |
+| BE-T13 | CA-13 | L2 | Remoção que falha não mantém link revogado aberto |
+| BE-T14 | CA-14 | L2 | Escrita entre a leitura e o gravar: o acerto seguinte vira falta de cache |
+| BE-T15 | CA-15 | L1 (chave) e L2 (conexão) | Chave ausente ou inválida: sem cache. Conexão ausente: L1 + banco. A API sobe nos dois casos |
+| BE-T16 | CA-16 | L1 (chave) e L2 (log) | Chave de cache sem token; nenhum evento de log tem token |
+| BE-T17 | CA-17 | L2 | Circuito abre após 3 falhas; não abre por cancelamento nem por erro de decifragem |
+| BE-T18 | CA-18 | L2 | Remoção é tentada com circuito aberto e com cache desligado |
+| BE-T19 | CA-19 | L1 e L2 | Valor que não decifra, no L1 ou no L2, vira falta de cache e é removido |
+| BE-T20 | CA-20 | L3 | Exclusão com remoção no L2 falhando: sucesso para a pessoa, erro no log, nenhum link abre na réplica que atendeu. Nas outras, até 300 s pelo L1 (D11) |
+| BE-T21 | CA-21 | L3 | L2 fora: GET, POST, PUT, PATCH e DELETE respondem sem 500 |
+| BE-T22 | CA-22 | L1 e L2 | L1 e L2 recebem o mesmo payload protegido, cifrado uma vez |
+| BE-T23 | CA-23 | L2 | Acerto no L2 confirmado promove ao L1; o acesso seguinte não consulta L2 nem banco. Carimbo diferente não promove |
+| BE-T24 | CA-24 | L3 | Duas instâncias com o mesmo L2: a segunda lê do L2; ao revogar pela primeira, a segunda respeita D12 |
 
 ---
 
@@ -72,60 +103,30 @@ flowchart LR
 - **Por que é seguro só nesta etapa:** o cache é só memória. A mudança de App Setting reinicia o app, e o reinício esvazia a memória.
 - **Publicação:** só mudar a variável. **Rollback:** voltar a variável para `true`.
 
-### 4.2. CRC-F1: validade na entrada, TTL mínimo e PATCH
+### 4.2. CRC-F1: validade na resposta e PATCH
 
-- **Objetivo:** a resposta do cache é igual à do banco (RN-07). Nenhum link vencido é servido (RN-05). O TTL respeita a validade (RN-06). O PATCH invalida (RN-03).
-- **Depende de:** nada. **Trava:** D6, que pode ser aprovada sozinha. D3 fica em 300 s, igual ao atual.
+- **Objetivo:** a página mostra `Expira em` igual ao do banco (RN-07). O PATCH invalida (RN-03), e a mudança do dono vale sem esperar o cache. O tempo do cache é o de `ChecklistSharing:Cache:ExpirationMinutes` (5 min), igual para todos os links (RN-06). O cache não confere se o link venceu: link vencido pode continuar aberto enquanto a entrada estiver no cache (RN-05, comportamento aceito pelo PO em 25/12/2026).
+- **Depende de:** nada. **Trava:** D6, que pode ser aprovada sozinha. D3 fica em 5 min, igual ao atual.
 
 **Arquivos e comportamento:**
 
 | Arquivo | Método ou linha atual | Antes | Depois |
 |---|---|---|---|
-| `Infrastructure/Caching/SharedChecklistCacheEntry.cs` | Campos até `:90` | Sem validade | Campo `ExpiresAtUtc` (`DateTime?`, UTC) |
+| `Infrastructure/Caching/SharedChecklistCacheEntry.cs` | Campos até `:90` | Sem validade | Campo `ExpiresAtUtc` (`DateTime?`, UTC), só para exibir `Expira em` |
 | `Infrastructure/Caching/SharedChecklistCacheService.cs` | Prefixo `:16`; `BuildKey` `:97-98` | `checklist:share:{token:N}` | `checklist:share:v2:{token:N}`. Entrada de formato anterior vira falta de cache (RN-08) |
 | Mesmo arquivo | `MapToCacheEntry` `:100-132` | Não grava validade | Grava `ExpiresAtUtc = share.ExpiresAtUtc` |
 | Mesmo arquivo | `MapFromCacheEntry` `:166-181` | Monta o link sem validade | Repõe `ExpiresAtUtc` no link |
-| Mesmo arquivo | `TryGetAsync` `:36-52` | Devolve qualquer acerto | Se vencido, remove a chave e devolve `null` (RN-05) |
-| Mesmo arquivo | `SetAsync` `:74-81` | TTL fixo de `AbsoluteExpiration` | TTL pelo `ResolveTtl` (RN-06); não grava se vencido |
+| Mesmo arquivo | `TryGetAsync` `:36-52` | Devolve qualquer acerto | Devolve o acerto sem conferir validade (RN-05, comportamento aceito) |
+| Mesmo arquivo | `SetAsync` `:74-81` | TTL fixo de `AbsoluteExpiration` | Tempo de `ChecklistSharing:Cache:ExpirationMinutes`, igual para todos os links (RN-06) |
 | `Service/Services/UserKinkChecklistService.cs` | `UpdateShareMetadataAsync`, depois de `:1278` | Nenhuma invalidação | Invalida `updated.ShareToken` (a troca para `CancellationToken.None` é da F2) |
-
-**Trechos de referência:**
-
-```csharp
-// TTL do L1: a entrada nunca dura mais que a validade do link (RN-06)
-internal static TimeSpan? ResolveTtl(DateTime? expiresAtUtc, TimeSpan maxTtl, DateTime utcNow)
-{
-    if (expiresAtUtc is null)
-    {
-        return maxTtl;
-    }
-
-    var remaining = expiresAtUtc.Value - utcNow;
-    if (remaining <= TimeSpan.Zero)
-    {
-        return null; // vencido: não grava
-    }
-
-    return remaining < maxTtl ? remaining : maxTtl;
-}
-```
-
-```csharp
-// Checagem no acerto: vencido não é servido, mesmo presente no cache (RN-05)
-if (cached.ExpiresAtUtc is { } expiresAt && expiresAt <= DateTime.UtcNow)
-{
-    await _cacheService.RemoveAsync(BuildKey(shareToken), ECacheProvider.Memory);
-    return null;
-}
-```
 
 **Testes da F1:**
 
 | Teste | CA | Arquivo | Cenário |
 |---|---|---|---|
 | BE-T01 | CA-01 | `Core.Tests/Infrastructure/SharedChecklistCacheServiceTests.cs` (novo cenário) | Acerto devolve `ExpiresAtUtc` igual ao do banco |
-| BE-T02 | CA-02 | `SharedChecklistCacheServiceTests.cs`; `Core.Tests/Service/UserKinkChecklistServiceTests.cs` | Entrada vencida é removida; leitura pública responde 404 |
-| BE-T03 | CA-03 | `SharedChecklistCacheServiceTests.cs` (com `ICacheService` substituto que captura as opções) | No L1, o tempo é o menor entre 300 s e o restante; vencido não grava |
+| BE-T02 | CA-02 | `SharedChecklistCacheServiceTests.cs`; `Core.Tests/Service/UserKinkChecklistServiceTests.cs` | Link vencido sem entrada no cache responde 404. Com entrada no cache, responde até ela sair (comportamento aceito) |
+| BE-T03 | CA-03 | `SharedChecklistCacheServiceTests.cs` (com `ICacheService` substituto que captura as opções) | Links sem validade, de 2 min, de 10 min e de 90 dias gravam com o mesmo tempo; mudar a configuração muda o tempo |
 | BE-T04 | CA-04 | `Core.Tests/Service/UserKinkChecklistShareCacheLifecycleTests.cs` (novo) | PATCH invalida depois de gravar (ordem com `MockSequence`) |
 | BE-T12 | CA-12 | `SharedChecklistCacheServiceTests.cs` | Entrada gravada na chave v1 é ignorada |
 
@@ -134,12 +135,13 @@ Ajuste obrigatório: o teste `CacheEntry_WhenSerializedWithoutAllowPartnerExport
 **Comandos:** em `backend/`, `dotnet build KinkConsentManager.sln -c Release` e `dotnet test KinkConsentManager.sln -c Release`.
 **Publicação:** deploy comum. Sem migration. A chave v1 deixa de ser lida; as entradas antigas somem no reinício.
 **Rollback:** reverter o commit. Contorno sem código: CRC-F0.
-**Riscos:** a validade fica igual à do banco só se o `ExpiresAtUtc` gravado estiver em UTC. Confirmar isso no teste BE-T01.
+**Riscos:** o `Expira em` da página fica igual ao do banco só se o `ExpiresAtUtc` gravado estiver em UTC. Confirmar isso no teste BE-T01.
 
 ### 4.3. CRC-F2: invalidação robusta e fluxos faltantes
 
 - **Objetivo:** toda operação que muda o link invalida depois do commit (RN-03). A invalidação não cai por cancelamento (RN-04). Uma falha não impede as demais (RN-04). Os fluxos que hoje não invalidam passam a invalidar.
 - **Depende de:** F1. **Trava:** D15 aprova a troca de login.
+- **Nota:** na F2 a invalidação atinge só o L1 (memória). Na CRC-L2, a mesma rotina passa a remover também do L2.
 
 **Regra de invalidação:** depois do commit, com `CancellationToken.None`, uma chamada por token, com falha isolada e log só com o prefixo de 8 caracteres.
 
@@ -204,7 +206,7 @@ private async Task InvalidateShareTokensAsync(IEnumerable<Guid> shareTokens)
 ### 4.4. CRC-F3: corrida PATCH x regeneração
 
 - **Objetivo:** saber se um PATCH que começou antes de uma regeneração grava de volta o token antigo.
-- **Depende de:** nada. **Trava:** migration só a pedido do PO.
+- **Depende de:** nada (independente das demais ondas). **Trava:** migration só a pedido do PO.
 
 **Fatos:**
 - O PATCH carrega o link, altera validade e rótulo, e grava (`UserKinkChecklistService.cs:1277-1278`).
@@ -223,32 +225,87 @@ private async Task InvalidateShareTokensAsync(IEnumerable<Guid> shareTokens)
 
 ---
 
-## 5. Etapa 2: L2 distribuído (só com D10 e gatilho)
+## 5. Etapa 2: L2 distribuído (sem gatilho)
 
-### 5.1. Pré-requisitos
+### 5.1. Pré-requisitos e decisões
 
-- D10 = "fazer o L2", com gatilho medido: mais de uma instância em produção, ou latência ou carga comprovada na leitura pública. A medição ainda não existe.
-- D1 reconfirmada (L2 ligado ou desligado por padrão). Hoje a seção do `appsettings.json` diz `true` (`appsettings.json:257`).
-- D13: região e fornecedor definidos, e Política de Privacidade atualizada nos 3 idiomas (RN-24).
+- **D10 ✅:** o L2 será feito. Não depende de número de instâncias nem de medição.
+- **D1 ✅ (parte):** L2 ligado por padrão, mesmo com 1 instância. O provedor é Redis TCP com TLS, em serviço gerenciado. O serviço e a região são definidos em D13 (CRC-15).
+- **D2 ✅:** L2 com tempo fixo de 60 min, vindo só do `appsettings.json`. **D3 ✅:** L1 com tempo fixo de 5 min, vindo só do `appsettings.json`. **D9 ✅:** comprimir e cifrar antes de gravar, no L1 e no L2.
+- **Aceito pelo PO (25/12/2026):** o cache não confere se o link venceu (RN-05). Janela: até 5 min no L1; no L2, até 5 min com a confirmação no banco (D11), ou cerca de 65 min sem ela.
+- **Para publicar o L2 em produção:** D13 decidida e Política de Privacidade publicada nos 3 idiomas (RN-24). Isso não bloqueia a escrita do código.
+- **Para publicar a CRC-L1 em produção:** a chave de cache já deve estar no cofre. Sem ela, o cache fica desligado e a leitura vai ao banco.
 
-### 5.2. CRC-L1: confirmação no banco e chave v3
+### 5.2. Fluxo de leitura e escrita
 
-- **Objetivo:** nenhuma entrada do L2 é servida sem confirmar no banco que o link continua válido e que os carimbos conferem (RN-14).
-- **Trava:** D11 (sim, a cada acerto do L2) e D12 (imediato; até 300 s só em leitura simultânea).
+**Gravação no cache (só na leitura pública, depois do banco):**
+1. O serviço monta a entrada (`ExpiresAtUtc`, carimbos do link, do checklist e do dono).
+2. Serializa, comprime e cifra **uma vez**: `Protect` do SDK. Comprime só acima de 1024 bytes e só se reduzir o tamanho. Cifra com AES-256-GCM. Põe o prefixo `czm:` (Zstd e AES-GCM) ou `gcm:` (AES-GCM sem compressão).
+3. Grava o **mesmo** payload protegido no L1 (tempo de `L1Memory:ExpirationSeconds`, 300 s) e no L2 (tempo de `L2Distributed:ExpirationSeconds`, 3600 s). O tempo é igual para todos os links.
 
-**Consulta leve de confirmação:** uma consulta por token, que devolve só carimbos e o estado. Usa as mesmas condições da consulta pública (`UserKinkChecklistShareRepository.cs:111-121`): link ativo, não revogado, não vencido, checklist ativo e completo. Devolve:
-- `UpdatedAt` do link;
-- `UpdatedAt` do checklist;
-- `UpdatedAt` do dono.
+**Leitura:**
+1. **L1:** acerto válido (prefixo conhecido, decifra) responde sem ir ao banco. É o acesso quente. Não confere validade (RN-05).
+2. **L2:** acerto só vale depois da confirmação leve no banco (a consulta filtra link ativo, não vencido e checklist completo; carimbos iguais). Confirmado: promove o mesmo payload ao L1 e responde. Não confirmado: remove do L2 e segue para o banco.
+3. **Banco:** monta, protege e grava nos dois níveis.
 
-Os três herdam `UpdatedAt` de `LongEntityBase` (fonte do SDK `Domain/Entities/Common/LongEntityBase.cs:15`).
+**Sem chave válida:** nenhum nível grava e nenhum nível é lido. A leitura vai ao banco. A API sobe, com erro no log.
+**Sem connection string:** o L2 fica desligado, com aviso no log na subida. A API funciona com L1 + banco. É assim que o código pode ir para produção antes de contratar o serviço.
 
-**Comparação:** a entrada guarda os três carimbos. O acerto é válido só se os três forem iguais aos do banco.
-- Carimbo diferente: falta de cache. Remove a chave e segue para o banco.
-- Link não encontrado: falta de cache. Remove a chave e responde 404.
-- Banco indisponível: erro. Nunca serve a entrada do cache.
+**Escrita do dono:** banco, commit, depois remove do L1 e do L2. Nunca grava no cache.
 
-Os carimbos mudam nas escritas que alteram o conteúdo público: `UserKinkChecklistService.cs:503, 860, 876, 964, 1037, 1124, 1277` e `ExternalLoginAccountService.cs:459`. A conversão de formato preserva `UpdatedAt` de propósito (`Infrastructure/Repositories/UserKinkChecklistRepository.cs:201`). Por isso a conversão não força miss.
+### 5.3. CRC-L1: proteção única, chave v3 e opções `Protection`
+
+- **Objetivo:** todo conteúdo que vai ao cache é comprimido e cifrado antes, com chave exclusiva (RN-22). Só são aceitos envelopes conhecidos (RN-25). A chave de cache tem hash e versão (RN-18). O tempo do L1 passa a ser o de `L1Memory:ExpirationSeconds`.
+- **Trava:** nenhuma decisão aberta. D9 ✅. A chave é gerada e guardada no cofre antes da publicação.
+- **Ponto de partida:** a proteção usa `ICachePayloadTransformService` do SDK (`Domain/Interfaces/Common/ICachePayloadTransformService.cs`; métodos `Protect` e `Unprotect` com `byte[]` e `CachePayloadTransformOptions`). É registrado como singleton por `AddSdkCaching` (`Infrastructure/Caching/DependencyInjection/SdkCachingServiceCollectionExtensions.cs:73-79`).
+- **Motivo:** o provedor Memory ignora compressão e cifra (`MemoryCacheProvider.cs:67-77`). Por isso a proteção acontece **antes** do provedor, uma vez por gravação.
+
+**Opções de proteção** (`CachePayloadTransformOptions`, `Domain/DTOs/Common/CachePayloadTransformOptions.cs:12, 18, 21`): `Compression = Zstd`, `MinBytesToCompress = 1024`, `CryptographyType = AesGcm`, `CryptographyKey` vindo de `ChecklistSharing:MultiTierCache:Protection:CryptographyKey`.
+
+**Gravação nos dois níveis, com o mesmo conteúdo:**
+
+```csharp
+// Ilustrativo: assinaturas finais na CRC-L1
+var plain = JsonSerializer.SerializeToUtf8Bytes(entry);
+var payload = _payloadTransform.Protect(plain, _protectionOptions); // comprime, cifra e põe o envelope
+var stored = new ProtectedCacheEntry(payload);                      // objeto com byte[] Payload
+
+// Os provedores não transformam de novo: opções None explícitas (D9)
+await _memoryCache.SetAsync(key, stored, l1Options, ct);            // Compression = None, CryptographyType = None
+// CRC-L2: o mesmo `stored` vai ao Redis, também com Compression = None e CryptographyType = None
+```
+
+**Leitura, validando o prefixo do envelope:**
+
+```csharp
+// Ilustrativo: aceita só os envelopes conhecidos (RN-25)
+private static bool HasKnownEnvelope(ReadOnlySpan<byte> stored) =>
+    stored.StartsWith("czm:"u8) || stored.StartsWith("gcm:"u8);
+
+private SharedChecklistCacheEntry? TryUnprotect(byte[] stored)
+{
+    if (!HasKnownEnvelope(stored))
+    {
+        return null; // sem envelope: falta de cache, sem tentar decifrar
+    }
+
+    try
+    {
+        var plain = _payloadTransform.Unprotect(stored, _protectionOptions);
+        return JsonSerializer.Deserialize<SharedChecklistCacheEntry>(plain);
+    }
+    catch (Exception)
+    {
+        return null; // erro ao decifrar ou descomprimir: falta de cache, sem contar no circuito
+    }
+}
+```
+
+**Chave e validação na subida (RN-17, RN-22):**
+- Origem: `ChecklistSharing:MultiTierCache:Protection:CryptographyKey`, 32 bytes em Base64, só em variável de ambiente ou Key Vault. Nunca a chave de KEK nem o segredo do JWT.
+- Sem chave, ou chave inválida: L1 e L2 ficam desligados, a API sobe, o erro vai ao log e a leitura vai ao banco. Vale em todos os ambientes, inclusive o local.
+- Nunca se grava sem cifrar. Nunca se deixa o SDK cair para a chave de `SecuritySettings`: o serviço passa a chave explicitamente e não chama `Protect` com chave vazia.
+- Motivo: o SDK aceita chave curta ou de texto e deriva por SHA-256 (`Domain/Security/Cryptography/AesGcmCryptoAdapter.cs:210-233`). Sem chave, cai para uma chave de `SecuritySettings` (`Domain/Security/Cryptography/CryptoService.cs:73-85, 195`). Essas duas quedas quebram a segregação em silêncio.
 
 **Chave v3 com hash e versão (RN-18):**
 
@@ -262,20 +319,22 @@ private static string BuildKey(Guid shareToken) =>
 
 O token é `Guid.NewGuid()` (`Service/Services/UserKinkChecklistService.cs:1030, 1116, 1154`), então SHA-256 basta. Com `CacheConfig:KeyPrefix = kcm`, a chave final fica `kcm:share:v3:{hash}` (fonte do SDK `Infrastructure/Caching/Common/CacheProviderHelper.cs:30-38`).
 
-**A checagem vale também no acerto do L1 (D11).** Sem ela, com mais de uma instância, um link revogado ainda abriria por até 300 s em outra instância. Na etapa 1, sem L2, o L1 segue RN-09.
+**Custos aceitos (medir):** cada acerto quente no L1 decifra e descomprime. O serializador do SDK grava `byte[]` como Base64 em JSON, cerca de 33% a mais. Os campos já cifrados comprimem pouco, então a economia de memória precisa ser medida, não prometida.
 
 **Testes:**
 
 | Teste | CA | Arquivo | Cenário |
 |---|---|---|---|
-| BE-T14 | CA-14 | `SharedChecklistCacheServiceTests.cs` (cenário novo) | Escrita entre a leitura e o `SetAsync`, com gancho no repositório falso: o acerto seguinte vira falta de cache |
-| BE-T16 (parte da chave) | CA-16 | `SharedChecklistCacheServiceTests.cs` | A chave capturada não contém o token em nenhum formato |
+| BE-T15 (chave) | CA-15 | `Core.Tests/Infrastructure/SharedChecklistL1KeyConfigurationTests.cs` (novo) | Chave ausente ou inválida: L1 e L2 desligados, nada grava, API sobe |
+| BE-T16 (chave) | CA-16 | `SharedChecklistCacheServiceTests.cs` | A chave capturada não contém o token em nenhum formato |
+| BE-T19 (L1) | CA-19 | `Core.Tests/Infrastructure/SharedChecklistCacheProtectionTests.cs` (novo) | Valor ilegível no L1 vira falta de cache e é removido |
+| BE-T22 (L1) | CA-22 | `SharedChecklistCacheProtectionTests.cs` | A gravação protege uma vez; o payload gravado é o mesmo que seria enviado ao L2 |
 
-**Comandos:** build e test da solução.
-**Publicação:** pode ir antes do L2. Não muda configuração.
-**Rollback:** reverter o commit.
+**Comandos:** em `backend/`, `dotnet build` e `dotnet test` da solução.
+**Publicação:** pode ir antes do L2. Só com a chave já no cofre. Sem a chave no cofre, o cache fica desligado. Não muda a connection string.
+**Rollback:** reverter o commit. As entradas do formato v2 não são lidas. Entradas v3 que sobrarem no Redis expiram sozinhas.
 
-### 5.3. CRC-L2: Redis TCP com TLS, Polly, configuração e logs
+### 5.4. CRC-L2: Redis TCP com TLS, Polly, confirmação, promoção e configuração
 
 Nesta seção, `RedisCacheProvider.cs`, `CacheProviderHelper.cs`, `MemoryCacheProvider.cs`, `CustomDistributedCacheProvider.cs` e `CustomDistributedTcpCacheProvider.cs` são da fonte do SDK.
 
@@ -291,133 +350,186 @@ Nesta seção, `RedisCacheProvider.cs`, `CacheProviderHelper.cs`, `MemoryCachePr
 - `SetAsync` com `KeyPrefix` na entrada altera o prefixo global (`:232-235`).
 - Redis não usa esse método. Com Redis, a configuração do SDK basta.
 
-**Cifra e compressão (D9):** pela configuração do SDK, só no L2.
-- `CacheConfig:DefaultEntryOptions`: `Compression = 3` (Zstd), `MinBytesToCompress = 1024`, `CryptographyType = 2` (AesGcm), `CryptographyKey` (segredo).
-- Escrita: `RedisCacheProvider.cs:130-134` mescla as opções e `:134` protege o payload.
-- Leitura: `RedisCacheProvider.cs:103-108` usa a mesma chave, obtida por `CacheProviderHelper.cs:76-85`.
-- O L1 em memória não aplica nada: `MemoryCacheProvider.cs:67-77` grava bytes puros. Por isso o L1 não tem compressão nem cifra.
+**Cifra e compressão:** já feitas pelo serviço (CRC-L1). O Redis recebe o payload pronto, com `Compression = None` e `CryptographyType = None` explícitos. Sem isso, o SDK mesclaria as opções e cifraria de novo (`RedisCacheProvider.cs:130-134`; leitura em `:103-108`). `CacheConfig:DefaultEntryOptions` fica sem cifra nem compressão.
 
-**Validação da configuração (RN-17):** no início, o L2 liga só se todos os itens forem verdadeiros. Senão, log de erro e L2 desligado, sem derrubar a API.
-- `Enabled` verdadeiro.
-- Connection string presente e com TLS: `rediss://...` ou o formato do Azure, com `ssl=True`.
-- Chave presente e com exatamente 32 bytes em Base64.
-- `ExpirationSeconds` maior que zero.
-
-Motivo: o SDK aceita chave curta ou de texto e deriva por SHA-256 (fonte do SDK `Domain/Security/Cryptography/AesGcmCryptoAdapter.cs:210-233`). E, sem chave, cai para uma chave de `SecuritySettings` (fonte do SDK `Domain/Security/Cryptography/CryptoService.cs:73-85, 195`). Essas duas quedas quebram a segregação em silêncio.
+**Validação da configuração (RN-17):** na subida, o L2 liga só se:
+- `Enabled` for verdadeiro (padrão `true`);
+- a connection string existir e tiver TLS: `rediss://...` ou o formato do Azure, com `ssl=True`;
+- `ExpirationSeconds` for maior que zero.
+Se a connection string faltar, aviso no log e L2 desligado, com a API no ar. Se algum item for inválido, erro no log e L2 desligado, sem derrubar a API. A chave é validada na CRC-L1.
 
 **Prefixo:** `CacheConfig:KeyPrefix` precisa estar definido como `kcm`. Hoje está vazio. Sem prefixo, `NormalizeKey` devolve a chave pura (fonte do SDK `CacheProviderHelper.cs:30-31`), e o Redis usa `KeyPrefix` (`RedisCacheProvider.cs:86, 127, 218`). `ProviderOptions:Redis:InstanceName` não tem leitor (fonte do SDK `Domain/DTOs/Common/CacheProviderOptions.cs:47`).
 
-**Política Polly (RN-19, RN-20):**
+**Políticas de resiliência (RN-19, RN-20), com Polly 8.9.1:**
+- **Leitura e escrita:** timeout e circuit breaker combinados. Valores iniciais: leitura 300 ms; escrita 1000 ms; circuito que abre após 3 falhas e fica aberto por 30 s. Cancelamento do cliente e erro de decifragem não contam como falha de circuito.
+- **Remoção:** sem circuit breaker. Tenta sempre, com uma nova tentativa e o timeout de escrita (RN-20). Roda com `CancellationToken.None`.
+- **API do Polly:** o pacote 8.9.1 mantém a API clássica. `CircuitBreakerAsync(3, TimeSpan.FromSeconds(30))` conta falhas seguidas, que é o que a RN-19 pede, e o SDK já a usa (fonte do SDK `Infrastructure/Caching/Providers/Redis/RedisCacheProvider.cs`). O circuito fica por fora do timeout e trata `TimeoutRejectedException` como falha. A API nova (`ResiliencePipelineBuilder`) mede por taxa e não atende à regra do mesmo jeito.
+- Valores iniciais: `[S]` medir antes de ajustar.
+- A primeira conexão é síncrona (fonte do SDK `CustomDistributedTcpCacheProvider.cs:74, 96`). O timeout pode não cobri-la. Aquecer a conexão no início e testar.
+- Tarefa abandonada pelo timeout pode gravar depois. A confirmação no banco impede que a entrada seja servida (RN-14), e ela some no fim do tempo fixo (RN-06, RN-15).
+
+**Tempo fixo do L2 (D2, RN-06, RN-15):** o tempo vem só de `ChecklistSharing:MultiTierCache:L2Distributed:ExpirationSeconds` (padrão 3600 s). É igual para todos os links, não depende da validade e não é renovado pela leitura. A entrada leva `ExpiresAtUtc` só para exibir. Um link de 10 minutos pode ficar no Redis por até 60 min. Sem a confirmação no banco, ele pode abrir nesse período (comportamento aceito, RN-05).
 
 ```csharp
-// Leitura e escrita: o breaker fica por fora e conta os timeouts (RN-19)
-var timeout = Policy.TimeoutAsync(TimeSpan.FromMilliseconds(readMs), TimeoutStrategy.Pessimistic);
-var breaker = Policy.Handle<Exception>(ex => IsCircuitFailure(ex))
-    .CircuitBreakerAsync(3, TimeSpan.FromSeconds(30));
-var readWritePolicy = Policy.WrapAsync(breaker, timeout);
-
-// Remoção: sem breaker; sempre tenta, com uma nova tentativa (RN-20)
-var removePolicy = Policy.WrapAsync(
-    Policy.Handle<Exception>().RetryAsync(1),
-    Policy.TimeoutAsync(TimeSpan.FromMilliseconds(writeMs), TimeoutStrategy.Pessimistic));
-```
-
-- `IsCircuitFailure` ignora `OperationCanceledException` e erro de decifragem (RN-19). Cancelamento do cliente é verificado antes e a política roda com `CancellationToken.None`.
-- Valores iniciais: leitura 300 ms; escrita e remoção 1000 ms; breaker de 3 falhas por 30 s. `[S]` Medir antes de ajustar.
-- A primeira conexão é síncrona (fonte do SDK `CustomDistributedTcpCacheProvider.cs:74, 96`). O timeout do Polly pode não cobri-la. Aquecer a conexão no início e testar.
-- Tarefa abandonada pelo timeout pode gravar depois. A checagem no banco impede que a entrada seja servida (RN-14), e ela some no fim do tempo fixo (RN-15).
-
-**Promoção:** o acerto no L2 não grava no L1, porque isso reabre a corrida de dado antigo (levantamento, [seção 4](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#4-fluxos-que-afetam-o-link)).
-
-**TTL do L2 (D2, RN-15):** fixo, igual para todos os links, lido de `ChecklistSharing:MultiTierCache:L2Distributed:ExpirationSeconds` (padrão 3600 s). Não usa `ResolveTtl`, que é só do L1. É absoluto: a leitura não renova o tempo. A entrada continua levando `ExpiresAtUtc`, conferido no acerto: um link de 10 minutos pode ocupar o Redis por até 60, mas para de abrir quando vence.
-
-```csharp
-// L2: tempo fixo da configuração, sem relação com a validade do link (RN-15)
+// L2: tempo fixo da configuração, igual para todos os links (RN-06, RN-15)
 var l2Options = new CacheEntryOptions
 {
     AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(_multiTierOptions.L2Distributed.ExpirationSeconds)
 };
 ```
 
+**Nota (opção futura, fora desta entrega):** usar o tempo restante do link no L2 exigiria uma opção de configuração desligada por padrão, sugerida como `L2Distributed:UseLinkExpiration` (`false`). Não entra no JSON nem tem tarefa: sem código que a leia, seria configuração sem efeito. Registrada em "Fora de escopo" do levantamento.
+
+**Confirmação no banco no acerto do L2 (RN-14, CA-14):**
+- Uma consulta leve por token, que devolve só carimbos e estado. Usa as mesmas condições da consulta pública (`UserKinkChecklistShareRepository.cs:111-121`): link ativo, não revogado, não vencido, checklist ativo e completo.
+- Devolve `UpdatedAt` do link, do checklist e do dono. Os três herdam `UpdatedAt` de `LongEntityBase` (fonte do SDK `Domain/Entities/Common/LongEntityBase.cs:15`).
+- A entrada guarda os três carimbos. O acerto é válido só se os três forem iguais aos do banco.
+- Carimbo diferente: remove do L2 e segue para o banco. Link vencido ou inativo: o banco filtra e responde 404; a entrada também sai do L2.
+- Banco indisponível: erro. Nunca serve a entrada do cache.
+- Os carimbos mudam nas escritas que alteram o conteúdo público: `UserKinkChecklistService.cs:503, 860, 876, 964, 1037, 1124, 1277` e `ExternalLoginAccountService.cs:459`. A conversão de formato preserva `UpdatedAt` de propósito (`Infrastructure/Repositories/UserKinkChecklistRepository.cs:201`).
+
+**Promoção L2 -> L1 (RN-26, CA-23):**
+- Só depois da confirmação. O mesmo payload protegido vai ao L1, sem decifrar e cifrar de novo para gravar.
+- Tempo no L1: o de `L1Memory:ExpirationSeconds` (RN-06), igual para todos os links.
+- Carimbo diferente não promove.
+
+```csharp
+// Ilustrativo: leitura pública com L1, confirmação no L2 e promoção (CRC-L2)
+public async Task<SharedChecklistCacheEntry?> GetAsync(Guid token, CancellationToken ct)
+{
+    var key = BuildKey(token);
+
+    // 1. L1: acerto válido responde sem banco (acesso quente)
+    var l1 = await _memoryCache.GetAsync<ProtectedCacheEntry>(key, ct);
+    var fromL1 = l1 is null ? null : TryUnprotect(l1.Payload);
+    if (fromL1 is { } hot)
+    {
+        return hot;
+    }
+
+    // 2. L2: acerto só vale depois da confirmação no banco (RN-14)
+    // Timeout e circuito (RN-19); falha do L2 vira null. Falha do banco sobe como erro.
+    var l2 = await TryGetFromL2Async(key, ct);
+    var fromL2 = l2 is null ? null : TryUnprotect(l2.Payload);
+    if (fromL2 is not null &&
+        await _shareRepository.StampsMatchAsync(token, fromL2.Stamps, ct))
+    {
+        // 3. Promoção: o mesmo payload protegido vai ao L1, com o tempo de L1Memory:ExpirationSeconds (RN-26)
+        await _memoryCache.SetAsync(key, l2!, BuildL1Options(), ct);
+        return fromL2;
+    }
+
+    // Havia entrada no L2, mas ilegível ou não confirmada: remove e segue para o banco
+    if (l2 is not null)
+    {
+        await TryRemoveFromL2Async(key, CancellationToken.None);
+    }
+
+    // 4. Banco: monta, protege e grava nos dois níveis
+    return await LoadFromDatabaseAndCacheAsync(token, ct);
+}
+```
+
+**Remoção e invalidação (RN-03, RN-04, RN-20):**
+- A rotina isolada da F2 passa a remover também do L2, com `CancellationToken.None`.
+- A remoção tenta sempre o L2, mesmo com o circuito aberto (CRC-21).
+- Na exclusão de conta, a remoção no L2 que falha não impede o sucesso para a pessoa (BE-T20).
+
 **Logs (RN-23):** camada, operação, resultado e tipo da exceção. Nunca mensagem nem objeto da exceção, porque mensagens do StackExchange podem incluir a chave `[S]`. Abrir e fechar o circuito também loga.
 - Não usar o `CustomDistributedCacheProvider`: ele registra a chave em falha (fonte do SDK `CustomDistributedCacheProvider.cs:224, 256, 276`).
 - Manter `CacheConfig:Logging:Enabled=false`. Com `true`, o Redis loga a chave em cada acerto e erro (fonte do SDK `RedisCacheProvider.cs:289, 300`).
 
-**DI:** `Service/API/DI/WebApplicationBuilderServicesConfigure.cs:79-82` passa a registrar as opções `ChecklistSharingMultiTierCacheOptions` e o registro de políticas como Singleton. `AddSdkCachingFromConfiguration` (`:79`) continua igual.
+**DI:** `Service/API/DI/WebApplicationBuilderServicesConfigure.cs:79-82` passa a registrar as opções `ChecklistSharingMultiTierCacheOptions` e o registro de políticas como singleton. `AddSdkCachingFromConfiguration` (`:79`) continua igual.
 
-**Configuração corrigida para a etapa 2:**
+**Substituição da seção `MultiTierCache` (CRC-28, D14):** a seção fica no `appsettings.json` e é substituída pela versão abaixo. Não é removida.
 
 ```json
+"CacheConfig": {
+  "Provider": "Memory",
+  "KeyPrefix": "kcm",
+  "DefaultEntryOptions": { "AbsoluteExpirationRelativeToNow": "00:05:00", "TimeoutSeconds": 2 },
+  "ProviderOptions": { "Redis": { "ConnectionString": "" } }
+},
 "ChecklistSharing": {
   "Cache": { "Enabled": true, "ExpirationMinutes": 5 },
   "MultiTierCache": {
     "Enabled": true,
+    "Protection": { "Compression": 3, "MinBytesToCompress": 1024, "CryptographyType": 2, "CryptographyKey": "" },
     "L1Memory": { "Enabled": true, "ExpirationSeconds": 300 },
     "L2Distributed": {
-      "Enabled": false,
-      "Provider": "Redis",
-      "ExpirationSeconds": 3600,
-      "ReadTimeoutMilliseconds": 300,
-      "WriteTimeoutMilliseconds": 1000,
-      "CircuitBreakerFailureThreshold": 3,
-      "CircuitBreakerBreakDurationSeconds": 30
+      "Enabled": true, "Provider": "Redis", "ExpirationSeconds": 3600,
+      "ReadTimeoutMilliseconds": 300, "WriteTimeoutMilliseconds": 1000,
+      "CircuitBreakerFailureThreshold": 3, "CircuitBreakerBreakDurationSeconds": 30
     }
   }
 }
 ```
 
-- L1 volta a 300 s (D3). Sai `Compression`, `CryptographyType` e chave do L1: não têm efeito (D9).
-- L2 com tempo fixo de 3600 s (D2). O valor atual no arquivo é 1800, sem efeito.
-- L2 desligado por padrão (D1 a reconfirmar).
+- `Protection`: novo. Compressão Zstd (3), limiar de 1024 bytes, cifra AES-GCM (2). Chave vazia no arquivo; o valor vem do cofre.
+- `L1Memory`: 300 s (D3), tempo fixo para todos os links. Sai o valor de 600 s, que não tinha efeito.
+- `L2Distributed`: `Enabled: true` (D1). Tempo fixo de 3600 s (D2), igual para todos os links. O valor atual de 1800 não tem efeito.
 - Sai `TimeoutMilliseconds` e `KeyPrefix` do L2: não têm leitor. Os valores válidos são os do Polly e `CacheConfig:KeyPrefix`.
+- `CacheConfig:DefaultEntryOptions` fica sem cifra nem compressão.
 - Segredos não ficam no JSON. Ver o [guia](./GUIA_APP_SERVICE_CACHE_MULTITIER.md).
 
-**JSON atual:** a seção do `appsettings.json` tem `L2Distributed.Enabled: true` (`backend/APIs/KinkConsentManager.API/appsettings.json:257`) e L1 de 600 s (`:250`). Nenhum código lê essa seção. Ao iniciar a etapa 2, substituir pela configuração acima e reverter o valor de `Enabled`. Ver também a seção de remoção (D14) no [progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md).
+**JSON atual:** a seção do `appsettings.json` tem `L2Distributed.Enabled: true` (`backend/APIs/KinkConsentManager.API/appsettings.json:257`) e L1 de 600 s (`:250`). Nenhum código lê essa seção até esta onda.
 
 **Testes:**
 
 | Teste | CA | Arquivo | Cenário |
 |---|---|---|---|
-| BE-T02 (parte do L2) | CA-02 | `SharedChecklistCacheServiceTests.cs` | Link vencido que ainda está no L2 responde 404 e a entrada é removida |
-| BE-T03 (parte do L2) | CA-03 | `SharedChecklistCacheServiceTests.cs` | Links sem validade, de 10 minutos e de 90 dias gravam com o mesmo tempo; mudar a configuração muda o tempo |
+| BE-T02 (L2) | CA-02 | `SharedChecklistCacheServiceTests.cs` | Com a confirmação no banco (D11), link vencido com entrada só no L2 responde 404 e a entrada é removida. Com entrada no L1, responde até ela sair (RN-05) |
+| BE-T03 (L2) | CA-03 | `SharedChecklistCacheServiceTests.cs` | Links sem validade, de 2 min, de 10 min e de 90 dias gravam com o mesmo tempo no L2; mudar a configuração muda o tempo |
 | BE-T13 | CA-13 | `UserKinkChecklistServiceTests.cs` (com L2 falso que ignora `Remove`) | Remoção que falha não mantém link revogado aberto: o GET responde 404 |
-| BE-T15 | CA-15 | `Core.Tests/Infrastructure/SharedChecklistL2ConfigurationTests.cs` (novo) | Configuração ausente ou inválida desliga o L2 e a API sobe |
-| BE-T16 (parte do log) | CA-16 | `Core.Tests/Infrastructure/SharedChecklistL2LoggingTests.cs` (novo) | Nenhum evento de log tem token, nem em falha |
+| BE-T14 | CA-14 | `SharedChecklistCacheServiceTests.cs` (cenário novo) | Escrita entre a leitura e o gravar, com gancho no repositório falso: o acerto seguinte vira falta de cache |
+| BE-T15 (conexão) | CA-15 | `Core.Tests/Infrastructure/SharedChecklistL2ConfigurationTests.cs` (novo) | Conexão ausente: L2 desligado, L1 + banco, API sobe |
+| BE-T16 (log) | CA-16 | `Core.Tests/Infrastructure/SharedChecklistL2LoggingTests.cs` (novo) | Nenhum evento de log tem token, nem em falha |
 | BE-T17 | CA-17 | `Core.Tests/Infrastructure/SharedChecklistCacheResiliencePolicyTests.cs` (novo) | Circuito abre após 3 timeouts; não abre por cancelamento nem por erro de decifragem |
 | BE-T18 | CA-18 | `SharedChecklistCacheServiceTests.cs` | Remoção é tentada com circuito aberto e com cache desligado |
-| BE-T19 | CA-19 | `Core.Tests/Infrastructure/SharedChecklistRedisRoundTripTests.cs` (novo) | Valor no Redis é ilegível e é lido com a chave da configuração. Usa multiplexer simulado `[S]` |
+| BE-T19 (L2) | CA-19 | `Core.Tests/Infrastructure/SharedChecklistRedisRoundTripTests.cs` (novo) | Valor ilegível no Redis vira falta de cache e é removido. Usa multiplexer simulado `[S]` |
+| BE-T22 (L2) | CA-22 | `SharedChecklistRedisRoundTripTests.cs` | O L2 recebe o payload pronto, sem segunda cifra nem compressão |
+| BE-T23 | CA-23 | `SharedChecklistCacheServiceTests.cs` (cenário novo) | Acerto confirmado promove ao L1; o acesso seguinte não consulta L2 nem banco. Carimbo diferente não promove |
 
 Teste de provedor que lança na resolução: `SharedChecklistCacheServiceTests.cs` (cenário adicional). Não quebra o GET.
 
 **Comandos:** build e test da solução.
-**Publicação:** não publicar sozinho. Ligar só na CRC-L3.
-**Rollback:** `ChecklistSharing__MultiTierCache__L2Distributed__Enabled=false`. Religar exige nova versão de prefixo ou limpeza (RN-21). Ver o guia.
+**Publicação:** pode ir para produção sem connection string (L2 desligado, com aviso). Ligar de verdade só com connection string e chave no cofre (guia, seção 8.1).
+**Rollback:** `ChecklistSharing__MultiTierCache__L2Distributed__Enabled=false`, sem novo deploy. Religar exige a seção 8.4 do guia (RN-21).
 
-### 5.4. CRC-L3: validação com L2 fora, exclusão de conta, privacidade e publicação
+### 5.5. CRC-L3: L2 fora, duas réplicas, escala, privacidade e publicação
 
 **Testes:**
 
 | Teste | CA | Arquivo | Cenário |
 |---|---|---|---|
-| BE-T20 | CA-20 | `Core.Tests/Service/AccountServiceTests.cs` | Exclusão com remoção no L2 falhando: sucesso para a pessoa, erro no log, e nenhum link abre depois (a consulta ao banco responde 404) |
+| BE-T20 | CA-20 | `Core.Tests/Service/AccountServiceTests.cs` | Exclusão com remoção no L2 falhando: sucesso para a pessoa, erro no log, e nenhum link abre depois na réplica que atendeu (a consulta ao banco responde 404). Nas outras, até 300 s pelo L1 (D11) |
 | BE-T21 | CA-21 | `backend/APIs/KinkConsentManager.API.Tests/Integration/SharedChecklistCacheResilienceIntegrationTests.cs` (novo) | L2 fora: GET, POST, PUT, PATCH e DELETE respondem sem 500 (RN-10) |
+| BE-T24 | CA-24 | `backend/APIs/KinkConsentManager.API.Tests/Integration/SharedChecklistTwoReplicasIntegrationTests.cs` (novo) | Duas instâncias com o mesmo L2: a segunda lê do L2; ao revogar pela primeira, a segunda respeita D12 |
 
 **Roteiro com Redis local em container, só com dados sintéticos:**
 1. Com L2 ativo, criar um link, abri-lo e conferir a chave (com hash), o TTL e o valor ilegível.
 2. Parar o Redis. GET, POST, PUT, PATCH e DELETE respondem sem 500, com latência limitada.
 3. Conferir a abertura do circuito e a ausência de token nos logs.
-4. Revogar um link com o Redis fora, religar e conferir se a entrada antiga volta a servir. A checagem do CRC-L1 deve dar 404. Este é o teste que expõe o risco residual.
+4. Revogar um link com o Redis fora, religar e conferir se a entrada antiga volta a servir. A confirmação no banco deve dar 404. Este é o teste que expõe o risco residual.
 5. Reiniciar a API e conferir que a leitura vem do L2.
 6. Subir sem chave e sem connection string: a API deve subir.
+7. Com duas instâncias no mesmo Redis: criar o link na primeira, abrir na segunda (leitura do L2), revogar na primeira. Conferir: a primeira responde 404 na hora; a segunda respeita D12.
+
+**Duas réplicas (CA-24, D11, D12):**
+- Revogação na réplica que atendeu: imediata.
+- Nas outras réplicas: até 300 s, se D11 ficar com a recomendação (L1 responde sem confirmar no banco).
+- Se D11 mudar para "confirmar também no L1", a revogação vale na hora em todas, ao custo de uma consulta leve por acesso.
+
+**Escala (CRC-35):** aumentar réplicas não é só ligar o L2. O template do Container Apps fixa `maxReplicas: 1` (`ci-cd/azure-container-apps/containerapp.template.yaml:66-67`; `deploy-containerapp.ps1:179-180`; `deploy-containerapp.sh:219-220`). Antes de escalar, conferir o que mais guarda estado na memória da API: limite de requisições (`appsettings.json:110-113`), jobs em segundo plano e outros. Ajustar o template só a pedido do PO. `[S]` A verificar, não afirmado.
 
 **Privacidade e publicação (RN-24, D13):**
-- Atualizar a Política em `frontend/src/assets/i18n/pages/info/privacy/pt-BR.json`, `en-US.json` e `es-ES.json`. Hoje a lista de fornecedores (`privacySecSharingItemProviders`, pt-BR linha 41) não cita o fornecedor do L2. A seção de transferências internacionais (`privacySecLegalItemTransfers`, pt-BR linha 64) fala só da hospedagem.
+- Atualizar a Política em `frontend/src/assets/i18n/pages/info/privacy/pt-BR.json`, `en-US.json` e `es-ES.json`. Hoje a lista de fornecedores (`privacySecSharingItemProviders`, pt-BR linha 41) não cita o fornecedor do L2. A seção de transferências internacionais (`privacySecLegalItemTransfers`, pt-BR linha 64) fala só da hospedagem. A Política deve dizer que o L2 guarda só conteúdo cifrado e metadados (chave com hash, tamanho e TTL).
 - A cópia da Política guardada no aceite (`privacySecCollectItemTermsRecord`, pt-BR linha 19) pode exigir nova versão. Confirmar.
-- Região: a API de produção aponta para `westus2` (`frontend/src/environments/environment.prod.ts:29`). O Container Apps aponta para `brazilsouth` (`ci-cd/azure-container-apps/containerapp.template.yaml:11`). Escolher uma e registrar.
+- Região: a API de produção aponta para `westus2` (`frontend/src/environments/environment.prod.ts:29`). O Container Apps aponta para `brazilsouth` (`ci-cd/azure-container-apps/containerapp.template.yaml:11`). Escolher uma e registrar (CRC-15).
 - Publicação: segredos no Key Vault; App Settings; deploy pelo estágio 3D do workflow (`.github/workflows/kinkconsentmanager-ci-cd.yml:521-578`); validar com o roteiro acima.
 
 **Comandos:** em `backend/`, build e test da solução. Em `frontend/` (só se i18n mudou): `npm.cmd run check:i18n` e `npm.cmd run test:ci`. Os comandos `test:coverage` e `build:prod` só no fechamento da demanda.
-**Rollback:** desligar o L2 (`Enabled=false`). Antes de religar, trocar o prefixo ou limpar.
+**Rollback:** desligar o L2 (`Enabled=false`). Antes de religar, trocar o prefixo ou limpar (guia, seção 8.4). Escala: voltar `maxReplicas` para 1 se o template tiver mudado.
 
 ---
 
@@ -427,7 +539,7 @@ Só depois das ondas de código, e sem editar antes.
 
 - `docs/ARCHITECTURE.md:267`: descreve o cache como `ChecklistSharing:Cache` e Memory. Atualizar para a etapa entregue.
 - `docs/PROJECT_GUIDELINES.md:227`: diz que o TTL vem de `ChecklistSharing__Cache`. Atualizar.
-- `docs/README.md:170`: promessa de revogação imediata. Confirmar que continua válida (RN-09).
+- `docs/README.md:170`: promessa "Invalida imediatamente o link". Só vale para todas as réplicas se D11 for "confirmar também no L1". Caso contrário, o texto deve mudar.
 - `ci-cd/azure-devops/GUIA_VARIAVEIS_APP_SERVICE.md:120-160`: revisar, sem editar agora.
 - `docs/README-TECNICO.md`: atualizar só se as portas ou variáveis mudarem.
 - `docs/CHANGELOG.md`: registrar a etapa entregue.
@@ -439,30 +551,38 @@ Só depois das ondas de código, e sem editar antes.
 
 | Risco | Onda | Mitigação |
 |---|---|---|
-| Revogação com L2 fora deixa o link aberto até o TTL | L2 | Checagem no acerto (CRC-L1, RN-14). A entrada some do Redis em até 60 min (RN-15) |
+| Revogação em outra réplica abre o link por até 300 s | L2 | Recomendação de D11 aceita e documentada. Alternativa: confirmar também no L1 (decisão do PO) |
 | Invalidação perdida por cancelamento do cliente | F2 | `CancellationToken.None` e falha isolada (RN-03, RN-04) |
+| Link vencido abre enquanto a entrada estiver no cache | L1, L2 | Aceito pelo PO (RN-05). Janela: 5 min no L1; no L2, 5 min com confirmação no banco (D11), ou cerca de 65 min sem ela |
 | Escrita concorrente grava o token antigo | F3 | Reproduzir antes de corrigir; migration só com pedido do PO |
-| Consulta extra de confirmação anula o ganho do cache | L1 | Fato aceito e documentado (levantamento, seção 3). É por isso que a etapa 2 só começa com gatilho medido |
-| Chave do L2 cai para a chave de `SecuritySettings` | L2 | Validação antes de ligar (RN-17) |
+| Confirmação no banco a cada acerto do L2 aumenta a carga do banco | L2 | A promoção ao L1 evita a consulta no acesso seguinte (RN-26). Medir |
+| Chave do cache ausente ou inválida | L1 | Cache desligado, leitura no banco, erro no log (RN-17). Nunca cai para `SecuritySettings` |
+| Troca de chave torna o Redis ilegível | L2 | Entradas antigas viram falta de cache e são removidas na leitura (RN-25). Ver o guia, seção 6 |
+| Custo de CPU da decifragem em cada acerto do L1 | L1 | Aceito. Medir |
+| Serialização de `byte[]` em Base64 aumenta a memória em cerca de 33% | L1, L2 | Aceito. Medir |
 | Log com token em falha do provedor | L2 | Não usar `CustomDistributed`; log só com tipo da exceção (RN-23) |
-| Tarefa abandonada grava depois de uma remoção | L2 | Checagem no acerto (RN-14) e tempo fixo (RN-15) |
+| Tarefa abandonada grava depois de uma remoção | L2 | Confirmação no banco (RN-14) e tempo fixo (RN-15) |
 | Memória do Redis cresce com o tempo de 60 min | L2 | Tempo fixo e configurável (D2). Acompanhar memória e taxa de acerto antes de aumentar |
+| Escalar réplicas com estado em memória da API | L3 | CRC-35 antes de escalar |
 | L2 de terceiro sem Política atualizada | L3 | RN-24; D13 |
 
 ---
 
 ## 8. Pontos não confirmados
 
-- `[S]` Origem do Polly: não aparece em `.props` nem `.csproj` do KCM, mas `Service/Notifications/AccountEmailDispatchService.cs` usa o namespace. Confirmar a versão transitiva antes da CRC-L2.
 - `[S]` Se a corrida PATCH x regeneração acontece de fato. Confirmar no teste de reprodução da CRC-F3.
-- `[S]` Número de instâncias em produção: os arquivos divergem entre 0 e 1 réplica. Não há medição.
+- `[S]` Número de instâncias em produção: os arquivos divergem entre 0 e 1 réplica. Não há medição. Não muda a ordem das ondas (D10 ✅).
+- `[S]` Estado em memória da API que impede escalar (limite de requisições, jobs e outros). A verificar na CRC-35.
 - `[S]` Se a primeira conexão síncrona do Redis cabe no timeout do Polly.
-- Diferença entre a fonte local do SDK e o pacote `20261216.2150.0`: não conferida.
-- Colocação de CA-13 e CA-14: CA-13 foi para a CRC-L2 (precisa de L2 falso) e CA-14 para a CRC-L1.
+- `[S]` Se `ChecklistSharing__Cache__Enabled=false` também desliga os níveis novos. D7 mantém o interruptor. Decidir na CRC-L1.
+- `[S]` Custos medidos: Base64 (+33%), economia de compressão em conteúdo já cifrado, CPU da decifragem no L1.
+- Divergência de região: `westus2` na API e `brazilsouth` no Container Apps (D13).
+- Colocação de CA-13 e CA-14: ambos na CRC-L2 (precisam de L2 falso ou de gancho no repositório).
 
 ---
 
 ## 9. Histórico de revisões
 
+- **0.5 (25/12/2026):** L2 sem gatilho e ligado por padrão (D10, D1). Proteção única: comprimir e cifrar antes de gravar no L1 e no L2 (D9), com chave exclusiva em `Protection`. Confirmação no banco movida para o acerto do L2, com promoção ao L1. Ondas CRC-L1 a CRC-L3 em sequência após a F2. Testes BE-T22 a BE-T24. Polly sai de "não confirmado" (vem do SDK). Circuito pela API clássica do Polly, que conta falhas seguidas. Correção do PO: o tempo de cada nível vem só do `appsettings.json`; sai o cálculo pela validade do link. Correção 2 do PO (aceita em 25/12/2026): o cache não confere validade no acerto; link vencido pode abrir enquanto a entrada estiver no cache. Revogação, exclusão e PATCH não mudam.
 - **0.4 (25/12/2026):** L2 com tempo fixo para todos os links, 60 min por padrão, definido no `appsettings.json` (D2). L1 confirmado em 5 min (D3).
 - **0.3 (25/12/2026):** reescrita em duas etapas. A etapa 1 corrige o cache atual. A etapa 2 é o L2, com gatilho. O desenho anterior de quatro ondas (B0 a B3) foi substituído. Mudanças de desenho: chave com hash e versão; `ApplyRuntimeDefaults` fora; validade conferida no acerto; invalidação com `CancellationToken.None`; `L2Distributed:Enabled` desligado na configuração corrigida.
