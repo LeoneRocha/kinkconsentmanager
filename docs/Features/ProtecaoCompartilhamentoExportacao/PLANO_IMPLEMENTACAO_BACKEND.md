@@ -1,212 +1,181 @@
-# Plano de Implementação Backend — Proteção no Compartilhamento do Checklist (Controle de Exportação pelo Parceiro)
+# Plano de Implementação Backend — Proteção no Compartilhamento do Checklist
 
 **Projeto:** KinkConsentManager · **Feature:** `ProtecaoCompartilhamentoExportacao`  
-**Documento:** Plano técnico Backend — ondas PCE-B0 a PCE-B3, arquivos-alvo e testes  
-**Versão:** 0.1 (inicial)  
-**Data:** 18/12/2026  
-**Status:** Planejado — **nada implementado**; este documento é somente documentação  
-**Documento Funcional Vinculado:** [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
-**Plano Frontend Vinculado:** [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md)  
-**Checklist:** [CHECKLIST_IMPLEMENTACAO_PROGRESSO.md](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
+**Versão:** 0.2 · **Criado em:** 18/12/2026 · **Revisado em:** 24/12/2026  
+**Status:** Planejado, aguardando decisões. **Nada implementado.**  
+**Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md) · [Progresso](./CHECKLIST_IMPLEMENTACAO_PROGRESSO.md)
 
-> **Escopo deste plano:** apenas o **Requisito 1** (controle de exportação pelo parceiro) tem trabalho de backend. Os Requisitos 2 (impressão/seleção) são só frontend. Os Requisitos 3 (captura de tela no celular) e 4 (criptografia ponta a ponta) ficam na fase futura (seção 9).
-
----
-
-## 0. Padrões assumidos (decisões D1–D12 ainda não respondidas)
-
-As decisões em aberto D1–D12 do levantamento ainda não foram respondidas pelo usuário. Para deixar o plano implementável, foram adotados padrões conservadores e retrocompatíveis. **Todos podem ser revistos antes da implementação.**
-
-| Decisão | Padrão assumido | Marca |
-|---|---|---|
-| **D1** Links antigos | Links existentes recebem `AllowPartnerExport = true` (comportamento atual preservado) | [Padrão assumido — revisável antes da implementação] |
-| **D2** Padrão em links novos | `true` (permitido); o dono escolhe desmarcar na ativação | [Padrão assumido — revisável antes da implementação] |
-| **D3** Escopo | A restrição vale só para a visão do parceiro (`/checklist/shared/:token`); o checklist do próprio dono nunca é bloqueado | [Padrão assumido — revisável antes da implementação] |
-| **D4 / D5** Impressão, seleção e botão Imprimir | Seguem a mesma opção `AllowPartnerExport`: com `false`, esconder e bloquear PNG, PDF, CSV, Excel **e Imprimir**, e ativar as proteções de impressão/seleção | [Padrão assumido — revisável antes da implementação] |
-| **D6** Alterar depois de ativar | Permitir alterar **sem regenerar o link**, pelo mesmo mecanismo já usado por `IncludeProfile`: `POST /api/v1/checklists/current/share` com `Regenerate = false` e o novo valor. **Não** usar o `PATCH /api/v1/checklists/current/share`, que hoje é restrito ao plano pago e só altera `Label`/`ExpiresPreset`/`ExpiresAtUtc` (ver seção 3.3) | [Padrão assumido — revisável antes da implementação] |
-| **D7** Planos | Disponível para todos os planos (free e pago), como `IncludeProfile` | [Padrão assumido — revisável antes da implementação] |
-| **D8** Aviso ao parceiro | Mostrar aviso discreto quando bloqueado (frontend) | [Padrão assumido — revisável antes da implementação] |
-| **D9** Marca d'água | Fora desta entrega; ideia futura | [Padrão assumido — revisável antes da implementação] |
-| **D10** Captura de tela no celular | Fase futura / roadmap (seção 9) | [Padrão assumido — revisável antes da implementação] |
-| **D11** Criptografia ponta a ponta | Fase futura / roadmap (seção 9) | [Padrão assumido — revisável antes da implementação] |
-| **D12** Idiomas | Somente `pt-BR`, `en-US` e `es-ES` | [Padrão assumido — revisável antes da implementação] |
-
-> **Diferença em relação a uma sugestão anterior:** foi sugerido alterar a opção via `PATCH /api/v1/checklists/current/share`. A leitura do código mostrou que esse `PATCH` (`UpdateShareMetadataAsync` em `UserKinkChecklistService`) recusa com **403** usuários do plano free quando `Label` é enviado e não invalida o cache público do token. Por isso o padrão assumido segue o caminho do `IncludeProfile`, que já alterna uma opção do link ativo pelo `POST` sem regenerar e já invalida o cache.
+> O backend guarda a escolha do dono em cada link e a informa na leitura pública. Regras (RN), decisões (D) e critérios de aceite (CA) estão no [levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#7-decisões) e não são repetidos aqui.
 
 ---
 
 ## 1. Diretrizes
 
-1. **Retrocompatível** — coluna nova com `DEFAULT true`; clientes antigos que não enviam `allowPartnerExport` continuam funcionando.
-2. **Espelhar `IncludeProfile`** — mesmo padrão de campo opcional `bool?` no `POST`, mesma semântica de "null = não alterar / aplicar padrão".
-3. **Sem mudança de autorização** — endpoints continuam com a autenticação atual (`ChecklistsController` autenticado; `SharedChecklistsController` anônimo).
-4. **Cache coerente** — toda alteração do valor em link ativo invalida o cache público do token com `ISharedChecklistCacheService.InvalidateAsync`.
-5. **Limite honesto** — o backend informa a restrição ao frontend; como as exportações são geradas no navegador a partir do `AnswersJson` já entregue, não existe endpoint de exportação no servidor para recusar (levantamento, seção 3.3).
-6. **Governança git** — não fazer commit/push autônomo.
+1. **Seguir o caminho do `IncludeProfile`:** campo opcional no `POST current/share`, sem endpoint novo.
+2. **Compatível com clientes atuais:** campo ausente nunca bloqueia nem libera um link ativo.
+3. **Cache coerente:** toda mudança em link ativo invalida o token com `ISharedChecklistCacheService.InvalidateAsync`.
+4. **Sem mudança de autorização, rate limit ou cabeçalhos.**
+5. **`CancellationToken` sempre como último parâmetro** nos métodos alterados ou criados.
+
+**Por que não o `PATCH`:** `UpdateShareMetadataAsync` trata só rótulo e validade, responde 403 no plano gratuito quando há `Label` e não invalida o cache.
 
 ---
 
-## 2. Ondas Backend
+## 2. Ondas
 
 ```mermaid
-flowchart TD
-  B0["PCE-B0: Contratos (entidade, DTOs, MessageKeys)"]
-  B1["PCE-B1: Persistência (configuração EF + migration)"]
-  B2["PCE-B2: Domínio (generate/regenerate/toggle, GET público, cache)"]
-  B3["PCE-B3: Testes BE"]
-  B0 --> B1 --> B2 --> B3
+flowchart LR
+  B0["PCE-B0 Contratos"] --> B1["PCE-B1 Persistência"] --> B2["PCE-B2 Domínio e cache"] --> B3["PCE-B3 Testes"]
 ```
 
-| Onda | Trabalho | Dependência |
-| :--- | :--- | :--- |
-| **PCE-B0** | `AllowPartnerExport` na entidade, DTOs e novas `MessageKey` | — |
-| **PCE-B1** | Configuração EF e migration PostgreSQL com `defaultValue: true` | B0 |
-| **PCE-B2** | Regras no `UserKinkChecklistService`, resposta pública e cache | B1 |
-| **PCE-B3** | Testes unitários e de integração | B2 |
+Os testes de cada onda são escritos junto com ela. A PCE-B3 completa a integração e roda a suíte inteira.
 
 ---
 
 ## 3. Arquivos-alvo
 
-### 3.1. Arquivos existentes a alterar
+Caminhos relativos a `backend/Core/KinkConsentManager.Core/`, salvo indicação.
 
 | Arquivo | Alteração |
-| :--- | :--- |
-| `backend/Core/KinkConsentManager.Core/Domain/Entities/UserKinkChecklistShare.cs` | Nova propriedade `public bool AllowPartnerExport { get; set; } = true;` |
-| `backend/Core/KinkConsentManager.Core/Infrastructure/Data/Configurations/UserKinkChecklistShareConfiguration.cs` | `entity.Property(s => s.AllowPartnerExport).IsRequired().HasDefaultValue(true);` |
-| `backend/Core/KinkConsentManager.Core/Domain/DTOs/Checklists/UserKinkChecklistDtos.cs` | `GenerateChecklistShareRequestDto` (+ `bool? AllowPartnerExport = null`); `ChecklistShareDto` (+ `bool AllowPartnerExport = true`); `SharedChecklistPublicDto` (+ `bool AllowPartnerExport = true`); `UserKinkChecklistDto` (+ `bool ShareAllowPartnerExport = true`, espelhando `ShareIncludeProfile`) |
-| `backend/Core/KinkConsentManager.Core/Service/Services/UserKinkChecklistService.cs` | `GenerateShareTokenAsync` (criação, link ativo sem regenerar, `RegenerateExistingShareAsync`), `GetSharedByTokenAsync` (montar `SharedChecklistPublicDto`), `MapShareDto` e o retorno do checklist atual que informa `shareIncludeProfile` |
-| `backend/Core/KinkConsentManager.Core/Infrastructure/Caching/SharedChecklistCacheEntry.cs` | Novo campo `AllowPartnerExport` |
-| `backend/Core/KinkConsentManager.Core/Infrastructure/Caching/SharedChecklistCacheService.cs` | Copiar `AllowPartnerExport` ao gravar (hoje copia `IncludeProfile = share.IncludeProfile`) e ao reconstruir o share a partir do cache |
-| `backend/Core/KinkConsentManager.Core/Domain/Localization/MessageKeys/ChecklistMessageKeys.cs` | Novas chaves `Checklist.SharePartnerExportAllowed` e `Checklist.SharePartnerExportBlocked` (*proposta*) |
-| `backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/ChecklistMessages.resx` | Texto `en-US` (arquivo padrão) |
-| `backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/ChecklistMessages.pt-BR.resx` | Texto `pt-BR` |
-| `backend/Core/KinkConsentManager.Core/Infrastructure/Localization/Resources/ChecklistMessages.es-ES.resx` | Texto `es-ES` |
-| `backend/APIs/KinkConsentManager.API/Controllers/V1/ChecklistsController.cs` | Apenas comentários XML do `POST current/share`, se necessário (sem novo endpoint) |
+|---|---|
+| `Domain/Entities/UserKinkChecklistShare.cs` | `public bool AllowPartnerExport { get; set; } = true;` |
+| `Infrastructure/Data/Configurations/UserKinkChecklistShareConfiguration.cs` | Coluna obrigatória, padrão `true` e sentinela explícita (seção 4.2) |
+| `Domain/DTOs/Checklists/UserKinkChecklistDtos.cs` | Campo novo em 4 records (seção 4.1) |
+| `Service/Services/UserKinkChecklistService.cs` | `TryHandleExistingShareAsync`, `UpdateExistingShareIncludeProfileAsync`, `RegenerateExistingShareAsync`, `CreateShareUnderPlanLimitsAsync`, `GetSharedByTokenAsync`, `MapToDto` e `MapShareDto` |
+| `Infrastructure/Caching/SharedChecklistCacheEntry.cs` | Campo novo, padrão `true` |
+| `Infrastructure/Caching/SharedChecklistCacheService.cs` | Copiar o campo em `MapToCacheEntry` **e** em `MapFromCacheEntry` |
+| `Domain/Localization/MessageKeys/ChecklistMessageKeys.cs` | 2 chaves novas |
+| `Infrastructure/Localization/Resources/ChecklistMessages{,.pt-BR,.es-ES}.resx` | Textos das 2 chaves |
+| `Infrastructure/Migrations/PostgreSql/<timestamp>_AddShareAllowPartnerExport.cs` | **Novo**, com o `.Designer.cs` e o snapshot gerados pelo EF |
+| `backend/APIs/KinkConsentManager.API/Controllers/V1/ChecklistsController.cs` | Só o comentário XML do `POST` |
 
-### 3.2. Arquivos novos
-
-| Arquivo | Conteúdo |
-| :--- | :--- |
-| `backend/Core/KinkConsentManager.Core/Infrastructure/Migrations/PostgreSql/<timestamp>_AddShareAllowPartnerExport.cs` (+ `.Designer.cs` gerado) | `AddColumn<bool>("AllowPartnerExport", schema: "kink_consent", table: "UserKinkChecklistShares", nullable: false, defaultValue: true)`; `Down` remove a coluna. Seguir o formato de `20261205221807_AddShareIncludeProfileSnapshot.cs` |
-| `backend/Core/KinkConsentManager.Core/Infrastructure/Migrations/PostgreSql/KinkConsentManagerDbContextPostgreSqlModelSnapshot.cs` | Atualizado pelo `dotnet ef migrations add` |
-
-### 3.3. Por que não o `PATCH`
-
-`UpdateShareMetadataAsync` (chamado pelo `PATCH /api/v1/checklists/current/share`) hoje:
-- retorna `403` (`Checklist.ShareMetadataPaidOnly`) para plano free quando `Label` é enviado;
-- só trata `Label` e expiração;
-- não chama `_sharedChecklistCache.InvalidateAsync`.
-
-Já o `POST /api/v1/checklists/current/share` com `Regenerate = false` e `IncludeProfile` diferente do atual chama `UpdateExistingShareIncludeProfileAsync`, que atualiza o link ativo **sem trocar o token** e invalida o cache. Esse é o caminho proposto para alternar `AllowPartnerExport`.
+Não mudam: `GenerateChecklistShareRequestValidator` (um `bool?` não tem valor inválido), repositório de links e fluxo de exclusão de conta.
 
 ---
 
-## 4. Detalhamento por onda
+## 4. Detalhamento
 
-### PCE-B0 — Contratos
+### 4.1. PCE-B0: contratos
 
-- Entidade `UserKinkChecklistShare`: `AllowPartnerExport` com padrão `true`.
-- `GenerateChecklistShareRequestDto(bool Regenerate = false, string? ExpiresPreset = null, DateTime? ExpiresAtUtc = null, bool? IncludeProfile = null, bool? AllowPartnerExport = null)` — novo parâmetro no fim, para não quebrar chamadas posicionais existentes.
-- `ChecklistShareDto`: acrescentar `bool AllowPartnerExport = true` no fim.
-- `SharedChecklistPublicDto`: acrescentar `bool AllowPartnerExport = true` no fim.
-- `MessageKey` novas (*proposta*):
-  - `Checklist.SharePartnerExportAllowed`
-  - `Checklist.SharePartnerExportBlocked`
+O campo entra **no fim** de cada record posicional, com valor padrão.
+
+| Record | Campo | Fica depois de |
+|---|---|---|
+| `GenerateChecklistShareRequestDto` | `bool? AllowPartnerExport = null` | `IncludeProfile` |
+| `ChecklistShareDto` | `bool AllowPartnerExport = true` | `IncludeProfile` |
+| `SharedChecklistPublicDto` | `bool AllowPartnerExport = true` | `VersionType` |
+| `UserKinkChecklistDto` | `bool ShareAllowPartnerExport = true` | `VersionType` |
+
+Exemplo, bloquear um link ativo:
+
+```http
+POST /api/v1/checklists/current/share
+{ "regenerate": false, "allowPartnerExport": false }
+```
+
+A resposta traz o mesmo `shareToken` e `"allowPartnerExport": false`. O `GET /api/v1/shared-checklists/{token}` passa a trazer `"allowPartnerExport": false`.
+
+Mensagens (*proposta*):
 
 | Chave | en-US (`ChecklistMessages.resx`) | pt-BR | es-ES |
 |---|---|---|---|
-| `Checklist.SharePartnerExportAllowed` | Partner export allowed for this sharing link. | Exportação pelo parceiro permitida neste link de compartilhamento. | Exportación por el socio permitida en este enlace compartido. |
-| `Checklist.SharePartnerExportBlocked` | Partner export blocked for this sharing link. | Exportação pelo parceiro bloqueada neste link de compartilhamento. | Exportación por el socio bloqueada en este enlace compartido. |
+| `Checklist.SharePartnerExportAllowed` | Anyone with the link can now export or print the checklist. | Quem abrir o link agora pode exportar ou imprimir o checklist. | Quien abra el enlace ya puede exportar o imprimir el checklist. |
+| `Checklist.SharePartnerExportBlocked` | Export and print options were turned off for this link. | As opções de exportar e imprimir foram desligadas neste link. | Las opciones de exportar e imprimir se desactivaron en este enlace. |
 
-- Não é necessária validação FluentValidation nova: `bool?` só aceita `true`, `false` ou ausente.
+### 4.2. PCE-B1: persistência
 
-### PCE-B1 — Persistência
+```csharp
+entity.Property(s => s.AllowPartnerExport)
+    .IsRequired()
+    .HasDefaultValue(true)
+    .HasSentinel(true);
+```
 
-- Configuração EF com `HasDefaultValue(true)`, para que linhas existentes fiquem `true` após a migration.
-- Gerar a migration com `dotnet ef migrations add AddShareAllowPartnerExport` no contexto PostgreSQL e conferir `Up`/`Down`.
-- Sem índice novo (a coluna não é usada em filtro).
+> **Risco principal desta onda.** Com padrão `true` no banco, o EF pode tratar `false` como "não informado" e gravar `true`. O dono pediria bloqueio e o link nasceria liberado. O projeto já registrou esse problema em `UserKinkConfiguration` (`IsActive`). A sentinela `true` deixa explícito que `false` deve ser enviado. **O banco em memória dos testes não aplica o padrão da coluna e não detecta essa falha**; por isso existem o BE-T13 e a conferência no PostgreSQL.
 
-### PCE-B2 — Domínio
+O padrão no banco é mantido para que uma versão anterior da API, sem a coluna, consiga inserir links durante a publicação ou um rollback.
 
-Regras em `UserKinkChecklistService.GenerateShareTokenAsync`:
+A migration usa `AddColumn<bool>` em `kink_consent.UserKinkChecklistShares`, `nullable: false`, `defaultValue: true`; o `Down` remove a coluna. Não precisa de índice. Gerar pelo EF Core, sem SQL avulso, e aplicar no banco só quando o PO pedir, por conexão direta (porta 5432).
 
-| Situação | `AllowPartnerExport` no request | Resultado |
+### 4.3. PCE-B2: domínio e cache
+
+| Situação | Campo no pedido | Resultado |
 |---|---|---|
-| Criação de link novo | ausente | `true` (D2) |
-| Criação de link novo | `true` / `false` | valor enviado |
-| Link ativo, `Regenerate = false` | ausente ou igual ao atual | nada muda (resposta atual) |
-| Link ativo, `Regenerate = false` | diferente do atual | atualiza o link **sem trocar o token** e invalida o cache (D6) |
-| Link ativo, `Regenerate = true` | ausente | mantém o valor do link anterior |
-| Link ativo, `Regenerate = true` | `true` / `false` | valor enviado no novo token |
+| Criar link, linha nova | ausente | `true` |
+| Criar link, plano gratuito **reaproveitando a linha** | ausente | `true`, atribuído explicitamente |
+| Criar link, qualquer caso | informado | valor enviado |
+| Link ativo, sem regenerar | ausente ou igual | nada muda |
+| Link ativo, sem regenerar | diferente | atualiza, mantém o token e invalida o cache |
+| Regenerar | ausente | mantém o valor atual |
+| Regenerar | informado | valor enviado |
 
-- Se o mesmo `POST` alterar `IncludeProfile` e `AllowPartnerExport`, aplicar as duas mudanças e invalidar o cache uma vez.
-- `GetSharedByTokenAsync`: preencher `SharedChecklistPublicDto.AllowPartnerExport` a partir do link ativo (inclusive quando vier do cache).
-- Cache: incluir `AllowPartnerExport` em `SharedChecklistCacheEntry` e nas duas conversões de `SharedChecklistCacheService`. Entradas antigas em cache sem o campo devem ser tratadas como `true` (padrão da propriedade).
-- `MapShareDto` e o DTO do checklist atual (`ShareIncludeProfile`, devolvido por `GET /api/v1/checklists/current`) devem devolver o valor para o painel do dono.
-- Não registrar o token completo em log (manter o padrão atual de prefixo).
+Pontos de atenção:
 
-### PCE-B3 — Testes
+1. **Linha reaproveitada.** O ramo de `latestFreeShare` em `CreateShareUnderPlanLimitsAsync` edita uma linha existente. Sem atribuição explícita, a escolha do link antigo vazaria para o novo (RN-05).
+2. **Duas mudanças no mesmo pedido.** `TryHandleExistingShareAsync` hoje trata uma mudança e retorna. Substituir `UpdateExistingShareIncludeProfileAsync` por um método que calcule o que mudou, aplique tudo, grave uma vez e invalide o cache uma vez.
+3. **Perfil só quando ele muda.** Se apenas a exportação mudar, não chamar `ResolveProfileSnapshotForShareAsync` nem `ApplyShareProfileSnapshot`: recapturar o perfil publicaria dados que o dono não pediu para atualizar (RN-06).
+4. **Erro no perfil.** Se o pedido também incluir perfil e ele não existir, responder 422 sem aplicar nenhuma das mudanças.
+5. **Mensagem.** Só exportação mudou: chave nova. Só perfil mudou: chave atual. As duas mudaram: `Checklist.ShareEnabled`.
+6. **Sem link ativo.** `MapToDto` devolve `activeShare?.AllowPartnerExport ?? true`.
+7. **Assinaturas.** Passar o request aos métodos internos, em vez de acrescentar parâmetros soltos.
 
-Ver seção 5.
+O [achado sobre a validade no cache](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#12-achado-fora-do-escopo-validade-do-link-e-cache) toca os mesmos métodos de cache. Não faz parte desta feature; alinhar a ordem com o PO.
 
----
+### 4.4. PCE-B3: testes
 
-## 5. Testes mínimos
+NUnit, padrão AAA, nomes em inglês e cenário em português.
 
-Arquivos de teste existentes para tomar como base:
-- `backend/Core/KinkConsentManager.Core.Tests/Service/UserKinkChecklistShareProfileTests.cs`
-- `backend/Core/KinkConsentManager.Core.Tests/Infrastructure/SharedChecklistCacheServiceTests.cs`
-- `backend/APIs/KinkConsentManager.API.Tests/Integration/ShareProfileApiIntegrationTests.cs`
-- `backend/APIs/KinkConsentManager.API.Tests/Controllers/SharedChecklistsControllerTests.cs`
+| Arquivo-base | Casos |
+|---|---|
+| `Core.Tests/Service/UserKinkChecklistShareProfileTests.cs` (referência para um arquivo novo, `UserKinkChecklistSharePartnerExportTests.cs`) | T01 a T06, T09, T10, T14, T15, T16 |
+| `Core.Tests/Infrastructure/SharedChecklistCacheServiceTests.cs` | T07, T08 |
+| `Core.Tests/Infrastructure/AcceptedTermCommandOrderTests.cs` (referência de modelo Npgsql sem conexão) | T13 |
+| `API.Tests/Integration/ShareProfileApiIntegrationTests.cs` | Criar, alternar e ler pela API |
 
 | # | Caso | Esperado |
 |---|---|---|
-| BE-T01 | Criar link sem `allowPartnerExport` | `ChecklistShareDto.AllowPartnerExport = true` |
-| BE-T02 | Criar link com `allowPartnerExport = false` | DTO e banco com `false` |
-| BE-T03 | Link ativo, `POST` com `regenerate = false` e valor diferente | Mesmo `shareToken`, valor atualizado, cache invalidado |
-| BE-T04 | Link ativo, `POST` com `regenerate = false` e valor igual/ausente | Sem alteração |
-| BE-T05 | Regenerar sem enviar o campo | Novo token mantém o valor anterior |
-| BE-T06 | Regenerar enviando `false` | Novo token com `false` |
-| BE-T07 | `GET /api/v1/shared-checklists/{token}` | `allowPartnerExport` presente e correto, inclusive após cache (`SetAsync`/`TryGetAsync`) |
-| BE-T08 | Cache com entrada antiga sem o campo | Tratado como `true` |
-| BE-T09 | Alterar `IncludeProfile` e `AllowPartnerExport` no mesmo `POST` | As duas mudanças aplicadas |
-| BE-T10 | Plano free alterna a opção | Permitido (D7), sem 403 |
-| BE-T11 | Migration em banco com links existentes | Todos com `AllowPartnerExport = true` |
-| BE-T12 | Mensagens localizadas | `pt-BR`, `en-US`, `es-ES` presentes nos três `.resx` |
+| BE-T01 | Criar sem o campo | `true` |
+| BE-T02 | Criar com `false` | `false` na resposta e na entidade gravada |
+| BE-T03 | Alternar link ativo | Mesmo token, valor novo, cache invalidado e leitura pública atualizada |
+| BE-T04 | Link ativo com campo igual ou ausente | Sem gravação |
+| BE-T05 | Regenerar sem o campo, com link bloqueado | Token novo, continua bloqueado |
+| BE-T06 | Regenerar com o campo | Token novo com o valor enviado |
+| BE-T07 | Leitura pública de link bloqueado, primeira vez e vinda do cache | `false` nas duas |
+| BE-T08 | Entrada de cache serializada sem o campo | Lida como `true` |
+| BE-T09 | Mudar perfil e exportação juntos | As duas aplicadas, uma invalidação |
+| BE-T10 | Plano gratuito alterna | 200 |
+| BE-T11 | Migration sobre banco com links | Todos `true`. Conferência em PostgreSQL |
+| BE-T12 | Mensagens | Presentes nos 3 `.resx` |
+| BE-T13 | Modelo Npgsql | Padrão `true` e sentinela `true` na propriedade |
+| BE-T14 | Plano gratuito, link bloqueado e vencido, criar sem o campo | Linha reaproveitada com `true` |
+| BE-T15 | Perfil editado depois do link; mudar só a exportação | Snapshot do perfil idêntico ao anterior |
+| BE-T16 | Pedido com perfil inexistente e exportação diferente | 422 e link sem mudança |
 
-Comandos de verificação: `dotnet test` nos projetos `KinkConsentManager.Core.Tests` e `KinkConsentManager.API.Tests`.
+Validação, em `backend/`:
+
+```powershell
+dotnet build KinkConsentManager.sln -c Release
+dotnet test KinkConsentManager.sln -c Release
+```
 
 ---
 
-## 6. Riscos e mitigações (Backend)
+## 5. Publicação e rollback
+
+1. Aplicar a migration.
+2. Publicar a API. O frontend antigo ignora o campo novo.
+3. Publicar o frontend.
+
+Voltar só o frontend é seguro para o funcionamento, mas **os links bloqueados voltam a mostrar os botões**, porque o bloqueio é aplicado na página. O mesmo vale ao voltar a API. A coluna pode ficar no banco sem prejuízo; não executar o `Down` em produção, pois apagaria as escolhas dos donos.
+
+---
+
+## 6. Riscos
 
 | Risco | Mitigação |
 |---|---|
-| Links antigos ficarem bloqueados por engano | `defaultValue: true` na migration e padrão `true` na entidade e nos DTOs |
-| Cache servir valor antigo após alternar | Invalidar o token em toda alteração, como `UpdateExistingShareIncludeProfileAsync` já faz |
-| Quebra de clientes por parâmetro novo em record posicional | Novo parâmetro sempre no fim e com valor padrão |
-| Expectativa de bloqueio absoluto | Documentar e comunicar que é dissuasão; o `AnswersJson` continua sendo entregue para exibir o checklist |
-
----
-
-## 7. Sequência sugerida
-
-1. PCE-B0 → 2. PCE-B1 → 3. PCE-B2 → 4. PCE-B3 → 5. liberar contrato para o frontend (PCE-F1).
-
----
-
-## 8. Fora de escopo deste plano
-
-- Qualquer alteração no frontend (ver plano frontend).
-- Endpoint de exportação no servidor.
-- Marca d'água (D9).
-
----
-
-## 9. Fase futura / roadmap (fora da implementação imediata)
-
-| Item | Situação |
-|---|---|
-| **Requisito 3 — bloqueio de captura de tela no celular** | Sem trabalho de backend. Navegadores móveis não permitem bloquear captura do sistema; `FLAG_SECURE` só existe em app nativo Android; iOS só permite detectar. Ver levantamento, seção 5 |
-| **Requisito 4 — criptografia ponta a ponta** | Futuro. Antes de desenhar, decidir o modelo de ameaça (chave enviada pela mesma API × chave no fragmento `#` da URL × chave derivada no cliente). Ver levantamento, seção 6 |
+| Bloqueio gravado como permitido por causa do padrão do banco | Sentinela, BE-T13 e conferência no PostgreSQL |
+| Campo esquecido em uma das cópias do cache | BE-T07 |
+| Escolha antiga herdada na linha reaproveitada | BE-T14 |
+| Perfil republicado sem o dono pedir | BE-T15 |
+| Outra instância da API servir valor antigo | Limite aceito: até 5 minutos, o tempo do cache |

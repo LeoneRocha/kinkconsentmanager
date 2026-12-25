@@ -1,183 +1,174 @@
 # Checklist de Implementação e Progresso — Proteção no Compartilhamento do Checklist
 
 **Projeto:** KinkConsentManager · **Feature:** `ProtecaoCompartilhamentoExportacao`  
-**Documento:** Orquestração por Ondas, Rastreamento de Tarefas, Testes e Critérios de Pronto (DoD)  
-**Versão:** 0.1 (inicial)  
-**Data:** 18/12/2026  
-**Status Geral:** ⬜ Não iniciado (0%) — somente documentação; **nenhum código implementado**  
-**Documentos Relacionados:**  
-- [LEVANTAMENTO_FUNCIONAL_TECNICO.md](./LEVANTAMENTO_FUNCIONAL_TECNICO.md)  
-- [PLANO_IMPLEMENTACAO_BACKEND.md](./PLANO_IMPLEMENTACAO_BACKEND.md)  
-- [PLANO_IMPLEMENTACAO_FRONTEND.md](./PLANO_IMPLEMENTACAO_FRONTEND.md)
+**Versão:** 0.2 · **Criado em:** 18/12/2026 · **Revisado em:** 24/12/2026  
+**Status geral:** ⬜ Implementação não iniciada (0 de 47 tarefas). Documentação revisada.  
+**Próximo passo:** o PO responde às [decisões D1, D2, D4, D8 e D13](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#71-precisam-de-resposta-antes-de-começar).  
+**Documentos:** [Levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md) · [Plano Backend](./PLANO_IMPLEMENTACAO_BACKEND.md) · [Plano Frontend](./PLANO_IMPLEMENTACAO_FRONTEND.md)
+
+**Legenda:** ⬜ não iniciado · 🟨 em andamento · ✅ concluído · ⛔ bloqueado
+
+> Atualizar este arquivo no início (🟨) e no término (✅, com data) de cada bloco, junto com o painel.
 
 ---
 
-## 0. Padrões assumidos (decisões D1–D12 ainda não respondidas)
-
-**Confirmar com o usuário antes de iniciar a implementação.** Todos os itens abaixo estão marcados como [Padrão assumido — revisável antes da implementação].
-
-| Decisão | Padrão assumido | Confirmado? |
-|---|---|:--:|
-| **D1** Links antigos | `AllowPartnerExport = true` (retrocompatível) | ⬜ |
-| **D2** Padrão em links novos | Permitido (`true`); dono escolhe na ativação | ⬜ |
-| **D3** Escopo | Só a visão do parceiro (`/checklist/shared/:token`); nunca o checklist do dono | ⬜ |
-| **D4 / D5** Impressão, seleção e botão Imprimir | Com `false`: esconder/bloquear PNG, PDF, CSV, Excel e Imprimir + `@media print` ocultando, interceptar `Ctrl+P`/`Cmd+P`, `user-select: none`, bloquear menu de contexto/cópia | ⬜ |
-| **D6** Alterar depois de ativar | `POST /api/v1/checklists/current/share` com `regenerate: false` (mesmo mecanismo de `IncludeProfile`); não usar o `PATCH` (pago) | ⬜ |
-| **D7** Planos | Todos os planos | ⬜ |
-| **D8** Aviso ao parceiro | Aviso discreto quando bloqueado | ⬜ |
-| **D9** Marca d'água | Fora desta entrega | ⬜ |
-| **D10** Captura de tela no celular | Fase futura / roadmap | ⬜ |
-| **D11** Criptografia ponta a ponta | Fase futura / roadmap | ⬜ |
-| **D12** Idiomas | `pt-BR`, `en-US`, `es-ES` | ⬜ |
-
----
-
-## 1. Visão das Ondas
+## 1. Ondas
 
 ```mermaid
 flowchart LR
-  W0["PCE-W0 Levantamento e Planos"]
+  DEC["Decisões do PO"] --> B0
   subgraph BE ["Backend"]
-    B0["PCE-B0 Contratos"]
-    B1["PCE-B1 Persistência"]
-    B2["PCE-B2 Domínio"]
-    B3["PCE-B3 Testes BE"]
-    B0 --> B1 --> B2 --> B3
+    B0["PCE-B0 Contratos"] --> B1["PCE-B1 Persistência"] --> B2["PCE-B2 Domínio e cache"] --> B3["PCE-B3 Testes"]
   end
   subgraph FE ["Frontend"]
-    F0["PCE-F0 Models/i18n"]
-    F1["PCE-F1 API FE"]
-    F2["PCE-F2 Opção do dono"]
-    F3["PCE-F3 Página compartilhada"]
-    F4["PCE-F4 QA"]
-    F0 --> F1 --> F2 --> F3 --> F4
+    F0["PCE-F0 Modelos e textos"] --> F1["PCE-F1 Serviços"]
+    F1 --> F2["PCE-F2 Opção do dono"] --> F4["PCE-F4 QA"]
+    F1 --> F3["PCE-F3 Página compartilhada"] --> F4
   end
-  W0 --> B0
-  W0 --> F0
-  B3 -.->|"contrato HTTP estável"| F1
-  B3 --> INT["INT Integração + DoD"]
+  B0 -.->|"contrato definido"| F0
+  B3 --> INT["INT Integração e fechamento"]
   F4 --> INT
 ```
 
 ---
 
-## 2. Painel de Progresso por Trilha
+## 2. Painel
 
-| Trilha | Escopo | Tarefas | Concluídas | Status Geral |
-| :--- | :--- | :---: | :---: | :---: |
-| **PCE-W0 — Documentação** | Levantamento, planos BE/FE, este checklist | 4 | 4 | ✅ Concluído |
-| **PCE-B0 — Contratos** | Entidade, DTOs, MessageKeys, `.resx` | 5 | 0 | ⬜ |
-| **PCE-B1 — Persistência** | Configuração EF + migration | 3 | 0 | ⬜ |
-| **PCE-B2 — Domínio** | Generate/toggle/regenerate, GET público, cache | 6 | 0 | ⬜ |
-| **PCE-B3 — Testes BE** | Unitários e integração | 4 | 0 | ⬜ |
-| **PCE-F0 — Models & i18n** | Models TS e chaves nos 3 idiomas | 3 | 0 | ⬜ |
-| **PCE-F1 — API FE** | Serviços de share e estado | 3 | 0 | ⬜ |
-| **PCE-F2 — Opção do dono** | Painel de compartilhamento | 4 | 0 | ⬜ |
-| **PCE-F3 — Página compartilhada** | Ocultar/bloquear exportação, impressão e seleção | 6 | 0 | ⬜ |
-| **PCE-F4 — QA Frontend** | Testes, i18n, mobile | 4 | 0 | ⬜ |
-| **INT — Integração Final** | Smoke ponta a ponta e DoD | 4 | 0 | ⬜ |
-
----
-
-## 3. Checklist detalhado
-
-### PCE-W0 — Documentação
-
-- [x] `PCE-01` Levantamento funcional e técnico (`LEVANTAMENTO_FUNCIONAL_TECNICO.md`)
-- [x] `PCE-02` Plano de implementação backend
-- [x] `PCE-03` Plano de implementação frontend
-- [x] `PCE-04` Checklist de progresso (este arquivo)
-
-### PCE-B0 — Contratos
-
-- [ ] `PCE-05` `UserKinkChecklistShare.AllowPartnerExport` (padrão `true`)
-- [ ] `PCE-06` `GenerateChecklistShareRequestDto.AllowPartnerExport` (`bool?`, no fim)
-- [ ] `PCE-07` `ChecklistShareDto.AllowPartnerExport` e `SharedChecklistPublicDto.AllowPartnerExport`
-- [ ] `PCE-08` `ChecklistMessageKeys`: `Checklist.SharePartnerExportAllowed` / `Checklist.SharePartnerExportBlocked` (*proposta*)
-- [ ] `PCE-09` `ChecklistMessages.resx` (en-US), `ChecklistMessages.pt-BR.resx`, `ChecklistMessages.es-ES.resx`
-
-### PCE-B1 — Persistência
-
-- [ ] `PCE-10` `UserKinkChecklistShareConfiguration`: `HasDefaultValue(true)`
-- [ ] `PCE-11` Migration `AddShareAllowPartnerExport` (PostgreSQL, `defaultValue: true`) + snapshot
-- [ ] `PCE-12` Conferir que links existentes ficam `true` após a migration
-
-### PCE-B2 — Domínio
-
-- [ ] `PCE-13` Criação de link: aplicar valor enviado ou `true`
-- [ ] `PCE-14` Link ativo sem regenerar: alternar valor sem trocar token (como `UpdateExistingShareIncludeProfileAsync`)
-- [ ] `PCE-15` Regenerar: manter valor anterior se ausente; aplicar se enviado
-- [ ] `PCE-16` `GetSharedByTokenAsync`: devolver `AllowPartnerExport`
-- [ ] `PCE-17` Cache: `SharedChecklistCacheEntry` + `SharedChecklistCacheService` (gravar/ler) e invalidação ao alterar
-- [ ] `PCE-18` `MapShareDto` e DTO do checklist atual devolvem o valor ao dono
-
-### PCE-B3 — Testes BE
-
-- [ ] `PCE-19` Casos BE-T01 a BE-T06 e BE-T09 a BE-T10 (serviço)
-- [ ] `PCE-20` Casos BE-T07 e BE-T08 (cache)
-- [ ] `PCE-21` Integração da API (criar, alternar, ler público) e BE-T11 (migration)
-- [ ] `PCE-22` `dotnet test` verde em `KinkConsentManager.Core.Tests` e `KinkConsentManager.API.Tests`; BE-T12 (`.resx`)
-
-### PCE-F0 — Models & i18n
-
-- [ ] `PCE-23` `cloud-checklist.model.ts`: `allowPartnerExport` nos contratos
-- [ ] `PCE-24` `pages/export/{pt-BR,en-US,es-ES}.json`: textos da opção do dono
-- [ ] `PCE-25` `pages/checklist/shared/{pt-BR,en-US,es-ES}.json`: avisos ao parceiro
-
-### PCE-F1 — API FE
-
-- [ ] `PCE-26` `checklist-cloud-api.service.ts`: enviar `allowPartnerExport`
-- [ ] `PCE-27` `checklist-cloud-autosave.service.ts`: estado do valor do link
-- [ ] `PCE-28` `checklist-autosave.service.ts`: expor estado e repassar opção
-
-### PCE-F2 — Opção do dono
-
-- [ ] `PCE-29` `export-share-panel`: checkbox no bloco de criação (marcado por padrão)
-- [ ] `PCE-30` `export-share-panel`: checkbox + salvar alteração no link ativo
-- [ ] `PCE-31` `export-page`: repassar em gerar, regenerar e salvar alteração
-- [ ] `PCE-32` Badge do estado atual do link
-
-### PCE-F3 — Página compartilhada
-
-- [ ] `PCE-33` `partnerExportBlocked` a partir de `SharedChecklistPublicDto.allowPartnerExport`
-- [ ] `PCE-34` Esconder etapa de exportação e `app-export-actions-toolbar` quando bloqueado
-- [ ] `PCE-35` Guardas em `onExportPng`, `onExportPdf`, `onPrint`, `onExportCsv`, `onExportXlsx`
-- [ ] `PCE-36` `@media print` de bloqueio + interceptação de `Ctrl+P`/`Cmd+P`
-- [ ] `PCE-37` `user-select: none` + diretiva de proteção (menu de contexto/cópia/seleção) na área de dados
-- [ ] `PCE-38` Aviso discreto ao parceiro
-
-### PCE-F4 — QA Frontend
-
-- [ ] `PCE-39` Testes FE-T01 a FE-T12
-- [ ] `PCE-40` `npm run check:i18n`, `npm run test:ci`, `npm run build:prod`
-- [ ] `PCE-41` Manual desktop (Chrome/Edge/Firefox) nos 3 idiomas
-- [ ] `PCE-42` Manual mobile Android Chrome e iPhone Safari
-
-### INT — Integração Final
-
-- [ ] `PCE-43` Smoke: dono bloqueia → parceiro abre link → sem exportação/impressão, seleção bloqueada
-- [ ] `PCE-44` Smoke: dono libera sem regenerar → parceiro volta a ver exportação (cache invalidado)
-- [ ] `PCE-45` Smoke: link antigo continua permitindo exportação
-- [ ] `PCE-46` Dono em `/checklist/export` sem regressão; DoD atendido
+| Trilha | Tarefas | Concluídas | Status |
+|---|:---:|:---:|:---:|
+| Documentação (PCE-W0) | 5 | 5 | ✅ |
+| Decisões do PO | 1 | 0 | ⬜ |
+| PCE-B0 Contratos | 5 | 0 | ⬜ |
+| PCE-B1 Persistência | 3 | 0 | ⬜ |
+| PCE-B2 Domínio e cache | 7 | 0 | ⬜ |
+| PCE-B3 Testes backend | 4 | 0 | ⬜ |
+| PCE-F0 Modelos e textos | 4 | 0 | ⬜ |
+| PCE-F1 Serviços | 3 | 0 | ⬜ |
+| PCE-F2 Opção do dono | 4 | 0 | ⬜ |
+| PCE-F3 Página compartilhada | 6 | 0 | ⬜ |
+| PCE-F4 QA frontend | 4 | 0 | ⬜ |
+| INT Integração e fechamento | 6 | 0 | ⬜ |
+| **Total sem a documentação** | **47** | **0** | **0%** |
 
 ---
 
-## 4. Legenda
+## 3. Tarefas
 
-- ⬜ Não iniciado · [/] Em andamento · ✅ Concluído · ⛔ Bloqueado
+### PCE-W0: documentação
+
+- ✅ `PCE-01` Levantamento (18/12/2026)
+- ✅ `PCE-02` Plano backend (18/12/2026)
+- ✅ `PCE-03` Plano frontend (18/12/2026)
+- ✅ `PCE-04` Checklist de progresso (18/12/2026)
+- ✅ `PCE-47` Revisão dos quatro documentos contra o código (24/12/2026)
+
+### Decisões
+
+- ⬜ `PCE-48` Respostas do PO registradas no levantamento, seção 7, e planos ajustados se algum padrão mudar
+
+### PCE-B0: contratos
+
+- ⬜ `PCE-05` `UserKinkChecklistShare.AllowPartnerExport`, padrão `true`
+- ⬜ `PCE-06` Campo opcional em `GenerateChecklistShareRequestDto`
+- ⬜ `PCE-07` Campo em `ChecklistShareDto`, `SharedChecklistPublicDto` e `UserKinkChecklistDto`
+- ⬜ `PCE-08` Duas chaves em `ChecklistMessageKeys`
+- ⬜ `PCE-09` Textos nos 3 `.resx`
+
+### PCE-B1: persistência
+
+- ⬜ `PCE-10` Configuração EF com padrão e sentinela `true`, e teste do modelo (BE-T13)
+- ⬜ `PCE-11` Migration `AddShareAllowPartnerExport`, com `Up` e `Down` conferidos
+- ⬜ `PCE-12` Conferência no PostgreSQL: links existentes ficam `true` (BE-T11) e link criado bloqueado grava `false`
+
+### PCE-B2: domínio e cache
+
+- ⬜ `PCE-13` Criar link, inclusive com a linha reaproveitada no plano gratuito (BE-T14)
+- ⬜ `PCE-14` Alternar em link ativo sem trocar o token; perfil e exportação juntos em uma gravação
+- ⬜ `PCE-15` Regenerar mantém ou aplica o valor
+- ⬜ `PCE-16` Leitura pública devolve o campo
+- ⬜ `PCE-17` Cache copia o campo na ida e na volta, e é invalidado ao alternar
+- ⬜ `PCE-18` `MapShareDto` e `MapToDto` devolvem o campo ao dono
+- ⬜ `PCE-49` Mudar só a exportação não recaptura o perfil (BE-T15)
+
+### PCE-B3: testes backend
+
+- ⬜ `PCE-19` Serviço: BE-T01 a T06, T09, T10 e T14 a T16
+- ⬜ `PCE-20` Cache: BE-T07 e T08
+- ⬜ `PCE-21` Integração da API: criar, alternar e ler
+- ⬜ `PCE-22` `dotnet build` e `dotnet test` da solução sem falhas; BE-T12
+
+### PCE-F0: modelos e textos
+
+- ⬜ `PCE-23` Campo nos modelos de `cloud-checklist.model.ts`
+- ⬜ `PCE-24` Textos do dono em `pages/export`, 3 idiomas
+- ⬜ `PCE-25` Textos da página em `pages/checklist/shared`, 3 idiomas
+- ⬜ `PCE-50` Ajuda (`helpSecShareBody`), 3 idiomas
+
+### PCE-F1: serviços
+
+- ⬜ `PCE-26` `checklist-cloud-api.service.ts` envia o campo
+- ⬜ `PCE-27` `checklist-cloud-autosave.service.ts` guarda o estado, com ausente igual a permitido (FE-T15)
+- ⬜ `PCE-28` `checklist-autosave.service.ts` expõe o estado e repassa o campo
+
+### PCE-F2: opção do dono
+
+- ⬜ `PCE-29` Opção na criação do link
+- ⬜ `PCE-30` Opção no link ativo, com efeito imediato e retorno ao valor salvo em caso de falha (FE-T14)
+- ⬜ `PCE-31` `export-page` repassa o campo ao gerar, regenerar e alternar (FE-T16)
+- ⬜ `PCE-32` Selo com o estado atual do link
+
+### PCE-F3: página compartilhada
+
+- ⬜ `PCE-33` `partnerExportBlocked`
+- ⬜ `PCE-34` Etapa de exportação e cópia fora da tela não renderizadas
+- ⬜ `PCE-35` Cinco métodos protegidos
+- ⬜ `PCE-36` Aviso no `@media print` e interceptação do atalho
+- ⬜ `PCE-37` Diretiva de proteção e CSS na pré-visualização
+- ⬜ `PCE-38` Aviso na tela, subtítulo e etapa de estilo com textos de leitura
+
+### PCE-F4: QA frontend
+
+- ⬜ `PCE-39` FE-T01 a FE-T16
+- ⬜ `PCE-40` `tsc` (app e spec), Prettier, `check:i18n`, `test:ci` e `build:prod`
+- ⬜ `PCE-41` Manual em desktop e com leitor de tela
+- ⬜ `PCE-42` Manual em Android, iPhone e PWA
+
+### INT: integração e fechamento
+
+- ⬜ `PCE-43` Dono bloqueia, a pessoa recarrega: sem exportação, impressão só com aviso, sem seleção
+- ⬜ `PCE-44` Dono libera sem trocar o link, a pessoa recarrega: exportação volta
+- ⬜ `PCE-45` Link criado antes da migration continua permitindo exportar
+- ⬜ `PCE-46` `/checklist/export` sem regressão para o dono
+- ⬜ `PCE-51` Documentos vivos: `README.md` (regra 8), `ARCHITECTURE.md` (seções 5.3, 5.5 e 11), `README-TECNICO.md` (contrato de share), `CHANGELOG.md` e números de testes e chaves i18n
+- ⬜ `PCE-52` Revisão final, stage parcial conforme [GIT_STAGING_GUIDELINES.md](../../GIT_STAGING_GUIDELINES.md) e pasta movida para `done/` com autorização do PO
 
 ---
 
-## 5. Notas de acompanhamento
+## 4. Critério de pronto
 
-- 18/12/2026 — Documentação inicial e planos criados. Nenhuma alteração de código. Aguardando confirmação dos padrões assumidos (D1–D12).
+- [ ] CA-01 a CA-14 do [levantamento](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#8-critérios-de-aceite) atendidos.
+- [ ] Suítes de backend e frontend sem falhas, com o resultado registrado na seção 5.
+- [ ] CA-09 e CA-10 conferidos em navegador real, pois o Jest não os cobre.
+- [ ] Textos nos 3 idiomas, sem promessa de bloqueio absoluto.
+- [ ] Nenhum commit, push, branch ou PR automático (`R-GOV-GIT`).
 
 ---
 
-## 6. Fase futura / roadmap (fora da implementação imediata)
+## 5. Notas
 
-| Item | Situação |
-|---|---|
-| **Requisito 3 — bloqueio de captura de tela no celular** | Não implementável na web/PWA; só app nativo/wrapper com `FLAG_SECURE` (Android); iOS apenas detecção. Sem tarefas nesta entrega |
-| **Requisito 4 — criptografia ponta a ponta** | Futuro; depende de escolher o modelo de ameaça (levantamento, seção 6.3). Sem tarefas nesta entrega |
-| **Marca d'água (D9)** | Ideia futura de mitigação |
+- **18/12/2026:** documentação inicial. Nenhum código alterado.
+- **24/12/2026:** documentos revisados contra o commit `207d293b`. Nenhum código alterado. Os números PCE-01 a PCE-46 foram mantidos e alguns textos ajustados; PCE-47 a PCE-52 são novos. Principais correções:
+  - o bloqueio poderia ser gravado como permitido por causa do padrão `true` no EF;
+  - no plano gratuito, um link novo poderia herdar a escolha do anterior;
+  - campo ausente poderia aparecer como bloqueado no frontend;
+  - a opção de perfil do painel, usada como referência no plano, não aparece na tela;
+  - textos em espanhol usavam "socio", que significa sócio de negócio.
+
+---
+
+## 6. Futuro, sem tarefas nesta entrega
+
+- Captura de tela no celular: levantamento, [seção 5](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#5-requisito-3-captura-de-tela-no-celular).
+- Criptografia ponta a ponta: levantamento, [seção 6](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#6-requisito-4-criptografia-ponta-a-ponta).
+- Marca d'água (D9).
+- Validade do link no cache, correção separada: levantamento, [seção 12](./LEVANTAMENTO_FUNCIONAL_TECNICO.md#12-achado-fora-do-escopo-validade-do-link-e-cache).
